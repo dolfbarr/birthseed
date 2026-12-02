@@ -28,6 +28,67 @@ type PackManifest struct {
 	Calendar  *kernel.CalendarDef `yaml:"calendar,omitempty" json:"calendar,omitempty"`
 }
 
+// CountryDef defines a country baseline from geography.yaml.
+type CountryDef struct {
+	ID                 string            `yaml:"id" json:"id"`
+	ISO3               string            `yaml:"iso3" json:"iso3"`
+	NameKey            string            `yaml:"name_key" json:"name_key"`
+	Currency           kernel.ResourceID `yaml:"currency" json:"currency"`
+	PotentialGDP       float64           `yaml:"potential_gdp" json:"potential_gdp"`
+	TargetInflation    float64           `yaml:"target_inflation" json:"target_inflation"`
+	NaturalUnemp       float64           `yaml:"natural_unemp" json:"natural_unemp"`
+	NeutralRate        float64           `yaml:"neutral_rate" json:"neutral_rate"`
+	InitGDP            float64           `yaml:"init_gdp" json:"init_gdp"`
+	InitInflation      float64           `yaml:"init_inflation" json:"init_inflation"`
+	InitPolicyRate     float64           `yaml:"init_policy_rate" json:"init_policy_rate"`
+	InitUnemployment   float64           `yaml:"init_unemployment" json:"init_unemployment"`
+	InitStability      float64           `yaml:"init_stability" json:"init_stability"`
+	IncomeTaxRate      float64           `yaml:"income_tax_rate" json:"income_tax_rate"`
+	CapGainsTaxRate    float64           `yaml:"cap_gains_tax_rate" json:"cap_gains_tax_rate"`
+	InheritanceTaxRate float64           `yaml:"inheritance_tax_rate" json:"inheritance_tax_rate"`
+	ExitTaxThreshold   kernel.Amount     `yaml:"exit_tax_threshold" json:"exit_tax_threshold"`
+	LifeExpectancy     float64           `yaml:"life_expectancy" json:"life_expectancy"`
+	IncomeGini         float64           `yaml:"income_gini" json:"income_gini"`
+	WealthGini         float64           `yaml:"wealth_gini" json:"wealth_gini"`
+	AnnualBirths       int64             `yaml:"annual_births" json:"annual_births"`
+	TZOffset           int               `yaml:"tz_offset" json:"tz_offset"`
+}
+
+// CityDef defines a city baseline from geography.yaml.
+type CityDef struct {
+	ID               string             `yaml:"id" json:"id"`
+	CountryID        string             `yaml:"country_id" json:"country_id"`
+	NameKey          string             `yaml:"name_key" json:"name_key"`
+	Population       int64              `yaml:"population" json:"population"`
+	CostOfLivingMult float64            `yaml:"cost_of_living_mult" json:"cost_of_living_mult"`
+	MedianFormalWage kernel.Amount      `yaml:"median_formal_wage" json:"median_formal_wage"`
+	PropertyIndex    float64            `yaml:"property_index" json:"property_index"`
+	RentIndex        float64            `yaml:"rent_index" json:"rent_index"`
+	MonthlyDepthUSD  kernel.Amount      `yaml:"monthly_depth_usd" json:"monthly_depth_usd"`
+	SectorBonuses    map[string]float64 `yaml:"sector_bonuses" json:"sector_bonuses"`
+}
+
+// BilateralDef declares an initial geopolitical relation between two countries.
+type BilateralDef struct {
+	From     string  `yaml:"from" json:"from"`
+	To       string  `yaml:"to" json:"to"`
+	Kind     string  `yaml:"kind" json:"kind"`
+	Strength float64 `yaml:"strength" json:"strength"`
+}
+
+// SectorDef defines a tradable equity sector from sectors.yaml.
+type SectorDef struct {
+	ID                   string        `yaml:"id" json:"id"`
+	NameKey              string        `yaml:"name_key" json:"name_key"`
+	BasePriceUSD         kernel.Amount `yaml:"base_price_usd" json:"base_price_usd"`
+	DividendYield        float64       `yaml:"dividend_yield" json:"dividend_yield"`
+	RateSensitivity      float64       `yaml:"rate_sensitivity" json:"rate_sensitivity"`
+	InflationPassthrough float64       `yaml:"inflation_passthrough" json:"inflation_passthrough"`
+	Beta                 float64       `yaml:"beta" json:"beta"`
+	Volatility           float64       `yaml:"volatility" json:"volatility"`
+	MarketDepthUSD       kernel.Amount `yaml:"market_depth_usd" json:"market_depth_usd"`
+}
+
 type statsFile struct {
 	Stats []kernel.StatDef `yaml:"stats"`
 }
@@ -38,6 +99,16 @@ type resourcesFile struct {
 
 type itemsFile struct {
 	Items []kernel.ItemDef `yaml:"items"`
+}
+
+type geographyFile struct {
+	Countries []CountryDef   `yaml:"countries"`
+	Cities    []CityDef      `yaml:"cities"`
+	Bilateral []BilateralDef `yaml:"bilateral"`
+}
+
+type sectorsFile struct {
+	Sectors []SectorDef `yaml:"sectors"`
 }
 
 type localeEntryYAML struct {
@@ -58,6 +129,10 @@ type LoadedBundle struct {
 	Stats      map[kernel.StatID]kernel.StatDef
 	Resources  map[kernel.ResourceID]kernel.ResourceDef
 	Items      map[string]kernel.ItemDef
+	Countries  map[string]CountryDef
+	Cities     map[string]CityDef
+	Bilateral  []BilateralDef
+	Sectors    map[string]SectorDef
 	Catalog    *i18n.Catalog
 	simHash    string
 	localeHash string
@@ -79,14 +154,10 @@ func (b *LoadedBundle) ResourceDef(id kernel.ResourceID) (kernel.ResourceDef, bo
 }
 
 // SimPackHash returns the deterministic SHA-256 hash of gameplay definitions ONLY (excluding locales).
-func (b *LoadedBundle) SimPackHash() string {
-	return b.simHash
-}
+func (b *LoadedBundle) SimPackHash() string { return b.simHash }
 
 // LocaleHash returns the separate SHA-256 hash of presentation localization strings.
-func (b *LoadedBundle) LocaleHash() string {
-	return b.localeHash
-}
+func (b *LoadedBundle) LocaleHash() string { return b.localeHash }
 
 // ResourceList returns all registered resources sorted canonically by ResourceID.
 func (b *LoadedBundle) ResourceList() []kernel.ResourceDef {
@@ -98,6 +169,48 @@ func (b *LoadedBundle) ResourceList() []kernel.ResourceDef {
 	out := make([]kernel.ResourceDef, 0, len(ids))
 	for _, id := range ids {
 		out = append(out, b.Resources[id])
+	}
+	return out
+}
+
+// CountryList returns all countries sorted by ID.
+func (b *LoadedBundle) CountryList() []CountryDef {
+	ids := make([]string, 0, len(b.Countries))
+	for id := range b.Countries {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]CountryDef, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, b.Countries[id])
+	}
+	return out
+}
+
+// CityList returns all cities sorted by ID.
+func (b *LoadedBundle) CityList() []CityDef {
+	ids := make([]string, 0, len(b.Cities))
+	for id := range b.Cities {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]CityDef, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, b.Cities[id])
+	}
+	return out
+}
+
+// SectorList returns all sectors sorted by ID.
+func (b *LoadedBundle) SectorList() []SectorDef {
+	ids := make([]string, 0, len(b.Sectors))
+	for id := range b.Sectors {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]SectorDef, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, b.Sectors[id])
 	}
 	return out
 }
@@ -135,6 +248,9 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		Stats:     make(map[kernel.StatID]kernel.StatDef),
 		Resources: make(map[kernel.ResourceID]kernel.ResourceDef),
 		Items:     make(map[string]kernel.ItemDef),
+		Countries: make(map[string]CountryDef),
+		Cities:    make(map[string]CityDef),
+		Sectors:   make(map[string]SectorDef),
 		Catalog:   i18n.NewCatalog(),
 	}
 
@@ -164,6 +280,24 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 			}
 		}); err != nil {
 			return nil, fmt.Errorf("pack %s items: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "geography.yaml"), func(gf *geographyFile) {
+			for _, c := range gf.Countries {
+				bundle.Countries[c.ID] = c
+			}
+			for _, ci := range gf.Cities {
+				bundle.Cities[ci.ID] = ci
+			}
+			bundle.Bilateral = append(bundle.Bilateral, gf.Bilateral...)
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s geography: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "sectors.yaml"), func(sf *sectorsFile) {
+			for _, sec := range sf.Sectors {
+				bundle.Sectors[sec.ID] = sec
+			}
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s sectors: %w", id, err)
 		}
 		for _, lang := range []string{"en", "ru"} {
 			if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", lang+".yaml"), func(lf *localeFile) {
@@ -201,6 +335,18 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 // LoadEmbeddedCore loads and validates the embedded core pack.
 func LoadEmbeddedCore() (*LoadedBundle, error) {
 	b, err := LoadFromFS(EmbeddedFS, []string{"core"})
+	if err != nil {
+		return nil, err
+	}
+	if err := Check(b); err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
+// LoadEmbeddedModern loads and validates the layered core + modern-2026 packs.
+func LoadEmbeddedModern() (*LoadedBundle, error) {
+	b, err := LoadFromFS(EmbeddedFS, []string{"core", "modern-2026"})
 	if err != nil {
 		return nil, err
 	}
@@ -315,12 +461,20 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Stats     []kernel.StatDef     `json:"stats"`
 		Resources []kernel.ResourceDef `json:"resources"`
 		Items     []kernel.ItemDef     `json:"items"`
+		Countries []CountryDef         `json:"countries"`
+		Cities    []CityDef            `json:"cities"`
+		Bilateral []BilateralDef       `json:"bilateral"`
+		Sectors   []SectorDef          `json:"sectors"`
 	}{
 		Order:     b.Order,
 		Calendar:  b.Calendar,
 		Stats:     stats,
 		Resources: b.ResourceList(),
 		Items:     items,
+		Countries: b.CountryList(),
+		Cities:    b.CityList(),
+		Bilateral: b.Bilateral,
+		Sectors:   b.SectorList(),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

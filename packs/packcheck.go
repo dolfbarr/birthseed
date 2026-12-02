@@ -17,19 +17,17 @@ const (
 )
 
 // Check runs hardened static validation across gameplay defs, cross-references,
-// 100% en/ru key/placeholder/plural parity, and terminal cell-width budgets.
+// economic bounds, 100% en/ru key/placeholder/plural parity, and terminal cell-width budgets.
 func Check(b *LoadedBundle) error {
 	if b == nil {
 		return fmt.Errorf("packcheck: bundle is nil")
 	}
 	var errs []string
 
-	// 1. Validate calendar.
 	if b.Calendar.TicksPerYear <= 0 {
 		errs = append(errs, fmt.Sprintf("calendar ticks_per_year must be > 0, got %d", b.Calendar.TicksPerYear))
 	}
 
-	// 2. Validate stat bounds.
 	statIDs := make([]kernel.StatID, 0, len(b.Stats))
 	for id := range b.Stats {
 		statIDs = append(statIDs, id)
@@ -47,7 +45,6 @@ func Check(b *LoadedBundle) error {
 		}
 	}
 
-	// 3. Validate resources.
 	for _, r := range b.ResourceList() {
 		if r.BaseFX <= 0 {
 			errs = append(errs, fmt.Sprintf("resource %q base_fx must be > 0, got %v", r.ID, r.BaseFX))
@@ -57,7 +54,6 @@ func Check(b *LoadedBundle) error {
 		}
 	}
 
-	// 4. Validate items & cross-references.
 	itemIDs := make([]string, 0, len(b.Items))
 	for id := range b.Items {
 		itemIDs = append(itemIDs, id)
@@ -72,11 +68,7 @@ func Check(b *LoadedBundle) error {
 			errs = append(errs, fmt.Sprintf("item %q liquidity (%v) out of [0,1]", id, it.Liquidity))
 		}
 		if it.NameKey != "" {
-			for _, lang := range []string{"en", "ru"} {
-				if !b.Catalog.HasKey(lang, it.NameKey) {
-					errs = append(errs, fmt.Sprintf("item %q references missing %s locale key %q", id, lang, it.NameKey))
-				}
-			}
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "item", id, it.NameKey)...)
 		}
 		for _, m := range it.GrantedModifiers {
 			if _, ok := b.Stats[m.Stat]; !ok {
@@ -85,13 +77,69 @@ func Check(b *LoadedBundle) error {
 		}
 	}
 
-	// 5. Validate 100% en/ru locale parity, CLDR plural forms, placeholders, and terminal cell widths.
+	errs = append(errs, checkGeographyAndSectors(b)...)
 	errs = append(errs, checkLocales(b.Catalog)...)
 
 	if len(errs) > 0 {
 		return fmt.Errorf("packcheck failed (%d issue(s)):\n- %s", len(errs), strings.Join(errs, "\n- "))
 	}
 	return nil
+}
+
+func checkGeographyAndSectors(b *LoadedBundle) []string {
+	var errs []string
+	for _, c := range b.CountryList() {
+		if _, ok := b.Resources[c.Currency]; !ok {
+			errs = append(errs, fmt.Sprintf("country %q references unknown currency %q", c.ID, c.Currency))
+		}
+		if c.IncomeGini < 0.20 || c.IncomeGini > 0.70 {
+			errs = append(errs, fmt.Sprintf("country %q income_gini %v out of [0.20, 0.70]", c.ID, c.IncomeGini))
+		}
+		if c.WealthGini < 0.40 || c.WealthGini > 0.95 {
+			errs = append(errs, fmt.Sprintf("country %q wealth_gini %v out of [0.40, 0.95]", c.ID, c.WealthGini))
+		}
+		if c.AnnualBirths <= 0 {
+			errs = append(errs, fmt.Sprintf("country %q annual_births must be > 0", c.ID))
+		}
+		if c.LifeExpectancy < 40 || c.LifeExpectancy > 100 {
+			errs = append(errs, fmt.Sprintf("country %q life_expectancy %v out of [40, 100]", c.ID, c.LifeExpectancy))
+		}
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "country", c.ID, c.NameKey)...)
+	}
+	for _, ci := range b.CityList() {
+		if _, ok := b.Countries[ci.CountryID]; !ok {
+			errs = append(errs, fmt.Sprintf("city %q references unknown country %q", ci.ID, ci.CountryID))
+		}
+		if ci.MedianFormalWage <= 0 || ci.CostOfLivingMult <= 0 {
+			errs = append(errs, fmt.Sprintf("city %q wage/col must be > 0", ci.ID))
+		}
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "city", ci.ID, ci.NameKey)...)
+	}
+	for _, bi := range b.Bilateral {
+		if _, ok := b.Countries[bi.From]; !ok {
+			errs = append(errs, fmt.Sprintf("bilateral from unknown country %q", bi.From))
+		}
+		if _, ok := b.Countries[bi.To]; !ok {
+			errs = append(errs, fmt.Sprintf("bilateral to unknown country %q", bi.To))
+		}
+	}
+	for _, sec := range b.SectorList() {
+		if sec.BasePriceUSD <= 0 || sec.MarketDepthUSD <= 0 {
+			errs = append(errs, fmt.Sprintf("sector %q price/depth must be > 0", sec.ID))
+		}
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "sector", sec.ID, sec.NameKey)...)
+	}
+	return errs
+}
+
+func checkLocaleKeyExists(cat *i18n.Catalog, kind, id, key string) []string {
+	var errs []string
+	for _, lang := range []string{"en", "ru"} {
+		if !cat.HasKey(lang, key) {
+			errs = append(errs, fmt.Sprintf("%s %q references missing %s locale key %q", kind, id, lang, key))
+		}
+	}
+	return errs
 }
 
 func checkLocales(cat *i18n.Catalog) []string {

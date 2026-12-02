@@ -1,0 +1,69 @@
+strings:
+  modern.country.usa:
+    text: "United States"
+  modern.country.deu:
+    text: "Germany"
+  modern.country.jpn:
+    text: "Japan"
+  modern.country.sgp:
+    text: "Singapore"
+  modern.country.tur:
+    text: "Turkey"
+  modern.country.nga:
+    text: "Nigeria"
+  modern.city.nyc:
+    text: "New York"
+  modern.city.austin:
+    text: "Austin"
+  modern.city.berlin:
+    text: "Berlin"
+  modern.city.frankfurt:
+    text: "Frankfurt"
+  modern.city.tokyo:
+    text: "Tokyo"
+  modern.city.singapore:
+    text: "Singapore"
+  modern.city.istanbul:
+    text: "Istanbul"
+  modern.city.lagos:
+    text: "Lagos"
+  modern.sector.tech:
+    text: "Technology"
+  modern.sector.energy:
+    text: "Energy"
+  modern.sector.finance:
+    text: "Finance"
+  modern.sector.real_estate:
+    text: "Real Estate"
+  modern.sector.consumer:
+    text: "Consumer"
+  modern.sector.defense:
+    text: "Defense"
+  modern.pool.capital_markets:
+    text: "Capital Markets Pool"
+  modern.pool.treasury:
+    text: "Treasury: {{.Country}}"
+  modern.pool.central_bank:
+    text: "Central Bank: {{.Country}}"
+  modern.pool.household:
+    text: "Households: {{.Country}}"
+  modern.firm.name:
+    text: "{{.Sector}} Corp #{{.Num}} ({{.City}})"
+  modern.market.name:
+    text: "{{.Country}} {{.Sector}} Index"
+  modern.chron.policy_rate:
+    text: "Policy rate {{.Country}}: {{.NewRate}}%"
+  modern.cause.taylor_rule:
+    text: "Central bank Taylor rule (CPI {{.CPI}}%)"
+  modern.chron.redenom:
+    text: "Currency redenominated ({{.Currency}}): 1,000:1"
+  modern.cause.hyperinflation:
+    text: "FX exceeded 10,000 per USD"
+  modern.chron.firm_bankrupt:
+    text: "Firm bankrupt: {{.Firm}}"
+  modern.cause.distress:
+    text: "Negative cashflow for 4+ months"
+  modern.chron.contract_default:
+    text: "Contract default ({{.Kind}}): streak {{.Streak}}"
+  modern.cause.insufficient_funds:
+    text: "Insufficient liquidity after Auto-FX"

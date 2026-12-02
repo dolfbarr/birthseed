@@ -1,0 +1,55 @@
+sectors:
+  - id: tech
+    name_key: "modern.sector.tech"
+    base_price_usd: 18000
+    dividend_yield: 0.008
+    rate_sensitivity: 2.2
+    inflation_passthrough: 0.45
+    beta: 1.35
+    volatility: 0.045
+    market_depth_usd: 5000000000
+  - id: energy
+    name_key: "modern.sector.energy"
+    base_price_usd: 9500
+    dividend_yield: 0.042
+    rate_sensitivity: 0.8
+    inflation_passthrough: 0.95
+    beta: 0.90
+    volatility: 0.040
+    market_depth_usd: 4000000000
+  - id: finance
+    name_key: "modern.sector.finance"
+    base_price_usd: 11000
+    dividend_yield: 0.032
+    rate_sensitivity: -0.6
+    inflation_passthrough: 0.55
+    beta: 1.15
+    volatility: 0.032
+    market_depth_usd: 4500000000
+  - id: real_estate
+    name_key: "modern.sector.real_estate"
+    base_price_usd: 8500
+    dividend_yield: 0.048
+    rate_sensitivity: 2.6
+    inflation_passthrough: 0.70
+    beta: 0.85
+    volatility: 0.026
+    market_depth_usd: 3000000000
+  - id: consumer
+    name_key: "modern.sector.consumer"
+    base_price_usd: 7500
+    dividend_yield: 0.026
+    rate_sensitivity: 1.0
+    inflation_passthrough: 0.80
+    beta: 0.75
+    volatility: 0.022
+    market_depth_usd: 3500000000
+  - id: defense
+    name_key: "modern.sector.defense"
+    base_price_usd: 14000
+    dividend_yield: 0.022
+    rate_sensitivity: 0.6
+    inflation_passthrough: 0.60
+    beta: 0.60
+    volatility: 0.025
+    market_depth_usd: 2500000000

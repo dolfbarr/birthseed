@@ -1,0 +1,147 @@
+package accounting_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/systems/accounting"
+)
+
+func TestAccountingSystemBondsInflowsDefaultsAndForeclosure(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(1, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, tr.ID, "usd", 50_000_000, "init")
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"modern:stat:policy_rate": 0.06,
+	}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MonthlyDepthUSD: 10_000_000,
+	})
+
+	alice := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 700}})
+	_ = kernel.SetComponent(alice, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+
+	// Bond pays 6% / 12 = 0.5% per month -> 5,000 on 1,000,000 principal.
+	bond := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(bond, reg, modern.CompBond, modern.BondHoldingComponent{CountryID: country.ID, Currency: "usd", Principal: 1_000_000})
+	ws.Graph.Add(kernel.Relation{From: alice.ID, To: bond.ID, Kind: kernel.RelOwns})
+
+	// Inflow pays BEFORE outflow.
+	ws.Contracts.Add(kernel.Contract{Kind: "payroll", Direction: kernel.DirectionInflow, Payer: hh.ID, Payee: alice.ID, Resource: "usd", Amount: 200_000, Active: true})
+	cRent := ws.Contracts.Add(kernel.Contract{Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential, Payer: alice.ID, Payee: hh.ID, Resource: "usd", Amount: 150_000, OnDefault: kernel.DefaultAccrueArrears, Active: true})
+
+	// Broke person exercising Cancel, GracePeriod foreclosure, and AccrueArrears.
+	bob := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 680}})
+	_ = kernel.SetComponent(bob, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	prop := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	ws.Graph.Add(kernel.Relation{From: bob.ID, To: prop.ID, Kind: kernel.RelOwns})
+
+	cCan := ws.Contracts.Add(kernel.Contract{Kind: "sub", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityDiscretionary, Payer: bob.ID, Payee: tr.ID, Resource: "usd", Amount: 10_000, OnDefault: kernel.DefaultCancel, Active: true})
+	cMort := ws.Contracts.Add(kernel.Contract{Kind: "mortgage", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt, Payer: bob.ID, Payee: tr.ID, Resource: "usd", Amount: 100_000, CollateralEntityID: prop.ID, OnDefault: kernel.DefaultGracePeriod, GraceLimit: 2, Active: true})
+	cArr := ws.Contracts.Add(kernel.Contract{Kind: "tax", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityTax, Payer: bob.ID, Payee: tr.ID, Resource: "usd", Amount: 25_000, OnDefault: kernel.DefaultAccrueArrears, Active: true})
+
+	bus := kernel.NewEventBus()
+	sys := accounting.New()
+	if sys.Name() != "accounting" || sys.Phase() != kernel.PhaseAccounting {
+		t.Fatal("unexpected accounting metadata")
+	}
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	for i := 0; i < 2; i++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("accounting tick %d: %v", i, err)
+		}
+		_ = bus.Drain(ctx)
+		ws.Clock.Tick++
+	}
+	if ws.Contracts.Get(cRent.ID).MissedStreak != 0 {
+		t.Fatal("alice solvent rent should not default")
+	}
+	if ws.Ledger.Balance(alice.ID, "usd") < 100_000 {
+		t.Fatalf("expected alice bond coupons + net salary > 100_000, got %d", ws.Ledger.Balance(alice.ID, "usd"))
+	}
+	if ws.Contracts.Get(cCan.ID).Active {
+		t.Fatal("expected DefaultCancel deactivated")
+	}
+	if ws.Contracts.Get(cMort.ID).Active || bob.BaseStats["core:stat:credit_score"] != 600 {
+		t.Fatalf("expected foreclosure and credit hit (600), got active=%v cs=%f", ws.Contracts.Get(cMort.ID).Active, bob.BaseStats["core:stat:credit_score"])
+	}
+	if ws.Contracts.Get(cArr.ID).ArrearsAmount != 50_000 {
+		t.Fatalf("expected 50_000 accrued arrears, got %d", ws.Contracts.Get(cArr.ID).ArrearsAmount)
+	}
+	if len(ws.Graph.FindBetween(tr.ID, prop.ID, kernel.RelOwns)) != 1 {
+		t.Fatal("expected lender to own seized collateral")
+	}
+}
+
+func TestAccountingSystemEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(2, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	_ = ws.Ledger.Mint(0, tr.ID, "usd", 10_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"modern:stat:policy_rate": -0.02, // negative rate clamped to 0
+	}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "JPN", Currency: "usd", TreasuryID: tr.ID,
+	})
+
+	// Dead bond, zero-principal bond, bond with missing country, negative-rate bond.
+	ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: false})
+	bZero := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(bZero, reg, modern.CompBond, modern.BondHoldingComponent{CountryID: country.ID, Currency: "usd", Principal: 0})
+	bMissing := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(bMissing, reg, modern.CompBond, modern.BondHoldingComponent{CountryID: 9999, Currency: "usd", Principal: 1000})
+	bNegRate := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(bNegRate, reg, modern.CompBond, modern.BondHoldingComponent{CountryID: country.ID, Currency: "usd", Principal: 100_000})
+
+	// Distressed firm failing inflow + non-person outflow fallback + zero-amount contracts + credit score floor 300 + small arrears.
+	brokeFirm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 320}})
+	alice := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	cInflowFail := ws.Contracts.Add(kernel.Contract{Kind: "payroll", Direction: kernel.DirectionInflow, Payer: brokeFirm.ID, Payee: alice.ID, Resource: "usd", Amount: 50_000, Active: true})
+	ws.Contracts.Add(kernel.Contract{Kind: "zero_in", Direction: kernel.DirectionInflow, Payer: tr.ID, Payee: alice.ID, Resource: "usd", Amount: 0, Active: true})
+	ws.Contracts.Add(kernel.Contract{Kind: "zero_out", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential, Payer: alice.ID, Payee: tr.ID, Resource: "usd", Amount: 0, Active: true})
+	cSmallMort := ws.Contracts.Add(kernel.Contract{Kind: "mini_loan", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt, Payer: brokeFirm.ID, Payee: tr.ID, Resource: "usd", Amount: 50, OnDefault: kernel.DefaultGracePeriod, GraceLimit: 0, Active: true})
+
+	bus := kernel.NewEventBus()
+	sys := accounting.New()
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	for i := 0; i < 3; i++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("edge tick %d: %v", i, err)
+		}
+		_ = bus.Drain(ctx)
+		ws.Clock.Tick++
+	}
+	if ws.Contracts.Get(cInflowFail.ID).MissedStreak != 3 {
+		t.Fatalf("expected inflow missed streak 3, got %d", ws.Contracts.Get(cInflowFail.ID).MissedStreak)
+	}
+	if ws.Contracts.Get(cSmallMort.ID).Active {
+		t.Fatal("expected default GraceLimit=3 foreclosure on mini_loan")
+	}
+	if brokeFirm.BaseStats["core:stat:credit_score"] != 300 {
+		t.Fatalf("expected credit score clamped to 300, got %f", brokeFirm.BaseStats["core:stat:credit_score"])
+	}
+}

@@ -1,0 +1,31 @@
+resources:
+  - id: usd
+    name: US Dollar
+    symbol: "$"
+    kind: currency
+    base_fx: 1.0
+  - id: eur
+    name: Euro
+    symbol: "€"
+    kind: currency
+    base_fx: 0.92
+  - id: jpy
+    name: Japanese Yen
+    symbol: "¥"
+    kind: currency
+    base_fx: 150.0
+  - id: sgd
+    name: Singapore Dollar
+    symbol: "S$"
+    kind: currency
+    base_fx: 1.34
+  - id: try
+    name: Turkish Lira
+    symbol: "₺"
+    kind: currency
+    base_fx: 35.0
+  - id: ngn
+    name: Nigerian Naira
+    symbol: "₦"
+    kind: currency
+    base_fx: 1550.0

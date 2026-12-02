@@ -1,0 +1,36 @@
+stats:
+  - id: "modern:stat:gdp_growth"
+    applies_to: [country]
+    default: 0.025
+    min: -0.12
+    max: 0.15
+    has_bounds: true
+    monthly_drift: 0
+  - id: "modern:stat:inflation"
+    applies_to: [country]
+    default: 0.03
+    min: -0.04
+    max: 0.45
+    has_bounds: true
+    monthly_drift: 0
+  - id: "modern:stat:policy_rate"
+    applies_to: [country]
+    default: 0.04
+    min: 0.0
+    max: 0.40
+    has_bounds: true
+    monthly_drift: 0
+  - id: "modern:stat:unemployment"
+    applies_to: [country]
+    default: 0.05
+    min: 0.015
+    max: 0.35
+    has_bounds: true
+    monthly_drift: 0
+  - id: "modern:stat:stability"
+    applies_to: [country]
+    default: 75
+    min: 0
+    max: 100
+    has_bounds: true
+    monthly_drift: 0

@@ -1,0 +1,233 @@
+countries:
+  - id: "modern:country:usa"
+    iso3: USA
+    name_key: "modern.country.usa"
+    currency: usd
+    potential_gdp: 0.024
+    target_inflation: 0.02
+    natural_unemp: 0.042
+    neutral_rate: 0.032
+    init_gdp: 0.026
+    init_inflation: 0.028
+    init_policy_rate: 0.045
+    init_unemployment: 0.041
+    init_stability: 82
+    income_tax_rate: 0.28
+    cap_gains_tax_rate: 0.20
+    inheritance_tax_rate: 0.18
+    exit_tax_threshold: 200000000
+    life_expectancy: 78.5
+    income_gini: 0.41
+    wealth_gini: 0.85
+    annual_births: 3600000
+    tz_offset: -5
+  - id: "modern:country:deu"
+    iso3: DEU
+    name_key: "modern.country.deu"
+    currency: eur
+    potential_gdp: 0.014
+    target_inflation: 0.02
+    natural_unemp: 0.052
+    neutral_rate: 0.025
+    init_gdp: 0.012
+    init_inflation: 0.024
+    init_policy_rate: 0.030
+    init_unemployment: 0.058
+    init_stability: 86
+    income_tax_rate: 0.36
+    cap_gains_tax_rate: 0.26
+    inheritance_tax_rate: 0.15
+    exit_tax_threshold: 100000000
+    life_expectancy: 81.2
+    income_gini: 0.31
+    wealth_gini: 0.77
+    annual_births: 690000
+    tz_offset: 1
+  - id: "modern:country:jpn"
+    iso3: JPN
+    name_key: "modern.country.jpn"
+    currency: jpy
+    potential_gdp: 0.010
+    target_inflation: 0.02
+    natural_unemp: 0.026
+    neutral_rate: 0.015
+    init_gdp: 0.009
+    init_inflation: 0.021
+    init_policy_rate: 0.005
+    init_unemployment: 0.025
+    init_stability: 90
+    income_tax_rate: 0.30
+    cap_gains_tax_rate: 0.20
+    inheritance_tax_rate: 0.25
+    exit_tax_threshold: 100000000
+    life_expectancy: 84.5
+    income_gini: 0.33
+    wealth_gini: 0.65
+    annual_births: 730000
+    tz_offset: 9
+  - id: "modern:country:sgp"
+    iso3: SGP
+    name_key: "modern.country.sgp"
+    currency: sgd
+    potential_gdp: 0.030
+    target_inflation: 0.02
+    natural_unemp: 0.022
+    neutral_rate: 0.028
+    init_gdp: 0.031
+    init_inflation: 0.026
+    init_policy_rate: 0.032
+    init_unemployment: 0.021
+    init_stability: 93
+    income_tax_rate: 0.14
+    cap_gains_tax_rate: 0.00
+    inheritance_tax_rate: 0.00
+    exit_tax_threshold: 500000000
+    life_expectancy: 83.8
+    income_gini: 0.39
+    wealth_gini: 0.78
+    annual_births: 34000
+    tz_offset: 8
+  - id: "modern:country:tur"
+    iso3: TUR
+    name_key: "modern.country.tur"
+    currency: try
+    potential_gdp: 0.036
+    target_inflation: 0.05
+    natural_unemp: 0.095
+    neutral_rate: 0.08
+    init_gdp: 0.034
+    init_inflation: 0.34
+    init_policy_rate: 0.36
+    init_unemployment: 0.092
+    init_stability: 58
+    income_tax_rate: 0.24
+    cap_gains_tax_rate: 0.15
+    inheritance_tax_rate: 0.10
+    exit_tax_threshold: 50000000
+    life_expectancy: 77.6
+    income_gini: 0.42
+    wealth_gini: 0.81
+    annual_births: 960000
+    tz_offset: 3
+  - id: "modern:country:nga"
+    iso3: NGA
+    name_key: "modern.country.nga"
+    currency: ngn
+    potential_gdp: 0.042
+    target_inflation: 0.08
+    natural_unemp: 0.12
+    neutral_rate: 0.11
+    init_gdp: 0.035
+    init_inflation: 0.24
+    init_policy_rate: 0.24
+    init_unemployment: 0.13
+    init_stability: 48
+    income_tax_rate: 0.19
+    cap_gains_tax_rate: 0.10
+    inheritance_tax_rate: 0.05
+    exit_tax_threshold: 30000000
+    life_expectancy: 61.5
+    income_gini: 0.38
+    wealth_gini: 0.86
+    annual_births: 7500000
+    tz_offset: 1
+
+cities:
+  - id: "modern:city:nyc"
+    country_id: "modern:country:usa"
+    name_key: "modern.city.nyc"
+    population: 8400000
+    cost_of_living_mult: 1.55
+    median_formal_wage: 680000
+    property_index: 1.65
+    rent_index: 1.60
+    monthly_depth_usd: 50000000000
+    sector_bonuses: {finance: 0.20, tech: 0.15}
+  - id: "modern:city:austin"
+    country_id: "modern:country:usa"
+    name_key: "modern.city.austin"
+    population: 1000000
+    cost_of_living_mult: 1.05
+    median_formal_wage: 560000
+    property_index: 1.05
+    rent_index: 1.05
+    monthly_depth_usd: 12000000000
+    sector_bonuses: {tech: 0.22, energy: 0.12}
+  - id: "modern:city:berlin"
+    country_id: "modern:country:deu"
+    name_key: "modern.city.berlin"
+    population: 3700000
+    cost_of_living_mult: 1.05
+    median_formal_wage: 410000
+    property_index: 1.10
+    rent_index: 1.05
+    monthly_depth_usd: 15000000000
+    sector_bonuses: {tech: 0.18, consumer: 0.08}
+  - id: "modern:city:frankfurt"
+    country_id: "modern:country:deu"
+    name_key: "modern.city.frankfurt"
+    population: 770000
+    cost_of_living_mult: 1.18
+    median_formal_wage: 490000
+    property_index: 1.22
+    rent_index: 1.18
+    monthly_depth_usd: 25000000000
+    sector_bonuses: {finance: 0.24, defense: 0.08}
+  - id: "modern:city:tokyo"
+    country_id: "modern:country:jpn"
+    name_key: "modern.city.tokyo"
+    population: 14000000
+    cost_of_living_mult: 1.10
+    median_formal_wage: 38000000
+    property_index: 1.15
+    rent_index: 1.05
+    monthly_depth_usd: 35000000000
+    sector_bonuses: {tech: 0.16, consumer: 0.15}
+  - id: "modern:city:singapore"
+    country_id: "modern:country:sgp"
+    name_key: "modern.city.singapore"
+    population: 5900000
+    cost_of_living_mult: 1.45
+    median_formal_wage: 620000
+    property_index: 1.55
+    rent_index: 1.50
+    monthly_depth_usd: 30000000000
+    sector_bonuses: {finance: 0.22, tech: 0.14}
+  - id: "modern:city:istanbul"
+    country_id: "modern:country:tur"
+    name_key: "modern.city.istanbul"
+    population: 15600000
+    cost_of_living_mult: 0.62
+    median_formal_wage: 3200000
+    property_index: 0.70
+    rent_index: 0.65
+    monthly_depth_usd: 6000000000
+    sector_bonuses: {consumer: 0.12, energy: 0.10}
+  - id: "modern:city:lagos"
+    country_id: "modern:country:nga"
+    name_key: "modern.city.lagos"
+    population: 15900000
+    cost_of_living_mult: 0.45
+    median_formal_wage: 45000000
+    property_index: 0.55
+    rent_index: 0.50
+    monthly_depth_usd: 2500000000
+    sector_bonuses: {energy: 0.18, finance: 0.10}
+
+bilateral:
+  - from: "modern:country:usa"
+    to: "modern:country:deu"
+    kind: trade_pact
+    strength: 0.6
+  - from: "modern:country:usa"
+    to: "modern:country:jpn"
+    kind: trade_pact
+    strength: 0.7
+  - from: "modern:country:usa"
+    to: "modern:country:sgp"
+    kind: trade_pact
+    strength: 0.75
+  - from: "modern:country:deu"
+    to: "modern:country:tur"
+    kind: tariffs
+    strength: 0.15

@@ -48,7 +48,7 @@ func run(args []string, out io.Writer) int {
 }
 
 func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang string, out io.Writer) int {
-	eng, err := sim.NewEngine(sim.EngineConfig{Seed: seed, Cadence: cadence})
+	eng, err := sim.NewModernEngine(seed, cadence)
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
 		return 1
@@ -58,16 +58,19 @@ func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang stri
 		_, _ = fmt.Fprintf(out, "simulation error: %v\n", err)
 		return 1
 	}
-	_, _ = fmt.Fprintf(out, "headless-sim complete: seed=%d lang=%s ticks=%d/%d date=%s pack=%s\n",
+	_, _ = fmt.Fprintf(out, "headless-sim complete: seed=%d lang=%s ticks=%d/%d date=%s countries=%d firms=%d pack=%s\n",
 		seed, lang, res.TicksExecuted, res.RequestedTicks,
-		eng.State.Clock.Format(eng.State.Clock.Tick), eng.Bundle.SimPackHash()[:12])
+		eng.State.Clock.Format(eng.State.Clock.Tick),
+		len(eng.State.Entities.ByKind(kernel.KindCountry)),
+		len(eng.State.Entities.ByKind(kernel.KindFirm)),
+		eng.Bundle.SimPackHash()[:12])
 	return 0
 }
 
 func runBatch(baseSeed uint64, count int, ticks int64, cadence kernel.TurnCadence, out io.Writer) int {
 	for i := 0; i < count; i++ {
 		s := baseSeed + uint64(i) // #nosec G115 -- loop index i >= 0
-		eng, err := sim.NewEngine(sim.EngineConfig{Seed: s, Cadence: cadence})
+		eng, err := sim.NewModernEngine(s, cadence)
 		if err != nil {
 			_, _ = fmt.Fprintf(out, "batch seed %d init error: %v\n", s, err)
 			return 1

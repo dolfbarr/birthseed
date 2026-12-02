@@ -26,6 +26,15 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if _, ok := b.ResourceDef("usd"); !ok {
 		t.Fatal("expected usd resource")
 	}
+
+	modern, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		t.Fatalf("LoadEmbeddedModern failed: %v", err)
+	}
+	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 6 || len(modern.Resources) != 6 {
+		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d resources=%d",
+			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Resources))
+	}
 }
 
 func TestSimPackHashIsInvariantToLocaleEdits(t *testing.T) {

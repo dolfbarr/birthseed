@@ -1,0 +1,69 @@
+strings:
+  modern.country.usa:
+    text: "США"
+  modern.country.deu:
+    text: "Германия"
+  modern.country.jpn:
+    text: "Япония"
+  modern.country.sgp:
+    text: "Сингапур"
+  modern.country.tur:
+    text: "Турция"
+  modern.country.nga:
+    text: "Нигерия"
+  modern.city.nyc:
+    text: "Нью-Йорк"
+  modern.city.austin:
+    text: "Остин"
+  modern.city.berlin:
+    text: "Берлин"
+  modern.city.frankfurt:
+    text: "Франкфурт"
+  modern.city.tokyo:
+    text: "Токио"
+  modern.city.singapore:
+    text: "Сингапур"
+  modern.city.istanbul:
+    text: "Стамбул"
+  modern.city.lagos:
+    text: "Лагос"
+  modern.sector.tech:
+    text: "Технологии"
+  modern.sector.energy:
+    text: "Энергетика"
+  modern.sector.finance:
+    text: "Финансы"
+  modern.sector.real_estate:
+    text: "Недвижимость"
+  modern.sector.consumer:
+    text: "Потребсектор"
+  modern.sector.defense:
+    text: "Оборонка"
+  modern.pool.capital_markets:
+    text: "Пул рынков капитала"
+  modern.pool.treasury:
+    text: "Казначейство: {{.Country}}"
+  modern.pool.central_bank:
+    text: "Центробанк: {{.Country}}"
+  modern.pool.household:
+    text: "Домохозяйства: {{.Country}}"
+  modern.firm.name:
+    text: "{{.Sector}} Корп #{{.Num}} ({{.City}})"
+  modern.market.name:
+    text: "Индекс {{.Sector}} ({{.Country}})"
+  modern.chron.policy_rate:
+    text: "Ставка ЦБ ({{.Country}}): {{.NewRate}}%"
+  modern.cause.taylor_rule:
+    text: "Правило Тейлора (ИПЦ {{.CPI}}%)"
+  modern.chron.redenom:
+    text: "Деноминация ({{.Currency}}): 1 000:1"
+  modern.cause.hyperinflation:
+    text: "Курс превысил 10 000 за USD"
+  modern.chron.firm_bankrupt:
+    text: "Банкротство фирмы: {{.Firm}}"
+  modern.cause.distress:
+    text: "Убытки 4+ месяца подряд"
+  modern.chron.contract_default:
+    text: "Дефолт по контракту ({{.Kind}}): просрочка {{.Streak}}"
+  modern.cause.insufficient_funds:
+    text: "Недостаточно ликвидности после Auto-FX"
