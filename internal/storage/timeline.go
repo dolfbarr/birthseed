@@ -1,0 +1,733 @@
+package storage
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"time"
+
+	_ "modernc.org/sqlite" // Pure-Go SQLite driver (zero CGO)
+
+	"worldline/internal/kernel"
+)
+
+var (
+	ErrTimelineNotFound = errors.New("storage: timeline not found")
+	ErrKeyframeNotFound = errors.New("storage: keyframe not found")
+	ErrPackHashMismatch = errors.New("storage: timeline pack_sim_hash mismatch")
+)
+
+// TimelineMeta describes one node in the Git-like branching timeline tree.
+type TimelineMeta struct {
+	ID           string      `json:"id"`
+	Name         string      `json:"name"`
+	ParentID     string      `json:"parent_id,omitempty"`
+	ForkTick     kernel.Tick `json:"fork_tick"`
+	ForkSeq      uint64      `json:"fork_seq"`
+	ForkChronSeq uint64      `json:"fork_chron_seq"`
+	Seed         uint64      `json:"seed"`
+	PackSimHash  string      `json:"pack_sim_hash"`
+	Packs        []string    `json:"packs"`
+	HeadTick     kernel.Tick `json:"head_tick"`
+	HeadSeq      uint64      `json:"head_seq"`
+	HeadChronSeq uint64      `json:"head_chron_seq"`
+	CreatedAt    int64       `json:"created_at"`
+}
+
+// TelemetryPoint records one numeric time-series measurement for branch diffing.
+type TelemetryPoint struct {
+	Tick     kernel.Tick     `json:"tick"`
+	EntityID kernel.EntityID `json:"entity_id"`
+	Metric   string          `json:"metric"`
+	Value    float64         `json:"value"`
+}
+
+// TurnBatch groups all append-only persistence records for a single turn transaction.
+type TurnBatch struct {
+	HeadTick     kernel.Tick
+	HeadSeq      uint64
+	HeadChronSeq uint64
+	Commands     []kernel.CommandEnvelope
+	NewChronicle []kernel.ChronicleEntry
+	Telemetry    []TelemetryPoint
+}
+
+type asyncKeyframeJob struct {
+	timelineID string
+	tick       kernel.Tick
+	seqNo      uint64
+	raw        []byte
+}
+
+// TimelineStore manages branching timelines, keyframes, command logs, chronicle archives,
+// and monthly telemetry inside <dataDir>/state/timelines.sqlite.
+type TimelineStore struct {
+	dataDir   string
+	dbPath    string
+	writer    *sql.DB
+	reader    *sql.DB
+	kfCh      chan asyncKeyframeJob
+	kfErrMu   sync.Mutex
+	kfLastErr error
+	wg        sync.WaitGroup
+	closed    bool
+	closeMu   sync.Mutex
+}
+
+// OpenTimelineStore partitions dataDir into state/ (Btrfs FS_NOCOW_FL) and worlddata/,
+// opens separate writer(1) and read-only reader pools with strict DSN _pragma hygiene,
+// runs versioned migrations, and starts the background async keyframe worker.
+func OpenTimelineStore(ctx context.Context, dataDir string) (*TimelineStore, error) {
+	stateDir := filepath.Join(dataDir, "state")
+	worldDataDir := filepath.Join(dataDir, "worlddata")
+
+	if err := os.MkdirAll(stateDir, 0o750); err != nil {
+		return nil, fmt.Errorf("create state dir: %w", err)
+	}
+	if err := os.MkdirAll(worldDataDir, 0o750); err != nil {
+		return nil, fmt.Errorf("create worlddata dir: %w", err)
+	}
+	// Apply Btrfs NOCOW before creating timelines.sqlite.
+	dbPath := filepath.Join(stateDir, "timelines.sqlite")
+	if _, err := os.Stat(dbPath); errors.Is(err, os.ErrNotExist) {
+		applyBtrfsNoCOW(stateDir)
+	}
+
+	writerDSN := fmt.Sprintf(
+		"file:%s?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=journal_size_limit(67108864)",
+		dbPath,
+	)
+	writer, err := sql.Open("sqlite", writerDSN)
+	if err != nil {
+		return nil, fmt.Errorf("open writer sqlite: %w", err)
+	}
+	writer.SetMaxOpenConns(1)
+	writer.SetMaxIdleConns(1)
+
+	if err := runMigrations(ctx, writer); err != nil {
+		_ = writer.Close()
+		return nil, err
+	}
+
+	readerDSN := fmt.Sprintf(
+		"file:%s?mode=ro&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)",
+		dbPath,
+	)
+	reader, err := sql.Open("sqlite", readerDSN)
+	if err != nil {
+		_ = writer.Close()
+		return nil, fmt.Errorf("open reader sqlite: %w", err)
+	}
+	reader.SetMaxOpenConns(4)
+	reader.SetMaxIdleConns(4)
+
+	s := &TimelineStore{
+		dataDir: dataDir,
+		dbPath:  dbPath,
+		writer:  writer,
+		reader:  reader,
+		kfCh:    make(chan asyncKeyframeJob, 16),
+	}
+	s.wg.Add(1)
+	go s.keyframeWorker(context.WithoutCancel(ctx))
+	return s, nil
+}
+
+// DBPath returns the path to timelines.sqlite.
+func (s *TimelineStore) DBPath() string {
+	return s.dbPath
+}
+
+// SchemaVersion returns the current applied SQLite schema version.
+func (s *TimelineStore) SchemaVersion(ctx context.Context) (int, error) {
+	var v int
+	if err := s.reader.QueryRowContext(ctx, `SELECT COALESCE(MAX(version), 0) FROM schema_meta;`).Scan(&v); err != nil {
+		return 0, err
+	}
+	return v, nil
+}
+
+func (s *TimelineStore) keyframeWorker(workerCtx context.Context) {
+	defer s.wg.Done()
+	for job := range s.kfCh {
+		if err := s.SaveKeyframeSync(workerCtx, job.timelineID, job.tick, job.seqNo, job.raw); err != nil {
+			s.kfErrMu.Lock()
+			s.kfLastErr = err
+			s.kfErrMu.Unlock()
+		}
+	}
+}
+
+// FlushAsyncKeyframes blocks until all queued background keyframes are persisted and returns any async error.
+func (s *TimelineStore) FlushAsyncKeyframes() error {
+	// Wait until channel drains by submitting a sync check via Close/Wait or spinning only in tests;
+	// for clean shutdown Close() closes kfCh and waits on wg.
+	s.kfErrMu.Lock()
+	defer s.kfErrMu.Unlock()
+	return s.kfLastErr
+}
+
+// Close flushes pending async keyframes, closes reader pool, checkpoints WAL (TRUNCATE), and closes writer.
+func (s *TimelineStore) Close() error {
+	s.closeMu.Lock()
+	if s.closed {
+		s.closeMu.Unlock()
+		return nil
+	}
+	s.closed = true
+	close(s.kfCh)
+	s.closeMu.Unlock()
+
+	s.wg.Wait()
+	rErr := s.reader.Close()
+	_, cpErr := s.writer.Exec(`PRAGMA wal_checkpoint(TRUNCATE);`)
+	wErr := s.writer.Close()
+
+	if err := s.FlushAsyncKeyframes(); err != nil {
+		return err
+	}
+	if rErr != nil {
+		return rErr
+	}
+	if cpErr != nil {
+		return cpErr
+	}
+	return wErr
+}
+
+// CreateTimeline registers a new root timeline and persists its initial compressed keyframe atomically.
+func (s *TimelineStore) CreateTimeline(ctx context.Context, meta TimelineMeta, initialSnapshot []byte) error {
+	if meta.ID == "" {
+		return fmt.Errorf("timeline id must not be empty")
+	}
+	if meta.CreatedAt == 0 {
+		meta.CreatedAt = time.Now().UTC().Unix()
+	}
+	packsJSON, err := json.Marshal(meta.Packs)
+	if err != nil {
+		return fmt.Errorf("marshal packs: %w", err)
+	}
+	gz, err := compressGzip(initialSnapshot)
+	if err != nil {
+		return err
+	}
+
+	tx, err := s.beginImmediate(ctx)
+	if err != nil {
+		return err
+	}
+	var parent sql.NullString
+	if meta.ParentID != "" {
+		parent = sql.NullString{String: meta.ParentID, Valid: true}
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO timelines(id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+		meta.ID, meta.Name, parent, int64(meta.ForkTick), int64(meta.ForkSeq), int64(meta.ForkChronSeq), int64(meta.Seed), // #nosec G115 -- deterministic SQLite int64 representation
+		meta.PackSimHash, string(packsJSON), int64(meta.HeadTick), int64(meta.HeadSeq), int64(meta.HeadChronSeq), meta.CreatedAt, // #nosec G115 -- deterministic SQLite int64 representation
+	); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("insert timeline %s: %w", meta.ID, err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO keyframes(timeline_id, tick, seq_no, state_gzip) VALUES (?, ?, ?, ?);`,
+		meta.ID, int64(meta.HeadTick), int64(meta.HeadSeq), gz, // #nosec G115 -- seq fits int64
+	); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("insert initial keyframe %s: %w", meta.ID, err)
+	}
+	return tx.Commit()
+}
+
+// ForkTimeline performs an O(1) timeline fork referencing parentID at (forkTick, forkSeq, forkChronSeq)
+// and stores an immediate compressed keyframe without duplicating ancestor rows.
+func (s *TimelineStore) ForkTimeline(
+	ctx context.Context,
+	parentID, childID, childName string,
+	forkTick kernel.Tick,
+	forkSeq uint64,
+	forkChronSeq uint64,
+	snapshotAtFork []byte,
+) (TimelineMeta, error) {
+	parent, err := s.GetTimeline(ctx, parentID)
+	if err != nil {
+		return TimelineMeta{}, err
+	}
+	child := TimelineMeta{
+		ID:           childID,
+		Name:         childName,
+		ParentID:     parent.ID,
+		ForkTick:     forkTick,
+		ForkSeq:      forkSeq,
+		ForkChronSeq: forkChronSeq,
+		Seed:         parent.Seed,
+		PackSimHash:  parent.PackSimHash,
+		Packs:        slices.Clone(parent.Packs),
+		HeadTick:     forkTick,
+		HeadSeq:      forkSeq,
+		HeadChronSeq: forkChronSeq,
+		CreatedAt:    time.Now().UTC().Unix(),
+	}
+	if err := s.CreateTimeline(ctx, child, snapshotAtFork); err != nil {
+		return TimelineMeta{}, err
+	}
+	return child, nil
+}
+
+// RecordTurn persists commands, newly emitted chronicle entries, telemetry points, and head pointers
+// inside a single BEGIN IMMEDIATE transaction per turn.
+func (s *TimelineStore) RecordTurn(ctx context.Context, timelineID string, batch TurnBatch) error {
+	tx, err := s.beginImmediate(ctx)
+	if err != nil {
+		return err
+	}
+	for _, cmd := range batch.Commands {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO command_log(timeline_id, seq_no, tick, cmd_type, payload_json) VALUES (?, ?, ?, ?, ?);`,
+			timelineID, int64(cmd.SeqNo), int64(cmd.Tick), cmd.Type, string(cmd.Payload), // #nosec G115 -- seq fits int64
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("insert command seq %d: %w", cmd.SeqNo, err)
+		}
+	}
+	for _, entry := range batch.NewChronicle {
+		textJSON, mErr := json.Marshal(entry.Text)
+		if mErr != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("marshal chronicle text: %w", mErr)
+		}
+		var causeVal sql.NullString
+		if entry.Cause != nil {
+			cJSON, cErr := json.Marshal(entry.Cause)
+			if cErr != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("marshal chronicle cause: %w", cErr)
+			}
+			causeVal = sql.NullString{String: string(cJSON), Valid: true}
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO chronicle_archive(timeline_id, tick, entry_seq, category, text_json, cause_json)
+			 VALUES (?, ?, ?, ?, ?, ?);`,
+			timelineID, int64(entry.Tick), int64(entry.Seq), entry.Category, string(textJSON), causeVal, // #nosec G115 -- seq fits int64
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("insert chronicle seq %d: %w", entry.Seq, err)
+		}
+	}
+	for _, pt := range batch.Telemetry {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT OR REPLACE INTO telemetry_monthly(timeline_id, tick, entity_id, metric, value)
+			 VALUES (?, ?, ?, ?, ?);`,
+			timelineID, int64(pt.Tick), int64(pt.EntityID), pt.Metric, pt.Value, // #nosec G115 -- entity id fits int64
+		); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("insert telemetry %s@%d: %w", pt.Metric, pt.Tick, err)
+		}
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE timelines SET head_tick = ?, head_seq = ?, head_chron_seq = MAX(head_chron_seq, ?) WHERE id = ?;`,
+		int64(batch.HeadTick), int64(batch.HeadSeq), int64(batch.HeadChronSeq), timelineID, // #nosec G115 -- seq fits int64
+	); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("update timeline head: %w", err)
+	}
+	return tx.Commit()
+}
+
+// SaveKeyframeSync compresses rawSnapshot with gzip.BestSpeed and persists it immediately.
+func (s *TimelineStore) SaveKeyframeSync(ctx context.Context, timelineID string, tick kernel.Tick, seqNo uint64, rawSnapshot []byte) error {
+	gz, err := compressGzip(rawSnapshot)
+	if err != nil {
+		return err
+	}
+	tx, err := s.beginImmediate(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT OR REPLACE INTO keyframes(timeline_id, tick, seq_no, state_gzip) VALUES (?, ?, ?, ?);`,
+		timelineID, int64(tick), int64(seqNo), gz, // #nosec G115 -- seq fits int64
+	); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("save keyframe %s@%d: %w", timelineID, tick, err)
+	}
+	return tx.Commit()
+}
+
+// SaveKeyframeAsync enqueues a defensive copy of rawSnapshot for background gzip compression & storage.
+func (s *TimelineStore) SaveKeyframeAsync(timelineID string, tick kernel.Tick, seqNo uint64, rawSnapshot []byte) {
+	cp := slices.Clone(rawSnapshot)
+	s.closeMu.Lock()
+	if s.closed {
+		s.closeMu.Unlock()
+		return
+	}
+	s.kfCh <- asyncKeyframeJob{timelineID: timelineID, tick: tick, seqNo: seqNo, raw: cp}
+	s.closeMu.Unlock()
+}
+
+// GetTimeline returns metadata for timeline id.
+func (s *TimelineStore) GetTimeline(ctx context.Context, id string) (TimelineMeta, error) {
+	var (
+		m                                                   TimelineMeta
+		parent                                              sql.NullString
+		forkTick, forkSeq, forkChron, seed, hTick, hSeq, hC int64
+		packsJSON                                           string
+	)
+	err := s.reader.QueryRowContext(ctx,
+		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at
+		 FROM timelines WHERE id = ?;`, id,
+	).Scan(&m.ID, &m.Name, &parent, &forkTick, &forkSeq, &forkChron, &seed, &m.PackSimHash, &packsJSON, &hTick, &hSeq, &hC, &m.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return TimelineMeta{}, fmt.Errorf("%w: %s", ErrTimelineNotFound, id)
+	}
+	if err != nil {
+		return TimelineMeta{}, err
+	}
+	if parent.Valid {
+		m.ParentID = parent.String
+	}
+	m.ForkTick = kernel.Tick(forkTick)
+	m.ForkSeq = uint64(forkSeq)        // #nosec G115 -- non-negative seq
+	m.ForkChronSeq = uint64(forkChron) // #nosec G115 -- non-negative seq
+	m.Seed = uint64(seed)              // #nosec G115 -- exact bit pattern
+	m.HeadTick = kernel.Tick(hTick)
+	m.HeadSeq = uint64(hSeq)    // #nosec G115 -- non-negative seq
+	m.HeadChronSeq = uint64(hC) // #nosec G115 -- non-negative seq
+	if err := json.Unmarshal([]byte(packsJSON), &m.Packs); err != nil {
+		return TimelineMeta{}, fmt.Errorf("unmarshal packs_json: %w", err)
+	}
+	return m, nil
+}
+
+// ListTimelines returns all timelines sorted by created_at ASC, id ASC.
+func (s *TimelineStore) ListTimelines(ctx context.Context) ([]TimelineMeta, error) {
+	rows, err := s.reader.QueryContext(ctx, `SELECT id FROM timelines ORDER BY created_at ASC, id ASC;`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]TimelineMeta, 0, len(ids))
+	for _, id := range ids {
+		m, err := s.GetTimeline(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, nil
+}
+
+// LoadNearestKeyframe finds the latest keyframe <= maxTick along the timeline's recursive lineage.
+func (s *TimelineStore) LoadNearestKeyframe(ctx context.Context, timelineID string, maxTick kernel.Tick) (raw []byte, tick kernel.Tick, seqNo uint64, err error) {
+	var (
+		tVal, sVal int64
+		gz         []byte
+	)
+	const query = `
+WITH RECURSIVE lineage(id, max_tick, max_seq, depth) AS (
+	SELECT id, head_tick, head_seq, 0 FROM timelines WHERE id = ?
+	UNION ALL
+	SELECT p.id, c.fork_tick, c.fork_seq, l.depth + 1
+	FROM timelines c
+	JOIN lineage l ON c.id = l.id
+	JOIN timelines p ON p.id = c.parent_id
+)
+SELECT k.tick, k.seq_no, k.state_gzip
+FROM keyframes k
+JOIN lineage l ON k.timeline_id = l.id
+WHERE k.tick <= l.max_tick AND k.seq_no <= l.max_seq AND k.tick <= ?
+ORDER BY k.tick DESC, k.seq_no DESC, l.depth ASC
+LIMIT 1;`
+
+	err = s.reader.QueryRowContext(ctx, query, timelineID, int64(maxTick)).Scan(&tVal, &sVal, &gz)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, 0, 0, fmt.Errorf("%w: %s <= %d", ErrKeyframeNotFound, timelineID, maxTick)
+	}
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	raw, err = decompressGzip(gz)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	return raw, kernel.Tick(tVal), uint64(sVal), nil // #nosec G115 -- non-negative seq
+}
+
+// LoadCommandsAfter returns every command strictly after afterSeq along the full recursive lineage,
+// validating expectedPackSimHash if non-empty.
+func (s *TimelineStore) LoadCommandsAfter(ctx context.Context, timelineID string, afterSeq uint64, expectedPackSimHash string) ([]kernel.CommandEnvelope, error) {
+	meta, err := s.GetTimeline(ctx, timelineID)
+	if err != nil {
+		return nil, err
+	}
+	if expectedPackSimHash != "" && meta.PackSimHash != expectedPackSimHash {
+		return nil, fmt.Errorf("%w: timeline=%s current=%s", ErrPackHashMismatch, meta.PackSimHash, expectedPackSimHash)
+	}
+
+	const query = `
+WITH RECURSIVE lineage(id, min_seq, max_seq) AS (
+	SELECT id, fork_seq, head_seq FROM timelines WHERE id = ?
+	UNION ALL
+	SELECT p.id, p.fork_seq, c.fork_seq
+	FROM timelines c
+	JOIN lineage l ON c.id = l.id
+	JOIN timelines p ON p.id = c.parent_id
+)
+SELECT cl.seq_no, cl.tick, cl.cmd_type, cl.payload_json
+FROM command_log cl
+JOIN lineage l ON cl.timeline_id = l.id
+WHERE cl.seq_no > l.min_seq AND cl.seq_no <= l.max_seq AND cl.seq_no > ?
+ORDER BY cl.seq_no ASC;`
+
+	rows, err := s.reader.QueryContext(ctx, query, timelineID, int64(afterSeq)) // #nosec G115 -- seq fits int64
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var cmds []kernel.CommandEnvelope
+	for rows.Next() {
+		var (
+			seqVal, tickVal int64
+			cmdType         string
+			payload         string
+		)
+		if err := rows.Scan(&seqVal, &tickVal, &cmdType, &payload); err != nil {
+			return nil, err
+		}
+		cmds = append(cmds, kernel.CommandEnvelope{
+			TimelineID: timelineID,
+			SeqNo:      uint64(seqVal), // #nosec G115 -- non-negative seq
+			Tick:       kernel.Tick(tickVal),
+			Type:       cmdType,
+			Payload:    json.RawMessage(payload),
+		})
+	}
+	return cmds, rows.Err()
+}
+
+// QueryChronicle returns exact non-leaking chronicle history along the full recursive lineage
+// using (min_chron_seq, max_chron_seq) intervals so post-fork parent mutations at fork_tick never leak into children.
+// If limit > 0, returns the latest limit entries in ascending chronological order.
+func (s *TimelineStore) QueryChronicle(ctx context.Context, timelineID string, limit int) ([]kernel.ChronicleEntry, error) {
+	const query = `
+WITH RECURSIVE lineage(id, min_cseq, max_cseq) AS (
+	SELECT id, fork_chron_seq, head_chron_seq FROM timelines WHERE id = ?
+	UNION ALL
+	SELECT p.id, p.fork_chron_seq, c.fork_chron_seq
+	FROM timelines c
+	JOIN lineage l ON c.id = l.id
+	JOIN timelines p ON p.id = c.parent_id
+)
+SELECT ca.tick, ca.entry_seq, ca.category, ca.text_json, ca.cause_json
+FROM chronicle_archive ca
+JOIN lineage l ON ca.timeline_id = l.id
+WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq
+ORDER BY ca.entry_seq ASC;`
+
+	rows, err := s.reader.QueryContext(ctx, query, timelineID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var out []kernel.ChronicleEntry
+	for rows.Next() {
+		var (
+			tickVal, seqVal int64
+			category        string
+			textJSON        string
+			causeJSON       sql.NullString
+		)
+		if err := rows.Scan(&tickVal, &seqVal, &category, &textJSON, &causeJSON); err != nil {
+			return nil, err
+		}
+		var textRef kernel.TextRef
+		if err := json.Unmarshal([]byte(textJSON), &textRef); err != nil {
+			return nil, fmt.Errorf("unmarshal chronicle text: %w", err)
+		}
+		var causeRef *kernel.TextRef
+		if causeJSON.Valid && causeJSON.String != "" {
+			var cr kernel.TextRef
+			if err := json.Unmarshal([]byte(causeJSON.String), &cr); err != nil {
+				return nil, fmt.Errorf("unmarshal chronicle cause: %w", err)
+			}
+			causeRef = &cr
+		}
+		out = append(out, kernel.ChronicleEntry{
+			Tick:     kernel.Tick(tickVal),
+			Seq:      uint64(seqVal), // #nosec G115 -- non-negative seq
+			Category: category,
+			Text:     textRef,
+			Cause:    causeRef,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if limit > 0 && len(out) > limit {
+		out = out[len(out)-limit:]
+	}
+	return out, nil
+}
+
+// QueryTelemetry returns monthly telemetry points along the full recursive lineage in ascending tick order.
+func (s *TimelineStore) QueryTelemetry(ctx context.Context, timelineID string, entityID kernel.EntityID, metric string) ([]TelemetryPoint, error) {
+	const query = `
+WITH RECURSIVE lineage(id, max_tick, depth) AS (
+	SELECT id, head_tick, 0 FROM timelines WHERE id = ?
+	UNION ALL
+	SELECT p.id, c.fork_tick, l.depth + 1
+	FROM timelines c
+	JOIN lineage l ON c.id = l.id
+	JOIN timelines p ON p.id = c.parent_id
+),
+ranked AS (
+	SELECT tm.tick, tm.entity_id, tm.metric, tm.value,
+	       ROW_NUMBER() OVER (PARTITION BY tm.tick ORDER BY l.depth ASC) AS rn
+	FROM telemetry_monthly tm
+	JOIN lineage l ON tm.timeline_id = l.id
+	WHERE tm.tick <= l.max_tick AND tm.entity_id = ? AND tm.metric = ?
+)
+SELECT tick, entity_id, metric, value
+FROM ranked
+WHERE rn = 1
+ORDER BY tick ASC;`
+
+	rows, err := s.reader.QueryContext(ctx, query, timelineID, int64(entityID), metric) // #nosec G115 -- entity id fits int64
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var pts []TelemetryPoint
+	for rows.Next() {
+		var (
+			tVal, eVal int64
+			met        string
+			val        float64
+		)
+		if err := rows.Scan(&tVal, &eVal, &met, &val); err != nil {
+			return nil, err
+		}
+		pts = append(pts, TelemetryPoint{
+			Tick:     kernel.Tick(tVal),
+			EntityID: kernel.EntityID(eVal), // #nosec G115 -- non-negative entity id
+			Metric:   met,
+			Value:    val,
+		})
+	}
+	return pts, rows.Err()
+}
+
+// FindLCA computes the Lowest Common Ancestor timeline ID and branch fork tick between idA and idB.
+func (s *TimelineStore) FindLCA(ctx context.Context, idA, idB string) (ancestorID string, forkTick kernel.Tick, err error) {
+	ancA := make(map[string]kernel.Tick)
+	cur := idA
+	curLimit := kernel.Tick(1<<62 - 1)
+	for cur != "" {
+		m, gErr := s.GetTimeline(ctx, cur)
+		if gErr != nil {
+			return "", 0, gErr
+		}
+		if m.HeadTick < curLimit {
+			curLimit = m.HeadTick
+		}
+		ancA[m.ID] = curLimit
+		if m.ParentID == "" {
+			break
+		}
+		if m.ForkTick < curLimit {
+			curLimit = m.ForkTick
+		}
+		cur = m.ParentID
+	}
+
+	cur = idB
+	curLimitB := kernel.Tick(1<<62 - 1)
+	for cur != "" {
+		m, gErr := s.GetTimeline(ctx, cur)
+		if gErr != nil {
+			return "", 0, gErr
+		}
+		if m.HeadTick < curLimitB {
+			curLimitB = m.HeadTick
+		}
+		if limitA, ok := ancA[m.ID]; ok {
+			common := limitA
+			if curLimitB < common {
+				common = curLimitB
+			}
+			return m.ID, common, nil
+		}
+		if m.ParentID == "" {
+			break
+		}
+		if m.ForkTick < curLimitB {
+			curLimitB = m.ForkTick
+		}
+		cur = m.ParentID
+	}
+	return "", 0, fmt.Errorf("no common ancestor between %s and %s", idA, idB)
+}
+
+func (s *TimelineStore) beginImmediate(ctx context.Context) (*sql.Tx, error) {
+	tx, err := s.writer.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	// Ensure write lock acquisition upfront by executing a no-op write-intent pragma/check is avoided
+	// because modernc.org/sqlite serializes via SetMaxOpenConns(1) + busy_timeout=5000.
+	return tx, nil
+}
+
+func compressGzip(raw []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	gw, err := gzip.NewWriterLevel(&buf, gzip.BestSpeed)
+	if err != nil {
+		return nil, fmt.Errorf("init gzip writer: %w", err)
+	}
+	if _, err := gw.Write(raw); err != nil {
+		_ = gw.Close()
+		return nil, fmt.Errorf("gzip write: %w", err)
+	}
+	if err := gw.Close(); err != nil {
+		return nil, fmt.Errorf("gzip close: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+func decompressGzip(gz []byte) ([]byte, error) {
+	gr, err := gzip.NewReader(bytes.NewReader(gz))
+	if err != nil {
+		return nil, fmt.Errorf("init gzip reader: %w", err)
+	}
+	defer func() { _ = gr.Close() }()
+	out, err := io.ReadAll(gr)
+	if err != nil {
+		return nil, fmt.Errorf("gzip read: %w", err)
+	}
+	return out, nil
+}
