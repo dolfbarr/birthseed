@@ -1,0 +1,36 @@
+stats:
+  - id: "core:stat:health"
+    applies_to: [person]
+    default: 85
+    min: 0
+    max: 100
+    has_bounds: true
+    monthly_drift: -0.05
+  - id: "core:stat:stress"
+    applies_to: [person]
+    default: 20
+    min: 0
+    max: 100
+    has_bounds: true
+    monthly_drift: -1.0
+  - id: "core:stat:education"
+    applies_to: [person]
+    default: 35
+    min: 0
+    max: 100
+    has_bounds: true
+    monthly_drift: 0
+  - id: "core:stat:credit_score"
+    applies_to: [person]
+    default: 650
+    min: 300
+    max: 850
+    has_bounds: true
+    monthly_drift: 0
+  - id: "core:stat:reputation"
+    applies_to: [person]
+    default: 10
+    min: -100
+    max: 100
+    has_bounds: true
+    monthly_drift: 0

@@ -1,0 +1,275 @@
+package sim
+
+import (
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
+	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
+	"worldline/packs"
+)
+
+const SimVersion = "0.1.0-dev"
+
+var (
+	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
+	ErrUnknownCommand   = errors.New("sim: unknown command type")
+	ErrInvalidCommand   = errors.New("sim: invalid command payload")
+)
+
+// TickResult summarizes one completed atomic 1-month simulation tick.
+type TickResult struct {
+	Tick               kernel.Tick
+	NewChronicle       []kernel.ChronicleEntry
+	TriggeredInterrupt bool
+}
+
+// AdvanceResult summarizes an outer multi-tick advance (1m/3m/12m) pausing cleanly at interrupt boundaries.
+type AdvanceResult struct {
+	RequestedTicks    int64
+	TicksExecuted     int64
+	PausedByInterrupt bool
+	NewChronicle      []kernel.ChronicleEntry
+}
+
+// EngineConfig configures Engine bootstrap.
+type EngineConfig struct {
+	Seed    uint64
+	Cadence kernel.TurnCadence
+	Bundle  *packs.LoadedBundle
+	Systems []kernel.System
+}
+
+type registeredSystem struct {
+	sys   kernel.System
+	order int
+}
+
+// Engine orchestrates the headless simulation pipeline, two-phase command registry, and projections.
+type Engine struct {
+	State      *kernel.WorldState
+	Bus        *kernel.EventBus
+	Bundle     *packs.LoadedBundle
+	Components *kernel.ComponentRegistry
+	systems    []registeredSystem
+	handlers   map[string]CommandHandler
+	cmdSeq     uint64
+	deltaSeq   uint64
+}
+
+// NewEngine constructs a deterministic headless Engine from cfg (defaulting to embedded core pack).
+func NewEngine(cfg EngineConfig) (*Engine, error) {
+	bundle := cfg.Bundle
+	if bundle == nil {
+		var err error
+		bundle, err = packs.LoadEmbeddedCore()
+		if err != nil {
+			return nil, fmt.Errorf("load embedded core pack: %w", err)
+		}
+	}
+	reg := kernel.NewComponentRegistry()
+	if err := modern.RegisterAll(reg); err != nil {
+		return nil, fmt.Errorf("register domain components: %w", err)
+	}
+
+	// Reserve canonical clearing entity IDs (1..3) so ledger clearing accounts are always present.
+	const (
+		fxPoolID       kernel.EntityID = 1
+		fxSpreadRevID  kernel.EntityID = 2
+		redenomRoundID kernel.EntityID = 3
+	)
+	ws := kernel.NewWorldState(cfg.Seed, bundle.Calendar, bundle.ResourceList(), fxPoolID, fxSpreadRevID, redenomRoundID)
+	ws.Entities.Add(kernel.Entity{ID: fxPoolID, Kind: kernel.KindPool, DefID: "core:pool:fx", NameRef: kernel.NewTextRef("core.pool.fx", nil), Alive: true})
+	ws.Entities.Add(kernel.Entity{ID: fxSpreadRevID, Kind: kernel.KindPool, DefID: "core:pool:fx_spread", NameRef: kernel.NewTextRef("core.pool.fx_spread", nil), Alive: true})
+	ws.Entities.Add(kernel.Entity{ID: redenomRoundID, Kind: kernel.KindPool, DefID: "core:pool:redenom", NameRef: kernel.NewTextRef("core.pool.redenom", nil), Alive: true})
+	if cfg.Cadence > 0 {
+		ws.Clock.Cadence = cfg.Cadence
+	}
+
+	e := &Engine{
+		State:      ws,
+		Bus:        kernel.NewEventBus(),
+		Bundle:     bundle,
+		Components: reg,
+		handlers:   make(map[string]CommandHandler),
+	}
+	for _, s := range cfg.Systems {
+		e.RegisterSystem(s)
+	}
+	e.registerBuiltinCommands()
+	return e, nil
+}
+
+// RegisterSystem adds a domain system and keeps the pipeline sorted deterministically by (Phase, Order).
+func (e *Engine) RegisterSystem(sys kernel.System) {
+	e.systems = append(e.systems, registeredSystem{sys: sys, order: len(e.systems)})
+	slices.SortFunc(e.systems, func(a, b registeredSystem) int {
+		if n := cmp.Compare(a.sys.Phase(), b.sys.Phase()); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.order, b.order)
+	})
+}
+
+// RegisterCommand binds a two-phase CommandHandler for cmdType.
+func (e *Engine) RegisterCommand(cmdType string, h CommandHandler) {
+	e.handlers[cmdType] = h
+}
+
+// StepOneTick executes exactly one atomic 1-month simulation tick across all phases,
+// drains the EventBus, expires TTL items, enforces VerifyConservation(), and increments Clock.Tick.
+func (e *Engine) StepOneTick() (TickResult, error) {
+	if len(e.State.PendingInterrupts) > 0 {
+		return TickResult{}, ErrPendingInterrupt
+	}
+	ctx := &kernel.TickContext{
+		State:      e.State,
+		Bus:        e.Bus,
+		Catalog:    e.Bundle,
+		Components: e.Components,
+	}
+
+	for _, rs := range e.systems {
+		if err := rs.sys.Tick(ctx); err != nil {
+			return TickResult{}, fmt.Errorf("system %s tick %d: %w", rs.sys.Name(), e.State.Clock.Tick, err)
+		}
+		if err := e.Bus.Drain(ctx); err != nil {
+			return TickResult{}, fmt.Errorf("event bus after %s tick %d: %w", rs.sys.Name(), e.State.Clock.Tick, err)
+		}
+	}
+
+	nextTick := e.State.Clock.Tick + 1
+	e.State.Modifiers.Expire(nextTick)
+	e.State.Graph.Expire(nextTick)
+	e.State.Contracts.Expire(nextTick)
+	e.State.Ledger.DecayFXFlows()
+
+	if err := e.State.Ledger.VerifyConservation(); err != nil {
+		return TickResult{}, fmt.Errorf("conservation check at tick %d: %w", nextTick, err)
+	}
+	e.State.Clock.Tick = nextTick
+
+	return TickResult{
+		Tick:               nextTick,
+		NewChronicle:       ctx.NewChronicle,
+		TriggeredInterrupt: len(e.State.PendingInterrupts) > 0,
+	}, nil
+}
+
+// Advance executes up to requestedTicks atomic 1-month ticks, stopping cleanly at any tick boundary
+// where PendingInterrupts becomes non-empty.
+func (e *Engine) Advance(requestedTicks int64) (AdvanceResult, error) {
+	if requestedTicks <= 0 {
+		requestedTicks = int64(e.State.Clock.Cadence)
+	}
+	if len(e.State.PendingInterrupts) > 0 {
+		return AdvanceResult{RequestedTicks: requestedTicks, PausedByInterrupt: true}, ErrPendingInterrupt
+	}
+
+	res := AdvanceResult{RequestedTicks: requestedTicks}
+	for i := int64(0); i < requestedTicks; i++ {
+		tr, err := e.StepOneTick()
+		if err != nil {
+			return res, err
+		}
+		res.TicksExecuted++
+		res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
+		if tr.TriggeredInterrupt {
+			res.PausedByInterrupt = true
+			break
+		}
+	}
+	return res, nil
+}
+
+// AdvanceTurn advances by the active TurnCadence (1m/3m/12m) and produces a sequenced wire.TickDeltaDTO.
+func (e *Engine) AdvanceTurn(lang string) (wire.TickDeltaDTO, error) {
+	fromSeq := e.deltaSeq
+	adv, err := e.Advance(int64(e.State.Clock.Cadence))
+	if err != nil {
+		return wire.TickDeltaDTO{}, err
+	}
+	e.deltaSeq++
+	chron := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
+	for _, entry := range adv.NewChronicle {
+		chron = append(chron, wire.LocalizedText{
+			Key:  entry.Text.Key,
+			Text: e.RenderTextRef(lang, entry.Text),
+		})
+	}
+	var hp, stress float64
+	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+		hp = actor.BaseStats["core:stat:health"]
+		stress = actor.BaseStats["core:stat:stress"]
+	}
+	return wire.TickDeltaDTO{
+		FromSeq:           fromSeq,
+		ToSeq:             e.deltaSeq,
+		Tick:              e.State.Clock.Tick,
+		Date:              e.State.Clock.Format(e.State.Clock.Tick),
+		TicksExecuted:     adv.TicksExecuted,
+		PausedByInterrupt: adv.PausedByInterrupt,
+		PendingInterrupts: len(e.State.PendingInterrupts),
+		NewChronicle:      chron,
+		NetWorthUSD:       wire.NewMoneyDTO(e.State.Ledger.Balance(e.State.ActiveActorID, kernel.ReserveCurrency), kernel.ReserveCurrency, "$"),
+		Health:            hp,
+		Stress:            stress,
+	}, nil
+}
+
+// EncodeSnapshot wraps WorldState into a verified SnapshotEnvelope.
+func (e *Engine) EncodeSnapshot() ([]byte, error) {
+	return kernel.EncodeSnapshot(e.State, kernel.SnapshotMeta{
+		SimVersion:  SimVersion,
+		PackSimHash: e.Bundle.SimPackHash(),
+	}, e.Components)
+}
+
+// LoadSnapshot restores WorldState and RNG from a verified SnapshotEnvelope into this Engine.
+func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
+	ws, env, err := kernel.DecodeSnapshot(raw, e.Components)
+	if err != nil {
+		return env, err
+	}
+	e.State = ws
+	return env, nil
+}
+
+// LocaleCatalog returns a wire DTO snapshot for lang so future Web/Godot clients can mirror locales.
+func (e *Engine) LocaleCatalog(lang string) wire.LocaleCatalogDTO {
+	keys := e.Bundle.Catalog.Keys(lang)
+	out := make(map[string]string, len(keys))
+	for _, k := range keys {
+		entry := e.Bundle.Catalog.Bundles[lang][k]
+		if entry.IsPlural() {
+			out[k] = entry.Forms[i18n.PluralOther]
+		} else {
+			out[k] = entry.Text
+		}
+	}
+	return wire.LocaleCatalogDTO{
+		Lang:       lang,
+		LocaleHash: e.Bundle.LocaleHash(),
+		Strings:    out,
+	}
+}
+
+// NextCommandSeq increments and returns the monotonic command sequence counter.
+func (e *Engine) NextCommandSeq() uint64 {
+	e.cmdSeq++
+	return e.cmdSeq
+}
+
+// MarshalPayload is a helper for encoding strongly typed command payloads into json.RawMessage.
+func MarshalPayload(v any) (json.RawMessage, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, fmt.Errorf("marshal command payload: %w", err)
+	}
+	return b, nil
+}

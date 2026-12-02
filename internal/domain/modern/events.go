@@ -1,0 +1,48 @@
+package modern
+
+import "worldline/internal/kernel"
+
+// Canonical domain event type constants emitted over kernel.EventBus.
+const (
+	EventPolicyRateChanged     = "modern:policy_rate_changed"
+	EventSanctionsImposed      = "modern:sanctions_imposed"
+	EventCurrencyRedenominated = "modern:currency_redenominated"
+	EventFirmBankrupt          = "modern:firm_bankrupt"
+	EventContractDefault       = "modern:contract_default"
+	EventEntityBankrupt        = "modern:entity_bankrupt"
+	EventJobLost               = "modern:job_lost"
+	EventTaxAudit              = "modern:tax_audit"
+)
+
+type PolicyRateChangedPayload struct {
+	CountryID kernel.EntityID `json:"country_id"`
+	OldRate   float64         `json:"old_rate"`
+	NewRate   float64         `json:"new_rate"`
+}
+
+type SanctionsImposedPayload struct {
+	FromCountryID kernel.EntityID `json:"from_country_id"`
+	ToCountryID   kernel.EntityID `json:"to_country_id"`
+	Severity      float64         `json:"severity"`
+}
+
+type CurrencyRedenominatedPayload struct {
+	Currency kernel.ResourceID `json:"currency"`
+	Factor   int64             `json:"factor"`
+	Epoch    int               `json:"epoch"`
+}
+
+type FirmBankruptPayload struct {
+	FirmID   kernel.EntityID `json:"firm_id"`
+	CityID   kernel.EntityID `json:"city_id"`
+	SectorID string          `json:"sector_id"`
+}
+
+type ContractDefaultPayload struct {
+	ContractID   kernel.ContractID `json:"contract_id"`
+	PayerID      kernel.EntityID   `json:"payer_id"`
+	PayeeID      kernel.EntityID   `json:"payee_id"`
+	Kind         string            `json:"kind"`
+	MissedStreak int               `json:"missed_streak"`
+	Foreclosed   bool              `json:"foreclosed"`
+}

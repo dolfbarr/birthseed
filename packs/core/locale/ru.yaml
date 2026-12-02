@@ -1,0 +1,41 @@
+strings:
+  tab.desk.short:
+    text: "Пульт"
+  tab.markets.short:
+    text: "Рынки"
+  tab.career.short:
+    text: "Карьера"
+  tab.world.short:
+    text: "Мир"
+  hud.hp:
+    text: "Здор"
+  hud.stress:
+    text: "Стресс"
+  hud.cash:
+    text: "Кэш"
+  hud.nw:
+    text: "Капитал"
+  hud.debt:
+    text: "Долг"
+  core.focus.grind_career:
+    text: "Карьера (рывок)"
+  core.focus.upskill:
+    text: "Обучение"
+  core.focus.network:
+    text: "Нетворкинг"
+  core.focus.scout_deals:
+    text: "Поиск сделок"
+  core.focus.recover:
+    text: "Восстановление"
+  core.cmd.set_cadence:
+    text: "Шаг хода изменён: {{.Cadence}}"
+  core.cmd.set_focus:
+    text: "Фокус квартала: {{.Focus}}"
+  core.cmd.resolve_interrupt:
+    text: "Событие обработано: {{.Storylet}}"
+  core.time.months:
+    forms:
+      one: "{{.Count}} месяц"
+      few: "{{.Count}} месяца"
+      many: "{{.Count}} месяцев"
+      other: "{{.Count}} месяца"

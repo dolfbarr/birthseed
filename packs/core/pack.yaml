@@ -1,0 +1,9 @@
+id: core
+version: 1
+depends_on: []
+calendar:
+  start_year: 2026
+  ticks_per_year: 12
+  unit_name: month
+  ticks_per_quarter: 3
+  default_cadence: 3

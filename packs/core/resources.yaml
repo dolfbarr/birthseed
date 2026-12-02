@@ -1,0 +1,6 @@
+resources:
+  - id: usd
+    name: US Dollar
+    symbol: "$"
+    kind: currency
+    base_fx: 1.0

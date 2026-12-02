@@ -1,0 +1,39 @@
+strings:
+  tab.desk.short:
+    text: "Desk"
+  tab.markets.short:
+    text: "Markets"
+  tab.career.short:
+    text: "Career"
+  tab.world.short:
+    text: "World"
+  hud.hp:
+    text: "HP"
+  hud.stress:
+    text: "Stress"
+  hud.cash:
+    text: "Cash"
+  hud.nw:
+    text: "NetW"
+  hud.debt:
+    text: "Debt"
+  core.focus.grind_career:
+    text: "Grind Career"
+  core.focus.upskill:
+    text: "Upskill"
+  core.focus.network:
+    text: "Network"
+  core.focus.scout_deals:
+    text: "Scout Deals"
+  core.focus.recover:
+    text: "Recover"
+  core.cmd.set_cadence:
+    text: "Turn cadence updated to {{.Cadence}}"
+  core.cmd.set_focus:
+    text: "Quarterly focus: {{.Focus}}"
+  core.cmd.resolve_interrupt:
+    text: "Resolved event: {{.Storylet}}"
+  core.time.months:
+    forms:
+      one: "{{.Count}} month"
+      other: "{{.Count}} months"

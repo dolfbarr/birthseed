@@ -1,0 +1,265 @@
+package sim
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
+)
+
+// Canonical built-in command types.
+const (
+	CmdSetCadence       = "set_cadence"
+	CmdSetFocus         = "set_focus"
+	CmdResolveInterrupt = "resolve_interrupt"
+)
+
+// PlanDelta represents one guaranteed or conditional metric delta computed during Plan().
+type PlanDelta struct {
+	Label  kernel.TextRef
+	Before string
+	After  string
+	Delta  string
+}
+
+// ActionPlan is the pure read-only output of CommandHandler.Plan, consumed identically by Preview and Execute.
+type ActionPlan struct {
+	CommandType      string
+	GuaranteedDeltas []PlanDelta
+	Odds             *wire.OddsBreakdownDTO
+	OnSuccess        []PlanDelta
+	OnFailure        []PlanDelta
+	InternalData     any // typed execution payload validated during Plan
+}
+
+// CommandHandler implements the unified two-phase Plan (read-only, zero RNG) / Execute contract.
+type CommandHandler interface {
+	Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error)
+	Execute(ctx *kernel.TickContext, plan ActionPlan) error
+}
+
+// Preview evaluates cmd strictly via Plan() without mutating WorldState or consuming RNG.
+func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPreviewDTO {
+	h, ok := e.handlers[env.Type]
+	if !ok {
+		return wire.ActionPreviewDTO{
+			CommandType: env.Type,
+			Valid:       false,
+			ErrorText:   fmt.Sprintf("%v: %s", ErrUnknownCommand, env.Type),
+		}
+	}
+	plan, err := h.Plan(e.State, env.Payload)
+	if err != nil {
+		return wire.ActionPreviewDTO{
+			CommandType: env.Type,
+			Valid:       false,
+			ErrorText:   err.Error(),
+		}
+	}
+	return wire.ActionPreviewDTO{
+		CommandType:      env.Type,
+		Valid:            true,
+		GuaranteedDeltas: e.renderPlanDeltas(lang, plan.GuaranteedDeltas),
+		Odds:             plan.Odds,
+		OnSuccess:        e.renderPlanDeltas(lang, plan.OnSuccess),
+		OnFailure:        e.renderPlanDeltas(lang, plan.OnFailure),
+	}
+}
+
+// Apply runs Plan() followed immediately by Execute() using the exact same ActionPlan,
+// then drains any events emitted during command execution and verifies ledger conservation.
+func (e *Engine) Apply(env kernel.CommandEnvelope) (ActionPlan, error) {
+	h, ok := e.handlers[env.Type]
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)
+	}
+	plan, err := h.Plan(e.State, env.Payload)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	ctx := &kernel.TickContext{
+		State:      e.State,
+		Bus:        e.Bus,
+		Catalog:    e.Bundle,
+		Components: e.Components,
+	}
+	if err := h.Execute(ctx, plan); err != nil {
+		return plan, err
+	}
+	if err := e.Bus.Drain(ctx); err != nil {
+		return plan, err
+	}
+	if err := e.State.Ledger.VerifyConservation(); err != nil {
+		return plan, err
+	}
+	e.NextCommandSeq()
+	return plan, nil
+}
+
+func (e *Engine) renderPlanDeltas(lang string, deltas []PlanDelta) []wire.DeltaLineDTO {
+	if len(deltas) == 0 {
+		return nil
+	}
+	out := make([]wire.DeltaLineDTO, 0, len(deltas))
+	for _, d := range deltas {
+		out = append(out, wire.DeltaLineDTO{
+			Label: wire.LocalizedText{
+				Key:  d.Label.Key,
+				Text: e.RenderTextRef(lang, d.Label),
+			},
+			Before: d.Before,
+			After:  d.After,
+			Delta:  d.Delta,
+		})
+	}
+	return out
+}
+
+func (e *Engine) registerBuiltinCommands() {
+	e.RegisterCommand(CmdSetCadence, setCadenceHandler{})
+	e.RegisterCommand(CmdSetFocus, setFocusHandler{})
+	e.RegisterCommand(CmdResolveInterrupt, resolveInterruptHandler{})
+}
+
+type SetCadencePayload struct {
+	Cadence string `json:"cadence"`
+}
+
+type setCadenceHandler struct{}
+
+func (setCadenceHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SetCadencePayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	next, err := kernel.ParseCadence(p.Cadence)
+	if err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	return ActionPlan{
+		CommandType: CmdSetCadence,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("core.cmd.set_cadence", map[string]kernel.ParamValue{"Cadence": kernel.StrParam(next.String())}),
+			Before: state.Clock.Cadence.String(),
+			After:  next.String(),
+			Delta:  next.String(),
+		}},
+		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: next,
+	}, nil
+}
+
+func (setCadenceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	next, ok := plan.InternalData.(kernel.TurnCadence)
+	if !ok {
+		return fmt.Errorf("%w: invalid cadence plan data", ErrInvalidCommand)
+	}
+	ctx.State.Clock.Cadence = next
+	return nil
+}
+
+type SetFocusPayload struct {
+	Focus kernel.FocusMode `json:"focus"`
+}
+
+type setFocusHandler struct{}
+
+func (setFocusHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SetFocusPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	switch p.Focus {
+	case kernel.FocusGrindCareer, kernel.FocusUpskill, kernel.FocusNetwork, kernel.FocusScoutDeals, kernel.FocusRecover:
+	default:
+		return ActionPlan{}, fmt.Errorf("%w: unknown focus %q", ErrInvalidCommand, p.Focus)
+	}
+	return ActionPlan{
+		CommandType: CmdSetFocus,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("core.cmd.set_focus", map[string]kernel.ParamValue{"Focus": kernel.RefParam(kernel.NewTextRef("core.focus."+string(p.Focus), nil))}),
+			Before: string(state.Focus),
+			After:  string(p.Focus),
+			Delta:  string(p.Focus),
+		}},
+		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: p.Focus,
+	}, nil
+}
+
+func (setFocusHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	focus, ok := plan.InternalData.(kernel.FocusMode)
+	if !ok {
+		return fmt.Errorf("%w: invalid focus plan data", ErrInvalidCommand)
+	}
+	ctx.State.Focus = focus
+	return nil
+}
+
+type ResolveInterruptPayload struct {
+	InterruptID string `json:"interrupt_id"`
+	ChoiceID    string `json:"choice_id"`
+}
+
+type resolvedInterruptPlan struct {
+	Index     int
+	Interrupt kernel.PendingInterrupt
+	ChoiceID  string
+}
+
+type resolveInterruptHandler struct{}
+
+func (resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p ResolveInterruptPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	if len(state.PendingInterrupts) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: no pending interrupts", ErrInvalidCommand)
+	}
+	// FIFO enforcement: caller resolves the head interrupt (index 0) unless explicitly matched.
+	head := state.PendingInterrupts[0]
+	if p.InterruptID != "" && head.ID != p.InterruptID {
+		return ActionPlan{}, fmt.Errorf("%w: must resolve FIFO head interrupt %q before %q", ErrInvalidCommand, head.ID, p.InterruptID)
+	}
+	if len(head.Choices) > 0 {
+		validChoice := false
+		for _, ch := range head.Choices {
+			if ch.ID == p.ChoiceID {
+				validChoice = true
+				break
+			}
+		}
+		if !validChoice {
+			return ActionPlan{}, fmt.Errorf("%w: invalid choice %q for interrupt %q", ErrInvalidCommand, p.ChoiceID, head.ID)
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdResolveInterrupt,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("core.cmd.resolve_interrupt", map[string]kernel.ParamValue{"Storylet": kernel.StrParam(head.StoryletID)}),
+			Before: fmt.Sprintf("%d", len(state.PendingInterrupts)),
+			After:  fmt.Sprintf("%d", len(state.PendingInterrupts)-1),
+			Delta:  "-1",
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: resolvedInterruptPlan{
+			Index:     0,
+			Interrupt: head,
+			ChoiceID:  p.ChoiceID,
+		},
+	}, nil
+}
+
+func (resolveInterruptHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	rp, ok := plan.InternalData.(resolvedInterruptPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid interrupt plan data", ErrInvalidCommand)
+	}
+	ctx.State.PendingInterrupts = append(ctx.State.PendingInterrupts[:rp.Index], ctx.State.PendingInterrupts[rp.Index+1:]...)
+	ctx.RecordChronicle("event", kernel.NewTextRef("core.cmd.resolve_interrupt", map[string]kernel.ParamValue{
+		"Storylet": kernel.StrParam(rp.Interrupt.StoryletID),
+	}), nil)
+	return nil
+}

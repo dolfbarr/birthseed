@@ -35,6 +35,7 @@ linters:
         i18n_isolation:
           files:
             - "**/internal/i18n/**"
+            - "!**/*_test.go"
           deny:
             - pkg: "worldline/internal/"
               desc: "internal/i18n must have zero internal package dependencies"
