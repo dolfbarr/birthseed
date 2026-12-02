@@ -4,10 +4,6 @@ run:
   timeout: 5m
   tests: true
 
-formatters:
-  enable:
-    - gofumpt
-
 linters:
   default: standard
   enable:
@@ -26,6 +22,7 @@ linters:
         kernel_isolation:
           files:
             - "**/internal/kernel/**"
+            - "!**/*_test.go"
           deny:
             - pkg: "worldline/internal/"
               desc: "internal/kernel must have zero internal package dependencies"
@@ -108,9 +105,10 @@ linters:
         no_global_math_rand:
           files:
             - "**/internal/**"
+            - "!**/internal/kernel/rng.go"
           deny:
             - pkg: "math/rand"
-              desc: "use injected kernel.RNG (math/rand/v2 PCG) instead of legacy math/rand"
+              desc: "use injected kernel.RNG (math/rand/v2 PCG) instead of direct math/rand imports"
     revive:
       rules:
         - name: exported

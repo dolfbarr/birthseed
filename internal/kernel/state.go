@@ -1,0 +1,264 @@
+package kernel
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+)
+
+// Phase defines the deterministic execution order of pluggable Systems per atomic 1-month tick.
+type Phase int
+
+const (
+	PhaseWorldMacro Phase = iota
+	PhasePolicy
+	PhaseMarkets
+	PhaseAIAgents
+	PhasePlayer
+	PhaseEvents
+	PhaseAccounting
+)
+
+// System is implemented by every pluggable domain module.
+type System interface {
+	Name() string
+	Phase() Phase
+	Tick(ctx *TickContext) error
+}
+
+// FocusMode defines the player's standing Quarterly Focus.
+type FocusMode string
+
+const (
+	FocusGrindCareer FocusMode = "grind_career"
+	FocusUpskill     FocusMode = "upskill"
+	FocusNetwork     FocusMode = "network"
+	FocusScoutDeals  FocusMode = "scout_deals"
+	FocusRecover     FocusMode = "recover"
+)
+
+// Opportunity is a time-limited, state-generated deal surfaced to the player on Desk.
+type Opportunity struct {
+	ID        string     `json:"id"`
+	Kind      string     `json:"kind"` // "distressed_property", "startup_offer", "micro_venture", "scholarship"
+	Title     TextRef    `json:"title"`
+	Detail    TextRef    `json:"detail"`
+	TargetID  EntityID   `json:"target_id,omitempty"`
+	Resource  ResourceID `json:"resource"`
+	Price     Amount     `json:"price"`
+	Pinned    bool       `json:"pinned"`
+	CreatedAt Tick       `json:"created_at"`
+	ExpiresAt Tick       `json:"expires_at"`
+}
+
+// InterruptChoice is a player decision option on a PendingInterrupt.
+type InterruptChoice struct {
+	ID    string  `json:"id"`
+	Label TextRef `json:"label"`
+}
+
+// PendingInterrupt represents a blocking critical event surfaced exclusively at tick boundaries.
+type PendingInterrupt struct {
+	ID         string            `json:"id"`
+	StoryletID string            `json:"storylet_id"`
+	Tick       Tick              `json:"tick"`
+	PhaseOrder int               `json:"phase_order"`
+	EventSeq   uint64            `json:"event_seq"`
+	Title      TextRef           `json:"title"`
+	Body       TextRef           `json:"body"`
+	Resource   ResourceID        `json:"resource,omitempty"`
+	Amount     Amount            `json:"amount,omitempty"`
+	Choices    []InterruptChoice `json:"choices"`
+}
+
+// TickContext is passed to each System during an atomic 1-month tick.
+type TickContext struct {
+	State        *WorldState
+	Bus          *EventBus
+	Catalog      WorldCatalog
+	Components   *ComponentRegistry
+	NewChronicle []ChronicleEntry
+}
+
+// RecordChronicle appends an entry both to the bounded UI ring buffer and TickContext.NewChronicle
+// (for append-only persistence into chronicle_archive).
+func (ctx *TickContext) RecordChronicle(category string, text TextRef, cause *TextRef) ChronicleEntry {
+	entry := ChronicleEntry{
+		Tick:     ctx.State.Clock.Tick,
+		Seq:      ctx.State.NextChronicleSeq(),
+		Category: category,
+		Text:     text,
+		Cause:    cause,
+	}
+	ctx.NewChronicle = append(ctx.NewChronicle, entry)
+	ctx.State.AppendChronicle(entry)
+	return entry
+}
+
+// WorldState is the complete serializable simulation state.
+type WorldState struct {
+	Seed              uint64                 `json:"seed"`
+	ActiveActorID     EntityID               `json:"active_actor_id"`
+	Clock             Clock                  `json:"clock"`
+	RNG               *RNG                   `json:"-"` // serialized explicitly in SnapshotEnvelope
+	Entities          *EntityStore           `json:"entities"`
+	Graph             *RelationGraph         `json:"graph"`
+	Modifiers         *ModifierStack         `json:"modifiers"`
+	Contracts         *ContractStore         `json:"contracts"`
+	Ledger            *ResourceLedger        `json:"ledger"`
+	Focus             FocusMode              `json:"focus"`
+	Opportunities     []Opportunity          `json:"opportunities,omitempty"`
+	PendingInterrupts []PendingInterrupt     `json:"pending_interrupts,omitempty"`
+	StoryletCooldowns map[string]Tick        `json:"storylet_cooldowns,omitempty"`
+	CurrencyEpoch     map[ResourceID]int     `json:"currency_epoch,omitempty"`
+	RedenomFactor     map[ResourceID]float64 `json:"redenom_factor,omitempty"`
+	Chronicle         []ChronicleEntry       `json:"chronicle,omitempty"`
+	MaxChronicle      int                    `json:"max_chronicle"`
+	EventSeqCounter   uint64                 `json:"event_seq_counter"`
+	ChronSeqCounter   uint64                 `json:"chron_seq_counter"`
+}
+
+// NewWorldState initializes an empty deterministic WorldState with all stores and clearing accounts.
+func NewWorldState(seed uint64, cal CalendarDef, resources []ResourceDef, fxPoolID, fxSpreadRevID, redenomRoundID EntityID) *WorldState {
+	ws := &WorldState{
+		Seed:              seed,
+		Clock:             NewClock(cal),
+		RNG:               NewRNGFromSeed(seed),
+		Entities:          NewEntityStore(),
+		Graph:             NewRelationGraph(),
+		Modifiers:         NewModifierStack(),
+		Contracts:         NewContractStore(),
+		Ledger:            NewResourceLedger(resources, fxPoolID, fxSpreadRevID, redenomRoundID),
+		Focus:             FocusGrindCareer,
+		StoryletCooldowns: make(map[string]Tick),
+		CurrencyEpoch:     make(map[ResourceID]int),
+		RedenomFactor:     make(map[ResourceID]float64),
+		MaxChronicle:      500,
+	}
+	for _, r := range resources {
+		ws.CurrencyEpoch[r.ID] = 0
+		ws.RedenomFactor[r.ID] = 1.0
+	}
+	return ws
+}
+
+// NextEventSeq allocates a monotonically increasing deterministic event sequence number.
+func (ws *WorldState) NextEventSeq() uint64 {
+	ws.EventSeqCounter++
+	return ws.EventSeqCounter
+}
+
+// NextChronicleSeq allocates a monotonically increasing chronicle entry sequence number.
+func (ws *WorldState) NextChronicleSeq() uint64 {
+	ws.ChronSeqCounter++
+	return ws.ChronSeqCounter
+}
+
+// AppendChronicle adds an entry to the bounded in-memory UI cache ring buffer.
+func (ws *WorldState) AppendChronicle(e ChronicleEntry) {
+	ws.Chronicle = append(ws.Chronicle, e)
+	limit := ws.MaxChronicle
+	if limit <= 0 {
+		limit = 500
+	}
+	if len(ws.Chronicle) > limit {
+		ws.Chronicle = ws.Chronicle[len(ws.Chronicle)-limit:]
+	}
+}
+
+// EnqueueInterrupt appends a PendingInterrupt and keeps the FIFO queue canonically sorted.
+func (ws *WorldState) EnqueueInterrupt(intr PendingInterrupt) {
+	ws.PendingInterrupts = append(ws.PendingInterrupts, intr)
+	ws.SortInterrupts()
+}
+
+// SortInterrupts enforces canonical FIFO order: (Tick, PhaseOrder, EventSeq, StoryletID, ID).
+func (ws *WorldState) SortInterrupts() {
+	slices.SortFunc(ws.PendingInterrupts, func(a, b PendingInterrupt) int {
+		if n := cmp.Compare(a.Tick, b.Tick); n != 0 {
+			return n
+		}
+		if n := cmp.Compare(a.PhaseOrder, b.PhaseOrder); n != 0 {
+			return n
+		}
+		if n := cmp.Compare(a.EventSeq, b.EventSeq); n != 0 {
+			return n
+		}
+		if n := cmp.Compare(a.StoryletID, b.StoryletID); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.ID, b.ID)
+	})
+}
+
+// RedenominateAll executes an atomic pre-settlement currency redenomination across
+// ResourceLedger, ContractStore, Opportunities, PendingInterrupts, and CurrencyEpoch/RedenomFactor.
+// Domain systems subscribe to the redenomination hook to rescale market histories and EBITDA windows.
+func (ws *WorldState) RedenominateAll(ccy ResourceID, factor int64) error {
+	if factor <= 1 {
+		return fmt.Errorf("redenomination factor must be > 1, got %d", factor)
+	}
+	if err := ws.Ledger.Redenominate(ccy, factor); err != nil {
+		return err
+	}
+	if err := ws.Contracts.RescaleCurrency(ccy, factor); err != nil {
+		return err
+	}
+	for i := range ws.Opportunities {
+		if ws.Opportunities[i].Resource == ccy {
+			scaled, err := MulDiv(ws.Opportunities[i].Price, 1, factor)
+			if err != nil {
+				return err
+			}
+			ws.Opportunities[i].Price = scaled
+		}
+	}
+	for i := range ws.PendingInterrupts {
+		if ws.PendingInterrupts[i].Resource == ccy && ws.PendingInterrupts[i].Amount != 0 {
+			scaled, err := MulDiv(ws.PendingInterrupts[i].Amount, 1, factor)
+			if err != nil {
+				return err
+			}
+			ws.PendingInterrupts[i].Amount = scaled
+		}
+	}
+	ws.CurrencyEpoch[ccy]++
+	if ws.RedenomFactor[ccy] <= 0 {
+		ws.RedenomFactor[ccy] = 1.0
+	}
+	ws.RedenomFactor[ccy] *= float64(factor)
+	return nil
+}
+
+// RebuildIndexes deterministically reconstructs every derived index across all kernel stores.
+func (ws *WorldState) RebuildIndexes() {
+	if ws.Entities == nil {
+		ws.Entities = NewEntityStore()
+	}
+	if ws.Graph == nil {
+		ws.Graph = NewRelationGraph()
+	}
+	if ws.Modifiers == nil {
+		ws.Modifiers = NewModifierStack()
+	}
+	if ws.Contracts == nil {
+		ws.Contracts = NewContractStore()
+	}
+	if ws.Ledger == nil {
+		ws.Ledger = NewResourceLedger(nil, 0, 0, 0)
+	}
+	if ws.StoryletCooldowns == nil {
+		ws.StoryletCooldowns = make(map[string]Tick)
+	}
+	if ws.CurrencyEpoch == nil {
+		ws.CurrencyEpoch = make(map[ResourceID]int)
+	}
+	if ws.RedenomFactor == nil {
+		ws.RedenomFactor = make(map[ResourceID]float64)
+	}
+	ws.Entities.RebuildIndexes()
+	ws.Graph.RebuildIndexes()
+	ws.Modifiers.RebuildIndexes()
+	ws.Contracts.RebuildIndexes()
+	ws.SortInterrupts()
+}

@@ -1,0 +1,373 @@
+package kernel
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+)
+
+// SimLOD is a Day-1 schema hook for future v0.2 multi-tier statistical cohorts.
+// In v0.1 all instantiated economic entities execute uniformly at LODFull on atomic 1-month ticks.
+type SimLOD uint8
+
+const (
+	LODFull SimLOD = iota
+	LODCoarse
+	LODAggregate
+)
+
+// StatDef defines a data-driven attribute loaded from scenario packs.
+type StatDef struct {
+	ID           StatID       `yaml:"id" json:"id"`
+	AppliesTo    []EntityKind `yaml:"applies_to" json:"applies_to"`
+	Default      float64      `yaml:"default" json:"default"`
+	Min          float64      `yaml:"min" json:"min"`
+	Max          float64      `yaml:"max" json:"max"`
+	HasBounds    bool         `yaml:"has_bounds" json:"has_bounds"`
+	MonthlyDrift float64      `yaml:"monthly_drift" json:"monthly_drift"`
+}
+
+// ItemModDef declares a modifier automatically granted while owning an item.
+type ItemModDef struct {
+	Stat  StatID  `yaml:"stat" json:"stat"`
+	Op    ModOp   `yaml:"op" json:"op"`
+	Value float64 `yaml:"value" json:"value"`
+}
+
+// ItemDef defines a data-driven item, credential, or durable asset.
+type ItemDef struct {
+	ID                   string       `yaml:"id" json:"id"`
+	NameKey              string       `yaml:"name_key" json:"name_key"`
+	Category             string       `yaml:"category" json:"category"`
+	BasePrice            Amount       `yaml:"base_price" json:"base_price"` // 2026 real minor units
+	UpkeepPerMonth       Amount       `yaml:"upkeep_per_month" json:"upkeep_per_month"`
+	DepreciationPerMonth float64      `yaml:"depreciation_per_month" json:"depreciation_per_month"`
+	Liquidity            float64      `yaml:"liquidity" json:"liquidity"`
+	GrantedTags          []string     `yaml:"granted_tags" json:"granted_tags"`
+	GrantedModifiers     []ItemModDef `yaml:"granted_modifiers" json:"granted_modifiers"`
+}
+
+// ComponentEnvelope wraps a typed domain component payload with its own schema version
+// so internal/kernel can serialize and migrate domain payloads without importing domain packages.
+type ComponentEnvelope struct {
+	SchemaVersion int             `json:"v"`
+	Payload       json.RawMessage `json:"p"`
+}
+
+// ComponentUpcaster migrates raw JSON payloads from version v to v+1.
+type ComponentUpcaster func(fromVersion int, raw json.RawMessage) (int, json.RawMessage, error)
+
+// ComponentRegistration holds metadata and optional upcasters for a registered component type.
+type ComponentRegistration struct {
+	ID            string
+	SchemaVersion int
+	Upcast        ComponentUpcaster
+	Validate      func(raw json.RawMessage) error
+}
+
+// ComponentRegistry tracks strongly typed domain components and validates round-trip encoding.
+type ComponentRegistry struct {
+	entries map[string]ComponentRegistration
+}
+
+// NewComponentRegistry creates an empty component codec registry.
+func NewComponentRegistry() *ComponentRegistry {
+	return &ComponentRegistry{entries: make(map[string]ComponentRegistration)}
+}
+
+// RegisterComponent registers a strongly typed Go struct for component ID with schemaVersion.
+func RegisterComponent[T any](reg *ComponentRegistry, id string, schemaVersion int, upcast ComponentUpcaster) error {
+	if id == "" {
+		return fmt.Errorf("component id must not be empty")
+	}
+	if schemaVersion <= 0 {
+		return fmt.Errorf("component %q schema version must be > 0", id)
+	}
+	if _, exists := reg.entries[id]; exists {
+		return fmt.Errorf("component %q already registered", id)
+	}
+	reg.entries[id] = ComponentRegistration{
+		ID:            id,
+		SchemaVersion: schemaVersion,
+		Upcast:        upcast,
+		Validate: func(raw json.RawMessage) error {
+			var v T
+			if err := json.Unmarshal(raw, &v); err != nil {
+				return fmt.Errorf("validate component %q: %w", id, err)
+			}
+			return nil
+		},
+	}
+	return nil
+}
+
+// Has reports whether component id is registered.
+func (r *ComponentRegistry) Has(id string) bool {
+	if r == nil {
+		return false
+	}
+	_, ok := r.entries[id]
+	return ok
+}
+
+// ValidateEnvelope checks schema version, runs upcasters if needed, and validates payload decoding.
+func (r *ComponentRegistry) ValidateEnvelope(id string, env ComponentEnvelope) (ComponentEnvelope, error) {
+	if r == nil {
+		return env, fmt.Errorf("component registry is nil")
+	}
+	entry, ok := r.entries[id]
+	if !ok {
+		return env, fmt.Errorf("unregistered component %q", id)
+	}
+	curVer := env.SchemaVersion
+	raw := env.Payload
+	if curVer > entry.SchemaVersion {
+		return env, fmt.Errorf("component %q version %d exceeds supported %d", id, curVer, entry.SchemaVersion)
+	}
+	for curVer < entry.SchemaVersion {
+		if entry.Upcast == nil {
+			return env, fmt.Errorf("component %q missing upcaster from v%d to v%d", id, curVer, entry.SchemaVersion)
+		}
+		nextVer, nextRaw, err := entry.Upcast(curVer, raw)
+		if err != nil {
+			return env, fmt.Errorf("upcast component %q from v%d: %w", id, curVer, err)
+		}
+		if nextVer <= curVer {
+			return env, fmt.Errorf("upcast component %q did not advance version (%d -> %d)", id, curVer, nextVer)
+		}
+		curVer = nextVer
+		raw = nextRaw
+	}
+	if err := entry.Validate(raw); err != nil {
+		return env, err
+	}
+	return ComponentEnvelope{SchemaVersion: curVer, Payload: raw}, nil
+}
+
+// Entity is the universal simulation object shared by persons, countries, cities, firms, items, and pools.
+type Entity struct {
+	ID         EntityID                     `json:"id"`
+	Kind       EntityKind                   `json:"kind"`
+	DefID      string                       `json:"def_id,omitempty"`
+	NameRef    TextRef                      `json:"name_ref"`
+	LOD        SimLOD                       `json:"lod"`
+	LastTick   Tick                         `json:"last_tick"`
+	BaseStats  map[StatID]float64           `json:"base_stats,omitempty"`
+	Tags       map[string]bool              `json:"tags,omitempty"`
+	Components map[string]ComponentEnvelope `json:"components,omitempty"`
+	CreatedAt  Tick                         `json:"created_at"`
+	Alive      bool                         `json:"alive"`
+}
+
+// SetComponent encodes val into entity e under component id using the schema version in reg.
+func SetComponent[T any](e *Entity, reg *ComponentRegistry, id string, val T) error {
+	if e == nil {
+		return fmt.Errorf("set component %q on nil entity", id)
+	}
+	if reg == nil {
+		return fmt.Errorf("component registry is nil")
+	}
+	entry, ok := reg.entries[id]
+	if !ok {
+		return fmt.Errorf("component %q not registered", id)
+	}
+	raw, err := json.Marshal(val)
+	if err != nil {
+		return fmt.Errorf("marshal component %q: %w", id, err)
+	}
+	if e.Components == nil {
+		e.Components = make(map[string]ComponentEnvelope)
+	}
+	e.Components[id] = ComponentEnvelope{
+		SchemaVersion: entry.SchemaVersion,
+		Payload:       raw,
+	}
+	return nil
+}
+
+// GetComponent decodes component id from entity e into T (running upcasters if needed).
+func GetComponent[T any](e *Entity, reg *ComponentRegistry, id string) (T, bool, error) {
+	var zero T
+	if e == nil || e.Components == nil {
+		return zero, false, nil
+	}
+	env, ok := e.Components[id]
+	if !ok {
+		return zero, false, nil
+	}
+	if reg != nil && reg.Has(id) {
+		var err error
+		env, err = reg.ValidateEnvelope(id, env)
+		if err != nil {
+			return zero, true, err
+		}
+	}
+	var out T
+	if err := json.Unmarshal(env.Payload, &out); err != nil {
+		return zero, true, fmt.Errorf("unmarshal component %q: %w", id, err)
+	}
+	return out, true, nil
+}
+
+// EntityStore holds all entities with deterministically ID-sorted indexes.
+type EntityStore struct {
+	NextID EntityID             `json:"next_id"`
+	Items  map[EntityID]*Entity `json:"-"`
+	byKind map[EntityKind][]EntityID
+	byDef  map[string][]EntityID
+	allIDs []EntityID
+}
+
+// NewEntityStore constructs an empty entity store.
+func NewEntityStore() *EntityStore {
+	return &EntityStore{
+		NextID: 1,
+		Items:  make(map[EntityID]*Entity),
+		byKind: make(map[EntityKind][]EntityID),
+		byDef:  make(map[string][]EntityID),
+	}
+}
+
+// Add inserts an entity, assigning an EntityID if zero, and updates sorted indexes.
+func (s *EntityStore) Add(e Entity) *Entity {
+	if e.ID == 0 {
+		e.ID = s.NextID
+		s.NextID++
+	} else if e.ID >= s.NextID {
+		s.NextID = e.ID + 1
+	}
+	if e.BaseStats == nil {
+		e.BaseStats = make(map[StatID]float64)
+	}
+	if e.Tags == nil {
+		e.Tags = make(map[string]bool)
+	}
+	if existing, ok := s.Items[e.ID]; ok {
+		s.removeFromIndexes(existing)
+	}
+	cp := e
+	s.Items[cp.ID] = &cp
+	s.insertIntoIndexes(&cp)
+	return &cp
+}
+
+// Get returns the entity with id, or nil if absent.
+func (s *EntityStore) Get(id EntityID) *Entity {
+	return s.Items[id]
+}
+
+// Delete removes an entity and updates sorted indexes.
+func (s *EntityStore) Delete(id EntityID) {
+	e, ok := s.Items[id]
+	if !ok {
+		return
+	}
+	delete(s.Items, id)
+	s.removeFromIndexes(e)
+}
+
+// ByKind returns an ID-sorted slice of EntityIDs of kind k.
+func (s *EntityStore) ByKind(k EntityKind) []EntityID {
+	return s.byKind[k]
+}
+
+// ByDef returns an ID-sorted slice of EntityIDs with DefID d.
+func (s *EntityStore) ByDef(d string) []EntityID {
+	return s.byDef[d]
+}
+
+// AllIDs returns an ID-sorted slice of every entity ID in the store.
+func (s *EntityStore) AllIDs() []EntityID {
+	return s.allIDs
+}
+
+// RebuildIndexes deterministically reconstructs all derived slices in ascending EntityID order.
+func (s *EntityStore) RebuildIndexes() {
+	s.byKind = make(map[EntityKind][]EntityID)
+	s.byDef = make(map[string][]EntityID)
+	s.allIDs = make([]EntityID, 0, len(s.Items))
+	for id := range s.Items {
+		s.allIDs = append(s.allIDs, id)
+	}
+	slices.Sort(s.allIDs)
+	for _, id := range s.allIDs {
+		e := s.Items[id]
+		s.byKind[e.Kind] = append(s.byKind[e.Kind], id)
+		if e.DefID != "" {
+			s.byDef[e.DefID] = append(s.byDef[e.DefID], id)
+		}
+	}
+}
+
+func (s *EntityStore) insertIntoIndexes(e *Entity) {
+	s.allIDs = insertSortedEntityID(s.allIDs, e.ID)
+	s.byKind[e.Kind] = insertSortedEntityID(s.byKind[e.Kind], e.ID)
+	if e.DefID != "" {
+		s.byDef[e.DefID] = insertSortedEntityID(s.byDef[e.DefID], e.ID)
+	}
+}
+
+func (s *EntityStore) removeFromIndexes(e *Entity) {
+	s.allIDs = removeSortedEntityID(s.allIDs, e.ID)
+	s.byKind[e.Kind] = removeSortedEntityID(s.byKind[e.Kind], e.ID)
+	if e.DefID != "" {
+		s.byDef[e.DefID] = removeSortedEntityID(s.byDef[e.DefID], e.ID)
+	}
+}
+
+type entityStoreJSON struct {
+	NextID   EntityID  `json:"next_id"`
+	Entities []*Entity `json:"entities"`
+}
+
+// MarshalJSON encodes entities as a canonically ID-sorted slice.
+func (s *EntityStore) MarshalJSON() ([]byte, error) {
+	list := make([]*Entity, 0, len(s.allIDs))
+	if len(s.allIDs) != len(s.Items) {
+		s.RebuildIndexes()
+	}
+	for _, id := range s.allIDs {
+		list = append(list, s.Items[id])
+	}
+	return json.Marshal(entityStoreJSON{NextID: s.NextID, Entities: list})
+}
+
+// UnmarshalJSON decodes entities and rebuilds sorted indexes.
+func (s *EntityStore) UnmarshalJSON(data []byte) error {
+	var raw entityStoreJSON
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("unmarshal entity store: %w", err)
+	}
+	s.NextID = raw.NextID
+	s.Items = make(map[EntityID]*Entity, len(raw.Entities))
+	for _, e := range raw.Entities {
+		if e == nil {
+			continue
+		}
+		if e.BaseStats == nil {
+			e.BaseStats = make(map[StatID]float64)
+		}
+		if e.Tags == nil {
+			e.Tags = make(map[string]bool)
+		}
+		s.Items[e.ID] = e
+	}
+	s.RebuildIndexes()
+	return nil
+}
+
+func insertSortedEntityID(slice []EntityID, id EntityID) []EntityID {
+	idx, found := slices.BinarySearch(slice, id)
+	if found {
+		return slice
+	}
+	return slices.Insert(slice, idx, id)
+}
+
+func removeSortedEntityID(slice []EntityID, id EntityID) []EntityID {
+	idx, found := slices.BinarySearch(slice, id)
+	if !found {
+		return slice
+	}
+	return slices.Delete(slice, idx, idx+1)
+}
