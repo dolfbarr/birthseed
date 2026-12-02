@@ -17,15 +17,14 @@ const (
 
 // System reprices sector equities, executes quarterly ex-dividend drops, updates city real-estate indices,
 // and rescales market price histories atomically on currency redenomination.
+// Completely stateless across reloads: previous policy rates are persisted inside CountryComponent.PrevPolicyRate.
 type System struct {
 	CapitalMarketsPoolID kernel.EntityID
-	prevRates            map[kernel.EntityID]float64
 }
 
 func New(capitalMarketsPoolID kernel.EntityID) *System {
 	return &System{
 		CapitalMarketsPoolID: capitalMarketsPoolID,
-		prevRates:            make(map[kernel.EntityID]float64),
 	}
 }
 
@@ -107,9 +106,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		cpi := countryEnt.BaseStats[statInflation]
 		rate := countryEnt.BaseStats[statPolicyRate]
-		prevRate, seen := s.prevRates[mc.CountryID]
-		if !seen {
-			prevRate = rate
+		prevRate := rate
+		if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
+			if cc.PrevPolicyRate > 0 {
+				prevRate = cc.PrevPolicyRate
+			}
 		}
 		deltaRate := rate - prevRate
 
@@ -202,10 +203,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// Snapshot policy rates for next tick's deltaRate calculation.
+	// Persist policy rates into WorldState (CountryComponent.PrevPolicyRate) for reload-exact deltaRate.
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
-		if ent := ws.Entities.Get(cid); ent != nil {
-			s.prevRates[cid] = ent.BaseStats[statPolicyRate]
+		ent := ws.Entities.Get(cid)
+		if ent == nil {
+			continue
+		}
+		if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](ent, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
+			cc.PrevPolicyRate = ent.BaseStats[statPolicyRate]
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCountry, cc); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

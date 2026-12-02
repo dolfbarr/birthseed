@@ -2,9 +2,11 @@ package sim_test
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/systems/macro"
@@ -131,5 +133,121 @@ func TestForcedHyperinflationRedenomination(t *testing.T) {
 	}
 	if ws.Ledger.FXRates["try"] >= 100.0 {
 		t.Fatalf("TRY FX not divided by 1000: fx=%f", ws.Ledger.FXRates["try"])
+	}
+}
+
+// TestSoakActiveBot100Years runs 10 distinct seeds x 1,200 ticks (100 simulated years each) with an
+// active deterministic player bot exercising jobs, mortgages, defaults, Auto-FX equities, sovereign bonds,
+// items, opportunities, relocations, and interrupts, verifying conservation, stability, and zero unresolved en/ru TextRefs.
+func TestSoakActiveBot100Years(t *testing.T) {
+	t.Parallel()
+
+	for seed := uint64(1); seed <= 10; seed++ {
+		seed := seed
+		t.Run("active_bot_seed", func(t *testing.T) {
+			t.Parallel()
+
+			eng, err := sim.NewPlayableModernEngine(seed*211+19, kernel.CadenceQuarterly, sim.DefaultLaunchOptions())
+			if err != nil {
+				t.Fatalf("seed %d NewPlayableModernEngine: %v", seed, err)
+			}
+			ws := eng.State
+			cityIDs := ws.Entities.ByKind(kernel.KindCity)
+			countryIDs := ws.Entities.ByKind(kernel.KindCountry)
+			marketIDs := ws.Entities.ByKind(kernel.KindMarket)
+
+			for tick := 0; tick < 1200; tick++ {
+				// Respawn a fresh Age-18 heir/character if the protagonist dies of old age so all 1,200 ticks remain active.
+				if actor := ws.Entities.Get(ws.ActiveActorID); actor == nil || !actor.Alive {
+					if _, sErr := eng.SpawnCharacter(sim.DefaultLaunchOptions()); sErr != nil {
+						t.Fatalf("seed %d tick %d respawn: %v", seed, tick, sErr)
+					}
+				}
+
+				// Resolve all blocking interrupts via guaranteed free/safe first choice.
+				for len(ws.PendingInterrupts) > 0 {
+					intr := ws.PendingInterrupts[0]
+					ch := ""
+					if len(intr.Choices) > 0 {
+						ch = intr.Choices[0].ID
+					}
+					raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: ch})
+					if _, aErr := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}); aErr != nil {
+						t.Fatalf("seed %d tick %d resolve interrupt: %v", seed, tick, aErr)
+					}
+				}
+
+				actor := ws.Entities.Get(ws.ActiveActorID)
+				if actor.BaseStats["core:stat:stress"] > 65 {
+					ws.Focus = kernel.FocusRecover
+				} else {
+					focuses := []kernel.FocusMode{
+						kernel.FocusGrindCareer, kernel.FocusUpskill, kernel.FocusNetwork, kernel.FocusScoutDeals,
+					}
+					ws.Focus = focuses[(tick/6)%len(focuses)]
+				}
+
+				// Exercise active player commands periodically (failures from underwriting/funds are valid rejections).
+				switch tick % 18 {
+				case 0:
+					pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+					raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "retail_associate", TargetCityID: pc.ResidenceCityID, RemoteTier: modern.RemoteOnsite})
+					_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
+				case 3:
+					if len(ws.Opportunities) > 0 {
+						raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: ws.Opportunities[0].ID})
+						_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: raw})
+					}
+				case 6:
+					mid := marketIDs[(tick+int(seed))%len(marketIDs)]
+					raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mid, Millis: 250})
+					_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
+				case 9:
+					cid := countryIDs[(tick+int(seed))%len(countryIDs)]
+					raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: cid, Principal: 100_000})
+					_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
+				case 12:
+					pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+					raw, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
+						CityID: pc.ResidenceCityID, PurchasePrice: 8_000_000, DownPayment: 2_000_000, IsPrimary: true,
+					})
+					_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: raw})
+				case 15:
+					if tick%72 == 15 {
+						targetCity := cityIDs[(tick/72+int(seed))%len(cityIDs)]
+						raw, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: targetCity})
+						_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: raw})
+					}
+				}
+
+				if _, err := eng.StepOneTick(); err != nil {
+					t.Fatalf("seed %d tick %d StepOneTick failed: %v", seed, tick, err)
+				}
+			}
+
+			if err := ws.Ledger.VerifyConservation(); err != nil {
+				t.Fatalf("seed %d active-bot conservation failed: %v", seed, err)
+			}
+
+			// Verify ZERO unresolved en/ru TextRefs across the entire buffered Chronicle.
+			for _, entry := range ws.Chronicle {
+				for _, lang := range []string{"en", "ru"} {
+					txt := eng.RenderTextRef(lang, entry.Text)
+					if txt == "" || txt == entry.Text.Key || i18n.HasUnresolvedMarkers(txt) || strings.Contains(txt, "{{") {
+						t.Fatalf("seed %d unresolved %s chronicle TextRef key=%q rendered=%q", seed, lang, entry.Text.Key, txt)
+					}
+				}
+			}
+
+			aliveFirms := 0
+			for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+				if ws.Entities.Get(fid).Alive {
+					aliveFirms++
+				}
+			}
+			if aliveFirms < 48 {
+				t.Fatalf("seed %d firm extinction under active bot: %d alive", seed, aliveFirms)
+			}
+		})
 	}
 }

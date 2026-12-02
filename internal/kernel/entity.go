@@ -144,6 +144,12 @@ func (r *ComponentRegistry) ValidateEnvelope(id string, env ComponentEnvelope) (
 	return ComponentEnvelope{SchemaVersion: curVer, Payload: raw}, nil
 }
 
+type cachedComponent struct {
+	schemaVersion int
+	value         any
+	dirty         bool
+}
+
 // Entity is the universal simulation object shared by persons, countries, cities, firms, items, and pools.
 type Entity struct {
 	ID         EntityID                     `json:"id"`
@@ -157,9 +163,37 @@ type Entity struct {
 	Components map[string]ComponentEnvelope `json:"components,omitempty"`
 	CreatedAt  Tick                         `json:"created_at"`
 	Alive      bool                         `json:"alive"`
+	compCache  map[string]cachedComponent
 }
 
-// SetComponent encodes val into entity e under component id using the schema version in reg.
+// FlushComponents lazily marshals dirty cached domain components back into canonical JSON ComponentEnvelopes.
+func (e *Entity) FlushComponents() error {
+	if e == nil || len(e.compCache) == 0 {
+		return nil
+	}
+	for id, cc := range e.compCache {
+		if !cc.dirty {
+			continue
+		}
+		raw, err := json.Marshal(cc.value)
+		if err != nil {
+			return fmt.Errorf("marshal component %q: %w", id, err)
+		}
+		if e.Components == nil {
+			e.Components = make(map[string]ComponentEnvelope, len(e.compCache))
+		}
+		e.Components[id] = ComponentEnvelope{
+			SchemaVersion: cc.schemaVersion,
+			Payload:       raw,
+		}
+		cc.dirty = false
+		e.compCache[id] = cc
+	}
+	return nil
+}
+
+// SetComponent stores val in entity e's zero-JSON hot-path cache under component id using reg's schema version.
+// Dirty values are canonically marshaled to JSON envelopes on FlushComponents() / snapshot encoding.
 func SetComponent[T any](e *Entity, reg *ComponentRegistry, id string, val T) error {
 	if e == nil {
 		return fmt.Errorf("set component %q on nil entity", id)
@@ -171,24 +205,31 @@ func SetComponent[T any](e *Entity, reg *ComponentRegistry, id string, val T) er
 	if !ok {
 		return fmt.Errorf("component %q not registered", id)
 	}
-	raw, err := json.Marshal(val)
-	if err != nil {
-		return fmt.Errorf("marshal component %q: %w", id, err)
+	if e.compCache == nil {
+		e.compCache = make(map[string]cachedComponent, 2)
 	}
-	if e.Components == nil {
-		e.Components = make(map[string]ComponentEnvelope)
-	}
-	e.Components[id] = ComponentEnvelope{
-		SchemaVersion: entry.SchemaVersion,
-		Payload:       raw,
+	e.compCache[id] = cachedComponent{
+		schemaVersion: entry.SchemaVersion,
+		value:         val,
+		dirty:         true,
 	}
 	return nil
 }
 
-// GetComponent decodes component id from entity e into T (running upcasters if needed).
+// GetComponent reads component id from entity e's hot-path cache, or decodes/upcasts from JSON on first access.
 func GetComponent[T any](e *Entity, reg *ComponentRegistry, id string) (T, bool, error) {
 	var zero T
-	if e == nil || e.Components == nil {
+	if e == nil {
+		return zero, false, nil
+	}
+	if e.compCache != nil {
+		if cc, ok := e.compCache[id]; ok {
+			if typed, okType := cc.value.(T); okType {
+				return typed, true, nil
+			}
+		}
+	}
+	if e.Components == nil {
 		return zero, false, nil
 	}
 	env, ok := e.Components[id]
@@ -205,6 +246,14 @@ func GetComponent[T any](e *Entity, reg *ComponentRegistry, id string) (T, bool,
 	var out T
 	if err := json.Unmarshal(env.Payload, &out); err != nil {
 		return zero, true, fmt.Errorf("unmarshal component %q: %w", id, err)
+	}
+	if e.compCache == nil {
+		e.compCache = make(map[string]cachedComponent, 2)
+	}
+	e.compCache[id] = cachedComponent{
+		schemaVersion: env.SchemaVersion,
+		value:         out,
+		dirty:         false,
 	}
 	return out, true, nil
 }
@@ -327,7 +376,11 @@ func (s *EntityStore) MarshalJSON() ([]byte, error) {
 		s.RebuildIndexes()
 	}
 	for _, id := range s.allIDs {
-		list = append(list, s.Items[id])
+		e := s.Items[id]
+		if err := e.FlushComponents(); err != nil {
+			return nil, fmt.Errorf("flush entity %d components: %w", id, err)
+		}
+		list = append(list, e)
 	}
 	return json.Marshal(entityStoreJSON{NextID: s.NextID, Entities: list})
 }

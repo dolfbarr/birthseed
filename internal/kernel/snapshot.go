@@ -71,9 +71,12 @@ func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry
 	if state == nil {
 		return nil, fmt.Errorf("encode snapshot: nil world state")
 	}
-	if reg != nil {
-		for _, id := range state.Entities.AllIDs() {
-			e := state.Entities.Get(id)
+	for _, id := range state.Entities.AllIDs() {
+		e := state.Entities.Get(id)
+		if err := e.FlushComponents(); err != nil {
+			return nil, fmt.Errorf("encode snapshot flush entity %d: %w", id, err)
+		}
+		if reg != nil {
 			for compID, compEnv := range e.Components {
 				if _, err := reg.ValidateEnvelope(compID, compEnv); err != nil {
 					return nil, fmt.Errorf("encode snapshot entity %d: %w", id, err)

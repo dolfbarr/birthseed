@@ -107,6 +107,96 @@ func TestDeterminism(t *testing.T) {
 	}
 }
 
+// TestDeterminismModernFullPipeline verifies bit-exact determinism across the full 9-system modern-2026
+// playable engine comparing continuous 3m execution against 1m -> Snapshot/Reload -> 12m cadence with commands.
+func TestDeterminismModernFullPipeline(t *testing.T) {
+	t.Parallel()
+
+	opts := sim.LaunchOptions{
+		Mode:                "custom_sandbox",
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     10_000_000,
+		StartingEducation:   70,
+		AutoPilotGuardrails: false,
+	}
+	e1, err := sim.NewPlayableModernEngine(1337, kernel.CadenceQuarterly, opts)
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine e1: %v", err)
+	}
+	e2, err := sim.NewPlayableModernEngine(1337, kernel.CadenceMonthly, opts)
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine e2: %v", err)
+	}
+
+	resolveAll := func(eng *sim.Engine) {
+		for len(eng.State.PendingInterrupts) > 0 {
+			intr := eng.State.PendingInterrupts[0]
+			choice := ""
+			if len(intr.Choices) > 0 {
+				choice = intr.Choices[0].ID
+			}
+			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: choice})
+			if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}); err != nil {
+				t.Fatalf("resolve interrupt: %v", err)
+			}
+		}
+	}
+
+	// Issue identical initial commands on both engines.
+	mktID := e1.State.Entities.ByKind(kernel.KindMarket)[0]
+	rawBuy, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mktID, Qty: 2})
+	if _, err := e1.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawBuy}); err != nil {
+		t.Fatalf("e1 buy: %v", err)
+	}
+	if _, err := e2.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawBuy}); err != nil {
+		t.Fatalf("e2 buy: %v", err)
+	}
+
+	// Run e1 continuously for 24 ticks in 3m turns.
+	for e1.State.Clock.Tick < 24 {
+		resolveAll(e1)
+		if _, err := e1.AdvanceTurn("en"); err != nil {
+			t.Fatalf("e1 advance: %v", err)
+		}
+	}
+
+	// Run e2 for 12 ticks in 1m turns, snapshot & reload into fresh engine e3, switch to 12m, finish to tick 24.
+	for e2.State.Clock.Tick < 12 {
+		resolveAll(e2)
+		if _, err := e2.AdvanceTurn("ru"); err != nil {
+			t.Fatalf("e2 advance: %v", err)
+		}
+	}
+	midSnap, err := e2.EncodeSnapshot()
+	if err != nil {
+		t.Fatalf("e2 snapshot: %v", err)
+	}
+	e3, err := sim.NewModernEngine(9999, kernel.CadenceYearly)
+	if err != nil {
+		t.Fatalf("NewModernEngine e3: %v", err)
+	}
+	if _, err := e3.LoadSnapshot(midSnap); err != nil {
+		t.Fatalf("e3 LoadSnapshot: %v", err)
+	}
+	raw12, _ := sim.MarshalPayload(sim.SetCadencePayload{Cadence: "12m"})
+	_, _ = e3.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw12})
+	for e3.State.Clock.Tick < 24 {
+		resolveAll(e3)
+		if _, err := e3.AdvanceTurn("en"); err != nil {
+			t.Fatalf("e3 advance: %v", err)
+		}
+	}
+	raw3, _ := sim.MarshalPayload(sim.SetCadencePayload{Cadence: "3m"})
+	_, _ = e3.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw3})
+
+	s1, _ := e1.EncodeSnapshot()
+	s3, _ := e3.EncodeSnapshot()
+	if !bytes.Equal(s1, s3) {
+		t.Fatal("full 9-system modern pipeline diverged between continuous 3m and reloaded 1m+12m")
+	}
+}
+
 func TestTwoPhaseCommandsInterruptPauseAndRetroactiveLang(t *testing.T) {
 	t.Parallel()
 

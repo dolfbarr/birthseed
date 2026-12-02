@@ -118,6 +118,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			TargetInflation:    cdef.TargetInflation,
 			NaturalUnemp:       cdef.NaturalUnemp,
 			NeutralRate:        cdef.NeutralRate,
+			PrevPolicyRate:     cdef.InitPolicyRate,
 			CPIIndex:           1.0,
 			IncomeTaxRate:      cdef.IncomeTaxRate,
 			CapGainsTaxRate:    cdef.CapGainsTaxRate,

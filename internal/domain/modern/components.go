@@ -27,6 +27,7 @@ type CountryComponent struct {
 	TargetInflation    float64           `json:"target_inflation"`
 	NaturalUnemp       float64           `json:"natural_unemp"`
 	NeutralRate        float64           `json:"neutral_rate"`
+	PrevPolicyRate     float64           `json:"prev_policy_rate,omitempty"`
 	CPIIndex           float64           `json:"cpi_index"` // 1.0 in 2026 base; scales real YAML constants
 	IncomeTaxRate      float64           `json:"income_tax_rate"`
 	CapGainsTaxRate    float64           `json:"cap_gains_tax_rate"`
