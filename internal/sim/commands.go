@@ -57,11 +57,28 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 			ErrorText:   err.Error(),
 		}
 	}
+	var odds *wire.OddsBreakdownDTO
+	if plan.Odds != nil {
+		cp := *plan.Odds
+		if len(plan.Odds.Factors) > 0 {
+			cp.Factors = make([]wire.OddsFactorDTO, len(plan.Odds.Factors))
+			for i, f := range plan.Odds.Factors {
+				cp.Factors[i] = wire.OddsFactorDTO{
+					Source: wire.LocalizedText{
+						Key:  f.Source.Key,
+						Text: e.RenderTextRef(lang, kernel.NewTextRef(f.Source.Key, nil)),
+					},
+					Delta: f.Delta,
+				}
+			}
+		}
+		odds = &cp
+	}
 	return wire.ActionPreviewDTO{
 		CommandType:      env.Type,
 		Valid:            true,
 		GuaranteedDeltas: e.renderPlanDeltas(lang, plan.GuaranteedDeltas),
-		Odds:             plan.Odds,
+		Odds:             odds,
 		OnSuccess:        e.renderPlanDeltas(lang, plan.OnSuccess),
 		OnFailure:        e.renderPlanDeltas(lang, plan.OnFailure),
 	}
@@ -119,7 +136,7 @@ func (e *Engine) renderPlanDeltas(lang string, deltas []PlanDelta) []wire.DeltaL
 func (e *Engine) registerBuiltinCommands() {
 	e.RegisterCommand(CmdSetCadence, setCadenceHandler{})
 	e.RegisterCommand(CmdSetFocus, setFocusHandler{})
-	e.RegisterCommand(CmdResolveInterrupt, resolveInterruptHandler{})
+	e.RegisterCommand(CmdResolveInterrupt, resolveInterruptHandler{eng: e})
 }
 
 type SetCadencePayload struct {
@@ -208,7 +225,9 @@ type resolvedInterruptPlan struct {
 	ChoiceID  string
 }
 
-type resolveInterruptHandler struct{}
+type resolveInterruptHandler struct {
+	eng *Engine
+}
 
 func (resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ResolveInterruptPayload
@@ -252,12 +271,15 @@ func (resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}, nil
 }
 
-func (resolveInterruptHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+func (h resolveInterruptHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	rp, ok := plan.InternalData.(resolvedInterruptPlan)
 	if !ok {
 		return fmt.Errorf("%w: invalid interrupt plan data", ErrInvalidCommand)
 	}
 	ctx.State.PendingInterrupts = append(ctx.State.PendingInterrupts[:rp.Index], ctx.State.PendingInterrupts[rp.Index+1:]...)
+	if h.eng != nil {
+		h.eng.applyStoryletChoice(ctx, rp.Interrupt.StoryletID, rp.ChoiceID)
+	}
 	ctx.RecordChronicle("event", kernel.NewTextRef("core.cmd.resolve_interrupt", map[string]kernel.ParamValue{
 		"Storylet": kernel.StrParam(rp.Interrupt.StoryletID),
 	}), nil)

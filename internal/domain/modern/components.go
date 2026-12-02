@@ -13,8 +13,10 @@ const (
 	CompMarket   = "modern:market"
 	CompFirm     = "modern:firm"
 	CompPerson   = "modern:person"
+	CompCareer   = "modern:career"
 	CompProperty = "modern:property"
 	CompBond     = "modern:bond"
+	CompItem     = "modern:item"
 )
 
 // CountryComponent stores macro-level parameters for a KindCountry entity.
@@ -83,21 +85,44 @@ type FirmComponent struct {
 	HasGM          bool              `json:"has_gm,omitempty"`
 }
 
-// PersonComponent stores lifecycle, residency, tax, bandwidth, and mode state for a KindPerson entity.
+// PersonComponent stores lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
 type PersonComponent struct {
 	BirthTick             kernel.Tick     `json:"birth_tick"`
 	AgeYears              int             `json:"age_years"`
+	CitizenshipCountryID  kernel.EntityID `json:"citizenship_country_id"`
 	ResidenceCountryID    kernel.EntityID `json:"residence_country_id"`
 	ResidenceCityID       kernel.EntityID `json:"residence_city_id"`
 	ResidencyMonths       int             `json:"residency_months"`
 	TaxResidencyCountryID kernel.EntityID `json:"tax_residency_country_id"`
 	LifestyleTier         string          `json:"lifestyle_tier"` // "frugal", "modest", "comfortable", "luxury"
+	BandwidthCap          int             `json:"bandwidth_cap"`  // default 100
 	BandwidthUsed         int             `json:"bandwidth_used"`
+	StrainLevel           int             `json:"strain_level"`
+	ChronicBurnout        bool            `json:"chronic_burnout,omitempty"`
 	BankruptUntilTick     kernel.Tick     `json:"bankrupt_until_tick"`
 	MortgageLockUntilTick kernel.Tick     `json:"mortgage_lock_until_tick"`
 	Mode                  string          `json:"mode"` // "random_birth", "custom_sandbox"
+	StartingWealthTier    string          `json:"starting_wealth_tier,omitempty"`
+	AuditCount            int             `json:"audit_count,omitempty"`
+	Retired               bool            `json:"retired,omitempty"`
+	AutoPilotGuardrails   bool            `json:"auto_pilot_guardrails,omitempty"`
 	IsPeer                bool            `json:"is_peer,omitempty"`
 	Traits                []string        `json:"traits,omitempty"`
+}
+
+// CareerComponent tracks a person's active employment, remote tier, salary, and tenure.
+type CareerComponent struct {
+	EmployerID        kernel.EntityID   `json:"employer_id,omitempty"`
+	EmployerCityID    kernel.EntityID   `json:"employer_city_id,omitempty"`
+	EmployerCountryID kernel.EntityID   `json:"employer_country_id,omitempty"`
+	CareerDefID       string            `json:"career_def_id,omitempty"`
+	SectorID          string            `json:"sector_id,omitempty"`
+	RemoteTier        string            `json:"remote_tier,omitempty"` // "onsite", "domestic", "regional", "global"
+	Currency          kernel.ResourceID `json:"currency,omitempty"`
+	MonthlySalary     kernel.Amount     `json:"monthly_salary,omitempty"`
+	BandwidthCost     int               `json:"bandwidth_cost,omitempty"`
+	TenureMonths      int               `json:"tenure_months,omitempty"`
+	Performance       float64           `json:"performance,omitempty"` // 0..100
 }
 
 // PropertyComponent stores owned real estate state with occupancy lock and vacancy tracking.
@@ -121,6 +146,15 @@ type BondHoldingComponent struct {
 	YieldRate float64           `json:"yield_rate"`
 }
 
+// ItemComponent tracks an instantiated owned durable item or credential.
+type ItemComponent struct {
+	DefID         string            `json:"def_id"`
+	Currency      kernel.ResourceID `json:"currency"`
+	PurchasePrice kernel.Amount     `json:"purchase_price"`
+	UpkeepMonthly kernel.Amount     `json:"upkeep_monthly"`
+	Liquidity     float64           `json:"liquidity"`
+}
+
 // RegisterAll registers all typed modern-pack component codecs in reg.
 func RegisterAll(reg *kernel.ComponentRegistry) error {
 	registrations := []struct {
@@ -132,8 +166,10 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompMarket, func() error { return kernel.RegisterComponent[MarketComponent](reg, CompMarket, 1, nil) }},
 		{CompFirm, func() error { return kernel.RegisterComponent[FirmComponent](reg, CompFirm, 1, nil) }},
 		{CompPerson, func() error { return kernel.RegisterComponent[PersonComponent](reg, CompPerson, 1, nil) }},
+		{CompCareer, func() error { return kernel.RegisterComponent[CareerComponent](reg, CompCareer, 1, nil) }},
 		{CompProperty, func() error { return kernel.RegisterComponent[PropertyComponent](reg, CompProperty, 1, nil) }},
 		{CompBond, func() error { return kernel.RegisterComponent[BondHoldingComponent](reg, CompBond, 1, nil) }},
+		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

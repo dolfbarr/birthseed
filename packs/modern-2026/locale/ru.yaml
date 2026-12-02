@@ -51,6 +51,8 @@ strings:
     text: "{{.Sector}} Корп #{{.Num}} ({{.City}})"
   modern.market.name:
     text: "Индекс {{.Sector}} ({{.Country}})"
+  modern.person.player:
+    text: "Протагонист"
   modern.chron.policy_rate:
     text: "Ставка ЦБ ({{.Country}}): {{.NewRate}}%"
   modern.cause.taylor_rule:
@@ -67,3 +69,195 @@ strings:
     text: "Дефолт по контракту ({{.Kind}}): просрочка {{.Streak}}"
   modern.cause.insufficient_funds:
     text: "Недостаточно ликвидности после Auto-FX"
+  modern.item.used_laptop:
+    text: "Б/у ноутбук"
+  modern.item.workstation_pro:
+    text: "Проф. рабочая станция"
+  modern.item.commuter_car:
+    text: "Городской автомобиль"
+  modern.item.health_plan_plus:
+    text: "Медстраховка Плюс"
+  modern.item.exec_coaching:
+    text: "Коучинг руководителей"
+  modern.item.luxury_watch:
+    text: "Люксовые часы"
+  modern.item.cyber_cert:
+    text: "Сертификат Cloud/Sec"
+  modern.item.solar_backup:
+    text: "Солнечный инвертор"
+  modern.career.retail_associate:
+    text: "Специалист розницы"
+  modern.career.field_technician:
+    text: "Полевой инженер энергетики"
+  modern.career.junior_analyst:
+    text: "Младший фин. аналитик"
+  modern.career.software_engineer:
+    text: "Инженер-программист"
+  modern.career.property_manager:
+    text: "Управляющий недвижимостью"
+  modern.career.defense_engineer:
+    text: "Инженер оборонных систем"
+  modern.career.principal_architect:
+    text: "Ведущий системный архитектор"
+  modern.career.vp_finance:
+    text: "Вице-президент по финансам"
+  modern.story.burnout.title:
+    text: "Угроза хронического выгорания"
+  modern.story.burnout.body:
+    text: "Длительная перегрузка вывела стресс за безопасный предел."
+  modern.story.burnout.choice_rest:
+    text: "Отпуск за свой счёт (бесплатно)"
+  modern.story.burnout.choice_clinic:
+    text: "Частная клиника восстановления"
+  modern.story.health_scare.title:
+    text: "Тревожный сигнал по здоровью"
+  modern.story.health_scare.body:
+    text: "Уровень здоровья в опасной зоне и требует вмешательства."
+  modern.story.health_scare.choice_public:
+    text: "Государственная клиника (бесплатно)"
+  modern.story.health_scare.choice_private:
+    text: "Приём частного специалиста"
+  modern.story.tax_audit.title:
+    text: "Налоговая проверка крупного капитала"
+  modern.story.tax_audit.body:
+    text: "Налоговая служба запросила аудит активов свыше $2M."
+  modern.story.tax_audit.choice_self:
+    text: "Ответить самостоятельно (бесплатно, высокий стресс)"
+  modern.story.tax_audit.choice_counsel:
+    text: "Нанять международного налогового юриста"
+  modern.story.bankruptcy.title:
+    text: "План реструктуризации банкротства"
+  modern.story.bankruptcy.body:
+    text: "Судебная защита списала необеспеченные долги на 36 мес."
+  modern.story.bankruptcy.choice_court:
+    text: "Принять судебный бюджет (бесплатно)"
+  modern.story.mentor.title:
+    text: "Заметка от наставника"
+  modern.story.mentor.body:
+    text: "Опытный коллега поделился контактами и советами."
+  modern.story.mentor.choice_accept:
+    text: "Применить рекомендации"
+  modern.story.consulting.title:
+    text: "Краткий консалтинговый проект"
+  modern.story.consulting.body:
+    text: "Региональный клиент предложил быструю консультацию."
+  modern.story.consulting.choice_take:
+    text: "Выполнить заказ"
+  modern.story.autopilot_guard.title:
+    text: "Остановка автопилота"
+  modern.story.autopilot_guard.body:
+    text: "Годовой автопилот поставлен на паузу из-за риска по стрессу, здоровью или кэшу."
+  modern.story.autopilot_guard.choice_resume:
+    text: "Подтвердить и перейти к ручному контролю"
+  modern.opp.micro_venture.title:
+    text: "Локальный микро-проект ({{.City}})"
+  modern.opp.micro_venture.detail:
+    text: "Стартовый коммерческий подряд ({{.City}})"
+  modern.opp.job_offer.title:
+    text: "Прямое предложение работы ({{.City}})"
+  modern.opp.job_offer.detail:
+    text: "Ускоренный найм через рекрутера ({{.City}})"
+  modern.opp.discount_property.title:
+    text: "Срочная продажа жилья ({{.City}})"
+  modern.opp.discount_property.detail:
+    text: "Жильё ниже рынка ({{.City}})"
+  modern.opp.skill_grant.title:
+    text: "Грант на обучение ({{.City}})"
+  modern.opp.skill_grant.detail:
+    text: "Субсидированный курс повышения квалификации ({{.City}})"
+  modern.chron.burnout:
+    text: "Хроническое выгорание (-25% к отдаче до восстановления)"
+  modern.cause.bandwidth_overload:
+    text: "Нагрузка выше 100 слотов 3+ месяца"
+  modern.chron.bankruptcy:
+    text: "Введена 3-летняя процедура банкротства"
+  modern.cause.insolvency:
+    text: "Накопленные долги при нулевой ликвидности"
+  modern.chron.job_lost:
+    text: "Потеря работы из-за неплатёжеспособности фирмы"
+  modern.chron.promoted:
+    text: "Повышение оклада за результативность (+{{.Pct}}%)"
+  modern.chron.tax_audit:
+    text: "Начислен комплаенс-сбор по аудиту ({{.Currency}})"
+  modern.cause.wealth_visibility:
+    text: "Реальный капитал превысил порог $2M"
+  modern.chron.storylet:
+    text: "Событие: {{.Title}}"
+  modern.chron.relocated:
+    text: "Переезд: {{.City}} ({{.Country}})"
+  modern.chron.exit_tax:
+    text: "Уплачен налог на выезд: {{.Country}}"
+  modern.chron.bond_bought:
+    text: "Куплены гособлигации: {{.Country}}"
+  modern.chron.bond_sold:
+    text: "Погашены гособлигации: {{.Country}}"
+  modern.chron.equity_trade:
+    text: "Сделка с акциями {{.Market}} (шт.: {{.Qty}})"
+  modern.chron.item_trade:
+    text: "Операция с имуществом: {{.Item}}"
+  modern.chron.mortgage:
+    text: "Ипотечная покупка жилья: {{.City}}"
+  modern.chron.opportunity:
+    text: "Реализована возможность: {{.Kind}}"
+  modern.chron.lifestyle:
+    text: "Уровень жизни: {{.Tier}}"
+  modern.chron.hired:
+    text: "Трудоустройство: {{.Role}} ({{.Remote}})"
+  modern.chron.death:
+    text: "Персонаж скончался в возрасте {{.Age}}"
+  modern.delta.cash:
+    text: "Кэш ({{.Currency}})"
+  modern.delta.shares:
+    text: "Акции"
+  modern.delta.bond_principal:
+    text: "Номинал облигаций"
+  modern.delta.lifestyle:
+    text: "Образ жизни"
+  modern.delta.city:
+    text: "Город проживания"
+  modern.delta.exit_tax:
+    text: "Налог на выезд"
+  modern.delta.job:
+    text: "Занятость"
+  modern.delta.property:
+    text: "Недвижимость"
+  modern.delta.mortgage:
+    text: "Ипотека/мес"
+  modern.delta.education:
+    text: "Образование"
+  modern.delta.stress:
+    text: "Стресс"
+  modern.delta.item:
+    text: "Предмет"
+  modern.odds.education:
+    text: "Уровень образования"
+  modern.odds.reputation:
+    text: "Репутация"
+  modern.odds.macro_unemp:
+    text: "Локальная безработица"
+  modern.odds.remote_gate:
+    text: "Конкуренция за удалёнку"
+  modern.odds.burnout:
+    text: "Штраф выгорания"
+  modern.odds.skill_fit:
+    text: "Исполнение проекта"
+  modern.lifestyle.frugal:
+    text: "Экономный"
+  modern.lifestyle.modest:
+    text: "Умеренный"
+  modern.lifestyle.comfortable:
+    text: "Комфортный"
+  modern.lifestyle.luxury:
+    text: "Люксовый"
+  modern.remote.onsite:
+    text: "Офис"
+  modern.remote.domestic:
+    text: "Удалёнка (страна)"
+  modern.remote.regional:
+    text: "Удалёнка (регион)"
+  modern.remote.global:
+    text: "Удалёнка (мир)"
+  modern.bond.name:
+    text: "Гособлигации ({{.Country}})"
+  modern.property.name:
+    text: "Жильё ({{.City}})"

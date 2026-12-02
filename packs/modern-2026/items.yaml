@@ -1,0 +1,103 @@
+items:
+  - id: "used_laptop"
+    name_key: "modern.item.used_laptop"
+    category: "gear"
+    base_price: 45000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.02
+    liquidity: 0.55
+    granted_tags: ["remote_ready"]
+    granted_modifiers:
+      - stat: "core:stat:education"
+        op: "add"
+        value: 3
+  - id: "workstation_pro"
+    name_key: "modern.item.workstation_pro"
+    category: "gear"
+    base_price: 280000
+    upkeep_per_month: 2500
+    depreciation_per_month: 0.025
+    liquidity: 0.65
+    granted_tags: ["remote_ready", "pro_gear"]
+    granted_modifiers:
+      - stat: "core:stat:education"
+        op: "add"
+        value: 8
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+  - id: "commuter_car"
+    name_key: "modern.item.commuter_car"
+    category: "transport"
+    base_price: 1600000
+    upkeep_per_month: 28000
+    depreciation_per_month: 0.015
+    liquidity: 0.70
+    granted_tags: ["vehicle"]
+    granted_modifiers:
+      - stat: "core:stat:stress"
+        op: "add"
+        value: -4
+  - id: "health_plan_plus"
+    name_key: "modern.item.health_plan_plus"
+    category: "health"
+    base_price: 120000
+    upkeep_per_month: 35000
+    depreciation_per_month: 0.0
+    liquidity: 0.25
+    granted_tags: ["insured"]
+    granted_modifiers:
+      - stat: "core:stat:health"
+        op: "add"
+        value: 8
+  - id: "exec_coaching"
+    name_key: "modern.item.exec_coaching"
+    category: "credential"
+    base_price: 450000
+    upkeep_per_month: 15000
+    depreciation_per_month: 0.0
+    liquidity: 0.10
+    granted_tags: ["leadership"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 10
+      - stat: "core:stat:education"
+        op: "add"
+        value: 5
+  - id: "luxury_watch"
+    name_key: "modern.item.luxury_watch"
+    category: "luxury"
+    base_price: 1200000
+    upkeep_per_month: 5000
+    depreciation_per_month: 0.002
+    liquidity: 0.80
+    granted_tags: ["status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 8
+  - id: "cyber_cert"
+    name_key: "modern.item.cyber_cert"
+    category: "credential"
+    base_price: 90000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.05
+    granted_tags: ["certified", "remote_ready"]
+    granted_modifiers:
+      - stat: "core:stat:education"
+        op: "add"
+        value: 10
+  - id: "solar_backup"
+    name_key: "modern.item.solar_backup"
+    category: "utility"
+    base_price: 180000
+    upkeep_per_month: 3000
+    depreciation_per_month: 0.008
+    liquidity: 0.45
+    granted_tags: ["grid_resilient"]
+    granted_modifiers:
+      - stat: "core:stat:stress"
+        op: "add"
+        value: -6

@@ -56,6 +56,7 @@ type Engine struct {
 	Bus        *kernel.EventBus
 	Bundle     *packs.LoadedBundle
 	Components *kernel.ComponentRegistry
+	CapPoolID  kernel.EntityID
 	systems    []registeredSystem
 	handlers   map[string]CommandHandler
 	cmdSeq     uint64

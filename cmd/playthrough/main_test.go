@@ -1,0 +1,57 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestPlaythroughAllScenariosPassAndWriteMarkdown(t *testing.T) {
+	t.Parallel()
+
+	outFile := filepath.Join(t.TempDir(), "report.md")
+	var buf bytes.Buffer
+	code := run([]string{"--out", outFile}, &buf)
+	if code != 0 {
+		t.Fatalf("playthrough exited %d:\n%s", code, buf.String())
+	}
+	if !strings.Contains(buf.String(), "[PASS]") {
+		t.Fatalf("expected PASS lines in output:\n%s", buf.String())
+	}
+	raw, err := os.ReadFile(outFile)
+	if err != nil {
+		t.Fatalf("read markdown report: %v", err)
+	}
+	md := string(raw)
+	for _, want := range []string{"Lagos Bootstrap", "Berlin-NYC Remote", "Istanbul High-Inflation", "Fork & Divergence"} {
+		if !strings.Contains(md, want) {
+			t.Fatalf("report missing scenario %q", want)
+		}
+	}
+
+	// Bad flag returns exit code 2.
+	if bad := run([]string{"--unknown-flag"}, &buf); bad != 2 {
+		t.Fatalf("expected exit 2 on bad flag, got %d", bad)
+	}
+
+	// Verify failure formatting in FormatMarkdownReport.
+	failMD := FormatMarkdownReport([]ScenarioReport{{
+		Name:          "Synthetic Failure",
+		Passed:        false,
+		FailureReason: "test failure reason",
+		Notes:         []string{"diagnostic note"},
+	}})
+	if !strings.Contains(failMD, "FAIL") || !strings.Contains(failMD, "test failure reason") {
+		t.Fatalf("unexpected failure markdown:\n%s", failMD)
+	}
+
+	// Cover helper fallback branches cleanly.
+	if r := RunAllScenarios(); len(r) != 4 {
+		t.Fatalf("expected 4 scenarios, got %d", len(r))
+	}
+	if badOut := run([]string{"--out", "/dev/null/cannot_create/report.md"}, &buf); badOut != 1 {
+		t.Fatalf("expected exit 1 on unwritable out path, got %d", badOut)
+	}
+}

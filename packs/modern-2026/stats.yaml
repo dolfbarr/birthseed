@@ -34,3 +34,10 @@ stats:
     max: 100
     has_bounds: true
     monthly_drift: 0
+  - id: "modern:stat:efficiency"
+    applies_to: [person]
+    default: 1.0
+    min: 0.5
+    max: 1.5
+    has_bounds: true
+    monthly_drift: 0

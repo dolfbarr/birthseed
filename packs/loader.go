@@ -14,6 +14,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 )
@@ -111,6 +112,14 @@ type sectorsFile struct {
 	Sectors []SectorDef `yaml:"sectors"`
 }
 
+type careersFile struct {
+	Careers []modern.CareerDef `yaml:"careers"`
+}
+
+type storyletsFile struct {
+	Storylets []modern.StoryletDef `yaml:"storylets"`
+}
+
 type localeEntryYAML struct {
 	Text  string            `yaml:"text"`
 	Forms map[string]string `yaml:"forms"`
@@ -133,6 +142,8 @@ type LoadedBundle struct {
 	Cities     map[string]CityDef
 	Bilateral  []BilateralDef
 	Sectors    map[string]SectorDef
+	Careers    map[string]modern.CareerDef
+	Storylets  map[string]modern.StoryletDef
 	Catalog    *i18n.Catalog
 	simHash    string
 	localeHash string
@@ -215,6 +226,34 @@ func (b *LoadedBundle) SectorList() []SectorDef {
 	return out
 }
 
+// CareerList returns all career definitions sorted by ID.
+func (b *LoadedBundle) CareerList() []modern.CareerDef {
+	ids := make([]string, 0, len(b.Careers))
+	for id := range b.Careers {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]modern.CareerDef, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, b.Careers[id])
+	}
+	return out
+}
+
+// StoryletList returns all QBN storylets sorted by ID.
+func (b *LoadedBundle) StoryletList() []modern.StoryletDef {
+	ids := make([]string, 0, len(b.Storylets))
+	for id := range b.Storylets {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]modern.StoryletDef, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, b.Storylets[id])
+	}
+	return out
+}
+
 // LoadFromFS loads and merges the named pack directories from fsys in topological dependency order,
 // decoding all YAML files with KnownFields(true) and computing separated SimPackHash and LocaleHash.
 func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
@@ -251,6 +290,8 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		Countries: make(map[string]CountryDef),
 		Cities:    make(map[string]CityDef),
 		Sectors:   make(map[string]SectorDef),
+		Careers:   make(map[string]modern.CareerDef),
+		Storylets: make(map[string]modern.StoryletDef),
 		Catalog:   i18n.NewCatalog(),
 	}
 
@@ -298,6 +339,20 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 			}
 		}); err != nil {
 			return nil, fmt.Errorf("pack %s sectors: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "careers.yaml"), func(cf *careersFile) {
+			for _, c := range cf.Careers {
+				bundle.Careers[c.ID] = c
+			}
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s careers: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "storylets.yaml"), func(stf *storyletsFile) {
+			for _, st := range stf.Storylets {
+				bundle.Storylets[st.ID] = st
+			}
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s storylets: %w", id, err)
 		}
 		for _, lang := range []string{"en", "ru"} {
 			if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", lang+".yaml"), func(lf *localeFile) {
@@ -465,6 +520,8 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Cities    []CityDef            `json:"cities"`
 		Bilateral []BilateralDef       `json:"bilateral"`
 		Sectors   []SectorDef          `json:"sectors"`
+		Careers   []modern.CareerDef   `json:"careers"`
+		Storylets []modern.StoryletDef `json:"storylets"`
 	}{
 		Order:     b.Order,
 		Calendar:  b.Calendar,
@@ -475,6 +532,8 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Cities:    b.CityList(),
 		Bilateral: b.Bilateral,
 		Sectors:   b.SectorList(),
+		Careers:   b.CareerList(),
+		Storylets: b.StoryletList(),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 )
@@ -78,6 +79,7 @@ func Check(b *LoadedBundle) error {
 	}
 
 	errs = append(errs, checkGeographyAndSectors(b)...)
+	errs = append(errs, checkCareersAndStorylets(b)...)
 	errs = append(errs, checkLocales(b.Catalog)...)
 
 	if len(errs) > 0 {
@@ -128,6 +130,45 @@ func checkGeographyAndSectors(b *LoadedBundle) []string {
 			errs = append(errs, fmt.Sprintf("sector %q price/depth must be > 0", sec.ID))
 		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "sector", sec.ID, sec.NameKey)...)
+	}
+	return errs
+}
+
+func checkCareersAndStorylets(b *LoadedBundle) []string {
+	var errs []string
+	for _, c := range b.CareerList() {
+		if len(b.Sectors) > 0 {
+			if _, ok := b.Sectors[c.SectorID]; !ok {
+				errs = append(errs, fmt.Sprintf("career %q references unknown sector %q", c.ID, c.SectorID))
+			}
+		}
+		if c.WageMult <= 0 || c.BandwidthCost <= 0 {
+			errs = append(errs, fmt.Sprintf("career %q wage_mult/bandwidth_cost must be > 0", c.ID))
+		}
+		switch c.RemoteTier {
+		case modern.RemoteOnsite, modern.RemoteDomestic, modern.RemoteRegional, modern.RemoteGlobal:
+		default:
+			errs = append(errs, fmt.Sprintf("career %q has invalid remote_tier %q", c.ID, c.RemoteTier))
+		}
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "career", c.ID, c.NameKey)...)
+	}
+	for _, st := range b.StoryletList() {
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.TitleKey)...)
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.BodyKey)...)
+		if len(st.Choices) == 0 {
+			errs = append(errs, fmt.Sprintf("storylet %q must define at least one choice", st.ID))
+			continue
+		}
+		hasSafeChoice := false
+		for _, ch := range st.Choices {
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_choice", st.ID+"."+ch.ID, ch.LabelKey)...)
+			if ch.CostUSD <= 0 {
+				hasSafeChoice = true
+			}
+		}
+		if st.Critical && !hasSafeChoice {
+			errs = append(errs, fmt.Sprintf("critical storylet %q lacks an unconditional free choice (soft-lock risk)", st.ID))
+		}
 	}
 	return errs
 }

@@ -31,9 +31,9 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEmbeddedModern failed: %v", err)
 	}
-	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 6 || len(modern.Resources) != 6 {
-		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d resources=%d",
-			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Resources))
+	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 6 || len(modern.Resources) != 6 || len(modern.Items) < 8 || len(modern.Careers) < 8 || len(modern.Storylets) < 6 {
+		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d resources=%d items=%d careers=%d storylets=%d",
+			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Resources), len(modern.Items), len(modern.Careers), len(modern.Storylets))
 	}
 }
 
@@ -149,4 +149,33 @@ func TestPackLoaderRejectsUnknownFieldsCyclesAndLintsViolations(t *testing.T) {
 
 	// Verify WorldCatalog interface satisfaction.
 	var _ kernel.WorldCatalog = b
+}
+
+func TestPackcheckCatchesSoftLockingStoryletAndBadCareer(t *testing.T) {
+	t.Parallel()
+
+	badQBNFS := fstest.MapFS{
+		"p1/pack.yaml":    {Data: []byte("id: p1\nversion: 1\ndepends_on: []\n")},
+		"p1/sectors.yaml": {Data: []byte("sectors:\n  - id: tech\n    name_key: s.tech\n    base_price_usd: 1000\n    market_depth_usd: 10000\n")},
+		"p1/careers.yaml": {Data: []byte("careers:\n  - id: c1\n    sector_id: ghost\n    name_key: c.name\n    wage_mult: 0\n    bandwidth_cost: 0\n    remote_tier: mars\n")},
+		"p1/storylets.yaml": {Data: []byte(
+			"storylets:\n  - id: softlock\n    title_key: st.t\n    body_key: st.b\n    category: health\n    critical: true\n    choices:\n      - id: paid_only\n        label_key: st.c1\n        cost_usd: 50000\n",
+		)},
+		"p1/locale/en.yaml": {Data: []byte("strings:\n  s.tech:\n    text: Tech\n  c.name:\n    text: Role\n  st.t:\n    text: T\n  st.b:\n    text: B\n  st.c1:\n    text: Pay\n")},
+		"p1/locale/ru.yaml": {Data: []byte("strings:\n  s.tech:\n    text: Тех\n  c.name:\n    text: Роль\n  st.t:\n    text: З\n  st.b:\n    text: Т\n  st.c1:\n    text: Платить\n")},
+	}
+	b, err := packs.LoadFromFS(badQBNFS, []string{"p1"})
+	if err != nil {
+		t.Fatalf("load badQBNFS: %v", err)
+	}
+	err = packs.Check(b)
+	if err == nil {
+		t.Fatal("expected packcheck error on soft-locking critical storylet and bad career")
+	}
+	msg := err.Error()
+	for _, want := range []string{"unknown sector", "invalid remote_tier", "soft-lock"} {
+		if !strings.Contains(msg, want) {
+			t.Fatalf("expected error mentioning %q, got:\n%s", want, msg)
+		}
+	}
 }

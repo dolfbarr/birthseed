@@ -1,0 +1,166 @@
+storylets:
+  - id: "burnout_warning"
+    title_key: "modern.story.burnout.title"
+    body_key: "modern.story.burnout.body"
+    category: "health"
+    critical: true
+    cooldown_ticks: 12
+    min_age: 18
+    max_age: 100
+    min_stress: 82
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 1.0
+    choices:
+      - id: "rest_unpaid"
+        label_key: "modern.story.burnout.choice_rest"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -22
+        health_delta: 8
+        education_delta: 0
+        reputation_delta: -2
+        credit_delta: 0
+      - id: "clinic_retreat"
+        label_key: "modern.story.burnout.choice_clinic"
+        cost_usd: 150000
+        cash_delta_usd: -150000
+        stress_delta: -35
+        health_delta: 14
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "health_scare"
+    title_key: "modern.story.health_scare.title"
+    body_key: "modern.story.health_scare.body"
+    category: "health"
+    critical: true
+    cooldown_ticks: 18
+    min_age: 20
+    max_age: 105
+    min_stress: 0
+    max_health: 38
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 1.0
+    choices:
+      - id: "public_care"
+        label_key: "modern.story.health_scare.choice_public"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -8
+        health_delta: 12
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "private_specialist"
+        label_key: "modern.story.health_scare.choice_private"
+        cost_usd: 220000
+        cash_delta_usd: -220000
+        stress_delta: -12
+        health_delta: 25
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "tax_audit_notice"
+    title_key: "modern.story.tax_audit.title"
+    body_key: "modern.story.tax_audit.body"
+    category: "finance"
+    critical: true
+    cooldown_ticks: 24
+    min_age: 22
+    max_age: 105
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 200000000
+    require_bankrupt: false
+    weight: 0.6
+    choices:
+      - id: "self_file"
+        label_key: "modern.story.tax_audit.choice_self"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 14
+        health_delta: -2
+        education_delta: 1
+        reputation_delta: -3
+        credit_delta: -10
+      - id: "hire_tax_counsel"
+        label_key: "modern.story.tax_audit.choice_counsel"
+        cost_usd: 500000
+        cash_delta_usd: -500000
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 5
+  - id: "bankruptcy_restructure"
+    title_key: "modern.story.bankruptcy.title"
+    body_key: "modern.story.bankruptcy.body"
+    category: "finance"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 105
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: true
+    weight: 1.0
+    choices:
+      - id: "court_plan"
+        label_key: "modern.story.bankruptcy.choice_court"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -10
+        health_delta: 2
+        education_delta: 2
+        reputation_delta: -2
+        credit_delta: 15
+  - id: "mentor_referral"
+    title_key: "modern.story.mentor.title"
+    body_key: "modern.story.mentor.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 24
+    min_age: 18
+    max_age: 65
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.4
+    choices:
+      - id: "accept_advice"
+        label_key: "modern.story.mentor.choice_accept"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 3
+        reputation_delta: 4
+        credit_delta: 0
+  - id: "windfall_consulting"
+    title_key: "modern.story.consulting.title"
+    body_key: "modern.story.consulting.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 18
+    min_age: 20
+    max_age: 70
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.35
+    choices:
+      - id: "take_gig"
+        label_key: "modern.story.consulting.choice_take"
+        cost_usd: 0
+        cash_delta_usd: 180000
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 1
+        reputation_delta: 2
+        credit_delta: 0

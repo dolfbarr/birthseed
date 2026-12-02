@@ -51,6 +51,8 @@ strings:
     text: "{{.Sector}} Corp #{{.Num}} ({{.City}})"
   modern.market.name:
     text: "{{.Country}} {{.Sector}} Index"
+  modern.person.player:
+    text: "Protagonist"
   modern.chron.policy_rate:
     text: "Policy rate {{.Country}}: {{.NewRate}}%"
   modern.cause.taylor_rule:
@@ -67,3 +69,195 @@ strings:
     text: "Contract default ({{.Kind}}): streak {{.Streak}}"
   modern.cause.insufficient_funds:
     text: "Insufficient liquidity after Auto-FX"
+  modern.item.used_laptop:
+    text: "Used Laptop"
+  modern.item.workstation_pro:
+    text: "Pro Workstation"
+  modern.item.commuter_car:
+    text: "Commuter Car"
+  modern.item.health_plan_plus:
+    text: "Health Plan Plus"
+  modern.item.exec_coaching:
+    text: "Executive Coaching"
+  modern.item.luxury_watch:
+    text: "Luxury Watch"
+  modern.item.cyber_cert:
+    text: "Cloud & Security Cert"
+  modern.item.solar_backup:
+    text: "Solar Inverter Kit"
+  modern.career.retail_associate:
+    text: "Retail Associate"
+  modern.career.field_technician:
+    text: "Energy Field Technician"
+  modern.career.junior_analyst:
+    text: "Junior Financial Analyst"
+  modern.career.software_engineer:
+    text: "Software Engineer"
+  modern.career.property_manager:
+    text: "Property Manager"
+  modern.career.defense_engineer:
+    text: "Defense Systems Engineer"
+  modern.career.principal_architect:
+    text: "Principal Systems Architect"
+  modern.career.vp_finance:
+    text: "VP of Corporate Finance"
+  modern.story.burnout.title:
+    text: "Chronic Burnout Alert"
+  modern.story.burnout.body:
+    text: "Sustained overload pushed stress above safe limits."
+  modern.story.burnout.choice_rest:
+    text: "Take unpaid recovery leave (Free)"
+  modern.story.burnout.choice_clinic:
+    text: "Private recovery clinic"
+  modern.story.health_scare.title:
+    text: "Medical Warning"
+  modern.story.health_scare.body:
+    text: "Health fell into the danger zone and requires attention."
+  modern.story.health_scare.choice_public:
+    text: "Use public clinic (Free)"
+  modern.story.health_scare.choice_private:
+    text: "Book private specialist"
+  modern.story.tax_audit.title:
+    text: "High-Net-Worth Tax Audit"
+  modern.story.tax_audit.body:
+    text: "Tax authorities flagged net worth above $2M for compliance review."
+  modern.story.tax_audit.choice_self:
+    text: "Respond directly (Free, high stress)"
+  modern.story.tax_audit.choice_counsel:
+    text: "Retain cross-border tax counsel"
+  modern.story.bankruptcy.title:
+    text: "Bankruptcy Restructuring Plan"
+  modern.story.bankruptcy.body:
+    text: "Court protection discharged unsecured arrears for 36 months."
+  modern.story.bankruptcy.choice_court:
+    text: "Accept court budget plan (Free)"
+  modern.story.mentor.title:
+    text: "Industry Mentor Note"
+  modern.story.mentor.body:
+    text: "A senior peer shared career advice and introductions."
+  modern.story.mentor.choice_accept:
+    text: "Incorporate guidance"
+  modern.story.consulting.title:
+    text: "Short Consulting Engagement"
+  modern.story.consulting.body:
+    text: "A regional client offered a quick advisory mandate."
+  modern.story.consulting.choice_take:
+    text: "Complete engagement"
+  modern.story.autopilot_guard.title:
+    text: "Auto-Pilot Guardrail Triggered"
+  modern.story.autopilot_guard.body:
+    text: "Annual auto-pilot paused due to critical stress, health, or cash pressure."
+  modern.story.autopilot_guard.choice_resume:
+    text: "Acknowledge and switch to manual review"
+  modern.opp.micro_venture.title:
+    text: "Local Micro-Venture ({{.City}})"
+  modern.opp.micro_venture.detail:
+    text: "Bootstrap side trade contract in {{.City}}"
+  modern.opp.job_offer.title:
+    text: "Direct Role Offer ({{.City}})"
+  modern.opp.job_offer.detail:
+    text: "Recruiter fast-track in {{.City}}"
+  modern.opp.discount_property.title:
+    text: "Distressed Property Listing ({{.City}})"
+  modern.opp.discount_property.detail:
+    text: "Below-market residential unit in {{.City}}"
+  modern.opp.skill_grant.title:
+    text: "Technical Training Grant ({{.City}})"
+  modern.opp.skill_grant.detail:
+    text: "Subsidized upskilling cohort in {{.City}}"
+  modern.chron.burnout:
+    text: "Chronic burnout triggered (-25% output until recovery)"
+  modern.cause.bandwidth_overload:
+    text: "Bandwidth exceeded 100 slots for 3+ months"
+  modern.chron.bankruptcy:
+    text: "Entered 3-year bankruptcy restructuring"
+  modern.cause.insolvency:
+    text: "Persistent arrears with zero liquidity"
+  modern.chron.job_lost:
+    text: "Lost job due to employer insolvency"
+  modern.chron.promoted:
+    text: "Received merit salary raise (+{{.Pct}}%)"
+  modern.chron.tax_audit:
+    text: "Compliance audit fee assessed ({{.Currency}})"
+  modern.cause.wealth_visibility:
+    text: "Real net worth above $2M visibility threshold"
+  modern.chron.storylet:
+    text: "Event: {{.Title}}"
+  modern.chron.relocated:
+    text: "Relocated to {{.City}} ({{.Country}})"
+  modern.chron.exit_tax:
+    text: "Paid exit tax departing {{.Country}}"
+  modern.chron.bond_bought:
+    text: "Purchased sovereign bond ({{.Country}})"
+  modern.chron.bond_sold:
+    text: "Redeemed sovereign bond ({{.Country}})"
+  modern.chron.equity_trade:
+    text: "Equity trade on {{.Market}} (qty {{.Qty}})"
+  modern.chron.item_trade:
+    text: "Item transaction: {{.Item}}"
+  modern.chron.mortgage:
+    text: "Acquired property with mortgage in {{.City}}"
+  modern.chron.opportunity:
+    text: "Executed opportunity: {{.Kind}}"
+  modern.chron.lifestyle:
+    text: "Lifestyle tier set to {{.Tier}}"
+  modern.chron.hired:
+    text: "Hired as {{.Role}} ({{.Remote}})"
+  modern.chron.death:
+    text: "Character passed away at age {{.Age}}"
+  modern.delta.cash:
+    text: "Cash ({{.Currency}})"
+  modern.delta.shares:
+    text: "Shares"
+  modern.delta.bond_principal:
+    text: "Bond Principal"
+  modern.delta.lifestyle:
+    text: "Lifestyle"
+  modern.delta.city:
+    text: "Residence City"
+  modern.delta.exit_tax:
+    text: "Exit Tax"
+  modern.delta.job:
+    text: "Employment"
+  modern.delta.property:
+    text: "Property"
+  modern.delta.mortgage:
+    text: "Monthly Mortgage"
+  modern.delta.education:
+    text: "Education"
+  modern.delta.stress:
+    text: "Stress"
+  modern.delta.item:
+    text: "Item"
+  modern.odds.education:
+    text: "Education level"
+  modern.odds.reputation:
+    text: "Reputation"
+  modern.odds.macro_unemp:
+    text: "Local unemployment"
+  modern.odds.remote_gate:
+    text: "Remote competition"
+  modern.odds.burnout:
+    text: "Burnout penalty"
+  modern.odds.skill_fit:
+    text: "Venture execution"
+  modern.lifestyle.frugal:
+    text: "Frugal"
+  modern.lifestyle.modest:
+    text: "Modest"
+  modern.lifestyle.comfortable:
+    text: "Comfortable"
+  modern.lifestyle.luxury:
+    text: "Luxury"
+  modern.remote.onsite:
+    text: "On-site"
+  modern.remote.domestic:
+    text: "Domestic Remote"
+  modern.remote.regional:
+    text: "Regional Remote"
+  modern.remote.global:
+    text: "Global Remote"
+  modern.bond.name:
+    text: "Sovereign Bond ({{.Country}})"
+  modern.property.name:
+    text: "Residence ({{.City}})"

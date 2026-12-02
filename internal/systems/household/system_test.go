@@ -1,0 +1,135 @@
+package household_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/systems/household"
+)
+
+func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(13, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, MonthlyDepthUSD: 10_000_000,
+	})
+
+	// 1. Overloaded actor -> exceeds 100 bandwidth slots -> ChronicBurnout after 3 ticks + max-stress debuff -> recovery.
+	alice := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 80, "core:stat:stress": 75, "core:stat:credit_score": 700,
+	}})
+	ws.ActiveActorID = alice.ID
+	ws.Focus = kernel.FocusGrindCareer
+	_ = ws.Ledger.Mint(0, alice.ID, "usd", 500_000_000, "wealthy") // $5M > $2M visibility threshold
+	_ = kernel.SetComponent(alice, reg, modern.CompPerson, modern.PersonComponent{
+		BirthTick: -216, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleLuxury,
+	})
+	_ = kernel.SetComponent(alice, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, BandwidthCost: 60})
+	// Attach 2 unmanaged properties + 1 owned business + 1 upkeep item -> BW well > 100!
+	p1 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(p1, reg, modern.CompProperty, modern.PropertyComponent{CityID: city.ID, Currency: "usd", PurchasePrice: 30_000_000, CurrentValue: 30_000_000, IsPrimary: true})
+	ws.Graph.Add(kernel.Relation{From: alice.ID, To: p1.ID, Kind: kernel.RelOwns})
+	biz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = kernel.SetComponent(biz, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, Currency: "usd", PlayerOwned: true, HasGM: false})
+	ws.Graph.Add(kernel.Relation{From: alice.ID, To: biz.ID, Kind: kernel.RelOwns})
+	item := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(item, reg, modern.CompItem, modern.ItemComponent{DefID: "car", Currency: "usd", PurchasePrice: 1_000_000, UpkeepMonthly: 20_000})
+	ws.Graph.Add(kernel.Relation{From: alice.ID, To: item.ID, Kind: kernel.RelOwns})
+
+	// 2. Broke actor with 2 large arrears contracts -> playable 3-year bankruptcy.
+	bob := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 70, "core:stat:stress": 30, "core:stat:credit_score": 680,
+	}})
+	_ = kernel.SetComponent(bob, reg, modern.CompPerson, modern.PersonComponent{
+		BirthTick: -216, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleFrugal,
+	})
+	ws.Contracts.Add(kernel.Contract{Kind: "card1", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt, Payer: bob.ID, Payee: hh.ID, Resource: "usd", Amount: 100_000, ArrearsAmount: 1_000_000, Active: true})
+	ws.Contracts.Add(kernel.Contract{Kind: "card2", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt, Payer: bob.ID, Payee: hh.ID, Resource: "usd", Amount: 100_000, ArrearsAmount: 1_000_000, Active: true})
+
+	// 3. Elderly actor near 105 -> mortality check.
+	elder := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 5, "core:stat:stress": 10,
+	}})
+	_ = kernel.SetComponent(elder, reg, modern.CompPerson, modern.PersonComponent{
+		BirthTick: -1260, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleComfortable,
+	})
+
+	bus := kernel.NewEventBus()
+	sys := household.New()
+	sys.Subscribe(bus)
+	if sys.Name() != "household" || sys.Phase() != kernel.PhasePlayer {
+		t.Fatal("unexpected household metadata")
+	}
+	bankruptSeen := false
+	bus.Subscribe(modern.EventEntityBankrupt, func(_ *kernel.TickContext, _ kernel.Event) error {
+		bankruptSeen = true
+		return nil
+	})
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	for i := 0; i < 4; i++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("household tick %d: %v", i, err)
+		}
+		_ = bus.Drain(ctx)
+		ws.Clock.Tick++
+	}
+	pcAlice, _, _ := kernel.GetComponent[modern.PersonComponent](alice, reg, modern.CompPerson)
+	if !pcAlice.ChronicBurnout {
+		t.Fatalf("expected ChronicBurnout after 3+ overloaded ticks, bw=%d strain=%d", pcAlice.BandwidthUsed, pcAlice.StrainLevel)
+	}
+	if !bankruptSeen {
+		t.Fatal("expected EventEntityBankrupt for insolvent bob")
+	}
+	if elder.Alive {
+		t.Fatal("expected age-105 elder to pass away")
+	}
+
+	// Test recovery clears ChronicBurnout once load drops & FocusRecover runs.
+	_ = kernel.SetComponent(alice, reg, modern.CompCareer, modern.CareerComponent{})
+	_ = kernel.SetComponent(biz, reg, modern.CompFirm, modern.FirmComponent{PlayerOwned: true, HasGM: true})
+	ws.Focus = kernel.FocusRecover
+	alice.BaseStats["core:stat:stress"] = 35
+	alice.BaseStats["core:stat:health"] = 90
+	_ = sys.Tick(ctx)
+	pcAlice, _, _ = kernel.GetComponent[modern.PersonComponent](alice, reg, modern.CompPerson)
+	if pcAlice.ChronicBurnout {
+		t.Fatal("expected ChronicBurnout to clear on recovery with low stress and bw <= 90")
+	}
+
+	// Test capital visibility audit tick (tick % 12 == 6) across multiple annual checks while healthy.
+	for yr := 0; yr < 12; yr++ {
+		ws.Clock.Tick = kernel.Tick(yr*12 + 6)
+		_ = sys.Tick(ctx)
+		_ = bus.Drain(ctx)
+	}
+	pcAlice, _, _ = kernel.GetComponent[modern.PersonComponent](alice, reg, modern.CompPerson)
+	if pcAlice.AuditCount == 0 {
+		t.Fatal("expected at least one capital visibility audit for $5M net worth over 12 years")
+	}
+
+	// Test redenomination rescaling of property and item.
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: "bad"})
+	_ = bus.Drain(ctx)
+	propAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](p1, reg, modern.CompProperty)
+	if propAfter.CurrentValue >= 100_000 {
+		t.Fatalf("expected property value rescaled /1000, got %d", propAfter.CurrentValue)
+	}
+}

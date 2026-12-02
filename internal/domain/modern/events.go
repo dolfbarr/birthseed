@@ -46,3 +46,20 @@ type ContractDefaultPayload struct {
 	MissedStreak int               `json:"missed_streak"`
 	Foreclosed   bool              `json:"foreclosed"`
 }
+
+type EntityBankruptPayload struct {
+	PersonID  kernel.EntityID `json:"person_id"`
+	UntilTick kernel.Tick     `json:"until_tick"`
+}
+
+type JobLostPayload struct {
+	PersonID kernel.EntityID `json:"person_id"`
+	FirmID   kernel.EntityID `json:"firm_id"`
+}
+
+type TaxAuditPayload struct {
+	PersonID   kernel.EntityID   `json:"person_id"`
+	CountryID  kernel.EntityID   `json:"country_id"`
+	Currency   kernel.ResourceID `json:"currency"`
+	PenaltyAmt kernel.Amount     `json:"penalty_amt"`
+}
