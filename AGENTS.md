@@ -1,0 +1,51 @@
+# Worldline Repository Engineering Rules (`AGENTS.md`)
+
+These rules apply automatically to all agents operating inside `/home/dolf/Projects/dolfbarr/worldline`.
+
+---
+
+## 1. Strict Acyclic Package DAG (Enforced by `golangci-lint` `depguard`)
+
+Never violate the unidirectional dependency graph:
+
+1. `internal/kernel` — **Zero internal imports**. Defines universal entities, indexes, contracts, 128-bit ledger, PRNG, event bus, `WorldCatalog`, `CommandEnvelope`, `SnapshotEnvelope`, `ComponentCodec`, and `TextRef`.
+2. `internal/i18n` — **Zero internal imports**. CLDR `en`/`ru` pluralization and `TextRef` rendering.
+3. `internal/domain/modern` — Imports ONLY `internal/kernel`. Shared typed domain component structs and event payloads.
+4. `internal/statsdb` — Imports ONLY `internal/kernel`. Wage/wealth samplers and exact `uint64` Vose Alias.
+5. `packs` — Imports ONLY `internal/kernel`, `internal/i18n`, `gopkg.in/yaml.v3`. Layered loader, `SimPackHash`/`LocaleHash`, `packcheck`.
+6. `internal/systems/*` — Imports ONLY `internal/kernel`, `internal/domain/modern`, `internal/statsdb`. **Systems NEVER import each other, `yaml.v3`, `i18n`, `storage`, or `sim`.**
+7. `internal/storage` — Imports ONLY `internal/kernel`, `modernc.org/sqlite`. **NEVER imports `internal/sim`.**
+8. `internal/sim/wire` — Imports ONLY `internal/kernel`. Transport-safe DTOs (`MoneyDTO` strings, sequenced `TickDelta`).
+9. `internal/sim` — Orchestrator. Wires `kernel`, `domain/modern`, `packs`, `systems/*`, `storage`, `statsdb`, `i18n`, `wire`.
+10. `internal/tui` & `cmd/*` — Imports ONLY `internal/sim`, `internal/sim/wire`, `internal/kernel` read types, `internal/i18n`, Bubble Tea / Lipgloss / `x/ansi`.
+
+---
+
+## 2. Determinism & Simulation Invariants
+
+- **Zero unsorted `map` iteration** in any simulation, serialization, or index-rebuild code path. Always iterate ID-sorted slices.
+- **Zero global `math/rand` calls**. Route all randomness through `kernel.RNG` (`*rand.PCG` with binary-backed JSON codec) or `SplitRNG(worldSeed, domainTag, cityID, tick)`.
+- **128-bit fixed-point arithmetic**: All `Amount` multiply-divide operations use `math/bits.Mul64/Div64` with explicit overflow checks.
+- **Ledger Conservation**: Every tick ends with `Ledger.VerifyConservation()`. Integer redenomination residuals post to `RedenominationRounding`.
+- **Two-Phase Commands**: Every player mutation implements `Plan(readView) (ActionPlan, error)` (pure read-only, zero RNG touch) and `Execute(state, rng, plan)`. Verified by `Plan.GuaranteedDeltas == Execute` tests.
+- **Language-Agnostic State**: Never store translated prose in `WorldState`, `Chronicle`, or `Modifier.Source`. Store `TextRef{Key, Params}` and `DefID`s; render via `internal/i18n` strictly at UI/export boundaries.
+
+---
+
+## 3. UI, Russian `i18n` & Terminal Safety
+
+- **Ban `len()`, `s[:n]`, and `fmt.Sprintf("%Ns")` for terminal layout**. Use `lipgloss.Width`, `ansi.StringWidth`, and `ansi.Truncate` (`github.com/charmbracelet/x/ansi`).
+- **Cyrillic ЙЦУКЕН parity**: All single-key hotkeys pass through `keymap.go`'s Cyrillic-to-QWERTY normalizer; critical actions also have layout-independent bindings (`Space`, `Ctrl+P`, `F1`, Arrows/Tab/Enter).
+- **Visual Verification Gate**: Any UI change requires headless `internal/tui/layout_test.go` passing AND fresh `make shots` PNGs visually inspected via `read_file`.
+
+---
+
+## 4. Iteration Workflow, Coverage & Git Hygiene
+
+- Use repo-local role skills under `.agents/skills/` (`worldline-orchestrator`, `worldline-blind-tester`, `worldline-kernel-dev`, `worldline-economist-auditor`, `worldline-playthrough-qa`, `worldline-tui-screenshot`).
+- Operate in isolated feature branches / Git worktrees (`.worktrees/<branch>`) for multi-step work; keep commits small, atomic, and formatted with Conventional Commits (zero AI attribution trailers).
+- Every commit MUST pass `make check` including per-package statement coverage thresholds:
+  - `internal/kernel`: `>= 90%`
+  - `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`: `>= 85%`
+  - `internal/tui`: `>= 75%`
+- Update `CHANGELOG.md` under `[Unreleased]` for every user-visible change.

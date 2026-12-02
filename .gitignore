@@ -1,0 +1,29 @@
+# Binaries & build artifacts
+/bin/
+/worldline
+*.exe
+*.test
+*.out
+coverage.out
+coverage.html
+
+# Worktrees & local runtime state
+/.worktrees/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Editor & OS metadata
+.DS_Store
+._.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Scratch / temporary captures
+/tmp/
+*.tmp

@@ -1,0 +1,19 @@
+Worldline Source-Available License
+Copyright (c) 2026 Dolf Barr. All rights reserved.
+
+This repository is licensed under the Worldline End-User License Agreement
+(Source-Available), located in EULA.txt in the root of this repository.
+
+Summary of Terms:
+1. Source-Available Personal Use: You may clone, inspect, modify, and compile
+   the source code strictly for your own personal, non-commercial use.
+2. No Third-Party Redistribution: You may NOT redistribute compiled binaries,
+   modified builds, or derivative applications to third parties without a
+   separate written license from the Licensor (Dolf Barr).
+3. Commercial Distributions: Official binaries and storefront editions (such as
+   GitHub Releases and Steam) are distributed exclusively by Dolf Barr.
+4. Third-Party Components & Open Data: Required upstream open-source software
+   licenses and open-data dataset attributions are listed in NOTICE and
+   THIRD_PARTY_NOTICES.md.
+
+Refer to EULA.txt for the full legally binding license terms.

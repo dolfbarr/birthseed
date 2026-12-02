@@ -1,0 +1,103 @@
+WORLDLINE END-USER LICENSE AGREEMENT (SOURCE-AVAILABLE)
+Copyright (c) 2026 Dolf Barr. All rights reserved.
+
+IMPORTANT - READ CAREFULLY:
+This End-User License Agreement ("EULA") is a legal agreement between you
+(either an individual or a single entity, "You") and Dolf Barr ("Licensor")
+for Worldline, including its source code, data packs, documentation, and
+pre-compiled binaries or packages (collectively, the "SOFTWARE PRODUCT").
+
+The SOFTWARE PRODUCT is licensed, not sold, and is protected by copyright laws
+and international copyright treaties, as well as other intellectual property
+laws and treaties. By cloning, building, installing, copying, or otherwise
+using the SOFTWARE PRODUCT, You agree to be bound by the terms of this EULA.
+
+-------------------------------------------------------------------------------
+1. GRANT OF LICENSE (PERSONAL COMPILATION AND USE)
+-------------------------------------------------------------------------------
+(a) Personal Source Compilation & Execution.
+    Licensor grants You a personal, non-exclusive, non-transferable, revocable
+    license to clone, inspect, modify, and compile the source code of the
+    SOFTWARE PRODUCT strictly for Your own personal, non-commercial use on
+    computers You own or control.
+
+(b) Official Pre-Compiled Distributions.
+    Pre-compiled executable builds, installers, and store distributions (such
+    as official GitHub Releases, Steam, or itch.io editions) are provided solely
+    by Licensor or explicitly authorized distributors under the terms
+    accompanying those distributions.
+
+(c) Backup Copies.
+    You may make copies of the SOFTWARE PRODUCT solely as necessary for Your own
+    personal backup and archival purposes.
+
+-------------------------------------------------------------------------------
+2. RESTRICTIONS ON REDISTRIBUTION AND COMMERCIAL EXPLOITATION
+-------------------------------------------------------------------------------
+(a) No Redistribution of Binaries or Derivatives.
+    Except as expressly permitted by a separate written commercial agreement
+    signed by Licensor, You may NOT distribute, publish, sell, sublicense,
+    rent, lease, lend, or transfer compiled binaries, installers, packages, or
+    modified/derivative builds of the SOFTWARE PRODUCT to any third party,
+    whether for a fee or free of charge.
+
+(b) No Commercial Exploitation.
+    You may NOT monetize, resell, bundle into a commercial product, publish on
+    any commercial storefront (including Steam, itch.io, mobile app stores, or
+    console stores), or offer as a hosted commercial service any build or
+    derivative of the SOFTWARE PRODUCT without prior written authorization from
+    Licensor.
+
+(c) Maintenance of Copyright and Legal Notices.
+    You must NOT remove or alter any copyright notices, this EULA, LICENSE,
+    NOTICE, or THIRD_PARTY_NOTICES.md on any copy of the SOFTWARE PRODUCT.
+
+(d) Trademarks and Branding.
+    The name "Worldline", associated logos, store artwork, and branding remain
+    the exclusive property of Licensor. This EULA does not grant You any
+    trademark rights.
+
+-------------------------------------------------------------------------------
+3. CONTRIBUTIONS
+-------------------------------------------------------------------------------
+If You submit source code, patches, packs, translations, documentation, or
+other contributions ("Contributions") to this repository or to Licensor, You
+grant Licensor a perpetual, worldwide, non-exclusive, no-charge, royalty-free,
+irrevocable, sublicensable license to reproduce, modify, prepare derivative
+works of, distribute, and commercially exploit Your Contributions under this
+EULA or any other license (including proprietary and platform-SDK-integrated
+distributions such as Steam). You represent that You have the legal authority
+to grant these rights.
+
+-------------------------------------------------------------------------------
+4. THIRD-PARTY SOFTWARE AND OPEN-DATA DATASETS
+-------------------------------------------------------------------------------
+Third-party libraries compiled into or used by the SOFTWARE PRODUCT (including
+Go modules licensed under MIT, BSD-3-Clause, and Apache-2.0) and third-party
+statistical/geographic open-data datasets (such as CC BY 4.0, CC BY 3.0 IGO,
+and Public Domain works) remain governed by their respective upstream licenses
+and attribution notices documented in NOTICE and THIRD_PARTY_NOTICES.md.
+
+CC BY 4.0 / CC BY 3.0 IGO Non-Restriction Carve-Out: Nothing in this EULA or
+any commercial agreement applies any legal terms or technological measures that
+legally restrict others from doing anything the respective Creative Commons
+licenses permit with respect to those underlying open-data datasets alone.
+
+-------------------------------------------------------------------------------
+5. TERMINATION, OWNERSHIP, AND DISCLAIMER OF WARRANTY
+-------------------------------------------------------------------------------
+(a) Termination. Without prejudice to any other rights, Licensor may terminate
+    this EULA automatically if You fail to comply with its terms and conditions.
+    Upon termination, You must destroy all copies of the SOFTWARE PRODUCT and
+    all component parts in Your possession.
+
+(b) Ownership. All title and intellectual property rights in and to the
+    SOFTWARE PRODUCT remain owned by Licensor or its suppliers.
+
+(c) Disclaimer of Warranty. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW,
+    THE SOFTWARE PRODUCT IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR NONINFRINGEMENT.
+    IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY SPECIAL, INCIDENTAL, INDIRECT,
+    OR CONSEQUENTIAL DAMAGES WHATSOEVER ARISING OUT OF THE USE OF OR INABILITY
+    TO USE THE SOFTWARE PRODUCT.

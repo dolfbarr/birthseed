@@ -1,0 +1,37 @@
+# Tech Stack & Architectural Approaches
+
+## Runtime & Language
+
+- **Language**: Go `1.27+` (verified locally: `go1.27.4 linux/amd64`), zero CGO for single-binary portability.
+- **PRNG**: Standard library `math/rand/v2` (`*rand.PCG`) with binary state marshaling.
+- **Compression & Hashing**: Standard library `compress/gzip` (`BestSpeed`), `crypto/sha256`, `math/bits` (128-bit arithmetic).
+
+## Core Dependencies (Minimal & Audited)
+
+| Package | Role | Boundary |
+| :--- | :--- | :--- |
+| `gopkg.in/yaml.v3` | Strict YAML scenario pack decoding (`KnownFields(true)`) | `packs`, `internal/i18n` only |
+| `modernc.org/sqlite` | Pure-Go SQLite (WAL, CTE lineage, migrations, zero CGO) | `internal/storage` only |
+| `github.com/charmbracelet/bubbletea` | Elm-architecture TUI runtime | `internal/tui`, `cmd/worldline`, `tools/tuishot` |
+| `github.com/charmbracelet/lipgloss` | Terminal layout, borders, `AdaptiveColor`, `Width` | `internal/tui` |
+| `github.com/charmbracelet/bubbles` | Text inputs, viewports, spinners | `internal/tui` |
+| `github.com/charmbracelet/x/ansi` | ANSI-aware `StringWidth` and `Truncate` (UTF-8/Cyrillic safe) | `internal/tui`, `packs/packcheck` |
+
+## Local Development & QA Toolchain
+
+| Tool | Purpose |
+| :--- | :--- |
+| `go` (`1.27.4`) | Build, race detector (`-race`), coverage, benchmarks |
+| `gofumpt` | Strict canonical Go formatting |
+| `golangci-lint` | Static analysis + `depguard` compile-time package DAG enforcement |
+| `git` + `gh` | Worktree isolation, Conventional Commits, GitHub PR automation |
+| `/usr/bin/convert` (ImageMagick) | Headless SVG -> PNG rasterization in `tools/tuishot` |
+| `/usr/bin/spectacle` | Optional live desktop terminal capture on KDE Plasma Wayland |
+
+## Engineering Approaches
+
+1. **Interface-Per-Boundary & Acyclic DAG**: Enforced statically via `.golangci.yml` `depguard`.
+2. **Blind TDD Red-Green-Refactor**: Interface contracts and adversarial tests written before implementations; every fixed defect ships with a regression test proven to fail against broken code.
+3. **Whole-Graph Round Trips**: Serialization codecs and index rebuilds verified for byte-identical fixed-point idempotency.
+4. **Stock-Flow Consistency (SFC)**: All economic systems close money flows against explicit clearing entities (`AggregateHousehold`, `GovernmentTreasury`, `CapitalMarketsPool`, `FXLiquidityPool`, `RedenominationRounding`).
+5. **Two-Phase Commands (`Plan` / `Execute`)**: Previews and executions share identical pure calculators with contract tests verifying parity.

@@ -1,0 +1,126 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+formatters:
+  enable:
+    - gofumpt
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - errcheck
+    - exhaustive
+    - gosec
+    - govet
+    - ineffassign
+    - revive
+    - staticcheck
+    - unconvert
+  settings:
+    depguard:
+      rules:
+        kernel_isolation:
+          files:
+            - "**/internal/kernel/**"
+          deny:
+            - pkg: "worldline/internal/"
+              desc: "internal/kernel must have zero internal package dependencies"
+            - pkg: "worldline/packs"
+              desc: "internal/kernel must not import packs"
+            - pkg: "github.com/charmbracelet/"
+              desc: "internal/kernel must remain UI-agnostic"
+            - pkg: "modernc.org/sqlite"
+              desc: "internal/kernel must remain storage-agnostic"
+        i18n_isolation:
+          files:
+            - "**/internal/i18n/**"
+          deny:
+            - pkg: "worldline/internal/"
+              desc: "internal/i18n must have zero internal package dependencies"
+            - pkg: "worldline/packs"
+              desc: "internal/i18n must not import packs"
+        domain_modern_isolation:
+          files:
+            - "**/internal/domain/modern/**"
+          deny:
+            - pkg: "worldline/internal/systems"
+              desc: "internal/domain/modern must only depend on internal/kernel"
+            - pkg: "worldline/internal/sim"
+              desc: "internal/domain/modern must not import internal/sim"
+            - pkg: "worldline/internal/storage"
+              desc: "internal/domain/modern must not import internal/storage"
+            - pkg: "worldline/packs"
+              desc: "internal/domain/modern must not import packs"
+        statsdb_isolation:
+          files:
+            - "**/internal/statsdb/**"
+          deny:
+            - pkg: "worldline/internal/systems"
+              desc: "internal/statsdb must only depend on internal/kernel"
+            - pkg: "worldline/internal/sim"
+              desc: "internal/statsdb must not import internal/sim"
+            - pkg: "worldline/internal/storage"
+              desc: "internal/statsdb must not import internal/storage"
+            - pkg: "worldline/packs"
+              desc: "internal/statsdb must not import packs"
+            - pkg: "gopkg.in/yaml.v3"
+              desc: "internal/statsdb must not parse YAML directly"
+        systems_isolation:
+          files:
+            - "**/internal/systems/**"
+          deny:
+            - pkg: "worldline/internal/sim"
+              desc: "domain systems must not import internal/sim"
+            - pkg: "worldline/internal/storage"
+              desc: "domain systems must not import internal/storage"
+            - pkg: "worldline/internal/tui"
+              desc: "domain systems must not import internal/tui"
+            - pkg: "worldline/internal/i18n"
+              desc: "domain systems must store TextRef only and never import internal/i18n"
+            - pkg: "worldline/packs"
+              desc: "domain systems must read WorldCatalog from internal/kernel, never import packs"
+            - pkg: "gopkg.in/yaml.v3"
+              desc: "domain systems must not import yaml.v3"
+        storage_isolation:
+          files:
+            - "**/internal/storage/**"
+          deny:
+            - pkg: "worldline/internal/sim"
+              desc: "internal/storage must never import internal/sim (DAG violation)"
+            - pkg: "worldline/internal/systems"
+              desc: "internal/storage must never import domain systems"
+            - pkg: "worldline/internal/tui"
+              desc: "internal/storage must never import internal/tui"
+        wire_isolation:
+          files:
+            - "**/internal/sim/wire/**"
+          deny:
+            - pkg: "worldline/internal/systems"
+              desc: "internal/sim/wire must only depend on internal/kernel"
+            - pkg: "worldline/internal/storage"
+              desc: "internal/sim/wire must not import internal/storage"
+            - pkg: "worldline/internal/tui"
+              desc: "internal/sim/wire must not import internal/tui"
+        no_global_math_rand:
+          files:
+            - "**/internal/**"
+          deny:
+            - pkg: "math/rand"
+              desc: "use injected kernel.RNG (math/rand/v2 PCG) instead of legacy math/rand"
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+    exhaustive:
+      default-signifies-exhaustive: true
+  exclusions:
+    paths:
+      - "\\.worktrees"
+    rules:
+      - path: "_test\\.go"
+        linters:
+          - gosec
