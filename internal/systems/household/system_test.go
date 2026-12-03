@@ -189,3 +189,73 @@ func TestHouseholdChildhoodSchoolingComingOfAgeAndLivingCosts(t *testing.T) {
 		t.Fatalf("unexpected Age-18 graduation state: age=%d edu=%.1f cash=%d hist=%d", pcKid.AgeYears, kid.BaseStats["core:stat:education"], ws.Ledger.Balance(kid.ID, "usd"), len(pcKid.JournalHistory))
 	}
 }
+
+func TestHouseholdDeathCauseAttribution(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(31, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0,
+	})
+
+	// 1. Old age mortality.
+	oldEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 1, "core:stat:stress": 10,
+	}})
+	_ = kernel.SetComponent(oldEnt, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 105, BirthTick: -1260, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleModest,
+	})
+
+	// 2. Chronic burnout stress exhaustion at mid-life.
+	burnEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 0.5, "core:stat:stress": 98,
+	}})
+	ws.ActiveActorID = burnEnt.ID
+	_ = kernel.SetComponent(burnEnt, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 42, BirthTick: -504, ChronicBurnout: true, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleModest,
+	})
+
+	// 3. Health decline at young age without burnout.
+	sickEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 0, "core:stat:stress": 20,
+	}})
+	_ = kernel.SetComponent(sickEnt, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 34, BirthTick: -408, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleModest,
+	})
+
+	sys := household.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick: %v", err)
+	}
+
+	pcOld, _, _ := kernel.GetComponent[modern.PersonComponent](oldEnt, reg, modern.CompPerson)
+	pcBurn, _, _ := kernel.GetComponent[modern.PersonComponent](burnEnt, reg, modern.CompPerson)
+	pcSick, _, _ := kernel.GetComponent[modern.PersonComponent](sickEnt, reg, modern.CompPerson)
+
+	if oldEnt.Alive || pcOld.DeathCauseKey != modern.DeathCauseOldAge {
+		t.Fatalf("expected old_age death cause, alive=%v cause=%q", oldEnt.Alive, pcOld.DeathCauseKey)
+	}
+	if burnEnt.Alive || pcBurn.DeathCauseKey != modern.DeathCauseChronicBurnout {
+		t.Fatalf("expected chronic_burnout death cause, alive=%v cause=%q", burnEnt.Alive, pcBurn.DeathCauseKey)
+	}
+	if sickEnt.Alive || pcSick.DeathCauseKey != modern.DeathCauseHealthFailure {
+		t.Fatalf("expected health_failure death cause, alive=%v cause=%q", sickEnt.Alive, pcSick.DeathCauseKey)
+	}
+	if len(ctx.NewChronicle) == 0 || ctx.NewChronicle[len(ctx.NewChronicle)-1].Cause == nil ||
+		ctx.NewChronicle[len(ctx.NewChronicle)-1].Cause.Key != "modern.death_cause.chronic_burnout" {
+		t.Fatalf("expected chronicle death entry to record cause ref, got %+v", ctx.NewChronicle)
+	}
+}

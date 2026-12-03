@@ -1,0 +1,155 @@
+package sim_test
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+	"worldline/internal/systems/household"
+)
+
+// TestPostRedenominationWageAndOpportunityScaling guards against the Lagos millionaire bug:
+// after a 1,000:1 currency redenomination, job_offer salaries, Open Positions display,
+// and business seed floors MUST scale by CPI / RedenomFactor to stay proportional to living costs.
+func TestPostRedenominationWageAndOpportunityScaling(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(7711, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       25,
+		CountryISO3:       "NGA",
+		CityDefID:         "modern:city:lagos",
+		StartingCashUSD:   500_000, // $5,000
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	city, _, _ := kernel.GetComponent[modern.CityComponent](cityEnt, eng.Components, modern.CompCity)
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	cc, _, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, eng.Components, modern.CompCountry)
+
+	// Simulate post-1,000:1 Nigeria redenomination (CPI=22.0, RedenomFactor=1000 -> scale=0.022, FX=34 NGN/USD).
+	cc.CPIIndex = 22.0
+	_ = kernel.SetComponent(countryEnt, eng.Components, modern.CompCountry, cc)
+	ws.CurrencyEpoch["ngn"] = 1
+	ws.RedenomFactor["ngn"] = 1000.0
+	ws.Ledger.FXRates["ngn"] = 34.0
+
+	_, _, livingCost := household.EstimateMonthlyLivingCost(ws, city, cc, pc, false)
+	expectedScaledMedian := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor["ngn"])
+
+	// 1. Accepting a job_offer Opportunity post-redenomination must pay ~1.1x scaled median, NOT 1.1x raw 2026 wage!
+	ws.Opportunities = []kernel.Opportunity{{
+		ID:        "post_redenom_job",
+		Kind:      "job_offer",
+		Title:     kernel.NewTextRef("modern.opp.job_offer.title", map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}),
+		Detail:    kernel.NewTextRef("modern.opp.job_offer.detail", map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}),
+		TargetID:  pc.ResidenceCityID,
+		Resource:  "ngn",
+		Price:     0,
+		ExpiresAt: ws.Clock.Tick + 6,
+	}}
+	rawAcc, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: "post_redenom_job", ChoiceID: "full"})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: rawAcc}); err != nil {
+		t.Fatalf("accept job_offer: %v", err)
+	}
+	car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
+	if !ok || car.MonthlySalary <= 0 {
+		t.Fatalf("expected active career after job_offer")
+	}
+	maxExpectedSal := expectedScaledMedian * 2
+	if car.MonthlySalary > maxExpectedSal {
+		t.Fatalf("post-redenomination job_offer salary exploded! salary=%d vs scaledMedian=%d living=%d",
+			car.MonthlySalary, expectedScaledMedian, livingCost)
+	}
+
+	// 2. QueryCharacter Open Positions must display post-redenomination scaled salaries (no ₦450,000+ raw strings).
+	ch := eng.QueryCharacter("en")
+	for _, role := range ch.Careers {
+		if strings.Contains(role.EstSalaryText, "M/month") || strings.Contains(role.EstSalaryText, "472,500") {
+			t.Fatalf("unscaled pre-redenomination salary leaked into Open Positions: %+v", role)
+		}
+	}
+
+	// 3. Business seed floor must use post-redenomination scaled median wage.
+	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{
+		CityID:      pc.ResidenceCityID,
+		SectorID:    "energy",
+		SeedCapital: expectedScaledMedian * 2,
+	})
+	prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+	if !prev.Valid {
+		t.Fatalf("expected post-redenomination 2x scaled seed capital to be valid, got %+v", prev)
+	}
+}
+
+func TestRunLoggerRecordsCommandsRedenomAndDeath(t *testing.T) {
+	t.Parallel()
+
+	// Verify file open/close helper and DefaultRunLogPath.
+	if p := sim.DefaultRunLogPath(); !strings.HasSuffix(p, filepath.Join("worldline", "logs", "latest.log")) {
+		t.Fatalf("unexpected default log path: %q", p)
+	}
+	logFile := filepath.Join(t.TempDir(), "sub", "run.log")
+	fl, err := sim.OpenRunLogger(logFile)
+	if err != nil {
+		t.Fatalf("OpenRunLogger: %v", err)
+	}
+	if fl.Path() != logFile {
+		t.Fatalf("expected path %q, got %q", logFile, fl.Path())
+	}
+	fl.Logf("START", "seed=42")
+	if err := fl.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	raw, err := os.ReadFile(logFile)
+	if err != nil || !strings.Contains(string(raw), "seed=42") {
+		t.Fatalf("expected log file output, err=%v raw=%q", err, string(raw))
+	}
+
+	// Verify passive engine telemetry (CMD, REDENOM, TICK, DEATH).
+	var buf bytes.Buffer
+	eng, err := sim.NewPlayableModernEngine(8801, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeCustomBirth,
+		StartingAge: 25,
+		CountryISO3: "NGA",
+		CityDefID:   "modern:city:lagos",
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	eng.SetRunLogger(sim.NewWriterRunLogger(&buf))
+	defer func() { _ = eng.CloseRunLogger() }()
+
+	rawFocus, _ := sim.MarshalPayload(sim.SetFocusPayload{Focus: kernel.FocusUpskill})
+	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetFocus, Payload: rawFocus})
+	_, _ = eng.Apply(kernel.CommandEnvelope{Type: "unknown_cmd"})
+
+	// Step to tick 12, simulate a redenomination epoch bump, then death.
+	eng.State.CurrencyEpoch["ngn"] = 1
+	eng.State.RedenomFactor["ngn"] = 1000
+	eng.State.Clock.Tick = 11
+	_, _ = eng.StepOneTick()
+	eng.State.CurrencyEpoch["ngn"] = 2
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	actor.Alive = false
+	_, _ = eng.StepOneTick()
+
+	out := buf.String()
+	for _, needle := range []string{"[CMD]", "status=ok", "status=err", "[REDENOM]", "[TICK]", "[DEATH]"} {
+		if !strings.Contains(out, needle) {
+			t.Errorf("run log missing %q:\n%s", needle, out)
+		}
+	}
+}

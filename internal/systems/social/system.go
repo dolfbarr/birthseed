@@ -209,10 +209,11 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 
 	// 3. Solvency-aware lifestyle adjustment.
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	cash := ws.Ledger.Balance(ent.ID, cc.Currency)
-	if frugal || cash < city.MedianFormalWage*2 {
+	if frugal || cash < scaledWage*2 {
 		pc.LifestyleTier = modern.LifestyleFrugal
-	} else if cash > city.MedianFormalWage*18 && !frugal {
+	} else if cash > scaledWage*18 && !frugal {
 		pc.LifestyleTier = modern.LifestyleComfortable
 	} else {
 		pc.LifestyleTier = modern.LifestyleModest
@@ -222,7 +223,7 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 
 	// 4. Surplus investing (25% of excess cash > 6x median wage into equities or sovereign bonds, 100% SFC).
-	reserve := city.MedianFormalWage * 6
+	reserve := scaledWage * 6
 	if cash <= reserve {
 		return nil
 	}

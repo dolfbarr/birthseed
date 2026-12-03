@@ -211,6 +211,13 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 			Action:   func(mod *Model) { mod.ToggleLang() },
 		},
 		{
+			ID: "cycle_icons", Category: pick("View", "Вид"),
+			Title:    pick("Cycle Icon Style (Unicode / Nerd Fonts / ASCII)", "Сменить стиль иконок (Юникод / Nerd Fonts / ASCII)"),
+			Keywords: "icons nerd fonts ascii unicode visual theme иконки шрифт визуал",
+			Shortcut: "[V]",
+			Action:   func(mod *Model) { mod.CycleIconMode() },
+		},
+		{
 			ID: "open_help", Category: pick("View", "Вид"),
 			Title:    pick("Open Controls & Help", "Открыть справку и управление"),
 			Keywords: "help controls hotkeys keys справка помощь клавиши",
@@ -535,7 +542,14 @@ func (m *Model) defaultSeedCapital() kernel.Amount {
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
 			if cityEnt := m.Engine.State.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
 				if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, m.Engine.Components, modern.CompCity); hasCi && ci.MedianFormalWage > 0 {
-					seedCap = ci.MedianFormalWage * 2
+					cpi, redenom := 1.0, 1.0
+					if cEnt := m.Engine.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+						if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, m.Engine.Components, modern.CompCountry); hasCC {
+							cpi = cc.CPIIndex
+							redenom = m.Engine.State.RedenomFactor[cc.Currency]
+						}
+					}
+					seedCap = modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, redenom) * 2
 				}
 			}
 		}

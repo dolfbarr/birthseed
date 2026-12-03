@@ -63,11 +63,12 @@ $$\text{GainMult}(S, \text{SoftCap}) = \begin{cases} 1.0 & \text{if } S \le \tex
 
 ## 2. Structured Education & Multi-Rung Career Ladders (`v0.6`)
 
-### 2.1 Educational Stages & Stochastic Child Schooling
-1. **Primary & Secondary School (`Age 6–17`)**:
+### 2.1 Educational Stages, Per-Country Attendance Odds & Stochastic Child Schooling
+1. **Primary & Secondary School (`Age 6–17`, Non-Guaranteed Per Country)**:
+   - **Country-Calibrated School Access**: Enrollment at Age 6 (Primary) and transition at Age 12 (Secondary) roll against UNESCO UIS country net-enrollment rates (`~99%` DEU/JPN/USA/SGP, `~92%` TUR, `~65–72%` NGA) shifted by household wealth tier and regional child-labor poverty pressures. Youth who miss formal schooling can recover later through community literacy grants, apprenticeships, or adult night school (never soft-locked).
    - Focus tracks chosen at Age 14: `STEM`, `Economics & Business`, `Humanities & Law`, `Trades & Engineering`, `Athletics & Sports Science` (boosted by `Sports Talent`).
    - Graduation Exam runs a transparent stochastic score roll weighted by `Education`, hidden `INT`, study focus, and family support — determining university admissions and merit/athletic scholarships.
-   - **Child Education Chances**: Parents fund public vs private school, tutoring, or extracurriculars; each child rolls genuine exam, graduation, and university admission odds rather than guaranteed outcomes.
+   - **Child Education Chances**: Parents fund public vs private school, tutoring, or extracurriculars; each child rolls genuine enrollment, exam, graduation, and university admission odds rather than guaranteed outcomes.
 2. **Post-Secondary Paths (`Age 18+`, all with admission & graduation odds)**:
    - **Vocational / Trade Certification** (1–2 years, low tuition, fast entry to technical/local business roles).
    - **Bachelor's Degree** (3–4 years, major-specific bonuses + student loans or scholarships).

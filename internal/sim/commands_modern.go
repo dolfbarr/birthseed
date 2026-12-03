@@ -1383,6 +1383,7 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 		}}
 	}
 
+	scaledMedianWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	return ActionPlan{
 		CommandType:      CmdAcceptOpportunity,
 		GuaranteedDeltas: deltas,
@@ -1396,7 +1397,7 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 			ResCcy:         cc.Currency,
 			HHPoolID:       cc.HouseholdPoolID,
 			DepthUSD:       city.MonthlyDepthUSD,
-			MedianWage:     city.MedianFormalWage,
+			MedianWage:     scaledMedianWage,
 			FinalOdds:      finalOdds,
 		},
 	}, nil

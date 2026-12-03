@@ -207,6 +207,14 @@ strings:
     text: "Вы вышли на новую работу: {{.Role}} ({{.Remote}})."
   modern.chron.death:
     text: "Жизненный путь завершился в возрасте {{.Age}} лет."
+  modern.death_cause.old_age:
+    text: "Естественные причины в преклонном возрасте"
+  modern.death_cause.chronic_burnout:
+    text: "Сердечно-сосудистое истощение от длительного тяжёлого стресса"
+  modern.death_cause.health_failure:
+    text: "Тяжёлое ухудшение здоровья и отказ организма"
+  modern.death_cause.unknown:
+    text: "Естественные причины"
   modern.delta.cash:
     text: "Кэш ({{.Currency}})"
   modern.delta.shares:

@@ -169,11 +169,23 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		}
 	}
 
+	deathCauseText := ""
+	if !actor.Alive {
+		causeKey := pc.DeathCauseKey
+		if causeKey == "" {
+			causeKey = "unknown"
+		}
+		deathCauseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+causeKey, nil))
+	}
+
 	var b strings.Builder
 	actorName := e.RenderTextRef(lang, actor.NameRef)
 	if ru {
 		fmt.Fprintf(&b, "# Worldline — Итоги жизни (%s)\n\n", actorName)
 		fmt.Fprintf(&b, "- **Статус:** %s\n", status)
+		if deathCauseText != "" {
+			fmt.Fprintf(&b, "- **Причина смерти:** %s\n", deathCauseText)
+		}
 		fmt.Fprintf(&b, "- **Дата и тик:** %s (тик %d)\n", hud.Date, hud.Tick)
 		fmt.Fprintf(&b, "- **Возраст:** %d\n", hud.AgeYears)
 		fmt.Fprintf(&b, "- **Город и страна:** %s (%s)\n", hud.CityName, hud.CountryISO3)
@@ -187,6 +199,9 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 	} else {
 		fmt.Fprintf(&b, "# Worldline — Life Review (%s)\n\n", actorName)
 		fmt.Fprintf(&b, "- **Status:** %s\n", status)
+		if deathCauseText != "" {
+			fmt.Fprintf(&b, "- **Cause of Death:** %s\n", deathCauseText)
+		}
 		fmt.Fprintf(&b, "- **Date & Tick:** %s (tick %d)\n", hud.Date, hud.Tick)
 		fmt.Fprintf(&b, "- **Age:** %d\n", hud.AgeYears)
 		fmt.Fprintf(&b, "- **Location:** %s (%s)\n", hud.CityName, hud.CountryISO3)

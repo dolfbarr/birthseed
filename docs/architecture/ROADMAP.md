@@ -41,7 +41,7 @@ Every requested feature is assigned to an exact milestone, package boundary, and
 | 4 | Birth-seeded stat/chance speeds (`Sports Talent`, `Lame`, `Unlucky`, `Charming`, etc.) | **`v0.5a`** | `internal/domain/modern`, `internal/statsdb`, `internal/systems/{household,career,events}` | Distribution chi-square/bounds tests + childhood discovery playthrough |
 | 5 | Hidden RPG core stats + per-character soft caps & diminishing returns | **`v0.5b`** | `internal/domain/modern`, `internal/statsdb/softcap.go`, `internal/systems/{career,household}` | Soft-cap monotonicity test (`INT=5` vs `INT=16`) + `make balance` envelope chart |
 | 6 | Opposing personality axes & trait-aligned stress | **`v0.5c`** | `internal/systems/events`, `packs/modern-2026/storylets.yaml` | Trait conflict/affinity stress tests + 100y soak |
-| 7 | Structured education & stochastic child education outcomes | **`v0.6a`** | `internal/systems/education`, `internal/sim/commands_education.go` | Exam/admission odds parity tests + Scenario 6 update |
+| 7 | Structured education, per-country stochastic school attendance & child education odds | **`v0.6a`** | `internal/systems/education`, `internal/sim/commands_education.go`, `packs/modern-2026/geography.yaml` | Country enrollment, exam & admission odds parity tests + Scenario 6 update |
 | 8 | Multi-rung career ladders with data-tuned promotion/raise chances & Scientist path | **`v0.6b`** | `packs/modern-2026/careers.yaml`, `internal/systems/career`, `internal/sim/commands_modern.go` | Ladder promotion/demotion/raise tests + `make balance` ceiling audit |
 | 9 | Distinct Career, University, Business & Life Opportunity pools + Likely/Stretch/Dream campaigns | **`v0.6c`** | `internal/systems/opportunities`, `internal/sim/commands_modern.go` | Pool diversity & pacing tests + playthrough telemetry |
 | 10 | Universal stochasticity ("almost everything has a chance") | **`v0.6`–`v0.7`** | `internal/statsdb/odds.go`, all `Plan/Execute` handlers | `Plan.Odds` transparency audit + zero-exploit clamp tests |
@@ -85,9 +85,10 @@ Full specification in [`V04_CHARACTER_GENETICS_EDUCATION_EVENTS_PLAN.md`](./V04_
 - **Congenital Archetypes & Inheritance**: `Sports Talent`, `Charming`, `Prodigy`, `Quick`, `Robust`, `Calm`, `Lucky` vs `Frail`, `Lame`, `Slow Learner`, `Socially Awkward`, `High-Strung`, `Unlucky`, with mean-reverting parental inheritance (`0.75 * avg(parents) + 0.25 * 10 + Normal(0, 2.2)`).
 
 ### `v0.6` — Structured Education, Career Ladders & Categorized Opportunities
-- **Structured Education & Child Schooling Odds**:
+- **Structured Education, Per-Country School Attendance & Child Schooling Odds**:
+  - **Non-Guaranteed School Enrollment**: Attending Primary (`Age 6`) and Secondary (`Age 12`) school is probabilistic per country using UNESCO UIS net enrollment baselines (e.g., ~99% DEU/JPN/USA/SGP, ~92% TUR, ~65–72% NGA), shifted by household wealth decile (`wealthy` `+18%`, `working_class` `0%`, `struggling` `-15%`) and regional child-labor pressure — with night-school, community-grant, and adult catch-up options so non-enrolled youth are never soft-locked.
   - Secondary focus (`STEM`, `Economics`, `Humanities`, `Trades`, `Athletics`), stochastic graduation exams, Vocational/BS/MBA/PhD admissions & merit/athletic scholarships.
-  - **Child Education Outcomes**: Parents choose funding/tutoring/public vs private schooling; child academic progression and university admission run genuine stochastic rolls weighted by child's hidden `INT`, family support, and regional school quality.
+  - **Child Education Outcomes**: Parents choose funding/tutoring/public vs private school; child enrollment, academic progression, and university admission run genuine stochastic rolls weighted by child's hidden `INT`, family support, and regional school access.
 - **Multi-Rung Career Ladders**:
   - Replace flat roles with 5-rung ladders per sector (`Entry -> Junior -> Mid -> Senior -> Lead/VP/Executive`) plus the **Scientist Track** (`Research Assistant -> Postdoc -> Principal Investigator -> Lab Director`), each rung defining empirical `wage_mult` range, soft-cap requirement, promotion chance (weighted by performance, tenure, `CHA`/`INT`, firm health, `LuckBias`), and layoff/restructuring hazard.
 - **Categorized Opportunity Pools & Narrative Campaigns**:

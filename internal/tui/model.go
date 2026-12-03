@@ -95,6 +95,9 @@ type TimelineBranch struct {
 type Options struct {
 	Lang              string
 	ASCII             bool
+	NerdFonts         bool
+	LogPath           string
+	RunLog            *sim.RunLogger
 	ForceColorUnicode bool
 	Width             int
 	Height            int
@@ -114,12 +117,17 @@ type autoTickMsg struct {
 // with automatic time progression, mouse hit-boxes, multi-choice opportunity dialogs,
 // visual life journal progress graph, and automatic end-of-life succession screen.
 type Model struct {
-	Engine *sim.Engine
-	Theme  Theme
-	Lang   string
-	Seed   uint64
-	Width  int
-	Height int
+	Engine            *sim.Engine
+	Theme             Theme
+	IconMode          IconMode
+	Icons             IconSet
+	LogPath           string
+	RunLog            *sim.RunLogger
+	ForceColorUnicode bool
+	Lang              string
+	Seed              uint64
+	Width             int
+	Height            int
 
 	ShowLaunchFork   bool
 	LaunchMode       string
@@ -213,18 +221,33 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 	if seed == 0 && eng != nil {
 		seed = eng.State.Seed
 	}
+	theme := NewTheme(opts.ASCII, opts.ForceColorUnicode)
+	iconMode := IconUnicode
+	switch {
+	case opts.ASCII:
+		iconMode = IconASCII
+	case opts.NerdFonts:
+		iconMode = IconNerd
+	case theme.ASCII:
+		iconMode = IconASCII
+	}
 	m := &Model{
-		Engine:           eng,
-		Theme:            NewTheme(opts.ASCII, opts.ForceColorUnicode),
-		Lang:             lang,
-		Seed:             seed,
-		Width:            w,
-		Height:           h,
-		ShowLaunchFork:   opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
-		LaunchMode:       modern.LaunchModeRandomBirth,
-		ActiveTab:        TabDesk,
-		ActiveTimelineID: "main",
-		SeenOppIDs:       make(map[string]bool),
+		Engine:            eng,
+		Theme:             theme,
+		IconMode:          iconMode,
+		Icons:             IconsFor(iconMode),
+		LogPath:           opts.LogPath,
+		RunLog:            opts.RunLog,
+		ForceColorUnicode: opts.ForceColorUnicode,
+		Lang:              lang,
+		Seed:              seed,
+		Width:             w,
+		Height:            h,
+		ShowLaunchFork:    opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
+		LaunchMode:        modern.LaunchModeRandomBirth,
+		ActiveTab:         TabDesk,
+		ActiveTimelineID:  "main",
+		SeenOppIDs:        make(map[string]bool),
 	}
 	if eng != nil {
 		for _, o := range eng.State.Opportunities {
@@ -525,6 +548,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "l":
 		m.ToggleLang()
 		return m, nil
+	case "v":
+		m.CycleIconMode()
+		return m, nil
 	case "!":
 		if len(m.Engine.State.PendingInterrupts) > 0 {
 			m.Playing = false
@@ -579,6 +605,26 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 
 	// Layer 5: Focused Pane actions.
 	return m.handlePaneKey(key, hasIntr)
+}
+
+// CycleIconMode switches live between Unicode, Nerd Fonts, and ASCII visual modes.
+func (m *Model) CycleIconMode() {
+	switch m.IconMode {
+	case IconUnicode:
+		m.IconMode = IconNerd
+	case IconNerd:
+		m.IconMode = IconASCII
+	default:
+		m.IconMode = IconUnicode
+	}
+	m.Icons = IconsFor(m.IconMode)
+	m.Theme = NewTheme(m.IconMode == IconASCII, m.ForceColorUnicode)
+	lbl := IconModeLabel(m.IconMode, m.Lang == "ru")
+	if m.Lang == "ru" {
+		m.StatusMsg = "Стиль иконок: " + lbl
+	} else {
+		m.StatusMsg = "Icon style: " + lbl
+	}
 }
 
 func (m *Model) isActorDeceased() bool {

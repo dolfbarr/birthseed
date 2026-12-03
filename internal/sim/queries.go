@@ -358,6 +358,8 @@ type LifeSummaryView struct {
 	AgeYears         int
 	Alive            bool
 	Retired          bool
+	DeathCauseKey    string
+	DeathCauseText   string
 	FinalNetWorthUSD kernel.Amount
 	PeakCashUSD      kernel.Amount
 	Education        float64
@@ -385,6 +387,14 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 		v.AgeYears = pc.AgeYears
 		v.Retired = pc.Retired
+		if !actor.Alive {
+			causeKey := pc.DeathCauseKey
+			if causeKey == "" {
+				causeKey = "unknown"
+			}
+			v.DeathCauseKey = causeKey
+			v.DeathCauseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+causeKey, nil))
+		}
 		v.Nationality = pc.NationalityEN
 		if lang == "ru" && pc.NationalityRU != "" {
 			v.Nationality = pc.NationalityRU
@@ -1372,8 +1382,9 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 	for _, cdef := range e.Bundle.CareerList() {
 		estSal := ""
 		if hasCurGeo && curCity.MedianFormalWage > 0 {
+			scaledWage := modern.ScaledNominalAmount(curCity.MedianFormalWage, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
 			bps := int64(math.Round(cdef.WageMult * 10_000))
-			if sal, err := kernel.MulDiv(curCity.MedianFormalWage, bps, 10_000); err == nil {
+			if sal, err := kernel.MulDiv(scaledWage, bps, 10_000); err == nil {
 				estSal = FormatHumanMoney(sal, e.currencySymbol(curCC.Currency)) + perMonth
 			}
 		}
@@ -1454,6 +1465,12 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			continue
 		}
 		ccy := ccyByCountry[ci.CountryID]
+		cpi := 1.0
+		if cEnt := ws.Entities.Get(ci.CountryID); cEnt != nil {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
+				cpi = cc.CPIIndex
+			}
+		}
 		cities = append(cities, CityRow{
 			CityID:        cityID,
 			DefID:         ent.DefID,
@@ -1462,7 +1479,7 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			Currency:      ccy,
 			Symbol:        e.currencySymbol(ccy),
 			Population:    ci.Population,
-			MedianWage:    ci.MedianFormalWage,
+			MedianWage:    modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, ws.RedenomFactor[ccy]),
 			COLMult:       ci.CostOfLivingMult,
 			PropertyIndex: ci.PropertyIndex,
 			RentIndex:     ci.RentIndex,

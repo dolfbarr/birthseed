@@ -146,7 +146,8 @@ func (*System) buildOpportunity(
 	expiry := ws.Clock.Tick + defaultExpiryTicks
 
 	// Low-wealth / unemployed actors reliably see low-capital micro-ventures and direct job offers.
-	if slot == 0 && (!hasCareer || cash < city.MedianFormalWage*2) {
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	if slot == 0 && (!hasCareer || cash < scaledWage*2) {
 		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.15*scale*1000)), 1000)
 		if err != nil || cost < 0 {
 			cost = 0

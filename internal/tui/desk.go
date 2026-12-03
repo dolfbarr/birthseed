@@ -135,10 +135,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				mark := "  "
 				style := m.Theme.Muted
 				if m.Engine.State.Focus == f {
-					mark = "● "
-					if m.Theme.ASCII {
-						mark = "* "
-					}
+					mark = m.Icons.Bullet
 					style = m.Theme.Selected
 				}
 				focusVal := f
@@ -160,7 +157,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 
 	// Build separate World News panel (strictly separated from personal Life Story).
 	buildWorldNewsPanel := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.world_news"), innerW))}
+		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.Icons.News+m.tr("ui.life.world_news"), innerW))}
 		if len(desk.WorldNews) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No major world headlines yet.", "Крупных мировых новостей пока нет."), innerW)))
 		} else {
@@ -279,18 +276,21 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			for idx := m.JournalScroll; idx < len(feedItems) && len(lines) < feedBudget+1; idx++ {
 				c := feedItems[idx]
 				tag := humanCategoryLabel(c.Category, ru)
-				prefix := fmt.Sprintf("%s · %s — ", c.Date, tag)
+				toneMark := ""
 				style := m.Theme.Value
 				switch {
 				case c.Tone == "good":
+					toneMark = m.Icons.Good
 					style = m.Theme.Positive
 				case c.Tone == "bad":
+					toneMark = m.Icons.Bad
 					style = m.Theme.Negative
 				case c.Category == "world" || c.Category == "tech":
 					style = m.Theme.Badge
 				case c.Category == "health":
 					style = m.Theme.Warning
 				}
+				prefix := fmt.Sprintf("%s%s · %s — ", toneMark, c.Date, tag)
 				if compact {
 					lines = append(lines, style.Render(FitWidth(prefix+c.Text, innerW)))
 				} else {
@@ -321,7 +321,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if !compact {
 				lines = append(lines, m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)))
 			}
-			qTitle := fmt.Sprintf("%s (%d) — %s",
+			qTitle := fmt.Sprintf("%s%s (%d) — %s",
+				m.Icons.Queue,
 				pickLang(ru, "Planned Queue", "Очередь решений"),
 				len(m.DecisionQueue),
 				pickLang(ru, "click to cancel", "клик — отмена"))
@@ -359,7 +360,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			lines = append(lines, m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)))
 		}
 		if len(lines) < innerH {
-			oppTitle := m.tr("ui.life.opps")
+			oppTitle := m.Icons.Opp + m.tr("ui.life.opps")
 			if len(desk.Opportunities) > 0 {
 				oppTitle += fmt.Sprintf(" (%d)", len(desk.Opportunities))
 			}
@@ -381,10 +382,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 				pin := ""
 				if o.Pinned {
-					pin = "★ "
-					if m.Theme.ASCII {
-						pin = "* "
-					}
+					pin = m.Icons.Pin
 				}
 				leftPart := fmt.Sprintf("%s%s[%s] %s", prefix, pin, o.KindLabel, o.Title)
 				rightPart := fmt.Sprintf("%s · %s", o.PriceText, sim.FormatHumanDuration(int(o.ExpiresIn), m.Lang))

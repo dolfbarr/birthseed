@@ -437,7 +437,8 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 			}
 		}
 	}
-	threshold, _ := kernel.MulDiv(city.MedianFormalWage, 3, 1)
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	threshold, _ := kernel.MulDiv(scaledWage, 3, 1)
 	if arrearsCount < 2 || totalArrears <= threshold {
 		return
 	}
@@ -555,7 +556,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	if prevAge < 18 && age >= 18 {
 		if hasGeo && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(ent.ID, cc.Currency) == 0 && city.MedianFormalWage > 0 {
-			gift := city.MedianFormalWage * 2
+			gift := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]) * 2
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gift, "life:coming_of_age_gift", true)
 		}
 		if ent.ID == ws.ActiveActorID {
@@ -576,10 +577,22 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	if ent.BaseStats[statHealth] <= 0 || float64(age) >= float64(maxAgeYears)+pc.BioAgeOffsetYears {
 		ent.Alive = false
+		if pc.DeathCauseKey == "" {
+			switch {
+			case float64(age) >= float64(maxAgeYears)+pc.BioAgeOffsetYears ||
+				(float64(age) >= effectiveLifeExp-5 && ent.BaseStats[statStress] < 80 && !pc.ChronicBurnout):
+				pc.DeathCauseKey = modern.DeathCauseOldAge
+			case pc.ChronicBurnout || ent.BaseStats[statStress] >= 85:
+				pc.DeathCauseKey = modern.DeathCauseChronicBurnout
+			default:
+				pc.DeathCauseKey = modern.DeathCauseHealthFailure
+			}
+		}
 		if ent.ID == ws.ActiveActorID {
+			cause := kernel.NewTextRef("modern.death_cause."+pc.DeathCauseKey, nil)
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{
 				"Age": kernel.IntParam(int64(age)),
-			}), nil)
+			}), &cause)
 		}
 	}
 }

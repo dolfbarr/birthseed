@@ -128,6 +128,13 @@ type JournalPoint struct {
 	CashUSD   kernel.Amount `json:"cash_usd"`
 }
 
+// Canonical cause-of-death keys stored in PersonComponent.DeathCauseKey and rendered via modern.death_cause.<key>.
+const (
+	DeathCauseOldAge         = "old_age"
+	DeathCauseChronicBurnout = "chronic_burnout"
+	DeathCauseHealthFailure  = "health_failure"
+)
+
 // PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
 type PersonComponent struct {
 	FullNameEN            string          `json:"full_name_en,omitempty"`
@@ -164,6 +171,7 @@ type PersonComponent struct {
 	IncarceratedUntilTick kernel.Tick     `json:"incarcerated_until_tick,omitempty"`
 	FineOwedUSD           kernel.Amount   `json:"fine_owed_usd,omitempty"`
 	LegalDefenseTier      int             `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
+	DeathCauseKey         string          `json:"death_cause_key,omitempty"`
 	Traits                []string        `json:"traits,omitempty"`
 	JournalHistory        []JournalPoint  `json:"journal_history,omitempty"`
 }

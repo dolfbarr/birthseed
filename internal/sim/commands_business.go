@@ -102,7 +102,8 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
 	}
 	sym := h.eng.currencySymbol(cc.Currency)
-	minSeed, _ := kernel.MulDiv(city.MedianFormalWage, 2, 1)
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	minSeed, _ := kernel.MulDiv(scaledWage, 2, 1)
 	if p.SeedCapital < minSeed {
 		return ActionPlan{}, fmt.Errorf("%w: seed capital must be at least %s", ErrInvalidCommand, FormatHumanMoney(minSeed, sym))
 	}

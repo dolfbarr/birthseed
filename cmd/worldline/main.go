@@ -24,6 +24,8 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	cadenceStr := fs.String("cadence", "3m", "turn cadence (1m, 3m, 12m)")
 	lang := fs.String("lang", "en", "display language (en, ru)")
 	ascii := fs.Bool("ascii", false, "render ASCII-only borders and sparklines")
+	nerdFonts := fs.Bool("nerd-fonts", false, "render Nerd Font icons (requires a patched Nerd Font terminal)")
+	logFile := fs.String("log-file", "", "debug run log path (default ~/.local/share/worldline/logs/latest.log; pass 'off' to disable)")
 	headlessTicks := fs.Int64("headless-sim", 0, "run headless simulation for N atomic ticks and print summary")
 	simBatch := fs.Int("sim-batch", 0, "run multi-seed batch simulation across N seeds")
 	batchTicks := fs.Int64("ticks", 120, "ticks per seed when --sim-batch is set")
@@ -53,9 +55,32 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
 		return 1
 	}
+
+	var runLog *sim.RunLogger
+	resolvedLogPath := ""
+	if *logFile != "off" {
+		targetPath := *logFile
+		if targetPath == "" && launcher == nil {
+			targetPath = sim.DefaultRunLogPath()
+		}
+		if targetPath != "" {
+			if rl, lErr := sim.OpenRunLogger(targetPath); lErr == nil {
+				rl.Logf("START", "version=%s seed=%d lang=%s ascii=%v nerd_fonts=%v pack=%s",
+					sim.SimVersion, *seed, *lang, *ascii, *nerdFonts, eng.Bundle.SimPackHash()[:12])
+				eng.SetRunLogger(rl)
+				runLog = rl
+				resolvedLogPath = rl.Path()
+				defer func() { _ = rl.Close() }()
+			}
+		}
+	}
+
 	model := tui.NewModel(eng, tui.Options{
 		Lang:        *lang,
 		ASCII:       *ascii,
+		NerdFonts:   *nerdFonts,
+		LogPath:     resolvedLogPath,
+		RunLog:      runLog,
 		StartOnFork: true,
 		Seed:        *seed,
 	})

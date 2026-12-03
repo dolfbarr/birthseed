@@ -70,7 +70,8 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	var trustDelta, stressDiff, repDelta float64
 	switch p.Kind {
 	case "gift_support":
-		gift, _ = kernel.MulDiv(city.MedianFormalWage, 25, 100)
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+		gift, _ = kernel.MulDiv(scaledWage, 25, 100)
 		if gift < 100 {
 			gift = 100
 		}
@@ -381,7 +382,8 @@ func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 	if pc.AgeYears < 18 || pc.AgeYears > 58 {
 		return ActionPlan{}, fmt.Errorf("%w: age %d outside parenting range [18, 58]", ErrInvalidCommand, pc.AgeYears)
 	}
-	cost, _ := kernel.MulDiv(city.MedianFormalWage, 18, 100)
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	cost, _ := kernel.MulDiv(scaledWage, 18, 100)
 	if cost < 100 {
 		cost = 100
 	}

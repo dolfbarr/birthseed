@@ -63,9 +63,10 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	budget := p.BudgetLocal
 	if budget <= 0 {
-		budget = city.MedianFormalWage * 4
+		budget = scaledWage * 4
 	}
 	if budget < 100_000 {
 		budget = 100_000
@@ -82,7 +83,7 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 			ownedBiz++
 		}
 	}
-	budgetRatio := float64(budget) / math.Max(float64(city.MedianFormalWage*4), 1.0)
+	budgetRatio := float64(budget) / math.Max(float64(scaledWage*4), 1.0)
 	factors := []statsdb.OddsFactor{
 		{LabelKey: "modern.odds.reputation", Delta: clampFloat(rep/200.0, -0.15, 0.25)},
 		{LabelKey: "modern.odds.business_clout", Delta: clampFloat(float64(ownedBiz)*0.10, 0.0, 0.25)},

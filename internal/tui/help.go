@@ -23,6 +23,7 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 			"  [/, Ctrl+P]  Поиск всех действий (RU/EN)",
 			"  [i / Ш]      Открыть или закрыть панель подробностей",
 			"  [L / Д]      Мгновенно переключить язык EN <-> RU",
+			"  [V / М]      Стиль иконок: Юникод / Nerd Fonts / ASCII",
 			"  [G / П]      Поиск по всем 1 116 городам мира (раздел Мир)",
 			"  [K / D / E]  Таймлайны (только Песочница) и полное досье жизни",
 			"  [? / F1]     Открыть или закрыть справку · [Q / Й] Выход",
@@ -38,10 +39,14 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 			"  [/, Ctrl+P]  Search all actions (EN/RU)",
 			"  [i]          Toggle Details Inspector (also Cyrillic Ш)",
 			"  [L]          Instant language switch EN <-> RU (also Cyrillic Д)",
+			"  [V]          Cycle icon style: Unicode / Nerd Fonts / ASCII",
 			"  [G]          Search all 1,116 World Cities (on World view)",
 			"  [K / D / E]  Branching Timelines (Sandbox mode only) & Full Life Dossier",
 			"  [? / F1]     Toggle Help · [Q / Ctrl+C] Quit",
 		)
+	}
+	if m.LogPath != "" {
+		lines = append(lines, "", m.Theme.Muted.Render("  Log: "+m.LogPath))
 	}
 	lines = append(lines, "", m.Theme.Muted.Render(m.tr("ui.help.footer")))
 

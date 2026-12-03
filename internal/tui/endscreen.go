@@ -88,6 +88,10 @@ func (m *Model) RestartNewLife() {
 	m.ActivePreview = nil
 	m.Seed++
 	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {
+		if m.RunLog != nil {
+			nextEng.SetRunLogger(m.RunLog)
+			m.RunLog.Logf("RESTART", "new_seed=%d", m.Seed)
+		}
 		m.Engine = nextEng
 		snap, _ := nextEng.EncodeSnapshot()
 		m.Timelines = []TimelineBranch{{
@@ -143,13 +147,21 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Life Biography", "Биография"), colW)),
 			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s · %s", sum.FullName, sum.Nationality), colW)),
 			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s -> %s, %s", sum.BirthCityName, sum.FinalCityName, sum.FinalCountryName), colW)),
+		}
+		if !sum.Alive && sum.DeathCauseText != "" {
+			causeLbl := pickLang(ru, "Cause of death: ", "Причина смерти: ")
+			for _, wl := range WrapText(m.Icons.Death+causeLbl+sum.DeathCauseText, colW) {
+				lines = append(lines, m.Theme.Negative.Render(FitWidth(wl, colW)))
+			}
+		}
+		lines = append(lines,
 			m.Theme.Positive.Render(FitWidth(fmt.Sprintf("%s: %s  ·  %s: %s",
 				pickLang(ru, "Net Worth", "Капитал"), sim.FormatHumanMoney(sum.FinalNetWorthUSD, "$"),
 				pickLang(ru, "Peak", "Пик"), sim.FormatHumanMoney(sum.PeakCashUSD, "$")), colW)),
 			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %.0f   ·   %s: %.0f",
 				pickLang(ru, "Education", "Образование"), sum.Education,
 				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW)),
-		}
+		)
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))
 			for i, pt := range sum.JournalHistory {

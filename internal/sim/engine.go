@@ -61,6 +61,20 @@ type Engine struct {
 	handlers   map[string]CommandHandler
 	cmdSeq     uint64
 	deltaSeq   uint64
+	runLog     *RunLogger
+}
+
+// SetRunLogger attaches an optional passive telemetry logger for run debugging.
+func (e *Engine) SetRunLogger(l *RunLogger) {
+	e.runLog = l
+}
+
+// CloseRunLogger closes any attached run logger cleanly.
+func (e *Engine) CloseRunLogger() error {
+	if e.runLog == nil {
+		return nil
+	}
+	return e.runLog.Close()
 }
 
 // NewEngine constructs a deterministic headless Engine from cfg (defaulting to embedded core pack).
@@ -154,6 +168,7 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 		return TickResult{}, fmt.Errorf("conservation check at tick %d: %w", nextTick, err)
 	}
 	e.State.Clock.Tick = nextTick
+	e.runLog.LogTickSnapshot(e)
 
 	return TickResult{
 		Tick:               nextTick,

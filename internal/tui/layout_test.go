@@ -1021,3 +1021,82 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 		t.Fatalf("expected minor Random-Birth social bar to hide Marry/Have Child/Switch:\n%s", socPlain)
 	}
 }
+
+func TestCauseOfDeathAndNerdFontIconModes(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(6060, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeCustomBirth,
+		StartingAge: 35,
+		CountryISO3: "DEU",
+		CityDefID:   "modern:city:berlin",
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	// 1. Cycle icon modes via [V]: Unicode -> Nerd Fonts -> ASCII -> Unicode with zero geometry overflow.
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	if m.IconMode != tui.IconUnicode {
+		t.Fatalf("expected default IconUnicode, got %v", m.IconMode)
+	}
+	assertFrameGeometry(t, "icons_unicode_120x36", m.View(), 120, 36)
+
+	_, _ = m.Update(keyRune('v'))
+	if m.IconMode != tui.IconNerd || !strings.Contains(m.StatusMsg, "Nerd Fonts") {
+		t.Fatalf("expected IconNerd after first [V], got mode=%v msg=%q", m.IconMode, m.StatusMsg)
+	}
+	assertFrameGeometry(t, "icons_nerd_120x36", m.View(), 120, 36)
+	m.Width, m.Height = 80, 24
+	assertFrameGeometry(t, "icons_nerd_80x24", m.View(), 80, 24)
+	m.Width, m.Height = 120, 36
+
+	_, _ = m.Update(keyRune('v'))
+	if m.IconMode != tui.IconASCII || !m.Theme.ASCII {
+		t.Fatalf("expected IconASCII after second [V], got mode=%v ascii=%v", m.IconMode, m.Theme.ASCII)
+	}
+	assertFrameGeometry(t, "icons_ascii_120x36", m.View(), 120, 36)
+
+	_, _ = m.Update(keyRune('v'))
+	if m.IconMode != tui.IconUnicode || m.Theme.ASCII {
+		t.Fatalf("expected wrap back to IconUnicode after third [V], got mode=%v ascii=%v", m.IconMode, m.Theme.ASCII)
+	}
+
+	// 2. Options{NerdFonts: true} initializes directly into Nerd Fonts mode & Cyrillic Russian labels work.
+	mNF := tui.NewModel(eng, tui.Options{Lang: "ru", NerdFonts: true, ForceColorUnicode: true, Width: 120, Height: 36})
+	if mNF.IconMode != tui.IconNerd || tui.IconModeLabel(tui.IconUnicode, true) != "Юникод" {
+		t.Fatalf("expected NerdFonts init & RU label, got mode=%v", mNF.IconMode)
+	}
+	assertFrameGeometry(t, "icons_nerd_ru_120x36", mNF.View(), 120, 36)
+
+	// 3. Explicit Cause of Death appears in QueryLifeSummary, Markdown Life Review, and End Screen (EN + RU).
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.DeathCauseKey = modern.DeathCauseChronicBurnout
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	actor.Alive = false
+
+	sumEN := eng.QueryLifeSummary("en")
+	if sumEN.DeathCauseKey != modern.DeathCauseChronicBurnout || !strings.Contains(sumEN.DeathCauseText, "stress") {
+		t.Fatalf("unexpected EN death summary: %+v", sumEN)
+	}
+	mdEN, err := eng.ExportLifeReviewMarkdown("en")
+	if err != nil || !strings.Contains(mdEN, "Cause of Death:") {
+		t.Fatalf("expected Cause of Death in EN Life Review: err=%v md=%s", err, mdEN)
+	}
+	mdRU, err := eng.ExportLifeReviewMarkdown("ru")
+	if err != nil || !strings.Contains(mdRU, "Причина смерти:") {
+		t.Fatalf("expected Cause of Death in RU Life Review: err=%v md=%s", err, mdRU)
+	}
+
+	m.ShowEndScreen = true
+	endEN := ansi.Strip(m.RenderEndScreen(120, 36))
+	if !strings.Contains(endEN, "Cause of death:") || !strings.Contains(endEN, "stress") {
+		t.Fatalf("expected Cause of death on EN End Screen:\n%s", endEN)
+	}
+	m.Lang = "ru"
+	endRU := ansi.Strip(m.RenderEndScreen(120, 36))
+	if !strings.Contains(endRU, "Причина смерти:") || !strings.Contains(endRU, "стресс") {
+		t.Fatalf("expected Cause of death on RU End Screen:\n%s", endRU)
+	}
+}

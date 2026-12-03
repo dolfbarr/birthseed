@@ -206,7 +206,15 @@ strings:
   modern.chron.hired:
     text: "Started a new job as {{.Role}} ({{.Remote}})."
   modern.chron.death:
-    text: "Passed away peacefully at age {{.Age}}."
+    text: "Passed away at age {{.Age}}."
+  modern.death_cause.old_age:
+    text: "Natural causes in old age"
+  modern.death_cause.chronic_burnout:
+    text: "Cardiovascular exhaustion from prolonged severe stress"
+  modern.death_cause.health_failure:
+    text: "Severe health decline and organ failure"
+  modern.death_cause.unknown:
+    text: "Natural causes"
   modern.delta.cash:
     text: "Cash ({{.Currency}})"
   modern.delta.shares:

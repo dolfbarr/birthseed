@@ -39,8 +39,8 @@ Icons reinforce scannability without breaking plain terminals or misaligned colu
 
 | Semantic Slot | ASCII | Unicode (Default) | Nerd Font (`--nerd-fonts`) |
 | :--- | :---: | :---: | :---: |
-| Playing | `>` | `▶` | ` ` |
-| Paused | `\|\|` | `⏸` | ` ` |
+| Playing | `>` | `>` | ` ` |
+| Paused | `\|\|` | `\|\|` | ` ` |
 | Health | `HP` | `♥` | `󰋑 ` |
 | Stress | `ST` | `⚡` | `󱐋 ` |
 | Education | `ED` | `◈` | `󰑴 ` |

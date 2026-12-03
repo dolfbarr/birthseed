@@ -36,17 +36,20 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		m.Theme.Value.Render(hud.CityName),
 	)
 
-	playGlyph := ">"
+	playGlyph := m.Icons.Play
 	playTxt := m.tr("ui.hud.playing")
 	playStyle := m.Theme.Positive
 	if !m.Playing {
-		playGlyph = "||"
+		playGlyph = m.Icons.Pause
 		playTxt = m.tr("ui.hud.paused")
 		playStyle = m.Theme.Warning
 	}
-	playBtnRaw := fmt.Sprintf("[%s %s]", playGlyph, playTxt)
+	playBtnRaw := fmt.Sprintf("[%s %s]", strings.TrimRight(playGlyph, " "), playTxt)
+	if m.IconMode == IconNerd {
+		playBtnRaw = fmt.Sprintf("[%s%s]", playGlyph, playTxt)
+	}
 	if compact {
-		playBtnRaw = fmt.Sprintf("[%s]", playGlyph)
+		playBtnRaw = fmt.Sprintf("[%s]", strings.TrimRight(playGlyph, " "))
 	}
 	playBtn := playStyle.Render(playBtnRaw)
 
@@ -135,10 +138,10 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		}
 	} else {
 		parts2 = []string{
-			fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(hpLbl), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health),
-			fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(stLbl), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(eduLbl), m.Theme.Value.Render(fmt.Sprintf("%.0f", hud.Education))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))),
+			fmt.Sprintf("%s%s %s %.0f", m.Icons.Health, m.Theme.Label.Render(hpLbl), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health),
+			fmt.Sprintf("%s%s %s %.0f", m.Icons.Stress, m.Theme.Label.Render(stLbl), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress),
+			fmt.Sprintf("%s%s %s", m.Icons.Education, m.Theme.Label.Render(eduLbl), m.Theme.Value.Render(fmt.Sprintf("%.0f", hud.Education))),
+			fmt.Sprintf("%s%s %s", m.Icons.Cash, m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))),
 		}
 		if hud.AgeYears >= 18 {
 			parts2 = append(parts2, fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatHumanMoney(hud.NetWorthUSD, "$"))))
@@ -185,9 +188,9 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		label string
 		lock  bool
 	}{
-		{viewLife, "[1] " + m.tr("ui.nav.life"), false},
-		{viewCareerMoney, "[2] " + m.tr("ui.nav.career_money"), hud.AgeYears < 18},
-		{viewPeopleWorld, "[3] " + m.tr("ui.nav.people_world"), false},
+		{viewLife, "[1] " + m.Icons.TabLife + m.tr("ui.nav.life"), false},
+		{viewCareerMoney, "[2] " + m.Icons.TabMoney + m.tr("ui.nav.career_money"), hud.AgeYears < 18},
+		{viewPeopleWorld, "[3] " + m.Icons.TabWorld + m.tr("ui.nav.people_world"), false},
 	}
 	var tabs []string
 	sep := "   "
@@ -198,7 +201,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	for _, nd := range navDefs {
 		lbl := nd.label
 		if nd.lock {
-			lbl += " (18+)"
+			lbl += " " + m.Icons.Lock + "(18+)"
 		}
 		wTab := ansi.StringWidth(lbl)
 		targetView := nd.v

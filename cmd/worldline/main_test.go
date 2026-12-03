@@ -35,6 +35,15 @@ func TestRunDefaultTUIHeadlessAndBatchFlags(t *testing.T) {
 		t.Fatalf("default TUI launch failed: code=%d launched=%v out=%q", code, launched, buf.String())
 	}
 
+	nerdLaunched := false
+	logPath := t.TempDir() + "/debug.log"
+	if code := run([]string{"--nerd-fonts", "--log-file", logPath}, &buf, func(m *tui.Model) error {
+		nerdLaunched = m != nil && m.IconMode == tui.IconNerd && m.LogPath == logPath
+		return nil
+	}); code != 0 || !nerdLaunched {
+		t.Fatalf("--nerd-fonts/--log-file launch failed: code=%d launched=%v", code, nerdLaunched)
+	}
+
 	// Propagates TUI error cleanly.
 	if code := run(nil, &buf, func(_ *tui.Model) error { return errors.New("tty error") }); code != 1 {
 		t.Fatalf("expected exit 1 on TUI error, got %d", code)

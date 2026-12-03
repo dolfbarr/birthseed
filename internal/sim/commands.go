@@ -89,10 +89,13 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 func (e *Engine) Apply(env kernel.CommandEnvelope) (ActionPlan, error) {
 	h, ok := e.handlers[env.Type]
 	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)
+		err := fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)
+		e.runLog.LogCommand(e.State.Clock.Tick, env.Type, err)
+		return ActionPlan{}, err
 	}
 	plan, err := h.Plan(e.State, env.Payload)
 	if err != nil {
+		e.runLog.LogCommand(e.State.Clock.Tick, env.Type, err)
 		return ActionPlan{}, err
 	}
 	ctx := &kernel.TickContext{
@@ -102,15 +105,19 @@ func (e *Engine) Apply(env kernel.CommandEnvelope) (ActionPlan, error) {
 		Components: e.Components,
 	}
 	if err := h.Execute(ctx, plan); err != nil {
+		e.runLog.LogCommand(e.State.Clock.Tick, env.Type, err)
 		return plan, err
 	}
 	if err := e.Bus.Drain(ctx); err != nil {
+		e.runLog.LogCommand(e.State.Clock.Tick, env.Type, err)
 		return plan, err
 	}
 	if err := e.State.Ledger.VerifyConservation(); err != nil {
+		e.runLog.LogCommand(e.State.Clock.Tick, env.Type, err)
 		return plan, err
 	}
 	e.NextCommandSeq()
+	e.runLog.LogCommand(e.State.Clock.Tick, env.Type, nil)
 	return plan, nil
 }
 
