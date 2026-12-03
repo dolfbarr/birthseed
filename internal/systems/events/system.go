@@ -93,12 +93,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	// with a 12-month global pacing gap between non-crisis/non-health narrative modals).
 	isBankrupt := ws.Clock.Tick < pc.BankruptUntilTick
 	isEmployed := isActorEmployedOrBusinessOwner(ctx, actor)
+	careerRung := 0
+	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
+		careerRung = car.Rung
+	}
 	criticalFired := false
 	for _, st := range s.storylets {
 		if ws.StoryletCooldowns[st.ID] > ws.Clock.Tick {
 			continue
 		}
-		if !matchesStorylet(st, pc.AgeYears, stress, health, nwUSD, isBankrupt, isEmployed) {
+		if !matchesStorylet(st, pc.AgeYears, stress, health, nwUSD, isBankrupt, isEmployed, careerRung) {
 			continue
 		}
 		if st.Critical && criticalFired {
@@ -283,7 +287,7 @@ func isActorEmployedOrBusinessOwner(ctx *kernel.TickContext, actor *kernel.Entit
 	return false
 }
 
-func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwUSD kernel.Amount, isBankrupt, isEmployed bool) bool {
+func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwUSD kernel.Amount, isBankrupt, isEmployed bool, careerRung int) bool {
 	if st.MinAge > 0 && age < st.MinAge {
 		return false
 	}
@@ -303,6 +307,9 @@ func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwU
 		return false
 	}
 	if st.RequireEmployed && !isEmployed {
+		return false
+	}
+	if st.MaxCareerRung > 0 && careerRung > st.MaxCareerRung {
 		return false
 	}
 	return true

@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `2197cbe566569a03`
-- **Scope**: 6 countries, 8 cities, 24 careers, 6 sectors, 8 durable items, 18 storylets
+- **Pack SimHash**: `4c4fa085d60d8a19`
+- **Scope**: 6 countries, 8 cities, 55 careers, 8 sectors, 8 faculties, 12 durable items, 18 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -15,10 +15,10 @@ Cross-border `Global Remote` roles apply a `0.85x` geo-COLA adjustment and are t
 xychart-beta
     title "Monthly Gross Career Income by City (USD)"
     x-axis ["NYC", "Austin", "FRA", "SG", "Berlin", "Tokyo", "IST", "Lagos"]
-    y-axis "Monthly Gross USD" 0 --> 25000
-    bar [16660, 13720, 13049, 11336, 10918, 6207, 2240, 711]
-    line [23035, 18970, 18042, 15674, 15097, 8582, 3097, 983]
-    line [10540, 8680, 8255, 7172, 6908, 3927, 1417, 450]
+    y-axis "Monthly Gross USD" 0 --> 30000
+    bar [20060, 16520, 15712, 13649, 13147, 7473, 2697, 856]
+    line [27736, 22842, 21724, 18872, 18178, 10333, 3729, 1184]
+    line [10064, 8288, 7883, 6848, 6596, 3749, 1353, 430]
     line [4896, 4032, 3835, 3331, 3209, 1824, 658, 209]
 ```
 
@@ -28,43 +28,74 @@ xychart-beta
 
 | City | Country | Income Tax | Median Wage / mo | Entry Net / mo | Mid Net / mo | Max Hire Net / mo | 10y Peak Gross / yr | 10y Peak Net / yr | NYC Global Remote Net / mo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | USA | 28% | $6,800 | $3,525 | $7,589 | $12.0K | $276.4K | $199.0K | $12.0K |
-| Austin | USA | 28% | $5,600 | $2,903 | $6,250 | $9,878 | $227.6K | $163.9K | $9,878 |
-| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,283 | $8,351 | $216.5K | $138.6K | $9,063 |
-| Singapore | SGP | 14% | $4,627 | $2,865 | $6,168 | $9,749 | $188.1K | $161.8K | $12.2K |
-| Berlin | DEU | 36% | $4,457 | $2,054 | $4,421 | $6,988 | $181.2K | $115.9K | $9,063 |
-| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,749 | $4,345 | $103.0K | $72.1K | $9,913 |
-| Istanbul | TUR | 24% | $914 | $500 | $1,077 | $1,702 | $37.2K | $28.2K | $10.8K |
-| Lagos | NGA | 19% | $290 | $169 | $365 | $576 | $11.8K | $9,559 | $11.5K |
+| New York | USA | 28% | $6,800 | $3,525 | $7,246 | $14.4K | $332.8K | $239.6K | $14.4K |
+| Austin | USA | 28% | $5,600 | $2,903 | $5,967 | $11.9K | $274.1K | $197.4K | $11.9K |
+| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,045 | $10.1K | $260.7K | $166.8K | $10.9K |
+| Singapore | SGP | 14% | $4,627 | $2,865 | $5,889 | $11.7K | $226.5K | $194.8K | $14.7K |
+| Berlin | DEU | 36% | $4,457 | $2,054 | $4,221 | $8,414 | $218.1K | $139.6K | $10.9K |
+| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,625 | $5,231 | $124.0K | $86.8K | $11.9K |
+| Istanbul | TUR | 24% | $914 | $500 | $1,028 | $2,050 | $44.8K | $34.0K | $13.0K |
+| Lagos | NGA | 19% | $290 | $169 | $348 | $694 | $14.2K | $11.5K | $13.8K |
 
 ### Career Ladder Specifications (`packs/modern-2026/careers.yaml`)
 
-| Career | Track | Rung | Degree | Min Edu | Wage Mult | Bandwidth | Remote Tier | NYC Gross / mo | Berlin Gross / mo | Lagos Gross / mo |
-| --- | --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| Retail Associate | `consumer` | L1 | `-` | 15 | 0.72x | 42 | `onsite` | $4,896 | $3,209 | $209 |
-| Retail Bank Specialist | `finance` | L1 | `-` | 22 | 0.82x | 42 | `onsite` | $5,576 | $3,654 | $238 |
-| IT Support Technician | `tech` | L1 | `vocational` | 24 | 0.85x | 42 | `onsite` | $5,780 | $3,788 | $247 |
-| Energy Field Technician | `energy` | L1 | `vocational` | 28 | 1.05x | 45 | `onsite` | $7,140 | $4,679 | $305 |
-| Store Manager | `consumer` | L2 | `-` | 32 | 1.12x | 46 | `onsite` | $7,616 | $4,991 | $325 |
-| Property Manager | `real_estate` | L2 | `-` | 35 | 1.15x | 40 | `onsite` | $7,820 | $5,125 | $334 |
-| Junior Software Developer | `tech` | L2 | `bachelors` | 38 | 1.18x | 44 | `domestic` | $8,024 | $5,259 | $343 |
-| Junior Financial Analyst | `finance` | L2 | `bachelors` | 40 | 1.25x | 48 | `domestic` | $8,500 | $5,571 | $363 |
-| Research Assistant | `science` | L1 | `bachelors` | 44 | 0.95x | 44 | `onsite` | $6,460 | $4,234 | $276 |
-| Power Plant Engineer | `energy` | L2 | `bachelors` | 46 | 1.48x | 46 | `onsite` | $10.1K | $6,596 | $430 |
-| Software Engineer | `tech` | L3 | `bachelors` | 48 | 1.55x | 46 | `regional` | $10.5K | $6,908 | $450 |
-| Financial Associate | `finance` | L3 | `bachelors` | 52 | 1.60x | 50 | `domestic` | $10.9K | $7,130 | $465 |
-| Real Estate Director | `real_estate` | L4 | `mba` | 56 | 1.82x | 48 | `domestic` | $12.4K | $8,111 | $528 |
-| Defense Systems Engineer | `defense` | L3 | `bachelors` | 58 | 1.70x | 50 | `domestic` | $11.6K | $7,576 | $494 |
-| VP of Regional Operations | `consumer` | L3 | `mba` | 58 | 1.85x | 52 | `domestic` | $12.6K | $8,245 | $537 |
-| Postdoctoral Researcher | `science` | L2 | `phd` | 60 | 1.35x | 46 | `regional` | $9,180 | $6,016 | $392 |
-| Staff Software Engineer | `tech` | L4 | `bachelors` | 62 | 2.00x | 50 | `global` | $13.6K | $8,913 | $581 |
-| Energy Operations Director | `energy` | L3 | `bachelors` | 64 | 2.05x | 52 | `domestic` | $13.9K | $9,136 | $595 |
-| Finance Director | `finance` | L4 | `mba` | 64 | 1.98x | 54 | `regional` | $13.5K | $8,824 | $575 |
-| VP of Corporate Finance | `finance` | L5 | `mba` | 70 | 2.30x | 56 | `regional` | $15.6K | $10.2K | $668 |
-| Principal Systems Architect | `tech` | L5 | `bachelors` | 72 | 2.40x | 52 | `global` | $16.3K | $10.7K | $697 |
-| Principal Investigator | `science` | L3 | `phd` | 72 | 1.88x | 48 | `global` | $12.8K | $8,378 | $546 |
-| Chief Defense Architect | `defense` | L5 | `phd` | 74 | 2.35x | 54 | `domestic` | $16.0K | $10.5K | $682 |
-| Research Lab Director | `science` | L4 | `phd` | 80 | 2.45x | 52 | `global` | $16.7K | $10.9K | $711 |
+| Career | Track | Grade | Degree | Min Edu | Wage Mult | Bandwidth | Remote Tier | NYC Gross / mo | Berlin Gross / mo | Lagos Gross / mo |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| Retail Associate | `consumer` | Entry | `-` | 15 | 0.72x | 42 | `onsite` | $4,896 | $3,209 | $209 |
+| Retail Bank Specialist | `finance` | Entry | `-` | 22 | 0.82x | 42 | `onsite` | $5,576 | $3,654 | $238 |
+| IT Support Technician | `tech` | Entry | `vocational` | 24 | 0.85x | 42 | `onsite` | $5,780 | $3,788 | $247 |
+| Energy Field Technician | `energy` | Entry | `vocational` | 28 | 1.05x | 45 | `onsite` | $7,140 | $4,679 | $305 |
+| Registered Clinical Nurse | `medicine` | Entry | `vocational` | 32 | 0.98x | 46 | `onsite` | $6,664 | $4,367 | $285 |
+| Paralegal Specialist | `law` | Entry | `vocational` | 32 | 0.92x | 44 | `onsite` | $6,256 | $4,100 | $267 |
+| Store Manager | `consumer` | Mgmt · Middle | `-` | 32 | 1.15x | 46 | `onsite` | $7,820 | $5,125 | $334 |
+| Property Manager | `real_estate` | Middle | `-` | 35 | 1.18x | 40 | `onsite` | $8,024 | $5,259 | $343 |
+| Junior Software Developer | `tech` | Middle | `bachelors` | 38 | 1.15x | 44 | `domestic` | $7,820 | $5,125 | $334 |
+| Junior Financial Analyst | `finance` | Middle | `bachelors` | 40 | 1.22x | 48 | `domestic` | $8,296 | $5,437 | $354 |
+| Brand & Media Strategist | `consumer` | IC · Middle | `bachelors` | 40 | 1.22x | 44 | `regional` | $8,296 | $5,437 | $354 |
+| Research Assistant | `science` | Entry | `bachelors` | 44 | 0.95x | 44 | `onsite` | $6,460 | $4,234 | $276 |
+| Power Plant Engineer | `energy` | Middle | `bachelors` | 46 | 1.50x | 46 | `onsite` | $10.2K | $6,685 | $435 |
+| Senior Clinical Nurse Specialist | `medicine` | IC · Middle | `bachelors` | 48 | 1.38x | 46 | `onsite` | $9,384 | $6,150 | $401 |
+| Software Engineer | `tech` | Senior | `bachelors` | 48 | 1.48x | 46 | `regional` | $10.1K | $6,596 | $430 |
+| Financial Associate | `finance` | Senior | `bachelors` | 52 | 1.58x | 50 | `domestic` | $10.7K | $7,041 | $459 |
+| Junior Legal Associate | `law` | Middle | `professional` | 52 | 1.32x | 50 | `domestic` | $8,976 | $5,883 | $383 |
+| Research Associate | `science` | Middle | `masters` | 54 | 1.22x | 45 | `domestic` | $8,296 | $5,437 | $354 |
+| Principal Property Appraiser | `real_estate` | IC · Senior | `bachelors` | 54 | 1.75x | 44 | `domestic` | $11.9K | $7,799 | $508 |
+| Real Estate Director | `real_estate` | Mgmt · Lead | `mba` | 56 | 1.95x | 48 | `domestic` | $13.3K | $8,690 | $566 |
+| Tech Team Lead | `tech` | Mgmt · Lead | `bachelors` | 56 | 1.85x | 50 | `regional` | $12.6K | $8,245 | $537 |
+| Defense Systems Engineer | `defense` | Senior | `bachelors` | 58 | 1.70x | 50 | `domestic` | $11.6K | $7,576 | $494 |
+| Medical Resident | `medicine` | Middle | `professional` | 58 | 1.18x | 54 | `onsite` | $8,024 | $5,259 | $343 |
+| Principal Brand Architect | `consumer` | IC · Senior | `bachelors` | 58 | 1.95x | 48 | `global` | $13.3K | $8,690 | $566 |
+| VP of Regional Operations | `consumer` | Mgmt · Senior | `mba` | 58 | 1.98x | 52 | `domestic` | $13.5K | $8,824 | $575 |
+| Senior Software Engineer | `tech` | IC · Lead | `bachelors` | 58 | 1.82x | 48 | `regional` | $12.4K | $8,111 | $528 |
+| Corporate Finance Manager | `finance` | Mgmt · Lead | `bachelors` | 60 | 1.92x | 52 | `domestic` | $13.1K | $8,557 | $557 |
+| Licensed Attorney / Associate | `law` | Senior | `professional` | 60 | 1.75x | 52 | `domestic` | $11.9K | $7,799 | $508 |
+| Senior Quantitative Analyst | `finance` | IC · Lead | `masters` | 62 | 1.95x | 50 | `regional` | $13.3K | $8,690 | $566 |
+| Energy Operations Director | `energy` | Mgmt · Senior | `bachelors` | 64 | 2.25x | 52 | `domestic` | $15.3K | $10.0K | $653 |
+| Engineering Manager | `tech` | Mgmt · Executive | `bachelors` | 64 | 2.20x | 54 | `regional` | $15.0K | $9,804 | $639 |
+| Postdoctoral Researcher | `science` | Senior | `phd` | 64 | 1.45x | 46 | `regional` | $9,860 | $6,462 | $421 |
+| Principal Grid Architect | `energy` | IC · Senior | `bachelors` | 64 | 2.10x | 48 | `domestic` | $14.3K | $9,359 | $610 |
+| Attending Physician | `medicine` | Senior | `professional` | 66 | 1.95x | 50 | `onsite` | $13.3K | $8,690 | $566 |
+| Finance Director | `finance` | Mgmt · Executive | `mba` | 66 | 2.28x | 54 | `regional` | $15.5K | $10.2K | $662 |
+| Staff Software Engineer | `tech` | IC · Executive | `bachelors` | 66 | 2.15x | 50 | `global` | $14.6K | $9,582 | $624 |
+| Head of Legal Practice | `law` | Mgmt · Lead | `professional` | 68 | 2.30x | 54 | `domestic` | $15.6K | $10.2K | $668 |
+| Senior Trial Counsel | `law` | IC · Lead | `professional` | 68 | 2.22x | 52 | `domestic` | $15.1K | $9,893 | $645 |
+| Defense Program Director | `defense` | Mgmt · Executive | `masters` | 70 | 2.40x | 56 | `domestic` | $16.3K | $10.7K | $697 |
+| Director of Engineering | `tech` | Mgmt · Executive | `bachelors` | 70 | 2.55x | 56 | `global` | $17.3K | $11.4K | $740 |
+| Head of Clinical Department | `medicine` | Mgmt · Lead | `professional` | 70 | 2.40x | 54 | `onsite` | $16.3K | $10.7K | $697 |
+| Principal Investigator | `science` | Mgmt · Lead | `phd` | 72 | 1.95x | 50 | `global` | $13.3K | $8,690 | $566 |
+| Principal Investment Strategist | `finance` | IC · Executive | `masters` | 72 | 2.45x | 52 | `global` | $16.7K | $10.9K | $711 |
+| Staff Research Scientist | `science` | IC · Lead | `phd` | 72 | 1.92x | 48 | `global` | $13.1K | $8,557 | $557 |
+| Chief Defense Architect | `defense` | IC · Executive | `masters` | 74 | 2.45x | 54 | `domestic` | $16.7K | $10.9K | $711 |
+| Principal Systems Architect | `tech` | IC · Executive | `bachelors` | 74 | 2.50x | 52 | `global` | $17.0K | $11.1K | $726 |
+| Senior Consultant Physician | `medicine` | IC · Lead | `professional` | 74 | 2.45x | 52 | `onsite` | $16.7K | $10.9K | $711 |
+| VP of Corporate Finance | `finance` | Mgmt · Executive | `mba` | 74 | 2.75x | 56 | `regional` | $18.7K | $12.3K | $798 |
+| Managing Law Partner | `law` | Mgmt · Executive | `professional` | 76 | 2.95x | 58 | `regional` | $20.1K | $13.1K | $856 |
+| Principal Appellate Counsel | `law` | IC · Executive | `professional` | 76 | 2.60x | 52 | `regional` | $17.7K | $11.6K | $755 |
+| VP of Engineering | `tech` | Mgmt · Executive | `bachelors` | 76 | 2.85x | 58 | `global` | $19.4K | $12.7K | $827 |
+| Chief Medical Officer | `medicine` | Mgmt · Executive | `professional` | 78 | 2.90x | 56 | `domestic` | $19.7K | $12.9K | $842 |
+| Principal Clinical Specialist | `medicine` | IC · Executive | `professional` | 80 | 2.80x | 52 | `onsite` | $19.0K | $12.5K | $813 |
+| Research Lab Director | `science` | Mgmt · Executive | `phd` | 80 | 2.55x | 54 | `global` | $17.3K | $11.4K | $740 |
+| Distinguished Research Fellow | `science` | IC · Executive | `phd` | 82 | 2.45x | 48 | `global` | $16.7K | $10.9K | $711 |
 
 ## 2. Living Costs vs Net Income by City & Lifestyle
 
@@ -77,21 +108,21 @@ xychart-beta
     y-axis "USD per Month" 0 --> 18000
     bar [6650, 3646, 3897, 4238, 2901, 1685, 397, 126]
     line [16331, 8949, 9566, 10408, 7122, 4134, 974, 309]
-    line [7589, 6250, 5283, 6168, 4421, 2749, 1077, 365]
+    line [7246, 5967, 5045, 5889, 4221, 2625, 1028, 348]
 ```
 
 *Series*: **Bars** = Modest Monthly Living Cost (renter); **Line 1** = Luxury Monthly Living Cost; **Line 2** = Software Engineer (`1.55x`) After-Tax Net Monthly Income.
 
 | City | Frugal / mo | Modest / mo | Modest (Owner) / mo | Comfortable / mo | Luxury / mo | Entry Net - Frugal | Mid Net - Modest | Max Net - Luxury |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$938 | -$4,336 |
-| Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,604 | +$929 |
-| Frankfurt | $2,859 | $3,897 | $2,294 | $5,757 | $9,566 | -$404 | +$1,387 | -$1,214 |
-| Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,929 | -$659 |
-| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$74 | +$1,520 | -$134 |
-| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$41 | +$1,064 | +$211 |
-| Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$680 | +$728 |
-| Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$239 | +$267 |
+| New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$596 | -$1,888 |
+| Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,322 | +$2,945 |
+| Frankfurt | $2,859 | $3,897 | $2,294 | $5,757 | $9,566 | -$404 | +$1,148 | +$490 |
+| Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,651 | +$1,331 |
+| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$74 | +$1,320 | +$1,292 |
+| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$41 | +$940 | +$1,098 |
+| Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$632 | +$1,076 |
+| Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$222 | +$384 |
 
 ## 3. Business Cashflow & Equity Exit Ceilings (`4x TTM EBITDA`)
 
@@ -201,14 +232,18 @@ xychart-beta
 | Item | Category | Price (USD) | Monthly Upkeep | Stat Modifiers |
 | --- | --- | ---: | ---: | --- |
 | Used Laptop | `gear` | $450 | $0 | +3 Edu |
-| Cloud & Security Cert | `credential` | $900 | $0 | +10 Edu |
+| Cloud & Security Cert | `credential` | $900 | $0 | +6 Edu |
 | Health Plan Plus | `health` | $1,200 | $350 | +8 Health |
+| Chartered / PE / Meister License | `credential` | $1,200 | $0 | +5 Rep |
+| Bar Admission / Legal License | `credential` | $1,500 | $0 | +6 Rep |
+| Medical Board License | `credential` | $1,800 | $0 | +6 Rep |
 | Solar Inverter Kit | `utility` | $1,800 | $30 | -6 Stress |
+| CFA / CPA Financial Charter | `credential` | $2,200 | $0 | +6 Edu, +6 Rep |
 | Pro Workstation | `gear` | $2,800 | $25 | +8 Edu, +4 Rep |
-| Executive Coaching | `credential` | $4,500 | $150 | +10 Rep, +5 Edu |
+| Executive Coaching | `credential` | $4,500 | $150 | +8 Rep, +3 Edu |
 | Luxury Watch | `luxury` | $12.0K | $50 | +8 Rep |
 | Commuter Car | `transport` | $16.0K | $280 | -4 Stress |
-| **All Items Stacked** | **Total (8)** | **$39.6K** | **$885** | **+26 Edu, +22 Rep, +8 Health, -10 Stress** |
+| **All Items Stacked** | **Total (12)** | **$46.4K** | **$885** | **+26 Edu, +43 Rep, +8 Health, -10 Stress** |
 
 ## 5. Stress Accumulation, Recovery & Health Wear Curves
 
@@ -260,15 +295,15 @@ Edit any file below and run `make balance` to regenerate all charts and tables:
 | System | File | Knobs / Constants | Current Values |
 | --- | --- | --- | --- |
 | City Wages & CoL | `packs/modern-2026/geography.yaml` | `median_formal_wage`, `cost_of_living_mult`, `rent_index`, `income_tax_rate`, `sector_bonuses` | NYC `$6,800` / Berlin `€4,100` / Lagos `₦450k` |
-| Career Ladder | `packs/modern-2026/careers.yaml` | `min_education`, `wage_mult`, `bandwidth_cost`, `remote_tier` | `15..72` Edu, `0.72x..2.40x` Wage |
-| Durable Items | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers` | 8 items, max `+26` Edu stacked |
+| Career Ladder | `packs/modern-2026/careers.yaml` | `min_education`, `wage_mult`, `bandwidth_cost`, `branch`, `grade_key`, `required_majors`, `major_gate_mode` | `15..88` Edu, `0.68x..3.20x` Wage, 55 roles across 8 sectors & dual IC/Mgmt ladders |
+| Durable Items & Credentials | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers`, `exam_base_odds`, `jurisdiction_scoped` | 14 items (8 gear/lifestyle + 6 gated professional credentials) |
 | Merit Raises & Focus | `internal/systems/career/system.go` | Tapered raises `+5%`/`+3%`/`+2%` (`1.65x` role cap), `FocusUpskill` `+0.35/+0.75`, `FocusNetwork` `+0.60` | BLS/OECD calibrated |
 | Living Costs & Stress | `internal/systems/household/system.go` | `0.34` rent / `0.28` food base, lifestyle tiers, `1.5 + 0.12*overload`, recovery rates, schooling `+0.30/mo` | `Frugal 0.72x..Luxury 2.50x`, `BWCap 100` |
 | Business Scaling | `internal/systems/business/system.go` | `revMult` `[0.40, 3.20]`, GM `1.6x`, `headcount <= 250`, `Productivity [0.5, 2.5]`, `4x TTM EBITDA` | Corp tax `0.60 * income_tax` |
 | Launch Risk & Cap | `internal/sim/commands_business.go` | `minSeed = 2x` wage, self-managed cap `2`, launch odds `[0.25, 0.92]`, `35%` sunk loss | Never 100% deterministic |
 | Opportunity Pacing | `internal/systems/opportunities/system.go` | `normalSpawnChance`, `scoutSpawnChance`, `scoutSecondChance`, `youthSpawnChance`, `defaultExpiryTicks` | `0.35 / 0.75 / 0.20 / 0.30 / 4m` |
 | Hidden RPG & Soft Caps | `internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go` | `SoftCapFor`, `SoftCapGainMultiplier`, `EduRateMult`, `LuckOddsBias`, `PersonalBandwidthCap`, `TraitStressDelta` | `INT/PHY/CHA/WIL/LCK 1..20`, SoftCap `35..94`, floor `0.08` |
-| Education, School Odds & Ladders | `internal/domain/modern/education.go`, `packs/modern-2026/careers.yaml` | `PrimaryEnrollChance`, `SecondaryEnrollChance`, `DegreeSpecFor`, `PromotionChance`, `LayoffHazard`, 24-role ladders + Scientist Track | UNESCO/ILO baselines, 4 degree tiers, 4 categorized Opportunity pools |
+| Education, Faculties & Ladders | `internal/domain/modern/education_v08.go`, `packs/modern-2026/faculties.yaml`, `packs/modern-2026/careers.yaml` | `NationalDegreeSystemFor`, `SatisfiesDegree`, `EvaluateCareerMajorMatch`, `ComputeLayoffPackage`, 55-role dual IC/Mgmt ladders | ISCED 2011 6 degree tiers, 8 core faculties (24 specs), 3-stage interview loop & Garden Leave |
 
 ## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v2)
 

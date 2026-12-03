@@ -311,22 +311,403 @@ func TestCareerMultiRungPromotionAndLayoffHazard(t *testing.T) {
 			ccAfter.CareerDefID, ccAfter.Rung, ccAfter.MonthlySalary)
 	}
 
-	// 2. Distressed firm + high national unemployment triggers restructuring layoff cleanly.
+	// 2. Distressed firm + high national unemployment triggers interactive career_layoff_notice for ActiveActorID
+	// (no more silent layoff!) and immediate layoff for non-active NPCs.
 	us.BaseStats["modern:stat:unemployment"] = 0.22
 	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd", DistressStreak: 4})
-	laidOff := false
+	noticeQueued := false
 	for m := 0; m < 60; m++ {
 		if err := sys.Tick(ctx); err != nil {
 			t.Fatalf("layoff tick %d: %v", m, err)
 		}
 		ws.Clock.Tick++
-		ccNow, _, _ := kernel.GetComponent[modern.CareerComponent](sci, reg, modern.CompCareer)
-		if ccNow.EmployerID == 0 {
-			laidOff = true
+		pcNow, _, _ := kernel.GetComponent[modern.PersonComponent](sci, reg, modern.CompPerson)
+		if pcNow.PendingLayoff != nil && len(ws.PendingInterrupts) > 0 && ws.PendingInterrupts[0].StoryletID == "career_layoff_notice" {
+			noticeQueued = true
 			break
 		}
 	}
-	if !laidOff {
-		t.Fatal("expected restructuring layoff under DistressStreak=4 and 22% unemployment")
+	if !noticeQueued {
+		t.Fatal("expected interactive career_layoff_notice under DistressStreak=4 and 22% unemployment")
 	}
+
+	// Non-active NPC gets direct layoff cleanly.
+	ws.ActiveActorID = 0
+	pcReset, _, _ := kernel.GetComponent[modern.PersonComponent](sci, reg, modern.CompPerson)
+	pcReset.PendingLayoff = nil
+	_ = kernel.SetComponent(sci, reg, modern.CompPerson, pcReset)
+	ws.PendingInterrupts = nil
+	npcLaidOff := false
+	for m := 0; m < 60; m++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("npc layoff tick %d: %v", m, err)
+		}
+		ws.Clock.Tick++
+		ccNow, _, _ := kernel.GetComponent[modern.CareerComponent](sci, reg, modern.CompCareer)
+		if ccNow.EmployerID == 0 {
+			npcLaidOff = true
+			break
+		}
+	}
+	if !npcLaidOff {
+		t.Fatal("expected NPC restructuring layoff under DistressStreak=4 and 22% unemployment")
+	}
+}
+
+func TestCareerV08SeverancePromoForkAndJobSearch(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(7711, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	trUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hhUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hhUS.ID, "usd", 50_000_000, "init")
+
+	us := ws.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindCountry,
+		DefID:     "modern:country:usa",
+		Alive:     true,
+		BaseStats: map[kernel.StatID]float64{"modern:stat:unemployment": 0.04},
+	})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.25,
+		TreasuryID: trUS.ID, HouseholdPoolID: hhUS.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, DefID: "modern:city:nyc", Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 680_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, DefID: "modern:firm:tech", Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 20_000_000, "firm_cash")
+	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd"})
+
+	actor := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindPerson,
+		DefID: "modern:person:hero",
+		Alive: true,
+		BaseStats: map[kernel.StatID]float64{
+			"core:stat:education":  85,
+			"core:stat:reputation": 60,
+			"core:stat:health":     90,
+		},
+	})
+	ws.ActiveActorID = actor.ID
+
+	// 1. Monthly severance / Garden Leave payout transfers SFC funds and counts down to 0.
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 32, CitizenshipCountryID: us.ID, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		Degrees:             []string{modern.DegreeBachelors},
+		EarnedDegrees:       []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA"}},
+		SeveranceMonthsLeft: 2,
+		SeveranceMonthlyAmt: 500_000,
+		SeveranceCurrency:   "usd",
+		SeverancePayerID:    hhUS.ID,
+		Innate:              modern.InnateAttributes{Intellect: 16, Physique: 12, Charisma: 14, Willpower: 14, Luck: 14},
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{})
+
+	careers := []modern.CareerDef{
+		{ID: "software_engineer", NameKey: "modern.career.software_engineer", SectorID: "tech", TrackID: "tech", Rung: 2, Branch: modern.BranchCore, MinEducation: 52, WageMult: 1.55, BandwidthCost: 42, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"cs_ict"}, MajorGateMode: modern.MajorGateSoft, NextICCareerID: "senior_software_engineer", NextMgmtCareerID: "engineering_manager"},
+		{ID: "senior_software_engineer", NameKey: "modern.career.senior_software_engineer", SectorID: "tech", TrackID: "tech", Rung: 3, Branch: modern.BranchIC, MinEducation: 64, WageMult: 2.00, BandwidthCost: 46, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"cs_ict"}, MajorGateMode: modern.MajorGateSoft},
+		{ID: "engineering_manager", NameKey: "modern.career.engineering_manager", SectorID: "tech", TrackID: "tech", Rung: 3, Branch: modern.BranchManagement, MinEducation: 64, WageMult: 2.05, BandwidthCost: 48, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"cs_ict"}, MajorGateMode: modern.MajorGateSoft},
+	}
+	bus := kernel.NewEventBus()
+	sys := career.New().WithCatalog(careers, nil)
+	sys.Subscribe(bus)
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("severance tick 1: %v", err)
+	}
+	if ws.Ledger.Balance(actor.ID, "usd") != 375_000 || ws.Ledger.Balance(trUS.ID, "usd") != 125_000 {
+		t.Fatalf("expected 375_000 net severance + 125_000 tax (25%%), got actor=%d treasury=%d",
+			ws.Ledger.Balance(actor.ID, "usd"), ws.Ledger.Balance(trUS.ID, "usd"))
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("severance broke SFC conservation: %v", err)
+	}
+	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pcAfter.SeveranceMonthsLeft != 1 {
+		t.Fatalf("expected SeveranceMonthsLeft=1, got %d", pcAfter.SeveranceMonthsLeft)
+	}
+
+	// 2. Active Job Search queues job_interview_screen on invite roll; panel_queued advances to job_interview_panel.
+	pcAfter.JobSearchActive = true
+	pcAfter.JobSearchTargetTrack = "tech"
+	pcAfter.JobSearchTargetBranch = modern.BranchIC
+	pcAfter.JobSearchMonthsActive = 1
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcAfter)
+	invited := false
+	for tick := 1; tick <= 24; tick++ {
+		ws.Clock.Tick = kernel.Tick(tick)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("job search tick %d: %v", tick, err)
+		}
+		if len(ws.PendingInterrupts) > 0 && ws.PendingInterrupts[0].StoryletID == "job_interview_screen" {
+			invited = true
+			break
+		}
+	}
+	if !invited {
+		t.Fatal("expected active job search to generate a job_interview_screen invite within 24 months")
+	}
+
+	// Verify panel_queued advances into job_interview_panel interrupt.
+	ws.PendingInterrupts = nil
+	pcPanel, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcPanel.ActiveInterview = &modern.InterviewState{
+		Stage:           "panel_queued",
+		CareerDefID:     "senior_software_engineer",
+		FirmID:          firm.ID,
+		TargetCityID:    city.ID,
+		TargetCountryID: us.ID,
+		RemoteTier:      modern.RemoteOnsite,
+		Currency:        "usd",
+		EstSalary:       1_360_000,
+		ScheduledTick:   ws.Clock.Tick + 1,
+	}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcPanel)
+	ws.Clock.Tick++
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("panel tick: %v", err)
+	}
+	if len(ws.PendingInterrupts) == 0 || ws.PendingInterrupts[0].StoryletID != "job_interview_panel" {
+		t.Fatalf("expected job_interview_panel interrupt, got %+v", ws.PendingInterrupts)
+	}
+
+	// 3. Promotion fork triggers career_promotion_fork interrupt when NextICCareerID and NextMgmtCareerID are both available.
+	ws.PendingInterrupts = nil
+	pcFork, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcFork.ActiveInterview = nil
+	pcFork.JobSearchActive = false
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcFork)
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", TrackID: "tech", Rung: 2, Branch: modern.BranchCore,
+		Currency: "usd", MonthlySalary: 950_000, BaseMonthlySalary: 950_000, BandwidthCost: 42, Performance: 95, TenureMonths: 24,
+	})
+	forkQueued := false
+	for tick := 1; tick <= 60; tick++ {
+		ws.Clock.Tick++
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("fork tick %d: %v", tick, err)
+		}
+		if len(ws.PendingInterrupts) > 0 && ws.PendingInterrupts[0].StoryletID == "career_promotion_fork" {
+			forkQueued = true
+			break
+		}
+	}
+	if !forkQueued {
+		t.Fatal("expected dual-ladder career_promotion_fork interrupt for software_engineer")
+	}
+
+	// 4. Firm bankruptcy queues interactive career_layoff_notice for ActiveActorID instead of silent layoff.
+	ws.PendingInterrupts = nil
+	pcBank, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcBank.PendingPromotionFork = nil
+	pcBank.PendingLayoff = nil
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcBank)
+	bus.Emit(kernel.Event{
+		Type:    modern.EventFirmBankrupt,
+		Payload: modern.FirmBankruptPayload{FirmID: firm.ID},
+	})
+	if err := bus.Drain(ctx); err != nil {
+		t.Fatalf("Drain firm.bankrupt: %v", err)
+	}
+	pcBankAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pcBankAfter.PendingLayoff == nil || !pcBankAfter.PendingLayoff.IsBankruptcy || len(ws.PendingInterrupts) == 0 || ws.PendingInterrupts[0].StoryletID != "career_layoff_notice" {
+		t.Fatalf("expected interactive career_layoff_notice on firm bankruptcy, got pending=%+v intrs=%+v", pcBankAfter.PendingLayoff, ws.PendingInterrupts)
+	}
+
+	// 5. Additional coverage: screen_queued -> screen, single-step direct catalog promotion, NPC fork (INT vs CHA),
+	// strong city contact referral, remote preference branches, and redenominated severance.
+	ws.PendingInterrupts = nil
+	friend := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(friend, reg, modern.CompPerson, modern.PersonComponent{ResidenceCityID: city.ID})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: friend.ID, Kind: kernel.RelFriend, Strength: 80})
+
+	pcScr, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcScr.PendingLayoff = nil
+	pcScr.ActiveInterview = &modern.InterviewState{
+		Stage: "screen_queued", CareerDefID: "software_engineer", FirmID: firm.ID,
+		TargetCityID: city.ID, TargetCountryID: us.ID, RemoteTier: modern.RemoteGlobal,
+		Currency: "usd", EstSalary: 150_000_000, ScheduledTick: ws.Clock.Tick + 1,
+	}
+	pcScr.SeveranceMonthsLeft = 1
+	pcScr.SeveranceMonthlyAmt = 100_000_000
+	pcScr.SeveranceCurrency = "usd"
+	pcScr.SeverancePayerID = hhUS.ID
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcScr)
+	// Redenominate severance cleanly.
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	_ = bus.Drain(ctx)
+	ws.Clock.Tick++
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("screen_queued tick: %v", err)
+	}
+	if len(ws.PendingInterrupts) == 0 || ws.PendingInterrupts[0].StoryletID != "job_interview_screen" {
+		t.Fatalf("expected screen_queued to open job_interview_screen, got %+v", ws.PendingInterrupts)
+	}
+
+	// Single-step catalog promotion (NextCareerID) + NPC dual-ladder fork choice (Charisma > Intellect -> Management).
+	singleCareers := []modern.CareerDef{
+		{ID: "junior_dev", NameKey: "modern.career.junior_dev", SectorID: "tech", TrackID: "tech", Rung: 1, Branch: modern.BranchCore, MinEducation: 40, WageMult: 1.0, BandwidthCost: 40, NextCareerID: "software_engineer"},
+		{ID: "software_engineer", NameKey: "modern.career.software_engineer", SectorID: "tech", TrackID: "tech", Rung: 2, Branch: modern.BranchCore, MinEducation: 52, WageMult: 1.55, BandwidthCost: 42, RequiredDegree: modern.DegreeBachelors, NextICCareerID: "senior_software_engineer", NextMgmtCareerID: "engineering_manager"},
+		{ID: "senior_software_engineer", NameKey: "modern.career.senior_software_engineer", SectorID: "tech", TrackID: "tech", Rung: 3, Branch: modern.BranchIC, MinEducation: 64, WageMult: 2.00, BandwidthCost: 46, RequiredDegree: modern.DegreeBachelors},
+		{ID: "engineering_manager", NameKey: "modern.career.engineering_manager", SectorID: "tech", TrackID: "tech", Rung: 3, Branch: modern.BranchManagement, MinEducation: 64, WageMult: 2.05, BandwidthCost: 48, RequiredDegree: modern.DegreeBachelors},
+		{ID: "attending_physician", NameKey: "modern.career.attending_physician", SectorID: "healthcare", TrackID: "healthcare", Rung: 3, Branch: modern.BranchCore, MinEducation: 82, WageMult: 2.4, BandwidthCost: 50, RequiredDegree: modern.DegreeProfessional, RequiredMajors: []string{"medicine_clinical"}, MajorGateMode: modern.MajorGateHard, RequiredCredTag: "medical_license"},
+		{ID: "field_technician", NameKey: "modern.career.field_technician", SectorID: "energy", TrackID: "energy", Rung: 1, Branch: modern.BranchCore, MinEducation: 25, WageMult: 0.9, BandwidthCost: 45, RemoteTier: modern.RemoteOnsite},
+	}
+	sys2 := career.New().WithCatalog(singleCareers, nil)
+	npc := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true,
+		BaseStats: map[kernel.StatID]float64{"core:stat:education": 88, "core:stat:reputation": 40, "core:stat:health": 90},
+	})
+	_ = kernel.SetComponent(npc, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, CitizenshipCountryID: us.ID, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		Degrees:       []string{modern.DegreeBachelors},
+		EarnedDegrees: []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA"}},
+		Innate:        modern.InnateAttributes{Intellect: 12, Physique: 10, Charisma: 17, Willpower: 14, Luck: 15},
+	})
+	_ = kernel.SetComponent(npc, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "junior_dev", SectorID: "tech", TrackID: "tech", Rung: 1, Branch: modern.BranchCore,
+		Currency: "usd", MonthlySalary: 600_000, BaseMonthlySalary: 600_000, BandwidthCost: 40, Performance: 95, TenureMonths: 23,
+	})
+	promotedStep1 := false
+	promotedStep2 := false
+	for tick := 1; tick <= 96; tick++ {
+		ws.Clock.Tick++
+		if err := sys2.Tick(ctx); err != nil {
+			t.Fatalf("sys2 tick %d: %v", tick, err)
+		}
+		nc, _, _ := kernel.GetComponent[modern.CareerComponent](npc, reg, modern.CompCareer)
+		if nc.CareerDefID == "software_engineer" {
+			promotedStep1 = true
+			nc.Performance = 96
+			_ = kernel.SetComponent(npc, reg, modern.CompCareer, nc)
+		}
+		if nc.CareerDefID == "engineering_manager" {
+			promotedStep2 = true
+			break
+		}
+	}
+	if !promotedStep1 || !promotedStep2 {
+		t.Fatalf("expected NPC single-step -> dual-ladder CHA promotion, got step1=%v step2=%v", promotedStep1, promotedStep2)
+	}
+
+	// Test remote preference filtering (domestic/regional/global/onsite) & lame mobility filter in job search.
+	for _, pref := range []string{modern.RemoteOnsite, modern.RemoteDomestic, modern.RemoteRegional, modern.RemoteGlobal} {
+		ws.PendingInterrupts = nil
+		pcRem, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+		pcRem.ActiveInterview = nil
+		pcRem.PendingLayoff = nil
+		pcRem.JobSearchActive = true
+		pcRem.JobSearchRemotePref = pref
+		pcRem.JobSearchTargetTrack = ""
+		pcRem.JobSearchTargetBranch = ""
+		pcRem.JobSearchMonthsActive = 10
+		pcRem.CongenitalTraits = []string{modern.CongLame}
+		_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcRem)
+		_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{})
+		for step := 0; step < 8; step++ {
+			ws.Clock.Tick++
+			_ = sys2.Tick(ctx)
+			if len(ws.PendingInterrupts) > 0 {
+				break
+			}
+		}
+	}
+
+	// 6. Cover activeCredTags with owned jurisdiction-scoped item + catalog, redenomination of pending layoff/promo/interview,
+	// severance fallback to HouseholdPoolID when firm has 0 cash, and employed candidate filtering.
+	cat := mockCareerCatalog{
+		items: map[string]kernel.ItemDef{
+			"med_lic": {ID: "med_lic", JurisdictionScoped: true, GrantedTags: []string{"medical_license"}},
+			"bar_lic": {ID: "bar_lic", JurisdictionScoped: true, GrantedTags: []string{"bar_license"}},
+		},
+		resources: map[kernel.ResourceID]kernel.ResourceDef{
+			"usd": {ID: "usd", Symbol: "$"},
+		},
+	}
+	ctx.Catalog = cat
+	actor.Tags["certified_coder"] = true
+	itemOK := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(itemOK, reg, modern.CompItem, modern.ItemComponent{DefID: "med_lic", JurisdictionISO3: "USA"})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: itemOK.ID, Kind: kernel.RelOwns})
+	itemWrongISO := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(itemWrongISO, reg, modern.CompItem, modern.ItemComponent{DefID: "bar_lic", JurisdictionISO3: "DEU"})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: itemWrongISO.ID, Kind: kernel.RelOwns})
+
+	// Redenomination rescales PendingLayoff, PendingPromotionFork, and ActiveInterview.
+	pcRed, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcRed.PendingLayoff = &modern.LayoffContext{Currency: "usd", MonthlySalary: 500_000, SeveranceMonthly: 500_000}
+	pcRed.PendingPromotionFork = &modern.PromotionForkContext{Currency: "usd", ICSalary: 1_000_000, MgmtSalary: 1_200_000}
+	pcRed.ActiveInterview = &modern.InterviewState{Currency: "usd", EstSalary: 900_000, Stage: "screen", ScheduledTick: ws.Clock.Tick + 99}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcRed)
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	_ = bus.Drain(ctx)
+	pcRedAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pcRedAfter.PendingLayoff.SeveranceMonthly >= 10_000 || pcRedAfter.PendingPromotionFork.ICSalary >= 10_000 || pcRedAfter.ActiveInterview.EstSalary >= 10_000 {
+		t.Fatalf("expected layoff/promo/interview rescaled by /1000: %+v", pcRedAfter)
+	}
+
+	// Severance fallback to HouseholdPoolID when brokeFirm has 0 cash, plus final-month cleanup.
+	brokeFirm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	pcSev2, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcSev2.PendingLayoff = nil
+	pcSev2.PendingPromotionFork = nil
+	pcSev2.ActiveInterview = nil
+	pcSev2.JobSearchActive = true
+	pcSev2.JobSearchTargetTrack = "nonexistent_track"
+	pcSev2.JobSearchTargetBranch = modern.BranchManagement
+	pcSev2.JobSearchMonthsActive = 20
+	pcSev2.SeveranceMonthsLeft = 1
+	pcSev2.SeveranceMonthlyAmt = 200_000
+	pcSev2.SeveranceCurrency = "usd"
+	pcSev2.SeverancePayerID = brokeFirm.ID
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcSev2)
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", TrackID: "tech", Rung: 2,
+		Currency: "usd", MonthlySalary: 800_000, BaseMonthlySalary: 800_000, BandwidthCost: 42, Performance: 65,
+	})
+	ws.PendingInterrupts = nil
+	ws.Clock.Tick++
+	if err := sys2.Tick(ctx); err != nil {
+		t.Fatalf("fallback severance + employed search tick: %v", err)
+	}
+	pcSevDone, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pcSevDone.SeveranceMonthsLeft != 0 {
+		t.Fatalf("expected severance finished after final month, got %d", pcSevDone.SeveranceMonthsLeft)
+	}
+}
+
+type mockCareerCatalog struct {
+	items     map[string]kernel.ItemDef
+	resources map[kernel.ResourceID]kernel.ResourceDef
+}
+
+func (m mockCareerCatalog) ItemDef(id string) (kernel.ItemDef, bool) {
+	v, ok := m.items[id]
+	return v, ok
+}
+
+func (m mockCareerCatalog) ResourceDef(id kernel.ResourceID) (kernel.ResourceDef, bool) {
+	v, ok := m.resources[id]
+	return v, ok
+}
+
+func (mockCareerCatalog) Render(_, key string, _ map[string]kernel.ParamValue, _ func(kernel.EntityID) string) string {
+	return key
+}
+
+func (mockCareerCatalog) StatDef(id kernel.StatID) (kernel.StatDef, bool) {
+	return kernel.StatDef{ID: id}, false
+}
+
+func (mockCareerCatalog) SimPackHash() string {
+	return "test"
 }

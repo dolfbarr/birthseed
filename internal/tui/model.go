@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"crypto/rand"
+	"encoding/binary"
 	"fmt"
 	"strings"
 	"time"
@@ -184,6 +186,13 @@ type Model struct {
 	GraphEventScroll   int
 	ShowEndScreen      bool
 	EndHeirCursor      int
+	ShowEducationModal bool
+	EduStep            int
+	EduTierCursor      int
+	EduFacultyCursor   int
+	EduSpecCursor      int
+	EduMinorCursor     int
+	EduUseLoan         bool
 	ShowDiff           bool
 	DiffLatestHeads    bool
 	DiffBranchA        string
@@ -471,6 +480,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if m.ActivePreview != nil || m.PendingCmd != nil {
 		return m.handlePreviewModalKey(key)
 	}
+	if m.ShowEducationModal {
+		return m.handleEducationModalKey(key)
+	}
 	if m.ActiveOppID != "" {
 		return m.handleOppModalKey(key)
 	}
@@ -548,6 +560,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "l":
 		m.ToggleLang()
 	case "v":
+		if m.normalizedView() == viewPeopleWorld && m.ActiveTab == TabSocial {
+			return m.handleSocialKey("v")
+		}
 		m.CycleIconMode()
 		return m, nil
 	case "!":
@@ -762,7 +777,7 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 
 func decisionDurationMonths(cmdType string) int {
 	switch cmdType {
-	case sim.CmdRetire, sim.CmdPassToHeir, sim.CmdSwitchActor:
+	case sim.CmdRetire, sim.CmdPassToHeir, sim.CmdSwitchActor, sim.CmdToggleJobSearch:
 		return 0
 	case sim.CmdRelocate, sim.CmdPromoteAndRelocate, sim.CmdStartBusiness, sim.CmdTakeMortgage, sim.CmdExitBusiness:
 		return 2
@@ -922,8 +937,27 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func nextEntropySeed(cur uint64) uint64 {
+	var buf [8]byte
+	if _, err := rand.Read(buf[:]); err == nil {
+		v := binary.LittleEndian.Uint64(buf[:])
+		if v != 0 && v != cur {
+			return v
+		}
+	}
+	// Deterministic splitmix64 fallback if crypto/rand ever returns cur or 0.
+	z := cur + 0x9e3779b97f4a7c15
+	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+	z = z ^ (z >> 31)
+	if z == 0 || z == cur {
+		return cur + 1
+	}
+	return z
+}
+
 func (m *Model) rerollLaunchSeed() {
-	m.Seed++
+	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, m.Engine.State.Clock.Cadence); err == nil {
 		m.Engine = nextEng
 	}
@@ -1040,31 +1074,6 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *Model) nextEnrollEducationCmd(ch sim.CharacterView) (kernel.CommandEnvelope, bool, string) {
-	ru := m.Lang == "ru"
-	if ch.EnrolledDegree != "" {
-		return kernel.CommandEnvelope{}, false, pickLang(ru, "Already enrolled in an active degree program.", "Вы уже учитесь на дипломной программе.")
-	}
-	var nextDeg string
-	switch {
-	case ch.SchoolStatus == modern.SchoolStatusNotEnrolled:
-		raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"})
-		return kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw}, true, ""
-	case !modern.HasDegree(ch.Degrees, modern.DegreeVocational) && ch.Education < 42:
-		nextDeg = modern.DegreeVocational
-	case !modern.HasDegree(ch.Degrees, modern.DegreeBachelors):
-		nextDeg = modern.DegreeBachelors
-	case !modern.HasDegree(ch.Degrees, modern.DegreeMBA):
-		nextDeg = modern.DegreeMBA
-	case !modern.HasDegree(ch.Degrees, modern.DegreePhD):
-		nextDeg = modern.DegreePhD
-	default:
-		return kernel.CommandEnvelope{}, false, pickLang(ru, "You already hold all available degrees.", "У вас уже есть все доступные дипломы.")
-	}
-	raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: nextDeg})
-	return kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw}, true, ""
-}
-
 func isBloodRelativeRelation(rel string) bool {
 	switch rel {
 	case kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild:
@@ -1094,8 +1103,20 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			}
 			if role.DegreeBlocked {
 				m.StatusMsg = pickLang(m.Lang == "ru",
-					fmt.Sprintf("Requires %s degree.", role.RequiredDegreeText),
+					fmt.Sprintf("Requires %s.", role.RequiredDegreeText),
 					fmt.Sprintf("Требуется диплом: %s.", role.RequiredDegreeText))
+				return m, nil
+			}
+			if role.MajorBlocked {
+				m.StatusMsg = pickLang(m.Lang == "ru",
+					"Requires a degree in the matching regulated faculty.",
+					"Требуется диплом профильного факультета.")
+				return m, nil
+			}
+			if role.LicenseBlocked {
+				m.StatusMsg = pickLang(m.Lang == "ru",
+					"Requires an active local professional license (available in Shop).",
+					"Требуется действующая местная лицензия (доступна в Магазине).")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID, RemoteTier: role.RemoteTier})
@@ -1106,19 +1127,37 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextTier})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
 	case "u":
-		env, ok, msg := m.nextEnrollEducationCmd(ch)
-		if !ok {
-			m.StatusMsg = msg
+		if ch.SchoolStatus == modern.SchoolStatusNotEnrolled {
+			raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw})
+		}
+		if ch.EnrolledDegree != "" {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Already enrolled in an active degree program.", "Вы уже учитесь на дипломной программе.")
 			return m, nil
 		}
-		if prev := m.Engine.Preview(m.Lang, env); !prev.Valid {
-			m.StatusMsg = prev.ErrorText
-			return m, nil
-		}
-		return m, m.queuePreview(env)
+		m.OpenEducationModal()
+		return m, nil
 	case "h":
-		raw, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "job_hunt"})
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: raw})
+		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
+			Active:       !ch.JobSearchActive,
+			TargetTrack:  ch.JobSearchTargetTrack,
+			TargetBranch: ch.JobSearchTargetBranch,
+		})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
+	case "k":
+		nextBranch := modern.BranchIC
+		switch ch.JobSearchTargetBranch {
+		case modern.BranchIC:
+			nextBranch = modern.BranchManagement
+		case modern.BranchManagement:
+			nextBranch = ""
+		}
+		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
+			Active:       true,
+			TargetTrack:  ch.JobSearchTargetTrack,
+			TargetBranch: nextBranch,
+		})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
 	case "b":
 		for _, it := range ch.OwnedItems {
 			if it.DefID == "used_laptop" {
@@ -1244,6 +1283,14 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 			sel := items.Catalog[m.ItemCatalogCursor]
 			if sel.AlreadyOwned {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Already owned: "+sel.Name, "Уже куплено: "+sel.Name)
+				return m, nil
+			}
+			if sel.EligibilityBlocked {
+				if sel.EligibilityReason != "" {
+					m.StatusMsg = sel.EligibilityReason
+				} else {
+					m.StatusMsg = pickLang(m.Lang == "ru", "Prerequisites not met.", "Требования не выполнены.")
+				}
 				return m, nil
 			}
 			if items.CashLocal < sel.PriceLocal {
@@ -1391,7 +1438,7 @@ func (m *Model) previewStartBusiness(sectorID string) tea.Cmd {
 
 func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	soc := m.Engine.QuerySocial(m.Lang)
-	all := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+	all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 	switch key {
 	case "up":
 		if m.SocialCursor > 0 {
@@ -1404,7 +1451,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	case "g", "enter":
 		if m.SocialCursor < len(all) {
 			if !all[m.SocialCursor].Alive {
-				m.StatusMsg = pickLang(m.Lang == "ru", "This person is deceased.", "Этот человек уже ушёл из жизни.")
+				m.StatusMsg = pickLang(m.Lang == "ru", "You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "deepen_bond"})
@@ -1417,7 +1464,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		if m.SocialCursor < len(all) {
 			if !all[m.SocialCursor].Alive {
-				m.StatusMsg = pickLang(m.Lang == "ru", "This person is deceased.", "Этот человек уже ушёл из жизни.")
+				m.StatusMsg = pickLang(m.Lang == "ru", "You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "gift_support"})
@@ -1436,11 +1483,15 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		if m.SocialCursor < len(all) {
 			target := all[m.SocialCursor]
+			if !target.Alive {
+				m.StatusMsg = pickLang(m.Lang == "ru", "You cannot marry someone who has passed away.", "Нельзя вступить в брак с умершим человеком.")
+				return m, nil
+			}
 			if isBloodRelativeRelation(target.Relation) {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Cannot marry a close family member.", "Нельзя вступить в брак с близким родственником.")
 				return m, nil
 			}
-			if !target.Alive || target.AgeYears < 18 {
+			if target.AgeYears < 18 {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living adult contact for marriage.", "Выберите взрослого живого контакта для брака.")
 				return m, nil
 			}
@@ -1867,6 +1918,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ActivePreview != nil {
 		return m.RenderActionPreviewModal(*m.ActivePreview, w, h)
+	}
+	if m.ShowEducationModal {
+		return m.RenderEducationModal(w, h)
 	}
 	if m.ActiveOppID != "" {
 		return m.RenderOpportunityModal(w, h)

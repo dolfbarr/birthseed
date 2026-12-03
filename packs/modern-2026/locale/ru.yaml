@@ -935,3 +935,644 @@ strings:
     text: "Ваши привычки сформировали новое личное качество: {{.Trait}}."
   modern.odds.earned_traits:
     text: "Личные качества и привычки"
+  # --- v0.8.0 Сектора, Степени, Факультеты, Карьеры, Лицензии и Собеседования ---
+  modern.sector.healthcare:
+    text: "Медицина и здравоохранение"
+  modern.sector.legal:
+    text: "Юридические услуги"
+  modern.degree.masters:
+    text: "Магистратура"
+  modern.degree.professional:
+    text: "Специалитет / Проф. степень"
+  modern.item.medical_board_license:
+    text: "Аккредитация врача (Ординатура / MD)"
+  modern.item.bar_exam_license:
+    text: "Статус адвоката (Bar / 2. Staatsexamen)"
+  modern.item.cfa_charter:
+    text: "Сертификат CFA / CPA"
+  modern.item.pe_engineering_license:
+    text: "Аттестация инженера (PE / Meister)"
+  # 8 базовых факультетов и 24 специализации
+  modern.faculty.cs_ict:
+    text: "Компьютерные науки и ИТ"
+  modern.faculty.cs_ict.short:
+    text: "ИТ и КН"
+  modern.spec.software_eng:
+    text: "Программная инженерия"
+  modern.spec.ai_data:
+    text: "ИИ и анализ данных"
+  modern.spec.cybersecurity:
+    text: "Кибербезопасность"
+  modern.faculty.elec_energy_eng:
+    text: "Электротехника, энергетика и системы"
+  modern.faculty.elec_energy_eng.short:
+    text: "Энергетика"
+  modern.spec.power_grids:
+    text: "Энергосети и генерация"
+  modern.spec.aerospace_defense:
+    text: "Аэрокосмос и оборона"
+  modern.spec.robotics_ee:
+    text: "Электроника и робототехника"
+  modern.faculty.medicine_clinical:
+    text: "Медицина и клиническая хирургия"
+  modern.faculty.medicine_clinical.short:
+    text: "Медицина"
+  modern.spec.general_med:
+    text: "Терапия и общая медицина"
+  modern.spec.surgery:
+    text: "Клиническая хирургия"
+  modern.spec.neuro_cardio:
+    text: "Кардиология и неврология"
+  modern.faculty.law_jurisprudence:
+    text: "Право и юриспруденция"
+  modern.faculty.law_jurisprudence.short:
+    text: "Право"
+  modern.spec.corporate_ma:
+    text: "Корпоративное право и M&A"
+  modern.spec.litigation:
+    text: "Судебная практика и защита"
+  modern.spec.intl_tax_law:
+    text: "Международное и налоговое право"
+  modern.faculty.economics_finance:
+    text: "Экономика и финансы"
+  modern.faculty.economics_finance.short:
+    text: "Экон. и фин."
+  modern.spec.quant_finance:
+    text: "Квантовые финансы"
+  modern.spec.corp_accounting:
+    text: "Корп. финансы и аудит"
+  modern.spec.macroeconomics:
+    text: "Макроэкономика и банки"
+  modern.faculty.natural_sciences:
+    text: "Естественные науки и математика"
+  modern.faculty.natural_sciences.short:
+    text: "Науки"
+  modern.spec.physics_math:
+    text: "Физика и математика"
+  modern.spec.chem_materials:
+    text: "Химия и материалы"
+  modern.spec.molecular_bio:
+    text: "Молекулярная биология"
+  modern.faculty.arts_media_journalism:
+    text: "Искусство, медиа и журналистика"
+  modern.faculty.arts_media_journalism.short:
+    text: "Медиа"
+  modern.spec.journalism:
+    text: "Журналистика"
+  modern.spec.brand_media:
+    text: "Цифровые медиа и бренд"
+  modern.spec.film_creative:
+    text: "Кино и креатив"
+  modern.faculty.applied_trades:
+    text: "Прикладные профессии и технологии"
+  modern.faculty.applied_trades.short:
+    text: "Тех. ремесло"
+  modern.spec.elec_hvac:
+    text: "Электрика и климат-системы"
+  modern.spec.industrial_cnc:
+    text: "Механика и станки ЧПУ"
+  modern.spec.it_field_ops:
+    text: "Сети и телеком-монтаж"
+  # Национальные системы степеней (ISCED 2011)
+  modern.natdeg.usa.vocational:
+    text: "Диплом Associate / Проф. сертификат"
+  modern.natdeg.usa.vocational.short:
+    text: "Associate"
+  modern.natdeg.usa.bachelors:
+    text: "Бакалавриат США (BA / BS)"
+  modern.natdeg.usa.bachelors.short:
+    text: "BA / BS"
+  modern.natdeg.usa.masters:
+    text: "Магистратура США (MA / MS)"
+  modern.natdeg.usa.masters.short:
+    text: "MA / MS"
+  modern.natdeg.usa.mba:
+    text: "MBA"
+  modern.natdeg.usa.mba.short:
+    text: "MBA"
+  modern.natdeg.usa.prof_med:
+    text: "Доктор медицины (MD)"
+  modern.natdeg.usa.prof_med.short:
+    text: "MD"
+  modern.natdeg.usa.prof_law:
+    text: "Доктор права (JD)"
+  modern.natdeg.usa.prof_law.short:
+    text: "JD"
+  modern.natdeg.usa.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.usa.phd.short:
+    text: "PhD"
+  modern.natdeg.deu.vocational:
+    text: "Аусбильдунг (дуальное СПО)"
+  modern.natdeg.deu.vocational.short:
+    text: "Ausbildung"
+  modern.natdeg.deu.bachelors:
+    text: "Бакалавр (180 ECTS)"
+  modern.natdeg.deu.bachelors.short:
+    text: "Bachelor"
+  modern.natdeg.deu.masters:
+    text: "Магистр / Диплом"
+  modern.natdeg.deu.masters.short:
+    text: "Master"
+  modern.natdeg.deu.mba:
+    text: "Магистр MBA"
+  modern.natdeg.deu.mba.short:
+    text: "MBA"
+  modern.natdeg.deu.professional:
+    text: "Госэкзамен (Staatsexamen)"
+  modern.natdeg.deu.professional.short:
+    text: "Staatsexamen"
+  modern.natdeg.deu.phd:
+    text: "Доктор наук (Doktor)"
+  modern.natdeg.deu.phd.short:
+    text: "Doktor"
+  modern.natdeg.deu.meister:
+    text: "Мастер / Техник (Meister)"
+  modern.natdeg.deu.meister.short:
+    text: "Meister"
+  modern.natdeg.rus.vocational:
+    text: "Колледж / Техникум (СПО)"
+  modern.natdeg.rus.vocational.short:
+    text: "Колледж"
+  modern.natdeg.rus.bachelors:
+    text: "Бакалавриат"
+  modern.natdeg.rus.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.rus.masters:
+    text: "Магистратура"
+  modern.natdeg.rus.masters.short:
+    text: "Магистр"
+  modern.natdeg.rus.mba:
+    text: "MBA / Магистр менеджмента"
+  modern.natdeg.rus.mba.short:
+    text: "MBA"
+  modern.natdeg.rus.professional:
+    text: "Специалитет"
+  modern.natdeg.rus.professional.short:
+    text: "Специалитет"
+  modern.natdeg.rus.phd:
+    text: "Аспирантура (Кандидат наук)"
+  modern.natdeg.rus.phd.short:
+    text: "Аспирантура"
+  modern.natdeg.jpn.vocational:
+    text: "Сэммонси / Мл. колледж"
+  modern.natdeg.jpn.vocational.short:
+    text: "Сэммонси"
+  modern.natdeg.jpn.bachelors:
+    text: "Гакуси (бакалавр)"
+  modern.natdeg.jpn.bachelors.short:
+    text: "Гакуси"
+  modern.natdeg.jpn.masters:
+    text: "Сюси (магистр)"
+  modern.natdeg.jpn.masters.short:
+    text: "Сюси"
+  modern.natdeg.jpn.mba:
+    text: "MBA"
+  modern.natdeg.jpn.mba.short:
+    text: "MBA"
+  modern.natdeg.jpn.prof_med:
+    text: "Игакуси (6 л. медицина)"
+  modern.natdeg.jpn.prof_med.short:
+    text: "Игакуси"
+  modern.natdeg.jpn.prof_law:
+    text: "Школа права (JD)"
+  modern.natdeg.jpn.prof_law.short:
+    text: "Право JD"
+  modern.natdeg.jpn.phd:
+    text: "Хакуси (доктор наук)"
+  modern.natdeg.jpn.phd.short:
+    text: "Хакуси"
+  modern.natdeg.sgp.vocational:
+    text: "Политехнический диплом"
+  modern.natdeg.sgp.vocational.short:
+    text: "Политех"
+  modern.natdeg.sgp.bachelors:
+    text: "Бакалавр с отличием"
+  modern.natdeg.sgp.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.sgp.masters:
+    text: "Магистратура"
+  modern.natdeg.sgp.masters.short:
+    text: "Магистр"
+  modern.natdeg.sgp.mba:
+    text: "MBA"
+  modern.natdeg.sgp.mba.short:
+    text: "MBA"
+  modern.natdeg.sgp.prof_med:
+    text: "Врач (MBBS)"
+  modern.natdeg.sgp.prof_med.short:
+    text: "MBBS"
+  modern.natdeg.sgp.prof_law:
+    text: "Юрист (LL.B.)"
+  modern.natdeg.sgp.prof_law.short:
+    text: "LL.B."
+  modern.natdeg.sgp.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.sgp.phd.short:
+    text: "PhD"
+  modern.natdeg.tur.vocational:
+    text: "Ён-лисанс (колледж)"
+  modern.natdeg.tur.vocational.short:
+    text: "Ён-лисанс"
+  modern.natdeg.tur.bachelors:
+    text: "Лисанс (бакалавриат)"
+  modern.natdeg.tur.bachelors.short:
+    text: "Лисанс"
+  modern.natdeg.tur.masters:
+    text: "Магистратура (Yüksek Lisans)"
+  modern.natdeg.tur.masters.short:
+    text: "Yüksek Lisans"
+  modern.natdeg.tur.mba:
+    text: "MBA"
+  modern.natdeg.tur.mba.short:
+    text: "MBA"
+  modern.natdeg.tur.prof_med:
+    text: "Диплом врача (Tıp)"
+  modern.natdeg.tur.prof_med.short:
+    text: "Врач Tıp"
+  modern.natdeg.tur.prof_law:
+    text: "Диплом юриста (Hukuk)"
+  modern.natdeg.tur.prof_law.short:
+    text: "Юрист Hukuk"
+  modern.natdeg.tur.phd:
+    text: "Докторантура (Doktora)"
+  modern.natdeg.tur.phd.short:
+    text: "Doktora"
+  modern.natdeg.nga.vocational:
+    text: "Диплом политехникума (ND / HND)"
+  modern.natdeg.nga.vocational.short:
+    text: "ND / HND"
+  modern.natdeg.nga.bachelors:
+    text: "Бакалавриат"
+  modern.natdeg.nga.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.nga.masters:
+    text: "Магистратура"
+  modern.natdeg.nga.masters.short:
+    text: "Магистр"
+  modern.natdeg.nga.mba:
+    text: "MBA"
+  modern.natdeg.nga.mba.short:
+    text: "MBA"
+  modern.natdeg.nga.prof_med:
+    text: "Врач (MBBS)"
+  modern.natdeg.nga.prof_med.short:
+    text: "MBBS"
+  modern.natdeg.nga.prof_law:
+    text: "Юрист (LL.B. / BL)"
+  modern.natdeg.nga.prof_law.short:
+    text: "LL.B. / BL"
+  modern.natdeg.nga.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.nga.phd.short:
+    text: "PhD"
+  modern.natdeg.bologna_eu.vocational:
+    text: "Проф. диплом (ЕС)"
+  modern.natdeg.bologna_eu.vocational.short:
+    text: "VET"
+  modern.natdeg.bologna_eu.bachelors:
+    text: "Бакалавр (Болонский)"
+  modern.natdeg.bologna_eu.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.bologna_eu.masters:
+    text: "Магистр (Болонский)"
+  modern.natdeg.bologna_eu.masters.short:
+    text: "Магистр"
+  modern.natdeg.bologna_eu.mba:
+    text: "MBA"
+  modern.natdeg.bologna_eu.mba.short:
+    text: "MBA"
+  modern.natdeg.bologna_eu.professional:
+    text: "Госэкзамен (длинный цикл)"
+  modern.natdeg.bologna_eu.professional.short:
+    text: "Госэкзамен"
+  modern.natdeg.bologna_eu.phd:
+    text: "Доктор наук (Dr.)"
+  modern.natdeg.bologna_eu.phd.short:
+    text: "Dr."
+  modern.natdeg.cis.vocational:
+    text: "Колледж (СПО)"
+  modern.natdeg.cis.vocational.short:
+    text: "СПО"
+  modern.natdeg.cis.bachelors:
+    text: "Бакалавриат"
+  modern.natdeg.cis.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.cis.masters:
+    text: "Магистратура"
+  modern.natdeg.cis.masters.short:
+    text: "Магистр"
+  modern.natdeg.cis.mba:
+    text: "MBA"
+  modern.natdeg.cis.mba.short:
+    text: "MBA"
+  modern.natdeg.cis.professional:
+    text: "Специалитет"
+  modern.natdeg.cis.professional.short:
+    text: "Специалитет"
+  modern.natdeg.cis.phd:
+    text: "Аспирантура (Канд. наук)"
+  modern.natdeg.cis.phd.short:
+    text: "Канд. наук"
+  modern.natdeg.commonwealth.vocational:
+    text: "Высший диплом (HND)"
+  modern.natdeg.commonwealth.vocational.short:
+    text: "HND"
+  modern.natdeg.commonwealth.bachelors:
+    text: "Бакалавр с отличием"
+  modern.natdeg.commonwealth.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.commonwealth.masters:
+    text: "Магистратура"
+  modern.natdeg.commonwealth.masters.short:
+    text: "Магистр"
+  modern.natdeg.commonwealth.mba:
+    text: "MBA"
+  modern.natdeg.commonwealth.mba.short:
+    text: "MBA"
+  modern.natdeg.commonwealth.prof_med:
+    text: "Врач (MBBS)"
+  modern.natdeg.commonwealth.prof_med.short:
+    text: "MBBS"
+  modern.natdeg.commonwealth.prof_law:
+    text: "Юрист (LL.B.)"
+  modern.natdeg.commonwealth.prof_law.short:
+    text: "LL.B."
+  modern.natdeg.commonwealth.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.commonwealth.phd.short:
+    text: "PhD"
+  modern.natdeg.north_america.vocational:
+    text: "Колледж (Associate)"
+  modern.natdeg.north_america.vocational.short:
+    text: "Associate"
+  modern.natdeg.north_america.bachelors:
+    text: "Бакалавриат"
+  modern.natdeg.north_america.bachelors.short:
+    text: "BA / BS"
+  modern.natdeg.north_america.masters:
+    text: "Магистратура"
+  modern.natdeg.north_america.masters.short:
+    text: "MA / MS"
+  modern.natdeg.north_america.mba:
+    text: "MBA"
+  modern.natdeg.north_america.mba.short:
+    text: "MBA"
+  modern.natdeg.north_america.prof_med:
+    text: "Доктор медицины (MD)"
+  modern.natdeg.north_america.prof_med.short:
+    text: "MD"
+  modern.natdeg.north_america.prof_law:
+    text: "Доктор права (JD)"
+  modern.natdeg.north_america.prof_law.short:
+    text: "JD"
+  modern.natdeg.north_america.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.north_america.phd.short:
+    text: "PhD"
+  modern.natdeg.global.vocational:
+    text: "Проф. диплом"
+  modern.natdeg.global.vocational.short:
+    text: "Проф. диплом"
+  modern.natdeg.global.bachelors:
+    text: "Бакалавриат"
+  modern.natdeg.global.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.global.masters:
+    text: "Магистратура"
+  modern.natdeg.global.masters.short:
+    text: "Магистр"
+  modern.natdeg.global.mba:
+    text: "MBA"
+  modern.natdeg.global.mba.short:
+    text: "MBA"
+  modern.natdeg.global.professional:
+    text: "Проф. степень"
+  modern.natdeg.global.professional.short:
+    text: "Проф. степень"
+  modern.natdeg.global.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.global.phd.short:
+    text: "PhD"
+  # Ветви карьеры и грейды
+  modern.branch.core:
+    text: "База"
+  modern.branch.ic:
+    text: "Спец."
+  modern.branch.management:
+    text: "Упр."
+  modern.grade.entry:
+    text: "Стажёр"
+  modern.grade.apprentice:
+    text: "Подмастерье"
+  modern.grade.junior:
+    text: "Младший"
+  modern.grade.middle:
+    text: "Специалист"
+  modern.grade.resident:
+    text: "Ординатор"
+  modern.grade.senior:
+    text: "Старший"
+  modern.grade.staff:
+    text: "Ведущий"
+  modern.grade.principal:
+    text: "Главный"
+  modern.grade.fellow:
+    text: "Академик"
+  modern.grade.team_lead:
+    text: "Тимлид"
+  modern.grade.manager:
+    text: "Менеджер"
+  modern.grade.director:
+    text: "Директор"
+  modern.grade.vp:
+    text: "Вице-президент"
+  modern.grade.partner:
+    text: "Партнёр"
+  modern.grade.chief:
+    text: "Главврач / C-Level"
+  # Новые должности v0.8.0
+  modern.career.senior_software_engineer:
+    text: "Старший инженер-программист"
+  modern.career.tech_team_lead:
+    text: "Тимлид разработки"
+  modern.career.engineering_manager:
+    text: "Руководитель разработки (EM)"
+  modern.career.director_of_engineering:
+    text: "Директор по разработке"
+  modern.career.vp_of_engineering:
+    text: "Вице-президент по инженерии"
+  modern.career.senior_quant_analyst:
+    text: "Старший квантовый аналитик"
+  modern.career.principal_strategist:
+    text: "Главный инвестиционный стратег"
+  modern.career.finance_manager:
+    text: "Менеджер корпоративных финансов"
+  modern.career.clinical_nurse:
+    text: "Медицинская сестра / Медбрат"
+  modern.career.senior_clinical_nurse:
+    text: "Старшая медсестра / Медбрат"
+  modern.career.medical_resident:
+    text: "Врач-ординатор"
+  modern.career.attending_physician:
+    text: "Врач-специалист"
+  modern.career.senior_surgeon:
+    text: "Ведущий врач-хирург / Консультант"
+  modern.career.chief_clinical_specialist:
+    text: "Главный профильный специалист"
+  modern.career.medical_dept_head:
+    text: "Заведующий отделением"
+  modern.career.chief_medical_officer:
+    text: "Главный врач (CMO)"
+  modern.career.paralegal_specialist:
+    text: "Помощник юриста"
+  modern.career.junior_legal_associate:
+    text: "Младший юрист"
+  modern.career.legal_associate:
+    text: "Юрист / Адвокат"
+  modern.career.senior_litigation_counsel:
+    text: "Старший судебный адвокат"
+  modern.career.principal_counsel:
+    text: "Главный советник по праву"
+  modern.career.legal_practice_lead:
+    text: "Руководитель юр. практики"
+  modern.career.managing_law_partner:
+    text: "Управляющий партнёр юрфирмы"
+  modern.career.research_associate:
+    text: "Научный сотрудник"
+  modern.career.senior_research_scientist:
+    text: "Ведущий научный сотрудник"
+  modern.career.distinguished_fellow:
+    text: "Главный научный сотрудник"
+  modern.career.senior_grid_engineer:
+    text: "Главный инженер энергосетей"
+  modern.career.marketing_specialist:
+    text: "Бренд- и медиа-стратег"
+  modern.career.principal_creative_director:
+    text: "Главный бренд-директор (Спец.)"
+  modern.career.senior_valuation_specialist:
+    text: "Ведущий оценщик недвижимости"
+  modern.career.defense_program_director:
+    text: "Директор оборонных программ"
+  # Собеседования, развилка повышения и уведомление о сокращении
+  modern.story.interview_screen.title:
+    text: "Звонок рекрутера: {{.Role}}"
+  modern.story.interview_screen.body:
+    text: "Рекрутер приглашает на позицию {{.Badge}} {{.Role}} в {{.City}} ({{.Remote}}), ориентир {{.Salary}}/мес. Как подготовиться к основному интервью?"
+  modern.story.interview_screen.choice_prepare:
+    text: "Усиленно подготовиться (+12% шанс на интервью, +6 стресс)"
+  modern.story.interview_screen.choice_wing:
+    text: "Пройти на текущем опыте (+2 стресс)"
+  modern.story.interview_screen.choice_decline:
+    text: "Отказаться (продолжить поиск, пауза 2 мес.)"
+  modern.story.interview_panel.title:
+    text: "Основное интервью: {{.Role}}"
+  modern.story.interview_panel.body:
+    text: "Вы на собеседовании на позицию {{.Badge}} {{.Role}} в {{.City}} ({{.Salary}}/мес.). Выберите стратегию:"
+  modern.story.interview_panel.choice_deep_dive:
+    text: "Глубокий технический разбор (+8% Спец./ИНТ, +5 стресс)"
+  modern.story.interview_panel.choice_leadership:
+    text: "Акцент на лидерстве и стратегии (+8% Упр./ХАР, +4 стресс)"
+  modern.story.interview_panel.choice_steady:
+    text: "Спокойный классический разбор (низкая нагрузка, +2 стресс)"
+  modern.story.interview_offer.title:
+    text: "Оффер: {{.Role}}"
+  modern.story.interview_offer.body:
+    text: "Собеседование пройдено! Предложение на {{.Badge}} {{.Role}} в {{.City}} ({{.Remote}}) — {{.Salary}}/мес."
+  modern.story.interview_offer.choice_accept:
+    text: "Принять оффер ({{.Salary}}/мес.)"
+  modern.story.interview_offer.choice_negotiate:
+    text: "Торговаться за +12% к окладу (риск отказа или отзыва)"
+  modern.story.interview_offer.choice_decline:
+    text: "Отклонить оффер (+1 Репутация, продолжить поиск)"
+  modern.story.promo_fork.title:
+    text: "Карьерная развилка: повышение"
+  modern.story.promo_fork.body:
+    text: "Ваши результаты заслужили повышение! Выберите специализацию или управление:"
+  modern.story.promo_fork.choice_ic:
+    text: "Ветка специалиста (Спец.): {{.ICRole}} ({{.ICSalary}}/мес.)"
+  modern.story.promo_fork.choice_mgmt:
+    text: "Управленческая ветка (Упр.): {{.MgmtRole}} ({{.MgmtSalary}}/мес.)"
+  modern.story.promo_fork.choice_stay:
+    text: "Остаться на позиции с прибавкой +7% (-3 стресс)"
+  modern.story.layoff_notice.title:
+    text: "Уведомление о сокращении"
+  modern.story.layoff_notice.body:
+    text: "Работодатель сокращает вашу позицию ({{.Role}}). Положенный пакет: {{.Months}} мес. по {{.Monthly}}/мес."
+  modern.story.layoff_notice.body_bankrupt:
+    text: "Работодатель обанкротился, ваша позиция ({{.Role}}) закрыта. Пособие: {{.Months}} мес. по {{.Monthly}}/мес."
+  modern.story.layoff_notice.choice_severance:
+    text: "Принять выходной пакет и включить поиск работы (+8 стресс)"
+  modern.story.layoff_notice.choice_lump_sum:
+    text: "Забрать 85% единовременно и искать работу (+9 стресс)"
+  modern.story.layoff_notice.choice_transfer:
+    text: "Договориться о внутреннем переводе или доп. выплате"
+  modern.story.layoff_notice.choice_recovery:
+    text: "Взять оплачиваемый отдых на пособии (Фокус: Отдых, +3 стресс)"
+  # Хроника, факторы шансов и дельты v0.8.0
+  modern.chron.job_search_on:
+    text: "Включён активный поиск работы (рекрутеры будут присылать приглашения)."
+  modern.chron.job_search_off:
+    text: "Активный поиск работы приостановлен."
+  modern.chron.interview_passed:
+    text: "Собеседование на {{.Role}} пройдено — получен официальный оффер!"
+  modern.chron.interview_failed:
+    text: "Не удалось пройти интервью на {{.Role}} (+1 Образование; поиск продолжается)."
+  modern.chron.interview_declined:
+    text: "Вы отказались от интервью на позицию {{.Role}}."
+  modern.chron.offer_negotiated_win:
+    text: "Успешный торг (+12% к окладу)! Подписан контракт: {{.Role}} ({{.Remote}})."
+  modern.chron.offer_negotiated_hold:
+    text: "Работодатель оставил базовую ставку; подписан контракт: {{.Role}} ({{.Remote}})."
+  modern.chron.offer_rescinded:
+    text: "Переговоры сорвались — оффер на {{.Role}} отозван."
+  modern.chron.promo_fork_stay:
+    text: "Вы остались на текущей позиции с прибавкой +7%."
+  modern.chron.layoff_severance:
+    text: "Уход с позиции {{.Role}} с выплатой на {{.Months}} мес.; включён поиск работы."
+  modern.chron.layoff_lump_sum:
+    text: "Получена единовременная компенсация при уходе с {{.Role}}; включён поиск работы."
+  modern.chron.layoff_transfer_saved:
+    text: "Удалось договориться о внутреннем переводе (-10% к окладу), позиция {{.Role}} сохранена."
+  modern.chron.layoff_transfer_extra:
+    text: "Перевод не состоялся, но удалось выбить +2 доп. месяца выходного пособия."
+  modern.chron.layoff_recovery:
+    text: "Уход с {{.Role}} с пособием на {{.Months}} мес. на отдых и восстановление."
+  modern.chron.license_passed:
+    text: "Экзамен сдан успешно — получено: {{.Item}}!"
+  modern.chron.license_failed:
+    text: "Экзамен на {{.Item}} не сдан (+2 Образование, +6 Стресс; пересдача через 3 мес.)."
+  modern.chron.license_recertified:
+    text: "Пройдена локальная переаттестация {{.Item}} в стране {{.Country}}."
+  modern.chron.student_loan_started:
+    text: "Началось погашение образовательного кредита ({{.Degree}}): {{.Monthly}}/мес. на 10 лет."
+  modern.odds.major_match:
+    text: "Совпадение факультета"
+  modern.odds.minor_match:
+    text: "Совпадение доп. специализации (Minor)"
+  modern.odds.spec_match:
+    text: "Профильная специализация"
+  modern.odds.cred_match:
+    text: "Профессиональная лицензия / сертификат"
+  modern.odds.secondary_track:
+    text: "Школьный профиль"
+  modern.odds.selectivity:
+    text: "Конкурс на факультет"
+  modern.odds.exam_prep:
+    text: "Подготовка к интервью"
+  modern.odds.pitch_style:
+    text: "Стратегия собеседования"
+  modern.delta.job_search:
+    text: "Поиск работы"
+  modern.delta.student_loan:
+    text: "Учебный кредит"
+  modern.delta.license_exam:
+    text: "Экзамен на лицензию"
+  modern.delta.interview:
+    text: "Собеседование"
+  modern.delta.per_month:
+    text: "{{.Amount}}/мес."
+  modern.delta.no_offer:
+    text: "Без оффера"
+  modern.delta.interview_failed:
+    text: "Отказ на собеседовании (+1 Образование)"

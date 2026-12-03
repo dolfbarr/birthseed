@@ -350,7 +350,7 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 	}
 
 	soc := m.Engine.QuerySocial(m.Lang)
-	allPeople := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+	allPeople := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 	if len(allPeople) > 0 {
 		idx := minInt(maxInt(m.SocialCursor, 0), len(allPeople)-1)
 		p := allPeople[idx]
@@ -469,9 +469,11 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 		kw    string
 		short string
 	}{
-		{modern.DegreeVocational, "Apply: Vocational Diploma (1y)", "Поступить: Проф. диплом (1 г.)", "vocational college trade diploma колледж диплом ремесло", ""},
-		{modern.DegreeBachelors, "Apply: Bachelor's Degree (3y)", "Поступить: Бакалавриат (3 г.)", "bachelors university degree college бакалавриат университет вуз", "[U]"},
+		{modern.DegreeVocational, "Apply: Vocational Diploma (2y)", "Поступить: Проф. диплом / СПО (2 г.)", "vocational college trade diploma колледж диплом ремесло", ""},
+		{modern.DegreeBachelors, "Apply: Bachelor's Degree (3-4y)", "Поступить: Бакалавриат (3-4 г.)", "bachelors university degree college бакалавриат университет вуз", "[U]"},
+		{modern.DegreeMasters, "Apply: Master's Degree (2y)", "Поступить: Магистратура (2 г.)", "masters degree msc ma graduate магистратура магистр", ""},
 		{modern.DegreeMBA, "Apply: MBA Program (2y)", "Поступить: Программа MBA (2 г.)", "mba business school finance management мба бизнес школа", ""},
+		{modern.DegreeProfessional, "Apply: Professional Degree (MD / JD / Specialist)", "Поступить: Специалитет / MD / JD / Staatsexamen", "professional md jd medicine law specialist специалитет медицина право", ""},
 		{modern.DegreePhD, "Apply: PhD Doctorate (4y — Scientist Track)", "Поступить: Аспирантура PhD (4 г. — наука)", "phd doctorate scientist research lab аспирантура наука учёный", ""},
 	} {
 		rawDeg, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: deg.tier})
@@ -484,13 +486,22 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 			Preview:  &envDeg,
 		})
 	}
+	rawToggleJS, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: !ch.JobSearchActive, TargetTrack: ch.JobSearchTargetTrack, TargetBranch: ch.JobSearchTargetBranch})
+	envToggleJS := kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: rawToggleJS}
+	items = append(items, PaletteItem{
+		ID: "toggle_job_search", Category: pick("Career", "Карьера"),
+		Title:    pick("Toggle Active Job Search (Monthly Interviews)", "Переключить активный поиск работы (интервью)"),
+		Keywords: "job search toggle interview recruiter active поиск работы собеседование рекрутер",
+		Shortcut: "[H]",
+		Preview:  &envToggleJS,
+	})
 	rawHunt, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "job_hunt"})
 	envHunt := kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: rawHunt}
 	items = append(items, PaletteItem{
 		ID: "campaign_job_hunt", Category: pick("Career", "Карьера"),
 		Title:    pick("Run Job Hunt Campaign (Likely / Stretch / Dream)", "Запустить кампанию поиска работы (3 уровня)"),
 		Keywords: "job hunt career campaign headhunter likely stretch dream работа поиск карьера хедхантер",
-		Shortcut: "[H]",
+		Shortcut: "",
 		Preview:  &envHunt,
 	})
 	rawPitch, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "venture_pitch"})

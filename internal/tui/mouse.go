@@ -110,7 +110,7 @@ func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
 		}
 	case TabSocial:
 		soc := m.Engine.QuerySocial(m.Lang)
-		total := len(soc.Contacts) + len(soc.Peers)
+		total := len(soc.Contacts) + len(soc.Peers) + len(soc.Memorial)
 		m.SocialCursor = clampInt(m.SocialCursor+delta, 0, maxInt(total-1, 0))
 	case TabWorld:
 		w := m.Engine.QueryWorld(m.Lang)

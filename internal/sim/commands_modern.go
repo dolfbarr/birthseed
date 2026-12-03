@@ -46,8 +46,24 @@ func (e *Engine) registerModernCommands() {
 }
 
 func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choiceID string) {
-	if storyletID == legal.StoryletTaxEnforcement {
+	switch storyletID {
+	case legal.StoryletTaxEnforcement:
 		e.resolveTaxEnforcementChoice(ctx, choiceID)
+		return
+	case modern.StoryletJobInterviewScreen:
+		e.resolveJobInterviewScreen(ctx, choiceID)
+		return
+	case modern.StoryletJobInterviewPanel:
+		e.resolveJobInterviewPanel(ctx, choiceID)
+		return
+	case modern.StoryletJobInterviewOffer:
+		e.resolveJobInterviewOffer(ctx, choiceID)
+		return
+	case modern.StoryletCareerPromoFork:
+		e.resolveCareerPromoFork(ctx, choiceID)
+		return
+	case modern.StoryletCareerLayoffNotice:
+		e.resolveCareerLayoffNotice(ctx, choiceID)
 		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
@@ -613,8 +629,12 @@ type buyItemPlan struct {
 	PriceLocal    kernel.Amount
 	UpkeepLocal   kernel.Amount
 	Currency      kernel.ResourceID
+	CountryISO3   string
 	HouseholdPool kernel.EntityID
 	DepthUSD      kernel.Amount
+	IsExam        bool
+	NeedsRecert   bool
+	FinalOdds     float64
 }
 
 type buyItemHandler struct{ eng *Engine }
@@ -628,15 +648,22 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown item %q", ErrInvalidCommand, p.ItemDefID)
 	}
-	actor, _, city, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	elig := h.eng.evaluateItemEligibility(state, actor, pc, cc, def)
+	if !elig.Eligible {
+		return ActionPlan{}, fmt.Errorf("%w: %s", ErrInvalidCommand, elig.RawErr)
 	}
 	fx := state.Ledger.FXRates[cc.Currency]
 	if fx <= 0 {
 		fx = 1.0
 	}
 	priceLocal := kernel.Amount(math.Round(float64(def.BasePrice) * fx))
+	if elig.NeedsRecert {
+		priceLocal = kernel.Amount(math.Round(float64(priceLocal) * 0.35))
+	}
 	if priceLocal < 100 {
 		priceLocal = 100
 	}
@@ -647,6 +674,61 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	sym := h.eng.currencySymbol(cc.Currency)
 	itemNameRef := kernel.NewTextRef(def.NameKey, nil)
 	itemName := h.eng.RenderTextRef("en", itemNameRef)
+
+	isExam := def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
+	if isExam {
+		odds := h.eng.computeCredentialExamOdds(state, actor, pc, def)
+		dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
+		for _, f := range odds.Factors {
+			dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
+				Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
+				Delta:  f.Delta,
+			})
+		}
+		return ActionPlan{
+			CommandType: CmdBuyItem,
+			GuaranteedDeltas: []PlanDelta{{
+				Label:    kernel.NewTextRef("modern.delta.license_exam", nil),
+				Before:   "—",
+				After:    itemName,
+				AfterRef: &itemNameRef,
+				Delta:    "-" + FormatHumanMoney(priceLocal, sym),
+			}},
+			Odds: &wire.OddsBreakdownDTO{
+				BaseRate:      odds.BaseRate,
+				Factors:       dtoFactors,
+				FinalOdds:     odds.FinalOdds,
+				Deterministic: false,
+			},
+			OnSuccess: []PlanDelta{{
+				Label:    kernel.NewTextRef("modern.delta.item", nil),
+				Before:   "—",
+				After:    itemName,
+				AfterRef: &itemNameRef,
+				Delta:    "Passed licensing exam",
+			}},
+			OnFailure: []PlanDelta{{
+				Label:  kernel.NewTextRef("modern.delta.license_exam", nil),
+				Before: "—",
+				After:  "Retake in 3 months",
+				Delta:  "+6 Stress, +2 Education (fee non-refundable)",
+			}},
+			InternalData: buyItemPlan{
+				ActorID:       actor.ID,
+				ItemDef:       def,
+				PriceLocal:    priceLocal,
+				UpkeepLocal:   upkeepLocal,
+				Currency:      cc.Currency,
+				CountryISO3:   cc.ISO3,
+				HouseholdPool: cc.HouseholdPoolID,
+				DepthUSD:      city.MonthlyDepthUSD,
+				IsExam:        true,
+				NeedsRecert:   elig.NeedsRecert,
+				FinalOdds:     odds.FinalOdds,
+			},
+		}, nil
+	}
+
 	return ActionPlan{
 		CommandType: CmdBuyItem,
 		GuaranteedDeltas: []PlanDelta{{
@@ -663,8 +745,12 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			PriceLocal:    priceLocal,
 			UpkeepLocal:   upkeepLocal,
 			Currency:      cc.Currency,
+			CountryISO3:   cc.ISO3,
 			HouseholdPool: cc.HouseholdPoolID,
 			DepthUSD:      city.MonthlyDepthUSD,
+			IsExam:        false,
+			NeedsRecert:   elig.NeedsRecert,
+			FinalOdds:     1.0,
 		},
 	}, nil
 }
@@ -675,6 +761,7 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		return fmt.Errorf("%w: invalid buy_item plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
 	depth := p.DepthUSD
 	if depth <= 0 {
 		depth = 1_000_000_000
@@ -682,6 +769,37 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HouseholdPool, p.Currency, p.Currency, p.PriceLocal, depth, "item:buy"); err != nil {
 		return err
 	}
+	if p.IsExam && ws.RNG.Float64() >= p.FinalOdds {
+		// Failed licensing exam: fee retained, +6 Stress, +2 Education, 3-month retake cooldown.
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
+		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC {
+			if pc.LicenseRetakeCooldown == nil {
+				pc.LicenseRetakeCooldown = make(map[string]kernel.Tick)
+			}
+			pc.LicenseRetakeCooldown[p.ItemDef.ID] = ws.Clock.Tick + 3
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.license_failed", map[string]kernel.ParamValue{
+			"Item": kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
+		}), nil)
+		return nil
+	}
+
+	if p.NeedsRecert {
+		if existingEnt, existingIC, has := h.eng.findOwnedItemByDef(ws, p.ActorID, p.ItemDef.ID); has {
+			existingIC.JurisdictionISO3 = p.CountryISO3
+			if err := kernel.SetComponent(existingEnt, ctx.Components, modern.CompItem, existingIC); err != nil {
+				return err
+			}
+			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.license_recertified", map[string]kernel.ParamValue{
+				"Item":    kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
+				"Country": kernel.StrParam(p.CountryISO3),
+			}), nil)
+			return nil
+		}
+	}
+
 	itemEnt := ws.Entities.Add(kernel.Entity{
 		Kind:      kernel.KindItem,
 		DefID:     p.ItemDef.ID,
@@ -690,15 +808,24 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		Alive:     true,
 	})
 	if err := kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, modern.ItemComponent{
-		DefID:         p.ItemDef.ID,
-		Currency:      p.Currency,
-		PurchasePrice: p.PriceLocal,
-		UpkeepMonthly: p.UpkeepLocal,
-		Liquidity:     p.ItemDef.Liquidity,
+		DefID:            p.ItemDef.ID,
+		Currency:         p.Currency,
+		PurchasePrice:    p.PriceLocal,
+		UpkeepMonthly:    p.UpkeepLocal,
+		Liquidity:        p.ItemDef.Liquidity,
+		JurisdictionISO3: p.CountryISO3,
 	}); err != nil {
 		return err
 	}
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: itemEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	if actor.Tags == nil {
+		actor.Tags = make(map[string]bool)
+	}
+	for _, t := range p.ItemDef.GrantedTags {
+		if !p.ItemDef.JurisdictionScoped {
+			actor.Tags[t] = true
+		}
+	}
 	tag := fmt.Sprintf("item:%d", itemEnt.ID)
 	for i, m := range p.ItemDef.GrantedModifiers {
 		_ = ws.Modifiers.Add(kernel.Modifier{
@@ -711,9 +838,15 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 			SourceTag: tag,
 		})
 	}
-	ctx.RecordChronicle("item", kernel.NewTextRef("modern.chron.item_trade", map[string]kernel.ParamValue{
-		"Item": kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
-	}), nil)
+	if p.IsExam {
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.license_passed", map[string]kernel.ParamValue{
+			"Item": kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
+		}), nil)
+	} else {
+		ctx.RecordChronicle("item", kernel.NewTextRef("modern.chron.item_trade", map[string]kernel.ParamValue{
+			"Item": kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
+		}), nil)
+	}
 	return nil
 }
 
@@ -753,6 +886,9 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itemEnt, h.eng.Components, modern.CompItem)
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: missing item component", ErrInvalidCommand)
+	}
+	if ic.Liquidity <= 0 {
+		return ActionPlan{}, fmt.Errorf("%w: this credential cannot be sold", ErrInvalidCommand)
 	}
 	resale := kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity))
 	balBefore := state.Ledger.Balance(actor.ID, ic.Currency)
@@ -906,8 +1042,8 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if cdef.ID == "field_technician" && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
 		return ActionPlan{}, fmt.Errorf("%w: physical field role incompatible with mobility condition", ErrInvalidCommand)
 	}
-	if cdef.RequiredDegree != "" && !modern.HasDegree(pc.Degrees, cdef.RequiredDegree) {
-		return ActionPlan{}, fmt.Errorf("%w: requires degree %q", ErrInvalidCommand, cdef.RequiredDegree)
+	if pc.ActiveInterview != nil {
+		return ActionPlan{}, fmt.Errorf("%w: interview already in progress", ErrInvalidCommand)
 	}
 	targetCityID := p.TargetCityID
 	if targetCityID == 0 {
@@ -925,6 +1061,23 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	tCC, ok, _ := kernel.GetComponent[modern.CountryComponent](tCountryEnt, h.eng.Components, modern.CompCountry)
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: missing target country component", ErrInvalidCommand)
+	}
+
+	activeTags := h.eng.actorActiveCredTags(state, actor, tCC.ISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, tCC.ISO3)
+	if cdef.RequiredDegree != "" && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, cdef.RequiredDegree, "", tCC.ISO3, hasMeister) {
+		return ActionPlan{}, fmt.Errorf("%w: requires degree %q", ErrInvalidCommand, cdef.RequiredDegree)
+	}
+	mm := modern.EvaluateCareerMajorMatch(cdef, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister)
+	if mm.HardBlocked {
+		reqMaj := ""
+		if len(cdef.RequiredMajors) > 0 {
+			reqMaj = cdef.RequiredMajors[0]
+		}
+		return ActionPlan{}, fmt.Errorf("%w: requires regulated faculty %q", ErrInvalidCommand, reqMaj)
+	}
+	if cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag) {
+		return ActionPlan{}, fmt.Errorf("%w: requires license %q in %s", ErrInvalidCommand, cdef.RequiredCredTag, tCC.ISO3)
 	}
 
 	remoteTier := p.RemoteTier
@@ -1027,10 +1180,20 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "job"); earnedBias != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
 	}
-	if cdef.RequiredDegree != "" && modern.HasDegree(pc.Degrees, cdef.RequiredDegree) {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.degree_match", Delta: 0.08})
+	if mm.OddsDelta != 0 {
+		key := "modern.odds.major_match"
+		if mm.MinorMatch {
+			key = "modern.odds.minor_match"
+		}
+		factors = append(factors, statsdb.OddsFactor{LabelKey: key, Delta: mm.OddsDelta})
 	}
-	odds := statsdb.ComputeOdds(0.55, factors)
+	if mm.SpecBonusDelta > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.spec_match", Delta: mm.SpecBonusDelta})
+	}
+	if credBonus := h.eng.careerCredentialBonus(cdef, activeTags); credBonus > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: credBonus})
+	}
+	odds := statsdb.ComputeOdds(0.54, factors)
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
@@ -1041,6 +1204,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 
 	roleRef := kernel.NewTextRef(cdef.NameKey, nil)
+	perMoRef := kernel.NewTextRef("modern.delta.per_month", map[string]kernel.ParamValue{"Amount": kernel.StrParam(FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)))})
+	noOfferRef := kernel.NewTextRef("modern.delta.no_offer", nil)
+	failDeltaRef := kernel.NewTextRef("modern.delta.interview_failed", nil)
 	return ActionPlan{
 		CommandType: CmdApplyJob,
 		GuaranteedDeltas: []PlanDelta{{
@@ -1056,17 +1222,20 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			Deterministic: false,
 		},
 		OnSuccess: []PlanDelta{{
-			Label:    kernel.NewTextRef("modern.delta.job", nil),
+			Label:    kernel.NewTextRef("modern.delta.interview", nil),
 			Before:   "-",
 			After:    FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/month",
+			AfterRef: &perMoRef,
 			Delta:    h.eng.RenderTextRef("en", roleRef),
 			DeltaRef: &roleRef,
 		}},
 		OnFailure: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.job", nil),
-			Before: "-",
-			After:  "No offer",
-			Delta:  "Rejected (keep building skills)",
+			Label:    kernel.NewTextRef("modern.delta.job", nil),
+			Before:   "-",
+			After:    "No offer",
+			AfterRef: &noOfferRef,
+			Delta:    "Rejected at panel (+1 Education)",
+			DeltaRef: &failDeltaRef,
 		}},
 		InternalData: applyJobPlan{
 			ActorID:         actor.ID,
@@ -1091,39 +1260,26 @@ func (h *applyJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	actor := ws.Entities.Get(p.ActorID)
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
 
-	if ws.RNG.Float64() >= p.FinalOdds {
-		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_rejected", map[string]kernel.ParamValue{
-			"Role": kernel.RefParam(kernel.NewTextRef(p.CareerDef.NameKey, nil)),
-		}), nil)
-		return nil // application unsuccessful; guaranteed interview stress already applied
+	// Hybrid Pipeline (v0.8.0 Decision A4): targeted vacancy application queues Stage 1 Recruiter Screen
+	// for the next monthly tick, unifying all hiring cleanly under the 3-stage interview loop!
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if hasPC {
+		pc.ActiveInterview = &modern.InterviewState{
+			Stage:           "screen_queued",
+			CareerDefID:     p.CareerDef.ID,
+			FirmID:          p.FirmID,
+			TargetCityID:    p.TargetCityID,
+			TargetCountryID: p.TargetCountryID,
+			RemoteTier:      p.RemoteTier,
+			Currency:        p.Currency,
+			EstSalary:       p.MonthlySalary,
+			ScheduledTick:   ws.Clock.Tick,
+			TargetedApply:   true,
+		}
+		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
+		}
 	}
-	// Replace any existing RelEmployedBy edges cleanly.
-	for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
-		ws.Graph.Remove(edge.ID)
-	}
-	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: p.FirmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
-	if err := kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{
-		EmployerID:        p.FirmID,
-		EmployerCityID:    p.TargetCityID,
-		EmployerCountryID: p.TargetCountryID,
-		CareerDefID:       p.CareerDef.ID,
-		SectorID:          p.CareerDef.SectorID,
-		TrackID:           p.CareerDef.TrackID,
-		Rung:              p.CareerDef.Rung,
-		RemoteTier:        p.RemoteTier,
-		Currency:          p.Currency,
-		MonthlySalary:     p.MonthlySalary,
-		BaseMonthlySalary: p.MonthlySalary,
-		BandwidthCost:     p.CareerDef.BandwidthCost,
-		TenureMonths:      0,
-		Performance:       55,
-	}); err != nil {
-		return err
-	}
-	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.hired", map[string]kernel.ParamValue{
-		"Role":   kernel.RefParam(kernel.NewTextRef(p.CareerDef.NameKey, nil)),
-		"Remote": kernel.RefParam(kernel.NewTextRef("modern.remote."+p.RemoteTier, nil)),
-	}), nil)
 	return nil
 }
 

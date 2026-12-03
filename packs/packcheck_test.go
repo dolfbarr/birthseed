@@ -31,9 +31,9 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEmbeddedModern failed: %v", err)
 	}
-	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 6 || len(modern.Resources) != 6 || len(modern.Items) < 8 || len(modern.Careers) < 8 || len(modern.Storylets) < 6 {
-		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d resources=%d items=%d careers=%d storylets=%d",
-			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Resources), len(modern.Items), len(modern.Careers), len(modern.Storylets))
+	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 8 || len(modern.Resources) != 6 || len(modern.Items) < 12 || len(modern.Careers) < 50 || len(modern.Storylets) < 6 {
+		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d faculties=%d resources=%d items=%d careers=%d storylets=%d",
+			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Faculties), len(modern.Resources), len(modern.Items), len(modern.Careers), len(modern.Storylets))
 	}
 }
 

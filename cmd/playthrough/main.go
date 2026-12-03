@@ -255,13 +255,35 @@ func runBerlinNYCRemoteMortgage() ScenarioReport {
 	nycID := findCityByDef(eng, "modern:city:nyc")
 	deuID := findCountryByISO(eng, "DEU")
 
-	// Secure NYC Global Remote Principal Architect job while living in Berlin.
-	for i := 0; i < 12; i++ {
-		raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "principal_architect", TargetCityID: nycID, RemoteTier: modern.RemoteGlobal})
-		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
-		car, _, _ := kernel.GetComponent[modern.CareerComponent](eng.State.Entities.Get(eng.State.ActiveActorID), eng.Components, modern.CompCareer)
+	// Seed German Bachelor's in CS (ISCED 6 portable to USA) and secure NYC Global Remote Principal Architect job via the 3-stage interview loop.
+	if actor := eng.State.Entities.Get(eng.State.ActiveActorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson); ok {
+			pc.Degrees = []string{modern.DegreeBachelors}
+			pc.EarnedDegrees = []modern.EarnedDegree{{
+				Tier:             modern.DegreeBachelors,
+				MajorID:          "cs_ict",
+				SpecializationID: "systems_infra",
+				CountryISO3:      "DEU",
+				GradTick:         0,
+			}}
+			_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+		}
+	}
+	for i := 0; i < 16; i++ {
+		actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+		car, _, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
 		if car.EmployerID != 0 {
 			break
+		}
+		pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+		if pc.ActiveInterview == nil {
+			raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "principal_architect", TargetCityID: nycID, RemoteTier: modern.RemoteGlobal})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
+		}
+		if err := stepAndResolve(eng, &rep); err != nil {
+			rep.Passed = false
+			rep.FailureReason = err.Error()
+			return rep
 		}
 	}
 
@@ -561,6 +583,13 @@ func runAge0LifecycleAndSuccession() ScenarioReport {
 
 	eng.State.Focus = kernel.FocusUpskill
 	for tick := 0; tick < 301; tick++ {
+		if actor := eng.State.Entities.Get(eng.State.ActiveActorID); actor != nil {
+			if actor.BaseStats["core:stat:stress"] > 48 {
+				eng.State.Focus = kernel.FocusRecover
+			} else {
+				eng.State.Focus = kernel.FocusUpskill
+			}
+		}
 		if err := stepAndResolve(eng, &rep); err != nil {
 			return failReport(&rep, err.Error())
 		}

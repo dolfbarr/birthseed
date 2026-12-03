@@ -119,21 +119,10 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 	}
 	mustApply(t, eng, sim.CmdSellItem, sim.SellItemPayload{ItemID: itemID})
 
-	// Apply for a global remote principal_architect role in NYC while living in Berlin!
-	hired := false
-	for attempt := 0; attempt < 8 && !hired; attempt++ {
-		mustApply(t, eng, sim.CmdApplyJob, sim.ApplyJobPayload{
-			CareerDefID:  "principal_architect",
-			TargetCityID: nycID,
-			RemoteTier:   modern.RemoteGlobal,
-		})
-		car, _, _ := kernel.GetComponent[modern.CareerComponent](ws.Entities.Get(actorID), eng.Components, modern.CompCareer)
-		if car.EmployerID != 0 {
-			hired = true
-		}
-	}
-	if !hired {
-		t.Fatal("expected global remote principal_architect hire within 8 attempts")
+	// Apply for a global remote principal_architect role in NYC while living in Berlin via v0.8.0 interview loop!
+	grantDegreeForTest(eng, modern.DegreeBachelors, "cs_ict", "DEU")
+	if !hireViaInterviewLoop(t, eng, "principal_architect", nycID, modern.RemoteGlobal) {
+		t.Fatal("expected global remote principal_architect hire via interview loop")
 	}
 
 	// Take a mortgage in Berlin (passes 45% DTI with NYC global remote salary!).
@@ -149,7 +138,17 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 		t.Fatalf("step 1: %v", err)
 	}
 	if len(ws.Opportunities) == 0 {
-		t.Fatal("expected opportunities generated on tick 0")
+		for step := 0; step < 3 && len(ws.Opportunities) == 0; step++ {
+			for len(ws.PendingInterrupts) > 0 {
+				intr := ws.PendingInterrupts[0]
+				r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+			}
+			_, _ = eng.StepOneTick()
+		}
+	}
+	if len(ws.Opportunities) == 0 {
+		t.Fatal("expected opportunities generated within quarter")
 	}
 	oppID := ws.Opportunities[0].ID
 	mustApply(t, eng, sim.CmdPinOpportunity, sim.OpportunityPayload{OpportunityID: oppID})

@@ -148,13 +148,16 @@ type MarketsView struct {
 	Debts    []DebtRow
 }
 
-// CareerOptionRow projects a pack career role for the Career tab with human-readable salary and workload.
+// CareerOptionRow projects a pack career role for the Career tab with human-readable grade, branch, salary, and gating.
 type CareerOptionRow struct {
 	DefID              string
 	Name               string
 	SectorID           string
 	SectorText         string
 	TrackID            string
+	Branch             string
+	GradeKey           string
+	GradeBadge         string
 	Rung               int
 	RequiredDegree     string
 	RequiredDegreeText string
@@ -167,6 +170,9 @@ type CareerOptionRow struct {
 	RemoteText         string
 	MobilityBlocked    bool
 	DegreeBlocked      bool
+	MajorBlocked       bool
+	LicenseBlocked     bool
+	GateReason         string
 }
 
 // OwnedItemRow projects an owned durable item instance.
@@ -190,16 +196,22 @@ type PropertyRow struct {
 	ManagedByAgency bool
 }
 
-// CatalogItemRow projects one purchasable shop item from packs/modern-2026/items.yaml.
+// CatalogItemRow projects one purchasable shop item or gated credential from packs/modern-2026/items.yaml.
 type CatalogItemRow struct {
-	DefID        string
-	Name         string
-	CategoryText string
-	PriceLocal   kernel.Amount
-	PriceText    string
-	UpkeepText   string
-	BonusesText  string
-	AlreadyOwned bool
+	DefID              string
+	Name               string
+	CategoryText       string
+	PriceLocal         kernel.Amount
+	PriceText          string
+	UpkeepText         string
+	BonusesText        string
+	AlreadyOwned       bool
+	EligibilityBlocked bool
+	EligibilityReason  string
+	ExamOdds           float64
+	CooldownMonths     int
+	NeedsRecert        bool
+	NonResellable      bool
 }
 
 // ItemsView projects the dedicated My Stuff & Shop tab (Owned Gear, Homes/Rentals, and Shop Catalog).
@@ -237,10 +249,24 @@ type CharacterView struct {
 	SecondaryTrackText     string
 	EnrolledDegree         string
 	EnrolledDegreeText     string
+	EnrolledMajorText      string
+	EnrolledMinorText      string
 	DegreeMonthsLeft       int
 	Degrees                []string
 	DegreesText            []string
+	ResidenceCountryISO3   string
 	CurrentRung            int
+	RoleBranch             string
+	RoleBranchText         string
+	RoleGradeText          string
+	RoleBadge              string
+	JobSearchActive        bool
+	JobSearchTargetTrack   string
+	JobSearchTargetBranch  string
+	ActiveInterviewStage   string
+	ActiveInterviewRole    string
+	SeveranceMonthsLeft    int
+	SeveranceMonthlyText   string
 	Education              float64
 	Reputation             float64
 	CreditScore            float64
@@ -340,10 +366,11 @@ type SocialContactRow struct {
 	ChildSchoolPlanText string
 }
 
-// SocialView projects contacts, family, and cohort peers.
+// SocialView projects living contacts, living cohort peers, and deceased Memorial records.
 type SocialView struct {
 	Contacts []SocialContactRow
 	Peers    []SocialContactRow
+	Memorial []SocialContactRow
 }
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
@@ -652,7 +679,9 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			ChildSchoolPlan:     childPlan,
 			ChildSchoolPlanText: e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+childPlan, nil)),
 		}
-		if row.IsPeer {
+		if !row.Alive {
+			v.Memorial = append(v.Memorial, row)
+		} else if row.IsPeer {
 			v.Peers = append(v.Peers, row)
 		} else {
 			v.Contacts = append(v.Contacts, row)
@@ -922,7 +951,10 @@ func chronicleTone(key string) string {
 		"modern.chron.trial_acquitted", "modern.chron.released_prison",
 		"modern.chron.lobby_success", "modern.chron.biotech_therapy",
 		"modern.chron.opportunity", "modern.chron.milestone_peers",
-		"modern.chron.new_friend":
+		"modern.chron.new_friend", "modern.chron.interview_passed",
+		"modern.chron.offer_negotiated_win", "modern.chron.license_passed",
+		"modern.chron.license_recertified", "modern.chron.layoff_transfer_saved",
+		"modern.chron.layoff_transfer_extra":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
@@ -932,7 +964,10 @@ func chronicleTone(key string) string {
 		"modern.chron.rival_reaction", "modern.chron.divorced", "modern.chron.death",
 		"modern.chron.incarcerated", "modern.chron.contract_default",
 		"modern.chron.lobby_failed", "modern.chron.world_inflation_hit",
-		"modern.chron.world_recession_hit", "modern.chron.exit_tax":
+		"modern.chron.world_recession_hit", "modern.chron.exit_tax",
+		"modern.chron.interview_failed", "modern.chron.offer_rescinded",
+		"modern.chron.license_failed", "modern.chron.layoff_severance",
+		"modern.chron.layoff_lump_sum":
 		return "bad"
 	default:
 		return ""
@@ -1096,14 +1131,61 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 	}
 
 	if e.Bundle != nil {
+		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+		var cc modern.CountryComponent
+		if hasPC {
+			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+				cc, _, _ = kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+			}
+		}
+		itemCatOrder := func(cat string) int {
+			switch cat {
+			case "gear":
+				return 0
+			case "transport":
+				return 1
+			case "health":
+				return 2
+			case "utility":
+				return 3
+			case "luxury":
+				return 4
+			case "credential":
+				return 5
+			default:
+				return 6
+			}
+		}
 		ids := make([]string, 0, len(e.Bundle.Items))
 		for id := range e.Bundle.Items {
 			ids = append(ids, id)
 		}
-		slices.Sort(ids)
+		slices.SortFunc(ids, func(a, b string) int {
+			da, db := e.Bundle.Items[a], e.Bundle.Items[b]
+			if oa, ob := itemCatOrder(da.Category), itemCatOrder(db.Category); oa != ob {
+				if oa < ob {
+					return -1
+				}
+				return 1
+			}
+			if da.BasePrice != db.BasePrice {
+				if da.BasePrice < db.BasePrice {
+					return -1
+				}
+				return 1
+			}
+			return strings.Compare(a, b)
+		})
 		for _, id := range ids {
 			def := e.Bundle.Items[id]
+			elig := itemEligibilityResult{Eligible: true}
+			if hasPC {
+				elig = e.evaluateItemEligibility(ws, actor, pc, cc, def)
+			}
 			priceLoc := kernel.Amount(math.Round(float64(def.BasePrice) * fx))
+			if elig.NeedsRecert {
+				priceLoc = kernel.Amount(math.Round(float64(priceLoc) * 0.35))
+			}
 			if priceLoc < 100 {
 				priceLoc = 100
 			}
@@ -1116,15 +1198,29 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				}
 				upkeepTxt = FormatHumanMoney(upLoc, v.CashSymbol) + perMo
 			}
+			examOdds := 0.0
+			if hasPC && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0 {
+				examOdds = e.computeCredentialExamOdds(ws, actor, pc, def).FinalOdds
+			}
+			reason := elig.ReasonEN
+			if ru {
+				reason = elig.ReasonRU
+			}
 			v.Catalog = append(v.Catalog, CatalogItemRow{
-				DefID:        def.ID,
-				Name:         e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
-				CategoryText: itemCategoryLabel(def.Category),
-				PriceLocal:   priceLoc,
-				PriceText:    FormatHumanMoney(priceLoc, v.CashSymbol),
-				UpkeepText:   upkeepTxt,
-				BonusesText:  itemBonusesText(def),
-				AlreadyOwned: ownedDefSet[def.ID],
+				DefID:              def.ID,
+				Name:               e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
+				CategoryText:       itemCategoryLabel(def.Category),
+				PriceLocal:         priceLoc,
+				PriceText:          FormatHumanMoney(priceLoc, v.CashSymbol),
+				UpkeepText:         upkeepTxt,
+				BonusesText:        itemBonusesText(def),
+				AlreadyOwned:       ownedDefSet[def.ID] && !elig.NeedsRecert,
+				EligibilityBlocked: !elig.Eligible && !elig.AlreadyOwned,
+				EligibilityReason:  reason,
+				ExamOdds:           examOdds,
+				CooldownMonths:     elig.CooldownMonths,
+				NeedsRecert:        elig.NeedsRecert,
+				NonResellable:      def.Liquidity <= 0,
 			})
 		}
 	}
@@ -1404,6 +1500,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 		}
 		return "Pause simulation to review your health, stress, and finances"
 	}
+	if summary := e.formatDynamicCareerInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
 	if e.Bundle == nil {
 		return ""
 	}
@@ -1657,12 +1756,53 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			v.EnrolledDegree = pc.EnrolledDegree
 			v.DegreeMonthsLeft = pc.DegreeMonthsLeft
+			resISO := e.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
+			v.ResidenceCountryISO3 = resISO
 			if pc.EnrolledDegree != "" {
-				v.EnrolledDegreeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+pc.EnrolledDegree, nil))
+				enrISO := pc.EnrolledCountryISO3
+				if enrISO == "" {
+					enrISO = resISO
+				}
+				enrFullKey, _ := modern.DegreeLocaleKeys(enrISO, pc.EnrolledDegree, pc.EnrolledMajor)
+				v.EnrolledDegreeText = e.RenderTextRef(lang, kernel.NewTextRef(enrFullKey, nil))
+				if pc.EnrolledMajor != "" && e.Bundle != nil {
+					if fac, ok := e.Bundle.Faculties[pc.EnrolledMajor]; ok {
+						v.EnrolledMajorText = e.RenderTextRef(lang, kernel.NewTextRef(fac.ShortKey, nil))
+					}
+				}
+				if pc.EnrolledMinorMajor != "" && e.Bundle != nil {
+					if mFac, ok := e.Bundle.Faculties[pc.EnrolledMinorMajor]; ok {
+						v.EnrolledMinorText = e.RenderTextRef(lang, kernel.NewTextRef(mFac.ShortKey, nil))
+					}
+				}
 			}
 			v.Degrees = slices.Clone(pc.Degrees)
-			for _, deg := range pc.Degrees {
-				v.DegreesText = append(v.DegreesText, e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+deg, nil)))
+			activeCredTags := e.actorActiveCredTags(ws, actor, resISO)
+			hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeCredTags, resISO)
+			if len(pc.EarnedDegrees) > 0 {
+				for _, ed := range pc.EarnedDegrees {
+					v.DegreesText = append(v.DegreesText, e.FormatEarnedDegreeLabel(lang, ed, hasMeister))
+				}
+			} else {
+				for _, deg := range pc.Degrees {
+					_, shortKey := modern.DegreeLocaleKeys(resISO, deg, "")
+					v.DegreesText = append(v.DegreesText, e.RenderTextRef(lang, kernel.NewTextRef(shortKey, nil)))
+				}
+			}
+			v.JobSearchActive = pc.JobSearchActive
+			v.JobSearchTargetTrack = pc.JobSearchTargetTrack
+			v.JobSearchTargetBranch = pc.JobSearchTargetBranch
+			if pc.ActiveInterview != nil {
+				v.ActiveInterviewStage = pc.ActiveInterview.Stage
+				if e.Bundle != nil {
+					if cdef, ok := e.Bundle.Careers[pc.ActiveInterview.CareerDefID]; ok {
+						v.ActiveInterviewRole = e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
+					}
+				}
+			}
+			v.SeveranceMonthsLeft = pc.SeveranceMonthsLeft
+			if pc.SeveranceMonthsLeft > 0 && pc.SeveranceMonthlyAmt > 0 {
+				v.SeveranceMonthlyText = FormatHumanMoney(pc.SeveranceMonthlyAmt, e.currencySymbol(pc.SeveranceCurrency))
 			}
 			bgKey := pc.StartingWealthTier
 			if bgKey == "" {
@@ -1719,10 +1859,28 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			if def, hasDef := e.Bundle.Careers[car.CareerDefID]; hasDef {
 				v.RoleName = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+				branch := car.Branch
+				if branch == "" {
+					branch = def.Branch
+				}
+				gradeKey := car.GradeKey
+				if gradeKey == "" {
+					gradeKey = def.GradeKey
+				}
+				v.RoleBranch = branch
+				if branch != "" {
+					v.RoleBranchText = e.RenderTextRef(lang, kernel.NewTextRef("modern.branch."+branch, nil))
+				}
+				if gradeKey != "" {
+					v.RoleGradeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.grade."+gradeKey, nil))
+				}
+				v.RoleBadge = e.FormatCareerGradeBadge(lang, branch, gradeKey)
 			} else if car.CareerDefID == "direct_offer" {
 				v.RoleName = e.RenderTextRef(lang, kernel.NewTextRef("modern.career.direct_offer", nil))
+				v.RoleBadge = e.FormatCareerGradeBadge(lang, modern.BranchCore, "middle")
 			} else {
 				v.RoleName = car.CareerDefID
+				v.RoleBadge = e.FormatCareerGradeBadge(lang, car.Branch, car.GradeKey)
 			}
 			v.RemoteTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+car.RemoteTier, nil))
 			v.CurrentRung = car.Rung
@@ -1759,11 +1917,21 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 	// stays empty until the player actively runs [H: Job Hunt] rather than dumping all 24 global roles.
 	var careerList []modern.CareerDef
 	var actorDegrees []string
+	var earnedDegrees []modern.EarnedDegree
+	var activeTags []string
 	hasMobilityLimit := false
+	hasMeister := false
+	workISO3 := v.ResidenceCountryISO3
+	if workISO3 == "" {
+		workISO3 = "USA"
+	}
 	if actor != nil {
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
 			hasMobilityLimit = modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
 			actorDegrees = pc.Degrees
+			earnedDegrees = pc.EarnedDegrees
+			activeTags = e.actorActiveCredTags(ws, actor, workISO3)
+			hasMeister = modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
 			for _, id := range pc.JobBoardDefIDs {
 				if cdef, has := e.Bundle.Careers[id]; has {
 					careerList = append(careerList, cdef)
@@ -1788,7 +1956,32 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		}
 		reqDegText := ""
 		if cdef.RequiredDegree != "" {
-			reqDegText = e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+cdef.RequiredDegree, nil))
+			_, degShort := modern.DegreeLocaleKeys(workISO3, cdef.RequiredDegree, "")
+			reqDegText = e.RenderTextRef(lang, kernel.NewTextRef(degShort, nil))
+		}
+		degBlocked := cdef.RequiredDegree != "" && !modern.SatisfiesDegree(earnedDegrees, actorDegrees, cdef.RequiredDegree, "", workISO3, hasMeister)
+		mm := modern.EvaluateCareerMajorMatch(cdef, earnedDegrees, actorDegrees, workISO3, hasMeister)
+		majorBlocked := mm.HardBlocked
+		licBlocked := cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag)
+		gateReason := ""
+		if lang == "ru" {
+			switch {
+			case degBlocked:
+				gateReason = "Нет диплома"
+			case majorBlocked:
+				gateReason = "Нужен профиль"
+			case licBlocked:
+				gateReason = "Нужна лицензия"
+			}
+		} else {
+			switch {
+			case degBlocked:
+				gateReason = "No degree"
+			case majorBlocked:
+				gateReason = "Needs major"
+			case licBlocked:
+				gateReason = "Needs license"
+			}
 		}
 		v.Careers = append(v.Careers, CareerOptionRow{
 			DefID:              cdef.ID,
@@ -1796,6 +1989,9 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			SectorID:           cdef.SectorID,
 			SectorText:         e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+cdef.SectorID, nil)),
 			TrackID:            cdef.TrackID,
+			Branch:             cdef.Branch,
+			GradeKey:           cdef.GradeKey,
+			GradeBadge:         e.FormatCareerGradeBadge(lang, cdef.Branch, cdef.GradeKey),
 			Rung:               cdef.Rung,
 			RequiredDegree:     cdef.RequiredDegree,
 			RequiredDegreeText: reqDegText,
@@ -1807,7 +2003,10 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			RemoteTier:         cdef.RemoteTier,
 			RemoteText:         e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+cdef.RemoteTier, nil)),
 			MobilityBlocked:    hasMobilityLimit && cdef.ID == "field_technician",
-			DegreeBlocked:      cdef.RequiredDegree != "" && !modern.HasDegree(actorDegrees, cdef.RequiredDegree),
+			DegreeBlocked:      degBlocked,
+			MajorBlocked:       majorBlocked,
+			LicenseBlocked:     licBlocked,
+			GateReason:         gateReason,
 		})
 	}
 	return v

@@ -1,0 +1,223 @@
+faculties:
+  - id: "cs_ict"
+    isced_f_code: "061"
+    pack_tier: "core"
+    name_key: "modern.faculty.cs_ict"
+    short_key: "modern.faculty.cs_ict.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 1.15
+    min_edu_delta: 4
+    selectivity_delta: -0.04
+    secondary_tracks:
+      stem: 0.08
+      trades: 0.04
+    favored_tracks: ["tech", "defense", "science"]
+    specializations:
+      - id: "software_eng"
+        name_key: "modern.spec.software_eng"
+        bonus_tag: "software_eng"
+        odds_bonus: 0.05
+      - id: "ai_data"
+        name_key: "modern.spec.ai_data"
+        bonus_tag: "ai_data"
+        odds_bonus: 0.05
+      - id: "cybersecurity"
+        name_key: "modern.spec.cybersecurity"
+        bonus_tag: "cybersecurity"
+        odds_bonus: 0.05
+
+  - id: "elec_energy_eng"
+    isced_f_code: "071"
+    pack_tier: "core"
+    name_key: "modern.faculty.elec_energy_eng"
+    short_key: "modern.faculty.elec_energy_eng.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.05
+    tuition_mult: 1.20
+    min_edu_delta: 6
+    selectivity_delta: -0.05
+    secondary_tracks:
+      stem: 0.08
+      trades: 0.05
+    favored_tracks: ["energy", "defense", "tech"]
+    specializations:
+      - id: "power_grids"
+        name_key: "modern.spec.power_grids"
+        bonus_tag: "power_grids"
+        odds_bonus: 0.05
+      - id: "aerospace_defense"
+        name_key: "modern.spec.aerospace_defense"
+        bonus_tag: "aerospace_defense"
+        odds_bonus: 0.05
+      - id: "robotics_ee"
+        name_key: "modern.spec.robotics_ee"
+        bonus_tag: "robotics_ee"
+        odds_bonus: 0.05
+
+  - id: "medicine_clinical"
+    isced_f_code: "091"
+    pack_tier: "core"
+    name_key: "modern.faculty.medicine_clinical"
+    short_key: "modern.faculty.medicine_clinical.short"
+    allowed_tiers: ["vocational", "bachelors", "professional", "phd"]
+    duration_mult: 1.25
+    tuition_mult: 1.85
+    min_edu_delta: 12
+    selectivity_delta: -0.10
+    secondary_tracks:
+      stem: 0.08
+      athletics: 0.04
+    favored_tracks: ["medicine", "science"]
+    specializations:
+      - id: "general_med"
+        name_key: "modern.spec.general_med"
+        bonus_tag: "general_med"
+        odds_bonus: 0.05
+      - id: "surgery"
+        name_key: "modern.spec.surgery"
+        bonus_tag: "surgery"
+        odds_bonus: 0.05
+      - id: "neuro_cardio"
+        name_key: "modern.spec.neuro_cardio"
+        bonus_tag: "neuro_cardio"
+        odds_bonus: 0.05
+
+  - id: "law_jurisprudence"
+    isced_f_code: "042"
+    pack_tier: "core"
+    name_key: "modern.faculty.law_jurisprudence"
+    short_key: "modern.faculty.law_jurisprudence.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 1.45
+    min_edu_delta: 8
+    selectivity_delta: -0.07
+    secondary_tracks:
+      humanities: 0.08
+      economics: 0.05
+    favored_tracks: ["law", "finance"]
+    specializations:
+      - id: "corporate_ma"
+        name_key: "modern.spec.corporate_ma"
+        bonus_tag: "corporate_ma"
+        odds_bonus: 0.05
+      - id: "litigation"
+        name_key: "modern.spec.litigation"
+        bonus_tag: "litigation"
+        odds_bonus: 0.05
+      - id: "intl_tax_law"
+        name_key: "modern.spec.intl_tax_law"
+        bonus_tag: "intl_tax_law"
+        odds_bonus: 0.05
+
+  - id: "economics_finance"
+    isced_f_code: "031"
+    pack_tier: "core"
+    name_key: "modern.faculty.economics_finance"
+    short_key: "modern.faculty.economics_finance.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "mba", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 1.15
+    min_edu_delta: 4
+    selectivity_delta: -0.04
+    secondary_tracks:
+      economics: 0.08
+      stem: 0.04
+    favored_tracks: ["finance", "real_estate", "consumer"]
+    specializations:
+      - id: "quant_finance"
+        name_key: "modern.spec.quant_finance"
+        bonus_tag: "quant_finance"
+        odds_bonus: 0.05
+      - id: "corp_accounting"
+        name_key: "modern.spec.corp_accounting"
+        bonus_tag: "corp_accounting"
+        odds_bonus: 0.05
+      - id: "macroeconomics"
+        name_key: "modern.spec.macroeconomics"
+        bonus_tag: "macroeconomics"
+        odds_bonus: 0.05
+
+  - id: "natural_sciences"
+    isced_f_code: "051"
+    pack_tier: "core"
+    name_key: "modern.faculty.natural_sciences"
+    short_key: "modern.faculty.natural_sciences.short"
+    allowed_tiers: ["bachelors", "masters", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 1.00
+    min_edu_delta: 6
+    selectivity_delta: -0.05
+    secondary_tracks:
+      stem: 0.08
+    favored_tracks: ["science", "tech", "defense"]
+    specializations:
+      - id: "physics_math"
+        name_key: "modern.spec.physics_math"
+        bonus_tag: "physics_math"
+        odds_bonus: 0.05
+      - id: "chem_materials"
+        name_key: "modern.spec.chem_materials"
+        bonus_tag: "chem_materials"
+        odds_bonus: 0.05
+      - id: "molecular_bio"
+        name_key: "modern.spec.molecular_bio"
+        bonus_tag: "molecular_bio"
+        odds_bonus: 0.05
+
+  - id: "arts_media_journalism"
+    isced_f_code: "021"
+    pack_tier: "core"
+    name_key: "modern.faculty.arts_media_journalism"
+    short_key: "modern.faculty.arts_media_journalism.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 0.90
+    min_edu_delta: -2
+    selectivity_delta: 0.02
+    secondary_tracks:
+      humanities: 0.08
+      athletics: 0.03
+    favored_tracks: ["consumer", "law"]
+    specializations:
+      - id: "journalism"
+        name_key: "modern.spec.journalism"
+        bonus_tag: "journalism"
+        odds_bonus: 0.05
+      - id: "brand_media"
+        name_key: "modern.spec.brand_media"
+        bonus_tag: "brand_media"
+        odds_bonus: 0.05
+      - id: "film_creative"
+        name_key: "modern.spec.film_creative"
+        bonus_tag: "film_creative"
+        odds_bonus: 0.05
+
+  - id: "applied_trades"
+    isced_f_code: "072"
+    pack_tier: "core"
+    name_key: "modern.faculty.applied_trades"
+    short_key: "modern.faculty.applied_trades.short"
+    allowed_tiers: ["vocational", "bachelors"]
+    duration_mult: 0.90
+    tuition_mult: 0.75
+    min_edu_delta: -4
+    selectivity_delta: 0.05
+    secondary_tracks:
+      trades: 0.10
+      athletics: 0.04
+    favored_tracks: ["energy", "tech", "real_estate"]
+    specializations:
+      - id: "elec_hvac"
+        name_key: "modern.spec.elec_hvac"
+        bonus_tag: "elec_hvac"
+        odds_bonus: 0.05
+      - id: "industrial_cnc"
+        name_key: "modern.spec.industrial_cnc"
+        bonus_tag: "industrial_cnc"
+        odds_bonus: 0.05
+      - id: "it_field_ops"
+        name_key: "modern.spec.it_field_ops"
+        bonus_tag: "it_field_ops"
+        odds_bonus: 0.05

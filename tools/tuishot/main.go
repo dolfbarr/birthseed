@@ -183,8 +183,31 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
-	// 4. 3-Part Action Preview Modal with Transparent Odds Breakdown (en + ru).
+	// 4. 3-Part Action Preview Modal with Transparent Odds Breakdown (en + ru) + Career Tab human-readable grades.
+	if actor := eng.State.Entities.Get(eng.State.ActiveActorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson); ok {
+			pc.Degrees = []string{modern.DegreeBachelors}
+			pc.EarnedDegrees = []modern.EarnedDegree{{
+				Tier:             modern.DegreeBachelors,
+				MajorID:          "cs_ict",
+				SpecializationID: "systems_infra",
+				CountryISO3:      "DEU",
+				GradTick:         0,
+			}}
+			_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+		}
+	}
 	m.ActiveTab = tui.TabCareer
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "18_career_grades_en_120x36", Title: "worldline — 18 Career & Dual Ladders [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "18_career_grades_ru_120x36", Title: "worldline — 18 Career & Dual Ladders [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
 	m.Lang = "en"
 	rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer", RemoteTier: modern.RemoteRegional})
 	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
@@ -315,9 +338,16 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
-	// 9. Social & Cohort Peers + Docked [i] Drawer (en + ru at 120x36).
+	// 9. Social, Memorial & Cohort Peers + Docked [i] Drawer (en + ru at 120x36).
 	m.ActiveTab = tui.TabSocial
-	m.SocialCursor = 2 // Highlight first cohort peer
+	var tempDeadID kernel.EntityID
+	if socPre := m.Engine.QuerySocial("en"); len(socPre.Contacts) >= 2 {
+		tempDeadID = socPre.Contacts[0].PersonID
+		if ent := m.Engine.State.Entities.Get(tempDeadID); ent != nil {
+			ent.Alive = false
+		}
+	}
+	m.SocialCursor = 1 // Highlight a contact while Memorial renders cleanly at bottom of Family & Friends
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
 		Name: "09_social_peers_en_120x36", Title: "worldline — 09 Social & Peers [en 120x36]",
@@ -328,6 +358,11 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "09_social_peers_ru_120x36", Title: "worldline — 09 Social & Peers [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
+	if tempDeadID != 0 {
+		if ent := m.Engine.State.Entities.Get(tempDeadID); ent != nil {
+			ent.Alive = true
+		}
+	}
 
 	// 10. 80x24 Compact Single-Column Reflow (Desk en/ru + Markets en).
 	m.ShowDrawer = false
@@ -387,8 +422,17 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 	m.ShowGlobalSearch = false
 
-	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36).
+	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36) highlighting gated professional credentials.
 	m.ActiveTab = tui.TabItems
+	m.ItemsFocusCatalog = true
+	if itv := m.Engine.QueryItems("en"); len(itv.Catalog) > 0 {
+		for idx, c := range itv.Catalog {
+			if c.EligibilityBlocked {
+				m.ItemCatalogCursor = idx
+				break
+			}
+		}
+	}
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
 		Name: "17_items_shop_en_120x36", Title: "worldline — 17 My Stuff & Shop [en 120x36]",

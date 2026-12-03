@@ -119,14 +119,10 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 	}
 
 	// 5. Rental property 12-tick Occupancy Lock test.
-	// Hire first so DTI passes mortgage underwriting, then take mortgage with IsPrimary=true (sets 12-tick lock!).
-	for i := 0; i < 10; i++ {
-		rawJob, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer", TargetCityID: austinID, RemoteTier: modern.RemoteOnsite})
-		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawJob})
-		car, _, _ := kernel.GetComponent[modern.CareerComponent](ws.Entities.Get(ws.ActiveActorID), eng.Components, modern.CompCareer)
-		if car.EmployerID != 0 {
-			break
-		}
+	// Hire via v0.8.0 3-stage interview loop so DTI passes mortgage underwriting, then take mortgage with IsPrimary=true!
+	grantDegreeForTest(eng, modern.DegreeBachelors, "cs_ict", "USA")
+	if !hireViaInterviewLoop(t, eng, "software_engineer", austinID, modern.RemoteOnsite) {
+		t.Fatal("expected software_engineer hire via interview loop")
 	}
 	mustApply(t, eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		CityID: austinID, PurchasePrice: 12_000_000, DownPayment: 4_000_000, IsPrimary: true,

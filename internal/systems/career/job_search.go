@@ -1,0 +1,695 @@
+package career
+
+import (
+	"fmt"
+	"math"
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+func (s *System) enqueueLayoffNotice(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	career modern.CareerComponent,
+	firmID kernel.EntityID,
+	firmDistress int,
+	isBankrupt bool,
+) {
+	ws := ctx.State
+	iso3 := s.countryISO3(ctx, career.EmployerCountryID, pc.ResidenceCountryID)
+	sevMonths, sevMonthly := modern.ComputeLayoffPackage(iso3, career.TenureMonths, career.MonthlySalary, isBankrupt)
+
+	payerID := firmID
+	if isBankrupt || payerID == 0 {
+		payerID = s.householdPoolFor(ctx, career.EmployerCountryID, pc.ResidenceCountryID)
+	}
+
+	pc.PendingLayoff = &modern.LayoffContext{
+		FirmID:           firmID,
+		CareerDefID:      career.CareerDefID,
+		Currency:         career.Currency,
+		MonthlySalary:    career.MonthlySalary,
+		SeveranceMonths:  sevMonths,
+		SeveranceMonthly: sevMonthly,
+		PayerID:          payerID,
+		IsBankruptcy:     isBankrupt,
+		FirmDistress:     firmDistress,
+		TenureMonths:     career.TenureMonths,
+		Performance:      career.Performance,
+	}
+
+	roleKey := "modern.career." + career.CareerDefID
+	if career.CareerDefID == "" || career.CareerDefID == "direct_offer" {
+		roleKey = "modern.career.direct_offer"
+	}
+	bodyKey := "modern.story.layoff_notice.body"
+	if isBankrupt {
+		bodyKey = "modern.story.layoff_notice.body_bankrupt"
+	}
+	params := map[string]kernel.ParamValue{
+		"Role":    kernel.RefParam(kernel.NewTextRef(roleKey, nil)),
+		"Months":  kernel.IntParam(int64(sevMonths)),
+		"Monthly": kernel.StrParam(formatMinorAmount(sevMonthly, career.Currency, ctx.Catalog)),
+	}
+	choices := []kernel.InterruptChoice{
+		{ID: "accept_severance_hunt", Label: kernel.NewTextRef("modern.story.layoff_notice.choice_severance", nil)},
+	}
+	if !isBankrupt && sevMonths >= 2 {
+		choices = append(choices, kernel.InterruptChoice{
+			ID:    "take_lump_sum",
+			Label: kernel.NewTextRef("modern.story.layoff_notice.choice_lump_sum", nil),
+		})
+	}
+	if !isBankrupt {
+		choices = append(choices, kernel.InterruptChoice{
+			ID:    "negotiate_transfer",
+			Label: kernel.NewTextRef("modern.story.layoff_notice.choice_transfer", nil),
+		})
+	}
+	choices = append(choices, kernel.InterruptChoice{
+		ID:    "paid_recovery_break",
+		Label: kernel.NewTextRef("modern.story.layoff_notice.choice_recovery", nil),
+	})
+
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletCareerLayoffNotice, ent.ID, ws.Clock.Tick),
+		StoryletID: modern.StoryletCareerLayoffNotice,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.layoff_notice.title", nil),
+		Body:       kernel.NewTextRef(bodyKey, params),
+		Resource:   career.Currency,
+		Amount:     sevMonthly,
+		Choices:    choices,
+	})
+}
+
+func (s *System) tryAnnualPromotion(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pid kernel.EntityID,
+	pc *modern.PersonComponent,
+	career *modern.CareerComponent,
+	firmDistress int,
+) bool {
+	if career.TenureMonths%12 != 0 || career.TenureMonths < 24 || career.Performance < 72 {
+		return false
+	}
+	ws := ctx.State
+	edu := ent.BaseStats[statEducation]
+	workISO3 := s.countryISO3(ctx, career.EmployerCountryID, pc.ResidenceCountryID)
+	activeTags := s.activeCredTags(ctx, ent, workISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+
+	// 1. Catalog-driven dual IC / Management branching or single-step promotion.
+	if curDef, hasDef := s.careers[career.CareerDefID]; hasDef {
+		if curDef.NextICCareerID != "" && curDef.NextMgmtCareerID != "" {
+			icDef, okIC := s.careers[curDef.NextICCareerID]
+			mgmtDef, okMgmt := s.careers[curDef.NextMgmtCareerID]
+			if okIC && okMgmt {
+				minReqEdu := math.Min(icDef.MinEducation, mgmtDef.MinEducation)
+				if edu < minReqEdu-8 {
+					return false
+				}
+				// Regulated professions still require active license before promotion into licensed rung.
+				if icDef.RequiredCredTag != "" && !slices.Contains(activeTags, icDef.RequiredCredTag) {
+					return false
+				}
+				degMatch := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, icDef.RequiredDegree, "", workISO3, hasMeister) ||
+					modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, mgmtDef.RequiredDegree, "", workISO3, hasMeister)
+				prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+				if prob <= 0 || kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() >= prob {
+					return false
+				}
+				icSal := s.computePromotedSalary(ctx, *career, icDef.WageMult)
+				mgmtSal := s.computePromotedSalary(ctx, *career, mgmtDef.WageMult)
+				if pid == ws.ActiveActorID && pc.PendingPromotionFork == nil {
+					pc.PendingPromotionFork = &modern.PromotionForkContext{
+						CurrentCareerID: career.CareerDefID,
+						ICCareerID:      icDef.ID,
+						MgmtCareerID:    mgmtDef.ID,
+						ICSalary:        icSal,
+						MgmtSalary:      mgmtSal,
+						Currency:        career.Currency,
+					}
+					ws.EnqueueInterrupt(kernel.PendingInterrupt{
+						ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletCareerPromoFork, pid, ws.Clock.Tick),
+						StoryletID: modern.StoryletCareerPromoFork,
+						Tick:       ws.Clock.Tick,
+						PhaseOrder: int(kernel.PhasePlayer),
+						EventSeq:   ws.NextEventSeq(),
+						Title:      kernel.NewTextRef("modern.story.promo_fork.title", nil),
+						Body:       kernel.NewTextRef("modern.story.promo_fork.body", nil),
+						Choices: []kernel.InterruptChoice{
+							{
+								ID: "choose_ic",
+								Label: kernel.NewTextRef("modern.story.promo_fork.choice_ic", map[string]kernel.ParamValue{
+									"ICRole":   kernel.RefParam(kernel.NewTextRef(icDef.NameKey, nil)),
+									"ICSalary": kernel.StrParam(formatMinorAmount(icSal, career.Currency, ctx.Catalog)),
+								}),
+							},
+							{
+								ID: "choose_mgmt",
+								Label: kernel.NewTextRef("modern.story.promo_fork.choice_mgmt", map[string]kernel.ParamValue{
+									"MgmtRole":   kernel.RefParam(kernel.NewTextRef(mgmtDef.NameKey, nil)),
+									"MgmtSalary": kernel.StrParam(formatMinorAmount(mgmtSal, career.Currency, ctx.Catalog)),
+								}),
+							},
+							{
+								ID:    "stay_raise",
+								Label: kernel.NewTextRef("modern.story.promo_fork.choice_stay", nil),
+							},
+						},
+					})
+					return true
+				}
+				// Non-active NPC picks deterministically by INT vs CHA.
+				chosen := icDef
+				chosenSal := icSal
+				if pc.Innate.Normalized().Charisma > pc.Innate.Normalized().Intellect {
+					chosen = mgmtDef
+					chosenSal = mgmtSal
+				}
+				s.applyDirectPromotion(ctx, pid, career, chosen, chosenSal)
+				return true
+			}
+		}
+
+		nextID := curDef.NextCareerID
+		if nextID == "" {
+			nextID = curDef.NextICCareerID
+		}
+		if nextID == "" {
+			nextID = curDef.NextMgmtCareerID
+		}
+		if nextDef, okNext := s.careers[nextID]; okNext {
+			if edu < nextDef.MinEducation-8 {
+				return false
+			}
+			if nextDef.RequiredCredTag != "" && !slices.Contains(activeTags, nextDef.RequiredCredTag) {
+				return false
+			}
+			if nextDef.MajorGateMode == modern.MajorGateHard {
+				mm := modern.EvaluateCareerMajorMatch(nextDef, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
+				if mm.HardBlocked {
+					return false
+				}
+			}
+			degMatch := nextDef.RequiredDegree != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, nextDef.RequiredDegree, "", workISO3, hasMeister)
+			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
+				newSal := s.computePromotedSalary(ctx, *career, nextDef.WageMult)
+				s.applyDirectPromotion(ctx, pid, career, nextDef, newSal)
+				return true
+			}
+			return false
+		}
+		return false
+	}
+
+	// 2. Fallback when catalog is not injected (isolated unit tests).
+	if step, hasNext := modern.NextCareerRung(career.CareerDefID); hasNext {
+		if edu >= step.MinEducation-8 {
+			degMatch := step.PreferredDeg != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, step.PreferredDeg, "", workISO3, hasMeister)
+			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
+				newSal := s.computePromotedSalary(ctx, *career, step.NextWageMult)
+				career.CareerDefID = step.NextCareerID
+				career.Rung = step.NextRung
+				if step.NextBandwidth > 0 {
+					career.BandwidthCost = step.NextBandwidth
+				}
+				career.MonthlySalary = maxAmount(newSal, career.MonthlySalary+1)
+				career.BaseMonthlySalary = career.MonthlySalary
+				career.TenureMonths = 0
+				career.Performance = 55
+				if pid == ws.ActiveActorID {
+					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
+						"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+step.NextCareerID, nil)),
+					}), nil)
+				}
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.EntityID, career *modern.CareerComponent, nextDef modern.CareerDef, newSal kernel.Amount) {
+	career.CareerDefID = nextDef.ID
+	career.Rung = nextDef.Rung
+	career.Branch = nextDef.Branch
+	career.GradeKey = nextDef.GradeKey
+	if nextDef.BandwidthCost > 0 {
+		career.BandwidthCost = nextDef.BandwidthCost
+	}
+	career.MonthlySalary = maxAmount(newSal, career.MonthlySalary+1)
+	career.BaseMonthlySalary = career.MonthlySalary
+	career.TenureMonths = 0
+	career.Performance = 55
+	if pid == ctx.State.ActiveActorID {
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
+			"Role": kernel.RefParam(kernel.NewTextRef(nextDef.NameKey, nil)),
+		}), nil)
+	}
+}
+
+func (s *System) computePromotedSalary(ctx *kernel.TickContext, career modern.CareerComponent, nextWageMult float64) kernel.Amount {
+	ws := ctx.State
+	newSal, _ := kernel.MulDiv(career.MonthlySalary, 112, 100)
+	if empCityEnt := ws.Entities.Get(career.EmployerCityID); empCityEnt != nil {
+		if empCity, okCi, _ := kernel.GetComponent[modern.CityComponent](empCityEnt, ctx.Components, modern.CompCity); okCi {
+			cpi := 1.0
+			if empCtry := ws.Entities.Get(career.EmployerCountryID); empCtry != nil {
+				if empCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](empCtry, ctx.Components, modern.CompCountry); okCC && empCC.CPIIndex > 0 {
+					cpi = empCC.CPIIndex
+				}
+			}
+			scaledMed := modern.ScaledNominalAmount(empCity.MedianFormalWage, cpi, ws.RedenomFactor[career.Currency])
+			if targetSal, sErr := kernel.MulDiv(scaledMed, int64(math.Round(nextWageMult*10_000)), 10_000); sErr == nil && targetSal > newSal {
+				newSal = targetSal
+			}
+		}
+	}
+	return maxAmount(newSal, career.MonthlySalary+1)
+}
+
+func (s *System) tickJobSearchAndInterviews(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	career modern.CareerComponent,
+	hasCareer bool,
+) {
+	ws := ctx.State
+	if pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated || pc.PendingLayoff != nil {
+		return
+	}
+
+	// Stage 1 (targeted apply) or Stage 2 (panel): trigger queued interview when scheduled tick arrives.
+	if pc.ActiveInterview != nil {
+		if pc.ActiveInterview.Stage == "screen_queued" && ws.Clock.Tick >= pc.ActiveInterview.ScheduledTick {
+			pc.ActiveInterview.Stage = "screen"
+			if cdef, ok := s.careers[pc.ActiveInterview.CareerDefID]; ok {
+				s.enqueueScreenInterrupt(ctx, ent.ID, *pc.ActiveInterview, cdef)
+			}
+			return
+		}
+		if pc.ActiveInterview.Stage == "panel_queued" && ws.Clock.Tick >= pc.ActiveInterview.ScheduledTick {
+			pc.ActiveInterview.Stage = "panel"
+			s.enqueuePanelInterrupt(ctx, ent.ID, *pc.ActiveInterview)
+		}
+		return
+	}
+
+	// Stage 1: Monthly organic recruiter invite roll while JobSearchActive is enabled.
+	if !pc.JobSearchActive || ws.Clock.Tick < pc.JobSearchCooldownTick || len(s.careerIDs) == 0 {
+		return
+	}
+	pc.JobSearchMonthsActive++
+
+	employed := hasCareer && career.EmployerID != 0
+	curRung := 0
+	if employed {
+		curRung = career.Rung
+	}
+	edu := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, statEducation, ent.BaseStats[statEducation], 0, 100, true)
+	rep := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, statReputation, ent.BaseStats[statReputation], -100, 100, true)
+	workISO3 := s.countryISO3(ctx, pc.ResidenceCountryID, pc.CitizenshipCountryID)
+	activeTags := s.activeCredTags(ctx, ent, workISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+
+	cand, ok := s.pickInterviewCandidate(ws, *pc, career, employed, curRung, edu, workISO3, activeTags, hasMeister)
+	if !ok {
+		return
+	}
+	targetCityID, targetCountryID, firmID, remTier, tCC, tCity, okFirm := s.findHiringFirmForRole(ctx, *pc, cand)
+	if !okFirm {
+		return
+	}
+
+	tCtryEnt := ws.Entities.Get(targetCountryID)
+	unemp := 0.05
+	if tCtryEnt != nil {
+		unemp = tCtryEnt.BaseStats["modern:stat:unemployment"]
+	}
+	mm := modern.EvaluateCareerMajorMatch(cand, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister)
+	hasNetwork := s.hasStrongCityContact(ctx, ent.ID, targetCityID)
+	luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits)
+	pInvite := modern.JobSearchInviteChance(
+		employed, ws.Focus, unemp, edu, cand.MinEducation,
+		mm.InviteDelta, mm.SpecBonusDelta, rep, hasNetwork, remTier,
+		pc.ChronicBurnout, pc.JobSearchMonthsActive, luckBias,
+	)
+
+	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {
+		return
+	}
+
+	estSalary := s.estimateOfferSalary(ws, *pc, tCC, tCity, targetCountryID, cand.WageMult, remTier)
+	iv := modern.InterviewState{
+		Stage:           "screen",
+		CareerDefID:     cand.ID,
+		FirmID:          firmID,
+		TargetCityID:    targetCityID,
+		TargetCountryID: targetCountryID,
+		RemoteTier:      remTier,
+		Currency:        tCC.Currency,
+		EstSalary:       estSalary,
+		ScheduledTick:   ws.Clock.Tick,
+	}
+	pc.ActiveInterview = &iv
+	pc.JobSearchMonthsActive = 0
+	s.enqueueScreenInterrupt(ctx, ent.ID, iv, cand)
+}
+
+func (s *System) pickInterviewCandidate(
+	ws *kernel.WorldState,
+	pc modern.PersonComponent,
+	career modern.CareerComponent,
+	employed bool,
+	curRung int,
+	edu float64,
+	workISO3 string,
+	activeTags []string,
+	hasMeister bool,
+) (modern.CareerDef, bool) {
+	lame := modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
+	maxRung := curRung + 1
+	if curRung <= 0 {
+		maxRung = 2
+	}
+	if maxRung > 7 {
+		maxRung = 7
+	}
+	var strict []modern.CareerDef
+	var broad []modern.CareerDef
+	for _, id := range s.careerIDs {
+		c := s.careers[id]
+		if c.Rung > maxRung {
+			continue
+		}
+		if employed && c.ID == career.CareerDefID && curRung > 0 {
+			continue
+		}
+		if lame && c.ID == "field_technician" {
+			continue
+		}
+		if c.RequiredDegree != "" && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, c.RequiredDegree, "", workISO3, hasMeister) {
+			continue
+		}
+		mm := modern.EvaluateCareerMajorMatch(c, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
+		if mm.HardBlocked {
+			continue
+		}
+		if c.RequiredCredTag != "" && !slices.Contains(activeTags, c.RequiredCredTag) {
+			continue
+		}
+		if c.MinEducation > edu+18 {
+			continue
+		}
+		broad = append(broad, c)
+		if pc.JobSearchTargetTrack != "" && c.TrackID != pc.JobSearchTargetTrack {
+			continue
+		}
+		if pc.JobSearchTargetBranch != "" && c.Branch != "" && c.Branch != modern.BranchCore && c.Branch != pc.JobSearchTargetBranch {
+			continue
+		}
+		strict = append(strict, c)
+	}
+	pool := strict
+	if len(pool) == 0 {
+		pool = broad
+	}
+	if len(pool) == 0 {
+		return modern.CareerDef{}, false
+	}
+	// Prefer highest matching rung / exact faculty match deterministically.
+	rng := kernel.SplitRNG(ws.Seed, "job_search_pick", ws.ActiveActorID, ws.Clock.Tick)
+	var preferred []modern.CareerDef
+	for _, c := range pool {
+		mm := modern.EvaluateCareerMajorMatch(c, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
+		if mm.ExactMajor || c.Rung >= curRung {
+			preferred = append(preferred, c)
+		}
+	}
+	if len(preferred) > 0 {
+		return preferred[rng.IntN(len(preferred))], true
+	}
+	return pool[rng.IntN(len(pool))], true
+}
+
+func (s *System) findHiringFirmForRole(
+	ctx *kernel.TickContext,
+	pc modern.PersonComponent,
+	cand modern.CareerDef,
+) (cityID, countryID, firmID kernel.EntityID, remTier string, tCC modern.CountryComponent, tCity modern.CityComponent, ok bool) {
+	ws := ctx.State
+	remTier = cand.RemoteTier
+	if pc.JobSearchRemotePref != "" {
+		switch pc.JobSearchRemotePref {
+		case modern.RemoteOnsite:
+			remTier = modern.RemoteOnsite
+		case modern.RemoteDomestic:
+			if cand.RemoteTier != modern.RemoteOnsite {
+				remTier = modern.RemoteDomestic
+			}
+		case modern.RemoteRegional:
+			if cand.RemoteTier == modern.RemoteRegional || cand.RemoteTier == modern.RemoteGlobal {
+				remTier = modern.RemoteRegional
+			}
+		case modern.RemoteGlobal:
+			if cand.RemoteTier == modern.RemoteGlobal {
+				remTier = modern.RemoteGlobal
+			}
+		}
+	}
+
+	// Prefer an alive firm in ResidenceCityID first (always valid for any remote tier).
+	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+		fEnt := ws.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
+		}
+		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+		if !hasF || fc.SectorID != cand.SectorID {
+			continue
+		}
+		if fc.CityID == pc.ResidenceCityID {
+			cEnt := ws.Entities.Get(fc.CityID)
+			if cEnt == nil {
+				continue
+			}
+			ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity)
+			if !okCi {
+				continue
+			}
+			ctryEnt := ws.Entities.Get(ci.CountryID)
+			if ctryEnt == nil {
+				continue
+			}
+			cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, ctx.Components, modern.CompCountry)
+			if !okCC {
+				continue
+			}
+			return fc.CityID, ci.CountryID, fid, remTier, cc, ci, true
+		}
+	}
+	return 0, 0, 0, "", modern.CountryComponent{}, modern.CityComponent{}, false
+}
+
+func (s *System) estimateOfferSalary(
+	ws *kernel.WorldState,
+	pc modern.PersonComponent,
+	tCC modern.CountryComponent,
+	tCity modern.CityComponent,
+	targetCountryID kernel.EntityID,
+	wageMult float64,
+	remTier string,
+) kernel.Amount {
+	redenom := ws.RedenomFactor[tCC.Currency]
+	if redenom <= 0 {
+		redenom = 1.0
+	}
+	scale := tCC.CPIIndex / redenom
+	if scale < 0.001 {
+		scale = 1.0
+	}
+	colaMult := 1.0
+	if remTier == modern.RemoteGlobal && targetCountryID != pc.ResidenceCountryID {
+		colaMult = 0.85
+	}
+	salBps := int64(math.Round(wageMult * colaMult * scale * 10_000))
+	sal, err := kernel.MulDiv(tCity.MedianFormalWage, salBps, 10_000)
+	if err != nil || sal < 100 {
+		sal = 100
+	}
+	return sal
+}
+
+func (s *System) enqueueScreenInterrupt(ctx *kernel.TickContext, pid kernel.EntityID, iv modern.InterviewState, cand modern.CareerDef) {
+	ws := ctx.State
+	gradeKey := cand.GradeKey
+	if gradeKey == "" {
+		gradeKey = "middle"
+	}
+	params := map[string]kernel.ParamValue{
+		"Role":   kernel.RefParam(kernel.NewTextRef(cand.NameKey, nil)),
+		"Badge":  kernel.RefParam(kernel.NewTextRef("modern.grade."+gradeKey, nil)),
+		"City":   kernel.EntityParam(iv.TargetCityID),
+		"Remote": kernel.RefParam(kernel.NewTextRef("modern.remote."+iv.RemoteTier, nil)),
+		"Salary": kernel.StrParam(formatMinorAmount(iv.EstSalary, iv.Currency, ctx.Catalog)),
+	}
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletJobInterviewScreen, pid, ws.Clock.Tick),
+		StoryletID: modern.StoryletJobInterviewScreen,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.interview_screen.title", params),
+		Body:       kernel.NewTextRef("modern.story.interview_screen.body", params),
+		Resource:   iv.Currency,
+		Amount:     iv.EstSalary,
+		Choices: []kernel.InterruptChoice{
+			{ID: "prepare_thoroughly", Label: kernel.NewTextRef("modern.story.interview_screen.choice_prepare", nil)},
+			{ID: "wing_it", Label: kernel.NewTextRef("modern.story.interview_screen.choice_wing", nil)},
+			{ID: "decline_invite", Label: kernel.NewTextRef("modern.story.interview_screen.choice_decline", nil)},
+		},
+	})
+}
+
+func (s *System) enqueuePanelInterrupt(ctx *kernel.TickContext, pid kernel.EntityID, iv modern.InterviewState) {
+	ws := ctx.State
+	roleKey := "modern.career." + iv.CareerDefID
+	gradeKey := "middle"
+	if cdef, ok := s.careers[iv.CareerDefID]; ok {
+		roleKey = cdef.NameKey
+		if cdef.GradeKey != "" {
+			gradeKey = cdef.GradeKey
+		}
+	}
+	params := map[string]kernel.ParamValue{
+		"Role":   kernel.RefParam(kernel.NewTextRef(roleKey, nil)),
+		"Badge":  kernel.RefParam(kernel.NewTextRef("modern.grade."+gradeKey, nil)),
+		"City":   kernel.EntityParam(iv.TargetCityID),
+		"Salary": kernel.StrParam(formatMinorAmount(iv.EstSalary, iv.Currency, ctx.Catalog)),
+	}
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletJobInterviewPanel, pid, ws.Clock.Tick),
+		StoryletID: modern.StoryletJobInterviewPanel,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.interview_panel.title", params),
+		Body:       kernel.NewTextRef("modern.story.interview_panel.body", params),
+		Resource:   iv.Currency,
+		Amount:     iv.EstSalary,
+		Choices: []kernel.InterruptChoice{
+			{ID: "deep_dive_pitch", Label: kernel.NewTextRef("modern.story.interview_panel.choice_deep_dive", nil)},
+			{ID: "leadership_pitch", Label: kernel.NewTextRef("modern.story.interview_panel.choice_leadership", nil)},
+			{ID: "steady_textbook", Label: kernel.NewTextRef("modern.story.interview_panel.choice_steady", nil)},
+		},
+	})
+}
+
+func (s *System) activeCredTags(ctx *kernel.TickContext, actor *kernel.Entity, workISO3 string) []string {
+	ws := ctx.State
+	tags := make([]string, 0, len(actor.Tags))
+	for t, active := range actor.Tags {
+		if active {
+			tags = append(tags, t)
+		}
+	}
+	slices.Sort(tags)
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		itemEnt := ws.Entities.Get(edge.To)
+		if itemEnt == nil || !itemEnt.Alive || itemEnt.Kind != kernel.KindItem {
+			continue
+		}
+		ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itemEnt, ctx.Components, modern.CompItem)
+		if !ok {
+			continue
+		}
+		if ctx.Catalog != nil {
+			if def, hasDef := ctx.Catalog.ItemDef(ic.DefID); hasDef {
+				if def.JurisdictionScoped && ic.JurisdictionISO3 != "" && workISO3 != "" && ic.JurisdictionISO3 != workISO3 {
+					continue
+				}
+				for _, t := range def.GrantedTags {
+					if !slices.Contains(tags, t) {
+						tags = append(tags, t)
+					}
+				}
+			}
+		}
+	}
+	return tags
+}
+
+func (*System) hasStrongCityContact(ctx *kernel.TickContext, pid, cityID kernel.EntityID) bool {
+	ws := ctx.State
+	for _, kind := range []string{kernel.RelMentor, kernel.RelFriend, kernel.RelPeer} {
+		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+			if edge.Strength < 65 {
+				continue
+			}
+			other := ws.Entities.Get(edge.To)
+			if other == nil || !other.Alive {
+				continue
+			}
+			if opc, ok, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); ok && opc.ResidenceCityID == cityID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (*System) countryISO3(ctx *kernel.TickContext, primary, fallback kernel.EntityID) string {
+	for _, id := range []kernel.EntityID{primary, fallback} {
+		if id == 0 {
+			continue
+		}
+		if ent := ctx.State.Entities.Get(id); ent != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, ctx.Components, modern.CompCountry); ok && cc.ISO3 != "" {
+				return cc.ISO3
+			}
+		}
+	}
+	return "USA"
+}
+
+func (*System) householdPoolFor(ctx *kernel.TickContext, primary, fallback kernel.EntityID) kernel.EntityID {
+	for _, id := range []kernel.EntityID{primary, fallback} {
+		if id == 0 {
+			continue
+		}
+		if ent := ctx.State.Entities.Get(id); ent != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, ctx.Components, modern.CompCountry); ok && cc.HouseholdPoolID != 0 {
+				return cc.HouseholdPoolID
+			}
+		}
+	}
+	return 0
+}
+
+func formatMinorAmount(amt kernel.Amount, ccy kernel.ResourceID, cat kernel.WorldCatalog) string {
+	sym := "$"
+	if cat != nil {
+		if rdef, ok := cat.ResourceDef(ccy); ok && rdef.Symbol != "" {
+			sym = rdef.Symbol
+		}
+	}
+	whole := float64(amt) / 100.0
+	if whole >= 1_000_000 {
+		return fmt.Sprintf("%s%.1fM", sym, whole/1_000_000.0)
+	}
+	if whole >= 10_000 {
+		return fmt.Sprintf("%s%.1fK", sym, whole/1_000.0)
+	}
+	return fmt.Sprintf("%s%.0f", sym, whole)
+}

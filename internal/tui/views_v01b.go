@@ -250,7 +250,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	parentingAge := hud.AgeYears >= 18 && hud.AgeYears <= 58
 	isSandbox := m.IsSandboxMode()
 
-	allPeople := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+	allPeople := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 	hasSpouse := false
 	for _, c := range soc.Contacts {
 		if c.Alive && c.Relation == "spouse" {
@@ -321,6 +321,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 
 	panelH := maxInt(bodyHeight-1, 8)
 	totalContacts := len(soc.Contacts)
+	totalLiving := totalContacts + len(soc.Peers)
 
 	type pHit struct {
 		relY int
@@ -329,35 +330,35 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	var cHits []pHit
 	buildContactLines := func(innerW, maxLines int) []string {
 		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.social.contacts"), innerW))}
-		if len(soc.Contacts) == 0 {
+		if len(soc.Contacts) == 0 && len(soc.Memorial) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.social.empty"), innerW)))
 			return lines
 		}
+		// Reserve space for Memorial section at the bottom if deceased contacts exist!
+		memReserve := 0
+		if len(soc.Memorial) > 0 && maxLines >= 6 {
+			memReserve = minInt(len(soc.Memorial)+2, maxInt(maxLines/3, 3))
+		}
+		livingLimit := maxLines - memReserve
 		for i, c := range soc.Contacts {
-			if len(lines) >= maxLines {
+			if len(lines) >= livingLimit {
 				break
 			}
 			prefix := "  "
 			if i == m.SocialCursor {
 				prefix = "> "
 			}
-			status := ""
-			if !c.Alive {
-				status = pickLang(ru, " (Deceased)", " (Умер)")
-			}
-			row := fmt.Sprintf("%s%s · %s · %s · %s %.0f%%%s",
+			row := fmt.Sprintf("%s%s · %s · %s · %s %.0f%%",
 				prefix, c.Name, c.RelationText, c.CityName,
-				pickLang(ru, "Trust", "Доверие"), c.Strength, status)
+				pickLang(ru, "Trust", "Доверие"), c.Strength)
 			row = FitWidth(row, innerW)
 			cHits = append(cHits, pHit{relY: len(lines), idx: i})
 			if i == m.SocialCursor {
 				lines = append(lines, m.Theme.Selected.Render(row))
-			} else if !c.Alive {
-				lines = append(lines, m.Theme.Muted.Render(row))
 			} else {
 				lines = append(lines, m.Theme.Value.Render(row))
 			}
-			if len(lines) < maxLines {
+			if len(lines) < livingLimit {
 				subParts := []string{}
 				if c.Nationality != "" {
 					subParts = append(subParts, c.Nationality)
@@ -368,6 +369,34 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				subParts = append(subParts, sim.FormatHumanMoney(c.NetWorthUSD, "$"))
 				lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+strings.Join(subParts, " · "), innerW)))
+			}
+		}
+		if len(soc.Memorial) > 0 && len(lines)+2 <= maxLines {
+			lines = append(lines, "", m.Theme.Muted.Render(FitWidth(pickLang(ru, "Memorial", "Память"), innerW)))
+			for k, mem := range soc.Memorial {
+				if len(lines) >= maxLines {
+					break
+				}
+				unifiedIdx := totalLiving + k
+				prefix := "  "
+				if unifiedIdx == m.SocialCursor {
+					prefix = "> "
+				}
+				mark := "† "
+				if m.Theme.ASCII {
+					mark = "+ "
+				}
+				row := fmt.Sprintf("%s%s%s · %s · %s %d %s",
+					prefix, mark, mem.Name, mem.RelationText,
+					pickLang(ru, "Age", "Возраст"), mem.AgeYears,
+					pickLang(ru, "(Deceased)", "(Умер)"))
+				row = FitWidth(row, innerW)
+				cHits = append(cHits, pHit{relY: len(lines), idx: unifiedIdx})
+				if unifiedIdx == m.SocialCursor {
+					lines = append(lines, m.Theme.Locked.Render(row))
+				} else {
+					lines = append(lines, m.Theme.Muted.Render(row))
+				}
 			}
 		}
 		return lines

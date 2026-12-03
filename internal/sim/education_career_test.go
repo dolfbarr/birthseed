@@ -53,7 +53,7 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 	adultOpts.CityDefID = "modern:city:nyc"
 	adultOpts.StartingAge = 24
 	adultOpts.StartingEducation = 82
-	adultOpts.StartingCashUSD = 15_000_000
+	adultOpts.StartingCashUSD = 25_000_000
 	eng, err := sim.NewPlayableModernEngine(602, kernel.CadenceMonthly, adultOpts)
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine adult: %v", err)
@@ -82,8 +82,9 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 	// Check over-cap degree duration helper with low INT.
 	pcCheck, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	if pcCheck.EnrolledDegree == modern.DegreeVocational {
-		// Step 12 months to graduate cleanly.
-		for m := 0; m < 12; m++ {
+		// Step remaining months (22m for applied_trades in USA) to graduate cleanly.
+		monthsToGrad := pcCheck.DegreeMonthsLeft
+		for m := 0; m < monthsToGrad; m++ {
 			for len(eng.State.PendingInterrupts) > 0 {
 				intr := eng.State.PendingInterrupts[0]
 				r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
@@ -93,8 +94,8 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		}
 		chGrad := eng.QueryCharacter("en")
 		if !modern.HasDegree(chGrad.Degrees, modern.DegreeVocational) {
-			t.Fatalf("expected Vocational diploma after 12 months, got degrees=%v enrolled=%q left=%d",
-				chGrad.Degrees, chGrad.EnrolledDegree, chGrad.DegreeMonthsLeft)
+			t.Fatalf("expected Vocational diploma after %d months, got degrees=%v enrolled=%q left=%d",
+				monthsToGrad, chGrad.Degrees, chGrad.EnrolledDegree, chGrad.DegreeMonthsLeft)
 		}
 	}
 
@@ -116,6 +117,7 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		t.Fatalf("expected lab_director DegreeBlocked=true and 3 EarnedTraitsText, got careers=%+v earned=%v", chBlocked.Careers, chBlocked.EarnedTraitsText)
 	}
 	pcNow.Degrees = append(pcNow.Degrees, modern.DegreePhD)
+	pcNow.EarnedDegrees = append(pcNow.EarnedDegrees, modern.EarnedDegree{Tier: modern.DegreePhD, MajorID: "natural_sciences", CountryISO3: "USA"})
 	pcNow.Innate.Intellect = 5 // also check EstimateCommandExtraMonths for PhD degree
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcNow)
 	prevWithPhD := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawLab})

@@ -22,7 +22,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	selectedCanBuy := false
 	if m.ItemCatalogCursor < len(items.Catalog) {
 		sel := items.Catalog[m.ItemCatalogCursor]
-		selectedCanBuy = !sel.AlreadyOwned && items.CashLocal >= sel.PriceLocal
+		selectedCanBuy = !sel.AlreadyOwned && !sel.EligibilityBlocked && items.CashLocal >= sel.PriceLocal
 	}
 	buyBtn := pickLang(ru, "[Enter: Buy Selected]", "[Enter: Купить]")
 	sellBtn := pickLang(ru, "[S: Sell Owned]", "[S: Продать]")
@@ -135,11 +135,20 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				prefix = "> "
 			}
 			statusMark := ""
-			canBuy := !c.AlreadyOwned && items.CashLocal >= c.PriceLocal
-			if c.AlreadyOwned {
+			canBuy := !c.AlreadyOwned && !c.EligibilityBlocked && items.CashLocal >= c.PriceLocal
+			switch {
+			case c.AlreadyOwned:
 				statusMark = pickLang(ru, " [Owned]", " [Есть]")
-			} else if items.CashLocal < c.PriceLocal {
+			case c.CooldownMonths > 0:
+				statusMark = fmt.Sprintf(pickLang(ru, " [Cooldown %dm]", " [Пауза %dм]"), c.CooldownMonths)
+			case c.EligibilityBlocked:
+				statusMark = pickLang(ru, " [Locked]", " [Недоступно]")
+			case items.CashLocal < c.PriceLocal:
 				statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
+			case c.NeedsRecert:
+				statusMark = pickLang(ru, " [Recert 35%]", " [Переатт. 35%]")
+			case c.ExamOdds > 0:
+				statusMark = fmt.Sprintf(pickLang(ru, " [Exam %.0f%%]", " [Экзамен %.0f%%]"), c.ExamOdds*100)
 			}
 			row := FitWidth(fmt.Sprintf("%s[%s] %s · %s%s", prefix, c.CategoryText, c.Name, c.PriceText, statusMark), innerW)
 			catHits = append(catHits, rowHit{relY: len(lines), idx: i})
@@ -156,7 +165,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 			if len(lines) < innerH {
 				sub := c.BonusesText
-				if c.UpkeepText != "" {
+				if c.EligibilityBlocked && c.EligibilityReason != "" {
+					sub = c.EligibilityReason
+				} else if c.UpkeepText != "" {
 					if sub != "" {
 						sub += " · "
 					}
@@ -224,7 +235,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 // renderEasyMarketsTab renders the approachable Easy Investing interface (3 guided funds + Monthly Auto-Invest)
 // with a one-click [M: Pro Manual] switch for advanced traders.
 func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int, compact bool, topY int, ru bool) string {
-	proBtn := pickLang(ru, "[M: Pro Manual (36 Markets)]", "[M: Профи-режим (36 рынков)]")
+	proBtn := fmt.Sprintf(pickLang(ru, "[M: Pro Manual (%d Markets)]", "[M: Профи-режим (%d рынков)]"), len(mkts.Equities))
 	autoLbl := fmt.Sprintf("[A: %s: %s]", pickLang(ru, "Auto-Invest", "Автоинвест"), autoInvestLabel(m.AutoInvestMode, ru))
 	sellBtn := pickLang(ru, "[S: Sell Holding]", "[S: Продать актив]")
 

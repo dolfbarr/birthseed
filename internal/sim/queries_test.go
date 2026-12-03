@@ -247,13 +247,10 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "workstation_pro"})
 	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "commuter_car"})
 	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "health_plan_plus"})
-	// Add a residential property via mortgage (hire first so underwriting passes).
-	for i := 0; i < 12; i++ {
-		rawJob, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer", RemoteTier: modern.RemoteOnsite})
-		_, _ = engAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawJob})
-		if engAdult.QueryCharacter("en").Employed {
-			break
-		}
+	// Add a residential property via mortgage (hire via v0.8.0 interview loop so underwriting passes).
+	grantDegreeForTest(engAdult, modern.DegreeBachelors, "cs_ict", "DEU")
+	if !hireViaInterviewLoop(t, engAdult, "software_engineer", 0, modern.RemoteOnsite) {
+		t.Fatal("expected software_engineer hire via interview loop")
 	}
 	mustApply(t, engAdult, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		PurchasePrice: 12_000_000, DownPayment: 4_000_000, IsPrimary: true,
@@ -300,12 +297,12 @@ func TestFormatCommandErrorLocalized(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
-	rawBuy, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "exec_coaching"})
+	rawBuy, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "workstation_pro"})
 	prevRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuy})
 	if prevRU.Valid {
-		t.Fatal("expected unaffordable exec_coaching preview to be invalid")
+		t.Fatal("expected unaffordable workstation_pro preview to be invalid")
 	}
-	if strings.Contains(prevRU.ErrorText, "sim: invalid command payload") || strings.Contains(prevRU.ErrorText, "exec_coaching") {
+	if strings.Contains(prevRU.ErrorText, "sim: invalid command payload") || strings.Contains(prevRU.ErrorText, "workstation_pro") {
 		t.Fatalf("expected clean localized RU error without raw prefix or internal ID, got %q", prevRU.ErrorText)
 	}
 	if !strings.Contains(prevRU.ErrorText, "Недостаточно средств") {
@@ -315,6 +312,13 @@ func TestFormatCommandErrorLocalized(t *testing.T) {
 	prevEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuy})
 	if strings.Contains(prevEN.ErrorText, "sim: invalid command payload") || !strings.Contains(prevEN.ErrorText, "Not enough cash") {
 		t.Fatalf("expected clean EN error without raw prefix, got %q", prevEN.ErrorText)
+	}
+
+	// Verify v0.8.0 credential eligibility gating on exec_coaching is cleanly localized in EN & RU!
+	rawCoach, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "exec_coaching"})
+	prevCoachRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawCoach})
+	if prevCoachRU.Valid || !strings.Contains(prevCoachRU.ErrorText, "Требования") {
+		t.Fatalf("expected eligibility rejection on exec_coaching, got valid=%v err=%q", prevCoachRU.Valid, prevCoachRU.ErrorText)
 	}
 
 	// Verify CanAffordInterruptChoice gates unaffordable paid storylet choice (clinic_retreat costs $1,500, actor has $500).

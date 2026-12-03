@@ -507,12 +507,13 @@ storylets:
     critical: true
     cooldown_ticks: 48
     min_age: 19
-    max_age: 29
+    max_age: 24
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
     require_employed: true
+    max_career_rung: 2
     weight: 0.25
     choices:
       - id: "protect_balance"

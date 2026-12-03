@@ -1,0 +1,267 @@
+package tui
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+)
+
+// OpenEducationModal opens the interactive Country-Localized Degree, Faculty, Specialization,
+// Optional Minor, and Deferred Student Loan enrollment picker.
+func (m *Model) OpenEducationModal() {
+	m.Playing = false
+	m.ShowEducationModal = true
+	m.EduStep = 0       // 0=Degree Tier, 1=Faculty, 2=Specialization + Minor + Loan
+	m.EduTierCursor = 1 // default to Bachelor's
+	m.EduFacultyCursor = 0
+	m.EduSpecCursor = 0
+	m.EduMinorCursor = 0 // 0 = None
+	m.EduUseLoan = false
+}
+
+func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
+	cat := m.Engine.QueryEducationCatalog(m.Lang)
+	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
+		m.ShowEducationModal = false
+		return m, nil
+	}
+	m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
+	selDeg := cat.Degrees[m.EduTierCursor]
+
+	// Filter faculties eligible for the selected tier (including 24m Conversion Master's for non-medical fields).
+	eligFacs := m.eligibleFacultiesForTier(cat, selDeg.Tier)
+	if len(eligFacs) == 0 {
+		eligFacs = cat.Faculties
+	}
+	m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
+	selFac := eligFacs[m.EduFacultyCursor]
+	m.EduSpecCursor = clampInt(m.EduSpecCursor, 0, maxInt(len(selFac.Specializations)-1, 0))
+
+	switch key {
+	case "esc":
+		if m.EduStep > 0 {
+			m.EduStep--
+			return m, nil
+		}
+		m.ShowEducationModal = false
+		return m, nil
+	case "left":
+		if m.EduStep > 0 {
+			m.EduStep--
+		}
+		return m, nil
+	case "up":
+		switch m.EduStep {
+		case 0:
+			if m.EduTierCursor > 0 {
+				m.EduTierCursor--
+				m.EduFacultyCursor = 0
+				m.EduSpecCursor = 0
+			}
+		case 1:
+			if m.EduFacultyCursor > 0 {
+				m.EduFacultyCursor--
+				m.EduSpecCursor = 0
+			}
+		case 2:
+			if m.EduSpecCursor > 0 {
+				m.EduSpecCursor--
+			}
+		}
+		return m, nil
+	case "down":
+		switch m.EduStep {
+		case 0:
+			if m.EduTierCursor+1 < len(cat.Degrees) {
+				m.EduTierCursor++
+				m.EduFacultyCursor = 0
+				m.EduSpecCursor = 0
+			}
+		case 1:
+			if m.EduFacultyCursor+1 < len(eligFacs) {
+				m.EduFacultyCursor++
+				m.EduSpecCursor = 0
+			}
+		case 2:
+			if m.EduSpecCursor+1 < len(selFac.Specializations) {
+				m.EduSpecCursor++
+			}
+		}
+		return m, nil
+	case "m":
+		// Cycle optional interdisciplinary Minor for Bachelor's degrees (0 = None, 1..N = other core faculty).
+		if selDeg.Tier == modern.DegreeBachelors {
+			m.EduMinorCursor = (m.EduMinorCursor + 1) % (len(cat.Faculties) + 1)
+			if m.EduMinorCursor > 0 && cat.Faculties[m.EduMinorCursor-1].ID == selFac.ID {
+				m.EduMinorCursor = (m.EduMinorCursor + 1) % (len(cat.Faculties) + 1)
+			}
+		}
+		return m, nil
+	case "f":
+		// Toggle Deferred Student Loan financing (requires CreditScore >= 620).
+		if cat.CanUseLoan {
+			m.EduUseLoan = !m.EduUseLoan
+		} else {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Student loans require credit score 620+.", "Учебный кредит доступен при кредитном рейтинге от 620.")
+		}
+		return m, nil
+	case "enter", "right":
+		if m.EduStep < 2 {
+			m.EduStep++
+			return m, nil
+		}
+		specID := ""
+		if m.EduSpecCursor < len(selFac.Specializations) {
+			specID = selFac.Specializations[m.EduSpecCursor].ID
+		}
+		minorID := ""
+		if selDeg.Tier == modern.DegreeBachelors && m.EduMinorCursor > 0 && m.EduMinorCursor <= len(cat.Faculties) {
+			cand := cat.Faculties[m.EduMinorCursor-1].ID
+			if cand != selFac.ID {
+				minorID = cand
+			}
+		}
+		raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{
+			Kind:             "degree",
+			DegreeTier:       selDeg.Tier,
+			MajorID:          selFac.ID,
+			SpecializationID: specID,
+			MinorMajorID:     minorID,
+			UseLoan:          m.EduUseLoan,
+		})
+		env := kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.StatusMsg = prev.ErrorText
+			return m, nil
+		}
+		m.ShowEducationModal = false
+		return m, m.queuePreview(env)
+	}
+	return m, nil
+}
+
+func (m *Model) eligibleFacultiesForTier(cat sim.EducationCatalogView, tier string) []sim.FacultyOptionRow {
+	var out []sim.FacultyOptionRow
+	for _, fac := range cat.Faculties {
+		if slices.Contains(fac.AllowedTiers, tier) {
+			out = append(out, fac)
+			continue
+		}
+		if tier == modern.DegreeMasters && fac.ID != "medicine_clinical" {
+			out = append(out, fac)
+		}
+	}
+	return out
+}
+
+// RenderEducationModal renders the 3-step Higher-Education Enrollment Picker cleanly within 80x24..120x36.
+func (m *Model) RenderEducationModal(width, height int) string {
+	m.clearHits()
+	ru := m.Lang == "ru"
+	cat := m.Engine.QueryEducationCatalog(m.Lang)
+	boxW := minInt(width-4, 86)
+	innerW := maxInt(boxW-4, 40)
+
+	stepTitle := pickLang(ru,
+		fmt.Sprintf("University Enrollment (%s) — Step %d/3", cat.CountryISO3, m.EduStep+1),
+		fmt.Sprintf("Поступление в вуз (%s) — Шаг %d/3", cat.CountryISO3, m.EduStep+1))
+	lines := []string{
+		m.Theme.Brand.Render(FitWidth(stepTitle, innerW)),
+		m.Theme.Muted.Render(FitWidth(pickLang(ru,
+			"Up/Down: Choose · Enter: Next/Confirm · [M]: Minor (BA) · [F]: Student Loan · Esc: Back",
+			"Вверх/Вниз: Выбор · Enter: Далее · [M]: Доп. профиль (Minor) · [F]: Кредит · Esc: Назад"), innerW)),
+		"",
+	}
+
+	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru, "No programs available.", "Нет доступных программ."), innerW)))
+	} else {
+		m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
+		selDeg := cat.Degrees[m.EduTierCursor]
+		eligFacs := m.eligibleFacultiesForTier(cat, selDeg.Tier)
+		if len(eligFacs) == 0 {
+			eligFacs = cat.Faculties
+		}
+		m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
+		selFac := eligFacs[m.EduFacultyCursor]
+
+		switch m.EduStep {
+		case 0:
+			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "1. Select Degree Tier", "1. Выберите ступень образования"), innerW)))
+			for i, d := range cat.Degrees {
+				prefix := "  "
+				if i == m.EduTierCursor {
+					prefix = "> "
+				}
+				row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, d.FullName, d.DurationText, d.EstTuitionText), innerW)
+				if i == m.EduTierCursor {
+					lines = append(lines, m.Theme.Selected.Render(row))
+				} else {
+					lines = append(lines, m.Theme.Value.Render(row))
+				}
+			}
+		case 1:
+			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(
+				fmt.Sprintf("%s: %s", pickLang(ru, "2. Select Academic Faculty", "2. Выберите факультет"), selDeg.FullName), innerW)))
+			for i, f := range eligFacs {
+				prefix := "  "
+				if i == m.EduFacultyCursor {
+					prefix = "> "
+				}
+				row := FitWidth(fmt.Sprintf("%s%s (ISCED %s · %.2fx)", prefix, f.Name, f.ISCEDFCode, f.TuitionMult), innerW)
+				if i == m.EduFacultyCursor {
+					lines = append(lines, m.Theme.Selected.Render(row))
+				} else {
+					lines = append(lines, m.Theme.Value.Render(row))
+				}
+			}
+		default:
+			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(
+				fmt.Sprintf("%s: %s · %s", pickLang(ru, "3. Specialization & Financing", "3. Специализация и оплата"), selDeg.ShortName, selFac.ShortName), innerW)))
+			for i, sp := range selFac.Specializations {
+				prefix := "  "
+				if i == m.EduSpecCursor {
+					prefix = "> "
+				}
+				row := FitWidth(prefix+sp.Name, innerW)
+				if i == m.EduSpecCursor {
+					lines = append(lines, m.Theme.Selected.Render(row))
+				} else {
+					lines = append(lines, m.Theme.Value.Render(row))
+				}
+			}
+			lines = append(lines, "")
+			if selDeg.Tier == modern.DegreeBachelors {
+				minorTxt := pickLang(ru, "None (+0 load)", "Нет (+0 нагр.)")
+				if m.EduMinorCursor > 0 && m.EduMinorCursor <= len(cat.Faculties) {
+					minorTxt = cat.Faculties[m.EduMinorCursor-1].ShortName + pickLang(ru, " (+4 load, +15% tuition)", " (+4 нагр., +15% оплаты)")
+				}
+				lines = append(lines, m.Theme.Label.Render(FitWidth(
+					fmt.Sprintf("[M] %s: %s", pickLang(ru, "Optional Minor", "Доп. специализация (Minor)"), minorTxt), innerW)))
+			}
+			payTxt := pickLang(ru, "Cash Upfront", "Оплата сразу")
+			if m.EduUseLoan {
+				payTxt = pickLang(ru, "Deferred Student Loan (10y after grad, ", "Учебный кредит (10 лет после выпуска, ") + selDeg.LoanMonthlyText + ")"
+			} else if !cat.CanUseLoan {
+				payTxt += pickLang(ru, " (Loan needs Credit 620+)", " (Кредит от рейтинга 620)")
+			}
+			lines = append(lines, m.Theme.Badge.Render(FitWidth(
+				fmt.Sprintf("[F] %s: %s", pickLang(ru, "Financing", "Оплата"), payTxt), innerW)))
+		}
+	}
+
+	if m.StatusMsg != "" {
+		lines = append(lines, "", m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
+	}
+
+	box := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+}

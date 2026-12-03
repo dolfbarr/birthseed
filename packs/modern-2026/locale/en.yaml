@@ -935,3 +935,644 @@ strings:
     text: "Your habits shaped a new personal quality: {{.Trait}}."
   modern.odds.earned_traits:
     text: "Personal habits & qualities"
+  # --- v0.8.0 Sectors, Degrees, Faculties, Careers, Credentials & Interviews ---
+  modern.sector.healthcare:
+    text: "Healthcare & Medicine"
+  modern.sector.legal:
+    text: "Legal Services"
+  modern.degree.masters:
+    text: "Master's Degree"
+  modern.degree.professional:
+    text: "Professional Degree"
+  modern.item.medical_board_license:
+    text: "Medical Board License"
+  modern.item.bar_exam_license:
+    text: "Bar Admission / Legal License"
+  modern.item.cfa_charter:
+    text: "CFA / CPA Financial Charter"
+  modern.item.pe_engineering_license:
+    text: "Chartered / PE / Meister License"
+  # Core 8 Academic Faculties & 24 Sub-Specializations
+  modern.faculty.cs_ict:
+    text: "Computer Science & ICT"
+  modern.faculty.cs_ict.short:
+    text: "CS & ICT"
+  modern.spec.software_eng:
+    text: "Software Engineering"
+  modern.spec.ai_data:
+    text: "AI & Data Science"
+  modern.spec.cybersecurity:
+    text: "Cybersecurity"
+  modern.faculty.elec_energy_eng:
+    text: "Electrical, Energy & Systems Eng."
+  modern.faculty.elec_energy_eng.short:
+    text: "EE & Energy"
+  modern.spec.power_grids:
+    text: "Power & Grids"
+  modern.spec.aerospace_defense:
+    text: "Aerospace & Defense"
+  modern.spec.robotics_ee:
+    text: "Electronics & Robotics"
+  modern.faculty.medicine_clinical:
+    text: "Medicine & Clinical Surgery"
+  modern.faculty.medicine_clinical.short:
+    text: "Medicine"
+  modern.spec.general_med:
+    text: "Internal Medicine"
+  modern.spec.surgery:
+    text: "Clinical Surgery"
+  modern.spec.neuro_cardio:
+    text: "Cardiology & Neurology"
+  modern.faculty.law_jurisprudence:
+    text: "Law & Jurisprudence"
+  modern.faculty.law_jurisprudence.short:
+    text: "Law"
+  modern.spec.corporate_ma:
+    text: "Corporate & M&A"
+  modern.spec.litigation:
+    text: "Litigation & Criminal Law"
+  modern.spec.intl_tax_law:
+    text: "International & Tax Law"
+  modern.faculty.economics_finance:
+    text: "Economics & Finance"
+  modern.faculty.economics_finance.short:
+    text: "Econ & Fin"
+  modern.spec.quant_finance:
+    text: "Quantitative Finance"
+  modern.spec.corp_accounting:
+    text: "Corporate Finance & Audit"
+  modern.spec.macroeconomics:
+    text: "Macro & Monetary Econ."
+  modern.faculty.natural_sciences:
+    text: "Natural Sciences & Mathematics"
+  modern.faculty.natural_sciences.short:
+    text: "Sciences"
+  modern.spec.physics_math:
+    text: "Physics & Mathematics"
+  modern.spec.chem_materials:
+    text: "Chemistry & Materials"
+  modern.spec.molecular_bio:
+    text: "Molecular Biology"
+  modern.faculty.arts_media_journalism:
+    text: "Arts, Media & Journalism"
+  modern.faculty.arts_media_journalism.short:
+    text: "Arts & Media"
+  modern.spec.journalism:
+    text: "Investigative Journalism"
+  modern.spec.brand_media:
+    text: "Digital Media & Brand"
+  modern.spec.film_creative:
+    text: "Film & Performing Arts"
+  modern.faculty.applied_trades:
+    text: "Applied Industrial Trades"
+  modern.faculty.applied_trades.short:
+    text: "Trades"
+  modern.spec.elec_hvac:
+    text: "Electrical & HVAC"
+  modern.spec.industrial_cnc:
+    text: "Industrial Mechanics & CNC"
+  modern.spec.it_field_ops:
+    text: "Field IT & Telecom"
+  # National Higher-Education Degree Titles (ISCED 2011)
+  modern.natdeg.usa.vocational:
+    text: "Associate / Trade Cert"
+  modern.natdeg.usa.vocational.short:
+    text: "Associate"
+  modern.natdeg.usa.bachelors:
+    text: "Bachelor's Degree"
+  modern.natdeg.usa.bachelors.short:
+    text: "B.A./B.S."
+  modern.natdeg.usa.masters:
+    text: "Master's Degree"
+  modern.natdeg.usa.masters.short:
+    text: "M.A./M.S."
+  modern.natdeg.usa.mba:
+    text: "MBA"
+  modern.natdeg.usa.mba.short:
+    text: "MBA"
+  modern.natdeg.usa.prof_med:
+    text: "Doctor of Medicine (MD)"
+  modern.natdeg.usa.prof_med.short:
+    text: "MD"
+  modern.natdeg.usa.prof_law:
+    text: "Juris Doctor (JD)"
+  modern.natdeg.usa.prof_law.short:
+    text: "JD"
+  modern.natdeg.usa.phd:
+    text: "PhD Doctorate"
+  modern.natdeg.usa.phd.short:
+    text: "PhD"
+  modern.natdeg.deu.vocational:
+    text: "Ausbildung (Dual VET)"
+  modern.natdeg.deu.vocational.short:
+    text: "Ausbildung"
+  modern.natdeg.deu.bachelors:
+    text: "Bachelor (180 ECTS)"
+  modern.natdeg.deu.bachelors.short:
+    text: "Bachelor"
+  modern.natdeg.deu.masters:
+    text: "Master / Diplom"
+  modern.natdeg.deu.masters.short:
+    text: "Master"
+  modern.natdeg.deu.mba:
+    text: "Executive MBA"
+  modern.natdeg.deu.mba.short:
+    text: "MBA"
+  modern.natdeg.deu.professional:
+    text: "Staatsexamen"
+  modern.natdeg.deu.professional.short:
+    text: "Staatsexamen"
+  modern.natdeg.deu.phd:
+    text: "Doktor (Dr.)"
+  modern.natdeg.deu.phd.short:
+    text: "Doktor"
+  modern.natdeg.deu.meister:
+    text: "Meister / Techniker"
+  modern.natdeg.deu.meister.short:
+    text: "Meister"
+  modern.natdeg.rus.vocational:
+    text: "Vocational College (SPO)"
+  modern.natdeg.rus.vocational.short:
+    text: "College SPO"
+  modern.natdeg.rus.bachelors:
+    text: "Bakalavr (Bachelor's)"
+  modern.natdeg.rus.bachelors.short:
+    text: "Bakalavr"
+  modern.natdeg.rus.masters:
+    text: "Magistr (Master's)"
+  modern.natdeg.rus.masters.short:
+    text: "Magistr"
+  modern.natdeg.rus.mba:
+    text: "MBA / Mgmt Master"
+  modern.natdeg.rus.mba.short:
+    text: "MBA"
+  modern.natdeg.rus.professional:
+    text: "Specialist Degree (Spetsialitet)"
+  modern.natdeg.rus.professional.short:
+    text: "Spetsialitet"
+  modern.natdeg.rus.phd:
+    text: "Aspirantura (Cand. Sci.)"
+  modern.natdeg.rus.phd.short:
+    text: "Aspirantura"
+  modern.natdeg.jpn.vocational:
+    text: "Senmonshi / Junior College"
+  modern.natdeg.jpn.vocational.short:
+    text: "Senmonshi"
+  modern.natdeg.jpn.bachelors:
+    text: "Gakushi (Bachelor's)"
+  modern.natdeg.jpn.bachelors.short:
+    text: "Gakushi"
+  modern.natdeg.jpn.masters:
+    text: "Shūshi (Master's)"
+  modern.natdeg.jpn.masters.short:
+    text: "Shūshi"
+  modern.natdeg.jpn.mba:
+    text: "MBA"
+  modern.natdeg.jpn.mba.short:
+    text: "MBA"
+  modern.natdeg.jpn.prof_med:
+    text: "Igakushi (6-yr Medical)"
+  modern.natdeg.jpn.prof_med.short:
+    text: "Igakushi"
+  modern.natdeg.jpn.prof_law:
+    text: "Hōka Daigakuin (JD)"
+  modern.natdeg.jpn.prof_law.short:
+    text: "Law JD"
+  modern.natdeg.jpn.phd:
+    text: "Hakushi (PhD)"
+  modern.natdeg.jpn.phd.short:
+    text: "Hakushi"
+  modern.natdeg.sgp.vocational:
+    text: "Polytechnic Diploma"
+  modern.natdeg.sgp.vocational.short:
+    text: "Poly Diploma"
+  modern.natdeg.sgp.bachelors:
+    text: "Bachelor's (Honours)"
+  modern.natdeg.sgp.bachelors.short:
+    text: "B.Sc./B.A."
+  modern.natdeg.sgp.masters:
+    text: "Master's Degree"
+  modern.natdeg.sgp.masters.short:
+    text: "M.Sc./M.A."
+  modern.natdeg.sgp.mba:
+    text: "MBA"
+  modern.natdeg.sgp.mba.short:
+    text: "MBA"
+  modern.natdeg.sgp.prof_med:
+    text: "Medical Degree (MBBS)"
+  modern.natdeg.sgp.prof_med.short:
+    text: "MBBS"
+  modern.natdeg.sgp.prof_law:
+    text: "Law Degree (LL.B. Hons)"
+  modern.natdeg.sgp.prof_law.short:
+    text: "LL.B."
+  modern.natdeg.sgp.phd:
+    text: "PhD Doctorate"
+  modern.natdeg.sgp.phd.short:
+    text: "PhD"
+  modern.natdeg.tur.vocational:
+    text: "Ön Lisans (Associate)"
+  modern.natdeg.tur.vocational.short:
+    text: "Ön Lisans"
+  modern.natdeg.tur.bachelors:
+    text: "Lisans (Bachelor's)"
+  modern.natdeg.tur.bachelors.short:
+    text: "Lisans"
+  modern.natdeg.tur.masters:
+    text: "Yüksek Lisans"
+  modern.natdeg.tur.masters.short:
+    text: "Yüksek Lisans"
+  modern.natdeg.tur.mba:
+    text: "MBA"
+  modern.natdeg.tur.mba.short:
+    text: "MBA"
+  modern.natdeg.tur.prof_med:
+    text: "Tıp Doktorluğu (MD)"
+  modern.natdeg.tur.prof_med.short:
+    text: "Tıp MD"
+  modern.natdeg.tur.prof_law:
+    text: "Hukuk Lisansı (Law)"
+  modern.natdeg.tur.prof_law.short:
+    text: "Hukuk"
+  modern.natdeg.tur.phd:
+    text: "Doktora (Dr.)"
+  modern.natdeg.tur.phd.short:
+    text: "Doktora"
+  modern.natdeg.nga.vocational:
+    text: "ND / HND (Polytechnic)"
+  modern.natdeg.nga.vocational.short:
+    text: "ND / HND"
+  modern.natdeg.nga.bachelors:
+    text: "Bachelor's Degree"
+  modern.natdeg.nga.bachelors.short:
+    text: "B.Sc./B.A."
+  modern.natdeg.nga.masters:
+    text: "Master's Degree"
+  modern.natdeg.nga.masters.short:
+    text: "M.Sc./M.A."
+  modern.natdeg.nga.mba:
+    text: "MBA"
+  modern.natdeg.nga.mba.short:
+    text: "MBA"
+  modern.natdeg.nga.prof_med:
+    text: "Medical Degree (MBBS)"
+  modern.natdeg.nga.prof_med.short:
+    text: "MBBS"
+  modern.natdeg.nga.prof_law:
+    text: "LL.B. + Law School (BL)"
+  modern.natdeg.nga.prof_law.short:
+    text: "LL.B. / BL"
+  modern.natdeg.nga.phd:
+    text: "PhD Doctorate"
+  modern.natdeg.nga.phd.short:
+    text: "PhD"
+  modern.natdeg.bologna_eu.vocational:
+    text: "Higher VET Diploma"
+  modern.natdeg.bologna_eu.vocational.short:
+    text: "VET"
+  modern.natdeg.bologna_eu.bachelors:
+    text: "Bachelor (Bologna)"
+  modern.natdeg.bologna_eu.bachelors.short:
+    text: "Bachelor"
+  modern.natdeg.bologna_eu.masters:
+    text: "Master (Bologna)"
+  modern.natdeg.bologna_eu.masters.short:
+    text: "Master"
+  modern.natdeg.bologna_eu.mba:
+    text: "MBA"
+  modern.natdeg.bologna_eu.mba.short:
+    text: "MBA"
+  modern.natdeg.bologna_eu.professional:
+    text: "Long-Cycle State Exam"
+  modern.natdeg.bologna_eu.professional.short:
+    text: "State Exam"
+  modern.natdeg.bologna_eu.phd:
+    text: "Doctorate (Dr.)"
+  modern.natdeg.bologna_eu.phd.short:
+    text: "Dr."
+  modern.natdeg.cis.vocational:
+    text: "Vocational College (SPO)"
+  modern.natdeg.cis.vocational.short:
+    text: "SPO"
+  modern.natdeg.cis.bachelors:
+    text: "Bachelor's Degree"
+  modern.natdeg.cis.bachelors.short:
+    text: "Bachelor"
+  modern.natdeg.cis.masters:
+    text: "Master's Degree"
+  modern.natdeg.cis.masters.short:
+    text: "Master"
+  modern.natdeg.cis.mba:
+    text: "MBA"
+  modern.natdeg.cis.mba.short:
+    text: "MBA"
+  modern.natdeg.cis.professional:
+    text: "Specialist Degree"
+  modern.natdeg.cis.professional.short:
+    text: "Specialist"
+  modern.natdeg.cis.phd:
+    text: "Aspirantura (Cand. Sci.)"
+  modern.natdeg.cis.phd.short:
+    text: "Cand. Sci."
+  modern.natdeg.commonwealth.vocational:
+    text: "Higher Diploma (HND)"
+  modern.natdeg.commonwealth.vocational.short:
+    text: "HND"
+  modern.natdeg.commonwealth.bachelors:
+    text: "Bachelor's (Hons)"
+  modern.natdeg.commonwealth.bachelors.short:
+    text: "B.Sc./B.A."
+  modern.natdeg.commonwealth.masters:
+    text: "Master's Degree"
+  modern.natdeg.commonwealth.masters.short:
+    text: "M.Sc./M.A."
+  modern.natdeg.commonwealth.mba:
+    text: "MBA"
+  modern.natdeg.commonwealth.mba.short:
+    text: "MBA"
+  modern.natdeg.commonwealth.prof_med:
+    text: "Medical Degree (MBBS)"
+  modern.natdeg.commonwealth.prof_med.short:
+    text: "MBBS"
+  modern.natdeg.commonwealth.prof_law:
+    text: "Law Degree (LL.B.)"
+  modern.natdeg.commonwealth.prof_law.short:
+    text: "LL.B."
+  modern.natdeg.commonwealth.phd:
+    text: "PhD Doctorate"
+  modern.natdeg.commonwealth.phd.short:
+    text: "PhD"
+  modern.natdeg.north_america.vocational:
+    text: "Associate / College Diploma"
+  modern.natdeg.north_america.vocational.short:
+    text: "Associate"
+  modern.natdeg.north_america.bachelors:
+    text: "Bachelor's Degree"
+  modern.natdeg.north_america.bachelors.short:
+    text: "B.A./B.S."
+  modern.natdeg.north_america.masters:
+    text: "Master's Degree"
+  modern.natdeg.north_america.masters.short:
+    text: "M.A./M.S."
+  modern.natdeg.north_america.mba:
+    text: "MBA"
+  modern.natdeg.north_america.mba.short:
+    text: "MBA"
+  modern.natdeg.north_america.prof_med:
+    text: "Doctor of Medicine (MD)"
+  modern.natdeg.north_america.prof_med.short:
+    text: "MD"
+  modern.natdeg.north_america.prof_law:
+    text: "Juris Doctor (JD)"
+  modern.natdeg.north_america.prof_law.short:
+    text: "JD"
+  modern.natdeg.north_america.phd:
+    text: "PhD Doctorate"
+  modern.natdeg.north_america.phd.short:
+    text: "PhD"
+  modern.natdeg.global.vocational:
+    text: "Vocational Diploma"
+  modern.natdeg.global.vocational.short:
+    text: "Vocational"
+  modern.natdeg.global.bachelors:
+    text: "Bachelor's Degree"
+  modern.natdeg.global.bachelors.short:
+    text: "Bachelor"
+  modern.natdeg.global.masters:
+    text: "Master's Degree"
+  modern.natdeg.global.masters.short:
+    text: "Master"
+  modern.natdeg.global.mba:
+    text: "MBA"
+  modern.natdeg.global.mba.short:
+    text: "MBA"
+  modern.natdeg.global.professional:
+    text: "Professional Degree"
+  modern.natdeg.global.professional.short:
+    text: "Prof. Degree"
+  modern.natdeg.global.phd:
+    text: "Doctorate (PhD)"
+  modern.natdeg.global.phd.short:
+    text: "PhD"
+  # Career Branches & Seniority Grades
+  modern.branch.core:
+    text: "Core"
+  modern.branch.ic:
+    text: "IC"
+  modern.branch.management:
+    text: "Mgmt"
+  modern.grade.entry:
+    text: "Entry"
+  modern.grade.apprentice:
+    text: "Apprentice"
+  modern.grade.junior:
+    text: "Junior"
+  modern.grade.middle:
+    text: "Middle"
+  modern.grade.resident:
+    text: "Resident"
+  modern.grade.senior:
+    text: "Senior"
+  modern.grade.staff:
+    text: "Staff"
+  modern.grade.principal:
+    text: "Principal"
+  modern.grade.fellow:
+    text: "Fellow"
+  modern.grade.team_lead:
+    text: "Team Lead"
+  modern.grade.manager:
+    text: "Manager"
+  modern.grade.director:
+    text: "Director"
+  modern.grade.vp:
+    text: "VP"
+  modern.grade.partner:
+    text: "Partner"
+  modern.grade.chief:
+    text: "Chief"
+  # New v0.8.0 Career Titles
+  modern.career.senior_software_engineer:
+    text: "Senior Software Engineer"
+  modern.career.tech_team_lead:
+    text: "Tech Team Lead"
+  modern.career.engineering_manager:
+    text: "Engineering Manager"
+  modern.career.director_of_engineering:
+    text: "Director of Engineering"
+  modern.career.vp_of_engineering:
+    text: "VP of Engineering"
+  modern.career.senior_quant_analyst:
+    text: "Senior Quantitative Analyst"
+  modern.career.principal_strategist:
+    text: "Principal Investment Strategist"
+  modern.career.finance_manager:
+    text: "Corporate Finance Manager"
+  modern.career.clinical_nurse:
+    text: "Registered Clinical Nurse"
+  modern.career.senior_clinical_nurse:
+    text: "Senior Clinical Nurse Specialist"
+  modern.career.medical_resident:
+    text: "Medical Resident"
+  modern.career.attending_physician:
+    text: "Attending Physician"
+  modern.career.senior_surgeon:
+    text: "Senior Consultant Physician"
+  modern.career.chief_clinical_specialist:
+    text: "Principal Clinical Specialist"
+  modern.career.medical_dept_head:
+    text: "Head of Clinical Department"
+  modern.career.chief_medical_officer:
+    text: "Chief Medical Officer"
+  modern.career.paralegal_specialist:
+    text: "Paralegal Specialist"
+  modern.career.junior_legal_associate:
+    text: "Junior Legal Associate"
+  modern.career.legal_associate:
+    text: "Licensed Attorney / Associate"
+  modern.career.senior_litigation_counsel:
+    text: "Senior Trial Counsel"
+  modern.career.principal_counsel:
+    text: "Principal Appellate Counsel"
+  modern.career.legal_practice_lead:
+    text: "Head of Legal Practice"
+  modern.career.managing_law_partner:
+    text: "Managing Law Partner"
+  modern.career.research_associate:
+    text: "Research Associate"
+  modern.career.senior_research_scientist:
+    text: "Staff Research Scientist"
+  modern.career.distinguished_fellow:
+    text: "Distinguished Research Fellow"
+  modern.career.senior_grid_engineer:
+    text: "Principal Grid Architect"
+  modern.career.marketing_specialist:
+    text: "Brand & Media Strategist"
+  modern.career.principal_creative_director:
+    text: "Principal Brand Architect"
+  modern.career.senior_valuation_specialist:
+    text: "Principal Property Appraiser"
+  modern.career.defense_program_director:
+    text: "Defense Program Director"
+  # Interactive Interviews, Promotion Fork & Layoff Notice
+  modern.story.interview_screen.title:
+    text: "Recruiter Screen: {{.Role}}"
+  modern.story.interview_screen.body:
+    text: "A recruiter reached out for {{.Badge}} {{.Role}} in {{.City}} ({{.Remote}}), estimated at {{.Salary}}/mo. How do you prepare for next month's panel interview?"
+  modern.story.interview_screen.choice_prepare:
+    text: "Prepare thoroughly (+12% panel odds, +6 stress)"
+  modern.story.interview_screen.choice_wing:
+    text: "Wing the panel on current skills (+2 stress)"
+  modern.story.interview_screen.choice_decline:
+    text: "Decline invite (stay searching, 2-month cooldown)"
+  modern.story.interview_panel.title:
+    text: "Final Panel Interview: {{.Role}}"
+  modern.story.interview_panel.body:
+    text: "You are facing the hiring panel for {{.Badge}} {{.Role}} in {{.City}} ({{.Salary}}/mo). Pick your interview pitch:"
+  modern.story.interview_panel.choice_deep_dive:
+    text: "Technical / specialist deep-dive (+8% IC/high-INT, +5 stress)"
+  modern.story.interview_panel.choice_leadership:
+    text: "Leadership & strategy pitch (+8% Mgmt/high-CHA, +4 stress)"
+  modern.story.interview_panel.choice_steady:
+    text: "Steady textbook walkthrough (low strain, +2 stress)"
+  modern.story.interview_offer.title:
+    text: "Formal Job Offer: {{.Role}}"
+  modern.story.interview_offer.body:
+    text: "You passed the panel! Formal offer for {{.Badge}} {{.Role}} in {{.City}} ({{.Remote}}) at {{.Salary}}/mo."
+  modern.story.interview_offer.choice_accept:
+    text: "Accept offer as proposed ({{.Salary}}/mo)"
+  modern.story.interview_offer.choice_negotiate:
+    text: "Negotiate +12% compensation (risk of hold or rescind)"
+  modern.story.interview_offer.choice_decline:
+    text: "Decline offer (+1 Reputation, keep searching)"
+  modern.story.promo_fork.title:
+    text: "Career Crossroads: Promotion Fork"
+  modern.story.promo_fork.body:
+    text: "Your performance earned a major promotion! Choose your leadership or specialist track:"
+  modern.story.promo_fork.choice_ic:
+    text: "Specialist Track (IC): {{.ICRole}} ({{.ICSalary}}/mo)"
+  modern.story.promo_fork.choice_mgmt:
+    text: "Management Track: {{.MgmtRole}} ({{.MgmtSalary}}/mo)"
+  modern.story.promo_fork.choice_stay:
+    text: "Stay in current role with +7% retention raise (-3 stress)"
+  modern.story.layoff_notice.title:
+    text: "Restructuring & Layoff Notice"
+  modern.story.layoff_notice.body:
+    text: "Your employer is eliminating your {{.Role}} position. Statutory package: {{.Months}} mo at {{.Monthly}}/mo."
+  modern.story.layoff_notice.body_bankrupt:
+    text: "Your employer has entered bankruptcy, ending your {{.Role}} role. Statutory benefit: {{.Months}} mo at {{.Monthly}}/mo."
+  modern.story.layoff_notice.choice_severance:
+    text: "Accept severance & activate Job Search (+8 stress)"
+  modern.story.layoff_notice.choice_lump_sum:
+    text: "Take 85% lump-sum payout now & search (+9 stress)"
+  modern.story.layoff_notice.choice_transfer:
+    text: "Negotiate internal transfer or extended severance"
+  modern.story.layoff_notice.choice_recovery:
+    text: "Take paid recovery break on severance (Focus: Rest, +3 stress)"
+  # v0.8.0 Chronicles, Odds & Deltas
+  modern.chron.job_search_on:
+    text: "Activated active Job Search (recruiters will reach out monthly)."
+  modern.chron.job_search_off:
+    text: "Paused active Job Search."
+  modern.chron.interview_passed:
+    text: "Passed panel interview for {{.Role}} — formal offer received!"
+  modern.chron.interview_failed:
+    text: "Did not advance past the panel for {{.Role}} (+1 Education; staying in market)."
+  modern.chron.interview_declined:
+    text: "Declined interview invitation for {{.Role}}."
+  modern.chron.offer_negotiated_win:
+    text: "Negotiated +12% pay and signed as {{.Role}} ({{.Remote}})!"
+  modern.chron.offer_negotiated_hold:
+    text: "Employer held firm on base pay; signed as {{.Role}} ({{.Remote}})."
+  modern.chron.offer_rescinded:
+    text: "Negotiation backfired — offer for {{.Role}} was rescinded."
+  modern.chron.promo_fork_stay:
+    text: "Chose to stay in current role with a +7% retention raise."
+  modern.chron.layoff_severance:
+    text: "Left {{.Role}} with {{.Months}}m severance package; active Job Search started."
+  modern.chron.layoff_lump_sum:
+    text: "Took upfront lump-sum severance from {{.Role}}; active Job Search started."
+  modern.chron.layoff_transfer_saved:
+    text: "Negotiated an internal transfer at -10% pay, keeping your {{.Role}} seat."
+  modern.chron.layoff_transfer_extra:
+    text: "Transfer fell through, but you negotiated +2 extra months of severance."
+  modern.chron.layoff_recovery:
+    text: "Left {{.Role}} on {{.Months}}m paid severance to rest and recover."
+  modern.chron.license_passed:
+    text: "Passed licensing exam and earned {{.Item}}!"
+  modern.chron.license_failed:
+    text: "Did not pass {{.Item}} exam (+2 Education, +6 Stress; retake available in 3 months)."
+  modern.chron.license_recertified:
+    text: "Completed local recertification for {{.Item}} in {{.Country}}."
+  modern.chron.student_loan_started:
+    text: "Student loan repayment for {{.Degree}} begins ({{.Monthly}}/mo for 10 years)."
+  modern.odds.major_match:
+    text: "Academic faculty match"
+  modern.odds.minor_match:
+    text: "Interdisciplinary minor match"
+  modern.odds.spec_match:
+    text: "Sub-specialization match"
+  modern.odds.cred_match:
+    text: "Professional license / cert"
+  modern.odds.secondary_track:
+    text: "High school track synergy"
+  modern.odds.selectivity:
+    text: "Faculty selectivity"
+  modern.odds.exam_prep:
+    text: "Interview preparation"
+  modern.odds.pitch_style:
+    text: "Interview pitch alignment"
+  modern.delta.job_search:
+    text: "Job Search"
+  modern.delta.student_loan:
+    text: "Student Loan"
+  modern.delta.license_exam:
+    text: "Licensing Exam"
+  modern.delta.interview:
+    text: "Interview"
+  modern.delta.per_month:
+    text: "{{.Amount}}/month"
+  modern.delta.no_offer:
+    text: "No offer"
+  modern.delta.interview_failed:
+    text: "Rejected at panel (+1 Education)"

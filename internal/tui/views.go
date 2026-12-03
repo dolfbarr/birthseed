@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/sim"
 )
 
@@ -257,8 +258,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	enrollEnv, canEnrollCmd, _ := m.nextEnrollEducationCmd(ch)
-	canEnroll := canEnrollCmd && m.Engine.Preview(m.Lang, enrollEnv).Valid
+	canEnroll := ch.EnrolledDegree == ""
 	canRetire := ch.AgeYears >= 55
 
 	lifeBtn := pickLang(ru, "[S: Lifestyle]", "[S: Уровень жизни]")
@@ -266,7 +266,24 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	if ch.EnrolledDegree != "" {
 		degBtn = pickLang(ru, "[U: Studying]", "[U: Идёт учёба]")
 	}
-	huntBtn := pickLang(ru, "[H: Job Hunt]", "[H: Поиск работы]")
+	bwCost := 8
+	if ch.Employed {
+		bwCost = 12
+	}
+	huntBtn := pickLang(ru, "[H: Job Search OFF]", "[H: Поиск ВЫКЛ]")
+	huntStyle := m.Theme.Badge
+	if ch.JobSearchActive {
+		huntBtn = fmt.Sprintf(pickLang(ru, "[H: Job Search ON +%d load]", "[H: Поиск ВКЛ +%d]"), bwCost)
+		huntStyle = m.Theme.Positive
+	}
+	branchLbl := pickLang(ru, "All", "Все")
+	switch ch.JobSearchTargetBranch {
+	case modern.BranchIC:
+		branchLbl = pickLang(ru, "IC", "Спец.")
+	case modern.BranchManagement:
+		branchLbl = pickLang(ru, "Mgmt", "Упр.")
+	}
+	branchBtn := fmt.Sprintf(pickLang(ru, "[K: Track: %s]", "[K: Ветка: %s]"), branchLbl)
 	retBtn := pickLang(ru, "[X: Retire (55+)]", "[X: Пенсия (55+)]")
 
 	degStyle := m.Theme.Badge
@@ -280,7 +297,8 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	hint := ClampLine(
 		m.Theme.Badge.Render(lifeBtn)+"  "+
 			degStyle.Render(degBtn)+"  "+
-			m.Theme.Badge.Render(huntBtn)+"  "+
+			huntStyle.Render(huntBtn)+"  "+
+			m.Theme.Muted.Render(branchBtn)+"  "+
 			retStyle.Render(retBtn),
 		width,
 	)
@@ -297,6 +315,9 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	hw := ansi.StringWidth(huntBtn)
 	m.addHit(ax, topY, ax+hw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("h"); return cmd })
 	ax += hw + 2
+	bwBtn := ansi.StringWidth(branchBtn)
+	m.addHit(ax, topY, ax+bwBtn-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("k"); return cmd })
+	ax += bwBtn + 2
 	rw := ansi.StringWidth(retBtn)
 	if canRetire {
 		m.addHit(ax, topY, ax+rw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("x"); return cmd })
@@ -327,8 +348,15 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			lines = append(lines, m.Theme.Warning.Render(FitWidth(legalLine, innerW)))
 		}
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
+			studyDetail := ch.EnrolledDegreeText
+			if ch.EnrolledMajorText != "" {
+				studyDetail += " · " + ch.EnrolledMajorText
+				if ch.EnrolledMinorText != "" {
+					studyDetail += " + " + ch.EnrolledMinorText
+				}
+			}
 			lines = append(lines, m.Theme.Badge.Render(FitWidth(
-				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), ch.EnrolledDegreeText, sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)), innerW)))
+				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), studyDetail, sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)), innerW)))
 		} else {
 			degText := pickLang(ru, "None", "нет")
 			if len(ch.DegreesText) > 0 {
@@ -340,14 +368,23 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					pickLang(ru, "Degrees", "Дипломы"), degText), innerW)))
 		}
 		if ch.Employed {
-			rungStr := ""
-			if ch.CurrentRung > 0 {
-				rungStr = fmt.Sprintf(" [L%d]", ch.CurrentRung)
+			badgeStr := ""
+			if ch.RoleBadge != "" {
+				badgeStr = " " + ch.RoleBadge
 			}
 			lines = append(lines, m.Theme.Positive.Render(FitWidth(
-				fmt.Sprintf("%s%s (%s) · %s%s · %s", ch.RoleName, rungStr, ch.RemoteTierText, ch.SalaryText, perMo, ch.TenureText), innerW)))
+				fmt.Sprintf("%s%s (%s) · %s%s · %s", ch.RoleName, badgeStr, ch.RemoteTierText, ch.SalaryText, perMo, ch.TenureText), innerW)))
 		} else {
 			lines = append(lines, m.Theme.Warning.Render(FitWidth(m.tr("ui.career.unemployed"), innerW)))
+		}
+		if ch.SeveranceMonthsLeft > 0 {
+			lines = append(lines, m.Theme.Badge.Render(FitWidth(
+				fmt.Sprintf("%s: %s · %s%s", pickLang(ru, "Severance", "Пособие"),
+					sim.FormatHumanDuration(ch.SeveranceMonthsLeft, m.Lang), ch.SeveranceMonthlyText, perMo), innerW)))
+		}
+		if ch.ActiveInterviewStage != "" {
+			lines = append(lines, m.Theme.Warning.Render(FitWidth(
+				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Interview", "Интервью"), ch.ActiveInterviewRole, ch.ActiveInterviewStage), innerW)))
 		}
 		if len(lines)+2 <= innerH {
 			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.career.items"), innerW)))
@@ -409,23 +446,23 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			if sal == "" {
 				sal = fmt.Sprintf("%.1fx", role.WageMult)
 			}
-			rungTag := ""
-			if role.Rung > 0 {
-				rungTag = fmt.Sprintf("[L%d] ", role.Rung)
+			gradeTag := ""
+			if role.GradeBadge != "" {
+				gradeTag = role.GradeBadge + " "
 			}
 			degTag := ""
 			if role.RequiredDegreeText != "" {
 				degTag = fmt.Sprintf(" · %s: %s", pickLang(ru, "Deg", "Диплом"), role.RequiredDegreeText)
 			}
 			lockTag := ""
-			blocked := role.MobilityBlocked || role.DegreeBlocked
+			blocked := role.MobilityBlocked || role.DegreeBlocked || role.MajorBlocked || role.LicenseBlocked
 			if role.MobilityBlocked {
 				lockTag = pickLang(ru, " [Unavailable]", " [Недоступно]")
-			} else if role.DegreeBlocked {
-				lockTag = pickLang(ru, " [No degree]", " [Нет диплома]")
+			} else if role.GateReason != "" {
+				lockTag = " [" + role.GateReason + "]"
 			}
 			line := fmt.Sprintf("%s%s%s%s%s · %s · %s · %s %.0f+ · %s",
-				prefix, rungTag, role.Name, lockTag, degTag, sal, role.RemoteText,
+				prefix, gradeTag, role.Name, lockTag, degTag, sal, role.RemoteText,
 				pickLang(ru, "Edu", "Обр."), role.MinEducation, role.WorkloadText)
 			line = FitWidth(line, innerW)
 			if !blocked {

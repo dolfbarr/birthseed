@@ -53,3 +53,21 @@ sectors:
     beta: 0.60
     volatility: 0.025
     market_depth_usd: 2500000000
+  - id: healthcare
+    name_key: "modern.sector.healthcare"
+    base_price_usd: 13500
+    dividend_yield: 0.020
+    rate_sensitivity: 0.7
+    inflation_passthrough: 0.85
+    beta: 0.65
+    volatility: 0.024
+    market_depth_usd: 4200000000
+  - id: legal
+    name_key: "modern.sector.legal"
+    base_price_usd: 12000
+    dividend_yield: 0.030
+    rate_sensitivity: 0.5
+    inflation_passthrough: 0.75
+    beta: 0.80
+    volatility: 0.022
+    market_depth_usd: 2800000000

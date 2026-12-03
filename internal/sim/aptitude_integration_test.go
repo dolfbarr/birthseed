@@ -31,6 +31,8 @@ func TestApplyJobMobilityGateOddsAndOverCapDuration(t *testing.T) {
 	pc.CongenitalTraits = []string{modern.CongLame, modern.CongLucky}
 	pc.RevealedCongenital = []string{modern.CongLame, modern.CongLucky}
 	pc.Innate = modern.InnateAttributes{Intellect: 5, Physique: 6, Charisma: 16, Willpower: 10, Luck: 17}
+	pc.Degrees = []string{modern.DegreeBachelors}
+	pc.EarnedDegrees = []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA"}}
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
 	fieldRaw, _ := sim.MarshalPayload(sim.ApplyJobPayload{

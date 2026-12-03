@@ -149,7 +149,8 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 		t.Fatalf("sell_item cash parity mismatch: plan=%s actual=%s", pSellItem.GuaranteedDeltas[0].After, actualBal)
 	}
 
-	// 8. ApplyJob (stochastic: guaranteed interview stress +3 ALWAYS applies identically to Plan)
+	// 8. ApplyJob (guaranteed interview stress +3 ALWAYS applies identically to Plan)
+	grantDegreeForTest(eng, modern.DegreeBachelors, "cs_ict", "USA")
 	pJob := checkReadOnlyPreviewAndApply(sim.CmdApplyJob, sim.ApplyJobPayload{CareerDefID: "software_engineer", TargetCityID: nycID, RemoteTier: modern.RemoteOnsite})
 	actualStress := fmt.Sprintf("%.0f", ws.Entities.Get(actorID).BaseStats["core:stat:stress"])
 	if pJob.GuaranteedDeltas[0].After != actualStress {

@@ -132,11 +132,51 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 			if ru {
 				return fmt.Sprintf("Требуется диплом: %s.", degName)
 			}
-			return fmt.Sprintf("Requires %s degree.", degName)
+			return fmt.Sprintf("Requires %s.", degName)
 		}
 		return pick("This role requires a higher education degree.", "Для этой должности требуется диплом о высшем образовании.")
 	case strings.Contains(lower, "close blood relative"):
 		return pick("Cannot marry a close family member.", "Нельзя вступить в брак с близким родственником.")
+	case strings.Contains(lower, "cannot interact with a deceased person"):
+		return pick("You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
+	case strings.Contains(lower, "cannot marry a deceased person"):
+		return pick("You cannot marry someone who has passed away.", "Нельзя вступить в брак с умершим человеком.")
+	case strings.Contains(lower, "requires regulated faculty"):
+		facID := extractQuotedToken(msg)
+		if facID != "" && e != nil && e.Bundle != nil {
+			if fac, ok := e.Bundle.Faculties[facID]; ok {
+				fName := e.RenderTextRef(lang, kernel.NewTextRef(fac.NameKey, nil))
+				if ru {
+					return fmt.Sprintf("Требуется профильный факультет: %s.", fName)
+				}
+				return fmt.Sprintf("Requires degree in %s.", fName)
+			}
+		}
+		return pick("This regulated role requires a specialized academic degree.", "Для этой регулируемой профессии требуется профильное образование.")
+	case strings.Contains(lower, "requires license "):
+		return pick("This regulated profession requires an active local license.", "Для этой профессии требуется действующая местная лицензия.")
+	case strings.Contains(lower, "prerequisite degree "):
+		tier := extractQuotedToken(msg)
+		if tier != "" && e != nil && e.Bundle != nil {
+			degName := e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+tier, nil))
+			if ru {
+				return fmt.Sprintf("Сначала требуется степень: %s.", degName)
+			}
+			return fmt.Sprintf("Requires prior %s degree.", degName)
+		}
+		return pick("Prerequisite degree required before enrolling.", "Для поступления требуется предыдущая ступень образования.")
+	case strings.Contains(lower, "student loan requires credit score"):
+		return pick("Student loans require a credit score of 620 or higher.", "Образовательный кредит доступен при кредитном рейтинге от 620.")
+	case strings.Contains(lower, "exam retake cooldown"):
+		return pick("Licensing exam retake is on a 3-month cooldown.", "Пересдача экзамена доступна через 3 месяца.")
+	case strings.Contains(lower, "credential eligibility"):
+		return pick("Prerequisites for this credential are not met yet.", "Требования для получения этого сертификата/лицензии ещё не выполнены.")
+	case strings.Contains(lower, "already own credential"):
+		return pick("You already hold this credential.", "У вас уже есть этот сертификат/лицензия.")
+	case strings.Contains(lower, "credential cannot be sold"):
+		return pick("Professional credentials and licenses cannot be resold.", "Профессиональные сертификаты и лицензии нельзя продать.")
+	case strings.Contains(lower, "interview already in progress"):
+		return pick("Finish your active interview before applying to another role.", "Завершите текущее собеседование перед подачей на новую вакансию.")
 	case strings.Contains(lower, "already self-managing"):
 		return pick("You can self-manage at most 2 businesses. Hire a manager [G] or start with a manager [M].", "Можно управлять самостоятельно максимум 2 бизнесами. Наймите директора [G] или откройте бизнес с директором [M].")
 	case strings.Contains(lower, "already residing in city"):

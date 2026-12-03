@@ -315,7 +315,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	marketSys.Subscribe(eng.Bus)
 	agentSys := agents.New(capPool.ID, sectorIDs)
 	agentSys.Subscribe(eng.Bus)
-	careerSys := career.New()
+	careerSys := career.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	careerSys.Subscribe(eng.Bus)
 	bizSys := business.New(capPool.ID)
 	bizSys.Subscribe(eng.Bus)

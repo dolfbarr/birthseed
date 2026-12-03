@@ -56,15 +56,20 @@ items:
     base_price: 450000
     upkeep_per_month: 15000
     depreciation_per_month: 0.0
-    liquidity: 0.10
+    liquidity: 0.0
+    required_min_rung: 3
+    required_branch: "management"
+    allow_business_owner: true
+    required_majors: ["economics_finance"]
+    exam_base_odds: 1.00
     granted_tags: ["leadership"]
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 10
+        value: 8
       - stat: "core:stat:education"
         op: "add"
-        value: 5
+        value: 3
   - id: "luxury_watch"
     name_key: "modern.item.luxury_watch"
     category: "luxury"
@@ -83,12 +88,83 @@ items:
     base_price: 90000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
-    liquidity: 0.05
-    granted_tags: ["certified", "remote_ready"]
+    liquidity: 0.0
+    required_majors: ["cs_ict", "elec_energy_eng", "natural_sciences", "applied_trades"]
+    required_sectors: ["tech", "defense"]
+    required_min_edu: 48
+    exam_base_odds: 0.78
+    granted_tags: ["certified_tech", "remote_ready"]
     granted_modifiers:
       - stat: "core:stat:education"
         op: "add"
-        value: 10
+        value: 6
+  - id: "medical_board_license"
+    name_key: "modern.item.medical_board_license"
+    category: "credential"
+    base_price: 180000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["professional"]
+    required_majors: ["medicine_clinical"]
+    exam_base_odds: 0.68
+    jurisdiction_scoped: true
+    granted_tags: ["licensed_md"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 6
+  - id: "bar_exam_license"
+    name_key: "modern.item.bar_exam_license"
+    category: "credential"
+    base_price: 150000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["professional"]
+    required_majors: ["law_jurisprudence"]
+    exam_base_odds: 0.62
+    jurisdiction_scoped: true
+    granted_tags: ["bar_admitted"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 6
+  - id: "cfa_charter"
+    name_key: "modern.item.cfa_charter"
+    category: "credential"
+    base_price: 220000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["bachelors"]
+    required_majors: ["economics_finance", "natural_sciences"]
+    required_sectors: ["finance"]
+    exam_base_odds: 0.58
+    granted_tags: ["finance_certified"]
+    granted_modifiers:
+      - stat: "core:stat:education"
+        op: "add"
+        value: 6
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 6
+  - id: "pe_engineering_license"
+    name_key: "modern.item.pe_engineering_license"
+    category: "credential"
+    base_price: 120000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["vocational"]
+    required_majors: ["elec_energy_eng", "applied_trades"]
+    exam_base_odds: 0.72
+    jurisdiction_scoped: true
+    granted_tags: ["licensed_engineer"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 5
   - id: "solar_backup"
     name_key: "modern.item.solar_backup"
     category: "utility"

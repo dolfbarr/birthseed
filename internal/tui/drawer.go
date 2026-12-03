@@ -62,7 +62,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 		}
 	case TabSocial:
 		soc := m.Engine.QuerySocial(m.Lang)
-		all := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 		if m.SocialCursor >= 0 && m.SocialCursor < len(all) {
 			p := all[m.SocialCursor]
 			return InspectTarget{Kind: InspectPerson, EntityID: p.PersonID, Title: p.Name}
@@ -223,7 +223,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 
 	case InspectPerson:
 		soc := m.Engine.QuerySocial(m.Lang)
-		all := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 		for _, p := range all {
 			if p.PersonID == target.EntityID {
 				stateStr := pickLang(ru, "Living", "Жив")

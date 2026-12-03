@@ -166,15 +166,76 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					if !modern.HasDegree(pc.Degrees, spec.Tier) {
 						pc.Degrees = append(pc.Degrees, spec.Tier)
 					}
+					awardISO := pc.EnrolledCountryISO3
+					if awardISO == "" && hasGeo {
+						awardISO = country.ISO3
+					}
+					majorID := pc.EnrolledMajor
+					if majorID == "" {
+						majorID = "general"
+					}
+					pc.EarnedDegrees = append(pc.EarnedDegrees, modern.EarnedDegree{
+						Tier:             spec.Tier,
+						MajorID:          majorID,
+						SpecializationID: pc.EnrolledSpecialization,
+						MinorMajorID:     pc.EnrolledMinorMajor,
+						CountryISO3:      awardISO,
+						GradTick:         ws.Clock.Tick,
+					})
 					softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
 					gradMult := math.Max(modern.SoftCapGainMultiplier(ent.BaseStats["core:stat:education"], softCap), 0.35)
 					ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+spec.GradEduBonus*gradMult, 0, 100)
 					ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+spec.GradRepBonus, -100, 100)
+
+					// Activate any deferred student loan contracts tied to this graduation (120-month repayment).
+					if len(pc.PendingStudentLoans) > 0 {
+						keptLoans := pc.PendingStudentLoans[:0]
+						for _, loan := range pc.PendingStudentLoans {
+							if loan.DegreeTier == spec.Tier || loan.DegreeTier == "" {
+								term := loan.TermMonths
+								if term <= 0 {
+									term = 120
+								}
+								monthlyPmt := modern.ComputeMonthlyLoanPayment(loan.Principal, loan.AnnualRate, term)
+								if monthlyPmt > 0 && loan.PayeeID != 0 {
+									ws.Contracts.Add(kernel.Contract{
+										Kind:      "student_loan:" + spec.Tier,
+										Direction: kernel.DirectionOutflow,
+										Priority:  kernel.PriorityUnsecuredDebt,
+										Payer:     ent.ID,
+										Payee:     loan.PayeeID,
+										Resource:  loan.Currency,
+										Amount:    monthlyPmt,
+										OnDefault: kernel.DefaultAccrueArrears,
+										Source:    kernel.NewTextRef("modern.delta.student_loan", nil),
+										CreatedAt: ws.Clock.Tick,
+										ExpiresAt: ws.Clock.Tick + kernel.Tick(term),
+										Active:    true,
+									})
+									if ent.ID == ws.ActiveActorID {
+										ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.student_loan_started", map[string]kernel.ParamValue{
+											"Degree":  kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
+											"Monthly": kernel.StrParam(fmt.Sprintf("%d", monthlyPmt/100)),
+										}), nil)
+									}
+								}
+							} else {
+								keptLoans = append(keptLoans, loan)
+							}
+						}
+						pc.PendingStudentLoans = keptLoans
+					}
+
 					pc.EnrolledDegree = ""
+					pc.EnrolledMajor = ""
+					pc.EnrolledSpecialization = ""
+					pc.EnrolledMinorMajor = ""
+					pc.EnrolledCountryISO3 = ""
 					pc.DegreeMonthsLeft = 0
 					if ent.ID == ws.ActiveActorID {
+						degFullKey, _ := modern.DegreeLocaleKeys(awardISO, spec.Tier, majorID)
 						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{
-							"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
+							"Degree": kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
 						}), nil)
 					}
 				}
@@ -235,16 +296,28 @@ func (*System) computeBandwidth(ctx *kernel.TickContext, pid kernel.EntityID, pc
 		if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
 			used += spec.BandwidthCost
 		}
+		if pc.EnrolledMinorMajor != "" {
+			used += 4 // optional interdisciplinary minor workload
+		}
 	}
 
-	// Job bandwidth.
+	// Job bandwidth & Active Job-Search toggle (+12 BW employed / +8 BW unemployed).
+	employed := false
 	if ent := ws.Entities.Get(pid); ent != nil {
 		if cc, ok, err := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); err == nil && ok && cc.EmployerID != 0 {
+			employed = true
 			if cc.BandwidthCost > 0 {
 				used += cc.BandwidthCost
 			} else {
 				used += 45
 			}
+		}
+	}
+	if pc.JobSearchActive {
+		if employed {
+			used += 12
+		} else {
+			used += 8
 		}
 	}
 
@@ -353,6 +426,17 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	} else if pc.AgeYears >= 18 && pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
 		ambientStress = 14.0
+	}
+	if pc.AgeYears >= 18 && pc.JobSearchActive {
+		employed := false
+		if cc, ok, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); ok && cc.EmployerID != 0 {
+			employed = true
+		}
+		if employed {
+			stress += 1.5 * stressGainMult
+		} else {
+			stress += 0.8 * stressGainMult
+		}
 	}
 	if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
 		stress -= (1.5 + 0.015*stress) * stressRecMult

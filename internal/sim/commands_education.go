@@ -11,39 +11,51 @@ import (
 	"worldline/internal/statsdb"
 )
 
-// v0.6 Structured Education, Child Schooling & Tiered Campaign commands.
+// v0.6/v0.8 Structured Education, Child Schooling, Active Job-Search & Tiered Campaign commands.
 const (
 	CmdEnrollEducation = "enroll_education"
 	CmdSetChildSchool  = "set_child_school"
 	CmdRunCampaign     = "run_campaign"
+	CmdToggleJobSearch = "toggle_job_search"
 )
 
 func (e *Engine) registerEducationCommands() {
 	e.RegisterCommand(CmdEnrollEducation, &enrollEducationHandler{eng: e})
 	e.RegisterCommand(CmdSetChildSchool, &setChildSchoolHandler{eng: e})
 	e.RegisterCommand(CmdRunCampaign, &runCampaignHandler{eng: e})
+	e.RegisterCommand(CmdToggleJobSearch, &toggleJobSearchHandler{eng: e})
 }
 
-// --- 1. EnrollEducation (night_school | secondary_track | degree: vocational/bachelors/mba/phd) ---
+// --- 1. EnrollEducation (night_school | secondary_track | degree with ISCED-F faculty, specialization, minor & student loan) ---
 
 type EnrollEducationPayload struct {
-	Kind       string `json:"kind"`                  // "night_school", "secondary_track", "degree"
-	Track      string `json:"track,omitempty"`       // for secondary_track: stem, economics, humanities, trades, athletics
-	DegreeTier string `json:"degree_tier,omitempty"` // for degree: vocational, bachelors, mba, phd
+	Kind             string `json:"kind"`                        // "night_school", "secondary_track", "degree"
+	Track            string `json:"track,omitempty"`             // for secondary_track: stem, economics, humanities, trades, athletics
+	DegreeTier       string `json:"degree_tier,omitempty"`       // vocational, bachelors, masters, mba, professional, phd
+	MajorID          string `json:"major_id,omitempty"`          // ISCED-F faculty ID (defaults if omitted)
+	SpecializationID string `json:"specialization_id,omitempty"` // optional narrow sub-specialization
+	MinorMajorID     string `json:"minor_major_id,omitempty"`    // optional interdisciplinary minor (bachelors only)
+	UseLoan          bool   `json:"use_loan,omitempty"`          // deferred student loan (CreditScore >= 620)
 }
 
 type enrollEducationPlan struct {
-	ActorID       kernel.EntityID
-	Kind          string
-	Track         string
-	DegreeTier    string
-	DurationMo    int
-	TuitionLocal  kernel.Amount
-	Currency      kernel.ResourceID
-	HHPoolID      kernel.EntityID
-	DepthUSD      kernel.Amount
-	FinalOdds     float64
-	Deterministic bool
+	ActorID          kernel.EntityID
+	Kind             string
+	Track            string
+	DegreeTier       string
+	MajorID          string
+	SpecializationID string
+	MinorMajorID     string
+	CountryISO3      string
+	DurationMo       int
+	TuitionLocal     kernel.Amount
+	UseLoan          bool
+	LoanAnnualRate   float64
+	Currency         kernel.ResourceID
+	HHPoolID         kernel.EntityID
+	DepthUSD         kernel.Amount
+	FinalOdds        float64
+	Deterministic    bool
 }
 
 type enrollEducationHandler struct{ eng *Engine }
@@ -138,12 +150,142 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
 			return ActionPlan{}, fmt.Errorf("%w: already enrolled in %s (%d months remaining)", ErrInvalidCommand, pc.EnrolledDegree, pc.DegreeMonthsLeft)
 		}
-		if modern.HasDegree(pc.Degrees, spec.Tier) {
+
+		// Resolve faculty (default cleanly when omitted for backward compatibility).
+		majorID := p.MajorID
+		if majorID == "" {
+			switch spec.Tier {
+			case modern.DegreeMBA:
+				majorID = "economics_finance"
+			case modern.DegreeProfessional:
+				majorID = "medicine_clinical"
+			case modern.DegreePhD:
+				majorID = "natural_sciences"
+			case modern.DegreeVocational:
+				majorID = "applied_trades"
+			default:
+				majorID = "cs_ict"
+			}
+		}
+		var fac modern.FacultyDef
+		hasFac := false
+		if h.eng.Bundle != nil && len(h.eng.Bundle.Faculties) > 0 {
+			fac, hasFac = h.eng.Bundle.Faculties[majorID]
+			if !hasFac {
+				return ActionPlan{}, fmt.Errorf("%w: unknown faculty %q", ErrInvalidCommand, majorID)
+			}
+			// Check allowed tiers (allowing 24m Conversion Master's for non-medical fields if holding BA+).
+			tierAllowed := false
+			for _, at := range fac.AllowedTiers {
+				if at == spec.Tier {
+					tierAllowed = true
+					break
+				}
+			}
+			if !tierAllowed && spec.Tier == modern.DegreeMasters && modern.ConversionMastersEligible(pc.EarnedDegrees, pc.Degrees, majorID) {
+				tierAllowed = true
+			}
+			if !tierAllowed {
+				return ActionPlan{}, fmt.Errorf("%w: degree tier %q is not offered for faculty %q", ErrInvalidCommand, spec.Tier, majorID)
+			}
+		}
+
+		// Check duplicate (Tier, MajorID) already earned (or legacy same tier if MajorID was omitted).
+		alreadyEarned := false
+		if len(pc.EarnedDegrees) > 0 {
+			for _, ed := range pc.EarnedDegrees {
+				if ed.Tier == spec.Tier && (ed.MajorID == majorID || p.MajorID == "") {
+					alreadyEarned = true
+					break
+				}
+			}
+		} else if p.MajorID == "" && modern.HasDegree(pc.Degrees, spec.Tier) {
+			alreadyEarned = true
+		}
+		if alreadyEarned {
 			return ActionPlan{}, fmt.Errorf("%w: already hold %s degree", ErrInvalidCommand, spec.Tier)
 		}
 
+		// Validate optional specialization and minor.
+		specID := p.SpecializationID
+		if specID != "" && hasFac {
+			foundSpec := false
+			for _, sp := range fac.Specializations {
+				if sp.ID == specID {
+					foundSpec = true
+					break
+				}
+			}
+			if !foundSpec {
+				return ActionPlan{}, fmt.Errorf("%w: unknown specialization %q for faculty %q", ErrInvalidCommand, specID, majorID)
+			}
+		}
+		minorID := p.MinorMajorID
+		if minorID != "" {
+			if spec.Tier != modern.DegreeBachelors {
+				return ActionPlan{}, fmt.Errorf("%w: interdisciplinary minor is available only for bachelor's degrees", ErrInvalidCommand)
+			}
+			if minorID == majorID {
+				return ActionPlan{}, fmt.Errorf("%w: minor faculty must differ from primary major", ErrInvalidCommand)
+			}
+			if h.eng.Bundle != nil && len(h.eng.Bundle.Faculties) > 0 {
+				if _, okMinor := h.eng.Bundle.Faculties[minorID]; !okMinor {
+					return ActionPlan{}, fmt.Errorf("%w: unknown minor faculty %q", ErrInvalidCommand, minorID)
+				}
+			}
+		}
+
+		// Country-authentic degree prerequisite checks (post-BA vs direct-entry professional, PhD entry).
+		hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, h.eng.actorActiveCredTags(state, actor, cc.ISO3), cc.ISO3)
+		switch spec.Tier {
+		case modern.DegreeMasters, modern.DegreeMBA:
+			if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", cc.ISO3, hasMeister) {
+				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
+			}
+		case modern.DegreeProfessional:
+			if modern.ProfessionalRequiresBachelors(cc.ISO3, majorID) &&
+				!modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", cc.ISO3, hasMeister) {
+				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
+			}
+		case modern.DegreePhD:
+			if modern.PhDAllowsDirectBachelors(cc.ISO3) {
+				if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", cc.ISO3, hasMeister) {
+					return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
+				}
+			} else {
+				if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeMasters, "", cc.ISO3, hasMeister) &&
+					!modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeProfessional, "", cc.ISO3, hasMeister) {
+					return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeMasters)
+				}
+			}
+		}
+
+		// National duration & tuition multiplier with faculty & minor scaling.
+		durMo := modern.CountryDegreeDurationMonths(cc.ISO3, spec.Tier, majorID)
+		if hasFac && fac.DurationMult > 0 && spec.Tier != modern.DegreeProfessional {
+			durMo = int(math.Round(float64(durMo) * fac.DurationMult))
+			if durMo < 12 {
+				durMo = 12
+			}
+		}
+		facTuitionMult := 1.0
+		if hasFac && fac.TuitionMult > 0 {
+			facTuitionMult = fac.TuitionMult
+		}
+		countryTuitionMult := modern.CountryTuitionMultiplier(cc.ISO3, spec.Tier)
+		minorMult := 1.0
+		if minorID != "" {
+			minorMult = 1.15
+		}
+		effMinEdu := spec.MinEducation
+		if hasFac {
+			effMinEdu = clampFloat(spec.MinEducation+fac.MinEduDelta, 15, 88)
+		}
+		effSpec := spec
+		effSpec.MinEducation = effMinEdu
+
 		edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
-		discount := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, spec.MinEducation)
+		discount := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, effMinEdu)
 		fx := state.Ledger.FXRates[cc.Currency]
 		if fx <= 0 {
 			fx = 1.0
@@ -156,24 +298,42 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if scale < 0.001 {
 			scale = 1.0
 		}
-		tuitionLocal := kernel.Amount(math.Round(float64(spec.TuitionUSD) * fx * scale * (1.0 - discount)))
+		tuitionLocal := kernel.Amount(math.Round(float64(spec.TuitionUSD) * facTuitionMult * countryTuitionMult * minorMult * fx * scale * (1.0 - discount)))
 		if tuitionLocal < 0 {
 			tuitionLocal = 0
 		}
-		if tuitionLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, tuitionLocal) {
+		useLoan := p.UseLoan && tuitionLocal > 0
+		loanRate := cc.NeutralRate + 0.02
+		if loanRate < 0.02 {
+			loanRate = 0.04
+		}
+		if useLoan {
+			cs := actor.BaseStats["core:stat:credit_score"]
+			if cs < 620 {
+				return ActionPlan{}, fmt.Errorf("%w: student loan requires credit score >= 620 (current %.0f)", ErrInvalidCommand, cs)
+			}
+		} else if tuitionLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, tuitionLocal) {
 			return ActionPlan{}, fmt.Errorf("%w: insufficient funds for tuition (%s)", ErrInvalidCommand, FormatHumanMoney(tuitionLocal, h.eng.currencySymbol(cc.Currency)))
 		}
 
-		baseRate, eduD, aptD, tertD, luckD := modern.DegreeAdmissionOdds(spec, edu, pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
+		baseRate, eduD, aptD, tertD, luckD := modern.DegreeAdmissionOdds(effSpec, edu, pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
 		factors := []statsdb.OddsFactor{
 			{LabelKey: "modern.odds.education", Delta: eduD},
 			{LabelKey: "modern.odds.aptitude", Delta: aptD},
 			{LabelKey: "modern.odds.tertiary_access", Delta: tertD},
 		}
+		if hasFac && pc.SecondaryTrack != "" {
+			if trBonus := fac.SecondaryTracks[pc.SecondaryTrack]; trBonus != 0 {
+				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.secondary_track", Delta: trBonus})
+			}
+		}
+		if hasFac && fac.SelectivityDelta != 0 {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.selectivity", Delta: fac.SelectivityDelta})
+		}
 		if luckD != 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luckD})
 		}
-		if overPen := modern.OverCapOddsPenalty(spec.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
+		if overPen := modern.OverCapOddsPenalty(effMinEdu, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
 		}
 		if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "education"); earnedBias != 0 {
@@ -191,13 +351,20 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 
 		sym := h.eng.currencySymbol(cc.Currency)
 		tuitionLabel := "Full Scholarship ($0)"
-		if tuitionLocal > 0 {
+		if useLoan {
+			pmt := modern.ComputeMonthlyLoanPayment(tuitionLocal, loanRate, 120)
+			tuitionLabel = fmt.Sprintf("Student Loan %s (%s/mo after grad)", FormatHumanMoney(tuitionLocal, sym), FormatHumanMoney(pmt, sym))
+		} else if tuitionLocal > 0 {
 			tuitionLabel = "-" + FormatHumanMoney(tuitionLocal, sym)
 			if discount > 0 {
 				tuitionLabel += " (50% scholarship)"
 			}
 		}
-		degName := h.eng.RenderTextRef("en", kernel.NewTextRef("modern.degree."+spec.Tier, nil))
+		degFullKey, _ := modern.DegreeLocaleKeys(cc.ISO3, spec.Tier, majorID)
+		degName := h.eng.RenderTextRef("en", kernel.NewTextRef(degFullKey, nil))
+		if hasFac {
+			degName += " · " + h.eng.RenderTextRef("en", kernel.NewTextRef(fac.ShortKey, nil))
+		}
 		stressBefore := actor.BaseStats["core:stat:stress"]
 		return ActionPlan{
 			CommandType: CmdEnrollEducation,
@@ -216,7 +383,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			OnSuccess: []PlanDelta{{
 				Label:  kernel.NewTextRef("modern.delta.degree", nil),
 				Before: "-",
-				After:  fmt.Sprintf("%s (%s)", degName, FormatHumanDuration(spec.DurationMonths, "en")),
+				After:  fmt.Sprintf("%s (%s)", degName, FormatHumanDuration(durMo, "en")),
 				Delta:  tuitionLabel,
 			}},
 			OnFailure: []PlanDelta{{
@@ -226,16 +393,22 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				Delta:  "Tuition refunded (try again next cycle)",
 			}},
 			InternalData: enrollEducationPlan{
-				ActorID:       actor.ID,
-				Kind:          p.Kind,
-				DegreeTier:    spec.Tier,
-				DurationMo:    spec.DurationMonths,
-				TuitionLocal:  tuitionLocal,
-				Currency:      cc.Currency,
-				HHPoolID:      cc.HouseholdPoolID,
-				DepthUSD:      city.MonthlyDepthUSD,
-				FinalOdds:     odds.FinalOdds,
-				Deterministic: false,
+				ActorID:          actor.ID,
+				Kind:             p.Kind,
+				DegreeTier:       spec.Tier,
+				MajorID:          majorID,
+				SpecializationID: specID,
+				MinorMajorID:     minorID,
+				CountryISO3:      cc.ISO3,
+				DurationMo:       durMo,
+				TuitionLocal:     tuitionLocal,
+				UseLoan:          useLoan,
+				LoanAnnualRate:   loanRate,
+				Currency:         cc.Currency,
+				HHPoolID:         cc.HouseholdPoolID,
+				DepthUSD:         city.MonthlyDepthUSD,
+				FinalOdds:        odds.FinalOdds,
+				Deterministic:    false,
 			},
 		}, nil
 
@@ -282,28 +455,51 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 
 	case "degree":
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
+		degFullKey, _ := modern.DegreeLocaleKeys(p.CountryISO3, p.DegreeTier, p.MajorID)
 		if ws.RNG.Float64() >= p.FinalOdds {
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_rejected", map[string]kernel.ParamValue{
-				"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+p.DegreeTier, nil)),
+				"Degree": kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
 			}), nil)
 			return nil
 		}
 		if p.TuitionLocal > 0 && p.HHPoolID != 0 {
-			depth := p.DepthUSD
-			if depth <= 0 {
-				depth = 1_000_000_000
-			}
-			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.TuitionLocal, depth, "edu:tuition"); err != nil {
-				return err
+			if p.UseLoan {
+				// Deferred Student Loan: strictly SFC conserved (HouseholdPool -> Actor -> edu:tuition).
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, p.TuitionLocal, "edu:student_loan", true); err != nil {
+					return err
+				}
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.TuitionLocal, "edu:tuition", false); err != nil {
+					return err
+				}
+				pc.PendingStudentLoans = append(pc.PendingStudentLoans, modern.DeferredStudentLoan{
+					Principal:  p.TuitionLocal,
+					Currency:   p.Currency,
+					AnnualRate: p.LoanAnnualRate,
+					PayeeID:    p.HHPoolID,
+					TermMonths: 120,
+					DegreeTier: p.DegreeTier,
+				})
+			} else {
+				depth := p.DepthUSD
+				if depth <= 0 {
+					depth = 1_000_000_000
+				}
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.TuitionLocal, depth, "edu:tuition"); err != nil {
+					return err
+				}
 			}
 		}
 		pc.EnrolledDegree = p.DegreeTier
+		pc.EnrolledMajor = p.MajorID
+		pc.EnrolledSpecialization = p.SpecializationID
+		pc.EnrolledMinorMajor = p.MinorMajorID
+		pc.EnrolledCountryISO3 = p.CountryISO3
 		pc.DegreeMonthsLeft = p.DurationMo
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_enrolled", map[string]kernel.ParamValue{
-			"Degree":   kernel.RefParam(kernel.NewTextRef("modern.degree."+p.DegreeTier, nil)),
+			"Degree":   kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
 			"Duration": kernel.StrParam(FormatHumanDuration(p.DurationMo, "en")),
 		}), nil)
 		return nil
@@ -531,7 +727,7 @@ func (h *runCampaignHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	}, nil
 }
 
-func (*runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	p, ok := plan.InternalData.(runCampaignPlan)
 	if !ok {
 		return fmt.Errorf("%w: invalid run_campaign plan", ErrInvalidCommand)
@@ -568,9 +764,16 @@ func (*runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 			currentRung = car.Rung
 		}
-		// Refresh active Job Search Board on PersonComponent with 6 freshly discovered rung- & degree-gated vacancies!
+		workISO3 := h.eng.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
+		activeTags := h.eng.actorActiveCredTags(ws, actor, workISO3)
+		hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+		// Refresh active Job Search Board with 6 freshly discovered ISCED/major/license-filtered vacancies & turn on JobSearchActive!
 		searchRNG := kernel.SplitRNG(ws.Seed, "job_search", p.ActorID, ws.Clock.Tick)
-		pc.JobBoardDefIDs = modern.BuildJobSearchBoard(edu, pc.Degrees, pc.CongenitalTraits, currentRung, searchRNG)
+		pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(
+			h.eng.Bundle.CareerList(), edu, pc.EarnedDegrees, pc.Degrees, activeTags, pc.CongenitalTraits,
+			workISO3, hasMeister, currentRung, pc.JobSearchTargetTrack, pc.JobSearchTargetBranch, searchRNG,
+		)
+		pc.JobSearchActive = true
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 
 		likelyRole := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierLikely, int(ws.Clock.Tick))
@@ -694,5 +897,120 @@ func (*runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.campaign_launched", map[string]kernel.ParamValue{
 		"Campaign": kernel.StrParam(campLabel),
 	}), nil)
+	return nil
+}
+
+// --- 4. ToggleJobSearch (v0.8.0 Active Job-Search Toggle & Target Branch/Track Filter) ---
+
+type ToggleJobSearchPayload struct {
+	Active       bool   `json:"active"`
+	TargetTrack  string `json:"target_track,omitempty"`
+	TargetBranch string `json:"target_branch,omitempty"` // "", "ic", "management"
+	RemotePref   string `json:"remote_pref,omitempty"`
+}
+
+type toggleJobSearchPlan struct {
+	ActorID      kernel.EntityID
+	Active       bool
+	TargetTrack  string
+	TargetBranch string
+	RemotePref   string
+}
+
+type toggleJobSearchHandler struct{ eng *Engine }
+
+func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p ToggleJobSearchPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: job search requires age 18+", ErrInvalidCommand)
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot search for jobs while incarcerated", ErrInvalidCommand)
+	}
+	if p.TargetBranch != "" && p.TargetBranch != modern.BranchIC && p.TargetBranch != modern.BranchManagement {
+		return ActionPlan{}, fmt.Errorf("%w: invalid target_branch %q", ErrInvalidCommand, p.TargetBranch)
+	}
+	employed := false
+	if car, has, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); has && car.EmployerID != 0 {
+		employed = true
+	}
+	bwDelta := "+8 BW/mo"
+	if employed {
+		bwDelta = "+12 BW/mo"
+	}
+	before := "Off"
+	if pc.JobSearchActive {
+		before = "Active"
+	}
+	after := "Off"
+	delta := "0 BW"
+	if p.Active {
+		after = "Active"
+		delta = bwDelta
+	}
+	return ActionPlan{
+		CommandType: CmdToggleJobSearch,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.job_search", nil),
+			Before: before,
+			After:  after,
+			Delta:  delta,
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: toggleJobSearchPlan{
+			ActorID:      actor.ID,
+			Active:       p.Active,
+			TargetTrack:  p.TargetTrack,
+			TargetBranch: p.TargetBranch,
+			RemotePref:   p.RemotePref,
+		},
+	}, nil
+}
+
+func (h *toggleJobSearchHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(toggleJobSearchPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid toggle_job_search plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	pc.JobSearchActive = p.Active
+	pc.JobSearchTargetTrack = p.TargetTrack
+	pc.JobSearchTargetBranch = p.TargetBranch
+	pc.JobSearchRemotePref = p.RemotePref
+	if !p.Active {
+		pc.JobSearchMonthsActive = 0
+		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
+		}
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_search_off", nil), nil)
+		return nil
+	}
+	// Turning active job search ON immediately populates/refreshes the filtered vacancy board too!
+	edu := actor.BaseStats["core:stat:education"]
+	currentRung := 0
+	if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+		currentRung = car.Rung
+	}
+	workISO3 := h.eng.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
+	activeTags := h.eng.actorActiveCredTags(ws, actor, workISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+	searchRNG := kernel.SplitRNG(ws.Seed, "job_search_toggle", p.ActorID, ws.Clock.Tick)
+	pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(
+		h.eng.Bundle.CareerList(), edu, pc.EarnedDegrees, pc.Degrees, activeTags, pc.CongenitalTraits,
+		workISO3, hasMeister, currentRung, pc.JobSearchTargetTrack, pc.JobSearchTargetBranch, searchRNG,
+	)
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_search_on", nil), nil)
 	return nil
 }

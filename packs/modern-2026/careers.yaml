@@ -1,10 +1,15 @@
 careers:
-  # --- Tech Ladder (5 rungs, skill/portfolio-based) ---
+  # --- A. Technology Ladder (10 roles, dual IC / Management) ---
   - id: "it_support_tech"
     sector_id: "tech"
     track_id: "tech"
+    branch: "core"
+    grade_key: "entry"
     rung: 1
     next_career_id: "junior_developer"
+    required_degree: "vocational"
+    required_majors: ["cs_ict", "applied_trades"]
+    major_gate_mode: "soft"
     name_key: "modern.career.it_support_tech"
     min_education: 24
     wage_mult: 0.85
@@ -14,53 +19,158 @@ careers:
   - id: "junior_developer"
     sector_id: "tech"
     track_id: "tech"
+    branch: "core"
+    grade_key: "junior"
     rung: 2
     next_career_id: "software_engineer"
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "natural_sciences", "elec_energy_eng"]
+    major_gate_mode: "soft"
     name_key: "modern.career.junior_developer"
     min_education: 38
-    wage_mult: 1.18
+    wage_mult: 1.15
     bandwidth_cost: 44
     remote_tier: "domestic"
     layoff_risk: 0.04
   - id: "software_engineer"
     sector_id: "tech"
     track_id: "tech"
+    branch: "core"
+    grade_key: "middle"
     rung: 3
-    next_career_id: "staff_engineer"
+    next_ic_career_id: "senior_software_engineer"
+    next_mgmt_career_id: "tech_team_lead"
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "natural_sciences", "elec_energy_eng"]
+    major_gate_mode: "soft"
     name_key: "modern.career.software_engineer"
     min_education: 48
-    wage_mult: 1.55
+    wage_mult: 1.48
     bandwidth_cost: 46
+    remote_tier: "regional"
+    layoff_risk: 0.03
+  - id: "senior_software_engineer"
+    sector_id: "tech"
+    track_id: "tech"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 4
+    next_ic_career_id: "staff_engineer"
+    next_mgmt_career_id: "engineering_manager"
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "natural_sciences"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.senior_software_engineer"
+    min_education: 58
+    wage_mult: 1.82
+    bandwidth_cost: 48
     remote_tier: "regional"
     layoff_risk: 0.03
   - id: "staff_engineer"
     sector_id: "tech"
     track_id: "tech"
-    rung: 4
+    branch: "ic"
+    grade_key: "staff"
+    rung: 5
     next_career_id: "principal_architect"
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "natural_sciences"]
+    major_gate_mode: "soft"
     name_key: "modern.career.staff_engineer"
-    min_education: 62
-    wage_mult: 2.00
+    min_education: 66
+    wage_mult: 2.15
     bandwidth_cost: 50
     remote_tier: "global"
-    layoff_risk: 0.03
+    layoff_risk: 0.02
   - id: "principal_architect"
     sector_id: "tech"
     track_id: "tech"
-    rung: 5
+    branch: "ic"
+    grade_key: "principal"
+    rung: 6
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "natural_sciences"]
+    major_gate_mode: "soft"
     name_key: "modern.career.principal_architect"
-    min_education: 72
-    wage_mult: 2.40
+    min_education: 74
+    wage_mult: 2.50
     bandwidth_cost: 52
     remote_tier: "global"
     layoff_risk: 0.02
+  - id: "tech_team_lead"
+    sector_id: "tech"
+    track_id: "tech"
+    branch: "management"
+    grade_key: "team_lead"
+    rung: 4
+    next_career_id: "engineering_manager"
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.tech_team_lead"
+    min_education: 56
+    wage_mult: 1.85
+    bandwidth_cost: 50
+    remote_tier: "regional"
+    layoff_risk: 0.03
+  - id: "engineering_manager"
+    sector_id: "tech"
+    track_id: "tech"
+    branch: "management"
+    grade_key: "manager"
+    rung: 5
+    next_career_id: "director_of_engineering"
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.engineering_manager"
+    min_education: 64
+    wage_mult: 2.20
+    bandwidth_cost: 54
+    remote_tier: "regional"
+    layoff_risk: 0.03
+  - id: "director_of_engineering"
+    sector_id: "tech"
+    track_id: "tech"
+    branch: "management"
+    grade_key: "director"
+    rung: 6
+    next_career_id: "vp_of_engineering"
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.director_of_engineering"
+    min_education: 70
+    wage_mult: 2.55
+    bandwidth_cost: 56
+    remote_tier: "global"
+    layoff_risk: 0.03
+  - id: "vp_of_engineering"
+    sector_id: "tech"
+    track_id: "tech"
+    branch: "management"
+    grade_key: "vp"
+    rung: 7
+    required_degree: "bachelors"
+    required_majors: ["cs_ict", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.vp_of_engineering"
+    min_education: 76
+    wage_mult: 2.85
+    bandwidth_cost: 58
+    remote_tier: "global"
+    layoff_risk: 0.03
 
-  # --- Finance Ladder (5 rungs) ---
+  # --- B. Finance Ladder (8 roles, dual IC / Management) ---
   - id: "bank_teller"
     sector_id: "finance"
     track_id: "finance"
+    branch: "core"
+    grade_key: "entry"
     rung: 1
     next_career_id: "junior_analyst"
+    required_majors: ["economics_finance"]
+    major_gate_mode: "soft"
     name_key: "modern.career.bank_teller"
     min_education: 22
     wage_mult: 0.82
@@ -70,107 +180,490 @@ careers:
   - id: "junior_analyst"
     sector_id: "finance"
     track_id: "finance"
+    branch: "core"
+    grade_key: "junior"
     rung: 2
     next_career_id: "financial_associate"
     required_degree: "bachelors"
+    required_majors: ["economics_finance", "natural_sciences"]
+    major_gate_mode: "soft"
     name_key: "modern.career.junior_analyst"
     min_education: 40
-    wage_mult: 1.25
+    wage_mult: 1.22
     bandwidth_cost: 48
     remote_tier: "domestic"
     layoff_risk: 0.04
   - id: "financial_associate"
     sector_id: "finance"
     track_id: "finance"
+    branch: "core"
+    grade_key: "middle"
     rung: 3
-    next_career_id: "finance_director"
+    next_ic_career_id: "senior_quant_analyst"
+    next_mgmt_career_id: "finance_manager"
     required_degree: "bachelors"
+    required_majors: ["economics_finance", "natural_sciences"]
+    major_gate_mode: "soft"
     name_key: "modern.career.financial_associate"
     min_education: 52
-    wage_mult: 1.60
+    wage_mult: 1.58
     bandwidth_cost: 50
+    remote_tier: "domestic"
+    layoff_risk: 0.04
+  - id: "senior_quant_analyst"
+    sector_id: "finance"
+    track_id: "finance"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 4
+    next_career_id: "principal_strategist"
+    required_degree: "masters"
+    required_majors: ["economics_finance", "natural_sciences", "cs_ict"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.senior_quant_analyst"
+    min_education: 62
+    wage_mult: 1.95
+    bandwidth_cost: 50
+    remote_tier: "regional"
+    layoff_risk: 0.03
+  - id: "principal_strategist"
+    sector_id: "finance"
+    track_id: "finance"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 5
+    required_degree: "masters"
+    required_majors: ["economics_finance", "natural_sciences"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.principal_strategist"
+    min_education: 72
+    wage_mult: 2.45
+    bandwidth_cost: 52
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "finance_manager"
+    sector_id: "finance"
+    track_id: "finance"
+    branch: "management"
+    grade_key: "manager"
+    rung: 4
+    next_career_id: "finance_director"
+    required_degree: "bachelors"
+    required_majors: ["economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.finance_manager"
+    min_education: 60
+    wage_mult: 1.92
+    bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.04
   - id: "finance_director"
     sector_id: "finance"
     track_id: "finance"
-    rung: 4
+    branch: "management"
+    grade_key: "director"
+    rung: 5
     next_career_id: "vp_finance"
     required_degree: "mba"
+    required_majors: ["economics_finance"]
+    major_gate_mode: "soft"
     name_key: "modern.career.finance_director"
-    min_education: 64
-    wage_mult: 1.98
+    min_education: 66
+    wage_mult: 2.28
     bandwidth_cost: 54
     remote_tier: "regional"
     layoff_risk: 0.03
   - id: "vp_finance"
     sector_id: "finance"
     track_id: "finance"
-    rung: 5
+    branch: "management"
+    grade_key: "vp"
+    rung: 6
     required_degree: "mba"
+    required_majors: ["economics_finance"]
+    major_gate_mode: "soft"
     name_key: "modern.career.vp_finance"
-    min_education: 70
-    wage_mult: 2.30
+    min_education: 74
+    wage_mult: 2.75
     bandwidth_cost: 56
     remote_tier: "regional"
     layoff_risk: 0.03
 
-  # --- Scientist & Research Track (4 rungs) ---
+  # --- C. Medicine & Clinical Health (8 roles, Hard Gate + Medical Board License) ---
+  - id: "clinical_nurse"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "senior_clinical_nurse"
+    required_degree: "vocational"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.clinical_nurse"
+    min_education: 32
+    wage_mult: 0.98
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "senior_clinical_nurse"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 2
+    required_degree: "bachelors"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.senior_clinical_nurse"
+    min_education: 48
+    wage_mult: 1.38
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "medical_resident"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "core"
+    grade_key: "resident"
+    rung: 2
+    next_career_id: "attending_physician"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.medical_resident"
+    min_education: 58
+    wage_mult: 1.18
+    bandwidth_cost: 54
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "attending_physician"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "core"
+    grade_key: "middle"
+    rung: 3
+    next_ic_career_id: "senior_surgeon"
+    next_mgmt_career_id: "medical_dept_head"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    required_cred_tag: "licensed_md"
+    name_key: "modern.career.attending_physician"
+    min_education: 66
+    wage_mult: 1.95
+    bandwidth_cost: 50
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "senior_surgeon"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "ic"
+    grade_key: "staff"
+    rung: 4
+    next_career_id: "chief_clinical_specialist"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    required_cred_tag: "licensed_md"
+    name_key: "modern.career.senior_surgeon"
+    min_education: 74
+    wage_mult: 2.45
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "chief_clinical_specialist"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 5
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    required_cred_tag: "licensed_md"
+    name_key: "modern.career.chief_clinical_specialist"
+    min_education: 80
+    wage_mult: 2.80
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "medical_dept_head"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "management"
+    grade_key: "director"
+    rung: 4
+    next_career_id: "chief_medical_officer"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    required_cred_tag: "licensed_md"
+    name_key: "modern.career.medical_dept_head"
+    min_education: 70
+    wage_mult: 2.40
+    bandwidth_cost: 54
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "chief_medical_officer"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "management"
+    grade_key: "chief"
+    rung: 5
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    major_gate_mode: "hard"
+    required_cred_tag: "licensed_md"
+    name_key: "modern.career.chief_medical_officer"
+    min_education: 78
+    wage_mult: 2.90
+    bandwidth_cost: 56
+    remote_tier: "domestic"
+    layoff_risk: 0.01
+
+  # --- D. Law & Jurisprudence (7 roles, Hard Gate + Bar License) ---
+  - id: "paralegal_specialist"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "junior_legal_associate"
+    required_degree: "vocational"
+    required_majors: ["law_jurisprudence", "arts_media_journalism"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.paralegal_specialist"
+    min_education: 32
+    wage_mult: 0.92
+    bandwidth_cost: 44
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "junior_legal_associate"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "core"
+    grade_key: "junior"
+    rung: 2
+    next_career_id: "legal_associate"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.junior_legal_associate"
+    min_education: 52
+    wage_mult: 1.32
+    bandwidth_cost: 50
+    remote_tier: "domestic"
+    layoff_risk: 0.03
+  - id: "legal_associate"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "core"
+    grade_key: "middle"
+    rung: 3
+    next_ic_career_id: "senior_litigation_counsel"
+    next_mgmt_career_id: "legal_practice_lead"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.legal_associate"
+    min_education: 60
+    wage_mult: 1.75
+    bandwidth_cost: 52
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "senior_litigation_counsel"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 4
+    next_career_id: "principal_counsel"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.senior_litigation_counsel"
+    min_education: 68
+    wage_mult: 2.22
+    bandwidth_cost: 52
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "principal_counsel"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 5
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.principal_counsel"
+    min_education: 76
+    wage_mult: 2.60
+    bandwidth_cost: 52
+    remote_tier: "regional"
+    layoff_risk: 0.02
+  - id: "legal_practice_lead"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "management"
+    grade_key: "director"
+    rung: 4
+    next_career_id: "managing_law_partner"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.legal_practice_lead"
+    min_education: 68
+    wage_mult: 2.30
+    bandwidth_cost: 54
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "managing_law_partner"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "management"
+    grade_key: "partner"
+    rung: 5
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.managing_law_partner"
+    min_education: 76
+    wage_mult: 2.95
+    bandwidth_cost: 58
+    remote_tier: "regional"
+    layoff_risk: 0.02
+
+  # --- E. Science & Research Track (7 roles, Hard Gate Rung 2+) ---
   - id: "research_assistant"
     sector_id: "tech"
     track_id: "science"
+    branch: "core"
+    grade_key: "junior"
     rung: 1
-    next_career_id: "postdoc_researcher"
+    next_career_id: "research_associate"
     required_degree: "bachelors"
+    required_majors: ["natural_sciences", "cs_ict", "medicine_clinical"]
+    major_gate_mode: "soft"
     name_key: "modern.career.research_assistant"
     min_education: 44
     wage_mult: 0.95
     bandwidth_cost: 44
     remote_tier: "onsite"
     layoff_risk: 0.02
+  - id: "research_associate"
+    sector_id: "tech"
+    track_id: "science"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "postdoc_researcher"
+    required_degree: "masters"
+    required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.research_associate"
+    min_education: 54
+    wage_mult: 1.22
+    bandwidth_cost: 45
+    remote_tier: "domestic"
+    layoff_risk: 0.02
   - id: "postdoc_researcher"
     sector_id: "tech"
     track_id: "science"
-    rung: 2
-    next_career_id: "principal_investigator"
+    branch: "core"
+    grade_key: "senior"
+    rung: 3
+    next_ic_career_id: "senior_research_scientist"
+    next_mgmt_career_id: "principal_investigator"
     required_degree: "phd"
+    required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical"]
+    major_gate_mode: "hard"
     name_key: "modern.career.postdoc_researcher"
-    min_education: 60
-    wage_mult: 1.35
+    min_education: 64
+    wage_mult: 1.45
     bandwidth_cost: 46
     remote_tier: "regional"
     layoff_risk: 0.02
+  - id: "senior_research_scientist"
+    sector_id: "tech"
+    track_id: "science"
+    branch: "ic"
+    grade_key: "staff"
+    rung: 4
+    next_career_id: "distinguished_fellow"
+    required_degree: "phd"
+    required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.senior_research_scientist"
+    min_education: 72
+    wage_mult: 1.92
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "distinguished_fellow"
+    sector_id: "tech"
+    track_id: "science"
+    branch: "ic"
+    grade_key: "fellow"
+    rung: 5
+    required_degree: "phd"
+    required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.distinguished_fellow"
+    min_education: 82
+    wage_mult: 2.45
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.01
   - id: "principal_investigator"
     sector_id: "tech"
     track_id: "science"
-    rung: 3
+    branch: "management"
+    grade_key: "team_lead"
+    rung: 4
     next_career_id: "lab_director"
     required_degree: "phd"
+    required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical"]
+    major_gate_mode: "hard"
     name_key: "modern.career.principal_investigator"
     min_education: 72
-    wage_mult: 1.88
-    bandwidth_cost: 48
+    wage_mult: 1.95
+    bandwidth_cost: 50
     remote_tier: "global"
     layoff_risk: 0.02
   - id: "lab_director"
     sector_id: "tech"
     track_id: "science"
-    rung: 4
+    branch: "management"
+    grade_key: "director"
+    rung: 5
     required_degree: "phd"
+    required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical"]
+    major_gate_mode: "hard"
     name_key: "modern.career.lab_director"
     min_education: 80
-    wage_mult: 2.45
-    bandwidth_cost: 52
+    wage_mult: 2.55
+    bandwidth_cost: 54
     remote_tier: "global"
     layoff_risk: 0.01
 
-  # --- Energy & Trades Ladder (3 rungs) ---
+  # --- F. Energy & Trades Ladder (4 roles) ---
   - id: "field_technician"
     sector_id: "energy"
     track_id: "energy"
+    branch: "core"
+    grade_key: "apprentice"
     rung: 1
     next_career_id: "plant_engineer"
     required_degree: "vocational"
+    required_majors: ["applied_trades", "elec_energy_eng"]
+    major_gate_mode: "soft"
     name_key: "modern.career.field_technician"
     min_education: 28
     wage_mult: 1.05
@@ -180,91 +673,188 @@ careers:
   - id: "plant_engineer"
     sector_id: "energy"
     track_id: "energy"
+    branch: "core"
+    grade_key: "middle"
     rung: 2
-    next_career_id: "energy_operations_director"
+    next_ic_career_id: "senior_grid_engineer"
+    next_mgmt_career_id: "energy_operations_director"
     required_degree: "bachelors"
+    required_majors: ["elec_energy_eng", "applied_trades"]
+    major_gate_mode: "soft"
     name_key: "modern.career.plant_engineer"
     min_education: 46
-    wage_mult: 1.48
+    wage_mult: 1.50
     bandwidth_cost: 46
     remote_tier: "onsite"
     layoff_risk: 0.03
+  - id: "senior_grid_engineer"
+    sector_id: "energy"
+    track_id: "energy"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 3
+    required_degree: "bachelors"
+    required_majors: ["elec_energy_eng"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.senior_grid_engineer"
+    min_education: 64
+    wage_mult: 2.10
+    bandwidth_cost: 48
+    remote_tier: "domestic"
+    layoff_risk: 0.02
   - id: "energy_operations_director"
     sector_id: "energy"
     track_id: "energy"
+    branch: "management"
+    grade_key: "director"
     rung: 3
     required_degree: "bachelors"
+    required_majors: ["elec_energy_eng", "economics_finance"]
+    major_gate_mode: "soft"
     name_key: "modern.career.energy_operations_director"
     min_education: 64
-    wage_mult: 2.05
+    wage_mult: 2.25
     bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.02
 
-  # --- Consumer & Operations Ladder (3 rungs) ---
+  # --- G. Consumer, Media & Operations Ladder (5 roles) ---
   - id: "retail_associate"
     sector_id: "consumer"
     track_id: "consumer"
+    branch: "core"
+    grade_key: "entry"
     rung: 1
-    next_career_id: "store_manager"
+    next_ic_career_id: "marketing_specialist"
+    next_mgmt_career_id: "store_manager"
     name_key: "modern.career.retail_associate"
     min_education: 15
     wage_mult: 0.72
     bandwidth_cost: 42
     remote_tier: "onsite"
     layoff_risk: 0.05
+  - id: "marketing_specialist"
+    sector_id: "consumer"
+    track_id: "consumer"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "principal_creative_director"
+    required_degree: "bachelors"
+    required_majors: ["arts_media_journalism", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.marketing_specialist"
+    min_education: 40
+    wage_mult: 1.22
+    bandwidth_cost: 44
+    remote_tier: "regional"
+    layoff_risk: 0.04
+  - id: "principal_creative_director"
+    sector_id: "consumer"
+    track_id: "consumer"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 3
+    required_degree: "bachelors"
+    required_majors: ["arts_media_journalism", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.principal_creative_director"
+    min_education: 58
+    wage_mult: 1.95
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.03
   - id: "store_manager"
     sector_id: "consumer"
     track_id: "consumer"
+    branch: "management"
+    grade_key: "manager"
     rung: 2
     next_career_id: "regional_ops_vp"
+    required_majors: ["economics_finance"]
+    major_gate_mode: "soft"
     name_key: "modern.career.store_manager"
     min_education: 32
-    wage_mult: 1.12
+    wage_mult: 1.15
     bandwidth_cost: 46
     remote_tier: "onsite"
     layoff_risk: 0.04
   - id: "regional_ops_vp"
     sector_id: "consumer"
     track_id: "consumer"
+    branch: "management"
+    grade_key: "vp"
     rung: 3
     required_degree: "mba"
+    required_majors: ["economics_finance"]
+    major_gate_mode: "soft"
     name_key: "modern.career.regional_ops_vp"
     min_education: 58
-    wage_mult: 1.85
+    wage_mult: 1.98
     bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.03
 
-  # --- Real Estate & Defense Ladders ---
+  # --- H. Real Estate Ladder (3 roles) ---
   - id: "property_manager"
     sector_id: "real_estate"
     track_id: "real_estate"
+    branch: "core"
+    grade_key: "middle"
     rung: 2
-    next_career_id: "real_estate_director"
+    next_ic_career_id: "senior_valuation_specialist"
+    next_mgmt_career_id: "real_estate_director"
+    required_majors: ["economics_finance", "applied_trades"]
+    major_gate_mode: "soft"
     name_key: "modern.career.property_manager"
     min_education: 35
-    wage_mult: 1.15
+    wage_mult: 1.18
     bandwidth_cost: 40
     remote_tier: "onsite"
     layoff_risk: 0.03
+  - id: "senior_valuation_specialist"
+    sector_id: "real_estate"
+    track_id: "real_estate"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 3
+    required_degree: "bachelors"
+    required_majors: ["economics_finance", "law_jurisprudence"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.senior_valuation_specialist"
+    min_education: 54
+    wage_mult: 1.75
+    bandwidth_cost: 44
+    remote_tier: "domestic"
+    layoff_risk: 0.02
   - id: "real_estate_director"
     sector_id: "real_estate"
     track_id: "real_estate"
+    branch: "management"
+    grade_key: "director"
     rung: 4
     required_degree: "mba"
+    required_majors: ["economics_finance"]
+    major_gate_mode: "soft"
     name_key: "modern.career.real_estate_director"
     min_education: 56
-    wage_mult: 1.82
+    wage_mult: 1.95
     bandwidth_cost: 48
     remote_tier: "domestic"
     layoff_risk: 0.03
+
+  # --- I. Defense Ladder (3 roles) ---
   - id: "defense_engineer"
     sector_id: "defense"
     track_id: "defense"
+    branch: "core"
+    grade_key: "middle"
     rung: 3
-    next_career_id: "chief_defense_architect"
+    next_ic_career_id: "chief_defense_architect"
+    next_mgmt_career_id: "defense_program_director"
     required_degree: "bachelors"
+    required_majors: ["elec_energy_eng", "cs_ict", "natural_sciences"]
+    major_gate_mode: "soft"
     name_key: "modern.career.defense_engineer"
     min_education: 58
     wage_mult: 1.70
@@ -274,11 +864,30 @@ careers:
   - id: "chief_defense_architect"
     sector_id: "defense"
     track_id: "defense"
+    branch: "ic"
+    grade_key: "principal"
     rung: 5
-    required_degree: "phd"
+    required_degree: "masters"
+    required_majors: ["elec_energy_eng", "cs_ict", "natural_sciences"]
+    major_gate_mode: "soft"
     name_key: "modern.career.chief_defense_architect"
     min_education: 74
-    wage_mult: 2.35
+    wage_mult: 2.45
     bandwidth_cost: 54
+    remote_tier: "domestic"
+    layoff_risk: 0.01
+  - id: "defense_program_director"
+    sector_id: "defense"
+    track_id: "defense"
+    branch: "management"
+    grade_key: "director"
+    rung: 5
+    required_degree: "masters"
+    required_majors: ["elec_energy_eng", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.defense_program_director"
+    min_education: 70
+    wage_mult: 2.40
+    bandwidth_cost: 56
     remote_tier: "domestic"
     layoff_risk: 0.01

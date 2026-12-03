@@ -529,6 +529,8 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Child Schooling Plan", "Обучение ребёнка")
 	case sim.CmdRunCampaign:
 		return pickLang(ru, "Targeted Opportunity Campaign", "Целевая кампания поиска")
+	case sim.CmdToggleJobSearch:
+		return pickLang(ru, "Active Job Search", "Активный поиск работы")
 	default:
 		return cmdType
 	}

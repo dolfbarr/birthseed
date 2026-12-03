@@ -86,7 +86,7 @@ func (m *Model) RestartNewLife() {
 	m.ActiveOppID = ""
 	m.PendingCmd = nil
 	m.ActivePreview = nil
-	m.Seed++
+	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {
 		if m.RunLog != nil {
 			nextEng.SetRunLogger(m.RunLog)

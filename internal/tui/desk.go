@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
@@ -54,8 +55,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			return fmt.Sprintf("%s (%s)", ch.EnrolledDegreeText, dur)
 		}
 		if ch.Employed {
-			if ch.CurrentRung > 0 {
-				return fmt.Sprintf("%s [L%d] (%s)", ch.RoleName, ch.CurrentRung, ch.RemoteTierText)
+			if ch.RoleBranchText != "" && ch.RoleBranch != modern.BranchCore {
+				return fmt.Sprintf("%s · %s (%s)", ch.RoleName, ch.RoleBranchText, ch.RemoteTierText)
 			}
 			return fmt.Sprintf("%s (%s)", ch.RoleName, ch.RemoteTierText)
 		}

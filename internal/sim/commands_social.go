@@ -62,8 +62,11 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, err
 	}
 	target := state.Entities.Get(p.TargetID)
-	if target == nil || !target.Alive || target.Kind != kernel.KindPerson || target.ID == actor.ID {
+	if target == nil || target.Kind != kernel.KindPerson || target.ID == actor.ID {
 		return ActionPlan{}, fmt.Errorf("%w: invalid social target %d", ErrInvalidCommand, p.TargetID)
+	}
+	if !target.Alive {
+		return ActionPlan{}, fmt.Errorf("%w: cannot interact with a deceased person", ErrInvalidCommand)
 	}
 
 	var gift kernel.Amount
@@ -183,13 +186,18 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, fmt.Errorf("%w: marriage requires age 18+ (current age %d)", ErrInvalidCommand, pc.AgeYears)
 	}
-	if len(state.Graph.Outgoing(actor.ID, kernel.RelSpouse)) > 0 {
-		return ActionPlan{}, fmt.Errorf("%w: character is already married", ErrInvalidCommand)
+	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
+		if spEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
+			return ActionPlan{}, fmt.Errorf("%w: character is already married", ErrInvalidCommand)
+		}
 	}
 	if p.TargetID != 0 {
 		target := state.Entities.Get(p.TargetID)
-		if target == nil || !target.Alive || target.Kind != kernel.KindPerson || target.ID == actor.ID {
+		if target == nil || target.Kind != kernel.KindPerson || target.ID == actor.ID {
 			return ActionPlan{}, fmt.Errorf("%w: invalid spouse target %d", ErrInvalidCommand, p.TargetID)
+		}
+		if !target.Alive {
+			return ActionPlan{}, fmt.Errorf("%w: cannot marry a deceased person", ErrInvalidCommand)
 		}
 		tpc, hasTPC, _ := kernel.GetComponent[modern.PersonComponent](target, h.eng.Components, modern.CompPerson)
 		if !hasTPC || tpc.AgeYears < 18 {
@@ -316,13 +324,17 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	var chosen *kernel.Relation
 	for _, e := range edges {
+		spEnt := state.Entities.Get(e.OtherEnd(actor.ID))
+		if spEnt == nil || !spEnt.Alive {
+			continue
+		}
 		if p.SpouseID == 0 || e.OtherEnd(actor.ID) == p.SpouseID {
 			chosen = e
 			break
 		}
 	}
 	if chosen == nil {
-		return ActionPlan{}, fmt.Errorf("%w: spouse %d not found", ErrInvalidCommand, p.SpouseID)
+		return ActionPlan{}, fmt.Errorf("%w: no active spouse", ErrInvalidCommand)
 	}
 	spouseID := chosen.OtherEnd(actor.ID)
 	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)

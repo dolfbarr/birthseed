@@ -94,6 +94,8 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			_ = kernel.SetComponent(actor, m.Engine.Components, modern.CompPerson, pc)
 			m.StepOneMonth()
 			m.ActiveOppID = ""
+			m.ShowInterrupt = false
+			m.Engine.State.PendingInterrupts = nil
 
 			// 2. Render all 7 logical views across Wide (120x36), Mid (100x30), and Compact (80x24) viewports!
 			tabsToCheck := []tui.Tab{tui.TabDesk, tui.TabMarkets, tui.TabCareer, tui.TabBusiness, tui.TabItems, tui.TabSocial, tui.TabWorld}
@@ -943,7 +945,8 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyRight})
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
-	m.Update(keyRune('b')) // buy catalog item preview
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(keyRune('b')) // buy catalog item preview (item 0 used_laptop is already owned)
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdBuyItem {
 		t.Fatalf("expected buy_item preview on Items tab, got %+v", m.ActivePreview)
 	}
@@ -1215,37 +1218,62 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 	m.ShowLaunchFork = false
 	m.ActiveTab = tui.TabCareer
 
-	// Verify Career tab shows [U: Study Degree], [H: Job Hunt], and multi-rung [L1..L5] tags.
+	// Verify Career tab shows [U: Study Degree], [H: Job Search OFF], [F: Track: All], and human-readable seniority grades (zero [L1..L5]).
 	careerOut := ansi.Strip(m.View())
 	assertFrameGeometry(t, "v06_career_120x36", m.View(), 120, 36)
-	if !strings.Contains(careerOut, "Study Degree") || !strings.Contains(careerOut, "Job Hunt") || !strings.Contains(careerOut, "[L") {
-		t.Fatalf("expected v0.6 degree/hunt buttons and rung tags on Career tab:\n%s", careerOut)
+	if !strings.Contains(careerOut, "Study Degree") || !strings.Contains(careerOut, "Job Search") {
+		t.Fatalf("expected v0.8 degree/job-search buttons on Career tab:\n%s", careerOut)
+	}
+	for _, rawTag := range []string{"[L1]", "[L2]", "[L3]", "[L4]", "[L5]"} {
+		if strings.Contains(careerOut, rawTag) {
+			t.Fatalf("raw rung tag %s leaked into Career tab:\n%s", rawTag, careerOut)
+		}
+	}
+	if !strings.Contains(careerOut, "[Entry]") && !strings.Contains(careerOut, "[Middle]") {
+		t.Fatalf("expected human-readable seniority badge on Career tab:\n%s", careerOut)
 	}
 
-	// Pressing [H] on Career tab queues a Job Hunt campaign preview; pressing Enter schedules it cleanly.
+	// Pressing [H] on Career tab opens a ToggleJobSearch preview; [F] cycles branch filter.
 	_, _ = m.Update(keyRune('h'))
-	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdRunCampaign {
-		t.Fatalf("expected [H] on Career tab to open RunCampaign preview, got %+v", m.PendingCmd)
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
+		t.Fatalf("expected [H] on Career tab to open ToggleJobSearch preview, got %+v", m.PendingCmd)
 	}
 	assertFrameGeometry(t, "v06_campaign_preview_120x36", m.View(), 120, 36)
-
-	// Pressing [Esc], then [U] opens Degree enrollment preview cleanly.
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	_, _ = m.Update(keyRune('k'))
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
+		t.Fatalf("expected [K] on Career tab to open branch filter ToggleJobSearch preview, got %+v", m.PendingCmd)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Pressing [U] opens the 3-step Higher-Education Enrollment Modal; stepping through Tier -> Faculty -> Spec + Minor + Loan opens EnrollEducation preview.
 	_, _ = m.Update(keyRune('u'))
+	if !m.ShowEducationModal {
+		t.Fatal("expected [U] on Career tab to open interactive Education Modal")
+	}
+	assertFrameGeometry(t, "v08_edu_modal_step0_120x36", m.View(), 120, 36)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 0 -> 1 (Faculty)
+	assertFrameGeometry(t, "v08_edu_modal_step1_120x36", m.View(), 120, 36)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2 (Spec + Minor + Loan)
+	_, _ = m.Update(keyRune('m'))                   // toggle optional Minor
+	_, _ = m.Update(keyRune('f'))                   // toggle Deferred Student Loan
+	assertFrameGeometry(t, "v08_edu_modal_step2_120x36", m.View(), 120, 36)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // confirm -> ActionPreview
 	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdEnrollEducation {
-		t.Fatalf("expected [U] on Career tab to open EnrollEducation preview, got %+v", m.PendingCmd)
+		t.Fatalf("expected Education Modal confirm to open EnrollEducation preview, got %+v (status=%q)", m.PendingCmd, m.StatusMsg)
 	}
 	assertFrameGeometry(t, "v06_degree_preview_120x36", m.View(), 120, 36)
 
-	// Verify Command Palette contains v0.6 Education & Campaign entries in EN and RU.
+	// Verify Command Palette contains v0.8 Education, Job Search & Campaign entries in EN and RU.
 	items := m.BuildPaletteItems()
 	seen := map[string]bool{}
 	for _, it := range items {
 		seen[it.ID] = true
 	}
-	for _, wantID := range []string{"edu_night_school", "edu_degree_bachelors", "edu_degree_phd", "campaign_job_hunt", "campaign_venture_pitch"} {
+	for _, wantID := range []string{"edu_night_school", "edu_degree_bachelors", "edu_degree_masters", "edu_degree_professional", "edu_degree_phd", "toggle_job_search", "campaign_job_hunt", "campaign_venture_pitch"} {
 		if !seen[wantID] {
-			t.Fatalf("missing v0.6 Command Palette entry %q", wantID)
+			t.Fatalf("missing v0.8 Command Palette entry %q", wantID)
 		}
 	}
 }
@@ -1267,18 +1295,21 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 	m.ActiveTab = tui.TabItems
 	m.ItemsFocusCatalog = true
 
-	// Select an unaffordable item (exec_coach) and verify proactive UI gating blocks it upfront
+	// Select an unaffordable non-gated item (gear) and verify proactive UI gating blocks it upfront
 	// with a localized RU status message rather than opening a dead error preview modal.
 	items := eng.QueryItems("ru")
 	targetIdx := -1
+	credIdx := -1
 	for i, c := range items.Catalog {
-		if c.PriceLocal > items.CashLocal {
+		if !c.EligibilityBlocked && c.PriceLocal > items.CashLocal && targetIdx < 0 {
 			targetIdx = i
-			break
+		}
+		if c.EligibilityBlocked && credIdx < 0 {
+			credIdx = i
 		}
 	}
-	if targetIdx < 0 {
-		t.Fatal("expected at least one unaffordable shop item")
+	if targetIdx < 0 || credIdx < 0 {
+		t.Fatalf("expected both unaffordable gear (%d) and eligibility-gated credential (%d)", targetIdx, credIdx)
 	}
 	m.ItemCatalogCursor = targetIdx
 	shopPlain := ansi.Strip(m.View())
@@ -1294,13 +1325,25 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 		t.Fatalf("expected localized Russian status message on blocked purchase, got %q", m.StatusMsg)
 	}
 
+	// Verify eligibility-gated credential also blocks upfront with [Недоступно] badge and localized reason.
+	m.ItemCatalogCursor = credIdx
+	m.StatusMsg = ""
+	credPlain := ansi.Strip(m.View())
+	if !strings.Contains(credPlain, "[Недоступно]") {
+		t.Fatalf("expected proactive [Недоступно] badge on gated credential:\n%s", credPlain)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ActivePreview != nil || m.StatusMsg == "" || strings.Contains(m.StatusMsg, "sim:") {
+		t.Fatalf("expected gated credential blocked upfront with localized reason, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	}
+
 	// Verify fallback RenderActionPreviewModal wraps localized RU error cleanly without raw English prefixes or truncation.
-	rawBuy, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "exec_coaching"})
+	rawBuy, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "workstation_pro"})
 	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuy})
 	errFrame := m.View()
 	assertFrameGeometry(t, "ru_wrapped_error_preview_120x36", errFrame, 120, 36)
 	errPlain := ansi.Strip(errFrame)
-	if strings.Contains(errPlain, "sim: invalid command") || strings.Contains(errPlain, "exec_coaching") {
+	if strings.Contains(errPlain, "sim: invalid command") || strings.Contains(errPlain, "workstation_pro") {
 		t.Fatalf("raw untranslated error leaked into Action Preview modal:\n%s", errPlain)
 	}
 	if !strings.Contains(errPlain, "Недостаточно средств") {
@@ -1330,17 +1373,33 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 
-	// 1. HUD Line 2 displays Reputation gauge + [Sandbox] pill, and Desk About You shows Education, Degrees: None,
+	// 1. HUD Line 2 displays Education & Reputation gauges + [Sandbox] pill across EN/RU viewports, and Desk About You shows Degrees: None,
 	// Qualities (EarnedTraits), labeled Lifestyle, and active Focus effect hint!
 	deskPlain := ansi.Strip(m.View())
-	for _, want := range []string{"Rep ", "[Sandbox]", "Degrees: None", "Qualities:", "Lifestyle:", "(-stress, +health)"} {
+	for _, want := range []string{"Education ", "Rep ", "[Sandbox]", "Degrees: None", "Qualities:", "Lifestyle:", "(-stress, +health)"} {
 		if !strings.Contains(deskPlain, want) {
-			t.Fatalf("expected %q in v0.7.0 Desk/HUD frame:\n%s", want, deskPlain)
+			t.Fatalf("expected %q in v0.8.0 Desk/HUD frame:\n%s", want, deskPlain)
 		}
 	}
+	// Verify Education HUD gauge fits cleanly in RU across 120x36, 100x30, and 80x24 without clipping.
+	m.Lang = "ru"
+	for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+		m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+		ruFrame := m.View()
+		assertFrameGeometry(t, "v08_hud_edu_ru", ruFrame, vp[0], vp[1])
+		ruPlain := ansi.Strip(ruFrame)
+		if vp[0] == 120 && !strings.Contains(ruPlain, "Образование ") {
+			t.Fatalf("expected full Russian Образование HUD gauge at 120x36:\n%s", ruPlain)
+		}
+		if vp[0] <= 100 && !strings.Contains(ruPlain, "Обр.") {
+			t.Fatalf("expected compact Russian Обр. HUD gauge at %dx%d:\n%s", vp[0], vp[1], ruPlain)
+		}
+	}
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
-	// 2. Career tab proactively locks [U: Study Degree] when tuition is unaffordable, removes [B: Laptop],
-	// shows [No degree] on lab_director, and blocks Enter + 'u' without opening an error modal.
+	// 2. Career tab removes [B: Laptop], shows [No degree] on lab_director, blocks Enter on degree-gated role,
+	// and [U] opens the Education Modal where confirming cash enrollment with $100 blocks with localized "Not enough cash".
 	m.ActiveTab = tui.TabCareer
 	careerFrame := m.View()
 	assertFrameGeometry(t, "v07_career_locked", careerFrame, 120, 36)
@@ -1352,9 +1411,16 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 		t.Fatalf("expected [No degree] lock and Degrees: None on Career tab:\n%s", careerPlain)
 	}
 	m.Update(keyRune('u'))
-	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Not enough cash") {
-		t.Fatalf("expected unaffordable [U] blocked with status message instead of error modal, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	if !m.ShowEducationModal {
+		t.Fatal("expected [U] to open Education Modal")
 	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 0 -> 1
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // attempt cash enroll with $100 -> blocked with status message
+	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Not enough cash") {
+		t.Fatalf("expected unaffordable cash enroll blocked with status message instead of error modal, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	}
+	m.ShowEducationModal = false
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Requires") {
 		t.Fatalf("expected degree-blocked role rejected on Enter with status message, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
@@ -1390,12 +1456,55 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 		t.Fatalf("expected free fallback choice to resolve interrupt cleanly")
 	}
 
-	// 4. Launch screen [V] cycles icon mode cleanly.
+	// 4. Deceased Contacts Memorial section on [3] People & Family blocks Talk/Gift/Marry upfront in EN & RU.
+	socBefore := eng.QuerySocial("en")
+	if len(socBefore.Contacts) == 0 {
+		t.Fatal("expected at least one social contact")
+	}
+	deadID := socBefore.Contacts[0].PersonID
+	if deadEnt := eng.State.Entities.Get(deadID); deadEnt != nil {
+		deadEnt.Alive = false
+	}
+	socAfter := eng.QuerySocial("en")
+	if len(socAfter.Memorial) == 0 {
+		t.Fatal("expected deceased contact to move into SocialView.Memorial")
+	}
+	m.ActiveTab = tui.TabSocial
+	m.SocialCursor = len(socAfter.Contacts) + len(socAfter.Peers) // point at first Memorial contact
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		memFrame := m.View()
+		assertFrameGeometry(t, "v08_social_memorial_"+lang, memFrame, 120, 36)
+		memPlain := ansi.Strip(memFrame)
+		wantHeading := "Memorial"
+		if lang == "ru" {
+			wantHeading = "Память"
+		}
+		if !strings.Contains(memPlain, wantHeading) {
+			t.Fatalf("expected %q heading in Social view (%s):\n%s", wantHeading, lang, memPlain)
+		}
+	}
+	m.Lang = "en"
+	for _, k := range []rune{'g', 'v', 'm'} {
+		m.StatusMsg = ""
+		m.ActivePreview = nil
+		m.Update(keyRune(k))
+		if m.ActivePreview != nil || !strings.Contains(strings.ToLower(m.StatusMsg), "passed away") {
+			t.Fatalf("expected deceased contact key %q blocked upfront, preview=%+v status=%q", string(k), m.ActivePreview, m.StatusMsg)
+		}
+	}
+
+	// 5. Launch screen [V] cycles icon mode cleanly, and [R] draws a fresh entropy seed (not seed+1).
 	m.ShowLaunchFork = true
 	m.LaunchMode = modern.LaunchModeRandomBirth
 	prevIcons := m.IconMode
 	m.Update(keyRune('v'))
 	if m.IconMode == prevIcons {
 		t.Fatal("expected [V] on Launch Screen to cycle icon mode")
+	}
+	prevSeed := m.Seed
+	m.Update(keyRune('r'))
+	if m.Seed == prevSeed || m.Seed == prevSeed+1 {
+		t.Fatalf("expected [R] to roll a fresh entropy seed, got prev=%d next=%d", prevSeed, m.Seed)
 	}
 }

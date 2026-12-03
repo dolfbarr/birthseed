@@ -120,6 +120,10 @@ type careersFile struct {
 	Careers []modern.CareerDef `yaml:"careers"`
 }
 
+type facultiesFile struct {
+	Faculties []modern.FacultyDef `yaml:"faculties"`
+}
+
 type storyletsFile struct {
 	Storylets []modern.StoryletDef `yaml:"storylets"`
 }
@@ -146,6 +150,7 @@ type LoadedBundle struct {
 	Cities     map[string]CityDef
 	Bilateral  []BilateralDef
 	Sectors    map[string]SectorDef
+	Faculties  map[string]modern.FacultyDef
 	Careers    map[string]modern.CareerDef
 	Storylets  map[string]modern.StoryletDef
 	Catalog    *i18n.Catalog
@@ -230,6 +235,20 @@ func (b *LoadedBundle) SectorList() []SectorDef {
 	return out
 }
 
+// FacultyList returns all academic faculty definitions sorted by ID.
+func (b *LoadedBundle) FacultyList() []modern.FacultyDef {
+	ids := make([]string, 0, len(b.Faculties))
+	for id := range b.Faculties {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]modern.FacultyDef, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, b.Faculties[id])
+	}
+	return out
+}
+
 // CareerList returns all career definitions sorted by ID.
 func (b *LoadedBundle) CareerList() []modern.CareerDef {
 	ids := make([]string, 0, len(b.Careers))
@@ -294,6 +313,7 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		Countries: make(map[string]CountryDef),
 		Cities:    make(map[string]CityDef),
 		Sectors:   make(map[string]SectorDef),
+		Faculties: make(map[string]modern.FacultyDef),
 		Careers:   make(map[string]modern.CareerDef),
 		Storylets: make(map[string]modern.StoryletDef),
 		Catalog:   i18n.NewCatalog(),
@@ -343,6 +363,13 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 			}
 		}); err != nil {
 			return nil, fmt.Errorf("pack %s sectors: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "faculties.yaml"), func(ff *facultiesFile) {
+			for _, f := range ff.Faculties {
+				bundle.Faculties[f.ID] = f
+			}
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s faculties: %w", id, err)
 		}
 		if err := mergeOptionalYAML(fsys, path.Join(dir, "careers.yaml"), func(cf *careersFile) {
 			for _, c := range cf.Careers {
@@ -524,6 +551,7 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Cities    []CityDef            `json:"cities"`
 		Bilateral []BilateralDef       `json:"bilateral"`
 		Sectors   []SectorDef          `json:"sectors"`
+		Faculties []modern.FacultyDef  `json:"faculties"`
 		Careers   []modern.CareerDef   `json:"careers"`
 		Storylets []modern.StoryletDef `json:"storylets"`
 	}{
@@ -536,6 +564,7 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Cities:    b.CityList(),
 		Bilateral: b.Bilateral,
 		Sectors:   b.SectorList(),
+		Faculties: b.FacultyList(),
 		Careers:   b.CareerList(),
 		Storylets: b.StoryletList(),
 	}

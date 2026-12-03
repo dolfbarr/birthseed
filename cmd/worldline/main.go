@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/binary"
 	"flag"
 	"fmt"
 	"io"
@@ -33,6 +35,12 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	seedExplicit := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "seed" {
+			seedExplicit = true
+		}
+	})
 	if *showVersion {
 		_, _ = fmt.Fprintf(out, "worldline %s\n", sim.SimVersion)
 		return 0
@@ -50,7 +58,12 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		return runHeadless(*seed, *headlessTicks, cadence, *lang, out)
 	}
 
-	eng, err := sim.NewModernEngine(*seed, cadence)
+	effectiveSeed := *seed
+	if !seedExplicit {
+		effectiveSeed = randomLaunchSeed()
+	}
+
+	eng, err := sim.NewModernEngine(effectiveSeed, cadence)
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
 		return 1
@@ -66,7 +79,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		if targetPath != "" {
 			if rl, lErr := sim.OpenRunLogger(targetPath); lErr == nil {
 				rl.Logf("START", "version=%s seed=%d lang=%s ascii=%v nerd_fonts=%v pack=%s",
-					sim.SimVersion, *seed, *lang, *ascii, *nerdFonts, eng.Bundle.SimPackHash()[:12])
+					sim.SimVersion, effectiveSeed, *lang, *ascii, *nerdFonts, eng.Bundle.SimPackHash()[:12])
 				eng.SetRunLogger(rl)
 				runLog = rl
 				resolvedLogPath = rl.Path()
@@ -82,7 +95,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		LogPath:     resolvedLogPath,
 		RunLog:      runLog,
 		StartOnFork: true,
-		Seed:        *seed,
+		Seed:        effectiveSeed,
 	})
 	if launcher == nil {
 		launcher = runBubbleTea
@@ -134,6 +147,17 @@ func runBatch(baseSeed uint64, count int, ticks int64, cadence kernel.TurnCadenc
 	}
 	_, _ = fmt.Fprintf(out, "sim-batch complete: seeds=%d ticks_each=%d base_seed=%d\n", count, ticks, baseSeed)
 	return 0
+}
+
+func randomLaunchSeed() uint64 {
+	var buf [8]byte
+	if _, err := rand.Read(buf[:]); err == nil {
+		v := binary.LittleEndian.Uint64(buf[:])
+		if v != 0 {
+			return v
+		}
+	}
+	return 42
 }
 
 func main() {

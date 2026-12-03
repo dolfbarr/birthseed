@@ -13,8 +13,10 @@ import (
 )
 
 const (
-	MaxTabShortCells = 9
-	MaxHUDLabelCells = 8
+	MaxTabShortCells     = 9
+	MaxHUDLabelCells     = 8
+	MaxFacultyShortCells = 16
+	MaxNatDegShortCells  = 18
 )
 
 // Check runs hardened static validation across gameplay defs, cross-references,
@@ -76,9 +78,32 @@ func Check(b *LoadedBundle) error {
 				errs = append(errs, fmt.Sprintf("item %q modifier references unknown stat %q", id, m.Stat))
 			}
 		}
+		if it.ExamBaseOdds < 0 || it.ExamBaseOdds > 1 {
+			errs = append(errs, fmt.Sprintf("item %q exam_base_odds (%v) out of [0,1]", id, it.ExamBaseOdds))
+		}
+		for _, deg := range it.RequiredDegrees {
+			if _, ok := modern.DegreeSpecFor(deg); !ok {
+				errs = append(errs, fmt.Sprintf("item %q references unknown required_degree %q", id, deg))
+			}
+		}
+		if len(b.Faculties) > 0 {
+			for _, maj := range it.RequiredMajors {
+				if _, ok := b.Faculties[maj]; !ok {
+					errs = append(errs, fmt.Sprintf("item %q references unknown required_major %q", id, maj))
+				}
+			}
+		}
+		if len(b.Sectors) > 0 {
+			for _, sec := range it.RequiredSectors {
+				if _, ok := b.Sectors[sec]; !ok {
+					errs = append(errs, fmt.Sprintf("item %q references unknown required_sector %q", id, sec))
+				}
+			}
+		}
 	}
 
 	errs = append(errs, checkGeographyAndSectors(b)...)
+	errs = append(errs, checkFaculties(b)...)
 	errs = append(errs, checkCareersAndStorylets(b)...)
 	errs = append(errs, checkLocales(b.Catalog)...)
 
@@ -134,6 +159,38 @@ func checkGeographyAndSectors(b *LoadedBundle) []string {
 	return errs
 }
 
+func checkFaculties(b *LoadedBundle) []string {
+	var errs []string
+	for _, f := range b.FacultyList() {
+		if f.ID == "" || f.ISCEDFCode == "" {
+			errs = append(errs, fmt.Sprintf("faculty %q missing id or isced_f_code", f.ID))
+		}
+		if f.PackTier != "core" && f.PackTier != "expanded" {
+			errs = append(errs, fmt.Sprintf("faculty %q invalid pack_tier %q", f.ID, f.PackTier))
+		}
+		if f.DurationMult <= 0 || f.TuitionMult <= 0 {
+			errs = append(errs, fmt.Sprintf("faculty %q duration_mult/tuition_mult must be > 0", f.ID))
+		}
+		if len(f.AllowedTiers) == 0 {
+			errs = append(errs, fmt.Sprintf("faculty %q must specify at least one allowed_tier", f.ID))
+		}
+		for _, t := range f.AllowedTiers {
+			if _, ok := modern.DegreeSpecFor(t); !ok {
+				errs = append(errs, fmt.Sprintf("faculty %q references unknown allowed_tier %q", f.ID, t))
+			}
+		}
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "faculty", f.ID, f.NameKey)...)
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "faculty_short", f.ID, f.ShortKey)...)
+		for _, sp := range f.Specializations {
+			if sp.ID == "" {
+				errs = append(errs, fmt.Sprintf("faculty %q has specialization with empty id", f.ID))
+			}
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "specialization", f.ID+"."+sp.ID, sp.NameKey)...)
+		}
+	}
+	return errs
+}
+
 func checkCareersAndStorylets(b *LoadedBundle) []string {
 	var errs []string
 	for _, c := range b.CareerList() {
@@ -150,9 +207,44 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		default:
 			errs = append(errs, fmt.Sprintf("career %q has invalid remote_tier %q", c.ID, c.RemoteTier))
 		}
+		switch c.Branch {
+		case "", modern.BranchCore, modern.BranchIC, modern.BranchManagement:
+		default:
+			errs = append(errs, fmt.Sprintf("career %q has invalid branch %q", c.ID, c.Branch))
+		}
+		if c.GradeKey != "" {
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "career_grade", c.ID, "modern.grade."+c.GradeKey)...)
+		}
+		if c.RequiredDegree != "" {
+			if _, ok := modern.DegreeSpecFor(c.RequiredDegree); !ok {
+				errs = append(errs, fmt.Sprintf("career %q references unknown required_degree %q", c.ID, c.RequiredDegree))
+			}
+		}
+		switch c.MajorGateMode {
+		case "", modern.MajorGateHard, modern.MajorGateSoft:
+		default:
+			errs = append(errs, fmt.Sprintf("career %q has invalid major_gate_mode %q", c.ID, c.MajorGateMode))
+		}
+		if len(b.Faculties) > 0 {
+			for _, maj := range c.RequiredMajors {
+				if _, ok := b.Faculties[maj]; !ok {
+					errs = append(errs, fmt.Sprintf("career %q references unknown required_major %q", c.ID, maj))
+				}
+			}
+		}
 		if c.NextCareerID != "" {
 			if _, ok := b.Careers[c.NextCareerID]; !ok {
 				errs = append(errs, fmt.Sprintf("career %q references unknown next_career_id %q", c.ID, c.NextCareerID))
+			}
+		}
+		if c.NextICCareerID != "" {
+			if _, ok := b.Careers[c.NextICCareerID]; !ok {
+				errs = append(errs, fmt.Sprintf("career %q references unknown next_ic_career_id %q", c.ID, c.NextICCareerID))
+			}
+		}
+		if c.NextMgmtCareerID != "" {
+			if _, ok := b.Careers[c.NextMgmtCareerID]; !ok {
+				errs = append(errs, fmt.Sprintf("career %q references unknown next_mgmt_career_id %q", c.ID, c.NextMgmtCareerID))
 			}
 		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "career", c.ID, c.NameKey)...)
@@ -257,6 +349,12 @@ func checkWidthBudget(lang, key, text string) []string {
 	}
 	if strings.HasPrefix(key, "hud.") && w > MaxHUDLabelCells {
 		return []string{fmt.Sprintf("locale key %q (%s) width %d exceeds hud.* budget %d (%q)", key, lang, w, MaxHUDLabelCells, text)}
+	}
+	if strings.HasPrefix(key, "modern.faculty.") && strings.HasSuffix(key, ".short") && w > MaxFacultyShortCells {
+		return []string{fmt.Sprintf("locale key %q (%s) width %d exceeds modern.faculty.*.short budget %d (%q)", key, lang, w, MaxFacultyShortCells, text)}
+	}
+	if strings.HasPrefix(key, "modern.natdeg.") && strings.HasSuffix(key, ".short") && w > MaxNatDegShortCells {
+		return []string{fmt.Sprintf("locale key %q (%s) width %d exceeds modern.natdeg.*.short budget %d (%q)", key, lang, w, MaxNatDegShortCells, text)}
 	}
 	return nil
 }
