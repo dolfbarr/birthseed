@@ -6,6 +6,8 @@ A deterministic, offline, pure-Go economic and life simulation kernel with a bil
 
 - [Implementation Plan](docs/architecture/IMPLEMENTATION_PLAN.md)
 - [v0.4 Plan: Genetics, Personality Traits, Education & Narrative Events](docs/architecture/V04_CHARACTER_GENETICS_EDUCATION_EVENTS_PLAN.md)
+- [Character Decisions Graph & Command Matrix](docs/design/CHARACTER_DECISIONS_GRAPH.md)
+- [Balance Curves & Ceilings (Live-Generated Charts)](docs/design/BALANCE_CURVES_AND_CEILINGS.md)
 - [6-Agent Review Report](docs/architecture/REVIEW_REPORT.md)
 - [ADR-0001: Universal Kernel & Determinism](docs/architecture/ADR-0001-universal-kernel.md)
 - [ADR-0002: Storage, i18n & Wire Contracts](docs/architecture/ADR-0002-storage-i18n-wire.md)
@@ -28,4 +30,5 @@ make soak        # 100-year multi-seed economic & active-bot soak tests
 make bench       # 100-region / 1,000-actor / 10,000-modifier SQLite benchmark
 make playthrough # scripted 6-scenario multi-year playthrough QA suite
 make shots       # headless real-app TUI PNG screenshots (en/ru x viewports)
+make balance     # regenerate Mermaid balance charts & ceilings from live pack data
 ```

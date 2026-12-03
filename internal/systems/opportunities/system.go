@@ -9,12 +9,17 @@ import (
 )
 
 const (
-	maxActiveOpportunities = 4
-	defaultExpiryTicks     = 3
+	maxActiveOpportunities = 3
+	defaultExpiryTicks     = 4
+	normalSpawnChance      = 0.35 // ~1.4 opportunities/year (~1 every 8-9 months)
+	scoutSpawnChance       = 0.75 // ~3.0 opportunities/year when focusing on Explore Opportunities
+	scoutSecondChance      = 0.20 // occasional bonus lead when actively scouting
+	youthSpawnChance       = 0.30 // ~1.2 free learning grants/year for ages 10-17
 )
 
-// System expires stale desk Opportunities and generates 0-2 state-responsive quarterly Opportunities
-// (micro-ventures for low-wealth bootstraps, recruiter job offers, skill grants, and distressed properties).
+// System expires stale desk Opportunities and generates paced state-responsive Opportunities
+// (~1.4/year normally, ~3/year when scouting deals) across micro-ventures, job offers,
+// skill grants, cultural exchanges, community projects, and distressed properties.
 type System struct{}
 
 func New() *System { return &System{} }
@@ -63,13 +68,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return nil
 	}
 
-	targetCount := 1
-	if ws.Focus == kernel.FocusScoutDeals {
-		targetCount = 2
-	} else if ws.RNG.Float64() < 0.45 {
-		targetCount = 2
-	}
-
 	redenom := ws.RedenomFactor[cc.Currency]
 	if redenom <= 0 {
 		redenom = 1.0
@@ -80,8 +78,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	if pc.AgeYears < 18 {
-		// Youth (ages 10-17) only receive free skill/scholarship learning grants.
-		if len(ws.Opportunities) < 1 {
+		// Youth (ages 10-17) occasionally receive free skill/scholarship learning grants (~1.2/year).
+		if len(ws.Opportunities) == 0 && (ws.Clock.Tick == 0 || ws.RNG.Float64() < youthSpawnChance) {
 			ws.Opportunities = append(ws.Opportunities, kernel.Opportunity{
 				ID:        fmt.Sprintf("opp_%d_youth", ws.Clock.Tick),
 				Kind:      "skill_grant",
@@ -94,6 +92,30 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				ExpiresAt: ws.Clock.Tick + 6,
 			})
 		}
+		return nil
+	}
+
+	// Paced adult opportunity generation so decision modals feel meaningful rather than noisy.
+	targetCount := 0
+	switch {
+	case ws.Clock.Tick == 0:
+		targetCount = 1
+		if ws.Focus == kernel.FocusScoutDeals {
+			targetCount = 2
+		}
+	case ws.Focus == kernel.FocusScoutDeals:
+		if ws.RNG.Float64() < scoutSpawnChance {
+			targetCount = 1
+			if ws.RNG.Float64() < scoutSecondChance {
+				targetCount = 2
+			}
+		}
+	default:
+		if len(ws.Opportunities) < 2 && ws.RNG.Float64() < normalSpawnChance {
+			targetCount = 1
+		}
+	}
+	if targetCount == 0 {
 		return nil
 	}
 

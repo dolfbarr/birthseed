@@ -1,4 +1,4 @@
-.PHONY: all build build-all run fmt fmt-check vet lint test determinism cover soak bench playthrough shots ingest check clean
+.PHONY: all build build-all run fmt fmt-check vet lint test determinism cover soak bench playthrough shots balance ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -81,6 +81,9 @@ shots:
 	else \
 		echo "tools/tuishot not present yet (added in Commit 9)"; \
 	fi
+
+balance:
+	$(GO) run ./tools/balance --out docs/design/BALANCE_CURVES_AND_CEILINGS.md
 
 ingest:
 	$(GO) run ./tools/ingest --out worlddata.sqlite --verify

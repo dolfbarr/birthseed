@@ -369,7 +369,7 @@ func runForkAndDivergence() ScenarioReport {
 		StartingAge:         18,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:austin",
-		StartingCashUSD:     10_000_000,
+		StartingCashUSD:     25_000_000, // $250K so liquid capital survives 3y Austin living expenses to fund fork strategies
 		StartingEducation:   65,
 		AutoPilotGuardrails: true,
 	})
@@ -434,14 +434,20 @@ func runForkAndDivergence() ScenarioReport {
 	// Divergent actions: A buys US Treasury bond, B buys Tech Equities and relocates to NYC.
 	usaID := findCountryByISO(engA, "USA")
 	rawBond, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: usaID, Principal: 4_000_000})
-	_, _ = engA.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: rawBond})
+	if _, err := engA.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: rawBond}); err != nil {
+		return failReport(&rep, "branch A buy_bond failed: "+err.Error())
+	}
 
 	mktID := engB.State.Entities.ByKind(kernel.KindMarket)[0]
 	rawEq, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mktID, Qty: 10})
-	_, _ = engB.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawEq})
+	if _, err := engB.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawEq}); err != nil {
+		return failReport(&rep, "branch B buy_asset failed: "+err.Error())
+	}
 	nycID := findCityByDef(engB, "modern:city:nyc")
 	rawMove, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: nycID})
-	_, _ = engB.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawMove})
+	if _, err := engB.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawMove}); err != nil {
+		return failReport(&rep, "branch B relocate failed: "+err.Error())
+	}
 
 	for tick := 0; tick < 36; tick++ {
 		if err := stepAndResolve(engA, &rep); err != nil {

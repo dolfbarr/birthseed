@@ -154,15 +154,23 @@ func TestDeterminismModernFullPipeline(t *testing.T) {
 		t.Fatalf("e2 buy: %v", err)
 	}
 
-	// Run e1 continuously for 24 ticks in 3m turns.
+	// Run e1 continuously to exact tick 24 using 3m turns (clamping the tail if an interrupt landed off-quarter).
 	for e1.State.Clock.Tick < 24 {
 		resolveAll(e1)
-		if _, err := e1.AdvanceTurn("en"); err != nil {
-			t.Fatalf("e1 advance: %v", err)
+		rem := int64(24 - e1.State.Clock.Tick)
+		if rem >= int64(e1.State.Clock.Cadence) {
+			if _, err := e1.AdvanceTurn("en"); err != nil {
+				t.Fatalf("e1 advance: %v", err)
+			}
+		} else {
+			if _, err := e1.Advance(rem); err != nil {
+				t.Fatalf("e1 tail advance: %v", err)
+			}
 		}
 	}
+	resolveAll(e1)
 
-	// Run e2 for 12 ticks in 1m turns, snapshot & reload into fresh engine e3, switch to 12m, finish to tick 24.
+	// Run e2 for 12 ticks in 1m turns, snapshot & reload into fresh engine e3, switch to 12m, finish to exact tick 24.
 	for e2.State.Clock.Tick < 12 {
 		resolveAll(e2)
 		if _, err := e2.AdvanceTurn("ru"); err != nil {
@@ -184,17 +192,25 @@ func TestDeterminismModernFullPipeline(t *testing.T) {
 	_, _ = e3.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw12})
 	for e3.State.Clock.Tick < 24 {
 		resolveAll(e3)
-		if _, err := e3.AdvanceTurn("en"); err != nil {
-			t.Fatalf("e3 advance: %v", err)
+		rem := int64(24 - e3.State.Clock.Tick)
+		if rem >= int64(e3.State.Clock.Cadence) {
+			if _, err := e3.AdvanceTurn("en"); err != nil {
+				t.Fatalf("e3 advance: %v", err)
+			}
+		} else {
+			if _, err := e3.Advance(rem); err != nil {
+				t.Fatalf("e3 tail advance: %v", err)
+			}
 		}
 	}
+	resolveAll(e3)
 	raw3, _ := sim.MarshalPayload(sim.SetCadencePayload{Cadence: "3m"})
 	_, _ = e3.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw3})
 
 	s1, _ := e1.EncodeSnapshot()
 	s3, _ := e3.EncodeSnapshot()
 	if !bytes.Equal(s1, s3) {
-		t.Fatal("full 9-system modern pipeline diverged between continuous 3m and reloaded 1m+12m")
+		t.Fatalf("full 9-system modern pipeline diverged between continuous 3m (tick=%d) and reloaded 1m+12m (tick=%d)", e1.State.Clock.Tick, e3.State.Clock.Tick)
 	}
 }
 
