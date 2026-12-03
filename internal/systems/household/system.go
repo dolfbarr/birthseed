@@ -479,11 +479,12 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	if hasGeo && cc.LifeExpectancy > 40 {
 		lifeExp = cc.LifeExpectancy
 	}
-	if float64(age) > lifeExp-15 {
-		agingDecay := 0.15 + 0.04*(float64(age)-(lifeExp-15))
+	effectiveLifeExp := lifeExp + pc.BioAgeOffsetYears
+	if float64(age) > effectiveLifeExp-15 {
+		agingDecay := 0.15 + 0.04*(float64(age)-(effectiveLifeExp-15))
 		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-agingDecay, 0, 100)
 	}
-	if ent.BaseStats[statHealth] <= 0 || age >= maxAgeYears {
+	if ent.BaseStats[statHealth] <= 0 || float64(age) >= float64(maxAgeYears)+pc.BioAgeOffsetYears {
 		ent.Alive = false
 		if ent.ID == ws.ActiveActorID {
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{

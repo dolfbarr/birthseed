@@ -357,3 +357,31 @@ strings:
     text: "Owned Business Clout"
   modern.odds.lobby_budget:
     text: "Campaign Budget Scale"
+  modern.pool.techwaves:
+    text: "Global Tech Waves Ledger"
+  modern.techwave.ai_automation:
+    text: "AI & Autonomous Agents"
+  modern.techwave.clean_energy:
+    text: "Grid-Scale Clean Energy"
+  modern.techwave.biotech_longevity:
+    text: "Cellular Biotech Longevity"
+  modern.techwave.orbital_defense:
+    text: "Orbital & Autonomous Defense"
+  modern.wavephase.dormant:
+    text: "Dormant"
+  modern.wavephase.emerging:
+    text: "Emerging"
+  modern.wavephase.boom:
+    text: "Boom"
+  modern.wavephase.mature:
+    text: "Mature"
+  modern.chron.tech_wave_phase:
+    text: "Structural tech wave {{.Wave}} entered {{.Phase}} phase"
+  modern.chron.biotech_therapy:
+    text: "Completed biotech longevity protocol (effective offset +{{.Years}}y)"
+  modern.delta.longevity:
+    text: "Biological Longevity"
+  modern.delta.health:
+    text: "Health"
+  modern.mod.biotech_longevity:
+    text: "Biotech Longevity Therapy"

@@ -8,16 +8,17 @@ import (
 
 // Component IDs for strongly typed domain payloads stored in Entity.Components.
 const (
-	CompCountry  = "modern:country"
-	CompCity     = "modern:city"
-	CompMarket   = "modern:market"
-	CompFirm     = "modern:firm"
-	CompPerson   = "modern:person"
-	CompCareer   = "modern:career"
-	CompProperty = "modern:property"
-	CompBond     = "modern:bond"
-	CompItem     = "modern:item"
-	CompSimLOD   = "modern:simlod"
+	CompCountry   = "modern:country"
+	CompCity      = "modern:city"
+	CompMarket    = "modern:market"
+	CompFirm      = "modern:firm"
+	CompPerson    = "modern:person"
+	CompCareer    = "modern:career"
+	CompProperty  = "modern:property"
+	CompBond      = "modern:bond"
+	CompItem      = "modern:item"
+	CompSimLOD    = "modern:simlod"
+	CompTechWaves = "modern:techwaves"
 )
 
 // Political coalition regimes driving elections, tax policy, and capital controls.
@@ -132,6 +133,7 @@ type PersonComponent struct {
 	AutoPilotGuardrails   bool            `json:"auto_pilot_guardrails,omitempty"`
 	IsPeer                bool            `json:"is_peer,omitempty"`
 	LastMilestoneAge      int             `json:"last_milestone_age,omitempty"`
+	BioAgeOffsetYears     float64         `json:"bio_age_offset_years,omitempty"`
 	Traits                []string        `json:"traits,omitempty"`
 }
 
@@ -236,6 +238,32 @@ type SimLODComponent struct {
 	Cities    []SimLODCity    `json:"cities,omitempty"`
 }
 
+// Tech wave lifecycle phases.
+const (
+	WavePhaseDormant  = "dormant"
+	WavePhaseEmerging = "emerging"
+	WavePhaseBoom     = "boom"
+	WavePhaseMature   = "mature"
+)
+
+// TechWaveRecord tracks one multi-decade structural technological wave.
+type TechWaveRecord struct {
+	ID                 string      `json:"id"`
+	Phase              string      `json:"phase"`
+	ActivateTick       kernel.Tick `json:"activate_tick"`
+	Maturity           float64     `json:"maturity"` // 0.0..1.0
+	BoostSectorID      string      `json:"boost_sector_id"`
+	DisruptSectorID    string      `json:"disrupt_sector_id"`
+	AutomationPressure float64     `json:"automation_pressure"`
+	LongevityUnlock    bool        `json:"longevity_unlock,omitempty"`
+}
+
+// TechWavesComponent stores global structural tech waves on the canonical techwaves pool entity.
+type TechWavesComponent struct {
+	Waves                []TechWaveRecord `json:"waves,omitempty"`
+	GlobalLongevityYears float64          `json:"global_longevity_years,omitempty"`
+}
+
 // RegisterAll registers all typed modern-pack component codecs in reg.
 func RegisterAll(reg *kernel.ComponentRegistry) error {
 	registrations := []struct {
@@ -252,6 +280,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompBond, func() error { return kernel.RegisterComponent[BondHoldingComponent](reg, CompBond, 1, nil) }},
 		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 1, nil) }},
 		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 1, nil) }},
+		{CompTechWaves, func() error { return kernel.RegisterComponent[TechWavesComponent](reg, CompTechWaves, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

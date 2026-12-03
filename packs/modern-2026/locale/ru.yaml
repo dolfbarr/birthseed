@@ -357,3 +357,31 @@ strings:
     text: "Влияние бизнеса"
   modern.odds.lobby_budget:
     text: "Масштаб бюджета"
+  modern.pool.techwaves:
+    text: "Реестр технологических волн"
+  modern.techwave.ai_automation:
+    text: "ИИ и автономные агенты"
+  modern.techwave.clean_energy:
+    text: "Чистая энергетика"
+  modern.techwave.biotech_longevity:
+    text: "Биотех и долголетие"
+  modern.techwave.orbital_defense:
+    text: "Орбитальная оборона"
+  modern.wavephase.dormant:
+    text: "Скрытая"
+  modern.wavephase.emerging:
+    text: "Зарождение"
+  modern.wavephase.boom:
+    text: "Бум"
+  modern.wavephase.mature:
+    text: "Зрелость"
+  modern.chron.tech_wave_phase:
+    text: "Технологическая волна «{{.Wave}}» перешла в фазу «{{.Phase}}»"
+  modern.chron.biotech_therapy:
+    text: "Пройден курс биотех-долголетия (биологический резерв +{{.Years}} л.)"
+  modern.delta.longevity:
+    text: "Биодолголетие"
+  modern.delta.health:
+    text: "Здоровье"
+  modern.mod.biotech_longevity:
+    text: "Терапия биотех-долголетия"
