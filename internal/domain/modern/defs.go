@@ -71,6 +71,7 @@ type StoryletDef struct {
 	MaxHealth       float64             `yaml:"max_health" json:"max_health"` // 0 means unconstrained
 	MinNetWorthUSD  kernel.Amount       `yaml:"min_net_worth_usd" json:"min_net_worth_usd"`
 	RequireBankrupt bool                `yaml:"require_bankrupt" json:"require_bankrupt"`
+	RequireEmployed bool                `yaml:"require_employed" json:"require_employed,omitempty"`
 	Weight          float64             `yaml:"weight" json:"weight"`
 	Choices         []StoryletChoiceDef `yaml:"choices" json:"choices"`
 }

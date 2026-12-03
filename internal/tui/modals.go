@@ -49,7 +49,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 
 	lines := []string{
 		m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
-		m.Theme.Muted.Render(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d  ·  [%s]", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed, strings.ToUpper(m.Lang))),
+		m.Theme.Muted.Render(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed)),
 		"",
 	}
 	mode1RelY := len(lines)
@@ -88,12 +88,13 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 
 	startBtn := pickLang(ru, "[> Begin Life (Age 0)]", "[> Начать жизнь (0 лет)]")
-	rerollBtn := pickLang(ru, "[Reroll Seed]", "[Новый сид]")
-	langBtn := "[" + strings.ToUpper(m.Lang) + "]"
+	rerollBtn := pickLang(ru, "[R: Seed]", "[R: Новый сид]")
+	iconsBtn := fmt.Sprintf("[V: %s: %s]", pickLang(ru, "Icons", "Иконки"), IconModeLabel(m.IconMode, ru))
+	langBtn := "[L: " + strings.ToUpper(m.Lang) + "]"
 	btnRelY := len(lines) + 1
 	lines = append(lines,
 		"",
-		m.Theme.Positive.Render(startBtn)+"   "+m.Theme.Badge.Render(rerollBtn)+"   "+m.Theme.Badge.Render(langBtn),
+		m.Theme.Positive.Render(startBtn)+"  "+m.Theme.Badge.Render(rerollBtn)+"  "+m.Theme.Badge.Render(iconsBtn)+"  "+m.Theme.Badge.Render(langBtn),
 		m.Theme.Footer.Render(FitWidth(m.tr("ui.launch.hint"), innerW)),
 	)
 
@@ -116,22 +117,28 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		idx := i
 		y := startY + cityStartRelY + i
 		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
-			mod.LaunchMode = modern.LaunchModeCustomBirth
-			mod.LaunchCityCursor = idx
+			if mod.LaunchMode == modern.LaunchModeCustomBirth {
+				mod.LaunchCityCursor = idx
+			}
 			return nil
 		})
 	}
 	sw := len([]rune(startBtn))
 	rw := len([]rune(rerollBtn))
+	iw := len([]rune(iconsBtn))
 	lw := len([]rune(langBtn))
 	m.addHit(startX, startY+btnRelY, startX+sw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		return mod.launchCharacterFromFork()
 	})
-	m.addHit(startX+sw+3, startY+btnRelY, startX+sw+3+rw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	m.addHit(startX+sw+2, startY+btnRelY, startX+sw+2+rw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		mod.rerollLaunchSeed()
 		return nil
 	})
-	m.addHit(startX+sw+rw+6, startY+btnRelY, startX+sw+rw+6+lw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	m.addHit(startX+sw+rw+4, startY+btnRelY, startX+sw+rw+4+iw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+		mod.CycleIconMode()
+		return nil
+	})
+	m.addHit(startX+sw+rw+iw+6, startY+btnRelY, startX+sw+rw+iw+6+lw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		mod.ToggleLang()
 		return nil
 	})
@@ -399,15 +406,23 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 		idx    int
 	}
 	var cHits []choiceHit
+	ru := m.Lang == "ru"
 	m.InterruptCursor = clampInt(m.InterruptCursor, 0, maxInt(len(intr.Choices)-1, 0))
 	for i, ch := range intr.Choices {
+		affordable := m.Engine.CanAffordInterruptChoice(intr.StoryletID, ch.ID)
 		prefix := "  "
 		if i == m.InterruptCursor {
 			prefix = "> "
 		}
+		lockTag := ""
+		if !affordable {
+			lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+		}
 		y1 := len(lines)
-		row := FitWidth(fmt.Sprintf("%s[%d] %s", prefix, i+1, m.Engine.RenderTextRef(m.Lang, ch.Label)), innerW)
-		if i == m.InterruptCursor {
+		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, m.Engine.RenderTextRef(m.Lang, ch.Label), lockTag), innerW)
+		if !affordable {
+			lines = append(lines, m.Theme.Locked.Render(row))
+		} else if i == m.InterruptCursor {
 			lines = append(lines, m.Theme.Selected.Render(row))
 		} else {
 			lines = append(lines, m.Theme.Value.Render(row))
@@ -417,7 +432,9 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 			fxLines := WrapText(fx, maxInt(innerW-6, 20))
 			for _, fl := range fxLines {
 				sub := FitWidth("      "+fl, innerW)
-				if i == m.InterruptCursor {
+				if !affordable {
+					lines = append(lines, m.Theme.Muted.Render(sub))
+				} else if i == m.InterruptCursor {
 					lines = append(lines, m.Theme.Badge.Render(sub))
 				} else {
 					lines = append(lines, m.Theme.Muted.Render(sub))
@@ -425,7 +442,12 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 				y2++
 			}
 		}
-		cHits = append(cHits, choiceHit{y1: y1, y2: y2, idx: i})
+		if affordable {
+			cHits = append(cHits, choiceHit{y1: y1, y2: y2, idx: i})
+		}
+	}
+	if m.StatusMsg != "" {
+		lines = append(lines, "", m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
 	}
 	lines = append(lines, "", m.Theme.Footer.Render(FitWidth(m.tr("ui.interrupt.choose"), innerW)))
 	modal := m.Theme.IntrBox.Width(boxW).Render(strings.Join(lines, "\n"))

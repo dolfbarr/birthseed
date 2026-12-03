@@ -50,7 +50,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 		ent.BaseStats[statPolicyRate] = nextRate
 
-		if math.Abs(nextRate-prevRate) >= 0.005 {
+		if math.Abs(nextRate-prevRate) >= 0.015 {
 			cause := kernel.NewTextRef("modern.cause.taylor_rule", map[string]kernel.ParamValue{
 				"CPI": kernel.StrParam(fmt.Sprintf("%.1f", cpi*100)),
 			})

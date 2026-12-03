@@ -120,3 +120,83 @@ func TestSocialSystemSimpleActorPolicyMilestonesAndSupport(t *testing.T) {
 	player.Alive = false
 	_ = sys.Tick(ctx)
 }
+
+func TestSocialFamilyZeroDecaySupportCapAndOrganicFriends(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(707, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	capPool := ws.Entities.Add(kernel.Entity{ID: 4, Kind: kernel.KindPool, Alive: true})
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "DEU", Currency: "usd", CPIIndex: 1.0})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 400_000})
+
+	player := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:stress": 50}})
+	_ = kernel.SetComponent(player, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 14, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, SchoolStatus: modern.SchoolStatusEnrolled,
+	})
+	ws.ActiveActorID = player.ID
+	ws.Focus = kernel.FocusNetwork
+
+	// Add 6 living birth family relatives -> zero decay, and total social stress relief MUST be capped at -0.6/mo!
+	for _, rk := range []string{kernel.RelParent, kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelGrandparent, kernel.RelAuntUncle} {
+		relEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+		_ = kernel.SetComponent(relEnt, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 40, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+		ws.Graph.Add(kernel.Relation{From: player.ID, To: relEnt.ID, Kind: rk, Strength: 85})
+	}
+
+	sys := social.New(capPool.ID)
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Single non-quarterly tick verifies exact -0.6/mo cap and zero family decay.
+	ws.Clock.Tick = 1
+	_ = sys.Tick(ctx)
+	if player.BaseStats["core:stat:stress"] < 49.39 || player.BaseStats["core:stat:stress"] > 49.41 {
+		t.Fatalf("expected social stress relief capped at -0.6/mo (50 -> 49.4), got %.3f", player.BaseStats["core:stat:stress"])
+	}
+	for _, rel := range ws.Graph.Outgoing(player.ID, kernel.RelParent) {
+		if rel.Strength != 85 {
+			t.Fatalf("expected zero decay on RelParent bond, got %.2f", rel.Strength)
+		}
+	}
+
+	// Run quarters across school, university, employed, and community life stages -> organic friends grow and cap at 8!
+	for q := 1; q <= 40; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		switch q {
+		case 10:
+			_ = kernel.SetComponent(player, reg, modern.CompPerson, modern.PersonComponent{
+				AgeYears: 20, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, EnrolledDegree: modern.DegreeBachelors,
+			})
+		case 20:
+			_ = kernel.SetComponent(player, reg, modern.CompPerson, modern.PersonComponent{
+				AgeYears: 25, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, SchoolStatus: modern.SchoolStatusCompleted,
+			})
+			_ = kernel.SetComponent(player, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99})
+		case 30:
+			_ = kernel.SetComponent(player, reg, modern.CompCareer, modern.CareerComponent{})
+		}
+		_ = sys.Tick(ctx)
+	}
+	friends := ws.Graph.Outgoing(player.ID, kernel.RelFriend)
+	if len(friends) == 0 || len(friends) > 8 {
+		t.Fatalf("expected organic friendships in [1, 8], got %d", len(friends))
+	}
+	foundFriendChron := false
+	for _, c := range ws.Chronicle {
+		if c.Text.Key == "modern.chron.new_friend" {
+			foundFriendChron = true
+			break
+		}
+	}
+	if !foundFriendChron {
+		t.Fatal("expected modern.chron.new_friend recorded when organic friends formed")
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("organic friend creation violated SFC conservation: %v", err)
+	}
+}

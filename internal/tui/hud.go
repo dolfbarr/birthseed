@@ -109,6 +109,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	hpLbl := m.tr("hud.hp")
 	stLbl := m.tr("hud.stress")
 	eduLbl := m.tr("ui.hud.education")
+	repLbl := pickLang(ru, "Rep", "Реп.")
 	cashLbl := m.tr("hud.cash")
 	nwLbl := m.tr("ui.hud.net_worth")
 
@@ -124,6 +125,13 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	} else if hud.Stress >= 50 {
 		stStyle = m.Theme.Warning
 	}
+	repStyle := m.Theme.Value
+	if hud.Reputation >= 30 {
+		repStyle = m.Theme.Positive
+	} else if hud.Reputation < -10 {
+		repStyle = m.Theme.Negative
+	}
+	repPct := (hud.Reputation + 100.0) / 2.0
 
 	var parts2 []string
 	if compact {
@@ -131,6 +139,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			fmt.Sprintf("%s %s", m.Theme.Label.Render(hpLbl), hpStyle.Render(fmt.Sprintf("%.0f", hud.Health))),
 			fmt.Sprintf("%s %s", m.Theme.Label.Render(stLbl), stStyle.Render(fmt.Sprintf("%.0f", hud.Stress))),
 			fmt.Sprintf("%s %s", m.Theme.Label.Render(eduLbl), m.Theme.Value.Render(fmt.Sprintf("%.0f", hud.Education))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(repLbl), repStyle.Render(fmt.Sprintf("%.0f", hud.Reputation))),
 			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))),
 		}
 		if hud.AgeYears >= 18 {
@@ -141,6 +150,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			fmt.Sprintf("%s%s %s %.0f", m.Icons.Health, m.Theme.Label.Render(hpLbl), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health),
 			fmt.Sprintf("%s%s %s %.0f", m.Icons.Stress, m.Theme.Label.Render(stLbl), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress),
 			fmt.Sprintf("%s%s %s", m.Icons.Education, m.Theme.Label.Render(eduLbl), m.Theme.Value.Render(fmt.Sprintf("%.0f", hud.Education))),
+			fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(repLbl), repStyle.Render(RenderGauge4(repPct, m.Theme.ASCII)), hud.Reputation),
 			fmt.Sprintf("%s%s %s", m.Icons.Cash, m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))),
 		}
 		if hud.AgeYears >= 18 {
@@ -149,6 +159,9 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 
 	var pills []string
+	if m.IsSandboxMode() {
+		pills = append(pills, m.Theme.Muted.Render(pickLang(ru, "[Sandbox]", "[Песочница]")))
+	}
 	if len(m.DecisionQueue) > 0 {
 		qTxt := fmt.Sprintf("%s: %d", pickLang(ru, "Queue", "Очередь"), len(m.DecisionQueue))
 		pills = append(pills, m.Theme.Badge.Render("["+qTxt+"]"))
@@ -171,7 +184,11 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	case modern.LegalStatusUnderAudit:
 		pills = append(pills, m.Theme.Warning.Render(m.tr("ui.status.audit")))
 	}
-	line2 := joinLeftRight(strings.Join(parts2, "   "), strings.Join(pills, " "), width)
+	sep2 := "  "
+	if compact {
+		sep2 = " "
+	}
+	line2 := joinLeftRight(strings.Join(parts2, sep2), strings.Join(pills, " "), width)
 	if hud.PendingInterrupts > 0 {
 		m.addHit(width-12, 1, width-1, 1, func(mod *Model) tea.Cmd {
 			mod.Playing = false

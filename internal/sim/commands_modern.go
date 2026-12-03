@@ -906,6 +906,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if cdef.ID == "field_technician" && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
 		return ActionPlan{}, fmt.Errorf("%w: physical field role incompatible with mobility condition", ErrInvalidCommand)
 	}
+	if cdef.RequiredDegree != "" && !modern.HasDegree(pc.Degrees, cdef.RequiredDegree) {
+		return ActionPlan{}, fmt.Errorf("%w: requires degree %q", ErrInvalidCommand, cdef.RequiredDegree)
+	}
 	targetCityID := p.TargetCityID
 	if targetCityID == 0 {
 		targetCityID = pc.ResidenceCityID
@@ -1021,12 +1024,11 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if overPen := modern.OverCapOddsPenalty(cdef.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
 	}
-	if cdef.RequiredDegree != "" {
-		if modern.HasDegree(pc.Degrees, cdef.RequiredDegree) {
-			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.degree_match", Delta: 0.08})
-		} else if cdef.RequiredDegree == modern.DegreePhD {
-			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.degree_match", Delta: -0.12})
-		}
+	if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "job"); earnedBias != 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
+	}
+	if cdef.RequiredDegree != "" && modern.HasDegree(pc.Degrees, cdef.RequiredDegree) {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.degree_match", Delta: 0.08})
 	}
 	odds := statsdb.ComputeOdds(0.55, factors)
 
@@ -1417,12 +1419,16 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 
 	var deltas []PlanDelta
 	if choiceID == "pass" {
+		passRelief := 3.0
+		if opp.Kind == "community_project" {
+			passRelief = 4.0
+		}
 		curStress := actor.BaseStats["core:stat:stress"]
 		deltas = []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.stress", nil),
 			Before: fmt.Sprintf("%.0f", curStress),
-			After:  fmt.Sprintf("%.0f", clampFloat(curStress-3, 0, 100)),
-			Delta:  "-3",
+			After:  fmt.Sprintf("%.0f", clampFloat(curStress-passRelief, 0, 100)),
+			Delta:  fmt.Sprintf("-%.0f", passRelief),
 		}}
 	} else {
 		balBefore := state.Ledger.Balance(actor.ID, opp.Resource)
@@ -1475,7 +1481,11 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 
 	kindRef := kernel.RefParam(kernel.NewTextRef("modern.opp_kind."+p.Opp.Kind, nil))
 	if p.ChoiceID == "pass" {
-		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
+		passRelief := 3.0
+		if p.Opp.Kind == "community_project" {
+			passRelief = 4.0
+		}
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-passRelief, 0, 100)
 		ctx.RecordChronicle("event", kernel.NewTextRef("modern.chron.opportunity_passed", map[string]kernel.ParamValue{
 			"Kind": kindRef,
 		}), nil)
@@ -1692,11 +1702,21 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	case "community_project":
 		if p.ChoiceID == "light" {
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
-			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+1, 0, 100)
 		} else {
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+8, -100, 100)
 			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
-			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2, 0, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
+		}
+	case "school_club":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+2, -100, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+1, 0, 100)
+		} else {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
 		}
 	case "job_offer":
 		if p.ChoiceID == "light" {

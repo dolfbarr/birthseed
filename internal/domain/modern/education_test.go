@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
 )
 
 func TestSchoolEnrollmentProbabilitiesAndPlans(t *testing.T) {
@@ -142,5 +143,57 @@ func TestDegreesScholarshipsPromotionLayoffAndCategories(t *testing.T) {
 		modern.OpportunityCategory("cofounder_pitch") != modern.OppCatBusiness ||
 		modern.OpportunityCategory("expat_posting") != modern.OppCatLife {
 		t.Fatal("unexpected opportunity category mapping")
+	}
+}
+
+func TestCareerProgressionRungCapAndDegreeGating(t *testing.T) {
+	t.Parallel()
+
+	// Unemployed (currentRung == 0) with NO degrees must NEVER receive L3+ or degree-gated roles.
+	degreeGated := map[string]bool{
+		"postdoc_researcher":     true,
+		"principal_investigator": true,
+		"lab_director":           true,
+		"finance_director":       true,
+		"vp_finance":             true,
+		"senior_plant_engineer":  true,
+		"defense_director":       true,
+		"regional_director":      true,
+	}
+	for _, tier := range []string{modern.OppTierLikely, modern.OppTierStretch, modern.OppTierDream} {
+		for salt := 0; salt < 20; salt++ {
+			role := modern.PickRoleForProgression(85, nil, 0, tier, salt)
+			if degreeGated[role] {
+				t.Fatalf("unqualified candidate (rung 0, no degrees) offered degree-gated role %q for tier %s", role, tier)
+			}
+		}
+	}
+	if role := modern.PickOpportunityRole(40, nil, modern.OppTierLikely, 3); role == "" || degreeGated[role] {
+		t.Fatalf("unexpected PickOpportunityRole output: %q", role)
+	}
+
+	// BuildJobSearchBoard with currentRung == 0 & no degrees must contain 0 degree-gated or L3+ roles, and exclude field_technician when lame.
+	rng := kernel.NewRNG(77, 1)
+	boardNoDeg := modern.BuildJobSearchBoard(80, nil, []string{modern.CongLame}, 0, rng)
+	if len(boardNoDeg) == 0 {
+		t.Fatal("expected non-empty job search board for rung 0")
+	}
+	for _, id := range boardNoDeg {
+		if id == "field_technician" {
+			t.Fatal("expected field_technician excluded for lame character")
+		}
+		if degreeGated[id] {
+			t.Fatalf("expected degree-gated role %q excluded from rung-0 no-degree board: %v", id, boardNoDeg)
+		}
+	}
+
+	// Senior character (currentRung == 3) with PhD + MBA + Bachelors can unlock senior/director vacancies.
+	boardPhD := modern.BuildJobSearchBoard(90, []string{modern.DegreeBachelors, modern.DegreeMBA, modern.DegreePhD}, nil, 3, kernel.NewRNG(88, 2))
+	if len(boardPhD) < 3 {
+		t.Fatalf("expected rich senior job search board, got %v", boardPhD)
+	}
+	// Verify PickRoleForProgression Dream tier for senior PhD returns valid role.
+	if seniorRole := modern.PickRoleForProgression(90, []string{modern.DegreeBachelors, modern.DegreePhD}, 3, modern.OppTierDream, 1); seniorRole == "" {
+		t.Fatal("expected senior PhD dream role")
 	}
 }

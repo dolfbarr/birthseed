@@ -11,10 +11,10 @@ import (
 const (
 	maxActiveOpportunities = 3
 	defaultExpiryTicks     = 6
-	normalSpawnChance      = 0.24 // ~1 opportunity/year unless actively scouting or running a campaign
-	scoutSpawnChance       = 0.75 // ~3.0 opportunities/year when focusing on Explore Opportunities
+	normalSpawnChance      = 0.15 // ~0.6 opportunities/year passively unless actively scouting or running a campaign
+	scoutSpawnChance       = 0.65 // brisk lead flow when focusing on Explore Opportunities
 	scoutSecondChance      = 0.20 // occasional bonus lead when actively scouting
-	youthSpawnChance       = 0.30 // ~1.2 free learning grants/year for ages 10-17
+	youthSpawnChance       = 0.18 // gentle youth activity/grant pacing for ages 10-17
 )
 
 // System expires stale desk Opportunities and generates paced state-responsive Opportunities
@@ -77,21 +77,34 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	if pc.AgeYears < 18 {
-		// Youth (ages 10-17) receive free learning grants / university scholarships (~1.2/year),
-		// with guaranteed catch-up leads if out of school so non-enrolled youth are never soft-locked.
+		// Youth (ages 10-17) receive age-appropriate activities/grants:
+		// - Out-of-school youth get guaranteed free skill_grant catch-up leads.
+		// - Ages 10-14 enrolled youth get school_club (olympiad/hobby fair), never adult grants or university scholarships.
+		// - Age 15 gets skill_grant; Ages 16-17 can receive skill_grant or uni_scholarship.
 		mustCatchUp := pc.SchoolStatus == modern.SchoolStatusNotEnrolled
 		if len(ws.Opportunities) == 0 && (mustCatchUp || ws.Clock.Tick == 0 || ws.RNG.Float64() < youthSpawnChance) {
 			kind := "skill_grant"
+			cat := modern.OppCatUniversity
 			tier := modern.OppTierLikely
-			if !mustCatchUp && pc.AgeYears >= 15 && ws.RNG.Float64() < 0.45 {
+			switch {
+			case mustCatchUp:
+				kind = "skill_grant"
+				cat = modern.OppCatUniversity
+				tier = modern.OppTierLikely
+			case pc.AgeYears < 15:
+				kind = "school_club"
+				cat = modern.OppCatLife
+				tier = modern.OppTierLikely
+			case pc.AgeYears >= 16 && ws.RNG.Float64() < 0.45:
 				kind = "uni_scholarship"
+				cat = modern.OppCatUniversity
 				tier = modern.OppTierStretch
 			}
 			params := map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}
 			ws.Opportunities = append(ws.Opportunities, kernel.Opportunity{
 				ID:        fmt.Sprintf("opp_%d_youth", ws.Clock.Tick),
 				Kind:      kind,
-				Category:  modern.OppCatUniversity,
+				Category:  cat,
 				Tier:      tier,
 				Title:     kernel.NewTextRef("modern.opp."+kind+".title", params),
 				Detail:    kernel.NewTextRef("modern.opp."+kind+".detail", params),
@@ -130,12 +143,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	cash := ws.Ledger.Balance(actor.ID, cc.Currency)
-	_, hasCareer, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	car, hasCareerComp, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	hasCareer := hasCareerComp && car.EmployerID != 0
+	currentRung := 0
+	if hasCareer {
+		currentRung = car.Rung
+	}
 	edu := actor.BaseStats["core:stat:education"]
 	rep := actor.BaseStats["core:stat:reputation"]
 
 	for i := 0; i < targetCount && len(ws.Opportunities) < maxActiveOpportunities; i++ {
-		opp := s.buildOpportunity(ws, pc, city, cc, scale, cash, hasCareer, edu, rep, i)
+		opp := s.buildOpportunity(ws, pc, city, cc, scale, cash, hasCareer, currentRung, edu, rep, i)
 		ws.Opportunities = append(ws.Opportunities, opp)
 	}
 	return nil
@@ -149,6 +167,7 @@ func (*System) buildOpportunity(
 	scale float64,
 	cash kernel.Amount,
 	hasCareer bool,
+	currentRung int,
 	edu, rep float64,
 	slot int,
 ) kernel.Opportunity {
@@ -191,7 +210,19 @@ func (*System) buildOpportunity(
 		}
 		usedCats[cat] = true
 	}
-	allCats := []string{modern.OppCatCareer, modern.OppCatUniversity, modern.OppCatBusiness, modern.OppCatLife}
+	// Routine unsolicited job offers are disabled during passive play:
+	// OppCatCareer enters the pool ONLY when actively scouting deals, OR via a rare (~10%) headhunter referral
+	// for established characters (Rep >= 35 or Rung >= 2). Active job search uses [H: Job Hunt].
+	allowCareer := ws.Focus == kernel.FocusScoutDeals
+	rareReferral := false
+	if !allowCareer && (rep >= 35 || currentRung >= 2) && ws.RNG.Float64() < 0.10 {
+		allowCareer = true
+		rareReferral = true
+	}
+	allCats := []string{modern.OppCatUniversity, modern.OppCatBusiness, modern.OppCatLife}
+	if allowCareer {
+		allCats = append([]string{modern.OppCatCareer}, allCats...)
+	}
 	pool := make([]string, 0, len(allCats))
 	for _, c := range allCats {
 		if !usedCats[c] {
@@ -206,9 +237,19 @@ func (*System) buildOpportunity(
 
 	switch chosenCat {
 	case modern.OppCatCareer:
+		if rareReferral {
+			roleID := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierStretch, ws.RNG.IntN(16))
+			roleParams := map[string]kernel.ParamValue{
+				"City": kernel.EntityParam(cityID),
+				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+			}
+			opp := makeOpp(id, "headhunter_pitch", modern.OppCatCareer, modern.OppTierStretch, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
+			opp.CareerDefID = roleID
+			return opp
+		}
 		switch {
 		case roll < 0.45:
-			roleID := modern.PickOpportunityRole(edu, pc.Degrees, modern.OppTierLikely, ws.RNG.IntN(16))
+			roleID := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierLikely, ws.RNG.IntN(16))
 			roleParams := map[string]kernel.ParamValue{
 				"City": kernel.EntityParam(cityID),
 				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
@@ -217,7 +258,7 @@ func (*System) buildOpportunity(
 			opp.CareerDefID = roleID
 			return opp
 		case roll < 0.80 || edu < 54:
-			roleID := modern.PickOpportunityRole(edu, pc.Degrees, modern.OppTierStretch, ws.RNG.IntN(16))
+			roleID := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierStretch, ws.RNG.IntN(16))
 			roleParams := map[string]kernel.ParamValue{
 				"City": kernel.EntityParam(cityID),
 				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),

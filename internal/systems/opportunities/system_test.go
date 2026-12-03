@@ -71,10 +71,13 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 		}
 		ws.Opportunities = nil // clear to measure raw pacing
 	}
-	if spawnedNormal < 6 || spawnedNormal > 24 {
-		t.Fatalf("expected paced normal opportunity count in [6, 24] across 10 years, got %d", spawnedNormal)
+	if spawnedNormal < 2 || spawnedNormal > 18 {
+		t.Fatalf("expected paced normal opportunity count in [2, 18] across 10 years, got %d", spawnedNormal)
 	}
-	// Also test FocusScoutDeals spawns meaningfully more leads across 28 quarters.
+	if kinds["job_offer"] {
+		t.Fatal("expected zero unsolicited job_offer spam under normal focus without FocusScoutDeals")
+	}
+	// Also test FocusScoutDeals spawns meaningfully more leads across 28 quarters, including career offers.
 	ws.Focus = kernel.FocusScoutDeals
 	spawnedScout := 0
 	for q := 41; q <= 68; q++ {
@@ -89,7 +92,18 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 		ws.Opportunities = nil
 	}
 	if spawnedScout < 8 {
-		t.Fatalf("expected FocusScoutDeals to produce >= 8 leads across 4 years, got %d", spawnedScout)
+		t.Fatalf("expected FocusScoutDeals to produce >= 8 leads across 7 years, got %d", spawnedScout)
+	}
+	// High-reputation character under normal focus can still receive rare headhunter referrals.
+	ws.Focus = kernel.FocusRecover
+	actor.BaseStats["core:stat:reputation"] = 50
+	for q := 69; q <= 100; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		for _, o := range ws.Opportunities {
+			kinds[o.Kind] = true
+		}
+		ws.Opportunities = nil
 	}
 	for _, want := range []string{"job_offer", "skill_grant", "cultural_exchange", "community_project", "discount_property"} {
 		if !kinds[want] {
@@ -97,7 +111,7 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 		}
 	}
 
-	// Cover age-gated youth paths: age < 10 gets none; age 10-17 gets paced free skill_grant.
+	// Cover age-gated youth paths: age < 10 gets none; age 10-14 enrolled gets school_club; age 15 gets skill_grant; age 16+ gets uni_scholarship.
 	ws.Opportunities = nil
 	ws.Clock.Tick = 180
 	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 5, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
@@ -105,18 +119,58 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 	if len(ws.Opportunities) != 0 {
 		t.Fatalf("expected 0 opportunities for age 5 child, got %d", len(ws.Opportunities))
 	}
-	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 14, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
-	youthFound := false
-	for q := 61; q <= 75; q++ {
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 14, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, SchoolStatus: modern.SchoolStatusEnrolled,
+	})
+	clubFound := false
+	for q := 61; q <= 85; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		if len(ws.Opportunities) == 1 {
+			if ws.Opportunities[0].Kind == "uni_scholarship" {
+				t.Fatalf("age 14 child must NEVER receive premature uni_scholarship")
+			}
+			if ws.Opportunities[0].Kind == "school_club" && ws.Opportunities[0].Price == 0 {
+				clubFound = true
+				break
+			}
+		}
+	}
+	if !clubFound {
+		t.Fatalf("expected paced free school_club for age 14 enrolled student across quarters")
+	}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 15, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, SchoolStatus: modern.SchoolStatusEnrolled,
+	})
+	grantFound := false
+	for q := 86; q <= 120; q++ {
+		ws.Opportunities = nil
 		ws.Clock.Tick = kernel.Tick(q * 3)
 		_ = sys.Tick(ctx)
 		if len(ws.Opportunities) == 1 && ws.Opportunities[0].Kind == "skill_grant" && ws.Opportunities[0].Price == 0 {
-			youthFound = true
+			grantFound = true
 			break
 		}
 	}
-	if !youthFound {
-		t.Fatalf("expected paced free skill_grant for age 14 teen across quarters")
+	if !grantFound {
+		t.Fatalf("expected paced free skill_grant for age 15 teen across quarters")
+	}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 16, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, SchoolStatus: modern.SchoolStatusEnrolled,
+	})
+	scholFound := false
+	for q := 121; q <= 170; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		if len(ws.Opportunities) == 1 && ws.Opportunities[0].Kind == "uni_scholarship" {
+			scholFound = true
+			break
+		}
+	}
+	if !scholFound {
+		t.Fatalf("expected uni_scholarship unlocked at age 16+ across quarters")
 	}
 
 	// Cover inactive/dead/missing-geo guard branches.

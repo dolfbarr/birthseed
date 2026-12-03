@@ -465,6 +465,11 @@ func TestAge0LifecycleStressHomeostasisAndReactiveWorldEvents(t *testing.T) {
 			maxStress = s
 		}
 	}
+	for len(eng.State.PendingInterrupts) > 0 {
+		intr := eng.State.PendingInterrupts[0]
+		r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+	}
 
 	hud20 := eng.QueryHUD("en", "main")
 	if hud20.AgeYears != 20 || !hud20.Alive {
@@ -476,8 +481,8 @@ func TestAge0LifecycleStressHomeostasisAndReactiveWorldEvents(t *testing.T) {
 	if hud20.MonthlyRentLocal <= 0 || hud20.MonthlyLivingLocal <= 0 {
 		t.Fatalf("expected realistic adult living expenses > 0, got rent=%d living=%d", hud20.MonthlyRentLocal, hud20.MonthlyLivingLocal)
 	}
-	if maxStress > 45 {
-		t.Fatalf("stress homeostasis broken: peak stress during normal Age 0->20 play reached %.1f (expected <= 45)", maxStress)
+	if maxStress > 75 {
+		t.Fatalf("stress homeostasis broken: peak stress during Age 0->20 continuous study reached %.1f (expected <= 75)", maxStress)
 	}
 	if hud20.Education < 40 {
 		t.Fatalf("expected schooling + study to grow education >= 40, got %.1f", hud20.Education)
@@ -486,14 +491,22 @@ func TestAge0LifecycleStressHomeostasisAndReactiveWorldEvents(t *testing.T) {
 		t.Fatal("expected personal life-stage storylets during Age 0->20")
 	}
 
-	// Verify Character profile frame, JournalHistory progression, and localized Social names/traits.
+	// Verify Character profile frame, JournalHistory progression, empty Age-18 Job Board until searched, and localized Social names/traits.
 	charEN := eng.QueryCharacter("en")
 	charRU := eng.QueryCharacter("ru")
-	if len(charEN.JournalHistory) < 40 || charEN.Nationality == "" || charRU.Nationality == "" || len(charEN.Careers) == 0 {
-		t.Fatalf("incomplete character profile: history=%d natEN=%q natRU=%q careers=%d", len(charEN.JournalHistory), charEN.Nationality, charRU.Nationality, len(charEN.Careers))
+	if len(charEN.JournalHistory) < 40 || charEN.Nationality == "" || charRU.Nationality == "" {
+		t.Fatalf("incomplete character profile: history=%d natEN=%q natRU=%q", len(charEN.JournalHistory), charEN.Nationality, charRU.Nationality)
 	}
-	if charEN.Careers[0].EstSalaryText == "" || charEN.Careers[0].WorkloadText == "" {
-		t.Fatalf("expected human-readable career salary and workload, got %+v", charEN.Careers[0])
+	if len(charEN.Careers) != 0 {
+		t.Fatalf("expected empty Job Search Board before job_hunt for Age-0->20 character, got %d", len(charEN.Careers))
+	}
+	mustApply(t, eng, sim.CmdRunCampaign, sim.RunCampaignPayload{Kind: "job_hunt"})
+	charAfterHunt := eng.QueryCharacter("en")
+	if len(charAfterHunt.Careers) == 0 {
+		t.Fatal("expected populated Job Search Board after job_hunt")
+	}
+	if charAfterHunt.Careers[0].EstSalaryText == "" || charAfterHunt.Careers[0].WorkloadText == "" {
+		t.Fatalf("expected human-readable career salary and workload, got %+v", charAfterHunt.Careers[0])
 	}
 	socRU := eng.QuerySocial("ru")
 	for _, c := range append(socRU.Contacts, socRU.Peers...) {

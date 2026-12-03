@@ -554,3 +554,65 @@ func GenerateIdentity(rng *kernel.RNG, iso3 string) GeneratedIdentity {
 		Culture:       culture,
 	}
 }
+
+// ExtractSurname extracts the trailing family surname token from a bilingual full name.
+func ExtractSurname(fullName string) string {
+	trimmed := strings.TrimSpace(fullName)
+	if idx := strings.LastIndex(trimmed, " "); idx >= 0 && idx+1 < len(trimmed) {
+		return strings.TrimSpace(trimmed[idx+1:])
+	}
+	return trimmed
+}
+
+// GenerateRelativeIdentity deterministically creates a culturally authentic bilingual relative identity
+// sharing the protagonist's family surname in EN and RU. When female is non-nil, selects strictly from
+// female (odd-indexed) or male (even-indexed) first names in the culture pool.
+func GenerateRelativeIdentity(rng *kernel.RNG, iso3, surnameEN, surnameRU string, female *bool) GeneratedIdentity {
+	code := strings.ToUpper(strings.TrimSpace(iso3))
+	culture, ok := isoCultureMap[code]
+	if !ok {
+		culture = "anglo"
+	}
+	pool := culturePools[culture]
+	var f biName
+	if female != nil && len(pool.first) >= 2 {
+		half := len(pool.first) / 2
+		idx := rng.IntN(half) * 2
+		if *female {
+			idx++
+		}
+		f = pool.first[idx]
+	} else {
+		f = pool.first[rng.IntN(len(pool.first))]
+	}
+	lastEN := strings.TrimSpace(surnameEN)
+	lastRU := strings.TrimSpace(surnameRU)
+	if lastEN == "" || lastRU == "" {
+		l := pool.last[rng.IntN(len(pool.last))]
+		if lastEN == "" {
+			lastEN = l.en
+		}
+		if lastRU == "" {
+			lastRU = l.ru
+		}
+	}
+	nat, hasNat := nationalityByISO[code]
+	if !hasNat {
+		if code == "" {
+			nat = biName{"Citizen", "Гражданин"}
+		} else {
+			nat = biName{code + " Citizen", "Гражданин (" + code + ")"}
+		}
+	}
+	return GeneratedIdentity{
+		FirstNameEN:   f.en,
+		LastNameEN:    lastEN,
+		FullNameEN:    f.en + " " + lastEN,
+		FirstNameRU:   f.ru,
+		LastNameRU:    lastRU,
+		FullNameRU:    f.ru + " " + lastRU,
+		NationalityEN: nat.en,
+		NationalityRU: nat.ru,
+		Culture:       culture,
+	}
+}

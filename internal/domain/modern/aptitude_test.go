@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
 )
 
 func TestInnateAttributesSoftCapAndRates(t *testing.T) {
@@ -140,5 +141,73 @@ func TestOpposingPersonalityTraitsAndTraitStress(t *testing.T) {
 	}
 	if eff := modern.EffectiveChoiceStressDelta(12.0, []string{"relaxed"}, []string{"diligent"}, []string{"relaxed"}); eff != 18.0 {
 		t.Fatalf("expected conflict to raise exam cram stress to +18, got %f", eff)
+	}
+}
+
+func TestDynamicEarnedTraitsEvaluationAndOddsBias(t *testing.T) {
+	t.Parallel()
+
+	// All 5 positive earned traits.
+	pos := modern.EvaluateEarnedTraits(modern.EarnedTraitInput{
+		AgeYears:       30,
+		Education:      78,
+		Health:         90,
+		Stress:         20,
+		Reputation:     40,
+		DegreesCount:   2,
+		CareerRung:     3,
+		TenureMonths:   36,
+		Employed:       true,
+		LivingFriends:  6,
+		HasInvestments: true,
+		NetWorthUSD:    5_000_000,
+		Focus:          kernel.FocusGrindCareer,
+		SchoolStatus:   modern.SchoolStatusCompleted,
+	})
+	for _, want := range []string{modern.EarnedScholar, modern.EarnedAthletic, modern.EarnedSociable, modern.EarnedDisciplined, modern.EarnedInvestor} {
+		if !modern.HasTrait(pos, want) {
+			t.Fatalf("expected positive earned trait %q in %v", want, pos)
+		}
+		if modern.IsNegativeEarnedTrait(want) {
+			t.Fatalf("expected %q to be positive", want)
+		}
+	}
+
+	// All 5 negative earned traits.
+	neg := modern.EvaluateEarnedTraits(modern.EarnedTraitInput{
+		AgeYears:       26,
+		Education:      15,
+		Health:         40,
+		Stress:         75,
+		Reputation:     -10,
+		DegreesCount:   0,
+		Employed:       false,
+		ChronicBurnout: true,
+		LivingFriends:  1,
+		HasInvestments: false,
+		NetWorthUSD:    100_000,
+		Focus:          kernel.FocusRecover,
+		SchoolStatus:   modern.SchoolStatusNotEnrolled,
+	})
+	for _, want := range []string{modern.EarnedUneducated, modern.EarnedUnhealthy, modern.EarnedReclusive, modern.EarnedLazy, modern.EarnedAnxious} {
+		if !modern.HasTrait(neg, want) {
+			t.Fatalf("expected negative earned trait %q in %v", want, neg)
+		}
+		if !modern.IsNegativeEarnedTrait(want) {
+			t.Fatalf("expected %q to be negative", want)
+		}
+	}
+
+	// Transparent odds bias across job, education, business, and empty/unknown domains.
+	if modern.EarnedTraitOddsBias(nil, "job") != 0 || modern.EarnedTraitOddsBias(pos, "unknown") != 0 {
+		t.Fatal("expected zero bias for empty traits or unknown domain")
+	}
+	for _, dom := range []string{"job", "education", "business"} {
+		if pb := modern.EarnedTraitOddsBias(pos, dom); pb <= 0 {
+			t.Fatalf("expected positive earned odds bias for %s, got %.3f", dom, pb)
+		}
+		if nb := modern.EarnedTraitOddsBias(neg, dom); nb >= 0 {
+			t.Fatalf("expected negative earned odds bias for %s, got %.3f", dom, nb)
+		}
 	}
 }

@@ -499,7 +499,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	var initJobBoard []string
 	if startAge >= 18 {
 		searchRNG := kernel.SplitRNG(ws.Seed, "job_search_init", person.ID, ws.Clock.Tick)
-		initJobBoard = modern.BuildJobSearchBoard(math.Round(edu), nil, apt.CongenitalTraits, searchRNG)
+		initJobBoard = modern.BuildJobSearchBoard(math.Round(edu), nil, apt.CongenitalTraits, 0, searchRNG)
 	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:            ident.FullNameEN,
@@ -559,6 +559,9 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		})
 	}
 	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID, startAge); err != nil {
+		return 0, err
+	}
+	if err := e.spawnBirthFamily(person.ID, ident, cc.ISO3, cityID, countryID, startAge); err != nil {
 		return 0, err
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
@@ -711,6 +714,131 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			From: playerID, To: c.ID, Kind: cs.kind,
 			Strength: 55, CreatedAt: ws.Clock.Tick,
 		})
+	}
+	return nil
+}
+
+func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.GeneratedIdentity, homeISO string, homeCityID, homeCountryID kernel.EntityID, startAge int) error {
+	ws := e.State
+	tpy := ws.Clock.Calendar.TicksPerYear
+	if tpy <= 0 {
+		tpy = 12
+	}
+	famRNG := kernel.SplitRNG(ws.Seed, "birth_family", playerID, ws.Clock.Tick)
+	surnameEN := playerIdent.LastNameEN
+	surnameRU := playerIdent.LastNameRU
+	usedFirstNames := map[string]bool{playerIdent.FirstNameEN: true}
+
+	spawnRelative := func(defSuffix, relKind string, tags []string, symmetric bool, female *bool, age int, strength float64, traits []string) error {
+		if age < 0 || age >= 96 {
+			return nil
+		}
+		var relIdent statsdb.GeneratedIdentity
+		for attempt := 0; attempt < 8; attempt++ {
+			relIdent = statsdb.GenerateRelativeIdentity(famRNG, homeISO, surnameEN, surnameRU, female)
+			if !usedFirstNames[relIdent.FirstNameEN] {
+				break
+			}
+		}
+		usedFirstNames[relIdent.FirstNameEN] = true
+		health := 92.0 - math.Max(0, float64(age-20))*0.45
+		if health < 55 {
+			health = 55
+		}
+		edu := 55.0
+		if age < 18 {
+			edu = math.Min(45, float64(age)*2.5)
+		}
+		relEnt := ws.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			DefID: "modern:family:" + defSuffix,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(relIdent.FullNameEN),
+				"ru": kernel.StrParam(relIdent.FullNameRU),
+			}),
+			BaseStats: map[kernel.StatID]float64{
+				"core:stat:health":       math.Round(health),
+				"core:stat:stress":       14,
+				"core:stat:education":    math.Round(edu),
+				"core:stat:credit_score": 660,
+				"core:stat:reputation":   12,
+			},
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		schoolStatus := modern.SchoolStatusCompleted
+		if age < 6 {
+			schoolStatus = modern.SchoolStatusNotYet
+		} else if age < 18 {
+			schoolStatus = modern.SchoolStatusEnrolled
+		}
+		if err := kernel.SetComponent(relEnt, e.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN:            relIdent.FullNameEN,
+			FullNameRU:            relIdent.FullNameRU,
+			NationalityEN:         relIdent.NationalityEN,
+			NationalityRU:         relIdent.NationalityRU,
+			BirthCityID:           homeCityID,
+			BirthTick:             ws.Clock.Tick - kernel.Tick(age*int(tpy)),
+			AgeYears:              age,
+			CitizenshipCountryID:  homeCountryID,
+			ResidenceCountryID:    homeCountryID,
+			ResidenceCityID:       homeCityID,
+			ResidencyMonths:       age * 12,
+			TaxResidencyCountryID: homeCountryID,
+			LifestyleTier:         modern.LifestyleModest,
+			BandwidthCap:          100,
+			SchoolStatus:          schoolStatus,
+			Traits:                traits,
+		}); err != nil {
+			return err
+		}
+		ws.Graph.Add(kernel.Relation{
+			From:      playerID,
+			To:        relEnt.ID,
+			Kind:      relKind,
+			Symmetric: symmetric,
+			Strength:  strength,
+			Tags:      tags,
+			CreatedAt: ws.Clock.Tick,
+		})
+		return nil
+	}
+
+	isFemale := true
+	isMale := false
+	// Parents: Mother (+24..34y) and Father (+26..38y).
+	if err := spawnRelative("mother", kernel.RelParent, []string{"mother"}, false, &isFemale, startAge+24+famRNG.IntN(11), 85, []string{"empathetic", "loyal"}); err != nil {
+		return err
+	}
+	if err := spawnRelative("father", kernel.RelParent, []string{"father"}, false, &isMale, startAge+26+famRNG.IntN(13), 82, []string{"diligent", "loyal"}); err != nil {
+		return err
+	}
+	// Siblings: 0..2 siblings around protagonist age (-4..+5y).
+	sibCount := famRNG.IntN(3)
+	for i := 0; i < sibCount; i++ {
+		sibAge := startAge + famRNG.IntN(10) - 4
+		if sibAge < 0 {
+			sibAge = 0
+		}
+		if err := spawnRelative(fmt.Sprintf("sibling_%d", i+1), kernel.RelSibling, nil, true, nil, sibAge, 75, []string{"loyal"}); err != nil {
+			return err
+		}
+	}
+	// Grandparents: 1..3 grandparents (+52..68y).
+	gpCount := 1 + famRNG.IntN(3)
+	for i := 0; i < gpCount; i++ {
+		gpFemale := i%2 == 0
+		if err := spawnRelative(fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, nil, false, &gpFemale, startAge+52+famRNG.IntN(17), 72, []string{"frugal", "loyal"}); err != nil {
+			return err
+		}
+	}
+	// Aunts/Uncles: 1..2 relatives (+24..40y).
+	auCount := 1 + famRNG.IntN(2)
+	for i := 0; i < auCount; i++ {
+		auFemale := i%2 == 0
+		if err := spawnRelative(fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, nil, false, &auFemale, startAge+24+famRNG.IntN(17), 65, []string{"connected"}); err != nil {
+			return err
+		}
 	}
 	return nil
 }

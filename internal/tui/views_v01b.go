@@ -264,7 +264,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		selPerson = &allPeople[m.SocialCursor]
 	}
 	canInteract := selPerson != nil && selPerson.Alive
-	canMarry := isAdult && !hasSpouse && selPerson != nil && selPerson.Alive && selPerson.AgeYears >= 18 && selPerson.Relation != "child"
+	canMarry := isAdult && !hasSpouse && selPerson != nil && selPerson.Alive && selPerson.AgeYears >= 18 && !isBloodRelativeRelation(selPerson.Relation)
 
 	type socialBtn struct {
 		txt     string
@@ -299,7 +299,12 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		)
 	}
 	if isSandbox {
-		btns = append(btns, socialBtn{pickLang(ru, "[W: Switch]", "[W: Переключиться]"), "w", m.Theme.Muted, canInteract})
+		canSwitch := selPerson != nil && selPerson.Alive && selPerson.AgeYears >= 18
+		swStyle := m.Theme.Muted
+		if !canSwitch {
+			swStyle = m.Theme.Locked
+		}
+		btns = append(btns, socialBtn{pickLang(ru, "[W: Switch]", "[W: Переключиться]"), "w", swStyle, canSwitch})
 	}
 	var barParts []string
 	ax := 0

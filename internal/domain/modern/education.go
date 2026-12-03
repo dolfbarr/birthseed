@@ -390,57 +390,177 @@ func OpportunityCategory(kind string) string {
 	}
 }
 
-// PickOpportunityRole selects a concrete modern-2026 career ID matching the character's education,
-// degrees, and opportunity tier ("likely", "stretch", "dream") so job offers always specify an exact role.
-func PickOpportunityRole(edu float64, degrees []string, tier string, roll int) string {
+type careerProgressionSpec struct {
+	id             string
+	rung           int
+	minEdu         float64
+	requiredDegree string
+}
+
+// canonicalCareerSpecs mirrors packs/modern-2026/careers.yaml progression metadata
+// so PickRoleForProgression and BuildJobSearchBoard strictly enforce rung caps and degrees.
+var canonicalCareerSpecs = []careerProgressionSpec{
+	// Rung 1 (Entry)
+	{id: "retail_associate", rung: 1, minEdu: 15},
+	{id: "bank_teller", rung: 1, minEdu: 22},
+	{id: "it_support_tech", rung: 1, minEdu: 24},
+	{id: "field_technician", rung: 1, minEdu: 28, requiredDegree: DegreeVocational},
+	{id: "research_assistant", rung: 1, minEdu: 44, requiredDegree: DegreeBachelors},
+	// Rung 2 (Junior)
+	{id: "store_manager", rung: 2, minEdu: 32},
+	{id: "property_manager", rung: 2, minEdu: 35},
+	{id: "junior_developer", rung: 2, minEdu: 38},
+	{id: "junior_analyst", rung: 2, minEdu: 40, requiredDegree: DegreeBachelors},
+	{id: "plant_engineer", rung: 2, minEdu: 46, requiredDegree: DegreeBachelors},
+	{id: "postdoc_researcher", rung: 2, minEdu: 60, requiredDegree: DegreePhD},
+	// Rung 3 (Mid)
+	{id: "software_engineer", rung: 3, minEdu: 48},
+	{id: "financial_associate", rung: 3, minEdu: 52, requiredDegree: DegreeBachelors},
+	{id: "defense_engineer", rung: 3, minEdu: 58, requiredDegree: DegreeBachelors},
+	{id: "regional_ops_vp", rung: 3, minEdu: 58, requiredDegree: DegreeMBA},
+	{id: "energy_operations_director", rung: 3, minEdu: 64, requiredDegree: DegreeBachelors},
+	{id: "principal_investigator", rung: 3, minEdu: 72, requiredDegree: DegreePhD},
+	// Rung 4 (Senior / Director)
+	{id: "real_estate_director", rung: 4, minEdu: 56, requiredDegree: DegreeMBA},
+	{id: "staff_engineer", rung: 4, minEdu: 62},
+	{id: "finance_director", rung: 4, minEdu: 64, requiredDegree: DegreeMBA},
+	{id: "lab_director", rung: 4, minEdu: 80, requiredDegree: DegreePhD},
+	// Rung 5 (Executive / Principal)
+	{id: "vp_finance", rung: 5, minEdu: 70, requiredDegree: DegreeMBA},
+	{id: "principal_architect", rung: 5, minEdu: 72},
+	{id: "chief_defense_architect", rung: 5, minEdu: 74, requiredDegree: DegreePhD},
+}
+
+func eligibleRolesFor(edu float64, degrees []string, currentRung int, tier string) []string {
+	if currentRung < 0 {
+		currentRung = 0
+	}
+	// Hard rung progression cap:
+	// - Fresh/unexperienced actors (currentRung == 0) NEVER get L3+ roles:
+	//   Likely -> L1, Stretch/Dream -> at most L2!
+	// - Experienced actors cap at clamp(currentRung + 1, 1, 4) (L5 unlocked as Dream from L4+).
+	var maxRung int
+	var eduSlack float64
+	switch tier {
+	case OppTierDream:
+		if currentRung == 0 {
+			maxRung = 2
+		} else if currentRung >= 4 {
+			maxRung = 5
+		} else {
+			maxRung = currentRung + 1
+		}
+		eduSlack = 20
+	case OppTierStretch:
+		if currentRung == 0 {
+			maxRung = 2
+		} else {
+			maxRung = currentRung + 1
+			if maxRung > 4 {
+				maxRung = 4
+			}
+		}
+		eduSlack = 12
+	default: // OppTierLikely
+		if currentRung <= 1 {
+			maxRung = 1
+		} else {
+			maxRung = currentRung
+			if maxRung > 4 {
+				maxRung = 4
+			}
+		}
+		eduSlack = 4
+	}
+
+	var strict []careerProgressionSpec
+	var degreeOnly []careerProgressionSpec
+	for _, spec := range canonicalCareerSpecs {
+		if spec.rung > maxRung {
+			continue
+		}
+		if spec.requiredDegree != "" && !HasDegree(degrees, spec.requiredDegree) {
+			continue
+		}
+		degreeOnly = append(degreeOnly, spec)
+		if spec.minEdu <= edu+eduSlack {
+			strict = append(strict, spec)
+		}
+	}
+
+	chosen := strict
+	if len(chosen) == 0 {
+		chosen = degreeOnly
+	}
+	if len(chosen) == 0 {
+		return []string{"retail_associate", "bank_teller"}
+	}
+
+	// For Stretch & Dream tiers, prefer the top rung(s) available within the capped pool.
+	if tier == OppTierDream || tier == OppTierStretch {
+		topRung := 1
+		for _, s := range chosen {
+			if s.rung > topRung {
+				topRung = s.rung
+			}
+		}
+		var top []string
+		for _, s := range chosen {
+			if s.rung == topRung || (tier == OppTierStretch && s.rung >= topRung-1) {
+				top = append(top, s.id)
+			}
+		}
+		if len(top) > 0 {
+			return top
+		}
+	}
+
+	// For Likely tier, prefer roles matching the character's education band without over-promoting.
+	var best []string
+	for _, s := range chosen {
+		if maxRung == 1 || s.rung >= maxRung-1 {
+			best = append(best, s.id)
+		}
+	}
+	if len(best) > 0 {
+		return best
+	}
+	out := make([]string, 0, len(chosen))
+	for _, s := range chosen {
+		out = append(out, s.id)
+	}
+	return out
+}
+
+// PickRoleForProgression selects a concrete modern-2026 career ID strictly respecting
+// current career ladder rung progression, earned degrees, education, and opportunity tier.
+func PickRoleForProgression(edu float64, degrees []string, currentRung int, tier string, roll int) string {
 	if roll < 0 {
 		roll = -roll
 	}
-	var pool []string
-	switch tier {
-	case OppTierDream:
-		switch {
-		case HasDegree(degrees, DegreePhD) || edu >= 68:
-			pool = []string{"lab_director", "principal_architect", "vp_finance", "chief_defense_architect"}
-		case edu >= 52:
-			pool = []string{"staff_engineer", "finance_director", "principal_investigator", "energy_operations_director"}
-		default:
-			pool = []string{"software_engineer", "financial_associate", "defense_engineer", "regional_ops_vp"}
-		}
-	case OppTierStretch:
-		switch {
-		case HasDegree(degrees, DegreePhD) && edu >= 58:
-			pool = []string{"principal_investigator", "postdoc_researcher", "staff_engineer", "finance_director"}
-		case edu >= 56:
-			pool = []string{"staff_engineer", "finance_director", "real_estate_director", "energy_operations_director"}
-		case edu >= 40:
-			pool = []string{"software_engineer", "financial_associate", "plant_engineer", "defense_engineer"}
-		default:
-			pool = []string{"junior_developer", "junior_analyst", "property_manager", "research_assistant"}
-		}
-	default: // OppTierLikely
-		switch {
-		case edu >= 62:
-			pool = []string{"software_engineer", "financial_associate", "plant_engineer", "postdoc_researcher"}
-		case edu >= 42:
-			pool = []string{"junior_developer", "junior_analyst", "research_assistant", "property_manager"}
-		case edu >= 26:
-			pool = []string{"it_support_tech", "field_technician", "store_manager", "bank_teller"}
-		default:
-			pool = []string{"retail_associate", "bank_teller", "it_support_tech", "field_technician"}
-		}
-	}
+	pool := eligibleRolesFor(edu, degrees, currentRung, tier)
 	return pool[roll%len(pool)]
 }
 
-// BuildJobSearchBoard returns 6 unique discovered job openings (2 Likely, 2 Stretch, 2 Dream)
-// tailored to the applicant's education, degrees, and mobility traits for the active Job Search view.
-func BuildJobSearchBoard(edu float64, degrees, congenital []string, rng *kernel.RNG) []string {
+// PickOpportunityRole selects a concrete entry/junior modern-2026 career ID matching education,
+// degrees, and opportunity tier for characters starting at rung 0.
+func PickOpportunityRole(edu float64, degrees []string, tier string, roll int) string {
+	return PickRoleForProgression(edu, degrees, 0, tier, roll)
+}
+
+// BuildJobSearchBoard returns up to 6 unique discovered job openings (Likely, Stretch, Dream)
+// strictly tailored to the applicant's current career rung, education, degrees, and mobility traits.
+func BuildJobSearchBoard(edu float64, degrees, congenital []string, currentRung int, rng *kernel.RNG) []string {
 	lame := HasTrait(congenital, CongLame)
 	out := make([]string, 0, 6)
 	addFrom := func(tier string, want int) {
-		for tries := 0; tries < 10 && want > 0; tries++ {
-			id := PickOpportunityRole(edu, degrees, tier, rng.IntN(16)+tries)
+		pool := eligibleRolesFor(edu, degrees, currentRung, tier)
+		if len(pool) == 0 {
+			return
+		}
+		start := rng.IntN(len(pool))
+		for step := 0; step < len(pool) && want > 0; step++ {
+			id := pool[(start+step)%len(pool)]
 			if lame && id == "field_technician" {
 				continue
 			}
@@ -453,5 +573,12 @@ func BuildJobSearchBoard(edu float64, degrees, congenital []string, rng *kernel.
 	addFrom(OppTierLikely, 3)
 	addFrom(OppTierStretch, 2)
 	addFrom(OppTierDream, 1)
+	// Backfill remaining slots cleanly from any eligible role up to max(currentRung+1, 2) without repeating.
+	if len(out) < 6 {
+		addFrom(OppTierStretch, 6-len(out))
+	}
+	if len(out) < 6 {
+		addFrom(OppTierLikely, 6-len(out))
+	}
 	return out
 }

@@ -458,4 +458,93 @@ func TestHouseholdPerCountrySchoolEnrollmentDegreesAndChildUni(t *testing.T) {
 		t.Fatalf("expected high-aptitude private-schooled child admitted to university at Age 18, got secComp=%v degree=%q",
 			cAfter.SecondaryCompleted, cAfter.EnrolledDegree)
 	}
+	if len(cAfter.JobBoardDefIDs) != 0 {
+		t.Fatalf("expected Age-18 coming-of-age JobBoardDefIDs to start empty until searched, got %v", cAfter.JobBoardDefIDs)
+	}
+}
+
+func TestHouseholdBirthdayEarnedTraitsBurnoutWearAndCalibratedRecovery(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(91, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 100_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 400_000})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 90, "core:stat:stress": 20, "core:stat:education": 72, "core:stat:reputation": 35,
+	}})
+	ws.ActiveActorID = actor.ID
+	ws.Focus = kernel.FocusRecover
+	_ = ws.Ledger.Mint(0, actor.ID, "usd", 6_000_000, "savings")
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 24, BirthTick: -299, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		LifestyleTier: modern.LifestyleModest, SchoolStatus: modern.SchoolStatusCompleted,
+		Degrees: []string{modern.DegreeBachelors},
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, Rung: 2, TenureMonths: 24})
+	// Own market shares, bond, business, and rental property to exercise all updateEarnedTraits asset branches.
+	mkt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindMarket, Alive: true})
+	_ = kernel.SetComponent(mkt, reg, modern.CompMarket, modern.MarketComponent{Currency: "usd", Price: 100_000})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: mkt.ID, Kind: kernel.RelOwns, Meta: map[string]float64{"qty": 5}})
+	bond := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(bond, reg, modern.CompBond, modern.BondHoldingComponent{Currency: "usd", Principal: 500_000})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: bond.ID, Kind: kernel.RelOwns})
+	prop := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(prop, reg, modern.CompProperty, modern.PropertyComponent{CityID: city.ID, Currency: "usd", CurrentValue: 1_000_000, IsPrimary: false})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: prop.ID, Kind: kernel.RelOwns})
+	friend := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: friend.ID, Kind: kernel.RelFriend, Strength: 70})
+
+	sys := household.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Birthday tick (Age 24 -> 25): recomputes earned traits and logs modern.chron.earned_trait.
+	ws.Clock.Tick = 1
+	_ = sys.Tick(ctx)
+	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	for _, want := range []string{modern.EarnedScholar, modern.EarnedAthletic, modern.EarnedSociable, modern.EarnedDisciplined, modern.EarnedInvestor} {
+		if !modern.HasTrait(pcAfter.EarnedTraits, want) {
+			t.Fatalf("expected birthday earned trait %q, got %v", want, pcAfter.EarnedTraits)
+		}
+	}
+	foundTraitChron := false
+	for _, c := range ws.Chronicle {
+		if c.Text.Key == "modern.chron.earned_trait" {
+			foundTraitChron = true
+			break
+		}
+	}
+	if !foundTraitChron {
+		t.Fatal("expected modern.chron.earned_trait recorded on birthday")
+	}
+
+	// Calibrated FocusRecover relief: from Stress 60, single month should NOT plummet by 6+ points.
+	actor.BaseStats["core:stat:stress"] = 60
+	ws.Clock.Tick = 2
+	_ = sys.Tick(ctx)
+	if actor.BaseStats["core:stat:stress"] < 55 || actor.BaseStats["core:stat:stress"] >= 60 {
+		t.Fatalf("expected gentle calibrated FocusRecover relief (~-2..3/mo from 60), got %.2f", actor.BaseStats["core:stat:stress"])
+	}
+
+	// Burnout health-wear escalation: Stress >= 95 and ChronicBurnout erode health significantly (>3 pts/mo).
+	ws.Focus = kernel.FocusGrindCareer
+	actor.BaseStats["core:stat:stress"] = 98
+	actor.BaseStats["core:stat:health"] = 80
+	pcAfter.ChronicBurnout = true
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcAfter)
+	ws.Clock.Tick = 3
+	_ = sys.Tick(ctx)
+	if actor.BaseStats["core:stat:health"] > 77 {
+		t.Fatalf("expected severe burnout + >=95 stress health erosion (>3 pts), got %.2f", actor.BaseStats["core:stat:health"])
+	}
 }

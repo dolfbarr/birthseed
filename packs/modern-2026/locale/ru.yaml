@@ -875,3 +875,63 @@ strings:
     text: "«{{.Exam}}» дались тяжело на фоне сильного напряжения."
   modern.chron.uni_exam_passed:
     text: "Закрыта годовая сессия по программе «{{.Degree}}» (высокий стресс экзаменов)."
+  modern.story.health_scare.choice_ignore:
+    text: "Игнорировать симптомы и жить как раньше"
+  modern.story.tax_audit.choice_delay:
+    text: "Затянуть подачу документов в надежде проскочить"
+  modern.story.child_curiosity.choice_daydream:
+    text: "Спокойно помечтать и побродить без дел"
+  modern.story.child_talent.choice_skip:
+    text: "Не ходить на кружки и отдыхать после уроков"
+  modern.story.teen_exams.choice_wing:
+    text: "Не готовиться всерьёз и пойти на экзамен наудачу"
+  modern.opp_kind.school_club:
+    text: "Школьный кружок"
+  modern.opp.school_club.title:
+    text: "Школьная олимпиада и кружок ({{.City}})"
+  modern.opp.school_club.detail:
+    text: "Участвуйте в школьной олимпиаде или запишитесь в интересный кружок ({{.City}})."
+  modern.rel.mother:
+    text: "Мать"
+  modern.rel.father:
+    text: "Отец"
+  modern.rel.sibling:
+    text: "Брат / Сестра"
+  modern.rel.grandparent:
+    text: "Бабушка / Дедушка"
+  modern.rel.aunt_uncle:
+    text: "Тётя / Дядя"
+  modern.friend_ctx.school:
+    text: "школе"
+  modern.friend_ctx.university:
+    text: "университете"
+  modern.friend_ctx.work:
+    text: "работе"
+  modern.friend_ctx.community:
+    text: "вашем городе"
+  modern.chron.new_friend:
+    text: "Новое знакомство ({{.Context}}): вашим другом стал(а) {{.Target}}."
+  modern.earned.scholar:
+    text: "Умный"
+  modern.earned.athletic:
+    text: "Здоровый"
+  modern.earned.sociable:
+    text: "Общительный"
+  modern.earned.disciplined:
+    text: "Дисциплинированный"
+  modern.earned.investor:
+    text: "Инвестор"
+  modern.earned.lazy:
+    text: "Ленивый"
+  modern.earned.uneducated:
+    text: "Недоучка"
+  modern.earned.unhealthy:
+    text: "Ослабленный"
+  modern.earned.anxious:
+    text: "Тревожный"
+  modern.earned.reclusive:
+    text: "Замкнутый"
+  modern.chron.earned_trait:
+    text: "Ваши привычки сформировали новое личное качество: {{.Trait}}."
+  modern.odds.earned_traits:
+    text: "Личные качества и привычки"

@@ -133,9 +133,9 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressDiff, 0, 100)
 	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+p.RepDelta, -100, 100)
 
-	// Boost existing asymmetric outgoing edge or create RelFriend.
+	// Boost existing outgoing relationship edge (including birth family) or create RelFriend.
 	updated := false
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelFriend, kernel.RelMentor, kernel.RelChild, kernel.RelPeer} {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild, kernel.RelFriend, kernel.RelMentor, kernel.RelPeer} {
 		if ids := ws.Graph.FindBetween(p.ActorID, p.TargetID, kind); len(ids) > 0 {
 			rel := ws.Graph.Get(ids[0])
 			rel.Strength = clampFloat(rel.Strength+p.TrustDelta, 0, 100)
@@ -194,6 +194,11 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		tpc, hasTPC, _ := kernel.GetComponent[modern.PersonComponent](target, h.eng.Components, modern.CompPerson)
 		if !hasTPC || tpc.AgeYears < 18 {
 			return ActionPlan{}, fmt.Errorf("%w: spouse must be at least age 18", ErrInvalidCommand)
+		}
+		for _, relKind := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild} {
+			if len(state.Graph.FindBetween(actor.ID, target.ID, relKind)) > 0 || len(state.Graph.FindBetween(target.ID, actor.ID, relKind)) > 0 {
+				return ActionPlan{}, fmt.Errorf("%w: cannot marry a close blood relative", ErrInvalidCommand)
+			}
 		}
 	}
 	return ActionPlan{

@@ -1,11 +1,13 @@
 package sim_test
 
 import (
+	"strings"
 	"testing"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/statsdb"
 )
 
 func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
@@ -26,17 +28,43 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 	ws := eng.State
 	origActorID := ws.ActiveActorID
 
-	// Verify 3 cohort peers and 2 contacts were spawned.
+	// Verify 3 cohort peers, living birth family tree (Mother, Father, siblings/grandparents/aunts-uncles sharing surname),
+	// and 2 local contacts were spawned, with family ordered BEFORE friends/mentors.
 	soc := eng.QuerySocial("en")
-	if len(soc.Peers) != 3 || len(soc.Contacts) != 2 {
-		t.Fatalf("expected 3 peers and 2 contacts on launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
+	socRU := eng.QuerySocial("ru")
+	chEN := eng.QueryCharacter("en")
+	chRU := eng.QueryCharacter("ru")
+	surnameEN := statsdb.ExtractSurname(chEN.FullName)
+	surnameRU := statsdb.ExtractSurname(chRU.FullName)
+	if len(soc.Peers) != 3 || len(soc.Contacts) < 6 {
+		t.Fatalf("expected 3 peers and >=6 family+contacts on launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
+	}
+	if soc.Contacts[0].Relation != kernel.RelParent || soc.Contacts[0].RelationText != "Mother" ||
+		soc.Contacts[1].Relation != kernel.RelParent || soc.Contacts[1].RelationText != "Father" {
+		t.Fatalf("expected Mother and Father ordered first in QuerySocial, got [0]=%s(%s) [1]=%s(%s)",
+			soc.Contacts[0].Relation, soc.Contacts[0].RelationText, soc.Contacts[1].Relation, soc.Contacts[1].RelationText)
+	}
+	if !strings.HasSuffix(soc.Contacts[0].Name, surnameEN) || !strings.HasSuffix(socRU.Contacts[0].Name, surnameRU) {
+		t.Fatalf("expected birth family to share protagonist surname EN=%q RU=%q, got %q / %q",
+			surnameEN, surnameRU, soc.Contacts[0].Name, socRU.Contacts[0].Name)
+	}
+	// Blood relatives MUST be rejected by CmdMarry with localized EN/RU errors!
+	rawMarryMom, _ := sim.MarshalPayload(sim.MarryPayload{TargetID: soc.Contacts[0].PersonID})
+	prevMarryMomEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: rawMarryMom})
+	prevMarryMomRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: rawMarryMom})
+	if prevMarryMomEN.Valid || !strings.Contains(prevMarryMomEN.ErrorText, "family member") || !strings.Contains(prevMarryMomRU.ErrorText, "родственником") {
+		t.Fatalf("expected blood-relative marriage rejected with localized error, EN=%q RU=%q", prevMarryMomEN.ErrorText, prevMarryMomRU.ErrorText)
 	}
 
-	// 1. Exercise all 3 Give-side social actions.
+	// 1. Exercise all 3 Give-side social actions on Mother (must boost RelParent rather than creating duplicate RelFriend!).
 	contactID := soc.Contacts[0].PersonID
+	friendsBefore := len(ws.Graph.Outgoing(origActorID, kernel.RelFriend))
 	mustApply(t, eng, sim.CmdSocialAction, sim.SocialActionPayload{TargetID: contactID, Kind: "gift_support"})
 	mustApply(t, eng, sim.CmdSocialAction, sim.SocialActionPayload{TargetID: contactID, Kind: "mentor_intro"})
 	mustApply(t, eng, sim.CmdSocialAction, sim.SocialActionPayload{TargetID: contactID, Kind: "deepen_bond"})
+	if len(ws.Graph.Outgoing(origActorID, kernel.RelFriend)) != friendsBefore {
+		t.Fatal("expected social_action on RelParent to boost existing family edge without duplicating RelFriend")
+	}
 
 	// 2. Marriage + HaveChild + Divorce (50/50 split!).
 	mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{TargetID: 0})

@@ -3,6 +3,8 @@ package modern
 import (
 	"math"
 	"slices"
+
+	"worldline/internal/kernel"
 )
 
 // Canonical congenital talents, physical conditions, and fortune archetypes (v0.5).
@@ -20,6 +22,22 @@ const (
 	CongSociallyAwkward = "socially_awkward"
 	CongHighStrung      = "high_strung"
 	CongUnlucky         = "unlucky"
+)
+
+// Canonical dynamic earned personal traits (v0.7): positive & negative traits
+// earned or lost organically based on sustained character development, health, and habits.
+const (
+	EarnedScholar     = "scholar"
+	EarnedAthletic    = "athletic"
+	EarnedSociable    = "sociable"
+	EarnedDisciplined = "disciplined"
+	EarnedInvestor    = "investor"
+
+	EarnedLazy       = "lazy"
+	EarnedUneducated = "uneducated"
+	EarnedUnhealthy  = "unhealthy"
+	EarnedAnxious    = "anxious"
+	EarnedReclusive  = "reclusive"
 )
 
 // InnateAttributes stores the 5 hidden birth-seeded RPG core attributes (1..20 scale, mean 10).
@@ -336,6 +354,154 @@ func EffectiveChoiceStressDelta(baseDelta float64, actorTraits, affinity, confli
 		}
 	}
 	return net
+}
+
+// EarnedTraitInput supplies deterministic annual character metrics used to evaluate
+// dynamic earned personal traits (both positive and negative).
+type EarnedTraitInput struct {
+	AgeYears       int
+	Education      float64
+	Health         float64
+	Stress         float64
+	Reputation     float64
+	DegreesCount   int
+	CareerRung     int
+	TenureMonths   int
+	Employed       bool
+	ChronicBurnout bool
+	LivingFriends  int
+	HasInvestments bool
+	NetWorthUSD    kernel.Amount
+	Focus          kernel.FocusMode
+	SchoolStatus   string
+}
+
+// IsNegativeEarnedTrait reports whether trait is one of the 5 negative developmental traits.
+func IsNegativeEarnedTrait(trait string) bool {
+	switch trait {
+	case EarnedLazy, EarnedUneducated, EarnedUnhealthy, EarnedAnxious, EarnedReclusive:
+		return true
+	default:
+		return false
+	}
+}
+
+// EvaluateEarnedTraits deterministically computes the character's active dynamic earned traits
+// (mutually exclusive per behavioral axis, ordered canonically for bit-exact serialization).
+func EvaluateEarnedTraits(in EarnedTraitInput) []string {
+	var out []string
+	// 1. Intellect / Education axis (Age 12+).
+	if in.AgeYears >= 12 {
+		if in.Education >= 65 || in.DegreesCount >= 1 {
+			out = append(out, EarnedScholar)
+		} else if (in.AgeYears >= 16 && in.Education < 25 && in.DegreesCount == 0) ||
+			(in.AgeYears >= 14 && in.SchoolStatus == SchoolStatusNotEnrolled && in.Education < 20) {
+			out = append(out, EarnedUneducated)
+		}
+	}
+	// 2. Physical / Wellness axis (Age 10+).
+	if in.AgeYears >= 10 {
+		if in.Health >= 85 && in.Stress <= 35 && !in.ChronicBurnout {
+			out = append(out, EarnedAthletic)
+		} else if in.Health <= 48 {
+			out = append(out, EarnedUnhealthy)
+		}
+	}
+	// 3. Social axis (Age 10+).
+	if in.AgeYears >= 10 {
+		if in.Reputation >= 28 || in.LivingFriends >= 5 {
+			out = append(out, EarnedSociable)
+		} else if in.AgeYears >= 16 && in.Reputation <= -5 && in.LivingFriends <= 1 {
+			out = append(out, EarnedReclusive)
+		}
+	}
+	// 4. Work Ethic / Discipline axis (Age 18+).
+	if in.AgeYears >= 18 {
+		if (in.Employed && (in.CareerRung >= 2 || in.TenureMonths >= 24)) || in.DegreesCount >= 2 {
+			out = append(out, EarnedDisciplined)
+		} else if in.AgeYears >= 22 && !in.Employed && in.DegreesCount == 0 && !in.HasInvestments && in.Focus == kernel.FocusRecover {
+			out = append(out, EarnedLazy)
+		}
+	}
+	// 5. Psychological Stress / Anxiety axis (Age 12+).
+	if in.AgeYears >= 12 && (in.ChronicBurnout || in.Stress >= 68) {
+		out = append(out, EarnedAnxious)
+	}
+	// 6. Financial / Investing axis (Age 18+).
+	if in.AgeYears >= 18 && in.HasInvestments && in.NetWorthUSD >= 2_500_000 {
+		out = append(out, EarnedInvestor)
+	}
+	return out
+}
+
+// EarnedTraitOddsBias returns the transparent odds modifier from dynamic earned traits
+// (+4% per relevant positive trait, -5% per relevant negative trait) for "job", "education", or "business".
+func EarnedTraitOddsBias(earned []string, domain string) float64 {
+	if len(earned) == 0 {
+		return 0
+	}
+	bias := 0.0
+	switch domain {
+	case "job":
+		if HasTrait(earned, EarnedScholar) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedDisciplined) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedSociable) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedLazy) {
+			bias -= 0.05
+		}
+		if HasTrait(earned, EarnedUneducated) {
+			bias -= 0.05
+		}
+		if HasTrait(earned, EarnedAnxious) {
+			bias -= 0.05
+		}
+		return clampApt(bias, -0.12, 0.10)
+	case "education":
+		if HasTrait(earned, EarnedScholar) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedDisciplined) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedLazy) {
+			bias -= 0.05
+		}
+		if HasTrait(earned, EarnedUneducated) {
+			bias -= 0.05
+		}
+		if HasTrait(earned, EarnedAnxious) {
+			bias -= 0.05
+		}
+		return clampApt(bias, -0.12, 0.08)
+	case "business":
+		if HasTrait(earned, EarnedInvestor) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedDisciplined) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedSociable) {
+			bias += 0.04
+		}
+		if HasTrait(earned, EarnedLazy) {
+			bias -= 0.05
+		}
+		if HasTrait(earned, EarnedAnxious) {
+			bias -= 0.05
+		}
+		if HasTrait(earned, EarnedReclusive) {
+			bias -= 0.05
+		}
+		return clampApt(bias, -0.12, 0.10)
+	default:
+		return 0
+	}
 }
 
 func clampApt(v, lo, hi float64) float64 {

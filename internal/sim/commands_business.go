@@ -137,6 +137,9 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); luckBias != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luckBias})
 	}
+	if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "business"); earnedBias != 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
+	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.25, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))

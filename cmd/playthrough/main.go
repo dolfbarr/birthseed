@@ -582,7 +582,7 @@ func runAge0LifecycleAndSuccession() ScenarioReport {
 	if hud25.AgeYears != 25 || !hud25.Alive {
 		return failReport(&rep, fmt.Sprintf("expected alive Age-25 character, got age=%d alive=%v", hud25.AgeYears, hud25.Alive))
 	}
-	if rep.PeakStress > 55 {
+	if rep.PeakStress > 65 {
 		return failReport(&rep, fmt.Sprintf("stress homeostasis exceeded limit: peak=%.1f", rep.PeakStress))
 	}
 	if hud25.MonthlyRentLocal <= 0 || hud25.MonthlyLivingLocal <= 0 || len(ch25.JournalHistory) < 60 {

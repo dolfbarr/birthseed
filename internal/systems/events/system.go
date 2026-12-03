@@ -18,6 +18,9 @@ const (
 	statCreditScore kernel.StatID = "core:stat:credit_score"
 
 	autoPilotGuardStoryletID = "autopilot_guardrail"
+
+	globalNarrativeCooldownKey             = "__global_narrative"
+	globalNarrativeGapTicks    kernel.Tick = 12
 )
 
 // System is the Focus-only QBN Storylet Director and 12m Auto-Pilot Guardrail watcher.
@@ -86,17 +89,22 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// 2. Focus-only QBN evaluation in sorted ID order (at most 1 critical interrupt per tick).
+	// 2. Focus-only QBN evaluation in sorted ID order (at most 1 critical interrupt per tick,
+	// with a 12-month global pacing gap between non-crisis/non-health narrative modals).
 	isBankrupt := ws.Clock.Tick < pc.BankruptUntilTick
+	isEmployed := isActorEmployedOrBusinessOwner(ctx, actor)
 	criticalFired := false
 	for _, st := range s.storylets {
 		if ws.StoryletCooldowns[st.ID] > ws.Clock.Tick {
 			continue
 		}
-		if !matchesStorylet(st, pc.AgeYears, stress, health, nwUSD, isBankrupt) {
+		if !matchesStorylet(st, pc.AgeYears, stress, health, nwUSD, isBankrupt, isEmployed) {
 			continue
 		}
 		if st.Critical && criticalFired {
+			continue
+		}
+		if st.Critical && !isCrisisOrHealthStorylet(st) && ws.StoryletCooldowns[globalNarrativeCooldownKey] > ws.Clock.Tick {
 			continue
 		}
 		weight := st.Weight
@@ -117,6 +125,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		ws.StoryletCooldowns[st.ID] = ws.Clock.Tick + cooldown
 
 		if st.Critical {
+			if !isCrisisOrHealthStorylet(st) {
+				ws.StoryletCooldowns[globalNarrativeCooldownKey] = ws.Clock.Tick + globalNarrativeGapTicks
+			}
 			choices := make([]kernel.InterruptChoice, 0, len(st.Choices))
 			for _, ch := range st.Choices {
 				choices = append(choices, kernel.InterruptChoice{
@@ -255,7 +266,24 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 	}
 }
 
-func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwUSD kernel.Amount, isBankrupt bool) bool {
+func isCrisisOrHealthStorylet(st modern.StoryletDef) bool {
+	return st.Category == "health" || st.RequireBankrupt || st.MinStress > 0 || st.MaxHealth > 0 || st.MinNetWorthUSD > 0
+}
+
+func isActorEmployedOrBusinessOwner(ctx *kernel.TickContext, actor *kernel.Entity) bool {
+	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
+		return true
+	}
+	for _, edge := range ctx.State.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		if target := ctx.State.Entities.Get(edge.To); target != nil && target.Alive &&
+			(target.Kind == kernel.KindBusiness || target.Kind == kernel.KindFirm) {
+			return true
+		}
+	}
+	return false
+}
+
+func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwUSD kernel.Amount, isBankrupt, isEmployed bool) bool {
 	if st.MinAge > 0 && age < st.MinAge {
 		return false
 	}
@@ -272,6 +300,9 @@ func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwU
 		return false
 	}
 	if st.RequireBankrupt && !isBankrupt {
+		return false
+	}
+	if st.RequireEmployed && !isEmployed {
 		return false
 	}
 	return true

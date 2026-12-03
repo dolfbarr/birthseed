@@ -155,23 +155,19 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	})
 
 	deskEN := eng.QueryDesk("en", 20)
-	// Desk World News must show home-country Germany news and filter out unrelated Nigeria/uninvested tech headlines.
-	hasDEU := false
+	// Minor (Age 4) Desk WorldNews MUST hide macro policy_rate and unrelated foreign/tech headlines.
 	for _, wn := range deskEN.WorldNews {
-		if strings.Contains(wn.Text, "Germany") {
-			hasDEU = true
-		}
-		if strings.Contains(wn.Text, "Nigeria") {
-			t.Fatalf("unrelated foreign news leaked into Desk WorldNews: %+v", wn)
+		if strings.Contains(wn.Text, "Nigeria") || strings.Contains(wn.Text, "Germany") {
+			t.Fatalf("expected minor Desk WorldNews to hide policy_rate and unrelated foreign news, got %+v", wn)
 		}
 	}
-	if !hasDEU {
-		t.Fatalf("expected home-country Germany news in Desk WorldNews, got %+v", deskEN.WorldNews)
-	}
-	// Full World tab chronicle must retain ALL global headlines including Nigeria and Tech Waves.
+	// Full World tab chronicle must retain ALL global headlines including Germany policy_rate, Nigeria, and Tech Waves.
 	worldEN := eng.QueryWorld("en")
-	hasWorldNGA, hasWorldTech := false, false
+	hasWorldDEU, hasWorldNGA, hasWorldTech := false, false, false
 	for _, wn := range worldEN.WorldChronicle {
+		if strings.Contains(wn.Text, "Germany") {
+			hasWorldDEU = true
+		}
 		if strings.Contains(wn.Text, "Nigeria") {
 			hasWorldNGA = true
 		}
@@ -179,8 +175,26 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 			hasWorldTech = true
 		}
 	}
-	if !hasWorldNGA || !hasWorldTech {
-		t.Fatalf("expected full global news (Nigeria + Tech Wave) on World tab, got %+v", worldEN.WorldChronicle)
+	if !hasWorldDEU || !hasWorldNGA || !hasWorldTech {
+		t.Fatalf("expected full global news (Germany + Nigeria + Tech Wave) on World tab, got %+v", worldEN.WorldChronicle)
+	}
+	// Adult WITH financial exposure (sovereign bond in DEU) MUST see home-country Germany policy_rate on Desk!
+	actorEnt := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pcAdult, _, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, eng.Components, modern.CompPerson)
+	pcAdult.AgeYears = 25
+	_ = kernel.SetComponent(actorEnt, eng.Components, modern.CompPerson, pcAdult)
+	bondEnt := eng.State.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(bondEnt, eng.Components, modern.CompBond, modern.BondHoldingComponent{CountryID: deuID, Currency: "eur", Principal: 500_000})
+	eng.State.Graph.Add(kernel.Relation{From: actorEnt.ID, To: bondEnt.ID, Kind: kernel.RelOwns})
+	deskExposed := eng.QueryDesk("en", 20)
+	hasExposedDEU := false
+	for _, wn := range deskExposed.WorldNews {
+		if strings.Contains(wn.Text, "Germany") {
+			hasExposedDEU = true
+		}
+	}
+	if !hasExposedDEU {
+		t.Fatalf("expected financially exposed adult to see home-country Germany policy_rate news on Desk, got %+v", deskExposed.WorldNews)
 	}
 	foundChoice := false
 	for _, row := range deskEN.Chronicle {
@@ -200,7 +214,7 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 
 	// Verify FormatInterruptChoiceEffects accurately reflects real pack effects (including trait affinity after outdoor_play granted gregarious) in EN and RU.
 	fxEN := eng.FormatInterruptChoiceEffects("en", "child_curiosity", "outdoor_play")
-	if !strings.Contains(fxEN, "Health +6") || !strings.Contains(fxEN, "Stress -7") || !strings.Contains(fxEN, "Trait: Gregarious") {
+	if !strings.Contains(fxEN, "Health +5") || !strings.Contains(fxEN, "Stress -7") || !strings.Contains(fxEN, "Trait: Gregarious") {
 		t.Fatalf("unexpected EN choice effects: %q", fxEN)
 	}
 	fxRU := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "clinic_retreat")
@@ -301,5 +315,61 @@ func TestFormatCommandErrorLocalized(t *testing.T) {
 	prevEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuy})
 	if strings.Contains(prevEN.ErrorText, "sim: invalid command payload") || !strings.Contains(prevEN.ErrorText, "Not enough cash") {
 		t.Fatalf("expected clean EN error without raw prefix, got %q", prevEN.ErrorText)
+	}
+
+	// Verify CanAffordInterruptChoice gates unaffordable paid storylet choice (clinic_retreat costs $1,500, actor has $500).
+	if eng.CanAffordInterruptChoice("burnout_warning", "clinic_retreat") {
+		t.Fatal("expected $1,500 clinic_retreat unaffordable for $500 actor")
+	}
+	if !eng.CanAffordInterruptChoice("burnout_warning", "rest_unpaid") {
+		t.Fatal("expected free rest_unpaid choice affordable")
+	}
+	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         "intr_paid_gate",
+		StoryletID: "burnout_warning",
+		Tick:       1,
+		Title:      kernel.NewTextRef("modern.story.burnout.title", nil),
+		Body:       kernel.NewTextRef("modern.story.burnout.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "rest_unpaid", Label: kernel.NewTextRef("modern.story.burnout.choice_rest", nil)},
+			{ID: "clinic_retreat", Label: kernel.NewTextRef("modern.story.burnout.choice_clinic", nil)},
+		},
+	})
+	rawPaid, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: "intr_paid_gate", ChoiceID: "clinic_retreat"})
+	prevPaidEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawPaid})
+	prevPaidRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawPaid})
+	if prevPaidEN.Valid || !strings.Contains(prevPaidEN.ErrorText, "Not enough cash") || !strings.Contains(prevPaidRU.ErrorText, "Недостаточно средств") {
+		t.Fatalf("expected unaffordable paid storylet choice rejected with localized EN/RU error: EN=%q RU=%q", prevPaidEN.ErrorText, prevPaidRU.ErrorText)
+	}
+	mustApply(t, eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: "intr_paid_gate", ChoiceID: "rest_unpaid"})
+
+	// Verify rebalanced community_project (+6/+1/-4 stress) and new school_club (+4 edu/+3 rep/+3 stress) opportunity execution.
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	cityID := eng.State.Entities.ByKind(kernel.KindCity)[0]
+	eng.State.Opportunities = append(eng.State.Opportunities,
+		kernel.Opportunity{ID: "opp_comm_full", Kind: "community_project", TargetID: cityID, Resource: "eur", ExpiresAt: 10},
+		kernel.Opportunity{ID: "opp_comm_pass", Kind: "community_project", TargetID: cityID, Resource: "eur", ExpiresAt: 10},
+		kernel.Opportunity{ID: "opp_club_full", Kind: "school_club", TargetID: cityID, Resource: "eur", ExpiresAt: 10},
+		kernel.Opportunity{ID: "opp_club_light", Kind: "school_club", TargetID: cityID, Resource: "eur", ExpiresAt: 10},
+	)
+	_ = eng.QueryDesk("en", 5)
+	_ = eng.QueryDesk("ru", 5)
+	actor.BaseStats["core:stat:stress"] = 20
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "opp_comm_full", ChoiceID: "full"})
+	if actor.BaseStats["core:stat:stress"] != 26 {
+		t.Fatalf("expected community_project full to add +6 stress (20 -> 26), got %.1f", actor.BaseStats["core:stat:stress"])
+	}
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "opp_comm_pass", ChoiceID: "pass"})
+	if actor.BaseStats["core:stat:stress"] != 22 {
+		t.Fatalf("expected community_project pass to relieve -4 stress (26 -> 22), got %.1f", actor.BaseStats["core:stat:stress"])
+	}
+	eduBefore := actor.BaseStats["core:stat:education"]
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "opp_club_full", ChoiceID: "full"})
+	if actor.BaseStats["core:stat:education"] != eduBefore+4 || actor.BaseStats["core:stat:stress"] != 25 {
+		t.Fatalf("expected school_club full +4 edu / +3 stress, got edu=%.1f stress=%.1f", actor.BaseStats["core:stat:education"], actor.BaseStats["core:stat:stress"])
+	}
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "opp_club_light", ChoiceID: "light"})
+	if actor.BaseStats["core:stat:stress"] != 26 {
+		t.Fatalf("expected school_club light +1 stress, got %.1f", actor.BaseStats["core:stat:stress"])
 	}
 }

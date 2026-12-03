@@ -157,6 +157,17 @@ storylets:
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
+      - id: "ignore_symptoms"
+        label_key: "modern.story.health_scare.choice_ignore"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: -8
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+        trait_affinity: ["risk_taker"]
+        trait_conflict: ["cautious"]
   - id: "tax_audit_notice"
     title_key: "modern.story.tax_audit.title"
     body_key: "modern.story.tax_audit.body"
@@ -189,6 +200,17 @@ storylets:
         education_delta: 0
         reputation_delta: 2
         credit_delta: 5
+      - id: "delay_filing"
+        label_key: "modern.story.tax_audit.choice_delay"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -5
+        credit_delta: -20
+        trait_affinity: ["risk_taker", "calculating"]
+        trait_conflict: ["cautious"]
   - id: "bankruptcy_restructure"
     title_key: "modern.story.bankruptcy.title"
     body_key: "modern.story.bankruptcy.body"
@@ -247,6 +269,7 @@ storylets:
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
+    require_employed: true
     weight: 0.35
     choices:
       - id: "take_gig"
@@ -276,10 +299,10 @@ storylets:
         label_key: "modern.story.child_curiosity.choice_books"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 1
-        education_delta: 2
-        reputation_delta: 2
+        stress_delta: 2
+        health_delta: -2
+        education_delta: 3
+        reputation_delta: 1
         credit_delta: 0
         trait_affinity: ["curious"]
         grant_trait: "curious"
@@ -288,12 +311,23 @@ storylets:
         cost_usd: 0
         cash_delta_usd: 0
         stress_delta: -3
-        health_delta: 6
-        education_delta: 1
+        health_delta: 5
+        education_delta: -1
         reputation_delta: 3
         credit_delta: 0
         trait_affinity: ["gregarious"]
         grant_trait: "gregarious"
+      - id: "daydream"
+        label_key: "modern.story.child_curiosity.choice_daydream"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 0
+        education_delta: -1
+        reputation_delta: 0
+        credit_delta: 0
+        trait_affinity: ["content", "relaxed"]
+        grant_trait: "content"
   - id: "child_talent"
     title_key: "modern.story.child_talent.title"
     body_key: "modern.story.child_talent.body"
@@ -312,8 +346,8 @@ storylets:
         label_key: "modern.story.child_talent.choice_science"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 3
-        health_delta: 0
+        stress_delta: 4
+        health_delta: -2
         education_delta: 3
         reputation_delta: 2
         credit_delta: 0
@@ -323,13 +357,24 @@ storylets:
         label_key: "modern.story.child_talent.choice_sports"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -3
-        health_delta: 7
-        education_delta: 1
-        reputation_delta: 5
+        stress_delta: 1
+        health_delta: 6
+        education_delta: -1
+        reputation_delta: 4
         credit_delta: 0
         trait_affinity: ["gregarious", "risk_taker"]
         grant_trait: "risk_taker"
+      - id: "skip_clubs"
+        label_key: "modern.story.child_talent.choice_skip"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 1
+        education_delta: -2
+        reputation_delta: -1
+        credit_delta: 0
+        trait_affinity: ["relaxed"]
+        grant_trait: "relaxed"
   - id: "school_friendship"
     title_key: "modern.story.school_friendship.title"
     body_key: "modern.story.school_friendship.body"
@@ -424,9 +469,9 @@ storylets:
         label_key: "modern.story.teen_exams.choice_balanced"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 4
-        health_delta: 0
-        education_delta: 2
+        stress_delta: 5
+        health_delta: -1
+        education_delta: 3
         reputation_delta: 2
         credit_delta: 0
         trait_affinity: ["cautious", "content"]
@@ -435,14 +480,26 @@ storylets:
         label_key: "modern.story.teen_exams.choice_intensive"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 12
-        health_delta: -2
-        education_delta: 4
+        stress_delta: 18
+        health_delta: -4
+        education_delta: 5
         reputation_delta: 3
         credit_delta: 0
         trait_affinity: ["diligent", "ambitious"]
         trait_conflict: ["relaxed"]
         grant_trait: "diligent"
+      - id: "wing_it"
+        label_key: "modern.story.teen_exams.choice_wing"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 2
+        education_delta: -2
+        reputation_delta: -2
+        credit_delta: 0
+        trait_affinity: ["relaxed"]
+        trait_conflict: ["diligent"]
+        grant_trait: "relaxed"
   - id: "young_adult_crossroads"
     title_key: "modern.story.young_adult.title"
     body_key: "modern.story.young_adult.body"
@@ -455,6 +512,7 @@ storylets:
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
+    require_employed: true
     weight: 0.25
     choices:
       - id: "protect_balance"

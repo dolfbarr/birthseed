@@ -355,11 +355,11 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		ambientStress = 14.0
 	}
 	if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
-		stress -= (3.5 + 0.04*stress) * stressRecMult
-		health += 1.2
+		stress -= (1.5 + 0.015*stress) * stressRecMult
+		health += 0.8
 	} else if pc.BandwidthUsed <= pc.BandwidthCap {
 		if stress > ambientStress {
-			dec := (1.2 + 0.03*(stress-ambientStress)) * stressRecMult
+			dec := (0.4 + 0.01*(stress-ambientStress)) * stressRecMult
 			if stress-dec < ambientStress {
 				stress = ambientStress
 			} else {
@@ -376,12 +376,12 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		switch pc.LifestyleTier {
 		case modern.LifestyleComfortable:
 			if stress > ambientStress {
-				stress = math.Max(ambientStress, stress-0.5)
+				stress = math.Max(ambientStress, stress-0.2)
 			}
 			health += 0.2
 		case modern.LifestyleLuxury:
 			if stress > ambientStress {
-				stress = math.Max(ambientStress, stress-0.9)
+				stress = math.Max(ambientStress, stress-0.35)
 			}
 			health += 0.3
 		}
@@ -399,11 +399,15 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
 	}
 
-	// Sustained high stress gradually erodes health over months/years (never instant death).
+	// Sustained high stress & Chronic Burnout accelerate monthly health wear (never instant death).
 	stressTag := fmt.Sprintf("stress_debuff:%d", ent.ID)
 	switch {
 	case stress >= 95:
-		health = clamp(health-1.8*healthWearMult, 0, 100)
+		wear := 2.6
+		if pc.ChronicBurnout {
+			wear += 1.0
+		}
+		health = clamp(health-wear*healthWearMult, 0, 100)
 		if err := ws.Modifiers.Add(kernel.Modifier{
 			ID:       stressTag,
 			EntityID: ent.ID,
@@ -415,10 +419,17 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 			return err
 		}
 	case stress >= 85:
-		health = clamp(health-1.0*healthWearMult, 0, 100)
+		wear := 1.8
+		if pc.ChronicBurnout {
+			wear += 0.8
+		}
+		health = clamp(health-wear*healthWearMult, 0, 100)
+		ws.Modifiers.RemoveByID(stressTag)
+	case pc.ChronicBurnout:
+		health = clamp(health-1.2*healthWearMult, 0, 100)
 		ws.Modifiers.RemoveByID(stressTag)
 	case stress >= 70:
-		health = clamp(health-0.4*healthWearMult, 0, 100)
+		health = clamp(health-0.6*healthWearMult, 0, 100)
 		ws.Modifiers.RemoveByID(stressTag)
 	default:
 		ws.Modifiers.RemoveByID(stressTag)
@@ -508,8 +519,10 @@ func (*System) payMonthlyUpkeep(ctx *kernel.TickContext, ent *kernel.Entity, pc 
 		depth = 1_000_000_000
 	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, upkeep, depth, "household:upkeep"); err != nil {
-		// Shortfall on living expenses adds mild pressure instead of causing an instant stress death spiral.
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
+		// Shortfall on living expenses adds mild pressure to active/simulated actors (not zero-cash background relatives).
+		if ent.ID == ws.ActiveActorID || pc.IsPeer {
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
+		}
 	}
 
 	// Owned item monthly upkeep.
@@ -780,10 +793,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+2.0, 0, 100)
 			}
 		}
-		if len(pc.JobBoardDefIDs) == 0 {
-			searchRNG := kernel.SplitRNG(ws.Seed, "job_search_init", ent.ID, ws.Clock.Tick)
-			pc.JobBoardDefIDs = modern.BuildJobSearchBoard(ent.BaseStats["core:stat:education"], pc.Degrees, pc.CongenitalTraits, searchRNG)
-		}
+		// Leave JobBoardDefIDs empty at Age 18 so players actively use [H: Job Hunt] to discover open roles.
 		if isActiveChild && pc.SecondaryCompleted && hasGeo {
 			if bsSpec, okSpec := modern.DegreeSpecFor(modern.DegreeBachelors); okSpec {
 				base, ed, ad, td, ld := modern.DegreeAdmissionOdds(bsSpec, ent.BaseStats["core:stat:education"], pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
@@ -813,6 +823,11 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				"City": kernel.EntityParam(pc.ResidenceCityID),
 			}), nil)
 		}
+	}
+
+	// Annual deterministic recomputation of dynamic earned personal traits on birthday ticks.
+	if age > prevAge && ent.Alive {
+		updateEarnedTraits(ctx, ent, pc)
 	}
 
 	lifeExp := 78.0
@@ -867,6 +882,149 @@ func recordSchoolExam(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.Pe
 		ent.BaseStats[statStress] = clamp(stress+4.0, 0, 100)
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exam_struggled", map[string]kernel.ParamValue{"Exam": examRef}), nil)
 	}
+}
+
+func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	ws := ctx.State
+	if ws == nil || ent == nil || pc == nil {
+		return
+	}
+	livingFriends := 0
+	for _, rel := range ws.Graph.Outgoing(ent.ID, kernel.RelFriend) {
+		if other := ws.Entities.Get(rel.To); other != nil && other.Alive {
+			livingFriends++
+		}
+	}
+	employed := false
+	careerRung := 0
+	tenureMonths := 0
+	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
+		employed = true
+		careerRung = car.Rung
+		tenureMonths = car.TenureMonths
+	}
+	hasInvestments := false
+	var netWorthUSD kernel.Amount
+	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
+	for ccy := range ws.Ledger.FXRates {
+		ccys = append(ccys, ccy)
+	}
+	slices.Sort(ccys)
+	for _, ccy := range ccys {
+		fx := ws.Ledger.FXRates[ccy]
+		bal := ws.Ledger.Balance(ent.ID, ccy)
+		if bal <= 0 || fx <= 0 {
+			continue
+		}
+		usdAmt := kernel.Amount(math.Round(float64(bal) / fx))
+		if sum, err := kernel.SafeAdd(netWorthUSD, usdAmt); err == nil {
+			netWorthUSD = sum
+		}
+	}
+	for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelOwns) {
+		owned := ws.Entities.Get(edge.To)
+		if owned == nil || !owned.Alive {
+			continue
+		}
+		switch owned.Kind {
+		case kernel.KindMarket:
+			mQty := int64(math.Round(edge.Meta["qty_millis"]))
+			if mQty <= 0 {
+				mQty = int64(math.Round(edge.Meta["qty"])) * 1000
+			}
+			if mQty > 0 {
+				hasInvestments = true
+				if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](owned, ctx.Components, modern.CompMarket); ok && mc.Price > 0 {
+					fx := ws.Ledger.FXRates[mc.Currency]
+					if fx <= 0 {
+						fx = 1.0
+					}
+					valUSD := kernel.Amount(math.Round((float64(mQty) * float64(mc.Price) / 1000.0) / fx))
+					if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
+						netWorthUSD = sum
+					}
+				}
+			}
+		case kernel.KindItem:
+			if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](owned, ctx.Components, modern.CompBond); ok && bc.Principal > 0 {
+				hasInvestments = true
+				fx := ws.Ledger.FXRates[bc.Currency]
+				if fx <= 0 {
+					fx = 1.0
+				}
+				valUSD := kernel.Amount(math.Round(float64(bc.Principal) / fx))
+				if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
+					netWorthUSD = sum
+				}
+			}
+		case kernel.KindFirm, kernel.KindBusiness:
+			hasInvestments = true
+			if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](owned, ctx.Components, modern.CompFirm); ok {
+				fx := ws.Ledger.FXRates[fc.Currency]
+				if fx <= 0 {
+					fx = 1.0
+				}
+				valLocal := fc.SeedCapital
+				if rev := fc.MonthlyRevenue * 12; rev > valLocal {
+					valLocal = rev
+				}
+				if valLocal > 0 {
+					valUSD := kernel.Amount(math.Round(float64(valLocal) / fx))
+					if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
+						netWorthUSD = sum
+					}
+				}
+			}
+		case kernel.KindProperty:
+			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](owned, ctx.Components, modern.CompProperty); ok {
+				if !prop.IsPrimary {
+					hasInvestments = true
+				}
+				if prop.CurrentValue > 0 {
+					fx := ws.Ledger.FXRates[prop.Currency]
+					if fx <= 0 {
+						fx = 1.0
+					}
+					valUSD := kernel.Amount(math.Round(float64(prop.CurrentValue) / fx))
+					if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
+						netWorthUSD = sum
+					}
+				}
+			}
+		default:
+		}
+	}
+	var focus kernel.FocusMode
+	if ent.ID == ws.ActiveActorID {
+		focus = ws.Focus
+	}
+	next := modern.EvaluateEarnedTraits(modern.EarnedTraitInput{
+		AgeYears:       pc.AgeYears,
+		Education:      ent.BaseStats["core:stat:education"],
+		Health:         ent.BaseStats[statHealth],
+		Stress:         ent.BaseStats[statStress],
+		Reputation:     ent.BaseStats["core:stat:reputation"],
+		DegreesCount:   len(pc.Degrees),
+		CareerRung:     careerRung,
+		TenureMonths:   tenureMonths,
+		Employed:       employed,
+		ChronicBurnout: pc.ChronicBurnout,
+		LivingFriends:  livingFriends,
+		HasInvestments: hasInvestments,
+		NetWorthUSD:    netWorthUSD,
+		Focus:          focus,
+		SchoolStatus:   pc.SchoolStatus,
+	})
+	if ent.ID == ws.ActiveActorID {
+		for _, tr := range next {
+			if !modern.HasTrait(pc.EarnedTraits, tr) {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.earned_trait", map[string]kernel.ParamValue{
+					"Trait": kernel.RefParam(kernel.NewTextRef("modern.earned."+tr, nil)),
+				}), nil)
+			}
+		}
+	}
+	pc.EarnedTraits = next
 }
 
 func defaultSecondaryTrack(inn modern.InnateAttributes, cong []string) string {

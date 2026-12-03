@@ -547,7 +547,6 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "l":
 		m.ToggleLang()
-		return m, nil
 	case "v":
 		m.CycleIconMode()
 		return m, nil
@@ -709,6 +708,8 @@ func (m *Model) handleOppModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "l":
 		m.ToggleLang()
+	case "v":
+		m.CycleIconMode()
 	}
 	return m, nil
 }
@@ -749,6 +750,8 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.confirmPendingPreview()
 	case "l":
 		m.ToggleLang()
+	case "v":
+		m.CycleIconMode()
 		if m.PendingCmd != nil {
 			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
 			m.ActivePreview = &prev
@@ -856,6 +859,8 @@ func (m *Model) handleInterruptModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.resolveActiveInterrupt(intr)
 	case "l":
 		m.ToggleLang()
+	case "v":
+		m.CycleIconMode()
 	}
 	return m, nil
 }
@@ -866,13 +871,21 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 	if n > 0 && m.InterruptCursor < n {
 		choiceID = intr.Choices[m.InterruptCursor].ID
 	}
+	if choiceID != "" && !m.Engine.CanAffordInterruptChoice(intr.StoryletID, choiceID) {
+		m.StatusMsg = pickLang(m.Lang == "ru", "Not enough cash for this choice.", "Недостаточно средств для этого варианта.")
+		return nil
+	}
 	raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: choiceID})
 	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}); err != nil {
 		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		return nil
 	}
+	m.StatusMsg = ""
 	m.ShowInterrupt = len(m.Engine.State.PendingInterrupts) > 0
 	m.InterruptCursor = 0
+	if !m.ShowInterrupt {
+		m.flushReadyDecision()
+	}
 	m.syncActiveTimelineHead()
 	return m.maybeResumeAutoPlay()
 }
@@ -885,6 +898,8 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "l":
 		m.ToggleLang()
+	case "v":
+		m.CycleIconMode()
 	case "tab", "shift+tab":
 		if m.LaunchMode == modern.LaunchModeRandomBirth {
 			m.LaunchMode = modern.LaunchModeCustomBirth
@@ -1025,6 +1040,40 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m *Model) nextEnrollEducationCmd(ch sim.CharacterView) (kernel.CommandEnvelope, bool, string) {
+	ru := m.Lang == "ru"
+	if ch.EnrolledDegree != "" {
+		return kernel.CommandEnvelope{}, false, pickLang(ru, "Already enrolled in an active degree program.", "Вы уже учитесь на дипломной программе.")
+	}
+	var nextDeg string
+	switch {
+	case ch.SchoolStatus == modern.SchoolStatusNotEnrolled:
+		raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"})
+		return kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw}, true, ""
+	case !modern.HasDegree(ch.Degrees, modern.DegreeVocational) && ch.Education < 42:
+		nextDeg = modern.DegreeVocational
+	case !modern.HasDegree(ch.Degrees, modern.DegreeBachelors):
+		nextDeg = modern.DegreeBachelors
+	case !modern.HasDegree(ch.Degrees, modern.DegreeMBA):
+		nextDeg = modern.DegreeMBA
+	case !modern.HasDegree(ch.Degrees, modern.DegreePhD):
+		nextDeg = modern.DegreePhD
+	default:
+		return kernel.CommandEnvelope{}, false, pickLang(ru, "You already hold all available degrees.", "У вас уже есть все доступные дипломы.")
+	}
+	raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: nextDeg})
+	return kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw}, true, ""
+}
+
+func isBloodRelativeRelation(rel string) bool {
+	switch rel {
+	case kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild:
+		return true
+	default:
+		return false
+	}
+}
+
 func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 	ch := m.Engine.QueryCharacter(m.Lang)
 	switch key {
@@ -1043,6 +1092,12 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 				m.StatusMsg = pickLang(m.Lang == "ru", "This physical role is incompatible with your mobility condition.", "Эта физическая работа несовместима с ограничением подвижности.")
 				return m, nil
 			}
+			if role.DegreeBlocked {
+				m.StatusMsg = pickLang(m.Lang == "ru",
+					fmt.Sprintf("Requires %s degree.", role.RequiredDegreeText),
+					fmt.Sprintf("Требуется диплом: %s.", role.RequiredDegreeText))
+				return m, nil
+			}
 			raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID, RemoteTier: role.RemoteTier})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
 		}
@@ -1051,29 +1106,16 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextTier})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
 	case "u":
-		if ch.EnrolledDegree != "" {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Already enrolled in an active degree program.", "Вы уже учитесь на дипломной программе.")
+		env, ok, msg := m.nextEnrollEducationCmd(ch)
+		if !ok {
+			m.StatusMsg = msg
 			return m, nil
 		}
-		var nextDeg string
-		switch {
-		case ch.SchoolStatus == modern.SchoolStatusNotEnrolled:
-			raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"})
-			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw})
-		case !modern.HasDegree(ch.Degrees, modern.DegreeVocational) && ch.Education < 42:
-			nextDeg = modern.DegreeVocational
-		case !modern.HasDegree(ch.Degrees, modern.DegreeBachelors):
-			nextDeg = modern.DegreeBachelors
-		case !modern.HasDegree(ch.Degrees, modern.DegreeMBA):
-			nextDeg = modern.DegreeMBA
-		case !modern.HasDegree(ch.Degrees, modern.DegreePhD):
-			nextDeg = modern.DegreePhD
-		default:
-			m.StatusMsg = pickLang(m.Lang == "ru", "You already hold all available degrees.", "У вас уже есть все доступные дипломы.")
+		if prev := m.Engine.Preview(m.Lang, env); !prev.Valid {
+			m.StatusMsg = prev.ErrorText
 			return m, nil
 		}
-		raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: nextDeg})
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw})
+		return m, m.queuePreview(env)
 	case "h":
 		raw, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "job_hunt"})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: raw})
@@ -1085,7 +1127,12 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
+		env := kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw}
+		if prev := m.Engine.Preview(m.Lang, env); !prev.Valid {
+			m.StatusMsg = prev.ErrorText
+			return m, nil
+		}
+		return m, m.queuePreview(env)
 	case "x":
 		if ch.AgeYears < 55 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Retirement is available from age 55.", "Выход на пенсию доступен с 55 лет.")
@@ -1389,7 +1436,11 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		if m.SocialCursor < len(all) {
 			target := all[m.SocialCursor]
-			if !target.Alive || target.AgeYears < 18 || target.Relation == "child" {
+			if isBloodRelativeRelation(target.Relation) {
+				m.StatusMsg = pickLang(m.Lang == "ru", "Cannot marry a close family member.", "Нельзя вступить в брак с близким родственником.")
+				return m, nil
+			}
+			if !target.Alive || target.AgeYears < 18 {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living adult contact for marriage.", "Выберите взрослого живого контакта для брака.")
 				return m, nil
 			}
@@ -1409,10 +1460,20 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if m.SocialCursor < len(all) {
-			raw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: all[m.SocialCursor].PersonID})
+			target := all[m.SocialCursor]
+			if !target.Alive || target.AgeYears < 18 {
+				m.StatusMsg = pickLang(m.Lang == "ru", "Target character must be alive and at least age 18.", "Персонаж для переключения должен быть жив и старше 18 лет.")
+				return m, nil
+			}
+			raw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: target.PersonID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: raw})
 		}
 	case "p":
+		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		if hud.Alive && hud.AgeYears < 55 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Succession requires retirement (age 55+) or end of life.", "Передача наследства доступна с 55 лет или в конце жизни.")
+			return m, nil
+		}
 		if m.SocialCursor < len(all) {
 			raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: all[m.SocialCursor].PersonID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw})
@@ -1494,6 +1555,27 @@ func (m *Model) ToggleLang() {
 }
 
 // StepOneMonth advances the simulation by 1 atomic month and triggers automatic pauses on Life Events, Age 18, or Death.
+func (m *Model) flushReadyDecision() {
+	ws := m.Engine.State
+	if len(m.DecisionQueue) == 0 || m.isActorDeceased() || len(ws.PendingInterrupts) > 0 {
+		return
+	}
+	if m.DecisionQueue[0].RemainingMonths > 0 {
+		return
+	}
+	done := m.DecisionQueue[0]
+	m.DecisionQueue = m.DecisionQueue[1:]
+	if _, applyErr := m.Engine.Apply(done.Cmd); applyErr != nil {
+		m.StatusMsg = fmt.Sprintf("%s: %s", pickLang(m.Lang == "ru", "Plan skipped", "План пропущен"), m.Engine.FormatCommandError(m.Lang, applyErr))
+	} else {
+		lbl := done.TitleEN
+		if m.Lang == "ru" && done.TitleRU != "" {
+			lbl = done.TitleRU
+		}
+		m.StatusMsg = fmt.Sprintf("%s: %s", pickLang(m.Lang == "ru", "Completed", "Выполнено"), lbl)
+	}
+}
+
 func (m *Model) StepOneMonth() {
 	m.advanceTicks(1)
 }
@@ -1523,13 +1605,15 @@ func (m *Model) advanceTicks(n int64) {
 	res, err := m.Engine.Advance(n)
 	if err != nil {
 		m.Playing = false
-		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		if len(ws.PendingInterrupts) > 0 {
+			m.StatusMsg = ""
 			if wasPlaying {
 				m.ResumeAfterModal = true
 			}
 			m.ShowInterrupt = true
 			m.InterruptCursor = 0
+		} else {
+			m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		}
 		return
 	}
@@ -1538,19 +1622,7 @@ func (m *Model) advanceTicks(n int64) {
 	if res.TicksExecuted > 0 && len(m.DecisionQueue) > 0 && !m.isActorDeceased() {
 		step := int(res.TicksExecuted)
 		m.DecisionQueue[0].RemainingMonths -= step
-		if m.DecisionQueue[0].RemainingMonths <= 0 && len(ws.PendingInterrupts) == 0 {
-			done := m.DecisionQueue[0]
-			m.DecisionQueue = m.DecisionQueue[1:]
-			if _, applyErr := m.Engine.Apply(done.Cmd); applyErr != nil {
-				m.StatusMsg = fmt.Sprintf("%s: %s", pickLang(m.Lang == "ru", "Plan skipped", "План пропущен"), m.Engine.FormatCommandError(m.Lang, applyErr))
-			} else {
-				lbl := done.TitleEN
-				if m.Lang == "ru" && done.TitleRU != "" {
-					lbl = done.TitleRU
-				}
-				m.StatusMsg = fmt.Sprintf("%s: %s", pickLang(m.Lang == "ru", "Completed", "Выполнено"), lbl)
-			}
-		}
+		m.flushReadyDecision()
 	}
 	if res.TicksExecuted > 0 && !m.isActorDeceased() && len(ws.PendingInterrupts) == 0 {
 		m.runMonthlyAutoInvest()

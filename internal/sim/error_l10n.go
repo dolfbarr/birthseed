@@ -92,6 +92,8 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Not enough offshore balance for this transfer.", "Недостаточно средств на офшорном счёте.")
 	case strings.Contains(lower, "insufficient funds for legal defense"):
 		return pick("Not enough cash to retain legal counsel.", "Недостаточно средств для оплаты адвоката.")
+	case strings.Contains(lower, "insufficient funds for storylet choice"):
+		return pick("Not enough cash for this choice.", "Недостаточно средств для этого варианта.")
 	case strings.Contains(lower, "insufficient funds"):
 		return pick("Not enough cash for this action.", "Недостаточно средств для этого действия.")
 
@@ -123,6 +125,18 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 
 	case strings.Contains(lower, "mobility condition"):
 		return pick("This physical role is incompatible with your mobility condition.", "Эта физическая работа несовместима с ограничением подвижности.")
+	case strings.HasPrefix(lower, "requires degree "):
+		tier := extractQuotedToken(msg)
+		if tier != "" && e != nil && e.Bundle != nil {
+			degName := e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+tier, nil))
+			if ru {
+				return fmt.Sprintf("Требуется диплом: %s.", degName)
+			}
+			return fmt.Sprintf("Requires %s degree.", degName)
+		}
+		return pick("This role requires a higher education degree.", "Для этой должности требуется диплом о высшем образовании.")
+	case strings.Contains(lower, "close blood relative"):
+		return pick("Cannot marry a close family member.", "Нельзя вступить в брак с близким родственником.")
 	case strings.Contains(lower, "already self-managing"):
 		return pick("You can self-manage at most 2 businesses. Hire a manager [G] or start with a manager [M].", "Можно управлять самостоятельно максимум 2 бизнесами. Наймите директора [G] или откройте бизнес с директором [M].")
 	case strings.Contains(lower, "already residing in city"):

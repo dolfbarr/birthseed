@@ -257,14 +257,8 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	canEnroll := ch.EnrolledDegree == "" && (ch.SchoolStatus == "not_enrolled" || len(ch.Degrees) < 4)
-	ownsLaptop := false
-	for _, it := range ch.OwnedItems {
-		if it.DefID == "used_laptop" {
-			ownsLaptop = true
-			break
-		}
-	}
+	enrollEnv, canEnrollCmd, _ := m.nextEnrollEducationCmd(ch)
+	canEnroll := canEnrollCmd && m.Engine.Preview(m.Lang, enrollEnv).Valid
 	canRetire := ch.AgeYears >= 55
 
 	lifeBtn := pickLang(ru, "[S: Lifestyle]", "[S: Уровень жизни]")
@@ -273,19 +267,11 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		degBtn = pickLang(ru, "[U: Studying]", "[U: Идёт учёба]")
 	}
 	huntBtn := pickLang(ru, "[H: Job Hunt]", "[H: Поиск работы]")
-	gearBtn := pickLang(ru, "[B: Laptop]", "[B: Ноутбук]")
-	if ownsLaptop {
-		gearBtn = pickLang(ru, "[B: Laptop ✓]", "[B: Ноутбук ✓]")
-	}
 	retBtn := pickLang(ru, "[X: Retire (55+)]", "[X: Пенсия (55+)]")
 
 	degStyle := m.Theme.Badge
 	if !canEnroll {
 		degStyle = m.Theme.Locked
-	}
-	gearStyle := m.Theme.Badge
-	if ownsLaptop {
-		gearStyle = m.Theme.Locked
 	}
 	retStyle := m.Theme.Locked
 	if canRetire {
@@ -295,7 +281,6 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		m.Theme.Badge.Render(lifeBtn)+"  "+
 			degStyle.Render(degBtn)+"  "+
 			m.Theme.Badge.Render(huntBtn)+"  "+
-			gearStyle.Render(gearBtn)+"  "+
 			retStyle.Render(retBtn),
 		width,
 	)
@@ -312,11 +297,6 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	hw := ansi.StringWidth(huntBtn)
 	m.addHit(ax, topY, ax+hw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("h"); return cmd })
 	ax += hw + 2
-	gw := ansi.StringWidth(gearBtn)
-	if !ownsLaptop {
-		m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("b"); return cmd })
-	}
-	ax += gw + 2
 	rw := ansi.StringWidth(retBtn)
 	if canRetire {
 		m.addHit(ax, topY, ax+rw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("x"); return cmd })
@@ -349,9 +329,15 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 			lines = append(lines, m.Theme.Badge.Render(FitWidth(
 				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), ch.EnrolledDegreeText, sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)), innerW)))
-		} else if len(ch.DegreesText) > 0 {
+		} else {
+			degText := pickLang(ru, "None", "нет")
+			if len(ch.DegreesText) > 0 {
+				degText = strings.Join(ch.DegreesText, ", ")
+			}
 			lines = append(lines, m.Theme.Label.Render(FitWidth(
-				pickLang(ru, "Degrees: ", "Дипломы: ")+strings.Join(ch.DegreesText, ", "), innerW)))
+				fmt.Sprintf("%s: %s · %s: %s",
+					pickLang(ru, "School", "Школа"), ch.SchoolStatusText,
+					pickLang(ru, "Degrees", "Дипломы"), degText), innerW)))
 		}
 		if ch.Employed {
 			rungStr := ""
@@ -384,12 +370,30 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 
 	type jobHit struct {
 		relY int
-		idx  int
+		idx  int // -1 indicates [H: Job Hunt] CTA
 	}
 	var jobHits []jobHit
 	buildJobs := func(innerW, innerH int) []string {
 		title := pickLang(ru, "Job Search Results ([H] Search New · Enter: Apply)", "Найденные вакансии ([H] Новый поиск · Enter — отклик)")
 		lines := []string{m.Theme.PanelTitle.Render(FitWidth(title, innerW))}
+		if len(ch.Careers) == 0 {
+			ctaMsg := pickLang(ru,
+				"You haven't searched for jobs yet — press [H: Job Hunt] to search open vacancies.",
+				"Вы ещё не искали работу — нажмите [H: Поиск работы], чтобы найти актуальные вакансии.")
+			lines = append(lines, "")
+			for _, wl := range WrapText(ctaMsg, innerW) {
+				if len(lines) >= innerH-2 {
+					break
+				}
+				lines = append(lines, m.Theme.Muted.Render(FitWidth(wl, innerW)))
+			}
+			if len(lines)+2 <= innerH {
+				lines = append(lines, "")
+				jobHits = append(jobHits, jobHit{relY: len(lines), idx: -1})
+				lines = append(lines, m.Theme.Badge.Render(FitWidth(m.Icons.Bullet+pickLang(ru, "[H: Start Job Hunt]", "[H: Начать поиск работы]"), innerW)))
+			}
+			return lines
+		}
 		visibleRows := maxInt(innerH-1, 1)
 		startIdx := 0
 		if m.CareerCursor >= visibleRows {
@@ -409,16 +413,25 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			if role.Rung > 0 {
 				rungTag = fmt.Sprintf("[L%d] ", role.Rung)
 			}
+			degTag := ""
+			if role.RequiredDegreeText != "" {
+				degTag = fmt.Sprintf(" · %s: %s", pickLang(ru, "Deg", "Диплом"), role.RequiredDegreeText)
+			}
 			lockTag := ""
+			blocked := role.MobilityBlocked || role.DegreeBlocked
 			if role.MobilityBlocked {
 				lockTag = pickLang(ru, " [Unavailable]", " [Недоступно]")
+			} else if role.DegreeBlocked {
+				lockTag = pickLang(ru, " [No degree]", " [Нет диплома]")
 			}
-			line := fmt.Sprintf("%s%s%s · %s · %s · %s %.0f+ · %s%s",
-				prefix, rungTag, role.Name, role.RemoteText, sal,
-				pickLang(ru, "Edu", "Обр."), role.MinEducation, role.WorkloadText, lockTag)
+			line := fmt.Sprintf("%s%s%s%s%s · %s · %s · %s %.0f+ · %s",
+				prefix, rungTag, role.Name, lockTag, degTag, sal, role.RemoteText,
+				pickLang(ru, "Edu", "Обр."), role.MinEducation, role.WorkloadText)
 			line = FitWidth(line, innerW)
-			jobHits = append(jobHits, jobHit{relY: len(lines), idx: i})
-			if role.MobilityBlocked {
+			if !blocked {
+				jobHits = append(jobHits, jobHit{relY: len(lines), idx: i})
+			}
+			if blocked {
 				lines = append(lines, m.Theme.Locked.Render(line))
 			} else if i == m.CareerCursor {
 				lines = append(lines, m.Theme.Selected.Render(line))
@@ -439,6 +452,10 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			idx := jh.idx
 			y := topY + 1 + topH + 1 + jh.relY
 			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
+				if idx < 0 {
+					_, cmd := mod.handleJobsKey("h")
+					return cmd
+				}
 				mod.CareerCursor = idx
 				_, cmd := mod.handleJobsKey("enter")
 				return cmd
@@ -458,6 +475,10 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		idx := jh.idx
 		y := topY + 2 + jh.relY
 		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
+			if idx < 0 {
+				_, cmd := mod.handleJobsKey("h")
+				return cmd
+			}
 			mod.CareerCursor = idx
 			_, cmd := mod.handleJobsKey("enter")
 			return cmd

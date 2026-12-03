@@ -142,12 +142,19 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 				t.Fatal("expected Esc to close Help overlay")
 			}
 
-			// 4. Stochastic Action Preview modal (Career -> Apply Job) -> Esc.
+			// 4. Career tab starts with empty Job Search Board CTA for Age-0->20 characters;
+			// pressing [H] runs Job Hunt, then Career Enter opens Stochastic Action Preview modal -> Esc.
 			m.ActiveTab = tui.TabCareer
+			emptyCareerFrame := m.View()
+			assertFrameGeometry(t, "career_empty_cta/"+lang, emptyCareerFrame, m.Width, m.Height)
+			rawHunt, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "job_hunt"})
+			if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: rawHunt}); err != nil {
+				t.Fatalf("job_hunt apply: %v", err)
+			}
 			m.Update(tea.KeyMsg{Type: tea.KeyDown})
 			m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			if m.ActivePreview == nil {
-				t.Fatal("expected Action Preview modal on Career Enter")
+				t.Fatal("expected Action Preview modal on Career Enter after job_hunt")
 			}
 			assertFrameGeometry(t, "preview/"+lang, m.View(), m.Width, m.Height)
 			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -267,7 +274,7 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	m.Update(keyRune('x'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
-	// People view: deepen bond [G], gift [V], marry [M], switch actor [W] previews.
+	// People view: deepen bond [G], gift [V], marry [M] blocked on Mother then valid on non-family adult, switch actor [W].
 	m.Update(keyRune('5'))
 	m.Update(keyRune('g'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSocialAction {
@@ -276,7 +283,23 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('v'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	// Index 0 is Mother (blood relative): [M] must be blocked upfront without opening marry preview!
 	m.Update(keyRune('m'))
+	if m.ActivePreview != nil {
+		t.Fatalf("expected [M] on blood relative blocked upfront, got preview %+v", m.ActivePreview)
+	}
+	// Advance cursor to a non-family adult contact and verify [M] opens marry preview.
+	socList := eng.QuerySocial(m.Lang)
+	for i, c := range socList.Contacts {
+		if c.Alive && c.AgeYears >= 18 && c.Relation == kernel.RelFriend {
+			m.SocialCursor = i
+			break
+		}
+	}
+	m.Update(keyRune('m'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdMarry {
+		t.Fatalf("expected [M] on adult friend to open marry preview, got %+v", m.ActivePreview)
+	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(keyRune('w'))
@@ -819,8 +842,11 @@ func TestAutoPlayResumesAfterInterruptAndSeparatesWorldNews(t *testing.T) {
 	if !strings.Contains(intrPlain, "around you.") || strings.Contains(intrPlain, "wor...") || strings.Contains(intrPlain, "wor…") {
 		t.Fatalf("expected full non-truncated body text in Life Event modal:\n%s", intrPlain)
 	}
-	if !strings.Contains(intrPlain, "Health +6") || !strings.Contains(intrPlain, "Education +2") {
+	if !strings.Contains(intrPlain, "Health +5") || !strings.Contains(intrPlain, "Education +3") {
 		t.Fatalf("expected real stat effects beneath Life Event options:\n%s", intrPlain)
+	}
+	if strings.Contains(intrPlain, "cannot advance") {
+		t.Fatalf("stale advance error leaked into Life Event modal:\n%s", intrPlain)
 	}
 
 	// Resolve Life Event via keyboard '2' -> MUST automatically resume live playback!
@@ -979,13 +1005,13 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].RemainingMonths != 1 {
 		t.Fatalf("expected 1 month remaining after 1 tick, got %+v", m.DecisionQueue)
 	}
-	// Step 2nd month -> decision implemented!
+	// Step 2nd month -> resolve any interrupting storylet via UI so flushReadyDecision executes relocation!
 	m.StepOneMonth()
 	m.ActiveOppID = ""
 	for len(eng.State.PendingInterrupts) > 0 {
-		intr := eng.State.PendingInterrupts[0]
-		rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
-		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+		m.ShowInterrupt = true
+		m.InterruptCursor = 0
+		m.Update(keyRune('1'))
 	}
 	m.ShowInterrupt = false
 	if len(m.DecisionQueue) != 0 || eng.QueryHUD("en", "main").CityName == origCity {
@@ -1279,5 +1305,97 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 	}
 	if !strings.Contains(errPlain, "Недостаточно средств") {
 		t.Fatalf("expected localized RU error inside Action Preview modal:\n%s", errPlain)
+	}
+}
+
+func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(770, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       22,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   10_000, // $100 — cannot afford university tuition or $1,500 clinic_retreat
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.EarnedTraits = []string{modern.EarnedScholar, modern.EarnedSociable}
+	pc.JobBoardDefIDs = []string{"lab_director"}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+
+	// 1. HUD Line 2 displays Reputation gauge + [Sandbox] pill, and Desk About You shows Education, Degrees: None,
+	// Qualities (EarnedTraits), labeled Lifestyle, and active Focus effect hint!
+	deskPlain := ansi.Strip(m.View())
+	for _, want := range []string{"Rep ", "[Sandbox]", "Degrees: None", "Qualities:", "Lifestyle:", "(-stress, +health)"} {
+		if !strings.Contains(deskPlain, want) {
+			t.Fatalf("expected %q in v0.7.0 Desk/HUD frame:\n%s", want, deskPlain)
+		}
+	}
+
+	// 2. Career tab proactively locks [U: Study Degree] when tuition is unaffordable, removes [B: Laptop],
+	// shows [No degree] on lab_director, and blocks Enter + 'u' without opening an error modal.
+	m.ActiveTab = tui.TabCareer
+	careerFrame := m.View()
+	assertFrameGeometry(t, "v07_career_locked", careerFrame, 120, 36)
+	careerPlain := ansi.Strip(careerFrame)
+	if strings.Contains(careerPlain, "[B: Laptop]") {
+		t.Fatalf("expected legacy [B: Laptop] button removed from Career toolbar:\n%s", careerPlain)
+	}
+	if !strings.Contains(careerPlain, "[No degree]") || !strings.Contains(careerPlain, "Degrees: None") {
+		t.Fatalf("expected [No degree] lock and Degrees: None on Career tab:\n%s", careerPlain)
+	}
+	m.Update(keyRune('u'))
+	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Not enough cash") {
+		t.Fatalf("expected unaffordable [U] blocked with status message instead of error modal, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Requires") {
+		t.Fatalf("expected degree-blocked role rejected on Enter with status message, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	}
+
+	// 3. Interrupt modal dims unaffordable paid storylet choice with [Need cash] and blocks selecting it!
+	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         "intr_v07_paid",
+		StoryletID: "burnout_warning",
+		Tick:       1,
+		Title:      kernel.NewTextRef("modern.story.burnout.title", nil),
+		Body:       kernel.NewTextRef("modern.story.burnout.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "rest_unpaid", Label: kernel.NewTextRef("modern.story.burnout.choice_rest", nil)},
+			{ID: "clinic_retreat", Label: kernel.NewTextRef("modern.story.burnout.choice_clinic", nil)},
+		},
+	})
+	m.ShowInterrupt = true
+	m.StatusMsg = ""
+	intrPlain := ansi.Strip(m.View())
+	if !strings.Contains(intrPlain, "[Need cash]") {
+		t.Fatalf("expected [Need cash] badge on unaffordable clinic_retreat choice:\n%s", intrPlain)
+	}
+	// Attempting to select unaffordable choice '2' must stay open with localized status message!
+	m.Update(keyRune('2'))
+	if !m.ShowInterrupt || len(eng.State.PendingInterrupts) != 1 || !strings.Contains(m.StatusMsg, "Not enough cash") {
+		t.Fatalf("expected unaffordable storylet choice blocked, showIntr=%v pending=%d status=%q",
+			m.ShowInterrupt, len(eng.State.PendingInterrupts), m.StatusMsg)
+	}
+	// Selecting free fallback choice '1' resolves cleanly!
+	m.Update(keyRune('1'))
+	if m.ShowInterrupt || len(eng.State.PendingInterrupts) != 0 {
+		t.Fatalf("expected free fallback choice to resolve interrupt cleanly")
+	}
+
+	// 4. Launch screen [V] cycles icon mode cleanly.
+	m.ShowLaunchFork = true
+	m.LaunchMode = modern.LaunchModeRandomBirth
+	prevIcons := m.IconMode
+	m.Update(keyRune('v'))
+	if m.IconMode == prevIcons {
+		t.Fatal("expected [V] on Launch Screen to cycle icon mode")
 	}
 }

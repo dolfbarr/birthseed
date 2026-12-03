@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"strings"
 	"testing"
 
 	"worldline/internal/domain/modern"
@@ -52,7 +53,7 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 	adultOpts.CityDefID = "modern:city:nyc"
 	adultOpts.StartingAge = 24
 	adultOpts.StartingEducation = 82
-	adultOpts.StartingCashUSD = 10_000_000
+	adultOpts.StartingCashUSD = 15_000_000
 	eng, err := sim.NewPlayableModernEngine(602, kernel.CadenceMonthly, adultOpts)
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine adult: %v", err)
@@ -97,17 +98,48 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		}
 	}
 
-	// Verify PhD degree bonus vs missing PhD penalty on Scientist Track (lab_director).
+	// Verify HARD PhD degree prerequisite on Scientist Track (lab_director): rejected without PhD, valid with PhD,
+	// plus DegreeBlocked on CareerOptionRow and EarnedTraits odds factor on job/degree/business previews.
 	rawLab, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "lab_director", TargetCityID: pc.ResidenceCityID})
-	prevNoPhD := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawLab})
+	prevNoPhDEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawLab})
+	prevNoPhDRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawLab})
+	if prevNoPhDEN.Valid || !strings.Contains(prevNoPhDEN.ErrorText, "Requires") || !strings.Contains(prevNoPhDRU.ErrorText, "Требуется диплом") {
+		t.Fatalf("expected lab_director hard-rejected without PhD with localized EN/RU error: valid=%v EN=%q RU=%q",
+			prevNoPhDEN.Valid, prevNoPhDEN.ErrorText, prevNoPhDRU.ErrorText)
+	}
 	pcNow, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcNow.JobBoardDefIDs = []string{"lab_director"}
+	pcNow.EarnedTraits = []string{modern.EarnedScholar, modern.EarnedDisciplined, modern.EarnedInvestor}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcNow)
+	chBlocked := eng.QueryCharacter("en")
+	if len(chBlocked.Careers) != 1 || !chBlocked.Careers[0].DegreeBlocked || len(chBlocked.EarnedTraitsText) != 3 {
+		t.Fatalf("expected lab_director DegreeBlocked=true and 3 EarnedTraitsText, got careers=%+v earned=%v", chBlocked.Careers, chBlocked.EarnedTraitsText)
+	}
 	pcNow.Degrees = append(pcNow.Degrees, modern.DegreePhD)
 	pcNow.Innate.Intellect = 5 // also check EstimateCommandExtraMonths for PhD degree
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcNow)
 	prevWithPhD := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawLab})
-	if !prevNoPhD.Valid || !prevWithPhD.Valid || prevWithPhD.Odds.FinalOdds <= prevNoPhD.Odds.FinalOdds {
-		t.Fatalf("expected PhD credential to boost Scientist lab_director odds: noPhD=%.2f withPhD=%.2f",
-			prevNoPhD.Odds.FinalOdds, prevWithPhD.Odds.FinalOdds)
+	if !prevWithPhD.Valid || prevWithPhD.Odds == nil || prevWithPhD.Odds.FinalOdds <= 0 {
+		t.Fatalf("expected lab_director valid with PhD, got %+v", prevWithPhD)
+	}
+	hasEarnedFactor := false
+	for _, f := range prevWithPhD.Odds.Factors {
+		if f.Source.Key == "modern.odds.earned_traits" && f.Delta > 0 {
+			hasEarnedFactor = true
+		}
+	}
+	if !hasEarnedFactor {
+		t.Fatalf("expected modern.odds.earned_traits positive factor in job preview, got %+v", prevWithPhD.Odds.Factors)
+	}
+	rawMBA, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: modern.DegreeMBA})
+	prevMBA := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawMBA})
+	if !prevMBA.Valid || prevMBA.Odds == nil {
+		t.Fatalf("expected MBA preview valid, got %+v", prevMBA)
+	}
+	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 2_000_000})
+	prevBiz := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+	if !prevBiz.Valid || prevBiz.Odds == nil {
+		t.Fatalf("expected business preview valid with earned traits, got %+v", prevBiz)
 	}
 	rawPhD, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: modern.DegreePhD})
 	if extra := eng.EstimateCommandExtraMonths(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawPhD}); extra < 1 {

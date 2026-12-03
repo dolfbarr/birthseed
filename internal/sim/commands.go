@@ -252,7 +252,7 @@ type resolveInterruptHandler struct {
 	eng *Engine
 }
 
-func (resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+func (h resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ResolveInterruptPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
@@ -276,6 +276,9 @@ func (resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		if !validChoice {
 			return ActionPlan{}, fmt.Errorf("%w: invalid choice %q for interrupt %q", ErrInvalidCommand, p.ChoiceID, head.ID)
 		}
+	}
+	if h.eng != nil && !h.eng.CanAffordInterruptChoice(head.StoryletID, p.ChoiceID) {
+		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for storylet choice %q", ErrInvalidCommand, p.ChoiceID)
 	}
 	storyletLabel := kernel.StrParam(head.StoryletID)
 	if head.Title.Key != "" {

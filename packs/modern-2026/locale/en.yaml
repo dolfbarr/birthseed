@@ -875,3 +875,63 @@ strings:
     text: "Struggled through {{.Exam}} under heavy pressure."
   modern.chron.uni_exam_passed:
     text: "Completed annual {{.Degree}} final exams (intense exam stress)."
+  modern.story.health_scare.choice_ignore:
+    text: "Ignore the symptoms and push through"
+  modern.story.tax_audit.choice_delay:
+    text: "Stall the filing and hope the review fades"
+  modern.story.child_curiosity.choice_daydream:
+    text: "Daydream quietly and wander around"
+  modern.story.child_talent.choice_skip:
+    text: "Skip after-school clubs and take it easy"
+  modern.story.teen_exams.choice_wing:
+    text: "Skip heavy studying and wing the exams"
+  modern.opp_kind.school_club:
+    text: "School Club"
+  modern.opp.school_club.title:
+    text: "School Olympiad & Hobby Fair ({{.City}})"
+  modern.opp.school_club.detail:
+    text: "Compete in a regional school olympiad or join an afternoon hobby club in {{.City}}."
+  modern.rel.mother:
+    text: "Mother"
+  modern.rel.father:
+    text: "Father"
+  modern.rel.sibling:
+    text: "Sibling"
+  modern.rel.grandparent:
+    text: "Grandparent"
+  modern.rel.aunt_uncle:
+    text: "Aunt / Uncle"
+  modern.friend_ctx.school:
+    text: "school"
+  modern.friend_ctx.university:
+    text: "university"
+  modern.friend_ctx.work:
+    text: "work"
+  modern.friend_ctx.community:
+    text: "your neighborhood"
+  modern.chron.new_friend:
+    text: "Made a new friend at {{.Context}}: {{.Target}}."
+  modern.earned.scholar:
+    text: "Scholar"
+  modern.earned.athletic:
+    text: "Athletic"
+  modern.earned.sociable:
+    text: "Sociable"
+  modern.earned.disciplined:
+    text: "Disciplined"
+  modern.earned.investor:
+    text: "Investor"
+  modern.earned.lazy:
+    text: "Lazy"
+  modern.earned.uneducated:
+    text: "Unschooled"
+  modern.earned.unhealthy:
+    text: "Unhealthy"
+  modern.earned.anxious:
+    text: "Anxious"
+  modern.earned.reclusive:
+    text: "Loner"
+  modern.chron.earned_trait:
+    text: "Your habits shaped a new personal quality: {{.Trait}}."
+  modern.odds.earned_traits:
+    text: "Personal habits & qualities"

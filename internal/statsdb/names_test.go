@@ -27,4 +27,26 @@ func TestGenerateIdentityDeterminismAndCulturalCoverage(t *testing.T) {
 			t.Fatalf("missing nationality for %q: %+v", iso, id1)
 		}
 	}
+
+	if got := statsdb.ExtractSurname("Alex Rivera"); got != "Rivera" {
+		t.Fatalf("expected surname Rivera, got %q", got)
+	}
+	if got := statsdb.ExtractSurname("SingleName"); got != "SingleName" {
+		t.Fatalf("expected SingleName fallback, got %q", got)
+	}
+	isFemale := true
+	isMale := false
+	mom := statsdb.GenerateRelativeIdentity(kernel.NewRNG(7, 1), "DEU", "Weber", "Вебер", &isFemale)
+	dad := statsdb.GenerateRelativeIdentity(kernel.NewRNG(7, 1), "DEU", "Weber", "Вебер", &isMale)
+	sib := statsdb.GenerateRelativeIdentity(kernel.NewRNG(7, 2), "ZZZ", "", "", nil)
+	if mom.LastNameEN != "Weber" || mom.LastNameRU != "Вебер" || dad.LastNameEN != "Weber" || mom.FirstNameEN == dad.FirstNameEN {
+		t.Fatalf("unexpected relative identities: mom=%+v dad=%+v", mom, dad)
+	}
+	if sib.LastNameEN == "" || sib.LastNameRU == "" || sib.NationalityEN == "" {
+		t.Fatalf("expected fallback relative identity populated, got %+v", sib)
+	}
+	unknownEmpty := statsdb.GenerateRelativeIdentity(kernel.NewRNG(9, 1), "", "", "", nil)
+	if unknownEmpty.NationalityEN != "Citizen" {
+		t.Fatalf("expected Citizen fallback for empty ISO, got %q", unknownEmpty.NationalityEN)
+	}
 }

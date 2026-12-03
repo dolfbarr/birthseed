@@ -79,6 +79,23 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		}
 	}
 
+	educationLineText := func() string {
+		degText := pickLang(ru, "None", "нет")
+		if len(ch.DegreesText) > 0 {
+			degText = strings.Join(ch.DegreesText, ", ")
+		}
+		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
+			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
+			return fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), ch.EnrolledDegreeText, dur)
+		}
+		if ch.AgeYears < 18 {
+			return fmt.Sprintf("%s: %s", pickLang(ru, "School", "Школа"), ch.SchoolStatusText)
+		}
+		return fmt.Sprintf("%s · %s: %s",
+			ch.SchoolStatusText,
+			pickLang(ru, "Degrees", "Дипломы"), degText)
+	}
+
 	// Build Character Profile + Monthly Budget + Clickable Focus panel.
 	type relHit struct {
 		relY   int
@@ -86,15 +103,24 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	}
 	var leftHits []relHit
 	buildCharacterPanel := func(innerW, innerH int) []string {
+		tight := innerH <= 20
 		lines := []string{
 			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.about"), innerW)),
 			m.Theme.CharName.Render(FitWidth(ch.FullName, innerW)),
 			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s · %s, %s", ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName), innerW)),
 			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s · %s %s", ch.BackgroundText, pickLang(ru, "Born in", "Родом из"), ch.BirthCityName), innerW)),
 			m.Theme.Positive.Render(FitWidth(occupationText(), innerW)),
+			m.Theme.Value.Render(FitWidth(educationLineText(), innerW)),
 		}
 		if len(ch.TraitsText) > 0 {
-			lines = append(lines, m.Theme.Label.Render(FitWidth(pickLang(ru, "Traits: ", "Черты: ")+strings.Join(ch.TraitsText, ", "), innerW)))
+			traitStr := pickLang(ru, "Traits: ", "Черты: ") + strings.Join(ch.TraitsText, ", ")
+			if tight && len(ch.EarnedTraitsText) > 0 {
+				traitStr += " · " + strings.Join(ch.EarnedTraitsText, ", ")
+			}
+			lines = append(lines, m.Theme.Label.Render(FitWidth(traitStr, innerW)))
+		}
+		if !tight && len(ch.EarnedTraitsText) > 0 {
+			lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Qualities: ", "Качества: ")+strings.Join(ch.EarnedTraitsText, ", "), innerW)))
 		}
 		if len(ch.RevealedCongenitalText) > 0 {
 			lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW)))
@@ -102,7 +128,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 
 		// Monthly Budget transparency for adults (Age >= 18).
 		if ch.AgeYears >= 18 && len(lines)+6 <= innerH {
-			lines = append(lines, "")
+			if !tight {
+				lines = append(lines, "")
+			}
 			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.budget"), innerW)))
 			perMo := pickLang(ru, "/mo", "/мес.")
 			inc := ch.MonthlyIncomeLocal
@@ -123,10 +151,12 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				netStyle = m.Theme.Negative
 				netSign = ""
 			}
-			lifeBtn := fmt.Sprintf("[%s]", ch.LifestyleText)
-			budgetLine := joinLeftRight(
+			lines = append(lines, ClampLine(
 				m.Theme.Label.Render(pickLang(ru, "Monthly Net: ", "Итог/мес.: "))+netStyle.Render(netSign+sim.FormatHumanMoney(net, ch.CashSymbol)),
-				m.Theme.Badge.Render(lifeBtn),
+				innerW,
+			))
+			lifeLine := ClampLine(
+				m.Theme.Label.Render(pickLang(ru, "Lifestyle: ", "Уровень жизни: "))+m.Theme.Badge.Render(fmt.Sprintf("[%s]", ch.LifestyleText)),
 				innerW,
 			)
 			leftHits = append(leftHits, relHit{
@@ -137,14 +167,16 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					return mod.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
 				},
 			})
-			lines = append(lines, ClampLine(budgetLine, innerW))
+			lines = append(lines, lifeLine)
 		} else if ch.AgeYears < 18 && len(lines)+2 <= innerH {
 			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), innerW)))
 		}
 
-		// Clickable Focus list.
+		// Clickable Focus list with active-focus effect hint.
 		if len(lines)+4 <= innerH {
-			lines = append(lines, "")
+			if !tight {
+				lines = append(lines, "")
+			}
 			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.focus"), innerW)))
 			for _, f := range focusOptions() {
 				if len(lines) >= innerH {
@@ -156,6 +188,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				if m.Engine.State.Focus == f {
 					mark = m.Icons.Bullet
 					style = m.Theme.Selected
+					if hint := focusEffectHint(f, ru); hint != "" {
+						lbl += " " + hint
+					}
 				}
 				focusVal := f
 				leftHits = append(leftHits, relHit{
@@ -487,12 +522,12 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	innerH := maxInt(bodyHeight-2, 6)
 
 	// Split left column into Character Profile + Focus (top box) and separate World News (bottom box).
-	charInnerH := 19
+	charInnerH := 22
 	if ch.AgeYears < 18 {
-		charInnerH = 15
+		charInnerH = 17
 	}
-	if charInnerH > innerH-6 {
-		charInnerH = maxInt(innerH-6, 10)
+	if charInnerH > innerH-5 {
+		charInnerH = maxInt(innerH-5, 10)
 	}
 	newsInnerH := maxInt(bodyHeight-4-charInnerH, 3)
 
@@ -514,6 +549,23 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	leftCol := lipgloss.JoinVertical(lipgloss.Left, charBox, newsBox)
 	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(rightLines, "\n"))
 	return lipgloss.JoinHorizontal(lipgloss.Top, leftCol, " ", rightBox)
+}
+
+func focusEffectHint(f kernel.FocusMode, ru bool) string {
+	switch f {
+	case kernel.FocusRecover:
+		return pickLang(ru, "(-stress, +health)", "(-стресс, +здоровье)")
+	case kernel.FocusUpskill:
+		return pickLang(ru, "(+edu, +stress)", "(+обр., +стресс)")
+	case kernel.FocusGrindCareer:
+		return pickLang(ru, "(+career, +stress)", "(+карьера, +стресс)")
+	case kernel.FocusNetwork:
+		return pickLang(ru, "(+rep, +friends)", "(+реп., +друзья)")
+	case kernel.FocusScoutDeals:
+		return pickLang(ru, "(+offers, +stress)", "(+офферы, +стресс)")
+	default:
+		return ""
+	}
 }
 
 func humanCategoryLabel(cat string, ru bool) string {

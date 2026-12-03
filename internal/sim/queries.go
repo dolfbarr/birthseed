@@ -166,6 +166,7 @@ type CareerOptionRow struct {
 	RemoteTier         string
 	RemoteText         string
 	MobilityBlocked    bool
+	DegreeBlocked      bool
 }
 
 // OwnedItemRow projects an owned durable item instance.
@@ -222,6 +223,8 @@ type CharacterView struct {
 	LifeStageText          string
 	AgeYears               int
 	TraitsText             []string
+	EarnedTraits           []string
+	EarnedTraitsText       []string
 	RevealedCongenitalText []string
 	EduSoftCap             float64
 	AboveEduSoftCap        bool
@@ -610,6 +613,12 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		relKind := rel.Kind
 		if pc.IsPeer || isPeer {
 			relKind = "peer"
+		} else if rel.Kind == kernel.RelParent {
+			if slices.Contains(rel.Tags, "mother") {
+				relKind = "mother"
+			} else if slices.Contains(rel.Tags, "father") {
+				relKind = "father"
+			}
 		}
 		schoolKey := pc.SchoolStatus
 		if schoolKey == "" {
@@ -649,7 +658,11 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			v.Contacts = append(v.Contacts, row)
 		}
 	}
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelChild, kernel.RelMentor, kernel.RelFriend, kernel.RelRival} {
+	for _, kind := range []string{
+		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
+		kernel.RelSpouse, kernel.RelChild,
+		kernel.RelMentor, kernel.RelFriend, kernel.RelRival,
+	} {
 		for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kind) {
 			addRel(edge, false)
 		}
@@ -908,7 +921,8 @@ func chronicleTone(key string) string {
 		"modern.chron.world_boom_hit", "modern.chron.world_tech_tailwind",
 		"modern.chron.trial_acquitted", "modern.chron.released_prison",
 		"modern.chron.lobby_success", "modern.chron.biotech_therapy",
-		"modern.chron.opportunity", "modern.chron.milestone_peers":
+		"modern.chron.opportunity", "modern.chron.milestone_peers",
+		"modern.chron.new_friend":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
@@ -1118,14 +1132,16 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 }
 
 type actorNewsContext struct {
-	countryIDs    map[kernel.EntityID]bool
-	countryNames  map[string]bool
-	currencies    map[kernel.ResourceID]bool
-	sectorIDs     map[string]bool
-	firmIDs       map[kernel.EntityID]bool
-	hasDefaulted  bool
-	hasActiveInv  bool
-	actorEntityID kernel.EntityID
+	countryIDs        map[kernel.EntityID]bool
+	countryNames      map[string]bool
+	currencies        map[kernel.ResourceID]bool
+	sectorIDs         map[string]bool
+	firmIDs           map[kernel.EntityID]bool
+	ageYears          int
+	hasDefaulted      bool
+	hasActiveInv      bool
+	hasDebtOrMortgage bool
+	actorEntityID     kernel.EntityID
 }
 
 func (e *Engine) buildActorNewsContext() actorNewsContext {
@@ -1175,6 +1191,7 @@ func (e *Engine) buildActorNewsContext() actorNewsContext {
 		}
 	}
 	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		ctx.ageYears = pc.AgeYears
 		addCountry(pc.ResidenceCountryID)
 		addCountry(pc.TaxResidencyCountryID)
 		addCityCountry(pc.ResidenceCityID)
@@ -1244,9 +1261,14 @@ func (e *Engine) buildActorNewsContext() actorNewsContext {
 		}
 	}
 	for _, c := range ws.Contracts.ActiveOutflows() {
-		if c.Payer == actor.ID && c.MissedStreak > 0 {
+		if c.Payer != actor.ID {
+			continue
+		}
+		if c.Priority == kernel.PrioritySecuredDebt || c.Priority == kernel.PriorityUnsecuredDebt {
+			ctx.hasDebtOrMortgage = true
+		}
+		if c.MissedStreak > 0 {
 			ctx.hasDefaulted = true
-			break
 		}
 	}
 	return ctx
@@ -1265,18 +1287,38 @@ func (e *Engine) isWorldNewsRelevantToActor(entry kernel.ChronicleEntry, rel act
 		}
 		return false
 	}
+	hasFinancialExposure := rel.hasActiveInv || rel.hasDebtOrMortgage
 	switch entry.Text.Key {
-	case "modern.chron.policy_rate", "modern.chron.election", "modern.chron.capital_controls", "modern.chron.country_promoted":
+	case "modern.chron.policy_rate":
+		// Central bank rate changes only matter on Desk for adults with active loans, mortgages, investments, or businesses.
+		if rel.ageYears < 18 || !hasFinancialExposure {
+			return false
+		}
+		if cp, ok := entry.Text.Params["Country"]; ok {
+			return matchesCountryParam(cp)
+		}
+		return false
+	case "modern.chron.election", "modern.chron.capital_controls", "modern.chron.country_promoted":
+		// Young children (< 14) are insulated from national political/macro churn on Desk (all news stays on World tab).
+		if rel.ageYears < 14 {
+			return false
+		}
 		if cp, ok := entry.Text.Params["Country"]; ok {
 			return matchesCountryParam(cp)
 		}
 		return false
 	case "modern.chron.redenom":
+		if rel.ageYears < 14 {
+			return false
+		}
 		if cp, ok := entry.Text.Params["Currency"]; ok && cp.Str != "" {
 			return rel.currencies[kernel.ResourceID(cp.Str)]
 		}
 		return false
 	case "modern.chron.firm_bankrupt":
+		if rel.ageYears < 18 {
+			return false
+		}
 		fp, ok := entry.Text.Params["Firm"]
 		if !ok || fp.EntityID == 0 {
 			return false
@@ -1580,6 +1622,10 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			for _, tr := range pc.Traits {
 				v.TraitsText = append(v.TraitsText, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+tr, nil)))
 			}
+			v.EarnedTraits = slices.Clone(pc.EarnedTraits)
+			for _, etr := range pc.EarnedTraits {
+				v.EarnedTraitsText = append(v.EarnedTraitsText, e.RenderTextRef(lang, kernel.NewTextRef("modern.earned."+etr, nil)))
+			}
 			v.IsSandbox = pc.Mode == modern.LaunchModeCustomBirth
 			v.Innate = pc.Innate.Normalized()
 			v.EduSoftCap = modern.SoftCapFor(v.Innate.Intellect)
@@ -1709,25 +1755,20 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 	if lang == "ru" {
 		perMonth = "/мес."
 	}
-	// Active Job Search Board: display discovered vacancies (pc.JobBoardDefIDs) when populated,
-	// rather than dumping every career in the world statically; [H: Job Hunt] refreshes the search board.
+	// Active Job Search Board: display discovered vacancies (pc.JobBoardDefIDs) when populated;
+	// stays empty until the player actively runs [H: Job Hunt] rather than dumping all 24 global roles.
 	var careerList []modern.CareerDef
+	var actorDegrees []string
+	hasMobilityLimit := false
 	if actor != nil {
-		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC && len(pc.JobBoardDefIDs) > 0 {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+			hasMobilityLimit = modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
+			actorDegrees = pc.Degrees
 			for _, id := range pc.JobBoardDefIDs {
 				if cdef, has := e.Bundle.Careers[id]; has {
 					careerList = append(careerList, cdef)
 				}
 			}
-		}
-	}
-	if len(careerList) == 0 {
-		careerList = e.Bundle.CareerList()
-	}
-	hasMobilityLimit := false
-	if actor != nil {
-		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
-			hasMobilityLimit = modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
 		}
 	}
 	for _, cdef := range careerList {
@@ -1766,6 +1807,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			RemoteTier:         cdef.RemoteTier,
 			RemoteText:         e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+cdef.RemoteTier, nil)),
 			MobilityBlocked:    hasMobilityLimit && cdef.ID == "field_technician",
+			DegreeBlocked:      cdef.RequiredDegree != "" && !modern.HasDegree(actorDegrees, cdef.RequiredDegree),
 		})
 	}
 	return v
@@ -2050,9 +2092,15 @@ func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity, sym 
 		}
 	case "community_project":
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Lead the Initiative (Free)", "Возглавить проект (Бесплатно)"), Summary: pick("+8 Reputation, +2 Education, -2 Stress", "+8 к репутации, +2 к образованию, -2 стресса")},
-			{ID: "light", Label: pick("Volunteer One Weekend (Free)", "Помочь на выходных (Бесплатно)"), Summary: pick("+4 Reputation, -4 Stress", "+4 к репутации, -4 стресса")},
-			{ID: "pass", Label: pick("Pass & Rest", "Пропустить"), Summary: pick("Take personal downtime (-3 Stress)", "Посвятить время отдыху (-3 стресса)")},
+			{ID: "full", Label: pick("Lead the Initiative (Free)", "Возглавить проект (Бесплатно)"), Summary: pick("+8 Reputation, +2 Education, +6 Stress", "+8 к репутации, +2 к образованию, +6 стресса")},
+			{ID: "light", Label: pick("Volunteer One Weekend (Free)", "Помочь на выходных (Бесплатно)"), Summary: pick("+4 Reputation, +1 Stress", "+4 к репутации, +1 стресса")},
+			{ID: "pass", Label: pick("Pass & Rest", "Пропустить"), Summary: pick("Take personal downtime (-4 Stress)", "Посвятить время отдыху (-4 стресса)")},
+		}
+	case "school_club":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Lead the Club (Free)", "Возглавить кружок (Бесплатно)"), Summary: pick("+4 Education, +3 Reputation, +3 Stress", "+4 к образованию, +3 к репутации, +3 стресса")},
+			{ID: "light", Label: pick("Join Weekly Sessions (Free)", "Посещать занятия (Бесплатно)"), Summary: pick("+2 Education, +2 Reputation, +1 Stress", "+2 к образованию, +2 к репутации, +1 стресса")},
+			{ID: "pass", Label: pick("Skip & Unwind", "Пропустить"), Summary: pick("Keep afternoons free (-3 Stress)", "Оставить время для отдыха (-3 стресса)")},
 		}
 	case "uni_scholarship":
 		choices = []OpportunityChoiceRow{
@@ -2145,4 +2193,52 @@ func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
 		}
 	}
 	return 0
+}
+
+// CanAffordInterruptChoice reports whether the active actor has sufficient cash (including AutoFX)
+// to pay any upfront cash cost (CashDeltaUSD < 0) required by the storylet choice.
+func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
+	if e == nil || e.Bundle == nil || e.State == nil {
+		return true
+	}
+	st, ok := e.Bundle.Storylets[storyletID]
+	if !ok {
+		return true
+	}
+	var chosen *modern.StoryletChoiceDef
+	for i := range st.Choices {
+		if st.Choices[i].ID == choiceID {
+			chosen = &st.Choices[i]
+			break
+		}
+	}
+	if chosen == nil || chosen.CashDeltaUSD >= 0 {
+		return true
+	}
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return false
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !hasPC {
+		return false
+	}
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if countryEnt == nil {
+		return false
+	}
+	cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry)
+	if !hasCC || cc.HouseholdPoolID == 0 {
+		return true
+	}
+	fx := ws.Ledger.FXRates[cc.Currency]
+	if fx <= 0 {
+		fx = 1.0
+	}
+	localAmt := kernel.Amount(math.Round(math.Abs(float64(chosen.CashDeltaUSD)) * fx))
+	if localAmt <= 0 {
+		return true
+	}
+	return canAffordWithAutoFX(ws, actor.ID, cc.Currency, cc.Currency, localAmt)
 }

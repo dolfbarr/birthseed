@@ -1,11 +1,10 @@
 careers:
-  # --- Tech Ladder (5 rungs) ---
+  # --- Tech Ladder (5 rungs, skill/portfolio-based) ---
   - id: "it_support_tech"
     sector_id: "tech"
     track_id: "tech"
     rung: 1
     next_career_id: "junior_developer"
-    required_degree: "vocational"
     name_key: "modern.career.it_support_tech"
     min_education: 24
     wage_mult: 0.85
@@ -17,7 +16,6 @@ careers:
     track_id: "tech"
     rung: 2
     next_career_id: "software_engineer"
-    required_degree: "bachelors"
     name_key: "modern.career.junior_developer"
     min_education: 38
     wage_mult: 1.18
@@ -29,7 +27,6 @@ careers:
     track_id: "tech"
     rung: 3
     next_career_id: "staff_engineer"
-    required_degree: "bachelors"
     name_key: "modern.career.software_engineer"
     min_education: 48
     wage_mult: 1.55
@@ -41,7 +38,6 @@ careers:
     track_id: "tech"
     rung: 4
     next_career_id: "principal_architect"
-    required_degree: "bachelors"
     name_key: "modern.career.staff_engineer"
     min_education: 62
     wage_mult: 2.00
@@ -52,7 +48,6 @@ careers:
     sector_id: "tech"
     track_id: "tech"
     rung: 5
-    required_degree: "bachelors"
     name_key: "modern.career.principal_architect"
     min_education: 72
     wage_mult: 2.40

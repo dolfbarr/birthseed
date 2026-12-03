@@ -176,6 +176,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if overPen := modern.OverCapOddsPenalty(spec.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
 		}
+		if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "education"); earnedBias != 0 {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
+		}
 		odds := statsdb.ComputeOdds(baseRate, factors)
 
 		dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -561,13 +564,17 @@ func (*runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	var generated []kernel.Opportunity
 	if p.Kind == "job_hunt" {
 		edu := actor.BaseStats["core:stat:education"]
-		// Refresh active Job Search Board on PersonComponent with 6 freshly discovered vacancies!
+		currentRung := 0
+		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+			currentRung = car.Rung
+		}
+		// Refresh active Job Search Board on PersonComponent with 6 freshly discovered rung- & degree-gated vacancies!
 		searchRNG := kernel.SplitRNG(ws.Seed, "job_search", p.ActorID, ws.Clock.Tick)
-		pc.JobBoardDefIDs = modern.BuildJobSearchBoard(edu, pc.Degrees, pc.CongenitalTraits, searchRNG)
+		pc.JobBoardDefIDs = modern.BuildJobSearchBoard(edu, pc.Degrees, pc.CongenitalTraits, currentRung, searchRNG)
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 
-		likelyRole := modern.PickOpportunityRole(edu, pc.Degrees, modern.OppTierLikely, int(ws.Clock.Tick))
-		stretchRole := modern.PickOpportunityRole(edu, pc.Degrees, modern.OppTierStretch, int(ws.Clock.Tick)+1)
+		likelyRole := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierLikely, int(ws.Clock.Tick))
+		stretchRole := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierStretch, int(ws.Clock.Tick)+1)
 		if len(pc.JobBoardDefIDs) >= 4 {
 			likelyRole = pc.JobBoardDefIDs[0]
 			stretchRole = pc.JobBoardDefIDs[3]

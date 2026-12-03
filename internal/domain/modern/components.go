@@ -180,6 +180,7 @@ type PersonComponent struct {
 	CongenitalTraits      []string         `json:"congenital_traits,omitempty"`
 	RevealedCongenital    []string         `json:"revealed_congenital,omitempty"`
 	Traits                []string         `json:"traits,omitempty"`
+	EarnedTraits          []string         `json:"earned_traits,omitempty"`
 	SchoolStatus          string           `json:"school_status,omitempty"` // not_yet, enrolled, not_enrolled, night_school, completed
 	PrimaryEnrolled       bool             `json:"primary_enrolled,omitempty"`
 	PrimaryCompleted      bool             `json:"primary_completed,omitempty"`
