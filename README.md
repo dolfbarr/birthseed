@@ -5,7 +5,9 @@ A deterministic, offline, pure-Go economic and life simulation kernel with a bil
 ## Architecture & Documentation
 
 - [Implementation Plan](docs/architecture/IMPLEMENTATION_PLAN.md)
-- [v0.4 Plan: Genetics, Personality Traits, Education & Narrative Events](docs/architecture/V04_CHARACTER_GENETICS_EDUCATION_EVENTS_PLAN.md)
+- [Multi-Version Roadmap (v0.4 – v0.9+)](docs/architecture/ROADMAP.md)
+- [v0.5–v0.6 Deep Spec: Hidden RPG Soft Caps, Birth Aptitudes, Education & Careers](docs/architecture/V04_CHARACTER_GENETICS_EDUCATION_EVENTS_PLAN.md)
+- [Visual & TUI Design Guidelines (incl. Nerd Fonts)](docs/design/VISUAL_GUIDELINES.md)
 - [Character Decisions Graph & Command Matrix](docs/design/CHARACTER_DECISIONS_GRAPH.md)
 - [Balance Curves & Ceilings (Live-Generated Charts)](docs/design/BALANCE_CURVES_AND_CEILINGS.md)
 - [6-Agent Review Report](docs/architecture/REVIEW_REPORT.md)

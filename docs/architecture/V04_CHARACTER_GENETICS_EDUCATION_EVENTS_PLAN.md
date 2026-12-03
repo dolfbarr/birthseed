@@ -1,111 +1,95 @@
-# Worldline `v0.4` Architecture Plan: Birth Aptitudes, Genetics, Personality Traits, Education/Scientist Path & Narrative Decisions
+# Worldline `v0.5`–`v0.6` Deep Design Spec: Hidden RPG Core Stats, Soft Caps, Birth Aptitudes, Education & Career Ladders
 
-- **Status:** Proposed Design Plan (pending alignment before implementation)
-- **Scope:** Next major milestone (`v0.4`) following the `v0.3` UX Redesign, Decision Queue, Balance Curve Generator, and Binary Build Pipeline.
+- **Status:** Active Detailed Specification (part of the split multi-version roadmap in [`ROADMAP.md`](./ROADMAP.md))
+- **Target Releases:**
+  - **`v0.5`**: Section 1 (Hidden RPG Core Stats, Soft-Cap Diminishing Returns, Birth Aptitudes, Congenital Traits & Opposing Personality Axes).
+  - **`v0.6`**: Sections 2–3 (Structured Education, Stochastic Child Schooling, Multi-Rung Career Ladders, Scientist Path & Categorized Opportunity Campaigns).
 
 ---
 
-## 1. Birth Aptitudes, Genetics & Personality Traits
+## 1. Hidden RPG Core Stats, Soft Caps & Birth Aptitudes (`v0.5`)
 
-### 1.1 Three-Layer Character Foundation (`PersonComponent`)
-Separate innate biology/fortune from acquired character cleanly into three deterministic layers stored in `PersonComponent`:
+### 1.1 Four-Layer Character Architecture (`PersonComponent`)
 
-| Layer | Acquisition | Inheritance | Gameplay Role |
+| Layer | Visibility | Acquisition & Inheritance | Gameplay Role |
 | :--- | :--- | :--- | :--- |
-| **1. Birth Growth-Rate Vector (`BirthRates`)** | Seeded continuously at birth (`Age 0`) via deterministic `SplitRNG` | Noisy mid-parent regression to the mean (`0.75 * avg(parents) + 0.25 * 1.0 + Normal(0, 0.12)`) | Sets individual speed multipliers (`[0.60x, 1.50x]`) for how fast stats grow, stress accumulates/recovers, and domain events appear |
-| **2. Congenital Traits, Talents & Conditions** | Seeded at birth (`Age 0`) from regional/parental probability tables (or acquired via rare injury/illness) | Dominant/recessive probability tables for hereditary traits; independent roll for non-hereditary sparks & fortunes | Grants distinct character archetypes (`Sports Talent`, `Charming`, `Prodigy`, `Lucky`, `Unlucky`, `Lame`, `Frail`, `Robust`) that shape odds, event weights, and career unlocks |
-| **3. Personality Traits (Max 3–4)** | Forged by Childhood & Teen Life Events (`Age 2–17`) | Not genetically inherited; shaped by upbringing & player choices | Governs **Trait-Aligned Stress**: acting in line with your traits reduces stress; acting against them adds stress |
+| **1. Hidden RPG Core Attributes (`InnateStats`)** | Hidden in Normal mode (inferred via events/hints); visible & editable in Sandbox mode & `tools/balance` | 5 birth-seeded integers (`1–20`, mean `10`, SD `3`, birth clamp `[3, 18]`). Inherited via mean-reverting mid-parent blend: `clamp(round(0.75*avg(pA, pB) + 0.25*10 + Normal(0, 2.2)), 1, 20)` | Drives personal **Soft Caps**, base stat growth velocities, safe bandwidth cap, and chance bias |
+| **2. Birth Growth-Rate Vector (`BirthRates`)** | Derived deterministically from `InnateStats` + congenital traits | Immutable from birth (modified only by major injury/illness events) | Scales monthly stat progression (`[0.60x, 1.50x]`), `LuckBias` (`[-0.12, +0.12]`), and domain event spawn weights (`[0.50x, 2.00x]`) |
+| **3. Congenital Traits, Talents & Conditions** | Obvious physical traits visible Age `0–3`; latent talents/fortunes discovered via Age `3–14` childhood events | Dominant/recessive tables for hereditary conditions; independent birth rolls for non-hereditary sparks & fortunes | Grants narrative hooks, career/scholarship unlocks, and positive/negative poles (`Sports Talent`, `Charming`, `Prodigy`, `Lucky`, `Unlucky`, `Lame`, `Frail`, `Robust`) |
+| **4. Personality Traits (Max 3–4)** | Always visible once acquired | Forged by Childhood & Teen Life Events (`Age 2–17`); not genetically inherited | Governs **Trait-Aligned Stress**: choices matching personality relieve stress; conflicting choices add stress |
 
-### 1.2 Birth-Seeded Stat Speeds & Chance Biases (`BirthRates`)
-Every character rolls an immutable birth-speed profile (with optional override in Sandbox Custom Birth). Each multiplier scales the corresponding system tick or probability weight:
+### 1.2 The 5 Hidden RPG Core Attributes (`1–20` Scale)
 
-| Dimension | Field | Hard Clamp | What It Controls |
-| :--- | :--- | :---: | :--- |
-| **Learning Speed** | `EduRateMult` | `[0.65, 1.45]` | Scales monthly schooling (`+0.35/mo`), `Study & Learn`, exam prep, and research progress |
-| **Physical / Athletic Speed** | `PhysRateMult` | `[0.60, 1.45]` | Scales sports/fitness skill growth, natural health recovery, and physical longevity wear |
-| **Social / Charisma Speed** | `SocialRateMult` | `[0.65, 1.45]` | Scales `Build Relationships` reputation gain, friend/romance bond velocity, and networking odds |
-| **Stress Sensitivity** | `StressGainMult` / `StressRecovMult` | `[0.70, 1.35]` | Scales overload stress build-up rate and rest recovery speed |
-| **Fortune / Chance Bias** | `LuckBias` | `[-0.12, +0.12]` | Flat odds shift applied inside `statsdb.ComputeOdds` (interviews, startup survival, deal negotiations) and positive vs setback storylet weight ratio |
-| **Domain Spark Weights** | `DomainAffinity[domain]` | `[0.50, 2.00]` | Multiplies spawn probability of matching Opportunities, childhood discovery storylets, and Dream Career offers (`sports`, `arts`, `stem`, `commerce`, `social`) |
+| Attr | Name | Derived Soft Cap / Limit | Growth / Odds Scaling |
+| :--- | :--- | :--- | :--- |
+| **`INT`** | Intellect | `SoftCap_edu = clamp(30 + 3.2 * INT, 35, 94)` | `EduRateMult = clamp(0.65 + 0.04 * (INT - 1), 0.65, 1.45)` |
+| **`PHY`** | Physique | `SoftCap_phys = clamp(30 + 3.2 * PHY, 35, 94)` | `PhysRateMult = clamp(0.60 + 0.045 * (PHY - 1), 0.60, 1.45)`; scales health erosion & sports ceiling |
+| **`CHA`** | Charisma | `SoftCap_social = clamp(30 + 3.2 * CHA, 35, 94)` | `SocialRateMult = clamp(0.65 + 0.04 * (CHA - 1), 0.65, 1.45)`; shifts interview, marriage & fundraising odds |
+| **`WIL`** | Willpower | `BandwidthCap = clamp(85 + round(1.6 * WIL), 85, 115)` | Scales stress build-up (`StressGainMult`) & recovery speed (`StressRecovMult`) |
+| **`LCK`** | Fortune | Global odds clamps remain sovereign (`[0.05, 0.95]` / `[0.25, 0.92]`) | `LuckBias = clamp((LCK - 10) * 0.012, -0.12, +0.12)`; shifts positive windfall vs setback storylet weight |
 
-### 1.3 Congenital Talents, Flaws & Fortune Archetypes
-Discrete birth traits layer qualitative hooks, event gates, and flavor on top of `BirthRates`:
+### 1.3 Per-Character Soft Caps & Smooth Diminishing Returns
+Every trainable skill/stat $S \in [0, 100]$ (`Education`, `Reputation`, `Athletic/Physical`, `Domain Mastery`) advances at normal birth-weighted speed up to the character's personal `SoftCap`, then enters smooth diminishing returns:
+
+$$\text{GainMult}(S, \text{SoftCap}) = \begin{cases} 1.0 & \text{if } S \le \text{SoftCap} \\[4pt] \max\!\left(0.08,\; \dfrac{1}{1 + \left(\dfrac{S - \text{SoftCap}}{10}\right)^{1.6}}\right) & \text{if } S > \text{SoftCap} \end{cases}$$
+
+- **Concrete Behavior (`Education` example)**:
+  - **Low Intellect (`INT = 5`, `SoftCap = 46`)**: Normal speed to `46` (solid trades/service/junior roles). Above `46`, progress slows to `50%` at `56`, `25%` at `66`, `15%` at `76`, and `8%` floor above `91`. Reaching `100` remains possible with decades of sustained effort, coaching, and credentials, never soft-locked.
+  - **Average (`INT = 10`, `SoftCap = 62`)**: Smoothly unlocks mid-career roles (`48–58`); pushing into elite `72–90+` territory requires deliberate university/adult investment.
+  - **Prodigy (`INT = 16`, `SoftCap = 81`)**: Reaches PhD and Principal tiers smoothly, with gentle drag above `81` so `100` stays earned.
+- **Over-Cap Decision Friction**:
+  - Decisions targeting a threshold `Req > SoftCap` (e.g., PhD admission, Principal/Executive promotion, elite sports contract, deep-tech breakthrough) incur:
+    1. **Extra Queue Duration**: `+1` to `+2` months preparation time in the Decision Queue.
+    2. **Extra Effort Stress**: `+3` to `+6` Stress per attempt.
+    3. **Transparent Odds Penalty**: `-0.005 * (Req - SoftCap)` (clamped `-0.18`), offsettable by experience, reputation, mentorship, or gear.
+- **UX Cue in Normal Mode**: When a character trains above their hidden soft cap, the `[i]` Inspect Drawer displays a qualitative cue (*"Mastery resistance: progress is slowing — coaching, credentials, or sustained focus required"*) without leaking raw hidden integers.
+
+### 1.4 Congenital Talents, Flaws & Fortune Archetypes
 
 | Axis | Positive Pole(s) | Negative Pole(s) | Gameplay & Event Impact |
 | :--- | :--- | :--- | :--- |
-| **Physical & Mobility** | `Sports Talent` (`PhysRate 1.35x`, `sports` event weight `2.0x`), `Robust` (`-20%` stress health wear, `+3y` longevity) | `Frail` (`+20%` health wear, `-15%` athletic cap), `Lame` (mobility impairment: blocks pro-sports/heavy-field careers, `+5` base bandwidth load, zero penalty to cognitive/social/business tracks, unlocks adaptive resilience events) | Differentiates physical viability and unlocks athletic scholarship / pro-sports vs accessibility & resilience narratives |
-| **Cognitive** | `Prodigy` (`EduRate 1.35x`, early scholarship events), `Quick` (`EduRate 1.15x`) | `Slow Learner` (`EduRate 0.75x`, requires longer study or practical mentorship) | Governs time-to-degree, academic grants, and Scientist ladder velocity |
-| **Charisma & Presence** | `Charming` (`SocialRate 1.35x`, `+8%` interview & negotiation odds, `1.6x` mentor/romance event rate) | `Socially Awkward` (`SocialRate 0.75x`, `-6%` interview odds, slower passive trust gain) | Shapes networking efficiency, fundraising/sales bonuses, and personal relationships |
-| **Fortune & Chance** | `Lucky` (`LuckBias +0.08`, `+35%` favorable windfall/opportunity weight, `-25%` mishap weight) | `Unlucky` (`LuckBias -0.08`, `+35%` setback/friction storylet weight, higher grit/underdog recovery events) | Alters variance of stochastic rolls without ever overriding global clamps |
-| **Temperament** | `Calm` (`StressGain 0.78x`, `StressRecov 1.20x`) | `High-Strung` (`StressGain 1.25x`, earlier stress-coping storylets) | Changes safe workload ceiling and burnout pacing |
-| **Creative / Analytical Sparks** | `Artistic Spark`, `Mathematical Mind`, `Natural Deal-Maker` | *(none required; neutral baseline)* | Multiplies appearance rate (`1.5x–2.0x`) of matching Opportunities and personality-aligned Dream offers |
-
-### 1.4 Childhood Discovery ("Fog of Birth") & Anti-Snowball Guardrails
-- **Staged Reveal UX**:
-  - Obvious congenital physical traits (`Lame`, `Frail`, `Robust`) are visible at birth or early childhood (`Age 0–3`).
-  - Latent speeds and fortunes (`Sports Talent`, `Charming`, `Prodigy`, `Lucky` / `Unlucky`) remain hidden at Age 0 and **reveal organically via Ages 3–14 childhood discovery events** (e.g., winning a school track meet surfaces `Sports Talent`; effortlessly rallying classmates surfaces `Charming`; an improbable run of breaks or mishaps reveals `Lucky` / `Unlucky`).
-  - Once revealed (or immediately in Sandbox mode), exact multipliers appear with provenance in `About You` and the `[i]` Inspect Drawer.
-- **Anti-Snowball & Anti-Softlock Invariants**:
-  - **Global Probability Clamps Stay Sovereign**: `LuckBias` and `Charming`/`Awkward` feed into `statsdb.ComputeOdds`, which remains strictly clamped (`[0.05, 0.95]` jobs, `[0.25, 0.92]` startups). `Lucky` never makes risky choices 100% deterministic, and `Unlucky` / `Lame` / `Slow Learner` never soft-lock progression.
-  - **Zero-Mean Birth Distribution**: Random birth generation centers around neutral `1.00x` with a gentle budget curve so most characters roll balanced speeds or 1 talent + 1 flaw; extreme combinations (e.g., `Prodigy + Unlucky` or `Frail + Charming`) occur in ~5–8% of starts for high-replay variety.
-  - **Mean-Reverting Inheritance**: Regression to the mean (`25%` pull toward `1.00x` each generation) prevents unbounded dynastic stat runaway over 10+ generations.
-  - **Balance Verification**: `tools/balance` (`make balance`) will add a `Birth Aptitude Spread` envelope chart (`0.70x` vs `1.00x` vs `1.40x`) to verify ceilings against `docs/design/BALANCE_CURVES_AND_CEILINGS.md`.
+| **Physical & Mobility** | `Sports Talent` (`+3 PHY`, `sports` event weight `2.0x`), `Robust` (`-20%` stress health wear, `+3y` longevity) | `Frail` (`-2 PHY`, `+20%` health wear), `Lame` (mobility impairment: blocks pro-sports/heavy-field roles, `+5` base bandwidth load, zero penalty to cognitive/social/business tracks, unlocks adaptive resilience events) | Differentiates physical viability, athletic scholarship paths, and adaptive accessibility arcs |
+| **Cognitive** | `Prodigy` (`+4 INT`, early scholarship events), `Quick` (`+2 INT`) | `Slow Learner` (`-3 INT`, lowers `SoftCap_edu` and boosts value of hands-on trades & mentors) | Directly calibrated against UNESCO/PISA cognitive dispersion |
+| **Charisma & Presence** | `Charming` (`+3 CHA`, `+8%` interview/marriage/negotiation odds, `1.6x` mentor/romance events) | `Socially Awkward` (`-3 CHA`, `-6%` interview/marriage odds, slower passive trust gain) | Governs social velocity, marriage success, and executive/sales paths |
+| **Fortune & Chance** | `Lucky` (`+4 LCK`, `+35%` windfall/opportunity weight, `-25%` mishap weight) | `Unlucky` (`-4 LCK`, `+35%` setback/friction storylet weight, higher underdog grit events) | Alters roll variance while strictly respecting global probability clamps |
+| **Temperament** | `Calm` (`+3 WIL`, `0.78x` stress gain, `1.20x` recovery) | `High-Strung` (`-3 WIL`, `1.25x` stress gain, earlier stress-coping storylets) | Changes safe workload ceiling and burnout pacing |
+| **Domain Sparks** | `Artistic Spark`, `Mathematical Mind`, `Natural Deal-Maker` | *(neutral baseline)* | Multiplies appearance rate (`1.5x–2.0x`) of matching Opportunities and Dream offers |
 
 ### 1.5 Opposing Personality Axes & Trait-Aligned Stress
-- Mutually exclusive pairs acquired via Ages `2–17` choices:
-  - `Ambitious` <-> `Content`
-  - `Risk-Taker` <-> `Cautious`
-  - `Diligent` <-> `Relaxed`
-  - `Curious` <-> `Practical`
-  - `Empathetic` <-> `Calculating`
-  - `Gregarious` <-> `Introverted`
-- Every Event choice, Opportunity option, and Business/Job decision declares optional `trait_affinity` / `trait_conflict` tags in YAML packs.
-- Example: Turning down a high-risk startup or staying in a stagnant role adds `+6 Stress` for an `Ambitious` character, while `Content` gains `-4 Stress`.
-- Over time, chronic misalignment triggers personality-specific coping events (sabbatical, pivot, burnout, mentor talk).
+- Mutually exclusive pairs acquired via Ages `2–17` choices: `Ambitious <-> Content`, `Risk-Taker <-> Cautious`, `Diligent <-> Relaxed`, `Curious <-> Practical`, `Empathetic <-> Calculating`, `Gregarious <-> Introverted`.
+- Every Event choice, Opportunity option, and Business/Job decision declares optional `trait_affinity` / `trait_conflict` tags in YAML packs. Acting with traits relieves stress; acting against them accumulates stress and triggers coping/pivot events.
 
 ---
 
-## 2. Structured Education & Scientist Career Path
+## 2. Structured Education & Multi-Rung Career Ladders (`v0.6`)
 
-Currently `Education` is a single `0–100` scalar (`core:stat:education`). `v0.4` replaces the flat scalar with a structured credential and research track while preserving backward compatibility with `core:stat:education` as an aggregate competence score:
-
-### 2.1 Educational Stages & Tracks
+### 2.1 Educational Stages & Stochastic Child Schooling
 1. **Primary & Secondary School (`Age 6–17`)**:
-   - Focus tracks chosen at Age 14: `STEM`, `Economics & Business`, `Humanities & Law`, `Trades & Engineering`, `Athletics & Sports Science` (unlocked/boosted by `Sports Talent`).
-   - Graduation Exam score (scaled by `EduRateMult` and study history) determines admission & scholarship tiers for higher education.
-2. **Post-Secondary Paths (`Age 18+`)**:
-   - **Vocational / Trade Certification** (1–2 years, low tuition, fast entry to technical & local business sectors).
-   - **Bachelor's Degree** (3–4 years, major-specific bonuses + student loan or merit/athletic scholarship options).
-   - **Master's / MBA** (2 years, unlocks executive corporate roles & higher business management efficiency + lower failure risk).
-   - **PhD / Doctorate** (4–5 years, stipend-funded, unlocks **Scientist / Researcher** track and deep-tech startups).
-3. **Concrete Gameplay Effects**:
-   - **Jobs**: Roles require or reward matching degrees (`Field Technician` -> Vocational; `Software/Defense Engineer` -> STEM BS; `VP Finance` -> MBA; `Principal Scientist` -> PhD).
-   - **Businesses**: Matching degree reduces startup launch failure risk (`+8%` to `+15%`) and improves operating productivity.
+   - Focus tracks chosen at Age 14: `STEM`, `Economics & Business`, `Humanities & Law`, `Trades & Engineering`, `Athletics & Sports Science` (boosted by `Sports Talent`).
+   - Graduation Exam runs a transparent stochastic score roll weighted by `Education`, hidden `INT`, study focus, and family support — determining university admissions and merit/athletic scholarships.
+   - **Child Education Chances**: Parents fund public vs private school, tutoring, or extracurriculars; each child rolls genuine exam, graduation, and university admission odds rather than guaranteed outcomes.
+2. **Post-Secondary Paths (`Age 18+`, all with admission & graduation odds)**:
+   - **Vocational / Trade Certification** (1–2 years, low tuition, fast entry to technical/local business roles).
+   - **Bachelor's Degree** (3–4 years, major-specific bonuses + student loans or scholarships).
+   - **Master's / MBA** (2 years, unlocks executive rungs & cuts startup failure risk).
+   - **PhD / Doctorate** (4–5 years, stipend-funded, unlocks **Scientist** ladder and deep-tech spinouts).
 
-### 2.2 The Path of the Scientist
-- Dedicated progression ladder (`Research Assistant` -> `Postdoctoral Fellow` -> `Principal Investigator` -> `Lab Director / Nobel Laureate`).
-- **Research Projects & Grants**: Multi-quarter projects funded by universities, governments, or corporate R&D tied directly to active **Global Tech Waves** (`AI & Autonomous Agents`, `Clean Energy`, `Cellular Biotech`, `Orbital Systems`).
-- **Outcomes**: Peer-reviewed publications (Reputation + grant odds), patent licensing royalties (passive income without managing a full firm), spin-out deep-tech startups, and historic breakthrough chronicle entries.
-
----
-
-## 3. Event-Driven Job Search & Venture Launch ("Likely vs Dream" Options)
-
-Instead of static menu picks, initiating a **Job Search** or **New Venture** schedules an active multi-month campaign that culminates in a tailored decision modal presenting **3–4 contextual offers**:
-
-1. **Likely / Realistic Options (1–2 choices)**:
-   - Matched to your current city, education track, physical eligibility, and work history with high acceptance/survival probability (`65%–85%`).
-2. **Stretch Option (1 choice)**:
-   - Higher salary or faster-growing sector with moderate risk (`40%–60%`) and greater upfront effort.
-3. **Dream Option (1 choice, Personality- & Talent-Aligned)**:
-   - Dynamically generated from your **Birth Talents + Personality Traits + Education** (e.g., `Sports Talent + Ambitious` -> *Semi-pro athletic academy contract*; `Curious + STEM` -> *Join an early-stage AI research lab*; `Ambitious + Risk-Taker` -> *Bootstrap a disruptive deep-tech spinout*; `Charming + Empathetic` -> *Lead a regional healthcare initiative*).
-   - Higher failure risk (`20%–35%`), higher stress if it fails, transformative upside & major stress relief if it succeeds.
+### 2.2 Multi-Rung Career Ladders & Empirical Ceilings
+- Replace flat careers with 5-rung sector ladders (`Entry -> Junior -> Mid -> Senior -> Director/VP/Principal`) calibrated from ILOSTAT/BLS OEWS/Eurostat percentile wage distributions.
+- **Promotion & Raise Mechanics**:
+  - Promotions are stochastic (`statsdb.ComputeOdds`: Performance, Tenure, `INT`/`CHA`, Over-Cap friction, Firm Health, `LuckBias`), never automatic.
+  - Annual raises taper realistically by rung (`+6–8%` Entry/Junior -> `+3–5%` Mid/Senior -> `+1–3%` Executive) toward empirical occupation ceilings audited in `make balance`.
+- **The Path of the Scientist**:
+  - Dedicated progression (`Research Assistant -> Postdoctoral Fellow -> Principal Investigator -> Lab Director`), multi-quarter grant-funded projects tied to active Global Tech Waves, peer-reviewed publications, passive patent royalties, and deep-tech spinouts.
 
 ---
 
-## 4. Planned Delivery Sequence (Atomic `v0.4` Iterations)
+## 3. Categorized Opportunities & Likely/Stretch/Dream Campaigns (`v0.6`)
 
-1. `v0.4a`: Birth Growth-Rate Vector (`BirthRates`), Congenital Talents/Flaws/Fortune (`Sports Talent`, `Charming`, `Lucky`/`Unlucky`, `Lame`, `Prodigy`, etc.), Staged Childhood Discovery Events, Mean-Reverting Inheritance, Opposing Personality Traits, Trait-Aligned Stress engine, `tools/balance` aptitude spread curves & tests.
-2. `v0.4b`: Structured Education Tracks (Vocational/BS/MBA/PhD + Athletic/Merit Scholarships), Tuition/Loans, and Degree-gated Jobs & Businesses.
-3. `v0.4c`: Scientist Career Ladder, Research Grants, Patents, and Tech-Wave Breakthrough events.
-4. `v0.4d`: Narrative Job-Hunt & Venture-Creation Campaign Events with Likely / Stretch / Dream options + TUI modals & playthrough QA.
+- **Four Independent Opportunity Pools**:
+  1. **Career Opportunities**: Headhunter outreach, internal promotions, fellowships, international postings (unlocking work visas in `v0.7`).
+  2. **University & Academic Opportunities**: Scholarships, exchange semesters (unlocking student visas in `v0.7`), research lab assistantships.
+  3. **Business & Investment Opportunities**: Co-founder pitches, distressed buyouts, franchises, angel syndicates.
+  4. **Life & Community Opportunities**: Cultural exchanges, civic boards, athletic leagues, mentorship circles.
+- **Active Job Hunt & Venture Launch Campaigns**:
+  - Initiating a search schedules a multi-month campaign culminating in a tailored decision modal presenting **1–2 Likely Options (`65–85%`)**, **1 Stretch Option (`40–60%`)**, and **1 Dream Option (`20–35%`)** dynamically generated from the character's **Birth Talents + Personality Traits + Education**.
