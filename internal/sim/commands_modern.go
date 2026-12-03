@@ -1118,18 +1118,29 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		movingCost = 100
 	}
 
-	// Exit Tax if crossing borders above departing country's ExitTaxThreshold (15% of excess).
+	// Exit Tax if crossing borders above departing country's ExitTaxThreshold (15% of excess)
+	// plus any active Capital Control outflow levy imposed by departing country.
 	var exitTaxFromLocal kernel.Amount
-	if tCity.CountryID != pc.ResidenceCountryID && fromCC.ExitTaxThreshold > 0 {
-		nwUSD := h.eng.NetWorthUSD(actor.ID)
-		if nwUSD > fromCC.ExitTaxThreshold {
-			excessUSD := nwUSD - fromCC.ExitTaxThreshold
-			if taxUSD, tErr := kernel.MulDiv(excessUSD, 1500, 10_000); tErr == nil && taxUSD > 0 {
-				fromFX := state.Ledger.FXRates[fromCC.Currency]
-				if fromFX <= 0 {
-					fromFX = 1.0
+	if tCity.CountryID != pc.ResidenceCountryID {
+		if fromCC.ExitTaxThreshold > 0 {
+			nwUSD := h.eng.NetWorthUSD(actor.ID)
+			if nwUSD > fromCC.ExitTaxThreshold {
+				excessUSD := nwUSD - fromCC.ExitTaxThreshold
+				if taxUSD, tErr := kernel.MulDiv(excessUSD, 1500, 10_000); tErr == nil && taxUSD > 0 {
+					fromFX := state.Ledger.FXRates[fromCC.Currency]
+					if fromFX <= 0 {
+						fromFX = 1.0
+					}
+					exitTaxFromLocal = kernel.Amount(math.Round(float64(taxUSD) * fromFX))
 				}
-				exitTaxFromLocal = kernel.Amount(math.Round(float64(taxUSD) * fromFX))
+			}
+		}
+		if fromCC.CapitalControlRate > 0 {
+			localBal := state.Ledger.Balance(actor.ID, fromCC.Currency)
+			if localBal > 0 {
+				if levy, lErr := kernel.MulDiv(localBal, int64(math.Round(fromCC.CapitalControlRate*10_000)), 10_000); lErr == nil && levy > 0 {
+					exitTaxFromLocal += levy
+				}
 			}
 		}
 	}

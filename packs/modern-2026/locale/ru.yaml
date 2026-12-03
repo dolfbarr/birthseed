@@ -329,3 +329,31 @@ strings:
     text: "Страна {{.Country}} переведена из когорты SimLOD в полную экономику"
   modern.delta.simlod:
     text: "Активация SimLOD"
+  modern.coalition.pro_market:
+    text: "Рыночная"
+  modern.coalition.centrist:
+    text: "Центристская"
+  modern.coalition.populist:
+    text: "Популистская"
+  modern.coalition.state_capitalist:
+    text: "Госкапитализм"
+  modern.chron.election:
+    text: "Выборы в {{.Country}}: к власти пришла коалиция «{{.Coalition}}»"
+  modern.cause.election_cycle:
+    text: "Плановый 4-летний избирательный цикл"
+  modern.chron.capital_controls:
+    text: "{{.Country}} усилила валютный контроль до {{.Rate}}%"
+  modern.cause.currency_stress:
+    text: "Высокая инфляция и давление на курс валюты"
+  modern.chron.lobby_success:
+    text: "Лоббистская кампания в {{.Country}} увенчалась успехом ({{.Target}})"
+  modern.chron.lobby_failed:
+    text: "Лоббистская кампания в {{.Country}} не прошла"
+  modern.delta.lobby_budget:
+    text: "Бюджет лоббизма"
+  modern.delta.politics:
+    text: "Налоговый режим"
+  modern.odds.business_clout:
+    text: "Влияние бизнеса"
+  modern.odds.lobby_budget:
+    text: "Масштаб бюджета"

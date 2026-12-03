@@ -20,7 +20,15 @@ const (
 	CompSimLOD   = "modern:simlod"
 )
 
-// CountryComponent stores macro-level parameters for a KindCountry entity.
+// Political coalition regimes driving elections, tax policy, and capital controls.
+const (
+	CoalitionProMarket = "pro_market"
+	CoalitionCentrist  = "centrist"
+	CoalitionPopulist  = "populist"
+	CoalitionStateCap  = "state_capitalist"
+)
+
+// CountryComponent stores macro-level and political parameters for a KindCountry entity.
 type CountryComponent struct {
 	ISO3               string            `json:"iso3"`
 	Currency           kernel.ResourceID `json:"currency"`
@@ -42,6 +50,11 @@ type CountryComponent struct {
 	CentralBankID      kernel.EntityID   `json:"central_bank_id"`
 	TreasuryID         kernel.EntityID   `json:"treasury_id"`
 	HouseholdPoolID    kernel.EntityID   `json:"household_pool_id"`
+	RulingCoalition    string            `json:"ruling_coalition,omitempty"`
+	NextElectionTick   kernel.Tick       `json:"next_election_tick,omitempty"`
+	CapitalControlRate float64           `json:"capital_control_rate,omitempty"` // 0.00..0.25 cross-border capital exit levy
+	LobbyInfluence     float64           `json:"lobby_influence,omitempty"`      // -1.0..+1.0 pro-market tilt
+	SanctionRisk       float64           `json:"sanction_risk,omitempty"`        // 0.00..1.00
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.

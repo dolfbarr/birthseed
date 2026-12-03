@@ -154,19 +154,25 @@ type CharacterView struct {
 	OwnedItems          []OwnedItemRow
 }
 
-// CountryRow projects one macro economy row for Tab 4 (World).
+// CountryRow projects one macro economy row for Tab 6 (World).
 type CountryRow struct {
-	CountryID    kernel.EntityID
-	ISO3         string
-	Name         string
-	Currency     kernel.ResourceID
-	Symbol       string
-	GDPGrowth    float64
-	Inflation    float64
-	PolicyRate   float64
-	Unemployment float64
-	FXRate       float64
-	Epoch        int
+	CountryID          kernel.EntityID
+	ISO3               string
+	Name               string
+	Currency           kernel.ResourceID
+	Symbol             string
+	GDPGrowth          float64
+	Inflation          float64
+	PolicyRate         float64
+	Unemployment       float64
+	FXRate             float64
+	Epoch              int
+	RulingCoalition    string
+	CoalitionText      string
+	NextElectionTick   kernel.Tick
+	CapitalControlRate float64
+	IncomeTaxRate      float64
+	CapGainsTaxRate    float64
 }
 
 // CityRow projects one city row for relocation on Tab 6 (World).
@@ -730,18 +736,28 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 		}
 		isoByCountry[cid] = cc.ISO3
 		ccyByCountry[cid] = cc.Currency
+		coalition := cc.RulingCoalition
+		if coalition == "" {
+			coalition = modern.CoalitionCentrist
+		}
 		countries = append(countries, CountryRow{
-			CountryID:    cid,
-			ISO3:         cc.ISO3,
-			Name:         e.RenderTextRef(lang, cEnt.NameRef),
-			Currency:     cc.Currency,
-			Symbol:       e.currencySymbol(cc.Currency),
-			GDPGrowth:    cEnt.BaseStats["modern:stat:gdp_growth"],
-			Inflation:    cEnt.BaseStats["modern:stat:inflation"],
-			PolicyRate:   cEnt.BaseStats["modern:stat:policy_rate"],
-			Unemployment: cEnt.BaseStats["modern:stat:unemployment"],
-			FXRate:       ws.Ledger.FXRates[cc.Currency],
-			Epoch:        ws.CurrencyEpoch[cc.Currency],
+			CountryID:          cid,
+			ISO3:               cc.ISO3,
+			Name:               e.RenderTextRef(lang, cEnt.NameRef),
+			Currency:           cc.Currency,
+			Symbol:             e.currencySymbol(cc.Currency),
+			GDPGrowth:          cEnt.BaseStats["modern:stat:gdp_growth"],
+			Inflation:          cEnt.BaseStats["modern:stat:inflation"],
+			PolicyRate:         cEnt.BaseStats["modern:stat:policy_rate"],
+			Unemployment:       cEnt.BaseStats["modern:stat:unemployment"],
+			FXRate:             ws.Ledger.FXRates[cc.Currency],
+			Epoch:              ws.CurrencyEpoch[cc.Currency],
+			RulingCoalition:    coalition,
+			CoalitionText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.coalition."+coalition, nil)),
+			NextElectionTick:   cc.NextElectionTick,
+			CapitalControlRate: cc.CapitalControlRate,
+			IncomeTaxRate:      cc.IncomeTaxRate,
+			CapGainsTaxRate:    cc.CapGainsTaxRate,
 		})
 	}
 

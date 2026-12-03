@@ -329,3 +329,31 @@ strings:
     text: "Promoted {{.Country}} from SimLOD cohort to full SFC economy"
   modern.delta.simlod:
     text: "SimLOD Promotion"
+  modern.coalition.pro_market:
+    text: "Pro-Market"
+  modern.coalition.centrist:
+    text: "Centrist"
+  modern.coalition.populist:
+    text: "Populist"
+  modern.coalition.state_capitalist:
+    text: "State-Capitalist"
+  modern.chron.election:
+    text: "Election in {{.Country}}: {{.Coalition}} coalition took office"
+  modern.cause.election_cycle:
+    text: "Scheduled 4-year national election cycle"
+  modern.chron.capital_controls:
+    text: "{{.Country}} raised capital controls to {{.Rate}}%"
+  modern.cause.currency_stress:
+    text: "Acute inflationary & FX outflow pressure"
+  modern.chron.lobby_success:
+    text: "Lobbying campaign succeeded in {{.Country}} ({{.Target}})"
+  modern.chron.lobby_failed:
+    text: "Lobbying campaign stalled in {{.Country}}"
+  modern.delta.lobby_budget:
+    text: "Lobby Budget"
+  modern.delta.politics:
+    text: "Policy Regime"
+  modern.odds.business_clout:
+    text: "Owned Business Clout"
+  modern.odds.lobby_budget:
+    text: "Campaign Budget Scale"

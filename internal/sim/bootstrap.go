@@ -18,6 +18,7 @@ import (
 	"worldline/internal/systems/markets"
 	"worldline/internal/systems/opportunities"
 	"worldline/internal/systems/policy"
+	"worldline/internal/systems/politics"
 	"worldline/internal/systems/simlod"
 	"worldline/internal/systems/social"
 	"worldline/packs"
@@ -320,6 +321,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(macroSys)
 	eng.RegisterSystem(simlod.New())
 	eng.RegisterSystem(policySys)
+	eng.RegisterSystem(politics.New())
 	eng.RegisterSystem(marketSys)
 	eng.RegisterSystem(agentSys)
 	eng.RegisterSystem(careerSys)
@@ -335,6 +337,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerBusinessCommands()
 	eng.registerSocialCommands()
 	eng.registerSimLODCommands()
+	eng.registerPoliticsCommands()
 	if err := eng.InitSimLODDefault(); err != nil {
 		return nil, fmt.Errorf("init simlod cohort pool: %w", err)
 	}
