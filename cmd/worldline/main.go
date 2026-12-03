@@ -6,11 +6,16 @@ import (
 	"io"
 	"os"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui"
 )
 
-func run(args []string, out io.Writer) int {
+type tuiLauncher func(m *tui.Model) error
+
+func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	fs := flag.NewFlagSet("worldline", flag.ContinueOnError)
 	fs.SetOutput(out)
 
@@ -18,6 +23,7 @@ func run(args []string, out io.Writer) int {
 	seed := fs.Uint64("seed", 42, "deterministic world seed")
 	cadenceStr := fs.String("cadence", "3m", "turn cadence (1m, 3m, 12m)")
 	lang := fs.String("lang", "en", "display language (en, ru)")
+	ascii := fs.Bool("ascii", false, "render ASCII-only borders and sparklines")
 	headlessTicks := fs.Int64("headless-sim", 0, "run headless simulation for N atomic ticks and print summary")
 	simBatch := fs.Int("sim-batch", 0, "run multi-seed batch simulation across N seeds")
 	batchTicks := fs.Int64("ticks", 120, "ticks per seed when --sim-batch is set")
@@ -42,9 +48,30 @@ func run(args []string, out io.Writer) int {
 		return runHeadless(*seed, *headlessTicks, cadence, *lang, out)
 	}
 
-	_, _ = fmt.Fprintf(out, "worldline %s (seed=%d cadence=%s lang=%s; TUI lands in Commit 8)\n",
-		sim.SimVersion, *seed, cadence.String(), *lang)
+	eng, err := sim.NewModernEngine(*seed, cadence)
+	if err != nil {
+		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
+		return 1
+	}
+	model := tui.NewModel(eng, tui.Options{
+		Lang:        *lang,
+		ASCII:       *ascii,
+		StartOnFork: true,
+		Seed:        *seed,
+	})
+	if launcher == nil {
+		launcher = runBubbleTea
+	}
+	if err := launcher(model); err != nil {
+		_, _ = fmt.Fprintf(out, "tui error: %v\n", err)
+		return 1
+	}
 	return 0
+}
+
+func runBubbleTea(m *tui.Model) error {
+	_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
+	return err
 }
 
 func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang string, out io.Writer) int {
@@ -85,5 +112,5 @@ func runBatch(baseSeed uint64, count int, ticks int64, cadence kernel.TurnCadenc
 }
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout))
+	os.Exit(run(os.Args[1:], os.Stdout, runBubbleTea))
 }

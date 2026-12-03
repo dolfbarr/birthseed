@@ -37,3 +37,85 @@ strings:
     forms:
       one: "{{.Count}} month"
       other: "{{.Count}} months"
+  ui.launch.title:
+    text: "WORLDLINE — Coming-of-Age Launch Dossier"
+  ui.launch.subtitle:
+    text: "Age 18 · Deterministic Global Sandbox"
+  ui.launch.mode_true:
+    text: "True Random Birth (Birth-Weighted Alias Draw)"
+  ui.launch.mode_custom:
+    text: "Custom Sandbox (Choose City & Capital)"
+  ui.launch.city_label:
+    text: "Starting City"
+  ui.launch.hint:
+    text: "[Tab] Mode · [Up/Down] City · [R] Reroll Seed · [L] EN/RU · [Enter] Start"
+  ui.too_small.title:
+    text: "Terminal Viewport Too Small"
+  ui.too_small.body:
+    text: "Resize terminal to at least 100x30 (current {{.W}}x{{.H}})."
+  ui.help.title:
+    text: "WORLDLINE — Controls & Simulation Reference"
+  ui.help.footer:
+    text: "Press [?] or [Esc] to close · Cyrillic ЙЦУКЕН shortcuts supported"
+  ui.preview.title:
+    text: "Action Preview"
+  ui.preview.guaranteed:
+    text: "1. Guaranteed Deltas"
+  ui.preview.odds:
+    text: "2. Transparent Odds Breakdown"
+  ui.preview.outcomes:
+    text: "3. Success / Failure Outcomes"
+  ui.preview.confirm:
+    text: "[Enter] Confirm  [Esc] Cancel"
+  ui.preview.invalid:
+    text: "Action Blocked"
+  ui.preview.deterministic:
+    text: "100% Deterministic"
+  ui.interrupt.title:
+    text: "CRITICAL INTERRUPT (FIFO)"
+  ui.interrupt.locked_banner:
+    text: "OPPORTUNITIES LOCKED — Resolve pending interrupt [!] first"
+  ui.interrupt.choose:
+    text: "[Up/Down] Choose · [Enter] Resolve"
+  ui.desk.opps:
+    text: "Quarterly Opportunities"
+  ui.desk.chronicle:
+    text: "Chronicle Feed"
+  ui.desk.focus:
+    text: "Quarterly Focus"
+  ui.desk.delta:
+    text: "Last Turn"
+  ui.desk.empty_opps:
+    text: "No active deals this quarter. Advance turn [Space] or set Focus: Scout Deals."
+  ui.markets.equities:
+    text: "Sector Equities (24-Tick Sparkline)"
+  ui.markets.bonds:
+    text: "Sovereign Bonds & Active Debt"
+  ui.markets.hint:
+    text: "[Up/Down] Select · [B] Buy 1 · [S] Sell 1 · [O] Buy Bond"
+  ui.career.profile:
+    text: "Character Profile & Tax Residency"
+  ui.career.jobs:
+    text: "Career Roles (Apply -> Odds Preview)"
+  ui.career.items:
+    text: "Durable Items & Gear"
+  ui.career.hint:
+    text: "[Up/Down] Role · [Enter] Apply · [S] Lifestyle · [B] Buy Laptop"
+  ui.career.unemployed:
+    text: "Unemployed (Bootstrap via Opportunities or Apply below)"
+  ui.world.macro:
+    text: "Global Macro & Currencies (6 Economies)"
+  ui.world.cities:
+    text: "Cities (Relocate -> Exit Tax Preview)"
+  ui.world.timelines:
+    text: "Branching Timelines"
+  ui.world.hint:
+    text: "[Up/Down] City · [R] Relocate · [K] Fork Timeline · [Tab] Switch Branch"
+  ui.footer.hints:
+    text: "[Space] Step · [1-4] Tabs · [C] Cadence · [F] Focus · [L] EN/RU · [?] Help · [Q] Quit"
+  ui.status.bankrupt:
+    text: "BANKRUPT"
+  ui.status.burnout:
+    text: "BURNOUT"
+  ui.status.deceased:
+    text: "DECEASED"

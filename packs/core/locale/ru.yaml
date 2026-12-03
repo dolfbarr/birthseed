@@ -39,3 +39,85 @@ strings:
       few: "{{.Count}} месяца"
       many: "{{.Count}} месяцев"
       other: "{{.Count}} месяца"
+  ui.launch.title:
+    text: "WORLDLINE — Стартовое досье (18 лет)"
+  ui.launch.subtitle:
+    text: "Возраст 18 · Детерминированная песочница"
+  ui.launch.mode_true:
+    text: "Режим 1-из-8B (взвешенно по рождаемости)"
+  ui.launch.mode_custom:
+    text: "Свободная песочница (выбор города и капитала)"
+  ui.launch.city_label:
+    text: "Стартовый город"
+  ui.launch.hint:
+    text: "[Tab] Режим · [↑/↓] Город · [R/К] Новый сид · [L/Д] EN/RU · [Enter] Старт"
+  ui.too_small.title:
+    text: "Окно терминала слишком мало"
+  ui.too_small.body:
+    text: "Увеличьте размер минимум до 100x30 (сейчас {{.W}}x{{.H}})."
+  ui.help.title:
+    text: "WORLDLINE — Управление и справка"
+  ui.help.footer:
+    text: "Нажмите [?] или [Esc] для закрытия · Горячие клавиши ЙЦУКЕН работают"
+  ui.preview.title:
+    text: "Предпросмотр действия"
+  ui.preview.guaranteed:
+    text: "1. Гарантированные изменения"
+  ui.preview.odds:
+    text: "2. Прозрачный расчёт шансов"
+  ui.preview.outcomes:
+    text: "3. Исход (успех / неудача)"
+  ui.preview.confirm:
+    text: "[Enter] Подтвердить  [Esc] Отмена"
+  ui.preview.invalid:
+    text: "Действие недоступно"
+  ui.preview.deterministic:
+    text: "100% детерминированно"
+  ui.interrupt.title:
+    text: "КРИТИЧЕСКОЕ СОБЫТИЕ (FIFO)"
+  ui.interrupt.locked_banner:
+    text: "ВОЗМОЖНОСТИ ЗАБЛОКИРОВАНЫ — Сначала решите событие [!]"
+  ui.interrupt.choose:
+    text: "[↑/↓] Выбор · [Enter] Принять"
+  ui.desk.opps:
+    text: "Возможности квартала"
+  ui.desk.chronicle:
+    text: "Лента хроники"
+  ui.desk.focus:
+    text: "Фокус квартала"
+  ui.desk.delta:
+    text: "Прошлый ход"
+  ui.desk.empty_opps:
+    text: "Нет активных сделок. Прокрутите ход [Space] или выберите фокус «Поиск сделок»."
+  ui.markets.equities:
+    text: "Секторальные акции (график 24 мес.)"
+  ui.markets.bonds:
+    text: "Гособлигации и активные долги"
+  ui.markets.hint:
+    text: "[↑/↓] Выбор · [B/И] Купить 1 · [S/Ы] Продать 1 · [O/Щ] Облигация"
+  ui.career.profile:
+    text: "Профиль и налоговое резидентство"
+  ui.career.jobs:
+    text: "Вакансии (Enter -> расчёт шансов)"
+  ui.career.items:
+    text: "Имущество и снаряжение"
+  ui.career.hint:
+    text: "[↑/↓] Роль · [Enter] Отклик · [S/Ы] Уровень жизни · [B/И] Купить ноутбук"
+  ui.career.unemployed:
+    text: "Безработный (старт через Возможности или отклик ниже)"
+  ui.world.macro:
+    text: "Макроэкономика и валюты (6 стран)"
+  ui.world.cities:
+    text: "Города (Переезд -> проверка Exit Tax)"
+  ui.world.timelines:
+    text: "Ветвление таймлайнов"
+  ui.world.hint:
+    text: "[↑/↓] Город · [R/К] Переезд · [K/Л] Форк ветки · [Tab] Переключить ветку"
+  ui.footer.hints:
+    text: "[Space] Ход · [1-4] Вкладки · [C/С] Шаг · [F/А] Фокус · [L/Д] EN/RU · [?] Справка · [Q/Й] Выход"
+  ui.status.bankrupt:
+    text: "БАНКРОТ"
+  ui.status.burnout:
+    text: "ВЫГОРАНИЕ"
+  ui.status.deceased:
+    text: "УМЕР"
