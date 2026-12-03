@@ -134,7 +134,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			return err
 		}
 		if pid == ws.ActiveActorID {
-			s.applyFocus(ws.Focus, ent, &career, hasCareer, pc.AgeYears)
+			s.applyFocus(ws.Focus, ent, &career, hasCareer, pc)
 		}
 
 		if !hasCareer || career.EmployerID == 0 || career.MonthlySalary <= 0 {
@@ -240,11 +240,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return nil
 }
 
-func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *modern.CareerComponent, hasCareer bool, ageYears int) {
+func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *modern.CareerComponent, hasCareer bool, pc modern.PersonComponent) {
+	eduMult := modern.EduRateMult(pc.Innate, pc.CongenitalTraits)
+	eduCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
+	socMult := modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)
+	socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
+
 	switch focus {
 	case kernel.FocusGrindCareer:
-		if ageYears < 18 {
-			ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+0.25, 0, 100)
+		if pc.AgeYears < 18 {
+			curEdu := ent.BaseStats[statEducation]
+			gain := modern.ApplySoftCapGain(curEdu, 0.25, eduMult, eduCap)
+			ent.BaseStats[statEducation] = clamp(curEdu+gain, 0, 100)
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)
 			return
 		}
@@ -253,14 +260,21 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 		}
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.9, 0, 100)
 	case kernel.FocusUpskill:
-		gain := 0.75
-		if ageYears < 18 {
-			gain = 0.35 // UNESCO/OECD calibrated so schooling + study matures across adolescence instead of capping at age 10
+		baseGain := 0.75
+		if pc.AgeYears < 18 {
+			baseGain = 0.35 // UNESCO/OECD calibrated so schooling + study matures across adolescence instead of capping at age 10
 		}
-		ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+gain, 0, 100)
+		curEdu := ent.BaseStats[statEducation]
+		gain := modern.ApplySoftCapGain(curEdu, baseGain, eduMult, eduCap)
+		ent.BaseStats[statEducation] = clamp(curEdu+gain, 0, 100)
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.4, 0, 100)
 	case kernel.FocusNetwork:
-		ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]+0.60, -100, 100)
+		curRep := ent.BaseStats[statReputation]
+		gain := 0.60 * socMult
+		if curRep >= 0 {
+			gain = modern.ApplySoftCapGain(curRep, 0.60, socMult, socCap)
+		}
+		ent.BaseStats[statReputation] = clamp(curRep+gain, -100, 100)
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)
 	case kernel.FocusScoutDeals:
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)

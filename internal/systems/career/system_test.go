@@ -214,3 +214,47 @@ func TestCareerSeniorityRaiseDecayAndRoleCeiling(t *testing.T) {
 		t.Fatalf("expected BLS 1.65x role ceiling 1,650,000 by Year 25, got %d", salYr25)
 	}
 }
+
+func TestCareerSoftCapStudyAndNetworkingDiminishingReturns(t *testing.T) {
+	t.Parallel()
+
+	runFocus := func(inn modern.InnateAttributes, cong []string, focus kernel.FocusMode, startStat float64, stat kernel.StatID, months int) float64 {
+		reg := kernel.NewComponentRegistry()
+		_ = modern.RegisterAll(reg)
+		ws := kernel.NewWorldState(23, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+			{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		}, 1, 2, 3)
+		us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+		_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd"})
+		p := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+			"core:stat:health": 90, "core:stat:stress": 10, stat: startStat,
+		}})
+		ws.ActiveActorID = p.ID
+		ws.Focus = focus
+		_ = kernel.SetComponent(p, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 24, ResidenceCountryID: us.ID, Innate: inn, CongenitalTraits: cong,
+		})
+		_ = kernel.SetComponent(p, reg, modern.CompCareer, modern.CareerComponent{})
+		sys := career.New()
+		ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+		for m := 0; m < months; m++ {
+			if err := sys.Tick(ctx); err != nil {
+				t.Fatalf("tick %d: %v", m, err)
+			}
+			ws.Clock.Tick++
+		}
+		return p.BaseStats[stat]
+	}
+
+	lowEdu := runFocus(modern.InnateAttributes{Intellect: 5}, []string{modern.CongSlowLearner}, kernel.FocusUpskill, 50, "core:stat:education", 24)
+	highEdu := runFocus(modern.InnateAttributes{Intellect: 17}, []string{modern.CongProdigy}, kernel.FocusUpskill, 50, "core:stat:education", 24)
+	if lowEdu <= 50 || lowEdu >= highEdu-10 {
+		t.Fatalf("expected low INT to still progress past SoftCap 46 (>50) yet trail high INT by >10 pts, got low=%.2f high=%.2f", lowEdu, highEdu)
+	}
+
+	lowRep := runFocus(modern.InnateAttributes{Charisma: 5}, []string{modern.CongSociallyAwkward}, kernel.FocusNetwork, 50, "core:stat:reputation", 24)
+	highRep := runFocus(modern.InnateAttributes{Charisma: 17}, []string{modern.CongCharming}, kernel.FocusNetwork, 50, "core:stat:reputation", 24)
+	if lowRep <= 50 || lowRep >= highRep-8 {
+		t.Fatalf("expected low CHA to progress slowly past SoftCap 46 yet trail high CHA by >8 pts, got low=%.2f high=%.2f", lowRep, highRep)
+	}
+}

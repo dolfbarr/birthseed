@@ -41,7 +41,8 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 	}
 	pc1, _, _ := kernel.GetComponent[modern.PersonComponent](e1.State.Entities.Get(e1.State.ActiveActorID), e1.Components, modern.CompPerson)
 	pc2, _, _ := kernel.GetComponent[modern.PersonComponent](e2.State.Entities.Get(e2.State.ActiveActorID), e2.Components, modern.CompPerson)
-	if pc1.ResidenceCityID != pc2.ResidenceCityID || pc1.Mode != modern.LaunchModeRandomBirth || pc1.BandwidthCap != 100 {
+	if pc1.ResidenceCityID != pc2.ResidenceCityID || pc1.Mode != modern.LaunchModeRandomBirth ||
+		pc1.BandwidthCap != pc2.BandwidthCap || pc1.BandwidthCap < 80 || pc1.BandwidthCap > 115 || pc1.Innate != pc2.Innate {
 		t.Fatalf("random_birth launch mismatch: %+v vs %+v", pc1, pc2)
 	}
 

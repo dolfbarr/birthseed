@@ -22,6 +22,8 @@ storylets:
         education_delta: 0
         reputation_delta: -1
         credit_delta: 0
+        trait_affinity: ["content", "cautious", "relaxed"]
+        trait_conflict: ["ambitious"]
       - id: "push_through"
         label_key: "modern.story.insomnia.choice_push"
         cost_usd: 0
@@ -31,6 +33,8 @@ storylets:
         education_delta: 0
         reputation_delta: 2
         credit_delta: 0
+        trait_affinity: ["ambitious", "diligent"]
+        trait_conflict: ["relaxed", "content"]
   - id: "stress_overwork_crisis"
     title_key: "modern.story.overwork.title"
     body_key: "modern.story.overwork.body"
@@ -54,6 +58,8 @@ storylets:
         education_delta: 0
         reputation_delta: -2
         credit_delta: 0
+        trait_affinity: ["content", "cautious"]
+        trait_conflict: ["ambitious"]
       - id: "medical_retreat"
         label_key: "modern.story.overwork.choice_retreat"
         cost_usd: 120000
@@ -86,6 +92,8 @@ storylets:
         education_delta: 0
         reputation_delta: -2
         credit_delta: 0
+        trait_affinity: ["content", "relaxed"]
+        trait_conflict: ["ambitious"]
       - id: "clinic_retreat"
         label_key: "modern.story.burnout.choice_clinic"
         cost_usd: 150000
@@ -251,6 +259,8 @@ storylets:
         education_delta: 6
         reputation_delta: 2
         credit_delta: 0
+        trait_affinity: ["curious"]
+        grant_trait: "curious"
       - id: "outdoor_play"
         label_key: "modern.story.child_curiosity.choice_play"
         cost_usd: 0
@@ -260,6 +270,8 @@ storylets:
         education_delta: 2
         reputation_delta: 3
         credit_delta: 0
+        trait_affinity: ["gregarious"]
+        grant_trait: "gregarious"
   - id: "child_talent"
     title_key: "modern.story.child_talent.title"
     body_key: "modern.story.child_talent.body"
@@ -283,6 +295,8 @@ storylets:
         education_delta: 7
         reputation_delta: 2
         credit_delta: 0
+        trait_affinity: ["curious", "diligent"]
+        grant_trait: "diligent"
       - id: "sports_team"
         label_key: "modern.story.child_talent.choice_sports"
         cost_usd: 0
@@ -292,6 +306,8 @@ storylets:
         education_delta: 1
         reputation_delta: 5
         credit_delta: 0
+        trait_affinity: ["gregarious", "risk_taker"]
+        grant_trait: "risk_taker"
   - id: "school_friendship"
     title_key: "modern.story.school_friendship.title"
     body_key: "modern.story.school_friendship.body"
@@ -315,6 +331,9 @@ storylets:
         education_delta: 2
         reputation_delta: 7
         credit_delta: 0
+        trait_affinity: ["empathetic"]
+        trait_conflict: ["calculating"]
+        grant_trait: "empathetic"
       - id: "solo_study"
         label_key: "modern.story.school_friendship.choice_solo"
         cost_usd: 0
@@ -324,6 +343,9 @@ storylets:
         education_delta: 6
         reputation_delta: 0
         credit_delta: 0
+        trait_affinity: ["ambitious", "diligent"]
+        trait_conflict: ["empathetic"]
+        grant_trait: "calculating"
   - id: "teen_project"
     title_key: "modern.story.teen_project.title"
     body_key: "modern.story.teen_project.body"
@@ -347,6 +369,9 @@ storylets:
         education_delta: 6
         reputation_delta: 5
         credit_delta: 0
+        trait_affinity: ["ambitious", "risk_taker"]
+        trait_conflict: ["relaxed"]
+        grant_trait: "ambitious"
       - id: "hang_out"
         label_key: "modern.story.teen_project.choice_friends"
         cost_usd: 0
@@ -356,6 +381,9 @@ storylets:
         education_delta: 1
         reputation_delta: 4
         credit_delta: 0
+        trait_affinity: ["gregarious", "relaxed"]
+        trait_conflict: ["ambitious"]
+        grant_trait: "relaxed"
   - id: "teen_exam_prep"
     title_key: "modern.story.teen_exams.title"
     body_key: "modern.story.teen_exams.body"
@@ -379,6 +407,8 @@ storylets:
         education_delta: 5
         reputation_delta: 2
         credit_delta: 0
+        trait_affinity: ["cautious", "content"]
+        grant_trait: "cautious"
       - id: "intensive_prep"
         label_key: "modern.story.teen_exams.choice_intensive"
         cost_usd: 0
@@ -388,6 +418,9 @@ storylets:
         education_delta: 9
         reputation_delta: 3
         credit_delta: 0
+        trait_affinity: ["diligent", "ambitious"]
+        trait_conflict: ["relaxed"]
+        grant_trait: "diligent"
   - id: "young_adult_crossroads"
     title_key: "modern.story.young_adult.title"
     body_key: "modern.story.young_adult.body"
@@ -411,6 +444,8 @@ storylets:
         education_delta: 2
         reputation_delta: 2
         credit_delta: 0
+        trait_affinity: ["content", "cautious", "relaxed"]
+        trait_conflict: ["ambitious"]
       - id: "stretch_role"
         label_key: "modern.story.young_adult.choice_stretch"
         cost_usd: 0
@@ -420,6 +455,8 @@ storylets:
         education_delta: 4
         reputation_delta: 6
         credit_delta: 0
+        trait_affinity: ["ambitious", "risk_taker"]
+        trait_conflict: ["cautious", "content"]
   - id: "personal_relationship_spark"
     title_key: "modern.story.connection.title"
     body_key: "modern.story.connection.body"
@@ -443,6 +480,8 @@ storylets:
         education_delta: 0
         reputation_delta: 7
         credit_delta: 0
+        trait_affinity: ["empathetic", "gregarious"]
+        trait_conflict: ["introverted"]
       - id: "stay_independent"
         label_key: "modern.story.connection.choice_solo"
         cost_usd: 0
@@ -452,6 +491,8 @@ storylets:
         education_delta: 4
         reputation_delta: 1
         credit_delta: 0
+        trait_affinity: ["introverted", "practical"]
+        trait_conflict: ["gregarious"]
   - id: "midlife_reflection"
     title_key: "modern.story.midlife.title"
     body_key: "modern.story.midlife.body"
@@ -475,6 +516,8 @@ storylets:
         education_delta: 1
         reputation_delta: 8
         credit_delta: 0
+        trait_affinity: ["empathetic", "gregarious"]
+        trait_conflict: ["calculating"]
       - id: "reinvent_skills"
         label_key: "modern.story.midlife.choice_reinvent"
         cost_usd: 0
@@ -484,6 +527,8 @@ storylets:
         education_delta: 8
         reputation_delta: 2
         credit_delta: 0
+        trait_affinity: ["curious", "ambitious"]
+        trait_conflict: ["content"]
   - id: "community_recognition"
     title_key: "modern.story.recognition.title"
     body_key: "modern.story.recognition.body"
@@ -530,6 +575,7 @@ storylets:
         education_delta: 0
         reputation_delta: 2
         credit_delta: 0
+        trait_affinity: ["content", "introverted"]
       - id: "write_memoirs"
         label_key: "modern.story.elder.choice_memoirs"
         cost_usd: 0
@@ -539,3 +585,4 @@ storylets:
         education_delta: 3
         reputation_delta: 9
         credit_delta: 0
+        trait_affinity: ["curious", "empathetic"]

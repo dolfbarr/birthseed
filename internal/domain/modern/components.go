@@ -137,43 +137,46 @@ const (
 
 // PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
 type PersonComponent struct {
-	FullNameEN            string          `json:"full_name_en,omitempty"`
-	FullNameRU            string          `json:"full_name_ru,omitempty"`
-	NationalityEN         string          `json:"nationality_en,omitempty"`
-	NationalityRU         string          `json:"nationality_ru,omitempty"`
-	BirthCityID           kernel.EntityID `json:"birth_city_id,omitempty"`
-	BirthTick             kernel.Tick     `json:"birth_tick"`
-	AgeYears              int             `json:"age_years"`
-	CitizenshipCountryID  kernel.EntityID `json:"citizenship_country_id"`
-	ResidenceCountryID    kernel.EntityID `json:"residence_country_id"`
-	ResidenceCityID       kernel.EntityID `json:"residence_city_id"`
-	ResidencyMonths       int             `json:"residency_months"`
-	TaxResidencyCountryID kernel.EntityID `json:"tax_residency_country_id"`
-	LifestyleTier         string          `json:"lifestyle_tier"` // "frugal", "modest", "comfortable", "luxury"
-	BandwidthCap          int             `json:"bandwidth_cap"`  // default 100
-	BandwidthUsed         int             `json:"bandwidth_used"`
-	StrainLevel           int             `json:"strain_level"`
-	ChronicBurnout        bool            `json:"chronic_burnout,omitempty"`
-	BankruptUntilTick     kernel.Tick     `json:"bankrupt_until_tick"`
-	MortgageLockUntilTick kernel.Tick     `json:"mortgage_lock_until_tick"`
-	Mode                  string          `json:"mode"` // "random_birth", "custom_birth"
-	StartingWealthTier    string          `json:"starting_wealth_tier,omitempty"`
-	AuditCount            int             `json:"audit_count,omitempty"`
-	Retired               bool            `json:"retired,omitempty"`
-	AutoPilotGuardrails   bool            `json:"auto_pilot_guardrails,omitempty"`
-	IsPeer                bool            `json:"is_peer,omitempty"`
-	LastMilestoneAge      int             `json:"last_milestone_age,omitempty"`
-	BioAgeOffsetYears     float64         `json:"bio_age_offset_years,omitempty"`
-	ComplianceRisk        float64         `json:"compliance_risk,omitempty"` // 0..100
-	OffshoreBalanceUSD    kernel.Amount   `json:"offshore_balance_usd,omitempty"`
-	OffshoreJurisdiction  string          `json:"offshore_jurisdiction,omitempty"` // "CHE", "SGP", "CYM"
-	LegalStatus           string          `json:"legal_status,omitempty"`          // clean, under_audit, indicted, incarcerated
-	IncarceratedUntilTick kernel.Tick     `json:"incarcerated_until_tick,omitempty"`
-	FineOwedUSD           kernel.Amount   `json:"fine_owed_usd,omitempty"`
-	LegalDefenseTier      int             `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
-	DeathCauseKey         string          `json:"death_cause_key,omitempty"`
-	Traits                []string        `json:"traits,omitempty"`
-	JournalHistory        []JournalPoint  `json:"journal_history,omitempty"`
+	FullNameEN            string           `json:"full_name_en,omitempty"`
+	FullNameRU            string           `json:"full_name_ru,omitempty"`
+	NationalityEN         string           `json:"nationality_en,omitempty"`
+	NationalityRU         string           `json:"nationality_ru,omitempty"`
+	BirthCityID           kernel.EntityID  `json:"birth_city_id,omitempty"`
+	BirthTick             kernel.Tick      `json:"birth_tick"`
+	AgeYears              int              `json:"age_years"`
+	CitizenshipCountryID  kernel.EntityID  `json:"citizenship_country_id"`
+	ResidenceCountryID    kernel.EntityID  `json:"residence_country_id"`
+	ResidenceCityID       kernel.EntityID  `json:"residence_city_id"`
+	ResidencyMonths       int              `json:"residency_months"`
+	TaxResidencyCountryID kernel.EntityID  `json:"tax_residency_country_id"`
+	LifestyleTier         string           `json:"lifestyle_tier"` // "frugal", "modest", "comfortable", "luxury"
+	BandwidthCap          int              `json:"bandwidth_cap"`  // default 100
+	BandwidthUsed         int              `json:"bandwidth_used"`
+	StrainLevel           int              `json:"strain_level"`
+	ChronicBurnout        bool             `json:"chronic_burnout,omitempty"`
+	BankruptUntilTick     kernel.Tick      `json:"bankrupt_until_tick"`
+	MortgageLockUntilTick kernel.Tick      `json:"mortgage_lock_until_tick"`
+	Mode                  string           `json:"mode"` // "random_birth", "custom_birth"
+	StartingWealthTier    string           `json:"starting_wealth_tier,omitempty"`
+	AuditCount            int              `json:"audit_count,omitempty"`
+	Retired               bool             `json:"retired,omitempty"`
+	AutoPilotGuardrails   bool             `json:"auto_pilot_guardrails,omitempty"`
+	IsPeer                bool             `json:"is_peer,omitempty"`
+	LastMilestoneAge      int              `json:"last_milestone_age,omitempty"`
+	BioAgeOffsetYears     float64          `json:"bio_age_offset_years,omitempty"`
+	ComplianceRisk        float64          `json:"compliance_risk,omitempty"` // 0..100
+	OffshoreBalanceUSD    kernel.Amount    `json:"offshore_balance_usd,omitempty"`
+	OffshoreJurisdiction  string           `json:"offshore_jurisdiction,omitempty"` // "CHE", "SGP", "CYM"
+	LegalStatus           string           `json:"legal_status,omitempty"`          // clean, under_audit, indicted, incarcerated
+	IncarceratedUntilTick kernel.Tick      `json:"incarcerated_until_tick,omitempty"`
+	FineOwedUSD           kernel.Amount    `json:"fine_owed_usd,omitempty"`
+	LegalDefenseTier      int              `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
+	DeathCauseKey         string           `json:"death_cause_key,omitempty"`
+	Innate                InnateAttributes `json:"innate,omitempty"`
+	CongenitalTraits      []string         `json:"congenital_traits,omitempty"`
+	RevealedCongenital    []string         `json:"revealed_congenital,omitempty"`
+	Traits                []string         `json:"traits,omitempty"`
+	JournalHistory        []JournalPoint   `json:"journal_history,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, salary, and tenure.

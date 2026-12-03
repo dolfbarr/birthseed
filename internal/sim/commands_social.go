@@ -234,6 +234,7 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 			}
 		}
 		spIdent := statsdb.GenerateIdentity(kernel.SplitRNG(ws.Seed, "spouse_name", p.ActorID, ws.Clock.Tick), spISO)
+		spApt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "spouse_aptitude", p.ActorID, ws.Clock.Tick))
 		sp := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: "modern:person:spouse",
@@ -260,7 +261,10 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 			ResidenceCityID:       p.CityID,
 			TaxResidencyCountryID: p.CtryID,
 			LifestyleTier:         modern.LifestyleModest,
-			BandwidthCap:          100,
+			BandwidthCap:          modern.PersonalBandwidthCap(spApt.Innate, spApt.CongenitalTraits),
+			Innate:                spApt.Innate,
+			CongenitalTraits:      spApt.CongenitalTraits,
+			RevealedCongenital:    slices.Clone(spApt.CongenitalTraits),
 			Traits:                []string{"loyal"},
 		})
 		spouseID = sp.ID
@@ -422,6 +426,28 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		}
 	}
 	chIdent := statsdb.GenerateIdentity(kernel.SplitRNG(ws.Seed, "child_name", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)), childISO)
+	var parentAInnate modern.InnateAttributes
+	var parentACong []string
+	if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
+		if apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); hasA {
+			parentAInnate = apc.Innate
+			parentACong = apc.CongenitalTraits
+		}
+	}
+	parentBInnate := modern.DefaultInnateAttributes()
+	var parentBCong []string
+	if spouses := ws.Graph.Outgoing(p.ActorID, kernel.RelSpouse); len(spouses) > 0 {
+		if spEnt := ws.Entities.Get(spouses[0].OtherEnd(p.ActorID)); spEnt != nil {
+			if spc, hasB, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); hasB {
+				parentBInnate = spc.Innate
+				parentBCong = spc.CongenitalTraits
+			}
+		}
+	}
+	chApt := statsdb.InheritBirthAptitude(
+		kernel.SplitRNG(ws.Seed, "child_aptitude", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)),
+		parentAInnate, parentBInnate, parentACong, parentBCong,
+	)
 	child := ws.Entities.Add(kernel.Entity{
 		Kind:  kernel.KindPerson,
 		DefID: "modern:person:child",
@@ -448,7 +474,10 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		ResidenceCityID:       p.CityID,
 		TaxResidencyCountryID: p.CountryID,
 		LifestyleTier:         modern.LifestyleModest,
-		BandwidthCap:          100,
+		BandwidthCap:          modern.PersonalBandwidthCap(chApt.Innate, chApt.CongenitalTraits),
+		Innate:                chApt.Innate,
+		CongenitalTraits:      chApt.CongenitalTraits,
+		RevealedCongenital:    chApt.RevealedCongenital,
 		Traits:                []string{"curious"},
 	}); err != nil {
 		return err

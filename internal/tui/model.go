@@ -771,7 +771,7 @@ func (m *Model) confirmPendingPreview() tea.Cmd {
 		if m.ActivePreview.Valid {
 			cmdCopy := *m.PendingCmd
 			cmdType := cmdCopy.Type
-			dur := decisionDurationMonths(cmdType)
+			dur := decisionDurationMonths(cmdType) + m.Engine.EstimateCommandExtraMonths(cmdCopy)
 			if dur > 0 {
 				m.QueueSeq++
 				m.DecisionQueue = append(m.DecisionQueue, QueuedDecision{

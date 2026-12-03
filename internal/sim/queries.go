@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"slices"
@@ -201,49 +202,56 @@ type ItemsView struct {
 
 // CharacterView projects the Character Profile Frame, Budget, Career, Journal History, and Items.
 type CharacterView struct {
-	FullName              string
-	Nationality           string
-	BirthCityName         string
-	ResidenceCityName     string
-	ResidenceCountryName  string
-	BackgroundText        string
-	LifeStage             string
-	LifeStageText         string
-	AgeYears              int
-	TraitsText            []string
-	Education             float64
-	Reputation            float64
-	CreditScore           float64
-	LifestyleTier         string
-	LifestyleText         string
-	ResidencyMonths       int
-	ResidencyText         string
-	TaxResidencyCountry   string
-	BankruptUntilTick     kernel.Tick
-	LegalStatus           string
-	LegalStatusText       string
-	ComplianceRisk        float64
-	OffshoreBalanceUSD    kernel.Amount
-	OffshoreJurisdiction  string
-	LegalDefenseTier      int
-	IncarceratedUntilTick kernel.Tick
-	BioAgeOffsetYears     float64
-	CashLocal             kernel.Amount
-	CashSymbol            string
-	MonthlyIncomeLocal    kernel.Amount
-	MonthlyTaxLocal       kernel.Amount
-	MonthlyRentLocal      kernel.Amount
-	MonthlyLivingLocal    kernel.Amount
-	Employed              bool
-	EmployerName          string
-	RoleName              string
-	RemoteTierText        string
-	SalaryText            string
-	TenureMonths          int
-	TenureText            string
-	Careers               []CareerOptionRow
-	OwnedItems            []OwnedItemRow
-	JournalHistory        []modern.JournalPoint
+	FullName               string
+	Nationality            string
+	BirthCityName          string
+	ResidenceCityName      string
+	ResidenceCountryName   string
+	BackgroundText         string
+	LifeStage              string
+	LifeStageText          string
+	AgeYears               int
+	TraitsText             []string
+	RevealedCongenitalText []string
+	EduSoftCap             float64
+	AboveEduSoftCap        bool
+	SocialSoftCap          float64
+	AboveSocialSoftCap     bool
+	Innate                 modern.InnateAttributes
+	IsSandbox              bool
+	Education              float64
+	Reputation             float64
+	CreditScore            float64
+	LifestyleTier          string
+	LifestyleText          string
+	ResidencyMonths        int
+	ResidencyText          string
+	TaxResidencyCountry    string
+	BankruptUntilTick      kernel.Tick
+	LegalStatus            string
+	LegalStatusText        string
+	ComplianceRisk         float64
+	OffshoreBalanceUSD     kernel.Amount
+	OffshoreJurisdiction   string
+	LegalDefenseTier       int
+	IncarceratedUntilTick  kernel.Tick
+	BioAgeOffsetYears      float64
+	CashLocal              kernel.Amount
+	CashSymbol             string
+	MonthlyIncomeLocal     kernel.Amount
+	MonthlyTaxLocal        kernel.Amount
+	MonthlyRentLocal       kernel.Amount
+	MonthlyLivingLocal     kernel.Amount
+	Employed               bool
+	EmployerName           string
+	RoleName               string
+	RemoteTierText         string
+	SalaryText             string
+	TenureMonths           int
+	TenureText             string
+	Careers                []CareerOptionRow
+	OwnedItems             []OwnedItemRow
+	JournalHistory         []modern.JournalPoint
 }
 
 // CountryRow projects one macro economy row for Tab 6 (World).
@@ -1126,11 +1134,25 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 		}
 		parts = append(parts, fmt.Sprintf("%s %+.0f", name, val))
 	}
+	stressDelta := ch.StressDelta
+	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
+			stressDelta += modern.TraitStressDelta(pc.Traits, ch.TraitAffinity, ch.TraitConflict)
+		}
+	}
 	addDelta(ch.HealthDelta, "Health", "Здоровье")
-	addDelta(ch.StressDelta, "Stress", "Стресс")
+	addDelta(stressDelta, "Stress", "Стресс")
 	addDelta(ch.EducationDelta, "Education", "Образование")
 	addDelta(ch.ReputationDelta, "Reputation", "Репутация")
 	addDelta(ch.CreditDelta, "Credit", "Кредит")
+	if ch.GrantTrait != "" {
+		traitName := e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+ch.GrantTrait, nil))
+		if ru {
+			parts = append(parts, "Черта: "+traitName)
+		} else {
+			parts = append(parts, "Trait: "+traitName)
+		}
+	}
 	if len(parts) == 0 {
 		if ru {
 			return "Без изменений параметров"
@@ -1288,6 +1310,19 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			for _, tr := range pc.Traits {
 				v.TraitsText = append(v.TraitsText, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+tr, nil)))
+			}
+			v.IsSandbox = pc.Mode == modern.LaunchModeCustomBirth
+			v.Innate = pc.Innate.Normalized()
+			v.EduSoftCap = modern.SoftCapFor(v.Innate.Intellect)
+			v.AboveEduSoftCap = actor.BaseStats["core:stat:education"] > v.EduSoftCap
+			v.SocialSoftCap = modern.SoftCapFor(v.Innate.Charisma)
+			v.AboveSocialSoftCap = actor.BaseStats["core:stat:reputation"] > v.SocialSoftCap
+			congList := pc.RevealedCongenital
+			if v.IsSandbox {
+				congList = pc.CongenitalTraits
+			}
+			for _, ctr := range congList {
+				v.RevealedCongenitalText = append(v.RevealedCongenitalText, e.RenderTextRef(lang, kernel.NewTextRef("modern.congenital."+ctr, nil)))
 			}
 			bgKey := pc.StartingWealthTier
 			if bgKey == "" {
@@ -1675,4 +1710,29 @@ func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity, sym 
 			{ID: "pass", Label: pick("Pass & Rest", "Отказаться"), Summary: pick("Keep cash and recharge (-3 Stress)", "Сохранить деньги и отдохнуть (-3 стресса)")},
 		}
 	}
+}
+
+// EstimateCommandExtraMonths returns additional preparation months (0..2) when an action pushes
+// beyond the active character's natural aptitude soft cap (e.g. applying for an over-cap career role).
+func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
+	if cmd.Type != CmdApplyJob || e.Bundle == nil {
+		return 0
+	}
+	var p ApplyJobPayload
+	if err := json.Unmarshal(cmd.Payload, &p); err != nil {
+		return 0
+	}
+	cdef, ok := e.Bundle.Careers[p.CareerDefID]
+	if !ok {
+		return 0
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil {
+		return 0
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !ok {
+		return 0
+	}
+	return modern.OverCapExtraMonths(cdef.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect))
 }

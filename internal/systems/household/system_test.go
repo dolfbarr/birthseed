@@ -259,3 +259,100 @@ func TestHouseholdDeathCauseAttribution(t *testing.T) {
 		t.Fatalf("expected chronicle death entry to record cause ref, got %+v", ctx.NewChronicle)
 	}
 }
+
+func TestHouseholdSoftCapSchoolingAndChildhoodTalentDiscovery(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(77, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 100_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0,
+	})
+
+	// Prodigy child starts with 2 latent congenital traits (prodigy, lucky), unrevealed at birth.
+	prodigy := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 95, "core:stat:stress": 5, "core:stat:education": 0,
+	}})
+	ws.ActiveActorID = prodigy.ID
+	_ = kernel.SetComponent(prodigy, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:           0,
+		BirthTick:          0,
+		ResidenceCountryID: country.ID,
+		ResidenceCityID:    city.ID,
+		LifestyleTier:      modern.LifestyleModest,
+		Innate:             modern.InnateAttributes{Intellect: 17, Physique: 10, Charisma: 10, Willpower: 12, Luck: 14},
+		CongenitalTraits:   []string{modern.CongProdigy, modern.CongLucky},
+		RevealedCongenital: nil,
+	})
+
+	// Deliberate learner peer with INT=5 and slow_learner.
+	slow := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 95, "core:stat:stress": 5, "core:stat:education": 0,
+	}})
+	_ = kernel.SetComponent(slow, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:           0,
+		BirthTick:          0,
+		ResidenceCountryID: country.ID,
+		ResidenceCityID:    city.ID,
+		LifestyleTier:      modern.LifestyleModest,
+		Innate:             modern.InnateAttributes{Intellect: 5, Physique: 10, Charisma: 10, Willpower: 10, Luck: 10},
+		CongenitalTraits:   []string{modern.CongSlowLearner},
+	})
+
+	sys := household.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Age 0..4 (ticks 0..59): latent traits must stay hidden (Fog of Birth).
+	for tick := 0; tick < 60; tick++ {
+		ws.Clock.Tick = kernel.Tick(tick)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+	}
+	pcAge4, _, _ := kernel.GetComponent[modern.PersonComponent](prodigy, reg, modern.CompPerson)
+	if len(pcAge4.RevealedCongenital) != 0 {
+		t.Fatalf("expected latent traits hidden before age 5, got %v", pcAge4.RevealedCongenital)
+	}
+
+	// Age 5..14 (ticks 60..168): both latent traits must reveal organically with chronicle entries.
+	for tick := 60; tick <= 168; tick++ {
+		ws.Clock.Tick = kernel.Tick(tick)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+	}
+	pcAge14, _, _ := kernel.GetComponent[modern.PersonComponent](prodigy, reg, modern.CompPerson)
+	if len(pcAge14.RevealedCongenital) != 2 {
+		t.Fatalf("expected both latent traits revealed by age 14, got %v", pcAge14.RevealedCongenital)
+	}
+	discovered := 0
+	for _, entry := range ctx.NewChronicle {
+		if entry.Text.Key == "modern.chron.talent_discovered" {
+			discovered++
+		}
+	}
+	if discovered != 2 {
+		t.Fatalf("expected 2 talent_discovered chronicle entries, got %d", discovered)
+	}
+
+	// Run through Age 18: prodigy must outpace slow_learner substantially in passive schooling.
+	for tick := 169; tick <= 216; tick++ {
+		ws.Clock.Tick = kernel.Tick(tick)
+		_ = sys.Tick(ctx)
+	}
+	if prodigy.BaseStats["core:stat:education"] <= slow.BaseStats["core:stat:education"]+15 {
+		t.Fatalf("expected prodigy education (%.1f) >> slow_learner (%.1f)",
+			prodigy.BaseStats["core:stat:education"], slow.BaseStats["core:stat:education"])
+	}
+}

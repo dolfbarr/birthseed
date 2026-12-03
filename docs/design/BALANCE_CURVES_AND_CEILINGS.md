@@ -3,7 +3,7 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `a54139c204f23135`
+- **Pack SimHash**: `a3c055271c5c1128`
 - **Scope**: 6 countries, 8 cities, 8 careers, 6 sectors, 8 durable items, 18 storylets
 
 ## 1. Career Income Ceilings by City (USD)
@@ -157,6 +157,29 @@ xychart-beta
 | Youth Work Hard (6-17) | 39.6 | 66.0 | 79.2 | 79.2 | 79.2 | Age 13y 4m | Age 16y 11m | Never |
 | Study & Learn Continuous (6+) | 46.8 | 78.0 | 93.6 | 100.0 | 100.0 | Age 12y 2m | Age 15y 3m | Age 18y 9m |
 
+### Hidden RPG Aptitude & Soft-Cap Diminishing-Returns Envelope (`Age 6` to `Age 45`)
+
+Every character rolls 5 hidden birth attributes (`INT/PHY/CHA/WIL/LCK`, mean `10`, range `1..20`) plus `0..2` congenital traits (`internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go`).
+Above personal `SoftCap = clamp(30 + 3.2*Attr, 35, 94)`, monthly gains smoothly decay via `1 / (1 + ((S - SoftCap) / 10)^1.6)` down to a `0.08` floor — preserving natural variance without ever soft-locking `100`.
+
+```mermaid
+xychart-beta
+    title "Soft-Cap Education Envelope Under Continuous Study (INT=5 vs INT=10 vs INT=16)"
+    x-axis ["Age 6", "Age 10", "Age 14", "Age 18", "Age 22", "Age 26", "Age 30", "Age 35", "Age 40", "Age 45"]
+    y-axis "Education Stat (0-100)" 0 --> 100
+    line [0, 40, 80, 100, 100, 100, 100, 100, 100, 100]
+    line [0, 31, 62, 79, 87, 93, 98, 100, 100, 100]
+    line [0, 21, 42, 58, 66, 71, 75, 79, 83, 86]
+```
+
+*Series (top to bottom)*: **Line 1** = `INT=16 + Quick Learner` (`SoftCap 81.2`, `1.29x` speed); **Line 2** = `INT=10` Baseline (`SoftCap 62.0`, `1.00x`); **Line 3** = `INT=5 + Deliberate Learner` (`SoftCap 46.0`, `0.68x` speed — slower above `46`, never soft-locked).
+
+| Aptitude Profile | Edu SoftCap | Learning Mult | Age 18 | Age 25 | Age 35 | Age 45 | Unlocks Principal (`72`) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| INT=5 + Deliberate Learner | 46.0 | 0.67x | 57.6 | 69.7 | 79.3 | 86.0 | Age 27 |
+| INT=10 Baseline | 62.0 | 1.00x | 78.9 | 91.7 | 100.0 | 100.0 | Age 15y 9m |
+| INT=16 + Quick Learner | 81.2 | 1.29x | 100.0 | 100.0 | 100.0 | 100.0 | Age 13y 2m |
+
 ### Durable Item & Credential Stacking Ceiling (`packs/modern-2026/items.yaml`)
 
 | Item | Category | Price (USD) | Monthly Upkeep | Stat Modifiers |
@@ -228,6 +251,7 @@ Edit any file below and run `make balance` to regenerate all charts and tables:
 | Business Scaling | `internal/systems/business/system.go` | `revMult` `[0.40, 3.20]`, GM `1.6x`, `headcount <= 250`, `Productivity [0.5, 2.5]`, `4x TTM EBITDA` | Corp tax `0.60 * income_tax` |
 | Launch Risk & Cap | `internal/sim/commands_business.go` | `minSeed = 2x` wage, self-managed cap `2`, launch odds `[0.25, 0.92]`, `35%` sunk loss | Never 100% deterministic |
 | Opportunity Pacing | `internal/systems/opportunities/system.go` | `normalSpawnChance`, `scoutSpawnChance`, `scoutSecondChance`, `youthSpawnChance`, `defaultExpiryTicks` | `0.35 / 0.75 / 0.20 / 0.30 / 4m` |
+| Hidden RPG & Soft Caps | `internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go` | `SoftCapFor`, `SoftCapGainMultiplier`, `EduRateMult`, `LuckOddsBias`, `PersonalBandwidthCap`, `TraitStressDelta` | `INT/PHY/CHA/WIL/LCK 1..20`, SoftCap `35..94`, floor `0.08` |
 
 ## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v2)
 

@@ -69,27 +69,34 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 	if actor == nil || !actor.Alive {
 		return
 	}
-	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+chosen.StressDelta, 0, 100)
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	traitStress := 0.0
+	if hasPC {
+		traitStress = modern.TraitStressDelta(pc.Traits, chosen.TraitAffinity, chosen.TraitConflict)
+	}
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+chosen.StressDelta+traitStress, 0, 100)
 	actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+chosen.HealthDelta, 0, 100)
 	actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+chosen.EducationDelta, 0, 100)
 	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+chosen.ReputationDelta, -100, 100)
 	actor.BaseStats["core:stat:credit_score"] = clampFloat(actor.BaseStats["core:stat:credit_score"]+chosen.CreditDelta, 300, 850)
 
-	if chosen.CashDeltaUSD != 0 {
-		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
-		if hasPC {
-			if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
-				if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry); hasCC && cc.HouseholdPoolID != 0 {
-					fx := ws.Ledger.FXRates[cc.Currency]
-					if fx <= 0 {
-						fx = 1.0
-					}
-					localAmt := kernel.Amount(math.Round(math.Abs(float64(chosen.CashDeltaUSD)) * fx))
-					if chosen.CashDeltaUSD > 0 {
-						_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, localAmt, "storylet:choice", true)
-					} else if localAmt > 0 {
-						_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, localAmt, 1_000_000_000, "storylet:choice_cost")
-					}
+	if hasPC && chosen.GrantTrait != "" {
+		pc.Traits = modern.AddPersonalityTrait(pc.Traits, chosen.GrantTrait, 4)
+		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+	}
+
+	if chosen.CashDeltaUSD != 0 && hasPC {
+		if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry); hasCC && cc.HouseholdPoolID != 0 {
+				fx := ws.Ledger.FXRates[cc.Currency]
+				if fx <= 0 {
+					fx = 1.0
+				}
+				localAmt := kernel.Amount(math.Round(math.Abs(float64(chosen.CashDeltaUSD)) * fx))
+				if chosen.CashDeltaUSD > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, localAmt, "storylet:choice", true)
+				} else if localAmt > 0 {
+					_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, localAmt, 1_000_000_000, "storylet:choice_cost")
 				}
 			}
 		}
@@ -889,6 +896,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
 	}
+	if cdef.ID == "field_technician" && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
+		return ActionPlan{}, fmt.Errorf("%w: physical field role incompatible with mobility condition", ErrInvalidCommand)
+	}
 	targetCityID := p.TargetCityID
 	if targetCityID == 0 {
 		targetCityID = pc.ResidenceCityID
@@ -994,6 +1004,15 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 	if pc.ChronicBurnout {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.15})
+	}
+	if chaBias := modern.CharismaOddsBias(pc.Innate, pc.CongenitalTraits); chaBias != 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.charisma", Delta: chaBias})
+	}
+	if luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); luckBias != 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luckBias})
+	}
+	if overPen := modern.OverCapOddsPenalty(cdef.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
 	}
 	odds := statsdb.ComputeOdds(0.55, factors)
 

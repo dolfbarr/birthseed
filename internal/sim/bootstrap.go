@@ -435,10 +435,15 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	}
 
 	ident := statsdb.GenerateIdentity(birthRNG, cc.ISO3)
+	apt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "birth_aptitude", 0, ws.Clock.Tick))
+	revealedCong := apt.RevealedCongenital
+	if startAge >= 14 {
+		revealedCong = slices.Clone(apt.CongenitalTraits)
+	}
 	playerTraits := [][]string{
-		{"curious", "loyal"},
-		{"ambitious", "frugal"},
-		{"connected", "curious"},
+		{"curious", "empathetic"},
+		{"ambitious", "diligent"},
+		{"gregarious", "cautious"},
 	}[birthRNG.IntN(3)]
 
 	person := ws.Entities.Add(kernel.Entity{
@@ -487,7 +492,10 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		ResidencyMonths:       startAge * 12,
 		TaxResidencyCountryID: countryID,
 		LifestyleTier:         modern.LifestyleModest,
-		BandwidthCap:          100,
+		BandwidthCap:          modern.PersonalBandwidthCap(apt.Innate, apt.CongenitalTraits),
+		Innate:                apt.Innate,
+		CongenitalTraits:      apt.CongenitalTraits,
+		RevealedCongenital:    revealedCong,
 		Mode:                  mode,
 		StartingWealthTier:    wealthTier,
 		AutoPilotGuardrails:   opts.AutoPilotGuardrails,
@@ -590,6 +598,11 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, pCC.HouseholdPoolID, peer.ID, pCC.Currency, wealth.Amount, "peer:init_wealth", true)
 			}
 		}
+		peerApt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "peer_aptitude", peer.ID, ws.Clock.Tick))
+		peerRevealed := peerApt.RevealedCongenital
+		if startAge >= 14 {
+			peerRevealed = slices.Clone(peerApt.CongenitalTraits)
+		}
 		if err := kernel.SetComponent(peer, e.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN:            peerIdent.FullNameEN,
 			FullNameRU:            peerIdent.FullNameRU,
@@ -604,7 +617,10 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			ResidencyMonths:       startAge * 12,
 			TaxResidencyCountryID: pCity.CountryID,
 			LifestyleTier:         modern.LifestyleModest,
-			BandwidthCap:          100,
+			BandwidthCap:          modern.PersonalBandwidthCap(peerApt.Innate, peerApt.CongenitalTraits),
+			Innate:                peerApt.Innate,
+			CongenitalTraits:      peerApt.CongenitalTraits,
+			RevealedCongenital:    peerRevealed,
 			IsPeer:                true,
 			Traits:                peerTraits[i],
 		}); err != nil {

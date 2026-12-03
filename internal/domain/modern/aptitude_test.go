@@ -1,0 +1,134 @@
+package modern_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+)
+
+func TestInnateAttributesSoftCapAndRates(t *testing.T) {
+	t.Parallel()
+
+	def := (modern.InnateAttributes{}).Normalized()
+	if def != modern.DefaultInnateAttributes() {
+		t.Fatalf("expected zero innate attributes to normalize to 10s, got %+v", def)
+	}
+	hi := (modern.InnateAttributes{Intellect: 99, Physique: 25, Charisma: 21, Willpower: 30, Luck: 50}).Normalized()
+	if hi.Intellect != 20 || hi.Physique != 20 || hi.Charisma != 20 || hi.Willpower != 20 || hi.Luck != 20 {
+		t.Fatalf("expected clamp at 20, got %+v", hi)
+	}
+
+	lowCap := modern.SoftCapFor(5)
+	midCap := modern.SoftCapFor(10)
+	highCap := modern.SoftCapFor(16)
+	if lowCap != 46.0 || midCap != 62.0 || highCap <= 81.0 || modern.SoftCapFor(0) != 62.0 {
+		t.Fatalf("unexpected soft caps: low=%.1f mid=%.1f high=%.1f", lowCap, midCap, highCap)
+	}
+
+	// Smooth diminishing returns above SoftCap with 0.08 floor.
+	if m := modern.SoftCapGainMultiplier(40, 46); m != 1.0 {
+		t.Fatalf("expected 1.0 below soft cap, got %f", m)
+	}
+	m10 := modern.SoftCapGainMultiplier(56, 46)
+	m20 := modern.SoftCapGainMultiplier(66, 46)
+	m60 := modern.SoftCapGainMultiplier(106, 46)
+	if m10 != 0.5 || m20 >= m10 || m60 != 0.08 {
+		t.Fatalf("unexpected diminishing curve: m10=%f m20=%f m60=%f", m10, m20, m60)
+	}
+	if g := modern.ApplySoftCapGain(56, 1.0, 1.0, 46); g != 0.5 {
+		t.Fatalf("expected halved gain at +10 over cap, got %f", g)
+	}
+	if g := modern.ApplySoftCapGain(56, -2.0, 1.0, 46); g != -2.0 {
+		t.Fatalf("expected negative delta passthrough, got %f", g)
+	}
+
+	// Verify positive & negative congenital modifiers across all rate helpers.
+	gifted := modern.InnateAttributes{Intellect: 17, Physique: 17, Charisma: 17, Willpower: 17, Luck: 17}
+	giftedCong := []string{modern.CongProdigy, modern.CongSportsTalent, modern.CongRobust, modern.CongCharming, modern.CongCalm, modern.CongLucky}
+	quickCong := []string{modern.CongQuick}
+	hard := modern.InnateAttributes{Intellect: 4, Physique: 4, Charisma: 4, Willpower: 4, Luck: 4}
+	hardCong := []string{modern.CongSlowLearner, modern.CongFrail, modern.CongLame, modern.CongSociallyAwkward, modern.CongHighStrung, modern.CongUnlucky}
+
+	if modern.EduRateMult(gifted, giftedCong) <= modern.EduRateMult(def, quickCong) || modern.EduRateMult(hard, hardCong) >= 0.85 {
+		t.Fatalf("unexpected EduRateMult spread")
+	}
+	if modern.PhysRateMult(gifted, giftedCong) <= 1.3 || modern.PhysRateMult(hard, hardCong) != 0.60 {
+		t.Fatalf("unexpected PhysRateMult spread")
+	}
+	if modern.SocialRateMult(gifted, giftedCong) <= 1.3 || modern.SocialRateMult(hard, hardCong) != 0.65 {
+		t.Fatalf("unexpected SocialRateMult spread")
+	}
+	if modern.StressGainMult(gifted, giftedCong) >= 0.8 || modern.StressGainMult(hard, hardCong) <= 1.25 {
+		t.Fatalf("unexpected StressGainMult spread")
+	}
+	if modern.StressRecoverMult(gifted, giftedCong) <= 1.25 || modern.StressRecoverMult(hard, hardCong) >= 0.85 {
+		t.Fatalf("unexpected StressRecoverMult spread")
+	}
+	if modern.HealthWearMult(gifted, giftedCong) >= 0.8 || modern.HealthWearMult(hard, hardCong) <= 1.25 {
+		t.Fatalf("unexpected HealthWearMult spread")
+	}
+	if modern.PersonalBandwidthCap(gifted, giftedCong) <= 108 || modern.PersonalBandwidthCap(hard, hardCong) != 86 {
+		if modern.PersonalBandwidthCap(modern.InnateAttributes{Willpower: 1}, []string{modern.CongLame}) != 80 {
+			t.Fatal("expected lower bandwidth clamp at 80")
+		}
+		if modern.PersonalBandwidthCap(modern.InnateAttributes{Willpower: 20}, nil) != 115 {
+			t.Fatal("expected upper bandwidth clamp at 115")
+		}
+	}
+	if modern.LuckOddsBias(gifted, giftedCong) <= 0.08 || modern.LuckOddsBias(hard, hardCong) >= -0.08 {
+		t.Fatalf("unexpected LuckOddsBias spread")
+	}
+	if modern.CharismaOddsBias(gifted, giftedCong) <= 0.06 || modern.CharismaOddsBias(hard, hardCong) >= -0.06 {
+		t.Fatalf("unexpected CharismaOddsBias spread")
+	}
+	if modern.OverCapOddsPenalty(50, 62) != 0 || modern.OverCapOddsPenalty(80, 62) >= -0.05 || modern.OverCapOddsPenalty(120, 40) != -0.18 {
+		t.Fatalf("unexpected OverCapOddsPenalty")
+	}
+	if modern.OverCapExtraMonths(50, 62) != 0 || modern.OverCapExtraMonths(74, 62) != 1 || modern.OverCapExtraMonths(90, 62) != 2 {
+		t.Fatalf("unexpected OverCapExtraMonths")
+	}
+	if !modern.IsEarlyVisibleCongenital(modern.CongLame) || modern.IsEarlyVisibleCongenital(modern.CongLucky) {
+		t.Fatal("unexpected early visibility flags")
+	}
+}
+
+func TestOpposingPersonalityTraitsAndTraitStress(t *testing.T) {
+	t.Parallel()
+
+	pairs := [][2]string{
+		{"ambitious", "content"},
+		{"risk_taker", "cautious"},
+		{"diligent", "relaxed"},
+		{"curious", "practical"},
+		{"empathetic", "calculating"},
+		{"gregarious", "introverted"},
+	}
+	for _, p := range pairs {
+		if modern.OpposingTrait(p[0]) != p[1] || modern.OpposingTrait(p[1]) != p[0] {
+			t.Fatalf("broken opposing pair: %v", p)
+		}
+	}
+	if modern.OpposingTrait("unknown_trait") != "" {
+		t.Fatal("expected empty opposite for unknown trait")
+	}
+
+	traits := modern.AddPersonalityTrait(nil, "", 0)
+	traits = modern.AddPersonalityTrait(traits, "ambitious", 0)
+	traits = modern.AddPersonalityTrait(traits, "content", 4) // replaces ambitious
+	if modern.HasTrait(traits, "ambitious") || !modern.HasTrait(traits, "content") {
+		t.Fatalf("expected content to replace ambitious, got %v", traits)
+	}
+	traits = modern.AddPersonalityTrait(traits, "curious", 2)
+	traits = modern.AddPersonalityTrait(traits, "diligent", 2) // blocked by maxTraits=2
+	if len(traits) != 2 {
+		t.Fatalf("expected cap at 2 traits, got %v", traits)
+	}
+
+	// Trait-aligned stress: affinity relieves (-4), conflict adds (+6), clamped [-8, +12].
+	if d := modern.TraitStressDelta([]string{"ambitious", "risk_taker"}, []string{"ambitious", "risk_taker"}, nil); d != -8.0 {
+		t.Fatalf("expected -8 affinity relief, got %f", d)
+	}
+	if d := modern.TraitStressDelta([]string{"ambitious", "risk_taker"}, nil, []string{"ambitious", "risk_taker", "ambitious"}); d != 12.0 {
+		t.Fatalf("expected +12 conflict clamp, got %f", d)
+	}
+}

@@ -154,9 +154,9 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 		t.Fatalf("expected storytelling 'Early Curiosity — Play outside with neighborhood kids' in Life Story, got %+v", deskEN.Chronicle)
 	}
 
-	// Verify FormatInterruptChoiceEffects accurately reflects real pack effects in EN and RU.
+	// Verify FormatInterruptChoiceEffects accurately reflects real pack effects (including trait affinity after outdoor_play granted gregarious) in EN and RU.
 	fxEN := eng.FormatInterruptChoiceEffects("en", "child_curiosity", "outdoor_play")
-	if !strings.Contains(fxEN, "Health +6") || !strings.Contains(fxEN, "Stress -3") {
+	if !strings.Contains(fxEN, "Health +6") || !strings.Contains(fxEN, "Stress -7") || !strings.Contains(fxEN, "Trait: Gregarious") {
 		t.Fatalf("unexpected EN choice effects: %q", fxEN)
 	}
 	fxRU := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "clinic_retreat")

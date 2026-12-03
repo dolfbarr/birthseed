@@ -637,3 +637,55 @@ strings:
     text: "Собеседование на позицию «{{.Role}}» прошло без оффера — опыт пойдёт на пользу."
   modern.odds.seed_cushion:
     text: "Запас стартового капитала"
+  modern.odds.charisma:
+    text: "Коммуникация и харизма"
+  modern.odds.luck:
+    text: "Стечение обстоятельств"
+  modern.odds.over_cap:
+    text: "Выше зоны комфорта"
+  modern.chron.talent_discovered:
+    text: "По мере взросления проявилась природная черта: {{.Trait}}."
+  modern.trait.content:
+    text: "Уравновешенный"
+  modern.trait.cautious:
+    text: "Осторожный"
+  modern.trait.diligent:
+    text: "Усердный"
+  modern.trait.relaxed:
+    text: "Спокойный"
+  modern.trait.practical:
+    text: "Практичный"
+  modern.trait.empathetic:
+    text: "Чуткий"
+  modern.trait.calculating:
+    text: "Расчётливый"
+  modern.trait.gregarious:
+    text: "Душа компании"
+  modern.trait.introverted:
+    text: "Интроверт"
+  modern.congenital.sports_talent:
+    text: "Спортивный талант"
+  modern.congenital.prodigy:
+    text: "Выдающиеся способности"
+  modern.congenital.quick:
+    text: "Быстрая обучаемость"
+  modern.congenital.robust:
+    text: "Крепкое здоровье"
+  modern.congenital.charming:
+    text: "Природное обаяние"
+  modern.congenital.calm:
+    text: "Хладнокровие"
+  modern.congenital.lucky:
+    text: "Везунчик"
+  modern.congenital.frail:
+    text: "Хрупкое здоровье"
+  modern.congenital.lame:
+    text: "Нарушение подвижности"
+  modern.congenital.slow_learner:
+    text: "Медленное усвоение"
+  modern.congenital.socially_awkward:
+    text: "Застенчивость"
+  modern.congenital.high_strung:
+    text: "Повышенная тревожность"
+  modern.congenital.unlucky:
+    text: "Невезучий"

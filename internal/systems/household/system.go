@@ -15,7 +15,6 @@ const (
 	statCreditScore kernel.StatID = "core:stat:credit_score"
 	statEfficiency  kernel.StatID = "modern:stat:efficiency"
 
-	defaultBandwidthCap             = 100
 	wealthVisibilityUSD             = kernel.Amount(200_000_000) // $2,000,000 in 2026 real USD minor units
 	bankruptcyTermTicks kernel.Tick = 36
 	maxAgeYears                     = 105
@@ -97,7 +96,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 		if pc.BandwidthCap <= 0 {
-			pc.BandwidthCap = defaultBandwidthCap
+			pc.BandwidthCap = modern.PersonalBandwidthCap(pc.Innate, pc.CongenitalTraits)
 		}
 
 		// 1. Compute 2-layer Bandwidth & Strain.
@@ -111,7 +110,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// 2. Childhood schooling & family support vs adult living expenses.
 		city, country, hasGeo := s.personGeo(ctx, pc)
 		if pc.AgeYears >= 6 && pc.AgeYears < 18 {
-			ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+0.30, 0, 100)
+			curEdu := ent.BaseStats["core:stat:education"]
+			eduDelta := modern.ApplySoftCapGain(
+				curEdu,
+				0.30,
+				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
+				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+			)
+			ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
 		}
 		if hasGeo {
 			if pc.AgeYears >= 18 {
@@ -236,12 +242,16 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 	stress := ent.BaseStats[statStress]
 	health := ent.BaseStats[statHealth]
 
+	stressGainMult := modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
+	stressRecMult := modern.StressRecoverMult(pc.Innate, pc.CongenitalTraits)
+	healthWearMult := modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
+
 	if pc.BandwidthUsed > pc.BandwidthCap {
 		excess := float64(pc.BandwidthUsed - pc.BandwidthCap)
 		overload := math.Min(excess, 60.0)
 		pc.StrainLevel++
 		// Gradual stress build-up capped per month so burnout and health decline unfold over time, never instantaneously.
-		stress += 1.5 + 0.12*overload
+		stress += (1.5 + 0.12*overload) * stressGainMult
 		if pc.StrainLevel >= 3 && !pc.ChronicBurnout {
 			pc.ChronicBurnout = true
 			burnTag := fmt.Sprintf("burnout_debuff:%d", ent.ID)
@@ -266,10 +276,10 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 
 	// Gradual mean-reverting stress recovery: both burnout and recovery take realistic months.
 	if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
-		stress -= 3.5 + 0.04*stress
+		stress -= (3.5 + 0.04*stress) * stressRecMult
 		health += 1.2
 	} else if pc.BandwidthUsed <= pc.BandwidthCap {
-		stress -= 1.2 + 0.03*stress
+		stress -= (1.2 + 0.03*stress) * stressRecMult
 		switch pc.LifestyleTier {
 		case modern.LifestyleComfortable:
 			stress -= 0.5
@@ -287,7 +297,7 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 	health = clamp(health, 0, 100)
 
 	// Clear chronic burnout once stress and bandwidth return to healthy range.
-	if pc.ChronicBurnout && stress < 40 && pc.BandwidthUsed <= 90 {
+	if pc.ChronicBurnout && stress < 40 && pc.BandwidthUsed <= pc.BandwidthCap-10 {
 		pc.ChronicBurnout = false
 		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
 	}
@@ -296,7 +306,7 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 	stressTag := fmt.Sprintf("stress_debuff:%d", ent.ID)
 	switch {
 	case stress >= 95:
-		health = clamp(health-1.8, 0, 100)
+		health = clamp(health-1.8*healthWearMult, 0, 100)
 		if err := ws.Modifiers.Add(kernel.Modifier{
 			ID:       stressTag,
 			EntityID: ent.ID,
@@ -308,10 +318,10 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 			return err
 		}
 	case stress >= 85:
-		health = clamp(health-1.0, 0, 100)
+		health = clamp(health-1.0*healthWearMult, 0, 100)
 		ws.Modifiers.RemoveByID(stressTag)
 	case stress >= 70:
-		health = clamp(health-0.4, 0, 100)
+		health = clamp(health-0.4*healthWearMult, 0, 100)
 		ws.Modifiers.RemoveByID(stressTag)
 	default:
 		ws.Modifiers.RemoveByID(stressTag)
@@ -548,6 +558,34 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	pc.AgeYears = age
 
+	// Childhood discovery ("Fog of Birth"): latent innate talents/conditions surface organically across Ages 5-14.
+	if len(pc.RevealedCongenital) < len(pc.CongenitalTraits) {
+		revealNext := func(all bool) {
+			for _, tr := range pc.CongenitalTraits {
+				if modern.HasTrait(pc.RevealedCongenital, tr) {
+					continue
+				}
+				pc.RevealedCongenital = append(pc.RevealedCongenital, tr)
+				if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.talent_discovered", map[string]kernel.ParamValue{
+						"Trait": kernel.RefParam(kernel.NewTextRef("modern.congenital."+tr, nil)),
+					}), nil)
+				}
+				if !all {
+					return
+				}
+			}
+		}
+		switch {
+		case age >= 14:
+			revealNext(true)
+		case prevAge < 5 && age >= 5:
+			revealNext(false)
+		case prevAge < 9 && age >= 9:
+			revealNext(false)
+		}
+	}
+
 	// Childhood & coming-of-age transitions.
 	if prevAge < 6 && age >= 6 && ent.ID == ws.ActiveActorID {
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.started_school", map[string]kernel.ParamValue{
@@ -572,7 +610,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	effectiveLifeExp := lifeExp + pc.BioAgeOffsetYears
 	if float64(age) > effectiveLifeExp-15 {
-		agingDecay := 0.15 + 0.04*(float64(age)-(effectiveLifeExp-15))
+		agingDecay := (0.15 + 0.04*(float64(age)-(effectiveLifeExp-15))) * modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
 		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-agingDecay, 0, 100)
 	}
 	if ent.BaseStats[statHealth] <= 0 || float64(age) >= float64(maxAgeYears)+pc.BioAgeOffsetYears {

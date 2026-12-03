@@ -31,6 +31,7 @@ func TestRunGeneratesBalanceDocument(t *testing.T) {
 		"## 2. Living Costs vs Net Income by City & Lifestyle",
 		"## 3. Business Cashflow & Equity Exit Ceilings",
 		"## 4. Education Progression (`0-100`) & Gear Modifier Ceiling",
+		"### Hidden RPG Aptitude & Soft-Cap Diminishing-Returns Envelope",
 		"## 5. Stress Accumulation, Recovery & Health Wear Curves",
 		"## 6. Opportunity & Event Pacing Summary",
 		"## 7. Tweakable Balance Knobs Index",
@@ -45,8 +46,8 @@ func TestRunGeneratesBalanceDocument(t *testing.T) {
 			t.Errorf("generated balance doc missing %q", needle)
 		}
 	}
-	if strings.Count(doc, "```mermaid") < 6 {
-		t.Errorf("expected at least 6 Mermaid xychart-beta graphs, got %d", strings.Count(doc, "```mermaid"))
+	if strings.Count(doc, "```mermaid") < 7 {
+		t.Errorf("expected at least 7 Mermaid xychart-beta graphs, got %d", strings.Count(doc, "```mermaid"))
 	}
 }
 
@@ -73,6 +74,15 @@ func TestCurveHelpersBoundsAndMonotonicity(t *testing.T) {
 	}
 	if age := firstAgeReaching("adult_study", 72); !strings.HasPrefix(age, "Age 21") {
 		t.Fatalf("expected adult_study to reach 72 at Age 21, got %q", age)
+	}
+	low25 := simulateEducationWithAptitude(25, 5, []string{"slow_learner"})
+	base25 := simulateEducationWithAptitude(25, 10, nil)
+	high25 := simulateEducationWithAptitude(25, 16, []string{"quick"})
+	if !(low25 < base25 && base25 < high25) {
+		t.Fatalf("expected soft-cap aptitude ordering low < base < high at Age 25, got %.1f / %.1f / %.1f", low25, base25, high25)
+	}
+	if low45 := simulateEducationWithAptitude(45, 5, []string{"slow_learner"}); low45 <= low25 {
+		t.Fatalf("expected low aptitude to keep progressing past soft cap without soft-lock, got age25=%.1f age45=%.1f", low25, low45)
 	}
 
 	// Stress overload & recovery invariants.

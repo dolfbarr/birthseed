@@ -637,3 +637,55 @@ strings:
     text: "Interviewed for {{.Role}}, but did not receive an offer this time."
   modern.odds.seed_cushion:
     text: "Strong capital cushion"
+  modern.odds.charisma:
+    text: "Interpersonal presence"
+  modern.odds.luck:
+    text: "Timing & fortune"
+  modern.odds.over_cap:
+    text: "Stretch above comfort zone"
+  modern.chron.talent_discovered:
+    text: "Growing up revealed a natural trait: {{.Trait}}."
+  modern.trait.content:
+    text: "Content"
+  modern.trait.cautious:
+    text: "Cautious"
+  modern.trait.diligent:
+    text: "Diligent"
+  modern.trait.relaxed:
+    text: "Easygoing"
+  modern.trait.practical:
+    text: "Practical"
+  modern.trait.empathetic:
+    text: "Empathetic"
+  modern.trait.calculating:
+    text: "Calculating"
+  modern.trait.gregarious:
+    text: "Gregarious"
+  modern.trait.introverted:
+    text: "Introverted"
+  modern.congenital.sports_talent:
+    text: "Athletic Talent"
+  modern.congenital.prodigy:
+    text: "Quick-Minded Prodigy"
+  modern.congenital.quick:
+    text: "Quick Learner"
+  modern.congenital.robust:
+    text: "Robust Constitution"
+  modern.congenital.charming:
+    text: "Natural Charm"
+  modern.congenital.calm:
+    text: "Unflappable"
+  modern.congenital.lucky:
+    text: "Born Lucky"
+  modern.congenital.frail:
+    text: "Delicate Health"
+  modern.congenital.lame:
+    text: "Mobility Impairment"
+  modern.congenital.slow_learner:
+    text: "Deliberate Learner"
+  modern.congenital.socially_awkward:
+    text: "Socially Reserved"
+  modern.congenital.high_strung:
+    text: "High-Strung"
+  modern.congenital.unlucky:
+    text: "Star-Crossed"

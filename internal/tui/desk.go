@@ -80,6 +80,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		if len(ch.TraitsText) > 0 {
 			lines = append(lines, m.Theme.Label.Render(FitWidth(pickLang(ru, "Traits: ", "Черты: ")+strings.Join(ch.TraitsText, ", "), innerW)))
 		}
+		if len(ch.RevealedCongenitalText) > 0 {
+			lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW)))
+		}
 
 		// Monthly Budget transparency for adults (Age >= 18).
 		if ch.AgeYears >= 18 && len(lines)+6 <= innerH {
@@ -464,9 +467,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	innerH := maxInt(bodyHeight-2, 6)
 
 	// Split left column into Character Profile + Focus (top box) and separate World News (bottom box).
-	charInnerH := 18
+	charInnerH := 19
 	if ch.AgeYears < 18 {
-		charInnerH = 14
+		charInnerH = 15
 	}
 	if charInnerH > innerH-6 {
 		charInnerH = maxInt(innerH-6, 10)

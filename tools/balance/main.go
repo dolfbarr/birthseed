@@ -580,6 +580,57 @@ func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers 
 		)
 	}
 
+	b.WriteString("\n### Hidden RPG Aptitude & Soft-Cap Diminishing-Returns Envelope (`Age 6` to `Age 45`)\n\n")
+	b.WriteString("Every character rolls 5 hidden birth attributes (`INT/PHY/CHA/WIL/LCK`, mean `10`, range `1..20`) plus `0..2` congenital traits (`internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go`).\n")
+	b.WriteString("Above personal `SoftCap = clamp(30 + 3.2*Attr, 35, 94)`, monthly gains smoothly decay via `1 / (1 + ((S - SoftCap) / 10)^1.6)` down to a `0.08` floor — preserving natural variance without ever soft-locking `100`.\n\n")
+
+	capAges := []int{6, 10, 14, 18, 22, 26, 30, 35, 40, 45}
+	capLabels := make([]string, 0, len(capAges))
+	highCurve := make([]int, 0, len(capAges))
+	baseCurve := make([]int, 0, len(capAges))
+	lowCurve := make([]int, 0, len(capAges))
+	for _, age := range capAges {
+		capLabels = append(capLabels, fmt.Sprintf("\"Age %d\"", age))
+		highCurve = append(highCurve, int(math.Round(simulateEducationWithAptitude(age, 16, []string{modern.CongQuick}))))
+		baseCurve = append(baseCurve, int(math.Round(simulateEducationWithAptitude(age, 10, nil))))
+		lowCurve = append(lowCurve, int(math.Round(simulateEducationWithAptitude(age, 5, []string{modern.CongSlowLearner}))))
+	}
+	b.WriteString("```mermaid\n")
+	b.WriteString("xychart-beta\n")
+	b.WriteString("    title \"Soft-Cap Education Envelope Under Continuous Study (INT=5 vs INT=10 vs INT=16)\"\n")
+	_, _ = fmt.Fprintf(b, "    x-axis [%s]\n", strings.Join(capLabels, ", "))
+	b.WriteString("    y-axis \"Education Stat (0-100)\" 0 --> 100\n")
+	_, _ = fmt.Fprintf(b, "    line [%s]\n", joinInts(highCurve))
+	_, _ = fmt.Fprintf(b, "    line [%s]\n", joinInts(baseCurve))
+	_, _ = fmt.Fprintf(b, "    line [%s]\n", joinInts(lowCurve))
+	b.WriteString("```\n\n")
+	b.WriteString("*Series (top to bottom)*: **Line 1** = `INT=16 + Quick Learner` (`SoftCap 81.2`, `1.29x` speed); **Line 2** = `INT=10` Baseline (`SoftCap 62.0`, `1.00x`); **Line 3** = `INT=5 + Deliberate Learner` (`SoftCap 46.0`, `0.68x` speed — slower above `46`, never soft-locked).\n\n")
+
+	b.WriteString("| Aptitude Profile | Edu SoftCap | Learning Mult | Age 18 | Age 25 | Age 35 | Age 45 | Unlocks Principal (`72`) |\n")
+	b.WriteString("| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |\n")
+	aptProfiles := []struct {
+		Label string
+		Int   int
+		Cong  []string
+	}{
+		{"INT=5 + Deliberate Learner", 5, []string{modern.CongSlowLearner}},
+		{"INT=10 Baseline", 10, nil},
+		{"INT=16 + Quick Learner", 16, []string{modern.CongQuick}},
+	}
+	for _, ap := range aptProfiles {
+		inn := modern.InnateAttributes{Intellect: ap.Int, Physique: 10, Charisma: 10, Willpower: 10, Luck: 10}
+		_, _ = fmt.Fprintf(b, "| %s | %.1f | %.2fx | %.1f | %.1f | %.1f | %.1f | %s |\n",
+			ap.Label,
+			modern.SoftCapFor(ap.Int),
+			modern.EduRateMult(inn, ap.Cong),
+			simulateEducationWithAptitude(18, ap.Int, ap.Cong),
+			simulateEducationWithAptitude(25, ap.Int, ap.Cong),
+			simulateEducationWithAptitude(35, ap.Int, ap.Cong),
+			simulateEducationWithAptitude(45, ap.Int, ap.Cong),
+			firstAgeReachingWithAptitude(ap.Int, ap.Cong, 72),
+		)
+	}
+
 	b.WriteString("\n### Durable Item & Credential Stacking Ceiling (`packs/modern-2026/items.yaml`)\n\n")
 	b.WriteString("| Item | Category | Price (USD) | Monthly Upkeep | Stat Modifiers |\n")
 	b.WriteString("| --- | --- | ---: | ---: | --- |\n")
@@ -677,6 +728,54 @@ func firstAgeReaching(mode string, threshold float64) string {
 			if age >= 18 {
 				edu += 0.75
 			}
+		}
+		if edu > 100 {
+			edu = 100
+		}
+	}
+	return "Never"
+}
+
+func simulateEducationWithAptitude(targetAge, intellect int, congenital []string) float64 {
+	inn := modern.InnateAttributes{Intellect: intellect, Physique: 10, Charisma: 10, Willpower: 10, Luck: 10}
+	mult := modern.EduRateMult(inn, congenital)
+	softCap := modern.SoftCapFor(intellect)
+	edu := 0.0
+	for month := 0; month < targetAge*12; month++ {
+		age := month / 12
+		if age >= 6 && age < 18 {
+			edu += modern.ApplySoftCapGain(edu, 0.30, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.35, mult, softCap)
+		} else if age >= 18 {
+			edu += modern.ApplySoftCapGain(edu, 0.75, mult, softCap)
+		}
+		if edu > 100 {
+			edu = 100
+		}
+	}
+	return edu
+}
+
+func firstAgeReachingWithAptitude(intellect int, congenital []string, threshold float64) string {
+	inn := modern.InnateAttributes{Intellect: intellect, Physique: 10, Charisma: 10, Willpower: 10, Luck: 10}
+	mult := modern.EduRateMult(inn, congenital)
+	softCap := modern.SoftCapFor(intellect)
+	edu := 0.0
+	for month := 0; month <= 80*12; month++ {
+		if edu >= threshold {
+			yr := month / 12
+			mo := month % 12
+			if mo == 0 {
+				return fmt.Sprintf("Age %d", yr)
+			}
+			return fmt.Sprintf("Age %dy %dm", yr, mo)
+		}
+		age := month / 12
+		if age >= 6 && age < 18 {
+			edu += modern.ApplySoftCapGain(edu, 0.30, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.35, mult, softCap)
+		} else if age >= 18 {
+			edu += modern.ApplySoftCapGain(edu, 0.75, mult, softCap)
 		}
 		if edu > 100 {
 			edu = 100
@@ -808,6 +907,7 @@ func writeKnobsIndexSection(b *bytes.Buffer) {
 	b.WriteString("| Business Scaling | `internal/systems/business/system.go` | `revMult` `[0.40, 3.20]`, GM `1.6x`, `headcount <= 250`, `Productivity [0.5, 2.5]`, `4x TTM EBITDA` | Corp tax `0.60 * income_tax` |\n")
 	b.WriteString("| Launch Risk & Cap | `internal/sim/commands_business.go` | `minSeed = 2x` wage, self-managed cap `2`, launch odds `[0.25, 0.92]`, `35%` sunk loss | Never 100% deterministic |\n")
 	b.WriteString("| Opportunity Pacing | `internal/systems/opportunities/system.go` | `normalSpawnChance`, `scoutSpawnChance`, `scoutSecondChance`, `youthSpawnChance`, `defaultExpiryTicks` | `0.35 / 0.75 / 0.20 / 0.30 / 4m` |\n")
+	b.WriteString("| Hidden RPG & Soft Caps | `internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go` | `SoftCapFor`, `SoftCapGainMultiplier`, `EduRateMult`, `LuckOddsBias`, `PersonalBandwidthCap`, `TraitStressDelta` | `INT/PHY/CHA/WIL/LCK 1..20`, SoftCap `35..94`, floor `0.08` |\n")
 }
 
 func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {

@@ -1100,3 +1100,62 @@ func TestCauseOfDeathAndNerdFontIconModes(t *testing.T) {
 		t.Fatalf("expected Cause of death on RU End Screen:\n%s", endRU)
 	}
 }
+
+func TestV05HiddenRPGFogOfBirthVsSandboxDrawerAndTraits(t *testing.T) {
+	t.Parallel()
+
+	opts := sim.DefaultLaunchOptions()
+	opts.Mode = modern.LaunchModeRandomBirth
+	opts.StartingAge = 24
+	opts.StartingEducation = 85
+	eng, err := sim.NewPlayableModernEngine(555, kernel.CadenceMonthly, opts)
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.Innate = modern.InnateAttributes{Intellect: 7, Physique: 11, Charisma: 12, Willpower: 10, Luck: 14}
+	pc.CongenitalTraits = []string{modern.CongQuick, modern.CongLucky}
+	pc.RevealedCongenital = []string{modern.CongQuick}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	// 1. Normal mode: shows revealed natural trait + qualitative comfort-zone hint, NEVER leaks raw INT/PHY/CHA numbers.
+	m := tui.NewModel(eng, tui.Options{Lang: "en", Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ShowDrawer = true
+	m.ActiveTab = tui.TabCareer
+
+	deskOut := ansi.Strip(m.View())
+	assertFrameGeometry(t, "v05_normal_120x36", m.View(), 120, 36)
+	if strings.Contains(deskOut, "INT 7") || strings.Contains(deskOut, "Soft Caps:") {
+		t.Fatalf("Normal mode leaked hidden RPG numbers:\n%s", deskOut)
+	}
+	if !strings.Contains(deskOut, "Comfort zone passed") {
+		t.Fatalf("expected Normal mode soft-cap qualitative cue in Inspect Drawer:\n%s", deskOut)
+	}
+
+	// 2. Life desk displays revealed Natural traits without overflowing 120x36 or 80x24.
+	m.ActiveTab = tui.TabDesk
+	m.ShowDrawer = false
+	lifeOut := ansi.Strip(m.View())
+	assertFrameGeometry(t, "v05_life_120x36", m.View(), 120, 36)
+	if !strings.Contains(lifeOut, "Quick Learner") {
+		t.Fatalf("expected revealed congenital trait 'Quick Learner' on Life Desk:\n%s", lifeOut)
+	}
+	m.Width = 80
+	m.Height = 24
+	assertFrameGeometry(t, "v05_life_80x24", m.View(), 80, 24)
+
+	// 3. Sandbox mode: Inspect Drawer reveals full hidden RPG stats and exact Soft Caps.
+	pc.Mode = modern.LaunchModeCustomBirth
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	m.Width = 120
+	m.Height = 36
+	m.ActiveTab = tui.TabCareer
+	m.ShowDrawer = true
+	sandboxOut := ansi.Strip(m.View())
+	assertFrameGeometry(t, "v05_sandbox_120x36", m.View(), 120, 36)
+	if !strings.Contains(sandboxOut, "INT 7") || !strings.Contains(sandboxOut, "Soft Caps:") {
+		t.Fatalf("expected Sandbox Inspect Drawer to show full RPG attributes and Soft Caps:\n%s", sandboxOut)
+	}
+}

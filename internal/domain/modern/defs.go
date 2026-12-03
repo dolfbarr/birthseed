@@ -47,6 +47,9 @@ type StoryletChoiceDef struct {
 	EducationDelta  float64       `yaml:"education_delta" json:"education_delta"`
 	ReputationDelta float64       `yaml:"reputation_delta" json:"reputation_delta"`
 	CreditDelta     float64       `yaml:"credit_delta" json:"credit_delta"`
+	TraitAffinity   []string      `yaml:"trait_affinity,omitempty" json:"trait_affinity,omitempty"`
+	TraitConflict   []string      `yaml:"trait_conflict,omitempty" json:"trait_conflict,omitempty"`
+	GrantTrait      string        `yaml:"grant_trait,omitempty" json:"grant_trait,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.

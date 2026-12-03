@@ -172,6 +172,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 					kv("Education", "Образование", fmt.Sprintf("%.0f+", c.MinEducation)),
 					kv("Schedule", "График", c.WorkloadText),
 				)
+				if c.MinEducation > ch.EduSoftCap {
+					lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru,
+						"Stretch role: extra prep & steeper odds",
+						"Сложная цель: дольше подготовка, ниже шанс"), innerW)))
+				}
 				break
 			}
 		}
@@ -285,7 +290,26 @@ func (m *Model) renderStatProvenanceLines(innerW, budget int) []string {
 	if budget <= 1 {
 		return nil
 	}
+	ru := m.Lang == "ru"
+	ch := m.Engine.QueryCharacter(m.Lang)
 	lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.drawer.modifiers"), innerW))}
+	if len(ch.RevealedCongenitalText) > 0 && len(lines) < budget {
+		lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW)))
+	}
+	if ch.IsSandbox {
+		if len(lines) < budget {
+			lines = append(lines, m.Theme.Muted.Render(FitWidth(fmt.Sprintf("INT %d · PHY %d · CHA %d · WIL %d · LCK %d",
+				ch.Innate.Intellect, ch.Innate.Physique, ch.Innate.Charisma, ch.Innate.Willpower, ch.Innate.Luck), innerW)))
+		}
+		if len(lines) < budget {
+			lines = append(lines, m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: Edu %.0f · Soc %.0f",
+				pickLang(ru, "Soft Caps", "Мягк. пороги"), ch.EduSoftCap, ch.SocialSoftCap), innerW)))
+		}
+	} else if (ch.AboveEduSoftCap || ch.AboveSocialSoftCap) && len(lines) < budget {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru,
+			"Comfort zone passed: mastery slows naturally",
+			"Выше зоны комфорта: прогресс замедляется"), innerW)))
+	}
 	stats := []struct {
 		id kernel.StatID
 		en string
