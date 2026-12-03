@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
@@ -107,6 +108,14 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 	if hud.Bankrupt {
 		pills = append(pills, m.Theme.Warning.Render(m.tr("ui.status.bankrupt")))
+	}
+	switch hud.LegalStatus {
+	case modern.LegalStatusIncarcerated:
+		pills = append(pills, m.Theme.Critical.Render(m.tr("ui.status.incarcerated")))
+	case modern.LegalStatusIndicted:
+		pills = append(pills, m.Theme.Critical.Render(m.tr("ui.status.indicted")))
+	case modern.LegalStatusUnderAudit:
+		pills = append(pills, m.Theme.Warning.Render(m.tr("ui.status.audit")))
 	}
 	if !hud.Alive && m.Engine.State.ActiveActorID != 0 {
 		pills = append(pills, m.Theme.Critical.Render(m.tr("ui.status.deceased")))

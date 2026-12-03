@@ -93,19 +93,22 @@ type Model struct {
 	SocialCursor    int
 	CityCursor      int
 
-	ShowHelp         bool
-	ShowDrawer       bool
-	ShowPalette      bool
-	PaletteQuery     string
-	PaletteCursor    int
-	ShowInterrupt    bool
-	InterruptCursor  int
-	ShowDiff         bool
-	DiffLatestHeads  bool
-	DiffBranchA      string
-	DiffBranchB      string
-	ShowLifeReview   bool
-	LifeReviewScroll int
+	ShowHelp           bool
+	ShowDrawer         bool
+	ShowPalette        bool
+	PaletteQuery       string
+	PaletteCursor      int
+	ShowGlobalSearch   bool
+	GlobalSearchQuery  string
+	GlobalSearchCursor int
+	ShowInterrupt      bool
+	InterruptCursor    int
+	ShowDiff           bool
+	DiffLatestHeads    bool
+	DiffBranchA        string
+	DiffBranchB        string
+	ShowLifeReview     bool
+	LifeReviewScroll   int
 
 	PendingCmd    *kernel.CommandEnvelope
 	ActivePreview *wire.ActionPreviewDTO
@@ -176,9 +179,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyMsg:
-		// Layer 1 TextInput trap: Command Palette captures raw Unicode/Cyrillic runes before shortcut normalization.
+		// Layer 1 TextInput traps: Command Palette & Global City Search capture raw Unicode/Cyrillic runes first.
 		if m.ShowPalette {
 			return m.handlePaletteKey(msg)
+		}
+		if m.ShowGlobalSearch {
+			return m.handleGlobalSearchKey(msg)
 		}
 		return m.handleKey(NormalizeKey(msg))
 	}
@@ -647,6 +653,8 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				raw, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: world.Cities[m.CityCursor].CityID})
 				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: raw})
 			}
+		case "g":
+			m.OpenGlobalSearch()
 		case "k":
 			m.ForkTimeline()
 		case "tab":
@@ -887,6 +895,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowPalette {
 		return m.RenderCommandPaletteModal(w, h)
+	}
+	if m.ShowGlobalSearch {
+		return m.RenderGlobalSearchModal(w, h)
 	}
 	if m.ShowDiff {
 		return m.RenderTimelineDiffModal(w, h)

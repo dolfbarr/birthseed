@@ -108,13 +108,15 @@ strings:
   ui.career.unemployed:
     text: "Unemployed (Bootstrap via Opportunities or Apply below)"
   ui.world.macro:
-    text: "Global Macro & Currencies (6 Economies)"
+    text: "Global Macro & Politics (Active Economies)"
   ui.world.cities:
-    text: "Cities (Relocate -> Exit Tax Preview)"
+    text: "Active Cities (Move -> Exit Tax)"
   ui.world.timelines:
     text: "Branching Timelines"
+  ui.world.techwaves:
+    text: "Structural Tech Waves"
   ui.world.hint:
-    text: "[Up/Down] City · [R] Relocate · [K] Fork · [Tab] Switch · [D] Diff · [E] Life Review"
+    text: "[↑/↓] City · [G] Global 1,080 · [R] Move · [K] Fork · [Tab] Switch · [D] Diff · [E] Review"
   ui.diff.title:
     text: "2-Branch Timeline Diff"
   ui.diff.mode_common:
@@ -183,3 +185,17 @@ strings:
     text: "BURNOUT"
   ui.status.deceased:
     text: "DECEASED"
+  ui.status.audit:
+    text: "AUDIT"
+  ui.status.indicted:
+    text: "INDICTED"
+  ui.status.incarcerated:
+    text: "CUSTODY"
+  ui.globalsearch.title:
+    text: "Global SimLOD Cities (Full Earth)"
+  ui.globalsearch.placeholder:
+    text: "Type city, country, or ISO3 (EN/RU)..."
+  ui.globalsearch.empty:
+    text: "No matching global cities."
+  ui.globalsearch.footer:
+    text: "[Type] Search · [↑/↓] Select · [Enter] Promote & Relocate Preview · [Esc] Close"

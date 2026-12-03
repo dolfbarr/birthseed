@@ -360,6 +360,24 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 	m.ShowPalette = false
 
+	// 13. v0.2 Global 1,080-City SimLOD Search & Promotion overlay (en + ru at 120x36).
+	m.ActiveTab = tui.TabWorld
+	m.Lang = "en"
+	m.OpenGlobalSearch()
+	m.GlobalSearchQuery = "belg"
+	shots = append(shots, shotSpec{
+		Name: "13_global_search_en_120x36", Title: "worldline — 13 Global SimLOD Search [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	m.OpenGlobalSearch()
+	m.GlobalSearchQuery = "белг"
+	shots = append(shots, shotSpec{
+		Name: "13_global_search_ru_120x36", Title: "worldline — 13 Global SimLOD Search [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.ShowGlobalSearch = false
+
 	return shots, nil
 }
 

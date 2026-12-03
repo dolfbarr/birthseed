@@ -472,3 +472,84 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 		t.Fatal("expected non-matching query to return false")
 	}
 }
+
+func TestGlobalSimLODSearchAndV02Features(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(2020, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomSandbox,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     50_000_000,
+		StartingEducation:   80,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	// Step 1 turn so TechWaves pool initializes and exercise HUD legal pills + Drawer city/career telemetry.
+	_, _ = eng.StepOneTick()
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.LegalStatus = modern.LegalStatusUnderAudit
+	pc.ComplianceRisk = 42
+	pc.OffshoreBalanceUSD = 10_000_000
+	pc.BioAgeOffsetYears = 4
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowDrawer = true
+	m.ActiveTab = tui.TabCareer
+	assertFrameGeometry(t, "v02_career_drawer_en", m.View(), 120, 36)
+	m.ActiveTab = tui.TabWorld
+	assertFrameGeometry(t, "v02_world_drawer_en", m.View(), 120, 36)
+
+	// Open Global SimLOD City Search via [G] on Tab 6 World, type "belg", verify 120x36 & 80x24 geometry, Enter -> Preview.
+	m.ShowDrawer = false
+	m.Update(keyRune('g'))
+	if !m.ShowGlobalSearch {
+		t.Fatal("expected [G] on World tab to open Global SimLOD City Search")
+	}
+	for _, r := range "belg" {
+		m.Update(keyRune(r))
+	}
+	if m.GlobalSearchQuery != "belg" {
+		t.Fatalf("expected GlobalSearchQuery 'belg', got %q", m.GlobalSearchQuery)
+	}
+	assertFrameGeometry(t, "global_search_en_120x36", m.View(), 120, 36)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	assertFrameGeometry(t, "global_search_en_80x24", m.View(), 80, 24)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowGlobalSearch {
+		t.Fatal("expected Enter to close Global Search overlay")
+	}
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdPromoteAndRelocate {
+		t.Fatalf("expected Enter in Global Search to open promote_and_relocate Preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Russian Cyrillic query in Global Search ("белг") + Backspace + Space + Esc.
+	m.Lang = "ru"
+	m.OpenGlobalSearch()
+	for _, r := range "белг" {
+		m.Update(keyRune(r))
+	}
+	assertFrameGeometry(t, "global_search_ru_120x36", m.View(), 120, 36)
+	m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowGlobalSearch || m.GlobalSearchQuery != "" {
+		t.Fatal("expected Esc to close Global Search cleanly")
+	}
+
+	// Verify v0.2 bilingual Command Palette entries ("офшор", "биотех", "лобби", "1080").
+	for _, q := range []string{"офшор", "биотех", "лобби", "1080"} {
+		if got := m.FilterPaletteItems(q); len(got) == 0 {
+			t.Fatalf("expected v0.2 palette matches for %q", q)
+		}
+	}
+}

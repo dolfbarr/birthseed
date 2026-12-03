@@ -381,6 +381,59 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 			Preview:  &envReloc,
 		})
 	}
+	items = append(items, PaletteItem{
+		ID: "global_city_search", Category: pick("World", "Мир"),
+		Title:    pick("Search 1,080 Global SimLOD Cities (180 Countries)", "Поиск 1 080 городов мира SimLOD (180 стран)"),
+		Keywords: "global earth simlod 1080 180 city promote search мир планета поиск город",
+		Shortcut: "[G]",
+		Action:   func(mod *Model) { mod.OpenGlobalSearch() },
+	})
+
+	// v0.2 Deep World actions: Politics Lobbying, Biotech Longevity, Offshore Custody, Legal Defense (all Preview-routed).
+	rawLobbyTax, _ := sim.MarshalPayload(sim.LobbyPolicyPayload{Target: sim.LobbyTargetTaxRelief})
+	envLobbyTax := kernel.CommandEnvelope{Type: sim.CmdLobbyPolicy, Payload: rawLobbyTax}
+	items = append(items, PaletteItem{
+		ID: "lobby_tax_relief", Category: pick("Pol", "Полит"),
+		Title:    pick("Lobby Policy: Tax Relief Campaign", "Лоббизм: кампания за снижение налогов"),
+		Keywords: "lobby politics election tax relief coalition лобби политика налоги выборы",
+		Shortcut: "",
+		Preview:  &envLobbyTax,
+	})
+	rawLobbyCtrl, _ := sim.MarshalPayload(sim.LobbyPolicyPayload{Target: sim.LobbyTargetEaseControls})
+	envLobbyCtrl := kernel.CommandEnvelope{Type: sim.CmdLobbyPolicy, Payload: rawLobbyCtrl}
+	items = append(items, PaletteItem{
+		ID: "lobby_ease_controls", Category: pick("Pol", "Полит"),
+		Title:    pick("Lobby Policy: Ease Capital Controls", "Лоббизм: смягчить валютный контроль"),
+		Keywords: "lobby politics capital controls fx outflow лобби валютный контроль капитал",
+		Shortcut: "",
+		Preview:  &envLobbyCtrl,
+	})
+	envBiotech := kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy}
+	items = append(items, PaletteItem{
+		ID: "biotech_therapy", Category: pick("Tech", "Техн"),
+		Title:    pick("Biotech Longevity Therapy (+4y Bio Offset)", "Терапия биотех-долголетия (+4 г. резерва)"),
+		Keywords: "biotech longevity therapy health age tech wave биотех долголетие здоровье терапия",
+		Shortcut: "",
+		Preview:  &envBiotech,
+	})
+	rawOffDep, _ := sim.MarshalPayload(sim.OffshoreTransferPayload{Direction: sim.OffshoreDeposit, AmountUSD: 5_000_000, Jurisdiction: "CHE"})
+	envOffDep := kernel.CommandEnvelope{Type: sim.CmdOffshoreTransfer, Payload: rawOffDep}
+	items = append(items, PaletteItem{
+		ID: "offshore_deposit", Category: pick("Legal", "Право"),
+		Title:    pick("Offshore Custody Deposit ($50K -> CHE)", "Перевод в офшорную юрисдикцию ($50K -> CHE)"),
+		Keywords: "offshore deposit switzerland che legal tax custody офшор перевод швейцария капитал",
+		Shortcut: "",
+		Preview:  &envOffDep,
+	})
+	rawLegalDef, _ := sim.MarshalPayload(sim.LegalDefensePayload{Tier: 1})
+	envLegalDef := kernel.CommandEnvelope{Type: sim.CmdLegalDefense, Payload: rawLegalDef}
+	items = append(items, PaletteItem{
+		ID: "legal_defense_t1", Category: pick("Legal", "Право"),
+		Title:    pick("Retain Legal Defense Counsel (Tier 1)", "Нанять юридическую защиту (уровень T1)"),
+		Keywords: "legal defense lawyer counsel audit compliance trial юрист защита суд проверка комплаенс",
+		Shortcut: "",
+		Preview:  &envLegalDef,
+	})
 
 	return items
 }
@@ -546,9 +599,17 @@ func (m *Model) RenderCommandPaletteModal(width, height int) string {
 			}
 			rightMeta := it.Shortcut
 			if it.Preview != nil {
-				rightMeta = prevTag + " " + it.Shortcut
+				if it.Shortcut != "" {
+					rightMeta = prevTag + " " + it.Shortcut
+				} else {
+					rightMeta = prevTag
+				}
 			}
-			leftLabel := fmt.Sprintf("%s[%-6s] %s", prefix, it.Category, it.Title)
+			cat := it.Category
+			if rLen := len([]rune(cat)); rLen < 6 {
+				cat += strings.Repeat(" ", 6-rLen)
+			}
+			leftLabel := fmt.Sprintf("%s[%s] %s", prefix, cat, it.Title)
 			row := joinLeftRight(leftLabel, rightMeta, innerW)
 			row = FitWidth(row, innerW)
 			if i == m.PaletteCursor {

@@ -74,13 +74,14 @@ func run(args []string, out io.Writer) int {
 	return 0
 }
 
-// RunAllScenarios executes the 4 canonical Worldline playthrough QA scenarios.
+// RunAllScenarios executes the 5 canonical Worldline playthrough QA scenarios.
 func RunAllScenarios() []ScenarioReport {
 	return []ScenarioReport{
 		runLagosBootstrap(),
 		runBerlinNYCRemoteMortgage(),
 		runIstanbulRedenomination(),
 		runForkAndDivergence(),
+		runFullEarthV02Integration(),
 	}
 }
 
@@ -471,6 +472,66 @@ func runForkAndDivergence() ScenarioReport {
 		rep.Passed = false
 		rep.FailureReason = fmt.Sprintf("branch B had %d unresolved en/ru chronicle keys", badB)
 	}
+	return rep
+}
+
+func failReport(rep *ScenarioReport, msg string) ScenarioReport {
+	rep.Passed = false
+	rep.FailureReason = msg
+	return *rep
+}
+
+func runFullEarthV02Integration() ScenarioReport {
+	rep := ScenarioReport{Name: "5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal)", Passed: true}
+	eng, err := sim.NewPlayableModernEngine(5005, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomSandbox,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     80_000_000, // $800K
+		StartingEducation:   84,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		return failReport(&rep, err.Error())
+	}
+	rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
+
+	matches := eng.SearchGlobalCities("ru", "Белград", 5)
+	if len(matches) == 0 {
+		return failReport(&rep, "Russian SimLOD search for Белград returned 0 matches")
+	}
+
+	rawPromo, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: matches[0].CityID})
+	rawOff, _ := sim.MarshalPayload(sim.OffshoreTransferPayload{Direction: sim.OffshoreDeposit, AmountUSD: 20_000_000, Jurisdiction: "CHE"})
+	rawDef, _ := sim.MarshalPayload(sim.LegalDefensePayload{Tier: 1})
+	rawLobby, _ := sim.MarshalPayload(sim.LobbyPolicyPayload{Target: sim.LobbyTargetTaxRelief})
+
+	cmds := []kernel.CommandEnvelope{
+		{Type: sim.CmdPromoteAndRelocate, Payload: rawPromo},
+		{Type: sim.CmdBiotechTherapy},
+		{Type: sim.CmdOffshoreTransfer, Payload: rawOff},
+		{Type: sim.CmdLegalDefense, Payload: rawDef},
+		{Type: sim.CmdLobbyPolicy, Payload: rawLobby},
+	}
+	for _, cmd := range cmds {
+		if _, err := eng.Apply(cmd); err != nil {
+			return failReport(&rep, cmd.Type+" failed: "+err.Error())
+		}
+	}
+
+	for tick := 0; tick < 60; tick++ {
+		if err := stepAndResolve(eng, &rep); err != nil {
+			return failReport(&rep, err.Error())
+		}
+	}
+	sum := eng.QuerySimLODSummary()
+	waves, _ := eng.QueryTechWaves("en")
+	if sum.ActiveCountries < 7 || len(waves) != 4 {
+		return failReport(&rep, fmt.Sprintf("expected >=7 promoted countries & 4 tech waves, got active=%d waves=%d", sum.ActiveCountries, len(waves)))
+	}
+	rep.Notes = append(rep.Notes, fmt.Sprintf("Promoted %s (%s) via RU SimLOD search; %d/%d active SFC countries; 4 tech waves & politics/legal loop conserved.",
+		matches[0].CityName, matches[0].CountryISO3, sum.ActiveCountries, sum.TotalCountries))
+	finalizeReport(eng, &rep)
 	return rep
 }
 

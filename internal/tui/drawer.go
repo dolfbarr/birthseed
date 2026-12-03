@@ -176,6 +176,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				break
 			}
 		}
+		lines = append(lines,
+			kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk)),
+			kv("Offshore", "Офшор", sim.FormatCompactMoney(ch.OffshoreBalanceUSD, "$")),
+			kv("Bio Offset", "Биодолгол.", fmt.Sprintf("+%.0fy (Def T%d)", ch.BioAgeOffsetYears, ch.LegalDefenseTier)),
+		)
 		lines = append(lines, "")
 		lines = append(lines, m.renderStatProvenanceLines(innerW, maxLines-len(lines)-1)...)
 
@@ -265,6 +270,17 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 					kv("Prop Idx", "Недвиж.", fmt.Sprintf("%.2fx", ci.PropertyIndex)),
 					kv("Rent Idx", "Аренда", fmt.Sprintf("%.2fx", ci.RentIndex)),
 				)
+				for _, co := range w.Countries {
+					if co.ISO3 == ci.CountryISO3 {
+						lines = append(lines,
+							kv("Coalition", "Коалиция", co.CoalitionText),
+							kv("Inc / CGT", "Налоги", fmt.Sprintf("%.0f%% / %.0f%%", co.IncomeTaxRate*100, co.CapGainsTaxRate*100)),
+							kv("Cap Ctrl", "Вал.контр.", fmt.Sprintf("%.0f%%", co.CapitalControlRate*100)),
+							kv("Next Vote", "Выборы", fmt.Sprintf("t=%d", co.NextElectionTick)),
+						)
+						break
+					}
+				}
 				break
 			}
 		}

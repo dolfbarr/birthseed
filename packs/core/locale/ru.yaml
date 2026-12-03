@@ -110,13 +110,15 @@ strings:
   ui.career.unemployed:
     text: "Безработный (старт через Возможности или отклик ниже)"
   ui.world.macro:
-    text: "Макроэкономика и валюты (6 стран)"
+    text: "Макроэкономика и политика (активные страны)"
   ui.world.cities:
-    text: "Города (Переезд -> проверка Exit Tax)"
+    text: "Активные города (Переезд -> Exit Tax)"
   ui.world.timelines:
     text: "Ветвление таймлайнов"
+  ui.world.techwaves:
+    text: "Технологические волны"
   ui.world.hint:
-    text: "[↑/↓] Город · [R/К] Переезд · [K/Л] Форк · [Tab] Ветка · [D/В] Сравнить · [E/У] Итоги"
+    text: "[↑/↓] Город · [G/П] Мир 1080 · [R/К] Переезд · [K/Л] Форк · [Tab] Ветка · [D/В] Дифф · [E/У] Итоги"
   ui.diff.title:
     text: "Сравнение 2 веток таймлайна"
   ui.diff.mode_common:
@@ -185,3 +187,17 @@ strings:
     text: "ВЫГОРАНИЕ"
   ui.status.deceased:
     text: "УМЕР"
+  ui.status.audit:
+    text: "ПРОВЕРКА"
+  ui.status.indicted:
+    text: "СЛЕДСТВИЕ"
+  ui.status.incarcerated:
+    text: "ТЮРЬМА"
+  ui.globalsearch.title:
+    text: "Города мира SimLOD (Вся Земля)"
+  ui.globalsearch.placeholder:
+    text: "Введите город, страну или ISO3 (RU/EN)..."
+  ui.globalsearch.empty:
+    text: "Города не найдены."
+  ui.globalsearch.footer:
+    text: "[Ввод] Поиск · [↑/↓] Выбор · [Enter] Активировать и переехать · [Esc] Закрыть"

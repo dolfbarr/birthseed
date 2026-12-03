@@ -25,7 +25,7 @@ func TestPlaythroughAllScenariosPassAndWriteMarkdown(t *testing.T) {
 		t.Fatalf("read markdown report: %v", err)
 	}
 	md := string(raw)
-	for _, want := range []string{"Lagos Bootstrap", "Berlin-NYC Remote", "Istanbul High-Inflation", "Fork & Divergence"} {
+	for _, want := range []string{"Lagos Bootstrap", "Berlin-NYC Remote", "Istanbul High-Inflation", "Fork & Divergence", "Full-Earth v0.2"} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("report missing scenario %q", want)
 		}
@@ -48,8 +48,11 @@ func TestPlaythroughAllScenariosPassAndWriteMarkdown(t *testing.T) {
 	}
 
 	// Cover helper fallback branches cleanly.
-	if r := RunAllScenarios(); len(r) != 4 {
-		t.Fatalf("expected 4 scenarios, got %d", len(r))
+	if r := RunAllScenarios(); len(r) != 5 {
+		t.Fatalf("expected 5 scenarios, got %d", len(r))
+	}
+	if fr := failReport(&ScenarioReport{Name: "x", Passed: true}, "err"); fr.Passed || fr.FailureReason != "err" {
+		t.Fatalf("unexpected failReport: %+v", fr)
 	}
 	if badOut := run([]string{"--out", "/dev/null/cannot_create/report.md"}, &buf); badOut != 1 {
 		t.Fatalf("expected exit 1 on unwritable out path, got %d", badOut)

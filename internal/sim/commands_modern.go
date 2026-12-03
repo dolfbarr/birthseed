@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -1653,7 +1654,7 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	return nil
 }
 
-func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy, resCcy kernel.ResourceID, amt kernel.Amount) bool {
+func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy, _ kernel.ResourceID, amt kernel.Amount) bool {
 	if amt <= 0 {
 		return true
 	}
@@ -1666,13 +1667,18 @@ func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy,
 	}
 	reqUSD := float64(amt) / reqFX
 	var availUSD float64
-	for _, ccy := range []kernel.ResourceID{reqCcy, resCcy, kernel.ReserveCurrency} {
-		fx := ws.Ledger.FXRates[ccy]
-		if fx <= 0 {
-			continue
+	if acc, ok := ws.Ledger.Accounts[actorID]; ok {
+		ccys := make([]kernel.ResourceID, 0, len(acc))
+		for ccy := range acc {
+			ccys = append(ccys, ccy)
 		}
-		if bal := ws.Ledger.Balance(actorID, ccy); bal > 0 {
-			availUSD += float64(bal) / fx
+		slices.Sort(ccys)
+		for _, ccy := range ccys {
+			bal := acc[ccy]
+			fx := ws.Ledger.FXRates[ccy]
+			if bal > 0 && fx > 0 {
+				availUSD += float64(bal) / fx
+			}
 		}
 	}
 	// Include 3% buffer for FX spread when converting from non-target currencies.
