@@ -39,16 +39,19 @@ const (
 
 // Opportunity is a time-limited, state-generated deal surfaced to the player on Desk.
 type Opportunity struct {
-	ID        string     `json:"id"`
-	Kind      string     `json:"kind"` // "distressed_property", "startup_offer", "micro_venture", "scholarship"
-	Title     TextRef    `json:"title"`
-	Detail    TextRef    `json:"detail"`
-	TargetID  EntityID   `json:"target_id,omitempty"`
-	Resource  ResourceID `json:"resource"`
-	Price     Amount     `json:"price"`
-	Pinned    bool       `json:"pinned"`
-	CreatedAt Tick       `json:"created_at"`
-	ExpiresAt Tick       `json:"expires_at"`
+	ID          string     `json:"id"`
+	Kind        string     `json:"kind"`                    // e.g. "micro_venture", "job_offer", "uni_scholarship", "headhunter_pitch"
+	Category    string     `json:"category,omitempty"`      // "career", "university", "business", "life"
+	Tier        string     `json:"tier,omitempty"`          // "likely", "stretch", "dream"
+	CareerDefID string     `json:"career_def_id,omitempty"` // concrete career ID for job_offer / headhunter_pitch
+	Title       TextRef    `json:"title"`
+	Detail      TextRef    `json:"detail"`
+	TargetID    EntityID   `json:"target_id,omitempty"`
+	Resource    ResourceID `json:"resource"`
+	Price       Amount     `json:"price"`
+	Pinned      bool       `json:"pinned"`
+	CreatedAt   Tick       `json:"created_at"`
+	ExpiresAt   Tick       `json:"expires_at"`
 }
 
 // InterruptChoice is a player decision option on a PendingInterrupt.

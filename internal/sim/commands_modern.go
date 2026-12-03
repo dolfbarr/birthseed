@@ -70,11 +70,11 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 		return
 	}
 	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
-	traitStress := 0.0
+	stressDelta := chosen.StressDelta
 	if hasPC {
-		traitStress = modern.TraitStressDelta(pc.Traits, chosen.TraitAffinity, chosen.TraitConflict)
+		stressDelta = modern.EffectiveChoiceStressDelta(chosen.StressDelta, pc.Traits, chosen.TraitAffinity, chosen.TraitConflict)
 	}
-	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+chosen.StressDelta+traitStress, 0, 100)
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
 	actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+chosen.HealthDelta, 0, 100)
 	actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+chosen.EducationDelta, 0, 100)
 	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+chosen.ReputationDelta, -100, 100)
@@ -645,14 +645,16 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for item %q", ErrInvalidCommand, def.ID)
 	}
 	sym := h.eng.currencySymbol(cc.Currency)
-	itemName := h.eng.RenderTextRef("en", kernel.NewTextRef(def.NameKey, nil))
+	itemNameRef := kernel.NewTextRef(def.NameKey, nil)
+	itemName := h.eng.RenderTextRef("en", itemNameRef)
 	return ActionPlan{
 		CommandType: CmdBuyItem,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.item", nil),
-			Before: "None",
-			After:  itemName,
-			Delta:  "-" + FormatHumanMoney(priceLocal, sym),
+			Label:    kernel.NewTextRef("modern.delta.item", nil),
+			Before:   "—",
+			After:    itemName,
+			AfterRef: &itemNameRef,
+			Delta:    "-" + FormatHumanMoney(priceLocal, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyItemPlan{
@@ -825,13 +827,18 @@ func (h *setLifestyleHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	beforeRef := kernel.NewTextRef("modern.lifestyle."+pc.LifestyleTier, nil)
+	afterRef := kernel.NewTextRef("modern.lifestyle."+p.Tier, nil)
 	return ActionPlan{
 		CommandType: CmdSetLifestyle,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.lifestyle", nil),
-			Before: pc.LifestyleTier,
-			After:  p.Tier,
-			Delta:  p.Tier,
+			Label:     kernel.NewTextRef("modern.delta.lifestyle", nil),
+			Before:    pc.LifestyleTier,
+			After:     p.Tier,
+			Delta:     p.Tier,
+			BeforeRef: &beforeRef,
+			AfterRef:  &afterRef,
+			DeltaRef:  &afterRef,
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setLifestylePlan{ActorID: actor.ID, Tier: p.Tier},
@@ -1014,6 +1021,13 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if overPen := modern.OverCapOddsPenalty(cdef.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
 	}
+	if cdef.RequiredDegree != "" {
+		if modern.HasDegree(pc.Degrees, cdef.RequiredDegree) {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.degree_match", Delta: 0.08})
+		} else if cdef.RequiredDegree == modern.DegreePhD {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.degree_match", Delta: -0.12})
+		}
+	}
 	odds := statsdb.ComputeOdds(0.55, factors)
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -1024,6 +1038,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		})
 	}
 
+	roleRef := kernel.NewTextRef(cdef.NameKey, nil)
 	return ActionPlan{
 		CommandType: CmdApplyJob,
 		GuaranteedDeltas: []PlanDelta{{
@@ -1039,10 +1054,11 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			Deterministic: false,
 		},
 		OnSuccess: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.job", nil),
-			Before: "-",
-			After:  FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/month",
-			Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef(cdef.NameKey, nil)),
+			Label:    kernel.NewTextRef("modern.delta.job", nil),
+			Before:   "-",
+			After:    FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/month",
+			Delta:    h.eng.RenderTextRef("en", roleRef),
+			DeltaRef: &roleRef,
 		}},
 		OnFailure: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.job", nil),
@@ -1090,6 +1106,8 @@ func (h *applyJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		EmployerCountryID: p.TargetCountryID,
 		CareerDefID:       p.CareerDef.ID,
 		SectorID:          p.CareerDef.SectorID,
+		TrackID:           p.CareerDef.TrackID,
+		Rung:              p.CareerDef.Rung,
 		RemoteTier:        p.RemoteTier,
 		Currency:          p.Currency,
 		MonthlySalary:     p.MonthlySalary,
@@ -1362,20 +1380,38 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 
 	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
 	finalOdds := 1.0
-	if opp.Kind == "micro_venture" && choiceID == "full" {
+	if choiceID == "full" && (opp.Kind == "micro_venture" || opp.Kind == "cofounder_pitch" || opp.Kind == "headhunter_pitch" || opp.Kind == "research_fellowship") {
 		edu := actor.BaseStats["core:stat:education"]
-		res := statsdb.ComputeOdds(0.68, []statsdb.OddsFactor{
-			{LabelKey: "modern.odds.skill_fit", Delta: clampFloat((edu-30)*0.005, -0.10, 0.20)},
-		})
+		pcActor, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
+		baseRate := 0.68
+		switch opp.Kind {
+		case "cofounder_pitch":
+			baseRate = 0.56
+		case "headhunter_pitch":
+			baseRate = 0.60
+		case "research_fellowship":
+			baseRate = 0.54
+		}
+		facs := []statsdb.OddsFactor{
+			{LabelKey: "modern.odds.skill_fit", Delta: clampFloat((edu-35)*0.005, -0.12, 0.22)},
+		}
+		if lb := modern.LuckOddsBias(pcActor.Innate, pcActor.CongenitalTraits); lb != 0 {
+			facs = append(facs, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: lb})
+		}
+		res := statsdb.ComputeOdds(baseRate, facs)
 		finalOdds = res.FinalOdds
+		dtoFacs := make([]wire.OddsFactorDTO, 0, len(res.Factors))
+		for _, f := range res.Factors {
+			dtoFacs = append(dtoFacs, wire.OddsFactorDTO{
+				Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
+				Delta:  f.Delta,
+			})
+		}
 		oddsDTO = &wire.OddsBreakdownDTO{
 			BaseRate:      res.BaseRate,
 			FinalOdds:     res.FinalOdds,
 			Deterministic: false,
-			Factors: []wire.OddsFactorDTO{{
-				Source: wire.LocalizedText{Key: "modern.odds.skill_fit", Text: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.odds.skill_fit", nil))},
-				Delta:  res.Factors[0].Delta,
-			}},
+			Factors:       dtoFacs,
 		}
 	}
 
@@ -1470,11 +1506,180 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			}
 		}
 	case "skill_grant":
-		eduGain := 8.0
+		pcAct, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+		eduGain := 5.0
 		if p.ChoiceID == "light" {
-			eduGain = 4.0
+			eduGain = 2.5
+		}
+		if pcAct.AgeYears < 18 {
+			eduGain = 3.0
+			if p.ChoiceID == "light" {
+				eduGain = 1.5
+			}
 		}
 		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+eduGain, 0, 100)
+	case "uni_scholarship":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
+		} else {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+8, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && pc.AgeYears >= 17 && pc.EnrolledDegree == "" {
+				nextTier := modern.DegreeBachelors
+				if modern.HasDegree(pc.Degrees, modern.DegreeBachelors) && !modern.HasDegree(pc.Degrees, modern.DegreePhD) {
+					nextTier = modern.DegreePhD
+				}
+				if !modern.HasDegree(pc.Degrees, nextTier) {
+					if spec, okSpec := modern.DegreeSpecFor(nextTier); okSpec {
+						pc.EnrolledDegree = spec.Tier
+						pc.DegreeMonthsLeft = spec.DurationMonths
+						_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+					}
+				}
+			}
+		}
+	case "lab_exchange":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+		} else {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+10, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+8, -100, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2, 0, 100)
+		}
+	case "headhunter_pitch":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			if p.HHPoolID != 0 && p.MedianWage > 0 {
+				if fee := p.MedianWage * 2 / 5; fee > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, fee, "opp:headhunter_advisory", true)
+				}
+			}
+		} else {
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
+			if ws.RNG.Float64() < p.FinalOdds {
+				roleID := p.Opp.CareerDefID
+				if roleID == "" {
+					roleID = "software_engineer"
+				}
+				cdef, hasDef := h.eng.Bundle.Careers[roleID]
+				for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+					fEnt := ws.Entities.Get(fid)
+					if fEnt == nil || !fEnt.Alive {
+						continue
+					}
+					fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+					if hasF && fc.CityID == p.Opp.TargetID && (!hasDef || fc.SectorID == cdef.SectorID) {
+						for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
+							ws.Graph.Remove(edge.ID)
+						}
+						ws.Graph.Add(kernel.Relation{From: p.ActorID, To: fid, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+						pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+						wageMult := 1.35
+						bwCost := 46
+						rung := 3
+						trackID := fc.SectorID
+						remTier := modern.RemoteRegional
+						if hasDef {
+							wageMult = math.Max(cdef.WageMult, 1.25)
+							bwCost = cdef.BandwidthCost
+							rung = cdef.Rung
+							trackID = cdef.TrackID
+							remTier = cdef.RemoteTier
+						}
+						sal, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(wageMult*100)), 100)
+						_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{
+							EmployerID:        fid,
+							EmployerCityID:    p.Opp.TargetID,
+							EmployerCountryID: pc.ResidenceCountryID,
+							CareerDefID:       roleID,
+							SectorID:          fc.SectorID,
+							TrackID:           trackID,
+							Rung:              rung,
+							RemoteTier:        remTier,
+							Currency:          p.Opp.Resource,
+							MonthlySalary:     sal,
+							BaseMonthlySalary: sal,
+							BandwidthCost:     bwCost,
+							Performance:       62,
+						})
+						break
+					}
+				}
+			}
+		}
+	case "research_fellowship":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+		} else if ws.RNG.Float64() < p.FinalOdds {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+10, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6, -100, 100)
+			if p.HHPoolID != 0 && p.MedianWage > 0 {
+				if stipend, _ := kernel.MulDiv(p.MedianWage, 80, 100); stipend > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:fellowship_stipend", true)
+				}
+			}
+		}
+	case "cofounder_pitch":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+		} else {
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
+			if ws.RNG.Float64() < p.FinalOdds {
+				reward, _ := kernel.MulDiv(p.EffectivePrice, 260, 100)
+				reward += p.MedianWage
+				if reward < 100 {
+					reward = 100
+				}
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, reward, "opp:cofounder_payout", true)
+				actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6, -100, 100)
+			}
+		}
+	case "franchise_buyout":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			if retAmt, _ := kernel.MulDiv(p.EffectivePrice, 130, 100); retAmt > 0 && p.HHPoolID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, retAmt, "opp:franchise_yield", true)
+			}
+		} else {
+			biz := ws.Entities.Add(kernel.Entity{
+				Kind:  kernel.KindBusiness,
+				DefID: "modern:business:consumer",
+				NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
+					"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector.consumer", nil)),
+					"City":   kernel.EntityParam(p.Opp.TargetID),
+				}),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			_ = kernel.SetComponent(biz, ctx.Components, modern.CompFirm, modern.FirmComponent{
+				CityID:       p.Opp.TargetID,
+				SectorID:     "consumer",
+				Currency:     p.Opp.Resource,
+				Headcount:    6,
+				PlayerOwned:  true,
+				HasGM:        true,
+				SeedCapital:  p.EffectivePrice,
+				Productivity: 1.2,
+			})
+			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: biz.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5, -100, 100)
+		}
+	case "expat_posting":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5, -100, 100)
+			if fee, _ := kernel.MulDiv(p.MedianWage, 40, 100); fee > 0 && p.HHPoolID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, fee, "opp:expat_remote", true)
+			}
+		} else {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+10, -100, 100)
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5, 0, 100)
+			if stipend, _ := kernel.MulDiv(p.MedianWage, 120, 100); stipend > 0 && p.HHPoolID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:expat_stipend", true)
+			}
+		}
 	case "cultural_exchange":
 		if p.ChoiceID == "light" {
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
@@ -1504,31 +1709,49 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				}
 			}
 		} else {
-			// Assign an immediate local firm offer at 1.1x median wage.
+			// Hire into the concrete CareerDefID named on the job_offer opportunity.
+			roleID := p.Opp.CareerDefID
+			cdef, hasDef := h.eng.Bundle.Careers[roleID]
 			for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
 				fEnt := ws.Entities.Get(fid)
 				if fEnt == nil || !fEnt.Alive {
 					continue
 				}
 				fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
-				if hasF && fc.CityID == p.Opp.TargetID {
+				if hasF && fc.CityID == p.Opp.TargetID && (!hasDef || fc.SectorID == cdef.SectorID) {
 					for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
 						ws.Graph.Remove(edge.ID)
 					}
 					ws.Graph.Add(kernel.Relation{From: p.ActorID, To: fid, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
 					pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
-					sal, _ := kernel.MulDiv(p.MedianWage, 110, 100)
+					wageMult := 1.10
+					bwCost := 44
+					rung := 1
+					trackID := fc.SectorID
+					remTier := modern.RemoteOnsite
+					finalRoleID := "direct_offer"
+					if hasDef {
+						wageMult = cdef.WageMult
+						bwCost = cdef.BandwidthCost
+						rung = cdef.Rung
+						trackID = cdef.TrackID
+						remTier = cdef.RemoteTier
+						finalRoleID = cdef.ID
+					}
+					sal, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(wageMult*100)), 100)
 					_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{
 						EmployerID:        fid,
 						EmployerCityID:    p.Opp.TargetID,
 						EmployerCountryID: pc.ResidenceCountryID,
-						CareerDefID:       "direct_offer",
+						CareerDefID:       finalRoleID,
 						SectorID:          fc.SectorID,
-						RemoteTier:        modern.RemoteOnsite,
+						TrackID:           trackID,
+						Rung:              rung,
+						RemoteTier:        remTier,
 						Currency:          p.Opp.Resource,
 						MonthlySalary:     sal,
 						BaseMonthlySalary: sal,
-						BandwidthCost:     44,
+						BandwidthCost:     bwCost,
 						Performance:       60,
 					})
 					break

@@ -324,6 +324,20 @@ func TraitStressDelta(actorTraits, affinity, conflict []string) float64 {
 	return clampApt(delta, -8.0, 12.0)
 }
 
+// EffectiveChoiceStressDelta applies trait affinity/conflict stress adjustments to a storylet choice's
+// base stress delta while guaranteeing that inherently stressful choices (baseDelta > 0, e.g. exam cramming)
+// remain positive rather than inverting into stress relief.
+func EffectiveChoiceStressDelta(baseDelta float64, actorTraits, affinity, conflict []string) float64 {
+	net := baseDelta + TraitStressDelta(actorTraits, affinity, conflict)
+	if baseDelta > 0 {
+		minStress := math.Max(1.0, math.Ceil(baseDelta*0.40))
+		if net < minStress {
+			return minStress
+		}
+	}
+	return net
+}
+
 func clampApt(v, lo, hi float64) float64 {
 	if v < lo {
 		return lo

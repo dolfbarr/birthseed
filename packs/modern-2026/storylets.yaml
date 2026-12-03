@@ -40,7 +40,7 @@ storylets:
     body_key: "modern.story.overwork.body"
     category: "health"
     critical: true
-    cooldown_ticks: 18
+    cooldown_ticks: 24
     min_age: 18
     max_age: 100
     min_stress: 88
@@ -53,8 +53,8 @@ storylets:
         label_key: "modern.story.overwork.choice_sabbatical"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -24
-        health_delta: 6
+        stress_delta: -14
+        health_delta: 4
         education_delta: 0
         reputation_delta: -2
         credit_delta: 0
@@ -64,17 +64,28 @@ storylets:
         label_key: "modern.story.overwork.choice_retreat"
         cost_usd: 120000
         cash_delta_usd: -120000
-        stress_delta: -34
-        health_delta: 12
+        stress_delta: -24
+        health_delta: 10
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
+      - id: "push_through_crisis"
+        label_key: "modern.story.overwork.choice_push"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 8
+        health_delta: -4
+        education_delta: 0
+        reputation_delta: 3
+        credit_delta: 0
+        trait_affinity: ["ambitious", "diligent"]
+        trait_conflict: ["relaxed", "content"]
   - id: "burnout_warning"
     title_key: "modern.story.burnout.title"
     body_key: "modern.story.burnout.body"
     category: "health"
     critical: true
-    cooldown_ticks: 12
+    cooldown_ticks: 18
     min_age: 18
     max_age: 100
     min_stress: 82
@@ -87,8 +98,8 @@ storylets:
         label_key: "modern.story.burnout.choice_rest"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -22
-        health_delta: 8
+        stress_delta: -12
+        health_delta: 4
         education_delta: 0
         reputation_delta: -2
         credit_delta: 0
@@ -98,11 +109,22 @@ storylets:
         label_key: "modern.story.burnout.choice_clinic"
         cost_usd: 150000
         cash_delta_usd: -150000
-        stress_delta: -35
-        health_delta: 14
+        stress_delta: -24
+        health_delta: 10
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
+      - id: "ignore_push_on"
+        label_key: "modern.story.burnout.choice_push"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: -3
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+        trait_affinity: ["ambitious", "diligent"]
+        trait_conflict: ["relaxed", "content"]
   - id: "health_scare"
     title_key: "modern.story.health_scare.title"
     body_key: "modern.story.health_scare.body"
@@ -256,7 +278,7 @@ storylets:
         cash_delta_usd: 0
         stress_delta: 0
         health_delta: 1
-        education_delta: 6
+        education_delta: 2
         reputation_delta: 2
         credit_delta: 0
         trait_affinity: ["curious"]
@@ -267,7 +289,7 @@ storylets:
         cash_delta_usd: 0
         stress_delta: -3
         health_delta: 6
-        education_delta: 2
+        education_delta: 1
         reputation_delta: 3
         credit_delta: 0
         trait_affinity: ["gregarious"]
@@ -290,9 +312,9 @@ storylets:
         label_key: "modern.story.child_talent.choice_science"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 2
+        stress_delta: 3
         health_delta: 0
-        education_delta: 7
+        education_delta: 3
         reputation_delta: 2
         credit_delta: 0
         trait_affinity: ["curious", "diligent"]
@@ -338,9 +360,9 @@ storylets:
         label_key: "modern.story.school_friendship.choice_solo"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 2
+        stress_delta: 4
         health_delta: 0
-        education_delta: 6
+        education_delta: 3
         reputation_delta: 0
         credit_delta: 0
         trait_affinity: ["ambitious", "diligent"]
@@ -364,9 +386,9 @@ storylets:
         label_key: "modern.story.teen_project.choice_build"
         cost_usd: 0
         cash_delta_usd: 15000
-        stress_delta: 3
+        stress_delta: 5
         health_delta: 0
-        education_delta: 6
+        education_delta: 3
         reputation_delta: 5
         credit_delta: 0
         trait_affinity: ["ambitious", "risk_taker"]
@@ -402,9 +424,9 @@ storylets:
         label_key: "modern.story.teen_exams.choice_balanced"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -2
-        health_delta: 2
-        education_delta: 5
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 2
         reputation_delta: 2
         credit_delta: 0
         trait_affinity: ["cautious", "content"]
@@ -413,9 +435,9 @@ storylets:
         label_key: "modern.story.teen_exams.choice_intensive"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 6
-        health_delta: -1
-        education_delta: 9
+        stress_delta: 12
+        health_delta: -2
+        education_delta: 4
         reputation_delta: 3
         credit_delta: 0
         trait_affinity: ["diligent", "ambitious"]

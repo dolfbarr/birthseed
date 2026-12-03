@@ -74,10 +74,10 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 	if spawnedNormal < 6 || spawnedNormal > 24 {
 		t.Fatalf("expected paced normal opportunity count in [6, 24] across 10 years, got %d", spawnedNormal)
 	}
-	// Also test FocusScoutDeals spawns meaningfully more leads across 16 quarters.
+	// Also test FocusScoutDeals spawns meaningfully more leads across 28 quarters.
 	ws.Focus = kernel.FocusScoutDeals
 	spawnedScout := 0
-	for q := 41; q <= 56; q++ {
+	for q := 41; q <= 68; q++ {
 		ws.Clock.Tick = kernel.Tick(q * 3)
 		if err := sys.Tick(ctx); err != nil {
 			t.Fatalf("scout quarter %d: %v", q, err)
@@ -129,4 +129,69 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 	actor.Alive = true
 	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: 9999, ResidenceCityID: 9999})
 	_ = sys.Tick(ctx)
+}
+
+func TestOpportunitiesCategorizedPoolsAndOutOfSchoolCatchUp(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(606, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000})
+
+	// 1. Out-of-school youth (Age 13) receives a guaranteed free catch-up grant immediately on quarter tick.
+	youth := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:education": 15}})
+	ws.ActiveActorID = youth.ID
+	_ = kernel.SetComponent(youth, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 13, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, SchoolStatus: modern.SchoolStatusNotEnrolled,
+	})
+	sys := opportunities.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+	ws.Clock.Tick = 3
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("youth tick: %v", err)
+	}
+	if len(ws.Opportunities) != 1 || ws.Opportunities[0].Category != modern.OppCatUniversity || ws.Opportunities[0].Price != 0 {
+		t.Fatalf("expected guaranteed free university catch-up grant for out-of-school youth, got %+v", ws.Opportunities)
+	}
+
+	// 2. Wealthy high-edu adult scouting over 40 quarters sees all 4 categorized pools & tiered leads.
+	ws.Opportunities = nil
+	adult := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 70, "core:stat:reputation": 40,
+	}})
+	ws.ActiveActorID = adult.ID
+	ws.Focus = kernel.FocusScoutDeals
+	_ = ws.Ledger.Mint(0, adult.ID, "usd", 50_000_000, "wealth")
+	_ = kernel.SetComponent(adult, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 28, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+	})
+	_ = kernel.SetComponent(adult, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99})
+
+	cats := map[string]int{}
+	tiers := map[string]int{}
+	for q := 1; q <= 40; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		for _, o := range ws.Opportunities {
+			cats[o.Category]++
+			tiers[o.Tier]++
+		}
+		ws.Opportunities = nil
+	}
+	for _, c := range []string{modern.OppCatCareer, modern.OppCatUniversity, modern.OppCatBusiness, modern.OppCatLife} {
+		if cats[c] == 0 {
+			t.Fatalf("expected categorized opportunity pool %q to spawn, got %v", c, cats)
+		}
+	}
+	for _, tier := range []string{modern.OppTierLikely, modern.OppTierStretch, modern.OppTierDream} {
+		if tiers[tier] == 0 {
+			t.Fatalf("expected tier %q to spawn, got %v", tier, tiers)
+		}
+	}
 }

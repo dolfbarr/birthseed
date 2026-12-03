@@ -1,0 +1,187 @@
+package sim
+
+import (
+	"fmt"
+	"strings"
+
+	"worldline/internal/kernel"
+)
+
+// FormatCommandError converts a simulation command validation error into a clean,
+// human-readable bilingual (EN/RU) explanation with zero raw Go prefixes or internal IDs.
+func (e *Engine) FormatCommandError(lang string, err error) string {
+	if err == nil {
+		return ""
+	}
+	return e.FormatCommandErrorText(lang, err.Error())
+}
+
+// FormatCommandErrorText converts raw error text into a clean, localized player message.
+func (e *Engine) FormatCommandErrorText(lang, raw string) string {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	msg := strings.TrimSpace(raw)
+	for _, prefix := range []string{
+		"sim: invalid command payload: ",
+		"sim: unknown command: ",
+		"sim: ",
+	} {
+		msg = strings.TrimPrefix(msg, prefix)
+	}
+	lower := strings.ToLower(msg)
+
+	switch {
+	case strings.HasPrefix(lower, "insufficient funds for item "):
+		itemName := extractQuotedToken(msg)
+		if itemName != "" && e != nil && e.Bundle != nil {
+			if def, ok := e.Bundle.ItemDef(itemName); ok {
+				itemName = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+			}
+		}
+		if itemName != "" {
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для покупки «%s».", itemName)
+			}
+			return fmt.Sprintf("Not enough cash to buy %s.", itemName)
+		}
+		return pick("Not enough cash to buy this item.", "Недостаточно средств для покупки этого предмета.")
+
+	case strings.HasPrefix(lower, "insufficient funds for tuition"):
+		if idx := strings.Index(msg, "("); idx >= 0 {
+			amt := msg[idx:]
+			return pick("Not enough cash for tuition "+amt+".", "Недостаточно средств на оплату обучения "+amt+".")
+		}
+		return pick("Not enough cash for tuition.", "Недостаточно средств на оплату обучения.")
+
+	case strings.HasPrefix(lower, "insufficient funds for business seed capital"):
+		if idx := strings.Index(msg, "("); idx >= 0 {
+			amt := strings.TrimSuffix(strings.TrimPrefix(msg[idx:], "("), ")")
+			amt = strings.TrimSpace(strings.TrimSuffix(amt, "required"))
+			if amt != "" {
+				return pick("Not enough cash to launch this business ("+amt+" needed).", "Недостаточно средств для старта бизнеса (нужно "+amt+").")
+			}
+		}
+		return pick("Not enough cash for startup capital.", "Недостаточно средств для стартового капитала бизнеса.")
+
+	case strings.Contains(lower, "insufficient funds for equity purchase"):
+		return pick("Not enough cash to buy shares.", "Недостаточно средств для покупки акций.")
+	case strings.Contains(lower, "insufficient funds for sovereign bond"):
+		return pick("Not enough cash to buy government bonds.", "Недостаточно средств для покупки гособлигаций.")
+	case strings.Contains(lower, "insufficient funds for relocation"):
+		return pick("Not enough cash to cover relocation expenses.", "Недостаточно средств для оплаты переезда.")
+	case strings.Contains(lower, "insufficient funds for opportunity"):
+		return pick("Not enough cash for this opportunity.", "Недостаточно средств для этой возможности.")
+	case strings.Contains(lower, "insufficient funds for down payment"):
+		return pick("Not enough cash for the mortgage down payment.", "Недостаточно средств для первоначального взноса по ипотеке.")
+	case strings.Contains(lower, "insufficient funds for gift_support"):
+		return pick("Not enough cash to send a gift.", "Недостаточно средств для подарка.")
+	case strings.Contains(lower, "insufficient funds for venture pitch"):
+		return pick("Not enough cash to run a venture pitch campaign.", "Недостаточно средств для запуска бизнес-кампании.")
+	case strings.Contains(lower, "insufficient funds for biotech"):
+		return pick("Not enough cash for longevity therapy.", "Недостаточно средств для терапии долголетия.")
+	case strings.Contains(lower, "insufficient funds for lobbying"):
+		return pick("Not enough cash for a policy campaign.", "Недостаточно средств для политической кампании.")
+	case strings.Contains(lower, "insufficient funds for offshore deposit"):
+		return pick("Not enough cash for an offshore deposit.", "Недостаточно средств для офшорного перевода.")
+	case strings.Contains(lower, "insufficient offshore balance"):
+		return pick("Not enough offshore balance for this transfer.", "Недостаточно средств на офшорном счёте.")
+	case strings.Contains(lower, "insufficient funds for legal defense"):
+		return pick("Not enough cash to retain legal counsel.", "Недостаточно средств для оплаты адвоката.")
+	case strings.Contains(lower, "insufficient funds"):
+		return pick("Not enough cash for this action.", "Недостаточно средств для этого действия.")
+
+	case strings.Contains(lower, "while incarcerated"):
+		return pick("This action is unavailable while incarcerated.", "Действие недоступно во время заключения.")
+	case strings.Contains(lower, "available from age 18") || strings.Contains(lower, "requires age 18+") || strings.Contains(lower, "require age 18+"):
+		return pick("Available from age 18.", "Доступно с 18 лет.")
+	case strings.Contains(lower, "age 17+"):
+		return pick("Degree programs require age 17+.", "Поступление на дипломную программу доступно с 17 лет.")
+	case strings.Contains(lower, "age 8+"):
+		return pick("Night school is available from age 8.", "Вечерняя школа доступна с 8 лет.")
+	case strings.Contains(lower, "ages 12-17"):
+		return pick("Secondary focus selection is available between ages 12 and 17.", "Выбор школьного профиля доступен с 12 до 17 лет.")
+	case strings.Contains(lower, "age >= 55") || strings.Contains(lower, "age 55+"):
+		return pick("Available from age 55.", "Доступно с 55 лет.")
+	case strings.Contains(lower, "outside parenting range"):
+		return pick("Parenting is available between ages 18 and 58.", "Завести ребёнка можно в возрасте от 18 до 58 лет.")
+
+	case strings.Contains(lower, "already enrolled in night school"):
+		return pick("Already enrolled in night school.", "Вы уже учитесь в вечерней школе.")
+	case strings.Contains(lower, "already attending formal school"):
+		return pick("Already attending regular school.", "Персонаж уже учится в обычной школе.")
+	case strings.Contains(lower, "already enrolled in "):
+		return pick("Already enrolled in an active degree program.", "Вы уже учитесь на дипломной программе.")
+	case strings.Contains(lower, "already hold "):
+		return pick("You already hold this degree.", "У вас уже есть этот диплом.")
+	case strings.Contains(lower, "enroll in school or night school before selecting"):
+		return pick("Enroll in school before choosing a secondary focus.", "Сначала поступите в школу, чтобы выбрать профиль.")
+
+	case strings.Contains(lower, "mobility condition"):
+		return pick("This physical role is incompatible with your mobility condition.", "Эта физическая работа несовместима с ограничением подвижности.")
+	case strings.Contains(lower, "already self-managing"):
+		return pick("You can self-manage at most 2 businesses. Hire a manager [G] or start with a manager [M].", "Можно управлять самостоятельно максимум 2 бизнесами. Наймите директора [G] или откройте бизнес с директором [M].")
+	case strings.Contains(lower, "already residing in city"):
+		return pick("You already live in this city.", "Вы уже живёте в этом городе.")
+	case strings.Contains(lower, "already married"):
+		return pick("Character is already married.", "Персонаж уже состоит в браке.")
+	case strings.Contains(lower, "no active spouse"):
+		return pick("Character is not currently married.", "Персонаж не состоит в браке.")
+	case strings.Contains(lower, "spouse must be at least age 18"):
+		return pick("Selected partner must be at least 18 years old.", "Партнёру должно быть не менее 18 лет.")
+	case strings.Contains(lower, "already retired"):
+		return pick("Character is already retired.", "Персонаж уже на пенсии.")
+	case strings.Contains(lower, "max 2 opportunities may be pinned"):
+		return pick("You can pin at most 2 opportunities at once.", "Можно закрепить не более 2 возможностей одновременно.")
+	case strings.Contains(lower, "no holdings in market") || strings.Contains(lower, "cannot sell "):
+		return pick("You do not hold enough shares in this market to sell.", "Недостаточно акций этого рынка для продажи.")
+	case strings.Contains(lower, "credit score below minimum"):
+		return pick("Credit score is below the 580 minimum required.", "Кредитный рейтинг ниже минимальных 580.")
+	case strings.Contains(lower, "prior foreclosure or bankruptcy"):
+		return pick("Mortgages are unavailable during post-bankruptcy cooldown.", "Ипотека временно недоступна после банкротства.")
+	case strings.Contains(lower, "45% dti"):
+		return pick("Monthly debt service would exceed 45% of your income.", "Ежемесячные платежи по долгам превысят 45% дохода.")
+	case strings.Contains(lower, "minimum 20% down payment"):
+		return pick("A minimum 20% down payment is required.", "Требуется первоначальный взнос не менее 20%.")
+	case strings.Contains(lower, "corporate debt covenant exceeded"):
+		return pick("Business credit limit reached for current revenue.", "Достигнут лимит кредитной линии для текущей выручки бизнеса.")
+	case strings.Contains(lower, "property occupancy locked"):
+		return pick("Property rental status is temporarily locked.", "Статус аренды недвижимости временно заблокирован.")
+	case strings.Contains(lower, "sandbox mode only"):
+		return pick("Switching characters is available in Sandbox mode only.", "Переключение персонажа доступно только в режиме Песочницы.")
+	case strings.Contains(lower, "maximum longevity protocol reached"):
+		return pick("Maximum longevity therapy benefit already reached.", "Достигнут максимум эффекта терапии долголетия.")
+	case strings.Contains(lower, "already retained higher tier") || strings.Contains(lower, "counsel already active"):
+		return pick("This or higher legal counsel tier is already active.", "Этот или более высокий уровень юрзащиты уже активен.")
+	case strings.Contains(lower, "minimum offshore transfer"):
+		return pick("Minimum offshore transfer is $10,000.", "Минимальная сумма офшорного перевода — $10,000.")
+	case strings.Contains(lower, "active character not alive"):
+		return pick("This character's life has ended.", "Жизненный путь персонажа завершён.")
+	case strings.Contains(lower, "no hiring firm in sector"):
+		return pick("No employers in this sector are hiring in the selected city right now.", "В выбранном городе сейчас нет открытого найма в этом секторе.")
+	case strings.Contains(lower, "must resolve fifo head interrupt"):
+		return pick("Resolve the active life event before taking another action.", "Сначала примите решение по активному жизненному событию.")
+	default:
+		if ru {
+			return "Действие сейчас недоступно: " + msg
+		}
+		return msg
+	}
+}
+
+func extractQuotedToken(s string) string {
+	first := strings.IndexByte(s, '"')
+	if first < 0 || first+1 >= len(s) {
+		return ""
+	}
+	rest := s[first+1:]
+	second := strings.IndexByte(rest, '"')
+	if second < 0 {
+		return ""
+	}
+	return rest[:second]
+}

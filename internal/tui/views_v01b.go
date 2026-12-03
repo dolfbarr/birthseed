@@ -35,12 +35,32 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	ru := m.Lang == "ru"
 	const topY = 4
 
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	seedCap := m.defaultSeedCapital()
+	seedText := sim.FormatHumanMoney(seedCap, hud.CashSymbol)
+	canAffordSeed := hud.CashLocal >= seedCap
+	selfManaged := 0
+	for _, bz := range bizList {
+		if !bz.HasGM {
+			selfManaged++
+		}
+	}
+	canSelfStart := canAffordSeed && selfManaged < 2
+
 	startBtn := pickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
 	mgrStartBtn := pickLang(ru, "[M: Start w/ Manager]", "[M: С директором]")
 	gmBtn := pickLang(ru, "[G: Manager]", "[G: Директор]")
 	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
 	sellBtn := pickLang(ru, "[X: Sell]", "[X: Продать]")
-	bar := m.Theme.Positive.Render(startBtn) + "  " + m.Theme.Badge.Render(mgrStartBtn)
+	startStyle := m.Theme.Positive
+	if !canSelfStart {
+		startStyle = m.Theme.Locked
+	}
+	mgrStyle := m.Theme.Badge
+	if !canAffordSeed {
+		mgrStyle = m.Theme.Locked
+	}
+	bar := startStyle.Render(startBtn) + "  " + mgrStyle.Render(mgrStartBtn)
 	if len(bizList) > 0 {
 		bar += "  " + m.Theme.Badge.Render(gmBtn) + "  " + m.Theme.Badge.Render(loanBtn) + "  " + m.Theme.Warning.Render(sellBtn)
 	}
@@ -48,10 +68,14 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	ax := 0
 	sw := ansi.StringWidth(startBtn)
-	m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("n"); return cmd })
+	if canSelfStart {
+		m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("n"); return cmd })
+	}
 	ax += sw + 2
 	mw := ansi.StringWidth(mgrStartBtn)
-	m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("m"); return cmd })
+	if canAffordSeed {
+		m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("m"); return cmd })
+	}
 	if len(bizList) > 0 {
 		ax += mw + 2
 		gw := ansi.StringWidth(gmBtn)
@@ -66,10 +90,6 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	panelH := maxInt(bodyHeight-1, 8)
 	sectors := m.Engine.Bundle.SectorList()
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
-	seedCap := m.defaultSeedCapital()
-	seedText := sim.FormatHumanMoney(seedCap, hud.CashSymbol)
-	canAffordSeed := hud.CashLocal >= seedCap
 
 	type rowHit struct {
 		relY int
@@ -151,14 +171,18 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 			} else if sec.Volatility <= 0.035 {
 				risk = pickLang(ru, "Steady", "Стабильный")
 			}
-			row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, name, seedText, risk), innerW)
+			lockTag := ""
+			if !canAffordSeed {
+				lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+			}
+			row := FitWidth(fmt.Sprintf("%s%s · %s · %s%s", prefix, name, seedText, risk, lockTag), innerW)
 			secHits = append(secHits, rowHit{relY: len(lines), idx: i})
-			if (m.BizFocusLaunch || len(bizList) == 0) && i == m.BizSectorCursor {
+			if !canAffordSeed {
+				lines = append(lines, m.Theme.Locked.Render(row))
+			} else if (m.BizFocusLaunch || len(bizList) == 0) && i == m.BizSectorCursor {
 				lines = append(lines, m.Theme.Selected.Render(row))
-			} else if canAffordSeed {
-				lines = append(lines, m.Theme.Value.Render(row))
 			} else {
-				lines = append(lines, m.Theme.Muted.Render(row))
+				lines = append(lines, m.Theme.Value.Render(row))
 			}
 		}
 		return lines
@@ -181,7 +205,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
 				mod.BizFocusLaunch = true
 				mod.BizSectorCursor = idx
-				return mod.previewStartBusiness(sectors[idx].ID)
+				_, cmd := mod.handleBusinessKey("n")
+				return cmd
 			})
 		}
 		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(oLines, "\n"))
@@ -205,7 +230,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
 			mod.BizFocusLaunch = true
 			mod.BizSectorCursor = idx
-			return mod.previewStartBusiness(sectors[idx].ID)
+			_, cmd := mod.handleBusinessKey("n")
+			return cmd
 		})
 	}
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(oLines, "\n"))
@@ -221,33 +247,69 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 
 	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
 	isAdult := hud.AgeYears >= 18
+	parentingAge := hud.AgeYears >= 18 && hud.AgeYears <= 58
 	isSandbox := m.IsSandboxMode()
 
+	allPeople := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+	hasSpouse := false
+	for _, c := range soc.Contacts {
+		if c.Alive && c.Relation == "spouse" {
+			hasSpouse = true
+			break
+		}
+	}
+	var selPerson *sim.SocialContactRow
+	if len(allPeople) > 0 {
+		m.SocialCursor = clampInt(m.SocialCursor, 0, len(allPeople)-1)
+		selPerson = &allPeople[m.SocialCursor]
+	}
+	canInteract := selPerson != nil && selPerson.Alive
+	canMarry := isAdult && !hasSpouse && selPerson != nil && selPerson.Alive && selPerson.AgeYears >= 18 && selPerson.Relation != "child"
+
 	type socialBtn struct {
-		txt   string
-		key   string
-		style lipgloss.Style
+		txt     string
+		key     string
+		style   lipgloss.Style
+		enabled bool
+	}
+	spendStyle := m.Theme.Positive
+	if !canInteract {
+		spendStyle = m.Theme.Locked
 	}
 	btns := []socialBtn{
-		{pickLang(ru, "[G: Spend Time]", "[G: Общаться]"), "g", m.Theme.Positive},
+		{pickLang(ru, "[G: Spend Time]", "[G: Общаться]"), "g", spendStyle, canInteract},
 	}
 	if isAdult {
+		giftStyle := m.Theme.Badge
+		if !canInteract {
+			giftStyle = m.Theme.Locked
+		}
+		marryStyle := m.Theme.Badge
+		if !canMarry {
+			marryStyle = m.Theme.Locked
+		}
+		childStyle := m.Theme.Badge
+		if !parentingAge {
+			childStyle = m.Theme.Locked
+		}
 		btns = append(btns,
-			socialBtn{pickLang(ru, "[V: Send Gift]", "[V: Подарок]"), "v", m.Theme.Badge},
-			socialBtn{pickLang(ru, "[M: Marry]", "[M: Брак]"), "m", m.Theme.Badge},
-			socialBtn{pickLang(ru, "[H: Have Child]", "[H: Ребёнок]"), "h", m.Theme.Badge},
+			socialBtn{pickLang(ru, "[V: Send Gift]", "[V: Подарок]"), "v", giftStyle, canInteract},
+			socialBtn{pickLang(ru, "[M: Marry]", "[M: Брак]"), "m", marryStyle, canMarry},
+			socialBtn{pickLang(ru, "[H: Have Child]", "[H: Ребёнок]"), "h", childStyle, parentingAge},
 		)
 	}
 	if isSandbox {
-		btns = append(btns, socialBtn{pickLang(ru, "[W: Switch]", "[W: Переключиться]"), "w", m.Theme.Muted})
+		btns = append(btns, socialBtn{pickLang(ru, "[W: Switch]", "[W: Переключиться]"), "w", m.Theme.Muted, canInteract})
 	}
 	var barParts []string
 	ax := 0
 	for _, btn := range btns {
 		barParts = append(barParts, btn.style.Render(btn.txt))
 		bw := ansi.StringWidth(btn.txt)
-		k := btn.key
-		m.addHit(ax, topY, ax+bw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey(k); return cmd })
+		if btn.enabled {
+			k := btn.key
+			m.addHit(ax, topY, ax+bw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey(k); return cmd })
+		}
 		ax += bw + 2
 	}
 	hint := ClampLine(strings.Join(barParts, "  "), width)

@@ -1,0 +1,211 @@
+package sim_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+)
+
+func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
+	t.Parallel()
+
+	// 1. Night school & secondary track for an out-of-school teen.
+	youthOpts := sim.DefaultLaunchOptions()
+	youthOpts.Mode = modern.LaunchModeCustomBirth
+	youthOpts.CountryISO3 = "NGA"
+	youthOpts.CityDefID = "modern:city:lagos"
+	youthOpts.StartingAge = 14
+	engY, err := sim.NewPlayableModernEngine(601, kernel.CadenceMonthly, youthOpts)
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine youth: %v", err)
+	}
+	yActor := engY.State.Entities.Get(engY.State.ActiveActorID)
+	ypc, _, _ := kernel.GetComponent[modern.PersonComponent](yActor, engY.Components, modern.CompPerson)
+	ypc.SchoolStatus = modern.SchoolStatusNotEnrolled
+	_ = kernel.SetComponent(yActor, engY.Components, modern.CompPerson, ypc)
+
+	// Selecting a secondary track while not enrolled must fail cleanly.
+	rawTrack, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "secondary_track", Track: modern.TrackSTEM})
+	if prev := engY.Preview("en", kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawTrack}); prev.Valid {
+		t.Fatal("expected secondary_track rejected while out of school")
+	}
+
+	// Enroll in free Night School, then choose STEM track.
+	rawNight, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"})
+	if _, err := engY.Apply(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawNight}); err != nil {
+		t.Fatalf("enroll night_school: %v", err)
+	}
+	if _, err := engY.Apply(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawTrack}); err != nil {
+		t.Fatalf("select secondary_track stem: %v", err)
+	}
+	chY := engY.QueryCharacter("en")
+	if chY.SchoolStatus != modern.SchoolStatusNightSchool || chY.SecondaryTrackText != "STEM" {
+		t.Fatalf("unexpected youth education view: status=%q track=%q", chY.SchoolStatus, chY.SecondaryTrackText)
+	}
+
+	// 2. Adult degree enrollment with full prodigy scholarship -> graduation -> Scientist Track PhD odds match!
+	adultOpts := sim.DefaultLaunchOptions()
+	adultOpts.Mode = modern.LaunchModeCustomBirth
+	adultOpts.CountryISO3 = "USA"
+	adultOpts.CityDefID = "modern:city:nyc"
+	adultOpts.StartingAge = 24
+	adultOpts.StartingEducation = 82
+	adultOpts.StartingCashUSD = 10_000_000
+	eng, err := sim.NewPlayableModernEngine(602, kernel.CadenceMonthly, adultOpts)
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine adult: %v", err)
+	}
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.Innate = modern.InnateAttributes{Intellect: 17, Physique: 10, Charisma: 12, Willpower: 12, Luck: 16}
+	pc.CongenitalTraits = []string{modern.CongProdigy}
+	pc.RevealedCongenital = []string{modern.CongProdigy}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	// Vocational enrollment with high odds + full scholarship ($0 tuition).
+	rawVoc, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: modern.DegreeVocational})
+	vocCmd := kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawVoc}
+	prevVoc := eng.Preview("en", vocCmd)
+	if !prevVoc.Valid || prevVoc.Odds == nil || prevVoc.Odds.FinalOdds < 0.85 {
+		t.Fatalf("expected high-odds vocational preview for prodigy, got valid=%v err=%q odds=%+v", prevVoc.Valid, prevVoc.ErrorText, prevVoc.Odds)
+	}
+	balBefore := eng.State.Ledger.Balance(actor.ID, "usd")
+	if _, err := eng.Apply(vocCmd); err != nil {
+		t.Fatalf("apply vocational: %v", err)
+	}
+	if eng.State.Ledger.Balance(actor.ID, "usd") != balBefore {
+		t.Fatal("expected full prodigy scholarship ($0 tuition)")
+	}
+	// Check over-cap degree duration helper with low INT.
+	pcCheck, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if pcCheck.EnrolledDegree == modern.DegreeVocational {
+		// Step 12 months to graduate cleanly.
+		for m := 0; m < 12; m++ {
+			for len(eng.State.PendingInterrupts) > 0 {
+				intr := eng.State.PendingInterrupts[0]
+				r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+			}
+			_, _ = eng.Advance(1)
+		}
+		chGrad := eng.QueryCharacter("en")
+		if !modern.HasDegree(chGrad.Degrees, modern.DegreeVocational) {
+			t.Fatalf("expected Vocational diploma after 12 months, got degrees=%v enrolled=%q left=%d",
+				chGrad.Degrees, chGrad.EnrolledDegree, chGrad.DegreeMonthsLeft)
+		}
+	}
+
+	// Verify PhD degree bonus vs missing PhD penalty on Scientist Track (lab_director).
+	rawLab, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "lab_director", TargetCityID: pc.ResidenceCityID})
+	prevNoPhD := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawLab})
+	pcNow, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcNow.Degrees = append(pcNow.Degrees, modern.DegreePhD)
+	pcNow.Innate.Intellect = 5 // also check EstimateCommandExtraMonths for PhD degree
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcNow)
+	prevWithPhD := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawLab})
+	if !prevNoPhD.Valid || !prevWithPhD.Valid || prevWithPhD.Odds.FinalOdds <= prevNoPhD.Odds.FinalOdds {
+		t.Fatalf("expected PhD credential to boost Scientist lab_director odds: noPhD=%.2f withPhD=%.2f",
+			prevNoPhD.Odds.FinalOdds, prevWithPhD.Odds.FinalOdds)
+	}
+	rawPhD, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: modern.DegreePhD})
+	if extra := eng.EstimateCommandExtraMonths(kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawPhD}); extra < 1 {
+		t.Fatalf("expected >=1 over-cap extra months for INT=5 applying to PhD, got %d", extra)
+	}
+
+	// 3. SetChildSchool updates child schooling plan and creates discretionary tuition contract.
+	childRaw, _ := sim.MarshalPayload(sim.HaveChildPayload{})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); err != nil {
+		t.Fatalf("have_child: %v", err)
+	}
+	childID := eng.State.Graph.Outgoing(actor.ID, kernel.RelChild)[0].To
+	planRaw, _ := sim.MarshalPayload(sim.SetChildSchoolPayload{ChildID: childID, Plan: modern.ChildSchoolPrivate})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetChildSchool, Payload: planRaw}); err != nil {
+		t.Fatalf("set_child_school private: %v", err)
+	}
+	soc := eng.QuerySocial("en")
+	foundChild := false
+	for _, c := range soc.Contacts {
+		if c.PersonID == childID {
+			foundChild = true
+			if c.ChildSchoolPlan != modern.ChildSchoolPrivate {
+				t.Fatalf("expected child school plan private, got %q", c.ChildSchoolPlan)
+			}
+		}
+	}
+	if !foundChild {
+		t.Fatal("expected child in QuerySocial")
+	}
+
+	// 4. RunCampaign (job_hunt & venture_pitch) produces 3 tiered Likely/Stretch/Dream leads and every new kind resolves cleanly!
+	for _, campKind := range []string{"job_hunt", "venture_pitch"} {
+		campRaw, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: campKind})
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: campRaw}); err != nil {
+			t.Fatalf("run_campaign %s: %v", campKind, err)
+		}
+		desk := eng.QueryDesk("en", 10)
+		if len(desk.Opportunities) < 3 {
+			t.Fatalf("expected 3 tiered opportunities after %s campaign, got %d", campKind, len(desk.Opportunities))
+		}
+		tiers := map[string]bool{}
+		for _, o := range desk.Opportunities {
+			tiers[o.Tier] = true
+			if len(o.Choices) != 3 {
+				t.Fatalf("expected 3 choices on %q, got %d", o.Kind, len(o.Choices))
+			}
+		}
+		if !tiers[modern.OppTierLikely] || !tiers[modern.OppTierStretch] || !tiers[modern.OppTierDream] {
+			t.Fatalf("expected likely/stretch/dream tiers from %s, got %v", campKind, tiers)
+		}
+		// Accept all 3 leads (full on stretch/dream, light on likely) to cover all execution branches with exact ledger conservation!
+		for idx, o := range desk.Opportunities {
+			choice := "full"
+			if idx == 0 {
+				choice = "light"
+			}
+			accRaw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: o.ID, ChoiceID: choice})
+			if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: accRaw}); err != nil {
+				t.Fatalf("accept %s (%s): %v", o.Kind, choice, err)
+			}
+		}
+	}
+
+	// Also exercise uni_scholarship, lab_exchange, and expat_posting resolution paths directly.
+	params := map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}
+	for _, extraKind := range []string{"uni_scholarship", "lab_exchange", "expat_posting"} {
+		id := "extra_" + extraKind
+		eng.State.Opportunities = append(eng.State.Opportunities, kernel.Opportunity{
+			ID:        id,
+			Kind:      extraKind,
+			Category:  modern.OpportunityCategory(extraKind),
+			Tier:      modern.OppTierDream,
+			Title:     kernel.NewTextRef("modern.opp."+extraKind+".title", params),
+			Detail:    kernel.NewTextRef("modern.opp."+extraKind+".detail", params),
+			TargetID:  pc.ResidenceCityID,
+			Resource:  "usd",
+			Price:     10_000,
+			CreatedAt: eng.State.Clock.Tick,
+			ExpiresAt: eng.State.Clock.Tick + 4,
+		})
+		accRaw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: id, ChoiceID: "full"})
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: accRaw}); err != nil {
+			t.Fatalf("accept extra %s: %v", extraKind, err)
+		}
+	}
+	if err := eng.State.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation check after v0.6 commands: %v", err)
+	}
+
+	// 5. Verify localized RU Lifestyle Action Preview (no raw "modest" / "comfortable") and Active Job Search board!
+	lifeRaw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: modern.LifestyleComfortable})
+	prevLifeRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: lifeRaw})
+	if !prevLifeRU.Valid || len(prevLifeRU.GuaranteedDeltas) == 0 ||
+		prevLifeRU.GuaranteedDeltas[0].Before != "Умеренный" || prevLifeRU.GuaranteedDeltas[0].After != "Комфортный" {
+		t.Fatalf("expected localized RU lifestyle preview, got %+v", prevLifeRU.GuaranteedDeltas)
+	}
+	chBoard := eng.QueryCharacter("en")
+	if len(chBoard.Careers) == 0 || len(chBoard.Careers) > 6 {
+		t.Fatalf("expected active Job Search board to show 1..6 discovered vacancies (not all 24), got %d", len(chBoard.Careers))
+	}
+}

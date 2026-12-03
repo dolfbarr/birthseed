@@ -38,9 +38,25 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			return pickLang(ru, "Growing up at home", "Растёт в семье")
 		}
 		if ch.AgeYears < 18 {
-			return pickLang(ru, "School student", "Учится в школе")
+			if ch.SchoolStatus == "not_enrolled" {
+				return pickLang(ru, "Out of school (Night School open)", "Вне школы (доступна вечерняя)")
+			}
+			if ch.SecondaryTrackText != "" {
+				return fmt.Sprintf("%s (%s)", ch.SchoolStatusText, ch.SecondaryTrackText)
+			}
+			return ch.SchoolStatusText
+		}
+		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
+			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
+			if ch.Employed {
+				return fmt.Sprintf("%s + %s (%s)", ch.RoleName, ch.EnrolledDegreeText, dur)
+			}
+			return fmt.Sprintf("%s (%s)", ch.EnrolledDegreeText, dur)
 		}
 		if ch.Employed {
+			if ch.CurrentRung > 0 {
+				return fmt.Sprintf("%s [L%d] (%s)", ch.RoleName, ch.CurrentRung, ch.RemoteTierText)
+			}
 			return fmt.Sprintf("%s (%s)", ch.RoleName, ch.RemoteTierText)
 		}
 		return pickLang(ru, "Looking for work", "В поиске работы")
@@ -162,7 +178,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	buildWorldNewsPanel := func(innerW, innerH int) []string {
 		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.Icons.News+m.tr("ui.life.world_news"), innerW))}
 		if len(desk.WorldNews) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No major world headlines yet.", "Крупных мировых новостей пока нет."), innerW)))
+			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир)."), innerW)))
 		} else {
 			for _, n := range desk.WorldNews {
 				if len(lines) >= innerH {
@@ -267,7 +283,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		emptyMsg := pickLang(ru, "Your story begins now — press [Space] to let time flow.", "Ваша история начинается — нажмите [Space], чтобы запустить время.")
 		if compact && m.CompactShowNews {
 			feedItems = desk.WorldNews
-			emptyMsg = pickLang(ru, "No major world headlines yet.", "Крупных мировых новостей пока нет.")
+			emptyMsg = pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир).")
 		}
 
 		// Storytelling Life Feed entries (scrollable via mouse wheel; strictly personal!).
@@ -387,7 +403,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				if o.Pinned {
 					pin = m.Icons.Pin
 				}
-				leftPart := fmt.Sprintf("%s%s[%s] %s", prefix, pin, o.KindLabel, o.Title)
+				tag := o.KindLabel
+				if o.CategoryLabel != "" && o.TierLabel != "" {
+					tag = o.CategoryLabel + " · " + o.TierLabel
+				}
+				leftPart := fmt.Sprintf("%s%s[%s] %s", prefix, pin, tag, o.Title)
 				rightPart := fmt.Sprintf("%s · %s", o.PriceText, sim.FormatHumanDuration(int(o.ExpiresIn), m.Lang))
 				row := FitWidth(joinLeftRight(leftPart, rightPart, innerW), innerW)
 

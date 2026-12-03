@@ -31,28 +31,32 @@ type PackManifest struct {
 
 // CountryDef defines a country baseline from geography.yaml.
 type CountryDef struct {
-	ID                 string            `yaml:"id" json:"id"`
-	ISO3               string            `yaml:"iso3" json:"iso3"`
-	NameKey            string            `yaml:"name_key" json:"name_key"`
-	Currency           kernel.ResourceID `yaml:"currency" json:"currency"`
-	PotentialGDP       float64           `yaml:"potential_gdp" json:"potential_gdp"`
-	TargetInflation    float64           `yaml:"target_inflation" json:"target_inflation"`
-	NaturalUnemp       float64           `yaml:"natural_unemp" json:"natural_unemp"`
-	NeutralRate        float64           `yaml:"neutral_rate" json:"neutral_rate"`
-	InitGDP            float64           `yaml:"init_gdp" json:"init_gdp"`
-	InitInflation      float64           `yaml:"init_inflation" json:"init_inflation"`
-	InitPolicyRate     float64           `yaml:"init_policy_rate" json:"init_policy_rate"`
-	InitUnemployment   float64           `yaml:"init_unemployment" json:"init_unemployment"`
-	InitStability      float64           `yaml:"init_stability" json:"init_stability"`
-	IncomeTaxRate      float64           `yaml:"income_tax_rate" json:"income_tax_rate"`
-	CapGainsTaxRate    float64           `yaml:"cap_gains_tax_rate" json:"cap_gains_tax_rate"`
-	InheritanceTaxRate float64           `yaml:"inheritance_tax_rate" json:"inheritance_tax_rate"`
-	ExitTaxThreshold   kernel.Amount     `yaml:"exit_tax_threshold" json:"exit_tax_threshold"`
-	LifeExpectancy     float64           `yaml:"life_expectancy" json:"life_expectancy"`
-	IncomeGini         float64           `yaml:"income_gini" json:"income_gini"`
-	WealthGini         float64           `yaml:"wealth_gini" json:"wealth_gini"`
-	AnnualBirths       int64             `yaml:"annual_births" json:"annual_births"`
-	TZOffset           int               `yaml:"tz_offset" json:"tz_offset"`
+	ID                  string            `yaml:"id" json:"id"`
+	ISO3                string            `yaml:"iso3" json:"iso3"`
+	NameKey             string            `yaml:"name_key" json:"name_key"`
+	Currency            kernel.ResourceID `yaml:"currency" json:"currency"`
+	PotentialGDP        float64           `yaml:"potential_gdp" json:"potential_gdp"`
+	TargetInflation     float64           `yaml:"target_inflation" json:"target_inflation"`
+	NaturalUnemp        float64           `yaml:"natural_unemp" json:"natural_unemp"`
+	NeutralRate         float64           `yaml:"neutral_rate" json:"neutral_rate"`
+	InitGDP             float64           `yaml:"init_gdp" json:"init_gdp"`
+	InitInflation       float64           `yaml:"init_inflation" json:"init_inflation"`
+	InitPolicyRate      float64           `yaml:"init_policy_rate" json:"init_policy_rate"`
+	InitUnemployment    float64           `yaml:"init_unemployment" json:"init_unemployment"`
+	InitStability       float64           `yaml:"init_stability" json:"init_stability"`
+	IncomeTaxRate       float64           `yaml:"income_tax_rate" json:"income_tax_rate"`
+	CapGainsTaxRate     float64           `yaml:"cap_gains_tax_rate" json:"cap_gains_tax_rate"`
+	InheritanceTaxRate  float64           `yaml:"inheritance_tax_rate" json:"inheritance_tax_rate"`
+	ExitTaxThreshold    kernel.Amount     `yaml:"exit_tax_threshold" json:"exit_tax_threshold"`
+	LifeExpectancy      float64           `yaml:"life_expectancy" json:"life_expectancy"`
+	IncomeGini          float64           `yaml:"income_gini" json:"income_gini"`
+	WealthGini          float64           `yaml:"wealth_gini" json:"wealth_gini"`
+	AnnualBirths        int64             `yaml:"annual_births" json:"annual_births"`
+	TZOffset            int               `yaml:"tz_offset" json:"tz_offset"`
+	PrimaryEnrollRate   float64           `yaml:"primary_enroll_rate,omitempty" json:"primary_enroll_rate,omitempty"`
+	SecondaryEnrollRate float64           `yaml:"secondary_enroll_rate,omitempty" json:"secondary_enroll_rate,omitempty"`
+	TertiaryEnrollRate  float64           `yaml:"tertiary_enroll_rate,omitempty" json:"tertiary_enroll_rate,omitempty"`
+	ChildLabourRate     float64           `yaml:"child_labour_rate,omitempty" json:"child_labour_rate,omitempty"`
 }
 
 // CityDef defines a city baseline from geography.yaml.

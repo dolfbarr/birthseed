@@ -10,16 +10,15 @@ import (
 
 const (
 	maxActiveOpportunities = 3
-	defaultExpiryTicks     = 4
-	normalSpawnChance      = 0.35 // ~1.4 opportunities/year (~1 every 8-9 months)
+	defaultExpiryTicks     = 6
+	normalSpawnChance      = 0.24 // ~1 opportunity/year unless actively scouting or running a campaign
 	scoutSpawnChance       = 0.75 // ~3.0 opportunities/year when focusing on Explore Opportunities
 	scoutSecondChance      = 0.20 // occasional bonus lead when actively scouting
 	youthSpawnChance       = 0.30 // ~1.2 free learning grants/year for ages 10-17
 )
 
 // System expires stale desk Opportunities and generates paced state-responsive Opportunities
-// (~1.4/year normally, ~3/year when scouting deals) across micro-ventures, job offers,
-// skill grants, cultural exchanges, community projects, and distressed properties.
+// across 4 categorized pools (career, university, business, life) with Likely/Stretch/Dream tiers.
 type System struct{}
 
 func New() *System { return &System{} }
@@ -78,13 +77,24 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	if pc.AgeYears < 18 {
-		// Youth (ages 10-17) occasionally receive free skill/scholarship learning grants (~1.2/year).
-		if len(ws.Opportunities) == 0 && (ws.Clock.Tick == 0 || ws.RNG.Float64() < youthSpawnChance) {
+		// Youth (ages 10-17) receive free learning grants / university scholarships (~1.2/year),
+		// with guaranteed catch-up leads if out of school so non-enrolled youth are never soft-locked.
+		mustCatchUp := pc.SchoolStatus == modern.SchoolStatusNotEnrolled
+		if len(ws.Opportunities) == 0 && (mustCatchUp || ws.Clock.Tick == 0 || ws.RNG.Float64() < youthSpawnChance) {
+			kind := "skill_grant"
+			tier := modern.OppTierLikely
+			if !mustCatchUp && pc.AgeYears >= 15 && ws.RNG.Float64() < 0.45 {
+				kind = "uni_scholarship"
+				tier = modern.OppTierStretch
+			}
+			params := map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}
 			ws.Opportunities = append(ws.Opportunities, kernel.Opportunity{
 				ID:        fmt.Sprintf("opp_%d_youth", ws.Clock.Tick),
-				Kind:      "skill_grant",
-				Title:     kernel.NewTextRef("modern.opp.skill_grant.title", map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}),
-				Detail:    kernel.NewTextRef("modern.opp.skill_grant.detail", map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}),
+				Kind:      kind,
+				Category:  modern.OppCatUniversity,
+				Tier:      tier,
+				Title:     kernel.NewTextRef("modern.opp."+kind+".title", params),
+				Detail:    kernel.NewTextRef("modern.opp."+kind+".detail", params),
 				TargetID:  pc.ResidenceCityID,
 				Resource:  cc.Currency,
 				Price:     0,
@@ -95,7 +105,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return nil
 	}
 
-	// Paced adult opportunity generation so decision modals feel meaningful rather than noisy.
+	// Paced adult opportunity generation across the 4 independent categories.
 	targetCount := 0
 	switch {
 	case ws.Clock.Tick == 0:
@@ -121,9 +131,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 	cash := ws.Ledger.Balance(actor.ID, cc.Currency)
 	_, hasCareer, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	edu := actor.BaseStats["core:stat:education"]
+	rep := actor.BaseStats["core:stat:reputation"]
 
 	for i := 0; i < targetCount && len(ws.Opportunities) < maxActiveOpportunities; i++ {
-		opp := s.buildOpportunity(ws, actor.ID, pc.ResidenceCityID, city, cc, scale, cash, hasCareer, i)
+		opp := s.buildOpportunity(ws, pc, city, cc, scale, cash, hasCareer, edu, rep, i)
 		ws.Opportunities = append(ws.Opportunities, opp)
 	}
 	return nil
@@ -131,33 +143,35 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 func (*System) buildOpportunity(
 	ws *kernel.WorldState,
-	actorID kernel.EntityID,
-	cityID kernel.EntityID,
+	pc modern.PersonComponent,
 	city modern.CityComponent,
 	cc modern.CountryComponent,
 	scale float64,
 	cash kernel.Amount,
 	hasCareer bool,
+	edu, rep float64,
 	slot int,
 ) kernel.Opportunity {
-	_ = actorID
+	cityID := pc.ResidenceCityID
 	id := fmt.Sprintf("opp_%d_%d", ws.Clock.Tick, slot)
 	params := map[string]kernel.ParamValue{"City": kernel.EntityParam(cityID)}
 	expiry := ws.Clock.Tick + defaultExpiryTicks
-
-	// Low-wealth / unemployed actors reliably see low-capital micro-ventures and direct job offers.
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-	if slot == 0 && (!hasCareer || cash < scaledWage*2) {
+
+	// Tick 0 low-wealth bootstrap safeguard ONLY (eliminates micro_venture spam on all subsequent quarters).
+	if ws.Clock.Tick == 0 && slot == 0 && (!hasCareer || cash < scaledWage*2) {
 		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.15*scale*1000)), 1000)
 		if err != nil || cost < 0 {
 			cost = 0
 		}
 		if cost > cash {
-			cost = 0 // always offer a sweat-equity bootstrap entry when cash is very tight
+			cost = 0
 		}
 		return kernel.Opportunity{
 			ID:        id,
 			Kind:      "micro_venture",
+			Category:  modern.OppCatBusiness,
+			Tier:      modern.OppTierLikely,
 			Title:     kernel.NewTextRef("modern.opp.micro_venture.title", params),
 			Detail:    kernel.NewTextRef("modern.opp.micro_venture.detail", params),
 			TargetID:  cityID,
@@ -168,80 +182,127 @@ func (*System) buildOpportunity(
 		}
 	}
 
-	roll := ws.RNG.Float64()
-	switch {
-	case roll < 0.22:
-		return kernel.Opportunity{
-			ID:        id,
-			Kind:      "job_offer",
-			Title:     kernel.NewTextRef("modern.opp.job_offer.title", params),
-			Detail:    kernel.NewTextRef("modern.opp.job_offer.detail", params),
-			TargetID:  cityID,
-			Resource:  cc.Currency,
-			Price:     0,
-			CreatedAt: ws.Clock.Tick,
-			ExpiresAt: expiry,
+	// Pick from the 4 categorized pools, prioritizing categories not currently active on Desk.
+	usedCats := make(map[string]bool, len(ws.Opportunities))
+	for _, existing := range ws.Opportunities {
+		cat := existing.Category
+		if cat == "" {
+			cat = modern.OpportunityCategory(existing.Kind)
 		}
-	case roll < 0.44:
-		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.30*scale*1000)), 1000)
-		if err != nil || cost < 100 {
-			cost = 100
-		}
-		return kernel.Opportunity{
-			ID:        id,
-			Kind:      "skill_grant",
-			Title:     kernel.NewTextRef("modern.opp.skill_grant.title", params),
-			Detail:    kernel.NewTextRef("modern.opp.skill_grant.detail", params),
-			TargetID:  cityID,
-			Resource:  cc.Currency,
-			Price:     cost,
-			CreatedAt: ws.Clock.Tick,
-			ExpiresAt: expiry,
-		}
-	case roll < 0.64:
-		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.25*scale*1000)), 1000)
-		if err != nil || cost < 100 {
-			cost = 100
-		}
-		return kernel.Opportunity{
-			ID:        id,
-			Kind:      "cultural_exchange",
-			Title:     kernel.NewTextRef("modern.opp.cultural_exchange.title", params),
-			Detail:    kernel.NewTextRef("modern.opp.cultural_exchange.detail", params),
-			TargetID:  cityID,
-			Resource:  cc.Currency,
-			Price:     cost,
-			CreatedAt: ws.Clock.Tick,
-			ExpiresAt: expiry,
-		}
-	case roll < 0.82:
-		return kernel.Opportunity{
-			ID:        id,
-			Kind:      "community_project",
-			Title:     kernel.NewTextRef("modern.opp.community_project.title", params),
-			Detail:    kernel.NewTextRef("modern.opp.community_project.detail", params),
-			TargetID:  cityID,
-			Resource:  cc.Currency,
-			Price:     0,
-			CreatedAt: ws.Clock.Tick,
-			ExpiresAt: expiry,
-		}
-	default:
-		// Distressed property priced at ~20% down payment on discounted 60x monthly wage unit.
-		downPay, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(12.0*scale*1000)), 1000)
-		if err != nil || downPay < 10_000 {
-			downPay = 10_000
-		}
-		return kernel.Opportunity{
-			ID:        id,
-			Kind:      "discount_property",
-			Title:     kernel.NewTextRef("modern.opp.discount_property.title", params),
-			Detail:    kernel.NewTextRef("modern.opp.discount_property.detail", params),
-			TargetID:  cityID,
-			Resource:  cc.Currency,
-			Price:     downPay,
-			CreatedAt: ws.Clock.Tick,
-			ExpiresAt: expiry,
+		usedCats[cat] = true
+	}
+	allCats := []string{modern.OppCatCareer, modern.OppCatUniversity, modern.OppCatBusiness, modern.OppCatLife}
+	pool := make([]string, 0, len(allCats))
+	for _, c := range allCats {
+		if !usedCats[c] {
+			pool = append(pool, c)
 		}
 	}
+	if len(pool) == 0 {
+		pool = allCats
+	}
+	chosenCat := pool[ws.RNG.IntN(len(pool))]
+	roll := ws.RNG.Float64()
+
+	switch chosenCat {
+	case modern.OppCatCareer:
+		switch {
+		case roll < 0.45:
+			roleID := modern.PickOpportunityRole(edu, pc.Degrees, modern.OppTierLikely, ws.RNG.IntN(16))
+			roleParams := map[string]kernel.ParamValue{
+				"City": kernel.EntityParam(cityID),
+				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+			}
+			opp := makeOpp(id, "job_offer", modern.OppCatCareer, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
+			opp.CareerDefID = roleID
+			return opp
+		case roll < 0.80 || edu < 54:
+			roleID := modern.PickOpportunityRole(edu, pc.Degrees, modern.OppTierStretch, ws.RNG.IntN(16))
+			roleParams := map[string]kernel.ParamValue{
+				"City": kernel.EntityParam(cityID),
+				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+			}
+			opp := makeOpp(id, "headhunter_pitch", modern.OppCatCareer, modern.OppTierStretch, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
+			opp.CareerDefID = roleID
+			return opp
+		default:
+			return makeOpp(id, "research_fellowship", modern.OppCatCareer, modern.OppTierDream, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params)
+		}
+
+	case modern.OppCatUniversity:
+		switch {
+		case roll < 0.45:
+			cost := scaledFraction(city.MedianFormalWage, 0.30*scale, 100)
+			return makeOpp(id, "skill_grant", modern.OppCatUniversity, modern.OppTierLikely, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		case roll < 0.80 || edu < 52:
+			cost := scaledFraction(city.MedianFormalWage, 0.20*scale, 0)
+			return makeOpp(id, "uni_scholarship", modern.OppCatUniversity, modern.OppTierStretch, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		default:
+			cost := scaledFraction(city.MedianFormalWage, 0.35*scale, 100)
+			return makeOpp(id, "lab_exchange", modern.OppCatUniversity, modern.OppTierDream, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		}
+
+	case modern.OppCatBusiness:
+		// Micro-venture incidence calibrated by ILO informal-economy proxy (rare ~13% in high-income cities, higher in Lagos).
+		microProb := 0.12 + cc.ChildLabourRate*0.65
+		if microProb > 0.38 {
+			microProb = 0.38
+		}
+		switch {
+		case roll < microProb:
+			cost := scaledFraction(city.MedianFormalWage, 0.25*scale, 100)
+			return makeOpp(id, "micro_venture", modern.OppCatBusiness, modern.OppTierLikely, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		case roll < microProb+0.34:
+			cost := scaledFraction(city.MedianFormalWage, 0.80*scale, 100)
+			return makeOpp(id, "cofounder_pitch", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		case roll < 0.78 && cash >= scaledWage*5:
+			cost := scaledFraction(city.MedianFormalWage, 4.0*scale, 5_000)
+			return makeOpp(id, "franchise_buyout", modern.OppCatBusiness, modern.OppTierDream, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		default:
+			downPay := scaledFraction(city.MedianFormalWage, 12.0*scale, 10_000)
+			return makeOpp(id, "discount_property", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, downPay, ws.Clock.Tick, expiry, params)
+		}
+
+	default: // modern.OppCatLife
+		switch {
+		case roll < 0.42:
+			return makeOpp(id, "community_project", modern.OppCatLife, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params)
+		case roll < 0.78 || (edu < 48 && rep < 25):
+			cost := scaledFraction(city.MedianFormalWage, 0.25*scale, 100)
+			return makeOpp(id, "cultural_exchange", modern.OppCatLife, modern.OppTierStretch, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		default:
+			return makeOpp(id, "expat_posting", modern.OppCatLife, modern.OppTierDream, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params)
+		}
+	}
+}
+
+func makeOpp(
+	id, kind, category, tier string,
+	cityID kernel.EntityID,
+	ccy kernel.ResourceID,
+	price kernel.Amount,
+	created, expires kernel.Tick,
+	params map[string]kernel.ParamValue,
+) kernel.Opportunity {
+	return kernel.Opportunity{
+		ID:        id,
+		Kind:      kind,
+		Category:  category,
+		Tier:      tier,
+		Title:     kernel.NewTextRef("modern.opp."+kind+".title", params),
+		Detail:    kernel.NewTextRef("modern.opp."+kind+".detail", params),
+		TargetID:  cityID,
+		Resource:  ccy,
+		Price:     price,
+		CreatedAt: created,
+		ExpiresAt: expires,
+	}
+}
+
+func scaledFraction(baseWage kernel.Amount, mult float64, floorAmt kernel.Amount) kernel.Amount {
+	amt, err := kernel.MulDiv(baseWage, int64(math.Round(mult*1000)), 1000)
+	if err != nil || amt < floorAmt {
+		return floorAmt
+	}
+	return amt
 }

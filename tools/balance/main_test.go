@@ -36,6 +36,8 @@ func TestRunGeneratesBalanceDocument(t *testing.T) {
 		"## 6. Opportunity & Event Pacing Summary",
 		"## 7. Tweakable Balance Knobs Index",
 		"## 8. Open-Data Country Calibration Baselines",
+		"### Per-Country School Attendance Odds by Household Wealth",
+		"Research Lab Director",
 		"New York",
 		"Berlin",
 		"Lagos",
@@ -59,21 +61,24 @@ func TestRunInvalidFlagReturnsTwo(t *testing.T) {
 }
 
 func TestCurveHelpersBoundsAndMonotonicity(t *testing.T) {
-	// Education curve monotonicity & calibrated UNESCO/OECD speeds.
-	if got := simulateEducation(18, "passive"); got < 42.5 || got > 44.0 {
-		t.Fatalf("expected passive age-18 education ~43.2, got %.2f", got)
+	// Education curve monotonicity & calibrated UNESCO/OECD speeds (never capping at 100 in high school).
+	if got := simulateEducation(18, "passive"); got < 24.0 || got > 28.0 {
+		t.Fatalf("expected passive age-18 education ~25.9, got %.2f", got)
+	}
+	if got := simulateEducation(18, "study_all"); got < 45.0 || got > 55.0 {
+		t.Fatalf("expected continuous youth study at age 18 around ~49 (never 100), got %.2f", got)
 	}
 	if got := simulateEducation(30, "study_all"); got != 100.0 {
 		t.Fatalf("expected continuous study capped at 100 by age 30, got %.2f", got)
 	}
-	if got := simulateEducation(12, "study_all"); got >= 60.0 {
+	if got := simulateEducation(12, "study_all"); got >= 35.0 {
 		t.Fatalf("expected calibrated youth study NOT to cap prematurely by age 12, got %.2f", got)
 	}
 	if age := firstAgeReaching("passive", 72); age != "Never" {
 		t.Fatalf("expected passive schooling never to reach 72, got %q", age)
 	}
-	if age := firstAgeReaching("adult_study", 72); !strings.HasPrefix(age, "Age 21") {
-		t.Fatalf("expected adult_study to reach 72 at Age 21, got %q", age)
+	if age := firstAgeReaching("adult_study", 72); !strings.HasPrefix(age, "Age 25") {
+		t.Fatalf("expected adult_study to reach 72 at Age 25, got %q", age)
 	}
 	low25 := simulateEducationWithAptitude(25, 5, []string{"slow_learner"})
 	base25 := simulateEducationWithAptitude(25, 10, nil)

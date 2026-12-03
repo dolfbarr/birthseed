@@ -107,17 +107,78 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		_ = ownedProps
 
-		// 2. Childhood schooling & family support vs adult living expenses.
+		// 2. Childhood schooling (per-country enrollment status + child school plan), active university degrees & adult living expenses.
 		city, country, hasGeo := s.personGeo(ctx, pc)
 		if pc.AgeYears >= 6 && pc.AgeYears < 18 {
+			baseEdu := 0.18 + modern.ChildSchoolPlanEduBonus(pc.ChildSchoolPlan)*0.65
+			switch pc.SchoolStatus {
+			case modern.SchoolStatusNotEnrolled:
+				baseEdu = 0.03
+			case modern.SchoolStatusNightSchool:
+				baseEdu = 0.16
+				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.6, 0, 100)
+			}
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
 				curEdu,
-				0.30,
+				baseEdu,
 				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 			)
 			ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
+		} else if pc.AgeYears >= 18 && pc.SchoolStatus == modern.SchoolStatusNightSchool {
+			curEdu := ent.BaseStats["core:stat:education"]
+			eduDelta := modern.ApplySoftCapGain(
+				curEdu,
+				0.20,
+				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
+				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+			)
+			ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.6, 0, 100)
+			if ent.BaseStats["core:stat:education"] >= 38 {
+				pc.SecondaryCompleted = true
+				pc.SchoolStatus = modern.SchoolStatusCompleted
+			}
+		}
+		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
+			if spec, okSpec := modern.DegreeSpecFor(pc.EnrolledDegree); okSpec {
+				curEdu := ent.BaseStats["core:stat:education"]
+				eduDelta := modern.ApplySoftCapGain(
+					curEdu,
+					spec.MonthlyEduGain,
+					modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
+					modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+				)
+				ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
+				pc.DegreeMonthsLeft--
+				// Annual university final exams add genuine academic stress!
+				if pc.DegreeMonthsLeft > 0 && pc.DegreeMonthsLeft%12 == 0 {
+					examStress := 12.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
+					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+examStress, 0, 100)
+					if ent.ID == ws.ActiveActorID {
+						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.uni_exam_passed", map[string]kernel.ParamValue{
+							"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
+						}), nil)
+					}
+				}
+				if pc.DegreeMonthsLeft <= 0 {
+					if !modern.HasDegree(pc.Degrees, spec.Tier) {
+						pc.Degrees = append(pc.Degrees, spec.Tier)
+					}
+					softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
+					gradMult := math.Max(modern.SoftCapGainMultiplier(ent.BaseStats["core:stat:education"], softCap), 0.35)
+					ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+spec.GradEduBonus*gradMult, 0, 100)
+					ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+spec.GradRepBonus, -100, 100)
+					pc.EnrolledDegree = ""
+					pc.DegreeMonthsLeft = 0
+					if ent.ID == ws.ActiveActorID {
+						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{
+							"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
+						}), nil)
+					}
+				}
+			}
 		}
 		if hasGeo {
 			if pc.AgeYears >= 18 {
@@ -160,7 +221,7 @@ func (*System) computeBandwidth(ctx *kernel.TickContext, pid kernel.EntityID, pc
 	ws := ctx.State
 	if pc.AgeYears < 18 {
 		used = 10
-		if pc.AgeYears >= 6 {
+		if pc.AgeYears >= 6 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
 			used = 25 // school workload
 		}
 		if pid == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
@@ -170,6 +231,11 @@ func (*System) computeBandwidth(ctx *kernel.TickContext, pid kernel.EntityID, pc
 	}
 
 	used = 15 // base life administration
+	if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
+		if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
+			used += spec.BandwidthCost
+		}
+	}
 
 	// Job bandwidth.
 	if ent := ws.Entities.Get(pid); ent != nil {
@@ -274,18 +340,49 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		pc.StrainLevel--
 	}
 
-	// Gradual mean-reverting stress recovery: both burnout and recovery take realistic months.
+	// Gradual mean-reverting stress recovery toward realistic ambient school/work baseline.
+	// Active Rest & Recharge drives stress all the way to 0; active study/work carries genuine ambient tension.
+	ambientStress := 0.0
+	if pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
+		ambientStress = 8.0
+		if pc.AgeYears >= 12 {
+			ambientStress = 13.0
+		}
+		if ent.ID == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
+			ambientStress += 5.0
+		}
+	} else if pc.AgeYears >= 18 && pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
+		ambientStress = 14.0
+	}
 	if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
 		stress -= (3.5 + 0.04*stress) * stressRecMult
 		health += 1.2
 	} else if pc.BandwidthUsed <= pc.BandwidthCap {
-		stress -= (1.2 + 0.03*stress) * stressRecMult
+		if stress > ambientStress {
+			dec := (1.2 + 0.03*(stress-ambientStress)) * stressRecMult
+			if stress-dec < ambientStress {
+				stress = ambientStress
+			} else {
+				stress -= dec
+			}
+		} else if stress < ambientStress {
+			inc := 0.8 * stressGainMult
+			if stress+inc > ambientStress {
+				stress = ambientStress
+			} else {
+				stress += inc
+			}
+		}
 		switch pc.LifestyleTier {
 		case modern.LifestyleComfortable:
-			stress -= 0.5
+			if stress > ambientStress {
+				stress = math.Max(ambientStress, stress-0.5)
+			}
 			health += 0.2
 		case modern.LifestyleLuxury:
-			stress -= 0.9
+			if stress > ambientStress {
+				stress = math.Max(ambientStress, stress-0.9)
+			}
 			health += 0.3
 		}
 		if pc.AgeYears < 18 {
@@ -586,13 +683,127 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 
-	// Childhood & coming-of-age transitions.
-	if prevAge < 6 && age >= 6 && ent.ID == ws.ActiveActorID {
-		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.started_school", map[string]kernel.ParamValue{
-			"City": kernel.EntityParam(pc.ResidenceCityID),
-		}), nil)
+	// Childhood & coming-of-age transitions with UNESCO-calibrated stochastic school attendance & child outcomes.
+	isActiveChild := ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID && len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild)) > 0
+	if prevAge < 6 && age >= 6 {
+		enrolled := true
+		if hasGeo && cc.PrimaryEnrollRate > 0 {
+			rng := kernel.SplitRNG(ws.Seed, "school_primary", ent.ID, ws.Clock.Tick)
+			prob := modern.PrimaryEnrollChance(cc.PrimaryEnrollRate, pc.StartingWealthTier, cc.ChildLabourRate, pc.ChildSchoolPlan)
+			enrolled = rng.Float64() < prob
+		}
+		if enrolled {
+			pc.PrimaryEnrolled = true
+			pc.SchoolStatus = modern.SchoolStatusEnrolled
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.started_school", map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			} else if isActiveChild {
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_school_enrolled", map[string]kernel.ParamValue{
+					"Child": kernel.EntityParam(ent.ID),
+					"City":  kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			}
+		} else {
+			pc.PrimaryEnrolled = false
+			pc.SchoolStatus = modern.SchoolStatusNotEnrolled
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.school_missed_primary", map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			} else if isActiveChild {
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_school_missed", map[string]kernel.ParamValue{
+					"Child": kernel.EntityParam(ent.ID),
+					"City":  kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			}
+		}
+	}
+	if prevAge < 12 && age >= 12 {
+		if pc.PrimaryEnrolled {
+			pc.PrimaryCompleted = true
+			// Primary transition exam carries mild real exam stress.
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+8.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
+			if ent.ID == ws.ActiveActorID {
+				recordSchoolExam(ctx, ent, pc, "primary", 14.0)
+			}
+		}
+		enrolled := true
+		if hasGeo && cc.SecondaryEnrollRate > 0 {
+			rng := kernel.SplitRNG(ws.Seed, "school_secondary", ent.ID, ws.Clock.Tick)
+			prob := modern.SecondaryEnrollChance(cc.SecondaryEnrollRate, pc.StartingWealthTier, cc.ChildLabourRate, pc.ChildSchoolPlan, pc.PrimaryCompleted)
+			enrolled = rng.Float64() < prob
+		}
+		if enrolled {
+			pc.SecondaryEnrolled = true
+			pc.SchoolStatus = modern.SchoolStatusEnrolled
+			if pc.SecondaryTrack == "" {
+				pc.SecondaryTrack = defaultSecondaryTrack(pc.Innate, pc.CongenitalTraits)
+			}
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.started_secondary", map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			}
+		} else {
+			pc.SecondaryEnrolled = false
+			if pc.SchoolStatus != modern.SchoolStatusNightSchool {
+				pc.SchoolStatus = modern.SchoolStatusNotEnrolled
+			}
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.school_missed_secondary", map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			}
+		}
+	}
+	if prevAge < 15 && age >= 15 && (pc.SecondaryEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool) {
+		// National mid-secondary exams add genuine pressure and reward steady preparation.
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+10.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
+		if ent.ID == ws.ActiveActorID {
+			recordSchoolExam(ctx, ent, pc, "mid_school", 26.0)
+		}
 	}
 	if prevAge < 18 && age >= 18 {
+		if pc.SecondaryEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool {
+			pc.SecondaryCompleted = true
+			pc.SchoolStatus = modern.SchoolStatusCompleted
+			// Final graduation & university entrance exams: real stress spike (+12 scaled) + exam performance roll.
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+12.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
+			if ent.ID == ws.ActiveActorID {
+				recordSchoolExam(ctx, ent, pc, "graduation", 36.0)
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.graduated_secondary", map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			} else if ent.BaseStats["core:stat:education"] >= 36 || pc.Innate.Normalized().Intellect >= 13 {
+				ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+2.0, 0, 100)
+			}
+		}
+		if len(pc.JobBoardDefIDs) == 0 {
+			searchRNG := kernel.SplitRNG(ws.Seed, "job_search_init", ent.ID, ws.Clock.Tick)
+			pc.JobBoardDefIDs = modern.BuildJobSearchBoard(ent.BaseStats["core:stat:education"], pc.Degrees, pc.CongenitalTraits, searchRNG)
+		}
+		if isActiveChild && pc.SecondaryCompleted && hasGeo {
+			if bsSpec, okSpec := modern.DegreeSpecFor(modern.DegreeBachelors); okSpec {
+				base, ed, ad, td, ld := modern.DegreeAdmissionOdds(bsSpec, ent.BaseStats["core:stat:education"], pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
+				planBoost := 0.0
+				switch pc.ChildSchoolPlan {
+				case modern.ChildSchoolPrivate:
+					planBoost = 0.14
+				case modern.ChildSchoolTutored:
+					planBoost = 0.07
+				}
+				admitProb := clamp(base+ed+ad+td+ld+planBoost, 0.08, 0.95)
+				if kernel.SplitRNG(ws.Seed, "child_uni_admit", ent.ID, ws.Clock.Tick).Float64() < admitProb {
+					pc.EnrolledDegree = modern.DegreeBachelors
+					pc.DegreeMonthsLeft = bsSpec.DurationMonths
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_uni_admitted", map[string]kernel.ParamValue{
+						"Child": kernel.EntityParam(ent.ID),
+					}), nil)
+				}
+			}
+		}
 		if hasGeo && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(ent.ID, cc.Currency) == 0 && city.MedianFormalWage > 0 {
 			gift := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]) * 2
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gift, "life:coming_of_age_gift", true)
@@ -632,6 +843,45 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				"Age": kernel.IntParam(int64(age)),
 			}), &cause)
 		}
+	}
+}
+
+func recordSchoolExam(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, examKey string, honorsTarget float64) {
+	edu := ent.BaseStats["core:stat:education"]
+	stress := ent.BaseStats[statStress]
+	n := pc.Innate.Normalized()
+	score := edu + float64(n.Intellect-10)*1.2 + modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits)*20.0
+	if stress >= 75 {
+		score -= 10.0 // severe stress degrades exam performance
+	}
+	examRef := kernel.RefParam(kernel.NewTextRef("modern.exam."+examKey, nil))
+	switch {
+	case score >= honorsTarget+6:
+		ent.BaseStats["core:stat:education"] = clamp(edu+3.0, 0, 100)
+		ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+2.0, -100, 100)
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exam_honors", map[string]kernel.ParamValue{"Exam": examRef}), nil)
+	case score >= honorsTarget-10:
+		ent.BaseStats["core:stat:education"] = clamp(edu+1.0, 0, 100)
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exam_passed", map[string]kernel.ParamValue{"Exam": examRef}), nil)
+	default:
+		ent.BaseStats[statStress] = clamp(stress+4.0, 0, 100)
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exam_struggled", map[string]kernel.ParamValue{"Exam": examRef}), nil)
+	}
+}
+
+func defaultSecondaryTrack(inn modern.InnateAttributes, cong []string) string {
+	n := inn.Normalized()
+	switch {
+	case modern.HasTrait(cong, modern.CongSportsTalent) || n.Physique >= 14:
+		return modern.TrackAthletics
+	case modern.HasTrait(cong, modern.CongProdigy) || n.Intellect >= 13:
+		return modern.TrackSTEM
+	case n.Charisma >= 13:
+		return modern.TrackEconomics
+	case n.Intellect <= 8:
+		return modern.TrackTrades
+	default:
+		return modern.TrackHumanities
 	}
 }
 

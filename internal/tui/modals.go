@@ -49,7 +49,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 
 	lines := []string{
 		m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
-		m.Theme.Muted.Render(fmt.Sprintf("%s  ·  Seed #%d  ·  [%s]", m.tr("ui.launch.subtitle"), m.Seed, strings.ToUpper(m.Lang))),
+		m.Theme.Muted.Render(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d  ·  [%s]", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed, strings.ToUpper(m.Lang))),
 		"",
 	}
 	mode1RelY := len(lines)
@@ -164,10 +164,14 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 		ruleChar = "-"
 	}
 
+	badgeTxt := opp.KindLabel
+	if opp.CategoryLabel != "" && opp.TierLabel != "" {
+		badgeTxt = opp.CategoryLabel + " · " + opp.TierLabel
+	}
 	lines := []string{
 		joinLeftRight(
 			m.Theme.PanelTitle.Render(m.tr("ui.opp_modal.title")),
-			m.Theme.Badge.Render("["+opp.KindLabel+"]"),
+			m.Theme.Badge.Render("["+badgeTxt+"]"),
 			innerW,
 		),
 		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
@@ -197,14 +201,23 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 			prefix = "> "
 		}
 		y1 := len(lines)
-		row := FitWidth(fmt.Sprintf("%s[%d] %s", prefix, i+1, ch.Label), innerW)
+		lockTag := ""
+		if !ch.Affordable {
+			lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+		}
+		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, ch.Label, lockTag), innerW)
 		sub := FitWidth("      "+ch.Summary, innerW)
-		if i == m.OppChoiceCursor {
+		switch {
+		case !ch.Affordable:
+			lines = append(lines, m.Theme.Locked.Render(row), m.Theme.Muted.Render(sub))
+		case i == m.OppChoiceCursor:
 			lines = append(lines, m.Theme.Selected.Render(row), m.Theme.Value.Render(sub))
-		} else {
+		default:
 			lines = append(lines, m.Theme.Value.Render(row), m.Theme.Muted.Render(sub))
 		}
-		cHits = append(cHits, choiceHit{y1: y1, y2: y1 + 1, idx: i})
+		if ch.Affordable {
+			cHits = append(cHits, choiceHit{y1: y1, y2: y1 + 1, idx: i})
+		}
 	}
 
 	pinBtn := pickLang(ru, "[P: Pin]", "[P: Закрепить]")
@@ -277,9 +290,11 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		lines = append(lines,
 			m.Theme.Critical.Render(m.tr("ui.preview.invalid")),
 			"",
-			m.Theme.Negative.Render(FitWidth(prev.ErrorText, innerW)),
-			"",
 		)
+		for _, el := range WrapText(prev.ErrorText, innerW) {
+			lines = append(lines, m.Theme.Negative.Render(FitWidth(el, innerW)))
+		}
+		lines = append(lines, "")
 		cancelRelY = len(lines)
 		lines = append(lines, m.Theme.Badge.Render(cancelBtn))
 	} else {
@@ -399,13 +414,16 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 		}
 		y2 := y1
 		if fx := m.Engine.FormatInterruptChoiceEffects(m.Lang, intr.StoryletID, ch.ID); fx != "" {
-			sub := FitWidth("      "+fx, innerW)
-			if i == m.InterruptCursor {
-				lines = append(lines, m.Theme.Badge.Render(sub))
-			} else {
-				lines = append(lines, m.Theme.Muted.Render(sub))
+			fxLines := WrapText(fx, maxInt(innerW-6, 20))
+			for _, fl := range fxLines {
+				sub := FitWidth("      "+fl, innerW)
+				if i == m.InterruptCursor {
+					lines = append(lines, m.Theme.Badge.Render(sub))
+				} else {
+					lines = append(lines, m.Theme.Muted.Render(sub))
+				}
+				y2++
 			}
-			y2 = y1 + 1
 		}
 		cHits = append(cHits, choiceHit{y1: y1, y2: y2, idx: i})
 	}
@@ -483,6 +501,12 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Offshore Transfer", "Офшорный перевод")
 	case sim.CmdLegalDefense:
 		return pickLang(ru, "Legal Counsel", "Юридическая защита")
+	case sim.CmdEnrollEducation:
+		return pickLang(ru, "Education & Degree", "Образование и диплом")
+	case sim.CmdSetChildSchool:
+		return pickLang(ru, "Child Schooling Plan", "Обучение ребёнка")
+	case sim.CmdRunCampaign:
+		return pickLang(ru, "Targeted Opportunity Campaign", "Целевая кампания поиска")
 	default:
 		return cmdType
 	}

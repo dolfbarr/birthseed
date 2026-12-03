@@ -296,15 +296,23 @@ func writeIncomeSection(b *bytes.Buffer, bundle *packs.LoadedBundle, metrics []c
 		)
 	}
 	b.WriteString("\n### Career Ladder Specifications (`packs/modern-2026/careers.yaml`)\n\n")
-	b.WriteString("| Career | Sector | Min Edu | Wage Mult | Bandwidth | Remote Tier | NYC Gross / mo | Berlin Gross / mo | Lagos Gross / mo |\n")
-	b.WriteString("| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |\n")
+	b.WriteString("| Career | Track | Rung | Degree | Min Edu | Wage Mult | Bandwidth | Remote Tier | NYC Gross / mo | Berlin Gross / mo | Lagos Gross / mo |\n")
+	b.WriteString("| --- | --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |\n")
 	nycMed := cityMedianUSD(bundle, "modern:city:nyc")
 	berMed := cityMedianUSD(bundle, "modern:city:berlin")
 	lagMed := cityMedianUSD(bundle, "modern:city:lagos")
 	for _, c := range careers {
 		name := renderKey(bundle, c.NameKey, c.ID)
-		_, _ = fmt.Fprintf(b, "| %s | `%s` | %.0f | %.2fx | %d | `%s` | %s | %s | %s |\n",
-			name, c.SectorID, c.MinEducation, c.WageMult, c.BandwidthCost, c.RemoteTier,
+		deg := c.RequiredDegree
+		if deg == "" {
+			deg = "-"
+		}
+		track := c.TrackID
+		if track == "" {
+			track = c.SectorID
+		}
+		_, _ = fmt.Fprintf(b, "| %s | `%s` | L%d | `%s` | %.0f | %.2fx | %d | `%s` | %s | %s | %s |\n",
+			name, track, c.Rung, deg, c.MinEducation, c.WageMult, c.BandwidthCost, c.RemoteTier,
 			fmtUSD(nycMed*c.WageMult), fmtUSD(berMed*c.WageMult), fmtUSD(lagMed*c.WageMult))
 	}
 	b.WriteString("\n")
@@ -517,9 +525,9 @@ func writeBusinessRows(b *bytes.Buffer, label string, pts []businessPoint) {
 func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers []modern.CareerDef, items []kernel.ItemDef) {
 	b.WriteString("## 4. Education Progression (`0-100`) & Gear Modifier Ceiling\n\n")
 	b.WriteString("Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, UNESCO/OECD calibrated):\n")
-	b.WriteString("- **Schooling** (`internal/systems/household/system.go`): `+0.30 / month` for ages `6..17` (`+3.6 / yr` = `43.2` by Age 18 passively).\n")
-	b.WriteString("- **Focus: Work Hard** (`age < 18`): `+0.25 / month` extra (`+0.55 / mo` total with school).\n")
-	b.WriteString("- **Focus: Study & Learn**: `+0.35 / month` youth (`+0.65 / mo` with school), `+0.75 / month` adult (`+9.0 / yr`).\n\n")
+	b.WriteString("- **Schooling** (`internal/systems/household/system.go`): `+0.18 / month` for ages `6..17` (`+2.16 / yr` = `25.9` by Age 18 passively).\n")
+	b.WriteString("- **Focus: Work Hard** (`age < 18`): `+0.10 / month` extra (`+0.28 / mo` total with school).\n")
+	b.WriteString("- **Focus: Study & Learn**: `+0.16 / month` youth (`+0.34 / mo` with school = `~49` by Age 18, never 100 in high school), `+0.55 / month` adult (`+6.6 / yr`).\n\n")
 
 	ages := []int{0, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 30}
 	ageLabels := make([]string, 0, len(ages))
@@ -673,22 +681,22 @@ func simulateEducation(targetAge int, mode string) float64 {
 	for month := 0; month < targetAge*12; month++ {
 		age := month / 12
 		if age >= 6 && age < 18 {
-			edu += 0.30
+			edu += 0.18
 		}
 		switch mode {
 		case "youth_hard":
 			if age >= 6 && age < 18 {
-				edu += 0.25
+				edu += 0.10
 			}
 		case "study_all":
 			if age >= 6 && age < 18 {
-				edu += 0.35
+				edu += 0.16
 			} else if age >= 18 {
-				edu += 0.75
+				edu += 0.55
 			}
 		case "adult_study":
 			if age >= 18 {
-				edu += 0.75
+				edu += 0.55
 			}
 		}
 		if edu > 100 {
@@ -711,22 +719,22 @@ func firstAgeReaching(mode string, threshold float64) string {
 		}
 		age := month / 12
 		if age >= 6 && age < 18 {
-			edu += 0.30
+			edu += 0.18
 		}
 		switch mode {
 		case "youth_hard":
 			if age >= 6 && age < 18 {
-				edu += 0.25
+				edu += 0.10
 			}
 		case "study_all":
 			if age >= 6 && age < 18 {
-				edu += 0.35
+				edu += 0.16
 			} else if age >= 18 {
-				edu += 0.75
+				edu += 0.55
 			}
 		case "adult_study":
 			if age >= 18 {
-				edu += 0.75
+				edu += 0.55
 			}
 		}
 		if edu > 100 {
@@ -744,10 +752,10 @@ func simulateEducationWithAptitude(targetAge, intellect int, congenital []string
 	for month := 0; month < targetAge*12; month++ {
 		age := month / 12
 		if age >= 6 && age < 18 {
-			edu += modern.ApplySoftCapGain(edu, 0.30, mult, softCap)
-			edu += modern.ApplySoftCapGain(edu, 0.35, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.18, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.16, mult, softCap)
 		} else if age >= 18 {
-			edu += modern.ApplySoftCapGain(edu, 0.75, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.55, mult, softCap)
 		}
 		if edu > 100 {
 			edu = 100
@@ -772,10 +780,10 @@ func firstAgeReachingWithAptitude(intellect int, congenital []string, threshold 
 		}
 		age := month / 12
 		if age >= 6 && age < 18 {
-			edu += modern.ApplySoftCapGain(edu, 0.30, mult, softCap)
-			edu += modern.ApplySoftCapGain(edu, 0.35, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.18, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.16, mult, softCap)
 		} else if age >= 18 {
-			edu += modern.ApplySoftCapGain(edu, 0.75, mult, softCap)
+			edu += modern.ApplySoftCapGain(edu, 0.55, mult, softCap)
 		}
 		if edu > 100 {
 			edu = 100
@@ -908,6 +916,7 @@ func writeKnobsIndexSection(b *bytes.Buffer) {
 	b.WriteString("| Launch Risk & Cap | `internal/sim/commands_business.go` | `minSeed = 2x` wage, self-managed cap `2`, launch odds `[0.25, 0.92]`, `35%` sunk loss | Never 100% deterministic |\n")
 	b.WriteString("| Opportunity Pacing | `internal/systems/opportunities/system.go` | `normalSpawnChance`, `scoutSpawnChance`, `scoutSecondChance`, `youthSpawnChance`, `defaultExpiryTicks` | `0.35 / 0.75 / 0.20 / 0.30 / 4m` |\n")
 	b.WriteString("| Hidden RPG & Soft Caps | `internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go` | `SoftCapFor`, `SoftCapGainMultiplier`, `EduRateMult`, `LuckOddsBias`, `PersonalBandwidthCap`, `TraitStressDelta` | `INT/PHY/CHA/WIL/LCK 1..20`, SoftCap `35..94`, floor `0.08` |\n")
+	b.WriteString("| Education, School Odds & Ladders | `internal/domain/modern/education.go`, `packs/modern-2026/careers.yaml` | `PrimaryEnrollChance`, `SecondaryEnrollChance`, `DegreeSpecFor`, `PromotionChance`, `LayoffHazard`, 24-role ladders + Scientist Track | UNESCO/ILO baselines, 4 degree tiers, 4 categorized Opportunity pools |\n")
 }
 
 func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {
@@ -931,6 +940,20 @@ func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {
 			c.NameEN, c.ISO3,
 			c.PrimaryEnrollRate*100, c.SecondaryEnrollRate*100, c.TertiaryEnrollRate*100,
 			c.ChildLabourRate*100, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K)
+	}
+	b.WriteString("\n### Per-Country School Attendance Odds by Household Wealth (`PrimaryEnrollChance` / `SecondaryEnrollChance`)\n\n")
+	b.WriteString("| Country | Primary (Low-Income) | Primary (Middle) | Primary (Affluent) | Secondary (Low-Income) | Secondary (Middle) | Secondary (Private Plan) |\n")
+	b.WriteString("| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n")
+	for _, c := range core {
+		_, _ = fmt.Fprintf(b, "| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %.1f%% |\n",
+			c.NameEN,
+			modern.PrimaryEnrollChance(c.PrimaryEnrollRate, "bottom", c.ChildLabourRate, modern.ChildSchoolPublic)*100,
+			modern.PrimaryEnrollChance(c.PrimaryEnrollRate, "middle", c.ChildLabourRate, modern.ChildSchoolPublic)*100,
+			modern.PrimaryEnrollChance(c.PrimaryEnrollRate, "top", c.ChildLabourRate, modern.ChildSchoolPublic)*100,
+			modern.SecondaryEnrollChance(c.SecondaryEnrollRate, "bottom", c.ChildLabourRate, modern.ChildSchoolPublic, true)*100,
+			modern.SecondaryEnrollChance(c.SecondaryEnrollRate, "middle", c.ChildLabourRate, modern.ChildSchoolPublic, true)*100,
+			modern.SecondaryEnrollChance(c.SecondaryEnrollRate, "bottom", c.ChildLabourRate, modern.ChildSchoolPrivate, true)*100,
+		)
 	}
 }
 

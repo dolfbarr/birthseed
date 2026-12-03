@@ -24,15 +24,20 @@ const (
 	LaunchModeCustomBirth = "custom_birth"
 )
 
-// CareerDef defines a pack-driven employment role across sectors and remote tiers.
+// CareerDef defines a pack-driven employment role across multi-rung sector ladders and remote tiers.
 type CareerDef struct {
-	ID            string  `yaml:"id" json:"id"`
-	SectorID      string  `yaml:"sector_id" json:"sector_id"`
-	NameKey       string  `yaml:"name_key" json:"name_key"`
-	MinEducation  float64 `yaml:"min_education" json:"min_education"`
-	WageMult      float64 `yaml:"wage_mult" json:"wage_mult"`
-	BandwidthCost int     `yaml:"bandwidth_cost" json:"bandwidth_cost"`
-	RemoteTier    string  `yaml:"remote_tier" json:"remote_tier"`
+	ID             string  `yaml:"id" json:"id"`
+	SectorID       string  `yaml:"sector_id" json:"sector_id"`
+	TrackID        string  `yaml:"track_id,omitempty" json:"track_id,omitempty"`
+	Rung           int     `yaml:"rung,omitempty" json:"rung,omitempty"`
+	NextCareerID   string  `yaml:"next_career_id,omitempty" json:"next_career_id,omitempty"`
+	RequiredDegree string  `yaml:"required_degree,omitempty" json:"required_degree,omitempty"`
+	NameKey        string  `yaml:"name_key" json:"name_key"`
+	MinEducation   float64 `yaml:"min_education" json:"min_education"`
+	WageMult       float64 `yaml:"wage_mult" json:"wage_mult"`
+	BandwidthCost  int     `yaml:"bandwidth_cost" json:"bandwidth_cost"`
+	RemoteTier     string  `yaml:"remote_tier" json:"remote_tier"`
+	LayoffRisk     float64 `yaml:"layoff_risk,omitempty" json:"layoff_risk,omitempty"`
 }
 
 // StoryletChoiceDef defines one player option on a QBN storylet.

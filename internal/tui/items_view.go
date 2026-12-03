@@ -18,24 +18,36 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	ru := m.Lang == "ru"
 	const topY = 4
 
+	m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(items.Catalog)-1, 0))
+	selectedCanBuy := false
+	if m.ItemCatalogCursor < len(items.Catalog) {
+		sel := items.Catalog[m.ItemCatalogCursor]
+		selectedCanBuy = !sel.AlreadyOwned && items.CashLocal >= sel.PriceLocal
+	}
 	buyBtn := pickLang(ru, "[Enter: Buy Selected]", "[Enter: Купить]")
 	sellBtn := pickLang(ru, "[S: Sell Owned]", "[S: Продать]")
 	rentBtn := pickLang(ru, "[R: Toggle Home Rent]", "[R: Сдать/жить]")
 	var barParts []string
 	ax := 0
-	addBtn := func(txt, key string, style lipgloss.Style) {
+	addBtn := func(txt, key string, style lipgloss.Style, enabled bool) {
 		barParts = append(barParts, style.Render(txt))
 		bw := ansi.StringWidth(txt)
-		k := key
-		m.addHit(ax, topY, ax+bw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey(k); return cmd })
+		if enabled {
+			k := key
+			m.addHit(ax, topY, ax+bw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey(k); return cmd })
+		}
 		ax += bw + 2
 	}
-	addBtn(buyBtn, "b", m.Theme.Positive)
+	if selectedCanBuy {
+		addBtn(buyBtn, "b", m.Theme.Positive, true)
+	} else {
+		addBtn(buyBtn, "b", m.Theme.Locked, false)
+	}
 	if len(items.OwnedItems) > 0 {
-		addBtn(sellBtn, "s", m.Theme.Warning)
+		addBtn(sellBtn, "s", m.Theme.Warning, true)
 	}
 	if len(items.OwnedProperties) > 0 {
-		addBtn(rentBtn, "r", m.Theme.Badge)
+		addBtn(rentBtn, "r", m.Theme.Badge, true)
 	}
 	hint := ClampLine(strings.Join(barParts, "  "), width)
 
@@ -122,18 +134,25 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			if (m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0) && i == m.ItemCatalogCursor {
 				prefix = "> "
 			}
-			ownedMark := ""
+			statusMark := ""
+			canBuy := !c.AlreadyOwned && items.CashLocal >= c.PriceLocal
 			if c.AlreadyOwned {
-				ownedMark = pickLang(ru, " [Owned]", " [Есть]")
+				statusMark = pickLang(ru, " [Owned]", " [Есть]")
+			} else if items.CashLocal < c.PriceLocal {
+				statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
 			}
-			row := FitWidth(fmt.Sprintf("%s[%s] %s · %s%s", prefix, c.CategoryText, c.Name, c.PriceText, ownedMark), innerW)
+			row := FitWidth(fmt.Sprintf("%s[%s] %s · %s%s", prefix, c.CategoryText, c.Name, c.PriceText, statusMark), innerW)
 			catHits = append(catHits, rowHit{relY: len(lines), idx: i})
 			if (m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0) && i == m.ItemCatalogCursor {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else if items.CashLocal >= c.PriceLocal {
+				if canBuy {
+					lines = append(lines, m.Theme.Selected.Render(row))
+				} else {
+					lines = append(lines, m.Theme.Locked.Render(row))
+				}
+			} else if canBuy {
 				lines = append(lines, m.Theme.Value.Render(row))
 			} else {
-				lines = append(lines, m.Theme.Muted.Render(row))
+				lines = append(lines, m.Theme.Locked.Render(row))
 			}
 			if len(lines) < innerH {
 				sub := c.BonusesText
@@ -168,8 +187,8 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
 				mod.ItemsFocusCatalog = true
 				mod.ItemCatalogCursor = idx
-				raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: items.Catalog[idx].DefID})
-				return mod.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
+				_, cmd := mod.handleItemsKey("b")
+				return cmd
 			})
 		}
 		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(oLines, "\n"))
@@ -193,8 +212,8 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
 			mod.ItemsFocusCatalog = true
 			mod.ItemCatalogCursor = idx
-			raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: items.Catalog[idx].DefID})
-			return mod.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
+			_, cmd := mod.handleItemsKey("b")
+			return cmd
 		})
 	}
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(oLines, "\n"))
@@ -222,7 +241,18 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 		mod.AutoInvestMode = (mod.AutoInvestMode + 1) % 4
 		return nil
 	})
-	addBtn(sellBtn, m.Theme.Warning, func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("s"); return cmd })
+	hasHoldings := false
+	for _, eq := range mkts.Equities {
+		if eq.OwnedMillis > 0 {
+			hasHoldings = true
+			break
+		}
+	}
+	if hasHoldings {
+		addBtn(sellBtn, m.Theme.Warning, func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("s"); return cmd })
+	} else {
+		barParts = append(barParts, m.Theme.Locked.Render(sellBtn))
+	}
 	hint := ClampLine(strings.Join(barParts, "  "), width)
 
 	panelH := maxInt(bodyHeight-1, 8)

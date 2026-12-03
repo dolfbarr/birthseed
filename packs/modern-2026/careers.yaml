@@ -1,57 +1,289 @@
 careers:
-  - id: "retail_associate"
-    sector_id: "consumer"
-    name_key: "modern.career.retail_associate"
-    min_education: 15
-    wage_mult: 0.72
+  # --- Tech Ladder (5 rungs) ---
+  - id: "it_support_tech"
+    sector_id: "tech"
+    track_id: "tech"
+    rung: 1
+    next_career_id: "junior_developer"
+    required_degree: "vocational"
+    name_key: "modern.career.it_support_tech"
+    min_education: 24
+    wage_mult: 0.85
     bandwidth_cost: 42
     remote_tier: "onsite"
-  - id: "field_technician"
-    sector_id: "energy"
-    name_key: "modern.career.field_technician"
-    min_education: 28
-    wage_mult: 1.05
-    bandwidth_cost: 45
-    remote_tier: "onsite"
-  - id: "junior_analyst"
-    sector_id: "finance"
-    name_key: "modern.career.junior_analyst"
-    min_education: 40
-    wage_mult: 1.25
-    bandwidth_cost: 48
+    layoff_risk: 0.04
+  - id: "junior_developer"
+    sector_id: "tech"
+    track_id: "tech"
+    rung: 2
+    next_career_id: "software_engineer"
+    required_degree: "bachelors"
+    name_key: "modern.career.junior_developer"
+    min_education: 38
+    wage_mult: 1.18
+    bandwidth_cost: 44
     remote_tier: "domestic"
+    layoff_risk: 0.04
   - id: "software_engineer"
     sector_id: "tech"
+    track_id: "tech"
+    rung: 3
+    next_career_id: "staff_engineer"
+    required_degree: "bachelors"
     name_key: "modern.career.software_engineer"
     min_education: 48
     wage_mult: 1.55
     bandwidth_cost: 46
     remote_tier: "regional"
-  - id: "property_manager"
-    sector_id: "real_estate"
-    name_key: "modern.career.property_manager"
-    min_education: 35
-    wage_mult: 1.15
-    bandwidth_cost: 40
-    remote_tier: "onsite"
-  - id: "defense_engineer"
-    sector_id: "defense"
-    name_key: "modern.career.defense_engineer"
-    min_education: 58
-    wage_mult: 1.70
+    layoff_risk: 0.03
+  - id: "staff_engineer"
+    sector_id: "tech"
+    track_id: "tech"
+    rung: 4
+    next_career_id: "principal_architect"
+    required_degree: "bachelors"
+    name_key: "modern.career.staff_engineer"
+    min_education: 62
+    wage_mult: 2.00
     bandwidth_cost: 50
-    remote_tier: "domestic"
+    remote_tier: "global"
+    layoff_risk: 0.03
   - id: "principal_architect"
     sector_id: "tech"
+    track_id: "tech"
+    rung: 5
+    required_degree: "bachelors"
     name_key: "modern.career.principal_architect"
     min_education: 72
     wage_mult: 2.40
     bandwidth_cost: 52
     remote_tier: "global"
+    layoff_risk: 0.02
+
+  # --- Finance Ladder (5 rungs) ---
+  - id: "bank_teller"
+    sector_id: "finance"
+    track_id: "finance"
+    rung: 1
+    next_career_id: "junior_analyst"
+    name_key: "modern.career.bank_teller"
+    min_education: 22
+    wage_mult: 0.82
+    bandwidth_cost: 42
+    remote_tier: "onsite"
+    layoff_risk: 0.04
+  - id: "junior_analyst"
+    sector_id: "finance"
+    track_id: "finance"
+    rung: 2
+    next_career_id: "financial_associate"
+    required_degree: "bachelors"
+    name_key: "modern.career.junior_analyst"
+    min_education: 40
+    wage_mult: 1.25
+    bandwidth_cost: 48
+    remote_tier: "domestic"
+    layoff_risk: 0.04
+  - id: "financial_associate"
+    sector_id: "finance"
+    track_id: "finance"
+    rung: 3
+    next_career_id: "finance_director"
+    required_degree: "bachelors"
+    name_key: "modern.career.financial_associate"
+    min_education: 52
+    wage_mult: 1.60
+    bandwidth_cost: 50
+    remote_tier: "domestic"
+    layoff_risk: 0.04
+  - id: "finance_director"
+    sector_id: "finance"
+    track_id: "finance"
+    rung: 4
+    next_career_id: "vp_finance"
+    required_degree: "mba"
+    name_key: "modern.career.finance_director"
+    min_education: 64
+    wage_mult: 1.98
+    bandwidth_cost: 54
+    remote_tier: "regional"
+    layoff_risk: 0.03
   - id: "vp_finance"
     sector_id: "finance"
+    track_id: "finance"
+    rung: 5
+    required_degree: "mba"
     name_key: "modern.career.vp_finance"
     min_education: 70
     wage_mult: 2.30
     bandwidth_cost: 56
     remote_tier: "regional"
+    layoff_risk: 0.03
+
+  # --- Scientist & Research Track (4 rungs) ---
+  - id: "research_assistant"
+    sector_id: "tech"
+    track_id: "science"
+    rung: 1
+    next_career_id: "postdoc_researcher"
+    required_degree: "bachelors"
+    name_key: "modern.career.research_assistant"
+    min_education: 44
+    wage_mult: 0.95
+    bandwidth_cost: 44
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "postdoc_researcher"
+    sector_id: "tech"
+    track_id: "science"
+    rung: 2
+    next_career_id: "principal_investigator"
+    required_degree: "phd"
+    name_key: "modern.career.postdoc_researcher"
+    min_education: 60
+    wage_mult: 1.35
+    bandwidth_cost: 46
+    remote_tier: "regional"
+    layoff_risk: 0.02
+  - id: "principal_investigator"
+    sector_id: "tech"
+    track_id: "science"
+    rung: 3
+    next_career_id: "lab_director"
+    required_degree: "phd"
+    name_key: "modern.career.principal_investigator"
+    min_education: 72
+    wage_mult: 1.88
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "lab_director"
+    sector_id: "tech"
+    track_id: "science"
+    rung: 4
+    required_degree: "phd"
+    name_key: "modern.career.lab_director"
+    min_education: 80
+    wage_mult: 2.45
+    bandwidth_cost: 52
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # --- Energy & Trades Ladder (3 rungs) ---
+  - id: "field_technician"
+    sector_id: "energy"
+    track_id: "energy"
+    rung: 1
+    next_career_id: "plant_engineer"
+    required_degree: "vocational"
+    name_key: "modern.career.field_technician"
+    min_education: 28
+    wage_mult: 1.05
+    bandwidth_cost: 45
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "plant_engineer"
+    sector_id: "energy"
+    track_id: "energy"
+    rung: 2
+    next_career_id: "energy_operations_director"
+    required_degree: "bachelors"
+    name_key: "modern.career.plant_engineer"
+    min_education: 46
+    wage_mult: 1.48
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "energy_operations_director"
+    sector_id: "energy"
+    track_id: "energy"
+    rung: 3
+    required_degree: "bachelors"
+    name_key: "modern.career.energy_operations_director"
+    min_education: 64
+    wage_mult: 2.05
+    bandwidth_cost: 52
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+
+  # --- Consumer & Operations Ladder (3 rungs) ---
+  - id: "retail_associate"
+    sector_id: "consumer"
+    track_id: "consumer"
+    rung: 1
+    next_career_id: "store_manager"
+    name_key: "modern.career.retail_associate"
+    min_education: 15
+    wage_mult: 0.72
+    bandwidth_cost: 42
+    remote_tier: "onsite"
+    layoff_risk: 0.05
+  - id: "store_manager"
+    sector_id: "consumer"
+    track_id: "consumer"
+    rung: 2
+    next_career_id: "regional_ops_vp"
+    name_key: "modern.career.store_manager"
+    min_education: 32
+    wage_mult: 1.12
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.04
+  - id: "regional_ops_vp"
+    sector_id: "consumer"
+    track_id: "consumer"
+    rung: 3
+    required_degree: "mba"
+    name_key: "modern.career.regional_ops_vp"
+    min_education: 58
+    wage_mult: 1.85
+    bandwidth_cost: 52
+    remote_tier: "domestic"
+    layoff_risk: 0.03
+
+  # --- Real Estate & Defense Ladders ---
+  - id: "property_manager"
+    sector_id: "real_estate"
+    track_id: "real_estate"
+    rung: 2
+    next_career_id: "real_estate_director"
+    name_key: "modern.career.property_manager"
+    min_education: 35
+    wage_mult: 1.15
+    bandwidth_cost: 40
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "real_estate_director"
+    sector_id: "real_estate"
+    track_id: "real_estate"
+    rung: 4
+    required_degree: "mba"
+    name_key: "modern.career.real_estate_director"
+    min_education: 56
+    wage_mult: 1.82
+    bandwidth_cost: 48
+    remote_tier: "domestic"
+    layoff_risk: 0.03
+  - id: "defense_engineer"
+    sector_id: "defense"
+    track_id: "defense"
+    rung: 3
+    next_career_id: "chief_defense_architect"
+    required_degree: "bachelors"
+    name_key: "modern.career.defense_engineer"
+    min_education: 58
+    wage_mult: 1.70
+    bandwidth_cost: 50
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "chief_defense_architect"
+    sector_id: "defense"
+    track_id: "defense"
+    rung: 5
+    required_degree: "phd"
+    name_key: "modern.career.chief_defense_architect"
+    min_education: 74
+    wage_mult: 2.35
+    bandwidth_cost: 54
+    remote_tier: "domestic"
+    layoff_risk: 0.01

@@ -104,11 +104,13 @@ strings:
   modern.story.burnout.title:
     text: "Угроза хронического выгорания"
   modern.story.burnout.body:
-    text: "Длительная перегрузка вывела стресс за безопасный предел."
+    text: "Длительная перегрузка вывела стресс в опасную зону. Переключите фокус на «Отдых и баланс», иначе наступит хроническое выгорание."
   modern.story.burnout.choice_rest:
-    text: "Взять отпуск для восстановления"
+    text: "Взять короткую передышку (лучше переключиться на «Отдых и баланс»)"
   modern.story.burnout.choice_clinic:
     text: "Пройти курс в частной клинике"
+  modern.story.burnout.choice_push:
+    text: "Игнорировать предупреждение и работать дальше (риск выгорания)"
   modern.story.health_scare.title:
     text: "Тревожный сигнал по здоровью"
   modern.story.health_scare.body:
@@ -154,9 +156,9 @@ strings:
   modern.opp.micro_venture.detail:
     text: "Стартовый коммерческий подряд ({{.City}})"
   modern.opp.job_offer.title:
-    text: "Прямое предложение работы ({{.City}})"
+    text: "Вакансия: {{.Role}} ({{.City}})"
   modern.opp.job_offer.detail:
-    text: "Ускоренный найм через рекрутера ({{.City}})"
+    text: "Прямое предложение на должность «{{.Role}}» ({{.City}})"
   modern.opp.discount_property.title:
     text: "Срочная продажа жилья ({{.City}})"
   modern.opp.discount_property.detail:
@@ -626,11 +628,13 @@ strings:
   modern.story.overwork.title:
     text: "Глубокое переутомление"
   modern.story.overwork.body:
-    text: "Длительный стресс довёл организм почти до предела. Врачи предупреждают: игнорировать симптомы опасно для здоровья."
+    text: "Длительный стресс довёл организм почти до предела. Снизьте нагрузку и переключите фокус на «Отдых и баланс», иначе начнётся выгорание."
   modern.story.overwork.choice_sabbatical:
-    text: "Делегировать задачи и взять восстановительную паузу"
+    text: "Делегировать задачи и сбавить темп"
   modern.story.overwork.choice_retreat:
     text: "Пройти курс в клинике восстановления после стресса"
+  modern.story.overwork.choice_push:
+    text: "Не сбавлять темп и терпеть перегрузку (риск выгорания)"
   modern.chron.business_failed:
     text: "Попытка запустить бизнес в сфере «{{.Sector}}» ({{.City}}) не удалась — возвращено 65% капитала и получен опыт."
   modern.chron.job_rejected:
@@ -689,3 +693,185 @@ strings:
     text: "Повышенная тревожность"
   modern.congenital.unlucky:
     text: "Невезучий"
+  modern.career.it_support_tech:
+    text: "Специалист IT-поддержки"
+  modern.career.junior_developer:
+    text: "Младший разработчик"
+  modern.career.staff_engineer:
+    text: "Старший инженер (Staff)"
+  modern.career.bank_teller:
+    text: "Специалист банка"
+  modern.career.financial_associate:
+    text: "Финансовый консультант"
+  modern.career.finance_director:
+    text: "Финансовый директор"
+  modern.career.research_assistant:
+    text: "Младший научный сотрудник"
+  modern.career.postdoc_researcher:
+    text: "Постдок-исследователь"
+  modern.career.principal_investigator:
+    text: "Руководитель научной группы"
+  modern.career.lab_director:
+    text: "Директор научной лаборатории"
+  modern.career.plant_engineer:
+    text: "Инженер энергостанции"
+  modern.career.energy_operations_director:
+    text: "Директор энергоопераций"
+  modern.career.store_manager:
+    text: "Управляющий магазином"
+  modern.career.regional_ops_vp:
+    text: "Региональный операционный директор"
+  modern.career.real_estate_director:
+    text: "Директор по недвижимости"
+  modern.career.chief_defense_architect:
+    text: "Главный конструктор обороны"
+  modern.school.not_yet:
+    text: "Дошкольник"
+  modern.school.enrolled:
+    text: "Учится в школе"
+  modern.school.not_enrolled:
+    text: "Вне школы"
+  modern.school.night_school:
+    text: "Вечерняя школа"
+  modern.school.completed:
+    text: "Школа окончена"
+  modern.track.stem:
+    text: "Физмат / STEM"
+  modern.track.economics:
+    text: "Экономика"
+  modern.track.humanities:
+    text: "Гуманитарный"
+  modern.track.trades:
+    text: "Техникум / ремесло"
+  modern.track.athletics:
+    text: "Спорт"
+  modern.degree.vocational:
+    text: "Проф. диплом (колледж)"
+  modern.degree.bachelors:
+    text: "Бакалавриат"
+  modern.degree.mba:
+    text: "MBA"
+  modern.degree.phd:
+    text: "Аспирантура / PhD"
+  modern.child_school.public:
+    text: "Государственная школа"
+  modern.child_school.tutored:
+    text: "Школа + репетиторы"
+  modern.child_school.private:
+    text: "Частная академия"
+  modern.opp_cat.career:
+    text: "Карьера"
+  modern.opp_cat.university:
+    text: "Университет"
+  modern.opp_cat.business:
+    text: "Бизнес"
+  modern.opp_cat.life:
+    text: "Жизнь"
+  modern.opp_tier.likely:
+    text: "Реалистично"
+  modern.opp_tier.stretch:
+    text: "Вызов"
+  modern.opp_tier.dream:
+    text: "Мечта"
+  modern.opp_kind.headhunter_pitch:
+    text: "Предложение хедхантера"
+  modern.opp_kind.research_fellowship:
+    text: "Научная стипендия"
+  modern.opp_kind.uni_scholarship:
+    text: "Университетский грант"
+  modern.opp_kind.lab_exchange:
+    text: "Научная стажировка"
+  modern.opp_kind.cofounder_pitch:
+    text: "Партнёрство в стартапе"
+  modern.opp_kind.franchise_buyout:
+    text: "Покупка франшизы"
+  modern.opp_kind.expat_posting:
+    text: "Зарубежная командировка"
+  modern.opp.headhunter_pitch.title:
+    text: "Хедхантер: {{.Role}} ({{.City}})"
+  modern.opp.headhunter_pitch.detail:
+    text: "Сильная роль «{{.Role}}» через рекрутера ({{.City}})."
+  modern.opp.research_fellowship.title:
+    text: "Научный грант и лаборатория ({{.City}})"
+  modern.opp.research_fellowship.detail:
+    text: "Конкурсная исследовательская позиция со стипендией ({{.City}})."
+  modern.opp.uni_scholarship.title:
+    text: "Стипендия в университет ({{.City}})"
+  modern.opp.uni_scholarship.detail:
+    text: "Субсидированное место в вузе, ускоряющее рост образования ({{.City}})."
+  modern.opp.lab_exchange.title:
+    text: "Международный обмен лабораторий ({{.City}})"
+  modern.opp.lab_exchange.detail:
+    text: "Исследовательская стажировка для роста академической репутации ({{.City}})."
+  modern.opp.cofounder_pitch.title:
+    text: "Приглашение сооснователем ({{.City}})"
+  modern.opp.cofounder_pitch.detail:
+    text: "Вход в сильную команду стартапа с повышенным потенциалом ({{.City}})."
+  modern.opp.franchise_buyout.title:
+    text: "Выкуп готовой франшизы ({{.City}})"
+  modern.opp.franchise_buyout.detail:
+    text: "Приобретение действующей точки с дисконтом ({{.City}})."
+  modern.opp.expat_posting.title:
+    text: "Международное назначение ({{.City}})"
+  modern.opp.expat_posting.detail:
+    text: "Престижная экспат-программа с бонусом к доходу и репутации."
+  modern.chron.school_missed_primary:
+    text: "Из-за ограниченного доступа к школам в городе {{.City}} не удалось поступить в начальную школу — доступна вечерняя школа."
+  modern.chron.started_secondary:
+    text: "Переход в среднюю школу в городе {{.City}}."
+  modern.chron.school_missed_secondary:
+    text: "Не удалось попасть в среднюю школу ({{.City}}) — открыты вечерняя школа и профобразование."
+  modern.chron.graduated_secondary:
+    text: "Успешное окончание средней школы ({{.City}})."
+  modern.chron.night_school_enrolled:
+    text: "Вы записались в вечернюю школу, чтобы наверстать образование."
+  modern.chron.secondary_track_set:
+    text: "Выбран школьный профиль: {{.Track}}."
+  modern.chron.degree_enrolled:
+    text: "Зачисление на программу «{{.Degree}}» ({{.Duration}})."
+  modern.chron.degree_rejected:
+    text: "Заявка на программу «{{.Degree}}» в этом наборе не прошла."
+  modern.chron.degree_graduated:
+    text: "Получен диплом: {{.Degree}}."
+  modern.chron.child_school_enrolled:
+    text: "Ваш ребёнок {{.Child}} поступил в школу ({{.City}})."
+  modern.chron.child_school_missed:
+    text: "Ваш ребёнок {{.Child}} не получил место в школе ({{.City}}) из-за ограниченного доступа."
+  modern.chron.child_uni_admitted:
+    text: "Ваш ребёнок {{.Child}} поступил в университет."
+  modern.chron.child_school_plan:
+    text: "План обучения для {{.Child}} изменён: {{.Plan}}."
+  modern.chron.rung_promoted:
+    text: "Карьерное повышение на следующую ступень: {{.Role}}."
+  modern.chron.laid_off:
+    text: "Позиция «{{.Role}}» сокращена при реструктуризации."
+  modern.cause.restructuring:
+    text: "Финансовые трудности компании или спад на рынке труда"
+  modern.chron.campaign_launched:
+    text: "Запущена кампания «{{.Campaign}}» — на столе появились новые предложения."
+  modern.odds.aptitude:
+    text: "Природные способности и таланты"
+  modern.odds.tertiary_access:
+    text: "Доступность вузов в стране"
+  modern.odds.degree_match:
+    text: "Профильный диплом"
+  modern.delta.degree:
+    text: "Дипломная программа"
+  modern.delta.school:
+    text: "Обучение"
+  modern.delta.campaign:
+    text: "Кампания поиска"
+  modern.exam.primary:
+    text: "Вступительные экзамены в среднюю школу"
+  modern.exam.mid_school:
+    text: "Промежуточные школьные экзамены"
+  modern.exam.graduation:
+    text: "Выпускные экзамены"
+  modern.chron.exam_honors:
+    text: "Вы сдали «{{.Exam}}» с отличием (+3 к образованию, +2 к репутации)."
+  modern.chron.exam_passed:
+    text: "Вы успешно сдали «{{.Exam}}» (+1 к образованию)."
+  modern.chron.exam_struggled:
+    text: "«{{.Exam}}» дались тяжело на фоне сильного напряжения."
+  modern.chron.uni_exam_passed:
+    text: "Закрыта годовая сессия по программе «{{.Degree}}» (высокий стресс экзаменов)."

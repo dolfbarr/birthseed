@@ -16,11 +16,15 @@ const (
 )
 
 // PlanDelta represents one guaranteed or conditional metric delta computed during Plan().
+// Optional BeforeRef/AfterRef/DeltaRef override literal strings with lang-localized TextRefs in Preview().
 type PlanDelta struct {
-	Label  kernel.TextRef
-	Before string
-	After  string
-	Delta  string
+	Label     kernel.TextRef
+	Before    string
+	After     string
+	Delta     string
+	BeforeRef *kernel.TextRef
+	AfterRef  *kernel.TextRef
+	DeltaRef  *kernel.TextRef
 }
 
 // ActionPlan is the pure read-only output of CommandHandler.Plan, consumed identically by Preview and Execute.
@@ -46,7 +50,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 		return wire.ActionPreviewDTO{
 			CommandType: env.Type,
 			Valid:       false,
-			ErrorText:   fmt.Sprintf("%v: %s", ErrUnknownCommand, env.Type),
+			ErrorText:   e.FormatCommandError(lang, fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)),
 		}
 	}
 	plan, err := h.Plan(e.State, env.Payload)
@@ -54,7 +58,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 		return wire.ActionPreviewDTO{
 			CommandType: env.Type,
 			Valid:       false,
-			ErrorText:   err.Error(),
+			ErrorText:   e.FormatCommandError(lang, err),
 		}
 	}
 	var odds *wire.OddsBreakdownDTO
@@ -127,14 +131,26 @@ func (e *Engine) renderPlanDeltas(lang string, deltas []PlanDelta) []wire.DeltaL
 	}
 	out := make([]wire.DeltaLineDTO, 0, len(deltas))
 	for _, d := range deltas {
+		before := d.Before
+		if d.BeforeRef != nil {
+			before = e.RenderTextRef(lang, *d.BeforeRef)
+		}
+		after := d.After
+		if d.AfterRef != nil {
+			after = e.RenderTextRef(lang, *d.AfterRef)
+		}
+		delta := d.Delta
+		if d.DeltaRef != nil {
+			delta = e.RenderTextRef(lang, *d.DeltaRef)
+		}
 		out = append(out, wire.DeltaLineDTO{
 			Label: wire.LocalizedText{
 				Key:  d.Label.Key,
 				Text: e.RenderTextRef(lang, d.Label),
 			},
-			Before: d.Before,
-			After:  d.After,
-			Delta:  d.Delta,
+			Before: before,
+			After:  after,
+			Delta:  delta,
 		})
 	}
 	return out

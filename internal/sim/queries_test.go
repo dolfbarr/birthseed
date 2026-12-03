@@ -49,7 +49,7 @@ func TestPaginatedViewModelQueriesBilingualAndCompactMoney(t *testing.T) {
 			t.Fatalf("unexpected paginated markets (%s): eq=%d bonds=%d", lang, len(mkts.Equities), len(mkts.Bonds))
 		}
 		ch := eng.QueryCharacter(lang)
-		if len(ch.Careers) < 8 || len(ch.OwnedItems) != 1 {
+		if len(ch.Careers) < 4 || len(ch.OwnedItems) != 1 {
 			t.Fatalf("unexpected character query (%s): careers=%d items=%d", lang, len(ch.Careers), len(ch.OwnedItems))
 		}
 		world := eng.QueryWorld(lang)
@@ -99,18 +99,38 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
 
-	// Inject global World News (politics + global tech wave phase) and a personal Life Event interrupt.
+	// Inject home-country news (Germany), unrelated foreign news (Nigeria), and a global tech wave.
+	var deuID, ngaID kernel.EntityID
+	for _, cid := range eng.State.Entities.ByKind(kernel.KindCountry) {
+		cEnt := eng.State.Entities.Get(cid)
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry); ok {
+			switch cc.ISO3 {
+			case "DEU":
+				deuID = cid
+			case "NGA":
+				ngaID = cid
+			}
+		}
+	}
 	eng.State.Chronicle = append(eng.State.Chronicle,
 		kernel.ChronicleEntry{
 			Tick:     1,
 			Category: "politics",
 			Text: kernel.NewTextRef("modern.chron.capital_controls", map[string]kernel.ParamValue{
-				"Country": kernel.StrParam("Nigeria"),
+				"Country": kernel.EntityParam(ngaID),
 				"Rate":    kernel.IntParam(10),
 			}),
 		},
 		kernel.ChronicleEntry{
 			Tick:     2,
+			Category: "macro",
+			Text: kernel.NewTextRef("modern.chron.policy_rate", map[string]kernel.ParamValue{
+				"Country": kernel.EntityParam(deuID),
+				"NewRate": kernel.StrParam("3.25"),
+			}),
+		},
+		kernel.ChronicleEntry{
+			Tick:     3,
 			Category: "tech",
 			Text: kernel.NewTextRef("modern.chron.tech_wave_phase", map[string]kernel.ParamValue{
 				"Wave":  kernel.RefParam(kernel.NewTextRef("modern.techwave.ai_automation", nil)),
@@ -135,8 +155,32 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	})
 
 	deskEN := eng.QueryDesk("en", 20)
-	if len(deskEN.WorldNews) < 2 {
-		t.Fatalf("expected politics & tech wave entries in WorldNews, got %+v", deskEN.WorldNews)
+	// Desk World News must show home-country Germany news and filter out unrelated Nigeria/uninvested tech headlines.
+	hasDEU := false
+	for _, wn := range deskEN.WorldNews {
+		if strings.Contains(wn.Text, "Germany") {
+			hasDEU = true
+		}
+		if strings.Contains(wn.Text, "Nigeria") {
+			t.Fatalf("unrelated foreign news leaked into Desk WorldNews: %+v", wn)
+		}
+	}
+	if !hasDEU {
+		t.Fatalf("expected home-country Germany news in Desk WorldNews, got %+v", deskEN.WorldNews)
+	}
+	// Full World tab chronicle must retain ALL global headlines including Nigeria and Tech Waves.
+	worldEN := eng.QueryWorld("en")
+	hasWorldNGA, hasWorldTech := false, false
+	for _, wn := range worldEN.WorldChronicle {
+		if strings.Contains(wn.Text, "Nigeria") {
+			hasWorldNGA = true
+		}
+		if strings.Contains(wn.Text, "AI & Autonomous Agents") {
+			hasWorldTech = true
+		}
+	}
+	if !hasWorldNGA || !hasWorldTech {
+		t.Fatalf("expected full global news (Nigeria + Tech Wave) on World tab, got %+v", worldEN.WorldChronicle)
 	}
 	foundChoice := false
 	for _, row := range deskEN.Chronicle {
@@ -160,8 +204,12 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 		t.Fatalf("unexpected EN choice effects: %q", fxEN)
 	}
 	fxRU := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "clinic_retreat")
-	if !strings.Contains(fxRU, "$1,500") || !strings.Contains(fxRU, "Стресс -35") {
+	if !strings.Contains(fxRU, "$1,500") || !strings.Contains(fxRU, "Стресс -24") {
 		t.Fatalf("unexpected RU choice effects: %q", fxRU)
+	}
+	fxPush := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "ignore_push_on")
+	if !strings.Contains(fxPush, "Стресс +") {
+		t.Fatalf("expected burnout push-through option to increase stress, got %q", fxPush)
 	}
 	if fxTax := eng.FormatInterruptChoiceEffects("en", "tax_enforcement_hearing", "settle_fine"); !strings.Contains(fxTax, "$25,000") {
 		t.Fatalf("unexpected tax hearing effects: %q", fxTax)
@@ -222,5 +270,36 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	}
 	if !sawGood || !sawBad {
 		t.Fatalf("expected both good and bad chronicle tones, good=%v bad=%v", sawGood, sawBad)
+	}
+}
+
+func TestFormatCommandErrorLocalized(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(741, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     22,
+		CountryISO3:     "DEU",
+		CityDefID:       "modern:city:berlin",
+		StartingCashUSD: 50_000, // $500 — cannot afford exec_coach ($5,000)
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	rawBuy, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "exec_coaching"})
+	prevRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuy})
+	if prevRU.Valid {
+		t.Fatal("expected unaffordable exec_coaching preview to be invalid")
+	}
+	if strings.Contains(prevRU.ErrorText, "sim: invalid command payload") || strings.Contains(prevRU.ErrorText, "exec_coaching") {
+		t.Fatalf("expected clean localized RU error without raw prefix or internal ID, got %q", prevRU.ErrorText)
+	}
+	if !strings.Contains(prevRU.ErrorText, "Недостаточно средств") {
+		t.Fatalf("expected Russian insufficient funds copy, got %q", prevRU.ErrorText)
+	}
+
+	prevEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuy})
+	if strings.Contains(prevEN.ErrorText, "sim: invalid command payload") || !strings.Contains(prevEN.ErrorText, "Not enough cash") {
+		t.Fatalf("expected clean EN error without raw prefix, got %q", prevEN.ErrorText)
 	}
 }

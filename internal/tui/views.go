@@ -93,7 +93,12 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 	buyBtn := pickLang(ru, "[B: Buy 1 Share]", "[B: Купить 1]")
 	sellBtn := pickLang(ru, "[S: Sell 1 Share]", "[S: Продать 1]")
 	bondBtn := pickLang(ru, "[O: Buy Bond]", "[O: Облигация]")
-	hint := ClampLine(m.Theme.Badge.Render(easyBtn)+"  "+m.Theme.Positive.Render(buyBtn)+"  "+m.Theme.Warning.Render(sellBtn)+"  "+m.Theme.Badge.Render(bondBtn), width)
+	canSellSelected := m.MarketCursor < len(mkts.Equities) && mkts.Equities[m.MarketCursor].OwnedMillis > 0
+	sellStyle := m.Theme.Locked
+	if canSellSelected {
+		sellStyle = m.Theme.Warning
+	}
+	hint := ClampLine(m.Theme.Badge.Render(easyBtn)+"  "+m.Theme.Positive.Render(buyBtn)+"  "+sellStyle.Render(sellBtn)+"  "+m.Theme.Badge.Render(bondBtn), width)
 
 	bx := 0
 	ew := ansi.StringWidth(easyBtn)
@@ -106,10 +111,12 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 	})
 	bx += bw + 2
 	sw := ansi.StringWidth(sellBtn)
-	m.addHit(bx, topY, bx+sw-1, topY, func(mod *Model) tea.Cmd {
-		_, cmd := mod.handleMarketsKey("s")
-		return cmd
-	})
+	if canSellSelected {
+		m.addHit(bx, topY, bx+sw-1, topY, func(mod *Model) tea.Cmd {
+			_, cmd := mod.handleMarketsKey("s")
+			return cmd
+		})
+	}
 	bx += sw + 2
 	ow := ansi.StringWidth(bondBtn)
 	m.addHit(bx, topY, bx+ow-1, topY, func(mod *Model) tea.Cmd {
@@ -250,20 +257,70 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	lifeBtn := pickLang(ru, "[S: Change Lifestyle]", "[S: Уровень жизни]")
-	gearBtn := pickLang(ru, "[B: Buy Laptop]", "[B: Купить ноутбук]")
+	canEnroll := ch.EnrolledDegree == "" && (ch.SchoolStatus == "not_enrolled" || len(ch.Degrees) < 4)
+	ownsLaptop := false
+	for _, it := range ch.OwnedItems {
+		if it.DefID == "used_laptop" {
+			ownsLaptop = true
+			break
+		}
+	}
+	canRetire := ch.AgeYears >= 55
+
+	lifeBtn := pickLang(ru, "[S: Lifestyle]", "[S: Уровень жизни]")
+	degBtn := pickLang(ru, "[U: Study Degree]", "[U: Диплом/Вуз]")
+	if ch.EnrolledDegree != "" {
+		degBtn = pickLang(ru, "[U: Studying]", "[U: Идёт учёба]")
+	}
+	huntBtn := pickLang(ru, "[H: Job Hunt]", "[H: Поиск работы]")
+	gearBtn := pickLang(ru, "[B: Laptop]", "[B: Ноутбук]")
+	if ownsLaptop {
+		gearBtn = pickLang(ru, "[B: Laptop ✓]", "[B: Ноутбук ✓]")
+	}
 	retBtn := pickLang(ru, "[X: Retire (55+)]", "[X: Пенсия (55+)]")
-	hint := ClampLine(m.Theme.Badge.Render(lifeBtn)+"  "+m.Theme.Badge.Render(gearBtn)+"  "+m.Theme.Muted.Render(retBtn), width)
+
+	degStyle := m.Theme.Badge
+	if !canEnroll {
+		degStyle = m.Theme.Locked
+	}
+	gearStyle := m.Theme.Badge
+	if ownsLaptop {
+		gearStyle = m.Theme.Locked
+	}
+	retStyle := m.Theme.Locked
+	if canRetire {
+		retStyle = m.Theme.Warning
+	}
+	hint := ClampLine(
+		m.Theme.Badge.Render(lifeBtn)+"  "+
+			degStyle.Render(degBtn)+"  "+
+			m.Theme.Badge.Render(huntBtn)+"  "+
+			gearStyle.Render(gearBtn)+"  "+
+			retStyle.Render(retBtn),
+		width,
+	)
 
 	ax := 0
 	lw := ansi.StringWidth(lifeBtn)
 	m.addHit(ax, topY, ax+lw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("s"); return cmd })
 	ax += lw + 2
+	dw := ansi.StringWidth(degBtn)
+	if canEnroll {
+		m.addHit(ax, topY, ax+dw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("u"); return cmd })
+	}
+	ax += dw + 2
+	hw := ansi.StringWidth(huntBtn)
+	m.addHit(ax, topY, ax+hw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("h"); return cmd })
+	ax += hw + 2
 	gw := ansi.StringWidth(gearBtn)
-	m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("b"); return cmd })
+	if !ownsLaptop {
+		m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("b"); return cmd })
+	}
 	ax += gw + 2
 	rw := ansi.StringWidth(retBtn)
-	m.addHit(ax, topY, ax+rw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("x"); return cmd })
+	if canRetire {
+		m.addHit(ax, topY, ax+rw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("x"); return cmd })
+	}
 
 	panelH := maxInt(bodyHeight-1, 8)
 	buildProfile := func(innerW, innerH int) []string {
@@ -289,9 +346,20 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 				pickLang(ru, "Offshore", "Офшор"), sim.FormatHumanMoney(ch.OffshoreBalanceUSD, "$"))
 			lines = append(lines, m.Theme.Warning.Render(FitWidth(legalLine, innerW)))
 		}
+		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
+			lines = append(lines, m.Theme.Badge.Render(FitWidth(
+				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), ch.EnrolledDegreeText, sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)), innerW)))
+		} else if len(ch.DegreesText) > 0 {
+			lines = append(lines, m.Theme.Label.Render(FitWidth(
+				pickLang(ru, "Degrees: ", "Дипломы: ")+strings.Join(ch.DegreesText, ", "), innerW)))
+		}
 		if ch.Employed {
+			rungStr := ""
+			if ch.CurrentRung > 0 {
+				rungStr = fmt.Sprintf(" [L%d]", ch.CurrentRung)
+			}
 			lines = append(lines, m.Theme.Positive.Render(FitWidth(
-				fmt.Sprintf("%s (%s) · %s%s · %s", ch.RoleName, ch.RemoteTierText, ch.SalaryText, perMo, ch.TenureText), innerW)))
+				fmt.Sprintf("%s%s (%s) · %s%s · %s", ch.RoleName, rungStr, ch.RemoteTierText, ch.SalaryText, perMo, ch.TenureText), innerW)))
 		} else {
 			lines = append(lines, m.Theme.Warning.Render(FitWidth(m.tr("ui.career.unemployed"), innerW)))
 		}
@@ -320,11 +388,15 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	}
 	var jobHits []jobHit
 	buildJobs := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.career.jobs"), innerW))}
-		for i, role := range ch.Careers {
-			if len(lines) >= innerH {
-				break
-			}
+		title := pickLang(ru, "Job Search Results ([H] Search New · Enter: Apply)", "Найденные вакансии ([H] Новый поиск · Enter — отклик)")
+		lines := []string{m.Theme.PanelTitle.Render(FitWidth(title, innerW))}
+		visibleRows := maxInt(innerH-1, 1)
+		startIdx := 0
+		if m.CareerCursor >= visibleRows {
+			startIdx = m.CareerCursor - visibleRows + 1
+		}
+		for i := startIdx; i < len(ch.Careers) && len(lines) < innerH; i++ {
+			role := ch.Careers[i]
 			prefix := "  "
 			if i == m.CareerCursor {
 				prefix = "> "
@@ -333,12 +405,22 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			if sal == "" {
 				sal = fmt.Sprintf("%.1fx", role.WageMult)
 			}
-			line := fmt.Sprintf("%s%s · %s · %s · %s %.0f+ · %s",
-				prefix, role.Name, role.RemoteText, sal,
-				pickLang(ru, "Education", "Обр."), role.MinEducation, role.WorkloadText)
+			rungTag := ""
+			if role.Rung > 0 {
+				rungTag = fmt.Sprintf("[L%d] ", role.Rung)
+			}
+			lockTag := ""
+			if role.MobilityBlocked {
+				lockTag = pickLang(ru, " [Unavailable]", " [Недоступно]")
+			}
+			line := fmt.Sprintf("%s%s%s · %s · %s · %s %.0f+ · %s%s",
+				prefix, rungTag, role.Name, role.RemoteText, sal,
+				pickLang(ru, "Edu", "Обр."), role.MinEducation, role.WorkloadText, lockTag)
 			line = FitWidth(line, innerW)
 			jobHits = append(jobHits, jobHit{relY: len(lines), idx: i})
-			if i == m.CareerCursor {
+			if role.MobilityBlocked {
+				lines = append(lines, m.Theme.Locked.Render(line))
+			} else if i == m.CareerCursor {
 				lines = append(lines, m.Theme.Selected.Render(line))
 			} else {
 				lines = append(lines, m.Theme.Value.Render(line))
@@ -395,11 +477,17 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	moveBtn := pickLang(ru, "[R: Move to Selected]", "[R: Переехать]")
 	forkBtn := pickLang(ru, "[K: Fork Timeline]", "[K: Новая ветка]")
 	diffBtn := pickLang(ru, "[D: Compare]", "[D: Сравнить]")
+	m.CityCursor = clampInt(m.CityCursor, 0, maxInt(len(world.Cities)-1, 0))
+	canRelocateSelected := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent
+	moveStyle := m.Theme.Positive
+	if !canRelocateSelected {
+		moveStyle = m.Theme.Locked
+	}
 	var bar string
 	if m.IsSandboxMode() {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + m.Theme.Positive.Render(moveBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
 	} else {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + m.Theme.Positive.Render(moveBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -408,7 +496,9 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { mod.Playing = false; mod.OpenGlobalSearch(); return nil })
 	ax += sw + 2
 	mw := ansi.StringWidth(moveBtn)
-	m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("r"); return cmd })
+	if canRelocateSelected {
+		m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("r"); return cmd })
+	}
 	if m.IsSandboxMode() {
 		ax += mw + 2
 		fw := ansi.StringWidth(forkBtn)

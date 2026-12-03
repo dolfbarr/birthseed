@@ -39,31 +39,35 @@ const (
 
 // CountryComponent stores macro-level and political parameters for a KindCountry entity.
 type CountryComponent struct {
-	ISO3               string            `json:"iso3"`
-	Currency           kernel.ResourceID `json:"currency"`
-	PotentialGDP       float64           `json:"potential_gdp"`
-	TargetInflation    float64           `json:"target_inflation"`
-	NaturalUnemp       float64           `json:"natural_unemp"`
-	NeutralRate        float64           `json:"neutral_rate"`
-	PrevPolicyRate     float64           `json:"prev_policy_rate,omitempty"`
-	CPIIndex           float64           `json:"cpi_index"` // 1.0 in 2026 base; scales real YAML constants
-	IncomeTaxRate      float64           `json:"income_tax_rate"`
-	CapGainsTaxRate    float64           `json:"cap_gains_tax_rate"`
-	InheritanceTaxRate float64           `json:"inheritance_tax_rate"`
-	ExitTaxThreshold   kernel.Amount     `json:"exit_tax_threshold"` // 2026 real USD minor units
-	LifeExpectancy     float64           `json:"life_expectancy"`
-	IncomeGini         float64           `json:"income_gini"`
-	WealthGini         float64           `json:"wealth_gini"`
-	AnnualBirths       int64             `json:"annual_births"`
-	TZOffset           int               `json:"tz_offset"`
-	CentralBankID      kernel.EntityID   `json:"central_bank_id"`
-	TreasuryID         kernel.EntityID   `json:"treasury_id"`
-	HouseholdPoolID    kernel.EntityID   `json:"household_pool_id"`
-	RulingCoalition    string            `json:"ruling_coalition,omitempty"`
-	NextElectionTick   kernel.Tick       `json:"next_election_tick,omitempty"`
-	CapitalControlRate float64           `json:"capital_control_rate,omitempty"` // 0.00..0.25 cross-border capital exit levy
-	LobbyInfluence     float64           `json:"lobby_influence,omitempty"`      // -1.0..+1.0 pro-market tilt
-	SanctionRisk       float64           `json:"sanction_risk,omitempty"`        // 0.00..1.00
+	ISO3                string            `json:"iso3"`
+	Currency            kernel.ResourceID `json:"currency"`
+	PotentialGDP        float64           `json:"potential_gdp"`
+	TargetInflation     float64           `json:"target_inflation"`
+	NaturalUnemp        float64           `json:"natural_unemp"`
+	NeutralRate         float64           `json:"neutral_rate"`
+	PrevPolicyRate      float64           `json:"prev_policy_rate,omitempty"`
+	CPIIndex            float64           `json:"cpi_index"` // 1.0 in 2026 base; scales real YAML constants
+	IncomeTaxRate       float64           `json:"income_tax_rate"`
+	CapGainsTaxRate     float64           `json:"cap_gains_tax_rate"`
+	InheritanceTaxRate  float64           `json:"inheritance_tax_rate"`
+	ExitTaxThreshold    kernel.Amount     `json:"exit_tax_threshold"` // 2026 real USD minor units
+	LifeExpectancy      float64           `json:"life_expectancy"`
+	IncomeGini          float64           `json:"income_gini"`
+	WealthGini          float64           `json:"wealth_gini"`
+	AnnualBirths        int64             `json:"annual_births"`
+	TZOffset            int               `json:"tz_offset"`
+	CentralBankID       kernel.EntityID   `json:"central_bank_id"`
+	TreasuryID          kernel.EntityID   `json:"treasury_id"`
+	HouseholdPoolID     kernel.EntityID   `json:"household_pool_id"`
+	RulingCoalition     string            `json:"ruling_coalition,omitempty"`
+	NextElectionTick    kernel.Tick       `json:"next_election_tick,omitempty"`
+	CapitalControlRate  float64           `json:"capital_control_rate,omitempty"` // 0.00..0.25 cross-border capital exit levy
+	LobbyInfluence      float64           `json:"lobby_influence,omitempty"`      // -1.0..+1.0 pro-market tilt
+	SanctionRisk        float64           `json:"sanction_risk,omitempty"`        // 0.00..1.00
+	PrimaryEnrollRate   float64           `json:"primary_enroll_rate,omitempty"`
+	SecondaryEnrollRate float64           `json:"secondary_enroll_rate,omitempty"`
+	TertiaryEnrollRate  float64           `json:"tertiary_enroll_rate,omitempty"`
+	ChildLabourRate     float64           `json:"child_labour_rate,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -176,16 +180,29 @@ type PersonComponent struct {
 	CongenitalTraits      []string         `json:"congenital_traits,omitempty"`
 	RevealedCongenital    []string         `json:"revealed_congenital,omitempty"`
 	Traits                []string         `json:"traits,omitempty"`
+	SchoolStatus          string           `json:"school_status,omitempty"` // not_yet, enrolled, not_enrolled, night_school, completed
+	PrimaryEnrolled       bool             `json:"primary_enrolled,omitempty"`
+	PrimaryCompleted      bool             `json:"primary_completed,omitempty"`
+	SecondaryEnrolled     bool             `json:"secondary_enrolled,omitempty"`
+	SecondaryCompleted    bool             `json:"secondary_completed,omitempty"`
+	SecondaryTrack        string           `json:"secondary_track,omitempty"` // stem, economics, humanities, trades, athletics
+	EnrolledDegree        string           `json:"enrolled_degree,omitempty"` // vocational, bachelors, mba, phd
+	DegreeMonthsLeft      int              `json:"degree_months_left,omitempty"`
+	Degrees               []string         `json:"degrees,omitempty"`
+	ChildSchoolPlan       string           `json:"child_school_plan,omitempty"` // public, tutored, private
+	JobBoardDefIDs        []string         `json:"job_board_def_ids,omitempty"` // active searched vacancies shown on Career tab
 	JournalHistory        []JournalPoint   `json:"journal_history,omitempty"`
 }
 
-// CareerComponent tracks a person's active employment, remote tier, salary, and tenure.
+// CareerComponent tracks a person's active employment, remote tier, ladder rung, salary, and tenure.
 type CareerComponent struct {
 	EmployerID        kernel.EntityID   `json:"employer_id,omitempty"`
 	EmployerCityID    kernel.EntityID   `json:"employer_city_id,omitempty"`
 	EmployerCountryID kernel.EntityID   `json:"employer_country_id,omitempty"`
 	CareerDefID       string            `json:"career_def_id,omitempty"`
 	SectorID          string            `json:"sector_id,omitempty"`
+	TrackID           string            `json:"track_id,omitempty"`
+	Rung              int               `json:"rung,omitempty"`
 	RemoteTier        string            `json:"remote_tier,omitempty"` // "onsite", "domestic", "regional", "global"
 	Currency          kernel.ResourceID `json:"currency,omitempty"`
 	MonthlySalary     kernel.Amount     `json:"monthly_salary,omitempty"`
@@ -227,34 +244,38 @@ type ItemComponent struct {
 
 // SimLODCountry stores lightweight statistical cohort state for one of 180+ global economies.
 type SimLODCountry struct {
-	ISO3               string          `json:"iso3"`
-	NameEN             string          `json:"name_en"`
-	NameRU             string          `json:"name_ru"`
-	Region             string          `json:"region"`
-	CurrencyCode       string          `json:"currency_code"`
-	CurrencySymbol     string          `json:"currency_symbol"`
-	BaseFX             float64         `json:"base_fx"`
-	FXRate             float64         `json:"fx_rate"`
-	Population         int64           `json:"population"`
-	AnnualBirths       int64           `json:"annual_births"`
-	GDPPerCapitaUSD    float64         `json:"gdp_per_capita_usd"`
-	PotentialGDP       float64         `json:"potential_gdp"`
-	GDPGrowth          float64         `json:"gdp_growth"`
-	Inflation          float64         `json:"inflation"`
-	PolicyRate         float64         `json:"policy_rate"`
-	Unemployment       float64         `json:"unemployment"`
-	Stability          float64         `json:"stability"`
-	CPIIndex           float64         `json:"cpi_index"`
-	LifeExpectancy     float64         `json:"life_expectancy"`
-	IncomeGini         float64         `json:"income_gini"`
-	WealthGini         float64         `json:"wealth_gini"`
-	IncomeTaxRate      float64         `json:"income_tax_rate"`
-	CapGainsTaxRate    float64         `json:"cap_gains_tax_rate"`
-	InheritanceTaxRate float64         `json:"inheritance_tax_rate"`
-	TZOffset           int             `json:"tz_offset"`
-	RegimeType         string          `json:"regime_type"`
-	Promoted           bool            `json:"promoted,omitempty"`
-	EntityID           kernel.EntityID `json:"entity_id,omitempty"`
+	ISO3                string          `json:"iso3"`
+	NameEN              string          `json:"name_en"`
+	NameRU              string          `json:"name_ru"`
+	Region              string          `json:"region"`
+	CurrencyCode        string          `json:"currency_code"`
+	CurrencySymbol      string          `json:"currency_symbol"`
+	BaseFX              float64         `json:"base_fx"`
+	FXRate              float64         `json:"fx_rate"`
+	Population          int64           `json:"population"`
+	AnnualBirths        int64           `json:"annual_births"`
+	GDPPerCapitaUSD     float64         `json:"gdp_per_capita_usd"`
+	PotentialGDP        float64         `json:"potential_gdp"`
+	GDPGrowth           float64         `json:"gdp_growth"`
+	Inflation           float64         `json:"inflation"`
+	PolicyRate          float64         `json:"policy_rate"`
+	Unemployment        float64         `json:"unemployment"`
+	Stability           float64         `json:"stability"`
+	CPIIndex            float64         `json:"cpi_index"`
+	LifeExpectancy      float64         `json:"life_expectancy"`
+	IncomeGini          float64         `json:"income_gini"`
+	WealthGini          float64         `json:"wealth_gini"`
+	IncomeTaxRate       float64         `json:"income_tax_rate"`
+	CapGainsTaxRate     float64         `json:"cap_gains_tax_rate"`
+	InheritanceTaxRate  float64         `json:"inheritance_tax_rate"`
+	TZOffset            int             `json:"tz_offset"`
+	RegimeType          string          `json:"regime_type"`
+	PrimaryEnrollRate   float64         `json:"primary_enroll_rate,omitempty"`
+	SecondaryEnrollRate float64         `json:"secondary_enroll_rate,omitempty"`
+	TertiaryEnrollRate  float64         `json:"tertiary_enroll_rate,omitempty"`
+	ChildLabourRate     float64         `json:"child_labour_rate,omitempty"`
+	Promoted            bool            `json:"promoted,omitempty"`
+	EntityID            kernel.EntityID `json:"entity_id,omitempty"`
 }
 
 // SimLODCity stores lightweight statistical cohort state for one of 1,080+ global cities.

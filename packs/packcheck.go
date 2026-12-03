@@ -150,6 +150,11 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		default:
 			errs = append(errs, fmt.Sprintf("career %q has invalid remote_tier %q", c.ID, c.RemoteTier))
 		}
+		if c.NextCareerID != "" {
+			if _, ok := b.Careers[c.NextCareerID]; !ok {
+				errs = append(errs, fmt.Sprintf("career %q references unknown next_career_id %q", c.ID, c.NextCareerID))
+			}
+		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "career", c.ID, c.NameKey)...)
 	}
 	for _, st := range b.StoryletList() {

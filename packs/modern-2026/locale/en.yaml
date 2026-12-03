@@ -102,13 +102,15 @@ strings:
   modern.career.vp_finance:
     text: "VP of Corporate Finance"
   modern.story.burnout.title:
-    text: "Chronic Burnout Alert"
+    text: "Chronic Burnout Warning"
   modern.story.burnout.body:
-    text: "Sustained overload pushed stress above safe limits."
+    text: "Sustained overload pushed stress into the danger zone. Switch Focus to Rest & Balance to recover, or push through at the risk of full chronic burnout."
   modern.story.burnout.choice_rest:
-    text: "Take unpaid recovery leave"
+    text: "Take a short recovery pause (switch Focus to Rest & Balance)"
   modern.story.burnout.choice_clinic:
     text: "Check into a private recovery clinic"
+  modern.story.burnout.choice_push:
+    text: "Ignore the warning and keep grinding (burnout risk)"
   modern.story.health_scare.title:
     text: "Medical Warning"
   modern.story.health_scare.body:
@@ -154,9 +156,9 @@ strings:
   modern.opp.micro_venture.detail:
     text: "Bootstrap side trade contract in {{.City}}"
   modern.opp.job_offer.title:
-    text: "Direct Role Offer ({{.City}})"
+    text: "Job Opening: {{.Role}} ({{.City}})"
   modern.opp.job_offer.detail:
-    text: "Recruiter fast-track in {{.City}}"
+    text: "Direct hiring opening as {{.Role}} in {{.City}}"
   modern.opp.discount_property.title:
     text: "Distressed Property Listing ({{.City}})"
   modern.opp.discount_property.detail:
@@ -626,11 +628,13 @@ strings:
   modern.story.overwork.title:
     text: "Executive Exhaustion"
   modern.story.overwork.body:
-    text: "Constant high stress has pushed your body close to the limit. Doctors warn that ignoring it will lead to lasting health damage."
+    text: "Constant high stress has pushed your body close to the limit. Ease your workload or switch Focus to Rest & Balance before chronic burnout sets in."
   modern.story.overwork.choice_sabbatical:
-    text: "Step back, delegate duties, and take a recovery break"
+    text: "Step back, delegate duties, and slow down"
   modern.story.overwork.choice_retreat:
     text: "Check into a specialized stress recovery clinic"
+  modern.story.overwork.choice_push:
+    text: "Refuse to slow down and keep pushing (burnout risk)"
   modern.chron.business_failed:
     text: "Attempted to launch a {{.Sector}} venture in {{.City}}, but early execution fell short (recovered 65% of capital, gained experience)."
   modern.chron.job_rejected:
@@ -689,3 +693,185 @@ strings:
     text: "High-Strung"
   modern.congenital.unlucky:
     text: "Star-Crossed"
+  modern.career.it_support_tech:
+    text: "IT Support Technician"
+  modern.career.junior_developer:
+    text: "Junior Software Developer"
+  modern.career.staff_engineer:
+    text: "Staff Software Engineer"
+  modern.career.bank_teller:
+    text: "Retail Bank Specialist"
+  modern.career.financial_associate:
+    text: "Financial Associate"
+  modern.career.finance_director:
+    text: "Finance Director"
+  modern.career.research_assistant:
+    text: "Research Assistant"
+  modern.career.postdoc_researcher:
+    text: "Postdoctoral Researcher"
+  modern.career.principal_investigator:
+    text: "Principal Investigator"
+  modern.career.lab_director:
+    text: "Research Lab Director"
+  modern.career.plant_engineer:
+    text: "Power Plant Engineer"
+  modern.career.energy_operations_director:
+    text: "Energy Operations Director"
+  modern.career.store_manager:
+    text: "Store Manager"
+  modern.career.regional_ops_vp:
+    text: "VP of Regional Operations"
+  modern.career.real_estate_director:
+    text: "Real Estate Director"
+  modern.career.chief_defense_architect:
+    text: "Chief Defense Architect"
+  modern.school.not_yet:
+    text: "Pre-School"
+  modern.school.enrolled:
+    text: "Enrolled in School"
+  modern.school.not_enrolled:
+    text: "Out of School"
+  modern.school.night_school:
+    text: "Night School"
+  modern.school.completed:
+    text: "Graduated"
+  modern.track.stem:
+    text: "STEM"
+  modern.track.economics:
+    text: "Economics"
+  modern.track.humanities:
+    text: "Humanities"
+  modern.track.trades:
+    text: "Trades"
+  modern.track.athletics:
+    text: "Athletics"
+  modern.degree.vocational:
+    text: "Vocational Diploma"
+  modern.degree.bachelors:
+    text: "Bachelor's Degree"
+  modern.degree.mba:
+    text: "MBA"
+  modern.degree.phd:
+    text: "PhD Doctorate"
+  modern.child_school.public:
+    text: "Public School"
+  modern.child_school.tutored:
+    text: "Public + Tutoring"
+  modern.child_school.private:
+    text: "Private Academy"
+  modern.opp_cat.career:
+    text: "Career"
+  modern.opp_cat.university:
+    text: "University"
+  modern.opp_cat.business:
+    text: "Business"
+  modern.opp_cat.life:
+    text: "Life"
+  modern.opp_tier.likely:
+    text: "Likely"
+  modern.opp_tier.stretch:
+    text: "Stretch"
+  modern.opp_tier.dream:
+    text: "Dream"
+  modern.opp_kind.headhunter_pitch:
+    text: "Headhunter Offer"
+  modern.opp_kind.research_fellowship:
+    text: "Research Fellowship"
+  modern.opp_kind.uni_scholarship:
+    text: "University Scholarship"
+  modern.opp_kind.lab_exchange:
+    text: "Visiting Lab Seat"
+  modern.opp_kind.cofounder_pitch:
+    text: "Co-Founder Pitch"
+  modern.opp_kind.franchise_buyout:
+    text: "Franchise Buyout"
+  modern.opp_kind.expat_posting:
+    text: "Expat Assignment"
+  modern.opp.headhunter_pitch.title:
+    text: "Headhunter Pitch: {{.Role}} ({{.City}})"
+  modern.opp.headhunter_pitch.detail:
+    text: "Recruiter-backed stretch role as {{.Role}} in {{.City}}."
+  modern.opp.research_fellowship.title:
+    text: "Research Fellowship Grant ({{.City}})"
+  modern.opp.research_fellowship.detail:
+    text: "Competitive lab fellowship with stipend and prestige in {{.City}}."
+  modern.opp.uni_scholarship.title:
+    text: "University Scholarship Seat ({{.City}})"
+  modern.opp.uni_scholarship.detail:
+    text: "Subsidized academic placement accelerating university credentials in {{.City}}."
+  modern.opp.lab_exchange.title:
+    text: "International Lab Exchange ({{.City}})"
+  modern.opp.lab_exchange.detail:
+    text: "Visiting research residency expanding academic standing from {{.City}}."
+  modern.opp.cofounder_pitch.title:
+    text: "Startup Co-Founder Pitch ({{.City}})"
+  modern.opp.cofounder_pitch.detail:
+    text: "Join a vetted founding team with higher upside and shared execution risk in {{.City}}."
+  modern.opp.franchise_buyout.title:
+    text: "Established Franchise Buyout ({{.City}})"
+  modern.opp.franchise_buyout.detail:
+    text: "Acquire an operating local franchise at a discount in {{.City}}."
+  modern.opp.expat_posting.title:
+    text: "International Expat Posting ({{.City}})"
+  modern.opp.expat_posting.detail:
+    text: "High-visibility cross-border assignment boosting pay and global reputation."
+  modern.chron.school_missed_primary:
+    text: "Limited local school access prevented primary enrollment in {{.City}} — Night School catch-up is open."
+  modern.chron.started_secondary:
+    text: "Entered secondary school in {{.City}}."
+  modern.chron.school_missed_secondary:
+    text: "Missed secondary school placement in {{.City}} — Night School and Vocational tracks remain open."
+  modern.chron.graduated_secondary:
+    text: "Graduated secondary school in {{.City}}."
+  modern.chron.night_school_enrolled:
+    text: "Enrolled in Night School to catch up on formal education."
+  modern.chron.secondary_track_set:
+    text: "Selected secondary study focus: {{.Track}}."
+  modern.chron.degree_enrolled:
+    text: "Admitted to {{.Degree}} program ({{.Duration}})."
+  modern.chron.degree_rejected:
+    text: "Application to {{.Degree}} program was not admitted this cycle."
+  modern.chron.degree_graduated:
+    text: "Graduated with a {{.Degree}}."
+  modern.chron.child_school_enrolled:
+    text: "Your child {{.Child}} enrolled in school ({{.City}})."
+  modern.chron.child_school_missed:
+    text: "Your child {{.Child}} missed formal school placement in {{.City}} due to regional access limits."
+  modern.chron.child_uni_admitted:
+    text: "Your child {{.Child}} earned university admission."
+  modern.chron.child_school_plan:
+    text: "Updated schooling plan for {{.Child}} to {{.Plan}}."
+  modern.chron.rung_promoted:
+    text: "Promoted up the career ladder to {{.Role}}."
+  modern.chron.laid_off:
+    text: "Your position as {{.Role}} was eliminated during restructuring."
+  modern.cause.restructuring:
+    text: "Employer financial distress or regional labor contraction"
+  modern.chron.campaign_launched:
+    text: "Launched a targeted {{.Campaign}} campaign — new tiered leads arrived on your Desk."
+  modern.odds.aptitude:
+    text: "Academic aptitude & talents"
+  modern.odds.tertiary_access:
+    text: "Regional university access"
+  modern.odds.degree_match:
+    text: "Matching degree credential"
+  modern.delta.degree:
+    text: "Degree Program"
+  modern.delta.school:
+    text: "Education"
+  modern.delta.campaign:
+    text: "Outreach Campaign"
+  modern.exam.primary:
+    text: "Primary Entrance Exams"
+  modern.exam.mid_school:
+    text: "Mid-Secondary National Exams"
+  modern.exam.graduation:
+    text: "Final Graduation Exams"
+  modern.chron.exam_honors:
+    text: "Passed {{.Exam}} with honors (+3 Education, +2 Reputation)."
+  modern.chron.exam_passed:
+    text: "Passed {{.Exam}} steadily (+1 Education)."
+  modern.chron.exam_struggled:
+    text: "Struggled through {{.Exam}} under heavy pressure."
+  modern.chron.uni_exam_passed:
+    text: "Completed annual {{.Degree}} final exams (intense exam stress)."

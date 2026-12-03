@@ -185,8 +185,10 @@ func TestHouseholdChildhoodSchoolingComingOfAgeAndLivingCosts(t *testing.T) {
 		}
 	}
 	pcKid, _, _ := kernel.GetComponent[modern.PersonComponent](kid, reg, modern.CompPerson)
-	if pcKid.AgeYears != 18 || kid.BaseStats["core:stat:education"] < 40 || ws.Ledger.Balance(kid.ID, "usd") <= 0 || len(pcKid.JournalHistory) < 50 {
-		t.Fatalf("unexpected Age-18 graduation state: age=%d edu=%.1f cash=%d hist=%d", pcKid.AgeYears, kid.BaseStats["core:stat:education"], ws.Ledger.Balance(kid.ID, "usd"), len(pcKid.JournalHistory))
+	if pcKid.AgeYears != 18 || kid.BaseStats["core:stat:education"] < 24 || kid.BaseStats["core:stat:education"] >= 65 ||
+		kid.BaseStats["core:stat:stress"] < 10 || ws.Ledger.Balance(kid.ID, "usd") <= 0 || len(pcKid.JournalHistory) < 50 {
+		t.Fatalf("unexpected Age-18 graduation state: age=%d edu=%.1f stress=%.1f cash=%d hist=%d",
+			pcKid.AgeYears, kid.BaseStats["core:stat:education"], kid.BaseStats["core:stat:stress"], ws.Ledger.Balance(kid.ID, "usd"), len(pcKid.JournalHistory))
 	}
 }
 
@@ -351,8 +353,109 @@ func TestHouseholdSoftCapSchoolingAndChildhoodTalentDiscovery(t *testing.T) {
 		ws.Clock.Tick = kernel.Tick(tick)
 		_ = sys.Tick(ctx)
 	}
-	if prodigy.BaseStats["core:stat:education"] <= slow.BaseStats["core:stat:education"]+15 {
+	if prodigy.BaseStats["core:stat:education"] <= slow.BaseStats["core:stat:education"]+10 {
 		t.Fatalf("expected prodigy education (%.1f) >> slow_learner (%.1f)",
 			prodigy.BaseStats["core:stat:education"], slow.BaseStats["core:stat:education"])
+	}
+}
+
+func TestHouseholdPerCountrySchoolEnrollmentDegreesAndChildUni(t *testing.T) {
+	t.Parallel()
+
+	// 1. Verify UNESCO per-country disparity across 200 simulated Age-6 rolls: Germany >> Nigeria low-income.
+	runEnrollmentCohort := func(primaryRate, childLab float64, wealthTier, plan string) int {
+		enrolled := 0
+		for seed := uint64(1); seed <= 120; seed++ {
+			reg := kernel.NewComponentRegistry()
+			_ = modern.RegisterAll(reg)
+			ws := kernel.NewWorldState(seed, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+				{ID: "usd", Symbol: "$", BaseFX: 1.0},
+			}, 1, 2, 3)
+			country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+			_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+				ISO3: "TST", Currency: "usd", CPIIndex: 1.0,
+				PrimaryEnrollRate: primaryRate, SecondaryEnrollRate: primaryRate * 0.85,
+				TertiaryEnrollRate: 0.60, ChildLabourRate: childLab,
+			})
+			city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+			_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 200_000})
+			kid := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 95}})
+			ws.ActiveActorID = kid.ID
+			_ = kernel.SetComponent(kid, reg, modern.CompPerson, modern.PersonComponent{
+				AgeYears: 5, BirthTick: 0, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+				StartingWealthTier: wealthTier, ChildSchoolPlan: plan, SchoolStatus: modern.SchoolStatusNotYet,
+			})
+			ws.Clock.Tick = 72 // Age 6 birthday crossing
+			sys := household.New()
+			_ = sys.Tick(&kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg})
+			pc, _, _ := kernel.GetComponent[modern.PersonComponent](kid, reg, modern.CompPerson)
+			if pc.PrimaryEnrolled {
+				enrolled++
+			}
+		}
+		return enrolled
+	}
+
+	deuEnrolled := runEnrollmentCohort(0.99, 0.01, "middle", modern.ChildSchoolPublic)
+	ngaLowEnrolled := runEnrollmentCohort(0.68, 0.31, "bottom", modern.ChildSchoolPublic)
+	ngaPrivateEnrolled := runEnrollmentCohort(0.68, 0.31, "bottom", modern.ChildSchoolPrivate)
+	if deuEnrolled < 110 || ngaLowEnrolled > 85 || ngaLowEnrolled < 20 || ngaPrivateEnrolled <= ngaLowEnrolled+15 {
+		t.Fatalf("unexpected UNESCO enrollment rates out of 120: deu=%d ngaLow=%d ngaPriv=%d",
+			deuEnrolled, ngaLowEnrolled, ngaPrivateEnrolled)
+	}
+
+	// 2. Verify active degree countdown graduates and child university roll works cleanly.
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(88, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 100_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID,
+		PrimaryEnrollRate: 0.99, SecondaryEnrollRate: 0.98, TertiaryEnrollRate: 0.85,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000})
+
+	parent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 90, "core:stat:stress": 10, "core:stat:education": 50,
+	}})
+	ws.ActiveActorID = parent.ID
+	_ = kernel.SetComponent(parent, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 40, BirthTick: -480, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		LifestyleTier: modern.LifestyleModest, EnrolledDegree: modern.DegreeVocational, DegreeMonthsLeft: 2,
+	})
+
+	child := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 95, "core:stat:stress": 5, "core:stat:education": 72,
+	}})
+	_ = kernel.SetComponent(child, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 17, BirthTick: -214, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		PrimaryEnrolled: true, PrimaryCompleted: true, SecondaryEnrolled: true, SchoolStatus: modern.SchoolStatusEnrolled,
+		ChildSchoolPlan:  modern.ChildSchoolPrivate,
+		Innate:           modern.InnateAttributes{Intellect: 16, Physique: 10, Charisma: 12, Willpower: 12, Luck: 14},
+		CongenitalTraits: []string{modern.CongProdigy},
+	})
+	ws.Graph.Add(kernel.Relation{From: parent.ID, To: child.ID, Kind: kernel.RelChild, Strength: 90})
+
+	sys := household.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+	for tick := 1; tick <= 3; tick++ {
+		ws.Clock.Tick = kernel.Tick(tick)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+	}
+	pAfter, _, _ := kernel.GetComponent[modern.PersonComponent](parent, reg, modern.CompPerson)
+	if !modern.HasDegree(pAfter.Degrees, modern.DegreeVocational) || pAfter.EnrolledDegree != "" {
+		t.Fatalf("expected parent to graduate Vocational degree, got degrees=%v enrolled=%q", pAfter.Degrees, pAfter.EnrolledDegree)
+	}
+	cAfter, _, _ := kernel.GetComponent[modern.PersonComponent](child, reg, modern.CompPerson)
+	if !cAfter.SecondaryCompleted || cAfter.EnrolledDegree != modern.DegreeBachelors {
+		t.Fatalf("expected high-aptitude private-schooled child admitted to university at Age 18, got secComp=%v degree=%q",
+			cAfter.SecondaryCompleted, cAfter.EnrolledDegree)
 	}
 }

@@ -226,6 +226,10 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 		t.Fatalf("expected Cyrillic 'и' to open buy_asset preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	// Advance 1 month so the scheduled equity purchase settles before testing Sell ('ы').
+	m.StepOneMonth()
+	m.ShowInterrupt = false
+	m.ActiveOppID = ""
 
 	// Markets view: Cyrillic 'ы' -> 's' opens Sell Asset preview, confirm with Enter; 'щ' -> 'o' opens Buy Bond preview.
 	m.Update(keyRune('ы'))
@@ -288,7 +292,13 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	if m.ActiveTimelineID != "main" {
 		t.Fatalf("expected [B] to switch back to main, got %s", m.ActiveTimelineID)
 	}
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	// Pick a non-current city before testing Cyrillic 'к' -> 'r' relocate preview.
+	for i, ci := range eng.QueryWorld("ru").Cities {
+		if !ci.IsCurrent {
+			m.CityCursor = i
+			break
+		}
+	}
 	m.Update(keyRune('к'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRelocate {
 		t.Fatalf("expected Cyrillic 'к' to open relocate preview, got %+v", m.ActivePreview)
@@ -809,7 +819,7 @@ func TestAutoPlayResumesAfterInterruptAndSeparatesWorldNews(t *testing.T) {
 	if !strings.Contains(intrPlain, "around you.") || strings.Contains(intrPlain, "wor...") || strings.Contains(intrPlain, "wor…") {
 		t.Fatalf("expected full non-truncated body text in Life Event modal:\n%s", intrPlain)
 	}
-	if !strings.Contains(intrPlain, "Health +6") || !strings.Contains(intrPlain, "Education +6") {
+	if !strings.Contains(intrPlain, "Health +6") || !strings.Contains(intrPlain, "Education +2") {
 		t.Fatalf("expected real stat effects beneath Life Event options:\n%s", intrPlain)
 	}
 
@@ -1157,5 +1167,117 @@ func TestV05HiddenRPGFogOfBirthVsSandboxDrawerAndTraits(t *testing.T) {
 	assertFrameGeometry(t, "v05_sandbox_120x36", m.View(), 120, 36)
 	if !strings.Contains(sandboxOut, "INT 7") || !strings.Contains(sandboxOut, "Soft Caps:") {
 		t.Fatalf("expected Sandbox Inspect Drawer to show full RPG attributes and Soft Caps:\n%s", sandboxOut)
+	}
+}
+
+func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
+	t.Parallel()
+
+	opts := sim.DefaultLaunchOptions()
+	opts.Mode = modern.LaunchModeCustomBirth
+	opts.CountryISO3 = "USA"
+	opts.CityDefID = "modern:city:nyc"
+	opts.StartingAge = 24
+	opts.StartingEducation = 65
+	opts.StartingCashUSD = 10_000_000
+	eng, err := sim.NewPlayableModernEngine(620, kernel.CadenceMonthly, opts)
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabCareer
+
+	// Verify Career tab shows [U: Study Degree], [H: Job Hunt], and multi-rung [L1..L5] tags.
+	careerOut := ansi.Strip(m.View())
+	assertFrameGeometry(t, "v06_career_120x36", m.View(), 120, 36)
+	if !strings.Contains(careerOut, "Study Degree") || !strings.Contains(careerOut, "Job Hunt") || !strings.Contains(careerOut, "[L") {
+		t.Fatalf("expected v0.6 degree/hunt buttons and rung tags on Career tab:\n%s", careerOut)
+	}
+
+	// Pressing [H] on Career tab queues a Job Hunt campaign preview; pressing Enter schedules it cleanly.
+	_, _ = m.Update(keyRune('h'))
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdRunCampaign {
+		t.Fatalf("expected [H] on Career tab to open RunCampaign preview, got %+v", m.PendingCmd)
+	}
+	assertFrameGeometry(t, "v06_campaign_preview_120x36", m.View(), 120, 36)
+
+	// Pressing [Esc], then [U] opens Degree enrollment preview cleanly.
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	_, _ = m.Update(keyRune('u'))
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdEnrollEducation {
+		t.Fatalf("expected [U] on Career tab to open EnrollEducation preview, got %+v", m.PendingCmd)
+	}
+	assertFrameGeometry(t, "v06_degree_preview_120x36", m.View(), 120, 36)
+
+	// Verify Command Palette contains v0.6 Education & Campaign entries in EN and RU.
+	items := m.BuildPaletteItems()
+	seen := map[string]bool{}
+	for _, it := range items {
+		seen[it.ID] = true
+	}
+	for _, wantID := range []string{"edu_night_school", "edu_degree_bachelors", "edu_degree_phd", "campaign_job_hunt", "campaign_venture_pitch"} {
+		if !seen[wantID] {
+			t.Fatalf("missing v0.6 Command Palette entry %q", wantID)
+		}
+	}
+}
+
+func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(8801, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     22,
+		CountryISO3:     "DEU",
+		CityDefID:       "modern:city:berlin",
+		StartingCashUSD: 10_000, // $100 — cannot afford expensive shop items
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ActiveTab = tui.TabItems
+	m.ItemsFocusCatalog = true
+
+	// Select an unaffordable item (exec_coach) and verify proactive UI gating blocks it upfront
+	// with a localized RU status message rather than opening a dead error preview modal.
+	items := eng.QueryItems("ru")
+	targetIdx := -1
+	for i, c := range items.Catalog {
+		if c.PriceLocal > items.CashLocal {
+			targetIdx = i
+			break
+		}
+	}
+	if targetIdx < 0 {
+		t.Fatal("expected at least one unaffordable shop item")
+	}
+	m.ItemCatalogCursor = targetIdx
+	shopPlain := ansi.Strip(m.View())
+	if !strings.Contains(shopPlain, "[Нет средств]") {
+		t.Fatalf("expected proactive [Нет средств] badge on unaffordable shop items:\n%s", shopPlain)
+	}
+
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ActivePreview != nil {
+		t.Fatalf("expected unaffordable shop item to be blocked upfront without opening Preview modal, got %+v", m.ActivePreview)
+	}
+	if !strings.Contains(m.StatusMsg, "Недостаточно средств") || strings.Contains(m.StatusMsg, "sim:") {
+		t.Fatalf("expected localized Russian status message on blocked purchase, got %q", m.StatusMsg)
+	}
+
+	// Verify fallback RenderActionPreviewModal wraps localized RU error cleanly without raw English prefixes or truncation.
+	rawBuy, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "exec_coaching"})
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuy})
+	errFrame := m.View()
+	assertFrameGeometry(t, "ru_wrapped_error_preview_120x36", errFrame, 120, 36)
+	errPlain := ansi.Strip(errFrame)
+	if strings.Contains(errPlain, "sim: invalid command") || strings.Contains(errPlain, "exec_coaching") {
+		t.Fatalf("raw untranslated error leaked into Action Preview modal:\n%s", errPlain)
+	}
+	if !strings.Contains(errPlain, "Недостаточно средств") {
+		t.Fatalf("expected localized RU error inside Action Preview modal:\n%s", errPlain)
 	}
 }

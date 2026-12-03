@@ -120,26 +120,30 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 		})
 
 		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, modern.CountryComponent{
-			ISO3:               cdef.ISO3,
-			Currency:           cdef.Currency,
-			PotentialGDP:       cdef.PotentialGDP,
-			TargetInflation:    cdef.TargetInflation,
-			NaturalUnemp:       cdef.NaturalUnemp,
-			NeutralRate:        cdef.NeutralRate,
-			PrevPolicyRate:     cdef.InitPolicyRate,
-			CPIIndex:           1.0,
-			IncomeTaxRate:      cdef.IncomeTaxRate,
-			CapGainsTaxRate:    cdef.CapGainsTaxRate,
-			InheritanceTaxRate: cdef.InheritanceTaxRate,
-			ExitTaxThreshold:   cdef.ExitTaxThreshold,
-			LifeExpectancy:     cdef.LifeExpectancy,
-			IncomeGini:         cdef.IncomeGini,
-			WealthGini:         cdef.WealthGini,
-			AnnualBirths:       cdef.AnnualBirths,
-			TZOffset:           cdef.TZOffset,
-			CentralBankID:      cbEnt.ID,
-			TreasuryID:         trEnt.ID,
-			HouseholdPoolID:    hhEnt.ID,
+			ISO3:                cdef.ISO3,
+			Currency:            cdef.Currency,
+			PotentialGDP:        cdef.PotentialGDP,
+			TargetInflation:     cdef.TargetInflation,
+			NaturalUnemp:        cdef.NaturalUnemp,
+			NeutralRate:         cdef.NeutralRate,
+			PrevPolicyRate:      cdef.InitPolicyRate,
+			CPIIndex:            1.0,
+			IncomeTaxRate:       cdef.IncomeTaxRate,
+			CapGainsTaxRate:     cdef.CapGainsTaxRate,
+			InheritanceTaxRate:  cdef.InheritanceTaxRate,
+			ExitTaxThreshold:    cdef.ExitTaxThreshold,
+			LifeExpectancy:      cdef.LifeExpectancy,
+			IncomeGini:          cdef.IncomeGini,
+			WealthGini:          cdef.WealthGini,
+			AnnualBirths:        cdef.AnnualBirths,
+			TZOffset:            cdef.TZOffset,
+			CentralBankID:       cbEnt.ID,
+			TreasuryID:          trEnt.ID,
+			HouseholdPoolID:     hhEnt.ID,
+			PrimaryEnrollRate:   cdef.PrimaryEnrollRate,
+			SecondaryEnrollRate: cdef.SecondaryEnrollRate,
+			TertiaryEnrollRate:  cdef.TertiaryEnrollRate,
+			ChildLabourRate:     cdef.ChildLabourRate,
 		}); err != nil {
 			return nil, err
 		}
@@ -342,6 +346,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerModernCommands()
 	eng.registerBusinessCommands()
 	eng.registerSocialCommands()
+	eng.registerEducationCommands()
 	eng.registerSimLODCommands()
 	eng.registerPoliticsCommands()
 	eng.registerTechWaveCommands()
@@ -478,6 +483,24 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if fx := ws.Ledger.FXRates[cc.Currency]; fx > 0 && startCashLocal > 0 {
 		initCashUSD = kernel.Amount(math.Round(float64(startCashLocal) / fx))
 	}
+	schoolStatus := modern.SchoolStatusNotYet
+	primaryEnr, primaryComp, secEnr, secComp := false, false, false, false
+	if startAge >= 18 {
+		schoolStatus = modern.SchoolStatusCompleted
+		primaryEnr, primaryComp, secEnr, secComp = true, true, true, true
+	} else if startAge >= 6 {
+		schoolStatus = modern.SchoolStatusEnrolled
+		primaryEnr = true
+		if startAge >= 12 {
+			primaryComp = true
+			secEnr = true
+		}
+	}
+	var initJobBoard []string
+	if startAge >= 18 {
+		searchRNG := kernel.SplitRNG(ws.Seed, "job_search_init", person.ID, ws.Clock.Tick)
+		initJobBoard = modern.BuildJobSearchBoard(math.Round(edu), nil, apt.CongenitalTraits, searchRNG)
+	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:            ident.FullNameEN,
 		FullNameRU:            ident.FullNameRU,
@@ -500,6 +523,12 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		StartingWealthTier:    wealthTier,
 		AutoPilotGuardrails:   opts.AutoPilotGuardrails,
 		Traits:                playerTraits,
+		SchoolStatus:          schoolStatus,
+		PrimaryEnrolled:       primaryEnr,
+		PrimaryCompleted:      primaryComp,
+		SecondaryEnrolled:     secEnr,
+		SecondaryCompleted:    secComp,
+		JobBoardDefIDs:        initJobBoard,
 		JournalHistory: []modern.JournalPoint{{
 			Tick:      ws.Clock.Tick,
 			AgeYears:  startAge,

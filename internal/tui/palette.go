@@ -380,6 +380,14 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 	if len(world.Cities) > 0 {
 		idx := minInt(maxInt(m.CityCursor, 0), len(world.Cities)-1)
 		ci := world.Cities[idx]
+		if ci.IsCurrent {
+			for _, other := range world.Cities {
+				if !other.IsCurrent {
+					ci = other
+					break
+				}
+			}
+		}
 		rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: ci.CityID})
 		envReloc := kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawReloc}
 		items = append(items, PaletteItem{
@@ -443,6 +451,78 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 		Shortcut: "",
 		Preview:  &envLegalDef,
 	})
+
+	// v0.6 Structured Education, Degrees, Campaigns & Child Schooling actions (all Preview-routed).
+	rawNight, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"})
+	envNight := kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawNight}
+	items = append(items, PaletteItem{
+		ID: "edu_night_school", Category: pick("Edu", "Учёба"),
+		Title:    pick("Enroll in Night School (Catch-Up)", "Записаться в вечернюю школу"),
+		Keywords: "night school catch up education study вечерняя школа учёба образование",
+		Shortcut: "",
+		Preview:  &envNight,
+	})
+	for _, deg := range []struct {
+		tier  string
+		en    string
+		ru    string
+		kw    string
+		short string
+	}{
+		{modern.DegreeVocational, "Apply: Vocational Diploma (1y)", "Поступить: Проф. диплом (1 г.)", "vocational college trade diploma колледж диплом ремесло", ""},
+		{modern.DegreeBachelors, "Apply: Bachelor's Degree (3y)", "Поступить: Бакалавриат (3 г.)", "bachelors university degree college бакалавриат университет вуз", "[U]"},
+		{modern.DegreeMBA, "Apply: MBA Program (2y)", "Поступить: Программа MBA (2 г.)", "mba business school finance management мба бизнес школа", ""},
+		{modern.DegreePhD, "Apply: PhD Doctorate (4y — Scientist Track)", "Поступить: Аспирантура PhD (4 г. — наука)", "phd doctorate scientist research lab аспирантура наука учёный", ""},
+	} {
+		rawDeg, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: deg.tier})
+		envDeg := kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawDeg}
+		items = append(items, PaletteItem{
+			ID: "edu_degree_" + deg.tier, Category: pick("Edu", "Учёба"),
+			Title:    pick(deg.en, deg.ru),
+			Keywords: deg.kw,
+			Shortcut: deg.short,
+			Preview:  &envDeg,
+		})
+	}
+	rawHunt, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "job_hunt"})
+	envHunt := kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: rawHunt}
+	items = append(items, PaletteItem{
+		ID: "campaign_job_hunt", Category: pick("Career", "Карьера"),
+		Title:    pick("Run Job Hunt Campaign (Likely / Stretch / Dream)", "Запустить кампанию поиска работы (3 уровня)"),
+		Keywords: "job hunt career campaign headhunter likely stretch dream работа поиск карьера хедхантер",
+		Shortcut: "[H]",
+		Preview:  &envHunt,
+	})
+	rawPitch, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "venture_pitch"})
+	envPitch := kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: rawPitch}
+	items = append(items, PaletteItem{
+		ID: "campaign_venture_pitch", Category: pick("Biz", "Бизнес"),
+		Title:    pick("Run Venture Pitch Campaign (Likely / Stretch / Dream)", "Запустить кампанию поиска проектов (3 уровня)"),
+		Keywords: "venture pitch business cofounder franchise campaign бизнес стартап франшиза поиск",
+		Shortcut: "",
+		Preview:  &envPitch,
+	})
+	for _, c := range soc.Contacts {
+		if c.Relation == kernel.RelChild && c.Alive && c.AgeYears < 18 {
+			rawTut, _ := sim.MarshalPayload(sim.SetChildSchoolPayload{ChildID: c.PersonID, Plan: modern.ChildSchoolTutored})
+			envTut := kernel.CommandEnvelope{Type: sim.CmdSetChildSchool, Payload: rawTut}
+			items = append(items, PaletteItem{
+				ID: fmt.Sprintf("child_school_tutored_%d", c.PersonID), Category: pick("Family", "Семья"),
+				Title:    fmt.Sprintf("%s: %s", pick("Child Schooling -> Public + Tutoring", "Обучение ребёнка -> Репетиторы"), c.Name),
+				Keywords: "child school tutoring education family ребёнок школа репетиторы обучение",
+				Preview:  &envTut,
+			})
+			rawPriv, _ := sim.MarshalPayload(sim.SetChildSchoolPayload{ChildID: c.PersonID, Plan: modern.ChildSchoolPrivate})
+			envPriv := kernel.CommandEnvelope{Type: sim.CmdSetChildSchool, Payload: rawPriv}
+			items = append(items, PaletteItem{
+				ID: fmt.Sprintf("child_school_private_%d", c.PersonID), Category: pick("Family", "Семья"),
+				Title:    fmt.Sprintf("%s: %s", pick("Child Schooling -> Private Academy", "Обучение ребёнка -> Частная академия"), c.Name),
+				Keywords: "child school private academy education family ребёнок частная школа академия",
+				Preview:  &envPriv,
+			})
+			break
+		}
+	}
 
 	return items
 }
@@ -515,6 +595,11 @@ func (m *Model) handlePaletteKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		chosen := matches[idx]
 		m.PaletteCursor = 0
 		if chosen.Preview != nil {
+			prev := m.Engine.Preview(m.Lang, *chosen.Preview)
+			if !prev.Valid {
+				m.StatusMsg = prev.ErrorText
+				return m, nil
+			}
 			return m, m.queuePreview(*chosen.Preview)
 		}
 		if chosen.Action != nil {
@@ -607,6 +692,7 @@ func (m *Model) RenderCommandPaletteModal(width, height int) string {
 		}
 		end := minInt(start+maxRows, len(matches))
 		prevTag := m.tr("ui.palette.preview_tag")
+		lockTag := pickLang(m.Lang == "ru", "[Locked]", "[Недоступно]")
 		for i := start; i < end; i++ {
 			it := matches[i]
 			prefix := "  "
@@ -614,8 +700,12 @@ func (m *Model) RenderCommandPaletteModal(width, height int) string {
 				prefix = "> "
 			}
 			rightMeta := it.Shortcut
+			isLocked := false
 			if it.Preview != nil {
-				if it.Shortcut != "" {
+				if !m.Engine.Preview(m.Lang, *it.Preview).Valid {
+					isLocked = true
+					rightMeta = lockTag
+				} else if it.Shortcut != "" {
 					rightMeta = prevTag + " " + it.Shortcut
 				} else {
 					rightMeta = prevTag
@@ -628,11 +718,14 @@ func (m *Model) RenderCommandPaletteModal(width, height int) string {
 			leftLabel := fmt.Sprintf("%s[%s] %s", prefix, cat, it.Title)
 			row := joinLeftRight(leftLabel, rightMeta, innerW)
 			row = FitWidth(row, innerW)
-			if i == m.PaletteCursor {
+			switch {
+			case isLocked:
+				lines = append(lines, m.Theme.Locked.Render(row))
+			case i == m.PaletteCursor:
 				lines = append(lines, m.Theme.Selected.Render(row))
-			} else if it.Preview != nil {
+			case it.Preview != nil:
 				lines = append(lines, m.Theme.Value.Render(row))
-			} else {
+			default:
 				lines = append(lines, m.Theme.Muted.Render(row))
 			}
 		}

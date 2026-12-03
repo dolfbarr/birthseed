@@ -258,3 +258,75 @@ func TestCareerSoftCapStudyAndNetworkingDiminishingReturns(t *testing.T) {
 		t.Fatalf("expected low CHA to progress slowly past SoftCap 46 yet trail high CHA by >8 pts, got low=%.2f high=%.2f", lowRep, highRep)
 	}
 }
+
+func TestCareerMultiRungPromotionAndLayoffHazard(t *testing.T) {
+	t.Parallel()
+
+	// 1. Multi-rung Scientist Track promotion: research_assistant -> postdoc_researcher -> principal_investigator.
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(61, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{"modern:stat:unemployment": 0.04}})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.25, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 600_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 500_000_000, "firm")
+	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd", DistressStreak: 0})
+
+	sci := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 90, "core:stat:stress": 10, "core:stat:education": 85,
+	}})
+	ws.ActiveActorID = sci.ID
+	ws.Focus = kernel.FocusGrindCareer
+	_ = kernel.SetComponent(sci, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 28, CitizenshipCountryID: us.ID, ResidenceCountryID: us.ID, TaxResidencyCountryID: us.ID,
+		ResidencyMonths: 24, Degrees: []string{modern.DegreeBachelors, modern.DegreePhD},
+		Innate: modern.InnateAttributes{Intellect: 17, Physique: 10, Charisma: 15, Willpower: 14, Luck: 15},
+	})
+	_ = kernel.SetComponent(sci, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "research_assistant", SectorID: "tech", TrackID: "science", Rung: 1,
+		Currency: "usd", MonthlySalary: 570_000, BaseMonthlySalary: 570_000, BandwidthCost: 44, Performance: 85,
+	})
+
+	sys := career.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+	for m := 1; m <= 96; m++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("promo tick %d: %v", m, err)
+		}
+		ws.Clock.Tick++
+	}
+	ccAfter, _, _ := kernel.GetComponent[modern.CareerComponent](sci, reg, modern.CompCareer)
+	if ccAfter.Rung < 2 || ccAfter.CareerDefID == "research_assistant" {
+		t.Fatalf("expected Scientist rung promotion over 8 years with PhD, got def=%q rung=%d sal=%d",
+			ccAfter.CareerDefID, ccAfter.Rung, ccAfter.MonthlySalary)
+	}
+
+	// 2. Distressed firm + high national unemployment triggers restructuring layoff cleanly.
+	us.BaseStats["modern:stat:unemployment"] = 0.22
+	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd", DistressStreak: 4})
+	laidOff := false
+	for m := 0; m < 60; m++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("layoff tick %d: %v", m, err)
+		}
+		ws.Clock.Tick++
+		ccNow, _, _ := kernel.GetComponent[modern.CareerComponent](sci, reg, modern.CompCareer)
+		if ccNow.EmployerID == 0 {
+			laidOff = true
+			break
+		}
+	}
+	if !laidOff {
+		t.Fatal("expected restructuring layoff under DistressStreak=4 and 22% unemployment")
+	}
+}

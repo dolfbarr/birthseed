@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `a3c055271c5c1128`
-- **Scope**: 6 countries, 8 cities, 8 careers, 6 sectors, 8 durable items, 18 storylets
+- **Pack SimHash**: `2197cbe566569a03`
+- **Scope**: 6 countries, 8 cities, 24 careers, 6 sectors, 8 durable items, 18 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -16,8 +16,8 @@ xychart-beta
     title "Monthly Gross Career Income by City (USD)"
     x-axis ["NYC", "Austin", "FRA", "SG", "Berlin", "Tokyo", "IST", "Lagos"]
     y-axis "Monthly Gross USD" 0 --> 25000
-    bar [16320, 13440, 12783, 11104, 10696, 6080, 2194, 697]
-    line [22565, 18583, 17674, 15354, 14789, 8407, 3034, 963]
+    bar [16660, 13720, 13049, 11336, 10918, 6207, 2240, 711]
+    line [23035, 18970, 18042, 15674, 15097, 8582, 3097, 983]
     line [10540, 8680, 8255, 7172, 6908, 3927, 1417, 450]
     line [4896, 4032, 3835, 3331, 3209, 1824, 658, 209]
 ```
@@ -28,27 +28,43 @@ xychart-beta
 
 | City | Country | Income Tax | Median Wage / mo | Entry Net / mo | Mid Net / mo | Max Hire Net / mo | 10y Peak Gross / yr | 10y Peak Net / yr | NYC Global Remote Net / mo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | USA | 28% | $6,800 | $3,525 | $7,589 | $11.8K | $270.8K | $195.0K | $11.8K |
-| Austin | USA | 28% | $5,600 | $2,903 | $6,250 | $9,677 | $223.0K | $160.6K | $9,677 |
-| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,283 | $8,181 | $212.1K | $135.7K | $8,878 |
-| Singapore | SGP | 14% | $4,627 | $2,865 | $6,168 | $9,550 | $184.2K | $158.5K | $11.9K |
-| Berlin | DEU | 36% | $4,457 | $2,054 | $4,421 | $6,845 | $177.5K | $113.6K | $8,878 |
-| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,749 | $4,256 | $100.9K | $70.6K | $9,710 |
-| Istanbul | TUR | 24% | $914 | $500 | $1,077 | $1,668 | $36.4K | $27.7K | $10.5K |
-| Lagos | NGA | 19% | $290 | $169 | $365 | $564 | $11.6K | $9,364 | $11.2K |
+| New York | USA | 28% | $6,800 | $3,525 | $7,589 | $12.0K | $276.4K | $199.0K | $12.0K |
+| Austin | USA | 28% | $5,600 | $2,903 | $6,250 | $9,878 | $227.6K | $163.9K | $9,878 |
+| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,283 | $8,351 | $216.5K | $138.6K | $9,063 |
+| Singapore | SGP | 14% | $4,627 | $2,865 | $6,168 | $9,749 | $188.1K | $161.8K | $12.2K |
+| Berlin | DEU | 36% | $4,457 | $2,054 | $4,421 | $6,988 | $181.2K | $115.9K | $9,063 |
+| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,749 | $4,345 | $103.0K | $72.1K | $9,913 |
+| Istanbul | TUR | 24% | $914 | $500 | $1,077 | $1,702 | $37.2K | $28.2K | $10.8K |
+| Lagos | NGA | 19% | $290 | $169 | $365 | $576 | $11.8K | $9,559 | $11.5K |
 
 ### Career Ladder Specifications (`packs/modern-2026/careers.yaml`)
 
-| Career | Sector | Min Edu | Wage Mult | Bandwidth | Remote Tier | NYC Gross / mo | Berlin Gross / mo | Lagos Gross / mo |
-| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| Retail Associate | `consumer` | 15 | 0.72x | 42 | `onsite` | $4,896 | $3,209 | $209 |
-| Energy Field Technician | `energy` | 28 | 1.05x | 45 | `onsite` | $7,140 | $4,679 | $305 |
-| Property Manager | `real_estate` | 35 | 1.15x | 40 | `onsite` | $7,820 | $5,125 | $334 |
-| Junior Financial Analyst | `finance` | 40 | 1.25x | 48 | `domestic` | $8,500 | $5,571 | $363 |
-| Software Engineer | `tech` | 48 | 1.55x | 46 | `regional` | $10.5K | $6,908 | $450 |
-| Defense Systems Engineer | `defense` | 58 | 1.70x | 50 | `domestic` | $11.6K | $7,576 | $494 |
-| VP of Corporate Finance | `finance` | 70 | 2.30x | 56 | `regional` | $15.6K | $10.2K | $668 |
-| Principal Systems Architect | `tech` | 72 | 2.40x | 52 | `global` | $16.3K | $10.7K | $697 |
+| Career | Track | Rung | Degree | Min Edu | Wage Mult | Bandwidth | Remote Tier | NYC Gross / mo | Berlin Gross / mo | Lagos Gross / mo |
+| --- | --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| Retail Associate | `consumer` | L1 | `-` | 15 | 0.72x | 42 | `onsite` | $4,896 | $3,209 | $209 |
+| Retail Bank Specialist | `finance` | L1 | `-` | 22 | 0.82x | 42 | `onsite` | $5,576 | $3,654 | $238 |
+| IT Support Technician | `tech` | L1 | `vocational` | 24 | 0.85x | 42 | `onsite` | $5,780 | $3,788 | $247 |
+| Energy Field Technician | `energy` | L1 | `vocational` | 28 | 1.05x | 45 | `onsite` | $7,140 | $4,679 | $305 |
+| Store Manager | `consumer` | L2 | `-` | 32 | 1.12x | 46 | `onsite` | $7,616 | $4,991 | $325 |
+| Property Manager | `real_estate` | L2 | `-` | 35 | 1.15x | 40 | `onsite` | $7,820 | $5,125 | $334 |
+| Junior Software Developer | `tech` | L2 | `bachelors` | 38 | 1.18x | 44 | `domestic` | $8,024 | $5,259 | $343 |
+| Junior Financial Analyst | `finance` | L2 | `bachelors` | 40 | 1.25x | 48 | `domestic` | $8,500 | $5,571 | $363 |
+| Research Assistant | `science` | L1 | `bachelors` | 44 | 0.95x | 44 | `onsite` | $6,460 | $4,234 | $276 |
+| Power Plant Engineer | `energy` | L2 | `bachelors` | 46 | 1.48x | 46 | `onsite` | $10.1K | $6,596 | $430 |
+| Software Engineer | `tech` | L3 | `bachelors` | 48 | 1.55x | 46 | `regional` | $10.5K | $6,908 | $450 |
+| Financial Associate | `finance` | L3 | `bachelors` | 52 | 1.60x | 50 | `domestic` | $10.9K | $7,130 | $465 |
+| Real Estate Director | `real_estate` | L4 | `mba` | 56 | 1.82x | 48 | `domestic` | $12.4K | $8,111 | $528 |
+| Defense Systems Engineer | `defense` | L3 | `bachelors` | 58 | 1.70x | 50 | `domestic` | $11.6K | $7,576 | $494 |
+| VP of Regional Operations | `consumer` | L3 | `mba` | 58 | 1.85x | 52 | `domestic` | $12.6K | $8,245 | $537 |
+| Postdoctoral Researcher | `science` | L2 | `phd` | 60 | 1.35x | 46 | `regional` | $9,180 | $6,016 | $392 |
+| Staff Software Engineer | `tech` | L4 | `bachelors` | 62 | 2.00x | 50 | `global` | $13.6K | $8,913 | $581 |
+| Energy Operations Director | `energy` | L3 | `bachelors` | 64 | 2.05x | 52 | `domestic` | $13.9K | $9,136 | $595 |
+| Finance Director | `finance` | L4 | `mba` | 64 | 1.98x | 54 | `regional` | $13.5K | $8,824 | $575 |
+| VP of Corporate Finance | `finance` | L5 | `mba` | 70 | 2.30x | 56 | `regional` | $15.6K | $10.2K | $668 |
+| Principal Systems Architect | `tech` | L5 | `bachelors` | 72 | 2.40x | 52 | `global` | $16.3K | $10.7K | $697 |
+| Principal Investigator | `science` | L3 | `phd` | 72 | 1.88x | 48 | `global` | $12.8K | $8,378 | $546 |
+| Chief Defense Architect | `defense` | L5 | `phd` | 74 | 2.35x | 54 | `domestic` | $16.0K | $10.5K | $682 |
+| Research Lab Director | `science` | L4 | `phd` | 80 | 2.45x | 52 | `global` | $16.7K | $10.9K | $711 |
 
 ## 2. Living Costs vs Net Income by City & Lifestyle
 
@@ -68,14 +84,14 @@ xychart-beta
 
 | City | Frugal / mo | Modest / mo | Modest (Owner) / mo | Comfortable / mo | Luxury / mo | Entry Net - Frugal | Mid Net - Modest | Max Net - Luxury |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$938 | -$4,580 |
-| Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,604 | +$727 |
-| Frankfurt | $2,859 | $3,897 | $2,294 | $5,757 | $9,566 | -$404 | +$1,387 | -$1,385 |
-| Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,929 | -$858 |
-| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$74 | +$1,520 | -$277 |
-| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$41 | +$1,064 | +$122 |
-| Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$680 | +$694 |
-| Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$239 | +$255 |
+| New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$938 | -$4,336 |
+| Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,604 | +$929 |
+| Frankfurt | $2,859 | $3,897 | $2,294 | $5,757 | $9,566 | -$404 | +$1,387 | -$1,214 |
+| Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,929 | -$659 |
+| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$74 | +$1,520 | -$134 |
+| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$41 | +$1,064 | +$211 |
+| Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$680 | +$728 |
+| Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$239 | +$267 |
 
 ## 3. Business Cashflow & Equity Exit Ceilings (`4x TTM EBITDA`)
 
@@ -131,31 +147,31 @@ xychart-beta
 ## 4. Education Progression (`0-100`) & Gear Modifier Ceiling
 
 Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, UNESCO/OECD calibrated):
-- **Schooling** (`internal/systems/household/system.go`): `+0.30 / month` for ages `6..17` (`+3.6 / yr` = `43.2` by Age 18 passively).
-- **Focus: Work Hard** (`age < 18`): `+0.25 / month` extra (`+0.55 / mo` total with school).
-- **Focus: Study & Learn**: `+0.35 / month` youth (`+0.65 / mo` with school), `+0.75 / month` adult (`+9.0 / yr`).
+- **Schooling** (`internal/systems/household/system.go`): `+0.18 / month` for ages `6..17` (`+2.16 / yr` = `25.9` by Age 18 passively).
+- **Focus: Work Hard** (`age < 18`): `+0.10 / month` extra (`+0.28 / mo` total with school).
+- **Focus: Study & Learn**: `+0.16 / month` youth (`+0.34 / mo` with school = `~49` by Age 18, never 100 in high school), `+0.55 / month` adult (`+6.6 / yr`).
 
 ```mermaid
 xychart-beta
     title "Base Education Stat Trajectory from Birth (Age 0 to 30, Cap 100)"
     x-axis ["Age 0", "Age 6", "Age 8", "Age 10", "Age 12", "Age 14", "Age 16", "Age 18", "Age 20", "Age 22", "Age 25", "Age 30"]
     y-axis "Education Stat (0-100)" 0 --> 100
-    line [0, 0, 16, 31, 47, 62, 78, 94, 100, 100, 100, 100]
-    line [0, 0, 13, 26, 40, 53, 66, 79, 79, 79, 79, 79]
-    line [0, 0, 7, 14, 22, 29, 36, 43, 61, 79, 100, 100]
-    line [0, 0, 7, 14, 22, 29, 36, 43, 43, 43, 43, 43]
+    line [0, 0, 8, 16, 24, 33, 41, 49, 62, 75, 95, 100]
+    line [0, 0, 7, 13, 20, 27, 34, 40, 40, 40, 40, 40]
+    line [0, 0, 4, 9, 13, 17, 22, 26, 39, 52, 72, 100]
+    line [0, 0, 4, 9, 13, 17, 22, 26, 26, 26, 26, 26]
 ```
 
-*Series (top to bottom)*: **Line 1** = Study & Learn from Age 6 (`Age 18y 9m` for 100); **Line 2** = Youth Work Hard from Age 6 (`79` by Age 18); **Line 3** = Passive Schooling until 18, then Adult Study & Learn (`Age 21y 3m` for Principal `72`, `Age 24y 4m` for 100); **Line 4** = Passive Schooling only (`43` flat from Age 18).
+*Series (top to bottom)*: **Line 1** = Study & Learn from Age 6 (`Age 25y 9m` for 100); **Line 2** = Youth Work Hard from Age 6 (`40` by Age 18); **Line 3** = Passive Schooling until 18, then Adult Study & Learn (`Age 25` for Principal `72`, `Age 29y 3m` for 100); **Line 4** = Passive Schooling only (`26` flat from Age 18).
 
 ### Education Milestones & Career Unlocks
 
 | Track | Age 12 | Age 16 | Age 18 | Age 20 | Age 22 | Unlocks SWE (`48`) | Unlocks Principal (`72`) | Hits `100` Cap |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| Passive Schooling Only | 21.6 | 36.0 | 43.2 | 43.2 | 43.2 | Never | Never | Never |
-| Passive -> Adult Study (18+) | 21.6 | 36.0 | 43.2 | 61.2 | 79.2 | Age 18y 7m | Age 21y 3m | Age 24y 4m |
-| Youth Work Hard (6-17) | 39.6 | 66.0 | 79.2 | 79.2 | 79.2 | Age 13y 4m | Age 16y 11m | Never |
-| Study & Learn Continuous (6+) | 46.8 | 78.0 | 93.6 | 100.0 | 100.0 | Age 12y 2m | Age 15y 3m | Age 18y 9m |
+| Passive Schooling Only | 13.0 | 21.6 | 25.9 | 25.9 | 25.9 | Never | Never | Never |
+| Passive -> Adult Study (18+) | 13.0 | 21.6 | 25.9 | 39.1 | 52.3 | Age 21y 5m | Age 25 | Age 29y 3m |
+| Youth Work Hard (6-17) | 20.2 | 33.6 | 40.3 | 40.3 | 40.3 | Never | Never | Never |
+| Study & Learn Continuous (6+) | 24.5 | 40.8 | 49.0 | 62.2 | 75.4 | Age 17y 10m | Age 21y 6m | Age 25y 9m |
 
 ### Hidden RPG Aptitude & Soft-Cap Diminishing-Returns Envelope (`Age 6` to `Age 45`)
 
@@ -167,18 +183,18 @@ xychart-beta
     title "Soft-Cap Education Envelope Under Continuous Study (INT=5 vs INT=10 vs INT=16)"
     x-axis ["Age 6", "Age 10", "Age 14", "Age 18", "Age 22", "Age 26", "Age 30", "Age 35", "Age 40", "Age 45"]
     y-axis "Education Stat (0-100)" 0 --> 100
-    line [0, 40, 80, 100, 100, 100, 100, 100, 100, 100]
-    line [0, 31, 62, 79, 87, 93, 98, 100, 100, 100]
-    line [0, 21, 42, 58, 66, 71, 75, 79, 83, 86]
+    line [0, 21, 42, 63, 92, 100, 100, 100, 100, 100]
+    line [0, 16, 33, 49, 72, 81, 87, 92, 97, 100]
+    line [0, 11, 22, 33, 50, 60, 65, 70, 74, 78]
 ```
 
 *Series (top to bottom)*: **Line 1** = `INT=16 + Quick Learner` (`SoftCap 81.2`, `1.29x` speed); **Line 2** = `INT=10` Baseline (`SoftCap 62.0`, `1.00x`); **Line 3** = `INT=5 + Deliberate Learner` (`SoftCap 46.0`, `0.68x` speed — slower above `46`, never soft-locked).
 
 | Aptitude Profile | Edu SoftCap | Learning Mult | Age 18 | Age 25 | Age 35 | Age 45 | Unlocks Principal (`72`) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| INT=5 + Deliberate Learner | 46.0 | 0.67x | 57.6 | 69.7 | 79.3 | 86.0 | Age 27 |
-| INT=10 Baseline | 62.0 | 1.00x | 78.9 | 91.7 | 100.0 | 100.0 | Age 15y 9m |
-| INT=16 + Quick Learner | 81.2 | 1.29x | 100.0 | 100.0 | 100.0 | 100.0 | Age 13y 2m |
+| INT=5 + Deliberate Learner | 46.0 | 0.67x | 33.0 | 58.1 | 70.3 | 77.5 | Age 37y 1m |
+| INT=10 Baseline | 62.0 | 1.00x | 49.0 | 79.4 | 92.4 | 100.0 | Age 22y 1m |
+| INT=16 + Quick Learner | 81.2 | 1.29x | 63.2 | 100.0 | 100.0 | 100.0 | Age 19y 1m |
 
 ### Durable Item & Credential Stacking Ceiling (`packs/modern-2026/items.yaml`)
 
@@ -252,6 +268,7 @@ Edit any file below and run `make balance` to regenerate all charts and tables:
 | Launch Risk & Cap | `internal/sim/commands_business.go` | `minSeed = 2x` wage, self-managed cap `2`, launch odds `[0.25, 0.92]`, `35%` sunk loss | Never 100% deterministic |
 | Opportunity Pacing | `internal/systems/opportunities/system.go` | `normalSpawnChance`, `scoutSpawnChance`, `scoutSecondChance`, `youthSpawnChance`, `defaultExpiryTicks` | `0.35 / 0.75 / 0.20 / 0.30 / 4m` |
 | Hidden RPG & Soft Caps | `internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go` | `SoftCapFor`, `SoftCapGainMultiplier`, `EduRateMult`, `LuckOddsBias`, `PersonalBandwidthCap`, `TraitStressDelta` | `INT/PHY/CHA/WIL/LCK 1..20`, SoftCap `35..94`, floor `0.08` |
+| Education, School Odds & Ladders | `internal/domain/modern/education.go`, `packs/modern-2026/careers.yaml` | `PrimaryEnrollChance`, `SecondaryEnrollChance`, `DegreeSpecFor`, `PromotionChance`, `LayoffHazard`, 24-role ladders + Scientist Track | UNESCO/ILO baselines, 4 degree tiers, 4 categorized Opportunity pools |
 
 ## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v2)
 
@@ -265,3 +282,14 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 | Singapore | SGP | 99.5% | 99.0% | 90.0% | 0.2% | 0.70x | 0.10 | 0.2 |
 | Turkey | TUR | 95.5% | 86.0% | 78.0% | 4.5% | 0.98x | 0.85 | 2.7 |
 | Nigeria | NGA | 68.0% | 46.0% | 12.0% | 31.0% | 1.85x | 0.05 | 19.5 |
+
+### Per-Country School Attendance Odds by Household Wealth (`PrimaryEnrollChance` / `SecondaryEnrollChance`)
+
+| Country | Primary (Low-Income) | Primary (Middle) | Primary (Affluent) | Secondary (Low-Income) | Secondary (Middle) | Secondary (Private Plan) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| United States | 86.3% | 99.5% | 99.5% | 80.8% | 99.0% | 99.0% |
+| Germany | 87.1% | 99.5% | 99.5% | 82.9% | 99.0% | 99.0% |
+| Japan | 87.4% | 99.5% | 99.5% | 84.4% | 99.0% | 99.0% |
+| Singapore | 87.4% | 99.5% | 99.5% | 84.9% | 99.0% | 99.0% |
+| Turkey | 81.9% | 99.5% | 99.5% | 70.4% | 90.0% | 94.4% |
+| Nigeria | 45.2% | 72.0% | 86.0% | 21.2% | 50.0% | 45.1% |

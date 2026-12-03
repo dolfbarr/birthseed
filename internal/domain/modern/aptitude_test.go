@@ -131,4 +131,14 @@ func TestOpposingPersonalityTraitsAndTraitStress(t *testing.T) {
 	if d := modern.TraitStressDelta([]string{"ambitious", "risk_taker"}, nil, []string{"ambitious", "risk_taker", "ambitious"}); d != 12.0 {
 		t.Fatalf("expected +12 conflict clamp, got %f", d)
 	}
+	// Stressful choices (base > 0, e.g. intensive exam prep) must stay positive even with max affinity traits.
+	if eff := modern.EffectiveChoiceStressDelta(12.0, []string{"diligent", "ambitious"}, []string{"diligent", "ambitious"}, nil); eff < 5.0 {
+		t.Fatalf("expected stressful exam cram to remain >= +5 stress with affinity, got %f", eff)
+	}
+	if eff := modern.EffectiveChoiceStressDelta(4.0, []string{"cautious", "content"}, []string{"cautious", "content"}, nil); eff < 2.0 {
+		t.Fatalf("expected balanced exam prep to remain >= +2 stress with affinity, got %f", eff)
+	}
+	if eff := modern.EffectiveChoiceStressDelta(12.0, []string{"relaxed"}, []string{"diligent"}, []string{"relaxed"}); eff != 18.0 {
+		t.Fatalf("expected conflict to raise exam cram stress to +18, got %f", eff)
+	}
 }

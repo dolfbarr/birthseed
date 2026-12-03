@@ -57,23 +57,28 @@ type HUDView struct {
 
 // OpportunityChoiceRow describes one selectable choice inside the multi-option Opportunity Dialog.
 type OpportunityChoiceRow struct {
-	ID      string
-	Label   string
-	Summary string
+	ID         string
+	Label      string
+	Summary    string
+	Affordable bool
 }
 
 // OpportunityRow is one rendered desk opportunity card with multi-option decision choices.
 type OpportunityRow struct {
-	ID        string
-	Kind      string
-	KindLabel string
-	Title     string
-	Detail    string
-	PriceText string
-	Pinned    bool
-	ExpiresIn kernel.Tick
-	Locked    bool
-	Choices   []OpportunityChoiceRow
+	ID            string
+	Kind          string
+	KindLabel     string
+	Category      string
+	CategoryLabel string
+	Tier          string
+	TierLabel     string
+	Title         string
+	Detail        string
+	PriceText     string
+	Pinned        bool
+	ExpiresIn     kernel.Tick
+	Locked        bool
+	Choices       []OpportunityChoiceRow
 }
 
 // ChronicleRow is one localized chronicle feed line with sentiment Tone ("good", "bad", or "").
@@ -145,17 +150,22 @@ type MarketsView struct {
 
 // CareerOptionRow projects a pack career role for the Career tab with human-readable salary and workload.
 type CareerOptionRow struct {
-	DefID         string
-	Name          string
-	SectorID      string
-	SectorText    string
-	MinEducation  float64
-	WageMult      float64
-	EstSalaryText string
-	BandwidthCost int
-	WorkloadText  string
-	RemoteTier    string
-	RemoteText    string
+	DefID              string
+	Name               string
+	SectorID           string
+	SectorText         string
+	TrackID            string
+	Rung               int
+	RequiredDegree     string
+	RequiredDegreeText string
+	MinEducation       float64
+	WageMult           float64
+	EstSalaryText      string
+	BandwidthCost      int
+	WorkloadText       string
+	RemoteTier         string
+	RemoteText         string
+	MobilityBlocked    bool
 }
 
 // OwnedItemRow projects an owned durable item instance.
@@ -219,6 +229,15 @@ type CharacterView struct {
 	AboveSocialSoftCap     bool
 	Innate                 modern.InnateAttributes
 	IsSandbox              bool
+	SchoolStatus           string
+	SchoolStatusText       string
+	SecondaryTrackText     string
+	EnrolledDegree         string
+	EnrolledDegreeText     string
+	DegreeMonthsLeft       int
+	Degrees                []string
+	DegreesText            []string
+	CurrentRung            int
 	Education              float64
 	Reputation             float64
 	CreditScore            float64
@@ -300,19 +319,22 @@ type WorldView struct {
 
 // SocialContactRow projects a family member, social contact, or cohort peer for the Social tab.
 type SocialContactRow struct {
-	PersonID     kernel.EntityID
-	Name         string
-	Nationality  string
-	Relation     string
-	RelationText string
-	AgeYears     int
-	CityName     string
-	Strength     float64
-	NetWorthUSD  kernel.Amount
-	IsPeer       bool
-	Alive        bool
-	Traits       []string
-	TraitsText   []string
+	PersonID            kernel.EntityID
+	Name                string
+	Nationality         string
+	Relation            string
+	RelationText        string
+	AgeYears            int
+	CityName            string
+	Strength            float64
+	NetWorthUSD         kernel.Amount
+	IsPeer              bool
+	Alive               bool
+	Traits              []string
+	TraitsText          []string
+	SchoolStatusText    string
+	ChildSchoolPlan     string
+	ChildSchoolPlanText string
 }
 
 // SocialView projects contacts, family, and cohort peers.
@@ -589,20 +611,37 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		if pc.IsPeer || isPeer {
 			relKind = "peer"
 		}
+		schoolKey := pc.SchoolStatus
+		if schoolKey == "" {
+			if pc.AgeYears < 6 {
+				schoolKey = modern.SchoolStatusNotYet
+			} else if pc.AgeYears < 18 {
+				schoolKey = modern.SchoolStatusEnrolled
+			} else {
+				schoolKey = modern.SchoolStatusCompleted
+			}
+		}
+		childPlan := pc.ChildSchoolPlan
+		if childPlan == "" {
+			childPlan = modern.ChildSchoolPublic
+		}
 		row := SocialContactRow{
-			PersonID:     otherID,
-			Name:         e.RenderTextRef(lang, ent.NameRef),
-			Nationality:  nat,
-			Relation:     rel.Kind,
-			RelationText: e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+relKind, nil)),
-			AgeYears:     pc.AgeYears,
-			CityName:     cityName,
-			Strength:     rel.Strength,
-			NetWorthUSD:  e.NetWorthUSD(otherID),
-			IsPeer:       pc.IsPeer || isPeer,
-			Alive:        ent.Alive,
-			Traits:       slices.Clone(pc.Traits),
-			TraitsText:   traitsText,
+			PersonID:            otherID,
+			Name:                e.RenderTextRef(lang, ent.NameRef),
+			Nationality:         nat,
+			Relation:            rel.Kind,
+			RelationText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+relKind, nil)),
+			AgeYears:            pc.AgeYears,
+			CityName:            cityName,
+			Strength:            rel.Strength,
+			NetWorthUSD:         e.NetWorthUSD(otherID),
+			IsPeer:              pc.IsPeer || isPeer,
+			Alive:               ent.Alive,
+			Traits:              slices.Clone(pc.Traits),
+			TraitsText:          traitsText,
+			SchoolStatusText:    e.RenderTextRef(lang, kernel.NewTextRef("modern.school."+schoolKey, nil)),
+			ChildSchoolPlan:     childPlan,
+			ChildSchoolPlanText: e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+childPlan, nil)),
 		}
 		if row.IsPeer {
 			v.Peers = append(v.Peers, row)
@@ -788,25 +827,48 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 		if exp < 0 {
 			exp = 0
 		}
+		cat := o.Category
+		if cat == "" {
+			cat = modern.OpportunityCategory(o.Kind)
+		}
+		tier := o.Tier
+		if tier == "" {
+			tier = modern.OppTierLikely
+		}
 		opps = append(opps, OpportunityRow{
-			ID:        o.ID,
-			Kind:      o.Kind,
-			KindLabel: e.RenderTextRef(lang, kernel.NewTextRef("modern.opp_kind."+o.Kind, nil)),
-			Title:     e.RenderTextRef(lang, o.Title),
-			Detail:    e.RenderTextRef(lang, o.Detail),
-			PriceText: priceTxt,
-			Pinned:    o.Pinned,
-			ExpiresIn: exp,
-			Locked:    locked,
-			Choices:   e.buildOpportunityChoices(lang, o, sym),
+			ID:            o.ID,
+			Kind:          o.Kind,
+			KindLabel:     e.RenderTextRef(lang, kernel.NewTextRef("modern.opp_kind."+o.Kind, nil)),
+			Category:      cat,
+			CategoryLabel: e.RenderTextRef(lang, kernel.NewTextRef("modern.opp_cat."+cat, nil)),
+			Tier:          tier,
+			TierLabel:     e.RenderTextRef(lang, kernel.NewTextRef("modern.opp_tier."+tier, nil)),
+			Title:         e.RenderTextRef(lang, o.Title),
+			Detail:        e.RenderTextRef(lang, o.Detail),
+			PriceText:     priceTxt,
+			Pinned:        o.Pinned,
+			ExpiresIn:     exp,
+			Locked:        locked,
+			Choices:       e.buildOpportunityChoices(lang, o, sym),
 		})
 	}
 
-	// Strictly separate personal Life Story from global World News (politics, central banks, global tech waves, firm defaults).
+	// Strictly separate personal Life Story from World News, and filter Desk World News
+	// to headlines relevant to the active character's country, currencies, employer/businesses,
+	// and active investments (full unfiltered global feed remains on [3] People & World -> World).
+	newsCtx := e.buildActorNewsContext()
 	chron := make([]ChronicleRow, 0, chronicleLimit)
 	worldNews := make([]ChronicleRow, 0, chronicleLimit)
 	for i := len(ws.Chronicle) - 1; i >= 0 && (len(chron) < chronicleLimit || len(worldNews) < chronicleLimit); i-- {
 		entry := ws.Chronicle[i]
+		isWorld := isWorldNewsEntry(entry)
+		if isWorld {
+			if len(worldNews) >= chronicleLimit || !e.isWorldNewsRelevantToActor(entry, newsCtx) {
+				continue
+			}
+		} else if len(chron) >= chronicleLimit {
+			continue
+		}
 		cause := ""
 		if entry.Cause != nil {
 			cause = e.RenderTextRef(lang, *entry.Cause)
@@ -819,11 +881,9 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 			Text:     e.RenderTextRef(lang, entry.Text),
 			Cause:    cause,
 		}
-		if isWorldNewsEntry(entry) {
-			if len(worldNews) < chronicleLimit {
-				worldNews = append(worldNews, row)
-			}
-		} else if len(chron) < chronicleLimit {
+		if isWorld {
+			worldNews = append(worldNews, row)
+		} else {
 			chron = append(chron, row)
 		}
 	}
@@ -838,16 +898,23 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 // chronicleTone classifies a chronicle entry key as "good" (positive highlight), "bad" (warning/negative highlight), or "" (neutral).
 func chronicleTone(key string) string {
 	switch key {
-	case "modern.chron.born", "modern.chron.started_school", "modern.chron.came_of_age",
-		"modern.chron.promoted", "modern.chron.hired", "modern.chron.business_started",
+	case "modern.chron.born", "modern.chron.started_school", "modern.chron.started_secondary",
+		"modern.chron.graduated_secondary", "modern.chron.degree_enrolled", "modern.chron.degree_graduated",
+		"modern.chron.exam_honors", "modern.chron.uni_exam_passed",
+		"modern.chron.child_school_enrolled", "modern.chron.child_uni_admitted",
+		"modern.chron.came_of_age", "modern.chron.promoted", "modern.chron.rung_promoted",
+		"modern.chron.hired", "modern.chron.business_started",
 		"modern.chron.business_exit", "modern.chron.married", "modern.chron.child_born",
 		"modern.chron.world_boom_hit", "modern.chron.world_tech_tailwind",
 		"modern.chron.trial_acquitted", "modern.chron.released_prison",
 		"modern.chron.lobby_success", "modern.chron.biotech_therapy",
 		"modern.chron.opportunity", "modern.chron.milestone_peers":
 		return "good"
-	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost",
+	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
+		"modern.chron.exam_struggled",
+		"modern.chron.school_missed_primary", "modern.chron.school_missed_secondary",
+		"modern.chron.child_school_missed", "modern.chron.degree_rejected",
 		"modern.chron.rival_reaction", "modern.chron.divorced", "modern.chron.death",
 		"modern.chron.incarcerated", "modern.chron.contract_default",
 		"modern.chron.lobby_failed", "modern.chron.world_inflation_hit",
@@ -1050,6 +1117,208 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 	return v
 }
 
+type actorNewsContext struct {
+	countryIDs    map[kernel.EntityID]bool
+	countryNames  map[string]bool
+	currencies    map[kernel.ResourceID]bool
+	sectorIDs     map[string]bool
+	firmIDs       map[kernel.EntityID]bool
+	hasDefaulted  bool
+	hasActiveInv  bool
+	actorEntityID kernel.EntityID
+}
+
+func (e *Engine) buildActorNewsContext() actorNewsContext {
+	ctx := actorNewsContext{
+		countryIDs:   make(map[kernel.EntityID]bool),
+		countryNames: make(map[string]bool),
+		currencies:   make(map[kernel.ResourceID]bool),
+		sectorIDs:    make(map[string]bool),
+		firmIDs:      make(map[kernel.EntityID]bool),
+	}
+	ws := e.State
+	if ws == nil || ws.ActiveActorID == 0 {
+		return ctx
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return ctx
+	}
+	ctx.actorEntityID = actor.ID
+	addCountry := func(cid kernel.EntityID) {
+		if cid == 0 {
+			return
+		}
+		ctx.countryIDs[cid] = true
+		if cEnt := ws.Entities.Get(cid); cEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok {
+				if cc.Currency != "" {
+					ctx.currencies[cc.Currency] = true
+				}
+				if cc.ISO3 != "" {
+					ctx.countryNames[strings.ToLower(cc.ISO3)] = true
+				}
+			}
+			for _, lng := range []string{"en", "ru"} {
+				name := strings.ToLower(strings.TrimSpace(e.RenderTextRef(lng, cEnt.NameRef)))
+				if name != "" {
+					ctx.countryNames[name] = true
+				}
+			}
+		}
+	}
+	addCityCountry := func(cityID kernel.EntityID) {
+		if cityEnt := ws.Entities.Get(cityID); cityEnt != nil {
+			if ci, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); ok {
+				addCountry(ci.CountryID)
+			}
+		}
+	}
+	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		addCountry(pc.ResidenceCountryID)
+		addCountry(pc.TaxResidencyCountryID)
+		addCityCountry(pc.ResidenceCityID)
+	}
+	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); ok && car.EmployerID != 0 {
+		ctx.firmIDs[car.EmployerID] = true
+		if car.SectorID != "" {
+			ctx.sectorIDs[car.SectorID] = true
+		}
+		if empEnt := ws.Entities.Get(car.EmployerID); empEnt != nil {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, e.Components, modern.CompFirm); hasF {
+				addCityCountry(fc.CityID)
+				if fc.SectorID != "" {
+					ctx.sectorIDs[fc.SectorID] = true
+				}
+			}
+		}
+	}
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		switch ent.Kind {
+		case kernel.KindMarket:
+			mQty := int64(math.Round(edge.Meta["qty_millis"]))
+			if mQty <= 0 {
+				mQty = int64(math.Round(edge.Meta["qty"])) * 1000
+			}
+			if mQty > 0 {
+				ctx.hasActiveInv = true
+				if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket); ok {
+					addCountry(mc.CountryID)
+					if mc.SectorID != "" {
+						ctx.sectorIDs[mc.SectorID] = true
+					}
+					if mc.Currency != "" {
+						ctx.currencies[mc.Currency] = true
+					}
+				}
+			}
+		case kernel.KindItem:
+			if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond); ok && bc.Principal > 0 {
+				ctx.hasActiveInv = true
+				addCountry(bc.CountryID)
+			}
+		case kernel.KindFirm, kernel.KindBusiness:
+			ctx.hasActiveInv = true
+			ctx.firmIDs[ent.ID] = true
+			if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](ent, e.Components, modern.CompFirm); ok {
+				addCityCountry(fc.CityID)
+				if fc.SectorID != "" {
+					ctx.sectorIDs[fc.SectorID] = true
+				}
+			}
+		case kernel.KindProperty:
+			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty); ok {
+				addCityCountry(prop.CityID)
+			}
+		default:
+			// Other owned entity kinds do not contribute country/sector news filters.
+		}
+	}
+	for res := range ws.Ledger.Defs {
+		if ws.Ledger.Balance(actor.ID, res) > 0 {
+			ctx.currencies[res] = true
+		}
+	}
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Payer == actor.ID && c.MissedStreak > 0 {
+			ctx.hasDefaulted = true
+			break
+		}
+	}
+	return ctx
+}
+
+func (e *Engine) isWorldNewsRelevantToActor(entry kernel.ChronicleEntry, rel actorNewsContext) bool {
+	if rel.actorEntityID == 0 {
+		return true
+	}
+	matchesCountryParam := func(p kernel.ParamValue) bool {
+		if p.Kind == kernel.ParamEntityRef && p.EntityID != 0 {
+			return rel.countryIDs[p.EntityID]
+		}
+		if p.Kind == kernel.ParamString && p.Str != "" {
+			return rel.countryNames[strings.ToLower(strings.TrimSpace(p.Str))]
+		}
+		return false
+	}
+	switch entry.Text.Key {
+	case "modern.chron.policy_rate", "modern.chron.election", "modern.chron.capital_controls", "modern.chron.country_promoted":
+		if cp, ok := entry.Text.Params["Country"]; ok {
+			return matchesCountryParam(cp)
+		}
+		return false
+	case "modern.chron.redenom":
+		if cp, ok := entry.Text.Params["Currency"]; ok && cp.Str != "" {
+			return rel.currencies[kernel.ResourceID(cp.Str)]
+		}
+		return false
+	case "modern.chron.firm_bankrupt":
+		fp, ok := entry.Text.Params["Firm"]
+		if !ok || fp.EntityID == 0 {
+			return false
+		}
+		if rel.firmIDs[fp.EntityID] {
+			return true
+		}
+		if fEnt := e.State.Entities.Get(fp.EntityID); fEnt != nil {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm); hasF {
+				inRelevantCountry := false
+				if cityEnt := e.State.Entities.Get(fc.CityID); cityEnt != nil {
+					if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); hasCi {
+						inRelevantCountry = rel.countryIDs[ci.CountryID]
+					}
+				}
+				return inRelevantCountry && rel.sectorIDs[fc.SectorID]
+			}
+		}
+		return false
+	case "modern.chron.tech_wave_phase":
+		wp, ok := entry.Text.Params["Wave"]
+		if !ok || wp.Ref == nil {
+			return false
+		}
+		waveID := strings.TrimPrefix(wp.Ref.Key, "modern.techwave.")
+		waves, _ := e.QueryTechWaves("en")
+		for _, wd := range waves {
+			if wd.ID == waveID {
+				return rel.sectorIDs[wd.BoostSectorID] || rel.sectorIDs[wd.DisruptSectorID]
+			}
+		}
+		return false
+	case "modern.chron.contract_default":
+		return rel.hasDefaulted
+	default:
+		if cp, ok := entry.Text.Params["Country"]; ok {
+			return matchesCountryParam(cp)
+		}
+		return false
+	}
+}
+
 // isWorldNewsEntry classifies global macro, politics, FX redenomination, global tech wave transitions,
 // and background AI firm closures as World News so they never mix into the character's personal Life Story.
 func isWorldNewsEntry(entry kernel.ChronicleEntry) bool {
@@ -1137,7 +1406,7 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	stressDelta := ch.StressDelta
 	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
 		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
-			stressDelta += modern.TraitStressDelta(pc.Traits, ch.TraitAffinity, ch.TraitConflict)
+			stressDelta = modern.EffectiveChoiceStressDelta(ch.StressDelta, pc.Traits, ch.TraitAffinity, ch.TraitConflict)
 		}
 	}
 	addDelta(ch.HealthDelta, "Health", "Здоровье")
@@ -1324,6 +1593,31 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			for _, ctr := range congList {
 				v.RevealedCongenitalText = append(v.RevealedCongenitalText, e.RenderTextRef(lang, kernel.NewTextRef("modern.congenital."+ctr, nil)))
 			}
+			schoolStatus := pc.SchoolStatus
+			if schoolStatus == "" {
+				switch {
+				case pc.AgeYears < 6:
+					schoolStatus = modern.SchoolStatusNotYet
+				case pc.AgeYears < 18:
+					schoolStatus = modern.SchoolStatusEnrolled
+				default:
+					schoolStatus = modern.SchoolStatusCompleted
+				}
+			}
+			v.SchoolStatus = schoolStatus
+			v.SchoolStatusText = e.RenderTextRef(lang, kernel.NewTextRef("modern.school."+schoolStatus, nil))
+			if pc.SecondaryTrack != "" {
+				v.SecondaryTrackText = e.RenderTextRef(lang, kernel.NewTextRef("modern.track."+pc.SecondaryTrack, nil))
+			}
+			v.EnrolledDegree = pc.EnrolledDegree
+			v.DegreeMonthsLeft = pc.DegreeMonthsLeft
+			if pc.EnrolledDegree != "" {
+				v.EnrolledDegreeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+pc.EnrolledDegree, nil))
+			}
+			v.Degrees = slices.Clone(pc.Degrees)
+			for _, deg := range pc.Degrees {
+				v.DegreesText = append(v.DegreesText, e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+deg, nil)))
+			}
 			bgKey := pc.StartingWealthTier
 			if bgKey == "" {
 				bgKey = "middle"
@@ -1385,6 +1679,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				v.RoleName = car.CareerDefID
 			}
 			v.RemoteTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+car.RemoteTier, nil))
+			v.CurrentRung = car.Rung
 			v.SalaryText = FormatHumanMoney(car.MonthlySalary, e.currencySymbol(car.Currency))
 			v.TenureMonths = car.TenureMonths
 			v.TenureText = FormatHumanDuration(car.TenureMonths, lang)
@@ -1414,7 +1709,28 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 	if lang == "ru" {
 		perMonth = "/мес."
 	}
-	for _, cdef := range e.Bundle.CareerList() {
+	// Active Job Search Board: display discovered vacancies (pc.JobBoardDefIDs) when populated,
+	// rather than dumping every career in the world statically; [H: Job Hunt] refreshes the search board.
+	var careerList []modern.CareerDef
+	if actor != nil {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC && len(pc.JobBoardDefIDs) > 0 {
+			for _, id := range pc.JobBoardDefIDs {
+				if cdef, has := e.Bundle.Careers[id]; has {
+					careerList = append(careerList, cdef)
+				}
+			}
+		}
+	}
+	if len(careerList) == 0 {
+		careerList = e.Bundle.CareerList()
+	}
+	hasMobilityLimit := false
+	if actor != nil {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+			hasMobilityLimit = modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
+		}
+	}
+	for _, cdef := range careerList {
 		estSal := ""
 		if hasCurGeo && curCity.MedianFormalWage > 0 {
 			scaledWage := modern.ScaledNominalAmount(curCity.MedianFormalWage, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
@@ -1429,18 +1745,27 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		} else if cdef.BandwidthCost >= 50 {
 			wlKey = "demanding"
 		}
+		reqDegText := ""
+		if cdef.RequiredDegree != "" {
+			reqDegText = e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+cdef.RequiredDegree, nil))
+		}
 		v.Careers = append(v.Careers, CareerOptionRow{
-			DefID:         cdef.ID,
-			Name:          e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil)),
-			SectorID:      cdef.SectorID,
-			SectorText:    e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+cdef.SectorID, nil)),
-			MinEducation:  cdef.MinEducation,
-			WageMult:      cdef.WageMult,
-			EstSalaryText: estSal,
-			BandwidthCost: cdef.BandwidthCost,
-			WorkloadText:  e.RenderTextRef(lang, kernel.NewTextRef("modern.workload."+wlKey, nil)),
-			RemoteTier:    cdef.RemoteTier,
-			RemoteText:    e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+cdef.RemoteTier, nil)),
+			DefID:              cdef.ID,
+			Name:               e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil)),
+			SectorID:           cdef.SectorID,
+			SectorText:         e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+cdef.SectorID, nil)),
+			TrackID:            cdef.TrackID,
+			Rung:               cdef.Rung,
+			RequiredDegree:     cdef.RequiredDegree,
+			RequiredDegreeText: reqDegText,
+			MinEducation:       cdef.MinEducation,
+			WageMult:           cdef.WageMult,
+			EstSalaryText:      estSal,
+			BandwidthCost:      cdef.BandwidthCost,
+			WorkloadText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.workload."+wlKey, nil)),
+			RemoteTier:         cdef.RemoteTier,
+			RemoteText:         e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+cdef.RemoteTier, nil)),
+			MobilityBlocked:    hasMobilityLimit && cdef.ID == "field_technician",
 		})
 	}
 	return v
@@ -1521,8 +1846,8 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			IsCurrent:     cityID == curCityID,
 		})
 	}
-	worldChron := make([]ChronicleRow, 0, 14)
-	for i := len(ws.Chronicle) - 1; i >= 0 && len(worldChron) < 14; i-- {
+	worldChron := make([]ChronicleRow, 0, 24)
+	for i := len(ws.Chronicle) - 1; i >= 0 && len(worldChron) < 24; i-- {
 		entry := ws.Chronicle[i]
 		if !isWorldNewsEntry(entry) {
 			continue
@@ -1672,58 +1997,125 @@ func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity, sym 
 		costFull = pick("Free", "Бесплатно")
 		costHalf = pick("Free", "Бесплатно")
 	}
+	canAffordCost := func(cost kernel.Amount) bool {
+		if cost <= 0 || e.State == nil || e.State.ActiveActorID == 0 {
+			return true
+		}
+		prefCcy := o.Resource
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+				if cEnt := e.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+					if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC && cc.Currency != "" {
+						prefCcy = cc.Currency
+					}
+				}
+			}
+		}
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, prefCcy, o.Resource, cost)
+	}
+	affordFull := canAffordCost(o.Price)
+	affordHalf := canAffordCost(o.Price / 2)
+	setAfford := func(rows []OpportunityChoiceRow) []OpportunityChoiceRow {
+		for i := range rows {
+			switch rows[i].ID {
+			case "full":
+				rows[i].Affordable = affordFull
+			case "light":
+				rows[i].Affordable = affordHalf
+			default:
+				rows[i].Affordable = true
+			}
+		}
+		return rows
+	}
+	var choices []OpportunityChoiceRow
 	switch o.Kind {
 	case "job_offer":
-		return []OpportunityChoiceRow{
+		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Accept Full-Time Offer", "Принять предложение"), Summary: pick("Start working immediately at competitive local pay", "Начать работу сразу на полной ставке")},
 			{ID: "light", Label: pick("Take Advisory / Part-Time", "Взять частичную занятость"), Summary: pick("Lighter workload, lower stress, +Reputation", "Меньше нагрузка и стресс, +Репутация")},
 			{ID: "pass", Label: pick("Decline & Rest", "Отказаться и отдохнуть"), Summary: pick("Skip this offer (-3 Stress)", "Пропустить предложение (-3 стресса)")},
 		}
 	case "skill_grant":
-		return []OpportunityChoiceRow{
+		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Enroll Full Program ("+costFull+")", "Пройти полный курс ("+costFull+")"), Summary: pick("+8 Education, career boost", "+8 к образованию, рост перспектив")},
 			{ID: "light", Label: pick("Audit Self-Paced ("+costHalf+")", "Сокращённый формат ("+costHalf+")"), Summary: pick("+4 Education, half cost, zero stress", "+4 к образованию, полцены, без стресса")},
 			{ID: "pass", Label: pick("Skip For Now", "Отложить"), Summary: pick("Save cash & rest (-3 Stress)", "Сохранить деньги и отдохнуть (-3 стресса)")},
 		}
 	case "cultural_exchange":
-		return []OpportunityChoiceRow{
+		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Join Full Immersion ("+costFull+")", "Поехать по полной программе ("+costFull+")"), Summary: pick("+5 Education, +6 Reputation, -6 Stress", "+5 к образованию, +6 к репутации, -6 стресса")},
 			{ID: "light", Label: pick("Attend Local Workshop ("+costHalf+")", "Посетить локальную встречу ("+costHalf+")"), Summary: pick("+3 Reputation, -3 Stress, half cost", "+3 к репутации, -3 стресса, полцены")},
 			{ID: "pass", Label: pick("Stay Home & Relax", "Остаться дома"), Summary: pick("Rest quietly (-3 Stress)", "Спокойный отдых (-3 стресса)")},
 		}
 	case "community_project":
-		return []OpportunityChoiceRow{
+		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Lead the Initiative (Free)", "Возглавить проект (Бесплатно)"), Summary: pick("+8 Reputation, +2 Education, -2 Stress", "+8 к репутации, +2 к образованию, -2 стресса")},
 			{ID: "light", Label: pick("Volunteer One Weekend (Free)", "Помочь на выходных (Бесплатно)"), Summary: pick("+4 Reputation, -4 Stress", "+4 к репутации, -4 стресса")},
 			{ID: "pass", Label: pick("Pass & Rest", "Пропустить"), Summary: pick("Take personal downtime (-3 Stress)", "Посвятить время отдыху (-3 стресса)")},
 		}
+	case "uni_scholarship":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Accept Scholarship Seat ("+costFull+")", "Принять стипендию ("+costFull+")"), Summary: pick("+8 Education, +3 Reputation & tuition-free degree enrollment", "+8 к образованию, +3 к репутации и бесплатное зачисление в вуз")},
+			{ID: "light", Label: pick("Attend Open Seminar ("+costHalf+")", "Посетить открытый семинар ("+costHalf+")"), Summary: pick("+4 Education, half cost, no full-time commitment", "+4 к образованию, полцены, без полной нагрузки")},
+			{ID: "pass", Label: pick("Decline For Now", "Отказаться"), Summary: pick("Save energy & rest (-3 Stress)", "Сохранить силы (-3 стресса)")},
+		}
+	case "lab_exchange":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Join Visiting Lab ("+costFull+")", "Поехать в лабораторию ("+costFull+")"), Summary: pick("+10 Education, +8 Reputation, -2 Stress", "+10 к образованию, +8 к репутации, -2 стресса")},
+			{ID: "light", Label: pick("Remote Research Colloquium ("+costHalf+")", "Онлайн-коллоквиум ("+costHalf+")"), Summary: pick("+4 Education, +4 Reputation, half cost", "+4 к образованию, +4 к репутации, полцены")},
+			{ID: "pass", Label: pick("Skip Exchange", "Пропустить"), Summary: pick("Stay local and recharge (-3 Stress)", "Остаться дома (-3 стресса)")},
+		}
+	case "headhunter_pitch":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Interview for Stretch Role", "Пройти интервью на сильную роль"), Summary: pick("1.35x median salary with transparent interview odds", "Зарплата 1.35x от медианы (зависит от навыков и удачи)")},
+			{ID: "light", Label: pick("Take Advisory Consult", "Взять платную консультацию"), Summary: pick("Guaranteed advisory fee +4 Reputation", "Гарантированный гонорар и +4 к репутации")},
+			{ID: "pass", Label: pick("Decline Pitch", "Отказаться"), Summary: pick("Pass and rest (-3 Stress)", "Пропустить (-3 стресса)")},
+		}
+	case "research_fellowship":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Compete for Full Fellowship", "Податься на полную стипендию"), Summary: pick("+10 Education, +6 Reputation & research stipend (odds roll)", "+10 к образованию, +6 к репутации и грант (конкурс)")},
+			{ID: "light", Label: pick("Deliver Guest Lecture", "Провести гостевую лекцию"), Summary: pick("Guaranteed +4 Education, +3 Reputation", "Гарантированно +4 к образованию и +3 к репутации")},
+			{ID: "pass", Label: pick("Pass & Rest", "Пропустить"), Summary: pick("Take downtime (-3 Stress)", "Отдохнуть (-3 стресса)")},
+		}
+	case "cofounder_pitch":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Co-Found Venture ("+costFull+")", "Войти сооснователем ("+costFull+")"), Summary: pick("High-upside 2.6x payout +6 Reputation (execution odds)", "Высокий доход 2.6x и +6 к репутации (зависит от шансов)")},
+			{ID: "light", Label: pick("Join as Advisor ("+costHalf+")", "Войти советником ("+costHalf+")"), Summary: pick("Half cost, guaranteed +4 Education & +4 Reputation", "Полцены, гарантированно +4 к образованию и +4 к репутации")},
+			{ID: "pass", Label: pick("Walk Away", "Отказаться"), Summary: pick("Preserve cash (-3 Stress)", "Сохранить капитал (-3 стресса)")},
+		}
+	case "franchise_buyout":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Acquire Franchise ("+costFull+")", "Выкупить франшизу ("+costFull+")"), Summary: pick("Own a ready-made manager-run Consumer business", "Готовый бизнес в потребсекторе с наёмным директором")},
+			{ID: "light", Label: pick("Silent Partner Share ("+costHalf+")", "Доля пассивного партнёра ("+costHalf+")"), Summary: pick("Half capital, 1.3x yield +4 Reputation", "Половина суммы, доходность 1.3x и +4 к репутации")},
+			{ID: "pass", Label: pick("Pass Deal", "Отказаться"), Summary: pick("Keep funds liquid (-3 Stress)", "Сохранить ликвидность (-3 стресса)")},
+		}
+	case "expat_posting":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Accept Expat Posting", "Принять зарубежное назначение"), Summary: pick("+10 Reputation, +5 Education & 1.2x relocation stipend", "+10 к репутации, +5 к образованию и бонус 1.2x зарплаты")},
+			{ID: "light", Label: pick("Lead Remote Taskforce", "Возглавить удалённую группу"), Summary: pick("+5 Reputation & 0.4x bonus, stay home", "+5 к репутации и бонус 0.4x без переезда")},
+			{ID: "pass", Label: pick("Decline Posting", "Отказаться"), Summary: pick("Stay balanced (-3 Stress)", "Сохранить баланс (-3 стресса)")},
+		}
 	case "discount_property":
-		return []OpportunityChoiceRow{
+		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Buy Residence ("+costFull+")", "Купить жильё ("+costFull+")"), Summary: pick("Own primary home — cuts monthly housing costs by 75%", "Своё жильё — снижает расходы на проживание на 75%")},
 			{ID: "light", Label: pick("Co-Invest Minority Share ("+costHalf+")", "Войти в долю ("+costHalf+")"), Summary: pick("Half cost, +4 Reputation & investment experience", "Полцены, +4 к репутации и опыт инвестиций")},
 			{ID: "pass", Label: pick("Walk Away", "Отказаться"), Summary: pick("Keep cash liquid (-3 Stress)", "Сохранить свободные деньги (-3 стресса)")},
 		}
 	default: // micro_venture
-		return []OpportunityChoiceRow{
+		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Launch Full Side Project ("+costFull+")", "Запустить проект полностью ("+costFull+")"), Summary: pick("Higher upside payout + Reputation (with execution odds)", "Высокий доход + Репутация (зависит от навыков)")},
 			{ID: "light", Label: pick("Run Small Pilot ("+costHalf+")", "Запустить малый пилот ("+costHalf+")"), Summary: pick("Half cost, lower stress, guaranteed +3 Education", "Полцены, меньше стресса, +3 к образованию")},
 			{ID: "pass", Label: pick("Pass & Rest", "Отказаться"), Summary: pick("Keep cash and recharge (-3 Stress)", "Сохранить деньги и отдохнуть (-3 стресса)")},
 		}
 	}
+	return setAfford(choices)
 }
 
 // EstimateCommandExtraMonths returns additional preparation months (0..2) when an action pushes
-// beyond the active character's natural aptitude soft cap (e.g. applying for an over-cap career role).
+// beyond the active character's natural aptitude soft cap (e.g. applying for an over-cap career role or degree).
 func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
-	if cmd.Type != CmdApplyJob || e.Bundle == nil {
-		return 0
-	}
-	var p ApplyJobPayload
-	if err := json.Unmarshal(cmd.Payload, &p); err != nil {
-		return 0
-	}
-	cdef, ok := e.Bundle.Careers[p.CareerDefID]
-	if !ok {
+	if e.Bundle == nil {
 		return 0
 	}
 	actor := e.State.Entities.Get(e.State.ActiveActorID)
@@ -1734,5 +2126,23 @@ func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
 	if !ok {
 		return 0
 	}
-	return modern.OverCapExtraMonths(cdef.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect))
+	softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
+	switch cmd.Type {
+	case CmdApplyJob:
+		var p ApplyJobPayload
+		if err := json.Unmarshal(cmd.Payload, &p); err != nil {
+			return 0
+		}
+		if cdef, has := e.Bundle.Careers[p.CareerDefID]; has {
+			return modern.OverCapExtraMonths(cdef.MinEducation, softCap)
+		}
+	case CmdEnrollEducation:
+		var p EnrollEducationPayload
+		if err := json.Unmarshal(cmd.Payload, &p); err == nil && p.Kind == "degree" {
+			if spec, has := modern.DegreeSpecFor(p.DegreeTier); has {
+				return modern.OverCapExtraMonths(spec.MinEducation, softCap)
+			}
+		}
+	}
+	return 0
 }
