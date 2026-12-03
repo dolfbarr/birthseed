@@ -70,7 +70,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 }
 
 func runBubbleTea(m *tui.Model) error {
-	_, err := tea.NewProgram(m, tea.WithAltScreen()).Run()
+	_, err := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
 	return err
 }
 

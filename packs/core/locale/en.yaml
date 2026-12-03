@@ -12,25 +12,25 @@ strings:
   tab.world.short:
     text: "World"
   hud.hp:
-    text: "HP"
+    text: "Health"
   hud.stress:
     text: "Stress"
   hud.cash:
     text: "Cash"
   hud.nw:
-    text: "NetW"
+    text: "Wealth"
   hud.debt:
     text: "Debt"
   core.focus.grind_career:
-    text: "Grind Career"
+    text: "Work Hard"
   core.focus.upskill:
-    text: "Upskill"
+    text: "Study & Learn"
   core.focus.network:
-    text: "Network"
+    text: "Build Relationships"
   core.focus.scout_deals:
-    text: "Scout Deals"
+    text: "Explore Opportunities"
   core.focus.recover:
-    text: "Recover"
+    text: "Rest & Recharge"
   core.cmd.set_cadence:
     text: "Turn cadence updated to {{.Cadence}}"
   core.cmd.set_focus:
@@ -46,13 +46,13 @@ strings:
   ui.launch.subtitle:
     text: "Deterministic Life & World Simulation"
   ui.launch.mode_true:
-    text: "Random Birthplace (Birth-Weighted)"
+    text: "Random Birthplace (Start at Age 0)"
   ui.launch.mode_custom:
-    text: "Choose Birthplace (Pick City)"
+    text: "Sandbox Mode (Pick Birth City & Timelines)"
   ui.launch.city_label:
-    text: "Starting City"
+    text: "Birth City (Sandbox Mode)"
   ui.launch.hint:
-    text: "[Tab] Mode · [Up/Down] City · [R] Reroll Seed · [L] EN/RU · [Enter] Start"
+    text: "[Click / Tab] Mode · [↑/↓] City · [R] New Seed · [L] EN/RU · [Enter] Begin Life"
   ui.too_small.title:
     text: "Terminal Viewport Too Small"
   ui.too_small.body:
@@ -92,31 +92,31 @@ strings:
   ui.desk.empty_opps:
     text: "No active deals this quarter. Advance turn [Space] or set Focus: Scout Deals."
   ui.markets.equities:
-    text: "Sector Equities (24-Tick Sparkline)"
+    text: "Stock Markets (24-Month Trend)"
   ui.markets.bonds:
-    text: "Sovereign Bonds & Active Debt"
+    text: "Government Bonds & Active Debt"
   ui.markets.hint:
-    text: "[Up/Down] Select · [B] Buy 1 · [S] Sell 1 · [O] Buy Bond"
+    text: "[Tab] Section · [↑/↓ / Click] Select · [B] Buy 1 Share · [S] Sell 1 · [O] Buy Bond"
   ui.career.profile:
-    text: "Character Profile & Tax Residency"
+    text: "Work, Lifestyle & Taxes"
   ui.career.jobs:
-    text: "Career Roles (Apply -> Odds Preview)"
+    text: "Open Positions (Enter / Click to Apply)"
   ui.career.items:
-    text: "Durable Items & Gear"
+    text: "Owned Gear"
   ui.career.hint:
-    text: "[Up/Down] Role · [Enter] Apply · [S] Lifestyle · [B] Buy Laptop"
+    text: "[Tab] Section · [↑/↓ / Click] Job · [Enter] Apply · [S] Lifestyle · [B] Buy Laptop · [X] Retire"
   ui.career.unemployed:
-    text: "Unemployed (Bootstrap via Opportunities or Apply below)"
+    text: "Currently looking for work — apply below or check Opportunities."
   ui.world.macro:
-    text: "Global Macro & Politics (Active Economies)"
+    text: "Active Economies & Politics"
   ui.world.cities:
-    text: "Active Cities (Move -> Exit Tax)"
+    text: "Active Cities (Move -> Departure Tax)"
   ui.world.timelines:
-    text: "Branching Timelines"
+    text: "Sandbox Timelines"
   ui.world.techwaves:
-    text: "Structural Tech Waves"
+    text: "Global Technology Waves"
   ui.world.hint:
-    text: "[↑/↓] City · [G] Global 1,080 · [R] Move · [K] Fork · [Tab] Switch · [D] Diff · [E] Review"
+    text: "[Tab] Section · [↑/↓ / Click] City · [R] Move · [G] Search 1,116 Cities · [K/D] Sandbox Timelines"
   ui.diff.title:
     text: "2-Branch Timeline Diff"
   ui.diff.mode_common:
@@ -140,25 +140,25 @@ strings:
   ui.review.footer:
     text: "[Up/Down] Scroll · [L] EN/RU · [Esc] Close"
   ui.footer.hints:
-    text: "[Space] Step · [1-6] Tabs · [/] Cmd · [i] Insp · [C] Step · [F] Focus · [L] EN/RU · [?] Help · [Q] Quit"
+    text: "[Space] Play/Pause · [+/-] Speed · [.] Step · [J] Progress Graph · [/] Actions · [L] EN/RU · [?] Help"
   ui.footer.hints_compact:
-    text: "[Space] Step · [1-6] Tab · [/] Cmd · [i] Insp · [L] Lang · [?] Help"
+    text: "[Space] Play · [+/-] Speed · [J] Graph · [/] Actions · [L] EN/RU · [?] Help"
   ui.business.owned:
-    text: "Owned Ventures & Operating Levers"
+    text: "Your Businesses"
   ui.business.launch:
-    text: "Found New Venture (Local Sector)"
+    text: "Start a New Business (Click or Press Enter)"
   ui.business.empty:
-    text: "No owned businesses. Press [N] to launch a venture in the selected sector."
+    text: "You do not own a business yet. Pick any sector on the right and press [Enter] or click to launch."
   ui.business.hint:
-    text: "[Up/Down] Select · [N] Start Venture · [G] Toggle GM · [T] Corp Debt · [X] Exit · [i] Inspect"
+    text: "[Tab] Section · [←/→] Panel · [↑/↓] Select · [Enter / N] Start Venture · [G] Manager · [T] Loan · [X] Sell"
   ui.social.contacts:
-    text: "Family & Asymmetric Contacts"
+    text: "Family & Friends"
   ui.social.peers:
     text: "Cohort Peers"
   ui.social.empty:
     text: "No family or social contacts recorded yet."
   ui.social.hint:
-    text: "[Up/Down] Select · [G] Deepen · [V] Gift · [M] Marry · [H] Child · [W] Switch · [P] Heir"
+    text: "[Tab] Section · [↑/↓ / Click] Person · [G] Spend Time · [V] Gift · [M] Marry · [H] Child · [W] Switch"
   ui.drawer.title:
     text: "Inspect Drawer [i]"
   ui.drawer.modifiers:
@@ -198,4 +198,70 @@ strings:
   ui.globalsearch.empty:
     text: "No matching global cities."
   ui.globalsearch.footer:
-    text: "[Type] Search · [↑/↓] Select · [Enter] Promote & Relocate Preview · [Esc] Close"
+    text: "[Type] Search · [↑/↓] Select · [Enter / Click] Move Preview · [Esc] Close"
+  ui.nav.life:
+    text: "Life"
+  ui.nav.career_money:
+    text: "Career & Money"
+  ui.nav.people_world:
+    text: "People & World"
+  ui.hud.playing:
+    text: "Playing"
+  ui.hud.paused:
+    text: "Paused"
+  ui.hud.education:
+    text: "Education"
+  ui.hud.net_worth:
+    text: "Net Worth"
+  ui.hud.graph_btn:
+    text: "Progress Graph"
+  ui.life.about:
+    text: "About You"
+  ui.life.budget:
+    text: "Monthly Budget"
+  ui.life.focus:
+    text: "Current Focus"
+  ui.life.journal:
+    text: "Life Story"
+  ui.life.opps:
+    text: "Opportunities"
+  ui.life.empty_opps:
+    text: "No open opportunities right now. Let time flow or pick Explore Opportunities."
+  ui.opp_modal.title:
+    text: "Opportunity Decision"
+  ui.opp_modal.footer:
+    text: "[↑/↓ / Click] Choose Option · [Enter] Confirm · [P] Pin · [Esc] Close"
+  ui.graph.title:
+    text: "Life Journal & Progress Graph"
+  ui.graph.events_header:
+    text: "What Happened In This Period"
+  ui.graph.footer:
+    text: "[←/→ / Click] Inspect Period · [↑/↓] Scroll Events · [J / Esc] Back to Life"
+  ui.end.title_death:
+    text: "End of Life & Succession"
+  ui.end.title_retire:
+    text: "Retirement & Legacy"
+  ui.end.heirs:
+    text: "Continue Dynasty (Choose an Heir)"
+  ui.end.no_heirs:
+    text: "No eligible adult heirs (age 18+) to inherit this estate."
+  ui.end.new_life:
+    text: "Start a New Life"
+  ui.end.dossier:
+    text: "Read Full Dossier"
+  ui.end.footer:
+    text: "[↑/↓ / Click] Select Heir · [Enter] Continue as Heir · [N] New Life · [E] Dossier · [Q] Quit"
+  ui.sandbox_only:
+    text: "Timeline branching is available in Sandbox mode only."
+  ui.sub.jobs:
+    text: "Jobs & Lifestyle"
+  ui.sub.business:
+    text: "My Businesses"
+  ui.sub.markets:
+    text: "Markets & Bonds"
+  ui.sub.people:
+    text: "People & Family"
+  ui.sub.world:
+    text: "World & Cities"
+  ui.minor_lock:
+    text: "Career, investing, and businesses unlock when you turn 18. Focus on growing up and learning for now."

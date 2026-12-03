@@ -1,0 +1,119 @@
+package tui
+
+import (
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+// clickRegion maps a rendered screen rectangle (inclusive 0-based terminal cells) to a mouse click action.
+type clickRegion struct {
+	X1, Y1 int
+	X2, Y2 int
+	Action func(*Model) tea.Cmd
+}
+
+func (m *Model) clearHits() {
+	m.hits = m.hits[:0]
+}
+
+func (m *Model) addHit(x1, y1, x2, y2 int, fn func(*Model) tea.Cmd) {
+	if fn == nil || x2 < x1 || y2 < y1 {
+		return
+	}
+	m.hits = append(m.hits, clickRegion{X1: x1, Y1: y1, X2: x2, Y2: y2, Action: fn})
+}
+
+// handleMouse dispatches left-click hit-boxes and mouse wheel scrolling across all views and modals.
+func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	switch msg.Button {
+	case tea.MouseButtonWheelUp:
+		return m.handleWheel(-1)
+	case tea.MouseButtonWheelDown:
+		return m.handleWheel(1)
+	case tea.MouseButtonLeft:
+		if msg.Action != tea.MouseActionPress {
+			return m, nil
+		}
+		// Ensure hit-boxes are populated even if Update receives a mouse event before View in headless tests.
+		if len(m.hits) == 0 {
+			_ = m.RenderFrame()
+		}
+		// Iterate in reverse so topmost overlays and buttons take precedence.
+		for i := len(m.hits) - 1; i >= 0; i-- {
+			r := m.hits[i]
+			if msg.X >= r.X1 && msg.X <= r.X2 && msg.Y >= r.Y1 && msg.Y <= r.Y2 {
+				cmd := r.Action(m)
+				return m, cmd
+			}
+		}
+	default:
+	}
+	return m, nil
+}
+
+func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
+	if m.ShowLifeReview {
+		m.LifeReviewScroll = maxInt(m.LifeReviewScroll+delta*2, 0)
+		return m, nil
+	}
+	if m.ShowJournalGraph {
+		m.GraphEventScroll = maxInt(m.GraphEventScroll+delta, 0)
+		return m, nil
+	}
+	if m.ShowPalette {
+		matches := m.FilterPaletteItems(m.PaletteQuery)
+		m.PaletteCursor = clampInt(m.PaletteCursor+delta, 0, maxInt(len(matches)-1, 0))
+		return m, nil
+	}
+	if m.ShowGlobalSearch {
+		matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
+		m.GlobalSearchCursor = clampInt(m.GlobalSearchCursor+delta, 0, maxInt(len(matches)-1, 0))
+		return m, nil
+	}
+	if m.ShowEndScreen {
+		sum := m.Engine.QueryLifeSummary(m.Lang)
+		m.EndHeirCursor = clampInt(m.EndHeirCursor+delta, 0, maxInt(len(sum.Heirs)-1, 0))
+		return m, nil
+	}
+	if m.ShowLaunchFork {
+		w := m.Engine.QueryWorld(m.Lang)
+		m.LaunchCityCursor = clampInt(m.LaunchCityCursor+delta, 0, maxInt(len(w.Cities)-1, 0))
+		return m, nil
+	}
+
+	switch m.ActiveTab {
+	case TabDesk:
+		m.JournalScroll = maxInt(m.JournalScroll+delta*2, 0)
+	case TabCareer:
+		ch := m.Engine.QueryCharacter(m.Lang)
+		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
+	case TabBusiness:
+		sectors := m.Engine.Bundle.SectorList()
+		bizList := m.Engine.QueryBusinesses(m.Lang)
+		if len(bizList) == 0 || m.BizFocusLaunch {
+			m.BizSectorCursor = clampInt(m.BizSectorCursor+delta, 0, maxInt(len(sectors)-1, 0))
+		} else {
+			m.BizCursor = clampInt(m.BizCursor+delta, 0, maxInt(len(bizList)-1, 0))
+		}
+	case TabMarkets:
+		mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+		m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(mkts.Equities)-1, 0))
+	case TabSocial:
+		soc := m.Engine.QuerySocial(m.Lang)
+		total := len(soc.Contacts) + len(soc.Peers)
+		m.SocialCursor = clampInt(m.SocialCursor+delta, 0, maxInt(total-1, 0))
+	case TabWorld:
+		w := m.Engine.QueryWorld(m.Lang)
+		m.CityCursor = clampInt(m.CityCursor+delta, 0, maxInt(len(w.Cities)-1, 0))
+	}
+	return m, nil
+}
+
+func clampInt(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

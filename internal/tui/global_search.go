@@ -134,16 +134,18 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			if i == m.GlobalSearchCursor {
 				prefix = "> "
 			}
-			tag := "[World]"
+			ru := m.Lang == "ru"
+			tag := pickLang(ru, "[World]", "[Мир]")
 			if ci.Promoted {
-				tag = "[Active]"
+				tag = pickLang(ru, "[Active]", "[Активен]")
 			}
-			left := fmt.Sprintf("%s%s, %s (%s)", prefix, ci.CityName, ci.CountryName, ci.CountryISO3)
-			right := fmt.Sprintf("%s/m · COL %.2fx · GDP %+.1f%% %s",
-				sim.FormatCompactMoney(ci.MedianFormalWage, ci.CurrencySymbol),
-				ci.COLMult, ci.GDPGrowth*100, tag)
+			perMo := pickLang(ru, "/mo", "/мес.")
+			left := fmt.Sprintf("%s%s, %s", prefix, ci.CityName, ci.CountryName)
+			right := fmt.Sprintf("%s%s · %s · %+.1f%% %s",
+				sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo,
+				costOfLivingWord(ci.COLMult, ru), ci.GDPGrowth*100, tag)
 			if innerW < 70 {
-				right = fmt.Sprintf("%s/m %s", sim.FormatCompactMoney(ci.MedianFormalWage, ci.CurrencySymbol), tag)
+				right = fmt.Sprintf("%s%s %s", sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo, tag)
 			}
 			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
 			if i == m.GlobalSearchCursor {

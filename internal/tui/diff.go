@@ -10,8 +10,12 @@ import (
 	"worldline/internal/sim"
 )
 
-// OpenTimelineDiff opens the 2-Branch Visual Timeline Diff modal comparing parent/root vs active branch.
+// OpenTimelineDiff opens the 2-Branch Visual Timeline Diff modal (Sandbox mode only).
 func (m *Model) OpenTimelineDiff() {
+	if !m.IsSandboxMode() {
+		m.StatusMsg = m.tr("ui.sandbox_only")
+		return
+	}
 	m.syncActiveTimelineHead()
 	if len(m.Timelines) < 2 {
 		if m.Lang == "ru" {

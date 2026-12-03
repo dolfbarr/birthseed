@@ -4,14 +4,16 @@ import (
 	"fmt"
 	"strings"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
+	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
 )
 
-// RenderTooSmallGate renders the fullscreen guard whenever terminal dimensions are below 100x30.
+// RenderTooSmallGate renders the fullscreen guard whenever terminal dimensions are below 80x24.
 func (m *Model) RenderTooSmallGate(width, height int) string {
 	title := m.Theme.Critical.Render(m.tr("ui.too_small.title"))
 	body := m.Theme.Value.Render(m.trParams("ui.too_small.body", map[string]kernel.ParamValue{
@@ -23,10 +25,12 @@ func (m *Model) RenderTooSmallGate(width, height int) string {
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }
 
-// RenderLaunchFork renders the Age-18 Coming-of-Age Launch Dossier fullscreen selector.
+// RenderLaunchFork renders the Age-0 New Life Launch Screen with full mouse click support.
 func (m *Model) RenderLaunchFork(width, height int) string {
+	m.clearHits()
+	ru := m.Lang == "ru"
 	world := m.Engine.QueryWorld(m.Lang)
-	boxW := minInt(width-4, 82)
+	boxW := minInt(width-4, 84)
 	innerW := boxW - 6
 
 	trueMark := "( ) "
@@ -48,6 +52,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		m.Theme.Muted.Render(fmt.Sprintf("%s  ·  Seed #%d  ·  [%s]", m.tr("ui.launch.subtitle"), m.Seed, strings.ToUpper(m.Lang))),
 		"",
 	}
+	mode1RelY := len(lines)
 	if m.LaunchMode == modern.LaunchModeRandomBirth {
 		lines = append(lines,
 			m.Theme.Selected.Render(FitWidth(trueMark+m.tr("ui.launch.mode_true"), innerW)),
@@ -59,14 +64,20 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			m.Theme.Selected.Render(FitWidth(customMark+m.tr("ui.launch.mode_custom"), innerW)),
 		)
 	}
+	mode2RelY := mode1RelY + 1
 
 	lines = append(lines, "", m.Theme.PanelTitle.Render(m.tr("ui.launch.city_label")+":"))
+	cityStartRelY := len(lines)
 	for i, ci := range world.Cities {
 		prefix := "  "
 		if i == m.LaunchCityCursor {
 			prefix = "> "
 		}
-		row := FitWidth(fmt.Sprintf("%s%s (%s) · COL %.2fx", prefix, ci.Name, ci.CountryISO3, ci.COLMult), innerW)
+		costLbl := costOfLivingWord(ci.COLMult, ru)
+		row := FitWidth(fmt.Sprintf("%s%s (%s) · %s %s · %s: %s",
+			prefix, ci.Name, ci.CountryISO3,
+			pickLang(ru, "Avg. Wage", "Ср. ЗП"), sim.FormatHumanMoney(ci.MedianWage, ci.Symbol),
+			pickLang(ru, "Cost", "Цены"), costLbl), innerW)
 		if m.LaunchMode == modern.LaunchModeRandomBirth {
 			lines = append(lines, m.Theme.Locked.Render(row))
 		} else if i == m.LaunchCityCursor {
@@ -75,35 +86,195 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			lines = append(lines, m.Theme.Value.Render(row))
 		}
 	}
-	lines = append(lines, "", m.Theme.Footer.Render(FitWidth(m.tr("ui.launch.hint"), innerW)))
+
+	startBtn := pickLang(ru, "[▶ Begin Life (Age 0)]", "[▶ Начать жизнь (0 лет)]")
+	rerollBtn := pickLang(ru, "[Reroll Seed]", "[Новый сид]")
+	langBtn := "[" + strings.ToUpper(m.Lang) + "]"
+	btnRelY := len(lines) + 1
+	lines = append(lines,
+		"",
+		m.Theme.Positive.Render(startBtn)+"   "+m.Theme.Badge.Render(rerollBtn)+"   "+m.Theme.Badge.Render(langBtn),
+		m.Theme.Footer.Render(FitWidth(m.tr("ui.launch.hint"), innerW)),
+	)
 
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+
+	modalH := strings.Count(modal, "\n") + 1
+	startX := maxInt((width-boxW)/2, 0) + 3
+	startY := maxInt((height-modalH)/2, 0) + 2
+
+	m.addHit(startX, startY+mode1RelY, startX+innerW-1, startY+mode1RelY, func(mod *Model) tea.Cmd {
+		mod.LaunchMode = modern.LaunchModeRandomBirth
+		return nil
+	})
+	m.addHit(startX, startY+mode2RelY, startX+innerW-1, startY+mode2RelY, func(mod *Model) tea.Cmd {
+		mod.LaunchMode = modern.LaunchModeCustomBirth
+		return nil
+	})
+	for i := range world.Cities {
+		idx := i
+		y := startY + cityStartRelY + i
+		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+			mod.LaunchMode = modern.LaunchModeCustomBirth
+			mod.LaunchCityCursor = idx
+			return nil
+		})
+	}
+	sw := len([]rune(startBtn))
+	rw := len([]rune(rerollBtn))
+	lw := len([]rune(langBtn))
+	m.addHit(startX, startY+btnRelY, startX+sw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+		return mod.launchCharacterFromFork()
+	})
+	m.addHit(startX+sw+3, startY+btnRelY, startX+sw+3+rw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+		mod.rerollLaunchSeed()
+		return nil
+	})
+	m.addHit(startX+sw+rw+6, startY+btnRelY, startX+sw+rw+6+lw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+		mod.ToggleLang()
+		return nil
+	})
+
+	return ClampFrame(placed, width, height)
 }
 
-// RenderActionPreviewModal renders the 3-part unified Action Preview modal:
-// (1) Guaranteed Deltas, (2) Transparent Odds Breakdown, (3) Success/Failure Outcomes.
+// RenderOpportunityModal renders the multi-choice Opportunity decision dialog with full details and 3 clickable options.
+func (m *Model) RenderOpportunityModal(width, height int) string {
+	m.clearHits()
+	ru := m.Lang == "ru"
+	desk := m.Engine.QueryDesk(m.Lang, 4)
+	var opp *sim.OpportunityRow
+	for i := range desk.Opportunities {
+		if desk.Opportunities[i].ID == m.ActiveOppID {
+			opp = &desk.Opportunities[i]
+			break
+		}
+	}
+	if opp == nil {
+		m.ActiveOppID = ""
+		return m.RenderFrame()
+	}
+
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	boxW := minInt(width-6, 82)
+	innerW := boxW - 6
+	ruleChar := "─"
+	if m.Theme.ASCII {
+		ruleChar = "-"
+	}
+
+	lines := []string{
+		joinLeftRight(
+			m.Theme.PanelTitle.Render(m.tr("ui.opp_modal.title")),
+			m.Theme.Badge.Render("["+opp.KindLabel+"]"),
+			innerW,
+		),
+		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
+		m.Theme.Brand.Render(FitWidth(opp.Title, innerW)),
+		m.Theme.Value.Render(FitWidth(opp.Detail, innerW)),
+		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %s   ·   %s: %s   ·   %s: %s",
+			pickLang(ru, "Full Cost", "Полная цена"), opp.PriceText,
+			pickLang(ru, "Your Cash", "Ваши деньги"), sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol),
+			pickLang(ru, "Time Left", "Срок"), sim.FormatHumanDuration(int(opp.ExpiresIn), m.Lang)), innerW)),
+		"",
+		m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Choose How to Respond:", "Выберите вариант действий:"), innerW)),
+	}
+
+	type choiceHit struct {
+		y1, y2 int
+		idx    int
+	}
+	var cHits []choiceHit
+	m.OppChoiceCursor = clampInt(m.OppChoiceCursor, 0, maxInt(len(opp.Choices)-1, 0))
+	for i, ch := range opp.Choices {
+		prefix := "  "
+		if i == m.OppChoiceCursor {
+			prefix = "> "
+		}
+		y1 := len(lines)
+		row := FitWidth(fmt.Sprintf("%s[%d] %s", prefix, i+1, ch.Label), innerW)
+		sub := FitWidth("      "+ch.Summary, innerW)
+		if i == m.OppChoiceCursor {
+			lines = append(lines, m.Theme.Selected.Render(row), m.Theme.Value.Render(sub))
+		} else {
+			lines = append(lines, m.Theme.Value.Render(row), m.Theme.Muted.Render(sub))
+		}
+		cHits = append(cHits, choiceHit{y1: y1, y2: y1 + 1, idx: i})
+	}
+
+	pinBtn := pickLang(ru, "[P: Pin]", "[P: Закрепить]")
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	btnRelY := len(lines) + 1
+	lines = append(lines,
+		"",
+		m.Theme.Badge.Render(pinBtn)+"   "+m.Theme.Muted.Render(closeBtn),
+		m.Theme.Footer.Render(FitWidth(m.tr("ui.opp_modal.footer"), innerW)),
+	)
+	if m.StatusMsg != "" {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
+	}
+
+	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+
+	modalH := strings.Count(modal, "\n") + 1
+	startX := maxInt((width-boxW)/2, 0) + 3
+	startY := maxInt((height-modalH)/2, 0) + 2
+	oppCopy := *opp
+	for _, ch := range cHits {
+		idx := ch.idx
+		m.addHit(startX, startY+ch.y1, startX+innerW-1, startY+ch.y2, func(mod *Model) tea.Cmd {
+			mod.OppChoiceCursor = idx
+			mod.executeOppChoice(&oppCopy)
+			return nil
+		})
+	}
+	pw := len([]rune(pinBtn))
+	cw := len([]rune(closeBtn))
+	m.addHit(startX, startY+btnRelY, startX+pw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+		raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: oppCopy.ID})
+		_, _ = mod.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw})
+		return nil
+	})
+	m.addHit(startX+pw+3, startY+btnRelY, startX+pw+3+cw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+		mod.ActiveOppID = ""
+		return nil
+	})
+
+	return ClampFrame(placed, width, height)
+}
+
+// RenderActionPreviewModal renders the human-readable 3-part Action Preview modal with clickable Confirm & Cancel buttons.
 func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, height int) string {
-	boxW := minInt(width-6, 74)
+	m.clearHits()
+	ru := m.Lang == "ru"
+	boxW := minInt(width-6, 76)
 	innerW := boxW - 6
 
 	lines := []string{
-		m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), prev.CommandType)),
+		m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru))),
 		"",
 	}
+	confirmRelY := -1
+	var cancelRelY int
+	confirmBtn := pickLang(ru, "[✓ Confirm (Enter)]", "[✓ Подтвердить (Enter)]")
+	cancelBtn := pickLang(ru, "[✕ Cancel (Esc)]", "[✕ Отмена (Esc)]")
+
 	if !prev.Valid {
 		lines = append(lines,
 			m.Theme.Critical.Render(m.tr("ui.preview.invalid")),
 			"",
 			m.Theme.Negative.Render(FitWidth(prev.ErrorText, innerW)),
 			"",
-			m.Theme.Muted.Render("[Esc] Close"),
 		)
+		cancelRelY = len(lines)
+		lines = append(lines, m.Theme.Badge.Render(cancelBtn))
 	} else {
 		// Part 1: Guaranteed Deltas
 		lines = append(lines, m.Theme.Badge.Render(m.tr("ui.preview.guaranteed")))
 		if len(prev.GuaranteedDeltas) == 0 {
-			lines = append(lines, m.Theme.Muted.Render("  (none)"))
+			lines = append(lines, m.Theme.Muted.Render("  "+pickLang(ru, "(none)", "(нет)")))
 		} else {
 			for _, d := range prev.GuaranteedDeltas {
 				row := fmt.Sprintf("  %s: %s -> %s (%s)", d.Label.Text, d.Before, d.After, d.Delta)
@@ -117,7 +288,7 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 			lines = append(lines, m.Theme.Positive.Render("  "+m.tr("ui.preview.deterministic")))
 		} else {
 			oddsLine := fmt.Sprintf("  Base %.0f%% -> Final %.0f%%", prev.Odds.BaseRate*100, prev.Odds.FinalOdds*100)
-			if m.Lang == "ru" {
+			if ru {
 				oddsLine = fmt.Sprintf("  База %.0f%% -> Итого %.0f%%", prev.Odds.BaseRate*100, prev.Odds.FinalOdds*100)
 			}
 			lines = append(lines, m.Theme.Value.Render(oddsLine))
@@ -143,16 +314,46 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 				lines = append(lines, m.Theme.Negative.Render(FitWidth(row, innerW)))
 			}
 		}
-		lines = append(lines, "", m.Theme.Footer.Render(m.tr("ui.preview.confirm")))
+		lines = append(lines, "")
+		confirmRelY = len(lines)
+		cancelRelY = confirmRelY
+		lines = append(lines, m.Theme.Positive.Render(confirmBtn)+"   "+m.Theme.Muted.Render(cancelBtn))
 	}
 
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+
+	modalH := strings.Count(modal, "\n") + 1
+	startX := maxInt((width-boxW)/2, 0) + 3
+	startY := maxInt((height-modalH)/2, 0) + 2
+	if confirmRelY >= 0 {
+		cw := len([]rune(confirmBtn))
+		kw := len([]rune(cancelBtn))
+		m.addHit(startX, startY+confirmRelY, startX+cw-1, startY+confirmRelY, func(mod *Model) tea.Cmd {
+			mod.confirmPendingPreview()
+			return nil
+		})
+		m.addHit(startX+cw+3, startY+cancelRelY, startX+cw+3+kw-1, startY+cancelRelY, func(mod *Model) tea.Cmd {
+			mod.PendingCmd = nil
+			mod.ActivePreview = nil
+			return nil
+		})
+	} else if cancelRelY >= 0 {
+		kw := len([]rune(cancelBtn))
+		m.addHit(startX, startY+cancelRelY, startX+kw-1, startY+cancelRelY, func(mod *Model) tea.Cmd {
+			mod.PendingCmd = nil
+			mod.ActivePreview = nil
+			return nil
+		})
+	}
+
+	return ClampFrame(placed, width, height)
 }
 
-// RenderInterruptModal renders the blocking FIFO head PendingInterrupt decision dialog.
+// RenderInterruptModal renders the blocking Life Event decision dialog with clickable choice rows.
 func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height int) string {
-	boxW := minInt(width-6, 74)
+	m.clearHits()
+	boxW := minInt(width-6, 76)
 	innerW := boxW - 6
 
 	title := m.Engine.RenderTextRef(m.Lang, intr.Title)
@@ -164,6 +365,7 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 		m.Theme.Value.Render(FitWidth(body, innerW)),
 		"",
 	}
+	choiceStartRelY := len(lines)
 	for i, ch := range intr.Choices {
 		prefix := "  "
 		if i == m.InterruptCursor {
@@ -178,5 +380,94 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	}
 	lines = append(lines, "", m.Theme.Footer.Render(m.tr("ui.interrupt.choose")))
 	modal := m.Theme.IntrBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+
+	modalH := strings.Count(modal, "\n") + 1
+	startX := maxInt((width-boxW)/2, 0) + 3
+	startY := maxInt((height-modalH)/2, 0) + 2
+	for i := range intr.Choices {
+		idx := i
+		y := startY + choiceStartRelY + i
+		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+			mod.InterruptCursor = idx
+			mod.resolveActiveInterrupt(intr)
+			return nil
+		})
+	}
+
+	return ClampFrame(placed, width, height)
+}
+
+func humanCommandTitle(cmdType string, ru bool) string {
+	switch cmdType {
+	case sim.CmdBuyAsset:
+		return pickLang(ru, "Buy Shares", "Покупка акций")
+	case sim.CmdSellAsset:
+		return pickLang(ru, "Sell Shares", "Продажа акций")
+	case sim.CmdBuyBond:
+		return pickLang(ru, "Buy Government Bond", "Покупка гособлигаций")
+	case sim.CmdSellBond:
+		return pickLang(ru, "Redeem Government Bond", "Погашение гособлигаций")
+	case sim.CmdBuyItem:
+		return pickLang(ru, "Purchase Item", "Покупка имущества")
+	case sim.CmdSellItem:
+		return pickLang(ru, "Sell Item", "Продажа имущества")
+	case sim.CmdSetLifestyle:
+		return pickLang(ru, "Change Lifestyle", "Смена уровня жизни")
+	case sim.CmdApplyJob:
+		return pickLang(ru, "Job Application", "Отклик на вакансию")
+	case sim.CmdRelocate:
+		return pickLang(ru, "Move to City", "Переезд в город")
+	case sim.CmdPromoteAndRelocate:
+		return pickLang(ru, "Move to World City", "Переезд в мировой город")
+	case sim.CmdAcceptOpportunity:
+		return pickLang(ru, "Opportunity", "Возможность")
+	case sim.CmdTakeMortgage:
+		return pickLang(ru, "Home Mortgage", "Ипотека на жильё")
+	case sim.CmdStartBusiness:
+		return pickLang(ru, "Start New Business", "Открытие нового бизнеса")
+	case sim.CmdSetBusinessLevers:
+		return pickLang(ru, "Update Business Management", "Управление бизнесом")
+	case sim.CmdTakeBusinessDebt:
+		return pickLang(ru, "Business Credit Line", "Кредит для бизнеса")
+	case sim.CmdExitBusiness:
+		return pickLang(ru, "Sell Business", "Продажа бизнеса")
+	case sim.CmdSocialAction:
+		return pickLang(ru, "Relationship Action", "Отношения")
+	case sim.CmdMarry:
+		return pickLang(ru, "Marriage", "Брак")
+	case sim.CmdDivorce:
+		return pickLang(ru, "Divorce", "Развод")
+	case sim.CmdHaveChild:
+		return pickLang(ru, "Welcome Child", "Рождение ребёнка")
+	case sim.CmdSwitchActor:
+		return pickLang(ru, "Switch Perspective", "Смена персонажа")
+	case sim.CmdPassToHeir:
+		return pickLang(ru, "Dynastic Succession", "Передача наследства")
+	case sim.CmdRetire:
+		return pickLang(ru, "Voluntary Retirement", "Выход на пенсию")
+	case sim.CmdLobbyPolicy:
+		return pickLang(ru, "Policy Campaign", "Политическая кампания")
+	case sim.CmdBiotechTherapy:
+		return pickLang(ru, "Longevity Therapy", "Терапия долголетия")
+	case sim.CmdOffshoreTransfer:
+		return pickLang(ru, "Offshore Transfer", "Офшорный перевод")
+	case sim.CmdLegalDefense:
+		return pickLang(ru, "Legal Counsel", "Юридическая защита")
+	default:
+		return cmdType
+	}
+}
+
+func costOfLivingWord(col float64, ru bool) string {
+	switch {
+	case col < 0.85:
+		return pickLang(ru, "Low", "Низкие")
+	case col < 1.15:
+		return pickLang(ru, "Moderate", "Умеренные")
+	case col < 1.40:
+		return pickLang(ru, "High", "Высокие")
+	default:
+		return pickLang(ru, "Very High", "Очень высокие")
+	}
 }

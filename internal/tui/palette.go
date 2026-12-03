@@ -103,99 +103,99 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 
 	items := []PaletteItem{
 		{
-			ID: "advance_turn", Category: pick("Turn", "Ход"),
-			Title:    pick("Advance Turn (active cadence)", "Прокрутить ход (активный шаг)"),
-			Keywords: "advance step turn next month quarter ход шаг вперёд",
+			ID: "toggle_play", Category: pick("Time", "Время"),
+			Title:    pick("Play / Pause Live Time", "Запустить / поставить на паузу время"),
+			Keywords: "play pause clock time space время пауза старт",
 			Shortcut: "[Space]",
-			Action: func(mod *Model) {
-				if len(mod.Engine.State.PendingInterrupts) > 0 {
-					mod.ShowInterrupt = true
-					mod.InterruptCursor = 0
-					return
-				}
-				mod.AdvanceTurn()
-			},
+			Action:   func(mod *Model) { _ = mod.TogglePlay() },
 		},
 		{
-			ID: "tab_desk", Category: pick("Nav", "Нав"),
-			Title:    pick("Go to Tab 1: Desk", "Вкладка 1: Пульт"),
-			Keywords: "desk opportunities chronicle focus пульт хроника сделки",
+			ID: "step_month", Category: pick("Time", "Время"),
+			Title:    pick("Step 1 Month Forward", "Шаг на 1 месяц вперёд"),
+			Keywords: "advance step turn next month ход шаг вперёд месяц",
+			Shortcut: "[.]",
+			Action:   func(mod *Model) { mod.StepOneMonth() },
+		},
+		{
+			ID: "open_graph", Category: pick("Life", "Жизнь"),
+			Title:    pick("Open Life Journal & Progress Graph", "Открыть дневник и график прогресса"),
+			Keywords: "journal graph chart progress history дневник график история прогресс",
+			Shortcut: "[J]",
+			Action:   func(mod *Model) { mod.OpenJournalGraph() },
+		},
+		{
+			ID: "tab_desk", Category: pick("View", "Вид"),
+			Title:    pick("Go to Life Story & Profile", "Раздел 1: Жизнь и профиль"),
+			Keywords: "life story desk opportunities chronicle focus жизнь история пульт",
 			Shortcut: "[1]",
 			Action:   func(mod *Model) { mod.ActiveTab = TabDesk },
 		},
 		{
-			ID: "tab_markets", Category: pick("Nav", "Нав"),
-			Title:    pick("Go to Tab 2: Markets & Bonds", "Вкладка 2: Рынки и облигации"),
-			Keywords: "markets equities stocks bonds debt рынки акции облигации",
-			Shortcut: "[2]",
-			Action:   func(mod *Model) { mod.ActiveTab = TabMarkets },
-		},
-		{
-			ID: "tab_career", Category: pick("Nav", "Нав"),
-			Title:    pick("Go to Tab 3: Career & Lifestyle", "Вкладка 3: Карьера и образ жизни"),
+			ID: "tab_career", Category: pick("View", "Вид"),
+			Title:    pick("Go to Career, Jobs & Lifestyle", "Раздел 2: Карьера, работа и быт"),
 			Keywords: "career jobs profile gear items карьера работа профиль",
-			Shortcut: "[3]",
+			Shortcut: "[2]",
 			Action:   func(mod *Model) { mod.ActiveTab = TabCareer },
 		},
 		{
-			ID: "tab_business", Category: pick("Nav", "Нав"),
-			Title:    pick("Go to Tab 4: Business Ventures", "Вкладка 4: Бизнес и предприятия"),
-			Keywords: "business company venture levers gm бизнес компания предприятие",
+			ID: "tab_business", Category: pick("View", "Вид"),
+			Title:    pick("Go to My Businesses & Ventures", "Раздел 2: Мои бизнесы"),
+			Keywords: "business company venture levers manager бизнес компания предприятие",
 			Shortcut: "[4]",
 			Action:   func(mod *Model) { mod.ActiveTab = TabBusiness },
 		},
 		{
-			ID: "tab_social", Category: pick("Nav", "Нав"),
-			Title:    pick("Go to Tab 5: Social & Parallel Peers", "Вкладка 5: Связи и сверстники"),
+			ID: "tab_markets", Category: pick("View", "Вид"),
+			Title:    pick("Go to Stock Markets & Bonds", "Раздел 2: Рынки и облигации"),
+			Keywords: "markets equities stocks bonds debt рынки акции облигации",
+			Shortcut: "",
+			Action:   func(mod *Model) { mod.ActiveTab = TabMarkets },
+		},
+		{
+			ID: "tab_social", Category: pick("View", "Вид"),
+			Title:    pick("Go to People, Family & Peers", "Раздел 3: Люди, семья и сверстники"),
 			Keywords: "social family peers friends marry heir связи семья сверстники брак наследник",
-			Shortcut: "[5]",
+			Shortcut: "[3]",
 			Action:   func(mod *Model) { mod.ActiveTab = TabSocial },
 		},
 		{
-			ID: "tab_world", Category: pick("Nav", "Нав"),
-			Title:    pick("Go to Tab 6: World & Timelines", "Вкладка 6: Мир и таймлайны"),
+			ID: "tab_world", Category: pick("View", "Вид"),
+			Title:    pick("Go to World Economies & Cities", "Раздел 3: Мир и города"),
 			Keywords: "world macro cities relocate timeline мир макро города таймлайн",
 			Shortcut: "[6]",
 			Action:   func(mod *Model) { mod.ActiveTab = TabWorld },
 		},
 		{
-			ID: "toggle_drawer", Category: pick("UI", "Вид"),
-			Title:    pick("Toggle Cross-Tab Inspect Drawer", "Открыть / закрыть Инспектор"),
-			Keywords: "inspect drawer modifiers provenance инспектор модификаторы",
+			ID: "toggle_drawer", Category: pick("View", "Вид"),
+			Title:    pick("Toggle Details Inspector", "Открыть / закрыть Инспектор"),
+			Keywords: "inspect drawer modifiers provenance инспектор детали",
 			Shortcut: "[i]",
 			Action:   func(mod *Model) { mod.ShowDrawer = !mod.ShowDrawer },
 		},
 		{
-			ID: "cycle_cadence", Category: pick("Turn", "Ход"),
-			Title:    pick("Cycle Turn Cadence (1m / 3m / 12m)", "Сменить шаг хода (1m / 3m / 12m)"),
-			Keywords: "cadence speed monthly quarterly yearly шаг темп квартал год",
-			Shortcut: "[C]",
-			Action:   func(mod *Model) { mod.cycleCadence() },
-		},
-		{
-			ID: "cycle_focus", Category: pick("Turn", "Ход"),
-			Title:    pick("Cycle Standing Quarterly Focus", "Сменить фокус квартала"),
-			Keywords: "focus grind upskill network scout recover фокус обучение сделки",
+			ID: "cycle_focus", Category: pick("Life", "Жизнь"),
+			Title:    pick("Change Current Life Focus", "Сменить главное занятие"),
+			Keywords: "focus grind upskill network scout recover фокус обучение отдых",
 			Shortcut: "[F]",
 			Action:   func(mod *Model) { mod.cycleFocus() },
 		},
 		{
-			ID: "fork_timeline", Category: pick("Time", "Ветка"),
-			Title:    pick("Fork Branching Timeline Here", "Создать форк таймлайна"),
-			Keywords: "fork branch timeline savepoint форк ветка таймлайн",
+			ID: "fork_timeline", Category: pick("Sandbox", "Песочница"),
+			Title:    pick("Fork Branching Timeline (Sandbox)", "Создать ветку таймлайна (Песочница)"),
+			Keywords: "fork branch timeline savepoint форк ветка таймлайн песочница",
 			Shortcut: "[K]",
 			Action:   func(mod *Model) { mod.ForkTimeline() },
 		},
 		{
-			ID: "diff_timelines", Category: pick("Time", "Ветка"),
-			Title:    pick("Open 2-Branch Visual Timeline Diff", "Сравнить 2 ветки таймлайна"),
-			Keywords: "diff compare branch lca common tick сравнить ветки дифф",
+			ID: "diff_timelines", Category: pick("Sandbox", "Песочница"),
+			Title:    pick("Compare 2 Timeline Branches (Sandbox)", "Сравнить 2 ветки таймлайна (Песочница)"),
+			Keywords: "diff compare branch common tick сравнить ветки",
 			Shortcut: "[D]",
 			Action:   func(mod *Model) { mod.OpenTimelineDiff() },
 		},
 		{
-			ID: "life_review", Category: pick("Time", "Ветка"),
-			Title:    pick("Open Life Review & Markdown Dossier", "Открыть Итоги жизни (Markdown)"),
+			ID: "life_review", Category: pick("Life", "Жизнь"),
+			Title:    pick("Open Full Life Dossier", "Открыть полное досье жизни"),
 			Keywords: "life review dossier markdown export итоги жизни досье экспорт",
 			Shortcut: "[E]",
 			Action: func(mod *Model) {
@@ -204,15 +204,15 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 			},
 		},
 		{
-			ID: "toggle_lang", Category: pick("UI", "Вид"),
-			Title:    pick("Switch Display Language (EN <-> RU)", "Переключить язык (RU <-> EN)"),
+			ID: "toggle_lang", Category: pick("View", "Вид"),
+			Title:    pick("Switch Language (EN <-> RU)", "Переключить язык (RU <-> EN)"),
 			Keywords: "language locale english russian язык локаль русский английский",
 			Shortcut: "[L]",
 			Action:   func(mod *Model) { mod.ToggleLang() },
 		},
 		{
-			ID: "open_help", Category: pick("UI", "Вид"),
-			Title:    pick("Open Controls & Simulation Help", "Открыть справку и управление"),
+			ID: "open_help", Category: pick("View", "Вид"),
+			Title:    pick("Open Controls & Help", "Открыть справку и управление"),
 			Keywords: "help controls hotkeys keys справка помощь клавиши",
 			Shortcut: "[?]",
 			Action:   func(mod *Model) { mod.ShowHelp = true },
@@ -528,12 +528,12 @@ func (m *Model) handlePaletteKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) defaultSeedCapital() kernel.Amount {
-	seedCap := kernel.Amount(3_000_000)
+	seedCap := kernel.Amount(1_000_000)
 	if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil {
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
 			if cityEnt := m.Engine.State.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
 				if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, m.Engine.Components, modern.CompCity); hasCi && ci.MedianFormalWage > 0 {
-					seedCap = ci.MedianFormalWage * 6
+					seedCap = ci.MedianFormalWage * 2
 				}
 			}
 		}

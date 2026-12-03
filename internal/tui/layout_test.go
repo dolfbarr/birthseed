@@ -69,46 +69,56 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 				}
 			}
 
-			// Switch to Custom Sandbox on Launch Fork, pick city #2, start character.
+			// Switch to Sandbox on Launch Screen, pick city #2, start character (starts at Age 0 with Playing=true!).
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			m.Update(tea.KeyMsg{Type: tea.KeyTab})
 			m.Update(tea.KeyMsg{Type: tea.KeyDown})
 			m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-			if m.ShowLaunchFork || m.Engine.State.ActiveActorID == 0 {
-				t.Fatal("expected Launch Fork Enter to spawn character and enter Desk")
+			if m.ShowLaunchFork || m.Engine.State.ActiveActorID == 0 || !m.Playing {
+				t.Fatalf("expected Launch Enter to spawn character with auto-play active: show=%v actor=%d playing=%v", m.ShowLaunchFork, m.Engine.State.ActiveActorID, m.Playing)
 			}
 
-			// Advance one turn so Opportunities, Chronicle, Sparklines, and Last-Turn Delta Strip populate.
-			m.Update(tea.KeyMsg{Type: tea.KeySpace})
+			// Step one month manually via '.' so LastDelta & Chronicle populate, and check Age-0 minor lock on View 2!
+			m.Update(keyRune('.'))
 			if !m.LastDelta.HasData {
-				t.Fatal("expected LastDelta populated after Space advance")
+				t.Fatal("expected LastDelta populated after '.' step")
 			}
+			m.Update(keyRune('2'))
+			assertFrameGeometry(t, "minor_lock/"+lang, m.View(), 120, 36)
 
-			// 2. Render all 6 tabs across Wide (120x36), Mid (100x30), and Compact (80x24) viewports,
-			// with and without the cross-tab [i] Inspect Drawer!
+			// Advance character to Age 18 for full adult tabs verification.
+			actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID)
+			pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson)
+			pc.AgeYears = 20
+			pc.BirthTick = -240
+			_ = kernel.SetComponent(actor, m.Engine.Components, modern.CompPerson, pc)
+			m.StepOneMonth()
+
+			// 2. Render all 6 logical views across Wide (120x36), Mid (100x30), and Compact (80x24) viewports!
+			tabsToCheck := []tui.Tab{tui.TabDesk, tui.TabMarkets, tui.TabCareer, tui.TabBusiness, tui.TabSocial, tui.TabWorld}
 			for _, vp := range viewports[:3] {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
-				for tabIdx, tabKey := range []rune{'1', '2', '3', '4', '5', '6'} {
-					m.Update(keyRune(tabKey))
+				for tabIdx, tab := range tabsToCheck {
+					m.ActiveTab = tab
 					frame := m.View()
-					assertFrameGeometry(t, "tab/"+lang+"/"+vp.name+"/"+string(tabKey), frame, vp.w, vp.h)
+					assertFrameGeometry(t, "tab/"+lang+"/"+vp.name, frame, vp.w, vp.h)
 					if tabIdx == 1 && !ascii {
 						plain := ansi.Strip(frame)
 						if !strings.ContainsAny(plain, "▁▂▃▄▅▆▇█") {
-							t.Fatalf("expected sparkline bars on Markets tab (%s %s):\n%s", lang, vp.name, plain)
+							t.Fatalf("expected sparkline bars on Markets view (%s %s):\n%s", lang, vp.name, plain)
 						}
 					}
 				}
 			}
-			// Toggle Inspect Drawer via Cyrillic 'ш' -> 'i' across all 6 tabs in Wide & Compact modes!
+			// Toggle Inspect Drawer via Cyrillic 'ш' -> 'i' across all 6 views in Wide & Compact modes!
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			m.Update(keyRune('ш'))
 			if !m.ShowDrawer {
 				t.Fatal("expected Cyrillic 'ш' to open Inspect Drawer")
 			}
-			for _, tabKey := range []rune{'1', '2', '3', '4', '5', '6'} {
-				m.Update(keyRune(tabKey))
-				assertFrameGeometry(t, "drawer_wide/"+lang+"/"+string(tabKey), m.View(), 120, 36)
+			for _, tab := range tabsToCheck {
+				m.ActiveTab = tab
+				assertFrameGeometry(t, "drawer_wide/"+lang, m.View(), 120, 36)
 			}
 			m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 			assertFrameGeometry(t, "drawer_compact/"+lang, m.View(), 80, 24)
@@ -126,8 +136,8 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 				t.Fatal("expected Esc to close Help overlay")
 			}
 
-			// 4. Stochastic Action Preview modal (Tab 3 Career -> Apply Job) -> Confirm [Enter].
-			m.Update(keyRune('3'))
+			// 4. Stochastic Action Preview modal (Career -> Apply Job) -> Esc.
+			m.ActiveTab = tui.TabCareer
 			m.Update(tea.KeyMsg{Type: tea.KeyDown})
 			m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			if m.ActivePreview == nil {
@@ -137,7 +147,7 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 			// 5. PendingInterrupt Lock + Interrupt Modal resolution.
-			m.Update(keyRune('1'))
+			m.ActiveTab = tui.TabDesk
 			m.Engine.State.EnqueueInterrupt(kernel.PendingInterrupt{
 				ID:         "test_intr",
 				StoryletID: "burnout_warning",
@@ -149,13 +159,13 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 					{ID: "clinic_retreat", Label: kernel.NewTextRef("modern.story.burnout.choice_clinic", nil)},
 				},
 			})
-			// Desk must show locked banner when interrupt is pending.
+			// Life view must show locked banner when interrupt is pending.
 			deskLocked := m.View()
 			assertFrameGeometry(t, "desk_locked/"+lang, deskLocked, m.Width, m.Height)
 			tickBefore := m.Engine.State.Clock.Tick
-			// Pressing Space must open Interrupt modal rather than advancing tick!
+			// Pressing Space must open Interrupt modal rather than resuming play!
 			m.Update(tea.KeyMsg{Type: tea.KeySpace})
-			if m.Engine.State.Clock.Tick != tickBefore || !m.ShowInterrupt {
+			if m.Engine.State.Clock.Tick != tickBefore || !m.ShowInterrupt || m.Playing {
 				t.Fatal("Space did not lock advance and open PendingInterrupt modal")
 			}
 			assertFrameGeometry(t, "interrupt_modal/"+lang, m.View(), m.Width, m.Height)
@@ -203,15 +213,15 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 		t.Fatal("expected Cyrillic 'а' to cycle focus")
 	}
 
-	// Markets tab: Cyrillic 'и' -> 'b' opens Buy Asset preview, confirm with Enter!
-	m.Update(keyRune('2'))
+	// Markets view: Cyrillic 'и' -> 'b' opens Buy Asset preview, confirm with Enter!
+	m.ActiveTab = tui.TabMarkets
 	m.Update(keyRune('и'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdBuyAsset {
 		t.Fatalf("expected Cyrillic 'и' to open buy_asset preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
-	// Markets tab: Cyrillic 'ы' -> 's' opens Sell Asset preview, confirm with Enter; 'щ' -> 'o' opens Buy Bond preview.
+	// Markets view: Cyrillic 'ы' -> 's' opens Sell Asset preview, confirm with Enter; 'щ' -> 'o' opens Buy Bond preview.
 	m.Update(keyRune('ы'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSellAsset {
 		t.Fatalf("expected Cyrillic 'ы' to open sell_asset preview, got %+v", m.ActivePreview)
@@ -223,18 +233,18 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
-	// Career tab: Cyrillic 'ы' -> 's' lifestyle, 'и' -> 'b' buy item.
-	m.Update(keyRune('3'))
+	// Career view: Cyrillic 'ы' -> 's' lifestyle, 'и' -> 'b' buy item.
+	m.ActiveTab = tui.TabCareer
 	m.Update(keyRune('ы'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('и'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
-	// Tab 4 Business: launch venture [N], toggle GM [G], corp debt [T], exit [X] via Action Preview.
+	// Business view: launch venture via Enter (fixed!), toggle GM [G], corp debt [T], exit [X] via Action Preview.
 	m.Update(keyRune('4'))
-	m.Update(keyRune('n'))
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdStartBusiness {
-		t.Fatalf("expected [N] on Business tab to open start_business preview, got %+v", m.ActivePreview)
+		t.Fatalf("expected [Enter] on Business view to open start_business preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('i'))
@@ -247,11 +257,11 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	m.Update(keyRune('x'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
-	// Tab 5 Social: deepen bond [G], gift [V], marry [M], switch actor [W] previews.
+	// People view: deepen bond [G], gift [V], marry [M], switch actor [W] previews.
 	m.Update(keyRune('5'))
 	m.Update(keyRune('g'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSocialAction {
-		t.Fatalf("expected [G] on Social tab to open social_action preview, got %+v", m.ActivePreview)
+		t.Fatalf("expected [G] on People view to open social_action preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('v'))
@@ -262,15 +272,15 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	m.Update(keyRune('w'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
-	// Tab 6 World: Cyrillic 'л' -> 'k' forks timeline, Tab switches branch, 'к' -> 'r' opens relocate preview.
+	// World view: Cyrillic 'л' -> 'k' forks timeline (Sandbox), 'и' -> 'b' switches branch, 'к' -> 'r' opens relocate preview.
 	m.Update(keyRune('6'))
 	m.Update(keyRune('л'))
 	if len(m.Timelines) != 2 || m.ActiveTimelineID != "fork-1" {
 		t.Fatalf("expected Cyrillic 'л' to fork timeline, got %+v active=%s", m.Timelines, m.ActiveTimelineID)
 	}
-	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	m.Update(keyRune('b'))
 	if m.ActiveTimelineID != "main" {
-		t.Fatalf("expected Tab to switch back to main, got %s", m.ActiveTimelineID)
+		t.Fatalf("expected [B] to switch back to main, got %s", m.ActiveTimelineID)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(keyRune('к'))
@@ -331,7 +341,7 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	}
 
 	// Advance main 1 quarter, fork fork-1, diverge with different actions & ticks!
-	m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	m.AdvanceTurn()
 	m.Update(keyRune('6'))
 	m.Update(keyRune('k')) // creates fork-1 at t=3
 	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 3_000_000})
@@ -339,9 +349,9 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	m.AdvanceTurn() // fork-1 -> t=6
 	m.AdvanceTurn() // fork-1 -> t=9
 
-	// Switch back to main, buy laptop, advance to t=6 so main=t6 and fork-1=t9.
+	// Switch back to main via [B], buy laptop, advance to t=6 so main=t6 and fork-1=t9.
 	m.Update(keyRune('6'))
-	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	m.Update(keyRune('b'))
 	rawItem, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawItem})
 	m.AdvanceTurn() // main -> t=6
@@ -555,5 +565,175 @@ func TestGlobalSimLODSearchAndV02Features(t *testing.T) {
 		if got := m.FilterPaletteItems(q); len(got) == 0 {
 			t.Fatalf("expected v0.2 palette matches for %q", q)
 		}
+	}
+}
+
+func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *testing.T) {
+	t.Parallel()
+
+	// 1. Sandbox-only timeline forking: Random Birth mode MUST reject ForkTimeline & OpenTimelineDiff cleanly.
+	randEng, err := sim.NewPlayableModernEngine(303, kernel.CadenceMonthly, sim.DefaultLaunchOptions())
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine random: %v", err)
+	}
+	rm := tui.NewModel(randEng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	rm.ForkTimeline()
+	if len(rm.Timelines) != 1 || !strings.Contains(strings.ToLower(rm.StatusMsg), "sandbox") {
+		t.Fatalf("expected Random Birth mode to block ForkTimeline, timelines=%d msg=%q", len(rm.Timelines), rm.StatusMsg)
+	}
+	rm.OpenTimelineDiff()
+	if rm.ShowDiff {
+		t.Fatal("expected Random Birth mode to block OpenTimelineDiff")
+	}
+
+	// 2. Full adult Sandbox run: test Auto-Tick Play/Pause, Speed, Mouse Clicks/Wheel, Multi-Choice Opportunity Modal,
+	// Visual Life Journal Progress Graph, Human-Readable Labels (no cryptic acronyms), and Death/Succession End Screen!
+	eng, err := sim.NewPlayableModernEngine(404, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         22,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     20_000_000,
+		StartingEducation:   72,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine sandbox: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+
+	// Play / Pause [Space], Speed [+] / [-], and simulated auto-tick playback.
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	if !m.Playing || cmd == nil {
+		t.Fatalf("expected Space to start live playback, playing=%v cmd=%v", m.Playing, cmd)
+	}
+	m.Update(keyRune('+'))
+	if m.SpeedIdx != 1 {
+		t.Fatalf("expected '+' to increase SpeedIdx to 1, got %d", m.SpeedIdx)
+	}
+	m.Update(keyRune('-'))
+	if m.SpeedIdx != 0 {
+		t.Fatalf("expected '-' to decrease SpeedIdx to 0, got %d", m.SpeedIdx)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	if m.Playing {
+		t.Fatal("expected second Space to pause playback")
+	}
+
+	// Advance 12 months so JournalHistory & Opportunities populate cleanly.
+	for i := 0; i < 12; i++ {
+		for len(eng.State.PendingInterrupts) > 0 {
+			intr := eng.State.PendingInterrupts[0]
+			r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+		}
+		m.ShowInterrupt = false
+		m.StepOneMonth()
+	}
+
+	// Render Life View and click the Language toggle [EN] in top-right (X=118, Y=0) via mouse!
+	lifeFrameEN := m.View()
+	assertFrameGeometry(t, "life_en_120x36", lifeFrameEN, 120, 36)
+	m.Update(tea.MouseMsg{X: 118, Y: 0, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	if m.Lang != "ru" {
+		t.Fatalf("expected mouse click on [EN] button to switch to ru, got %q", m.Lang)
+	}
+	// Click back to EN and test mouse wheel scroll.
+	_ = m.View()
+	m.Update(tea.MouseMsg{X: 118, Y: 0, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+	m.Update(tea.MouseMsg{X: 80, Y: 10, Button: tea.MouseButtonWheelDown})
+	m.Update(tea.MouseMsg{X: 80, Y: 10, Button: tea.MouseButtonWheelUp})
+
+	// Multi-Choice Opportunity Modal: ensure an opportunity exists, open via Enter, test 120x36 & 80x24, choose option 2 ("light")!
+	ws := eng.State
+	actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(ws.ActiveActorID), eng.Components, modern.CompPerson)
+	ws.Opportunities = []kernel.Opportunity{{
+		ID:        "test_opp_modal",
+		Kind:      "cultural_exchange",
+		Title:     kernel.NewTextRef("modern.opp.cultural_exchange.title", map[string]kernel.ParamValue{"City": kernel.EntityParam(actorPC.ResidenceCityID)}),
+		Detail:    kernel.NewTextRef("modern.opp.cultural_exchange.detail", map[string]kernel.ParamValue{"City": kernel.EntityParam(actorPC.ResidenceCityID)}),
+		TargetID:  actorPC.ResidenceCityID,
+		Resource:  "eur",
+		Price:     100_000,
+		ExpiresAt: ws.Clock.Tick + 4,
+	}}
+	m.ActiveTab = tui.TabDesk
+	m.DeskCursor = 0
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ActiveOppID != "test_opp_modal" {
+		t.Fatalf("expected Enter on opportunity to open multi-choice modal, got ActiveOppID=%q", m.ActiveOppID)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		assertFrameGeometry(t, "opp_modal/"+lang, m.View(), 120, 36)
+	}
+	m.Lang = "en"
+	m.Update(keyRune('2')) // choose option 2 ("light")
+	if m.ActiveOppID != "" || len(ws.Opportunities) != 0 {
+		t.Fatalf("expected option 2 to execute and close opportunity modal, active=%q rem=%d", m.ActiveOppID, len(ws.Opportunities))
+	}
+
+	// Visual Life Journal Progress Graph [J]: open, scrub periods, test EN/RU & 120x36/80x24, close!
+	m.Update(keyRune('j'))
+	if !m.ShowJournalGraph {
+		t.Fatal("expected [J] to open Life Journal Progress Graph")
+	}
+	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+		m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			assertFrameGeometry(t, "journal_graph/"+lang, m.View(), vp[0], vp[1])
+		}
+	}
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Update(tea.KeyMsg{Type: tea.KeyLeft})
+	m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.Update(tea.MouseMsg{X: 40, Y: 14, Button: tea.MouseButtonWheelDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowJournalGraph {
+		t.Fatal("expected Esc to close Progress Graph")
+	}
+
+	// Human-readability gate: zero cryptic acronyms or untranslated raw IDs across rendered views!
+	banned := []string{"BW ", "NetW", "Edu>=", "CapC", "direct_offer", "risk_taker", "Peer #", "Contact #", "T:"}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, tab := range []tui.Tab{tui.TabDesk, tui.TabCareer, tui.TabBusiness, tui.TabMarkets, tui.TabSocial, tui.TabWorld} {
+			m.ActiveTab = tab
+			plain := ansi.Strip(m.View())
+			for _, bad := range banned {
+				if strings.Contains(plain, bad) {
+					t.Fatalf("cryptic acronym/raw ID %q leaked into %s tab %d:\n%s", bad, lang, tab, plain)
+				}
+			}
+		}
+	}
+
+	// End-of-Life & Succession Screen: kill active actor -> automatic End Screen -> Enter continues as eligible adult heir!
+	origID := ws.ActiveActorID
+	ws.Entities.Get(origID).Alive = false
+	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+		m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			frame := m.View()
+			assertFrameGeometry(t, "end_screen/"+lang, frame, vp[0], vp[1])
+		}
+	}
+	if !m.ShowEndScreen || m.Playing {
+		t.Fatalf("expected automatic End-of-Life screen on death, show=%v playing=%v", m.ShowEndScreen, m.Playing)
+	}
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Lang = "en"
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowEndScreen || ws.ActiveActorID == origID {
+		t.Fatalf("expected Enter on End Screen to pass dynasty to eligible adult heir, show=%v actor=%d", m.ShowEndScreen, ws.ActiveActorID)
+	}
+
+	// Trigger End Screen again and press [N] to Start a New Life -> resets cleanly to Launch Screen!
+	m.ShowEndScreen = true
+	m.Update(keyRune('n'))
+	if !m.ShowLaunchFork || m.ShowEndScreen {
+		t.Fatalf("expected [N] on End Screen to return to Launch Screen, launch=%v end=%v", m.ShowLaunchFork, m.ShowEndScreen)
 	}
 }

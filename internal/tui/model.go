@@ -14,7 +14,7 @@ import (
 	"worldline/internal/sim/wire"
 )
 
-// Tab enumerates the 6 primary TUI views.
+// Tab enumerates logical views (rendered as 3 simplified top-level tabs: Life, Career & Money, People & World).
 type Tab int
 
 const (
@@ -26,8 +26,25 @@ const (
 	TabWorld
 )
 
-// ViewportTier classifies terminal geometry across the 3-tier responsive reflow spec:
-// TierTooSmall (<80x24), TierCompact (80x24..99x29 single-column stacked), TierWide (>=100x30 2-col + side drawer).
+type topView int
+
+const (
+	viewLife topView = iota
+	viewCareerMoney
+	viewPeopleWorld
+)
+
+const (
+	moneySubJobs     = 0
+	moneySubBusiness = 1
+	moneySubMarkets  = 2
+
+	worldSubPeople = 0
+	worldSubWorld  = 1
+)
+
+// ViewportTier classifies terminal geometry across responsive tiers:
+// TierTooSmall (<80x24), TierCompact (80x24..99x29 single-column stacked), TierWide (>=100x30 2-col).
 type ViewportTier int
 
 const (
@@ -43,7 +60,15 @@ const (
 	CompactBreakpointH = 30
 )
 
-// TimelineBranch stores in-memory branch metadata + snapshot history for instant TUI timeline forking/switching/diffing.
+var speedIntervals = []time.Duration{
+	900 * time.Millisecond, // 1x
+	420 * time.Millisecond, // 2x
+	160 * time.Millisecond, // 4x
+}
+
+var speedLabels = []string{"1x", "2x", "4x"}
+
+// TimelineBranch stores in-memory branch metadata + snapshot history for Sandbox timeline forking/switching/diffing.
 type TimelineBranch struct {
 	ID       string
 	Name     string
@@ -69,8 +94,13 @@ type previewDebounceMsg struct {
 	seq uint64
 }
 
-// Model is the Bubble Tea TUI model adhering to the strict Input Dispatch Stack:
-// Modal > Fullscreen Gate > PendingInterrupt Lock > Overlay > Focused Pane > Global Nav.
+type autoTickMsg struct {
+	seq uint64
+}
+
+// Model is the Bubble Tea TUI model adhering to a clean Input Dispatch Stack
+// with automatic time progression, mouse hit-boxes, multi-choice opportunity dialogs,
+// visual life journal progress graph, and automatic end-of-life succession screen.
 type Model struct {
 	Engine *sim.Engine
 	Theme  Theme
@@ -83,16 +113,27 @@ type Model struct {
 	LaunchMode       string
 	LaunchCityCursor int
 
+	// Live simulation playback state.
+	Playing     bool
+	SpeedIdx    int
+	AutoTickSeq uint64
+
+	// Simplified 3-view navigation state (with sub-tabs for Career & Money and People & World).
 	ActiveTab       Tab
+	MoneySubTab     int
+	WorldSubTab     int
 	DeskCursor      int
+	JournalScroll   int
 	MarketCursor    int
 	BondCursor      int
 	CareerCursor    int
 	BizCursor       int
 	BizSectorCursor int
+	BizFocusLaunch  bool
 	SocialCursor    int
 	CityCursor      int
 
+	// Modals & Overlays.
 	ShowHelp           bool
 	ShowDrawer         bool
 	ShowPalette        bool
@@ -103,6 +144,13 @@ type Model struct {
 	GlobalSearchCursor int
 	ShowInterrupt      bool
 	InterruptCursor    int
+	ActiveOppID        string
+	OppChoiceCursor    int
+	ShowJournalGraph   bool
+	GraphCursor        int
+	GraphEventScroll   int
+	ShowEndScreen      bool
+	EndHeirCursor      int
 	ShowDiff           bool
 	DiffLatestHeads    bool
 	DiffBranchA        string
@@ -119,6 +167,8 @@ type Model struct {
 	Quitting         bool
 	Timelines        []TimelineBranch
 	ActiveTimelineID string
+
+	hits []clickRegion
 }
 
 // NewModel builds a TUI Model bound to an existing sim.Engine.
@@ -163,23 +213,43 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 	return m
 }
 
-func (m *Model) Init() tea.Cmd { return nil }
+func (m *Model) Init() tea.Cmd {
+	if m.Playing {
+		return m.scheduleAutoTick()
+	}
+	return nil
+}
 
-// Update processes resize, debounced preview evaluation, and normalized keyboard input.
+// Update processes resize, live auto-tick playback, debounced previews, mouse clicks/scrolls, and keyboard input.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
 		return m, nil
+	case autoTickMsg:
+		if msg.seq != m.AutoTickSeq || !m.Playing {
+			return m, nil
+		}
+		if m.isModalBlockingClock() {
+			m.Playing = false
+			return m, nil
+		}
+		m.StepOneMonth()
+		if !m.Playing || m.isModalBlockingClock() {
+			m.Playing = false
+			return m, nil
+		}
+		return m, m.scheduleAutoTick()
 	case previewDebounceMsg:
 		if msg.seq == m.PreviewSeq && m.PendingCmd != nil {
 			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
 			m.ActivePreview = &prev
 		}
 		return m, nil
+	case tea.MouseMsg:
+		return m.handleMouse(msg)
 	case tea.KeyMsg:
-		// Layer 1 TextInput traps: Command Palette & Global City Search capture raw Unicode/Cyrillic runes first.
 		if m.ShowPalette {
 			return m.handlePaletteKey(msg)
 		}
@@ -189,6 +259,63 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleKey(NormalizeKey(msg))
 	}
 	return m, nil
+}
+
+func (m *Model) isModalBlockingClock() bool {
+	if m.ShowLaunchFork || m.ShowHelp || m.ShowPalette || m.ShowGlobalSearch ||
+		m.ShowInterrupt || m.ActiveOppID != "" || m.ShowJournalGraph ||
+		m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
+		m.ActivePreview != nil || m.PendingCmd != nil {
+		return true
+	}
+	if m.Engine != nil && m.Engine.State != nil {
+		if len(m.Engine.State.PendingInterrupts) > 0 {
+			return true
+		}
+		if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil && !actor.Alive {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Model) scheduleAutoTick() tea.Cmd {
+	m.AutoTickSeq++
+	seq := m.AutoTickSeq
+	idx := clampInt(m.SpeedIdx, 0, len(speedIntervals)-1)
+	return tea.Tick(speedIntervals[idx], func(_ time.Time) tea.Msg {
+		return autoTickMsg{seq: seq}
+	})
+}
+
+// TogglePlay pauses or resumes live automatic time progression.
+func (m *Model) TogglePlay() tea.Cmd {
+	if len(m.Engine.State.PendingInterrupts) > 0 {
+		m.Playing = false
+		m.ShowInterrupt = true
+		m.InterruptCursor = 0
+		return nil
+	}
+	if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil && !actor.Alive {
+		m.Playing = false
+		m.ShowEndScreen = true
+		return nil
+	}
+	m.Playing = !m.Playing
+	if m.Playing {
+		return m.scheduleAutoTick()
+	}
+	m.AutoTickSeq++
+	return nil
+}
+
+// SetSpeed changes playback speed (0=1x, 1=2x, 2=4x) and reschedules timer if playing.
+func (m *Model) SetSpeed(idx int) tea.Cmd {
+	m.SpeedIdx = clampInt(idx, 0, len(speedIntervals)-1)
+	if m.Playing {
+		return m.scheduleAutoTick()
+	}
+	return nil
 }
 
 // ViewportTier returns the responsive layout tier for the current Width x Height.
@@ -202,22 +329,84 @@ func (m *Model) ViewportTier() ViewportTier {
 	return TierWide
 }
 
-// handleKey implements the strict 6-layer Input Dispatch Stack.
+func (m *Model) normalizedView() topView {
+	switch m.ActiveTab {
+	case TabDesk:
+		return viewLife
+	case TabCareer:
+		m.MoneySubTab = moneySubJobs
+		return viewCareerMoney
+	case TabBusiness:
+		m.MoneySubTab = moneySubBusiness
+		return viewCareerMoney
+	case TabMarkets:
+		m.MoneySubTab = moneySubMarkets
+		return viewCareerMoney
+	case TabSocial:
+		m.WorldSubTab = worldSubPeople
+		return viewPeopleWorld
+	case TabWorld:
+		m.WorldSubTab = worldSubWorld
+		return viewPeopleWorld
+	default:
+		return viewLife
+	}
+}
+
+func (m *Model) switchTopView(v topView) {
+	switch v {
+	case viewLife:
+		m.ActiveTab = TabDesk
+	case viewCareerMoney:
+		switch m.MoneySubTab {
+		case moneySubBusiness:
+			m.ActiveTab = TabBusiness
+		case moneySubMarkets:
+			m.ActiveTab = TabMarkets
+		default:
+			m.ActiveTab = TabCareer
+		}
+	case viewPeopleWorld:
+		if m.WorldSubTab == worldSubWorld {
+			m.ActiveTab = TabWorld
+		} else {
+			m.ActiveTab = TabSocial
+		}
+	}
+}
+
+// IsSandboxMode returns true only when the active character was started in Sandbox (Custom Birth) mode.
+func (m *Model) IsSandboxMode() bool {
+	if m.Engine == nil || m.Engine.State == nil {
+		return false
+	}
+	actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID)
+	if actor == nil {
+		return m.LaunchMode == modern.LaunchModeCustomBirth
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson)
+	return ok && pc.Mode == modern.LaunchModeCustomBirth
+}
+
+// handleKey implements the Input Dispatch Stack.
 func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if key == "ctrl+c" {
 		m.Quitting = true
 		return m, tea.Quit
 	}
 
-	// Layer 1: Active Modals (Action Preview / Pending Interrupt choice dialog).
+	// Layer 1: Active Modals.
 	if m.ActivePreview != nil || m.PendingCmd != nil {
 		return m.handlePreviewModalKey(key)
+	}
+	if m.ActiveOppID != "" {
+		return m.handleOppModalKey(key)
 	}
 	if m.ShowInterrupt && len(m.Engine.State.PendingInterrupts) > 0 {
 		return m.handleInterruptModalKey(key)
 	}
 
-	// Layer 2: Fullscreen Gates (TooSmall <80x24 guard / Coming-of-Age Launch Fork).
+	// Layer 2: Fullscreen Gates (TooSmall / Launch Screen / End-of-Life & Succession Screen).
 	if m.ViewportTier() == TierTooSmall {
 		if key == "q" {
 			m.Quitting = true
@@ -228,8 +417,19 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if m.ShowLaunchFork {
 		return m.handleLaunchForkKey(key)
 	}
+	if m.ShowLifeReview {
+		return m.handleLifeReviewModalKey(key)
+	}
+	if m.ShowJournalGraph {
+		return m.handleJournalGraphKey(key)
+	}
+	if m.ShowEndScreen || m.isActorDeceased() {
+		m.ShowEndScreen = true
+		m.Playing = false
+		return m.handleEndScreenKey(key)
+	}
 
-	// Layer 3: Overlays ([?] / F1 Help, [D] Timeline Diff, [E] Life Review, Compact [i] Drawer).
+	// Layer 3: Overlays.
 	if m.ShowHelp {
 		if key == "?" || key == "f1" || key == "esc" || key == "enter" {
 			m.ShowHelp = false
@@ -238,9 +438,6 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowDiff {
 		return m.handleDiffModalKey(key)
-	}
-	if m.ShowLifeReview {
-		return m.handleLifeReviewModalKey(key)
 	}
 	if m.ShowDrawer && m.ViewportTier() == TierCompact {
 		switch key {
@@ -252,16 +449,21 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	// Global help / inspect / language / quit shortcuts.
+	// Global shortcuts.
 	switch key {
 	case "q":
 		m.Quitting = true
 		return m, tea.Quit
 	case "?", "f1":
+		m.Playing = false
 		m.ShowHelp = true
 		return m, nil
 	case "/", "ctrl+p", "ctrl+k":
+		m.Playing = false
 		m.OpenPalette()
+		return m, nil
+	case "j":
+		m.OpenJournalGraph()
 		return m, nil
 	case "i":
 		m.ShowDrawer = !m.ShowDrawer
@@ -276,35 +478,37 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "!":
 		if len(m.Engine.State.PendingInterrupts) > 0 {
+			m.Playing = false
 			m.ShowInterrupt = true
 			m.InterruptCursor = 0
 		}
 		return m, nil
+	case "+", "=":
+		return m, m.SetSpeed(m.SpeedIdx + 1)
+	case "-", "_":
+		return m, m.SetSpeed(m.SpeedIdx - 1)
+	case ".":
+		m.Playing = false
+		m.StepOneMonth()
+		return m, nil
 	}
 
-	// Layer 4: PendingInterrupt Lock — Space opens the blocking FIFO interrupt instead of advancing,
-	// and Desk Opportunities cannot be accepted until resolved!
+	// Space: Play/Pause live clock (or open PendingInterrupt modal if blocked).
 	hasIntr := len(m.Engine.State.PendingInterrupts) > 0
 	if key == "space" {
-		if hasIntr {
-			m.ShowInterrupt = true
-			m.InterruptCursor = 0
-			return m, nil
-		}
-		m.AdvanceTurn()
-		return m, nil
+		return m, m.TogglePlay()
 	}
 
-	// Global Navigation (Tabs 1-6, Cadence, Focus).
+	// Top-level 3-view navigation (plus 4/5/6 compatibility shortcuts).
 	switch key {
 	case "1":
 		m.ActiveTab = TabDesk
 		return m, nil
 	case "2":
-		m.ActiveTab = TabMarkets
+		m.switchTopView(viewCareerMoney)
 		return m, nil
 	case "3":
-		m.ActiveTab = TabCareer
+		m.switchTopView(viewPeopleWorld)
 		return m, nil
 	case "4":
 		m.ActiveTab = TabBusiness
@@ -327,6 +531,96 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	return m.handlePaneKey(key, hasIntr)
 }
 
+func (m *Model) isActorDeceased() bool {
+	if m.Engine == nil || m.Engine.State == nil || m.Engine.State.ActiveActorID == 0 {
+		return false
+	}
+	actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID)
+	return actor != nil && !actor.Alive
+}
+
+// OpenOpportunityModal opens the multi-choice Opportunity decision dialog for oppID.
+func (m *Model) OpenOpportunityModal(oppID string) {
+	m.Playing = false
+	m.ActiveOppID = oppID
+	m.OppChoiceCursor = 0
+}
+
+func (m *Model) handleOppModalKey(key string) (tea.Model, tea.Cmd) {
+	desk := m.Engine.QueryDesk(m.Lang, 4)
+	var active *sim.OpportunityRow
+	for i := range desk.Opportunities {
+		if desk.Opportunities[i].ID == m.ActiveOppID {
+			active = &desk.Opportunities[i]
+			break
+		}
+	}
+	if active == nil {
+		m.ActiveOppID = ""
+		return m, nil
+	}
+	n := len(active.Choices)
+	switch key {
+	case "esc", "q":
+		m.ActiveOppID = ""
+		m.OppChoiceCursor = 0
+	case "up":
+		if m.OppChoiceCursor > 0 {
+			m.OppChoiceCursor--
+		}
+	case "down":
+		if m.OppChoiceCursor+1 < n {
+			m.OppChoiceCursor++
+		}
+	case "1":
+		m.OppChoiceCursor = 0
+		m.executeOppChoice(active)
+	case "2":
+		if n > 1 {
+			m.OppChoiceCursor = 1
+			m.executeOppChoice(active)
+		}
+	case "3":
+		if n > 2 {
+			m.OppChoiceCursor = 2
+			m.executeOppChoice(active)
+		}
+	case "enter":
+		m.executeOppChoice(active)
+	case "p":
+		raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: active.ID})
+		if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw}); err != nil {
+			m.StatusMsg = err.Error()
+		} else {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Opportunity pinned.", "Возможность закреплена.")
+		}
+	case "l":
+		m.ToggleLang()
+	}
+	return m, nil
+}
+
+func (m *Model) executeOppChoice(active *sim.OpportunityRow) {
+	if active == nil || len(active.Choices) == 0 {
+		m.ActiveOppID = ""
+		return
+	}
+	idx := clampInt(m.OppChoiceCursor, 0, len(active.Choices)-1)
+	choice := active.Choices[idx]
+	raw, _ := sim.MarshalPayload(sim.OpportunityPayload{
+		OpportunityID: active.ID,
+		ChoiceID:      choice.ID,
+	})
+	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: raw}); err != nil {
+		m.StatusMsg = err.Error()
+		return
+	}
+	m.ActiveOppID = ""
+	m.OppChoiceCursor = 0
+	m.StatusMsg = choice.Label
+	m.syncActiveTimelineHead()
+}
+
 func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "esc", "q":
@@ -334,23 +628,7 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 		m.ActivePreview = nil
 		return m, nil
 	case "enter":
-		if m.PendingCmd != nil {
-			// Ensure preview is materialized even if user hit Enter faster than debounce window.
-			if m.ActivePreview == nil {
-				prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
-				m.ActivePreview = &prev
-			}
-			if m.ActivePreview.Valid {
-				if _, err := m.Engine.Apply(*m.PendingCmd); err != nil {
-					m.StatusMsg = err.Error()
-				} else {
-					m.StatusMsg = "OK: " + m.PendingCmd.Type
-					m.syncActiveTimelineHead()
-				}
-			}
-		}
-		m.PendingCmd = nil
-		m.ActivePreview = nil
+		m.confirmPendingPreview()
 		return m, nil
 	case "l":
 		m.ToggleLang()
@@ -362,6 +640,31 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m *Model) confirmPendingPreview() {
+	if m.PendingCmd != nil {
+		if m.ActivePreview == nil {
+			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
+			m.ActivePreview = &prev
+		}
+		if m.ActivePreview.Valid {
+			cmdType := m.PendingCmd.Type
+			if _, err := m.Engine.Apply(*m.PendingCmd); err != nil {
+				m.StatusMsg = err.Error()
+			} else {
+				m.StatusMsg = humanCommandTitle(cmdType, m.Lang == "ru")
+				m.syncActiveTimelineHead()
+				if cmdType == sim.CmdRetire {
+					m.Playing = false
+					m.ShowEndScreen = true
+					m.EndHeirCursor = 0
+				}
+			}
+		}
+	}
+	m.PendingCmd = nil
+	m.ActivePreview = nil
+}
+
 func (m *Model) handleInterruptModalKey(key string) (tea.Model, tea.Cmd) {
 	intr := m.Engine.State.PendingInterrupts[0]
 	n := len(intr.Choices)
@@ -369,31 +672,51 @@ func (m *Model) handleInterruptModalKey(key string) (tea.Model, tea.Cmd) {
 	case "esc":
 		m.ShowInterrupt = false
 		return m, nil
-	case "up", "k":
+	case "up":
 		if m.InterruptCursor > 0 {
 			m.InterruptCursor--
 		}
-	case "down", "j":
+	case "down":
 		if m.InterruptCursor+1 < n {
 			m.InterruptCursor++
 		}
-	case "enter":
-		choiceID := ""
-		if n > 0 && m.InterruptCursor < n {
-			choiceID = intr.Choices[m.InterruptCursor].ID
-		}
-		raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: choiceID})
-		if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}); err != nil {
-			m.StatusMsg = err.Error()
-		} else {
-			m.ShowInterrupt = len(m.Engine.State.PendingInterrupts) > 0
+	case "1":
+		if n > 0 {
 			m.InterruptCursor = 0
-			m.syncActiveTimelineHead()
+			m.resolveActiveInterrupt(intr)
 		}
+	case "2":
+		if n > 1 {
+			m.InterruptCursor = 1
+			m.resolveActiveInterrupt(intr)
+		}
+	case "3":
+		if n > 2 {
+			m.InterruptCursor = 2
+			m.resolveActiveInterrupt(intr)
+		}
+	case "enter":
+		m.resolveActiveInterrupt(intr)
 	case "l":
 		m.ToggleLang()
 	}
 	return m, nil
+}
+
+func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) {
+	n := len(intr.Choices)
+	choiceID := ""
+	if n > 0 && m.InterruptCursor < n {
+		choiceID = intr.Choices[m.InterruptCursor].ID
+	}
+	raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: choiceID})
+	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}); err != nil {
+		m.StatusMsg = err.Error()
+		return
+	}
+	m.ShowInterrupt = len(m.Engine.State.PendingInterrupts) > 0
+	m.InterruptCursor = 0
+	m.syncActiveTimelineHead()
 }
 
 func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
@@ -410,60 +733,73 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 		} else {
 			m.LaunchMode = modern.LaunchModeRandomBirth
 		}
-	case "up", "k":
+	case "up":
 		if m.LaunchCityCursor > 0 {
 			m.LaunchCityCursor--
 		}
-	case "down", "j":
+	case "down":
 		if m.LaunchCityCursor+1 < len(world.Cities) {
 			m.LaunchCityCursor++
 		}
 	case "r":
-		m.Seed++
-		if nextEng, err := sim.NewModernEngine(m.Seed, m.Engine.State.Clock.Cadence); err == nil {
-			m.Engine = nextEng
-		}
+		m.rerollLaunchSeed()
 	case "enter":
-		opts := sim.DefaultLaunchOptions()
-		opts.Mode = m.LaunchMode
-		if m.LaunchMode == modern.LaunchModeCustomBirth && m.LaunchCityCursor < len(world.Cities) {
-			ci := world.Cities[m.LaunchCityCursor]
-			opts.CityDefID = ci.DefID
-			opts.CountryISO3 = ci.CountryISO3
-			opts.StartingCashUSD = 5_000_000 // $50,000 custom starter capital
-		}
-		if _, err := m.Engine.SpawnCharacter(opts); err != nil {
-			m.StatusMsg = err.Error()
-		} else {
-			m.ShowLaunchFork = false
-			m.syncActiveTimelineHead()
-		}
+		return m, m.launchCharacterFromFork()
 	}
 	return m, nil
 }
 
+func (m *Model) rerollLaunchSeed() {
+	m.Seed++
+	if nextEng, err := sim.NewModernEngine(m.Seed, m.Engine.State.Clock.Cadence); err == nil {
+		m.Engine = nextEng
+	}
+}
+
+func (m *Model) launchCharacterFromFork() tea.Cmd {
+	world := m.Engine.QueryWorld(m.Lang)
+	opts := sim.DefaultLaunchOptions()
+	opts.Mode = m.LaunchMode
+	if m.LaunchMode == modern.LaunchModeCustomBirth && m.LaunchCityCursor < len(world.Cities) {
+		ci := world.Cities[m.LaunchCityCursor]
+		opts.CityDefID = ci.DefID
+		opts.CountryISO3 = ci.CountryISO3
+	}
+	if _, err := m.Engine.SpawnCharacter(opts); err != nil {
+		m.StatusMsg = err.Error()
+		return nil
+	}
+	m.ShowLaunchFork = false
+	m.ActiveTab = TabDesk
+	m.JournalScroll = 0
+	m.syncActiveTimelineHead()
+	// Start live time progression automatically on new life!
+	m.Playing = true
+	return m.scheduleAutoTick()
+}
+
 func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
-	switch m.ActiveTab {
-	case TabDesk:
+	switch m.normalizedView() {
+	case viewLife:
 		opps := m.Engine.State.Opportunities
 		switch key {
-		case "up", "k":
+		case "up":
 			if m.DeskCursor > 0 {
 				m.DeskCursor--
 			}
-		case "down", "j":
+		case "down":
 			if m.DeskCursor+1 < len(opps) {
 				m.DeskCursor++
 			}
 		case "enter":
 			if hasIntr {
+				m.Playing = false
 				m.ShowInterrupt = true
 				m.InterruptCursor = 0
 				return m, nil
 			}
 			if m.DeskCursor < len(opps) {
-				raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: opps[m.DeskCursor].ID})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: raw})
+				m.OpenOpportunityModal(opps[m.DeskCursor].ID)
 			}
 		case "p":
 			if !hasIntr && m.DeskCursor < len(opps) {
@@ -474,203 +810,264 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			}
 		}
 
-	case TabMarkets:
-		mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
-		switch key {
-		case "up", "k":
-			if m.MarketCursor > 0 {
-				m.MarketCursor--
+	case viewCareerMoney:
+		if key == "tab" {
+			switch m.ActiveTab {
+			case TabCareer:
+				m.ActiveTab = TabBusiness
+			case TabBusiness:
+				m.ActiveTab = TabMarkets
+			default:
+				m.ActiveTab = TabCareer
 			}
-		case "down", "j":
-			if m.MarketCursor+1 < len(mkts.Equities) {
-				m.MarketCursor++
+			return m, nil
+		}
+		if key == "shift+tab" {
+			switch m.ActiveTab {
+			case TabCareer:
+				m.ActiveTab = TabMarkets
+			case TabMarkets:
+				m.ActiveTab = TabBusiness
+			default:
+				m.ActiveTab = TabCareer
 			}
-		case "b":
-			if m.MarketCursor < len(mkts.Equities) {
-				raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
-			}
-		case "s":
-			if m.MarketCursor < len(mkts.Equities) {
-				raw, _ := sim.MarshalPayload(sim.SellAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw})
-			}
-		case "o":
-			if m.BondCursor < len(mkts.Bonds) {
-				raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: mkts.Bonds[m.BondCursor].CountryID, Principal: 100_000})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
-			}
+			return m, nil
+		}
+		switch m.ActiveTab {
+		case TabBusiness:
+			return m.handleBusinessKey(key)
+		case TabMarkets:
+			return m.handleMarketsKey(key)
+		default:
+			return m.handleJobsKey(key)
 		}
 
-	case TabCareer:
-		ch := m.Engine.QueryCharacter(m.Lang)
-		switch key {
-		case "up", "k":
-			if m.CareerCursor > 0 {
-				m.CareerCursor--
+	case viewPeopleWorld:
+		if key == "tab" {
+			if m.ActiveTab == TabSocial {
+				m.ActiveTab = TabWorld
+			} else {
+				m.ActiveTab = TabSocial
 			}
-		case "down", "j":
-			if m.CareerCursor+1 < len(ch.Careers) {
-				m.CareerCursor++
-			}
-		case "enter":
-			if m.CareerCursor < len(ch.Careers) {
-				role := ch.Careers[m.CareerCursor]
-				raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID, RemoteTier: role.RemoteTier})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
-			}
-		case "s":
-			nextTier := nextLifestyle(ch.LifestyleTier)
-			raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextTier})
-			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
-		case "b":
-			raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
-			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
-		case "x":
-			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRetire})
+			return m, nil
 		}
+		if m.ActiveTab == TabWorld {
+			return m.handleWorldKey(key)
+		}
+		return m.handleSocialKey(key)
+	}
+	return m, nil
+}
 
-	case TabBusiness:
-		bizList := m.Engine.QueryBusinesses(m.Lang)
-		sectors := m.Engine.Bundle.SectorList()
-		switch key {
-		case "up", "k":
-			if len(bizList) > 0 && m.BizCursor > 0 {
-				m.BizCursor--
-			} else if len(bizList) == 0 && m.BizSectorCursor > 0 {
-				m.BizSectorCursor--
-			}
-		case "down", "j":
-			if len(bizList) > 0 && m.BizCursor+1 < len(bizList) {
-				m.BizCursor++
-			} else if len(bizList) == 0 && m.BizSectorCursor+1 < len(sectors) {
-				m.BizSectorCursor++
-			}
-		case "left":
+func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
+	ch := m.Engine.QueryCharacter(m.Lang)
+	switch key {
+	case "up":
+		if m.CareerCursor > 0 {
+			m.CareerCursor--
+		}
+	case "down":
+		if m.CareerCursor+1 < len(ch.Careers) {
+			m.CareerCursor++
+		}
+	case "enter":
+		if m.CareerCursor < len(ch.Careers) {
+			role := ch.Careers[m.CareerCursor]
+			raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID, RemoteTier: role.RemoteTier})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
+		}
+	case "s":
+		nextTier := nextLifestyle(ch.LifestyleTier)
+		raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextTier})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
+	case "b":
+		raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
+	case "x":
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRetire})
+	}
+	return m, nil
+}
+
+func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
+	mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+	switch key {
+	case "up":
+		if m.MarketCursor > 0 {
+			m.MarketCursor--
+		}
+	case "down":
+		if m.MarketCursor+1 < len(mkts.Equities) {
+			m.MarketCursor++
+		}
+	case "b", "enter":
+		if m.MarketCursor < len(mkts.Equities) {
+			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
+		}
+	case "s":
+		if m.MarketCursor < len(mkts.Equities) {
+			raw, _ := sim.MarshalPayload(sim.SellAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw})
+		}
+	case "o":
+		if m.BondCursor < len(mkts.Bonds) {
+			raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: mkts.Bonds[m.BondCursor].CountryID, Principal: 100_000})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
+		}
+	}
+	return m, nil
+}
+
+func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
+	bizList := m.Engine.QueryBusinesses(m.Lang)
+	sectors := m.Engine.Bundle.SectorList()
+	if len(bizList) == 0 {
+		m.BizFocusLaunch = true
+	}
+	switch key {
+	case "left":
+		if len(bizList) > 0 {
+			m.BizFocusLaunch = false
+		}
+	case "right":
+		m.BizFocusLaunch = true
+	case "up":
+		if m.BizFocusLaunch {
 			if m.BizSectorCursor > 0 {
 				m.BizSectorCursor--
 			}
-		case "right":
+		} else if m.BizCursor > 0 {
+			m.BizCursor--
+		}
+	case "down":
+		if m.BizFocusLaunch {
 			if m.BizSectorCursor+1 < len(sectors) {
 				m.BizSectorCursor++
 			}
-		case "n":
-			if m.BizSectorCursor < len(sectors) {
-				seedCap := kernel.Amount(3_000_000)
-				if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil {
-					if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
-						if cityEnt := m.Engine.State.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
-							if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, m.Engine.Components, modern.CompCity); hasCi && ci.MedianFormalWage > 0 {
-								seedCap = ci.MedianFormalWage * 6
-							}
-						}
-					}
-				}
-				raw, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: sectors[m.BizSectorCursor].ID, SeedCapital: seedCap})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: raw})
-			}
-		case "g":
-			if m.BizCursor < len(bizList) {
-				bz := bizList[m.BizCursor]
-				raw, _ := sim.MarshalPayload(sim.SetBusinessLeversPayload{
-					BusinessID:     bz.BusinessID,
-					Headcount:      bz.Headcount,
-					PricingLever:   bz.PricingLever,
-					MarketingLever: bz.MarketingLever,
-					ReinvestLever:  bz.ReinvestLever,
-					HasGM:          !bz.HasGM,
-				})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: raw})
-			}
-		case "t":
-			if m.BizCursor < len(bizList) {
-				bz := bizList[m.BizCursor]
-				raw, _ := sim.MarshalPayload(sim.TakeBusinessDebtPayload{BusinessID: bz.BusinessID, Amount: 500_000})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTakeBusinessDebt, Payload: raw})
-			}
-		case "x":
-			if m.BizCursor < len(bizList) {
-				bz := bizList[m.BizCursor]
-				raw, _ := sim.MarshalPayload(sim.ExitBusinessPayload{BusinessID: bz.BusinessID})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdExitBusiness, Payload: raw})
-			}
+		} else if m.BizCursor+1 < len(bizList) {
+			m.BizCursor++
 		}
+	case "enter", "n":
+		if m.BizSectorCursor < len(sectors) {
+			return m, m.previewStartBusiness(sectors[m.BizSectorCursor].ID)
+		}
+	case "g":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			raw, _ := sim.MarshalPayload(sim.SetBusinessLeversPayload{
+				BusinessID:     bz.BusinessID,
+				Headcount:      bz.Headcount,
+				PricingLever:   bz.PricingLever,
+				MarketingLever: bz.MarketingLever,
+				ReinvestLever:  bz.ReinvestLever,
+				HasGM:          !bz.HasGM,
+			})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: raw})
+		}
+	case "t":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			raw, _ := sim.MarshalPayload(sim.TakeBusinessDebtPayload{BusinessID: bz.BusinessID, Amount: 500_000})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTakeBusinessDebt, Payload: raw})
+		}
+	case "x":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			raw, _ := sim.MarshalPayload(sim.ExitBusinessPayload{BusinessID: bz.BusinessID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdExitBusiness, Payload: raw})
+		}
+	}
+	return m, nil
+}
 
-	case TabSocial:
-		soc := m.Engine.QuerySocial(m.Lang)
-		all := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
-		switch key {
-		case "up", "k":
-			if m.SocialCursor > 0 {
-				m.SocialCursor--
-			}
-		case "down", "j":
-			if m.SocialCursor+1 < len(all) {
-				m.SocialCursor++
-			}
-		case "g":
-			if m.SocialCursor < len(all) {
-				raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "deepen_bond"})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
-			}
-		case "v":
-			if m.SocialCursor < len(all) {
-				raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "gift_support"})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
-			}
-		case "m":
-			if m.SocialCursor < len(all) {
-				raw, _ := sim.MarshalPayload(sim.MarryPayload{TargetID: all[m.SocialCursor].PersonID})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: raw})
-			}
-		case "h":
-			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdHaveChild})
-		case "w":
-			if m.SocialCursor < len(all) {
-				raw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: all[m.SocialCursor].PersonID})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: raw})
-			}
-		case "p":
-			if m.SocialCursor < len(all) {
-				raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: all[m.SocialCursor].PersonID})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw})
-			}
-		}
+func (m *Model) previewStartBusiness(sectorID string) tea.Cmd {
+	raw, _ := sim.MarshalPayload(sim.StartBusinessPayload{
+		SectorID:    sectorID,
+		SeedCapital: m.defaultSeedCapital(),
+	})
+	return m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: raw})
+}
 
-	case TabWorld:
-		world := m.Engine.QueryWorld(m.Lang)
-		switch key {
-		case "up":
-			if m.CityCursor > 0 {
-				m.CityCursor--
-			}
-		case "down", "j":
-			if m.CityCursor+1 < len(world.Cities) {
-				m.CityCursor++
-			}
-		case "r":
-			if m.CityCursor < len(world.Cities) {
-				raw, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: world.Cities[m.CityCursor].CityID})
-				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: raw})
-			}
-		case "g":
-			m.OpenGlobalSearch()
-		case "k":
-			m.ForkTimeline()
-		case "tab":
-			m.SwitchNextTimeline()
-		case "d":
-			m.OpenTimelineDiff()
-		case "e":
-			m.ShowLifeReview = true
-			m.LifeReviewScroll = 0
+func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
+	soc := m.Engine.QuerySocial(m.Lang)
+	all := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+	switch key {
+	case "up":
+		if m.SocialCursor > 0 {
+			m.SocialCursor--
 		}
+	case "down":
+		if m.SocialCursor+1 < len(all) {
+			m.SocialCursor++
+		}
+	case "g", "enter":
+		if m.SocialCursor < len(all) {
+			raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "deepen_bond"})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
+		}
+	case "v":
+		if m.SocialCursor < len(all) {
+			raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "gift_support"})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
+		}
+	case "m":
+		if m.SocialCursor < len(all) {
+			raw, _ := sim.MarshalPayload(sim.MarryPayload{TargetID: all[m.SocialCursor].PersonID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: raw})
+		}
+	case "h":
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdHaveChild})
+	case "w":
+		if m.SocialCursor < len(all) {
+			raw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: all[m.SocialCursor].PersonID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: raw})
+		}
+	case "p":
+		if m.SocialCursor < len(all) {
+			raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: all[m.SocialCursor].PersonID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw})
+		}
+	}
+	return m, nil
+}
+
+func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
+	world := m.Engine.QueryWorld(m.Lang)
+	switch key {
+	case "up":
+		if m.CityCursor > 0 {
+			m.CityCursor--
+		}
+	case "down":
+		if m.CityCursor+1 < len(world.Cities) {
+			m.CityCursor++
+		}
+	case "r", "enter":
+		if m.CityCursor < len(world.Cities) {
+			raw, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: world.Cities[m.CityCursor].CityID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: raw})
+		}
+	case "g":
+		m.Playing = false
+		m.OpenGlobalSearch()
+	case "k":
+		m.ForkTimeline()
+	case "b":
+		m.SwitchNextTimeline()
+	case "d":
+		m.OpenTimelineDiff()
+	case "e":
+		m.Playing = false
+		m.ShowLifeReview = true
+		m.LifeReviewScroll = 0
 	}
 	return m, nil
 }
 
 // OpenPreviewImmediate opens the 3-part Action Preview modal immediately (used in headless tests & screenshots).
 func (m *Model) OpenPreviewImmediate(env kernel.CommandEnvelope) {
+	m.Playing = false
 	cp := env
 	m.PendingCmd = &cp
 	prev := m.Engine.Preview(m.Lang, cp)
@@ -678,10 +1075,9 @@ func (m *Model) OpenPreviewImmediate(env kernel.CommandEnvelope) {
 }
 
 func (m *Model) queuePreview(env kernel.CommandEnvelope) tea.Cmd {
+	m.Playing = false
 	cp := env
 	m.PendingCmd = &cp
-	// Evaluate immediately so headless tests & fast keyboard presses see valid preview state,
-	// while scheduling a 60ms debounce refresh tick for smooth interactive terminal redraws.
 	prev := m.Engine.Preview(m.Lang, cp)
 	m.ActivePreview = &prev
 	m.PreviewSeq++
@@ -701,18 +1097,35 @@ func (m *Model) ToggleLang() {
 	m.StatusMsg = ""
 }
 
-// AdvanceTurn steps the simulation by active cadence, captures Last-Turn Delta Strip metrics, and opens interrupts if triggered.
+// StepOneMonth advances the simulation by 1 atomic month and triggers automatic pauses on Life Events, Age 18, or Death.
+func (m *Model) StepOneMonth() {
+	m.advanceTicks(1)
+}
+
+// AdvanceTurn steps the simulation by active cadence and triggers automatic pauses on Life Events, Age 18, or Death.
 func (m *Model) AdvanceTurn() {
+	m.advanceTicks(int64(m.Engine.State.Clock.Cadence))
+}
+
+func (m *Model) advanceTicks(n int64) {
 	ws := m.Engine.State
+	if n <= 0 {
+		n = 1
+	}
 	prevNW := m.Engine.NetWorthUSD(ws.ActiveActorID)
 	var prevHP, prevStress float64
+	prevAge := -1
 	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
 		prevHP = actor.BaseStats["core:stat:health"]
 		prevStress = actor.BaseStats["core:stat:stress"]
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
+			prevAge = pc.AgeYears
+		}
 	}
 
-	res, err := m.Engine.Advance(int64(ws.Clock.Cadence))
+	res, err := m.Engine.Advance(n)
 	if err != nil {
+		m.Playing = false
 		m.StatusMsg = err.Error()
 		if len(ws.PendingInterrupts) > 0 {
 			m.ShowInterrupt = true
@@ -722,9 +1135,15 @@ func (m *Model) AdvanceTurn() {
 	}
 	nextNW := m.Engine.NetWorthUSD(ws.ActiveActorID)
 	var nextHP, nextStress float64
+	nextAge := prevAge
+	alive := true
 	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+		alive = actor.Alive
 		nextHP = actor.BaseStats["core:stat:health"]
 		nextStress = actor.BaseStats["core:stat:stress"]
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
+			nextAge = pc.AgeYears
+		}
 	}
 	m.LastDelta = TurnDelta{
 		HasData:      true,
@@ -735,14 +1154,30 @@ func (m *Model) AdvanceTurn() {
 		NewEvents:    len(res.NewChronicle),
 	}
 	m.syncActiveTimelineHead()
+
+	if !alive {
+		m.Playing = false
+		m.ShowEndScreen = true
+		m.EndHeirCursor = 0
+		return
+	}
+	if prevAge >= 0 && prevAge < 18 && nextAge >= 18 {
+		m.Playing = false
+		m.StatusMsg = pickLang(m.Lang == "ru", "Turned 18 — Career & Money unlocked!", "Исполнилось 18 лет — открыты Карьера и финансы!")
+	}
 	if res.PausedByInterrupt && len(ws.PendingInterrupts) > 0 {
+		m.Playing = false
 		m.ShowInterrupt = true
 		m.InterruptCursor = 0
 	}
 }
 
-// ForkTimeline creates an O(1) snapshot branch at the current tick and activates it.
+// ForkTimeline creates an O(1) snapshot branch at the current tick (strictly restricted to Sandbox mode!).
 func (m *Model) ForkTimeline() {
+	if !m.IsSandboxMode() {
+		m.StatusMsg = m.tr("ui.sandbox_only")
+		return
+	}
 	m.syncActiveTimelineHead()
 	snap, err := m.Engine.EncodeSnapshot()
 	if err != nil {
@@ -774,15 +1209,15 @@ func (m *Model) ForkTimeline() {
 		History:  hist,
 	})
 	m.ActiveTimelineID = id
-	if m.Lang == "ru" {
-		m.StatusMsg = "Создан форк: " + id
-	} else {
-		m.StatusMsg = "Forked timeline: " + id
-	}
+	m.StatusMsg = pickLang(m.Lang == "ru", "Forked timeline: "+id, "Создана ветка: "+id)
 }
 
-// SwitchNextTimeline cycles to the next timeline branch and loads its snapshot cleanly.
+// SwitchNextTimeline cycles to the next Sandbox timeline branch and loads its snapshot cleanly.
 func (m *Model) SwitchNextTimeline() {
+	if !m.IsSandboxMode() {
+		m.StatusMsg = m.tr("ui.sandbox_only")
+		return
+	}
 	if len(m.Timelines) <= 1 {
 		return
 	}
@@ -800,11 +1235,7 @@ func (m *Model) SwitchNextTimeline() {
 		return
 	}
 	m.ActiveTimelineID = target.ID
-	if m.Lang == "ru" {
-		m.StatusMsg = "Ветка: " + target.Name
-	} else {
-		m.StatusMsg = "Switched timeline: " + target.Name
-	}
+	m.StatusMsg = pickLang(m.Lang == "ru", "Switched timeline: "+target.Name, "Активная ветка: "+target.Name)
 }
 
 func (m *Model) syncActiveTimelineHead() {
@@ -840,13 +1271,18 @@ func (m *Model) cycleCadence() {
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
 }
 
+func (m *Model) setFocusDirect(f kernel.FocusMode) {
+	raw, _ := sim.MarshalPayload(sim.SetFocusPayload{Focus: f})
+	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetFocus, Payload: raw})
+}
+
 func (m *Model) cycleFocus() {
 	order := []kernel.FocusMode{
-		kernel.FocusGrindCareer,
+		kernel.FocusRecover,
 		kernel.FocusUpskill,
 		kernel.FocusNetwork,
+		kernel.FocusGrindCareer,
 		kernel.FocusScoutDeals,
-		kernel.FocusRecover,
 	}
 	next := order[0]
 	for i, f := range order {
@@ -855,8 +1291,7 @@ func (m *Model) cycleFocus() {
 			break
 		}
 	}
-	raw, _ := sim.MarshalPayload(sim.SetFocusPayload{Focus: next})
-	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetFocus, Payload: raw})
+	m.setFocusDirect(next)
 }
 
 func nextLifestyle(cur string) string {
@@ -885,39 +1320,58 @@ func (m *Model) RenderFrame() string {
 	w, h := m.Width, m.Height
 	tier := m.ViewportTier()
 	if tier == TierTooSmall {
+		m.clearHits()
 		return m.RenderTooSmallGate(w, h)
 	}
 	if m.ShowLaunchFork {
 		return m.RenderLaunchFork(w, h)
 	}
 	if m.ShowHelp {
+		m.clearHits()
 		return m.RenderHelpOverlay(w, h)
 	}
 	if m.ShowPalette {
+		m.clearHits()
 		return m.RenderCommandPaletteModal(w, h)
 	}
 	if m.ShowGlobalSearch {
+		m.clearHits()
 		return m.RenderGlobalSearchModal(w, h)
 	}
 	if m.ShowDiff {
+		m.clearHits()
 		return m.RenderTimelineDiffModal(w, h)
 	}
 	if m.ShowLifeReview {
+		m.clearHits()
 		return m.RenderLifeReviewModal(w, h)
+	}
+	if m.ShowJournalGraph {
+		return m.RenderJournalGraphModal(w, h)
 	}
 	if m.ActivePreview != nil {
 		return m.RenderActionPreviewModal(*m.ActivePreview, w, h)
 	}
+	if m.ActiveOppID != "" {
+		return m.RenderOpportunityModal(w, h)
+	}
 	if m.ShowInterrupt && len(m.Engine.State.PendingInterrupts) > 0 {
 		return m.RenderInterruptModal(m.Engine.State.PendingInterrupts[0], w, h)
 	}
+	if m.ShowEndScreen || m.isActorDeceased() {
+		m.ShowEndScreen = true
+		m.Playing = false
+		return m.RenderEndScreen(w, h)
+	}
 	if m.ShowDrawer && tier == TierCompact {
+		m.clearHits()
 		return m.RenderInspectDrawerOverlay(w, h)
 	}
 
+	m.clearHits()
 	compact := tier == TierCompact
 	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
-	hudStr := m.RenderHUD(hud, w) // 3 lines
+	hudStr := m.RenderHUD(hud, w) // 3 lines (Y=0..2)
 	bodyH := h - 4                // 3 HUD lines + 1 footer line
 	if bodyH < 10 {
 		bodyH = 10
@@ -932,24 +1386,16 @@ func (m *Model) RenderFrame() string {
 		}
 		mainW = w - drawerW - 1
 	}
-	// Automatically reflow the main area to single-column stacked layout when a docked drawer
-	// narrows mainW below CompactBreakpointW (eliminates horizontal clipping!).
 	bodyCompact := compact || mainW < CompactBreakpointW
 
 	var body string
-	switch m.ActiveTab {
-	case TabDesk:
-		body = m.RenderDeskTab(m.Engine.QueryDesk(m.Lang, bodyH), mainW, bodyH, bodyCompact)
-	case TabMarkets:
-		body = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, maxInt(bodyH-3, 8)), mainW, bodyH, bodyCompact)
-	case TabCareer:
-		body = m.RenderCareerTab(m.Engine.QueryCharacter(m.Lang), mainW, bodyH, bodyCompact)
-	case TabBusiness:
-		body = m.RenderBusinessTab(m.Engine.QueryBusinesses(m.Lang), mainW, bodyH, bodyCompact)
-	case TabSocial:
-		body = m.RenderSocialTab(m.Engine.QuerySocial(m.Lang), mainW, bodyH, bodyCompact)
-	case TabWorld:
-		body = m.RenderWorldTab(m.Engine.QueryWorld(m.Lang), mainW, bodyH, bodyCompact)
+	switch m.normalizedView() {
+	case viewLife:
+		body = m.RenderLifeView(hud, mainW, bodyH, bodyCompact)
+	case viewCareerMoney:
+		body = m.RenderCareerMoneyView(hud, mainW, bodyH, bodyCompact)
+	case viewPeopleWorld:
+		body = m.RenderPeopleWorldView(hud, mainW, bodyH, bodyCompact)
 	}
 
 	if drawerW > 0 {

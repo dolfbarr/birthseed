@@ -12,25 +12,25 @@ strings:
   tab.world.short:
     text: "Мир"
   hud.hp:
-    text: "Здор"
+    text: "Здоровье"
   hud.stress:
     text: "Стресс"
   hud.cash:
-    text: "Кэш"
+    text: "Деньги"
   hud.nw:
     text: "Капитал"
   hud.debt:
     text: "Долг"
   core.focus.grind_career:
-    text: "Карьера (рывок)"
+    text: "Усердная работа"
   core.focus.upskill:
-    text: "Обучение"
+    text: "Учёба и навыки"
   core.focus.network:
-    text: "Нетворкинг"
+    text: "Общение и связи"
   core.focus.scout_deals:
-    text: "Поиск сделок"
+    text: "Поиск возможностей"
   core.focus.recover:
-    text: "Восстановление"
+    text: "Отдых и баланс"
   core.cmd.set_cadence:
     text: "Шаг хода изменён: {{.Cadence}}"
   core.cmd.set_focus:
@@ -48,13 +48,13 @@ strings:
   ui.launch.subtitle:
     text: "Детерминированная симуляция жизни и мира"
   ui.launch.mode_true:
-    text: "Случайное место рождения (по рождаемости)"
+    text: "Случайное рождение (старт с 0 лет)"
   ui.launch.mode_custom:
-    text: "Выбрать город рождения"
+    text: "Песочница (выбор города и таймлайны)"
   ui.launch.city_label:
-    text: "Стартовый город"
+    text: "Город рождения (Песочница)"
   ui.launch.hint:
-    text: "[Tab] Режим · [↑/↓] Город · [R/К] Новый сид · [L/Д] EN/RU · [Enter] Старт"
+    text: "[Клик / Tab] Режим · [↑/↓] Город · [R/К] Новый сид · [L/Д] EN/RU · [Enter] Начать"
   ui.too_small.title:
     text: "Окно терминала слишком мало"
   ui.too_small.body:
@@ -94,31 +94,31 @@ strings:
   ui.desk.empty_opps:
     text: "Нет активных сделок. Прокрутите ход [Space] или выберите фокус «Поиск сделок»."
   ui.markets.equities:
-    text: "Секторальные акции (график 24 мес.)"
+    text: "Фондовый рынок (график за 24 мес.)"
   ui.markets.bonds:
     text: "Гособлигации и активные долги"
   ui.markets.hint:
-    text: "[↑/↓] Выбор · [B/И] Купить 1 · [S/Ы] Продать 1 · [O/Щ] Облигация"
+    text: "[Tab] Раздел · [↑/↓ / Клик] Выбор · [B/И] Купить 1 · [S/Ы] Продать 1 · [O/Щ] Облигация"
   ui.career.profile:
-    text: "Профиль и налоговое резидентство"
+    text: "Работа, быт и налоги"
   ui.career.jobs:
-    text: "Вакансии (Enter -> расчёт шансов)"
+    text: "Открытые вакансии (Enter / Клик — отклик)"
   ui.career.items:
-    text: "Имущество и снаряжение"
+    text: "Ваши вещи"
   ui.career.hint:
-    text: "[↑/↓] Роль · [Enter] Отклик · [S/Ы] Уровень жизни · [B/И] Купить ноутбук"
+    text: "[Tab] Раздел · [↑/↓ / Клик] Вакансия · [Enter] Отклик · [S/Ы] Уровень жизни · [B/И] Ноутбук · [X/Ч] Пенсия"
   ui.career.unemployed:
-    text: "Безработный (старт через Возможности или отклик ниже)"
+    text: "Сейчас вы в поиске работы — откликнитесь ниже или откройте Возможности."
   ui.world.macro:
-    text: "Макроэкономика и политика (активные страны)"
+    text: "Активные экономики и политика"
   ui.world.cities:
-    text: "Активные города (Переезд -> Exit Tax)"
+    text: "Активные города (переезд)"
   ui.world.timelines:
-    text: "Ветвление таймлайнов"
+    text: "Таймлайны Песочницы"
   ui.world.techwaves:
     text: "Технологические волны"
   ui.world.hint:
-    text: "[↑/↓] Город · [G/П] Мир 1080 · [R/К] Переезд · [K/Л] Форк · [Tab] Ветка · [D/В] Дифф · [E/У] Итоги"
+    text: "[Tab] Раздел · [↑/↓ / Клик] Город · [R/К] Переехать · [G/П] Поиск 1 116 городов · [K/D] Таймлайны"
   ui.diff.title:
     text: "Сравнение 2 веток таймлайна"
   ui.diff.mode_common:
@@ -142,25 +142,25 @@ strings:
   ui.review.footer:
     text: "[↑/↓] Прокрутка · [L/Д] EN/RU · [Esc] Закрыть"
   ui.footer.hints:
-    text: "[Space] Ход · [1-6] Вкл · [/] Ком · [i/Ш] Инсп · [C/С] Шаг · [F/А] Фокус · [L/Д] EN/RU · [?] Спр"
+    text: "[Space] Пауза/Старт · [+/-] Скорость · [.] Шаг · [J/О] График · [/] Действия · [L/Д] EN/RU · [?] Справка"
   ui.footer.hints_compact:
-    text: "[Space] Ход · [1-6] Вкл · [/] Ком · [i/Ш] Инсп · [L/Д] Яз · [?] Спр"
+    text: "[Space] Старт · [+/-] Скор. · [J/О] График · [/] Действ. · [L/Д] EN/RU · [?] Справка"
   ui.business.owned:
-    text: "Ваши предприятия и рычаги управления"
+    text: "Ваши бизнесы"
   ui.business.launch:
-    text: "Основать новый бизнес (сектор)"
+    text: "Открыть новый бизнес (Клик или Enter)"
   ui.business.empty:
-    text: "Нет предприятий. Нажмите [N/Т] для основания бизнеса в выбранном секторе."
+    text: "У вас пока нет бизнеса. Выберите отрасль справа и нажмите [Enter] или кликните для запуска."
   ui.business.hint:
-    text: "[↑/↓] Выбор · [N/Т] Старт · [G/П] Директор · [T/Е] Кредит · [X/Ч] Продажа · [i/Ш] Инсп"
+    text: "[Tab] Раздел · [←/→] Панель · [↑/↓] Выбор · [Enter / N] Открыть · [G] Директор · [T] Кредит · [X] Продать"
   ui.social.contacts:
-    text: "Семья и асимметричные связи"
+    text: "Семья и друзья"
   ui.social.peers:
     text: "Сверстники"
   ui.social.empty:
     text: "Пока нет контактов и семьи."
   ui.social.hint:
-    text: "[↑/↓] Выбор · [G/П] Сблиз. · [V/М] Подарок · [M/Ь] Брак · [H/Р] Ребёнок · [W/Ц] Перс · [P/З] Наслед."
+    text: "[Tab] Раздел · [↑/↓ / Клик] Человек · [G/П] Общаться · [V/М] Подарок · [M/Ь] Брак · [H/Р] Ребёнок · [W/Ц] Персонаж"
   ui.drawer.title:
     text: "Инспектор [i/Ш]"
   ui.drawer.modifiers:
@@ -200,4 +200,70 @@ strings:
   ui.globalsearch.empty:
     text: "Города не найдены."
   ui.globalsearch.footer:
-    text: "[Ввод] Поиск · [↑/↓] Выбор · [Enter] Активировать и переехать · [Esc] Закрыть"
+    text: "[Ввод] Поиск · [↑/↓] Выбор · [Enter / Клик] Переехать · [Esc] Закрыть"
+  ui.nav.life:
+    text: "Жизнь"
+  ui.nav.career_money:
+    text: "Карьера и финансы"
+  ui.nav.people_world:
+    text: "Люди и мир"
+  ui.hud.playing:
+    text: "Идёт"
+  ui.hud.paused:
+    text: "Пауза"
+  ui.hud.education:
+    text: "Образование"
+  ui.hud.net_worth:
+    text: "Капитал"
+  ui.hud.graph_btn:
+    text: "График жизни"
+  ui.life.about:
+    text: "О персонаже"
+  ui.life.budget:
+    text: "Бюджет в месяц"
+  ui.life.focus:
+    text: "Главное занятие"
+  ui.life.journal:
+    text: "История жизни"
+  ui.life.opps:
+    text: "Возможности"
+  ui.life.empty_opps:
+    text: "Сейчас нет открытых возможностей. Подождите или выберите «Поиск возможностей»."
+  ui.opp_modal.title:
+    text: "Выбор по возможности"
+  ui.opp_modal.footer:
+    text: "[↑/↓ / Клик] Вариант · [Enter] Подтвердить · [P/З] Закрепить · [Esc] Закрыть"
+  ui.graph.title:
+    text: "Дневник и график прогресса"
+  ui.graph.events_header:
+    text: "События этого периода"
+  ui.graph.footer:
+    text: "[←/→ / Клик] Выбрать период · [↑/↓] Прокрутить события · [J/О · Esc] Назад"
+  ui.end.title_death:
+    text: "Итог жизни и наследование"
+  ui.end.title_retire:
+    text: "Выход на пенсию и наследие"
+  ui.end.heirs:
+    text: "Продолжить династию (выберите наследника)"
+  ui.end.no_heirs:
+    text: "Нет совершеннолетних наследников (18+), чтобы продолжить династию."
+  ui.end.new_life:
+    text: "Начать новую жизнь"
+  ui.end.dossier:
+    text: "Полное досье"
+  ui.end.footer:
+    text: "[↑/↓ / Клик] Наследник · [Enter] Продолжить · [N/Т] Новая жизнь · [E/У] Досье · [Q/Й] Выход"
+  ui.sandbox_only:
+    text: "Ветвление таймлайнов доступно только в режиме Песочницы."
+  ui.sub.jobs:
+    text: "Работа и быт"
+  ui.sub.business:
+    text: "Мои бизнесы"
+  ui.sub.markets:
+    text: "Рынки и облигации"
+  ui.sub.people:
+    text: "Люди и семья"
+  ui.sub.world:
+    text: "Мир и города"
+  ui.minor_lock:
+    text: "Карьера, инвестиции и бизнес откроются в 18 лет. Пока сосредоточьтесь на учёбе и развитии."

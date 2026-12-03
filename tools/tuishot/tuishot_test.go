@@ -30,7 +30,7 @@ func TestRenderANSIToSVGAndRunSVGOnly(t *testing.T) {
 		t.Fatalf("expected >= 10 generated SVG shots, got %d err=%v", len(entries), err)
 	}
 	raw, err := os.ReadFile(filepath.Join(outDir, "03_markets_ru_120x36.svg"))
-	if err != nil || !strings.Contains(string(raw), "Секторальные") {
+	if err != nil || !strings.Contains(string(raw), "Фондовый рынок") {
 		t.Fatalf("expected Russian Markets SVG content, err=%v", err)
 	}
 

@@ -4,119 +4,247 @@ import (
 	"fmt"
 	"strings"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
 
-// RenderBusinessTab renders Tab 4: Owned Ventures, 4 Operating Levers, Rival Reactions, and Sector Launch catalog.
+// RenderPeopleWorldView renders View 3 ([3] People & World) with clickable sub-tabs:
+// People & Family | World & Cities.
+func (m *Model) RenderPeopleWorldView(_ sim.HUDView, width, bodyHeight int, compact bool) string {
+	subBar := m.renderSubTabs(3, width, []subTabItem{
+		{label: m.tr("ui.sub.people"), active: m.ActiveTab == TabSocial, onClick: func(mod *Model) { mod.ActiveTab = TabSocial }},
+		{label: m.tr("ui.sub.world"), active: m.ActiveTab == TabWorld, onClick: func(mod *Model) { mod.ActiveTab = TabWorld }},
+	})
+	subBodyH := maxInt(bodyHeight-1, 8)
+	var content string
+	if m.ActiveTab == TabWorld {
+		content = m.RenderWorldTab(m.Engine.QueryWorld(m.Lang), width, subBodyH, compact)
+	} else {
+		content = m.RenderSocialTab(m.Engine.QuerySocial(m.Lang), width, subBodyH, compact)
+	}
+	return subBar + "\n" + content
+}
+
+// RenderBusinessTab renders Owned Businesses and the fixed Start New Business panel
+// showing exact required Seed Capital (2x city median wage) with instant Enter/Click launch!
 func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight int, compact bool) string {
-	hint := ClampLine(m.Theme.Muted.Render(m.tr("ui.business.hint")), width)
-	panelH := bodyHeight - 1
-	if panelH < 8 {
-		panelH = 8
+	ru := m.Lang == "ru"
+	const topY = 4
+
+	startBtn := pickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
+	gmBtn := pickLang(ru, "[G: Manager]", "[G: Директор]")
+	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
+	sellBtn := pickLang(ru, "[X: Sell]", "[X: Продать]")
+	bar := m.Theme.Positive.Render(startBtn)
+	if len(bizList) > 0 {
+		bar += "  " + m.Theme.Badge.Render(gmBtn) + "  " + m.Theme.Badge.Render(loanBtn) + "  " + m.Theme.Warning.Render(sellBtn)
+	}
+	hint := joinLeftRight(bar, m.Theme.Muted.Render(m.tr("ui.business.hint")), width)
+
+	ax := 0
+	sw := ansi.StringWidth(startBtn)
+	m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("n"); return cmd })
+	if len(bizList) > 0 {
+		ax += sw + 2
+		gw := ansi.StringWidth(gmBtn)
+		m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
+		ax += gw + 2
+		lw := ansi.StringWidth(loanBtn)
+		m.addHit(ax, topY, ax+lw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("t"); return cmd })
+		ax += lw + 2
+		xw := ansi.StringWidth(sellBtn)
+		m.addHit(ax, topY, ax+xw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("x"); return cmd })
 	}
 
+	panelH := maxInt(bodyHeight-1, 8)
 	sectors := m.Engine.Bundle.SectorList()
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	seedCap := m.defaultSeedCapital()
+	seedText := sim.FormatHumanMoney(seedCap, hud.CashSymbol)
+	canAffordSeed := hud.CashLocal >= seedCap
+
+	type rowHit struct {
+		relY int
+		idx  int
+	}
+	var ownedHits []rowHit
 	buildOwnedLines := func(innerW, maxLines int) []string {
 		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.business.owned"), innerW))}
 		if len(bizList) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.business.empty"), innerW)))
+			lines = append(lines, "")
+			statusTxt := fmt.Sprintf("%s: %s  (%s: %s)",
+				pickLang(ru, "Required Seed Capital", "Стартовый капитал"), seedText,
+				pickLang(ru, "Your Cash", "Ваши деньги"), sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))
+			if canAffordSeed {
+				lines = append(lines, m.Theme.Positive.Render(FitWidth(statusTxt, innerW)))
+			} else {
+				lines = append(lines, m.Theme.Warning.Render(FitWidth(statusTxt, innerW)))
+			}
 			return lines
 		}
+		perMo := pickLang(ru, "/month", "/мес.")
 		for i, bz := range bizList {
 			if len(lines) >= maxLines {
 				break
 			}
 			prefix := "  "
-			if i == m.BizCursor {
+			if !m.BizFocusLaunch && i == m.BizCursor {
 				prefix = "> "
 			}
-			gmBadge := ""
+			mgr := pickLang(ru, "Self-Run", "Сам")
 			if bz.HasGM {
-				gmBadge = " [GM]"
+				mgr = pickLang(ru, "Manager Hired", "С директором")
 			}
-			perMo := "/m"
-			if m.Lang == "ru" {
-				perMo = "/м"
-			}
-			row := fmt.Sprintf("%s%s · %s%s · %.1f%% · HC %d%s",
-				prefix, bz.Name, sim.FormatCompactMoney(bz.MonthlyRevenue, bz.Symbol), perMo, bz.MarketShare*100, bz.Headcount, gmBadge)
+			row := fmt.Sprintf("%s%s · %s%s · %s %d · %s",
+				prefix, bz.Name, sim.FormatHumanMoney(bz.MonthlyRevenue, bz.Symbol), perMo,
+				pickLang(ru, "Staff", "Штат"), bz.Headcount, mgr)
 			row = FitWidth(row, innerW)
-			if i == m.BizCursor {
+			ownedHits = append(ownedHits, rowHit{relY: len(lines), idx: i})
+			if !m.BizFocusLaunch && i == m.BizCursor {
 				lines = append(lines, m.Theme.Selected.Render(row))
 			} else {
 				lines = append(lines, m.Theme.Value.Render(row))
 			}
 			if len(lines) < maxLines {
-				sub := fmt.Sprintf("    Px %+.0f%% · Mkt %.0f%% · Reinv %.0f%% · Debt %s",
-					bz.PricingLever*100, bz.MarketingLever*100, bz.ReinvestLever*100, sim.FormatCompactMoney(bz.DebtPrincipal, bz.Symbol))
-				if m.Lang == "ru" {
-					sub = fmt.Sprintf("    Цена %+.0f%% · Марк %.0f%% · Реинв %.0f%% · Долг %s",
-						bz.PricingLever*100, bz.MarketingLever*100, bz.ReinvestLever*100, sim.FormatCompactMoney(bz.DebtPrincipal, bz.Symbol))
-				}
+				sub := fmt.Sprintf("    %s %.1f%% · %s %+.0f%% · %s %.0f%% · %s %s",
+					pickLang(ru, "Share", "Доля"), bz.MarketShare*100,
+					pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
+					pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
+					pickLang(ru, "Debt", "Долг"), sim.FormatHumanMoney(bz.DebtPrincipal, bz.Symbol))
 				lines = append(lines, m.Theme.Muted.Render(FitWidth(sub, innerW)))
 			}
 			if bz.RivalReaction != "" && len(lines) < maxLines {
-				lbl := "    ! Rival: " + bz.RivalReactionText
-				if m.Lang == "ru" {
-					lbl = "    ! Конкурент: " + bz.RivalReactionText
-				}
+				lbl := fmt.Sprintf("    ! %s: %s", pickLang(ru, "Competitor", "Конкурент"), bz.RivalReactionText)
 				lines = append(lines, m.Theme.Warning.Render(FitWidth(lbl, innerW)))
 			}
 		}
 		return lines
 	}
 
+	var secHits []rowHit
 	buildLaunchLines := func(innerW, maxLines int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.business.launch"), innerW))}
+		lines := []string{
+			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.business.launch"), innerW)),
+			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Minimum capital", "Мин. капитал"), seedText), innerW)),
+		}
 		for i, sec := range sectors {
 			if len(lines) >= maxLines {
 				break
 			}
 			prefix := "  "
-			if i == m.BizSectorCursor {
+			if (m.BizFocusLaunch || len(bizList) == 0) && i == m.BizSectorCursor {
 				prefix = "> "
 			}
 			name := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef(sec.NameKey, nil))
-			row := fmt.Sprintf("%s%s (%s) · Vol %.1f%%", prefix, name, sec.ID, sec.Volatility*100)
-			row = FitWidth(row, innerW)
-			if i == m.BizSectorCursor {
+			risk := pickLang(ru, "Moderate risk", "Средний риск")
+			if sec.Volatility >= 0.055 {
+				risk = pickLang(ru, "High growth", "Высокий рост")
+			} else if sec.Volatility <= 0.035 {
+				risk = pickLang(ru, "Steady", "Стабильный")
+			}
+			row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, name, seedText, risk), innerW)
+			secHits = append(secHits, rowHit{relY: len(lines), idx: i})
+			if (m.BizFocusLaunch || len(bizList) == 0) && i == m.BizSectorCursor {
 				lines = append(lines, m.Theme.Selected.Render(row))
-			} else {
+			} else if canAffordSeed {
 				lines = append(lines, m.Theme.Value.Render(row))
+			} else {
+				lines = append(lines, m.Theme.Muted.Render(row))
 			}
 		}
 		return lines
 	}
 
 	if compact {
-		topH := maxInt(panelH*58/100, 5)
+		topH := maxInt(panelH*52/100, 5)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(buildOwnedLines(innerW, maxInt(topH-2, 3)), "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(buildLaunchLines(innerW, maxInt(botH-2, 3)), "\n"))
+		oLines := buildOwnedLines(innerW, maxInt(topH-2, 3))
+		sLines := buildLaunchLines(innerW, maxInt(botH-2, 3))
+		for _, oh := range ownedHits {
+			idx := oh.idx
+			y := topY + 2 + oh.relY
+			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.BizFocusLaunch = false; mod.BizCursor = idx; return nil })
+		}
+		for _, sh := range secHits {
+			idx := sh.idx
+			y := topY + 1 + topH + 1 + sh.relY
+			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
+				mod.BizFocusLaunch = true
+				mod.BizSectorCursor = idx
+				return mod.previewStartBusiness(sectors[idx].ID)
+			})
+		}
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(oLines, "\n"))
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(sLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
-	leftW := width * 60 / 100
+	leftW := width * 54 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(buildOwnedLines(leftW-4, innerH), "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(buildLaunchLines(rightW-4, innerH), "\n"))
+	oLines := buildOwnedLines(leftW-4, innerH)
+	sLines := buildLaunchLines(rightW-4, innerH)
+	for _, oh := range ownedHits {
+		idx := oh.idx
+		y := topY + 2 + oh.relY
+		m.addHit(2, y, leftW-3, y, func(mod *Model) tea.Cmd { mod.BizFocusLaunch = false; mod.BizCursor = idx; return nil })
+	}
+	for _, sh := range secHits {
+		idx := sh.idx
+		y := topY + 2 + sh.relY
+		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
+			mod.BizFocusLaunch = true
+			mod.BizSectorCursor = idx
+			return mod.previewStartBusiness(sectors[idx].ID)
+		})
+	}
+	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(oLines, "\n"))
+	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(sLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 
-// RenderSocialTab renders Social Contacts, Family, and 3 Cohort Peers.
+// RenderSocialTab renders Family, Friends, and Cohort Peers with authentic generated Names, Nationalities,
+// fully translated Relations & Traits, readable Trust %, and clickable action buttons!
 func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compact bool) string {
-	hint := ClampLine(m.Theme.Muted.Render(m.tr("ui.social.hint")), width)
-	panelH := bodyHeight - 1
-	if panelH < 8 {
-		panelH = 8
+	ru := m.Lang == "ru"
+	const topY = 4
+
+	timeBtn := pickLang(ru, "[G: Spend Time]", "[G: Общаться]")
+	giftBtn := pickLang(ru, "[V: Send Gift]", "[V: Подарок]")
+	marryBtn := pickLang(ru, "[M: Marry]", "[M: Брак]")
+	childBtn := pickLang(ru, "[H: Have Child]", "[H: Ребёнок]")
+	swBtn := pickLang(ru, "[W: Switch]", "[W: Переключиться]")
+	bar := m.Theme.Positive.Render(timeBtn) + "  " + m.Theme.Badge.Render(giftBtn) + "  " +
+		m.Theme.Badge.Render(marryBtn) + "  " + m.Theme.Badge.Render(childBtn) + "  " + m.Theme.Muted.Render(swBtn)
+	hint := joinLeftRight(bar, m.Theme.Muted.Render(m.tr("ui.social.hint")), width)
+
+	ax := 0
+	for _, btn := range []struct {
+		txt string
+		key string
+	}{
+		{timeBtn, "g"}, {giftBtn, "v"}, {marryBtn, "m"}, {childBtn, "h"}, {swBtn, "w"},
+	} {
+		bw := ansi.StringWidth(btn.txt)
+		k := btn.key
+		m.addHit(ax, topY, ax+bw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey(k); return cmd })
+		ax += bw + 2
 	}
 
+	panelH := maxInt(bodyHeight-1, 8)
 	totalContacts := len(soc.Contacts)
+
+	type pHit struct {
+		relY int
+		idx  int
+	}
+	var cHits []pHit
 	buildContactLines := func(innerW, maxLines int) []string {
 		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.social.contacts"), innerW))}
 		if len(soc.Contacts) == 0 {
@@ -133,11 +261,13 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			}
 			status := ""
 			if !c.Alive {
-				status = " [†]"
+				status = pickLang(ru, " (Deceased)", " (Умер)")
 			}
-			row := fmt.Sprintf("%s[%s] %s · %s · T:%.0f · %s%s",
-				prefix, c.Relation, c.Name, c.CityName, c.Strength, sim.FormatCompactMoney(c.NetWorthUSD, "$"), status)
+			row := fmt.Sprintf("%s%s · %s · %s · %s %.0f%%%s",
+				prefix, c.Name, c.RelationText, c.CityName,
+				pickLang(ru, "Trust", "Доверие"), c.Strength, status)
 			row = FitWidth(row, innerW)
+			cHits = append(cHits, pHit{relY: len(lines), idx: i})
 			if i == m.SocialCursor {
 				lines = append(lines, m.Theme.Selected.Render(row))
 			} else if !c.Alive {
@@ -145,10 +275,23 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			} else {
 				lines = append(lines, m.Theme.Value.Render(row))
 			}
+			if len(lines) < maxLines {
+				subParts := []string{}
+				if c.Nationality != "" {
+					subParts = append(subParts, c.Nationality)
+				}
+				subParts = append(subParts, fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), c.AgeYears))
+				if len(c.TraitsText) > 0 {
+					subParts = append(subParts, strings.Join(c.TraitsText, ", "))
+				}
+				subParts = append(subParts, sim.FormatHumanMoney(c.NetWorthUSD, "$"))
+				lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+strings.Join(subParts, " · "), innerW)))
+			}
 		}
 		return lines
 	}
 
+	var pHits []pHit
 	buildPeerLines := func(innerW, maxLines int) []string {
 		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.social.peers"), innerW))}
 		for j, p := range soc.Peers {
@@ -160,20 +303,27 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if unifiedIdx == m.SocialCursor {
 				prefix = "> "
 			}
-			ageUnit := "y"
-			if m.Lang == "ru" {
-				ageUnit = "л"
-			}
-			row := fmt.Sprintf("%s%s (%d%s) · %s · %s",
-				prefix, p.Name, p.AgeYears, ageUnit, p.CityName, sim.FormatCompactMoney(p.NetWorthUSD, "$"))
+			ageLbl := fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), p.AgeYears)
+			row := fmt.Sprintf("%s%s (%s) · %s · %s",
+				prefix, p.Name, ageLbl, p.CityName, sim.FormatHumanMoney(p.NetWorthUSD, "$"))
 			row = FitWidth(row, innerW)
+			pHits = append(pHits, pHit{relY: len(lines), idx: unifiedIdx})
 			if unifiedIdx == m.SocialCursor {
 				lines = append(lines, m.Theme.Selected.Render(row))
 			} else {
 				lines = append(lines, m.Theme.Value.Render(row))
 			}
-			if len(p.Traits) > 0 && len(lines) < maxLines {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+strings.Join(p.Traits, ", "), innerW)))
+			if len(lines) < maxLines {
+				sub := p.Nationality
+				if len(p.TraitsText) > 0 {
+					if sub != "" {
+						sub += " · "
+					}
+					sub += strings.Join(p.TraitsText, ", ")
+				}
+				if sub != "" {
+					lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+sub, innerW)))
+				}
 			}
 		}
 		return lines
@@ -183,15 +333,39 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		topH := maxInt(panelH*52/100, 5)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(buildContactLines(innerW, maxInt(topH-2, 3)), "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(buildPeerLines(innerW, maxInt(botH-2, 3)), "\n"))
+		cLines := buildContactLines(innerW, maxInt(topH-2, 3))
+		pLines := buildPeerLines(innerW, maxInt(botH-2, 3))
+		for _, ch := range cHits {
+			idx := ch.idx
+			y := topY + 2 + ch.relY
+			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
+		}
+		for _, ph := range pHits {
+			idx := ph.idx
+			y := topY + 1 + topH + 1 + ph.relY
+			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
+		}
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(cLines, "\n"))
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(pLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 54 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(buildContactLines(leftW-4, innerH), "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(buildPeerLines(rightW-4, innerH), "\n"))
+	cLines := buildContactLines(leftW-4, innerH)
+	pLines := buildPeerLines(rightW-4, innerH)
+	for _, ch := range cHits {
+		idx := ch.idx
+		y := topY + 2 + ch.relY
+		m.addHit(2, y, leftW-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
+	}
+	for _, ph := range pHits {
+		idx := ph.idx
+		y := topY + 2 + ph.relY
+		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
+	}
+	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(cLines, "\n"))
+	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(pLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }

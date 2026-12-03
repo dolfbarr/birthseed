@@ -32,7 +32,7 @@ type InspectTarget struct {
 	Title    string
 }
 
-// ActiveInspectTarget resolves the typed InspectTarget for the currently focused tab & cursor.
+// ActiveInspectTarget resolves the typed InspectTarget for the currently focused view & cursor.
 func (m *Model) ActiveInspectTarget() InspectTarget {
 	switch m.ActiveTab {
 	case TabDesk:
@@ -122,9 +122,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		for _, o := range desk.Opportunities {
 			if o.ID == target.RefID {
 				lines = append(lines,
-					kv("Kind", "Тип", o.Kind),
+					kv("Category", "Категория", o.KindLabel),
 					kv("Cost", "Цена", o.PriceText),
-					kv("Expires", "Срок", fmt.Sprintf("%dm", o.ExpiresIn)),
+					kv("Time Left", "Срок", sim.FormatHumanDuration(int(o.ExpiresIn), m.Lang)),
 					m.Theme.Muted.Render(FitWidth(o.Detail, innerW)),
 				)
 				break
@@ -149,13 +149,12 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				ownedVal := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
 				lines = append(lines,
 					kv("Country", "Страна", eq.CountryISO3),
-					kv("Price", "Цена", sim.FormatCompactMoney(eq.Price, eq.Symbol)),
-					kv("1m Chg", "Изм. 1м", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct))),
-					kv("24m Range", "Диап. 24м", sim.FormatCompactMoney(minP, eq.Symbol)+".."+sim.FormatCompactMoney(maxP, eq.Symbol)),
-					kv("Qtr Div", "Див./кв.", sim.FormatCompactMoney(eq.QuarterlyDividend, eq.Symbol)),
-					kv("Beta / Rate", "Бета / Ст.", fmt.Sprintf("%.2f / %.1f", eq.Beta, eq.RateSensitivity)),
-					kv("Depth USD", "Глубина", sim.FormatCompactMoney(eq.MarketDepthUSD, "$")),
-					kv("Owned", "В портф.", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, sim.FormatCompactMoney(ownedVal, eq.Symbol))),
+					kv("Price", "Цена", sim.FormatHumanMoney(eq.Price, eq.Symbol)),
+					kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct))),
+					kv("2-Yr Range", "За 2 года", sim.FormatHumanMoney(minP, eq.Symbol)+".."+sim.FormatHumanMoney(maxP, eq.Symbol)),
+					kv("Dividend", "Дивиденд", sim.FormatHumanMoney(eq.QuarterlyDividend, eq.Symbol)),
+					kv("Volatility", "Волатильн.", fmt.Sprintf("%.2f", eq.Beta)),
+					kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, sim.FormatHumanMoney(ownedVal, eq.Symbol))),
 					m.Theme.Value.Render(FitWidth(RenderSparkline(eq.History, minInt(innerW, 20), m.Theme.ASCII), innerW)),
 				)
 				break
@@ -167,19 +166,19 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		for _, c := range ch.Careers {
 			if c.DefID == target.RefID {
 				lines = append(lines,
-					kv("Sector", "Сектор", c.SectorID),
-					kv("Remote", "Формат", c.RemoteText),
-					kv("Min Edu", "Мин. обр.", fmt.Sprintf("%.0f", c.MinEducation)),
-					kv("Wage Mult", "Множ. ЗП", fmt.Sprintf("%.2fx", c.WageMult)),
-					kv("Bandwidth", "Нагрузка", fmt.Sprintf("%d slots", c.BandwidthCost)),
+					kv("Industry", "Отрасль", c.SectorText),
+					kv("Work Style", "Формат", c.RemoteText),
+					kv("Est. Pay", "Зарплата", c.EstSalaryText),
+					kv("Education", "Образование", fmt.Sprintf("%.0f+", c.MinEducation)),
+					kv("Schedule", "График", c.WorkloadText),
 				)
 				break
 			}
 		}
 		lines = append(lines,
 			kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk)),
-			kv("Offshore", "Офшор", sim.FormatCompactMoney(ch.OffshoreBalanceUSD, "$")),
-			kv("Bio Offset", "Биодолгол.", fmt.Sprintf("+%.0fy (Def T%d)", ch.BioAgeOffsetYears, ch.LegalDefenseTier)),
+			kv("Offshore", "Офшор", sim.FormatHumanMoney(ch.OffshoreBalanceUSD, "$")),
+			kv("Longevity", "Долголетие", fmt.Sprintf("+%.0f %s", ch.BioAgeOffsetYears, pickLang(ru, "years", "л."))),
 		)
 		lines = append(lines, "")
 		lines = append(lines, m.renderStatProvenanceLines(innerW, maxLines-len(lines)-1)...)
@@ -187,40 +186,31 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 	case InspectBusiness:
 		for _, bz := range m.Engine.QueryBusinesses(m.Lang) {
 			if bz.BusinessID == target.EntityID {
-				gm := "No"
+				gm := pickLang(ru, "No (Self-run)", "Нет (сам)")
 				if bz.HasGM {
-					gm = "Yes (-20 BW)"
+					gm = pickLang(ru, "Yes (Delegated)", "Да (делегировано)")
 				}
-				if ru {
-					gm = "Нет"
-					if bz.HasGM {
-						gm = "Да (-20 слот)"
-					}
-				}
-				perMo := "/m"
-				if ru {
-					perMo = "/м"
-				}
+				perMo := pickLang(ru, "/mo", "/мес.")
+				secName := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.sector."+bz.SectorID, nil))
 				lines = append(lines,
 					kv("City", "Город", bz.CityName),
-					kv("Sector", "Сектор", bz.SectorID),
-					kv("Revenue", "Выручка", sim.FormatCompactMoney(bz.MonthlyRevenue, bz.Symbol)+perMo),
-					kv("Payroll", "ФОТ", sim.FormatCompactMoney(bz.MonthlyPayroll, bz.Symbol)+perMo),
-					kv("Share", "Доля", fmt.Sprintf("%.1f%%", bz.MarketShare*100)),
-					kv("Headcount", "Штат", fmt.Sprintf("%d", bz.Headcount)),
-					kv("GM Hired", "Директор", gm),
+					kv("Industry", "Отрасль", secName),
+					kv("Revenue", "Выручка", sim.FormatHumanMoney(bz.MonthlyRevenue, bz.Symbol)+perMo),
+					kv("Payroll", "Зарплаты", sim.FormatHumanMoney(bz.MonthlyPayroll, bz.Symbol)+perMo),
+					kv("Market Share", "Доля рынка", fmt.Sprintf("%.1f%%", bz.MarketShare*100)),
+					kv("Staff", "Сотрудники", fmt.Sprintf("%d", bz.Headcount)),
+					kv("Manager", "Директор", gm),
 					kv("Pricing", "Цена", fmt.Sprintf("%+.0f%%", bz.PricingLever*100)),
 					kv("Marketing", "Маркетинг", fmt.Sprintf("%.0f%%", bz.MarketingLever*100)),
 					kv("Reinvest", "Реинвест.", fmt.Sprintf("%.0f%%", bz.ReinvestLever*100)),
-					kv("Productiv.", "Производ.", fmt.Sprintf("%.2fx", bz.Productivity)),
-					kv("Corp Debt", "Корп. долг", sim.FormatCompactMoney(bz.DebtPrincipal, bz.Symbol)),
+					kv("Business Debt", "Долг", sim.FormatHumanMoney(bz.DebtPrincipal, bz.Symbol)),
 				)
 				if bz.RivalReaction != "" {
 					rem := bz.RivalReactionUntil - m.Engine.State.Clock.Tick
 					if rem < 0 {
 						rem = 0
 					}
-					lines = append(lines, m.Theme.Warning.Render(FitWidth(fmt.Sprintf("! %s (%dm)", bz.RivalReactionText, rem), innerW)))
+					lines = append(lines, m.Theme.Warning.Render(FitWidth(fmt.Sprintf("! %s (%s)", bz.RivalReactionText, sim.FormatHumanDuration(int(rem), m.Lang)), innerW)))
 				}
 				break
 			}
@@ -231,27 +221,22 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		all := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
 		for _, p := range all {
 			if p.PersonID == target.EntityID {
-				stateStr := "Alive"
+				stateStr := pickLang(ru, "Living", "Жив")
 				if !p.Alive {
-					stateStr = "Deceased"
-				}
-				if ru {
-					stateStr = "Жив"
-					if !p.Alive {
-						stateStr = "Умер"
-					}
+					stateStr = pickLang(ru, "Deceased", "Умер")
 				}
 				traits := "-"
-				if len(p.Traits) > 0 {
-					traits = strings.Join(p.Traits, ", ")
+				if len(p.TraitsText) > 0 {
+					traits = strings.Join(p.TraitsText, ", ")
 				}
 				lines = append(lines,
-					kv("Relation", "Связь", p.Relation),
+					kv("Relationship", "Связь", p.RelationText),
+					kv("Nationality", "Гражданство", p.Nationality),
 					kv("Status", "Статус", stateStr),
 					kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears)),
 					kv("City", "Город", p.CityName),
-					kv("Trust", "Доверие", fmt.Sprintf("%.0f/100", p.Strength)),
-					kv("Net Worth", "Капитал", sim.FormatCompactMoney(p.NetWorthUSD, "$")),
+					kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength)),
+					kv("Net Worth", "Капитал", sim.FormatHumanMoney(p.NetWorthUSD, "$")),
 					kv("Traits", "Черты", traits),
 				)
 				break
@@ -262,21 +247,21 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		w := m.Engine.QueryWorld(m.Lang)
 		for _, ci := range w.Cities {
 			if ci.CityID == target.EntityID {
+				perMo := pickLang(ru, "/mo", "/мес.")
 				lines = append(lines,
 					kv("Country", "Страна", ci.CountryISO3),
 					kv("Population", "Население", fmt.Sprintf("%.1fM", float64(ci.Population)/1_000_000.0)),
-					kv("Med. Wage", "Мед. ЗП", sim.FormatCompactMoney(ci.MedianWage, ci.Symbol)+"/m"),
-					kv("COL Mult", "Инд. цен", fmt.Sprintf("%.2fx", ci.COLMult)),
-					kv("Prop Idx", "Недвиж.", fmt.Sprintf("%.2fx", ci.PropertyIndex)),
-					kv("Rent Idx", "Аренда", fmt.Sprintf("%.2fx", ci.RentIndex)),
+					kv("Avg. Wage", "Ср. ЗП", sim.FormatHumanMoney(ci.MedianWage, ci.Symbol)+perMo),
+					kv("Living Cost", "Уровень цен", costOfLivingWord(ci.COLMult, ru)),
+					kv("Housing", "Жильё", costOfLivingWord(ci.RentIndex, ru)),
 				)
 				for _, co := range w.Countries {
 					if co.ISO3 == ci.CountryISO3 {
 						lines = append(lines,
-							kv("Coalition", "Коалиция", co.CoalitionText),
-							kv("Inc / CGT", "Налоги", fmt.Sprintf("%.0f%% / %.0f%%", co.IncomeTaxRate*100, co.CapGainsTaxRate*100)),
-							kv("Cap Ctrl", "Вал.контр.", fmt.Sprintf("%.0f%%", co.CapitalControlRate*100)),
-							kv("Next Vote", "Выборы", fmt.Sprintf("t=%d", co.NextElectionTick)),
+							kv("Government", "Власть", co.CoalitionText),
+							kv("Income Tax", "Подох. налог", fmt.Sprintf("%.0f%%", co.IncomeTaxRate*100)),
+							kv("Cap. Gains", "Налог инвест.", fmt.Sprintf("%.0f%%", co.CapGainsTaxRate*100)),
+							kv("Cap. Controls", "Вал. контроль", fmt.Sprintf("%.0f%%", co.CapitalControlRate*100)),
 						)
 						break
 					}

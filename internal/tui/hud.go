@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
@@ -11,57 +12,109 @@ import (
 	"worldline/internal/sim"
 )
 
-// RenderHUD renders the borderless 2-line HUD + 1 thin 6-tab/rule separator (strictly 3 lines total),
-// adapting cleanly between Wide (>=100 cols) and Compact (80..99 cols) tiers.
+// RenderHUD renders the clean 2-line human-readable header + 3-view navigation bar (3 lines total, Y=0..2),
+// registering exact mouse click hit-boxes for Play/Pause, Speed pills, Progress Graph, Language, and Tabs.
 func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	compact := width < CompactBreakpointW
+	ru := m.Lang == "ru"
 
-	// Line 1: WORLDLINE · Date · Age · City (ISO3) · [Cadence] · Focus · Timeline · [LANG]
+	// Line 1 (Y=0): WORLDLINE · Date · Age X (Stage) · City   [▶ Playing] [1x][2x][4x] [Graph] [EN]
 	brand := m.Theme.Brand.Render("WORLDLINE")
 	ageLabel := fmt.Sprintf("Age %d", hud.AgeYears)
-	if m.Lang == "ru" {
+	if ru {
 		ageLabel = fmt.Sprintf("%d л.", hud.AgeYears)
 	}
-	var left1, right1 string
-	if compact {
-		left1 = fmt.Sprintf("%s %s · %s · %s · [%s]",
-			brand,
-			m.Theme.Value.Render(hud.Date),
-			m.Theme.Value.Render(ageLabel),
-			m.Theme.Value.Render(hud.CityName),
-			m.Theme.Badge.Render(hud.Cadence),
-		)
-		right1 = m.Theme.Badge.Render("[" + strings.ToUpper(m.Lang) + "]")
-	} else {
-		left1 = fmt.Sprintf("%s %s · %s · %s (%s) · [%s] · %s",
-			brand,
-			m.Theme.Value.Render(hud.Date),
-			m.Theme.Value.Render(ageLabel),
-			m.Theme.Value.Render(hud.CityName),
-			m.Theme.Muted.Render(hud.CountryISO3),
-			m.Theme.Badge.Render(hud.Cadence),
-			m.Theme.Value.Render(hud.FocusText),
-		)
-		if m.Theme.ASCII {
-			right1 = fmt.Sprintf("%s [%s]",
-				m.Theme.Muted.Render("#"+hud.ActiveTimelineName),
-				m.Theme.Badge.Render(strings.ToUpper(m.Lang)),
-			)
+	stagePart := ""
+	if !compact && hud.LifeStageText != "" {
+		stagePart = " (" + hud.LifeStageText + ")"
+	}
+	left1 := fmt.Sprintf("%s %s · %s%s · %s",
+		brand,
+		m.Theme.Value.Render(hud.Date),
+		m.Theme.Value.Render(ageLabel),
+		m.Theme.Muted.Render(stagePart),
+		m.Theme.Value.Render(hud.CityName),
+	)
+
+	playGlyph := "▶"
+	playTxt := m.tr("ui.hud.playing")
+	playStyle := m.Theme.Positive
+	if !m.Playing {
+		playGlyph = "⏸"
+		playTxt = m.tr("ui.hud.paused")
+		playStyle = m.Theme.Warning
+	}
+	if m.Theme.ASCII {
+		if m.Playing {
+			playGlyph = ">"
 		} else {
-			right1 = fmt.Sprintf("%s [%s]",
-				m.Theme.Muted.Render("▸ "+hud.ActiveTimelineName),
-				m.Theme.Badge.Render(strings.ToUpper(m.Lang)),
-			)
+			playGlyph = "||"
 		}
 	}
+	playBtnRaw := fmt.Sprintf("[%s %s]", playGlyph, playTxt)
+	if compact {
+		playBtnRaw = fmt.Sprintf("[%s]", playGlyph)
+	}
+	playBtn := playStyle.Render(playBtnRaw)
+
+	// Speed pills [1x][2x][4x].
+	speedParts := make([]string, len(speedLabels))
+	speedRaws := make([]string, len(speedLabels))
+	for i, lbl := range speedLabels {
+		raw := "[" + lbl + "]"
+		speedRaws[i] = raw
+		if i == m.SpeedIdx {
+			speedParts[i] = m.Theme.Selected.Render(raw)
+		} else {
+			speedParts[i] = m.Theme.Muted.Render(raw)
+		}
+	}
+	speedGroup := strings.Join(speedParts, "")
+
+	graphRaw := "[" + m.tr("ui.hud.graph_btn") + "]"
+	if compact {
+		graphRaw = "[J]"
+	}
+	graphBtn := m.Theme.Badge.Render(graphRaw)
+	langRaw := "[" + strings.ToUpper(m.Lang) + "]"
+	langBtn := m.Theme.Badge.Render(langRaw)
+
+	right1 := playBtn + " " + speedGroup + " " + graphBtn + " " + langBtn
 	line1 := joinLeftRight(left1, right1, width)
 
-	// Line 2: Compact 4-cell gauges (HP, Stress), BW, Cash, NetW, Debt, and critical status pills.
+	// Register exact hit-boxes along Y=0 from right edge leftward!
+	rightW := ansi.StringWidth(right1)
+	rx := width - rightW
+	if rx >= 0 {
+		pw := ansi.StringWidth(playBtnRaw)
+		m.addHit(rx, 0, rx+pw-1, 0, func(mod *Model) tea.Cmd { return mod.TogglePlay() })
+		cx := rx + pw + 1
+		for i, raw := range speedRaws {
+			sw := ansi.StringWidth(raw)
+			idx := i
+			m.addHit(cx, 0, cx+sw-1, 0, func(mod *Model) tea.Cmd { return mod.SetSpeed(idx) })
+			cx += sw
+		}
+		cx++ // space
+		gw := ansi.StringWidth(graphRaw)
+		m.addHit(cx, 0, cx+gw-1, 0, func(mod *Model) tea.Cmd {
+			mod.OpenJournalGraph()
+			return nil
+		})
+		cx += gw + 1
+		lw := ansi.StringWidth(langRaw)
+		m.addHit(cx, 0, cx+lw-1, 0, func(mod *Model) tea.Cmd {
+			mod.ToggleLang()
+			return nil
+		})
+	}
+
+	// Line 2 (Y=1): Readable vitals with ZERO cryptic acronyms!
 	hpLbl := m.tr("hud.hp")
 	stLbl := m.tr("hud.stress")
+	eduLbl := m.tr("ui.hud.education")
 	cashLbl := m.tr("hud.cash")
-	nwLbl := m.tr("hud.nw")
-	debtLbl := m.tr("hud.debt")
+	nwLbl := m.tr("ui.hud.net_worth")
 
 	hpStyle := m.Theme.Positive
 	if hud.Health < 40 {
@@ -75,33 +128,34 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	} else if hud.Stress >= 50 {
 		stStyle = m.Theme.Warning
 	}
-	bwStyle := m.Theme.Value
-	if hud.BandwidthUsed > hud.BandwidthCap {
-		bwStyle = m.Theme.Negative
-	}
 
 	var parts2 []string
 	if compact {
 		parts2 = []string{
 			fmt.Sprintf("%s %s", m.Theme.Label.Render(hpLbl), hpStyle.Render(fmt.Sprintf("%.0f", hud.Health))),
 			fmt.Sprintf("%s %s", m.Theme.Label.Render(stLbl), stStyle.Render(fmt.Sprintf("%.0f", hud.Stress))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render("BW"), bwStyle.Render(fmt.Sprintf("%d/%d", hud.BandwidthUsed, hud.BandwidthCap))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.CashLocal, hud.CashSymbol))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatCompactMoney(hud.NetWorthUSD, "$"))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(eduLbl), m.Theme.Value.Render(fmt.Sprintf("%.0f", hud.Education))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))),
+		}
+		if hud.AgeYears >= 18 {
+			parts2 = append(parts2, fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatHumanMoney(hud.NetWorthUSD, "$"))))
 		}
 	} else {
 		parts2 = []string{
 			fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(hpLbl), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health),
 			fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(stLbl), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render("BW"), bwStyle.Render(fmt.Sprintf("%d/%d", hud.BandwidthUsed, hud.BandwidthCap))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.CashLocal, hud.CashSymbol))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatCompactMoney(hud.NetWorthUSD, "$"))),
-			fmt.Sprintf("%s %s/m", m.Theme.Label.Render(debtLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.MonthlyDebtUSD, "$"))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(eduLbl), m.Theme.Value.Render(fmt.Sprintf("%.0f", hud.Education))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))),
+		}
+		if hud.AgeYears >= 18 {
+			parts2 = append(parts2, fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatHumanMoney(hud.NetWorthUSD, "$"))))
 		}
 	}
+
 	var pills []string
 	if hud.PendingInterrupts > 0 {
-		pills = append(pills, m.Theme.Critical.Render(fmt.Sprintf("! %d", hud.PendingInterrupts)))
+		pillTxt := fmt.Sprintf("! %d", hud.PendingInterrupts)
+		pills = append(pills, m.Theme.Critical.Render(pillTxt))
 	}
 	if hud.ChronicBurnout {
 		pills = append(pills, m.Theme.Warning.Render(m.tr("ui.status.burnout")))
@@ -117,32 +171,53 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	case modern.LegalStatusUnderAudit:
 		pills = append(pills, m.Theme.Warning.Render(m.tr("ui.status.audit")))
 	}
-	if !hud.Alive && m.Engine.State.ActiveActorID != 0 {
-		pills = append(pills, m.Theme.Critical.Render(m.tr("ui.status.deceased")))
+	line2 := joinLeftRight(strings.Join(parts2, "   "), strings.Join(pills, " "), width)
+	if hud.PendingInterrupts > 0 {
+		m.addHit(width-12, 1, width-1, 1, func(mod *Model) tea.Cmd {
+			mod.Playing = false
+			mod.ShowInterrupt = true
+			mod.InterruptCursor = 0
+			return nil
+		})
 	}
-	line2 := joinLeftRight(strings.Join(parts2, "  "), strings.Join(pills, " "), width)
 
-	// Line 3: 6 compact tab headers embedded into a thin horizontal rule.
-	tabKeys := []string{
-		"tab.desk.short",
-		"tab.markets.short",
-		"tab.career.short",
-		"tab.business.short",
-		"tab.social.short",
-		"tab.world.short",
+	// Line 3 (Y=2): Simplified 3-view navigation bar with clickable hit-boxes!
+	activeV := m.normalizedView()
+	navDefs := []struct {
+		v     topView
+		label string
+		lock  bool
+	}{
+		{viewLife, "[1] " + m.tr("ui.nav.life"), false},
+		{viewCareerMoney, "[2] " + m.tr("ui.nav.career_money"), hud.AgeYears < 18},
+		{viewPeopleWorld, "[3] " + m.tr("ui.nav.people_world"), false},
 	}
 	var tabs []string
-	for i, k := range tabKeys {
-		label := fmt.Sprintf("[%d] %s", i+1, m.tr(k))
-		if Tab(i) == m.ActiveTab {
-			tabs = append(tabs, m.Theme.TabActive.Render(label))
-		} else {
-			tabs = append(tabs, m.Theme.TabIdle.Render(label))
-		}
-	}
-	sep := "  "
+	sep := "   "
 	if compact {
-		sep = " "
+		sep = "  "
+	}
+	tx := 0
+	for _, nd := range navDefs {
+		lbl := nd.label
+		if nd.lock {
+			lbl += " (18+)"
+		}
+		wTab := ansi.StringWidth(lbl)
+		targetView := nd.v
+		m.addHit(tx, 2, tx+wTab-1, 2, func(mod *Model) tea.Cmd {
+			mod.switchTopView(targetView)
+			return nil
+		})
+		switch {
+		case nd.v == activeV:
+			tabs = append(tabs, m.Theme.TabActive.Render(lbl))
+		case nd.lock:
+			tabs = append(tabs, m.Theme.Locked.Render(lbl))
+		default:
+			tabs = append(tabs, m.Theme.TabIdle.Render(lbl))
+		}
+		tx += wTab + len(sep)
 	}
 	tabStrip := strings.Join(tabs, sep)
 	ruleChar := "─"
