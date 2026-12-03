@@ -129,7 +129,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			return err
 		}
 		if pid == ws.ActiveActorID {
-			s.applyFocus(ws.Focus, ent, &career, hasCareer)
+			s.applyFocus(ws.Focus, ent, &career, hasCareer, pc.AgeYears)
 		}
 
 		if !hasCareer || career.EmployerID == 0 || career.MonthlySalary <= 0 {
@@ -213,21 +213,26 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return nil
 }
 
-func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *modern.CareerComponent, hasCareer bool) {
+func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *modern.CareerComponent, hasCareer bool, ageYears int) {
 	switch focus {
 	case kernel.FocusGrindCareer:
+		if ageYears < 18 {
+			ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+0.8, 0, 100)
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)
+			return
+		}
 		if hasCareer && career.EmployerID != 0 {
 			career.Performance = clamp(career.Performance+3.0, 0, 100)
 		}
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+2.5, 0, 100)
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.9, 0, 100)
 	case kernel.FocusUpskill:
-		ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+1.8, 0, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.5, 0, 100)
+		ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+1.6, 0, 100)
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.4, 0, 100)
 	case kernel.FocusNetwork:
-		ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]+1.6, -100, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.0, 0, 100)
+		ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]+1.4, -100, 100)
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)
 	case kernel.FocusScoutDeals:
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.0, 0, 100)
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)
 	case kernel.FocusRecover:
 		// Recovery adjustments handled by household system.
 		_ = ent.BaseStats[statHealth]

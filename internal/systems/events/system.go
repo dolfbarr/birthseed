@@ -146,7 +146,113 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}), nil)
 		}
 	}
+
+	// 3. World-reflects-character reactive events tied directly to the protagonist's home country, city, and sector.
+	emitCharacterWorldEvents(ctx, actor, pc)
 	return nil
+}
+
+func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.PersonComponent) {
+	ws := ctx.State
+	if ws.Clock.Tick == 0 || ws.Clock.Tick%3 != 0 || pc.AgeYears < 14 {
+		return
+	}
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if countryEnt == nil {
+		return
+	}
+	gdp := countryEnt.BaseStats["modern:stat:gdp_growth"]
+	cpi := countryEnt.BaseStats["modern:stat:inflation"]
+
+	// A. Home-country inflation squeeze felt directly in your city.
+	if cpi >= 0.075 && ws.StoryletCooldowns["world_inflation_hit"] <= ws.Clock.Tick {
+		ws.StoryletCooldowns["world_inflation_hit"] = ws.Clock.Tick + 18
+		actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+2.0, 0, 100)
+		ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_inflation_hit", map[string]kernel.ParamValue{
+			"Country": kernel.EntityParam(pc.ResidenceCountryID),
+			"City":    kernel.EntityParam(pc.ResidenceCityID),
+			"Pct":     kernel.StrParam(fmt.Sprintf("%.1f", cpi*100)),
+		}), nil)
+		return
+	}
+
+	// B. Home-country economic boom or slowdown affecting your career & city.
+	if gdp >= 0.038 && ws.StoryletCooldowns["world_boom_hit"] <= ws.Clock.Tick {
+		ws.StoryletCooldowns["world_boom_hit"] = ws.Clock.Tick + 24
+		actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+2.0, -100, 100)
+		ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_boom_hit", map[string]kernel.ParamValue{
+			"Country": kernel.EntityParam(pc.ResidenceCountryID),
+			"City":    kernel.EntityParam(pc.ResidenceCityID),
+		}), nil)
+		return
+	}
+	if gdp <= -0.005 && ws.StoryletCooldowns["world_recession_hit"] <= ws.Clock.Tick {
+		ws.StoryletCooldowns["world_recession_hit"] = ws.Clock.Tick + 24
+		actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+2.5, 0, 100)
+		ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_recession_hit", map[string]kernel.ParamValue{
+			"Country": kernel.EntityParam(pc.ResidenceCountryID),
+			"City":    kernel.EntityParam(pc.ResidenceCityID),
+		}), nil)
+		return
+	}
+
+	// C. Structural tech wave matching your job's or owned business's sector.
+	if ws.StoryletCooldowns["world_tech_hit"] > ws.Clock.Tick {
+		return
+	}
+	var actorSector string
+	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
+		actorSector = car.SectorID
+	}
+	if actorSector == "" {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			if target := ws.Entities.Get(edge.To); target != nil && target.Alive && target.Kind == kernel.KindBusiness {
+				if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](target, ctx.Components, modern.CompFirm); ok && fc.SectorID != "" {
+					actorSector = fc.SectorID
+					break
+				}
+			}
+		}
+	}
+	if actorSector == "" {
+		return
+	}
+	for _, pid := range ws.Entities.ByKind(kernel.KindPool) {
+		pEnt := ws.Entities.Get(pid)
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		tw, ok, _ := kernel.GetComponent[modern.TechWavesComponent](pEnt, ctx.Components, modern.CompTechWaves)
+		if !ok {
+			continue
+		}
+		for _, w := range tw.Waves {
+			if w.Phase != modern.WavePhaseBoom {
+				continue
+			}
+			if w.BoostSectorID == actorSector {
+				ws.StoryletCooldowns["world_tech_hit"] = ws.Clock.Tick + 24
+				actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+3.0, -100, 100)
+				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_tech_tailwind", map[string]kernel.ParamValue{
+					"Wave":   kernel.RefParam(kernel.NewTextRef("modern.techwave."+w.ID, nil)),
+					"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+actorSector, nil)),
+					"City":   kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+				return
+			}
+			if w.DisruptSectorID == actorSector {
+				ws.StoryletCooldowns["world_tech_hit"] = ws.Clock.Tick + 24
+				actor.BaseStats[statEducation] = clamp(actor.BaseStats[statEducation]+2.0, 0, 100)
+				actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+1.5, 0, 100)
+				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_tech_disrupt", map[string]kernel.ParamValue{
+					"Wave":   kernel.RefParam(kernel.NewTextRef("modern.techwave."+w.ID, nil)),
+					"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+actorSector, nil)),
+					"City":   kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+				return
+			}
+		}
+	}
 }
 
 func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwUSD kernel.Amount, isBankrupt bool) bool {

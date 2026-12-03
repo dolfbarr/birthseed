@@ -23,7 +23,7 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 25_000_000})
 
 	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
-	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 25, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
 	ws.ActiveActorID = actor.ID
 	ws.Focus = kernel.FocusScoutDeals
 
@@ -68,10 +68,25 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 		}
 		ws.Opportunities = nil // clear to ensure fresh draws every quarter
 	}
-	for _, want := range []string{"job_offer", "skill_grant", "discount_property"} {
+	for _, want := range []string{"job_offer", "skill_grant", "cultural_exchange", "community_project", "discount_property"} {
 		if !kinds[want] {
 			t.Fatalf("expected opportunity kind %q to be generated across 15 quarters, saw %v", want, kinds)
 		}
+	}
+
+	// Cover age-gated youth paths: age < 10 gets none; age 10-17 gets free skill_grant.
+	ws.Opportunities = nil
+	ws.Clock.Tick = 54
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 5, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	_ = sys.Tick(ctx)
+	if len(ws.Opportunities) != 0 {
+		t.Fatalf("expected 0 opportunities for age 5 child, got %d", len(ws.Opportunities))
+	}
+	ws.Clock.Tick = 57
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 14, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	_ = sys.Tick(ctx)
+	if len(ws.Opportunities) != 1 || ws.Opportunities[0].Kind != "skill_grant" || ws.Opportunities[0].Price != 0 {
+		t.Fatalf("expected 1 free skill_grant for age 14 teen, got %+v", ws.Opportunities)
 	}
 
 	// Cover inactive/dead/missing-geo guard branches.

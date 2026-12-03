@@ -116,4 +116,46 @@ func TestEventsDirectorCriticalAmbientAndAutoPilotGuardrail(t *testing.T) {
 	ws.ActiveActorID = actor.ID
 	actor.Alive = false
 	_ = extra.Tick(ctx)
+
+	// 5. Verify world-reflects-character reactive events (inflation, boom, recession, tech wave boost & disruption).
+	actor.Alive = true
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, DefID: "c1", Alive: true})
+	country.BaseStats = map[kernel.StatID]float64{"modern:stat:gdp_growth": 0.02, "modern:stat:inflation": 0.09}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 24, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, SectorID: "tech"})
+	twPool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, DefID: "modern:pool:techwaves", Alive: true})
+	_ = kernel.SetComponent(twPool, reg, modern.CompTechWaves, modern.TechWavesComponent{
+		Waves: []modern.TechWaveRecord{
+			{ID: "ai_automation", Phase: modern.WavePhaseBoom, BoostSectorID: "tech", DisruptSectorID: "finance"},
+		},
+	})
+
+	reactive := events.New(nil)
+	ws.Clock.Tick = 3
+	_ = reactive.Tick(ctx) // triggers world_inflation_hit
+	country.BaseStats["modern:stat:inflation"] = 0.02
+	country.BaseStats["modern:stat:gdp_growth"] = 0.045
+	ws.Clock.Tick = 6
+	_ = reactive.Tick(ctx) // triggers world_boom_hit
+	country.BaseStats["modern:stat:gdp_growth"] = -0.02
+	ws.Clock.Tick = 9
+	_ = reactive.Tick(ctx) // triggers world_recession_hit
+	country.BaseStats["modern:stat:gdp_growth"] = 0.02
+	ws.Clock.Tick = 12
+	_ = reactive.Tick(ctx) // triggers world_tech_tailwind (tech)
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, SectorID: "finance"})
+	ws.Clock.Tick = 39
+	_ = reactive.Tick(ctx) // triggers world_tech_disrupt (finance)
+
+	worldCount := 0
+	for _, ch := range ws.Chronicle {
+		if ch.Category == "world" {
+			worldCount++
+		}
+	}
+	if worldCount < 5 {
+		t.Fatalf("expected all 5 character-reactive world events logged, got %d", worldCount)
+	}
 }

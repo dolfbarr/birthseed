@@ -174,6 +174,7 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(505, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     15_000_000,
@@ -310,6 +311,7 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(616, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     20_000_000,
@@ -388,6 +390,7 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(777, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     20_000_000,
@@ -478,6 +481,7 @@ func TestGlobalSimLODSearchAndV02Features(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(2020, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     50_000_000,

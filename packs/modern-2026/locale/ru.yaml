@@ -166,45 +166,47 @@ strings:
   modern.opp.skill_grant.detail:
     text: "Субсидированный курс повышения квалификации ({{.City}})"
   modern.chron.burnout:
-    text: "Хроническое выгорание (-25% к отдаче до восстановления)"
+    text: "Усталость дала о себе знать — хроническое выгорание снизило продуктивность до отдыха."
   modern.cause.bandwidth_overload:
-    text: "Нагрузка выше 100 слотов 3+ месяца"
+    text: "Перегрузка расписания 3+ месяца подряд"
   modern.chron.bankruptcy:
-    text: "Введена 3-летняя процедура банкротства"
+    text: "Запущена 3-летняя программа реструктуризации долгов для восстановления."
   modern.cause.insolvency:
-    text: "Накопленные долги при нулевой ликвидности"
+    text: "Неоплаченные счета при отсутствии свободных средств"
   modern.chron.job_lost:
-    text: "Потеря работы из-за неплатёжеспособности фирмы"
+    text: "Компания-работодатель закрылась — нужно искать новую работу."
   modern.chron.promoted:
-    text: "Повышение оклада за результативность (+{{.Pct}}%)"
+    text: "Ваши усилия окупились: зарплата выросла на +{{.Pct}}%."
   modern.chron.tax_audit:
-    text: "Начислен комплаенс-сбор по аудиту ({{.Currency}})"
+    text: "Налоговая проверила счета и начислила сбор ({{.Currency}})."
   modern.cause.wealth_visibility:
-    text: "Реальный капитал превысил порог $2M"
+    text: "Капитал превысил порог проверки $2M"
   modern.chron.storylet:
-    text: "Событие: {{.Title}}"
+    text: "{{.Title}}"
   modern.chron.relocated:
-    text: "Переезд: {{.City}} ({{.Country}})"
+    text: "Переезд в {{.City}} ({{.Country}}) — началась новая глава жизни."
   modern.chron.exit_tax:
-    text: "Уплачен налог на выезд: {{.Country}}"
+    text: "Уплачен налог при смене налогового резидентства ({{.Country}})."
   modern.chron.bond_bought:
-    text: "Куплены гособлигации: {{.Country}}"
+    text: "Вы вложились в государственные облигации ({{.Country}})."
   modern.chron.bond_sold:
-    text: "Погашены гособлигации: {{.Country}}"
+    text: "Погашены государственные облигации ({{.Country}})."
   modern.chron.equity_trade:
-    text: "Сделка с акциями {{.Market}} (шт.: {{.Qty}})"
+    text: "Сделка с акциями «{{.Market}}» ({{.Qty}} шт.)."
   modern.chron.item_trade:
-    text: "Операция с имуществом: {{.Item}}"
+    text: "Сделка с имуществом: {{.Item}}."
   modern.chron.mortgage:
-    text: "Ипотечная покупка жилья: {{.City}}"
+    text: "Куплено жильё в ипотеку в городе {{.City}}."
   modern.chron.opportunity:
-    text: "Реализована возможность: {{.Kind}}"
+    text: "Вы воспользовались возможностью: {{.Kind}}."
+  modern.chron.opportunity_passed:
+    text: "Вы пропустили возможность ({{.Kind}}) и посвятили время отдыху."
   modern.chron.lifestyle:
-    text: "Уровень жизни: {{.Tier}}"
+    text: "Уровень жизни изменён на «{{.Tier}}»."
   modern.chron.hired:
-    text: "Трудоустройство: {{.Role}} ({{.Remote}})"
+    text: "Вы вышли на новую работу: {{.Role}} ({{.Remote}})."
   modern.chron.death:
-    text: "Персонаж скончался в возрасте {{.Age}}"
+    text: "Жизненный путь завершился в возрасте {{.Age}} лет."
   modern.delta.cash:
     text: "Кэш ({{.Currency}})"
   modern.delta.shares:
@@ -274,15 +276,15 @@ strings:
   modern.chron.rival_reaction:
     text: "Ответ конкурентов для {{.Business}}: {{.Reaction}}"
   modern.chron.business_started:
-    text: "Основан бизнес: {{.Business}}"
+    text: "Открыто собственное дело: {{.Business}}."
   modern.chron.business_levers:
-    text: "Обновлены рычаги управления: {{.Business}}"
+    text: "Изменены стратегия и штат компании: {{.Business}}."
   modern.chron.business_debt:
-    text: "Привлечён корпоративный кредит: {{.Business}}"
+    text: "Открыта кредитная линия для бизнеса: {{.Business}}."
   modern.chron.business_exit:
-    text: "Продажа бизнеса {{.Business}} по Equity Value"
+    text: "Компания {{.Business}} продана — выручка зачислена на счёт."
   modern.chron.property_rental:
-    text: "Обновлён статус аренды: {{.Property}}"
+    text: "Обновлён статус жилья: {{.Property}}."
   modern.delta.business:
     text: "Бизнес"
   modern.delta.equity_exit:
@@ -300,17 +302,17 @@ strings:
   modern.chron.milestone_peers:
     text: "Рубеж {{.Age}} лет: сравнение пути с {{.Peers}} сверстниками"
   modern.chron.social_action:
-    text: "Вклад в отношения ({{.Kind}}): {{.Target}}"
+    text: "Вы укрепили отношения с {{.Target}} ({{.Kind}})."
   modern.chron.married:
-    text: "Брак с {{.Target}} (совместное хозяйство)"
+    text: "Вы вступили в брак с {{.Target}} и создали семью."
   modern.chron.divorced:
-    text: "Развод с {{.Target}} (раздел активов 50/50)"
+    text: "Вы разошлись с {{.Target}} и разделили общее имущество."
   modern.chron.child_born:
-    text: "Рождение ребёнка: {{.Child}}"
+    text: "В семье родился ребёнок — {{.Child}}."
   modern.chron.switched_actor:
-    text: "Переключение управления на {{.Target}}"
+    text: "Вы переключились на жизненный путь: {{.Target}}."
   modern.chron.passed_to_heir:
-    text: "Наследование завершено: активы переданы {{.Heir}}"
+    text: "Наследие и имущество переданы наследнику: {{.Heir}}."
   modern.delta.trust:
     text: "Доверие"
   modern.delta.family:
@@ -421,3 +423,181 @@ strings:
     text: "Риск комплаенса"
   modern.delta.legal_defense:
     text: "Юридическая защита"
+  modern.chron.born:
+    text: "Рождение в городе {{.City}} ({{.Country}})"
+  modern.chron.started_school:
+    text: "Начало учёбы в школе ({{.City}})"
+  modern.chron.came_of_age:
+    text: "Исполнилось 18 лет ({{.City}}) — открыты карьера, финансы и взрослая жизнь"
+  modern.chron.world_inflation_hit:
+    text: "Инфляция в {{.Country}} ({{.Pct}}%) повысила стоимость жизни в городе {{.City}}"
+  modern.chron.world_boom_hit:
+    text: "Экономический подъём в {{.Country}} открыл новые возможности в {{.City}}"
+  modern.chron.world_recession_hit:
+    text: "Спад экономики в {{.Country}} усложнил ситуацию в {{.City}}"
+  modern.chron.world_tech_tailwind:
+    text: "Бум «{{.Wave}}» усилил спрос в вашей сфере ({{.Sector}}) в {{.City}}"
+  modern.chron.world_tech_disrupt:
+    text: "Волна «{{.Wave}}» меняет вашу сферу ({{.Sector}}) в {{.City}} (освоены новые навыки)"
+  modern.story.child_curiosity.title:
+    text: "Первое любопытство"
+  modern.story.child_curiosity.body:
+    text: "В раннем детстве вы проявляете живой интерес ко всему вокруг."
+  modern.story.child_curiosity.choice_books:
+    text: "Читать детские книги и энциклопедии (+Образование)"
+  modern.story.child_curiosity.choice_play:
+    text: "Играть во дворе с соседскими детьми (+Здоровье, +Связи)"
+  modern.story.child_talent.title:
+    text: "Школьный кружок"
+  modern.story.child_talent.body:
+    text: "В школе открылся набор в секции и кружки на новый учебный год."
+  modern.story.child_talent.choice_science:
+    text: "Записаться в кружок математики и науки (+Образование)"
+  modern.story.child_talent.choice_sports:
+    text: "Пойти в спортивную секцию (+Здоровье, +Репутация)"
+  modern.story.school_friendship.title:
+    text: "Помощь однокласснику"
+  modern.story.school_friendship.body:
+    text: "Одноклассник отстаёт перед контрольной и просит позаниматься вместе."
+  modern.story.school_friendship.choice_help:
+    text: "Помочь разобрать материал (+Репутация, +Образование)"
+  modern.story.school_friendship.choice_solo:
+    text: "Сосредоточиться на своих оценках (+Образование)"
+  modern.story.teen_project.title:
+    text: "Подростковый проект"
+  modern.story.teen_project.body:
+    text: "На выходных появилось свободное время и идея для небольшого проекта."
+  modern.story.teen_project.choice_build:
+    text: "Сделать и продать проект (+$150, +Образование, +Репутация)"
+  modern.story.teen_project.choice_friends:
+    text: "Отдохнуть и погулять с друзьями (-Стресс, +Здоровье)"
+  modern.story.teen_exams.title:
+    text: "Выпускные экзамены"
+  modern.story.teen_exams.body:
+    text: "Приближаются экзамены, которые повлияют на ваш старт во взрослой жизни."
+  modern.story.teen_exams.choice_balanced:
+    text: "Спокойная регулярная подготовка (+Образование, -Стресс)"
+  modern.story.teen_exams.choice_intensive:
+    text: "Интенсивный рывок перед экзаменами (++Образование, +Стресс)"
+  modern.story.young_adult.title:
+    text: "Развилка в начале пути"
+  modern.story.young_adult.body:
+    text: "Появился шанс взять сложный проект ради быстрого роста, но с дополнительной нагрузкой."
+  modern.story.young_adult.choice_balance:
+    text: "Беречь здоровье и баланс (-Стресс, +Здоровье)"
+  modern.story.young_adult.choice_stretch:
+    text: "Взять амбициозную задачу (+$800, +Репутация, +Образование)"
+  modern.story.connection.title:
+    text: "Важное знакомство"
+  modern.story.connection.body:
+    text: "На местной встрече вы знакомитесь с человеком со схожими взглядами на жизнь."
+  modern.story.connection.choice_invest:
+    text: "Уделить время общению (+Репутация, -Стресс)"
+  modern.story.connection.choice_solo:
+    text: "Продолжить самостоятельное развитие (+Образование)"
+  modern.story.midlife.title:
+    text: "Переосмысление в зрелости"
+  modern.story.midlife.body:
+    text: "За плечами уже немалый опыт — пора решить, чему посвятить следующий этап."
+  modern.story.midlife.choice_mentor:
+    text: "Стать наставником для молодых (+Репутация, -Стресс)"
+  modern.story.midlife.choice_reinvent:
+    text: "Освоить новые навыки и направление (+Образование)"
+  modern.story.recognition.title:
+    text: "Признание в городе"
+  modern.story.recognition.body:
+    text: "Коллеги и соседи отметили ваш вклад в жизнь местного сообщества."
+  modern.story.recognition.choice_accept:
+    text: "Принять с благодарностью"
+  modern.story.elder.title:
+    text: "Опыт целой жизни"
+  modern.story.elder.body:
+    text: "Близкие и молодёжь просят поделиться уроками вашего жизненного пути."
+  modern.story.elder.choice_retreat:
+    text: "Посвятить время здоровью и покою (+Здоровье, -Стресс)"
+  modern.story.elder.choice_memoirs:
+    text: "Написать мемуары и поддержать других (+Репутация, -Стресс)"
+  modern.career.direct_offer:
+    text: "Специалист в местной компании"
+  modern.workload.light:
+    text: "Лёгкий график"
+  modern.workload.standard:
+    text: "Стандартная нагрузка"
+  modern.workload.demanding:
+    text: "Высокая нагрузка"
+  modern.trait.curious:
+    text: "Любознательный"
+  modern.trait.ambitious:
+    text: "Амбициозный"
+  modern.trait.risk_taker:
+    text: "Смелый"
+  modern.trait.frugal:
+    text: "Бережливый"
+  modern.trait.loyal:
+    text: "Надёжный"
+  modern.trait.connected:
+    text: "Общительный"
+  modern.rel.friend:
+    text: "Друг"
+  modern.rel.mentor:
+    text: "Наставник"
+  modern.rel.spouse:
+    text: "Супруг(а)"
+  modern.rel.child:
+    text: "Ребёнок"
+  modern.rel.parent:
+    text: "Родитель"
+  modern.rel.rival:
+    text: "Соперник"
+  modern.rel.peer:
+    text: "Сверстник"
+  modern.stage.childhood:
+    text: "Раннее детство"
+  modern.stage.school:
+    text: "Школьные годы"
+  modern.stage.teen:
+    text: "Подростковый возраст"
+  modern.stage.adult:
+    text: "Взрослая жизнь"
+  modern.stage.elder:
+    text: "Зрелые годы"
+  modern.background.bottom:
+    text: "Скромная семья"
+  modern.background.middle:
+    text: "Семья среднего достатка"
+  modern.background.top:
+    text: "Обеспеченная семья"
+  modern.background.custom:
+    text: "Свободный старт"
+  modern.opp_kind.micro_venture:
+    text: "Малый проект"
+  modern.opp_kind.job_offer:
+    text: "Предложение работы"
+  modern.opp_kind.skill_grant:
+    text: "Грант на обучение"
+  modern.opp_kind.discount_property:
+    text: "Выгодная недвижимость"
+  modern.opp_kind.cultural_exchange:
+    text: "Культурный обмен"
+  modern.opp_kind.community_project:
+    text: "Общественная инициатива"
+  modern.opp.cultural_exchange.title:
+    text: "Программа культурного обмена ({{.City}})"
+  modern.opp.cultural_exchange.detail:
+    text: "Познакомьтесь с участниками из других стран, расширьте кругозор и отдохните ({{.City}})."
+  modern.opp.community_project.title:
+    text: "Городская инициатива ({{.City}})"
+  modern.opp.community_project.detail:
+    text: "Помогите организовать местный общественный проект и заслужите уважение ({{.City}})."
+  modern.social_kind.gift_support:
+    text: "Финансовая поддержка"
+  modern.social_kind.mentor_intro:
+    text: "Знакомство с наставником"
+  modern.social_kind.deepen_bond:
+    text: "Тёплое общение"
+  modern.lobby_target.tax_relief:
+    text: "Снижение налогов"
+  modern.lobby_target.ease_controls:
+    text: "Смягчение валютного контроля"
+  modern.lobby_target.pro_market_tilt:
+    text: "Рыночные реформы"

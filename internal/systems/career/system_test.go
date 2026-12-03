@@ -42,6 +42,7 @@ func TestCareerSystemPayrollTaxesPromotionBankruptcyLayoffAndRedenomination(t *t
 	}})
 	ws.ActiveActorID = alice.ID
 	_ = kernel.SetComponent(alice, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:             25,
 		CitizenshipCountryID: us.ID,
 		ResidenceCountryID:   de.ID,
 		ResidencyMonths:      4, // crosses >= 6m tax residency threshold in Germany on tick 2
@@ -136,7 +137,7 @@ func TestCareerSystemPayrollTaxesPromotionBankruptcyLayoffAndRedenomination(t *t
 	emptyFirm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
 	bob := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
 	_ = kernel.SetComponent(bob, reg, modern.CompPerson, modern.PersonComponent{
-		ResidenceCountryID: us.ID, ResidencyMonths: 1,
+		AgeYears: 25, ResidenceCountryID: us.ID, ResidencyMonths: 1,
 	})
 	_ = kernel.SetComponent(bob, reg, modern.CompCareer, modern.CareerComponent{
 		EmployerID: emptyFirm.ID, EmployerCountryID: us.ID, Currency: "usd", MonthlySalary: 200_000,

@@ -13,6 +13,7 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 
 	eng, err := sim.NewPlayableModernEngine(909, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:austin",
 		StartingCashUSD:     80_000_000, // $800,000

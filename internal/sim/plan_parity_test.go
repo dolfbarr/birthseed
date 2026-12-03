@@ -18,6 +18,7 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(707, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:nyc",
 		StartingCashUSD:     50_000_000, // $500,000
@@ -101,23 +102,23 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 		t.Fatalf("lifestyle parity mismatch: plan=%s actual=%s", pLife.GuaranteedDeltas[0].After, pc.LifestyleTier)
 	}
 
-	// 4. BuyAsset (same currency USD -> exact cash delta parity)
+	// 4. BuyAsset (same currency USD -> exact human-formatted cash delta parity)
 	pBuy := checkReadOnlyPreviewAndApply(sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mktUSD, Qty: 5})
-	actualBal := fmt.Sprintf("%d", ws.Ledger.Balance(actorID, "usd"))
+	actualBal := sim.FormatHumanMoney(ws.Ledger.Balance(actorID, "usd"), "$")
 	if pBuy.GuaranteedDeltas[0].After != actualBal {
 		t.Fatalf("buy_asset cash parity mismatch: plan=%s actual=%s", pBuy.GuaranteedDeltas[0].After, actualBal)
 	}
 
 	// 5. SellAsset (exact net proceeds after cap gains parity)
 	pSell := checkReadOnlyPreviewAndApply(sim.CmdSellAsset, sim.SellAssetPayload{MarketID: mktUSD, Qty: 5})
-	actualBal = fmt.Sprintf("%d", ws.Ledger.Balance(actorID, "usd"))
+	actualBal = sim.FormatHumanMoney(ws.Ledger.Balance(actorID, "usd"), "$")
 	if pSell.GuaranteedDeltas[0].After != actualBal {
 		t.Fatalf("sell_asset cash parity mismatch: plan=%s actual=%s", pSell.GuaranteedDeltas[0].After, actualBal)
 	}
 
 	// 6. BuyBond + SellBond (exact principal & cash delta parity)
 	pBond := checkReadOnlyPreviewAndApply(sim.CmdBuyBond, sim.BuyBondPayload{CountryID: usaID, Principal: 1_000_000})
-	if pBond.GuaranteedDeltas[0].After != "1000000" {
+	if pBond.GuaranteedDeltas[0].After != sim.FormatHumanMoney(1_000_000, "$") {
 		t.Fatalf("buy_bond principal mismatch: %+v", pBond.GuaranteedDeltas[0])
 	}
 	var bondID kernel.EntityID
@@ -128,7 +129,7 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 		}
 	}
 	pSellBond := checkReadOnlyPreviewAndApply(sim.CmdSellBond, sim.SellBondPayload{BondID: bondID})
-	actualBal = fmt.Sprintf("%d", ws.Ledger.Balance(actorID, "usd"))
+	actualBal = sim.FormatHumanMoney(ws.Ledger.Balance(actorID, "usd"), "$")
 	if pSellBond.GuaranteedDeltas[0].After != actualBal {
 		t.Fatalf("sell_bond cash parity mismatch: plan=%s actual=%s", pSellBond.GuaranteedDeltas[0].After, actualBal)
 	}
@@ -143,7 +144,7 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 		}
 	}
 	pSellItem := checkReadOnlyPreviewAndApply(sim.CmdSellItem, sim.SellItemPayload{ItemID: itemID})
-	actualBal = fmt.Sprintf("%d", ws.Ledger.Balance(actorID, "usd"))
+	actualBal = sim.FormatHumanMoney(ws.Ledger.Balance(actorID, "usd"), "$")
 	if pSellItem.GuaranteedDeltas[0].After != actualBal {
 		t.Fatalf("sell_item cash parity mismatch: plan=%s actual=%s", pSellItem.GuaranteedDeltas[0].After, actualBal)
 	}
@@ -155,11 +156,12 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 		t.Fatalf("apply_job guaranteed stress parity mismatch: plan=%s actual=%s", pJob.GuaranteedDeltas[0].After, actualStress)
 	}
 
-	// 9. Relocate (exact city transition parity)
+	// 9. Relocate (exact human city name transition parity)
 	pMove := checkReadOnlyPreviewAndApply(sim.CmdRelocate, sim.RelocatePayload{TargetCityID: austinID})
 	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(actorID), eng.Components, modern.CompPerson)
-	if pMove.GuaranteedDeltas[0].After != fmt.Sprintf("%d", pcAfter.ResidenceCityID) {
-		t.Fatalf("relocate city parity mismatch: plan=%s actual=%d", pMove.GuaranteedDeltas[0].After, pcAfter.ResidenceCityID)
+	actualCity := eng.RenderTextRef("en", ws.Entities.Get(pcAfter.ResidenceCityID).NameRef)
+	if pMove.GuaranteedDeltas[0].After != actualCity {
+		t.Fatalf("relocate city parity mismatch: plan=%s actual=%s", pMove.GuaranteedDeltas[0].After, actualCity)
 	}
 
 	// 10. ResolveInterrupt (exact pending interrupt count parity)

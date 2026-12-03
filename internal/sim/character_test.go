@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"strings"
 	"testing"
 
 	"worldline/internal/domain/modern"
@@ -47,6 +48,7 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 	// 2. Custom Sandbox in Berlin with generous starter capital to exercise every command cleanly.
 	eng, err := sim.NewPlayableModernEngine(77, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     25_000_000, // $250,000
@@ -186,6 +188,7 @@ func TestModernCommandsValidationRejectionExitTaxCapGainsAndAllOpportunities(t *
 
 	eng, err := sim.NewPlayableModernEngine(88, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:nyc",
 		StartingCashUSD:     400_000_000, // $4M > USA $2M ExitTaxThreshold
@@ -344,6 +347,7 @@ func TestModernCommandsEdgeJSONAutoFXAndNoActorGuards(t *testing.T) {
 	// 2. Spawn custom_sandbox using CountryISO3 only (no CityDefID) with zero cash -> tests insufficient funds across commands.
 	brokeEng, err := sim.NewPlayableModernEngine(56, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     18,
 		CountryISO3:     "JPN",
 		StartingCashUSD: 0,
 	})
@@ -377,6 +381,7 @@ func TestModernCommandsEdgeJSONAutoFXAndNoActorGuards(t *testing.T) {
 	// 3. Test Auto-FX purchase, adding shares to existing holding, over-selling rejection, and positive storylet windfall.
 	fxEng, err := sim.NewPlayableModernEngine(57, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     18,
 		CountryISO3:     "USA",
 		CityDefID:       "modern:city:nyc",
 		StartingCashUSD: 20_000_000,
@@ -406,4 +411,134 @@ func TestModernCommandsEdgeJSONAutoFXAndNoActorGuards(t *testing.T) {
 		Choices: []kernel.InterruptChoice{{ID: "take_gig"}},
 	})
 	mustApply(t, fxEng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: "intr_win", ChoiceID: "take_gig"})
+}
+
+func TestAge0LifecycleStressHomeostasisAndReactiveWorldEvents(t *testing.T) {
+	t.Parallel()
+
+	// DefaultLaunchOptions starts at Age 0 with calm baseline stress and family support.
+	eng, err := sim.NewPlayableModernEngine(2027, kernel.CadenceMonthly, sim.DefaultLaunchOptions())
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine Age 0: %v", err)
+	}
+	hud0 := eng.QueryHUD("en", "main")
+	if hud0.AgeYears != 0 || hud0.Stress > 10 || hud0.Health < 90 {
+		t.Fatalf("expected healthy Age-0 newborn launch, got %+v", hud0)
+	}
+
+	// Adult-only commands are blocked cleanly while underage.
+	rawJob, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer"})
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawJob}); prev.Valid {
+		t.Fatal("expected apply_job to be blocked at Age 0")
+	}
+	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 1_000_000})
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz}); prev.Valid {
+		t.Fatal("expected start_business to be blocked at Age 0")
+	}
+	rawMort, _ := sim.MarshalPayload(sim.TakeMortgagePayload{})
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: rawMort}); prev.Valid {
+		t.Fatal("expected take_mortgage to be blocked at Age 0")
+	}
+	rawOff, _ := sim.MarshalPayload(sim.OffshoreTransferPayload{Direction: sim.OffshoreDeposit, AmountUSD: 5_000_000, Jurisdiction: "CHE"})
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdOffshoreTransfer, Payload: rawOff}); prev.Valid {
+		t.Fatal("expected offshore_transfer to be blocked at Age 0")
+	}
+
+	// Step 20 years (Age 0 -> Age 20) using normal FocusUpskill and verify stress never spirals out of control!
+	rawStudy, _ := sim.MarshalPayload(sim.SetFocusPayload{Focus: kernel.FocusUpskill})
+	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetFocus, Payload: rawStudy})
+
+	var maxStress float64
+	var sawPersonalEvent bool
+	for tick := 0; tick < 241; tick++ {
+		for len(eng.State.PendingInterrupts) > 0 {
+			sawPersonalEvent = true
+			intr := eng.State.PendingInterrupts[0]
+			r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+		}
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+		if s := eng.QueryHUD("en", "main").Stress; s > maxStress {
+			maxStress = s
+		}
+	}
+
+	hud20 := eng.QueryHUD("en", "main")
+	if hud20.AgeYears != 20 || !hud20.Alive {
+		t.Fatalf("expected alive Age-20 character, got %+v", hud20)
+	}
+	if !strings.Contains(hud20.FullName, " ") || hud20.Nationality == "" {
+		t.Fatalf("expected real generated full name and nationality, got name=%q nat=%q", hud20.FullName, hud20.Nationality)
+	}
+	if hud20.MonthlyRentLocal <= 0 || hud20.MonthlyLivingLocal <= 0 {
+		t.Fatalf("expected realistic adult living expenses > 0, got rent=%d living=%d", hud20.MonthlyRentLocal, hud20.MonthlyLivingLocal)
+	}
+	if maxStress > 45 {
+		t.Fatalf("stress homeostasis broken: peak stress during normal Age 0->20 play reached %.1f (expected <= 45)", maxStress)
+	}
+	if hud20.Education < 40 {
+		t.Fatalf("expected schooling + study to grow education >= 40, got %.1f", hud20.Education)
+	}
+	if !sawPersonalEvent {
+		t.Fatal("expected personal life-stage storylets during Age 0->20")
+	}
+
+	// Verify Character profile frame, JournalHistory progression, and localized Social names/traits.
+	charEN := eng.QueryCharacter("en")
+	charRU := eng.QueryCharacter("ru")
+	if len(charEN.JournalHistory) < 40 || charEN.Nationality == "" || charRU.Nationality == "" || len(charEN.Careers) == 0 {
+		t.Fatalf("incomplete character profile: history=%d natEN=%q natRU=%q careers=%d", len(charEN.JournalHistory), charEN.Nationality, charRU.Nationality, len(charEN.Careers))
+	}
+	if charEN.Careers[0].EstSalaryText == "" || charEN.Careers[0].WorkloadText == "" {
+		t.Fatalf("expected human-readable career salary and workload, got %+v", charEN.Careers[0])
+	}
+	socRU := eng.QuerySocial("ru")
+	for _, c := range append(socRU.Contacts, socRU.Peers...) {
+		if !strings.Contains(c.Name, " ") || strings.Contains(c.Name, "#") || c.RelationText == "" || c.Nationality == "" {
+			t.Fatalf("expected real generated Russian name, nationality, and translated relation, got %+v", c)
+		}
+	}
+
+	// Verify multi-choice opportunities (full, light, pass) across new kinds (cultural_exchange, community_project, discount_property, micro_venture, job_offer).
+	ws := eng.State
+	actorID := ws.ActiveActorID
+	pc20, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(actorID), eng.Components, modern.CompPerson)
+	ws.Opportunities = []kernel.Opportunity{
+		{ID: "mc1", Kind: "cultural_exchange", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 1000, ExpiresAt: ws.Clock.Tick + 5},
+		{ID: "mc2", Kind: "community_project", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 0, ExpiresAt: ws.Clock.Tick + 5},
+		{ID: "mc3", Kind: "micro_venture", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 1000, ExpiresAt: ws.Clock.Tick + 5},
+		{ID: "mc4", Kind: "job_offer", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 0, ExpiresAt: ws.Clock.Tick + 5},
+		{ID: "mc5", Kind: "discount_property", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 2000, ExpiresAt: ws.Clock.Tick + 5},
+		{ID: "mc6", Kind: "skill_grant", TargetID: pc20.ResidenceCityID, Resource: hud20.CashCurrency, Price: 1000, ExpiresAt: ws.Clock.Tick + 5},
+	}
+	desk := eng.QueryDesk("en", 30)
+	if len(desk.Opportunities) != 6 || len(desk.Opportunities[0].Choices) != 3 {
+		t.Fatalf("expected 6 multi-choice opportunities with 3 choices each, got %d", len(desk.Opportunities))
+	}
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "mc1", ChoiceID: "full"})
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "mc2", ChoiceID: "light"})
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "mc3", ChoiceID: "light"})
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "mc4", ChoiceID: "light"})
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "mc5", ChoiceID: "light"})
+	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "mc6", ChoiceID: "pass"})
+	if len(ws.Opportunities) != 0 {
+		t.Fatalf("expected all 6 opportunities consumed, remaining=%d", len(ws.Opportunities))
+	}
+
+	// Verify Desk chronicle filters out noisy background macro ticks while WorldView retains WorldChronicle.
+	desk = eng.QueryDesk("en", 30)
+	if len(desk.Chronicle) == 0 {
+		t.Fatal("expected personal life chronicle entries on Desk")
+	}
+	for _, row := range desk.Chronicle {
+		if row.Category == "macro" || row.Category == "market" {
+			t.Fatalf("unexpected raw background category %q in personal Desk journal: %q", row.Category, row.Text)
+		}
+	}
+	world := eng.QueryWorld("en")
+	if len(world.WorldChronicle) == 0 {
+		t.Fatal("expected global macro/market chronicle entries in WorldView.WorldChronicle")
+	}
 }

@@ -66,6 +66,9 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
+	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot execute offshore transfers while incarcerated", ErrInvalidCommand)
 	}
@@ -255,9 +258,9 @@ func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.legal_defense", nil),
-				Before: fmt.Sprintf("T%d", pc.LegalDefenseTier),
-				After:  fmt.Sprintf("T%d", p.Tier),
-				Delta:  fmt.Sprintf("-%s", FormatCompactMoney(costLocal, sym)),
+				Before: fmt.Sprintf("Tier %d", pc.LegalDefenseTier),
+				After:  fmt.Sprintf("Tier %d", p.Tier),
+				Delta:  fmt.Sprintf("-%s", FormatHumanMoney(costLocal, sym)),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.compliance_risk", nil),

@@ -164,3 +164,314 @@ storylets:
         education_delta: 1
         reputation_delta: 2
         credit_delta: 0
+  - id: "child_curiosity"
+    title_key: "modern.story.child_curiosity.title"
+    body_key: "modern.story.child_curiosity.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 2
+    max_age: 6
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.45
+    choices:
+      - id: "explore_books"
+        label_key: "modern.story.child_curiosity.choice_books"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 1
+        education_delta: 6
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "outdoor_play"
+        label_key: "modern.story.child_curiosity.choice_play"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 6
+        education_delta: 2
+        reputation_delta: 3
+        credit_delta: 0
+  - id: "child_talent"
+    title_key: "modern.story.child_talent.title"
+    body_key: "modern.story.child_talent.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 6
+    max_age: 11
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.40
+    choices:
+      - id: "science_club"
+        label_key: "modern.story.child_talent.choice_science"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 7
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "sports_team"
+        label_key: "modern.story.child_talent.choice_sports"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 7
+        education_delta: 1
+        reputation_delta: 5
+        credit_delta: 0
+  - id: "school_friendship"
+    title_key: "modern.story.school_friendship.title"
+    body_key: "modern.story.school_friendship.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 8
+    max_age: 14
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.35
+    choices:
+      - id: "help_classmate"
+        label_key: "modern.story.school_friendship.choice_help"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 1
+        education_delta: 2
+        reputation_delta: 7
+        credit_delta: 0
+      - id: "solo_study"
+        label_key: "modern.story.school_friendship.choice_solo"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 6
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "teen_project"
+    title_key: "modern.story.teen_project.title"
+    body_key: "modern.story.teen_project.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 42
+    min_age: 13
+    max_age: 17
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.45
+    choices:
+      - id: "build_project"
+        label_key: "modern.story.teen_project.choice_build"
+        cost_usd: 0
+        cash_delta_usd: 15000
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 6
+        reputation_delta: 5
+        credit_delta: 0
+      - id: "hang_out"
+        label_key: "modern.story.teen_project.choice_friends"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -5
+        health_delta: 4
+        education_delta: 1
+        reputation_delta: 4
+        credit_delta: 0
+  - id: "teen_exam_prep"
+    title_key: "modern.story.teen_exams.title"
+    body_key: "modern.story.teen_exams.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 15
+    max_age: 17
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.50
+    choices:
+      - id: "balanced_prep"
+        label_key: "modern.story.teen_exams.choice_balanced"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 2
+        education_delta: 5
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "intensive_prep"
+        label_key: "modern.story.teen_exams.choice_intensive"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: -1
+        education_delta: 9
+        reputation_delta: 3
+        credit_delta: 0
+  - id: "young_adult_crossroads"
+    title_key: "modern.story.young_adult.title"
+    body_key: "modern.story.young_adult.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 19
+    max_age: 29
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.25
+    choices:
+      - id: "protect_balance"
+        label_key: "modern.story.young_adult.choice_balance"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -6
+        health_delta: 5
+        education_delta: 2
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "stretch_role"
+        label_key: "modern.story.young_adult.choice_stretch"
+        cost_usd: 0
+        cash_delta_usd: 80000
+        stress_delta: 5
+        health_delta: 0
+        education_delta: 4
+        reputation_delta: 6
+        credit_delta: 0
+  - id: "personal_relationship_spark"
+    title_key: "modern.story.connection.title"
+    body_key: "modern.story.connection.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 20
+    max_age: 45
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.20
+    choices:
+      - id: "invest_time"
+        label_key: "modern.story.connection.choice_invest"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -5
+        health_delta: 3
+        education_delta: 0
+        reputation_delta: 7
+        credit_delta: 0
+      - id: "stay_independent"
+        label_key: "modern.story.connection.choice_solo"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 4
+        reputation_delta: 1
+        credit_delta: 0
+  - id: "midlife_reflection"
+    title_key: "modern.story.midlife.title"
+    body_key: "modern.story.midlife.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 72
+    min_age: 36
+    max_age: 56
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.22
+    choices:
+      - id: "mentor_others"
+        label_key: "modern.story.midlife.choice_mentor"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 2
+        education_delta: 1
+        reputation_delta: 8
+        credit_delta: 0
+      - id: "reinvent_skills"
+        label_key: "modern.story.midlife.choice_reinvent"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 8
+        reputation_delta: 2
+        credit_delta: 0
+  - id: "community_recognition"
+    title_key: "modern.story.recognition.title"
+    body_key: "modern.story.recognition.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 26
+    max_age: 80
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.35
+    choices:
+      - id: "accept_honor"
+        label_key: "modern.story.recognition.choice_accept"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 2
+        education_delta: 0
+        reputation_delta: 6
+        credit_delta: 0
+  - id: "elder_legacy"
+    title_key: "modern.story.elder.title"
+    body_key: "modern.story.elder.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 62
+    max_age: 98
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.28
+    choices:
+      - id: "quiet_retreat"
+        label_key: "modern.story.elder.choice_retreat"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -8
+        health_delta: 8
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "write_memoirs"
+        label_key: "modern.story.elder.choice_memoirs"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 2
+        education_delta: 3
+        reputation_delta: 9
+        credit_delta: 0

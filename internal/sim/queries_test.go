@@ -13,6 +13,7 @@ func TestPaginatedViewModelQueriesBilingualAndCompactMoney(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(808, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     20_000_000,
@@ -59,10 +60,27 @@ func TestPaginatedViewModelQueriesBilingualAndCompactMoney(t *testing.T) {
 	if got := sim.FormatCompactMoney(250_000_000, "$"); got != "$2.50M" {
 		t.Fatalf("expected $2.50M, got %q", got)
 	}
-	if got := sim.FormatCompactMoney(-1_500_000, "€"); got != "-€15.0K" {
-		t.Fatalf("expected -€15.0K, got %q", got)
+	if got := sim.FormatCompactMoney(-1_500_000, "€"); got != "-€15,000" {
+		t.Fatalf("expected -€15,000, got %q", got)
 	}
 	if got := sim.FormatCompactMoney(300_000_000_000, "$"); got != "$3.00B" {
 		t.Fatalf("expected $3.00B, got %q", got)
+	}
+	if got := sim.FormatHumanDuration(26, "en"); got != "2y 2m" {
+		t.Fatalf("expected 2y 2m, got %q", got)
+	}
+	if got := sim.FormatHumanDuration(26, "ru"); got != "2 г. 2 мес." {
+		t.Fatalf("expected 2 г. 2 мес., got %q", got)
+	}
+
+	// Verify QueryLifeSummary reports biography and eligible heirs on death in both EN and RU.
+	eng.State.Entities.Get(eng.State.ActiveActorID).Alive = false
+	sumEN := eng.QueryLifeSummary("en")
+	sumRU := eng.QueryLifeSummary("ru")
+	if sumEN.Alive || sumEN.FullName == "" || len(sumEN.Heirs) == 0 || !sumEN.Heirs[0].Eligible || len(sumEN.Milestones) == 0 {
+		t.Fatalf("unexpected EN life summary: %+v", sumEN)
+	}
+	if sumRU.Alive || sumRU.FullName == "" || len(sumRU.Heirs) == 0 {
+		t.Fatalf("unexpected RU life summary: %+v", sumRU)
 	}
 }

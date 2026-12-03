@@ -58,6 +58,9 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
+	}
 	sec, ok := h.eng.Bundle.Sectors[p.SectorID]
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown sector %q", ErrInvalidCommand, p.SectorID)
@@ -76,20 +79,23 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
 	}
-	minSeed, _ := kernel.MulDiv(city.MedianFormalWage, 6, 1)
+	sym := h.eng.currencySymbol(cc.Currency)
+	minSeed, _ := kernel.MulDiv(city.MedianFormalWage, 2, 1)
 	if p.SeedCapital < minSeed {
-		return ActionPlan{}, fmt.Errorf("%w: seed capital must be >= 6x city median wage (%d)", ErrInvalidCommand, minSeed)
+		return ActionPlan{}, fmt.Errorf("%w: seed capital must be at least %s", ErrInvalidCommand, FormatHumanMoney(minSeed, sym))
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.SeedCapital) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for business seed capital", ErrInvalidCommand)
+		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for business seed capital (%s required)", ErrInvalidCommand, FormatHumanMoney(p.SeedCapital, sym))
 	}
+	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
+	secName := h.eng.RenderTextRef("en", kernel.NewTextRef(sec.NameKey, nil))
 	return ActionPlan{
 		CommandType: CmdStartBusiness,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.business", nil),
-			Before: "0",
-			After:  p.SectorID,
-			Delta:  fmt.Sprintf("-%d", p.SeedCapital),
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  fmt.Sprintf("%s (%s left)", secName, FormatHumanMoney(balBefore-p.SeedCapital, sym)),
+			Delta:  "-" + FormatHumanMoney(p.SeedCapital, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: startBusinessPlan{
@@ -189,13 +195,19 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	p.MarketingLever = clampFloat(p.MarketingLever, 0.0, 0.30)
 	p.ReinvestLever = clampFloat(p.ReinvestLever, 0.0, 0.50)
 
+	yesNo := func(b bool) string {
+		if b {
+			return "Yes"
+		}
+		return "No"
+	}
 	return ActionPlan{
 		CommandType: CmdSetBusinessLevers,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.business", nil),
-			Before: fmt.Sprintf("hc=%d gm=%v", fc.Headcount, fc.HasGM),
-			After:  fmt.Sprintf("hc=%d gm=%v", p.Headcount, p.HasGM),
-			Delta:  fmt.Sprintf("price=%+.0f%% mkt=%.0f%%", p.PricingLever*100, p.MarketingLever*100),
+			Before: fmt.Sprintf("Staff %d, Manager: %s", fc.Headcount, yesNo(fc.HasGM)),
+			After:  fmt.Sprintf("Staff %d, Manager: %s", p.Headcount, yesNo(p.HasGM)),
+			Delta:  fmt.Sprintf("Price %+.0f%%, Marketing %.0f%%", p.PricingLever*100, p.MarketingLever*100),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: p,
@@ -285,13 +297,14 @@ func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if interest < 100 {
 		interest = 100
 	}
+	sym := h.eng.currencySymbol(fc.Currency)
 	return ActionPlan{
 		CommandType: CmdTakeBusinessDebt,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.corp_debt", nil),
-			Before: fmt.Sprintf("%d", fc.DebtPrincipal),
-			After:  fmt.Sprintf("%d", fc.DebtPrincipal+p.Amount),
-			Delta:  fmt.Sprintf("+%d", p.Amount),
+			Before: FormatHumanMoney(fc.DebtPrincipal, sym),
+			After:  FormatHumanMoney(fc.DebtPrincipal+p.Amount, sym),
+			Delta:  "+" + FormatHumanMoney(p.Amount, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: takeBusinessDebtPlan{
@@ -396,13 +409,14 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	net := eqProceed - capTax
 	balBefore := state.Ledger.Balance(actor.ID, fc.Currency)
+	sym := h.eng.currencySymbol(fc.Currency)
 	return ActionPlan{
 		CommandType: CmdExitBusiness,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.equity_exit", nil),
-			Before: fmt.Sprintf("%d", balBefore),
-			After:  fmt.Sprintf("%d", balBefore+net),
-			Delta:  fmt.Sprintf("+%d", net),
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  FormatHumanMoney(balBefore+net, sym),
+			Delta:  "+" + FormatHumanMoney(net, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: exitBusinessPlan{
@@ -488,13 +502,23 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if p.IsPrimary != prop.IsPrimary && state.Clock.Tick < prop.OccupancyLockUntil {
 		return ActionPlan{}, fmt.Errorf("%w: property occupancy locked until tick %d", ErrInvalidCommand, prop.OccupancyLockUntil)
 	}
+	propMode := func(primary bool) string {
+		if primary {
+			return "Primary Home"
+		}
+		return "Rental Property"
+	}
+	mgmt := "Self Managed"
+	if p.ManagedByAgency {
+		mgmt = "Agency Managed"
+	}
 	return ActionPlan{
 		CommandType: CmdTogglePropertyRental,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.property", nil),
-			Before: fmt.Sprintf("primary=%v", prop.IsPrimary),
-			After:  fmt.Sprintf("primary=%v", p.IsPrimary),
-			Delta:  fmt.Sprintf("agency=%v", p.ManagedByAgency),
+			Before: propMode(prop.IsPrimary),
+			After:  propMode(p.IsPrimary),
+			Delta:  mgmt,
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: p,

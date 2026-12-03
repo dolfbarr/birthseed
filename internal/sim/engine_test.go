@@ -113,7 +113,8 @@ func TestDeterminismModernFullPipeline(t *testing.T) {
 	t.Parallel()
 
 	opts := sim.LaunchOptions{
-		Mode:                "custom_sandbox",
+		Mode:                "custom_birth",
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     10_000_000,

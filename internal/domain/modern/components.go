@@ -118,8 +118,23 @@ type FirmComponent struct {
 	RivalReactionUntil kernel.Tick       `json:"rival_reaction_until,omitempty"`
 }
 
-// PersonComponent stores lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
+// JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
+type JournalPoint struct {
+	Tick      kernel.Tick   `json:"tick"`
+	AgeYears  int           `json:"age_years"`
+	Health    float64       `json:"health"`
+	Stress    float64       `json:"stress"`
+	Education float64       `json:"education"`
+	CashUSD   kernel.Amount `json:"cash_usd"`
+}
+
+// PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
 type PersonComponent struct {
+	FullNameEN            string          `json:"full_name_en,omitempty"`
+	FullNameRU            string          `json:"full_name_ru,omitempty"`
+	NationalityEN         string          `json:"nationality_en,omitempty"`
+	NationalityRU         string          `json:"nationality_ru,omitempty"`
+	BirthCityID           kernel.EntityID `json:"birth_city_id,omitempty"`
 	BirthTick             kernel.Tick     `json:"birth_tick"`
 	AgeYears              int             `json:"age_years"`
 	CitizenshipCountryID  kernel.EntityID `json:"citizenship_country_id"`
@@ -150,6 +165,7 @@ type PersonComponent struct {
 	FineOwedUSD           kernel.Amount   `json:"fine_owed_usd,omitempty"`
 	LegalDefenseTier      int             `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
 	Traits                []string        `json:"traits,omitempty"`
+	JournalHistory        []JournalPoint  `json:"journal_history,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, salary, and tenure.

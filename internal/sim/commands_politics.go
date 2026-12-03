@@ -117,9 +117,9 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		OnSuccess: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.politics", nil),
-				Before: cc.RulingCoalition,
-				After:  p.Target,
-				Delta:  "+Policy Shift",
+				Before: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.coalition."+cc.RulingCoalition, nil)),
+				After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.lobby_target."+p.Target, nil)),
+				Delta:  "Policy Shift",
 			},
 		},
 		OnFailure: []PlanDelta{
@@ -182,7 +182,7 @@ func (h *lobbyPolicyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 		}
 		ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.lobby_success", map[string]kernel.ParamValue{
 			"Country": kernel.EntityParam(p.CountryID),
-			"Target":  kernel.StrParam(p.Target),
+			"Target":  kernel.RefParam(kernel.NewTextRef("modern.lobby_target."+p.Target, nil)),
 		}), nil)
 	} else {
 		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]-3, -100, 100)

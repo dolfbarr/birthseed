@@ -107,6 +107,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	// Build a rich mid-run Berlin-NYC playthrough state (15 ticks elapsed -> dynamic 15-tick sparklines + equities + bonds + chronicle).
 	eng, err := sim.NewPlayableModernEngine(2026, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     18_000_000,

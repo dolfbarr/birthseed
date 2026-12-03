@@ -29,6 +29,7 @@ import (
 // LaunchOptions configures new character creation ("random_birth" vs "custom_birth").
 type LaunchOptions struct {
 	Mode                string        // modern.LaunchModeRandomBirth (default) or modern.LaunchModeCustomBirth
+	StartingAge         int           // 0 (birth, default) or explicit starting age for adult scenarios
 	CountryISO3         string        // optional override in custom_birth (e.g. "NGA", "DEU", "TUR", "USA")
 	CityDefID           string        // optional override in custom_birth (e.g. "modern:city:lagos")
 	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
@@ -36,10 +37,11 @@ type LaunchOptions struct {
 	AutoPilotGuardrails bool
 }
 
-// DefaultLaunchOptions returns the default demographic-weighted birth launch configuration.
+// DefaultLaunchOptions returns the default Age-0 demographic-weighted birth launch configuration.
 func DefaultLaunchOptions() LaunchOptions {
 	return LaunchOptions{
 		Mode:                modern.LaunchModeRandomBirth,
+		StartingAge:         0,
 		StartingCashUSD:     -1,
 		AutoPilotGuardrails: true,
 	}
@@ -385,10 +387,19 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	cc, _, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry)
 	city, _, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity)
 
-	// Sample 3-part starting wealth mixture (or apply custom sandbox USD override).
+	startAge := opts.StartingAge
+	if startAge < 0 {
+		startAge = 0
+	}
+
+	// Sample 3-part starting wealth mixture for adult starts (or apply custom USD override);
+	// Age 0..17 starts with family household support ($0 personal cash until Age 18 coming-of-age).
 	wealthRes := statsdb.SampleStartingWealth(birthRNG, city.MedianFormalWage, cc.WealthGini)
-	startCashLocal := wealthRes.Amount
+	startCashLocal := kernel.Amount(0)
 	wealthTier := string(wealthRes.Tier)
+	if startAge >= 18 {
+		startCashLocal = wealthRes.Amount
+	}
 	if mode == modern.LaunchModeCustomBirth && opts.StartingCashUSD >= 0 {
 		fx := ws.Ledger.FXRates[cc.Currency]
 		if fx <= 0 {
@@ -398,28 +409,51 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		wealthTier = "custom"
 	}
 
-	edu := 38.0 + birthRNG.Float64()*24.0
-	switch wealthRes.Tier {
-	case statsdb.WealthTierTop:
-		edu = math.Min(edu+16.0, 90.0)
-	case statsdb.WealthTierBottom:
-		edu = math.Max(edu-12.0, 18.0)
-	case statsdb.WealthTierMiddle:
+	var edu, health, stress, rep float64
+	if startAge < 18 {
+		health = 95
+		stress = 5
+		rep = 5
+		if startAge >= 6 {
+			edu = math.Min(float64(startAge-5)*4.0, 55.0)
+		}
+	} else {
+		health = 88
+		stress = 12
+		rep = 10
+		edu = 38.0 + birthRNG.Float64()*24.0
+		switch wealthRes.Tier {
+		case statsdb.WealthTierTop:
+			edu = math.Min(edu+16.0, 90.0)
+		case statsdb.WealthTierBottom:
+			edu = math.Max(edu-12.0, 18.0)
+		case statsdb.WealthTierMiddle:
+		}
 	}
 	if opts.StartingEducation > 0 {
 		edu = opts.StartingEducation
 	}
 
+	ident := statsdb.GenerateIdentity(birthRNG, cc.ISO3)
+	playerTraits := [][]string{
+		{"curious", "loyal"},
+		{"ambitious", "frugal"},
+		{"connected", "curious"},
+	}[birthRNG.IntN(3)]
+
 	person := ws.Entities.Add(kernel.Entity{
-		Kind:    kernel.KindPerson,
-		DefID:   "modern:person:player",
-		NameRef: kernel.NewTextRef("modern.person.player", nil),
+		Kind:  kernel.KindPerson,
+		DefID: "modern:person:player",
+		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam(ident.FullNameEN),
+			"ru": kernel.StrParam(ident.FullNameRU),
+		}),
 		BaseStats: map[kernel.StatID]float64{
-			"core:stat:health":       85,
-			"core:stat:stress":       18,
+			"core:stat:health":       health,
+			"core:stat:stress":       stress,
 			"core:stat:education":    math.Round(edu),
 			"core:stat:credit_score": 650,
-			"core:stat:reputation":   10,
+			"core:stat:reputation":   rep,
 		},
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
@@ -435,19 +469,37 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if tpy <= 0 {
 		tpy = 12
 	}
+	initCashUSD := kernel.Amount(0)
+	if fx := ws.Ledger.FXRates[cc.Currency]; fx > 0 && startCashLocal > 0 {
+		initCashUSD = kernel.Amount(math.Round(float64(startCashLocal) / fx))
+	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
-		BirthTick:             ws.Clock.Tick - kernel.Tick(18*tpy),
-		AgeYears:              18,
+		FullNameEN:            ident.FullNameEN,
+		FullNameRU:            ident.FullNameRU,
+		NationalityEN:         ident.NationalityEN,
+		NationalityRU:         ident.NationalityRU,
+		BirthCityID:           cityID,
+		BirthTick:             ws.Clock.Tick - kernel.Tick(startAge*int(tpy)),
+		AgeYears:              startAge,
 		CitizenshipCountryID:  countryID,
 		ResidenceCountryID:    countryID,
 		ResidenceCityID:       cityID,
-		ResidencyMonths:       216,
+		ResidencyMonths:       startAge * 12,
 		TaxResidencyCountryID: countryID,
 		LifestyleTier:         modern.LifestyleModest,
 		BandwidthCap:          100,
 		Mode:                  mode,
 		StartingWealthTier:    wealthTier,
 		AutoPilotGuardrails:   opts.AutoPilotGuardrails,
+		Traits:                playerTraits,
+		JournalHistory: []modern.JournalPoint{{
+			Tick:      ws.Clock.Tick,
+			AgeYears:  startAge,
+			Health:    health,
+			Stress:    stress,
+			Education: math.Round(edu),
+			CashUSD:   initCashUSD,
+		}},
 	}); err != nil {
 		return 0, err
 	}
@@ -455,8 +507,21 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		return 0, err
 	}
 
+	// Default to calm balanced focus so stress never climbs automatically on Turn 1.
+	ws.Focus = kernel.FocusRecover
 	ws.ActiveActorID = person.ID
-	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID); err != nil {
+	if startAge == 0 {
+		ws.Chronicle = append(ws.Chronicle, kernel.ChronicleEntry{
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			Category: "life",
+			Text: kernel.NewTextRef("modern.chron.born", map[string]kernel.ParamValue{
+				"City":    kernel.EntityParam(cityID),
+				"Country": kernel.EntityParam(countryID),
+			}),
+		})
+	}
+	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID, startAge); err != nil {
 		return 0, err
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
@@ -465,7 +530,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	return person.ID, nil
 }
 
-func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountryID kernel.EntityID) error {
+func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountryID kernel.EntityID, startAge int) error {
 	ws := e.State
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
@@ -495,34 +560,48 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 		if !okCC {
 			continue
 		}
+		peerEdu := float64(0)
+		peerStress := 5.0
+		if startAge >= 18 {
+			peerEdu = 45 + float64(i*10)
+			peerStress = 12.0
+		}
+		peerIdent := statsdb.GenerateIdentity(peerRNG, pCC.ISO3)
 		peer := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: fmt.Sprintf("modern:peer:%d", i+1),
-			NameRef: kernel.NewTextRef("modern.person.peer", map[string]kernel.ParamValue{
-				"Num":  kernel.IntParam(int64(i + 1)),
-				"City": kernel.EntityParam(pCityID),
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(peerIdent.FullNameEN),
+				"ru": kernel.StrParam(peerIdent.FullNameRU),
 			}),
 			BaseStats: map[kernel.StatID]float64{
-				"core:stat:health":       85,
-				"core:stat:stress":       18,
-				"core:stat:education":    45 + float64(i*10),
+				"core:stat:health":       92,
+				"core:stat:stress":       peerStress,
+				"core:stat:education":    peerEdu,
 				"core:stat:credit_score": 660,
-				"core:stat:reputation":   12,
+				"core:stat:reputation":   10,
 			},
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
-		wealth := statsdb.SampleStartingWealth(peerRNG, pCity.MedianFormalWage, pCC.WealthGini)
-		if wealth.Amount > 0 && pCC.HouseholdPoolID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, pCC.HouseholdPoolID, peer.ID, pCC.Currency, wealth.Amount, "peer:init_wealth", true)
+		if startAge >= 18 {
+			wealth := statsdb.SampleStartingWealth(peerRNG, pCity.MedianFormalWage, pCC.WealthGini)
+			if wealth.Amount > 0 && pCC.HouseholdPoolID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, pCC.HouseholdPoolID, peer.ID, pCC.Currency, wealth.Amount, "peer:init_wealth", true)
+			}
 		}
 		if err := kernel.SetComponent(peer, e.Components, modern.CompPerson, modern.PersonComponent{
-			BirthTick:             ws.Clock.Tick - kernel.Tick(18*tpy),
-			AgeYears:              18,
+			FullNameEN:            peerIdent.FullNameEN,
+			FullNameRU:            peerIdent.FullNameRU,
+			NationalityEN:         peerIdent.NationalityEN,
+			NationalityRU:         peerIdent.NationalityRU,
+			BirthCityID:           pCityID,
+			BirthTick:             ws.Clock.Tick - kernel.Tick(startAge*int(tpy)),
+			AgeYears:              startAge,
 			CitizenshipCountryID:  pCity.CountryID,
 			ResidenceCountryID:    pCity.CountryID,
 			ResidenceCityID:       pCityID,
-			ResidencyMonths:       216,
+			ResidencyMonths:       startAge * 12,
 			TaxResidencyCountryID: pCity.CountryID,
 			LifestyleTier:         modern.LifestyleModest,
 			BandwidthCap:          100,
@@ -537,28 +616,42 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 		})
 	}
 
-	// Spawn 2 local social contacts (1 Mentor + 1 Friend) for immediate Give-side social depth.
+	// Spawn 2 local social contacts (Guardian/Mentor + Friend) with authentic local names & surnames.
+	homeISO := "USA"
+	if hcEnt := ws.Entities.Get(homeCountryID); hcEnt != nil {
+		if hcc, ok, _ := kernel.GetComponent[modern.CountryComponent](hcEnt, e.Components, modern.CompCountry); ok {
+			homeISO = hcc.ISO3
+		}
+	}
+	mentorAge := startAge + 28
+	friendAge := startAge + 1
 	contactSpecs := []struct {
 		kind   string
 		traits []string
 		age    int
 	}{
-		{kernel.RelMentor, []string{"connected"}, 42},
-		{kernel.RelFriend, []string{"loyal"}, 19},
+		{kernel.RelMentor, []string{"connected"}, mentorAge},
+		{kernel.RelFriend, []string{"loyal"}, friendAge},
 	}
 	for i, cs := range contactSpecs {
+		cIdent := statsdb.GenerateIdentity(peerRNG, homeISO)
 		c := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: fmt.Sprintf("modern:contact:%d", i+1),
-			NameRef: kernel.NewTextRef("modern.person.contact", map[string]kernel.ParamValue{
-				"Num":  kernel.IntParam(int64(i + 1)),
-				"City": kernel.EntityParam(homeCityID),
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(cIdent.FullNameEN),
+				"ru": kernel.StrParam(cIdent.FullNameRU),
 			}),
-			BaseStats: map[kernel.StatID]float64{"core:stat:health": 82, "core:stat:stress": 20, "core:stat:education": 60},
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 86, "core:stat:stress": 14, "core:stat:education": 60},
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
 		_ = kernel.SetComponent(c, e.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN:            cIdent.FullNameEN,
+			FullNameRU:            cIdent.FullNameRU,
+			NationalityEN:         cIdent.NationalityEN,
+			NationalityRU:         cIdent.NationalityRU,
+			BirthCityID:           homeCityID,
 			BirthTick:             ws.Clock.Tick - kernel.Tick(cs.age*int(tpy)),
 			AgeYears:              cs.age,
 			CitizenshipCountryID:  homeCountryID,

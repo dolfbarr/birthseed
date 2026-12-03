@@ -9,6 +9,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
+	"worldline/internal/statsdb"
 )
 
 // v0.1b Social, Family, SwitchActor & Dynastic Succession commands.
@@ -94,8 +95,8 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.trust", nil),
 			Before: "-",
-			After:  fmt.Sprintf("+%.0f", trustDelta),
-			Delta:  p.Kind,
+			After:  fmt.Sprintf("+%.0f%%", trustDelta),
+			Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.social_kind."+p.Kind, nil)),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: socialActionPlan{
@@ -148,7 +149,7 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		})
 	}
 	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.social_action", map[string]kernel.ParamValue{
-		"Kind":   kernel.StrParam(p.Kind),
+		"Kind":   kernel.RefParam(kernel.NewTextRef("modern.social_kind."+p.Kind, nil)),
 		"Target": kernel.EntityParam(p.TargetID),
 	}), nil)
 	return nil
@@ -191,9 +192,9 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		CommandType: CmdMarry,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.family", nil),
-			Before: "single",
-			After:  "married",
-			Delta:  "+spouse",
+			Before: "Single",
+			After:  "Married",
+			Delta:  "+Spouse",
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: marryPlan{
@@ -218,19 +219,32 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 			tpy = 12
 		}
 		actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(p.ActorID), ctx.Components, modern.CompPerson)
+		spISO := "USA"
+		if cEnt := ws.Entities.Get(p.CtryID); cEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
+				spISO = cc.ISO3
+			}
+		}
+		spIdent := statsdb.GenerateIdentity(kernel.SplitRNG(ws.Seed, "spouse_name", p.ActorID, ws.Clock.Tick), spISO)
 		sp := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: "modern:person:spouse",
-			NameRef: kernel.NewTextRef("modern.person.spouse", map[string]kernel.ParamValue{
-				"City": kernel.EntityParam(p.CityID),
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(spIdent.FullNameEN),
+				"ru": kernel.StrParam(spIdent.FullNameRU),
 			}),
 			BaseStats: map[kernel.StatID]float64{
-				"core:stat:health": 85, "core:stat:stress": 20, "core:stat:education": 55, "core:stat:credit_score": 680,
+				"core:stat:health": 88, "core:stat:stress": 12, "core:stat:education": 55, "core:stat:credit_score": 680,
 			},
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
 		_ = kernel.SetComponent(sp, ctx.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN:            spIdent.FullNameEN,
+			FullNameRU:            spIdent.FullNameRU,
+			NationalityEN:         spIdent.NationalityEN,
+			NationalityRU:         spIdent.NationalityRU,
+			BirthCityID:           p.CityID,
 			BirthTick:             ws.Clock.Tick - kernel.Tick(actorPC.AgeYears)*kernel.Tick(tpy),
 			AgeYears:              actorPC.AgeYears,
 			CitizenshipCountryID:  p.CtryID,
@@ -294,14 +308,16 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		return ActionPlan{}, fmt.Errorf("%w: spouse %d not found", ErrInvalidCommand, p.SpouseID)
 	}
 	spouseID := chosen.OtherEnd(actor.ID)
-	splitAmt := state.Ledger.Balance(actor.ID, cc.Currency) / 2
+	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
+	splitAmt := balBefore / 2
+	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdDivorce,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
-			Before: fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, cc.Currency)),
-			After:  fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, cc.Currency)-splitAmt),
-			Delta:  fmt.Sprintf("-%d", splitAmt),
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  FormatHumanMoney(balBefore-splitAmt, sym),
+			Delta:  "-" + FormatHumanMoney(splitAmt, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: divorcePlan{
@@ -390,19 +406,32 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		return fmt.Errorf("%w: invalid have_child plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
+	childISO := "USA"
+	if cEnt := ws.Entities.Get(p.CountryID); cEnt != nil {
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
+			childISO = cc.ISO3
+		}
+	}
+	chIdent := statsdb.GenerateIdentity(kernel.SplitRNG(ws.Seed, "child_name", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)), childISO)
 	child := ws.Entities.Add(kernel.Entity{
 		Kind:  kernel.KindPerson,
 		DefID: "modern:person:child",
-		NameRef: kernel.NewTextRef("modern.person.child", map[string]kernel.ParamValue{
-			"Num": kernel.IntParam(p.ChildOrdinal),
+		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam(chIdent.FullNameEN),
+			"ru": kernel.StrParam(chIdent.FullNameRU),
 		}),
 		BaseStats: map[kernel.StatID]float64{
-			"core:stat:health": 92, "core:stat:stress": 5, "core:stat:education": 25, "core:stat:credit_score": 650,
+			"core:stat:health": 94, "core:stat:stress": 4, "core:stat:education": 5, "core:stat:credit_score": 650,
 		},
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
 	if err := kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN:            chIdent.FullNameEN,
+		FullNameRU:            chIdent.FullNameRU,
+		NationalityEN:         chIdent.NationalityEN,
+		NationalityRU:         chIdent.NationalityRU,
+		BirthCityID:           p.CityID,
 		BirthTick:             ws.Clock.Tick,
 		AgeYears:              0,
 		CitizenshipCountryID:  p.CountryID,
@@ -411,7 +440,7 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		TaxResidencyCountryID: p.CountryID,
 		LifestyleTier:         modern.LifestyleModest,
 		BandwidthCap:          100,
-		Traits:                []string{"ambitious"},
+		Traits:                []string{"curious"},
 	}); err != nil {
 		return err
 	}
@@ -462,13 +491,18 @@ func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if p.TargetPersonID == state.ActiveActorID {
 		return ActionPlan{}, fmt.Errorf("%w: already controlling person %d", ErrInvalidCommand, p.TargetPersonID)
 	}
+	curName := fmt.Sprintf("#%d", state.ActiveActorID)
+	if curEnt := state.Entities.Get(state.ActiveActorID); curEnt != nil {
+		curName = h.eng.RenderTextRef("en", curEnt.NameRef)
+	}
+	targetName := h.eng.RenderTextRef("en", target.NameRef)
 	return ActionPlan{
 		CommandType: CmdSwitchActor,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.actor", nil),
-			Before: fmt.Sprintf("#%d", state.ActiveActorID),
-			After:  fmt.Sprintf("#%d", p.TargetPersonID),
-			Delta:  "switch",
+			Before: curName,
+			After:  targetName,
+			Delta:  "Switch perspective",
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: p.TargetPersonID,
@@ -541,9 +575,9 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		CommandType: CmdPassToHeir,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.inheritance", nil),
-			Before: fmt.Sprintf("#%d", from.ID),
-			After:  fmt.Sprintf("#%d", heir.ID),
-			Delta:  fmt.Sprintf("-%.0f%% tax -5%% probate", taxRate*100),
+			Before: h.eng.RenderTextRef("en", from.NameRef),
+			After:  h.eng.RenderTextRef("en", heir.NameRef),
+			Delta:  fmt.Sprintf("-%.0f%% estate tax, -5%% probate", taxRate*100),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: passToHeirPlan{

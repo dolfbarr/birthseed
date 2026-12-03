@@ -14,6 +14,7 @@ func TestPoliticsLobbyingCapitalControlsAndElectionsIntegration(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(1707, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     25_000_000,

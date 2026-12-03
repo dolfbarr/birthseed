@@ -170,6 +170,7 @@ func runLagosBootstrap() ScenarioReport {
 	rep := ScenarioReport{Name: "1. Lagos Bootstrap Survival (10y)", Passed: true}
 	eng, err := sim.NewPlayableModernEngine(1001, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "NGA",
 		CityDefID:           "modern:city:lagos",
 		StartingCashUSD:     25_000, // $250 starter capital
@@ -236,6 +237,7 @@ func runBerlinNYCRemoteMortgage() ScenarioReport {
 	rep := ScenarioReport{Name: "2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y)", Passed: true}
 	eng, err := sim.NewPlayableModernEngine(2002, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     15_000_000, // $150k savings
@@ -297,6 +299,7 @@ func runIstanbulRedenomination() ScenarioReport {
 	rep := ScenarioReport{Name: "3. Istanbul High-Inflation & Redenomination (5y)", Passed: true}
 	eng, err := sim.NewPlayableModernEngine(3003, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "TUR",
 		CityDefID:           "modern:city:istanbul",
 		StartingCashUSD:     4_000_000, // $40k in TRY
@@ -362,6 +365,7 @@ func runForkAndDivergence() ScenarioReport {
 
 	engA, err := sim.NewPlayableModernEngine(4004, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:austin",
 		StartingCashUSD:     10_000_000,
@@ -485,6 +489,7 @@ func runFullEarthV02Integration() ScenarioReport {
 	rep := ScenarioReport{Name: "5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal)", Passed: true}
 	eng, err := sim.NewPlayableModernEngine(5005, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     80_000_000, // $800K

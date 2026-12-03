@@ -49,6 +49,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err != nil || !ok {
 		return nil
 	}
+	if pc.AgeYears < 10 {
+		return nil // young children do not receive financial/career deal cards
+	}
 	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
 	if cityEnt == nil || countryEnt == nil {
@@ -74,6 +77,24 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	scale := cc.CPIIndex / redenom
 	if scale < 0.001 || math.IsNaN(scale) || math.IsInf(scale, 0) {
 		scale = 1.0
+	}
+
+	if pc.AgeYears < 18 {
+		// Youth (ages 10-17) only receive free skill/scholarship learning grants.
+		if len(ws.Opportunities) < 1 {
+			ws.Opportunities = append(ws.Opportunities, kernel.Opportunity{
+				ID:        fmt.Sprintf("opp_%d_youth", ws.Clock.Tick),
+				Kind:      "skill_grant",
+				Title:     kernel.NewTextRef("modern.opp.skill_grant.title", map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}),
+				Detail:    kernel.NewTextRef("modern.opp.skill_grant.detail", map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}),
+				TargetID:  pc.ResidenceCityID,
+				Resource:  cc.Currency,
+				Price:     0,
+				CreatedAt: ws.Clock.Tick,
+				ExpiresAt: ws.Clock.Tick + 6,
+			})
+		}
+		return nil
 	}
 
 	cash := ws.Ledger.Balance(actor.ID, cc.Currency)
@@ -126,7 +147,7 @@ func (*System) buildOpportunity(
 
 	roll := ws.RNG.Float64()
 	switch {
-	case roll < 0.35:
+	case roll < 0.22:
 		return kernel.Opportunity{
 			ID:        id,
 			Kind:      "job_offer",
@@ -138,8 +159,8 @@ func (*System) buildOpportunity(
 			CreatedAt: ws.Clock.Tick,
 			ExpiresAt: expiry,
 		}
-	case roll < 0.70:
-		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.35*scale*1000)), 1000)
+	case roll < 0.44:
+		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.30*scale*1000)), 1000)
 		if err != nil || cost < 100 {
 			cost = 100
 		}
@@ -151,6 +172,34 @@ func (*System) buildOpportunity(
 			TargetID:  cityID,
 			Resource:  cc.Currency,
 			Price:     cost,
+			CreatedAt: ws.Clock.Tick,
+			ExpiresAt: expiry,
+		}
+	case roll < 0.64:
+		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.25*scale*1000)), 1000)
+		if err != nil || cost < 100 {
+			cost = 100
+		}
+		return kernel.Opportunity{
+			ID:        id,
+			Kind:      "cultural_exchange",
+			Title:     kernel.NewTextRef("modern.opp.cultural_exchange.title", params),
+			Detail:    kernel.NewTextRef("modern.opp.cultural_exchange.detail", params),
+			TargetID:  cityID,
+			Resource:  cc.Currency,
+			Price:     cost,
+			CreatedAt: ws.Clock.Tick,
+			ExpiresAt: expiry,
+		}
+	case roll < 0.82:
+		return kernel.Opportunity{
+			ID:        id,
+			Kind:      "community_project",
+			Title:     kernel.NewTextRef("modern.opp.community_project.title", params),
+			Detail:    kernel.NewTextRef("modern.opp.community_project.detail", params),
+			TargetID:  cityID,
+			Resource:  cc.Currency,
+			Price:     0,
 			CreatedAt: ws.Clock.Tick,
 			ExpiresAt: expiry,
 		}

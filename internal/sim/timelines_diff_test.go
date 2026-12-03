@@ -17,6 +17,7 @@ func TestRetireAndLifeReviewMarkdown(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(701, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     25_000_000,
@@ -145,6 +146,7 @@ func TestDiffTimelineInputsCommonTickVsLatestHeads(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(808, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     20_000_000,
@@ -278,6 +280,7 @@ func TestDiffStoredTimelinesSQLite(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(909, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         18,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     12_000_000,
@@ -398,6 +401,7 @@ func TestDiffAndDossierEmptyAndErrorPaths(t *testing.T) {
 
 	eng, err := sim.NewPlayableModernEngine(314, kernel.CadenceQuarterly, sim.LaunchOptions{
 		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     18,
 		CountryISO3:     "USA",
 		CityDefID:       "modern:city:nyc",
 		StartingCashUSD: 500_000,

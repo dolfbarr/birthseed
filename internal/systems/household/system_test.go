@@ -38,7 +38,7 @@ func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
 	ws.Focus = kernel.FocusGrindCareer
 	_ = ws.Ledger.Mint(0, alice.ID, "usd", 500_000_000, "wealthy") // $5M > $2M visibility threshold
 	_ = kernel.SetComponent(alice, reg, modern.CompPerson, modern.PersonComponent{
-		BirthTick: -216, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleLuxury,
+		AgeYears: 18, BirthTick: -216, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleLuxury,
 	})
 	_ = kernel.SetComponent(alice, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, BandwidthCost: 60})
 	// Attach 2 unmanaged properties + 1 owned business + 1 upkeep item -> BW well > 100!
@@ -57,7 +57,7 @@ func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
 		"core:stat:health": 70, "core:stat:stress": 30, "core:stat:credit_score": 680,
 	}})
 	_ = kernel.SetComponent(bob, reg, modern.CompPerson, modern.PersonComponent{
-		BirthTick: -216, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleFrugal,
+		AgeYears: 18, BirthTick: -216, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleFrugal,
 	})
 	ws.Contracts.Add(kernel.Contract{Kind: "card1", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt, Payer: bob.ID, Payee: hh.ID, Resource: "usd", Amount: 100_000, ArrearsAmount: 1_000_000, Active: true})
 	ws.Contracts.Add(kernel.Contract{Kind: "card2", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt, Payer: bob.ID, Payee: hh.ID, Resource: "usd", Amount: 100_000, ArrearsAmount: 1_000_000, Active: true})
@@ -67,7 +67,7 @@ func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
 		"core:stat:health": 5, "core:stat:stress": 10,
 	}})
 	_ = kernel.SetComponent(elder, reg, modern.CompPerson, modern.PersonComponent{
-		BirthTick: -1260, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleComfortable,
+		AgeYears: 105, BirthTick: -1260, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleComfortable,
 	})
 
 	bus := kernel.NewEventBus()
@@ -131,5 +131,61 @@ func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
 	propAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](p1, reg, modern.CompProperty)
 	if propAfter.CurrentValue >= 100_000 {
 		t.Fatalf("expected property value rescaled /1000, got %d", propAfter.CurrentValue)
+	}
+}
+
+func TestHouseholdChildhoodSchoolingComingOfAgeAndLivingCosts(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(19, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	cc := modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID}
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, cc)
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	ci := modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.1, RentIndex: 1.2, MonthlyDepthUSD: 10_000_000}
+	_ = kernel.SetComponent(city, reg, modern.CompCity, ci)
+
+	// Verify EstimateMonthlyLivingCost across age/tier/ownership combinations.
+	r0, l0, t0 := household.EstimateMonthlyLivingCost(ws, ci, cc, modern.PersonComponent{AgeYears: 10}, false)
+	if r0 != 0 || l0 != 0 || t0 != 0 {
+		t.Fatalf("expected zero living cost for minor, got %d/%d/%d", r0, l0, t0)
+	}
+	_, _, frugal := household.EstimateMonthlyLivingCost(ws, ci, cc, modern.PersonComponent{AgeYears: 25, LifestyleTier: modern.LifestyleFrugal}, false)
+	rRent, _, modest := household.EstimateMonthlyLivingCost(ws, ci, cc, modern.PersonComponent{AgeYears: 25, LifestyleTier: modern.LifestyleModest}, false)
+	rOwn, _, modestOwn := household.EstimateMonthlyLivingCost(ws, ci, cc, modern.PersonComponent{AgeYears: 25, LifestyleTier: modern.LifestyleModest}, true)
+	_, _, comf := household.EstimateMonthlyLivingCost(ws, ci, cc, modern.PersonComponent{AgeYears: 25, LifestyleTier: modern.LifestyleComfortable}, false)
+	_, _, lux := household.EstimateMonthlyLivingCost(ws, ci, cc, modern.PersonComponent{AgeYears: 25, LifestyleTier: modern.LifestyleLuxury}, false)
+	if frugal >= modest || modest >= comf || comf >= lux || rOwn >= rRent || modestOwn >= modest {
+		t.Fatalf("unexpected living cost ordering: frugal=%d modest=%d own=%d comf=%d lux=%d", frugal, modest, modestOwn, comf, lux)
+	}
+
+	// Step a newborn from Age 0 through Age 6 (school start) to Age 18 (coming-of-age gift & JournalHistory).
+	kid := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 95, "core:stat:stress": 5, "core:stat:education": 0,
+	}})
+	ws.ActiveActorID = kid.ID
+	ws.Focus = kernel.FocusUpskill
+	_ = kernel.SetComponent(kid, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 0, BirthTick: 0, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleModest,
+	})
+
+	sys := household.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+	for tick := 0; tick <= 216; tick++ {
+		ws.Clock.Tick = kernel.Tick(tick)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("kid tick %d: %v", tick, err)
+		}
+	}
+	pcKid, _, _ := kernel.GetComponent[modern.PersonComponent](kid, reg, modern.CompPerson)
+	if pcKid.AgeYears != 18 || kid.BaseStats["core:stat:education"] < 40 || ws.Ledger.Balance(kid.ID, "usd") <= 0 || len(pcKid.JournalHistory) < 50 {
+		t.Fatalf("unexpected Age-18 graduation state: age=%d edu=%.1f cash=%d hist=%d", pcKid.AgeYears, kid.BaseStats["core:stat:education"], ws.Ledger.Balance(kid.ID, "usd"), len(pcKid.JournalHistory))
 	}
 }

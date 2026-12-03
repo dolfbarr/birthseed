@@ -108,16 +108,40 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		_ = ownedProps
 
-		// 2. Lifestyle & owned item upkeep (CPI-scaled, discounted if owning primary home).
+		// 2. Childhood schooling & family support vs adult living expenses.
 		city, country, hasGeo := s.personGeo(ctx, pc)
+		if pc.AgeYears >= 6 && pc.AgeYears < 18 {
+			ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+0.35, 0, 100)
+		}
 		if hasGeo {
-			s.payMonthlyUpkeep(ctx, ent, pc, city, country, ownsPrimaryHome)
-			s.checkBankruptcy(ctx, ent, &pc, city, country)
-			s.checkCapitalVisibility(ctx, ent, &pc, country)
+			if pc.AgeYears >= 18 {
+				s.payMonthlyUpkeep(ctx, ent, pc, city, country, ownsPrimaryHome)
+				s.checkBankruptcy(ctx, ent, &pc, city, country)
+				s.checkCapitalVisibility(ctx, ent, &pc, country)
+			}
 		}
 
-		// 3. Natural aging & mortality curve.
-		s.applyAgingAndMortality(ctx, ent, &pc, country, hasGeo)
+		// 3. Natural aging, childhood milestones, periodic life journal snapshot & mortality curve.
+		s.applyAgingAndMortality(ctx, ent, &pc, city, country, hasGeo)
+		if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%3 == 0 || len(pc.JournalHistory) == 0) {
+			cashUSD := kernel.Amount(0)
+			if hasGeo {
+				if fx := ws.Ledger.FXRates[country.Currency]; fx > 0 {
+					cashUSD = kernel.Amount(math.Round(float64(ws.Ledger.Balance(ent.ID, country.Currency)) / fx))
+				}
+			}
+			pc.JournalHistory = append(pc.JournalHistory, modern.JournalPoint{
+				Tick:      ws.Clock.Tick,
+				AgeYears:  pc.AgeYears,
+				Health:    ent.BaseStats[statHealth],
+				Stress:    ent.BaseStats[statStress],
+				Education: ent.BaseStats["core:stat:education"],
+				CashUSD:   cashUSD,
+			})
+			if len(pc.JournalHistory) > 400 {
+				pc.JournalHistory = pc.JournalHistory[len(pc.JournalHistory)-400:]
+			}
+		}
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return fmt.Errorf("save person component: %w", err)
@@ -128,6 +152,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 func (*System) computeBandwidth(ctx *kernel.TickContext, pid kernel.EntityID, pc modern.PersonComponent) (used int, propCount int, hasPrimary bool) {
 	ws := ctx.State
+	if pc.AgeYears < 18 {
+		used = 10
+		if pc.AgeYears >= 6 {
+			used = 25 // school workload
+		}
+		if pid == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
+			used += 15
+		}
+		return used, 0, false
+	}
+
 	used = 15 // base life administration
 
 	// Job bandwidth.
@@ -204,8 +239,8 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 	if pc.BandwidthUsed > pc.BandwidthCap {
 		excess := float64(pc.BandwidthUsed - pc.BandwidthCap)
 		pc.StrainLevel++
-		stress += 0.35 * excess
-		health -= 0.25 * excess
+		stress += 0.25 * excess
+		health -= 0.20 * excess
 		if pc.StrainLevel >= 3 && !pc.ChronicBurnout {
 			pc.ChronicBurnout = true
 			burnTag := fmt.Sprintf("burnout_debuff:%d", ent.ID)
@@ -228,19 +263,22 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		pc.StrainLevel--
 	}
 
-	// Standing recovery focus or baseline rest decay.
+	// Mean-reverting stress homeostasis: healthy workloads settle calmly instead of climbing to 100.
 	if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
-		stress -= 8.0
-		health += 3.0
-	} else {
-		stress -= 1.2
+		stress -= 6.0 + 0.08*stress
+		health += 2.5
+	} else if pc.BandwidthUsed <= pc.BandwidthCap {
+		stress -= 1.8 + 0.06*stress
 		switch pc.LifestyleTier {
 		case modern.LifestyleComfortable:
-			stress -= 1.0
+			stress -= 0.8
 			health += 0.3
 		case modern.LifestyleLuxury:
-			stress -= 2.0
+			stress -= 1.5
 			health += 0.5
+		}
+		if pc.AgeYears < 18 {
+			health += 0.3
 		}
 	}
 
@@ -291,10 +329,17 @@ func (*System) personGeo(ctx *kernel.TickContext, pc modern.PersonComponent) (mo
 	return city, cc, true
 }
 
-func (*System) payMonthlyUpkeep(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, ownsPrimary bool) {
-	ws := ctx.State
-	if cc.HouseholdPoolID == 0 {
-		return
+// EstimateMonthlyLivingCost computes realistic itemized monthly housing/rent and food/living expenses
+// scaled by city RentIndex, CostOfLivingMult, CPI/Redenomination, and lifestyle tier.
+func EstimateMonthlyLivingCost(
+	ws *kernel.WorldState,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	pc modern.PersonComponent,
+	ownsPrimary bool,
+) (rentLocal, livingLocal, totalLocal kernel.Amount) {
+	if pc.AgeYears < 18 {
+		return 0, 0, 0
 	}
 	redenom := ws.RedenomFactor[cc.Currency]
 	if redenom <= 0 {
@@ -305,33 +350,51 @@ func (*System) payMonthlyUpkeep(ctx *kernel.TickContext, ent *kernel.Entity, pc 
 		scale = 1.0
 	}
 
-	var tierMult float64
+	rentMult := clamp(city.RentIndex, 0.70, 1.85)
+	colMult := clamp(city.CostOfLivingMult, 0.70, 1.85)
+	var houseTier, foodTier float64
 	switch pc.LifestyleTier {
 	case modern.LifestyleFrugal:
-		tierMult = 0.28
+		houseTier, foodTier = 0.72, 0.75
 	case modern.LifestyleComfortable:
-		tierMult = 0.85
+		houseTier, foodTier = 1.50, 1.45
 	case modern.LifestyleLuxury:
-		tierMult = 1.80
-	default:
-		tierMult = 0.45
+		houseTier, foodTier = 2.50, 2.40
+	default: // Modest
+		houseTier, foodTier = 1.00, 1.00
 	}
 	if ownsPrimary {
-		tierMult *= 0.65
+		houseTier *= 0.25 // owner pays property tax & maintenance instead of rent
 	}
-	bps := int64(math.Round(tierMult * scale * 10_000))
-	upkeep, err := kernel.MulDiv(city.MedianFormalWage, bps, 10_000)
-	if err != nil || upkeep < 100 {
-		upkeep = 100
+
+	rentBps := int64(math.Round(0.34 * rentMult * houseTier * scale * 10_000))
+	foodBps := int64(math.Round(0.28 * colMult * foodTier * scale * 10_000))
+	rentLocal, _ = kernel.MulDiv(city.MedianFormalWage, rentBps, 10_000)
+	livingLocal, _ = kernel.MulDiv(city.MedianFormalWage, foodBps, 10_000)
+	if rentLocal < 50 {
+		rentLocal = 50
 	}
+	if livingLocal < 50 {
+		livingLocal = 50
+	}
+	totalLocal = rentLocal + livingLocal
+	return rentLocal, livingLocal, totalLocal
+}
+
+func (*System) payMonthlyUpkeep(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, ownsPrimary bool) {
+	ws := ctx.State
+	if cc.HouseholdPoolID == 0 || pc.AgeYears < 18 {
+		return
+	}
+	_, _, upkeep := EstimateMonthlyLivingCost(ws, city, cc, pc, ownsPrimary)
 
 	depth := city.MonthlyDepthUSD
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, upkeep, depth, "household:upkeep"); err != nil {
-		// Shortfall on living expenses adds stress instead of crashing.
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+4.0, 0, 100)
+		// Shortfall on living expenses adds mild pressure instead of causing an instant stress death spiral.
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
 	}
 
 	// Owned item monthly upkeep.
@@ -463,17 +526,36 @@ func (*System) checkCapitalVisibility(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 }
 
-func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, cc modern.CountryComponent, hasGeo bool) {
+func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, hasGeo bool) {
 	ws := ctx.State
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
 		tpy = 12
 	}
+	prevAge := pc.AgeYears
 	age := int(int64(ws.Clock.Tick-pc.BirthTick) / tpy)
 	if age < 0 {
 		age = 0
 	}
 	pc.AgeYears = age
+
+	// Childhood & coming-of-age transitions.
+	if prevAge < 6 && age >= 6 && ent.ID == ws.ActiveActorID {
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.started_school", map[string]kernel.ParamValue{
+			"City": kernel.EntityParam(pc.ResidenceCityID),
+		}), nil)
+	}
+	if prevAge < 18 && age >= 18 {
+		if hasGeo && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(ent.ID, cc.Currency) == 0 && city.MedianFormalWage > 0 {
+			gift := city.MedianFormalWage * 2
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gift, "life:coming_of_age_gift", true)
+		}
+		if ent.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.came_of_age", map[string]kernel.ParamValue{
+				"City": kernel.EntityParam(pc.ResidenceCityID),
+			}), nil)
+		}
+	}
 
 	lifeExp := 78.0
 	if hasGeo && cc.LifeExpectancy > 40 {

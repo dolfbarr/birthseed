@@ -191,14 +191,15 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)
+	sym := h.eng.currencySymbol(mc.Currency)
 	return ActionPlan{
 		CommandType: CmdBuyAsset,
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(mc.Currency))}),
-				Before: fmt.Sprintf("%d", balBefore),
-				After:  fmt.Sprintf("%d", balBefore-totalCost),
-				Delta:  fmt.Sprintf("-%d", totalCost),
+				Before: FormatHumanMoney(balBefore, sym),
+				After:  FormatHumanMoney(balBefore-totalCost, sym),
+				Delta:  "-" + FormatHumanMoney(totalCost, sym),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.shares", nil),
@@ -353,13 +354,14 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 
 	net := gross - capTax
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)
+	sym := h.eng.currencySymbol(mc.Currency)
 	return ActionPlan{
 		CommandType: CmdSellAsset,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(mc.Currency))}),
-			Before: fmt.Sprintf("%d", balBefore),
-			After:  fmt.Sprintf("%d", balBefore+net),
-			Delta:  fmt.Sprintf("+%d", net),
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  FormatHumanMoney(balBefore+net, sym),
+			Delta:  "+" + FormatHumanMoney(net, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellAssetPlan{
@@ -450,13 +452,14 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.Principal) {
 		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for sovereign bond", ErrInvalidCommand)
 	}
+	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdBuyBond,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.bond_principal", nil),
-			Before: "0",
-			After:  fmt.Sprintf("%d", p.Principal),
-			Delta:  fmt.Sprintf("+%d", p.Principal),
+			Before: FormatHumanMoney(0, sym),
+			After:  FormatHumanMoney(p.Principal, sym),
+			Delta:  "+" + FormatHumanMoney(p.Principal, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyBondPlan{
@@ -549,13 +552,15 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !ok || cc.TreasuryID == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: missing issuer treasury", ErrInvalidCommand)
 	}
+	balBefore := state.Ledger.Balance(actor.ID, bc.Currency)
+	sym := h.eng.currencySymbol(bc.Currency)
 	return ActionPlan{
 		CommandType: CmdSellBond,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(bc.Currency))}),
-			Before: fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, bc.Currency)),
-			After:  fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, bc.Currency)+bc.Principal),
-			Delta:  fmt.Sprintf("+%d", bc.Principal),
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  FormatHumanMoney(balBefore+bc.Principal, sym),
+			Delta:  "+" + FormatHumanMoney(bc.Principal, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellBondPlan{
@@ -632,13 +637,15 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, priceLocal) {
 		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for item %q", ErrInvalidCommand, def.ID)
 	}
+	sym := h.eng.currencySymbol(cc.Currency)
+	itemName := h.eng.RenderTextRef("en", kernel.NewTextRef(def.NameKey, nil))
 	return ActionPlan{
 		CommandType: CmdBuyItem,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.item", nil),
-			Before: "0",
-			After:  def.ID,
-			Delta:  fmt.Sprintf("-%d", priceLocal),
+			Before: "None",
+			After:  itemName,
+			Delta:  "-" + FormatHumanMoney(priceLocal, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyItemPlan{
@@ -739,13 +746,15 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, fmt.Errorf("%w: missing item component", ErrInvalidCommand)
 	}
 	resale := kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity))
+	balBefore := state.Ledger.Balance(actor.ID, ic.Currency)
+	sym := h.eng.currencySymbol(ic.Currency)
 	return ActionPlan{
 		CommandType: CmdSellItem,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(ic.Currency))}),
-			Before: fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, ic.Currency)),
-			After:  fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, ic.Currency)+resale),
-			Delta:  fmt.Sprintf("+%d", resale),
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  FormatHumanMoney(balBefore+resale, sym),
+			Delta:  "+" + FormatHumanMoney(resale, sym),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellItemPlan{
@@ -873,6 +882,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
@@ -1010,8 +1022,8 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		OnSuccess: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.job", nil),
 			Before: "-",
-			After:  FormatCompactMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/m",
-			Delta:  cdef.ID,
+			After:  FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/month",
+			Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef(cdef.NameKey, nil)),
 		}},
 		InternalData: applyJobPlan{
 			ActorID:         actor.ID,
@@ -1160,18 +1172,25 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !canAffordWithAutoFX(state, actor.ID, tCC.Currency, fromCC.Currency, movingCost) {
 		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for relocation", ErrInvalidCommand)
 	}
+	fromCityName := fmt.Sprintf("%d", pc.ResidenceCityID)
+	if fEnt := state.Entities.Get(pc.ResidenceCityID); fEnt != nil {
+		fromCityName = h.eng.RenderTextRef("en", fEnt.NameRef)
+	}
+	toCityName := h.eng.RenderTextRef("en", tCityEnt.NameRef)
+	toSym := h.eng.currencySymbol(tCC.Currency)
+	fromSym := h.eng.currencySymbol(fromCC.Currency)
 	deltas := []PlanDelta{{
 		Label:  kernel.NewTextRef("modern.delta.city", nil),
-		Before: fmt.Sprintf("%d", pc.ResidenceCityID),
-		After:  fmt.Sprintf("%d", p.TargetCityID),
-		Delta:  fmt.Sprintf("-%d", movingCost),
+		Before: fromCityName,
+		After:  toCityName,
+		Delta:  "-" + FormatHumanMoney(movingCost, toSym),
 	}}
 	if exitTaxFromLocal > 0 {
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.exit_tax", nil),
-			Before: "0",
-			After:  fmt.Sprintf("%d", exitTaxFromLocal),
-			Delta:  fmt.Sprintf("-%d", exitTaxFromLocal),
+			Before: FormatHumanMoney(0, fromSym),
+			After:  FormatHumanMoney(exitTaxFromLocal, fromSym),
+			Delta:  "-" + FormatHumanMoney(exitTaxFromLocal, fromSym),
 		})
 	}
 	return ActionPlan{
@@ -1251,17 +1270,20 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 
 type OpportunityPayload struct {
 	OpportunityID string `json:"opportunity_id"`
+	ChoiceID      string `json:"choice_id,omitempty"` // "full" (default), "light", or "pass"
 }
 
 type acceptOppPlan struct {
-	ActorID    kernel.EntityID
-	Index      int
-	Opp        kernel.Opportunity
-	ResCcy     kernel.ResourceID
-	HHPoolID   kernel.EntityID
-	DepthUSD   kernel.Amount
-	MedianWage kernel.Amount
-	FinalOdds  float64
+	ActorID        kernel.EntityID
+	Index          int
+	Opp            kernel.Opportunity
+	ChoiceID       string
+	EffectivePrice kernel.Amount
+	ResCcy         kernel.ResourceID
+	HHPoolID       kernel.EntityID
+	DepthUSD       kernel.Amount
+	MedianWage     kernel.Amount
+	FinalOdds      float64
 }
 
 type acceptOpportunityHandler struct{ eng *Engine }
@@ -1273,6 +1295,15 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 	}
 	if len(state.PendingInterrupts) > 0 {
 		return ActionPlan{}, ErrPendingInterrupt
+	}
+	choiceID := p.ChoiceID
+	if choiceID == "" {
+		choiceID = "full"
+	}
+	switch choiceID {
+	case "full", "light", "pass":
+	default:
+		return ActionPlan{}, fmt.Errorf("%w: unknown opportunity choice %q", ErrInvalidCommand, choiceID)
 	}
 	actor, _, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1289,13 +1320,20 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 		return ActionPlan{}, fmt.Errorf("%w: unknown opportunity %q", ErrInvalidCommand, p.OpportunityID)
 	}
 	opp := state.Opportunities[idx]
-	if opp.Price > 0 && !canAffordWithAutoFX(state, actor.ID, opp.Resource, cc.Currency, opp.Price) {
+	effectivePrice := opp.Price
+	switch choiceID {
+	case "pass":
+		effectivePrice = 0
+	case "light":
+		effectivePrice = opp.Price / 2
+	}
+	if effectivePrice > 0 && !canAffordWithAutoFX(state, actor.ID, opp.Resource, cc.Currency, effectivePrice) {
 		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for opportunity %q", ErrInvalidCommand, opp.ID)
 	}
 
 	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
 	finalOdds := 1.0
-	if opp.Kind == "micro_venture" {
+	if opp.Kind == "micro_venture" && choiceID == "full" {
 		edu := actor.BaseStats["core:stat:education"]
 		res := statsdb.ComputeOdds(0.68, []statsdb.OddsFactor{
 			{LabelKey: "modern.odds.skill_fit", Delta: clampFloat((edu-30)*0.005, -0.10, 0.20)},
@@ -1312,24 +1350,45 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 		}
 	}
 
-	return ActionPlan{
-		CommandType: CmdAcceptOpportunity,
-		GuaranteedDeltas: []PlanDelta{{
+	var deltas []PlanDelta
+	if choiceID == "pass" {
+		curStress := actor.BaseStats["core:stat:stress"]
+		deltas = []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.stress", nil),
+			Before: fmt.Sprintf("%.0f", curStress),
+			After:  fmt.Sprintf("%.0f", clampFloat(curStress-3, 0, 100)),
+			Delta:  "-3",
+		}}
+	} else {
+		balBefore := state.Ledger.Balance(actor.ID, opp.Resource)
+		sym := h.eng.currencySymbol(opp.Resource)
+		deltaStr := "Free"
+		if effectivePrice > 0 {
+			deltaStr = "-" + FormatHumanMoney(effectivePrice, sym)
+		}
+		deltas = []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(opp.Resource))}),
-			Before: fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, opp.Resource)),
-			After:  fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, opp.Resource)-opp.Price),
-			Delta:  fmt.Sprintf("-%d", opp.Price),
-		}},
-		Odds: oddsDTO,
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  FormatHumanMoney(balBefore-effectivePrice, sym),
+			Delta:  deltaStr,
+		}}
+	}
+
+	return ActionPlan{
+		CommandType:      CmdAcceptOpportunity,
+		GuaranteedDeltas: deltas,
+		Odds:             oddsDTO,
 		InternalData: acceptOppPlan{
-			ActorID:    actor.ID,
-			Index:      idx,
-			Opp:        opp,
-			ResCcy:     cc.Currency,
-			HHPoolID:   cc.HouseholdPoolID,
-			DepthUSD:   city.MonthlyDepthUSD,
-			MedianWage: city.MedianFormalWage,
-			FinalOdds:  finalOdds,
+			ActorID:        actor.ID,
+			Index:          idx,
+			Opp:            opp,
+			ChoiceID:       choiceID,
+			EffectivePrice: effectivePrice,
+			ResCcy:         cc.Currency,
+			HHPoolID:       cc.HouseholdPoolID,
+			DepthUSD:       city.MonthlyDepthUSD,
+			MedianWage:     city.MedianFormalWage,
+			FinalOdds:      finalOdds,
 		},
 	}, nil
 }
@@ -1345,76 +1404,154 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	if p.Opp.Price > 0 {
-		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Opp.Resource, p.ResCcy, p.Opp.Price, depth, "opp:cost"); err != nil {
-			return err
-		}
-	}
 	// Remove consumed opportunity.
 	ws.Opportunities = append(ws.Opportunities[:p.Index], ws.Opportunities[p.Index+1:]...)
 
+	kindRef := kernel.RefParam(kernel.NewTextRef("modern.opp_kind."+p.Opp.Kind, nil))
+	if p.ChoiceID == "pass" {
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
+		ctx.RecordChronicle("event", kernel.NewTextRef("modern.chron.opportunity_passed", map[string]kernel.ParamValue{
+			"Kind": kindRef,
+		}), nil)
+		return nil
+	}
+
+	if p.EffectivePrice > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Opp.Resource, p.ResCcy, p.EffectivePrice, depth, "opp:cost"); err != nil {
+			return err
+		}
+	}
+
 	switch p.Opp.Kind {
 	case "micro_venture":
-		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
-		if ws.RNG.Float64() < p.FinalOdds {
-			reward := p.Opp.Price*2 + p.MedianWage/2
-			if reward < 100 {
-				reward = 100
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+2, 0, 100)
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+3, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+1, -100, 100)
+		} else {
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+4, 0, 100)
+			if ws.RNG.Float64() < p.FinalOdds {
+				reward := p.EffectivePrice*2 + p.MedianWage/2
+				if reward < 100 {
+					reward = 100
+				}
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, reward, "opp:micro_venture_payout", true)
+				actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
 			}
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, reward, "opp:micro_venture_payout", true)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
 		}
 	case "skill_grant":
-		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+8, 0, 100)
+		eduGain := 8.0
+		if p.ChoiceID == "light" {
+			eduGain = 4.0
+		}
+		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+eduGain, 0, 100)
+	case "cultural_exchange":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
+		} else {
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6, -100, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6, 0, 100)
+		}
+	case "community_project":
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+		} else {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+8, -100, 100)
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2, 0, 100)
+		}
 	case "job_offer":
-		// Assign an immediate local firm offer at 1.1x median wage.
-		for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
-			fEnt := ws.Entities.Get(fid)
-			if fEnt == nil || !fEnt.Alive {
-				continue
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-1, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			if p.HHPoolID != 0 && p.MedianWage > 0 {
+				fee := p.MedianWage / 3
+				if fee > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, fee, "opp:advisory_fee", true)
+				}
 			}
-			fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
-			if hasF && fc.CityID == p.Opp.TargetID {
-				pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
-				sal, _ := kernel.MulDiv(p.MedianWage, 110, 100)
-				_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{
-					EmployerID:        fid,
-					EmployerCityID:    p.Opp.TargetID,
-					EmployerCountryID: pc.ResidenceCountryID,
-					CareerDefID:       "direct_offer",
-					SectorID:          fc.SectorID,
-					RemoteTier:        modern.RemoteOnsite,
-					Currency:          p.Opp.Resource,
-					MonthlySalary:     sal,
-					BandwidthCost:     44,
-					Performance:       60,
-				})
-				break
+		} else {
+			// Assign an immediate local firm offer at 1.1x median wage.
+			for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+				fEnt := ws.Entities.Get(fid)
+				if fEnt == nil || !fEnt.Alive {
+					continue
+				}
+				fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+				if hasF && fc.CityID == p.Opp.TargetID {
+					for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
+						ws.Graph.Remove(edge.ID)
+					}
+					ws.Graph.Add(kernel.Relation{From: p.ActorID, To: fid, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+					pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+					sal, _ := kernel.MulDiv(p.MedianWage, 110, 100)
+					_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{
+						EmployerID:        fid,
+						EmployerCityID:    p.Opp.TargetID,
+						EmployerCountryID: pc.ResidenceCountryID,
+						CareerDefID:       "direct_offer",
+						SectorID:          fc.SectorID,
+						RemoteTier:        modern.RemoteOnsite,
+						Currency:          p.Opp.Resource,
+						MonthlySalary:     sal,
+						BandwidthCost:     44,
+						Performance:       60,
+					})
+					break
+				}
 			}
 		}
 	case "discount_property":
-		propEnt := ws.Entities.Add(kernel.Entity{
-			Kind:      kernel.KindProperty,
-			DefID:     "modern:property:residential",
-			NameRef:   kernel.NewTextRef("modern.property.name", map[string]kernel.ParamValue{"City": kernel.EntityParam(p.Opp.TargetID)}),
-			CreatedAt: ws.Clock.Tick,
-			Alive:     true,
-		})
-		val := p.Opp.Price * 5
-		if val < 10_000 {
-			val = 10_000
+		if p.ChoiceID == "light" {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
+			propEnt := ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindProperty,
+				DefID:     "modern:property:residential",
+				NameRef:   kernel.NewTextRef("modern.property.name", map[string]kernel.ParamValue{"City": kernel.EntityParam(p.Opp.TargetID)}),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			val := p.EffectivePrice * 2
+			if val < 10_000 {
+				val = 10_000
+			}
+			_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
+				CityID:          p.Opp.TargetID,
+				Currency:        p.Opp.Resource,
+				PurchasePrice:   val,
+				CurrentValue:    val,
+				IsPrimary:       false,
+				ManagedByAgency: true,
+			})
+			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+		} else {
+			propEnt := ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindProperty,
+				DefID:     "modern:property:residential",
+				NameRef:   kernel.NewTextRef("modern.property.name", map[string]kernel.ParamValue{"City": kernel.EntityParam(p.Opp.TargetID)}),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			val := p.EffectivePrice * 5
+			if val < 10_000 {
+				val = 10_000
+			}
+			_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
+				CityID:        p.Opp.TargetID,
+				Currency:      p.Opp.Resource,
+				PurchasePrice: val,
+				CurrentValue:  val,
+				IsPrimary:     true,
+			})
+			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		}
-		_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
-			CityID:        p.Opp.TargetID,
-			Currency:      p.Opp.Resource,
-			PurchasePrice: val,
-			CurrentValue:  val,
-			IsPrimary:     true,
-		})
-		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 	}
 	ctx.RecordChronicle("event", kernel.NewTextRef("modern.chron.opportunity", map[string]kernel.ParamValue{
-		"Kind": kernel.StrParam(p.Opp.Kind),
+		"Kind": kindRef,
 	}), nil)
 	return nil
 }
@@ -1497,6 +1634,9 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
+	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot take mortgage while incarcerated", ErrInvalidCommand)
 	}
@@ -1563,20 +1703,21 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: mortgage fails 45%% DTI underwriting (payment %d > allowed %d)", ErrInvalidCommand, monthlyPayment+existingDebtLocal, maxAllowedDebt)
 	}
 
+	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdTakeMortgage,
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.property", nil),
-				Before: "0",
-				After:  fmt.Sprintf("%d", p.PurchasePrice),
-				Delta:  fmt.Sprintf("-%d", p.DownPayment),
+				Before: FormatHumanMoney(0, sym),
+				After:  FormatHumanMoney(p.PurchasePrice, sym),
+				Delta:  "-" + FormatHumanMoney(p.DownPayment, sym),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.mortgage", nil),
-				Before: fmt.Sprintf("%d", existingDebtLocal),
-				After:  fmt.Sprintf("%d", existingDebtLocal+monthlyPayment),
-				Delta:  fmt.Sprintf("+%d/mo", monthlyPayment),
+				Before: FormatHumanMoney(existingDebtLocal, sym),
+				After:  FormatHumanMoney(existingDebtLocal+monthlyPayment, sym),
+				Delta:  "+" + FormatHumanMoney(monthlyPayment, sym) + "/month",
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

@@ -166,45 +166,47 @@ strings:
   modern.opp.skill_grant.detail:
     text: "Subsidized upskilling cohort in {{.City}}"
   modern.chron.burnout:
-    text: "Chronic burnout triggered (-25% output until recovery)"
+    text: "Exhaustion caught up with you — chronic burnout has lowered your output until you recover."
   modern.cause.bandwidth_overload:
-    text: "Bandwidth exceeded 100 slots for 3+ months"
+    text: "Overcommitted schedule for 3+ months"
   modern.chron.bankruptcy:
-    text: "Entered 3-year bankruptcy restructuring"
+    text: "Entered a 3-year debt restructuring plan to get back on your feet."
   modern.cause.insolvency:
-    text: "Persistent arrears with zero liquidity"
+    text: "Unpaid bills with no cash left"
   modern.chron.job_lost:
-    text: "Lost job due to employer insolvency"
+    text: "Your employer shut down, leaving you looking for a new role."
   modern.chron.promoted:
-    text: "Received merit salary raise (+{{.Pct}}%)"
+    text: "Your hard work paid off with a +{{.Pct}}% salary raise."
   modern.chron.tax_audit:
-    text: "Compliance audit fee assessed ({{.Currency}})"
+    text: "Tax authorities reviewed your accounts and charged a compliance fee ({{.Currency}})."
   modern.cause.wealth_visibility:
-    text: "Real net worth above $2M visibility threshold"
+    text: "Net worth exceeded $2M review threshold"
   modern.chron.storylet:
-    text: "Event: {{.Title}}"
+    text: "{{.Title}}"
   modern.chron.relocated:
-    text: "Relocated to {{.City}} ({{.Country}})"
+    text: "Moved to {{.City}}, {{.Country}} to start a new chapter."
   modern.chron.exit_tax:
-    text: "Paid exit tax departing {{.Country}}"
+    text: "Paid departure tax upon leaving {{.Country}}."
   modern.chron.bond_bought:
-    text: "Purchased sovereign bond ({{.Country}})"
+    text: "Invested in {{.Country}} government bonds."
   modern.chron.bond_sold:
-    text: "Redeemed sovereign bond ({{.Country}})"
+    text: "Redeemed your {{.Country}} government bonds."
   modern.chron.equity_trade:
-    text: "Equity trade on {{.Market}} (qty {{.Qty}})"
+    text: "Traded {{.Market}} shares ({{.Qty}})."
   modern.chron.item_trade:
-    text: "Item transaction: {{.Item}}"
+    text: "Completed a purchase or sale: {{.Item}}."
   modern.chron.mortgage:
-    text: "Acquired property with mortgage in {{.City}}"
+    text: "Bought a home in {{.City}} with a mortgage."
   modern.chron.opportunity:
-    text: "Executed opportunity: {{.Kind}}"
+    text: "Pursued an opportunity: {{.Kind}}."
+  modern.chron.opportunity_passed:
+    text: "Passed on an opportunity ({{.Kind}}) and took time to recharge."
   modern.chron.lifestyle:
-    text: "Lifestyle tier set to {{.Tier}}"
+    text: "Adjusted your daily lifestyle to {{.Tier}}."
   modern.chron.hired:
-    text: "Hired as {{.Role}} ({{.Remote}})"
+    text: "Started a new job as {{.Role}} ({{.Remote}})."
   modern.chron.death:
-    text: "Character passed away at age {{.Age}}"
+    text: "Passed away peacefully at age {{.Age}}."
   modern.delta.cash:
     text: "Cash ({{.Currency}})"
   modern.delta.shares:
@@ -274,15 +276,15 @@ strings:
   modern.chron.rival_reaction:
     text: "Rival counter-move vs {{.Business}}: {{.Reaction}}"
   modern.chron.business_started:
-    text: "Founded business: {{.Business}}"
+    text: "Founded a new venture: {{.Business}}."
   modern.chron.business_levers:
-    text: "Updated operating levers: {{.Business}}"
+    text: "Adjusted strategy and staffing for {{.Business}}."
   modern.chron.business_debt:
-    text: "Drew corporate credit line: {{.Business}}"
+    text: "Took a business credit line for {{.Business}}."
   modern.chron.business_exit:
-    text: "Exited business {{.Business}} at equity value"
+    text: "Sold {{.Business}} and collected the equity proceeds."
   modern.chron.property_rental:
-    text: "Updated property occupancy: {{.Property}}"
+    text: "Updated housing status for {{.Property}}."
   modern.delta.business:
     text: "Business"
   modern.delta.equity_exit:
@@ -300,17 +302,17 @@ strings:
   modern.chron.milestone_peers:
     text: "Age {{.Age}} Milestone: compared life paths with {{.Peers}} peers"
   modern.chron.social_action:
-    text: "Social investment ({{.Kind}}) with {{.Target}}"
+    text: "Strengthened your bond with {{.Target}} ({{.Kind}})."
   modern.chron.married:
-    text: "Married {{.Target}} (shared household)"
+    text: "Married {{.Target}} and started a shared household."
   modern.chron.divorced:
-    text: "Divorced {{.Target}} (50/50 asset split)"
+    text: "Parted ways with {{.Target}} and divided shared assets."
   modern.chron.child_born:
-    text: "Welcomed child {{.Child}}"
+    text: "Welcomed a new child, {{.Child}}, into your family."
   modern.chron.switched_actor:
-    text: "Switched active viewpoint to {{.Target}}"
+    text: "Now following the life of {{.Target}}."
   modern.chron.passed_to_heir:
-    text: "Succession completed: estate passed to {{.Heir}}"
+    text: "Passed your family legacy and estate on to {{.Heir}}."
   modern.delta.trust:
     text: "Relationship Trust"
   modern.delta.family:
@@ -421,3 +423,181 @@ strings:
     text: "Compliance Risk"
   modern.delta.legal_defense:
     text: "Legal Defense"
+  modern.chron.born:
+    text: "Born in {{.City}} ({{.Country}})"
+  modern.chron.started_school:
+    text: "Started school in {{.City}}"
+  modern.chron.came_of_age:
+    text: "Turned 18 in {{.City}} — adult life, career, and finances unlocked"
+  modern.chron.world_inflation_hit:
+    text: "Inflation in {{.Country}} ({{.Pct}}%) raised living costs around {{.City}}"
+  modern.chron.world_boom_hit:
+    text: "Economic boom in {{.Country}} expanded local prospects in {{.City}}"
+  modern.chron.world_recession_hit:
+    text: "Economic slowdown in {{.Country}} tightened opportunities in {{.City}}"
+  modern.chron.world_tech_tailwind:
+    text: "{{.Wave}} boom accelerated demand in your {{.Sector}} field in {{.City}}"
+  modern.chron.world_tech_disrupt:
+    text: "{{.Wave}} shift reshaped your {{.Sector}} work in {{.City}} (new skills gained)"
+  modern.story.child_curiosity.title:
+    text: "Early Curiosity"
+  modern.story.child_curiosity.body:
+    text: "As a young child, you show endless energy and curiosity about the world around you."
+  modern.story.child_curiosity.choice_books:
+    text: "Spend afternoons reading picture books (+Education)"
+  modern.story.child_curiosity.choice_play:
+    text: "Play outside with neighborhood kids (+Health, +Friends)"
+  modern.story.child_talent.title:
+    text: "After-School Club"
+  modern.story.child_talent.body:
+    text: "Your school invites students to join an after-school club this term."
+  modern.story.child_talent.choice_science:
+    text: "Join the science & math club (+Education)"
+  modern.story.child_talent.choice_sports:
+    text: "Join the local sports team (+Health, +Reputation)"
+  modern.story.school_friendship.title:
+    text: "Classmate Needs Help"
+  modern.story.school_friendship.body:
+    text: "A classmate is falling behind before final exams and asks if you can study together."
+  modern.story.school_friendship.choice_help:
+    text: "Tutor them after class (+Reputation, +Education)"
+  modern.story.school_friendship.choice_solo:
+    text: "Focus on your own top grades (+Education)"
+  modern.story.teen_project.title:
+    text: "Teen Side Project"
+  modern.story.teen_project.body:
+    text: "You have free weekends and a spark of an idea for a small neighborhood or online project."
+  modern.story.teen_project.choice_build:
+    text: "Build and sell your project (+$150, +Education, +Reputation)"
+  modern.story.teen_project.choice_friends:
+    text: "Unwind and hang out with friends (-Stress, +Health)"
+  modern.story.teen_exams.title:
+    text: "Graduation Exams"
+  modern.story.teen_exams.body:
+    text: "National exams are approaching and will shape your starting path as an adult."
+  modern.story.teen_exams.choice_balanced:
+    text: "Steady, healthy study routine (+Education, -Stress)"
+  modern.story.teen_exams.choice_intensive:
+    text: "Intensive exam cramming (++Education, +Stress)"
+  modern.story.young_adult.title:
+    text: "Early Career Crossroads"
+  modern.story.young_adult.body:
+    text: "A high-visibility stretch project opened up, demanding extra hours for faster growth."
+  modern.story.young_adult.choice_balance:
+    text: "Protect your health and balance (-Stress, +Health)"
+  modern.story.young_adult.choice_stretch:
+    text: "Take the stretch project (+$800, +Reputation, +Education)"
+  modern.story.connection.title:
+    text: "Meaningful Connection"
+  modern.story.connection.body:
+    text: "At a local gathering you meet someone who genuinely shares your outlook on life."
+  modern.story.connection.choice_invest:
+    text: "Make time to grow the bond (+Reputation, -Stress)"
+  modern.story.connection.choice_solo:
+    text: "Stay focused on independent study (+Education)"
+  modern.story.midlife.title:
+    text: "Midlife Turning Point"
+  modern.story.midlife.body:
+    text: "With decades of experience behind you, you pause to decide what the next chapter means."
+  modern.story.midlife.choice_mentor:
+    text: "Mentor the next generation (+Reputation, -Stress)"
+  modern.story.midlife.choice_reinvent:
+    text: "Reinvent yourself with new skills (+Education)"
+  modern.story.recognition.title:
+    text: "Local Community Recognition"
+  modern.story.recognition.body:
+    text: "Neighbors and peers recognize your steady contributions to the community."
+  modern.story.recognition.choice_accept:
+    text: "Accept with gratitude"
+  modern.story.elder.title:
+    text: "Sharing a Lifetime"
+  modern.story.elder.body:
+    text: "Younger family and neighbors ask to hear the lessons from your life journey."
+  modern.story.elder.choice_retreat:
+    text: "Enjoy peaceful health and quiet mornings (+Health, -Stress)"
+  modern.story.elder.choice_memoirs:
+    text: "Write memoirs and advise others (+Reputation, -Stress)"
+  modern.career.direct_offer:
+    text: "Local Company Role"
+  modern.workload.light:
+    text: "Light schedule"
+  modern.workload.standard:
+    text: "Standard hours"
+  modern.workload.demanding:
+    text: "Demanding hours"
+  modern.trait.curious:
+    text: "Curious"
+  modern.trait.ambitious:
+    text: "Ambitious"
+  modern.trait.risk_taker:
+    text: "Risk-Taker"
+  modern.trait.frugal:
+    text: "Frugal"
+  modern.trait.loyal:
+    text: "Loyal"
+  modern.trait.connected:
+    text: "Well-Connected"
+  modern.rel.friend:
+    text: "Friend"
+  modern.rel.mentor:
+    text: "Mentor"
+  modern.rel.spouse:
+    text: "Spouse"
+  modern.rel.child:
+    text: "Child"
+  modern.rel.parent:
+    text: "Parent"
+  modern.rel.rival:
+    text: "Rival"
+  modern.rel.peer:
+    text: "Cohort Peer"
+  modern.stage.childhood:
+    text: "Early Childhood"
+  modern.stage.school:
+    text: "School Years"
+  modern.stage.teen:
+    text: "Teenager"
+  modern.stage.adult:
+    text: "Adulthood"
+  modern.stage.elder:
+    text: "Senior Years"
+  modern.background.bottom:
+    text: "Working-class family"
+  modern.background.middle:
+    text: "Middle-income family"
+  modern.background.top:
+    text: "Affluent family"
+  modern.background.custom:
+    text: "Custom start"
+  modern.opp_kind.micro_venture:
+    text: "Side Venture"
+  modern.opp_kind.job_offer:
+    text: "Job Offer"
+  modern.opp_kind.skill_grant:
+    text: "Learning Grant"
+  modern.opp_kind.discount_property:
+    text: "Property Deal"
+  modern.opp_kind.cultural_exchange:
+    text: "Cultural Exchange"
+  modern.opp_kind.community_project:
+    text: "Community Initiative"
+  modern.opp.cultural_exchange.title:
+    text: "Cultural & Study Exchange ({{.City}})"
+  modern.opp.cultural_exchange.detail:
+    text: "Meet peers from abroad, expand your perspective, and recharge in {{.City}}."
+  modern.opp.community_project.title:
+    text: "Neighborhood Initiative ({{.City}})"
+  modern.opp.community_project.detail:
+    text: "Help organize a local civic project and earn respect across {{.City}}."
+  modern.social_kind.gift_support:
+    text: "Financial Support"
+  modern.social_kind.mentor_intro:
+    text: "Mentor Introduction"
+  modern.social_kind.deepen_bond:
+    text: "Quality Time"
+  modern.lobby_target.tax_relief:
+    text: "Tax Relief"
+  modern.lobby_target.ease_controls:
+    text: "Ease Capital Controls"
+  modern.lobby_target.pro_market_tilt:
+    text: "Pro-Market Reform"
