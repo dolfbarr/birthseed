@@ -95,6 +95,9 @@ type Model struct {
 
 	ShowHelp         bool
 	ShowDrawer       bool
+	ShowPalette      bool
+	PaletteQuery     string
+	PaletteCursor    int
 	ShowInterrupt    bool
 	InterruptCursor  int
 	ShowDiff         bool
@@ -173,6 +176,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyMsg:
+		// Layer 1 TextInput trap: Command Palette captures raw Unicode/Cyrillic runes before shortcut normalization.
+		if m.ShowPalette {
+			return m.handlePaletteKey(msg)
+		}
 		return m.handleKey(NormalizeKey(msg))
 	}
 	return m, nil
@@ -246,6 +253,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "?", "f1":
 		m.ShowHelp = true
+		return m, nil
+	case "/", "ctrl+p", "ctrl+k":
+		m.OpenPalette()
 		return m, nil
 	case "i":
 		m.ShowDrawer = !m.ShowDrawer
@@ -874,6 +884,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowHelp {
 		return m.RenderHelpOverlay(w, h)
+	}
+	if m.ShowPalette {
+		return m.RenderCommandPaletteModal(w, h)
 	}
 	if m.ShowDiff {
 		return m.RenderTimelineDiffModal(w, h)

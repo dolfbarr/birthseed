@@ -138,9 +138,9 @@ strings:
   ui.review.footer:
     text: "[Up/Down] Scroll · [L] EN/RU · [Esc] Close"
   ui.footer.hints:
-    text: "[Space] Step · [1-6] Tabs · [i] Inspect · [C] Cadence · [F] Focus · [L] EN/RU · [?] Help · [Q] Quit"
+    text: "[Space] Step · [1-6] Tabs · [/] Cmd · [i] Insp · [C] Step · [F] Focus · [L] EN/RU · [?] Help · [Q] Quit"
   ui.footer.hints_compact:
-    text: "[Space] Step · [1-6] Tab · [i] Insp · [L] Lang · [?] Help"
+    text: "[Space] Step · [1-6] Tab · [/] Cmd · [i] Insp · [L] Lang · [?] Help"
   ui.business.owned:
     text: "Owned Ventures & Operating Levers"
   ui.business.launch:
@@ -165,6 +165,16 @@ strings:
     text: "(no active modifiers)"
   ui.drawer.close:
     text: "[i / Esc] Close Drawer"
+  ui.palette.title:
+    text: "Command Palette [/ · Ctrl+P]"
+  ui.palette.placeholder:
+    text: "Type to fuzzy-search actions (EN/RU)..."
+  ui.palette.empty:
+    text: "No matching commands."
+  ui.palette.preview_tag:
+    text: "[Preview]"
+  ui.palette.footer:
+    text: "[Type] Search · [Up/Down] Select · [Enter] Run/Preview · [Esc] Close"
   ui.status.bankrupt:
     text: "BANKRUPT"
   ui.status.burnout:

@@ -140,9 +140,9 @@ strings:
   ui.review.footer:
     text: "[↑/↓] Прокрутка · [L/Д] EN/RU · [Esc] Закрыть"
   ui.footer.hints:
-    text: "[Space] Ход · [1-6] Вкл · [i/Ш] Инсп · [C/С] Шаг · [F/А] Фокус · [L/Д] EN/RU · [?] Спр · [Q/Й] Вых"
+    text: "[Space] Ход · [1-6] Вкл · [/] Ком · [i/Ш] Инсп · [C/С] Шаг · [F/А] Фокус · [L/Д] EN/RU · [?] Спр"
   ui.footer.hints_compact:
-    text: "[Space] Ход · [1-6] Вкл · [i/Ш] Инсп · [L/Д] Яз · [?] Спр"
+    text: "[Space] Ход · [1-6] Вкл · [/] Ком · [i/Ш] Инсп · [L/Д] Яз · [?] Спр"
   ui.business.owned:
     text: "Ваши предприятия и рычаги управления"
   ui.business.launch:
@@ -167,6 +167,16 @@ strings:
     text: "(нет активных модификаторов)"
   ui.drawer.close:
     text: "[i/Ш · Esc] Закрыть"
+  ui.palette.title:
+    text: "Палитра команд [/ · Ctrl+P]"
+  ui.palette.placeholder:
+    text: "Введите запрос для поиска действий (RU/EN)..."
+  ui.palette.empty:
+    text: "Подходящих команд не найдено."
+  ui.palette.preview_tag:
+    text: "[Превью]"
+  ui.palette.footer:
+    text: "[Ввод] Поиск · [↑/↓] Выбор · [Enter] Выполнить · [Esc] Закрыть"
   ui.status.bankrupt:
     text: "БАНКРОТ"
   ui.status.burnout:

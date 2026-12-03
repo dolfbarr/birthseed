@@ -382,3 +382,93 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 		t.Fatal("expected Esc to close Life Review modal")
 	}
 }
+
+func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(777, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomSandbox,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     20_000_000,
+		StartingEducation:   78,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+
+	// Open palette with '/'.
+	m.Update(keyRune('/'))
+	if !m.ShowPalette {
+		t.Fatal("expected '/' to open Command Palette")
+	}
+
+	// Layer 1 TextInput trap: typing 'q', 'l', '1' must append to PaletteQuery and NEVER quit, toggle lang, or switch tab!
+	for _, r := range []rune{'q', 'l', '1'} {
+		m.Update(keyRune(r))
+	}
+	if m.Quitting || m.Lang != "en" || m.PaletteQuery != "ql1" {
+		t.Fatalf("Palette text trap violated: quitting=%v lang=%q query=%q", m.Quitting, m.Lang, m.PaletteQuery)
+	}
+	// Backspace deletes runes cleanly.
+	for i := 0; i < 3; i++ {
+		m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	}
+	if m.PaletteQuery != "" {
+		t.Fatalf("expected empty query after 3 backspaces, got %q", m.PaletteQuery)
+	}
+
+	// English fuzzy search "reloc" matches "Relocate to City", and Enter routes strictly through Action Preview modal!
+	for _, r := range "reloc" {
+		m.Update(keyRune(r))
+	}
+	assertFrameGeometry(t, "palette_en_120x36", m.View(), 120, 36)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	assertFrameGeometry(t, "palette_en_80x24", m.View(), 80, 24)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowPalette {
+		t.Fatal("expected Enter in Palette to close Palette")
+	}
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRelocate {
+		t.Fatalf("expected mutating palette action to route through Action Preview (relocate), got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Russian mode: open with Ctrl+P, type native Cyrillic "бизнес" (NOT translated to QWERTY!), verify fuzzy match & StartBusiness preview!
+	m.Lang = "ru"
+	m.Update(tea.KeyMsg{Type: tea.KeyCtrlP})
+	if !m.ShowPalette {
+		t.Fatal("expected Ctrl+P to open Command Palette")
+	}
+	for _, r := range "бизнес" {
+		m.Update(keyRune(r))
+	}
+	if m.PaletteQuery != "бизнес" {
+		t.Fatalf("expected raw Cyrillic query preserved in Palette, got %q", m.PaletteQuery)
+	}
+	matches := m.FilterPaletteItems(m.PaletteQuery)
+	if len(matches) == 0 {
+		t.Fatal("expected Cyrillic query 'бизнес' to match Russian business commands")
+	}
+	assertFrameGeometry(t, "palette_ru_120x36", m.View(), 120, 36)
+
+	// Navigate down and up, then Esc closes cleanly.
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowPalette || m.PaletteQuery != "" {
+		t.Fatal("expected Esc to close Palette and reset query")
+	}
+
+	// Verify FuzzyMatchScore edge cases directly.
+	if sc, ok := tui.FuzzyMatchScore("sbv", "Start Business Venture"); !ok || sc <= 0 {
+		t.Fatalf("expected subsequence fuzzy match for 'sbv', got sc=%d ok=%v", sc, ok)
+	}
+	if _, ok := tui.FuzzyMatchScore("zzz_nope", "Start Business"); ok {
+		t.Fatal("expected non-matching query to return false")
+	}
+}

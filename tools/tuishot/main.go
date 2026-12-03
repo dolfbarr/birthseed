@@ -341,6 +341,25 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 
+	// 12. Localized Fuzzy Command Palette (en + ru at 120x36, proving live EN & Cyrillic filtering + [Preview] tags).
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.ActiveTab = tui.TabDesk
+	m.Lang = "en"
+	m.OpenPalette()
+	m.PaletteQuery = "biz"
+	shots = append(shots, shotSpec{
+		Name: "12_palette_en_120x36", Title: "worldline — 12 Command Palette [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	m.OpenPalette()
+	m.PaletteQuery = "биз"
+	shots = append(shots, shotSpec{
+		Name: "12_palette_ru_120x36", Title: "worldline — 12 Command Palette [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.ShowPalette = false
+
 	return shots, nil
 }
 
