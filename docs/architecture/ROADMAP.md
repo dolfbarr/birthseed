@@ -1,6 +1,6 @@
-# Worldline Multi-Version Product Roadmap (`v0.4` – `v0.9+`)
+# Worldline Multi-Version Product Roadmap (`v0.4` – `v0.8`)
 
-- **Status:** Active Master Plan (supersedes monolithic `v0.4` draft; splits features into focused, shippable milestones)
+- **Status:** Active Master Plan (focused exclusively on modern-world simulation depth & TUI craft; multi-client Web/Godot, historical, and Sci-Fi packs are explicitly out of scope for now)
 - **Baseline:** `v0.3` complete on `main` (deterministic 128-bit SFC kernel, 186-country/1,080-city SimLOD, Age 0–Succession lifecycle, Decision Queue, Easy/Pro Investing, `My Stuff & Shop`, mouse-enabled bilingual TUI, `make balance`, `make build-all`).
 - **Design Principle:** Zero kernel rewrites. Every milestone preserves 100% bit-exact determinism (`TestDeterminism -count=5`), SFC ledger conservation (`VerifyConservation()`), bilingual `en`/`ru` `packcheck` parity, and per-package coverage gates.
 
@@ -15,7 +15,6 @@
 | **`v0.6`** | **Education, Career Ladders & Categorized Opportunities** | Deep, probabilistic progression | Multi-stage education (schooling tracks, stochastic exams, Vocational/BS/MBA/PhD, scholarships, stochastic child education), multi-rung career ladders (`Junior -> Executive` + **Path of the Scientist**) with data-tuned salary ceilings & raise curves, distinct Opportunity pools (Career / University / Business / Life) & Likely/Stretch/Dream campaigns |
 | **`v0.7`** | **Migration/Visas, Stochastic Relationships & Health Arcs** | Realistic life constraints & medical simulation | Reason-gated relocation (`Work Visa`, `Student Visa`, `Marriage`, `Investor`, `Citizenship/Bloc`, `Asylum`) with stochastic visa odds, relationship-gated stochastic marriage proposals, WHO-calibrated illnesses/injuries/chronic conditions & active Relaxation/Wellness decisions |
 | **`v0.8`** | **Criminal Paths, Justice/Jail & Nature/Social Shocks** | High-stakes edge paths & world realism | Street & white-collar criminal paths, investigation/arrest/trial odds, scaled prison sentences, prison life events & criminal record consequences; geo-calibrated natural disasters (earthquakes, tsunamis, floods, heatwaves) and regional social events (child labor poverty pressures, strikes, housing crises, epidemics) |
-| **`v0.9+`** | **Multi-Client & Emergent Intelligence** | Ecosystem expansion | `internal/systems/secrets` (fog-of-war), `internal/systems/brain` (Utility AI), HTTP/WebSocket Web & Godot clients over `internal/sim/wire`, historical (`1990`, `2008`) & Sci-Fi (`2150`) scenario packs |
 
 ```mermaid
 flowchart LR
@@ -24,7 +23,6 @@ flowchart LR
     V05 --> V06["v0.6 Education, Career Ladders & Opp Pools"]
     V06 --> V07["v0.7 Visas, Stochastic Marriage & Health Arcs"]
     V07 --> V08["v0.8 Crime/Jail, Disasters & Social Shocks"]
-    V08 --> V09["v0.9+ Web/Godot Clients & Historical Packs"]
 ```
 
 ---

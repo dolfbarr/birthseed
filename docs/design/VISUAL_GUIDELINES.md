@@ -1,6 +1,6 @@
 # Worldline Visual & TUI Design Guidelines
 
-Authoritative styling, typography, frame hierarchy, icon-set, and visual verification rules for Worldline's Bubble Tea TUI (`internal/tui`) and future Web/Godot clients.
+Authoritative styling, typography, frame hierarchy, icon-set, and visual verification rules for Worldline's Bubble Tea TUI (`internal/tui`).
 
 ---
 
