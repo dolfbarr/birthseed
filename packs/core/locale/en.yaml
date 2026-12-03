@@ -5,6 +5,10 @@ strings:
     text: "Markets"
   tab.career.short:
     text: "Career"
+  tab.business.short:
+    text: "Business"
+  tab.social.short:
+    text: "Social"
   tab.world.short:
     text: "World"
   hud.hp:
@@ -52,7 +56,7 @@ strings:
   ui.too_small.title:
     text: "Terminal Viewport Too Small"
   ui.too_small.body:
-    text: "Resize terminal to at least 100x30 (current {{.W}}x{{.H}})."
+    text: "Resize terminal to at least 80x24 (current {{.W}}x{{.H}})."
   ui.help.title:
     text: "WORLDLINE — Controls & Simulation Reference"
   ui.help.footer:
@@ -134,7 +138,33 @@ strings:
   ui.review.footer:
     text: "[Up/Down] Scroll · [L] EN/RU · [Esc] Close"
   ui.footer.hints:
-    text: "[Space] Step · [1-4] Tabs · [C] Cadence · [F] Focus · [L] EN/RU · [?] Help · [Q] Quit"
+    text: "[Space] Step · [1-6] Tabs · [i] Inspect · [C] Cadence · [F] Focus · [L] EN/RU · [?] Help · [Q] Quit"
+  ui.footer.hints_compact:
+    text: "[Space] Step · [1-6] Tab · [i] Insp · [L] Lang · [?] Help"
+  ui.business.owned:
+    text: "Owned Ventures & Operating Levers"
+  ui.business.launch:
+    text: "Found New Venture (Local Sector)"
+  ui.business.empty:
+    text: "No owned businesses. Press [N] to launch a venture in the selected sector."
+  ui.business.hint:
+    text: "[Up/Down] Select · [N] Start Venture · [G] Toggle GM · [T] Corp Debt · [X] Exit · [i] Inspect"
+  ui.social.contacts:
+    text: "Family & Asymmetric Contacts"
+  ui.social.peers:
+    text: "Branching Timelines Peers (Age-18 Cohort)"
+  ui.social.empty:
+    text: "No family or social contacts recorded yet."
+  ui.social.hint:
+    text: "[Up/Down] Select · [G] Deepen · [V] Gift · [M] Marry · [H] Child · [W] Switch · [P] Heir"
+  ui.drawer.title:
+    text: "Inspect Drawer [i]"
+  ui.drawer.modifiers:
+    text: "Modifier Provenance"
+  ui.drawer.none:
+    text: "(no active modifiers)"
+  ui.drawer.close:
+    text: "[i / Esc] Close Drawer"
   ui.status.bankrupt:
     text: "BANKRUPT"
   ui.status.burnout:

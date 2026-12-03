@@ -67,17 +67,21 @@ type DeskView struct {
 
 // EquityRow projects one sector equity with 24-tick price history for sparklines.
 type EquityRow struct {
-	MarketID    kernel.EntityID
-	Name        string
-	SectorID    string
-	CountryISO3 string
-	Currency    kernel.ResourceID
-	Symbol      string
-	Price       kernel.Amount
-	PrevPrice   kernel.Amount
-	DeltaPct    float64
-	History     []kernel.Amount
-	OwnedMillis int64
+	MarketID          kernel.EntityID
+	Name              string
+	SectorID          string
+	CountryISO3       string
+	Currency          kernel.ResourceID
+	Symbol            string
+	Price             kernel.Amount
+	PrevPrice         kernel.Amount
+	DeltaPct          float64
+	History           []kernel.Amount
+	OwnedMillis       int64
+	QuarterlyDividend kernel.Amount
+	Beta              float64
+	RateSensitivity   float64
+	MarketDepthUSD    kernel.Amount
 }
 
 // BondRow projects one sovereign bond issuer and current actor holding.
@@ -165,7 +169,7 @@ type CountryRow struct {
 	Epoch        int
 }
 
-// CityRow projects one city row for relocation on Tab 4 (World).
+// CityRow projects one city row for relocation on Tab 6 (World).
 type CityRow struct {
 	CityID        kernel.EntityID
 	DefID         string
@@ -173,9 +177,11 @@ type CityRow struct {
 	CountryISO3   string
 	Currency      kernel.ResourceID
 	Symbol        string
+	Population    int64
 	MedianWage    kernel.Amount
 	COLMult       float64
 	PropertyIndex float64
+	RentIndex     float64
 	IsCurrent     bool
 }
 
@@ -205,20 +211,87 @@ type SocialView struct {
 	Peers    []SocialContactRow
 }
 
-// BusinessRow projects an owned player business for the Businesses tab.
+// BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
 type BusinessRow struct {
-	BusinessID     kernel.EntityID
-	Name           string
-	SectorID       string
-	CityName       string
-	Currency       kernel.ResourceID
-	Symbol         string
-	Headcount      int
-	HasGM          bool
-	MarketShare    float64
-	MonthlyRevenue kernel.Amount
-	DebtPrincipal  kernel.Amount
-	RivalReaction  string
+	BusinessID         kernel.EntityID
+	Name               string
+	SectorID           string
+	CityName           string
+	Currency           kernel.ResourceID
+	Symbol             string
+	Headcount          int
+	HasGM              bool
+	PricingLever       float64
+	MarketingLever     float64
+	ReinvestLever      float64
+	Productivity       float64
+	MarketShare        float64
+	MonthlyRevenue     kernel.Amount
+	MonthlyPayroll     kernel.Amount
+	DebtPrincipal      kernel.Amount
+	RivalReaction      string
+	RivalReactionText  string
+	RivalReactionUntil kernel.Tick
+}
+
+// StatProvenanceRow projects one active modifier contributor returned by ModifierStack.InspectStat.
+type StatProvenanceRow struct {
+	SourceText string
+	Op         kernel.ModOp
+	Value      float64
+	ExpiresAt  kernel.Tick
+}
+
+// StatInspectionDTO holds base value, effective modified value, and localized modifier breakdown.
+type StatInspectionDTO struct {
+	StatID    kernel.StatID
+	Base      float64
+	Effective float64
+	Modifiers []StatProvenanceRow
+}
+
+// InspectActorStat returns the active actor's stat value and ModifierStack provenance across Global->Country->City->Actor scopes.
+func (e *Engine) InspectActorStat(lang string, statID kernel.StatID) StatInspectionDTO {
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return StatInspectionDTO{StatID: statID}
+	}
+	base := actor.BaseStats[statID]
+	scopes := []kernel.EntityID{0}
+	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		if pc.ResidenceCountryID != 0 {
+			scopes = append(scopes, pc.ResidenceCountryID)
+		}
+		if pc.ResidenceCityID != 0 {
+			scopes = append(scopes, pc.ResidenceCityID)
+		}
+	}
+	scopes = append(scopes, actor.ID)
+
+	var minVal, maxVal float64
+	hasBounds := false
+	if sd, ok := e.Bundle.Stats[statID]; ok && sd.HasBounds {
+		minVal = sd.Min
+		maxVal = sd.Max
+		hasBounds = true
+	}
+	eff, items := ws.Modifiers.InspectStat(scopes, statID, base, minVal, maxVal, hasBounds)
+	rows := make([]StatProvenanceRow, 0, len(items))
+	for _, it := range items {
+		rows = append(rows, StatProvenanceRow{
+			SourceText: e.RenderTextRef(lang, it.Source),
+			Op:         it.Op,
+			Value:      it.Value,
+			ExpiresAt:  it.ExpiresAt,
+		})
+	}
+	return StatInspectionDTO{
+		StatID:    statID,
+		Base:      base,
+		Effective: eff,
+		Modifiers: rows,
+	}
 }
 
 // QuerySocial returns the active actor's asymmetric social graph and 3 Branching Timelines peers.
@@ -293,19 +366,30 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 		if cEnt := ws.Entities.Get(fc.CityID); cEnt != nil {
 			cityName = e.RenderTextRef(lang, cEnt.NameRef)
 		}
+		rivalText := ""
+		if fc.RivalReaction != "" {
+			rivalText = e.RenderTextRef(lang, kernel.NewTextRef("modern.rival."+fc.RivalReaction, nil))
+		}
 		out = append(out, BusinessRow{
-			BusinessID:     ent.ID,
-			Name:           e.RenderTextRef(lang, ent.NameRef),
-			SectorID:       fc.SectorID,
-			CityName:       cityName,
-			Currency:       fc.Currency,
-			Symbol:         e.currencySymbol(fc.Currency),
-			Headcount:      fc.Headcount,
-			HasGM:          fc.HasGM,
-			MarketShare:    fc.MarketShare,
-			MonthlyRevenue: fc.MonthlyRevenue,
-			DebtPrincipal:  fc.DebtPrincipal,
-			RivalReaction:  fc.RivalReaction,
+			BusinessID:         ent.ID,
+			Name:               e.RenderTextRef(lang, ent.NameRef),
+			SectorID:           fc.SectorID,
+			CityName:           cityName,
+			Currency:           fc.Currency,
+			Symbol:             e.currencySymbol(fc.Currency),
+			Headcount:          fc.Headcount,
+			HasGM:              fc.HasGM,
+			PricingLever:       fc.PricingLever,
+			MarketingLever:     fc.MarketingLever,
+			ReinvestLever:      fc.ReinvestLever,
+			Productivity:       fc.Productivity,
+			MarketShare:        fc.MarketShare,
+			MonthlyRevenue:     fc.MonthlyRevenue,
+			MonthlyPayroll:     fc.MonthlyPayroll,
+			DebtPrincipal:      fc.DebtPrincipal,
+			RivalReaction:      fc.RivalReaction,
+			RivalReactionText:  rivalText,
+			RivalReactionUntil: fc.RivalReactionUntil,
 		})
 	}
 	return out
@@ -483,17 +567,21 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			}
 		}
 		equities = append(equities, EquityRow{
-			MarketID:    mid,
-			Name:        e.RenderTextRef(lang, ent.NameRef),
-			SectorID:    mc.SectorID,
-			CountryISO3: iso3,
-			Currency:    mc.Currency,
-			Symbol:      e.currencySymbol(mc.Currency),
-			Price:       mc.Price,
-			PrevPrice:   mc.PrevPrice,
-			DeltaPct:    deltaPct,
-			History:     slices.Clone(mc.History),
-			OwnedMillis: ownedMillis,
+			MarketID:          mid,
+			Name:              e.RenderTextRef(lang, ent.NameRef),
+			SectorID:          mc.SectorID,
+			CountryISO3:       iso3,
+			Currency:          mc.Currency,
+			Symbol:            e.currencySymbol(mc.Currency),
+			Price:             mc.Price,
+			PrevPrice:         mc.PrevPrice,
+			DeltaPct:          deltaPct,
+			History:           slices.Clone(mc.History),
+			OwnedMillis:       ownedMillis,
+			QuarterlyDividend: mc.QuarterlyDividend,
+			Beta:              mc.Beta,
+			RateSensitivity:   mc.RateSensitivity,
+			MarketDepthUSD:    mc.MarketDepthUSD,
 		})
 	}
 
@@ -672,9 +760,11 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			CountryISO3:   isoByCountry[ci.CountryID],
 			Currency:      ccy,
 			Symbol:        e.currencySymbol(ccy),
+			Population:    ci.Population,
 			MedianWage:    ci.MedianFormalWage,
 			COLMult:       ci.CostOfLivingMult,
 			PropertyIndex: ci.PropertyIndex,
+			RentIndex:     ci.RentIndex,
 			IsCurrent:     cityID == curCityID,
 		})
 	}

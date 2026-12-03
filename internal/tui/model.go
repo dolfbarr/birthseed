@@ -6,6 +6,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -13,19 +14,33 @@ import (
 	"worldline/internal/sim/wire"
 )
 
-// Tab enumerates the 4 v0.1a primary TUI views.
+// Tab enumerates the 6 primary TUI views.
 type Tab int
 
 const (
 	TabDesk Tab = iota
 	TabMarkets
 	TabCareer
+	TabBusiness
+	TabSocial
 	TabWorld
 )
 
+// ViewportTier classifies terminal geometry across the 3-tier responsive reflow spec:
+// TierTooSmall (<80x24), TierCompact (80x24..99x29 single-column stacked), TierWide (>=100x30 2-col + side drawer).
+type ViewportTier int
+
 const (
-	MinWidthV01a  = 100
-	MinHeightV01a = 30
+	TierTooSmall ViewportTier = iota
+	TierCompact
+	TierWide
+)
+
+const (
+	MinWidth           = 80
+	MinHeight          = 24
+	CompactBreakpointW = 100
+	CompactBreakpointH = 30
 )
 
 // TimelineBranch stores in-memory branch metadata + snapshot history for instant TUI timeline forking/switching/diffing.
@@ -68,14 +83,18 @@ type Model struct {
 	LaunchMode       string
 	LaunchCityCursor int
 
-	ActiveTab    Tab
-	DeskCursor   int
-	MarketCursor int
-	BondCursor   int
-	CareerCursor int
-	CityCursor   int
+	ActiveTab       Tab
+	DeskCursor      int
+	MarketCursor    int
+	BondCursor      int
+	CareerCursor    int
+	BizCursor       int
+	BizSectorCursor int
+	SocialCursor    int
+	CityCursor      int
 
 	ShowHelp         bool
+	ShowDrawer       bool
 	ShowInterrupt    bool
 	InterruptCursor  int
 	ShowDiff         bool
@@ -159,6 +178,17 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// ViewportTier returns the responsive layout tier for the current Width x Height.
+func (m *Model) ViewportTier() ViewportTier {
+	if m.Width < MinWidth || m.Height < MinHeight {
+		return TierTooSmall
+	}
+	if m.Width < CompactBreakpointW || m.Height < CompactBreakpointH {
+		return TierCompact
+	}
+	return TierWide
+}
+
 // handleKey implements the strict 6-layer Input Dispatch Stack.
 func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if key == "ctrl+c" {
@@ -174,8 +204,8 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m.handleInterruptModalKey(key)
 	}
 
-	// Layer 2: Fullscreen Gates (TooSmall <100x30 guard / Coming-of-Age Launch Fork).
-	if m.Width < MinWidthV01a || m.Height < MinHeightV01a {
+	// Layer 2: Fullscreen Gates (TooSmall <80x24 guard / Coming-of-Age Launch Fork).
+	if m.ViewportTier() == TierTooSmall {
 		if key == "q" {
 			m.Quitting = true
 			return m, tea.Quit
@@ -186,7 +216,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m.handleLaunchForkKey(key)
 	}
 
-	// Layer 3: Overlays ([?] / F1 Help, [D] Timeline Diff, [E] Life Review).
+	// Layer 3: Overlays ([?] / F1 Help, [D] Timeline Diff, [E] Life Review, Compact [i] Drawer).
 	if m.ShowHelp {
 		if key == "?" || key == "f1" || key == "esc" || key == "enter" {
 			m.ShowHelp = false
@@ -199,8 +229,17 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if m.ShowLifeReview {
 		return m.handleLifeReviewModalKey(key)
 	}
+	if m.ShowDrawer && m.ViewportTier() == TierCompact {
+		switch key {
+		case "esc", "i":
+			m.ShowDrawer = false
+		case "l":
+			m.ToggleLang()
+		}
+		return m, nil
+	}
 
-	// Global help / language / quit shortcuts.
+	// Global help / inspect / language / quit shortcuts.
 	switch key {
 	case "q":
 		m.Quitting = true
@@ -208,6 +247,14 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "?", "f1":
 		m.ShowHelp = true
 		return m, nil
+	case "i":
+		m.ShowDrawer = !m.ShowDrawer
+		return m, nil
+	case "esc":
+		if m.ShowDrawer {
+			m.ShowDrawer = false
+			return m, nil
+		}
 	case "l":
 		m.ToggleLang()
 		return m, nil
@@ -232,7 +279,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	// Global Navigation (Tabs 1-4, Cadence, Focus).
+	// Global Navigation (Tabs 1-6, Cadence, Focus).
 	switch key {
 	case "1":
 		m.ActiveTab = TabDesk
@@ -244,6 +291,12 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.ActiveTab = TabCareer
 		return m, nil
 	case "4":
+		m.ActiveTab = TabBusiness
+		return m, nil
+	case "5":
+		m.ActiveTab = TabSocial
+		return m, nil
+	case "6":
 		m.ActiveTab = TabWorld
 		return m, nil
 	case "c":
@@ -457,6 +510,115 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 		case "b":
 			raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
+		case "x":
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRetire})
+		}
+
+	case TabBusiness:
+		bizList := m.Engine.QueryBusinesses(m.Lang)
+		sectors := m.Engine.Bundle.SectorList()
+		switch key {
+		case "up", "k":
+			if len(bizList) > 0 && m.BizCursor > 0 {
+				m.BizCursor--
+			} else if len(bizList) == 0 && m.BizSectorCursor > 0 {
+				m.BizSectorCursor--
+			}
+		case "down", "j":
+			if len(bizList) > 0 && m.BizCursor+1 < len(bizList) {
+				m.BizCursor++
+			} else if len(bizList) == 0 && m.BizSectorCursor+1 < len(sectors) {
+				m.BizSectorCursor++
+			}
+		case "left":
+			if m.BizSectorCursor > 0 {
+				m.BizSectorCursor--
+			}
+		case "right":
+			if m.BizSectorCursor+1 < len(sectors) {
+				m.BizSectorCursor++
+			}
+		case "n":
+			if m.BizSectorCursor < len(sectors) {
+				seedCap := kernel.Amount(3_000_000)
+				if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil {
+					if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
+						if cityEnt := m.Engine.State.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+							if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, m.Engine.Components, modern.CompCity); hasCi && ci.MedianFormalWage > 0 {
+								seedCap = ci.MedianFormalWage * 6
+							}
+						}
+					}
+				}
+				raw, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: sectors[m.BizSectorCursor].ID, SeedCapital: seedCap})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: raw})
+			}
+		case "g":
+			if m.BizCursor < len(bizList) {
+				bz := bizList[m.BizCursor]
+				raw, _ := sim.MarshalPayload(sim.SetBusinessLeversPayload{
+					BusinessID:     bz.BusinessID,
+					Headcount:      bz.Headcount,
+					PricingLever:   bz.PricingLever,
+					MarketingLever: bz.MarketingLever,
+					ReinvestLever:  bz.ReinvestLever,
+					HasGM:          !bz.HasGM,
+				})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: raw})
+			}
+		case "t":
+			if m.BizCursor < len(bizList) {
+				bz := bizList[m.BizCursor]
+				raw, _ := sim.MarshalPayload(sim.TakeBusinessDebtPayload{BusinessID: bz.BusinessID, Amount: 500_000})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTakeBusinessDebt, Payload: raw})
+			}
+		case "x":
+			if m.BizCursor < len(bizList) {
+				bz := bizList[m.BizCursor]
+				raw, _ := sim.MarshalPayload(sim.ExitBusinessPayload{BusinessID: bz.BusinessID})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdExitBusiness, Payload: raw})
+			}
+		}
+
+	case TabSocial:
+		soc := m.Engine.QuerySocial(m.Lang)
+		all := append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...)
+		switch key {
+		case "up", "k":
+			if m.SocialCursor > 0 {
+				m.SocialCursor--
+			}
+		case "down", "j":
+			if m.SocialCursor+1 < len(all) {
+				m.SocialCursor++
+			}
+		case "g":
+			if m.SocialCursor < len(all) {
+				raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "deepen_bond"})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
+			}
+		case "v":
+			if m.SocialCursor < len(all) {
+				raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "gift_support"})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
+			}
+		case "m":
+			if m.SocialCursor < len(all) {
+				raw, _ := sim.MarshalPayload(sim.MarryPayload{TargetID: all[m.SocialCursor].PersonID})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: raw})
+			}
+		case "h":
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdHaveChild})
+		case "w":
+			if m.SocialCursor < len(all) {
+				raw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: all[m.SocialCursor].PersonID})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: raw})
+			}
+		case "p":
+			if m.SocialCursor < len(all) {
+				raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: all[m.SocialCursor].PersonID})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw})
+			}
 		}
 
 	case TabWorld:
@@ -518,6 +680,7 @@ func (m *Model) ToggleLang() {
 	} else {
 		m.Lang = "en"
 	}
+	m.StatusMsg = ""
 }
 
 // AdvanceTurn steps the simulation by active cadence, captures Last-Turn Delta Strip metrics, and opens interrupts if triggered.
@@ -702,7 +865,8 @@ func (m *Model) View() string {
 // RenderFrame renders the active TUI screen deterministically for live terminals, layout tests, and tuishot PNG captures.
 func (m *Model) RenderFrame() string {
 	w, h := m.Width, m.Height
-	if w < MinWidthV01a || h < MinHeightV01a {
+	tier := m.ViewportTier()
+	if tier == TierTooSmall {
 		return m.RenderTooSmallGate(w, h)
 	}
 	if m.ShowLaunchFork {
@@ -723,7 +887,11 @@ func (m *Model) RenderFrame() string {
 	if m.ShowInterrupt && len(m.Engine.State.PendingInterrupts) > 0 {
 		return m.RenderInterruptModal(m.Engine.State.PendingInterrupts[0], w, h)
 	}
+	if m.ShowDrawer && tier == TierCompact {
+		return m.RenderInspectDrawerOverlay(w, h)
+	}
 
+	compact := tier == TierCompact
 	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
 	hudStr := m.RenderHUD(hud, w) // 3 lines
 	bodyH := h - 4                // 3 HUD lines + 1 footer line
@@ -731,19 +899,45 @@ func (m *Model) RenderFrame() string {
 		bodyH = 10
 	}
 
+	mainW := w
+	drawerW := 0
+	if m.ShowDrawer && !compact {
+		drawerW = 34
+		if w < 116 {
+			drawerW = 30
+		}
+		mainW = w - drawerW - 1
+	}
+	// Automatically reflow the main area to single-column stacked layout when a docked drawer
+	// narrows mainW below CompactBreakpointW (eliminates horizontal clipping!).
+	bodyCompact := compact || mainW < CompactBreakpointW
+
 	var body string
 	switch m.ActiveTab {
 	case TabDesk:
-		body = m.RenderDeskTab(m.Engine.QueryDesk(m.Lang, bodyH), w, bodyH)
+		body = m.RenderDeskTab(m.Engine.QueryDesk(m.Lang, bodyH), mainW, bodyH, bodyCompact)
 	case TabMarkets:
-		body = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, maxInt(bodyH-3, 8)), w, bodyH)
+		body = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, maxInt(bodyH-3, 8)), mainW, bodyH, bodyCompact)
 	case TabCareer:
-		body = m.RenderCareerTab(m.Engine.QueryCharacter(m.Lang), w, bodyH)
+		body = m.RenderCareerTab(m.Engine.QueryCharacter(m.Lang), mainW, bodyH, bodyCompact)
+	case TabBusiness:
+		body = m.RenderBusinessTab(m.Engine.QueryBusinesses(m.Lang), mainW, bodyH, bodyCompact)
+	case TabSocial:
+		body = m.RenderSocialTab(m.Engine.QuerySocial(m.Lang), mainW, bodyH, bodyCompact)
 	case TabWorld:
-		body = m.RenderWorldTab(m.Engine.QueryWorld(m.Lang), w, bodyH)
+		body = m.RenderWorldTab(m.Engine.QueryWorld(m.Lang), mainW, bodyH, bodyCompact)
 	}
 
-	footerLeft := m.Theme.Footer.Render(m.tr("ui.footer.hints"))
+	if drawerW > 0 {
+		drawer := m.RenderInspectDrawerDocked(drawerW, bodyH)
+		body = lipgloss.JoinHorizontal(lipgloss.Top, body, " ", drawer)
+	}
+
+	footerKey := "ui.footer.hints"
+	if compact {
+		footerKey = "ui.footer.hints_compact"
+	}
+	footerLeft := m.Theme.Footer.Render(m.tr(footerKey))
 	footerRight := ""
 	if m.StatusMsg != "" {
 		footerRight = m.Theme.Badge.Render(m.StatusMsg)

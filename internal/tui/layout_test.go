@@ -42,8 +42,9 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 		w, h int
 	}{
 		{"wide_120x36", 120, 36},
-		{"min_100x30", 100, 30},
-		{"too_small_80x24", 80, 24},
+		{"mid_100x30", 100, 30},
+		{"compact_80x24", 80, 24},
+		{"too_small_70x20", 70, 20},
 	}
 
 	for _, lang := range []string{"en", "ru"} {
@@ -55,15 +56,15 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			m := tui.NewModel(eng, tui.Options{Lang: lang, ASCII: ascii, ForceColorUnicode: !ascii, Width: 120, Height: 36, StartOnFork: true})
 			_ = m.Init()
 
-			// 1. Coming-of-Age Launch Fork across viewports.
+			// 1. Coming-of-Age Launch Fork across all 3 viewport tiers + TooSmall guard.
 			for _, vp := range viewports {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
 				frame := m.View()
 				assertFrameGeometry(t, "launch/"+lang+"/"+vp.name, frame, vp.w, vp.h)
-				if vp.w < 100 {
+				if vp.w < 80 {
 					plain := ansi.Strip(frame)
-					if !strings.Contains(plain, "100x30") {
-						t.Fatalf("expected 100x30 guard on %s, got:\n%s", vp.name, plain)
+					if !strings.Contains(plain, "80x24") {
+						t.Fatalf("expected 80x24 guard on %s, got:\n%s", vp.name, plain)
 					}
 				}
 			}
@@ -83,22 +84,39 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 				t.Fatal("expected LastDelta populated after Space advance")
 			}
 
-			// 2. Render all 4 tabs across wide (120x36) and min (100x30) viewports.
-			for _, vp := range viewports[:2] {
+			// 2. Render all 6 tabs across Wide (120x36), Mid (100x30), and Compact (80x24) viewports,
+			// with and without the cross-tab [i] Inspect Drawer!
+			for _, vp := range viewports[:3] {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
-				for tabIdx, tabKey := range []rune{'1', '2', '3', '4'} {
+				for tabIdx, tabKey := range []rune{'1', '2', '3', '4', '5', '6'} {
 					m.Update(keyRune(tabKey))
 					frame := m.View()
 					assertFrameGeometry(t, "tab/"+lang+"/"+vp.name+"/"+string(tabKey), frame, vp.w, vp.h)
 					if tabIdx == 1 && !ascii {
-						// Verify Unicode sparkline block rune appears on Markets tab.
 						plain := ansi.Strip(frame)
 						if !strings.ContainsAny(plain, "▁▂▃▄▅▆▇█") {
-							t.Fatalf("expected sparkline bars on Markets tab (%s):\n%s", lang, plain)
+							t.Fatalf("expected sparkline bars on Markets tab (%s %s):\n%s", lang, vp.name, plain)
 						}
 					}
 				}
 			}
+			// Toggle Inspect Drawer via Cyrillic 'ш' -> 'i' across all 6 tabs in Wide & Compact modes!
+			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			m.Update(keyRune('ш'))
+			if !m.ShowDrawer {
+				t.Fatal("expected Cyrillic 'ш' to open Inspect Drawer")
+			}
+			for _, tabKey := range []rune{'1', '2', '3', '4', '5', '6'} {
+				m.Update(keyRune(tabKey))
+				assertFrameGeometry(t, "drawer_wide/"+lang+"/"+string(tabKey), m.View(), 120, 36)
+			}
+			m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+			assertFrameGeometry(t, "drawer_compact/"+lang, m.View(), 80, 24)
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+			if m.ShowDrawer {
+				t.Fatal("expected Esc to close Inspect Drawer")
+			}
+			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 			// 3. Help overlay [?] -> [Esc].
 			m.Update(keyRune('?'))
@@ -211,8 +229,40 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	m.Update(keyRune('и'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
-	// World tab: Cyrillic 'л' -> 'k' forks timeline, Tab switches branch, 'к' -> 'r' opens relocate preview.
+	// Tab 4 Business: launch venture [N], toggle GM [G], corp debt [T], exit [X] via Action Preview.
 	m.Update(keyRune('4'))
+	m.Update(keyRune('n'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdStartBusiness {
+		t.Fatalf("expected [N] on Business tab to open start_business preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m.Update(keyRune('i'))
+	assertFrameGeometry(t, "biz_drawer_owned", m.View(), 120, 36)
+	m.Update(keyRune('i'))
+	m.Update(keyRune('g'))
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m.Update(keyRune('t'))
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(keyRune('x'))
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Tab 5 Social: deepen bond [G], gift [V], marry [M], switch actor [W] previews.
+	m.Update(keyRune('5'))
+	m.Update(keyRune('g'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSocialAction {
+		t.Fatalf("expected [G] on Social tab to open social_action preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m.Update(keyRune('v'))
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(keyRune('m'))
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(keyRune('w'))
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Tab 6 World: Cyrillic 'л' -> 'k' forks timeline, Tab switches branch, 'к' -> 'r' opens relocate preview.
+	m.Update(keyRune('6'))
 	m.Update(keyRune('л'))
 	if len(m.Timelines) != 2 || m.ActiveTimelineID != "fork-1" {
 		t.Fatalf("expected Cyrillic 'л' to fork timeline, got %+v active=%s", m.Timelines, m.ActiveTimelineID)
@@ -271,8 +321,8 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	}
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 
-	// Before forking, [D] on Tab 4 must show helpful guard status without opening ShowDiff.
-	m.Update(keyRune('4'))
+	// Before forking, [D] on Tab 6 (World) must show helpful guard status without opening ShowDiff.
+	m.Update(keyRune('6'))
 	m.Update(keyRune('d'))
 	if m.ShowDiff || m.StatusMsg == "" {
 		t.Fatalf("expected [D] guard before fork, ShowDiff=%v Status=%q", m.ShowDiff, m.StatusMsg)
@@ -280,7 +330,7 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 
 	// Advance main 1 quarter, fork fork-1, diverge with different actions & ticks!
 	m.Update(tea.KeyMsg{Type: tea.KeySpace})
-	m.Update(keyRune('4'))
+	m.Update(keyRune('6'))
 	m.Update(keyRune('k')) // creates fork-1 at t=3
 	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 3_000_000})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
@@ -288,14 +338,14 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	m.AdvanceTurn() // fork-1 -> t=9
 
 	// Switch back to main, buy laptop, advance to t=6 so main=t6 and fork-1=t9.
-	m.Update(keyRune('4'))
+	m.Update(keyRune('6'))
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
 	rawItem, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawItem})
 	m.AdvanceTurn() // main -> t=6
 
 	// Open Diff with Cyrillic 'в' -> 'd', toggle Common/Latest with Cyrillic 'ь' -> 'm', cycle target [Tab], check EN/RU @ 120x36 & 100x30.
-	m.Update(keyRune('4'))
+	m.Update(keyRune('6'))
 	m.Update(keyRune('в'))
 	if !m.ShowDiff || m.DiffLatestHeads {
 		t.Fatalf("expected ShowDiff=true Common-Tick default, got ShowDiff=%v Latest=%v", m.ShowDiff, m.DiffLatestHeads)

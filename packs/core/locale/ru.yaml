@@ -5,6 +5,10 @@ strings:
     text: "Рынки"
   tab.career.short:
     text: "Карьера"
+  tab.business.short:
+    text: "Бизнес"
+  tab.social.short:
+    text: "Связи"
   tab.world.short:
     text: "Мир"
   hud.hp:
@@ -54,7 +58,7 @@ strings:
   ui.too_small.title:
     text: "Окно терминала слишком мало"
   ui.too_small.body:
-    text: "Увеличьте размер минимум до 100x30 (сейчас {{.W}}x{{.H}})."
+    text: "Увеличьте размер минимум до 80x24 (сейчас {{.W}}x{{.H}})."
   ui.help.title:
     text: "WORLDLINE — Управление и справка"
   ui.help.footer:
@@ -136,7 +140,33 @@ strings:
   ui.review.footer:
     text: "[↑/↓] Прокрутка · [L/Д] EN/RU · [Esc] Закрыть"
   ui.footer.hints:
-    text: "[Space] Ход · [1-4] Вкладки · [C/С] Шаг · [F/А] Фокус · [L/Д] EN/RU · [?] Справка · [Q/Й] Выход"
+    text: "[Space] Ход · [1-6] Вкл · [i/Ш] Инсп · [C/С] Шаг · [F/А] Фокус · [L/Д] EN/RU · [?] Спр · [Q/Й] Вых"
+  ui.footer.hints_compact:
+    text: "[Space] Ход · [1-6] Вкл · [i/Ш] Инсп · [L/Д] Яз · [?] Спр"
+  ui.business.owned:
+    text: "Ваши предприятия и рычаги управления"
+  ui.business.launch:
+    text: "Основать новый бизнес (сектор)"
+  ui.business.empty:
+    text: "Нет предприятий. Нажмите [N/Т] для основания бизнеса в выбранном секторе."
+  ui.business.hint:
+    text: "[↑/↓] Выбор · [N/Т] Старт · [G/П] Директор · [T/Е] Кредит · [X/Ч] Продажа · [i/Ш] Инсп"
+  ui.social.contacts:
+    text: "Семья и асимметричные связи"
+  ui.social.peers:
+    text: "Ветвящиеся таймлайны (сверстники)"
+  ui.social.empty:
+    text: "Пока нет контактов и семьи."
+  ui.social.hint:
+    text: "[↑/↓] Выбор · [G/П] Сблиз. · [V/М] Подарок · [M/Ь] Брак · [H/Р] Ребёнок · [W/Ц] Перс · [P/З] Наслед."
+  ui.drawer.title:
+    text: "Инспектор [i/Ш]"
+  ui.drawer.modifiers:
+    text: "Источники модификаторов"
+  ui.drawer.none:
+    text: "(нет активных модификаторов)"
+  ui.drawer.close:
+    text: "[i/Ш · Esc] Закрыть"
   ui.status.bankrupt:
     text: "БАНКРОТ"
   ui.status.burnout:

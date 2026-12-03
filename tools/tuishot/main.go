@@ -289,6 +289,57 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "07_timeline_diff_ru_120x36", Title: "worldline — 07 Timeline Diff [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
+	m.ShowDiff = false
+	m.StatusMsg = ""
+
+	// 8. Tab 4 Business + Docked [i] Inspect Drawer (en + ru at 120x36).
+	m.ActiveTab = tui.TabBusiness
+	m.ShowDrawer = true
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "08_business_drawer_en_120x36", Title: "worldline — 08 Business & Drawer [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "08_business_drawer_ru_120x36", Title: "worldline — 08 Business & Drawer [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+
+	// 9. Tab 5 Social & 3 Branching Timelines Peers + Docked [i] Drawer (en + ru at 120x36).
+	m.ActiveTab = tui.TabSocial
+	m.SocialCursor = 2 // Highlight first Branching Timelines Peer
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "09_social_peers_en_120x36", Title: "worldline — 09 Social & Peers [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "09_social_peers_ru_120x36", Title: "worldline — 09 Social & Peers [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+
+	// 10. 80x24 Compact Single-Column Reflow (Desk en/ru + Markets en).
+	m.ShowDrawer = false
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	m.ActiveTab = tui.TabDesk
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "10_compact_desk_en_80x24", Title: "worldline — 10 Compact Desk [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "10_compact_desk_ru_80x24", Title: "worldline — 10 Compact Desk [ru 80x24]",
+		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.ActiveTab = tui.TabMarkets
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "11_compact_markets_en_80x24", Title: "worldline — 11 Compact Markets [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
 
 	return shots, nil
 }

@@ -10,32 +10,48 @@ import (
 	"worldline/internal/sim"
 )
 
-// RenderHUD renders the borderless 2-line HUD + 1 thin tab/rule separator (strictly 3 lines total).
+// RenderHUD renders the borderless 2-line HUD + 1 thin 6-tab/rule separator (strictly 3 lines total),
+// adapting cleanly between Wide (>=100 cols) and Compact (80..99 cols) tiers.
 func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
+	compact := width < CompactBreakpointW
+
 	// Line 1: WORLDLINE · Date · Age · City (ISO3) · [Cadence] · Focus · Timeline · [LANG]
 	brand := m.Theme.Brand.Render("WORLDLINE")
 	ageLabel := fmt.Sprintf("Age %d", hud.AgeYears)
 	if m.Lang == "ru" {
 		ageLabel = fmt.Sprintf("%d л.", hud.AgeYears)
 	}
-	left1 := fmt.Sprintf("%s %s · %s · %s (%s) · [%s] · %s",
-		brand,
-		m.Theme.Value.Render(hud.Date),
-		m.Theme.Value.Render(ageLabel),
-		m.Theme.Value.Render(hud.CityName),
-		m.Theme.Muted.Render(hud.CountryISO3),
-		m.Theme.Badge.Render(hud.Cadence),
-		m.Theme.Value.Render(hud.FocusText),
-	)
-	right1 := fmt.Sprintf("%s [%s]",
-		m.Theme.Muted.Render("▸ "+hud.ActiveTimelineName),
-		m.Theme.Badge.Render(strings.ToUpper(m.Lang)),
-	)
-	if m.Theme.ASCII {
-		right1 = fmt.Sprintf("%s [%s]",
-			m.Theme.Muted.Render("#"+hud.ActiveTimelineName),
-			m.Theme.Badge.Render(strings.ToUpper(m.Lang)),
+	var left1, right1 string
+	if compact {
+		left1 = fmt.Sprintf("%s %s · %s · %s · [%s]",
+			brand,
+			m.Theme.Value.Render(hud.Date),
+			m.Theme.Value.Render(ageLabel),
+			m.Theme.Value.Render(hud.CityName),
+			m.Theme.Badge.Render(hud.Cadence),
 		)
+		right1 = m.Theme.Badge.Render("[" + strings.ToUpper(m.Lang) + "]")
+	} else {
+		left1 = fmt.Sprintf("%s %s · %s · %s (%s) · [%s] · %s",
+			brand,
+			m.Theme.Value.Render(hud.Date),
+			m.Theme.Value.Render(ageLabel),
+			m.Theme.Value.Render(hud.CityName),
+			m.Theme.Muted.Render(hud.CountryISO3),
+			m.Theme.Badge.Render(hud.Cadence),
+			m.Theme.Value.Render(hud.FocusText),
+		)
+		if m.Theme.ASCII {
+			right1 = fmt.Sprintf("%s [%s]",
+				m.Theme.Muted.Render("#"+hud.ActiveTimelineName),
+				m.Theme.Badge.Render(strings.ToUpper(m.Lang)),
+			)
+		} else {
+			right1 = fmt.Sprintf("%s [%s]",
+				m.Theme.Muted.Render("▸ "+hud.ActiveTimelineName),
+				m.Theme.Badge.Render(strings.ToUpper(m.Lang)),
+			)
+		}
 	}
 	line1 := joinLeftRight(left1, right1, width)
 
@@ -63,13 +79,24 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		bwStyle = m.Theme.Negative
 	}
 
-	parts2 := []string{
-		fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(hpLbl), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health),
-		fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(stLbl), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress),
-		fmt.Sprintf("%s %s", m.Theme.Label.Render("BW"), bwStyle.Render(fmt.Sprintf("%d/%d", hud.BandwidthUsed, hud.BandwidthCap))),
-		fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.CashLocal, hud.CashSymbol))),
-		fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatCompactMoney(hud.NetWorthUSD, "$"))),
-		fmt.Sprintf("%s %s/m", m.Theme.Label.Render(debtLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.MonthlyDebtUSD, "$"))),
+	var parts2 []string
+	if compact {
+		parts2 = []string{
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(hpLbl), hpStyle.Render(fmt.Sprintf("%.0f", hud.Health))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(stLbl), stStyle.Render(fmt.Sprintf("%.0f", hud.Stress))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render("BW"), bwStyle.Render(fmt.Sprintf("%d/%d", hud.BandwidthUsed, hud.BandwidthCap))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.CashLocal, hud.CashSymbol))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatCompactMoney(hud.NetWorthUSD, "$"))),
+		}
+	} else {
+		parts2 = []string{
+			fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(hpLbl), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health),
+			fmt.Sprintf("%s %s %.0f", m.Theme.Label.Render(stLbl), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render("BW"), bwStyle.Render(fmt.Sprintf("%d/%d", hud.BandwidthUsed, hud.BandwidthCap))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(cashLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.CashLocal, hud.CashSymbol))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(nwLbl), m.Theme.Positive.Render(sim.FormatCompactMoney(hud.NetWorthUSD, "$"))),
+			fmt.Sprintf("%s %s/m", m.Theme.Label.Render(debtLbl), m.Theme.Value.Render(sim.FormatCompactMoney(hud.MonthlyDebtUSD, "$"))),
+		}
 	}
 	var pills []string
 	if hud.PendingInterrupts > 0 {
@@ -86,8 +113,15 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 	line2 := joinLeftRight(strings.Join(parts2, "  "), strings.Join(pills, " "), width)
 
-	// Line 3: 4 compact tab headers embedded into a thin horizontal rule.
-	tabKeys := []string{"tab.desk.short", "tab.markets.short", "tab.career.short", "tab.world.short"}
+	// Line 3: 6 compact tab headers embedded into a thin horizontal rule.
+	tabKeys := []string{
+		"tab.desk.short",
+		"tab.markets.short",
+		"tab.career.short",
+		"tab.business.short",
+		"tab.social.short",
+		"tab.world.short",
+	}
 	var tabs []string
 	for i, k := range tabKeys {
 		label := fmt.Sprintf("[%d] %s", i+1, m.tr(k))
@@ -97,7 +131,11 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			tabs = append(tabs, m.Theme.TabIdle.Render(label))
 		}
 	}
-	tabStrip := strings.Join(tabs, "  ")
+	sep := "  "
+	if compact {
+		sep = " "
+	}
+	tabStrip := strings.Join(tabs, sep)
 	ruleChar := "─"
 	if m.Theme.ASCII {
 		ruleChar = "-"
