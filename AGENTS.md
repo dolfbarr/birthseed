@@ -49,3 +49,12 @@ Never violate the unidirectional dependency graph:
   - `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`: `>= 85%`
   - `internal/tui`: `>= 75%`
 - Update `CHANGELOG.md` under `[Unreleased]` for every user-visible change.
+
+---
+
+## 5. Strict Empirical & Verified-Data Grounding
+
+- **Mandatory Live Verification**: When reporting project status, subagent progress, test results, coverage, or current game behavior, ALWAYS inspect real local files, git history, transcripts, or live tool outputs first. Never extrapolate, guess, or invent progress, active processes, or unshipped features.
+- **Empirical Data for Simulation Design**: Every probability, demographic weight, salary curve, tuition ratio, tax bracket, mortality hazard, crime rate, visa refusal rate, or macroeconomic parameter MUST be grounded in verified primary open datasets (UN WPP, WHO, ILO, OECD, World Bank, IMF, Eurostat, BLS, UNODC, UNESCO ISCED) or explicitly marked as a gameplay-calibrated deviation in `docs/engineering/PROBABILITY_CALIBRATION.md` with rationale.
+- **Zero Fabrication**: Never invent file paths, CLI flags, APIs, statistics, citations, or URLs. If verified data is unavailable or inconclusive, state that explicitly (`"Insufficient verified data available."`) instead of guessing.
+- **Evidence Trail**: Cite exact local file paths (`file://` links with line numbers where relevant) for codebase claims and primary authoritative sources for external domain data.
