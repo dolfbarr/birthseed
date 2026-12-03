@@ -319,3 +319,7 @@ strings:
     text: "Active Character"
   modern.delta.inheritance:
     text: "Estate Transfer"
+  modern.delta.status:
+    text: "Status"
+  modern.chron.retired:
+    text: "Voluntarily retired at age {{.Age}} — Life Review unlocked"

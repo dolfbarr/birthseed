@@ -239,6 +239,57 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
+	// 7. 2-Branch Visual Timeline Diff (Common-Tick USD default with real divergent business/relocation/items).
+	// On fork-1 (currently active at t=15): start a tech business, relocate to NYC, step 3 quarters (to t=24).
+	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 3_000_000})
+	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+	for _, cityID := range m.Engine.State.Entities.ByKind(kernel.KindCity) {
+		if m.Engine.State.Entities.Get(cityID).DefID == "modern:city:nyc" {
+			rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: cityID})
+			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawReloc})
+			break
+		}
+	}
+	for i := 0; i < 3; i++ {
+		for len(m.Engine.State.PendingInterrupts) > 0 {
+			intr := m.Engine.State.PendingInterrupts[0]
+			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
+		}
+		m.ShowInterrupt = false
+		m.AdvanceTurn()
+	}
+	// Switch back to main (at t=15), buy a laptop + additional equity, step 2 quarters (to t=21), then open Diff!
+	m.SwitchNextTimeline()
+	rawLaptop, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
+	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLaptop})
+	allMkts := m.Engine.State.Entities.ByKind(kernel.KindMarket)
+	if len(allMkts) >= 5 {
+		rawEq5, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: allMkts[4], Qty: 6})
+		_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawEq5})
+	}
+	for i := 0; i < 2; i++ {
+		for len(m.Engine.State.PendingInterrupts) > 0 {
+			intr := m.Engine.State.PendingInterrupts[0]
+			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
+		}
+		m.ShowInterrupt = false
+		m.AdvanceTurn()
+	}
+	m.SwitchNextTimeline() // back to fork-1 (t=24) vs parent main (t=21) -> Common-Tick aligns at t=21!
+	m.OpenTimelineDiff()
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "07_timeline_diff_en_120x36", Title: "worldline — 07 Timeline Diff [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "07_timeline_diff_ru_120x36", Title: "worldline — 07 Timeline Diff [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

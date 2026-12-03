@@ -28,7 +28,7 @@ const (
 	MinHeightV01a = 30
 )
 
-// TimelineBranch stores in-memory branch metadata + snapshot for instant TUI timeline forking/switching.
+// TimelineBranch stores in-memory branch metadata + snapshot history for instant TUI timeline forking/switching/diffing.
 type TimelineBranch struct {
 	ID       string
 	Name     string
@@ -36,6 +36,7 @@ type TimelineBranch struct {
 	ForkTick kernel.Tick
 	HeadTick kernel.Tick
 	Snapshot []byte
+	History  map[kernel.Tick][]byte
 }
 
 // Options configures TUI Model construction.
@@ -74,9 +75,15 @@ type Model struct {
 	CareerCursor int
 	CityCursor   int
 
-	ShowHelp        bool
-	ShowInterrupt   bool
-	InterruptCursor int
+	ShowHelp         bool
+	ShowInterrupt    bool
+	InterruptCursor  int
+	ShowDiff         bool
+	DiffLatestHeads  bool
+	DiffBranchA      string
+	DiffBranchB      string
+	ShowLifeReview   bool
+	LifeReviewScroll int
 
 	PendingCmd    *kernel.CommandEnvelope
 	ActivePreview *wire.ActionPreviewDTO
@@ -125,6 +132,7 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 			Name:     "main",
 			HeadTick: eng.State.Clock.Tick,
 			Snapshot: snap,
+			History:  map[kernel.Tick][]byte{eng.State.Clock.Tick: snap},
 		}}
 	}
 	return m
@@ -178,12 +186,18 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m.handleLaunchForkKey(key)
 	}
 
-	// Layer 3: Overlay ([?] / F1 Help).
+	// Layer 3: Overlays ([?] / F1 Help, [D] Timeline Diff, [E] Life Review).
 	if m.ShowHelp {
 		if key == "?" || key == "f1" || key == "esc" || key == "enter" {
 			m.ShowHelp = false
 		}
 		return m, nil
+	}
+	if m.ShowDiff {
+		return m.handleDiffModalKey(key)
+	}
+	if m.ShowLifeReview {
+		return m.handleLifeReviewModalKey(key)
 	}
 
 	// Global help / language / quit shortcuts.
@@ -465,6 +479,11 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			m.ForkTimeline()
 		case "tab":
 			m.SwitchNextTimeline()
+		case "d":
+			m.OpenTimelineDiff()
+		case "e":
+			m.ShowLifeReview = true
+			m.LifeReviewScroll = 0
 		}
 	}
 	return m, nil
@@ -549,18 +568,36 @@ func (m *Model) ForkTimeline() {
 		m.StatusMsg = err.Error()
 		return
 	}
+	curTick := m.Engine.State.Clock.Tick
+	hist := make(map[kernel.Tick][]byte)
+	for _, tl := range m.Timelines {
+		if tl.ID == m.ActiveTimelineID {
+			for t, s := range tl.History {
+				if t <= curTick {
+					hist[t] = s
+				}
+			}
+			break
+		}
+	}
+	hist[curTick] = snap
 	nextNum := len(m.Timelines)
 	id := fmt.Sprintf("fork-%d", nextNum)
 	m.Timelines = append(m.Timelines, TimelineBranch{
 		ID:       id,
 		Name:     id,
 		ParentID: m.ActiveTimelineID,
-		ForkTick: m.Engine.State.Clock.Tick,
-		HeadTick: m.Engine.State.Clock.Tick,
+		ForkTick: curTick,
+		HeadTick: curTick,
 		Snapshot: snap,
+		History:  hist,
 	})
 	m.ActiveTimelineID = id
-	m.StatusMsg = "Forked timeline: " + id
+	if m.Lang == "ru" {
+		m.StatusMsg = "Создан форк: " + id
+	} else {
+		m.StatusMsg = "Forked timeline: " + id
+	}
 }
 
 // SwitchNextTimeline cycles to the next timeline branch and loads its snapshot cleanly.
@@ -582,7 +619,11 @@ func (m *Model) SwitchNextTimeline() {
 		return
 	}
 	m.ActiveTimelineID = target.ID
-	m.StatusMsg = "Switched timeline: " + target.Name
+	if m.Lang == "ru" {
+		m.StatusMsg = "Ветка: " + target.Name
+	} else {
+		m.StatusMsg = "Switched timeline: " + target.Name
+	}
 }
 
 func (m *Model) syncActiveTimelineHead() {
@@ -590,10 +631,15 @@ func (m *Model) syncActiveTimelineHead() {
 	if err != nil {
 		return
 	}
+	curTick := m.Engine.State.Clock.Tick
 	for i := range m.Timelines {
 		if m.Timelines[i].ID == m.ActiveTimelineID {
-			m.Timelines[i].HeadTick = m.Engine.State.Clock.Tick
+			m.Timelines[i].HeadTick = curTick
 			m.Timelines[i].Snapshot = snap
+			if m.Timelines[i].History == nil {
+				m.Timelines[i].History = make(map[kernel.Tick][]byte)
+			}
+			m.Timelines[i].History[curTick] = snap
 			return
 		}
 	}
@@ -664,6 +710,12 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowHelp {
 		return m.RenderHelpOverlay(w, h)
+	}
+	if m.ShowDiff {
+		return m.RenderTimelineDiffModal(w, h)
+	}
+	if m.ShowLifeReview {
+		return m.RenderLifeReviewModal(w, h)
 	}
 	if m.ActivePreview != nil {
 		return m.RenderActionPreviewModal(*m.ActivePreview, w, h)

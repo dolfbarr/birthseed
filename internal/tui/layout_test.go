@@ -254,3 +254,81 @@ func TestSparklineGaugeAndNoColorHelpers(t *testing.T) {
 		t.Fatal("FormatDeltaPct mismatch")
 	}
 }
+
+func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(616, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomSandbox,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     20_000_000,
+		StartingEducation:   78,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+
+	// Before forking, [D] on Tab 4 must show helpful guard status without opening ShowDiff.
+	m.Update(keyRune('4'))
+	m.Update(keyRune('d'))
+	if m.ShowDiff || m.StatusMsg == "" {
+		t.Fatalf("expected [D] guard before fork, ShowDiff=%v Status=%q", m.ShowDiff, m.StatusMsg)
+	}
+
+	// Advance main 1 quarter, fork fork-1, diverge with different actions & ticks!
+	m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	m.Update(keyRune('4'))
+	m.Update(keyRune('k')) // creates fork-1 at t=3
+	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 3_000_000})
+	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+	m.AdvanceTurn() // fork-1 -> t=6
+	m.AdvanceTurn() // fork-1 -> t=9
+
+	// Switch back to main, buy laptop, advance to t=6 so main=t6 and fork-1=t9.
+	m.Update(keyRune('4'))
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	rawItem, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
+	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawItem})
+	m.AdvanceTurn() // main -> t=6
+
+	// Open Diff with Cyrillic 'в' -> 'd', toggle Common/Latest with Cyrillic 'ь' -> 'm', cycle target [Tab], check EN/RU @ 120x36 & 100x30.
+	m.Update(keyRune('4'))
+	m.Update(keyRune('в'))
+	if !m.ShowDiff || m.DiffLatestHeads {
+		t.Fatalf("expected ShowDiff=true Common-Tick default, got ShowDiff=%v Latest=%v", m.ShowDiff, m.DiffLatestHeads)
+	}
+	for _, vp := range [][2]int{{120, 36}, {100, 30}} {
+		m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			assertFrameGeometry(t, "diff_common/"+lang, m.View(), vp[0], vp[1])
+			m.Update(keyRune('ь')) // toggle Latest Heads
+			assertFrameGeometry(t, "diff_latest/"+lang, m.View(), vp[0], vp[1])
+			m.Update(keyRune('ь')) // back to Common-Tick
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowDiff {
+		t.Fatal("expected Esc to close Timeline Diff modal")
+	}
+
+	// Open Life Review / Dossier modal with Cyrillic 'у' -> 'e', scroll, check EN/RU geometry, close.
+	m.Update(keyRune('у'))
+	if !m.ShowLifeReview {
+		t.Fatal("expected Cyrillic 'у' to open Life Review modal")
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		assertFrameGeometry(t, "review/"+lang, m.View(), m.Width, m.Height)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowLifeReview {
+		t.Fatal("expected Esc to close Life Review modal")
+	}
+}

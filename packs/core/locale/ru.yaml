@@ -112,7 +112,29 @@ strings:
   ui.world.timelines:
     text: "Ветвление таймлайнов"
   ui.world.hint:
-    text: "[↑/↓] Город · [R/К] Переезд · [K/Л] Форк ветки · [Tab] Переключить ветку"
+    text: "[↑/↓] Город · [R/К] Переезд · [K/Л] Форк · [Tab] Ветка · [D/В] Сравнить · [E/У] Итоги"
+  ui.diff.title:
+    text: "Сравнение 2 веток таймлайна"
+  ui.diff.mode_common:
+    text: "Общий тик USD"
+  ui.diff.mode_latest:
+    text: "Крайние точки"
+  ui.diff.metrics:
+    text: "Показатели персонажа (в USD)"
+  ui.diff.macro:
+    text: "Макроэкономика страны"
+  ui.diff.only_a:
+    text: "Только в ветке A"
+  ui.diff.only_b:
+    text: "Только в ветке B"
+  ui.diff.none:
+    text: "(нет)"
+  ui.diff.footer:
+    text: "[M/Ь] Общий тик/Крайние · [Tab] Ветка B · [L/Д] EN/RU · [Esc] Закрыть"
+  ui.review.title:
+    text: "Итоги жизни и досье (Markdown)"
+  ui.review.footer:
+    text: "[↑/↓] Прокрутка · [L/Д] EN/RU · [Esc] Закрыть"
   ui.footer.hints:
     text: "[Space] Ход · [1-4] Вкладки · [C/С] Шаг · [F/А] Фокус · [L/Д] EN/RU · [?] Справка · [Q/Й] Выход"
   ui.status.bankrupt:

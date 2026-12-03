@@ -319,3 +319,7 @@ strings:
     text: "Активный персонаж"
   modern.delta.inheritance:
     text: "Передача наследства"
+  modern.delta.status:
+    text: "Статус"
+  modern.chron.retired:
+    text: "Добровольный выход на пенсию в {{.Age}} лет — открыты Итоги жизни"

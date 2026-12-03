@@ -40,6 +40,7 @@ func (e *Engine) registerModernCommands() {
 	e.RegisterCommand(CmdAcceptOpportunity, &acceptOpportunityHandler{eng: e})
 	e.RegisterCommand(CmdPinOpportunity, &pinOpportunityHandler{eng: e})
 	e.RegisterCommand(CmdTakeMortgage, &takeMortgageHandler{eng: e})
+	e.RegisterCommand(CmdRetire, &retireHandler{eng: e})
 }
 
 func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choiceID string) {

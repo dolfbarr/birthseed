@@ -110,7 +110,29 @@ strings:
   ui.world.timelines:
     text: "Branching Timelines"
   ui.world.hint:
-    text: "[Up/Down] City · [R] Relocate · [K] Fork Timeline · [Tab] Switch Branch"
+    text: "[Up/Down] City · [R] Relocate · [K] Fork · [Tab] Switch · [D] Diff · [E] Life Review"
+  ui.diff.title:
+    text: "2-Branch Timeline Diff"
+  ui.diff.mode_common:
+    text: "Common-Tick USD"
+  ui.diff.mode_latest:
+    text: "Latest Heads"
+  ui.diff.metrics:
+    text: "Character Metrics (USD-Normalized)"
+  ui.diff.macro:
+    text: "Home Economy Macro"
+  ui.diff.only_a:
+    text: "Only in A"
+  ui.diff.only_b:
+    text: "Only in B"
+  ui.diff.none:
+    text: "(none)"
+  ui.diff.footer:
+    text: "[M] Toggle Common/Latest · [Tab] Cycle Branch B · [L] EN/RU · [Esc] Close"
+  ui.review.title:
+    text: "Life Review & Character Dossier (Markdown)"
+  ui.review.footer:
+    text: "[Up/Down] Scroll · [L] EN/RU · [Esc] Close"
   ui.footer.hints:
     text: "[Space] Step · [1-4] Tabs · [C] Cadence · [F] Focus · [L] EN/RU · [?] Help · [Q] Quit"
   ui.status.bankrupt:
