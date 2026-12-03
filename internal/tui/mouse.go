@@ -95,8 +95,19 @@ func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
 			m.BizCursor = clampInt(m.BizCursor+delta, 0, maxInt(len(bizList)-1, 0))
 		}
 	case TabMarkets:
-		mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
-		m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(mkts.Equities)-1, 0))
+		if !m.ProMarketsMode {
+			m.EasyMarketCursor = clampInt(m.EasyMarketCursor+delta, 0, 2)
+		} else {
+			mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+			m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(mkts.Equities)-1, 0))
+		}
+	case TabItems:
+		items := m.Engine.QueryItems(m.Lang)
+		if m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0 {
+			m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor+delta, 0, maxInt(len(items.Catalog)-1, 0))
+		} else {
+			m.ItemOwnedCursor = clampInt(m.ItemOwnedCursor+delta, 0, maxInt(len(items.OwnedItems)+len(items.OwnedProperties)-1, 0))
+		}
 	case TabSocial:
 		soc := m.Engine.QuerySocial(m.Lang)
 		total := len(soc.Contacts) + len(soc.Peers)

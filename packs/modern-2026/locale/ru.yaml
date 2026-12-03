@@ -54,21 +54,21 @@ strings:
   modern.person.player:
     text: "Протагонист"
   modern.chron.policy_rate:
-    text: "Ставка ЦБ ({{.Country}}): {{.NewRate}}%"
+    text: "{{.Country}}: ставка ЦБ {{.NewRate}}%"
   modern.cause.taylor_rule:
-    text: "Правило Тейлора (ИПЦ {{.CPI}}%)"
+    text: "Инфляция составила {{.CPI}}%"
   modern.chron.redenom:
-    text: "Деноминация ({{.Currency}}): 1 000:1"
+    text: "Деноминация ({{.Currency}}): 1 000 к 1"
   modern.cause.hyperinflation:
-    text: "Курс превысил 10 000 за USD"
+    text: "Курс превысил 10 000 за доллар"
   modern.chron.firm_bankrupt:
-    text: "Банкротство фирмы: {{.Firm}}"
+    text: "Компания {{.Firm}} обанкротилась"
   modern.cause.distress:
-    text: "Убытки 4+ месяца подряд"
+    text: "Убытки более 4 месяцев подряд"
   modern.chron.contract_default:
-    text: "Дефолт по контракту ({{.Kind}}): просрочка {{.Streak}}"
+    text: "Просрочка платежа ({{.Kind}}): {{.Streak}} мес."
   modern.cause.insufficient_funds:
-    text: "Недостаточно ликвидности после Auto-FX"
+    text: "Недостаточно свободных средств"
   modern.item.used_laptop:
     text: "Б/у ноутбук"
   modern.item.workstation_pro:
@@ -106,31 +106,31 @@ strings:
   modern.story.burnout.body:
     text: "Длительная перегрузка вывела стресс за безопасный предел."
   modern.story.burnout.choice_rest:
-    text: "Отпуск за свой счёт (бесплатно)"
+    text: "Взять отпуск для восстановления"
   modern.story.burnout.choice_clinic:
-    text: "Частная клиника восстановления"
+    text: "Пройти курс в частной клинике"
   modern.story.health_scare.title:
     text: "Тревожный сигнал по здоровью"
   modern.story.health_scare.body:
     text: "Уровень здоровья в опасной зоне и требует вмешательства."
   modern.story.health_scare.choice_public:
-    text: "Государственная клиника (бесплатно)"
+    text: "Обратиться в городскую поликлинику"
   modern.story.health_scare.choice_private:
-    text: "Приём частного специалиста"
+    text: "Записаться к частному специалисту"
   modern.story.tax_audit.title:
     text: "Налоговая проверка крупного капитала"
   modern.story.tax_audit.body:
-    text: "Налоговая служба запросила аудит активов свыше $2M."
+    text: "Налоговая служба запросила аудит активов свыше $2,000,000."
   modern.story.tax_audit.choice_self:
-    text: "Ответить самостоятельно (бесплатно, высокий стресс)"
+    text: "Ответить самостоятельно"
   modern.story.tax_audit.choice_counsel:
     text: "Нанять международного налогового юриста"
   modern.story.bankruptcy.title:
     text: "План реструктуризации банкротства"
   modern.story.bankruptcy.body:
-    text: "Судебная защита списала необеспеченные долги на 36 мес."
+    text: "Судебная защита списала необеспеченные долги на 3 года."
   modern.story.bankruptcy.choice_court:
-    text: "Принять судебный бюджет (бесплатно)"
+    text: "Принять судебный план бюджета"
   modern.story.mentor.title:
     text: "Заметка от наставника"
   modern.story.mentor.body:
@@ -180,7 +180,7 @@ strings:
   modern.chron.tax_audit:
     text: "Налоговая проверила счета и начислила сбор ({{.Currency}})."
   modern.cause.wealth_visibility:
-    text: "Капитал превысил порог проверки $2M"
+    text: "Капитал превысил порог проверки $2,000,000"
   modern.chron.storylet:
     text: "{{.Title}}"
   modern.chron.relocated:
@@ -268,7 +268,7 @@ strings:
   modern.rival.price_war:
     text: "Ценовая война (-12% маржи)"
   modern.rival.talent_poach:
-    text: "Переманивание кадров (+10% ФОТ)"
+    text: "Переманивание кадров (+10% к зарплатам)"
   modern.rival.lobby_regulation:
     text: "Регуляторный лоббизм (+5% сбор)"
   modern.cause.market_dominance:
@@ -300,7 +300,7 @@ strings:
   modern.person.child:
     text: "Наследник #{{.Num}}"
   modern.chron.milestone_peers:
-    text: "Рубеж {{.Age}} лет: сравнение пути с {{.Peers}} сверстниками"
+    text: "Исполнилось {{.Age}} лет — встреча и сравнение пути с {{.Peers}} сверстниками"
   modern.chron.social_action:
     text: "Вы укрепили отношения с {{.Target}} ({{.Kind}})."
   modern.chron.married:
@@ -324,7 +324,7 @@ strings:
   modern.delta.status:
     text: "Статус"
   modern.chron.retired:
-    text: "Добровольный выход на пенсию в {{.Age}} лет — открыты Итоги жизни"
+    text: "Выход на пенсию в {{.Age}} лет — начало спокойной главы"
   modern.pool.simlod:
     text: "Регионы мира"
   modern.chron.country_promoted:
@@ -378,9 +378,9 @@ strings:
   modern.wavephase.mature:
     text: "Зрелость"
   modern.chron.tech_wave_phase:
-    text: "Технологическая волна «{{.Wave}}» перешла в фазу «{{.Phase}}»"
+    text: "Волна «{{.Wave}}» перешла в фазу «{{.Phase}}»"
   modern.chron.biotech_therapy:
-    text: "Пройден курс биотех-долголетия (биологический резерв +{{.Years}} л.)"
+    text: "Пройден курс терапии долголетия (биологический возраст снижен на {{.Years}} л.)"
   modern.delta.longevity:
     text: "Биодолголетие"
   modern.delta.health:
@@ -408,7 +408,7 @@ strings:
   modern.chron.offshore_repatriate:
     text: "Репатриация капитала из офшора ({{.Jur}})"
   modern.chron.legal_defense:
-    text: "Нанята юридическая защита уровня T{{.Tier}}"
+    text: "Нанята юридическая защита уровня {{.Tier}}"
   modern.chron.tax_settled:
     text: "Штраф по комплаенсу уплачен, обвинения сняты"
   modern.chron.trial_acquitted:
@@ -444,65 +444,65 @@ strings:
   modern.story.child_curiosity.body:
     text: "В раннем детстве вы проявляете живой интерес ко всему вокруг."
   modern.story.child_curiosity.choice_books:
-    text: "Читать детские книги и энциклопедии (+Образование)"
+    text: "Читать детские книги и энциклопедии"
   modern.story.child_curiosity.choice_play:
-    text: "Играть во дворе с соседскими детьми (+Здоровье, +Связи)"
+    text: "Играть во дворе с соседскими детьми"
   modern.story.child_talent.title:
     text: "Школьный кружок"
   modern.story.child_talent.body:
     text: "В школе открылся набор в секции и кружки на новый учебный год."
   modern.story.child_talent.choice_science:
-    text: "Записаться в кружок математики и науки (+Образование)"
+    text: "Записаться в кружок математики и науки"
   modern.story.child_talent.choice_sports:
-    text: "Пойти в спортивную секцию (+Здоровье, +Репутация)"
+    text: "Пойти в спортивную секцию"
   modern.story.school_friendship.title:
     text: "Помощь однокласснику"
   modern.story.school_friendship.body:
     text: "Одноклассник отстаёт перед контрольной и просит позаниматься вместе."
   modern.story.school_friendship.choice_help:
-    text: "Помочь разобрать материал (+Репутация, +Образование)"
+    text: "Помочь разобрать материал после уроков"
   modern.story.school_friendship.choice_solo:
-    text: "Сосредоточиться на своих оценках (+Образование)"
+    text: "Сосредоточиться на своих оценках"
   modern.story.teen_project.title:
     text: "Подростковый проект"
   modern.story.teen_project.body:
     text: "На выходных появилось свободное время и идея для небольшого проекта."
   modern.story.teen_project.choice_build:
-    text: "Сделать и продать проект (+$150, +Образование, +Репутация)"
+    text: "Сделать и продать свой проект"
   modern.story.teen_project.choice_friends:
-    text: "Отдохнуть и погулять с друзьями (-Стресс, +Здоровье)"
+    text: "Отдохнуть и погулять с друзьями"
   modern.story.teen_exams.title:
     text: "Выпускные экзамены"
   modern.story.teen_exams.body:
     text: "Приближаются экзамены, которые повлияют на ваш старт во взрослой жизни."
   modern.story.teen_exams.choice_balanced:
-    text: "Спокойная регулярная подготовка (+Образование, -Стресс)"
+    text: "Спокойная регулярная подготовка"
   modern.story.teen_exams.choice_intensive:
-    text: "Интенсивный рывок перед экзаменами (++Образование, +Стресс)"
+    text: "Интенсивный рывок перед экзаменами"
   modern.story.young_adult.title:
     text: "Развилка в начале пути"
   modern.story.young_adult.body:
     text: "Появился шанс взять сложный проект ради быстрого роста, но с дополнительной нагрузкой."
   modern.story.young_adult.choice_balance:
-    text: "Беречь здоровье и баланс (-Стресс, +Здоровье)"
+    text: "Беречь здоровье и баланс"
   modern.story.young_adult.choice_stretch:
-    text: "Взять амбициозную задачу (+$800, +Репутация, +Образование)"
+    text: "Взять амбициозную задачу"
   modern.story.connection.title:
     text: "Важное знакомство"
   modern.story.connection.body:
     text: "На местной встрече вы знакомитесь с человеком со схожими взглядами на жизнь."
   modern.story.connection.choice_invest:
-    text: "Уделить время общению (+Репутация, -Стресс)"
+    text: "Уделить время развитию дружбы"
   modern.story.connection.choice_solo:
-    text: "Продолжить самостоятельное развитие (+Образование)"
+    text: "Продолжить самостоятельное развитие"
   modern.story.midlife.title:
     text: "Переосмысление в зрелости"
   modern.story.midlife.body:
     text: "За плечами уже немалый опыт — пора решить, чему посвятить следующий этап."
   modern.story.midlife.choice_mentor:
-    text: "Стать наставником для молодых (+Репутация, -Стресс)"
+    text: "Стать наставником для молодых"
   modern.story.midlife.choice_reinvent:
-    text: "Освоить новые навыки и направление (+Образование)"
+    text: "Освоить новые навыки и направление"
   modern.story.recognition.title:
     text: "Признание в городе"
   modern.story.recognition.body:
@@ -514,9 +514,9 @@ strings:
   modern.story.elder.body:
     text: "Близкие и молодёжь просят поделиться уроками вашего жизненного пути."
   modern.story.elder.choice_retreat:
-    text: "Посвятить время здоровью и покою (+Здоровье, -Стресс)"
+    text: "Посвятить время здоровью и покою"
   modern.story.elder.choice_memoirs:
-    text: "Написать мемуары и поддержать других (+Репутация, -Стресс)"
+    text: "Написать мемуары и поддержать других"
   modern.career.direct_offer:
     text: "Специалист в местной компании"
   modern.workload.light:
@@ -601,3 +601,31 @@ strings:
     text: "Смягчение валютного контроля"
   modern.lobby_target.pro_market_tilt:
     text: "Рыночные реформы"
+  modern.jur.CHE:
+    text: "Швейцария"
+  modern.jur.SGP:
+    text: "Сингапур"
+  modern.jur.CYM:
+    text: "Каймановы острова"
+  modern.story.insomnia.title:
+    text: "Бессонные ночи"
+  modern.story.insomnia.body:
+    text: "Накопившееся напряжение и долгий рабочий день нарушили ваш сон. Если не сбавить темп, здоровье начнёт ухудшаться."
+  modern.story.insomnia.choice_rest:
+    text: "Снизить нагрузку и восстановить режим сна"
+  modern.story.insomnia.choice_push:
+    text: "Терпеть усталость и продолжать работать на пределе"
+  modern.story.overwork.title:
+    text: "Глубокое переутомление"
+  modern.story.overwork.body:
+    text: "Длительный стресс довёл организм почти до предела. Врачи предупреждают: игнорировать симптомы опасно для здоровья."
+  modern.story.overwork.choice_sabbatical:
+    text: "Делегировать задачи и взять восстановительную паузу"
+  modern.story.overwork.choice_retreat:
+    text: "Пройти курс в клинике восстановления после стресса"
+  modern.chron.business_failed:
+    text: "Попытка запустить бизнес в сфере «{{.Sector}}» ({{.City}}) не удалась — возвращено 65% капитала и получен опыт."
+  modern.chron.job_rejected:
+    text: "Собеседование на позицию «{{.Role}}» прошло без оффера — опыт пойдёт на пользу."
+  modern.odds.seed_cushion:
+    text: "Запас стартового капитала"

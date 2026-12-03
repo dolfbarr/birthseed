@@ -143,9 +143,9 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Life Biography", "Биография"), colW)),
 			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s · %s", sum.FullName, sum.Nationality), colW)),
 			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s -> %s, %s", sum.BirthCityName, sum.FinalCityName, sum.FinalCountryName), colW)),
-			m.Theme.Positive.Render(FitWidth(fmt.Sprintf("%s: %s   %s: %s",
-				pickLang(ru, "Final Net Worth", "Итоговый капитал"), sim.FormatHumanMoney(sum.FinalNetWorthUSD, "$"),
-				pickLang(ru, "Peak Cash", "Пик накоплений"), sim.FormatHumanMoney(sum.PeakCashUSD, "$")), colW)),
+			m.Theme.Positive.Render(FitWidth(fmt.Sprintf("%s: %s  ·  %s: %s",
+				pickLang(ru, "Net Worth", "Капитал"), sim.FormatHumanMoney(sum.FinalNetWorthUSD, "$"),
+				pickLang(ru, "Peak", "Пик"), sim.FormatHumanMoney(sum.PeakCashUSD, "$")), colW)),
 			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %.0f   ·   %s: %.0f",
 				pickLang(ru, "Education", "Образование"), sum.Education,
 				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW)),
@@ -155,7 +155,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			for i, pt := range sum.JournalHistory {
 				cashHist[i] = pt.CashUSD
 			}
-			spark := RenderSparkline(cashHist, minInt(maxInt(colW-18, 12), 28), m.Theme.ASCII)
+			spark := strings.TrimSpace(renderFixedRangeSpark(cashHist, minInt(maxInt(colW-18, 12), 28), m.Theme.ASCII, false))
 			lines = append(lines, m.Theme.Label.Render(pickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark))
 		}
 		lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Key Moments", "Ключевые события"), colW)))

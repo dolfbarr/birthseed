@@ -36,20 +36,13 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		m.Theme.Value.Render(hud.CityName),
 	)
 
-	playGlyph := "▶"
+	playGlyph := ">"
 	playTxt := m.tr("ui.hud.playing")
 	playStyle := m.Theme.Positive
 	if !m.Playing {
-		playGlyph = "⏸"
+		playGlyph = "||"
 		playTxt = m.tr("ui.hud.paused")
 		playStyle = m.Theme.Warning
-	}
-	if m.Theme.ASCII {
-		if m.Playing {
-			playGlyph = ">"
-		} else {
-			playGlyph = "||"
-		}
 	}
 	playBtnRaw := fmt.Sprintf("[%s %s]", playGlyph, playTxt)
 	if compact {
@@ -153,6 +146,10 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 
 	var pills []string
+	if len(m.DecisionQueue) > 0 {
+		qTxt := fmt.Sprintf("%s: %d", pickLang(ru, "Queue", "Очередь"), len(m.DecisionQueue))
+		pills = append(pills, m.Theme.Badge.Render("["+qTxt+"]"))
+	}
 	if hud.PendingInterrupts > 0 {
 		pillTxt := fmt.Sprintf("! %d", hud.PendingInterrupts)
 		pills = append(pills, m.Theme.Critical.Render(pillTxt))
@@ -220,15 +217,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		tx += wTab + len(sep)
 	}
 	tabStrip := strings.Join(tabs, sep)
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
-	rem := width - ansi.StringWidth(tabStrip) - 1
-	if rem < 0 {
-		rem = 0
-	}
-	line3 := ClampLine(tabStrip+" "+m.Theme.Rule.Render(strings.Repeat(ruleChar, rem)), width)
+	line3 := ClampLine(tabStrip, width)
 
 	return strings.Join([]string{
 		ClampLine(line1, width),

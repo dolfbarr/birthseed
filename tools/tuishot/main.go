@@ -147,8 +147,10 @@ func CaptureAllShots() ([]shotSpec, error) {
 			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
 		}
 		m.ShowInterrupt = false
+		m.ActiveOppID = ""
 		m.AdvanceTurn()
 	}
+	m.ActiveOppID = ""
 
 	// 2. Desk Command Center (en 120x36, ru 120x36, ru 100x30).
 	m.ActiveTab = tui.TabDesk
@@ -243,7 +245,9 @@ func CaptureAllShots() ([]shotSpec, error) {
 	// 7. 2-Branch Visual Timeline Diff (Common-Tick USD default with real divergent business/relocation/items).
 	// On fork-1 (currently active at t=15): start a tech business, relocate to NYC, step 3 quarters (to t=24).
 	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 3_000_000})
-	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+	for attempt := 0; attempt < 8 && len(m.Engine.State.Entities.ByKind(kernel.KindBusiness)) == 0; attempt++ {
+		_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+	}
 	for _, cityID := range m.Engine.State.Entities.ByKind(kernel.KindCity) {
 		if m.Engine.State.Entities.Get(cityID).DefID == "modern:city:nyc" {
 			rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: cityID})
@@ -258,8 +262,10 @@ func CaptureAllShots() ([]shotSpec, error) {
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
 		}
 		m.ShowInterrupt = false
+		m.ActiveOppID = ""
 		m.AdvanceTurn()
 	}
+	m.ActiveOppID = ""
 	// Switch back to main (at t=15), buy a laptop + additional equity, step 2 quarters (to t=21), then open Diff!
 	m.SwitchNextTimeline()
 	rawLaptop, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
@@ -276,8 +282,10 @@ func CaptureAllShots() ([]shotSpec, error) {
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
 		}
 		m.ShowInterrupt = false
+		m.ActiveOppID = ""
 		m.AdvanceTurn()
 	}
+	m.ActiveOppID = ""
 	m.SwitchNextTimeline() // back to fork-1 (t=24) vs parent main (t=21) -> Common-Tick aligns at t=21!
 	m.OpenTimelineDiff()
 	m.Lang = "en"
@@ -361,23 +369,91 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 	m.ShowPalette = false
 
-	// 13. v0.2 Global 1,080-City SimLOD Search & Promotion overlay (en + ru at 120x36).
+	// 13. World Cities Search & Promotion overlay (en + ru at 120x36).
 	m.ActiveTab = tui.TabWorld
 	m.Lang = "en"
 	m.OpenGlobalSearch()
 	m.GlobalSearchQuery = "belg"
 	shots = append(shots, shotSpec{
-		Name: "13_global_search_en_120x36", Title: "worldline — 13 Global SimLOD Search [en 120x36]",
+		Name: "13_global_search_en_120x36", Title: "worldline — 13 World Cities Search [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	m.OpenGlobalSearch()
 	m.GlobalSearchQuery = "белг"
 	shots = append(shots, shotSpec{
-		Name: "13_global_search_ru_120x36", Title: "worldline — 13 Global SimLOD Search [ru 120x36]",
+		Name: "13_global_search_ru_120x36", Title: "worldline — 13 World Cities Search [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowGlobalSearch = false
+
+	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36).
+	m.ActiveTab = tui.TabItems
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "17_items_shop_en_120x36", Title: "worldline — 17 My Stuff & Shop [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "17_items_shop_ru_120x36", Title: "worldline — 17 My Stuff & Shop [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+
+	// 14. Multi-Choice Opportunity Modal Dialog (en + ru at 120x36).
+	m.ActiveTab = tui.TabDesk
+	actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID), m.Engine.Components, modern.CompPerson)
+	m.Engine.State.Opportunities = append([]kernel.Opportunity{{
+		ID:        "shot_opp_cultural",
+		Kind:      "cultural_exchange",
+		Title:     kernel.NewTextRef("modern.opp.cultural_exchange.title", map[string]kernel.ParamValue{"City": kernel.EntityParam(actorPC.ResidenceCityID)}),
+		Detail:    kernel.NewTextRef("modern.opp.cultural_exchange.detail", map[string]kernel.ParamValue{"City": kernel.EntityParam(actorPC.ResidenceCityID)}),
+		TargetID:  actorPC.ResidenceCityID,
+		Resource:  "eur",
+		Price:     105_000,
+		ExpiresAt: m.Engine.State.Clock.Tick + 3,
+	}}, m.Engine.State.Opportunities...)
+	m.OpenOpportunityModal("shot_opp_cultural")
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "14_opportunity_modal_en_120x36", Title: "worldline — 14 Opportunity Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "14_opportunity_modal_ru_120x36", Title: "worldline — 14 Opportunity Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.ActiveOppID = ""
+
+	// 15. Visual Life Journal & Progress Graph (en + ru at 120x36).
+	m.OpenJournalGraph()
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "15_journal_graph_en_120x36", Title: "worldline — 15 Journal Progress Graph [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "15_journal_graph_ru_120x36", Title: "worldline — 15 Journal Progress Graph [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.ShowJournalGraph = false
+
+	// 16. Automatic End-of-Life & Dynastic Succession Screen (en + ru at 120x36).
+	m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID).Alive = false
+	m.ShowEndScreen = true
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "16_end_succession_en_120x36", Title: "worldline — 16 End of Life & Succession [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "16_end_succession_ru_120x36", Title: "worldline — 16 End of Life & Succession [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.ShowEndScreen = false
 
 	return shots, nil
 }

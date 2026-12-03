@@ -170,8 +170,12 @@ func (h *offshoreTransferHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		}
 		pc.OffshoreBalanceUSD += p.AmountUSD
 		pc.OffshoreJurisdiction = p.Jurisdiction
+		jurParam := kernel.StrParam(p.Jurisdiction)
+		if p.Jurisdiction == "CHE" || p.Jurisdiction == "SGP" || p.Jurisdiction == "CYM" {
+			jurParam = kernel.RefParam(kernel.NewTextRef("modern.jur."+p.Jurisdiction, nil))
+		}
 		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.offshore_deposit", map[string]kernel.ParamValue{
-			"Jur": kernel.StrParam(p.Jurisdiction),
+			"Jur": jurParam,
 		}), nil)
 	case OffshoreRepatriate:
 		netUSD := p.AmountUSD - p.FeeOrLevyUSD
@@ -189,8 +193,12 @@ func (h *offshoreTransferHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		if pc.OffshoreBalanceUSD < 0 {
 			pc.OffshoreBalanceUSD = 0
 		}
+		jurParam := kernel.StrParam(p.Jurisdiction)
+		if p.Jurisdiction == "CHE" || p.Jurisdiction == "SGP" || p.Jurisdiction == "CYM" {
+			jurParam = kernel.RefParam(kernel.NewTextRef("modern.jur."+p.Jurisdiction, nil))
+		}
 		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.offshore_repatriate", map[string]kernel.ParamValue{
-			"Jur": kernel.StrParam(p.Jurisdiction),
+			"Jur": jurParam,
 		}), nil)
 	}
 

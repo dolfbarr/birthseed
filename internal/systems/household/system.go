@@ -223,7 +223,7 @@ func (*System) computeBandwidth(ctx *kernel.TickContext, pid kernel.EntityID, pc
 			}
 		case kernel.KindFirm, kernel.KindBusiness:
 			if fc, ok, err := kernel.GetComponent[modern.FirmComponent](target, ctx.Components, modern.CompFirm); err == nil && ok && fc.PlayerOwned && !fc.HasGM {
-				used += 35
+				used += 22
 			}
 		default:
 		}
@@ -238,9 +238,10 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 
 	if pc.BandwidthUsed > pc.BandwidthCap {
 		excess := float64(pc.BandwidthUsed - pc.BandwidthCap)
+		overload := math.Min(excess, 60.0)
 		pc.StrainLevel++
-		stress += 0.25 * excess
-		health -= 0.20 * excess
+		// Gradual stress build-up capped per month so burnout and health decline unfold over time, never instantaneously.
+		stress += 1.5 + 0.12*overload
 		if pc.StrainLevel >= 3 && !pc.ChronicBurnout {
 			pc.ChronicBurnout = true
 			burnTag := fmt.Sprintf("burnout_debuff:%d", ent.ID)
@@ -263,19 +264,19 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		pc.StrainLevel--
 	}
 
-	// Mean-reverting stress homeostasis: healthy workloads settle calmly instead of climbing to 100.
+	// Gradual mean-reverting stress recovery: both burnout and recovery take realistic months.
 	if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
-		stress -= 6.0 + 0.08*stress
-		health += 2.5
+		stress -= 3.5 + 0.04*stress
+		health += 1.2
 	} else if pc.BandwidthUsed <= pc.BandwidthCap {
-		stress -= 1.8 + 0.06*stress
+		stress -= 1.2 + 0.03*stress
 		switch pc.LifestyleTier {
 		case modern.LifestyleComfortable:
-			stress -= 0.8
-			health += 0.3
+			stress -= 0.5
+			health += 0.2
 		case modern.LifestyleLuxury:
-			stress -= 1.5
-			health += 0.5
+			stress -= 0.9
+			health += 0.3
 		}
 		if pc.AgeYears < 18 {
 			health += 0.3
@@ -291,10 +292,11 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
 	}
 
-	// Max-stress (>= 95) applies a -25% efficiency debuff and accelerates health loss.
+	// Sustained high stress gradually erodes health over months/years (never instant death).
 	stressTag := fmt.Sprintf("stress_debuff:%d", ent.ID)
-	if stress >= 95 {
-		health = clamp(health-2.5, 0, 100)
+	switch {
+	case stress >= 95:
+		health = clamp(health-1.8, 0, 100)
 		if err := ws.Modifiers.Add(kernel.Modifier{
 			ID:       stressTag,
 			EntityID: ent.ID,
@@ -305,7 +307,13 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 		}); err != nil {
 			return err
 		}
-	} else {
+	case stress >= 85:
+		health = clamp(health-1.0, 0, 100)
+		ws.Modifiers.RemoveByID(stressTag)
+	case stress >= 70:
+		health = clamp(health-0.4, 0, 100)
+		ws.Modifiers.RemoveByID(stressTag)
+	default:
 		ws.Modifiers.RemoveByID(stressTag)
 	}
 

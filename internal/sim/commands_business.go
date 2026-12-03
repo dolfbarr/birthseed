@@ -8,6 +8,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
+	"worldline/internal/statsdb"
 	"worldline/internal/systems/business"
 )
 
@@ -34,17 +35,22 @@ type StartBusinessPayload struct {
 	CityID      kernel.EntityID `json:"city_id"`
 	SectorID    string          `json:"sector_id"`
 	SeedCapital kernel.Amount   `json:"seed_capital"`
+	HireManager bool            `json:"hire_manager,omitempty"`
 }
 
 type startBusinessPlan struct {
 	ActorID     kernel.EntityID
 	CityID      kernel.EntityID
+	HHPoolID    kernel.EntityID
 	SectorID    string
 	SectorKey   string
 	Currency    kernel.ResourceID
 	ResCcy      kernel.ResourceID
 	SeedCapital kernel.Amount
+	SunkLoss    kernel.Amount
 	DepthUSD    kernel.Amount
+	HireManager bool
+	FinalOdds   float64
 }
 
 type startBusinessHandler struct{ eng *Engine }
@@ -64,6 +70,22 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	sec, ok := h.eng.Bundle.Sectors[p.SectorID]
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown sector %q", ErrInvalidCommand, p.SectorID)
+	}
+	// Owning many delegated businesses is fine, but actively self-managing more than 2 at once is blocked to prevent unrealistic burnout spam.
+	if !p.HireManager {
+		selfManaged := 0
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			ent := state.Entities.Get(edge.To)
+			if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
+				continue
+			}
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, h.eng.Components, modern.CompFirm); hasF && fc.PlayerOwned && !fc.HasGM {
+				selfManaged++
+			}
+		}
+		if selfManaged >= 2 {
+			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
+		}
 	}
 	cityID := p.CityID
 	if cityID == 0 {
@@ -87,26 +109,79 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.SeedCapital) {
 		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for business seed capital (%s required)", ErrInvalidCommand, FormatHumanMoney(p.SeedCapital, sym))
 	}
+	sunkLoss, _ := kernel.MulDiv(p.SeedCapital, 35, 100)
+	if sunkLoss < 100 {
+		sunkLoss = 100
+	}
+
+	// Launching a business ALWAYS carries transparent risk (never 100% deterministic).
+	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
+	unemp := cEnt.BaseStats["modern:stat:unemployment"]
+	baseRate := clampFloat(0.78-sec.Volatility*2.0, 0.55, 0.76)
+	factors := []statsdb.OddsFactor{
+		{LabelKey: "modern.odds.education", Delta: clampFloat((edu-45)*0.003, -0.15, 0.15)},
+		{LabelKey: "modern.odds.reputation", Delta: clampFloat(rep*0.002, -0.10, 0.12)},
+		{LabelKey: "modern.odds.macro_unemp", Delta: clampFloat((0.06-unemp)*0.8, -0.12, 0.08)},
+	}
+	if p.SeedCapital >= minSeed*2 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.seed_cushion", Delta: 0.05})
+	}
+	if pc.ChronicBurnout {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.15})
+	}
+	odds := statsdb.ComputeOdds(baseRate, factors)
+	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.25, 0.92)
+	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
+	for _, f := range odds.Factors {
+		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
+			Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
+			Delta:  f.Delta,
+		})
+	}
+
 	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
 	secName := h.eng.RenderTextRef("en", kernel.NewTextRef(sec.NameKey, nil))
+	stressBefore := actor.BaseStats["core:stat:stress"]
 	return ActionPlan{
 		CommandType: CmdStartBusiness,
 		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.stress", nil),
+			Before: fmt.Sprintf("%.0f", stressBefore),
+			After:  fmt.Sprintf("%.0f", clampFloat(stressBefore+3, 0, 100)),
+			Delta:  "+3",
+		}},
+		Odds: &wire.OddsBreakdownDTO{
+			BaseRate:      odds.BaseRate,
+			Factors:       dtoFactors,
+			FinalOdds:     odds.FinalOdds,
+			Deterministic: false,
+		},
+		OnSuccess: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.business", nil),
 			Before: FormatHumanMoney(balBefore, sym),
 			After:  fmt.Sprintf("%s (%s left)", secName, FormatHumanMoney(balBefore-p.SeedCapital, sym)),
 			Delta:  "-" + FormatHumanMoney(p.SeedCapital, sym),
 		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		OnFailure: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
+			Before: FormatHumanMoney(balBefore, sym),
+			After:  FormatHumanMoney(balBefore-sunkLoss, sym),
+			Delta:  "-" + FormatHumanMoney(sunkLoss, sym) + " (+4 Education)",
+		}},
 		InternalData: startBusinessPlan{
 			ActorID:     actor.ID,
 			CityID:      cityID,
+			HHPoolID:    cc.HouseholdPoolID,
 			SectorID:    p.SectorID,
 			SectorKey:   sec.NameKey,
 			Currency:    cc.Currency,
 			ResCcy:      resCC.Currency,
 			SeedCapital: p.SeedCapital,
+			SunkLoss:    sunkLoss,
 			DepthUSD:    city.MonthlyDepthUSD,
+			HireManager: p.HireManager,
+			FinalOdds:   odds.FinalOdds,
 		},
 	}, nil
 }
@@ -117,6 +192,25 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		return fmt.Errorf("%w: invalid start_business plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
+
+	depth := p.DepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
+	}
+	if ws.RNG.Float64() >= p.FinalOdds {
+		if p.HHPoolID != 0 && p.SunkLoss > 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, p.SunkLoss, depth, "business:failed_launch")
+		}
+		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
+		ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_failed", map[string]kernel.ParamValue{
+			"Sector": kernel.RefParam(kernel.NewTextRef(p.SectorKey, nil)),
+			"City":   kernel.EntityParam(p.CityID),
+		}), nil)
+		return nil
+	}
+
 	bizEnt := ws.Entities.Add(kernel.Entity{
 		Kind:  kernel.KindBusiness,
 		DefID: fmt.Sprintf("modern:business:%s", p.SectorID),
@@ -127,10 +221,6 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
-	depth := p.DepthUSD
-	if depth <= 0 {
-		depth = 1_000_000_000
-	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, bizEnt.ID, p.Currency, p.ResCcy, p.SeedCapital, depth, "business:seed"); err != nil {
 		bizEnt.Alive = false
 		return err
@@ -141,6 +231,7 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		Currency:     p.Currency,
 		Headcount:    4,
 		PlayerOwned:  true,
+		HasGM:        p.HireManager,
 		SeedCapital:  p.SeedCapital,
 		Productivity: 1.0,
 		MarketShare:  0.05,

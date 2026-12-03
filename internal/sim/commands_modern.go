@@ -1025,6 +1025,12 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			After:  FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/month",
 			Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef(cdef.NameKey, nil)),
 		}},
+		OnFailure: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.job", nil),
+			Before: "-",
+			After:  "No offer",
+			Delta:  "Rejected (keep building skills)",
+		}},
 		InternalData: applyJobPlan{
 			ActorID:         actor.ID,
 			CareerDef:       cdef,
@@ -1049,6 +1055,9 @@ func (h *applyJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
 
 	if ws.RNG.Float64() >= p.FinalOdds {
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_rejected", map[string]kernel.ParamValue{
+			"Role": kernel.RefParam(kernel.NewTextRef(p.CareerDef.NameKey, nil)),
+		}), nil)
 		return nil // application unsuccessful; guaranteed interview stress already applied
 	}
 	// Replace any existing RelEmployedBy edges cleanly.

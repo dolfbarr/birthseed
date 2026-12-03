@@ -74,7 +74,7 @@ func run(args []string, out io.Writer) int {
 	return 0
 }
 
-// RunAllScenarios executes the 5 canonical Worldline playthrough QA scenarios.
+// RunAllScenarios executes the 6 canonical Worldline playthrough QA scenarios.
 func RunAllScenarios() []ScenarioReport {
 	return []ScenarioReport{
 		runLagosBootstrap(),
@@ -82,6 +82,7 @@ func RunAllScenarios() []ScenarioReport {
 		runIstanbulRedenomination(),
 		runForkAndDivergence(),
 		runFullEarthV02Integration(),
+		runAge0LifecycleAndSuccession(),
 	}
 }
 
@@ -536,6 +537,65 @@ func runFullEarthV02Integration() ScenarioReport {
 	}
 	rep.Notes = append(rep.Notes, fmt.Sprintf("Promoted %s (%s) via RU SimLOD search; %d/%d active SFC countries; 4 tech waves & politics/legal loop conserved.",
 		matches[0].CityName, matches[0].CountryISO3, sum.ActiveCountries, sum.TotalCountries))
+	finalizeReport(eng, &rep)
+	return rep
+}
+
+func runAge0LifecycleAndSuccession() ScenarioReport {
+	rep := ScenarioReport{Name: "6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession", Passed: true}
+	eng, err := sim.NewPlayableModernEngine(6006, kernel.CadenceMonthly, sim.DefaultLaunchOptions())
+	if err != nil {
+		return failReport(&rep, err.Error())
+	}
+	rep.StartNetWorthUSD = eng.NetWorthUSD(eng.State.ActiveActorID)
+	hud0 := eng.QueryHUD("en", "main")
+	if hud0.AgeYears != 0 || !strings.Contains(hud0.FullName, " ") || hud0.Nationality == "" {
+		return failReport(&rep, fmt.Sprintf("invalid Age-0 birth launch: %+v", hud0))
+	}
+
+	eng.State.Focus = kernel.FocusUpskill
+	for tick := 0; tick < 301; tick++ {
+		if err := stepAndResolve(eng, &rep); err != nil {
+			return failReport(&rep, err.Error())
+		}
+		if len(eng.State.PendingInterrupts) == 0 && len(eng.State.Opportunities) > 0 {
+			opp := eng.State.Opportunities[0]
+			choice := "light"
+			if opp.Price == 0 {
+				choice = "full"
+			}
+			raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: opp.ID, ChoiceID: choice})
+			if _, aErr := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: raw}); aErr == nil {
+				rep.OppsAccepted++
+			}
+		}
+	}
+
+	hud25 := eng.QueryHUD("en", "main")
+	ch25 := eng.QueryCharacter("en")
+	if hud25.AgeYears != 25 || !hud25.Alive {
+		return failReport(&rep, fmt.Sprintf("expected alive Age-25 character, got age=%d alive=%v", hud25.AgeYears, hud25.Alive))
+	}
+	if rep.PeakStress > 55 {
+		return failReport(&rep, fmt.Sprintf("stress homeostasis exceeded limit: peak=%.1f", rep.PeakStress))
+	}
+	if hud25.MonthlyRentLocal <= 0 || hud25.MonthlyLivingLocal <= 0 || len(ch25.JournalHistory) < 60 {
+		return failReport(&rep, fmt.Sprintf("missing adult living costs or journal history: rent=%d living=%d hist=%d", hud25.MonthlyRentLocal, hud25.MonthlyLivingLocal, len(ch25.JournalHistory)))
+	}
+
+	// Verify death -> LifeSummary eligible adult heir -> PassToHeir dynastic succession!
+	origID := eng.State.ActiveActorID
+	eng.State.Entities.Get(origID).Alive = false
+	sum := eng.QueryLifeSummary("en")
+	if sum.Alive || len(sum.Heirs) == 0 || !sum.Heirs[0].Eligible {
+		return failReport(&rep, fmt.Sprintf("expected eligible adult heir on death, got %+v", sum.Heirs))
+	}
+	rawHeir, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: sum.Heirs[0].PersonID})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: rawHeir}); err != nil {
+		return failReport(&rep, "PassToHeir failed: "+err.Error())
+	}
+	rep.Notes = append(rep.Notes, fmt.Sprintf("Born %s (%s) at Age 0 -> Age 25 (peak stress %.1f, %d journal points, %d multi-choice opps), then passed dynasty cleanly to %s.",
+		hud0.FullName, hud0.Nationality, rep.PeakStress, len(ch25.JournalHistory), rep.OppsAccepted, sum.Heirs[0].Name))
 	finalizeReport(eng, &rep)
 	return rep
 }

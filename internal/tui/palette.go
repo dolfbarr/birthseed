@@ -356,15 +356,17 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 			Shortcut: "[G]",
 			Preview:  &envDeepen,
 		})
-		rawSwitch, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: p.PersonID})
-		envSwitch := kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: rawSwitch}
-		items = append(items, PaletteItem{
-			ID: "switch_actor", Category: pick("Social", "Связи"),
-			Title:    fmt.Sprintf("%s: %s", pick("Switch Active Character", "Переключить персонажа"), p.Name),
-			Keywords: "switch actor character peer dynasty переключить персонаж сверстник",
-			Shortcut: "[W]",
-			Preview:  &envSwitch,
-		})
+		if m.IsSandboxMode() {
+			rawSwitch, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: p.PersonID})
+			envSwitch := kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: rawSwitch}
+			items = append(items, PaletteItem{
+				ID: "switch_actor", Category: pick("Sandbox", "Песочница"),
+				Title:    fmt.Sprintf("%s: %s", pick("Switch Active Character (Sandbox)", "Переключить персонажа (Песочница)"), p.Name),
+				Keywords: "switch actor character peer dynasty sandbox переключить персонаж сверстник песочница",
+				Shortcut: "[W]",
+				Preview:  &envSwitch,
+			})
+		}
 	}
 
 	world := m.Engine.QueryWorld(m.Lang)

@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"strings"
 	"testing"
 
 	"worldline/internal/domain/modern"
@@ -82,5 +83,144 @@ func TestPaginatedViewModelQueriesBilingualAndCompactMoney(t *testing.T) {
 	}
 	if sumRU.Alive || sumRU.FullName == "" || len(sumRU.Heirs) == 0 {
 		t.Fatalf("unexpected RU life summary: %+v", sumRU)
+	}
+}
+
+func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(919, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeCustomBirth,
+		StartingAge: 4,
+		CountryISO3: "DEU",
+		CityDefID:   "modern:city:berlin",
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	// Inject global World News (politics + global tech wave phase) and a personal Life Event interrupt.
+	eng.State.Chronicle = append(eng.State.Chronicle,
+		kernel.ChronicleEntry{
+			Tick:     1,
+			Category: "politics",
+			Text: kernel.NewTextRef("modern.chron.capital_controls", map[string]kernel.ParamValue{
+				"Country": kernel.StrParam("Nigeria"),
+				"Rate":    kernel.IntParam(10),
+			}),
+		},
+		kernel.ChronicleEntry{
+			Tick:     2,
+			Category: "tech",
+			Text: kernel.NewTextRef("modern.chron.tech_wave_phase", map[string]kernel.ParamValue{
+				"Wave":  kernel.RefParam(kernel.NewTextRef("modern.techwave.ai_automation", nil)),
+				"Phase": kernel.RefParam(kernel.NewTextRef("modern.wavephase.boom", nil)),
+			}),
+		},
+	)
+	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         "intr_child_curiosity_test",
+		StoryletID: "child_curiosity",
+		Tick:       3,
+		Title:      kernel.NewTextRef("modern.story.child_curiosity.title", nil),
+		Body:       kernel.NewTextRef("modern.story.child_curiosity.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "explore_books", Label: kernel.NewTextRef("modern.story.child_curiosity.choice_books", nil)},
+			{ID: "outdoor_play", Label: kernel.NewTextRef("modern.story.child_curiosity.choice_play", nil)},
+		},
+	})
+	mustApply(t, eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{
+		InterruptID: "intr_child_curiosity_test",
+		ChoiceID:    "outdoor_play",
+	})
+
+	deskEN := eng.QueryDesk("en", 20)
+	if len(deskEN.WorldNews) < 2 {
+		t.Fatalf("expected politics & tech wave entries in WorldNews, got %+v", deskEN.WorldNews)
+	}
+	foundChoice := false
+	for _, row := range deskEN.Chronicle {
+		if strings.Contains(row.Text, "Nigeria") || strings.Contains(row.Text, "AI & Autonomous Agents") {
+			t.Fatalf("World News leaked into personal Life Story: %+v", row)
+		}
+		if strings.Contains(row.Text, "child_curiosity") || strings.Contains(row.Text, "Resolved event:") {
+			t.Fatalf("non-human-readable raw event leaked into Life Story: %+v", row)
+		}
+		if strings.Contains(row.Text, "Early Curiosity") && strings.Contains(row.Text, "Play outside with neighborhood kids") {
+			foundChoice = true
+		}
+	}
+	if !foundChoice {
+		t.Fatalf("expected storytelling 'Early Curiosity — Play outside with neighborhood kids' in Life Story, got %+v", deskEN.Chronicle)
+	}
+
+	// Verify FormatInterruptChoiceEffects accurately reflects real pack effects in EN and RU.
+	fxEN := eng.FormatInterruptChoiceEffects("en", "child_curiosity", "outdoor_play")
+	if !strings.Contains(fxEN, "Health +6") || !strings.Contains(fxEN, "Stress -3") {
+		t.Fatalf("unexpected EN choice effects: %q", fxEN)
+	}
+	fxRU := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "clinic_retreat")
+	if !strings.Contains(fxRU, "$1,500") || !strings.Contains(fxRU, "Стресс -35") {
+		t.Fatalf("unexpected RU choice effects: %q", fxRU)
+	}
+	if fxTax := eng.FormatInterruptChoiceEffects("en", "tax_enforcement_hearing", "settle_fine"); !strings.Contains(fxTax, "$25,000") {
+		t.Fatalf("unexpected tax hearing effects: %q", fxTax)
+	}
+	if fxGuard := eng.FormatInterruptChoiceEffects("ru", "autopilot_guardrail", "ack"); fxGuard == "" {
+		t.Fatal("expected non-empty autopilot guardrail description")
+	}
+
+	// Verify QueryItems (owned items, owned homes, and full bilingual shop catalog) + Good/Bad Chronicle Tone!
+	engAdult, err := sim.NewPlayableModernEngine(929, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       24,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   30_000_000,
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("engAdult: %v", err)
+	}
+	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "workstation_pro"})
+	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "commuter_car"})
+	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "health_plan_plus"})
+	// Add a residential property via mortgage (hire first so underwriting passes).
+	for i := 0; i < 12; i++ {
+		rawJob, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer", RemoteTier: modern.RemoteOnsite})
+		_, _ = engAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawJob})
+		if engAdult.QueryCharacter("en").Employed {
+			break
+		}
+	}
+	mustApply(t, engAdult, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
+		PurchasePrice: 12_000_000, DownPayment: 4_000_000, IsPrimary: true,
+	})
+	for _, lang := range []string{"en", "ru"} {
+		iv := engAdult.QueryItems(lang)
+		if len(iv.OwnedItems) != 3 || len(iv.OwnedProperties) != 1 || len(iv.Catalog) < 8 {
+			t.Fatalf("unexpected QueryItems(%s): owned=%d props=%d cat=%d", lang, len(iv.OwnedItems), len(iv.OwnedProperties), len(iv.Catalog))
+		}
+		if iv.OwnedItems[0].BonusesText == "" || iv.OwnedItems[0].CategoryText == "" {
+			t.Fatalf("expected non-empty bonuses & category on OwnedItems(%s): %+v", lang, iv.OwnedItems[0])
+		}
+	}
+	// Verify Good/Bad sentiment Tone tagging on personal Life Story entries.
+	engAdult.State.Chronicle = append(engAdult.State.Chronicle,
+		kernel.ChronicleEntry{Tick: 1, Category: "career", Text: kernel.NewTextRef("modern.chron.promoted", map[string]kernel.ParamValue{"Pct": kernel.IntParam(10)})},
+		kernel.ChronicleEntry{Tick: 2, Category: "health", Text: kernel.NewTextRef("modern.chron.burnout", nil)},
+	)
+	deskTone := engAdult.QueryDesk("en", 10)
+	sawGood, sawBad := false, false
+	for _, row := range deskTone.Chronicle {
+		if row.Tone == "good" {
+			sawGood = true
+		}
+		if row.Tone == "bad" {
+			sawBad = true
+		}
+	}
+	if !sawGood || !sawBad {
+		t.Fatalf("expected both good and bad chronicle tones, good=%v bad=%v", sawGood, sawBad)
 	}
 }

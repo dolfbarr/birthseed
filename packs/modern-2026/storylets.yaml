@@ -1,4 +1,68 @@
 storylets:
+  - id: "stress_insomnia"
+    title_key: "modern.story.insomnia.title"
+    body_key: "modern.story.insomnia.body"
+    category: "health"
+    critical: true
+    cooldown_ticks: 18
+    min_age: 18
+    max_age: 100
+    min_stress: 65
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.70
+    choices:
+      - id: "scale_back"
+        label_key: "modern.story.insomnia.choice_rest"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -12
+        health_delta: 3
+        education_delta: 0
+        reputation_delta: -1
+        credit_delta: 0
+      - id: "push_through"
+        label_key: "modern.story.insomnia.choice_push"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: -2
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+  - id: "stress_overwork_crisis"
+    title_key: "modern.story.overwork.title"
+    body_key: "modern.story.overwork.body"
+    category: "health"
+    critical: true
+    cooldown_ticks: 18
+    min_age: 18
+    max_age: 100
+    min_stress: 88
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.85
+    choices:
+      - id: "delegate_sabbatical"
+        label_key: "modern.story.overwork.choice_sabbatical"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -24
+        health_delta: 6
+        education_delta: 0
+        reputation_delta: -2
+        credit_delta: 0
+      - id: "medical_retreat"
+        label_key: "modern.story.overwork.choice_retreat"
+        cost_usd: 120000
+        cash_delta_usd: -120000
+        stress_delta: -34
+        health_delta: 12
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
   - id: "burnout_warning"
     title_key: "modern.story.burnout.title"
     body_key: "modern.story.burnout.body"

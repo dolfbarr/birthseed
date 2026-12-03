@@ -1,11 +1,28 @@
-.PHONY: all fmt fmt-check vet lint test determinism cover soak bench playthrough shots ingest check clean
+.PHONY: all build build-all run fmt fmt-check vet lint test determinism cover soak bench playthrough shots ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
 GOFUMPT ?= gofumpt
 COVERAGE_FILE ?= coverage.out
+BIN_DIR ?= bin
+DIST_DIR ?= dist
 
 all: check
+
+build:
+	@mkdir -p $(BIN_DIR)
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags="-s -w" -o $(BIN_DIR)/worldline ./cmd/worldline
+
+build-all:
+	@mkdir -p $(DIST_DIR)
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-linux-amd64 ./cmd/worldline
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-linux-arm64 ./cmd/worldline
+	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-darwin-amd64 ./cmd/worldline
+	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-darwin-arm64 ./cmd/worldline
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-windows-amd64.exe ./cmd/worldline
+
+run:
+	$(GO) run ./cmd/worldline
 
 fmt:
 	$(GOFUMPT) -w .
@@ -71,4 +88,4 @@ ingest:
 check: lint test determinism cover
 
 clean:
-	rm -f $(COVERAGE_FILE) coverage.html
+	rm -rf $(BIN_DIR) $(DIST_DIR) $(COVERAGE_FILE) coverage.html

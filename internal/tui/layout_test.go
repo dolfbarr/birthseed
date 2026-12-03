@@ -93,19 +93,25 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			pc.BirthTick = -240
 			_ = kernel.SetComponent(actor, m.Engine.Components, modern.CompPerson, pc)
 			m.StepOneMonth()
+			m.ActiveOppID = ""
 
-			// 2. Render all 6 logical views across Wide (120x36), Mid (100x30), and Compact (80x24) viewports!
-			tabsToCheck := []tui.Tab{tui.TabDesk, tui.TabMarkets, tui.TabCareer, tui.TabBusiness, tui.TabSocial, tui.TabWorld}
+			// 2. Render all 7 logical views across Wide (120x36), Mid (100x30), and Compact (80x24) viewports!
+			tabsToCheck := []tui.Tab{tui.TabDesk, tui.TabMarkets, tui.TabCareer, tui.TabBusiness, tui.TabItems, tui.TabSocial, tui.TabWorld}
 			for _, vp := range viewports[:3] {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
 				for tabIdx, tab := range tabsToCheck {
 					m.ActiveTab = tab
+					if tabIdx == 1 {
+						m.ProMarketsMode = false
+						assertFrameGeometry(t, "tab/easy_markets/"+lang+"/"+vp.name, m.View(), vp.w, vp.h)
+						m.ProMarketsMode = true
+					}
 					frame := m.View()
 					assertFrameGeometry(t, "tab/"+lang+"/"+vp.name, frame, vp.w, vp.h)
 					if tabIdx == 1 && !ascii {
 						plain := ansi.Strip(frame)
 						if !strings.ContainsAny(plain, "▁▂▃▄▅▆▇█") {
-							t.Fatalf("expected sparkline bars on Markets view (%s %s):\n%s", lang, vp.name, plain)
+							t.Fatalf("expected sparkline bars on Pro Markets view (%s %s):\n%s", lang, vp.name, plain)
 						}
 					}
 				}
@@ -342,12 +348,15 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 
 	// Advance main 1 quarter, fork fork-1, diverge with different actions & ticks!
 	m.AdvanceTurn()
+	m.ActiveOppID = ""
 	m.Update(keyRune('6'))
 	m.Update(keyRune('k')) // creates fork-1 at t=3
 	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 3_000_000})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
 	m.AdvanceTurn() // fork-1 -> t=6
+	m.ActiveOppID = ""
 	m.AdvanceTurn() // fork-1 -> t=9
+	m.ActiveOppID = ""
 
 	// Switch back to main via [B], buy laptop, advance to t=6 so main=t6 and fork-1=t9.
 	m.Update(keyRune('6'))
@@ -355,6 +364,7 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	rawItem, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawItem})
 	m.AdvanceTurn() // main -> t=6
+	m.ActiveOppID = ""
 
 	// Open Diff with Cyrillic 'в' -> 'd', toggle Common/Latest with Cyrillic 'ь' -> 'm', cycle target [Tab], check EN/RU @ 120x36 & 100x30.
 	m.Update(keyRune('6'))
@@ -735,5 +745,279 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 	m.Update(keyRune('n'))
 	if !m.ShowLaunchFork || m.ShowEndScreen {
 		t.Fatalf("expected [N] on End Screen to return to Launch Screen, launch=%v end=%v", m.ShowLaunchFork, m.ShowEndScreen)
+	}
+}
+
+func TestAutoPlayResumesAfterInterruptAndSeparatesWorldNews(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(1234, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeCustomBirth,
+		StartingAge: 4,
+		CountryISO3: "DEU",
+		CityDefID:   "modern:city:berlin",
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	// Seed World News so separate panel renders cleanly.
+	eng.State.Chronicle = append(eng.State.Chronicle, kernel.ChronicleEntry{
+		Tick:     1,
+		Category: "politics",
+		Text: kernel.NewTextRef("modern.chron.capital_controls", map[string]kernel.ParamValue{
+			"Country": kernel.StrParam("Nigeria"),
+			"Rate":    kernel.IntParam(10),
+		}),
+	})
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+
+	// Wide Life view must render separate World News panel cleanly and satisfy geometry.
+	widePlain := ansi.Strip(m.View())
+	assertFrameGeometry(t, "life_separate_news_wide", m.View(), 120, 36)
+	if !strings.Contains(widePlain, "World News") || !strings.Contains(widePlain, "Life Story") {
+		t.Fatalf("expected separate World News and Life Story panels on Wide Life view:\n%s", widePlain)
+	}
+
+	// Start live auto-play, then enqueue a Life Event and verify auto-pause -> auto-resume after decision!
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	if !m.Playing || cmd == nil {
+		t.Fatalf("expected Space to start live auto-play, playing=%v cmd=%v", m.Playing, cmd != nil)
+	}
+	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         "intr_resume_test",
+		StoryletID: "child_curiosity",
+		Tick:       eng.State.Clock.Tick,
+		Title:      kernel.NewTextRef("modern.story.child_curiosity.title", nil),
+		Body:       kernel.NewTextRef("modern.story.child_curiosity.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "explore_books", Label: kernel.NewTextRef("modern.story.child_curiosity.choice_books", nil)},
+			{ID: "outdoor_play", Label: kernel.NewTextRef("modern.story.child_curiosity.choice_play", nil)},
+		},
+	})
+	// Stepping while Playing hits the pending interrupt -> pauses playback and marks ResumeAfterModal!
+	m.StepOneMonth()
+	if m.Playing || !m.ShowInterrupt || !m.ResumeAfterModal {
+		t.Fatalf("expected Life Event to pause auto-play with auto-resume armed: playing=%v showIntr=%v resume=%v",
+			m.Playing, m.ShowInterrupt, m.ResumeAfterModal)
+	}
+
+	// Verify Life Event modal wraps full narrative body (no truncation!) and displays exact pack effects.
+	intrFrame := m.View()
+	assertFrameGeometry(t, "interrupt_modal_wrapped", intrFrame, 120, 36)
+	intrPlain := ansi.Strip(intrFrame)
+	if !strings.Contains(intrPlain, "around you.") || strings.Contains(intrPlain, "wor...") || strings.Contains(intrPlain, "wor…") {
+		t.Fatalf("expected full non-truncated body text in Life Event modal:\n%s", intrPlain)
+	}
+	if !strings.Contains(intrPlain, "Health +6") || !strings.Contains(intrPlain, "Education +6") {
+		t.Fatalf("expected real stat effects beneath Life Event options:\n%s", intrPlain)
+	}
+
+	// Resolve Life Event via keyboard '2' -> MUST automatically resume live playback!
+	_, resumeCmd := m.Update(keyRune('2'))
+	if m.ShowInterrupt || !m.Playing || m.ResumeAfterModal || resumeCmd == nil {
+		t.Fatalf("expected resolving Life Event to auto-resume playback: showIntr=%v playing=%v resume=%v cmd=%v",
+			m.ShowInterrupt, m.Playing, m.ResumeAfterModal, resumeCmd != nil)
+	}
+
+	// Verify human-readable choice was recorded in Life Story without raw IDs.
+	afterPlain := ansi.Strip(m.View())
+	if strings.Contains(afterPlain, "child_curiosity") || strings.Contains(afterPlain, "Resolved event:") {
+		t.Fatalf("raw event ID leaked into rendered Life Story:\n%s", afterPlain)
+	}
+	if !strings.Contains(afterPlain, "Early Curiosity") {
+		t.Fatalf("expected human-readable 'Early Curiosity' entry in Life Story:\n%s", afterPlain)
+	}
+}
+
+func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(4040, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         22,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     20_000_000,
+		StartingEducation:   75,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+
+	// 1. Easy Investing (default) + Pro Manual toggle [M] + Auto-Invest [A] + Easy Buy/Sell/Nav.
+	m.ActiveTab = tui.TabMarkets
+	easyPlain := ansi.Strip(m.View())
+	assertFrameGeometry(t, "markets_easy_en", m.View(), 120, 36)
+	if !strings.Contains(easyPlain, "Easy Investing") || !strings.Contains(easyPlain, "Pro Manual") {
+		t.Fatalf("expected Easy Investing mode by default:\n%s", easyPlain)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		assertFrameGeometry(t, "markets_easy_compact/"+lang, m.RenderFrame(), 120, 36)
+	}
+	m.Lang = "en"
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // opens Easy Index Fund preview
+	if m.ActivePreview == nil {
+		t.Fatal("expected Enter in Easy Investing to open preview")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // Tech Growth fund preview
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m.Update(keyRune('a'))
+	if m.AutoInvestMode != 1 {
+		t.Fatalf("expected AutoInvestMode=1 after [A], got %d", m.AutoInvestMode)
+	}
+	m.Update(keyRune('a')) // AutoInvestMode=2 (Index Fund)
+	m.StepOneMonth()       // triggers monthly Auto-Invest!
+	m.ActiveOppID = ""
+	for len(eng.State.PendingInterrupts) > 0 {
+		intr := eng.State.PendingInterrupts[0]
+		rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+	}
+	m.ShowInterrupt = false
+	m.Update(keyRune('s')) // Easy Sell Holding preview
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(keyRune('m'))
+	if !m.ProMarketsMode {
+		t.Fatal("expected [M] to toggle Pro Manual markets mode")
+	}
+	assertFrameGeometry(t, "markets_pro_en", m.View(), 120, 36)
+
+	// 2. Dedicated My Stuff & Shop tab (EN/RU, 120x36 & 80x24) + Buy/Sell/Property Rent keys + Decision Queue!
+	rawItemBuy, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
+	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawItemBuy})
+	m.ActiveTab = tui.TabItems
+	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+		m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			assertFrameGeometry(t, "items_tab/"+lang, m.View(), vp[0], vp[1])
+		}
+	}
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Lang = "en"
+	m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m.Update(keyRune('b')) // buy catalog item preview
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdBuyItem {
+		t.Fatalf("expected buy_item preview on Items tab, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(tea.KeyMsg{Type: tea.KeyLeft})
+	m.Update(keyRune('s')) // sell owned item preview
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSellItem {
+		t.Fatalf("expected sell_item preview on Items tab, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(tea.MouseMsg{X: 80, Y: 10, Button: tea.MouseButtonWheelDown})
+	// Also test Launch Business with Manager [M] shortcut and Planned Queue cancel!
+	m.ActiveTab = tui.TabBusiness
+	m.Update(keyRune('m'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdStartBusiness {
+		t.Fatalf("expected [M] on Business tab to open Start w/ Manager preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // queues it!
+	if len(m.DecisionQueue) != 1 {
+		t.Fatalf("expected queued start_business, got %d", len(m.DecisionQueue))
+	}
+	// Render Desk showing Planned Queue strip and cancel via RemoveQueuedDecision.
+	m.ActiveTab = tui.TabDesk
+	assertFrameGeometry(t, "desk_with_queue", m.View(), 120, 36)
+	m.RemoveQueuedDecision(m.DecisionQueue[0].ID)
+	if len(m.DecisionQueue) != 0 {
+		t.Fatalf("expected empty queue after cancel, got %d", len(m.DecisionQueue))
+	}
+
+	// Schedule a relocation (takes 2 months — NOT instant!).
+	m.ActiveTab = tui.TabWorld
+	for i, ci := range eng.QueryWorld("en").Cities {
+		if !ci.IsCurrent {
+			m.CityCursor = i
+			break
+		}
+	}
+	m.Update(keyRune('r'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRelocate {
+		t.Fatalf("expected relocate preview, got %+v", m.ActivePreview)
+	}
+	origCity := eng.QueryHUD("en", "main").CityName
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].RemainingMonths != 2 {
+		t.Fatalf("expected relocate queued with 2 months implementation time, got %+v", m.DecisionQueue)
+	}
+	if eng.QueryHUD("en", "main").CityName != origCity {
+		t.Fatal("expected relocation NOT to happen instantaneously before months elapse")
+	}
+	// Step 1 month -> still in queue (1 month left), still in original city.
+	m.StepOneMonth()
+	m.ActiveOppID = ""
+	for len(eng.State.PendingInterrupts) > 0 {
+		intr := eng.State.PendingInterrupts[0]
+		rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+	}
+	m.ShowInterrupt = false
+	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].RemainingMonths != 1 {
+		t.Fatalf("expected 1 month remaining after 1 tick, got %+v", m.DecisionQueue)
+	}
+	// Step 2nd month -> decision implemented!
+	m.StepOneMonth()
+	m.ActiveOppID = ""
+	for len(eng.State.PendingInterrupts) > 0 {
+		intr := eng.State.PendingInterrupts[0]
+		rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+	}
+	m.ShowInterrupt = false
+	if len(m.DecisionQueue) != 0 || eng.QueryHUD("en", "main").CityName == origCity {
+		t.Fatalf("expected relocation executed after 2 months, queue=%d city=%s", len(m.DecisionQueue), eng.QueryHUD("en", "main").CityName)
+	}
+
+	// 3. Brand-new Opportunity auto-opens as modal (pausing playback with auto-resume) and auto-resumes on choice!
+	for id := range eng.Bundle.Storylets {
+		eng.State.StoryletCooldowns[id] = eng.State.Clock.Tick + 100
+	}
+	m.Playing = true
+	m.ActiveOppID = ""
+	eng.State.Opportunities = append(eng.State.Opportunities, kernel.Opportunity{
+		ID:        "fresh_auto_modal_opp",
+		Kind:      "community_project",
+		Title:     kernel.NewTextRef("modern.opp.community_project.title", map[string]kernel.ParamValue{"City": kernel.EntityParam(eng.State.Entities.ByKind(kernel.KindCity)[0])}),
+		Detail:    kernel.NewTextRef("modern.opp.community_project.detail", map[string]kernel.ParamValue{"City": kernel.EntityParam(eng.State.Entities.ByKind(kernel.KindCity)[0])}),
+		TargetID:  eng.State.Entities.ByKind(kernel.KindCity)[0],
+		Resource:  "eur",
+		Price:     0,
+		ExpiresAt: eng.State.Clock.Tick + 6,
+	})
+	m.StepOneMonth()
+	if m.ActiveOppID != "fresh_auto_modal_opp" || m.Playing || !m.ResumeAfterModal {
+		t.Fatalf("expected brand-new opportunity to auto-open as modal and pause with auto-resume: opp=%q playing=%v resume=%v",
+			m.ActiveOppID, m.Playing, m.ResumeAfterModal)
+	}
+	_, cmd := m.Update(keyRune('3')) // pass
+	if m.ActiveOppID != "" || !m.Playing || cmd == nil {
+		t.Fatalf("expected choosing opportunity option to close modal and auto-resume playback: opp=%q playing=%v cmd=%v",
+			m.ActiveOppID, m.Playing, cmd != nil)
+	}
+
+	// 4. Minor Social view hides Marry / Have Child; non-Sandbox hides Switch!
+	minorEng, _ := sim.NewPlayableModernEngine(5050, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeRandomBirth,
+		StartingAge: 12,
+	})
+	mm := tui.NewModel(minorEng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	mm.ActiveTab = tui.TabSocial
+	socPlain := ansi.Strip(mm.View())
+	if strings.Contains(socPlain, "Marry") || strings.Contains(socPlain, "Have Child") || strings.Contains(socPlain, "Switch") {
+		t.Fatalf("expected minor Random-Birth social bar to hide Marry/Have Child/Switch:\n%s", socPlain)
 	}
 }

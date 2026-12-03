@@ -30,7 +30,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	world := m.Engine.QueryWorld(m.Lang)
-	boxW := minInt(width-4, 84)
+	boxW := minInt(width-4, 90)
 	innerW := boxW - 6
 
 	trueMark := "( ) "
@@ -87,7 +87,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		}
 	}
 
-	startBtn := pickLang(ru, "[▶ Begin Life (Age 0)]", "[▶ Начать жизнь (0 лет)]")
+	startBtn := pickLang(ru, "[> Begin Life (Age 0)]", "[> Начать жизнь (0 лет)]")
 	rerollBtn := pickLang(ru, "[Reroll Seed]", "[Новый сид]")
 	langBtn := "[" + strings.ToUpper(m.Lang) + "]"
 	btnRelY := len(lines) + 1
@@ -171,15 +171,19 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 			innerW,
 		),
 		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
-		m.Theme.Brand.Render(FitWidth(opp.Title, innerW)),
-		m.Theme.Value.Render(FitWidth(opp.Detail, innerW)),
+		m.Theme.CharName.Render(FitWidth(opp.Title, innerW)),
+	}
+	for _, dl := range WrapText(opp.Detail, innerW) {
+		lines = append(lines, m.Theme.Value.Render(FitWidth(dl, innerW)))
+	}
+	lines = append(lines,
 		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %s   ·   %s: %s   ·   %s: %s",
 			pickLang(ru, "Full Cost", "Полная цена"), opp.PriceText,
 			pickLang(ru, "Your Cash", "Ваши деньги"), sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol),
 			pickLang(ru, "Time Left", "Срок"), sim.FormatHumanDuration(int(opp.ExpiresIn), m.Lang)), innerW)),
 		"",
 		m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Choose How to Respond:", "Выберите вариант действий:"), innerW)),
-	}
+	)
 
 	type choiceHit struct {
 		y1, y2 int
@@ -226,8 +230,7 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 		idx := ch.idx
 		m.addHit(startX, startY+ch.y1, startX+innerW-1, startY+ch.y2, func(mod *Model) tea.Cmd {
 			mod.OppChoiceCursor = idx
-			mod.executeOppChoice(&oppCopy)
-			return nil
+			return mod.executeOppChoice(&oppCopy)
 		})
 	}
 	pw := len([]rune(pinBtn))
@@ -239,7 +242,7 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	})
 	m.addHit(startX+pw+3, startY+btnRelY, startX+pw+3+cw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		mod.ActiveOppID = ""
-		return nil
+		return mod.maybeResumeAutoPlay()
 	})
 
 	return ClampFrame(placed, width, height)
@@ -252,13 +255,22 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	boxW := minInt(width-6, 76)
 	innerW := boxW - 6
 
+	dur := decisionDurationMonths(prev.CommandType)
+	durLine := pickLang(ru, "Takes effect immediately", "Применяется сразу")
+	if dur > 0 {
+		durLine = fmt.Sprintf("%s: %s", pickLang(ru, "Implementation time", "Время реализации"), sim.FormatHumanDuration(dur, m.Lang))
+	}
 	lines := []string{
 		m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru))),
+		m.Theme.Muted.Render(FitWidth(durLine, innerW)),
 		"",
 	}
 	confirmRelY := -1
 	var cancelRelY int
-	confirmBtn := pickLang(ru, "[✓ Confirm (Enter)]", "[✓ Подтвердить (Enter)]")
+	confirmBtn := pickLang(ru, "[✓ Schedule (Enter)]", "[✓ В план (Enter)]")
+	if dur == 0 {
+		confirmBtn = pickLang(ru, "[✓ Confirm (Enter)]", "[✓ Принять (Enter)]")
+	}
 	cancelBtn := pickLang(ru, "[✕ Cancel (Esc)]", "[✕ Отмена (Esc)]")
 
 	if !prev.Valid {
@@ -330,30 +342,29 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		cw := len([]rune(confirmBtn))
 		kw := len([]rune(cancelBtn))
 		m.addHit(startX, startY+confirmRelY, startX+cw-1, startY+confirmRelY, func(mod *Model) tea.Cmd {
-			mod.confirmPendingPreview()
-			return nil
+			return mod.confirmPendingPreview()
 		})
 		m.addHit(startX+cw+3, startY+cancelRelY, startX+cw+3+kw-1, startY+cancelRelY, func(mod *Model) tea.Cmd {
 			mod.PendingCmd = nil
 			mod.ActivePreview = nil
-			return nil
+			return mod.maybeResumeAutoPlay()
 		})
 	} else if cancelRelY >= 0 {
 		kw := len([]rune(cancelBtn))
 		m.addHit(startX, startY+cancelRelY, startX+kw-1, startY+cancelRelY, func(mod *Model) tea.Cmd {
 			mod.PendingCmd = nil
 			mod.ActivePreview = nil
-			return nil
+			return mod.maybeResumeAutoPlay()
 		})
 	}
 
 	return ClampFrame(placed, width, height)
 }
 
-// RenderInterruptModal renders the blocking Life Event decision dialog with clickable choice rows.
+// RenderInterruptModal renders the blocking Life Event decision dialog with wrapped text, real effects, and clickable options.
 func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height int) string {
 	m.clearHits()
-	boxW := minInt(width-6, 76)
+	boxW := minInt(width-6, 80)
 	innerW := boxW - 6
 
 	title := m.Engine.RenderTextRef(m.Lang, intr.Title)
@@ -362,36 +373,54 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 		m.Theme.Critical.Render(m.tr("ui.interrupt.title")),
 		"",
 		m.Theme.PanelTitle.Render(FitWidth(title, innerW)),
-		m.Theme.Value.Render(FitWidth(body, innerW)),
-		"",
 	}
-	choiceStartRelY := len(lines)
+	for _, bl := range WrapText(body, innerW) {
+		lines = append(lines, m.Theme.Value.Render(FitWidth(bl, innerW)))
+	}
+	lines = append(lines, "")
+
+	type choiceHit struct {
+		y1, y2 int
+		idx    int
+	}
+	var cHits []choiceHit
+	m.InterruptCursor = clampInt(m.InterruptCursor, 0, maxInt(len(intr.Choices)-1, 0))
 	for i, ch := range intr.Choices {
 		prefix := "  "
 		if i == m.InterruptCursor {
 			prefix = "> "
 		}
+		y1 := len(lines)
 		row := FitWidth(fmt.Sprintf("%s[%d] %s", prefix, i+1, m.Engine.RenderTextRef(m.Lang, ch.Label)), innerW)
 		if i == m.InterruptCursor {
 			lines = append(lines, m.Theme.Selected.Render(row))
 		} else {
 			lines = append(lines, m.Theme.Value.Render(row))
 		}
+		y2 := y1
+		if fx := m.Engine.FormatInterruptChoiceEffects(m.Lang, intr.StoryletID, ch.ID); fx != "" {
+			sub := FitWidth("      "+fx, innerW)
+			if i == m.InterruptCursor {
+				lines = append(lines, m.Theme.Badge.Render(sub))
+			} else {
+				lines = append(lines, m.Theme.Muted.Render(sub))
+			}
+			y2 = y1 + 1
+		}
+		cHits = append(cHits, choiceHit{y1: y1, y2: y2, idx: i})
 	}
-	lines = append(lines, "", m.Theme.Footer.Render(m.tr("ui.interrupt.choose")))
+	lines = append(lines, "", m.Theme.Footer.Render(FitWidth(m.tr("ui.interrupt.choose"), innerW)))
 	modal := m.Theme.IntrBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalH := strings.Count(modal, "\n") + 1
 	startX := maxInt((width-boxW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
-	for i := range intr.Choices {
-		idx := i
-		y := startY + choiceStartRelY + i
-		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+	for _, ch := range cHits {
+		idx := ch.idx
+		m.addHit(startX, startY+ch.y1, startX+innerW-1, startY+ch.y2, func(mod *Model) tea.Cmd {
 			mod.InterruptCursor = idx
-			mod.resolveActiveInterrupt(intr)
-			return nil
+			return mod.resolveActiveInterrupt(intr)
 		})
 	}
 

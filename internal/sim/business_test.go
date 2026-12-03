@@ -32,15 +32,58 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 		}
 	}
 
-	// 1. Start a tech business in Austin.
-	mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+	// 1. Start a tech business in Austin (verifying transparent launch risk is always non-deterministic!).
+	rawStart, _ := sim.MarshalPayload(sim.StartBusinessPayload{
 		CityID: austinID, SectorID: "tech", SeedCapital: 10_000_000,
 	})
+	prevBiz := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawStart})
+	if !prevBiz.Valid || prevBiz.Odds == nil || prevBiz.Odds.Deterministic || prevBiz.Odds.FinalOdds >= 1.0 {
+		t.Fatalf("expected start_business to always carry non-deterministic launch risk, got %+v", prevBiz.Odds)
+	}
+	for attempt := 0; attempt < 12 && len(ws.Entities.ByKind(kernel.KindBusiness)) == 0; attempt++ {
+		mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+			CityID: austinID, SectorID: "tech", SeedCapital: 10_000_000,
+		})
+	}
 	bizIDs := ws.Entities.ByKind(kernel.KindBusiness)
 	if len(bizIDs) != 1 {
 		t.Fatalf("expected 1 owned business, got %d", len(bizIDs))
 	}
 	bizID := bizIDs[0]
+
+	// 1b. Self-managed cap: owning delegated businesses (HireManager=true) is unlimited, but >2 self-managed is blocked!
+	for attempt := 0; attempt < 12 && len(ws.Entities.ByKind(kernel.KindBusiness)) < 2; attempt++ {
+		mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+			CityID: austinID, SectorID: "energy", SeedCapital: 5_000_000,
+		})
+	}
+	rawThirdSelf, _ := sim.MarshalPayload(sim.StartBusinessPayload{
+		CityID: austinID, SectorID: "finance", SeedCapital: 5_000_000,
+	})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawThirdSelf}); err == nil {
+		t.Fatal("expected 3rd un-delegated self-managed business to be rejected")
+	}
+	// Delegated launch (HireManager=true) is allowed and does NOT cause instant death!
+	for attempt := 0; attempt < 12 && len(ws.Entities.ByKind(kernel.KindBusiness)) < 3; attempt++ {
+		mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+			CityID: austinID, SectorID: "finance", SeedCapital: 5_000_000, HireManager: true,
+		})
+	}
+	// Step 6 months with 2 self-managed + 1 delegated business: character stays alive & stress climbs gradually (never instant death!).
+	for i := 0; i < 6; i++ {
+		for len(ws.PendingInterrupts) > 0 {
+			intr := ws.PendingInterrupts[0]
+			rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+		}
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("gradual stress check step %d: %v", i, err)
+		}
+	}
+	if !ws.Entities.Get(ws.ActiveActorID).Alive || ws.Entities.Get(ws.ActiveActorID).BaseStats["core:stat:health"] < 50 {
+		t.Fatalf("expected gradual stress curve without instant death, alive=%v hp=%.1f",
+			ws.Entities.Get(ws.ActiveActorID).Alive, ws.Entities.Get(ws.ActiveActorID).BaseStats["core:stat:health"])
+	}
 
 	// 2. Configure 4 levers + GM delegation cleanly.
 	mustApply(t, eng, sim.CmdSetBusinessLevers, sim.SetBusinessLeversPayload{
@@ -56,6 +99,11 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 
 	// Run 12 ticks so TrailingEBITDA builds up and business equity value is included in NetWorthUSD.
 	for i := 0; i < 12; i++ {
+		for len(ws.PendingInterrupts) > 0 {
+			intr := ws.PendingInterrupts[0]
+			rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+		}
 		if _, err := eng.StepOneTick(); err != nil {
 			t.Fatalf("business step %d: %v", i, err)
 		}

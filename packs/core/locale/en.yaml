@@ -36,7 +36,9 @@ strings:
   core.cmd.set_focus:
     text: "Quarterly focus: {{.Focus}}"
   core.cmd.resolve_interrupt:
-    text: "Resolved event: {{.Storylet}}"
+    text: "{{.Storylet}}"
+  core.chron.event_resolved:
+    text: "{{.Title}} — {{.Choice}}"
   core.time.months:
     forms:
       one: "{{.Count}} month"
@@ -78,9 +80,9 @@ strings:
   ui.interrupt.title:
     text: "Life Event"
   ui.interrupt.locked_banner:
-    text: "LOCKED — Resolve interrupt [!] first"
+    text: "PAUSED — Decide the active Life Event [!] first"
   ui.interrupt.choose:
-    text: "[Up/Down] Choose · [Enter] Resolve"
+    text: "[↑/↓ / Click] Choose · [1-3 / Enter] Decide"
   ui.desk.opps:
     text: "Quarterly Opportunities"
   ui.desk.chronicle:
@@ -223,6 +225,8 @@ strings:
     text: "Current Focus"
   ui.life.journal:
     text: "Life Story"
+  ui.life.world_news:
+    text: "World News"
   ui.life.opps:
     text: "Opportunities"
   ui.life.empty_opps:
@@ -259,6 +263,8 @@ strings:
     text: "My Businesses"
   ui.sub.markets:
     text: "Markets & Bonds"
+  ui.sub.items:
+    text: "My Stuff & Shop"
   ui.sub.people:
     text: "People & Family"
   ui.sub.world:

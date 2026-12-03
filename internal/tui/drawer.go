@@ -48,7 +48,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 			eq := mkts.Equities[m.MarketCursor]
 			return InspectTarget{Kind: InspectEquity, EntityID: eq.MarketID, Title: eq.Name}
 		}
-	case TabCareer:
+	case TabCareer, TabItems:
 		ch := m.Engine.QueryCharacter(m.Lang)
 		if m.CareerCursor >= 0 && m.CareerCursor < len(ch.Careers) {
 			c := ch.Careers[m.CareerCursor]

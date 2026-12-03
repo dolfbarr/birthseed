@@ -254,10 +254,14 @@ func (resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			return ActionPlan{}, fmt.Errorf("%w: invalid choice %q for interrupt %q", ErrInvalidCommand, p.ChoiceID, head.ID)
 		}
 	}
+	storyletLabel := kernel.StrParam(head.StoryletID)
+	if head.Title.Key != "" {
+		storyletLabel = kernel.RefParam(head.Title)
+	}
 	return ActionPlan{
 		CommandType: CmdResolveInterrupt,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("core.cmd.resolve_interrupt", map[string]kernel.ParamValue{"Storylet": kernel.StrParam(head.StoryletID)}),
+			Label:  kernel.NewTextRef("core.cmd.resolve_interrupt", map[string]kernel.ParamValue{"Storylet": storyletLabel}),
 			Before: fmt.Sprintf("%d", len(state.PendingInterrupts)),
 			After:  fmt.Sprintf("%d", len(state.PendingInterrupts)-1),
 			Delta:  "-1",
@@ -280,8 +284,26 @@ func (h resolveInterruptHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	if h.eng != nil {
 		h.eng.applyStoryletChoice(ctx, rp.Interrupt.StoryletID, rp.ChoiceID)
 	}
+	var chosenLabel kernel.TextRef
+	for _, ch := range rp.Interrupt.Choices {
+		if ch.ID == rp.ChoiceID {
+			chosenLabel = ch.Label
+			break
+		}
+	}
+	if rp.Interrupt.Title.Key != "" && chosenLabel.Key != "" {
+		ctx.RecordChronicle("event", kernel.NewTextRef("core.chron.event_resolved", map[string]kernel.ParamValue{
+			"Title":  kernel.RefParam(rp.Interrupt.Title),
+			"Choice": kernel.RefParam(chosenLabel),
+		}), nil)
+		return nil
+	}
+	storyletParam := kernel.StrParam(rp.Interrupt.StoryletID)
+	if rp.Interrupt.Title.Key != "" {
+		storyletParam = kernel.RefParam(rp.Interrupt.Title)
+	}
 	ctx.RecordChronicle("event", kernel.NewTextRef("core.cmd.resolve_interrupt", map[string]kernel.ParamValue{
-		"Storylet": kernel.StrParam(rp.Interrupt.StoryletID),
+		"Storylet": storyletParam,
 	}), nil)
 	return nil
 }

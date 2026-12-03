@@ -54,21 +54,21 @@ strings:
   modern.person.player:
     text: "Protagonist"
   modern.chron.policy_rate:
-    text: "Policy rate {{.Country}}: {{.NewRate}}%"
+    text: "{{.Country}} bank rate: {{.NewRate}}%"
   modern.cause.taylor_rule:
-    text: "Central bank Taylor rule (CPI {{.CPI}}%)"
+    text: "Inflation reached {{.CPI}}%"
   modern.chron.redenom:
-    text: "Currency redenominated ({{.Currency}}): 1,000:1"
+    text: "Currency redenomination ({{.Currency}}): 1,000 to 1"
   modern.cause.hyperinflation:
-    text: "FX exceeded 10,000 per USD"
+    text: "Exchange rate passed 10,000 per dollar"
   modern.chron.firm_bankrupt:
-    text: "Firm bankrupt: {{.Firm}}"
+    text: "{{.Firm}} filed for bankruptcy"
   modern.cause.distress:
-    text: "Negative cashflow for 4+ months"
+    text: "Operating losses for 4+ months"
   modern.chron.contract_default:
-    text: "Contract default ({{.Kind}}): streak {{.Streak}}"
+    text: "Missed payment ({{.Kind}}) — {{.Streak}} months overdue"
   modern.cause.insufficient_funds:
-    text: "Insufficient liquidity after Auto-FX"
+    text: "Not enough available cash"
   modern.item.used_laptop:
     text: "Used Laptop"
   modern.item.workstation_pro:
@@ -106,31 +106,31 @@ strings:
   modern.story.burnout.body:
     text: "Sustained overload pushed stress above safe limits."
   modern.story.burnout.choice_rest:
-    text: "Take unpaid recovery leave (Free)"
+    text: "Take unpaid recovery leave"
   modern.story.burnout.choice_clinic:
-    text: "Private recovery clinic"
+    text: "Check into a private recovery clinic"
   modern.story.health_scare.title:
     text: "Medical Warning"
   modern.story.health_scare.body:
     text: "Health fell into the danger zone and requires attention."
   modern.story.health_scare.choice_public:
-    text: "Use public clinic (Free)"
+    text: "Visit a public clinic"
   modern.story.health_scare.choice_private:
-    text: "Book private specialist"
+    text: "Book a private specialist"
   modern.story.tax_audit.title:
     text: "High-Net-Worth Tax Audit"
   modern.story.tax_audit.body:
-    text: "Tax authorities flagged net worth above $2M for compliance review."
+    text: "Tax authorities flagged net worth above $2,000,000 for compliance review."
   modern.story.tax_audit.choice_self:
-    text: "Respond directly (Free, high stress)"
+    text: "File and respond directly"
   modern.story.tax_audit.choice_counsel:
-    text: "Retain cross-border tax counsel"
+    text: "Hire cross-border tax counsel"
   modern.story.bankruptcy.title:
     text: "Bankruptcy Restructuring Plan"
   modern.story.bankruptcy.body:
     text: "Court protection discharged unsecured arrears for 36 months."
   modern.story.bankruptcy.choice_court:
-    text: "Accept court budget plan (Free)"
+    text: "Accept court budget plan"
   modern.story.mentor.title:
     text: "Industry Mentor Note"
   modern.story.mentor.body:
@@ -180,7 +180,7 @@ strings:
   modern.chron.tax_audit:
     text: "Tax authorities reviewed your accounts and charged a compliance fee ({{.Currency}})."
   modern.cause.wealth_visibility:
-    text: "Net worth exceeded $2M review threshold"
+    text: "Wealth exceeded $2,000,000 review threshold"
   modern.chron.storylet:
     text: "{{.Title}}"
   modern.chron.relocated:
@@ -300,7 +300,7 @@ strings:
   modern.person.child:
     text: "Heir #{{.Num}}"
   modern.chron.milestone_peers:
-    text: "Age {{.Age}} Milestone: compared life paths with {{.Peers}} peers"
+    text: "Turned {{.Age}} — caught up with {{.Peers}} peers from your generation"
   modern.chron.social_action:
     text: "Strengthened your bond with {{.Target}} ({{.Kind}})."
   modern.chron.married:
@@ -324,7 +324,7 @@ strings:
   modern.delta.status:
     text: "Status"
   modern.chron.retired:
-    text: "Voluntarily retired at age {{.Age}} — Life Review unlocked"
+    text: "Retired at age {{.Age}} to enjoy the next chapter"
   modern.pool.simlod:
     text: "World Regions"
   modern.chron.country_promoted:
@@ -346,7 +346,7 @@ strings:
   modern.chron.capital_controls:
     text: "{{.Country}} raised capital controls to {{.Rate}}%"
   modern.cause.currency_stress:
-    text: "Acute inflationary & FX outflow pressure"
+    text: "High inflation and currency outflow pressure"
   modern.chron.lobby_success:
     text: "Lobbying campaign succeeded in {{.Country}} ({{.Target}})"
   modern.chron.lobby_failed:
@@ -378,9 +378,9 @@ strings:
   modern.wavephase.mature:
     text: "Mature"
   modern.chron.tech_wave_phase:
-    text: "Structural tech wave {{.Wave}} entered {{.Phase}} phase"
+    text: "{{.Wave}} entered its {{.Phase}} phase"
   modern.chron.biotech_therapy:
-    text: "Completed biotech longevity protocol (effective offset +{{.Years}}y)"
+    text: "Completed longevity therapy (biological age reduced by {{.Years}} years)"
   modern.delta.longevity:
     text: "Biological Longevity"
   modern.delta.health:
@@ -444,65 +444,65 @@ strings:
   modern.story.child_curiosity.body:
     text: "As a young child, you show endless energy and curiosity about the world around you."
   modern.story.child_curiosity.choice_books:
-    text: "Spend afternoons reading picture books (+Education)"
+    text: "Spend afternoons reading picture books"
   modern.story.child_curiosity.choice_play:
-    text: "Play outside with neighborhood kids (+Health, +Friends)"
+    text: "Play outside with neighborhood kids"
   modern.story.child_talent.title:
     text: "After-School Club"
   modern.story.child_talent.body:
     text: "Your school invites students to join an after-school club this term."
   modern.story.child_talent.choice_science:
-    text: "Join the science & math club (+Education)"
+    text: "Join the science & math club"
   modern.story.child_talent.choice_sports:
-    text: "Join the local sports team (+Health, +Reputation)"
+    text: "Join the local sports team"
   modern.story.school_friendship.title:
     text: "Classmate Needs Help"
   modern.story.school_friendship.body:
     text: "A classmate is falling behind before final exams and asks if you can study together."
   modern.story.school_friendship.choice_help:
-    text: "Tutor them after class (+Reputation, +Education)"
+    text: "Tutor them after class"
   modern.story.school_friendship.choice_solo:
-    text: "Focus on your own top grades (+Education)"
+    text: "Focus on your own top grades"
   modern.story.teen_project.title:
     text: "Teen Side Project"
   modern.story.teen_project.body:
     text: "You have free weekends and a spark of an idea for a small neighborhood or online project."
   modern.story.teen_project.choice_build:
-    text: "Build and sell your project (+$150, +Education, +Reputation)"
+    text: "Build and sell your project"
   modern.story.teen_project.choice_friends:
-    text: "Unwind and hang out with friends (-Stress, +Health)"
+    text: "Unwind and hang out with friends"
   modern.story.teen_exams.title:
     text: "Graduation Exams"
   modern.story.teen_exams.body:
     text: "National exams are approaching and will shape your starting path as an adult."
   modern.story.teen_exams.choice_balanced:
-    text: "Steady, healthy study routine (+Education, -Stress)"
+    text: "Follow a steady, healthy study routine"
   modern.story.teen_exams.choice_intensive:
-    text: "Intensive exam cramming (++Education, +Stress)"
+    text: "Push through intensive exam cramming"
   modern.story.young_adult.title:
     text: "Early Career Crossroads"
   modern.story.young_adult.body:
     text: "A high-visibility stretch project opened up, demanding extra hours for faster growth."
   modern.story.young_adult.choice_balance:
-    text: "Protect your health and balance (-Stress, +Health)"
+    text: "Protect your health and balance"
   modern.story.young_adult.choice_stretch:
-    text: "Take the stretch project (+$800, +Reputation, +Education)"
+    text: "Take on the stretch project"
   modern.story.connection.title:
     text: "Meaningful Connection"
   modern.story.connection.body:
     text: "At a local gathering you meet someone who genuinely shares your outlook on life."
   modern.story.connection.choice_invest:
-    text: "Make time to grow the bond (+Reputation, -Stress)"
+    text: "Make time to grow the bond"
   modern.story.connection.choice_solo:
-    text: "Stay focused on independent study (+Education)"
+    text: "Stay focused on independent study"
   modern.story.midlife.title:
     text: "Midlife Turning Point"
   modern.story.midlife.body:
     text: "With decades of experience behind you, you pause to decide what the next chapter means."
   modern.story.midlife.choice_mentor:
-    text: "Mentor the next generation (+Reputation, -Stress)"
+    text: "Mentor the next generation"
   modern.story.midlife.choice_reinvent:
-    text: "Reinvent yourself with new skills (+Education)"
+    text: "Reinvent yourself with new skills"
   modern.story.recognition.title:
     text: "Local Community Recognition"
   modern.story.recognition.body:
@@ -514,9 +514,9 @@ strings:
   modern.story.elder.body:
     text: "Younger family and neighbors ask to hear the lessons from your life journey."
   modern.story.elder.choice_retreat:
-    text: "Enjoy peaceful health and quiet mornings (+Health, -Stress)"
+    text: "Enjoy peaceful health and quiet mornings"
   modern.story.elder.choice_memoirs:
-    text: "Write memoirs and advise others (+Reputation, -Stress)"
+    text: "Write memoirs and advise others"
   modern.career.direct_offer:
     text: "Local Company Role"
   modern.workload.light:
@@ -601,3 +601,31 @@ strings:
     text: "Ease Capital Controls"
   modern.lobby_target.pro_market_tilt:
     text: "Pro-Market Reform"
+  modern.jur.CHE:
+    text: "Switzerland"
+  modern.jur.SGP:
+    text: "Singapore"
+  modern.jur.CYM:
+    text: "Cayman Islands"
+  modern.story.insomnia.title:
+    text: "Sleepless Nights"
+  modern.story.insomnia.body:
+    text: "Rising pressure and long workdays have disrupted your sleep for weeks. Continuing at this pace will wear down your health."
+  modern.story.insomnia.choice_rest:
+    text: "Scale back commitments and prioritize sleep"
+  modern.story.insomnia.choice_push:
+    text: "Push through the fatigue on caffeine and willpower"
+  modern.story.overwork.title:
+    text: "Executive Exhaustion"
+  modern.story.overwork.body:
+    text: "Constant high stress has pushed your body close to the limit. Doctors warn that ignoring it will lead to lasting health damage."
+  modern.story.overwork.choice_sabbatical:
+    text: "Step back, delegate duties, and take a recovery break"
+  modern.story.overwork.choice_retreat:
+    text: "Check into a specialized stress recovery clinic"
+  modern.chron.business_failed:
+    text: "Attempted to launch a {{.Sector}} venture in {{.City}}, but early execution fell short (recovered 65% of capital, gained experience)."
+  modern.chron.job_rejected:
+    text: "Interviewed for {{.Role}}, but did not receive an offer this time."
+  modern.odds.seed_cushion:
+    text: "Strong capital cushion"

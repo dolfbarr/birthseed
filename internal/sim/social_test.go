@@ -100,7 +100,9 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 			break
 		}
 	}
-	mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{CityID: nycID, SectorID: "tech", SeedCapital: 6_000_000})
+	for attempt := 0; attempt < 12 && len(eng.QueryBusinesses("ru")) == 0; attempt++ {
+		mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{CityID: nycID, SectorID: "tech", SeedCapital: 6_000_000})
+	}
 	if bRows := eng.QueryBusinesses("ru"); len(bRows) != 1 || bRows[0].SectorID != "tech" {
 		t.Fatalf("unexpected QueryBusinesses: %+v", bRows)
 	}
@@ -118,6 +120,37 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		raw, _ := sim.MarshalPayload(bad.p)
 		if _, err := eng.Apply(kernel.CommandEnvelope{Type: bad.cmd, Payload: raw}); err == nil {
 			t.Fatalf("expected error on invalid %s", bad.cmd)
+		}
+	}
+
+	// Regression gates: minors (age 12) CANNOT marry or have children; SwitchActor is strictly Sandbox-only!
+	minorEng, err := sim.NewPlayableModernEngine(2222, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeRandomBirth,
+		StartingAge: 12,
+	})
+	if err != nil {
+		t.Fatalf("minor engine: %v", err)
+	}
+	rawMarryMinor, _ := sim.MarshalPayload(sim.MarryPayload{})
+	if _, err := minorEng.Apply(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: rawMarryMinor}); err == nil {
+		t.Fatal("expected age-12 marriage to be rejected")
+	}
+	if _, err := minorEng.Apply(kernel.CommandEnvelope{Type: sim.CmdHaveChild}); err == nil {
+		t.Fatal("expected age-12 parenting to be rejected")
+	}
+	// Random Birth adult CANNOT switch characters (Sandbox only!).
+	randAdult, err := sim.NewPlayableModernEngine(3333, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeRandomBirth,
+		StartingAge: 20,
+	})
+	if err != nil {
+		t.Fatalf("randAdult engine: %v", err)
+	}
+	randSoc := randAdult.QuerySocial("en")
+	if len(randSoc.Peers) > 0 {
+		rawSw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: randSoc.Peers[0].PersonID})
+		if _, err := randAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: rawSw}); err == nil {
+			t.Fatal("expected switch_actor to be rejected outside Sandbox mode")
 		}
 	}
 }

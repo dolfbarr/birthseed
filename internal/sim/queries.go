@@ -75,19 +75,21 @@ type OpportunityRow struct {
 	Choices   []OpportunityChoiceRow
 }
 
-// ChronicleRow is one localized chronicle feed line.
+// ChronicleRow is one localized chronicle feed line with sentiment Tone ("good", "bad", or "").
 type ChronicleRow struct {
 	Tick     kernel.Tick
 	Date     string
 	Category string
+	Tone     string
 	Text     string
 	Cause    string
 }
 
-// DeskView projects Tab 1 (Desk): Opportunities, Focus, and paginated Chronicle.
+// DeskView projects View 1 (Life): Opportunities, personal Life Story, and separate World News.
 type DeskView struct {
 	Opportunities []OpportunityRow
 	Chronicle     []ChronicleRow
+	WorldNews     []ChronicleRow
 	LockedByIntr  bool
 }
 
@@ -157,10 +159,44 @@ type CareerOptionRow struct {
 
 // OwnedItemRow projects an owned durable item instance.
 type OwnedItemRow struct {
-	EntityID  kernel.EntityID
-	DefID     string
-	Name      string
-	PriceText string
+	EntityID     kernel.EntityID
+	DefID        string
+	Name         string
+	CategoryText string
+	PriceText    string
+	UpkeepText   string
+	BonusesText  string
+}
+
+// PropertyRow projects an owned residential or rental property for the My Stuff & Shop tab.
+type PropertyRow struct {
+	EntityID        kernel.EntityID
+	Name            string
+	CityName        string
+	ValueText       string
+	IsPrimary       bool
+	ManagedByAgency bool
+}
+
+// CatalogItemRow projects one purchasable shop item from packs/modern-2026/items.yaml.
+type CatalogItemRow struct {
+	DefID        string
+	Name         string
+	CategoryText string
+	PriceLocal   kernel.Amount
+	PriceText    string
+	UpkeepText   string
+	BonusesText  string
+	AlreadyOwned bool
+}
+
+// ItemsView projects the dedicated My Stuff & Shop tab (Owned Gear, Homes/Rentals, and Shop Catalog).
+type ItemsView struct {
+	CashLocal       kernel.Amount
+	CashSymbol      string
+	OwnedItems      []OwnedItemRow
+	OwnedProperties []PropertyRow
+	Catalog         []CatalogItemRow
 }
 
 // CharacterView projects the Character Profile Frame, Budget, Career, Journal History, and Items.
@@ -424,10 +460,10 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 	}
 	v.Heirs = append(eligible, ineligible...)
 
-	// Gather up to 8 personal biography milestones (newest first).
+	// Gather up to 8 personal biography milestones (newest first), strictly excluding global World News.
 	for i := len(ws.Chronicle) - 1; i >= 0 && len(v.Milestones) < 8; i-- {
 		entry := ws.Chronicle[i]
-		if entry.Category == "macro" || entry.Category == "market" {
+		if isWorldNewsEntry(entry) {
 			continue
 		}
 		v.Milestones = append(v.Milestones, ChronicleRow{
@@ -748,30 +784,350 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 		})
 	}
 
-	// Personal & character-reactive journal: filter out foreign background macro/market spam.
+	// Strictly separate personal Life Story from global World News (politics, central banks, global tech waves, firm defaults).
 	chron := make([]ChronicleRow, 0, chronicleLimit)
-	for i := len(ws.Chronicle) - 1; i >= 0 && len(chron) < chronicleLimit; i-- {
+	worldNews := make([]ChronicleRow, 0, chronicleLimit)
+	for i := len(ws.Chronicle) - 1; i >= 0 && (len(chron) < chronicleLimit || len(worldNews) < chronicleLimit); i-- {
 		entry := ws.Chronicle[i]
-		if entry.Category == "macro" || entry.Category == "market" {
-			continue
-		}
 		cause := ""
 		if entry.Cause != nil {
 			cause = e.RenderTextRef(lang, *entry.Cause)
 		}
-		chron = append(chron, ChronicleRow{
+		row := ChronicleRow{
 			Tick:     entry.Tick,
 			Date:     ws.Clock.Format(entry.Tick),
 			Category: entry.Category,
+			Tone:     chronicleTone(entry.Text.Key),
 			Text:     e.RenderTextRef(lang, entry.Text),
 			Cause:    cause,
-		})
+		}
+		if isWorldNewsEntry(entry) {
+			if len(worldNews) < chronicleLimit {
+				worldNews = append(worldNews, row)
+			}
+		} else if len(chron) < chronicleLimit {
+			chron = append(chron, row)
+		}
 	}
 	return DeskView{
 		Opportunities: opps,
 		Chronicle:     chron,
+		WorldNews:     worldNews,
 		LockedByIntr:  locked,
 	}
+}
+
+// chronicleTone classifies a chronicle entry key as "good" (positive highlight), "bad" (warning/negative highlight), or "" (neutral).
+func chronicleTone(key string) string {
+	switch key {
+	case "modern.chron.born", "modern.chron.started_school", "modern.chron.came_of_age",
+		"modern.chron.promoted", "modern.chron.hired", "modern.chron.business_started",
+		"modern.chron.business_exit", "modern.chron.married", "modern.chron.child_born",
+		"modern.chron.world_boom_hit", "modern.chron.world_tech_tailwind",
+		"modern.chron.trial_acquitted", "modern.chron.released_prison",
+		"modern.chron.lobby_success", "modern.chron.biotech_therapy",
+		"modern.chron.opportunity", "modern.chron.milestone_peers":
+		return "good"
+	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost",
+		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
+		"modern.chron.rival_reaction", "modern.chron.divorced", "modern.chron.death",
+		"modern.chron.incarcerated", "modern.chron.contract_default",
+		"modern.chron.lobby_failed", "modern.chron.world_inflation_hit",
+		"modern.chron.world_recession_hit", "modern.chron.exit_tax":
+		return "bad"
+	default:
+		return ""
+	}
+}
+
+// QueryItems projects owned gear, owned residential/rental properties, and the full bilingual shop catalog.
+func (e *Engine) QueryItems(lang string) ItemsView {
+	ws := e.State
+	ru := lang == "ru"
+	v := ItemsView{CashSymbol: "$"}
+	if ws.ActiveActorID == 0 {
+		return v
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return v
+	}
+	fx := 1.0
+	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
+				v.CashSymbol = e.currencySymbol(cc.Currency)
+				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
+				if r := ws.Ledger.FXRates[cc.Currency]; r > 0 {
+					fx = r
+				}
+			}
+		}
+	}
+
+	itemCategoryLabel := func(cat string) string {
+		switch cat {
+		case "gear":
+			if ru {
+				return "Техника"
+			}
+			return "Gear"
+		case "transport":
+			if ru {
+				return "Транспорт"
+			}
+			return "Transport"
+		case "health":
+			if ru {
+				return "Здоровье"
+			}
+			return "Health"
+		case "credential":
+			if ru {
+				return "Обучение"
+			}
+			return "Education"
+		case "luxury":
+			if ru {
+				return "Статус"
+			}
+			return "Luxury"
+		case "utility":
+			if ru {
+				return "Дом"
+			}
+			return "Home"
+		default:
+			if ru {
+				return "Вещь"
+			}
+			return "Item"
+		}
+	}
+
+	itemBonusesText := func(def kernel.ItemDef) string {
+		var parts []string
+		for _, m := range def.GrantedModifiers {
+			lbl := string(m.Stat)
+			switch m.Stat {
+			case "core:stat:education":
+				lbl = "Education"
+				if ru {
+					lbl = "Образование"
+				}
+			case "core:stat:reputation":
+				lbl = "Reputation"
+				if ru {
+					lbl = "Репутация"
+				}
+			case "core:stat:health":
+				lbl = "Health"
+				if ru {
+					lbl = "Здоровье"
+				}
+			case "core:stat:stress":
+				lbl = "Stress"
+				if ru {
+					lbl = "Стресс"
+				}
+			}
+			parts = append(parts, fmt.Sprintf("%s %+.0f", lbl, m.Value))
+		}
+		return strings.Join(parts, " · ")
+	}
+
+	ownedDefSet := make(map[string]bool)
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		switch ent.Kind {
+		case kernel.KindItem:
+			ic, ok, _ := kernel.GetComponent[modern.ItemComponent](ent, e.Components, modern.CompItem)
+			if !ok {
+				continue
+			}
+			ownedDefSet[ic.DefID] = true
+			sym := e.currencySymbol(ic.Currency)
+			upkeep := ""
+			if ic.UpkeepMonthly > 0 {
+				perMo := "/mo"
+				if ru {
+					perMo = "/мес."
+				}
+				upkeep = FormatHumanMoney(ic.UpkeepMonthly, sym) + perMo
+			}
+			catTxt := ""
+			bonusTxt := ""
+			if e.Bundle != nil {
+				if def, hasDef := e.Bundle.Items[ic.DefID]; hasDef {
+					catTxt = itemCategoryLabel(def.Category)
+					bonusTxt = itemBonusesText(def)
+				}
+			}
+			v.OwnedItems = append(v.OwnedItems, OwnedItemRow{
+				EntityID:     ent.ID,
+				DefID:        ic.DefID,
+				Name:         e.RenderTextRef(lang, ent.NameRef),
+				CategoryText: catTxt,
+				PriceText:    FormatHumanMoney(ic.PurchasePrice, sym),
+				UpkeepText:   upkeep,
+				BonusesText:  bonusTxt,
+			})
+		case kernel.KindProperty:
+			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
+			if !ok {
+				continue
+			}
+			cityName := ""
+			if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+				cityName = e.RenderTextRef(lang, cEnt.NameRef)
+			}
+			v.OwnedProperties = append(v.OwnedProperties, PropertyRow{
+				EntityID:        ent.ID,
+				Name:            e.RenderTextRef(lang, ent.NameRef),
+				CityName:        cityName,
+				ValueText:       FormatHumanMoney(prop.CurrentValue, e.currencySymbol(prop.Currency)),
+				IsPrimary:       prop.IsPrimary,
+				ManagedByAgency: prop.ManagedByAgency,
+			})
+		default:
+		}
+	}
+
+	if e.Bundle != nil {
+		ids := make([]string, 0, len(e.Bundle.Items))
+		for id := range e.Bundle.Items {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		for _, id := range ids {
+			def := e.Bundle.Items[id]
+			priceLoc := kernel.Amount(math.Round(float64(def.BasePrice) * fx))
+			if priceLoc < 100 {
+				priceLoc = 100
+			}
+			upkeepTxt := ""
+			if def.UpkeepPerMonth > 0 {
+				upLoc := kernel.Amount(math.Round(float64(def.UpkeepPerMonth) * fx))
+				perMo := "/mo"
+				if ru {
+					perMo = "/мес."
+				}
+				upkeepTxt = FormatHumanMoney(upLoc, v.CashSymbol) + perMo
+			}
+			v.Catalog = append(v.Catalog, CatalogItemRow{
+				DefID:        def.ID,
+				Name:         e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
+				CategoryText: itemCategoryLabel(def.Category),
+				PriceLocal:   priceLoc,
+				PriceText:    FormatHumanMoney(priceLoc, v.CashSymbol),
+				UpkeepText:   upkeepTxt,
+				BonusesText:  itemBonusesText(def),
+				AlreadyOwned: ownedDefSet[def.ID],
+			})
+		}
+	}
+	return v
+}
+
+// isWorldNewsEntry classifies global macro, politics, FX redenomination, global tech wave transitions,
+// and background AI firm closures as World News so they never mix into the character's personal Life Story.
+func isWorldNewsEntry(entry kernel.ChronicleEntry) bool {
+	switch entry.Text.Key {
+	case "modern.chron.tech_wave_phase", "modern.chron.firm_bankrupt", "modern.chron.election",
+		"modern.chron.capital_controls", "modern.chron.policy_rate", "modern.chron.redenom",
+		"modern.chron.contract_default", "modern.chron.country_promoted":
+		return true
+	case "modern.chron.lobby_success", "modern.chron.lobby_failed", "modern.chron.biotech_therapy":
+		return false
+	}
+	switch entry.Category {
+	case "macro", "fx", "politics":
+		return true
+	default:
+		return false
+	}
+}
+
+// FormatInterruptChoiceEffects returns a clean, human-readable summary of the real simulation effects
+// applied by storyletID + choiceID (sourced directly from pack storylet definitions).
+func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string) string {
+	ru := lang == "ru"
+	if storyletID == "tax_enforcement_hearing" {
+		if choiceID == "settle_fine" {
+			if ru {
+				return "Оплата штрафа (25% офшора / мин. $25,000) · Снятие обвинений"
+			}
+			return "Pay compliance fine (25% offshore / min $25,000) · Clear indictment"
+		}
+		if choiceID == "contest_trial" {
+			if ru {
+				return "Судебное разбирательство · Победа снимает обвинения, поражение — 12 мес. заключения"
+			}
+			return "Court trial · Acquittal clears charges, loss brings 12-month custody"
+		}
+	}
+	if storyletID == "autopilot_guardrail" {
+		if ru {
+			return "Поставить на паузу для проверки здоровья, стресса и финансов"
+		}
+		return "Pause simulation to review your health, stress, and finances"
+	}
+	if e.Bundle == nil {
+		return ""
+	}
+	st, ok := e.Bundle.Storylets[storyletID]
+	if !ok {
+		return ""
+	}
+	var ch *modern.StoryletChoiceDef
+	for i := range st.Choices {
+		if st.Choices[i].ID == choiceID {
+			ch = &st.Choices[i]
+			break
+		}
+	}
+	if ch == nil {
+		return ""
+	}
+	var parts []string
+	if ch.CostUSD > 0 {
+		if ru {
+			parts = append(parts, "Стоимость "+FormatHumanMoney(ch.CostUSD, "$"))
+		} else {
+			parts = append(parts, "Cost "+FormatHumanMoney(ch.CostUSD, "$"))
+		}
+	} else if ch.CashDeltaUSD > 0 {
+		if ru {
+			parts = append(parts, "Доход +"+FormatHumanMoney(ch.CashDeltaUSD, "$"))
+		} else {
+			parts = append(parts, "Cash +"+FormatHumanMoney(ch.CashDeltaUSD, "$"))
+		}
+	}
+	addDelta := func(val float64, enName, ruName string) {
+		if val == 0 {
+			return
+		}
+		name := enName
+		if ru {
+			name = ruName
+		}
+		parts = append(parts, fmt.Sprintf("%s %+.0f", name, val))
+	}
+	addDelta(ch.HealthDelta, "Health", "Здоровье")
+	addDelta(ch.StressDelta, "Stress", "Стресс")
+	addDelta(ch.EducationDelta, "Education", "Образование")
+	addDelta(ch.ReputationDelta, "Reputation", "Репутация")
+	addDelta(ch.CreditDelta, "Credit", "Кредит")
+	if len(parts) == 0 {
+		if ru {
+			return "Без изменений параметров"
+		}
+		return "No stat changes"
+	}
+	return strings.Join(parts, " · ")
 }
 
 // QueryMarkets projects paginated equities, sovereign bonds, and active debts.
@@ -1113,10 +1469,10 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			IsCurrent:     cityID == curCityID,
 		})
 	}
-	worldChron := make([]ChronicleRow, 0, 12)
-	for i := len(ws.Chronicle) - 1; i >= 0 && len(worldChron) < 12; i-- {
+	worldChron := make([]ChronicleRow, 0, 14)
+	for i := len(ws.Chronicle) - 1; i >= 0 && len(worldChron) < 14; i-- {
 		entry := ws.Chronicle[i]
-		if entry.Category != "macro" && entry.Category != "market" && entry.Category != "politics" && entry.Category != "world" && entry.Category != "tech" {
+		if !isWorldNewsEntry(entry) {
 			continue
 		}
 		cause := ""

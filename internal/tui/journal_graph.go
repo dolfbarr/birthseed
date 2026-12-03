@@ -148,7 +148,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	ws := m.Engine.State
 	for i := len(ws.Chronicle) - 1; i >= 0; i-- {
 		entry := ws.Chronicle[i]
-		if entry.Category == "macro" || entry.Category == "market" {
+		if entry.Category == "macro" || entry.Category == "market" || entry.Category == "politics" {
 			continue
 		}
 		if entry.Tick >= winStart && entry.Tick <= winEnd {
@@ -203,7 +203,12 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	nextBtn := pickLang(ru, "[Next →]", "[Вперёд →]")
 	closeBtn := pickLang(ru, "[Esc Close]", "[Esc Закрыть]")
 	controls := m.Theme.Badge.Render(prevBtn) + "  " + m.Theme.Badge.Render(nextBtn) + "  " + m.Theme.Muted.Render(closeBtn)
-	lines = append(lines, "", joinLeftRight(controls, m.Theme.Footer.Render(m.tr("ui.graph.footer")), innerW))
+	ctrlRelY := len(lines) + 1
+	lines = append(lines,
+		"",
+		ClampLine(controls, innerW),
+		m.Theme.Footer.Render(FitWidth(m.tr("ui.graph.footer"), innerW)),
+	)
 
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
@@ -229,7 +234,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 			return nil
 		})
 	}
-	ctrlY := startY + 2 + len(lines) - 1
+	ctrlY := startY + 2 + ctrlRelY
 	prevW := len([]rune(prevBtn))
 	nextW := len([]rune(nextBtn))
 	closeW := len([]rune(closeBtn))
@@ -268,33 +273,55 @@ func sampleJournalPoints(pts []modern.JournalPoint, maxCols int) []modern.Journa
 }
 
 func renderFixedRangeSpark(vals []kernel.Amount, width int, ascii, fixed0to100 bool) string {
-	if !fixed0to100 {
-		return RenderSparkline(vals, width, ascii)
-	}
 	bars := unicodeBars
 	if ascii {
 		bars = asciiBars
 	}
+	if len(vals) == 0 {
+		return FitWidth("", width)
+	}
+	var minV, maxV float64
+	if fixed0to100 {
+		minV, maxV = 0, 100
+	} else {
+		minV, maxV = float64(vals[0]), float64(vals[0])
+		for _, v := range vals[1:] {
+			fv := float64(v)
+			if fv < minV {
+				minV = fv
+			}
+			if fv > maxV {
+				maxV = fv
+			}
+		}
+	}
+	span := maxV - minV
 	var sb strings.Builder
 	for i := 0; i < len(vals) && i < width; i++ {
-		v := float64(vals[i]) / 100.0
-		if v < 0 {
-			v = 0
+		idx := 3
+		if fixed0to100 {
+			v := float64(vals[i]) / 100.0
+			if v < 0 {
+				v = 0
+			}
+			if v > 100 {
+				v = 100
+			}
+			idx = int(v / 100.0 * float64(len(bars)-1))
+		} else if span > 0 {
+			norm := (float64(vals[i]) - minV) / span
+			if norm < 0 {
+				norm = 0
+			}
+			if norm > 1 {
+				norm = 1
+			}
+			idx = int(norm * float64(len(bars)-1))
 		}
-		if v > 100 {
-			v = 100
-		}
-		idx := int(v / 100.0 * float64(len(bars)-1))
 		if idx >= len(bars) {
 			idx = len(bars) - 1
 		}
 		sb.WriteRune(bars[idx])
-	}
-	for sb.Len() < width && len(vals) < width {
-		sb.WriteByte(' ')
-		if len([]rune(sb.String())) >= width {
-			break
-		}
 	}
 	return FitWidth(sb.String(), width)
 }

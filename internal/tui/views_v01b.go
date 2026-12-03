@@ -36,20 +36,24 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	const topY = 4
 
 	startBtn := pickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
+	mgrStartBtn := pickLang(ru, "[M: Start w/ Manager]", "[M: С директором]")
 	gmBtn := pickLang(ru, "[G: Manager]", "[G: Директор]")
 	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
 	sellBtn := pickLang(ru, "[X: Sell]", "[X: Продать]")
-	bar := m.Theme.Positive.Render(startBtn)
+	bar := m.Theme.Positive.Render(startBtn) + "  " + m.Theme.Badge.Render(mgrStartBtn)
 	if len(bizList) > 0 {
 		bar += "  " + m.Theme.Badge.Render(gmBtn) + "  " + m.Theme.Badge.Render(loanBtn) + "  " + m.Theme.Warning.Render(sellBtn)
 	}
-	hint := joinLeftRight(bar, m.Theme.Muted.Render(m.tr("ui.business.hint")), width)
+	hint := ClampLine(bar, width)
 
 	ax := 0
 	sw := ansi.StringWidth(startBtn)
 	m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("n"); return cmd })
+	ax += sw + 2
+	mw := ansi.StringWidth(mgrStartBtn)
+	m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("m"); return cmd })
 	if len(bizList) > 0 {
-		ax += sw + 2
+		ax += mw + 2
 		gw := ansi.StringWidth(gmBtn)
 		m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
 		ax += gw + 2
@@ -215,27 +219,38 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	timeBtn := pickLang(ru, "[G: Spend Time]", "[G: Общаться]")
-	giftBtn := pickLang(ru, "[V: Send Gift]", "[V: Подарок]")
-	marryBtn := pickLang(ru, "[M: Marry]", "[M: Брак]")
-	childBtn := pickLang(ru, "[H: Have Child]", "[H: Ребёнок]")
-	swBtn := pickLang(ru, "[W: Switch]", "[W: Переключиться]")
-	bar := m.Theme.Positive.Render(timeBtn) + "  " + m.Theme.Badge.Render(giftBtn) + "  " +
-		m.Theme.Badge.Render(marryBtn) + "  " + m.Theme.Badge.Render(childBtn) + "  " + m.Theme.Muted.Render(swBtn)
-	hint := joinLeftRight(bar, m.Theme.Muted.Render(m.tr("ui.social.hint")), width)
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	isAdult := hud.AgeYears >= 18
+	isSandbox := m.IsSandboxMode()
 
+	type socialBtn struct {
+		txt   string
+		key   string
+		style lipgloss.Style
+	}
+	btns := []socialBtn{
+		{pickLang(ru, "[G: Spend Time]", "[G: Общаться]"), "g", m.Theme.Positive},
+	}
+	if isAdult {
+		btns = append(btns,
+			socialBtn{pickLang(ru, "[V: Send Gift]", "[V: Подарок]"), "v", m.Theme.Badge},
+			socialBtn{pickLang(ru, "[M: Marry]", "[M: Брак]"), "m", m.Theme.Badge},
+			socialBtn{pickLang(ru, "[H: Have Child]", "[H: Ребёнок]"), "h", m.Theme.Badge},
+		)
+	}
+	if isSandbox {
+		btns = append(btns, socialBtn{pickLang(ru, "[W: Switch]", "[W: Переключиться]"), "w", m.Theme.Muted})
+	}
+	var barParts []string
 	ax := 0
-	for _, btn := range []struct {
-		txt string
-		key string
-	}{
-		{timeBtn, "g"}, {giftBtn, "v"}, {marryBtn, "m"}, {childBtn, "h"}, {swBtn, "w"},
-	} {
+	for _, btn := range btns {
+		barParts = append(barParts, btn.style.Render(btn.txt))
 		bw := ansi.StringWidth(btn.txt)
 		k := btn.key
 		m.addHit(ax, topY, ax+bw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey(k); return cmd })
 		ax += bw + 2
 	}
+	hint := ClampLine(strings.Join(barParts, "  "), width)
 
 	panelH := maxInt(bodyHeight-1, 8)
 	totalContacts := len(soc.Contacts)

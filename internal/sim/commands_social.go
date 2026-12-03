@@ -179,6 +179,9 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: marriage requires age 18+ (current age %d)", ErrInvalidCommand, pc.AgeYears)
+	}
 	if len(state.Graph.Outgoing(actor.ID, kernel.RelSpouse)) > 0 {
 		return ActionPlan{}, fmt.Errorf("%w: character is already married", ErrInvalidCommand)
 	}
@@ -186,6 +189,10 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		target := state.Entities.Get(p.TargetID)
 		if target == nil || !target.Alive || target.Kind != kernel.KindPerson || target.ID == actor.ID {
 			return ActionPlan{}, fmt.Errorf("%w: invalid spouse target %d", ErrInvalidCommand, p.TargetID)
+		}
+		tpc, hasTPC, _ := kernel.GetComponent[modern.PersonComponent](target, h.eng.Components, modern.CompPerson)
+		if !hasTPC || tpc.AgeYears < 18 {
+			return ActionPlan{}, fmt.Errorf("%w: spouse must be at least age 18", ErrInvalidCommand)
 		}
 	}
 	return ActionPlan{
@@ -480,6 +487,14 @@ func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
+	curEnt := state.Entities.Get(state.ActiveActorID)
+	if curEnt == nil {
+		return ActionPlan{}, fmt.Errorf("%w: no active actor", ErrInvalidCommand)
+	}
+	curPC, hasCurPC, _ := kernel.GetComponent[modern.PersonComponent](curEnt, h.eng.Components, modern.CompPerson)
+	if !hasCurPC || curPC.Mode != modern.LaunchModeCustomBirth {
+		return ActionPlan{}, fmt.Errorf("%w: switching characters is available in Sandbox mode only", ErrInvalidCommand)
+	}
 	target := state.Entities.Get(p.TargetPersonID)
 	if target == nil || !target.Alive || target.Kind != kernel.KindPerson {
 		return ActionPlan{}, fmt.Errorf("%w: target person %d not alive", ErrInvalidCommand, p.TargetPersonID)
@@ -491,10 +506,7 @@ func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if p.TargetPersonID == state.ActiveActorID {
 		return ActionPlan{}, fmt.Errorf("%w: already controlling person %d", ErrInvalidCommand, p.TargetPersonID)
 	}
-	curName := fmt.Sprintf("#%d", state.ActiveActorID)
-	if curEnt := state.Entities.Get(state.ActiveActorID); curEnt != nil {
-		curName = h.eng.RenderTextRef("en", curEnt.NameRef)
-	}
+	curName := h.eng.RenderTextRef("en", curEnt.NameRef)
 	targetName := h.eng.RenderTextRef("en", target.NameRef)
 	return ActionPlan{
 		CommandType: CmdSwitchActor,
@@ -509,10 +521,16 @@ func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	}, nil
 }
 
-func (*switchActorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+func (h *switchActorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	targetID, ok := plan.InternalData.(kernel.EntityID)
 	if !ok {
 		return fmt.Errorf("%w: invalid switch_actor plan", ErrInvalidCommand)
+	}
+	if tEnt := ctx.State.Entities.Get(targetID); tEnt != nil {
+		if tpc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](tEnt, ctx.Components, modern.CompPerson); hasPC {
+			tpc.Mode = modern.LaunchModeCustomBirth
+			_ = kernel.SetComponent(tEnt, ctx.Components, modern.CompPerson, tpc)
+		}
 	}
 	ctx.State.ActiveActorID = targetID
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.switched_actor", map[string]kernel.ParamValue{

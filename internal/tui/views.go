@@ -35,6 +35,7 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 		{label: m.tr("ui.sub.jobs"), active: m.ActiveTab == TabCareer, onClick: func(mod *Model) { mod.ActiveTab = TabCareer }},
 		{label: m.tr("ui.sub.business"), active: m.ActiveTab == TabBusiness, onClick: func(mod *Model) { mod.ActiveTab = TabBusiness }},
 		{label: m.tr("ui.sub.markets"), active: m.ActiveTab == TabMarkets, onClick: func(mod *Model) { mod.ActiveTab = TabMarkets }},
+		{label: m.tr("ui.sub.items"), active: m.ActiveTab == TabItems, onClick: func(mod *Model) { mod.ActiveTab = TabItems }},
 	})
 	subBodyH := maxInt(bodyHeight-1, 8)
 	var content string
@@ -43,6 +44,8 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 		content = m.RenderBusinessTab(m.Engine.QueryBusinesses(m.Lang), width, subBodyH, compact)
 	case TabMarkets:
 		content = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, maxInt(subBodyH-3, 8)), width, subBodyH, compact)
+	case TabItems:
+		content = m.RenderItemsTab(m.Engine.QueryItems(m.Lang), width, subBodyH, compact)
 	default:
 		content = m.RenderCareerTab(m.Engine.QueryCharacter(m.Lang), width, subBodyH, compact)
 	}
@@ -76,18 +79,26 @@ func (m *Model) renderSubTabs(y, width int, items []subTabItem) string {
 	return ClampLine(strings.Join(parts, "  "), width)
 }
 
-// RenderMarketsTab renders Markets & Bonds with human-readable prices, 24-month sparklines, and clickable buttons.
+// RenderMarketsTab renders Easy Investing by default (3 guided funds + Auto-Invest toggle)
+// with a one-click [M: Pro Manual] switch to the full 36-index sparkline + sovereign bond terminal.
 func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, compact bool) string {
 	ru := m.Lang == "ru"
 	const topY = 4 // HUD (3) + sub-tab bar (1)
 
+	if !m.ProMarketsMode {
+		return m.renderEasyMarketsTab(mkts, width, bodyHeight, compact, topY, ru)
+	}
+
+	easyBtn := pickLang(ru, "[M: Easy Mode]", "[M: Простой режим]")
 	buyBtn := pickLang(ru, "[B: Buy 1 Share]", "[B: Купить 1]")
 	sellBtn := pickLang(ru, "[S: Sell 1 Share]", "[S: Продать 1]")
 	bondBtn := pickLang(ru, "[O: Buy Bond]", "[O: Облигация]")
-	actionBar := m.Theme.Positive.Render(buyBtn) + "  " + m.Theme.Warning.Render(sellBtn) + "  " + m.Theme.Badge.Render(bondBtn)
-	hint := joinLeftRight(actionBar, m.Theme.Muted.Render(m.tr("ui.markets.hint")), width)
+	hint := ClampLine(m.Theme.Badge.Render(easyBtn)+"  "+m.Theme.Positive.Render(buyBtn)+"  "+m.Theme.Warning.Render(sellBtn)+"  "+m.Theme.Badge.Render(bondBtn), width)
 
 	bx := 0
+	ew := ansi.StringWidth(easyBtn)
+	m.addHit(bx, topY, bx+ew-1, topY, func(mod *Model) tea.Cmd { mod.ProMarketsMode = false; return nil })
+	bx += ew + 2
 	bw := ansi.StringWidth(buyBtn)
 	m.addHit(bx, topY, bx+bw-1, topY, func(mod *Model) tea.Cmd {
 		_, cmd := mod.handleMarketsKey("b")
@@ -242,8 +253,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	lifeBtn := pickLang(ru, "[S: Change Lifestyle]", "[S: Уровень жизни]")
 	gearBtn := pickLang(ru, "[B: Buy Laptop]", "[B: Купить ноутбук]")
 	retBtn := pickLang(ru, "[X: Retire (55+)]", "[X: Пенсия (55+)]")
-	actionBar := m.Theme.Badge.Render(lifeBtn) + "  " + m.Theme.Badge.Render(gearBtn) + "  " + m.Theme.Muted.Render(retBtn)
-	hint := joinLeftRight(actionBar, m.Theme.Muted.Render(m.tr("ui.career.hint")), width)
+	hint := ClampLine(m.Theme.Badge.Render(lifeBtn)+"  "+m.Theme.Badge.Render(gearBtn)+"  "+m.Theme.Muted.Render(retBtn), width)
 
 	ax := 0
 	lw := ansi.StringWidth(lifeBtn)
@@ -391,7 +401,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	} else {
 		bar = m.Theme.Badge.Render(searchBtn) + "  " + m.Theme.Positive.Render(moveBtn)
 	}
-	hint := joinLeftRight(bar, m.Theme.Muted.Render(m.tr("ui.world.hint")), width)
+	hint := ClampLine(bar, width)
 
 	ax := 0
 	sw := ansi.StringWidth(searchBtn)
@@ -503,6 +513,23 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				lines = append(lines, m.Theme.Selected.Render(line))
 			} else {
 				lines = append(lines, m.Theme.Value.Render(line))
+			}
+		}
+		if len(lines)+3 <= innerH {
+			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.world_news"), innerW)))
+			if len(world.WorldChronicle) == 0 {
+				lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No major world headlines yet.", "Крупных мировых новостей пока нет."), innerW)))
+			} else {
+				for _, wn := range world.WorldChronicle {
+					if len(lines) >= innerH {
+						break
+					}
+					dateShort := wn.Date
+					if idx := strings.Index(dateShort, " "); idx > 0 {
+						dateShort = dateShort[:idx]
+					}
+					lines = append(lines, m.Theme.Muted.Render(FitWidth("• "+dateShort+" · "+wn.Text, innerW)))
+				}
 			}
 		}
 		return lines

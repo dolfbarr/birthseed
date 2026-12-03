@@ -14,6 +14,7 @@ type Theme struct {
 	NoColor bool
 
 	Brand      lipgloss.Style
+	CharName   lipgloss.Style
 	TabActive  lipgloss.Style
 	TabIdle    lipgloss.Style
 	Rule       lipgloss.Style
@@ -46,17 +47,19 @@ func NewTheme(ascii, forceColorUnicode bool) Theme {
 		border = lipgloss.ASCIIBorder()
 	}
 
-	accent := lipgloss.AdaptiveColor{Light: "#0B6E75", Dark: "#38BDF8"}
-	brandBg := lipgloss.AdaptiveColor{Light: "#0F172A", Dark: "#0EA5E9"}
-	brandFg := lipgloss.AdaptiveColor{Light: "#F8FAFC", Dark: "#0B1120"}
+	accent := lipgloss.AdaptiveColor{Light: "#0369A1", Dark: "#38BDF8"}
+	brandBg := lipgloss.AdaptiveColor{Light: "#0369A1", Dark: "#0EA5E9"}
+	brandFg := lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#0B1120"}
 	posCol := lipgloss.AdaptiveColor{Light: "#15803D", Dark: "#4ADE80"}
 	negCol := lipgloss.AdaptiveColor{Light: "#B91C1C", Dark: "#F87171"}
 	warnCol := lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#FBBF24"}
-	critBg := lipgloss.AdaptiveColor{Light: "#991B1B", Dark: "#EF4444"}
+	critBg := lipgloss.AdaptiveColor{Light: "#B91C1C", Dark: "#EF4444"}
 	critFg := lipgloss.AdaptiveColor{Light: "#FFFFFF", Dark: "#0B1120"}
+	labelCol := lipgloss.AdaptiveColor{Light: "#475569", Dark: "#94A3B8"}
 	mutedCol := lipgloss.AdaptiveColor{Light: "#64748B", Dark: "#94A3B8"}
+	lockedCol := lipgloss.AdaptiveColor{Light: "#94A3B8", Dark: "#64748B"}
 	borderCol := lipgloss.AdaptiveColor{Light: "#CBD5E1", Dark: "#334155"}
-	selBg := lipgloss.AdaptiveColor{Light: "#E0F2FE", Dark: "#1E293B"}
+	selBg := lipgloss.AdaptiveColor{Light: "#DBEAFE", Dark: "#1E293B"}
 	selFg := lipgloss.AdaptiveColor{Light: "#0F172A", Dark: "#F8FAFC"}
 	textCol := lipgloss.AdaptiveColor{Light: "#0F172A", Dark: "#E2E8F0"}
 
@@ -65,6 +68,7 @@ func NewTheme(ascii, forceColorUnicode bool) Theme {
 			ASCII:      ascii,
 			NoColor:    true,
 			Brand:      lipgloss.NewStyle().Bold(true),
+			CharName:   lipgloss.NewStyle().Bold(true),
 			TabActive:  lipgloss.NewStyle().Bold(true).Underline(true),
 			TabIdle:    lipgloss.NewStyle(),
 			Rule:       lipgloss.NewStyle(),
@@ -89,11 +93,12 @@ func NewTheme(ascii, forceColorUnicode bool) Theme {
 	return Theme{
 		ASCII:      ascii,
 		Brand:      lipgloss.NewStyle().Bold(true).Foreground(brandFg).Background(brandBg).Padding(0, 1),
+		CharName:   lipgloss.NewStyle().Bold(true).Foreground(textCol),
 		TabActive:  lipgloss.NewStyle().Bold(true).Foreground(accent).Underline(true),
-		TabIdle:    lipgloss.NewStyle().Foreground(mutedCol),
+		TabIdle:    lipgloss.NewStyle().Foreground(labelCol),
 		Rule:       lipgloss.NewStyle().Foreground(borderCol),
 		Muted:      lipgloss.NewStyle().Foreground(mutedCol),
-		Label:      lipgloss.NewStyle().Foreground(mutedCol),
+		Label:      lipgloss.NewStyle().Foreground(labelCol),
 		Value:      lipgloss.NewStyle().Foreground(textCol),
 		Positive:   lipgloss.NewStyle().Bold(true).Foreground(posCol),
 		Negative:   lipgloss.NewStyle().Bold(true).Foreground(negCol),
@@ -104,7 +109,7 @@ func NewTheme(ascii, forceColorUnicode bool) Theme {
 		PanelBox:   lipgloss.NewStyle().Border(border).BorderForeground(borderCol).Padding(0, 1),
 		ModalBox:   lipgloss.NewStyle().Border(border).BorderForeground(accent).Padding(1, 2),
 		IntrBox:    lipgloss.NewStyle().Border(border).BorderForeground(negCol).Padding(1, 2),
-		Locked:     lipgloss.NewStyle().Foreground(mutedCol).Faint(true),
+		Locked:     lipgloss.NewStyle().Foreground(lockedCol),
 		Badge:      lipgloss.NewStyle().Bold(true).Foreground(accent),
 		Footer:     lipgloss.NewStyle().Foreground(mutedCol),
 	}
@@ -134,6 +139,34 @@ func ClampLine(s string, width int) string {
 		return ansi.Truncate(s, width, "…")
 	}
 	return s
+}
+
+// WrapText word-wraps s cleanly into lines each at most maxWidth visible terminal cells wide.
+func WrapText(s string, maxWidth int) []string {
+	if maxWidth <= 0 {
+		return nil
+	}
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return []string{""}
+	}
+	words := strings.Fields(s)
+	if len(words) == 0 {
+		return []string{""}
+	}
+	var lines []string
+	cur := words[0]
+	for _, w := range words[1:] {
+		cand := cur + " " + w
+		if ansi.StringWidth(cand) <= maxWidth {
+			cur = cand
+			continue
+		}
+		lines = append(lines, ClampLine(cur, maxWidth))
+		cur = w
+	}
+	lines = append(lines, ClampLine(cur, maxWidth))
+	return lines
 }
 
 // ClampFrame strictly ensures rendered frame has at most height lines and every line <= width cells.
