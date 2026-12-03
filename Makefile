@@ -1,4 +1,4 @@
-.PHONY: all fmt fmt-check vet lint test determinism cover soak bench playthrough shots check clean
+.PHONY: all fmt fmt-check vet lint test determinism cover soak bench playthrough shots ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -64,6 +64,9 @@ shots:
 	else \
 		echo "tools/tuishot not present yet (added in Commit 9)"; \
 	fi
+
+ingest:
+	$(GO) run ./tools/ingest --out worlddata.sqlite --verify
 
 check: lint test determinism cover
 
