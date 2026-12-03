@@ -261,3 +261,31 @@ strings:
     text: "Гособлигации ({{.Country}})"
   modern.property.name:
     text: "Жильё ({{.City}})"
+  modern.business.name:
+    text: "Предприятие: {{.Sector}} ({{.City}})"
+  modern.rival.price_war:
+    text: "Ценовая война (-12% маржи)"
+  modern.rival.talent_poach:
+    text: "Переманивание кадров (+10% ФОТ)"
+  modern.rival.lobby_regulation:
+    text: "Регуляторный лоббизм (+5% сбор)"
+  modern.cause.market_dominance:
+    text: "Доля локального рынка превысила 20%"
+  modern.chron.rival_reaction:
+    text: "Ответ конкурентов для {{.Business}}: {{.Reaction}}"
+  modern.chron.business_started:
+    text: "Основан бизнес: {{.Business}}"
+  modern.chron.business_levers:
+    text: "Обновлены рычаги управления: {{.Business}}"
+  modern.chron.business_debt:
+    text: "Привлечён корпоративный кредит: {{.Business}}"
+  modern.chron.business_exit:
+    text: "Продажа бизнеса {{.Business}} по Equity Value"
+  modern.chron.property_rental:
+    text: "Обновлён статус аренды: {{.Property}}"
+  modern.delta.business:
+    text: "Бизнес"
+  modern.delta.equity_exit:
+    text: "Выручка от продажи"
+  modern.delta.corp_debt:
+    text: "Корпоративный долг"

@@ -261,3 +261,31 @@ strings:
     text: "Sovereign Bond ({{.Country}})"
   modern.property.name:
     text: "Residence ({{.City}})"
+  modern.business.name:
+    text: "{{.Sector}} Venture ({{.City}})"
+  modern.rival.price_war:
+    text: "Price War (-12% margin)"
+  modern.rival.talent_poach:
+    text: "Talent Poaching (+10% payroll)"
+  modern.rival.lobby_regulation:
+    text: "Regulatory Lobbying (+5% fee)"
+  modern.cause.market_dominance:
+    text: "Local market share exceeded 20%"
+  modern.chron.rival_reaction:
+    text: "Rival counter-move vs {{.Business}}: {{.Reaction}}"
+  modern.chron.business_started:
+    text: "Founded business: {{.Business}}"
+  modern.chron.business_levers:
+    text: "Updated operating levers: {{.Business}}"
+  modern.chron.business_debt:
+    text: "Drew corporate credit line: {{.Business}}"
+  modern.chron.business_exit:
+    text: "Exited business {{.Business}} at equity value"
+  modern.chron.property_rental:
+    text: "Updated property occupancy: {{.Property}}"
+  modern.delta.business:
+    text: "Business"
+  modern.delta.equity_exit:
+    text: "Equity Exit Proceeds"
+  modern.delta.corp_debt:
+    text: "Corporate Debt"

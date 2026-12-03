@@ -74,16 +74,25 @@ type MarketComponent struct {
 
 // FirmComponent stores state for autonomous AI firms and player-owned companies.
 type FirmComponent struct {
-	CityID         kernel.EntityID   `json:"city_id"`
-	SectorID       string            `json:"sector_id"`
-	Currency       kernel.ResourceID `json:"currency"`
-	Headcount      int               `json:"headcount"`
-	DistressStreak int               `json:"distress_streak"`
-	MonthlyRevenue kernel.Amount     `json:"monthly_revenue"`
-	MonthlyPayroll kernel.Amount     `json:"monthly_payroll"`
-	TrailingEBITDA []kernel.Amount   `json:"trailing_ebitda,omitempty"` // up to 24 ticks
-	PlayerOwned    bool              `json:"player_owned,omitempty"`
-	HasGM          bool              `json:"has_gm,omitempty"`
+	CityID             kernel.EntityID   `json:"city_id"`
+	SectorID           string            `json:"sector_id"`
+	Currency           kernel.ResourceID `json:"currency"`
+	Headcount          int               `json:"headcount"`
+	DistressStreak     int               `json:"distress_streak"`
+	MonthlyRevenue     kernel.Amount     `json:"monthly_revenue"`
+	MonthlyPayroll     kernel.Amount     `json:"monthly_payroll"`
+	TrailingEBITDA     []kernel.Amount   `json:"trailing_ebitda,omitempty"` // up to 24 ticks
+	PlayerOwned        bool              `json:"player_owned,omitempty"`
+	HasGM              bool              `json:"has_gm,omitempty"`
+	SeedCapital        kernel.Amount     `json:"seed_capital,omitempty"`
+	PricingLever       float64           `json:"pricing_lever,omitempty"`   // -0.20..+0.25
+	MarketingLever     float64           `json:"marketing_lever,omitempty"` // 0.00..0.30
+	ReinvestLever      float64           `json:"reinvest_lever,omitempty"`  // 0.00..0.50
+	Productivity       float64           `json:"productivity,omitempty"`    // starts 1.0, up to 2.5
+	DebtPrincipal      kernel.Amount     `json:"debt_principal,omitempty"`
+	MarketShare        float64           `json:"market_share,omitempty"` // 0.0..0.85
+	RivalReaction      string            `json:"rival_reaction,omitempty"`
+	RivalReactionUntil kernel.Tick       `json:"rival_reaction_until,omitempty"`
 }
 
 // PersonComponent stores lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.

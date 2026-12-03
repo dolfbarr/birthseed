@@ -1,0 +1,111 @@
+package sim_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+)
+
+func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(909, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomSandbox,
+		CountryISO3:         "USA",
+		CityDefID:           "modern:city:austin",
+		StartingCashUSD:     80_000_000, // $800,000
+		StartingEducation:   80,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	var austinID kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		if ws.Entities.Get(cid).DefID == "modern:city:austin" {
+			austinID = cid
+			break
+		}
+	}
+
+	// 1. Start a tech business in Austin.
+	mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+		CityID: austinID, SectorID: "tech", SeedCapital: 10_000_000,
+	})
+	bizIDs := ws.Entities.ByKind(kernel.KindBusiness)
+	if len(bizIDs) != 1 {
+		t.Fatalf("expected 1 owned business, got %d", len(bizIDs))
+	}
+	bizID := bizIDs[0]
+
+	// 2. Configure 4 levers + GM delegation cleanly.
+	mustApply(t, eng, sim.CmdSetBusinessLevers, sim.SetBusinessLeversPayload{
+		BusinessID: bizID, Headcount: 12, PricingLever: 0.05, MarketingLever: 0.20, ReinvestLever: 0.30, HasGM: true,
+	})
+
+	// 3. Debt covenant test: excessive debt rejected; compliant debt succeeds.
+	rawTooMuch, _ := sim.MarshalPayload(sim.TakeBusinessDebtPayload{BusinessID: bizID, Amount: 500_000_000})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeBusinessDebt, Payload: rawTooMuch}); err == nil {
+		t.Fatal("expected corporate debt covenant rejection")
+	}
+	mustApply(t, eng, sim.CmdTakeBusinessDebt, sim.TakeBusinessDebtPayload{BusinessID: bizID, Amount: 2_000_000})
+
+	// Run 12 ticks so TrailingEBITDA builds up and business equity value is included in NetWorthUSD.
+	for i := 0; i < 12; i++ {
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("business step %d: %v", i, err)
+		}
+	}
+	if eng.NetWorthUSD(ws.ActiveActorID) <= 0 {
+		t.Fatal("expected positive NetWorthUSD including owned business")
+	}
+
+	// 4. Exit business at Equity Value (strict SFC conservation!).
+	mustApply(t, eng, sim.CmdExitBusiness, sim.ExitBusinessPayload{BusinessID: bizID})
+	if ws.Entities.Get(bizID).Alive {
+		t.Fatal("expected exited business marked not alive")
+	}
+
+	// 5. Rental property 12-tick Occupancy Lock test.
+	// Hire first so DTI passes mortgage underwriting, then take mortgage with IsPrimary=true (sets 12-tick lock!).
+	for i := 0; i < 10; i++ {
+		rawJob, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer", TargetCityID: austinID, RemoteTier: modern.RemoteOnsite})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawJob})
+		car, _, _ := kernel.GetComponent[modern.CareerComponent](ws.Entities.Get(ws.ActiveActorID), eng.Components, modern.CompCareer)
+		if car.EmployerID != 0 {
+			break
+		}
+	}
+	mustApply(t, eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
+		CityID: austinID, PurchasePrice: 12_000_000, DownPayment: 4_000_000, IsPrimary: true,
+	})
+	propID := ws.Entities.ByKind(kernel.KindProperty)[0]
+
+	// Attempting to flip IsPrimary -> false immediately MUST fail due to 12-tick occupancy lock!
+	rawFlip, _ := sim.MarshalPayload(sim.TogglePropertyRentalPayload{PropertyID: propID, IsPrimary: false, ManagedByAgency: true})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTogglePropertyRental, Payload: rawFlip}); err == nil {
+		t.Fatal("expected 12-tick occupancy lock to reject immediate rental toggle")
+	}
+
+	// Advance 12 ticks -> occupancy lock expires -> toggling to investment rental succeeds!
+	for i := 0; i < 12; i++ {
+		for len(ws.PendingInterrupts) > 0 {
+			intr := ws.PendingInterrupts[0]
+			rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+		}
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("lock wait step %d: %v", i, err)
+		}
+	}
+	mustApply(t, eng, sim.CmdTogglePropertyRental, sim.TogglePropertyRentalPayload{
+		PropertyID: propID, IsPrimary: false, ManagedByAgency: true,
+	})
+
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation failed: %v", err)
+	}
+}

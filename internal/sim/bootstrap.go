@@ -10,6 +10,7 @@ import (
 	"worldline/internal/statsdb"
 	"worldline/internal/systems/accounting"
 	"worldline/internal/systems/agents"
+	"worldline/internal/systems/business"
 	"worldline/internal/systems/career"
 	"worldline/internal/systems/events"
 	"worldline/internal/systems/household"
@@ -305,6 +306,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	agentSys.Subscribe(eng.Bus)
 	careerSys := career.New()
 	careerSys.Subscribe(eng.Bus)
+	bizSys := business.New(capPool.ID)
+	bizSys.Subscribe(eng.Bus)
 	householdSys := household.New()
 	householdSys.Subscribe(eng.Bus)
 	oppSys := opportunities.New()
@@ -316,6 +319,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(marketSys)
 	eng.RegisterSystem(agentSys)
 	eng.RegisterSystem(careerSys)
+	eng.RegisterSystem(bizSys)
 	eng.RegisterSystem(householdSys)
 	eng.RegisterSystem(oppSys)
 	eng.RegisterSystem(eventSys)
@@ -323,6 +327,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 
 	// 7. Register all modern two-phase player commands.
 	eng.registerModernCommands()
+	eng.registerBusinessCommands()
 
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		return nil, fmt.Errorf("post-bootstrap conservation check: %w", err)
@@ -574,6 +579,15 @@ func (e *Engine) NetWorthUSD(actorID kernel.EntityID) kernel.Amount {
 			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](target, e.Components, modern.CompProperty); ok && prop.CurrentValue > 0 {
 				if s, err := kernel.SafeAdd(total, toUSD(prop.CurrentValue, prop.Currency)); err == nil {
 					total = s
+				}
+			}
+		case kernel.KindBusiness:
+			if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](target, e.Components, modern.CompFirm); ok {
+				eq := business.ComputeEquityValue(fc, ws.Ledger.Balance(target.ID, fc.Currency))
+				if eq > 0 {
+					if s, err := kernel.SafeAdd(total, toUSD(eq, fc.Currency)); err == nil {
+						total = s
+					}
 				}
 			}
 		default:

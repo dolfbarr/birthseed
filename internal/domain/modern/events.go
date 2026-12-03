@@ -12,6 +12,7 @@ const (
 	EventEntityBankrupt        = "modern:entity_bankrupt"
 	EventJobLost               = "modern:job_lost"
 	EventTaxAudit              = "modern:tax_audit"
+	EventRivalReaction         = "modern:rival_reaction"
 )
 
 type PolicyRateChangedPayload struct {
@@ -62,4 +63,11 @@ type TaxAuditPayload struct {
 	CountryID  kernel.EntityID   `json:"country_id"`
 	Currency   kernel.ResourceID `json:"currency"`
 	PenaltyAmt kernel.Amount     `json:"penalty_amt"`
+}
+
+type RivalReactionPayload struct {
+	BusinessID kernel.EntityID `json:"business_id"`
+	CityID     kernel.EntityID `json:"city_id"`
+	SectorID   string          `json:"sector_id"`
+	Reaction   string          `json:"reaction"` // "price_war", "talent_poach", "lobby_regulation"
 }
