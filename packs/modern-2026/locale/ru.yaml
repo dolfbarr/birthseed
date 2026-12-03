@@ -385,3 +385,39 @@ strings:
     text: "Здоровье"
   modern.mod.biotech_longevity:
     text: "Терапия биотех-долголетия"
+  modern.legal.clean:
+    text: "Чист"
+  modern.legal.under_audit:
+    text: "Налоговая проверка"
+  modern.legal.indicted:
+    text: "Под следствием"
+  modern.legal.incarcerated:
+    text: "В заключении"
+  modern.story.tax_enforcement.title:
+    text: "Слушание по налоговому комплаенсу"
+  modern.story.tax_enforcement.body:
+    text: "Регулятор выявил повышенный риск по офшорным и налоговым операциям. Урегулируйте штраф досудебно или оспорьте обвинение в суде."
+  modern.story.tax_enforcement.choice_settle:
+    text: "Уплатить штраф и закрыть дело"
+  modern.story.tax_enforcement.choice_contest:
+    text: "Оспорить в суде (риск срока 12 мес.)"
+  modern.chron.offshore_deposit:
+    text: "Перевод капитала в офшорную юрисдикцию ({{.Jur}})"
+  modern.chron.offshore_repatriate:
+    text: "Репатриация капитала из офшора ({{.Jur}})"
+  modern.chron.legal_defense:
+    text: "Нанята юридическая защита уровня T{{.Tier}}"
+  modern.chron.tax_settled:
+    text: "Штраф по комплаенсу уплачен, обвинения сняты"
+  modern.chron.trial_acquitted:
+    text: "Оправдательный приговор суда — дело прекращено"
+  modern.chron.incarcerated:
+    text: "Обвинительный приговор суда — заключение на {{.Months}} мес."
+  modern.chron.released_prison:
+    text: "Срок заключения завершён, правовой статус восстановлен"
+  modern.delta.offshore:
+    text: "Офшорный счёт"
+  modern.delta.compliance_risk:
+    text: "Риск комплаенса"
+  modern.delta.legal_defense:
+    text: "Юридическая защита"

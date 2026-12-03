@@ -1,0 +1,110 @@
+package legal_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/systems/legal"
+)
+
+func TestLegalComplianceRiskIndictmentAndIncarcerationRelease(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	if err := modern.RegisterAll(reg); err != nil {
+		t.Fatalf("RegisterAll: %v", err)
+	}
+
+	cal := kernel.CalendarDef{StartYear: 2026, TicksPerYear: 12}
+	res := []kernel.ResourceDef{{ID: kernel.ReserveCurrency, Name: "USD", Symbol: "$", Kind: "currency", BaseFX: 1.0}}
+	ws := kernel.NewWorldState(1901, cal, res, 1, 2, 3)
+	ws.Entities.Add(kernel.Entity{ID: 1, Kind: kernel.KindPool, Alive: true})
+	ws.Entities.Add(kernel.Entity{ID: 2, Kind: kernel.KindPool, Alive: true})
+	ws.Entities.Add(kernel.Entity{ID: 3, Kind: kernel.KindPool, Alive: true})
+
+	cEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, DefID: "modern:country:usa", Alive: true})
+	_ = kernel.SetComponent(cEnt, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3:           "USA",
+		Currency:       kernel.ReserveCurrency,
+		LobbyInfluence: 0.40,
+	})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, DefID: "modern:firm:1", Alive: true})
+
+	actor := ws.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindPerson,
+		DefID:     "modern:person:player",
+		Alive:     true,
+		BaseStats: map[kernel.StatID]float64{"core:stat:stress": 20, "core:stat:reputation": 40},
+	})
+	ws.ActiveActorID = actor.ID
+	_ = ws.Ledger.Mint(0, actor.ID, kernel.ReserveCurrency, 300_000_000, "test:seed") // $3M
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		ResidenceCountryID: cEnt.ID,
+		OffshoreBalanceUSD: 100_000_000, // $1M offshore -> high visibility
+		ComplianceRisk:     55.0,
+		LegalStatus:        modern.LegalStatusClean,
+	})
+
+	sys := legal.New()
+	if sys.Name() != "modern:legal" || sys.Phase() != kernel.PhaseEvents {
+		t.Fatalf("unexpected metadata: %s %v", sys.Name(), sys.Phase())
+	}
+	if odds := legal.ComputeTrialAcquittalOdds(2, 50); odds < 0.85 || odds > 0.90 {
+		t.Fatalf("expected high elite-defense acquittal odds, got %.2f", odds)
+	}
+
+	bus := kernel.NewEventBus()
+	for tick := kernel.Tick(1); tick <= 6; tick++ {
+		ws.Clock.Tick = tick
+		ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("Tick %d: %v", tick, err)
+		}
+	}
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != legal.StoryletTaxEnforcement {
+		t.Fatalf("expected 1 tax_enforcement_hearing interrupt, got %+v", ws.PendingInterrupts)
+	}
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pc.LegalStatus != modern.LegalStatusIndicted || pc.FineOwedUSD <= 0 {
+		t.Fatalf("expected indicted status with positive fine, got %+v", pc)
+	}
+
+	// Simulate incarceration arc: verify employment is suspended and actor is released on IncarceratedUntilTick.
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: firm.ID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{EmployerID: firm.ID, MonthlySalary: 500_000})
+	pc.LegalStatus = modern.LegalStatusIncarcerated
+	pc.IncarceratedUntilTick = ws.Clock.Tick + 3
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pc)
+
+	for i := 0; i < 3; i++ {
+		ws.Clock.Tick++
+		ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("incarceration tick %d: %v", i, err)
+		}
+		if i == 0 {
+			if len(ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy)) != 0 {
+				t.Fatal("expected employment suspended during incarceration")
+			}
+		}
+	}
+	after, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if after.LegalStatus != modern.LegalStatusClean || after.IncarceratedUntilTick != 0 {
+		t.Fatalf("expected clean release on target tick, got %+v", after)
+	}
+
+	// Verify clean decay clears under_audit when offshore=0 and liquid<$2M.
+	_ = ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, cEnt.ID, kernel.ReserveCurrency, 295_000_000, "test:drain", false)
+	after.OffshoreBalanceUSD = 0
+	after.ComplianceRisk = 25.5
+	after.LegalStatus = modern.LegalStatusUnderAudit
+	after.LegalDefenseTier = 1
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, after)
+	ws.Clock.Tick++
+	_ = sys.Tick(&kernel.TickContext{State: ws, Bus: bus, Components: reg})
+	decayed, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if decayed.LegalStatus != modern.LegalStatusClean {
+		t.Fatalf("expected audit status cleared on low risk decay, got %+v", decayed)
+	}
+}

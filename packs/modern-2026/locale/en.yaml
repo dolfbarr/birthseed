@@ -385,3 +385,39 @@ strings:
     text: "Health"
   modern.mod.biotech_longevity:
     text: "Biotech Longevity Therapy"
+  modern.legal.clean:
+    text: "Clean"
+  modern.legal.under_audit:
+    text: "Under Audit"
+  modern.legal.indicted:
+    text: "Indicted"
+  modern.legal.incarcerated:
+    text: "Incarcerated"
+  modern.story.tax_enforcement.title:
+    text: "Tax & Compliance Enforcement Hearing"
+  modern.story.tax_enforcement.body:
+    text: "Regulators flagged elevated offshore and wealth compliance exposure. Choose whether to settle the assessed penalty or contest the indictment at trial."
+  modern.story.tax_enforcement.choice_settle:
+    text: "Settle fine and clear indictment"
+  modern.story.tax_enforcement.choice_contest:
+    text: "Contest charges in court (risk 12m sentence)"
+  modern.chron.offshore_deposit:
+    text: "Transferred capital to offshore custody ({{.Jur}})"
+  modern.chron.offshore_repatriate:
+    text: "Repatriated capital from offshore custody ({{.Jur}})"
+  modern.chron.legal_defense:
+    text: "Retained Tier {{.Tier}} legal & compliance defense counsel"
+  modern.chron.tax_settled:
+    text: "Settled compliance enforcement penalty and cleared indictment"
+  modern.chron.trial_acquitted:
+    text: "Acquitted at compliance trial — charges dismissed"
+  modern.chron.incarcerated:
+    text: "Convicted at compliance trial — sentenced to {{.Months}} months custody"
+  modern.chron.released_prison:
+    text: "Completed custody sentence and restored clean legal standing"
+  modern.delta.offshore:
+    text: "Offshore Custody"
+  modern.delta.compliance_risk:
+    text: "Compliance Risk"
+  modern.delta.legal_defense:
+    text: "Legal Defense"

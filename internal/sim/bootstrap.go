@@ -14,6 +14,7 @@ import (
 	"worldline/internal/systems/career"
 	"worldline/internal/systems/events"
 	"worldline/internal/systems/household"
+	"worldline/internal/systems/legal"
 	"worldline/internal/systems/macro"
 	"worldline/internal/systems/markets"
 	"worldline/internal/systems/opportunities"
@@ -332,6 +333,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(householdSys)
 	eng.RegisterSystem(oppSys)
 	eng.RegisterSystem(eventSys)
+	eng.RegisterSystem(legal.New())
 	eng.RegisterSystem(acctSys)
 
 	// 7. Register all modern two-phase player commands and initialize 180-country / 1,080-city SimLOD cohort pool.
@@ -341,6 +343,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerSimLODCommands()
 	eng.registerPoliticsCommands()
 	eng.registerTechWaveCommands()
+	eng.registerLegalCommands()
 	if err := eng.InitSimLODDefault(); err != nil {
 		return nil, fmt.Errorf("init simlod cohort pool: %w", err)
 	}
@@ -668,6 +671,13 @@ func (e *Engine) NetWorthUSD(actorID kernel.EntityID) kernel.Amount {
 	}
 
 	var total kernel.Amount
+	if actor := ws.Entities.Get(actorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok && pc.OffshoreBalanceUSD > 0 {
+			if s, err := kernel.SafeAdd(total, pc.OffshoreBalanceUSD); err == nil {
+				total = s
+			}
+		}
+	}
 	for _, ccy := range ccys {
 		if bal := ws.Ledger.Balance(actorID, ccy); bal != 0 {
 			if s, err := kernel.SafeAdd(total, toUSD(bal, ccy)); err == nil {

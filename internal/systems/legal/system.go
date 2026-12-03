@@ -1,0 +1,212 @@
+package legal
+
+import (
+	"fmt"
+	"math"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+// Interrupt storylet and choice identifiers for tax/compliance enforcement hearings.
+const (
+	StoryletTaxEnforcement = "tax_enforcement_hearing"
+	ChoiceSettleFine       = "settle_fine"
+	ChoiceContestTrial     = "contest_trial"
+)
+
+const (
+	statStress     kernel.StatID = "core:stat:stress"
+	statReputation kernel.StatID = "core:stat:reputation"
+
+	highWealthThresholdUSD kernel.Amount = 200_000_000 // $2M real USD
+	offshoreWatchUSD       kernel.Amount = 5_000_000   // $50K offshore visibility threshold
+	minEnforcementFineUSD  kernel.Amount = 1_500_000   // $15K minimum settlement
+)
+
+// System tracks wealth compliance visibility, offshore exposure, tax enforcement hearings,
+// and playable incarceration arcs with clean release transitions.
+type System struct{}
+
+// New constructs the stateless legal & compliance system.
+func New() *System { return &System{} }
+
+func (*System) Name() string        { return "modern:legal" }
+func (*System) Phase() kernel.Phase { return kernel.PhaseEvents }
+
+func (*System) Tick(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !ok {
+			continue
+		}
+		changed := false
+
+		// 1. Progress active incarceration arc for any incarcerated person.
+		if pc.LegalStatus == modern.LegalStatusIncarcerated {
+			changed = true
+			if ws.Clock.Tick >= pc.IncarceratedUntilTick {
+				pc.LegalStatus = modern.LegalStatusClean
+				pc.IncarceratedUntilTick = 0
+				pc.FineOwedUSD = 0
+				pc.ComplianceRisk = clamp(pc.ComplianceRisk*0.35, 0, 30)
+				if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.released_prison", nil), nil)
+				}
+			} else {
+				// Suspend active employment while in custody; passive contracts & holdings keep ticking safely.
+				if edges := ws.Graph.Outgoing(ent.ID, kernel.RelEmployedBy); len(edges) > 0 {
+					for _, e := range edges {
+						ws.Graph.Remove(e.ID)
+					}
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, modern.CareerComponent{})
+				}
+				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.5, 0, 100)
+				ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]-0.5, -100, 100)
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+				return err
+			}
+			continue
+		}
+
+		// 2. Focus-only compliance risk accumulation and enforcement escalation for ActiveActorID.
+		if ent.ID != ws.ActiveActorID {
+			continue
+		}
+		status := pc.LegalStatus
+		if status == "" {
+			status = modern.LegalStatusClean
+		}
+		if status != modern.LegalStatusClean && status != modern.LegalStatusUnderAudit {
+			continue
+		}
+
+		liquidUSD := estimateLiquidUSD(ws, ent.ID)
+		var lobbyInfluence float64
+		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+			if cc, hasC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasC {
+				lobbyInfluence = cc.LobbyInfluence
+			}
+		}
+
+		var delta float64
+		if pc.OffshoreBalanceUSD >= offshoreWatchUSD {
+			delta += 1.2 + clamp(float64(pc.OffshoreBalanceUSD)/50_000_000.0, 0, 4.0)
+		}
+		if liquidUSD >= highWealthThresholdUSD {
+			delta += 0.45
+		}
+		if lobbyInfluence >= 0.25 {
+			delta += 0.35
+		}
+		if pc.LegalDefenseTier > 0 {
+			delta -= 0.55 * float64(pc.LegalDefenseTier)
+		}
+		if pc.OffshoreBalanceUSD < offshoreWatchUSD && liquidUSD < highWealthThresholdUSD {
+			delta -= 0.85
+		}
+
+		nextRisk := clamp(pc.ComplianceRisk+delta, 0, 100)
+		if math.Abs(nextRisk-pc.ComplianceRisk) > 1e-6 {
+			pc.ComplianceRisk = nextRisk
+			changed = true
+		}
+
+		if pc.ComplianceRisk >= 35.0 && status == modern.LegalStatusClean {
+			pc.LegalStatus = modern.LegalStatusUnderAudit
+			changed = true
+		} else if pc.ComplianceRisk < 25.0 && status == modern.LegalStatusUnderAudit {
+			pc.LegalStatus = modern.LegalStatusClean
+			changed = true
+		}
+
+		if pc.ComplianceRisk >= 65.0 && ws.StoryletCooldowns[StoryletTaxEnforcement] <= ws.Clock.Tick && !hasPendingEnforcement(ws) {
+			fineUSD := computeEnforcementFineUSD(liquidUSD, pc.OffshoreBalanceUSD)
+			pc.LegalStatus = modern.LegalStatusIndicted
+			pc.FineOwedUSD = fineUSD
+			ws.StoryletCooldowns[StoryletTaxEnforcement] = ws.Clock.Tick + 24
+			ws.EnqueueInterrupt(kernel.PendingInterrupt{
+				ID:         fmt.Sprintf("intr_%s_%d", StoryletTaxEnforcement, ws.Clock.Tick),
+				StoryletID: StoryletTaxEnforcement,
+				Tick:       ws.Clock.Tick,
+				PhaseOrder: int(kernel.PhaseEvents),
+				EventSeq:   ws.NextEventSeq(),
+				Title:      kernel.NewTextRef("modern.story.tax_enforcement.title", nil),
+				Body:       kernel.NewTextRef("modern.story.tax_enforcement.body", nil),
+				Choices: []kernel.InterruptChoice{
+					{ID: ChoiceSettleFine, Label: kernel.NewTextRef("modern.story.tax_enforcement.choice_settle", nil)},
+					{ID: ChoiceContestTrial, Label: kernel.NewTextRef("modern.story.tax_enforcement.choice_contest", nil)},
+				},
+			})
+			changed = true
+		}
+
+		if changed {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// ComputeTrialAcquittalOdds returns the deterministic acquittal probability for Contest Trial.
+func ComputeTrialAcquittalOdds(defenseTier int, reputation float64) float64 {
+	odds := 0.35 + 0.22*float64(defenseTier) + clamp(reputation*0.002, -0.10, 0.15)
+	return clamp(odds, 0.10, 0.90)
+}
+
+func computeEnforcementFineUSD(liquidUSD, offshoreUSD kernel.Amount) kernel.Amount {
+	offPortion, _ := kernel.MulDiv(offshoreUSD, 12, 100)
+	liqPortion, _ := kernel.MulDiv(liquidUSD, 15, 1000)
+	fine := offPortion + liqPortion
+	if fine < minEnforcementFineUSD {
+		fine = minEnforcementFineUSD
+	}
+	capAmt, _ := kernel.MulDiv(liquidUSD+offshoreUSD, 35, 100)
+	if capAmt > minEnforcementFineUSD && fine > capAmt {
+		fine = capAmt
+	}
+	return fine
+}
+
+func estimateLiquidUSD(ws *kernel.WorldState, actorID kernel.EntityID) kernel.Amount {
+	var total kernel.Amount
+	for ccy, fx := range ws.Ledger.FXRates {
+		if fx <= 0 {
+			continue
+		}
+		if bal := ws.Ledger.Balance(actorID, ccy); bal > 0 {
+			total += kernel.Amount(math.Round(float64(bal) / fx))
+		}
+	}
+	return total
+}
+
+func hasPendingEnforcement(ws *kernel.WorldState) bool {
+	for _, intr := range ws.PendingInterrupts {
+		if intr.StoryletID == StoryletTaxEnforcement {
+			return true
+		}
+	}
+	return false
+}
+
+func clamp(v, lo, hi float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

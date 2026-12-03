@@ -9,6 +9,7 @@ import (
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
 	"worldline/internal/statsdb"
+	"worldline/internal/systems/legal"
 )
 
 // Modern domain two-phase command names.
@@ -44,6 +45,10 @@ func (e *Engine) registerModernCommands() {
 }
 
 func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choiceID string) {
+	if storyletID == legal.StoryletTaxEnforcement {
+		e.resolveTaxEnforcementChoice(ctx, choiceID)
+		return
+	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
 		return
@@ -868,6 +873,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
+	}
 	targetCityID := p.TargetCityID
 	if targetCityID == 0 {
 		targetCityID = pc.ResidenceCityID
@@ -1087,6 +1095,9 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	actor, pc, _, fromCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot relocate while incarcerated", ErrInvalidCommand)
 	}
 	if p.TargetCityID == pc.ResidenceCityID {
 		return ActionPlan{}, fmt.Errorf("%w: already residing in city %d", ErrInvalidCommand, p.TargetCityID)
@@ -1484,6 +1495,9 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot take mortgage while incarcerated", ErrInvalidCommand)
 	}
 	if state.Clock.Tick < pc.MortgageLockUntilTick || state.Clock.Tick < pc.BankruptUntilTick {
 		return ActionPlan{}, fmt.Errorf("%w: mortgage locked due to prior foreclosure or bankruptcy", ErrInvalidCommand)

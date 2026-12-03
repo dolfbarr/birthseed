@@ -29,6 +29,14 @@ const (
 	CoalitionStateCap  = "state_capitalist"
 )
 
+// Legal & compliance status values for PersonComponent.LegalStatus.
+const (
+	LegalStatusClean        = "clean"
+	LegalStatusUnderAudit   = "under_audit"
+	LegalStatusIndicted     = "indicted"
+	LegalStatusIncarcerated = "incarcerated"
+)
+
 // CountryComponent stores macro-level and political parameters for a KindCountry entity.
 type CountryComponent struct {
 	ISO3               string            `json:"iso3"`
@@ -134,6 +142,13 @@ type PersonComponent struct {
 	IsPeer                bool            `json:"is_peer,omitempty"`
 	LastMilestoneAge      int             `json:"last_milestone_age,omitempty"`
 	BioAgeOffsetYears     float64         `json:"bio_age_offset_years,omitempty"`
+	ComplianceRisk        float64         `json:"compliance_risk,omitempty"` // 0..100
+	OffshoreBalanceUSD    kernel.Amount   `json:"offshore_balance_usd,omitempty"`
+	OffshoreJurisdiction  string          `json:"offshore_jurisdiction,omitempty"` // "CHE", "SGP", "CYM"
+	LegalStatus           string          `json:"legal_status,omitempty"`          // clean, under_audit, indicted, incarcerated
+	IncarceratedUntilTick kernel.Tick     `json:"incarcerated_until_tick,omitempty"`
+	FineOwedUSD           kernel.Amount   `json:"fine_owed_usd,omitempty"`
+	LegalDefenseTier      int             `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
 	Traits                []string        `json:"traits,omitempty"`
 }
 

@@ -11,30 +11,35 @@ import (
 
 // HUDView is the compact top-bar projection consumed by TUI/Web/Godot clients.
 type HUDView struct {
-	Date               string
-	Tick               kernel.Tick
-	AgeYears           int
-	CityName           string
-	CountryISO3        string
-	CountryName        string
-	Cadence            string
-	FocusKey           string
-	FocusText          string
-	Health             float64
-	Stress             float64
-	BandwidthUsed      int
-	BandwidthCap       int
-	ChronicBurnout     bool
-	Bankrupt           bool
-	Alive              bool
-	CashLocal          kernel.Amount
-	CashSymbol         string
-	CashCurrency       kernel.ResourceID
-	NetWorthUSD        kernel.Amount
-	MonthlyDebtUSD     kernel.Amount
-	PendingInterrupts  int
-	ActiveTimelineName string
-	Mode               string
+	Date                  string
+	Tick                  kernel.Tick
+	AgeYears              int
+	CityName              string
+	CountryISO3           string
+	CountryName           string
+	Cadence               string
+	FocusKey              string
+	FocusText             string
+	Health                float64
+	Stress                float64
+	BandwidthUsed         int
+	BandwidthCap          int
+	ChronicBurnout        bool
+	Bankrupt              bool
+	Alive                 bool
+	CashLocal             kernel.Amount
+	CashSymbol            string
+	CashCurrency          kernel.ResourceID
+	NetWorthUSD           kernel.Amount
+	MonthlyDebtUSD        kernel.Amount
+	PendingInterrupts     int
+	ActiveTimelineName    string
+	Mode                  string
+	LegalStatus           string
+	ComplianceRisk        float64
+	OffshoreBalanceUSD    kernel.Amount
+	IncarceratedUntilTick kernel.Tick
+	BioAgeOffsetYears     float64
 }
 
 // OpportunityRow is one rendered desk opportunity card.
@@ -136,22 +141,30 @@ type OwnedItemRow struct {
 
 // CharacterView projects Tab 3 (Character & Career).
 type CharacterView struct {
-	Education           float64
-	Reputation          float64
-	CreditScore         float64
-	LifestyleTier       string
-	LifestyleText       string
-	ResidencyMonths     int
-	TaxResidencyCountry string
-	BankruptUntilTick   kernel.Tick
-	Employed            bool
-	EmployerName        string
-	RoleName            string
-	RemoteTierText      string
-	SalaryText          string
-	TenureMonths        int
-	Careers             []CareerOptionRow
-	OwnedItems          []OwnedItemRow
+	Education             float64
+	Reputation            float64
+	CreditScore           float64
+	LifestyleTier         string
+	LifestyleText         string
+	ResidencyMonths       int
+	TaxResidencyCountry   string
+	BankruptUntilTick     kernel.Tick
+	LegalStatus           string
+	LegalStatusText       string
+	ComplianceRisk        float64
+	OffshoreBalanceUSD    kernel.Amount
+	OffshoreJurisdiction  string
+	LegalDefenseTier      int
+	IncarceratedUntilTick kernel.Tick
+	BioAgeOffsetYears     float64
+	Employed              bool
+	EmployerName          string
+	RoleName              string
+	RemoteTierText        string
+	SalaryText            string
+	TenureMonths          int
+	Careers               []CareerOptionRow
+	OwnedItems            []OwnedItemRow
 }
 
 // CountryRow projects one macro economy row for Tab 6 (World).
@@ -438,6 +451,14 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		v.ChronicBurnout = pc.ChronicBurnout
 		v.Bankrupt = ws.Clock.Tick < pc.BankruptUntilTick
 		v.Mode = pc.Mode
+		v.LegalStatus = pc.LegalStatus
+		if v.LegalStatus == "" {
+			v.LegalStatus = modern.LegalStatusClean
+		}
+		v.ComplianceRisk = pc.ComplianceRisk
+		v.OffshoreBalanceUSD = pc.OffshoreBalanceUSD
+		v.IncarceratedUntilTick = pc.IncarceratedUntilTick
+		v.BioAgeOffsetYears = pc.BioAgeOffsetYears
 
 		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
 			v.CityName = e.RenderTextRef(lang, cityEnt.NameRef)
@@ -666,6 +687,18 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.LifestyleText = e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+pc.LifestyleTier, nil))
 			v.ResidencyMonths = pc.ResidencyMonths
 			v.BankruptUntilTick = pc.BankruptUntilTick
+			legalStatus := pc.LegalStatus
+			if legalStatus == "" {
+				legalStatus = modern.LegalStatusClean
+			}
+			v.LegalStatus = legalStatus
+			v.LegalStatusText = e.RenderTextRef(lang, kernel.NewTextRef("modern.legal."+legalStatus, nil))
+			v.ComplianceRisk = pc.ComplianceRisk
+			v.OffshoreBalanceUSD = pc.OffshoreBalanceUSD
+			v.OffshoreJurisdiction = pc.OffshoreJurisdiction
+			v.LegalDefenseTier = pc.LegalDefenseTier
+			v.IncarceratedUntilTick = pc.IncarceratedUntilTick
+			v.BioAgeOffsetYears = pc.BioAgeOffsetYears
 			if taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
 				v.TaxResidencyCountry = e.RenderTextRef(lang, taxEnt.NameRef)
 			}
