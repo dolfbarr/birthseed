@@ -1,7 +1,7 @@
 # Worldline Multi-Version Product Roadmap (`v0.4` – `v0.8`)
 
 - **Status:** Active Master Plan (focused exclusively on modern-world simulation depth & TUI craft; multi-client Web/Godot, historical, and Sci-Fi packs are explicitly out of scope for now)
-- **Baseline:** `v0.3` complete on `main` (deterministic 128-bit SFC kernel, 186-country/1,080-city SimLOD, Age 0–Succession lifecycle, Decision Queue, Easy/Pro Investing, `My Stuff & Shop`, mouse-enabled bilingual TUI, `make balance`, `make build-all`).
+- **Baseline:** `v0.4` complete on `main` (deterministic 128-bit SFC kernel, 186-country/1,080-city SimLOD + `worlddata.sqlite` v2, Age 0–Succession + Cause of Death, Visual Guidelines & Nerd Font icons, run debug logs, post-redenomination scaling, BLS/OECD tapered raises & UNESCO education calibration).
 - **Design Principle:** Zero kernel rewrites. Every milestone preserves 100% bit-exact determinism (`TestDeterminism -count=5`), SFC ledger conservation (`VerifyConservation()`), bilingual `en`/`ru` `packcheck` parity, and per-package coverage gates.
 
 ---
@@ -10,19 +10,18 @@
 
 | Release | Codename | Primary Goal | Key Deliverables |
 | :--- | :--- | :--- | :--- |
-| **`v0.4`** | **Clarity, Craft & Empirical Data** | Visual polish, transparent mortality, real open-data calibration | Visual Guidelines, optional Nerd Font icons (`--nerd-fonts` / in-game toggle), explicit Cause of Death tracking & display, empirical open-data calibration ETL (`ILOSTAT`, `BLS OEWS`, `UNESCO UIS`, `WHO GHO`, `USGS`/`NOAA`, `UNODC`) wired into `tools/ingest` & `tools/balance` |
+| **`v0.4` (Done)** | **Clarity, Craft & Empirical Data** | Visual polish, transparent mortality, real open-data calibration | Visual Guidelines, optional Nerd Font icons (`--nerd-fonts` / `[V]`), explicit Cause of Death, run debug logs, post-redenomination wage scaling fix, empirical open-data calibration ETL (`worlddata.sqlite` v2, BLS/OECD raise decay, UNESCO education speeds) |
 | **`v0.5`** | **Hidden RPG Core, Birth Speeds & Soft Caps** | Individual character variability & anti-snowball curves | 5 hidden birth-seeded RPG attributes (`INT`/`PHY`/`CHA`/`WIL`/`LCK`), continuous birth stat speeds, smooth soft-cap diminishing returns & over-cap decision friction, congenital talents/flaws/fortunes (`Sports Talent`, `Charming`, `Lame`, `Lucky`/`Unlucky`, etc.), childhood discovery reveals, opposing personality axes & trait-aligned stress |
-| **`v0.6`** | **Education, Career Ladders & Categorized Opportunities** | Deep, probabilistic progression | Multi-stage education (schooling tracks, stochastic exams, Vocational/BS/MBA/PhD, scholarships, stochastic child education), multi-rung career ladders (`Junior -> Executive` + **Path of the Scientist**) with data-tuned salary ceilings & raise curves, distinct Opportunity pools (Career / University / Business / Life) & Likely/Stretch/Dream campaigns |
+| **`v0.6`** | **Education, Career Ladders & Categorized Opportunities** | Deep, probabilistic progression | Multi-stage education (non-guaranteed per-country schooling, stochastic exams, Vocational/BS/MBA/PhD, scholarships, stochastic child education), multi-rung career ladders (`Junior -> Executive` + **Path of the Scientist**) with data-tuned salary ceilings & raise curves, distinct Opportunity pools (Career / University / Business / Life) & Likely/Stretch/Dream campaigns |
 | **`v0.7`** | **Migration/Visas, Stochastic Relationships & Health Arcs** | Realistic life constraints & medical simulation | Reason-gated relocation (`Work Visa`, `Student Visa`, `Marriage`, `Investor`, `Citizenship/Bloc`, `Asylum`) with stochastic visa odds, relationship-gated stochastic marriage proposals, WHO-calibrated illnesses/injuries/chronic conditions & active Relaxation/Wellness decisions |
-| **`v0.8`** | **Criminal Paths, Justice/Jail & Nature/Social Shocks** | High-stakes edge paths & world realism | Street & white-collar criminal paths, investigation/arrest/trial odds, scaled prison sentences, prison life events & criminal record consequences; geo-calibrated natural disasters (earthquakes, tsunamis, floods, heatwaves) and regional social events (child labor poverty pressures, strikes, housing crises, epidemics) |
+| **`v0.8`** | **Global Macro Shocks, Crime/Jail & Disasters** | High-stakes macro & world realism | Global economic regimes & cross-border contagion (inflation COLA / real-wage erosion, energy/commodity shocks, financial/credit crises, tariff wars, sovereign debt haircuts, housing boom/bust cycles); street & white-collar criminal paths + full Justice/Jail system; geo-calibrated natural disasters & regional social shocks |
 
 ```mermaid
 flowchart LR
-    V03["v0.3 Baseline (Done)"] --> V04["v0.4 Visuals, Death Causes & Open Data"]
-    V04 --> V05["v0.5 Hidden RPG Stats, Birth Speeds & Soft Caps"]
-    V05 --> V06["v0.6 Education, Career Ladders & Opp Pools"]
-    V06 --> V07["v0.7 Visas, Stochastic Marriage & Health Arcs"]
-    V07 --> V08["v0.8 Crime/Jail, Disasters & Social Shocks"]
+    V04["v0.4 Clarity & Open Data (Done)"] --> V05["v0.5 Hidden RPG Stats & Soft Caps"]
+    V05 --> V06["v0.6 Education, Ladders & Opp Pools"]
+    V06 --> V07["v0.7 Visas, Marriage & Health Arcs"]
+    V07 --> V08["v0.8 Global Macro, Crime/Jail & Disasters"]
 ```
 
 ---
@@ -46,8 +45,9 @@ Every requested feature is assigned to an exact milestone, package boundary, and
 | 11 | Reason-gated relocation & visa system (work, study, marriage, investor, citizenship, asylum) | **`v0.7a`** | `internal/systems/migration`, `internal/sim/commands_modern.go` | Eligibility rejection & visa approval odds tests |
 | 12 | Relationship-gated stochastic marriage (trust threshold + proposal acceptance chance) | **`v0.7b`** | `internal/systems/social`, `internal/sim/commands_social.go` | Low-trust rejection & odds breakdown tests |
 | 13 | Health events: illnesses, injuries, chronic conditions & relaxation/wellness actions | **`v0.7c`** | `internal/systems/health`, `packs/modern-2026/storylets.yaml` | WHO morbidity incidence test + treatment/relaxation recovery curves |
-| 14 | Criminal paths & expanded Justice/Jail system (offenses, arrest, prison events, record) | **`v0.8a`** | `internal/systems/legal`, `internal/systems/crime`, `internal/sim/commands_crime.go` | Crime risk/sentencing/record-bar tests + 100y soak |
-| 15 | Geo-calibrated natural disasters (earthquakes, tsunamis, floods) & regional social events (child labor, strikes) | **`v0.8b`** | `internal/systems/hazards`, `packs/modern-2026/{geography,storylets}.yaml` | Hazard-zone weighting test + regional social event trigger tests |
+| 14 | Global macro shocks, inflation COLA / real-wage erosion, financial crises, trade wars & housing cycles | **`v0.8a`** | `internal/systems/{macro,policy,markets,career}`, `internal/sim/queries.go` | Contagion/energy-shock/COLA conservation & 100y soak tests |
+| 15 | Criminal paths & expanded Justice/Jail system (offenses, arrest, prison events, record) | **`v0.8b`** | `internal/systems/legal`, `internal/systems/crime`, `internal/sim/commands_crime.go` | Crime risk/sentencing/record-bar tests + 100y soak |
+| 16 | Geo-calibrated natural disasters (earthquakes, tsunamis, floods) & regional social events (child labor, strikes) | **`v0.8c`** | `internal/systems/hazards`, `packs/modern-2026/{geography,storylets}.yaml` | Hazard-zone weighting test + regional social event trigger tests |
 
 ---
 
@@ -110,12 +110,22 @@ Full specification in [`V04_CHARACTER_GENETICS_EDUCATION_EVENTS_PLAN.md`](./V04_
   - WHO GHO-calibrated monthly incidence of acute illnesses (flu, pneumonia, infectious disease by regional sanitation/income), chronic conditions (hypertension, burnout-induced cardiovascular risk), and accidents/injuries (can induce temporary disability or permanent `Lame` condition).
   - Active **Relaxation & Wellness** decisions (`Take Vacation`, `Join Sports Club`, `Therapy / Counseling`, `Preventive Health Screening`, `Medical Leave`) providing structured stress relief, illness risk reduction, and recovery speed boosts.
 
-### `v0.8` — Criminal Paths, Justice/Jail & Nature/Regional Social Events
-- **Criminal Paths & Full Justice System (`internal/systems/crime` + `internal/systems/legal`)**:
+### `v0.8` — Global Macro Shocks, Criminal Paths/Jail & Nature/Regional Social Events
+- **`v0.8a` Global Economic Cycles, Inflation Realism & Cross-Border Contagion (`internal/systems/{macro,policy,markets,career}`)**:
+  - *(Builds directly on live `v0.1`–`v0.4` CPI compounding, inertial Taylor-rule central banks, PPP/UIP FX, atomic 1,000:1 redenomination, and sovereign bonds.)*
+  - **Inflation & Real-Wage Mechanics**: Partial employer annual inflation COLA pass-through (`55%–80%` of annual CPI depending on firm health/sector), player `Negotiate COLA Raise` action, and real vs nominal purchasing-power readout in Budget & Portfolio views so players actively feel cash erosion and inflation hedges.
+  - **Synchronized Global Macro Regimes & Shocks**:
+    1. **Global Energy / Commodity Shocks**: Spikes oil/gas prices — energy exporters (`NGA`) experience export booms while net importers (`DEU`, `JPN`, `TUR`) absorb stagflation shocks.
+    2. **Global Financial & Credit Crises**: Cross-border equity drawdown, widened bank lending spreads, tighter DTI/DSCR credit standards, and synchronized layoff waves across trade-linked countries.
+    3. **Trade Wars, Dynamic Tariffs & Supply-Chain Disruptions**: Escalating bilateral tariffs and sanctions hitting corporate margins, consumer goods CPI, and export-heavy sectors.
+    4. **Sovereign Debt Crises & Currency Runs**: Extreme instability/inflation triggers IMF austerity packages, sovereign bond haircut risk, rapid FX devaluation, and capital controls.
+    5. **Real-Estate Boom/Bust & Rent Cycles**: Interest-rate sensitivity on `PropertyIndex` and `RentIndex` (housing crunches push urban rents above headline CPI; rate hikes cool property valuations and variable-rate refinancing).
+    6. **Global Supply / Pandemic Shocks**: Integrates with `v0.7c` Health — sudden GDP contraction, remote-work expansion, temporary border/visa freezes, and post-stimulus inflation waves.
+- **`v0.8b` Criminal Paths & Full Justice System (`internal/systems/crime` + `internal/systems/legal`)**:
   - Optional illicit paths across risk tiers: street/opportunistic crime (low capital, high arrest odds), organized smuggling/fencing, and white-collar fraud/insider trading/embezzlement (high payout, compliance audit + indictment risk).
   - Every illicit action displays transparent **Success Odds** and **Detection/Arrest Risk**. Arrest triggers booking -> bail/counsel -> plea bargain vs trial -> scaled sentence (`6 months` to `15 years`).
   - **Prison Gameplay Loop**: Incarcerated characters experience dedicated prison events (study/GED, workshop labor, yard conflict, health wear, parole hearings) and exit with a **Criminal Record** flag affecting visa eligibility and formal career background checks (expungeable after clean years or legal counsel).
-- **Geo-Calibrated Natural Disasters (`internal/systems/hazards`)**:
+- **`v0.8c` Geo-Calibrated Natural Disasters (`internal/systems/hazards`) & Regional Social Reality Events**:
   - City hazard profiles calibrated from USGS/NOAA/EM-DAT: seismic zones (`Tokyo`, `Istanbul`), coastal tsunami risk, river/monsoon floods, severe heatwaves/droughts.
   - Events affect property values, business uptime, infrastructure, personal injury/mortality odds, insurance payouts, and asylum/relocation triggers.
 - **Regional Social Reality Events (`packs/modern-2026/storylets.yaml`)**:
