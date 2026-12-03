@@ -175,6 +175,8 @@ strings:
     text: "[Preview]"
   ui.palette.footer:
     text: "[Type] Search · [Up/Down] Select · [Enter] Run/Preview · [Esc] Close"
+  core.bilingual:
+    text: "{{.en}}"
   ui.status.bankrupt:
     text: "BANKRUPT"
   ui.status.burnout:

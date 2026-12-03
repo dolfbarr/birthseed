@@ -18,6 +18,7 @@ import (
 	"worldline/internal/systems/markets"
 	"worldline/internal/systems/opportunities"
 	"worldline/internal/systems/policy"
+	"worldline/internal/systems/simlod"
 	"worldline/internal/systems/social"
 	"worldline/packs"
 )
@@ -317,6 +318,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	acctSys := accounting.New()
 
 	eng.RegisterSystem(macroSys)
+	eng.RegisterSystem(simlod.New())
 	eng.RegisterSystem(policySys)
 	eng.RegisterSystem(marketSys)
 	eng.RegisterSystem(agentSys)
@@ -328,10 +330,14 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(eventSys)
 	eng.RegisterSystem(acctSys)
 
-	// 7. Register all modern two-phase player commands.
+	// 7. Register all modern two-phase player commands and initialize 180-country / 1,080-city SimLOD cohort pool.
 	eng.registerModernCommands()
 	eng.registerBusinessCommands()
 	eng.registerSocialCommands()
+	eng.registerSimLODCommands()
+	if err := eng.InitSimLODDefault(); err != nil {
+		return nil, fmt.Errorf("init simlod cohort pool: %w", err)
+	}
 
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		return nil, fmt.Errorf("post-bootstrap conservation check: %w", err)

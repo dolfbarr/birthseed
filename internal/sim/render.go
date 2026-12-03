@@ -17,6 +17,16 @@ func (e *Engine) renderTextRefDepth(lang string, ref kernel.TextRef, depth int) 
 	if depth > 8 {
 		return ref.Key
 	}
+	if ref.Key == "core.bilingual" {
+		if lang == "ru" {
+			if pv, ok := ref.Params["ru"]; ok && pv.Str != "" {
+				return pv.Str
+			}
+		}
+		if pv, ok := ref.Params["en"]; ok && pv.Str != "" {
+			return pv.Str
+		}
+	}
 	var params map[string]string
 	var pluralN *int64
 

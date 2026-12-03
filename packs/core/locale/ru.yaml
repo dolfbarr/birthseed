@@ -177,6 +177,8 @@ strings:
     text: "[Превью]"
   ui.palette.footer:
     text: "[Ввод] Поиск · [↑/↓] Выбор · [Enter] Выполнить · [Esc] Закрыть"
+  core.bilingual:
+    text: "{{.en}}"
   ui.status.bankrupt:
     text: "БАНКРОТ"
   ui.status.burnout:

@@ -323,3 +323,9 @@ strings:
     text: "Статус"
   modern.chron.retired:
     text: "Добровольный выход на пенсию в {{.Age}} лет — открыты Итоги жизни"
+  modern.pool.simlod:
+    text: "Глобальный реестр когорт SimLOD"
+  modern.chron.country_promoted:
+    text: "Страна {{.Country}} переведена из когорты SimLOD в полную экономику"
+  modern.delta.simlod:
+    text: "Активация SimLOD"

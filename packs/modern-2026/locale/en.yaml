@@ -323,3 +323,9 @@ strings:
     text: "Status"
   modern.chron.retired:
     text: "Voluntarily retired at age {{.Age}} — Life Review unlocked"
+  modern.pool.simlod:
+    text: "Global SimLOD Cohort Ledger"
+  modern.chron.country_promoted:
+    text: "Promoted {{.Country}} from SimLOD cohort to full SFC economy"
+  modern.delta.simlod:
+    text: "SimLOD Promotion"

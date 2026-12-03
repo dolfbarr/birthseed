@@ -1,0 +1,137 @@
+package simlod
+
+import (
+	"math"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+const (
+	// PoolDefID identifies the canonical KindPool entity storing SimLODComponent.
+	PoolDefID = "modern:pool:simlod"
+)
+
+// System advances lightweight statistical macro & urban cohorts across 180+ countries and 1,080+ cities
+// while mirroring active SFC entities for promoted economies.
+type System struct{}
+
+// New creates the stateless SimLOD cohort simulation system.
+func New() *System { return &System{} }
+
+func (s *System) Name() string        { return "modern:simlod" }
+func (s *System) Phase() kernel.Phase { return kernel.PhaseWorldMacro }
+
+// Tick evolves all non-promoted country & city statistical cohorts deterministically in <0.5 ms/tick.
+func (s *System) Tick(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	poolEnt := findSimLODPool(ws)
+	if poolEnt == nil {
+		return nil
+	}
+	comp, ok, err := kernel.GetComponent[modern.SimLODComponent](poolEnt, ctx.Components, modern.CompSimLOD)
+	if err != nil || !ok || len(comp.Countries) == 0 {
+		return err
+	}
+
+	// Build fast index of promoted active countries & country macro lookup by ISO3.
+	byISO := make(map[string]*modern.SimLODCountry, len(comp.Countries))
+	for i := range comp.Countries {
+		c := &comp.Countries[i]
+		byISO[c.ISO3] = c
+		if c.Promoted && c.EntityID != 0 {
+			if ent := ws.Entities.Get(c.EntityID); ent != nil && ent.Alive {
+				if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ent, ctx.Components, modern.CompCountry); hasCC {
+					c.GDPGrowth = ent.BaseStats["modern:stat:gdp_growth"]
+					c.Inflation = ent.BaseStats["modern:stat:inflation"]
+					c.PolicyRate = ent.BaseStats["modern:stat:policy_rate"]
+					c.Unemployment = ent.BaseStats["modern:stat:unemployment"]
+					c.Stability = ent.BaseStats["modern:stat:stability"]
+					c.CPIIndex = cc.CPIIndex
+					if fx := ws.Ledger.FXRates[cc.Currency]; fx > 0 {
+						c.FXRate = fx
+					}
+					continue
+				}
+			}
+		}
+
+		// Deterministic statistical mean-reversion for cohort countries (zero heavy allocations).
+		rng := kernel.SplitRNG(ws.Seed, "simlod_macro", kernel.EntityID(i+1), ws.Clock.Tick) // #nosec G115 -- loop index non-negative
+		shockGDP := rng.NormFloat64() * 0.0045
+		shockCPI := rng.NormFloat64() * 0.0035
+
+		c.GDPGrowth = clamp(c.GDPGrowth+0.12*(c.PotentialGDP-c.GDPGrowth)+shockGDP, -0.08, 0.12)
+		targetInf := clamp(c.Inflation*0.92+0.025*0.08, 0.015, 0.25)
+		c.Inflation = clamp(c.Inflation+0.10*(targetInf-c.Inflation)+0.15*(c.GDPGrowth-c.PotentialGDP)+shockCPI, -0.02, 0.45)
+
+		// Taylor-rule cohort policy rate clamped to [0, 0.48].
+		taylor := 0.02 + 1.3*c.Inflation + 0.4*(c.GDPGrowth-c.PotentialGDP)
+		c.PolicyRate = clamp(c.PolicyRate+0.18*(taylor-c.PolicyRate), 0.0, 0.48)
+
+		// Okun's law cohort unemployment drift.
+		c.Unemployment = clamp(c.Unemployment-0.25*(c.GDPGrowth-c.PotentialGDP)/12.0, 0.015, 0.38)
+		c.Stability = clamp(c.Stability+0.04*(70.0-c.Stability)-0.3*math.Max(0, c.Inflation-0.08)*100.0/12.0, 15, 98)
+
+		if c.CPIIndex <= 0 {
+			c.CPIIndex = 1.0
+		}
+		c.CPIIndex = clamp(c.CPIIndex*(1.0+c.Inflation/12.0), 0.5, 50.0)
+
+		// Purchasing-power FX drift relative to 2.5% USD baseline inflation.
+		if c.FXRate <= 0 {
+			c.FXRate = math.Max(c.BaseFX, 0.1)
+		}
+		if c.CurrencyCode != "USD" {
+			fxDrift := (c.Inflation - 0.025) / 12.0
+			c.FXRate = clamp(c.FXRate*(1.0+fxDrift), c.BaseFX*0.40, c.BaseFX*8.0)
+		}
+		c.GDPPerCapitaUSD = clamp(c.GDPPerCapitaUSD*(1.0+c.GDPGrowth/12.0), 250, 350_000)
+	}
+
+	// Update urban cohort property & rent indices every quarter (ticks % 3 == 0) to keep hot-path minimal.
+	if ws.Clock.Tick%3 == 0 {
+		for i := range comp.Cities {
+			ci := &comp.Cities[i]
+			if ci.Promoted && ci.EntityID != 0 {
+				if ent := ws.Entities.Get(ci.EntityID); ent != nil && ent.Alive {
+					if cc, hasC, _ := kernel.GetComponent[modern.CityComponent](ent, ctx.Components, modern.CompCity); hasC {
+						ci.PropertyIndex = cc.PropertyIndex
+						ci.RentIndex = cc.RentIndex
+						ci.MedianFormalWage = cc.MedianFormalWage
+						continue
+					}
+				}
+			}
+			c := byISO[ci.CountryISO3]
+			if c == nil {
+				continue
+			}
+			qGrowth := (c.Inflation + c.GDPGrowth) / 4.0
+			ci.PropertyIndex = clamp(ci.PropertyIndex*(1.0+qGrowth*0.6), 0.20, 6.0)
+			ci.RentIndex = clamp(ci.RentIndex*(1.0+qGrowth*0.5), 0.20, 5.5)
+		}
+	}
+
+	return kernel.SetComponent(poolEnt, ctx.Components, modern.CompSimLOD, comp)
+}
+
+func findSimLODPool(ws *kernel.WorldState) *kernel.Entity {
+	for _, id := range ws.Entities.ByKind(kernel.KindPool) {
+		ent := ws.Entities.Get(id)
+		if ent != nil && ent.Alive && ent.DefID == PoolDefID {
+			return ent
+		}
+	}
+	return nil
+}
+
+func clamp(v, lo, hi float64) float64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

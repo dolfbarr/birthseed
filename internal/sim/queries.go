@@ -775,6 +775,11 @@ func (e *Engine) currencySymbol(r kernel.ResourceID) string {
 	if def, ok := e.Bundle.ResourceDef(r); ok && def.Symbol != "" {
 		return def.Symbol
 	}
+	if e.State != nil {
+		if def, ok := e.State.Ledger.Defs[r]; ok && def.Symbol != "" {
+			return def.Symbol
+		}
+	}
 	return "$"
 }
 

@@ -17,6 +17,7 @@ const (
 	CompProperty = "modern:property"
 	CompBond     = "modern:bond"
 	CompItem     = "modern:item"
+	CompSimLOD   = "modern:simlod"
 )
 
 // CountryComponent stores macro-level parameters for a KindCountry entity.
@@ -166,6 +167,62 @@ type ItemComponent struct {
 	Liquidity     float64           `json:"liquidity"`
 }
 
+// SimLODCountry stores lightweight statistical cohort state for one of 180+ global economies.
+type SimLODCountry struct {
+	ISO3               string          `json:"iso3"`
+	NameEN             string          `json:"name_en"`
+	NameRU             string          `json:"name_ru"`
+	Region             string          `json:"region"`
+	CurrencyCode       string          `json:"currency_code"`
+	CurrencySymbol     string          `json:"currency_symbol"`
+	BaseFX             float64         `json:"base_fx"`
+	FXRate             float64         `json:"fx_rate"`
+	Population         int64           `json:"population"`
+	AnnualBirths       int64           `json:"annual_births"`
+	GDPPerCapitaUSD    float64         `json:"gdp_per_capita_usd"`
+	PotentialGDP       float64         `json:"potential_gdp"`
+	GDPGrowth          float64         `json:"gdp_growth"`
+	Inflation          float64         `json:"inflation"`
+	PolicyRate         float64         `json:"policy_rate"`
+	Unemployment       float64         `json:"unemployment"`
+	Stability          float64         `json:"stability"`
+	CPIIndex           float64         `json:"cpi_index"`
+	LifeExpectancy     float64         `json:"life_expectancy"`
+	IncomeGini         float64         `json:"income_gini"`
+	WealthGini         float64         `json:"wealth_gini"`
+	IncomeTaxRate      float64         `json:"income_tax_rate"`
+	CapGainsTaxRate    float64         `json:"cap_gains_tax_rate"`
+	InheritanceTaxRate float64         `json:"inheritance_tax_rate"`
+	TZOffset           int             `json:"tz_offset"`
+	RegimeType         string          `json:"regime_type"`
+	Promoted           bool            `json:"promoted,omitempty"`
+	EntityID           kernel.EntityID `json:"entity_id,omitempty"`
+}
+
+// SimLODCity stores lightweight statistical cohort state for one of 1,080+ global cities.
+type SimLODCity struct {
+	ID               string          `json:"id"`
+	CountryISO3      string          `json:"country_iso3"`
+	NameEN           string          `json:"name_en"`
+	NameRU           string          `json:"name_ru"`
+	Population       int64           `json:"population"`
+	TZOffset         int             `json:"tz_offset"`
+	MedianFormalWage kernel.Amount   `json:"median_formal_wage"`
+	CostOfLivingMult float64         `json:"cost_of_living_mult"`
+	PropertyIndex    float64         `json:"property_index"`
+	RentIndex        float64         `json:"rent_index"`
+	MonthlyDepthUSD  kernel.Amount   `json:"monthly_depth_usd"`
+	IsCapital        bool            `json:"is_capital,omitempty"`
+	Promoted         bool            `json:"promoted,omitempty"`
+	EntityID         kernel.EntityID `json:"entity_id,omitempty"`
+}
+
+// SimLODComponent holds the full-Earth 2-tier statistical cohort catalog on the canonical SimLOD pool entity.
+type SimLODComponent struct {
+	Countries []SimLODCountry `json:"countries,omitempty"`
+	Cities    []SimLODCity    `json:"cities,omitempty"`
+}
+
 // RegisterAll registers all typed modern-pack component codecs in reg.
 func RegisterAll(reg *kernel.ComponentRegistry) error {
 	registrations := []struct {
@@ -181,6 +238,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompProperty, func() error { return kernel.RegisterComponent[PropertyComponent](reg, CompProperty, 1, nil) }},
 		{CompBond, func() error { return kernel.RegisterComponent[BondHoldingComponent](reg, CompBond, 1, nil) }},
 		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 1, nil) }},
+		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {
