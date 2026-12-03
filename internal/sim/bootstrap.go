@@ -18,6 +18,7 @@ import (
 	"worldline/internal/systems/markets"
 	"worldline/internal/systems/opportunities"
 	"worldline/internal/systems/policy"
+	"worldline/internal/systems/social"
 	"worldline/packs"
 )
 
@@ -308,6 +309,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	careerSys.Subscribe(eng.Bus)
 	bizSys := business.New(capPool.ID)
 	bizSys.Subscribe(eng.Bus)
+	socialSys := social.New(capPool.ID)
 	householdSys := household.New()
 	householdSys.Subscribe(eng.Bus)
 	oppSys := opportunities.New()
@@ -320,6 +322,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(agentSys)
 	eng.RegisterSystem(careerSys)
 	eng.RegisterSystem(bizSys)
+	eng.RegisterSystem(socialSys)
 	eng.RegisterSystem(householdSys)
 	eng.RegisterSystem(oppSys)
 	eng.RegisterSystem(eventSys)
@@ -328,6 +331,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	// 7. Register all modern two-phase player commands.
 	eng.registerModernCommands()
 	eng.registerBusinessCommands()
+	eng.registerSocialCommands()
 
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		return nil, fmt.Errorf("post-bootstrap conservation check: %w", err)
@@ -437,10 +441,125 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	}
 
 	ws.ActiveActorID = person.ID
+	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID); err != nil {
+		return 0, err
+	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		return 0, err
 	}
 	return person.ID, nil
+}
+
+func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountryID kernel.EntityID) error {
+	ws := e.State
+	tpy := ws.Clock.Calendar.TicksPerYear
+	if tpy <= 0 {
+		tpy = 12
+	}
+	peerRNG := kernel.SplitRNG(ws.Seed, "parallel_peers", playerID, ws.Clock.Tick)
+	cityIDs := ws.Entities.ByKind(kernel.KindCity)
+	if len(cityIDs) == 0 {
+		return nil
+	}
+
+	// Spawn 3 Age-18 Branching Timelines Peers across distinct global cities with distinct autonomous traits.
+	peerTraits := [][]string{
+		{"ambitious", "risk_taker"},
+		{"frugal", "loyal"},
+		{"connected", "ambitious"},
+	}
+	for i := 0; i < 3; i++ {
+		pCityID := cityIDs[(i*3+peerRNG.IntN(len(cityIDs)))%len(cityIDs)]
+		pCityEnt := ws.Entities.Get(pCityID)
+		pCity, okCi, _ := kernel.GetComponent[modern.CityComponent](pCityEnt, e.Components, modern.CompCity)
+		if !okCi {
+			continue
+		}
+		pCtryEnt := ws.Entities.Get(pCity.CountryID)
+		pCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](pCtryEnt, e.Components, modern.CompCountry)
+		if !okCC {
+			continue
+		}
+		peer := ws.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			DefID: fmt.Sprintf("modern:peer:%d", i+1),
+			NameRef: kernel.NewTextRef("modern.person.peer", map[string]kernel.ParamValue{
+				"Num":  kernel.IntParam(int64(i + 1)),
+				"City": kernel.EntityParam(pCityID),
+			}),
+			BaseStats: map[kernel.StatID]float64{
+				"core:stat:health":       85,
+				"core:stat:stress":       18,
+				"core:stat:education":    45 + float64(i*10),
+				"core:stat:credit_score": 660,
+				"core:stat:reputation":   12,
+			},
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		wealth := statsdb.SampleStartingWealth(peerRNG, pCity.MedianFormalWage, pCC.WealthGini)
+		if wealth.Amount > 0 && pCC.HouseholdPoolID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, pCC.HouseholdPoolID, peer.ID, pCC.Currency, wealth.Amount, "peer:init_wealth", true)
+		}
+		if err := kernel.SetComponent(peer, e.Components, modern.CompPerson, modern.PersonComponent{
+			BirthTick:             ws.Clock.Tick - kernel.Tick(18*tpy),
+			AgeYears:              18,
+			CitizenshipCountryID:  pCity.CountryID,
+			ResidenceCountryID:    pCity.CountryID,
+			ResidenceCityID:       pCityID,
+			ResidencyMonths:       216,
+			TaxResidencyCountryID: pCity.CountryID,
+			LifestyleTier:         modern.LifestyleModest,
+			BandwidthCap:          100,
+			IsPeer:                true,
+			Traits:                peerTraits[i],
+		}); err != nil {
+			return err
+		}
+		ws.Graph.Add(kernel.Relation{
+			From: playerID, To: peer.ID, Kind: kernel.RelPeer,
+			Symmetric: true, Strength: 55, CreatedAt: ws.Clock.Tick,
+		})
+	}
+
+	// Spawn 2 local social contacts (1 Mentor + 1 Friend) for immediate Give-side social depth.
+	contactSpecs := []struct {
+		kind   string
+		traits []string
+		age    int
+	}{
+		{kernel.RelMentor, []string{"connected"}, 42},
+		{kernel.RelFriend, []string{"loyal"}, 19},
+	}
+	for i, cs := range contactSpecs {
+		c := ws.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			DefID: fmt.Sprintf("modern:contact:%d", i+1),
+			NameRef: kernel.NewTextRef("modern.person.contact", map[string]kernel.ParamValue{
+				"Num":  kernel.IntParam(int64(i + 1)),
+				"City": kernel.EntityParam(homeCityID),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 82, "core:stat:stress": 20, "core:stat:education": 60},
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		_ = kernel.SetComponent(c, e.Components, modern.CompPerson, modern.PersonComponent{
+			BirthTick:             ws.Clock.Tick - kernel.Tick(cs.age*int(tpy)),
+			AgeYears:              cs.age,
+			CitizenshipCountryID:  homeCountryID,
+			ResidenceCountryID:    homeCountryID,
+			ResidenceCityID:       homeCityID,
+			TaxResidencyCountryID: homeCountryID,
+			LifestyleTier:         modern.LifestyleModest,
+			BandwidthCap:          100,
+			Traits:                cs.traits,
+		})
+		ws.Graph.Add(kernel.Relation{
+			From: playerID, To: c.ID, Kind: cs.kind,
+			Strength: 55, CreatedAt: ws.Clock.Tick,
+		})
+	}
+	return nil
 }
 
 func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDefOverride string) (kernel.EntityID, kernel.EntityID, error) {

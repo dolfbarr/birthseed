@@ -117,6 +117,7 @@ type PersonComponent struct {
 	Retired               bool            `json:"retired,omitempty"`
 	AutoPilotGuardrails   bool            `json:"auto_pilot_guardrails,omitempty"`
 	IsPeer                bool            `json:"is_peer,omitempty"`
+	LastMilestoneAge      int             `json:"last_milestone_age,omitempty"`
 	Traits                []string        `json:"traits,omitempty"`
 }
 

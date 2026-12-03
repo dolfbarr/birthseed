@@ -185,6 +185,132 @@ type WorldView struct {
 	Cities    []CityRow
 }
 
+// SocialContactRow projects a family member, social contact, or Branching Timelines peer for the Social tab.
+type SocialContactRow struct {
+	PersonID    kernel.EntityID
+	Name        string
+	Relation    string
+	AgeYears    int
+	CityName    string
+	Strength    float64
+	NetWorthUSD kernel.Amount
+	IsPeer      bool
+	Alive       bool
+	Traits      []string
+}
+
+// SocialView projects contacts, family, and Branching Timelines peers.
+type SocialView struct {
+	Contacts []SocialContactRow
+	Peers    []SocialContactRow
+}
+
+// BusinessRow projects an owned player business for the Businesses tab.
+type BusinessRow struct {
+	BusinessID     kernel.EntityID
+	Name           string
+	SectorID       string
+	CityName       string
+	Currency       kernel.ResourceID
+	Symbol         string
+	Headcount      int
+	HasGM          bool
+	MarketShare    float64
+	MonthlyRevenue kernel.Amount
+	DebtPrincipal  kernel.Amount
+	RivalReaction  string
+}
+
+// QuerySocial returns the active actor's asymmetric social graph and 3 Branching Timelines peers.
+func (e *Engine) QuerySocial(lang string) SocialView {
+	ws := e.State
+	v := SocialView{}
+	if ws.ActiveActorID == 0 {
+		return v
+	}
+	seen := make(map[kernel.EntityID]bool)
+	addRel := func(rel *kernel.Relation, isPeer bool) {
+		otherID := rel.OtherEnd(ws.ActiveActorID)
+		if seen[otherID] {
+			return
+		}
+		ent := ws.Entities.Get(otherID)
+		if ent == nil || ent.Kind != kernel.KindPerson {
+			return
+		}
+		seen[otherID] = true
+		pc, _, _ := kernel.GetComponent[modern.PersonComponent](ent, e.Components, modern.CompPerson)
+		cityName := ""
+		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+			cityName = e.RenderTextRef(lang, cEnt.NameRef)
+		}
+		row := SocialContactRow{
+			PersonID:    otherID,
+			Name:        e.RenderTextRef(lang, ent.NameRef),
+			Relation:    rel.Kind,
+			AgeYears:    pc.AgeYears,
+			CityName:    cityName,
+			Strength:    rel.Strength,
+			NetWorthUSD: e.NetWorthUSD(otherID),
+			IsPeer:      pc.IsPeer || isPeer,
+			Alive:       ent.Alive,
+			Traits:      slices.Clone(pc.Traits),
+		}
+		if row.IsPeer {
+			v.Peers = append(v.Peers, row)
+		} else {
+			v.Contacts = append(v.Contacts, row)
+		}
+	}
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelChild, kernel.RelMentor, kernel.RelFriend, kernel.RelRival} {
+		for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kind) {
+			addRel(edge, false)
+		}
+	}
+	for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelPeer) {
+		addRel(edge, true)
+	}
+	return v
+}
+
+// QueryBusinesses returns all alive player-owned businesses for the Businesses tab.
+func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
+	ws := e.State
+	if ws.ActiveActorID == 0 {
+		return nil
+	}
+	var out []BusinessRow
+	for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
+			continue
+		}
+		fc, ok, _ := kernel.GetComponent[modern.FirmComponent](ent, e.Components, modern.CompFirm)
+		if !ok {
+			continue
+		}
+		cityName := ""
+		if cEnt := ws.Entities.Get(fc.CityID); cEnt != nil {
+			cityName = e.RenderTextRef(lang, cEnt.NameRef)
+		}
+		out = append(out, BusinessRow{
+			BusinessID:     ent.ID,
+			Name:           e.RenderTextRef(lang, ent.NameRef),
+			SectorID:       fc.SectorID,
+			CityName:       cityName,
+			Currency:       fc.Currency,
+			Symbol:         e.currencySymbol(fc.Currency),
+			Headcount:      fc.Headcount,
+			HasGM:          fc.HasGM,
+			MarketShare:    fc.MarketShare,
+			MonthlyRevenue: fc.MonthlyRevenue,
+			DebtPrincipal:  fc.DebtPrincipal,
+			RivalReaction:  fc.RivalReaction,
+		})
+	}
+	return out
+}
+
 // QueryHUD returns the borderless 2-line HUD projection localized in lang.
 func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 	ws := e.State

@@ -289,3 +289,33 @@ strings:
     text: "Equity Exit Proceeds"
   modern.delta.corp_debt:
     text: "Corporate Debt"
+  modern.person.peer:
+    text: "Peer #{{.Num}} ({{.City}})"
+  modern.person.contact:
+    text: "Contact #{{.Num}} ({{.City}})"
+  modern.person.spouse:
+    text: "Partner ({{.City}})"
+  modern.person.child:
+    text: "Heir #{{.Num}}"
+  modern.chron.milestone_peers:
+    text: "Age {{.Age}} Milestone: compared trajectory with {{.Peers}} parallel peers"
+  modern.chron.social_action:
+    text: "Social investment ({{.Kind}}) with {{.Target}}"
+  modern.chron.married:
+    text: "Married {{.Target}} (shared household)"
+  modern.chron.divorced:
+    text: "Divorced {{.Target}} (50/50 asset split)"
+  modern.chron.child_born:
+    text: "Welcomed child {{.Child}}"
+  modern.chron.switched_actor:
+    text: "Switched active viewpoint to {{.Target}}"
+  modern.chron.passed_to_heir:
+    text: "Succession completed: estate passed to {{.Heir}}"
+  modern.delta.trust:
+    text: "Relationship Trust"
+  modern.delta.family:
+    text: "Household"
+  modern.delta.actor:
+    text: "Active Character"
+  modern.delta.inheritance:
+    text: "Estate Transfer"

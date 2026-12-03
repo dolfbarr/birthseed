@@ -289,3 +289,33 @@ strings:
     text: "Выручка от продажи"
   modern.delta.corp_debt:
     text: "Корпоративный долг"
+  modern.person.peer:
+    text: "Сверстник #{{.Num}} ({{.City}})"
+  modern.person.contact:
+    text: "Контакт #{{.Num}} ({{.City}})"
+  modern.person.spouse:
+    text: "Супруг(а) ({{.City}})"
+  modern.person.child:
+    text: "Наследник #{{.Num}}"
+  modern.chron.milestone_peers:
+    text: "Рубеж {{.Age}} лет: сравнение с {{.Peers}} параллельными жизнями"
+  modern.chron.social_action:
+    text: "Вклад в отношения ({{.Kind}}): {{.Target}}"
+  modern.chron.married:
+    text: "Брак с {{.Target}} (совместное хозяйство)"
+  modern.chron.divorced:
+    text: "Развод с {{.Target}} (раздел активов 50/50)"
+  modern.chron.child_born:
+    text: "Рождение ребёнка: {{.Child}}"
+  modern.chron.switched_actor:
+    text: "Переключение управления на {{.Target}}"
+  modern.chron.passed_to_heir:
+    text: "Наследование завершено: активы переданы {{.Heir}}"
+  modern.delta.trust:
+    text: "Доверие"
+  modern.delta.family:
+    text: "Семья"
+  modern.delta.actor:
+    text: "Активный персонаж"
+  modern.delta.inheritance:
+    text: "Передача наследства"

@@ -1,0 +1,122 @@
+package sim_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+)
+
+func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(1111, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomSandbox,
+		CountryISO3:         "USA",
+		CityDefID:           "modern:city:nyc",
+		StartingCashUSD:     40_000_000,
+		StartingEducation:   70,
+		AutoPilotGuardrails: false,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	origActorID := ws.ActiveActorID
+
+	// Verify 3 Branching Timelines peers and 2 contacts were spawned.
+	soc := eng.QuerySocial("en")
+	if len(soc.Peers) != 3 || len(soc.Contacts) != 2 {
+		t.Fatalf("expected 3 peers and 2 contacts on launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
+	}
+
+	// 1. Exercise all 3 Give-side social actions.
+	contactID := soc.Contacts[0].PersonID
+	mustApply(t, eng, sim.CmdSocialAction, sim.SocialActionPayload{TargetID: contactID, Kind: "gift_support"})
+	mustApply(t, eng, sim.CmdSocialAction, sim.SocialActionPayload{TargetID: contactID, Kind: "mentor_intro"})
+	mustApply(t, eng, sim.CmdSocialAction, sim.SocialActionPayload{TargetID: contactID, Kind: "deepen_bond"})
+
+	// 2. Marriage + HaveChild + Divorce (50/50 split!).
+	mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{TargetID: 0})
+	mustApply(t, eng, sim.CmdHaveChild, sim.HaveChildPayload{})
+	usdBeforeDivorce := ws.Ledger.Balance(origActorID, "usd")
+	mustApply(t, eng, sim.CmdDivorce, sim.DivorcePayload{SpouseID: 0})
+	if ws.Ledger.Balance(origActorID, "usd") != usdBeforeDivorce-usdBeforeDivorce/2 {
+		t.Fatalf("expected 50/50 divorce asset split, before=%d after=%d", usdBeforeDivorce, ws.Ledger.Balance(origActorID, "usd"))
+	}
+
+	// 3. Advance 1 year so Branching Timelines peers autonomously get hired and start investing.
+	for i := 0; i < 12; i++ {
+		for len(ws.PendingInterrupts) > 0 {
+			intr := ws.PendingInterrupts[0]
+			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
+		}
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("social step %d: %v", i, err)
+		}
+	}
+
+	// 4. SwitchActor to Peer #1 and back to origActorID!
+	peerID := soc.Peers[0].PersonID
+	mustApply(t, eng, sim.CmdSwitchActor, sim.SwitchActorPayload{TargetPersonID: peerID})
+	if ws.ActiveActorID != peerID {
+		t.Fatalf("expected ActiveActorID=%d after SwitchActor, got %d", peerID, ws.ActiveActorID)
+	}
+	mustApply(t, eng, sim.CmdSwitchActor, sim.SwitchActorPayload{TargetPersonID: origActorID})
+
+	// 5. PassToHeir: rejected before age 55 while alive; succeeds at age >= 55 with InheritanceTax + 5% probate friction!
+	rawEarlyHeir, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: peerID})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: rawEarlyHeir}); err == nil {
+		t.Fatal("expected pass_to_heir rejected when alive and age < 55")
+	}
+
+	// Age protagonist to 60 and buy an equity share so both cash and RelOwns transfer to heir.
+	origEnt := ws.Entities.Get(origActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](origEnt, eng.Components, modern.CompPerson)
+	pc.AgeYears = 60
+	_ = kernel.SetComponent(origEnt, eng.Components, modern.CompPerson, pc)
+	mktID := ws.Entities.ByKind(kernel.KindMarket)[0]
+	mustApply(t, eng, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mktID, Qty: 2})
+
+	mustApply(t, eng, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: peerID})
+	if ws.ActiveActorID != peerID {
+		t.Fatalf("expected ActiveActorID switched to heir %d, got %d", peerID, ws.ActiveActorID)
+	}
+	if len(ws.Graph.FindBetween(peerID, mktID, kernel.RelOwns)) == 0 {
+		t.Fatal("expected equity ownership transferred to heir")
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation violation after social & succession: %v", err)
+	}
+
+	// Exercise QueryBusinesses + validation error branches for social commands.
+	var nycID kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		if ws.Entities.Get(cid).DefID == "modern:city:nyc" {
+			nycID = cid
+			break
+		}
+	}
+	mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{CityID: nycID, SectorID: "tech", SeedCapital: 6_000_000})
+	if bRows := eng.QueryBusinesses("ru"); len(bRows) != 1 || bRows[0].SectorID != "tech" {
+		t.Fatalf("unexpected QueryBusinesses: %+v", bRows)
+	}
+	for _, bad := range []struct {
+		cmd string
+		p   any
+	}{
+		{sim.CmdSocialAction, sim.SocialActionPayload{TargetID: 99999, Kind: "deepen_bond"}},
+		{sim.CmdSocialAction, sim.SocialActionPayload{TargetID: contactID, Kind: "unknown_kind"}},
+		{sim.CmdDivorce, sim.DivorcePayload{SpouseID: 99999}},
+		{sim.CmdSwitchActor, sim.SwitchActorPayload{TargetPersonID: ws.ActiveActorID}},
+		{sim.CmdSwitchActor, sim.SwitchActorPayload{TargetPersonID: 99999}},
+		{sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: 99999}},
+	} {
+		raw, _ := sim.MarshalPayload(bad.p)
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: bad.cmd, Payload: raw}); err == nil {
+			t.Fatalf("expected error on invalid %s", bad.cmd)
+		}
+	}
+}

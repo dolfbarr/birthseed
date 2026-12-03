@@ -1,0 +1,625 @@
+package sim
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
+)
+
+// v0.1b Social, Family, SwitchActor & Dynastic Succession commands.
+const (
+	CmdSocialAction = "social_action"
+	CmdMarry        = "marry"
+	CmdDivorce      = "divorce"
+	CmdHaveChild    = "have_child"
+	CmdSwitchActor  = "switch_actor"
+	CmdPassToHeir   = "pass_to_heir"
+)
+
+func (e *Engine) registerSocialCommands() {
+	e.RegisterCommand(CmdSocialAction, &socialActionHandler{eng: e})
+	e.RegisterCommand(CmdMarry, &marryHandler{eng: e})
+	e.RegisterCommand(CmdDivorce, &divorceHandler{eng: e})
+	e.RegisterCommand(CmdHaveChild, &haveChildHandler{eng: e})
+	e.RegisterCommand(CmdSwitchActor, &switchActorHandler{eng: e})
+	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
+}
+
+// --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
+
+type SocialActionPayload struct {
+	TargetID kernel.EntityID `json:"target_id"`
+	Kind     string          `json:"kind"` // "gift_support", "mentor_intro", "deepen_bond"
+}
+
+type socialActionPlan struct {
+	ActorID    kernel.EntityID
+	TargetID   kernel.EntityID
+	Kind       string
+	Currency   kernel.ResourceID
+	GiftAmount kernel.Amount
+	TrustDelta float64
+	StressDiff float64
+	RepDelta   float64
+	DepthUSD   kernel.Amount
+}
+
+type socialActionHandler struct{ eng *Engine }
+
+func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SocialActionPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	target := state.Entities.Get(p.TargetID)
+	if target == nil || !target.Alive || target.Kind != kernel.KindPerson || target.ID == actor.ID {
+		return ActionPlan{}, fmt.Errorf("%w: invalid social target %d", ErrInvalidCommand, p.TargetID)
+	}
+
+	var gift kernel.Amount
+	var trustDelta, stressDiff, repDelta float64
+	switch p.Kind {
+	case "gift_support":
+		gift, _ = kernel.MulDiv(city.MedianFormalWage, 25, 100)
+		if gift < 100 {
+			gift = 100
+		}
+		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, gift) {
+			return ActionPlan{}, fmt.Errorf("%w: insufficient funds for gift_support", ErrInvalidCommand)
+		}
+		trustDelta = 15
+		repDelta = 3
+	case "mentor_intro":
+		trustDelta = 12
+		stressDiff = 4
+		repDelta = 4
+	case "deepen_bond":
+		trustDelta = 8
+		stressDiff = -4
+	default:
+		return ActionPlan{}, fmt.Errorf("%w: unknown social_action kind %q", ErrInvalidCommand, p.Kind)
+	}
+
+	return ActionPlan{
+		CommandType: CmdSocialAction,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.trust", nil),
+			Before: "-",
+			After:  fmt.Sprintf("+%.0f", trustDelta),
+			Delta:  p.Kind,
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: socialActionPlan{
+			ActorID:    actor.ID,
+			TargetID:   target.ID,
+			Kind:       p.Kind,
+			Currency:   cc.Currency,
+			GiftAmount: gift,
+			TrustDelta: trustDelta,
+			StressDiff: stressDiff,
+			RepDelta:   repDelta,
+			DepthUSD:   city.MonthlyDepthUSD,
+		},
+	}, nil
+}
+
+func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(socialActionPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid social_action plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	if p.GiftAmount > 0 {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TargetID, p.Currency, p.Currency, p.GiftAmount, depth, "social:gift"); err != nil {
+			return err
+		}
+	}
+	actor := ws.Entities.Get(p.ActorID)
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressDiff, 0, 100)
+	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+p.RepDelta, -100, 100)
+
+	// Boost existing asymmetric outgoing edge or create RelFriend.
+	updated := false
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelFriend, kernel.RelMentor, kernel.RelChild, kernel.RelPeer} {
+		if ids := ws.Graph.FindBetween(p.ActorID, p.TargetID, kind); len(ids) > 0 {
+			rel := ws.Graph.Get(ids[0])
+			rel.Strength = clampFloat(rel.Strength+p.TrustDelta, 0, 100)
+			updated = true
+			break
+		}
+	}
+	if !updated {
+		ws.Graph.Add(kernel.Relation{
+			From: p.ActorID, To: p.TargetID, Kind: kernel.RelFriend,
+			Strength: clampFloat(40+p.TrustDelta, 0, 100), CreatedAt: ws.Clock.Tick,
+		})
+	}
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.social_action", map[string]kernel.ParamValue{
+		"Kind":   kernel.StrParam(p.Kind),
+		"Target": kernel.EntityParam(p.TargetID),
+	}), nil)
+	return nil
+}
+
+// --- 2. Marry ---
+
+type MarryPayload struct {
+	TargetID kernel.EntityID `json:"target_id"`
+}
+
+type marryPlan struct {
+	ActorID  kernel.EntityID
+	TargetID kernel.EntityID
+	CityID   kernel.EntityID
+	CtryID   kernel.EntityID
+}
+
+type marryHandler struct{ eng *Engine }
+
+func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p MarryPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if len(state.Graph.Outgoing(actor.ID, kernel.RelSpouse)) > 0 {
+		return ActionPlan{}, fmt.Errorf("%w: character is already married", ErrInvalidCommand)
+	}
+	if p.TargetID != 0 {
+		target := state.Entities.Get(p.TargetID)
+		if target == nil || !target.Alive || target.Kind != kernel.KindPerson || target.ID == actor.ID {
+			return ActionPlan{}, fmt.Errorf("%w: invalid spouse target %d", ErrInvalidCommand, p.TargetID)
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdMarry,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.family", nil),
+			Before: "single",
+			After:  "married",
+			Delta:  "+spouse",
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: marryPlan{
+			ActorID:  actor.ID,
+			TargetID: p.TargetID,
+			CityID:   pc.ResidenceCityID,
+			CtryID:   pc.ResidenceCountryID,
+		},
+	}, nil
+}
+
+func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(marryPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid marry plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	spouseID := p.TargetID
+	if spouseID == 0 {
+		tpy := ws.Clock.Calendar.TicksPerYear
+		if tpy <= 0 {
+			tpy = 12
+		}
+		actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(p.ActorID), ctx.Components, modern.CompPerson)
+		sp := ws.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			DefID: "modern:person:spouse",
+			NameRef: kernel.NewTextRef("modern.person.spouse", map[string]kernel.ParamValue{
+				"City": kernel.EntityParam(p.CityID),
+			}),
+			BaseStats: map[kernel.StatID]float64{
+				"core:stat:health": 85, "core:stat:stress": 20, "core:stat:education": 55, "core:stat:credit_score": 680,
+			},
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		_ = kernel.SetComponent(sp, ctx.Components, modern.CompPerson, modern.PersonComponent{
+			BirthTick:             ws.Clock.Tick - kernel.Tick(actorPC.AgeYears)*kernel.Tick(tpy),
+			AgeYears:              actorPC.AgeYears,
+			CitizenshipCountryID:  p.CtryID,
+			ResidenceCountryID:    p.CtryID,
+			ResidenceCityID:       p.CityID,
+			TaxResidencyCountryID: p.CtryID,
+			LifestyleTier:         modern.LifestyleModest,
+			BandwidthCap:          100,
+			Traits:                []string{"loyal"},
+		})
+		spouseID = sp.ID
+	}
+	ws.Graph.Add(kernel.Relation{
+		From: p.ActorID, To: spouseID, Kind: kernel.RelSpouse,
+		Symmetric: true, Strength: 80, CreatedAt: ws.Clock.Tick,
+		Meta: map[string]float64{"co_ownership": 1},
+	})
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.married", map[string]kernel.ParamValue{
+		"Target": kernel.EntityParam(spouseID),
+	}), nil)
+	return nil
+}
+
+// --- 3. Divorce (50/50 Marital Co-Ownership Split) ---
+
+type DivorcePayload struct {
+	SpouseID kernel.EntityID `json:"spouse_id"`
+}
+
+type divorcePlan struct {
+	ActorID  kernel.EntityID
+	SpouseID kernel.EntityID
+	RelID    kernel.RelationID
+	Currency kernel.ResourceID
+	SplitAmt kernel.Amount
+}
+
+type divorceHandler struct{ eng *Engine }
+
+func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p DivorcePayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	edges := state.Graph.Outgoing(actor.ID, kernel.RelSpouse)
+	if len(edges) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: no active spouse", ErrInvalidCommand)
+	}
+	var chosen *kernel.Relation
+	for _, e := range edges {
+		if p.SpouseID == 0 || e.OtherEnd(actor.ID) == p.SpouseID {
+			chosen = e
+			break
+		}
+	}
+	if chosen == nil {
+		return ActionPlan{}, fmt.Errorf("%w: spouse %d not found", ErrInvalidCommand, p.SpouseID)
+	}
+	spouseID := chosen.OtherEnd(actor.ID)
+	splitAmt := state.Ledger.Balance(actor.ID, cc.Currency) / 2
+	return ActionPlan{
+		CommandType: CmdDivorce,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
+			Before: fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, cc.Currency)),
+			After:  fmt.Sprintf("%d", state.Ledger.Balance(actor.ID, cc.Currency)-splitAmt),
+			Delta:  fmt.Sprintf("-%d", splitAmt),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: divorcePlan{
+			ActorID:  actor.ID,
+			SpouseID: spouseID,
+			RelID:    chosen.ID,
+			Currency: cc.Currency,
+			SplitAmt: splitAmt,
+		},
+	}, nil
+}
+
+func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(divorcePlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid divorce plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	if p.SplitAmt > 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.SpouseID, p.Currency, p.SplitAmt, "divorce:asset_split", false); err != nil {
+			return err
+		}
+	}
+	ws.Graph.Remove(p.RelID)
+	actor := ws.Entities.Get(p.ActorID)
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+18, 0, 100)
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.divorced", map[string]kernel.ParamValue{
+		"Target": kernel.EntityParam(p.SpouseID),
+	}), nil)
+	return nil
+}
+
+// --- 4. HaveChild ---
+
+type HaveChildPayload struct{}
+
+type haveChildPlan struct {
+	ActorID      kernel.EntityID
+	CityID       kernel.EntityID
+	CountryID    kernel.EntityID
+	Currency     kernel.ResourceID
+	HHPoolID     kernel.EntityID
+	MonthlyCost  kernel.Amount
+	ChildOrdinal int64
+}
+
+type haveChildHandler struct{ eng *Engine }
+
+func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 || pc.AgeYears > 58 {
+		return ActionPlan{}, fmt.Errorf("%w: age %d outside parenting range [18, 58]", ErrInvalidCommand, pc.AgeYears)
+	}
+	cost, _ := kernel.MulDiv(city.MedianFormalWage, 18, 100)
+	if cost < 100 {
+		cost = 100
+	}
+	childNum := int64(len(state.Graph.Outgoing(actor.ID, kernel.RelChild)) + 1)
+	return ActionPlan{
+		CommandType: CmdHaveChild,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.family", nil),
+			Before: fmt.Sprintf("%d", childNum-1),
+			After:  fmt.Sprintf("%d", childNum),
+			Delta:  "+1 child",
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: haveChildPlan{
+			ActorID:      actor.ID,
+			CityID:       pc.ResidenceCityID,
+			CountryID:    pc.ResidenceCountryID,
+			Currency:     cc.Currency,
+			HHPoolID:     cc.HouseholdPoolID,
+			MonthlyCost:  cost,
+			ChildOrdinal: childNum,
+		},
+	}, nil
+}
+
+func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(haveChildPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid have_child plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	child := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindPerson,
+		DefID: "modern:person:child",
+		NameRef: kernel.NewTextRef("modern.person.child", map[string]kernel.ParamValue{
+			"Num": kernel.IntParam(p.ChildOrdinal),
+		}),
+		BaseStats: map[kernel.StatID]float64{
+			"core:stat:health": 92, "core:stat:stress": 5, "core:stat:education": 25, "core:stat:credit_score": 650,
+		},
+		CreatedAt: ws.Clock.Tick,
+		Alive:     true,
+	})
+	if err := kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
+		BirthTick:             ws.Clock.Tick,
+		AgeYears:              0,
+		CitizenshipCountryID:  p.CountryID,
+		ResidenceCountryID:    p.CountryID,
+		ResidenceCityID:       p.CityID,
+		TaxResidencyCountryID: p.CountryID,
+		LifestyleTier:         modern.LifestyleModest,
+		BandwidthCap:          100,
+		Traits:                []string{"ambitious"},
+	}); err != nil {
+		return err
+	}
+	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: child.ID, Kind: kernel.RelChild, Strength: 90, CreatedAt: ws.Clock.Tick})
+	ws.Graph.Add(kernel.Relation{From: child.ID, To: p.ActorID, Kind: kernel.RelParent, Strength: 90, CreatedAt: ws.Clock.Tick})
+	if p.HHPoolID != 0 {
+		ws.Contracts.Add(kernel.Contract{
+			Kind:      "childcare",
+			Direction: kernel.DirectionOutflow,
+			Priority:  kernel.PriorityEssential,
+			Payer:     p.ActorID,
+			Payee:     p.HHPoolID,
+			Resource:  p.Currency,
+			Amount:    p.MonthlyCost,
+			OnDefault: kernel.DefaultAccrueArrears,
+			CreatedAt: ws.Clock.Tick,
+			ExpiresAt: ws.Clock.Tick + 216, // 18 years
+			Active:    true,
+		})
+	}
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_born", map[string]kernel.ParamValue{
+		"Child": kernel.EntityParam(child.ID),
+	}), nil)
+	return nil
+}
+
+// --- 5. SwitchActor (seamlessly switch active control to a Branching Timelines Peer, Spouse, or Adult Child) ---
+
+type SwitchActorPayload struct {
+	TargetPersonID kernel.EntityID `json:"target_person_id"`
+}
+
+type switchActorHandler struct{ eng *Engine }
+
+func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SwitchActorPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	target := state.Entities.Get(p.TargetPersonID)
+	if target == nil || !target.Alive || target.Kind != kernel.KindPerson {
+		return ActionPlan{}, fmt.Errorf("%w: target person %d not alive", ErrInvalidCommand, p.TargetPersonID)
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](target, h.eng.Components, modern.CompPerson)
+	if !ok || pc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: target person %d must be at least age 18", ErrInvalidCommand, p.TargetPersonID)
+	}
+	if p.TargetPersonID == state.ActiveActorID {
+		return ActionPlan{}, fmt.Errorf("%w: already controlling person %d", ErrInvalidCommand, p.TargetPersonID)
+	}
+	return ActionPlan{
+		CommandType: CmdSwitchActor,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.actor", nil),
+			Before: fmt.Sprintf("#%d", state.ActiveActorID),
+			After:  fmt.Sprintf("#%d", p.TargetPersonID),
+			Delta:  "switch",
+		}},
+		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: p.TargetPersonID,
+	}, nil
+}
+
+func (*switchActorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	targetID, ok := plan.InternalData.(kernel.EntityID)
+	if !ok {
+		return fmt.Errorf("%w: invalid switch_actor plan", ErrInvalidCommand)
+	}
+	ctx.State.ActiveActorID = targetID
+	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.switched_actor", map[string]kernel.ParamValue{
+		"Target": kernel.EntityParam(targetID),
+	}), nil)
+	return nil
+}
+
+// --- 6. PassToHeir (Dynastic Succession with Inheritance Tax & 5% Probate Friction) ---
+
+type PassToHeirPayload struct {
+	HeirID kernel.EntityID `json:"heir_id"`
+}
+
+type passToHeirPlan struct {
+	FromID             kernel.EntityID
+	HeirID             kernel.EntityID
+	InheritanceTaxRate float64
+	TreasuryID         kernel.EntityID
+	HHPoolID           kernel.EntityID
+}
+
+type passToHeirHandler struct{ eng *Engine }
+
+func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p PassToHeirPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	from := state.Entities.Get(state.ActiveActorID)
+	if from == nil {
+		return ActionPlan{}, fmt.Errorf("%w: no active character", ErrInvalidCommand)
+	}
+	fromPC, hasPC, _ := kernel.GetComponent[modern.PersonComponent](from, h.eng.Components, modern.CompPerson)
+	if !hasPC {
+		return ActionPlan{}, fmt.Errorf("%w: missing person component", ErrInvalidCommand)
+	}
+	if from.Alive && fromPC.AgeYears < 55 {
+		return ActionPlan{}, fmt.Errorf("%w: pass_to_heir requires character death or retirement age >= 55 (current %d)", ErrInvalidCommand, fromPC.AgeYears)
+	}
+	heir := state.Entities.Get(p.HeirID)
+	if heir == nil || !heir.Alive || heir.Kind != kernel.KindPerson || heir.ID == from.ID {
+		return ActionPlan{}, fmt.Errorf("%w: invalid living heir %d", ErrInvalidCommand, p.HeirID)
+	}
+	heirPC, ok, _ := kernel.GetComponent[modern.PersonComponent](heir, h.eng.Components, modern.CompPerson)
+	if !ok || heirPC.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: heir %d must be at least age 18", ErrInvalidCommand, p.HeirID)
+	}
+
+	var taxRate float64
+	var trID, hhID kernel.EntityID
+	if cEnt := state.Entities.Get(fromPC.TaxResidencyCountryID); cEnt != nil {
+		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okCC {
+			taxRate = cc.InheritanceTaxRate
+			trID = cc.TreasuryID
+			hhID = cc.HouseholdPoolID
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdPassToHeir,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.inheritance", nil),
+			Before: fmt.Sprintf("#%d", from.ID),
+			After:  fmt.Sprintf("#%d", heir.ID),
+			Delta:  fmt.Sprintf("-%.0f%% tax -5%% probate", taxRate*100),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: passToHeirPlan{
+			FromID:             from.ID,
+			HeirID:             heir.ID,
+			InheritanceTaxRate: taxRate,
+			TreasuryID:         trID,
+			HHPoolID:           hhID,
+		},
+	}, nil
+}
+
+func (*passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(passToHeirPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid pass_to_heir plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+
+	// 1. Transfer all positive currency balances in deterministic sorted currency order with inheritance tax + 5% probate friction.
+	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
+	for ccy := range ws.Ledger.FXRates {
+		ccys = append(ccys, ccy)
+	}
+	slices.Sort(ccys)
+	for _, ccy := range ccys {
+		bal := ws.Ledger.Balance(p.FromID, ccy)
+		if bal <= 0 {
+			continue
+		}
+		taxBps := int64(math.Round(clampFloat(p.InheritanceTaxRate, 0, 0.60) * 10_000))
+		taxAmt, _ := kernel.MulDiv(bal, taxBps, 10_000)
+		probateAmt, _ := kernel.MulDiv(bal, 500, 10_000) // 5% probate friction
+		if taxAmt+probateAmt > bal {
+			probateAmt = 0
+			taxAmt = bal / 2
+		}
+		if taxAmt > 0 && p.TreasuryID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.TreasuryID, ccy, taxAmt, "estate:inheritance_tax", false)
+		}
+		if probateAmt > 0 && p.HHPoolID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HHPoolID, ccy, probateAmt, "estate:probate_fee", false)
+		}
+		if rem := ws.Ledger.Balance(p.FromID, ccy); rem > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HeirID, ccy, rem, "estate:transfer", false)
+		}
+	}
+
+	// 2. Transfer ownership edges (equities, bonds, properties, businesses, items) cleanly to HeirID.
+	owns := slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwns))
+	for _, edge := range owns {
+		targetID := edge.To
+		metaCopy := make(map[string]float64, len(edge.Meta))
+		for k, v := range edge.Meta {
+			metaCopy[k] = v
+		}
+		ws.Graph.Remove(edge.ID)
+		ws.Graph.Add(kernel.Relation{
+			From:      p.HeirID,
+			To:        targetID,
+			Kind:      kernel.RelOwns,
+			Meta:      metaCopy,
+			CreatedAt: ws.Clock.Tick,
+		})
+	}
+
+	// Mark predecessor retired and switch control to HeirID.
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		if pc, has, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); has {
+			pc.Retired = true
+			_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, pc)
+		}
+	}
+	ws.ActiveActorID = p.HeirID
+	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.passed_to_heir", map[string]kernel.ParamValue{
+		"Heir": kernel.EntityParam(p.HeirID),
+	}), nil)
+	return nil
+}

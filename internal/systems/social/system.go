@@ -1,0 +1,310 @@
+package social
+
+import (
+	"math"
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+const (
+	statStress    kernel.StatID = "core:stat:stress"
+	statEducation kernel.StatID = "core:stat:education"
+)
+
+var milestoneAges = [...]int{25, 40, 60, 75}
+
+// System maintains the asymmetric social graph, runs the lightweight ~150-LOC SimpleActorPolicy
+// for autonomous Branching Timelines peers & grown children, and emits range-crossing Age 25/40/60/75
+// milestone comparison cards that never miss under 3m or 12m cadences.
+type System struct {
+	CapitalMarketsPoolID kernel.EntityID
+}
+
+func New(capitalMarketsPoolID kernel.EntityID) *System {
+	return &System{CapitalMarketsPoolID: capitalMarketsPoolID}
+}
+
+func (*System) Name() string        { return "social" }
+func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
+
+func (s *System) Tick(ctx *kernel.TickContext) error {
+	ws := ctx.State
+
+	// 1. Maintain social graph strength decay & active actor support-network stress buffer.
+	s.tickRelationships(ctx)
+
+	// 2. Range-crossing Age 25/40/60/75 milestone cards for active actor.
+	if err := s.checkMilestones(ctx); err != nil {
+		return err
+	}
+
+	// 3. Autonomous SimpleActorPolicy on quarterly ticks for alive non-active peers & grown children.
+	if ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
+		for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+			if pid == ws.ActiveActorID {
+				continue
+			}
+			ent := ws.Entities.Get(pid)
+			if ent == nil || !ent.Alive {
+				continue
+			}
+			pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+			if err != nil || !hasPC || pc.AgeYears < 18 {
+				continue
+			}
+			if !pc.IsPeer && !s.isFamilyOfActive(ws, pid) {
+				continue
+			}
+			if err := s.runSimpleActorPolicy(ctx, ent, pc); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (*System) isFamilyOfActive(ws *kernel.WorldState, pid kernel.EntityID) bool {
+	if ws.ActiveActorID == 0 {
+		return false
+	}
+	return len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelChild)) > 0 ||
+		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0
+}
+
+func (*System) tickRelationships(ctx *kernel.TickContext) {
+	ws := ctx.State
+	if ws.ActiveActorID == 0 {
+		return
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	support := 0.0
+	for _, kind := range []string{kernel.RelFriend, kernel.RelMentor, kernel.RelSpouse, kernel.RelChild} {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kind) {
+			rel := ws.Graph.Get(edge.ID)
+			if rel == nil {
+				continue
+			}
+			if kind == kernel.RelFriend || kind == kernel.RelMentor {
+				rel.Strength = clampVal(rel.Strength-0.25, 0, 100)
+			}
+			if rel.Strength >= 60 {
+				support += 0.4
+			}
+		}
+	}
+	if support > 0 {
+		actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]-minFloat(support, 2.0), 0, 100)
+	}
+}
+
+func (*System) checkMilestones(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	if ws.ActiveActorID == 0 {
+		return nil
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return nil
+	}
+	pc, has, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if err != nil || !has {
+		return nil
+	}
+	for _, targetAge := range milestoneAges {
+		if pc.LastMilestoneAge < targetAge && pc.AgeYears >= targetAge {
+			pc.LastMilestoneAge = targetAge
+			alivePeers := 0
+			for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelPeer) {
+				if pEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); pEnt != nil && pEnt.Alive {
+					alivePeers++
+				}
+			}
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.milestone_peers", map[string]kernel.ParamValue{
+				"Age":   kernel.IntParam(int64(targetAge)),
+				"Peers": kernel.IntParam(int64(alivePeers)),
+			}), nil)
+		}
+	}
+	return kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+}
+
+// runSimpleActorPolicy executes a compact deterministic autonomous policy for Branching Timelines peers
+// and grown children: employment, lifestyle discipline, education growth, and SFC savings/investing.
+func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent) error {
+	ws := ctx.State
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cityEnt == nil || countryEnt == nil {
+		return nil
+	}
+	city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+	cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
+	if !okCi || !okCC {
+		return nil
+	}
+
+	ambitious := slices.Contains(pc.Traits, "ambitious")
+	frugal := slices.Contains(pc.Traits, "frugal")
+	riskTaker := slices.Contains(pc.Traits, "risk_taker")
+
+	// 1. Education drift.
+	eduGain := 0.4
+	if ambitious {
+		eduGain = 0.8
+	}
+	ent.BaseStats[statEducation] = clampVal(ent.BaseStats[statEducation]+eduGain, 0, 100)
+
+	// 2. Employment search if unemployed.
+	car, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	if car.EmployerID == 0 {
+		for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+			fEnt := ws.Entities.Get(fid)
+			if fEnt == nil || !fEnt.Alive {
+				continue
+			}
+			fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+			if !hasF || fc.CityID != pc.ResidenceCityID {
+				continue
+			}
+			redenom := ws.RedenomFactor[cc.Currency]
+			if redenom <= 0 {
+				redenom = 1.0
+			}
+			scale := cc.CPIIndex / redenom
+			if scale < 0.001 {
+				scale = 1.0
+			}
+			mult := 0.95
+			if ambitious {
+				mult = 1.25
+			}
+			salBps := int64(math.Round(mult * scale * 10_000))
+			sal, _ := kernel.MulDiv(city.MedianFormalWage, salBps, 10_000)
+			if sal < 100 {
+				sal = 100
+			}
+			ws.Graph.Add(kernel.Relation{From: ent.ID, To: fid, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+			car = modern.CareerComponent{
+				EmployerID:        fid,
+				EmployerCityID:    pc.ResidenceCityID,
+				EmployerCountryID: pc.ResidenceCountryID,
+				CareerDefID:       "peer_role",
+				SectorID:          fc.SectorID,
+				RemoteTier:        modern.RemoteOnsite,
+				Currency:          cc.Currency,
+				MonthlySalary:     sal,
+				BandwidthCost:     44,
+				Performance:       60,
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car); err != nil {
+				return err
+			}
+			break
+		}
+	}
+
+	// 3. Solvency-aware lifestyle adjustment.
+	cash := ws.Ledger.Balance(ent.ID, cc.Currency)
+	if frugal || cash < city.MedianFormalWage*2 {
+		pc.LifestyleTier = modern.LifestyleFrugal
+	} else if cash > city.MedianFormalWage*18 && !frugal {
+		pc.LifestyleTier = modern.LifestyleComfortable
+	} else {
+		pc.LifestyleTier = modern.LifestyleModest
+	}
+	if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+
+	// 4. Surplus investing (25% of excess cash > 6x median wage into equities or sovereign bonds, 100% SFC).
+	reserve := city.MedianFormalWage * 6
+	if cash <= reserve {
+		return nil
+	}
+	investAmt := (cash - reserve) / 4
+	if investAmt < 1_000 {
+		return nil
+	}
+
+	if (riskTaker || ambitious) && s.CapitalMarketsPoolID != 0 {
+		for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+			mEnt := ws.Entities.Get(mid)
+			if mEnt == nil || !mEnt.Alive {
+				continue
+			}
+			mc, hasM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket)
+			if !hasM || mc.CountryID != pc.ResidenceCountryID || mc.Price <= 0 {
+				continue
+			}
+			shares := int64(investAmt / mc.Price)
+			if shares < 1 {
+				break
+			}
+			cost, err := kernel.MulDiv(mc.Price, shares, 1)
+			if err != nil || cost <= 0 || cost > cash {
+				break
+			}
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, s.CapitalMarketsPoolID, mc.Currency, cost, "peer:equity_buy", false); err == nil {
+				existing := ws.Graph.FindBetween(ent.ID, mid, kernel.RelOwns)
+				if len(existing) > 0 {
+					rel := ws.Graph.Get(existing[0])
+					rel.Meta["qty_millis"] += float64(shares * 1000)
+					rel.Meta["qty"] += float64(shares)
+				} else {
+					ws.Graph.Add(kernel.Relation{
+						From: ent.ID, To: mid, Kind: kernel.RelOwns,
+						Meta:      map[string]float64{"qty": float64(shares), "qty_millis": float64(shares * 1000)},
+						CreatedAt: ws.Clock.Tick,
+					})
+				}
+			}
+			return nil
+		}
+	}
+
+	// Conservative peers buy domestic Sovereign Bond.
+	if cc.TreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.TreasuryID, cc.Currency, investAmt, "peer:bond_buy", false); err == nil {
+			bondEnt := ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindItem,
+				DefID:     "modern:bond:sovereign",
+				NameRef:   kernel.NewTextRef("modern.bond.name", map[string]kernel.ParamValue{"Country": kernel.EntityParam(pc.ResidenceCountryID)}),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			_ = kernel.SetComponent(bondEnt, ctx.Components, modern.CompBond, modern.BondHoldingComponent{
+				CountryID: pc.ResidenceCountryID,
+				Currency:  cc.Currency,
+				Principal: investAmt,
+				YieldRate: countryEnt.BaseStats["modern:stat:policy_rate"],
+			})
+			ws.Graph.Add(kernel.Relation{From: ent.ID, To: bondEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+		}
+	}
+	return nil
+}
+
+func clampVal(v, lo, hi float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func minFloat(a, b float64) float64 {
+	if a < b {
+		return a
+	}
+	return b
+}
