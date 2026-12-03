@@ -40,7 +40,7 @@ strings:
       many: "{{.Count}} месяцев"
       other: "{{.Count}} месяца"
   ui.launch.title:
-    text: "WORLDLINE — Стартовое досье (18 лет)"
+    text: "Стартовое досье (18 лет)"
   ui.launch.subtitle:
     text: "Возраст 18 · Детерминированная песочница"
   ui.launch.mode_true:
@@ -76,7 +76,7 @@ strings:
   ui.interrupt.title:
     text: "КРИТИЧЕСКОЕ СОБЫТИЕ (FIFO)"
   ui.interrupt.locked_banner:
-    text: "ВОЗМОЖНОСТИ ЗАБЛОКИРОВАНЫ — Сначала решите событие [!]"
+    text: "БЛОК — Сначала решите событие [!]"
   ui.interrupt.choose:
     text: "[↑/↓] Выбор · [Enter] Принять"
   ui.desk.opps:

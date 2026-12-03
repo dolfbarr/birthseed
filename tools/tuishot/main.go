@@ -1,0 +1,247 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+	"worldline/internal/tui"
+)
+
+type shotSpec struct {
+	Name   string
+	Title  string
+	Lang   string
+	Width  int
+	Height int
+	Frame  string
+}
+
+func run(args []string, out io.Writer) int {
+	fs := flag.NewFlagSet("tuishot", flag.ContinueOnError)
+	fs.SetOutput(out)
+	outDir := fs.String("out", "docs/playthroughs/screenshots", "output directory for rendered PNG/SVG screenshots")
+	svgOnly := fs.Bool("svg-only", false, "write SVG frames only without rasterizing PNGs")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	// Enforce deterministic TrueColor dark-mode profile regardless of CI/headless TERM.
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	lipgloss.SetHasDarkBackground(true)
+
+	shots, err := CaptureAllShots()
+	if err != nil {
+		_, _ = fmt.Fprintf(out, "capture error: %v\n", err)
+		return 1
+	}
+
+	if err := os.MkdirAll(*outDir, 0o750); err != nil {
+		_, _ = fmt.Fprintf(out, "mkdir %s: %v\n", *outDir, err)
+		return 1
+	}
+
+	for _, s := range shots {
+		if *svgOnly {
+			svg := RenderANSIToSVG(s.Frame, s.Title, s.Width, s.Height)
+			svgPath := filepath.Join(*outDir, s.Name+".svg")
+			if err := os.WriteFile(svgPath, []byte(svg), 0o600); err != nil {
+				_, _ = fmt.Fprintf(out, "write %s: %v\n", svgPath, err)
+				return 1
+			}
+			_, _ = fmt.Fprintf(out, "captured %s (%dx%d %s)\n", svgPath, s.Width, s.Height, s.Lang)
+			continue
+		}
+		pngBytes, err := RenderANSIToPNG(s.Frame, s.Title, s.Width, s.Height)
+		if err != nil {
+			_, _ = fmt.Fprintf(out, "render png %s: %v\n", s.Name, err)
+			return 1
+		}
+		pngPath := filepath.Join(*outDir, s.Name+".png")
+		if err := os.WriteFile(pngPath, pngBytes, 0o600); err != nil {
+			_, _ = fmt.Fprintf(out, "write %s: %v\n", pngPath, err)
+			return 1
+		}
+		_, _ = fmt.Fprintf(out, "captured %s (%dx%d %s)\n", pngPath, s.Width, s.Height, s.Lang)
+	}
+	return 0
+}
+
+// CaptureAllShots drives the real internal/tui.Model through canonical v0.1a screens across en/ru and 120x36/100x30.
+func CaptureAllShots() ([]shotSpec, error) {
+	var shots []shotSpec
+
+	// 1. Coming-of-Age Launch Dossier (en + ru at 120x36).
+	for _, lang := range []string{"en", "ru"} {
+		eng, err := sim.NewModernEngine(2026, kernel.CadenceQuarterly)
+		if err != nil {
+			return nil, err
+		}
+		m := tui.NewModel(eng, tui.Options{
+			Lang:              lang,
+			ForceColorUnicode: true,
+			Width:             120,
+			Height:            36,
+			StartOnFork:       true,
+			Seed:              2026,
+		})
+		shots = append(shots, shotSpec{
+			Name:   "01_dossier_" + lang + "_120x36",
+			Title:  fmt.Sprintf("worldline — 01 Dossier [%s 120x36]", lang),
+			Lang:   lang,
+			Width:  120,
+			Height: 36,
+			Frame:  m.RenderFrame(),
+		})
+	}
+
+	// Build a rich mid-run Berlin-NYC playthrough state (15 ticks elapsed -> dynamic 15-tick sparklines + equities + bonds + chronicle).
+	eng, err := sim.NewPlayableModernEngine(2026, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomSandbox,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     18_000_000,
+		StartingEducation:   76,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	// Acquire 3 equity positions & 1 sovereign bond, then step 5 quarters (15 months) for vibrant sparklines.
+	mkts := eng.State.Entities.ByKind(kernel.KindMarket)
+	if len(mkts) >= 3 {
+		for _, mid := range mkts[:3] {
+			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mid, Qty: 4})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
+		}
+	}
+	for _, cid := range eng.State.Entities.ByKind(kernel.KindCountry) {
+		cc, ok, _ := kernel.GetComponent[modern.CountryComponent](eng.State.Entities.Get(cid), eng.Components, modern.CompCountry)
+		if ok && cc.ISO3 == "DEU" {
+			raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: cid, Principal: 1_500_000})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
+			break
+		}
+	}
+
+	m := tui.NewModel(eng, tui.Options{
+		Lang:              "en",
+		ForceColorUnicode: true,
+		Width:             120,
+		Height:            36,
+	})
+	for i := 0; i < 5; i++ {
+		for len(eng.State.PendingInterrupts) > 0 {
+			intr := eng.State.PendingInterrupts[0]
+			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
+		}
+		m.ShowInterrupt = false
+		m.AdvanceTurn()
+	}
+
+	// 2. Desk Command Center (en 120x36, ru 120x36, ru 100x30).
+	m.ActiveTab = tui.TabDesk
+	shots = append(shots, shotSpec{
+		Name: "02_desk_en_120x36", Title: "worldline — 02 Desk [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "02_desk_ru_120x36", Title: "worldline — 02 Desk [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	shots = append(shots, shotSpec{
+		Name: "02_desk_ru_100x30", Title: "worldline — 02 Desk [ru 100x30]",
+		Lang: "ru", Width: 100, Height: 30, Frame: m.RenderFrame(),
+	})
+
+	// 3. Markets & 8-level Sparklines (en + ru at 120x36).
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.ActiveTab = tui.TabMarkets
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "03_markets_en_120x36", Title: "worldline — 03 Markets [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "03_markets_ru_120x36", Title: "worldline — 03 Markets [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+
+	// 4. 3-Part Action Preview Modal with Transparent Odds Breakdown (en + ru).
+	m.ActiveTab = tui.TabCareer
+	m.Lang = "en"
+	rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer", RemoteTier: modern.RemoteRegional})
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
+	shots = append(shots, shotSpec{
+		Name: "04_preview_modal_en_120x36", Title: "worldline — 04 Action Preview [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
+	shots = append(shots, shotSpec{
+		Name: "04_preview_modal_ru_120x36", Title: "worldline — 04 Action Preview [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.PendingCmd = nil
+	m.ActivePreview = nil
+
+	// 5. PendingInterrupt Lock + Blocking Modal (en 120x36).
+	m.ActiveTab = tui.TabDesk
+	m.Lang = "en"
+	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         "shot_intr",
+		StoryletID: "burnout_warning",
+		Tick:       eng.State.Clock.Tick,
+		Title:      kernel.NewTextRef("modern.story.burnout.title", nil),
+		Body:       kernel.NewTextRef("modern.story.burnout.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "rest_unpaid", Label: kernel.NewTextRef("modern.story.burnout.choice_rest", nil)},
+			{ID: "clinic_retreat", Label: kernel.NewTextRef("modern.story.burnout.choice_clinic", nil)},
+		},
+	})
+	m.ShowInterrupt = false
+	shots = append(shots, shotSpec{
+		Name: "05_interrupt_locked_desk_en_120x36", Title: "worldline — 05 Interrupt Locked Desk [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.ShowInterrupt = true
+	shots = append(shots, shotSpec{
+		Name: "05_interrupt_modal_en_120x36", Title: "worldline — 05 Interrupt Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.ShowInterrupt = false
+	eng.State.PendingInterrupts = nil
+
+	// 6. World Macro & Branching Timelines (fork-1 active, en + ru).
+	m.ActiveTab = tui.TabWorld
+	m.ForkTimeline()
+	m.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "06_world_timelines_en_120x36", Title: "worldline — 06 World & Timelines [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "06_world_timelines_ru_120x36", Title: "worldline — 06 World & Timelines [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
+	})
+
+	return shots, nil
+}
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout))
+}

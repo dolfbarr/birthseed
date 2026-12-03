@@ -1000,7 +1000,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		OnSuccess: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.job", nil),
 			Before: "-",
-			After:  fmt.Sprintf("%d", salary),
+			After:  FormatCompactMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/m",
 			Delta:  cdef.ID,
 		}},
 		InternalData: applyJobPlan{

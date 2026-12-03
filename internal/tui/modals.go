@@ -116,7 +116,11 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		if prev.Odds == nil || prev.Odds.Deterministic {
 			lines = append(lines, m.Theme.Positive.Render("  "+m.tr("ui.preview.deterministic")))
 		} else {
-			lines = append(lines, m.Theme.Value.Render(fmt.Sprintf("  Base %.0f%% -> Final %.0f%%", prev.Odds.BaseRate*100, prev.Odds.FinalOdds*100)))
+			oddsLine := fmt.Sprintf("  Base %.0f%% -> Final %.0f%%", prev.Odds.BaseRate*100, prev.Odds.FinalOdds*100)
+			if m.Lang == "ru" {
+				oddsLine = fmt.Sprintf("  База %.0f%% -> Итого %.0f%%", prev.Odds.BaseRate*100, prev.Odds.FinalOdds*100)
+			}
+			lines = append(lines, m.Theme.Value.Render(oddsLine))
 			for _, f := range prev.Odds.Factors {
 				row := fmt.Sprintf("    %s: %+.0f%%", f.Source.Text, f.Delta*100)
 				style := m.Theme.Positive

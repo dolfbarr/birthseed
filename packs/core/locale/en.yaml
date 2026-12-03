@@ -38,7 +38,7 @@ strings:
       one: "{{.Count}} month"
       other: "{{.Count}} months"
   ui.launch.title:
-    text: "WORLDLINE — Coming-of-Age Launch Dossier"
+    text: "Coming-of-Age Launch Dossier"
   ui.launch.subtitle:
     text: "Age 18 · Deterministic Global Sandbox"
   ui.launch.mode_true:
@@ -74,7 +74,7 @@ strings:
   ui.interrupt.title:
     text: "CRITICAL INTERRUPT (FIFO)"
   ui.interrupt.locked_banner:
-    text: "OPPORTUNITIES LOCKED — Resolve pending interrupt [!] first"
+    text: "LOCKED — Resolve interrupt [!] first"
   ui.interrupt.choose:
     text: "[Up/Down] Choose · [Enter] Resolve"
   ui.desk.opps:

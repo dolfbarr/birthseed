@@ -42,9 +42,13 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int) st
 		priceStr := sim.FormatCompactMoney(eq.Price, eq.Symbol)
 		ownStr := ""
 		if eq.OwnedMillis > 0 {
-			ownStr = fmt.Sprintf(" [%.1f]", float64(eq.OwnedMillis)/1000.0)
+			if eq.OwnedMillis%1000 == 0 {
+				ownStr = fmt.Sprintf(" [%d]", eq.OwnedMillis/1000)
+			} else {
+				ownStr = fmt.Sprintf(" [%.1f]", float64(eq.OwnedMillis)/1000.0)
+			}
 		}
-		nameCol := FitWidth(fmt.Sprintf("%s%s %s", prefix, eq.CountryISO3, eq.Name), maxInt(leftInner-32, 16))
+		nameCol := FitWidth(fmt.Sprintf("%s%s %s", prefix, eq.CountryISO3, eq.Name), maxInt(leftInner-36, 16))
 		row := fmt.Sprintf("%s %8s %s %6s%s", nameCol, priceStr, spark, deltaStr, ownStr)
 		row = FitWidth(row, leftInner)
 		if i == m.MarketCursor {

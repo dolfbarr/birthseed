@@ -48,7 +48,7 @@ func (m *Model) RenderDeskTab(desk sim.DeskView, width, bodyHeight int) string {
 	var leftLines []string
 	leftLines = append(leftLines, m.Theme.PanelTitle.Render(m.tr("ui.desk.opps")))
 	if desk.LockedByIntr {
-		leftLines = append(leftLines, m.Theme.Critical.Render(FitWidth(m.tr("ui.interrupt.locked_banner"), leftInnerW)))
+		leftLines = append(leftLines, m.Theme.Critical.Render(FitWidth(m.tr("ui.interrupt.locked_banner"), maxInt(leftInnerW-2, 12))))
 	}
 	if len(desk.Opportunities) == 0 {
 		leftLines = append(leftLines, m.Theme.Muted.Render(FitWidth(m.tr("ui.desk.empty_opps"), leftInnerW)))
@@ -161,7 +161,13 @@ func (m *Model) renderDeltaStrip(width int) string {
 	if m.LastDelta.StressDiff > 0 {
 		stStyle = m.Theme.Warning
 	}
-	strip := fmt.Sprintf("%s Δ%s %s  ·  Δ%s %s  ·  Δ%s %s  ·  +%d ev (%dm)",
+	evUnit := "ev"
+	mUnit := "m"
+	if m.Lang == "ru" {
+		evUnit = "соб."
+		mUnit = "м"
+	}
+	strip := fmt.Sprintf("%s Δ%s %s  ·  Δ%s %s  ·  Δ%s %s  ·  +%d %s (%d%s)",
 		lbl,
 		m.tr("hud.nw"),
 		nwStyle.Render(nwSign+sim.FormatCompactMoney(m.LastDelta.NetWorthDiff, "$")),
@@ -170,7 +176,9 @@ func (m *Model) renderDeltaStrip(width int) string {
 		m.tr("hud.stress"),
 		stStyle.Render(fmt.Sprintf("%+.0f", m.LastDelta.StressDiff)),
 		m.LastDelta.NewEvents,
+		evUnit,
 		m.LastDelta.TicksStepped,
+		mUnit,
 	)
 	return ClampLine(strip, width)
 }

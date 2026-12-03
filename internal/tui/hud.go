@@ -28,7 +28,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		m.Theme.Value.Render(hud.FocusText),
 	)
 	right1 := fmt.Sprintf("%s [%s]",
-		m.Theme.Muted.Render("⎇ "+hud.ActiveTimelineName),
+		m.Theme.Muted.Render("▸ "+hud.ActiveTimelineName),
 		m.Theme.Badge.Render(strings.ToUpper(m.Lang)),
 	)
 	if m.Theme.ASCII {
