@@ -186,6 +186,7 @@ type CareerComponent struct {
 	RemoteTier        string            `json:"remote_tier,omitempty"` // "onsite", "domestic", "regional", "global"
 	Currency          kernel.ResourceID `json:"currency,omitempty"`
 	MonthlySalary     kernel.Amount     `json:"monthly_salary,omitempty"`
+	BaseMonthlySalary kernel.Amount     `json:"base_monthly_salary,omitempty"`
 	BandwidthCost     int               `json:"bandwidth_cost,omitempty"`
 	TenureMonths      int               `json:"tenure_months,omitempty"`
 	Performance       float64           `json:"performance,omitempty"` // 0..100

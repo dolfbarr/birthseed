@@ -85,6 +85,11 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		}
 		if scaled, mErr := kernel.MulDiv(cc.MonthlySalary, 1, p.Factor); mErr == nil {
 			cc.MonthlySalary = maxAmount(scaled, 1)
+			if cc.BaseMonthlySalary > 0 {
+				if scaledBase, bErr := kernel.MulDiv(cc.BaseMonthlySalary, 1, p.Factor); bErr == nil {
+					cc.BaseMonthlySalary = maxAmount(scaledBase, 1)
+				}
+			}
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, cc); err != nil {
 				return err
 			}
@@ -193,16 +198,38 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 7. Tenure & annual merit raise.
+		// 7. Tenure & empirically tapered annual merit raise (+5% yrs 1-3, +3% yrs 4-7, +2% yrs 8+,
+		//    capped at 1.65x role starting wage matching BLS OEWS 50th-to-90th percentile spread).
+		if career.BaseMonthlySalary <= 0 {
+			career.BaseMonthlySalary = career.MonthlySalary
+		}
 		career.TenureMonths++
 		if career.TenureMonths%12 == 0 && career.Performance >= 70 {
-			if raised, rErr := kernel.MulDiv(career.MonthlySalary, 10_800, 10_000); rErr == nil && raised > career.MonthlySalary {
-				career.MonthlySalary = raised
-				career.Performance = 55
-				if pid == ws.ActiveActorID {
-					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.promoted", map[string]kernel.ParamValue{
-						"Pct": kernel.IntParam(8),
-					}), nil)
+			raisePct := int64(5)
+			switch {
+			case career.TenureMonths > 84:
+				raisePct = 2
+			case career.TenureMonths > 36:
+				raisePct = 3
+			}
+			ceiling, cErr := kernel.MulDiv(career.BaseMonthlySalary, 165, 100)
+			if cErr != nil || ceiling < career.BaseMonthlySalary {
+				ceiling = career.BaseMonthlySalary
+			}
+			if career.MonthlySalary < ceiling {
+				if raised, rErr := kernel.MulDiv(career.MonthlySalary, 10_000+raisePct*100, 10_000); rErr == nil {
+					if raised > ceiling {
+						raised = ceiling
+					}
+					if raised > career.MonthlySalary {
+						career.MonthlySalary = raised
+						career.Performance = 55
+						if pid == ws.ActiveActorID {
+							ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.promoted", map[string]kernel.ParamValue{
+								"Pct": kernel.IntParam(raisePct),
+							}), nil)
+						}
+					}
 				}
 			}
 		}
@@ -217,7 +244,7 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 	switch focus {
 	case kernel.FocusGrindCareer:
 		if ageYears < 18 {
-			ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+0.8, 0, 100)
+			ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+0.25, 0, 100)
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)
 			return
 		}
@@ -226,10 +253,14 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 		}
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.9, 0, 100)
 	case kernel.FocusUpskill:
-		ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+1.6, 0, 100)
+		gain := 0.75
+		if ageYears < 18 {
+			gain = 0.35 // UNESCO/OECD calibrated so schooling + study matures across adolescence instead of capping at age 10
+		}
+		ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+gain, 0, 100)
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.4, 0, 100)
 	case kernel.FocusNetwork:
-		ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]+1.4, -100, 100)
+		ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]+0.60, -100, 100)
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)
 	case kernel.FocusScoutDeals:
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.3, 0, 100)

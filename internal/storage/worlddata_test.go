@@ -123,9 +123,20 @@ func TestDefaultFullEarthDatasetRoundTrip(t *testing.T) {
 
 	ctx := context.Background()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
-	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 4 {
+	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 10 {
 		t.Fatalf("unexpected dataset sizes: countries=%d cities=%d hist=%d attrs=%d",
 			len(countries), len(cities), len(hist), len(attrs))
+	}
+	for _, c := range countries {
+		if c.PrimaryEnrollRate < 0.45 || c.PrimaryEnrollRate > 1.0 ||
+			c.SecondaryEnrollRate < 0.20 || c.SecondaryEnrollRate > 1.0 ||
+			c.TertiaryEnrollRate < 0.03 || c.TertiaryEnrollRate > 1.0 ||
+			c.ChildLabourRate < 0 || c.ChildLabourRate > 0.50 ||
+			c.IllnessRiskMult < 0.50 || c.IllnessRiskMult > 2.50 ||
+			c.SeismicHazard < 0 || c.SeismicHazard > 1.0 ||
+			c.CrimeRatePer100K <= 0 {
+			t.Fatalf("country %s empirical v0.4c calibration out of bounds: %+v", c.ISO3, c)
+		}
 	}
 
 	dbPath := filepath.Join(t.TempDir(), "worlddata.sqlite")

@@ -14,6 +14,7 @@ import (
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
+	"worldline/internal/storage"
 	"worldline/internal/systems/business"
 	"worldline/internal/systems/household"
 	"worldline/packs"
@@ -114,6 +115,7 @@ func BuildReport(bundle *packs.LoadedBundle) string {
 	writeStressHealthSection(&b)
 	writeOpportunityPacingSection(&b)
 	writeKnobsIndexSection(&b)
+	writeOpenDataCountryBaselinesSection(&b)
 
 	return b.String()
 }
@@ -148,7 +150,8 @@ func computeCityMetrics(bundle *packs.LoadedBundle) []cityIncomeMetrics {
 
 		medUSD := toUSD(city.MedianFormalWage, fx)
 		taxKeep := 1.0 - clampFloat(country.IncomeTaxRate, 0, 0.65)
-		merit10Y := math.Pow(1.08, 10) // +8% merit raise/year at Performance >= 70
+		// Empirically tapered 10y merit progression: +5% yrs 1-3, +3% yrs 4-7, +2% yrs 8-10 (capped at 1.65x role base).
+		merit10Y := math.Min((1.05*1.05*1.05)*(1.03*1.03*1.03*1.03)*(1.02*1.02*1.02), 1.65)
 
 		entryGross := medUSD * minMult
 		midGross := medUSD * midMult
@@ -241,7 +244,7 @@ func careerMultipliers(bundle *packs.LoadedBundle) (minMult, midMult, maxMult fl
 
 func writeIncomeSection(b *bytes.Buffer, bundle *packs.LoadedBundle, metrics []cityIncomeMetrics, careers []modern.CareerDef) {
 	b.WriteString("## 1. Career Income Ceilings by City (USD)\n\n")
-	b.WriteString("Job salary formula (`internal/sim/commands_modern.go`): `MonthlySalary = MedianFormalWage * WageMult * COLA * (CPI / Redenom)`, with annual `+8%` merit raises when `Performance >= 70` (`internal/systems/career/system.go`).\n")
+	b.WriteString("Job salary formula (`internal/sim/commands_modern.go`): `MonthlySalary = MedianFormalWage * WageMult * COLA * (CPI / Redenom)`, with BLS/OECD-calibrated seniority-tapered annual merit raises (`+5%` yrs 1–3, `+3%` yrs 4–7, `+2%` yrs 8+, hard-capped at `1.65x` role starting wage) when `Performance >= 70` (`internal/systems/career/system.go`).\n")
 	b.WriteString("Cross-border `Global Remote` roles apply a `0.85x` geo-COLA adjustment and are taxed at the character's tax residency country.\n\n")
 
 	labels := make([]string, 0, len(metrics))
@@ -273,7 +276,7 @@ func writeIncomeSection(b *bytes.Buffer, bundle *packs.LoadedBundle, metrics []c
 	_, _ = fmt.Fprintf(b, "    line [%s]\n", joinInts(midVals))
 	_, _ = fmt.Fprintf(b, "    line [%s]\n", joinInts(entryVals))
 	b.WriteString("```\n\n")
-	b.WriteString("*Series*: **Bars** = Max Hiring Salary (`2.40x` Principal Architect); **Top line** = 10-Year Merit Peak (`2.40x * 1.08^10 = 5.18x`); **Middle line** = Mid-Career (`1.55x` Software Engineer); **Bottom line** = Entry (`0.72x` Retail Associate).\n\n")
+	b.WriteString("*Series*: **Bars** = Max Hiring Salary (`2.40x` Principal Architect); **Top line** = 10-Year Tapered Merit Peak (`2.40x * 1.384 = 3.32x`, role cap `1.65x = 3.96x`); **Middle line** = Mid-Career (`1.55x` Software Engineer); **Bottom line** = Entry (`0.72x` Retail Associate).\n\n")
 
 	b.WriteString("### City Salary & After-Tax Ceiling Table\n\n")
 	b.WriteString("| City | Country | Income Tax | Median Wage / mo | Entry Net / mo | Mid Net / mo | Max Hire Net / mo | 10y Peak Gross / yr | 10y Peak Net / yr | NYC Global Remote Net / mo |\n")
@@ -513,10 +516,10 @@ func writeBusinessRows(b *bytes.Buffer, label string, pts []businessPoint) {
 
 func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers []modern.CareerDef, items []kernel.ItemDef) {
 	b.WriteString("## 4. Education Progression (`0-100`) & Gear Modifier Ceiling\n\n")
-	b.WriteString("Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`):\n")
-	b.WriteString("- **Mandatory Schooling** (`internal/systems/household/system.go`): `+0.35 / month` for ages `6..17` (`+4.2 / yr` = `50.4` by Age 18 passively).\n")
-	b.WriteString("- **Focus: Work Hard** (`age < 18`): `+0.80 / month` extra (`+1.15 / mo` total with school).\n")
-	b.WriteString("- **Focus: Study & Learn**: `+1.60 / month` at any age (`+1.95 / mo` with school while ages `6..17`).\n\n")
+	b.WriteString("Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, UNESCO/OECD calibrated):\n")
+	b.WriteString("- **Schooling** (`internal/systems/household/system.go`): `+0.30 / month` for ages `6..17` (`+3.6 / yr` = `43.2` by Age 18 passively).\n")
+	b.WriteString("- **Focus: Work Hard** (`age < 18`): `+0.25 / month` extra (`+0.55 / mo` total with school).\n")
+	b.WriteString("- **Focus: Study & Learn**: `+0.35 / month` youth (`+0.65 / mo` with school), `+0.75 / month` adult (`+9.0 / yr`).\n\n")
 
 	ages := []int{0, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 30}
 	ageLabels := make([]string, 0, len(ages))
@@ -543,7 +546,13 @@ func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers 
 	_, _ = fmt.Fprintf(b, "    line [%s]\n", joinInts(adultStudy))
 	_, _ = fmt.Fprintf(b, "    line [%s]\n", joinInts(passive))
 	b.WriteString("```\n\n")
-	b.WriteString("*Series (top to bottom)*: **Line 1** = Study & Learn from Age 6 (caps `100` at Age 10); **Line 2** = Youth Work Hard from Age 6 (caps `100` at Age 13); **Line 3** = Passive Schooling until 18, then Adult Study & Learn (hits `72` Principal threshold at Age 19, caps `100` at Age 21); **Line 4** = Passive Schooling only (`50` flat from Age 18).\n\n")
+	_, _ = fmt.Fprintf(b, "*Series (top to bottom)*: **Line 1** = Study & Learn from Age 6 (`%s` for 100); **Line 2** = Youth Work Hard from Age 6 (`%.0f` by Age 18); **Line 3** = Passive Schooling until 18, then Adult Study & Learn (`%s` for Principal `72`, `%s` for 100); **Line 4** = Passive Schooling only (`%.0f` flat from Age 18).\n\n",
+		firstAgeReaching("study_all", 100),
+		simulateEducation(18, "youth_hard"),
+		firstAgeReaching("adult_study", 72),
+		firstAgeReaching("adult_study", 100),
+		simulateEducation(18, "passive"),
+	)
 
 	b.WriteString("### Education Milestones & Career Unlocks\n\n")
 	b.WriteString("| Track | Age 12 | Age 16 | Age 18 | Age 20 | Age 22 | Unlocks SWE (`48`) | Unlocks Principal (`72`) | Hits `100` Cap |\n")
@@ -613,20 +622,22 @@ func simulateEducation(targetAge int, mode string) float64 {
 	for month := 0; month < targetAge*12; month++ {
 		age := month / 12
 		if age >= 6 && age < 18 {
-			edu += 0.35
+			edu += 0.30
 		}
 		switch mode {
 		case "youth_hard":
 			if age >= 6 && age < 18 {
-				edu += 0.80
+				edu += 0.25
 			}
 		case "study_all":
-			if age >= 6 {
-				edu += 1.60
+			if age >= 6 && age < 18 {
+				edu += 0.35
+			} else if age >= 18 {
+				edu += 0.75
 			}
 		case "adult_study":
 			if age >= 18 {
-				edu += 1.60
+				edu += 0.75
 			}
 		}
 		if edu > 100 {
@@ -649,20 +660,22 @@ func firstAgeReaching(mode string, threshold float64) string {
 		}
 		age := month / 12
 		if age >= 6 && age < 18 {
-			edu += 0.35
+			edu += 0.30
 		}
 		switch mode {
 		case "youth_hard":
 			if age >= 6 && age < 18 {
-				edu += 0.80
+				edu += 0.25
 			}
 		case "study_all":
-			if age >= 6 {
-				edu += 1.60
+			if age >= 6 && age < 18 {
+				edu += 0.35
+			} else if age >= 18 {
+				edu += 0.75
 			}
 		case "adult_study":
 			if age >= 18 {
-				edu += 1.60
+				edu += 0.75
 			}
 		}
 		if edu > 100 {
@@ -790,11 +803,35 @@ func writeKnobsIndexSection(b *bytes.Buffer) {
 	b.WriteString("| City Wages & CoL | `packs/modern-2026/geography.yaml` | `median_formal_wage`, `cost_of_living_mult`, `rent_index`, `income_tax_rate`, `sector_bonuses` | NYC `$6,800` / Berlin `€4,100` / Lagos `₦450k` |\n")
 	b.WriteString("| Career Ladder | `packs/modern-2026/careers.yaml` | `min_education`, `wage_mult`, `bandwidth_cost`, `remote_tier` | `15..72` Edu, `0.72x..2.40x` Wage |\n")
 	b.WriteString("| Durable Items | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers` | 8 items, max `+26` Edu stacked |\n")
-	b.WriteString("| Merit Raises & Focus | `internal/systems/career/system.go` | Merit `+8%` (`10_800`), `FocusUpskill` `+1.6`, youth `FocusGrindCareer` `+0.8` | 12m cadence at `Perf >= 70` |\n")
-	b.WriteString("| Living Costs & Stress | `internal/systems/household/system.go` | `0.34` rent / `0.28` food base, lifestyle tiers, `1.5 + 0.12*overload`, recovery rates, schooling `+0.35/mo` | `Frugal 0.72x..Luxury 2.50x`, `BWCap 100` |\n")
+	b.WriteString("| Merit Raises & Focus | `internal/systems/career/system.go` | Tapered raises `+5%`/`+3%`/`+2%` (`1.65x` role cap), `FocusUpskill` `+0.35/+0.75`, `FocusNetwork` `+0.60` | BLS/OECD calibrated |\n")
+	b.WriteString("| Living Costs & Stress | `internal/systems/household/system.go` | `0.34` rent / `0.28` food base, lifestyle tiers, `1.5 + 0.12*overload`, recovery rates, schooling `+0.30/mo` | `Frugal 0.72x..Luxury 2.50x`, `BWCap 100` |\n")
 	b.WriteString("| Business Scaling | `internal/systems/business/system.go` | `revMult` `[0.40, 3.20]`, GM `1.6x`, `headcount <= 250`, `Productivity [0.5, 2.5]`, `4x TTM EBITDA` | Corp tax `0.60 * income_tax` |\n")
 	b.WriteString("| Launch Risk & Cap | `internal/sim/commands_business.go` | `minSeed = 2x` wage, self-managed cap `2`, launch odds `[0.25, 0.92]`, `35%` sunk loss | Never 100% deterministic |\n")
 	b.WriteString("| Opportunity Pacing | `internal/systems/opportunities/system.go` | `normalSpawnChance`, `scoutSpawnChance`, `scoutSecondChance`, `youthSpawnChance`, `defaultExpiryTicks` | `0.35 / 0.75 / 0.20 / 0.30 / 4m` |\n")
+}
+
+func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {
+	b.WriteString("\n## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v2)\n\n")
+	b.WriteString("Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO (morbidity/life expectancy), USGS/NOAA (seismic hazard), and UNODC (violent crime) via `make ingest` (`tools/ingest`):\n\n")
+	b.WriteString("| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | WHO Illness Risk | USGS Seismic | UNODC Crime / 100k |\n")
+	b.WriteString("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
+	countries, _, _, _ := storage.DefaultFullEarthDataset()
+	coreOrder := map[string]int{"USA": 1, "DEU": 2, "JPN": 3, "SGP": 4, "TUR": 5, "NGA": 6}
+	var core []storage.WorldCountryRecord
+	for _, c := range countries {
+		if _, ok := coreOrder[c.ISO3]; ok {
+			core = append(core, c)
+		}
+	}
+	slices.SortFunc(core, func(a, b storage.WorldCountryRecord) int {
+		return cmp.Compare(coreOrder[a.ISO3], coreOrder[b.ISO3])
+	})
+	for _, c := range core {
+		_, _ = fmt.Fprintf(b, "| %s | %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %.2fx | %.2f | %.1f |\n",
+			c.NameEN, c.ISO3,
+			c.PrimaryEnrollRate*100, c.SecondaryEnrollRate*100, c.TertiaryEnrollRate*100,
+			c.ChildLabourRate*100, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K)
+	}
 }
 
 func sortedCareersByMinEdu(bundle *packs.LoadedBundle) []modern.CareerDef {

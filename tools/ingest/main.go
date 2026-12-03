@@ -20,6 +20,12 @@ func run(args []string, out io.Writer) int {
 	bisRatesPath := fs.String("bis-rates", "", "optional BIS SDMX CSV file for central bank policy rates")
 	owidPath := fs.String("owid-csv", "", "optional OWID/Maddison historical series CSV file")
 	geoNamesPath := fs.String("geonames-tsv", "", "optional GeoNames cities15000 TSV file")
+	unescoPriPath := fs.String("unesco-primary", "", "optional UNESCO UIS JSON file for primary net enrollment")
+	unescoSecPath := fs.String("unesco-secondary", "", "optional UNESCO UIS JSON file for secondary net enrollment")
+	unescoTerPath := fs.String("unesco-tertiary", "", "optional UNESCO UIS JSON file for tertiary enrollment")
+	whoLEPath := fs.String("who-le", "", "optional WHO GHO OData JSON file for life expectancy")
+	iloChildPath := fs.String("ilostat-child-labour", "", "optional ILOSTAT CSV file for child labour prevalence")
+	usgsPath := fs.String("usgs-quakes", "", "optional USGS earthquake catalog CSV file for seismic hazard")
 	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert bounds")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -54,6 +60,45 @@ func run(args []string, out io.Writer) int {
 		}
 	}
 	merged := MergeCountryOverrides(countries, wbGDP, wbCPI, wbUnemp, bisRates)
+
+	var uPri, uSec, uTer, whoLE, iloChild, usgsSeis map[string]float64
+	if *unescoPriPath != "" {
+		if uPri, err = parseFile(*unescoPriPath, ParseUNESCOUISJSON); err != nil {
+			_, _ = fmt.Fprintf(out, "unesco-primary error: %v\n", err)
+			return 1
+		}
+	}
+	if *unescoSecPath != "" {
+		if uSec, err = parseFile(*unescoSecPath, ParseUNESCOUISJSON); err != nil {
+			_, _ = fmt.Fprintf(out, "unesco-secondary error: %v\n", err)
+			return 1
+		}
+	}
+	if *unescoTerPath != "" {
+		if uTer, err = parseFile(*unescoTerPath, ParseUNESCOUISJSON); err != nil {
+			_, _ = fmt.Fprintf(out, "unesco-tertiary error: %v\n", err)
+			return 1
+		}
+	}
+	if *whoLEPath != "" {
+		if whoLE, err = parseFile(*whoLEPath, ParseWHOGHOJSON); err != nil {
+			_, _ = fmt.Fprintf(out, "who-le error: %v\n", err)
+			return 1
+		}
+	}
+	if *iloChildPath != "" {
+		if iloChild, err = parseFile(*iloChildPath, ParseILOSTATCSV); err != nil {
+			_, _ = fmt.Fprintf(out, "ilostat-child-labour error: %v\n", err)
+			return 1
+		}
+	}
+	if *usgsPath != "" {
+		if usgsSeis, err = parseFile(*usgsPath, ParseUSGSEarthquakeCSV); err != nil {
+			_, _ = fmt.Fprintf(out, "usgs-quakes error: %v\n", err)
+			return 1
+		}
+	}
+	merged += MergeV04Overrides(countries, uPri, uSec, uTer, whoLE, iloChild, usgsSeis)
 
 	if *owidPath != "" {
 		extraHist, err := parseFile(*owidPath, ParseOWIDHistoricalCSV)

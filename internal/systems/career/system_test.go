@@ -149,3 +149,68 @@ func TestCareerSystemPayrollTaxesPromotionBankruptcyLayoffAndRedenomination(t *t
 		t.Fatal("expected HouseholdPoolID fallback payroll for empty firm")
 	}
 }
+
+func TestCareerSeniorityRaiseDecayAndRoleCeiling(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(19, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	trUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hhUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hhUS.ID, "usd", 500_000_000, "init")
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", IncomeTaxRate: 0.25, TreasuryID: trUS.ID, HouseholdPoolID: hhUS.ID,
+	})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 500_000_000, "firm_cash")
+
+	emp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 90, "core:stat:stress": 10, "core:stat:education": 50,
+	}})
+	ws.ActiveActorID = emp.ID
+	ws.Focus = kernel.FocusGrindCareer
+	_ = kernel.SetComponent(emp, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 25, CitizenshipCountryID: us.ID, ResidenceCountryID: us.ID, TaxResidencyCountryID: us.ID, ResidencyMonths: 12,
+	})
+	const baseSal = kernel.Amount(1_000_000)
+	_ = kernel.SetComponent(emp, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCountryID: us.ID, Currency: "usd",
+		MonthlySalary: baseSal, BaseMonthlySalary: baseSal, Performance: 80, TenureMonths: 0,
+	})
+
+	sys := career.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Simulate 25 years (300 months) of high performance; salary must taper (+5%/+3%/+2%) and NEVER exceed 1.65x base!
+	var salYr1, salYr5, salYr25 kernel.Amount
+	for m := 1; m <= 300; m++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", m, err)
+		}
+		cc, _, _ := kernel.GetComponent[modern.CareerComponent](emp, reg, modern.CompCareer)
+		if m == 12 {
+			salYr1 = cc.MonthlySalary
+		}
+		if m == 60 {
+			salYr5 = cc.MonthlySalary
+		}
+		if m == 300 {
+			salYr25 = cc.MonthlySalary
+		}
+		ws.Clock.Tick++
+	}
+	if salYr1 != 1_050_000 {
+		t.Fatalf("expected +5%% Year-1 raise to 1,050,000, got %d", salYr1)
+	}
+	if salYr5 <= salYr1 {
+		t.Fatalf("expected continued raises by Year 5, got yr1=%d yr5=%d", salYr1, salYr5)
+	}
+	if salYr25 != 1_650_000 {
+		t.Fatalf("expected BLS 1.65x role ceiling 1,650,000 by Year 25, got %d", salYr25)
+	}
+}

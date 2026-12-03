@@ -8,34 +8,34 @@ Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-k
 
 ## 1. Career Income Ceilings by City (USD)
 
-Job salary formula (`internal/sim/commands_modern.go`): `MonthlySalary = MedianFormalWage * WageMult * COLA * (CPI / Redenom)`, with annual `+8%` merit raises when `Performance >= 70` (`internal/systems/career/system.go`).
+Job salary formula (`internal/sim/commands_modern.go`): `MonthlySalary = MedianFormalWage * WageMult * COLA * (CPI / Redenom)`, with BLS/OECD-calibrated seniority-tapered annual merit raises (`+5%` yrs 1–3, `+3%` yrs 4–7, `+2%` yrs 8+, hard-capped at `1.65x` role starting wage) when `Performance >= 70` (`internal/systems/career/system.go`).
 Cross-border `Global Remote` roles apply a `0.85x` geo-COLA adjustment and are taxed at the character's tax residency country.
 
 ```mermaid
 xychart-beta
     title "Monthly Gross Career Income by City (USD)"
     x-axis ["NYC", "Austin", "FRA", "SG", "Berlin", "Tokyo", "IST", "Lagos"]
-    y-axis "Monthly Gross USD" 0 --> 40000
+    y-axis "Monthly Gross USD" 0 --> 25000
     bar [16320, 13440, 12783, 11104, 10696, 6080, 2194, 697]
-    line [35234, 29016, 27597, 23974, 23091, 13126, 4737, 1504]
+    line [22565, 18583, 17674, 15354, 14789, 8407, 3034, 963]
     line [10540, 8680, 8255, 7172, 6908, 3927, 1417, 450]
     line [4896, 4032, 3835, 3331, 3209, 1824, 658, 209]
 ```
 
-*Series*: **Bars** = Max Hiring Salary (`2.40x` Principal Architect); **Top line** = 10-Year Merit Peak (`2.40x * 1.08^10 = 5.18x`); **Middle line** = Mid-Career (`1.55x` Software Engineer); **Bottom line** = Entry (`0.72x` Retail Associate).
+*Series*: **Bars** = Max Hiring Salary (`2.40x` Principal Architect); **Top line** = 10-Year Tapered Merit Peak (`2.40x * 1.384 = 3.32x`, role cap `1.65x = 3.96x`); **Middle line** = Mid-Career (`1.55x` Software Engineer); **Bottom line** = Entry (`0.72x` Retail Associate).
 
 ### City Salary & After-Tax Ceiling Table
 
 | City | Country | Income Tax | Median Wage / mo | Entry Net / mo | Mid Net / mo | Max Hire Net / mo | 10y Peak Gross / yr | 10y Peak Net / yr | NYC Global Remote Net / mo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | USA | 28% | $6,800 | $3,525 | $7,589 | $11.8K | $422.8K | $304.4K | $11.8K |
-| Austin | USA | 28% | $5,600 | $2,903 | $6,250 | $9,677 | $348.2K | $250.7K | $9,677 |
-| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,283 | $8,181 | $331.2K | $211.9K | $8,878 |
-| Singapore | SGP | 14% | $4,627 | $2,865 | $6,168 | $9,550 | $287.7K | $247.4K | $11.9K |
-| Berlin | DEU | 36% | $4,457 | $2,054 | $4,421 | $6,845 | $277.1K | $177.3K | $8,878 |
-| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,749 | $4,256 | $157.5K | $110.3K | $9,710 |
-| Istanbul | TUR | 24% | $914 | $500 | $1,077 | $1,668 | $56.8K | $43.2K | $10.5K |
-| Lagos | NGA | 19% | $290 | $169 | $365 | $564 | $18.1K | $14.6K | $11.2K |
+| New York | USA | 28% | $6,800 | $3,525 | $7,589 | $11.8K | $270.8K | $195.0K | $11.8K |
+| Austin | USA | 28% | $5,600 | $2,903 | $6,250 | $9,677 | $223.0K | $160.6K | $9,677 |
+| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,283 | $8,181 | $212.1K | $135.7K | $8,878 |
+| Singapore | SGP | 14% | $4,627 | $2,865 | $6,168 | $9,550 | $184.2K | $158.5K | $11.9K |
+| Berlin | DEU | 36% | $4,457 | $2,054 | $4,421 | $6,845 | $177.5K | $113.6K | $8,878 |
+| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,749 | $4,256 | $100.9K | $70.6K | $9,710 |
+| Istanbul | TUR | 24% | $914 | $500 | $1,077 | $1,668 | $36.4K | $27.7K | $10.5K |
+| Lagos | NGA | 19% | $290 | $169 | $365 | $564 | $11.6K | $9,364 | $11.2K |
 
 ### Career Ladder Specifications (`packs/modern-2026/careers.yaml`)
 
@@ -130,32 +130,32 @@ xychart-beta
 
 ## 4. Education Progression (`0-100`) & Gear Modifier Ceiling
 
-Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`):
-- **Mandatory Schooling** (`internal/systems/household/system.go`): `+0.35 / month` for ages `6..17` (`+4.2 / yr` = `50.4` by Age 18 passively).
-- **Focus: Work Hard** (`age < 18`): `+0.80 / month` extra (`+1.15 / mo` total with school).
-- **Focus: Study & Learn**: `+1.60 / month` at any age (`+1.95 / mo` with school while ages `6..17`).
+Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, UNESCO/OECD calibrated):
+- **Schooling** (`internal/systems/household/system.go`): `+0.30 / month` for ages `6..17` (`+3.6 / yr` = `43.2` by Age 18 passively).
+- **Focus: Work Hard** (`age < 18`): `+0.25 / month` extra (`+0.55 / mo` total with school).
+- **Focus: Study & Learn**: `+0.35 / month` youth (`+0.65 / mo` with school), `+0.75 / month` adult (`+9.0 / yr`).
 
 ```mermaid
 xychart-beta
     title "Base Education Stat Trajectory from Birth (Age 0 to 30, Cap 100)"
     x-axis ["Age 0", "Age 6", "Age 8", "Age 10", "Age 12", "Age 14", "Age 16", "Age 18", "Age 20", "Age 22", "Age 25", "Age 30"]
     y-axis "Education Stat (0-100)" 0 --> 100
-    line [0, 0, 47, 94, 100, 100, 100, 100, 100, 100, 100, 100]
-    line [0, 0, 28, 55, 83, 100, 100, 100, 100, 100, 100, 100]
-    line [0, 0, 8, 17, 25, 34, 42, 50, 89, 100, 100, 100]
-    line [0, 0, 8, 17, 25, 34, 42, 50, 50, 50, 50, 50]
+    line [0, 0, 16, 31, 47, 62, 78, 94, 100, 100, 100, 100]
+    line [0, 0, 13, 26, 40, 53, 66, 79, 79, 79, 79, 79]
+    line [0, 0, 7, 14, 22, 29, 36, 43, 61, 79, 100, 100]
+    line [0, 0, 7, 14, 22, 29, 36, 43, 43, 43, 43, 43]
 ```
 
-*Series (top to bottom)*: **Line 1** = Study & Learn from Age 6 (caps `100` at Age 10); **Line 2** = Youth Work Hard from Age 6 (caps `100` at Age 13); **Line 3** = Passive Schooling until 18, then Adult Study & Learn (hits `72` Principal threshold at Age 19, caps `100` at Age 21); **Line 4** = Passive Schooling only (`50` flat from Age 18).
+*Series (top to bottom)*: **Line 1** = Study & Learn from Age 6 (`Age 18y 9m` for 100); **Line 2** = Youth Work Hard from Age 6 (`79` by Age 18); **Line 3** = Passive Schooling until 18, then Adult Study & Learn (`Age 21y 3m` for Principal `72`, `Age 24y 4m` for 100); **Line 4** = Passive Schooling only (`43` flat from Age 18).
 
 ### Education Milestones & Career Unlocks
 
 | Track | Age 12 | Age 16 | Age 18 | Age 20 | Age 22 | Unlocks SWE (`48`) | Unlocks Principal (`72`) | Hits `100` Cap |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| Passive Schooling Only | 25.2 | 42.0 | 50.4 | 50.4 | 50.4 | Age 17y 6m | Never | Never |
-| Passive -> Adult Study (18+) | 25.2 | 42.0 | 50.4 | 88.8 | 100.0 | Age 17y 6m | Age 19y 2m | Age 20y 7m |
-| Youth Work Hard (6-17) | 82.8 | 100.0 | 100.0 | 100.0 | 100.0 | Age 9y 6m | Age 11y 3m | Age 13y 3m |
-| Study & Learn Continuous (6+) | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | Age 8y 1m | Age 9y 1m | Age 10y 4m |
+| Passive Schooling Only | 21.6 | 36.0 | 43.2 | 43.2 | 43.2 | Never | Never | Never |
+| Passive -> Adult Study (18+) | 21.6 | 36.0 | 43.2 | 61.2 | 79.2 | Age 18y 7m | Age 21y 3m | Age 24y 4m |
+| Youth Work Hard (6-17) | 39.6 | 66.0 | 79.2 | 79.2 | 79.2 | Age 13y 4m | Age 16y 11m | Never |
+| Study & Learn Continuous (6+) | 46.8 | 78.0 | 93.6 | 100.0 | 100.0 | Age 12y 2m | Age 15y 3m | Age 18y 9m |
 
 ### Durable Item & Credential Stacking Ceiling (`packs/modern-2026/items.yaml`)
 
@@ -223,8 +223,21 @@ Edit any file below and run `make balance` to regenerate all charts and tables:
 | City Wages & CoL | `packs/modern-2026/geography.yaml` | `median_formal_wage`, `cost_of_living_mult`, `rent_index`, `income_tax_rate`, `sector_bonuses` | NYC `$6,800` / Berlin `€4,100` / Lagos `₦450k` |
 | Career Ladder | `packs/modern-2026/careers.yaml` | `min_education`, `wage_mult`, `bandwidth_cost`, `remote_tier` | `15..72` Edu, `0.72x..2.40x` Wage |
 | Durable Items | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers` | 8 items, max `+26` Edu stacked |
-| Merit Raises & Focus | `internal/systems/career/system.go` | Merit `+8%` (`10_800`), `FocusUpskill` `+1.6`, youth `FocusGrindCareer` `+0.8` | 12m cadence at `Perf >= 70` |
-| Living Costs & Stress | `internal/systems/household/system.go` | `0.34` rent / `0.28` food base, lifestyle tiers, `1.5 + 0.12*overload`, recovery rates, schooling `+0.35/mo` | `Frugal 0.72x..Luxury 2.50x`, `BWCap 100` |
+| Merit Raises & Focus | `internal/systems/career/system.go` | Tapered raises `+5%`/`+3%`/`+2%` (`1.65x` role cap), `FocusUpskill` `+0.35/+0.75`, `FocusNetwork` `+0.60` | BLS/OECD calibrated |
+| Living Costs & Stress | `internal/systems/household/system.go` | `0.34` rent / `0.28` food base, lifestyle tiers, `1.5 + 0.12*overload`, recovery rates, schooling `+0.30/mo` | `Frugal 0.72x..Luxury 2.50x`, `BWCap 100` |
 | Business Scaling | `internal/systems/business/system.go` | `revMult` `[0.40, 3.20]`, GM `1.6x`, `headcount <= 250`, `Productivity [0.5, 2.5]`, `4x TTM EBITDA` | Corp tax `0.60 * income_tax` |
 | Launch Risk & Cap | `internal/sim/commands_business.go` | `minSeed = 2x` wage, self-managed cap `2`, launch odds `[0.25, 0.92]`, `35%` sunk loss | Never 100% deterministic |
 | Opportunity Pacing | `internal/systems/opportunities/system.go` | `normalSpawnChance`, `scoutSpawnChance`, `scoutSecondChance`, `youthSpawnChance`, `defaultExpiryTicks` | `0.35 / 0.75 / 0.20 / 0.30 / 4m` |
+
+## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v2)
+
+Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO (morbidity/life expectancy), USGS/NOAA (seismic hazard), and UNODC (violent crime) via `make ingest` (`tools/ingest`):
+
+| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | WHO Illness Risk | USGS Seismic | UNODC Crime / 100k |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| United States | USA | 98.5% | 95.0% | 85.0% | 0.5% | 0.92x | 0.35 | 6.2 |
+| Germany | DEU | 99.2% | 97.0% | 74.0% | 0.4% | 0.78x | 0.08 | 0.9 |
+| Japan | JPN | 99.5% | 98.5% | 65.0% | 0.3% | 0.68x | 0.92 | 0.3 |
+| Singapore | SGP | 99.5% | 99.0% | 90.0% | 0.2% | 0.70x | 0.10 | 0.2 |
+| Turkey | TUR | 95.5% | 86.0% | 78.0% | 4.5% | 0.98x | 0.85 | 2.7 |
+| Nigeria | NGA | 68.0% | 46.0% | 12.0% | 31.0% | 1.85x | 0.05 | 19.5 |

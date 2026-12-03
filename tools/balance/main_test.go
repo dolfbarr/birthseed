@@ -34,6 +34,7 @@ func TestRunGeneratesBalanceDocument(t *testing.T) {
 		"## 5. Stress Accumulation, Recovery & Health Wear Curves",
 		"## 6. Opportunity & Event Pacing Summary",
 		"## 7. Tweakable Balance Knobs Index",
+		"## 8. Open-Data Country Calibration Baselines",
 		"New York",
 		"Berlin",
 		"Lagos",
@@ -57,18 +58,21 @@ func TestRunInvalidFlagReturnsTwo(t *testing.T) {
 }
 
 func TestCurveHelpersBoundsAndMonotonicity(t *testing.T) {
-	// Education curve monotonicity & cap.
-	if got := simulateEducation(18, "passive"); got < 50.0 || got > 51.0 {
-		t.Fatalf("expected passive age-18 education ~50.4, got %.2f", got)
+	// Education curve monotonicity & calibrated UNESCO/OECD speeds.
+	if got := simulateEducation(18, "passive"); got < 42.5 || got > 44.0 {
+		t.Fatalf("expected passive age-18 education ~43.2, got %.2f", got)
 	}
 	if got := simulateEducation(30, "study_all"); got != 100.0 {
-		t.Fatalf("expected continuous study capped at 100, got %.2f", got)
+		t.Fatalf("expected continuous study capped at 100 by age 30, got %.2f", got)
+	}
+	if got := simulateEducation(12, "study_all"); got >= 60.0 {
+		t.Fatalf("expected calibrated youth study NOT to cap prematurely by age 12, got %.2f", got)
 	}
 	if age := firstAgeReaching("passive", 72); age != "Never" {
 		t.Fatalf("expected passive schooling never to reach 72, got %q", age)
 	}
-	if age := firstAgeReaching("adult_study", 72); !strings.HasPrefix(age, "Age 19") {
-		t.Fatalf("expected adult_study to reach 72 at Age 19, got %q", age)
+	if age := firstAgeReaching("adult_study", 72); !strings.HasPrefix(age, "Age 21") {
+		t.Fatalf("expected adult_study to reach 72 at Age 21, got %q", age)
 	}
 
 	// Stress overload & recovery invariants.

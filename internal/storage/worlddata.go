@@ -17,35 +17,42 @@ var (
 	ErrWorldDataSchema      = errors.New("storage: invalid worlddata schema")
 )
 
-const worldDataSchemaVersion = 1
+const worldDataSchemaVersion = 2
 
 // WorldCountryRecord stores one calibrated sovereign economy row inside immutable worlddata.sqlite.
 type WorldCountryRecord struct {
-	ISO3               string  `json:"iso3"`
-	NameEN             string  `json:"name_en"`
-	NameRU             string  `json:"name_ru"`
-	Region             string  `json:"region"`
-	CurrencyCode       string  `json:"currency_code"`
-	CurrencySymbol     string  `json:"currency_symbol"`
-	BaseFX             float64 `json:"base_fx"`
-	Population         int64   `json:"population"`
-	AnnualBirths       int64   `json:"annual_births"`
-	GDPPerCapitaUSD    float64 `json:"gdp_per_capita_usd"`
-	PotentialGDP       float64 `json:"potential_gdp"`
-	InitGDPGrowth      float64 `json:"init_gdp_growth"`
-	InitInflation      float64 `json:"init_inflation"`
-	InitPolicyRate     float64 `json:"init_policy_rate"`
-	InitUnemployment   float64 `json:"init_unemployment"`
-	InitStability      float64 `json:"init_stability"`
-	LifeExpectancy     float64 `json:"life_expectancy"`
-	IncomeGini         float64 `json:"income_gini"`
-	WealthGini         float64 `json:"wealth_gini"`
-	IncomeTaxRate      float64 `json:"income_tax_rate"`
-	CapGainsTaxRate    float64 `json:"cap_gains_tax_rate"`
-	InheritanceTaxRate float64 `json:"inheritance_tax_rate"`
-	TZOffset           int     `json:"tz_offset"`
-	RegimeType         string  `json:"regime_type"`
-	Tier               string  `json:"tier"` // "active" or "cohort"
+	ISO3                string  `json:"iso3"`
+	NameEN              string  `json:"name_en"`
+	NameRU              string  `json:"name_ru"`
+	Region              string  `json:"region"`
+	CurrencyCode        string  `json:"currency_code"`
+	CurrencySymbol      string  `json:"currency_symbol"`
+	BaseFX              float64 `json:"base_fx"`
+	Population          int64   `json:"population"`
+	AnnualBirths        int64   `json:"annual_births"`
+	GDPPerCapitaUSD     float64 `json:"gdp_per_capita_usd"`
+	PotentialGDP        float64 `json:"potential_gdp"`
+	InitGDPGrowth       float64 `json:"init_gdp_growth"`
+	InitInflation       float64 `json:"init_inflation"`
+	InitPolicyRate      float64 `json:"init_policy_rate"`
+	InitUnemployment    float64 `json:"init_unemployment"`
+	InitStability       float64 `json:"init_stability"`
+	LifeExpectancy      float64 `json:"life_expectancy"`
+	IncomeGini          float64 `json:"income_gini"`
+	WealthGini          float64 `json:"wealth_gini"`
+	IncomeTaxRate       float64 `json:"income_tax_rate"`
+	CapGainsTaxRate     float64 `json:"cap_gains_tax_rate"`
+	InheritanceTaxRate  float64 `json:"inheritance_tax_rate"`
+	TZOffset            int     `json:"tz_offset"`
+	RegimeType          string  `json:"regime_type"`
+	Tier                string  `json:"tier"` // "active" or "cohort"
+	PrimaryEnrollRate   float64 `json:"primary_enroll_rate"`
+	SecondaryEnrollRate float64 `json:"secondary_enroll_rate"`
+	TertiaryEnrollRate  float64 `json:"tertiary_enroll_rate"`
+	ChildLabourRate     float64 `json:"child_labour_rate"`
+	IllnessRiskMult     float64 `json:"illness_risk_mult"`
+	SeismicHazard       float64 `json:"seismic_hazard"`
+	CrimeRatePer100K    float64 `json:"crime_rate_per_100k"`
 }
 
 // WorldCityRecord stores one calibrated urban hub inside immutable worlddata.sqlite.
@@ -149,7 +156,14 @@ CREATE TABLE countries (
 	inheritance_tax_rate REAL NOT NULL,
 	tz_offset INTEGER NOT NULL,
 	regime_type TEXT NOT NULL,
-	tier TEXT NOT NULL
+	tier TEXT NOT NULL,
+	primary_enroll_rate REAL NOT NULL,
+	secondary_enroll_rate REAL NOT NULL,
+	tertiary_enroll_rate REAL NOT NULL,
+	child_labour_rate REAL NOT NULL,
+	illness_risk_mult REAL NOT NULL,
+	seismic_hazard REAL NOT NULL,
+	crime_rate_per_100k REAL NOT NULL
 );
 CREATE TABLE cities (
 	id TEXT PRIMARY KEY,
@@ -249,13 +263,17 @@ func insertWorldCountries(ctx context.Context, tx *sql.Tx, countries []WorldCoun
 			population, annual_births, gdp_per_capita_usd, potential_gdp, init_gdp_growth,
 			init_inflation, init_policy_rate, init_unemployment, init_stability, life_expectancy,
 			income_gini, wealth_gini, income_tax_rate, cap_gains_tax_rate, inheritance_tax_rate,
-			tz_offset, regime_type, tier
-		) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
+			tz_offset, regime_type, tier,
+			primary_enroll_rate, secondary_enroll_rate, tertiary_enroll_rate,
+			child_labour_rate, illness_risk_mult, seismic_hazard, crime_rate_per_100k
+		) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
 			c.ISO3, c.NameEN, c.NameRU, c.Region, c.CurrencyCode, c.CurrencySymbol, c.BaseFX,
 			c.Population, c.AnnualBirths, c.GDPPerCapitaUSD, c.PotentialGDP, c.InitGDPGrowth,
 			c.InitInflation, c.InitPolicyRate, c.InitUnemployment, c.InitStability, c.LifeExpectancy,
 			c.IncomeGini, c.WealthGini, c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate,
 			c.TZOffset, c.RegimeType, c.Tier,
+			c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate,
+			c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K,
 		); err != nil {
 			return fmt.Errorf("insert country %s: %w", c.ISO3, err)
 		}
@@ -350,7 +368,9 @@ func (w *WorldDataStore) ListCountries(ctx context.Context) ([]WorldCountryRecor
 		population, annual_births, gdp_per_capita_usd, potential_gdp, init_gdp_growth,
 		init_inflation, init_policy_rate, init_unemployment, init_stability, life_expectancy,
 		income_gini, wealth_gini, income_tax_rate, cap_gains_tax_rate, inheritance_tax_rate,
-		tz_offset, regime_type, tier
+		tz_offset, regime_type, tier,
+		primary_enroll_rate, secondary_enroll_rate, tertiary_enroll_rate,
+		child_labour_rate, illness_risk_mult, seismic_hazard, crime_rate_per_100k
 		FROM countries ORDER BY iso3 ASC;`)
 	if err != nil {
 		return nil, err
@@ -366,6 +386,8 @@ func (w *WorldDataStore) ListCountries(ctx context.Context) ([]WorldCountryRecor
 			&c.InitInflation, &c.InitPolicyRate, &c.InitUnemployment, &c.InitStability, &c.LifeExpectancy,
 			&c.IncomeGini, &c.WealthGini, &c.IncomeTaxRate, &c.CapGainsTaxRate, &c.InheritanceTaxRate,
 			&c.TZOffset, &c.RegimeType, &c.Tier,
+			&c.PrimaryEnrollRate, &c.SecondaryEnrollRate, &c.TertiaryEnrollRate,
+			&c.ChildLabourRate, &c.IllnessRiskMult, &c.SeismicHazard, &c.CrimeRatePer100K,
 		); err != nil {
 			return nil, err
 		}
@@ -382,7 +404,9 @@ func (w *WorldDataStore) CountryByISO3(ctx context.Context, iso3 string) (WorldC
 		population, annual_births, gdp_per_capita_usd, potential_gdp, init_gdp_growth,
 		init_inflation, init_policy_rate, init_unemployment, init_stability, life_expectancy,
 		income_gini, wealth_gini, income_tax_rate, cap_gains_tax_rate, inheritance_tax_rate,
-		tz_offset, regime_type, tier
+		tz_offset, regime_type, tier,
+		primary_enroll_rate, secondary_enroll_rate, tertiary_enroll_rate,
+		child_labour_rate, illness_risk_mult, seismic_hazard, crime_rate_per_100k
 		FROM countries WHERE iso3 = ?;`, strings.ToUpper(strings.TrimSpace(iso3)),
 	).Scan(
 		&c.ISO3, &c.NameEN, &c.NameRU, &c.Region, &c.CurrencyCode, &c.CurrencySymbol, &c.BaseFX,
@@ -390,6 +414,8 @@ func (w *WorldDataStore) CountryByISO3(ctx context.Context, iso3 string) (WorldC
 		&c.InitInflation, &c.InitPolicyRate, &c.InitUnemployment, &c.InitStability, &c.LifeExpectancy,
 		&c.IncomeGini, &c.WealthGini, &c.IncomeTaxRate, &c.CapGainsTaxRate, &c.InheritanceTaxRate,
 		&c.TZOffset, &c.RegimeType, &c.Tier,
+		&c.PrimaryEnrollRate, &c.SecondaryEnrollRate, &c.TertiaryEnrollRate,
+		&c.ChildLabourRate, &c.IllnessRiskMult, &c.SeismicHazard, &c.CrimeRatePer100K,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return WorldCountryRecord{}, fmt.Errorf("%w: %s", ErrWorldCountryNotFound, iso3)

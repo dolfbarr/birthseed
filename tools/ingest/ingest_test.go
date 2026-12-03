@@ -116,8 +116,8 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 		t.Fatalf("expected merged OWID 1850 row for DEU, got %+v err=%v", hist, err)
 	}
 	attrs, err := store.Attributions(ctx)
-	if err != nil || len(attrs) != 4 {
-		t.Fatalf("expected 4 open-data attributions, got %d err=%v", len(attrs), err)
+	if err != nil || len(attrs) != 10 {
+		t.Fatalf("expected 10 open-data attributions, got %d err=%v", len(attrs), err)
 	}
 
 	// Error handling paths.
@@ -143,5 +143,80 @@ func TestParserErrorPaths(t *testing.T) {
 	}
 	if _, err := ParseOWIDHistoricalCSV(strings.NewReader("Foo,Bar\n1,2\n")); err == nil {
 		t.Fatal("expected error for missing OWID columns")
+	}
+	if _, err := ParseUNESCOUISJSON(strings.NewReader(`bad`)); err == nil {
+		t.Fatal("expected error for invalid UNESCO JSON")
+	}
+	if _, err := ParseWHOGHOJSON(strings.NewReader(`bad`)); err == nil {
+		t.Fatal("expected error for invalid WHO GHO JSON")
+	}
+	if _, err := ParseILOSTATCSV(strings.NewReader("Foo,Bar\n1,2\n")); err == nil {
+		t.Fatal("expected error for missing ILOSTAT columns")
+	}
+	if _, err := ParseBLSOEWSCsv(strings.NewReader("Foo,Bar\n1,2\n")); err == nil {
+		t.Fatal("expected error for missing BLS OEWS columns")
+	}
+	if _, err := ParseUSGSEarthquakeCSV(strings.NewReader("Foo,Bar\n1,2\n")); err == nil {
+		t.Fatal("expected error for missing USGS columns")
+	}
+}
+
+func TestV04OpenDataParsersAndCalibrationOverrides(t *testing.T) {
+	t.Parallel()
+
+	tmp := t.TempDir()
+	dbPath := filepath.Join(tmp, "worlddata_v04.sqlite")
+
+	unescoPri := filepath.Join(tmp, "unesco_pri.json")
+	_ = os.WriteFile(unescoPri, []byte(`{"records":[{"geoUnit":"NGA","year":2024,"value":69.5},{"geoUnit":"DEU","year":2024,"value":99.3}]}`), 0o600)
+	unescoSec := filepath.Join(tmp, "unesco_sec.json")
+	_ = os.WriteFile(unescoSec, []byte(`{"records":[{"geoUnit":"NGA","year":2024,"value":47.2}]}`), 0o600)
+	unescoTer := filepath.Join(tmp, "unesco_ter.json")
+	_ = os.WriteFile(unescoTer, []byte(`{"records":[{"geoUnit":"NGA","year":2024,"value":13.0}]}`), 0o600)
+	whoLE := filepath.Join(tmp, "who_le.json")
+	_ = os.WriteFile(whoLE, []byte(`{"value":[{"SpatialDim":"JPN","TimeDim":2023,"NumericValue":84.8}]}`), 0o600)
+	iloChild := filepath.Join(tmp, "ilo_child.csv")
+	_ = os.WriteFile(iloChild, []byte("ref_area,time,obs_value\nNGA,2023,29.5\nTUR,2023,4.2\n"), 0o600)
+	usgsCSV := filepath.Join(tmp, "usgs.csv")
+	_ = os.WriteFile(usgsCSV, []byte("iso3,mag\nJPN,7.2\nJPN,6.8\nJPN,6.5\nTUR,7.0\n"), 0o600)
+
+	var buf bytes.Buffer
+	code := run([]string{
+		"--out", dbPath,
+		"--unesco-primary", unescoPri,
+		"--unesco-secondary", unescoSec,
+		"--unesco-tertiary", unescoTer,
+		"--who-le", whoLE,
+		"--ilostat-child-labour", iloChild,
+		"--usgs-quakes", usgsCSV,
+	}, &buf)
+	if code != 0 {
+		t.Fatalf("v0.4 ingest exited %d:\n%s", code, buf.String())
+	}
+
+	ctx := context.Background()
+	store, err := storage.OpenWorldDataStore(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("OpenWorldDataStore: %v", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	nga, err := store.CountryByISO3(ctx, "NGA")
+	if err != nil || nga.PrimaryEnrollRate < 0.69 || nga.SecondaryEnrollRate < 0.47 || nga.ChildLabourRate < 0.29 || nga.ChildLabourRate > 0.30 {
+		t.Fatalf("unexpected NGA v0.4 overrides: %+v err=%v", nga, err)
+	}
+	jpn, err := store.CountryByISO3(ctx, "JPN")
+	tur, errTur := store.CountryByISO3(ctx, "TUR")
+	if err != nil || errTur != nil || jpn.LifeExpectancy != 84.8 || jpn.SeismicHazard <= tur.SeismicHazard || jpn.SeismicHazard < 0.40 {
+		t.Fatalf("unexpected JPN/TUR v0.4 overrides: jpn=%+v tur=%+v err=%v/%v", jpn, tur, err, errTur)
+	}
+
+	blsCSV := "OCC_CODE,OCC_TITLE,A_PCT10,A_MEDIAN,A_PCT90\n15-1252,Software Developers,$79850,$132270,$208620\n41-2031,Retail Salespersons,$25400,$33860,$50120\n"
+	bands, err := ParseBLSOEWSCsv(strings.NewReader(blsCSV))
+	if err != nil || len(bands) != 2 {
+		t.Fatalf("ParseBLSOEWSCsv: %+v err=%v", bands, err)
+	}
+	if swe := bands["15-1252"]; swe.P90ToMedian < 1.50 || swe.P90ToMedian > 1.65 {
+		t.Fatalf("unexpected SWE BLS P90/Median ratio: %+v", swe)
 	}
 }

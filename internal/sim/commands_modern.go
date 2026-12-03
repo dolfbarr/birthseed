@@ -1074,6 +1074,7 @@ func (h *applyJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		RemoteTier:        p.RemoteTier,
 		Currency:          p.Currency,
 		MonthlySalary:     p.MonthlySalary,
+		BaseMonthlySalary: p.MonthlySalary,
 		BandwidthCost:     p.CareerDef.BandwidthCost,
 		TenureMonths:      0,
 		Performance:       55,
@@ -1507,6 +1508,7 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 						RemoteTier:        modern.RemoteOnsite,
 						Currency:          p.Opp.Resource,
 						MonthlySalary:     sal,
+						BaseMonthlySalary: sal,
 						BandwidthCost:     44,
 						Performance:       60,
 					})

@@ -1,0 +1,323 @@
+package main
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"strconv"
+	"strings"
+
+	"worldline/internal/storage"
+)
+
+// BLSOccupationBand holds empirical 10th/50th/90th percentile annual wages (USD)
+// parsed from U.S. Bureau of Labor Statistics OEWS CSV dumps.
+type BLSOccupationBand struct {
+	Code        string
+	Title       string
+	P10Annual   float64
+	Median      float64
+	P90Annual   float64
+	P90ToMedian float64
+}
+
+// ParseUNESCOUISJSON parses UNESCO Institute for Statistics (UIS) API JSON responses
+// (`{"records":[{"geoUnit":"DEU","year":2024,"value":99.1}, ...]}`) returning the latest
+// normalized [0, 1] rate per ISO3 country code.
+func ParseUNESCOUISJSON(r io.Reader) (map[string]float64, error) {
+	type uisRow struct {
+		GeoUnit string   `json:"geoUnit"`
+		Year    int      `json:"year"`
+		Value   *float64 `json:"value"`
+	}
+	var payload struct {
+		Records []uisRow `json:"records"`
+	}
+	if err := json.NewDecoder(r).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("decode unesco uis json: %w", err)
+	}
+	latestYear := make(map[string]int, len(payload.Records))
+	out := make(map[string]float64, len(payload.Records))
+	for _, row := range payload.Records {
+		iso := strings.ToUpper(strings.TrimSpace(row.GeoUnit))
+		if len(iso) != 3 || row.Value == nil || math.IsNaN(*row.Value) || math.IsInf(*row.Value, 0) {
+			continue
+		}
+		v := *row.Value
+		if v > 1.0 {
+			v /= 100.0
+		}
+		if v < 0 {
+			continue
+		}
+		if prevYr, ok := latestYear[iso]; !ok || row.Year >= prevYr {
+			latestYear[iso] = row.Year
+			out[iso] = clampVal(v, 0.0, 1.0)
+		}
+	}
+	return out, nil
+}
+
+// ParseWHOGHOJSON parses WHO Global Health Observatory OData API JSON responses
+// (`{"value":[{"SpatialDim":"JPN","TimeDim":2023,"NumericValue":84.5}, ...]}`) returning the
+// latest numeric value per ISO3 country code.
+func ParseWHOGHOJSON(r io.Reader) (map[string]float64, error) {
+	type ghoRow struct {
+		SpatialDim   string   `json:"SpatialDim"`
+		TimeDim      int      `json:"TimeDim"`
+		NumericValue *float64 `json:"NumericValue"`
+	}
+	var payload struct {
+		Value []ghoRow `json:"value"`
+	}
+	if err := json.NewDecoder(r).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("decode who gho json: %w", err)
+	}
+	latestYear := make(map[string]int, len(payload.Value))
+	out := make(map[string]float64, len(payload.Value))
+	for _, row := range payload.Value {
+		iso := strings.ToUpper(strings.TrimSpace(row.SpatialDim))
+		if len(iso) != 3 || row.NumericValue == nil || math.IsNaN(*row.NumericValue) || math.IsInf(*row.NumericValue, 0) {
+			continue
+		}
+		if prevYr, ok := latestYear[iso]; !ok || row.TimeDim >= prevYr {
+			latestYear[iso] = row.TimeDim
+			out[iso] = *row.NumericValue
+		}
+	}
+	return out, nil
+}
+
+// ParseILOSTATCSV parses ILOSTAT bulk CSV tables (e.g. Child Labour or SDG 8.5.1 earnings)
+// expecting ref_area, time, and obs_value columns; returns the latest observation per ISO3 code.
+func ParseILOSTATCSV(r io.Reader) (map[string]float64, error) {
+	cr := csv.NewReader(r)
+	cr.FieldsPerRecord = -1
+	header, err := cr.Read()
+	if err != nil {
+		return nil, fmt.Errorf("read ilostat csv header: %w", err)
+	}
+	refIdx, timeIdx, valIdx := -1, -1, -1
+	for i, h := range header {
+		col := strings.ToLower(strings.TrimSpace(h))
+		switch col {
+		case "ref_area", "iso3":
+			refIdx = i
+		case "time", "time_period", "year":
+			timeIdx = i
+		case "obs_value", "value":
+			valIdx = i
+		}
+	}
+	if refIdx < 0 || valIdx < 0 {
+		return nil, fmt.Errorf("ilostat csv missing ref_area or obs_value column")
+	}
+
+	latestTime := make(map[string]string)
+	out := make(map[string]float64)
+	for {
+		rec, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read ilostat csv row: %w", err)
+		}
+		if refIdx >= len(rec) || valIdx >= len(rec) {
+			continue
+		}
+		iso := iso2ToISO3(strings.ToUpper(strings.TrimSpace(rec[refIdx])))
+		if len(iso) != 3 {
+			continue
+		}
+		v, err := strconv.ParseFloat(strings.TrimSpace(rec[valIdx]), 64)
+		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+			continue
+		}
+		tp := ""
+		if timeIdx >= 0 && timeIdx < len(rec) {
+			tp = strings.TrimSpace(rec[timeIdx])
+		}
+		if prev, ok := latestTime[iso]; !ok || tp >= prev {
+			latestTime[iso] = tp
+			out[iso] = v
+		}
+	}
+	return out, nil
+}
+
+// ParseBLSOEWSCsv parses U.S. BLS OEWS occupation wage CSV rows (`OCC_CODE`, `OCC_TITLE`, `A_PCT10`, `A_MEDIAN`, `A_PCT90`)
+// and computes empirical P90/Median ceiling multipliers for career-ladder calibration.
+func ParseBLSOEWSCsv(r io.Reader) (map[string]BLSOccupationBand, error) {
+	cr := csv.NewReader(r)
+	cr.FieldsPerRecord = -1
+	header, err := cr.Read()
+	if err != nil {
+		return nil, fmt.Errorf("read bls oews header: %w", err)
+	}
+	codeIdx, titleIdx, p10Idx, medIdx, p90Idx := -1, -1, -1, -1, -1
+	for i, h := range header {
+		col := strings.ToUpper(strings.TrimSpace(h))
+		switch col {
+		case "OCC_CODE":
+			codeIdx = i
+		case "OCC_TITLE":
+			titleIdx = i
+		case "A_PCT10":
+			p10Idx = i
+		case "A_MEDIAN":
+			medIdx = i
+		case "A_PCT90":
+			p90Idx = i
+		}
+	}
+	if codeIdx < 0 || medIdx < 0 || p90Idx < 0 {
+		return nil, fmt.Errorf("bls oews csv missing required OCC_CODE/A_MEDIAN/A_PCT90 columns")
+	}
+
+	out := make(map[string]BLSOccupationBand)
+	for {
+		rec, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read bls oews row: %w", err)
+		}
+		if codeIdx >= len(rec) || medIdx >= len(rec) || p90Idx >= len(rec) {
+			continue
+		}
+		code := strings.TrimSpace(rec[codeIdx])
+		med, err1 := parseDollarNumber(rec[medIdx])
+		p90, err2 := parseDollarNumber(rec[p90Idx])
+		if code == "" || err1 != nil || err2 != nil || med <= 0 || p90 <= 0 {
+			continue
+		}
+		p10 := med * 0.60
+		if p10Idx >= 0 && p10Idx < len(rec) {
+			if parsed, err := parseDollarNumber(rec[p10Idx]); err == nil && parsed > 0 {
+				p10 = parsed
+			}
+		}
+		title := code
+		if titleIdx >= 0 && titleIdx < len(rec) {
+			title = strings.TrimSpace(rec[titleIdx])
+		}
+		out[code] = BLSOccupationBand{
+			Code:        code,
+			Title:       title,
+			P10Annual:   p10,
+			Median:      med,
+			P90Annual:   p90,
+			P90ToMedian: p90 / med,
+		}
+	}
+	return out, nil
+}
+
+// ParseUSGSEarthquakeCSV parses USGS FDSN CSV catalogs (`latitude`, `longitude`, `mag`, optional `iso3`)
+// aggregating significant M>=5.5 seismic events into normalized [0, 1] country hazard indices.
+func ParseUSGSEarthquakeCSV(r io.Reader) (map[string]float64, error) {
+	cr := csv.NewReader(r)
+	cr.FieldsPerRecord = -1
+	header, err := cr.Read()
+	if err != nil {
+		return nil, fmt.Errorf("read usgs csv header: %w", err)
+	}
+	isoIdx, magIdx := -1, -1
+	for i, h := range header {
+		col := strings.ToLower(strings.TrimSpace(h))
+		switch col {
+		case "iso3", "country":
+			isoIdx = i
+		case "mag", "magnitude":
+			magIdx = i
+		}
+	}
+	if isoIdx < 0 || magIdx < 0 {
+		return nil, fmt.Errorf("usgs csv missing iso3 or mag column")
+	}
+
+	energy := make(map[string]float64)
+	for {
+		rec, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read usgs csv row: %w", err)
+		}
+		if isoIdx >= len(rec) || magIdx >= len(rec) {
+			continue
+		}
+		iso := iso2ToISO3(strings.ToUpper(strings.TrimSpace(rec[isoIdx])))
+		if len(iso) != 3 {
+			continue
+		}
+		mag, err := strconv.ParseFloat(strings.TrimSpace(rec[magIdx]), 64)
+		if err != nil || mag < 5.5 {
+			continue
+		}
+		// Weight M>=5.5 events progressively by magnitude above 5.0.
+		energy[iso] += math.Pow(2.0, mag-5.5)
+	}
+	out := make(map[string]float64, len(energy))
+	for iso, score := range energy {
+		out[iso] = clampVal(1.0-math.Exp(-score/12.0), 0.05, 0.98)
+	}
+	return out, nil
+}
+
+// MergeV04Overrides overlays parsed UNESCO UIS, WHO GHO, ILOSTAT child labour, and USGS seismic
+// datasets onto calibrated country rows with strict statistical bounds.
+func MergeV04Overrides(
+	countries []storage.WorldCountryRecord,
+	unescoPrimary, unescoSecondary, unescoTertiary, whoLE, iloChildLabour, usgsSeismic map[string]float64,
+) int {
+	updated := 0
+	for i := range countries {
+		iso := countries[i].ISO3
+		touched := false
+		if v, ok := unescoPrimary[iso]; ok {
+			countries[i].PrimaryEnrollRate = clampVal(v, 0.45, 0.995)
+			touched = true
+		}
+		if v, ok := unescoSecondary[iso]; ok {
+			countries[i].SecondaryEnrollRate = clampVal(v, 0.25, 0.99)
+			touched = true
+		}
+		if v, ok := unescoTertiary[iso]; ok {
+			countries[i].TertiaryEnrollRate = clampVal(v, 0.05, 0.95)
+			touched = true
+		}
+		if v, ok := whoLE[iso]; ok && v >= 45 && v <= 92 {
+			countries[i].LifeExpectancy = v
+			countries[i].IllnessRiskMult = clampVal(1.0+(76.0-v)*0.045, 0.60, 2.35)
+			touched = true
+		}
+		if v, ok := iloChildLabour[iso]; ok {
+			if v > 1.0 {
+				v /= 100.0
+			}
+			countries[i].ChildLabourRate = clampVal(v, 0.0, 0.45)
+			touched = true
+		}
+		if v, ok := usgsSeismic[iso]; ok {
+			countries[i].SeismicHazard = clampVal(v, 0.0, 0.98)
+			touched = true
+		}
+		if touched {
+			updated++
+		}
+	}
+	return updated
+}
+
+func parseDollarNumber(raw string) (float64, error) {
+	cleaned := strings.TrimSpace(raw)
+	cleaned = strings.ReplaceAll(cleaned, ",", "")
+	cleaned = strings.TrimPrefix(cleaned, "$")
+	return strconv.ParseFloat(cleaned, 64)
+}

@@ -111,7 +111,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// 2. Childhood schooling & family support vs adult living expenses.
 		city, country, hasGeo := s.personGeo(ctx, pc)
 		if pc.AgeYears >= 6 && pc.AgeYears < 18 {
-			ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+0.35, 0, 100)
+			ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+0.30, 0, 100)
 		}
 		if hasGeo {
 			if pc.AgeYears >= 18 {
