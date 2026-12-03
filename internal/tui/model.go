@@ -146,7 +146,7 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		Width:            w,
 		Height:           h,
 		ShowLaunchFork:   opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
-		LaunchMode:       modern.LaunchModeTrueRandom Birth,
+		LaunchMode:       modern.LaunchModeRandomBirth,
 		ActiveTab:        TabDesk,
 		ActiveTimelineID: "main",
 	}
@@ -405,10 +405,10 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	case "l":
 		m.ToggleLang()
 	case "tab", "shift+tab":
-		if m.LaunchMode == modern.LaunchModeTrueRandom Birth {
-			m.LaunchMode = modern.LaunchModeCustomSandbox
+		if m.LaunchMode == modern.LaunchModeRandomBirth {
+			m.LaunchMode = modern.LaunchModeCustomBirth
 		} else {
-			m.LaunchMode = modern.LaunchModeTrueRandom Birth
+			m.LaunchMode = modern.LaunchModeRandomBirth
 		}
 	case "up", "k":
 		if m.LaunchCityCursor > 0 {
@@ -426,7 +426,7 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	case "enter":
 		opts := sim.DefaultLaunchOptions()
 		opts.Mode = m.LaunchMode
-		if m.LaunchMode == modern.LaunchModeCustomSandbox && m.LaunchCityCursor < len(world.Cities) {
+		if m.LaunchMode == modern.LaunchModeCustomBirth && m.LaunchCityCursor < len(world.Cities) {
 			ci := world.Cities[m.LaunchCityCursor]
 			opts.CityDefID = ci.DefID
 			opts.CountryISO3 = ci.CountryISO3

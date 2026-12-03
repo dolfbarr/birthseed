@@ -24,7 +24,7 @@ func TestRegisterAllAndRoundTripComponents(t *testing.T) {
 		AgeYears:      18,
 		BandwidthCap:  100,
 		LifestyleTier: modern.LifestyleModest,
-		Mode:          modern.LaunchModeTrueRandom Birth,
+		Mode:          modern.LaunchModeRandomBirth,
 	}); err != nil {
 		t.Fatalf("SetComponent person: %v", err)
 	}

@@ -438,7 +438,7 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	return nil
 }
 
-// --- 5. SwitchActor (seamlessly switch active control to a Branching Timelines Peer, Spouse, or Adult Child) ---
+// --- 5. SwitchActor (seamlessly switch active control to a Cohort Peer, Spouse, or Adult Child) ---
 
 type SwitchActorPayload struct {
 	TargetPersonID kernel.EntityID `json:"target_person_id"`

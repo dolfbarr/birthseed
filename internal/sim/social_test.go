@@ -12,7 +12,7 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(1111, kernel.CadenceQuarterly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:nyc",
 		StartingCashUSD:     40_000_000,
@@ -25,7 +25,7 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 	ws := eng.State
 	origActorID := ws.ActiveActorID
 
-	// Verify 3 Branching Timelines peers and 2 contacts were spawned.
+	// Verify 3 cohort peers and 2 contacts were spawned.
 	soc := eng.QuerySocial("en")
 	if len(soc.Peers) != 3 || len(soc.Contacts) != 2 {
 		t.Fatalf("expected 3 peers and 2 contacts on launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
@@ -46,7 +46,7 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		t.Fatalf("expected 50/50 divorce asset split, before=%d after=%d", usdBeforeDivorce, ws.Ledger.Balance(origActorID, "usd"))
 	}
 
-	// 3. Advance 1 year so Branching Timelines peers autonomously get hired and start investing.
+	// 3. Advance 1 year so cohort peers autonomously get hired and start investing.
 	for i := 0; i < 12; i++ {
 		for len(ws.PendingInterrupts) > 0 {
 			intr := ws.PendingInterrupts[0]

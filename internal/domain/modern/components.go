@@ -134,7 +134,7 @@ type PersonComponent struct {
 	ChronicBurnout        bool            `json:"chronic_burnout,omitempty"`
 	BankruptUntilTick     kernel.Tick     `json:"bankrupt_until_tick"`
 	MortgageLockUntilTick kernel.Tick     `json:"mortgage_lock_until_tick"`
-	Mode                  string          `json:"mode"` // "random_birth", "custom_sandbox"
+	Mode                  string          `json:"mode"` // "random_birth", "custom_birth"
 	StartingWealthTier    string          `json:"starting_wealth_tier,omitempty"`
 	AuditCount            int             `json:"audit_count,omitempty"`
 	Retired               bool            `json:"retired,omitempty"`

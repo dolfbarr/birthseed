@@ -17,7 +17,7 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(707, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:nyc",
 		StartingCashUSD:     50_000_000, // $500,000

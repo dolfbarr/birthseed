@@ -20,8 +20,8 @@ const (
 
 // Canonical launch modes.
 const (
-	LaunchModeTrueRandom Birth     = "random_birth"
-	LaunchModeCustomSandbox = "custom_sandbox"
+	LaunchModeRandomBirth = "random_birth"
+	LaunchModeCustomBirth = "custom_birth"
 )
 
 // CareerDef defines a pack-driven employment role across sectors and remote tiers.

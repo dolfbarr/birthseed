@@ -283,11 +283,11 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 	}
 	b.WriteString("\n")
 
-	// Family & Branching Timelines Peers.
+	// Family & Cohort Peers.
 	if ru {
-		b.WriteString("## Семья, контакты и Ветвящиеся таймлайны\n\n")
+		b.WriteString("## Семья, контакты и сверстники\n\n")
 	} else {
-		b.WriteString("## Family, Network & Branching Timelines Peers\n\n")
+		b.WriteString("## Family, Network & Cohort Peers\n\n")
 	}
 	if len(soc.Contacts) == 0 && len(soc.Peers) == 0 {
 		if ru {

@@ -31,7 +31,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 
 	trueMark := "( ) "
 	customMark := "( ) "
-	if m.LaunchMode == modern.LaunchModeTrueRandom Birth {
+	if m.LaunchMode == modern.LaunchModeRandomBirth {
 		trueMark = "(●) "
 		if m.Theme.ASCII {
 			trueMark = "(*) "
@@ -48,7 +48,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		m.Theme.Muted.Render(fmt.Sprintf("%s  ·  Seed #%d  ·  [%s]", m.tr("ui.launch.subtitle"), m.Seed, strings.ToUpper(m.Lang))),
 		"",
 	}
-	if m.LaunchMode == modern.LaunchModeTrueRandom Birth {
+	if m.LaunchMode == modern.LaunchModeRandomBirth {
 		lines = append(lines,
 			m.Theme.Selected.Render(FitWidth(trueMark+m.tr("ui.launch.mode_true"), innerW)),
 			m.Theme.Muted.Render(FitWidth(customMark+m.tr("ui.launch.mode_custom"), innerW)),
@@ -67,7 +67,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			prefix = "> "
 		}
 		row := FitWidth(fmt.Sprintf("%s%s (%s) · COL %.2fx", prefix, ci.Name, ci.CountryISO3, ci.COLMult), innerW)
-		if m.LaunchMode == modern.LaunchModeTrueRandom Birth {
+		if m.LaunchMode == modern.LaunchModeRandomBirth {
 			lines = append(lines, m.Theme.Locked.Render(row))
 		} else if i == m.LaunchCityCursor {
 			lines = append(lines, m.Theme.Selected.Render(row))

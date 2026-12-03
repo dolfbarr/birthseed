@@ -179,3 +179,23 @@ func TestPackcheckCatchesSoftLockingStoryletAndBadCareer(t *testing.T) {
 		}
 	}
 }
+
+func TestNoInternalJargonInPlayerLocaleText(t *testing.T) {
+	t.Parallel()
+
+	bundle, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		t.Fatalf("LoadEmbeddedModern: %v", err)
+	}
+	jargon := []string{"simlod", "(fifo)", "qbn", "alias draw"}
+	for _, lang := range []string{"en", "ru"} {
+		for k, entry := range bundle.Catalog.Bundles[lang] {
+			low := strings.ToLower(entry.Text)
+			for _, bad := range jargon {
+				if strings.Contains(low, bad) {
+					t.Fatalf("internal jargon %q leaked into %s UI text key %q: %q", bad, lang, k, entry.Text)
+				}
+			}
+		}
+	}
+}

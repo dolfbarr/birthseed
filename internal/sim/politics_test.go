@@ -13,7 +13,7 @@ func TestPoliticsLobbyingCapitalControlsAndElectionsIntegration(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(1707, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     25_000_000,

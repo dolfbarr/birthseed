@@ -128,7 +128,7 @@ flowchart TD
   - **Strain (Stress)**: Diminishing returns on cash `-Stress`, free early community/rest relief, temporary `-25%` productivity debuff at max Stress instead of hard action lockout.
 - **Canonical Quarter Cadence & Onboarding**:
   - `3m` (1 Quarter) is the canonical decision cycle for `Quarterly Focus`, `0–2` state/Focus-gated `Opportunities` (`6-tick` lifetime on major deals + `[Pin / Earnest Deposit]`), and Stress budgets. `1m` is Tactical Zoom; `12m` is Auto-Pilot with mandatory auto-pause guardrails (`MissedPayment==1`, `Cash < 2x obligations`, `Stress >= 85`, `JobLoss`).
-  - Turn 1 starts at **Age 18 Coming-of-Age Dossier** (simulated 0–18 summary + Launch Fork + fractional `$10` equities / `$200–$1k` micro-ventures / scholarships + `Random Birth` vs `Custom Sandbox` mode selector).
+  - New runs start cleanly with a demographic birth draw (`random_birth`) or city selector (`custom_birth`) and grow progressively through childhood, adolescence, and adulthood.
   - **Playable Bankruptcy** (3-year restructuring arc); `Life Review` triggers only on Death or voluntary Retirement (`>=55`).
   - **Capital Visibility Friction (`v0.1a`)**: Compliance overhead + tax-audit storylets above `$2M` real net worth.
   - **Statistical Samplers (`internal/statsdb`)**: Separate city wage sampler (`LogNormal` anchored to city `median_formal_wage` & clamped Income Gini `[0.20, 0.65]`) and 3-part family wealth sampler (debt/zero mass + core Log-Normal + top-5% Pareto tail calibrated to Wealth Gini); exact `uint64` Vose Alias over `annual_births` verified by chi-square tests.

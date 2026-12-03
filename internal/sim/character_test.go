@@ -29,7 +29,7 @@ func mustApply(t *testing.T, eng *sim.Engine, cmdType string, payload any) sim.A
 func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 	t.Parallel()
 
-	// 1. Verify True Random Birth Age-18 launch fork determinism.
+	// 1. Verify demographic random birth launch determinism.
 	e1, err := sim.NewPlayableModernEngine(2026, kernel.CadenceQuarterly, sim.DefaultLaunchOptions())
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine random_birth: %v", err)
@@ -40,13 +40,13 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 	}
 	pc1, _, _ := kernel.GetComponent[modern.PersonComponent](e1.State.Entities.Get(e1.State.ActiveActorID), e1.Components, modern.CompPerson)
 	pc2, _, _ := kernel.GetComponent[modern.PersonComponent](e2.State.Entities.Get(e2.State.ActiveActorID), e2.Components, modern.CompPerson)
-	if pc1.ResidenceCityID != pc2.ResidenceCityID || pc1.AgeYears != 18 || pc1.BandwidthCap != 100 {
+	if pc1.ResidenceCityID != pc2.ResidenceCityID || pc1.Mode != modern.LaunchModeRandomBirth || pc1.BandwidthCap != 100 {
 		t.Fatalf("random_birth launch mismatch: %+v vs %+v", pc1, pc2)
 	}
 
 	// 2. Custom Sandbox in Berlin with generous starter capital to exercise every command cleanly.
 	eng, err := sim.NewPlayableModernEngine(77, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     25_000_000, // $250,000
@@ -185,7 +185,7 @@ func TestModernCommandsValidationRejectionExitTaxCapGainsAndAllOpportunities(t *
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(88, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:nyc",
 		StartingCashUSD:     400_000_000, // $4M > USA $2M ExitTaxThreshold
@@ -343,7 +343,7 @@ func TestModernCommandsEdgeJSONAutoFXAndNoActorGuards(t *testing.T) {
 
 	// 2. Spawn custom_sandbox using CountryISO3 only (no CityDefID) with zero cash -> tests insufficient funds across commands.
 	brokeEng, err := sim.NewPlayableModernEngine(56, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:            modern.LaunchModeCustomSandbox,
+		Mode:            modern.LaunchModeCustomBirth,
 		CountryISO3:     "JPN",
 		StartingCashUSD: 0,
 	})
@@ -376,7 +376,7 @@ func TestModernCommandsEdgeJSONAutoFXAndNoActorGuards(t *testing.T) {
 
 	// 3. Test Auto-FX purchase, adding shares to existing holding, over-selling rejection, and positive storylet windfall.
 	fxEng, err := sim.NewPlayableModernEngine(57, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:            modern.LaunchModeCustomSandbox,
+		Mode:            modern.LaunchModeCustomBirth,
 		CountryISO3:     "USA",
 		CityDefID:       "modern:city:nyc",
 		StartingCashUSD: 20_000_000,

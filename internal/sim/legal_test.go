@@ -14,7 +14,7 @@ func TestLegalOffshoreDefenseEnforcementAndIncarcerationArc(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(1909, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:nyc",
 		StartingCashUSD:     100_000_000, // $1M
@@ -135,7 +135,7 @@ func TestLegalOffshoreDefenseEnforcementAndIncarcerationArc(t *testing.T) {
 	var jailed, acquitted bool
 	for seed := uint64(2000); seed < 2040 && (!jailed || !acquitted); seed++ {
 		e2, err := sim.NewPlayableModernEngine(seed, kernel.CadenceMonthly, sim.LaunchOptions{
-			Mode:            modern.LaunchModeCustomSandbox,
+			Mode:            modern.LaunchModeCustomBirth,
 			CountryISO3:     "USA",
 			CityDefID:       "modern:city:nyc",
 			StartingCashUSD: 50_000, // low domestic cash forces offshore seizure fallback on conviction

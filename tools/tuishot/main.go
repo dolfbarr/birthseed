@@ -106,7 +106,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 
 	// Build a rich mid-run Berlin-NYC playthrough state (15 ticks elapsed -> dynamic 15-tick sparklines + equities + bonds + chronicle).
 	eng, err := sim.NewPlayableModernEngine(2026, kernel.CadenceQuarterly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     18_000_000,
@@ -306,9 +306,9 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
-	// 9. Tab 5 Social & 3 Branching Timelines Peers + Docked [i] Drawer (en + ru at 120x36).
+	// 9. Social & Cohort Peers + Docked [i] Drawer (en + ru at 120x36).
 	m.ActiveTab = tui.TabSocial
-	m.SocialCursor = 2 // Highlight first Branching Timelines Peer
+	m.SocialCursor = 2 // Highlight first cohort peer
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
 		Name: "09_social_peers_en_120x36", Title: "worldline — 09 Social & Peers [en 120x36]",

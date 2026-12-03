@@ -210,7 +210,7 @@ type WorldView struct {
 	Cities    []CityRow
 }
 
-// SocialContactRow projects a family member, social contact, or Branching Timelines peer for the Social tab.
+// SocialContactRow projects a family member, social contact, or cohort peer for the Social tab.
 type SocialContactRow struct {
 	PersonID    kernel.EntityID
 	Name        string
@@ -224,7 +224,7 @@ type SocialContactRow struct {
 	Traits      []string
 }
 
-// SocialView projects contacts, family, and Branching Timelines peers.
+// SocialView projects contacts, family, and cohort peers.
 type SocialView struct {
 	Contacts []SocialContactRow
 	Peers    []SocialContactRow
@@ -313,7 +313,7 @@ func (e *Engine) InspectActorStat(lang string, statID kernel.StatID) StatInspect
 	}
 }
 
-// QuerySocial returns the active actor's asymmetric social graph and 3 Branching Timelines peers.
+// QuerySocial returns the active actor's social graph and 3 cohort peers.
 func (e *Engine) QuerySocial(lang string) SocialView {
 	ws := e.State
 	v := SocialView{}

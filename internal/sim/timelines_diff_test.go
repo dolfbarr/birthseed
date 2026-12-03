@@ -16,7 +16,7 @@ func TestRetireAndLifeReviewMarkdown(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(701, kernel.CadenceQuarterly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     25_000_000,
@@ -112,13 +112,13 @@ func TestRetireAndLifeReviewMarkdown(t *testing.T) {
 			t.Fatalf("Life Review (%s) contains unresolved placeholder:\n%s", lang, md)
 		}
 		if lang == "en" {
-			for _, want := range []string{"# Worldline — Life Review", "Retired", "## Career & Lifestyle", "## Businesses & Real Estate", "## Financial Portfolio", "## Family, Network & Branching Timelines Peers", "## Chronicle Highlights"} {
+			for _, want := range []string{"# Worldline — Life Review", "Retired", "## Career & Lifestyle", "## Businesses & Real Estate", "## Financial Portfolio", "## Family, Network & Cohort Peers", "## Chronicle Highlights"} {
 				if !strings.Contains(md, want) {
 					t.Fatalf("EN Life Review missing %q:\n%s", want, md)
 				}
 			}
 		} else {
-			for _, want := range []string{"# Worldline — Итоги жизни", "На пенсии", "## Карьера и образ жизни", "## Бизнес и недвижимость", "## Финансовый портфель", "## Семья, контакты и Ветвящиеся таймлайны", "## Хроника ключевых событий"} {
+			for _, want := range []string{"# Worldline — Итоги жизни", "На пенсии", "## Карьера и образ жизни", "## Бизнес и недвижимость", "## Финансовый портфель", "## Семья, контакты и сверстники", "## Хроника ключевых событий"} {
 				if !strings.Contains(md, want) {
 					t.Fatalf("RU Life Review missing %q:\n%s", want, md)
 				}
@@ -144,7 +144,7 @@ func TestDiffTimelineInputsCommonTickVsLatestHeads(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(808, kernel.CadenceQuarterly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     20_000_000,
@@ -277,7 +277,7 @@ func TestDiffStoredTimelinesSQLite(t *testing.T) {
 	defer func() { _ = store.Close() }()
 
 	eng, err := sim.NewPlayableModernEngine(909, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     12_000_000,
@@ -397,7 +397,7 @@ func TestDiffAndDossierEmptyAndErrorPaths(t *testing.T) {
 	}
 
 	eng, err := sim.NewPlayableModernEngine(314, kernel.CadenceQuarterly, sim.LaunchOptions{
-		Mode:            modern.LaunchModeCustomSandbox,
+		Mode:            modern.LaunchModeCustomBirth,
 		CountryISO3:     "USA",
 		CityDefID:       "modern:city:nyc",
 		StartingCashUSD: 500_000,

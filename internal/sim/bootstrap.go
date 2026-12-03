@@ -26,20 +26,20 @@ import (
 	"worldline/packs"
 )
 
-// LaunchOptions configures the Age-18 Coming-of-Age Launch Fork ("random_birth" vs "custom_sandbox").
+// LaunchOptions configures new character creation ("random_birth" vs "custom_birth").
 type LaunchOptions struct {
-	Mode                string        // modern.LaunchModeTrueRandom Birth (default) or modern.LaunchModeCustomSandbox
-	CountryISO3         string        // optional override in custom_sandbox (e.g. "NGA", "DEU", "TUR", "USA")
-	CityDefID           string        // optional override in custom_sandbox (e.g. "modern:city:lagos")
-	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_sandbox; < 0 uses 3-part mixture
-	StartingEducation   float64       // > 0 overrides sampled starting education
+	Mode                string        // modern.LaunchModeRandomBirth (default) or modern.LaunchModeCustomBirth
+	CountryISO3         string        // optional override in custom_birth (e.g. "NGA", "DEU", "TUR", "USA")
+	CityDefID           string        // optional override in custom_birth (e.g. "modern:city:lagos")
+	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
+	StartingEducation   float64       // > 0 overrides starting education
 	AutoPilotGuardrails bool
 }
 
-// DefaultLaunchOptions returns the canonical True Random Birth Age-18 launch configuration.
+// DefaultLaunchOptions returns the default demographic-weighted birth launch configuration.
 func DefaultLaunchOptions() LaunchOptions {
 	return LaunchOptions{
-		Mode:                modern.LaunchModeTrueRandom Birth,
+		Mode:                modern.LaunchModeRandomBirth,
 		StartingCashUSD:     -1,
 		AutoPilotGuardrails: true,
 	}
@@ -366,13 +366,13 @@ func NewPlayableModernEngine(seed uint64, cadence kernel.TurnCadence, opts Launc
 	return eng, nil
 }
 
-// SpawnCharacter creates an Age-18 Coming-of-Age protagonist using either the True Random Birth Vose Alias
-// birth-weighted draw or Custom Sandbox overrides, funding starting wealth via SFC HouseholdPool transfer.
+// SpawnCharacter creates a protagonist using either demographic-weighted random birth
+// or custom birthplace selection, funding starting household wealth via SFC transfer.
 func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	ws := e.State
 	mode := opts.Mode
 	if mode == "" {
-		mode = modern.LaunchModeTrueRandom Birth
+		mode = modern.LaunchModeRandomBirth
 	}
 	birthRNG := kernel.SplitRNG(ws.Seed, "coming_of_age", 0, ws.Clock.Tick)
 
@@ -389,7 +389,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	wealthRes := statsdb.SampleStartingWealth(birthRNG, city.MedianFormalWage, cc.WealthGini)
 	startCashLocal := wealthRes.Amount
 	wealthTier := string(wealthRes.Tier)
-	if mode == modern.LaunchModeCustomSandbox && opts.StartingCashUSD >= 0 {
+	if mode == modern.LaunchModeCustomBirth && opts.StartingCashUSD >= 0 {
 		fx := ws.Ledger.FXRates[cc.Currency]
 		if fx <= 0 {
 			fx = 1.0
@@ -477,7 +477,7 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 		return nil
 	}
 
-	// Spawn 3 Age-18 Branching Timelines Peers across distinct global cities with distinct autonomous traits.
+	// Spawn 3 cohort peers across distinct global cities with distinct autonomous traits.
 	peerTraits := [][]string{
 		{"ambitious", "risk_taker"},
 		{"frugal", "loyal"},
@@ -586,7 +586,7 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDef
 	}
 
 	// Custom Sandbox explicit city override.
-	if mode == modern.LaunchModeCustomSandbox && cityDefOverride != "" {
+	if mode == modern.LaunchModeCustomBirth && cityDefOverride != "" {
 		for _, cid := range cityIDs {
 			ent := ws.Entities.Get(cid)
 			if ent != nil && ent.DefID == cityDefOverride {
@@ -599,7 +599,7 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDef
 	}
 
 	var chosenCountry kernel.EntityID
-	if mode == modern.LaunchModeCustomSandbox && iso3Override != "" {
+	if mode == modern.LaunchModeCustomBirth && iso3Override != "" {
 		for _, cid := range countryIDs {
 			ent := ws.Entities.Get(cid)
 			cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry)
@@ -610,7 +610,7 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDef
 		}
 	}
 
-	// True Random Birth: exact uint64 Vose Alias Table weighted by annual_births.
+	// Random Birth: exact uint64 weighted table by annual_births.
 	if chosenCountry == 0 {
 		weights := make([]uint64, 0, len(countryIDs))
 		for _, cid := range countryIDs {

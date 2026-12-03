@@ -101,9 +101,9 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	if m.Theme.ASCII {
 		ruleChar = "-"
 	}
-	counter := fmt.Sprintf("SFC %d/%d · %d cities", summary.ActiveCountries, summary.TotalCountries, summary.TotalCities)
+	counter := fmt.Sprintf("%d countries · %d cities", summary.TotalCountries, summary.TotalCities)
 	if m.Lang == "ru" {
-		counter = fmt.Sprintf("SFC %d/%d · %d гор.", summary.ActiveCountries, summary.TotalCountries, summary.TotalCities)
+		counter = fmt.Sprintf("%d стран · %d гор.", summary.TotalCountries, summary.TotalCities)
 	}
 	header := joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.globalsearch.title")), m.Theme.Muted.Render(counter), innerW)
 
@@ -134,9 +134,9 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			if i == m.GlobalSearchCursor {
 				prefix = "> "
 			}
-			tag := "[SimLOD]"
+			tag := "[World]"
 			if ci.Promoted {
-				tag = "[ACTIVE]"
+				tag = "[Active]"
 			}
 			left := fmt.Sprintf("%s%s, %s (%s)", prefix, ci.CityName, ci.CountryName, ci.CountryISO3)
 			right := fmt.Sprintf("%s/m · COL %.2fx · GDP %+.1f%% %s",

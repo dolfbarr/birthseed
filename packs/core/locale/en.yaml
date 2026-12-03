@@ -42,13 +42,13 @@ strings:
       one: "{{.Count}} month"
       other: "{{.Count}} months"
   ui.launch.title:
-    text: "Coming-of-Age Launch Dossier"
+    text: "New Life"
   ui.launch.subtitle:
-    text: "Age 18 · Deterministic Global Sandbox"
+    text: "Deterministic Life & World Simulation"
   ui.launch.mode_true:
-    text: "True Random Birth (Birth-Weighted Alias Draw)"
+    text: "Random Birthplace (Birth-Weighted)"
   ui.launch.mode_custom:
-    text: "Custom Sandbox (Choose City & Capital)"
+    text: "Choose Birthplace (Pick City)"
   ui.launch.city_label:
     text: "Starting City"
   ui.launch.hint:
@@ -76,7 +76,7 @@ strings:
   ui.preview.deterministic:
     text: "100% Deterministic"
   ui.interrupt.title:
-    text: "CRITICAL INTERRUPT (FIFO)"
+    text: "Life Event"
   ui.interrupt.locked_banner:
     text: "LOCKED — Resolve interrupt [!] first"
   ui.interrupt.choose:
@@ -154,7 +154,7 @@ strings:
   ui.social.contacts:
     text: "Family & Asymmetric Contacts"
   ui.social.peers:
-    text: "Branching Timelines Peers (Age-18 Cohort)"
+    text: "Cohort Peers"
   ui.social.empty:
     text: "No family or social contacts recorded yet."
   ui.social.hint:
@@ -192,7 +192,7 @@ strings:
   ui.status.incarcerated:
     text: "CUSTODY"
   ui.globalsearch.title:
-    text: "Global SimLOD Cities (Full Earth)"
+    text: "World Cities"
   ui.globalsearch.placeholder:
     text: "Type city, country, or ISO3 (EN/RU)..."
   ui.globalsearch.empty:

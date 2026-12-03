@@ -13,7 +13,7 @@ func TestTechWavesAndBiotechLongevityIntegration(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(1808, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "USA",
 		CityDefID:           "modern:city:nyc",
 		StartingCashUSD:     50_000_000, // $500K
@@ -80,7 +80,7 @@ func TestTechWavesAndBiotechLongevityIntegration(t *testing.T) {
 
 	// Verify insufficient funds rejects Plan cleanly.
 	poorEng, err := sim.NewPlayableModernEngine(1809, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:            modern.LaunchModeCustomSandbox,
+		Mode:            modern.LaunchModeCustomBirth,
 		CountryISO3:     "USA",
 		CityDefID:       "modern:city:nyc",
 		StartingCashUSD: 50_000, // $500

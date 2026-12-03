@@ -108,7 +108,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 
-// RenderSocialTab renders Tab 5: Asymmetric Social Contacts, Family, and 3 Branching Timelines Peers.
+// RenderSocialTab renders Social Contacts, Family, and 3 Cohort Peers.
 func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compact bool) string {
 	hint := ClampLine(m.Theme.Muted.Render(m.tr("ui.social.hint")), width)
 	panelH := bodyHeight - 1

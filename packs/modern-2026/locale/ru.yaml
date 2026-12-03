@@ -298,7 +298,7 @@ strings:
   modern.person.child:
     text: "Наследник #{{.Num}}"
   modern.chron.milestone_peers:
-    text: "Рубеж {{.Age}} лет: сравнение с {{.Peers}} параллельными жизнями"
+    text: "Рубеж {{.Age}} лет: сравнение пути с {{.Peers}} сверстниками"
   modern.chron.social_action:
     text: "Вклад в отношения ({{.Kind}}): {{.Target}}"
   modern.chron.married:
@@ -324,11 +324,11 @@ strings:
   modern.chron.retired:
     text: "Добровольный выход на пенсию в {{.Age}} лет — открыты Итоги жизни"
   modern.pool.simlod:
-    text: "Глобальный реестр когорт SimLOD"
+    text: "Регионы мира"
   modern.chron.country_promoted:
-    text: "Страна {{.Country}} переведена из когорты SimLOD в полную экономику"
+    text: "Открыт полный регион: {{.Country}}"
   modern.delta.simlod:
-    text: "Активация SimLOD"
+    text: "Регион"
   modern.coalition.pro_market:
     text: "Рыночная"
   modern.coalition.centrist:

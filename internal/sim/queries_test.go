@@ -12,7 +12,7 @@ func TestPaginatedViewModelQueriesBilingualAndCompactMoney(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(808, kernel.CadenceQuarterly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     20_000_000,

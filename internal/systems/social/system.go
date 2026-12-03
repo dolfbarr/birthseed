@@ -16,7 +16,7 @@ const (
 var milestoneAges = [...]int{25, 40, 60, 75}
 
 // System maintains the asymmetric social graph, runs the lightweight ~150-LOC SimpleActorPolicy
-// for autonomous Branching Timelines peers & grown children, and emits range-crossing Age 25/40/60/75
+// for autonomous cohort peers & grown children, and emits range-crossing Age 25/40/60/75
 // milestone comparison cards that never miss under 3m or 12m cadences.
 type System struct {
 	CapitalMarketsPoolID kernel.EntityID
@@ -133,7 +133,7 @@ func (*System) checkMilestones(ctx *kernel.TickContext) error {
 	return kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 }
 
-// runSimpleActorPolicy executes a compact deterministic autonomous policy for Branching Timelines peers
+// runSimpleActorPolicy executes a compact deterministic autonomous policy for cohort peers
 // and grown children: employment, lifestyle discipline, education growth, and SFC savings/investing.
 func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent) error {
 	ws := ctx.State

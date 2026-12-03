@@ -44,13 +44,13 @@ strings:
       many: "{{.Count}} месяцев"
       other: "{{.Count}} месяца"
   ui.launch.title:
-    text: "Стартовое досье (18 лет)"
+    text: "Новая жизнь"
   ui.launch.subtitle:
-    text: "Возраст 18 · Детерминированная песочница"
+    text: "Детерминированная симуляция жизни и мира"
   ui.launch.mode_true:
-    text: "Режим 1-из-8B (взвешенно по рождаемости)"
+    text: "Случайное место рождения (по рождаемости)"
   ui.launch.mode_custom:
-    text: "Свободная песочница (выбор города и капитала)"
+    text: "Выбрать город рождения"
   ui.launch.city_label:
     text: "Стартовый город"
   ui.launch.hint:
@@ -78,7 +78,7 @@ strings:
   ui.preview.deterministic:
     text: "100% детерминированно"
   ui.interrupt.title:
-    text: "КРИТИЧЕСКОЕ СОБЫТИЕ (FIFO)"
+    text: "Событие"
   ui.interrupt.locked_banner:
     text: "БЛОК — Сначала решите событие [!]"
   ui.interrupt.choose:
@@ -156,7 +156,7 @@ strings:
   ui.social.contacts:
     text: "Семья и асимметричные связи"
   ui.social.peers:
-    text: "Ветвящиеся таймлайны (сверстники)"
+    text: "Сверстники"
   ui.social.empty:
     text: "Пока нет контактов и семьи."
   ui.social.hint:
@@ -194,7 +194,7 @@ strings:
   ui.status.incarcerated:
     text: "ТЮРЬМА"
   ui.globalsearch.title:
-    text: "Города мира SimLOD (Вся Земля)"
+    text: "Города мира"
   ui.globalsearch.placeholder:
     text: "Введите город, страну или ISO3 (RU/EN)..."
   ui.globalsearch.empty:

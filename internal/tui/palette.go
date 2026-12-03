@@ -383,8 +383,8 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 	}
 	items = append(items, PaletteItem{
 		ID: "global_city_search", Category: pick("World", "Мир"),
-		Title:    pick("Search 1,080 Global SimLOD Cities (180 Countries)", "Поиск 1 080 городов мира SimLOD (180 стран)"),
-		Keywords: "global earth simlod 1080 180 city promote search мир планета поиск город",
+		Title:    pick("Search World Cities (186 Countries)", "Поиск городов мира (186 стран)"),
+		Keywords: "global earth 1080 1116 180 186 city move search мир планета поиск город",
 		Shortcut: "[G]",
 		Action:   func(mod *Model) { mod.OpenGlobalSearch() },
 	})

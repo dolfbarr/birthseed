@@ -16,7 +16,7 @@ func TestSimLODFullEarthPromotionRelocationAndDeterminism(t *testing.T) {
 	t.Parallel()
 
 	eng, err := sim.NewPlayableModernEngine(2026, kernel.CadenceQuarterly, sim.LaunchOptions{
-		Mode:                modern.LaunchModeCustomSandbox,
+		Mode:                modern.LaunchModeCustomBirth,
 		CountryISO3:         "DEU",
 		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     20_000_000,
@@ -120,7 +120,7 @@ func TestSimLODFullEarthPromotionRelocationAndDeterminism(t *testing.T) {
 
 func BenchmarkScaleFullEarthSimLOD(b *testing.B) {
 	eng, err := sim.NewPlayableModernEngine(2026, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:            modern.LaunchModeCustomSandbox,
+		Mode:            modern.LaunchModeCustomBirth,
 		CountryISO3:     "DEU",
 		CityDefID:       "modern:city:berlin",
 		StartingCashUSD: 15_000_000,
