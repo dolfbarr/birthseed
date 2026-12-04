@@ -56,6 +56,15 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 				pc.IncarceratedUntilTick = 0
 				pc.FineOwedUSD = 0
 				pc.ComplianceRisk = clamp(pc.ComplianceRisk*0.35, 0, 30)
+				pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
+					ID:          fmt.Sprintf("reentry:%d", ws.Clock.Tick),
+					Kind:        "incarceration",
+					SourceKey:   "modern.chron.released_prison",
+					InitialLoad: 10.0,
+					HalfLifeMo:  4.0,
+					StartTick:   ws.Clock.Tick,
+					ExpiresTick: ws.Clock.Tick + 12,
+				}, ws.Clock.Tick)
 				if ent.ID == ws.ActiveActorID {
 					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.released_prison", nil), nil)
 				}
@@ -71,7 +80,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 					}
 					_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, modern.CareerComponent{})
 				}
-				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.5, 0, 100)
+				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.5, 62.0, 100)
 				ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]-0.5, -100, 100)
 			}
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
@@ -113,6 +122,9 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		if pc.LegalDefenseTier > 0 {
 			delta -= 0.55 * float64(pc.LegalDefenseTier)
 		}
+		if pc.TaxRetainerActive {
+			delta -= 0.35
+		}
 		if pc.OffshoreBalanceUSD < offshoreWatchUSD && liquidUSD < highWealthThresholdUSD {
 			delta -= 0.85
 		}
@@ -136,6 +148,8 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			pc.LegalStatus = modern.LegalStatusIndicted
 			pc.FineOwedUSD = fineUSD
 			ws.StoryletCooldowns[StoryletTaxEnforcement] = ws.Clock.Tick + 24
+			indictShock := modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+indictShock, 0, 100)
 			ws.EnqueueInterrupt(kernel.PendingInterrupt{
 				ID:         fmt.Sprintf("intr_%s_%d", StoryletTaxEnforcement, ws.Clock.Tick),
 				StoryletID: StoryletTaxEnforcement,
@@ -164,7 +178,15 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 
 // ComputeTrialAcquittalOdds returns the deterministic acquittal probability for Contest Trial.
 func ComputeTrialAcquittalOdds(defenseTier int, reputation float64) float64 {
+	return ComputeTrialAcquittalOddsWithRetainer(defenseTier, reputation, false)
+}
+
+// ComputeTrialAcquittalOddsWithRetainer adds a +10% acquittal bonus when retained tax counsel is active.
+func ComputeTrialAcquittalOddsWithRetainer(defenseTier int, reputation float64, hasRetainer bool) float64 {
 	odds := 0.35 + 0.22*float64(defenseTier) + clamp(reputation*0.002, -0.10, 0.15)
+	if hasRetainer {
+		odds += 0.10
+	}
 	return clamp(odds, 0.10, 0.90)
 }
 
