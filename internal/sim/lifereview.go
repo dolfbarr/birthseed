@@ -38,10 +38,17 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 		return ActionPlan{}, err
 	}
 	if pc.Retired {
-		return ActionPlan{}, fmt.Errorf("%w: character is already retired", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: "character is already retired",
+		}
 	}
 	if pc.AgeYears < minRetirementAge {
-		return ActionPlan{}, fmt.Errorf("%w: voluntary retirement requires age >= %d (current %d)", ErrInvalidCommand, minRetirementAge, pc.AgeYears)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: minRetirementAge,
+			Detail: fmt.Sprintf("voluntary retirement requires age >= %d (current %d)", minRetirementAge, pc.AgeYears),
+		}
 	}
 
 	deltas := []PlanDelta{
@@ -130,6 +137,307 @@ func (e *Engine) ExportLifeReviewMarkdown(lang string) (string, error) {
 	return e.ExportDossierMarkdown(lang)
 }
 
+// LifeReviewBusinessRow describes one owned business in the structured Life Review DTO.
+type LifeReviewBusinessRow struct {
+	Name        string
+	CityName    string
+	Headcount   int
+	MarketShare float64
+	RevenueText string
+	DebtText    string
+}
+
+// LifeReviewPropertyRow describes one owned property in the structured Life Review DTO.
+type LifeReviewPropertyRow struct {
+	Name          string
+	CityName      string
+	ModeText      string
+	IsPrimary     bool
+	ValueText     string
+	FloorAreaText string
+}
+
+// LifeReviewHoldingRow describes one financial position or durable item in the structured Life Review DTO.
+type LifeReviewHoldingRow struct {
+	Kind   string // "equity", "bond", "item"
+	Name   string
+	Detail string
+}
+
+// LifeReviewPersonRow describes one social contact or cohort peer in the structured Life Review DTO.
+type LifeReviewPersonRow struct {
+	RelationTag  string
+	RelationText string
+	Name         string
+	CityName     string
+	AgeYears     int
+	Strength     float64
+	NetWorthText string
+	IsPeer       bool
+}
+
+// LifeReviewChronicleRow describes one chronicle highlight in the structured Life Review DTO.
+type LifeReviewChronicleRow struct {
+	Date     string
+	Category string
+	Tone     string
+	Text     string
+}
+
+// LifeReviewView is the structured, zero-Markdown projection consumed by the native Lipgloss Life Dossier modal.
+type LifeReviewView struct {
+	ActorName           string
+	Status              string
+	StatusKey           string // "active", "retired", "deceased"
+	IsFinal             bool
+	DeathCauseText      string
+	Date                string
+	Tick                kernel.Tick
+	AgeYears            int
+	CityName            string
+	CountryISO3         string
+	BirthCityName       string
+	Nationality         string
+	TaxResidencyCountry string
+	ResidencyMonths     int
+	LaunchMode          string
+	Health              float64
+	Stress              float64
+	Education           float64
+	Reputation          float64
+	CreditScore         float64
+	NetWorthText        string
+	CashText            string
+	MonthlyDebtText     string
+	Employed            bool
+	RoleName            string
+	EmployerName        string
+	RemoteTierText      string
+	SalaryText          string
+	TenureMonths        int
+	RoleBadge           string
+	OccupationLine      string
+	LifestyleText       string
+	Degrees             []string
+	Resume              []ResumeTrackRow
+	PublicationsCount   int
+	PatentsCount        int
+	MonthlyRoyaltyText  string
+	Businesses          []LifeReviewBusinessRow
+	Properties          []LifeReviewPropertyRow
+	Holdings            []LifeReviewHoldingRow
+	Contacts            []LifeReviewPersonRow
+	Peers               []LifeReviewPersonRow
+	Highlights          []LifeReviewChronicleRow
+}
+
+// BuildLifeReviewView constructs the deterministic structured Life Dossier projection localized in lang
+// with all monetary values converted via the active DisplayCurrency.
+func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
+	ws := e.State
+	if ws.ActiveActorID == 0 {
+		return LifeReviewView{}, fmt.Errorf("%w: no active character", ErrInvalidCommand)
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return LifeReviewView{}, fmt.Errorf("%w: active character missing", ErrInvalidCommand)
+	}
+	if lang != "ru" {
+		lang = "en"
+	}
+	ru := lang == "ru"
+
+	hud := e.QueryHUD(lang, "")
+	ch := e.QueryCharacter(lang)
+	items := e.QueryItems(lang)
+	bizList := e.QueryBusinesses(lang)
+	soc := e.QuerySocial(lang)
+	mkts := e.QueryMarkets(lang, 0, 100)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+
+	statusKey := "active"
+	status := "Active"
+	if !actor.Alive {
+		statusKey = "deceased"
+		status = "Deceased"
+	} else if pc.Retired {
+		statusKey = "retired"
+		status = "Retired"
+	}
+	if ru {
+		switch statusKey {
+		case "deceased":
+			status = "Умер"
+		case "retired":
+			status = "На пенсии"
+		default:
+			status = "Активен"
+		}
+	}
+
+	deathCauseText := ""
+	if !actor.Alive {
+		causeKey := pc.DeathCauseKey
+		if causeKey == "" {
+			causeKey = "unknown"
+		}
+		deathCauseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+causeKey, nil))
+	}
+
+	var occLine string
+	if ch.Employed {
+		if ru {
+			occLine = fmt.Sprintf("%s (%s) — %s · %s/мес. (%d мес.)", ch.RoleName, ch.RemoteTierText, ch.EmployerName, ch.SalaryText, ch.TenureMonths)
+		} else {
+			occLine = fmt.Sprintf("%s (%s) at %s · %s/mo (%d mo)", ch.RoleName, ch.RemoteTierText, ch.EmployerName, ch.SalaryText, ch.TenureMonths)
+		}
+	} else if ch.OwnedBusinessCount > 0 {
+		occLine = e.RenderTextRef(lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{
+			"Count": kernel.IntParam(int64(ch.OwnedBusinessCount)),
+		}))
+	} else {
+		occLine = status
+	}
+
+	v := LifeReviewView{
+		ActorName:           e.RenderTextRef(lang, actor.NameRef),
+		Status:              status,
+		StatusKey:           statusKey,
+		IsFinal:             !actor.Alive || pc.Retired,
+		DeathCauseText:      deathCauseText,
+		Date:                hud.Date,
+		Tick:                hud.Tick,
+		AgeYears:            hud.AgeYears,
+		CityName:            hud.CityName,
+		CountryISO3:         hud.CountryISO3,
+		BirthCityName:       ch.BirthCityName,
+		Nationality:         ch.Nationality,
+		TaxResidencyCountry: ch.TaxResidencyCountry,
+		ResidencyMonths:     ch.ResidencyMonths,
+		LaunchMode:          pc.Mode,
+		Health:              hud.Health,
+		Stress:              hud.Stress,
+		Education:           ch.Education,
+		Reputation:          ch.Reputation,
+		CreditScore:         ch.CreditScore,
+		NetWorthText:        e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency),
+		CashText:            e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency),
+		MonthlyDebtText:     e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency),
+		Employed:            ch.Employed,
+		RoleName:            ch.RoleName,
+		EmployerName:        ch.EmployerName,
+		RemoteTierText:      ch.RemoteTierText,
+		SalaryText:          ch.SalaryText,
+		TenureMonths:        ch.TenureMonths,
+		RoleBadge:           ch.RoleBadge,
+		OccupationLine:      occLine,
+		LifestyleText:       ch.LifestyleText,
+		Degrees:             slices.Clone(ch.DegreesText),
+		Resume:              slices.Clone(ch.Resume),
+		PublicationsCount:   ch.PublicationsCount,
+		PatentsCount:        ch.PatentsCount,
+		MonthlyRoyaltyText:  ch.MonthlyRoyaltyText,
+	}
+
+	for _, bz := range bizList {
+		v.Businesses = append(v.Businesses, LifeReviewBusinessRow{
+			Name:        bz.Name,
+			CityName:    bz.CityName,
+			Headcount:   bz.Headcount,
+			MarketShare: bz.MarketShare,
+			RevenueText: e.FormatDisplayMoney(bz.MonthlyRevenue, bz.Currency),
+			DebtText:    e.FormatDisplayMoney(bz.DebtPrincipal, bz.Currency),
+		})
+	}
+	for _, pr := range items.OwnedProperties {
+		mode := "Rental"
+		if pr.IsPrimary {
+			mode = "Primary"
+		}
+		if ru {
+			mode = "Аренда"
+			if pr.IsPrimary {
+				mode = "Основное"
+			}
+		}
+		v.Properties = append(v.Properties, LifeReviewPropertyRow{
+			Name:          pr.Name,
+			CityName:      pr.CityName,
+			ModeText:      mode,
+			IsPrimary:     pr.IsPrimary,
+			ValueText:     pr.ValueText,
+			FloorAreaText: pr.FloorAreaText,
+		})
+	}
+	for _, eq := range mkts.Equities {
+		if eq.OwnedMillis <= 0 {
+			continue
+		}
+		qtyStr := fmt.Sprintf("%.2f", float64(eq.OwnedMillis)/1000.0)
+		val := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
+		v.Holdings = append(v.Holdings, LifeReviewHoldingRow{
+			Kind:   "equity",
+			Name:   fmt.Sprintf("%s (%s)", eq.Name, eq.CountryISO3),
+			Detail: fmt.Sprintf("%s × %s = %s", qtyStr, e.FormatDisplayMoney(eq.Price, eq.Currency), e.FormatDisplayMoney(val, eq.Currency)),
+		})
+	}
+	for _, bd := range mkts.Bonds {
+		if bd.OwnedPrincipal <= 0 {
+			continue
+		}
+		v.Holdings = append(v.Holdings, LifeReviewHoldingRow{
+			Kind:   "bond",
+			Name:   fmt.Sprintf("%s (%s)", bd.CountryName, bd.ISO3),
+			Detail: fmt.Sprintf("%s @ %.1f%%", e.FormatDisplayMoney(bd.OwnedPrincipal, bd.Currency), bd.PolicyRate*100),
+		})
+	}
+	for _, it := range ch.OwnedItems {
+		v.Holdings = append(v.Holdings, LifeReviewHoldingRow{
+			Kind:   "item",
+			Name:   it.Name,
+			Detail: it.PriceText,
+		})
+	}
+	for _, c := range soc.Contacts {
+		v.Contacts = append(v.Contacts, LifeReviewPersonRow{
+			RelationTag:  c.Relation,
+			RelationText: c.RelationText,
+			Name:         c.Name,
+			CityName:     c.CityName,
+			AgeYears:     c.AgeYears,
+			Strength:     c.Strength,
+			NetWorthText: e.FormatDisplayMoney(c.NetWorthUSD, kernel.ReserveCurrency),
+		})
+	}
+	for _, p := range soc.Peers {
+		v.Peers = append(v.Peers, LifeReviewPersonRow{
+			RelationTag:  "peer",
+			RelationText: p.RelationText,
+			Name:         p.Name,
+			CityName:     p.CityName,
+			AgeYears:     p.AgeYears,
+			Strength:     p.Strength,
+			NetWorthText: e.FormatDisplayMoney(p.NetWorthUSD, kernel.ReserveCurrency),
+			IsPeer:       true,
+		})
+	}
+
+	total := len(ws.Chronicle)
+	start := 0
+	if total > 20 {
+		start = total - 20
+	}
+	for _, entry := range ws.Chronicle[start:] {
+		v.Highlights = append(v.Highlights, LifeReviewChronicleRow{
+			Date:     ws.Clock.Format(entry.Tick),
+			Category: entry.Category,
+			Tone:     chronicleTone(entry.Text.Key),
+			Text:     e.RenderTextRef(lang, entry.Text),
+		})
+	}
+	return v, nil
+}
+
 // ExportDossierMarkdown renders a complete deterministic Markdown dossier for the active character
 // (status-tagged Deceased, Retired, or Active) localized in lang ("en" or "ru").
 func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
@@ -192,9 +500,9 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		fmt.Fprintf(&b, "- **Город и страна:** %s (%s)\n", hud.CityName, hud.CountryISO3)
 		fmt.Fprintf(&b, "- **Налоговое резидентство:** %s (%d мес.)\n", ch.TaxResidencyCountry, ch.ResidencyMonths)
 		fmt.Fprintf(&b, "- **Режим старта:** %s\n", pc.Mode)
-		fmt.Fprintf(&b, "- **Чистый капитал (USD):** %s\n", FormatCompactMoney(hud.NetWorthUSD, "$"))
-		fmt.Fprintf(&b, "- **Наличные (локальные):** %s\n", FormatCompactMoney(hud.CashLocal, hud.CashSymbol))
-		fmt.Fprintf(&b, "- **Ежемесячный долг (USD):** %s\n", FormatCompactMoney(hud.MonthlyDebtUSD, "$"))
+		fmt.Fprintf(&b, "- **Чистый капитал (USD):** %s\n", e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency))
+		fmt.Fprintf(&b, "- **Наличные (локальные):** %s\n", e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency))
+		fmt.Fprintf(&b, "- **Ежемесячный долг (USD):** %s\n", e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency))
 		fmt.Fprintf(&b, "- **Здоровье / Стресс:** %.0f / %.0f\n", hud.Health, hud.Stress)
 		fmt.Fprintf(&b, "- **Образование / Репутация / Кредитный рейтинг:** %.0f / %.0f / %.0f\n\n", ch.Education, ch.Reputation, ch.CreditScore)
 	} else {
@@ -208,9 +516,9 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		fmt.Fprintf(&b, "- **Location:** %s (%s)\n", hud.CityName, hud.CountryISO3)
 		fmt.Fprintf(&b, "- **Tax Residency:** %s (%d months)\n", ch.TaxResidencyCountry, ch.ResidencyMonths)
 		fmt.Fprintf(&b, "- **Launch Mode:** %s\n", pc.Mode)
-		fmt.Fprintf(&b, "- **Net Worth (USD):** %s\n", FormatCompactMoney(hud.NetWorthUSD, "$"))
-		fmt.Fprintf(&b, "- **Liquid Cash:** %s\n", FormatCompactMoney(hud.CashLocal, hud.CashSymbol))
-		fmt.Fprintf(&b, "- **Monthly Debt Service (USD):** %s\n", FormatCompactMoney(hud.MonthlyDebtUSD, "$"))
+		fmt.Fprintf(&b, "- **Net Worth (USD):** %s\n", e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency))
+		fmt.Fprintf(&b, "- **Liquid Cash:** %s\n", e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency))
+		fmt.Fprintf(&b, "- **Monthly Debt Service (USD):** %s\n", e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency))
 		fmt.Fprintf(&b, "- **Health / Stress:** %.0f / %.0f\n", hud.Health, hud.Stress)
 		fmt.Fprintf(&b, "- **Education / Reputation / Credit Score:** %.0f / %.0f / %.0f\n\n", ch.Education, ch.Reputation, ch.CreditScore)
 	}
@@ -297,10 +605,10 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		for _, bz := range bizList {
 			if ru {
 				fmt.Fprintf(&b, "- **Бизнес:** %s (%s) — штат %d, доля %.1f%%, выручка %s/мес., долг %s\n",
-					bz.Name, bz.CityName, bz.Headcount, bz.MarketShare*100, FormatCompactMoney(bz.MonthlyRevenue, bz.Symbol), FormatCompactMoney(bz.DebtPrincipal, bz.Symbol))
+					bz.Name, bz.CityName, bz.Headcount, bz.MarketShare*100, e.FormatDisplayMoney(bz.MonthlyRevenue, bz.Currency), e.FormatDisplayMoney(bz.DebtPrincipal, bz.Currency))
 			} else {
 				fmt.Fprintf(&b, "- **Business:** %s (%s) — headcount %d, share %.1f%%, rev %s/mo, debt %s\n",
-					bz.Name, bz.CityName, bz.Headcount, bz.MarketShare*100, FormatCompactMoney(bz.MonthlyRevenue, bz.Symbol), FormatCompactMoney(bz.DebtPrincipal, bz.Symbol))
+					bz.Name, bz.CityName, bz.Headcount, bz.MarketShare*100, e.FormatDisplayMoney(bz.MonthlyRevenue, bz.Currency), e.FormatDisplayMoney(bz.DebtPrincipal, bz.Currency))
 			}
 		}
 		for _, pr := range propRows {
@@ -323,14 +631,14 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		holdingCount++
 		qtyStr := fmt.Sprintf("%.2f", float64(eq.OwnedMillis)/1000.0)
 		val := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
-		fmt.Fprintf(&b, "- %s (%s): %s × %s = %s\n", eq.Name, eq.CountryISO3, qtyStr, FormatCompactMoney(eq.Price, eq.Symbol), FormatCompactMoney(val, eq.Symbol))
+		fmt.Fprintf(&b, "- %s (%s): %s × %s = %s\n", eq.Name, eq.CountryISO3, qtyStr, e.FormatDisplayMoney(eq.Price, eq.Currency), e.FormatDisplayMoney(val, eq.Currency))
 	}
 	for _, bd := range mkts.Bonds {
 		if bd.OwnedPrincipal <= 0 {
 			continue
 		}
 		holdingCount++
-		fmt.Fprintf(&b, "- %s (%s): %s @ %.1f%%\n", bd.CountryName, bd.ISO3, FormatCompactMoney(bd.OwnedPrincipal, bd.Symbol), bd.PolicyRate*100)
+		fmt.Fprintf(&b, "- %s (%s): %s @ %.1f%%\n", bd.CountryName, bd.ISO3, e.FormatDisplayMoney(bd.OwnedPrincipal, bd.Currency), bd.PolicyRate*100)
 	}
 	for _, it := range ch.OwnedItems {
 		holdingCount++
@@ -360,11 +668,11 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 	} else {
 		for _, c := range soc.Contacts {
 			fmt.Fprintf(&b, "- [%s] %s (%s, %d) — trust %.0f, NetW %s\n",
-				c.Relation, c.Name, c.CityName, c.AgeYears, c.Strength, FormatCompactMoney(c.NetWorthUSD, "$"))
+				c.Relation, c.Name, c.CityName, c.AgeYears, c.Strength, e.FormatDisplayMoney(c.NetWorthUSD, kernel.ReserveCurrency))
 		}
 		for _, p := range soc.Peers {
 			fmt.Fprintf(&b, "- [peer] %s (%s, %d) — NetW %s\n",
-				p.Name, p.CityName, p.AgeYears, FormatCompactMoney(p.NetWorthUSD, "$"))
+				p.Name, p.CityName, p.AgeYears, e.FormatDisplayMoney(p.NetWorthUSD, kernel.ReserveCurrency))
 		}
 		b.WriteString("\n")
 	}
@@ -406,7 +714,6 @@ func (e *Engine) collectActorProperties(lang string, actorID kernel.EntityID) []
 		if !ok {
 			continue
 		}
-		sym := e.currencySymbol(pc.Currency)
 		mode := "Rental"
 		if pc.IsPrimary {
 			mode = "Primary"
@@ -417,7 +724,7 @@ func (e *Engine) collectActorProperties(lang string, actorID kernel.EntityID) []
 				mode = "Основное"
 			}
 		}
-		rows = append(rows, fmt.Sprintf("**%s** (%s) — %s", e.RenderTextRef(lang, ent.NameRef), mode, FormatCompactMoney(pc.CurrentValue, sym)))
+		rows = append(rows, fmt.Sprintf("**%s** (%s) — %s", e.RenderTextRef(lang, ent.NameRef), mode, e.FormatDisplayMoney(pc.CurrentValue, pc.Currency)))
 	}
 	slices.Sort(rows)
 	return rows

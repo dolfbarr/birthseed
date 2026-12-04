@@ -141,11 +141,20 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			}
 			perMo := pickLang(ru, "/mo", "/мес.")
 			left := fmt.Sprintf("%s%s, %s", prefix, ci.CityName, ci.CountryName)
-			right := fmt.Sprintf("%s%s · %s · %+.1f%% %s",
-				sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo,
-				costOfLivingWord(ci.COLMult, ru), ci.GDPGrowth*100, tag)
+			cityCurr := kernel.ResourceID(strings.ToLower(ci.CurrencyCode))
+			if cityCurr == "" {
+				cityCurr = kernel.ReserveCurrency
+			}
+			wageText := m.formatMoney(ci.MedianFormalWage, cityCurr)
+			distPart := ""
+			if ci.DistanceText != "" && innerW >= 78 {
+				distPart = " · " + ci.DistanceText
+			}
+			right := fmt.Sprintf("%s%s · %s%s · %+.1f%% %s",
+				wageText, perMo,
+				costOfLivingWord(ci.COLMult, ru), distPart, ci.GDPGrowth*100, tag)
 			if innerW < 70 {
-				right = fmt.Sprintf("%s%s %s", sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo, tag)
+				right = fmt.Sprintf("%s%s %s", wageText, perMo, tag)
 			}
 			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
 			if i == m.GlobalSearchCursor {

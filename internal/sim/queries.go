@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
 	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
 	"worldline/internal/systems/household"
 )
 
@@ -211,14 +213,42 @@ type PropertyRow struct {
 	Name            string
 	CityName        string
 	ValueText       string
+	FloorAreaText   string
 	IsPrimary       bool
 	ManagedByAgency bool
+}
+
+// MortgagePresetRow projects one on-demand residential mortgage down-payment tier (20%/30%/50%).
+type MortgagePresetRow struct {
+	DownPct             int
+	DownPaymentLocal    kernel.Amount
+	MonthlyPaymentLocal kernel.Amount
+	DownPaymentText     string
+	MonthlyPaymentText  string
+	Preview             wire.ActionPreviewDTO
+}
+
+// HomeMortgageQuoteView projects deterministic on-demand market home purchase terms for the residence city.
+type HomeMortgageQuoteView struct {
+	CityID             kernel.EntityID
+	CityName           string
+	Currency           kernel.ResourceID
+	PurchasePriceLocal kernel.Amount
+	PurchasePriceText  string
+	FloorAreaSqm       float64
+	FloorAreaText      string
+	AnnualRate         float64
+	TermMonths         int
+	DefaultIsPrimary   bool
+	CreditScore        float64
+	Presets            []MortgagePresetRow
 }
 
 // CatalogItemRow projects one purchasable shop item or gated credential from packs/modern-2026/items.yaml.
 type CatalogItemRow struct {
 	DefID              string
 	Name               string
+	Category           string
 	CategoryText       string
 	PriceLocal         kernel.Amount
 	PriceText          string
@@ -237,6 +267,8 @@ type CatalogItemRow struct {
 type ItemsView struct {
 	CashLocal       kernel.Amount
 	CashSymbol      string
+	CashCurrency    kernel.ResourceID
+	HomeQuote       *HomeMortgageQuoteView
 	OwnedItems      []OwnedItemRow
 	OwnedProperties []PropertyRow
 	Catalog         []CatalogItemRow
@@ -370,6 +402,8 @@ type CityRow struct {
 	PropertyIndex float64
 	RentIndex     float64
 	IsCurrent     bool
+	DistanceKm    float64
+	DistanceText  string
 }
 
 // WorldView projects Global Economies, Cities, and Global Macro Chronicle.
@@ -401,9 +435,13 @@ type SocialContactRow struct {
 
 // SocialView projects living contacts, living cohort peers, and deceased Memorial records.
 type SocialView struct {
-	Contacts []SocialContactRow
-	Peers    []SocialContactRow
-	Memorial []SocialContactRow
+	Contacts      []SocialContactRow
+	Peers         []SocialContactRow
+	Memorial      []SocialContactRow
+	GiftCostLocal kernel.Amount
+	GiftCurrency  kernel.ResourceID
+	GiftCostText  string
+	CanAffordGift bool
 }
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
@@ -732,6 +770,13 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 	for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelPeer) {
 		addRel(edge, true)
 	}
+	if actor, pc, city, cc, err := e.activeActorContext(ws); err == nil {
+		gift := e.giftSupportCost(ws, city, cc)
+		v.GiftCostLocal = gift
+		v.GiftCurrency = cc.Currency
+		v.GiftCostText = e.FormatDisplayMoney(gift, cc.Currency)
+		v.CanAffordGift = pc.AgeYears >= 18 && canAffordWithAutoFX(ws, actor.ID, cc.Currency, cc.Currency, gift)
+	}
 	return v
 }
 
@@ -890,8 +935,7 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 	locked := len(ws.PendingInterrupts) > 0
 	opps := make([]OpportunityRow, 0, len(ws.Opportunities))
 	for _, o := range ws.Opportunities {
-		sym := e.currencySymbol(o.Resource)
-		priceTxt := FormatHumanMoney(o.Price, sym)
+		priceTxt := e.FormatDisplayMoney(o.Price, o.Resource)
 		if o.Price <= 0 {
 			priceTxt = "Free"
 			if lang == "ru" {
@@ -924,7 +968,7 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 			Pinned:        o.Pinned,
 			ExpiresIn:     exp,
 			Locked:        locked,
-			Choices:       e.buildOpportunityChoices(lang, o, sym),
+			Choices:       e.buildOpportunityChoices(lang, o),
 		})
 	}
 
@@ -1015,7 +1059,7 @@ func chronicleTone(key string) string {
 func (e *Engine) QueryItems(lang string) ItemsView {
 	ws := e.State
 	ru := lang == "ru"
-	v := ItemsView{CashSymbol: "$"}
+	v := ItemsView{CashSymbol: "$", CashCurrency: kernel.ReserveCurrency}
 	if ws.ActiveActorID == 0 {
 		return v
 	}
@@ -1027,6 +1071,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
+				v.CashCurrency = cc.Currency
 				v.CashSymbol = e.currencySymbol(cc.Currency)
 				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
 				if r := ws.Ledger.FXRates[cc.Currency]; r > 0 {
@@ -1035,6 +1080,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			}
 		}
 	}
+	v.HomeQuote = e.EstimateCityHomeQuote(lang)
 
 	itemCategoryLabel := func(cat string) string {
 		switch cat {
@@ -1120,14 +1166,13 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				continue
 			}
 			ownedDefSet[ic.DefID] = true
-			sym := e.currencySymbol(ic.Currency)
 			upkeep := ""
 			if ic.UpkeepMonthly > 0 {
 				perMo := "/mo"
 				if ru {
 					perMo = "/мес."
 				}
-				upkeep = FormatHumanMoney(ic.UpkeepMonthly, sym) + perMo
+				upkeep = e.FormatDisplayMoney(ic.UpkeepMonthly, ic.Currency) + perMo
 			}
 			catTxt := ""
 			bonusTxt := ""
@@ -1142,7 +1187,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				DefID:        ic.DefID,
 				Name:         e.RenderTextRef(lang, ent.NameRef),
 				CategoryText: catTxt,
-				PriceText:    FormatHumanMoney(ic.PurchasePrice, sym),
+				PriceText:    e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
 				UpkeepText:   upkeep,
 				BonusesText:  bonusTxt,
 			})
@@ -1152,14 +1197,20 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				continue
 			}
 			cityName := ""
+			propIdx := 1.0
 			if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
 				cityName = e.RenderTextRef(lang, cEnt.NameRef)
+				if ciComp, hasCI, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasCI && ciComp.PropertyIndex > 0 {
+					propIdx = ciComp.PropertyIndex
+				}
 			}
+			areaSqm := estimateCityUnitFloorAreaSqm(propIdx)
 			v.OwnedProperties = append(v.OwnedProperties, PropertyRow{
 				EntityID:        ent.ID,
 				Name:            e.RenderTextRef(lang, ent.NameRef),
 				CityName:        cityName,
-				ValueText:       FormatHumanMoney(prop.CurrentValue, e.currencySymbol(prop.Currency)),
+				ValueText:       e.FormatDisplayMoney(prop.CurrentValue, prop.Currency),
+				FloorAreaText:   i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
 				IsPrimary:       prop.IsPrimary,
 				ManagedByAgency: prop.ManagedByAgency,
 			})
@@ -1219,6 +1270,13 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			if hasPC {
 				elig = e.evaluateItemEligibility(ws, actor, pc, cc, def)
 			}
+			alreadyOwned := ownedDefSet[def.ID] && !elig.NeedsRecert
+			eligibilityBlocked := !elig.Eligible && !elig.AlreadyOwned
+			// Hide ineligible professional licenses/certificates from the Shop catalog so players
+			// only see relevant physical items and earned, eligible, cooldown, or recertifiable credentials.
+			if def.Category == "credential" && eligibilityBlocked && !alreadyOwned && elig.CooldownMonths == 0 {
+				continue
+			}
 			priceLoc := kernel.Amount(math.Round(float64(def.BasePrice) * fx))
 			if elig.NeedsRecert {
 				priceLoc = kernel.Amount(math.Round(float64(priceLoc) * 0.35))
@@ -1233,7 +1291,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				if ru {
 					perMo = "/мес."
 				}
-				upkeepTxt = FormatHumanMoney(upLoc, v.CashSymbol) + perMo
+				upkeepTxt = e.FormatDisplayMoney(upLoc, v.CashCurrency) + perMo
 			}
 			examOdds := 0.0
 			if hasPC && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0 {
@@ -1246,13 +1304,14 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			v.Catalog = append(v.Catalog, CatalogItemRow{
 				DefID:              def.ID,
 				Name:               e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
+				Category:           def.Category,
 				CategoryText:       itemCategoryLabel(def.Category),
 				PriceLocal:         priceLoc,
-				PriceText:          FormatHumanMoney(priceLoc, v.CashSymbol),
+				PriceText:          e.FormatDisplayMoney(priceLoc, v.CashCurrency),
 				UpkeepText:         upkeepTxt,
 				BonusesText:        itemBonusesText(def),
-				AlreadyOwned:       ownedDefSet[def.ID] && !elig.NeedsRecert,
-				EligibilityBlocked: !elig.Eligible && !elig.AlreadyOwned,
+				AlreadyOwned:       alreadyOwned,
+				EligibilityBlocked: eligibilityBlocked,
 				EligibilityReason:  reason,
 				ExamOdds:           examOdds,
 				CooldownMonths:     elig.CooldownMonths,
@@ -1559,16 +1618,18 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	}
 	var parts []string
 	if ch.CostUSD > 0 {
+		costTxt := e.FormatDisplayMoney(ch.CostUSD, kernel.ReserveCurrency)
 		if ru {
-			parts = append(parts, "Стоимость "+FormatHumanMoney(ch.CostUSD, "$"))
+			parts = append(parts, "Стоимость "+costTxt)
 		} else {
-			parts = append(parts, "Cost "+FormatHumanMoney(ch.CostUSD, "$"))
+			parts = append(parts, "Cost "+costTxt)
 		}
 	} else if ch.CashDeltaUSD > 0 {
+		cashTxt := e.FormatDisplayMoney(ch.CashDeltaUSD, kernel.ReserveCurrency)
 		if ru {
-			parts = append(parts, "Доход +"+FormatHumanMoney(ch.CashDeltaUSD, "$"))
+			parts = append(parts, "Доход +"+cashTxt)
 		} else {
-			parts = append(parts, "Cash +"+FormatHumanMoney(ch.CashDeltaUSD, "$"))
+			parts = append(parts, "Cash +"+cashTxt)
 		}
 	}
 	addDelta := func(val float64, enName, ruName string) {
@@ -1862,7 +1923,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			v.SeveranceMonthsLeft = pc.SeveranceMonthsLeft
 			if pc.SeveranceMonthsLeft > 0 && pc.SeveranceMonthlyAmt > 0 {
-				v.SeveranceMonthlyText = FormatHumanMoney(pc.SeveranceMonthlyAmt, e.currencySymbol(pc.SeveranceCurrency))
+				v.SeveranceMonthlyText = e.FormatDisplayMoney(pc.SeveranceMonthlyAmt, pc.SeveranceCurrency)
 			}
 			bgKey := pc.StartingWealthTier
 			if bgKey == "" {
@@ -1932,7 +1993,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			v.MonthlyRoyaltyLocal = monthlyRoyalty
 			if monthlyRoyalty > 0 {
-				v.MonthlyRoyaltyText = FormatHumanMoney(monthlyRoyalty, v.CashSymbol)
+				v.MonthlyRoyaltyText = e.FormatDisplayMoney(monthlyRoyalty, curCC.Currency)
 			}
 		}
 		if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); ok && car.EmployerID != 0 {
@@ -1965,9 +2026,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				v.RoleName = car.CareerDefID
 				v.RoleBadge = e.FormatCareerGradeBadge(lang, car.Branch, car.GradeKey)
 			}
-			v.RemoteTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+car.RemoteTier, nil))
+			remoteTier := car.RemoteTier
+			if remoteTier == "" {
+				remoteTier = modern.RemoteOnsite
+			}
+			v.RemoteTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+remoteTier, nil))
 			v.CurrentRung = car.Rung
-			v.SalaryText = FormatHumanMoney(car.MonthlySalary, e.currencySymbol(car.Currency))
+			v.SalaryText = e.FormatDisplayMoney(car.MonthlySalary, car.Currency)
 			v.TenureMonths = car.TenureMonths
 			v.TenureText = FormatHumanDuration(car.TenureMonths, lang)
 			v.MonthlyIncomeLocal = car.MonthlySalary
@@ -1999,7 +2064,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 					EntityID:  itEnt.ID,
 					DefID:     ic.DefID,
 					Name:      e.RenderTextRef(lang, itEnt.NameRef),
-					PriceText: FormatHumanMoney(ic.PurchasePrice, e.currencySymbol(ic.Currency)),
+					PriceText: e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
 				})
 			}
 		}
@@ -2117,7 +2182,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			scaledWage := modern.ScaledNominalAmount(curCity.MedianFormalWage, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
 			bps := int64(math.Round(cdef.WageMult * 10_000))
 			if sal, err := kernel.MulDiv(scaledWage, bps, 10_000); err == nil {
-				estSal = FormatHumanMoney(sal, e.currencySymbol(curCC.Currency)) + perMonth
+				estSal = e.FormatDisplayMoney(sal, curCC.Currency) + perMonth
 			}
 		}
 		wlKey := "standard"
@@ -2329,6 +2394,8 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 				cpi = cc.CPIIndex
 			}
 		}
+		lat, lon, hasLatLon := e.cityLatLonByDefID(ent.DefID)
+		distKm, distText := e.formatDistanceFromActor(lang, ent.DefID, lat, lon, hasLatLon)
 		cities = append(cities, CityRow{
 			CityID:        cityID,
 			DefID:         ent.DefID,
@@ -2342,6 +2409,8 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			PropertyIndex: ci.PropertyIndex,
 			RentIndex:     ci.RentIndex,
 			IsCurrent:     cityID == curCityID,
+			DistanceKm:    distKm,
+			DistanceText:  distText,
 		})
 	}
 	worldChron := make([]ChronicleRow, 0, 24)
@@ -2481,7 +2550,7 @@ func (e *Engine) actorOwnsPrimaryHome(actorID, cityID kernel.EntityID) bool {
 	return false
 }
 
-func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity, sym string) []OpportunityChoiceRow {
+func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity) []OpportunityChoiceRow {
 	ru := lang == "ru"
 	pick := func(en, r string) string {
 		if ru {
@@ -2489,8 +2558,8 @@ func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity, sym 
 		}
 		return en
 	}
-	costFull := FormatHumanMoney(o.Price, sym)
-	costHalf := FormatHumanMoney(o.Price/2, sym)
+	costFull := e.FormatDisplayMoney(o.Price, o.Resource)
+	costHalf := e.FormatDisplayMoney(o.Price/2, o.Resource)
 	if o.Price <= 0 {
 		costFull = pick("Free", "Бесплатно")
 		costHalf = pick("Free", "Бесплатно")

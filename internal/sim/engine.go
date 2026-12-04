@@ -14,7 +14,7 @@ import (
 	"worldline/packs"
 )
 
-const SimVersion = "0.9.0"
+const SimVersion = "0.10.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -52,16 +52,19 @@ type registeredSystem struct {
 
 // Engine orchestrates the headless simulation pipeline, two-phase command registry, and projections.
 type Engine struct {
-	State      *kernel.WorldState
-	Bus        *kernel.EventBus
-	Bundle     *packs.LoadedBundle
-	Components *kernel.ComponentRegistry
-	CapPoolID  kernel.EntityID
-	systems    []registeredSystem
-	handlers   map[string]CommandHandler
-	cmdSeq     uint64
-	deltaSeq   uint64
-	runLog     *RunLogger
+	State            *kernel.WorldState
+	Bus              *kernel.EventBus
+	Bundle           *packs.LoadedBundle
+	Components       *kernel.ComponentRegistry
+	CapPoolID        kernel.EntityID
+	systems          []registeredSystem
+	handlers         map[string]CommandHandler
+	actionProviders  []registeredActionProvider
+	cmdSeq           uint64
+	deltaSeq         uint64
+	runLog           *RunLogger
+	displayCurrency  string // non-serialized presentation currency ("local", "usd", "eur", ...)
+	measurementUnits string // non-serialized measurement system ("metric", "imperial")
 }
 
 // SetRunLogger attaches an optional passive telemetry logger for run debugging.

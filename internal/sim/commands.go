@@ -2,7 +2,9 @@ package sim
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
@@ -43,22 +45,77 @@ type CommandHandler interface {
 	Execute(ctx *kernel.TickContext, plan ActionPlan) error
 }
 
+// ActionBlockedError carries structured upfront gating metadata from CommandHandler.Plan().
+// Unwrap() returns ErrInvalidCommand so all existing errors.Is(err, ErrInvalidCommand) checks remain valid.
+type ActionBlockedError struct {
+	Status         wire.ActionAvailabilityStatus
+	MinAge         int
+	MaxAge         int
+	RequiredMinor  kernel.Amount     // optional raw minor amount for live DisplayCurrency formatting
+	RequiredCcy    kernel.ResourceID // currency of RequiredMinor
+	RequiredAmount string            // fallback pre-formatted amount if RequiredMinor == 0
+	CooldownMonths int
+	PrereqTextEN   string // short badge suffix, e.g. "Degree", "License", "Credit 580+", "Income/DTI"
+	PrereqTextRU   string // e.g. "Диплом", "Лицензия", "Рейтинг 580+", "Доход/DTI"
+	Detail         string // passed to FormatCommandErrorText for full ErrorText
+}
+
+func (e *ActionBlockedError) Error() string {
+	return ErrInvalidCommand.Error() + ": " + e.Detail
+}
+
+func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
+
+// CommandDurationMonths returns total execution preparation months for cmdType including any aptitude over-cap extra months.
+func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
+	var base int
+	switch env.Type {
+	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdSetCadence, CmdSetFocus:
+		base = 0
+	case CmdRelocate, CmdPromoteAndRelocate, CmdStartBusiness, CmdSpinoutDeepTech, CmdTakeMortgage, CmdExitBusiness:
+		base = 2
+	default:
+		base = 1
+	}
+	return base + e.EstimateCommandExtraMonths(env)
+}
+
 // Preview evaluates cmd strictly via Plan() without mutating WorldState or consuming RNG.
 func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPreviewDTO {
+	ru := lang == "ru"
 	h, ok := e.handlers[env.Type]
 	if !ok {
+		err := fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)
+		badge := "[Blocked]"
+		if ru {
+			badge = "[Недоступно]"
+		}
 		return wire.ActionPreviewDTO{
 			CommandType: env.Type,
 			Valid:       false,
-			ErrorText:   e.FormatCommandError(lang, fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)),
+			Status:      wire.ActionStatusBlocked,
+			BadgeText:   badge,
+			ErrorText:   e.FormatCommandError(lang, err),
 		}
 	}
 	plan, err := h.Plan(e.State, env.Payload)
 	if err != nil {
+		var blocked *ActionBlockedError
+		var status wire.ActionAvailabilityStatus
+		var badge, costTxt string
+		if errors.As(err, &blocked) {
+			status, badge, costTxt = e.formatActionBlockedMeta(lang, blocked)
+		} else {
+			status, badge, costTxt = e.classifyCommandError(lang, err)
+		}
 		return wire.ActionPreviewDTO{
-			CommandType: env.Type,
-			Valid:       false,
-			ErrorText:   e.FormatCommandError(lang, err),
+			CommandType:    env.Type,
+			Valid:          false,
+			Status:         status,
+			BadgeText:      badge,
+			CostText:       costTxt,
+			DurationMonths: e.CommandDurationMonths(env),
+			ErrorText:      e.FormatCommandError(lang, err),
 		}
 	}
 	var odds *wire.OddsBreakdownDTO
@@ -78,14 +135,39 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 		}
 		odds = &cp
 	}
+	deltas := e.renderPlanDeltas(lang, plan.GuaranteedDeltas)
+	costTxt := extractPreviewCostText(deltas)
+	readyBadge := "[Ready]"
+	if ru {
+		readyBadge = "[Готово]"
+	}
 	return wire.ActionPreviewDTO{
 		CommandType:      env.Type,
 		Valid:            true,
-		GuaranteedDeltas: e.renderPlanDeltas(lang, plan.GuaranteedDeltas),
+		Status:           wire.ActionStatusReady,
+		BadgeText:        readyBadge,
+		CostText:         costTxt,
+		DurationMonths:   e.CommandDurationMonths(env),
+		GuaranteedDeltas: deltas,
 		Odds:             odds,
 		OnSuccess:        e.renderPlanDeltas(lang, plan.OnSuccess),
 		OnFailure:        e.renderPlanDeltas(lang, plan.OnFailure),
 	}
+}
+
+func extractPreviewCostText(deltas []wire.DeltaLineDTO) string {
+	for _, d := range deltas {
+		t := strings.TrimSpace(d.Delta)
+		if strings.HasPrefix(t, "-") && len(t) > 1 {
+			// Skip non-monetary negative counters like "-5" or "-4 Stress".
+			rest := t[1:]
+			if strings.ContainsAny(rest, "$€£₽¥") || strings.HasPrefix(rest, "CHF ") || strings.HasPrefix(rest, "CN¥") ||
+				strings.HasPrefix(rest, "S$") || strings.HasPrefix(rest, "₺") || strings.HasPrefix(rest, "₦") {
+				return strings.Fields(rest)[0]
+			}
+		}
+	}
+	return ""
 }
 
 // Apply runs Plan() followed immediately by Execute() using the exact same ActionPlan,

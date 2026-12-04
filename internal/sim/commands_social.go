@@ -52,12 +52,21 @@ type socialActionPlan struct {
 
 type socialActionHandler struct{ eng *Engine }
 
+func (e *Engine) giftSupportCost(state *kernel.WorldState, city modern.CityComponent, cc modern.CountryComponent) kernel.Amount {
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	gift, _ := kernel.MulDiv(scaledWage, 25, 100)
+	if gift < 100 {
+		gift = 100
+	}
+	return gift
+}
+
 func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SocialActionPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, city, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -73,13 +82,21 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	var trustDelta, stressDiff, repDelta float64
 	switch p.Kind {
 	case "gift_support":
-		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
-		gift, _ = kernel.MulDiv(scaledWage, 25, 100)
-		if gift < 100 {
-			gift = 100
+		if pc.AgeYears < 18 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusAgeLocked,
+				MinAge: 18,
+				Detail: "available from age 18",
+			}
 		}
+		gift = h.eng.giftSupportCost(state, city, cc)
 		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, gift) {
-			return ActionPlan{}, fmt.Errorf("%w: insufficient funds for gift_support", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: gift,
+				RequiredCcy:   cc.Currency,
+				Detail:        fmt.Sprintf("insufficient funds for gift_support (%s required)", h.eng.FormatDisplayMoney(gift, cc.Currency)),
+			}
 		}
 		trustDelta = 15
 		repDelta = 3
@@ -94,15 +111,25 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: unknown social_action kind %q", ErrInvalidCommand, p.Kind)
 	}
 
+	deltas := []PlanDelta{{
+		Label:  kernel.NewTextRef("modern.delta.trust", nil),
+		Before: "-",
+		After:  fmt.Sprintf("+%.0f%%", trustDelta),
+		Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.social_kind."+p.Kind, nil)),
+	}}
+	if gift > 0 {
+		balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
+			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore-gift, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(gift, cc.Currency),
+		})
+	}
 	return ActionPlan{
-		CommandType: CmdSocialAction,
-		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.trust", nil),
-			Before: "-",
-			After:  fmt.Sprintf("+%.0f%%", trustDelta),
-			Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.social_kind."+p.Kind, nil)),
-		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		CommandType:      CmdSocialAction,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: socialActionPlan{
 			ActorID:    actor.ID,
 			TargetID:   target.ID,
@@ -184,11 +211,18 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, fmt.Errorf("%w: marriage requires age 18+ (current age %d)", ErrInvalidCommand, pc.AgeYears)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 18,
+			Detail: fmt.Sprintf("marriage requires age 18+ (current age %d)", pc.AgeYears),
+		}
 	}
 	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
 		if spEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
-			return ActionPlan{}, fmt.Errorf("%w: character is already married", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusCompleted,
+				Detail: "character is already married",
+			}
 		}
 	}
 	if p.TargetID != 0 {
@@ -339,14 +373,13 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	spouseID := chosen.OtherEnd(actor.ID)
 	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
 	splitAmt := balBefore / 2
-	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdDivorce,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  FormatHumanMoney(balBefore-splitAmt, sym),
-			Delta:  "-" + FormatHumanMoney(splitAmt, sym),
+			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore-splitAmt, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(splitAmt, cc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: divorcePlan{
@@ -401,10 +434,20 @@ func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 || pc.AgeYears > 58 {
-		return ActionPlan{}, fmt.Errorf("%w: age %d outside parenting range [18, 58]", ErrInvalidCommand, pc.AgeYears)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 18,
+			MaxAge: 58,
+			Detail: fmt.Sprintf("age %d outside parenting range [18, 58]", pc.AgeYears),
+		}
 	}
 	if !hasLivingSpouse(state, actor.ID) {
-		return ActionPlan{}, fmt.Errorf("%w: requires a living spouse or partner", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Spouse",
+			PrereqTextRU: "Брак",
+			Detail:       "requires a living spouse or partner",
+		}
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	cost, _ := kernel.MulDiv(scaledWage, 18, 100)
@@ -544,7 +587,10 @@ func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	}
 	curPC, hasCurPC, _ := kernel.GetComponent[modern.PersonComponent](curEnt, h.eng.Components, modern.CompPerson)
 	if !hasCurPC || curPC.Mode != modern.LaunchModeCustomBirth {
-		return ActionPlan{}, fmt.Errorf("%w: switching characters is available in Sandbox mode only", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusSandboxOnly,
+			Detail: "switching characters is available in Sandbox mode only",
+		}
 	}
 	target := state.Entities.Get(p.TargetPersonID)
 	if target == nil || !target.Alive || target.Kind != kernel.KindPerson {
@@ -620,7 +666,11 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{}, fmt.Errorf("%w: missing person component", ErrInvalidCommand)
 	}
 	if from.Alive && fromPC.AgeYears < 55 {
-		return ActionPlan{}, fmt.Errorf("%w: pass_to_heir requires character death or retirement age >= 55 (current %d)", ErrInvalidCommand, fromPC.AgeYears)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 55,
+			Detail: fmt.Sprintf("pass_to_heir requires character death or retirement age >= 55 (current %d)", fromPC.AgeYears),
+		}
 	}
 	heir := state.Entities.Get(p.HeirID)
 	if heir == nil || !heir.Alive || heir.Kind != kernel.KindPerson || heir.ID == from.ID {

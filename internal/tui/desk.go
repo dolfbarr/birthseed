@@ -6,11 +6,27 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
+
+// enrolledStudyLabel formats an active university enrollment with Degree · Faculty · Specialization (and optional Minor).
+func enrolledStudyLabel(ch sim.CharacterView) string {
+	detail := ch.EnrolledDegreeText
+	if ch.EnrolledMajorText != "" {
+		detail += " · " + ch.EnrolledMajorText
+		if ch.EnrolledSpecText != "" {
+			detail += " · " + ch.EnrolledSpecText
+		}
+		if ch.EnrolledMinorText != "" {
+			detail += " + " + ch.EnrolledMinorText
+		}
+	}
+	return detail
+}
 
 // TurnDelta tracks changes between the previous step and current state.
 type TurnDelta struct {
@@ -49,10 +65,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		}
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
+			study := enrolledStudyLabel(ch)
 			if ch.Employed {
-				return fmt.Sprintf("%s + %s (%s)", ch.RoleName, ch.EnrolledDegreeText, dur)
+				return fmt.Sprintf("%s + %s (%s)", ch.RoleName, study, dur)
 			}
-			return fmt.Sprintf("%s (%s)", ch.EnrolledDegreeText, dur)
+			return fmt.Sprintf("%s (%s)", study, dur)
 		}
 		if ch.Employed {
 			if ch.RoleBranchText != "" && ch.RoleBranch != modern.BranchCore {
@@ -87,7 +104,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		}
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
-			return fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), ch.EnrolledDegreeText, dur)
+			return fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), enrolledStudyLabel(ch), dur)
 		}
 		if ch.AgeYears < 18 {
 			return fmt.Sprintf("%s: %s", pickLang(ru, "School", "Школа"), ch.SchoolStatusText)
@@ -111,7 +128,21 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s · %s, %s", ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName), innerW)),
 			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s · %s %s", ch.BackgroundText, pickLang(ru, "Born in", "Родом из"), ch.BirthCityName), innerW)),
 			m.Theme.Positive.Render(FitWidth(occupationText(), innerW)),
-			m.Theme.Value.Render(FitWidth(educationLineText(), innerW)),
+		}
+		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 && ch.EnrolledMajorText != "" {
+			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
+			lines = append(lines, m.Theme.Value.Render(FitWidth(
+				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), ch.EnrolledDegreeText, dur), innerW)))
+			facLine := ch.EnrolledMajorText
+			if ch.EnrolledSpecText != "" {
+				facLine += " · " + ch.EnrolledSpecText
+			}
+			if ch.EnrolledMinorText != "" {
+				facLine += " + " + ch.EnrolledMinorText
+			}
+			lines = append(lines, m.Theme.Badge.Render(FitWidth("  "+facLine, innerW)))
+		} else {
+			lines = append(lines, m.Theme.Value.Render(FitWidth(educationLineText(), innerW)))
 		}
 		if len(ch.TraitsText) > 0 {
 			traitStr := pickLang(ru, "Traits: ", "Черты: ") + strings.Join(ch.TraitsText, ", ")
@@ -140,11 +171,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			net := inc - tax - living
 			lines = append(lines,
 				m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s%s   %s: -%s",
-					pickLang(ru, "Income", "Доход"), sim.FormatHumanMoney(inc, ch.CashSymbol), perMo,
-					pickLang(ru, "Tax", "Налог"), sim.FormatHumanMoney(tax, ch.CashSymbol)), innerW)),
-				m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: -%s  (%s: %s)",
-					pickLang(ru, "Rent & Food", "Жильё и быт"), sim.FormatHumanMoney(living, ch.CashSymbol),
-					pickLang(ru, "Rent", "Жильё"), sim.FormatHumanMoney(ch.MonthlyRentLocal, ch.CashSymbol)), innerW)),
+					pickLang(ru, "Income", "Доход"), m.formatMoney(inc, hud.CashCurrency), perMo,
+					pickLang(ru, "Tax", "Налог"), m.formatMoney(tax, hud.CashCurrency)), innerW)),
+				m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: -%s%s (%s: %s)",
+					pickLang(ru, "Rent & Food", "Жильё/быт"), m.formatMoney(living, hud.CashCurrency), perMo,
+					pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency)), innerW)),
 			)
 			netStyle := m.Theme.Positive
 			netSign := "+"
@@ -153,7 +184,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				netSign = ""
 			}
 			lines = append(lines, ClampLine(
-				m.Theme.Label.Render(pickLang(ru, "Monthly Net: ", "Итог/мес.: "))+netStyle.Render(netSign+sim.FormatHumanMoney(net, ch.CashSymbol)),
+				m.Theme.Label.Render(pickLang(ru, "Monthly Net: ", "Итог/мес.: "))+netStyle.Render(netSign+m.formatMoney(net, hud.CashCurrency)),
 				innerW,
 			))
 			lifeLine := ClampLine(
@@ -253,8 +284,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			rightTools := m.Theme.Muted.Render(newsBtn) + " " + m.Theme.Badge.Render(graphHint)
 			hdr = joinLeftRight(m.Theme.PanelTitle.Render(storyTitle), rightTools, innerW)
-			gw := len([]rune(graphHint))
-			nw := len([]rune(newsBtn))
+			gw := ansi.StringWidth(graphHint)
+			nw := ansi.StringWidth(newsBtn)
 			rightHits = append(rightHits,
 				rightHitRect{
 					relY:   0,
@@ -293,22 +324,37 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			})
 		}
 
-		// Reserve space at bottom for Planned Decision Queue (when non-empty) + Opportunities section.
+		// Build unified Opportunities Dock: Minimized Modals first, then non-duplicate active Opportunities.
+		minOppIDs := make(map[string]bool, len(m.MinimizedModals))
+		for _, mm := range m.MinimizedModals {
+			if mm.Kind == MinimizedOpportunity && mm.RefID != "" {
+				minOppIDs[mm.RefID] = true
+			}
+		}
+		var dockOpps []sim.OpportunityRow
+		for _, o := range desk.Opportunities {
+			if !minOppIDs[o.ID] {
+				dockOpps = append(dockOpps, o)
+			}
+		}
+		totalDock := len(m.MinimizedModals) + len(dockOpps)
+
+		// Reserve space at bottom for Planned Decision Queue (when non-empty) + Opportunities Dock (auto-hidden when 0 items!).
 		queueReserve := 0
 		if len(m.DecisionQueue) > 0 {
 			queueReserve = minInt(len(m.DecisionQueue), 3) + 2
 		}
-		oppReserve := 4
-		if len(desk.Opportunities) > 0 {
-			oppReserve = minInt(len(desk.Opportunities)+3, 7)
-		}
-		if compact {
-			oppReserve = minInt(maxInt(len(desk.Opportunities)+2, 3), 5)
-			if len(m.DecisionQueue) > 0 {
-				queueReserve = minInt(len(m.DecisionQueue), 2) + 1
+		oppReserve := 0
+		if totalDock > 0 {
+			oppReserve = minInt(totalDock+2, 7)
+			if compact {
+				oppReserve = minInt(totalDock+2, 5)
 			}
 		}
-		feedBudget := maxInt(innerH-oppReserve-queueReserve-2, 3)
+		if compact && len(m.DecisionQueue) > 0 {
+			queueReserve = minInt(len(m.DecisionQueue), 2) + 1
+		}
+		feedBudget := maxInt(innerH-oppReserve-queueReserve-1, 3)
 
 		lines := []string{ClampLine(hdr, innerW)}
 		if desk.LockedByIntr {
@@ -410,29 +456,59 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 		}
 
-		// Opportunities Strip (clickable cards -> Multi-Choice Opportunity Dialog!).
-		if len(lines) < innerH {
-			lines = append(lines, m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)))
-		}
-		if len(lines) < innerH {
-			oppTitle := m.Icons.Opp + m.tr("ui.life.opps")
-			if len(desk.Opportunities) > 0 {
-				oppTitle += fmt.Sprintf(" (%d)", len(desk.Opportunities))
-			}
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(oppTitle, innerW)))
-		}
-		if len(desk.Opportunities) == 0 {
+		// Opportunities & Minimized Decisions Dock (strictly auto-hidden when 0 minimized modals AND 0 active opportunities!).
+		if totalDock > 0 {
 			if len(lines) < innerH {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.life.empty_opps"), innerW)))
+				lines = append(lines, m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)))
 			}
-		} else {
-			m.DeskCursor = clampInt(m.DeskCursor, 0, len(desk.Opportunities)-1)
-			for i, o := range desk.Opportunities {
+			if len(lines) < innerH {
+				oppTitle := fmt.Sprintf("%s%s (%d)", m.Icons.Opp, m.tr("ui.life.opps"), totalDock)
+				if len(m.MinimizedModals) > 0 {
+					oppTitle += fmt.Sprintf(" · [%s: %d]", m.tr("ui.dock.paused_badge"), len(m.MinimizedModals))
+				}
+				lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(oppTitle, innerW)))
+			}
+			m.DeskCursor = clampInt(m.DeskCursor, 0, totalDock-1)
+			resumeTag := m.tr("ui.dock.resume_hint")
+			pausedTag := m.tr("ui.dock.paused_badge")
+			for mi, mm := range m.MinimizedModals {
 				if len(lines) >= innerH {
 					break
 				}
 				prefix := "  "
-				if i == m.DeskCursor && !desk.LockedByIntr {
+				if mi == m.DeskCursor {
+					prefix = "> "
+				}
+				mTitle := mm.TitleEN
+				if ru && mm.TitleRU != "" {
+					mTitle = mm.TitleRU
+				}
+				leftPart := fmt.Sprintf("%s[%s] %s", prefix, pausedTag, mTitle)
+				row := FitWidth(joinLeftRight(leftPart, resumeTag, innerW), innerW)
+				idxCopy := mi
+				rightHits = append(rightHits, rightHitRect{
+					relY:   len(lines),
+					xStart: 0,
+					xEnd:   innerW - 1,
+					action: func(mod *Model) tea.Cmd {
+						mod.DeskCursor = idxCopy
+						mod.ReopenMinimizedModal(idxCopy)
+						return nil
+					},
+				})
+				if mi == m.DeskCursor {
+					lines = append(lines, m.Theme.Selected.Render(row))
+				} else {
+					lines = append(lines, m.Theme.Warning.Render(row))
+				}
+			}
+			for oi, o := range dockOpps {
+				if len(lines) >= innerH {
+					break
+				}
+				dockIdx := len(m.MinimizedModals) + oi
+				prefix := "  "
+				if dockIdx == m.DeskCursor && !desk.LockedByIntr {
 					prefix = "> "
 				}
 				pin := ""
@@ -448,13 +524,13 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				row := FitWidth(joinLeftRight(leftPart, rightPart, innerW), innerW)
 
 				oppID := o.ID
-				oppIdx := i
+				idxCopy := dockIdx
 				rightHits = append(rightHits, rightHitRect{
 					relY:   len(lines),
 					xStart: 0,
 					xEnd:   innerW - 1,
 					action: func(mod *Model) tea.Cmd {
-						mod.DeskCursor = oppIdx
+						mod.DeskCursor = idxCopy
 						if len(mod.Engine.State.PendingInterrupts) > 0 {
 							mod.Playing = false
 							mod.ShowInterrupt = true
@@ -467,7 +543,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				switch {
 				case desk.LockedByIntr:
 					lines = append(lines, m.Theme.Locked.Render(row))
-				case i == m.DeskCursor:
+				case dockIdx == m.DeskCursor:
 					lines = append(lines, m.Theme.Selected.Render(row))
 				default:
 					lines = append(lines, m.Theme.Value.Render(row))
@@ -485,7 +561,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		// Compact 80x24: concise 2-line Character Summary strip + Story & Opportunities box!
 		summary1 := fmt.Sprintf("%s · %s · %s, %s · %s", ch.FullName, ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName, occupationText())
 		focusPill := fmt.Sprintf("[%s: %s]", pickLang(ru, "Focus", "Фокус"), hud.FocusText)
-		m.addHit(width-len([]rune(focusPill))-1, bodyTopY+1, width-1, bodyTopY+1, func(mod *Model) tea.Cmd {
+		m.addHit(width-ansi.StringWidth(focusPill)-1, bodyTopY+1, width-1, bodyTopY+1, func(mod *Model) tea.Cmd {
 			mod.cycleFocus()
 			return nil
 		})
@@ -493,9 +569,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		if ch.AgeYears >= 18 {
 			net := ch.MonthlyIncomeLocal - ch.MonthlyTaxLocal - ch.MonthlyRentLocal - ch.MonthlyLivingLocal
 			budgetTxt = fmt.Sprintf("%s %s · %s -%s · %s %s",
-				pickLang(ru, "Income", "Доход"), sim.FormatHumanMoney(ch.MonthlyIncomeLocal, ch.CashSymbol),
-				pickLang(ru, "Living", "Быт"), sim.FormatHumanMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, ch.CashSymbol),
-				pickLang(ru, "Net", "Итог"), sim.FormatHumanMoney(net, ch.CashSymbol))
+				pickLang(ru, "Income", "Доход"), m.formatMoney(ch.MonthlyIncomeLocal, hud.CashCurrency),
+				pickLang(ru, "Living", "Быт"), m.formatMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, hud.CashCurrency),
+				pickLang(ru, "Net", "Итог"), m.formatMoney(net, hud.CashCurrency))
 		}
 		topStrip := ClampLine(m.Theme.CharName.Render(FitWidth(summary1, width)), width) + "\n" +
 			joinLeftRight(m.Theme.Muted.Render(budgetTxt), m.Theme.Badge.Render(focusPill), width)

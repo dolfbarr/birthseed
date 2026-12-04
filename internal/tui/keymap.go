@@ -48,6 +48,8 @@ func NormalizeKey(msg tea.KeyMsg) string {
 		return "right"
 	case tea.KeyF1:
 		return "f1"
+	case tea.KeyF2:
+		return "f2"
 	case tea.KeyRunes:
 		if len(msg.Runes) == 1 {
 			r := msg.Runes[0]

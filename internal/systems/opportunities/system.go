@@ -113,7 +113,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				kind = "school_club"
 				cat = modern.OppCatLife
 				tier = modern.OppTierLikely
-			case pc.AgeYears >= 16 && ws.RNG.Float64() < 0.45:
+			case pc.AgeYears >= 16 && pc.EnrolledDegree == "" && pc.ScholarshipVoucherPct == 0 && ws.RNG.Float64() < 0.45:
 				kind = "uni_scholarship"
 				cat = modern.OppCatUniversity
 				tier = modern.OppTierStretch
@@ -310,13 +310,17 @@ func (s *System) buildOpportunity(
 		}
 
 	case modern.OppCatUniversity:
+		canScholarship := pc.EnrolledDegree == "" && pc.ScholarshipVoucherPct == 0
 		switch {
 		case roll < 0.45:
 			cost := scaledFraction(city.MedianFormalWage, 0.30*scale, 100)
 			return makeOpp(id, "skill_grant", modern.OppCatUniversity, modern.OppTierLikely, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
-		case roll < 0.80 || edu < 52:
+		case canScholarship && (roll < 0.80 || edu < 52):
 			cost := scaledFraction(city.MedianFormalWage, 0.20*scale, 0)
 			return makeOpp(id, "uni_scholarship", modern.OppCatUniversity, modern.OppTierStretch, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
+		case !canScholarship && edu < 55:
+			cost := scaledFraction(city.MedianFormalWage, 0.30*scale, 100)
+			return makeOpp(id, "skill_grant", modern.OppCatUniversity, modern.OppTierLikely, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
 		default:
 			cost := scaledFraction(city.MedianFormalWage, 0.35*scale, 100)
 			return makeOpp(id, "lab_exchange", modern.OppCatUniversity, modern.OppTierDream, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)

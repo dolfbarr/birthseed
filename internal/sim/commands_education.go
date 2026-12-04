@@ -143,14 +143,21 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 
 	case "degree":
 		if pc.AgeYears < 17 {
-			return ActionPlan{}, fmt.Errorf("%w: degree programs require age 17+ (current age %d)", ErrInvalidCommand, pc.AgeYears)
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusAgeLocked,
+				MinAge: 17,
+				Detail: fmt.Sprintf("degree programs require age 17+ (current age %d)", pc.AgeYears),
+			}
 		}
 		spec, ok := modern.DegreeSpecFor(p.DegreeTier)
 		if !ok {
 			return ActionPlan{}, fmt.Errorf("%w: unknown degree tier %q", ErrInvalidCommand, p.DegreeTier)
 		}
 		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
-			return ActionPlan{}, fmt.Errorf("%w: already enrolled in %s (%d months remaining)", ErrInvalidCommand, pc.EnrolledDegree, pc.DegreeMonthsLeft)
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusInProgress,
+				Detail: fmt.Sprintf("already enrolled in %s (%d months remaining)", pc.EnrolledDegree, pc.DegreeMonthsLeft),
+			}
 		}
 
 		// Resolve faculty (default cleanly when omitted for backward compatibility).
@@ -205,7 +212,10 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			alreadyEarned = true
 		}
 		if alreadyEarned {
-			return ActionPlan{}, fmt.Errorf("%w: already hold %s degree", ErrInvalidCommand, spec.Tier)
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusCompleted,
+				Detail: fmt.Sprintf("already hold %s degree", spec.Tier),
+			}
 		}
 
 		// Validate optional specialization and minor.
@@ -316,10 +326,20 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if useLoan {
 			cs := actor.BaseStats["core:stat:credit_score"]
 			if cs < 620 {
-				return ActionPlan{}, fmt.Errorf("%w: student loan requires credit score >= 620 (current %.0f)", ErrInvalidCommand, cs)
+				return ActionPlan{}, &ActionBlockedError{
+					Status:       wire.ActionStatusPrereq,
+					PrereqTextEN: "Credit 620+",
+					PrereqTextRU: "Рейтинг 620+",
+					Detail:       fmt.Sprintf("student loan requires credit score >= 620 (current %.0f)", cs),
+				}
 			}
 		} else if tuitionLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, tuitionLocal) {
-			return ActionPlan{}, fmt.Errorf("%w: insufficient funds for tuition (%s)", ErrInvalidCommand, FormatHumanMoney(tuitionLocal, h.eng.currencySymbol(cc.Currency)))
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: tuitionLocal,
+				RequiredCcy:   cc.Currency,
+				Detail:        fmt.Sprintf("insufficient funds for tuition (%s)", h.eng.FormatDisplayMoney(tuitionLocal, cc.Currency)),
+			}
 		}
 
 		baseRate, eduD, aptD, tertD, luckD := modern.DegreeAdmissionOdds(effSpec, edu, pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
@@ -366,13 +386,12 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			})
 		}
 
-		sym := h.eng.currencySymbol(cc.Currency)
 		tuitionLabel := "Full Scholarship ($0)"
 		if useLoan {
 			pmt := modern.ComputeMonthlyLoanPayment(tuitionLocal, loanRate, 120)
-			tuitionLabel = fmt.Sprintf("Student Loan %s (%s/mo after grad)", FormatHumanMoney(tuitionLocal, sym), FormatHumanMoney(pmt, sym))
+			tuitionLabel = fmt.Sprintf("Student Loan %s (%s/mo after grad)", h.eng.FormatDisplayMoney(tuitionLocal, cc.Currency), h.eng.FormatDisplayMoney(pmt, cc.Currency))
 		} else if tuitionLocal > 0 {
-			tuitionLabel = "-" + FormatHumanMoney(tuitionLocal, sym)
+			tuitionLabel = "-" + h.eng.FormatDisplayMoney(tuitionLocal, cc.Currency)
 			if discount > 0 {
 				tuitionLabel += " (50% scholarship)"
 			}
@@ -629,10 +648,9 @@ func (h *setChildSchoolHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if prevPlan == "" {
 		prevPlan = modern.ChildSchoolPublic
 	}
-	sym := h.eng.currencySymbol(cc.Currency)
 	costStr := "Free"
 	if monthlyCost > 0 {
-		costStr = "-" + FormatHumanMoney(monthlyCost, sym) + "/mo"
+		costStr = "-" + h.eng.FormatDisplayMoney(monthlyCost, cc.Currency) + "/mo"
 	}
 	beforeRef := kernel.NewTextRef("modern.child_school."+prevPlan, nil)
 	afterRef := kernel.NewTextRef("modern.child_school."+p.Plan, nil)

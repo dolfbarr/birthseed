@@ -1,0 +1,335 @@
+package sim
+
+import (
+	"fmt"
+	"math"
+	"strings"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
+	"worldline/internal/kernel"
+)
+
+// DisplayCurrencyLocal disables display conversion and renders amounts in their native currency.
+const DisplayCurrencyLocal = "local"
+
+const displayFXScale int64 = 1_000_000
+
+// DisplayCurrencyInfo describes one supported UI presentation currency.
+type DisplayCurrencyInfo struct {
+	Code       string
+	Label      string
+	Symbol     string
+	IssuerISO3 string
+	BaselineFX float64 // units per 1 USD (2026 baseline fallback)
+}
+
+var displayCurrencyTable = []DisplayCurrencyInfo{
+	{Code: DisplayCurrencyLocal, Label: "Local", Symbol: "", IssuerISO3: "", BaselineFX: 1.0},
+	{Code: "usd", Label: "USD", Symbol: "$", IssuerISO3: "USA", BaselineFX: 1.0},
+	{Code: "eur", Label: "EUR", Symbol: "€", IssuerISO3: "DEU", BaselineFX: 0.92},
+	{Code: "gbp", Label: "GBP", Symbol: "£", IssuerISO3: "GBR", BaselineFX: 0.79},
+	{Code: "rub", Label: "RUB", Symbol: "₽", IssuerISO3: "RUS", BaselineFX: 92.0},
+	{Code: "jpy", Label: "JPY", Symbol: "¥", IssuerISO3: "JPN", BaselineFX: 152.0},
+	{Code: "chf", Label: "CHF", Symbol: "CHF ", IssuerISO3: "CHE", BaselineFX: 0.88},
+	{Code: "cny", Label: "CNY", Symbol: "CN¥", IssuerISO3: "CHN", BaselineFX: 7.22},
+}
+
+// AllDisplayCurrencies returns the canonical ordered list of supported display currencies.
+func AllDisplayCurrencies() []DisplayCurrencyInfo {
+	out := make([]DisplayCurrencyInfo, len(displayCurrencyTable))
+	copy(out, displayCurrencyTable)
+	return out
+}
+
+// NormalizeDisplayCurrency canonicalizes display currency strings to one of the 8 supported codes.
+func NormalizeDisplayCurrency(code string) string {
+	norm := strings.ToLower(strings.TrimSpace(code))
+	for _, info := range displayCurrencyTable {
+		if info.Code == norm {
+			return norm
+		}
+	}
+	return DisplayCurrencyLocal
+}
+
+func displayCurrencyMeta(code string) (DisplayCurrencyInfo, bool) {
+	norm := strings.ToLower(strings.TrimSpace(code))
+	for _, info := range displayCurrencyTable {
+		if info.Code == norm {
+			return info, true
+		}
+	}
+	return DisplayCurrencyInfo{}, false
+}
+
+// SetDisplayCurrency sets non-serialized UI presentation currency on Engine without touching WorldState or RNG.
+func (e *Engine) SetDisplayCurrency(code string) {
+	if e == nil {
+		return
+	}
+	e.displayCurrency = NormalizeDisplayCurrency(code)
+}
+
+// DisplayCurrency returns the active UI presentation currency ("local" or explicit code).
+func (e *Engine) DisplayCurrency() string {
+	if e == nil || e.displayCurrency == "" {
+		return DisplayCurrencyLocal
+	}
+	return NormalizeDisplayCurrency(e.displayCurrency)
+}
+
+// SetMeasurementUnits sets non-serialized UI measurement units ("metric" or "imperial") without touching WorldState or RNG.
+func (e *Engine) SetMeasurementUnits(units string) {
+	if e == nil {
+		return
+	}
+	e.measurementUnits = i18n.NormalizeUnits(units)
+}
+
+// MeasurementUnits returns the active UI measurement system ("metric" or "imperial").
+func (e *Engine) MeasurementUnits() string {
+	if e == nil || e.measurementUnits == "" {
+		return i18n.UnitsMetric
+	}
+	return i18n.NormalizeUnits(e.measurementUnits)
+}
+
+// LiveFXRatePerUSD resolves the live exchange rate (units per 1 USD) and canonical symbol for ccy
+// using a deterministic 4-tier hierarchy: Reserve USD -> Active SFC Ledger -> Live SimLOD Cohort -> 2026 Baseline.
+func (e *Engine) LiveFXRatePerUSD(ccy kernel.ResourceID) (float64, string) {
+	norm := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(ccy))))
+	if norm == "" || norm == kernel.ReserveCurrency {
+		return 1.0, "$"
+	}
+
+	sym := ""
+	meta, hasMeta := displayCurrencyMeta(string(norm))
+	if hasMeta && meta.Symbol != "" {
+		sym = meta.Symbol
+	}
+
+	// Tier 2: Active SFC Ledger (includes post-redenomination rates for promoted/core economies).
+	if e != nil && e.State != nil {
+		if fx := e.State.Ledger.FXRates[norm]; fx > 0 && !math.IsNaN(fx) && !math.IsInf(fx, 0) {
+			if sym == "" {
+				sym = e.currencySymbol(norm)
+			}
+			return fx, sym
+		}
+	}
+
+	// Tier 3: Live SimLOD statistical cohort pool (PPP-drifting FX updated every tick).
+	if e != nil && e.State != nil {
+		if poolEnt := e.findSimLODPool(); poolEnt != nil {
+			if comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok {
+				if hasMeta && meta.IssuerISO3 != "" {
+					for _, c := range comp.Countries {
+						if c.ISO3 == meta.IssuerISO3 && c.FXRate > 0 && !math.IsNaN(c.FXRate) && !math.IsInf(c.FXRate, 0) {
+							return c.FXRate, sym
+						}
+					}
+				}
+				upper := strings.ToUpper(string(norm))
+				for _, c := range comp.Countries {
+					if strings.EqualFold(c.CurrencyCode, upper) && c.FXRate > 0 && !math.IsNaN(c.FXRate) && !math.IsInf(c.FXRate, 0) {
+						if sym == "" {
+							sym = c.CurrencySymbol
+						}
+						if sym == "" {
+							sym = "$"
+						}
+						return c.FXRate, sym
+					}
+				}
+			}
+		}
+	}
+
+	// Tier 4: Static 2026 baseline fallback.
+	if hasMeta && meta.BaselineFX > 0 {
+		return meta.BaselineFX, sym
+	}
+	if sym == "" && e != nil {
+		sym = e.currencySymbol(norm)
+	}
+	if sym == "" {
+		sym = "$"
+	}
+	return 1.0, sym
+}
+
+// ConvertForDisplay converts a monetary amount from sourceCcy into the active DisplayCurrency
+// at mid-market spot FX (zero spread) using exact 128-bit kernel.MulDiv arithmetic.
+func (e *Engine) ConvertForDisplay(minor kernel.Amount, sourceCcy kernel.ResourceID) (kernel.Amount, string) {
+	src := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(sourceCcy))))
+	if src == "" {
+		src = kernel.ReserveCurrency
+	}
+	dstCode := e.DisplayCurrency()
+	if dstCode == DisplayCurrencyLocal || kernel.ResourceID(dstCode) == src {
+		if meta, ok := displayCurrencyMeta(string(src)); ok && meta.Symbol != "" {
+			return minor, meta.Symbol
+		}
+		if e != nil {
+			return minor, e.currencySymbol(src)
+		}
+		return minor, "$"
+	}
+
+	srcFX, _ := e.LiveFXRatePerUSD(src)
+	dstFX, dstSym := e.LiveFXRatePerUSD(kernel.ResourceID(dstCode))
+	if srcFX <= 0 || dstFX <= 0 || math.IsNaN(srcFX) || math.IsNaN(dstFX) {
+		return minor, dstSym
+	}
+
+	srcScaled := int64(math.Round(srcFX * float64(displayFXScale)))
+	dstScaled := int64(math.Round(dstFX * float64(displayFXScale)))
+	if srcScaled <= 0 {
+		srcScaled = 1
+	}
+	if dstScaled <= 0 {
+		dstScaled = 1
+	}
+
+	neg := minor < 0
+	absMinor := minor
+	if neg {
+		if minor == math.MinInt64 {
+			absMinor = math.MaxInt64
+		} else {
+			absMinor = -minor
+		}
+	}
+	usdMinor, err := kernel.MulDiv(absMinor, displayFXScale, srcScaled)
+	if err != nil {
+		return minor, dstSym
+	}
+	dstMinor, err := kernel.MulDiv(usdMinor, dstScaled, displayFXScale)
+	if err != nil {
+		return minor, dstSym
+	}
+	if neg {
+		dstMinor = -dstMinor
+	}
+	return dstMinor, dstSym
+}
+
+// FormatDisplayMoney converts minor from sourceCcy into the active DisplayCurrency and renders human-readable money.
+func (e *Engine) FormatDisplayMoney(minor kernel.Amount, sourceCcy kernel.ResourceID) string {
+	conv, sym := e.ConvertForDisplay(minor, sourceCcy)
+	return FormatHumanMoney(conv, sym)
+}
+
+// DisplayCurrencySpotHint returns a live spot-rate badge for the Settings modal (e.g. "1 USD ≈ €0.92").
+func (e *Engine) DisplayCurrencySpotHint(lang, code string) string {
+	norm := NormalizeDisplayCurrency(code)
+	if norm == DisplayCurrencyLocal {
+		if lang == "ru" {
+			return "Без конвертации (валюта страны/актива)"
+		}
+		return "No conversion (native country/asset currency)"
+	}
+	if norm == "usd" {
+		if lang == "ru" {
+			return "Базовая резервная валюта ($1.00)"
+		}
+		return "Reserve currency ($1.00)"
+	}
+	fx, sym := e.LiveFXRatePerUSD(kernel.ResourceID(norm))
+	if fx >= 20 {
+		return fmt.Sprintf("1 USD ≈ %s%.1f", sym, fx)
+	}
+	return fmt.Sprintf("1 USD ≈ %s%.2f", sym, fx)
+}
+
+// HaversineKm returns great-circle Earth distance in kilometers between two WGS84 coordinate pairs.
+func HaversineKm(lat1, lon1, lat2, lon2 float64) float64 {
+	const earthRadiusKm = 6371.0
+	rad := math.Pi / 180.0
+	dLat := (lat2 - lat1) * rad
+	dLon := (lon2 - lon1) * rad
+	lat1Rad := lat1 * rad
+	lat2Rad := lat2 * rad
+	sinHalfLat := math.Sin(dLat / 2.0)
+	sinHalfLon := math.Sin(dLon / 2.0)
+	a := sinHalfLat*sinHalfLat + math.Cos(lat1Rad)*math.Cos(lat2Rad)*sinHalfLon*sinHalfLon
+	if a > 1.0 {
+		a = 1.0
+	}
+	if a < 0 {
+		a = 0
+	}
+	return 2.0 * earthRadiusKm * math.Asin(math.Sqrt(a))
+}
+
+var coreCityFallbackCoords = map[string][2]float64{
+	"modern:city:nyc":       {40.7128, -74.0060},
+	"modern:city:austin":    {30.2672, -97.7431},
+	"modern:city:berlin":    {52.5200, 13.4050},
+	"modern:city:tokyo":     {35.6762, 139.6503},
+	"modern:city:singapore": {1.3521, 103.8198},
+	"modern:city:istanbul":  {41.0082, 28.9784},
+	"modern:city:lagos":     {6.5244, 3.3792},
+	"modern:city:abuja":     {9.0765, 7.3986},
+}
+
+func (e *Engine) cityLatLonByDefID(defID string) (float64, float64, bool) {
+	if defID == "" {
+		return 0, 0, false
+	}
+	if e != nil && e.State != nil {
+		if poolEnt := e.findSimLODPool(); poolEnt != nil {
+			if comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok {
+				for _, ci := range comp.Cities {
+					if ci.ID == defID && (ci.Latitude != 0 || ci.Longitude != 0) {
+						return ci.Latitude, ci.Longitude, true
+					}
+				}
+			}
+		}
+	}
+	if coords, ok := coreCityFallbackCoords[defID]; ok {
+		return coords[0], coords[1], true
+	}
+	return 0, 0, false
+}
+
+func (e *Engine) actorCityLatLon() (string, float64, float64, bool) {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return "", 0, 0, false
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil {
+		return "", 0, 0, false
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !ok || pc.ResidenceCityID == 0 {
+		return "", 0, 0, false
+	}
+	cityEnt := e.State.Entities.Get(pc.ResidenceCityID)
+	if cityEnt == nil {
+		return "", 0, 0, false
+	}
+	lat, lon, has := e.cityLatLonByDefID(cityEnt.DefID)
+	return cityEnt.DefID, lat, lon, has
+}
+
+func (e *Engine) formatDistanceFromActor(lang, targetDefID string, targetLat, targetLon float64, hasTarget bool) (float64, string) {
+	curDefID, curLat, curLon, hasCur := e.actorCityLatLon()
+	if !hasCur || !hasTarget {
+		return 0, ""
+	}
+	if targetDefID != "" && targetDefID == curDefID {
+		return 0, ""
+	}
+	km := HaversineKm(curLat, curLon, targetLat, targetLon)
+	if km < 1.0 {
+		return 0, ""
+	}
+	return km, i18n.FormatDistance(km, e.MeasurementUnits(), lang)
+}
+
+func estimateCityUnitFloorAreaSqm(propertyIndex float64) float64 {
+	return clampFloat(math.Round(78.0-16.0*(propertyIndex-1.0)), 42.0, 115.0)
+}

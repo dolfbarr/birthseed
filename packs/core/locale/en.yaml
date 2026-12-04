@@ -138,13 +138,13 @@ strings:
   ui.diff.footer:
     text: "[M] Toggle Common/Latest · [Tab] Cycle Branch B · [L] EN/RU · [Esc] Close"
   ui.review.title:
-    text: "Life Review & Character Dossier (Markdown)"
+    text: "Life Review & Character Dossier"
   ui.review.footer:
-    text: "[Up/Down] Scroll · [L] EN/RU · [Esc] Close"
+    text: "[↑/↓ / PgUp/PgDn] Scroll · [L] EN/RU · [Esc] Close"
   ui.footer.hints:
-    text: "[Space] Play/Pause · [+/-] Speed · [.] Step · [J] Progress Graph · [/] Actions · [L] EN/RU · [?] Help"
+    text: "[Space] Play/Pause · [+/-] Speed · [.] Step · [J] Graph · [/] Actions · [F2] Settings · [?] Help"
   ui.footer.hints_compact:
-    text: "[Space] Play · [+/-] Speed · [J] Graph · [/] Actions · [L] EN/RU · [?] Help"
+    text: "[Space] Play · [.] Step · [J] Graph · [/] Actions · [F2] Settings · [?] Help"
   ui.business.owned:
     text: "Your Businesses"
   ui.business.launch:
@@ -271,3 +271,101 @@ strings:
     text: "World & Cities"
   ui.minor_lock:
     text: "Career, investing, and businesses unlock when you turn 18. Focus on growing up and learning for now."
+  ui.hub.title:
+    text: "Character Actions Hub [/ · Ctrl+P]"
+  ui.hub.title_compact:
+    text: "Actions Hub [/]"
+  ui.hub.nav_btn:
+    text: "[/: Actions]"
+  ui.hub.nav_btn_compact:
+    text: "[/ Actions]"
+  ui.hub.search_results:
+    text: "Search"
+  ui.hub.search_hint:
+    text: "Type to search all actions (EN/RU), or pick category [1-8]..."
+  ui.hub.placeholder:
+    text: "Type to search all actions (EN/RU), or pick a category [1-8]..."
+  ui.hub.placeholder_compact:
+    text: "Type to filter all actions (EN/RU)..."
+  ui.hub.empty:
+    text: "No matching actions found."
+  ui.hub.footer:
+    text: "[1-8/Tab] Category · [←/→] Pane · [↑/↓/Click] Select · [Enter] Run · [Type] Filter"
+  ui.hub.footer_compact:
+    text: "[1-8/Tab] Cat · [↑/↓] Pick · [Enter] Run · [Type] Filter"
+  ui.settings.title:
+    text: "Settings & Preferences [F2]"
+  ui.settings.nav_btn:
+    text: "[F2: Settings]"
+  ui.settings.nav_btn_compact:
+    text: "[F2]"
+  ui.settings.language:
+    text: "Language"
+  ui.settings.currency:
+    text: "Display Currency"
+  ui.settings.units:
+    text: "Measurement Units"
+  ui.settings.style:
+    text: "Icons & Borders"
+  ui.settings.cadence:
+    text: "Default Cadence"
+  ui.settings.pacing:
+    text: "Event Pacing"
+  ui.settings.region:
+    text: "Default Birth Region"
+  ui.settings.markets:
+    text: "Markets Default View"
+  ui.settings.autoinvest:
+    text: "Monthly Auto-Invest"
+  ui.settings.log:
+    text: "Debug Run Log"
+  ui.settings.save_btn:
+    text: "[S: Save config.yaml]"
+  ui.settings.reset_btn:
+    text: "[R: Reset Defaults]"
+  ui.settings.footer:
+    text: "[↑/↓] Option · [←/→/Enter] Change · [S] Save config.yaml · [R] Defaults · [Esc] Close"
+  ui.settings.footer_compact:
+    text: "[↑/↓] Pick · [←/→] Value · [S] Save · [R] Reset · [Esc] Close"
+  ui.mortgage.title:
+    text: "Buy Home — Residential Mortgage"
+  ui.mortgage.primary:
+    text: "Primary Residence (Live in)"
+  ui.mortgage.rental:
+    text: "Rental Investment (Agency)"
+  ui.mortgage.preview_btn:
+    text: "[Enter: Action Preview]"
+  ui.mortgage.footer:
+    text: "[↑/↓/Click] Down Payment · [T] Primary/Rental · [Tab] Minimize · [Enter] Preview · [Esc] Close"
+  ui.dock.header_mixed:
+    text: "Pending Decisions & Opportunities"
+  ui.dock.header_mixed_compact:
+    text: "Decisions & Opps"
+  ui.dock.minimize:
+    text: "[Tab: Minimize]"
+  ui.dock.minimize_btn:
+    text: "[Tab: Minimize]"
+  ui.dock.minimize_compact:
+    text: "[Tab: Park]"
+  ui.dock.paused_badge:
+    text: "Paused"
+  ui.dock.resume:
+    text: "[Enter/Click: Resume]"
+  ui.dock.resume_hint:
+    text: "[Enter/Click: Resume]"
+  ui.jobs_modal.title:
+    text: "Job Search & Open Vacancies"
+  ui.jobs_modal.footer:
+    text: "[↑/↓] Role · [Enter] Apply · [H] Search · [T] Field · [K] Branch · [Tab] Min"
+  ui.badge.ready:
+    text: "[Ready]"
+  ui.badge.open:
+    text: "[Open]"
+  ui.badge.locked:
+    text: "[Locked]"
+  ui.badge.in_progress:
+    text: "[In Progress]"
+  ui.badge.owned:
+    text: "[Owned]"
+  ui.badge.sandbox:
+    text: "[Sandbox]"

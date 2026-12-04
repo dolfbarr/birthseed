@@ -1,0 +1,275 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+// CurrentSchemaVersion identifies the persisted config.yaml schema format.
+const CurrentSchemaVersion = 1
+
+// LoadStatus classifies the outcome of loading config.yaml from disk.
+type LoadStatus int
+
+const (
+	LoadOK LoadStatus = iota
+	LoadMissing
+	LoadCorrupt
+)
+
+const configFileHeader = "# Worldline persistent user settings (edit via [F2] Settings or directly).\n"
+
+// Config stores persistent user presentation and UX defaults across interactive sessions.
+// Simulation packages never read Config directly, preserving 100% deterministic headless execution.
+type Config struct {
+	SchemaVersion      int    `yaml:"schema_version"`
+	Language           string `yaml:"language"`             // "en" | "ru"
+	DisplayCurrency    string `yaml:"display_currency"`     // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
+	MeasurementUnits   string `yaml:"measurement_units"`    // "metric" | "imperial"
+	ASCIIMode          bool   `yaml:"ascii_mode"`           // true forces 7-bit ASCII borders/icons
+	NerdFonts          bool   `yaml:"nerd_fonts"`           // true enables patched Nerd Font glyphs (unless ascii_mode=true)
+	DefaultCadence     string `yaml:"default_cadence"`      // "1m" | "3m" | "12m"
+	StorytellerPreset  string `yaml:"storyteller_preset"`   // "calm" | "balanced" | "intense"
+	DefaultBirthRegion string `yaml:"default_birth_region"` // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
+	ProMarketsMode     bool   `yaml:"pro_markets_mode"`     // false = Easy Investing, true = Pro Manual 36-index
+	AutoInvestMode     string `yaml:"auto_invest_mode"`     // "off" | "bonds" | "index" | "tech"
+	LogFileMode        string `yaml:"log_file_mode"`        // "default" | "off" (or explicit custom path)
+}
+
+// Default returns the built-in Worldline configuration defaults.
+func Default() Config {
+	return Config{
+		SchemaVersion:      CurrentSchemaVersion,
+		Language:           "en",
+		DisplayCurrency:    "local",
+		MeasurementUnits:   "metric",
+		ASCIIMode:          false,
+		NerdFonts:          false,
+		DefaultCadence:     "3m",
+		StorytellerPreset:  "balanced",
+		DefaultBirthRegion: "whole_world",
+		ProMarketsMode:     false,
+		AutoInvestMode:     "off",
+		LogFileMode:        "default",
+	}
+}
+
+// DefaultPath resolves $XDG_CONFIG_HOME/worldline/config.yaml with ~/.config/worldline/config.yaml fallback.
+func DefaultPath() string {
+	base := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME"))
+	if base == "" {
+		if home, err := os.UserHomeDir(); err == nil && home != "" {
+			base = filepath.Join(home, ".config")
+		} else {
+			base = "."
+		}
+	}
+	return filepath.Join(base, "worldline", "config.yaml")
+}
+
+// DisplayCurrencies returns the canonical supported DisplayCurrency enum values in UI cycle order.
+func DisplayCurrencies() []string {
+	return []string{"local", "usd", "eur", "gbp", "rub", "jpy", "chf", "cny"}
+}
+
+// MeasurementUnitOptions returns the canonical MeasurementUnits enum values in UI cycle order.
+func MeasurementUnitOptions() []string {
+	return []string{"metric", "imperial"}
+}
+
+// CadenceOptions returns the canonical DefaultCadence enum values in UI cycle order.
+func CadenceOptions() []string {
+	return []string{"1m", "3m", "12m"}
+}
+
+// StorytellerOptions returns the canonical StorytellerPreset enum values in UI cycle order.
+func StorytellerOptions() []string {
+	return []string{"calm", "balanced", "intense"}
+}
+
+// BirthRegionOptions returns the canonical DefaultBirthRegion enum values in UI cycle order.
+func BirthRegionOptions() []string {
+	return []string{"whole_world", "europe", "asia", "africa", "americas", "mena", "core_6"}
+}
+
+// AutoInvestOptions returns the canonical AutoInvestMode enum values in UI cycle order.
+func AutoInvestOptions() []string {
+	return []string{"off", "bonds", "index", "tech"}
+}
+
+// Normalized returns a copy of c with all unknown or empty enum values safely defaulted.
+func (c Config) Normalized() Config {
+	out := c
+	out.SchemaVersion = CurrentSchemaVersion
+
+	switch strings.ToLower(strings.TrimSpace(out.Language)) {
+	case "ru":
+		out.Language = "ru"
+	default:
+		out.Language = "en"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.DisplayCurrency)) {
+	case "local", "usd", "eur", "gbp", "rub", "jpy", "chf", "cny":
+		out.DisplayCurrency = strings.ToLower(strings.TrimSpace(out.DisplayCurrency))
+	default:
+		out.DisplayCurrency = "local"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.MeasurementUnits)) {
+	case "imperial":
+		out.MeasurementUnits = "imperial"
+	default:
+		out.MeasurementUnits = "metric"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.DefaultCadence)) {
+	case "1m", "3m", "12m":
+		out.DefaultCadence = strings.ToLower(strings.TrimSpace(out.DefaultCadence))
+	default:
+		out.DefaultCadence = "3m"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.StorytellerPreset)) {
+	case "calm", "balanced", "intense":
+		out.StorytellerPreset = strings.ToLower(strings.TrimSpace(out.StorytellerPreset))
+	default:
+		out.StorytellerPreset = "balanced"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.DefaultBirthRegion)) {
+	case "whole_world", "europe", "asia", "africa", "americas", "mena", "core_6":
+		out.DefaultBirthRegion = strings.ToLower(strings.TrimSpace(out.DefaultBirthRegion))
+	default:
+		out.DefaultBirthRegion = "whole_world"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.AutoInvestMode)) {
+	case "bonds", "1":
+		out.AutoInvestMode = "bonds"
+	case "index", "2":
+		out.AutoInvestMode = "index"
+	case "tech", "3":
+		out.AutoInvestMode = "tech"
+	default:
+		out.AutoInvestMode = "off"
+	}
+
+	logMode := strings.TrimSpace(out.LogFileMode)
+	switch strings.ToLower(logMode) {
+	case "", "default":
+		out.LogFileMode = "default"
+	case "off":
+		out.LogFileMode = "off"
+	default:
+		out.LogFileMode = logMode
+	}
+
+	return out
+}
+
+// AutoInvestIndex converts AutoInvestMode into the 0..3 index used by TUI Markets.
+func (c Config) AutoInvestIndex() int {
+	switch c.Normalized().AutoInvestMode {
+	case "bonds":
+		return 1
+	case "index":
+		return 2
+	case "tech":
+		return 3
+	default:
+		return 0
+	}
+}
+
+// AutoInvestModeFromIndex converts a 0..3 TUI AutoInvestMode index into the canonical config string.
+func AutoInvestModeFromIndex(idx int) string {
+	switch idx {
+	case 1:
+		return "bonds"
+	case 2:
+		return "index"
+	case 3:
+		return "tech"
+	default:
+		return "off"
+	}
+}
+
+// Load reads and validates a YAML config file at path.
+// Missing files return Default(), LoadMissing, nil without creating a file.
+// Unreadable or malformed YAML returns Default(), LoadCorrupt, err without altering disk state.
+func Load(path string) (Config, LoadStatus, error) {
+	clean := filepath.Clean(strings.TrimSpace(path))
+	if clean == "" || clean == "." {
+		return Default(), LoadMissing, nil
+	}
+	raw, err := os.ReadFile(clean)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return Default(), LoadMissing, nil
+		}
+		return Default(), LoadCorrupt, fmt.Errorf("read config %s: %w", clean, err)
+	}
+	cfg := Default()
+	if err := yaml.Unmarshal(raw, &cfg); err != nil {
+		return Default(), LoadCorrupt, fmt.Errorf("parse config %s: %w", clean, err)
+	}
+	return cfg.Normalized(), LoadOK, nil
+}
+
+// Save atomically persists cfg to path with 0o600 permissions using a same-directory temp file and rename.
+func Save(path string, cfg Config) error {
+	trimmed := strings.TrimSpace(path)
+	if trimmed == "" {
+		return fmt.Errorf("save config: empty path")
+	}
+	clean := filepath.Clean(trimmed)
+	dir := filepath.Dir(clean)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return fmt.Errorf("create config directory %s: %w", dir, err)
+	}
+	marshaled, err := yaml.Marshal(cfg.Normalized())
+	if err != nil {
+		return fmt.Errorf("marshal config: %w", err)
+	}
+	payload := append([]byte(configFileHeader), marshaled...)
+
+	tmp, err := os.CreateTemp(dir, "config-*.yaml.tmp")
+	if err != nil {
+		return fmt.Errorf("create temp config in %s: %w", dir, err)
+	}
+	tmpName := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+
+	if err := tmp.Chmod(0o600); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("chmod temp config: %w", err)
+	}
+	if _, err := tmp.Write(payload); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("write temp config: %w", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("sync temp config: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("close temp config: %w", err)
+	}
+	if err := os.Rename(tmpName, clean); err != nil {
+		return fmt.Errorf("rename config to %s: %w", clean, err)
+	}
+	cleanup = false
+	return nil
+}

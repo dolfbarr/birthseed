@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
 	"worldline/internal/statsdb"
@@ -211,19 +212,23 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, err
 	}
 	if !canAffordWithAutoFX(state, actor.ID, mc.Currency, cc.Currency, totalCost) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for equity purchase", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: totalCost,
+			RequiredCcy:   mc.Currency,
+			Detail:        "insufficient funds for equity purchase",
+		}
 	}
 
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)
-	sym := h.eng.currencySymbol(mc.Currency)
 	return ActionPlan{
 		CommandType: CmdBuyAsset,
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(mc.Currency))}),
-				Before: FormatHumanMoney(balBefore, sym),
-				After:  FormatHumanMoney(balBefore-totalCost, sym),
-				Delta:  "-" + FormatHumanMoney(totalCost, sym),
+				Before: h.eng.FormatDisplayMoney(balBefore, mc.Currency),
+				After:  h.eng.FormatDisplayMoney(balBefore-totalCost, mc.Currency),
+				Delta:  "-" + h.eng.FormatDisplayMoney(totalCost, mc.Currency),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.shares", nil),
@@ -378,14 +383,13 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 
 	net := gross - capTax
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)
-	sym := h.eng.currencySymbol(mc.Currency)
 	return ActionPlan{
 		CommandType: CmdSellAsset,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(mc.Currency))}),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  FormatHumanMoney(balBefore+net, sym),
-			Delta:  "+" + FormatHumanMoney(net, sym),
+			Before: h.eng.FormatDisplayMoney(balBefore, mc.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore+net, mc.Currency),
+			Delta:  "+" + h.eng.FormatDisplayMoney(net, mc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellAssetPlan{
@@ -474,16 +478,20 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		return ActionPlan{}, fmt.Errorf("%w: country lacks treasury", ErrInvalidCommand)
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.Principal) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for sovereign bond", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: p.Principal,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for sovereign bond",
+		}
 	}
-	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdBuyBond,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.bond_principal", nil),
-			Before: FormatHumanMoney(0, sym),
-			After:  FormatHumanMoney(p.Principal, sym),
-			Delta:  "+" + FormatHumanMoney(p.Principal, sym),
+			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(p.Principal, cc.Currency),
+			Delta:  "+" + h.eng.FormatDisplayMoney(p.Principal, cc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyBondPlan{
@@ -577,14 +585,13 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, fmt.Errorf("%w: missing issuer treasury", ErrInvalidCommand)
 	}
 	balBefore := state.Ledger.Balance(actor.ID, bc.Currency)
-	sym := h.eng.currencySymbol(bc.Currency)
 	return ActionPlan{
 		CommandType: CmdSellBond,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(bc.Currency))}),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  FormatHumanMoney(balBefore+bc.Principal, sym),
-			Delta:  "+" + FormatHumanMoney(bc.Principal, sym),
+			Before: h.eng.FormatDisplayMoney(balBefore, bc.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore+bc.Principal, bc.Currency),
+			Delta:  "+" + h.eng.FormatDisplayMoney(bc.Principal, bc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellBondPlan{
@@ -655,7 +662,26 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	elig := h.eng.evaluateItemEligibility(state, actor, pc, cc, def)
 	if !elig.Eligible {
-		return ActionPlan{}, fmt.Errorf("%w: %s", ErrInvalidCommand, elig.RawErr)
+		switch {
+		case elig.AlreadyOwned:
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusCompleted,
+				Detail: elig.RawErr,
+			}
+		case elig.CooldownMonths > 0:
+			return ActionPlan{}, &ActionBlockedError{
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: elig.CooldownMonths,
+				Detail:         elig.RawErr,
+			}
+		default:
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Prereq",
+				PrereqTextRU: "Условие",
+				Detail:       elig.RawErr,
+			}
+		}
 	}
 	fx := state.Ledger.FXRates[cc.Currency]
 	if fx <= 0 {
@@ -670,9 +696,13 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	upkeepLocal := kernel.Amount(math.Round(float64(def.UpkeepPerMonth) * fx))
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, priceLocal) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for item %q", ErrInvalidCommand, def.ID)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: priceLocal,
+			RequiredCcy:   cc.Currency,
+			Detail:        fmt.Sprintf("insufficient funds for item %q", def.ID),
+		}
 	}
-	sym := h.eng.currencySymbol(cc.Currency)
 	itemNameRef := kernel.NewTextRef(def.NameKey, nil)
 	itemName := h.eng.RenderTextRef("en", itemNameRef)
 
@@ -693,7 +723,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 				Before:   "—",
 				After:    itemName,
 				AfterRef: &itemNameRef,
-				Delta:    "-" + FormatHumanMoney(priceLocal, sym),
+				Delta:    "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency),
 			}},
 			Odds: &wire.OddsBreakdownDTO{
 				BaseRate:      odds.BaseRate,
@@ -737,7 +767,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			Before:   "—",
 			After:    itemName,
 			AfterRef: &itemNameRef,
-			Delta:    "-" + FormatHumanMoney(priceLocal, sym),
+			Delta:    "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyItemPlan{
@@ -893,14 +923,13 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 	resale := kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity))
 	balBefore := state.Ledger.Balance(actor.ID, ic.Currency)
-	sym := h.eng.currencySymbol(ic.Currency)
 	return ActionPlan{
 		CommandType: CmdSellItem,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(ic.Currency))}),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  FormatHumanMoney(balBefore+resale, sym),
-			Delta:  "+" + FormatHumanMoney(resale, sym),
+			Before: h.eng.FormatDisplayMoney(balBefore, ic.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore+resale, ic.Currency),
+			Delta:  "+" + h.eng.FormatDisplayMoney(resale, ic.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellItemPlan{
@@ -1186,7 +1215,8 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 
 	roleRef := kernel.NewTextRef(cdef.NameKey, nil)
-	perMoRef := kernel.NewTextRef("modern.delta.per_month", map[string]kernel.ParamValue{"Amount": kernel.StrParam(FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)))})
+	salFmt := h.eng.FormatDisplayMoney(salary, tCC.Currency)
+	perMoRef := kernel.NewTextRef("modern.delta.per_month", map[string]kernel.ParamValue{"Amount": kernel.StrParam(salFmt)})
 	noOfferRef := kernel.NewTextRef("modern.delta.no_offer", nil)
 	failDeltaRef := kernel.NewTextRef("modern.delta.interview_failed", nil)
 	return ActionPlan{
@@ -1206,7 +1236,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		OnSuccess: []PlanDelta{{
 			Label:    kernel.NewTextRef("modern.delta.interview", nil),
 			Before:   "-",
-			After:    FormatHumanMoney(salary, h.eng.currencySymbol(tCC.Currency)) + "/month",
+			After:    salFmt + "/month",
 			AfterRef: &perMoRef,
 			Delta:    h.eng.RenderTextRef("en", roleRef),
 			DeltaRef: &roleRef,
@@ -1297,10 +1327,16 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, err
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot relocate while incarcerated", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot relocate while incarcerated",
+		}
 	}
 	if p.TargetCityID == pc.ResidenceCityID {
-		return ActionPlan{}, fmt.Errorf("%w: already residing in city %d", ErrInvalidCommand, p.TargetCityID)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: fmt.Sprintf("already residing in city %d", p.TargetCityID),
+		}
 	}
 	tCityEnt := state.Entities.Get(p.TargetCityID)
 	if tCityEnt == nil || tCityEnt.Kind != kernel.KindCity {
@@ -1357,27 +1393,30 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 
 	if !canAffordWithAutoFX(state, actor.ID, tCC.Currency, fromCC.Currency, movingCost) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for relocation", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: movingCost,
+			RequiredCcy:   tCC.Currency,
+			Detail:        "insufficient funds for relocation",
+		}
 	}
 	fromCityName := fmt.Sprintf("%d", pc.ResidenceCityID)
 	if fEnt := state.Entities.Get(pc.ResidenceCityID); fEnt != nil {
 		fromCityName = h.eng.RenderTextRef("en", fEnt.NameRef)
 	}
 	toCityName := h.eng.RenderTextRef("en", tCityEnt.NameRef)
-	toSym := h.eng.currencySymbol(tCC.Currency)
-	fromSym := h.eng.currencySymbol(fromCC.Currency)
 	deltas := []PlanDelta{{
 		Label:  kernel.NewTextRef("modern.delta.city", nil),
 		Before: fromCityName,
 		After:  toCityName,
-		Delta:  "-" + FormatHumanMoney(movingCost, toSym),
+		Delta:  "-" + h.eng.FormatDisplayMoney(movingCost, tCC.Currency),
 	}}
 	if exitTaxFromLocal > 0 {
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.exit_tax", nil),
-			Before: FormatHumanMoney(0, fromSym),
-			After:  FormatHumanMoney(exitTaxFromLocal, fromSym),
-			Delta:  "-" + FormatHumanMoney(exitTaxFromLocal, fromSym),
+			Before: h.eng.FormatDisplayMoney(0, fromCC.Currency),
+			After:  h.eng.FormatDisplayMoney(exitTaxFromLocal, fromCC.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(exitTaxFromLocal, fromCC.Currency),
 		})
 	}
 	return ActionPlan{
@@ -1580,15 +1619,14 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 		}}
 	} else {
 		balBefore := state.Ledger.Balance(actor.ID, opp.Resource)
-		sym := h.eng.currencySymbol(opp.Resource)
 		deltaStr := "Free"
 		if effectivePrice > 0 {
-			deltaStr = "-" + FormatHumanMoney(effectivePrice, sym)
+			deltaStr = "-" + h.eng.FormatDisplayMoney(effectivePrice, opp.Resource)
 		}
 		deltas = []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(opp.Resource))}),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  FormatHumanMoney(balBefore-effectivePrice, sym),
+			Before: h.eng.FormatDisplayMoney(balBefore, opp.Resource),
+			After:  h.eng.FormatDisplayMoney(balBefore-effectivePrice, opp.Resource),
 			Delta:  deltaStr,
 		}}
 	}
@@ -2053,23 +2091,52 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 18,
+			Detail: "available from age 18",
+		}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot take mortgage while incarcerated", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot take mortgage while incarcerated",
+		}
 	}
 	if state.Clock.Tick < pc.MortgageLockUntilTick || state.Clock.Tick < pc.BankruptUntilTick {
-		return ActionPlan{}, fmt.Errorf("%w: mortgage locked due to prior foreclosure or bankruptcy", ErrInvalidCommand)
+		lockUntil := pc.MortgageLockUntilTick
+		if pc.BankruptUntilTick > lockUntil {
+			lockUntil = pc.BankruptUntilTick
+		}
+		rem := int(lockUntil - state.Clock.Tick)
+		if rem < 1 {
+			rem = 1
+		}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: rem,
+			Detail:         "mortgage locked due to prior foreclosure or bankruptcy",
+		}
 	}
 	if actor.BaseStats["core:stat:credit_score"] < 580 {
-		return ActionPlan{}, fmt.Errorf("%w: credit score below minimum 580", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Credit 580+",
+			PrereqTextRU: "Рейтинг 580+",
+			Detail:       "credit score below minimum 580",
+		}
 	}
 	cityID := p.CityID
 	if cityID == 0 {
 		cityID = pc.ResidenceCityID
 	}
 	if p.IsPrimary && cityID != pc.ResidenceCityID {
-		return ActionPlan{}, fmt.Errorf("%w: primary residence must be in current residence city", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Local city",
+			PrereqTextRU: "Текущий город",
+			Detail:       "primary residence must be in current residence city",
+		}
 	}
 	cityEnt := state.Entities.Get(cityID)
 	city, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity)
@@ -2090,19 +2157,18 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: minimum 20%% down payment required (%d)", ErrInvalidCommand, minDown)
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.DownPayment) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for down payment", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: p.DownPayment,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for down payment",
+		}
 	}
 
 	loanPrincipal := p.PurchasePrice - p.DownPayment
 	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
 	annualRate := clampFloat(policyRate+0.025, 0.02, 0.45)
-	monthlyRate := annualRate / 12.0
-	const termMonths = 240.0
-	factor := (monthlyRate * math.Pow(1+monthlyRate, termMonths)) / (math.Pow(1+monthlyRate, termMonths) - 1)
-	monthlyPayment := kernel.Amount(math.Round(float64(loanPrincipal) * factor))
-	if monthlyPayment < 100 {
-		monthlyPayment = 100
-	}
+	monthlyPayment := computeMortgageMonthlyPayment(loanPrincipal, annualRate, 240)
 
 	// Hardened DTI <= 45% check against active employment salary (converted to local currency via FX).
 	var monthlyIncomeLocal kernel.Amount
@@ -2121,24 +2187,30 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	maxAllowedDebt, _ := kernel.MulDiv(monthlyIncomeLocal, 45, 100)
 	if monthlyPayment+existingDebtLocal > maxAllowedDebt {
-		return ActionPlan{}, fmt.Errorf("%w: mortgage fails 45%% DTI underwriting (payment %d > allowed %d)", ErrInvalidCommand, monthlyPayment+existingDebtLocal, maxAllowedDebt)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Income/DTI",
+			PrereqTextRU: "Доход/DTI",
+			Detail: fmt.Sprintf("mortgage fails 45%% DTI underwriting (payment %s > allowed %s)",
+				h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, cc.Currency),
+				h.eng.FormatDisplayMoney(maxAllowedDebt, cc.Currency)),
+		}
 	}
 
-	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdTakeMortgage,
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.property", nil),
-				Before: FormatHumanMoney(0, sym),
-				After:  FormatHumanMoney(p.PurchasePrice, sym),
-				Delta:  "-" + FormatHumanMoney(p.DownPayment, sym),
+				Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+				After:  h.eng.FormatDisplayMoney(p.PurchasePrice, cc.Currency),
+				Delta:  "-" + h.eng.FormatDisplayMoney(p.DownPayment, cc.Currency),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.mortgage", nil),
-				Before: FormatHumanMoney(existingDebtLocal, sym),
-				After:  FormatHumanMoney(existingDebtLocal+monthlyPayment, sym),
-				Delta:  "+" + FormatHumanMoney(monthlyPayment, sym) + "/month",
+				Before: h.eng.FormatDisplayMoney(existingDebtLocal, cc.Currency),
+				After:  h.eng.FormatDisplayMoney(existingDebtLocal+monthlyPayment, cc.Currency),
+				Delta:  "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/month",
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
@@ -2243,10 +2315,103 @@ func clearOtherPrimaryResidences(ws *kernel.WorldState, comps *kernel.ComponentR
 			continue
 		}
 		prop.IsPrimary = false
-		if currentCityID != 0 && prop.CityID != currentCityID {
+		if keepPropID != 0 || (currentCityID != 0 && prop.CityID != currentCityID) {
 			prop.ManagedByAgency = true
 		}
 		_ = kernel.SetComponent(pEnt, comps, modern.CompProperty, prop)
+	}
+}
+
+func computeMortgageMonthlyPayment(loanPrincipal kernel.Amount, annualRate float64, termMonths int) kernel.Amount {
+	if loanPrincipal <= 0 || termMonths <= 0 {
+		return 0
+	}
+	monthlyRate := annualRate / 12.0
+	if monthlyRate <= 0 {
+		pmt := loanPrincipal / kernel.Amount(termMonths)
+		if pmt < 100 {
+			return 100
+		}
+		return pmt
+	}
+	n := float64(termMonths)
+	factor := (monthlyRate * math.Pow(1+monthlyRate, n)) / (math.Pow(1+monthlyRate, n) - 1)
+	pmt := kernel.Amount(math.Round(float64(loanPrincipal) * factor))
+	if pmt < 100 {
+		pmt = 100
+	}
+	return pmt
+}
+
+// EstimateCityHomeQuote computes the deterministic on-demand market residential home quote and live
+// 20%/30%/50% mortgage underwriting previews for the active character's residence city (zero RNG).
+func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
+	if e == nil || e.State == nil {
+		return nil
+	}
+	ws := e.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return nil
+	}
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cityEnt == nil || countryEnt == nil {
+		return nil
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	propIdx := clampFloat(city.PropertyIndex, 0.45, 3.50)
+	purchasePrice := kernel.Amount(math.Round(60.0 * float64(scaledWage) * propIdx))
+	if purchasePrice < 500_000 {
+		purchasePrice = 500_000
+	}
+	areaSqm := estimateCityUnitFloorAreaSqm(city.PropertyIndex)
+	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
+	annualRate := clampFloat(policyRate+0.025, 0.02, 0.45)
+	defaultPrimary := !e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
+	const termMonths = 240
+
+	presets := make([]MortgagePresetRow, 0, 3)
+	for _, pct := range []int{20, 30, 50} {
+		downAmt, _ := kernel.MulDiv(purchasePrice, int64(pct), 100)
+		if downAmt < 100 {
+			downAmt = 100
+		}
+		loanAmt := purchasePrice - downAmt
+		monthlyPmt := computeMortgageMonthlyPayment(loanAmt, annualRate, termMonths)
+		raw, _ := MarshalPayload(TakeMortgagePayload{
+			CityID:        pc.ResidenceCityID,
+			PurchasePrice: purchasePrice,
+			DownPayment:   downAmt,
+			IsPrimary:     defaultPrimary,
+		})
+		prev := e.Preview(lang, kernel.CommandEnvelope{
+			Type:    CmdTakeMortgage,
+			Payload: raw,
+		})
+		presets = append(presets, MortgagePresetRow{
+			DownPct:             pct,
+			DownPaymentLocal:    downAmt,
+			MonthlyPaymentLocal: monthlyPmt,
+			DownPaymentText:     e.FormatDisplayMoney(downAmt, cc.Currency),
+			MonthlyPaymentText:  e.FormatDisplayMoney(monthlyPmt, cc.Currency),
+			Preview:             prev,
+		})
+	}
+
+	return &HomeMortgageQuoteView{
+		CityID:             pc.ResidenceCityID,
+		CityName:           e.RenderTextRef(lang, cityEnt.NameRef),
+		Currency:           cc.Currency,
+		PurchasePriceLocal: purchasePrice,
+		PurchasePriceText:  e.FormatDisplayMoney(purchasePrice, cc.Currency),
+		FloorAreaSqm:       areaSqm,
+		FloorAreaText:      i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
+		AnnualRate:         annualRate,
+		TermMonths:         termMonths,
+		DefaultIsPrimary:   defaultPrimary,
+		CreditScore:        actor.BaseStats["core:stat:credit_score"],
+		Presets:            presets,
 	}
 }
 

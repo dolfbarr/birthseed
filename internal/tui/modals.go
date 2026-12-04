@@ -188,11 +188,12 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 					tag = pickLang(ru, "[Core]", "[База]")
 				}
 				left := fmt.Sprintf("%s%s, %s (%s)", prefix, ci.CityName, ci.CountryName, ci.CountryISO3)
+				wageTxt := m.formatMoney(ci.MedianFormalWage, kernel.ResourceID(strings.ToLower(ci.CurrencyCode)))
 				right := fmt.Sprintf("%s%s · %s %s",
-					sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo,
+					wageTxt, perMo,
 					costOfLivingWord(ci.COLMult, ru), tag)
 				if innerW < 76 {
-					right = fmt.Sprintf("%s%s %s", sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo, tag)
+					right = fmt.Sprintf("%s%s %s", wageTxt, perMo, tag)
 				}
 				row := FitWidth(joinLeftRight(left, right, innerW), innerW)
 				relY := len(lines)
@@ -213,15 +214,22 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	rerollBtn := pickLang(ru, "[R: Seed]", "[R: Новый сид]")
 	iconsBtn := fmt.Sprintf("[V: %s: %s]", pickLang(ru, "Icons", "Иконки"), IconModeLabel(m.IconMode, ru))
 	langBtn := "[L: " + strings.ToUpper(m.Lang) + "]"
-	if innerW < 74 {
+	settingsBtn := m.tr("ui.settings.nav_btn")
+	if innerW < 84 {
 		rerollBtn = pickLang(ru, "[R: Seed]", "[R: Сид]")
 		iconsBtn = fmt.Sprintf("[V: %s]", IconModeLabel(m.IconMode, ru))
+		settingsBtn = m.tr("ui.settings.nav_btn_compact")
 	}
 	if !compactH {
 		lines = append(lines, "")
 	}
 	btnRelY := len(lines)
-	btnLine := m.Theme.Positive.Render(startBtn) + "  " + m.Theme.Badge.Render(rerollBtn) + "  " + m.Theme.Badge.Render(iconsBtn) + "  " + m.Theme.Badge.Render(langBtn)
+	btnSep := "  "
+	if innerW < 78 {
+		btnSep = " "
+	}
+	btnLine := m.Theme.Positive.Render(startBtn) + btnSep + m.Theme.Badge.Render(rerollBtn) + btnSep +
+		m.Theme.Badge.Render(iconsBtn) + btnSep + m.Theme.Badge.Render(langBtn) + btnSep + m.Theme.Muted.Render(settingsBtn)
 	lines = append(lines,
 		FitWidth(btnLine, innerW),
 		m.Theme.Footer.Render(FitWidth(hintText, innerW)),
@@ -269,19 +277,30 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	rw := ansi.StringWidth(rerollBtn)
 	iw := ansi.StringWidth(iconsBtn)
 	lw := ansi.StringWidth(langBtn)
-	m.addHit(startX, startY+btnRelY, startX+sw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	fw := ansi.StringWidth(settingsBtn)
+	gap := ansi.StringWidth(btnSep)
+	bx := startX
+	m.addHit(bx, startY+btnRelY, bx+sw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		return mod.launchCharacterFromFork()
 	})
-	m.addHit(startX+sw+2, startY+btnRelY, startX+sw+2+rw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	bx += sw + gap
+	m.addHit(bx, startY+btnRelY, bx+rw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		mod.rerollLaunchSeed()
 		return nil
 	})
-	m.addHit(startX+sw+rw+4, startY+btnRelY, startX+sw+rw+4+iw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	bx += rw + gap
+	m.addHit(bx, startY+btnRelY, bx+iw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		mod.CycleIconMode()
 		return nil
 	})
-	m.addHit(startX+sw+rw+iw+6, startY+btnRelY, startX+sw+rw+iw+6+lw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
+	bx += iw + gap
+	m.addHit(bx, startY+btnRelY, bx+lw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		mod.ToggleLang()
+		return nil
+	})
+	bx += lw + gap
+	m.addHit(bx, startY+btnRelY, minInt(bx+fw-1, width-1), startY+btnRelY, func(mod *Model) tea.Cmd {
+		mod.OpenSettingsModal()
 		return nil
 	})
 
@@ -317,10 +336,11 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	if opp.CategoryLabel != "" && opp.TierLabel != "" {
 		badgeTxt = opp.CategoryLabel + " · " + opp.TierLabel
 	}
+	minBtn := m.tr("ui.dock.minimize_btn")
 	lines := []string{
 		joinLeftRight(
-			m.Theme.PanelTitle.Render(m.tr("ui.opp_modal.title")),
-			m.Theme.Badge.Render("["+badgeTxt+"]"),
+			m.Theme.PanelTitle.Render(m.tr("ui.opp_modal.title"))+" "+m.Theme.Muted.Render("["+badgeTxt+"]"),
+			m.Theme.Badge.Render(minBtn),
 			innerW,
 		),
 		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
@@ -332,7 +352,7 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	lines = append(lines,
 		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %s   ·   %s: %s   ·   %s: %s",
 			pickLang(ru, "Full Cost", "Полная цена"), opp.PriceText,
-			pickLang(ru, "Your Cash", "Ваши деньги"), sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol),
+			pickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency),
 			pickLang(ru, "Time Left", "Срок"), sim.FormatHumanDuration(int(opp.ExpiresIn), m.Lang)), innerW)),
 		"",
 		m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Choose How to Respond:", "Выберите вариант действий:"), innerW)),
@@ -387,6 +407,11 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	modalH := strings.Count(modal, "\n") + 1
 	startX := maxInt((width-boxW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
+	minW := ansi.StringWidth(minBtn)
+	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
+		mod.MinimizeActiveModal()
+		return nil
+	})
 	oppCopy := *opp
 	for _, ch := range cHits {
 		idx := ch.idx
@@ -395,8 +420,8 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 			return mod.executeOppChoice(&oppCopy)
 		})
 	}
-	pw := len([]rune(pinBtn))
-	cw := len([]rune(closeBtn))
+	pw := ansi.StringWidth(pinBtn)
+	cw := ansi.StringWidth(closeBtn)
 	m.addHit(startX, startY+btnRelY, startX+pw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: oppCopy.ID})
 		_, _ = mod.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw})
@@ -422,8 +447,13 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	if dur > 0 {
 		durLine = fmt.Sprintf("%s: %s", pickLang(ru, "Implementation time", "Время реализации"), sim.FormatHumanDuration(dur, m.Lang))
 	}
+	minBtn := m.tr("ui.dock.minimize_btn")
 	lines := []string{
-		m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru))),
+		joinLeftRight(
+			m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru))),
+			m.Theme.Badge.Render(minBtn),
+			innerW,
+		),
 		m.Theme.Muted.Render(FitWidth(durLine, innerW)),
 		"",
 	}
@@ -502,9 +532,14 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	modalH := strings.Count(modal, "\n") + 1
 	startX := maxInt((width-boxW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
+	minW := ansi.StringWidth(minBtn)
+	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
+		mod.MinimizeActiveModal()
+		return nil
+	})
 	if confirmRelY >= 0 {
-		cw := len([]rune(confirmBtn))
-		kw := len([]rune(cancelBtn))
+		cw := ansi.StringWidth(confirmBtn)
+		kw := ansi.StringWidth(cancelBtn)
 		m.addHit(startX, startY+confirmRelY, startX+cw-1, startY+confirmRelY, func(mod *Model) tea.Cmd {
 			return mod.confirmPendingPreview()
 		})
@@ -514,7 +549,7 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 			return mod.maybeResumeAutoPlay()
 		})
 	} else if cancelRelY >= 0 {
-		kw := len([]rune(cancelBtn))
+		kw := ansi.StringWidth(cancelBtn)
 		m.addHit(startX, startY+cancelRelY, startX+kw-1, startY+cancelRelY, func(mod *Model) tea.Cmd {
 			mod.PendingCmd = nil
 			mod.ActivePreview = nil
@@ -533,8 +568,9 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 
 	title := m.Engine.RenderTextRef(m.Lang, intr.Title)
 	body := m.Engine.RenderTextRef(m.Lang, intr.Body)
+	minBtn := m.tr("ui.dock.minimize_btn")
 	lines := []string{
-		m.Theme.Critical.Render(m.tr("ui.interrupt.title")),
+		joinLeftRight(m.Theme.Critical.Render(m.tr("ui.interrupt.title")), m.Theme.Badge.Render(minBtn), innerW),
 		"",
 		m.Theme.PanelTitle.Render(FitWidth(title, innerW)),
 	}
@@ -598,6 +634,11 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	modalH := strings.Count(modal, "\n") + 1
 	startX := maxInt((width-boxW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
+	minW := ansi.StringWidth(minBtn)
+	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
+		mod.MinimizeActiveModal()
+		return nil
+	})
 	for _, ch := range cHits {
 		idx := ch.idx
 		m.addHit(startX, startY+ch.y1, startX+innerW-1, startY+ch.y2, func(mod *Model) tea.Cmd {

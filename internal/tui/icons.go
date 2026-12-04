@@ -14,24 +14,25 @@ const (
 
 // IconSet holds semantic UI glyphs resolved for the active IconMode.
 type IconSet struct {
-	Play      string
-	Pause     string
-	Health    string
-	Stress    string
-	Education string
-	Cash      string
-	TabLife   string
-	TabMoney  string
-	TabWorld  string
-	Good      string
-	Bad       string
-	News      string
-	Queue     string
-	Opp       string
-	Pin       string
-	Lock      string
-	Death     string
-	Bullet    string
+	Play       string
+	Pause      string
+	Health     string
+	Stress     string
+	Education  string
+	Reputation string
+	Cash       string
+	TabLife    string
+	TabMoney   string
+	TabWorld   string
+	Good       string
+	Bad        string
+	News       string
+	Queue      string
+	Opp        string
+	Pin        string
+	Lock       string
+	Death      string
+	Bullet     string
 }
 
 // IconsFor returns the canonical semantic IconSet for mode.
@@ -40,24 +41,25 @@ func IconsFor(mode IconMode) IconSet {
 	switch mode {
 	case IconNerd:
 		return IconSet{
-			Play:      " ",
-			Pause:     " ",
-			Health:    "󰋑 ",
-			Stress:    "󱐋 ",
-			Education: "󰑴 ",
-			Cash:      "󰇀 ",
-			TabLife:   " ",
-			TabMoney:  "󰃖 ",
-			TabWorld:  "󰖟 ",
-			Good:      " ",
-			Bad:       " ",
-			News:      " ",
-			Queue:     "󱎫 ",
-			Opp:       "󰛨 ",
-			Pin:       " ",
-			Lock:      " ",
-			Death:     "󰯈 ",
-			Bullet:    " ",
+			Play:       " ",
+			Pause:      " ",
+			Health:     "󰋑 ",
+			Stress:     "󱐋 ",
+			Education:  "󰑴 ",
+			Reputation: "󰓎 ",
+			Cash:       "󰇀 ",
+			TabLife:    " ",
+			TabMoney:   "󰃖 ",
+			TabWorld:   "󰖟 ",
+			Good:       " ",
+			Bad:        " ",
+			News:       " ",
+			Queue:      "󱎫 ",
+			Opp:        "󰛨 ",
+			Pin:        " ",
+			Lock:       " ",
+			Death:      "󰯈 ",
+			Bullet:     " ",
 		}
 	case IconASCII:
 		return IconSet{

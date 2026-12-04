@@ -72,7 +72,12 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		budget = 100_000
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, budget) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for lobbying campaign", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: budget,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for lobbying campaign",
+		}
 	}
 
 	// Transparent odds breakdown: base 35% + reputation + owned business clout + budget scale.
@@ -101,15 +106,14 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		}
 	}
 
-	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdLobbyPolicy,
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.lobby_budget", nil),
-				Before: FormatCompactMoney(state.Ledger.Balance(actor.ID, cc.Currency), sym),
-				After:  FormatCompactMoney(state.Ledger.Balance(actor.ID, cc.Currency)-budget, sym),
-				Delta:  "-" + FormatCompactMoney(budget, sym),
+				Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency),
+				After:  h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency)-budget, cc.Currency),
+				Delta:  "-" + h.eng.FormatDisplayMoney(budget, cc.Currency),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{

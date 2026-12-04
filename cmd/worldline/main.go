@@ -7,9 +7,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"worldline/internal/config"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/tui"
@@ -27,6 +30,10 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	lang := fs.String("lang", "en", "display language (en, ru)")
 	ascii := fs.Bool("ascii", false, "render ASCII-only borders and sparklines")
 	nerdFonts := fs.Bool("nerd-fonts", false, "render Nerd Font icons (requires a patched Nerd Font terminal)")
+	currency := fs.String("currency", "", "display currency override (local, usd, eur, gbp, rub, jpy, chf, cny)")
+	units := fs.String("units", "", "measurement units override (metric, imperial)")
+	configPath := fs.String("config", "", "path to persistent config.yaml (default ~/.config/worldline/config.yaml)")
+	noConfig := fs.Bool("no-config", false, "ignore disk config.yaml and disable saving settings")
 	logFile := fs.String("log-file", "", "debug run log path (default ~/.local/share/worldline/logs/latest.log; pass 'off' to disable)")
 	headlessTicks := fs.Int64("headless-sim", 0, "run headless simulation for N atomic ticks and print summary")
 	simBatch := fs.Int("sim-batch", 0, "run multi-seed batch simulation across N seeds")
@@ -35,31 +42,94 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	seedExplicit := false
+	explicit := make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "seed" {
-			seedExplicit = true
-		}
+		explicit[f.Name] = true
 	})
 	if *showVersion {
 		_, _ = fmt.Fprintf(out, "worldline %s\n", sim.SimVersion)
 		return 0
 	}
-	cadence, err := kernel.ParseCadence(*cadenceStr)
+
+	// Validate explicit enum flags before normalization so typos fail loud with exit code 2.
+	if explicit["currency"] {
+		val := strings.ToLower(strings.TrimSpace(*currency))
+		if !slices.Contains(config.DisplayCurrencies(), val) {
+			_, _ = fmt.Fprintf(out, "error: invalid --currency %q (expected one of: %s)\n", *currency, strings.Join(config.DisplayCurrencies(), ", "))
+			return 2
+		}
+	}
+	if explicit["units"] {
+		val := strings.ToLower(strings.TrimSpace(*units))
+		if !slices.Contains(config.MeasurementUnitOptions(), val) {
+			_, _ = fmt.Fprintf(out, "error: invalid --units %q (expected one of: %s)\n", *units, strings.Join(config.MeasurementUnitOptions(), ", "))
+			return 2
+		}
+	}
+
+	isHeadless := *simBatch > 0 || *headlessTicks > 0
+	cfg := config.Default()
+	resolvedConfigPath := ""
+	configWarning := ""
+	shouldLoadDisk := (!*noConfig) && (!isHeadless || explicit["config"])
+	if shouldLoadDisk {
+		resolvedConfigPath = strings.TrimSpace(*configPath)
+		if resolvedConfigPath == "" {
+			resolvedConfigPath = config.DefaultPath()
+		}
+		loaded, status, lErr := config.Load(resolvedConfigPath)
+		cfg = loaded
+		if status == config.LoadCorrupt && lErr != nil {
+			configWarning = fmt.Sprintf("Config %s invalid (%v); using defaults.", resolvedConfigPath, lErr)
+			if isHeadless {
+				_, _ = fmt.Fprintf(out, "warning: %s\n", configWarning)
+			}
+		}
+	}
+
+	// Merge precedence: CLI flags > config.yaml > built-in defaults.
+	if explicit["lang"] {
+		cfg.Language = *lang
+	}
+	if explicit["cadence"] {
+		cfg.DefaultCadence = *cadenceStr
+	}
+	if explicit["ascii"] {
+		cfg.ASCIIMode = *ascii
+	}
+	if explicit["nerd-fonts"] {
+		cfg.NerdFonts = *nerdFonts
+	}
+	if explicit["currency"] {
+		cfg.DisplayCurrency = strings.ToLower(strings.TrimSpace(*currency))
+	}
+	if explicit["units"] {
+		cfg.MeasurementUnits = strings.ToLower(strings.TrimSpace(*units))
+	}
+	if explicit["log-file"] {
+		cfg.LogFileMode = *logFile
+	}
+
+	rawCadence := cfg.DefaultCadence
+	if explicit["cadence"] {
+		rawCadence = *cadenceStr
+	}
+	cadence, err := kernel.ParseCadence(rawCadence)
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "error: %v\n", err)
 		return 2
 	}
+	cfg = cfg.Normalized()
 
 	if *simBatch > 0 {
 		return runBatch(*seed, *simBatch, *batchTicks, cadence, out)
 	}
 	if *headlessTicks > 0 {
-		return runHeadless(*seed, *headlessTicks, cadence, *lang, out)
+		return runHeadless(*seed, *headlessTicks, cadence, cfg.Language, out)
 	}
 
 	effectiveSeed := *seed
-	if !seedExplicit {
+	if !explicit["seed"] {
 		effectiveSeed = randomLaunchSeed()
 	}
 
@@ -71,15 +141,20 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 
 	var runLog *sim.RunLogger
 	resolvedLogPath := ""
-	if *logFile != "off" {
-		targetPath := *logFile
-		if targetPath == "" && launcher == nil {
-			targetPath = sim.DefaultRunLogPath()
+	effectiveLogMode := cfg.LogFileMode
+	if effectiveLogMode != "off" {
+		targetPath := effectiveLogMode
+		if targetPath == "" || targetPath == "default" {
+			targetPath = ""
+			if launcher == nil {
+				targetPath = sim.DefaultRunLogPath()
+			}
 		}
 		if targetPath != "" {
 			if rl, lErr := sim.OpenRunLogger(targetPath); lErr == nil {
-				rl.Logf("START", "version=%s seed=%d lang=%s ascii=%v nerd_fonts=%v pack=%s",
-					sim.SimVersion, effectiveSeed, *lang, *ascii, *nerdFonts, eng.Bundle.SimPackHash()[:12])
+				rl.Logf("START", "version=%s seed=%d lang=%s currency=%s units=%s ascii=%v nerd_fonts=%v pack=%s",
+					sim.SimVersion, effectiveSeed, cfg.Language, cfg.DisplayCurrency, cfg.MeasurementUnits,
+					cfg.ASCIIMode, cfg.NerdFonts, eng.Bundle.SimPackHash()[:12])
 				eng.SetRunLogger(rl)
 				runLog = rl
 				resolvedLogPath = rl.Path()
@@ -88,14 +163,27 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 	}
 
+	saveConfigPath := resolvedConfigPath
+	if *noConfig {
+		saveConfigPath = ""
+	}
 	model := tui.NewModel(eng, tui.Options{
-		Lang:        *lang,
-		ASCII:       *ascii,
-		NerdFonts:   *nerdFonts,
-		LogPath:     resolvedLogPath,
-		RunLog:      runLog,
-		StartOnFork: true,
-		Seed:        effectiveSeed,
+		Lang:               cfg.Language,
+		ASCII:              cfg.ASCIIMode,
+		NerdFonts:          cfg.NerdFonts,
+		LogPath:            resolvedLogPath,
+		RunLog:             runLog,
+		StartOnFork:        true,
+		Seed:               effectiveSeed,
+		ConfigPath:         saveConfigPath,
+		ConfigWarning:      configWarning,
+		DisplayCurrency:    cfg.DisplayCurrency,
+		MeasurementUnits:   cfg.MeasurementUnits,
+		StorytellerPreset:  cfg.StorytellerPreset,
+		DefaultBirthRegion: cfg.DefaultBirthRegion,
+		ProMarketsMode:     cfg.ProMarketsMode,
+		AutoInvestMode:     autoInvestModeToInt(cfg.AutoInvestMode),
+		LogFileMode:        cfg.LogFileMode,
 	})
 	if launcher == nil {
 		launcher = runBubbleTea
@@ -105,6 +193,19 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		return 1
 	}
 	return 0
+}
+
+func autoInvestModeToInt(mode string) int {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "bonds":
+		return 1
+	case "index":
+		return 2
+	case "tech":
+		return 3
+	default:
+		return 0
+	}
 }
 
 func runBubbleTea(m *tui.Model) error {

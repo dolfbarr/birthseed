@@ -403,6 +403,8 @@ type SimLODCity struct {
 	NameEN           string          `json:"name_en"`
 	NameRU           string          `json:"name_ru"`
 	Population       int64           `json:"population"`
+	Latitude         float64         `json:"latitude,omitempty"`
+	Longitude        float64         `json:"longitude,omitempty"`
 	TZOffset         int             `json:"tz_offset"`
 	MedianFormalWage kernel.Amount   `json:"median_formal_wage"`
 	CostOfLivingMult float64         `json:"cost_of_living_mult"`

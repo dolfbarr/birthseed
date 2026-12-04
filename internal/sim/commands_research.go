@@ -184,7 +184,11 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	if (pc.LastPublishTick > 0 || pc.PublicationsCount > 0) && state.Clock.Tick < pc.LastPublishTick+publishCooldownTicks {
 		rem := int(pc.LastPublishTick + publishCooldownTicks - state.Clock.Tick)
-		return ActionPlan{}, fmt.Errorf("%w: publish paper cooldown active (%d months left)", ErrInvalidCommand, rem)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: rem,
+			Detail:         fmt.Sprintf("publish paper cooldown active (%d months left)", rem),
+		}
 	}
 
 	var feeLocal kernel.Amount
@@ -195,7 +199,12 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			feeLocal = 10_000
 		}
 		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, feeLocal) {
-			return ActionPlan{}, fmt.Errorf("%w: insufficient funds for research publication fee", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: feeLocal,
+				RequiredCcy:   cc.Currency,
+				Detail:        "insufficient funds for research publication fee",
+			}
 		}
 	}
 
@@ -238,13 +247,12 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		Delta:  "+6",
 	}}
 	if feeLocal > 0 {
-		sym := h.eng.currencySymbol(cc.Currency)
 		balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  FormatHumanMoney(balBefore-feeLocal, sym),
-			Delta:  "-" + FormatHumanMoney(feeLocal, sym),
+			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore-feeLocal, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(feeLocal, cc.Currency),
 		})
 	}
 
@@ -383,7 +391,11 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	}
 	if (pc.LastPatentTick > 0 || len(pc.Patents) > 0) && state.Clock.Tick < pc.LastPatentTick+patentCooldownTicks {
 		rem := int(pc.LastPatentTick + patentCooldownTicks - state.Clock.Tick)
-		return ActionPlan{}, fmt.Errorf("%w: patent filing cooldown active (%d months left)", ErrInvalidCommand, rem)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: rem,
+			Detail:         fmt.Sprintf("patent filing cooldown active (%d months left)", rem),
+		}
 	}
 
 	sectorID := p.SectorID
@@ -403,7 +415,12 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		feeLocal = 50_000
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, feeLocal) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for patent filing fee", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: feeLocal,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for patent filing fee",
+		}
 	}
 
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
@@ -454,7 +471,6 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		monthlyRoyalty = 5_000
 	}
 
-	sym := h.eng.currencySymbol(cc.Currency)
 	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
 	stressBefore := actor.BaseStats["core:stat:stress"]
 	return ActionPlan{
@@ -462,9 +478,9 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
-				Before: FormatHumanMoney(balBefore, sym),
-				After:  FormatHumanMoney(balBefore-feeLocal, sym),
-				Delta:  "-" + FormatHumanMoney(feeLocal, sym),
+				Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+				After:  h.eng.FormatDisplayMoney(balBefore-feeLocal, cc.Currency),
+				Delta:  "-" + h.eng.FormatDisplayMoney(feeLocal, cc.Currency),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.stress", nil),
@@ -482,7 +498,7 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		OnSuccess: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.ip_royalty", nil),
 			Before: fmt.Sprintf("%d", len(pc.Patents)),
-			After:  fmt.Sprintf("%s/mo (5-10y · +8 Rep)", FormatHumanMoney(monthlyRoyalty, sym)),
+			After:  fmt.Sprintf("%s/mo (5-10y · +8 Rep)", h.eng.FormatDisplayMoney(monthlyRoyalty, cc.Currency)),
 			Delta:  "+1 patent",
 		}},
 		OnFailure: []PlanDelta{{
@@ -681,7 +697,6 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
 	}
 
-	sym := h.eng.currencySymbol(cc.Currency)
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	stdMinSeed, _ := kernel.MulDiv(scaledWage, 2, 1)
 	minSeed, _ := kernel.MulDiv(stdMinSeed, 65, 100) // 0.65x discounted deep-tech seed floor
@@ -693,10 +708,15 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 		seedCap = minSeed
 	}
 	if seedCap < minSeed {
-		return ActionPlan{}, fmt.Errorf("%w: spinout seed capital must be at least %s", ErrInvalidCommand, FormatHumanMoney(minSeed, sym))
+		return ActionPlan{}, fmt.Errorf("%w: spinout seed capital must be at least %s", ErrInvalidCommand, h.eng.FormatDisplayMoney(minSeed, cc.Currency))
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, seedCap) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for business seed capital (%s required)", ErrInvalidCommand, FormatHumanMoney(seedCap, sym))
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: seedCap,
+			RequiredCcy:   cc.Currency,
+			Detail:        fmt.Sprintf("insufficient funds for business seed capital (%s required)", h.eng.FormatDisplayMoney(seedCap, cc.Currency)),
+		}
 	}
 	sunkLoss, _ := kernel.MulDiv(seedCap, 35, 100)
 	if sunkLoss < 100 {
@@ -760,15 +780,15 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 		},
 		OnSuccess: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.spinout", nil),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  fmt.Sprintf("%s 1.35x (%s left)", secName, FormatHumanMoney(balBefore-seedCap, sym)),
-			Delta:  "-" + FormatHumanMoney(seedCap, sym),
+			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+			After:  fmt.Sprintf("%s 1.35x (%s left)", secName, h.eng.FormatDisplayMoney(balBefore-seedCap, cc.Currency)),
+			Delta:  "-" + h.eng.FormatDisplayMoney(seedCap, cc.Currency),
 		}},
 		OnFailure: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
-			Before: FormatHumanMoney(balBefore, sym),
-			After:  FormatHumanMoney(balBefore-sunkLoss, sym),
-			Delta:  "-" + FormatHumanMoney(sunkLoss, sym) + " (+4 Education)",
+			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore-sunkLoss, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(sunkLoss, cc.Currency) + " (+4 Education)",
 		}},
 		InternalData: spinoutDeepTechPlan{
 			ActorID:     actor.ID,

@@ -86,8 +86,15 @@ func (m *Model) RestartNewLife() {
 	m.ActiveOppID = ""
 	m.PendingCmd = nil
 	m.ActivePreview = nil
+	m.MinimizedModals = nil
+	m.ShowMortgageModal = false
+	m.ShowJobSearchModal = false
+	m.ShowEducationModal = false
+	m.ShowActionsHub = false
 	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {
+		nextEng.SetDisplayCurrency(m.DisplayCurrency)
+		nextEng.SetMeasurementUnits(m.MeasurementUnits)
 		if m.RunLog != nil {
 			nextEng.SetRunLogger(m.RunLog)
 			m.RunLog.Logf("RESTART", "new_seed=%d", m.Seed)
@@ -158,8 +165,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		}
 		lines = append(lines,
 			m.Theme.Positive.Render(FitWidth(fmt.Sprintf("%s: %s  ·  %s: %s",
-				pickLang(ru, "Net Worth", "Капитал"), sim.FormatHumanMoney(sum.FinalNetWorthUSD, "$"),
-				pickLang(ru, "Peak", "Пик"), sim.FormatHumanMoney(sum.PeakCashUSD, "$")), colW)),
+				pickLang(ru, "Net Worth", "Капитал"), m.formatMoney(sum.FinalNetWorthUSD, kernel.ReserveCurrency),
+				pickLang(ru, "Peak", "Пик"), m.formatMoney(sum.PeakCashUSD, kernel.ReserveCurrency)), colW)),
 			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %.0f   ·   %s: %.0f",
 				pickLang(ru, "Education", "Образование"), sum.Education,
 				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW)),
@@ -222,7 +229,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				tag = pickLang(ru, " (under 18)", " (до 18)")
 			}
 			row := fmt.Sprintf("%s%s · %s · %d%s · %s%s",
-				prefix, h.Name, h.RelationText, h.AgeYears, pickLang(ru, "y", "л"), sim.FormatHumanMoney(h.NetWorthUSD, "$"), tag)
+				prefix, h.Name, h.RelationText, h.AgeYears, pickLang(ru, "y", "л"), m.formatMoney(h.NetWorthUSD, kernel.ReserveCurrency), tag)
 			row = FitWidth(row, colW)
 			heirHits = append(heirHits, heirHit{relY: len(lines), idx: i})
 			switch {

@@ -1,0 +1,1562 @@
+package sim
+
+import (
+	"cmp"
+	"fmt"
+	"math"
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
+)
+
+// ActionCategoryID identifies one of the 8 canonical Actions Hub domain categories.
+type ActionCategoryID string
+
+const (
+	ActionCatCareer        ActionCategoryID = "career"
+	ActionCatEducation     ActionCategoryID = "education"
+	ActionCatWellness      ActionCategoryID = "wellness"
+	ActionCatPeople        ActionCategoryID = "people"
+	ActionCatHousingCredit ActionCategoryID = "housing_credit"
+	ActionCatBusinessMoney ActionCategoryID = "business_money"
+	ActionCatWorldCivic    ActionCategoryID = "world_civic"
+	ActionCatSystem        ActionCategoryID = "system"
+)
+
+// ActionKind distinguishes simulation commands evaluated via Engine.Preview() from UI intents.
+type ActionKind string
+
+const (
+	ActionKindCommand ActionKind = "command"
+	ActionKindIntent  ActionKind = "intent"
+)
+
+// ActionHubContext supplies client selection cursors and active queue status without importing TUI packages.
+type ActionHubContext struct {
+	SelectedCareerDefID   string
+	SelectedBusinessID    kernel.EntityID
+	SelectedSectorID      string
+	SelectedMarketID      kernel.EntityID
+	SelectedBondCountryID kernel.EntityID
+	SelectedContactID     kernel.EntityID
+	SelectedCityID        kernel.EntityID
+	SelectedItemDefID     string
+	SelectedPropertyID    kernel.EntityID
+	IsSandbox             bool
+	QueuedCommandTypes    map[string]int
+}
+
+// ActionSpec defines one registered Actions Hub entry emitted by an ActionProvider.
+type ActionSpec struct {
+	ID              string
+	Category        ActionCategoryID
+	Order           int
+	Kind            ActionKind
+	Title           string
+	Subtitle        string
+	Keywords        string
+	Shortcut        string
+	Command         *kernel.CommandEnvelope
+	IntentID        string
+	SandboxOnly     bool
+	MinAge          int
+	OverrideBlocked *ActionBlockedError
+}
+
+// ActionProvider emits domain action specs for QueryActionsHub.
+type ActionProvider func(e *Engine, lang string, ctx ActionHubContext) []ActionSpec
+
+type registeredActionProvider struct {
+	id       string
+	order    int
+	provider ActionProvider
+}
+
+// ActionRowView is a fully evaluated, localized row ready for rendering in the Actions Hub.
+type ActionRowView struct {
+	ID             string
+	Category       ActionCategoryID
+	Kind           ActionKind
+	Title          string
+	Subtitle       string
+	Keywords       string
+	Shortcut       string
+	Status         wire.ActionAvailabilityStatus
+	BadgeText      string
+	BlockReason    string
+	CostText       string
+	DurationMonths int
+	Command        *kernel.CommandEnvelope
+	IntentID       string
+}
+
+// ActionCategoryView represents one Actions Hub category with its evaluated action rows.
+type ActionCategoryView struct {
+	ID           ActionCategoryID
+	Index        int // 1..8
+	Title        string
+	CompactTitle string
+	ReadyCount   int
+	Actions      []ActionRowView
+}
+
+// ActionsHubView is the complete read-only projection of all 8 categories and evaluated actions.
+type ActionsHubView struct {
+	Categories []ActionCategoryView
+}
+
+type actionCatMeta struct {
+	id        ActionCategoryID
+	titleEN   string
+	titleRU   string
+	compactEN string
+	compactRU string
+}
+
+var canonicalActionCategories = []actionCatMeta{
+	{ActionCatCareer, "Career & Hustles", "Карьера и работа", "Career", "Карьера"},
+	{ActionCatEducation, "Education & Skills", "Учёба и навыки", "Edu", "Учёба"},
+	{ActionCatWellness, "Wellness & Life", "Здоровье и быт", "Well", "Быт"},
+	{ActionCatPeople, "People & Family", "Люди и семья", "People", "Люди"},
+	{ActionCatHousingCredit, "Housing, Credit & Shop", "Жильё, кредиты и магазин", "Housing", "Жильё"},
+	{ActionCatBusinessMoney, "Business & Money", "Бизнес и деньги", "Biz", "Бизнес"},
+	{ActionCatWorldCivic, "World & Civic", "Мир и право", "World", "Мир"},
+	{ActionCatSystem, "System & Tools", "Система", "System", "Система"},
+}
+
+// RegisterActionProvider registers (or replaces by id) an Actions Hub provider in deterministic order.
+func (e *Engine) RegisterActionProvider(id string, p ActionProvider) {
+	if e == nil || id == "" || p == nil {
+		return
+	}
+	for i := range e.actionProviders {
+		if e.actionProviders[i].id == id {
+			e.actionProviders[i].provider = p
+			return
+		}
+	}
+	e.actionProviders = append(e.actionProviders, registeredActionProvider{
+		id:       id,
+		order:    len(e.actionProviders),
+		provider: p,
+	})
+}
+
+// QueryActionsHub evaluates all registered ActionProviders strictly read-only via Engine.Preview() (zero RNG touch).
+func (e *Engine) QueryActionsHub(lang string, ctx ActionHubContext) ActionsHubView {
+	if lang != "ru" {
+		lang = "en"
+	}
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+
+	var actorAge int
+	var isSandbox bool
+	if e != nil && e.State != nil {
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+				actorAge = pc.AgeYears
+				isSandbox = pc.Mode == modern.LaunchModeCustomBirth
+			}
+		}
+	}
+	if ctx.IsSandbox {
+		isSandbox = true
+	}
+
+	cats := make([]ActionCategoryView, len(canonicalActionCategories))
+	catIdx := make(map[ActionCategoryID]int, len(canonicalActionCategories))
+	for i, cm := range canonicalActionCategories {
+		catIdx[cm.id] = i
+		cats[i] = ActionCategoryView{
+			ID:           cm.id,
+			Index:        i + 1,
+			Title:        pick(cm.titleEN, cm.titleRU),
+			CompactTitle: pick(cm.compactEN, cm.compactRU),
+		}
+	}
+
+	var allSpecs []ActionSpec
+	for _, rp := range e.actionProviders {
+		allSpecs = append(allSpecs, rp.provider(e, lang, ctx)...)
+	}
+
+	byCat := make([][]ActionSpec, len(cats))
+	for _, sp := range allSpecs {
+		idx, ok := catIdx[sp.Category]
+		if !ok {
+			continue
+		}
+		byCat[idx] = append(byCat[idx], sp)
+	}
+
+	for i := range byCat {
+		slices.SortFunc(byCat[i], func(a, b ActionSpec) int {
+			if n := cmp.Compare(a.Order, b.Order); n != 0 {
+				return n
+			}
+			return cmp.Compare(a.ID, b.ID)
+		})
+		rows := make([]ActionRowView, 0, len(byCat[i]))
+		for _, sp := range byCat[i] {
+			row := e.evaluateActionSpec(lang, sp, ctx, actorAge, isSandbox)
+			if row.Status == wire.ActionStatusReady {
+				cats[i].ReadyCount++
+			}
+			rows = append(rows, row)
+		}
+		cats[i].Actions = rows
+	}
+	return ActionsHubView{Categories: cats}
+}
+
+func (e *Engine) evaluateActionSpec(lang string, sp ActionSpec, ctx ActionHubContext, actorAge int, isSandbox bool) ActionRowView {
+	ru := lang == "ru"
+	row := ActionRowView{
+		ID:       sp.ID,
+		Category: sp.Category,
+		Kind:     sp.Kind,
+		Title:    sp.Title,
+		Subtitle: sp.Subtitle,
+		Keywords: sp.Keywords,
+		Shortcut: sp.Shortcut,
+		Command:  sp.Command,
+		IntentID: sp.IntentID,
+	}
+
+	if sp.OverrideBlocked != nil {
+		st, badge, cost := e.formatActionBlockedMeta(lang, sp.OverrideBlocked)
+		row.Status = st
+		row.BadgeText = badge
+		row.CostText = cost
+		row.BlockReason = e.FormatCommandError(lang, sp.OverrideBlocked)
+		return row
+	}
+
+	if sp.Kind == ActionKindCommand && sp.Command != nil {
+		if rem, queued := ctx.QueuedCommandTypes[sp.Command.Type]; queued && rem > 0 {
+			row.Status = wire.ActionStatusInProgress
+			if ru {
+				row.BadgeText = fmt.Sprintf("[В очереди %dм]", rem)
+				row.BlockReason = fmt.Sprintf("Действие уже запланировано (осталось %d мес.).", rem)
+			} else {
+				row.BadgeText = fmt.Sprintf("[Queued %dm]", rem)
+				row.BlockReason = fmt.Sprintf("Action is already queued (%d months remaining).", rem)
+			}
+			row.DurationMonths = rem
+			return row
+		}
+		prev := e.Preview(lang, *sp.Command)
+		row.Status = prev.Status
+		row.BadgeText = prev.BadgeText
+		row.CostText = prev.CostText
+		row.DurationMonths = prev.DurationMonths
+		if !prev.Valid {
+			row.BlockReason = prev.ErrorText
+		}
+		return row
+	}
+
+	// Intent-kind gating (Sandbox-only / Age-locked / Ready).
+	if sp.SandboxOnly && !isSandbox {
+		st, badge, _ := e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusSandboxOnly})
+		row.Status = st
+		row.BadgeText = badge
+		if ru {
+			row.BlockReason = "Доступно только в режиме Песочницы."
+		} else {
+			row.BlockReason = "Available in Sandbox mode only."
+		}
+		return row
+	}
+	if sp.MinAge > 0 && actorAge < sp.MinAge {
+		blk := &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: sp.MinAge, Detail: fmt.Sprintf("available from age %d", sp.MinAge)}
+		st, badge, _ := e.formatActionBlockedMeta(lang, blk)
+		row.Status = st
+		row.BadgeText = badge
+		if ru {
+			row.BlockReason = fmt.Sprintf("Доступно с %d лет.", sp.MinAge)
+		} else {
+			row.BlockReason = fmt.Sprintf("Available from age %d.", sp.MinAge)
+		}
+		return row
+	}
+	row.Status = wire.ActionStatusReady
+	if ru {
+		row.BadgeText = "[Готово]"
+	} else {
+		row.BadgeText = "[Ready]"
+	}
+	return row
+}
+
+func (e *Engine) registerModernActionProviders() {
+	e.RegisterActionProvider("modern:career", provideCareerActions)
+	e.RegisterActionProvider("modern:education", provideEducationActions)
+	e.RegisterActionProvider("modern:wellness", provideWellnessActions)
+	e.RegisterActionProvider("modern:people", providePeopleActions)
+	e.RegisterActionProvider("modern:housing_credit", provideHousingCreditActions)
+	e.RegisterActionProvider("modern:business_money", provideBusinessMoneyActions)
+	e.RegisterActionProvider("modern:world_civic", provideWorldCivicActions)
+	e.RegisterActionProvider("modern:system", provideSystemActions)
+}
+
+func hubCmd(cmdType string, payload any) *kernel.CommandEnvelope {
+	var raw []byte
+	if payload != nil {
+		raw, _ = MarshalPayload(payload)
+	}
+	return &kernel.CommandEnvelope{Type: cmdType, Payload: raw}
+}
+
+func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	ch := e.QueryCharacter(lang)
+
+	var specs []ActionSpec
+
+	// 1. Open dedicated Job Search Modal.
+	jobSub := pick("Browse & filter open vacancies", "Поиск и фильтры открытых вакансий")
+	if len(ch.Careers) > 0 {
+		jobSub = pick(fmt.Sprintf("%d open roles in %s", len(ch.Careers), ch.ResidenceCityName), fmt.Sprintf("Открыто вакансий: %d (%s)", len(ch.Careers), ch.ResidenceCityName))
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:open_job_search",
+		Category: ActionCatCareer,
+		Order:    10,
+		Kind:     ActionKindIntent,
+		Title:    pick("Browse Open Jobs / Job Hunt", "Поиск работы и вакансии"),
+		Subtitle: jobSub,
+		Keywords: "jobs career vacancies apply interview работа вакансии поиск резюме",
+		Shortcut: "[H/B]",
+		IntentID: "open_job_search",
+		MinAge:   18,
+	})
+
+	// 2. Apply Selected / Top Role.
+	targetCareerID := ctx.SelectedCareerDefID
+	targetCareerName := ""
+	if targetCareerID != "" {
+		for _, c := range ch.Careers {
+			if c.DefID == targetCareerID {
+				targetCareerName = c.Name
+				break
+			}
+		}
+	}
+	if targetCareerID == "" && len(ch.Careers) > 0 {
+		targetCareerID = ch.Careers[0].DefID
+		targetCareerName = ch.Careers[0].Name
+	}
+	applySpec := ActionSpec{
+		ID:       "career:apply_role",
+		Category: ActionCatCareer,
+		Order:    20,
+		Kind:     ActionKindCommand,
+		Title:    pick("Apply for Role (3-Stage Interview)", "Податься на вакансию (интервью)"),
+		Subtitle: targetCareerName,
+		Keywords: "apply job interview role salary вакансия собеседование работа",
+	}
+	if targetCareerID != "" {
+		applySpec.Command = hubCmd(CmdApplyJob, ApplyJobPayload{CareerDefID: targetCareerID})
+	} else {
+		applySpec.Subtitle = pick("Run Job Hunt first to discover vacancies", "Сначала запустите поиск вакансий")
+		applySpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Vacancy",
+			PrereqTextRU: "Вакансия",
+			Detail:       "open job search first to discover available roles",
+		}
+	}
+	specs = append(specs, applySpec)
+
+	// 3. Toggle Job Search Mode (3-state).
+	searchSub := pick("Mode: Off", "Режим: Выкл.")
+	switch {
+	case ch.JobSearchActive:
+		searchSub = pick("Mode: Active", "Режим: Активный")
+	case ch.NotSeekingJob:
+		searchSub = pick("Mode: Not Looking", "Режим: Не ищу")
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:toggle_job_search",
+		Category: ActionCatCareer,
+		Order:    30,
+		Kind:     ActionKindCommand,
+		Title:    pick("Cycle Job Search Mode (Active/Off/Not Looking)", "Сменить статус поиска работы"),
+		Subtitle: searchSub,
+		Keywords: "toggle job search mode hunt поиск работы статус",
+		Shortcut: "[H]",
+		Command:  hubCmd(CmdToggleJobSearch, ToggleJobSearchPayload{}),
+	})
+
+	// 4. Job Hunt Campaign.
+	specs = append(specs, ActionSpec{
+		ID:       "career:job_hunt_campaign",
+		Category: ActionCatCareer,
+		Order:    40,
+		Kind:     ActionKindCommand,
+		Title:    pick("Launch Job Hunt Campaign (3m)", "Запустить кампанию поиска работы (3м)"),
+		Subtitle: pick("Boosts interviews & headhunter offers", "Ускоряет интервью и офферы от рекрутеров"),
+		Keywords: "campaign job hunt headhunter кампания поиск работы",
+		Command:  hubCmd(CmdRunCampaign, RunCampaignPayload{Kind: "job_hunt"}),
+	})
+
+	// 5. Voluntary Resign (v0.8.2).
+	resignSub := pick("Not currently employed", "Нет текущей работы")
+	if ch.Employed {
+		resignSub = fmt.Sprintf("%s · %s", ch.RoleName, ch.EmployerName)
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:resign",
+		Category: ActionCatCareer,
+		Order:    50,
+		Kind:     ActionKindCommand,
+		Title:    pick("Resign from Current Job", "Уволиться с текущей работы"),
+		Subtitle: resignSub,
+		Keywords: "resign quit job leave уволиться работа",
+		Shortcut: "[R]",
+		Command:  hubCmd(CmdResignJob, nil),
+	})
+
+	// 6. Voluntary Retirement (55+).
+	specs = append(specs, ActionSpec{
+		ID:       "career:retire",
+		Category: ActionCatCareer,
+		Order:    60,
+		Kind:     ActionKindCommand,
+		Title:    pick("Voluntary Retirement (Age 55+)", "Выйти на пенсию (с 55 лет)"),
+		Subtitle: pick("Unlocks final Life Dossier & succession", "Открывает итоги жизни и передачу династии"),
+		Keywords: "retire retirement pension пенсия уход",
+		Command:  hubCmd(CmdRetire, nil),
+	})
+
+	return specs
+}
+
+func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	ch := e.QueryCharacter(lang)
+
+	var specs []ActionSpec
+
+	// 1. University & 18 Faculties Modal.
+	uniSub := pick("6 degree tiers · 18 faculties · student loans", "6 ступеней · 18 факультетов · гранты и кредиты")
+	if ch.EnrolledDegree != "" && ch.DegreeMonthsLeft > 0 {
+		uniSub = pick(fmt.Sprintf("Enrolled: %s (%dm left)", ch.EnrolledDegreeText, ch.DegreeMonthsLeft),
+			fmt.Sprintf("Обучение: %s (осталось %dм)", ch.EnrolledDegreeText, ch.DegreeMonthsLeft))
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "education:open_university",
+		Category: ActionCatEducation,
+		Order:    10,
+		Kind:     ActionKindIntent,
+		Title:    pick("University & 18 Faculties Enrollment", "Поступление в вуз и 18 факультетов"),
+		Subtitle: uniSub,
+		Keywords: "university degree college faculty bachelors masters mba phd вуз диплом факультет учёба",
+		Shortcut: "[U]",
+		IntentID: "open_education_modal",
+		MinAge:   17,
+	})
+
+	// 2. Night School.
+	specs = append(specs, ActionSpec{
+		ID:       "education:night_school",
+		Category: ActionCatEducation,
+		Order:    20,
+		Kind:     ActionKindCommand,
+		Title:    pick("Enroll in Night School", "Записаться в вечернюю школу"),
+		Subtitle: pick("Build core literacy & secondary readiness", "Повысить базовое образование без отрыва"),
+		Keywords: "night school education study вечерняя школа учёба",
+		Command:  hubCmd(CmdEnrollEducation, EnrollEducationPayload{Kind: "night_school"}),
+	})
+
+	// 3. Secondary Focus Track (Ages 12-17).
+	nextTrack := modern.TrackSTEM
+	switch ch.SecondaryTrackText {
+	case e.RenderTextRef(lang, kernel.NewTextRef("modern.track.stem", nil)):
+		nextTrack = modern.TrackHumanities
+	case e.RenderTextRef(lang, kernel.NewTextRef("modern.track.humanities", nil)):
+		nextTrack = modern.TrackTrades
+	}
+	trackName := e.RenderTextRef(lang, kernel.NewTextRef("modern.track."+nextTrack, nil))
+	specs = append(specs, ActionSpec{
+		ID:       "education:secondary_track",
+		Category: ActionCatEducation,
+		Order:    30,
+		Kind:     ActionKindCommand,
+		Title:    pick("Choose Secondary Track ("+trackName+")", "Выбрать школьный профиль ("+trackName+")"),
+		Subtitle: pick("Ages 12-17 · boosts matching faculties", "12-17 лет · бонус к поступлению на профиль"),
+		Keywords: "secondary high school track stem humanities trades профиль школа",
+		Command:  hubCmd(CmdEnrollEducation, EnrollEducationPayload{Kind: "secondary_track", Track: nextTrack}),
+	})
+
+	// 4. Publish Academic Paper (v0.9.0).
+	specs = append(specs, ActionSpec{
+		ID:       "education:publish_paper",
+		Category: ActionCatEducation,
+		Order:    40,
+		Kind:     ActionKindCommand,
+		Title:    pick("Publish Academic Paper", "Опубликовать научную статью"),
+		Subtitle: pick(fmt.Sprintf("%d published · +Reputation & PhD/patent track", ch.PublicationsCount), fmt.Sprintf("Публикаций: %d · +репутация и путь к патентам", ch.PublicationsCount)),
+		Keywords: "publish paper research science academic journal статья публикация наука",
+		Command:  hubCmd(CmdPublishPaper, PublishPaperPayload{}),
+	})
+
+	// 5. File Patent (v0.9.0).
+	specs = append(specs, ActionSpec{
+		ID:       "education:file_patent",
+		Category: ActionCatEducation,
+		Order:    50,
+		Kind:     ActionKindCommand,
+		Title:    pick("File Innovation Patent (IP Royalties)", "Подать заявку на патент (роялти)"),
+		Subtitle: pick(fmt.Sprintf("%d granted · 5-10y passive IP royalties", ch.PatentsCount), fmt.Sprintf("Патентов: %d · пассивные роялти на 5-10 лет", ch.PatentsCount)),
+		Keywords: "patent ip royalty innovation science stem патент роялти изобретение",
+		Command:  hubCmd(CmdFilePatent, FilePatentPayload{}),
+	})
+
+	// 6. Licenses & Exams Shop Focus.
+	specs = append(specs, ActionSpec{
+		ID:       "education:open_licenses",
+		Category: ActionCatEducation,
+		Order:    60,
+		Kind:     ActionKindIntent,
+		Title:    pick("Licenses, Bar/Medical Exams & Credentials", "Лицензии, экзамены и сертификаты"),
+		Subtitle: pick("Opens [5] Items & Shop catalog", "Открывает каталог лицензий в [5] Вещи"),
+		Keywords: "license exam bar medical cpa pilot credential лицензия экзамен сертификат",
+		IntentID: "open_items_licenses",
+	})
+
+	return specs
+}
+
+func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	hud := e.QueryHUD(lang, "")
+	ch := e.QueryCharacter(lang)
+
+	nextTier := modern.LifestyleComfortable
+	switch ch.LifestyleTier {
+	case modern.LifestyleFrugal:
+		nextTier = modern.LifestyleModest
+	case modern.LifestyleModest:
+		nextTier = modern.LifestyleComfortable
+	case modern.LifestyleComfortable:
+		nextTier = modern.LifestyleLuxury
+	case modern.LifestyleLuxury:
+		nextTier = modern.LifestyleFrugal
+	}
+	nextTierName := e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+nextTier, nil))
+
+	return []ActionSpec{
+		{
+			ID:       "wellness:cycle_focus",
+			Category: ActionCatWellness,
+			Order:    10,
+			Kind:     ActionKindIntent,
+			Title:    pick("Cycle Life Focus", "Сменить жизненный фокус"),
+			Subtitle: pick("Current: "+hud.FocusText, "Текущий: "+hud.FocusText),
+			Keywords: "focus grind upskill network recover lifestyle фокус отдых карьера",
+			Shortcut: "[F]",
+			IntentID: "cycle_focus",
+		},
+		{
+			ID:       "wellness:set_lifestyle",
+			Category: ActionCatWellness,
+			Order:    20,
+			Kind:     ActionKindCommand,
+			Title:    pick("Switch Lifestyle Tier -> "+nextTierName, "Сменить уровень жизни -> "+nextTierName),
+			Subtitle: pick("Current: "+ch.LifestyleText, "Текущий: "+ch.LifestyleText),
+			Keywords: "lifestyle modest comfortable affluent spending уровень жизни быт",
+			Shortcut: "[S]",
+			Command:  hubCmd(CmdSetLifestyle, SetLifestylePayload{Tier: nextTier}),
+		},
+		{
+			ID:       "wellness:biotech_therapy",
+			Category: ActionCatWellness,
+			Order:    30,
+			Kind:     ActionKindCommand,
+			Title:    pick("Biotech Longevity Therapy (+4y Lifespan)", "Биотех-терапия долголетия (+4 г. жизни)"),
+			Subtitle: pick(fmt.Sprintf("Current bonus: +%.0fy · +8 Health", ch.BioAgeOffsetYears), fmt.Sprintf("Текущий бонус: +%.0f г. · +8 здоровья", ch.BioAgeOffsetYears)),
+			Keywords: "biotech longevity health therapy lifespan биотех долголетие здоровье терапия",
+			Command:  hubCmd(CmdBiotechTherapy, nil),
+		},
+	}
+}
+
+func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	soc := e.QuerySocial(lang)
+
+	var targetID kernel.EntityID
+	targetName := ""
+	var spouseID kernel.EntityID
+	spouseName := ""
+	var minorChildID kernel.EntityID
+	minorChildName := ""
+	minorChildPlan := modern.ChildSchoolPublic
+	var heirID kernel.EntityID
+	heirName := ""
+
+	allLiving := make([]SocialContactRow, 0, len(soc.Contacts)+len(soc.Peers))
+	allLiving = append(allLiving, soc.Contacts...)
+	allLiving = append(allLiving, soc.Peers...)
+	for _, c := range allLiving {
+		if !c.Alive {
+			continue
+		}
+		if ctx.SelectedContactID != 0 && c.PersonID == ctx.SelectedContactID {
+			targetID = c.PersonID
+			targetName = c.Name
+		}
+		if c.Relation == kernel.RelSpouse && spouseID == 0 {
+			spouseID = c.PersonID
+			spouseName = c.Name
+		}
+		if c.Relation == kernel.RelChild && c.AgeYears < 18 && minorChildID == 0 {
+			minorChildID = c.PersonID
+			minorChildName = c.Name
+			minorChildPlan = c.ChildSchoolPlan
+		}
+		if c.AgeYears >= 18 && heirID == 0 {
+			heirID = c.PersonID
+			heirName = c.Name
+		}
+	}
+	if targetID == 0 && len(allLiving) > 0 {
+		targetID = allLiving[0].PersonID
+		targetName = allLiving[0].Name
+	}
+
+	var specs []ActionSpec
+
+	// 1. Spend Time [G]
+	spendSpec := ActionSpec{
+		ID:       "people:spend_time",
+		Category: ActionCatPeople,
+		Order:    10,
+		Kind:     ActionKindCommand,
+		Title:    pick("Spend Time Together (+Trust, -Stress)", "Провести время вместе (+Доверие, -Стресс)"),
+		Subtitle: targetName,
+		Keywords: "spend time deepen bond family friend trust провести время семья друг",
+		Shortcut: "[G]",
+	}
+	if targetID != 0 {
+		spendSpec.Command = hubCmd(CmdSocialAction, SocialActionPayload{TargetID: targetID, Kind: "deepen_bond"})
+	} else {
+		spendSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Contact", PrereqTextRU: "Контакт", Detail: "no living social contact available"}
+	}
+	specs = append(specs, spendSpec)
+
+	// 2. Send Gift [V]
+	giftTitle := pick("Send Gift / Financial Support", "Подарить подарок / поддержать")
+	if soc.GiftCostText != "" {
+		giftTitle = fmt.Sprintf("%s (%s)", giftTitle, soc.GiftCostText)
+	}
+	giftSpec := ActionSpec{
+		ID:       "people:send_gift",
+		Category: ActionCatPeople,
+		Order:    20,
+		Kind:     ActionKindCommand,
+		Title:    giftTitle,
+		Subtitle: targetName,
+		Keywords: "gift support money trust family friend подарок поддержка деньги",
+		Shortcut: "[V]",
+	}
+	if targetID != 0 {
+		giftSpec.Command = hubCmd(CmdSocialAction, SocialActionPayload{TargetID: targetID, Kind: "gift_support"})
+	} else {
+		giftSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Contact", PrereqTextRU: "Контакт", Detail: "no living social contact available"}
+	}
+	specs = append(specs, giftSpec)
+
+	// 3. Mentor / Warm Intro
+	introSpec := ActionSpec{
+		ID:       "people:mentor_intro",
+		Category: ActionCatPeople,
+		Order:    30,
+		Kind:     ActionKindCommand,
+		Title:    pick("Make Warm Intro (+Trust, +Reputation)", "Сделать знакомство (+Доверие, +Репутация)"),
+		Subtitle: targetName,
+		Keywords: "mentor intro network reputation знакомство нетворк репутация",
+	}
+	if targetID != 0 {
+		introSpec.Command = hubCmd(CmdSocialAction, SocialActionPayload{TargetID: targetID, Kind: "mentor_intro"})
+	} else {
+		introSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Contact", PrereqTextRU: "Контакт", Detail: "no living social contact available"}
+	}
+	specs = append(specs, introSpec)
+
+	// 4. Marry [M]
+	specs = append(specs, ActionSpec{
+		ID:       "people:marry",
+		Category: ActionCatPeople,
+		Order:    40,
+		Kind:     ActionKindCommand,
+		Title:    pick("Get Married (Find / Marry Partner)", "Вступить в брак"),
+		Subtitle: pick("Shared household & family milestones", "Создание семьи и совместный быт"),
+		Keywords: "marry marriage spouse partner wedding брак свадьба супруг",
+		Shortcut: "[M]",
+		Command:  hubCmd(CmdMarry, MarryPayload{TargetID: 0}),
+	})
+
+	// 5. Divorce
+	divSub := pick("50/50 liquid asset division", "Раздел ликвидных активов 50/50")
+	if spouseName != "" {
+		divSub = spouseName + " · " + divSub
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "people:divorce",
+		Category: ActionCatPeople,
+		Order:    50,
+		Kind:     ActionKindCommand,
+		Title:    pick("File for Divorce", "Подать на развод"),
+		Subtitle: divSub,
+		Keywords: "divorce split spouse развод брак",
+		Command:  hubCmd(CmdDivorce, DivorcePayload{SpouseID: spouseID}),
+	})
+
+	// 6. Have Child [H]
+	specs = append(specs, ActionSpec{
+		ID:       "people:have_child",
+		Category: ActionCatPeople,
+		Order:    60,
+		Kind:     ActionKindCommand,
+		Title:    pick("Have a Child (Requires Spouse)", "Завести ребёнка (нужен брак)"),
+		Subtitle: pick("Ages 18-58 · dynastic heir & childcare", "18-58 лет · наследник и воспитание"),
+		Keywords: "child baby family parent heir ребёнок семья дети",
+		Shortcut: "[H]",
+		Command:  hubCmd(CmdHaveChild, HaveChildPayload{}),
+	})
+
+	// 7. Child Schooling Plan
+	nextPlan := modern.ChildSchoolTutored
+	switch minorChildPlan {
+	case modern.ChildSchoolTutored:
+		nextPlan = modern.ChildSchoolPrivate
+	case modern.ChildSchoolPrivate:
+		nextPlan = modern.ChildSchoolPublic
+	}
+	nextPlanText := e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+nextPlan, nil))
+	childSpec := ActionSpec{
+		ID:       "people:child_school",
+		Category: ActionCatPeople,
+		Order:    70,
+		Kind:     ActionKindCommand,
+		Title:    pick("Set Child Schooling -> "+nextPlanText, "Школа ребёнка -> "+nextPlanText),
+		Subtitle: minorChildName,
+		Keywords: "child school private tutored education ребёнок школа обучение",
+	}
+	if minorChildID != 0 {
+		childSpec.Command = hubCmd(CmdSetChildSchool, SetChildSchoolPayload{ChildID: minorChildID, Plan: nextPlan})
+	} else {
+		childSpec.Subtitle = pick("Requires a minor child (< 18)", "Требуется несовершеннолетний ребёнок (< 18)")
+		childSpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Minor child",
+			PrereqTextRU: "Ребёнок",
+			Detail:       "requires a minor child (< 18)",
+		}
+	}
+	specs = append(specs, childSpec)
+
+	// 8. Pass to Heir (55+)
+	heirSpec := ActionSpec{
+		ID:       "people:pass_to_heir",
+		Category: ActionCatPeople,
+		Order:    80,
+		Kind:     ActionKindCommand,
+		Title:    pick("Pass Dynasty to Heir (Age 55+)", "Передать династию наследнику (55+)"),
+		Subtitle: heirName,
+		Keywords: "pass heir succession legacy dynasty inheritance наследник династия",
+		Command:  hubCmd(CmdPassToHeir, PassToHeirPayload{HeirID: heirID}),
+	}
+	specs = append(specs, heirSpec)
+
+	return specs
+}
+
+func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	items := e.QueryItems(lang)
+	quote := items.HomeQuote
+
+	var specs []ActionSpec
+
+	// 1. On-Demand Buy Home with Mortgage (20% down).
+	mortSpec := ActionSpec{
+		ID:       "housing:buy_home_mortgage",
+		Category: ActionCatHousingCredit,
+		Order:    10,
+		Kind:     ActionKindCommand,
+		Title:    pick("Buy Home with Mortgage (20% Down)", "Купить жильё в ипотеку (взнос 20%)"),
+		Keywords: "buy home house apartment mortgage property real estate купить жильё квартира дом ипотека недвижимость",
+	}
+	if quote != nil && len(quote.Presets) > 0 {
+		p0 := quote.Presets[0]
+		mortSpec.Subtitle = fmt.Sprintf("%s · %s (%s · %s %s)",
+			quote.CityName, quote.PurchasePriceText, quote.FloorAreaText,
+			pick("down", "взнос"), p0.DownPaymentText)
+		mortSpec.Command = hubCmd(CmdTakeMortgage, TakeMortgagePayload{
+			CityID:        quote.CityID,
+			PurchasePrice: quote.PurchasePriceLocal,
+			DownPayment:   p0.DownPaymentLocal,
+			IsPrimary:     quote.DefaultIsPrimary,
+		})
+	} else {
+		mortSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "no residential market quote available"}
+	}
+	specs = append(specs, mortSpec)
+
+	// 2. Configure Home Mortgage Modal (20%/30%/50%, Primary/Rental).
+	cfgSub := pick("Compare 20% / 30% / 50% down & Primary vs Rental", "Выбор взноса 20% / 30% / 50% и типа владения")
+	if quote != nil {
+		cfgSub = fmt.Sprintf("%s · %s · %.1f%% APR", quote.CityName, quote.PurchasePriceText, quote.AnnualRate*100)
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "housing:open_mortgage_picker",
+		Category: ActionCatHousingCredit,
+		Order:    20,
+		Kind:     ActionKindIntent,
+		Title:    pick("Configure Home Mortgage (20%/30%/50%)", "Калькулятор ипотеки (20%/30%/50%)"),
+		Subtitle: cfgSub,
+		Keywords: "mortgage calculator home buy rental primary ипотека жильё квартира калькулятор",
+		Shortcut: "[M]",
+		IntentID: "open_mortgage_modal",
+		MinAge:   18,
+	})
+
+	// 3. Toggle Property Primary/Rental.
+	var propRow *PropertyRow
+	for i := range items.OwnedProperties {
+		if ctx.SelectedPropertyID != 0 && items.OwnedProperties[i].EntityID == ctx.SelectedPropertyID {
+			propRow = &items.OwnedProperties[i]
+			break
+		}
+	}
+	if propRow == nil && len(items.OwnedProperties) > 0 {
+		propRow = &items.OwnedProperties[0]
+	}
+	togglePropSpec := ActionSpec{
+		ID:       "housing:toggle_property",
+		Category: ActionCatHousingCredit,
+		Order:    30,
+		Kind:     ActionKindCommand,
+		Title:    pick("Switch Property Primary / Rental", "Переключить статус жилья (Основное / Аренда)"),
+		Keywords: "property rental primary home lease недвижимость аренда жильё",
+		Shortcut: "[R]",
+	}
+	if propRow != nil {
+		togglePropSpec.Subtitle = fmt.Sprintf("%s · %s", propRow.Name, propRow.ValueText)
+		togglePropSpec.Command = hubCmd(CmdTogglePropertyRental, TogglePropertyRentalPayload{
+			PropertyID:      propRow.EntityID,
+			IsPrimary:       !propRow.IsPrimary,
+			ManagedByAgency: propRow.IsPrimary,
+		})
+	} else {
+		togglePropSpec.Subtitle = pick("Own a property first", "Сначала приобретите недвижимость")
+		togglePropSpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Property",
+			PrereqTextRU: "Жильё",
+			Detail:       "no owned property to toggle",
+		}
+	}
+	specs = append(specs, togglePropSpec)
+
+	// 4. Open Items & Shop [5].
+	specs = append(specs, ActionSpec{
+		ID:       "housing:open_shop",
+		Category: ActionCatHousingCredit,
+		Order:    40,
+		Kind:     ActionKindIntent,
+		Title:    pick("Open Items, Shop & Real Estate", "Открыть магазин, вещи и недвижимость"),
+		Subtitle: pick(fmt.Sprintf("%d catalog items · %d properties", len(items.Catalog), len(items.OwnedProperties)),
+			fmt.Sprintf("Товаров: %d · объектов жилья: %d", len(items.Catalog), len(items.OwnedProperties))),
+		Keywords: "shop store items gear buy real estate магазин вещи покупки недвижимость",
+		Shortcut: "[5]",
+		IntentID: "open_items_shop",
+	})
+
+	// 5. Buy Selected Shop Item.
+	var selCat *CatalogItemRow
+	for i := range items.Catalog {
+		if ctx.SelectedItemDefID != "" && items.Catalog[i].DefID == ctx.SelectedItemDefID {
+			selCat = &items.Catalog[i]
+			break
+		}
+	}
+	if selCat == nil {
+		for i := range items.Catalog {
+			if !items.Catalog[i].AlreadyOwned && !items.Catalog[i].EligibilityBlocked {
+				selCat = &items.Catalog[i]
+				break
+			}
+		}
+	}
+	if selCat == nil && len(items.Catalog) > 0 {
+		selCat = &items.Catalog[0]
+	}
+	if selCat != nil {
+		specs = append(specs, ActionSpec{
+			ID:       "housing:buy_item",
+			Category: ActionCatHousingCredit,
+			Order:    50,
+			Kind:     ActionKindCommand,
+			Title:    pick("Buy Item: "+selCat.Name, "Купить: "+selCat.Name),
+			Subtitle: selCat.PriceText,
+			Keywords: "buy item gear laptop phone car купить товар вещь",
+			Command:  hubCmd(CmdBuyItem, BuyItemPayload{ItemDefID: selCat.DefID}),
+		})
+	}
+
+	// 6. Sell Owned Item.
+	var sellItem *OwnedItemRow
+	for i := range items.OwnedItems {
+		if e.Bundle != nil {
+			if def, ok := e.Bundle.Items[items.OwnedItems[i].DefID]; ok && def.Liquidity <= 0 {
+				continue
+			}
+		}
+		sellItem = &items.OwnedItems[i]
+		break
+	}
+	sellSpec := ActionSpec{
+		ID:       "housing:sell_item",
+		Category: ActionCatHousingCredit,
+		Order:    60,
+		Kind:     ActionKindCommand,
+		Title:    pick("Sell Owned Gear", "Продать имеющуюся вещь"),
+		Keywords: "sell item gear cash продать вещь предмет",
+	}
+	if sellItem != nil {
+		sellSpec.Title = pick("Sell Item: "+sellItem.Name, "Продать: "+sellItem.Name)
+		sellSpec.Subtitle = sellItem.PriceText
+		sellSpec.Command = hubCmd(CmdSellItem, SellItemPayload{ItemID: sellItem.EntityID})
+	} else {
+		sellSpec.Subtitle = pick("No resellable gear owned", "Нет вещей для продажи")
+		sellSpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Item",
+			PrereqTextRU: "Вещь",
+			Detail:       "no resellable owned gear",
+		}
+	}
+	specs = append(specs, sellSpec)
+
+	return specs
+}
+
+func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	ws := e.State
+	bizList := e.QueryBusinesses(lang)
+	mkts := e.QueryMarkets(lang, 0, 60)
+
+	sectorID := ctx.SelectedSectorID
+	if sectorID == "" {
+		sectorID = "tech"
+		if e.Bundle != nil {
+			if _, ok := e.Bundle.Sectors[sectorID]; !ok {
+				secs := e.Bundle.SectorList()
+				if len(secs) > 0 {
+					sectorID = secs[0].ID
+				}
+			}
+		}
+	}
+	secName := e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+sectorID, nil))
+	var minSeed kernel.Amount = 100_000
+	resCcy := kernel.ReserveCurrency
+	if _, _, city, cc, err := e.activeActorContext(ws); err == nil {
+		resCcy = cc.Currency
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		if s, errM := kernel.MulDiv(scaledWage, 2, 1); errM == nil && s > 0 {
+			minSeed = s
+		}
+	}
+
+	var selBiz *BusinessRow
+	for i := range bizList {
+		if ctx.SelectedBusinessID != 0 && bizList[i].BusinessID == ctx.SelectedBusinessID {
+			selBiz = &bizList[i]
+			break
+		}
+	}
+	if selBiz == nil && len(bizList) > 0 {
+		selBiz = &bizList[0]
+	}
+
+	var selEq *EquityRow
+	var ownedEq *EquityRow
+	for i := range mkts.Equities {
+		if ctx.SelectedMarketID != 0 && mkts.Equities[i].MarketID == ctx.SelectedMarketID {
+			selEq = &mkts.Equities[i]
+		}
+		if mkts.Equities[i].OwnedMillis > 0 && ownedEq == nil {
+			ownedEq = &mkts.Equities[i]
+		}
+	}
+	if selEq == nil && len(mkts.Equities) > 0 {
+		selEq = &mkts.Equities[0]
+	}
+
+	var selBond *BondRow
+	var ownedBond *BondRow
+	for i := range mkts.Bonds {
+		if ctx.SelectedBondCountryID != 0 && mkts.Bonds[i].CountryID == ctx.SelectedBondCountryID {
+			selBond = &mkts.Bonds[i]
+		}
+		if mkts.Bonds[i].OwnedPrincipal > 0 && ownedBond == nil {
+			ownedBond = &mkts.Bonds[i]
+		}
+	}
+	if selBond == nil && len(mkts.Bonds) > 0 {
+		selBond = &mkts.Bonds[0]
+	}
+
+	var specs []ActionSpec
+
+	// 1. Start Business (Self-Managed)
+	specs = append(specs, ActionSpec{
+		ID:       "biz:start_self",
+		Category: ActionCatBusinessMoney,
+		Order:    10,
+		Kind:     ActionKindCommand,
+		Title:    pick("Start Business ("+secName+" · Self-Run)", "Открыть бизнес ("+secName+" · Самому)"),
+		Subtitle: pick("Min seed ", "Мин. капитал ") + e.FormatDisplayMoney(minSeed, resCcy),
+		Keywords: "start business company startup venture открыть бизнес стартап компания",
+		Command:  hubCmd(CmdStartBusiness, StartBusinessPayload{SectorID: sectorID, SeedCapital: minSeed, HireManager: false}),
+	})
+
+	// 2. Start Business with Manager
+	specs = append(specs, ActionSpec{
+		ID:       "biz:start_gm",
+		Category: ActionCatBusinessMoney,
+		Order:    20,
+		Kind:     ActionKindCommand,
+		Title:    pick("Start Business ("+secName+" · With Manager)", "Открыть бизнес ("+secName+" · С директором)"),
+		Subtitle: pick("Zero personal bandwidth cost", "Не тратит личную нагрузку"),
+		Keywords: "start business manager delegated venture бизнес директор",
+		Command:  hubCmd(CmdStartBusiness, StartBusinessPayload{SectorID: sectorID, SeedCapital: minSeed, HireManager: true}),
+	})
+
+	// 3. Deep-Tech Patent Spinout (v0.9.0)
+	specs = append(specs, ActionSpec{
+		ID:       "biz:spinout_deep_tech",
+		Category: ActionCatBusinessMoney,
+		Order:    30,
+		Kind:     ActionKindCommand,
+		Title:    pick("Deep-Tech Patent Spinout (1.35x Prod)", "Deep-Tech спин-аут по патенту (1.35x)"),
+		Subtitle: pick("Commercialize granted patent (-35% seed)", "Коммерциализация патента (-35% капитала)"),
+		Keywords: "spinout deep tech patent startup venture спин-аут патент стартап",
+		Command:  hubCmd(CmdSpinoutDeepTech, SpinoutDeepTechPayload{}),
+	})
+
+	// 4. Venture Pitch Campaign
+	specs = append(specs, ActionSpec{
+		ID:       "biz:venture_pitch",
+		Category: ActionCatBusinessMoney,
+		Order:    40,
+		Kind:     ActionKindCommand,
+		Title:    pick("Launch Venture Pitch Campaign (3m)", "Запустить бизнес-кампанию (3м)"),
+		Subtitle: pick("Attracts cofounder & deal opportunities", "Привлекает сделки и партнёров"),
+		Keywords: "venture pitch campaign deals бизнес кампания сделки",
+		Command:  hubCmd(CmdRunCampaign, RunCampaignPayload{Kind: "venture_pitch"}),
+	})
+
+	// 5. Toggle Business GM
+	gmSpec := ActionSpec{
+		ID:       "biz:toggle_gm",
+		Category: ActionCatBusinessMoney,
+		Order:    50,
+		Kind:     ActionKindCommand,
+		Title:    pick("Hire / Release Business Manager", "Нанять / убрать директора бизнеса"),
+		Keywords: "manager gm delegate business директор менеджер бизнес",
+	}
+	if selBiz != nil {
+		gmSpec.Subtitle = selBiz.Name
+		gmSpec.Command = hubCmd(CmdSetBusinessLevers, SetBusinessLeversPayload{
+			BusinessID:     selBiz.BusinessID,
+			Headcount:      selBiz.Headcount,
+			PricingLever:   selBiz.PricingLever,
+			MarketingLever: selBiz.MarketingLever,
+			ReinvestLever:  selBiz.ReinvestLever,
+			HasGM:          !selBiz.HasGM,
+		})
+	} else {
+		gmSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, gmSpec)
+
+	// 6. Business Credit Line
+	debtSpec := ActionSpec{
+		ID:       "biz:take_debt",
+		Category: ActionCatBusinessMoney,
+		Order:    60,
+		Kind:     ActionKindCommand,
+		Title:    pick("Draw Business Credit Line", "Взять корпоративный кредит"),
+		Keywords: "business debt loan credit line бизнес кредит заём",
+	}
+	if selBiz != nil {
+		amt := selBiz.MonthlyRevenue * 2
+		if amt < 100_000 {
+			amt = 100_000
+		}
+		debtSpec.Subtitle = fmt.Sprintf("%s · %s", selBiz.Name, e.FormatDisplayMoney(amt, selBiz.Currency))
+		debtSpec.Command = hubCmd(CmdTakeBusinessDebt, TakeBusinessDebtPayload{BusinessID: selBiz.BusinessID, Amount: amt})
+	} else {
+		debtSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, debtSpec)
+
+	// 7. Exit / Sell Business
+	exitSpec := ActionSpec{
+		ID:       "biz:exit",
+		Category: ActionCatBusinessMoney,
+		Order:    70,
+		Kind:     ActionKindCommand,
+		Title:    pick("Sell / Exit Business", "Продать бизнес (выход)"),
+		Keywords: "exit sell business company продать бизнес выход",
+	}
+	if selBiz != nil {
+		exitSpec.Subtitle = selBiz.Name
+		exitSpec.Command = hubCmd(CmdExitBusiness, ExitBusinessPayload{BusinessID: selBiz.BusinessID})
+	} else {
+		exitSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, exitSpec)
+
+	// 8. Buy Equity Shares
+	if selEq != nil {
+		specs = append(specs, ActionSpec{
+			ID:       "biz:buy_equity",
+			Category: ActionCatBusinessMoney,
+			Order:    80,
+			Kind:     ActionKindCommand,
+			Title:    pick("Buy 1 Share: "+selEq.Name, "Купить 1 акцию: "+selEq.Name),
+			Subtitle: fmt.Sprintf("%s · %s", selEq.CountryISO3, e.FormatDisplayMoney(selEq.Price, selEq.Currency)),
+			Keywords: "buy stock equity shares invest market купить акции биржа инвестиции",
+			Command:  hubCmd(CmdBuyAsset, BuyAssetPayload{MarketID: selEq.MarketID, Qty: 1}),
+		})
+	}
+
+	// 9. Sell Equity Shares
+	sellEqSpec := ActionSpec{
+		ID:       "biz:sell_equity",
+		Category: ActionCatBusinessMoney,
+		Order:    90,
+		Kind:     ActionKindCommand,
+		Title:    pick("Sell 1 Share of Holdings", "Продать 1 акцию из портфеля"),
+		Keywords: "sell stock equity shares market продать акции биржа",
+	}
+	sellEqTarget := selEq
+	if sellEqTarget == nil || sellEqTarget.OwnedMillis <= 0 {
+		sellEqTarget = ownedEq
+	}
+	if sellEqTarget != nil && sellEqTarget.OwnedMillis > 0 {
+		sellMillis := int64(1000)
+		if sellEqTarget.OwnedMillis < sellMillis {
+			sellMillis = sellEqTarget.OwnedMillis
+		}
+		sellEqSpec.Title = pick("Sell Share: "+sellEqTarget.Name, "Продать акцию: "+sellEqTarget.Name)
+		sellEqSpec.Subtitle = fmt.Sprintf("%.2f %s", float64(sellEqTarget.OwnedMillis)/1000.0, pick("sh", "шт"))
+		sellEqSpec.Command = hubCmd(CmdSellAsset, SellAssetPayload{MarketID: sellEqTarget.MarketID, Millis: sellMillis})
+	} else {
+		sellEqSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Holding", PrereqTextRU: "Актив", Detail: "no holdings in market"}
+	}
+	specs = append(specs, sellEqSpec)
+
+	// 10. Buy Sovereign Bond
+	if selBond != nil {
+		bondAmt := kernel.Amount(500_000)
+		if fx, _ := e.LiveFXRatePerUSD(selBond.Currency); fx > 0 {
+			bondAmt = kernel.Amount(math.Round(500_000.0 * fx))
+		}
+		if bondAmt < 10_000 {
+			bondAmt = 10_000
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "biz:buy_bond",
+			Category: ActionCatBusinessMoney,
+			Order:    100,
+			Kind:     ActionKindCommand,
+			Title:    pick("Buy Sovereign Bond ("+selBond.CountryName+")", "Купить гособлигации ("+selBond.CountryName+")"),
+			Subtitle: fmt.Sprintf("%s @ %.1f%%", e.FormatDisplayMoney(bondAmt, selBond.Currency), selBond.PolicyRate*100),
+			Keywords: "buy sovereign bond treasury yield купить облигации доходность",
+			Command:  hubCmd(CmdBuyBond, BuyBondPayload{CountryID: selBond.CountryID, Principal: bondAmt}),
+		})
+	}
+
+	// 11. Sell Sovereign Bond
+	sellBondSpec := ActionSpec{
+		ID:       "biz:sell_bond",
+		Category: ActionCatBusinessMoney,
+		Order:    110,
+		Kind:     ActionKindCommand,
+		Title:    pick("Redeem / Sell Sovereign Bond", "Продать гособлигацию"),
+		Keywords: "sell redeem sovereign bond продать облигации",
+	}
+	if ownedBond != nil && ownedBond.BondEntityID != 0 {
+		sellBondSpec.Subtitle = fmt.Sprintf("%s · %s", ownedBond.CountryName, e.FormatDisplayMoney(ownedBond.OwnedPrincipal, ownedBond.Currency))
+		sellBondSpec.Command = hubCmd(CmdSellBond, SellBondPayload{BondID: ownedBond.BondEntityID})
+	} else {
+		sellBondSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Bond", PrereqTextRU: "Облигация", Detail: "no bond holding to sell"}
+	}
+	specs = append(specs, sellBondSpec)
+
+	// 12. Offshore Deposit
+	specs = append(specs, ActionSpec{
+		ID:       "biz:offshore_deposit",
+		Category: ActionCatBusinessMoney,
+		Order:    120,
+		Kind:     ActionKindCommand,
+		Title:    pick("Offshore Custody Deposit (CHE)", "Перевести в офшор (Швейцария)"),
+		Subtitle: pick("Min ", "Мин. ") + e.FormatDisplayMoney(minOffshoreTransferUSD, kernel.ReserveCurrency) + pick(" · raises compliance risk", " · повышает риск проверки"),
+		Keywords: "offshore deposit switzerland tax custody офшор перевод швейцария",
+		Command:  hubCmd(CmdOffshoreTransfer, OffshoreTransferPayload{Direction: OffshoreDeposit, AmountUSD: minOffshoreTransferUSD, Jurisdiction: "CHE"}),
+	})
+
+	// 13. Offshore Repatriate
+	specs = append(specs, ActionSpec{
+		ID:       "biz:offshore_repatriate",
+		Category: ActionCatBusinessMoney,
+		Order:    130,
+		Kind:     ActionKindCommand,
+		Title:    pick("Repatriate Offshore Funds", "Репатриировать средства из офшора"),
+		Subtitle: pick("Lowers compliance risk (-8%)", "Снижает риск проверки (-8%)"),
+		Keywords: "offshore repatriate return tax compliance офшор возврат репатриация",
+		Command:  hubCmd(CmdOffshoreTransfer, OffshoreTransferPayload{Direction: OffshoreRepatriate, AmountUSD: minOffshoreTransferUSD, Jurisdiction: "CHE"}),
+	})
+
+	return specs
+}
+
+func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	world := e.QueryWorld(lang)
+
+	var targetCity *CityRow
+	for i := range world.Cities {
+		if ctx.SelectedCityID != 0 && world.Cities[i].CityID == ctx.SelectedCityID {
+			targetCity = &world.Cities[i]
+			break
+		}
+	}
+	if targetCity == nil {
+		for i := range world.Cities {
+			if !world.Cities[i].IsCurrent {
+				targetCity = &world.Cities[i]
+				break
+			}
+		}
+	}
+
+	var specs []ActionSpec
+
+	// 1. Relocate to Selected / Next Active City
+	if targetCity != nil {
+		sub := targetCity.CountryISO3
+		if targetCity.DistanceText != "" {
+			sub += " · " + targetCity.DistanceText
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "world:relocate",
+			Category: ActionCatWorldCivic,
+			Order:    10,
+			Kind:     ActionKindCommand,
+			Title:    pick("Move to "+targetCity.Name, "Переехать в "+targetCity.Name),
+			Subtitle: sub,
+			Keywords: "relocate move city country migration переезд город страна",
+			Shortcut: "[R]",
+			Command:  hubCmd(CmdRelocate, RelocatePayload{TargetCityID: targetCity.CityID}),
+		})
+	}
+
+	// 2. Search 1,116 Global Cities [G]
+	specs = append(specs, ActionSpec{
+		ID:       "world:global_search",
+		Category: ActionCatWorldCivic,
+		Order:    20,
+		Kind:     ActionKindIntent,
+		Title:    pick("Search 1,116 World Cities & Move", "Поиск среди 1 116 городов мира"),
+		Subtitle: pick("Promote any nation on Earth to live simulation", "Переезд в любой город и страну мира"),
+		Keywords: "global search world cities map earth relocate мир города поиск карта",
+		Shortcut: "[G]",
+		IntentID: "open_global_search",
+	})
+
+	// 3. Lobby: Tax Relief
+	specs = append(specs, ActionSpec{
+		ID:       "world:lobby_tax_relief",
+		Category: ActionCatWorldCivic,
+		Order:    30,
+		Kind:     ActionKindCommand,
+		Title:    pick("Lobby Policy: Tax Relief", "Лоббировать: Снижение налогов"),
+		Subtitle: pick("Campaign for lower local tax rates", "Кампания за снижение налоговых ставок"),
+		Keywords: "lobby politics tax relief reform лобби политика налоги",
+		Command:  hubCmd(CmdLobbyPolicy, LobbyPolicyPayload{Target: LobbyTargetTaxRelief}),
+	})
+
+	// 4. Lobby: Ease Capital Controls
+	specs = append(specs, ActionSpec{
+		ID:       "world:lobby_ease_controls",
+		Category: ActionCatWorldCivic,
+		Order:    40,
+		Kind:     ActionKindCommand,
+		Title:    pick("Lobby Policy: Ease Capital Controls", "Лоббировать: Смягчение валютных ограничений"),
+		Subtitle: pick("Lower cross-border outflow levy", "Снижение сбора на вывод капитала"),
+		Keywords: "lobby capital controls currency politics лобби валютный контроль",
+		Command:  hubCmd(CmdLobbyPolicy, LobbyPolicyPayload{Target: LobbyTargetEaseControls}),
+	})
+
+	// 5. Lobby: Pro-Market Reform
+	specs = append(specs, ActionSpec{
+		ID:       "world:lobby_pro_market",
+		Category: ActionCatWorldCivic,
+		Order:    50,
+		Kind:     ActionKindCommand,
+		Title:    pick("Lobby Policy: Pro-Market Coalition Tilt", "Лоббировать: Рыночный курс выборов"),
+		Subtitle: pick("Influence upcoming national election", "Влияние на исход ближайших выборов"),
+		Keywords: "lobby election pro market coalition politics лобби выборы коалиция",
+		Command:  hubCmd(CmdLobbyPolicy, LobbyPolicyPayload{Target: LobbyTargetProMarketTilt}),
+	})
+
+	// 6. Legal Defense Tier 1
+	specs = append(specs, ActionSpec{
+		ID:       "world:legal_defense_t1",
+		Category: ActionCatWorldCivic,
+		Order:    60,
+		Kind:     ActionKindCommand,
+		Title:    pick("Retain Legal Counsel (Tier 1 Boutique)", "Нанять адвоката (Уровень 1)"),
+		Subtitle: pick("-10% compliance risk · court defense", "-10% риска проверки · защита в суде"),
+		Keywords: "legal lawyer defense counsel compliance адвокат защита суд",
+		Command:  hubCmd(CmdLegalDefense, LegalDefensePayload{Tier: 1}),
+	})
+
+	// 7. Legal Defense Tier 2
+	specs = append(specs, ActionSpec{
+		ID:       "world:legal_defense_t2",
+		Category: ActionCatWorldCivic,
+		Order:    70,
+		Kind:     ActionKindCommand,
+		Title:    pick("Retain Elite Legal Counsel (Tier 2)", "Нанять элитных адвокатов (Уровень 2)"),
+		Subtitle: pick("-20% compliance risk · maximum defense", "-20% риска проверки · макс. защита"),
+		Keywords: "legal elite defense counsel court адвокат элитная защита суд",
+		Command:  hubCmd(CmdLegalDefense, LegalDefensePayload{Tier: 2}),
+	})
+
+	return specs
+}
+
+func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSpec {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+
+	var switchTarget kernel.EntityID
+	soc := e.QuerySocial(lang)
+	for _, p := range soc.Peers {
+		if p.Alive && p.AgeYears >= 18 {
+			switchTarget = p.PersonID
+			break
+		}
+	}
+	if switchTarget == 0 {
+		for _, c := range soc.Contacts {
+			if c.Alive && c.AgeYears >= 18 {
+				switchTarget = c.PersonID
+				break
+			}
+		}
+	}
+
+	return []ActionSpec{
+		{
+			ID:       "sys:toggle_play",
+			Category: ActionCatSystem,
+			Order:    10,
+			Kind:     ActionKindIntent,
+			Title:    pick("Play / Pause Time", "Пуск / Пауза времени"),
+			Subtitle: pick("Resume or pause auto-tick progression", "Запустить или остановить ход времени"),
+			Keywords: "play pause time clock пуск пауза время",
+			Shortcut: "[Space]",
+			IntentID: "toggle_play",
+		},
+		{
+			ID:       "sys:step_month",
+			Category: ActionCatSystem,
+			Order:    20,
+			Kind:     ActionKindIntent,
+			Title:    pick("Advance +1 Month", "Шаг вперёд (+1 месяц)"),
+			Subtitle: pick("Execute exactly one monthly tick", "Продвинуть симуляцию на 1 месяц"),
+			Keywords: "step tick month next advance шаг месяц ход",
+			Shortcut: "[.]",
+			IntentID: "step_month",
+		},
+		{
+			ID:       "sys:open_settings",
+			Category: ActionCatSystem,
+			Order:    30,
+			Kind:     ActionKindIntent,
+			Title:    pick("Settings (Currency, Units, Config)", "Настройки (валюта, единицы, конфиг)"),
+			Subtitle: pick("Display currency, Metric/Imperial, persistent save", "Валюта, метрика/имперские, сохранение настроек"),
+			Keywords: "settings config currency units metric imperial language настройки валюта единицы конфиг",
+			Shortcut: "[F2]",
+			IntentID: "open_settings",
+		},
+		{
+			ID:       "sys:journal_graph",
+			Category: ActionCatSystem,
+			Order:    40,
+			Kind:     ActionKindIntent,
+			Title:    pick("Life Progress Graph", "График прогресса жизни"),
+			Subtitle: pick("Historical cash, health, stress & education charts", "Динамика капитала, здоровья, стресса и образования"),
+			Keywords: "graph chart history journal progress график история прогресс",
+			Shortcut: "[J]",
+			IntentID: "open_journal_graph",
+		},
+		{
+			ID:       "sys:life_review",
+			Category: ActionCatSystem,
+			Order:    50,
+			Kind:     ActionKindIntent,
+			Title:    pick("Open Life Dossier", "Открыть досье жизни"),
+			Subtitle: pick("Styled biography, net worth, resume & chronicle", "Итоги жизни, капитал, резюме и хроника"),
+			Keywords: "dossier life review biography export report досье итоги отчёт",
+			Shortcut: "[E]",
+			IntentID: "open_life_review",
+		},
+		{
+			ID:       "sys:inspector",
+			Category: ActionCatSystem,
+			Order:    60,
+			Kind:     ActionKindIntent,
+			Title:    pick("Toggle Details Inspector", "Панель подробностей (инспектор)"),
+			Subtitle: pick("Inspect selected person, asset, city or stat", "Детали выбранного персонажа, актива или города"),
+			Keywords: "inspect drawer details stats инспектор детали статистика",
+			Shortcut: "[i]",
+			IntentID: "toggle_inspector",
+		},
+		{
+			ID:       "sys:toggle_lang",
+			Category: ActionCatSystem,
+			Order:    70,
+			Kind:     ActionKindIntent,
+			Title:    pick("Switch Language (EN / RU)", "Переключить язык (RU / EN)"),
+			Subtitle: pick("Session toggle (save permanently in [F2])", "Для текущей сессии (сохранение в [F2])"),
+			Keywords: "language english russian locale язык русский английский",
+			Shortcut: "[L]",
+			IntentID: "toggle_lang",
+		},
+		{
+			ID:       "sys:icon_mode",
+			Category: ActionCatSystem,
+			Order:    80,
+			Kind:     ActionKindIntent,
+			Title:    pick("Cycle Visual Style (Unicode / ASCII / Nerd)", "Сменить стиль иконок (Unicode / ASCII / Nerd)"),
+			Subtitle: pick("Session toggle (save permanently in [F2])", "Для текущей сессии (сохранение в [F2])"),
+			Keywords: "icons visual style ascii unicode nerd borders стиль иконки графика",
+			Shortcut: "[V]",
+			IntentID: "cycle_icon_mode",
+		},
+		{
+			ID:       "sys:help",
+			Category: ActionCatSystem,
+			Order:    90,
+			Kind:     ActionKindIntent,
+			Title:    pick("Controls & Guide", "Управление и справка"),
+			Subtitle: pick("Full keyboard & mouse reference", "Полный список клавиш и подсказок"),
+			Keywords: "help controls keys guide manual справка управление клавиши",
+			Shortcut: "[?]",
+			IntentID: "open_help",
+		},
+		{
+			ID:       "sys:switch_actor",
+			Category: ActionCatSystem,
+			Order:    100,
+			Kind:     ActionKindCommand,
+			Title:    pick("Switch Active Character (Sandbox)", "Переключить персонажа (Песочница)"),
+			Subtitle: pick("Take control of an adult peer or contact", "Перейти к управлению сверстником или контактом"),
+			Keywords: "switch character actor sandbox peer переключить персонаж песочница",
+			Command:  hubCmd(CmdSwitchActor, SwitchActorPayload{TargetPersonID: switchTarget}),
+		},
+		{
+			ID:          "sys:fork_timeline",
+			Category:    ActionCatSystem,
+			Order:       110,
+			Kind:        ActionKindIntent,
+			Title:       pick("Fork Alternate Timeline (Sandbox)", "Создать ветку времени (Песочница)"),
+			Subtitle:    pick("Branch history to test alternate life choices", "Разветвить историю для проверки другого пути"),
+			Keywords:    "fork branch timeline multiverse sandbox ветка время развилка песочница",
+			Shortcut:    "[F]",
+			IntentID:    "fork_timeline",
+			SandboxOnly: true,
+		},
+		{
+			ID:          "sys:compare_timelines",
+			Category:    ActionCatSystem,
+			Order:       120,
+			Kind:        ActionKindIntent,
+			Title:       pick("Compare Timelines (Sandbox)", "Сравнить ветки времени (Песочница)"),
+			Subtitle:    pick("Side-by-side wealth, career & macro diff", "Сравнение капитала, карьеры и экономики веток"),
+			Keywords:    "compare diff timelines branch sandbox сравнить ветки отличия",
+			Shortcut:    "[D]",
+			IntentID:    "compare_timelines",
+			SandboxOnly: true,
+		},
+	}
+}

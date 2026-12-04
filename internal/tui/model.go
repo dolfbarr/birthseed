@@ -9,8 +9,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/config"
 	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
@@ -93,18 +96,59 @@ type TimelineBranch struct {
 	History  map[kernel.Tick][]byte
 }
 
+// MinimizedModalKind identifies which blocking decision modal was minimized into the Opportunities Dock.
+type MinimizedModalKind int
+
+const (
+	MinimizedInterrupt MinimizedModalKind = iota
+	MinimizedOpportunity
+	MinimizedPreview
+	MinimizedEducation
+	MinimizedMortgage
+	MinimizedJobSearch
+)
+
+// MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
+type MinimizedModal struct {
+	Kind             MinimizedModalKind
+	RefID            string
+	TitleEN          string
+	TitleRU          string
+	Cmd              *kernel.CommandEnvelope
+	InterruptCursor  int
+	OppChoiceCursor  int
+	EduStep          int
+	EduTierCursor    int
+	EduFacultyCursor int
+	EduSpecCursor    int
+	EduMinorCursor   int
+	EduUseLoan       bool
+	MortPresetCursor int
+	MortIsPrimary    bool
+	CareerCursor     int
+}
+
 // Options configures TUI Model construction.
 type Options struct {
-	Lang              string
-	ASCII             bool
-	NerdFonts         bool
-	LogPath           string
-	RunLog            *sim.RunLogger
-	ForceColorUnicode bool
-	Width             int
-	Height            int
-	StartOnFork       bool
-	Seed              uint64
+	Lang               string
+	ASCII              bool
+	NerdFonts          bool
+	LogPath            string
+	RunLog             *sim.RunLogger
+	ForceColorUnicode  bool
+	Width              int
+	Height             int
+	StartOnFork        bool
+	Seed               uint64
+	ConfigPath         string
+	ConfigWarning      string
+	DisplayCurrency    string
+	MeasurementUnits   string
+	StorytellerPreset  string
+	DefaultBirthRegion string
+	ProMarketsMode     bool
+	AutoInvestMode     int
+	LogFileMode        string
 }
 
 type previewDebounceMsg struct {
@@ -171,12 +215,35 @@ type Model struct {
 	QueueSeq      uint64
 	SeenOppIDs    map[string]bool
 
+	// Persistent presentation & user config state (non-serialized, zero WorldState mutation).
+	ConfigPath         string
+	ConfigWarning      string
+	DisplayCurrency    string
+	MeasurementUnits   string
+	StorytellerPreset  string
+	DefaultBirthRegion string
+	LogFileMode        string
+
 	// Modals & Overlays.
 	ShowHelp           bool
 	ShowDrawer         bool
-	ShowPalette        bool
-	PaletteQuery       string
-	PaletteCursor      int
+	ShowActionsHub     bool
+	HubQuery           string
+	HubSearchMode      bool
+	HubCategoryIdx     int
+	HubActionCursor    int
+	HubScroll          int
+	HubNotice          string
+	ShowSettings       bool
+	SettingsCursor     int
+	SettingsNotice     string
+	SettingsDirty      bool
+	ShowMortgageModal  bool
+	MortPresetCursor   int
+	MortIsPrimary      bool
+	MortNotice         string
+	ShowJobSearchModal bool
+	JobModalNotice     string
 	ShowGlobalSearch   bool
 	GlobalSearchQuery  string
 	GlobalSearchCursor int
@@ -202,6 +269,8 @@ type Model struct {
 	DiffBranchB        string
 	ShowLifeReview     bool
 	LifeReviewScroll   int
+
+	MinimizedModals []MinimizedModal
 
 	PendingCmd    *kernel.CommandEnvelope
 	ActivePreview *wire.ActionPreviewDTO
@@ -243,26 +312,49 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 	case theme.ASCII:
 		iconMode = IconASCII
 	}
+	dispCcy := sim.NormalizeDisplayCurrency(opts.DisplayCurrency)
+	measUnits := i18n.NormalizeUnits(opts.MeasurementUnits)
+	birthReg := sim.NormalizeBirthRegion(opts.DefaultBirthRegion)
+	pacing := opts.StorytellerPreset
+	if pacing == "" {
+		pacing = config.Default().StorytellerPreset
+	}
+	logMode := opts.LogFileMode
+	if logMode == "" {
+		logMode = config.Default().LogFileMode
+	}
 	m := &Model{
-		Engine:            eng,
-		Theme:             theme,
-		IconMode:          iconMode,
-		Icons:             IconsFor(iconMode),
-		LogPath:           opts.LogPath,
-		RunLog:            opts.RunLog,
-		ForceColorUnicode: opts.ForceColorUnicode,
-		Lang:              lang,
-		Seed:              seed,
-		Width:             w,
-		Height:            h,
-		ShowLaunchFork:    opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
-		LaunchMode:        modern.LaunchModeRandomBirth,
-		LaunchBirthRegion: sim.BirthRegionWholeWorld,
-		ActiveTab:         TabDesk,
-		ActiveTimelineID:  "main",
-		SeenOppIDs:        make(map[string]bool),
+		Engine:             eng,
+		Theme:              theme,
+		IconMode:           iconMode,
+		Icons:              IconsFor(iconMode),
+		LogPath:            opts.LogPath,
+		RunLog:             opts.RunLog,
+		ForceColorUnicode:  opts.ForceColorUnicode,
+		Lang:               lang,
+		Seed:               seed,
+		Width:              w,
+		Height:             h,
+		ConfigPath:         opts.ConfigPath,
+		ConfigWarning:      opts.ConfigWarning,
+		DisplayCurrency:    dispCcy,
+		MeasurementUnits:   measUnits,
+		StorytellerPreset:  pacing,
+		DefaultBirthRegion: birthReg,
+		LogFileMode:        logMode,
+		ProMarketsMode:     opts.ProMarketsMode,
+		AutoInvestMode:     clampInt(opts.AutoInvestMode, 0, 3),
+		ShowLaunchFork:     opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
+		LaunchMode:         modern.LaunchModeRandomBirth,
+		LaunchBirthRegion:  birthReg,
+		ActiveTab:          TabDesk,
+		ActiveTimelineID:   "main",
+		SeenOppIDs:         make(map[string]bool),
+		StatusMsg:          opts.ConfigWarning,
 	}
 	if eng != nil {
+		eng.SetDisplayCurrency(m.DisplayCurrency)
+		eng.SetMeasurementUnits(m.MeasurementUnits)
 		for _, o := range eng.State.Opportunities {
 			m.SeenOppIDs[o.ID] = true
 		}
@@ -276,6 +368,198 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		}}
 	}
 	return m
+}
+
+// formatMoney formats a monetary amount in minor units using the active global DisplayCurrency.
+func (m *Model) formatMoney(minor kernel.Amount, sourceCcy kernel.ResourceID) string {
+	if m.Engine != nil {
+		return m.Engine.FormatDisplayMoney(minor, sourceCcy)
+	}
+	return sim.FormatHumanMoney(minor, "$")
+}
+
+// OpenLifeReview opens the styled native TUI Life Dossier modal.
+func (m *Model) OpenLifeReview() {
+	m.Playing = false
+	m.ShowLifeReview = true
+	m.LifeReviewScroll = 0
+}
+
+func (m *Model) removeMinimized(kind MinimizedModalKind, refID string) {
+	kept := m.MinimizedModals[:0]
+	for _, mm := range m.MinimizedModals {
+		if mm.Kind == kind && (refID == "" || mm.RefID == refID) {
+			continue
+		}
+		kept = append(kept, mm)
+	}
+	m.MinimizedModals = kept
+}
+
+func (m *Model) pushMinimized(mm MinimizedModal) {
+	m.removeMinimized(mm.Kind, mm.RefID)
+	m.MinimizedModals = append([]MinimizedModal{mm}, m.MinimizedModals...)
+}
+
+// MinimizeActiveModal parks the topmost active blocking decision modal into the [1] Life Opportunities Dock
+// while keeping simulation time strictly paused so the player can inspect any tab freely.
+func (m *Model) MinimizeActiveModal() {
+	if m.Playing {
+		m.ResumeAfterModal = true
+	}
+	m.Playing = false
+	ru := m.Lang == "ru"
+
+	switch {
+	case m.ActivePreview != nil || m.PendingCmd != nil:
+		var cmdCopy *kernel.CommandEnvelope
+		cmdType := ""
+		if m.PendingCmd != nil {
+			cp := *m.PendingCmd
+			cmdCopy = &cp
+			cmdType = cp.Type
+		} else if m.ActivePreview != nil {
+			cmdType = m.ActivePreview.CommandType
+		}
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedPreview,
+			RefID:   cmdType,
+			TitleEN: "Action: " + humanCommandTitle(cmdType, false),
+			TitleRU: "Действие: " + humanCommandTitle(cmdType, true),
+			Cmd:     cmdCopy,
+		})
+		m.PendingCmd = nil
+		m.ActivePreview = nil
+	case m.ShowMortgageModal:
+		cityNameEN, cityNameRU := "", ""
+		if q := m.Engine.EstimateCityHomeQuote("en"); q != nil {
+			cityNameEN = q.CityName
+		}
+		if q := m.Engine.EstimateCityHomeQuote("ru"); q != nil {
+			cityNameRU = q.CityName
+		}
+		m.pushMinimized(MinimizedModal{
+			Kind:             MinimizedMortgage,
+			RefID:            "mortgage",
+			TitleEN:          "Buy Home (" + cityNameEN + ")",
+			TitleRU:          "Ипотека (" + cityNameRU + ")",
+			MortPresetCursor: m.MortPresetCursor,
+			MortIsPrimary:    m.MortIsPrimary,
+		})
+		m.ShowMortgageModal = false
+	case m.ShowJobSearchModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:         MinimizedJobSearch,
+			RefID:        "job_search",
+			TitleEN:      "Job Search & Vacancies",
+			TitleRU:      "Поиск работы и вакансии",
+			CareerCursor: m.CareerCursor,
+		})
+		m.ShowJobSearchModal = false
+	case m.ShowEducationModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:             MinimizedEducation,
+			RefID:            "education",
+			TitleEN:          fmt.Sprintf("University Enrollment (Step %d/3)", m.EduStep+1),
+			TitleRU:          fmt.Sprintf("Поступление в вуз (Шаг %d/3)", m.EduStep+1),
+			EduStep:          m.EduStep,
+			EduTierCursor:    m.EduTierCursor,
+			EduFacultyCursor: m.EduFacultyCursor,
+			EduSpecCursor:    m.EduSpecCursor,
+			EduMinorCursor:   m.EduMinorCursor,
+			EduUseLoan:       m.EduUseLoan,
+		})
+		m.ShowEducationModal = false
+	case m.ActiveOppID != "":
+		oppID := m.ActiveOppID
+		titleEN, titleRU := "Opportunity", "Возможность"
+		for _, o := range m.Engine.State.Opportunities {
+			if o.ID == oppID {
+				titleEN = m.Engine.RenderTextRef("en", o.Title)
+				titleRU = m.Engine.RenderTextRef("ru", o.Title)
+				break
+			}
+		}
+		m.pushMinimized(MinimizedModal{
+			Kind:            MinimizedOpportunity,
+			RefID:           oppID,
+			TitleEN:         titleEN,
+			TitleRU:         titleRU,
+			OppChoiceCursor: m.OppChoiceCursor,
+		})
+		m.ActiveOppID = ""
+	case m.ShowInterrupt && len(m.Engine.State.PendingInterrupts) > 0:
+		intr := m.Engine.State.PendingInterrupts[0]
+		m.pushMinimized(MinimizedModal{
+			Kind:            MinimizedInterrupt,
+			RefID:           intr.ID,
+			TitleEN:         m.Engine.RenderTextRef("en", intr.Title),
+			TitleRU:         m.Engine.RenderTextRef("ru", intr.Title),
+			InterruptCursor: m.InterruptCursor,
+		})
+		m.ShowInterrupt = false
+	default:
+		return
+	}
+	m.StatusMsg = pickLang(ru,
+		"Decision paused — inspect any tab, then resume from [1] Life Dock or HUD.",
+		"Решение свернуто — можно осмотреть вкладки, затем вернуться из [1] Жизнь или HUD.")
+}
+
+// ReopenMinimizedModal restores the minimized decision modal at index idx with exact prior step/cursor.
+func (m *Model) ReopenMinimizedModal(idx int) {
+	if len(m.MinimizedModals) == 0 {
+		return
+	}
+	idx = clampInt(idx, 0, len(m.MinimizedModals)-1)
+	mm := m.MinimizedModals[idx]
+	m.MinimizedModals = append(m.MinimizedModals[:idx], m.MinimizedModals[idx+1:]...)
+	m.Playing = false
+	m.StatusMsg = ""
+
+	switch mm.Kind {
+	case MinimizedInterrupt:
+		if len(m.Engine.State.PendingInterrupts) > 0 {
+			m.ShowInterrupt = true
+			m.InterruptCursor = clampInt(mm.InterruptCursor, 0, maxInt(len(m.Engine.State.PendingInterrupts[0].Choices)-1, 0))
+		}
+	case MinimizedOpportunity:
+		exists := false
+		for _, o := range m.Engine.State.Opportunities {
+			if o.ID == mm.RefID {
+				exists = true
+				break
+			}
+		}
+		if exists {
+			m.ActiveOppID = mm.RefID
+			m.OppChoiceCursor = mm.OppChoiceCursor
+		}
+	case MinimizedPreview:
+		if mm.Cmd != nil {
+			cp := *mm.Cmd
+			m.PendingCmd = &cp
+			prev := m.Engine.Preview(m.Lang, cp)
+			m.ActivePreview = &prev
+		}
+	case MinimizedEducation:
+		m.ShowEducationModal = true
+		m.EduStep = mm.EduStep
+		m.EduTierCursor = mm.EduTierCursor
+		m.EduFacultyCursor = mm.EduFacultyCursor
+		m.EduSpecCursor = mm.EduSpecCursor
+		m.EduMinorCursor = mm.EduMinorCursor
+		m.EduUseLoan = mm.EduUseLoan
+	case MinimizedMortgage:
+		m.ShowMortgageModal = true
+		m.MortPresetCursor = mm.MortPresetCursor
+		m.MortIsPrimary = mm.MortIsPrimary
+		m.MortNotice = ""
+	case MinimizedJobSearch:
+		m.ShowJobSearchModal = true
+		m.CareerCursor = mm.CareerCursor
+		m.JobModalNotice = ""
+	}
 }
 
 func (m *Model) Init() tea.Cmd {
@@ -318,14 +602,18 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return m.handleMouse(msg)
 	case tea.KeyMsg:
-		if m.ShowPalette {
-			return m.handlePaletteKey(msg)
+		if m.ShowSettings {
+			return m.handleSettingsModalKey(NormalizeKey(msg))
+		}
+		if m.ShowActionsHub {
+			return m.handleActionsHubKey(msg)
 		}
 		if m.ShowGlobalSearch {
 			return m.handleGlobalSearchKey(msg)
 		}
 		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
 			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
+			!m.ShowMortgageModal && !m.ShowJobSearchModal &&
 			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
 			return m.handleLaunchSandboxKey(msg)
 		}
@@ -335,10 +623,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) isModalBlockingClock() bool {
-	if m.ShowLaunchFork || m.ShowHelp || m.ShowPalette || m.ShowGlobalSearch ||
-		m.ShowInterrupt || m.ActiveOppID != "" || m.ShowJournalGraph ||
-		m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
-		m.ActivePreview != nil || m.PendingCmd != nil {
+	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowSettings ||
+		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
+		m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
+		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
 	}
 	if m.Engine != nil && m.Engine.State != nil {
@@ -374,6 +663,11 @@ func (m *Model) maybeResumeAutoPlay() tea.Cmd {
 
 // TogglePlay pauses or resumes live automatic time progression.
 func (m *Model) TogglePlay() tea.Cmd {
+	if len(m.MinimizedModals) > 0 {
+		m.Playing = false
+		m.ReopenMinimizedModal(0)
+		return nil
+	}
 	m.ResumeAfterModal = false
 	if len(m.Engine.State.PendingInterrupts) > 0 {
 		m.Playing = false
@@ -486,8 +780,17 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 
 	// Layer 1: Active Modals.
+	if m.ShowSettings {
+		return m.handleSettingsModalKey(key)
+	}
 	if m.ActivePreview != nil || m.PendingCmd != nil {
 		return m.handlePreviewModalKey(key)
+	}
+	if m.ShowMortgageModal {
+		return m.handleMortgageModalKey(key)
+	}
+	if m.ShowJobSearchModal {
+		return m.handleJobSearchModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -551,12 +854,19 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.Playing = false
 		m.ShowHelp = true
 		return m, nil
+	case "f2":
+		m.Playing = false
+		m.OpenSettingsModal()
+		return m, nil
 	case "/", "ctrl+p", "ctrl+k":
 		m.Playing = false
-		m.OpenPalette()
+		m.OpenActionsHub()
 		return m, nil
 	case "j":
 		m.OpenJournalGraph()
+		return m, nil
+	case "e":
+		m.OpenLifeReview()
 		return m, nil
 	case "i":
 		m.ShowDrawer = !m.ShowDrawer
@@ -575,6 +885,10 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.CycleIconMode()
 		return m, nil
 	case "!":
+		if len(m.MinimizedModals) > 0 {
+			m.ReopenMinimizedModal(0)
+			return m, nil
+		}
 		if len(m.Engine.State.PendingInterrupts) > 0 {
 			m.Playing = false
 			m.ShowInterrupt = true
@@ -586,6 +900,11 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "-", "_":
 		return m, m.SetSpeed(m.SpeedIdx - 1)
 	case ".":
+		if len(m.MinimizedModals) > 0 {
+			m.Playing = false
+			m.ReopenMinimizedModal(0)
+			return m, nil
+		}
 		m.Playing = false
 		m.ResumeAfterModal = false
 		m.StepOneMonth()
@@ -696,6 +1015,9 @@ func (m *Model) handleOppModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 	n := len(active.Choices)
 	switch key {
+	case "tab":
+		m.MinimizeActiveModal()
+		return m, nil
 	case "esc", "q":
 		m.ActiveOppID = ""
 		m.OppChoiceCursor = 0
@@ -766,6 +1088,9 @@ func (m *Model) executeOppChoice(active *sim.OpportunityRow) tea.Cmd {
 
 func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
+	case "tab":
+		m.MinimizeActiveModal()
+		return m, nil
 	case "esc", "q":
 		m.PendingCmd = nil
 		m.ActivePreview = nil
@@ -853,8 +1178,8 @@ func (m *Model) handleInterruptModalKey(key string) (tea.Model, tea.Cmd) {
 	intr := m.Engine.State.PendingInterrupts[0]
 	n := len(intr.Choices)
 	switch key {
-	case "esc":
-		m.ShowInterrupt = false
+	case "tab", "esc":
+		m.MinimizeActiveModal()
 		return m, nil
 	case "up":
 		if m.InterruptCursor > 0 {
@@ -905,6 +1230,7 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 		return nil
 	}
 	m.StatusMsg = ""
+	m.removeMinimized(MinimizedInterrupt, intr.ID)
 	m.ShowInterrupt = len(m.Engine.State.PendingInterrupts) > 0
 	m.InterruptCursor = 0
 	if !m.ShowInterrupt {
@@ -941,6 +1267,9 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	case "q":
 		m.Quitting = true
 		return m, tea.Quit
+	case "f2":
+		m.OpenSettingsModal()
+		return m, nil
 	case "l":
 		m.ToggleLang()
 	case "v":
@@ -968,6 +1297,9 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlC:
 		m.Quitting = true
 		return m, tea.Quit
+	case tea.KeyF2:
+		m.OpenSettingsModal()
+		return m, nil
 	case tea.KeyTab, tea.KeyShiftTab:
 		m.LaunchMode = modern.LaunchModeRandomBirth
 		m.StatusMsg = ""
@@ -1048,6 +1380,8 @@ func nextEntropySeed(cur uint64) uint64 {
 func (m *Model) rerollLaunchSeed() {
 	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, m.Engine.State.Clock.Cadence); err == nil {
+		nextEng.SetDisplayCurrency(m.DisplayCurrency)
+		nextEng.SetMeasurementUnits(m.MeasurementUnits)
 		m.Engine = nextEng
 	}
 }
@@ -1076,6 +1410,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	m.ActiveTab = TabDesk
 	m.JournalScroll = 0
 	m.DecisionQueue = nil
+	m.MinimizedModals = nil
 	m.SeenOppIDs = make(map[string]bool)
 	m.StatusMsg = ""
 	m.syncActiveTimelineHead()
@@ -1087,29 +1422,48 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 	switch m.normalizedView() {
 	case viewLife:
-		opps := m.Engine.State.Opportunities
+		// Unified dock entries: MinimizedModals first, followed by non-duplicate active Opportunities.
+		minOppIDs := make(map[string]bool, len(m.MinimizedModals))
+		for _, mm := range m.MinimizedModals {
+			if mm.Kind == MinimizedOpportunity && mm.RefID != "" {
+				minOppIDs[mm.RefID] = true
+			}
+		}
+		var opps []kernel.Opportunity
+		for _, o := range m.Engine.State.Opportunities {
+			if !minOppIDs[o.ID] {
+				opps = append(opps, o)
+			}
+		}
+		totalDock := len(m.MinimizedModals) + len(opps)
 		switch key {
 		case "up":
 			if m.DeskCursor > 0 {
 				m.DeskCursor--
 			}
 		case "down":
-			if m.DeskCursor+1 < len(opps) {
+			if m.DeskCursor+1 < totalDock {
 				m.DeskCursor++
 			}
 		case "enter":
+			if len(m.MinimizedModals) > 0 && m.DeskCursor < len(m.MinimizedModals) {
+				m.ReopenMinimizedModal(m.DeskCursor)
+				return m, nil
+			}
 			if hasIntr {
 				m.Playing = false
 				m.ShowInterrupt = true
 				m.InterruptCursor = 0
 				return m, nil
 			}
-			if m.DeskCursor < len(opps) {
-				m.OpenOpportunityModal(opps[m.DeskCursor].ID)
+			oppIdx := m.DeskCursor - len(m.MinimizedModals)
+			if oppIdx >= 0 && oppIdx < len(opps) {
+				m.OpenOpportunityModal(opps[oppIdx].ID)
 			}
 		case "p":
-			if !hasIntr && m.DeskCursor < len(opps) {
-				raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: opps[m.DeskCursor].ID})
+			oppIdx := m.DeskCursor - len(m.MinimizedModals)
+			if !hasIntr && oppIdx >= 0 && oppIdx < len(opps) {
+				raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: opps[oppIdx].ID})
 				if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw}); err != nil {
 					m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 				}
@@ -1235,78 +1589,31 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenEducationModal()
 		return m, nil
 	case "h":
-		var nextActive bool
-		var nextNotSeeking bool
-		switch {
-		case ch.JobSearchActive:
-			nextActive = false
-			nextNotSeeking = true
-		case ch.NotSeekingJob:
-			nextActive = false
-			nextNotSeeking = false
-		default:
-			nextActive = true
-			nextNotSeeking = false
+		// Open dedicated on-demand Job Search Modal (RTM #44). If search is off & board empty, activate search immediately so vacancies appear.
+		if !ch.JobSearchActive && len(ch.Careers) == 0 {
+			notSeek := false
+			raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
+				Active:        true,
+				NotSeekingJob: &notSeek,
+				TargetTrack:   ch.JobSearchTargetTrack,
+				TargetBranch:  ch.JobSearchTargetBranch,
+			})
+			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
 		}
-		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
-			Active:        nextActive,
-			NotSeekingJob: &nextNotSeeking,
-			TargetTrack:   ch.JobSearchTargetTrack,
-			TargetBranch:  ch.JobSearchTargetBranch,
-		})
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
-	case "t":
-		tracks := ch.CandidateTracks
-		if len(tracks) == 0 {
-			tracks = append([]string{""}, modern.CanonicalCareerTracks()...)
-		}
-		nextTrack := tracks[0]
-		for i, tr := range tracks {
-			if tr == ch.JobSearchTargetTrack {
-				nextTrack = tracks[(i+1)%len(tracks)]
-				break
-			}
-		}
-		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
-			Active:       true,
-			TargetTrack:  nextTrack,
-			TargetBranch: ch.JobSearchTargetBranch,
-		})
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
-	case "k":
-		nextBranch := modern.BranchIC
-		switch ch.JobSearchTargetBranch {
-		case modern.BranchIC:
-			nextBranch = modern.BranchManagement
-		case modern.BranchManagement:
-			nextBranch = ""
-		}
-		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
-			Active:       true,
-			TargetTrack:  ch.JobSearchTargetTrack,
-			TargetBranch: nextBranch,
-		})
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
+		m.OpenJobSearchModal()
+		return m, nil
+	case "b":
+		m.OpenJobSearchModal()
+		return m, nil
+	case "t", "k":
+		m.OpenJobSearchModal()
+		return m.handleJobSearchModalKey(key)
 	case "r":
 		if !ch.Employed {
 			m.StatusMsg = pickLang(m.Lang == "ru", "You are not currently employed.", "Вы сейчас не трудоустроены.")
 			return m, nil
 		}
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdResignJob})
-	case "b":
-		for _, it := range ch.OwnedItems {
-			if it.DefID == "used_laptop" {
-				m.StatusMsg = pickLang(m.Lang == "ru", "You already own a laptop.", "У вас уже есть ноутбук.")
-				return m, nil
-			}
-		}
-		raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
-		env := kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw}
-		if prev := m.Engine.Preview(m.Lang, env); !prev.Valid {
-			m.StatusMsg = prev.ErrorText
-			return m, nil
-		}
-		return m, m.queuePreview(env)
 	case "x":
 		if ch.AgeYears < 55 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Retirement is available from age 55.", "Выход на пенсию доступен с 55 лет.")
@@ -1439,6 +1746,9 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 			raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: sel.DefID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
 		}
+	case "m":
+		m.OpenMortgageModal()
+		return m, nil
 	case "s":
 		if m.ItemOwnedCursor < len(items.OwnedItems) {
 			raw, _ := sim.MarshalPayload(sim.SellItemPayload{ItemID: items.OwnedItems[m.ItemOwnedCursor].EntityID})
@@ -1496,7 +1806,7 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
 			seedCap := m.defaultSeedCapital()
 			if hud.CashLocal < seedCap {
-				req := sim.FormatHumanMoney(seedCap, hud.CashSymbol)
+				req := m.formatMoney(seedCap, hud.CashCurrency)
 				m.StatusMsg = pickLang(m.Lang == "ru",
 					"Not enough cash for startup capital ("+req+" needed).",
 					"Недостаточно средств для старта бизнеса (нужно "+req+").")
@@ -1521,7 +1831,7 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
 			seedCap := m.defaultSeedCapital()
 			if hud.CashLocal < seedCap {
-				req := sim.FormatHumanMoney(seedCap, hud.CashSymbol)
+				req := m.formatMoney(seedCap, hud.CashCurrency)
 				m.StatusMsg = pickLang(m.Lang == "ru",
 					"Not enough cash for startup capital ("+req+" needed).",
 					"Недостаточно средств для старта бизнеса (нужно "+req+").")
@@ -1563,6 +1873,30 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m *Model) defaultSeedCapital() kernel.Amount {
+	seedCap := kernel.Amount(1_000_000)
+	if m.Engine == nil || m.Engine.State == nil {
+		return seedCap
+	}
+	if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
+			if cityEnt := m.Engine.State.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+				if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, m.Engine.Components, modern.CompCity); hasCi && ci.MedianFormalWage > 0 {
+					cpi, redenom := 1.0, 1.0
+					if cEnt := m.Engine.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+						if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, m.Engine.Components, modern.CompCountry); hasCC {
+							cpi = cc.CPIIndex
+							redenom = m.Engine.State.RedenomFactor[cc.Currency]
+						}
+					}
+					seedCap = modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, redenom) * 2
+				}
+			}
+		}
+	}
+	return seedCap
+}
+
 func (m *Model) previewStartBusiness(sectorID string) tea.Cmd {
 	raw, _ := sim.MarshalPayload(sim.StartBusinessPayload{
 		SectorID:    sectorID,
@@ -1593,15 +1927,25 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
 		}
 	case "v":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Available from age 18.", "Доступно с 18 лет.")
-			return m, nil
-		}
 		if m.SocialCursor < len(all) {
 			if !all[m.SocialCursor].Alive {
 				m.StatusMsg = pickLang(m.Lang == "ru", "You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
 				return m, nil
 			}
+		}
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Available from age 18.", "Доступно с 18 лет.")
+			return m, nil
+		}
+		if !soc.CanAffordGift {
+			if m.Lang == "ru" {
+				m.StatusMsg = fmt.Sprintf("Недостаточно средств для подарка (нужно %s).", soc.GiftCostText)
+			} else {
+				m.StatusMsg = fmt.Sprintf("Not enough cash to send a gift (need %s).", soc.GiftCostText)
+			}
+			return m, nil
+		}
+		if m.SocialCursor < len(all) {
 			raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "gift_support"})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
 		}
@@ -1850,6 +2194,7 @@ func (m *Model) advanceTicks(n int64) {
 	if !alive {
 		m.Playing = false
 		m.ResumeAfterModal = false
+		m.MinimizedModals = nil
 		m.ShowEndScreen = true
 		m.EndHeirCursor = 0
 		return
@@ -1948,6 +2293,7 @@ func (m *Model) SwitchNextTimeline() {
 		return
 	}
 	m.ActiveTimelineID = target.ID
+	m.MinimizedModals = nil
 	m.StatusMsg = pickLang(m.Lang == "ru", "Switched timeline: "+target.Name, "Активная ветка: "+target.Name)
 }
 
@@ -2036,6 +2382,9 @@ func (m *Model) RenderFrame() string {
 		m.clearHits()
 		return m.RenderTooSmallGate(w, h)
 	}
+	if m.ShowSettings {
+		return m.RenderSettingsModal(w, h)
+	}
 	if m.ShowLaunchFork {
 		return m.RenderLaunchFork(w, h)
 	}
@@ -2043,9 +2392,8 @@ func (m *Model) RenderFrame() string {
 		m.clearHits()
 		return m.RenderHelpOverlay(w, h)
 	}
-	if m.ShowPalette {
-		m.clearHits()
-		return m.RenderCommandPaletteModal(w, h)
+	if m.ShowActionsHub {
+		return m.RenderActionsHubModal(w, h)
 	}
 	if m.ShowGlobalSearch {
 		m.clearHits()
@@ -2056,7 +2404,6 @@ func (m *Model) RenderFrame() string {
 		return m.RenderTimelineDiffModal(w, h)
 	}
 	if m.ShowLifeReview {
-		m.clearHits()
 		return m.RenderLifeReviewModal(w, h)
 	}
 	if m.ShowJournalGraph {
@@ -2064,6 +2411,12 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ActivePreview != nil {
 		return m.RenderActionPreviewModal(*m.ActivePreview, w, h)
+	}
+	if m.ShowMortgageModal {
+		return m.RenderMortgageModal(w, h)
+	}
+	if m.ShowJobSearchModal {
+		return m.RenderJobSearchModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)
@@ -2123,7 +2476,25 @@ func (m *Model) RenderFrame() string {
 	if compact {
 		footerKey = "ui.footer.hints_compact"
 	}
-	footerLeft := m.Theme.Footer.Render(m.tr(footerKey))
+	footerHintsRaw := m.tr(footerKey)
+	footerLeft := m.Theme.Footer.Render(footerHintsRaw)
+	// Register clickable footer hit-boxes for [/] Actions and [F2] Settings.
+	if actIdx := strings.Index(footerHintsRaw, "[/]"); actIdx >= 0 {
+		fx1 := ansi.StringWidth(footerHintsRaw[:actIdx])
+		m.addHit(fx1, h-1, minInt(fx1+12, w-1), h-1, func(mod *Model) tea.Cmd {
+			mod.Playing = false
+			mod.OpenActionsHub()
+			return nil
+		})
+	}
+	if f2Idx := strings.Index(footerHintsRaw, "[F2]"); f2Idx >= 0 {
+		fx1 := ansi.StringWidth(footerHintsRaw[:f2Idx])
+		m.addHit(fx1, h-1, minInt(fx1+14, w-1), h-1, func(mod *Model) tea.Cmd {
+			mod.Playing = false
+			mod.OpenSettingsModal()
+			return nil
+		})
+	}
 	verTag := m.Theme.Muted.Render("v" + sim.SimVersion)
 	footerRight := verTag
 	if m.StatusMsg != "" {

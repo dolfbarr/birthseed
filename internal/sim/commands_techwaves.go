@@ -86,7 +86,10 @@ func (h *biotechTherapyHandler) Plan(state *kernel.WorldState, _ json.RawMessage
 		return ActionPlan{}, err
 	}
 	if pc.BioAgeOffsetYears >= maxBioAgeOffset {
-		return ActionPlan{}, fmt.Errorf("%w: maximum longevity protocol reached (+%.0fy)", ErrInvalidCommand, maxBioAgeOffset)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: fmt.Sprintf("maximum longevity protocol reached (+%.0fy)", maxBioAgeOffset),
+		}
 	}
 
 	fx := state.Ledger.FXRates[cc.Currency]
@@ -98,14 +101,18 @@ func (h *biotechTherapyHandler) Plan(state *kernel.WorldState, _ json.RawMessage
 		costLocal = 100_000
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for biotech longevity therapy", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: costLocal,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for biotech longevity therapy",
+		}
 	}
 
 	gainYears := 4.0
 	if pc.BioAgeOffsetYears+gainYears > maxBioAgeOffset {
 		gainYears = maxBioAgeOffset - pc.BioAgeOffsetYears
 	}
-	sym := h.eng.currencySymbol(cc.Currency)
 	curHP := actor.BaseStats["core:stat:health"]
 	nextHP := clampFloat(curHP+8, 0, 100)
 
@@ -116,7 +123,7 @@ func (h *biotechTherapyHandler) Plan(state *kernel.WorldState, _ json.RawMessage
 				Label:  kernel.NewTextRef("modern.delta.longevity", nil),
 				Before: fmt.Sprintf("+%.0fy", pc.BioAgeOffsetYears),
 				After:  fmt.Sprintf("+%.0fy", pc.BioAgeOffsetYears+gainYears),
-				Delta:  fmt.Sprintf("+%.0fy / -%s", gainYears, FormatCompactMoney(costLocal, sym)),
+				Delta:  fmt.Sprintf("+%.0fy / -%s", gainYears, h.eng.FormatDisplayMoney(costLocal, cc.Currency)),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.health", nil),

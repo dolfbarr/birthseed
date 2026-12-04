@@ -63,6 +63,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, c.Payer, c.Payee, c.Resource, resCcy, c.Amount, depthUSD, "contract:"+c.Kind)
 		if err == nil {
 			c.MissedStreak = 0
+			if c.ArrearsAmount > 0 {
+				if arrErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, c.Payer, c.Payee, c.Resource, resCcy, c.ArrearsAmount, depthUSD, "contract:"+c.Kind+":arrears"); arrErr == nil {
+					c.ArrearsAmount = 0
+				} else {
+					step := c.Amount
+					if c.ArrearsAmount < step {
+						step = c.ArrearsAmount
+					}
+					if step > 0 {
+						if partErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, c.Payer, c.Payee, c.Resource, resCcy, step, depthUSD, "contract:"+c.Kind+":arrears"); partErr == nil {
+							c.ArrearsAmount -= step
+						}
+					}
+				}
+			}
 			continue
 		}
 		if defErr := s.handleDefault(ctx, c); defErr != nil {
