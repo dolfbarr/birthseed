@@ -49,8 +49,10 @@ type ItemDef struct {
 	// v0.8.0 credential/license eligibility and stochastic exam metadata (all optional).
 	RequiredDegrees    []string `yaml:"required_degrees,omitempty" json:"required_degrees,omitempty"`
 	RequiredMajors     []string `yaml:"required_majors,omitempty" json:"required_majors,omitempty"`
+	RequiredCredTags   []string `yaml:"required_cred_tags,omitempty" json:"required_cred_tags,omitempty"`
 	RequiredSectors    []string `yaml:"required_sectors,omitempty" json:"required_sectors,omitempty"`
 	RequiredMinRung    int      `yaml:"required_min_rung,omitempty" json:"required_min_rung,omitempty"`
+	RequiredMinAge     int      `yaml:"required_min_age,omitempty" json:"required_min_age,omitempty"`
 	RequiredBranch     string   `yaml:"required_branch,omitempty" json:"required_branch,omitempty"`
 	AllowBusinessOwner bool     `yaml:"allow_business_owner,omitempty" json:"allow_business_owner,omitempty"`
 	RequiredMinHealth  float64  `yaml:"required_min_health,omitempty" json:"required_min_health,omitempty"`

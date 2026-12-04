@@ -883,6 +883,15 @@ func PickCareerForOpportunity(
 		score float64
 	}
 	var eligible []scoredRole
+	currentWageMult := 0.0
+	if active.CareerDefID != "" {
+		for _, c := range sorted {
+			if c.ID == active.CareerDefID {
+				currentWageMult = c.WageMult
+				break
+			}
+		}
+	}
 	for _, c := range sorted {
 		if lame && c.ID == "field_technician" {
 			continue
@@ -909,6 +918,35 @@ func PickCareerForOpportunity(
 			sc += float64(c.Rung) * 6.0
 		}
 		eligible = append(eligible, scoredRole{def: c, score: sc})
+	}
+	// Prevent employed players (especially headhunter pitches) from being offered entry/downgrade roles
+	// whenever equal-or-higher seniority roles exist in their eligible pool.
+	if active.EmployerID != 0 && active.Rung > 0 && len(eligible) > 0 {
+		var senior []scoredRole
+		if tier == OppTierStretch || tier == OppTierDream {
+			for _, item := range eligible {
+				if item.def.Rung > active.Rung && (currentWageMult <= 0 || item.def.WageMult > currentWageMult*0.95) {
+					senior = append(senior, item)
+				}
+			}
+		}
+		if len(senior) == 0 {
+			for _, item := range eligible {
+				if item.def.Rung >= active.Rung && item.def.ID != active.CareerDefID {
+					senior = append(senior, item)
+				}
+			}
+		}
+		if len(senior) == 0 {
+			for _, item := range eligible {
+				if item.def.Rung >= active.Rung {
+					senior = append(senior, item)
+				}
+			}
+		}
+		if len(senior) > 0 {
+			eligible = senior
+		}
 	}
 	if len(eligible) == 0 {
 		return PickRoleForProgression(edu, legacy, active.Rung, tier, roll)

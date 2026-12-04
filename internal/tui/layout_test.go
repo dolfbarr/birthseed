@@ -389,25 +389,30 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 		t.Fatalf("expected [D] guard before fork, ShowDiff=%v Status=%q", m.ShowDiff, m.StatusMsg)
 	}
 
+	advanceTurnClean := func() {
+		m.AdvanceTurn()
+		for m.ShowInterrupt || len(m.Engine.State.PendingInterrupts) > 0 {
+			m.ShowInterrupt = true
+			m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		}
+		m.ActiveOppID = ""
+	}
+
 	// Advance main 1 quarter, fork fork-1, diverge with different actions & ticks!
-	m.AdvanceTurn()
-	m.ActiveOppID = ""
+	advanceTurnClean()
 	m.Update(keyRune('6'))
 	m.Update(keyRune('k')) // creates fork-1 at t=3
 	rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 3_000_000})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
-	m.AdvanceTurn() // fork-1 -> t=6
-	m.ActiveOppID = ""
-	m.AdvanceTurn() // fork-1 -> t=9
-	m.ActiveOppID = ""
+	advanceTurnClean() // fork-1 -> t=6
+	advanceTurnClean() // fork-1 -> t=9
 
 	// Switch back to main via [B], buy laptop, advance to t=6 so main=t6 and fork-1=t9.
 	m.Update(keyRune('6'))
 	m.Update(keyRune('b'))
 	rawItem, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawItem})
-	m.AdvanceTurn() // main -> t=6
-	m.ActiveOppID = ""
+	advanceTurnClean() // main -> t=6
 
 	// Open Diff with Cyrillic 'в' -> 'd', toggle Common/Latest with Cyrillic 'ь' -> 'm', cycle target [Tab], check EN/RU @ 120x36 & 100x30.
 	m.Update(keyRune('6'))
@@ -1337,8 +1342,13 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 	if !strings.Contains(shopPlain, "[Нет средств]") {
 		t.Fatalf("expected proactive [Нет средств] badge on unaffordable shop items:\n%s", shopPlain)
 	}
-	if strings.Contains(shopPlain, "[Недоступно]") {
-		t.Fatalf("expected zero [Недоступно] locked credential clutter in Shop catalog:\n%s", shopPlain)
+	if !strings.Contains(shopPlain, "Нужны водительские права") {
+		t.Fatalf("expected Commuter Car driver's license gate in Shop catalog:\n%s", shopPlain)
+	}
+	for _, ln := range strings.Split(shopPlain, "\n") {
+		if strings.Contains(ln, "[Обучение]") && strings.Contains(ln, "[Недоступно]") {
+			t.Fatalf("expected zero [Недоступно] locked credential clutter in Shop catalog line: %q", ln)
+		}
 	}
 
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -2369,4 +2379,150 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 	}
 	assertFrameGeometry(t, "v010_dossier_scrolled_ru", m.View(), 120, 36)
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+}
+
+func TestV0101NonWorkingStatusesLicenseAndBlockedChoices(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(2026, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         26,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     1_500_000, // $15k — mid runway (~5m), neither hardship nor $500k/24m independence
+		StartingEducation:   60,
+		AutoPilotGuardrails: true,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabDesk
+
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+
+	// Helper to assert [1] Life renders expected occupation status in EN & RU across 120x36 and 80x24.
+	assertStatus := func(tag, wantEN, wantRU string) {
+		t.Helper()
+		for _, tc := range []struct {
+			lang string
+			want string
+		}{{"en", wantEN}, {"ru", wantRU}} {
+			m.Lang = tc.lang
+			for _, vp := range []struct{ w, h int }{{120, 36}, {80, 24}} {
+				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
+				frame := m.View()
+				assertFrameGeometry(t, tag+"_"+tc.lang, frame, vp.w, vp.h)
+				if vp.w == 120 {
+					plain := ansi.Strip(frame)
+					if !strings.Contains(plain, tc.want) {
+						t.Fatalf("%s (%s %dx%d) missing %q in:\n%s", tag, tc.lang, vp.w, vp.h, tc.want, plain)
+					}
+				}
+			}
+		}
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		m.Lang = "en"
+	}
+
+	// 1. Default unemployed adult not actively job hunting with moderate savings.
+	assertStatus("between_jobs", "Between Jobs / Not Seeking Work", "Без работы / Не ищет работу")
+
+	// 2. Actively Looking for Work.
+	pc.JobSearchActive = true
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	assertStatus("looking_for_work", "Actively Looking for Work", "Активный поиск работы")
+	pc.JobSearchActive = false
+
+	// 3. Financial Hardship when insolvent / bankrupt.
+	pc.BankruptUntilTick = eng.State.Clock.Tick + 12
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	assertStatus("financial_hardship", "Financial Hardship / Struggling", "Финансовые трудности")
+	pc.BankruptUntilTick = 0
+
+	// 4. Financially Independent when net worth >= $500k.
+	_ = eng.State.Ledger.Transfer(eng.State.Clock.Tick, eng.CapPoolID, actor.ID, "eur", 60_000_000, "test:wealth_grant", true)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	assertStatus("financially_independent", "Financially Independent", "Финансово независим")
+
+	// 5. Business Owner priority over passive wealth.
+	biz := eng.State.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = kernel.SetComponent(biz, eng.Components, modern.CompFirm, modern.FirmComponent{
+		SectorID:    "consumer",
+		Currency:    "eur",
+		Headcount:   4,
+		PlayerOwned: true,
+	})
+	ownsRel := eng.State.Graph.Add(kernel.Relation{From: actor.ID, To: biz.ID, Kind: kernel.RelOwns})
+	assertStatus("business_owner", "Business Owner", "Владелец бизнеса")
+	eng.State.Graph.Remove(ownsRel.ID)
+
+	// 6. Retired priority over savings / non-working.
+	pc.Retired = true
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	assertStatus("retired", "Retired", "На пенсии")
+	pc.Retired = false
+
+	// 7. Incarcerated priority over degree / work.
+	pc.LegalStatus = modern.LegalStatusIncarcerated
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	assertStatus("incarcerated", "Incarcerated", "В заключении")
+	pc.LegalStatus = modern.LegalStatusClean
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	// 8. Shop tab renders Driver's License and blocks Commuter Car until earned.
+	m.ActiveTab = tui.TabItems
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		frame := m.View()
+		assertFrameGeometry(t, "v0101_shop_license_"+lang, frame, 120, 36)
+		plain := ansi.Strip(frame)
+		wantLic := "Driver's License"
+		if lang == "ru" {
+			wantLic = "Водительские права"
+		}
+		if !strings.Contains(plain, wantLic) {
+			t.Fatalf("expected %q in Shop catalog (%s):\n%s", wantLic, lang, plain)
+		}
+	}
+
+	// 9. Interrupt Modal dims congenital-blocked choice & refuses Enter resolution without trait spoilers!
+	pc.CongenitalTraits = append(pc.CongenitalTraits, modern.CongLame)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	eng.State.PendingInterrupts = []kernel.PendingInterrupt{{
+		ID:         "intr_child_talent_lame",
+		StoryletID: "child_talent",
+		Title:      kernel.NewTextRef("modern.story.child_talent.title", nil),
+		Body:       kernel.NewTextRef("modern.story.child_talent.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "science_club", Label: kernel.NewTextRef("modern.story.child_talent.choice_science", nil)},
+			{ID: "sports_team", Label: kernel.NewTextRef("modern.story.child_talent.choice_sports", nil)},
+			{ID: "skip_clubs", Label: kernel.NewTextRef("modern.story.child_talent.choice_skip", nil)},
+		},
+	}}
+	m.ShowInterrupt = true
+	m.InterruptCursor = 1 // sports_team — blocked by CongLame!
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		modalFrame := m.RenderInterruptModal(eng.State.PendingInterrupts[0], 120, 36)
+		assertFrameGeometry(t, "v0101_interrupt_blocked_"+lang, modalFrame, 120, 36)
+		plainModal := ansi.Strip(modalFrame)
+		if strings.Contains(plainModal, "Trait:") || strings.Contains(plainModal, "Черта:") {
+			t.Fatalf("trait grant spoiler leaked into interrupt modal (%s):\n%s", lang, plainModal)
+		}
+		wantLock := "[Condition locked]"
+		if lang == "ru" {
+			wantLock = "[Недоступно по состоянию]"
+		}
+		if !strings.Contains(plainModal, wantLock) {
+			t.Fatalf("expected %q lock badge in interrupt modal (%s):\n%s", wantLock, lang, plainModal)
+		}
+	}
+	m.Lang = "en"
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !m.ShowInterrupt || len(eng.State.PendingInterrupts) != 1 || m.StatusMsg == "" {
+		t.Fatalf("expected Enter on congenital-blocked choice to stay in interrupt modal with StatusMsg, show=%v pend=%d msg=%q", m.ShowInterrupt, len(eng.State.PendingInterrupts), m.StatusMsg)
+	}
 }

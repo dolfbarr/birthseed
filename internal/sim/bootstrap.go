@@ -38,6 +38,7 @@ type LaunchOptions struct {
 	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
 	StartingEducation   float64       // > 0 overrides starting education
 	AutoPilotGuardrails bool
+	StorytellerPreset   string // "" / "balanced" (default), "calm", or "intense"
 }
 
 // DefaultLaunchOptions returns the default Age-0 UN WPP 2024 186-country demographic-weighted birth configuration.
@@ -383,6 +384,9 @@ func NewPlayableModernEngine(seed uint64, cadence kernel.TurnCadence, opts Launc
 // or custom birthplace selection, funding starting household wealth via SFC transfer.
 func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	ws := e.State
+	if opts.StorytellerPreset != "" {
+		ws.StorytellerPreset = opts.StorytellerPreset
+	}
 	mode := opts.Mode
 	if mode == "" {
 		mode = modern.LaunchModeRandomBirth
@@ -1014,92 +1018,8 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, birthRegion, iso3Over
 
 // NetWorthUSD computes total deterministic USD minor-unit net worth for actorID
 // (all liquid currencies + equity holdings + sovereign bonds + properties - active arrears).
+// NetWorthUSD computes total net worth across sorted cash balances, securities, properties,
+// owned businesses, and offshore custody less arrears.
 func (e *Engine) NetWorthUSD(actorID kernel.EntityID) kernel.Amount {
-	ws := e.State
-	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
-	for ccy := range ws.Ledger.FXRates {
-		ccys = append(ccys, ccy)
-	}
-	slices.Sort(ccys)
-
-	toUSD := func(amt kernel.Amount, ccy kernel.ResourceID) kernel.Amount {
-		fx := ws.Ledger.FXRates[ccy]
-		if fx <= 0 {
-			fx = 1.0
-		}
-		return kernel.Amount(math.Round(float64(amt) / fx))
-	}
-
-	var total kernel.Amount
-	if actor := ws.Entities.Get(actorID); actor != nil {
-		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok && pc.OffshoreBalanceUSD > 0 {
-			if s, err := kernel.SafeAdd(total, pc.OffshoreBalanceUSD); err == nil {
-				total = s
-			}
-		}
-	}
-	for _, ccy := range ccys {
-		if bal := ws.Ledger.Balance(actorID, ccy); bal != 0 {
-			if s, err := kernel.SafeAdd(total, toUSD(bal, ccy)); err == nil {
-				total = s
-			}
-		}
-	}
-	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
-		target := ws.Entities.Get(edge.To)
-		if target == nil || !target.Alive {
-			continue
-		}
-		switch target.Kind {
-		case kernel.KindMarket:
-			mc, ok, _ := kernel.GetComponent[modern.MarketComponent](target, e.Components, modern.CompMarket)
-			if !ok {
-				continue
-			}
-			millis := int64(edge.Meta["qty_millis"])
-			if millis <= 0 {
-				millis = int64(edge.Meta["qty"]) * 1000
-			}
-			if val, err := kernel.MulDiv(mc.Price, millis, 1000); err == nil && val > 0 {
-				if s, err := kernel.SafeAdd(total, toUSD(val, mc.Currency)); err == nil {
-					total = s
-				}
-			}
-		case kernel.KindItem:
-			if bond, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](target, e.Components, modern.CompBond); ok && bond.Principal > 0 {
-				if s, err := kernel.SafeAdd(total, toUSD(bond.Principal, bond.Currency)); err == nil {
-					total = s
-				}
-			} else if item, ok, _ := kernel.GetComponent[modern.ItemComponent](target, e.Components, modern.CompItem); ok && item.PurchasePrice > 0 {
-				resale := kernel.Amount(math.Round(float64(item.PurchasePrice) * item.Liquidity))
-				if s, err := kernel.SafeAdd(total, toUSD(resale, item.Currency)); err == nil {
-					total = s
-				}
-			}
-		case kernel.KindProperty:
-			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](target, e.Components, modern.CompProperty); ok && prop.CurrentValue > 0 {
-				if s, err := kernel.SafeAdd(total, toUSD(prop.CurrentValue, prop.Currency)); err == nil {
-					total = s
-				}
-			}
-		case kernel.KindBusiness:
-			if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](target, e.Components, modern.CompFirm); ok {
-				eq := business.ComputeEquityValue(fc, ws.Ledger.Balance(target.ID, fc.Currency))
-				if eq > 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(eq, fc.Currency)); err == nil {
-						total = s
-					}
-				}
-			}
-		default:
-		}
-	}
-	for _, c := range ws.Contracts.ActiveOutflows() {
-		if c.Payer == actorID && c.ArrearsAmount > 0 {
-			if s, err := kernel.SafeSub(total, toUSD(c.ArrearsAmount, c.Resource)); err == nil {
-				total = s
-			}
-		}
-	}
-	return total
+	return modern.EstimateNetWorthUSD(e.State, e.Components, actorID)
 }

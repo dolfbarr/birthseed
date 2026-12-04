@@ -1,0 +1,279 @@
+package modern
+
+import (
+	"math"
+	"slices"
+
+	"worldline/internal/kernel"
+)
+
+// Storyteller pacing preset constants controlling narrative gaps, cooldowns, and opportunity cadence.
+const (
+	PresetCalm     = "calm"
+	PresetBalanced = "balanced"
+	PresetIntense  = "intense"
+)
+
+// StorytellerConfig captures deterministic wave-pacing multipliers for events and opportunities.
+type StorytellerConfig struct {
+	Preset               string
+	NarrativeGapTicks    kernel.Tick
+	StoryletCooldownMult float64
+	StoryletWeightMult   float64
+	OppNormalSpawnChance float64
+	OppScoutSpawnChance  float64
+	OppScoutSecondChance float64
+	OppYouthSpawnChance  float64
+}
+
+// StorytellerConfigFor maps config StorytellerPreset values ("calm" | "balanced" | "intense") to
+// deterministic pacing multipliers. Unset/unknown defaults to "balanced" preserving baseline pacing.
+func StorytellerConfigFor(preset string) StorytellerConfig {
+	switch preset {
+	case PresetCalm:
+		return StorytellerConfig{
+			Preset:               PresetCalm,
+			NarrativeGapTicks:    18,
+			StoryletCooldownMult: 1.35,
+			StoryletWeightMult:   0.75,
+			OppNormalSpawnChance: 0.09,
+			OppScoutSpawnChance:  0.45,
+			OppScoutSecondChance: 0.10,
+			OppYouthSpawnChance:  0.12,
+		}
+	case PresetIntense:
+		return StorytellerConfig{
+			Preset:               PresetIntense,
+			NarrativeGapTicks:    7,
+			StoryletCooldownMult: 0.70,
+			StoryletWeightMult:   1.35,
+			OppNormalSpawnChance: 0.24,
+			OppScoutSpawnChance:  0.85,
+			OppScoutSecondChance: 0.35,
+			OppYouthSpawnChance:  0.28,
+		}
+	default:
+		return StorytellerConfig{
+			Preset:               PresetBalanced,
+			NarrativeGapTicks:    12,
+			StoryletCooldownMult: 1.0,
+			StoryletWeightMult:   1.0,
+			OppNormalSpawnChance: 0.15,
+			OppScoutSpawnChance:  0.65,
+			OppScoutSecondChance: 0.20,
+			OppYouthSpawnChance:  0.18,
+		}
+	}
+}
+
+// ComputeFirmEquityValue values a firm/business deterministically at 4x outlier-winsorized TTM EBITDA
+// plus cash minus debt principal, matching simulation valuation across systems and queries.
+func ComputeFirmEquityValue(fc FirmComponent, cashBalance kernel.Amount) kernel.Amount {
+	var ttmEBITDA kernel.Amount
+	n := len(fc.TrailingEBITDA)
+	if n > 0 {
+		win := fc.TrailingEBITDA
+		if n > 12 {
+			win = win[n-12:]
+		}
+		sorted := slices.Clone(win)
+		slices.Sort(sorted)
+		median := sorted[len(sorted)/2]
+		capVal := median * 2
+		if capVal < 0 {
+			capVal = 0
+		}
+		for _, v := range win {
+			if v > capVal && len(win) >= 3 {
+				v = capVal
+			}
+			if sum, err := kernel.SafeAdd(ttmEBITDA, v); err == nil {
+				ttmEBITDA = sum
+			}
+		}
+		if len(win) < 12 && ttmEBITDA > 0 {
+			if ann, err := kernel.MulDiv(ttmEBITDA, 12, int64(len(win))); err == nil {
+				ttmEBITDA = ann
+			}
+		}
+	}
+	var ev kernel.Amount
+	if ttmEBITDA > 0 {
+		if v, err := kernel.MulDiv(ttmEBITDA, 4, 1); err == nil {
+			ev = v
+		}
+	}
+	total, err := kernel.SafeAdd(ev, cashBalance)
+	if err != nil {
+		total = ev
+	}
+	eq, err := kernel.SafeSub(total, fc.DebtPrincipal)
+	if err != nil || eq < 0 {
+		return 0
+	}
+	return eq
+}
+
+// ComputeLiquidUSD returns total non-negative liquid ledger cash across all currencies converted
+// to real/nominal USD using canonical sorted currency order for strict determinism.
+func ComputeLiquidUSD(ws *kernel.WorldState, actorID kernel.EntityID) kernel.Amount {
+	if ws == nil || ws.Ledger == nil {
+		return 0
+	}
+	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
+	for ccy := range ws.Ledger.FXRates {
+		ccys = append(ccys, ccy)
+	}
+	slices.Sort(ccys)
+	var total kernel.Amount
+	for _, ccy := range ccys {
+		fx := ws.Ledger.FXRates[ccy]
+		if fx <= 0 {
+			continue
+		}
+		bal := ws.Ledger.Balance(actorID, ccy)
+		if bal <= 0 {
+			continue
+		}
+		usdAmt := kernel.Amount(math.Round(float64(bal) / fx))
+		if sum, err := kernel.SafeAdd(total, usdAmt); err == nil {
+			total = sum
+		}
+	}
+	return total
+}
+
+// EstimateNetWorthUSD computes composite character Net Worth in USD minor units
+// (offshore custody + sorted currency cash + market equities + bonds + durable item liquidation +
+// real estate + business equity - active arrears).
+func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.Amount {
+	if ws == nil || ws.Ledger == nil {
+		return 0
+	}
+	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
+	for ccy := range ws.Ledger.FXRates {
+		ccys = append(ccys, ccy)
+	}
+	slices.Sort(ccys)
+
+	toUSD := func(amt kernel.Amount, ccy kernel.ResourceID) kernel.Amount {
+		fx := ws.Ledger.FXRates[ccy]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		return kernel.Amount(math.Round(float64(amt) / fx))
+	}
+
+	var total kernel.Amount
+	if actor := ws.Entities.Get(actorID); actor != nil && reg != nil {
+		if pc, ok, _ := kernel.GetComponent[PersonComponent](actor, reg, CompPerson); ok && pc.OffshoreBalanceUSD > 0 {
+			if s, err := kernel.SafeAdd(total, pc.OffshoreBalanceUSD); err == nil {
+				total = s
+			}
+		}
+	}
+	for _, ccy := range ccys {
+		if bal := ws.Ledger.Balance(actorID, ccy); bal != 0 {
+			if s, err := kernel.SafeAdd(total, toUSD(bal, ccy)); err == nil {
+				total = s
+			}
+		}
+	}
+	if reg != nil && ws.Graph != nil {
+		for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+			target := ws.Entities.Get(edge.To)
+			if target == nil || !target.Alive {
+				continue
+			}
+			switch target.Kind {
+			case kernel.KindMarket:
+				mc, ok, _ := kernel.GetComponent[MarketComponent](target, reg, CompMarket)
+				if !ok {
+					continue
+				}
+				millis := int64(edge.Meta["qty_millis"])
+				if millis <= 0 {
+					millis = int64(edge.Meta["qty"]) * 1000
+				}
+				if val, err := kernel.MulDiv(mc.Price, millis, 1000); err == nil && val > 0 {
+					if s, err := kernel.SafeAdd(total, toUSD(val, mc.Currency)); err == nil {
+						total = s
+					}
+				}
+			case kernel.KindItem:
+				if bond, ok, _ := kernel.GetComponent[BondHoldingComponent](target, reg, CompBond); ok && bond.Principal > 0 {
+					if s, err := kernel.SafeAdd(total, toUSD(bond.Principal, bond.Currency)); err == nil {
+						total = s
+					}
+				} else if item, ok, _ := kernel.GetComponent[ItemComponent](target, reg, CompItem); ok && item.PurchasePrice > 0 {
+					resale := kernel.Amount(math.Round(float64(item.PurchasePrice) * item.Liquidity))
+					if s, err := kernel.SafeAdd(total, toUSD(resale, item.Currency)); err == nil {
+						total = s
+					}
+				}
+			case kernel.KindProperty:
+				if prop, ok, _ := kernel.GetComponent[PropertyComponent](target, reg, CompProperty); ok && prop.CurrentValue > 0 {
+					if s, err := kernel.SafeAdd(total, toUSD(prop.CurrentValue, prop.Currency)); err == nil {
+						total = s
+					}
+				}
+			case kernel.KindBusiness:
+				if fc, ok, _ := kernel.GetComponent[FirmComponent](target, reg, CompFirm); ok {
+					eq := ComputeFirmEquityValue(fc, ws.Ledger.Balance(target.ID, fc.Currency))
+					if eq > 0 {
+						if s, err := kernel.SafeAdd(total, toUSD(eq, fc.Currency)); err == nil {
+							total = s
+						}
+					}
+				}
+			default:
+			}
+		}
+	}
+	if ws.Contracts != nil {
+		for _, c := range ws.Contracts.ActiveOutflows() {
+			if c.Payer == actorID && c.ArrearsAmount > 0 {
+				if s, err := kernel.SafeSub(total, toUSD(c.ArrearsAmount, c.Resource)); err == nil {
+					total = s
+				}
+			}
+		}
+	}
+	return total
+}
+
+// PickForeignExpatCity deterministically selects a promoted living KindCity entity in a foreign country
+// (CountryID != 0 && CountryID != homeCountryID). Returns ok=false if zero foreign promoted cities exist.
+func PickForeignExpatCity(ws *kernel.WorldState, reg *kernel.ComponentRegistry, homeCountryID kernel.EntityID, rng *kernel.RNG) (cityID, countryID kernel.EntityID, ok bool) {
+	if ws == nil || reg == nil {
+		return 0, 0, false
+	}
+	type candidate struct {
+		cityID    kernel.EntityID
+		countryID kernel.EntityID
+	}
+	var pool []candidate
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		cityEnt := ws.Entities.Get(cid)
+		if cityEnt == nil || !cityEnt.Alive {
+			continue
+		}
+		ci, hasCi, _ := kernel.GetComponent[CityComponent](cityEnt, reg, CompCity)
+		if !hasCi || ci.CountryID == 0 || ci.CountryID == homeCountryID {
+			continue
+		}
+		countryEnt := ws.Entities.Get(ci.CountryID)
+		if countryEnt == nil || !countryEnt.Alive {
+			continue
+		}
+		pool = append(pool, candidate{cityID: cid, countryID: ci.CountryID})
+	}
+	if len(pool) == 0 {
+		return 0, 0, false
+	}
+	idx := 0
+	if rng != nil && len(pool) > 1 {
+		idx = rng.IntN(len(pool))
+	}
+	return pool[idx].cityID, pool[idx].countryID, true
+}

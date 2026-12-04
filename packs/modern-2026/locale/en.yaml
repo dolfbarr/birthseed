@@ -73,6 +73,8 @@ strings:
     text: "Used Laptop"
   modern.item.workstation_pro:
     text: "Pro Workstation"
+  modern.item.drivers_license:
+    text: "Driver's License"
   modern.item.commuter_car:
     text: "Commuter Car"
   modern.item.health_plan_plus:
@@ -133,18 +135,30 @@ strings:
     text: "Court protection discharged unsecured arrears for 36 months."
   modern.story.bankruptcy.choice_court:
     text: "Accept court budget plan"
+  modern.story.bankruptcy.choice_counsel:
+    text: "Retain turnaround restructuring counsel"
+  modern.story.bankruptcy.choice_conceal:
+    text: "Quietly hold back uninspected cash reserves"
   modern.story.mentor.title:
     text: "Industry Mentor Note"
   modern.story.mentor.body:
     text: "A senior peer shared career advice and introductions."
   modern.story.mentor.choice_accept:
     text: "Incorporate guidance"
+  modern.story.mentor.choice_dinner:
+    text: "Host an executive dinner for introductions"
+  modern.story.mentor.choice_poach:
+    text: "Cold-pitch their client roster behind closed doors"
   modern.story.consulting.title:
     text: "Short Consulting Engagement"
   modern.story.consulting.body:
     text: "A regional client offered a quick advisory mandate."
   modern.story.consulting.choice_take:
     text: "Complete engagement"
+  modern.story.consulting.choice_subcontract:
+    text: "Hire specialist research help for polish"
+  modern.story.consulting.choice_rush:
+    text: "Deliver rushed boilerplate and collect fast"
   modern.story.autopilot_guard.title:
     text: "Auto-Pilot Guardrail Triggered"
   modern.story.autopilot_guard.body:
@@ -169,6 +183,10 @@ strings:
     text: "Subsidized upskilling cohort in {{.City}}"
   modern.chron.burnout:
     text: "Exhaustion caught up with you — chronic burnout has lowered your output until you recover."
+  modern.chron.burnout_recovered:
+    text: "You stepped back from the edge and recovered from chronic burnout."
+  modern.chron.trait_gained:
+    text: "Through lived experience, you developed a new trait: {{.Trait}}."
   modern.cause.bandwidth_overload:
     text: "Overcommitted schedule for 3+ months"
   modern.chron.bankruptcy:
@@ -202,7 +220,7 @@ strings:
   modern.chron.opportunity:
     text: "Pursued an opportunity: {{.Kind}}."
   modern.chron.opportunity_passed:
-    text: "Passed on an opportunity ({{.Kind}}) and took time to recharge."
+    text: "Passed on an opportunity ({{.Kind}})."
   modern.chron.lifestyle:
     text: "Adjusted your daily lifestyle to {{.Tier}}."
   modern.chron.hired:
@@ -413,6 +431,8 @@ strings:
     text: "Settle fine and clear indictment"
   modern.story.tax_enforcement.choice_contest:
     text: "Contest charges in court (risk 12m sentence)"
+  modern.story.tax_enforcement.choice_deferred:
+    text: "Stall asset freeze and appeal scheduling"
   modern.chron.offshore_deposit:
     text: "Transferred capital to offshore custody ({{.Jur}})"
   modern.chron.offshore_repatriate:
@@ -421,6 +441,8 @@ strings:
     text: "Retained Tier {{.Tier}} legal & compliance defense counsel"
   modern.chron.tax_settled:
     text: "Settled compliance enforcement penalty and cleared indictment"
+  modern.chron.tax_deferred:
+    text: "Filed an asset-freeze objection and delayed enforcement (+Compliance Risk)."
   modern.chron.trial_acquitted:
     text: "Acquitted at compliance trial — charges dismissed"
   modern.chron.incarcerated:
@@ -473,6 +495,8 @@ strings:
     text: "Tutor them after class"
   modern.story.school_friendship.choice_solo:
     text: "Focus on your own top grades"
+  modern.story.school_friendship.choice_trade:
+    text: "Sell your solved study sheet quietly"
   modern.story.teen_project.title:
     text: "Teen Side Project"
   modern.story.teen_project.body:
@@ -481,6 +505,8 @@ strings:
     text: "Build and sell your project"
   modern.story.teen_project.choice_friends:
     text: "Unwind and hang out with friends"
+  modern.story.teen_project.choice_flip:
+    text: "Outsource cheap templates and mark up"
   modern.story.teen_exams.title:
     text: "Graduation Exams"
   modern.story.teen_exams.body:
@@ -495,6 +521,8 @@ strings:
     text: "A high-visibility stretch project opened up, demanding extra hours for faster growth."
   modern.story.young_adult.choice_balance:
     text: "Protect your health and balance"
+  modern.story.young_adult.choice_training:
+    text: "Invest savings in a targeted skill sprint"
   modern.story.young_adult.choice_stretch:
     text: "Take on the stretch project"
   modern.story.connection.title:
@@ -503,6 +531,8 @@ strings:
     text: "At a local gathering you meet someone who genuinely shares your outlook on life."
   modern.story.connection.choice_invest:
     text: "Make time to grow the bond"
+  modern.story.connection.choice_outing:
+    text: "Host a weekend outing and invite friends"
   modern.story.connection.choice_solo:
     text: "Stay focused on independent study"
   modern.story.midlife.title:
@@ -511,6 +541,8 @@ strings:
     text: "With decades of experience behind you, you pause to decide what the next chapter means."
   modern.story.midlife.choice_mentor:
     text: "Mentor the next generation"
+  modern.story.midlife.choice_retreat:
+    text: "Book an executive sabbatical retreat"
   modern.story.midlife.choice_reinvent:
     text: "Reinvent yourself with new skills"
   modern.story.recognition.title:
@@ -519,12 +551,18 @@ strings:
     text: "Neighbors and peers recognize your steady contributions to the community."
   modern.story.recognition.choice_accept:
     text: "Accept with gratitude"
+  modern.story.recognition.choice_charity:
+    text: "Endow a small local community grant"
+  modern.story.recognition.choice_publicity:
+    text: "Monetize the spotlight with paid talks"
   modern.story.elder.title:
     text: "Sharing a Lifetime"
   modern.story.elder.body:
     text: "Younger family and neighbors ask to hear the lessons from your life journey."
   modern.story.elder.choice_retreat:
     text: "Enjoy peaceful health and quiet mornings"
+  modern.story.elder.choice_scholarship:
+    text: "Fund a neighborhood youth scholarship"
   modern.story.elder.choice_memoirs:
     text: "Write memoirs and advise others"
   modern.career.direct_offer:
@@ -623,8 +661,70 @@ strings:
     text: "Rising pressure and long workdays have disrupted your sleep for weeks. Continuing at this pace will wear down your health."
   modern.story.insomnia.choice_rest:
     text: "Scale back commitments and prioritize sleep"
+  modern.story.insomnia.choice_therapy:
+    text: "Book a sleep clinic assessment"
   modern.story.insomnia.choice_push:
     text: "Push through the fatigue on caffeine and willpower"
+  modern.story.child_honesty.title:
+    text: "Broken Lab Glassware"
+  modern.story.child_honesty.body:
+    text: "After class, a classmate bumps your elbow and breaks a shared microscope slide. The teacher asks what happened."
+  modern.story.child_honesty.choice_confess:
+    text: "Explain honestly and share responsibility"
+  modern.story.child_honesty.choice_repair:
+    text: "Help sweep up and quietly offer spare supplies"
+  modern.story.child_honesty.choice_dodge:
+    text: "Keep quiet and let the blame drift elsewhere"
+  modern.story.school_comp.title:
+    text: "Regional School Showcase"
+  modern.story.school_comp.body:
+    text: "Teachers announce an inter-school project showcase with tight Friday deadlines."
+  modern.story.school_comp.choice_lead:
+    text: "Lead a demanding group prototype"
+  modern.story.school_comp.choice_safe:
+    text: "Build a clean, modest solo poster"
+  modern.story.school_comp.choice_copy:
+    text: "Copy an older student's template to coast"
+  modern.story.teen_peer.title:
+    text: "Peer Dare After Class"
+  modern.story.teen_peer.body:
+    text: "Older students dare you to skip study hall and climb into a closed construction yard."
+  modern.story.teen_peer.choice_refuse:
+    text: "Refuse firmly and head to study hall"
+  modern.story.teen_peer.choice_distract:
+    text: "Crack a joke and steer the group to the park"
+  modern.story.teen_peer.choice_dare:
+    text: "Take the dare to prove yourself"
+  modern.story.teen_gig.title:
+    text: "Weekend Odd Jobs"
+  modern.story.teen_gig.body:
+    text: "A local shop offers paid weekend deliveries right as midterms start piling up."
+  modern.story.teen_gig.choice_budget:
+    text: "Split hours carefully and bank the wages"
+  modern.story.teen_gig.choice_study:
+    text: "Decline the shifts to focus on coursework"
+  modern.story.teen_gig.choice_blow:
+    text: "Skip homework and party away the weekend"
+  modern.story.teen_mentor.title:
+    text: "Senior Teacher Counsel"
+  modern.story.teen_mentor.body:
+    text: "Before senior year ends, a mentor offers candid feedback on your strengths and habits."
+  modern.story.teen_mentor.choice_critique:
+    text: "Ask for tough critique on your weak spots"
+  modern.story.teen_mentor.choice_steady:
+    text: "Adopt a practical, steady plan"
+  modern.story.teen_mentor.choice_brush:
+    text: "Brush off the advice and do things your own way"
+  modern.story.traffic.title:
+    text: "Traffic Enforcement Citation"
+  modern.story.traffic.body:
+    text: "Municipal camera enforcement flagged a speeding and parking citation on your record."
+  modern.story.traffic.choice_school:
+    text: "Complete defensive driving class"
+  modern.story.traffic.choice_pay:
+    text: "Pay fine promptly"
+  modern.story.traffic.choice_ignore:
+    text: "Ignore the summons"
   modern.story.overwork.title:
     text: "Executive Exhaustion"
   modern.story.overwork.body:

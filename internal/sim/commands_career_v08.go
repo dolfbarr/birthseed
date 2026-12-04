@@ -96,6 +96,15 @@ func (e *Engine) evaluateItemEligibility(
 		}
 	}
 
+	// 2b. Minimum age gate (e.g., age 18+ for Driver's License).
+	if def.RequiredMinAge > 0 && pc.AgeYears < def.RequiredMinAge {
+		res.Eligible = false
+		res.ReasonEN = fmt.Sprintf("Age %d+ required", def.RequiredMinAge)
+		res.ReasonRU = fmt.Sprintf("Требуется возраст %d+", def.RequiredMinAge)
+		res.RawErr = fmt.Sprintf("age %d+ required for %q", def.RequiredMinAge, def.ID)
+		return res
+	}
+
 	// 3. Health & aviation medical gate (if configured).
 	if def.RequiredMinHealth > 0 {
 		hp := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:health", actor.BaseStats["core:stat:health"], 0, 100, true)
@@ -116,6 +125,20 @@ func (e *Engine) evaluateItemEligibility(
 	}
 
 	activeTags := e.actorActiveCredTags(state, actor, cc.ISO3)
+	for _, reqTag := range def.RequiredCredTags {
+		if !slices.Contains(activeTags, reqTag) {
+			res.Eligible = false
+			if reqTag == "drivers_license" {
+				res.ReasonEN = "Needs Driver's License"
+				res.ReasonRU = "Нужны водительские права"
+			} else {
+				res.ReasonEN = "Needs required license"
+				res.ReasonRU = "Требуется лицензия"
+			}
+			res.RawErr = fmt.Sprintf("requires license tag %q for %q", reqTag, def.ID)
+			return res
+		}
+	}
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, cc.ISO3)
 
 	// 4. Required degrees (AND condition). When combined purely with RequiredMajors (no sector/rung OR),

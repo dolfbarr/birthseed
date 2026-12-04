@@ -124,12 +124,12 @@ func TestStoryletTraitAlignedStressGrantAndInheritance(t *testing.T) {
 		t.Fatalf("expected Normal CharacterView to hide unrevealed congenital traits, got isSandbox=%v cong=%v", chNormal.IsSandbox, chNormal.RevealedCongenitalText)
 	}
 
-	// Verify trait-aligned stress & opposing trait replacement via storylet interrupt resolution.
-	// "teen_project" / "hang_out" has stress_delta=-5, trait_conflict=["ambitious"] (+6 -> net +1), grant_trait="relaxed".
+	// Verify trait-aligned stress & hidden trait grant previews via storylet interrupt resolution.
+	// "teen_project" / "hang_out" has stress_delta=-5, trait_conflict=["ambitious"] (+6 -> net +1), probabilistic grant_trait="relaxed".
 	actor.BaseStats["core:stat:stress"] = 40
 	effText := eng.FormatInterruptChoiceEffects("en", "teen_project", "hang_out")
-	if !strings.Contains(effText, "Stress +1") || !strings.Contains(effText, "Trait:") {
-		t.Fatalf("expected trait-adjusted Stress +1 and Trait label in FormatInterruptChoiceEffects, got %q", effText)
+	if !strings.Contains(effText, "Stress +1") || strings.Contains(effText, "Trait:") {
+		t.Fatalf("expected trait-adjusted Stress +1 and hidden trait spoiler in FormatInterruptChoiceEffects, got %q", effText)
 	}
 	eng.State.PendingInterrupts = append(eng.State.PendingInterrupts, kernel.PendingInterrupt{
 		ID:         "intr-v05-test",
@@ -147,9 +147,32 @@ func TestStoryletTraitAlignedStressGrantAndInheritance(t *testing.T) {
 	if actor.BaseStats["core:stat:stress"] != 41 {
 		t.Fatalf("expected ambitious conflict to turn -5 stress into +1 (40 -> 41), got %.1f", actor.BaseStats["core:stat:stress"])
 	}
-	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
-	if !modern.HasTrait(pcAfter.Traits, "relaxed") {
-		t.Fatalf("expected GrantTrait to add 'relaxed', got %v", pcAfter.Traits)
+	// Verify probabilistic GrantTrait rolls deterministically across seeded runs (sometimes granted, not 100%).
+	grantedCount := 0
+	for s := uint64(1); s <= 25; s++ {
+		eTry, err := sim.NewPlayableModernEngine(s, kernel.CadenceMonthly, opts)
+		if err != nil {
+			t.Fatalf("seed %d: %v", s, err)
+		}
+		aTry := eTry.State.Entities.Get(eTry.State.ActiveActorID)
+		pcTry, _, _ := kernel.GetComponent[modern.PersonComponent](aTry, eTry.Components, modern.CompPerson)
+		pcTry.Traits = []string{"ambitious"}
+		_ = kernel.SetComponent(aTry, eTry.Components, modern.CompPerson, pcTry)
+		eTry.State.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID: "intr-try", StoryletID: "teen_project",
+			Choices: []kernel.InterruptChoice{{ID: "hang_out"}},
+		})
+		r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: "intr-try", ChoiceID: "hang_out"})
+		if _, err := eTry.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r}); err != nil {
+			t.Fatalf("resolve try %d: %v", s, err)
+		}
+		pcEnd, _, _ := kernel.GetComponent[modern.PersonComponent](aTry, eTry.Components, modern.CompPerson)
+		if modern.HasTrait(pcEnd.Traits, "relaxed") {
+			grantedCount++
+		}
+	}
+	if grantedCount == 0 || grantedCount == 25 {
+		t.Fatalf("expected probabilistic trait grant across 25 seeds (neither 0 nor 25), got %d/25", grantedCount)
 	}
 
 	// Verify marry + have_child propagates inherited InnateAttributes cleanly.

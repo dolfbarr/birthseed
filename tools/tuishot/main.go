@@ -298,6 +298,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Choices: []kernel.InterruptChoice{
 			{ID: "rest_unpaid", Label: kernel.NewTextRef("modern.story.burnout.choice_rest", nil)},
 			{ID: "clinic_retreat", Label: kernel.NewTextRef("modern.story.burnout.choice_clinic", nil)},
+			{ID: "ignore_push_on", Label: kernel.NewTextRef("modern.story.burnout.choice_push", nil)},
 		},
 	})
 	m.ShowInterrupt = false

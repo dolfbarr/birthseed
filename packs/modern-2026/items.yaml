@@ -26,6 +26,21 @@ items:
       - stat: "core:stat:reputation"
         op: "add"
         value: 4
+  - id: "drivers_license"
+    name_key: "modern.item.drivers_license"
+    category: "credential"
+    base_price: 35000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    exam_base_odds: 0.82
+    jurisdiction_scoped: true
+    granted_tags: ["drivers_license"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 1
   - id: "commuter_car"
     name_key: "modern.item.commuter_car"
     category: "transport"
@@ -33,6 +48,7 @@ items:
     upkeep_per_month: 28000
     depreciation_per_month: 0.015
     liquidity: 0.70
+    required_cred_tags: ["drivers_license"]
     granted_tags: ["vehicle"]
     granted_modifiers:
       - stat: "core:stat:stress"

@@ -19,13 +19,12 @@ const (
 
 	autoPilotGuardStoryletID = "autopilot_guardrail"
 
-	globalNarrativeCooldownKey             = "__global_narrative"
-	globalNarrativeGapTicks    kernel.Tick = 12
+	globalNarrativeCooldownKey = "__global_narrative"
 )
 
 // System is the Focus-only QBN Storylet Director and 12m Auto-Pilot Guardrail watcher.
 // It evaluates pack storylets exclusively for ActiveActorID, emitting at most one blocking
-// critical PendingInterrupt per tick (always with >= 1 free safe choice) or ambient chronicle notes.
+// critical PendingInterrupt per tick (always with >= 1 free unblocked choice) or ambient chronicle notes.
 type System struct {
 	storylets []modern.StoryletDef
 }
@@ -40,6 +39,30 @@ func New(storylets []modern.StoryletDef) *System {
 
 func (*System) Name() string        { return "events" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseEvents }
+
+type storyletEvalCtx struct {
+	age             int
+	stress          float64
+	health          float64
+	education       float64
+	reputation      float64
+	residencyMonths int
+	nwUSD           kernel.Amount
+	isBankrupt      bool
+	isEmployed      bool
+	careerRung      int
+	isBusinessOwner bool
+	isStudent       bool
+	enrolledSchool  bool
+	enrolledDegree  bool
+	retired         bool
+	incarcerated    bool
+	married         bool
+	firedOneShots   []string
+	ownedItems      map[string]bool
+	activeCredTags  []string
+	congenital      []string
+}
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
@@ -57,12 +80,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 	stress := actor.BaseStats[statStress]
 	health := actor.BaseStats[statHealth]
-	nwUSD := estimateNetWorthUSD(ws, actor.ID)
+	nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, actor.ID)
 
 	// 1. 12m Auto-Pilot Guardrail: pause cleanly before burnout, medical collapse, or debt spiral.
 	if ws.Clock.Cadence == kernel.CadenceYearly && pc.AutoPilotGuardrails {
 		if ws.StoryletCooldowns[autoPilotGuardStoryletID] <= ws.Clock.Tick {
-			cash := ws.Ledger.Balance(actor.ID, kernel.ReserveCurrency)
+			cashUSD := modern.ComputeLiquidUSD(ws, actor.ID)
 			hasArrears := false
 			for _, c := range ws.Contracts.ActiveOutflows() {
 				if c.Payer == actor.ID && c.ArrearsAmount > 0 {
@@ -70,7 +93,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					break
 				}
 			}
-			if stress >= 85 || health <= 30 || (cash == 0 && hasArrears) {
+			if stress >= 85 || health <= 30 || (cashUSD == 0 && hasArrears) {
 				ws.StoryletCooldowns[autoPilotGuardStoryletID] = ws.Clock.Tick + 6
 				ws.EnqueueInterrupt(kernel.PendingInterrupt{
 					ID:         fmt.Sprintf("intr_%s_%d", autoPilotGuardStoryletID, ws.Clock.Tick),
@@ -90,19 +113,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	// 2. Focus-only QBN evaluation in sorted ID order (at most 1 critical interrupt per tick,
-	// with a 12-month global pacing gap between non-crisis/non-health narrative modals).
-	isBankrupt := ws.Clock.Tick < pc.BankruptUntilTick
-	isEmployed := isActorEmployedOrBusinessOwner(ctx, actor)
-	careerRung := 0
-	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
-		careerRung = car.Rung
-	}
+	// with preset-modulated wave pacing gap between non-crisis/non-health narrative modals).
+	sc := modern.StorytellerConfigFor(ws.StorytellerPreset)
+	evalCtx := buildEvalCtx(ctx, actor, pc, stress, health, nwUSD)
+
 	criticalFired := false
 	for _, st := range s.storylets {
 		if ws.StoryletCooldowns[st.ID] > ws.Clock.Tick {
 			continue
 		}
-		if !matchesStorylet(st, pc.AgeYears, stress, health, nwUSD, isBankrupt, isEmployed, careerRung) {
+		if !matchesStorylet(st, evalCtx) {
 			continue
 		}
 		if st.Critical && criticalFired {
@@ -115,6 +135,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if weight <= 0 {
 			weight = 0.25
 		}
+		weight *= sc.StoryletWeightMult
 		if !st.Critical && ws.RNG.Float64() >= weight*0.12 {
 			continue
 		}
@@ -126,11 +147,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if cooldown <= 0 {
 			cooldown = 12
 		}
-		ws.StoryletCooldowns[st.ID] = ws.Clock.Tick + cooldown
+		scaledCD := kernel.Tick(math.Round(float64(cooldown) * sc.StoryletCooldownMult))
+		if scaledCD < 1 {
+			scaledCD = 1
+		}
+		ws.StoryletCooldowns[st.ID] = ws.Clock.Tick + scaledCD
+
+		if st.OneShot && !slices.Contains(pc.FiredOneShotStorylets, st.ID) {
+			pc.FiredOneShotStorylets = append(pc.FiredOneShotStorylets, st.ID)
+			evalCtx.firedOneShots = pc.FiredOneShotStorylets
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
 
 		if st.Critical {
 			if !isCrisisOrHealthStorylet(st) {
-				ws.StoryletCooldowns[globalNarrativeCooldownKey] = ws.Clock.Tick + globalNarrativeGapTicks
+				ws.StoryletCooldowns[globalNarrativeCooldownKey] = ws.Clock.Tick + sc.NarrativeGapTicks
 			}
 			choices := make([]kernel.InterruptChoice, 0, len(st.Choices))
 			for _, ch := range st.Choices {
@@ -154,7 +185,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			// Ambient storylet resolves immediately via its first choice and logs to Chronicle.
 			if len(st.Choices) > 0 {
 				ch := st.Choices[0]
-				applyAmbientChoice(ctx, actor, pc, ch)
+				applyAmbientChoice(ctx, actor, &pc, ch)
 			}
 			ctx.RecordChronicle(st.Category, kernel.NewTextRef("modern.chron.storylet", map[string]kernel.ParamValue{
 				"Title": kernel.RefParam(kernel.NewTextRef(st.TitleKey, nil)),
@@ -167,9 +198,75 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return nil
 }
 
+func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.PersonComponent, stress, health float64, nwUSD kernel.Amount) storyletEvalCtx {
+	ws := ctx.State
+	isBizOwner := false
+	ownedItems := make(map[string]bool)
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		target := ws.Entities.Get(edge.To)
+		if target == nil || !target.Alive {
+			continue
+		}
+		switch target.Kind {
+		case kernel.KindBusiness, kernel.KindFirm:
+			isBizOwner = true
+		case kernel.KindItem:
+			if ic, hasIC, _ := kernel.GetComponent[modern.ItemComponent](target, ctx.Components, modern.CompItem); hasIC && ic.DefID != "" {
+				ownedItems[ic.DefID] = true
+			}
+		default:
+		}
+	}
+	hasCareer := false
+	careerRung := 0
+	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
+		hasCareer = true
+		careerRung = car.Rung
+	}
+	married := false
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
+		if sp := ws.Entities.Get(edge.OtherEnd(actor.ID)); sp != nil && sp.Alive {
+			married = true
+			break
+		}
+	}
+	enrolledSchool := pc.AgeYears >= 6 && pc.AgeYears < 18 &&
+		(pc.SchoolStatus == modern.SchoolStatusEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool)
+	enrolledDegree := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
+	var iso3 string
+	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
+			iso3 = cc.ISO3
+		}
+	}
+	return storyletEvalCtx{
+		age:             pc.AgeYears,
+		stress:          stress,
+		health:          health,
+		education:       actor.BaseStats[statEducation],
+		reputation:      actor.BaseStats[statReputation],
+		residencyMonths: pc.ResidencyMonths,
+		nwUSD:           nwUSD,
+		isBankrupt:      ws.Clock.Tick < pc.BankruptUntilTick,
+		isEmployed:      hasCareer || isBizOwner,
+		careerRung:      careerRung,
+		isBusinessOwner: isBizOwner,
+		enrolledSchool:  enrolledSchool,
+		enrolledDegree:  enrolledDegree,
+		isStudent:       enrolledSchool || enrolledDegree,
+		retired:         pc.Retired,
+		incarcerated:    pc.LegalStatus == modern.LegalStatusIncarcerated,
+		married:         married,
+		firedOneShots:   pc.FiredOneShotStorylets,
+		ownedItems:      ownedItems,
+		activeCredTags:  modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
+		congenital:      pc.CongenitalTraits,
+	}
+}
+
 func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.PersonComponent) {
 	ws := ctx.State
-	if ws.Clock.Tick == 0 || ws.Clock.Tick%3 != 0 || pc.AgeYears < 14 {
+	if ws.Clock.Tick == 0 || ws.Clock.Tick%3 != 0 || pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return
 	}
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
@@ -191,10 +288,17 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 		return
 	}
 
-	// B. Home-country economic boom or slowdown affecting your career & city.
-	if gdp >= 0.038 && ws.StoryletCooldowns["world_boom_hit"] <= ws.Clock.Tick {
+	// B. Home-country economic boom (active workers/owners) or slowdown affecting your city.
+	isWorkerOrOwner := isActorEmployedOrBusinessOwner(ctx, actor)
+	if gdp >= 0.038 && !pc.Retired && isWorkerOrOwner && ws.StoryletCooldowns["world_boom_hit"] <= ws.Clock.Tick {
 		ws.StoryletCooldowns["world_boom_hit"] = ws.Clock.Tick + 24
-		actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+2.0, -100, 100)
+		repGain := modern.ApplySoftCapGain(
+			actor.BaseStats[statReputation],
+			2.0,
+			modern.SocialRateMult(pc.Innate, pc.CongenitalTraits),
+			modern.SoftCapFor(pc.Innate.Normalized().Charisma),
+		)
+		actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+repGain, -100, 100)
 		ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_boom_hit", map[string]kernel.ParamValue{
 			"Country": kernel.EntityParam(pc.ResidenceCountryID),
 			"City":    kernel.EntityParam(pc.ResidenceCityID),
@@ -212,7 +316,7 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 	}
 
 	// C. Structural tech wave matching your job's or owned business's sector.
-	if ws.StoryletCooldowns["world_tech_hit"] > ws.Clock.Tick {
+	if ws.StoryletCooldowns["world_tech_hit"] > ws.Clock.Tick || pc.Retired {
 		return
 	}
 	var actorSector string
@@ -247,7 +351,13 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 			}
 			if w.BoostSectorID == actorSector {
 				ws.StoryletCooldowns["world_tech_hit"] = ws.Clock.Tick + 24
-				actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+3.0, -100, 100)
+				repGain := modern.ApplySoftCapGain(
+					actor.BaseStats[statReputation],
+					3.0,
+					modern.SocialRateMult(pc.Innate, pc.CongenitalTraits),
+					modern.SoftCapFor(pc.Innate.Normalized().Charisma),
+				)
+				actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+repGain, -100, 100)
 				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_tech_tailwind", map[string]kernel.ParamValue{
 					"Wave":   kernel.RefParam(kernel.NewTextRef("modern.techwave."+w.ID, nil)),
 					"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+actorSector, nil)),
@@ -257,7 +367,13 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 			}
 			if w.DisruptSectorID == actorSector {
 				ws.StoryletCooldowns["world_tech_hit"] = ws.Clock.Tick + 24
-				actor.BaseStats[statEducation] = clamp(actor.BaseStats[statEducation]+2.0, 0, 100)
+				eduGain := modern.ApplySoftCapGain(
+					actor.BaseStats[statEducation],
+					2.0,
+					modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
+					modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+				)
+				actor.BaseStats[statEducation] = clamp(actor.BaseStats[statEducation]+eduGain, 0, 100)
 				actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+1.5, 0, 100)
 				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_tech_disrupt", map[string]kernel.ParamValue{
 					"Wave":   kernel.RefParam(kernel.NewTextRef("modern.techwave."+w.ID, nil)),
@@ -287,41 +403,140 @@ func isActorEmployedOrBusinessOwner(ctx *kernel.TickContext, actor *kernel.Entit
 	return false
 }
 
-func matchesStorylet(st modern.StoryletDef, age int, stress, health float64, nwUSD kernel.Amount, isBankrupt, isEmployed bool, careerRung int) bool {
-	if st.MinAge > 0 && age < st.MinAge {
+func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
+	if st.OneShot && slices.Contains(c.firedOneShots, st.ID) {
 		return false
 	}
-	if st.MaxAge > 0 && age > st.MaxAge {
+	if !st.AllowIncarcerated && c.incarcerated {
 		return false
 	}
-	if st.MinStress > 0 && stress < st.MinStress {
+	if !st.AllowRetired && c.retired {
 		return false
 	}
-	if st.MaxHealth > 0 && health > st.MaxHealth {
+	if st.MinAge > 0 && c.age < st.MinAge {
 		return false
 	}
-	if st.MinNetWorthUSD > 0 && nwUSD < st.MinNetWorthUSD {
+	if st.MaxAge > 0 && c.age > st.MaxAge {
 		return false
 	}
-	if st.RequireBankrupt && !isBankrupt {
+	if st.MinStress > 0 && c.stress < st.MinStress {
 		return false
 	}
-	if st.RequireEmployed && !isEmployed {
+	if st.MaxHealth > 0 && c.health > st.MaxHealth {
 		return false
 	}
-	if st.MaxCareerRung > 0 && careerRung > st.MaxCareerRung {
+	if st.MinEducation > 0 && c.education < st.MinEducation {
 		return false
+	}
+	if st.MaxEducation > 0 && c.education > st.MaxEducation {
+		return false
+	}
+	if st.MinReputation != 0 && c.reputation < st.MinReputation {
+		return false
+	}
+	if st.MinResidencyMonths > 0 && c.residencyMonths < st.MinResidencyMonths {
+		return false
+	}
+	if st.MinNetWorthUSD > 0 && c.nwUSD < st.MinNetWorthUSD {
+		return false
+	}
+	if st.RequireBankrupt && !c.isBankrupt {
+		return false
+	}
+	if st.RequireNotBankrupt && c.isBankrupt {
+		return false
+	}
+	if st.RequireEmployed && !c.isEmployed {
+		return false
+	}
+	if st.RequireBusinessOwner && !c.isBusinessOwner {
+		return false
+	}
+	if st.MinCareerRung > 0 && c.careerRung < st.MinCareerRung {
+		return false
+	}
+	if st.MaxCareerRung > 0 && c.careerRung > st.MaxCareerRung {
+		return false
+	}
+	if st.RequireNotStudent && c.isStudent {
+		return false
+	}
+	if st.RequireEnrolledSchool && !c.enrolledSchool {
+		return false
+	}
+	if st.RequireEnrolledDegree && !c.enrolledDegree {
+		return false
+	}
+	switch st.RequireMaritalStatus {
+	case "single":
+		if c.married {
+			return false
+		}
+	case "married":
+		if !c.married {
+			return false
+		}
+	}
+	for _, blocked := range st.BlocksCongenitalTraits {
+		if modern.HasTrait(c.congenital, blocked) {
+			return false
+		}
+	}
+	if len(st.RequiredOwnedItems) > 0 {
+		matchedItem := false
+		for _, req := range st.RequiredOwnedItems {
+			if c.ownedItems[req] || slices.Contains(c.activeCredTags, req) {
+				matchedItem = true
+				break
+			}
+		}
+		if !matchedItem {
+			return false
+		}
 	}
 	return true
 }
 
-func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.PersonComponent, ch modern.StoryletChoiceDef) {
+func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent, ch modern.StoryletChoiceDef) {
 	ws := ctx.State
-	actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+ch.StressDelta, 0, 100)
+	stressDelta := modern.EffectiveChoiceStressDelta(ch.StressDelta, pc.Traits, ch.TraitAffinity, ch.TraitConflict)
+	eduDelta := ch.EducationDelta
+	if eduDelta > 0 {
+		eduDelta = modern.ApplySoftCapGain(
+			actor.BaseStats[statEducation],
+			eduDelta,
+			modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
+			modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+		)
+	}
+	repDelta := ch.ReputationDelta
+	if repDelta > 0 {
+		repDelta = modern.ApplySoftCapGain(
+			actor.BaseStats[statReputation],
+			repDelta,
+			modern.SocialRateMult(pc.Innate, pc.CongenitalTraits),
+			modern.SoftCapFor(pc.Innate.Normalized().Charisma),
+		)
+	}
+
+	actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+stressDelta, 0, 100)
 	actor.BaseStats[statHealth] = clamp(actor.BaseStats[statHealth]+ch.HealthDelta, 0, 100)
-	actor.BaseStats[statEducation] = clamp(actor.BaseStats[statEducation]+ch.EducationDelta, 0, 100)
-	actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+ch.ReputationDelta, -100, 100)
+	actor.BaseStats[statEducation] = clamp(actor.BaseStats[statEducation]+eduDelta, 0, 100)
+	actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+repDelta, -100, 100)
 	actor.BaseStats[statCreditScore] = clamp(actor.BaseStats[statCreditScore]+ch.CreditDelta, 300, 850)
+
+	if ch.GrantTrait != "" && !modern.HasTrait(pc.Traits, ch.GrantTrait) {
+		if chance := ch.EffectiveTraitGrantChance(); chance > 0 && ws.RNG.Float64() < chance {
+			updated := modern.AddPersonalityTrait(pc.Traits, ch.GrantTrait, 4)
+			if modern.HasTrait(updated, ch.GrantTrait) {
+				pc.Traits = updated
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, *pc)
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.trait_gained", map[string]kernel.ParamValue{
+					"Trait": kernel.RefParam(kernel.NewTextRef("modern.trait."+ch.GrantTrait, nil)),
+				}), nil)
+			}
+		}
+	}
 
 	if ch.CashDeltaUSD > 0 {
 		if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
@@ -330,33 +545,18 @@ func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc modern
 				if fx <= 0 {
 					fx = 1.0
 				}
-				amt := kernel.Amount(math.Round(float64(ch.CashDeltaUSD) * fx))
+				cpi := cc.CPIIndex
+				if cpi <= 0 {
+					cpi = 1.0
+				}
+				amtUSD := modern.ScaledNominalAmount(ch.CashDeltaUSD, cpi, ws.RedenomFactor[cc.Currency])
+				amt := kernel.Amount(math.Round(float64(amtUSD) * fx))
 				if amt > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, amt, "storylet:windfall", true)
 				}
 			}
 		}
 	}
-}
-
-func estimateNetWorthUSD(ws *kernel.WorldState, pid kernel.EntityID) kernel.Amount {
-	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
-	for ccy := range ws.Ledger.FXRates {
-		ccys = append(ccys, ccy)
-	}
-	slices.Sort(ccys)
-	var total kernel.Amount
-	for _, ccy := range ccys {
-		fx := ws.Ledger.FXRates[ccy]
-		bal := ws.Ledger.Balance(pid, ccy)
-		if bal <= 0 || fx <= 0 {
-			continue
-		}
-		if sum, err := kernel.SafeAdd(total, kernel.Amount(math.Round(float64(bal)/fx))); err == nil {
-			total = sum
-		}
-	}
-	return total
 }
 
 func clamp(v, lo, hi float64) float64 {

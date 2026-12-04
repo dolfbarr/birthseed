@@ -224,11 +224,13 @@ func (*System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract) error 
 	}
 
 	ws.Contracts.RebuildIndexes()
-	cause := kernel.NewTextRef("modern.cause.insufficient_funds", nil)
-	ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.contract_default", map[string]kernel.ParamValue{
-		"Kind":   kernel.StrParam(c.Kind),
-		"Streak": kernel.IntParam(int64(c.MissedStreak)),
-	}), &cause)
+	if c.Payer == ws.ActiveActorID {
+		cause := kernel.NewTextRef("modern.cause.insufficient_funds", nil)
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.contract_default", map[string]kernel.ParamValue{
+			"Kind":   kernel.StrParam(c.Kind),
+			"Streak": kernel.IntParam(int64(c.MissedStreak)),
+		}), &cause)
+	}
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventContractDefault,
 		Tick:     ws.Clock.Tick,

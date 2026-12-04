@@ -78,6 +78,9 @@ func Check(b *LoadedBundle) error {
 				errs = append(errs, fmt.Sprintf("item %q modifier references unknown stat %q", id, m.Stat))
 			}
 		}
+		if it.RequiredMinAge < 0 {
+			errs = append(errs, fmt.Sprintf("item %q required_min_age (%d) must be >= 0", id, it.RequiredMinAge))
+		}
 		if it.ExamBaseOdds < 0 || it.ExamBaseOdds > 1 {
 			errs = append(errs, fmt.Sprintf("item %q exam_base_odds (%v) out of [0,1]", id, it.ExamBaseOdds))
 		}
@@ -213,6 +216,20 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		}
 	}
 	consumedCredTags := make(map[string]bool)
+	itemIDs := make([]string, 0, len(b.Items))
+	for id := range b.Items {
+		itemIDs = append(itemIDs, id)
+	}
+	slices.Sort(itemIDs)
+	for _, id := range itemIDs {
+		it := b.Items[id]
+		for _, tag := range it.RequiredCredTags {
+			consumedCredTags[tag] = true
+			if len(b.Items) > 0 && !grantedItemTags[tag] {
+				errs = append(errs, fmt.Sprintf("item %q requires cred_tag %q not granted by any item", id, tag))
+			}
+		}
+	}
 	for _, c := range b.CareerList() {
 		if len(b.Sectors) > 0 {
 			if _, ok := b.Sectors[c.SectorID]; !ok {
@@ -278,12 +295,7 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "career", c.ID, c.NameKey)...)
 	}
-	if len(b.Careers) > 0 && len(b.Items) > 0 {
-		itemIDs := make([]string, 0, len(b.Items))
-		for id := range b.Items {
-			itemIDs = append(itemIDs, id)
-		}
-		slices.Sort(itemIDs)
+	if len(b.Items) > 0 && (len(b.Careers) > 0 || len(consumedCredTags) > 0) {
 		for _, id := range itemIDs {
 			it := b.Items[id]
 			if !it.JurisdictionScoped {
@@ -297,21 +309,44 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 				}
 			}
 			if !consumed {
-				errs = append(errs, fmt.Sprintf("jurisdiction-scoped license %q granted_tags %v not consumed by any career required_cred_tag", id, it.GrantedTags))
+				errs = append(errs, fmt.Sprintf("jurisdiction-scoped license %q granted_tags %v not consumed by any career or item required_cred_tag", id, it.GrantedTags))
 			}
 		}
 	}
 	for _, st := range b.StoryletList() {
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.TitleKey)...)
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.BodyKey)...)
+		if st.MinAge < 0 || (st.MaxAge > 0 && st.MaxAge < st.MinAge) {
+			errs = append(errs, fmt.Sprintf("storylet %q has invalid age range [%d, %d]", st.ID, st.MinAge, st.MaxAge))
+		}
+		if st.MinEducation < 0 || st.MinEducation > 100 || st.MaxEducation < 0 || st.MaxEducation > 100 || (st.MaxEducation > 0 && st.MaxEducation < st.MinEducation) {
+			errs = append(errs, fmt.Sprintf("storylet %q has invalid education range [%v, %v]", st.ID, st.MinEducation, st.MaxEducation))
+		}
+		switch st.RequireMaritalStatus {
+		case "", "single", "married":
+		default:
+			errs = append(errs, fmt.Sprintf("storylet %q has invalid require_marital_status %q", st.ID, st.RequireMaritalStatus))
+		}
 		if len(st.Choices) == 0 {
 			errs = append(errs, fmt.Sprintf("storylet %q must define at least one choice", st.ID))
 			continue
 		}
+		if st.Critical && len(st.Choices) != 3 {
+			errs = append(errs, fmt.Sprintf("critical storylet %q must define exactly 3 choices (got %d)", st.ID, len(st.Choices)))
+		}
 		hasSafeChoice := false
 		for _, ch := range st.Choices {
 			errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_choice", st.ID+"."+ch.ID, ch.LabelKey)...)
-			if ch.CostUSD <= 0 {
+			if ch.TraitGrantChance < 0 || ch.TraitGrantChance > 1 {
+				errs = append(errs, fmt.Sprintf("storylet %q choice %q trait_grant_chance (%v) out of [0,1]", st.ID, ch.ID, ch.TraitGrantChance))
+			}
+			if ch.TraitGrantChance > 0 && ch.GrantTrait == "" {
+				errs = append(errs, fmt.Sprintf("storylet %q choice %q sets trait_grant_chance without grant_trait", st.ID, ch.ID))
+			}
+			if ch.GrantTrait != "" {
+				errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_grant_trait", st.ID+"."+ch.ID, "modern.trait."+ch.GrantTrait)...)
+			}
+			if ch.CostUSD <= 0 && len(ch.BlocksCongenitalTraits) == 0 {
 				hasSafeChoice = true
 			}
 		}

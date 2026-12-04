@@ -76,12 +76,7 @@ func (s *System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
 			continue
 		}
 		oldCareer := cc
-		cc.EmployerID = 0
-		cc.MonthlySalary = 0
-		cc.BaseMonthlySalary = 0
-		cc.BandwidthCost = 0
-		cc.TenureMonths = 0
-		cc.Rung = 0
+		clearCareerFields(&cc)
 		for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
 			ws.Graph.Remove(edge.ID)
 		}
@@ -176,6 +171,13 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		}
 	}
 	return nil
+}
+
+func clearCareerFields(cc *modern.CareerComponent) {
+	if cc == nil {
+		return
+	}
+	*cc = modern.CareerComponent{}
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -306,12 +308,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					// Non-active NPC/peer immediate restructuring layoff.
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
-					career.EmployerID = 0
-					career.MonthlySalary = 0
-					career.BaseMonthlySalary = 0
-					career.BandwidthCost = 0
-					career.TenureMonths = 0
-					career.Rung = 0
+					clearCareerFields(&career)
 					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
 						ws.Graph.Remove(edge.ID)
 					}

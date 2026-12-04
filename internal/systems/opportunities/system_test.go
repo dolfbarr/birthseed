@@ -23,7 +23,7 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 25_000_000})
 
 	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
-	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 25, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 25, ResidencyMonths: 12, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
 	ws.ActiveActorID = actor.ID
 	ws.Focus = kernel.FocusScoutDeals
 
@@ -54,10 +54,11 @@ func TestOpportunitiesGenerationExpiryAndLowWealthBootstrap(t *testing.T) {
 	}
 
 	// Advance across 40 quarters (10 years) with wealthy employed actor:
-	// verify realistic paced spawn rate (~1.4/year, NOT every quarter) AND all 5 adult kinds appear.
+	// verify realistic paced spawn rate (~1.4/year, NOT every quarter) AND all adult kinds appear.
 	_ = ws.Ledger.Mint(1, actor.ID, "ngn", 900_000_000, "rich")
 	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 55})
 	ws.Focus = kernel.FocusGrindCareer
+	ws.Opportunities = nil
 	kinds := map[string]bool{}
 	spawnedNormal := 0
 	for q := 1; q <= 40; q++ {
@@ -223,9 +224,9 @@ func TestOpportunitiesCategorizedPoolsAndOutOfSchoolCatchUp(t *testing.T) {
 	ws.Focus = kernel.FocusScoutDeals
 	_ = ws.Ledger.Mint(0, adult.ID, "usd", 50_000_000, "wealth")
 	_ = kernel.SetComponent(adult, reg, modern.CompPerson, modern.PersonComponent{
-		AgeYears: 28, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		AgeYears: 28, ResidencyMonths: 12, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
 	})
-	_ = kernel.SetComponent(adult, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99})
+	_ = kernel.SetComponent(adult, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, Rung: 2})
 
 	cats := map[string]int{}
 	tiers := map[string]int{}
@@ -354,6 +355,87 @@ func TestUniScholarshipSuppressedWhenAlreadyEnrolledOrHoldingVoucher(t *testing.
 		for _, o := range ws.Opportunities {
 			if o.Kind == "uni_scholarship" {
 				t.Fatalf("actor already holding scholarship voucher must not spawn duplicate uni_scholarship (q=%d): %+v", q, o)
+			}
+		}
+	}
+}
+
+func TestOpportunitiesEligibilityExpatForeignCityAndPresets(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(915, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		{ID: "eur", Symbol: "€", BaseFX: 0.90},
+	}, 1, 2, 3)
+
+	usa := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(usa, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0})
+	nyc := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(nyc, reg, modern.CompCity, modern.CityComponent{CountryID: usa.ID, MedianFormalWage: 500_000})
+
+	deu := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(deu, reg, modern.CompCountry, modern.CountryComponent{ISO3: "DEU", Currency: "eur", CPIIndex: 1.0})
+	berlin := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(berlin, reg, modern.CompCity, modern.CityComponent{CountryID: deu.ID, MedianFormalWage: 420_000})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 72, "core:stat:reputation": 45,
+	}})
+	ws.ActiveActorID = actor.ID
+	sys := opportunities.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// 1. Incarcerated adult receives 0 opportunities.
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 32, ResidencyMonths: 48, ResidenceCountryID: usa.ID, ResidenceCityID: nyc.ID,
+		LegalStatus: modern.LegalStatusIncarcerated, IncarceratedUntilTick: 100,
+	})
+	ws.Clock.Tick = 3
+	_ = sys.Tick(ctx)
+	if len(ws.Opportunities) != 0 {
+		t.Fatalf("expected 0 opportunities while incarcerated, got %+v", ws.Opportunities)
+	}
+
+	// 2. Expat posting MUST always select foreign Berlin (CountryID != USA), never home NYC.
+	ws.Focus = kernel.FocusScoutDeals
+	_ = ws.Ledger.Mint(0, actor.ID, "usd", 50_000_000, "init")
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 32, ResidencyMonths: 48, ResidenceCountryID: usa.ID, ResidenceCityID: nyc.ID,
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, Rung: 3})
+	sawExpat := false
+	for q := 2; q <= 90; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		for _, o := range ws.Opportunities {
+			if o.Kind == "expat_posting" {
+				sawExpat = true
+				if o.TargetID != berlin.ID || o.TargetID == nyc.ID || o.Resource != "eur" {
+					t.Fatalf("expected expat_posting to target foreign city Berlin (%d, eur), got target=%d res=%q", berlin.ID, o.TargetID, o.Resource)
+				}
+			}
+		}
+	}
+	if !sawExpat {
+		t.Fatal("expected expat_posting generated for eligible R3 adult across 90 quarters")
+	}
+
+	// 3. Retired adult receives no career, uni_scholarship, or expat opportunities.
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 68, ResidencyMonths: 120, ResidenceCountryID: usa.ID, ResidenceCityID: nyc.ID, Retired: true,
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{})
+	for q := 91; q <= 140; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		for _, o := range ws.Opportunities {
+			switch o.Kind {
+			case "job_offer", "headhunter_pitch", "research_fellowship", "uni_scholarship", "lab_exchange", "micro_venture", "cofounder_pitch", "expat_posting":
+				t.Fatalf("retired adult must not receive %q opportunity: %+v", o.Kind, o)
 			}
 		}
 	}

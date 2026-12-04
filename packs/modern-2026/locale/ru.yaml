@@ -73,6 +73,8 @@ strings:
     text: "Б/у ноутбук"
   modern.item.workstation_pro:
     text: "Проф. рабочая станция"
+  modern.item.drivers_license:
+    text: "Водительские права"
   modern.item.commuter_car:
     text: "Городской автомобиль"
   modern.item.health_plan_plus:
@@ -106,7 +108,7 @@ strings:
   modern.story.burnout.body:
     text: "Длительная перегрузка вывела стресс в опасную зону. Переключите фокус на «Отдых и баланс», иначе наступит хроническое выгорание."
   modern.story.burnout.choice_rest:
-    text: "Взять короткую передышку (лучше переключиться на «Отдых и баланс»)"
+    text: "Взять короткую передышку (переключить фокус на «Отдых и баланс»)"
   modern.story.burnout.choice_clinic:
     text: "Пройти курс в частной клинике"
   modern.story.burnout.choice_push:
@@ -133,18 +135,30 @@ strings:
     text: "Судебная защита списала необеспеченные долги на 3 года."
   modern.story.bankruptcy.choice_court:
     text: "Принять судебный план бюджета"
+  modern.story.bankruptcy.choice_counsel:
+    text: "Нанять юриста по реструктуризации долга"
+  modern.story.bankruptcy.choice_conceal:
+    text: "Скрыть часть наличных резервов от описи"
   modern.story.mentor.title:
     text: "Заметка от наставника"
   modern.story.mentor.body:
     text: "Опытный коллега поделился контактами и советами."
   modern.story.mentor.choice_accept:
     text: "Применить рекомендации"
+  modern.story.mentor.choice_dinner:
+    text: "Пригласить наставника и коллег на деловой ужин"
+  modern.story.mentor.choice_poach:
+    text: "Втайне переманить контакты клиента по знакомству"
   modern.story.consulting.title:
     text: "Краткий консалтинговый проект"
   modern.story.consulting.body:
     text: "Региональный клиент предложил быструю консультацию."
   modern.story.consulting.choice_take:
     text: "Выполнить заказ"
+  modern.story.consulting.choice_subcontract:
+    text: "Нанять субподрядчика для усиления проекта"
+  modern.story.consulting.choice_rush:
+    text: "Сдать сырой шаблон наспех ради быстрой оплаты"
   modern.story.autopilot_guard.title:
     text: "Остановка автопилота"
   modern.story.autopilot_guard.body:
@@ -169,6 +183,10 @@ strings:
     text: "Субсидированный курс повышения квалификации ({{.City}})"
   modern.chron.burnout:
     text: "Усталость дала о себе знать — хроническое выгорание снизило продуктивность до отдыха."
+  modern.chron.burnout_recovered:
+    text: "Вы снизили нагрузку и полностью восстановились после хронического выгорания."
+  modern.chron.trait_gained:
+    text: "Жизненный опыт сформировал новую черту характера: {{.Trait}}."
   modern.cause.bandwidth_overload:
     text: "Перегрузка расписания 3+ месяца подряд"
   modern.chron.bankruptcy:
@@ -202,7 +220,7 @@ strings:
   modern.chron.opportunity:
     text: "Вы воспользовались возможностью: {{.Kind}}."
   modern.chron.opportunity_passed:
-    text: "Вы пропустили возможность ({{.Kind}}) и посвятили время отдыху."
+    text: "Вы отказались от возможности ({{.Kind}})."
   modern.chron.lifestyle:
     text: "Уровень жизни изменён на «{{.Tier}}»."
   modern.chron.hired:
@@ -413,6 +431,8 @@ strings:
     text: "Уплатить штраф и закрыть дело"
   modern.story.tax_enforcement.choice_contest:
     text: "Оспорить в суде (риск срока 12 мес.)"
+  modern.story.tax_enforcement.choice_deferred:
+    text: "Затянуть блокировку активов и оспорить график"
   modern.chron.offshore_deposit:
     text: "Перевод капитала в офшорную юрисдикцию ({{.Jur}})"
   modern.chron.offshore_repatriate:
@@ -421,6 +441,8 @@ strings:
     text: "Нанята юридическая защита уровня {{.Tier}}"
   modern.chron.tax_settled:
     text: "Штраф по комплаенсу уплачен, обвинения сняты"
+  modern.chron.tax_deferred:
+    text: "Подана жалоба на блокировку активов: исполнение отложено (+риск комплаенса)."
   modern.chron.trial_acquitted:
     text: "Оправдательный приговор суда — дело прекращено"
   modern.chron.incarcerated:
@@ -473,6 +495,8 @@ strings:
     text: "Помочь разобрать материал после уроков"
   modern.story.school_friendship.choice_solo:
     text: "Сосредоточиться на своих оценках"
+  modern.story.school_friendship.choice_trade:
+    text: "За плату продать шпаргалку и разбор"
   modern.story.teen_project.title:
     text: "Подростковый проект"
   modern.story.teen_project.body:
@@ -481,6 +505,8 @@ strings:
     text: "Сделать и продать свой проект"
   modern.story.teen_project.choice_friends:
     text: "Отдохнуть и погулять с друзьями"
+  modern.story.teen_project.choice_flip:
+    text: "Перепродать чужие заготовки с наценкой"
   modern.story.teen_exams.title:
     text: "Выпускные экзамены"
   modern.story.teen_exams.body:
@@ -495,6 +521,8 @@ strings:
     text: "Появился шанс взять сложный проект ради быстрого роста, но с дополнительной нагрузкой."
   modern.story.young_adult.choice_balance:
     text: "Беречь здоровье и баланс"
+  modern.story.young_adult.choice_training:
+    text: "Вложить накопления в профильный интенсив"
   modern.story.young_adult.choice_stretch:
     text: "Взять амбициозную задачу"
   modern.story.connection.title:
@@ -503,6 +531,8 @@ strings:
     text: "На местной встрече вы знакомитесь с человеком со схожими взглядами на жизнь."
   modern.story.connection.choice_invest:
     text: "Уделить время развитию дружбы"
+  modern.story.connection.choice_outing:
+    text: "Устроить выездную встречу с новой компанией"
   modern.story.connection.choice_solo:
     text: "Продолжить самостоятельное развитие"
   modern.story.midlife.title:
@@ -511,6 +541,8 @@ strings:
     text: "За плечами уже немалый опыт — пора решить, чему посвятить следующий этап."
   modern.story.midlife.choice_mentor:
     text: "Стать наставником для молодых"
+  modern.story.midlife.choice_retreat:
+    text: "Провести месяц в ретрите для перезагрузки"
   modern.story.midlife.choice_reinvent:
     text: "Освоить новые навыки и направление"
   modern.story.recognition.title:
@@ -519,12 +551,18 @@ strings:
     text: "Коллеги и соседи отметили ваш вклад в жизнь местного сообщества."
   modern.story.recognition.choice_accept:
     text: "Принять с благодарностью"
+  modern.story.recognition.choice_charity:
+    text: "Учредить небольшой грант для местного сообщества"
+  modern.story.recognition.choice_publicity:
+    text: "Монетизировать признание платными выступлениями"
   modern.story.elder.title:
     text: "Опыт целой жизни"
   modern.story.elder.body:
     text: "Близкие и молодёжь просят поделиться уроками вашего жизненного пути."
   modern.story.elder.choice_retreat:
     text: "Посвятить время здоровью и покою"
+  modern.story.elder.choice_scholarship:
+    text: "Учредить именную стипендию для молодёжи"
   modern.story.elder.choice_memoirs:
     text: "Написать мемуары и поддержать других"
   modern.career.direct_offer:
@@ -623,8 +661,70 @@ strings:
     text: "Накопившееся напряжение и долгий рабочий день нарушили ваш сон. Если не сбавить темп, здоровье начнёт ухудшаться."
   modern.story.insomnia.choice_rest:
     text: "Снизить нагрузку и восстановить режим сна"
+  modern.story.insomnia.choice_therapy:
+    text: "Пройти консультацию у сомнолога"
   modern.story.insomnia.choice_push:
     text: "Терпеть усталость и продолжать работать на пределе"
+  modern.story.child_honesty.title:
+    text: "Разбитое стекло в классе"
+  modern.story.child_honesty.body:
+    text: "На перемене одноклассник нечаянно задел ваш локоть и разбил школьное предметное стекло. Учитель спрашивает, кто виноват."
+  modern.story.child_honesty.choice_confess:
+    text: "Честно рассказать и разделить ответственность"
+  modern.story.child_honesty.choice_repair:
+    text: "Тихо убрать осколки и принести замену"
+  modern.story.child_honesty.choice_dodge:
+    text: "Промолчать и перевести стрелки"
+  modern.story.school_comp.title:
+    text: "Межшкольная олимпиада проектов"
+  modern.story.school_comp.body:
+    text: "Школа объявила городской смотр проектов со сжатыми сроками сдачи в пятницу."
+  modern.story.school_comp.choice_lead:
+    text: "Возглавить сложный командный проект"
+  modern.story.school_comp.choice_safe:
+    text: "Сделать аккуратный и скромный сольный стенд"
+  modern.story.school_comp.choice_copy:
+    text: "Списать старую работу старшеклассников"
+  modern.story.teen_peer.title:
+    text: "Спор на слабо после уроков"
+  modern.story.teen_peer.body:
+    text: "Старшие ребята подбивают прогулять подготовку и пролезть на закрытую стройку."
+  modern.story.teen_peer.choice_refuse:
+    text: "Твёрдо отказаться и пойти готовиться к урокам"
+  modern.story.teen_peer.choice_distract:
+    text: "Отшутиться и увести компанию в парк"
+  modern.story.teen_peer.choice_dare:
+    text: "Принять вызов ради авторитета"
+  modern.story.teen_gig.title:
+    text: "Подработка на выходных"
+  modern.story.teen_gig.body:
+    text: "Соседний магазин предлагает оплачиваемую доставку в разгар контрольных недель."
+  modern.story.teen_gig.choice_budget:
+    text: "Грамотно распределить смены и отложить заработок"
+  modern.story.teen_gig.choice_study:
+    text: "Отказаться от смен ради учёбы"
+  modern.story.teen_gig.choice_blow:
+    text: "Забросить задания и прогулять выходные"
+  modern.story.teen_mentor.title:
+    text: "Совет старшего наставника"
+  modern.story.teen_mentor.body:
+    text: "Перед выпуском любимый преподаватель предлагает честный разбор ваших сильных сторон и привычек."
+  modern.story.teen_mentor.choice_critique:
+    text: "Попросить жёсткой критики слабых мест"
+  modern.story.teen_mentor.choice_steady:
+    text: "Принять спокойный пошаговый план"
+  modern.story.teen_mentor.choice_brush:
+    text: "Отмахнуться от советов и идти по-своему"
+  modern.story.traffic.title:
+    text: "Дорожный штраф"
+  modern.story.traffic.body:
+    text: "Камеры контроля зафиксировали превышение скорости и нарушение парковки."
+  modern.story.traffic.choice_school:
+    text: "Пройти курс безопасного вождения"
+  modern.story.traffic.choice_pay:
+    text: "Оплатить штраф сразу"
+  modern.story.traffic.choice_ignore:
+    text: "Проигнорировать повестку"
   modern.story.overwork.title:
     text: "Глубокое переутомление"
   modern.story.overwork.body:

@@ -110,6 +110,7 @@ type WorldState struct {
 	Contracts         *ContractStore         `json:"contracts"`
 	Ledger            *ResourceLedger        `json:"ledger"`
 	Focus             FocusMode              `json:"focus"`
+	StorytellerPreset string                 `json:"storyteller_preset,omitempty"`
 	Opportunities     []Opportunity          `json:"opportunities,omitempty"`
 	PendingInterrupts []PendingInterrupt     `json:"pending_interrupts,omitempty"`
 	StoryletCooldowns map[string]Tick        `json:"storylet_cooldowns,omitempty"`

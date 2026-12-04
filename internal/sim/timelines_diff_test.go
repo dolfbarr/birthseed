@@ -303,33 +303,61 @@ func TestDiffStoredTimelinesSQLite(t *testing.T) {
 		t.Fatalf("CreateTimeline: %v", err)
 	}
 
-	// Step root to tick 2 and record turn.
-	for i := 0; i < 2; i++ {
-		_, _ = eng.StepOneTick()
+	var rootSeq uint64
+	stepResolvingInterrupts := func(branchID string, seq *uint64, steps int) []kernel.CommandEnvelope {
+		var resolved []kernel.CommandEnvelope
+		for i := 0; i < steps; i++ {
+			for len(eng.State.PendingInterrupts) > 0 {
+				intr := eng.State.PendingInterrupts[0]
+				r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				*seq++
+				env := kernel.CommandEnvelope{
+					TimelineID: branchID,
+					SeqNo:      *seq,
+					Tick:       eng.State.Clock.Tick,
+					Type:       sim.CmdResolveInterrupt,
+					Payload:    r,
+				}
+				if _, err := eng.Apply(env); err != nil {
+					t.Fatalf("resolve interrupt on %s tick %d: %v", branchID, eng.State.Clock.Tick, err)
+				}
+				resolved = append(resolved, env)
+			}
+			if _, err := eng.StepOneTick(); err != nil {
+				t.Fatalf("StepOneTick on %s: %v", branchID, err)
+			}
+		}
+		return resolved
 	}
-	if err := store.RecordTurn(ctx, "root", storage.TurnBatch{HeadTick: eng.State.Clock.Tick}); err != nil {
+
+	// Step root to tick 2 and record turn.
+	rootCmds02 := stepResolvingInterrupts("root", &rootSeq, 2)
+	if err := store.RecordTurn(ctx, "root", storage.TurnBatch{
+		HeadTick: eng.State.Clock.Tick,
+		HeadSeq:  rootSeq,
+		Commands: rootCmds02,
+	}); err != nil {
 		t.Fatalf("RecordTurn root@2: %v", err)
 	}
 	snapFork, _ := eng.EncodeSnapshot()
 
 	// Fork branch "alt" at tick 2.
-	if _, err := store.ForkTimeline(ctx, "root", "alt", "alt", 2, 0, 0, snapFork); err != nil {
+	if _, err := store.ForkTimeline(ctx, "root", "alt", "alt", 2, rootSeq, 0, snapFork); err != nil {
 		t.Fatalf("ForkTimeline: %v", err)
 	}
 
 	// On "root", buy laptop at tick 2 and advance to tick 4.
 	rawItem, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
-	cmdItem := kernel.CommandEnvelope{TimelineID: "root", SeqNo: 1, Tick: 2, Type: sim.CmdBuyItem, Payload: rawItem}
+	rootSeq++
+	cmdItem := kernel.CommandEnvelope{TimelineID: "root", SeqNo: rootSeq, Tick: 2, Type: sim.CmdBuyItem, Payload: rawItem}
 	if _, err := eng.Apply(cmdItem); err != nil {
 		t.Fatalf("root apply item: %v", err)
 	}
-	for i := 0; i < 2; i++ {
-		_, _ = eng.StepOneTick()
-	}
+	rootCmds24 := append([]kernel.CommandEnvelope{cmdItem}, stepResolvingInterrupts("root", &rootSeq, 2)...)
 	if err := store.RecordTurn(ctx, "root", storage.TurnBatch{
 		HeadTick: eng.State.Clock.Tick,
-		HeadSeq:  1,
-		Commands: []kernel.CommandEnvelope{cmdItem},
+		HeadSeq:  rootSeq,
+		Commands: rootCmds24,
 	}); err != nil {
 		t.Fatalf("RecordTurn root@4: %v", err)
 	}
@@ -340,17 +368,16 @@ func TestDiffStoredTimelinesSQLite(t *testing.T) {
 	}
 	mkts := eng.State.Entities.ByKind(kernel.KindMarket)
 	rawEq, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts[0], Qty: 4})
-	cmdEq := kernel.CommandEnvelope{TimelineID: "alt", SeqNo: 1, Tick: 2, Type: sim.CmdBuyAsset, Payload: rawEq}
+	altSeq := rootSeq + 1
+	cmdEq := kernel.CommandEnvelope{TimelineID: "alt", SeqNo: altSeq, Tick: 2, Type: sim.CmdBuyAsset, Payload: rawEq}
 	if _, err := eng.Apply(cmdEq); err != nil {
 		t.Fatalf("alt apply equity: %v", err)
 	}
-	for i := 0; i < 4; i++ {
-		_, _ = eng.StepOneTick()
-	}
+	altCmds26 := append([]kernel.CommandEnvelope{cmdEq}, stepResolvingInterrupts("alt", &altSeq, 4)...)
 	if err := store.RecordTurn(ctx, "alt", storage.TurnBatch{
 		HeadTick: eng.State.Clock.Tick,
-		HeadSeq:  1,
-		Commands: []kernel.CommandEnvelope{cmdEq},
+		HeadSeq:  altSeq,
+		Commands: altCmds26,
 	}); err != nil {
 		t.Fatalf("RecordTurn alt@6: %v", err)
 	}

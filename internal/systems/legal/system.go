@@ -13,6 +13,7 @@ const (
 	StoryletTaxEnforcement = "tax_enforcement_hearing"
 	ChoiceSettleFine       = "settle_fine"
 	ChoiceContestTrial     = "contest_trial"
+	ChoiceDeferredPlan     = "deferred_plan"
 )
 
 const (
@@ -79,8 +80,8 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		// 2. Focus-only compliance risk accumulation and enforcement escalation for ActiveActorID.
-		if ent.ID != ws.ActiveActorID {
+		// 2. Focus-only compliance risk accumulation and enforcement escalation for adult ActiveActorID.
+		if ent.ID != ws.ActiveActorID || pc.AgeYears < 18 {
 			continue
 		}
 		status := pc.LegalStatus
@@ -91,7 +92,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		liquidUSD := estimateLiquidUSD(ws, ent.ID)
+		liquidUSD := modern.ComputeLiquidUSD(ws, ent.ID)
 		var lobbyInfluence float64
 		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 			if cc, hasC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasC {
@@ -146,6 +147,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 				Choices: []kernel.InterruptChoice{
 					{ID: ChoiceSettleFine, Label: kernel.NewTextRef("modern.story.tax_enforcement.choice_settle", nil)},
 					{ID: ChoiceContestTrial, Label: kernel.NewTextRef("modern.story.tax_enforcement.choice_contest", nil)},
+					{ID: ChoiceDeferredPlan, Label: kernel.NewTextRef("modern.story.tax_enforcement.choice_deferred", nil)},
 				},
 			})
 			changed = true
@@ -178,19 +180,6 @@ func computeEnforcementFineUSD(liquidUSD, offshoreUSD kernel.Amount) kernel.Amou
 		fine = capAmt
 	}
 	return fine
-}
-
-func estimateLiquidUSD(ws *kernel.WorldState, actorID kernel.EntityID) kernel.Amount {
-	var total kernel.Amount
-	for ccy, fx := range ws.Ledger.FXRates {
-		if fx <= 0 {
-			continue
-		}
-		if bal := ws.Ledger.Balance(actorID, ccy); bal > 0 {
-			total += kernel.Amount(math.Round(float64(bal) / fx))
-		}
-	}
-	return total
 }
 
 func hasPendingEnforcement(ws *kernel.WorldState) bool {

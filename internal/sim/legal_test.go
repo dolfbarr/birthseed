@@ -112,10 +112,17 @@ func TestLegalOffshoreDefenseEnforcementAndIncarcerationArc(t *testing.T) {
 		t.Fatalf("StepOneTick enforcement: %v", err)
 	}
 	var enfIntr *kernel.PendingInterrupt
-	for i := range eng.State.PendingInterrupts {
-		if eng.State.PendingInterrupts[i].StoryletID == legal.StoryletTaxEnforcement {
-			enfIntr = &eng.State.PendingInterrupts[i]
+	for len(eng.State.PendingInterrupts) > 0 {
+		head := eng.State.PendingInterrupts[0]
+		if head.StoryletID == legal.StoryletTaxEnforcement {
+			cp := head
+			enfIntr = &cp
 			break
+		}
+		// Resolve any earlier FIFO life storylet before enforcement hearing.
+		r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: head.ID, ChoiceID: head.Choices[0].ID})
+		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r}); err != nil {
+			t.Fatalf("resolve preceding FIFO interrupt %s: %v", head.ID, err)
 		}
 	}
 	if enfIntr == nil {

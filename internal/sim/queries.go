@@ -356,6 +356,11 @@ type CharacterView struct {
 	MonthlyRentLocal         kernel.Amount
 	MonthlyLivingLocal       kernel.Amount
 	Employed                 bool
+	Retired                  bool
+	Incarcerated             bool
+	FinanciallyIndependent   bool
+	FinancialHardship        bool
+	CampaignCooldownMonths   int
 	EmployerName             string
 	RoleName                 string
 	RemoteTierText           string
@@ -1559,7 +1564,7 @@ func isWorldNewsEntry(entry kernel.ChronicleEntry) bool {
 	switch entry.Text.Key {
 	case "modern.chron.tech_wave_phase", "modern.chron.firm_bankrupt", "modern.chron.election",
 		"modern.chron.capital_controls", "modern.chron.policy_rate", "modern.chron.redenom",
-		"modern.chron.contract_default", "modern.chron.country_promoted":
+		"modern.chron.country_promoted":
 		return true
 	case "modern.chron.lobby_success", "modern.chron.lobby_failed", "modern.chron.biotech_therapy":
 		return false
@@ -1577,17 +1582,22 @@ func isWorldNewsEntry(entry kernel.ChronicleEntry) bool {
 func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string) string {
 	ru := lang == "ru"
 	if storyletID == "tax_enforcement_hearing" {
-		if choiceID == "settle_fine" {
+		switch choiceID {
+		case "settle_fine":
 			if ru {
-				return "Оплата штрафа (25% офшора / мин. $25,000) · Снятие обвинений"
+				return "Оплата штрафа (12% офшора + 1.5% кэша / мин. $15,000) · Снятие обвинений"
 			}
-			return "Pay compliance fine (25% offshore / min $25,000) · Clear indictment"
-		}
-		if choiceID == "contest_trial" {
+			return "Pay compliance fine (12% offshore + 1.5% liquid / min $15,000) · Clear indictment"
+		case "contest_trial":
 			if ru {
 				return "Судебное разбирательство · Победа снимает обвинения, поражение — 12 мес. заключения"
 			}
 			return "Court trial · Acquittal clears charges, loss brings 12-month custody"
+		case "deferred_plan":
+			if ru {
+				return "Отсрочка блокировки активов · Под проверкой · Риск комплаенса +15 · Стресс +6 · Репутация -4"
+			}
+			return "Stall asset freeze · Under Audit · Compliance Risk +15 · Stress +6 · Reputation -4"
 		}
 	}
 	if storyletID == "autopilot_guardrail" {
@@ -1616,16 +1626,35 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if ch == nil {
 		return ""
 	}
+	cpi := 1.0
+	var actorRedenom float64
+	var actorCcy kernel.ResourceID
+	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+		if pcAct, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
+			if cEnt := e.State.Entities.Get(pcAct.ResidenceCountryID); cEnt != nil {
+				if ccAct, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
+					if ccAct.CPIIndex > 0 {
+						cpi = ccAct.CPIIndex
+					}
+					actorCcy = ccAct.Currency
+					actorRedenom = e.State.RedenomFactor[actorCcy]
+				}
+			}
+		}
+	}
 	var parts []string
 	if ch.CostUSD > 0 {
-		costTxt := e.FormatDisplayMoney(ch.CostUSD, kernel.ReserveCurrency)
+		dispUSD := modern.ScaledNominalAmount(ch.CostUSD, cpi, actorRedenom)
+		costTxt := e.FormatDisplayMoney(dispUSD, kernel.ReserveCurrency)
 		if ru {
 			parts = append(parts, "Стоимость "+costTxt)
 		} else {
 			parts = append(parts, "Cost "+costTxt)
 		}
-	} else if ch.CashDeltaUSD > 0 {
-		cashTxt := e.FormatDisplayMoney(ch.CashDeltaUSD, kernel.ReserveCurrency)
+	}
+	if ch.CashDeltaUSD > 0 {
+		dispUSD := modern.ScaledNominalAmount(ch.CashDeltaUSD, cpi, actorRedenom)
+		cashTxt := e.FormatDisplayMoney(dispUSD, kernel.ReserveCurrency)
 		if ru {
 			parts = append(parts, "Доход +"+cashTxt)
 		} else {
@@ -1653,12 +1682,11 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	addDelta(ch.EducationDelta, "Education", "Образование")
 	addDelta(ch.ReputationDelta, "Reputation", "Репутация")
 	addDelta(ch.CreditDelta, "Credit", "Кредит")
-	if ch.GrantTrait != "" {
-		traitName := e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+ch.GrantTrait, nil))
+	if ch.FocusMode == string(kernel.FocusRecover) {
 		if ru {
-			parts = append(parts, "Черта: "+traitName)
+			parts = append(parts, "Фокус: Отдых")
 		} else {
-			parts = append(parts, "Trait: "+traitName)
+			parts = append(parts, "Focus: Rest")
 		}
 	}
 	if len(parts) == 0 {
@@ -1956,12 +1984,31 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.ResidencyMonths = pc.ResidencyMonths
 			v.ResidencyText = FormatHumanDuration(pc.ResidencyMonths, lang)
 			v.BankruptUntilTick = pc.BankruptUntilTick
+			v.Retired = pc.Retired
+			if ws.Clock.Tick < pc.CampaignCooldownUntil {
+				v.CampaignCooldownMonths = int(pc.CampaignCooldownUntil - ws.Clock.Tick)
+			}
 			legalStatus := pc.LegalStatus
 			if legalStatus == "" {
 				legalStatus = modern.LegalStatusClean
 			}
 			v.LegalStatus = legalStatus
+			v.Incarcerated = legalStatus == modern.LegalStatusIncarcerated
 			v.LegalStatusText = e.RenderTextRef(lang, kernel.NewTextRef("modern.legal."+legalStatus, nil))
+			nwUSD := e.NetWorthUSD(actor.ID)
+			burnLocal := v.MonthlyRentLocal + v.MonthlyLivingLocal
+			if hasCurGeo && burnLocal < curCity.MedianFormalWage/2 {
+				scaledFloor := modern.ScaledNominalAmount(curCity.MedianFormalWage/2, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
+				if scaledFloor > burnLocal {
+					burnLocal = scaledFloor
+				}
+			}
+			if burnLocal <= 0 {
+				burnLocal = 100_000
+			}
+			runwayMonths := float64(v.CashLocal) / float64(burnLocal)
+			v.FinancialHardship = ws.Clock.Tick < pc.BankruptUntilTick || nwUSD <= 0 || runwayMonths < 2.0
+			v.FinanciallyIndependent = !v.FinancialHardship && (nwUSD >= 50_000_000 || runwayMonths >= 24.0)
 			v.ComplianceRisk = pc.ComplianceRisk
 			v.OffshoreBalanceUSD = pc.OffshoreBalanceUSD
 			v.OffshoreJurisdiction = pc.OffshoreJurisdiction
@@ -2595,91 +2642,114 @@ func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity) []Op
 		}
 		return rows
 	}
+	actorAge := 18
+	alreadyPrimary := false
+	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+		if pcAct, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
+			actorAge = pcAct.AgeYears
+			alreadyPrimary = e.actorOwnsPrimaryHome(actor.ID, pcAct.ResidenceCityID)
+		}
+	}
 	var choices []OpportunityChoiceRow
 	switch o.Kind {
 	case "job_offer":
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Accept Full-Time Offer", "Принять предложение"), Summary: pick("Start working immediately at competitive local pay", "Начать работу сразу на полной ставке")},
 			{ID: "light", Label: pick("Take Advisory / Part-Time", "Взять частичную занятость"), Summary: pick("Lighter workload, lower stress, +Reputation", "Меньше нагрузка и стресс, +Репутация")},
-			{ID: "pass", Label: pick("Decline & Rest", "Отказаться и отдохнуть"), Summary: pick("Skip this offer (-3 Stress)", "Пропустить предложение (-3 стресса)")},
+			{ID: "pass", Label: pick("Decline", "Отказаться"), Summary: pick("Skip this offer", "Пропустить предложение")},
 		}
 	case "skill_grant":
+		fullEdu, lightEdu := "+5", "+2.5"
+		if actorAge < 18 {
+			fullEdu, lightEdu = "+3", "+1.5"
+		}
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Enroll Full Program ("+costFull+")", "Пройти полный курс ("+costFull+")"), Summary: pick("+8 Education, career boost", "+8 к образованию, рост перспектив")},
-			{ID: "light", Label: pick("Audit Self-Paced ("+costHalf+")", "Сокращённый формат ("+costHalf+")"), Summary: pick("+4 Education, half cost, zero stress", "+4 к образованию, полцены, без стресса")},
-			{ID: "pass", Label: pick("Skip For Now", "Отложить"), Summary: pick("Save cash & rest (-3 Stress)", "Сохранить деньги и отдохнуть (-3 стресса)")},
+			{ID: "full", Label: pick("Enroll Full Program ("+costFull+")", "Пройти полный курс ("+costFull+")"), Summary: pick(fullEdu+" Education (aptitude-scaled)", fullEdu+" к образованию")},
+			{ID: "light", Label: pick("Audit Self-Paced ("+costHalf+")", "Сокращённый формат ("+costHalf+")"), Summary: pick(lightEdu+" Education, half cost", lightEdu+" к образованию, полцены")},
+			{ID: "pass", Label: pick("Skip For Now", "Отложить"), Summary: pick("Save cash for later", "Сохранить деньги")},
 		}
 	case "cultural_exchange":
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Join Full Immersion ("+costFull+")", "Поехать по полной программе ("+costFull+")"), Summary: pick("+5 Education, +6 Reputation, -6 Stress", "+5 к образованию, +6 к репутации, -6 стресса")},
 			{ID: "light", Label: pick("Attend Local Workshop ("+costHalf+")", "Посетить локальную встречу ("+costHalf+")"), Summary: pick("+3 Reputation, -3 Stress, half cost", "+3 к репутации, -3 стресса, полцены")},
-			{ID: "pass", Label: pick("Stay Home & Relax", "Остаться дома"), Summary: pick("Rest quietly (-3 Stress)", "Спокойный отдых (-3 стресса)")},
+			{ID: "pass", Label: pick("Stay Home", "Остаться дома"), Summary: pick("Skip this trip", "Пропустить поездку")},
 		}
 	case "community_project":
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Lead the Initiative (Free)", "Возглавить проект (Бесплатно)"), Summary: pick("+8 Reputation, +2 Education, +6 Stress", "+8 к репутации, +2 к образованию, +6 стресса")},
 			{ID: "light", Label: pick("Volunteer One Weekend (Free)", "Помочь на выходных (Бесплатно)"), Summary: pick("+4 Reputation, +1 Stress", "+4 к репутации, +1 стресса")},
-			{ID: "pass", Label: pick("Pass & Rest", "Пропустить"), Summary: pick("Take personal downtime (-4 Stress)", "Посвятить время отдыху (-4 стресса)")},
+			{ID: "pass", Label: pick("Pass", "Пропустить"), Summary: pick("Decline without penalty", "Отказаться без последствий")},
 		}
 	case "school_club":
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Lead the Club (Free)", "Возглавить кружок (Бесплатно)"), Summary: pick("+4 Education, +3 Reputation, +3 Stress", "+4 к образованию, +3 к репутации, +3 стресса")},
 			{ID: "light", Label: pick("Join Weekly Sessions (Free)", "Посещать занятия (Бесплатно)"), Summary: pick("+2 Education, +2 Reputation, +1 Stress", "+2 к образованию, +2 к репутации, +1 стресса")},
-			{ID: "pass", Label: pick("Skip & Unwind", "Пропустить"), Summary: pick("Keep afternoons free (-3 Stress)", "Оставить время для отдыха (-3 стресса)")},
+			{ID: "pass", Label: pick("Skip", "Пропустить"), Summary: pick("Keep afternoons free", "Освободить время после уроков")},
 		}
 	case "uni_scholarship":
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Accept Scholarship Seat ("+costFull+")", "Принять стипендию ("+costFull+")"), Summary: pick("+8 Education, +3 Reputation & tuition-free degree enrollment", "+8 к образованию, +3 к репутации и бесплатное зачисление в вуз")},
+			{ID: "full", Label: pick("Accept Scholarship Seat ("+costFull+")", "Принять стипендию ("+costFull+")"), Summary: pick("+6 Education, +3 Reputation & 100% tuition voucher", "+6 к образованию, +3 к репутации и грант на вуз")},
 			{ID: "light", Label: pick("Attend Open Seminar ("+costHalf+")", "Посетить открытый семинар ("+costHalf+")"), Summary: pick("+4 Education, half cost, no full-time commitment", "+4 к образованию, полцены, без полной нагрузки")},
-			{ID: "pass", Label: pick("Decline For Now", "Отказаться"), Summary: pick("Save energy & rest (-3 Stress)", "Сохранить силы (-3 стресса)")},
+			{ID: "pass", Label: pick("Decline For Now", "Отказаться"), Summary: pick("Decline this scholarship seat", "Отказаться от гранта")},
 		}
 	case "lab_exchange":
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Join Visiting Lab ("+costFull+")", "Поехать в лабораторию ("+costFull+")"), Summary: pick("+10 Education, +8 Reputation, -2 Stress", "+10 к образованию, +8 к репутации, -2 стресса")},
 			{ID: "light", Label: pick("Remote Research Colloquium ("+costHalf+")", "Онлайн-коллоквиум ("+costHalf+")"), Summary: pick("+4 Education, +4 Reputation, half cost", "+4 к образованию, +4 к репутации, полцены")},
-			{ID: "pass", Label: pick("Skip Exchange", "Пропустить"), Summary: pick("Stay local and recharge (-3 Stress)", "Остаться дома (-3 стресса)")},
+			{ID: "pass", Label: pick("Skip Exchange", "Пропустить"), Summary: pick("Stay local for now", "Остаться дома")},
 		}
 	case "headhunter_pitch":
+		stretchSum := pick("Competitive stretch salary with transparent interview odds", "Конкурентная зарплата (зависит от шансов интервью)")
+		if cdef, hasDef := e.Bundle.Careers[o.CareerDefID]; hasDef && cdef.WageMult > 0 {
+			effMult := math.Max(cdef.WageMult, 1.25)
+			stretchSum = pick(fmt.Sprintf("~%.2fx local median wage (transparent interview odds)", effMult), fmt.Sprintf("Около %.2fx медианы города (шансы интервью)", effMult))
+		}
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Interview for Stretch Role", "Пройти интервью на сильную роль"), Summary: pick("1.35x median salary with transparent interview odds", "Зарплата 1.35x от медианы (зависит от навыков и удачи)")},
+			{ID: "full", Label: pick("Interview for Stretch Role", "Пройти интервью на сильную роль"), Summary: stretchSum},
 			{ID: "light", Label: pick("Take Advisory Consult", "Взять платную консультацию"), Summary: pick("Guaranteed advisory fee +4 Reputation", "Гарантированный гонорар и +4 к репутации")},
-			{ID: "pass", Label: pick("Decline Pitch", "Отказаться"), Summary: pick("Pass and rest (-3 Stress)", "Пропустить (-3 стресса)")},
+			{ID: "pass", Label: pick("Decline Pitch", "Отказаться"), Summary: pick("Pass on recruiter outreach", "Отклонить предложение рекрутера")},
 		}
 	case "research_fellowship":
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Compete for Full Fellowship", "Податься на полную стипендию"), Summary: pick("+10 Education, +6 Reputation & research stipend (odds roll)", "+10 к образованию, +6 к репутации и грант (конкурс)")},
 			{ID: "light", Label: pick("Deliver Guest Lecture", "Провести гостевую лекцию"), Summary: pick("Guaranteed +4 Education, +3 Reputation", "Гарантированно +4 к образованию и +3 к репутации")},
-			{ID: "pass", Label: pick("Pass & Rest", "Пропустить"), Summary: pick("Take downtime (-3 Stress)", "Отдохнуть (-3 стресса)")},
+			{ID: "pass", Label: pick("Pass", "Пропустить"), Summary: pick("Skip this fellowship round", "Пропустить набор")},
 		}
 	case "cofounder_pitch":
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Co-Found Venture ("+costFull+")", "Войти сооснователем ("+costFull+")"), Summary: pick("High-upside 2.6x payout +6 Reputation (execution odds)", "Высокий доход 2.6x и +6 к репутации (зависит от шансов)")},
 			{ID: "light", Label: pick("Join as Advisor ("+costHalf+")", "Войти советником ("+costHalf+")"), Summary: pick("Half cost, guaranteed +4 Education & +4 Reputation", "Полцены, гарантированно +4 к образованию и +4 к репутации")},
-			{ID: "pass", Label: pick("Walk Away", "Отказаться"), Summary: pick("Preserve cash (-3 Stress)", "Сохранить капитал (-3 стресса)")},
+			{ID: "pass", Label: pick("Walk Away", "Отказаться"), Summary: pick("Preserve cash", "Сохранить капитал")},
 		}
 	case "franchise_buyout":
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Acquire Franchise ("+costFull+")", "Выкупить франшизу ("+costFull+")"), Summary: pick("Own a ready-made manager-run Consumer business", "Готовый бизнес в потребсекторе с наёмным директором")},
-			{ID: "light", Label: pick("Silent Partner Share ("+costHalf+")", "Доля пассивного партнёра ("+costHalf+")"), Summary: pick("Half capital, 1.3x yield +4 Reputation", "Половина суммы, доходность 1.3x и +4 к репутации")},
-			{ID: "pass", Label: pick("Pass Deal", "Отказаться"), Summary: pick("Keep funds liquid (-3 Stress)", "Сохранить ликвидность (-3 стресса)")},
+			{ID: "full", Label: pick("Acquire Franchise ("+costFull+")", "Выкупить франшизу ("+costFull+")"), Summary: pick("Own a seeded, manager-run Consumer business", "Готовый бизнес с капиталом и наёмным директором")},
+			{ID: "light", Label: pick("Silent Partner Share ("+costHalf+")", "Доля пассивного партнёра ("+costHalf+")"), Summary: pick("Half capital · dividend roll (1.2x/0.7x) +4 Rep +3 Edu", "Полцены · дивиденды (1.2x/0.7x) по шансам, +4 реп., +3 обр.")},
+			{ID: "pass", Label: pick("Pass Deal", "Отказаться"), Summary: pick("Keep funds liquid", "Сохранить ликвидность")},
 		}
 	case "expat_posting":
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Accept Expat Posting", "Принять зарубежное назначение"), Summary: pick("+10 Reputation, +5 Education & 1.2x relocation stipend", "+10 к репутации, +5 к образованию и бонус 1.2x зарплаты")},
+			{ID: "full", Label: pick("Accept Expat Posting", "Принять зарубежное назначение"), Summary: pick("+10 Reputation, +5 Education & 1.2x assignment stipend", "+10 к репутации, +5 к образованию и бонус 1.2x")},
 			{ID: "light", Label: pick("Lead Remote Taskforce", "Возглавить удалённую группу"), Summary: pick("+5 Reputation & 0.4x bonus, stay home", "+5 к репутации и бонус 0.4x без переезда")},
-			{ID: "pass", Label: pick("Decline Posting", "Отказаться"), Summary: pick("Stay balanced (-3 Stress)", "Сохранить баланс (-3 стресса)")},
+			{ID: "pass", Label: pick("Decline Posting", "Отказаться"), Summary: pick("Stay in current role", "Остаться на текущем месте")},
 		}
 	case "discount_property":
+		fullLbl := pick("Buy Residence ("+costFull+")", "Купить жильё ("+costFull+")")
+		fullSum := pick("Own primary home — cuts monthly housing costs by 75%", "Своё жильё — снижает расходы на проживание на 75%")
+		if alreadyPrimary {
+			fullLbl = pick("Buy Investment Unit ("+costFull+")", "Купить доходный объект ("+costFull+")")
+			fullSum = pick("Agency-managed investment property (keeps current primary home)", "Инвест-недвижимость под управлением агентства")
+		}
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Buy Residence ("+costFull+")", "Купить жильё ("+costFull+")"), Summary: pick("Own primary home — cuts monthly housing costs by 75%", "Своё жильё — снижает расходы на проживание на 75%")},
+			{ID: "full", Label: fullLbl, Summary: fullSum},
 			{ID: "light", Label: pick("Co-Invest Minority Share ("+costHalf+")", "Войти в долю ("+costHalf+")"), Summary: pick("Half cost, +4 Reputation & investment experience", "Полцены, +4 к репутации и опыт инвестиций")},
-			{ID: "pass", Label: pick("Walk Away", "Отказаться"), Summary: pick("Keep cash liquid (-3 Stress)", "Сохранить свободные деньги (-3 стресса)")},
+			{ID: "pass", Label: pick("Walk Away", "Отказаться"), Summary: pick("Keep cash liquid", "Сохранить свободные деньги")},
 		}
 	default: // micro_venture
 		choices = []OpportunityChoiceRow{
 			{ID: "full", Label: pick("Launch Full Side Project ("+costFull+")", "Запустить проект полностью ("+costFull+")"), Summary: pick("Higher upside payout + Reputation (with execution odds)", "Высокий доход + Репутация (зависит от навыков)")},
-			{ID: "light", Label: pick("Run Small Pilot ("+costHalf+")", "Запустить малый пилот ("+costHalf+")"), Summary: pick("Half cost, lower stress, guaranteed +3 Education", "Полцены, меньше стресса, +3 к образованию")},
-			{ID: "pass", Label: pick("Pass & Rest", "Отказаться"), Summary: pick("Keep cash and recharge (-3 Stress)", "Сохранить деньги и отдохнуть (-3 стресса)")},
+			{ID: "light", Label: pick("Run Small Pilot ("+costHalf+")", "Запустить малый пилот ("+costHalf+")"), Summary: pick("Half cost, +2 Stress, guaranteed +3 Education", "Полцены, +2 стресса, +3 к образованию")},
+			{ID: "pass", Label: pick("Pass", "Отказаться"), Summary: pick("Keep cash for now", "Сохранить свободные средства")},
 		}
 	}
 	return setAfford(choices)
@@ -2720,8 +2790,34 @@ func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
 	return 0
 }
 
+// IsInterruptChoiceBlocked reports whether an interrupt storylet option is blocked by the
+// active character's congenital condition.
+func (e *Engine) IsInterruptChoiceBlocked(storyletID, choiceID string) bool {
+	if e == nil || e.Bundle == nil || e.State == nil {
+		return false
+	}
+	st, ok := e.Bundle.Storylets[storyletID]
+	if !ok {
+		return false
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return false
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !hasPC {
+		return false
+	}
+	for _, ch := range st.Choices {
+		if ch.ID == choiceID {
+			return ch.IsBlockedByCongenital(pc.CongenitalTraits)
+		}
+	}
+	return false
+}
+
 // CanAffordInterruptChoice reports whether the active actor has sufficient cash (including AutoFX)
-// to pay any upfront cash cost (CashDeltaUSD < 0) required by the storylet choice.
+// to pay any upfront CPI-scaled cash cost (CostUSD or negative CashDeltaUSD) required by the choice.
 func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if e == nil || e.Bundle == nil || e.State == nil {
 		return true
@@ -2737,7 +2833,14 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 			break
 		}
 	}
-	if chosen == nil || chosen.CashDeltaUSD >= 0 {
+	if chosen == nil {
+		return true
+	}
+	upfrontUSD := chosen.CostUSD
+	if chosen.CashDeltaUSD < 0 && -chosen.CashDeltaUSD > upfrontUSD {
+		upfrontUSD = -chosen.CashDeltaUSD
+	}
+	if upfrontUSD <= 0 {
 		return true
 	}
 	ws := e.State
@@ -2761,7 +2864,12 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if fx <= 0 {
 		fx = 1.0
 	}
-	localAmt := kernel.Amount(math.Round(math.Abs(float64(chosen.CashDeltaUSD)) * fx))
+	cpi := cc.CPIIndex
+	if cpi <= 0 {
+		cpi = 1.0
+	}
+	scaledUSD := modern.ScaledNominalAmount(upfrontUSD, cpi, ws.RedenomFactor[cc.Currency])
+	localAmt := kernel.Amount(math.Round(float64(scaledUSD) * fx))
 	if localAmt <= 0 {
 		return true
 	}

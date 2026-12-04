@@ -40,6 +40,7 @@ func TestLegalComplianceRiskIndictmentAndIncarcerationRelease(t *testing.T) {
 	ws.ActiveActorID = actor.ID
 	_ = ws.Ledger.Mint(0, actor.ID, kernel.ReserveCurrency, 300_000_000, "test:seed") // $3M
 	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:           30,
 		ResidenceCountryID: cEnt.ID,
 		OffshoreBalanceUSD: 100_000_000, // $1M offshore -> high visibility
 		ComplianceRisk:     55.0,
@@ -62,8 +63,8 @@ func TestLegalComplianceRiskIndictmentAndIncarcerationRelease(t *testing.T) {
 			t.Fatalf("Tick %d: %v", tick, err)
 		}
 	}
-	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != legal.StoryletTaxEnforcement {
-		t.Fatalf("expected 1 tax_enforcement_hearing interrupt, got %+v", ws.PendingInterrupts)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != legal.StoryletTaxEnforcement || len(ws.PendingInterrupts[0].Choices) != 3 {
+		t.Fatalf("expected 1 tax_enforcement_hearing interrupt with 3 choices, got %+v", ws.PendingInterrupts)
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
 	if pc.LegalStatus != modern.LegalStatusIndicted || pc.FineOwedUSD <= 0 {
@@ -106,5 +107,25 @@ func TestLegalComplianceRiskIndictmentAndIncarcerationRelease(t *testing.T) {
 	decayed, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
 	if decayed.LegalStatus != modern.LegalStatusClean {
 		t.Fatalf("expected audit status cleared on low risk decay, got %+v", decayed)
+	}
+
+	// Verify minors (< 18) never accumulate adult tax compliance risk or receive enforcement hearings.
+	ws.PendingInterrupts = nil
+	ws.StoryletCooldowns = map[string]kernel.Tick{}
+	minor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(minor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:           16,
+		ResidenceCountryID: cEnt.ID,
+		OffshoreBalanceUSD: 50_000_000,
+		ComplianceRisk:     60.0,
+		LegalStatus:        modern.LegalStatusClean,
+	})
+	ws.ActiveActorID = minor.ID
+	for i := 0; i < 4; i++ {
+		ws.Clock.Tick++
+		_ = sys.Tick(&kernel.TickContext{State: ws, Bus: bus, Components: reg})
+	}
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected 0 tax enforcement interrupts for age 16 minor, got %+v", ws.PendingInterrupts)
 	}
 }
