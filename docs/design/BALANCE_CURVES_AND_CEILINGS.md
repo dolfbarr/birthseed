@@ -3,7 +3,7 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `4c4fa085d60d8a19`
+- **Pack SimHash**: `3233b879a019f681`
 - **Scope**: 6 countries, 8 cities, 55 careers, 8 sectors, 8 faculties, 12 durable items, 18 storylets
 
 ## 1. Career Income Ceilings by City (USD)

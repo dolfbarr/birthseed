@@ -197,3 +197,137 @@ func TestDefaultFullEarthDatasetRoundTrip(t *testing.T) {
 		t.Fatal("expected schema error on corrupt file")
 	}
 }
+
+func TestV081UNWPPBirthCalibrationRegionClassifierAndTop15Cities(t *testing.T) {
+	t.Parallel()
+
+	countries, cities, _, _ := storage.DefaultFullEarthDataset()
+	if len(countries) != 186 || len(cities) != 1116 {
+		t.Fatalf("expected 186 countries / 1116 cities, got %d / %d", len(countries), len(cities))
+	}
+
+	byISO := make(map[string]storage.WorldCountryRecord, len(countries))
+	for _, c := range countries {
+		byISO[c.ISO3] = c
+	}
+
+	// Verify UN WPP 2024 calibrated AnnualBirths (including exact core-6 parity).
+	wantBirths := map[string]int64{
+		"PHL": 1_854_000,
+		"YEM": 1_407_000,
+		"BGD": 3_408_000,
+		"PAK": 6_936_000,
+		"COD": 4_635_000,
+		"CHN": 8_625_000,
+		"ETH": 4_213_000,
+		"MEX": 1_989_000,
+		"NGA": 7_712_000,
+		"TUR": 1_046_000,
+		"USA": 3_673_000,
+		"JPN": 746_000,
+		"DEU": 690_000,
+		"SGP": 34_000,
+	}
+	for iso, want := range wantBirths {
+		got := byISO[iso].AnnualBirths
+		if got != want {
+			t.Fatalf("AnnualBirths[%s] = %d, want %d", iso, got, want)
+		}
+	}
+
+	// Verify fixed applyEmpiricalCountryBaselines regional seismic defaults.
+	if byISO["VNM"].SeismicHazard != 0.45 {
+		t.Fatalf("expected VNM (south_southeast_asia) seismic hazard 0.45, got %v", byISO["VNM"].SeismicHazard)
+	}
+	if byISO["BRA"].SeismicHazard != 0.45 {
+		t.Fatalf("expected BRA (latin_america_oceania) seismic hazard 0.45, got %v", byISO["BRA"].SeismicHazard)
+	}
+	if byISO["KOR"].SeismicHazard != 0.45 {
+		t.Fatalf("expected KOR (east_asia) seismic hazard 0.45, got %v", byISO["KOR"].SeismicHazard)
+	}
+	if byISO["EGY"].SeismicHazard != 0.35 {
+		t.Fatalf("expected EGY (mena) seismic hazard 0.35, got %v", byISO["EGY"].SeismicHazard)
+	}
+	if byISO["CAN"].SeismicHazard != 0.30 {
+		t.Fatalf("expected CAN (north_america) seismic hazard 0.30, got %v", byISO["CAN"].SeismicHazard)
+	}
+
+	// Verify deterministic 7-group Launch Screen region classifier across all 186 nations.
+	order := storage.BirthRegionOrder()
+	if len(order) != 7 || order[0] != storage.BirthRegionWholeWorld {
+		t.Fatalf("unexpected BirthRegionOrder: %v", order)
+	}
+	if storage.NormalizeBirthRegion("") != storage.BirthRegionWholeWorld ||
+		storage.NormalizeBirthRegion("unknown") != storage.BirthRegionWholeWorld ||
+		storage.NormalizeBirthRegion("MENA") != storage.BirthRegionMENA {
+		t.Fatal("NormalizeBirthRegion contract failed")
+	}
+
+	counts := make(map[string]int, len(order))
+	for _, r := range order {
+		for _, c := range countries {
+			if storage.MatchesBirthRegion(c.ISO3, c.Region, r) {
+				counts[r]++
+			}
+		}
+	}
+	if counts[storage.BirthRegionWholeWorld] != 186 || counts[storage.BirthRegionCore6] != 6 {
+		t.Fatalf("unexpected region counts: %+v", counts)
+	}
+	for _, r := range order {
+		if counts[r] == 0 {
+			t.Fatalf("region filter %q matched zero countries", r)
+		}
+	}
+	// Specific boundary checks: North Africa in africa+mena, MEX/PRI in americas, Oceania NOT in americas.
+	for _, iso := range []string{"EGY", "MAR", "SDN", "DZA", "TUN", "LBY", "MRT"} {
+		c := byISO[iso]
+		if !storage.MatchesBirthRegion(c.ISO3, c.Region, storage.BirthRegionAfrica) ||
+			!storage.MatchesBirthRegion(c.ISO3, c.Region, storage.BirthRegionMENA) {
+			t.Fatalf("North African nation %s must match both africa and mena", iso)
+		}
+	}
+	for _, iso := range []string{"USA", "CAN", "MEX", "PRI", "BRA", "ARG", "COL"} {
+		c := byISO[iso]
+		if !storage.MatchesBirthRegion(c.ISO3, c.Region, storage.BirthRegionAmericas) {
+			t.Fatalf("Americas nation %s must match americas", iso)
+		}
+	}
+	for _, iso := range []string{"AUS", "NZL", "PNG", "FJI", "SLB", "VUT", "WSM", "TON"} {
+		c := byISO[iso]
+		if storage.MatchesBirthRegion(c.ISO3, c.Region, storage.BirthRegionAmericas) {
+			t.Fatalf("Oceania nation %s must NOT match americas", iso)
+		}
+	}
+
+	// Verify top 15 extCountry nations have 6 authentic bilingual cities (zero synthetic placeholders).
+	citiesByISO := make(map[string][]storage.WorldCityRecord, 186)
+	for _, ci := range cities {
+		citiesByISO[ci.CountryISO3] = append(citiesByISO[ci.CountryISO3], ci)
+	}
+	top15Ext := []string{"PAK", "BGD", "COD", "TZA", "UGA", "SDN", "AFG", "AGO", "YEM", "MOZ", "RUS", "IRQ", "IRN", "NER", "MLI"}
+	for _, iso := range top15Ext {
+		c := byISO[iso]
+		list := citiesByISO[iso]
+		if len(list) != 6 {
+			t.Fatalf("top-15 ext nation %s expected 6 cities, got %d", iso, len(list))
+		}
+		for _, ci := range list {
+			if storage.IsSyntheticCityName(c.NameEN, ci.NameEN) {
+				t.Fatalf("top-15 ext nation %s still has synthetic city %q", iso, ci.NameEN)
+			}
+			if ci.NameEN == "" || ci.NameRU == "" {
+				t.Fatalf("top-15 ext nation %s city %q missing bilingual names", iso, ci.ID)
+			}
+		}
+	}
+	// Verify synthetic detection catches directional placeholders and spares real cities like Port Sudan.
+	if !storage.IsSyntheticCityName("Cameroon", "Cameroon West") ||
+		!storage.IsSyntheticCityName("Cameroon", "Cameroon Port") ||
+		!storage.IsSyntheticCityName("Testland", "Testland Metro 2") {
+		t.Fatal("IsSyntheticCityName failed to detect synthetic placeholder")
+	}
+	if storage.IsSyntheticCityName("Sudan", "Port Sudan") || storage.IsSyntheticCityName("", "Anything") {
+		t.Fatal("IsSyntheticCityName false positive on real city or empty country")
+	}
+}

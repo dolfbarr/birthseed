@@ -2,6 +2,8 @@ package tui
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+
+	"worldline/internal/domain/modern"
 )
 
 // clickRegion maps a rendered screen rectangle (inclusive 0-based terminal cells) to a mouse click action.
@@ -75,8 +77,12 @@ func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.ShowLaunchFork {
-		w := m.Engine.QueryWorld(m.Lang)
-		m.LaunchCityCursor = clampInt(m.LaunchCityCursor+delta, 0, maxInt(len(w.Cities)-1, 0))
+		if m.LaunchMode == modern.LaunchModeRandomBirth {
+			m.cycleLaunchBirthRegion(delta)
+		} else {
+			matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+			m.LaunchCityCursor = clampInt(m.LaunchCityCursor+delta, 0, maxInt(len(matches)-1, 0))
+		}
 		return m, nil
 	}
 

@@ -14,7 +14,7 @@ import (
 	"worldline/packs"
 )
 
-const SimVersion = "0.8.0"
+const SimVersion = "0.8.1"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")

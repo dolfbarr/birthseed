@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/statsdb"
+	"worldline/internal/storage"
 	"worldline/internal/systems/accounting"
 	"worldline/internal/systems/agents"
 	"worldline/internal/systems/business"
@@ -29,18 +31,20 @@ import (
 // LaunchOptions configures new character creation ("random_birth" vs "custom_birth").
 type LaunchOptions struct {
 	Mode                string        // modern.LaunchModeRandomBirth (default) or modern.LaunchModeCustomBirth
+	BirthRegion         string        // "" or "whole_world" (default, all 186), "europe", "asia", "africa", "americas", "mena", "core_6"
 	StartingAge         int           // 0 (birth, default) or explicit starting age for adult scenarios
-	CountryISO3         string        // optional override in custom_birth (e.g. "NGA", "DEU", "TUR", "USA")
-	CityDefID           string        // optional override in custom_birth (e.g. "modern:city:lagos")
+	CountryISO3         string        // optional override in custom_birth (e.g. "NGA", "DEU", "IND", "PAK")
+	CityDefID           string        // optional override in custom_birth (e.g. "modern:city:lagos", "world:city:deu_munich")
 	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
 	StartingEducation   float64       // > 0 overrides starting education
 	AutoPilotGuardrails bool
 }
 
-// DefaultLaunchOptions returns the default Age-0 demographic-weighted birth launch configuration.
+// DefaultLaunchOptions returns the default Age-0 UN WPP 2024 186-country demographic-weighted birth configuration.
 func DefaultLaunchOptions() LaunchOptions {
 	return LaunchOptions{
 		Mode:                modern.LaunchModeRandomBirth,
+		BirthRegion:         BirthRegionWholeWorld,
 		StartingAge:         0,
 		StartingCashUSD:     -1,
 		AutoPilotGuardrails: true,
@@ -383,7 +387,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	}
 	birthRNG := kernel.SplitRNG(ws.Seed, "coming_of_age", 0, ws.Clock.Tick)
 
-	countryID, cityID, err := e.pickLaunchLocation(birthRNG, mode, opts.CountryISO3, opts.CityDefID)
+	countryID, cityID, err := e.pickLaunchLocation(birthRNG, mode, opts.BirthRegion, opts.CountryISO3, opts.CityDefID)
 	if err != nil {
 		return 0, err
 	}
@@ -843,7 +847,7 @@ func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.
 	return nil
 }
 
-func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDefOverride string) (kernel.EntityID, kernel.EntityID, error) {
+func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, birthRegion, iso3Override, cityDefOverride string) (kernel.EntityID, kernel.EntityID, error) {
 	ws := e.State
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
 	cityIDs := ws.Entities.ByKind(kernel.KindCity)
@@ -851,19 +855,116 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDef
 		return 0, 0, fmt.Errorf("sim: no countries/cities initialized")
 	}
 
-	// Custom Sandbox explicit city override.
-	if mode == modern.LaunchModeCustomBirth && cityDefOverride != "" {
+	// Custom Sandbox explicit city override: fast-path active KindCity, else promote from 1,116 SimLOD cities.
+	if mode == modern.LaunchModeCustomBirth && strings.TrimSpace(cityDefOverride) != "" {
+		wantCity := strings.TrimSpace(cityDefOverride)
 		for _, cid := range cityIDs {
 			ent := ws.Entities.Get(cid)
-			if ent != nil && ent.DefID == cityDefOverride {
+			if ent != nil && ent.DefID == wantCity {
 				ci, ok, _ := kernel.GetComponent[modern.CityComponent](ent, e.Components, modern.CompCity)
 				if ok {
+					if err := e.ensureCitySectorFirms(cid); err != nil {
+						return 0, 0, err
+					}
 					return ci.CountryID, cid, nil
 				}
 			}
 		}
+		if cEntID, cityEntID, err := e.PromoteCityToActive(wantCity); err == nil {
+			return cEntID, cityEntID, nil
+		}
 	}
 
+	// Full-Earth 186-country SimLOD demographic sampling & Tick-0 promotion path.
+	if poolEnt := e.findSimLODPool(); poolEnt != nil {
+		if comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok && len(comp.Countries) > 0 && len(comp.Cities) > 0 {
+			var chosenCountry *modern.SimLODCountry
+
+			// Custom Sandbox country override (any of the 186 SimLOD sovereign countries).
+			if mode == modern.LaunchModeCustomBirth && strings.TrimSpace(iso3Override) != "" {
+				wantISO := strings.ToUpper(strings.TrimSpace(iso3Override))
+				for i := range comp.Countries {
+					if comp.Countries[i].ISO3 == wantISO {
+						chosenCountry = &comp.Countries[i]
+						break
+					}
+				}
+			}
+
+			// Random Birth: filter SimLOD countries by BirthRegion (default whole_world = all 186),
+			// sort deterministically by ISO3, and sample weighted by UN WPP 2024 AnnualBirths via Vose Alias.
+			if chosenCountry == nil {
+				regionKey := storage.NormalizeBirthRegion(birthRegion)
+				pool := make([]modern.SimLODCountry, 0, len(comp.Countries))
+				for _, c := range comp.Countries {
+					if storage.MatchesBirthRegion(c.ISO3, c.Region, regionKey) {
+						pool = append(pool, c)
+					}
+				}
+				if len(pool) == 0 {
+					pool = slices.Clone(comp.Countries)
+				}
+				slices.SortFunc(pool, func(a, b modern.SimLODCountry) int {
+					return strings.Compare(a.ISO3, b.ISO3)
+				})
+				weights := make([]uint64, len(pool))
+				for i, c := range pool {
+					w := uint64(1)
+					if c.AnnualBirths > 0 {
+						w = uint64(c.AnnualBirths)
+					}
+					weights[i] = w
+				}
+				tbl, err := statsdb.NewAliasTable(weights)
+				if err != nil {
+					return 0, 0, fmt.Errorf("build global birth alias table: %w", err)
+				}
+				picked := pool[tbl.Sample(rng)]
+				chosenCountry = &picked
+			}
+
+			// Collect eligible authentic cities inside chosenCountry (excluding synthetic directional placeholders).
+			eligible := make([]modern.SimLODCity, 0, 6)
+			for _, ci := range comp.Cities {
+				if ci.CountryISO3 != chosenCountry.ISO3 {
+					continue
+				}
+				if !ci.IsCapital && storage.IsSyntheticCityName(chosenCountry.NameEN, ci.NameEN) {
+					continue
+				}
+				eligible = append(eligible, ci)
+			}
+			if len(eligible) == 0 {
+				for _, ci := range comp.Cities {
+					if ci.CountryISO3 == chosenCountry.ISO3 {
+						eligible = append(eligible, ci)
+					}
+				}
+			}
+			if len(eligible) > 0 {
+				slices.SortFunc(eligible, func(a, b modern.SimLODCity) int {
+					return strings.Compare(a.ID, b.ID)
+				})
+				cityWeights := make([]uint64, len(eligible))
+				for i, ci := range eligible {
+					w := uint64(1)
+					if ci.Population > 0 {
+						w = uint64(ci.Population)
+					}
+					cityWeights[i] = w
+				}
+				chosenCity := eligible[0]
+				if len(eligible) > 1 {
+					if cityTbl, err := statsdb.NewAliasTable(cityWeights); err == nil {
+						chosenCity = eligible[cityTbl.Sample(rng)]
+					}
+				}
+				return e.PromoteCityToActive(chosenCity.ID)
+			}
+		}
+	}
+
+	// Fallback path (bare engines initialized without SimLOD pool).
 	var chosenCountry kernel.EntityID
 	if mode == modern.LaunchModeCustomBirth && iso3Override != "" {
 		for _, cid := range countryIDs {
@@ -876,7 +977,6 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDef
 		}
 	}
 
-	// Random Birth: exact uint64 weighted table by annual_births.
 	if chosenCountry == 0 {
 		weights := make([]uint64, 0, len(countryIDs))
 		for _, cid := range countryIDs {
@@ -894,7 +994,6 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, iso3Override, cityDef
 		chosenCountry = countryIDs[tbl.Sample(rng)]
 	}
 
-	// Pick city inside chosenCountry weighted by population via Vose Alias Table.
 	matchingCities := make([]kernel.EntityID, 0, 2)
 	cityWeights := make([]uint64, 0, 2)
 	for _, cityID := range cityIDs {

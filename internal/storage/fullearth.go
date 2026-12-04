@@ -91,16 +91,16 @@ func DefaultAttributions() []DataAttribution {
 		},
 		{
 			SourceID: "worldbank_v2",
-			Name:     "World Bank Open Data API v2",
+			Name:     "World Bank Open Data API v2 & UN WPP 2024",
 			License:  "CC BY 4.0",
 			URL:      "https://api.worldbank.org/v2/",
-			Citation: "World Development Indicators (GDP, CPI, Unemployment, Life Expectancy, Gini, Births).",
+			Citation: "World Development Indicators (GDP, CPI, Unemployment, Life Expectancy, Gini) & UN World Population Prospects 2024 (2026 medium-variant annual births).",
 		},
 	}
 }
 
-// DefaultFullEarthDataset generates the calibrated 180-country, 1,080-city deterministic offline dataset
-// anchored to World Bank / BIS / OWID / GeoNames 2026 baselines (including exact parity for the 6 core active economies).
+// DefaultFullEarthDataset generates the calibrated 186-country, 1,116-city deterministic offline dataset
+// anchored to World Bank / UN WPP 2024 / BIS / OWID / GeoNames 2026 baselines (including exact parity for the 6 core active economies).
 func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []HistoricalSeriesPoint, []DataAttribution) {
 	anchors := curatedAnchorCountries()
 	ext := extendedSovereignISO3()
@@ -219,7 +219,7 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 		)
 	}
 
-	// 2. Emit 120 additional real ISO3 sovereign nations to reach exactly 180 countries & 1,080 cities.
+	// 2. Emit 120 additional real ISO3 sovereign nations to reach 186 countries & 1,116 cities.
 	for idx, e := range ext {
 		if seenISO[e.iso3] {
 			continue
@@ -266,6 +266,7 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 
 		baseMonthlyUSD := clampF(e.gdpPC/12.0*0.60, 140, 5800)
 		baseCOL := clampF(0.32+e.gdpPC/60000.0, 0.28, 1.45)
+		namedCities := extNamedCities(e.iso3)
 		hubLabels := [6][2]string{
 			{e.capitalEN, e.capitalRU},
 			{e.en + " Port", e.ru + " Порт"},
@@ -273,6 +274,12 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 			{e.en + " South", e.ru + " Юг"},
 			{e.en + " West", e.ru + " Запад"},
 			{e.en + " East", e.ru + " Восток"},
+		}
+		useNamed := len(namedCities) == 6
+		if useNamed {
+			for cIdx := 0; cIdx < 6; cIdx++ {
+				hubLabels[cIdx] = namedCities[cIdx]
+			}
 		}
 		for cIdx := 0; cIdx < 6; cIdx++ {
 			scale := 1.0 / (1.0 + float64(cIdx)*0.5)
@@ -283,8 +290,12 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 			}
 			col := clampF(baseCOL*(1.10-float64(cIdx)*0.06), 0.25, 1.55)
 			depth := int64(math.Max(15_000_000, float64(cityPop)*e.gdpPC*0.006))
+			cityID := fmt.Sprintf("world:city:%s_%d", strings.ToLower(e.iso3), cIdx+1)
+			if useNamed {
+				cityID = "world:city:" + strings.ToLower(e.iso3) + "_" + slugify(hubLabels[cIdx][0])
+			}
 			addCity(WorldCityRecord{
-				ID:               fmt.Sprintf("world:city:%s_%d", strings.ToLower(e.iso3), cIdx+1),
+				ID:               cityID,
 				CountryISO3:      e.iso3,
 				NameEN:           hubLabels[cIdx][0],
 				NameRU:           hubLabels[cIdx][1],
@@ -367,9 +378,9 @@ func applyEmpiricalCountryBaselines(c *WorldCountryRecord) {
 
 	// Regional seismic & crime defaults before per-country empirical anchors.
 	switch c.Region {
-	case "east_asia", "se_asia", "oceania", "latam":
+	case "east_asia", "south_southeast_asia", "latin_america_oceania":
 		c.SeismicHazard = 0.45
-	case "mena", "south_asia", "central_asia":
+	case "mena":
 		c.SeismicHazard = 0.35
 	case "north_america":
 		c.SeismicHazard = 0.30
@@ -413,18 +424,18 @@ type extCountry struct {
 
 func curatedAnchorCountries() []seedCountry {
 	return []seedCountry{
-		// 6 Core Active Economies (modern-2026)
-		{"USA", "United States", "США", "north_america", "USD", "$", 1.0, 341, 3600, 82000, 0.028, 0.045, 0.041, 79.1, 0.41, 0.85, 0.28, 0.20, -5, "federal_republic", "active", [][2]string{{"New York", "Нью-Йорк"}, {"Austin", "Остин"}, {"San Francisco", "Сан-Франциско"}, {"Chicago", "Чикаго"}, {"Seattle", "Сиэтл"}, {"Miami", "Майами"}}, 40.7, -74.0},
+		// 6 Core Active Economies (modern-2026; UN WPP 2024 2026 medium-variant / SG ICA actuals)
+		{"USA", "United States", "США", "north_america", "USD", "$", 1.0, 341, 3673, 82000, 0.028, 0.045, 0.041, 79.1, 0.41, 0.85, 0.28, 0.20, -5, "federal_republic", "active", [][2]string{{"New York", "Нью-Йорк"}, {"Austin", "Остин"}, {"San Francisco", "Сан-Франциско"}, {"Chicago", "Чикаго"}, {"Seattle", "Сиэтл"}, {"Miami", "Майами"}}, 40.7, -74.0},
 		{"DEU", "Germany", "Германия", "europe", "EUR", "€", 0.92, 84, 690, 54000, 0.024, 0.032, 0.058, 81.4, 0.31, 0.77, 0.34, 0.26, 1, "parliamentary_democracy", "active", [][2]string{{"Berlin", "Берлин"}, {"Frankfurt", "Франкфурт"}, {"Munich", "Мюнхен"}, {"Hamburg", "Гамбург"}, {"Cologne", "Кёльн"}, {"Stuttgart", "Штутгарт"}}, 52.5, 13.4},
-		{"JPN", "Japan", "Япония", "east_asia", "JPY", "¥", 152.0, 123, 730, 35500, 0.022, 0.008, 0.026, 84.8, 0.33, 0.65, 0.30, 0.20, 9, "parliamentary_democracy", "active", [][2]string{{"Tokyo", "Токио"}, {"Osaka", "Осака"}, {"Yokohama", "Йокогама"}, {"Nagoya", "Нагоя"}, {"Fukuoka", "Фукуока"}, {"Sapporo", "Саппоро"}}, 35.7, 139.7},
+		{"JPN", "Japan", "Япония", "east_asia", "JPY", "¥", 152.0, 123, 746, 35500, 0.022, 0.008, 0.026, 84.8, 0.33, 0.65, 0.30, 0.20, 9, "parliamentary_democracy", "active", [][2]string{{"Tokyo", "Токио"}, {"Osaka", "Осака"}, {"Yokohama", "Йокогама"}, {"Nagoya", "Нагоя"}, {"Fukuoka", "Фукуока"}, {"Sapporo", "Саппоро"}}, 35.7, 139.7},
 		{"SGP", "Singapore", "Сингапур", "south_southeast_asia", "SGD", "S$", 1.34, 6.0, 34, 88000, 0.025, 0.034, 0.021, 84.1, 0.37, 0.78, 0.14, 0.00, 8, "city_state_republic", "active", [][2]string{{"Singapore", "Сингапур"}, {"Jurong East", "Джуронг"}, {"Woodlands", "Вудлендс"}, {"Tampines", "Тампинес"}, {"Changi Hub", "Чанги"}, {"Marina District", "Марина"}}, 1.35, 103.8},
-		{"TUR", "Turkey", "Турция", "mena", "TRY", "₺", 35.5, 86, 1020, 13200, 0.320, 0.360, 0.092, 78.2, 0.43, 0.81, 0.24, 0.15, 3, "presidential_republic", "active", [][2]string{{"Istanbul", "Стамбул"}, {"Ankara", "Анкара"}, {"Izmir", "Измир"}, {"Antalya", "Анталья"}, {"Bursa", "Бурса"}, {"Adana", "Адана"}}, 41.0, 29.0},
-		{"NGA", "Nigeria", "Нигерия", "sub_saharan_africa", "NGN", "₦", 1580.0, 229, 7600, 2100, 0.210, 0.240, 0.055, 55.4, 0.38, 0.82, 0.16, 0.10, 1, "federal_republic", "active", [][2]string{{"Lagos", "Лагос"}, {"Abuja", "Абуджа"}, {"Kano", "Кано"}, {"Port Harcourt", "Порт-Харкорт"}, {"Ibadan", "Ибадан"}, {"Enugu", "Энугу"}}, 6.5, 3.4},
+		{"TUR", "Turkey", "Турция", "mena", "TRY", "₺", 35.5, 86, 1046, 13200, 0.320, 0.360, 0.092, 78.2, 0.43, 0.81, 0.24, 0.15, 3, "presidential_republic", "active", [][2]string{{"Istanbul", "Стамбул"}, {"Ankara", "Анкара"}, {"Izmir", "Измир"}, {"Antalya", "Анталья"}, {"Bursa", "Бурса"}, {"Adana", "Адана"}}, 41.0, 29.0},
+		{"NGA", "Nigeria", "Нигерия", "sub_saharan_africa", "NGN", "₦", 1580.0, 229, 7712, 2100, 0.210, 0.240, 0.055, 55.4, 0.38, 0.82, 0.16, 0.10, 1, "federal_republic", "active", [][2]string{{"Lagos", "Лагос"}, {"Abuja", "Абуджа"}, {"Kano", "Кано"}, {"Port Harcourt", "Порт-Харкорт"}, {"Ibadan", "Ибадан"}, {"Enugu", "Энугу"}}, 6.5, 3.4},
 
-		// 54 Major Global Cohort Economies
+		// 60 Major Global Cohort Economies
 		{"GBR", "United Kingdom", "Великобритания", "europe", "GBP", "£", 0.79, 68, 670, 51000, 0.026, 0.042, 0.044, 81.7, 0.35, 0.74, 0.32, 0.20, 0, "parliamentary_democracy", "cohort", [][2]string{{"London", "Лондон"}, {"Manchester", "Манчестер"}, {"Edinburgh", "Эдинбург"}, {"Birmingham", "Бирмингем"}, {"Bristol", "Бристоль"}, {"Leeds", "Лидс"}}, 51.5, -0.1},
 		{"FRA", "France", "Франция", "europe", "EUR", "€", 0.92, 68, 680, 46500, 0.022, 0.032, 0.073, 83.2, 0.31, 0.70, 0.35, 0.30, 1, "semi_presidential", "cohort", [][2]string{{"Paris", "Париж"}, {"Lyon", "Лион"}, {"Marseille", "Марсель"}, {"Toulouse", "Тулуза"}, {"Nice", "Ницца"}, {"Bordeaux", "Бордо"}}, 48.9, 2.3},
-		{"CHN", "China", "Китай", "east_asia", "CNY", "¥", 7.22, 1408, 9000, 13400, 0.015, 0.030, 0.052, 78.8, 0.38, 0.71, 0.24, 0.20, 8, "state_capitalist", "cohort", [][2]string{{"Shanghai", "Шанхай"}, {"Beijing", "Пекин"}, {"Shenzhen", "Шэньчжэнь"}, {"Guangzhou", "Гуанчжоу"}, {"Chengdu", "Чэнду"}, {"Hangzhou", "Ханчжоу"}}, 31.2, 121.5},
+		{"CHN", "China", "Китай", "east_asia", "CNY", "¥", 7.22, 1408, 8625, 13400, 0.015, 0.030, 0.052, 78.8, 0.38, 0.71, 0.24, 0.20, 8, "state_capitalist", "cohort", [][2]string{{"Shanghai", "Шанхай"}, {"Beijing", "Пекин"}, {"Shenzhen", "Шэньчжэнь"}, {"Guangzhou", "Гуанчжоу"}, {"Chengdu", "Чэнду"}, {"Hangzhou", "Ханчжоу"}}, 31.2, 121.5},
 		{"IND", "India", "Индия", "south_southeast_asia", "INR", "₹", 84.5, 1442, 23200, 2850, 0.048, 0.062, 0.071, 71.8, 0.36, 0.82, 0.20, 0.15, 5, "parliamentary_republic", "cohort", [][2]string{{"Mumbai", "Мумбаи"}, {"Bengaluru", "Бангалор"}, {"New Delhi", "Нью-Дели"}, {"Hyderabad", "Хайдарабад"}, {"Chennai", "Ченнаи"}, {"Pune", "Пуна"}}, 19.1, 72.9},
 		{"BRA", "Brazil", "Бразилия", "latin_america_oceania", "BRL", "R$", 5.45, 212, 2550, 10800, 0.045, 0.105, 0.074, 76.2, 0.52, 0.88, 0.24, 0.15, -3, "federal_republic", "cohort", [][2]string{{"Sao Paulo", "Сан-Паулу"}, {"Rio de Janeiro", "Рио-де-Жанейро"}, {"Brasilia", "Бразилиа"}, {"Belo Horizonte", "Белу-Оризонти"}, {"Curitiba", "Куритиба"}, {"Porto Alegre", "Порту-Алегри"}}, -23.5, -46.6},
 		{"CAN", "Canada", "Канада", "north_america", "CAD", "C$", 1.38, 41, 360, 54500, 0.024, 0.036, 0.062, 82.8, 0.33, 0.73, 0.32, 0.22, -5, "parliamentary_democracy", "cohort", [][2]string{{"Toronto", "Торонто"}, {"Vancouver", "Ванкувер"}, {"Montreal", "Монреаль"}, {"Calgary", "Калгари"}, {"Ottawa", "Оттава"}, {"Waterloo", "Ватерлоо"}}, 43.7, -79.4},
@@ -437,19 +448,19 @@ func curatedAnchorCountries() []seedCountry {
 		{"POL", "Poland", "Польша", "europe", "PLN", "zł", 4.02, 36.8, 270, 24000, 0.038, 0.052, 0.031, 78.6, 0.29, 0.69, 0.24, 0.19, 1, "parliamentary_republic", "cohort", [][2]string{{"Warsaw", "Варшава"}, {"Krakow", "Краков"}, {"Wroclaw", "Вроцлав"}, {"Gdansk", "Гданьск"}, {"Poznan", "Познань"}, {"Katowice", "Катовице"}}, 52.2, 21.0},
 		{"ESP", "Spain", "Испания", "europe", "EUR", "€", 0.92, 48.6, 325, 35500, 0.025, 0.032, 0.112, 83.9, 0.34, 0.69, 0.30, 0.23, 1, "parliamentary_democracy", "cohort", [][2]string{{"Madrid", "Мадрид"}, {"Barcelona", "Барселона"}, {"Valencia", "Валенсия"}, {"Malaga", "Малага"}, {"Seville", "Севилья"}, {"Bilbao", "Бильбао"}}, 40.4, -3.7},
 		{"ITA", "Italy", "Италия", "europe", "EUR", "€", 0.92, 58.9, 380, 39500, 0.022, 0.032, 0.068, 83.7, 0.35, 0.67, 0.34, 0.26, 1, "parliamentary_republic", "cohort", [][2]string{{"Milan", "Милан"}, {"Rome", "Рим"}, {"Turin", "Турин"}, {"Bologna", "Болонья"}, {"Florence", "Флоренция"}, {"Naples", "Неаполь"}}, 45.5, 9.2},
-		{"MEX", "Mexico", "Мексика", "north_america", "MXN", "M$", 18.5, 130, 1850, 14200, 0.044, 0.095, 0.031, 75.6, 0.44, 0.79, 0.24, 0.10, -6, "federal_republic", "cohort", [][2]string{{"Mexico City", "Мехико"}, {"Monterrey", "Монтеррей"}, {"Guadalajara", "Гвадалахара"}, {"Queretaro", "Керетаро"}, {"Tijuana", "Тихуана"}, {"Puebla", "Пуэбла"}}, 19.4, -99.1},
+		{"MEX", "Mexico", "Мексика", "north_america", "MXN", "M$", 18.5, 130, 1989, 14200, 0.044, 0.095, 0.031, 75.6, 0.44, 0.79, 0.24, 0.10, -6, "federal_republic", "cohort", [][2]string{{"Mexico City", "Мехико"}, {"Monterrey", "Монтеррей"}, {"Guadalajara", "Гвадалахара"}, {"Queretaro", "Керетаро"}, {"Tijuana", "Тихуана"}, {"Puebla", "Пуэбла"}}, 19.4, -99.1},
 		{"IDN", "Indonesia", "Индонезия", "south_southeast_asia", "IDR", "Rp", 15900.0, 281, 4450, 5150, 0.031, 0.058, 0.048, 71.5, 0.38, 0.78, 0.18, 0.10, 7, "presidential_republic", "cohort", [][2]string{{"Jakarta", "Джакарта"}, {"Surabaya", "Сурабая"}, {"Bandung", "Бандунг"}, {"Bali Denpasar", "Денпасар"}, {"Medan", "Медан"}, {"Semarang", "Семаранг"}}, -6.2, 106.8},
 		{"VNM", "Vietnam", "Вьетнам", "south_southeast_asia", "VND", "₫", 25200.0, 101, 1420, 4800, 0.036, 0.048, 0.023, 74.8, 0.36, 0.76, 0.18, 0.10, 7, "state_capitalist", "cohort", [][2]string{{"Ho Chi Minh City", "Хошимин"}, {"Hanoi", "Ханой"}, {"Da Nang", "Дананг"}, {"Hai Phong", "Хайфон"}, {"Can Tho", "Кантхо"}, {"Nha Trang", "Нячанг"}}, 10.8, 106.7},
 		{"THA", "Thailand", "Таиланд", "south_southeast_asia", "THB", "฿", 35.0, 71.7, 510, 7800, 0.018, 0.025, 0.012, 79.2, 0.35, 0.84, 0.18, 0.10, 7, "parliamentary_democracy", "cohort", [][2]string{{"Bangkok", "Бангкок"}, {"Chiang Mai", "Чиангмай"}, {"Phuket", "Пхукет"}, {"Pattaya", "Паттайя"}, {"Khon Kaen", "Кхонкэн"}, {"Hat Yai", "Хатъяй"}}, 13.8, 100.5},
 		{"MYS", "Malaysia", "Малайзия", "south_southeast_asia", "MYR", "RM", 4.45, 34.5, 450, 13800, 0.024, 0.030, 0.033, 76.8, 0.40, 0.79, 0.18, 0.05, 8, "federal_republic", "cohort", [][2]string{{"Kuala Lumpur", "Куала-Лумпур"}, {"Penang", "Пенанг"}, {"Johor Bahru", "Джохор-Бару"}, {"Kota Kinabalu", "Кота-Кинабалу"}, {"Ipoh", "Ипох"}, {"Kuching", "Кучинг"}}, 3.1, 101.7},
-		{"PHL", "Philippines", "Филиппины", "south_southeast_asia", "PHP", "₱", 57.5, 118, 2250, 4100, 0.038, 0.058, 0.043, 72.1, 0.41, 0.85, 0.20, 0.15, 8, "presidential_republic", "cohort", [][2]string{{"Manila", "Манила"}, {"Cebu", "Себу"}, {"Davao", "Давао"}, {"Makati", "Макати"}, {"Iloilo", "Илоило"}, {"Clark", "Кларк"}}, 14.6, 121.0},
+		{"PHL", "Philippines", "Филиппины", "south_southeast_asia", "PHP", "₱", 57.5, 118, 1854, 4100, 0.038, 0.058, 0.043, 72.1, 0.41, 0.85, 0.20, 0.15, 8, "presidential_republic", "cohort", [][2]string{{"Manila", "Манила"}, {"Cebu", "Себу"}, {"Davao", "Давао"}, {"Makati", "Макати"}, {"Iloilo", "Илоило"}, {"Clark", "Кларк"}}, 14.6, 121.0},
 		{"ARE", "United Arab Emirates", "ОАЭ", "mena", "AED", "AED", 3.67, 10.4, 98, 53500, 0.025, 0.045, 0.027, 80.4, 0.33, 0.84, 0.00, 0.00, 4, "federated_monarchy", "cohort", [][2]string{{"Dubai", "Дубай"}, {"Abu Dhabi", "Абу-Даби"}, {"Sharjah", "Шарджа"}, {"Ajman", "Аджман"}, {"Ras Al Khaimah", "Рас-эль-Хайма"}, {"Fujairah", "Фуджейра"}}, 25.2, 55.3},
 		{"SAU", "Saudi Arabia", "Саудовская Аравия", "mena", "SAR", "SAR", 3.75, 37.2, 540, 32500, 0.022, 0.050, 0.048, 78.2, 0.42, 0.86, 0.05, 0.00, 3, "absolute_monarchy", "cohort", [][2]string{{"Riyadh", "Эр-Рияд"}, {"Jeddah", "Джидда"}, {"Dammam", "Даммам"}, {"Khobar", "Эль-Хубар"}, {"Medina", "Медина"}, {"Tabuk", "Табук"}}, 24.7, 46.7},
 		{"ISR", "Israel", "Израиль", "mena", "ILS", "₪", 3.68, 9.9, 185, 55500, 0.032, 0.042, 0.034, 83.2, 0.38, 0.77, 0.30, 0.25, 2, "parliamentary_democracy", "cohort", [][2]string{{"Tel Aviv", "Тель-Авив"}, {"Jerusalem", "Иерусалим"}, {"Haifa", "Хайфа"}, {"Herzliya", "Герцлия"}, {"Beer Sheva", "Беэр-Шева"}, {"Netanya", "Нетания"}}, 32.1, 34.8},
 		{"EGY", "Egypt", "Египет", "mena", "EGP", "E£", 49.0, 114, 2350, 3500, 0.165, 0.210, 0.072, 71.8, 0.32, 0.79, 0.20, 0.10, 2, "presidential_republic", "cohort", [][2]string{{"Cairo", "Каир"}, {"Alexandria", "Александрия"}, {"Giza", "Гиза"}, {"Sharm El Sheikh", "Шарм-эш-Шейх"}, {"Mansoura", "Эль-Мансура"}, {"Luxor", "Луксор"}}, 30.0, 31.2},
 		{"ZAF", "South Africa", "ЮАР", "sub_saharan_africa", "ZAR", "R", 18.2, 62.5, 1150, 6400, 0.048, 0.078, 0.315, 65.8, 0.63, 0.89, 0.28, 0.18, 2, "parliamentary_republic", "cohort", [][2]string{{"Johannesburg", "Йоханнесбург"}, {"Cape Town", "Кейптаун"}, {"Durban", "Дурбан"}, {"Pretoria", "Претория"}, {"Stellenbosch", "Стелленбос"}, {"Gqeberha", "Гкеберха"}}, -26.2, 28.0},
 		{"KEN", "Kenya", "Кения", "sub_saharan_africa", "KES", "KSh", 132.0, 56.0, 1510, 2250, 0.056, 0.105, 0.058, 63.5, 0.41, 0.81, 0.22, 0.15, 3, "presidential_republic", "cohort", [][2]string{{"Nairobi", "Найроби"}, {"Mombasa", "Момбаса"}, {"Kisumu", "Кисуму"}, {"Nakuru", "Накуру"}, {"Eldoret", "Элдорет"}, {"Thika", "Тика"}}, -1.3, 36.8},
-		{"ETH", "Ethiopia", "Эфиопия", "sub_saharan_africa", "ETB", "Br", 118.0, 129, 3950, 1300, 0.175, 0.150, 0.042, 66.2, 0.35, 0.75, 0.20, 0.15, 3, "federal_republic", "cohort", [][2]string{{"Addis Ababa", "Аддис-Абеба"}, {"Dire Dawa", "Дыре-Дауа"}, {"Adama", "Адама"}, {"Hawassa", "Ауаса"}, {"Bahir Dar", "Бахр-Дар"}, {"Mekelle", "Мэкэле"}}, 9.0, 38.7},
+		{"ETH", "Ethiopia", "Эфиопия", "sub_saharan_africa", "ETB", "Br", 118.0, 129, 4213, 1300, 0.175, 0.150, 0.042, 66.2, 0.35, 0.75, 0.20, 0.15, 3, "federal_republic", "cohort", [][2]string{{"Addis Ababa", "Аддис-Абеба"}, {"Dire Dawa", "Дыре-Дауа"}, {"Adama", "Адама"}, {"Hawassa", "Ауаса"}, {"Bahir Dar", "Бахр-Дар"}, {"Mekelle", "Мэкэле"}}, 9.0, 38.7},
 		{"MAR", "Morocco", "Марокко", "mena", "MAD", "DH", 9.9, 38.1, 640, 4200, 0.028, 0.030, 0.118, 75.4, 0.39, 0.80, 0.24, 0.15, 1, "constitutional_monarchy", "cohort", [][2]string{{"Casablanca", "Касабланка"}, {"Rabat", "Рабат"}, {"Tangier", "Танжер"}, {"Marrakesh", "Марракеш"}, {"Fes", "Фес"}, {"Agadir", "Агадир"}}, 33.6, -7.6},
 		{"GHA", "Ghana", "Гана", "sub_saharan_africa", "GHS", "₵", 15.2, 34.4, 910, 2400, 0.155, 0.220, 0.041, 65.2, 0.43, 0.78, 0.20, 0.15, 0, "presidential_republic", "cohort", [][2]string{{"Accra", "Аккра"}, {"Kumasi", "Кумаси"}, {"Tamale", "Тамале"}, {"Takoradi", "Такоради"}, {"Tema", "Тема"}, {"Cape Coast", "Кейп-Кост"}}, 5.6, -0.2},
 		{"ARG", "Argentina", "Аргентина", "latin_america_oceania", "ARS", "AR$", 1120.0, 46.8, 620, 13400, 0.280, 0.320, 0.078, 77.2, 0.42, 0.80, 0.26, 0.15, -3, "federal_republic", "cohort", [][2]string{{"Buenos Aires", "Буэнос-Айрес"}, {"Cordoba", "Кордова"}, {"Rosario", "Росарио"}, {"Mendoza", "Мендоса"}, {"La Plata", "Ла-Плата"}, {"Bariloche", "Барилоче"}}, -34.6, -58.4},
@@ -518,14 +529,14 @@ func extendedSovereignISO3() []extCountry {
 		{"DZA", "Algeria", "Алжир", "Algiers", "Алжир", "mena", "DZD", "DA", 134.0, 46.5, 21.2, 5600, 0.058, 0.118, 77.2, 0.28, 1, "presidential_republic", 36.8, 3.1},
 		{"LBY", "Libya", "Ливия", "Tripoli", "Триполи", "mena", "LYD", "LD", 4.82, 7.0, 17.8, 6800, 0.045, 0.185, 73.2, 0.36, 2, "transitional_republic", 32.9, 13.2},
 		{"SYR", "Syria", "Сирия", "Damascus", "Дамаск", "mena", "SYP", "S£", 13000.0, 23.8, 19.5, 1400, 0.220, 0.150, 72.6, 0.38, 3, "presidential_republic", 33.5, 36.3},
-		{"YEM", "Yemen", "Йемен", "Sanaa", "Сана", "mena", "YER", "﷼", 250.0, 35.2, 29.8, 850, 0.180, 0.172, 64.5, 0.37, 3, "transitional_republic", 15.4, 44.2},
+		{"YEM", "Yemen", "Йемен", "Sanaa", "Сана", "mena", "YER", "﷼", 250.0, 35.2, 39.971591, 850, 0.180, 0.172, 64.5, 0.37, 3, "transitional_republic", 15.4, 44.2},
 		{"SDN", "Sudan", "Судан", "Khartoum", "Хартум", "mena", "SDG", "SD", 600.0, 49.0, 32.4, 920, 0.260, 0.195, 65.8, 0.35, 2, "transitional_republic", 15.6, 32.5},
 		{"MRT", "Mauritania", "Мавритания", "Nouakchott", "Нуакшот", "mena", "MRU", "UM", 39.5, 5.0, 32.0, 2300, 0.048, 0.105, 65.5, 0.33, 0, "presidential_republic", 18.1, -16.0},
 		{"PSE", "Palestine", "Палестина", "Ramallah", "Рамалла", "mena", "ILS", "₪", 3.68, 5.5, 27.0, 3400, 0.045, 0.250, 74.5, 0.34, 2, "semi_presidential", 31.9, 35.2},
 
 		// Asia-Pacific (24)
-		{"PAK", "Pakistan", "Пакистан", "Islamabad", "Исламабад", "south_southeast_asia", "PKR", "₨", 278.0, 245.0, 26.8, 1650, 0.125, 0.064, 67.2, 0.30, 5, "parliamentary_republic", 33.7, 73.0},
-		{"BGD", "Bangladesh", "Бангладеш", "Dhaka", "Дакка", "south_southeast_asia", "BDT", "৳", 118.0, 174.0, 17.5, 2750, 0.088, 0.052, 74.0, 0.33, 6, "parliamentary_republic", 23.8, 90.4},
+		{"PAK", "Pakistan", "Пакистан", "Islamabad", "Исламабад", "south_southeast_asia", "PKR", "₨", 278.0, 245.0, 28.310204, 1650, 0.125, 0.064, 67.2, 0.30, 5, "parliamentary_republic", 33.7, 73.0},
+		{"BGD", "Bangladesh", "Бангладеш", "Dhaka", "Дакка", "south_southeast_asia", "BDT", "৳", 118.0, 174.0, 19.586207, 2750, 0.088, 0.052, 74.0, 0.33, 6, "parliamentary_republic", 23.8, 90.4},
 		{"LKA", "Sri Lanka", "Шри-Ланка", "Colombo", "Коломбо", "south_southeast_asia", "LKR", "Rs", 302.0, 22.0, 13.4, 4100, 0.052, 0.048, 77.2, 0.38, 6, "presidential_republic", 6.9, 79.9},
 		{"NPL", "Nepal", "Непал", "Kathmandu", "Катманду", "south_southeast_asia", "NPR", "₨", 134.0, 31.2, 19.6, 1480, 0.058, 0.108, 71.2, 0.33, 6, "federal_republic", 27.7, 85.3},
 		{"MMR", "Myanmar", "Мьянма", "Yangon", "Янгон", "south_southeast_asia", "MMK", "K", 2100.0, 55.0, 17.2, 1350, 0.165, 0.032, 67.4, 0.31, 6, "state_capitalist", 16.9, 96.2},
@@ -590,7 +601,7 @@ func extendedSovereignISO3() []extCountry {
 		{"ZMB", "Zambia", "Замбия", "Lusaka", "Лусака", "sub_saharan_africa", "ZMW", "ZK", 26.2, 21.2, 34.4, 1450, 0.125, 0.062, 63.5, 0.52, 2, "presidential_republic", -15.4, 28.3},
 		{"ZWE", "Zimbabwe", "Зимбабве", "Harare", "Хараре", "sub_saharan_africa", "USD", "$", 1.0, 16.8, 30.2, 2250, 0.240, 0.088, 62.5, 0.50, 2, "presidential_republic", -17.8, 31.0},
 		{"MOZ", "Mozambique", "Мозамбик", "Maputo", "Мапуту", "sub_saharan_africa", "MZN", "MT", 63.9, 34.8, 36.6, 680, 0.048, 0.036, 61.2, 0.50, 2, "presidential_republic", -26.0, 32.6},
-		{"COD", "DR Congo", "ДР Конго", "Kinshasa", "Киншаса", "sub_saharan_africa", "CDF", "FC", 2820.0, 105.0, 41.5, 740, 0.155, 0.048, 61.0, 0.42, 1, "semi_presidential", -4.4, 15.3},
+		{"COD", "DR Congo", "ДР Конго", "Kinshasa", "Киншаса", "sub_saharan_africa", "CDF", "FC", 2820.0, 105.0, 44.142857, 740, 0.155, 0.048, 61.0, 0.42, 1, "semi_presidential", -4.4, 15.3},
 		{"COG", "Republic of Congo", "Республика Конго", "Brazzaville", "Браззавиль", "sub_saharan_africa", "XAF", "CFA", 605.0, 6.2, 30.8, 2550, 0.038, 0.198, 64.5, 0.49, 1, "presidential_republic", -4.3, 15.3},
 		{"GAB", "Gabon", "Габон", "Libreville", "Либревиль", "sub_saharan_africa", "XAF", "CFA", 605.0, 2.5, 26.8, 8600, 0.032, 0.205, 67.2, 0.38, 1, "transitional_republic", 0.4, 9.5},
 		{"BWA", "Botswana", "Ботсвана", "Gaborone", "Габороне", "sub_saharan_africa", "BWP", "P", 13.6, 2.7, 23.2, 7900, 0.036, 0.232, 66.8, 0.53, 2, "parliamentary_republic", -24.6, 25.9},
@@ -616,5 +627,153 @@ func extendedSovereignISO3() []extCountry {
 		{"SWZ", "Eswatini", "Эсватини", "Mbabane", "Мбабане", "sub_saharan_africa", "SZL", "E", 18.2, 1.2, 23.8, 4200, 0.046, 0.245, 61.5, 0.54, 2, "absolute_monarchy", -26.3, 31.1},
 		{"LSO", "Lesotho", "Лесото", "Maseru", "Масеру", "sub_saharan_africa", "LSL", "L", 18.2, 2.3, 25.4, 1150, 0.058, 0.165, 55.8, 0.45, 2, "constitutional_monarchy", -29.3, 27.5},
 		{"SYC", "Seychelles", "Сейшелы", "Victoria", "Виктория", "sub_saharan_africa", "SCR", "SR", 13.8, 0.12, 15.2, 18800, 0.018, 0.032, 74.2, 0.32, 4, "presidential_republic", -4.6, 55.5},
+	}
+}
+
+// Canonical Launch Screen birth-region filter identifiers (v0.8.1).
+const (
+	BirthRegionWholeWorld = "whole_world"
+	BirthRegionEurope     = "europe"
+	BirthRegionAsia       = "asia"
+	BirthRegionAfrica     = "africa"
+	BirthRegionAmericas   = "americas"
+	BirthRegionMENA       = "mena"
+	BirthRegionCore6      = "core_6"
+)
+
+// BirthRegionOrder returns the canonical Launch Screen birth-region filter order.
+func BirthRegionOrder() []string {
+	return []string{
+		BirthRegionWholeWorld,
+		BirthRegionEurope,
+		BirthRegionAsia,
+		BirthRegionAfrica,
+		BirthRegionAmericas,
+		BirthRegionMENA,
+		BirthRegionCore6,
+	}
+}
+
+// NormalizeBirthRegion normalizes empty or unknown filter strings to BirthRegionWholeWorld.
+func NormalizeBirthRegion(filter string) string {
+	switch strings.ToLower(strings.TrimSpace(filter)) {
+	case BirthRegionEurope:
+		return BirthRegionEurope
+	case BirthRegionAsia:
+		return BirthRegionAsia
+	case BirthRegionAfrica:
+		return BirthRegionAfrica
+	case BirthRegionAmericas:
+		return BirthRegionAmericas
+	case BirthRegionMENA:
+		return BirthRegionMENA
+	case BirthRegionCore6:
+		return BirthRegionCore6
+	default:
+		return BirthRegionWholeWorld
+	}
+}
+
+// MatchesBirthRegion deterministically classifies any of the 186 countries into the requested
+// Launch Screen birth-region filter group.
+func MatchesBirthRegion(iso3, datasetRegion, filter string) bool {
+	iso := strings.ToUpper(strings.TrimSpace(iso3))
+	switch NormalizeBirthRegion(filter) {
+	case BirthRegionWholeWorld:
+		return true
+	case BirthRegionEurope:
+		return datasetRegion == "europe"
+	case BirthRegionAsia:
+		return datasetRegion == "east_asia" || datasetRegion == "south_southeast_asia"
+	case BirthRegionAfrica:
+		return datasetRegion == "sub_saharan_africa" || isNorthAfricaISO3(iso)
+	case BirthRegionAmericas:
+		return datasetRegion == "north_america" || (datasetRegion == "latin_america_oceania" && !isOceaniaISO3(iso))
+	case BirthRegionMENA:
+		return datasetRegion == "mena"
+	case BirthRegionCore6:
+		return isCore6ISO3(iso)
+	default:
+		return true
+	}
+}
+
+func isNorthAfricaISO3(iso string) bool {
+	switch iso {
+	case "EGY", "MAR", "TUN", "DZA", "LBY", "SDN", "MRT":
+		return true
+	default:
+		return false
+	}
+}
+
+func isOceaniaISO3(iso string) bool {
+	switch iso {
+	case "AUS", "NZL", "PNG", "FJI", "SLB", "VUT", "WSM", "TON":
+		return true
+	default:
+		return false
+	}
+}
+
+func isCore6ISO3(iso string) bool {
+	switch iso {
+	case "USA", "DEU", "JPN", "SGP", "TUR", "NGA":
+		return true
+	default:
+		return false
+	}
+}
+
+// IsSyntheticCityName reports whether cityNameEN is a synthetic directional/placeholder city name
+// generated for uncurated cohort countries (e.g., "<Country> Port/North/South/West/East" or "Metro N").
+func IsSyntheticCityName(countryNameEN, cityNameEN string) bool {
+	if countryNameEN == "" || cityNameEN == "" {
+		return false
+	}
+	for _, suffix := range []string{" Port", " North", " South", " West", " East"} {
+		if cityNameEN == countryNameEN+suffix {
+			return true
+		}
+	}
+	return strings.HasPrefix(cityNameEN, countryNameEN+" Metro ")
+}
+
+// extNamedCities returns authentic bilingual EN/RU top-6 city lists for the top 15 high-birth
+// extended cohort nations (first entry matches the nation's primary/capital city).
+func extNamedCities(iso3 string) [][2]string {
+	switch strings.ToUpper(strings.TrimSpace(iso3)) {
+	case "PAK":
+		return [][2]string{{"Islamabad", "Исламабад"}, {"Karachi", "Карачи"}, {"Lahore", "Лахор"}, {"Faisalabad", "Фейсалабад"}, {"Rawalpindi", "Равалпинди"}, {"Multan", "Мултан"}}
+	case "BGD":
+		return [][2]string{{"Dhaka", "Дакка"}, {"Chattogram", "Чаттограм"}, {"Khulna", "Кхулна"}, {"Rajshahi", "Раджшахи"}, {"Sylhet", "Силхет"}, {"Rangpur", "Рангпур"}}
+	case "COD":
+		return [][2]string{{"Kinshasa", "Киншаса"}, {"Lubumbashi", "Лубумбаши"}, {"Mbuji-Mayi", "Мбужи-Майи"}, {"Kananga", "Кананга"}, {"Kisangani", "Кисангани"}, {"Goma", "Гома"}}
+	case "TZA":
+		return [][2]string{{"Dar es Salaam", "Дар-эс-Салам"}, {"Mwanza", "Мванза"}, {"Dodoma", "Додома"}, {"Arusha", "Аруша"}, {"Mbeya", "Мбея"}, {"Zanzibar City", "Занзибар"}}
+	case "UGA":
+		return [][2]string{{"Kampala", "Кампала"}, {"Gulu", "Гулу"}, {"Lira", "Лира"}, {"Mbarara", "Мбарара"}, {"Jinja", "Джинджа"}, {"Mbale", "Мбале"}}
+	case "SDN":
+		return [][2]string{{"Khartoum", "Хартум"}, {"Omdurman", "Омдурман"}, {"Port Sudan", "Порт-Судан"}, {"Nyala", "Ньяла"}, {"Kassala", "Кассала"}, {"El-Obeid", "Эль-Обейд"}}
+	case "AFG":
+		return [][2]string{{"Kabul", "Кабул"}, {"Kandahar", "Кандагар"}, {"Herat", "Герат"}, {"Mazar-i-Sharif", "Мазари-Шариф"}, {"Jalalabad", "Джелалабад"}, {"Kunduz", "Кундуз"}}
+	case "AGO":
+		return [][2]string{{"Luanda", "Луанда"}, {"Lubango", "Лубанго"}, {"Huambo", "Уамбо"}, {"Benguela", "Бенгела"}, {"Lobito", "Лобиту"}, {"Cabinda", "Кабинда"}}
+	case "YEM":
+		return [][2]string{{"Sanaa", "Сана"}, {"Aden", "Аден"}, {"Taiz", "Таиз"}, {"Al Hudaydah", "Ходейда"}, {"Ibb", "Ибб"}, {"Al Mukalla", "Эль-Мукалла"}}
+	case "MOZ":
+		return [][2]string{{"Maputo", "Мапуту"}, {"Matola", "Матола"}, {"Nampula", "Нампула"}, {"Beira", "Бейра"}, {"Chimoio", "Шимойо"}, {"Quelimane", "Келимане"}}
+	case "RUS":
+		return [][2]string{{"Moscow", "Москва"}, {"Saint Petersburg", "Санкт-Петербург"}, {"Novosibirsk", "Новосибирск"}, {"Yekaterinburg", "Екатеринбург"}, {"Kazan", "Казань"}, {"Nizhny Novgorod", "Нижний Новгород"}}
+	case "IRQ":
+		return [][2]string{{"Baghdad", "Багдад"}, {"Basra", "Басра"}, {"Mosul", "Мосул"}, {"Erbil", "Эрбиль"}, {"Najaf", "Наджаф"}, {"Kirkuk", "Киркук"}}
+	case "IRN":
+		return [][2]string{{"Tehran", "Тегеран"}, {"Mashhad", "Мешхед"}, {"Isfahan", "Исфахан"}, {"Shiraz", "Шираз"}, {"Tabriz", "Тебриз"}, {"Karaj", "Кередж"}}
+	case "NER":
+		return [][2]string{{"Niamey", "Ниамей"}, {"Zinder", "Зиндер"}, {"Maradi", "Маради"}, {"Agadez", "Агадес"}, {"Tahoua", "Тахуа"}, {"Dosso", "Досо"}}
+	case "MLI":
+		return [][2]string{{"Bamako", "Бамако"}, {"Sikasso", "Сикасо"}, {"Mopti", "Мопти"}, {"Koutiala", "Кутиала"}, {"Segou", "Сегу"}, {"Kayes", "Каес"}}
+	default:
+		return nil
 	}
 }

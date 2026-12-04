@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -25,13 +26,15 @@ func (m *Model) RenderTooSmallGate(width, height int) string {
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }
 
-// RenderLaunchFork renders the Age-0 New Life Launch Screen with full mouse click support.
+// RenderLaunchFork renders the Age-0 New Life Launch Screen with 7-region UN WPP 2024 random birth filter
+// and a 186-country / 1,116-city searchable Sandbox birthplace picker with full mouse & keyboard support.
 func (m *Model) RenderLaunchFork(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	world := m.Engine.QueryWorld(m.Lang)
-	boxW := minInt(width-4, 90)
-	innerW := boxW - 6
+	sum := m.Engine.QuerySimLODSummary()
+	boxW := minInt(width-4, 94)
+	innerW := maxInt(boxW-6, 40)
+	compactH := height <= 25
 
 	trueMark := "( ) "
 	customMark := "( ) "
@@ -47,11 +50,22 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		}
 	}
 
-	lines := []string{
-		m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
-		m.Theme.Muted.Render(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed)),
-		"",
+	worldBadge := fmt.Sprintf("%d countries · %d cities", sum.TotalCountries, sum.TotalCities)
+	if ru {
+		worldBadge = fmt.Sprintf("%d стран · %d гор.", sum.TotalCountries, sum.TotalCities)
 	}
+	lines := []string{
+		joinLeftRight(
+			m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
+			m.Theme.Muted.Render(worldBadge),
+			innerW,
+		),
+		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed), innerW)),
+	}
+	if !compactH {
+		lines = append(lines, "")
+	}
+
 	mode1RelY := len(lines)
 	if m.LaunchMode == modern.LaunchModeRandomBirth {
 		lines = append(lines,
@@ -66,67 +80,195 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 	mode2RelY := mode1RelY + 1
 
-	lines = append(lines, "", m.Theme.PanelTitle.Render(m.tr("ui.launch.city_label")+":"))
-	cityStartRelY := len(lines)
-	for i, ci := range world.Cities {
-		prefix := "  "
-		if i == m.LaunchCityCursor {
-			prefix = "> "
+	type rowHit struct {
+		relY int
+		idx  int
+	}
+	var regionHits []rowHit
+	var cityHits []rowHit
+
+	var hintText string
+	if m.LaunchMode == modern.LaunchModeRandomBirth {
+		if !compactH {
+			lines = append(lines, "")
 		}
-		costLbl := costOfLivingWord(ci.COLMult, ru)
-		row := FitWidth(fmt.Sprintf("%s%s (%s) · %s %s · %s: %s",
-			prefix, ci.Name, ci.CountryISO3,
-			pickLang(ru, "Avg. Wage", "Ср. ЗП"), sim.FormatHumanMoney(ci.MedianWage, ci.Symbol),
-			pickLang(ru, "Cost", "Цены"), costLbl), innerW)
-		if m.LaunchMode == modern.LaunchModeRandomBirth {
-			lines = append(lines, m.Theme.Locked.Render(row))
-		} else if i == m.LaunchCityCursor {
-			lines = append(lines, m.Theme.Selected.Render(row))
+		lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.launch.region_label")+":", innerW)))
+		regions := m.Engine.QueryBirthRegions()
+		activeKey := sim.NormalizeBirthRegion(m.LaunchBirthRegion)
+		for i, r := range regions {
+			if r.Key == activeKey {
+				m.LaunchRegionCursor = i
+			}
+			prefix := "  "
+			mark := "[ ] "
+			if r.Key == activeKey {
+				prefix = "> "
+				mark = "[●] "
+				if m.Theme.ASCII {
+					mark = "[*] "
+				}
+			}
+			name := m.tr("ui.launch.region." + r.Key)
+			left := fmt.Sprintf("%s%s%s (%d)", prefix, mark, name, r.CountryCount)
+			topN := 3
+			if innerW < 76 {
+				topN = 2
+			}
+			if len(r.TopShares) < topN {
+				topN = len(r.TopShares)
+			}
+			parts := make([]string, 0, topN)
+			for j := 0; j < topN; j++ {
+				parts = append(parts, fmt.Sprintf("%s %.0f%%", r.TopShares[j].ISO3, r.TopShares[j].SharePct))
+			}
+			right := ""
+			if len(parts) > 0 {
+				right = pickLang(ru, "Top: ", "Топ: ") + strings.Join(parts, ", ")
+			}
+			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
+			relY := len(lines)
+			if r.Key == activeKey {
+				lines = append(lines, m.Theme.Selected.Render(row))
+			} else {
+				lines = append(lines, m.Theme.Value.Render(row))
+			}
+			regionHits = append(regionHits, rowHit{relY: relY, idx: i})
+		}
+		hintText = m.tr("ui.launch.hint_random")
+	} else {
+		if !compactH {
+			lines = append(lines, "")
+		}
+		matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		m.LaunchCityCursor = clampInt(m.LaunchCityCursor, 0, maxInt(len(matches)-1, 0))
+		rightMeta := pickLang(ru,
+			fmt.Sprintf("Quick-select · %d total", sum.TotalCities),
+			fmt.Sprintf("Быстрый выбор · %d всего", sum.TotalCities))
+		if strings.TrimSpace(m.LaunchSearchQuery) != "" {
+			if len(matches) == 1 {
+				rightMeta = pickLang(ru, "1 match", "Найдено: 1")
+			} else {
+				rightMeta = pickLang(ru,
+					fmt.Sprintf("%d matches", len(matches)),
+					fmt.Sprintf("Найдено: %d", len(matches)))
+			}
+		}
+		lines = append(lines, joinLeftRight(
+			m.Theme.PanelTitle.Render(m.tr("ui.launch.city_label")+":"),
+			m.Theme.Muted.Render(rightMeta),
+			innerW,
+		))
+
+		var inputLine string
+		if m.LaunchSearchQuery == "" {
+			inputLine = m.Theme.Badge.Render("> ") + m.Theme.Muted.Render(FitWidth(m.tr("ui.launch.search_placeholder"), innerW-2))
 		} else {
-			lines = append(lines, m.Theme.Value.Render(row))
+			inputLine = m.Theme.Badge.Render("> ") + m.Theme.CharName.Render(FitWidth(m.LaunchSearchQuery+"_", innerW-2))
 		}
+		lines = append(lines, inputLine)
+
+		maxRows := clampInt(height-15, 5, 11)
+		if len(matches) == 0 {
+			lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.launch.search_empty"), innerW)))
+		} else {
+			start := 0
+			if m.LaunchCityCursor >= maxRows {
+				start = m.LaunchCityCursor - maxRows + 1
+			}
+			end := minInt(start+maxRows, len(matches))
+			perMo := pickLang(ru, "/mo", "/мес.")
+			for i := start; i < end; i++ {
+				ci := matches[i]
+				prefix := "  "
+				if i == m.LaunchCityCursor {
+					prefix = "> "
+				}
+				tag := pickLang(ru, "[World]", "[Мир]")
+				if ci.Promoted {
+					tag = pickLang(ru, "[Core]", "[База]")
+				}
+				left := fmt.Sprintf("%s%s, %s (%s)", prefix, ci.CityName, ci.CountryName, ci.CountryISO3)
+				right := fmt.Sprintf("%s%s · %s %s",
+					sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo,
+					costOfLivingWord(ci.COLMult, ru), tag)
+				if innerW < 76 {
+					right = fmt.Sprintf("%s%s %s", sim.FormatHumanMoney(ci.MedianFormalWage, ci.CurrencySymbol), perMo, tag)
+				}
+				row := FitWidth(joinLeftRight(left, right, innerW), innerW)
+				relY := len(lines)
+				if i == m.LaunchCityCursor {
+					lines = append(lines, m.Theme.Selected.Render(row))
+				} else if ci.Promoted {
+					lines = append(lines, m.Theme.Positive.Render(row))
+				} else {
+					lines = append(lines, m.Theme.Value.Render(row))
+				}
+				cityHits = append(cityHits, rowHit{relY: relY, idx: i})
+			}
+		}
+		hintText = m.tr("ui.launch.hint_sandbox")
 	}
 
 	startBtn := pickLang(ru, "[> Begin Life (Age 0)]", "[> Начать жизнь (0 лет)]")
 	rerollBtn := pickLang(ru, "[R: Seed]", "[R: Новый сид]")
 	iconsBtn := fmt.Sprintf("[V: %s: %s]", pickLang(ru, "Icons", "Иконки"), IconModeLabel(m.IconMode, ru))
 	langBtn := "[L: " + strings.ToUpper(m.Lang) + "]"
-	btnRelY := len(lines) + 1
+	if innerW < 74 {
+		rerollBtn = pickLang(ru, "[R: Seed]", "[R: Сид]")
+		iconsBtn = fmt.Sprintf("[V: %s]", IconModeLabel(m.IconMode, ru))
+	}
+	if !compactH {
+		lines = append(lines, "")
+	}
+	btnRelY := len(lines)
+	btnLine := m.Theme.Positive.Render(startBtn) + "  " + m.Theme.Badge.Render(rerollBtn) + "  " + m.Theme.Badge.Render(iconsBtn) + "  " + m.Theme.Badge.Render(langBtn)
 	lines = append(lines,
-		"",
-		m.Theme.Positive.Render(startBtn)+"  "+m.Theme.Badge.Render(rerollBtn)+"  "+m.Theme.Badge.Render(iconsBtn)+"  "+m.Theme.Badge.Render(langBtn),
-		m.Theme.Footer.Render(FitWidth(m.tr("ui.launch.hint"), innerW)),
+		FitWidth(btnLine, innerW),
+		m.Theme.Footer.Render(FitWidth(hintText, innerW)),
 	)
+	if m.StatusMsg != "" {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
+	}
 
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0) + 3
+	modalW := lipgloss.Width(modal)
+	startX := maxInt((width-modalW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
 
 	m.addHit(startX, startY+mode1RelY, startX+innerW-1, startY+mode1RelY, func(mod *Model) tea.Cmd {
 		mod.LaunchMode = modern.LaunchModeRandomBirth
+		mod.StatusMsg = ""
 		return nil
 	})
 	m.addHit(startX, startY+mode2RelY, startX+innerW-1, startY+mode2RelY, func(mod *Model) tea.Cmd {
 		mod.LaunchMode = modern.LaunchModeCustomBirth
+		mod.LaunchCityCursor = 0
+		mod.StatusMsg = ""
 		return nil
 	})
-	for i := range world.Cities {
-		idx := i
-		y := startY + cityStartRelY + i
+	for _, rh := range regionHits {
+		idx := rh.idx
+		y := startY + rh.relY
 		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
-			if mod.LaunchMode == modern.LaunchModeCustomBirth {
-				mod.LaunchCityCursor = idx
-			}
+			mod.selectLaunchBirthRegion(idx)
 			return nil
 		})
 	}
-	sw := len([]rune(startBtn))
-	rw := len([]rune(rerollBtn))
-	iw := len([]rune(iconsBtn))
-	lw := len([]rune(langBtn))
+	for _, ch := range cityHits {
+		idx := ch.idx
+		y := startY + ch.relY
+		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+			mod.LaunchCityCursor = idx
+			return nil
+		})
+	}
+	sw := ansi.StringWidth(startBtn)
+	rw := ansi.StringWidth(rerollBtn)
+	iw := ansi.StringWidth(iconsBtn)
+	lw := ansi.StringWidth(langBtn)
 	m.addHit(startX, startY+btnRelY, startX+sw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		return mod.launchCharacterFromFork()
 	})

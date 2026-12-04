@@ -19,7 +19,7 @@ countries:
     life_expectancy: 78.5
     income_gini: 0.41
     wealth_gini: 0.85
-    annual_births: 3600000
+    annual_births: 3673000
     tz_offset: -5
     primary_enroll_rate: 0.99
     secondary_enroll_rate: 0.97
@@ -71,7 +71,7 @@ countries:
     life_expectancy: 84.5
     income_gini: 0.33
     wealth_gini: 0.65
-    annual_births: 730000
+    annual_births: 746000
     tz_offset: 9
     primary_enroll_rate: 0.995
     secondary_enroll_rate: 0.99
@@ -123,7 +123,7 @@ countries:
     life_expectancy: 77.6
     income_gini: 0.42
     wealth_gini: 0.81
-    annual_births: 960000
+    annual_births: 1046000
     tz_offset: 3
     primary_enroll_rate: 0.95
     secondary_enroll_rate: 0.88
@@ -149,7 +149,7 @@ countries:
     life_expectancy: 61.5
     income_gini: 0.38
     wealth_gini: 0.86
-    annual_births: 7500000
+    annual_births: 7712000
     tz_offset: 1
     primary_enroll_rate: 0.68
     secondary_enroll_rate: 0.54

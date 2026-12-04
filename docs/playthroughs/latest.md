@@ -6,8 +6,8 @@
 | 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $676818 | 77 | 0 | 8 | 0 |
 | 3. Istanbul High-Inflation & Redenomination (5y) | PASS | 60 | 22 | $40000 | $75295 | 10 | 0 | 1 | 0 |
 | 4. Fork & Divergence + Retroactive EN/RU Parity (6y) | PASS | 72 | 23 | $250000 | $42639 | 10 | 0 | 1 | 0 |
-| 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $764619 | 10 | 0 | 1 | 0 |
-| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $91161 | 51 | 27 | 10 | 0 |
+| 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $701295 | 10 | 0 | 1 | 0 |
+| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $40807 | 51 | 12 | 10 | 0 |
 
 ## Scenario Notes
 
@@ -27,5 +27,5 @@
 - Promoted Белград (SRB) via RU SimLOD search; 7/186 active SFC countries; 4 tech waves & politics/legal loop conserved.
 
 ### 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession
-- Born Zeynep Kurt (Turkish) at Age 0 -> Age 25 (peak stress 50.6, 102 journal points, 27 multi-choice opps), then passed dynasty cleanly to Felix Neumann.
+- Born Tariq Farouk (Saudi) at Age 0 -> Age 25 (peak stress 50.5, 102 journal points, 12 multi-choice opps), then passed dynasty cleanly to Zaid Zayed.
 

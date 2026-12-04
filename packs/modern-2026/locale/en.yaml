@@ -1576,3 +1576,32 @@ strings:
     text: "No offer"
   modern.delta.interview_failed:
     text: "Rejected at panel (+1 Education)"
+  # --- v0.8.1 Global 186-Country Birth & Launch Picker ---
+  ui.launch.mode_true:
+    text: "Random Birthplace (UN WPP 2024 · Age 0)"
+  ui.launch.mode_custom:
+    text: "Sandbox Mode (186 Countries / 1,116 Cities & Timelines)"
+  ui.launch.region_label:
+    text: "Birth Region (Weighted by Annual Births)"
+  ui.launch.region.whole_world:
+    text: "Whole World"
+  ui.launch.region.europe:
+    text: "Europe"
+  ui.launch.region.asia:
+    text: "Asia"
+  ui.launch.region.africa:
+    text: "Africa"
+  ui.launch.region.americas:
+    text: "Americas"
+  ui.launch.region.mena:
+    text: "MENA"
+  ui.launch.region.core_6:
+    text: "Core 6 Economies"
+  ui.launch.search_placeholder:
+    text: "Type country or city (EN/RU), e.g. Munich, Bengaluru, Москва…"
+  ui.launch.search_empty:
+    text: "No matching countries or cities. Press [Esc] to clear."
+  ui.launch.hint_random:
+    text: "[Tab] Mode · [↑/↓/G] Region · [R] Seed · [V] Icons · [L] EN/RU · [Enter] Begin"
+  ui.launch.hint_sandbox:
+    text: "[Type] Filter · [↑/↓] Pick · [Esc] Clear · [Tab] Mode · [Enter] Begin"

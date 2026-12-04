@@ -80,7 +80,7 @@ func run(args []string, out io.Writer) int {
 func CaptureAllShots() ([]shotSpec, error) {
 	var shots []shotSpec
 
-	// 1. Coming-of-Age Launch Dossier (en + ru at 120x36).
+	// 1. Coming-of-Age Launch Dossier — Random Birth (7 Regions) + Sandbox 186-Country Picker (en + ru at 120x36 & 80x24).
 	for _, lang := range []string{"en", "ru"} {
 		eng, err := sim.NewModernEngine(2026, kernel.CadenceQuarterly)
 		if err != nil {
@@ -96,10 +96,34 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 		shots = append(shots, shotSpec{
 			Name:   "01_dossier_" + lang + "_120x36",
-			Title:  fmt.Sprintf("worldline — 01 Dossier [%s 120x36]", lang),
+			Title:  fmt.Sprintf("worldline — 01 Launch Random Birth [%s 120x36]", lang),
 			Lang:   lang,
 			Width:  120,
 			Height: 36,
+			Frame:  m.RenderFrame(),
+		})
+		m.LaunchMode = modern.LaunchModeCustomBirth
+		if lang == "ru" {
+			m.LaunchSearchQuery = "мюнх"
+		} else {
+			m.LaunchSearchQuery = "munich"
+		}
+		shots = append(shots, shotSpec{
+			Name:   "01b_launch_sandbox_" + lang + "_120x36",
+			Title:  fmt.Sprintf("worldline — 01b Launch Sandbox Picker [%s 120x36]", lang),
+			Lang:   lang,
+			Width:  120,
+			Height: 36,
+			Frame:  m.RenderFrame(),
+		})
+		m.LaunchSearchQuery = ""
+		m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		shots = append(shots, shotSpec{
+			Name:   "01c_launch_sandbox_" + lang + "_80x24",
+			Title:  fmt.Sprintf("worldline — 01c Launch Sandbox Compact [%s 80x24]", lang),
+			Lang:   lang,
+			Width:  80,
+			Height: 24,
 			Frame:  m.RenderFrame(),
 		})
 	}
@@ -498,6 +522,30 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowEndScreen = false
+
+	// 17. Education Enrollment Modal Step 1 with strict degree-tier progression locking (Age-18 USA HS grad, en + ru at 120x36).
+	engHS, err := sim.NewPlayableModernEngine(2026, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       18,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   5_000_000,
+		StartingEducation: 72,
+	})
+	if err != nil {
+		return nil, err
+	}
+	mEdu := tui.NewModel(engHS, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	mEdu.OpenEducationModal()
+	shots = append(shots, shotSpec{
+		Name: "19_edu_modal_locked_en_120x36", Title: "worldline — 19 Education Modal Step 1 [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
+	})
+	mEdu.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "19_edu_modal_locked_ru_120x36", Title: "worldline — 19 Education Modal Step 1 [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
+	})
 
 	return shots, nil
 }

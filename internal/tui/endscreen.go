@@ -104,6 +104,8 @@ func (m *Model) RestartNewLife() {
 		m.ActiveTimelineID = "main"
 	}
 	m.ShowLaunchFork = true
+	m.LaunchSearchQuery = ""
+	m.LaunchCityCursor = 0
 	m.ActiveTab = TabDesk
 	m.JournalScroll = 0
 	m.StatusMsg = ""

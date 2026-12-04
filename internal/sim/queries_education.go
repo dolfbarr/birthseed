@@ -39,6 +39,7 @@ type DegreeOptionRow struct {
 	CanUseLoan       bool
 	LoanMonthlyText  string
 	AlreadyEnrolled  bool
+	Eligible         bool
 	PrerequisiteText string
 }
 
@@ -152,6 +153,12 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		perMo = "/мес."
 	}
 
+	activeTags := e.actorActiveCredTags(ws, actor, cc.ISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, cc.ISO3)
+	hasBachelors := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", cc.ISO3, hasMeister)
+	hasMastersOrProf := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeMasters, "", cc.ISO3, hasMeister) ||
+		modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeProfessional, "", cc.ISO3, hasMeister)
+
 	for _, tier := range modern.AllDegreeTiers() {
 		spec, ok := modern.DegreeSpecFor(tier)
 		if !ok {
@@ -163,6 +170,37 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 			sampleMajor = "medicine_clinical"
 		case modern.DegreeMBA:
 			sampleMajor = "economics_finance"
+		}
+		eligible := true
+		prereqTxt := ""
+		switch tier {
+		case modern.DegreeMasters, modern.DegreeMBA:
+			if !hasBachelors {
+				eligible = false
+				if ru {
+					prereqTxt = "Нужен диплом: Бакалавр"
+				} else {
+					prereqTxt = "Requires: Bachelor's"
+				}
+			}
+		case modern.DegreeProfessional:
+			if modern.ProfessionalRequiresBachelors(cc.ISO3, sampleMajor) && !hasBachelors {
+				eligible = false
+				if ru {
+					prereqTxt = "Нужен диплом: Бакалавр"
+				} else {
+					prereqTxt = "Requires: Bachelor's"
+				}
+			}
+		case modern.DegreePhD:
+			if !hasMastersOrProf {
+				eligible = false
+				if ru {
+					prereqTxt = "Нужен диплом: Магистр / Специалист"
+				} else {
+					prereqTxt = "Requires: Master's"
+				}
+			}
 		}
 		fullKey, shortKey := modern.DegreeLocaleKeys(cc.ISO3, tier, sampleMajor)
 		durMo := modern.CountryDegreeDurationMonths(cc.ISO3, tier, sampleMajor)
@@ -182,16 +220,18 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 			}
 		}
 		v.Degrees = append(v.Degrees, DegreeOptionRow{
-			Tier:            tier,
-			FullName:        e.RenderTextRef(lang, kernel.NewTextRef(fullKey, nil)),
-			ShortName:       e.RenderTextRef(lang, kernel.NewTextRef(shortKey, nil)),
-			DurationMonths:  durMo,
-			DurationText:    FormatHumanDuration(durMo, lang),
-			EstTuitionLocal: tuition,
-			EstTuitionText:  tTxt,
-			CanUseLoan:      v.CanUseLoan && tuition > 0,
-			LoanMonthlyText: FormatHumanMoney(pmt, v.CurrencySymbol) + perMo,
-			AlreadyEnrolled: pc.EnrolledDegree == tier,
+			Tier:             tier,
+			FullName:         e.RenderTextRef(lang, kernel.NewTextRef(fullKey, nil)),
+			ShortName:        e.RenderTextRef(lang, kernel.NewTextRef(shortKey, nil)),
+			DurationMonths:   durMo,
+			DurationText:     FormatHumanDuration(durMo, lang),
+			EstTuitionLocal:  tuition,
+			EstTuitionText:   tTxt,
+			CanUseLoan:       v.CanUseLoan && tuition > 0,
+			LoanMonthlyText:  FormatHumanMoney(pmt, v.CurrencySymbol) + perMo,
+			AlreadyEnrolled:  pc.EnrolledDegree == tier,
+			Eligible:         eligible,
+			PrerequisiteText: prereqTxt,
 		})
 	}
 

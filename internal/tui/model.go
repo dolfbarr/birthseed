@@ -131,9 +131,12 @@ type Model struct {
 	Width             int
 	Height            int
 
-	ShowLaunchFork   bool
-	LaunchMode       string
-	LaunchCityCursor int
+	ShowLaunchFork     bool
+	LaunchMode         string
+	LaunchBirthRegion  string
+	LaunchRegionCursor int
+	LaunchSearchQuery  string
+	LaunchCityCursor   int
 
 	// Live simulation playback state.
 	Playing          bool
@@ -254,6 +257,7 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		Height:            h,
 		ShowLaunchFork:    opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
 		LaunchMode:        modern.LaunchModeRandomBirth,
+		LaunchBirthRegion: sim.BirthRegionWholeWorld,
 		ActiveTab:         TabDesk,
 		ActiveTimelineID:  "main",
 		SeenOppIDs:        make(map[string]bool),
@@ -319,6 +323,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.ShowGlobalSearch {
 			return m.handleGlobalSearchKey(msg)
+		}
+		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
+			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
+			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
+			return m.handleLaunchSandboxKey(msg)
 		}
 		return m.handleKey(NormalizeKey(msg))
 	}
@@ -905,8 +914,29 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 	return m.maybeResumeAutoPlay()
 }
 
+func (m *Model) selectLaunchBirthRegion(idx int) {
+	order := sim.BirthRegionOrder()
+	if len(order) == 0 {
+		return
+	}
+	m.LaunchRegionCursor = clampInt(idx, 0, len(order)-1)
+	m.LaunchBirthRegion = order[m.LaunchRegionCursor]
+}
+
+func (m *Model) cycleLaunchBirthRegion(delta int) {
+	order := sim.BirthRegionOrder()
+	if len(order) == 0 {
+		return
+	}
+	next := (m.LaunchRegionCursor + delta) % len(order)
+	if next < 0 {
+		next += len(order)
+	}
+	m.LaunchRegionCursor = next
+	m.LaunchBirthRegion = order[next]
+}
+
 func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
-	world := m.Engine.QueryWorld(m.Lang)
 	switch key {
 	case "q":
 		m.Quitting = true
@@ -916,25 +946,84 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	case "v":
 		m.CycleIconMode()
 	case "tab", "shift+tab":
-		if m.LaunchMode == modern.LaunchModeRandomBirth {
-			m.LaunchMode = modern.LaunchModeCustomBirth
-		} else {
-			m.LaunchMode = modern.LaunchModeRandomBirth
-		}
-	case "up":
-		if m.LaunchCityCursor > 0 {
-			m.LaunchCityCursor--
-		}
-	case "down":
-		if m.LaunchCityCursor+1 < len(world.Cities) {
-			m.LaunchCityCursor++
-		}
+		m.LaunchMode = modern.LaunchModeCustomBirth
+		m.LaunchCityCursor = 0
+		m.StatusMsg = ""
+	case "up", "left":
+		m.cycleLaunchBirthRegion(-1)
+	case "down", "right", "g":
+		m.cycleLaunchBirthRegion(1)
 	case "r":
 		m.rerollLaunchSeed()
 	case "enter":
 		return m, m.launchCharacterFromFork()
 	}
 	return m, nil
+}
+
+// handleLaunchSandboxKey traps raw Unicode/Cyrillic runes on the Launch Screen when Sandbox Mode
+// is selected so typing immediately filters all 186 countries / 1,116 cities in EN or RU.
+func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		m.Quitting = true
+		return m, tea.Quit
+	case tea.KeyTab, tea.KeyShiftTab:
+		m.LaunchMode = modern.LaunchModeRandomBirth
+		m.StatusMsg = ""
+		return m, nil
+	case tea.KeyEsc:
+		if m.LaunchSearchQuery != "" {
+			m.LaunchSearchQuery = ""
+			m.LaunchCityCursor = 0
+			m.StatusMsg = ""
+			return m, nil
+		}
+		m.LaunchMode = modern.LaunchModeRandomBirth
+		m.StatusMsg = ""
+		return m, nil
+	case tea.KeyUp, tea.KeyCtrlP:
+		if m.LaunchCityCursor > 0 {
+			m.LaunchCityCursor--
+		}
+		return m, nil
+	case tea.KeyDown, tea.KeyCtrlN:
+		matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		if m.LaunchCityCursor+1 < len(matches) {
+			m.LaunchCityCursor++
+		}
+		return m, nil
+	case tea.KeyBackspace:
+		runes := []rune(m.LaunchSearchQuery)
+		if len(runes) > 0 {
+			m.LaunchSearchQuery = string(runes[:len(runes)-1])
+			m.LaunchCityCursor = 0
+			m.StatusMsg = ""
+		}
+		return m, nil
+	case tea.KeySpace:
+		m.LaunchSearchQuery += " "
+		m.LaunchCityCursor = 0
+		m.StatusMsg = ""
+		return m, nil
+	case tea.KeyCtrlR:
+		m.rerollLaunchSeed()
+		return m, nil
+	case tea.KeyCtrlL:
+		m.ToggleLang()
+		return m, nil
+	case tea.KeyEnter:
+		return m, m.launchCharacterFromFork()
+	case tea.KeyRunes:
+		if len(msg.Runes) > 0 {
+			m.LaunchSearchQuery += string(msg.Runes)
+			m.LaunchCityCursor = 0
+			m.StatusMsg = ""
+		}
+		return m, nil
+	default:
+		return m, nil
+	}
 }
 
 func nextEntropySeed(cur uint64) uint64 {
@@ -964,12 +1053,18 @@ func (m *Model) rerollLaunchSeed() {
 }
 
 func (m *Model) launchCharacterFromFork() tea.Cmd {
-	world := m.Engine.QueryWorld(m.Lang)
 	opts := sim.DefaultLaunchOptions()
 	opts.Mode = m.LaunchMode
-	if m.LaunchMode == modern.LaunchModeCustomBirth && m.LaunchCityCursor < len(world.Cities) {
-		ci := world.Cities[m.LaunchCityCursor]
-		opts.CityDefID = ci.DefID
+	opts.BirthRegion = sim.NormalizeBirthRegion(m.LaunchBirthRegion)
+	if m.LaunchMode == modern.LaunchModeCustomBirth {
+		matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		if len(matches) == 0 {
+			m.StatusMsg = m.tr("ui.launch.search_empty")
+			return nil
+		}
+		idx := clampInt(m.LaunchCityCursor, 0, len(matches)-1)
+		ci := matches[idx]
+		opts.CityDefID = ci.CityID
 		opts.CountryISO3 = ci.CountryISO3
 	}
 	if _, err := m.Engine.SpawnCharacter(opts); err != nil {
@@ -977,10 +1072,12 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		return nil
 	}
 	m.ShowLaunchFork = false
+	m.LaunchSearchQuery = ""
 	m.ActiveTab = TabDesk
 	m.JournalScroll = 0
 	m.DecisionQueue = nil
 	m.SeenOppIDs = make(map[string]bool)
+	m.StatusMsg = ""
 	m.syncActiveTimelineHead()
 	// Start live time progression automatically on new life!
 	m.Playing = true
