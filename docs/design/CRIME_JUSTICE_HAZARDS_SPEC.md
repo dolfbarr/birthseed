@@ -1,8 +1,8 @@
 # Worldline Design Specification: Criminal Paths, Justice/Prison Loop, Multi-Hazard Disasters & Regional Social Reality (`v0.17.0–v0.17.1`)
 
 - **Target Document Path:** `docs/design/CRIME_JUSTICE_HAZARDS_SPEC.md`
-- **Status:** Draft Specification — Pending User Alignment on Section 6 Questions
-- **Version Alignment:** Target `v0.17.0–v0.17.1` empirical specification (`v0.17.0` Criminal Paths, Plea/Trial/Prison Loop & Criminal Record; `v0.17.1` City-Level Natural Disasters & Regional Social Reality Events in [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md), aligned with the [`docs/engineering/PROBABILITY_CALIBRATION.md`](../engineering/PROBABILITY_CALIBRATION.md) `v0.19.0–v0.19.1` `ComputeLogOdds`, `AnnualToTickHazard`, and `worlddata.sqlite` v3 calibration contract)
+- **Status:** `v0.17.0` Signed Off (`Triage A4–A5`, incl. §2.5.1 Prison Networking); §3–4 Hazards & Regional Events Deferred `Post-v1.0.0` (`Triage A6`); Organized Crime Split to [`ORGANIZED_CRIME_SPEC.md`](./ORGANIZED_CRIME_SPEC.md)
+- **Version Alignment:** `v0.17.0` Criminal Paths (`T1–T3`), Plea/Trial/Prison Loop (Standing Routine + Auto-Fast-Forward + Guard/Inmate Networking §2.5.1) & Criminal Record (domestic expungement with strict-visa `S` felony retention); **Post-`v1.0.0` (After `v0.19.0`):** City-Level Natural Disasters & Regional Social Reality Events (§3–§4, aligned with [`docs/engineering/PROBABILITY_CALIBRATION.md`](../engineering/PROBABILITY_CALIBRATION.md) and `worlddata.sqlite` v3)
 - **Codebase Baseline Audited:** `internal/systems/legal/system.go`, `internal/sim/commands_legal.go`, `internal/sim/commands.go`, `internal/sim/commands_modern.go`, `internal/sim/wire/dto.go`, `internal/domain/modern/components.go`, `internal/storage/worlddata.go`, `internal/storage/fullearth.go`, `packs/modern-2026/{careers,items,storylets}.yaml`
 
 ---
@@ -201,6 +201,81 @@ While `LegalStatus == modern.LegalStatusIncarcerated`, formal employment is susp
   - Statutory Good-Time Ceiling: Mandatory release to parole at **`85%`** served if `GoodBehavior >= 75`.
   - **Parole Status (`LegalStatusParole`):** Lasts for remaining unserved sentence (capped at `24m`). Actor may work, rent, and study; cross-border `relocate` is locked; any detected new offense immediately revokes parole and appends remaining balance to the new term.
 
+### 2.5.1 Prison Guard & Inmate Networking (`v0.17.0` -> `v0.17.1` Bridge)
+
+#### A. Empirical Grounding & Architectural Fit
+
+Incarceration shapes both institutional survival and post-release trajectories through two distinct network channels:
+1. **Correctional Staff & Contraband Vulnerability:** U.S. Department of Justice Office of the Inspector General (DOJ OIG) evaluations ([Report 16-05, *Review of the Federal Bureau of Prisons' Contraband Interdiction Efforts*, and subsequent staff-screening advisories](https://oig.justice.gov/reports)) document that compromised or under-screened facility staff constitute a primary conduit for unauthorized phones, contraband, and disciplinary blind spots inside custodial institutions.
+2. **Inmate Peer Criminal Capital:** [Bayer, Hjalmarsson, & Pozen (2009), *The Quarterly Journal of Economics*](https://doi.org/10.1162/qjec.2009.124.1.105) demonstrate causally (over 8,000 inmates across 169 facilities) that overlapping sentence exposure refines specialized criminal capital among offenders with prior offense exposure and fosters durable post-release local crime networks.
+
+During `LegalStatus == modern.LegalStatusIncarcerated`, `Engine.Advance` auto-fast-forwards across `3m`/`12m` turns while the player's Standing Routine (`prison_ged_study`, `prison_workshop`, `prison_yard_pt`, `prison_hustle`) ticks monthly in `legal.System` (`PhaseEvents`). Alongside the 3 baseline prison storylets (`prison_yard_conflict`, `prison_legal_clinic`, `prison_infirmary_check`), `legal.System` evaluates **4 custom person-bound networking events** using `AnnualToTickHazard` and binds each spawned or reused NPC to `kernel.PendingInterrupt.TargetID` (as defined in `ROMANCE_AND_SOCIAL_SPEC.md` §4.1).
+
+#### B. Graph Taxonomy & `O(1)` Budget Compliance
+
+Zero modifications to `kernel.Relation` or `kernel.RelationGraph` internals are needed. Reuses existing `RelAcquaintance` (`"acquaintance"`), `RelFriend` (`"friend"`), and adds two additive relation constants in `internal/kernel/graph.go` shared cleanly with `v0.17.1`:
+
+| Constant (`internal/kernel/graph.go`) | Wire String | `Symmetric` | Prison Role & Post-Release Continuity | Canonical `Tags` (Sorted) | Canonical `Meta` Keys |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `RelAcquaintance` *(existing)* | `"acquaintance"` | `false` | Sympathetic/straight guard or neutral cellmate (`< 50` Trust) | `origin:prison`, `role:prison_guard\|white_collar_financier\|syndicate_lieutenant` | `favor`, `influence`, `prison_tick`, `last_action_tick` |
+| `RelFriend` *(existing)* | `"friend"` | `true` | Trusted inmate study partner or yard-solidarity peer | `origin:prison`, `inmate_ally`, `role:white_collar_financier\|syndicate_lieutenant` | `favor`, `influence`, `prison_tick`, `last_action_tick` |
+| `RelFixer` *(additive)* | `"fixer"` | `false` | Corrupt/co-opted prison guard (retains post-release contraband/bribe utility) | `origin:prison`, `role:prison_guard`, `corrupt_staff` | `favor`, `influence`, `compromise`, `audit_risk`, `last_action_tick` |
+| `RelSyndicateContact` *(additive)* | `"syndicate_contact"` | `false` | Veteran syndicate lieutenant or white-collar ring sponsor (direct `v0.17.1` bridge) | `origin:prison`, `inmate_ally`, `syndicate_sponsor:<archetype>`, `role:*` | `favor`, `influence`, `loyalty`, `archetype_code`, `last_action_tick` |
+
+- **O(1) Graph Budget Extension (Bucket `B6: Underworld & Institutional`):**
+  - Preserves `NETWORKING_AND_SOCIAL_CAPITAL_SPEC.md` §2.2 Buckets `B0–B5` (`<= 28` living non-family edges) and adds **Bucket `B6`** capped strictly at **`<= 4` living non-family edges** (`<= 2` `RelFixer` including `<= 1` active `role:prison_guard`, plus `<= 2` `RelSyndicateContact` including `<= 2` `origin:prison` inmate allies), raising the global living non-family cap to **`<= 32`**.
+  - **Deterministic Quarterly Pruning (`social.System`):** Any `origin:prison` contact who was NOT promoted into an active `v0.17.1` syndicate crew/bribe hook, is not VIP-pinned (`pin_high`), and has `Strength < 25 && idle >= 36m` post-release is pruned deterministically in ascending `(Strength ASC, influence ASC, last_action_tick ASC, RelationID ASC)` order. Dead or dismissed guards (after OIG sting) set `Alive = false` with `tag:faded` (excluded from Memorial).
+
+#### C. `SplitRNG` Determinism & Guard/Inmate NPC Spawning
+
+All stochastic checks and NPC generation inside `legal.System` strictly avoid `ws.RNG` so prison networking never perturbs macro/market streams:
+- Event trigger & inmate/guard selection: `kernel.SplitRNG(ws.Seed, "prison_net_roll", actor.ID, ws.Clock.Tick)`
+- Guard NPC identity generation: `kernel.SplitRNG(ws.Seed, "prison_guard_npc", actor.ID, ws.Clock.Tick)` (country-matched `statsdb.GenerateIdentity`, age `26..58`, `LifestyleModest`)
+- Inmate NPC identity generation: `kernel.SplitRNG(ws.Seed, "prison_inmate_npc", actor.ID, ws.Clock.Tick)` (country-matched or cross-border cohort if `felony_organized`, age `max(20, pc.AgeYears-6)..min(68, pc.AgeYears+16)`)
+- Escape/cleanup audit rolls: `kernel.SplitRNG(ws.Seed, "prison_guard_outcome", actor.ID, ws.Clock.Tick)`
+- Existing living `origin:prison` contacts in the same country are reused in ascending `RelationID` order before spawning a new NPC when `B6` bucket limits apply.
+
+#### D. Four Interactive Custom Prison Networking Events (3-Way Choices + `$0` Safe Option)
+
+All 4 events evaluate via `AnnualToTickHazard(p_yr, 12)` during `LegalStatusIncarcerated`, respect a `12m` global prison-networking pacing floor, enforce `CanAffordInterruptChoice` upfront on paid choices, and route all cash flows strictly through `ws.Ledger.PayWithAutoFX` / `Transfer` (`VerifyConservation() == nil`):
+
+| Event ID & Target | Annualized Trigger (`AnnualToTickHazard`) & Context Gate | 3-Way Choices (1: Constructive / 2: Neutral / 3: Reckless) | Mechanical Effects, `ComplianceRisk` vs `Trust` & `v0.17.1` Bridge |
+| :--- | :--- | :--- | :--- |
+| **1. `prison_guard_contraband_proposition`**<br>*(Prison Guard)* | `p_yr = clamp(0.28 + 0.35*(1 - CorruptionIndex/100) + 0.12*bool(Routine=="prison_hustle"), 0.15, 0.72)`<br>• Gate: `RemainingMonths >= 4`, `Cooldown: 24m` | **1. Constructive (`guard_decline_stay_clean`, `$0` safe):** Decline contraband politely; stick to rules.<br>**2. Neutral (`guard_info_trade`, `$0`):** Trade benign block gossip to calm tensions without smuggling.<br>**3. Reckless (`guard_smuggle_channel`, `0.25x` median wage -> `HouseholdPoolID`):** Pay guard for an illicit phone & contraband pipeline. | **1:** `GoodBehavior +5`, `Stress -2`, `0` `ComplianceRisk`; if `GoodBehavior >= 65 && CHA >= 11`, binds `RelAcquaintance` (`Trust 42`, `Favor +0.5`, `+0.15` parole log-odds).<br>**2:** Binds `RelFixer` (`Trust 52`, `Favor +1.0`), `ComplianceRisk +4`, `Stress +3`, scrubs `1` minor infraction flag if present.<br>**3:** Binds `RelFixer` (`tag:corrupt_staff`, `Trust 65`, `Favor +1.5`), `UnderworldRep +8`, `ComplianceRisk +14`, `Stress +4`; unlocks **+50% external racket continuity** while locked up & **`14%/yr` OIG Contraband Audit** (`+9m` sentence, `GoodBehavior = 10`, `ComplianceRisk +20`, guard fired if caught); survives release as an active corrupt contact. |
+| **2. `prison_guard_parole_pull`**<br>*(Guard / Custodial Staff)* | `p_yr = clamp(0.30 + 0.15*bool(hasFixerGuard) + 0.10*bool(GoodBehavior<55), 0.15, 0.55)`<br>• Gate: `ServedRatio >= 0.30`, `RemainingMonths >= 6`, `Cooldown: 30m` | **1. Constructive (`guard_formal_certify`, `$0` safe):** Request official documentation of GED/workshop hours only.<br>**2. Neutral (`guard_scrub_record`, `$0` if `Favor >= 1.5`, else `0.30x` wage -> `HouseholdPoolID`):** Have guard quietly omit minor disciplinary write-ups from parole packet.<br>**3. Reckless (`guard_furlough_escape`, `1.20x` wage -> `HouseholdPoolID` or `$0` if `UnderworldRep >= 45` syndicate debt):** Attempt a bribed medical-transfer prison break. | **1:** `GoodBehavior +6`, `+0.25` parole log-odds on next `prison_parole_hearing`, `+4 Trust`, `0` `ComplianceRisk`.<br>**2:** Clears `1` infraction, `GoodBehavior +10`, `Favor -1.5`, `ComplianceRisk +8`, adds `8%/yr` post-release audit risk.<br>**3:** `ComputeLogOdds` escape roll (`p0 = 0.32`, `+0.08*(INT-10)`, `+0.06*(LCK-10)`, `+0.012*(100-CorruptionIndex)`, `+0.02*(Guard.Trust-50)`, clamped `[0.12, 0.72]`). **Win:** Sets `LegalStatus = "fugitive"`, `IllicitHeat = 95`, `ComplianceRisk = 90`, blocks formal domestic jobs/banking/visas, forces underground syndicate life or flight to low-`RuleOfLaw` country. **Fail:** `+24m` added sentence, `GoodBehavior = 0`, `Stress +20`, guard severed. |
+| **3. `prison_inmate_white_collar_cellmate`**<br>*(White-Collar Financier)* | `p_yr = clamp(0.32 + 0.22*bool(whiteCollarConviction) + 0.10*bool(Edu>=45), 0.20, 0.62)`<br>• Gate: `RemainingMonths >= 3`, `Cooldown: 24m` | **1. Constructive (`inmate_wc_study_circle`, `$0` safe):** Form a clean law/accounting study group in the library.<br>**2. Neutral (`inmate_wc_commissary_advice`, `$0`):** Help structure legal commissary budgeting & appeals without new fraud.<br>**3. Reckless (`inmate_wc_shell_blueprint`, `$0`):** Learn shell-company layering, trade-invoicing & corporate front evasion. | **1:** `+3.5 Education` (via `ApplySoftCapGain`), `GoodBehavior +3`, `Stress -3`; creates `RelFriend` (`Trust 62`, `Favor +1.5`, `tag:role:white_collar_financier`); post-release grants `+0.30` log-odds on first legitimate `start_business`.<br>**2:** `+1.5 Education`, `RelAcquaintance` (`Trust 52`, `Favor +1.0`), `Stress -2`, `0` `ComplianceRisk`.<br>**3:** `UnderworldRep +10`, `+2.5 Education`, `GoodBehavior -4`, `ComplianceRisk +8`; creates **`RelSyndicateContact`** (`Trust 68`, `Favor +2.0`, `tag:syndicate_sponsor:white_collar_ring`); **bridges into `v0.17.1`** with a post-release warm intro into a **White-Collar Conspiracy Ring** / **Cyber Syndicate** + permanent `+15%` `launder_proceeds` throughput efficiency bonus. |
+| **4. `prison_inmate_syndicate_lieutenant`**<br>*(Veteran Syndicate Lieutenant)* | `p_yr = clamp(0.34 + 0.24*bool(UnderworldRep>=20) + 0.16*bool(Routine=="prison_hustle"), 0.18, 0.68)`<br>• Gate: `RemainingMonths >= 4`, `Cooldown: 24m` | **1. Constructive (`inmate_lt_polite_distance`, `$0` safe):** Maintain courteous distance; focus on vocational/yard routine without owing favors.<br>**2. Neutral (`inmate_lt_yard_solidarity`, `$0`):** Train together and observe prison silence (`omertà`) without taking crew tasks.<br>**3. Reckless (`inmate_lt_crew_sponsorship`, `$0`):** Handle cellblock logistics/collections and take a formal syndicate blood oath / referral. | **1:** `GoodBehavior +2`, `Stress -2`, binds neutral `RelAcquaintance` (`Trust 35`), `0` underworld debt.<br>**2:** Binds `RelFriend` (`Trust 58`, `Favor +1.0`, `tag:inmate_ally`), `Stress -4`, reduces `prison_yard_conflict` physical injury risk by `-40%` while incarcerated, `UnderworldRep +4`, `GoodBehavior -1`.<br>**3:** `UnderworldRep +16`, `GoodBehavior -8`, `Stress +5`, `12%/yr` disciplinary infraction risk (`+3m` term). Binds **`RelSyndicateContact`** (`Trust 74`, `Favor +2.5`, `tag:syndicate_sponsor:<regional_archetype>` matching country); **bridges into `v0.17.1`** by queuing `syndicate_post_release_welcome` upon release — offering immediate **`Soldier` entry** (`+0.45` sponsorship log-odds, skipping `Associate` probation) or crew seed backing! |
+
+#### E. Bilingual EN/RU `TextRef` Keys (`packs/modern-2026/locale/{en,ru}.yaml`)
+
+| `TextRef` Key | English (`en.yaml`) | Russian (`ru.yaml`) |
+| :--- | :--- | :--- |
+| `modern.rel.fixer` | `Fixer / Inside Contact` | `Решала / Связной` |
+| `modern.rel.syndicate_contact` | `Syndicate Contact` | `Контакт в синдикате` |
+| `modern.story.prison_guard_contraband.title` | `Quiet Offer From Guard {{.Target}}` | `Тихое предложение от надзирателя ({{.Target}})` |
+| `modern.story.prison_guard_contraband.body` | `Correctional officer {{.Target}} hints at off-the-books access to phones and outside channels.` | `Сотрудник охраны {{.Target}} намекает на нелегальный канал связи и передач с волей.` |
+| `modern.story.prison_guard_contraband.choice_clean` | `Decline politely and stay clean ($0)` | `Вежливо отказаться и не нарушать режим ($0)` |
+| `modern.story.prison_guard_contraband.choice_info` | `Trade harmless yard rumors for goodwill ($0)` | `Обменяться безопасными слухами ради лояльности ($0)` |
+| `modern.story.prison_guard_contraband.choice_smuggle` | `Pay for contraband phone & pipeline` | `Оплатить нелегальный телефон и канал связи` |
+| `modern.story.prison_guard_parole.title` | `File Adjustment With {{.Target}}` | `Корректировка дела через {{.Target}}` |
+| `modern.story.prison_guard_parole.body` | `With parole review approaching, {{.Target}} offers varying degrees of influence over your custodial dossier.` | `Приближается комиссия по УДО; {{.Target}} предлагает разные способы повлиять на ваше личное дело.` |
+| `modern.story.prison_guard_parole.choice_certify` | `Request formal conduct & study certification ($0)` | `Запросить официальную характеристику по учёбе ($0)` |
+| `modern.story.prison_guard_parole.choice_scrub` | `Have minor write-ups scrubbed from your file` | `Убрать мелкие взыскания из досье` |
+| `modern.story.prison_guard_parole.choice_escape` | `Bribe for a staged medical-transport escape` | `Подкупить конвой для побега при этапировании` |
+| `modern.story.prison_inmate_wc.title` | `Cellblock Connection: {{.Target}}` | `Знакомство в камере: {{.Target}}` |
+| `modern.story.prison_inmate_wc.body` | `Former financier {{.Target}} splits time between the prison law library and mapping offshore compliance loopholes.` | `Бывший финансист {{.Target}} проводит дни между тюремной библиотекой и разбором офшорных схем.` |
+| `modern.story.prison_inmate_wc.choice_study` | `Form a legitimate law & accounting study circle ($0)` | `Создать учебный кружок по праву и учёту ($0)` |
+| `modern.story.prison_inmate_wc.choice_budget` | `Collaborate on commissary budgets & appeal notes ($0)` | `Помогать с расчётами и апелляциями ($0)` |
+| `modern.story.prison_inmate_wc.choice_shell` | `Learn shell-front laundering blueprints ($0)` | `Изучить схемы отмывания через фиктивные фирмы ($0)` |
+| `modern.story.prison_inmate_lt.title` | `Veteran Shot-Caller: {{.Target}}` | `Авторитетный сиделец: {{.Target}}` |
+| `modern.story.prison_inmate_lt.body` | `Syndicate lieutenant {{.Target}} watches the yard closely and tests who can be trusted after release.` | `Ветеран синдиката {{.Target}} присматривается к новичкам и оценивает, на кого можно опереться после выхода.` |
+| `modern.story.prison_inmate_lt.choice_distance` | `Keep respectful distance and focus on trade certs ($0)` | `Держать уважительную дистанцию и учиться ($0)` |
+| `modern.story.prison_inmate_lt.choice_solidarity` | `Train together and honor block silence ($0)` | `Тренироваться вместе и соблюдать кодекс ($0)` |
+| `modern.story.prison_inmate_lt.choice_sponsor` | `Run cellblock errands for formal syndicate sponsorship ($0)` | `Взять поручения ради рекомендации в синдикат ($0)` |
+| `modern.chron.prison_escape_success` | `Slipped custody with corrupt guard aid — now wanted as a fugitive` | `Побег при содействии охраны — теперь вы в федеральном розыске` |
+| `modern.chron.prison_escape_failed` | `Escape attempt thwarted (+24m added to sentence)` | `Попытка побега сорвалась (+24 мес. к сроку)` |
+| `modern.chron.prison_syndicate_intro` | `Prison ally {{.Target}} opened a warm introduction into the local syndicate` | `Тюремный союзник {{.Target}} дал рекомендацию в местный синдикат` |
+
 ### 2.6 Stage 6: Criminal Record Collateral Consequences & Expungement
 
 `PersonComponent.CriminalRecord` (`[]ConvictionRecord`) stores `{ID, OffenseID, Class, ConvictedTick, CompletedTick, CountryISO3, Expunged, ExpungedTick}`.
@@ -371,6 +446,8 @@ All events execute inside `events.System` using `AnnualToTickHazard(annual_rate,
    - City hazard 30-year cumulative incidence matches anchors (Tokyo M7 `~70% ± 3%`, SF `~72% ± 3%`, Istanbul `~43% ± 4%`, NYC seismic `< 4%`).
    - Crime-focused bot archetype net-worth p50 remains strictly bounded with `> 40%` lifetime arrest/conviction rate under sustained offending.
 3. **Bilingual Parity (`packcheck`):** 100% EN/RU localization key coverage across all new commands, `Preview()` factor labels, chronicle templates, storylets, and legal/prison/disaster status pills.
+4. **Prison Guard & Inmate Networking (`TestPrisonNetworkingAutoFastForwardAndO1Caps`):** Advances `60m` incarceration under `12m` Auto-FF cadence; verifies clean pause on each custom event, `$0` fallback availability (`CanAffordInterruptChoice`), `B6 <= 4` / total non-family `<= 32` cap enforcement, and bit-exact `SplitRNG` determinism (`-count=5`).
+5. **Prison-to-Syndicate Bridge (`TestPrisonToSyndicateBridgeHandover`):** Verifies `prison_inmate_syndicate_lieutenant` (`inmate_lt_crew_sponsorship`) and `prison_inmate_white_collar_cellmate` (`inmate_wc_shell_blueprint`) persist `RelSyndicateContact` across prison release and unlock `Soldier` sponsorship or `LaunderEfficiencyBonus` in `v0.17.1` with zero ledger conservation drift (`VerifyConservation() == nil`).
 
 ---
 
