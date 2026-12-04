@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -173,6 +174,24 @@ type CareerOptionRow struct {
 	MajorBlocked       bool
 	LicenseBlocked     bool
 	GateReason         string
+	MatchBadge         string
+	ExpOddsDelta       float64
+}
+
+// ResumeTrackRow projects one career-track work history entry for the Career tab, Drawer, and Dossier.
+type ResumeTrackRow struct {
+	TrackID        string
+	TrackText      string
+	TotalMonths    int
+	DurationText   string
+	PeakRung       int
+	EffectiveRung  int
+	PeakBranch     string
+	PeakGradeBadge string
+	PeakGradeText  string
+	PeakRoleName   string
+	GapMonths      int
+	IsStale        bool
 }
 
 // OwnedItemRow projects an owned durable item instance.
@@ -225,81 +244,88 @@ type ItemsView struct {
 
 // CharacterView projects the Character Profile Frame, Budget, Career, Journal History, and Items.
 type CharacterView struct {
-	FullName               string
-	Nationality            string
-	BirthCityName          string
-	ResidenceCityName      string
-	ResidenceCountryName   string
-	BackgroundText         string
-	LifeStage              string
-	LifeStageText          string
-	AgeYears               int
-	TraitsText             []string
-	EarnedTraits           []string
-	EarnedTraitsText       []string
-	RevealedCongenitalText []string
-	EduSoftCap             float64
-	AboveEduSoftCap        bool
-	SocialSoftCap          float64
-	AboveSocialSoftCap     bool
-	Innate                 modern.InnateAttributes
-	IsSandbox              bool
-	SchoolStatus           string
-	SchoolStatusText       string
-	SecondaryTrackText     string
-	EnrolledDegree         string
-	EnrolledDegreeText     string
-	EnrolledMajorText      string
-	EnrolledMinorText      string
-	DegreeMonthsLeft       int
-	Degrees                []string
-	DegreesText            []string
-	ResidenceCountryISO3   string
-	CurrentRung            int
-	RoleBranch             string
-	RoleBranchText         string
-	RoleGradeText          string
-	RoleBadge              string
-	JobSearchActive        bool
-	JobSearchTargetTrack   string
-	JobSearchTargetBranch  string
-	ActiveInterviewStage   string
-	ActiveInterviewRole    string
-	SeveranceMonthsLeft    int
-	SeveranceMonthlyText   string
-	Education              float64
-	Reputation             float64
-	CreditScore            float64
-	LifestyleTier          string
-	LifestyleText          string
-	ResidencyMonths        int
-	ResidencyText          string
-	TaxResidencyCountry    string
-	BankruptUntilTick      kernel.Tick
-	LegalStatus            string
-	LegalStatusText        string
-	ComplianceRisk         float64
-	OffshoreBalanceUSD     kernel.Amount
-	OffshoreJurisdiction   string
-	LegalDefenseTier       int
-	IncarceratedUntilTick  kernel.Tick
-	BioAgeOffsetYears      float64
-	CashLocal              kernel.Amount
-	CashSymbol             string
-	MonthlyIncomeLocal     kernel.Amount
-	MonthlyTaxLocal        kernel.Amount
-	MonthlyRentLocal       kernel.Amount
-	MonthlyLivingLocal     kernel.Amount
-	Employed               bool
-	EmployerName           string
-	RoleName               string
-	RemoteTierText         string
-	SalaryText             string
-	TenureMonths           int
-	TenureText             string
-	Careers                []CareerOptionRow
-	OwnedItems             []OwnedItemRow
-	JournalHistory         []modern.JournalPoint
+	FullName                 string
+	Nationality              string
+	BirthCityName            string
+	ResidenceCityName        string
+	ResidenceCountryName     string
+	BackgroundText           string
+	LifeStage                string
+	LifeStageText            string
+	AgeYears                 int
+	TraitsText               []string
+	EarnedTraits             []string
+	EarnedTraitsText         []string
+	RevealedCongenitalText   []string
+	EduSoftCap               float64
+	AboveEduSoftCap          bool
+	SocialSoftCap            float64
+	AboveSocialSoftCap       bool
+	Innate                   modern.InnateAttributes
+	IsSandbox                bool
+	SchoolStatus             string
+	SchoolStatusText         string
+	SecondaryTrackText       string
+	EnrolledDegree           string
+	EnrolledDegreeText       string
+	EnrolledMajorText        string
+	EnrolledMinorText        string
+	DegreeMonthsLeft         int
+	Degrees                  []string
+	DegreesText              []string
+	ResidenceCountryISO3     string
+	CurrentRung              int
+	RoleBranch               string
+	RoleBranchText           string
+	RoleGradeText            string
+	RoleBadge                string
+	JobSearchActive          bool
+	NotSeekingJob            bool
+	JobSearchTargetTrack     string
+	JobSearchTargetTrackText string
+	JobSearchTargetBranch    string
+	JobSearchFilterHint      string
+	CandidateTracks          []string
+	ActiveInterviewStage     string
+	ActiveInterviewRole      string
+	SeveranceMonthsLeft      int
+	SeveranceMonthlyText     string
+	OwnedBusinessCount       int
+	Resume                   []ResumeTrackRow
+	TotalWorkMonths          int
+	Education                float64
+	Reputation               float64
+	CreditScore              float64
+	LifestyleTier            string
+	LifestyleText            string
+	ResidencyMonths          int
+	ResidencyText            string
+	TaxResidencyCountry      string
+	BankruptUntilTick        kernel.Tick
+	LegalStatus              string
+	LegalStatusText          string
+	ComplianceRisk           float64
+	OffshoreBalanceUSD       kernel.Amount
+	OffshoreJurisdiction     string
+	LegalDefenseTier         int
+	IncarceratedUntilTick    kernel.Tick
+	BioAgeOffsetYears        float64
+	CashLocal                kernel.Amount
+	CashSymbol               string
+	MonthlyIncomeLocal       kernel.Amount
+	MonthlyTaxLocal          kernel.Amount
+	MonthlyRentLocal         kernel.Amount
+	MonthlyLivingLocal       kernel.Amount
+	Employed                 bool
+	EmployerName             string
+	RoleName                 string
+	RemoteTierText           string
+	SalaryText               string
+	TenureMonths             int
+	TenureText               string
+	Careers                  []CareerOptionRow
+	OwnedItems               []OwnedItemRow
+	JournalHistory           []modern.JournalPoint
 }
 
 // CountryRow projects one macro economy row for Tab 6 (World).
@@ -1790,7 +1816,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				}
 			}
 			v.JobSearchActive = pc.JobSearchActive
+			v.NotSeekingJob = pc.NotSeekingJob
 			v.JobSearchTargetTrack = pc.JobSearchTargetTrack
+			trackKey := "modern.career_track.auto"
+			if pc.JobSearchTargetTrack != "" {
+				trackKey = "modern.career_track." + pc.JobSearchTargetTrack
+			}
+			v.JobSearchTargetTrackText = e.RenderTextRef(lang, kernel.NewTextRef(trackKey, nil))
 			v.JobSearchTargetBranch = pc.JobSearchTargetBranch
 			if pc.ActiveInterview != nil {
 				v.ActiveInterviewStage = pc.ActiveInterview.Stage
@@ -1895,7 +1927,20 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		}
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 			itEnt := ws.Entities.Get(edge.To)
-			if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
+			if itEnt == nil || !itEnt.Alive {
+				continue
+			}
+			if itEnt.Kind == kernel.KindBusiness {
+				v.OwnedBusinessCount++
+				continue
+			}
+			if itEnt.Kind == kernel.KindFirm {
+				if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](itEnt, e.Components, modern.CompFirm); okF && fc.PlayerOwned {
+					v.OwnedBusinessCount++
+				}
+				continue
+			}
+			if itEnt.Kind != kernel.KindItem {
 				continue
 			}
 			if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, e.Components, modern.CompItem); ok {
@@ -1914,11 +1959,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		perMonth = "/мес."
 	}
 	// Active Job Search Board: display discovered vacancies (pc.JobBoardDefIDs) when populated;
-	// stays empty until the player actively runs [H: Job Hunt] rather than dumping all 24 global roles.
+	// stays empty until the player actively runs [H: Job Hunt] rather than dumping all global roles.
 	var careerList []modern.CareerDef
 	var actorDegrees []string
 	var earnedDegrees []modern.EarnedDegree
 	var activeTags []string
+	var effHist []modern.TrackExperience
+	var activeCar modern.CareerComponent
 	hasMobilityLimit := false
 	hasMeister := false
 	workISO3 := v.ResidenceCountryISO3
@@ -1926,12 +1973,86 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		workISO3 = "USA"
 	}
 	if actor != nil {
+		activeCar, _, _ = kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
 			hasMobilityLimit = modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
 			actorDegrees = pc.Degrees
 			earnedDegrees = pc.EarnedDegrees
 			activeTags = e.actorActiveCredTags(ws, actor, workISO3)
 			hasMeister = modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+			effHist = modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, ws.Clock.Tick)
+			v.TotalWorkMonths = modern.TotalCareerMonths(effHist)
+			for _, h := range effHist {
+				dec := modern.DecayTrackExperience(h, activeCar, ws.Clock.Tick)
+				trackTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.career_track."+h.TrackID, nil))
+				peakRoleID := h.PeakRoleDefID
+				if peakRoleID == "" {
+					peakRoleID = h.LastCareerDefID
+				}
+				peakRoleName := peakRoleID
+				gradeKey := h.LastGradeKey
+				if e.Bundle != nil {
+					if cdef, hasDef := e.Bundle.Careers[peakRoleID]; hasDef {
+						peakRoleName = e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
+						if cdef.GradeKey != "" {
+							gradeKey = cdef.GradeKey
+						}
+					} else if peakRoleID == "direct_offer" {
+						peakRoleName = e.RenderTextRef(lang, kernel.NewTextRef("modern.career.direct_offer", nil))
+					}
+				}
+				if gradeKey == "" {
+					gradeKey = "entry"
+				}
+				v.Resume = append(v.Resume, ResumeTrackRow{
+					TrackID:        h.TrackID,
+					TrackText:      trackTxt,
+					TotalMonths:    h.TotalMonths,
+					DurationText:   FormatHumanDuration(h.TotalMonths, lang),
+					PeakRung:       h.PeakRung,
+					EffectiveRung:  dec.EffRung,
+					PeakBranch:     h.PeakBranch,
+					PeakGradeBadge: e.FormatCareerGradeBadge(lang, h.PeakBranch, gradeKey),
+					PeakGradeText:  e.RenderTextRef(lang, kernel.NewTextRef("modern.grade."+gradeKey, nil)),
+					PeakRoleName:   peakRoleName,
+					GapMonths:      dec.GapMonths,
+					IsStale:        dec.IsStale,
+				})
+			}
+			slices.SortFunc(v.Resume, func(a, b ResumeTrackRow) int {
+				if n := cmp.Compare(b.EffectiveRung, a.EffectiveRung); n != 0 {
+					return n
+				}
+				if n := cmp.Compare(b.TotalMonths, a.TotalMonths); n != 0 {
+					return n
+				}
+				return cmp.Compare(a.TrackID, b.TrackID)
+			})
+
+			// Build deterministic track cycle order: Auto -> Resume tracks -> Earned Degree favored tracks -> remaining canonical tracks.
+			v.CandidateTracks = append(v.CandidateTracks, "")
+			for _, r := range v.Resume {
+				if r.TrackID != "" && !slices.Contains(v.CandidateTracks, r.TrackID) {
+					v.CandidateTracks = append(v.CandidateTracks, r.TrackID)
+				}
+			}
+			if e.Bundle != nil {
+				for _, d := range pc.EarnedDegrees {
+					if fac, ok := e.Bundle.Faculties[d.MajorID]; ok {
+						for _, tr := range fac.FavoredTracks {
+							if tr != "" && !slices.Contains(v.CandidateTracks, tr) {
+								v.CandidateTracks = append(v.CandidateTracks, tr)
+							}
+						}
+					}
+				}
+			}
+			for _, tr := range modern.CanonicalCareerTracks() {
+				if !slices.Contains(v.CandidateTracks, tr) {
+					v.CandidateTracks = append(v.CandidateTracks, tr)
+				}
+			}
+
 			for _, id := range pc.JobBoardDefIDs {
 				if cdef, has := e.Bundle.Careers[id]; has {
 					careerList = append(careerList, cdef)
@@ -1961,6 +2082,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		}
 		degBlocked := cdef.RequiredDegree != "" && !modern.SatisfiesDegree(earnedDegrees, actorDegrees, cdef.RequiredDegree, "", workISO3, hasMeister)
 		mm := modern.EvaluateCareerMajorMatch(cdef, earnedDegrees, actorDegrees, workISO3, hasMeister)
+		expMatch := modern.EvaluateCareerExperienceMatch(cdef, effHist, activeCar, earnedDegrees, actorDegrees, activeTags, workISO3, hasMeister, ws.Clock.Tick)
 		majorBlocked := mm.HardBlocked
 		licBlocked := cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag)
 		gateReason := ""
@@ -1982,6 +2104,17 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			case licBlocked:
 				gateReason = "Needs license"
 			}
+		}
+		matchBadge := ""
+		switch {
+		case cdef.RequiredCredTag != "" && slices.Contains(activeTags, cdef.RequiredCredTag):
+			matchBadge = e.RenderTextRef(lang, kernel.NewTextRef("modern.match.licensed", nil))
+		case expMatch.TrackMatch:
+			matchBadge = e.RenderTextRef(lang, kernel.NewTextRef("modern.match.track", nil))
+		case mm.ExactMajor:
+			matchBadge = e.RenderTextRef(lang, kernel.NewTextRef("modern.match.degree", nil))
+		case expMatch.MgmtTransfer || expMatch.AdjacentMatch || mm.MinorMatch:
+			matchBadge = e.RenderTextRef(lang, kernel.NewTextRef("modern.match.pivot", nil))
 		}
 		v.Careers = append(v.Careers, CareerOptionRow{
 			DefID:              cdef.ID,
@@ -2007,9 +2140,82 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			MajorBlocked:       majorBlocked,
 			LicenseBlocked:     licBlocked,
 			GateReason:         gateReason,
+			MatchBadge:         matchBadge,
+			ExpOddsDelta:       expMatch.InterviewDelta,
 		})
 	}
+	if v.JobSearchTargetTrack != "" && len(v.Careers) > 0 {
+		matchCount := 0
+		for _, row := range v.Careers {
+			if row.TrackID == v.JobSearchTargetTrack {
+				matchCount++
+			}
+		}
+		if matchCount == 0 {
+			v.JobSearchFilterHint = e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_fallback", map[string]kernel.ParamValue{
+				"Track": kernel.StrParam(v.JobSearchTargetTrackText),
+			}))
+		} else if matchCount < 6 {
+			v.JobSearchFilterHint = e.buildJobSearchFilterHint(lang, v.JobSearchTargetTrack, v.JobSearchTargetTrackText, earnedDegrees, actorDegrees, activeTags, workISO3, hasMeister)
+		}
+	}
 	return v
+}
+
+func (e *Engine) buildJobSearchFilterHint(
+	lang, trackID, trackText string,
+	earned []modern.EarnedDegree,
+	legacy []string,
+	activeTags []string,
+	workISO3 string,
+	hasMeister bool,
+) string {
+	if e.Bundle == nil {
+		return ""
+	}
+	missingLicTag := ""
+	missingDegTier := ""
+	for _, c := range e.Bundle.CareerList() {
+		if c.TrackID != trackID {
+			continue
+		}
+		if c.RequiredCredTag != "" && !slices.Contains(activeTags, c.RequiredCredTag) && missingLicTag == "" {
+			missingLicTag = c.RequiredCredTag
+		}
+		if c.RequiredDegree != "" && !modern.SatisfiesDegree(earned, legacy, c.RequiredDegree, "", workISO3, hasMeister) && missingDegTier == "" {
+			missingDegTier = c.RequiredDegree
+		}
+	}
+	if missingLicTag != "" {
+		licName := missingLicTag
+		itemIDs := make([]string, 0, len(e.Bundle.Items))
+		for id := range e.Bundle.Items {
+			itemIDs = append(itemIDs, id)
+		}
+		slices.Sort(itemIDs)
+		for _, id := range itemIDs {
+			it := e.Bundle.Items[id]
+			if slices.Contains(it.GrantedTags, missingLicTag) {
+				licName = e.RenderTextRef(lang, kernel.NewTextRef(it.NameKey, nil))
+				break
+			}
+		}
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_license", map[string]kernel.ParamValue{
+			"License": kernel.StrParam(licName),
+			"Track":   kernel.StrParam(trackText),
+		}))
+	}
+	if missingDegTier != "" {
+		_, degShort := modern.DegreeLocaleKeys(workISO3, missingDegTier, "")
+		degName := e.RenderTextRef(lang, kernel.NewTextRef(degShort, nil))
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_degree", map[string]kernel.ParamValue{
+			"Degree": kernel.StrParam(degName),
+			"Track":  kernel.StrParam(trackText),
+		}))
+	}
+	return e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_experience", map[string]kernel.ParamValue{
+		"Track": kernel.StrParam(trackText),
+	}))
 }
 
 // QueryWorld projects Tab 4 (Macro Economies & Cities).

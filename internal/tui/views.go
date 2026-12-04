@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
 
@@ -261,20 +262,13 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	canEnroll := ch.EnrolledDegree == ""
 	canRetire := ch.AgeYears >= 55
 
-	lifeBtn := pickLang(ru, "[S: Lifestyle]", "[S: Уровень жизни]")
-	degBtn := pickLang(ru, "[U: Study Degree]", "[U: Диплом/Вуз]")
-	if ch.EnrolledDegree != "" {
-		degBtn = pickLang(ru, "[U: Studying]", "[U: Идёт учёба]")
-	}
 	bwCost := 8
 	if ch.Employed {
 		bwCost = 12
 	}
-	huntBtn := pickLang(ru, "[H: Job Search OFF]", "[H: Поиск ВЫКЛ]")
-	huntStyle := m.Theme.Badge
-	if ch.JobSearchActive {
-		huntBtn = fmt.Sprintf(pickLang(ru, "[H: Job Search ON +%d load]", "[H: Поиск ВКЛ +%d]"), bwCost)
-		huntStyle = m.Theme.Positive
+	trackLbl := ch.JobSearchTargetTrackText
+	if trackLbl == "" {
+		trackLbl = pickLang(ru, "Auto", "Авто")
 	}
 	branchLbl := pickLang(ru, "All", "Все")
 	switch ch.JobSearchTargetBranch {
@@ -283,45 +277,141 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	case modern.BranchManagement:
 		branchLbl = pickLang(ru, "Mgmt", "Упр.")
 	}
-	branchBtn := fmt.Sprintf(pickLang(ru, "[K: Track: %s]", "[K: Ветка: %s]"), branchLbl)
-	retBtn := pickLang(ru, "[X: Retire (55+)]", "[X: Пенсия (55+)]")
+
+	var lifeBtn, degBtn, huntBtn, fieldBtn, branchBtn, resignBtn, retBtn string
+	var sep string
+	if compact {
+		sep = " "
+		lifeBtn = pickLang(ru, "[S: Life]", "[S: Быт]")
+		degBtn = pickLang(ru, "[U: Study]", "[U: Вуз]")
+		if ch.EnrolledDegree != "" {
+			degBtn = pickLang(ru, "[U: Study*]", "[U: Учёба]")
+		}
+		switch {
+		case ch.JobSearchActive:
+			huntBtn = pickLang(ru, "[H: Hunt ON]", "[H: Поиск+]")
+		case ch.NotSeekingJob:
+			huntBtn = pickLang(ru, "[H: Opt-Out]", "[H: Не ищу]")
+		default:
+			huntBtn = pickLang(ru, "[H: Hunt]", "[H: Поиск]")
+		}
+		shortTrack := ansi.Truncate(trackLbl, 8, "…")
+		fieldBtn = fmt.Sprintf("[T: %s]", shortTrack)
+		shortBranch := branchLbl
+		if ru && ch.JobSearchTargetBranch == modern.BranchIC {
+			shortBranch = "Спец"
+		}
+		if ru && ch.JobSearchTargetBranch == modern.BranchManagement {
+			shortBranch = "Упр"
+		}
+		branchBtn = fmt.Sprintf("[K: %s]", shortBranch)
+		if ch.Employed {
+			resignBtn = pickLang(ru, "[R: Quit]", "[R: Уйти]")
+		}
+		if canRetire {
+			retBtn = pickLang(ru, "[X: Ret]", "[X: Пенсия]")
+		}
+	} else if width < 114 {
+		sep = " "
+		lifeBtn = pickLang(ru, "[S: Life]", "[S: Быт]")
+		degBtn = pickLang(ru, "[U: Study Degree]", "[U: Диплом/Вуз]")
+		if ch.EnrolledDegree != "" {
+			degBtn = pickLang(ru, "[U: Studying]", "[U: Учёба]")
+		}
+		switch {
+		case ch.JobSearchActive:
+			huntBtn = pickLang(ru, "[H: Job Search+]", "[H: Поиск ВКЛ]")
+		case ch.NotSeekingJob:
+			huntBtn = pickLang(ru, "[H: Not Looking]", "[H: Не ищу]")
+		default:
+			huntBtn = pickLang(ru, "[H: Job Search]", "[H: Поиск ВЫКЛ]")
+		}
+		fieldBtn = fmt.Sprintf("[T: %s]", ansi.Truncate(trackLbl, 11, "…"))
+		branchBtn = fmt.Sprintf("[K: %s]", branchLbl)
+		if ch.Employed {
+			resignBtn = pickLang(ru, "[R: Resign]", "[R: Уволиться]")
+		}
+		if canRetire {
+			retBtn = pickLang(ru, "[X: Retire]", "[X: Пенсия]")
+		}
+	} else {
+		sep = " "
+		lifeBtn = pickLang(ru, "[S: Lifestyle]", "[S: Ур. жизни]")
+		degBtn = pickLang(ru, "[U: Study Degree]", "[U: Диплом/Вуз]")
+		if ch.EnrolledDegree != "" {
+			degBtn = pickLang(ru, "[U: Studying]", "[U: Идёт учёба]")
+		}
+		switch {
+		case ch.JobSearchActive:
+			huntBtn = fmt.Sprintf(pickLang(ru, "[H: Job Search ON +%d]", "[H: Поиск ВКЛ +%d]"), bwCost)
+		case ch.NotSeekingJob:
+			huntBtn = pickLang(ru, "[H: Not Looking]", "[H: Не ищу]")
+		default:
+			huntBtn = pickLang(ru, "[H: Job Search OFF]", "[H: Поиск ВЫКЛ]")
+		}
+		fieldBtn = fmt.Sprintf(pickLang(ru, "[T: Field: %s]", "[T: Сфера: %s]"), trackLbl)
+		branchBtn = fmt.Sprintf(pickLang(ru, "[K: Branch: %s]", "[K: Ветка: %s]"), branchLbl)
+		if ch.Employed {
+			resignBtn = pickLang(ru, "[R: Resign]", "[R: Уволиться]")
+		}
+		if canRetire {
+			retBtn = pickLang(ru, "[X: Retire]", "[X: Пенсия]")
+		} else if !ch.Employed {
+			retBtn = pickLang(ru, "[X: Retire 55+]", "[X: Пенсия 55+]")
+		}
+	}
 
 	degStyle := m.Theme.Badge
 	if !canEnroll {
 		degStyle = m.Theme.Locked
 	}
+	huntStyle := m.Theme.Badge
+	if ch.JobSearchActive {
+		huntStyle = m.Theme.Positive
+	} else if ch.NotSeekingJob {
+		huntStyle = m.Theme.Muted
+	}
+	fieldStyle := m.Theme.Muted
+	if ch.JobSearchTargetTrack != "" {
+		fieldStyle = m.Theme.Badge
+	}
 	retStyle := m.Theme.Locked
 	if canRetire {
 		retStyle = m.Theme.Warning
 	}
-	hint := ClampLine(
-		m.Theme.Badge.Render(lifeBtn)+"  "+
-			degStyle.Render(degBtn)+"  "+
-			huntStyle.Render(huntBtn)+"  "+
-			m.Theme.Muted.Render(branchBtn)+"  "+
-			retStyle.Render(retBtn),
-		width,
-	)
 
+	type actionBtn struct {
+		text    string
+		key     string
+		style   lipgloss.Style
+		enabled bool
+	}
+	btns := []actionBtn{
+		{lifeBtn, "s", m.Theme.Badge, true},
+		{degBtn, "u", degStyle, canEnroll},
+		{huntBtn, "h", huntStyle, true},
+		{fieldBtn, "t", fieldStyle, true},
+		{branchBtn, "k", m.Theme.Muted, true},
+	}
+	if resignBtn != "" {
+		btns = append(btns, actionBtn{resignBtn, "r", m.Theme.Warning, true})
+	}
+	if retBtn != "" {
+		btns = append(btns, actionBtn{retBtn, "x", retStyle, canRetire})
+	}
+	sepW := ansi.StringWidth(sep)
+	renderedBtns := make([]string, 0, len(btns))
 	ax := 0
-	lw := ansi.StringWidth(lifeBtn)
-	m.addHit(ax, topY, ax+lw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("s"); return cmd })
-	ax += lw + 2
-	dw := ansi.StringWidth(degBtn)
-	if canEnroll {
-		m.addHit(ax, topY, ax+dw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("u"); return cmd })
+	for _, b := range btns {
+		renderedBtns = append(renderedBtns, b.style.Render(b.text))
+		bw := ansi.StringWidth(b.text)
+		if b.enabled && ax < width {
+			k := b.key
+			m.addHit(ax, topY, minInt(ax+bw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey(k); return cmd })
+		}
+		ax += bw + sepW
 	}
-	ax += dw + 2
-	hw := ansi.StringWidth(huntBtn)
-	m.addHit(ax, topY, ax+hw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("h"); return cmd })
-	ax += hw + 2
-	bwBtn := ansi.StringWidth(branchBtn)
-	m.addHit(ax, topY, ax+bwBtn-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("k"); return cmd })
-	ax += bwBtn + 2
-	rw := ansi.StringWidth(retBtn)
-	if canRetire {
-		m.addHit(ax, topY, ax+rw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("x"); return cmd })
-	}
+	hint := ClampLine(strings.Join(renderedBtns, sep), width)
 
 	panelH := maxInt(bodyHeight-1, 8)
 	buildProfile := func(innerW, innerH int) []string {
@@ -374,8 +464,33 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			}
 			lines = append(lines, m.Theme.Positive.Render(FitWidth(
 				fmt.Sprintf("%s%s (%s) · %s%s · %s", ch.RoleName, badgeStr, ch.RemoteTierText, ch.SalaryText, perMo, ch.TenureText), innerW)))
+		} else if ch.OwnedBusinessCount > 0 {
+			ownerTxt := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{
+				"Count": kernel.IntParam(int64(ch.OwnedBusinessCount)),
+			}))
+			lines = append(lines, m.Theme.Positive.Render(FitWidth(ownerTxt, innerW)))
+		} else if ch.NotSeekingJob {
+			lines = append(lines, m.Theme.Muted.Render(FitWidth(m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.not_seeking", nil)), innerW)))
 		} else {
 			lines = append(lines, m.Theme.Warning.Render(FitWidth(m.tr("ui.career.unemployed"), innerW)))
+		}
+		if len(ch.Resume) > 0 {
+			maxShow := minInt(len(ch.Resume), 2)
+			parts := make([]string, 0, maxShow)
+			for i := 0; i < maxShow; i++ {
+				r := ch.Resume[i]
+				staleMark := ""
+				if r.IsStale {
+					staleMark = "*"
+				}
+				if r.PeakGradeText != "" {
+					parts = append(parts, fmt.Sprintf("%s %s (%s%s)", r.TrackText, r.PeakGradeText, r.DurationText, staleMark))
+				} else {
+					parts = append(parts, fmt.Sprintf("%s (%s%s)", r.TrackText, r.DurationText, staleMark))
+				}
+			}
+			resLine := fmt.Sprintf("%s: %s", pickLang(ru, "Resume", "Опыт"), strings.Join(parts, " · "))
+			lines = append(lines, m.Theme.Label.Render(FitWidth(resLine, innerW)))
 		}
 		if ch.SeveranceMonthsLeft > 0 {
 			lines = append(lines, m.Theme.Badge.Render(FitWidth(
@@ -432,11 +547,14 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			return lines
 		}
 		visibleRows := maxInt(innerH-1, 1)
+		if ch.JobSearchFilterHint != "" && innerH >= 3 {
+			visibleRows = maxInt(innerH-2, 1)
+		}
 		startIdx := 0
 		if m.CareerCursor >= visibleRows {
 			startIdx = m.CareerCursor - visibleRows + 1
 		}
-		for i := startIdx; i < len(ch.Careers) && len(lines) < innerH; i++ {
+		for i := startIdx; i < len(ch.Careers) && len(lines) < 1+visibleRows; i++ {
 			role := ch.Careers[i]
 			prefix := "  "
 			if i == m.CareerCursor {
@@ -461,8 +579,12 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			} else if role.GateReason != "" {
 				lockTag = " [" + role.GateReason + "]"
 			}
-			line := fmt.Sprintf("%s%s%s%s%s · %s · %s · %s %.0f+ · %s",
-				prefix, gradeTag, role.Name, lockTag, degTag, sal, role.RemoteText,
+			matchTag := ""
+			if !compact && !blocked && role.MatchBadge != "" {
+				matchTag = " [" + role.MatchBadge + "]"
+			}
+			line := fmt.Sprintf("%s%s%s%s%s · %s%s · %s · %s %.0f+ · %s",
+				prefix, gradeTag, role.Name, lockTag, matchTag, sal, degTag, role.RemoteText,
 				pickLang(ru, "Edu", "Обр."), role.MinEducation, role.WorkloadText)
 			line = FitWidth(line, innerW)
 			if !blocked {
@@ -476,11 +598,14 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 				lines = append(lines, m.Theme.Value.Render(line))
 			}
 		}
+		if ch.JobSearchFilterHint != "" && len(lines) < innerH {
+			lines = append(lines, m.Theme.Muted.Render(FitWidth(ch.JobSearchFilterHint, innerW)))
+		}
 		return lines
 	}
 
 	if compact {
-		topH := maxInt(panelH*46/100, 5)
+		topH := maxInt(panelH*52/100, 6)
 		botH := maxInt(panelH-topH, 6)
 		innerW := maxInt(width-4, 20)
 		pLines := buildProfile(innerW, maxInt(topH-2, 3))

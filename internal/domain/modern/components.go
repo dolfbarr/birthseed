@@ -199,6 +199,21 @@ type PromotionForkContext struct {
 	Currency        kernel.ResourceID `json:"currency"`
 }
 
+// TrackExperience aggregates a character's cumulative career history within one canonical career track.
+// Maintained sorted lexicographically by TrackID on PersonComponent.
+type TrackExperience struct {
+	TrackID         string      `json:"track_id"`                   // CareerDef.TrackID ("tech", "finance", "medicine", "law", ...)
+	SectorID        string      `json:"sector_id"`                  // latest CareerDef.SectorID
+	TotalMonths     int         `json:"total_months"`               // cumulative months worked across all roles in this track
+	PeakRung        int         `json:"peak_rung"`                  // highest rung held in this track (1..7)
+	PeakBranch      string      `json:"peak_branch,omitempty"`      // "core" | "ic" | "management" at PeakRung
+	PeakRoleDefID   string      `json:"peak_role_def_id,omitempty"` // CareerDef.ID at PeakRung (for Resume UI / Dossier)
+	PeakRungTick    kernel.Tick `json:"peak_rung_tick,omitempty"`   // last tick proving PeakRung currency (decay reference)
+	LastWorkedTick  kernel.Tick `json:"last_worked_tick"`           // most recent tick employed in this track
+	LastCareerDefID string      `json:"last_career_def_id"`         // latest CareerDef.ID held in this track
+	LastGradeKey    string      `json:"last_grade_key,omitempty"`   // latest GradeKey for compact badge rendering
+}
+
 // PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
 type PersonComponent struct {
 	FullNameEN             string                 `json:"full_name_en,omitempty"`
@@ -260,6 +275,7 @@ type PersonComponent struct {
 	ChildSchoolPlan        string                 `json:"child_school_plan,omitempty"` // public, tutored, private
 	JobBoardDefIDs         []string               `json:"job_board_def_ids,omitempty"` // active searched vacancies shown on Career tab
 	JobSearchActive        bool                   `json:"job_search_active,omitempty"`
+	NotSeekingJob          bool                   `json:"not_seeking_job,omitempty"`
 	JobSearchTargetTrack   string                 `json:"job_search_target_track,omitempty"`
 	JobSearchTargetBranch  string                 `json:"job_search_target_branch,omitempty"` // "", "ic", "management"
 	JobSearchRemotePref    string                 `json:"job_search_remote_pref,omitempty"`
@@ -272,6 +288,7 @@ type PersonComponent struct {
 	SeverancePayerID       kernel.EntityID        `json:"severance_payer_id,omitempty"`
 	PendingLayoff          *LayoffContext         `json:"pending_layoff,omitempty"`
 	PendingPromotionFork   *PromotionForkContext  `json:"pending_promotion_fork,omitempty"`
+	CareerHistory          []TrackExperience      `json:"career_history,omitempty"`
 	JournalHistory         []JournalPoint         `json:"journal_history,omitempty"`
 }
 

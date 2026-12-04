@@ -486,15 +486,32 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 			Preview:  &envDeg,
 		})
 	}
-	rawToggleJS, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: !ch.JobSearchActive, TargetTrack: ch.JobSearchTargetTrack, TargetBranch: ch.JobSearchTargetBranch})
+	nextJSActive := !ch.JobSearchActive && !ch.NotSeekingJob
+	nextJSNotSeek := ch.JobSearchActive
+	rawToggleJS, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
+		Active:        nextJSActive,
+		NotSeekingJob: &nextJSNotSeek,
+		TargetTrack:   ch.JobSearchTargetTrack,
+		TargetBranch:  ch.JobSearchTargetBranch,
+	})
 	envToggleJS := kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: rawToggleJS}
 	items = append(items, PaletteItem{
 		ID: "toggle_job_search", Category: pick("Career", "Карьера"),
-		Title:    pick("Toggle Active Job Search (Monthly Interviews)", "Переключить активный поиск работы (интервью)"),
-		Keywords: "job search toggle interview recruiter active поиск работы собеседование рекрутер",
+		Title:    pick("Cycle Job Search (Active / Not Looking / Off)", "Переключить поиск работы (Активен / Не ищу / Выкл)"),
+		Keywords: "job search toggle interview recruiter active not looking opt out поиск работы собеседование рекрутер не ищу",
 		Shortcut: "[H]",
 		Preview:  &envToggleJS,
 	})
+	if ch.Employed {
+		envResign := kernel.CommandEnvelope{Type: sim.CmdResignJob}
+		items = append(items, PaletteItem{
+			ID: "resign_job", Category: pick("Career", "Карьера"),
+			Title:    pick("Resign from Current Job (Keep Resume, No Severance)", "Уволиться с текущей работы (опыт сохранится, без пособия)"),
+			Keywords: "resign quit leave job employer уволиться уйти работа работодатель",
+			Shortcut: "[R]",
+			Preview:  &envResign,
+		})
+	}
 	rawHunt, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "job_hunt"})
 	envHunt := kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: rawHunt}
 	items = append(items, PaletteItem{

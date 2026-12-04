@@ -1,50 +1,23 @@
 package sim
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
 	"worldline/internal/statsdb"
 )
+
+// CmdResignJob voluntarily ends the active actor's salaried employment without severance while preserving CareerHistory.
+const CmdResignJob = "resign_job"
 
 // actorActiveCredTags returns all active credential tags for actor in workISO3,
 // filtering out jurisdiction-scoped licenses issued in a different country.
 func (e *Engine) actorActiveCredTags(state *kernel.WorldState, actor *kernel.Entity, workISO3 string) []string {
-	tags := make([]string, 0, len(actor.Tags))
-	for t, on := range actor.Tags {
-		if on {
-			tags = append(tags, t)
-		}
-	}
-	slices.Sort(tags)
-	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
-		itEnt := state.Entities.Get(edge.To)
-		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
-			continue
-		}
-		ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, e.Components, modern.CompItem)
-		if !ok {
-			continue
-		}
-		if e.Bundle == nil {
-			continue
-		}
-		def, hasDef := e.Bundle.ItemDef(ic.DefID)
-		if !hasDef {
-			continue
-		}
-		if def.JurisdictionScoped && ic.JurisdictionISO3 != "" && workISO3 != "" && ic.JurisdictionISO3 != workISO3 {
-			continue
-		}
-		for _, t := range def.GrantedTags {
-			if !slices.Contains(tags, t) {
-				tags = append(tags, t)
-			}
-		}
-	}
-	return tags
+	return modern.ActiveCredTags(state, e.Components, e.Bundle, actor, workISO3)
 }
 
 // findOwnedItemByDef returns the first alive owned item entity matching defID.
@@ -190,6 +163,7 @@ func (e *Engine) evaluateItemEligibility(
 
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
 	employed := hasCar && car.EmployerID != 0
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, car, state.Clock.Tick)
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 
 	pathwayOK := false
@@ -201,14 +175,41 @@ func (e *Engine) evaluateItemEligibility(
 			}
 		}
 	}
-	if !pathwayOK && len(def.RequiredSectors) > 0 && employed && slices.Contains(def.RequiredSectors, car.SectorID) {
-		pathwayOK = true
+	if !pathwayOK && len(def.RequiredSectors) > 0 {
+		if employed && slices.Contains(def.RequiredSectors, car.SectorID) {
+			pathwayOK = true
+		} else {
+			for _, h := range effHist {
+				if slices.Contains(def.RequiredSectors, h.SectorID) {
+					pathwayOK = true
+					break
+				}
+			}
+		}
 	}
-	if !pathwayOK && def.RequiredMinRung > 0 && employed && car.Rung >= def.RequiredMinRung {
-		pathwayOK = true
+	if !pathwayOK && def.RequiredMinRung > 0 {
+		if employed && car.Rung >= def.RequiredMinRung {
+			pathwayOK = true
+		} else {
+			for _, h := range effHist {
+				if h.PeakRung >= def.RequiredMinRung {
+					pathwayOK = true
+					break
+				}
+			}
+		}
 	}
-	if !pathwayOK && def.RequiredBranch != "" && employed && car.Branch == def.RequiredBranch {
-		pathwayOK = true
+	if !pathwayOK && def.RequiredBranch != "" {
+		if employed && car.Branch == def.RequiredBranch {
+			pathwayOK = true
+		} else {
+			for _, h := range effHist {
+				if h.PeakBranch == def.RequiredBranch {
+					pathwayOK = true
+					break
+				}
+			}
+		}
 	}
 	if !pathwayOK && def.AllowBusinessOwner && e.actorOwnsBusiness(state, actor.ID) {
 		pathwayOK = true
@@ -257,6 +258,43 @@ func (e *Engine) computeCredentialExamOdds(state *kernel.WorldState, actor *kern
 	return statsdb.ComputeOdds(def.ExamBaseOdds, factors)
 }
 
+func (e *Engine) computeInterviewOdds(in modern.InterviewOddsInput) statsdb.OddsResult {
+	res := modern.ComputeInterviewOdds(in)
+	factors := make([]statsdb.OddsFactor, 0, len(res.Factors))
+	for _, f := range res.Factors {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: f.LabelKey, Delta: f.Delta})
+	}
+	return statsdb.ComputeOdds(res.BaseRate, factors)
+}
+
+func (e *Engine) refreshJobBoard(ws *kernel.WorldState, actor *kernel.Entity, pc *modern.PersonComponent, activeCar modern.CareerComponent, rngTag string) {
+	if e.Bundle == nil || actor == nil || pc == nil {
+		return
+	}
+	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+	workISO3 := e.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
+	activeTags := e.actorActiveCredTags(ws, actor, workISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+	searchRNG := kernel.SplitRNG(ws.Seed, rngTag, actor.ID, ws.Clock.Tick)
+	pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+		Careers:        e.Bundle.CareerList(),
+		Faculties:      e.Bundle.FacultyList(),
+		Edu:            edu,
+		Earned:         pc.EarnedDegrees,
+		Legacy:         pc.Degrees,
+		ActiveCredTags: activeTags,
+		Congenital:     pc.CongenitalTraits,
+		WorkISO3:       workISO3,
+		HasMeister:     hasMeister,
+		History:        pc.CareerHistory,
+		ActiveCareer:   activeCar,
+		CurrentTick:    ws.Clock.Tick,
+		TargetTrack:    pc.JobSearchTargetTrack,
+		TargetBranch:   pc.JobSearchTargetBranch,
+		RNG:            searchRNG,
+	})
+}
+
 func (e *Engine) hireActorIntoCareer(
 	ctx *kernel.TickContext,
 	actor *kernel.Entity,
@@ -268,13 +306,17 @@ func (e *Engine) hireActorIntoCareer(
 	salary kernel.Amount,
 ) {
 	ws := ctx.State
+	// Snapshot prior employment into CareerHistory before overwriting CompCareer.
+	if oldCar, hasOld, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasOld && oldCar.EmployerID != 0 {
+		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, oldCar, ws.Clock.Tick, 0)
+	}
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
 		ws.Graph.Remove(edge.ID)
 	}
 	if firmID != 0 {
 		ws.Graph.Add(kernel.Relation{From: actor.ID, To: firmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
 	}
-	_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, modern.CareerComponent{
+	newCar := modern.CareerComponent{
 		EmployerID:        firmID,
 		EmployerCityID:    targetCityID,
 		EmployerCountryID: targetCountryID,
@@ -291,13 +333,16 @@ func (e *Engine) hireActorIntoCareer(
 		BandwidthCost:     cdef.BandwidthCost,
 		TenureMonths:      0,
 		Performance:       55,
-	})
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, newCar)
+	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, newCar, ws.Clock.Tick, 0)
 	// Anti-Double-Dip: signing any new employment contract immediately ends Garden Leave / Severance.
 	pc.SeveranceMonthsLeft = 0
 	pc.SeveranceMonthlyAmt = 0
 	pc.SeverancePayerID = 0
 	pc.SeveranceCurrency = ""
 	pc.JobSearchActive = false
+	pc.NotSeekingJob = false
 	pc.JobSearchMonthsActive = 0
 	pc.ActiveInterview = nil
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, *pc)
@@ -363,10 +408,17 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	}
 
 	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+	rep := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
+	unemp := 0.05
+	if tCtryEnt := ws.Entities.Get(iv.TargetCountryID); tCtryEnt != nil {
+		unemp = tCtryEnt.BaseStats["modern:stat:unemployment"]
+	}
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
 	workISO3 := e.countryISO3For(ws, iv.TargetCountryID, pc.ResidenceCountryID)
 	activeTags := e.actorActiveCredTags(ws, actor, workISO3)
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
 	mm := modern.EvaluateCareerMajorMatch(cdef, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
+	expMatch := modern.EvaluateCareerExperienceMatch(cdef, pc.CareerHistory, activeCar, pc.EarnedDegrees, pc.Degrees, activeTags, workISO3, hasMeister, ws.Clock.Tick)
 	n := pc.Innate.Normalized()
 
 	pitchDelta := 0.0
@@ -392,31 +444,22 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	}
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
 
-	factors := []statsdb.OddsFactor{
-		{LabelKey: "modern.odds.education", Delta: clampFloat((edu-cdef.MinEducation)*0.010, -0.28, 0.24)},
-		{LabelKey: "modern.odds.exam_prep", Delta: iv.PrepBonus},
-		{LabelKey: "modern.odds.pitch_style", Delta: pitchDelta},
-		{LabelKey: "modern.odds.major_match", Delta: mm.OddsDelta + mm.SpecBonusDelta},
-	}
-	if credBonus := e.careerCredentialBonus(cdef, activeTags); credBonus > 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: credBonus})
-	}
-	if cha := modern.CharismaOddsBias(pc.Innate, pc.CongenitalTraits); cha != 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.charisma", Delta: cha})
-	}
-	if luck := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); luck != 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luck})
-	}
-	if overPen := modern.OverCapOddsPenalty(cdef.MinEducation, modern.SoftCapFor(n.Intellect)); overPen < 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
-	}
-	if pc.ChronicBurnout {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.14})
-	}
-	if earned := modern.EarnedTraitOddsBias(pc.EarnedTraits, "job"); earned != 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earned})
-	}
-	odds := statsdb.ComputeOdds(0.54, factors)
+	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
+		Edu:              edu,
+		Rep:              rep,
+		Unemp:            unemp,
+		Career:           cdef,
+		RemoteTier:       iv.RemoteTier,
+		ChronicBurnout:   pc.ChronicBurnout,
+		Innate:           pc.Innate,
+		CongenitalTraits: pc.CongenitalTraits,
+		EarnedTraits:     pc.EarnedTraits,
+		MajorMatch:       mm,
+		ExpMatch:         expMatch,
+		CredBonus:        e.careerCredentialBonus(cdef, activeTags),
+		PrepBonus:        iv.PrepBonus,
+		PitchDelta:       pitchDelta,
+	})
 
 	if ws.RNG.Float64() >= odds.FinalOdds {
 		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+1, 0, 100)
@@ -578,6 +621,8 @@ func (e *Engine) resolveCareerPromoFork(ctx *kernel.TickContext, choiceID string
 		car.TenureMonths = 0
 		car.Performance = 55
 		_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, car)
+		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 			"Role": kernel.RefParam(kernel.NewTextRef(cdef.NameKey, nil)),
 		}), nil)
@@ -619,6 +664,7 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 
 	terminateEmployment := func() {
 		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
 			car.EmployerID = 0
 			car.MonthlySalary = 0
 			car.BaseMonthlySalary = 0
@@ -731,7 +777,162 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 		}), nil)
 	}
 
+	if pc.JobSearchActive {
+		pc.NotSeekingJob = false
+	}
+	if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
+		curCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+		e.refreshJobBoard(ws, actor, &pc, curCar, "job_search_layoff")
+	}
+
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+}
+
+// --- Voluntary Resignation Command (v0.8.2 Locked Option B) ---
+
+type resignJobPlan struct {
+	ActorID    kernel.EntityID
+	EmployerID kernel.EntityID
+	RoleKey    string
+	BWCost     int
+}
+
+type resignJobHandler struct{ eng *Engine }
+
+func (h *resignJobHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
+	if len(state.PendingInterrupts) > 0 {
+		return ActionPlan{}, ErrPendingInterrupt
+	}
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot resign while incarcerated", ErrInvalidCommand)
+	}
+	if pc.PendingLayoff != nil {
+		return ActionPlan{}, fmt.Errorf("%w: resolve pending layoff notice first", ErrInvalidCommand)
+	}
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	if !hasCar || car.EmployerID == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: not currently employed", ErrInvalidCommand)
+	}
+	roleKey := "modern.career." + car.CareerDefID
+	if car.CareerDefID == "" || car.CareerDefID == "direct_offer" {
+		roleKey = "modern.career.direct_offer"
+	} else if h.eng.Bundle != nil {
+		if cdef, ok := h.eng.Bundle.Careers[car.CareerDefID]; ok && cdef.NameKey != "" {
+			roleKey = cdef.NameKey
+		}
+	}
+	roleRef := kernel.NewTextRef(roleKey, nil)
+	afterRef := kernel.NewTextRef("modern.cmd.resign_job.after", nil)
+	deltaRef := kernel.NewTextRef("modern.cmd.resign_job.delta", nil)
+	curStress := actor.BaseStats["core:stat:stress"]
+	deltas := []PlanDelta{
+		{
+			Label:     kernel.NewTextRef("modern.cmd.resign_job.label", nil),
+			Before:    h.eng.RenderTextRef("en", roleRef),
+			BeforeRef: &roleRef,
+			After:     h.eng.RenderTextRef("en", afterRef),
+			AfterRef:  &afterRef,
+			Delta:     h.eng.RenderTextRef("en", deltaRef),
+			DeltaRef:  &deltaRef,
+		},
+		{
+			Label:  kernel.NewTextRef("modern.delta.stress", nil),
+			Before: fmt.Sprintf("%.0f", curStress),
+			After:  fmt.Sprintf("%.0f", clampFloat(curStress-4, 0, 100)),
+			Delta:  "-4",
+		},
+	}
+	if car.BandwidthCost > 0 {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.bandwidth", nil),
+			Before: fmt.Sprintf("%d", pc.BandwidthUsed),
+			After:  fmt.Sprintf("%d", maxIntSim(pc.BandwidthUsed-car.BandwidthCost, 0)),
+			Delta:  fmt.Sprintf("-%d", car.BandwidthCost),
+		})
+	}
+	return ActionPlan{
+		CommandType:      CmdResignJob,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: resignJobPlan{
+			ActorID:    actor.ID,
+			EmployerID: car.EmployerID,
+			RoleKey:    roleKey,
+			BWCost:     car.BandwidthCost,
+		},
+	}, nil
+}
+
+func (h *resignJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(resignJobPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid resign_job plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor not alive", ErrInvalidCommand)
+	}
+	pc, okPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if err != nil || !okPC {
+		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return fmt.Errorf("%w: cannot resign while incarcerated", ErrInvalidCommand)
+	}
+	if pc.PendingLayoff != nil {
+		return fmt.Errorf("%w: resolve pending layoff notice first", ErrInvalidCommand)
+	}
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	if !hasCar || car.EmployerID == 0 {
+		return fmt.Errorf("%w: not currently employed", ErrInvalidCommand)
+	}
+
+	// 1. Preserve full track tenure & peak rung on CareerHistory BEFORE zeroing active employment.
+	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+
+	// 2. Decrement employer firm headcount cleanly (floor 1).
+	if empEnt := ws.Entities.Get(car.EmployerID); empEnt != nil && empEnt.Alive {
+		if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, ctx.Components, modern.CompFirm); hasF {
+			if fc.Headcount > 1 {
+				fc.Headcount--
+				_ = kernel.SetComponent(empEnt, ctx.Components, modern.CompFirm, fc)
+			}
+		}
+	}
+
+	// 3. Sever employment cleanly (no severance payout, small -4 stress relief).
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
+		ws.Graph.Remove(edge.ID)
+	}
+	pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed-car.BandwidthCost, 0)
+	car.EmployerID = 0
+	car.MonthlySalary = 0
+	car.BaseMonthlySalary = 0
+	car.BandwidthCost = 0
+	car.TenureMonths = 0
+	car.Rung = 0
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompCareer, car); err != nil {
+		return err
+	}
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+
+	// 4. Refresh Job Board immediately if active or already populated.
+	if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
+		h.eng.refreshJobBoard(ws, actor, &pc, car, "job_search_resign")
+	}
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+
+	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.resigned_job", map[string]kernel.ParamValue{
+		"Role": kernel.RefParam(kernel.NewTextRef(p.RoleKey, nil)),
+	}), nil)
+	return nil
 }
 
 func (e *Engine) countryISO3For(ws *kernel.WorldState, primary, fallback kernel.EntityID) string {
@@ -749,18 +950,5 @@ func (e *Engine) countryISO3For(ws *kernel.WorldState, primary, fallback kernel.
 }
 
 func (*Engine) careerCredentialBonus(cdef modern.CareerDef, activeTags []string) float64 {
-	bonus := 0.0
-	if cdef.SectorID == "tech" && cdef.Branch != modern.BranchManagement && slices.Contains(activeTags, "certified_tech") {
-		bonus += 0.10
-	}
-	if cdef.Branch == modern.BranchManagement && slices.Contains(activeTags, "leadership") {
-		bonus += 0.12
-	}
-	if cdef.SectorID == "finance" && slices.Contains(activeTags, "finance_certified") {
-		bonus += 0.12
-	}
-	if (cdef.SectorID == "energy" || cdef.SectorID == "defense") && slices.Contains(activeTags, "licensed_engineer") {
-		bonus += 0.12
-	}
-	return bonus
+	return modern.CareerCredentialBonus(cdef, activeTags)
 }

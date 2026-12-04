@@ -786,7 +786,7 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 
 func decisionDurationMonths(cmdType string) int {
 	switch cmdType {
-	case sim.CmdRetire, sim.CmdPassToHeir, sim.CmdSwitchActor, sim.CmdToggleJobSearch:
+	case sim.CmdRetire, sim.CmdPassToHeir, sim.CmdSwitchActor, sim.CmdToggleJobSearch, sim.CmdResignJob:
 		return 0
 	case sim.CmdRelocate, sim.CmdPromoteAndRelocate, sim.CmdStartBusiness, sim.CmdTakeMortgage, sim.CmdExitBusiness:
 		return 2
@@ -1235,9 +1235,41 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenEducationModal()
 		return m, nil
 	case "h":
+		var nextActive bool
+		var nextNotSeeking bool
+		switch {
+		case ch.JobSearchActive:
+			nextActive = false
+			nextNotSeeking = true
+		case ch.NotSeekingJob:
+			nextActive = false
+			nextNotSeeking = false
+		default:
+			nextActive = true
+			nextNotSeeking = false
+		}
 		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
-			Active:       !ch.JobSearchActive,
-			TargetTrack:  ch.JobSearchTargetTrack,
+			Active:        nextActive,
+			NotSeekingJob: &nextNotSeeking,
+			TargetTrack:   ch.JobSearchTargetTrack,
+			TargetBranch:  ch.JobSearchTargetBranch,
+		})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
+	case "t":
+		tracks := ch.CandidateTracks
+		if len(tracks) == 0 {
+			tracks = append([]string{""}, modern.CanonicalCareerTracks()...)
+		}
+		nextTrack := tracks[0]
+		for i, tr := range tracks {
+			if tr == ch.JobSearchTargetTrack {
+				nextTrack = tracks[(i+1)%len(tracks)]
+				break
+			}
+		}
+		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
+			Active:       true,
+			TargetTrack:  nextTrack,
 			TargetBranch: ch.JobSearchTargetBranch,
 		})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
@@ -1255,6 +1287,12 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			TargetBranch: nextBranch,
 		})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
+	case "r":
+		if !ch.Employed {
+			m.StatusMsg = pickLang(m.Lang == "ru", "You are not currently employed.", "Вы сейчас не трудоустроены.")
+			return m, nil
+		}
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdResignJob})
 	case "b":
 		for _, it := range ch.OwnedItems {
 			if it.DefID == "used_laptop" {

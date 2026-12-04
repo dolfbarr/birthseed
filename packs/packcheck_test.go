@@ -31,9 +31,21 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEmbeddedModern failed: %v", err)
 	}
-	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 8 || len(modern.Resources) != 6 || len(modern.Items) < 12 || len(modern.Careers) < 50 || len(modern.Storylets) < 6 {
+	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 8 || len(modern.Resources) != 6 || len(modern.Items) < 12 || len(modern.Careers) != 57 || len(modern.Storylets) < 6 {
 		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d faculties=%d resources=%d items=%d careers=%d storylets=%d",
 			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Faculties), len(modern.Resources), len(modern.Items), len(modern.Careers), len(modern.Storylets))
+	}
+	if _, ok := modern.Careers["compliance_legal_analyst"]; !ok {
+		t.Fatal("expected compliance_legal_analyst bridge role in modern-2026 pack")
+	}
+	if _, ok := modern.Careers["junior_defense_analyst"]; !ok {
+		t.Fatal("expected junior_defense_analyst bridge role in modern-2026 pack")
+	}
+	if cda, ok := modern.Careers["chief_defense_architect"]; !ok || cda.Rung != 4 {
+		t.Fatalf("expected chief_defense_architect normalized to rung 4, got %+v", cda)
+	}
+	if dpd, ok := modern.Careers["defense_program_director"]; !ok || dpd.Rung != 4 {
+		t.Fatalf("expected defense_program_director normalized to rung 4, got %+v", dpd)
 	}
 }
 

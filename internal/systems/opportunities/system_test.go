@@ -248,4 +248,50 @@ func TestOpportunitiesCategorizedPoolsAndOutOfSchoolCatchUp(t *testing.T) {
 			t.Fatalf("expected tier %q to spawn, got %v", tier, tiers)
 		}
 	}
+
+	// 3. WithCatalog respects CareerHistory + EarnedDegrees on laid-off senior worker, and NotSeekingJob suppresses career offers!
+	sysCat := opportunities.New().WithCatalog(
+		[]modern.CareerDef{
+			{ID: "retail_associate", SectorID: "consumer", TrackID: "consumer", Branch: modern.BranchCore, Rung: 1, MinEducation: 15},
+			{ID: "senior_software_engineer", SectorID: "tech", TrackID: "tech", Branch: modern.BranchIC, Rung: 4, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"cs_ict"}, MajorGateMode: modern.MajorGateSoft, MinEducation: 58},
+			{ID: "staff_engineer", SectorID: "tech", TrackID: "tech", Branch: modern.BranchIC, Rung: 5, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"cs_ict"}, MajorGateMode: modern.MajorGateSoft, MinEducation: 66},
+		},
+		[]modern.FacultyDef{{ID: "cs_ict", FavoredTracks: []string{"tech", "defense"}}},
+	)
+	_ = kernel.SetComponent(adult, reg, modern.CompCareer, modern.CareerComponent{})
+	_ = kernel.SetComponent(adult, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		Degrees:       []string{modern.DegreeBachelors},
+		EarnedDegrees: []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA"}},
+		CareerHistory: []modern.TrackExperience{{TrackID: "tech", SectorID: "tech", TotalMonths: 48, PeakRung: 4, PeakBranch: modern.BranchIC, PeakRungTick: 120}},
+	})
+	sawSeniorTech := false
+	for q := 41; q <= 70; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		ws.Opportunities = nil
+		_ = sysCat.Tick(ctx)
+		for _, o := range ws.Opportunities {
+			if o.CareerDefID == "senior_software_engineer" || o.CareerDefID == "staff_engineer" {
+				sawSeniorTech = true
+			}
+		}
+	}
+	if !sawSeniorTech {
+		t.Fatal("expected WithCatalog opportunities to preserve senior tech offers via CareerHistory after layoff")
+	}
+
+	// Setting NotSeekingJob=true must suppress all OppCatCareer offers even under FocusScoutDeals.
+	pcOptOut, _, _ := kernel.GetComponent[modern.PersonComponent](adult, reg, modern.CompPerson)
+	pcOptOut.NotSeekingJob = true
+	_ = kernel.SetComponent(adult, reg, modern.CompPerson, pcOptOut)
+	for q := 71; q <= 95; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		ws.Opportunities = nil
+		_ = sysCat.Tick(ctx)
+		for _, o := range ws.Opportunities {
+			if o.Category == modern.OppCatCareer {
+				t.Fatalf("expected 0 OppCatCareer opportunities when NotSeekingJob=true, got %+v", o)
+			}
+		}
+	}
 }

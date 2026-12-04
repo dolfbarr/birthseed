@@ -1,6 +1,7 @@
 package career
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -174,7 +175,7 @@ func (s *System) tryAnnualPromotion(
 					chosen = mgmtDef
 					chosenSal = mgmtSal
 				}
-				s.applyDirectPromotion(ctx, pid, career, chosen, chosenSal)
+				s.applyDirectPromotion(ctx, pid, pc, career, chosen, chosenSal)
 				return true
 			}
 		}
@@ -203,7 +204,7 @@ func (s *System) tryAnnualPromotion(
 			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
 				newSal := s.computePromotedSalary(ctx, *career, nextDef.WageMult)
-				s.applyDirectPromotion(ctx, pid, career, nextDef, newSal)
+				s.applyDirectPromotion(ctx, pid, pc, career, nextDef, newSal)
 				return true
 			}
 			return false
@@ -227,6 +228,7 @@ func (s *System) tryAnnualPromotion(
 				career.BaseMonthlySalary = career.MonthlySalary
 				career.TenureMonths = 0
 				career.Performance = 55
+				pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ws.Clock.Tick, 0)
 				if pid == ws.ActiveActorID {
 					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 						"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+step.NextCareerID, nil)),
@@ -239,7 +241,7 @@ func (s *System) tryAnnualPromotion(
 	return false
 }
 
-func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.EntityID, career *modern.CareerComponent, nextDef modern.CareerDef, newSal kernel.Amount) {
+func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.EntityID, pc *modern.PersonComponent, career *modern.CareerComponent, nextDef modern.CareerDef, newSal kernel.Amount) {
 	career.CareerDefID = nextDef.ID
 	career.Rung = nextDef.Rung
 	career.Branch = nextDef.Branch
@@ -251,6 +253,7 @@ func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.Entity
 	career.BaseMonthlySalary = career.MonthlySalary
 	career.TenureMonths = 0
 	career.Performance = 55
+	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ctx.State.Clock.Tick, 0)
 	if pid == ctx.State.ActiveActorID {
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 			"Role": kernel.RefParam(kernel.NewTextRef(nextDef.NameKey, nil)),
@@ -307,7 +310,7 @@ func (s *System) tickJobSearchAndInterviews(
 	}
 
 	// Stage 1: Monthly organic recruiter invite roll while JobSearchActive is enabled.
-	if !pc.JobSearchActive || ws.Clock.Tick < pc.JobSearchCooldownTick || len(s.careerIDs) == 0 {
+	if !pc.JobSearchActive || pc.NotSeekingJob || ws.Clock.Tick < pc.JobSearchCooldownTick || len(s.careerIDs) == 0 {
 		return
 	}
 	pc.JobSearchMonthsActive++
@@ -323,7 +326,7 @@ func (s *System) tickJobSearchAndInterviews(
 	activeTags := s.activeCredTags(ctx, ent, workISO3)
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
 
-	cand, ok := s.pickInterviewCandidate(ws, *pc, career, employed, curRung, edu, workISO3, activeTags, hasMeister)
+	cand, ok := s.pickInterviewCandidate(ws, ent.ID, *pc, career, employed, curRung, edu, workISO3, activeTags, hasMeister)
 	if !ok {
 		return
 	}
@@ -338,11 +341,12 @@ func (s *System) tickJobSearchAndInterviews(
 		unemp = tCtryEnt.BaseStats["modern:stat:unemployment"]
 	}
 	mm := modern.EvaluateCareerMajorMatch(cand, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister)
+	expMatch := modern.EvaluateCareerExperienceMatch(cand, pc.CareerHistory, career, pc.EarnedDegrees, pc.Degrees, activeTags, tCC.ISO3, hasMeister, ws.Clock.Tick)
 	hasNetwork := s.hasStrongCityContact(ctx, ent.ID, targetCityID)
 	luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits)
 	pInvite := modern.JobSearchInviteChance(
 		employed, ws.Focus, unemp, edu, cand.MinEducation,
-		mm.InviteDelta, mm.SpecBonusDelta, rep, hasNetwork, remTier,
+		mm.InviteDelta, mm.SpecBonusDelta, expMatch.InviteDelta, rep, hasNetwork, remTier,
 		pc.ChronicBurnout, pc.JobSearchMonthsActive, luckBias,
 	)
 
@@ -369,6 +373,7 @@ func (s *System) tickJobSearchAndInterviews(
 
 func (s *System) pickInterviewCandidate(
 	ws *kernel.WorldState,
+	actorID kernel.EntityID,
 	pc modern.PersonComponent,
 	career modern.CareerComponent,
 	employed bool,
@@ -379,17 +384,15 @@ func (s *System) pickInterviewCandidate(
 	hasMeister bool,
 ) (modern.CareerDef, bool) {
 	lame := modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
-	maxRung := curRung + 1
-	if curRung <= 0 {
-		maxRung = 2
-	}
-	if maxRung > 7 {
-		maxRung = 7
-	}
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, career, ws.Clock.Tick)
 	var strict []modern.CareerDef
 	var broad []modern.CareerDef
 	for _, id := range s.careerIDs {
 		c := s.careers[id]
+		maxRung := modern.EffectiveMaxRungForRole(
+			c, effHist, career, pc.EarnedDegrees, pc.Degrees,
+			activeTags, workISO3, hasMeister, ws.Clock.Tick,
+		)
 		if c.Rung > maxRung {
 			continue
 		}
@@ -428,19 +431,62 @@ func (s *System) pickInterviewCandidate(
 	if len(pool) == 0 {
 		return modern.CareerDef{}, false
 	}
-	// Prefer highest matching rung / exact faculty match deterministically.
-	rng := kernel.SplitRNG(ws.Seed, "job_search_pick", ws.ActiveActorID, ws.Clock.Tick)
-	var preferred []modern.CareerDef
+
+	type scoredCandidate struct {
+		def   modern.CareerDef
+		score float64
+	}
+	scored := make([]scoredCandidate, 0, len(pool))
 	for _, c := range pool {
-		mm := modern.EvaluateCareerMajorMatch(c, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
-		if mm.ExactMajor || c.Rung >= curRung {
-			preferred = append(preferred, c)
+		sc := modern.ScoreCareerRelevance(
+			c, s.facultyList, edu, pc.EarnedDegrees, pc.Degrees,
+			activeTags, workISO3, hasMeister, effHist, career, ws.Clock.Tick,
+		)
+		scored = append(scored, scoredCandidate{def: c, score: sc})
+	}
+	slices.SortFunc(scored, func(a, b scoredCandidate) int {
+		if n := cmp.Compare(b.score, a.score); n != 0 {
+			return n
+		}
+		if n := cmp.Compare(b.def.Rung, a.def.Rung); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.def.ID, b.def.ID)
+	})
+
+	topScore := scored[0].score
+	top := make([]scoredCandidate, 0, min(len(scored), 5))
+	for _, sc := range scored {
+		if len(top) >= 5 {
+			break
+		}
+		if len(top) > 0 && sc.score < topScore-25.0 {
+			break
+		}
+		top = append(top, sc)
+	}
+	if len(top) == 1 {
+		return top[0].def, true
+	}
+
+	minTopScore := top[len(top)-1].score
+	totalW := 0.0
+	weights := make([]float64, len(top))
+	for i, sc := range top {
+		w := math.Max(1.0, sc.score-minTopScore+10.0)
+		weights[i] = w
+		totalW += w
+	}
+	rng := kernel.SplitRNG(ws.Seed, "job_search_pick", actorID, ws.Clock.Tick)
+	roll := rng.Float64() * totalW
+	acc := 0.0
+	for i, w := range weights {
+		acc += w
+		if roll < acc {
+			return top[i].def, true
 		}
 	}
-	if len(preferred) > 0 {
-		return preferred[rng.IntN(len(preferred))], true
-	}
-	return pool[rng.IntN(len(pool))], true
+	return top[len(top)-1].def, true
 }
 
 func (s *System) findHiringFirmForRole(

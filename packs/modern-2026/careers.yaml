@@ -202,7 +202,7 @@ careers:
     next_ic_career_id: "senior_quant_analyst"
     next_mgmt_career_id: "finance_manager"
     required_degree: "bachelors"
-    required_majors: ["economics_finance", "natural_sciences"]
+    required_majors: ["economics_finance", "natural_sciences", "law_jurisprudence"]
     major_gate_mode: "soft"
     name_key: "modern.career.financial_associate"
     min_education: 52
@@ -422,7 +422,7 @@ careers:
     remote_tier: "domestic"
     layoff_risk: 0.01
 
-  # --- D. Law & Jurisprudence (7 roles, Hard Gate + Bar License) ---
+  # --- D. Law & Jurisprudence (8 roles, Hard Gate + Bar License) ---
   - id: "paralegal_specialist"
     sector_id: "legal"
     track_id: "law"
@@ -438,6 +438,22 @@ careers:
     wage_mult: 0.92
     bandwidth_cost: 44
     remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "compliance_legal_analyst"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "core"
+    grade_key: "junior"
+    rung: 2
+    next_career_id: "legal_associate"
+    required_degree: "bachelors"
+    required_majors: ["law_jurisprudence", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.compliance_legal_analyst"
+    min_education: 44
+    wage_mult: 1.24
+    bandwidth_cost: 46
+    remote_tier: "domestic"
     layoff_risk: 0.03
   - id: "junior_legal_associate"
     sector_id: "legal"
@@ -843,7 +859,23 @@ careers:
     remote_tier: "domestic"
     layoff_risk: 0.03
 
-  # --- I. Defense Ladder (3 roles) ---
+  # --- I. Defense Ladder (4 roles) ---
+  - id: "junior_defense_analyst"
+    sector_id: "defense"
+    track_id: "defense"
+    branch: "core"
+    grade_key: "junior"
+    rung: 2
+    next_career_id: "defense_engineer"
+    required_degree: "bachelors"
+    required_majors: ["elec_energy_eng", "cs_ict", "natural_sciences"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.junior_defense_analyst"
+    min_education: 46
+    wage_mult: 1.28
+    bandwidth_cost: 46
+    remote_tier: "domestic"
+    layoff_risk: 0.02
   - id: "defense_engineer"
     sector_id: "defense"
     track_id: "defense"
@@ -866,7 +898,7 @@ careers:
     track_id: "defense"
     branch: "ic"
     grade_key: "principal"
-    rung: 5
+    rung: 4
     required_degree: "masters"
     required_majors: ["elec_energy_eng", "cs_ict", "natural_sciences"]
     major_gate_mode: "soft"
@@ -881,7 +913,7 @@ careers:
     track_id: "defense"
     branch: "management"
     grade_key: "director"
-    rung: 5
+    rung: 4
     required_degree: "masters"
     required_majors: ["elec_energy_eng", "economics_finance"]
     major_gate_mode: "soft"

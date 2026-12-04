@@ -59,7 +59,11 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.released_prison", nil), nil)
 				}
 			} else {
-				// Suspend active employment while in custody; passive contracts & holdings keep ticking safely.
+				// Suspend active employment while in custody (preserving prior CareerHistory); passive contracts & holdings keep ticking safely.
+				if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, modern.CareerComponent{})
+				}
 				if edges := ws.Graph.Outgoing(ent.ID, kernel.RelEmployedBy); len(edges) > 0 {
 					for _, e := range edges {
 						ws.Graph.Remove(e.ID)

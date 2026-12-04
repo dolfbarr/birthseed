@@ -99,6 +99,12 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 
 	case strings.Contains(lower, "while incarcerated"):
 		return pick("This action is unavailable while incarcerated.", "Действие недоступно во время заключения.")
+	case strings.Contains(lower, "not currently employed"):
+		return pick("You are not currently employed.", "Вы сейчас не трудоустроены.")
+	case strings.Contains(lower, "pending layoff notice"):
+		return pick("Resolve your pending layoff notice first.", "Сначала обработайте уведомление о сокращении.")
+	case strings.Contains(lower, "primary residence must be in current residence city"):
+		return pick("Primary residence must be located in your current city.", "Основное жильё должно находиться в вашем текущем городе.")
 	case strings.Contains(lower, "available from age 18") || strings.Contains(lower, "requires age 18+") || strings.Contains(lower, "require age 18+"):
 		return pick("Available from age 18.", "Доступно с 18 лет.")
 	case strings.Contains(lower, "age 17+"):

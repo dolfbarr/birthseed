@@ -1605,3 +1605,66 @@ strings:
     text: "[Tab] Режим · [↑/↓/G] Регион · [R] Сид · [V] Иконки · [L] RU/EN · [Enter] Старт"
   ui.launch.hint_sandbox:
     text: "[Ввод] Поиск · [↑/↓] Выбор · [Esc] Сброс · [Tab] Режим · [Enter] Старт"
+  # --- v0.8.2 Резюме, подбор вакансий по опыту/диплому и добровольное увольнение ---
+  modern.career.compliance_legal_analyst:
+    text: "Аналитик по комплаенсу и праву"
+  modern.career.junior_defense_analyst:
+    text: "Младший аналитик оборонных систем"
+  modern.career_track.auto:
+    text: "Авто"
+  modern.career_track.tech:
+    text: "Технологии"
+  modern.career_track.finance:
+    text: "Финансы"
+  modern.career_track.medicine:
+    text: "Медицина"
+  modern.career_track.law:
+    text: "Право"
+  modern.career_track.science:
+    text: "Наука"
+  modern.career_track.energy:
+    text: "Энергетика"
+  modern.career_track.consumer:
+    text: "Торговля"
+  modern.career_track.real_estate:
+    text: "Недвиж."
+  modern.career_track.defense:
+    text: "Оборона"
+  modern.odds.experience:
+    text: "Опыт работы"
+  modern.odds.recent_grad:
+    text: "Свежий диплом"
+  modern.match.track:
+    text: "Опыт"
+  modern.match.degree:
+    text: "Диплом"
+  modern.match.pivot:
+    text: "Смена"
+  modern.match.licensed:
+    text: "Лицензия"
+  modern.chron.resigned_job:
+    text: "Добровольное увольнение с позиции {{.Role}} (опыт сохранён в резюме, без пособия)."
+  modern.cmd.resign_job.label:
+    text: "Занятость"
+  modern.cmd.resign_job.after:
+    text: "Без работы (опыт сохранён)"
+  modern.cmd.resign_job.delta:
+    text: "Уволиться (без пособия)"
+  modern.job_filter.hint_license:
+    text: "Совет: получите «{{.License}}» в Магазине для старших ролей ({{.Track}})."
+  modern.job_filter.hint_degree:
+    text: "Совет: получите диплом ({{.Degree}}, {{.Track}}), чтобы открыть больше вакансий."
+  modern.job_filter.hint_experience:
+    text: "Совет: наберите 1+ г. опыта или повысьте Образование для старших ролей ({{.Track}})."
+  modern.job_filter.hint_fallback:
+    text: "В сфере «{{.Track}}» пока нет открытых ролей — показаны лучшие варианты."
+  modern.career.business_owner:
+    forms:
+      one: "Предприниматель ({{.Count}} бизнес)"
+      few: "Предприниматель ({{.Count}} бизнеса)"
+      many: "Предприниматель ({{.Count}} бизнесов)"
+      other: "Предприниматель ({{.Count}} бизнесов)"
+  modern.career.not_seeking:
+    text: "Не ищет работу"
+  modern.chron.job_search_opt_out:
+    text: "Установлен статус «Не ищу работу по найму» (офферы от рекрутеров отключены)."
