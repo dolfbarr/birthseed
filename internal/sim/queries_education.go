@@ -48,6 +48,7 @@ type DegreeOptionRow struct {
 // scholarship grants, and student loan eligibility for the interactive TUI Education Enrollment modal.
 type EducationCatalogView struct {
 	CountryISO3           string
+	Currency              kernel.ResourceID
 	CurrencySymbol        string
 	CreditScore           float64
 	CanUseLoan            bool
@@ -114,7 +115,7 @@ func (e *Engine) FormatEarnedDegreeLabel(lang string, deg modern.EarnedDegree, h
 
 // QueryEducationCatalog builds the country-localized higher-education picker catalog for the active actor.
 func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
-	v := EducationCatalogView{CountryISO3: "USA", CurrencySymbol: "$"}
+	v := EducationCatalogView{CountryISO3: "USA", Currency: kernel.ReserveCurrency, CurrencySymbol: "$"}
 	ws := e.State
 	if ws == nil || ws.ActiveActorID == 0 || e.Bundle == nil {
 		return v
@@ -144,6 +145,7 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		cc = modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, NeutralRate: 0.03}
 	}
 	v.CountryISO3 = cc.ISO3
+	v.Currency = cc.Currency
 	v.CurrencySymbol = e.currencySymbol(cc.Currency)
 
 	fx := ws.Ledger.FXRates[cc.Currency]
@@ -235,16 +237,17 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		pmt := modern.ComputeMonthlyLoanPayment(tuition, loanRate, 120)
 		tTxt := e.FormatDisplayMoney(tuition, cc.Currency)
 		if tuition == 0 {
+			zeroTxt := e.FormatDisplayMoney(0, cc.Currency)
 			if v.HasScholarshipVoucher {
 				if ru {
-					tTxt = "Грант -100% (0)"
+					tTxt = "Грант -100% (" + zeroTxt + ")"
 				} else {
-					tTxt = "Grant -100% ($0)"
+					tTxt = "Grant -100% (" + zeroTxt + ")"
 				}
 			} else if ru {
-				tTxt = "Грант (0)"
+				tTxt = "Грант (" + zeroTxt + ")"
 			} else {
-				tTxt = "Scholarship ($0)"
+				tTxt = "Scholarship (" + zeroTxt + ")"
 			}
 		}
 		v.Degrees = append(v.Degrees, DegreeOptionRow{

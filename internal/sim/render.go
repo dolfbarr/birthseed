@@ -46,11 +46,7 @@ func (e *Engine) renderTextRefDepth(lang string, ref kernel.TextRef, depth int) 
 				params[k] = fmt.Sprintf("%.2f", pv.Float)
 			case kernel.ParamMoney:
 				if pv.Money != nil {
-					sym := "$"
-					if def, ok := e.Bundle.ResourceDef(pv.Money.Resource); ok && def.Symbol != "" {
-						sym = def.Symbol
-					}
-					params[k] = kernel.FormatMoney(pv.Money.Amount, sym)
+					params[k] = e.FormatDisplayMoney(pv.Money.Amount, pv.Money.Resource)
 				}
 			case kernel.ParamTextRef:
 				if pv.Ref != nil {

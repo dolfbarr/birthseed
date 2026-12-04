@@ -510,6 +510,18 @@ func CountryProtectionTier(iso3 string) string {
 	}
 }
 
+// BankruptcyBenefitPct returns the statutory monthly wage replacement percentage during employer bankruptcy.
+func BankruptcyBenefitPct(iso3 string) int64 {
+	switch CountryProtectionTier(iso3) {
+	case ProtectionHigh:
+		return 60
+	case ProtectionModerate:
+		return 45
+	default:
+		return 35
+	}
+}
+
 // ComputeLayoffPackage returns (months, monthlyAmount) of Garden Leave / Severance or unemployment benefit.
 func ComputeLayoffPackage(iso3 string, tenureMonths int, monthlySalary kernel.Amount, isBankruptcy bool) (int, kernel.Amount) {
 	if monthlySalary <= 0 {
@@ -517,13 +529,7 @@ func ComputeLayoffPackage(iso3 string, tenureMonths int, monthlySalary kernel.Am
 	}
 	tier := CountryProtectionTier(iso3)
 	if isBankruptcy {
-		var pct int64 = 35
-		switch tier {
-		case ProtectionHigh:
-			pct = 60
-		case ProtectionModerate:
-			pct = 45
-		}
+		pct := BankruptcyBenefitPct(iso3)
 		amt, err := kernel.MulDiv(monthlySalary, pct, 100)
 		if err != nil || amt < 1 {
 			amt = 1

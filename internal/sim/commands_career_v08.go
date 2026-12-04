@@ -371,6 +371,7 @@ func (e *Engine) hireActorIntoCareer(
 	pc.SeveranceMonthsLeft = 0
 	pc.SeveranceMonthlyAmt = 0
 	pc.SeverancePayerID = 0
+	pc.SeveranceEmployerCountryID = 0
 	pc.SeveranceCurrency = ""
 	pc.JobSearchActive = false
 	pc.NotSeekingJob = false
@@ -515,13 +516,12 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	if gradeKey == "" {
 		gradeKey = "middle"
 	}
-	salStr := e.FormatDisplayMoney(iv.EstSalary, iv.Currency)
 	params := map[string]kernel.ParamValue{
 		"Role":   kernel.RefParam(kernel.NewTextRef(cdef.NameKey, nil)),
 		"Badge":  kernel.RefParam(kernel.NewTextRef("modern.grade."+gradeKey, nil)),
 		"City":   kernel.EntityParam(iv.TargetCityID),
 		"Remote": kernel.RefParam(kernel.NewTextRef("modern.remote."+iv.RemoteTier, nil)),
-		"Salary": kernel.StrParam(salStr),
+		"Salary": kernel.MoneyValParam(iv.EstSalary, iv.Currency),
 	}
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{
 		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletJobInterviewOffer, actor.ID, ws.Clock.Tick),
@@ -722,6 +722,7 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 		pc.SeveranceMonthlyAmt = lay.SeveranceMonthly
 		pc.SeveranceCurrency = lay.Currency
 		pc.SeverancePayerID = lay.PayerID
+		pc.SeveranceEmployerCountryID = lay.EmployerCountryID
 	}
 
 	switch choiceID {
@@ -729,18 +730,11 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 		terminateEmployment()
 		total, err := kernel.MulDiv(lay.SeveranceMonthly, int64(lay.SeveranceMonths)*85, 100)
 		if err == nil && total > 0 && lay.Currency != "" {
-			payerID := lay.PayerID
-			allowOD := false
-			if payerID == 0 || ws.Ledger.Balance(payerID, lay.Currency) < total {
-				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-					if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok && cc.HouseholdPoolID != 0 {
-						payerID = cc.HouseholdPoolID
-						allowOD = true
-					}
-				}
-			}
+			payerID, allowOD := modern.ResolveSeverancePayer(ws, e.Components, lay.PayerID, lay.EmployerCountryID, pc, lay.Currency, total)
 			if payerID != 0 {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, payerID, actor.ID, lay.Currency, total, "career:severance_lump", allowOD)
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, actor.ID, lay.Currency, total, "career:severance_lump", allowOD); err == nil {
+					_ = modern.WithholdIncomeTax(ws, e.Components, actor.ID, pc, lay.Currency, total)
+				}
 			}
 		}
 		pc.JobSearchActive = true

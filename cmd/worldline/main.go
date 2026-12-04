@@ -20,6 +20,8 @@ import (
 
 type tuiLauncher func(m *tui.Model) error
 
+var defaultTUILauncher tuiLauncher = runBubbleTea
+
 func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	fs := flag.NewFlagSet("worldline", flag.ContinueOnError)
 	fs.SetOutput(out)
@@ -186,7 +188,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		LogFileMode:        cfg.LogFileMode,
 	})
 	if launcher == nil {
-		launcher = runBubbleTea
+		launcher = defaultTUILauncher
 	}
 	if err := launcher(model); err != nil {
 		_, _ = fmt.Fprintf(out, "tui error: %v\n", err)
@@ -262,5 +264,5 @@ func randomLaunchSeed() uint64 {
 }
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, runBubbleTea))
+	os.Exit(run(os.Args[1:], os.Stdout, nil))
 }

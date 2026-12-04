@@ -723,9 +723,12 @@ func BuildJobSearchBoardCatalog(in JobSearchBoardInput) []string {
 		})
 	}
 
-	// Explicit Track Filter (Locked Option A): strictly return matching unlocked roles (<= 6),
-	// falling back to unfiltered eligible pool ONLY when zero roles match.
-	if in.TargetTrack != "" && len(matching) > 0 {
+	// Explicit Track Filter: strictly return matching unlocked roles (<= 6),
+	// never silently falling back to unrelated tracks when a specific track is selected.
+	if in.TargetTrack != "" {
+		if len(matching) == 0 {
+			return []string{}
+		}
 		sortDesc(matching)
 		limit := min(len(matching), 6)
 		out := make([]string, 0, limit)

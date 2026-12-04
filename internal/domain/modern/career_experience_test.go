@@ -337,7 +337,7 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 	// PickCareerForOpportunity respects CareerHistory & EarnedDegrees.
 	picked := modern.PickCareerForOpportunity(careers, faculties, 72, csBA, []string{modern.DegreeBachelors}, nil, nil, "USA", false,
 		[]modern.TrackExperience{{TrackID: "tech", TotalMonths: 48, PeakRung: 4, PeakBranch: modern.BranchIC, PeakRungTick: 50}},
-		modern.CareerComponent{}, 52, modern.OppTierStretch, 0)
+		modern.CareerComponent{}, 52, modern.OppTierStretch, 0, "", "")
 	if picked != "staff_engineer" && picked != "senior_software_engineer" && picked != "engineering_manager" {
 		t.Fatalf("expected senior/staff tech stretch opportunity for laid-off R4 tech engineer, got %q", picked)
 	}
@@ -345,7 +345,7 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 	// Headhunter stretch pitch for employed R4 tech engineer must NOT downgrade to lower rungs.
 	headhunterPicked := modern.PickCareerForOpportunity(careers, faculties, 78, csBA, []string{modern.DegreeBachelors}, nil, nil, "USA", false,
 		[]modern.TrackExperience{{TrackID: "tech", TotalMonths: 48, PeakRung: 4, PeakBranch: modern.BranchIC, PeakRungTick: 50}},
-		modern.CareerComponent{EmployerID: 99, CareerDefID: "senior_software_engineer", TrackID: "tech", Rung: 4}, 52, modern.OppTierStretch, 0)
+		modern.CareerComponent{EmployerID: 99, CareerDefID: "senior_software_engineer", TrackID: "tech", Rung: 4}, 52, modern.OppTierStretch, 0, "", "")
 	if pickedDef := careerByID[headhunterPicked]; pickedDef.Rung < 5 {
 		t.Fatalf("expected R5+ stretch headhunter role for active R4 engineer, got %q (rung %d)", headhunterPicked, pickedDef.Rung)
 	}
@@ -378,5 +378,122 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 	withPubScore := modern.ScoreCareerRelevance(sciRole, faculties, 72, nil, nil, nil, "USA", false, nil, modern.CareerComponent{}, 20, 2)
 	if withPubScore <= noPubScore {
 		t.Fatalf("expected publication synergy to boost ScoreCareerRelevance: noPub=%v withPub=%v", noPubScore, withPubScore)
+	}
+}
+
+func TestV0101EducationAndCareerEntryHotfix(t *testing.T) {
+	t.Parallel()
+
+	eduCareers := []modern.CareerDef{
+		{ID: "retail_associate", SectorID: "consumer", TrackID: "consumer", Branch: modern.BranchCore, GradeKey: "entry", Rung: 1, MinEducation: 15, WageMult: 0.72, BandwidthCost: 42, RemoteTier: modern.RemoteOnsite},
+		{ID: "junior_educator", SectorID: "consumer", TrackID: "education", Branch: modern.BranchCore, GradeKey: "entry", Rung: 1, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"education_pedagogy", "humanities_languages", "natural_sciences"}, MajorGateMode: modern.MajorGateSoft, MinEducation: 36, WageMult: 0.90, BandwidthCost: 42, RemoteTier: modern.RemoteOnsite},
+		{ID: "school_teacher", SectorID: "consumer", TrackID: "education", Branch: modern.BranchCore, GradeKey: "middle", Rung: 2, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"education_pedagogy"}, MajorGateMode: modern.MajorGateHard, RequiredCredTag: "teaching_licensed", MinEducation: 46, WageMult: 1.18, BandwidthCost: 44, RemoteTier: modern.RemoteOnsite},
+		{ID: "senior_educator", SectorID: "consumer", TrackID: "education", Branch: modern.BranchIC, GradeKey: "senior", Rung: 3, RequiredDegree: modern.DegreeBachelors, RequiredMajors: []string{"education_pedagogy"}, MajorGateMode: modern.MajorGateHard, RequiredCredTag: "teaching_licensed", MinEducation: 56, WageMult: 1.48, BandwidthCost: 45, RemoteTier: modern.RemoteDomestic},
+		{ID: "university_lecturer", SectorID: "consumer", TrackID: "education", Branch: modern.BranchIC, GradeKey: "senior", Rung: 3, RequiredDegree: modern.DegreeMasters, RequiredMajors: []string{"education_pedagogy", "humanities_languages", "natural_sciences"}, MajorGateMode: modern.MajorGateSoft, MinEducation: 60, WageMult: 1.56, BandwidthCost: 46, RemoteTier: modern.RemoteDomestic},
+		{ID: "school_principal", SectorID: "consumer", TrackID: "education", Branch: modern.BranchManagement, GradeKey: "director", Rung: 4, RequiredDegree: modern.DegreeMasters, RequiredMajors: []string{"education_pedagogy", "business_management"}, MajorGateMode: modern.MajorGateHard, RequiredCredTag: "teaching_licensed", MinEducation: 66, WageMult: 1.88, BandwidthCost: 50, RemoteTier: modern.RemoteOnsite},
+		{ID: "university_professor", SectorID: "consumer", TrackID: "education", Branch: modern.BranchIC, GradeKey: "principal", Rung: 4, RequiredDegree: modern.DegreePhD, RequiredMajors: []string{"education_pedagogy", "natural_sciences", "humanities_languages"}, MajorGateMode: modern.MajorGateSoft, MinEducation: 72, WageMult: 2.02, BandwidthCost: 48, RemoteTier: modern.RemoteDomestic},
+		{ID: "university_dean", SectorID: "consumer", TrackID: "education", Branch: modern.BranchManagement, GradeKey: "chief", Rung: 5, RequiredDegree: modern.DegreePhD, RequiredMajors: []string{"education_pedagogy", "natural_sciences", "humanities_languages"}, MajorGateMode: modern.MajorGateSoft, MinEducation: 78, WageMult: 2.38, BandwidthCost: 52, RemoteTier: modern.RemoteDomestic},
+	}
+	byID := make(map[string]modern.CareerDef, len(eduCareers))
+	for _, c := range eduCareers {
+		byID[c.ID] = c
+	}
+	faculties := []modern.FacultyDef{
+		{ID: "education_pedagogy", FavoredTracks: []string{"education"}},
+	}
+
+	phdEarned := []modern.EarnedDegree{
+		{Tier: modern.DegreeBachelors, MajorID: "education_pedagogy", CountryISO3: "USA", GradTick: 24},
+		{Tier: modern.DegreeMasters, MajorID: "education_pedagogy", CountryISO3: "USA", GradTick: 48},
+		{Tier: modern.DegreePhD, MajorID: "education_pedagogy", CountryISO3: "USA", GradTick: 84},
+	}
+	phdLegacy := []string{modern.DegreeBachelors, modern.DegreeMasters, modern.DegreePhD}
+	eduHistR1 := []modern.TrackExperience{{TrackID: "education", TotalMonths: 6, PeakRung: 1, PeakBranch: modern.BranchCore, PeakRungTick: 90}}
+
+	// 1. PhD in education directly unlocks R3 university_lecturer and R4 university_professor with 0 experience,
+	// while R5 university_dean unlocks once any education track experience is recorded.
+	if got := modern.EffectiveMaxRungForRole(byID["university_lecturer"], nil, modern.CareerComponent{}, phdEarned, phdLegacy, nil, "USA", false, 90); got < 3 {
+		t.Fatalf("expected PhD in pedagogy to unlock R3 university_lecturer, got maxRung=%d", got)
+	}
+	if got := modern.EffectiveMaxRungForRole(byID["university_professor"], nil, modern.CareerComponent{}, phdEarned, phdLegacy, nil, "USA", false, 90); got < 4 {
+		t.Fatalf("expected PhD in pedagogy to unlock R4 university_professor, got maxRung=%d", got)
+	}
+	if got := modern.EffectiveMaxRungForRole(byID["university_dean"], nil, modern.CareerComponent{}, phdEarned, phdLegacy, nil, "USA", false, 90); got >= 5 {
+		t.Fatalf("expected R5 university_dean locked without track/adjacent experience, got maxRung=%d", got)
+	}
+	if got := modern.EffectiveMaxRungForRole(byID["university_dean"], eduHistR1, modern.CareerComponent{}, phdEarned, phdLegacy, nil, "USA", false, 90); got < 5 {
+		t.Fatalf("expected PhD + R1 education experience to unlock R5 university_dean, got maxRung=%d", got)
+	}
+
+	// 2. Active teaching_licensed grants R3 senior_educator with Bachelor's and R4 school_principal with Master's + track entry.
+	baEarned := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "education_pedagogy", CountryISO3: "USA", GradTick: 24}}
+	baLegacy := []string{modern.DegreeBachelors}
+	if got := modern.EffectiveMaxRungForRole(byID["senior_educator"], nil, modern.CareerComponent{}, baEarned, baLegacy, []string{"teaching_licensed"}, "USA", false, 40); got < 3 {
+		t.Fatalf("expected licensed Bachelor in pedagogy to unlock R3 senior_educator, got %d", got)
+	}
+	if got := modern.EffectiveMaxRungForRole(byID["school_principal"], nil, modern.CareerComponent{}, baEarned, baLegacy, []string{"teaching_licensed"}, "USA", false, 40); got >= 4 {
+		t.Fatalf("expected R4 school_principal locked without Master's / >=24m experience, got %d", got)
+	}
+	maEarned := append(slices.Clone(baEarned), modern.EarnedDegree{Tier: modern.DegreeMasters, MajorID: "education_pedagogy", CountryISO3: "USA", GradTick: 48})
+	maLegacy := []string{modern.DegreeBachelors, modern.DegreeMasters}
+	if got := modern.EffectiveMaxRungForRole(byID["school_principal"], eduHistR1, modern.CareerComponent{}, maEarned, maLegacy, []string{"teaching_licensed"}, "USA", false, 90); got < 4 {
+		t.Fatalf("expected licensed Master's + R1 exp to unlock R4 school_principal, got %d", got)
+	}
+
+	// 3. BuildJobSearchBoardCatalog returns strictly matching track roles and empty slice when filtered track has 0 unlocked roles.
+	emptyBoard := modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+		Careers:     eduCareers,
+		Faculties:   faculties,
+		Edu:         95,
+		Earned:      phdEarned,
+		Legacy:      phdLegacy,
+		WorkISO3:    "USA",
+		CurrentTick: 90,
+		TargetTrack: "finance",
+	})
+	if len(emptyBoard) != 0 {
+		t.Fatalf("expected empty job search board for strict unmatched track 'finance', got %v", emptyBoard)
+	}
+
+	eduBoard := modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+		Careers:     eduCareers,
+		Faculties:   faculties,
+		Edu:         95,
+		Earned:      phdEarned,
+		Legacy:      phdLegacy,
+		WorkISO3:    "USA",
+		CurrentTick: 90,
+		TargetTrack: "education",
+	})
+	if len(eduBoard) == 0 {
+		t.Fatal("expected unlocked education roles on board for PhD holder")
+	}
+	for _, id := range eduBoard {
+		if byID[id].TrackID != "education" {
+			t.Fatalf("off-track role %q leaked into strict education board: %v", id, eduBoard)
+		}
+	}
+	if !slices.Contains(eduBoard, "university_lecturer") || !slices.Contains(eduBoard, "university_professor") {
+		t.Fatalf("expected university_lecturer & university_professor on strict education board, got %v", eduBoard)
+	}
+
+	// 4. PickCareerForOpportunity respects targetTrack strictly and returns "" when filtered track has no unlocked match.
+	if none := modern.PickCareerForOpportunity(eduCareers, faculties, 95, phdEarned, phdLegacy, nil, nil, "USA", false, nil, modern.CareerComponent{}, 90, modern.OppTierLikely, 0, "finance", ""); none != "" {
+		t.Fatalf("expected empty opportunity ID for strict unmatched track 'finance', got %q", none)
+	}
+	oppEdu := modern.PickCareerForOpportunity(eduCareers, faculties, 95, phdEarned, phdLegacy, nil, nil, "USA", false, nil, modern.CareerComponent{}, 90, modern.OppTierLikely, 0, "education", "")
+	if oppEdu == "" || byID[oppEdu].TrackID != "education" {
+		t.Fatalf("expected strict education opportunity, got %q", oppEdu)
+	}
+
+	// 5. BankruptcyBenefitPct covers high/moderate/at-will protection tiers cleanly.
+	if got := modern.BankruptcyBenefitPct("DEU"); got != 60 {
+		t.Fatalf("expected DEU bankruptcy pct 60, got %d", got)
+	}
+	if got := modern.BankruptcyBenefitPct("SGP"); got != 45 {
+		t.Fatalf("expected SGP bankruptcy pct 45, got %d", got)
+	}
+	if got := modern.BankruptcyBenefitPct("USA"); got != 35 {
+		t.Fatalf("expected USA bankruptcy pct 35, got %d", got)
 	}
 }

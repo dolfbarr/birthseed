@@ -1002,7 +1002,7 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 	if err := json.Unmarshal(payload, &p); err != nil || p.GlobalCityID == "" {
 		return ActionPlan{}, fmt.Errorf("%w: invalid global_city_id", ErrInvalidCommand)
 	}
-	actor, _, city, cc, err := h.eng.activeActorContext(state)
+	actor, _, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -1025,15 +1025,65 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 		return ActionPlan{}, fmt.Errorf("%w: unknown global city %q", ErrInvalidCommand, p.GlobalCityID)
 	}
 
-	moveCost := city.MedianFormalWage
-	if moveCost < 50_000 {
-		moveCost = 50_000
+	var targetCountry *modern.SimLODCountry
+	for i := range comp.Countries {
+		if comp.Countries[i].ISO3 == targetCity.CountryISO3 {
+			targetCountry = &comp.Countries[i]
+			break
+		}
 	}
-	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, moveCost) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for international relocation", ErrInvalidCommand)
+	tCcy := cc.Currency
+	cpi := 1.0
+	targetFX := 0.0
+	if targetCountry != nil {
+		if c := strings.ToLower(strings.TrimSpace(targetCountry.CurrencyCode)); c != "" {
+			tCcy = kernel.ResourceID(c)
+		}
+		if targetCountry.CPIIndex > cpi {
+			cpi = targetCountry.CPIIndex
+		}
+		targetFX = targetCountry.FXRate
+		if targetFX <= 0 {
+			targetFX = targetCountry.BaseFX
+		}
+		if targetCountry.Promoted && targetCountry.EntityID != 0 {
+			if cEnt := state.Entities.Get(targetCountry.EntityID); cEnt != nil {
+				if liveCC, okLive, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okLive {
+					if liveCC.Currency != "" {
+						tCcy = liveCC.Currency
+					}
+					if liveCC.CPIIndex > 0 {
+						cpi = liveCC.CPIIndex
+					}
+				}
+			}
+		}
+	}
+	redenom := state.RedenomFactor[tCcy]
+	if redenom <= 0 {
+		redenom = 1.0
+	}
+	scale := cpi / redenom
+	if scale < 0.001 {
+		scale = 1.0
+	}
+	baseWage := targetCity.MedianFormalWage
+	if baseWage <= 0 {
+		baseWage = 50_000
+	}
+	moveCost, err := kernel.MulDiv(baseWage, int64(math.Round(0.50*scale*1000)), 1000)
+	if err != nil || moveCost < 100 {
+		moveCost = 100
+	}
+	if !canAffordWithAutoFX(state, actor.ID, tCcy, cc.Currency, moveCost, targetFX) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: moveCost,
+			RequiredCcy:   tCcy,
+			Detail:        "insufficient funds for international relocation",
+		}
 	}
 
-	sym := h.eng.currencySymbol(cc.Currency)
 	tierAfter := "Active SFC"
 	if targetCity.Promoted {
 		tierAfter = "Already Active"
@@ -1045,7 +1095,7 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 				Label:  kernel.NewTextRef("modern.delta.simlod", nil),
 				Before: targetCity.CountryISO3,
 				After:  targetCity.NameEN + " (" + tierAfter + ")",
-				Delta:  "-" + FormatCompactMoney(moveCost, sym),
+				Delta:  "-" + h.eng.FormatDisplayMoney(moveCost, tCcy),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0},
@@ -1055,7 +1105,7 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 			NeedsPromote:  !targetCity.Promoted,
 			ActorID:       actor.ID,
 			MoveCostLocal: moveCost,
-			Currency:      cc.Currency,
+			Currency:      tCcy,
 		},
 	}, nil
 }

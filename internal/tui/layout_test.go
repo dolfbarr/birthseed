@@ -1,6 +1,7 @@
 package tui_test
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -2524,5 +2525,153 @@ func TestV0101NonWorkingStatusesLicenseAndBlockedChoices(t *testing.T) {
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if !m.ShowInterrupt || len(eng.State.PendingInterrupts) != 1 || m.StatusMsg == "" {
 		t.Fatalf("expected Enter on congenital-blocked choice to stay in interrupt modal with StatusMsg, show=%v pend=%d msg=%q", m.ShowInterrupt, len(eng.State.PendingInterrupts), m.StatusMsg)
+	}
+}
+
+func TestV0101PlaytestHotfixTUI(t *testing.T) {
+	t.Parallel()
+
+	// 1. rerollLaunchSeed retains RunLog across engine replacement and logs [REROLL] + subsequent commands.
+	eng0, err := sim.NewModernEngine(101, kernel.CadenceMonthly)
+	if err != nil {
+		t.Fatalf("NewModernEngine: %v", err)
+	}
+	var logBuf bytes.Buffer
+	rl := sim.NewWriterRunLogger(&logBuf)
+	eng0.SetRunLogger(rl)
+	m := tui.NewModel(eng0, tui.Options{
+		Lang:              "en",
+		StartOnFork:       true,
+		RunLog:            rl,
+		Seed:              101,
+		ForceColorUnicode: true,
+		Width:             120,
+		Height:            36,
+	})
+	m.LaunchMode = modern.LaunchModeRandomBirth
+	_, _ = m.Update(keyRune('r'))
+	if m.Seed == 101 || m.Engine == eng0 {
+		t.Fatalf("expected [R] on launch screen to reroll seed and replace engine, seed=%d sameEngine=%v", m.Seed, m.Engine == eng0)
+	}
+	if !strings.Contains(logBuf.String(), "[REROLL]") {
+		t.Fatalf("expected [REROLL] entry in RunLog, got:\n%s", logBuf.String())
+	}
+	rawFocus, _ := sim.MarshalPayload(sim.SetFocusPayload{Focus: kernel.FocusUpskill})
+	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetFocus, Payload: rawFocus}); err != nil {
+		t.Fatalf("CmdSetFocus on rerolled engine: %v", err)
+	}
+	if !strings.Contains(logBuf.String(), "[CMD]") || !strings.Contains(logBuf.String(), sim.CmdSetFocus) {
+		t.Fatalf("expected [CMD] logged by retained RunLog after reroll, got:\n%s", logBuf.String())
+	}
+
+	// 2. Berlin Education Modal formats zero cost in EUR (€0 / €0) rather than hardcoded USD ($0).
+	eng, err := sim.NewPlayableModernEngine(2027, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       24,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   5_000_000,
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine Berlin: %v", err)
+	}
+	m2 := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m2.ShowLaunchFork = false
+	m2.ActiveTab = tui.TabDesk
+	m2.OpenEducationModal()
+	eduFrame := m2.View()
+	assertFrameGeometry(t, "v0101_edu_berlin_eur", eduFrame, 120, 36)
+	if strings.Contains(ansi.Strip(eduFrame), "($0)") {
+		t.Fatalf("expected Berlin Education Modal not to hardcode ($0):\n%s", ansi.Strip(eduFrame))
+	}
+	_, _ = m2.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 3. [T] / Cyrillic 'е' / [K] refresh JobBoardDefIDs even when JobSearchActive == false and when cycling back to Auto.
+	pauseRaw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: false})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: pauseRaw}); err != nil {
+		t.Fatalf("pause job search: %v", err)
+	}
+	m2.OpenJobSearchModal()
+	_, _ = m2.Update(keyRune('t'))
+	chT := eng.QueryCharacter("en")
+	if chT.JobSearchTargetTrack == "" {
+		t.Fatal("expected [T] from Auto to pick a non-empty target track")
+	}
+	for _, row := range chT.Careers {
+		if row.TrackID != chT.JobSearchTargetTrack {
+			t.Fatalf("expected strict track %q on board after [T], found %q", chT.JobSearchTargetTrack, row.TrackID)
+		}
+	}
+	// Press 'k' to cycle branch and verify Actions Hub [H] preserves both track and branch across all 3 states.
+	_, _ = m2.Update(keyRune('k'))
+	chK := eng.QueryCharacter("en")
+	if chK.JobSearchTargetBranch == "" {
+		t.Fatal("expected [K] to select non-empty branch")
+	}
+	wantTrack, wantBranch := chK.JobSearchTargetTrack, chK.JobSearchTargetBranch
+	_, _ = m2.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	for step := 0; step < 3; step++ {
+		hub := eng.QueryActionsHub("en", sim.ActionHubContext{})
+		var toggleSpec *sim.ActionRowView
+		for _, cat := range hub.Categories {
+			for i := range cat.Actions {
+				if cat.Actions[i].ID == "career:toggle_job_search" {
+					toggleSpec = &cat.Actions[i]
+					break
+				}
+			}
+		}
+		if toggleSpec == nil || toggleSpec.Command == nil {
+			t.Fatalf("missing career:toggle_job_search command at step %d", step)
+		}
+		if _, err := eng.Apply(*toggleSpec.Command); err != nil {
+			t.Fatalf("apply Actions Hub [H] step %d: %v", step, err)
+		}
+		chStep := eng.QueryCharacter("en")
+		if chStep.JobSearchTargetTrack != wantTrack || chStep.JobSearchTargetBranch != wantBranch {
+			t.Fatalf("Actions Hub [H] step %d wiped filters: track=%q(want %q) branch=%q(want %q)",
+				step, chStep.JobSearchTargetTrack, wantTrack, chStep.JobSearchTargetBranch, wantBranch)
+		}
+	}
+
+	// Cycle [T] / Cyrillic 'е' all the way back to Auto ("") and verify board refreshes cleanly.
+	m2.OpenJobSearchModal()
+	returnedAuto := false
+	for i := 0; i < len(eng.QueryCharacter("en").CandidateTracks)+2; i++ {
+		if i%2 == 0 {
+			_, _ = m2.Update(keyRune('е'))
+		} else {
+			_, _ = m2.Update(keyRune('t'))
+		}
+		if eng.QueryCharacter("en").JobSearchTargetTrack == "" {
+			returnedAuto = true
+			break
+		}
+	}
+	if !returnedAuto || len(eng.QueryCharacter("en").Careers) == 0 {
+		t.Fatalf("expected cycling back to Auto to restore open board roles, returnedAuto=%v careers=%d",
+			returnedAuto, len(eng.QueryCharacter("en").Careers))
+	}
+
+	// 4. Empty strict-track Job Search Modal renders actionable JobSearchFilterHint cleanly in EN & RU.
+	medFilterRaw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: true, TargetTrack: "medicine"})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: medFilterRaw}); err != nil {
+		t.Fatalf("set strict medicine filter: %v", err)
+	}
+	chMed := eng.QueryCharacter("en")
+	if len(chMed.Careers) != 0 || chMed.JobSearchFilterHint == "" {
+		t.Fatalf("expected 0 unlocked medicine roles with actionable hint, careers=%d hint=%q", len(chMed.Careers), chMed.JobSearchFilterHint)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m2.Lang = lang
+		modalFrame := m2.RenderJobSearchModal(120, 36)
+		assertFrameGeometry(t, "v0101_job_search_empty_hint_"+lang, modalFrame, 120, 36)
+		hint := eng.QueryCharacter(lang).JobSearchFilterHint
+		plain := ansi.Strip(modalFrame)
+		if hint == "" || !strings.Contains(plain, hint[:min(24, len(hint))]) {
+			t.Fatalf("expected JobSearchFilterHint %q rendered in empty modal (%s):\n%s", hint, lang, plain)
+		}
 	}
 }

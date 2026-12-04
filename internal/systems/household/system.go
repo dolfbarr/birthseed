@@ -235,7 +235,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 									if ent.ID == ws.ActiveActorID {
 										ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.student_loan_started", map[string]kernel.ParamValue{
 											"Degree":  kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
-											"Monthly": kernel.StrParam(fmt.Sprintf("%d", monthlyPmt/100)),
+											"Monthly": kernel.MoneyValParam(monthlyPmt, loan.Currency),
 										}), nil)
 									}
 								}

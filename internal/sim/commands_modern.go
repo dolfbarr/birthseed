@@ -991,6 +991,7 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 				"Item":    kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
 				"Country": kernel.StrParam(p.CountryISO3),
 			}), nil)
+			h.refreshJobBoardAfterCredential(ctx, actor, p)
 			return nil
 		}
 	}
@@ -1042,7 +1043,25 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 			"Item": kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
 		}), nil)
 	}
+	h.refreshJobBoardAfterCredential(ctx, actor, p)
 	return nil
+}
+
+func (h *buyItemHandler) refreshJobBoardAfterCredential(ctx *kernel.TickContext, actor *kernel.Entity, p buyItemPlan) {
+	if actor == nil || h == nil || h.eng == nil || ctx == nil {
+		return
+	}
+	isCredential := p.NeedsRecert || p.IsExam || p.ItemDef.Category == "credential" || len(p.ItemDef.GrantedTags) > 0
+	if !isCredential {
+		return
+	}
+	pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if !okPC || (!pc.JobSearchActive && len(pc.JobBoardDefIDs) == 0) {
+		return
+	}
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	h.eng.refreshJobBoard(ctx.State, actor, &pc, activeCar, "job_search_cred")
+	_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 }
 
 type SellItemPayload struct {
@@ -1906,7 +1925,7 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 						}
 					}
 					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.scholarship_stipend", map[string]kernel.ParamValue{
-						"Amount": kernel.StrParam(FormatHumanMoney(stipend, h.eng.currencySymbol(p.Opp.Resource))),
+						"Amount": kernel.MoneyValParam(stipend, p.Opp.Resource),
 					}), nil)
 				} else {
 					pc.ScholarshipVoucherPct = 1.0
@@ -2365,8 +2384,8 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	var existingDebtLocal kernel.Amount
 	for _, c := range state.Contracts.ActiveOutflows() {
-		if c.Payer == actor.ID && (c.Priority == kernel.PrioritySecuredDebt || c.Priority == kernel.PriorityUnsecuredDebt) && c.Resource == cc.Currency {
-			existingDebtLocal += c.Amount
+		if c.Payer == actor.ID && (c.Priority == kernel.PrioritySecuredDebt || c.Priority == kernel.PriorityUnsecuredDebt) {
+			existingDebtLocal += modern.ConvertCurrencyFX(state, c.Amount, c.Resource, cc.Currency)
 		}
 	}
 	maxAllowedDebt, _ := kernel.MulDiv(monthlyIncomeLocal, 45, 100)
@@ -2599,7 +2618,7 @@ func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
 	}
 }
 
-func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy, _ kernel.ResourceID, amt kernel.Amount) bool {
+func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy, _ kernel.ResourceID, amt kernel.Amount, fallbackReqFX ...float64) bool {
 	if amt <= 0 {
 		return true
 	}
@@ -2607,6 +2626,9 @@ func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy,
 		return true
 	}
 	reqFX := ws.Ledger.FXRates[reqCcy]
+	if reqFX <= 0 && len(fallbackReqFX) > 0 && fallbackReqFX[0] > 0 {
+		reqFX = fallbackReqFX[0]
+	}
 	if reqFX <= 0 {
 		return false
 	}

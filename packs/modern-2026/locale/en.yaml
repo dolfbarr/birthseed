@@ -1600,7 +1600,7 @@ strings:
   modern.story.layoff_notice.body:
     text: "Your employer is eliminating your {{.Role}} position. Statutory package: {{.Months}} mo at {{.Monthly}}/mo."
   modern.story.layoff_notice.body_bankrupt:
-    text: "Your employer has entered bankruptcy, ending your {{.Role}} role. Statutory benefit: {{.Months}} mo at {{.Monthly}}/mo."
+    text: "Your employer has entered bankruptcy, ending your {{.Role}} role. Statutory benefit: {{.Months}} mo at {{.Monthly}}/mo ({{.Pct}}% of {{.Salary}}/mo)."
   modern.story.layoff_notice.choice_severance:
     text: "Accept severance & activate Job Search (+8 stress)"
   modern.story.layoff_notice.choice_lump_sum:
@@ -1752,6 +1752,8 @@ strings:
     text: "Resign (no severance)"
   modern.job_filter.hint_license:
     text: "Tip: Earn {{.License}} in Shop to unlock senior {{.Track}} roles."
+  modern.job_filter.hint_recert:
+    text: "Tip: Recertify {{.License}} for {{.Country}} in Shop to unlock senior {{.Track}} roles."
   modern.job_filter.hint_degree:
     text: "Tip: Earn a {{.Degree}} ({{.Track}}) to unlock more roles in this field."
   modern.job_filter.hint_experience:
@@ -1914,8 +1916,12 @@ strings:
     text: "Licensed School Teacher"
   modern.career.senior_educator:
     text: "Senior Educator & Curriculum Lead"
+  modern.career.university_lecturer:
+    text: "University Lecturer"
   modern.career.school_principal:
     text: "School Principal"
+  modern.career.university_professor:
+    text: "University Professor"
   modern.career.university_dean:
     text: "University Dean"
   modern.career.flight_cadet_officer:

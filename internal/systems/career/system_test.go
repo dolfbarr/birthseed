@@ -711,3 +711,125 @@ func (mockCareerCatalog) StatDef(id kernel.StatID) (kernel.StatDef, bool) {
 func (mockCareerCatalog) SimPackHash() string {
 	return "test"
 }
+
+func TestCareerSystemHotfixInterruptRedenomStrictFilterAndEmployerSeverance(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(77, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		{ID: "eur", Symbol: "€", BaseFX: 0.92},
+	}, 1, 2, 3)
+
+	trUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hhUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	trDE := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hhDE := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hhDE.ID, "eur", 10_000_000, "de_pool_seed")
+
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", IncomeTaxRate: 0.20, TreasuryID: trUS.ID, HouseholdPoolID: hhUS.ID,
+	})
+	de := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(de, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "DEU", Currency: "eur", IncomeTaxRate: 0.40, TreasuryID: trDE.ID, HouseholdPoolID: hhDE.ID,
+	})
+	cityUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true, NameRef: kernel.NewTextRef("modern.city.us", nil)})
+	_ = kernel.SetComponent(cityUS, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 400_000})
+
+	brokeFirm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 85, "core:stat:stress": 15, "core:stat:education": 80, "core:stat:reputation": 30,
+	}})
+	ws.ActiveActorID = actor.ID
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:              28,
+		CitizenshipCountryID:  us.ID,
+		ResidenceCountryID:    us.ID,
+		ResidenceCityID:       cityUS.ID,
+		TaxResidencyCountryID: us.ID,
+		JobSearchActive:       true,
+		JobSearchTargetTrack:  "finance",
+		JobSearchMonthsActive: 12,
+	})
+
+	bus := kernel.NewEventBus()
+	sys := career.New().WithCatalog([]modern.CareerDef{
+		{ID: "retail_associate", NameKey: "modern.career.retail_associate", SectorID: "consumer", TrackID: "consumer", Rung: 1, Branch: modern.BranchCore, MinEducation: 10, WageMult: 0.72, BandwidthCost: 40, RemoteTier: modern.RemoteOnsite},
+	}, nil)
+	sys.Subscribe(bus)
+	ctx := &kernel.TickContext{
+		State: ws, Bus: bus, Components: reg,
+		Catalog: mockCareerCatalog{
+			resources: map[kernel.ResourceID]kernel.ResourceDef{
+				"usd": {ID: "usd", Symbol: "$"},
+				"eur": {ID: "eur", Symbol: "€"},
+			},
+		},
+	}
+
+	// 1. Redenomination scales queued ws.PendingInterrupts Amount & ParamMoney fields.
+	ws.PendingInterrupts = []kernel.PendingInterrupt{{
+		ID:         "intr_redenom_1",
+		StoryletID: modern.StoryletCareerLayoffNotice,
+		Resource:   "usd",
+		Amount:     500_000,
+		Title:      kernel.NewTextRef("k.title", map[string]kernel.ParamValue{"Amt": kernel.MoneyValParam(500_000, "usd")}),
+		Body:       kernel.NewTextRef("k.body", map[string]kernel.ParamValue{"Monthly": kernel.MoneyValParam(500_000, "usd"), "Salary": kernel.MoneyValParam(1_000_000, "usd")}),
+		Choices:    []kernel.InterruptChoice{{ID: "c1", Label: kernel.NewTextRef("k.choice", map[string]kernel.ParamValue{"Offer": kernel.MoneyValParam(750_000, "usd")})}},
+	}}
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	if err := bus.Drain(ctx); err != nil {
+		t.Fatalf("Drain redenom: %v", err)
+	}
+	intr := ws.PendingInterrupts[0]
+	if intr.Amount != 500 ||
+		intr.Title.Params["Amt"].Money.Amount != 500 ||
+		intr.Body.Params["Monthly"].Money.Amount != 500 ||
+		intr.Body.Params["Salary"].Money.Amount != 1000 ||
+		intr.Choices[0].Label.Params["Offer"].Money.Amount != 750 {
+		t.Fatalf("expected queued interrupt amounts scaled /1000, got amt=%d title=%+v body=%+v choice=%+v",
+			intr.Amount, intr.Title.Params, intr.Body.Params, intr.Choices[0].Label.Params)
+	}
+
+	// 2. Strict JobSearchTargetTrack="finance" yields 0 off-track interview interrupts when only consumer jobs exist.
+	ws.PendingInterrupts = nil
+	for step := 0; step < 12; step++ {
+		ws.Clock.Tick++
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("strict search tick %d: %v", step, err)
+		}
+		if err := bus.Drain(ctx); err != nil {
+			t.Fatalf("strict search drain %d: %v", step, err)
+		}
+		if len(ws.PendingInterrupts) != 0 {
+			t.Fatalf("expected 0 off-track interrupts under strict filter 'finance', got %+v", ws.PendingInterrupts)
+		}
+	}
+
+	// 3. Cross-border employer severance draws from SeveranceEmployerCountryID pool when firm has 0 cash and hhUS has 0 EUR.
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pc.JobSearchActive = false
+	pc.SeveranceMonthsLeft = 1
+	pc.SeveranceMonthlyAmt = 200_000
+	pc.SeveranceCurrency = "eur"
+	pc.SeverancePayerID = brokeFirm.ID
+	pc.SeveranceEmployerCountryID = de.ID
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pc)
+
+	ws.Clock.Tick++
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("cross-border severance tick: %v", err)
+	}
+	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pcAfter.SeveranceMonthsLeft != 0 || pcAfter.SeveranceEmployerCountryID != 0 {
+		t.Fatalf("expected severance completed and SeveranceEmployerCountryID cleared, got left=%d empCountry=%d",
+			pcAfter.SeveranceMonthsLeft, pcAfter.SeveranceEmployerCountryID)
+	}
+	if ws.Ledger.Balance(actor.ID, "eur") <= 0 || ws.Ledger.Balance(hhDE.ID, "eur") != 10_000_000-200_000 {
+		t.Fatalf("expected actor paid from DE HouseholdPoolID, got actorEUR=%d hhDE=%d",
+			ws.Ledger.Balance(actor.ID, "eur"), ws.Ledger.Balance(hhDE.ID, "eur"))
+	}
+}

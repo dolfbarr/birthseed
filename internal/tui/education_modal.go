@@ -399,7 +399,10 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			}
 			payTxt := pickLang(ru, "Cash Upfront", "Оплата сразу")
 			if cat.HasScholarshipVoucher {
-				payTxt = pickLang(ru, "Full Scholarship Grant ($0 + 15% admission odds)", "Полный грант (0 + 15% к шансу зачисления)")
+				zeroTxt := m.formatMoney(0, cat.Currency)
+				payTxt = pickLang(ru,
+					fmt.Sprintf("Full Scholarship Grant (%s + 15%% admission odds)", zeroTxt),
+					fmt.Sprintf("Полный грант (%s + 15%% к шансу зачисления)", zeroTxt))
 			} else if m.EduUseLoan {
 				payTxt = pickLang(ru, "Deferred Student Loan (10y after grad, ", "Учебный кредит (10 лет после выпуска, ") + selDeg.LoanMonthlyText + ")"
 			} else if !cat.CanUseLoan {

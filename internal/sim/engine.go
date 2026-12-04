@@ -235,7 +235,7 @@ func (e *Engine) AdvanceTurn(lang string) (wire.TickDeltaDTO, error) {
 		PausedByInterrupt: adv.PausedByInterrupt,
 		PendingInterrupts: len(e.State.PendingInterrupts),
 		NewChronicle:      chron,
-		NetWorthUSD:       wire.NewMoneyDTO(e.State.Ledger.Balance(e.State.ActiveActorID, kernel.ReserveCurrency), kernel.ReserveCurrency, "$"),
+		NetWorthUSD:       wire.NewMoneyDTO(e.NetWorthUSD(e.State.ActiveActorID), kernel.ReserveCurrency, e.currencySymbol(kernel.ReserveCurrency)),
 		Health:            hp,
 		Stress:            stress,
 	}, nil

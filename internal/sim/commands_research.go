@@ -583,7 +583,7 @@ func (h *filePatentHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.patent_granted", map[string]kernel.ParamValue{
 			"Patent":  kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
-			"Royalty": kernel.StrParam(FormatHumanMoney(p.MonthlyRoyalty, h.eng.currencySymbol(p.Currency))),
+			"Royalty": kernel.MoneyValParam(p.MonthlyRoyalty, p.Currency),
 			"Years":   kernel.IntParam(int64(termMonths / 12)),
 		}), nil)
 		return nil

@@ -170,7 +170,37 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			}
 		}
 	}
+	for i := range ws.PendingInterrupts {
+		intr := &ws.PendingInterrupts[i]
+		if intr.Resource != p.Currency {
+			continue
+		}
+		if intr.Amount > 0 {
+			if scaled, mErr := kernel.MulDiv(intr.Amount, 1, p.Factor); mErr == nil {
+				intr.Amount = maxAmount(scaled, 1)
+			}
+		}
+		rescaleTextRefMoney(&intr.Title, p.Currency, p.Factor)
+		rescaleTextRefMoney(&intr.Body, p.Currency, p.Factor)
+		for j := range intr.Choices {
+			rescaleTextRefMoney(&intr.Choices[j].Label, p.Currency, p.Factor)
+		}
+	}
 	return nil
+}
+
+func rescaleTextRefMoney(ref *kernel.TextRef, ccy kernel.ResourceID, factor int64) {
+	if ref == nil || len(ref.Params) == 0 || factor <= 1 {
+		return
+	}
+	for k, pv := range ref.Params {
+		if pv.Kind == kernel.ParamMoney && pv.Money != nil && pv.Money.Resource == ccy && pv.Money.Amount > 0 {
+			if scaled, err := kernel.MulDiv(pv.Money.Amount, 1, factor); err == nil {
+				pv.Money.Amount = maxAmount(scaled, 1)
+				ref.Params[k] = pv
+			}
+		}
+	}
 }
 
 func clearCareerFields(cc *modern.CareerComponent) {
@@ -374,40 +404,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 }
 
 func (s *System) withholdIncomeTax(ctx *kernel.TickContext, pid kernel.EntityID, pc modern.PersonComponent, ccy kernel.ResourceID, gross kernel.Amount) kernel.Amount {
-	ws := ctx.State
-	net := gross
-	if gross > 0 && pc.TaxResidencyCountryID != 0 {
-		if taxCountryEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxCountryEnt != nil {
-			if taxCC, ok, _ := kernel.GetComponent[modern.CountryComponent](taxCountryEnt, ctx.Components, modern.CompCountry); ok && taxCC.TreasuryID != 0 {
-				taxBps := int64(math.Round(clamp(taxCC.IncomeTaxRate, 0.0, 0.65) * 10_000))
-				if taxAmt, tErr := kernel.MulDiv(gross, taxBps, 10_000); tErr == nil && taxAmt > 0 {
-					if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, taxCC.TreasuryID, ccy, taxAmt, "career:income_tax", false); err == nil {
-						net -= taxAmt
-					}
-				}
-			}
-		}
-	}
-	return net
+	return modern.WithholdIncomeTax(ctx.State, ctx.Components, pid, pc, ccy, gross)
 }
 
 func (s *System) paySeveranceInstallment(ctx *kernel.TickContext, pid kernel.EntityID, pc *modern.PersonComponent) {
 	ws := ctx.State
 	amt := pc.SeveranceMonthlyAmt
-	payerID := pc.SeverancePayerID
-	allowOD := false
-	if payerID == 0 || ws.Ledger.Balance(payerID, pc.SeveranceCurrency) < amt {
-		if resCountry := ws.Entities.Get(pc.ResidenceCountryID); resCountry != nil {
-			if resCC, ok, _ := kernel.GetComponent[modern.CountryComponent](resCountry, ctx.Components, modern.CompCountry); ok && resCC.HouseholdPoolID != 0 {
-				payerID = resCC.HouseholdPoolID
-				allowOD = true
-			}
-		}
-	} else {
-		if pEnt := ws.Entities.Get(payerID); pEnt != nil && pEnt.Kind == kernel.KindPool {
-			allowOD = true
-		}
-	}
+	payerID, allowOD := modern.ResolveSeverancePayer(ws, ctx.Components, pc.SeverancePayerID, pc.SeveranceEmployerCountryID, *pc, pc.SeveranceCurrency, amt)
 	if payerID != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, pid, pc.SeveranceCurrency, amt, "career:severance", allowOD); err == nil {
 			_ = s.withholdIncomeTax(ctx, pid, *pc, pc.SeveranceCurrency, amt)
@@ -418,6 +421,7 @@ func (s *System) paySeveranceInstallment(ctx *kernel.TickContext, pid kernel.Ent
 		pc.SeveranceMonthsLeft = 0
 		pc.SeveranceMonthlyAmt = 0
 		pc.SeverancePayerID = 0
+		pc.SeveranceEmployerCountryID = 0
 		pc.SeveranceCurrency = ""
 	}
 }
