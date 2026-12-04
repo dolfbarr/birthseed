@@ -224,6 +224,22 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		if p.HHPoolID != 0 && p.SunkLoss > 0 {
 			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, p.SunkLoss, depth, "business:failed_launch")
 		}
+		if pcFail, hasPCFail, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPCFail {
+			shock := modern.StressEventShock(10.0, pcFail.Innate, pcFail.CongenitalTraits, pcFail.CrisisAdaptation)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+shock, 0, 100)
+			pcFail.ActiveTraumas = modern.UpsertTrauma(pcFail.ActiveTraumas, modern.StressTrauma{
+				ID:          fmt.Sprintf("biz_launch_fail:%d", ws.Clock.Tick),
+				Kind:        "business",
+				SourceKey:   "modern.chron.business_failed",
+				InitialLoad: 5.0,
+				HalfLifeMo:  2.0,
+				StartTick:   ws.Clock.Tick,
+				ExpiresTick: ws.Clock.Tick + 4,
+			}, ws.Clock.Tick)
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pcFail)
+		} else {
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+10.0, 0, 100)
+		}
 		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
 		ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_failed", map[string]kernel.ParamValue{
 			"Sector": kernel.RefParam(kernel.NewTextRef(p.SectorKey, nil)),
@@ -312,6 +328,24 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	}
 	if p.Headcount < 1 || p.Headcount > 250 {
 		return ActionPlan{}, fmt.Errorf("%w: headcount must be in [1, 250]", ErrInvalidCommand)
+	}
+	if fc.HasGM && !p.HasGM {
+		otherSelfManaged := 0
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			if edge.To == p.BusinessID {
+				continue
+			}
+			ent := state.Entities.Get(edge.To)
+			if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
+				continue
+			}
+			if otherFC, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, h.eng.Components, modern.CompFirm); hasF && otherFC.PlayerOwned && !otherFC.HasGM {
+				otherSelfManaged++
+			}
+		}
+		if otherSelfManaged >= 2 {
+			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — cannot remove GM", ErrInvalidCommand, otherSelfManaged)
+		}
 	}
 	p.PricingLever = clampFloat(p.PricingLever, -0.20, 0.25)
 	p.MarketingLever = clampFloat(p.MarketingLever, 0.0, 0.30)
@@ -483,6 +517,7 @@ type exitBusinessPlan struct {
 	RelID         kernel.RelationID
 	Currency      kernel.ResourceID
 	BusinessCash  kernel.Amount
+	SeedCapital   kernel.Amount
 	DebtPrincipal kernel.Amount
 	EquityProceed kernel.Amount
 	CapGainsTax   kernel.Amount
@@ -545,6 +580,7 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			RelID:         rels[0],
 			Currency:      fc.Currency,
 			BusinessCash:  bizCash,
+			SeedCapital:   fc.SeedCapital,
 			DebtPrincipal: fc.DebtPrincipal,
 			EquityProceed: eqProceed,
 			CapGainsTax:   capTax,
@@ -585,6 +621,19 @@ func (h *exitBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	ws.Graph.Remove(p.RelID)
 	if ent := ws.Entities.Get(p.BusinessID); ent != nil {
 		ent.Alive = false
+	}
+	if p.SeedCapital > 0 && p.EquityProceed >= (p.SeedCapital*3)/2 {
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventReliefShock,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: p.BusinessID,
+			Payload: modern.ReliefShockPayload{
+				PersonID: p.ActorID,
+				Key:      "biz_successful_exit",
+				Shock:    modern.ReliefShockBizSuccessfulExit(p.EquityProceed >= p.SeedCapital*5),
+			},
+		})
 	}
 	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_exit", map[string]kernel.ParamValue{
 		"Business": kernel.EntityParam(p.BusinessID),

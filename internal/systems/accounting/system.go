@@ -3,6 +3,7 @@ package accounting
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -10,6 +11,8 @@ import (
 
 const (
 	statPolicyRate  kernel.StatID = "modern:stat:policy_rate"
+	statInflation   kernel.StatID = "modern:stat:inflation"
+	statStress      kernel.StatID = "core:stat:stress"
 	statCreditScore kernel.StatID = "core:stat:credit_score"
 )
 
@@ -27,6 +30,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 	// 1. Sovereign Bond monthly coupons (4th asset class yielding local policy_rate).
 	if err := s.settleSovereignBonds(ctx); err != nil {
+		return err
+	}
+	// 1b. Conservative TrustFundAccount escrow yields (Capped 1.5%-5.5% real-anchored yield).
+	if err := s.settleTrustFundYield(ctx); err != nil {
 		return err
 	}
 
@@ -78,6 +85,29 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 				}
 			}
+			if c.ExpiresAt > 0 && c.ExpiresAt <= ws.Clock.Tick+1 && c.MissedStreak == 0 && c.ArrearsAmount == 0 &&
+				(c.Kind == "mortgage" || strings.HasPrefix(c.Kind, "student_loan")) {
+				c.Active = false
+				ws.Contracts.RebuildIndexes()
+				ctx.Bus.Emit(kernel.Event{
+					Type:     modern.EventContractPaidOff,
+					Tick:     ws.Clock.Tick,
+					Seq:      ws.NextEventSeq(),
+					SourceID: c.Payer,
+					Payload: modern.ContractPaidOffPayload{
+						ContractID: c.ID,
+						PayerID:    c.Payer,
+						PayeeID:    c.Payee,
+						Kind:       c.Kind,
+						Resource:   c.Resource,
+					},
+				})
+				if c.Payer == ws.ActiveActorID {
+					ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.debt_paid_off", map[string]kernel.ParamValue{
+						"Kind": kernel.StrParam(c.Kind),
+					}), nil)
+				}
+			}
 			continue
 		}
 		if defErr := s.handleDefault(ctx, c); defErr != nil {
@@ -126,6 +156,62 @@ func (*System) settleSovereignBonds(ctx *kernel.TickContext) error {
 				return err
 			}
 			break
+		}
+	}
+	return nil
+}
+
+func (*System) settleTrustFundYield(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !ok || len(pc.TrustFunds) == 0 {
+			continue
+		}
+		cEnt := ws.Entities.Get(pc.ResidenceCountryID)
+		if cEnt == nil {
+			continue
+		}
+		cc, hasCC, err := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+		if err != nil || !hasCC || cc.TreasuryID == 0 {
+			continue
+		}
+		policyRate := cEnt.BaseStats[statPolicyRate]
+		inflation := cEnt.BaseStats[statInflation]
+		capRate := inflation + 0.025
+		raw := policyRate
+		if capRate < raw {
+			raw = capRate
+		}
+		annual := raw * 0.80
+		if annual < 0.015 {
+			annual = 0.015
+		} else if annual > 0.055 {
+			annual = 0.055
+		}
+		monthlyBps := int64(math.Round((annual / 12.0) * 100_000.0))
+		if monthlyBps <= 0 {
+			continue
+		}
+		for _, tf := range pc.TrustFunds {
+			if tf.EscrowEntityID == 0 || (tf.Status != modern.TrustStatusLocked && tf.Status != modern.TrustStatusStipulationPending) {
+				continue
+			}
+			bal := ws.Ledger.Balance(tf.EscrowEntityID, tf.Currency)
+			if bal <= 0 {
+				continue
+			}
+			yield, mErr := kernel.MulDiv(bal, monthlyBps, 100_000)
+			if mErr != nil || yield <= 0 {
+				continue
+			}
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, tf.EscrowEntityID, tf.Currency, yield, "trust:yield", true); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -224,6 +310,40 @@ func (*System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract) error 
 	}
 
 	ws.Contracts.RebuildIndexes()
+	isDebt := c.Kind == "mortgage" || strings.HasPrefix(c.Kind, "student_loan")
+	if payer := ws.Entities.Get(c.Payer); payer != nil && payer.Alive && payer.Kind == kernel.KindPerson && (foreclosed || isDebt) {
+		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson)
+		if foreclosed {
+			rawShock := 24.0
+			if hasPC {
+				rawShock = modern.StressEventShock(rawShock, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+				pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
+					ID:            fmt.Sprintf("foreclosure:%d", c.ID),
+					Kind:          "foreclosure",
+					SourceKey:     "modern.chron.contract_default",
+					TargetID:      c.CollateralEntityID,
+					InitialLoad:   16.0,
+					HalfLifeMo:    4.0,
+					StartTick:     ws.Clock.Tick,
+					ExpiresTick:   ws.Clock.Tick + 12,
+					BWPenalty:     8,
+					BWExpiresTick: ws.Clock.Tick + 2,
+				}, ws.Clock.Tick)
+				pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
+				_ = kernel.SetComponent(payer, ctx.Components, modern.CompPerson, pc)
+			}
+			payer.BaseStats[statStress] = clampFloat(payer.BaseStats[statStress]+rawShock, 0, 100)
+		} else if isDebt {
+			rawShock := 8.0
+			if c.MissedStreak >= 2 {
+				rawShock = 12.0
+			}
+			if hasPC {
+				rawShock = modern.StressEventShock(rawShock, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+			}
+			payer.BaseStats[statStress] = clampFloat(payer.BaseStats[statStress]+rawShock, 0, 100)
+		}
+	}
 	if c.Payer == ws.ActiveActorID {
 		cause := kernel.NewTextRef("modern.cause.insufficient_funds", nil)
 		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.contract_default", map[string]kernel.ParamValue{
@@ -246,4 +366,17 @@ func (*System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract) error 
 		},
 	})
 	return nil
+}
+
+func clampFloat(v, lo, hi float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
 }

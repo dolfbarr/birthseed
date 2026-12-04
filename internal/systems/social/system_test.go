@@ -200,3 +200,59 @@ func TestSocialFamilyZeroDecaySupportCapAndOrganicFriends(t *testing.T) {
 		t.Fatalf("organic friend creation violated SFC conservation: %v", err)
 	}
 }
+
+func TestSocialSystemMinorChildZeroReliefAndParentPolicyIncluded(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(111, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	capPool := ws.Entities.Add(kernel.Entity{ID: 4, Kind: kernel.KindPool, Alive: true})
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000})
+
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech"})
+
+	player := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:stress": 50}})
+	_ = kernel.SetComponent(player, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+	})
+	ws.ActiveActorID = player.ID
+
+	// Minor child (Age 2, Strength 90) MUST contribute 0 passive stress relief.
+	minorChild := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(minorChild, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 2, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	ws.Graph.Add(kernel.Relation{From: player.ID, To: minorChild.ID, Kind: kernel.RelChild, Strength: 90})
+
+	sys := social.New(capPool.ID)
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+	ws.Clock.Tick = 1
+	_ = sys.Tick(ctx)
+	if player.BaseStats["core:stat:stress"] != 50 {
+		t.Fatalf("expected minor child to provide 0 passive stress relief, got stress=%.3f", player.BaseStats["core:stat:stress"])
+	}
+
+	// Adult child (Age 22, Strength 90) provides -0.15 passive stress relief.
+	adultChild := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(adultChild, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 22, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	ws.Graph.Add(kernel.Relation{From: player.ID, To: adultChild.ID, Kind: kernel.RelChild, Strength: 90})
+	_ = sys.Tick(ctx)
+	if player.BaseStats["core:stat:stress"] < 49.84 || player.BaseStats["core:stat:stress"] > 49.86 {
+		t.Fatalf("expected adult child to reduce stress 50 -> 49.85, got %.3f", player.BaseStats["core:stat:stress"])
+	}
+
+	// Living non-peer RelParent is included in isFamilyOfActive autonomous policy (hires at city firm on quarter boundary).
+	parent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(parent, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 52, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	ws.Graph.Add(kernel.Relation{From: player.ID, To: parent.ID, Kind: kernel.RelParent, Strength: 85})
+	ws.Clock.Tick = 3
+	_ = sys.Tick(ctx)
+	if len(ws.Graph.Outgoing(parent.ID, kernel.RelEmployedBy)) == 0 {
+		t.Fatal("expected living RelParent to participate in autonomous family policy")
+	}
+}

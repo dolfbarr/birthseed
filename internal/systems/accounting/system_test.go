@@ -250,3 +250,99 @@ func TestAccountingSystemAutoRepaysAccruedArrearsFullAndIncremental(t *testing.T
 		t.Fatalf("VerifyConservation: %v", err)
 	}
 }
+
+func TestAccountingDebtPayoffTrustYieldAndForeclosureStress(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(29, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	_ = ws.Ledger.Mint(0, tr.ID, "usd", 50_000_000, "init")
+	escrow := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, escrow.ID, "usd", 10_000_000, "trust_endow")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"modern:stat:policy_rate": 0.04,
+		"modern:stat:inflation":   0.02,
+	}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", TreasuryID: tr.ID})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MonthlyDepthUSD: 10_000_000})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:stress":       15,
+		"core:stat:credit_score": 720,
+	}})
+	ws.ActiveActorID = actor.ID
+	_ = ws.Ledger.Mint(0, actor.ID, "usd", 1_000_000, "cash")
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 20, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		TrustFunds: []modern.TrustFundAccount{{
+			ID: "t0", Kind: modern.TrustKindFamilyEndowment, EscrowEntityID: escrow.ID,
+			Currency: "usd", InitialPrincipal: 10_000_000, UnlockAge: 25, Status: modern.TrustStatusLocked,
+		}},
+	})
+
+	ws.Clock.Tick = 10
+	cLoan := ws.Contracts.Add(kernel.Contract{
+		Kind: "student_loan:bachelors", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt,
+		Payer: actor.ID, Payee: tr.ID, Resource: "usd", Amount: 50_000, OnDefault: kernel.DefaultAccrueArrears,
+		ExpiresAt: 11, Active: true,
+	})
+
+	prop := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	poor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:stress": 10, "core:stat:credit_score": 680,
+	}})
+	_ = kernel.SetComponent(poor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+	})
+	ws.Contracts.Add(kernel.Contract{
+		Kind: "mortgage", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt,
+		Payer: poor.ID, Payee: tr.ID, Resource: "usd", Amount: 200_000, CollateralEntityID: prop.ID,
+		OnDefault: kernel.DefaultGracePeriod, GraceLimit: 2, Active: true,
+	})
+
+	bus := kernel.NewEventBus()
+	paidOffSeen := false
+	bus.Subscribe(modern.EventContractPaidOff, func(_ *kernel.TickContext, e kernel.Event) error {
+		if p, ok := e.Payload.(modern.ContractPaidOffPayload); ok && p.ContractID == cLoan.ID {
+			paidOffSeen = true
+		}
+		return nil
+	})
+
+	sys := accounting.New()
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 10: %v", err)
+	}
+	_ = bus.Drain(ctx)
+	if !paidOffSeen || ws.Contracts.Get(cLoan.ID).Active {
+		t.Fatalf("expected EventContractPaidOff and inactive contract on final installment (paid=%v active=%v)", paidOffSeen, ws.Contracts.Get(cLoan.ID).Active)
+	}
+	if ws.Ledger.Balance(escrow.ID, "usd") <= 10_000_000 {
+		t.Fatalf("expected trust escrow to receive fiduciary yield, bal=%d", ws.Ledger.Balance(escrow.ID, "usd"))
+	}
+	if poor.BaseStats["core:stat:stress"] <= 10 {
+		t.Fatalf("expected mortgage arrears +8 stress on missed tick 1, got %.2f", poor.BaseStats["core:stat:stress"])
+	}
+
+	// Second missed mortgage triggers foreclosure (+24 stress + trauma + CrisisAdaptation).
+	ws.Clock.Tick = 11
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 11: %v", err)
+	}
+	pcPoor, _, _ := kernel.GetComponent[modern.PersonComponent](poor, reg, modern.CompPerson)
+	if poor.BaseStats["core:stat:stress"] < 35 || len(pcPoor.ActiveTraumas) == 0 || pcPoor.CrisisAdaptation <= 0 {
+		t.Fatalf("expected foreclosure stress shock, trauma & CrisisAdaptation: stress=%.2f pc=%+v", poor.BaseStats["core:stat:stress"], pcPoor)
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("VerifyConservation: %v", err)
+	}
+}

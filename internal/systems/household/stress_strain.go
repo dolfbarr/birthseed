@@ -1,0 +1,424 @@
+package household
+
+import (
+	"fmt"
+	"math"
+	"strings"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+// ApplyV0102StressTick runs monthly v0.10.2 stress accumulation, OU recovery homeostasis,
+// capped afterglow & durable-item ModifierStack syncing, cardiovascular wear, and 3-tier Stress Breaks.
+func ApplyV0102StressTick(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	in modern.OngoingStressInput,
+	buf modern.PassiveStressBuffer,
+) error {
+	ws := ctx.State
+
+	// Reset monthly relief caps at start of each tick evaluation.
+	pc.MonthlyRepeatableReliefUsed = 0
+	pc.MonthlyTotalReliefUsed = 0
+
+	// Decay afterglows & repeatable channel habituation loads.
+	var afterglowNet float64
+	pc.ActiveAfterglows, afterglowNet = modern.DecayAfterglows(pc.ActiveAfterglows, ws.Clock.Tick)
+	pc.ReliefUsage = modern.DecayReliefUsage(pc.ReliefUsage, 0.80)
+	pc.CrisisAdaptation = math.Max(0.0, pc.CrisisAdaptation-0.035)
+
+	// Sync capped afterglow & durable-item stress modifiers onto ModifierStack.
+	syncStressModifiers(ws, ent.ID, afterglowNet)
+
+	stress := ent.BaseStats[statStress]
+	health := ent.BaseStats[statHealth]
+	healthWearMult := modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
+	if pc.HealthNeglectUntilTick > ws.Clock.Tick {
+		healthWearMult *= 1.50
+		health = clamp(health-0.35*healthWearMult, 0, 100)
+	}
+
+	out := modern.OngoingStressLoad(in)
+	recMult := modern.EffectiveStressRecoverMult(pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CopingTraits)
+	gainMult := modern.StressGainMult(pc.Innate, pc.CongenitalTraits) * buf.BufferMult()
+
+	if pc.BandwidthUsed > pc.BandwidthCap {
+		pc.StrainLevel++
+		overload := modern.BandwidthOverloadStress(pc.BandwidthUsed, pc.BandwidthCap, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation) * buf.BufferMult()
+		stress += overload
+		if pc.StrainLevel >= 3 {
+			// WHO/ILO sustained long-hours cardiovascular wear even before Stress hits 70.
+			health = clamp(health-0.35*healthWearMult, 0, 100)
+			if !pc.ChronicBurnout {
+				pc.ChronicBurnout = true
+				burnTag := fmt.Sprintf("burnout_debuff:%d", ent.ID)
+				if err := ws.Modifiers.Add(kernel.Modifier{
+					ID:       burnTag,
+					EntityID: ent.ID,
+					Stat:     statEfficiency,
+					Op:       kernel.ModAdd,
+					Value:    -0.25,
+					Source:   kernel.NewTextRef("modern.cause.bandwidth_overload", nil),
+				}); err != nil {
+					return err
+				}
+				if ent.ID == ws.ActiveActorID {
+					cause := kernel.NewTextRef("modern.cause.bandwidth_overload", nil)
+					ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout", nil), &cause)
+				}
+			}
+		}
+	} else {
+		if pc.StrainLevel > 0 {
+			pc.StrainLevel--
+		}
+		if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
+			recoverFloor := math.Min(28.0, math.Max(out.WorkLifeAmbient*0.60, 4.0)) + out.NonSuppressibleFloor
+			if stress > recoverFloor {
+				dec := math.Min(4.5, (1.8+0.025*(stress-recoverFloor))*recMult)
+				stress = math.Max(recoverFloor, stress-dec)
+			}
+			if stress < 70.0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+				health += 0.5
+			}
+		} else {
+			if stress > out.EffectiveTarget {
+				dec := (0.55 + 0.025*(stress-out.EffectiveTarget)) * recMult
+				if stress > math.Max(0, out.WorkLifeAmbient-10.0) {
+					dec += buf.CappedMainEffect()
+				}
+				stress = math.Max(out.EffectiveTarget, stress-dec)
+			} else if stress < out.EffectiveTarget {
+				inc := (0.75 + 0.02*(out.EffectiveTarget-stress)) * gainMult
+				stress = math.Min(out.EffectiveTarget, stress+inc)
+			}
+		}
+	}
+
+	if stress < out.NonSuppressibleFloor {
+		stress = out.NonSuppressibleFloor
+	}
+	ent.BaseStats[statStress] = clamp(stress, 0, 100)
+	ent.BaseStats[statHealth] = clamp(health, 0, 100)
+
+	effStress := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, statStress, ent.BaseStats[statStress], 0, 100, true)
+	if pc.ChronicBurnout && pc.StrainLevel == 0 && effStress < 40.0 {
+		pc.ChronicBurnout = false
+		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
+	}
+
+	if ent.ID == ws.ActiveActorID && !hasPendingStressBreak(ws) {
+		evaluateStressBreaks(ctx, ent, pc, effStress)
+	}
+	return nil
+}
+
+func syncStressModifiers(ws *kernel.WorldState, pid kernel.EntityID, afterglowNet float64) {
+	afterID := fmt.Sprintf("afterglow:%d", pid)
+	capID := fmt.Sprintf("item_stress_cap:%d", pid)
+
+	if afterglowNet < -0.01 {
+		_ = ws.Modifiers.Add(kernel.Modifier{
+			ID:       afterID,
+			EntityID: pid,
+			Stat:     statStress,
+			Op:       kernel.ModAdd,
+			Value:    afterglowNet,
+			Source:   kernel.NewTextRef("modern.delta.stress", nil),
+		})
+	} else {
+		ws.Modifiers.RemoveByID(afterID)
+	}
+
+	_, breakdown := ws.Modifiers.InspectStat([]kernel.EntityID{pid}, statStress, 0, -100, 100, true)
+	var itemSum float64
+	for _, b := range breakdown {
+		if b.ModifierID == afterID || b.ModifierID == capID || b.Op != kernel.ModAdd {
+			continue
+		}
+		if strings.HasPrefix(b.ModifierID, "item:") {
+			itemSum += b.Value
+		}
+	}
+	if itemSum < modern.MaxItemStressModifier {
+		_ = ws.Modifiers.Add(kernel.Modifier{
+			ID:       capID,
+			EntityID: pid,
+			Stat:     statStress,
+			Op:       kernel.ModAdd,
+			Value:    modern.MaxItemStressModifier - itemSum,
+			Source:   kernel.NewTextRef("modern.delta.stress", nil),
+		})
+	} else {
+		ws.Modifiers.RemoveByID(capID)
+	}
+}
+
+func hasPendingStressBreak(ws *kernel.WorldState) bool {
+	for _, intr := range ws.PendingInterrupts {
+		if strings.HasPrefix(intr.StoryletID, "stress_break_tier_") {
+			return true
+		}
+	}
+	return false
+}
+
+func evaluateStressBreaks(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, effStress float64) {
+	ws := ctx.State
+	sinceLast := ws.Clock.Tick - pc.LastStressBreakTick
+	hasFiredBefore := pc.LastStressBreakTick > 0
+
+	switch {
+	case effStress >= 95.0 && (!hasFiredBefore || pc.LastStressBreakTier < 3 || sinceLast >= 18):
+		pc.LastStressBreakTick = ws.Clock.Tick
+		pc.LastStressBreakTier = 3
+		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.35)
+		pc.JobSearchActive = false
+		ws.Focus = kernel.FocusRecover
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-30.0, 0, 100)
+		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-8.0, 0, 100)
+		_ = ws.Modifiers.Add(kernel.Modifier{
+			ID:        fmt.Sprintf("stress_break_eff:%d", ent.ID),
+			EntityID:  ent.ID,
+			Stat:      statEfficiency,
+			Op:        kernel.ModAdd,
+			Value:     -0.30,
+			ExpiresAt: ws.Clock.Tick + 4,
+			Source:    kernel.NewTextRef("modern.cause.bandwidth_overload", nil),
+		})
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.stress_break", map[string]kernel.ParamValue{
+			"Tier": kernel.IntParam(3),
+		}), nil)
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletStressBreakTier3, ws.Clock.Tick),
+			StoryletID: modern.StoryletStressBreakTier3,
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: int(kernel.PhasePlayer),
+			EventSeq:   ws.NextEventSeq(),
+			Title:      kernel.NewTextRef("modern.story.stress_break_3.title", nil),
+			Body:       kernel.NewTextRef("modern.story.stress_break_3.body", nil),
+			Choices: []kernel.InterruptChoice{
+				{ID: "stabilize", Label: kernel.NewTextRef("modern.story.stress_break_3.choice_stabilize", nil)},
+			},
+		})
+	case effStress >= 78.0 && (!hasFiredBefore || pc.LastStressBreakTier < 2 || sinceLast >= 15):
+		pc.LastStressBreakTick = ws.Clock.Tick
+		pc.LastStressBreakTier = 2
+		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.stress_break", map[string]kernel.ParamValue{
+			"Tier": kernel.IntParam(2),
+		}), nil)
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletStressBreakTier2, ws.Clock.Tick),
+			StoryletID: modern.StoryletStressBreakTier2,
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: int(kernel.PhasePlayer),
+			EventSeq:   ws.NextEventSeq(),
+			Title:      kernel.NewTextRef("modern.story.stress_break_2.title", nil),
+			Body:       kernel.NewTextRef("modern.story.stress_break_2.body", nil),
+			Choices: []kernel.InterruptChoice{
+				{ID: "leave", Label: kernel.NewTextRef("modern.story.stress_break_2.choice_leave", nil)},
+				{ID: "retreat", Label: kernel.NewTextRef("modern.story.stress_break_2.choice_retreat", nil)},
+				{ID: "push", Label: kernel.NewTextRef("modern.story.stress_break_2.choice_push", nil)},
+			},
+		})
+	case effStress >= 55.0 && (!hasFiredBefore || sinceLast >= 12):
+		pc.LastStressBreakTick = ws.Clock.Tick
+		pc.LastStressBreakTier = 1
+		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.15)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.stress_break", map[string]kernel.ParamValue{
+			"Tier": kernel.IntParam(1),
+		}), nil)
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletStressBreakTier1, ws.Clock.Tick),
+			StoryletID: modern.StoryletStressBreakTier1,
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: int(kernel.PhasePlayer),
+			EventSeq:   ws.NextEventSeq(),
+			Title:      kernel.NewTextRef("modern.story.stress_break_1.title", nil),
+			Body:       kernel.NewTextRef("modern.story.stress_break_1.body", nil),
+			Choices: []kernel.InterruptChoice{
+				{ID: "adaptive", Label: kernel.NewTextRef("modern.story.stress_break_1.choice_adaptive", nil)},
+				{ID: "maladaptive", Label: kernel.NewTextRef("modern.story.stress_break_1.choice_maladaptive", nil)},
+				{ID: "stoic", Label: kernel.NewTextRef("modern.story.stress_break_1.choice_stoic", nil)},
+			},
+		})
+	}
+}
+
+// HandlePersonDied applies tiered bereavement grief, decaying trauma, CrisisAdaptation,
+// Chronicle log, and primary-kin mourning beat when an active actor's relation dies.
+func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
+	p, ok := e.Payload.(modern.PersonDiedPayload)
+	if !ok {
+		return nil
+	}
+	ws := ctx.State
+	if ws.ActiveActorID == 0 || p.PersonID == 0 || p.PersonID == ws.ActiveActorID {
+		return nil
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return nil
+	}
+	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if err != nil || !hasPC {
+		return nil
+	}
+
+	relKinds := []string{
+		kernel.RelChild, kernel.RelSpouse, kernel.RelParent, kernel.RelSibling,
+		kernel.RelGrandparent, kernel.RelFriend, kernel.RelMentor, kernel.RelAuntUncle,
+	}
+	var matchedKind string
+	var matchedStrength float64
+	for _, rk := range relKinds {
+		edges := ws.Graph.FindBetween(actor.ID, p.PersonID, rk)
+		if len(edges) > 0 {
+			if r := ws.Graph.Get(edges[0]); r != nil {
+				matchedKind = rk
+				matchedStrength = r.Strength
+				break
+			}
+		}
+	}
+	if matchedKind == "" {
+		return nil
+	}
+
+	acute, tr := modern.BereavementShockParams(matchedKind, p.AgeYears, pc.AgeYears, matchedStrength, ws.Clock.Tick, p.PersonID)
+	if acute <= 0 {
+		return nil
+	}
+
+	finalShock := modern.StressEventShock(acute, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+	actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+finalShock, 0, 100)
+	pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, tr, ws.Clock.Tick)
+
+	isPrimaryKin := matchedKind == kernel.RelChild || matchedKind == kernel.RelSpouse ||
+		matchedKind == kernel.RelParent || matchedKind == kernel.RelSibling
+	if isPrimaryKin {
+		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
+	}
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+
+	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relative_died", map[string]kernel.ParamValue{
+		"Name": kernel.EntityParam(p.PersonID),
+		"Age":  kernel.IntParam(int64(p.AgeYears)),
+	}), nil)
+
+	if isPrimaryKin {
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletBereavementMourning, p.PersonID, ws.Clock.Tick),
+			StoryletID: modern.StoryletBereavementMourning,
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: int(kernel.PhasePlayer),
+			EventSeq:   ws.NextEventSeq(),
+			Title:      kernel.NewTextRef("modern.story.bereavement.title", nil),
+			Body:       kernel.NewTextRef("modern.story.bereavement.body", nil),
+			Choices: []kernel.InterruptChoice{
+				{ID: "leave", Label: kernel.NewTextRef("modern.story.bereavement.choice_leave", nil)},
+				{ID: "family", Label: kernel.NewTextRef("modern.story.bereavement.choice_family", nil)},
+				{ID: "work", Label: kernel.NewTextRef("modern.story.bereavement.choice_work", nil)},
+			},
+		})
+	}
+	return nil
+}
+
+// HandleContractPaidOff translates EventContractPaidOff into positive debt-freedom stress relief.
+func HandleContractPaidOff(ctx *kernel.TickContext, e kernel.Event) error {
+	p, ok := e.Payload.(modern.ContractPaidOffPayload)
+	if !ok {
+		return nil
+	}
+	ent := ctx.State.Entities.Get(p.PayerID)
+	if ent == nil || !ent.Alive || ent.Kind != kernel.KindPerson {
+		return nil
+	}
+	pc, has, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+	if err != nil || !has {
+		return nil
+	}
+	ApplyReliefShock(ctx, ent, &pc, modern.ReliefShockDebtPaidOff(p.Kind))
+	return kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+}
+
+// HandleReliefShock consumes EventReliefShock events emitted by non-household systems.
+func HandleReliefShock(ctx *kernel.TickContext, e kernel.Event) error {
+	p, ok := e.Payload.(modern.ReliefShockPayload)
+	if !ok || p.PersonID == 0 {
+		return nil
+	}
+	ent := ctx.State.Entities.Get(p.PersonID)
+	if ent == nil || !ent.Alive || ent.Kind != kernel.KindPerson {
+		return nil
+	}
+	pc, has, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+	if err != nil || !has {
+		return nil
+	}
+	ApplyReliefShock(ctx, ent, &pc, p.Shock)
+	return kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+}
+
+// ApplyReliefShock applies one ReliefEventShock with habituation scaling, monthly caps, and decaying afterglow.
+func ApplyReliefShock(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, shock modern.ReliefEventShock) {
+	ws := ctx.State
+	priorLoad := 0.0
+	if shock.Channel != "" {
+		pc.ReliefUsage, priorLoad = modern.IncrementReliefUsage(pc.ReliefUsage, shock.Channel)
+	}
+	res := modern.ComputeEffectiveRelief(shock, priorLoad, pc.MonthlyRepeatableReliefUsed, pc.MonthlyTotalReliefUsed)
+	if shock.Channel != "" {
+		pc.MonthlyRepeatableReliefUsed += math.Abs(res.AppliedImmediate)
+	}
+	pc.MonthlyTotalReliefUsed += math.Abs(res.AppliedImmediate)
+	ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+res.AppliedImmediate, 0, 100)
+
+	if res.AppliedAfterglow < -0.01 && shock.MaxMonths > 0 {
+		hl := shock.HalfLifeMonths
+		if hl <= 0 {
+			hl = float64(shock.MaxMonths) / 2.0
+		}
+		pc.ActiveAfterglows = modern.UpsertAfterglow(pc.ActiveAfterglows, modern.ActiveAfterglow{
+			ID:             shock.ID,
+			CurrentOffset:  res.AppliedAfterglow,
+			HalfLifeMonths: hl,
+			ExpiresAt:      ws.Clock.Tick + kernel.Tick(shock.MaxMonths),
+			Source:         shock.Source,
+		})
+		_, afterglowNet := modern.DecayAfterglows(append([]modern.ActiveAfterglow(nil), pc.ActiveAfterglows...), ws.Clock.Tick)
+		if afterglowNet < res.AppliedAfterglow {
+			afterglowNet = math.Max(modern.MaxStackedAfterglow, afterglowNet)
+		}
+		syncStressModifiers(ws, ent.ID, math.Max(modern.MaxStackedAfterglow, afterglowNet))
+	}
+}
+
+// ApplyLifestyleShortfallAutoDowngrade downgrades lifestyle tier by 1 step after >= 2 consecutive shortfalls.
+func ApplyLifestyleShortfallAutoDowngrade(pc *modern.PersonComponent) bool {
+	pc.UpkeepShortfallStreak++
+	if pc.UpkeepShortfallStreak < 2 {
+		return false
+	}
+	pc.UpkeepShortfallStreak = 0
+	switch pc.LifestyleTier {
+	case modern.LifestyleLuxury:
+		pc.LifestyleTier = modern.LifestyleComfortable
+		return true
+	case modern.LifestyleComfortable:
+		pc.LifestyleTier = modern.LifestyleModest
+		return true
+	case modern.LifestyleModest:
+		pc.LifestyleTier = modern.LifestyleFrugal
+		return true
+	default:
+		return false
+	}
+}
