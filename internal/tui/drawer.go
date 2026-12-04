@@ -149,12 +149,12 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				ownedVal := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
 				lines = append(lines,
 					kv("Country", "Страна", eq.CountryISO3),
-					kv("Price", "Цена", sim.FormatHumanMoney(eq.Price, eq.Symbol)),
+					kv("Price", "Цена", m.formatMoney(eq.Price, eq.Currency)),
 					kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct))),
-					kv("2-Yr Range", "За 2 года", sim.FormatHumanMoney(minP, eq.Symbol)+".."+sim.FormatHumanMoney(maxP, eq.Symbol)),
-					kv("Dividend", "Дивиденд", sim.FormatHumanMoney(eq.QuarterlyDividend, eq.Symbol)),
+					kv("2-Yr Range", "За 2 года", m.formatMoney(minP, eq.Currency)+".."+m.formatMoney(maxP, eq.Currency)),
+					kv("Dividend", "Дивиденд", m.formatMoney(eq.QuarterlyDividend, eq.Currency)),
 					kv("Volatility", "Волатильн.", fmt.Sprintf("%.2f", eq.Beta)),
-					kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, sim.FormatHumanMoney(ownedVal, eq.Symbol))),
+					kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, m.formatMoney(ownedVal, eq.Currency))),
 					m.Theme.Value.Render(FitWidth(RenderSparkline(eq.History, minInt(innerW, 20), m.Theme.ASCII), innerW)),
 				)
 				break
@@ -190,6 +190,10 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				break
 			}
 		}
+		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
+			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
+			lines = append(lines, kv("Studying", "Учёба", fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur)))
+		}
 		if len(ch.Resume) > 0 {
 			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Resume", "Опыт работы"), innerW)))
 			topN := minInt(len(ch.Resume), 3)
@@ -214,7 +218,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		}
 		lines = append(lines,
 			kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk)),
-			kv("Offshore", "Офшор", sim.FormatHumanMoney(ch.OffshoreBalanceUSD, "$")),
+			kv("Offshore", "Офшор", m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency)),
 			kv("Longevity", "Долголетие", fmt.Sprintf("+%.0f %s", ch.BioAgeOffsetYears, pickLang(ru, "years", "л."))),
 		)
 		lines = append(lines, "")
@@ -232,15 +236,15 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				lines = append(lines,
 					kv("City", "Город", bz.CityName),
 					kv("Industry", "Отрасль", secName),
-					kv("Revenue", "Выручка", sim.FormatHumanMoney(bz.MonthlyRevenue, bz.Symbol)+perMo),
-					kv("Payroll", "Зарплаты", sim.FormatHumanMoney(bz.MonthlyPayroll, bz.Symbol)+perMo),
+					kv("Revenue", "Выручка", m.formatMoney(bz.MonthlyRevenue, bz.Currency)+perMo),
+					kv("Payroll", "Зарплаты", m.formatMoney(bz.MonthlyPayroll, bz.Currency)+perMo),
 					kv("Market Share", "Доля рынка", fmt.Sprintf("%.1f%%", bz.MarketShare*100)),
 					kv("Staff", "Сотрудники", fmt.Sprintf("%d", bz.Headcount)),
 					kv("Manager", "Директор", gm),
 					kv("Pricing", "Цена", fmt.Sprintf("%+.0f%%", bz.PricingLever*100)),
 					kv("Marketing", "Маркетинг", fmt.Sprintf("%.0f%%", bz.MarketingLever*100)),
 					kv("Reinvest", "Реинвест.", fmt.Sprintf("%.0f%%", bz.ReinvestLever*100)),
-					kv("Business Debt", "Долг", sim.FormatHumanMoney(bz.DebtPrincipal, bz.Symbol)),
+					kv("Business Debt", "Долг", m.formatMoney(bz.DebtPrincipal, bz.Currency)),
 				)
 				if bz.RivalReaction != "" {
 					rem := bz.RivalReactionUntil - m.Engine.State.Clock.Tick
@@ -273,7 +277,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 					kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears)),
 					kv("City", "Город", p.CityName),
 					kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength)),
-					kv("Net Worth", "Капитал", sim.FormatHumanMoney(p.NetWorthUSD, "$")),
+					kv("Net Worth", "Капитал", m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency)),
 					kv("Traits", "Черты", traits),
 				)
 				break
@@ -288,10 +292,13 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				lines = append(lines,
 					kv("Country", "Страна", ci.CountryISO3),
 					kv("Population", "Население", fmt.Sprintf("%.1fM", float64(ci.Population)/1_000_000.0)),
-					kv("Avg. Wage", "Ср. ЗП", sim.FormatHumanMoney(ci.MedianWage, ci.Symbol)+perMo),
+					kv("Avg. Wage", "Ср. ЗП", m.formatMoney(ci.MedianWage, ci.Currency)+perMo),
 					kv("Living Cost", "Уровень цен", costOfLivingWord(ci.COLMult, ru)),
 					kv("Housing", "Жильё", costOfLivingWord(ci.RentIndex, ru)),
 				)
+				if ci.DistanceText != "" {
+					lines = append(lines, kv("Distance", "Расстояние", ci.DistanceText))
+				}
 				for _, co := range w.Countries {
 					if co.ISO3 == ci.CountryISO3 {
 						lines = append(lines,
@@ -325,6 +332,11 @@ func (m *Model) renderStatProvenanceLines(innerW, budget int) []string {
 	ru := m.Lang == "ru"
 	ch := m.Engine.QueryCharacter(m.Lang)
 	lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.drawer.modifiers"), innerW))}
+	if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 && len(lines) < budget {
+		dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
+		lines = append(lines, m.Theme.Value.Render(FitWidth(
+			fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), enrolledStudyLabel(ch), dur), innerW)))
+	}
 	if len(ch.RevealedCongenitalText) > 0 && len(lines) < budget {
 		lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW)))
 	}

@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -66,6 +67,9 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	m.EduSpecCursor = clampInt(m.EduSpecCursor, 0, maxInt(len(selFac.Specializations)-1, 0))
 
 	switch key {
+	case "tab":
+		m.MinimizeActiveModal()
+		return m, nil
 	case "esc":
 		if m.EduStep > 0 {
 			m.EduStep--
@@ -235,16 +239,18 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	stepTitle := pickLang(ru,
 		fmt.Sprintf("University Enrollment (%s) — Step %d/3%s", cat.CountryISO3, m.EduStep+1, grantBadge),
 		fmt.Sprintf("Поступление в вуз (%s) — Шаг %d/3%s", cat.CountryISO3, m.EduStep+1, grantBadge))
+	minPill := m.tr("ui.dock.minimize")
+	headerLine := joinLeftRight(m.Theme.Brand.Render(stepTitle), m.Theme.Badge.Render(minPill), innerW)
 	hintLine := pickLang(ru,
-		"↑/↓: Choose · Enter: Next · [M]: Minor · [F]: Loan · Esc: Back",
-		"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Esc: Назад")
+		"↑/↓: Choose · Enter: Next · [M]: Minor · [F]: Loan · Tab: Minimize · Esc: Back",
+		"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Tab: Свернуть · Esc: Назад")
 	if innerW >= 78 {
 		hintLine = pickLang(ru,
-			"↑/↓/PgUp/PgDn: Choose · Enter: Next · [M]: Minor (BA) · [F]: Loan · Esc: Back",
-			"↑/↓/PgUp/PgDn: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Esc: Назад")
+			"↑/↓/PgUp/PgDn: Choose · Enter: Next · [M]: Minor · [F]: Loan · Tab: Min · Esc: Back",
+			"↑/↓/PgUp/PgDn: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Tab: Св. · Esc: Назад")
 	}
 	lines := []string{
-		m.Theme.Brand.Render(FitWidth(stepTitle, innerW)),
+		headerLine,
 		m.Theme.Muted.Render(FitWidth(hintLine, innerW)),
 		"",
 	}
@@ -412,6 +418,13 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	boxH := len(strings.Split(box, "\n"))
 	boxX := maxInt((width-boxW)/2, 0)
 	boxY := maxInt((height-boxH)/2, 0)
+	minW := ansi.StringWidth(minPill)
+	minX2 := minInt(boxX+2+innerW, width-1)
+	minX1 := maxInt(minX2-minW, boxX+2)
+	m.addHit(minX1, boxY+2, minX2, boxY+2, func(mod *Model) tea.Cmd {
+		mod.MinimizeActiveModal()
+		return nil
+	})
 	for _, rh := range rowHits {
 		y := boxY + 2 + rh.lineIdx
 		if y >= 0 && y < height {

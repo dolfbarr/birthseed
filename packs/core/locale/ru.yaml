@@ -140,13 +140,13 @@ strings:
   ui.diff.footer:
     text: "[M/Ь] Общий тик/Крайние · [Tab] Ветка B · [L/Д] EN/RU · [Esc] Закрыть"
   ui.review.title:
-    text: "Итоги жизни и досье (Markdown)"
+    text: "Итоги жизни и досье персонажа"
   ui.review.footer:
-    text: "[↑/↓] Прокрутка · [L/Д] EN/RU · [Esc] Закрыть"
+    text: "[↑/↓ / PgUp/PgDn] Прокрутка · [L/Д] EN/RU · [Esc] Закрыть"
   ui.footer.hints:
-    text: "[Space] Пауза/Старт · [+/-] Скорость · [.] Шаг · [J/О] График · [/] Действия · [L/Д] EN/RU · [?] Справка"
+    text: "[Space] Пауза/Старт · [+/-] Скор. · [.] Шаг · [J/О] График · [/] Действия · [F2] Настройки · [?] Справка"
   ui.footer.hints_compact:
-    text: "[Space] Старт · [+/-] Скор. · [J/О] График · [/] Действ. · [L/Д] EN/RU · [?] Справка"
+    text: "[Space] Старт · [.] Шаг · [J/О] График · [/] Действ. · [F2] Настр. · [?] Справка"
   ui.business.owned:
     text: "Ваши бизнесы"
   ui.business.launch:
@@ -273,3 +273,101 @@ strings:
     text: "Мир и города"
   ui.minor_lock:
     text: "Карьера, инвестиции и бизнес откроются в 18 лет. Пока сосредоточьтесь на учёбе и развитии."
+  ui.hub.title:
+    text: "Центр действий персонажа [/ · Ctrl+P]"
+  ui.hub.title_compact:
+    text: "Действия [/]"
+  ui.hub.nav_btn:
+    text: "[/: Действия]"
+  ui.hub.nav_btn_compact:
+    text: "[/ Действия]"
+  ui.hub.search_results:
+    text: "Поиск"
+  ui.hub.search_hint:
+    text: "Введите запрос (RU/EN) или выберите категорию [1-8]..."
+  ui.hub.placeholder:
+    text: "Введите запрос для поиска (RU/EN) или выберите категорию [1-8]..."
+  ui.hub.placeholder_compact:
+    text: "Поиск по всем действиям (RU/EN)..."
+  ui.hub.empty:
+    text: "Подходящих действий не найдено."
+  ui.hub.footer:
+    text: "[1-8/Tab] Категория · [←/→] Панель · [↑/↓/Клик] Выбор · [Enter] Запуск · [Ввод] Фильтр"
+  ui.hub.footer_compact:
+    text: "[1-8/Tab] Кат · [↑/↓] Выбор · [Enter] Запуск · [Ввод] Фильтр"
+  ui.settings.title:
+    text: "Настройки и параметры [F2]"
+  ui.settings.nav_btn:
+    text: "[F2: Настройки]"
+  ui.settings.nav_btn_compact:
+    text: "[F2]"
+  ui.settings.language:
+    text: "Язык"
+  ui.settings.currency:
+    text: "Валюта отображения"
+  ui.settings.units:
+    text: "Единицы измерения"
+  ui.settings.style:
+    text: "Иконки и рамки"
+  ui.settings.cadence:
+    text: "Шаг хода по умолч."
+  ui.settings.pacing:
+    text: "Темп событий"
+  ui.settings.region:
+    text: "Регион рождения"
+  ui.settings.markets:
+    text: "Режим рынков"
+  ui.settings.autoinvest:
+    text: "Авто-инвестиции"
+  ui.settings.log:
+    text: "Журнал отладки"
+  ui.settings.save_btn:
+    text: "[S: Сохранить]"
+  ui.settings.reset_btn:
+    text: "[R: Сброс]"
+  ui.settings.footer:
+    text: "[↑/↓] Пункт · [←/→/Enter] Изменить · [S] Сохранить config.yaml · [R] Сброс · [Esc] Закрыть"
+  ui.settings.footer_compact:
+    text: "[↑/↓] Пункт · [←/→] Выбор · [S] Сохр. · [R] Сброс · [Esc] Закрыть"
+  ui.mortgage.title:
+    text: "Покупка жилья — Ипотека"
+  ui.mortgage.primary:
+    text: "Основное жильё (для жизни)"
+  ui.mortgage.rental:
+    text: "Сдача в аренду (агентство)"
+  ui.mortgage.preview_btn:
+    text: "[Enter: Проверить]"
+  ui.mortgage.footer:
+    text: "[↑/↓/Клик] Взнос · [T] Жильё/Аренда · [Tab] Свернуть · [Enter] Превью · [Esc] Закрыть"
+  ui.dock.header_mixed:
+    text: "Отложенные решения и возможности"
+  ui.dock.header_mixed_compact:
+    text: "Решения и возм."
+  ui.dock.minimize:
+    text: "[Tab: Свернуть]"
+  ui.dock.minimize_btn:
+    text: "[Tab: Свернуть]"
+  ui.dock.minimize_compact:
+    text: "[Tab: Свернуть]"
+  ui.dock.paused_badge:
+    text: "Пауза"
+  ui.dock.resume:
+    text: "[Enter/Клик: Открыть]"
+  ui.dock.resume_hint:
+    text: "[Enter/Клик: Открыть]"
+  ui.jobs_modal.title:
+    text: "Поиск работы и открытые вакансии"
+  ui.jobs_modal.footer:
+    text: "[↑/↓] Вакансия · [Enter] Отклик · [H] Поиск · [T] Сфера · [K] Ветка · [Tab] Св."
+  ui.badge.ready:
+    text: "[Готово]"
+  ui.badge.open:
+    text: "[Открыть]"
+  ui.badge.locked:
+    text: "[Недоступно]"
+  ui.badge.in_progress:
+    text: "[В процессе]"
+  ui.badge.owned:
+    text: "[Уже есть]"
+  ui.badge.sandbox:
+    text: "[Песочница]"

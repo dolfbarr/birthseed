@@ -356,6 +356,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerTechWaveCommands()
 	eng.registerLegalCommands()
 	eng.registerResearchCommands()
+	eng.registerModernActionProviders()
 	if err := eng.InitSimLODDefault(); err != nil {
 		return nil, fmt.Errorf("init simlod cohort pool: %w", err)
 	}
@@ -669,28 +670,21 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 		})
 	}
 
-	// Spawn 2 local social contacts (Guardian/Mentor + Friend) with authentic local names & surnames.
-	homeISO := "USA"
-	if hcEnt := ws.Entities.Get(homeCountryID); hcEnt != nil {
-		if hcc, ok, _ := kernel.GetComponent[modern.CountryComponent](hcEnt, e.Components, modern.CompCountry); ok {
-			homeISO = hcc.ISO3
+	// Gate starter local friend strictly to adult sandbox starts (Age >= 18).
+	// Age-0 births begin cleanly with birth family + cohort peers only; friendships form organically in school,
+	// and mentors will be recruited organically in v0.13.0 (legacy starter RelMentor removed in v0.10.0).
+	if startAge >= 18 {
+		homeISO := "USA"
+		if hcEnt := ws.Entities.Get(homeCountryID); hcEnt != nil {
+			if hcc, ok, _ := kernel.GetComponent[modern.CountryComponent](hcEnt, e.Components, modern.CompCountry); ok {
+				homeISO = hcc.ISO3
+			}
 		}
-	}
-	mentorAge := startAge + 28
-	friendAge := startAge + 1
-	contactSpecs := []struct {
-		kind   string
-		traits []string
-		age    int
-	}{
-		{kernel.RelMentor, []string{"connected"}, mentorAge},
-		{kernel.RelFriend, []string{"loyal"}, friendAge},
-	}
-	for i, cs := range contactSpecs {
+		friendAge := startAge + 1
 		cIdent := statsdb.GenerateIdentity(peerRNG, homeISO)
 		c := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
-			DefID: fmt.Sprintf("modern:contact:%d", i+1),
+			DefID: "modern:contact:1",
 			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
 				"en": kernel.StrParam(cIdent.FullNameEN),
 				"ru": kernel.StrParam(cIdent.FullNameRU),
@@ -705,18 +699,18 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			NationalityEN:         cIdent.NationalityEN,
 			NationalityRU:         cIdent.NationalityRU,
 			BirthCityID:           homeCityID,
-			BirthTick:             ws.Clock.Tick - kernel.Tick(cs.age*int(tpy)),
-			AgeYears:              cs.age,
+			BirthTick:             ws.Clock.Tick - kernel.Tick(friendAge*int(tpy)),
+			AgeYears:              friendAge,
 			CitizenshipCountryID:  homeCountryID,
 			ResidenceCountryID:    homeCountryID,
 			ResidenceCityID:       homeCityID,
 			TaxResidencyCountryID: homeCountryID,
 			LifestyleTier:         modern.LifestyleModest,
 			BandwidthCap:          100,
-			Traits:                cs.traits,
+			Traits:                []string{"loyal"},
 		})
 		ws.Graph.Add(kernel.Relation{
-			From: playerID, To: c.ID, Kind: cs.kind,
+			From: playerID, To: c.ID, Kind: kernel.RelFriend,
 			Strength: 55, CreatedAt: ws.Clock.Tick,
 		})
 	}

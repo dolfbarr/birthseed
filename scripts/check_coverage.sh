@@ -35,6 +35,8 @@ with open(cover_file, "r", encoding="utf-8") as fh:
 def threshold_for(pkg: str) -> float:
     if pkg == "worldline/internal/kernel":
         return 90.0
+    if pkg == "worldline/internal/config":
+        return 85.0
     if pkg.startswith("worldline/internal/tui"):
         return 75.0
     if pkg.startswith("worldline/cmd/"):

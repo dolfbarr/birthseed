@@ -3,9 +3,13 @@ package main
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"worldline/internal/config"
+	"worldline/internal/kernel"
 	"worldline/internal/tui"
 )
 
@@ -17,8 +21,8 @@ func TestRunVersionFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("expected exit code 0, got %d", code)
 	}
-	if !strings.Contains(buf.String(), "worldline") {
-		t.Fatalf("expected version banner, got %q", buf.String())
+	if !strings.Contains(buf.String(), "worldline 0.10.0") {
+		t.Fatalf("expected version 0.10.0 banner, got %q", buf.String())
 	}
 }
 
@@ -31,13 +35,13 @@ func TestRunDefaultTUIHeadlessAndBatchFlags(t *testing.T) {
 		launched = m != nil && m.ShowLaunchFork && m.Lang == "ru"
 		return nil
 	}
-	if code := run([]string{"--lang", "ru", "--ascii"}, &buf, stubLaunch); code != 0 || !launched {
+	if code := run([]string{"--no-config", "--lang", "ru", "--ascii"}, &buf, stubLaunch); code != 0 || !launched {
 		t.Fatalf("default TUI launch failed: code=%d launched=%v out=%q", code, launched, buf.String())
 	}
 
 	nerdLaunched := false
 	logPath := t.TempDir() + "/debug.log"
-	if code := run([]string{"--nerd-fonts", "--log-file", logPath}, &buf, func(m *tui.Model) error {
+	if code := run([]string{"--no-config", "--nerd-fonts", "--log-file", logPath}, &buf, func(m *tui.Model) error {
 		nerdLaunched = m != nil && m.IconMode == tui.IconNerd && m.LogPath == logPath
 		return nil
 	}); code != 0 || !nerdLaunched {
@@ -45,7 +49,7 @@ func TestRunDefaultTUIHeadlessAndBatchFlags(t *testing.T) {
 	}
 
 	// Propagates TUI error cleanly.
-	if code := run(nil, &buf, func(_ *tui.Model) error { return errors.New("tty error") }); code != 1 {
+	if code := run([]string{"--no-config"}, &buf, func(_ *tui.Model) error { return errors.New("tty error") }); code != 1 {
 		t.Fatalf("expected exit 1 on TUI error, got %d", code)
 	}
 
@@ -60,16 +64,24 @@ func TestRunDefaultTUIHeadlessAndBatchFlags(t *testing.T) {
 	}
 
 	buf.Reset()
-	if code := run([]string{"--cadence", "bogus"}, &buf, nil); code != 2 {
+	if code := run([]string{"--no-config", "--cadence", "bogus"}, &buf, nil); code != 2 {
 		t.Fatalf("expected exit code 2 for invalid cadence, got %d", code)
+	}
+	buf.Reset()
+	if code := run([]string{"--no-config", "--currency", "doge"}, &buf, nil); code != 2 {
+		t.Fatalf("expected exit code 2 for invalid currency, got %d", code)
+	}
+	buf.Reset()
+	if code := run([]string{"--no-config", "--units", "cubits"}, &buf, nil); code != 2 {
+		t.Fatalf("expected exit code 2 for invalid units, got %d", code)
 	}
 
 	// Interactive TUI without --seed draws fresh entropy seeds; explicit --seed 42 stays deterministic.
 	var seed1, seed2, seedExplicit uint64
-	if code := run(nil, &buf, func(m *tui.Model) error { seed1 = m.Seed; return nil }); code != 0 {
+	if code := run([]string{"--no-config"}, &buf, func(m *tui.Model) error { seed1 = m.Seed; return nil }); code != 0 {
 		t.Fatalf("interactive launch 1 failed: %d", code)
 	}
-	if code := run(nil, &buf, func(m *tui.Model) error { seed2 = m.Seed; return nil }); code != 0 {
+	if code := run([]string{"--no-config"}, &buf, func(m *tui.Model) error { seed2 = m.Seed; return nil }); code != 0 {
 		t.Fatalf("interactive launch 2 failed: %d", code)
 	}
 	if seed1 == 42 && seed2 == 42 {
@@ -78,7 +90,129 @@ func TestRunDefaultTUIHeadlessAndBatchFlags(t *testing.T) {
 	if seed1 == seed2 {
 		t.Fatalf("expected two interactive launches without --seed to differ, got both %d", seed1)
 	}
-	if code := run([]string{"--seed", "42"}, &buf, func(m *tui.Model) error { seedExplicit = m.Seed; return nil }); code != 0 || seedExplicit != 42 {
+	if code := run([]string{"--no-config", "--seed", "42"}, &buf, func(m *tui.Model) error { seedExplicit = m.Seed; return nil }); code != 0 || seedExplicit != 42 {
 		t.Fatalf("expected explicit --seed 42 to remain 42, got code=%d seed=%d", code, seedExplicit)
+	}
+}
+
+func TestConfigPrecedenceAndHeadlessIsolation(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "config.yaml")
+	saved := config.Default()
+	saved.Language = "ru"
+	saved.DisplayCurrency = "eur"
+	saved.MeasurementUnits = "imperial"
+	saved.NerdFonts = true
+	saved.DefaultCadence = "1m"
+	saved.StorytellerPreset = "intense"
+	saved.DefaultBirthRegion = "europe"
+	saved.ProMarketsMode = true
+	saved.AutoInvestMode = "index"
+	saved.LogFileMode = "off"
+	if err := config.Save(cfgPath, saved); err != nil {
+		t.Fatalf("config.Save: %v", err)
+	}
+
+	// 1. --config loads all persisted defaults cleanly into TUI model.
+	var buf bytes.Buffer
+	var got *tui.Model
+	code := run([]string{"--config", cfgPath, "--seed", "77"}, &buf, func(m *tui.Model) error {
+		got = m
+		return nil
+	})
+	if code != 0 || got == nil {
+		t.Fatalf("launch with --config failed: code=%d out=%q", code, buf.String())
+	}
+	if got.Lang != "ru" || got.DisplayCurrency != "eur" || got.MeasurementUnits != "imperial" ||
+		got.IconMode != tui.IconNerd || got.Engine.State.Clock.Cadence != kernel.CadenceMonthly ||
+		got.StorytellerPreset != "intense" || got.DefaultBirthRegion != "europe" ||
+		!got.ProMarketsMode || got.AutoInvestMode != 2 || got.ConfigPath != cfgPath {
+		t.Fatalf("loaded config mismatch: lang=%s ccy=%s units=%s icon=%v cad=%v preset=%s reg=%s pro=%v auto=%d path=%q",
+			got.Lang, got.DisplayCurrency, got.MeasurementUnits, got.IconMode,
+			got.Engine.State.Clock.Cadence, got.StorytellerPreset, got.DefaultBirthRegion,
+			got.ProMarketsMode, got.AutoInvestMode, got.ConfigPath)
+	}
+
+	// 2. Explicit CLI flags override config.yaml (CLI > config.yaml > defaults).
+	got = nil
+	code = run([]string{
+		"--config", cfgPath,
+		"--lang", "en",
+		"--currency", "rub",
+		"--units", "metric",
+		"--cadence", "12m",
+		"--ascii",
+		"--seed", "77",
+	}, &buf, func(m *tui.Model) error {
+		got = m
+		return nil
+	})
+	if code != 0 || got == nil {
+		t.Fatalf("launch with CLI overrides failed: code=%d out=%q", code, buf.String())
+	}
+	if got.Lang != "en" || got.DisplayCurrency != "rub" || got.MeasurementUnits != "metric" ||
+		got.IconMode != tui.IconASCII || got.Engine.State.Clock.Cadence != kernel.CadenceYearly {
+		t.Fatalf("CLI override failed: lang=%s ccy=%s units=%s icon=%v cad=%v",
+			got.Lang, got.DisplayCurrency, got.MeasurementUnits, got.IconMode, got.Engine.State.Clock.Cadence)
+	}
+	// Non-overridden config fields remain preserved from config.yaml!
+	if got.StorytellerPreset != "intense" || got.DefaultBirthRegion != "europe" || !got.ProMarketsMode || got.AutoInvestMode != 2 {
+		t.Fatalf("non-overridden config fields lost: preset=%s reg=%s pro=%v auto=%d",
+			got.StorytellerPreset, got.DefaultBirthRegion, got.ProMarketsMode, got.AutoInvestMode)
+	}
+
+	// 3. --no-config ignores disk config and clears ConfigPath so [F2] never writes to disk.
+	got = nil
+	code = run([]string{"--config", cfgPath, "--no-config", "--seed", "77"}, &buf, func(m *tui.Model) error {
+		got = m
+		return nil
+	})
+	if code != 0 || got == nil {
+		t.Fatalf("launch with --no-config failed: code=%d out=%q", code, buf.String())
+	}
+	if got.Lang != "en" || got.DisplayCurrency != "local" || got.MeasurementUnits != "metric" || got.ConfigPath != "" {
+		t.Fatalf("--no-config did not isolate defaults: lang=%s ccy=%s units=%s path=%q",
+			got.Lang, got.DisplayCurrency, got.MeasurementUnits, got.ConfigPath)
+	}
+
+	// 4. Corrupt YAML falls back safely to defaults with a non-fatal warning notice.
+	badPath := filepath.Join(dir, "corrupt.yaml")
+	if err := os.WriteFile(badPath, []byte("language: [broken\n"), 0o600); err != nil {
+		t.Fatalf("write corrupt yaml: %v", err)
+	}
+	got = nil
+	code = run([]string{"--config", badPath, "--seed", "77"}, &buf, func(m *tui.Model) error {
+		got = m
+		return nil
+	})
+	if code != 0 || got == nil {
+		t.Fatalf("launch with corrupt config should not fail: code=%d out=%q", code, buf.String())
+	}
+	if got.Lang != "en" || got.ConfigWarning == "" {
+		t.Fatalf("expected fallback to en + ConfigWarning on corrupt YAML, got lang=%s warn=%q", got.Lang, got.ConfigWarning)
+	}
+
+	// 5. Headless simulation ignores disk config unless --config is explicitly passed.
+	buf.Reset()
+	code = run([]string{"--headless-sim", "6", "--seed", "42"}, &buf, nil)
+	if code != 0 || !strings.Contains(buf.String(), "lang=en") {
+		t.Fatalf("expected headless default lang=en without --config, got code=%d out=%q", code, buf.String())
+	}
+	buf.Reset()
+	code = run([]string{"--headless-sim", "6", "--seed", "42", "--config", cfgPath}, &buf, nil)
+	if code != 0 || !strings.Contains(buf.String(), "lang=ru") {
+		t.Fatalf("expected headless explicit --config to load lang=ru, got code=%d out=%q", code, buf.String())
+	}
+	buf.Reset()
+	code = run([]string{"--headless-sim", "6", "--seed", "42", "--config", badPath}, &buf, nil)
+	if code != 0 || !strings.Contains(buf.String(), "warning:") {
+		t.Fatalf("expected headless corrupt --config warning, got code=%d out=%q", code, buf.String())
+	}
+
+	// 6. AutoInvestMode string mapping covers all options cleanly.
+	if autoInvestModeToInt("bonds") != 1 || autoInvestModeToInt("index") != 2 || autoInvestModeToInt("tech") != 3 || autoInvestModeToInt("off") != 0 {
+		t.Fatal("autoInvestModeToInt mapping mismatch")
 	}
 }

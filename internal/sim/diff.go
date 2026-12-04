@@ -163,6 +163,10 @@ func (e *Engine) DiffStoredTimelines(
 	if err != nil {
 		return TimelineDiffDTO{}, fmt.Errorf("replay branch B %s to tick %d: %w", idB, targetB, err)
 	}
+	engA.SetDisplayCurrency(e.DisplayCurrency())
+	engA.SetMeasurementUnits(e.MeasurementUnits())
+	engB.SetDisplayCurrency(e.DisplayCurrency())
+	engB.SetMeasurementUnits(e.MeasurementUnits())
 
 	return e.computeStateDiff(lang, engA, engB, TimelineDiffDTO{
 		BranchAID:   metaA.ID,
@@ -234,10 +238,12 @@ func (e *Engine) engineFromSnapshot(raw []byte) (*Engine, error) {
 		return nil, err
 	}
 	return &Engine{
-		State:      ws,
-		Bundle:     e.Bundle,
-		Components: e.Components,
-		CapPoolID:  e.CapPoolID,
+		State:            ws,
+		Bundle:           e.Bundle,
+		Components:       e.Components,
+		CapPoolID:        e.CapPoolID,
+		displayCurrency:  e.displayCurrency,
+		measurementUnits: e.measurementUnits,
 	}, nil
 }
 
@@ -365,9 +371,9 @@ func (e *Engine) computeStateDiff(lang string, engA, engB *Engine, out TimelineD
 	}
 
 	out.ActorMetrics = []MetricDiffRow{
-		moneyDiffRow("net_worth_usd", lbl("Net Worth (USD)", "Капитал (USD)"), hudA.NetWorthUSD, hudB.NetWorthUSD, true),
-		moneyDiffRow("cash_usd", lbl("Liquid Cash (USD)", "Кэш (USD)"), cashUSDA, cashUSDB, true),
-		moneyDiffRow("debt_usd", lbl("Debt / mo (USD)", "Долг / мес (USD)"), hudA.MonthlyDebtUSD, hudB.MonthlyDebtUSD, false),
+		e.moneyDiffRow("net_worth_usd", lbl("Net Worth (USD)", "Капитал (USD)"), hudA.NetWorthUSD, hudB.NetWorthUSD, true),
+		e.moneyDiffRow("cash_usd", lbl("Liquid Cash (USD)", "Кэш (USD)"), cashUSDA, cashUSDB, true),
+		e.moneyDiffRow("debt_usd", lbl("Debt / mo (USD)", "Долг / мес (USD)"), hudA.MonthlyDebtUSD, hudB.MonthlyDebtUSD, false),
 		floatDiffRow("health", lbl("Health", "Здоровье"), hudA.Health, hudB.Health, "%.0f", true),
 		floatDiffRow("stress", lbl("Stress", "Стресс"), hudA.Stress, hudB.Stress, "%.0f", false),
 		floatDiffRow("education", lbl("Education", "Образование"), chA.Education, chB.Education, "%.0f", true),
@@ -446,17 +452,17 @@ func actorCashUSD(eng *Engine) kernel.Amount {
 	return kernel.Amount(math.Round(total))
 }
 
-func moneyDiffRow(key, label string, valA, valB kernel.Amount, posGood bool) MetricDiffRow {
+func (e *Engine) moneyDiffRow(key, label string, valA, valB kernel.Amount, posGood bool) MetricDiffRow {
 	diff := valB - valA
-	deltaStr := FormatCompactMoney(diff, "$")
+	deltaStr := e.FormatDisplayMoney(diff, kernel.ReserveCurrency)
 	if diff > 0 {
 		deltaStr = "+" + deltaStr
 	}
 	return MetricDiffRow{
 		Key:            key,
 		Label:          label,
-		ValueA:         FormatCompactMoney(valA, "$"),
-		ValueB:         FormatCompactMoney(valB, "$"),
+		ValueA:         e.FormatDisplayMoney(valA, kernel.ReserveCurrency),
+		ValueB:         e.FormatDisplayMoney(valB, kernel.ReserveCurrency),
 		Delta:          deltaStr,
 		DeltaRaw:       float64(diff),
 		PositiveIsGood: posGood,
@@ -523,7 +529,7 @@ func collectActorDiffEntities(eng *Engine, lang string) map[string]EntityDiffIte
 			Key:    key,
 			Kind:   "business",
 			Label:  bz.Name,
-			Detail: fmt.Sprintf("%s%s", FormatCompactMoney(bz.MonthlyRevenue, bz.Symbol), perMo),
+			Detail: fmt.Sprintf("%s%s", eng.FormatDisplayMoney(bz.MonthlyRevenue, bz.Currency), perMo),
 		}
 	}
 
@@ -542,7 +548,7 @@ func collectActorDiffEntities(eng *Engine, lang string) map[string]EntityDiffIte
 			Key:    key,
 			Kind:   "property",
 			Label:  eng.RenderTextRef(lang, ent.NameRef),
-			Detail: FormatCompactMoney(pc.CurrentValue, eng.currencySymbol(pc.Currency)),
+			Detail: eng.FormatDisplayMoney(pc.CurrentValue, pc.Currency),
 		}
 	}
 
@@ -569,7 +575,7 @@ func collectActorDiffEntities(eng *Engine, lang string) map[string]EntityDiffIte
 			Key:    key,
 			Kind:   "bond",
 			Label:  bd.CountryName,
-			Detail: FormatCompactMoney(bd.OwnedPrincipal, bd.Symbol),
+			Detail: eng.FormatDisplayMoney(bd.OwnedPrincipal, bd.Currency),
 		}
 	}
 

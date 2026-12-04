@@ -233,7 +233,7 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 			tuition = 0
 		}
 		pmt := modern.ComputeMonthlyLoanPayment(tuition, loanRate, 120)
-		tTxt := FormatHumanMoney(tuition, v.CurrencySymbol)
+		tTxt := e.FormatDisplayMoney(tuition, cc.Currency)
 		if tuition == 0 {
 			if v.HasScholarshipVoucher {
 				if ru {
@@ -256,7 +256,7 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 			EstTuitionLocal:  tuition,
 			EstTuitionText:   tTxt,
 			CanUseLoan:       v.CanUseLoan && tuition > 0,
-			LoanMonthlyText:  FormatHumanMoney(pmt, v.CurrencySymbol) + perMo,
+			LoanMonthlyText:  e.FormatDisplayMoney(pmt, cc.Currency) + perMo,
 			AlreadyEnrolled:  pc.EnrolledDegree == tier,
 			Eligible:         eligible,
 			PrerequisiteText: prereqTxt,

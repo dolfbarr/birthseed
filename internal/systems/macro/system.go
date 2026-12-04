@@ -71,10 +71,12 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		// Smooth business-cycle wave + mean reversion + real-rate drag + bounded noise.
+		// cc.NeutralRate is the nominal neutral policy rate (r* + TargetInflation), so realNeutral = i* - pi*.
 		cycle := 0.008 * math.Sin((float64(ws.Clock.Tick)+float64(cid)*7)/18.0)
 		realRate := rate - cpi
+		realNeutral := cc.NeutralRate - cc.TargetInflation
 		gdpShock := clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
-		nextGDP := gdp + 0.12*(cc.PotentialGDP+cycle-gdp) - 0.18*(realRate-cc.NeutralRate) - sanctionDrag + gdpShock
+		nextGDP := gdp + 0.12*(cc.PotentialGDP+cycle-gdp) - 0.18*(realRate-realNeutral) - sanctionDrag + gdpShock
 		nextGDP = clamp(nextGDP, -0.12, 0.15)
 
 		// CPI inflation with demand pressure, policy dampening, and ZLB downward rigidity stabilizer.
@@ -85,7 +87,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			// Fiscal/QE ZLB stabilizer prevents permanent Japan-style deflation traps.
 			zlbFloorPush = 0.0035
 		}
-		nextCPI := cpi + 0.08*(cc.TargetInflation-cpi) + 0.25*demandGap - 0.12*(realRate-0.01) + 0.35*sanctionDrag + zlbFloorPush + cpiShock
+		nextCPI := cpi + 0.08*(cc.TargetInflation-cpi) + 0.25*demandGap - 0.12*(realRate-realNeutral) + 0.35*sanctionDrag + zlbFloorPush + cpiShock
 		nextCPI = clamp(nextCPI, -0.04, 0.45)
 
 		// Okun's law unemployment response.

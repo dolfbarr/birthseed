@@ -76,6 +76,10 @@ type GlobalCityRow struct {
 	IsSynthetic      bool
 	Promoted         bool
 	EntityID         kernel.EntityID
+	Latitude         float64
+	Longitude        float64
+	DistanceKm       float64
+	DistanceText     string
 }
 
 // SimLODSummary summarizes active vs statistical cohort scale across Earth.
@@ -179,6 +183,8 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 			NameEN:           ci.NameEN,
 			NameRU:           ci.NameRU,
 			Population:       ci.Population,
+			Latitude:         ci.Latitude,
+			Longitude:        ci.Longitude,
 			TZOffset:         ci.TZOffset,
 			MedianFormalWage: kernel.Amount(ci.MedianFormalWage),
 			CostOfLivingMult: ci.CostOfLivingMult,
@@ -391,6 +397,7 @@ func (e *Engine) SearchGlobalCities(lang, query string, limit int) []GlobalCityR
 		if lang == "ru" {
 			cityName, countryName = ci.NameRU, c.NameRU
 		}
+		distKm, distText := e.formatDistanceFromActor(lang, ci.ID, ci.Latitude, ci.Longitude, ci.Latitude != 0 || ci.Longitude != 0)
 		scored = append(scored, scoredCity{
 			row: GlobalCityRow{
 				CityID:           ci.ID,
@@ -409,6 +416,10 @@ func (e *Engine) SearchGlobalCities(lang, query string, limit int) []GlobalCityR
 				IsSynthetic:      isSynth,
 				Promoted:         ci.Promoted,
 				EntityID:         ci.EntityID,
+				Latitude:         ci.Latitude,
+				Longitude:        ci.Longitude,
+				DistanceKm:       distKm,
+				DistanceText:     distText,
 			},
 			rankScore: score,
 		})
@@ -466,6 +477,7 @@ func (e *Engine) QueryLaunchSandboxCities(lang, query string, limit int) []Globa
 		if lang == "ru" {
 			cityName, countryName = ci.NameRU, c.NameRU
 		}
+		distKm, distText := e.formatDistanceFromActor(lang, ci.ID, ci.Latitude, ci.Longitude, ci.Latitude != 0 || ci.Longitude != 0)
 		return GlobalCityRow{
 			CityID:           ci.ID,
 			CountryISO3:      c.ISO3,
@@ -483,6 +495,10 @@ func (e *Engine) QueryLaunchSandboxCities(lang, query string, limit int) []Globa
 			IsSynthetic:      !ci.IsCapital && storage.IsSyntheticCityName(c.NameEN, ci.NameEN),
 			Promoted:         ci.Promoted,
 			EntityID:         ci.EntityID,
+			Latitude:         ci.Latitude,
+			Longitude:        ci.Longitude,
+			DistanceKm:       distKm,
+			DistanceText:     distText,
 		}
 	}
 
@@ -625,13 +641,14 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		CreatedAt: ws.Clock.Tick, Alive: true,
 	})
 
+	targetInf := clampFloat(lc.Inflation*0.6+0.02*0.4, 0.02, 0.08)
 	if err := kernel.SetComponent(cEnt, e.Components, modern.CompCountry, modern.CountryComponent{
 		ISO3:                lc.ISO3,
 		Currency:            resID,
 		PotentialGDP:        lc.PotentialGDP,
-		TargetInflation:     clampFloat(lc.Inflation*0.6+0.02*0.4, 0.02, 0.08),
+		TargetInflation:     targetInf,
 		NaturalUnemp:        clampFloat(lc.Unemployment, 0.03, 0.14),
-		NeutralRate:         clampFloat(lc.PolicyRate, 0.02, 0.12),
+		NeutralRate:         clampFloat(targetInf+0.025, 0.02, 0.12),
 		PrevPolicyRate:      lc.PolicyRate,
 		CPIIndex:            math.Max(lc.CPIIndex, 1.0),
 		IncomeTaxRate:       lc.IncomeTaxRate,

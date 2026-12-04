@@ -144,22 +144,27 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 				t.Fatal("expected Esc to close Help overlay")
 			}
 
-			// 4. Career tab starts with empty Job Search Board CTA for Age-0->20 characters;
-			// pressing [H] runs Job Hunt, then Career Enter opens Stochastic Action Preview modal -> Esc.
+			// 4. Career tab stays clean without permanent Job Search Results; pressing [H] opens the
+			// on-demand Job Search Modal, where Enter opens the Stochastic Action Preview modal -> Esc.
 			m.ActiveTab = tui.TabCareer
 			emptyCareerFrame := m.View()
-			assertFrameGeometry(t, "career_empty_cta/"+lang, emptyCareerFrame, m.Width, m.Height)
+			assertFrameGeometry(t, "career_clean_v010/"+lang, emptyCareerFrame, m.Width, m.Height)
 			rawHunt, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: "job_hunt"})
 			if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: rawHunt}); err != nil {
 				t.Fatalf("job_hunt apply: %v", err)
 			}
+			m.Update(keyRune('h'))
+			if !m.ShowJobSearchModal {
+				t.Fatal("expected [H] on Career tab to open Job Search Modal")
+			}
 			m.Update(tea.KeyMsg{Type: tea.KeyDown})
 			m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			if m.ActivePreview == nil {
-				t.Fatal("expected Action Preview modal on Career Enter after job_hunt")
+				t.Fatal("expected Action Preview modal on Job Search Modal Enter after job_hunt")
 			}
 			assertFrameGeometry(t, "preview/"+lang, m.View(), m.Width, m.Height)
 			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+			m.ShowJobSearchModal = false
 
 			// 5. PendingInterrupt Lock + Interrupt Modal resolution.
 			m.ActiveTab = tui.TabDesk
@@ -252,12 +257,15 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
-	// Career view: Cyrillic 'ы' -> 's' lifestyle, 'и' -> 'b' buy item.
+	// Career view: Cyrillic 'ы' -> 's' lifestyle, 'и' -> 'b' opens on-demand Job Search Modal -> Esc closes cleanly.
 	m.ActiveTab = tui.TabCareer
 	m.Update(keyRune('ы'))
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('и'))
-	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !m.ShowJobSearchModal {
+		t.Fatal("expected Cyrillic 'и' ('b') on Career view to open Job Search Modal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// Business view: launch venture via Enter (fixed!), toggle GM [G], corp debt [T], exit [X] via Action Preview.
 	m.Update(keyRune('4'))
@@ -457,69 +465,73 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 	}
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 
-	// Open palette with '/'.
+	// Open Actions Hub with '/'.
 	m.Update(keyRune('/'))
-	if !m.ShowPalette {
-		t.Fatal("expected '/' to open Command Palette")
+	if !m.ShowActionsHub {
+		t.Fatal("expected '/' to open Actions Hub")
 	}
 
-	// Layer 1 TextInput trap: typing 'q', 'l', '1' must append to PaletteQuery and NEVER quit, toggle lang, or switch tab!
+	// Press '/' again (or start typing letters) to enter search mode; Layer-1 text trap must append to HubQuery and NEVER quit or toggle lang!
+	m.Update(keyRune('/'))
 	for _, r := range []rune{'q', 'l', '1'} {
 		m.Update(keyRune(r))
 	}
-	if m.Quitting || m.Lang != "en" || m.PaletteQuery != "ql1" {
-		t.Fatalf("Palette text trap violated: quitting=%v lang=%q query=%q", m.Quitting, m.Lang, m.PaletteQuery)
+	if m.Quitting || m.Lang != "en" || m.HubQuery != "ql1" {
+		t.Fatalf("Actions Hub text trap violated: quitting=%v lang=%q query=%q", m.Quitting, m.Lang, m.HubQuery)
 	}
 	// Backspace deletes runes cleanly.
 	for i := 0; i < 3; i++ {
 		m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
 	}
-	if m.PaletteQuery != "" {
-		t.Fatalf("expected empty query after 3 backspaces, got %q", m.PaletteQuery)
+	if m.HubQuery != "" {
+		t.Fatalf("expected empty query after 3 backspaces, got %q", m.HubQuery)
 	}
 
 	// English fuzzy search "reloc" matches "Relocate to City", and Enter routes strictly through Action Preview modal!
 	for _, r := range "reloc" {
 		m.Update(keyRune(r))
 	}
-	assertFrameGeometry(t, "palette_en_120x36", m.View(), 120, 36)
+	assertFrameGeometry(t, "actions_hub_en_120x36", m.View(), 120, 36)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	assertFrameGeometry(t, "palette_en_80x24", m.View(), 80, 24)
+	assertFrameGeometry(t, "actions_hub_en_80x24", m.View(), 80, 24)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowPalette {
-		t.Fatal("expected Enter in Palette to close Palette")
+	if m.ShowActionsHub {
+		t.Fatal("expected Enter on Ready action in Actions Hub to close Hub")
 	}
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRelocate {
-		t.Fatalf("expected mutating palette action to route through Action Preview (relocate), got %+v", m.ActivePreview)
+		t.Fatalf("expected mutating hub action to route through Action Preview (relocate), got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
-	// Russian mode: open with Ctrl+P, type native Cyrillic "бизнес" (NOT translated to QWERTY!), verify fuzzy match & StartBusiness preview!
+	// Russian mode: open with Ctrl+P, type native Cyrillic "бизнес" (NOT translated to QWERTY!), verify fuzzy match!
 	m.Lang = "ru"
 	m.Update(tea.KeyMsg{Type: tea.KeyCtrlP})
-	if !m.ShowPalette {
-		t.Fatal("expected Ctrl+P to open Command Palette")
+	if !m.ShowActionsHub {
+		t.Fatal("expected Ctrl+P to open Actions Hub")
 	}
 	for _, r := range "бизнес" {
 		m.Update(keyRune(r))
 	}
-	if m.PaletteQuery != "бизнес" {
-		t.Fatalf("expected raw Cyrillic query preserved in Palette, got %q", m.PaletteQuery)
+	if m.HubQuery != "бизнес" {
+		t.Fatalf("expected raw Cyrillic query preserved in Actions Hub, got %q", m.HubQuery)
 	}
-	matches := m.FilterPaletteItems(m.PaletteQuery)
+	matches := m.FilterHubActions(m.HubQuery)
 	if len(matches) == 0 {
 		t.Fatal("expected Cyrillic query 'бизнес' to match Russian business commands")
 	}
-	assertFrameGeometry(t, "palette_ru_120x36", m.View(), 120, 36)
+	assertFrameGeometry(t, "actions_hub_ru_120x36", m.View(), 120, 36)
 
-	// Navigate down and up, then Esc closes cleanly.
+	// Navigate down and up, then Esc clears search and second Esc closes cleanly.
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowPalette || m.PaletteQuery != "" {
-		t.Fatal("expected Esc to close Palette and reset query")
+	if m.ShowActionsHub {
+		m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	}
+	if m.ShowActionsHub || m.HubQuery != "" {
+		t.Fatal("expected Esc to close Actions Hub and reset query")
 	}
 
 	// Verify FuzzyMatchScore edge cases directly.
@@ -605,10 +617,10 @@ func TestGlobalSimLODSearchAndV02Features(t *testing.T) {
 		t.Fatal("expected Esc to close Global Search cleanly")
 	}
 
-	// Verify v0.2 bilingual Command Palette entries ("офшор", "биотех", "лобби", "1080").
-	for _, q := range []string{"офшор", "биотех", "лобби", "1080"} {
-		if got := m.FilterPaletteItems(q); len(got) == 0 {
-			t.Fatalf("expected v0.2 palette matches for %q", q)
+	// Verify v0.2 bilingual Actions Hub entries ("офшор", "биотех", "лобби", "город").
+	for _, q := range []string{"офшор", "биотех", "лобби", "город"} {
+		if got := m.FilterHubActions(q); len(got) == 0 {
+			t.Fatalf("expected v0.2 Actions Hub matches for %q", q)
 		}
 	}
 }
@@ -1218,34 +1230,42 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 	m.ShowLaunchFork = false
 	m.ActiveTab = tui.TabCareer
 
-	// Verify Career tab shows [U: Study Degree], [H: Job Search OFF], [F: Track: All], and human-readable seniority grades (zero [L1..L5]).
+	// Verify Career tab shows clean profile + [U: Study Degree] + [H: Browse Jobs] without permanent Job Search Results box!
 	careerOut := ansi.Strip(m.View())
 	assertFrameGeometry(t, "v06_career_120x36", m.View(), 120, 36)
-	if !strings.Contains(careerOut, "Study Degree") || !strings.Contains(careerOut, "Job Search") {
-		t.Fatalf("expected v0.8 degree/job-search buttons on Career tab:\n%s", careerOut)
+	if !strings.Contains(careerOut, "Study Degree") || !strings.Contains(careerOut, "Browse Jobs") {
+		t.Fatalf("expected degree/browse-jobs buttons on clean Career tab:\n%s", careerOut)
+	}
+	if strings.Contains(careerOut, "Job Search Results") {
+		t.Fatalf("permanent Job Search Results box must be removed from Career tab:\n%s", careerOut)
 	}
 	for _, rawTag := range []string{"[L1]", "[L2]", "[L3]", "[L4]", "[L5]"} {
 		if strings.Contains(careerOut, rawTag) {
 			t.Fatalf("raw rung tag %s leaked into Career tab:\n%s", rawTag, careerOut)
 		}
 	}
-	if !strings.Contains(careerOut, "[Entry]") && !strings.Contains(careerOut, "[Middle]") {
-		t.Fatalf("expected human-readable seniority badge on Career tab:\n%s", careerOut)
-	}
 
-	// Pressing [H] on Career tab opens a ToggleJobSearch preview; [F] cycles branch filter.
+	// Pressing [H] on Career tab opens on-demand Job Search Modal; inside it, human-readable seniority grades appear,
+	// [H] toggles Job Search Active live, and [K] cycles branch filter live!
 	_, _ = m.Update(keyRune('h'))
-	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
-		t.Fatalf("expected [H] on Career tab to open ToggleJobSearch preview, got %+v", m.PendingCmd)
+	if !m.ShowJobSearchModal {
+		t.Fatal("expected [H] on Career tab to open Job Search Modal")
 	}
-	assertFrameGeometry(t, "v06_campaign_preview_120x36", m.View(), 120, 36)
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-
+	jobModalOut := ansi.Strip(m.View())
+	assertFrameGeometry(t, "v010_job_search_modal_en_120x36", m.View(), 120, 36)
+	if !strings.Contains(jobModalOut, "[Entry]") && !strings.Contains(jobModalOut, "[Middle]") {
+		t.Fatalf("expected human-readable seniority badge inside Job Search Modal:\n%s", jobModalOut)
+	}
+	wasActive := eng.QueryCharacter("en").JobSearchActive
+	_, _ = m.Update(keyRune('h'))
+	if eng.QueryCharacter("en").JobSearchActive == wasActive && !eng.QueryCharacter("en").NotSeekingJob {
+		t.Fatalf("expected [H] inside Job Search Modal to toggle job search mode")
+	}
 	_, _ = m.Update(keyRune('k'))
-	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
-		t.Fatalf("expected [K] on Career tab to open branch filter ToggleJobSearch preview, got %+v", m.PendingCmd)
+	if eng.QueryCharacter("en").JobSearchTargetBranch != modern.BranchIC {
+		t.Fatalf("expected [K] inside Job Search Modal to cycle branch to IC, got %q", eng.QueryCharacter("en").JobSearchTargetBranch)
 	}
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc}) // close Job Search Modal
 
 	// Pressing [U] opens the 3-step Higher-Education Enrollment Modal; stepping through Tier -> Faculty -> Spec + Minor + Loan opens EnrollEducation preview.
 	_, _ = m.Update(keyRune('u'))
@@ -1265,15 +1285,17 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 	}
 	assertFrameGeometry(t, "v06_degree_preview_120x36", m.View(), 120, 36)
 
-	// Verify Command Palette contains v0.8 Education, Job Search & Campaign entries in EN and RU.
-	items := m.BuildPaletteItems()
+	// Verify Actions Hub contains v0.8/v0.10 Education, Job Search & Campaign entries.
+	hub := m.Engine.QueryActionsHub("en", sim.ActionHubContext{})
 	seen := map[string]bool{}
-	for _, it := range items {
-		seen[it.ID] = true
+	for _, cat := range hub.Categories {
+		for _, act := range cat.Actions {
+			seen[act.ID] = true
+		}
 	}
-	for _, wantID := range []string{"edu_night_school", "edu_degree_bachelors", "edu_degree_masters", "edu_degree_professional", "edu_degree_phd", "toggle_job_search", "campaign_job_hunt", "campaign_venture_pitch"} {
+	for _, wantID := range []string{"education:night_school", "education:open_university", "career:open_job_search", "career:toggle_job_search", "career:job_hunt_campaign", "biz:venture_pitch"} {
 		if !seen[wantID] {
-			t.Fatalf("missing v0.8 Command Palette entry %q", wantID)
+			t.Fatalf("missing Actions Hub entry %q", wantID)
 		}
 	}
 }
@@ -1295,26 +1317,28 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 	m.ActiveTab = tui.TabItems
 	m.ItemsFocusCatalog = true
 
-	// Select an unaffordable non-gated item (gear) and verify proactive UI gating blocks it upfront
-	// with a localized RU status message rather than opening a dead error preview modal.
+	// Select an unaffordable physical gear item and verify proactive UI gating blocks it upfront
+	// AND verify ineligible professional licenses ([Недоступно]) are hidden cleanly from the Shop list!
 	items := eng.QueryItems("ru")
 	targetIdx := -1
-	credIdx := -1
 	for i, c := range items.Catalog {
+		if c.Category == "credential" && c.EligibilityBlocked && !c.AlreadyOwned && c.CooldownMonths == 0 {
+			t.Fatalf("expected ineligible credential %q hidden from Shop catalog", c.DefID)
+		}
 		if !c.EligibilityBlocked && c.PriceLocal > items.CashLocal && targetIdx < 0 {
 			targetIdx = i
 		}
-		if c.EligibilityBlocked && credIdx < 0 {
-			credIdx = i
-		}
 	}
-	if targetIdx < 0 || credIdx < 0 {
-		t.Fatalf("expected both unaffordable gear (%d) and eligibility-gated credential (%d)", targetIdx, credIdx)
+	if targetIdx < 0 {
+		t.Fatal("expected at least one unaffordable gear item in Shop catalog")
 	}
 	m.ItemCatalogCursor = targetIdx
 	shopPlain := ansi.Strip(m.View())
 	if !strings.Contains(shopPlain, "[Нет средств]") {
 		t.Fatalf("expected proactive [Нет средств] badge on unaffordable shop items:\n%s", shopPlain)
+	}
+	if strings.Contains(shopPlain, "[Недоступно]") {
+		t.Fatalf("expected zero [Недоступно] locked credential clutter in Shop catalog:\n%s", shopPlain)
 	}
 
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -1323,18 +1347,6 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 	}
 	if !strings.Contains(m.StatusMsg, "Недостаточно средств") || strings.Contains(m.StatusMsg, "sim:") {
 		t.Fatalf("expected localized Russian status message on blocked purchase, got %q", m.StatusMsg)
-	}
-
-	// Verify eligibility-gated credential also blocks upfront with [Недоступно] badge and localized reason.
-	m.ItemCatalogCursor = credIdx
-	m.StatusMsg = ""
-	credPlain := ansi.Strip(m.View())
-	if !strings.Contains(credPlain, "[Недоступно]") {
-		t.Fatalf("expected proactive [Недоступно] badge on gated credential:\n%s", credPlain)
-	}
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ActivePreview != nil || m.StatusMsg == "" || strings.Contains(m.StatusMsg, "sim:") {
-		t.Fatalf("expected gated credential blocked upfront with localized reason, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
 	}
 
 	// Verify fallback RenderActionPreviewModal wraps localized RU error cleanly without raw English prefixes or truncation.
@@ -1373,12 +1385,12 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 
-	// 1. HUD Line 2 displays Education & Reputation gauges + [Sandbox] pill across EN/RU viewports, and Desk About You shows Degrees: None,
+	// 1. HUD Line 2 displays Education & full Reputation gauges + [Sandbox] pill across EN/RU viewports, and Desk About You shows Degrees: None,
 	// Qualities (EarnedTraits), labeled Lifestyle, and active Focus effect hint!
 	deskPlain := ansi.Strip(m.View())
-	for _, want := range []string{"Education ", "Rep ", "[Sandbox]", "Degrees: None", "Qualities:", "Lifestyle:", "(-stress, +health)"} {
+	for _, want := range []string{"Education ", "Reputation ", "[Sandbox]", "Degrees: None", "Qualities:", "Lifestyle:", "(-stress, +health)"} {
 		if !strings.Contains(deskPlain, want) {
-			t.Fatalf("expected %q in v0.8.0 Desk/HUD frame:\n%s", want, deskPlain)
+			t.Fatalf("expected %q in Desk/HUD frame:\n%s", want, deskPlain)
 		}
 	}
 	// Verify Education HUD gauge fits cleanly in RU across 120x36, 100x30, and 80x24 without clipping.
@@ -1398,8 +1410,9 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 	m.Lang = "en"
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
-	// 2. Career tab removes [B: Laptop], shows [No degree] on lab_director, blocks Enter on degree-gated role,
-	// and [U] opens the Education Modal where confirming cash enrollment with $100 blocks with localized "Not enough cash".
+	// 2. Career tab removes [B: Laptop] & permanent job list, shows Degrees: None;
+	// [U] opens the Education Modal where confirming cash enrollment with $100 blocks with localized "Not enough cash";
+	// [H] opens Job Search Modal showing [No degree] on lab_director and blocking Enter on degree-gated role!
 	m.ActiveTab = tui.TabCareer
 	careerFrame := m.View()
 	assertFrameGeometry(t, "v07_career_locked", careerFrame, 120, 36)
@@ -1407,8 +1420,8 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 	if strings.Contains(careerPlain, "[B: Laptop]") {
 		t.Fatalf("expected legacy [B: Laptop] button removed from Career toolbar:\n%s", careerPlain)
 	}
-	if !strings.Contains(careerPlain, "[No degree]") || !strings.Contains(careerPlain, "Degrees: None") {
-		t.Fatalf("expected [No degree] lock and Degrees: None on Career tab:\n%s", careerPlain)
+	if !strings.Contains(careerPlain, "Degrees: None") {
+		t.Fatalf("expected Degrees: None on Career tab:\n%s", careerPlain)
 	}
 	m.Update(keyRune('u'))
 	if !m.ShowEducationModal {
@@ -1421,10 +1434,16 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 		t.Fatalf("expected unaffordable cash enroll blocked with status message instead of error modal, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
 	}
 	m.ShowEducationModal = false
-	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Requires") {
-		t.Fatalf("expected degree-blocked role rejected on Enter with status message, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	m.OpenJobSearchModal()
+	jobModalPlain := ansi.Strip(m.View())
+	if !strings.Contains(jobModalPlain, "[No degree]") {
+		t.Fatalf("expected [No degree] lock on lab_director inside Job Search Modal:\n%s", jobModalPlain)
 	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ActivePreview != nil || !strings.Contains(m.JobModalNotice, "Requires") {
+		t.Fatalf("expected degree-blocked role rejected on Enter inside Job Search Modal, preview=%+v notice=%q", m.ActivePreview, m.JobModalNotice)
+	}
+	m.ShowJobSearchModal = false
 
 	// 3. Interrupt modal dims unaffordable paid storylet choice with [Need cash] and blocks selecting it!
 	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
@@ -1809,18 +1828,38 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 		assertFrameGeometry(t, "v082_career_wide_"+lang, wideFrame, 120, 36)
 		plainWide := ansi.Strip(wideFrame)
 		if lang == "en" {
-			for _, want := range []string{"[T: Field:", "[K: Branch:", "[R: Resign]", "Resume:", "Tip:"} {
+			for _, want := range []string{"[R: Resign]", "Resume & Career History", "Browse Jobs"} {
 				if !strings.Contains(plainWide, want) {
 					t.Fatalf("wide EN career missing %q:\n%s", want, plainWide)
 				}
 			}
 		} else {
-			for _, want := range []string{"[T: Сфера:", "[K: Ветка:", "[R: Уволиться]", "Опыт:", "Совет:"} {
+			for _, want := range []string{"[R: Уволиться]", "Опыт работы и резюме", "Открыть вакансии"} {
 				if !strings.Contains(plainWide, want) {
 					t.Fatalf("wide RU career missing %q:\n%s", want, plainWide)
 				}
 			}
 		}
+
+		// Opening Job Search Modal shows [T: Field:], [K: Branch:], and Tip/Совет cleanly in 120x36 & 80x24!
+		m.OpenJobSearchModal()
+		jobModalFrame := m.View()
+		assertFrameGeometry(t, "v082_job_modal_wide_"+lang, jobModalFrame, 120, 36)
+		plainJobModal := ansi.Strip(jobModalFrame)
+		if lang == "en" {
+			for _, want := range []string{"[T: Field:", "[K: Branch:", "Tip:"} {
+				if !strings.Contains(plainJobModal, want) {
+					t.Fatalf("EN Job Search Modal missing %q:\n%s", want, plainJobModal)
+				}
+			}
+		} else {
+			for _, want := range []string{"[T: Сфера:", "[K: Ветка:", "Совет:"} {
+				if !strings.Contains(plainJobModal, want) {
+					t.Fatalf("RU Job Search Modal missing %q:\n%s", want, plainJobModal)
+				}
+			}
+		}
+		m.ShowJobSearchModal = false
 
 		// Inspector drawer shows Resume section cleanly.
 		m.ShowDrawer = true
@@ -1834,22 +1873,10 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 		assertFrameGeometry(t, "v082_career_compact_"+lang, compactFrame, 80, 24)
 	}
 
-	// Test [T] and Cyrillic 'е' cycle TargetTrack via ToggleJobSearch preview, and [R] / Cyrillic 'к' open CmdResignJob preview!
+	// Test [R] / Cyrillic 'к' on Career tab opens CmdResignJob preview, and [T] / Cyrillic 'е' + [H] 3-state cycle inside Job Search Modal!
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 	m.ShowLaunchFork = false
 	m.ActiveTab = tui.TabCareer
-
-	_, _ = m.Update(keyRune('t'))
-	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
-		t.Fatalf("expected [T] to queue CmdToggleJobSearch preview, got %+v", m.PendingCmd)
-	}
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-
-	_, _ = m.Update(keyRune('е')) // Cyrillic ЙЦУКЕН for T
-	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
-		t.Fatalf("expected Cyrillic 'е' to queue CmdToggleJobSearch preview, got %+v", m.PendingCmd)
-	}
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	_, _ = m.Update(keyRune('к')) // Cyrillic ЙЦУКЕН for R (Resign)
 	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdResignJob {
@@ -1861,17 +1888,33 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 		t.Fatal("expected actor unemployed immediately after confirming Resign preview")
 	}
 
-	// Test [H] 3-state cycle: Active -> Not Looking -> Off -> Active.
+	// Open Job Search Modal via [H] and verify [T], Cyrillic 'е', and [H] 3-state cycle!
 	_, _ = m.Update(keyRune('h'))
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !m.ShowJobSearchModal {
+		t.Fatal("expected [H] on Career tab to open Job Search Modal")
+	}
+	track0 := eng.QueryCharacter("en").JobSearchTargetTrack
+	_, _ = m.Update(keyRune('t'))
+	track1 := eng.QueryCharacter("en").JobSearchTargetTrack
+	if track1 == track0 {
+		t.Fatalf("expected [T] in Job Search Modal to cycle TargetTrack, stayed %q", track1)
+	}
+	_, _ = m.Update(keyRune('е')) // Cyrillic ЙЦУКЕН for T
+	track2 := eng.QueryCharacter("en").JobSearchTargetTrack
+	if track2 == track1 {
+		t.Fatalf("expected Cyrillic 'е' in Job Search Modal to cycle TargetTrack, stayed %q", track2)
+	}
+
+	// Test [H] 3-state cycle inside Job Search Modal: Active -> Not Looking -> Off.
+	_, _ = m.Update(keyRune('h'))
 	if !eng.QueryCharacter("en").NotSeekingJob || eng.QueryCharacter("en").JobSearchActive {
 		t.Fatalf("expected NotSeekingJob=true after [H] from Active, got %+v", eng.QueryCharacter("en"))
 	}
 	_, _ = m.Update(keyRune('h'))
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if eng.QueryCharacter("en").NotSeekingJob || eng.QueryCharacter("en").JobSearchActive {
 		t.Fatalf("expected Off after [H] from Not Looking, got %+v", eng.QueryCharacter("en"))
 	}
+	m.ShowJobSearchModal = false
 
 	// Test Business Owner display on Career tab + ★ Home / ★ Наш дом on Items tab!
 	bizEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true, NameRef: kernel.NewTextRef("modern.sector.tech", nil)})
@@ -1984,17 +2027,19 @@ func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *t
 	}
 	m.ShowDrawer = false
 
-	// 3. Command Palette [/] exposes publish_paper, file_patent, spinout_deep_tech in EN & RU!
+	// 3. Actions Hub [/] exposes publish_paper, file_patent, spinout_deep_tech in EN & RU!
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
-		items := m.BuildPaletteItems()
+		hub := m.Engine.QueryActionsHub(lang, sim.ActionHubContext{})
 		seen := map[string]bool{}
-		for _, it := range items {
-			seen[it.ID] = true
+		for _, cat := range hub.Categories {
+			for _, act := range cat.Actions {
+				seen[act.ID] = true
+			}
 		}
-		for _, want := range []string{"publish_paper", "file_patent", "spinout_deep_tech"} {
+		for _, want := range []string{"education:publish_paper", "education:file_patent", "biz:spinout_deep_tech"} {
 			if !seen[want] {
-				t.Fatalf("missing Command Palette item %q (%s)", want, lang)
+				t.Fatalf("missing Actions Hub item %q (%s)", want, lang)
 			}
 		}
 	}
@@ -2008,4 +2053,320 @@ func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *t
 	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "spouse") {
 		t.Fatalf("expected single actor [H: Have Child] blocked upfront in TUI, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
 	}
+}
+
+func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledFixes(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(1099, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       26,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   30_000_000,
+		StartingEducation: 78,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	actor.BaseStats["core:stat:credit_score"] = 760
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.EnrolledDegree = modern.DegreeBachelors
+	pc.EnrolledMajor = "cs_ict"
+	pc.EnrolledSpecialization = "ai_data"
+	pc.DegreeMonthsLeft = 30
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: 1, CareerDefID: "senior_software_engineer", Currency: "eur",
+		MonthlySalary: 1_200_000, BaseMonthlySalary: 1_200_000, BandwidthCost: 48,
+	})
+
+	cfgPath := t.TempDir() + "/config.yaml"
+	m := tui.NewModel(eng, tui.Options{
+		Lang:              "en",
+		ForceColorUnicode: true,
+		NerdFonts:         true,
+		Width:             120,
+		Height:            36,
+		ConfigPath:        cfgPath,
+	})
+	m.ShowLaunchFork = false
+
+	// 1. Strict Auto-Hide Empty Opportunities Panel + Bundled Fix #9 (Enrolled Faculty/Spec on [1] Life + [i] Drawer)
+	//    + Bundled Fix #11 (Full Reputation / Репутация + Nerd Font icon in Wide HUD, Rep/Реп. at 80x24)
+	//    + Bundled Fix #13 (/mo & /мес. clarity on Monthly Budget Rent & Food line)!
+	ws.Opportunities = nil
+	m.MinimizedModals = nil
+	m.ActiveTab = tui.TabDesk
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		wide := m.View()
+		assertFrameGeometry(t, "v010_life_autohide_wide_"+lang, wide, 120, 36)
+		plain := ansi.Strip(wide)
+		if lang == "en" {
+			if strings.Contains(plain, "No active opportunities") {
+				t.Fatalf("empty Opportunities placeholder must be hidden:\n%s", plain)
+			}
+			if !strings.Contains(plain, "Reputation") || !strings.Contains(plain, "󰓎 ") {
+				t.Fatalf("expected full Reputation label + Nerd Font icon in 120x36 EN HUD:\n%s", plain)
+			}
+			if !strings.Contains(plain, "CS & ICT") || !strings.Contains(plain, "AI & Data") {
+				t.Fatalf("expected enrolled Faculty/Specialization on [1] Life (EN):\n%s", plain)
+			}
+			if !strings.Contains(plain, "/mo (Rent:") {
+				t.Fatalf("expected /mo unit on EN Rent & Food budget line:\n%s", plain)
+			}
+		} else {
+			if strings.Contains(plain, "Активных возможностей нет") {
+				t.Fatalf("empty Opportunities placeholder (RU) must be hidden:\n%s", plain)
+			}
+			if !strings.Contains(plain, "Репутация") || !strings.Contains(plain, "󰓎 ") {
+				t.Fatalf("expected full Репутация label + Nerd Font icon in 120x36 RU HUD:\n%s", plain)
+			}
+			if !strings.Contains(plain, "ИИ") && !strings.Contains(plain, "Компьютер") && !strings.Contains(plain, "Информат") {
+				t.Fatalf("expected enrolled Faculty/Specialization on [1] Life (RU):\n%s", plain)
+			}
+			if !strings.Contains(plain, "/мес. (Жильё:") {
+				t.Fatalf("expected /мес. unit on RU Rent & Food budget line:\n%s", plain)
+			}
+		}
+		// Inspector Drawer on [1] Life also renders Enrolled Faculty/Spec cleanly!
+		m.ShowDrawer = true
+		drawerPlain := ansi.Strip(m.View())
+		assertFrameGeometry(t, "v010_drawer_enrolled_"+lang, m.View(), 120, 36)
+		if lang == "en" && !strings.Contains(drawerPlain, "Studying:") {
+			t.Fatalf("expected Studying line in [i] Inspector Drawer (EN):\n%s", drawerPlain)
+		}
+		m.ShowDrawer = false
+
+		// Compact 80x24 falls back cleanly to Rep / Реп. without clipping.
+		m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		compactPlain := ansi.Strip(m.View())
+		assertFrameGeometry(t, "v010_life_compact_"+lang, m.View(), 80, 24)
+		if lang == "en" && !strings.Contains(compactPlain, "Rep ") {
+			t.Fatalf("expected compact Rep label at 80x24:\n%s", compactPlain)
+		}
+		if lang == "ru" && !strings.Contains(compactPlain, "Реп. ") {
+			t.Fatalf("expected compact Реп. label at 80x24:\n%s", compactPlain)
+		}
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	}
+
+	// 2. Modal Minimize to Opportunities Dock + Pause Lock (blocks Space/., allows tab inspection, restores exact state)!
+	m.Lang = "en"
+	m.OpenEducationModal()
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // Step 0 -> Step 1
+	if m.EduStep != 1 {
+		t.Fatalf("expected EduStep=1 before minimize, got %d", m.EduStep)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab}) // Minimize!
+	if m.ShowEducationModal || len(m.MinimizedModals) != 1 || m.Playing {
+		t.Fatalf("expected EducationModal minimized cleanly, show=%v dock=%d playing=%v", m.ShowEducationModal, len(m.MinimizedModals), m.Playing)
+	}
+	dockPlain := ansi.Strip(m.View())
+	assertFrameGeometry(t, "v010_minimized_dock_en_120x36", m.View(), 120, 36)
+	if !strings.Contains(dockPlain, "[Paused: 1]") {
+		t.Fatalf("expected [Paused: 1] HUD badge when modal is minimized:\n%s", dockPlain)
+	}
+	// Player can freely inspect [2] Career while modal is minimized!
+	_, _ = m.Update(keyRune('2'))
+	if m.ActiveTab != tui.TabCareer {
+		t.Fatalf("expected free navigation to Career tab while modal minimized, got tab=%v", m.ActiveTab)
+	}
+	// Pressing Space or '.' while a modal is minimized MUST NOT advance tick — it reopens the minimized modal!
+	tickBefore := ws.Clock.Tick
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeySpace})
+	if ws.Clock.Tick != tickBefore || !m.ShowEducationModal || m.EduStep != 1 || len(m.MinimizedModals) != 0 {
+		t.Fatalf("Pause Lock failed: tick=%d/%d showEdu=%v step=%d dock=%d", ws.Clock.Tick, tickBefore, m.ShowEducationModal, m.EduStep, len(m.MinimizedModals))
+	}
+	m.ShowEducationModal = false
+
+	// 3. On-Demand Home Mortgage Modal ([5] Items [M: Buy Home] -> 20%/30%/50% + Primary/Rental -> Preview)!
+	m.ActiveTab = tui.TabItems
+	itemsOut := ansi.Strip(m.View())
+	assertFrameGeometry(t, "v010_items_homequote_en_120x36", m.View(), 120, 36)
+	if !strings.Contains(itemsOut, "Buy Home") {
+		t.Fatalf("expected [M: Buy Home] button on Items tab even with 0 properties:\n%s", itemsOut)
+	}
+	_, _ = m.Update(keyRune('m'))
+	if !m.ShowMortgageModal {
+		t.Fatal("expected [M] on Items tab to open Mortgage Modal")
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		assertFrameGeometry(t, "v010_mortgage_modal_120x36_"+lang, m.View(), 120, 36)
+		m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		assertFrameGeometry(t, "v010_mortgage_modal_80x24_"+lang, m.View(), 80, 24)
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	}
+	m.Lang = "en"
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})  // 30% down preset
+	_, _ = m.Update(keyRune('p'))                   // toggle Primary/Rental
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // confirm -> CmdTakeMortgage Preview!
+	if m.ShowMortgageModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdTakeMortgage {
+		t.Fatalf("expected Mortgage Modal Enter to route into CmdTakeMortgage Preview, show=%v prev=%+v status=%q", m.ShowMortgageModal, m.ActivePreview, m.MortNotice)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 4. Styled Native TUI Final Life Dossier (RTM #52) — ZERO raw Markdown syntax in EN & RU across 120x36 & 80x24!
+	m.OpenLifeReview()
+	if !m.ShowLifeReview {
+		t.Fatal("expected OpenLifeReview to open Life Dossier modal")
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range []struct{ w, h int }{{120, 36}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
+			frame := m.View()
+			assertFrameGeometry(t, "v010_native_dossier_"+lang, frame, vp.w, vp.h)
+			plain := ansi.Strip(frame)
+			for _, rawMD := range []string{"## ", "**", "\n- "} {
+				if strings.Contains(plain, rawMD) {
+					t.Fatalf("raw Markdown %q leaked into native TUI Life Dossier (%s %dx%d):\n%s", rawMD, lang, vp.w, vp.h, plain)
+				}
+			}
+		}
+	}
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 5. [F2] Persistent Settings Modal (RTM #45) — live DisplayCurrency/Units switching + atomic config.yaml save!
+	m.Lang = "en"
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyF2})
+	if !m.ShowSettings {
+		t.Fatal("expected [F2] to open Settings Modal")
+	}
+	// Move to row 1 (Display Currency) -> Right ('usd'), row 2 (Units) -> Right ('imperial'), press 's' to save!
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	assertFrameGeometry(t, "v010_settings_en_120x36", m.View(), 120, 36)
+	m.Lang = "ru"
+	assertFrameGeometry(t, "v010_settings_ru_120x36", m.View(), 120, 36)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	assertFrameGeometry(t, "v010_settings_ru_80x24", m.View(), 80, 24)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	_, _ = m.Update(keyRune('s')) // Save to disk!
+	if m.SettingsDirty {
+		t.Fatalf("expected SettingsDirty=false after Save, notice=%q", m.SettingsNotice)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 6. Proactive [V: Send Gift] gating in [3] People & Family when cash is too low!
+	engPoor, err := sim.NewPlayableModernEngine(1098, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     22,
+		CountryISO3:     "DEU",
+		CityDefID:       "modern:city:berlin",
+		StartingCashUSD: 500, // $5 — cannot afford gift!
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine poor: %v", err)
+	}
+	mp := tui.NewModel(engPoor, tui.Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
+	mp.ShowLaunchFork = false
+	mp.ActiveTab = tui.TabSocial
+	mp.StatusMsg = ""
+	_, _ = mp.Update(keyRune('v'))
+	if mp.ActivePreview != nil || mp.StatusMsg == "" {
+		t.Fatalf("expected proactive [V: Подарок] gating when cash too low, preview=%+v status=%q", mp.ActivePreview, mp.StatusMsg)
+	}
+
+	// 7. Comprehensive keyboard + mouse wheel + Intent dispatch coverage across Actions Hub, Settings, Mortgage, Job Search & Dossier!
+	m.Lang = "en"
+	m.OpenActionsHub()
+	for _, k := range []tea.KeyMsg{
+		keyRune('2'), keyRune('5'), keyRune('8'),
+		{Type: tea.KeyTab},
+		{Type: tea.KeyShiftTab},
+		{Type: tea.KeyRight},
+		{Type: tea.KeyDown},
+		{Type: tea.KeyUp},
+		{Type: tea.KeyPgDown},
+		{Type: tea.KeyPgUp},
+		{Type: tea.KeyEnd},
+		{Type: tea.KeyHome},
+		{Type: tea.KeyLeft},
+	} {
+		_, _ = m.Update(k)
+	}
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
+	// Selecting a blocked action (Voluntary Retirement at Age 26) shows block notice in Hub footer without closing Hub!
+	_, _ = m.Update(keyRune('1'))
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnd})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !m.ShowActionsHub || m.HubNotice == "" {
+		t.Fatalf("expected Enter on blocked Hub action to stay open and set HubNotice, open=%v notice=%q", m.ShowActionsHub, m.HubNotice)
+	}
+	// Trigger System & Tools intents via Hub fuzzy search (Settings, Graph, Dossier, Help, Inspector, Lang, Icons).
+	for _, q := range []string{"settings", "journal", "dossier", "help", "inspector", "language", "icon"} {
+		m.OpenActionsHub()
+		m.HubQuery = q
+		m.HubActionCursor = 0
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		m.ShowSettings = false
+		m.ShowJournalGraph = false
+		m.ShowLifeReview = false
+		m.ShowHelp = false
+		m.ShowDrawer = false
+		m.ShowActionsHub = false
+	}
+	m.Lang = "en"
+
+	// Cycle ALL 10 rows of Settings Modal + wheel + Reset Defaults [R].
+	m.OpenSettingsModal()
+	for row := 0; row < 10; row++ {
+		m.SettingsCursor = row
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight})
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyLeft})
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	}
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
+	_, _ = m.Update(keyRune('r')) // Reset defaults
+	assertFrameGeometry(t, "v010_settings_reset_en", m.View(), 120, 36)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Exercise Mortgage Modal wheel, Tab minimize, and Job Search Modal wheel/paging/Tab minimize!
+	m.OpenMortgageModal()
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
+	_, _ = m.Update(keyRune('t'))
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab}) // minimize Mortgage Modal
+	if m.ShowMortgageModal || len(m.MinimizedModals) != 1 {
+		t.Fatalf("expected MortgageModal minimized, show=%v dock=%d", m.ShowMortgageModal, len(m.MinimizedModals))
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowMortgageModal {
+		t.Fatal("expected ReopenMinimizedModal to restore MortgageModal")
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	m.OpenJobSearchModal()
+	for _, k := range []tea.KeyMsg{{Type: tea.KeyPgDown}, {Type: tea.KeyPgUp}, {Type: tea.KeyEnd}, {Type: tea.KeyHome}} {
+		_, _ = m.Update(k)
+	}
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab}) // minimize Job Search Modal
+	if m.ShowJobSearchModal || len(m.MinimizedModals) != 1 {
+		t.Fatalf("expected JobSearchModal minimized, show=%v dock=%d", m.ShowJobSearchModal, len(m.MinimizedModals))
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowJobSearchModal {
+		t.Fatal("expected ReopenMinimizedModal to restore JobSearchModal")
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Exercise Life Dossier scroll keys (PgDn, PgUp, End, Home, L) with rich assets!
+	m.OpenLifeReview()
+	for _, k := range []tea.KeyMsg{{Type: tea.KeyPgDown}, {Type: tea.KeyPgUp}, {Type: tea.KeyEnd}, {Type: tea.KeyHome}, keyRune('l')} {
+		_, _ = m.Update(k)
+	}
+	assertFrameGeometry(t, "v010_dossier_scrolled_ru", m.View(), 120, 36)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 }

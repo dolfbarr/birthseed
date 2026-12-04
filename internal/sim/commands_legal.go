@@ -67,10 +67,17 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 		return ActionPlan{}, err
 	}
 	if pc.AgeYears < 18 {
-		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 18,
+			Detail: "available from age 18",
+		}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, fmt.Errorf("%w: cannot execute offshore transfers while incarcerated", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot execute offshore transfers while incarcerated",
+		}
 	}
 	if p.AmountUSD < minOffshoreTransferUSD {
 		return ActionPlan{}, fmt.Errorf("%w: minimum offshore transfer is $10,000", ErrInvalidCommand)
@@ -98,13 +105,23 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 		feeUSD, _ = kernel.MulDiv(p.AmountUSD, 150, 10_000) // 1.5% structuring fee
 		totalReq := p.AmountUSD + feeUSD
 		if !canAffordWithAutoFX(state, actor.ID, kernel.ReserveCurrency, cc.Currency, totalReq) {
-			return ActionPlan{}, fmt.Errorf("%w: insufficient funds for offshore deposit", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: totalReq,
+				RequiredCcy:   kernel.ReserveCurrency,
+				Detail:        "insufficient funds for offshore deposit",
+			}
 		}
 		riskDelta = clampFloat(6.0+float64(p.AmountUSD)/25_000_000.0, 6.0, 18.0)
 		nextOffshore = pc.OffshoreBalanceUSD + p.AmountUSD
 	case OffshoreRepatriate:
 		if pc.OffshoreBalanceUSD < p.AmountUSD {
-			return ActionPlan{}, fmt.Errorf("%w: insufficient offshore balance", ErrInvalidCommand)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: p.AmountUSD,
+				RequiredCcy:   kernel.ReserveCurrency,
+				Detail:        "insufficient offshore balance",
+			}
 		}
 		levyBps := int64(math.Round(cc.CapGainsTaxRate * 0.5 * 10_000))
 		if levyBps < 200 {
@@ -123,9 +140,9 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.offshore", nil),
-				Before: FormatCompactMoney(pc.OffshoreBalanceUSD, "$"),
-				After:  FormatCompactMoney(nextOffshore, "$"),
-				Delta:  fmt.Sprintf("%s (%s, fee %s)", p.Direction, jur, FormatCompactMoney(feeUSD, "$")),
+				Before: h.eng.FormatDisplayMoney(pc.OffshoreBalanceUSD, kernel.ReserveCurrency),
+				After:  h.eng.FormatDisplayMoney(nextOffshore, kernel.ReserveCurrency),
+				Delta:  fmt.Sprintf("%s (%s, fee %s)", p.Direction, jur, h.eng.FormatDisplayMoney(feeUSD, kernel.ReserveCurrency)),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.compliance_risk", nil),
@@ -236,10 +253,16 @@ func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, err
 	}
 	if p.Tier < pc.LegalDefenseTier {
-		return ActionPlan{}, fmt.Errorf("%w: already retained higher tier %d counsel", ErrInvalidCommand, pc.LegalDefenseTier)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: fmt.Sprintf("already retained higher tier %d counsel", pc.LegalDefenseTier),
+		}
 	}
 	if p.Tier == pc.LegalDefenseTier && pc.ComplianceRisk < 30.0 {
-		return ActionPlan{}, fmt.Errorf("%w: tier %d counsel already active", ErrInvalidCommand, p.Tier)
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: fmt.Sprintf("tier %d counsel already active", p.Tier),
+		}
 	}
 
 	baseUSD := boutiqueDefenseUSD
@@ -255,12 +278,16 @@ func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		costLocal = 100_000
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
-		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for legal defense retainer", ErrInvalidCommand)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: costLocal,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for legal defense retainer",
+		}
 	}
 
 	relief := float64(p.Tier) * 10.0
 	nextRisk := clampFloat(pc.ComplianceRisk-relief, 0, 100)
-	sym := h.eng.currencySymbol(cc.Currency)
 	return ActionPlan{
 		CommandType: CmdLegalDefense,
 		GuaranteedDeltas: []PlanDelta{
@@ -268,7 +295,7 @@ func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMes
 				Label:  kernel.NewTextRef("modern.delta.legal_defense", nil),
 				Before: fmt.Sprintf("Tier %d", pc.LegalDefenseTier),
 				After:  fmt.Sprintf("Tier %d", p.Tier),
-				Delta:  fmt.Sprintf("-%s", FormatHumanMoney(costLocal, sym)),
+				Delta:  "-" + h.eng.FormatDisplayMoney(costLocal, cc.Currency),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.compliance_risk", nil),

@@ -50,16 +50,35 @@ type OddsBreakdownDTO struct {
 	Deterministic bool            `json:"deterministic"`
 }
 
+// ActionAvailabilityStatus classifies live command availability evaluated strictly via Plan().
+type ActionAvailabilityStatus string
+
+const (
+	ActionStatusReady       ActionAvailabilityStatus = "ready"
+	ActionStatusAgeLocked   ActionAvailabilityStatus = "age_locked"
+	ActionStatusNeedCash    ActionAvailabilityStatus = "need_cash"
+	ActionStatusCooldown    ActionAvailabilityStatus = "cooldown"
+	ActionStatusInProgress  ActionAvailabilityStatus = "in_progress"
+	ActionStatusPrereq      ActionAvailabilityStatus = "prereq"
+	ActionStatusCompleted   ActionAvailabilityStatus = "completed"
+	ActionStatusSandboxOnly ActionAvailabilityStatus = "sandbox_only"
+	ActionStatusBlocked     ActionAvailabilityStatus = "blocked"
+)
+
 // ActionPreviewDTO is the 3-part payload rendered by TUI/Web/Godot before confirming a command:
 // (1) GuaranteedDeltas, (2) OddsBreakdown, (3) Success vs. Failure Outcomes.
 type ActionPreviewDTO struct {
-	CommandType      string            `json:"command_type"`
-	Valid            bool              `json:"valid"`
-	ErrorText        string            `json:"error_text,omitempty"`
-	GuaranteedDeltas []DeltaLineDTO    `json:"guaranteed_deltas,omitempty"`
-	Odds             *OddsBreakdownDTO `json:"odds,omitempty"`
-	OnSuccess        []DeltaLineDTO    `json:"on_success,omitempty"`
-	OnFailure        []DeltaLineDTO    `json:"on_failure,omitempty"`
+	CommandType      string                   `json:"command_type"`
+	Valid            bool                     `json:"valid"`
+	Status           ActionAvailabilityStatus `json:"status,omitempty"`
+	BadgeText        string                   `json:"badge_text,omitempty"`
+	CostText         string                   `json:"cost_text,omitempty"`
+	DurationMonths   int                      `json:"duration_months,omitempty"`
+	ErrorText        string                   `json:"error_text,omitempty"`
+	GuaranteedDeltas []DeltaLineDTO           `json:"guaranteed_deltas,omitempty"`
+	Odds             *OddsBreakdownDTO        `json:"odds,omitempty"`
+	OnSuccess        []DeltaLineDTO           `json:"on_success,omitempty"`
+	OnFailure        []DeltaLineDTO           `json:"on_failure,omitempty"`
 }
 
 // TickDeltaDTO is a sequenced incremental update returned by Advance/Step for reactive clients.

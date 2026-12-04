@@ -37,7 +37,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
 	seedCap := m.defaultSeedCapital()
-	seedText := sim.FormatHumanMoney(seedCap, hud.CashSymbol)
+	seedText := m.formatMoney(seedCap, hud.CashCurrency)
 	canAffordSeed := hud.CashLocal >= seedCap
 	selfManaged := 0
 	for _, bz := range bizList {
@@ -103,7 +103,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 			lines = append(lines, "")
 			statusTxt := fmt.Sprintf("%s: %s  (%s: %s)",
 				pickLang(ru, "Required Seed Capital", "Стартовый капитал"), seedText,
-				pickLang(ru, "Your Cash", "Ваши деньги"), sim.FormatHumanMoney(hud.CashLocal, hud.CashSymbol))
+				pickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
 			if canAffordSeed {
 				lines = append(lines, m.Theme.Positive.Render(FitWidth(statusTxt, innerW)))
 			} else {
@@ -125,7 +125,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				mgr = pickLang(ru, "Manager Hired", "С директором")
 			}
 			row := fmt.Sprintf("%s%s · %s%s · %s %d · %s",
-				prefix, bz.Name, sim.FormatHumanMoney(bz.MonthlyRevenue, bz.Symbol), perMo,
+				prefix, bz.Name, m.formatMoney(bz.MonthlyRevenue, bz.Currency), perMo,
 				pickLang(ru, "Staff", "Штат"), bz.Headcount, mgr)
 			row = FitWidth(row, innerW)
 			ownedHits = append(ownedHits, rowHit{relY: len(lines), idx: i})
@@ -139,7 +139,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 					pickLang(ru, "Share", "Доля"), bz.MarketShare*100,
 					pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
 					pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
-					pickLang(ru, "Debt", "Долг"), sim.FormatHumanMoney(bz.DebtPrincipal, bz.Symbol))
+					pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency))
 				lines = append(lines, m.Theme.Muted.Render(FitWidth(sub, innerW)))
 			}
 			if bz.RivalReaction != "" && len(lines) < maxLines {
@@ -280,9 +280,18 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		{pickLang(ru, "[G: Spend Time]", "[G: Общаться]"), "g", spendStyle, canInteract},
 	}
 	if isAdult {
+		canGift := canInteract && soc.CanAffordGift
 		giftStyle := m.Theme.Badge
-		if !canInteract {
+		if !canGift {
 			giftStyle = m.Theme.Locked
+		}
+		giftBtn := pickLang(ru, "[V: Send Gift]", "[V: Подарок]")
+		if soc.GiftCostText != "" {
+			if compact {
+				giftBtn = fmt.Sprintf(pickLang(ru, "[V: Gift %s]", "[V: Подарок %s]"), soc.GiftCostText)
+			} else {
+				giftBtn = fmt.Sprintf(pickLang(ru, "[V: Send Gift · %s]", "[V: Подарок · %s]"), soc.GiftCostText)
+			}
 		}
 		marryStyle := m.Theme.Badge
 		if !canMarry {
@@ -294,7 +303,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			childStyle = m.Theme.Locked
 		}
 		btns = append(btns,
-			socialBtn{pickLang(ru, "[V: Send Gift]", "[V: Подарок]"), "v", giftStyle, canInteract},
+			socialBtn{giftBtn, "v", giftStyle, canGift},
 			socialBtn{pickLang(ru, "[M: Marry]", "[M: Брак]"), "m", marryStyle, canMarry},
 			socialBtn{pickLang(ru, "[H: Have Child]", "[H: Ребёнок]"), "h", childStyle, canHaveChild},
 		)
@@ -368,7 +377,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if len(c.TraitsText) > 0 {
 					subParts = append(subParts, strings.Join(c.TraitsText, ", "))
 				}
-				subParts = append(subParts, sim.FormatHumanMoney(c.NetWorthUSD, "$"))
+				subParts = append(subParts, m.formatMoney(c.NetWorthUSD, kernel.ReserveCurrency))
 				lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+strings.Join(subParts, " · "), innerW)))
 			}
 		}
@@ -417,7 +426,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			}
 			ageLbl := fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), p.AgeYears)
 			row := fmt.Sprintf("%s%s (%s) · %s · %s",
-				prefix, p.Name, ageLbl, p.CityName, sim.FormatHumanMoney(p.NetWorthUSD, "$"))
+				prefix, p.Name, ageLbl, p.CityName, m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency))
 			row = FitWidth(row, innerW)
 			pHits = append(pHits, pHit{relY: len(lines), idx: unifiedIdx})
 			if unifiedIdx == m.SocialCursor {

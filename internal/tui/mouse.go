@@ -53,6 +53,24 @@ func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
+	if m.ShowSettings {
+		m.SettingsCursor = clampInt(m.SettingsCursor+delta, 0, settingsRowCount-1)
+		return m, nil
+	}
+	if m.ShowActionsHub {
+		matches := m.FilterHubActions(m.HubQuery)
+		m.HubActionCursor = clampInt(m.HubActionCursor+delta, 0, maxInt(len(matches)-1, 0))
+		return m, nil
+	}
+	if m.ShowMortgageModal {
+		m.MortPresetCursor = clampInt(m.MortPresetCursor+delta, 0, 2)
+		return m, nil
+	}
+	if m.ShowJobSearchModal {
+		ch := m.Engine.QueryCharacter(m.Lang)
+		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {
@@ -83,11 +101,6 @@ func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowJournalGraph {
 		m.GraphEventScroll = maxInt(m.GraphEventScroll+delta, 0)
-		return m, nil
-	}
-	if m.ShowPalette {
-		matches := m.FilterPaletteItems(m.PaletteQuery)
-		m.PaletteCursor = clampInt(m.PaletteCursor+delta, 0, maxInt(len(matches)-1, 0))
 		return m, nil
 	}
 	if m.ShowGlobalSearch {

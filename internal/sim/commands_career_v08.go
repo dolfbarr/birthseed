@@ -492,7 +492,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	if gradeKey == "" {
 		gradeKey = "middle"
 	}
-	salStr := FormatHumanMoney(iv.EstSalary, e.currencySymbol(iv.Currency))
+	salStr := e.FormatDisplayMoney(iv.EstSalary, iv.Currency)
 	params := map[string]kernel.ParamValue{
 		"Role":   kernel.RefParam(kernel.NewTextRef(cdef.NameKey, nil)),
 		"Badge":  kernel.RefParam(kernel.NewTextRef("modern.grade."+gradeKey, nil)),

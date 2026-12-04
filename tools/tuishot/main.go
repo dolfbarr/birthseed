@@ -370,6 +370,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m.ActiveOppID = ""
 		m.AdvanceTurn()
 	}
+	m.ShowInterrupt = false
 	m.ActiveOppID = ""
 	m.SwitchNextTimeline() // back to fork-1 (t=24) vs parent main (t=21) -> Common-Tick aligns at t=21!
 	m.OpenTimelineDiff()
@@ -387,6 +388,8 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.StatusMsg = ""
 
 	// 8. Tab 4 Business + Docked [i] Inspect Drawer (en + ru at 120x36).
+	m.ShowInterrupt = false
+	m.ActiveOppID = ""
 	m.ActiveTab = tui.TabBusiness
 	m.ShowDrawer = true
 	m.Lang = "en"
@@ -447,24 +450,36 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 
-	// 12. Localized Fuzzy Command Palette (en + ru at 120x36, proving live EN & Cyrillic filtering + [Preview] tags).
+	// 12. 8-Category Clickable Actions Hub (en + ru at 120x36 Wide 2-pane + 80x24 Compact 2x4).
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.ActiveTab = tui.TabDesk
 	m.Lang = "en"
-	m.OpenPalette()
-	m.PaletteQuery = "biz"
+	m.OpenActionsHub()
+	m.HubCategoryIdx = 0
 	shots = append(shots, shotSpec{
-		Name: "12_palette_en_120x36", Title: "worldline — 12 Command Palette [en 120x36]",
+		Name: "12_actions_hub_en_120x36", Title: "worldline — 12 Actions Hub [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
-	m.OpenPalette()
-	m.PaletteQuery = "биз"
+	m.HubCategoryIdx = 4 // Housing, Credit & Shop in Russian
 	shots = append(shots, shotSpec{
-		Name: "12_palette_ru_120x36", Title: "worldline — 12 Command Palette [ru 120x36]",
+		Name: "12_actions_hub_ru_120x36", Title: "worldline — 12 Actions Hub [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
-	m.ShowPalette = false
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	m.Lang = "en"
+	m.HubCategoryIdx = 0
+	shots = append(shots, shotSpec{
+		Name: "12b_actions_hub_compact_en_80x24", Title: "worldline — 12b Actions Hub Compact [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "12b_actions_hub_compact_ru_80x24", Title: "worldline — 12b Actions Hub Compact [ru 80x24]",
+		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.ShowActionsHub = false
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	// 13. World Cities Search & Promotion overlay (en + ru at 120x36).
 	m.ActiveTab = tui.TabWorld
@@ -484,17 +499,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 	m.ShowGlobalSearch = false
 
-	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36) highlighting gated professional credentials.
+	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36) showing Homes & Real Estate live Mortgage quote + clean Shop catalog.
+	m.ShowInterrupt = false
+	m.ActiveOppID = ""
 	m.ActiveTab = tui.TabItems
 	m.ItemsFocusCatalog = true
-	if itv := m.Engine.QueryItems("en"); len(itv.Catalog) > 0 {
-		for idx, c := range itv.Catalog {
-			if c.EligibilityBlocked {
-				m.ItemCatalogCursor = idx
-				break
-			}
-		}
-	}
+	m.ItemCatalogCursor = 0
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
 		Name: "17_items_shop_en_120x36", Title: "worldline — 17 My Stuff & Shop [en 120x36]",
@@ -608,6 +618,147 @@ func CaptureAllShots() ([]shotSpec, error) {
 	shots = append(shots, shotSpec{
 		Name: "19c_edu_modal_faculties_ru_80x24", Title: "worldline — 19c 18 Faculties Compact [ru 80x24]",
 		Lang: "ru", Width: 80, Height: 24, Frame: mEdu.RenderFrame(),
+	})
+
+	// 20-25. v0.10.0 New Screens: Settings [F2], On-Demand Mortgage Modal, Minimized Dock + Pause Lock,
+	// On-Demand Job Search Modal (RTM #44), Styled Native TUI Life Dossier (RTM #52), and Auto-Hide Empty Life Desk + Nerd HUD!
+	engV10, err := sim.NewPlayableModernEngine(2030, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       28,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   30_000_000,
+		StartingEducation: 78,
+	})
+	if err != nil {
+		return nil, err
+	}
+	wsV10 := engV10.State
+	actorV10 := wsV10.Entities.Get(wsV10.ActiveActorID)
+	actorV10.BaseStats["core:stat:credit_score"] = 760
+	pcV10, _, _ := kernel.GetComponent[modern.PersonComponent](actorV10, engV10.Components, modern.CompPerson)
+	pcV10.EnrolledDegree = modern.DegreeMasters
+	pcV10.EnrolledMajor = "cs_ict"
+	pcV10.EnrolledSpecialization = "ai_data"
+	pcV10.DegreeMonthsLeft = 18
+	pcV10.PublicationsCount = 2
+	pcV10.Patents = []modern.PatentRecord{{ID: "pat_shot", TitleKey: "modern.patent.sector.tech", SectorID: "tech"}}
+	_ = kernel.SetComponent(actorV10, engV10.Components, modern.CompPerson, pcV10)
+	var berlinFirmID kernel.EntityID
+	for _, fid := range wsV10.Entities.ByKind(kernel.KindFirm) {
+		if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](wsV10.Entities.Get(fid), engV10.Components, modern.CompFirm); ok && fc.CityID == pcV10.ResidenceCityID {
+			berlinFirmID = fid
+			break
+		}
+	}
+	_ = kernel.SetComponent(actorV10, engV10.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: berlinFirmID, CareerDefID: "senior_software_engineer", RemoteTier: modern.RemoteRegional, Currency: "eur",
+		MonthlySalary: 1_200_000, BaseMonthlySalary: 1_200_000, BandwidthCost: 48, TenureMonths: 24,
+	})
+	mV10 := tui.NewModel(engV10, tui.Options{
+		Lang:              "en",
+		ForceColorUnicode: true,
+		NerdFonts:         false,
+		Width:             120,
+		Height:            36,
+		DisplayCurrency:   "eur",
+		MeasurementUnits:  "metric",
+	})
+	mV10.ShowLaunchFork = false
+
+	// 20. [F2] Persistent Settings Modal (en + ru 120x36).
+	mV10.OpenSettingsModal()
+	mV10.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "20_settings_en_120x36", Title: "worldline — 20 Settings Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "20_settings_ru_120x36", Title: "worldline — 20 Settings Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.ShowSettings = false
+
+	// 21. On-Demand Home Mortgage Modal (en + ru 120x36).
+	mV10.OpenMortgageModal()
+	mV10.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "21_mortgage_modal_en_120x36", Title: "worldline — 21 Mortgage Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "21_mortgage_modal_ru_120x36", Title: "worldline — 21 Mortgage Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+
+	// 22. Minimized Modal in Opportunities Dock + HUD [Paused: 1] badge (en + ru 120x36).
+	mV10.Lang = "en"
+	mV10.MinimizeActiveModal()
+	mV10.ActiveTab = tui.TabDesk
+	shots = append(shots, shotSpec{
+		Name: "22_minimized_dock_en_120x36", Title: "worldline — 22 Minimized Dock [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.Lang = "ru"
+	mV10.StatusMsg = ""
+	shots = append(shots, shotSpec{
+		Name: "22_minimized_dock_ru_120x36", Title: "worldline — 22 Minimized Dock [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.MinimizedModals = nil
+	mV10.StatusMsg = ""
+
+	// 23. On-Demand Job Search Modal (RTM #44, en + ru 120x36).
+	mV10.ActiveTab = tui.TabCareer
+	mV10.OpenJobSearchModal()
+	mV10.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "23_job_search_modal_en_120x36", Title: "worldline — 23 Job Search Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "23_job_search_modal_ru_120x36", Title: "worldline — 23 Job Search Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.ShowJobSearchModal = false
+
+	// 24. Styled Native TUI Life Dossier (RTM #52, en + ru 120x36 + en 80x24).
+	mV10.OpenLifeReview()
+	mV10.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "24_native_dossier_en_120x36", Title: "worldline — 24 Native TUI Life Dossier [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "24_native_dossier_ru_120x36", Title: "worldline — 24 Native TUI Life Dossier [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	mV10.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "24b_native_dossier_en_80x24", Title: "worldline — 24b Native TUI Life Dossier [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: mV10.RenderFrame(),
+	})
+	mV10.ShowLifeReview = false
+	mV10.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	// 25. Auto-Hide Empty Opportunities on [1] Life + Enrolled Faculty/Spec + Full Nerd Reputation HUD (en + ru 120x36).
+	wsV10.Opportunities = nil
+	mV10.MinimizedModals = nil
+	mV10.ActiveTab = tui.TabDesk
+	mV10.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "25_autohide_life_en_120x36", Title: "worldline — 25 Auto-Hide Life Desk [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
+	})
+	mV10.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "25_autohide_life_ru_120x36", Title: "worldline — 25 Auto-Hide Life Desk [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 
 	return shots, nil

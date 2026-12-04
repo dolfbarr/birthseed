@@ -1,10 +1,12 @@
 package sim
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
 )
 
 // FormatCommandError converts a simulation command validation error into a clean,
@@ -13,7 +15,251 @@ func (e *Engine) FormatCommandError(lang string, err error) string {
 	if err == nil {
 		return ""
 	}
+	var blocked *ActionBlockedError
+	if errors.As(err, &blocked) {
+		return e.formatActionBlockedDetail(lang, blocked)
+	}
 	return e.FormatCommandErrorText(lang, err.Error())
+}
+
+func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) string {
+	ru := lang == "ru"
+	if b.Status == wire.ActionStatusNeedCash && b.RequiredMinor > 0 && b.RequiredCcy != "" {
+		amt := e.FormatDisplayMoney(b.RequiredMinor, b.RequiredCcy)
+		lower := strings.ToLower(b.Detail)
+		switch {
+		case strings.Contains(lower, "gift_support"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для подарка (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to send a gift (need %s).", amt)
+		case strings.Contains(lower, "down payment"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для первоначального взноса по ипотеке (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for the mortgage down payment (need %s).", amt)
+		case strings.Contains(lower, "tuition"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на оплату обучения (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for tuition (need %s).", amt)
+		case strings.Contains(lower, "seed capital"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для старта бизнеса (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to launch this business (need %s).", amt)
+		case strings.Contains(lower, "relocation"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для оплаты переезда (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to cover relocation expenses (need %s).", amt)
+		case strings.Contains(lower, "item "):
+			itemName := extractQuotedToken(b.Detail)
+			if itemName != "" && e != nil && e.Bundle != nil {
+				if def, ok := e.Bundle.ItemDef(itemName); ok {
+					itemName = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+				}
+			}
+			if itemName != "" {
+				if ru {
+					return fmt.Sprintf("Недостаточно средств для покупки «%s» (нужно %s).", itemName, amt)
+				}
+				return fmt.Sprintf("Not enough cash to buy %s (need %s).", itemName, amt)
+			}
+		case strings.Contains(lower, "biotech"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для терапии долголетия (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for longevity therapy (need %s).", amt)
+		case strings.Contains(lower, "lobbying"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для политической кампании (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for a policy campaign (need %s).", amt)
+		case strings.Contains(lower, "offshore deposit"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для офшорного перевода (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for an offshore deposit (need %s).", amt)
+		case strings.Contains(lower, "legal defense"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для оплаты адвоката (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to retain legal counsel (need %s).", amt)
+		}
+		if ru {
+			return fmt.Sprintf("Недостаточно средств для этого действия (нужно %s).", amt)
+		}
+		return fmt.Sprintf("Not enough cash for this action (need %s).", amt)
+	}
+	if b.Detail != "" {
+		return e.FormatCommandErrorText(lang, b.Detail)
+	}
+	if ru {
+		if b.PrereqTextRU != "" {
+			return "Требуется: " + b.PrereqTextRU + "."
+		}
+		return "Действие сейчас недоступно."
+	}
+	if b.PrereqTextEN != "" {
+		return "Requires: " + b.PrereqTextEN + "."
+	}
+	return "Action currently unavailable."
+}
+
+func (e *Engine) formatActionBlockedMeta(lang string, b *ActionBlockedError) (wire.ActionAvailabilityStatus, string, string) {
+	ru := lang == "ru"
+	status := b.Status
+	if status == "" {
+		status = wire.ActionStatusBlocked
+	}
+	switch status {
+	case wire.ActionStatusAgeLocked:
+		if b.MinAge > 0 && b.MaxAge > 0 {
+			if ru {
+				return status, fmt.Sprintf("[%d-%d лет]", b.MinAge, b.MaxAge), ""
+			}
+			return status, fmt.Sprintf("[Age %d-%d]", b.MinAge, b.MaxAge), ""
+		}
+		minAge := b.MinAge
+		if minAge <= 0 {
+			minAge = 18
+		}
+		if ru {
+			return status, fmt.Sprintf("[С %d лет]", minAge), ""
+		}
+		return status, fmt.Sprintf("[Age %d+]", minAge), ""
+	case wire.ActionStatusNeedCash:
+		amt := b.RequiredAmount
+		if b.RequiredMinor > 0 && b.RequiredCcy != "" {
+			amt = e.FormatDisplayMoney(b.RequiredMinor, b.RequiredCcy)
+		}
+		if amt != "" {
+			if ru {
+				return status, fmt.Sprintf("[Нужно %s]", amt), amt
+			}
+			return status, fmt.Sprintf("[Need %s]", amt), amt
+		}
+		if ru {
+			return status, "[Нет средств]", ""
+		}
+		return status, "[Need cash]", ""
+	case wire.ActionStatusCooldown:
+		if b.CooldownMonths > 0 {
+			if ru {
+				return status, fmt.Sprintf("[Пауза %dм]", b.CooldownMonths), ""
+			}
+			return status, fmt.Sprintf("[Cooldown %dm]", b.CooldownMonths), ""
+		}
+		if ru {
+			return status, "[Пауза]", ""
+		}
+		return status, "[Cooldown]", ""
+	case wire.ActionStatusInProgress:
+		if ru {
+			return status, "[В процессе]", ""
+		}
+		return status, "[In Progress]", ""
+	case wire.ActionStatusPrereq:
+		lbl := b.PrereqTextEN
+		if ru {
+			lbl = b.PrereqTextRU
+		}
+		if lbl != "" {
+			if ru {
+				return status, fmt.Sprintf("[Нужно: %s]", lbl), ""
+			}
+			return status, fmt.Sprintf("[Need %s]", lbl), ""
+		}
+		if ru {
+			return status, "[Условие]", ""
+		}
+		return status, "[Prereq]", ""
+	case wire.ActionStatusCompleted:
+		lbl := b.PrereqTextEN
+		if ru {
+			lbl = b.PrereqTextRU
+		}
+		if lbl != "" {
+			return status, "[" + lbl + "]", ""
+		}
+		if ru {
+			return status, "[Уже есть]", ""
+		}
+		return status, "[Owned]", ""
+	case wire.ActionStatusSandboxOnly:
+		if ru {
+			return status, "[Песочница]", ""
+		}
+		return status, "[Sandbox]", ""
+	default:
+		if ru {
+			return wire.ActionStatusBlocked, "[Недоступно]", ""
+		}
+		return wire.ActionStatusBlocked, "[Blocked]", ""
+	}
+}
+
+func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvailabilityStatus, string, string) {
+	if err == nil {
+		if lang == "ru" {
+			return wire.ActionStatusReady, "[Готово]", ""
+		}
+		return wire.ActionStatusReady, "[Ready]", ""
+	}
+	lower := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(lower, "sandbox mode only"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusSandboxOnly})
+	case strings.Contains(lower, "ages 12-17"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 12, MaxAge: 17})
+	case strings.Contains(lower, "outside parenting range"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, MaxAge: 58})
+	case strings.Contains(lower, "age >= 55") || strings.Contains(lower, "age 55+"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 55})
+	case strings.Contains(lower, "age 17+"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 17})
+	case strings.Contains(lower, "age 8+"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 8})
+	case strings.Contains(lower, "age 18") || strings.Contains(lower, "age 18+"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18})
+	case strings.Contains(lower, "insufficient funds") || strings.Contains(lower, "insufficient offshore balance"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusNeedCash})
+	case strings.Contains(lower, "cooldown") || strings.Contains(lower, "foreclosure or bankruptcy"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCooldown})
+	case strings.Contains(lower, "interview already in progress") || strings.Contains(lower, "already enrolled") || strings.Contains(lower, "already attending formal school"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusInProgress})
+	case strings.Contains(lower, "already hold ") || strings.Contains(lower, "already own ") ||
+		strings.Contains(lower, "already married") || strings.Contains(lower, "already retired") ||
+		strings.Contains(lower, "already residing in city") || strings.Contains(lower, "already retained higher tier") ||
+		strings.Contains(lower, "counsel already active") || strings.Contains(lower, "maximum longevity protocol reached") ||
+		strings.Contains(lower, "already launched a spinout"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCompleted})
+	case strings.Contains(lower, "credit score below") || strings.Contains(lower, "requires credit score"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Credit", PrereqTextRU: "Рейтинг"})
+	case strings.Contains(lower, "45% dti"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Income/DTI", PrereqTextRU: "Доход/DTI"})
+	case strings.Contains(lower, "requires degree") || strings.Contains(lower, "prerequisite degree"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Degree", PrereqTextRU: "Диплом"})
+	case strings.Contains(lower, "requires regulated faculty"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Faculty", PrereqTextRU: "Профиль"})
+	case strings.Contains(lower, "requires license") || strings.Contains(lower, "credential eligibility"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "License", PrereqTextRU: "Лицензия"})
+	case strings.Contains(lower, "requires a living spouse") || strings.Contains(lower, "no active spouse"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Spouse", PrereqTextRU: "Брак"})
+	case strings.Contains(lower, "not currently employed"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Job", PrereqTextRU: "Работа"})
+	case strings.Contains(lower, "no holdings in market") || strings.Contains(lower, "cannot sell ") || strings.Contains(lower, "no bond"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Holding", PrereqTextRU: "Актив"})
+	case strings.Contains(lower, "no eligible granted patent"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Patent", PrereqTextRU: "Патент"})
+	case strings.Contains(lower, "academic publishing requires"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Grad/Sci", PrereqTextRU: "Маг./Наука"})
+	case strings.Contains(lower, "patent filing requires"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Pub/STEM", PrereqTextRU: "Публ./STEM"})
+	default:
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusBlocked})
+	}
 }
 
 // FormatCommandErrorText converts raw error text into a clean, localized player message.

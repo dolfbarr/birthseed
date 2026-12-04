@@ -186,3 +186,67 @@ func TestAccountingSystemIPRoyaltyReasonAndDeadPayeeDeactivation(t *testing.T) {
 		t.Fatalf("expected ip_royalty deactivated for dead payee, active=%v bal=%d", ws.Contracts.Get(cRoy.ID).Active, ws.Ledger.Balance(inventor.ID, "usd"))
 	}
 }
+
+func TestAccountingSystemAutoRepaysAccruedArrearsFullAndIncremental(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(13, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	_ = ws.Ledger.Mint(0, tr.ID, "usd", 10_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", TreasuryID: tr.ID})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MonthlyDepthUSD: 10_000_000})
+
+	payer := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(payer, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+
+	cLoan := ws.Contracts.Add(kernel.Contract{
+		Kind: "student_loan", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: payer.ID, Payee: tr.ID, Resource: "usd", Amount: 100_000, OnDefault: kernel.DefaultAccrueArrears, Active: true,
+	})
+
+	sys := accounting.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// 1. Three missed months accrue 300_000 arrears.
+	for i := 0; i < 3; i++ {
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("default tick %d: %v", i, err)
+		}
+		ws.Clock.Tick++
+	}
+	if got := ws.Contracts.Get(cLoan.ID).ArrearsAmount; got != 300_000 {
+		t.Fatalf("expected 300_000 accrued arrears, got %d", got)
+	}
+
+	// 2. Partial recovery: payer has 220_000 (enough for 100_000 regular + 100_000 incremental arrears step, not full 300_000).
+	_ = ws.Ledger.Transfer(ws.Clock.Tick, tr.ID, payer.ID, "usd", 220_000, "salary", true)
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("incremental arrears tick: %v", err)
+	}
+	ws.Clock.Tick++
+	if got := ws.Contracts.Get(cLoan.ID).ArrearsAmount; got != 200_000 {
+		t.Fatalf("expected incremental arrears paydown to 200_000, got %d", got)
+	}
+	if ws.Contracts.Get(cLoan.ID).MissedStreak != 0 {
+		t.Fatalf("expected MissedStreak reset to 0")
+	}
+
+	// 3. Full recovery: payer earns 500_000 -> regular 100_000 + remaining 200_000 arrears paid in full!
+	_ = ws.Ledger.Transfer(ws.Clock.Tick, tr.ID, payer.ID, "usd", 500_000, "salary", true)
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("full arrears tick: %v", err)
+	}
+	if got := ws.Contracts.Get(cLoan.ID).ArrearsAmount; got != 0 {
+		t.Fatalf("expected ArrearsAmount cleared to 0, got %d", got)
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("VerifyConservation: %v", err)
+	}
+}

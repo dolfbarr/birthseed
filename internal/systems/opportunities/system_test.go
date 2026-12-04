@@ -295,3 +295,66 @@ func TestOpportunitiesCategorizedPoolsAndOutOfSchoolCatchUp(t *testing.T) {
 		}
 	}
 }
+
+func TestUniScholarshipSuppressedWhenAlreadyEnrolledOrHoldingVoucher(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(710, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:education": 62}})
+	ws.ActiveActorID = actor.ID
+	ws.Focus = kernel.FocusUpskill
+	sys := opportunities.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// 1. Enrolled student must NEVER spawn uni_scholarship (routes to lab_exchange or skill_grant).
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 20, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		EnrolledDegree: modern.DegreeBachelors, DegreeMonthsLeft: 36,
+	})
+	sawAlternative := false
+	for q := 1; q <= 80; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		ws.Opportunities = nil
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick q=%d: %v", q, err)
+		}
+		for _, o := range ws.Opportunities {
+			if o.Kind == "uni_scholarship" {
+				t.Fatalf("already-enrolled student must never spawn uni_scholarship (q=%d): %+v", q, o)
+			}
+			if o.Kind == "lab_exchange" || o.Kind == "skill_grant" {
+				sawAlternative = true
+			}
+		}
+	}
+	if !sawAlternative {
+		t.Fatal("expected already-enrolled student to receive alternative OppCatUniversity offers (lab_exchange/skill_grant)")
+	}
+
+	// 2. Unenrolled actor already holding a ScholarshipVoucherPct > 0 also never spawns duplicate uni_scholarship.
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 17, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		SchoolStatus: modern.SchoolStatusEnrolled, ScholarshipVoucherPct: 1.0,
+	})
+	for q := 81; q <= 140; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		ws.Opportunities = nil
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("voucher tick q=%d: %v", q, err)
+		}
+		for _, o := range ws.Opportunities {
+			if o.Kind == "uni_scholarship" {
+				t.Fatalf("actor already holding scholarship voucher must not spawn duplicate uni_scholarship (q=%d): %+v", q, o)
+			}
+		}
+	}
+}

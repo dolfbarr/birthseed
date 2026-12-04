@@ -29,15 +29,21 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 	origActorID := ws.ActiveActorID
 
 	// Verify 3 cohort peers, living birth family tree (Mother, Father, siblings/grandparents/aunts-uncles sharing surname),
-	// and 2 local contacts were spawned, with family ordered BEFORE friends/mentors.
+	// 1 adult starter friend, and ZERO legacy starter RelMentor edges at launch.
 	soc := eng.QuerySocial("en")
 	socRU := eng.QuerySocial("ru")
 	chEN := eng.QueryCharacter("en")
 	chRU := eng.QueryCharacter("ru")
 	surnameEN := statsdb.ExtractSurname(chEN.FullName)
 	surnameRU := statsdb.ExtractSurname(chRU.FullName)
-	if len(soc.Peers) != 3 || len(soc.Contacts) < 6 {
-		t.Fatalf("expected 3 peers and >=6 family+contacts on launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
+	if len(soc.Peers) != 3 || len(soc.Contacts) < 5 {
+		t.Fatalf("expected 3 peers and >=5 family+friend contacts on adult launch, got peers=%d contacts=%d", len(soc.Peers), len(soc.Contacts))
+	}
+	if gotMentors := len(ws.Graph.Outgoing(origActorID, kernel.RelMentor)); gotMentors != 0 {
+		t.Fatalf("expected 0 legacy starter RelMentor edges on adult launch, got %d", gotMentors)
+	}
+	if gotFriends := len(ws.Graph.Outgoing(origActorID, kernel.RelFriend)); gotFriends != 1 {
+		t.Fatalf("expected 1 adult starter RelFriend edge on Age-18 launch, got %d", gotFriends)
 	}
 	if soc.Contacts[0].Relation != kernel.RelParent || soc.Contacts[0].RelationText != "Mother" ||
 		soc.Contacts[1].Relation != kernel.RelParent || soc.Contacts[1].RelationText != "Father" {
@@ -179,6 +185,35 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		rawSw, _ := sim.MarshalPayload(sim.SwitchActorPayload{TargetPersonID: randSoc.Peers[0].PersonID})
 		if _, err := randAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: rawSw}); err == nil {
 			t.Fatal("expected switch_actor to be rejected outside Sandbox mode")
+		}
+	}
+}
+
+func TestAge0BirthSpawnsNoLegacyMentorOrFriend(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(7777, kernel.CadenceMonthly, sim.DefaultLaunchOptions())
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actorID := ws.ActiveActorID
+	if mentors := ws.Graph.Outgoing(actorID, kernel.RelMentor); len(mentors) != 0 {
+		t.Fatalf("expected 0 starter RelMentor edges on Age-0 birth, got %d", len(mentors))
+	}
+	if friends := ws.Graph.Outgoing(actorID, kernel.RelFriend); len(friends) != 0 {
+		t.Fatalf("expected 0 starter RelFriend edges on Age-0 birth, got %d", len(friends))
+	}
+	soc := eng.QuerySocial("en")
+	if len(soc.Peers) != 3 {
+		t.Fatalf("expected 3 cohort peers on Age-0 birth, got %d", len(soc.Peers))
+	}
+	if len(soc.Contacts) < 2 {
+		t.Fatalf("expected birth family contacts on Age-0 birth, got %d", len(soc.Contacts))
+	}
+	for _, c := range soc.Contacts {
+		if c.Relation == kernel.RelMentor || c.Relation == kernel.RelFriend {
+			t.Fatalf("unexpected non-family starter relation %q (%s) on Age-0 birth", c.Relation, c.Name)
 		}
 	}
 }

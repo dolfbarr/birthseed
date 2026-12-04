@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/sim"
 )
@@ -113,6 +114,14 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "down", "j":
 		m.LifeReviewScroll++
+	case "pgup":
+		m.LifeReviewScroll = maxInt(m.LifeReviewScroll-6, 0)
+	case "pgdown":
+		m.LifeReviewScroll += 6
+	case "home":
+		m.LifeReviewScroll = 0
+	case "end":
+		m.LifeReviewScroll = 9999
 	case "l":
 		m.ToggleLang()
 	}
@@ -294,61 +303,240 @@ func (m *Model) renderCompactMacroRow(row sim.MetricDiffRow, labelW, totalW int)
 	return ClampLine(m.Theme.Value.Render(base)+deltaStyle.Render(fmt.Sprintf("%8s", row.Delta)), totalW)
 }
 
-// RenderLifeReviewModal renders the scrollable Markdown Life Review / Character Dossier overlay.
+// RenderLifeReviewModal renders the styled native Lipgloss Life Dossier overlay backed by sim.LifeReviewView
+// (RTM #52: structured bordered cards, aligned key-value tables, badges, and stat bars — zero raw Markdown!).
 func (m *Model) RenderLifeReviewModal(width, height int) string {
-	boxW := minInt(width-6, 92)
-	innerW := boxW - 6
-	maxLines := height - 8
-	if maxLines < 8 {
-		maxLines = 8
+	m.clearHits()
+	ru := m.Lang == "ru"
+	compact := width < 96 || height <= 25
+	boxW := minInt(width-4, 102)
+	padV, padX := 1, 2
+	if compact {
+		boxW = minInt(width-2, 78)
+		padV, padX = 0, 1
 	}
-
-	md, err := m.Engine.ExportDossierMarkdown(m.Lang)
-	if err != nil {
-		md = err.Error()
-	}
-	rawLines := strings.Split(strings.TrimRight(md, "\n"), "\n")
-	maxScroll := len(rawLines) - maxLines
-	if maxScroll < 0 {
-		maxScroll = 0
-	}
-	if m.LifeReviewScroll > maxScroll {
-		m.LifeReviewScroll = maxScroll
-	}
-	end := minInt(m.LifeReviewScroll+maxLines, len(rawLines))
-
-	badge := "LIVE DOSSIER"
-	if m.Engine.CanExportLifeReview() {
-		badge = "FINAL LIFE REVIEW"
-	}
-	if m.Lang == "ru" {
-		if m.Engine.CanExportLifeReview() {
-			badge = "ИТОГИ ЖИЗНИ"
-		} else {
-			badge = "ТЕКУЩЕЕ ДОСЬЕ"
-		}
-	}
+	innerW := maxInt(boxW-2-2*padX, 40)
+	maxBodyLines := maxInt(height-6-2*padV, 8)
 
 	ruleChar := "─"
 	if m.Theme.ASCII {
 		ruleChar = "-"
 	}
-	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.review.title")), m.Theme.Badge.Render("["+badge+"]"), innerW),
-		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
+	rule := m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW))
+	thinRule := m.Theme.Rule.Render(strings.Repeat("·", innerW))
+
+	view, err := m.Engine.BuildLifeReviewView(m.Lang)
+	badge := pickLang(ru, "LIVE DOSSIER", "ТЕКУЩЕЕ ДОСЬЕ")
+	if err == nil && view.IsFinal {
+		badge = pickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
+	} else if m.Engine.CanExportLifeReview() {
+		badge = pickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
 	}
-	for _, ln := range rawLines[m.LifeReviewScroll:end] {
-		clamped := FitWidth(ln, innerW)
-		switch {
-		case strings.HasPrefix(ln, "# "):
-			lines = append(lines, m.Theme.Brand.Render(clamped))
-		case strings.HasPrefix(ln, "## "):
-			lines = append(lines, m.Theme.PanelTitle.Render(clamped))
-		default:
-			lines = append(lines, m.Theme.Value.Render(clamped))
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	titleLeft := m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.review.title"))
+	titleRight := m.Theme.Badge.Render("["+badge+"]") + " " + m.Theme.Muted.Render(closeBtn)
+	headerLine := joinLeftRight(titleLeft, titleRight, innerW)
+
+	var content []string
+	if err != nil {
+		content = append(content, m.Theme.Negative.Render(FitWidth(err.Error(), innerW)))
+	} else {
+		perMo := pickLang(ru, "/mo", "/мес.")
+		sectionHdr := func(en, r string) string {
+			return m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, en, r), innerW))
+		}
+		kvPair := func(k1, v1, k2, v2 string) string {
+			half := (innerW - 2) / 2
+			left := FitWidth(fmt.Sprintf("%s: %s", k1, v1), half)
+			right := FitWidth(fmt.Sprintf("%s: %s", k2, v2), innerW-half-2)
+			return FitWidth(m.Theme.Value.Render(left)+"  "+m.Theme.Value.Render(right), innerW)
+		}
+
+		// 1. Identity & Status Banner
+		statusStyle := m.Theme.Positive
+		switch view.StatusKey {
+		case "deceased":
+			statusStyle = m.Theme.Negative
+		case "retired":
+			statusStyle = m.Theme.Badge
+		}
+		nameLine := m.Theme.CharName.Render(view.ActorName)
+		if view.Nationality != "" {
+			nameLine += m.Theme.Muted.Render(" · " + view.Nationality)
+		}
+		statusPill := statusStyle.Render("[" + view.Status + "]")
+		content = append(content, joinLeftRight(nameLine, statusPill, innerW))
+		if view.DeathCauseText != "" {
+			content = append(content, m.Theme.Negative.Render(FitWidth(
+				fmt.Sprintf("%s%s: %s", m.Icons.Death, pickLang(ru, "Cause of Death", "Причина смерти"), view.DeathCauseText), innerW)))
+		}
+		content = append(content,
+			kvPair(
+				pickLang(ru, "Age & Date", "Возраст и дата"), fmt.Sprintf("%d (%s)", view.AgeYears, view.Date),
+				pickLang(ru, "Location", "Город"), fmt.Sprintf("%s (%s)", view.CityName, view.CountryISO3),
+			),
+			kvPair(
+				pickLang(ru, "Tax Residency", "Налоги"), fmt.Sprintf("%s (%s)", view.TaxResidencyCountry, sim.FormatHumanDuration(view.ResidencyMonths, m.Lang)),
+				pickLang(ru, "Lifestyle", "Уровень жизни"), view.LifestyleText,
+			),
+		)
+
+		// 2. Wealth & Vitals Cards (aligned table + stat bars)
+		content = append(content, thinRule)
+		wealthLine := fmt.Sprintf("%s %s   ·   %s %s   ·   %s %s%s",
+			m.Theme.Label.Render(pickLang(ru, "Net Worth:", "Капитал:")), m.Theme.Positive.Render(view.NetWorthText),
+			m.Theme.Label.Render(pickLang(ru, "Cash:", "Наличные:")), m.Theme.Value.Render(view.CashText),
+			m.Theme.Label.Render(pickLang(ru, "Debt:", "Долг:")), m.Theme.Warning.Render(view.MonthlyDebtText), perMo)
+		content = append(content, ClampLine(wealthLine, innerW))
+
+		hpBar := RenderGauge4(view.Health, m.Theme.ASCII)
+		stBar := RenderGauge4(view.Stress, m.Theme.ASCII)
+		eduBar := RenderGauge4(view.Education, m.Theme.ASCII)
+		repBar := RenderGauge4((view.Reputation+100.0)/2.0, m.Theme.ASCII)
+		vitals1 := fmt.Sprintf("%s %s %.0f   %s %s %.0f   %s %s %.0f",
+			m.Theme.Label.Render(pickLang(ru, "Health", "Здоровье")), m.Theme.Positive.Render(hpBar), view.Health,
+			m.Theme.Label.Render(pickLang(ru, "Stress", "Стресс")), m.Theme.Warning.Render(stBar), view.Stress,
+			m.Theme.Label.Render(pickLang(ru, "Education", "Образование")), m.Theme.Badge.Render(eduBar), view.Education)
+		vitals2 := fmt.Sprintf("%s %s %.0f   ·   %s %.0f",
+			m.Theme.Label.Render(pickLang(ru, "Reputation", "Репутация")), m.Theme.Value.Render(repBar), view.Reputation,
+			m.Theme.Label.Render(pickLang(ru, "Credit Score:", "Кредитный рейтинг:")), view.CreditScore)
+		content = append(content, ClampLine(vitals1, innerW), ClampLine(vitals2, innerW))
+
+		// 3. Career, Degrees, Resume & Research
+		content = append(content, rule, sectionHdr("Career, Education & Research", "Карьера, образование и наука"))
+		content = append(content, m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Role", "Занятость"), view.OccupationLine), innerW)))
+		if len(view.Degrees) > 0 {
+			content = append(content, m.Theme.Badge.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Degrees", "Дипломы"), strings.Join(view.Degrees, ", ")), innerW)))
+		}
+		if view.PublicationsCount > 0 || view.PatentsCount > 0 {
+			ipLine := fmt.Sprintf(pickLang(ru, "Research & IP: %d publications · %d patents", "Наука и патенты: %d публ. · %d пат."), view.PublicationsCount, view.PatentsCount)
+			if view.MonthlyRoyaltyText != "" {
+				ipLine += fmt.Sprintf(" · %s%s %s", view.MonthlyRoyaltyText, perMo, pickLang(ru, "royalties", "роялти"))
+			}
+			content = append(content, m.Theme.Positive.Render(FitWidth(ipLine, innerW)))
+		}
+		if len(view.Resume) > 0 {
+			content = append(content, m.Theme.Label.Render(FitWidth(pickLang(ru, "Work History:", "Опыт работы:"), innerW)))
+			for _, r := range view.Resume {
+				stale := ""
+				if r.IsStale {
+					stale = fmt.Sprintf(pickLang(ru, " (gap %s)", " (перерыв %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
+				}
+				row := fmt.Sprintf("  • %s — %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, stale)
+				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+			}
+		}
+
+		// 4. Businesses & Real Estate
+		content = append(content, rule, sectionHdr("Businesses & Real Estate", "Бизнес и недвижимость"))
+		if len(view.Businesses) == 0 && len(view.Properties) == 0 {
+			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No owned businesses or real estate.", "Нет активов в бизнесе и недвижимости."), innerW)))
+		} else {
+			for _, bz := range view.Businesses {
+				row := fmt.Sprintf("  • %s (%s) · %s %d · %.1f%% · %s%s · %s %s",
+					bz.Name, bz.CityName, pickLang(ru, "Staff", "Штат"), bz.Headcount, bz.MarketShare*100,
+					bz.RevenueText, perMo, pickLang(ru, "Debt", "Долг"), bz.DebtText)
+				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+			}
+			star := "★ "
+			if m.Theme.ASCII {
+				star = "* "
+			}
+			for _, pr := range view.Properties {
+				tag := "[" + pr.ModeText + "]"
+				if pr.IsPrimary {
+					tag = "[" + star + pr.ModeText + "]"
+				}
+				areaPart := ""
+				if pr.FloorAreaText != "" {
+					areaPart = " · " + pr.FloorAreaText
+				}
+				row := fmt.Sprintf("  • %s %s · %s%s", pr.Name, tag, pr.ValueText, areaPart)
+				if pr.IsPrimary {
+					content = append(content, m.Theme.Positive.Render(FitWidth(row, innerW)))
+				} else {
+					content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+				}
+			}
+		}
+
+		// 5. Financial Portfolio & Gear
+		content = append(content, rule, sectionHdr("Financial Portfolio & Gear", "Финансовый портфель и имущество"))
+		if len(view.Holdings) == 0 {
+			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No financial holdings or gear.", "Нет финансовых позиций или имущества."), innerW)))
+		} else {
+			for _, h := range view.Holdings {
+				row := fmt.Sprintf("  • %s · %s", h.Name, h.Detail)
+				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+			}
+		}
+
+		// 6. Family, Network & Cohort Peers
+		content = append(content, rule, sectionHdr("Family, Network & Cohort Peers", "Семья, контакты и сверстники"))
+		if len(view.Contacts) == 0 && len(view.Peers) == 0 {
+			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No recorded social connections.", "Нет зарегистрированных связей."), innerW)))
+		} else {
+			for _, c := range view.Contacts {
+				row := fmt.Sprintf("  • [%s] %s (%s, %d) · %s %.0f%% · %s",
+					c.RelationText, c.Name, c.CityName, c.AgeYears,
+					pickLang(ru, "Trust", "Доверие"), c.Strength, c.NetWorthText)
+				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+			}
+			for _, p := range view.Peers {
+				row := fmt.Sprintf("  • [%s] %s (%s, %d) · %s",
+					p.RelationText, p.Name, p.CityName, p.AgeYears, p.NetWorthText)
+				content = append(content, m.Theme.Muted.Render(FitWidth(row, innerW)))
+			}
+		}
+
+		// 7. Chronicle Highlights
+		content = append(content, rule, sectionHdr("Chronicle Highlights", "Хроника ключевых событий"))
+		if len(view.Highlights) == 0 {
+			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No chronicle entries yet.", "Записей хроники пока нет."), innerW)))
+		} else {
+			for _, hl := range view.Highlights {
+				catLbl := humanCategoryLabel(hl.Category, ru)
+				row := fmt.Sprintf("  • %s [%s] %s", hl.Date, catLbl, hl.Text)
+				style := m.Theme.Value
+				switch hl.Tone {
+				case "good":
+					style = m.Theme.Positive
+				case "bad":
+					style = m.Theme.Negative
+				}
+				content = append(content, style.Render(FitWidth(row, innerW)))
+			}
 		}
 	}
-	lines = append(lines, "", m.Theme.Footer.Render(FitWidth(m.tr("ui.review.footer"), innerW)))
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+
+	maxScroll := maxInt(len(content)-maxBodyLines, 0)
+	m.LifeReviewScroll = clampInt(m.LifeReviewScroll, 0, maxScroll)
+	end := minInt(m.LifeReviewScroll+maxBodyLines, len(content))
+
+	lines := []string{headerLine, rule}
+	lines = append(lines, content[m.LifeReviewScroll:end]...)
+	for len(lines) < 2+maxBodyLines {
+		lines = append(lines, FitWidth("", innerW))
+	}
+	scrollInfo := ""
+	if maxScroll > 0 {
+		scrollInfo = fmt.Sprintf("  (%d/%d)", m.LifeReviewScroll+1, maxScroll+1)
+	}
+	lines = append(lines, rule, joinLeftRight(m.Theme.Footer.Render(m.tr("ui.review.footer")), m.Theme.Muted.Render(scrollInfo), innerW))
+
+	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
+	modal := modalStyle.Render(strings.Join(lines, "\n"))
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+
+	modalH := strings.Count(modal, "\n") + 1
+	modalW := lipgloss.Width(modal)
+	startX := maxInt((width-modalW)/2, 0) + 1 + padX
+	startY := maxInt((height-modalH)/2, 0) + 1 + padV
+	cw := ansi.StringWidth(closeBtn)
+	m.addHit(startX+maxInt(innerW-cw, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
+		mod.ShowLifeReview = false
+		mod.LifeReviewScroll = 0
+		return nil
+	})
+	return ClampFrame(placed, width, height)
 }

@@ -41,6 +41,19 @@ linters:
               desc: "internal/i18n must have zero internal package dependencies"
             - pkg: "worldline/packs"
               desc: "internal/i18n must not import packs"
+        config_isolation:
+          files:
+            - "**/internal/config/**"
+            - "!**/*_test.go"
+          deny:
+            - pkg: "worldline/internal/"
+              desc: "internal/config must have zero internal package dependencies"
+            - pkg: "worldline/packs"
+              desc: "internal/config must not import packs"
+            - pkg: "github.com/charmbracelet/"
+              desc: "internal/config must remain UI-agnostic"
+            - pkg: "modernc.org/sqlite"
+              desc: "internal/config must remain storage-agnostic"
         domain_modern_isolation:
           files:
             - "**/internal/domain/modern/**"

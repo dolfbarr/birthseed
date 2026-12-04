@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -131,11 +132,12 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	markerLine := m.Theme.Label.Render(FitWidth(pickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(FitWidth(markerStr, chartW))
 
 	dateStr := m.Engine.State.Clock.Format(selPt.Tick)
+	cashText := m.formatMoney(selPt.CashUSD, kernel.ReserveCurrency)
 	snapSummary := fmt.Sprintf("%s  ·  Age %d  ·  Health %.0f  ·  Stress %.0f  ·  Education %.0f  ·  Cash %s",
-		dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, selPt.Education, sim.FormatHumanMoney(selPt.CashUSD, "$"))
+		dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, selPt.Education, cashText)
 	if ru {
 		snapSummary = fmt.Sprintf("%s  ·  Возраст %d  ·  Здоровье %.0f  ·  Стресс %.0f  ·  Образование %.0f  ·  Деньги %s",
-			dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, selPt.Education, sim.FormatHumanMoney(selPt.CashUSD, "$"))
+			dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, selPt.Education, cashText)
 	}
 
 	// Filter personal chronicle entries around the selected period (+/- 6 months window).
@@ -174,7 +176,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		makeSeriesLine("Health", "Здоровье", healthVals, fmt.Sprintf("%.0f / 100", selPt.Health), m.Theme.Positive),
 		makeSeriesLine("Stress", "Стресс", stressVals, fmt.Sprintf("%.0f / 100", selPt.Stress), m.Theme.Warning),
 		makeSeriesLine("Education", "Образование", eduVals, fmt.Sprintf("%.0f / 100", selPt.Education), m.Theme.Badge),
-		makeSeriesLine("Cash", "Накопления", cashVals, sim.FormatHumanMoney(selPt.CashUSD, "$"), m.Theme.Value),
+		makeSeriesLine("Cash", "Накопления", cashVals, cashText, m.Theme.Value),
 		markerLine,
 		rule,
 		m.Theme.Selected.Render(FitWidth(" "+snapSummary, innerW)),
@@ -235,9 +237,9 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		})
 	}
 	ctrlY := startY + 2 + ctrlRelY
-	prevW := len([]rune(prevBtn))
-	nextW := len([]rune(nextBtn))
-	closeW := len([]rune(closeBtn))
+	prevW := ansi.StringWidth(prevBtn)
+	nextW := ansi.StringWidth(nextBtn)
+	closeW := ansi.StringWidth(closeBtn)
 	m.addHit(contentX, ctrlY, contentX+prevW, ctrlY, func(mod *Model) tea.Cmd {
 		if mod.GraphCursor > 0 {
 			mod.GraphCursor--
