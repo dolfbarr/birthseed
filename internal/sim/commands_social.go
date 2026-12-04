@@ -18,6 +18,7 @@ const (
 	CmdMarry        = "marry"
 	CmdDivorce      = "divorce"
 	CmdHaveChild    = "have_child"
+	CmdSetChildCare = "set_child_care"
 	CmdSwitchActor  = "switch_actor"
 	CmdPassToHeir   = "pass_to_heir"
 )
@@ -27,6 +28,7 @@ func (e *Engine) registerSocialCommands() {
 	e.RegisterCommand(CmdMarry, &marryHandler{eng: e})
 	e.RegisterCommand(CmdDivorce, &divorceHandler{eng: e})
 	e.RegisterCommand(CmdHaveChild, &haveChildHandler{eng: e})
+	e.RegisterCommand(CmdSetChildCare, &setChildCareHandler{eng: e})
 	e.RegisterCommand(CmdSwitchActor, &switchActorHandler{eng: e})
 	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
 }
@@ -105,8 +107,29 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		stressDiff = 4
 		repDelta = 4
 	case "deepen_bond":
+		cdKey := fmt.Sprintf("deepen_bond:%d", p.TargetID)
+		if pc.CommandCooldowns != nil {
+			if until := pc.CommandCooldowns[cdKey]; state.Clock.Tick < until {
+				left := int(until - state.Clock.Tick)
+				return ActionPlan{}, &ActionBlockedError{
+					Status:         wire.ActionStatusCooldown,
+					CooldownMonths: left,
+					Detail:         fmt.Sprintf("deepen_bond cooldown active (%dm remaining)", left),
+				}
+			}
+		}
 		trustDelta = 8
-		stressDiff = -4
+		priorLoad := modern.ChannelLoad(pc.ReliefUsage, "deepen_bond")
+		relRes := modern.ComputeEffectiveRelief(modern.ReliefEventShock{
+			ID:             "deepen_bond",
+			Channel:        "deepen_bond",
+			ImmediateDelta: -4.0,
+			DRAlpha:        0.50,
+			DRGamma:        1.20,
+			DRFloor:        0.25,
+			Source:         kernel.NewTextRef("modern.delta.stress", nil),
+		}, priorLoad, pc.MonthlyRepeatableReliefUsed, pc.MonthlyTotalReliefUsed)
+		stressDiff = relRes.AppliedImmediate
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unknown social_action kind %q", ErrInvalidCommand, p.Kind)
 	}
@@ -162,6 +185,18 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	actor := ws.Entities.Get(p.ActorID)
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressDiff, 0, 100)
 	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+p.RepDelta, -100, 100)
+	if p.Kind == "deepen_bond" {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); ok {
+			if pc.CommandCooldowns == nil {
+				pc.CommandCooldowns = make(map[string]kernel.Tick)
+			}
+			pc.CommandCooldowns[fmt.Sprintf("deepen_bond:%d", p.TargetID)] = ws.Clock.Tick + 2
+			pc.ReliefUsage, _ = modern.IncrementReliefUsage(pc.ReliefUsage, "deepen_bond")
+			pc.MonthlyRepeatableReliefUsed += math.Abs(p.StressDiff)
+			pc.MonthlyTotalReliefUsed += math.Abs(p.StressDiff)
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
+	}
 
 	// Boost existing outgoing relationship edge (including birth family) or create RelFriend.
 	updated := false
@@ -321,6 +356,17 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		Symmetric: true, Strength: 80, CreatedAt: ws.Clock.Tick,
 		Meta: map[string]float64{"co_ownership": 1},
 	})
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventReliefShock,
+		Tick:     ws.Clock.Tick,
+		Seq:      ws.NextEventSeq(),
+		SourceID: p.ActorID,
+		Payload: modern.ReliefShockPayload{
+			PersonID: p.ActorID,
+			Key:      "marriage",
+			Shock:    modern.ReliefShockMarriage(false),
+		},
+	})
 	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.married", map[string]kernel.ParamValue{
 		"Target": kernel.EntityParam(spouseID),
 	}), nil)
@@ -405,7 +451,24 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	}
 	ws.Graph.Remove(p.RelID)
 	actor := ws.Entities.Get(p.ActorID)
-	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+18, 0, 100)
+	divShock := 18.0
+	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); ok {
+		divShock = modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+		pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
+			ID:            fmt.Sprintf("divorce:%d", p.SpouseID),
+			Kind:          "divorce",
+			SourceKey:     "modern.delta.stress",
+			TargetID:      p.SpouseID,
+			InitialLoad:   12.0,
+			HalfLifeMo:    4.0,
+			StartTick:     ws.Clock.Tick,
+			ExpiresTick:   ws.Clock.Tick + 12,
+			BWPenalty:     4,
+			BWExpiresTick: ws.Clock.Tick + 2,
+		}, ws.Clock.Tick)
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+	}
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+divShock, 0, 100)
 	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.divorced", map[string]kernel.ParamValue{
 		"Target": kernel.EntityParam(p.SpouseID),
 	}), nil)
@@ -562,8 +625,150 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 			Active:    true,
 		})
 	}
+	if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
+		if apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); hasA {
+			birthShock := modern.StressEventShock(10.0, apc.Innate, apc.CongenitalTraits, apc.CrisisAdaptation)
+			actorEnt.BaseStats["core:stat:stress"] = clampFloat(actorEnt.BaseStats["core:stat:stress"]+birthShock, 0, 100)
+			apc.ActiveTraumas = modern.UpsertTrauma(apc.ActiveTraumas, modern.StressTrauma{
+				ID:          fmt.Sprintf("newborn:%d", child.ID),
+				Kind:        "newborn",
+				SourceKey:   "modern.delta.family",
+				TargetID:    child.ID,
+				InitialLoad: 6.0,
+				HalfLifeMo:  2.0,
+				StartTick:   ws.Clock.Tick,
+				ExpiresTick: ws.Clock.Tick + 4,
+			}, ws.Clock.Tick)
+			_ = kernel.SetComponent(actorEnt, ctx.Components, modern.CompPerson, apc)
+		}
+	}
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventReliefShock,
+		Tick:     ws.Clock.Tick,
+		Seq:      ws.NextEventSeq(),
+		SourceID: p.ActorID,
+		Payload: modern.ReliefShockPayload{
+			PersonID: p.ActorID,
+			Key:      "child_birth",
+			Shock:    modern.ReliefShockChildBirth(int(p.ChildOrdinal)),
+		},
+	})
 	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_born", map[string]kernel.ParamValue{
 		"Child": kernel.EntityParam(child.ID),
+	}), nil)
+	return nil
+}
+
+// --- 4b. SetChildCare ---
+
+type SetChildCarePayload struct {
+	Tier string `json:"tier"` // "family", "daycare", "nanny"
+}
+
+type setChildCarePlan struct {
+	ActorID kernel.EntityID
+	Tier    string
+}
+
+type setChildCareHandler struct{ eng *Engine }
+
+func (h *setChildCareHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if len(state.PendingInterrupts) > 0 {
+		return ActionPlan{}, ErrPendingInterrupt
+	}
+	var p SetChildCarePayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	switch p.Tier {
+	case modern.ChildCareFamily, modern.ChildCareDaycare, modern.ChildCareNanny:
+	default:
+		return ActionPlan{}, fmt.Errorf("%w: unknown childcare tier %q", ErrInvalidCommand, p.Tier)
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot configure childcare while incarcerated", ErrInvalidCommand)
+	}
+	curTier := pc.ChildCareTier
+	if curTier == "" {
+		curTier = modern.ChildCareFamily
+	}
+	if curTier == p.Tier {
+		return ActionPlan{}, fmt.Errorf("%w: already using childcare tier %q", ErrInvalidCommand, p.Tier)
+	}
+	var childAgesMonths []int
+	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelChild) {
+		chEnt := state.Entities.Get(edge.To)
+		if chEnt == nil || !chEnt.Alive {
+			continue
+		}
+		if cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](chEnt, h.eng.Components, modern.CompPerson); ok && cpc.AgeYears < 18 {
+			m := int(state.Clock.Tick - cpc.BirthTick)
+			if m < 0 {
+				m = cpc.AgeYears * 12
+			}
+			childAgesMonths = append(childAgesMonths, m)
+		}
+	}
+	if len(childAgesMonths) == 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Minor child",
+			PrereqTextRU: "Несовершеннолетний ребёнок",
+			Detail:       "requires at least one living minor child (< 18)",
+		}
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	beforeCost := modern.ComputeChildUpkeepMonthly(scaledWage, childAgesMonths, cc.ISO3, curTier)
+	afterCost := modern.ComputeChildUpkeepMonthly(scaledWage, childAgesMonths, cc.ISO3, p.Tier)
+	beforeRef := kernel.NewTextRef("modern.childcare."+curTier, nil)
+	afterRef := kernel.NewTextRef("modern.childcare."+p.Tier, nil)
+	return ActionPlan{
+		CommandType: CmdSetChildCare,
+		GuaranteedDeltas: []PlanDelta{
+			{
+				Label:     kernel.NewTextRef("modern.delta.child_care", nil),
+				Before:    h.eng.RenderTextRef("en", beforeRef),
+				BeforeRef: &beforeRef,
+				After:     h.eng.RenderTextRef("en", afterRef),
+				AfterRef:  &afterRef,
+				Delta:     p.Tier,
+			},
+			{
+				Label:  kernel.NewTextRef("modern.delta.upkeep", nil),
+				Before: h.eng.FormatDisplayMoney(beforeCost, cc.Currency),
+				After:  h.eng.FormatDisplayMoney(afterCost, cc.Currency),
+				Delta:  fmt.Sprintf("%+d", afterCost-beforeCost),
+			},
+		},
+		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: setChildCarePlan{ActorID: actor.ID, Tier: p.Tier},
+	}, nil
+}
+
+func (h *setChildCareHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(setChildCarePlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid set_child_care plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor not alive", ErrInvalidCommand)
+	}
+	pc, okPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if err != nil || !okPC {
+		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
+	}
+	pc.ChildCareTier = p.Tier
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("family", kernel.NewTextRef("modern.chron.child_care_changed", map[string]kernel.ParamValue{
+		"Tier": kernel.RefParam(kernel.NewTextRef("modern.childcare."+p.Tier, nil)),
 	}), nil)
 	return nil
 }

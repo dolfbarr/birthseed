@@ -208,13 +208,18 @@ func PrimaryEnrollChance(countryRate float64, wealthTier string, childLabourRate
 	}
 	p := countryRate
 	switch wealthTier {
-	case "top":
-		p += 0.18
-	case "middle", "custom":
+	case FamilyClassUltraWealthy:
+		p += 0.20
+	case FamilyClassAffluent, "top":
+		p += 0.16
+	case FamilyClassMiddleClass, "middle", "custom":
 		p += 0.04
-	case "bottom":
-		p -= 0.12
-		p -= 0.35 * clampApt(childLabourRate, 0, 0.50)
+	case FamilyClassWorkingClass:
+		p -= 0.08
+		p -= 0.25 * clampApt(childLabourRate, 0, 0.50)
+	case FamilyClassExtremePoverty, "bottom":
+		p -= 0.20
+		p -= 0.45 * clampApt(childLabourRate, 0, 0.50)
 	}
 	switch schoolPlan {
 	case ChildSchoolPrivate:
@@ -235,13 +240,18 @@ func SecondaryEnrollChance(countryRate float64, wealthTier string, childLabourRa
 		p -= 0.30
 	}
 	switch wealthTier {
-	case "top":
+	case FamilyClassUltraWealthy:
+		p += 0.20
+	case FamilyClassAffluent, "top":
 		p += 0.16
-	case "middle", "custom":
+	case FamilyClassMiddleClass, "middle", "custom":
 		p += 0.04
-	case "bottom":
-		p -= 0.14
-		p -= 0.35 * clampApt(childLabourRate, 0, 0.50)
+	case FamilyClassWorkingClass:
+		p -= 0.08
+		p -= 0.25 * clampApt(childLabourRate, 0, 0.50)
+	case FamilyClassExtremePoverty, "bottom":
+		p -= 0.20
+		p -= 0.45 * clampApt(childLabourRate, 0, 0.50)
 	}
 	switch schoolPlan {
 	case ChildSchoolPrivate:

@@ -127,7 +127,17 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 	mustApply(t, eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		CityID: austinID, PurchasePrice: 12_000_000, DownPayment: 4_000_000, IsPrimary: true,
 	})
-	propID := ws.Entities.ByKind(kernel.KindProperty)[0]
+	var propID kernel.EntityID
+	for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelOwns) {
+		pEnt := ws.Entities.Get(edge.To)
+		if pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+			propID = pEnt.ID
+			break
+		}
+	}
+	if propID == 0 {
+		t.Fatal("expected actor to own newly mortgaged property")
+	}
 
 	// Attempting to flip IsPrimary -> false immediately MUST fail due to 12-tick occupancy lock!
 	rawFlip, _ := sim.MarshalPayload(sim.TogglePropertyRentalPayload{PropertyID: propID, IsPrimary: false, ManagedByAgency: true})

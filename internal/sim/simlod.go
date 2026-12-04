@@ -12,6 +12,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
+	"worldline/internal/statsdb"
 	"worldline/internal/storage"
 	"worldline/internal/systems/macro"
 	"worldline/internal/systems/simlod"
@@ -667,6 +668,8 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		SecondaryEnrollRate: lc.SecondaryEnrollRate,
 		TertiaryEnrollRate:  lc.TertiaryEnrollRate,
 		ChildLabourRate:     lc.ChildLabourRate,
+		GDPPerCapitaUSD:     lc.GDPPerCapitaUSD,
+		WealthParetoAlpha:   statsdb.DeriveWealthParetoAlpha(lc.ISO3, lc.WealthGini),
 	}); err != nil {
 		return 0, err
 	}
