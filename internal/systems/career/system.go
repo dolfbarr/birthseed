@@ -85,8 +85,24 @@ func (s *System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
 		}
 		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); hasPC {
 			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, oldCareer, ws.Clock.Tick, 0)
-			if pid == ws.ActiveActorID && pc.PendingLayoff == nil {
-				s.enqueueLayoffNotice(ctx, ent, &pc, oldCareer, p.FirmID, 4, true)
+			forfeitEmployerRSUs(ws, pid, p.FirmID)
+			if pid == ws.ActiveActorID {
+				shock := modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
+				pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
+					ID:          fmt.Sprintf("bankrupt_layoff:%d", p.FirmID),
+					Kind:        "bankruptcy_layoff",
+					SourceKey:   "modern.cause.distress",
+					TargetID:    p.FirmID,
+					InitialLoad: 12.0,
+					HalfLifeMo:  3.0,
+					StartTick:   ws.Clock.Tick,
+					ExpiresTick: ws.Clock.Tick + 9,
+				}, ws.Clock.Tick)
+				pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.15)
+				if pc.PendingLayoff == nil {
+					s.enqueueLayoffNotice(ctx, ent, &pc, oldCareer, p.FirmID, 4, true)
+				}
 			}
 			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
 		}
@@ -239,7 +255,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			s.paySeveranceInstallment(ctx, pid, &pc)
 		}
 
-		// 2. Active actor focus progression.
+		// 2. Active actor focus progression & side-hustle payouts/remittances.
 		career, hasCareer, err := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 		if err != nil {
 			return err
@@ -249,6 +265,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			// 2b. Hybrid Active Job-Search & Stage 2 Interview progression.
 			s.tickJobSearchAndInterviews(ctx, ent, &pc, career, hasCareer)
 		}
+		s.processSideHustle(ctx, ent, &pc)
+		s.processRSUVesting(ctx, pid, pc, career, hasCareer)
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
@@ -261,6 +279,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			continue
+		}
+
+		if hasPlayerSelfManagedBusiness(ws, ctx.Components, pid) && (pid != ws.ActiveActorID || ws.Focus != kernel.FocusGrindCareer) {
+			career.Performance = clamp(career.Performance-2.5, 0, 100)
+		}
+		if pc.ActiveSideHustle != "" && pc.BandwidthUsed > pc.BandwidthCap {
+			career.Performance = clamp(career.Performance-1.0, 0, 100)
 		}
 
 		// 3. Output efficiency modifier (burnout / max-stress -25% debuff).
@@ -322,7 +347,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		// 7a. Monthly restructuring layoff hazard (skip if a layoff notice is already pending).
 		if pc.PendingLayoff == nil {
-			if hazard := modern.LayoffHazard(empUnemp, firmDistress, career.Rung, pc.Innate, pc.CongenitalTraits); hazard > 0 {
+			hazard := modern.LayoffHazard(empUnemp, firmDistress, career.Rung, pc.Innate, pc.CongenitalTraits)
+			if career.Performance < 45 && firmDistress > 0 && career.TenureMonths >= 6 {
+				hazard = clamp(hazard+0.02, 0, 0.95)
+			}
+			if hazard > 0 {
 				if kernel.SplitRNG(ws.Seed, "career_layoff", pid, ws.Clock.Tick).Float64() < hazard {
 					if pid == ws.ActiveActorID {
 						// Blocking interactive layoff event with Garden Leave / Severance / Transfer options!
@@ -338,6 +367,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					// Non-active NPC/peer immediate restructuring layoff.
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
+					forfeitEmployerRSUs(ws, pid, oldFirmID)
 					clearCareerFields(&career)
 					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
 						ws.Graph.Remove(edge.ID)
@@ -384,6 +414,24 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					if raised > career.MonthlySalary {
 						career.MonthlySalary = raised
 						career.Performance = 55
+						ctx.Bus.Emit(kernel.Event{
+							Type:     modern.EventReliefShock,
+							Tick:     ws.Clock.Tick,
+							Seq:      ws.NextEventSeq(),
+							SourceID: pid,
+							Payload: modern.ReliefShockPayload{
+								PersonID: pid,
+								Key:      "merit_raise",
+								Shock: modern.ReliefEventShock{
+									ID:             "merit_raise",
+									ImmediateDelta: -2.5,
+									AfterglowPeak:  -2.0,
+									HalfLifeMonths: 2.0,
+									MaxMonths:      4,
+									Source:         kernel.NewTextRef("modern.delta.stress", nil),
+								},
+							},
+						})
 						if pid == ws.ActiveActorID {
 							ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.promoted", map[string]kernel.ParamValue{
 								"Pct": kernel.IntParam(raisePct),
@@ -467,7 +515,231 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 	case kernel.FocusScoutDeals:
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.8, 0, 100)
 	case kernel.FocusRecover:
+		if hasCareer && career.EmployerID != 0 && career.Performance > 35 {
+			career.Performance = math.Max(35, career.Performance-1.5)
+		}
 		_ = ent.BaseStats[statHealth]
+	}
+}
+
+func hasPlayerSelfManagedBusiness(ws *kernel.WorldState, comps *kernel.ComponentRegistry, pid kernel.EntityID) bool {
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
+		bEnt := ws.Entities.Get(edge.To)
+		if bEnt == nil || !bEnt.Alive || (bEnt.Kind != kernel.KindBusiness && bEnt.Kind != kernel.KindFirm) {
+			continue
+		}
+		if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bEnt, comps, modern.CompFirm); ok && fc.PlayerOwned && !fc.HasGM {
+			return true
+		}
+	}
+	return false
+}
+
+func forfeitEmployerRSUs(ws *kernel.WorldState, pid, employerID kernel.EntityID) {
+	if ws == nil || ws.Contracts == nil {
+		return
+	}
+	for i := range ws.Contracts.Vesting {
+		if ws.Contracts.Vesting[i].Active && ws.Contracts.Vesting[i].Recipient == pid && ws.Contracts.Vesting[i].Grantor == employerID {
+			ws.Contracts.Vesting[i].Active = false
+		}
+	}
+}
+
+func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	if pc.ActiveSideHustle == "" {
+		return
+	}
+	if pc.ActiveSideHustle == modern.SideHustleTeenPartTime && pc.AgeYears >= 18 {
+		pc.ActiveSideHustle = ""
+		pc.TeenWorkRemitShare = 0
+		return
+	}
+	spec, ok := modern.LookupSideHustle(pc.ActiveSideHustle)
+	if !ok {
+		pc.ActiveSideHustle = ""
+		pc.TeenWorkRemitShare = 0
+		return
+	}
+	ws := ctx.State
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	ctryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cityEnt == nil || ctryEnt == nil {
+		return
+	}
+	city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+	cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, ctx.Components, modern.CompCountry)
+	if !okCi || !okCC || cc.HouseholdPoolID == 0 {
+		return
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	gross := modern.ComputeSideHustleMonthlyGross(spec, scaledWage, ent.BaseStats[statEducation])
+	if gross <= 0 {
+		return
+	}
+	if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gross, "career:side_hustle", true); err != nil {
+		return
+	}
+	if spec.AdultTaxed {
+		_ = s.withholdIncomeTax(ctx, ent.ID, *pc, cc.Currency, gross)
+	}
+	if pc.ActiveSideHustle == modern.SideHustleTeenPartTime && pc.TeenWorkRemitShare > 0 {
+		var parentIDs []kernel.EntityID
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+			if pEnt := ws.Entities.Get(edge.To); pEnt != nil && pEnt.Alive {
+				parentIDs = append(parentIDs, pEnt.ID)
+			}
+		}
+		if len(parentIDs) == 0 {
+			return
+		}
+		slices.Sort(parentIDs)
+		remitBps := int64(math.Round(clamp(pc.TeenWorkRemitShare, 0, 0.80) * 10_000))
+		remitTotal, err := kernel.MulDiv(gross, remitBps, 10_000)
+		if err != nil || remitTotal <= 0 {
+			return
+		}
+		each := remitTotal / kernel.Amount(len(parentIDs))
+		rem := remitTotal - each*kernel.Amount(len(parentIDs))
+		for i, parentID := range parentIDs {
+			share := each
+			if i == 0 {
+				share += rem
+			}
+			if share > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, parentID, cc.Currency, share, "family:youth_remittance", false)
+			}
+		}
+	}
+}
+
+func (s *System) processRSUVesting(
+	ctx *kernel.TickContext,
+	pid kernel.EntityID,
+	pc modern.PersonComponent,
+	career modern.CareerComponent,
+	hasCareer bool,
+) {
+	ws := ctx.State
+	if ws.Contracts == nil || len(ws.Contracts.Vesting) == 0 {
+		return
+	}
+	for i := range ws.Contracts.Vesting {
+		sched := &ws.Contracts.Vesting[i]
+		if !sched.Active || sched.Recipient != pid {
+			continue
+		}
+		if !hasCareer || career.EmployerID != sched.Grantor {
+			sched.Active = false
+			continue
+		}
+		deltaMillis := modern.ComputeRSUVestedUnitsForTick(*sched, ws.Clock.Tick)
+		if deltaMillis <= 0 {
+			continue
+		}
+		mktEnt := ws.Entities.Get(sched.TargetEntityID)
+		if mktEnt == nil || !mktEnt.Alive {
+			continue
+		}
+		mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mktEnt, ctx.Components, modern.CompMarket)
+		if !okM || mc.Price <= 0 {
+			continue
+		}
+		grossVal, err := kernel.MulDiv(mc.Price, deltaMillis, 1000)
+		if err != nil || grossVal <= 0 {
+			continue
+		}
+		taxRate := 0.20
+		var taxCC modern.CountryComponent
+		hasTaxCC := false
+		taxCountryID := pc.TaxResidencyCountryID
+		if taxCountryID == 0 {
+			taxCountryID = pc.ResidenceCountryID
+		}
+		if taxCtryEnt := ws.Entities.Get(taxCountryID); taxCtryEnt != nil {
+			if tc, okTC, _ := kernel.GetComponent[modern.CountryComponent](taxCtryEnt, ctx.Components, modern.CompCountry); okTC {
+				taxCC = tc
+				hasTaxCC = true
+				taxRate = clamp(tc.IncomeTaxRate, 0.05, 0.55)
+			}
+		}
+		taxMillisAmt, _ := kernel.MulDiv(kernel.Amount(deltaMillis), int64(math.Round(taxRate*10_000)), 10_000)
+		taxMillis := int64(taxMillisAmt)
+		netMillis := deltaMillis - taxMillis
+		taxValueMarketCcy, _ := kernel.MulDiv(mc.Price, taxMillis, 1000)
+		if taxValueMarketCcy > 0 && hasTaxCC && taxCC.TreasuryID != 0 && taxCC.Currency != "" {
+			taxAmt := taxValueMarketCcy
+			if taxCC.Currency != mc.Currency {
+				taxAmt = modern.ConvertCurrencyFX(ws, taxValueMarketCcy, mc.Currency, taxCC.Currency)
+			}
+			payerID := sched.Grantor
+			allowOD := false
+			if payerID == 0 || ws.Ledger.Balance(payerID, taxCC.Currency) < taxAmt {
+				if hhPool := s.householdPoolFor(ctx, career.EmployerCountryID, pc.ResidenceCountryID); hhPool != 0 {
+					payerID = hhPool
+					allowOD = true
+				}
+			}
+			if payerID != 0 && taxAmt > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, payerID, taxCC.TreasuryID, taxCC.Currency, taxAmt, "career:rsu_tax_withhold", allowOD)
+			}
+		}
+		if netMillis > 0 {
+			edges := ws.Graph.FindBetween(pid, sched.TargetEntityID, kernel.RelOwns)
+			if len(edges) > 0 {
+				rel := ws.Graph.Get(edges[0])
+				prevMillis := int64(math.Round(rel.Meta["qty_millis"]))
+				if prevMillis == 0 {
+					prevMillis = int64(math.Round(rel.Meta["qty"])) * 1000
+				}
+				nextMillis := prevMillis + netMillis
+				if rel.Meta == nil {
+					rel.Meta = make(map[string]float64, 2)
+				}
+				rel.Meta["qty_millis"] = float64(nextMillis)
+				rel.Meta["qty"] = math.Floor(float64(nextMillis) / 1000.0)
+			} else {
+				ws.Graph.Add(kernel.Relation{
+					From:      pid,
+					To:        sched.TargetEntityID,
+					Kind:      kernel.RelOwns,
+					CreatedAt: ws.Clock.Tick,
+					Meta: map[string]float64{
+						"qty":        math.Floor(float64(netMillis) / 1000.0),
+						"qty_millis": float64(netMillis),
+					},
+				})
+			}
+		}
+		sched.VestedUnits += deltaMillis
+		if sched.VestedUnits >= sched.TotalUnits || ws.Clock.Tick >= sched.EndTick {
+			sched.Active = false
+		}
+		if career.MonthlySalary > 0 && grossVal >= career.MonthlySalary*2 {
+			ctx.Bus.Emit(kernel.Event{
+				Type:     modern.EventReliefShock,
+				Tick:     ws.Clock.Tick,
+				Seq:      ws.NextEventSeq(),
+				SourceID: pid,
+				Payload: modern.ReliefShockPayload{
+					PersonID: pid,
+					Key:      "rsu_vest_cliff",
+					Shock: modern.ReliefEventShock{
+						ID:             "rsu_vest_cliff",
+						ImmediateDelta: -4.0,
+						AfterglowPeak:  -3.0,
+						HalfLifeMonths: 2.0,
+						MaxMonths:      4,
+						Source:         kernel.NewTextRef("modern.delta.stress", nil),
+					},
+				},
+			})
+		}
+		if pid == ws.ActiveActorID {
+			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rsu_vested", map[string]kernel.ParamValue{
+				"Value": kernel.MoneyValParam(grossVal-taxValueMarketCcy, mc.Currency),
+			}), nil)
+		}
 	}
 }
 

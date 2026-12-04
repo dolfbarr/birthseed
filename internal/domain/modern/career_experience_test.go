@@ -497,3 +497,86 @@ func TestV0101EducationAndCareerEntryHotfix(t *testing.T) {
 		t.Fatalf("expected USA bankruptcy pct 35, got %d", got)
 	}
 }
+
+func TestSideHustlesAndRSUVestingHelpers(t *testing.T) {
+	t.Parallel()
+
+	for _, id := range []string{
+		modern.SideHustleTeenPartTime,
+		modern.SideHustleGigDelivery,
+		modern.SideHustleFreelanceConsulting,
+		modern.SideHustleDigitalMicroshop,
+	} {
+		spec, ok := modern.LookupSideHustle(id)
+		if !ok || spec.BWCost != 14 {
+			t.Fatalf("expected valid 14-BW spec for %q, got ok=%v spec=%+v", id, ok, spec)
+		}
+	}
+	if _, ok := modern.LookupSideHustle("unknown"); ok {
+		t.Fatal("expected unknown side hustle lookup to fail")
+	}
+
+	wage := kernel.Amount(600_000)
+	teenSpec, _ := modern.LookupSideHustle(modern.SideHustleTeenPartTime)
+	if got := modern.ComputeSideHustleMonthlyGross(teenSpec, wage, 20); got != 108_000 {
+		t.Fatalf("expected teen part-time 0.18x gross 108000, got %d", got)
+	}
+	if got := modern.ComputeSideHustleMonthlyGross(teenSpec, 0, 20); got != 0 {
+		t.Fatalf("expected 0 gross on non-positive wage, got %d", got)
+	}
+	freeSpec, _ := modern.LookupSideHustle(modern.SideHustleFreelanceConsulting)
+	baseFree := modern.ComputeSideHustleMonthlyGross(freeSpec, wage, 55)
+	highEduFree := modern.ComputeSideHustleMonthlyGross(freeSpec, wage, 95)
+	if baseFree != 300_000 || highEduFree <= baseFree {
+		t.Fatalf("expected consulting base 300000 and edu scaling > base, got base=%d high=%d", baseFree, highEduFree)
+	}
+
+	// Equity eligibility and RSU grant / vesting checks.
+	if modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "tech", Rung: 2}) {
+		t.Fatal("expected R2 tech role ineligible for RSU grant")
+	}
+	if modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "policy", Rung: 5}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "education", Rung: 5}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "medicine", Rung: 4}) {
+		t.Fatal("expected policy, education, and R4 medicine roles ineligible for RSU grants")
+	}
+	if !modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "medicine", Rung: 5}) {
+		t.Fatal("expected R5+ medicine role eligible for RSU grants")
+	}
+
+	r3Grant := modern.ComputeRSUGrantMillis(modern.CareerDef{SectorID: "tech", Rung: 3}, 1_000_000, 10_000)
+	r7Grant := modern.ComputeRSUGrantMillis(modern.CareerDef{SectorID: "tech", Rung: 7}, 2_000_000, 10_000)
+	if r3Grant != 720_000 || r7Grant <= r3Grant {
+		t.Fatalf("expected R3 grant 720000 millis and R7 > R3, got r3=%d r7=%d", r3Grant, r7Grant)
+	}
+	if zero := modern.ComputeRSUGrantMillis(modern.CareerDef{SectorID: "tech", Rung: 3}, 1_000_000, 0); zero != 0 {
+		t.Fatalf("expected 0 grant when market price <= 0, got %d", zero)
+	}
+
+	sched := kernel.VestingSchedule{
+		ID:         1,
+		Grantor:    10,
+		Recipient:  2,
+		TotalUnits: 100_000, // 100 shares in milli-shares
+		CliffTick:  12,
+		EndTick:    48,
+		Active:     true,
+	}
+	if got := modern.ComputeRSUVestedUnitsForTick(sched, 11); got != 0 {
+		t.Fatalf("expected 0 vested before cliff, got %d", got)
+	}
+	cliffAmt := modern.ComputeRSUVestedUnitsForTick(sched, 12)
+	if cliffAmt != 25_000 {
+		t.Fatalf("expected exact 25%% cliff (25000 millis) at tick 12, got %d", cliffAmt)
+	}
+	sched.VestedUnits += cliffAmt
+	midAmt := modern.ComputeRSUVestedUnitsForTick(sched, 30)
+	if midAmt != 37_500 {
+		t.Fatalf("expected linear half of remaining 75%% (37500 millis) at tick 30, got %d", midAmt)
+	}
+	sched.VestedUnits += midAmt
+	finalAmt := modern.ComputeRSUVestedUnitsForTick(sched, 48)
+	if finalAmt != 37_500 || sched.VestedUnits+finalAmt != 100_000 {
+		t.Fatalf("expected remaining 37500 millis at EndTick 48, got %d", finalAmt)
+	}
+}

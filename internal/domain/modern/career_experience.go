@@ -1024,3 +1024,167 @@ func PickCareerForOpportunity(
 	}
 	return eligible[roll%topN].def.ID
 }
+
+// SideHustleSpec describes deterministic parameters for youth and adult side hustles.
+type SideHustleSpec struct {
+	ID            string
+	MinAge        int
+	MaxAge        int
+	BaseWageMult  float64
+	BWCost        int
+	AmbientStress float64
+	AdultTaxed    bool
+	MinEdu        float64
+	SchoolEduMult float64
+}
+
+var sideHustleCatalog = map[string]SideHustleSpec{
+	SideHustleTeenPartTime: {
+		ID:            SideHustleTeenPartTime,
+		MinAge:        12,
+		MaxAge:        17,
+		BaseWageMult:  0.18,
+		BWCost:        14,
+		AmbientStress: 6.0,
+		AdultTaxed:    false,
+		MinEdu:        0,
+		SchoolEduMult: 0.65,
+	},
+	SideHustleGigDelivery: {
+		ID:            SideHustleGigDelivery,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.32,
+		BWCost:        14,
+		AmbientStress: 7.0,
+		AdultTaxed:    true,
+		MinEdu:        0,
+		SchoolEduMult: 1.0,
+	},
+	SideHustleFreelanceConsulting: {
+		ID:            SideHustleFreelanceConsulting,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.50,
+		BWCost:        14,
+		AmbientStress: 7.0,
+		AdultTaxed:    true,
+		MinEdu:        55,
+		SchoolEduMult: 1.0,
+	},
+	SideHustleDigitalMicroshop: {
+		ID:            SideHustleDigitalMicroshop,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.45,
+		BWCost:        14,
+		AmbientStress: 7.0,
+		AdultTaxed:    true,
+		MinEdu:        40,
+		SchoolEduMult: 1.0,
+	},
+}
+
+// LookupSideHustle returns the canonical SideHustleSpec for id.
+func LookupSideHustle(id string) (SideHustleSpec, bool) {
+	spec, ok := sideHustleCatalog[id]
+	return spec, ok
+}
+
+// ComputeSideHustleMonthlyGross computes exact deterministic monthly gross side-hustle earnings using 128-bit math.
+func ComputeSideHustleMonthlyGross(spec SideHustleSpec, scaledMedianWage kernel.Amount, edu float64) kernel.Amount {
+	if scaledMedianWage <= 0 || spec.BaseWageMult <= 0 {
+		return 0
+	}
+	mult := spec.BaseWageMult
+	if spec.ID == SideHustleFreelanceConsulting {
+		mult *= 1.0 + clampApt((edu-55.0)/100.0, 0, 0.45)
+	}
+	bps := int64(math.Round(mult * 10_000.0))
+	if bps <= 0 {
+		return 0
+	}
+	gross, err := kernel.MulDiv(scaledMedianWage, bps, 10_000)
+	if err != nil || gross <= 0 {
+		return 0
+	}
+	return gross
+}
+
+// IsEquityEligibleRole reports whether a salaried career definition qualifies for RSU grants.
+func IsEquityEligibleRole(cdef CareerDef) bool {
+	if cdef.Rung < 3 {
+		return false
+	}
+	if cdef.SectorID == "policy" || cdef.SectorID == "education" {
+		return false
+	}
+	if cdef.SectorID == "medicine" && cdef.Rung < 5 {
+		return false
+	}
+	return true
+}
+
+// ComputeRSUGrantMillis computes initial 4-year RSU grant units in milli-shares using 128-bit arithmetic.
+func ComputeRSUGrantMillis(cdef CareerDef, monthlySalary, marketPrice kernel.Amount) int64 {
+	if !IsEquityEligibleRole(cdef) || monthlySalary <= 0 || marketPrice <= 0 {
+		return 0
+	}
+	var annualFrac float64
+	switch cdef.Rung {
+	case 3:
+		annualFrac = 0.15
+	case 4:
+		annualFrac = 0.25
+	case 5:
+		annualFrac = 0.38
+	case 6:
+		annualFrac = 0.55
+	default:
+		annualFrac = 0.75
+	}
+	totalGrant, err := kernel.MulDiv(monthlySalary, int64(math.Round(annualFrac*48.0*10_000.0)), 10_000)
+	if err != nil || totalGrant <= 0 {
+		return 0
+	}
+	millisAmt, err := kernel.MulDiv(totalGrant, 1000, int64(marketPrice))
+	if err != nil || millisAmt <= 0 {
+		return 0
+	}
+	millis := int64(millisAmt)
+	if millis < 1_000 {
+		return 1_000
+	}
+	if millis > 100_000_000 {
+		return 100_000_000
+	}
+	return millis
+}
+
+// ComputeRSUVestedUnitsForTick returns newly vested milli-shares for sched at tick (25% cliff, linear remainder).
+func ComputeRSUVestedUnitsForTick(sched kernel.VestingSchedule, tick kernel.Tick) int64 {
+	if !sched.Active || sched.TotalUnits <= 0 || tick < sched.CliffTick {
+		return 0
+	}
+	var target int64
+	if tick >= sched.EndTick || sched.EndTick <= sched.CliffTick {
+		target = sched.TotalUnits
+	} else {
+		cliffUnits := sched.TotalUnits / 4
+		rem := sched.TotalUnits - cliffUnits
+		elapsed := int64(tick - sched.CliffTick)
+		span := int64(sched.EndTick - sched.CliffTick)
+		extraAmt, err := kernel.MulDiv(kernel.Amount(rem), elapsed, span)
+		if err != nil {
+			extraAmt = 0
+		}
+		target = cliffUnits + int64(extraAmt)
+		if target > sched.TotalUnits {
+			target = sched.TotalUnits
+		}
+	}
+	if target <= sched.VestedUnits {
+		return 0
+	}
+	return target - sched.VestedUnits
+}

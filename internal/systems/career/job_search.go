@@ -240,6 +240,17 @@ func (s *System) tryAnnualPromotion(
 				career.TenureMonths = 0
 				career.Performance = 55
 				pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ws.Clock.Tick, 0)
+				ctx.Bus.Emit(kernel.Event{
+					Type:     modern.EventReliefShock,
+					Tick:     ws.Clock.Tick,
+					Seq:      ws.NextEventSeq(),
+					SourceID: pid,
+					Payload: modern.ReliefShockPayload{
+						PersonID: pid,
+						Key:      "promotion",
+						Shock:    modern.ReliefShockPromotion(),
+					},
+				})
 				if pid == ws.ActiveActorID {
 					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 						"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+step.NextCareerID, nil)),
@@ -265,6 +276,17 @@ func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.Entity
 	career.TenureMonths = 0
 	career.Performance = 55
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ctx.State.Clock.Tick, 0)
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventReliefShock,
+		Tick:     ctx.State.Clock.Tick,
+		Seq:      ctx.State.NextEventSeq(),
+		SourceID: pid,
+		Payload: modern.ReliefShockPayload{
+			PersonID: pid,
+			Key:      "promotion",
+			Shock:    modern.ReliefShockPromotion(),
+		},
+	})
 	if pid == ctx.State.ActiveActorID {
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 			"Role": kernel.RefParam(kernel.NewTextRef(nextDef.NameKey, nil)),

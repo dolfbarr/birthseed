@@ -45,6 +45,7 @@ func (e *Engine) registerModernCommands() {
 	e.RegisterCommand(CmdTakeMortgage, &takeMortgageHandler{eng: e})
 	e.RegisterCommand(CmdRetire, &retireHandler{eng: e})
 	e.RegisterCommand(CmdResignJob, &resignJobHandler{eng: e})
+	e.RegisterCommand(CmdToggleSideHustle, &toggleSideHustleHandler{eng: e})
 }
 
 func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choiceID string) {

@@ -2147,3 +2147,15 @@ strings:
     text: "{{.Firm}} reached 3 consecutive profitable months!"
   modern.chron.stress_break:
     text: "Sustained overload triggered a Tier-{{.Tier}} stress break."
+  modern.delta.side_hustle:
+    text: "Side Hustle"
+  modern.delta.child_care:
+    text: "Childcare Tier"
+  modern.chron.rsu_vested:
+    text: "Vested equity grant shares worth {{.Value}} (after tax withholding)."
+  modern.chron.side_hustle_changed:
+    text: "Updated side hustle to {{.Hustle}}."
+  modern.chron.side_hustle_stopped:
+    text: "Stopped active side hustle."
+  modern.chron.child_care_changed:
+    text: "Updated childcare arrangement to {{.Tier}}."

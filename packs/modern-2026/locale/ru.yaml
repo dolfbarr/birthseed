@@ -2149,3 +2149,15 @@ strings:
     text: "Компания {{.Firm}} вышла в устойчивую прибыль 3 месяца подряд!"
   modern.chron.stress_break:
     text: "Длительная перегрузка вызвала кризис стресса (уровень {{.Tier}})."
+  modern.delta.side_hustle:
+    text: "Подработка"
+  modern.delta.child_care:
+    text: "Уход за детьми"
+  modern.chron.rsu_vested:
+    text: "Вестинг акций (RSU) зачислен на сумму {{.Value}} (после удержания налога)."
+  modern.chron.side_hustle_changed:
+    text: "Подработка изменена: {{.Hustle}}."
+  modern.chron.side_hustle_stopped:
+    text: "Подработка прекращена."
+  modern.chron.child_care_changed:
+    text: "Уход за детьми изменён: {{.Tier}}."
