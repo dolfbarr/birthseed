@@ -68,6 +68,21 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 	case modern.StoryletCareerLayoffNotice:
 		e.resolveCareerLayoffNotice(ctx, choiceID)
 		return
+	case modern.StoryletFamilyPovertyWorkPressure:
+		e.resolveFamilyPovertyWorkPressure(ctx, choiceID)
+		return
+	case modern.StoryletBereavementMourning:
+		e.resolveBereavementMourning(ctx, choiceID)
+		return
+	case modern.StoryletStressBreakTier1:
+		e.resolveStressBreak(ctx, 1, choiceID)
+		return
+	case modern.StoryletStressBreakTier2:
+		e.resolveStressBreak(ctx, 2, choiceID)
+		return
+	case modern.StoryletStressBreakTier3:
+		e.resolveStressBreak(ctx, 3, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -2667,4 +2682,193 @@ func clampFloat(v, lo, hi float64) float64 {
 		return hi
 	}
 	return v
+}
+
+func addCopingTrait(pc *modern.PersonComponent, trait string) {
+	if pc == nil || trait == "" || slices.Contains(pc.CopingTraits, trait) {
+		return
+	}
+	pc.CopingTraits = append(pc.CopingTraits, trait)
+	slices.Sort(pc.CopingTraits)
+}
+
+func adjustRelKindStrength(ws *kernel.WorldState, actorID kernel.EntityID, kind string, delta float64) {
+	if ws == nil || ws.Graph == nil {
+		return
+	}
+	for _, rel := range ws.Graph.Outgoing(actorID, kind) {
+		target := ws.Entities.Get(rel.OtherEnd(actorID))
+		if target == nil || !target.Alive {
+			continue
+		}
+		rel.Strength = clampFloat(rel.Strength+delta, 0, 100)
+	}
+}
+
+func (e *Engine) resolveFamilyPovertyWorkPressure(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return
+	}
+	switch choiceID {
+	case "take_teen_work":
+		pc.ActiveSideHustle = modern.SideHustleTeenPartTime
+		pc.TeenWorkRemitShare = 0.50
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+4, 0, 100)
+		adjustRelKindStrength(ws, actor.ID, kernel.RelParent, 4)
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.side_hustle_changed", map[string]kernel.ParamValue{
+			"Hustle": kernel.RefParam(kernel.NewTextRef("modern.hustle."+modern.SideHustleTeenPartTime, nil)),
+		}), nil)
+	case "refuse_stay_school":
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
+		addSoftCapStatDelta(actor, pc, true, "core:stat:education", 2)
+		adjustRelKindStrength(ws, actor.ID, kernel.RelParent, -4)
+	case "seek_aid_stipend":
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		grant := scaledWage / 4
+		if grant < 25_000 {
+			grant = 25_000
+		}
+		payer := cc.TreasuryID
+		if payer == 0 {
+			payer = cc.HouseholdPoolID
+		}
+		if payer != 0 && cc.Currency != "" {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, payer, actor.ID, cc.Currency, grant, "family:youth_aid_grant", true)
+		}
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
+		addSoftCapStatDelta(actor, pc, true, "core:stat:education", 1)
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+}
+
+func (e *Engine) resolveBereavementMourning(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor, pc, _, _, err := e.activeActorContext(ws)
+	if err != nil {
+		return
+	}
+	switch choiceID {
+	case "leave":
+		ws.Focus = kernel.FocusRecover
+		if until := ws.Clock.Tick + 3; until > pc.TherapyBufferUntilTick {
+			pc.TherapyBufferUntilTick = until
+		}
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventReliefShock,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: actor.ID,
+			Payload: modern.ReliefShockPayload{
+				PersonID: actor.ID,
+				Key:      "bereavement_leave",
+				Shock: modern.ReliefEventShock{
+					ID:             "bereavement_leave",
+					ImmediateDelta: -6.0,
+					AfterglowPeak:  -4.0,
+					HalfLifeMonths: 2.0,
+					MaxMonths:      4,
+					Source:         kernel.NewTextRef("modern.delta.stress", nil),
+				},
+			},
+		})
+	case "family":
+		for _, rk := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelSpouse, kernel.RelChild} {
+			adjustRelKindStrength(ws, actor.ID, rk, 6)
+		}
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventReliefShock,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: actor.ID,
+			Payload: modern.ReliefShockPayload{
+				PersonID: actor.ID,
+				Key:      "bereavement_family",
+				Shock: modern.ReliefEventShock{
+					ID:             "bereavement_family",
+					ImmediateDelta: -4.0,
+					AfterglowPeak:  -3.0,
+					HalfLifeMonths: 2.0,
+					MaxMonths:      3,
+					Source:         kernel.NewTextRef("modern.delta.stress", nil),
+				},
+			},
+		})
+	case "work":
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-2, 0, 100)
+		addCopingTrait(&pc, modern.CopingWorkaholicNumbing)
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+}
+
+func (e *Engine) resolveStressBreak(ctx *kernel.TickContext, tier int, choiceID string) {
+	ws := ctx.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return
+	}
+	switch tier {
+	case 1:
+		switch choiceID {
+		case "adaptive":
+			adaptPool := []string{modern.CopingJournaling, modern.CopingExerciseOutlet, modern.CopingConfidant}
+			picked := adaptPool[kernel.SplitRNG(ws.Seed, "stress_coping_adapt", actor.ID, ws.Clock.Tick).IntN(len(adaptPool))]
+			addCopingTrait(&pc, picked)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-8, 0, 100)
+			ws.Focus = kernel.FocusRecover
+		case "maladaptive":
+			malPool := []string{modern.CopingComfortSpending, modern.CopingSubstanceUse, modern.CopingWorkaholicNumbing}
+			picked := malPool[kernel.SplitRNG(ws.Seed, "stress_coping_mal", actor.ID, ws.Clock.Tick).IntN(len(malPool))]
+			addCopingTrait(&pc, picked)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-12, 0, 100)
+			actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-3, 0, 100)
+		case "stoic":
+			addCopingTrait(&pc, modern.CopingCynicalDetachment)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+			actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-2, 0, 100)
+		}
+	case 2:
+		switch choiceID {
+		case "leave":
+			ws.Focus = kernel.FocusRecover
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-14, 0, 100)
+			pc.JobSearchActive = false
+			if until := ws.Clock.Tick + 6; until > pc.TherapyBufferUntilTick {
+				pc.TherapyBufferUntilTick = until
+			}
+		case "retreat":
+			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			fee := (scaledWage * 3) / 4
+			if cc.HouseholdPoolID != 0 && cc.Currency != "" && fee > 0 {
+				depth := city.MonthlyDepthUSD
+				if depth <= 0 {
+					depth = 1_000_000_000
+				}
+				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, fee, depth, "health:stress_retreat")
+			}
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-22, 0, 100)
+			actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+6, 0, 100)
+			if until := ws.Clock.Tick + 6; until > pc.TherapyBufferUntilTick {
+				pc.TherapyBufferUntilTick = until
+			}
+		case "push":
+			actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-6, 0, 100)
+			if until := ws.Clock.Tick + 6; until > pc.HealthNeglectUntilTick {
+				pc.HealthNeglectUntilTick = until
+			}
+			addCopingTrait(&pc, modern.CopingWorkaholicNumbing)
+		}
+	default:
+		ws.Focus = kernel.FocusRecover
+		pc.ActiveSideHustle = ""
+		pc.TeenWorkRemitShare = 0
+		if until := ws.Clock.Tick + 6; until > pc.TherapyBufferUntilTick {
+			pc.TherapyBufferUntilTick = until
+		}
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-8, 0, 100)
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 }

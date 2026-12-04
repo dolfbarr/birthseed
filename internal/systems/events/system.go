@@ -119,6 +119,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 	criticalFired := false
 	for _, st := range s.storylets {
+		if st.ManualTrigger {
+			continue
+		}
 		if ws.StoryletCooldowns[st.ID] > ws.Clock.Tick {
 			continue
 		}

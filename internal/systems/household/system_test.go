@@ -113,15 +113,20 @@ func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
 		t.Fatal("expected ChronicBurnout to clear on recovery with low stress and bw <= 90")
 	}
 
-	// Test capital visibility audit tick (tick % 12 == 6) across multiple annual checks while healthy.
-	for yr := 0; yr < 12; yr++ {
-		ws.Clock.Tick = kernel.Tick(yr*12 + 6)
+	// Test capital visibility audit hazard across monthly checks while healthy ($10M+ Tier-3 hazard).
+	_ = ws.Ledger.Mint(0, alice.ID, "usd", 500_000_000, "tier3_wealth")
+	for m := 1; m <= 600; m++ {
+		ws.Clock.Tick = kernel.Tick(10 + m)
+		alice.BaseStats["core:stat:health"] = 90
 		_ = sys.Tick(ctx)
 		_ = bus.Drain(ctx)
+		pcAlice, _, _ = kernel.GetComponent[modern.PersonComponent](alice, reg, modern.CompPerson)
+		if pcAlice.AuditCount > 0 {
+			break
+		}
 	}
-	pcAlice, _, _ = kernel.GetComponent[modern.PersonComponent](alice, reg, modern.CompPerson)
 	if pcAlice.AuditCount == 0 {
-		t.Fatal("expected at least one capital visibility audit for $5M net worth over 12 years")
+		t.Fatal("expected at least one capital visibility audit for $10M net worth over 600 monthly checks")
 	}
 
 	// Test redenomination rescaling of property and item.
@@ -574,5 +579,195 @@ func TestHouseholdBirthdayEarnedTraitsBurnoutWearAndCalibratedRecovery(t *testin
 	_ = sys.Tick(ctx)
 	if actor.BaseStats["core:stat:health"] > 77 {
 		t.Fatalf("expected severe burnout + >=95 stress health erosion (>3 pts), got %.2f", actor.BaseStats["core:stat:health"])
+	}
+}
+
+func TestHouseholdWave2RedenomStressContextStipendAndChildUpkeep(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(222, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, tr.ID, "usd", 500_000_000, "tr_init")
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "hh_init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	cc := modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	}
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, cc)
+	city1 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city1, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0, MonthlyDepthUSD: 10_000_000,
+	})
+	city2 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city2, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0, MonthlyDepthUSD: 10_000_000,
+	})
+
+	student := ws.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindPerson,
+		Alive:     true,
+		BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 20, "core:stat:education": 40, "core:stat:reputation": 10},
+	})
+	ws.ActiveActorID = student.ID
+	ws.Focus = kernel.FocusUpskill
+	_ = ws.Ledger.Mint(0, student.ID, "usd", 10_000_000, "stu_cash")
+	_ = ws.Modifiers.Add(kernel.Modifier{ID: "item:hobby", EntityID: student.ID, Stat: "core:stat:stress", Op: kernel.ModAdd, Value: -2.0})
+
+	escrow := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, escrow.ID, "usd", 2_000_000, "trust_escrow")
+
+	_ = kernel.SetComponent(student, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:               20,
+		BirthTick:              -240,
+		ResidenceCountryID:     country.ID,
+		ResidenceCityID:        city1.ID,
+		LifestyleTier:          modern.LifestyleComfortable,
+		ChildCareTier:          modern.ChildCareDaycare,
+		ActiveSideHustle:       modern.SideHustleGigDelivery,
+		JobSearchActive:        true,
+		EnrolledDegree:         modern.DegreeBachelors,
+		EnrolledMajor:          "tech",
+		EnrolledMinorMajor:     "economics",
+		EnrolledCountryISO3:    "USA",
+		EnrolledUniTier:        modern.UniTier1GlobalElite,
+		EnrolledSeatTrack:      modern.SeatPublicBudget,
+		EnrolledStipendMonthly: 80_000,
+		DegreeMonthsLeft:       2,
+		TherapyBufferUntilTick: 20,
+		EarnedTraits:           []string{modern.EarnedResilient},
+		PendingStudentLoans: []modern.DeferredStudentLoan{{
+			Principal:               1_000_000,
+			RepaymentThresholdLocal: 500_000,
+			AnnualRate:              0.05,
+			PayeeID:                 tr.ID,
+			TermMonths:              120,
+			Currency:                "usd",
+			DegreeTier:              modern.DegreeBachelors,
+		}},
+		TrustFunds: []modern.TrustFundAccount{{
+			ID:               "tf1",
+			Kind:             "family",
+			EscrowEntityID:   escrow.ID,
+			Currency:         "usd",
+			InitialPrincipal: 2_000_000,
+			UnlockAge:        25,
+			Status:           modern.TrustStatusLocked,
+		}},
+	})
+
+	// Attach agency rental (vacant), self-managed rental, and distressed/rival-targeted/indebted self-managed business.
+	agencyProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(agencyProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city1.ID, Currency: "usd", CurrentValue: 10_000_000, ManagedByAgency: true, VacantMonths: 2,
+	})
+	ws.Graph.Add(kernel.Relation{From: student.ID, To: agencyProp.ID, Kind: kernel.RelOwns})
+
+	selfProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(selfProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city1.ID, Currency: "usd", CurrentValue: 10_000_000, ManagedByAgency: false,
+	})
+	ws.Graph.Add(kernel.Relation{From: student.ID, To: selfProp.ID, Kind: kernel.RelOwns})
+
+	biz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = kernel.SetComponent(biz, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city1.ID, Currency: "usd", PlayerOwned: true, HasGM: false, Headcount: 10,
+		DistressStreak: 2, RivalReaction: "price_war", RivalReactionUntil: 50, DebtPrincipal: 500_000,
+	})
+	ws.Graph.Add(kernel.Relation{From: student.ID, To: biz.ID, Kind: kernel.RelOwns})
+
+	// Attach minor child, co-located spouse, Age-65 retiring parent, friend, and teen worker.
+	child := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 95, "core:stat:stress": 5}})
+	_ = kernel.SetComponent(child, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 3, BirthTick: -36, ResidenceCountryID: country.ID, ResidenceCityID: city1.ID})
+	ws.Graph.Add(kernel.Relation{From: student.ID, To: child.ID, Kind: kernel.RelChild})
+
+	spouse := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10}})
+	_ = kernel.SetComponent(spouse, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 21, BirthTick: -252, ResidenceCountryID: country.ID, ResidenceCityID: city1.ID})
+	ws.Graph.Add(kernel.Relation{From: student.ID, To: spouse.ID, Kind: kernel.RelSpouse, Strength: 80, Symmetric: true})
+
+	parent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 75, "core:stat:stress": 15}})
+	_ = kernel.SetComponent(parent, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 65, BirthTick: -780, ResidenceCountryID: country.ID, ResidenceCityID: city1.ID})
+	ws.Graph.Add(kernel.Relation{From: student.ID, To: parent.ID, Kind: kernel.RelParent, Strength: 75})
+
+	friend := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 85, "core:stat:stress": 10}})
+	_ = kernel.SetComponent(friend, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 20, BirthTick: -240, ResidenceCountryID: country.ID, ResidenceCityID: city1.ID})
+	ws.Graph.Add(kernel.Relation{From: student.ID, To: friend.ID, Kind: kernel.RelFriend, Strength: 70, Symmetric: true})
+
+	teen := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 95, "core:stat:stress": 10, "core:stat:education": 25}})
+	_ = kernel.SetComponent(teen, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 15, BirthTick: -180, ResidenceCountryID: country.ID, ResidenceCityID: city1.ID,
+		SchoolStatus: modern.SchoolStatusEnrolled, ActiveSideHustle: modern.SideHustleTeenPartTime,
+	})
+
+	// Person kept enrolled during redenomination so onRedenominate covers stipend + pending loans + trust principal.
+	pRed := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10}})
+	_ = kernel.SetComponent(pRed, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:               22,
+		ResidenceCountryID:     country.ID,
+		ResidenceCityID:        city1.ID,
+		EnrolledDegree:         modern.DegreeBachelors,
+		EnrolledStipendMonthly: 100_000,
+		DegreeMonthsLeft:       10,
+		PendingStudentLoans: []modern.DeferredStudentLoan{{
+			Principal:               1_000_000,
+			RepaymentThresholdLocal: 500_000,
+			Currency:                "usd",
+			DegreeTier:              modern.DegreeBachelors,
+		}},
+		TrustFunds: []modern.TrustFundAccount{{
+			ID: "tf_red", Currency: "usd", InitialPrincipal: 2_000_000, UnlockAge: 30, Status: modern.TrustStatusLocked,
+		}},
+	})
+
+	bus := kernel.NewEventBus()
+	sys := household.New()
+	sys.Subscribe(bus)
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	// Tick 1: stipend pays, child upkeep deducts, FocusUpskill exercised.
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("Tick 1: %v", err)
+	}
+	pc1, _, _ := kernel.GetComponent[modern.PersonComponent](student, reg, modern.CompPerson)
+	if pc1.LifetimeStipendMonthsUsed != 1 || pc1.DegreeMonthsLeft != 1 {
+		t.Fatalf("expected stipend paid and DegreeMonthsLeft=1, got used=%d left=%d", pc1.LifetimeStipendMonthsUsed, pc1.DegreeMonthsLeft)
+	}
+
+	// Move spouse to city2 (LDR active), switch focus to FocusNetwork, step Tick 2 -> graduates UniTier 1 + retires Age-65 parent!
+	spPC, _, _ := kernel.GetComponent[modern.PersonComponent](spouse, reg, modern.CompPerson)
+	spPC.ResidenceCityID = city2.ID
+	_ = kernel.SetComponent(spouse, reg, modern.CompPerson, spPC)
+	ws.Focus = kernel.FocusNetwork
+	ws.Clock.Tick = 2
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("Tick 2: %v", err)
+	}
+	_ = bus.Drain(ctx)
+	pc2, _, _ := kernel.GetComponent[modern.PersonComponent](student, reg, modern.CompPerson)
+	if len(pc2.EarnedDegrees) != 1 || pc2.EarnedDegrees[0].InstitutionTier != modern.UniTier1GlobalElite || pc2.EarnedDegrees[0].InstitutionQuality <= 0 {
+		t.Fatalf("expected graduated UniTier1GlobalElite degree, got %+v", pc2.EarnedDegrees)
+	}
+	parentAfter, _, _ := kernel.GetComponent[modern.PersonComponent](parent, reg, modern.CompPerson)
+	if !parentAfter.Retired {
+		t.Fatal("expected Age-65 RelParent entity to retire via ProcessParentalRetirement")
+	}
+
+	// Redenominate /100 and confirm pRed's stipend, pending loan principal/threshold, and trust principal scale down.
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 100}})
+	_ = bus.Drain(ctx)
+	redAfter, _, _ := kernel.GetComponent[modern.PersonComponent](pRed, reg, modern.CompPerson)
+	if redAfter.EnrolledStipendMonthly != 1_000 ||
+		redAfter.PendingStudentLoans[0].Principal != 10_000 ||
+		redAfter.PendingStudentLoans[0].RepaymentThresholdLocal != 5_000 ||
+		redAfter.TrustFunds[0].InitialPrincipal != 20_000 {
+		t.Fatalf("expected person monetary fields rescaled /100, got stipend=%d loan=%+v trust=%+v",
+			redAfter.EnrolledStipendMonthly, redAfter.PendingStudentLoans[0], redAfter.TrustFunds[0])
 	}
 }

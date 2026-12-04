@@ -2780,3 +2780,116 @@ func TestV0102EducationModalFourStepsAndParentFinancing(t *testing.T) {
 			mUS.PendingCmd, mUS.ActivePreview, mUS.StatusMsg)
 	}
 }
+
+func TestV0102Wave2SandboxFamilySelectorTrustAndSocialUI(t *testing.T) {
+	t.Parallel()
+
+	// 1. Verify [Ctrl+B] Sandbox Family Background selector cycles cleanly across 120x36, 100x30, and 80x24 in EN & RU,
+	// and propagates selected LaunchFamilyClass into spawned custom characters.
+	for _, lang := range []string{"en", "ru"} {
+		eng, err := sim.NewModernEngine(9710, kernel.CadenceMonthly)
+		if err != nil {
+			t.Fatalf("NewModernEngine: %v", err)
+		}
+		m := tui.NewModel(eng, tui.Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36, StartOnFork: true})
+		m.LaunchMode = modern.LaunchModeCustomBirth
+
+		// Cycle via Ctrl+B: "" -> extreme_poverty -> working_class -> middle_class -> affluent -> ultra_wealthy -> "".
+		expectedOrder := []string{
+			modern.FamilyClassExtremePoverty,
+			modern.FamilyClassWorkingClass,
+			modern.FamilyClassMiddleClass,
+			modern.FamilyClassAffluent,
+			modern.FamilyClassUltraWealthy,
+			"",
+		}
+		for _, want := range expectedOrder {
+			m.Update(tea.KeyMsg{Type: tea.KeyCtrlB})
+			if m.LaunchFamilyClass != want {
+				t.Fatalf("expected LaunchFamilyClass %q, got %q", want, m.LaunchFamilyClass)
+			}
+			for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+				m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+				frame := m.View()
+				assertFrameGeometry(t, "v0102_sandbox_family_"+lang, frame, vp[0], vp[1])
+				if vp[0] == 120 && !strings.Contains(ansi.Strip(frame), "[Ctrl+B]") {
+					t.Fatalf("expected [Ctrl+B] family selector rendered in %s:\n%s", lang, ansi.Strip(frame))
+				}
+			}
+		}
+
+		// Pick Ultra-Wealthy (5 steps) and launch Berlin character!
+		for i := 0; i < 5; i++ {
+			m.Update(tea.KeyMsg{Type: tea.KeyCtrlB})
+		}
+		m.LaunchSearchQuery = "berlin"
+		m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		if ch := m.Engine.QueryCharacter(lang); ch.FamilyWealthClass != modern.FamilyClassUltraWealthy {
+			t.Fatalf("expected spawned character FamilyWealthClass=ultra_wealthy, got %q", ch.FamilyWealthClass)
+		}
+	}
+
+	// 2. Verify Desk renders [Youth Work] badge + revealed Trust Fund line at Age 16 and Social renders parent OccupationText.
+	engYouth, err := sim.NewPlayableModernEngine(9711, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       16,
+		FamilyWealthClass: modern.FamilyClassUltraWealthy,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine youth: %v", err)
+	}
+	wsY := engYouth.State
+	actorY := wsY.Entities.Get(wsY.ActiveActorID)
+	pcY, _, _ := kernel.GetComponent[modern.PersonComponent](actorY, engYouth.Components, modern.CompPerson)
+	pcY.ActiveSideHustle = modern.SideHustleTeenPartTime
+	escrow := wsY.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = wsY.Ledger.Mint(wsY.Clock.Tick, escrow.ID, "usd", 12_000_000, "trust_ui")
+	pcY.TrustFunds = []modern.TrustFundAccount{{
+		ID: "tf_ui", Kind: "family", EscrowEntityID: escrow.ID, Currency: "usd",
+		InitialPrincipal: 12_000_000, UnlockAge: 25, Status: modern.TrustStatusLocked,
+	}}
+	_ = kernel.SetComponent(actorY, engYouth.Components, modern.CompPerson, pcY)
+
+	mY := tui.NewModel(engYouth, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	mY.ShowLaunchFork = false
+	for _, lang := range []string{"en", "ru"} {
+		mY.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			mY.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			mY.ActiveTab = tui.TabDesk
+			deskFrame := mY.View()
+			assertFrameGeometry(t, "v0102_youth_desk_"+lang, deskFrame, vp[0], vp[1])
+			if vp[0] == 120 {
+				plain := ansi.Strip(deskFrame)
+				wantWork := "[Youth Work]"
+				wantTrust := "Trust Fund"
+				if lang == "ru" {
+					wantWork = "[Подработка]"
+					wantTrust = "Траст-фонд"
+				}
+				if !strings.Contains(plain, wantWork) || !strings.Contains(plain, wantTrust) {
+					t.Fatalf("expected %q and %q on Desk (%s):\n%s", wantWork, wantTrust, lang, plain)
+				}
+			}
+
+			mY.ActiveTab = tui.TabSocial
+			socFrame := mY.View()
+			assertFrameGeometry(t, "v0102_social_occ_"+lang, socFrame, vp[0], vp[1])
+			if vp[0] == 120 {
+				soc := engYouth.QuerySocial(lang)
+				parentOcc := ""
+				for _, c := range soc.Contacts {
+					if c.Relation == kernel.RelParent && c.OccupationText != "" {
+						parentOcc = c.OccupationText
+						break
+					}
+				}
+				if parentOcc == "" || !strings.Contains(ansi.Strip(socFrame), parentOcc) {
+					t.Fatalf("expected parent OccupationText %q visible on Social tab (%s)", parentOcc, lang)
+				}
+			}
+		}
+	}
+}

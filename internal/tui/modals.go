@@ -86,6 +86,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 	var regionHits []rowHit
 	var cityHits []rowHit
+	famRelY := -1
 
 	var hintText string
 	if m.LaunchMode == modern.LaunchModeRandomBirth {
@@ -167,7 +168,17 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		}
 		lines = append(lines, inputLine)
 
-		maxRows := clampInt(height-15, 5, 11)
+		famLabel := pickLang(ru, "Auto (Country Distribution)", "Авто (по стране)")
+		if m.LaunchFamilyClass != "" {
+			famLabel = m.tr("modern.background." + m.LaunchFamilyClass)
+		}
+		famRelY = len(lines)
+		lines = append(lines, FitWidth(
+			m.Theme.Label.Render(pickLang(ru, "[Ctrl+B] Family: ", "[Ctrl+B] Семья: "))+m.Theme.Badge.Render(famLabel),
+			innerW,
+		))
+
+		maxRows := clampInt(height-16, 4, 10)
 		if len(matches) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.launch.search_empty"), innerW)))
 		} else {
@@ -270,6 +281,13 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		y := startY + ch.relY
 		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
 			mod.LaunchCityCursor = idx
+			return nil
+		})
+	}
+	if famRelY >= 0 {
+		y := startY + famRelY
+		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+			mod.cycleLaunchFamilyClass()
 			return nil
 		})
 	}

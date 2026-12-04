@@ -181,6 +181,7 @@ type Model struct {
 	LaunchRegionCursor int
 	LaunchSearchQuery  string
 	LaunchCityCursor   int
+	LaunchFamilyClass  string
 
 	// Live simulation playback state.
 	Playing          bool
@@ -1353,6 +1354,9 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlL:
 		m.ToggleLang()
 		return m, nil
+	case tea.KeyCtrlB:
+		m.cycleLaunchFamilyClass()
+		return m, nil
 	case tea.KeyEnter:
 		return m, m.launchCharacterFromFork()
 	case tea.KeyRunes:
@@ -1399,6 +1403,25 @@ func (m *Model) rerollLaunchSeed() {
 	}
 }
 
+func (m *Model) cycleLaunchFamilyClass() {
+	order := []string{
+		"",
+		modern.FamilyClassExtremePoverty,
+		modern.FamilyClassWorkingClass,
+		modern.FamilyClassMiddleClass,
+		modern.FamilyClassAffluent,
+		modern.FamilyClassUltraWealthy,
+	}
+	nextIdx := 0
+	for i, k := range order {
+		if k == m.LaunchFamilyClass {
+			nextIdx = (i + 1) % len(order)
+			break
+		}
+	}
+	m.LaunchFamilyClass = order[nextIdx]
+}
+
 func (m *Model) launchCharacterFromFork() tea.Cmd {
 	opts := sim.DefaultLaunchOptions()
 	opts.Mode = m.LaunchMode
@@ -1414,6 +1437,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		ci := matches[idx]
 		opts.CityDefID = ci.CityID
 		opts.CountryISO3 = ci.CountryISO3
+		opts.FamilyWealthClass = m.LaunchFamilyClass
 	}
 	if _, err := m.Engine.SpawnCharacter(opts); err != nil {
 		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)

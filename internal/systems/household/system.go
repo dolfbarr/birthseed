@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -16,10 +17,10 @@ const (
 	statCreditScore kernel.StatID = "core:stat:credit_score"
 	statEfficiency  kernel.StatID = "modern:stat:efficiency"
 
-	wealthVisibilityUSD             = kernel.Amount(200_000_000) // $2,000,000 in 2026 real USD minor units
 	bankruptcyTermTicks kernel.Tick = 36
-	maxAgeYears                     = 105
 )
+
+const maxAgeYears = 105
 
 // System manages the 2-layer 100-slot Bandwidth + Strain engine, Chronic Burnout and max-stress debuffs,
 // CPI-scaled lifestyle & item upkeep, playable 3-year bankruptcy, >$2M capital visibility friction, and aging.
@@ -46,12 +47,15 @@ func (s *System) WithCatalog(careers []modern.CareerDef, faculties []modern.Facu
 func (*System) Name() string        { return "household" }
 func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
 
-// Subscribe wires atomic currency redenomination rescaling for owned properties and durable items.
+// Subscribe wires EventBus handlers for redenomination, bereavement, debt payoff relief, and external relief shocks.
 func (s *System) Subscribe(bus *kernel.EventBus) {
 	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
+	bus.Subscribe(modern.EventPersonDied, HandlePersonDied)
+	bus.Subscribe(modern.EventContractPaidOff, HandleContractPaidOff)
+	bus.Subscribe(modern.EventReliefShock, HandleReliefShock)
 }
 
-func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
+func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 	p, ok := e.Payload.(modern.CurrencyRedenominatedPayload)
 	if !ok || p.Factor <= 1 {
 		return nil
@@ -98,6 +102,54 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			return err
 		}
 	}
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil {
+			continue
+		}
+		pc, has, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !has {
+			continue
+		}
+		changed := false
+		if pc.EnrolledStipendMonthly > 0 {
+			if _, cc, okGeo := s.personGeo(ctx, pc); okGeo && cc.Currency == p.Currency {
+				if v, mErr := kernel.MulDiv(pc.EnrolledStipendMonthly, 1, p.Factor); mErr == nil {
+					pc.EnrolledStipendMonthly = maxAmount(v, 1)
+					changed = true
+				}
+			}
+		}
+		for i := range pc.PendingStudentLoans {
+			loan := &pc.PendingStudentLoans[i]
+			if loan.Currency != p.Currency {
+				continue
+			}
+			if v, mErr := kernel.MulDiv(loan.Principal, 1, p.Factor); mErr == nil && loan.Principal > 0 {
+				loan.Principal = maxAmount(v, 1)
+				changed = true
+			}
+			if v, mErr := kernel.MulDiv(loan.RepaymentThresholdLocal, 1, p.Factor); mErr == nil && loan.RepaymentThresholdLocal > 0 {
+				loan.RepaymentThresholdLocal = maxAmount(v, 1)
+				changed = true
+			}
+		}
+		for i := range pc.TrustFunds {
+			tf := &pc.TrustFunds[i]
+			if tf.Currency != p.Currency || tf.InitialPrincipal <= 0 {
+				continue
+			}
+			if v, mErr := kernel.MulDiv(tf.InitialPrincipal, 1, p.Factor); mErr == nil {
+				tf.InitialPrincipal = maxAmount(v, 1)
+				changed = true
+			}
+		}
+		if changed {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -116,16 +168,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			pc.BandwidthCap = modern.PersonalBandwidthCap(pc.Innate, pc.CongenitalTraits)
 		}
 
-		// 1. Compute 2-layer Bandwidth & Strain.
-		bwUsed, ownedProps, ownsPrimaryHome := s.computeBandwidth(ctx, pid, pc)
+		city, country, hasGeo := s.personGeo(ctx, pc)
+
+		// 1. Compute v0.10.2 Bandwidth, OngoingStressLoad, OU homeostasis & 3-tier Stress Breaks.
+		bwUsed, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf := s.buildStressContext(ctx, ent, &pc, city, country, hasGeo)
 		pc.BandwidthUsed = bwUsed
-		if err := s.updateStrainAndDebuffs(ctx, ent, &pc); err != nil {
+		if err := ApplyV0102StressTick(ctx, ent, &pc, stressIn, buf); err != nil {
 			return err
 		}
-		_ = ownedProps
 
-		// 2. Childhood schooling (per-country enrollment status + child school plan), active university degrees & adult living expenses.
-		city, country, hasGeo := s.personGeo(ctx, pc)
+		// 2. Childhood schooling, teen work attenuation, active university degrees, UniTier bonuses & stipends.
 		if pc.AgeYears >= 6 && pc.AgeYears < 18 {
 			baseEdu := 0.18 + modern.ChildSchoolPlanEduBonus(pc.ChildSchoolPlan)*0.65
 			switch pc.SchoolStatus {
@@ -137,6 +189,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 			if parentHasFaculty(ws, ctx.Components, ent.ID, "education_pedagogy") {
 				baseEdu *= 1.10
+			}
+			if pc.ActiveSideHustle == modern.SideHustleTeenPartTime {
+				baseEdu *= 0.65
 			}
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
@@ -163,10 +218,28 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 			if spec, okSpec := modern.DegreeSpecFor(pc.EnrolledDegree); okSpec {
+				if hasGeo && pc.EnrolledStipendMonthly > 0 && country.Currency != "" &&
+					pc.LifetimeStipendMonthsUsed < 72 &&
+					(spec.Tier == modern.DegreePhD || pc.AgeYears <= 30) {
+					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, country.CPIIndex, ws.RedenomFactor[country.Currency])
+					car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+					fullTimeEmployed := hasCar && car.EmployerID != 0 && scaledWage > 0 && car.MonthlySalary >= (scaledWage*55)/100
+					if !fullTimeEmployed {
+						payerID := country.TreasuryID
+						if payerID == 0 {
+							payerID = country.HouseholdPoolID
+						}
+						if payerID != 0 && ws.Ledger.Transfer(ws.Clock.Tick, payerID, ent.ID, country.Currency, pc.EnrolledStipendMonthly, "edu:stipend", true) == nil {
+							pc.LifetimeStipendMonthsUsed++
+						}
+					}
+				}
+
 				curEdu := ent.BaseStats["core:stat:education"]
+				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(pc.EnrolledUniTier)
 				eduDelta := modern.ApplySoftCapGain(
 					curEdu,
-					spec.MonthlyEduGain,
+					monthlyGain,
 					modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 					modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 				)
@@ -195,17 +268,22 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						majorID = "general"
 					}
 					pc.EarnedDegrees = append(pc.EarnedDegrees, modern.EarnedDegree{
-						Tier:             spec.Tier,
-						MajorID:          majorID,
-						SpecializationID: pc.EnrolledSpecialization,
-						MinorMajorID:     pc.EnrolledMinorMajor,
-						CountryISO3:      awardISO,
-						GradTick:         ws.Clock.Tick,
+						Tier:               spec.Tier,
+						MajorID:            majorID,
+						SpecializationID:   pc.EnrolledSpecialization,
+						MinorMajorID:       pc.EnrolledMinorMajor,
+						CountryISO3:        awardISO,
+						GradTick:           ws.Clock.Tick,
+						InstitutionTier:    pc.EnrolledUniTier,
+						InstitutionQuality: modern.InstitutionQualityFor(pc.EnrolledUniTier, modern.CountryTuitionProfileFor(awardISO)),
+						SeatTrack:          pc.EnrolledSeatTrack,
 					})
 					softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
 					gradMult := math.Max(modern.SoftCapGainMultiplier(ent.BaseStats["core:stat:education"], softCap), 0.35)
-					ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+spec.GradEduBonus*gradMult, 0, 100)
-					ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+spec.GradRepBonus, -100, 100)
+					tierEduMult, tierRepDelta := modern.UniTierGradBonuses(pc.EnrolledUniTier)
+					ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+spec.GradEduBonus*tierEduMult*gradMult, 0, 100)
+					ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+spec.GradRepBonus+tierRepDelta, -100, 100)
+					ApplyReliefShock(ctx, ent, &pc, modern.ReliefShockDegreeGraduated(spec.Tier))
 
 					// Activate any deferred student loan contracts tied to this graduation (120-month repayment).
 					if len(pc.PendingStudentLoans) > 0 {
@@ -251,6 +329,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					pc.EnrolledSpecialization = ""
 					pc.EnrolledMinorMajor = ""
 					pc.EnrolledCountryISO3 = ""
+					pc.EnrolledUniTier = ""
+					pc.EnrolledSeatTrack = ""
+					pc.EnrolledLanguageTrack = ""
+					pc.EnrolledFellowshipID = ""
+					pc.EnrolledStipendMonthly = 0
 					pc.DegreeMonthsLeft = 0
 					if ent.ID == ws.ActiveActorID {
 						degFullKey, _ := modern.DegreeLocaleKeys(awardISO, spec.Tier, majorID)
@@ -293,10 +376,19 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 		if hasGeo {
+			if pc.AgeYears >= 65 {
+				ProcessParentalRetirement(ctx, ent, &pc, city, country)
+			}
+			if ent.ID == ws.ActiveActorID {
+				ProcessYouthAndStudentAllowances(ctx, ent, &pc, city, country)
+				if pc.AgeYears >= 12 && pc.AgeYears <= 17 {
+					CheckPovertyWorkPressure(ctx, ent, &pc, city, country)
+				}
+			}
 			if pc.AgeYears >= 18 {
-				s.payMonthlyUpkeep(ctx, ent, pc, city, country, ownsPrimaryHome)
+				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo)
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
-				s.checkCapitalVisibility(ctx, ent, &pc, country)
+				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
 			}
 		}
 
@@ -329,78 +421,28 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return nil
 }
 
-func (*System) computeBandwidth(ctx *kernel.TickContext, pid kernel.EntityID, pc modern.PersonComponent) (used int, propCount int, hasPrimary bool) {
+func (*System) buildStressContext(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	hasGeo bool,
+) (
+	used int,
+	hasPrimary bool,
+	spouseOwnsPrimary bool,
+	minorChildAgesMo []int,
+	stressIn modern.OngoingStressInput,
+	buf modern.PassiveStressBuffer,
+) {
 	ws := ctx.State
-	if pc.AgeYears < 18 {
-		used = 10
-		if pc.AgeYears >= 6 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
-			used = 25 // school workload
-		}
-		if pid == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
-			used += 15
-		}
-		return used, 0, false
-	}
+	pid := ent.ID
 
-	used = 15 // base life administration
-	if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
-		if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
-			used += spec.BandwidthCost
-		}
-		if pc.EnrolledMinorMajor != "" {
-			used += 4 // optional interdisciplinary minor workload
-		}
-	}
+	var selfHeadcounts []int
+	var gmManagedCount, bizDistressCount, bizRivalCount, bizDebtCount int
+	var selfRentalCount, vacantRentalCount, agencyRentalCount int
 
-	// Job bandwidth & Active Job-Search toggle (+12 BW employed / +8 BW unemployed).
-	employed := false
-	if ent := ws.Entities.Get(pid); ent != nil {
-		if cc, ok, err := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); err == nil && ok && cc.EmployerID != 0 {
-			employed = true
-			if cc.BandwidthCost > 0 {
-				used += cc.BandwidthCost
-			} else {
-				used += 45
-			}
-		}
-	}
-	if pc.JobSearchActive {
-		if employed {
-			used += 12
-		} else {
-			used += 8
-		}
-	}
-
-	// Lifestyle overhead.
-	switch pc.LifestyleTier {
-	case modern.LifestyleFrugal:
-		used += 8
-	case modern.LifestyleComfortable:
-		used += 6
-	case modern.LifestyleLuxury:
-		used += 12
-	default:
-		used += 5
-	}
-
-	// Focus bandwidth on active actor.
-	if pid == ws.ActiveActorID {
-		switch ws.Focus {
-		case kernel.FocusGrindCareer:
-			used += 25
-		case kernel.FocusUpskill:
-			used += 20
-		case kernel.FocusNetwork:
-			used += 18
-		case kernel.FocusScoutDeals:
-			used += 22
-		case kernel.FocusRecover:
-			used += 5
-		}
-	}
-
-	// Owned properties & player-owned businesses consume management slots unless delegated.
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
 		target := ws.Entities.Get(edge.To)
 		if target == nil || !target.Alive {
@@ -408,178 +450,302 @@ func (*System) computeBandwidth(ctx *kernel.TickContext, pid kernel.EntityID, pc
 		}
 		switch target.Kind {
 		case kernel.KindProperty:
-			propCount++
 			if prop, ok, err := kernel.GetComponent[modern.PropertyComponent](target, ctx.Components, modern.CompProperty); err == nil && ok {
 				if prop.IsPrimary && prop.CityID == pc.ResidenceCityID {
 					hasPrimary = true
 				}
-				if !prop.ManagedByAgency {
+				if !prop.IsPrimary {
+					if prop.ManagedByAgency {
+						agencyRentalCount++
+					} else {
+						selfRentalCount++
+					}
+					if prop.VacantMonths > 0 {
+						vacantRentalCount++
+					}
+				}
+				if pc.AgeYears >= 18 && !prop.ManagedByAgency {
 					used += 10
 				}
 			}
 		case kernel.KindFirm, kernel.KindBusiness:
-			if fc, ok, err := kernel.GetComponent[modern.FirmComponent](target, ctx.Components, modern.CompFirm); err == nil && ok && fc.PlayerOwned && !fc.HasGM {
-				used += 22
+			if fc, ok, err := kernel.GetComponent[modern.FirmComponent](target, ctx.Components, modern.CompFirm); err == nil && ok && fc.PlayerOwned {
+				if fc.HasGM {
+					gmManagedCount++
+				} else {
+					hc := fc.Headcount
+					if hc < 1 {
+						hc = 1
+					}
+					selfHeadcounts = append(selfHeadcounts, hc)
+				}
+				if fc.DistressStreak > 0 {
+					bizDistressCount++
+				}
+				if fc.RivalReaction != "" && ws.Clock.Tick < fc.RivalReactionUntil {
+					bizRivalCount++
+				}
+				if fc.DebtPrincipal > 0 {
+					bizDebtCount++
+				}
 			}
 		default:
 		}
 	}
-	return used, propCount, hasPrimary
-}
 
-func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) error {
-	ws := ctx.State
-	stress := ent.BaseStats[statStress]
-	health := ent.BaseStats[statHealth]
-
-	stressGainMult := modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
-	stressRecMult := modern.StressRecoverMult(pc.Innate, pc.CongenitalTraits)
-	healthWearMult := modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
-	if pc.HealthNeglectUntilTick > ws.Clock.Tick {
-		healthWearMult *= 1.50
-		health = clamp(health-0.35*healthWearMult, 0, 100)
-	}
-
-	if pc.BandwidthUsed > pc.BandwidthCap {
-		excess := float64(pc.BandwidthUsed - pc.BandwidthCap)
-		overload := math.Min(excess, 60.0)
-		pc.StrainLevel++
-		// Gradual stress build-up capped per month so burnout and health decline unfold over time, never instantaneously.
-		stress += (1.5 + 0.12*overload) * stressGainMult
-		if pc.StrainLevel >= 3 && !pc.ChronicBurnout {
-			pc.ChronicBurnout = true
-			burnTag := fmt.Sprintf("burnout_debuff:%d", ent.ID)
-			if err := ws.Modifiers.Add(kernel.Modifier{
-				ID:       burnTag,
-				EntityID: ent.ID,
-				Stat:     statEfficiency,
-				Op:       kernel.ModAdd,
-				Value:    -0.25,
-				Source:   kernel.NewTextRef("modern.cause.bandwidth_overload", nil),
-			}); err != nil {
-				return err
-			}
-			if ent.ID == ws.ActiveActorID {
-				cause := kernel.NewTextRef("modern.cause.bandwidth_overload", nil)
-				ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout", nil), &cause)
-			}
-		}
-	} else if pc.StrainLevel > 0 {
-		pc.StrainLevel--
-	}
-
-	// Gradual mean-reverting stress recovery toward realistic ambient school/work baseline.
-	// Active Rest & Recharge drives stress all the way to 0; active study/work carries genuine ambient tension.
-	ambientStress := 0.0
-	if pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
-		ambientStress = 8.0
-		if pc.AgeYears >= 12 {
-			ambientStress = 13.0
-		}
-		if ent.ID == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
-			ambientStress += 5.0
-		}
-	} else if pc.AgeYears >= 18 && pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
-		ambientStress = 14.0
-	}
-	if pc.AgeYears >= 18 && pc.JobSearchActive {
-		employed := false
-		if cc, ok, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); ok && cc.EmployerID != 0 {
-			employed = true
-		}
-		if employed {
-			stress += 1.5 * stressGainMult
-		} else {
-			stress += 0.8 * stressGainMult
-		}
-	}
-	if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
-		stress -= (1.5 + 0.015*stress) * stressRecMult
-		health += 0.8
-	} else if pc.BandwidthUsed <= pc.BandwidthCap {
-		if stress > ambientStress {
-			dec := (0.4 + 0.01*(stress-ambientStress)) * stressRecMult
-			if stress-dec < ambientStress {
-				stress = ambientStress
+	var employed bool
+	var careerRung int
+	var careerBranch string
+	if car, ok, err := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); err == nil && ok && car.EmployerID != 0 {
+		employed = true
+		careerRung = car.Rung
+		careerBranch = car.Branch
+		if pc.AgeYears >= 18 {
+			if car.BandwidthCost > 0 {
+				used += car.BandwidthCost
 			} else {
-				stress -= dec
+				used += 45
 			}
-		} else if stress < ambientStress {
-			inc := 0.8 * stressGainMult
-			if stress+inc > ambientStress {
-				stress = ambientStress
+		}
+	}
+
+	isStudent := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
+	if pc.AgeYears >= 18 && !pc.Retired && !isStudent && !employed && len(selfHeadcounts) == 0 && gmManagedCount == 0 {
+		pc.UnemployedMonths++
+	} else {
+		pc.UnemployedMonths = 0
+	}
+
+	var sideHustleBW int
+	if pc.ActiveSideHustle != "" {
+		if sh, ok := modern.LookupSideHustle(pc.ActiveSideHustle); ok {
+			sideHustleBW = sh.BWCost
+		}
+	}
+
+	if pc.AgeYears < 18 {
+		used = 10
+		if pc.AgeYears >= 6 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled {
+			used = 25
+		}
+		used += sideHustleBW
+		if pid == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
+			used += 15
+		}
+	} else {
+		used += 15 // base life administration
+		if isStudent {
+			if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
+				used += spec.BandwidthCost
+			}
+			if pc.EnrolledMinorMajor != "" {
+				used += 4
+			}
+		}
+		used += sideHustleBW
+		if pc.JobSearchActive {
+			if employed {
+				used += 12
 			} else {
-				stress += inc
+				used += 8
 			}
 		}
 		switch pc.LifestyleTier {
+		case modern.LifestyleFrugal:
+			used += 8
 		case modern.LifestyleComfortable:
-			if stress > ambientStress {
-				stress = math.Max(ambientStress, stress-0.2)
-			}
-			health += 0.2
+			used += 6
 		case modern.LifestyleLuxury:
-			if stress > ambientStress {
-				stress = math.Max(ambientStress, stress-0.35)
+			used += 12
+		default:
+			used += 5
+		}
+		if pid == ws.ActiveActorID {
+			switch ws.Focus {
+			case kernel.FocusGrindCareer:
+				used += 25
+			case kernel.FocusUpskill:
+				used += 20
+			case kernel.FocusNetwork:
+				used += 18
+			case kernel.FocusScoutDeals:
+				used += 22
+			case kernel.FocusRecover:
+				used += 5
 			}
-			health += 0.3
-		}
-		if pc.AgeYears < 18 {
-			health += 0.3
 		}
 	}
 
-	stress = clamp(stress, 0, 100)
-	health = clamp(health, 0, 100)
-
-	// Clear chronic burnout once stress and bandwidth return to healthy range.
-	if pc.ChronicBurnout && stress < 40 && pc.BandwidthUsed <= pc.BandwidthCap-10 {
-		pc.ChronicBurnout = false
-		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
-		if ent.ID == ws.ActiveActorID {
-			ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout_recovered", nil), nil)
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelChild) {
+		cEnt := ws.Entities.Get(edge.To)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		if cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); ok && cpc.AgeYears < 18 {
+			minorChildAgesMo = append(minorChildAgesMo, cpc.AgeYears*12+int(ws.Clock.Tick%12))
 		}
 	}
 
-	// Sustained high stress & Chronic Burnout accelerate monthly health wear (never instant death).
-	stressTag := fmt.Sprintf("stress_debuff:%d", ent.ID)
-	switch {
-	case stress >= 95:
-		wear := 2.6
-		if pc.ChronicBurnout {
-			wear += 1.0
+	var hasCoParent bool
+	hasCoParent, spouseOwnsPrimary = HasCoParentSpouseInCity(ws, ctx.Components, pid, pc.ResidenceCityID)
+	singleParent := len(minorChildAgesMo) > 0 && !hasCoParent
+
+	var ldrActive bool
+	var supportCount int
+	var partnerAtten float64
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
+		spEnt := ws.Entities.Get(edge.OtherEnd(pid))
+		if spEnt == nil || !spEnt.Alive {
+			continue
 		}
-		health = clamp(health-wear*healthWearMult, 0, 100)
-		if err := ws.Modifiers.Add(kernel.Modifier{
-			ID:       stressTag,
-			EntityID: ent.ID,
-			Stat:     statEfficiency,
-			Op:       kernel.ModAdd,
-			Value:    -0.25,
-			Source:   kernel.NewTextRef("modern.cause.bandwidth_overload", nil),
-		}); err != nil {
-			return err
+		if spc, ok, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); ok {
+			if spc.ResidenceCityID != pc.ResidenceCityID {
+				ldrActive = true
+			} else if edge.Strength >= 50 && partnerAtten == 0 {
+				partnerAtten = 0.10
+			}
 		}
-	case stress >= 85:
-		wear := 1.8
-		if pc.ChronicBurnout {
-			wear += 0.8
+		if edge.Strength >= 55 {
+			supportCount++
 		}
-		health = clamp(health-wear*healthWearMult, 0, 100)
-		ws.Modifiers.RemoveByID(stressTag)
-	case pc.ChronicBurnout:
-		health = clamp(health-1.2*healthWearMult, 0, 100)
-		ws.Modifiers.RemoveByID(stressTag)
-	case stress >= 70:
-		health = clamp(health-0.6*healthWearMult, 0, 100)
-		ws.Modifiers.RemoveByID(stressTag)
-	default:
-		ws.Modifiers.RemoveByID(stressTag)
 	}
 
-	ent.BaseStats[statStress] = stress
-	ent.BaseStats[statHealth] = health
-	return nil
+	grandparentSupport := false
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
+		pEnt := ws.Entities.Get(edge.To)
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); ok {
+			if ppc.ResidenceCityID == pc.ResidenceCityID && ppc.LegalStatus != modern.LegalStatusIncarcerated {
+				grandparentSupport = true
+			}
+		}
+		if edge.Strength >= 55 {
+			supportCount++
+		}
+	}
+	for _, rk := range []string{kernel.RelFriend, kernel.RelMentor} {
+		for _, edge := range ws.Graph.Outgoing(pid, rk) {
+			tEnt := ws.Entities.Get(edge.OtherEnd(pid))
+			if tEnt != nil && tEnt.Alive && edge.Strength >= 55 {
+				supportCount++
+			}
+		}
+	}
+
+	hasArrears := false
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Payer == pid && c.ArrearsAmount > 0 {
+			hasArrears = true
+			break
+		}
+	}
+
+	var runway float64
+	if hasGeo && pc.AgeYears >= 18 && cc.Currency != "" {
+		_, _, baseUpkeep := EstimateMonthlyLivingCost(ws, city, cc, *pc, hasPrimary || spouseOwnsPrimary)
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		childUpkeep := modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
+		monthlyOutUSD := modern.ConvertCurrencyFX(ws, baseUpkeep+childUpkeep, cc.Currency, "usd")
+		if monthlyOutUSD > 0 {
+			runway = float64(modern.ComputeLiquidUSD(ws, pid)) / float64(monthlyOutUSD)
+		}
+	}
+
+	var itemStressOffset float64
+	_, breakdown := ws.Modifiers.InspectStat([]kernel.EntityID{pid}, statStress, 0, -100, 100, true)
+	for _, b := range breakdown {
+		if b.Op == kernel.ModAdd && strings.HasPrefix(b.ModifierID, "item:") {
+			itemStressOffset += b.Value
+		}
+	}
+
+	focus := kernel.FocusRecover
+	if pid == ws.ActiveActorID {
+		focus = ws.Focus
+	}
+	enrolledForStress := ""
+	if isStudent {
+		enrolledForStress = pc.EnrolledDegree
+	}
+
+	stressIn = modern.OngoingStressInput{
+		AgeYears:              pc.AgeYears,
+		Retired:               pc.Retired,
+		SchoolStatus:          pc.SchoolStatus,
+		EnrolledDegree:        enrolledForStress,
+		HasMinor:              pc.EnrolledMinorMajor != "",
+		Employed:              employed,
+		CareerRung:            careerRung,
+		CareerBranch:          careerBranch,
+		JobSearchActive:       pc.JobSearchActive,
+		UnemployedMonths:      pc.UnemployedMonths,
+		LiquidRunwayMonths:    runway,
+		SelfManagedBizCount:   len(selfHeadcounts),
+		SelfManagedHeadcounts: selfHeadcounts,
+		GMManagedBizCount:     gmManagedCount,
+		BizDistressCount:      bizDistressCount,
+		BizRivalReactionCount: bizRivalCount,
+		BizDebtCount:          bizDebtCount,
+		ActiveSideHustle:      pc.ActiveSideHustle != "",
+		SelfRentalCount:       selfRentalCount,
+		VacantRentalCount:     vacantRentalCount,
+		AgencyRentalCount:     agencyRentalCount,
+		MinorChildAgesMonths:  minorChildAgesMo,
+		SingleParent:          singleParent,
+		GrandparentSupport:    grandparentSupport,
+		ChildCareTier:         pc.ChildCareTier,
+		LifestyleTier:         pc.LifestyleTier,
+		UpkeepShortfall:       pc.UpkeepShortfallStreak > 0,
+		HasArrears:            hasArrears,
+		LegalStatus:           pc.LegalStatus,
+		Conscripted:           ent.Tags["conscripted"],
+		LDRActive:             ldrActive,
+		SocialSupportContacts: supportCount,
+		ItemStressOffset:      itemStressOffset,
+		ActiveTraumas:         pc.ActiveTraumas,
+		Focus:                 focus,
+		Tick:                  ws.Clock.Tick,
+	}
+
+	socialAtten := math.Min(0.12, 0.03*float64(supportCount))
+	var therapyAtten, housingAtten, hobbyAtten, traitAtten, mainSum float64
+	if pc.TherapyBufferUntilTick > ws.Clock.Tick {
+		therapyAtten = 0.12
+		mainSum += 0.30
+	}
+	if hasPrimary || spouseOwnsPrimary {
+		housingAtten = 0.05
+	}
+	if itemStressOffset < -0.5 {
+		hobbyAtten = 0.06
+	}
+	if modern.HasTrait(pc.EarnedTraits, modern.EarnedResilient) || modern.HasTrait(pc.EarnedTraits, modern.EarnedDisciplined) {
+		traitAtten = 0.05
+	}
+	if partnerAtten > 0 {
+		mainSum += 0.40
+	}
+	if socialAtten >= 0.06 {
+		mainSum += 0.30
+	}
+	if (pc.LifestyleTier == modern.LifestyleComfortable || pc.LifestyleTier == modern.LifestyleLuxury) && pc.UpkeepShortfallStreak == 0 {
+		mainSum += 0.25
+	}
+	buf = modern.PassiveStressBuffer{
+		PartnerAtten:  partnerAtten,
+		SocialAtten:   socialAtten,
+		HobbyAtten:    hobbyAtten,
+		HousingAtten:  housingAtten,
+		TherapyAtten:  therapyAtten,
+		TraitAtten:    traitAtten,
+		MainEffectSum: mainSum,
+	}
+
+	out := modern.OngoingStressLoad(stressIn)
+	used += out.BusinessBW + out.ConcurrentSwitchBW + out.ChildBW + out.TraumaBWPenalty
+	return used, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf
 }
 
 func (*System) personGeo(ctx *kernel.TickContext, pc modern.PersonComponent) (modern.CityComponent, modern.CountryComponent, bool) {
@@ -649,22 +815,37 @@ func EstimateMonthlyLivingCost(
 	return rentLocal, livingLocal, totalLocal
 }
 
-func (*System) payMonthlyUpkeep(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, ownsPrimary bool) {
+func (*System) payMonthlyUpkeep(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	ownsPrimary bool,
+	minorChildAgesMo []int,
+) {
 	ws := ctx.State
 	if cc.HouseholdPoolID == 0 || pc.AgeYears < 18 {
 		return
 	}
-	_, _, upkeep := EstimateMonthlyLivingCost(ws, city, cc, pc, ownsPrimary)
+	_, _, upkeep := EstimateMonthlyLivingCost(ws, city, cc, *pc, ownsPrimary)
+	if len(minorChildAgesMo) > 0 {
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
+	}
 
 	depth := city.MonthlyDepthUSD
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, upkeep, depth, "household:upkeep"); err != nil {
-		// Shortfall on living expenses adds mild pressure to active/simulated actors (not zero-cash background relatives).
+		// Shortfall on living expenses triggers streak and lifestyle auto-downgrade on simulated actors.
 		if ent.ID == ws.ActiveActorID || pc.IsPeer {
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
+			ApplyLifestyleShortfallAutoDowngrade(pc)
 		}
+	} else {
+		pc.UpkeepShortfallStreak = 0
 	}
 
 	// Owned item monthly upkeep.
@@ -730,60 +911,6 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 		SourceID: ent.ID,
 		Payload:  modern.EntityBankruptPayload{PersonID: ent.ID, UntilTick: pc.BankruptUntilTick},
 	})
-}
-
-func (*System) checkCapitalVisibility(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, cc modern.CountryComponent) {
-	ws := ctx.State
-	if ws.Clock.Tick == 0 || ws.Clock.Tick%12 != 6 || pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return
-	}
-	if ws.StoryletCooldowns != nil && ws.StoryletCooldowns["tax_audit_notice"] > ws.Clock.Tick {
-		return
-	}
-	totalUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
-	if totalUSD < wealthVisibilityUSD || cc.TreasuryID == 0 {
-		return
-	}
-	if ws.RNG.Float64() >= 0.30 {
-		return
-	}
-	// Charge 0.25% compliance / audit fee in residence currency via PayWithAutoFX.
-	fx := ws.Ledger.FXRates[cc.Currency]
-	if fx <= 0 {
-		fx = 1.0
-	}
-	feeUSD, err := kernel.MulDiv(totalUSD, 25, 10_000)
-	if err != nil || feeUSD <= 0 {
-		return
-	}
-	feeLocal := kernel.Amount(math.Round(float64(feeUSD) * fx))
-	if feeLocal <= 0 {
-		return
-	}
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.TreasuryID, cc.Currency, cc.Currency, feeLocal, 1_000_000_000, "household:audit_fee"); err == nil {
-		pc.AuditCount++
-		if ws.StoryletCooldowns != nil && ent.ID == ws.ActiveActorID {
-			ws.StoryletCooldowns["tax_audit_notice"] = ws.Clock.Tick + 24
-		}
-		if ent.ID == ws.ActiveActorID {
-			cause := kernel.NewTextRef("modern.cause.wealth_visibility", nil)
-			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.tax_audit", map[string]kernel.ParamValue{
-				"Currency": kernel.StrParam(string(cc.Currency)),
-			}), &cause)
-		}
-		ctx.Bus.Emit(kernel.Event{
-			Type:     modern.EventTaxAudit,
-			Tick:     ws.Clock.Tick,
-			Seq:      ws.NextEventSeq(),
-			SourceID: ent.ID,
-			Payload: modern.TaxAuditPayload{
-				PersonID:   ent.ID,
-				CountryID:  pc.ResidenceCountryID,
-				Currency:   cc.Currency,
-				PenaltyAmt: feeLocal,
-			},
-		})
-	}
 }
 
 func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, hasGeo bool) {
@@ -948,10 +1075,14 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				}
 			}
 		}
-		if hasGeo && cc.HouseholdPoolID != 0 && !pc.ComingOfAgeGiftPaid && city.MedianFormalWage > 0 {
-			gift := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]) * 2
-			if ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gift, "life:coming_of_age_gift", true) == nil {
-				pc.ComingOfAgeGiftPaid = true
+		if hasGeo && !pc.ComingOfAgeGiftPaid && city.MedianFormalWage > 0 {
+			if ent.ID == ws.ActiveActorID {
+				ProcessComingOfAgeGiftV0102(ctx, ent, pc, city, cc)
+			} else if cc.HouseholdPoolID != 0 {
+				gift := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]) * 2
+				if ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gift, "life:coming_of_age_gift", true) == nil {
+					pc.ComingOfAgeGiftPaid = true
+				}
 			}
 		}
 		if ent.ID == ws.ActiveActorID {
@@ -964,6 +1095,9 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	// Annual deterministic recomputation of dynamic earned personal traits on birthday ticks.
 	if age > prevAge && ent.Alive {
 		updateEarnedTraits(ctx, ent, pc)
+	}
+	if hasGeo && ent.Alive && len(pc.TrustFunds) > 0 {
+		ProcessTrustFundsTick(ctx, ent, pc, prevAge, cc)
 	}
 
 	lifeExp := 78.0
@@ -994,6 +1128,17 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				"Age": kernel.IntParam(int64(age)),
 			}), &cause)
 		}
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventPersonDied,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: ent.ID,
+			Payload: modern.PersonDiedPayload{
+				PersonID:      ent.ID,
+				AgeYears:      age,
+				DeathCauseKey: pc.DeathCauseKey,
+			},
+		})
 	}
 }
 

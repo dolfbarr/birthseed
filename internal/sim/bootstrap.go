@@ -445,7 +445,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if mode == modern.LaunchModeCustomBirth {
 		if wantClass := strings.TrimSpace(opts.FamilyWealthClass); statsdb.IsValidFamilyWealthClass(wantClass) {
 			famWealth = statsdb.SampleFamilyWealthForClass(famRNG, statsdb.FamilyWealthClass(wantClass), famIn)
-		} else if opts.StartingCashUSD >= 0 {
+		} else if startAge >= 18 && opts.StartingCashUSD > 0 {
 			annualWage, _ := kernel.MulDiv(city.MedianFormalWage, 12, 1)
 			inferred := statsdb.InferFamilyWealthClassFromCash(startCashLocal, annualWage)
 			famWealth = statsdb.SampleFamilyWealthForClass(famRNG, inferred, famIn)

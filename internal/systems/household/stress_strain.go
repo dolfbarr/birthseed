@@ -98,16 +98,55 @@ func ApplyV0102StressTick(
 		}
 	}
 
-	if stress < out.NonSuppressibleFloor {
-		stress = out.NonSuppressibleFloor
+	stress = clamp(stress, out.NonSuppressibleFloor, 100)
+	health = clamp(health, 0, 100)
+
+	// Sustained high stress & Chronic Burnout accelerate monthly health wear (never instant death).
+	stressTag := fmt.Sprintf("stress_debuff:%d", ent.ID)
+	switch {
+	case stress >= 95:
+		wear := 2.6
+		if pc.ChronicBurnout {
+			wear += 1.0
+		}
+		health = clamp(health-wear*healthWearMult, 0, 100)
+		if err := ws.Modifiers.Add(kernel.Modifier{
+			ID:       stressTag,
+			EntityID: ent.ID,
+			Stat:     statEfficiency,
+			Op:       kernel.ModAdd,
+			Value:    -0.25,
+			Source:   kernel.NewTextRef("modern.cause.bandwidth_overload", nil),
+		}); err != nil {
+			return err
+		}
+	case stress >= 85:
+		wear := 1.8
+		if pc.ChronicBurnout {
+			wear += 0.8
+		}
+		health = clamp(health-wear*healthWearMult, 0, 100)
+		ws.Modifiers.RemoveByID(stressTag)
+	case pc.ChronicBurnout:
+		health = clamp(health-1.2*healthWearMult, 0, 100)
+		ws.Modifiers.RemoveByID(stressTag)
+	case stress >= 70:
+		health = clamp(health-0.6*healthWearMult, 0, 100)
+		ws.Modifiers.RemoveByID(stressTag)
+	default:
+		ws.Modifiers.RemoveByID(stressTag)
 	}
+
 	ent.BaseStats[statStress] = clamp(stress, 0, 100)
 	ent.BaseStats[statHealth] = clamp(health, 0, 100)
 
 	effStress := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, statStress, ent.BaseStats[statStress], 0, 100, true)
-	if pc.ChronicBurnout && pc.StrainLevel == 0 && effStress < 40.0 {
+	if pc.ChronicBurnout && effStress < 40.0 && (pc.StrainLevel == 0 || pc.BandwidthUsed <= pc.BandwidthCap-10) {
 		pc.ChronicBurnout = false
 		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
+		if ent.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout_recovered", nil), nil)
+		}
 	}
 
 	if ent.ID == ws.ActiveActorID && !hasPendingStressBreak(ws) {

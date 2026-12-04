@@ -374,6 +374,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					subParts = append(subParts, c.Nationality)
 				}
 				subParts = append(subParts, fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), c.AgeYears))
+				if c.OccupationText != "" {
+					subParts = append(subParts, c.OccupationText)
+				}
 				if len(c.TraitsText) > 0 {
 					subParts = append(subParts, strings.Join(c.TraitsText, ", "))
 				}
