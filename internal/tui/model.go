@@ -260,9 +260,11 @@ type Model struct {
 	EduStep            int
 	EduTierCursor      int
 	EduFacultyCursor   int
+	EduUniCursor       int
 	EduSpecCursor      int
 	EduMinorCursor     int
 	EduUseLoan         bool
+	EduPayMode         string
 	ShowDiff           bool
 	DiffLatestHeads    bool
 	DiffBranchA        string

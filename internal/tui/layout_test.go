@@ -1273,7 +1273,7 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc}) // close Job Search Modal
 
-	// Pressing [U] opens the 3-step Higher-Education Enrollment Modal; stepping through Tier -> Faculty -> Spec + Minor + Loan opens EnrollEducation preview.
+	// Pressing [U] opens the 4-step Higher-Education Enrollment Modal; stepping through Tier -> Faculty -> Uni Tier & Seat -> Spec + Minor + Loan opens EnrollEducation preview.
 	_, _ = m.Update(keyRune('u'))
 	if !m.ShowEducationModal {
 		t.Fatal("expected [U] on Career tab to open interactive Education Modal")
@@ -1281,10 +1281,12 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 	assertFrameGeometry(t, "v08_edu_modal_step0_120x36", m.View(), 120, 36)
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 0 -> 1 (Faculty)
 	assertFrameGeometry(t, "v08_edu_modal_step1_120x36", m.View(), 120, 36)
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2 (Spec + Minor + Loan)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2 (University Tier & Seat)
+	assertFrameGeometry(t, "v0102_edu_modal_step2_120x36", m.View(), 120, 36)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 2 -> 3 (Spec + Minor + Financing)
 	_, _ = m.Update(keyRune('m'))                   // toggle optional Minor
 	_, _ = m.Update(keyRune('f'))                   // toggle Deferred Student Loan
-	assertFrameGeometry(t, "v08_edu_modal_step2_120x36", m.View(), 120, 36)
+	assertFrameGeometry(t, "v08_edu_modal_step3_120x36", m.View(), 120, 36)
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // confirm -> ActionPreview
 	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdEnrollEducation {
 		t.Fatalf("expected Education Modal confirm to open EnrollEducation preview, got %+v (status=%q)", m.PendingCmd, m.StatusMsg)
@@ -1439,7 +1441,8 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 		t.Fatal("expected [U] to open Education Modal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 0 -> 1
-	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2 (University Tier & Seat)
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 2 -> 3 (Spec & Financing)
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // attempt cash enroll with $100 -> blocked with status message
 	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Not enough cash") {
 		t.Fatalf("expected unaffordable cash enroll blocked with status message instead of error modal, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
@@ -2673,5 +2676,107 @@ func TestV0101PlaytestHotfixTUI(t *testing.T) {
 		if hint == "" || !strings.Contains(plain, hint[:min(24, len(hint))]) {
 			t.Fatalf("expected JobSearchFilterHint %q rendered in empty modal (%s):\n%s", hint, lang, plain)
 		}
+	}
+}
+
+func TestV0102EducationModalFourStepsAndParentFinancing(t *testing.T) {
+	t.Parallel()
+
+	// 1. Validate 4-step [U] Education Modal geometry (80x24 & 120x36, EN & RU) across DEU, RUS, USA, ITA.
+	for _, tc := range []struct {
+		iso3, cityID string
+		wantStep3    string
+	}{
+		{"DEU", "modern:city:berlin", "Tier 1"},
+		{"RUS", "world:city:rus_moscow", "T2 Flagship"},
+		{"USA", "modern:city:nyc", "T2 Flagship"},
+		{"ITA", "world:city:ita_milan", "T2 Flagship"},
+	} {
+		eng, err := sim.NewPlayableModernEngine(9060, kernel.CadenceMonthly, sim.LaunchOptions{
+			Mode:              modern.LaunchModeCustomBirth,
+			CountryISO3:       tc.iso3,
+			CityDefID:         tc.cityID,
+			StartingAge:       18,
+			StartingEducation: 75,
+			StartingCashUSD:   5_000_000,
+			FamilyWealthClass: modern.FamilyClassMiddleClass,
+		})
+		if err != nil {
+			t.Fatalf("NewPlayableModernEngine %s: %v", tc.iso3, err)
+		}
+		m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m.ShowLaunchFork = false
+		m.OpenEducationModal()
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 0 -> 1
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2 (University Tier & Seat)
+		if m.EduStep != 2 {
+			t.Fatalf("%s expected EduStep=2, got %d", tc.iso3, m.EduStep)
+		}
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			for _, lang := range []string{"en", "ru"} {
+				m.Lang = lang
+				m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+				frame := m.View()
+				assertFrameGeometry(t, "v0102_edu_step3_"+tc.iso3+"_"+lang, frame, vp[0], vp[1])
+				if vp[0] == 120 && lang == "en" && !strings.Contains(ansi.Strip(frame), tc.wantStep3) {
+					t.Fatalf("%s expected %q on Step 3:\n%s", tc.iso3, tc.wantStep3, ansi.Strip(frame))
+				}
+			}
+		}
+		// Advance to Step 3 (Spec + Minor + Financing) and verify 80x24 + 120x36 geometry!
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		if m.EduStep != 3 {
+			t.Fatalf("%s expected EduStep=3, got %d", tc.iso3, m.EduStep)
+		}
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			for _, lang := range []string{"en", "ru"} {
+				m.Lang = lang
+				m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+				assertFrameGeometry(t, "v0102_edu_step4_"+tc.iso3+"_"+lang, m.View(), vp[0], vp[1])
+			}
+		}
+	}
+
+	// 2. Verify Step 4 [F] financing cycles cleanly through Pay via Parents (100%), Parents 50%, and Loan -> Preview!
+	engUS, err := sim.NewPlayableModernEngine(9061, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       18,
+		StartingEducation: 75,
+		StartingCashUSD:   10_000_000,
+		FamilyWealthClass: modern.FamilyClassAffluent,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine USA: %v", err)
+	}
+	ws := engUS.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	actor.BaseStats["core:stat:credit_score"] = 700
+	ccEnt := ws.Entities.Get(func() kernel.EntityID {
+		pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, engUS.Components, modern.CompPerson)
+		return pc.ResidenceCountryID
+	}())
+	cc, _, _ := kernel.GetComponent[modern.CountryComponent](ccEnt, engUS.Components, modern.CompCountry)
+	for _, pe := range ws.Graph.Outgoing(actor.ID, kernel.RelParent) {
+		pEnt := ws.Entities.Get(pe.To)
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, pEnt.ID, cc.Currency, 20_000_000, "test:affluent_parent", true)
+	}
+
+	mUS := tui.NewModel(engUS, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	mUS.ShowLaunchFork = false
+	mUS.OpenEducationModal()
+	_, _ = mUS.Update(tea.KeyMsg{Type: tea.KeyEnter}) // -> step 1
+	_, _ = mUS.Update(tea.KeyMsg{Type: tea.KeyEnter}) // -> step 2
+	_, _ = mUS.Update(tea.KeyMsg{Type: tea.KeyEnter}) // -> step 3
+	// Press [F] once -> should land on Pay via Parents (100%)!
+	_, _ = mUS.Update(keyRune('f'))
+	if !strings.Contains(ansi.Strip(mUS.View()), "Pay via Parents (100%") {
+		t.Fatalf("expected [F] cycle to land on Pay via Parents (100%%):\n%s", ansi.Strip(mUS.View()))
+	}
+	_, _ = mUS.Update(tea.KeyMsg{Type: tea.KeyEnter}) // -> Preview!
+	if mUS.PendingCmd == nil || mUS.PendingCmd.Type != sim.CmdEnrollEducation || mUS.ActivePreview == nil || !mUS.ActivePreview.Valid {
+		t.Fatalf("expected valid CmdEnrollEducation preview for parents_full, got cmd=%+v prev=%+v status=%q",
+			mUS.PendingCmd, mUS.ActivePreview, mUS.StatusMsg)
 	}
 }

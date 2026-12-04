@@ -1658,6 +1658,10 @@ strings:
     text: "High school track synergy"
   modern.odds.selectivity:
     text: "Faculty selectivity"
+  modern.odds.uni_tier:
+    text: "University tier"
+  modern.odds.seat_track:
+    text: "Seat track"
   modern.odds.exam_prep:
     text: "Interview preparation"
   modern.odds.pitch_style:

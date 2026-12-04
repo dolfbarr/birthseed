@@ -1,0 +1,241 @@
+package modern_test
+
+import (
+	"math"
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+func TestMaxUniTier186PartitionCountsAndQualityBounds(t *testing.T) {
+	t.Parallel()
+
+	m := modern.All186MaxUniTierMap()
+	if len(m) != 186 {
+		t.Fatalf("expected 186 partitioned countries, got %d", len(m))
+	}
+	counts := map[modern.InstitutionTier]int{}
+	for iso, tier := range m {
+		counts[tier]++
+		gotTier, ok := modern.MaxUniTierForISO3(iso)
+		if !ok || gotTier != tier {
+			t.Fatalf("MaxUniTierForISO3(%s) = (%q, %v), want (%q, true)", iso, gotTier, ok, tier)
+		}
+		p := modern.CountryTuitionProfileFor(iso)
+		if p.UniQualityCeiling < 40 || p.UniQualityCeiling > 100 {
+			t.Fatalf("%s invalid UniQualityCeiling %d", iso, p.UniQualityCeiling)
+		}
+		opts := modern.BuildDomesticUniOptions(p, modern.DegreeBachelors)
+		if len(opts) < 2 || len(opts) > 4 {
+			t.Fatalf("%s BuildDomesticUniOptions len=%d, want 2..4", iso, len(opts))
+		}
+		defTier, defSeat := modern.DefaultDomesticOption(iso, modern.DegreeBachelors)
+		if _, valid := modern.ValidateDomesticUniOption(p, modern.DegreeBachelors, defTier, defSeat); !valid {
+			t.Fatalf("%s DefaultDomesticOption (%s, %s) failed validation", iso, defTier, defSeat)
+		}
+	}
+	if counts[modern.UniTier1GlobalElite] != 16 ||
+		counts[modern.UniTier2NationalFlagship] != 56 ||
+		counts[modern.UniTier3StandardRegional] != 71 ||
+		counts[modern.UniTier4OpenUnderresourced] != 43 {
+		t.Fatalf("unexpected partition counts: %+v", counts)
+	}
+	if got, ok := modern.MaxUniTierForISO3("ZZZ"); ok || got != modern.UniTier3StandardRegional {
+		t.Fatalf("unknown ISO3 fallback = (%q, %v), want (tier_3, false)", got, ok)
+	}
+}
+
+func TestFreeIncomeWaiverBudgetSplitAndNeedAidQuotes(t *testing.T) {
+	t.Parallel()
+
+	// 1. Germany: €0 tuition across all faculties (including Medicine 1.85x), fixed Semesterbeitrag untouched by 1.85x Med.
+	deu := modern.CountryTuitionProfileFor("DEU")
+	deuCS := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: deu, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatPublicFree,
+		FacTuitionMult: 1.0, MinorMult: 1.0, EffectiveClass: modern.FamilyClassMiddleClass,
+		Edu: 75, MinEdu: 40, ScaledAnnualWageLocal: 5_000_000, FXRate: 0.92, Scale: 1.0, AgeYears: 19,
+	})
+	deuMed := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: deu, DegreeTier: modern.DegreeProfessional, DurationMonths: 72,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatPublicFree,
+		FacTuitionMult: 1.85, MinorMult: 1.0, EffectiveClass: modern.FamilyClassMiddleClass,
+		Edu: 75, MinEdu: 58, ScaledAnnualWageLocal: 5_000_000, FXRate: 0.92, Scale: 1.0, AgeYears: 19,
+	})
+	if deuCS.TuitionTotalLocal != 0 || deuMed.TuitionTotalLocal != 0 {
+		t.Fatalf("expected €0 DEU tuition, got CS=%d Med=%d", deuCS.TuitionTotalLocal, deuMed.TuitionTotalLocal)
+	}
+	if deuCS.FacultyDiffApplied || deuMed.FacultyDiffApplied {
+		t.Fatal("expected DEU statutory free public not to apply faculty tuition differential")
+	}
+	if deuMed.AdminAnnualLocal != deuCS.AdminAnnualLocal || deuCS.AdminAnnualLocal <= 0 {
+		t.Fatalf("expected identical fixed DEU admin fee across faculties, got CS=%d Med=%d", deuCS.AdminAnnualLocal, deuMed.AdminAnnualLocal)
+	}
+
+	// Second Bachelor's loses free statutory waiver (Zweitstudium).
+	deu2nd := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: deu, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatPublicFree,
+		FacTuitionMult: 1.0, EffectiveClass: modern.FamilyClassExtremePoverty,
+		HasSameOrHigherDegree: true, FXRate: 0.92, Scale: 1.0, AgeYears: 24,
+	})
+	if !deu2nd.SecondDegreePenalty || deu2nd.TuitionTotalLocal <= 0 || deu2nd.MonthlyStipendLocal != 0 {
+		t.Fatalf("expected 2nd Bachelor's in DEU to charge fees and 0 stipend, got %+v", deu2nd)
+	}
+
+	// 2. Italy ISEE No-Tax Area vs Affluent + France CROUS CVEC exemption.
+	ita := modern.CountryTuitionProfileFor("ITA")
+	itaPoor := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: ita, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicStandard,
+		EffectiveClass: modern.FamilyClassWorkingClass, ScaledAnnualWageLocal: 3_000_000, FXRate: 0.92, Scale: 1.0, AgeYears: 19,
+	})
+	itaRich := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: ita, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicStandard,
+		EffectiveClass: modern.FamilyClassAffluent, ScaledAnnualWageLocal: 3_000_000, FXRate: 0.92, Scale: 1.0, AgeYears: 19,
+	})
+	if itaPoor.TuitionTotalLocal != 0 || itaPoor.AdminTotalLocal <= 0 || itaPoor.WaiverTag != "isee" || itaRich.TuitionTotalLocal <= 0 {
+		t.Fatalf("ITA ISEE failure: poor=%+v rich=%+v", itaPoor, itaRich)
+	}
+
+	fra := modern.CountryTuitionProfileFor("FRA")
+	fraCROUS := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: fra, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatPublicStandard,
+		EffectiveClass: modern.FamilyClassExtremePoverty, ScaledAnnualWageLocal: 3_500_000, FXRate: 0.92, Scale: 1.0, AgeYears: 19,
+	})
+	if fraCROUS.TotalLocal != 0 || fraCROUS.MonthlyStipendLocal <= 0 || fraCROUS.WaiverTag != "crous" {
+		t.Fatalf("FRA CROUS failure: %+v", fraCROUS)
+	}
+
+	// 3. USA Tier 1 Elite Private Need-Aid vs Anti-Hiding Wealth Attribution.
+	usa := modern.CountryTuitionProfileFor("USA")
+	effWealthyYouth := modern.EffectiveHouseholdClass(modern.FamilyClassUltraWealthy, 0, 18, false, 2)
+	if effWealthyYouth != modern.FamilyClassUltraWealthy {
+		t.Fatalf("expected 18yo unmarried wealthy child attributed to ultra_wealthy, got %q", effWealthyYouth)
+	}
+	effIndependent := modern.EffectiveHouseholdClass(modern.FamilyClassUltraWealthy, 100_000, 26, false, 2)
+	if effIndependent != modern.FamilyClassExtremePoverty {
+		t.Fatalf("expected 26yo independent adult attributed to own NW class, got %q", effIndependent)
+	}
+	usaPoorT1 := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: usa, DegreeTier: modern.DegreeBachelors, DurationMonths: 48,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatElitePrivate,
+		EffectiveClass: modern.FamilyClassExtremePoverty, Edu: 75, MinEdu: 50,
+		ScaledAnnualWageLocal: 6_200_000, FXRate: 1.0, Scale: 1.0, AgeYears: 18,
+	})
+	usaRichT1 := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: usa, DegreeTier: modern.DegreeBachelors, DurationMonths: 48,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatElitePrivate,
+		EffectiveClass: effWealthyYouth, Edu: 75, MinEdu: 50,
+		ScaledAnnualWageLocal: 6_200_000, FXRate: 1.0, Scale: 1.0, AgeYears: 18,
+	})
+	if usaPoorT1.TuitionTotalLocal >= usaRichT1.TuitionTotalLocal/10 {
+		t.Fatalf("expected >=90%% need-aid reduction in USA T1 private: poor=%d rich=%d", usaPoorT1.TuitionTotalLocal, usaRichT1.TuitionTotalLocal)
+	}
+
+	// 4. RUS Merit Budget vs Contract + stipend anti-exploit caps (72m, Age > 30, Full-Time job).
+	rus := modern.CountryTuitionProfileFor("RUS")
+	rusBudget := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: rus, DegreeTier: modern.DegreeBachelors, DurationMonths: 48,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicBudget,
+		EffectiveClass: modern.FamilyClassMiddleClass, ScaledAnnualWageLocal: 9_600_000, FXRate: 92.0, Scale: 1.0, AgeYears: 18,
+	})
+	rusContract := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: rus, DegreeTier: modern.DegreeBachelors, DurationMonths: 48,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatContract,
+		FacTuitionMult: 1.30, EffectiveClass: modern.FamilyClassMiddleClass,
+		ScaledAnnualWageLocal: 9_600_000, FXRate: 92.0, Scale: 1.0, AgeYears: 18,
+	})
+	rusOldOrWorking := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: rus, DegreeTier: modern.DegreeBachelors, DurationMonths: 48,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicBudget,
+		EffectiveClass: modern.FamilyClassMiddleClass, ScaledAnnualWageLocal: 9_600_000, FXRate: 92.0, Scale: 1.0, AgeYears: 32, IsEmployedFullTime: true,
+	})
+	rusCapped := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: rus, DegreeTier: modern.DegreeBachelors, DurationMonths: 48,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicBudget,
+		EffectiveClass: modern.FamilyClassMiddleClass, ScaledAnnualWageLocal: 9_600_000, FXRate: 92.0, Scale: 1.0, AgeYears: 24, LifetimeStipendMonthsUsed: 72,
+	})
+	if rusBudget.TotalLocal != 0 || rusBudget.MonthlyStipendLocal <= 0 || rusContract.TuitionTotalLocal <= 0 || !rusContract.FacultyDiffApplied {
+		t.Fatalf("RUS budget vs contract failure: budget=%+v contract=%+v", rusBudget, rusContract)
+	}
+	if rusOldOrWorking.MonthlyStipendLocal != 0 || rusCapped.MonthlyStipendLocal != 0 {
+		t.Fatalf("expected stipend blocked at age>30 / full-time / 72m cap: %d %d", rusOldOrWorking.MonthlyStipendLocal, rusCapped.MonthlyStipendLocal)
+	}
+
+	// 5. GBR ICL & GCC Citizen Stipend + 100% Voucher $0 Guarantee.
+	gbr := modern.CountryTuitionProfileFor("GBR")
+	gbrQuote := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: gbr, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatPublicStandard,
+		ScaledAnnualWageLocal: 3_000_000, FXRate: 0.79, Scale: 1.0, AgeYears: 19,
+	})
+	if !gbrQuote.ICLEligible || gbrQuote.TotalLocal <= 0 {
+		t.Fatalf("expected GBR public eligible for ICL loan, got %+v", gbrQuote)
+	}
+	usaVoucher := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: usa, DegreeTier: modern.DegreeBachelors, DurationMonths: 48,
+		UniTier: modern.UniTier3StandardRegional, Seat: modern.SeatPublicStandard,
+		VoucherPct: 1.0, ScaledAnnualWageLocal: 6_200_000, FXRate: 1.0, Scale: 1.0, AgeYears: 19,
+	})
+	if usaVoucher.TotalLocal != 0 || usaVoucher.WaiverTag != "voucher" {
+		t.Fatalf("expected 100%% voucher to zero total tuition + admin fee, got %+v", usaVoucher)
+	}
+}
+
+func TestUniTierCareerSalaryDecayPromotionAndResearchHelpers(t *testing.T) {
+	t.Parallel()
+
+	t1 := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA", InstitutionTier: modern.UniTier1GlobalElite}}
+	t4 := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "ZMB", InstitutionTier: modern.UniTier4OpenUnderresourced}}
+	leg := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "DEU"}} // empty tier => Tier 3
+
+	if got := modern.HighestEarnedUniTier(leg); got != modern.UniTier3StandardRegional {
+		t.Fatalf("legacy empty uni tier = %q, want tier_3", got)
+	}
+	if modern.UniTierEduGainMult(modern.UniTier1GlobalElite) != 1.25 || modern.UniTierEduGainMult(modern.UniTier4OpenUnderresourced) != 0.75 {
+		t.Fatal("unexpected UniTierEduGainMult")
+	}
+	if m1, r1 := modern.UniTierGradBonuses(modern.UniTier1GlobalElite); m1 != 1.20 || r1 != 6 {
+		t.Fatalf("unexpected T1 grad bonuses: %v, %v", m1, r1)
+	}
+	if m4, r4 := modern.UniTierGradBonuses(modern.UniTier4OpenUnderresourced); m4 != 0.80 || r4 != -2 {
+		t.Fatalf("unexpected T4 grad bonuses: %v, %v", m4, r4)
+	}
+	if modern.UniTierHiringDelta(t1, 2) != 0.12 || modern.UniTierHiringDelta(t4, 1) != -0.02 {
+		t.Fatal("unexpected UniTierHiringDelta")
+	}
+	if modern.UniTierPromotionDelta(t1) != 0.06 || modern.UniTierPromotionDelta(t4) != 0.0 {
+		t.Fatal("unexpected UniTierPromotionDelta")
+	}
+	if modern.UniTierResearchDelta(t1, "") != 0.10 || modern.UniTierResearchDelta(nil, modern.UniTier4OpenUnderresourced) != -0.06 {
+		t.Fatal("unexpected UniTierResearchDelta")
+	}
+
+	// Salary multiplier starts at 1.12x (T1) / 0.94x (T4) at 0m, halves to 1.06x / 0.97x at 30m, hits 1.00x at >=60m or Rung >=4.
+	if s0 := modern.UniTierStartingSalaryMult(t1, 1, 0); math.Abs(s0-1.12) > 1e-9 {
+		t.Fatalf("T1 salary mult 0m = %v, want 1.12", s0)
+	}
+	if s30 := modern.UniTierStartingSalaryMult(t1, 2, 30); math.Abs(s30-1.06) > 1e-9 {
+		t.Fatalf("T1 salary mult 30m = %v, want 1.06", s30)
+	}
+	if s60 := modern.UniTierStartingSalaryMult(t1, 2, 60); math.Abs(s60-1.00) > 1e-9 {
+		t.Fatalf("T1 salary mult 60m = %v, want 1.00", s60)
+	}
+	if sR4 := modern.UniTierStartingSalaryMult(t1, 4, 0); math.Abs(sR4-1.00) > 1e-9 {
+		t.Fatalf("T1 salary mult Rung 4 = %v, want 1.00", sR4)
+	}
+	if s4 := modern.UniTierStartingSalaryMult(t4, 1, 0); math.Abs(s4-0.94) > 1e-9 {
+		t.Fatalf("T4 salary mult 0m = %v, want 0.94", s4)
+	}
+	if !modern.HasSameOrHigherEarnedDegree(t1, nil, modern.DegreeBachelors) || modern.HasSameOrHigherEarnedDegree(t1, nil, modern.DegreeMasters) {
+		t.Fatal("unexpected HasSameOrHigherEarnedDegree behavior")
+	}
+	if q := modern.InstitutionQualityFor(modern.UniTier1GlobalElite, modern.CountryTuitionProfileFor("NGA")); q > 66 {
+		t.Fatalf("expected NGA ceiling 66 to clamp quality, got %d", q)
+	}
+	_ = kernel.Amount(0)
+}

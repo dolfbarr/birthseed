@@ -1658,6 +1658,10 @@ strings:
     text: "Школьный профиль"
   modern.odds.selectivity:
     text: "Конкурс на факультет"
+  modern.odds.uni_tier:
+    text: "Уровень вуза"
+  modern.odds.seat_track:
+    text: "Форма обучения"
   modern.odds.exam_prep:
     text: "Подготовка к интервью"
   modern.odds.pitch_style:

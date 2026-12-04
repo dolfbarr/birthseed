@@ -1357,7 +1357,10 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if remoteTier == modern.RemoteGlobal && tCity.CountryID != pc.ResidenceCountryID {
 		colaMult = 0.85 // global COLA geo-adjustment
 	}
-	salBps := int64(math.Round(cdef.WageMult * colaMult * scale * 10_000))
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, state.Clock.Tick)
+	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, cdef.Rung, modern.TotalCareerMonths(effHist))
+	salBps := int64(math.Round(cdef.WageMult * colaMult * scale * tierMult * 10_000))
 	salary, err := kernel.MulDiv(tCity.MedianFormalWage, salBps, 10_000)
 	if err != nil || salary < 100 {
 		salary = 100
@@ -1367,27 +1370,27 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
 	unemp := tCountryEnt.BaseStats["modern:stat:unemployment"]
-	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 	expMatch := modern.EvaluateCareerExperienceMatch(
 		cdef, pc.CareerHistory, activeCar, pc.EarnedDegrees, pc.Degrees,
 		activeTags, tCC.ISO3, hasMeister, state.Clock.Tick,
 	)
 	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
-		Edu:               edu,
-		Rep:               rep,
-		Unemp:             unemp,
-		Career:            cdef,
-		RemoteTier:        remoteTier,
-		ChronicBurnout:    pc.ChronicBurnout,
-		Innate:            pc.Innate,
-		CongenitalTraits:  pc.CongenitalTraits,
-		EarnedTraits:      pc.EarnedTraits,
-		MajorMatch:        mm,
-		ExpMatch:          expMatch,
-		CredBonus:         h.eng.careerCredentialBonus(cdef, activeTags),
-		PublicationsCount: pc.PublicationsCount,
-		PrepBonus:         0,
-		PitchDelta:        0,
+		Edu:                edu,
+		Rep:                rep,
+		Unemp:              unemp,
+		Career:             cdef,
+		RemoteTier:         remoteTier,
+		ChronicBurnout:     pc.ChronicBurnout,
+		Innate:             pc.Innate,
+		CongenitalTraits:   pc.CongenitalTraits,
+		EarnedTraits:       pc.EarnedTraits,
+		MajorMatch:         mm,
+		ExpMatch:           expMatch,
+		CredBonus:          h.eng.careerCredentialBonus(cdef, activeTags),
+		PublicationsCount:  pc.PublicationsCount,
+		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
+		PrepBonus:          0,
+		PitchDelta:         0,
 	})
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))

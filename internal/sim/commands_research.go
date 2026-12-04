@@ -224,6 +224,9 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Delta:    clampFloat(float64(pc.PublicationsCount)*0.03, 0, 0.12),
 		})
 	}
+	if uniDelta := modern.UniTierResearchDelta(pc.EarnedDegrees, pc.EnrolledUniTier); uniDelta != 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.uni_tier", Delta: uniDelta})
+	}
 	if pc.ChronicBurnout {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.12})
 	}
@@ -735,6 +738,9 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 	}
 	if hasEarnedFaculty(pc.EarnedDegrees, "business_management") {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.business_faculty", Delta: 0.10})
+	}
+	if uniDelta := modern.UniTierResearchDelta(pc.EarnedDegrees, pc.EnrolledUniTier); uniDelta != 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.uni_tier", Delta: uniDelta})
 	}
 	if seedCap >= minSeed*2 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.seed_cushion", Delta: 0.05})

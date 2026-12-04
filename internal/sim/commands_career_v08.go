@@ -514,21 +514,22 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
 
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
-		Edu:               edu,
-		Rep:               rep,
-		Unemp:             unemp,
-		Career:            cdef,
-		RemoteTier:        iv.RemoteTier,
-		ChronicBurnout:    pc.ChronicBurnout,
-		Innate:            pc.Innate,
-		CongenitalTraits:  pc.CongenitalTraits,
-		EarnedTraits:      pc.EarnedTraits,
-		MajorMatch:        mm,
-		ExpMatch:          expMatch,
-		CredBonus:         e.careerCredentialBonus(cdef, activeTags),
-		PublicationsCount: pc.PublicationsCount,
-		PrepBonus:         iv.PrepBonus,
-		PitchDelta:        pitchDelta,
+		Edu:                edu,
+		Rep:                rep,
+		Unemp:              unemp,
+		Career:             cdef,
+		RemoteTier:         iv.RemoteTier,
+		ChronicBurnout:     pc.ChronicBurnout,
+		Innate:             pc.Innate,
+		CongenitalTraits:   pc.CongenitalTraits,
+		EarnedTraits:       pc.EarnedTraits,
+		MajorMatch:         mm,
+		ExpMatch:           expMatch,
+		CredBonus:          e.careerCredentialBonus(cdef, activeTags),
+		PublicationsCount:  pc.PublicationsCount,
+		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
+		PrepBonus:          iv.PrepBonus,
+		PitchDelta:         pitchDelta,
 	})
 
 	if ws.RNG.Float64() >= odds.FinalOdds {

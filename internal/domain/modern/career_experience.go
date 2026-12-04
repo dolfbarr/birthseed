@@ -634,21 +634,22 @@ type InterviewOddsFactor struct {
 
 // InterviewOddsInput captures all read-only inputs for unified job application Preview & Stage 2 Panel odds.
 type InterviewOddsInput struct {
-	Edu               float64
-	Rep               float64
-	Unemp             float64
-	Career            CareerDef
-	RemoteTier        string
-	ChronicBurnout    bool
-	Innate            InnateAttributes
-	CongenitalTraits  []string
-	EarnedTraits      []string
-	MajorMatch        CareerMajorMatch
-	ExpMatch          CareerExperienceMatch
-	CredBonus         float64
-	PublicationsCount int
-	PrepBonus         float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
-	PitchDelta        float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
+	Edu                float64
+	Rep                float64
+	Unemp              float64
+	Career             CareerDef
+	RemoteTier         string
+	ChronicBurnout     bool
+	Innate             InnateAttributes
+	CongenitalTraits   []string
+	EarnedTraits       []string
+	MajorMatch         CareerMajorMatch
+	ExpMatch           CareerExperienceMatch
+	CredBonus          float64
+	PublicationsCount  int
+	UniTierHiringDelta float64
+	PrepBonus          float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
+	PitchDelta         float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
 }
 
 // InterviewOddsResult holds the unified transparent probability breakdown clamped to [0.05, 0.95].
@@ -705,6 +706,9 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 		if tr == "science" || tr == "education" {
 			factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.publications", Delta: 0.05})
 		}
+	}
+	if in.UniTierHiringDelta != 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.uni_tier", Delta: in.UniTierHiringDelta})
 	}
 	if in.ExpMatch.ExperienceOnlyDelta != 0 {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.experience", Delta: in.ExpMatch.ExperienceOnlyDelta})
