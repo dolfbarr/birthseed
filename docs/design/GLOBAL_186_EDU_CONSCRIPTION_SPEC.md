@@ -416,7 +416,12 @@ type ConscriptionState struct {
 - **UNESCO Institute for Statistics (UIS) — ISCED 2011 & ISCED-F 2013:** [uis.unesco.org](https://uis.unesco.org/)
 - **IAU / UNESCO World Higher Education Database (WHED):** [whed.net](https://www.whed.net/)
 - **European Higher Education Area (EHEA) — Official 49 Member Countries & Bologna Process:** [ehea.info](https://ehea.info/) | [enic-naric.net](https://www.enic-naric.net/)
-- **European Commission / Eurydice — National Student Fee and Support Systems in European Higher Education (2023/2024–2024/2025):** [eurydice.eacea.ec.europa.eu](https://eurydice.eacea.ec.europ
-<truncated 1349 bytes>
-
-NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+- **European Commission / Eurydice — National Student Fee and Support Systems in European Higher Education (2023/2024–2024/2025):** [eurydice.eacea.ec.europa.eu](https://eurydice.eacea.ec.europa.eu/)
+- **OECD — Education at a Glance (2024 & 2025):** [oecd.org](https://www.oecd.org/en/publications/education-at-a-glance.html)
+- **EU Directive 2005/36/EC (as amended by Directive 2013/55/EU) — Recognition of Professional Qualifications:** [eur-lex.europa.eu](https://eur-lex.europa.eu/eli/dir/2005/36/oj)
+- **International Engineering Alliance — Washington Accord Full Signatories (25 Signatories):** [ieagreements.org](https://www.ieagreements.org/accords/washington/signatories/)
+- **ASEAN Mutual Recognition Arrangements (MRAs):** [asean.org](https://asean.org/)
+- **Conseil Africain et Malgache pour l'Enseignement Supérieur (CAMES — LMD Framework):** [lecames.org](https://www.lecames.org/)
+- **CIA World Factbook — Military Service Age and Obligation:** [cia.gov/the-world-factbook](https://www.cia.gov/the-world-factbook/)
+- **European Bureau for Conscientious Objection (EBCO) — Annual Reports (2024–2025):** [ebco-beoc.org](https://www.ebco-beoc.org/)
+- **National Defence Statutes Verified (2024–2026):** Georgia Legislative Herald Defense Code ([matsne.gov.ge](https://matsne.gov.ge/)), Croatian Ministry of Defence ([morh.hr](https://www.morh.hr/)), Bhutan Gyalsung National Service ([gyalsunginfra.bt](https://gyalsunginfra.bt/)), UAE Government Portal National Service ([u.ae](https://u.ae/)).

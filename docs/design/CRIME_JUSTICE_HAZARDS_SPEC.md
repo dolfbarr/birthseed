@@ -392,7 +392,23 @@ All events execute inside `events.System` using `AnnualToTickHazard(annual_rate,
    - **C)** Economic & Health-Friction Only (disasters damage property, business uptime, and health, but are capped so they never directly cause `DeathCauseNaturalDisaster`).
 
 4. **Q4 — Criminal Record & Foreign Expungement Recognition on Visas:**
-   - **A)** Country-Authentic Divergence (EU/Schengen respects domestic expungement immedia
-<truncated 1793 bytes>
+   - **A)** Country-Authentic Divergence (EU/Schengen respects domestic expungement immediately; strict jurisdictions like USA/CAN/AUS/JPN still require a `5y–10y` waiver/rehabilitation wait for felonies, matching real INA §212 / IRPA law).
+   - **B)** Unified Global Expungement (once a conviction is expunged domestically, all international visa penalties clear uniformly for predictable UX).
+   - **C)** Domestic Career & Credit Only (criminal records penalize formal jobs, credit score, and compliance risk, but do not restrict international relocation/visas).
 
-NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+---
+
+## Sources
+
+- **FBI Uniform Crime Reporting (UCR) / Crime Data Explorer (CDE):** https://cde.ucr.cjis.gov/
+- **UN Office on Drugs and Crime (UNODC) Open Data:** https://dataunodc.un.org/
+- **U.S. Bureau of Justice Statistics (BJS — FJSP, SCPS, NCRP, NCVS):** https://bjs.ojp.gov/ | https://bjs.ojp.gov/programs/ncvs
+- **Association of Certified Fraud Examiners (ACFE) — *Occupational Fraud 2024: A Report to the Nations*:** https://www.acfe.com/
+- **RAND Corporation — Correctional Education Meta-Analysis (Recidivism & Post-Release Employment):** https://www.rand.org/
+- **USGS Earthquake Hazards Program (UCERF3 / NSHM):** https://earthquake.usgs.gov/
+- **NOAA NCEI Natural Hazards & Historical Tsunami Database:** https://www.ngdc.noaa.gov/hazard/
+- **EM-DAT (CRED) International Disaster Database:** https://www.emdat.be/
+- **Swiss Re Institute (*sigma* Natural Catastrophes & Resilience Protection Gap):** https://www.swissre.com/
+- **International Labour Organization (ILOSTAT — Informal Employment, Child Labour, Strikes/Lockouts):** https://ilostat.ilo.org/data/bulk/
+- **World Bank Open Data API v2 (World Development Indicators & Poverty Headcount):** https://api.worldbank.org/v2/
+- **OECD Affordable Housing Database (Housing Cost Overburden Rate):** https://www.oecd.org/

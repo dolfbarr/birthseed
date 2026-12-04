@@ -321,3 +321,25 @@ As of `v0.8.1`, `7` of `18` pack storylets have 3 choices (`stress_overwork_cris
   - `FormatInterruptChoiceEffects` unit tests assert zero `"Trait:"` / `"Черта:"` leakage on all trait-granting storylets (`en` and `ru`).
   - Deterministic seeded tests verify `TraitGrantChance` respects `ws.RNG`, never mutates traits when the roll misses, skips duplicate rolls when already owned, and produces empirical grant rates within tolerance of configured YAML probabilities.
   - Youth storylet tests verify reckless/negative choices apply negative `Edu`/`HP`/`Rep` deltas without free stress wipes and preserve `TestDeterminism -count=5` + `Ledger.VerifyConservation()`.
+
+### 4.6 Additional Locked `v0.10.1` Deliverables
+Matches [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md) (`v0.10.1`, RTM #9, #33, #61):
+
+1. **`expat_posting` Foreign-Country City Selection (`internal/systems/opportunities/system.go:372`, `internal/sim/commands_education.go:868`):**
+   - Must select a deterministic promoted city (or deterministic fallback city when only one country is promoted) whose `CountryID != pc.ResidenceCountryID` (never `pc.ResidenceCityID` or another domestic city inside `pc.ResidenceCountryID`).
+2. **State-Aware Non-Working Character Status in `[1] Life` (`internal/tui/desk.go:53-81`, `internal/sim/queries.go:278-360`):**
+   - Replace the hardcoded `"Looking for work"` / `"В поиске работы"` fallback for adults (`Age >= 18`) when unemployed and not enrolled full-time with deterministic priority statuses:
+     1. `Retired` (`pc.Retired == true`)
+     2. `Incarcerated` (`pc.LegalStatus == LegalStatusIncarcerated`)
+     3. `Business Owner` (`OwnedBusinessCount > 0`)
+     4. `Actively Looking for Work` (`JobSearchActive == true`)
+     5. `Financial Hardship / Struggling` (active bankruptcy `Tick < BankruptUntilTick` or acute cash/arrears distress: `CashLocal <= 0 && HasArrears`)
+     6. `Financially Independent / Living on Savings` (high liquid/NW runway or passive income coverage while `!JobSearchActive`)
+     7. `Between Jobs / Not Seeking Work` (all other non-working adults with `JobSearchActive == false`).
+3. **Wave-Paced Storyteller Director (`Calm / Balanced Wave / Intense`):**
+   - Wire `StorytellerPreset` (persisted in `internal/config/config.go:37` & `settings_modal.go`) into `LaunchOptions` and `WorldState.StorytellerPreset` (`omitempty`, default `"balanced"`).
+   - Modulate global storylet cooldown gap & wave spawn intensity in `internal/systems/events` and `internal/systems/opportunities` (`calm`: slower/gentler waves; `balanced`: default wave cadence; `intense`: shorter cooldowns & higher wave cadence), strictly deterministic across headless/balance/replay runs.
+4. **Driver's License Exam, Car Gate & Traffic Fines (`drivers_license`):**
+   - Add `drivers_license` credential to `packs/modern-2026/items.yaml` (`category: "credential"`, `granted_tags: ["drivers_license"]`, `jurisdiction_scoped: true`, `base_price: 35000`, `exam_base_odds: 0.82`, age `18+`, no university degree required, EN/RU locale keys).
+   - Gate `commuter_car` purchase on holding `drivers_license` (`required_cred_tags: ["drivers_license"]`; update `internal/sim/queries_test.go:248` and affected tests accordingly).
+   - Add a 3-way `traffic_citation` storylet (`packs/modern-2026/storylets.yaml` + EN/RU locale keys) strictly gated on owning `commuter_car` or holding `drivers_license`.

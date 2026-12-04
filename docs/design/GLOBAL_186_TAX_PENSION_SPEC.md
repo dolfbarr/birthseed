@@ -305,7 +305,8 @@ type WorldCountryFiscalV3 struct {
 - **Australian Taxation Office (*ATO*)** (`12%` Superannuation Guarantee from July 1, 2025; `A$32,500` concessional cap): https://www.ato.gov.au/
 - **Malaysia Government / KWSP (`malaysia.gov.my`)** (EPF `11%` employee / `12–13%` employer): https://www.malaysia.gov.my/
 - **Ministry of Finance of the Russian Federation (`minfin.gov.ru`) / Bank of Russia (`cbr.ru`) / `kremlin.ru`** (2025 progressive PIT `13%–22%`, ПДС `₽36k/yr` 10y co-financing & `₽400k` tax deduction, ИИС-3 `₽30M` exemption, Civil Code Art. 1149): https://minfin.gov.ru/
-- **UAE Legislation Portal (`uaelegislation.gov.ae`)** (Federal Decree-Law No. 41 of 2022 on 
-<truncated 740 bytes>
-
-NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+- **UAE Legislation Portal (`uaelegislation.gov.ae`)** (Federal Decree-Law No. 41 of 2022 on Civil Personal Status for Non-Muslims): https://uaelegislation.gov.ae/
+- **South Africa National Treasury (`treasury.gov.za`)** (Two-Pot Retirement System, Sept 1, 2024): https://www.treasury.gov.za/
+- **State Council Information Office of China (`scio.gov.cn`) / `gov.cn`** (Jan 1, 2025 phased retirement age reform `60->63M`, `50/55->55/58F`; `12,000 CNY` Personal Pension): https://www.gov.cn/
+- **Revenue Department of Thailand (`rd.go.th`)** (Orders Por. 161/2566 & Por. 162/2566 foreign-income remittance taxation; Royal Decree No. 743 LTR exemption): https://www.rd.go.th/
+- **French Ministry of Economy (`economie.gouv.fr`)** (*Plan d'Épargne Retraite* PER & 2026 PASS `€48,060`): https://www.economie.gouv.fr/

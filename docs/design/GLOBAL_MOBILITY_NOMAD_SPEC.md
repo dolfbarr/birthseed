@@ -114,7 +114,7 @@ type VisaRecord struct {
   - `DNVEnabled bool`, `DNVIncomeMult float64` (`2.0..4.0` local median/min wage), `DNVSavingsUSD kernel.Amount`, `DNVDurationMonths int`
   - `GoldenVisaMinUSD kernel.Amount`, `GoldenVisaAllowRealEstate bool` (`0` = closed, e.g., `ESP` abolished April 2025)
   - `NaturalizationYears int` (`3..10`), `DualCitizenshipAllowed bool`
-  - `IntlTuitionMult float64` (`1.0` for `DEU`/`NOR`/`AUT` public hubs, `2.0..3.5` for `USA`/`GBR`/`AUS`/`CAN`)
+  - `IntlTuitionMult float64` (`1.0` for `DEU`/`AUT`/`ARG` public hubs, `2.0..3.5` for `USA`/`GBR`/`AUS`/`CAN`; note `NOR` introduced non-EEA international tuition in 2023 per `GLOBAL_TUITION_AND_UNI_TIERS_SPEC.md`)
   - `PostStudyWorkMonths int`, `PostStudySTEMBonusMonths int`
   - `WHVPartnerGroup string` (bilateral youth mobility treaty cluster)
 - **`FirmComponent`:**
@@ -202,7 +202,7 @@ flowchart TD
 - **Applying to Foreign Universities (`CmdEnrollEducation` with `TargetCountryISO3`):**
   - Integrates directly with `v0.8.0` national degree tiers (`Bachelor`, `Master`, `Diplom`, `MD`, `JD`, `PhD`) and academic majors.
   - **Tuition & Financial Proof:**
-    - `TuitionLocal = BaseTuition * IntlTuitionMult * (1 - ScholarshipDiscount)`. Public European hubs (`DEU`, `NOR`, `AUT`) keep `IntlTuitionMult = 1.0` (`~$500–$1,500/yr` admin fee), whereas `USA`, `GBR`, `AUS`, `CAN` apply `2.2x–3.2x` international tuition premiums.
+    - `TuitionLocal = BaseTuition * IntlTuitionMult * (1 - ScholarshipDiscount)`. Public tuition-free hubs (`DEU`, `AUT`, `ARG`) keep `IntlTuitionMult = 1.0` (`~$500–$1,500/yr` admin fee; note `NOR` applies non-EEA tuition post-2023 per `GLOBAL_TUITION_AND_UNI_TIERS_SPEC.md`), whereas `USA`, `GBR`, `AUS`, `CAN` apply `2.2x–3.2x` international tuition premiums.
     - Proof of subsistence funds required in `Plan()` (blocked account / bank balance `>= 12m` frugal host living cost, e.g., Germany *Sperrkonto* `~€11,904/yr`, unless covered by `100%` merit scholarship or `PhD` stipend).
   - **Language Admission Gate (`G4`):** Foreign admissions require `>= 60 (B2)` fluency in a host primary language OR `>= 70 (B2+)` in `english` for English-taught programs (available in `high`/`moderate` `EnglishProficiencyTier` countries).
   - **Student Visa Odds:** Base `p0 = 0.72` (anchored to US F-1 `60%–70%` and UK/EU `80%–90%` approval ranges), shifted by `PassportTier`, financial coverage ratio (`+35%` proof-of-funds if `AccompanyFamily: true`), `Education` fit, and clean `LegalStatus` / `v0.17.0` Criminal Record.

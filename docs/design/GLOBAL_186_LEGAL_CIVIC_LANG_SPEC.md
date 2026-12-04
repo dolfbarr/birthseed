@@ -354,7 +354,152 @@ Because constitutional form (`fullearth.go`'s 12 `RegimeType` strings) does not 
 | `HTI` | Haiti | `HOP` | `0.45` | `L` | `fr` | `L` | `MJA (N)` | `R/C/FW` | `M/L` | `caribbean` |
 | `JAM` | Jamaica | `MEP` | `0.18` | `M` | `en` | `H` | `CPARM (0)` | `R/E/NF` | `M/L` | `caribbean` |
 | `KNA` | Saint Kitts and Nevis | `UTF` | `0.30` | `M` | `en` | `H` | `CPARM (0)` | `R/E/FW` | `H/L` | `caribbean` |
-| `LCA` | Saint Lucia |
-<truncated 13294 bytes>
+| `LCA` | Saint Lucia | `UTF` | `0.32` | `M` | `en` | `H` | `CPARM (0)` | `R/E/FW` | `H/L` | `caribbean` |
+| `NIC` | Nicaragua | `HOP` | `0.36` | `L` | `es` | `L` | `MDP (0)` | `R/C/NF` | `H/L` | `hispanic` |
+| `NZL` | New Zealand | `UTF` | `0.12` | `C` | `en` | `H` | `CPARM (0)` | `S/E/NF` | `L/S` | `anglo` |
+| `PAN` | Panama | `MEP` | `0.28` | `M` | `es` | `M` | `CPRES (1)` | `M/C/NF` | `H/M` | `hispanic` |
+| `PER` | Peru | `MEP` | `0.29` | `M` | `es` | `M` | `CPRES (1)` | `M/C/NF` | `M/L` | `hispanic` |
+| `PNG` | Papua New Guinea | `UTF` | `0.09` | `L` | `en,loc` | `M` | `CPARM (0)` | `R/E/FW` | `M/L` | `pacific` |
+| `PRY` | Paraguay | `MEP` | `0.38` | `L` | `es` | `L` | `CPRES (1)` | `R/C/NF` | `M/L` | `hispanic` |
+| `SLB` | Solomon Islands | `UTF` | `0.08` | `L` | `en,loc` | `M` | `CPARM (0)` | `R/E/FW` | `M/L` | `pacific` |
+| `SLV` | El Salvador | `MEP` | `0.27` | `L` | `es` | `L` | `CPRES (2)` | `R/C/NF` | `H/L` | `hispanic` |
+| `SUR` | Suriname | `MEP` | `0.22` | `M` | `nl` | `M` | `CPRES (0)` | `R/E/NF` | `M/L` | `dutch_flemish` |
+| `TON` | Tonga | `UTF` | `0.11` | `L` | `en,loc` | `M` | `MJA* (N)` | `R/E/FW` | `M/L` | `pacific` |
+| `TTO` | Trinidad and Tobago | `MEP` | `0.36` | `M` | `en` | `H` | `CPARM (0)` | `R/E/NF` | `M/L` | `caribbean` |
+| `URY` | Uruguay | `USI` | `0.16` | `C` | `es` | `M` | `CPRES (1)` | `S/C/NF` | `H/M` | `hispanic` |
+| `VCT` | Saint Vincent | `UTF` | `0.28` | `M` | `en` | `H` | `CPARM (0)` | `R/E/FW` | `H/L` | `caribbean` |
+| `VEN` | Venezuela | `HOP` | `0.45` | `L` | `es` | `L` | `MDP (0)` | `R/C/NF` | `H/L` | `hispanic` |
+| `VUT` | Vanuatu | `UTF` | `0.08` | `L` | `en,fr` | `M` | `CPARM (0)` | `R/E/FW` | `M/L` | `pacific` |
+| `WSM` | Samoa | `UTF` | `0.10` | `L` | `en,loc` | `M` | `CPARM (0)` | `R/E/FW` | `M/L` | `pacific` |
 
-NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+### 6.7 Sub-Saharan Africa (41 Countries)
+
+| ISO3 | Country | Health | OOP | Sick | Lang(s) | EN | Civic (Lim) | LGR/Prop/Div | Sent/Visa | Culture Pool (`v0.19.2`) |
+| :--- | :--- | :---: | :---: | :---: | :--- | :---: | :--- | :---: | :---: | :--- |
+| `AGO` | Angola | `HOP` | `0.38` | `L` | `pt` | `L` | `MDP (2)` | `R/C/NF` | `M/L` | `lusophone` |
+| `BDI` | Burundi | `HOP` | `0.35` | `L` | `fr,loc` | `L` | `MDP (2)` | `R/C/FW` | `M/L` | `central_african` |
+| `BEN` | Benin | `HOP` | `0.48` | `L` | `fr` | `L` | `CPRES (2)` | `R/S/NF` | `M/L` | `west_african_francophone` |
+| `BFA` | Burkina Faso | `HOP` | `0.36` | `L` | `fr` | `L` | `MJA (N)` | `R/S/FW` | `M/L` | `west_african_francophone` |
+| `BWA` | Botswana | `UTF` | `0.08` | `M` | `en,loc` | `H` | `CPARM (2)` | `S/E/NF` | `M/M` | `southern_african` |
+| `CIV` | Cote dIvoire | `HOP` | `0.40` | `L` | `fr` | `L` | `MDP (2)` | `R/C/FW` | `M/L` | `west_african_francophone` |
+| `CMR` | Cameroon | `HOP` | `0.68` | `L` | `fr,en` | `M` | `MDP (0)` | `R/C/FW` | `M/L` | `west_african_francophone` |
+| `COD` | DR Congo | `HOP` | `0.42` | `L` | `fr,sw` | `L` | `CPRES (2)` | `R/C/FW` | `M/L` | `central_african` |
+| `COG` | Republic of Congo | `HOP` | `0.46` | `L` | `fr` | `L` | `MDP (0)` | `R/C/FW` | `M/L` | `central_african` |
+| `CPV` | Cabo Verde | `MEP` | `0.24` | `M` | `pt` | `L` | `CPARM (0)` | `R/C/NF` | `M/L` | `lusophone` |
+| `DJI` | Djibouti | `HOP` | `0.35` | `L` | `ar,fr` | `L` | `MDP (0)` | `R/S/FW` | `M/L` | `horn_of_africa` |
+| `ETH` | Ethiopia | `HOP` | `0.37` | `L` | `loc` | `M` | `MDP (0)` | `R/C/NF` | `H/L` | `horn_of_africa` |
+| `GAB` | Gabon | `MEP` | `0.22` | `M` | `fr` | `L` | `MJA (N)` | `R/C/FW` | `M/L` | `central_african` |
+| `GHA` | Ghana | `HOP` | `0.36` | `L` | `en` | `H` | `CPRES (2)` | `R/E/FW` | `M/L` | `west_african` |
+| `GIN` | Guinea | `HOP` | `0.58` | `L` | `fr` | `L` | `MJA (N)` | `R/S/FW` | `M/L` | `west_african_francophone` |
+| `GMB` | Gambia | `HOP` | `0.38` | `L` | `en` | `M` | `CPRES (2)` | `R/E/FW` | `M/L` | `west_african` |
+| `KEN` | Kenya | `MEP` | `0.24` | `L` | `sw,en` | `H` | `CPRES (2)` | `R/E/FW` | `M/L` | `east_south_african` |
+| `LBR` | Liberia | `HOP` | `0.48` | `L` | `en` | `M` | `CPRES (2)` | `R/E/FW` | `M/L` | `west_african` |
+| `LSO` | Lesotho | `MEP` | `0.15` | `L` | `loc,en` | `M` | `CPARM (0)` | `R/C/FW` | `M/L` | `southern_african` |
+| `MDG` | Madagascar | `HOP` | `0.38` | `L` | `loc,fr` | `L` | `CPRES (2)` | `R/C/FW` | `M/L` | `malagasy` |
+| `MLI` | Mali | `HOP` | `0.42` | `L` | `fr` | `L` | `MJA (N)` | `R/S/FW` | `M/L` | `west_african_francophone` |
+| `MOZ` | Mozambique | `HOP` | `0.35` | `L` | `pt` | `L` | `MDP (2)` | `R/C/NF` | `M/L` | `lusophone` |
+| `MUS` | Mauritius | `MEP` | `0.42` | `M` | `en,fr` | `H` | `CPARM (0)` | `R/E/NF` | `M/M` | `french` |
+| `MWI` | Malawi | `HOP` | `0.35` | `L` | `en,loc` | `M` | `CPRES (2)` | `R/E/FW` | `M/L` | `east_south_african` |
+| `NAM` | Namibia | `MEP` | `0.09` | `M` | `en` | `M` | `CPRES (2)` | `M/C/FW` | `M/M` | `southern_african` |
+| `NER` | Niger | `HOP` | `0.48` | `L` | `fr` | `L` | `MJA (N)` | `R/S/FW` | `M/L` | `west_african_francophone` |
+| `NGA` | Nigeria | `HOP` | `0.72` | `L` | `en` | `H` | `CPRES (2)` | `R/E/FW` | `M/L` | `west_african` |
+| `RWA` | Rwanda | `USI` | `0.12` | `L` | `sw,en` | `M` | `MDP (2)` | `R/C/FW` | `H/L` | `east_south_african` |
+| `SEN` | Senegal | `HOP` | `0.44` | `L` | `fr` | `L` | `CPRES (2)` | `R/C/FW` | `M/L` | `west_african_francophone` |
+| `SLE` | Sierra Leone | `HOP` | `0.55` | `L` | `en` | `M` | `CPRES (2)` | `R/E/FW` | `M/L` | `west_african` |
+| `SOM` | Somalia | `HOP` | `0.65` | `L` | `loc,ar` | `L` | `MJA (N)` | `R/S/FW` | `H/L` | `horn_of_africa` |
+| `SSD` | South Sudan | `HOP` | `0.60` | `L` | `en` | `L` | `MDP (0)` | `R/S/FW` | `M/L` | `east_south_african` |
+| `SWZ` | Eswatini | `MEP` | `0.10` | `L` | `loc,en` | `M` | `MJA (N)` | `R/C/FW` | `H/L` | `southern_african` |
+| `SYC` | Seychelles | `UTF` | `0.08` | `M` | `fr,en` | `H` | `CPRES (2)` | `R/E/NF` | `H/M` | `french` |
+| `TCD` | Chad | `HOP` | `0.58` | `L` | `fr,ar` | `L` | `MDP (2)` | `R/S/FW` | `M/L` | `west_african_francophone` |
+| `TGO` | Togo | `HOP` | `0.62` | `L` | `fr` | `L` | `MDP (0)` | `R/S/FW` | `M/L` | `west_african_francophone` |
+| `TZA` | Tanzania | `HOP` | `0.35` | `L` | `sw,en` | `M` | `MDP (2)` | `R/E/FW` | `M/L` | `east_south_african` |
+| `UGA` | Uganda | `HOP` | `0.38` | `L` | `en,sw` | `M` | `MDP (0)` | `R/E/FW` | `H/L` | `east_south_african` |
+| `ZAF` | South Africa | `MEP` | `0.08` | `M` | `en,loc` | `H` | `CPARM (2)` | `M/C/NF` | `M/M` | `southern_african` |
+| `ZMB` | Zambia | `MEP` | `0.12` | `L` | `en` | `M` | `CPRES (2)` | `R/E/FW` | `M/L` | `east_south_african` |
+| `ZWE` | Zimbabwe | `HOP` | `0.36` | `L` | `en,loc` | `M` | `MDP (2)` | `R/E/FW` | `H/L` | `southern_african` |
+
+*(Parity check: `4 + 47 + 13 + 19 + 22 + 40 + 41 = 186` unique ISO3 codes, 100% matching `fullearth.go`.)*
+
+---
+
+## 7. Compact Go Schema & Migration Plan
+
+### 7.1 `internal/storage/worlddata.go` & `internal/domain/modern/country_profile.go`
+
+```go
+// CountryCivicLegalProfile stores deterministic, empirical healthcare, language,
+// political, and legal metadata for one of the 186 sovereign nations.
+type CountryCivicLegalProfile struct {
+	ISO3 string `json:"iso3"`
+
+	// Healthcare (v0.11.0)
+	HealthRegime string  `json:"health_regime"`  // universal_tax_funded | universal_social_insurance | mixed_employer_public | high_out_of_pocket
+	HealthOOP    float64 `json:"health_oop"`     // [0.08..0.75] WHO GHED OOPS%CHE
+	PaidSickTier string  `json:"paid_sick_tier"` // comprehensive | moderate | minimal
+
+	// Languages & Culture (v0.14.0 / v0.19.2)
+	PrimaryLangs []string `json:"primary_langs"` // 1-2 IDs from 22 macro-language set
+	EnglishTier  string   `json:"english_tier"`  // high | moderate | low
+	CulturePool  string   `json:"culture_pool"`  // target v0.19.2 statsdb pool key
+
+	// Electoral & Civic Governance (v0.17.2)
+	CivicTrack        string `json:"civic_track"`         // competitive_parliamentary | competitive_presidential | managed_dominant_party | one_party_bureaucratic | monarchy_or_junta_appointive
+	SemiConstMonarchy bool   `json:"semi_const_monarchy,omitempty"`
+	ElectionCycleMos  int    `json:"election_cycle_mos"`  // 36 | 48 | 60 | 72
+	ExecTermLimit     int    `json:"exec_term_limit"`     // 0=none, 1=single, 2=two-term, -1=non-elected
+
+	// Legal & Family Norms (v0.12.1 / v0.13.1 / v0.14.0 / v0.17.0)
+	GenderLGRTier  string `json:"gender_lgr_tier"` // self_id | medical_gated | restricted
+	MaritalProp    string `json:"marital_prop"`    // community_marital_gain | equitable_distribution | separation_religious_plural
+	DivorceAccess  string `json:"divorce_access"`  // no_fault | fault_or_wait | civil_banned
+	SentencingTier string `json:"sentencing_tier"` // rehabilitative | standard | punitive
+	VisaCrimStrict string `json:"visa_crim_strict"` // strict | moderate | lenient
+}
+```
+
+### 7.2 Component Additions (`internal/domain/modern/components.go`)
+
+- **`CountryComponent` additions (`omitempty` for save compatibility):**
+  - `RegimeType string`, `CivicTrack string`, `ElectionCycleTicks kernel.Tick`, `EducationFundingMult float64` (default `1.00`, clamped `[0.75, 1.30]`), `HealthRegime string`, `HealthOOP float64`.
+- **`PersonComponent` additions (`v0.14.0`, `v0.17.2`):**
+  - `Languages map[string]float64` (`json:"languages,omitempty"` — key is macro-language ID or `"local_national:<ISO3>"`, value `0..100`).
+  - `CivicOffice *CivicOfficeState` (`json:"civic_office,omitempty"`):
+    ```go
+    type CivicOfficeState struct {
+        CountryID             kernel.EntityID `json:"country_id"`
+        Track                 string          `json:"track"` // electoral | bureaucratic | appointive
+        Rung                  int             `json:"rung"`  // 0=candidate, 1..4=held office
+        TitleKey              string          `json:"title_key"`
+        TermStartTick         kernel.Tick     `json:"term_start_tick"`
+        TermEndTick           kernel.Tick     `json:"term_end_tick"`
+        ExecTermsServed       int             `json:"exec_terms_served,omitempty"`
+        ApprovalRating        float64         `json:"approval_rating"` // 0..100
+        CampaignTargetRung    int             `json:"campaign_target_rung,omitempty"`
+        CampaignWarChestLocal kernel.Amount   `json:"campaign_war_chest_local,omitempty"`
+        LastPolicyTick        kernel.Tick     `json:"last_policy_tick,omitempty"`
+    }
+    ```
+- **`worlddata.sqlite` Schema v3 (`v0.19.0`):** Add the 11 scalar columns (`health_regime`, `health_oop`, `paid_sick_tier`, `primary_langs_csv`, `english_tier`, `civic_track`, `election_cycle_mos`, `exec_term_limit`, `gender_lgr_tier`, `marital_prop`, `divorce_access`, `sentencing_tier`, `visa_crim_strict`) directly to `countries` and validate `186/186` non-empty coverage in `packcheck`.
+
+---
+
+## 8. User Alignment Questions (3 Decisions Before Coding)
+
+1. **Managed / Autocratic Electoral Regimes (`MDP` — e.g., `RUS`, `EGY`, `KAZ`, `VEN`, `RWA`):** Should players in `managed_dominant_party` nations be allowed an optional high-risk **Opposition Challenger** path (with real audit/disqualification/arrest stakes via `v0.17.0`), or strictly restricted to the **Ruling-Bloc / Technocratic Appointment** ladder (matching `OPB`/`MJA`)?
+2. **Language Decay & UI Surface (`v0.14.0`):** Should non-native languages slowly decay (`-0.35/mo` down to a `B1` floor of `35` when unused) to incentivize living/working abroad, or stay permanently fixed once learned to avoid tedious maintenance?
+3. **Philippines Civil Divorce Ban (`PHL`, `v0.12.1`):** Should `PHL` enforce its real statutory absence of civil divorce (requiring a higher-cost, slower **Annulment** or **Legal Separation** action unless married to a foreign national), or standardize all 186 nations onto at least `fault_or_wait` divorce for mechanical uniformity?
+
+---
+
+## 9. Primary Sources
+
+- **WHO Global Health Expenditure Database (GHED) & World Bank `SH.XPD.OOPC.CH.ZS`:** https://apps.who.int/nha/database | https://data.worldbank.org/indicator/SH.XPD.OOPC.CH.ZS | https://ourworldindata.org/grapher/share-of-out-of-pocket-expenditure-on-healthcare
+- **ILO / WORLD Policy Analysis Center & OECD Paid Sick Leave Comparisons:** https://www.worldpolicycenter.org/ | https://www.oecd.org/
+- **EF English Proficiency Index (EF EPI 2024):** https://www.ef.com/wwen/epi/
+- **CIA World Factbook & Unicode CLDR / Ethnologue (Official Languages):** https://www.cia.gov/the-world-factbook/ | https://cldr.unicode.org/
+- **V-Dem Institute — Democracy Report 2025 (Regimes of the World `v2x_regime`):** https://v-dem.net/data/the-v-dem-dataset/ | https://ourworldindata.org/democracy
+- **Inter-Parliamentary Union (IPU Parline — Election Cycles & Term Limits):** https://data.ipu.org/
+- **ILGA World Trans Legal Mapping / ILGA-Europe Rainbow Map & Equaldex (2024–2026 LGR):** https://ilga.org/ | https://ilga-europe.org/ | https://www.equaldex.com/
+- **World Bank Women, Business and the Law (WBL — Marital Property & Marriage/Divorce):** https://wbl.worldbank.org/
+- **Institute for Crime & Justice Policy Research — World Prison Brief (ICPR):** https://www.prisonstudies.org/
+- **National Immigration Inadmissibility Statutes:** U.S. INA §212(a)(2), Canada IRPA s.36, Australia Migration Act 1958 s.501, UK Immigration Rules (Part Suitability), Japan Immigration Control and Refugee Recognition Act Art. 5, Schengen Borders Code / SIS II.

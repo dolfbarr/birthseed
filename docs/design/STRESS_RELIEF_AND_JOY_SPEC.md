@@ -263,7 +263,280 @@ import (
 	"math"
 	"slices"
 
-	"
-<truncated 27765 bytes>
+	"cmp"
+	"math"
+	"slices"
 
-NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+	"worldline/internal/kernel"
+)
+
+const (
+	MaxMonthlyRepeatableRelief  = 10.0
+	MaxMonthlyTotalRelief       = 22.0
+	MaxStackedAfterglow         = -16.0 // negative offset cap on core:stat:stress
+	MaxItemStressModifier       = -5.0  // negative offset cap across durable items
+	MaxMonthlyPassiveMainEffect = 1.00
+	MinStressorBufferMult       = 0.65  // max 35% attenuation of incoming stressors
+)
+
+// ReliefEventShock describes a discrete positive life event or recovery action shock.
+// All delta magnitudes are negative (stress reduction) or zero.
+type ReliefEventShock struct {
+	ID              string         `json:"id"`
+	Channel         string         `json:"channel"`          // "" = one-shot milestone (no DR), else e.g. "vacation", "social_bond"
+	ImmediateDelta  float64        `json:"immediate_delta"`  // permanent BaseStats["core:stat:stress"] shift (<= 0)
+	AfterglowPeak   float64        `json:"afterglow_peak"`   // initial decaying Modifier offset (<= 0)
+	HalfLifeMonths  float64        `json:"half_life_months"` // exponential decay half-life in ticks
+	MaxMonths       int            `json:"max_months"`       // hard cutoff tick horizon
+	DRAlpha         float64        `json:"dr_alpha"`         // default 0.45 for repeatable channels
+	DRGamma         float64        `json:"dr_gamma"`         // default 1.25
+	DRFloor         float64        `json:"dr_floor"`         // default 0.15 (0.10 maladaptive)
+	Source          kernel.TextRef `json:"source"`
+}
+
+// ActiveAfterglow stores one decaying hedonic adaptation / vacation fade-out entry on PersonComponent.
+// Maintained strictly sorted by ID for bit-exact JSON snapshots and determinism.
+type ActiveAfterglow struct {
+	ID             string         `json:"id"`
+	CurrentOffset  float64        `json:"current_offset"` // strictly <= 0
+	HalfLifeMonths float64        `json:"half_life_months"`
+	ExpiresAt      kernel.Tick    `json:"expires_at"`
+	Source         kernel.TextRef `json:"source"`
+}
+
+// ReliefChannelUsage tracks habituation load for one repeatable channel (sorted slice on PersonComponent).
+type ReliefChannelUsage struct {
+	Channel string  `json:"channel"`
+	Load    float64 `json:"load"` // decays monthly by 0.80; +1.0 per activation
+}
+
+// PassiveStressBuffer summarizes ongoing monthly protective factors evaluated by household.System.
+type PassiveStressBuffer struct {
+	PartnerAtten  float64 // up to 0.10 (Spouse/Exclusive Strength>=60 && Strain<40)
+	SocialAtten   float64 // up to 0.08 (Close friends/family, capped)
+	HobbyAtten    float64 // up to 0.11 (max 1 exercise 0.06 + 1 creative 0.05)
+	PetAtten      float64 // up to 0.05 (max 1 pet)
+	HousingAtten  float64 // up to 0.04 (Owned Primary condition>=70%)
+	TherapyAtten  float64 // up to 0.10 (6m post-CBT residual buffer)
+	TraitAtten    float64 // net from disciplined/athletic/resilient/community_pillar/coping
+	MainEffectSum float64 // raw monthly passive relief before MaxMonthlyPassiveMainEffect cap
+}
+
+// BufferMult returns the bounded incoming stressor multiplier in [MinStressorBufferMult, 1.00].
+func (b PassiveStressBuffer) BufferMult() float64 {
+	total := b.PartnerAtten + b.SocialAtten + b.HobbyAtten + b.PetAtten + b.HousingAtten + b.TherapyAtten + b.TraitAtten
+	return clampApt(1.0-total, MinStressorBufferMult, 1.0)
+}
+
+// CappedMainEffect returns passive monthly relief bounded by MaxMonthlyPassiveMainEffect.
+func (b PassiveStressBuffer) CappedMainEffect() float64 {
+	return clampApt(b.MainEffectSum, 0.0, MaxMonthlyPassiveMainEffect)
+}
+
+// DiminishingReturnsFactor computes hedonic habituation scaling for repeatable channel load u >= 0.
+func DiminishingReturnsFactor(load, alpha, gamma, floor float64) float64 {
+	if load <= 0 || alpha <= 0 {
+		return 1.0
+	}
+	if gamma <= 0 {
+		gamma = 1.25
+	}
+	if floor <= 0 {
+		floor = 0.15
+	}
+	f := 1.0 / (1.0 + alpha*math.Pow(load, gamma))
+	return clampApt(f, floor, 1.0)
+}
+
+// EffectiveReliefResult is the pure read-only output consumed identically by Plan() and Execute().
+type EffectiveReliefResult struct {
+	AppliedImmediate float64 // <= 0, post-DR and post-monthly-cap
+	AppliedAfterglow float64 // <= 0, post-DR
+	DRFactor         float64 // [floor, 1.0] for transparent Action Preview provenance
+}
+
+// ComputeEffectiveRelief computes exact deterministic immediate and afterglow relief without mutating state.
+func ComputeEffectiveRelief(
+	shock ReliefEventShock,
+	channelLoad float64,
+	monthlyRepeatableUsed float64,
+	monthlyTotalUsed float64,
+) EffectiveReliefResult {
+	dr := 1.0
+	isRepeatable := shock.Channel != ""
+	if isRepeatable {
+		alpha := shock.DRAlpha
+		if alpha <= 0 {
+			alpha = 0.45
+		}
+		dr = DiminishingReturnsFactor(channelLoad, alpha, shock.DRGamma, shock.DRFloor)
+	}
+	rawImm := math.Abs(shock.ImmediateDelta) * dr
+	remGlobal := math.Max(0, MaxMonthlyTotalRelief-monthlyTotalUsed)
+	if isRepeatable {
+		remRep := math.Max(0, MaxMonthlyRepeatableRelief-monthlyRepeatableUsed)
+		if remRep < remGlobal {
+			remGlobal = remRep
+		}
+	}
+	appliedImm := math.Min(rawImm, remGlobal)
+	appliedGlow := -math.Abs(shock.AfterglowPeak) * dr
+	return EffectiveReliefResult{
+		AppliedImmediate: -appliedImm,
+		AppliedAfterglow: appliedGlow,
+		DRFactor:         dr,
+	}
+}
+
+// DecayAfterglows advances all active afterglows by 1 tick, prunes expired/negligible entries,
+// and returns the remaining sorted slice plus the capped total ModifierStack offset in [MaxStackedAfterglow, 0].
+func DecayAfterglows(glows []ActiveAfterglow, now kernel.Tick) ([]ActiveAfterglow, float64) {
+	kept := make([]ActiveAfterglow, 0, len(glows))
+	sum := 0.0
+	for _, g := range glows {
+		if g.ExpiresAt > 0 && now >= g.ExpiresAt {
+			continue
+		}
+		hl := g.HalfLifeMonths
+		if hl <= 0 {
+			hl = 2.0
+		}
+		nextVal := g.CurrentOffset * math.Pow(0.5, 1.0/hl)
+		if nextVal > -0.25 { // prune negligible tail (< 0.25 stress pts)
+			continue
+		}
+		g.CurrentOffset = nextVal
+		kept = append(kept, g)
+		sum += nextVal
+	}
+	slices.SortFunc(kept, func(a, b ActiveAfterglow) int { return cmp.Compare(a.ID, b.ID) })
+	return kept, math.Max(MaxStackedAfterglow, sum)
+}
+```
+
+### 5.1 `PersonComponent` & `EventBus` Integration Summary
+
+- **New Fields on `modern.PersonComponent` (`internal/domain/modern/components.go`):**
+  - `CommandCooldowns map[string]kernel.Tick` *(or sorted `[]CommandCooldownEntry` for canonical JSON)*
+  - `ActiveAfterglows []ActiveAfterglow`
+  - `ReliefUsage []ReliefChannelUsage`
+  - `MonthlyRepeatableReliefUsed float64` / `MonthlyTotalReliefUsed float64` *(zeroed at start of each `household.System.Tick`)*
+  - `UnemployedMonths int` *(incremented monthly when adult without job/enrollment; reset on hire)*
+  - `CopingTraits []string` *(max 2 active coping traits from 3-tier breaks / therapy)*
+  - `TherapyBufferUntilTick kernel.Tick`
+- **New `EventBus` Payloads (`internal/domain/modern/events.go`):**
+  - `EventContractPaidOff` (emitted by `accounting.System` when `student_loan:*` or `mortgage` reaches `ExpiresAt` with `MissedStreak == 0` and `ArrearsAmount == 0`, replacing silent deactivation in `kernel.ContractStore.Expire`)
+  - `EventReliefShock` (generic cross-system relief event consumed by `household.System` so `career`, `business`, `social`, `accounting`, `health`, and `hobbies` systems never import `household`)
+- **ModifierStack Projection (`internal/sim/queries.go:778` & `internal/systems/household/system.go:381`):**
+  - `household.System` publishes two capped aggregate modifiers on `core:stat:stress`: `afterglow:<actorID>` (clamped `[MaxStackedAfterglow, 0]`) and `item_stress_cap:<actorID>` (replaces raw unbounded item modifiers or clamps item sum to `[MaxItemStressModifier, 0]`).
+  - `QueryHUD`, `household.System` burnout/wear checks, and `events.System` storylet thresholds all evaluate `EffectiveStress = ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:stress", actor.BaseStats["core:stat:stress"], 0, 100, true)`.
+
+---
+
+## 6. Exact Phased Release Mapping (`v0.8.2` – `v0.19.1`)
+
+| Release | Scope Delivered from This Specification | Target Packages / Files |
+| :--- | :--- | :--- |
+| **`v0.8.2`** *(In Progress)* | `CmdResignJob` voluntary exit relief (`-4` if `Stress >= 40 && Tenure >= 6m`) with `6m` resign-relief cooldown. | `internal/sim/commands_career_v08.go` |
+| **`v0.9.0`** | Academic paper (`-3`) & TechWaves patent (`-6` + `8m` afterglow) relief shocks; expanded 6 safety-critical license pass shocks (`ATPL`, `Architect`, `Clinical Psych`, `Vet`, `Allied Health`, `Teaching`). | `internal/sim/commands_modern.go`, `internal/domain/modern/stress_relief.go` |
+| **`v0.10.1`** | Rebalance crisis storylets (`burnout_warning`, `stress_overwork_crisis`: cap instant relief to `-8` + afterglow); fix `applyAmbientChoice` trait-stress parity; add negative/balanced youth storylet outcomes. | `packs/modern-2026/storylets.yaml`, `internal/systems/events/system.go` |
+| **`v0.10.2`** *(Core Foundation — Balance Pass #1)* | **Ship full `stress_relief.go` engine:** `ReliefEventShock`, `ActiveAfterglow`, `PassiveStressBuffer`, `DiminishingReturnsFactor`, `ComputeAmbientStress`, OU homeostasis, `EffectiveStressRecoverMult`; **close all 7 exploits (E1–E7)** (`CommandCooldowns`, `deepen_bond` cap, `run_campaign` 6m CD, `opportunity:pass` fix, unpaid `Luxury` auto-downgrade, `FocusRecover` `-1.2/mo` performance cost, non-credential duplicate item block + `-5.0` item stress cap wired into `EvalValue`); **wire all 12 missing positive milestones** (marriage, birth dual-valence, graduation, honors, license pass, re-employment duration scaling, promotion/raise/RSU, debt payoff via `EventContractPaidOff`, business profitability & exit, retirement, trial acquittal); **3-tier Stress Break (`55/78/95`) Healthy vs. Maladaptive Coping Traits** + earned trait stress hooks (`disciplined`, `athletic`, `resilient`, `anxious`). | `internal/domain/modern/{stress_relief,aptitude,components,events}.go`, `internal/systems/{household,career,social,business,accounting}/system.go`, `internal/sim/{commands_modern,commands_social,commands_career_v08,commands_education,commands_business,commands_legal,lifereview,queries}.go` |
+| **`v0.11.0`** | `CmdTakeVacation` (domestic `2m` fade / international `4m` fade), `CmdStartTherapy` (CBT/MBSR 3m course + `6m` residual buffer + coping swap), `CmdStartSabbatical` (`6–12m` unpaid, rung-preserving), `CmdAdoptPet` (companionship buffer + vet cost + age 10–16 mourning). | `internal/systems/health`, `internal/sim/commands_health.go`, `packs/modern-2026/` |
+| **`v0.11.1`** | Wire maladaptive `coping_substance_use` directly into smoking/alcohol/substance tolerance-capped relief and exponential relapse mechanics. | `internal/systems/{health,events}` |
+| **`v0.11.2`** | Active Sport/Fitness (`-0.35/mo`, `-6%` buffer) & Creative/Flow (`-0.25/mo`, `-5%` buffer, elder boost) hobbies + hobby milestone bursts; **Balance Checkpoint #2** soak verification. | `internal/systems/hobbies`, `tools/balance` |
+| **`v0.12.0` – `v0.12.1`** | Courtship milestones (`rel_fall_in_love`, `rel_cohabit`, `rel_anniversary`, `rel_friend_reunion`); `Strain`-gated `SupportivePartner` buffer (`Strain < 40`); Couples Counseling (`-24` `Strain`, `g=1.12`). | `internal/systems/social`, `internal/sim/commands_social.go` |
+| **`v0.13.0` – `v0.13.1`** | Priority Social Circles replacing manual `deepen_bond` spam; `community_pillar` earned trait; Adoption (`rel_child_birth_adopt`) & parental-leave infant-stress mitigation. | `internal/systems/{social,household}` |
+| **`v0.14.1`** | Wire `cultural_exchange` abroad stay relief + cross-border travel detachment bonus. | `internal/systems/migration`, `internal/sim/commands_migration.go` |
+| **`v0.15.0` – `v0.15.1`** | Housing quality/ownership buffer (`Pevalin et al. 2017`) + condition `< 40%` stress penalty + home-upgrade afterglow (`-5.0`, `6m`); expanded shop items sharing the `-5.0` item stress cap. | `internal/systems/housing`, `packs/modern-2026/items.yaml` |
+| **`v0.16.2`** | State pension / retirement wrapper adequacy feeding `fin_retirement_fire` (`S_amb = 18` secure vs `30` underfunded). | `internal/systems/{career,accounting}`, `internal/sim/lifereview.go` |
+| **`v0.17.2`** | Electoral / civic victory relief shock (`-7.0` + `6m` afterglow) balanced against civic office `BW` & media scrutiny. | `internal/systems/politics`, `internal/sim/commands_politics.go` |
+| **`v0.19.1`** | Final `N = 10,000` Monte Carlo empirical lock verifying full-lifespan `p10/p50/p90` Stress & Burnout envelopes across all 7 archetypes. | `tools/balance` |
+
+---
+
+## 7. Pre-Mortem Failure-Mode Stress Test
+
+| Failure Mode | Trigger Scenario | Quantitative Risk | Mitigation Embedded in Spec |
+| :--- | :--- | :--- | :--- |
+| **F1: Buffer Saturation Collapse (`Stress -> 0`)** | Late-game wealthy player stacks spouse + friends + pet + home + exercise + creative hobby + luxury + items + vacations. | Without caps, combined passive drains reach `-2.5/mo` and buffers `-60%`, collapsing Stress to `0`. | Hard `MinStressorBufferMult = 0.65`, hard `MaxMonthlyPassiveMainEffect = 1.00`, `MaxItemStressModifier = -5.0`, upward OU pull toward `S_amb` (`24 + 3*Rung`), and vacation DR (`alpha=0.45`). Verified steady-state `>= 26.3`. |
+| **F2: Dual-Valence Childbirth Inversion** | Infant care stress (`+1.4/mo` + `+10 BW`) overwhelms a low-income single parent immediately at Tick 0 of birth. | Player hits Tier-2 break within 2 months of having a child, feeling punitive rather than joyful. | `-8.0` immediate + `-10.0` `12m` afterglow cushions Year 1 while infant care ramps up; parental leave (`v0.13.1`) halves infant stress; `3rd+` child scales down joy burst (`0.5x`) matching [Myrskylä & Margolis (2014)](https://doi.org/10.1007/s13524-014-0321-x). |
+| **F3: Resign -> Rehire Relief Farming** | Player repeatedly resigns (`-4`) and takes entry-level job (`-4..-13`) to farm stress relief. | Would turn employment churn into a free recovery loop. | `CmdResignJob` relief requires `TenureMonths >= 6` + `6m` cooldown; `career_land_job_unemp` requires `UnemployedMonths >= 1` + `6m` cooldown (`job_switch` gives `-2` max). |
+| **F4: Plan vs. Execute Preview Desync** | Action Preview shows `-6 Stress` on a vacation, but DR or monthly cap reduces actual execution to `-2.1`. | Breaks `AGENTS.md` two-phase contract (`Plan.GuaranteedDeltas == Execute`). | `ComputeEffectiveRelief()` is pure and read-only; called identically in `Plan()` and `Execute()`, displaying `DRFactor` directly in preview (e.g., `-3 Stress (69% habituated)`). |
+| **F5: Afterglow Decay Surprise Break** | Player sits at `Base = 62, Afterglow = -10 (Eff = 52)`, vacation fades over 2 months, `Eff` crosses `55` triggering Tier-1 Stress Break. | Feels unfair if invisible to player. | Every `ActiveAfterglow` publishes an expiring `kernel.BreakdownItem` in `[i]` Inspect Drawer showing exact remaining offset & expiry tick (`Vacation Afterglow: -6, 2m left`). |
+
+---
+
+## 8. Verification & Test Contract
+
+Every release implementing components of this specification MUST ship with deterministic tests meeting `AGENTS.md` coverage gates (`>= 90%` kernel, `>= 85%` systems/sim):
+
+1. **Exploit Regression Tests (`internal/sim/stress_relief_exploit_test.go`):**
+   - `TestDeepenBondSameTickSpamBlocked`: Verify 2nd `deepen_bond` on same target fails `Plan()` (`cooldown`); verify 2nd `deepen_bond` on a *different* target in same tick yields `0` additional stress relief once `social_relief` hits `-4.0/mo`.
+   - `TestRunCampaignPassLoopNetPositiveStress`: Verify `CmdRunCampaign(job_hunt)` + passing all 3 cards nets `+5.0` Stress (never negative) and rejects a 2nd campaign within `6` ticks.
+   - `TestUnpaidLuxuryAutoDowngradeAndZeroRelief`: Verify `$0`-cash actor on `Luxury` receives `0` lifestyle stress/health bonus and auto-downgrades after consecutive shortfalls.
+   - `TestNonCredentialDuplicateItemBlockedAndCapped`: Verify purchasing a 2nd `solar_backup` or `commuter_car` fails `Plan()`, and owning both caps item stress reduction at `MaxItemStressModifier` (`-5.0`) in both `QueryHUD` and `household.System`.
+   - `TestResignRehireFarmingBlocked`: Verify resigning with `TenureMonths < 6` grants `0` stress relief and rapid resign/rehire cannot yield net stress reduction.
+2. **Domain Unit & Determinism Tests (`internal/domain/modern/stress_relief_test.go`, `internal/systems/household/stress_relief_test.go`):**
+   - `TestDiminishingReturnsMonotonicAndFloored`: Assert `f_DR(0) == 1.0`, monotonic decrease for `load = 1..10`, hard floor `0.15`.
+   - `TestAfterglowExponentialFadeOutAndCap`: Verify vacation `-10` afterglow decays cleanly to `0` by Month 4, prunes `< 0.25`, and stacking 5 simultaneous afterglows clamps at `MaxStackedAfterglow` (`-16.0`).
+   - `TestBufferMultHardFloor`: Verify stacking maximum partner, social, hobby, pet, housing, therapy, and trait buffers never drops `BufferMult` below `0.65`.
+   - `TestPlanExecuteParityWithDRAndCaps`: Verify `Plan.GuaranteedDeltas` matches exact post-`Execute` `EffectiveStress` across fresh, habituated, and cap-saturated states.
+   - `TestContractPayoffEmitsDebtFreeRelief`: Verify completing final mortgage/student loan payment emits `EventContractPaidOff` and applies debt-free relief (whereas bankruptcy discharge does NOT).
+   - `TestDeterminism -count=5`: Bit-exact state hash parity across 600-tick runs with sorted `ActiveAfterglows` and `ReliefUsage`.
+3. **Closed-Loop Monte Carlo Balance Gate (`tools/balance -mc -seeds 200 -strict` in `v0.10.2`, `N = 10,000` in `v0.19.1`):**
+   - Balanced Archetype `Stress p10/p50/p90` within `±4` pts of locked `BALANCE_METHODOLOGY_RESEARCH.md` envelopes at Ages `18` (`15/28/48`), `30` (`22/40/62`), `45` (`28/48/72`), `65` (`18/34/56`).
+   - Max-buffered employed adult `p10 Stress >= 20` (zero `0`-stress triviality).
+   - Grinder burnout rate `55–75%`, Balanced `12–25%`, Founder `40–60%`, Exploit Bot `> 20%`.
+   - Burnout recovery soak test: `>= 95%` of `Stress = 95` actors switching to `FocusRecover + Vacation/Therapy` clear `ChronicBurnout` within `<= 9` months without dying.
+
+---
+
+## Sources
+
+### Empirical Literature & Public Health Guidelines
+- Beetz, A., Uvnäs-Moberg, K., Julius, H., & Kotrschal, K. (2012). *Psychosocial and psychophysiological effects of human-animal interactions: The possible role of oxytocin.* **Frontiers in Psychology**, 3, 234. https://doi.org/10.3389/fpsyg.2012.00234
+- Brickman, P., Coates, D., & Janoff-Bulman, R. (1978). *Lottery winners and accident victims: Is happiness relative?* **Journal of Personality and Social Psychology**, 36(8), 917–927. https://doi.org/10.1037/0022-3514.36.8.917
+- Bull, F. C., Al-Ansari, S. S., Biddle, S., et al. (2020). *World Health Organization 2020 guidelines on physical activity and sedentary behaviour.* **British Journal of Sports Medicine**, 54(24), 1451–1462. https://doi.org/10.1136/bjsports-2020-102955 | WHO Publication: https://www.who.int/publications/i/item/9789240015128
+- Carver, C. S., Scheier, M. F., & Weintraub, J. K. (1989). *Assessing coping strategies: A theoretically based approach.* **Journal of Personality and Social Psychology**, 56(2), 267–283. https://doi.org/10.1037/0022-3514.56.2.267
+- Clark, A. E., Diener, E., Georgellis, Y., & Lucas, R. E. (2008). *Lags and leads in life satisfaction: A test of the baseline hypothesis.* **The Economic Journal**, 118(529), F222–F243. https://doi.org/10.1111/j.1468-0297.2008.02150.x
+- Cohen, S., & Wills, T. A. (1985). *Stress, social support, and the buffering hypothesis.* **Psychological Bulletin**, 98(2), 310–357. https://doi.org/10.1037/0033-2909.98.2.310
+- Davidson, O. B., Eden, D., Westman, M., Cohen-Charash, Y., Hammer, L. B., Kluger, A. N., Krausz, M., Maslach, C., O'Driscoll, M., Perrewé, P. L., Quick, J. C., Rosenblatt, Z., & Spector, P. E. (2010). *Sabbatical leave: Who gains and how much?* **Journal of Applied Psychology**, 95(5), 953–964. https://doi.org/10.1037/a0020068
+- de Bloom, J., Kompier, M., Geurts, S., de Weerth, C., Taris, T., & Sonnentag, S. (2009). *Do we recover from vacation? Meta-analysis of vacation effects on health and well-being.* **Journal of Occupational Health**, 51(1), 13–25. https://doi.org/10.1539/joh.K8004
+- Di Tella, R., Haisken-De New, J., & MacCulloch, R. (2010). *Happiness adaptation to income and to status in an individual panel.* **Journal of Economic Behavior & Organization**, 76(3), 834–852. https://doi.org/10.1016/j.jebo.2010.01.003
+- Grant, R. S., Buchanan, B. E., & Shockley, K. M. (2025). *I need a vacation: A meta-analysis of vacation and employee well-being.* **Journal of Applied Psychology**, 110(7), 887–905. https://doi.org/10.1037/apl0001262
+- Hofmann, S. G., Asnaani, A., Vonk, I. J. J., Sawyer, A. T., & Fang, A. (2012). *The efficacy of cognitive behavioral therapy: A review of meta-analyses.* **Cognitive Therapy and Research**, 36(5), 427–440. https://doi.org/10.1007/s10608-012-9476-1
+- Holt-Lunstad, J., Smith, T. B., & Layton, J. B. (2010). *Social relationships and mortality risk: A meta-analytic review.* **PLoS Medicine**, 7(7), e1000316. https://doi.org/10.1371/journal.pmed.1000316
+- Khoury, B., Sharma, M., Rush, S. E., & Fournier, C. (2015). *Mindfulness-based stress reduction for healthy individuals: A meta-analysis.* **Journal of Psychosomatic Research**, 78(6), 519–528. https://doi.org/10.1016/j.jpsychores.2015.03.009
+- Luhmann, M., Hofmann, W., Eid, M., & Lucas, R. E. (2012). *Subjective well-being and adaptation to life events: A meta-analysis.* **Journal of Personality and Social Psychology**, 102(3), 592–615. https://doi.org/10.1037/a0025948
+- Mak, H. W., Noguchi, T., Bone, J. K., Wels, J., Gao, K., Kondo, T., Saito, T., & Fancourt, D. (2023). *Hobby engagement and mental wellbeing among people aged 65 years and older in 16 countries.* **Nature Medicine**, 29(9), 2233–2240. https://doi.org/10.1038/s41591-023-02506-1
+- Myrskylä, M., & Margolis, R. (2014). *Happiness: Before and after the kids.* **Demography**, 51(5), 1843–1866. https://doi.org/10.1007/s13524-014-0321-x
+- Ong, Q., Theseira, W., & Ng, I. Y. H. (2019). *Reducing debt improves psychological functioning and changes decision-making in the poor.* **Proceedings of the National Academy of Sciences (PNAS)**, 116(15), 7244–7249. https://doi.org/10.1073/pnas.1821297116
+- Paul, K. I., & Moser, K. (2009). *Unemployment impairs mental health: Meta-analyses.* **Journal of Vocational Behavior**, 74(3), 264–282. https://doi.org/10.1016/j.jvb.2009.01.001
+- Pevalin, D. J., Reeves, A., Baker, E., & Bentley, R. (2017). *The impact of persistent poor housing conditions on mental health: A longitudinal population-based study.* **Preventive Medicine**, 105, 304–310. https://doi.org/10.1016/j.ypmed.2017.09.020
+- Pressman, S. D., Matthews, K. A., Cohen, S., Martire, L. M., Scheier, M., Baum, A., & Schulz, R. (2009). *Association of enjoyable leisure activities with psychological and physical well-being.* **Psychosomatic Medicine**, 71(7), 725–732. https://doi.org/10.1097/PSY.0b013e3181ad7978
+- Richardson, K. M., & Rothstein, H. R. (2008). *Effects of occupational stress management intervention programs: A meta-analysis.* **Journal of Occupational Health Psychology**, 13(1), 69–93. https://doi.org/10.1037/1076-8998.13.1.69
+- Roddy, M. K., Walsh, L. M., Rothman, K., Hatch, S. G., & Doss, B. D. (2020). *Meta-analysis of couple therapy: Effects across outcomes, designs, timeframes, and other moderators.* **Journal of Consulting and Clinical Psychology**, 88(7), 583–596. https://doi.org/10.1037/ccp0000514
+- Scoresby, K. J., Strand, E. B., Ng, Z., Brown, K. C., Stilz, C. R., Strobel, K., Barroso, C. S., & Souza, M. (2021). *Pet ownership and quality of life: A systematic review of the literature.* **Veterinary Sciences**, 8(12), 332. https://doi.org/10.3390/vetsci8120332
+- Sheldon, K. M., & Lyubomirsky, S. (2012). *The challenge of staying happier: Testing the Hedonic Adaptation Prevention model.* **Personality and Social Psychology Bulletin**, 38(5), 670–680. https://doi.org/10.1177/0146167212436400
+- Singh, B., Olds, T., Curtis, R., Dumuid, D., Virgara, R., Watson, A., Szeto, K., O'Connor, E., Ferguson, T., Eglitis, E., Miatke, A., Simpson, C. E. M., & Maher, C. (2023). *Effectiveness of physical activity interventions for improving depression, anxiety and distress: an overview of systematic reviews.* **British Journal of Sports Medicine**, 57(18), 1203–1209. https://doi.org/10.1136/bjsports-2022-106195
+- Sonnentag, S., & Fritz, C. (2007). *The Recovery Experience Questionnaire: Development and validation of a measure for assessing recuperation and unwinding from work.* **Journal of Occupational Health Psychology**, 12(3), 204–221. https://doi.org/10.1037/1076-8998.12.3.204
+
+### Audited Worldline Codebase & Design References
+- [`internal/systems/household/system.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/systems/household/system.go) (`L144-243`, `L347-349`, `L379-525`, `L594-610`, `L820-879`, `L948-969`)
+- [`internal/systems/social/system.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/systems/social/system.go) (`L83-120`, `L122-244`)
+- [`internal/systems/career/system.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/systems/career/system.go) (`L330-358`, `L415-458`) & [`internal/systems/career/job_search.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/systems/career/job_search.go) (`L205-259`)
+- [`internal/systems/events/system.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/systems/events/system.go) (`L170-271`, `L318-340`)
+- [`internal/systems/business/system.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/systems/business/system.go) (`L279-301`)
+- [`internal/systems/accounting/system.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/systems/accounting/system.go) (`L50-65`) & [`internal/kernel/contracts.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/kernel/contracts.go) (`L118-131`)
+- [`internal/domain/modern/aptitude.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/domain/modern/aptitude.go) (`L151-175`, `L328-357`, `L389-505`)
+- [`internal/sim/commands_modern.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_modern.go) (`L88-98`, `L772-850`, `L1577-1588`, `L1639-1649`, `L1714`, `L1849-1936`)
+- [`internal/sim/commands_social.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_social.go) (`L55-160`, `L230-294`, `L375`, `L433-523`)
+- [`internal/sim/commands_career_v08.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_career_v08.go) (`L111-124`, `L260-304`, `L488-599`)
+- [`internal/sim/commands_education.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_education.go) (`L670-895`)
+- [`internal/sim/commands_business.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_business.go) (`L206`, `L537-574`)
+- [`internal/sim/commands_legal.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_legal.go) (`L367-394`)
+- [`internal/sim/lifereview.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/lifereview.go) (`L71-107`)
+- [`internal/sim/queries.go`](file:///home/dolf/Projects/dolfbarr/worldline/internal/sim/queries.go) (`L777-780`)
+- [`packs/modern-2026/items.yaml`](file:///home/dolf/Projects/dolfbarr/worldline/packs/modern-2026/items.yaml) (`L29-52`, `L168-179`)
+- [`packs/modern-2026/storylets.yaml`](file:///home/dolf/Projects/dolfbarr/worldline/packs/modern-2026/storylets.yaml) (`L1-669`)
+- [`docs/design/BALANCE_METHODOLOGY_RESEARCH.md`](file:///home/dolf/Projects/dolfbarr/worldline/docs/design/BALANCE_METHODOLOGY_RESEARCH.md) & [`docs/architecture/ROADMAP.md`](file:///home/dolf/Projects/dolfbarr/worldline/docs/architecture/ROADMAP.md)

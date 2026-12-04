@@ -424,7 +424,360 @@ Exact deterministic decision order for any term missing from Tier 1:
 
 1. **Indeclinability Guard (Zero Transformation)**:
    - Empty string, contains digits only, or all-uppercase acronym (`len >= 2`, e.g., `США`, `MBA`, `PhD`).
-   - Ends in `-о`, `-е`, `-э`, `-и`, `-у`, `-ю`, `-ё` (except native Russian neuter nouns/surnames not in foreign proper-noun clas
-<truncated 35521 bytes>
+   - Ends in `-о`, `-е`, `-э`, `-и`, `-у`, `-ю`, `-ё` (except native Russian neuter nouns/surnames not in foreign proper-noun classes).
+   - `ClassPersonLast`: ends in `-ко` (`Шевченко`), `-их`/`-ых` (`Черных`), `-аго`/`-яго`/`-ово` (`Живаго`), OR `Gender == GenderFem` and does NOT end in `-а`/`-я` (protects `Клэр Брукс`, `Ханна Вебер`, `Астрид Линдквист`, `Милица Петрович`, `Элиф Йылмаз`, `Клара Новак`, `Прия Патель`, `Лин Ван`).
+   - `ClassPersonFirst` with `Gender == GenderFem`: ends in a consonant (hard or soft non-native: `Клэр`, `Грейс`, `Элиф`, `Зейнеп`, `Селин`, `Астрид`, `Ингрид`, `Манон`, `Беатрис`, `Нур`, `Ясмин`, `Линь`, `Мэй`, `Юйсинь`, `Чжиын`, `Соён`) -> indeclinable! (Exception: native Russian 3rd-declension feminine names `Любовь` -> `Любови`/`Любовью`, `Нинель` -> `Нинели`, stored in Tier 1.)
+   - `ClassPersonLast` ending in stressed foreign `-а` preceded by a vowel (`Менса`, `Кайя` -> wait: `Кая` declines if unstressed, `Феррейра`/`Силва`/`Алмейда`/`Коста`/`Мендоса`/`Эррера`/`Шарма`/`Гупта`/`Мехта` decline as 1st declension for both sexes in Russian literary norm, whereas French `-а` like `Дюма`/`Золя` are invariant — handled via `Culture == "french"` guard on vowel-final surnames).
+2. **Compound / Multi-Token Dispatch**:
+   - `ClassPersonFull`: Split on whitespace into tokens:
+     - 2 tokens -> `First (ClassPersonFirst)` + `Last (ClassPersonLast)`
+     - 3 tokens -> if `Culture == "east_slavic"` or token 2 ends in `-ич`/`-вна`/`-чна`: `First` + `Patronymic` + `Last`; else if `Culture == "southeast_asian"` (`Wei Lin Tan` -> `Вэй Лин Тан`, `Mei Ling Lim`): keep multi-word given name together (`First` + `Last`).
+   - Hyphenated proper names (`A-B`):
+     - If `A` is in invariant prefix set (`Нью`, `Сан`, `Сент`, `Сен`, `Ла`, `Лос`, `Лас`, `Ле`, `Эль`, `Аль`, `Абу`, `Дар`, `Порт`, `Кейп`, `Улан`, `Куала`, `Белу`, `Нови`, `Кота`, `Рас`, `Шарм`, `Вице`, `Экс`): keep `A-` invariant, inflect `B`.
+     - Otherwise (Russian hyphenated titles/surnames like `Инженер-программист`, `Салтыков-Щедрин`): inflect both `A` and `B`.
+3. **Possessive / Pronominal Slavic Surnames (`ClassPersonLast`)**:
+   - Masculine `-ов`/`-ев`/`-ёв`/`-ин`/`-ын` (stem length >= 2):
+     - `Gen`: `+а` (`Соколова`, `Васильева`) · `Dat`: `+у` (`Соколову`) · `Acc`: `+а` (`Соколова`) · `Ins`: `+ым` (`Соколовым`, `Васильевым`, `Фёдоровым`) · `Pre`: `+е` (`Соколове`).
+     - *(Crucial distinction: `ClassCity` ending in `-ин` like `Берлин`, `Остин`, `Таллин`, `Дублин`, `Пекин` does NOT enter this branch — it enters Masculine 2nd Declension with Ins `-ом`: `Берлином`, `Остином`!)*
+   - Feminine `-ова`/`-ева`/`-ёва`/`-ина`/`-ына`:
+     - `Gen/Dat/Ins/Pre`: replace `-а` with `-ой` (`Соколовой`, `Васильевой`) · `Acc`: replace `-а` with `-у` (`Соколову`).
+   - Adjectival surnames (`-ский`/`-цкий`/`-ой`/`-ый`/`-ий` masc; `-ская`/`-цкая`/`-ая` fem):
+     - Masc (`Ковальский`): `Gen/Acc` `-ого`, `Dat` `-ому`, `Ins` `-им` (after velar/sibilant/soft) or `-ым`, `Pre` `-ом`.
+     - Fem (`Ковальская`): `Gen/Dat/Ins/Pre` `-ой`, `Acc` `-ую`.
+4. **Patronymics (`ClassPersonPatronymic`)**:
+   - Masculine `-ич` (`Иванович`, `Сергеевич`, `Ильич`): `Gen/Acc` `+а`, `Dat` `+у`, `Ins` `+ем` (5-letter sibilant rule!), `Pre` `+е`.
+   - Feminine `-вна`/`-чна` (`Ивановна`, `Ильинична`): 1st declension (`-ы`, `-е`, `-у`, `-ой`, `-е`).
+5. **1st Declension (`-а` / `-я` — feminine nouns/cities/countries, 1st-decl male names like `Никола`, `Лука`, `Эмека`, `Арда`)**:
+   - `-ия` (`Германия`, `Япония`, `Мария`, `София`, `Оливия`): `Gen` `-ии`, `Dat` `-ии`, `Acc` `-ию`, `Ins` `-ией`, `Pre` `-ии`.
+   - `-ья` (`Дарья`, `Ананья`, `Наталья`, `Дерья`): `Gen` `-ьи`, `Dat` `-ье`, `Acc` `-ью`, `Ins` `-ьей`, `Pre` `-ье`.
+   - `-ея` / `-оя` / `-айя` (`Майя`, `Фрейя`, `Хлоя`, `Линнея`): `Gen` `-и`, `Dat` `-е`, `Acc` `-ю`, `Ins` `-ей`, `Pre` `-е`.
+   - Regular `-а` (`Москва`, `Анна`, `Клара`, `Милица`, `Прага`, `Анкара`):
+     - `Gen`: `-и` if stem ends in 7-letter set (`г, к, х, ж, ч, ш, щ`), else `-ы`.
+     - `Dat` / `Pre`: `-е`.
+     - `Acc`: `-у`.
+     - `Ins`: `-ей` if stem ends in 5-letter set (`ж, ч, ш, щ, ц`) and unstressed (e.g., `Милицей`, `Ниццей`, `Сашей`, `Катей`), else `-ой` (`Москвой`, `Анной`, `Кларой`).
+   - Regular `-я` (`Катя`, `Надя`, `Таня`): `Gen` `-и`, `Dat/Pre` `-е`, `Acc` `-ю`, `Ins` `-ей`.
+6. **2nd Declension (Masculine Consonant-Final, `-й`, `-ь` — cities, countries, male names, roles, items)**:
+   - `-ий` (`Дмитрий`, `Маврикий`): `Gen` `-ия`, `Dat` `-ию`, `Acc` animate `-ия` / inanimate `-ий`, `Ins` `-ием`, `Pre` `-ии`.
+   - `-ей` / `-ай` / `-ой` (`Алексей`, `Сергей`, `Андрей`, `Дубай`, `Ханой`, `Шанхай`, `Уругвай`): `Gen` `-я`, `Dat` `-ю`, `Acc` animate `-я` / inanimate Nom, `Ins` `-ем`, `Pre` `-е`.
+   - `-ь` (`Брюссель`, `Марсель`, `Игорь`, `Камиль`, `Израиль`, `Тайвань`, `Рязань`):
+     - If `Gender == GenderFem` (3rd declension, e.g. `Беларусь`, `Казань`, `Тверь`, `Астрахань`, `Пермь`, `Сибирь`, `Недвижимость`): `Gen/Dat/Pre` `-и`, `Acc` Nom, `Ins` `-ью`.
+     - Else (Masculine soft 2nd declension: `Брюссель`, `Израиль`, `Игорь`, `Патель` [masc]): `Gen` `-я`, `Dat` `-ю`, `Acc` animate `-я` / inanimate Nom, `Ins` `-ем`, `Pre` `-е`.
+   - Hard consonant (`Берлин`, `Стамбул`, `Лагос`, `Остин`, `Лукас`, `Иван`, `Томаш`, `Мориц`, `Инженер`):
+     - Fleeting-vowel check for `-ец` (`Немец` -> `Немц-`, `Американец` -> `Американц-`, `Либерец` -> `Либерц-`, `Крагуевац` -> `Крагуевц-`) and `-ок` (`Владивосток` exempt via `len`/`-сток`).
+     - `Gen`: `+а` · `Dat`: `+у` · `Acc`: animate `+а` / inanimate Nom · `Ins`: `+ем` if stem ends in 5-letter sibilant/ц (`ж, ч, ш, щ, ц`) unstressed (`Томашем`, `Морицем`, `Петровичем`, `Шульцем`), else `+ом` (`Берлином`, `Лукасом`, `Стамбулом`) · `Pre`: `+е`.
+7. **Preposition Euphony Resolver (`ResolvePrep(prep, inflected, lexemeKey string) string`)**:
+   - `в`:
+     - If `lexemeKey` or base stem is in `naLocativeSet` (`Кипр`, `Мальта`, `Куба`, `Шри-Ланка`, `Тайвань`, `Филиппины`, `Мальдивы`, `Багамы`, `Сейшелы`, `Ямайка`, `Гаити`, `Барбадос`, `Мадагаскар`, `Каймановы острова`, `Соломоновы Острова`) -> `"на " + inflected`.
+     - Else if `inflected` begins with (`в` or `ф`) + consonant (e.g., `Франции`, `Франкфурте`, `Вьетнаме`, `Флоренции`, `Львове` [also `л`/`р` + `ь` cluster!], `Вроцлаве`) -> `"во " + inflected`.
+     - Else -> `"в " + inflected`.
+   - `из`:
+     - If in `naLocativeSet`: `"со " + inflected` if starts with sibilant cluster (`Шри-Ланки`), else `"с " + inflected` (`с Кипра`, `с Мальты`, `с Каймановых островов`).
+     - Else -> `"из " + inflected`.
+   - `с`:
+     - If `inflected` starts with (`с`, `з`, `ш`, `ж`) + consonant (`Светланой`, `Смирновым`, `Швейцарией`, `Станиславом`, `Стамбулом`, `Словакией`, `Словенией`, `США`) or `ль`/`мн` (`Львовом`) -> `"со " + inflected`.
+     - Else -> `"с " + inflected`.
+   - `о`:
+     - If `inflected` starts with non-iotated vowel (`а`, `и`, `о`, `у`, `э`: `Австрии`, `Остине`, `Иване`, `Эстонии`) -> `"об " + inflected`.
+     - Else -> `"о " + inflected`.
 
-NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+---
+
+### 2.5 Deterministic Validation Invariants (`packs/packcheck.go` & CI Gates)
+
+Extend `packs/packcheck.go:191-262` and add `internal/i18n/rumorph/rumorph_test.go`:
+
+1. **Extended DSL Parser & Parity Check (`packs/packcheck.go:220-239`)**:
+   - Update `i18n.Placeholders(tmpl)` to parse every `{{...}}` expression and return the sorted, deduplicated set of referenced parameter names from `{{.P}}`, `{{.P:case}}`, `{{prep:...:P:case}}`, `{{g:P:...}}`, `{{pl:P:...}}`.
+   - `packcheck` fails on: syntax errors, unknown case tags, unknown preposition tags, parameterless `{{g:...}}` with `!= 3` forms, param-bound `{{g:P:...}}` with `< 3` or `> 4` forms, `{{pl:...}}` in `ru` with `< 3` forms, or `en`/`ru` parameter set mismatch.
+   - Extend `i18n.HasUnresolvedMarkers(s)` (`internal/i18n/i18n.go:181-183`) to detect `[missing:`, `[missing-plural:`, `{{`, and `}}`.
+2. **Code-to-Locale Static Reference Audit (`packs/packcheck_test.go`)**:
+   - AST test scanning `internal/sim/` and `internal/systems/` for literal string keys passed to `kernel.NewTextRef("modern....")` / `kernel.NewTextRef("core....")` and verifying 100% existence in the loaded bundle. (Immediately catches `modern.delta.reputation` and `modern.delta.bandwidth`.)
+3. **Exhaustive Russian Render Matrix Test (`TestRussianMorphologyMatrix`)**:
+   - Renders every key in `packs/core/locale/ru.yaml` and `packs/modern-2026/locale/ru.yaml` across a deterministic Cartesian fixture suite:
+     - Actor genders: `{Masc, Fem, Plural(NB)}`
+     - Target persons: `{Алексей Соколов (M), Анна Соколова (F), Клара Ковальская (F), Лукас Вебер (M), Клэр Брукс (F), Харуки Сато (M), Элиф Йылмаз (F), Светлана Новикова (F)}`
+     - Cities: `{Берлин, Франкфурт, Москва, Токио, Нью-Йорк, Осло, Афины, Львов}`
+     - Countries: `{Германия (F), США (Pl), Сингапур (M), Марокко (N), Кипр (M+на), Филиппины (Pl+на), Франция (F+во)}`
+     - Counts: `{0, 1, 2, 4, 5, 11, 14, 21, 22, 25, 61, 62, 65}`
+     - All 23 career roles from `careers.yaml`
+   - Asserts: (a) zero unresolved markers (`!HasUnresolvedMarkers`), (b) zero double spaces or broken punctuation, (c) zero unallowlisted ASCII words in Russian rendered strings (allowlist: `USD`, `EUR`, `GBP`, `JPY`, `SGD`, `TRY`, `NGN`, `MBA`, `PhD`, `IT`, `STEM`, `ISO3`, `WORLDLINE`, `EN`, `RU`, `ASCII`, `Nerd Fonts`, `[Space]`, `[Enter]`, `[Esc]`, `[Tab]`, `[Ctrl+P]`, `[A-Z]`).
+4. **Full-Earth 180-Country & 1,080-City Golden Suite**:
+   - Iterates `storage.DefaultFullEarthDataset()` and `statsdb` culture pools verifying every country, capital, curated metro, and generated identity produces valid Cyrillic across all 6 cases and prepositions with zero panics and 100% determinism (`go test -count=5 -race ./internal/i18n/... ./packs/...`).
+
+---
+
+## 3. Book-Style Chaptered Literary Life Chronicle Architecture (`v0.15.0`)
+
+### 3.1 Data Retention & Storage Prerequisites
+
+Before synthesizing a full-life memoir, three storage/state gaps identified in Section 1.1 must be closed:
+
+1. **Zero Eviction of Personal Life History (`internal/kernel/state.go:118-170`)**:
+   - Change `WorldState.AppendChronicle(e ChronicleEntry)` so eviction at `MaxChronicle = 500` applies **only to World News entries** (or maintain a separate `MaxWorldNews = 200` cap while keeping all personal life entries unbounded — ~80–250 entries / ~25 KB over a 100-year life).
+   - Add `ActorID kernel.EntityID` (`json:"actor_id,omitempty"`) to `kernel.ChronicleEntry` (`internal/kernel/bus.go:114-120`) so dynastic playthroughs (`PassToHeir` / `SwitchActor`) cleanly partition each character's own chapters from their parents' or heirs' entries (empty `ActorID` on legacy saves defaults to the root actor).
+2. **Fix Birth Entry Persistence (`internal/sim/bootstrap.go:551-559`)**:
+   - Record `modern.chron.born` with `Seq: ws.NextChronicleSeq()` and `ActorID: person.ID`, and expose initial chronicle entries so SQLite `chronicle_archive` captures tick 0.
+3. **Unify History Source (`Engine.FullChronicleForActor`)**:
+   - Expose `Engine.QueryLifeBook(lang string, opts chronicle.Options) chronicle.LifeBook` which reads from `TimelineStore.QueryChronicle` (if attached) or `ws.Chronicle` (in-memory TUI), ensuring complete life coverage from Age 0 to Death/Retirement.
+
+---
+
+### 3.2 Package Architecture & Data Model (`internal/chronicle`)
+
+`internal/chronicle` is a **pure, stateless, zero-mutation read projection package** (Interface-Per-Boundary):
+
+```
+WorldState + TextRef Stream + JournalHistory + WorldSeed
+                        │
+                        ▼
+     ┌──────────────────────────────────────┐
+     │ Stage 1: Filter, Scope & Collapse    │  (Actor filter, drop WorldNews,
+     │          (beats.go)                  │   aggregate micro-trades/raises,
+     └──────────────────┬───────────────────┘   assign Significance Tier 0..3)
+                        │ []LifeBeat
+                        ▼
+     ┌──────────────────────────────────────┐
+     │ Stage 2: Chapter Segmentation        │  (Prologue, Ch I Childhood,
+     │          (chapters.go)               │   Dynamic Adult Chapters via
+     └──────────────────┬───────────────────┘   Hard/Soft triggers, Archetype
+                        │ []ChapterPlan         scoring, Min-Merge, Epilogue)
+                        ▼
+     ┌──────────────────────────────────────┐
+     │ Stage 3: Literary Prose Stitcher     │  (SplitRNG(ws.Seed, ...),
+     │          (stitcher.go)               │   2-4 sentence paragraphs,
+     └──────────────────┬───────────────────┘   temporal/causal connectors,
+                        │                       quiet-year bridges, rumorph)
+                        ▼
+                   LifeBook DTO
+              ┌─────────┴──────────┐
+              ▼                    ▼
+     TUI Dual-Mode View     Markdown Exporter
+   ([Log | Book] + Modal)   (Save Biography .md)
+```
+
+#### Core Structs (`internal/chronicle/model.go`)
+
+```go
+type VoiceMode uint8
+
+const (
+	VoiceThirdPerson VoiceMode = iota // Default literary memoir ("Анна окончила школу...", "Anna graduated...")
+	VoiceSecondPerson                 // Classic chronicle ("Вы окончили школу...", "You graduated...")
+)
+
+type ChapterArchetype string
+
+const (
+	ArchPrologue     ChapterArchetype = "prologue"
+	ArchChildhood    ChapterArchetype = "childhood"
+	ArchUniversity   ChapterArchetype = "university"
+	ArchEarlyCareer  ChapterArchetype = "early_career"
+	ArchFounder      ChapterArchetype = "founder"
+	ArchExpat        ChapterArchetype = "expat"
+	ArchFamily       ChapterArchetype = "family"
+	ArchScience      ChapterArchetype = "science"
+	ArchExecutive    ChapterArchetype = "executive"
+	ArchCrisis       ChapterArchetype = "crisis"
+	ArchInfluence    ChapterArchetype = "influence"
+	ArchGoldenYears  ChapterArchetype = "golden_years"
+	ArchEpilogue     ChapterArchetype = "epilogue"
+)
+
+type Paragraph struct {
+	StartTick kernel.Tick
+	EndTick   kernel.Tick
+	YearLabel string   // e.g. "2044" or "2044–2047"
+	Tone      string   // "good", "bad", ""
+	Text      string   // Fully inflected, stitched prose paragraph
+	SourceSeq []uint64 // Traceability back to raw ChronicleEntry.Seq
+}
+
+type Chapter struct {
+	Number     int              // 1..N (0 for Prologue, -1 for Epilogue)
+	Roman      string           // "I", "II", "III", ...
+	Archetype  ChapterArchetype
+	Title      string           // e.g. "Глава I. Детство в Берлине (2026–2044)"
+	Subtitle   string           // e.g. "Ages 0–18 · Berlin, Germany"
+	StartTick  kernel.Tick
+	EndTick    kernel.Tick
+	StartYear  int
+	EndYear    int
+	CityName   string
+	Epigraph   string           // Optional 1-line thematic summary
+	Paragraphs []Paragraph
+	KeyStats   ChapterStatDelta // Start/End NetWorth, Edu, Health, Stress
+}
+
+type LifeBook struct {
+	Title      string    // e.g. "Жизнь Анны Соколовой" / "The Life of Anna Sokolova"
+	Subtitle   string    // e.g. "2026–2104 · Берлин — Токио"
+	Seed       uint64
+	Lang       string
+	ActorName  string
+	Alive      bool
+	Retired    bool
+	Prologue   *Chapter
+	Chapters   []Chapter
+	Epilogue   *Chapter
+	WordCount  int
+}
+```
+
+---
+
+### 3.3 Stage 1 — Noise Collapsing & Significance Scoring
+
+Monthly ticks generate noisy operational entries alongside genuine biographical turning points. `beats.go` maps raw `ChronicleEntry` records into structured `LifeBeat` items:
+
+| Tier | Priority | Event Keys | Memoir Treatment |
+| :---: | :--- | :--- | :--- |
+| **Tier 3** | **Chapter Anchor** | `born`, `started_school`, `graduated_secondary`, `came_of_age`, `degree_enrolled`, `degree_graduated`, `hired` (first job or sector switch), `relocated`, `business_started`, `business_exit`, `married`, `divorced`, `child_born`, `incarcerated`, `bankruptcy`, `retired`, `death`, `passed_to_heir` | Always retained verbatim as primary narrative sentences; eligible to open/close chapters. |
+| **Tier 2** | **Major Beat** | `rung_promoted`, `laid_off`, `job_lost`, `exam_honors`, `exam_struggled`, `school_missed_primary`, `school_missed_secondary`, `night_school_enrolled`, `mortgage`, `burnout`, `tax_audit`, `trial_acquitted`, `released_prison`, `lobby_success`, `lobby_failed`, `biotech_therapy`, `talent_discovered`, `child_uni_admitted`, `business_failed`, `core.chron.event_resolved` (critical storylets) | Always included in chapter prose, stitched with causal clauses (`entry.Cause`). |
+| **Tier 1** | **Aggregated / Context Beat** | `promoted` (merit raises), `equity_trade`, `bond_bought`, `bond_sold`, `social_action`, `item_trade`, `opportunity`, `world_inflation_hit`, `world_boom_hit`, `world_recession_hit`, `world_tech_tailwind`, `world_tech_disrupt`, `milestone_peers`, `child_school_enrolled`, `child_school_missed`, `rival_reaction`, `offshore_deposit`, `offshore_repatriate`, `legal_defense` | **Collapsed per chapter/24-month window** into single thematic sentences (e.g., 14 equity trades -> 1 investing beat; 4 merit raises -> 1 career-growth beat; 6 `social_action` entries with Lukas -> 1 friendship-deepening beat). World shocks weave in as macro backdrops. |
+| **Tier 0** | **Log-Only (Omitted from Book)** | `opportunity_passed`, `business_levers`, `property_rental`, `campaign_launched`, `lifestyle` (unless 2+ tier jump like `frugal -> luxury`), `job_rejected` (collapsed only if `>= 3` rejections in 12m -> "tough job search"), `core.cmd.set_cadence`, `core.cmd.set_focus`, all pure World News (`policy_rate`, `election`, `firm_bankrupt`, `redenom`, `country_promoted`) | Kept exclusively in **Chronicle Log (Compact)**; omitted from Book prose to eliminate clutter. |
+
+---
+
+### 3.4 Stage 2 — Deterministic Chapter Segmentation Algorithm
+
+1. **Prologue (Conditional):** Emitted only if the character inherited control via `modern.chron.passed_to_heir` (summarizing the predecessor's name, era, and estate passed down).
+2. **Chapter I — Childhood (`Age 0` to `Age 18`):**
+   - Opens on `born` (or tick 0 if Sandbox adult start, in which case Chapter I skips straight to Adult Archetype).
+   - Closes deterministically at `came_of_age` (`Age 18`) or `graduated_secondary` (whichever is latest within `Age 18`).
+   - Title rule:
+     - Single city: `Chapter I: Childhood in {{.City}} ({{.Y1}}–{{.Y2}})` / `Глава I. Детство {{prep:в:.City:pre}} ({{.Y1}}–{{.Y2}})`
+     - Relocated during youth (`CityA != CityB`): `Глава I. Детство между {{.CityA:ins}} и {{.CityB:ins}} ({{.Y1}}–{{.Y2}})`
+3. **Dynamic Adult Chapters (`Age 18+`):**
+   - Scan chronological `LifeBeat` stream maintaining `curChapter` (`StartTick`, `AnchorCount`, `ThemeWeights map[ChapterArchetype]float64`):
+   - **Hard Cut Triggers** (always open a new chapter if `curChapter` has `>= 1` beat):
+     - Cross-border `relocated` (target `CountryID != curChapter.CountryID`).
+     - First `business_started` (if previous chapter was non-entrepreneurial and lasted `>= 2 years`).
+     - `incarcerated` (opens Crisis/Reckoning chapter).
+     - `retired` (opens Golden Years chapter).
+     - `death` (closes final chapter and opens **Epilogue & Legacy**).
+   - **Soft Cut Triggers** (open a new chapter only if `elapsedYears >= 3` AND `tier23Beats >= 3`, preventing micro-chapters):
+     - `degree_graduated` (transitions from University -> Early Career / Science).
+     - `hired` into a different career track (`TrackID` change) or reaching Executive rung (`Rung >= 4`).
+     - `married` or first `child_born` (when `curChapter` is career/university focused and `>= 4 years` old).
+     - `bankruptcy` (opens Reckoning/Recovery chapter).
+     - **Max-Span Split:** If `elapsedYears >= 15` and `tier23Beats >= 5`, split cleanly on the nearest decade boundary (`Age 35 / 50 / 65`) so long stable eras still read as distinct chapters.
+4. **Minimum-Merge Post-Pass:**
+   - Any intermediate chapter with `< 2` non-trivial beats and duration `< 24` ticks merges into the preceding chapter (unless it is `ArchCrisis` or `ArchGoldenYears`).
+   - Target envelope: a typical 75–85 year life produces **5–8 balanced chapters** + **Epilogue**.
+5. **Archetype & Title Resolution:**
+   - Score each chapter by weighted beat tags (`degree_*` -> `ArchUniversity`, `business_*` -> `ArchFounder`, `relocated` abroad -> `ArchExpat`, `married`/`child_*` -> `ArchFamily`, `postdoc`/`principal_investigator`/`lab_director`/`phd` -> `ArchScience`, `rung >= 4` -> `ArchExecutive`, `bankruptcy`/`incarcerated`/`burnout` -> `ArchCrisis`, `lobby_*` -> `ArchInfluence`, `retired`/`biotech_therapy` -> `ArchGoldenYears`, default -> `ArchEarlyCareer`).
+   - Select from a deterministic title pool keyed by `(Archetype, hasCityChange)` via `SplitRNG(ws.Seed, "chronicle:title", actorID, chapter.StartTick)`.
+   - Sample bilingual chapter titles:
+     - EN: `Chapter I: Childhood in Berlin (2026–2044)` · `Chapter II: University & First Steps (2044–2049)` · `Chapter III: The Founder Years in Tokyo (2050–2062)` · `Chapter IV: A New Horizon in Zurich (2063–2078)` · `Chapter V: Quiet Mastery & Golden Years (2079–2098)` · `Epilogue & Legacy`
+     - RU: `Глава I. Детство в Берлине (2026–2044)` · `Глава II. Университет и первые шаги (2044–2049)` · `Глава III. Годы предпринимательства в Токио (2050–2062)` · `Глава IV. Новый горизонт в Цюрихе (2063–2078)` · `Глава V. Спокойная зрелость (2079–2098)` · `Эпилог и наследие`
+
+---
+
+### 3.5 Stage 3 — Paragraph Stitching, Prose Variation Pools & Determinism
+
+1. **Isolated Deterministic Seeding (`internal/kernel/rng.go:34-46`)**:
+   - Each chapter instantiates `rng := kernel.SplitRNG(ws.Seed, "chronicle:chapter", actorID, ch.StartTick)`.
+   - Zero calls to `ws.RNG`; reading or exporting the memoir in EN or RU never perturbs simulation determinism.
+   - Variant selection uses a per-chapter **no-immediate-repeat draw**: if pool size `N >= 2`, skip `lastVariantIdx[beatKey]` so back-to-back sentences never echo.
+2. **Prose Variation Pools (`packs/modern-2026/locale/chronicle_{en,ru}.yaml`)**:
+   - Loaded into `LoadedBundle.Catalog` alongside `en.yaml`/`ru.yaml` (validated by `packcheck`, excluded from `SimPackHash`).
+   - Each beat key defines `3–5` curated literary variants (`chron.book.<key>.v0` .. `.v3`), authored with full morphology directives:
+     ```yaml
+     chron.book.born.v0:
+       text: "{{.SeasonYear}} {{prep:в:.City:pre}} {{g:родился|родилась|появились на свет}} {{.Actor}}."
+     chron.book.born.v1:
+       text: "История {{.Actor:gen}} началась {{.SeasonYear}} {{prep:в:.City:pre}}, в {{.Background:pre}}."
+     chron.book.graduated_secondary.v0:
+       text: "{{.SeasonYear}} {{.ActorRef}} {{g:окончил|окончила|окончили}} среднюю школу {{prep:в:.City:pre}}, открыв дорогу во взрослую жизнь."
+     chron.book.married.v0:
+       text: "{{.SeasonYear}} {{.ActorRef}} {{g:вступил|вступила|вступили}} в брак {{prep:с:.Target:ins}}, создав собственную семью."
+     chron.book.business_started.v0:
+       text: "Решившись на самостоятельный путь, {{.ActorRef}} {{g:основал|основала|основали}} дело «{{.Business}}» {{prep:в:.City:pre}}."
+     chron.book.hired.v0:
+       text: "{{.SeasonYear}} {{.ActorRef}} {{g:вышел|вышла|вышли}} на работу {{.Role:ins}}."
+     chron.book.death.v0:
+       text: "{{.SeasonYear}}, в возрасте {{.Age}} {{pl:Age:года|лет|лет}}, жизненный путь {{.Actor:gen}} завершился {{prep:в:.City:pre}} ({{.DeathCause}})."
+     ```
+3. **Subject Reference Alternation (`ActorRef` Anti-Repetition)**:
+   - Sentence 1 of a chapter uses `FullName` (`Анна Соколова`), Sentence 2 uses `Pronoun` (`она`), Sentence 3 uses `FirstName` (`Анна`) or omits redundant subject in Russian coordinated clauses, resetting on paragraph break or after mentioning another named person (`Target`, `Child`) to eliminate pronoun ambiguity!
+4. **Localized Calendar & Seasonal Anchors**:
+   - Replace raw `"2026-04 (Q2)"` (`clock.go:108`) in literary prose with localized seasonal/monthly anchors derived from `Clock.SubUnit(tick)`:
+     - `12, 1, 2` -> `Зимой 2026 года` / `In the winter of 2026`
+     - `3, 4, 5` -> `Весной 2026 года` / `In the spring of 2026`
+     - `6, 7, 8` -> `Летом 2026 года` / `In the summer of 2026`
+     - `9, 10, 11` -> `Осенью 2026 года` / `In the autumn of 2026`
+   - Compact Log keeps terse `2026-04 (2 кв.)` (RU) / `2026-04 (Q2)` (EN) via a locale-aware `FormatClock(clock, tick, lang)` helper.
+5. **Paragraph Stitching Rules (`2–4` sentences per paragraph)**:
+   - Beats within `<= 24` months sharing a cluster (`education`, `career`, `business`, `family`, `crisis`) stitch into a single paragraph separated by temporal/contrastive connectors:
+     - `Δticks == 0`: `"В то же время..."` / `"At the same time..."`
+     - `1 <= Δticks <= 6`: `"Несколько месяцев спустя..."` / `"Months later..."`
+     - `7 <= Δticks <= 18`: `"В следующем году..."` / `"The following year..."`
+     - `Tone` inversion (`good <-> bad`): `"Однако..."` / `"Yet..."`, `"Тем не менее..."` / `"Even so..."`
+   - **Quiet-Years Bridge (`Δticks >= 30` with no Tier 2/3 beat):** Samples `JournalHistory` (`modern.JournalPoint` at `t1` and `t2`) to synthesize a 1-sentence bridge describing real trajectory change (net worth growth/drawdown, education gain, or calm recovery) so multi-year plateaus feel alive rather than abruptly jumping dates.
+   - **Epilogue & Legacy Generator:** Synthesizes lifespan, geographic arc (`родилась в Берлине и провела последние годы в Токио`), career/business legacy, family/children, wealth peak vs final net worth, cause of death or voluntary retirement reflection, and dynastic heir handoff (if `PassToHeir` occurred).
+
+---
+
+### 3.6 Stage 4 — TUI Dual-Mode Toggle & Markdown Export (`Save Biography`)
+
+#### TUI Integration (Compliant with `docs/design/VISUAL_GUIDELINES.md`)
+
+1. **Inline Dual-Mode Toggle on View 1 (`[1] Life` — `internal/tui/desk.go:208-336`)**:
+   - Add `ChronicleBookMode bool` and `BookChapterIdx int` / `BookScroll int` to `tui.Model` (`internal/tui/model.go:144-193`).
+   - Life Story panel header renders a clickable mode pill beside `[Graph · J]`:
+     - Wide (`>=100x30`): `Life Story   [Log | Book · B] [Progress Graph · J]` (RU: `История жизни   [Лента | Книга · B] [График жизни · J]`)
+     - Compact (`80x24`): `[Book · B]` toggles inline between compact log and scrollable chapter prose.
+   - Keybinding: `[B]` (Cyrillic `[И]` via `keymap.go:14`) on `viewLife` (`model.go:943-971`, currently unbound on `viewLife` — zero collision).
+   - **Chronicle Log (Compact):** Default during active 2x/4x play; reverse-chronological scannable entries with tone markers (`▲`/`▼`) and exact `YYYY-MM` dates.
+   - **Life Memoir (Book View):** Chronological chaptered prose with clean typographic chapter headers (`Theme.PanelTitle` + subtle horizontal `─` rule, never nested borders per `VISUAL_GUIDELINES.md:9-11`), wrapped with `WrapText` / `ansi.StringWidth`, scrollable via mouse wheel or `↑/↓`, with `[←/→]` jumping between chapters.
+2. **Full-Screen Life Memoir Reader & End-of-Life Integration**:
+   - Accessible anytime via Command Palette (`/` -> `"Open Life Memoir"` / `"Открыть книгу жизни"`), from the End-of-Life screen (`internal/tui/endscreen.go`), and as a `[Memoir | Dossier]` view toggle (`[Tab]`) inside `RenderLifeReviewModal` (`internal/tui/diff.go:297-354`).
+   - **Wide layout (`>=100x30`)**: Left 28% Table of Contents column (clickable chapter list with year ranges) + right 72% literary reader pane; strictly 1 outer `ModalBox` border + clean vertical gutter (no nested boxes).
+   - **Compact layout (`80x24`)**: Single-column reader with top chapter switcher bar `[← Ch II / V →]`.
+3. **Save Biography (`[S]` / Russian `[Ы]` inside Memoir/Review Modal & Command Palette)**:
+   - Writes deterministic UTF-8 Markdown atomically (`os.WriteFile` to `.tmp` + `os.Rename`, matching `worlddata.go:252`):
+     - Default directory: `<XDG_DATA_HOME>/worldline/biographies/` (fallback `~/.local/share/worldline/biographies/`).
+     - Filename: `<rune_safe_slug>_seed<Seed>_<lang>.md` (UTF-8 rune-safe truncation <= 120 bytes per Btrfs filename safety).
+     - Toast confirmation in `m.StatusMsg`: `Biography saved: ~/.local/share/worldline/biographies/anna_sokolova_seed42_ru.md`.
+   - CLI support in `cmd/worldline/main.go`: add `--export-bio <path>` flag for headless playthrough biography generation (`cmd/playthrough` integration).
+   - Wire DTO (`internal/sim/wire/dto.go`): add `LifeBookDTO` mirroring `chronicle.LifeBook` so future Web/Godot clients render the identical chaptered memoir without duplicating prose logic.
+
+#### Exported Markdown Structure (`Save Biography`)
+
+```markdown
+# Жизнь Анны Соколовой
+
+> *Берлин — Токио · 2026–2104 (78 лет) · Сид #42*
+
+## Содержание
+- [Глава I. Детство в Берлине (2026–2044)](#глава-i-детство-в-берлине-20262044)
+- [Глава II. Университет и первые шаги (2044–2049)](#глава-ii-университет-и-первые-шаги-20442049)
+- [Глава III. Годы предпринимательства в Токио (2050–2064)](#глава-iii-годы-предпринимательства-в-токио-20502064)
+- [Эпилог и наследие](#эпилог-и-наследие)
+- [Приложение: Досье и показатели жизни](#приложение-досье-и-показатели-жизни)
+
+---
+
+## Глава I. Детство в Берлине (2026–2044)
+
+Зимой 2026 года в Берлине родилась Анна Соколова, выросшая в семье среднего достатка. В девять лет проявилась её природная черта — быстрая обучаемость.
+
+Осенью 2032 года Анна поступила в школу в Берлине, а через шесть лет перешла в среднюю школу на физмат-профиль. Весной 2044 года она с отличием сдала выпускные экзамены и окончила школу, открыв дорогу во взрослую жизнь.
+
+---
+
+## Эпилог и наследие
+
+Осенью 2104 года, в возрасте 78 лет, жизненный путь Анны Соколовой завершился в Токио по естественным причинам в преклонном возрасте. Наследие и накопленный капитал ($2.45M) перешли её дочери Кларе Вебер.
+```
+
+---
+
+## 4. Phased Implementation & Verification Roadmap
+
+| Phase | Target Release | Deliverables | Verification Gate |
+| :--- | :---: | :--- | :--- |
+| **Phase 1: Gender & Identity Foundation** | `v0.13.1` | `PersonComponent` gender/identity/transition fields; sex-aware `statsdb.GenerateIdentityWithSex` + Slavic feminine surnames/patronymics + gendered `nationalityByISO`; `{{g:...}}` & `{{pl:...}}` DSL in `internal/i18n`; fix all English leakages & missing keys (`modern.delta.reputation`, `modern.delta.bandwidth`, `degree_enrolled`, `campaign_launched`, `PlanDelta` refs, `ExportDossierMarkdown`). | `go test -race -count=5 ./internal/statsdb/... ./internal/i18n/... ./internal/sim/...`; zero English leakage in RU `packcheck`. |
+| **Phase 2: Russian 6-Case Morphology Engine** | `v0.18.0` | `internal/i18n/rumorph` (Tier 1 curated tables for 180 countries, 360+ cities, 23 careers + Tier 2 algorithmic fallback + `в/во/на`, `из/с`, `с/со`, `о/об` euphony); `RenderTextRef` -> `RenderContext` metadata bridge; refactor all `ru.yaml` templates from nominative/parenthetical workarounds to natural 6-case Russian; `packcheck` extended DSL + Full-Earth matrix lint. | `TestRussianMorphologyMatrix` across all 180 countries, 1,080 cities, 23 careers, 3 genders, and all RU plural forms; `SimPackHash` invariance test passes. |
+| **Phase 3: Book-Style Life Chronicle** | `v0.18.1` | Unbounded personal chronicle retention + `ChronicleEntry.ActorID` + `bootstrap.go` `NextChronicleSeq` fix; `internal/chronicle` 4-stage synthesizer + `chronicle_{en,ru}.yaml` prose pools; TUI `[Log | Book · B]` toggle + full-screen Memoir Reader + atomic `Save Biography` Markdown export + `wire.LifeBookDTO`. | Bit-exact determinism test (`TestDeterminism -count=5`); `internal/tui/layout_test.go` across `120x36`/`100x30`/`80x24` × `en`/`ru` × `Log`/`Book`; `make shots` visual inspection. |

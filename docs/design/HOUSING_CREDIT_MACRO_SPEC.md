@@ -509,7 +509,100 @@ All transfers flow strictly `Country.TreasuryID -> Actor` (`"welfare:unemploymen
 | :--- | :--- | :--- | :--- |
 | **`strong`** | `DEU`, Nordics, Western Europe | `60%` prior salary for `12m` (cap `1.2x` median wage) | `0.42x` city median wage/mo + Roommates/Studio housing voucher |
 | **`moderate`** | `USA`, `JPN`, `SGP`, UK, Canada, Aus | `45%` prior salary for `6m` (cap `0.9x` median wage) | `0.20x` city median wage/mo + free Shelter/food aid (`SGP`: public flat voucher) |
-| **`minimal`** | `TUR
-<truncated 11804 bytes>
+| **`minimal`** | `TUR`, `NGA`, Low-Income Developing | `25%` prior salary for `3m` (formal sector only) | `0.06x` emergency food aid; relies primarily on **Family Shelter** & **Day Labor** |
 
-NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.
+#### 4. Playable 3-Tier Homelessness & Guaranteed Recovery Commands
+
+| Homeless Tier | Rent | Food Cost | Ambient Stress / Health / Rep | Job Hiring Penalty | Key Recovery Levers |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **`homeless_couch`** (Family/Friend) | `$0` | `0.55x` Frugal | `+3.5` Stress, `-0.3 Health/mo`, `0 Rep`, Host `-6 Strength/mo` | `0%` (valid address) | Best short-term bridge (3–5m); preserves interview odds while saving Roommates deposit. |
+| **`homeless_shelter`** (Public/Charity) | `$0` | `$0` (meals included) | `+5.5` Stress, `-0.7 Health/mo`, `-1.0 Rep/mo` | `-10%` hiring odds | Always accessible (zero soft-lock); unlocks Social Worker housing-voucher & job-placement leads. |
+| **`homeless_street`** (Unsheltered) | `$0` | `$0` (soup kitchen) | `+9.0` Stress, `-1.8 Health/mo` (tapered `<= 20`), `-2.0 Rep/mo` | `-25%` hiring odds | Emergency Outreach storylet fires when `Health <= 20` offering free immediate Shelter + clinic transfer. |
+
+- **Guaranteed Zero-Soft-Lock Survival Commands:**
+  - `CmdDayLabor`: Always available (`Age >= 18`, not incarcerated), `0` cash/credit required, `15 BW`, `+5` Stress, pays `0.42x` city median wage/mo (`HouseholdPool -> Actor`, `"survival:day_labor"`). Accumulates Roommates deposit (`0.5m` + `1m` rent) in `2–3` months even in `minimal` welfare countries.
+  - `CmdApplyWelfare`: Enrolls in eligible UI / Basic Aid / Housing Voucher (free, deterministic `Plan`).
+  - `CmdRequestFamilyShelter`: Moves back to `HousingParents` (if living local parent `Strength >= 45`) or `HousingHomelessCouch` (friend/relative `Strength >= 55`).
+  - **Exit Milestone:** Moving from any homeless tier back to `Roommates` or higher clears all homelessness penalties and awards earned trait `resilient_survivor` (`-10%` stress gain, `+3` Willpower resilience).
+
+#### 5. Post-Crisis Adaptation Damper (`PersonComponent.CrisisAdaptation`)
+- **Accumulation:** Eviction `+0.45`, Foreclosure `+0.50`, Bankruptcy `+0.60`, Entering Homelessness `+0.55`, Macro-Crisis Layoff `+0.35`, Sovereign Haircut `+0.30` (clamped `[0.0, 1.0]`).
+- **Decay:** `-0.04/mo` while housed and out of arrears (`~25` months from peak back to `0.0`).
+- **Active Softening Multipliers while `CrisisAdaptation > 0`:**
+  1. Negative stochastic hazard multiplier (illness, secondary layoff, sudden repair breakdown, punitive storylets): `1.0 - 0.65 * CrisisAdaptation` (floor `0.35x`).
+  2. Recovery opportunity & social-aid lead multiplier (housing voucher, sympathetic landlord waiving deposit, community job referral): `1.0 + 1.20 * CrisisAdaptation` (up to `2.20x`).
+  3. **Non-Instant-Death Guardrail:** Exposure/poverty health wear halves below `Health <= 25` and cannot reduce `Health` below `12` without first firing a free rescue/clinic/shelter interrupt storylet.
+
+---
+
+## 4. Two-Phase Command & Verification Contract
+
+### 4.1 New / Extended Two-Phase Commands (`internal/sim/`)
+
+| Command | File | Key `Plan()` Validations (Zero RNG) | Deterministic `Execute()` Mutations |
+| :--- | :--- | :--- | :--- |
+| `change_housing` | `commands_housing.go` | Age `>= 18`, parent/credit/deposit checks, lease-break penalty preview | Updates `HousingMode`/`Tier`, deposit transfer, creates/replaces `rent` contract |
+| `buy_property` | `commands_housing.go` | Cash or Fixed/Variable mortgage underwriting (CS, down %, DTI `<= 43%`, crisis cap) | Transfers down payment, spawns `KindProperty` + `KindLoan` + `mortgage` contract |
+| `sell_property` | `commands_housing.go` | Ownership, no active `OccupancyLockUntil` bypass, computes payoff + CGT | Pays off attached `LoanComponent`, credits net proceeds, withholds CGT |
+| `refinance_loan` | `commands_credit.go` | `RemainingMonths >= 24`, `CS >= 600`, `LTV <= 85%`, `12m` cooldown, closing fee | Pays `1.75%` fee, updates `LoanComponent` rate/type/term & `Contract.Amount` |
+| `prepay_loan` | `commands_credit.go` | `0 < Amount <= RemainingPrincipal`, cash/AutoFX check | Reduces `RemainingPrincipal`, recomputes schedule or closes paid-off loan |
+| `set_property_rent` | `commands_housing.go` | Ownership, `RentAskMult ∈ [0.85, 1.15]` | Updates landlord ask multiplier for next lease renewal/vacancy fill |
+| `renovate_property` | `commands_housing.go` | Ownership, `RenovationLevel < 2`, cash check | Pays `8%`/`15%` value, increments `RenovationLevel`, sets `Condition = 100` |
+| `assign_business_premises` | `commands_housing.go` | Owns commercial property & business in same city, sector affinity & `Headcount <= Capacity` | Links `PremisesPropertyID` <-> `OccupiedByBusinessID`, cancels external tenant |
+| `buy_item` (extended) | `commands_modern.go` | `Age >= def.MinAge`, slot vacancy check, optional `FinanceTermMonths` (`Age >= 18`, CS & DTI) | Cash or financed purchase (`KindLoan` + `auto`/`installment` contract) |
+| `trade_in_item` | `commands_assets.go` | Owns old item in matching `Slot`, calculates `1.10x` trade-in credit & any loan payoff | Atomically retires old item/loan/modifiers and grants upgraded item (+ optional new loan) |
+| `repair_asset` | `commands_assets.go` | Owns item or property with `Condition < 98`, cash check | Transfers repair cost, restores `Condition = 100` |
+| `toggle_asset_lease` | `commands_assets.go` | `Leaseable`, `Condition >= 50`, no arrears | Toggles `LeasedOut`, suspends/restores personal modifiers |
+| `draw_credit_line` / `repay_credit_line` | `commands_credit.go` | `CS >= 560` (`640` crisis), within `CreditLimit`, DTI `<= 40%`, not frozen | Transfers draw/repayment, updates `LoanComponent` + revolving min-payment contract |
+| `negotiate_cola_raise` | `commands_modern.go` | Employed `>= 6m`, `12m` cooldown, real gap `>= 3%` or `Perf >= 68` | Computes `OddsBreakdownDTO`; on success scales salary/base & resets `LastCOLACPIIndex` |
+| `file_bankruptcy` | `commands_survival.go` | `Age >= 18`, insolvency criteria, not already bankrupt | Runs asset liquidation/exemptions, discharges unsecured debt, sets 36m restructure + `CrisisAdaptation` |
+| `apply_welfare` / `day_labor` / `request_family_shelter` | `commands_survival.go` | Eligibility checks (layoff/destitution/host strength) | Enrolls welfare transfer / pays day-labor income / moves into parent or couch shelter |
+
+### 4.2 Testing, Conservation & Monte Carlo Verification Gates
+
+1. **Bit-Exact Determinism & Reload Parity:** `TestDeterminism -count=5` across 100-year runs with active macro shocks, ARM resets, sovereign haircuts, and homelessness transitions; `v1 -> v2` snapshot upcast round-trip tests.
+2. **SFC Conservation & Net-Worth Integrity:**
+   - Every command (`buy_property`, `trade_in_item`, `file_bankruptcy`, `day_labor`, `apply_welfare`) and every shock (sovereign haircut, repo, foreclosure, eviction) passes `Ledger.VerifyConservation()`.
+   - Unit test verifying `NetWorthUSD` changes by `0` (minus closing/spread fees) on mortgage origination, auto loan purchase, and bond purchase.
+3. **Exploit Regression Guards:**
+   - High-yield `TUR`/`NGA` sovereign bond carry loses money under rate spikes and sovereign haircuts (duration PV & haircut tests).
+   - Unpaid `Luxury` auto-downgrades on tick 1; homelessness never soft-locks (`DayLabor -> Roommates` recovery verified in `<= 4` ticks in `USA`, `DEU`, `TUR`, `NGA`).
+   - Total-NW audits trigger on `$3M` equity/property holders with `$0` liquid cash.
+4. **Monte Carlo KPI Envelopes (`tools/balance -mc -seeds 200`):**
+   - All 7 archetypes stay within the locked KPI envelopes in `docs/design/BALANCE_METHODOLOGY_RESEARCH.md` (Section 3.1): Balanced `p50` Age-45 NW `$240K`, Age-65 `$650K`; Hedonist bankruptcy `25–45%` with `>= 85%` successful re-housing within `18` months of homelessness; Adversarial Exploit Bot `p90` NW `< $150M`.
+   - Per-package coverage gates (`internal/systems/housing >= 85%`, all modified systems `>= 85%`, `internal/sim >= 85%`, `internal/tui >= 75%`) + `make shots` visual inspection of the Cashflow Panel, Housing/Credit modals, and Youth Shop.
+
+---
+
+## 5. Design Alignment Questions (Select One Option per Question)
+
+1. **Housing vs. Consumption Lifestyle Decoupling**
+   - **A)** Fully decouple **Housing Arrangement** (`Parents / Roommates / Studio / 1BR / Family / Penthouse / Owned`) from **Consumption Lifestyle** (`Frugal / Modest / Comfortable / Luxury`) as two independent selectors on the Budget & Housing panel *(Recommended — resolves NYC entry-level affordability and prevents cheap-home Luxury exploits)*.
+   - **B)** Keep a single combined tier selector (`Frugal..Luxury`) and only add `Parents` / `Roommates` as a sub-toggle under `Frugal`/`Modest`.
+   - **C)** Decouple internally for simulation math, but expose presets (`Student Budget`, `City Solo`, `Family Comfort`, `Executive`) in the TUI with an `[Advanced]` toggle.
+
+2. **Mortgage Refinancing & Equity Extraction Scope**
+   - **A)** **Rate-and-Term Refinancing only** (switch `Fixed <-> Variable`, lower rate, or change `15y/20y/30y` term; no cash-out) *(Recommended — clean, predictable, zero infinite-leverage exploit surface)*.
+   - **B)** **Rate-and-Term + Capped Cash-Out Refinancing** (extract equity up to `75%` LTV to fund businesses or additional rentals, subject to DTI & `+0.5%` rate premium).
+   - **C)** **Fixed-Rate Mortgages only** (skip ARM variable-rate resets in `v0.14.0` and keep refinancing strictly Fixed-to-Fixed).
+
+3. **Own-Business Commercial Real Estate Synergy Model**
+   - **A)** **Direct Facility Cost Reduction (`35%` of market commercial rent)** paid to `HouseholdPool` + zero vacancy + `+5%` renovated productivity *(Recommended — transparent P&L boost with zero circular tax-loophole risk)*.
+   - **B)** **Formal Internal Rent Lease** (player business pays full market rent as a tax-deductible corporate expense directly to the player's personal account as taxable rental income — adds corporate-vs-personal tax arbitrage).
+   - **C)** **Passive Margin Bonus Only** (keep business premises rent abstracted; owning matching commercial real estate grants a flat `+8%` business EBITDA boost).
+
+4. **Global Macro Shock Cadence & Launch Control**
+   - **A)** **Historical Cadence (~3–4 synchronized crises per 80-year lifetime, min `36m` gap)** scaled automatically by the existing Wave Storyteller setting (`Calm / Balanced Wave / Intense`) *(Recommended)*.
+   - **B)** **Historical Cadence + Dedicated Toggle** in Launch Settings (`Macro Volatility: Calm / Realistic / Turbulent`) independent of narrative Storyteller pacing.
+   - **C)** **Higher-Drama Economic Cycles (~6–8 crises per lifetime, `24m` min gap)** so players frequently trade recessions, bond rallies, and housing busts within a single career.
+
+---
+
+## Sources
+
+- Worldline Codebase & Balance Contract: `docs/design/BALANCE_METHODOLOGY_RESEARCH.md`, `docs/design/BALANCE_CURVES_AND_CEILINGS.md`, `docs/architecture/ROADMAP.md`, `docs/engineering/PROBABILITY_CALIBRATION.md`.
+- Federal Reserve Economic Data (FRED — Delinquency Rates on Residential Real Estate, Consumer & Credit Card Loans): https://fred.stlouisfed.org/series/DRALACBN
+- U.S. Census Bureau Housing Vacancies and Homeownership (HVS): https://www.census.gov/housing/hvs/index.html
+- IRS Statistics of Income Data Book (Audit Coverage by Total Positive Income Bracket): https://www.irs.gov/statistics/soi-tax-stats-irs-data-book
+- OECD Social Benefit Recipients & Net Replacement Rates in Unemployment: https://www.oecd.org/social/benefits-and-wages/
+- Sylvester, Tynan (GDC 2017). *"Contrarian, Ridiculous, and Impossible Game Design Methods"* (Post-crisis adaptation factor & total-wealth scaling): https://www.youtube.com/watch?v=VdqhHKjepiE
