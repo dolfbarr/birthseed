@@ -1,7 +1,7 @@
 # Worldline Global Religion, Religiosity & Family Belief Dynamics Specification
 
 - **Target Document Path:** `docs/design/RELIGION_BELIEF_SPEC.md`
-- **Target Releases:** `v0.13.1` (Core Religion & Religiosity Model, Family/Partner Dynamics, Congregation Support, Habit Abstinence & Church Tax), `v0.13.2` (Pluralist Personal-Status Inheritance Hooks), `v0.14.3` (Conscientious-Objector Civilian Service Hooks), `v0.16.2` / `v0.19.0` (`worlddata.sqlite` Schema v3 & Attributions), `v0.19.2` (Full 186-Country Empirical Rollout & Heritage-Religion Conditional Tables)
+- **Target Releases:** `v0.13.1` (Core Religion & Religiosity Model, Family/Partner Dynamics, Congregation Support, Habit Abstinence & Church Tax), `v0.13.3` (Pluralist Personal-Status Inheritance Hooks), `v0.14.3` (Conscientious-Objector Civilian Service Hooks), `v0.16.2` / `v0.19.0` (`worlddata.sqlite` Schema v3 & Attributions), `v0.19.2` (Full 186-Country Empirical Rollout & Heritage-Religion Conditional Tables)
 - **Codebase Baseline Audited:** `main` (`v0.8.2`, `internal/storage/fullearth.go`, `internal/domain/modern/components.go`, `internal/sim/bootstrap.go`, `internal/systems/{career,social,accounting}/system.go`, `internal/tui/{views,drawer}.go`) and committed specs (`GLOBAL_186_LEGAL_CIVIC_LANG_SPEC.md`, `GLOBAL_186_TAX_PENSION_SPEC.md`, `GLOBAL_186_EDU_CONSCRIPTION_SPEC.md`, `ROMANCE_AND_SOCIAL_SPEC.md`, `HEALTH_HABITS_HOBBIES_SPEC.md`, `STRESS_RELIEF_AND_JOY_SPEC.md`, `VISUAL_GUIDELINES.md`, `docs/architecture/ROADMAP.md`)
 - **Hard Architectural Invariants:** Zero kernel rewrites; strict acyclic package DAG (`internal/domain/modern` imports only `internal/kernel`); 100% offline deterministic runtime (`kernel.SplitRNG`, sorted slices, integer basis-point `uint16` alias tables, `TestDeterminism -count=5`); strict Stock-Flow Consistency (`VerifyConservation() == nil`); backward-compatible `omitempty` JSON fields; `100%` EN/RU `packcheck` parity; `186/186` sovereign country coverage with zero fallback gaps.
 
@@ -412,7 +412,7 @@ Grounded in the [WHO Global Status Report on Alcohol and Health (2024)](https://
 
 ---
 
-### 3.4 Official Fiscal, Conscription & Personal-Status Legal Hooks (`v0.13.1`, `v0.13.2`, `v0.14.3`, `v0.16.2`, `v0.19.2`)
+### 3.4 Official Fiscal, Conscription & Personal-Status Legal Hooks (`v0.13.1`, `v0.13.3`, `v0.14.3`, `v0.16.2`, `v0.19.2`)
 
 #### A. Statutory Church Tax (*Kirchensteuer* & European Equivalents)
 Executed inside `career.System.withholdIncomeTax` (`internal/systems/career/system.go:380-395`) using exact 128-bit `kernel.MulDiv`. Funds transfer `ActorID -> taxCC.HouseholdPoolID` (`"tax:church_tax"`, representing religious public-law bodies & social charities — 100% SFC conserved, zero inflation of sovereign `TreasuryID`):
@@ -435,7 +435,7 @@ Executed inside `career.System.withholdIncomeTax` (`internal/systems/career/syst
   - **`KOR`:** `CivilianAltMonths` (`36m` conscientious-objector alternative public service) surfaces explicitly when actor is `observant`/`devout` or holds `empathetic` trait (reflecting the 2020 Constitutional Court/MOJ sincere-conviction board).
   - **Autopilot / NPC Policy (`v0.10.3` / `v0.14.3`):** `observant`/`devout` actors in `AUT`/`CHE`/`FIN` weight Civilian Service (*Zivildienst*) `+20%` higher when choosing between active military and civilian care service.
 
-#### C. Pluralist Personal-Status Family & Inheritance Hooks (`v0.12.1`, `v0.13.2`, `v0.19.2`)
+#### C. Pluralist Personal-Status Family & Inheritance Hooks (`v0.12.1`, `v0.13.3`, `v0.19.2`)
 Connects directly to `GLOBAL_186_TAX_PENSION_SPEC.md` (§1.4) and `GLOBAL_186_LEGAL_CIVIC_LANG_SPEC.md` (§5):
 1. **Gulf Expat Civil Will Opt-Out (`ARE`, `BHR`, `QAT`):** `EffectiveForcedHeirshipForPerson` returns `common_law_free` (`0%` forced share) when `CivilWillOptOut == true` AND `ReligionID != sunni_islam && ReligionID != shia_islam` (matching UAE Federal Decree-Law No. 41/2022), while keeping `islamic_faraid` (`67%` statutory share, `33%` *Wasiyyah*) for Muslim estates.
 2. **Pluralist Dual Personal-Status Estates (`SGP`, `MYS`, `IND`, `NGA`, `KEN`, `IDN`):**
@@ -602,7 +602,7 @@ Strictly preserves `<= 2` top-level rounded borders, zero nested boxes, and clea
 | Release | Scope Delivered | Primary Files | Automated Verification Gate |
 | :---: | :--- | :--- | :--- |
 | **`v0.13.1`** | Core `religion.go` (12 religions, 4 religiosity levels, exact conditional math), `PersonComponent` `omitempty` fields, curated 41-country table (`Core 6 + Top 35`) + `R1–R7` defaults, correlated birth family & Age `15–28` switching, `CmdChangeBelief`, `CmdChurchTaxOptOut` (`DEU`/`AUT`/`CHE`/`FIN`/`SWE`/`DNK`), Romance Factor 7 + Interfaith negotiation, Congregation `+3 BW` bounded buffer, WHO habit abstinence multipliers, `[1] Life` / `[3] People` / `[i]` Drawer UI, EN/RU locale. | `internal/domain/modern/{components,religion}.go`, `internal/sim/{bootstrap,commands_social,queries}.go`, `internal/systems/{career,social,household,health}/system.go`, `internal/tui/{views_v01b,drawer}.go`, `packs/modern-2026/{storylets,locale/*}.yaml` | `TestReligionZeroStatBiasInvariant`, `TestKirchensteuerSFCConservation`, `TestCongregationBufferRespectsHardCap`, `TestDeterminismReligionSampling`, `layout_test.go`, `make shots` |
-| **`v0.13.2`** | Pluralist personal-status estate & divorce wiring (`ARE`/`BHR`/`QAT` `CivilWillOptOut` for non-Muslims; `SGP`/`MYS`/`IND`/`IDN` dual *Faraid* vs civil; `PHL` PD 1083 Muslim divorce exception). | `internal/sim/commands_social.go`, `internal/domain/modern/religion.go` | `TestPluralistForcedHeirshipAndDivorce` + `VerifyConservation()` |
+| **`v0.13.3`** | Pluralist personal-status estate & divorce wiring (`ARE`/`BHR`/`QAT` `CivilWillOptOut` for non-Muslims; `SGP`/`MYS`/`IND`/`IDN` dual *Faraid* vs civil; `PHL` PD 1083 Muslim divorce exception). | `internal/sim/commands_social.go`, `internal/domain/modern/religion.go` | `TestPluralistForcedHeirshipAndDivorce` + `VerifyConservation()` |
 | **`v0.14.3`** | Conscientious-objector civilian service & `ISR`/`KOR` statutory conscription alignment hooks. | `internal/systems/household/system.go`, `internal/domain/modern/conscription.go` | `TestConscriptionReligionStatutoryHooks` |
 | **`v0.19.0`** | `worlddata.sqlite` Schema v3 `country_religions` table & `DefaultAttributions()` additions (`pew_grl`, `wvs_wave7`, `who_gisah`). | `internal/storage/{fullearth,worlddata}.go`, `tools/ingest` | Schema v3 round-trip & `packcheck` zero-drift guard |
 | **`v0.19.2`** | Full `186/186` exact per-country religion profiles (§2.1 + §2.3) + complete `HeritageReligionConditional` coupling tables (§2.4) synchronized with `ETHNICITY_HERITAGE_SPEC.md`. | `internal/domain/modern/religion.go`, `internal/storage/fullearth.go` | **`TestAll186CountriesReligionCoverage`** (asserts all 186 ISO3s present, `sum(Bps)==10_000`, `sum(Religiosity)==10_000`, zero fallback, `unaffiliated` never `observant`/`devout`, 100% EN/RU parity) |

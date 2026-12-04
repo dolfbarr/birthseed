@@ -234,7 +234,7 @@ For any person of chronological age $x = \text{AgeYears}$ in country $c$ with `L
   - `Health <= 0` remains guaranteed fatal at any age.
 - **Cause-of-Death Attribution (`DeathCauseKey`):**
   - Any triggered mortality roll (at any age `0..110+`) resolves directly and assigns the most clinically specific `DeathCauseKey`: active `severe` acute -> `infectious_disease`/`cardiovascular`; active `severe_trauma` -> `injury_trauma`; active overdose -> `substance_overdose`; active `cardiovascular` -> `cardiovascular`; active `copd` -> `respiratory_ncd`; `dependent_aud` + liver flare -> `liver_failure`; `ChronicBurnout` + `Stress >= 80` -> `chronic_burnout`; `x_eff >= e_0 - 6` -> `old_age`; fallback -> `health_failure`.
-  - Premature protagonist deaths route cleanly into End Screen / Memorial and (from `v0.13.2`) Minor-Heir Guardianship Trust & Term Life Insurance (`< 65`) continuity.
+  - Premature protagonist deaths route cleanly into End Screen / Memorial and (from `v0.13.3`) Minor-Heir Guardianship Trust & Term Life Insurance (`< 65`) continuity.
 - **Non-Lethal Post-Crisis Adaptation Damper (`CrisisAdaptation`):**
   - Surviving a non-fatal `severe` acute episode, `severe_trauma`, or cardiac scare grants `AdaptationDamperUntil = tick + 6` (`0.50x` incoming non-lethal acute morbidity & injury hazard for 6 months). This prevents cheap stacked back-to-back morbidity waves **without** altering or shielding the raw Gompertz-Makeham mortality roll.
 

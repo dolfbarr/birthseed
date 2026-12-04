@@ -1,7 +1,7 @@
 # Worldline Global 186-Country Tax, Inheritance, Welfare & National Pension / Retirement Specification
 
 - **Target Document Path:** `docs/design/GLOBAL_186_TAX_PENSION_SPEC.md`
-- **Target Releases:** `v0.13.2` (Wills & Forced Heirship), `v0.14.2` (Cross-Border Tax & DNV), `v0.16.1` (Welfare & Homelessness), `v0.16.2` (National State Pensions & Tax-Advantaged Retirement), `v0.19.0` (`worlddata.sqlite` Schema v3 ETL & Zero-Drift Guard), `v0.19.2` (Full 186-Country Internationalization Final Pass)
+- **Target Releases:** `v0.13.3` (Wills & Forced Heirship), `v0.14.2` (Cross-Border Tax & DNV), `v0.16.1` (Welfare & Homelessness), `v0.16.2` (National State Pensions & Tax-Advantaged Retirement), `v0.19.0` (`worlddata.sqlite` Schema v3 ETL & Zero-Drift Guard), `v0.19.2` (Full 186-Country Internationalization Final Pass)
 - **Codebase Audited:** `internal/storage/{fullearth,worlddata}.go` (66 curated anchors + 120 extended sovereign nations = **186 countries / 1,116 cities**), `packs/modern-2026/geography.yaml`, `internal/domain/modern/components.go`, `internal/sim/{simlod,commands_modern,commands_social,lifereview}.go`, `internal/systems/{career,accounting,politics}/system.go`, `packs/packcheck.go`
 - **Hard Invariants:** 100% offline deterministic runtime (`SplitRNG`, sorted map iteration), strict Stock-Flow Consistent ledger conservation (`VerifyConservation()`), `100%` EN/RU `packcheck` parity, zero `geography.yaml` vs `worlddata.sqlite` drift, backward-compatible `omitempty` JSON serialization.
 
@@ -84,7 +84,7 @@ Eligible only when `CitizenshipCountryID != ResidenceCountryID` (or returning af
 
 ### 1.4 Inheritance Tax & Forced Heirship Traditions Across All 186 Nations
 
-Four canonical `ForcedHeirship` legal traditions govern `v0.13.2` Formal Wills & Estate Distribution:
+Four canonical `ForcedHeirship` legal traditions govern `v0.13.3` Formal Wills & Estate Distribution:
 
 | `ForcedHeirship` Enum | Legal Mechanism | Statutory Reserved Share | Countries (`N = 186` Total) |
 | :--- | :--- | :--- | :--- |
@@ -286,7 +286,7 @@ type WorldCountryFiscalV3 struct {
 
 1. **Cross-Border Pension Portability (`v0.14.x` + `v0.16.2`)**: Should emigrating characters accumulate separate per-country `PensionContribMonthsByISO` records with automatic vesting-year totalization across EU/OECD treaties (paying pro-rata pensions from each country worked in), or simplify to one portable career credit pool paid solely by the retirement country? *(Recommended: Per-ISO3 tracking + EU/OECD totalization — ~35 LOC extra, high global mobility realism.)*
 2. **Expat / Non-Dom Tax Regimes UX (`v0.14.2` / `v0.19.2`)**: Should special regimes (`ESP` Beckham, `PRT` IFICI, `ITA` €300k, `GRC` 7%/€100k, `GBR` 4y FIG, `CHE` *Forfait*) require an explicit opt-in action (`CmdElectExpatTaxRegime`) showing upfront savings/fee via `Preview()`, or apply automatically upon qualifying relocation? *(Recommended: Explicit opt-in command with `Preview()`, giving HNWI/nomad players a real strategic decision.)*
-3. **Forced Heirship & *Faraid* Enforcement (`v0.13.2` / `v0.19.2`)**: In `civil_law_forced` and `islamic_faraid` jurisdictions, should statutory reserved shares be strictly enforced on death/succession (with authentic relief via `ARE` non-Muslim civil wills and `DEU`/`FRA` cash-claim buyout for family businesses), or expose a Sandbox toggle to disable forced heirship? *(Recommended: Strict enforcement in Standard mode with authentic UAE opt-out & business buyout, plus optional Sandbox toggle.)*
+3. **Forced Heirship & *Faraid* Enforcement (`v0.13.3` / `v0.19.2`)**: In `civil_law_forced` and `islamic_faraid` jurisdictions, should statutory reserved shares be strictly enforced on death/succession (with authentic relief via `ARE` non-Muslim civil wills and `DEU`/`FRA` cash-claim buyout for family businesses), or expose a Sandbox toggle to disable forced heirship? *(Recommended: Strict enforcement in Standard mode with authentic UAE opt-out & business buyout, plus optional Sandbox toggle.)*
 
 ---
 

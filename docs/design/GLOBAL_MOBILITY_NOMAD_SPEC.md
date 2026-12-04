@@ -13,7 +13,7 @@
   - `v0.8.1`: 186-country / 1,116-city SimLOD (`SimLODComponent`, `worlddata.sqlite`, `PromoteCountryToActive`)
   - `v0.9.0`: 18 ISCED-F faculties, 54 specializations, safety-critical licensing exams & cross-border reciprocity
   - `v0.10.0` / `v0.10.1`: Categorized Actions Hub (`[/]`), persistent `config.yaml` with Display Currency conversion, context-locked opportunity eligibility predicates (`EVENTS_ELIGIBILITY_AUDIT.md`)
-  - `v0.12.0` – `v0.13.2`: Categorized contacts, courtship lifecycle, relationship `Strain`, marriage finances/divorce, Priority Social Circles, custody & wills
+  - `v0.12.0` – `v0.13.3`: Categorized contacts, courtship lifecycle, relationship `Strain`, marriage finances/divorce, Priority Social Circles, biological fertility/9m pregnancy, custody & wills
   - `v0.14.3`: Compulsory military service / conscription & deferments (consumes abroad student/residency hooks & draft-evader return risk)
   - `v0.15.0` – `v0.17.1`: Housing tiers/leases (`v0.15.0`), macro/geopolitical shocks (`v0.16.0`), Criminal Record visa inadmissibility (`v0.17.0`), city-level natural disasters & humanitarian asylum (`v0.17.1`)
   - `v0.19.0` – `v0.19.2`: `worlddata.sqlite` Schema v3 ETL (`v0.19.0`), `ComputeLogOdds` / `AnnualToTickHazard` / `N = 10,000` empirical calibration CI gate (`v0.19.1`), and full 186-country internationalization final pass (`v0.19.2`, `GLOBAL_186_LEGAL_CIVIC_LANG_SPEC.md`, `GLOBAL_186_TAX_PENSION_SPEC.md`)

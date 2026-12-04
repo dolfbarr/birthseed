@@ -1,14 +1,14 @@
-# Worldline Romantic Relationships, Family & Priority Social Loop Specification (`v0.12.0`–`v0.13.2`)
+# Worldline Romantic Relationships, Family & Priority Social Loop Specification (`v0.12.0`–`v0.13.3`)
 
 - **Target Document Path:** `docs/design/ROMANCE_AND_SOCIAL_SPEC.md`
-- **Target Releases:** `v0.12.0`–`v0.13.2` *(upstream hooks: `v0.10.2` Balance Envelopes, `v0.11.2` Hobbies; downstream hooks: `v0.14.0`–`v0.14.1` Visas & International Marriage, `v0.18.0` Russian 6-Case Grammar)*
+- **Target Releases:** `v0.12.0`–`v0.13.3` *(upstream hooks: `v0.10.2` Balance Envelopes, `v0.11.2` Hobbies; downstream hooks: `v0.14.0`–`v0.14.1` Visas & International Marriage, `v0.18.0` Russian 6-Case Grammar)*
 - **Status:** Signed-Off Design Specification (Locked `R1`–`R5` Decisions; Aligned with [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md))
 - **Codebase Baseline Audited:** `v0.7.0` (`internal/systems/social/system.go`, `internal/sim/commands_social.go`, `internal/sim/commands_modern.go`, `internal/sim/queries.go`, `internal/domain/modern/{components,aptitude,defs}.go`, `internal/kernel/{graph,state,contracts}.go`, `internal/systems/{household,events,opportunities}/system.go`, `internal/statsdb/names.go`, `internal/sim/bootstrap.go`, `internal/tui/{views_v01b,model}.go`, `packs/modern-2026/storylets.yaml`)
 - **Engineering Invariants:** Zero kernel rewrites; 100% bit-exact determinism (`kernel.SplitRNG`, sorted graph/currency iteration, `TestDeterminism -count=5`); 100% Stock-Flow Consistency (`VerifyConservation()`); `Preview()` / `Execute()` two-phase parity; bilingual `en`/`ru` `packcheck` parity; compliance with [`docs/design/VISUAL_GUIDELINES.md`](../design/VISUAL_GUIDELINES.md) and [`docs/engineering/PROBABILITY_CALIBRATION.md`](../engineering/PROBABILITY_CALIBRATION.md).
 
 ---
 
-## 0. Executive Summary, Baseline Audit & Release Sequencing (`v0.12.0`–`v0.13.2`)
+## 0. Executive Summary, Baseline Audit & Release Sequencing (`v0.12.0`–`v0.13.3`)
 
 ### 0.1 Verified Gaps in the Current `v0.7.0` Implementation
 
@@ -23,19 +23,20 @@
 | **Identity & Naming** | `internal/domain/modern/components.go:143-196`, `internal/statsdb/names.go:526-618` | `PersonComponent` has no `BiologicalSex`, `GenderIdentity`, or `RomanticOrientation`. `culturePools` already alternates even=male / odd=female first names (`GenerateRelativeIdentity`), but `GenerateIdentity` ignores sex and East Slavic surnames/nationalities lack feminine forms (`Алина Соколов` instead of `Алина Соколова`). |
 | **Romance Storylets** | `packs/modern-2026/storylets.yaml:540-575`, `internal/kernel/state.go:64-75` | Single `personal_relationship_spark` grants stats only without touching `RelationGraph`; `PendingInterrupt` lacks `TargetID` for binding narrative modals to specific NPCs. |
 
-### 0.2 Five-Release Atomic SemVer Breakdown (`v0.12.0`–`v0.13.2`)
+### 0.2 Six-Release Atomic SemVer Breakdown (`v0.12.0`–`v0.13.3`)
 
-Aligned with [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md), this specification delivers across five independently playable, independently testable atomic SemVer releases (`v0.12.0`–`v0.13.2`), consuming `v0.11.2` hobbies and feeding downstream `v0.14.0`–`v0.14.1` international visas and `v0.18.0` Russian 6-case grammar:
+Aligned with [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md), this specification delivers across six independently playable, independently testable atomic SemVer releases (`v0.12.0`–`v0.13.3`, with `v0.12.2` Expanded Relationships & `v0.13.0` Networking archived separately), consuming `v0.11.2` hobbies and feeding downstream `v0.14.0`–`v0.14.1` international visas and `v0.18.0` Russian 6-case grammar:
 
 ```mermaid
 flowchart LR
     V112["v0.11.2 Health, Habits & Hobbies"] --> V120["v0.12.0 Categorized Contacts, Online Dating & Courtship"]
     V120 --> V121["v0.12.1 Strain, Finances, Prenups & Contested Divorce"]
     V121 --> V130["v0.13.0 Priority Social Circles & VIP Pins"]
-    V130 --> V131["v0.13.1 Identity, Transition, Fertility & Adoption"]
-    V131 --> V132["v0.13.2 Custody, Wills, Forced Heirship, Business Handover & Term Life"]
-    V132 --> V140["v0.14.0-v0.14.1 Visas & International Marriage"]
-    V132 --> V180["v0.18.0 RU 6-Case Grammar"]
+    V130 --> V131["v0.13.1 Identity, Transition & Family Law"]
+    V131 --> V132["v0.13.2 Biological Fertility, 9m Pregnancy, IVF & Adoption"]
+    V132 --> V133["v0.13.3 Custody, Wills, Forced Heirship, Business Handover & Term Life"]
+    V133 --> V140["v0.14.0-v0.14.1 Visas & International Marriage"]
+    V133 --> V180["v0.18.0 RU 6-Case Grammar"]
 ```
 
 | Milestone | Scope | Schema / Architectural Contract |
@@ -43,8 +44,9 @@ flowchart LR
 | **`v0.12.0` — Categorized Contacts, Online Dating Sites/Apps & Courtship Lifecycle** | Categorized Contacts Panel (`Family`, `Partner / Dating`, `Friends`, `Work & Boss`, `Useful / Hobby`, `Memorial`); 6 organic partner discovery funnels + expanded **Online Dating Sites & Apps (Locked R5)** (profile creation, match queue, messaging, ghosting/catfishing, subscription boost, compatibility scoring); trait/hobby/lifestyle Compatibility & Chemistry engine (consuming `v0.11.2` `HobbiesComponent`); courtship lifecycle (`Acquaintance -> Dating -> Exclusive -> Cohabiting -> Engaged -> Married`) + dates, trips & cohabitation; hard removal of stranger-spawning `Marry(TargetID: 0)`. | Lands lightweight `BiologicalSex`, `GenderIdentity`, `RomanticOrientation` fields on `PersonComponent`, `DatingProfileConfig` on `CompSocial`, and `TargetID` on `PendingInterrupt` immediately so `v0.12.0` attraction matching and gendered naming work cleanly with zero breaking migration in `v0.13.1`. *(Wedding Ceremony Tiers deferred to `ROADMAP.md` Section 5 Deferred Backlog #1.)* |
 | **`v0.12.1` — Relationship Strain, Marriage Finances, Prenups & Contested Divorce** | Household Finance Modes (`Separate / Proportional Split / Joint Pool`), Prenuptial Agreements, visible `Strain` gauge & Couples Counseling; state-driven marital crises (workaholic neglect, relocation/LDR strain, financial stress, strain-gated infidelity); Amicable vs Contested Divorce (`Separated / Divorced / Widowed`: 100% SFC marital-gain equity split, prenups, custody hooks, time-limited alimony on `>2.5x` income gap). | Extends `Relation.Meta`/`Tags` (`strain`, `ldr_months`, `marital_start_nw_usd`, `prenup`, `betrayal_scar`), `RelExSpouse`, and `alimony` contracts inside `internal/systems/{social,events,accounting}`. |
 | **`v0.13.0` — Priority Social Circles, Focus Synergies & Manual VIP Pins** | Anti-Micromanagement Priority Social Loop: 5 Social Circles (`Off/Low/Norm/High = 0/2/5/10 BW`), automatic Focus synergies (`FocusNetwork`, `FocusGrindCareer`, `FocusUpskill`, `FocusRecover`, `FocusScoutDeals`), up to 3 manual `★ High` VIP pins (`+3 BW` each), and cooldown-gated milestones replacing repetitive `[G: Spend Time]` clicking. | Wires `CirclePriorities` & `ContactPins` on `CompSocial` (`modern:social`) into `household.System.computeBandwidth` (offsetting base life admin `15 -> 8 BW` to preserve `v0.10.2` balance envelopes) and adds `[3] People & Family` Line 4 Social Priority Bar. |
-| **`v0.13.1` — Sex/Gender/Orientation, Transition Rules, Fertility & Adoption** | Full country-gated legal & medical gender transition paths (`Self-ID / Medical-Gated / Restricted`), bilingual naming & feminine Slavic surname inflection (single canonical grammatical gender source for `v0.18.0` `rumorph` Russian 6-case grammar); `ACOG/ASRM` biological fertility curves, 9-month pregnancy & parental leave, IVF/Surrogacy, and Domestic/International Adoption. | Populates `worlddata.sqlite` / `CountryComponent` legal-tier attributes (`LegalGenderTier`, `ReproPolicyTier`, `SameSexMarriageLegal`), pregnancy fields on `PersonComponent`, and dual-parent `RelChild` links. |
-| **`v0.13.2` — Child Custody, Formal Wills, Forced Heirship, Family Business Handover & Term Life** | Child Custody & Minor Guardianship transfer on divorce/bereavement; Playable Minor-Heir Guardianship Trust unlocking at Age 18; Formal Wills (`intestate`, `equal_family`, `primary_heir`; `2%` vs `5%` probate) + country Forced Heirship (`Pflichtteil`); **Family Business Handover (`FirmComponent.HeirGMID`)**; **Term Life Insurance (`<65` lump-sum payout to heirs upon premature death)**. | Adds `WillConfig`, `CustodyTag` / `RelGuardian`, `TrustLockedUntilTick`, `FirmComponent.HeirGMID`, and `term_life` insurance contracts. *(Philanthropy / Charity Legacy Will deferred to `ROADMAP.md` Section 5 Deferred Backlog #3.)* |
+| **`v0.13.1` — Sex/Gender/Orientation, 186-Country Family/Identity Law & Transition Rules** | Full country-gated legal & medical gender transition paths (`Self-ID / Medical-Gated / Restricted`), bilingual naming & feminine Slavic surname inflection (single canonical grammatical gender source for `v0.18.0` `rumorph` Russian 6-case grammar), plus 186-country same-sex recognition & parenting law gates (`GLOBAL_186_IDENTITY_FAMILY_LAW_SPEC.md`). | Populates `worlddata.sqlite` / `CountryComponent` legal-tier attributes (`GenderLGRTier`, `GenderMedTier`, `SameSexUnionTier`, `SameSexParentingTier`, `SurrogacyRegime`). |
+| **`v0.13.2` — Biological Fertility, 9-Month Pregnancy Lifecycle, IVF/Surrogacy & Adoption** | Strict `BioSexFemale` max-1 active pregnancy lock + `3m` postpartum cooldown, `ACOG/ASRM` biological fertility curves, 9-month pregnancy & parental leave, IVF/Surrogacy, and Domestic/International Adoption gated by `v0.13.1` country law. | Populates pregnancy fields on `PersonComponent`, gestation/prenatal mechanics, and dual-parent `RelChild` links. |
+| **`v0.13.3` — Child Custody, Formal Wills, Forced Heirship, Family Business Handover & Term Life** | Child Custody & Minor Guardianship transfer on divorce/bereavement; Playable Minor-Heir Guardianship Trust unlocking at Age 18; Formal Wills (`intestate`, `equal_family`, `primary_heir`; `2%` vs `5%` probate) + country Forced Heirship (`Pflichtteil`); **Family Business Handover (`FirmComponent.HeirGMID`)**; **Term Life Insurance (`<65` lump-sum payout to heirs upon premature death)**. | Adds `WillConfig`, `CustodyTag` / `RelGuardian`, `TrustLockedUntilTick`, `FirmComponent.HeirGMID`, and `term_life` insurance contracts. *(Philanthropy / Charity Legacy Will deferred to `ROADMAP.md` Section 5 Deferred Backlog #2.)* |
 
 ---
 
@@ -137,10 +139,10 @@ stateDiagram-v2
 | `stage:exclusive` | `partner` | `3m` | `Trust >= 45`, `Romance >= 45`, mutual consent roll | `-0.30/mo` | Fidelity rule active; auto-pauses active dating profile; partner meets birth family; `Shared Trip` unlocked; relocation triggers `PartnerPlan` prompt (`v0.12.1`). |
 | `stage:cohabiting` | `partner` | `6m` (excl.) | Same `ResidenceCityID`, `Trust >= 60`, `Romance >= 55` | `-0.45/mo` | Shared housing cost (`-35%` rent/housing burden per person via `household.EstimateMonthlyLivingCost`); unlocks `FinanceMode` (`Separate / Split / Joint` in `v0.12.1`); partner runs `runSimpleActorPolicy`. |
 | `stage:engaged` | `partner` | `9m` (cohab) or `12m` (excl) | `Trust >= 70`, `Romance >= 68`, proposal odds roll | `-0.50/mo` | Unlocks standard marriage registration (`CmdMarry`, `1m`) & optional Prenuptial Agreement (`v0.12.1`) if net worth ratio `> 3x`. *(Budgeted Wedding Ceremony Tiers deferred — see note below.)* |
-| `stage:married` | `spouse` | `0m` | Marriage executed (`CmdMarry`) | `-0.60/mo` (when `Strain < 35`) | Records `marital_start_nw_usd` snapshot on edge `Meta`; legal spousal inheritance (`v0.13.2`), tax/visa eligibility (`v0.14.0`–`v0.14.1`), co-parenting defaults, formal divorce required to dissolve. |
+| `stage:married` | `spouse` | `0m` | Marriage executed (`CmdMarry`) | `-0.60/mo` (when `Strain < 35`) | Records `marital_start_nw_usd` snapshot on edge `Meta`; legal spousal inheritance (`v0.13.3`), tax/visa eligibility (`v0.14.0`–`v0.14.1`), co-parenting defaults, formal divorce required to dissolve. |
 | `stage:separated` | `spouse` | `0m` | Crisis or `CmdSeparate` (`v0.12.1`) | `+0.80/mo` stress | Restores full solo housing cost; pauses marital gain accrual; 6m–12m window for `Couples Counseling` reconciliation vs `CmdDivorce`. |
-| `stage:divorced` | `ex_spouse` | — | `CmdDivorce` settled (`v0.12.1`) | `0` | Permanent graph edge (`ex_spouse`) preserving co-parenting custody (`v0.13.2`), child support/alimony contracts, and family tree history. |
-| `stage:widowed` | `spouse` (target `Alive=false`) | — | Partner death (`household.System` / `health.System`) | `+12` initial stress + 12m bereavement modifier | Triggers immediate estate & custody settlement (`v0.13.2`); protagonist eligible to date again cleanly without bigamy lock. |
+| `stage:divorced` | `ex_spouse` | — | `CmdDivorce` settled (`v0.12.1`) | `0` | Permanent graph edge (`ex_spouse`) preserving co-parenting custody (`v0.13.3`), child support/alimony contracts, and family tree history. |
+| `stage:widowed` | `spouse` (target `Alive=false`) | — | Partner death (`household.System` / `health.System`) | `+12` initial stress + 12m bereavement modifier | Triggers immediate estate & custody settlement (`v0.13.3`); protagonist eligible to date again cleanly without bigamy lock. |
 
 > **Deferred Scope Annotation — Wedding Ceremony Tiers:** Multi-tier budgeted **Wedding Ceremony Tiers** (`Courthouse / Elope / Modest / Grand / Lavish` with ceremony prep duration and variable guest/venue spending) are explicitly **deferred to [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog (#1: Life Milestones & Wedding Ceremony Tiers)**. `v0.12.0` ships a single clean standard marriage registration via `CmdMarry` (`1m`), with optional Prenuptial Agreements landing in `v0.12.1`.
 
@@ -200,11 +202,11 @@ All relationship crises accumulate visible **`Strain` (`0..100`)** monthly rathe
    - **100% SFC Asset & Equity Division:**
      - Computes **Marital Gains** = `max(0, CurrentNetWorthUSD - MaritalStartNWUSD)` (if `prenup:true` tag exists, only `25%` of marital gains or pre-agreed share splits; without prenup, `50%` of combined marital estate deltas across liquid currencies, equities, bonds, and primary home equity buyout, settled via `ws.Ledger.PayWithAutoFX` and `RelOwns` transfers — zero money creation or destruction!).
      - **Spousal Alimony Contract (`Kind: "alimony"`):** Created only if marriage lasted `>= 5` years AND income gap `> 2.5x` (or one spouse paused career for childcare). Amount = `15%–22%` of monthly income differential, `PriorityEssential`, duration `min(60m, marriageMonths / 3)`, cancels automatically on recipient remarriage or death.
-     - **Child Custody & Child Support:** Handled directly via Section 2.4 (`v0.13.2`).
+     - **Child Custody & Child Support:** Handled directly via Section 2.4 (`v0.13.3`).
 
 ---
 
-## 2. Character Identity, Fertility, Adoption, Custody, Wills & Legacy Protection (`v0.13.1`–`v0.13.2`)
+## 2. Character Identity, Fertility, Adoption, Custody, Wills & Legacy Protection (`v0.13.1`–`v0.13.3`)
 
 ### 2.1 Identity Data Model & Bilingual Naming Bridge (`v0.13.1`; lightweight fields landed in `v0.12.0`)
 
@@ -253,7 +255,7 @@ Each country carries a factual 3-tier `LegalGenderTier` attribute in `CountryCom
 
 - **Opt-In Discipline:** Transition actions live cleanly under Character Profile -> Identity (and optional rare adolescent/young-adult reflection storylet with an explicit free dismiss option). Completing transition removes any active `gender_dysphoria` stress modifier (`-8..12` sustained stress relief).
 
-### 2.3 Family Building: Biological Fertility, IVF/Surrogacy & Adoption (`v0.13.1`)
+### 2.3 Family Building: Biological Fertility, IVF/Surrogacy & Adoption (`v0.13.2`)
 
 Replaces the deterministic `18–58` `CmdHaveChild` button with four distinct, realistic pathways unified under a `Family Planning` modal:
 
@@ -264,7 +266,7 @@ Replaces the deterministic `18–58` `CmdHaveChild` button with four distinct, r
 | **3. Surrogacy** | Ages `22–58`; available in permitting jurisdictions (`USA`, `CAN`, `UKR`, `GEO`; blocked domestically in `DEU`/`FRA`/`JPN`, optional cross-border surrogacy at `1.5x` cost if net worth permits). | `CmdSurrogacy` (`12m–15m` matching + gestation, `85%` first-attempt completion). | `12x–18x` city median monthly wage (major wealth sink for single fathers / male couples / medical infertility). | Biological inheritance from intended parent(s) via `InheritBirthAptitude`; `RelChild` to intended parent(s). |
 | **4. Domestic / International Adoption** | Ages `21–62` (married, cohabiting where legal, or single adult); `LegalStatus == clean`; solvency check (`cash + income >= threshold`); stable housing. | `CmdAdoptChild{AgeBracket: "infant" | "young" | "older"}`. Waitlist queue (`Infant 0–2`: `14–22m`; `Young 3–7`: `8–14m`; `Older 8–13`: `4–8m`) with home-study approval check (`85%–95%`). Older children arrive with existing traits, `SchoolStatus`, and initial `Trust 55–68` (bonding ramp over `12–24m`). | Domestic: `0.8x–2.5x` median wage; International: `3.5x–6.0x` median wage (lower for older-child foster adoption). | Full legal `RelChild`/`RelParent` (`Tag: "adopted"`), full heir/custody rights; independent `SampleBirthAptitude` genetics. |
 
-### 2.4 Child Custody & Minor Guardianship Transfer (`v0.13.2`)
+### 2.4 Child Custody & Minor Guardianship Transfer (`v0.13.3`)
 
 Custody is modeled explicitly via `Tags` on `RelChild` (`custody:joint`, `custody:primary_actor`, `custody:primary_other`) and a dedicated `RelGuardian` edge when a non-parent legal guardian assumes care:
 
@@ -280,7 +282,7 @@ Custody is modeled explicitly via `Tags` on `RelChild` (`custody:joint`, `custod
        - Minor child receives `RelGuardian -> GuardianID` and moves to Guardian's `ResidenceCityID` (zero personal living upkeep until Age 18).
        - Inherited liquid/investment assets are placed in a locked **Minor Trust** (`TrustLockedUntilTick = child.BirthTick + 216`, compounding passively in sovereign bonds/equities with zero premature spending) and unlock automatically on the child's 18th birthday!
 
-### 2.5 Wills, Estate Planning, Forced Heirship, Family Business Handover & Term Life (`v0.13.2`)
+### 2.5 Wills, Estate Planning, Forced Heirship, Family Business Handover & Term Life (`v0.13.3`)
 
 Configurable at any time from Age `18+` via `CmdSetWill` (stored in `SocialProfileComponent.Will`):
 
@@ -289,9 +291,9 @@ Configurable at any time from Age `18+` via `CmdSetWill` (stored in `SocialProfi
 | **`intestate`** *(default if no Will)* | Surviving spouse `50%` (`100%` if no children); living children split remaining `50%` equally; if none -> parents -> siblings -> Treasury escheat. | Satisfies statutory law automatically. | `5.0%` |
 | **`equal_family`** | After spousal share (`33%` or statutory floor), all biological & adopted children receive equal `MulDiv` shares. | Always compliant. | `2.0%` *(formal Will)* |
 | **`primary_heir`** | Designates 1 primary beneficiary (`HeirID`) + optional `GuardianID` for minors. | In `testamentary_freedom` countries (`USA`/`GBR`/`CAN`/`SGP`), up to `100%` goes to primary heir; in `forced_heirship` countries (`DEU`/`FRA`/`JPN`/`TUR`), statutory `Pflichtteil` reserves `25%–50%` for spouse/other children (shown explicitly in `Preview()`!). | `2.0%` *(formal Will)* |
-| ~~**`charity_legacy`**~~ *(Deferred)* | **[DEFERRED -> [`ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog #3]** Philanthropy / Charity Legacy Will (directing `25% / 50% / 100%` of net estate to a tax-exempt named scholarship/civic endowment) is deferred out of `v0.13.2` to ship with the full Philanthropy & Tax-Deductible Charity backlog item. | Respects statutory forced-heirship floor when implemented. | *Deferred* |
+| ~~**`charity_legacy`**~~ *(Deferred)* | **[DEFERRED -> [`ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog #2]** Philanthropy / Charity Legacy Will (directing `25% / 50% / 100%` of net estate to a tax-exempt named scholarship/civic endowment) is deferred out of `v0.13.3` to ship with the full Philanthropy & Tax-Deductible Charity backlog item. | Respects statutory forced-heirship floor when implemented. | *Deferred* |
 
-> **Deferred Scope Annotation — Philanthropy / Charity Legacy Will:** **`charity_legacy`** and named charitable/scholarship endowments are explicitly **deferred to [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog (#3: Philanthropy, Tax-Deductible Charity & Named Endowments)**. `v0.13.2` ships `intestate`, `equal_family`, and `primary_heir` (with `WillConfig` enum slot reserved for future additive expansion).
+> **Deferred Scope Annotation — Philanthropy / Charity Legacy Will:** **`charity_legacy`** and named charitable/scholarship endowments are explicitly **deferred to [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog (#2: Philanthropy, Tax-Deductible Charity & Named Endowments)**. `v0.13.3` ships `intestate`, `equal_family`, and `primary_heir` (with `WillConfig` enum slot reserved for future additive expansion).
 
 - **SFC Estate Settlement Pipeline (4 Atomic Steps in `Execute`):**
   1. **Term Life & Liability Clearance:** If the deceased held an active `term_life` policy and died at `AgeYears < 65`, execute the tax-exempt lump-sum Term Life payout first (shielded from estate creditors, routed directly to designated beneficiaries / Minor-Heir Guardianship Trust). Then settle unpaid arrears and active mortgage/unsecured debts up to estate value (`limited liability` — heirs never inherit negative debt; insolvent estates liquidate remaining holdings to creditors and hand `$0` cleanly).
@@ -299,7 +301,7 @@ Configurable at any time from Age `18+` via `CmdSetWill` (stored in `SocialProfi
   3. **Indivisible Asset Assignment, Business Handover & Cash Equalization:** Properties, player-owned businesses (honoring `FirmComponent.HeirGMID` if designated), and durable items transfer via `RelOwns` to the surviving spouse or primary heir, with liquid cash adjusted so multi-heir net shares stay balanced without fractional property bugs.
   4. **Continuation:** Player picks any living beneficiary (Spouse, Adult Child, or Minor Child under Guardianship Trust) to continue the dynasty.
 
-#### 2.5.1 Family Business Handover (`FirmComponent.HeirGMID` — `v0.13.2`)
+#### 2.5.1 Family Business Handover (`FirmComponent.HeirGMID` — `v0.13.3`)
 
 - **Data Model:** Adds optional `HeirGMID kernel.EntityID \`json:"heir_gm_id,omitempty"\`` to `modern.FirmComponent` (`internal/domain/modern/components.go`).
 - **Designation (`CmdAssignBusinessHeir`):** Any owner of an active player-owned `KindBusiness` (`PlayerOwned == true`) can appoint a living adult child (`RelChild`, `Age >= 18`, clean legal status / not incarcerated) as successor General Manager. `Preview()` surfaces eligibility, sector/education fit, and continuity impact.
@@ -307,7 +309,7 @@ Configurable at any time from Age `18+` via `CmdSetWill` (stored in `SocialProfi
   - **Voluntary Retirement Handover (`CmdHandoverBusiness`):** Founder steps back cleanly without liquidating the firm; sets `HasGM = true`, relieves founder self-management bandwidth, and transitions leadership to `HeirGMID` with a management continuity bonus (avoiding abrupt revenue/productivity shock).
   - **Estate Settlement Succession:** On founder death, any player-owned firm with a living eligible `HeirGMID` transfers operational continuity (`HasGM = true`) alongside `RelOwns` estate assignment (preserving Forced Heirship cash equalization and `VerifyConservation() == nil`).
 
-#### 2.5.2 Term Life Insurance (`<65` Lump-Sum Payout — `v0.13.2`)
+#### 2.5.2 Term Life Insurance (`<65` Lump-Sum Payout — `v0.13.3`)
 
 - **Purpose:** Gives households with mortgages or minor dependents a grounded financial safeguard against premature mortality (`v0.11.0` raw Gompertz-Makeham risk) without distorting retirement wealth ceilings.
 - **Contract & Eligibility (`CmdManageTermLife`):** Opt-in personal contract (`Kind: "term_life"`, `PriorityDiscretionary`, purchasable ages `18–60`, auto-expires cleanly at `AgeYears == 65`). Face value selectable across grounded tiers (`2x`, `5x`, or `10x` city median annual wage, capped at insurer underwriting ceiling).
@@ -364,7 +366,7 @@ Any living contact can be pinned individually via `CmdSetContactPin{TargetID, Pi
 
 Repetitive `[G: Spend Time]` is replaced by a context-filtered **`[Enter: Milestones & Actions]`** menu on the selected contact (all cooldown-enforced inside `internal/sim`):
 - **Romantic & Online Dating (`v0.12.0`–`v0.12.1`):** `Manage Dating Profile / Boost`, `Message / Verify Match`, `Ask Out`, `Date Night (3m cd)`, `Shared Trip (6m cd)`, `Become Exclusive`, `Move In Together`, `Propose Marriage`, `Marry / Civil Ceremony` *(optional Prenup `v0.12.1`; Wedding Ceremony Tiers deferred to `ROADMAP.md` Section 5 #1)*, `Couples Counseling (6m cd)`, `Separate / Divorce`, `Break Up`.
-- **Family & Legacy (`v0.13.1`–`v0.13.2`):** `Family Planning (Try / IVF / Surrogacy / Adopt)`, `Set Child School Plan`, `Financial Support (3m cd, upfront cash gate)`, `Edit Will & Guardian`, `Assign Business Heir (HeirGMID)`, `Term Life Insurance (<65)`.
+- **Family & Legacy (`v0.13.2`–`v0.13.3`):** `Family Planning (Try / IVF / Surrogacy / Adopt)`, `Set Child School Plan`, `Financial Support (3m cd, upfront cash gate)`, `Edit Will & Guardian`, `Assign Business Heir (HeirGMID)`, `Term Life Insurance (<65)`.
 - **Career / Networking (`v0.13.0`):** `Ask for Career Referral (6m cd, Trust >= 65)`, `Mentor Introduction (6m cd)`.
 
 ### 3.6 TUI Architecture (`internal/tui/views_v01b.go` — `VISUAL_GUIDELINES.md` Compliant)
@@ -387,10 +389,10 @@ Repetitive `[G: Spend Time]` is replaced by a context-filtered **`[Enter: Milest
 2. **`internal/kernel/state.go` (Additive Optional Field Only):**
    - Add `TargetID EntityID \`json:"target_id,omitempty"\`` on `PendingInterrupt` (mirroring `Opportunity.TargetID`) so relationship storylets reference and mutate a specific NPC deterministically.
 3. **`internal/domain/modern/components.go`:**
-   - Extend `PersonComponent` with `omitempty` fields: `BiologicalSex`, `GenderIdentity`, `RomanticOrientation` (`v0.12.0` baseline, full transition UX `v0.13.1`), `TransitionState`, `FertilityPreserved`, `TryingToConceive`, `PregnancyMonthsLeft`, `PregnancyPartnerID` (`v0.13.1`), and `TrustLockedUntilTick` (`v0.13.2`).
-   - Register new `CompSocial = "modern:social"` (`SocialProfileComponent`): `DatingProfile DatingProfileConfig` (`PlatformStyle`, `Intent`, `MinAge`, `MaxAge`, `SearchRadius`, `BioPresentation`, `Active`, `BoostActive` — `v0.12.0`), `HouseholdFinanceMode string` (`v0.12.1`), `CirclePriorities map[string]string` & `ContactPins map[kernel.EntityID]string` (`v0.13.0`), `Will WillConfig` & `TermLifeCoverageUSD kernel.Amount` (`v0.13.2`), `ActionCooldowns map[string]kernel.Tick`.
-   - Extend `FirmComponent` with `HeirGMID kernel.EntityID \`json:"heir_gm_id,omitempty"\`` (`v0.13.2` Family Business Handover).
-   - Extend `CountryComponent` & `SimLODCountry` with `LegalGenderTier`, `ReproPolicyTier`, `ForcedHeirshipRate`, `SameSexMarriageLegal` (`v0.13.1`–`v0.13.2`).
+   - Extend `PersonComponent` with `omitempty` fields: `BiologicalSex`, `GenderIdentity`, `RomanticOrientation` (`v0.12.0` baseline, full transition UX `v0.13.1`), `TransitionState`, `FertilityPreserved`, `TryingToConceive`, `PregnancyMonthsLeft`, `PregnancyPartnerID` (`v0.13.2`), and `TrustLockedUntilTick` (`v0.13.3`).
+   - Register new `CompSocial = "modern:social"` (`SocialProfileComponent`): `DatingProfile DatingProfileConfig` (`PlatformStyle`, `Intent`, `MinAge`, `MaxAge`, `SearchRadius`, `BioPresentation`, `Active`, `BoostActive` — `v0.12.0`), `HouseholdFinanceMode string` (`v0.12.1`), `CirclePriorities map[string]string` & `ContactPins map[kernel.EntityID]string` (`v0.13.0`), `Will WillConfig` & `TermLifeCoverageUSD kernel.Amount` (`v0.13.3`), `ActionCooldowns map[string]kernel.Tick`.
+   - Extend `FirmComponent` with `HeirGMID kernel.EntityID \`json:"heir_gm_id,omitempty"\`` (`v0.13.3` Family Business Handover).
+   - Extend `CountryComponent` & `SimLODCountry` with `LegalGenderTier`, `ReproPolicyTier`, `ForcedHeirshipRate`, `SameSexMarriageLegal` (`v0.13.1`–`v0.13.3`).
 
 ### 4.2 New & Upgraded Two-Phase Commands (`internal/sim/commands_social.go`)
 
@@ -400,14 +402,14 @@ Repetitive `[G: Spend Time]` is replaced by a context-filtered **`[Enter: Milest
 | `CmdDatingMessage` (`casual_chat`, `values_check`, `verify_video`, `unmatch`) | `v0.12.0` | Instant (`1m` cd) | Deterministic reveal / Ghosting check | Capped at `<= 3` active `RelAppMatch` threads; narrows compatibility fog-of-war & mitigates catfishing risk before `Ask Out`. |
 | `CmdRomanceAction` (`ask_out`, `date_night`, `shared_trip`, `exclusive`, `cohabit`, `propose`, `counseling`, `breakup`) | `v0.12.0`–`v0.12.1` | `1m` (instant for `breakup`) | Logistic odds (`ask_out`, `exclusive`, `propose`) / Deterministic (`date_night`, `trip`, `counseling`) | Cooldown-enforced in `Plan()`; `Preview()` shows exact `OddsFactorDTO` breakdown; all spend via `PayWithAutoFX`. |
 | `CmdMarry` *(upgraded)* | `v0.12.0` (`Prenup` `v0.12.1`) | `1m` | Deterministic (post-engagement) | Hard-rejects `TargetID == 0` & non-engaged/blood-relative targets; records `marital_start_nw_usd` & optional `prenup` tag. *(Budgeted Wedding Ceremony Tiers deferred to `ROADMAP.md` Section 5 Deferred Backlog #1.)* |
-| `CmdSeparate` / `CmdDivorce` *(upgraded)* | `v0.12.1` | `1m` / `2m–4m` | Deterministic (`Amicable`) / Court odds (`Contested` custody) | Full SFC marital-gain split, `ex_spouse` retention, custody assignment (`v0.13.2`), `child_support` & `alimony` contracts. |
+| `CmdSeparate` / `CmdDivorce` *(upgraded)* | `v0.12.1` | `1m` / `2m–4m` | Deterministic (`Amicable`) / Court odds (`Contested` custody) | Full SFC marital-gain split, `ex_spouse` retention, custody assignment (`v0.13.3`), `child_support` & `alimony` contracts. |
 | `CmdSetHouseholdFinance` | `v0.12.1` | Instant (`6m` cd) | Deterministic | Switches `Separate / Proportional Split / Joint Pool` with zero ledger leak. |
 | `CmdSetSocialPriority` / `CmdSetContactPin` | `v0.13.0` | Instant | Deterministic | Enforces max `3` VIP pins (`+3 BW` each); recalculates `BandwidthUsed` cleanly in `household.System`. |
-| `CmdFamilyPlan` (`toggle_ttc`, `ivf`, `surrogacy`, `adopt`) | `v0.13.1` | Instant (`toggle_ttc`) / `2m–3m` | ACOG/ASRM fecundability / IVF odds / Adoption approval | Country-gated legality; links `RelChild` to **both** legal parents; splits childcare contract fairly. |
+| `CmdFamilyPlan` (`toggle_ttc`, `ivf`, `surrogacy`, `adopt`) | `v0.13.2` | Instant (`toggle_ttc`) / `2m–3m` | ACOG/ASRM fecundability / IVF odds / Adoption approval | Country-gated legality (`v0.13.1`); links `RelChild` to **both** legal parents; splits childcare contract fairly. |
 | `CmdChangeName` / `CmdTransitionStep` | `v0.13.1` | `1m–2m` | Deterministic | Validates country `LegalGenderTier` upfront in `Preview()`; maintains canonical gender source for `v0.18.0` RU morphology. |
-| `CmdSetWill` | `v0.13.2` | Instant | Deterministic | Supports `intestate`, `equal_family`, `primary_heir` + `GuardianID`; validates `ForcedHeirshipRate` (`Pflichtteil`) upfront in `Preview()`. *(`charity_legacy` Philanthropy Will deferred to `ROADMAP.md` Section 5 Deferred Backlog #3.)* |
-| `CmdAssignBusinessHeir` / `CmdHandoverBusiness` | `v0.13.2` | Instant / `1m` | Deterministic | Sets `FirmComponent.HeirGMID` to eligible adult `RelChild`; preserves `HasGM` continuity & SFC ownership on retirement or death. |
-| `CmdManageTermLife` (`enroll`, `change_tier`, `cancel`) | `v0.13.2` | Instant | Deterministic (actuarial pricing) | Ages `18–60` entry, auto-expires at `65`; monthly SFC premium to `HouseholdPoolID`; tax-exempt `<65` lump-sum payout on premature death. |
+| `CmdSetWill` | `v0.13.3` | Instant | Deterministic | Supports `intestate`, `equal_family`, `primary_heir` + `GuardianID`; validates `ForcedHeirshipRate` (`Pflichtteil`) upfront in `Preview()`. *(`charity_legacy` Philanthropy Will deferred to `ROADMAP.md` Section 5 Deferred Backlog #2.)* |
+| `CmdAssignBusinessHeir` / `CmdHandoverBusiness` | `v0.13.3` | Instant / `1m` | Deterministic | Sets `FirmComponent.HeirGMID` to eligible adult `RelChild`; preserves `HasGM` continuity & SFC ownership on retirement or death. |
+| `CmdManageTermLife` (`enroll`, `change_tier`, `cancel`) | `v0.13.3` | Instant | Deterministic (actuarial pricing) | Ages `18–60` entry, auto-expires at `65`; monthly SFC premium to `HouseholdPoolID`; tax-exempt `<65` lump-sum payout on premature death. |
 
 ### 4.3 Person-Bound Storylets (`packs/modern-2026/storylets.yaml`)
 
@@ -422,9 +424,9 @@ Extend `StoryletDef` (`internal/domain/modern/defs.go`) with optional predicates
 | `romance_ldr_crossroads` | `v0.12.1` | `LDR >= 12m` | `Plan Relocation Together` / `Commit to Travel Visits (contract)` / `End Amicably` |
 | `romance_financial_strain` | `v0.12.1` | Partnered + bankruptcy / `>= 6m` unemployment / forced downgrade | `Switch to Frugal Budget Together` / `Draw Savings Cushion` / `Argue Over Spending (+15 Strain)` |
 | `romance_temptation` / `romance_betrayal_discovered` | `v0.12.1` | High `Strain >= 55` or `Romance <= 35` (trait-gated) | `Stay Faithful / End Immediately` / `Couples Counseling` / `Risk Secrecy / Pragmatic Stay` |
-| `family_adoption_match` | `v0.13.1` | Active adoption waitlist completes | `Welcome Child Home` / `Request More Prep Time (+3m)` |
-| `family_bereavement_estate` | `v0.13.2` | Parent or spouse death | `Hold Quiet Memorial` / `Honor Their Wishes & Settle Estate` |
-| `family_business_handover` | `v0.13.2` | Adult `RelChild` appointed via `HeirGMID` assumes firm leadership | `Complete Formal Succession` / `Stay On as Non-Executive Advisor` |
+| `family_adoption_match` | `v0.13.2` | Active adoption waitlist completes | `Welcome Child Home` / `Request More Prep Time (+3m)` |
+| `family_bereavement_estate` | `v0.13.3` | Parent or spouse death | `Hold Quiet Memorial` / `Honor Their Wishes & Settle Estate` |
+| `family_business_handover` | `v0.13.3` | Adult `RelChild` appointed via `HeirGMID` assumes firm leadership | `Complete Formal Succession` / `Stay On as Non-Executive Advisor` |
 
 ---
 
@@ -449,7 +451,8 @@ Extend `StoryletDef` (`internal/domain/modern/defs.go`) with optional predicates
 | **`R5` — Online Dating Sites & Apps** | `v0.12.0` | Full trademark-safe Online Dating loop: profile creation (`PlatformStyle`, `Intent`, `AgeBracket`, `SearchRadius`, `BioPresentation`), bounded Match Queue, compatibility scoring with intent & fog-of-war, pre-date messaging/verification, telegraphed ghosting/catfishing, and optional SFC subscription boost. |
 | **`R2` — Strain, Finances, Prenups & Divorce** | `v0.12.1` | `Separate / Proportional Split / Joint Pool` household finances, Prenuptial Agreements, visible `Strain` gauge & Couples Counseling, state-driven marital crises, Amicable vs Contested Divorce with marital-gain split & time-limited alimony (`>2.5x` income gap). |
 | **`R4` — Priority Social Circles & VIP Pins** | `v0.13.0` | 5 Social Circles (`0/2/5/10 BW`), Focus synergies, up to 3 manual `★ High` VIP pins (`+3 BW` each), cooldown-gated milestone menu replacing `[G: Spend Time]` spam. |
-| **`R3` — Identity, Transition, Fertility & Adoption** | `v0.13.1` | `BiologicalSex`/`GenderIdentity`/`RomanticOrientation` + factual 3-tier country transition rules (`Self-ID / Medical-Gated / Restricted`), bilingual naming & `v0.18.0` RU grammar hook, `ACOG/ASRM` fertility curves, 9m pregnancy/leave, IVF/Surrogacy & Adoption. |
-| **`v0.13.2` — Custody, Wills, Business Handover & Term Life** | `v0.13.2` | Child custody & Minor Guardianship transfer, Playable Minor-Heir Trust (`<18`), Formal Wills (`intestate`, `equal_family`, `primary_heir`; `2%` vs `5%` probate) + Forced Heirship (`Pflichtteil`), **Family Business Handover (`FirmComponent.HeirGMID`)**, and **Term Life Insurance (`<65` lump-sum payout to heirs)**. |
+| **`R3` — Identity, Transition & 186-Country Family Law** | `v0.13.1` | `BiologicalSex`/`GenderIdentity`/`RomanticOrientation` + factual 3-tier country transition rules (`Self-ID / Medical-Gated / Restricted`), bilingual naming & `v0.18.0` RU grammar hook, 186-country marriage/civil-union/parenting/surrogacy rules (`GLOBAL_186_IDENTITY_FAMILY_LAW_SPEC.md`). |
+| **`v0.13.2` — Biological Fertility, 9m Pregnancy & Adoption** | `v0.13.2` | Strict `BioSexFemale` max-1 active pregnancy lock + `3m` postpartum cooldown, `ACOG/ASRM` fertility curves, 9m gestation/leave, IVF/Surrogacy & Adoption gated by `v0.13.1` law. |
+| **`v0.13.3` — Custody, Wills, Business Handover & Term Life** | `v0.13.3` | Child custody & Minor Guardianship transfer, Playable Minor-Heir Trust (`<18`), Formal Wills (`intestate`, `equal_family`, `primary_heir`; `2%` vs `5%` probate) + Forced Heirship (`Pflichtteil`), **Family Business Handover (`FirmComponent.HeirGMID`)**, and **Term Life Insurance (`<65` lump-sum payout to heirs)**. |
 | **Deferred #1 — Wedding Ceremony Tiers** | *Deferred* | Explicitly deferred to [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog (#1: Life Milestones & Wedding Ceremony Tiers). |
-| **Deferred #3 — Philanthropy / Charity Legacy Will** | *Deferred* | Explicitly deferred to [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog (#3: Philanthropy, Tax-Deductible Charity & Named Endowments). |
+| **Deferred #2 — Philanthropy / Charity Legacy Will** | *Deferred* | Explicitly deferred to [`docs/architecture/ROADMAP.md`](../architecture/ROADMAP.md) Section 5 Deferred Backlog (#2: Philanthropy, Tax-Deductible Charity & Named Endowments). |

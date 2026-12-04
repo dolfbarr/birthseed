@@ -50,8 +50,8 @@
 3. **Stress, Storylet & Pacing Directors**:
    - **3-Tier Escalating Mental Breaks**: three escalating stress thresholds triggering interactive breaks with lasting coping habits.
    - **Wave-Paced Director & Adaptation Damper**: rhythmic wave tension-release pacing, Total-Wealth threat scaling, and post-crisis Adaptation Factor recovery cushion.
-   - *Darkest Dungeon* (Sigman & Bourassa): peak-stress Resolution Check (~75% Affliction / ~25% rare Virtue breakthrough).
-   - *Fallen London* / Emily Short ([*"Storylets: You Want Them"*](https://emshort.blog/2019/11/29/storylets-you-want-them/)): OneShot milestone bottlenecks, non-repeating montage decks, and Menaces as recoverable detour states.
+   - **Peak-Stress Resolution Check** (Sigman & Bourassa): ~75% Affliction / ~25% rare Virtue breakthrough when cumulative strain hits acute breaking thresholds.
+   - **Quality-Based Narrative (QBN) Storylets** (Emily Short, [*"Storylets: You Want Them"*](https://emshort.blog/2019/11/29/storylets-you-want-them/)): OneShot milestone bottlenecks, non-repeating montage decks, and Menaces as recoverable detour states.
 
 ---
 
