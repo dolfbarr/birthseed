@@ -333,6 +333,14 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "education"); earnedBias != 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
 		}
+		if spec.Tier == modern.DegreeMBA {
+			activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+			effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, state.Clock.Tick)
+			if totalMo := modern.TotalCareerMonths(effHist); totalMo > 0 {
+				expBonus := 0.02 * math.Min(float64(totalMo)/12.0, 5.0)
+				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.experience", Delta: expBonus})
+			}
+		}
 		odds := statsdb.ComputeOdds(baseRate, factors)
 
 		dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -754,27 +762,26 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 	var generated []kernel.Opportunity
 	if p.Kind == "job_hunt" {
 		edu := actor.BaseStats["core:stat:education"]
+		activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
 		currentRung := 0
-		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-			currentRung = car.Rung
+		if hasCar && activeCar.EmployerID != 0 {
+			currentRung = activeCar.Rung
 		}
-		workISO3 := h.eng.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
-		activeTags := h.eng.actorActiveCredTags(ws, actor, workISO3)
-		hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
-		// Refresh active Job Search Board with 6 freshly discovered ISCED/major/license-filtered vacancies & turn on JobSearchActive!
-		searchRNG := kernel.SplitRNG(ws.Seed, "job_search", p.ActorID, ws.Clock.Tick)
-		pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(
-			h.eng.Bundle.CareerList(), edu, pc.EarnedDegrees, pc.Degrees, activeTags, pc.CongenitalTraits,
-			workISO3, hasMeister, currentRung, pc.JobSearchTargetTrack, pc.JobSearchTargetBranch, searchRNG,
-		)
+		// Refresh active Job Search Board with freshly discovered ISCED/major/license/experience-filtered vacancies & turn on JobSearchActive!
 		pc.JobSearchActive = true
+		pc.NotSeekingJob = false
+		h.eng.refreshJobBoard(ws, actor, &pc, activeCar, "job_search")
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 
 		likelyRole := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierLikely, int(ws.Clock.Tick))
 		stretchRole := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierStretch, int(ws.Clock.Tick)+1)
-		if len(pc.JobBoardDefIDs) >= 4 {
+		if len(pc.JobBoardDefIDs) >= 2 {
 			likelyRole = pc.JobBoardDefIDs[0]
-			stretchRole = pc.JobBoardDefIDs[3]
+			stretchIdx := min(3, len(pc.JobBoardDefIDs)-1)
+			stretchRole = pc.JobBoardDefIDs[stretchIdx]
+		} else if len(pc.JobBoardDefIDs) == 1 {
+			likelyRole = pc.JobBoardDefIDs[0]
+			stretchRole = pc.JobBoardDefIDs[0]
 		}
 		likelyParams := map[string]kernel.ParamValue{
 			"City": kernel.EntityParam(p.CityID),
@@ -897,18 +904,20 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 // --- 4. ToggleJobSearch (v0.8.0 Active Job-Search Toggle & Target Branch/Track Filter) ---
 
 type ToggleJobSearchPayload struct {
-	Active       bool   `json:"active"`
-	TargetTrack  string `json:"target_track,omitempty"`
-	TargetBranch string `json:"target_branch,omitempty"` // "", "ic", "management"
-	RemotePref   string `json:"remote_pref,omitempty"`
+	Active        bool   `json:"active"`
+	NotSeekingJob *bool  `json:"not_seeking_job,omitempty"`
+	TargetTrack   string `json:"target_track,omitempty"`
+	TargetBranch  string `json:"target_branch,omitempty"` // "", "ic", "management"
+	RemotePref    string `json:"remote_pref,omitempty"`
 }
 
 type toggleJobSearchPlan struct {
-	ActorID      kernel.EntityID
-	Active       bool
-	TargetTrack  string
-	TargetBranch string
-	RemotePref   string
+	ActorID       kernel.EntityID
+	Active        bool
+	NotSeekingJob bool
+	TargetTrack   string
+	TargetBranch  string
+	RemotePref    string
 }
 
 type toggleJobSearchHandler struct{ eng *Engine }
@@ -935,6 +944,11 @@ func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if car, has, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); has && car.EmployerID != 0 {
 		employed = true
 	}
+	nextActive := p.Active
+	nextNotSeeking := false
+	if !nextActive && p.NotSeekingJob != nil {
+		nextNotSeeking = *p.NotSeekingJob
+	}
 	bwDelta := "+8 BW/mo"
 	if employed {
 		bwDelta = "+12 BW/mo"
@@ -942,12 +956,17 @@ func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.Raw
 	before := "Off"
 	if pc.JobSearchActive {
 		before = "Active"
+	} else if pc.NotSeekingJob {
+		before = "Not Looking"
 	}
 	after := "Off"
 	delta := "0 BW"
-	if p.Active {
+	if nextActive {
 		after = "Active"
 		delta = bwDelta
+	} else if nextNotSeeking {
+		after = "Not Looking"
+		delta = "0 BW (offers muted)"
 	}
 	return ActionPlan{
 		CommandType: CmdToggleJobSearch,
@@ -959,11 +978,12 @@ func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.Raw
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: toggleJobSearchPlan{
-			ActorID:      actor.ID,
-			Active:       p.Active,
-			TargetTrack:  p.TargetTrack,
-			TargetBranch: p.TargetBranch,
-			RemotePref:   p.RemotePref,
+			ActorID:       actor.ID,
+			Active:        nextActive,
+			NotSeekingJob: nextNotSeeking,
+			TargetTrack:   p.TargetTrack,
+			TargetBranch:  p.TargetBranch,
+			RemotePref:    p.RemotePref,
 		},
 	}, nil
 }
@@ -977,6 +997,7 @@ func (h *toggleJobSearchHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	actor := ws.Entities.Get(p.ActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	pc.JobSearchActive = p.Active
+	pc.NotSeekingJob = p.NotSeekingJob
 	pc.JobSearchTargetTrack = p.TargetTrack
 	pc.JobSearchTargetBranch = p.TargetBranch
 	pc.JobSearchRemotePref = p.RemotePref
@@ -985,23 +1006,16 @@ func (h *toggleJobSearchHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
-		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_search_off", nil), nil)
+		if p.NotSeekingJob {
+			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_search_opt_out", nil), nil)
+		} else {
+			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_search_off", nil), nil)
+		}
 		return nil
 	}
-	// Turning active job search ON immediately populates/refreshes the filtered vacancy board too!
-	edu := actor.BaseStats["core:stat:education"]
-	currentRung := 0
-	if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-		currentRung = car.Rung
-	}
-	workISO3 := h.eng.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
-	activeTags := h.eng.actorActiveCredTags(ws, actor, workISO3)
-	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
-	searchRNG := kernel.SplitRNG(ws.Seed, "job_search_toggle", p.ActorID, ws.Clock.Tick)
-	pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(
-		h.eng.Bundle.CareerList(), edu, pc.EarnedDegrees, pc.Degrees, activeTags, pc.CongenitalTraits,
-		workISO3, hasMeister, currentRung, pc.JobSearchTargetTrack, pc.JobSearchTargetBranch, searchRNG,
-	)
+	// Turning active job search ON immediately clears NotSeekingJob and refreshes the filtered vacancy board!
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	h.eng.refreshJobBoard(ws, actor, &pc, activeCar, "job_search_toggle")
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}

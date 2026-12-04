@@ -43,6 +43,7 @@ func (e *Engine) registerModernCommands() {
 	e.RegisterCommand(CmdPinOpportunity, &pinOpportunityHandler{eng: e})
 	e.RegisterCommand(CmdTakeMortgage, &takeMortgageHandler{eng: e})
 	e.RegisterCommand(CmdRetire, &retireHandler{eng: e})
+	e.RegisterCommand(CmdResignJob, &resignJobHandler{eng: e})
 }
 
 func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choiceID string) {
@@ -1149,51 +1150,31 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		salary = 100
 	}
 
-	// Compute transparent odds breakdown (pure read-only, zero RNG).
+	// Compute transparent odds breakdown via unified v0.8.2 evaluator (pure read-only, zero RNG).
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
 	unemp := tCountryEnt.BaseStats["modern:stat:unemployment"]
-
-	factors := []statsdb.OddsFactor{
-		{LabelKey: "modern.odds.education", Delta: clampFloat((edu-cdef.MinEducation)*0.012, -0.35, 0.30)},
-		{LabelKey: "modern.odds.reputation", Delta: clampFloat(rep*0.004, -0.15, 0.20)},
-		{LabelKey: "modern.odds.macro_unemp", Delta: clampFloat(-(unemp-0.05)*1.5, -0.25, 0.10)},
-	}
-	switch remoteTier {
-	case modern.RemoteRegional:
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.remote_gate", Delta: -0.10})
-	case modern.RemoteGlobal:
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.remote_gate", Delta: -0.20})
-	}
-	if pc.ChronicBurnout {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.15})
-	}
-	if chaBias := modern.CharismaOddsBias(pc.Innate, pc.CongenitalTraits); chaBias != 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.charisma", Delta: chaBias})
-	}
-	if luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); luckBias != 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luckBias})
-	}
-	if overPen := modern.OverCapOddsPenalty(cdef.MinEducation, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
-	}
-	if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "job"); earnedBias != 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
-	}
-	if mm.OddsDelta != 0 {
-		key := "modern.odds.major_match"
-		if mm.MinorMatch {
-			key = "modern.odds.minor_match"
-		}
-		factors = append(factors, statsdb.OddsFactor{LabelKey: key, Delta: mm.OddsDelta})
-	}
-	if mm.SpecBonusDelta > 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.spec_match", Delta: mm.SpecBonusDelta})
-	}
-	if credBonus := h.eng.careerCredentialBonus(cdef, activeTags); credBonus > 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: credBonus})
-	}
-	odds := statsdb.ComputeOdds(0.54, factors)
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	expMatch := modern.EvaluateCareerExperienceMatch(
+		cdef, pc.CareerHistory, activeCar, pc.EarnedDegrees, pc.Degrees,
+		activeTags, tCC.ISO3, hasMeister, state.Clock.Tick,
+	)
+	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
+		Edu:              edu,
+		Rep:              rep,
+		Unemp:            unemp,
+		Career:           cdef,
+		RemoteTier:       remoteTier,
+		ChronicBurnout:   pc.ChronicBurnout,
+		Innate:           pc.Innate,
+		CongenitalTraits: pc.CongenitalTraits,
+		EarnedTraits:     pc.EarnedTraits,
+		MajorMatch:       mm,
+		ExpMatch:         expMatch,
+		CredBonus:        h.eng.careerCredentialBonus(cdef, activeTags),
+		PrepBonus:        0,
+		PitchDelta:       0,
+	})
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
@@ -1446,22 +1427,32 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		pc.ResidenceCountryID = p.TargetCountryID
 		pc.ResidencyMonths = 0 // 3-rule tax residency timer resets cleanly
 	}
-	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
-		return err
-	}
+	// Single active primary residence invariant: demote any primary home left in the old city.
+	clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, p.TargetCityID)
 
-	// If current job was onsite or domestic in old country, sever employment cleanly.
-	if cc, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && cc.EmployerID != 0 {
-		if (cc.RemoteTier == modern.RemoteOnsite && cc.EmployerCityID != p.TargetCityID) ||
-			(cc.RemoteTier == modern.RemoteDomestic && cc.EmployerCountryID != p.TargetCountryID) {
+	// If current job was onsite or domestic in old country, snapshot CareerHistory & sever employment cleanly.
+	activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	if hasCar && activeCar.EmployerID != 0 {
+		if (activeCar.RemoteTier == modern.RemoteOnsite && activeCar.EmployerCityID != p.TargetCityID) ||
+			(activeCar.RemoteTier == modern.RemoteDomestic && activeCar.EmployerCountryID != p.TargetCountryID) {
+			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, activeCar, ws.Clock.Tick, 0)
 			for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
 				ws.Graph.Remove(edge.ID)
 			}
-			cc.EmployerID = 0
-			cc.MonthlySalary = 0
-			cc.BandwidthCost = 0
-			_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, cc)
+			activeCar.EmployerID = 0
+			activeCar.MonthlySalary = 0
+			activeCar.BaseMonthlySalary = 0
+			activeCar.BandwidthCost = 0
+			activeCar.TenureMonths = 0
+			activeCar.Rung = 0
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, activeCar)
 		}
+	}
+	if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
+		h.eng.refreshJobBoard(ws, actor, &pc, activeCar, "job_search_relocate")
+	}
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
 	}
 
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
@@ -1736,39 +1727,28 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 					}
 					fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
 					if hasF && fc.CityID == p.Opp.TargetID && (!hasDef || fc.SectorID == cdef.SectorID) {
-						for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
-							ws.Graph.Remove(edge.ID)
-						}
-						ws.Graph.Add(kernel.Relation{From: p.ActorID, To: fid, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
 						pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+						hireDef := modern.CareerDef{
+							ID:            roleID,
+							SectorID:      fc.SectorID,
+							TrackID:       fc.SectorID,
+							Branch:        modern.BranchCore,
+							GradeKey:      "middle",
+							Rung:          3,
+							BandwidthCost: 46,
+							RemoteTier:    modern.RemoteRegional,
+						}
 						wageMult := 1.35
-						bwCost := 46
-						rung := 3
-						trackID := fc.SectorID
-						remTier := modern.RemoteRegional
 						if hasDef {
+							hireDef = cdef
 							wageMult = math.Max(cdef.WageMult, 1.25)
-							bwCost = cdef.BandwidthCost
-							rung = cdef.Rung
-							trackID = cdef.TrackID
-							remTier = cdef.RemoteTier
 						}
 						sal, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(wageMult*100)), 100)
-						_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{
-							EmployerID:        fid,
-							EmployerCityID:    p.Opp.TargetID,
-							EmployerCountryID: pc.ResidenceCountryID,
-							CareerDefID:       roleID,
-							SectorID:          fc.SectorID,
-							TrackID:           trackID,
-							Rung:              rung,
-							RemoteTier:        remTier,
-							Currency:          p.Opp.Resource,
-							MonthlySalary:     sal,
-							BaseMonthlySalary: sal,
-							BandwidthCost:     bwCost,
-							Performance:       62,
-						})
+						h.eng.hireActorIntoCareer(ctx, actor, &pc, hireDef, fid, p.Opp.TargetID, pc.ResidenceCountryID, p.Opp.Resource, hireDef.RemoteTier, sal)
+						if hiredCar, hasHired, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasHired {
+							hiredCar.Performance = 62
+							_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, hiredCar)
+						}
 						break
 					}
 				}
@@ -1895,41 +1875,28 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				}
 				fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
 				if hasF && fc.CityID == p.Opp.TargetID && (!hasDef || fc.SectorID == cdef.SectorID) {
-					for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
-						ws.Graph.Remove(edge.ID)
-					}
-					ws.Graph.Add(kernel.Relation{From: p.ActorID, To: fid, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
 					pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+					hireDef := modern.CareerDef{
+						ID:            "direct_offer",
+						SectorID:      fc.SectorID,
+						TrackID:       fc.SectorID,
+						Branch:        modern.BranchCore,
+						GradeKey:      "middle",
+						Rung:          1,
+						BandwidthCost: 44,
+						RemoteTier:    modern.RemoteOnsite,
+					}
 					wageMult := 1.10
-					bwCost := 44
-					rung := 1
-					trackID := fc.SectorID
-					remTier := modern.RemoteOnsite
-					finalRoleID := "direct_offer"
 					if hasDef {
+						hireDef = cdef
 						wageMult = cdef.WageMult
-						bwCost = cdef.BandwidthCost
-						rung = cdef.Rung
-						trackID = cdef.TrackID
-						remTier = cdef.RemoteTier
-						finalRoleID = cdef.ID
 					}
 					sal, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(wageMult*100)), 100)
-					_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{
-						EmployerID:        fid,
-						EmployerCityID:    p.Opp.TargetID,
-						EmployerCountryID: pc.ResidenceCountryID,
-						CareerDefID:       finalRoleID,
-						SectorID:          fc.SectorID,
-						TrackID:           trackID,
-						Rung:              rung,
-						RemoteTier:        remTier,
-						Currency:          p.Opp.Resource,
-						MonthlySalary:     sal,
-						BaseMonthlySalary: sal,
-						BandwidthCost:     bwCost,
-						Performance:       60,
-					})
+					h.eng.hireActorIntoCareer(ctx, actor, &pc, hireDef, fid, p.Opp.TargetID, pc.ResidenceCountryID, p.Opp.Resource, hireDef.RemoteTier, sal)
+					if hiredCar, hasHired, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasHired {
+						hiredCar.Performance = 60
+						_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, hiredCar)
+					}
 					break
 				}
 			}
@@ -1970,14 +1937,20 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			if val < 10_000 {
 				val = 10_000
 			}
+			pcProp, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+			isPrim := p.Opp.TargetID == pcProp.ResidenceCityID
 			_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
-				CityID:        p.Opp.TargetID,
-				Currency:      p.Opp.Resource,
-				PurchasePrice: val,
-				CurrentValue:  val,
-				IsPrimary:     true,
+				CityID:          p.Opp.TargetID,
+				Currency:        p.Opp.Resource,
+				PurchasePrice:   val,
+				CurrentValue:    val,
+				IsPrimary:       isPrim,
+				ManagedByAgency: !isPrim,
 			})
 			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+			if isPrim {
+				clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, propEnt.ID, pcProp.ResidenceCityID)
+			}
 		}
 	}
 	ctx.RecordChronicle("event", kernel.NewTextRef("modern.chron.opportunity", map[string]kernel.ParamValue{
@@ -2079,6 +2052,9 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	cityID := p.CityID
 	if cityID == 0 {
 		cityID = pc.ResidenceCityID
+	}
+	if p.IsPrimary && cityID != pc.ResidenceCityID {
+		return ActionPlan{}, fmt.Errorf("%w: primary residence must be in current residence city", ErrInvalidCommand)
 	}
 	cityEnt := state.Entities.Get(cityID)
 	city, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity)
@@ -2199,6 +2175,9 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		return err
 	}
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	if p.IsPrimary {
+		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, propEnt.ID, p.CityID)
+	}
 	lender := p.LenderID
 	if lender == 0 {
 		lender = p.HHPoolID
@@ -2223,6 +2202,37 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		"City": kernel.EntityParam(p.CityID),
 	}), nil)
 	return nil
+}
+
+// clearOtherPrimaryResidences enforces the single active primary residence invariant deterministically.
+// Any other owned IsPrimary property is demoted to rental (ManagedByAgency = true if outside currentCityID).
+func clearOtherPrimaryResidences(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID, keepPropID, currentCityID kernel.EntityID) {
+	edges := ws.Graph.Outgoing(actorID, kernel.RelOwns)
+	propIDs := make([]kernel.EntityID, 0, len(edges))
+	for _, e := range edges {
+		if e.To != keepPropID {
+			propIDs = append(propIDs, e.To)
+		}
+	}
+	slices.Sort(propIDs)
+	for _, pid := range propIDs {
+		pEnt := ws.Entities.Get(pid)
+		if pEnt == nil || !pEnt.Alive || pEnt.Kind != kernel.KindProperty {
+			continue
+		}
+		prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, comps, modern.CompProperty)
+		if !ok || !prop.IsPrimary {
+			continue
+		}
+		if keepPropID == 0 && currentCityID != 0 && prop.CityID == currentCityID {
+			continue
+		}
+		prop.IsPrimary = false
+		if currentCityID != 0 && prop.CityID != currentCityID {
+			prop.ManagedByAgency = true
+		}
+		_ = kernel.SetComponent(pEnt, comps, modern.CompProperty, prop)
+	}
 }
 
 func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy, _ kernel.ResourceID, amt kernel.Amount) bool {

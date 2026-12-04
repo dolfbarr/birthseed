@@ -461,6 +461,34 @@ func TestHouseholdPerCountrySchoolEnrollmentDegreesAndChildUni(t *testing.T) {
 	if len(cAfter.JobBoardDefIDs) != 0 {
 		t.Fatalf("expected Age-18 coming-of-age JobBoardDefIDs to start empty until searched, got %v", cAfter.JobBoardDefIDs)
 	}
+
+	// Verify WithCatalog refreshes populated/active JobBoardDefIDs upon graduation!
+	gradActor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 85, "core:stat:stress": 20, "core:stat:education": 72, "core:stat:reputation": 25,
+	}})
+	ws.ActiveActorID = gradActor.ID
+	_ = kernel.SetComponent(gradActor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 22, BirthTick: -264, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		LifestyleTier: modern.LifestyleModest, SchoolStatus: modern.SchoolStatusCompleted,
+		EnrolledDegree: modern.DegreeProfessional, EnrolledMajor: "law_jurisprudence",
+		EnrolledCountryISO3: "USA", DegreeMonthsLeft: 1,
+		JobSearchActive: true, JobBoardDefIDs: []string{"retail_associate"},
+	})
+	sysWithCat := household.New().WithCatalog(
+		[]modern.CareerDef{
+			{ID: "retail_associate", SectorID: "consumer", TrackID: "consumer", Branch: modern.BranchCore, Rung: 1, MinEducation: 15},
+			{ID: "junior_legal_associate", SectorID: "legal", TrackID: "law", Branch: modern.BranchCore, Rung: 2, RequiredDegree: modern.DegreeProfessional, RequiredMajors: []string{"law_jurisprudence"}, MajorGateMode: modern.MajorGateHard, MinEducation: 52},
+		},
+		[]modern.FacultyDef{{ID: "law_jurisprudence", FavoredTracks: []string{"law", "finance"}}},
+	)
+	ws.Clock.Tick = 10
+	if err := sysWithCat.Tick(ctx); err != nil {
+		t.Fatalf("graduation refresh tick: %v", err)
+	}
+	gAfter, _, _ := kernel.GetComponent[modern.PersonComponent](gradActor, reg, modern.CompPerson)
+	if len(gAfter.JobBoardDefIDs) == 0 || gAfter.JobBoardDefIDs[0] != "junior_legal_associate" {
+		t.Fatalf("expected graduation to refresh JobBoardDefIDs with junior_legal_associate first, got %v", gAfter.JobBoardDefIDs)
+	}
 }
 
 func TestHouseholdBirthdayEarnedTraitsBurnoutWearAndCalibratedRecovery(t *testing.T) {

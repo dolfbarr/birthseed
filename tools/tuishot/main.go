@@ -207,33 +207,71 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
-	// 4. 3-Part Action Preview Modal with Transparent Odds Breakdown (en + ru) + Career Tab human-readable grades.
+	// 4. 3-Part Action Preview Modal with Transparent Odds Breakdown (en + ru) + Career Tab Resume, [T: Field], [R: Resign] & Match Badges.
 	if actor := eng.State.Entities.Get(eng.State.ActiveActorID); actor != nil {
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson); ok {
 			pc.Degrees = []string{modern.DegreeBachelors}
 			pc.EarnedDegrees = []modern.EarnedDegree{{
 				Tier:             modern.DegreeBachelors,
 				MajorID:          "cs_ict",
-				SpecializationID: "systems_infra",
+				SpecializationID: "software_eng",
 				CountryISO3:      "DEU",
 				GradTick:         0,
 			}}
+			pc.CareerHistory = []modern.TrackExperience{
+				{
+					TrackID: "tech", SectorID: "tech", TotalMonths: 42, PeakRung: 4, PeakBranch: modern.BranchIC,
+					PeakRoleDefID: "senior_software_engineer", LastCareerDefID: "senior_software_engineer",
+					LastGradeKey: "senior", PeakRungTick: eng.State.Clock.Tick, LastWorkedTick: eng.State.Clock.Tick,
+				},
+				{
+					TrackID: "finance", SectorID: "finance", TotalMonths: 12, PeakRung: 1, PeakBranch: modern.BranchCore,
+					PeakRoleDefID: "bank_teller", LastCareerDefID: "bank_teller",
+					LastGradeKey: "entry", PeakRungTick: eng.State.Clock.Tick, LastWorkedTick: eng.State.Clock.Tick,
+				},
+			}
 			_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+			// Seat actor in a Berlin tech firm so [R: Resign] renders cleanly alongside Resume & Job Board.
+			for _, fid := range eng.State.Entities.ByKind(kernel.KindFirm) {
+				if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](eng.State.Entities.Get(fid), eng.Components, modern.CompFirm); hasF && fc.CityID == pc.ResidenceCityID && fc.SectorID == "tech" {
+					_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
+						EmployerID: fid, EmployerCityID: pc.ResidenceCityID, EmployerCountryID: pc.ResidenceCountryID,
+						CareerDefID: "senior_software_engineer", SectorID: "tech", TrackID: "tech",
+						Branch: modern.BranchIC, GradeKey: "senior", Rung: 4, RemoteTier: modern.RemoteRegional,
+						Currency: fc.Currency, MonthlySalary: 720_000, BaseMonthlySalary: 720_000, BandwidthCost: 48, TenureMonths: 18,
+					})
+					break
+				}
+			}
+			rawJS, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{Active: true})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: rawJS})
 		}
 	}
 	m.ActiveTab = tui.TabCareer
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "18_career_grades_en_120x36", Title: "worldline — 18 Career & Dual Ladders [en 120x36]",
+		Name: "18_career_grades_en_120x36", Title: "worldline — 18 Career Resume & Field Matching [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "18_career_grades_ru_120x36", Title: "worldline — 18 Career & Dual Ladders [ru 120x36]",
+		Name: "18_career_grades_ru_120x36", Title: "worldline — 18 Career Resume & Field Matching [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m.Lang = "en"
-	rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "software_engineer", RemoteTier: modern.RemoteRegional})
+	shots = append(shots, shotSpec{
+		Name: "18c_career_resume_en_80x24", Title: "worldline — 18c Career Compact [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "18c_career_resume_ru_80x24", Title: "worldline — 18c Career Compact [ru 80x24]",
+		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Lang = "en"
+	rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "staff_engineer", RemoteTier: modern.RemoteGlobal})
 	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
 	shots = append(shots, shotSpec{
 		Name: "04_preview_modal_en_120x36", Title: "worldline — 04 Action Preview [en 120x36]",

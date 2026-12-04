@@ -2,7 +2,7 @@
 
 | Scenario | Status | Ticks | Final Age | Start NW (USD) | Final NW (USD) | Peak Stress | Opps | Interrupts | Unresolved i18n |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1. Lagos Bootstrap Survival (10y) | PASS | 120 | 27 | $250 | $1180 | 53 | 1 | 19 | 0 |
+| 1. Lagos Bootstrap Survival (10y) | PASS | 120 | 27 | $250 | $5586 | 44 | 1 | 17 | 0 |
 | 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $676818 | 77 | 0 | 8 | 0 |
 | 3. Istanbul High-Inflation & Redenomination (5y) | PASS | 60 | 22 | $40000 | $75295 | 10 | 0 | 1 | 0 |
 | 4. Fork & Divergence + Retroactive EN/RU Parity (6y) | PASS | 72 | 23 | $250000 | $42639 | 10 | 0 | 1 | 0 |

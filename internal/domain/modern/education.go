@@ -1,6 +1,7 @@
 package modern
 
 import (
+	"cmp"
 	"slices"
 
 	"worldline/internal/kernel"
@@ -626,64 +627,113 @@ func eligibleRolesFor(edu float64, degrees []string, currentRung int, tier strin
 	return out
 }
 
+// JobSearchBoardInput encapsulates all read-only inputs for building the scored & stratified Job Search Board.
+type JobSearchBoardInput struct {
+	Careers        []CareerDef
+	Faculties      []FacultyDef
+	Edu            float64
+	Earned         []EarnedDegree
+	Legacy         []string
+	ActiveCredTags []string
+	Congenital     []string
+	WorkISO3       string
+	HasMeister     bool
+	History        []TrackExperience
+	ActiveCareer   CareerComponent
+	CurrentTick    kernel.Tick
+	TargetTrack    string
+	TargetBranch   string
+	RNG            *kernel.RNG
+}
+
 // BuildJobSearchBoardCatalog builds up to 6 pack-driven job openings strictly respecting ISCED 2011 degrees,
-// hard faculty gates, active jurisdiction credentials, mobility conditions, and optional track/branch filters.
-func BuildJobSearchBoardCatalog(
-	careers []CareerDef,
-	edu float64,
-	earned []EarnedDegree,
-	legacy []string,
-	activeCredTags []string,
-	congenital []string,
-	workISO3 string,
-	hasMeister bool,
-	currentRung int,
-	targetTrack string,
-	targetBranch string,
-	rng *kernel.RNG,
-) []string {
-	if len(careers) == 0 {
-		return BuildJobSearchBoard(edu, legacy, congenital, currentRung, rng)
+// hard faculty gates, active jurisdiction credentials, experience ceilings, mobility conditions,
+// strict explicit track filtering, and stratified 4-Primary / 2-Discovery Auto matching.
+func BuildJobSearchBoardCatalog(in JobSearchBoardInput) []string {
+	if len(in.Careers) == 0 {
+		return BuildJobSearchBoard(in.Edu, in.Legacy, in.Congenital, in.ActiveCareer.Rung, in.RNG)
 	}
-	lame := HasTrait(congenital, CongLame)
-	maxRung := currentRung + 1
-	if currentRung <= 0 {
-		maxRung = 2
+	sorted := slices.Clone(in.Careers)
+	slices.SortFunc(sorted, func(a, b CareerDef) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+	effHist := EffectiveCareerHistory(in.History, in.ActiveCareer, in.CurrentTick)
+	lame := HasTrait(in.Congenital, CongLame)
+
+	type scoredCandidate struct {
+		def        CareerDef
+		baseScore  float64
+		boardScore float64
 	}
-	if maxRung > 7 {
-		maxRung = 7
-	}
-	var matching []CareerDef
-	var fallback []CareerDef
-	for _, c := range careers {
+	var matching []scoredCandidate
+	var fallback []scoredCandidate
+	for _, c := range sorted {
+		maxRung := EffectiveMaxRungForRole(
+			c, effHist, in.ActiveCareer, in.Earned, in.Legacy,
+			in.ActiveCredTags, in.WorkISO3, in.HasMeister, in.CurrentTick,
+		)
 		if c.Rung > maxRung {
 			continue
 		}
 		if lame && c.ID == "field_technician" {
 			continue
 		}
-		if c.RequiredDegree != "" && !SatisfiesDegree(earned, legacy, c.RequiredDegree, "", workISO3, hasMeister) {
+		if c.RequiredDegree != "" && !SatisfiesDegree(in.Earned, in.Legacy, c.RequiredDegree, "", in.WorkISO3, in.HasMeister) {
 			continue
 		}
-		mm := EvaluateCareerMajorMatch(c, earned, legacy, workISO3, hasMeister)
+		mm := EvaluateCareerMajorMatch(c, in.Earned, in.Legacy, in.WorkISO3, in.HasMeister)
 		if mm.HardBlocked {
 			continue
 		}
-		if c.RequiredCredTag != "" && !slices.Contains(activeCredTags, c.RequiredCredTag) {
+		if c.RequiredCredTag != "" && !slices.Contains(in.ActiveCredTags, c.RequiredCredTag) {
 			continue
 		}
-		if c.MinEducation > edu+22 {
+		if c.MinEducation > in.Edu+22 {
 			continue
 		}
-		fallback = append(fallback, c)
-		if targetTrack != "" && c.TrackID != targetTrack {
+		base := ScoreCareerRelevance(
+			c, in.Faculties, in.Edu, in.Earned, in.Legacy,
+			in.ActiveCredTags, in.WorkISO3, in.HasMeister, effHist, in.ActiveCareer, in.CurrentTick,
+		)
+		jitter := 0.0
+		if in.RNG != nil {
+			jitter = in.RNG.Float64() * 6.0
+		}
+		sc := scoredCandidate{def: c, baseScore: base, boardScore: base + jitter}
+		fallback = append(fallback, sc)
+		if in.TargetTrack != "" && careerTrackOf(c) != in.TargetTrack {
 			continue
 		}
-		if targetBranch != "" && c.Branch != "" && c.Branch != BranchCore && c.Branch != targetBranch {
+		if in.TargetBranch != "" && c.Branch != "" && c.Branch != BranchCore && c.Branch != in.TargetBranch {
 			continue
 		}
-		matching = append(matching, c)
+		matching = append(matching, sc)
 	}
+
+	sortDesc := func(items []scoredCandidate) {
+		slices.SortFunc(items, func(a, b scoredCandidate) int {
+			if n := cmp.Compare(b.boardScore, a.boardScore); n != 0 {
+				return n
+			}
+			if n := cmp.Compare(b.def.Rung, a.def.Rung); n != 0 {
+				return n
+			}
+			return cmp.Compare(a.def.ID, b.def.ID)
+		})
+	}
+
+	// Explicit Track Filter (Locked Option A): strictly return matching unlocked roles (<= 6),
+	// falling back to unfiltered eligible pool ONLY when zero roles match.
+	if in.TargetTrack != "" && len(matching) > 0 {
+		sortDesc(matching)
+		limit := min(len(matching), 6)
+		out := make([]string, 0, limit)
+		for i := 0; i < limit; i++ {
+			out = append(out, matching[i].def.ID)
+		}
+		return out
+	}
+
 	pool := matching
 	if len(pool) == 0 {
 		pool = fallback
@@ -691,19 +741,73 @@ func BuildJobSearchBoardCatalog(
 	if len(pool) == 0 {
 		return []string{"retail_associate", "bank_teller"}
 	}
+	sortDesc(pool)
+
+	var primary []scoredCandidate
+	var discovery []scoredCandidate
+	for _, sc := range pool {
+		if sc.baseScore >= 45.0 {
+			primary = append(primary, sc)
+		} else {
+			discovery = append(discovery, sc)
+		}
+	}
+
 	out := make([]string, 0, 6)
-	start := rng.IntN(len(pool))
-	// Prefer exact-major matches first, then fill cleanly up to 6 unique openings.
-	for pass := 0; pass < 2 && len(out) < 6; pass++ {
-		for step := 0; step < len(pool) && len(out) < 6; step++ {
-			c := pool[(start+step)%len(pool)]
-			mm := EvaluateCareerMajorMatch(c, earned, legacy, workISO3, hasMeister)
-			if pass == 0 && !mm.ExactMajor && c.Rung < currentRung {
-				continue
-			}
-			if !slices.Contains(out, c.ID) {
-				out = append(out, c.ID)
-			}
+	dominantTrack := ""
+	if len(primary) > 0 {
+		dominantTrack = careerTrackOf(primary[0].def)
+	}
+
+	// Slots 1-4: Primary Fit (matching career track, exact academic major, or active regulated license).
+	for i := 0; i < len(primary) && len(out) < 4; i++ {
+		if !slices.Contains(out, primary[i].def.ID) {
+			out = append(out, primary[i].def.ID)
+		}
+	}
+
+	// Slots 5-6: Adjacent / Discovery (preferring distinct tracks outside dominant primary track).
+	discAdded := 0
+	usedDiscTracks := make(map[string]bool)
+	for _, sc := range discovery {
+		if discAdded >= 2 || len(out) >= 6 {
+			break
+		}
+		tr := careerTrackOf(sc.def)
+		if (dominantTrack != "" && tr == dominantTrack) || usedDiscTracks[tr] {
+			continue
+		}
+		if !slices.Contains(out, sc.def.ID) {
+			out = append(out, sc.def.ID)
+			usedDiscTracks[tr] = true
+			discAdded++
+		}
+	}
+	for _, sc := range discovery {
+		if discAdded >= 2 || len(out) >= 6 {
+			break
+		}
+		if !slices.Contains(out, sc.def.ID) {
+			out = append(out, sc.def.ID)
+			discAdded++
+		}
+	}
+
+	// Clean backfill up to 6 unique openings from remaining primary then discovery candidates.
+	for _, sc := range primary {
+		if len(out) >= 6 {
+			break
+		}
+		if !slices.Contains(out, sc.def.ID) {
+			out = append(out, sc.def.ID)
+		}
+	}
+	for _, sc := range discovery {
+		if len(out) >= 6 {
+			break
+		}
+		if !slices.Contains(out, sc.def.ID) {
+			out = append(out, sc.def.ID)
 		}
 	}
 	return out

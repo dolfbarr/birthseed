@@ -1,6 +1,7 @@
 package career
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -21,9 +22,10 @@ const (
 // Garden Leave / Severance payouts, dual-track IC/Management promotions & forks,
 // interactive layoff notices, active job-search recruiter invites, and bankruptcy layoffs.
 type System struct {
-	careers   map[string]modern.CareerDef
-	careerIDs []string
-	faculties map[string]modern.FacultyDef
+	careers     map[string]modern.CareerDef
+	careerIDs   []string
+	faculties   map[string]modern.FacultyDef
+	facultyList []modern.FacultyDef
 }
 
 func New() *System { return &System{} }
@@ -38,9 +40,14 @@ func (s *System) WithCatalog(careers []modern.CareerDef, faculties []modern.Facu
 	}
 	slices.Sort(s.careerIDs)
 	s.faculties = make(map[string]modern.FacultyDef, len(faculties))
+	s.facultyList = make([]modern.FacultyDef, 0, len(faculties))
 	for _, f := range faculties {
 		s.faculties[f.ID] = f
+		s.facultyList = append(s.facultyList, f)
 	}
+	slices.SortFunc(s.facultyList, func(a, b modern.FacultyDef) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
 	return s
 }
 
@@ -81,11 +88,14 @@ func (s *System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, cc); err != nil {
 			return err
 		}
-		if pid == ws.ActiveActorID {
-			if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); hasPC && pc.PendingLayoff == nil {
+		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); hasPC {
+			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, oldCareer, ws.Clock.Tick, 0)
+			if pid == ws.ActiveActorID && pc.PendingLayoff == nil {
 				s.enqueueLayoffNotice(ctx, ent, &pc, oldCareer, p.FirmID, 4, true)
-				_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
 			}
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+		}
+		if pid == ws.ActiveActorID {
 			cause := kernel.NewTextRef("modern.cause.distress", nil)
 			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_lost", nil), &cause)
 		}
@@ -260,11 +270,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 7. Tenure, layoff hazard (interactive for active actor), dual-track promotion / fork, and merit raise.
+		// 7. Tenure, career history accumulation, layoff hazard (interactive for active actor), dual-track promotion / fork, and merit raise.
 		if career.BaseMonthlySalary <= 0 {
 			career.BaseMonthlySalary = career.MonthlySalary
 		}
 		career.TenureMonths++
+		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 1)
 
 		firmDistress := 0
 		if fEnt := ws.Entities.Get(career.EmployerID); fEnt != nil {
@@ -293,6 +304,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						continue
 					}
 					// Non-active NPC/peer immediate restructuring layoff.
+					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
 					career.EmployerID = 0
 					career.MonthlySalary = 0
@@ -310,6 +322,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						SourceID: pid,
 						Payload:  modern.JobLostPayload{PersonID: pid, FirmID: oldFirmID},
 					})
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+						return fmt.Errorf("save person career history: %w", err)
+					}
 					if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
 						return fmt.Errorf("save career component: %w", err)
 					}
@@ -320,11 +335,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		// 7b. Annual performance review: dual IC/Management promotion fork or direct rung promotion.
 		promotedRung := s.tryAnnualPromotion(ctx, ent, pid, &pc, &career, firmDistress)
-		if promotedRung && pc.PendingPromotionFork != nil {
-			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
-				return fmt.Errorf("save person promotion fork: %w", err)
-			}
-		}
 
 		// 7c. Same-rung empirically tapered annual merit raise (+5%/+3%/+2%, capped at 1.65x base).
 		if !promotedRung && career.TenureMonths%12 == 0 && career.Performance >= 70 {
@@ -355,6 +365,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 				}
 			}
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+			return fmt.Errorf("save person component: %w", err)
 		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
 			return fmt.Errorf("save career component: %w", err)

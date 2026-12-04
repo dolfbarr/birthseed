@@ -1,0 +1,908 @@
+package modern
+
+import (
+	"cmp"
+	"math"
+	"slices"
+
+	"worldline/internal/kernel"
+)
+
+// CanonicalCareerTracks returns the 9 canonical modern-2026 career tracks in deterministic display order.
+func CanonicalCareerTracks() []string {
+	return []string{
+		"tech",
+		"finance",
+		"medicine",
+		"law",
+		"science",
+		"energy",
+		"consumer",
+		"real_estate",
+		"defense",
+	}
+}
+
+// AdjacentTracks returns the symmetric, lexicographically sorted list of adjacent career tracks
+// eligible for lateral experience transfer.
+func AdjacentTracks(trackID string) []string {
+	switch trackID {
+	case "tech":
+		return []string{"defense", "energy", "science"}
+	case "energy":
+		return []string{"defense", "real_estate", "tech"}
+	case "finance":
+		return []string{"consumer", "law", "real_estate"}
+	case "law":
+		return []string{"finance", "real_estate"}
+	case "medicine":
+		return []string{"science"}
+	case "science":
+		return []string{"medicine", "tech"}
+	case "defense":
+		return []string{"energy", "tech"}
+	case "real_estate":
+		return []string{"energy", "finance", "law"}
+	case "consumer":
+		return []string{"finance"}
+	default:
+		return nil
+	}
+}
+
+func careerTrackOf(c CareerDef) string {
+	if c.TrackID != "" {
+		return c.TrackID
+	}
+	return c.SectorID
+}
+
+func activeTrackOf(car CareerComponent) string {
+	if car.TrackID != "" {
+		return car.TrackID
+	}
+	return car.SectorID
+}
+
+// CareerCredentialBonus computes the additive interview/hiring bonus from owned professional certifications.
+func CareerCredentialBonus(cdef CareerDef, activeTags []string) float64 {
+	bonus := 0.0
+	if cdef.SectorID == "tech" && cdef.Branch != BranchManagement && slices.Contains(activeTags, "certified_tech") {
+		bonus += 0.10
+	}
+	if cdef.Branch == BranchManagement && slices.Contains(activeTags, "leadership") {
+		bonus += 0.12
+	}
+	if cdef.SectorID == "finance" && slices.Contains(activeTags, "finance_certified") {
+		bonus += 0.12
+	}
+	if (cdef.SectorID == "energy" || cdef.SectorID == "defense") && slices.Contains(activeTags, "licensed_engineer") {
+		bonus += 0.12
+	}
+	return bonus
+}
+
+// ActiveCredTags returns all active credential tags for actor in workISO3,
+// filtering out jurisdiction-scoped licenses issued in another country.
+func ActiveCredTags(ws *kernel.WorldState, comps *kernel.ComponentRegistry, catalog kernel.WorldCatalog, actor *kernel.Entity, workISO3 string) []string {
+	if actor == nil {
+		return nil
+	}
+	tags := make([]string, 0, len(actor.Tags))
+	for t, on := range actor.Tags {
+		if on {
+			tags = append(tags, t)
+		}
+	}
+	slices.Sort(tags)
+	if ws == nil || comps == nil || catalog == nil {
+		return tags
+	}
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		itEnt := ws.Entities.Get(edge.To)
+		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
+			continue
+		}
+		ic, ok, _ := kernel.GetComponent[ItemComponent](itEnt, comps, CompItem)
+		if !ok {
+			continue
+		}
+		def, hasDef := catalog.ItemDef(ic.DefID)
+		if !hasDef {
+			continue
+		}
+		if def.JurisdictionScoped && ic.JurisdictionISO3 != "" && workISO3 != "" && ic.JurisdictionISO3 != workISO3 {
+			continue
+		}
+		for _, t := range def.GrantedTags {
+			if !slices.Contains(tags, t) {
+				tags = append(tags, t)
+			}
+		}
+	}
+	return tags
+}
+
+// RecordCareerHistoryTick upserts employment progress into a TrackID-sorted CareerHistory slice.
+// Ignores unemployed states (EmployerID == 0) and synthetic peer_role placeholders.
+// Returning at a lower rung refreshes PeakRungTick only once TenureMonths >= 12 (anti-1m-reentry-reset guard).
+func RecordCareerHistoryTick(history []TrackExperience, car CareerComponent, tick kernel.Tick, addMonths int) []TrackExperience {
+	if car.EmployerID == 0 || car.CareerDefID == "peer_role" {
+		return history
+	}
+	trackID := activeTrackOf(car)
+	if trackID == "" {
+		return history
+	}
+	out := slices.Clone(history)
+	idx := -1
+	for i := range out {
+		if out[i].TrackID == trackID {
+			idx = i
+			break
+		}
+	}
+	rung := car.Rung
+	if rung < 1 {
+		rung = 1
+	}
+	if idx < 0 {
+		out = append(out, TrackExperience{
+			TrackID:         trackID,
+			SectorID:        car.SectorID,
+			TotalMonths:     max(0, addMonths),
+			PeakRung:        rung,
+			PeakBranch:      car.Branch,
+			PeakRoleDefID:   car.CareerDefID,
+			PeakRungTick:    tick,
+			LastWorkedTick:  tick,
+			LastCareerDefID: car.CareerDefID,
+			LastGradeKey:    car.GradeKey,
+		})
+	} else {
+		entry := &out[idx]
+		if addMonths > 0 {
+			entry.TotalMonths += addMonths
+		}
+		if car.SectorID != "" {
+			entry.SectorID = car.SectorID
+		}
+		entry.LastWorkedTick = tick
+		if car.CareerDefID != "" {
+			entry.LastCareerDefID = car.CareerDefID
+		}
+		if car.GradeKey != "" {
+			entry.LastGradeKey = car.GradeKey
+		}
+		switch {
+		case rung > entry.PeakRung || (rung == entry.PeakRung && entry.PeakRoleDefID == ""):
+			entry.PeakRung = rung
+			entry.PeakBranch = car.Branch
+			entry.PeakRoleDefID = car.CareerDefID
+			entry.PeakRungTick = tick
+		case rung == entry.PeakRung:
+			entry.PeakRungTick = tick
+			if car.Branch != "" && car.Branch != BranchCore {
+				entry.PeakBranch = car.Branch
+			}
+		default:
+			// Re-entry currency restoration: only after >= 12 months back in the track at a lower rung.
+			if car.TenureMonths >= 12 {
+				entry.PeakRungTick = tick
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b TrackExperience) int {
+		return cmp.Compare(a.TrackID, b.TrackID)
+	})
+	return out
+}
+
+// EffectiveCareerHistory merges history with a live CareerComponent without mutating either input,
+// providing zero-migration compatibility for v0.8.0/v0.8.1 saves.
+func EffectiveCareerHistory(history []TrackExperience, active CareerComponent, currentTick kernel.Tick) []TrackExperience {
+	out := slices.Clone(history)
+	if active.EmployerID != 0 && active.CareerDefID != "peer_role" {
+		trackID := activeTrackOf(active)
+		if trackID != "" {
+			rung := active.Rung
+			if rung < 1 {
+				rung = 1
+			}
+			idx := -1
+			for i := range out {
+				if out[i].TrackID == trackID {
+					idx = i
+					break
+				}
+			}
+			if idx < 0 {
+				out = append(out, TrackExperience{
+					TrackID:         trackID,
+					SectorID:        active.SectorID,
+					TotalMonths:     max(0, active.TenureMonths),
+					PeakRung:        rung,
+					PeakBranch:      active.Branch,
+					PeakRoleDefID:   active.CareerDefID,
+					PeakRungTick:    currentTick,
+					LastWorkedTick:  currentTick,
+					LastCareerDefID: active.CareerDefID,
+					LastGradeKey:    active.GradeKey,
+				})
+			} else {
+				entry := &out[idx]
+				if active.TenureMonths > entry.TotalMonths {
+					entry.TotalMonths = active.TenureMonths
+				}
+				if entry.SectorID == "" && active.SectorID != "" {
+					entry.SectorID = active.SectorID
+				}
+				if currentTick > entry.LastWorkedTick {
+					entry.LastWorkedTick = currentTick
+				}
+				if active.CareerDefID != "" {
+					entry.LastCareerDefID = active.CareerDefID
+				}
+				if active.GradeKey != "" {
+					entry.LastGradeKey = active.GradeKey
+				}
+				switch {
+				case rung > entry.PeakRung || (rung == entry.PeakRung && entry.PeakRoleDefID == ""):
+					entry.PeakRung = rung
+					entry.PeakBranch = active.Branch
+					entry.PeakRoleDefID = active.CareerDefID
+					entry.PeakRungTick = currentTick
+				case rung == entry.PeakRung:
+					entry.PeakRungTick = currentTick
+					if active.Branch != "" && active.Branch != BranchCore {
+						entry.PeakBranch = active.Branch
+					}
+				default:
+					if active.TenureMonths >= 12 {
+						entry.PeakRungTick = currentTick
+					}
+				}
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b TrackExperience) int {
+		return cmp.Compare(a.TrackID, b.TrackID)
+	})
+	return out
+}
+
+// TotalCareerMonths returns the sum of cumulative months worked across all tracks in history.
+func TotalCareerMonths(history []TrackExperience) int {
+	total := 0
+	for _, h := range history {
+		if h.TotalMonths > 0 {
+			total += h.TotalMonths
+		}
+	}
+	return total
+}
+
+// DecayedTrackExperience holds skill-decay adjusted metrics for one career track.
+type DecayedTrackExperience struct {
+	Entry     TrackExperience
+	GapMonths int
+	EffRung   int
+	EffMonths int
+	RustDelta float64
+	IsStale   bool
+}
+
+// DecayTrackExperience applies long-gap skill decay (0..36m none, 37..84m -1 rung / 75% / -0.04, >84m -2 rungs floor 1 / 50% / -0.08).
+func DecayTrackExperience(entry TrackExperience, active CareerComponent, currentTick kernel.Tick) DecayedTrackExperience {
+	refTick := entry.PeakRungTick
+	if refTick == 0 {
+		refTick = entry.LastWorkedTick
+	}
+	gapMonths := 0
+	if active.EmployerID != 0 && activeTrackOf(active) == entry.TrackID && active.Rung >= entry.PeakRung {
+		gapMonths = 0
+	} else if currentTick > refTick {
+		gapMonths = int(currentTick - refTick)
+	}
+
+	effRung := entry.PeakRung
+	effMonths := entry.TotalMonths
+	rustDelta := 0.0
+	isStale := false
+
+	switch {
+	case gapMonths > 84:
+		if effRung > 0 {
+			effRung = max(1, effRung-2)
+		}
+		effMonths = effMonths * 50 / 100
+		rustDelta = -0.08
+		isStale = true
+	case gapMonths > 36:
+		if effRung > 0 {
+			effRung = max(1, effRung-1)
+		}
+		effMonths = effMonths * 75 / 100
+		rustDelta = -0.04
+		isStale = true
+	}
+
+	return DecayedTrackExperience{
+		Entry:     entry,
+		GapMonths: gapMonths,
+		EffRung:   effRung,
+		EffMonths: effMonths,
+		RustDelta: rustDelta,
+		IsStale:   isStale,
+	}
+}
+
+func isLicensedOrPhDRung3Entry(
+	c CareerDef,
+	earned []EarnedDegree,
+	legacy []string,
+	activeCredTags []string,
+	workISO3 string,
+	hasMeister bool,
+) bool {
+	if c.Rung != 3 {
+		return false
+	}
+	if c.RequiredCredTag != "" && slices.Contains(activeCredTags, c.RequiredCredTag) {
+		return true
+	}
+	if c.RequiredDegree == DegreePhD && SatisfiesDegree(earned, legacy, DegreePhD, "", workISO3, hasMeister) {
+		return true
+	}
+	return false
+}
+
+// EffectiveMaxRungForRole computes the highest career rung unlocked for candidate role c
+// using same-track resume, transferable management, adjacent tracks, and Rung-3 license/PhD entry unlocks.
+func EffectiveMaxRungForRole(
+	c CareerDef,
+	history []TrackExperience,
+	active CareerComponent,
+	earned []EarnedDegree,
+	legacy []string,
+	activeCredTags []string,
+	workISO3 string,
+	hasMeister bool,
+	currentTick kernel.Tick,
+) int {
+	effHist := EffectiveCareerHistory(history, active, currentTick)
+	cTrack := careerTrackOf(c)
+	maxAllowed := 2
+
+	adjList := AdjacentTracks(cTrack)
+	allowMgmtTransfer := c.Branch == BranchManagement && c.MajorGateMode != MajorGateHard && c.RequiredCredTag == ""
+	allowAdjTransfer := c.MajorGateMode != MajorGateHard
+
+	for _, entry := range effHist {
+		dec := DecayTrackExperience(entry, active, currentTick)
+		if entry.TrackID == cTrack {
+			if entry.TotalMonths >= 12 {
+				maxAllowed = max(maxAllowed, min(dec.EffRung+1, 7))
+			} else {
+				maxAllowed = max(maxAllowed, max(dec.EffRung, 2))
+			}
+		}
+		if allowMgmtTransfer && entry.PeakBranch == BranchManagement && dec.EffRung >= 4 {
+			maxAllowed = max(maxAllowed, min(dec.EffRung-1, 5))
+		}
+		if allowAdjTransfer && slices.Contains(adjList, entry.TrackID) && dec.EffRung >= 3 && entry.TotalMonths >= 24 {
+			maxAllowed = max(maxAllowed, max(2, min(dec.EffRung-1, 4)))
+		}
+	}
+
+	if isLicensedOrPhDRung3Entry(c, earned, legacy, activeCredTags, workISO3, hasMeister) {
+		maxAllowed = max(maxAllowed, 3)
+	}
+
+	return maxAllowed
+}
+
+// CareerExperienceMatch summarizes deterministic resume alignment and odds deltas for one role.
+type CareerExperienceMatch struct {
+	TrackMatch          bool
+	MgmtTransfer        bool
+	AdjacentMatch       bool
+	RecentGradBoost     bool
+	SameTrackRung       int
+	SameTrackMonths     int
+	SameTrackPeakBranch string
+	GapMonths           int
+	IsStale             bool
+	InviteDelta         float64 // clamped [-0.10, +0.20]
+	InterviewDelta      float64 // clamped [-0.12, +0.20]
+	ExperienceOnlyDelta float64 // interview experience delta excluding RecentGradDelta
+	RecentGradDelta     float64 // +0.04 when RecentGradBoost applies
+}
+
+func hasRecentExactMajorGrad(c CareerDef, earned []EarnedDegree, currentTick kernel.Tick) bool {
+	if len(c.RequiredMajors) == 0 {
+		return false
+	}
+	for _, d := range earned {
+		if slices.Contains(c.RequiredMajors, d.MajorID) {
+			if currentTick >= d.GradTick && int(currentTick-d.GradTick) <= 24 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// EvaluateCareerExperienceMatch evaluates same-track experience, transferable management, adjacent tracks,
+// long-gap rustiness, recent-graduate boost, and zero-experience senior penalties for candidate role c.
+func EvaluateCareerExperienceMatch(
+	c CareerDef,
+	history []TrackExperience,
+	active CareerComponent,
+	earned []EarnedDegree,
+	legacy []string,
+	activeCredTags []string,
+	workISO3 string,
+	hasMeister bool,
+	currentTick kernel.Tick,
+) CareerExperienceMatch {
+	effHist := EffectiveCareerHistory(history, active, currentTick)
+	cTrack := careerTrackOf(c)
+	mm := EvaluateCareerMajorMatch(c, earned, legacy, workISO3, hasMeister)
+	licensedOrPhDR3 := isLicensedOrPhDRung3Entry(c, earned, legacy, activeCredTags, workISO3, hasMeister)
+
+	var res CareerExperienceMatch
+	var sameDec *DecayedTrackExperience
+	for i := range effHist {
+		if effHist[i].TrackID == cTrack {
+			d := DecayTrackExperience(effHist[i], active, currentTick)
+			sameDec = &d
+			break
+		}
+	}
+
+	rawExp := 0.0
+	if sameDec != nil {
+		res.TrackMatch = true
+		res.SameTrackRung = sameDec.EffRung
+		res.SameTrackMonths = sameDec.EffMonths
+		res.SameTrackPeakBranch = sameDec.Entry.PeakBranch
+		res.GapMonths = sameDec.GapMonths
+		res.IsStale = sameDec.IsStale
+
+		// Same-track years: +0.025 * min(effMonths/12, 6), up to +0.15.
+		rawExp += 0.025 * math.Min(float64(sameDec.EffMonths)/12.0, 6.0)
+
+		// Same-track seniority fit.
+		switch {
+		case sameDec.EffRung >= c.Rung:
+			rawExp += 0.05
+		case sameDec.EffRung == c.Rung-1:
+			// Neutral stretch step.
+		case c.Rung-sameDec.EffRung >= 2 && !licensedOrPhDR3:
+			rawExp -= 0.08 * float64(c.Rung-sameDec.EffRung-1)
+		}
+
+		// Same-track management continuity.
+		if c.Branch == BranchManagement && sameDec.Entry.PeakBranch == BranchManagement && sameDec.EffRung >= 4 {
+			rawExp += 0.03
+		}
+
+		// Long-gap rustiness penalty.
+		rawExp += sameDec.RustDelta
+	} else {
+		// Transferable management (no same-track).
+		bestMgmt := 0.0
+		var bestMgmtDec DecayedTrackExperience
+		if c.Branch == BranchManagement && c.MajorGateMode != MajorGateHard && c.RequiredCredTag == "" {
+			for _, entry := range effHist {
+				dec := DecayTrackExperience(entry, active, currentTick)
+				if entry.PeakBranch == BranchManagement && dec.EffRung >= 4 {
+					d := 0.025 * math.Min(float64(dec.EffMonths)/24.0, 3.0)
+					if dec.EffRung >= c.Rung {
+						d += 0.025
+					}
+					if d > 0.10 {
+						d = 0.10
+					}
+					if d > bestMgmt {
+						bestMgmt = d
+						bestMgmtDec = dec
+					}
+				}
+			}
+		}
+
+		// Adjacent track transfer (no same-track).
+		bestAdj := 0.0
+		var bestAdjDec DecayedTrackExperience
+		if c.MajorGateMode != MajorGateHard {
+			adjList := AdjacentTracks(cTrack)
+			for _, entry := range effHist {
+				if !slices.Contains(adjList, entry.TrackID) {
+					continue
+				}
+				dec := DecayTrackExperience(entry, active, currentTick)
+				if dec.EffMonths <= 0 {
+					continue
+				}
+				d := math.Min(0.02*math.Min(float64(dec.EffMonths)/24.0, 4.0), 0.08)
+				if d > bestAdj {
+					bestAdj = d
+					bestAdjDec = dec
+				}
+			}
+		}
+
+		switch {
+		case bestMgmt > 0 && bestMgmt >= bestAdj:
+			res.MgmtTransfer = true
+			res.GapMonths = bestMgmtDec.GapMonths
+			res.IsStale = bestMgmtDec.IsStale
+			rawExp = bestMgmt
+		case bestAdj > 0:
+			res.AdjacentMatch = true
+			res.GapMonths = bestAdjDec.GapMonths
+			res.IsStale = bestAdjDec.IsStale
+			rawExp = bestAdj
+		case c.Rung >= 3 && !licensedOrPhDR3:
+			// Zero relevant experience on senior non-licensed/non-PhD role.
+			rawExp = -math.Min(0.06*float64(c.Rung-2), 0.12)
+		}
+	}
+
+	// Fresh graduate pipeline boost.
+	if mm.ExactMajor && hasRecentExactMajorGrad(c, earned, currentTick) && (c.Rung <= 2 || licensedOrPhDR3) {
+		res.RecentGradBoost = true
+	}
+
+	inviteGrad := 0.0
+	interviewGrad := 0.0
+	if res.RecentGradBoost {
+		inviteGrad = 0.06
+		interviewGrad = 0.04
+	}
+
+	res.InviteDelta = clampApt(rawExp+inviteGrad, -0.10, 0.20)
+	res.InterviewDelta = clampApt(rawExp+interviewGrad, -0.12, 0.20)
+	res.RecentGradDelta = interviewGrad
+	res.ExperienceOnlyDelta = res.InterviewDelta - res.RecentGradDelta
+	if math.Abs(res.ExperienceOnlyDelta) < 1e-9 {
+		res.ExperienceOnlyDelta = 0
+	}
+	return res
+}
+
+// InterviewOddsFactor represents one additive odds component for unified interview evaluation.
+type InterviewOddsFactor struct {
+	LabelKey string
+	Delta    float64
+}
+
+// InterviewOddsInput captures all read-only inputs for unified job application Preview & Stage 2 Panel odds.
+type InterviewOddsInput struct {
+	Edu              float64
+	Rep              float64
+	Unemp            float64
+	Career           CareerDef
+	RemoteTier       string
+	ChronicBurnout   bool
+	Innate           InnateAttributes
+	CongenitalTraits []string
+	EarnedTraits     []string
+	MajorMatch       CareerMajorMatch
+	ExpMatch         CareerExperienceMatch
+	CredBonus        float64
+	PrepBonus        float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
+	PitchDelta       float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
+}
+
+// InterviewOddsResult holds the unified transparent probability breakdown clamped to [0.05, 0.95].
+type InterviewOddsResult struct {
+	BaseRate  float64
+	Factors   []InterviewOddsFactor
+	FinalOdds float64
+}
+
+// ComputeInterviewOdds is the single source of truth shared by apply_job.Plan (Preview) and Stage 2 Panel resolution.
+func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
+	const baseRate = 0.54
+	factors := []InterviewOddsFactor{
+		{LabelKey: "modern.odds.education", Delta: clampApt((in.Edu-in.Career.MinEducation)*0.011, -0.30, 0.26)},
+		{LabelKey: "modern.odds.reputation", Delta: clampApt(in.Rep*0.004, -0.15, 0.20)},
+		{LabelKey: "modern.odds.macro_unemp", Delta: clampApt(-(in.Unemp-0.05)*1.5, -0.25, 0.10)},
+	}
+	switch in.RemoteTier {
+	case RemoteRegional:
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.remote_gate", Delta: -0.10})
+	case RemoteGlobal:
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.remote_gate", Delta: -0.20})
+	}
+	if in.ChronicBurnout {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.15})
+	}
+	if chaBias := CharismaOddsBias(in.Innate, in.CongenitalTraits); chaBias != 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.charisma", Delta: chaBias})
+	}
+	if luckBias := LuckOddsBias(in.Innate, in.CongenitalTraits); luckBias != 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.luck", Delta: luckBias})
+	}
+	if overPen := OverCapOddsPenalty(in.Career.MinEducation, SoftCapFor(in.Innate.Normalized().Intellect)); overPen < 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
+	}
+	if earnedBias := EarnedTraitOddsBias(in.EarnedTraits, "job"); earnedBias != 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
+	}
+	if in.MajorMatch.OddsDelta != 0 {
+		key := "modern.odds.major_match"
+		if in.MajorMatch.MinorMatch {
+			key = "modern.odds.minor_match"
+		}
+		factors = append(factors, InterviewOddsFactor{LabelKey: key, Delta: in.MajorMatch.OddsDelta})
+	}
+	if in.MajorMatch.SpecBonusDelta > 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.spec_match", Delta: in.MajorMatch.SpecBonusDelta})
+	}
+	if in.CredBonus > 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.cred_match", Delta: in.CredBonus})
+	}
+	if in.ExpMatch.ExperienceOnlyDelta != 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.experience", Delta: in.ExpMatch.ExperienceOnlyDelta})
+	}
+	if in.ExpMatch.RecentGradDelta > 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.recent_grad", Delta: in.ExpMatch.RecentGradDelta})
+	}
+	if in.PrepBonus != 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.exam_prep", Delta: in.PrepBonus})
+	}
+	if in.PitchDelta != 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.pitch_style", Delta: in.PitchDelta})
+	}
+
+	sum := baseRate
+	for _, f := range factors {
+		if !math.IsNaN(f.Delta) && !math.IsInf(f.Delta, 0) {
+			sum += f.Delta
+		}
+	}
+	return InterviewOddsResult{
+		BaseRate:  baseRate,
+		Factors:   factors,
+		FinalOdds: clampApt(sum, 0.05, 0.95),
+	}
+}
+
+func degreeTierRank(tier string) int {
+	switch tier {
+	case DegreeVocational:
+		return 1
+	case DegreeBachelors:
+		return 2
+	case DegreeMasters, DegreeMBA, DegreeProfessional:
+		return 3
+	case DegreePhD:
+		return 4
+	default:
+		return 0
+	}
+}
+
+// ScoreCareerRelevance computes deterministic candidate-role relevance (without jitter)
+// combining career history, seniority fit, lateral pivot fit, degree/major/faculty affinity,
+// active credentials, and education band alignment.
+func ScoreCareerRelevance(
+	c CareerDef,
+	faculties []FacultyDef,
+	edu float64,
+	earned []EarnedDegree,
+	legacy []string,
+	activeCredTags []string,
+	workISO3 string,
+	hasMeister bool,
+	history []TrackExperience,
+	active CareerComponent,
+	currentTick kernel.Tick,
+) float64 {
+	effHist := EffectiveCareerHistory(history, active, currentTick)
+	cTrack := careerTrackOf(c)
+	mm := EvaluateCareerMajorMatch(c, earned, legacy, workISO3, hasMeister)
+	exp := EvaluateCareerExperienceMatch(c, effHist, active, earned, legacy, activeCredTags, workISO3, hasMeister, currentTick)
+
+	score := 0.0
+
+	// 1. Same-track experience & seniority fit.
+	if exp.TrackMatch {
+		score += 40.0 + math.Min(float64(exp.SameTrackMonths)/6.0, 15.0)
+		switch {
+		case c.Rung == exp.SameTrackRung+1:
+			if exp.SameTrackMonths >= 18 {
+				score += 28.0
+			} else {
+				score += 20.0
+			}
+		case c.Rung == exp.SameTrackRung:
+			score += 25.0
+		case c.Rung == exp.SameTrackRung-1:
+			score += 10.0
+		case c.Rung <= exp.SameTrackRung-2:
+			score -= 15.0
+		}
+		if c.Branch != "" && c.Branch != BranchCore && c.Branch == exp.SameTrackPeakBranch {
+			score += 8.0
+		}
+	} else if exp.MgmtTransfer {
+		score += 22.0
+	} else if exp.AdjacentMatch {
+		score += 18.0
+	}
+
+	// 2. Academic major, recent-grad surge, minor, and faculty affinity.
+	if mm.ExactMajor {
+		score += 35.0
+		if c.MajorGateMode == MajorGateHard {
+			score += 15.0
+		}
+		if mm.SpecMatch {
+			score += 8.0
+		}
+		if hasRecentExactMajorGrad(c, earned, currentTick) {
+			otherMonths := 0
+			for _, h := range effHist {
+				if h.TrackID != cTrack {
+					otherMonths += h.TotalMonths
+				}
+			}
+			if otherMonths < 24 {
+				score += 25.0
+			}
+		}
+	} else if mm.MinorMatch {
+		score += 16.0
+	} else if len(faculties) > 0 {
+		degs := EffectiveEarnedDegrees(earned, legacy)
+		favored := false
+		for _, d := range degs {
+			for _, fac := range faculties {
+				if fac.ID == d.MajorID && slices.Contains(fac.FavoredTracks, cTrack) {
+					favored = true
+					break
+				}
+			}
+			if favored {
+				break
+			}
+		}
+		if favored {
+			score += 12.0
+		}
+	}
+
+	// 3. Degree tier utilization.
+	if c.RequiredDegree != "" {
+		highestRank := 0
+		highestTier := ""
+		for _, d := range EffectiveEarnedDegrees(earned, legacy) {
+			if r := degreeTierRank(d.Tier); r > highestRank {
+				highestRank = r
+				highestTier = d.Tier
+			}
+		}
+		reqRank := degreeTierRank(c.RequiredDegree)
+		if highestRank > 0 && reqRank > 0 {
+			if c.RequiredDegree == highestTier || reqRank == highestRank {
+				score += 12.0
+			} else if reqRank == highestRank-1 {
+				score += 6.0
+			}
+		}
+	}
+
+	// 4. Active license / certification match.
+	if c.RequiredCredTag != "" && slices.Contains(activeCredTags, c.RequiredCredTag) {
+		score += 20.0
+	}
+	if CareerCredentialBonus(c, activeCredTags) > 0 {
+		score += 10.0
+	}
+
+	// 5. Education band fit.
+	eduDiff := edu - c.MinEducation
+	switch {
+	case eduDiff >= 0 && eduDiff <= 18:
+		score += 10.0
+	case eduDiff > 30:
+		score -= 8.0
+	}
+
+	return score
+}
+
+// PickCareerForOpportunity selects a concrete pack CareerDef ID for Desk job_offer / headhunter_pitch cards,
+// honoring CareerHistory, EarnedDegrees, regulated licenses, and Opportunity tier (Likely vs Stretch).
+func PickCareerForOpportunity(
+	careers []CareerDef,
+	faculties []FacultyDef,
+	edu float64,
+	earned []EarnedDegree,
+	legacy []string,
+	activeCredTags []string,
+	congenital []string,
+	workISO3 string,
+	hasMeister bool,
+	history []TrackExperience,
+	active CareerComponent,
+	currentTick kernel.Tick,
+	tier string,
+	roll int,
+) string {
+	if len(careers) == 0 {
+		peakRung := active.Rung
+		for _, h := range EffectiveCareerHistory(history, active, currentTick) {
+			dec := DecayTrackExperience(h, active, currentTick)
+			if dec.EffRung > peakRung {
+				peakRung = dec.EffRung
+			}
+		}
+		return PickRoleForProgression(edu, legacy, peakRung, tier, roll)
+	}
+	sorted := slices.Clone(careers)
+	slices.SortFunc(sorted, func(a, b CareerDef) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+	effHist := EffectiveCareerHistory(history, active, currentTick)
+	lame := HasTrait(congenital, CongLame)
+	eduSlack := 14.0
+	if tier == OppTierStretch || tier == OppTierDream {
+		eduSlack = 20.0
+	}
+
+	type scoredRole struct {
+		def   CareerDef
+		score float64
+	}
+	var eligible []scoredRole
+	for _, c := range sorted {
+		if lame && c.ID == "field_technician" {
+			continue
+		}
+		maxAllowed := EffectiveMaxRungForRole(c, effHist, active, earned, legacy, activeCredTags, workISO3, hasMeister, currentTick)
+		if c.Rung > maxAllowed {
+			continue
+		}
+		if c.RequiredDegree != "" && !SatisfiesDegree(earned, legacy, c.RequiredDegree, "", workISO3, hasMeister) {
+			continue
+		}
+		mm := EvaluateCareerMajorMatch(c, earned, legacy, workISO3, hasMeister)
+		if mm.HardBlocked {
+			continue
+		}
+		if c.RequiredCredTag != "" && !slices.Contains(activeCredTags, c.RequiredCredTag) {
+			continue
+		}
+		if c.MinEducation > edu+eduSlack {
+			continue
+		}
+		sc := ScoreCareerRelevance(c, faculties, edu, earned, legacy, activeCredTags, workISO3, hasMeister, effHist, active, currentTick)
+		if tier == OppTierStretch || tier == OppTierDream {
+			sc += float64(c.Rung) * 6.0
+		}
+		eligible = append(eligible, scoredRole{def: c, score: sc})
+	}
+	if len(eligible) == 0 {
+		return PickRoleForProgression(edu, legacy, active.Rung, tier, roll)
+	}
+	slices.SortFunc(eligible, func(a, b scoredRole) int {
+		if n := cmp.Compare(b.score, a.score); n != 0 {
+			return n
+		}
+		if n := cmp.Compare(b.def.Rung, a.def.Rung); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.def.ID, b.def.ID)
+	})
+	topN := min(len(eligible), 4)
+	if roll < 0 {
+		roll = -roll
+	}
+	return eligible[roll%topN].def.ID
+}

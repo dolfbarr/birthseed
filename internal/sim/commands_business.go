@@ -250,6 +250,16 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	}
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+	// When launching a business without a salaried day job, auto-opt out of unsolicited job hunting.
+	if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {
+		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+		if !hasCar || car.EmployerID == 0 {
+			pc.JobSearchActive = false
+			pc.JobSearchMonthsActive = 0
+			pc.NotSeekingJob = true
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
+	}
 	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_started", map[string]kernel.ParamValue{
 		"Business": kernel.EntityParam(bizEnt.ID),
 	}), nil)
@@ -581,6 +591,11 @@ type TogglePropertyRentalPayload struct {
 	ManagedByAgency bool            `json:"managed_by_agency"`
 }
 
+type togglePropertyRentalPlan struct {
+	ActorID kernel.EntityID
+	Payload TogglePropertyRentalPayload
+}
+
 type togglePropertyRentalHandler struct{ eng *Engine }
 
 func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
@@ -588,7 +603,7 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -599,6 +614,9 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
 	if !ok || !propEnt.Alive {
 		return ActionPlan{}, fmt.Errorf("%w: invalid property", ErrInvalidCommand)
+	}
+	if p.IsPrimary && prop.CityID != pc.ResidenceCityID {
+		return ActionPlan{}, fmt.Errorf("%w: primary residence must be in current residence city", ErrInvalidCommand)
 	}
 	if p.IsPrimary != prop.IsPrimary && state.Clock.Tick < prop.OccupancyLockUntil {
 		return ActionPlan{}, fmt.Errorf("%w: property occupancy locked until tick %d", ErrInvalidCommand, prop.OccupancyLockUntil)
@@ -622,15 +640,16 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 			Delta:  mgmt,
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: p,
+		InternalData: togglePropertyRentalPlan{ActorID: actor.ID, Payload: p},
 	}, nil
 }
 
 func (h *togglePropertyRentalHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
-	p, ok := plan.InternalData.(TogglePropertyRentalPayload)
+	tp, ok := plan.InternalData.(togglePropertyRentalPlan)
 	if !ok {
 		return fmt.Errorf("%w: invalid toggle_property_rental plan", ErrInvalidCommand)
 	}
+	p := tp.Payload
 	ent := ctx.State.Entities.Get(p.PropertyID)
 	prop, _, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
 	if p.IsPrimary != prop.IsPrimary {
@@ -640,6 +659,9 @@ func (h *togglePropertyRentalHandler) Execute(ctx *kernel.TickContext, plan Acti
 	prop.ManagedByAgency = p.ManagedByAgency
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 		return err
+	}
+	if p.IsPrimary {
+		clearOtherPrimaryResidences(ctx.State, ctx.Components, tp.ActorID, p.PropertyID, prop.CityID)
 	}
 	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_rental", map[string]kernel.ParamValue{
 		"Property": kernel.EntityParam(p.PropertyID),

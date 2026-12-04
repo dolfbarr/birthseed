@@ -1,8 +1,10 @@
 package opportunities
 
 import (
+	"cmp"
 	"fmt"
 	"math"
+	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -19,9 +21,25 @@ const (
 
 // System expires stale desk Opportunities and generates paced state-responsive Opportunities
 // across 4 categorized pools (career, university, business, life) with Likely/Stretch/Dream tiers.
-type System struct{}
+type System struct {
+	careers   []modern.CareerDef
+	faculties []modern.FacultyDef
+}
 
 func New() *System { return &System{} }
+
+// WithCatalog injects pack-loaded CareerDef and FacultyDef definitions without violating the package DAG.
+func (s *System) WithCatalog(careers []modern.CareerDef, faculties []modern.FacultyDef) *System {
+	s.careers = slices.Clone(careers)
+	slices.SortFunc(s.careers, func(a, b modern.CareerDef) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+	s.faculties = slices.Clone(faculties)
+	slices.SortFunc(s.faculties, func(a, b modern.FacultyDef) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+	return s
+}
 
 func (*System) Name() string        { return "opportunities" }
 func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
@@ -149,25 +167,39 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if hasCareer {
 		currentRung = car.Rung
 	}
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, car, ws.Clock.Tick)
+	peakEffRung := currentRung
+	for _, h := range effHist {
+		dec := modern.DecayTrackExperience(h, car, ws.Clock.Tick)
+		if dec.EffRung > peakEffRung {
+			peakEffRung = dec.EffRung
+		}
+	}
+	activeTags := modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, cc.ISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, cc.ISO3)
 	edu := actor.BaseStats["core:stat:education"]
 	rep := actor.BaseStats["core:stat:reputation"]
 
 	for i := 0; i < targetCount && len(ws.Opportunities) < maxActiveOpportunities; i++ {
-		opp := s.buildOpportunity(ws, pc, city, cc, scale, cash, hasCareer, currentRung, edu, rep, i)
+		opp := s.buildOpportunity(ws, pc, car, effHist, activeTags, hasMeister, city, cc, scale, cash, hasCareer, peakEffRung, edu, rep, i)
 		ws.Opportunities = append(ws.Opportunities, opp)
 	}
 	return nil
 }
 
-func (*System) buildOpportunity(
+func (s *System) buildOpportunity(
 	ws *kernel.WorldState,
 	pc modern.PersonComponent,
+	car modern.CareerComponent,
+	effHist []modern.TrackExperience,
+	activeTags []string,
+	hasMeister bool,
 	city modern.CityComponent,
 	cc modern.CountryComponent,
 	scale float64,
 	cash kernel.Amount,
 	hasCareer bool,
-	currentRung int,
+	peakEffRung int,
 	edu, rep float64,
 	slot int,
 ) kernel.Opportunity {
@@ -213,9 +245,9 @@ func (*System) buildOpportunity(
 	// Routine unsolicited job offers are disabled during passive play:
 	// OppCatCareer enters the pool ONLY when actively scouting deals, OR via a rare (~10%) headhunter referral
 	// for established characters (Rep >= 35 or Rung >= 2). Active job search uses [H: Job Hunt].
-	allowCareer := ws.Focus == kernel.FocusScoutDeals
+	allowCareer := !pc.NotSeekingJob && ws.Focus == kernel.FocusScoutDeals
 	rareReferral := false
-	if !allowCareer && (rep >= 35 || currentRung >= 2) && ws.RNG.Float64() < 0.10 {
+	if !pc.NotSeekingJob && !allowCareer && (rep >= 35 || peakEffRung >= 2) && ws.RNG.Float64() < 0.10 {
 		allowCareer = true
 		rareReferral = true
 	}
@@ -237,8 +269,15 @@ func (*System) buildOpportunity(
 
 	switch chosenCat {
 	case modern.OppCatCareer:
+		pickRole := func(tier string) string {
+			return modern.PickCareerForOpportunity(
+				s.careers, s.faculties, edu, pc.EarnedDegrees, pc.Degrees,
+				activeTags, pc.CongenitalTraits, cc.ISO3, hasMeister,
+				effHist, car, ws.Clock.Tick, tier, ws.RNG.IntN(16),
+			)
+		}
 		if rareReferral {
-			roleID := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierStretch, ws.RNG.IntN(16))
+			roleID := pickRole(modern.OppTierStretch)
 			roleParams := map[string]kernel.ParamValue{
 				"City": kernel.EntityParam(cityID),
 				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
@@ -249,7 +288,7 @@ func (*System) buildOpportunity(
 		}
 		switch {
 		case roll < 0.45:
-			roleID := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierLikely, ws.RNG.IntN(16))
+			roleID := pickRole(modern.OppTierLikely)
 			roleParams := map[string]kernel.ParamValue{
 				"City": kernel.EntityParam(cityID),
 				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
@@ -258,7 +297,7 @@ func (*System) buildOpportunity(
 			opp.CareerDefID = roleID
 			return opp
 		case roll < 0.80 || edu < 54:
-			roleID := modern.PickRoleForProgression(edu, pc.Degrees, currentRung, modern.OppTierStretch, ws.RNG.IntN(16))
+			roleID := pickRole(modern.OppTierStretch)
 			roleParams := map[string]kernel.ParamValue{
 				"City": kernel.EntityParam(cityID),
 				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),

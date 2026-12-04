@@ -172,12 +172,35 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 					kv("Education", "Образование", fmt.Sprintf("%.0f+", c.MinEducation)),
 					kv("Schedule", "График", c.WorkloadText),
 				)
+				if c.MatchBadge != "" || c.ExpOddsDelta != 0 {
+					fitStr := c.MatchBadge
+					if fitStr == "" {
+						fitStr = pickLang(ru, "General", "Общий")
+					}
+					if c.ExpOddsDelta != 0 {
+						fitStr = fmt.Sprintf("%s (%+.0f%%)", fitStr, c.ExpOddsDelta*100)
+					}
+					lines = append(lines, kv("Role Fit", "Совпадение", fitStr))
+				}
 				if c.MinEducation > ch.EduSoftCap {
 					lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru,
 						"Stretch role: extra prep & steeper odds",
 						"Сложная цель: дольше подготовка, ниже шанс"), innerW)))
 				}
 				break
+			}
+		}
+		if len(ch.Resume) > 0 {
+			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Resume", "Опыт работы"), innerW)))
+			topN := minInt(len(ch.Resume), 3)
+			for i := 0; i < topN; i++ {
+				r := ch.Resume[i]
+				note := ""
+				if r.GapMonths > 36 {
+					note = fmt.Sprintf(pickLang(ru, " (gap %s)", " (пауза %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
+				}
+				lines = append(lines, m.Theme.Value.Render(FitWidth(
+					fmt.Sprintf("• %s: %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, note), innerW)))
 			}
 		}
 		lines = append(lines,

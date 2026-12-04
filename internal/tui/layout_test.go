@@ -740,7 +740,7 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 	}
 
 	// Human-readability gate: zero cryptic acronyms or untranslated raw IDs across rendered views!
-	banned := []string{"BW ", "NetW", "Edu>=", "CapC", "direct_offer", "risk_taker", "Peer #", "Contact #", "T:"}
+	banned := []string{"BW ", "NetW", "Edu>=", "CapC", "direct_offer", "risk_taker", "Peer #", "Contact #", " T:"}
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
 		for _, tab := range []tui.Tab{tui.TabDesk, tui.TabCareer, tui.TabBusiness, tui.TabMarkets, tui.TabSocial, tui.TabWorld} {
@@ -1540,7 +1540,7 @@ func TestV081LaunchScreenRegionFilterAnd186CountrySandboxPicker(t *testing.T) {
 				if lang == "ru" {
 					wantReg = "Весь мир"
 				}
-				if !strings.Contains(plainRand, wantReg) || !strings.Contains(plainRand, "v0.8.1") {
+				if !strings.Contains(plainRand, wantReg) || !strings.Contains(plainRand, "v"+sim.SimVersion) {
 					t.Fatalf("launch random (%s %s) missing region/version:\n%s", lang, vp.name, plainRand)
 				}
 
@@ -1753,5 +1753,151 @@ func TestV081EducationModalStep1StrictProgressionLocking(t *testing.T) {
 	mDE.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if mDE.EduStep != 1 {
 		t.Fatalf("expected DEU direct-entry Professional to advance Step 0 -> 1, got step=%d status=%q", mDE.EduStep, mDE.StatusMsg)
+	}
+}
+
+func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(8282, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       28,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   30_000_000,
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.Degrees = []string{modern.DegreeBachelors}
+	pc.EarnedDegrees = []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA", GradTick: 0}}
+	pc.CareerHistory = []modern.TrackExperience{
+		{TrackID: "tech", SectorID: "tech", TotalMonths: 62, PeakRung: 4, PeakBranch: modern.BranchIC, PeakRoleDefID: "senior_software_engineer", LastGradeKey: "senior", PeakRungTick: 0, LastWorkedTick: 0},
+		{TrackID: "finance", SectorID: "finance", TotalMonths: 12, PeakRung: 1, PeakBranch: modern.BranchCore, PeakRoleDefID: "bank_teller", LastGradeKey: "entry", PeakRungTick: 0, LastWorkedTick: 0},
+	}
+	pc.JobSearchActive = true
+	pc.JobSearchTargetTrack = "law"
+	pc.JobBoardDefIDs = []string{"compliance_legal_analyst", "paralegal_specialist"}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	// Seat active job so [R: Resign] renders & works!
+	var firmID kernel.EntityID
+	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+		fc, ok, _ := kernel.GetComponent[modern.FirmComponent](ws.Entities.Get(fid), eng.Components, modern.CompFirm)
+		if ok && fc.CityID == pc.ResidenceCityID && fc.SectorID == "tech" {
+			firmID = fid
+			break
+		}
+	}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firmID, EmployerCityID: pc.ResidenceCityID, EmployerCountryID: pc.ResidenceCountryID,
+		CareerDefID: "senior_software_engineer", SectorID: "tech", TrackID: "tech",
+		Branch: modern.BranchIC, GradeKey: "senior", Rung: 4, RemoteTier: modern.RemoteRegional,
+		Currency: "usd", MonthlySalary: 1_500_000, BaseMonthlySalary: 1_500_000, BandwidthCost: 48, TenureMonths: 24,
+	})
+
+	for _, lang := range []string{"en", "ru"} {
+		m := tui.NewModel(eng, tui.Options{Lang: lang, Width: 120, Height: 36})
+		m.ShowLaunchFork = false
+		m.ActiveTab = tui.TabCareer
+
+		wideFrame := m.View()
+		assertFrameGeometry(t, "v082_career_wide_"+lang, wideFrame, 120, 36)
+		plainWide := ansi.Strip(wideFrame)
+		if lang == "en" {
+			for _, want := range []string{"[T: Field:", "[K: Branch:", "[R: Resign]", "Resume:", "Tip:"} {
+				if !strings.Contains(plainWide, want) {
+					t.Fatalf("wide EN career missing %q:\n%s", want, plainWide)
+				}
+			}
+		} else {
+			for _, want := range []string{"[T: Сфера:", "[K: Ветка:", "[R: Уволиться]", "Опыт:", "Совет:"} {
+				if !strings.Contains(plainWide, want) {
+					t.Fatalf("wide RU career missing %q:\n%s", want, plainWide)
+				}
+			}
+		}
+
+		// Inspector drawer shows Resume section cleanly.
+		m.ShowDrawer = true
+		drawerFrame := m.View()
+		assertFrameGeometry(t, "v082_career_drawer_"+lang, drawerFrame, 120, 36)
+		m.ShowDrawer = false
+
+		// Compact 80x24 reflow fits cleanly with zero overflow!
+		m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		compactFrame := m.View()
+		assertFrameGeometry(t, "v082_career_compact_"+lang, compactFrame, 80, 24)
+	}
+
+	// Test [T] and Cyrillic 'е' cycle TargetTrack via ToggleJobSearch preview, and [R] / Cyrillic 'к' open CmdResignJob preview!
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabCareer
+
+	_, _ = m.Update(keyRune('t'))
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
+		t.Fatalf("expected [T] to queue CmdToggleJobSearch preview, got %+v", m.PendingCmd)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	_, _ = m.Update(keyRune('е')) // Cyrillic ЙЦУКЕН for T
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdToggleJobSearch {
+		t.Fatalf("expected Cyrillic 'е' to queue CmdToggleJobSearch preview, got %+v", m.PendingCmd)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	_, _ = m.Update(keyRune('к')) // Cyrillic ЙЦУКЕН for R (Resign)
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdResignJob {
+		t.Fatalf("expected Cyrillic 'к' to queue CmdResignJob preview, got %+v", m.PendingCmd)
+	}
+	assertFrameGeometry(t, "v082_resign_preview_120x36", m.View(), 120, 36)
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // Confirm Resign -> executes immediately (0m)!
+	if eng.QueryCharacter("en").Employed {
+		t.Fatal("expected actor unemployed immediately after confirming Resign preview")
+	}
+
+	// Test [H] 3-state cycle: Active -> Not Looking -> Off -> Active.
+	_, _ = m.Update(keyRune('h'))
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !eng.QueryCharacter("en").NotSeekingJob || eng.QueryCharacter("en").JobSearchActive {
+		t.Fatalf("expected NotSeekingJob=true after [H] from Active, got %+v", eng.QueryCharacter("en"))
+	}
+	_, _ = m.Update(keyRune('h'))
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if eng.QueryCharacter("en").NotSeekingJob || eng.QueryCharacter("en").JobSearchActive {
+		t.Fatalf("expected Off after [H] from Not Looking, got %+v", eng.QueryCharacter("en"))
+	}
+
+	// Test Business Owner display on Career tab + ★ Home / ★ Наш дом on Items tab!
+	bizEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true, NameRef: kernel.NewTextRef("modern.sector.tech", nil)})
+	_ = kernel.SetComponent(bizEnt, eng.Components, modern.CompFirm, modern.FirmComponent{CityID: pc.ResidenceCityID, SectorID: "tech", PlayerOwned: true, Currency: "usd"})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: bizEnt.ID, Kind: kernel.RelOwns})
+	propEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true, NameRef: kernel.NewTextRef("modern.property.name", map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)})})
+	_ = kernel.SetComponent(propEnt, eng.Components, modern.CompProperty, modern.PropertyComponent{CityID: pc.ResidenceCityID, Currency: "usd", CurrentValue: 8_000_000, IsPrimary: true})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: propEnt.ID, Kind: kernel.RelOwns})
+
+	m.ActiveTab = tui.TabCareer
+	m.Lang = "en"
+	if out := ansi.Strip(m.View()); !strings.Contains(out, "Business Owner (1 firm)") {
+		t.Fatalf("expected Business Owner (1 firm) on EN Career tab:\n%s", out)
+	}
+	m.Lang = "ru"
+	if out := ansi.Strip(m.View()); !strings.Contains(out, "Предприниматель (1 бизнес)") {
+		t.Fatalf("expected Предприниматель (1 бизнес) on RU Career tab:\n%s", out)
+	}
+
+	m.ActiveTab = tui.TabItems
+	m.Lang = "en"
+	if out := ansi.Strip(m.View()); !strings.Contains(out, "★ Home") {
+		t.Fatalf("expected ★ Home on EN Items tab:\n%s", out)
+	}
+	m.Lang = "ru"
+	if out := ansi.Strip(m.View()); !strings.Contains(out, "★ Наш дом") {
+		t.Fatalf("expected ★ Наш дом on RU Items tab:\n%s", out)
 	}
 }

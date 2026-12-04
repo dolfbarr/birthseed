@@ -1,6 +1,7 @@
 package household
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -22,9 +23,25 @@ const (
 
 // System manages the 2-layer 100-slot Bandwidth + Strain engine, Chronic Burnout and max-stress debuffs,
 // CPI-scaled lifestyle & item upkeep, playable 3-year bankruptcy, >$2M capital visibility friction, and aging.
-type System struct{}
+type System struct {
+	careers   []modern.CareerDef
+	faculties []modern.FacultyDef
+}
 
 func New() *System { return &System{} }
+
+// WithCatalog injects pack-loaded CareerDef and FacultyDef definitions without violating the package DAG.
+func (s *System) WithCatalog(careers []modern.CareerDef, faculties []modern.FacultyDef) *System {
+	s.careers = slices.Clone(careers)
+	slices.SortFunc(s.careers, func(a, b modern.CareerDef) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+	s.faculties = slices.Clone(faculties)
+	slices.SortFunc(s.faculties, func(a, b modern.FacultyDef) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+	return s
+}
 
 func (*System) Name() string        { return "household" }
 func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
@@ -237,6 +254,36 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{
 							"Degree": kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
 						}), nil)
+						// Immediately refresh Job Search Board upon graduation if active or already populated
+						// (Age-18 coming-of-age starts empty and stays untouched until searched).
+						if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
+							workISO3 := awardISO
+							if hasGeo && country.ISO3 != "" {
+								workISO3 = country.ISO3
+							}
+							activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+							activeTags := modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, ent, workISO3)
+							hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+							gradEdu := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:education", ent.BaseStats["core:stat:education"], 0, 100, true)
+							gradRNG := kernel.SplitRNG(ws.Seed, "job_search_grad", ent.ID, ws.Clock.Tick)
+							pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+								Careers:        s.careers,
+								Faculties:      s.faculties,
+								Edu:            gradEdu,
+								Earned:         pc.EarnedDegrees,
+								Legacy:         pc.Degrees,
+								ActiveCredTags: activeTags,
+								Congenital:     pc.CongenitalTraits,
+								WorkISO3:       workISO3,
+								HasMeister:     hasMeister,
+								History:        pc.CareerHistory,
+								ActiveCareer:   activeCar,
+								CurrentTick:    ws.Clock.Tick,
+								TargetTrack:    pc.JobSearchTargetTrack,
+								TargetBranch:   pc.JobSearchTargetBranch,
+								RNG:            gradRNG,
+							})
+						}
 					}
 				}
 			}

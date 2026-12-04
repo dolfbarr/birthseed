@@ -673,6 +673,8 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Targeted Opportunity Campaign", "Целевая кампания поиска")
 	case sim.CmdToggleJobSearch:
 		return pickLang(ru, "Active Job Search", "Активный поиск работы")
+	case sim.CmdResignJob:
+		return pickLang(ru, "Resign from Current Job", "Уволиться с текущей работы")
 	default:
 		return cmdType
 	}

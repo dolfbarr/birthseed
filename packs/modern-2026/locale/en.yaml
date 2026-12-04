@@ -1605,3 +1605,64 @@ strings:
     text: "[Tab] Mode · [↑/↓/G] Region · [R] Seed · [V] Icons · [L] EN/RU · [Enter] Begin"
   ui.launch.hint_sandbox:
     text: "[Type] Filter · [↑/↓] Pick · [Esc] Clear · [Tab] Mode · [Enter] Begin"
+  # --- v0.8.2 Career History / Resume, Experience-Weighted Matching & Voluntary Resignation ---
+  modern.career.compliance_legal_analyst:
+    text: "Compliance & Legal Analyst"
+  modern.career.junior_defense_analyst:
+    text: "Junior Defense Systems Analyst"
+  modern.career_track.auto:
+    text: "Auto"
+  modern.career_track.tech:
+    text: "Tech"
+  modern.career_track.finance:
+    text: "Finance"
+  modern.career_track.medicine:
+    text: "Medicine"
+  modern.career_track.law:
+    text: "Law"
+  modern.career_track.science:
+    text: "Science"
+  modern.career_track.energy:
+    text: "Energy"
+  modern.career_track.consumer:
+    text: "Consumer"
+  modern.career_track.real_estate:
+    text: "Real Estate"
+  modern.career_track.defense:
+    text: "Defense"
+  modern.odds.experience:
+    text: "Work experience"
+  modern.odds.recent_grad:
+    text: "Recent graduate"
+  modern.match.track:
+    text: "Match"
+  modern.match.degree:
+    text: "Degree"
+  modern.match.pivot:
+    text: "Pivot"
+  modern.match.licensed:
+    text: "Licensed"
+  modern.chron.resigned_job:
+    text: "Voluntarily resigned from {{.Role}} (experience preserved on resume, no severance)."
+  modern.cmd.resign_job.label:
+    text: "Employment"
+  modern.cmd.resign_job.after:
+    text: "Unemployed (resume kept)"
+  modern.cmd.resign_job.delta:
+    text: "Resign (no severance)"
+  modern.job_filter.hint_license:
+    text: "Tip: Earn {{.License}} in Shop to unlock senior {{.Track}} roles."
+  modern.job_filter.hint_degree:
+    text: "Tip: Earn a {{.Degree}} ({{.Track}}) to unlock more roles in this field."
+  modern.job_filter.hint_experience:
+    text: "Tip: Build 1+ yr experience or higher Education to unlock senior {{.Track}} roles."
+  modern.job_filter.hint_fallback:
+    text: "No unlocked {{.Track}} roles yet — showing best open alternatives."
+  modern.career.business_owner:
+    forms:
+      one: "Business Owner ({{.Count}} firm)"
+      other: "Business Owner ({{.Count}} firms)"
+  modern.career.not_seeking:
+    text: "Not Seeking Employment"
+  modern.chron.job_search_opt_out:
+    text: "Marked as not seeking salaried employment (unsolicited job offers muted)."

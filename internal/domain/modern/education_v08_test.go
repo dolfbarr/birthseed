@@ -243,11 +243,11 @@ func TestV08LayoffPackagesLoanAmortizationInviteOddsAndBoardCatalog(t *testing.T
 		t.Fatalf("expected ~$217/mo on $20k 5.5%% 10y loan, got %d", p)
 	}
 
-	// JobSearchInviteChance across remote tiers, focus, burnout, pity.
-	pBase := modern.JobSearchInviteChance(false, kernel.FocusGrindCareer, 0.04, 75, 50, 0.14, 0.05, 40, true, modern.RemoteOnsite, false, 6, 0.04)
-	pHard := modern.JobSearchInviteChance(true, kernel.FocusRecover, 0.15, 40, 70, -0.12, 0, -20, false, modern.RemoteGlobal, true, 0, -0.04)
-	pDom := modern.JobSearchInviteChance(true, kernel.FocusUpskill, 0.05, 60, 60, 0, 0, 0, false, modern.RemoteDomestic, false, 1, 0)
-	pReg := modern.JobSearchInviteChance(true, kernel.FocusUpskill, 0.05, 60, 60, 0, 0, 0, false, modern.RemoteRegional, false, 1, 0)
+	// JobSearchInviteChance across remote tiers, focus, burnout, pity, and experience delta.
+	pBase := modern.JobSearchInviteChance(false, kernel.FocusGrindCareer, 0.04, 75, 50, 0.14, 0.05, 0.10, 40, true, modern.RemoteOnsite, false, 6, 0.04)
+	pHard := modern.JobSearchInviteChance(true, kernel.FocusRecover, 0.15, 40, 70, -0.12, 0, -0.06, -20, false, modern.RemoteGlobal, true, 0, -0.04)
+	pDom := modern.JobSearchInviteChance(true, kernel.FocusUpskill, 0.05, 60, 60, 0, 0, 0, 0, false, modern.RemoteDomestic, false, 1, 0)
+	pReg := modern.JobSearchInviteChance(true, kernel.FocusUpskill, 0.05, 60, 60, 0, 0, 0, 0, false, modern.RemoteRegional, false, 1, 0)
 	if !(pBase > pDom && pDom > pReg && pReg > pHard) || pBase > 0.85 || pHard < 0.08 {
 		t.Fatalf("unexpected invite chance ordering: base=%.3f dom=%.3f reg=%.3f hard=%.3f", pBase, pDom, pReg, pHard)
 	}
@@ -262,7 +262,17 @@ func TestV08LayoffPackagesLoanAmortizationInviteOddsAndBoardCatalog(t *testing.T
 	}
 	csDeg := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA"}}
 	rng := kernel.NewRNG(42, 1)
-	board := modern.BuildJobSearchBoardCatalog(catalog, 68, csDeg, []string{modern.DegreeBachelors}, nil, nil, "USA", false, 2, "tech", modern.BranchIC, rng)
+	board := modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+		Careers:      catalog,
+		Edu:          68,
+		Earned:       csDeg,
+		Legacy:       []string{modern.DegreeBachelors},
+		WorkISO3:     "USA",
+		History:      []modern.TrackExperience{{TrackID: "tech", PeakRung: 2, TotalMonths: 18}},
+		TargetTrack:  "tech",
+		TargetBranch: modern.BranchIC,
+		RNG:          rng,
+	})
 	if len(board) == 0 {
 		t.Fatalf("expected non-empty job search board for CS bachelor's, got %+v", board)
 	}

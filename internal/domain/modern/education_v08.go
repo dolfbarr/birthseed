@@ -583,7 +583,7 @@ func ComputeMonthlyLoanPayment(principal kernel.Amount, annualRate float64, term
 	return pmt
 }
 
-// JobSearchInviteChance computes the monthly recruiter interview invite probability (§4.3).
+// JobSearchInviteChance computes the monthly recruiter interview invite probability (§4.3, v0.8.2 experience-weighted).
 func JobSearchInviteChance(
 	employed bool,
 	focus kernel.FocusMode,
@@ -592,6 +592,7 @@ func JobSearchInviteChance(
 	minEdu float64,
 	majorInviteDelta float64,
 	specBonus float64,
+	expInviteDelta float64,
 	reputation float64,
 	hasNetworkContact bool,
 	remoteTier string,
@@ -608,7 +609,7 @@ func JobSearchInviteChance(
 	}
 	p += clampApt(-(unemp-0.05)*1.8, -0.18, 0.08)
 	p += clampApt((edu-minEdu)*0.008, -0.15, 0.16)
-	p += majorInviteDelta + specBonus
+	p += majorInviteDelta + specBonus + expInviteDelta
 	p += clampApt(reputation*0.0025, -0.10, 0.12)
 	if hasNetworkContact {
 		p += 0.06

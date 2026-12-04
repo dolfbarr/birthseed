@@ -91,7 +91,22 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 		}
 		if len(items.OwnedProperties) > 0 && len(lines)+2 <= innerH {
-			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Homes & Real Estate", "Недвижимость"), innerW)))
+			star := "★ "
+			if m.Theme.ASCII {
+				star = "* "
+			}
+			hasPrimaryHome := false
+			for _, prop := range items.OwnedProperties {
+				if prop.IsPrimary {
+					hasPrimaryHome = true
+					break
+				}
+			}
+			homeHdr := pickLang(ru, "Homes & Real Estate (Renting)", "Недвижимость (Аренда)")
+			if hasPrimaryHome {
+				homeHdr = fmt.Sprintf(pickLang(ru, "Homes & Real Estate (%sHome)", "Недвижимость (%sНаш дом)"), star)
+			}
+			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(homeHdr, innerW)))
 			for j, prop := range items.OwnedProperties {
 				if len(lines) >= innerH {
 					break
@@ -101,14 +116,20 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				if !m.ItemsFocusCatalog && idx == m.ItemOwnedCursor {
 					prefix = "> "
 				}
-				mode := pickLang(ru, "Primary Home", "Основное жильё")
+				mode := star + pickLang(ru, "Home", "Наш дом")
 				if !prop.IsPrimary {
 					mode = pickLang(ru, "Rented Out", "Сдаётся в аренду")
 				}
-				row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, prop.Name, prop.ValueText, mode), innerW)
+				nameWithCity := prop.Name
+				if prop.CityName != "" && !strings.Contains(prop.Name, prop.CityName) {
+					nameWithCity = fmt.Sprintf("%s (%s)", prop.Name, prop.CityName)
+				}
+				row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, nameWithCity, prop.ValueText, mode), innerW)
 				ownedHits = append(ownedHits, rowHit{relY: len(lines), idx: idx})
 				if !m.ItemsFocusCatalog && idx == m.ItemOwnedCursor {
 					lines = append(lines, m.Theme.Selected.Render(row))
+				} else if prop.IsPrimary {
+					lines = append(lines, m.Theme.Positive.Render(row))
 				} else {
 					lines = append(lines, m.Theme.Value.Render(row))
 				}

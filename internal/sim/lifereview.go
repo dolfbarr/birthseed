@@ -90,6 +90,7 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 	}
 
 	if cc, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && cc.EmployerID != 0 {
+		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, cc, ws.Clock.Tick, 0)
 		for _, rid := range ws.Graph.FindBetween(actor.ID, cc.EmployerID, kernel.RelEmployedBy) {
 			ws.Graph.Remove(rid)
 		}
@@ -219,16 +220,42 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		b.WriteString("## Карьера и образ жизни\n\n")
 		if ch.Employed {
 			fmt.Fprintf(&b, "- **Должность:** %s (%s) — %s, %s/мес., стаж %d мес.\n", ch.RoleName, ch.RemoteTierText, ch.EmployerName, ch.SalaryText, ch.TenureMonths)
+		} else if ch.OwnedBusinessCount > 0 {
+			ownerTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(ch.OwnedBusinessCount))}))
+			fmt.Fprintf(&b, "- **Занятость:** %s\n", ownerTxt)
 		} else {
 			fmt.Fprintf(&b, "- **Должность:** %s\n", status)
+		}
+		if len(ch.Resume) > 0 {
+			b.WriteString("- **Опыт работы:**\n")
+			for _, r := range ch.Resume {
+				staleNote := ""
+				if r.IsStale {
+					staleNote = fmt.Sprintf(" (перерыв %s)", FormatHumanDuration(r.GapMonths, lang))
+				}
+				fmt.Fprintf(&b, "  - %s — %s (%s)%s\n", r.TrackText, r.PeakRoleName, r.DurationText, staleNote)
+			}
 		}
 		fmt.Fprintf(&b, "- **Уровень жизни:** %s\n\n", ch.LifestyleText)
 	} else {
 		b.WriteString("## Career & Lifestyle\n\n")
 		if ch.Employed {
 			fmt.Fprintf(&b, "- **Role:** %s (%s) at %s — %s/mo (%d mo tenure)\n", ch.RoleName, ch.RemoteTierText, ch.EmployerName, ch.SalaryText, ch.TenureMonths)
+		} else if ch.OwnedBusinessCount > 0 {
+			ownerTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(ch.OwnedBusinessCount))}))
+			fmt.Fprintf(&b, "- **Occupation:** %s\n", ownerTxt)
 		} else {
 			fmt.Fprintf(&b, "- **Role:** %s\n", status)
+		}
+		if len(ch.Resume) > 0 {
+			b.WriteString("- **Resume:**\n")
+			for _, r := range ch.Resume {
+				staleNote := ""
+				if r.IsStale {
+					staleNote = fmt.Sprintf(" (gap %s)", FormatHumanDuration(r.GapMonths, lang))
+				}
+				fmt.Fprintf(&b, "  - %s — %s (%s)%s\n", r.TrackText, r.PeakRoleName, r.DurationText, staleNote)
+			}
 		}
 		fmt.Fprintf(&b, "- **Lifestyle Tier:** %s\n\n", ch.LifestyleText)
 	}
