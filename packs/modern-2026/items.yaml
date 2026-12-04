@@ -290,3 +290,13 @@ items:
       - stat: "core:stat:stress"
         op: "add"
         value: -6
+  - id: "tax_legal_retainer"
+    name_key: "modern.item.tax_legal_retainer"
+    category: "legal"
+    base_price: 250000
+    upkeep_per_month: 32000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    granted_tags: ["retained_counsel"]
+    granted_modifiers: []

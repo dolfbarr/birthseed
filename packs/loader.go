@@ -57,6 +57,8 @@ type CountryDef struct {
 	SecondaryEnrollRate float64           `yaml:"secondary_enroll_rate,omitempty" json:"secondary_enroll_rate,omitempty"`
 	TertiaryEnrollRate  float64           `yaml:"tertiary_enroll_rate,omitempty" json:"tertiary_enroll_rate,omitempty"`
 	ChildLabourRate     float64           `yaml:"child_labour_rate,omitempty" json:"child_labour_rate,omitempty"`
+	GDPPerCapitaUSD     float64           `yaml:"gdp_per_capita_usd,omitempty" json:"gdp_per_capita_usd,omitempty"`
+	WealthParetoAlpha   float64           `yaml:"wealth_pareto_alpha,omitempty" json:"wealth_pareto_alpha,omitempty"`
 }
 
 // CityDef defines a city baseline from geography.yaml.

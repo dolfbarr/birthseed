@@ -37,6 +37,163 @@ const (
 	LegalStatusIncarcerated = "incarcerated"
 )
 
+// Birth family socioeconomic class tiers (v0.10.2).
+const (
+	FamilyClassExtremePoverty = "extreme_poverty"
+	FamilyClassWorkingClass   = "working_class"
+	FamilyClassMiddleClass    = "middle_class"
+	FamilyClassAffluent       = "affluent"
+	FamilyClassUltraWealthy   = "ultra_wealthy"
+)
+
+// Trust fund categories, unlock stipulations, and settlement states (v0.10.2).
+const (
+	TrustKindFamilyEndowment   = "family_endowment"
+	TrustKindMinorGuardianship = "minor_guardianship"
+
+	TrustStipNone            = "none"
+	TrustStipBachelorsDegree = "bachelors_degree"
+	TrustStipCleanRecord     = "clean_record"
+
+	TrustStatusLocked             = "locked"
+	TrustStatusStipulationPending = "stipulation_pending"
+	TrustStatusDisbursed          = "disbursed"
+	TrustStatusForfeitedPartial   = "forfeited_partial"
+)
+
+// Canonical university financing modes (v0.10.2+).
+const (
+	EduPayCash         = "cash"
+	EduPayLoan         = "loan"
+	EduPayParentsFull  = "parents_full"
+	EduPayParentsCopay = "parents_copay"
+	EduPayICLLoan      = "icl_loan"
+)
+
+// Household childcare support tiers affecting youth bandwidth and costs (v0.10.2).
+const (
+	ChildCareFamily  = "family"
+	ChildCareDaycare = "daycare"
+	ChildCareNanny   = "nanny"
+)
+
+// Canonical youth and adult side-hustle modes (v0.10.2).
+const (
+	SideHustleTeenPartTime        = "teen_part_time"
+	SideHustleGigDelivery         = "gig_delivery"
+	SideHustleFreelanceConsulting = "freelance_consulting"
+	SideHustleDigitalMicroshop    = "digital_microshop"
+)
+
+// Earned resilience and stress-break coping trait identifiers (v0.10.2).
+const (
+	EarnedResilient = "resilient"
+
+	CopingJournaling        = "coping_journaling"
+	CopingExerciseOutlet    = "coping_exercise_outlet"
+	CopingConfidant         = "coping_confidant"
+	CopingComfortSpending   = "coping_comfort_spending"
+	CopingWorkaholicNumbing = "coping_workaholic_numbing"
+	CopingSubstanceUse      = "coping_substance_use"
+	CopingCynicalDetachment = "coping_cynical_detachment"
+)
+
+// InstitutionTier classifies global university quality and prestige without trademarked brands.
+type InstitutionTier string
+
+// Canonical university quality tiers.
+const (
+	UniTier1GlobalElite        InstitutionTier = "tier_1_global_elite"
+	UniTier2NationalFlagship   InstitutionTier = "tier_2_national_flagship"
+	UniTier3StandardRegional   InstitutionTier = "tier_3_standard_regional"
+	UniTier4OpenUnderresourced InstitutionTier = "tier_4_open_underresourced"
+)
+
+// SeatTrack distinguishes statutory free, merit-budget, contract, and private admissions tracks.
+type SeatTrack string
+
+// Canonical university seat tracks.
+const (
+	SeatPublicFree      SeatTrack = "public_free"
+	SeatPublicBudget    SeatTrack = "public_budget"
+	SeatPublicStandard  SeatTrack = "public_standard"
+	SeatContract        SeatTrack = "contract"
+	SeatPrivateStandard SeatTrack = "private_standard"
+	SeatElitePrivate    SeatTrack = "elite_private"
+)
+
+// TuitionRegime identifies the national higher-education public funding regime.
+type TuitionRegime string
+
+// Canonical national tuition funding regimes.
+const (
+	TuitionStatutoryFree    TuitionRegime = "statutory_free"
+	TuitionIncomeWaiverTier TuitionRegime = "income_waiver_tier"
+	TuitionMeritBudgetSplit TuitionRegime = "merit_budget_split"
+	TuitionSubsidizedFee    TuitionRegime = "subsidized_fee"
+	TuitionICLDeferred      TuitionRegime = "icl_deferred"
+	TuitionHighFeeNeedAid   TuitionRegime = "high_fee_need_aid"
+	TuitionCitizenStipend   TuitionRegime = "citizen_stipend"
+)
+
+// TrustFundAccount models an escrowed family endowment or guardianship trust on PersonComponent.
+type TrustFundAccount struct {
+	ID               string            `json:"id"`
+	Kind             string            `json:"kind"`
+	EscrowEntityID   kernel.EntityID   `json:"escrow_entity_id"`
+	GrantorID        kernel.EntityID   `json:"grantor_id,omitempty"`
+	Currency         kernel.ResourceID `json:"currency"`
+	InitialPrincipal kernel.Amount     `json:"initial_principal"`
+	UnlockAge        int               `json:"unlock_age"`
+	Stipulation      string            `json:"stipulation,omitempty"`
+	Status           string            `json:"status"`
+	CreatedTick      kernel.Tick       `json:"created_tick"`
+	DisbursedTick    kernel.Tick       `json:"disbursed_tick,omitempty"`
+}
+
+// StressTrauma records an active decaying acute shock load on PersonComponent.
+type StressTrauma struct {
+	ID            string          `json:"id"`
+	Kind          string          `json:"kind"`
+	SourceKey     string          `json:"source_key"`
+	TargetID      kernel.EntityID `json:"target_id,omitempty"`
+	InitialLoad   float64         `json:"initial_load"`
+	HalfLifeMo    float64         `json:"half_life_mo"`
+	StartTick     kernel.Tick     `json:"start_tick"`
+	ExpiresTick   kernel.Tick     `json:"expires_tick"`
+	BWPenalty     int             `json:"bw_penalty,omitempty"`
+	BWExpiresTick kernel.Tick     `json:"bw_expires_tick,omitempty"`
+}
+
+// ReliefEventShock describes a discrete positive life event or recovery relief payload.
+type ReliefEventShock struct {
+	ID             string         `json:"id"`
+	Channel        string         `json:"channel,omitempty"`
+	ImmediateDelta float64        `json:"immediate_delta"`
+	AfterglowPeak  float64        `json:"afterglow_peak,omitempty"`
+	HalfLifeMonths float64        `json:"half_life_months,omitempty"`
+	MaxMonths      int            `json:"max_months,omitempty"`
+	DRAlpha        float64        `json:"dr_alpha,omitempty"`
+	DRGamma        float64        `json:"dr_gamma,omitempty"`
+	DRFloor        float64        `json:"dr_floor,omitempty"`
+	Source         kernel.TextRef `json:"source"`
+}
+
+// ActiveAfterglow tracks a decaying positive stress-relief modifier on PersonComponent.
+type ActiveAfterglow struct {
+	ID             string         `json:"id"`
+	CurrentOffset  float64        `json:"current_offset"`
+	HalfLifeMonths float64        `json:"half_life_months"`
+	ExpiresAt      kernel.Tick    `json:"expires_at"`
+	Source         kernel.TextRef `json:"source"`
+}
+
+// ReliefChannelUsage tracks rolling hedonic habituation load for one repeatable relief channel.
+type ReliefChannelUsage struct {
+	Channel string  `json:"channel"`
+	Load    float64 `json:"load"`
+}
+
 // CountryComponent stores macro-level and political parameters for a KindCountry entity.
 type CountryComponent struct {
 	ISO3                string            `json:"iso3"`
@@ -68,6 +225,8 @@ type CountryComponent struct {
 	SecondaryEnrollRate float64           `json:"secondary_enroll_rate,omitempty"`
 	TertiaryEnrollRate  float64           `json:"tertiary_enroll_rate,omitempty"`
 	ChildLabourRate     float64           `json:"child_labour_rate,omitempty"`
+	GDPPerCapitaUSD     float64           `json:"gdp_per_capita_usd,omitempty"`
+	WealthParetoAlpha   float64           `json:"wealth_pareto_alpha,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -121,6 +280,7 @@ type FirmComponent struct {
 	RivalReaction              string            `json:"rival_reaction,omitempty"`
 	RivalReactionUntil         kernel.Tick       `json:"rival_reaction_until,omitempty"`
 	RivalReactionCooldownUntil kernel.Tick       `json:"rival_reaction_cooldown_until,omitempty"`
+	ProfitMilestoneAwarded     bool              `json:"profit_milestone_awarded,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -142,22 +302,30 @@ const (
 
 // EarnedDegree records a completed higher-education diploma with faculty, specialization, minor, and awarding country.
 type EarnedDegree struct {
-	Tier             string      `json:"tier"`
-	MajorID          string      `json:"major_id"`
-	SpecializationID string      `json:"specialization_id,omitempty"`
-	MinorMajorID     string      `json:"minor_major_id,omitempty"`
-	CountryISO3      string      `json:"country_iso3"`
-	GradTick         kernel.Tick `json:"grad_tick"`
+	Tier               string          `json:"tier"`
+	MajorID            string          `json:"major_id"`
+	SpecializationID   string          `json:"specialization_id,omitempty"`
+	MinorMajorID       string          `json:"minor_major_id,omitempty"`
+	CountryISO3        string          `json:"country_iso3"`
+	GradTick           kernel.Tick     `json:"grad_tick"`
+	InstitutionTier    InstitutionTier `json:"institution_tier,omitempty"`
+	InstitutionQuality int             `json:"institution_quality,omitempty"`
+	SeatTrack          SeatTrack       `json:"seat_track,omitempty"`
+	StudyAbroad        bool            `json:"study_abroad,omitempty"`
 }
 
 // DeferredStudentLoan records a tuition loan whose 120-month amortization begins upon graduation.
 type DeferredStudentLoan struct {
-	Principal  kernel.Amount     `json:"principal"`
-	Currency   kernel.ResourceID `json:"currency"`
-	AnnualRate float64           `json:"annual_rate"`
-	PayeeID    kernel.EntityID   `json:"payee_id"`
-	TermMonths int               `json:"term_months"`
-	DegreeTier string            `json:"degree_tier"`
+	Principal               kernel.Amount     `json:"principal"`
+	Currency                kernel.ResourceID `json:"currency"`
+	AnnualRate              float64           `json:"annual_rate"`
+	PayeeID                 kernel.EntityID   `json:"payee_id"`
+	TermMonths              int               `json:"term_months"`
+	DegreeTier              string            `json:"degree_tier"`
+	IncomeContingent        bool              `json:"income_contingent,omitempty"`
+	RepaymentThresholdLocal kernel.Amount     `json:"repayment_threshold_local,omitempty"`
+	RepaymentRate           float64           `json:"repayment_rate,omitempty"`
+	WriteOffMonths          int               `json:"write_off_months,omitempty"`
 }
 
 // InterviewState tracks an active multi-stage job interview loop (screen -> panel -> offer).
@@ -314,6 +482,37 @@ type PersonComponent struct {
 	ComingOfAgeGiftPaid        bool                   `json:"coming_of_age_gift_paid,omitempty"`
 	HealthNeglectUntilTick     kernel.Tick            `json:"health_neglect_until_tick,omitempty"`
 	CampaignCooldownUntil      kernel.Tick            `json:"campaign_cooldown_until,omitempty"`
+
+	// v0.10.2 stress/relief, side hustles, family wealth, trusts, and university tiers (omitempty for snapshot compat).
+	ActiveTraumas               []StressTrauma         `json:"active_traumas,omitempty"`
+	CrisisAdaptation            float64                `json:"crisis_adaptation,omitempty"`
+	LastStressBreakTick         kernel.Tick            `json:"last_stress_break_tick,omitempty"`
+	LastStressBreakTier         int                    `json:"last_stress_break_tier,omitempty"`
+	CopingTraits                []string               `json:"coping_traits,omitempty"`
+	UnemployedMonths            int                    `json:"unemployed_months,omitempty"`
+	CommandCooldowns            map[string]kernel.Tick `json:"command_cooldowns,omitempty"`
+	ActiveAfterglows            []ActiveAfterglow      `json:"active_afterglows,omitempty"`
+	ReliefUsage                 []ReliefChannelUsage   `json:"relief_usage,omitempty"`
+	MonthlyRepeatableReliefUsed float64                `json:"monthly_repeatable_relief_used,omitempty"`
+	MonthlyTotalReliefUsed      float64                `json:"monthly_total_relief_used,omitempty"`
+	TherapyBufferUntilTick      kernel.Tick            `json:"therapy_buffer_until_tick,omitempty"`
+	UpkeepShortfallStreak       int                    `json:"upkeep_shortfall_streak,omitempty"`
+	ActiveSideHustle            string                 `json:"active_side_hustle,omitempty"`
+	TeenWorkRemitShare          float64                `json:"teen_work_remit_share,omitempty"`
+	ChildCareTier               string                 `json:"child_care_tier,omitempty"`
+	TaxRetainerActive           bool                   `json:"tax_retainer_active,omitempty"`
+	PovertyWorkPressureCount    int                    `json:"poverty_work_pressure_count,omitempty"`
+	FamilyWealthClass           string                 `json:"family_wealth_class,omitempty"`
+	TrustFunds                  []TrustFundAccount     `json:"trust_funds,omitempty"`
+	ParentTuitionGrantsUsed     int                    `json:"parent_tuition_grants_used,omitempty"`
+	StudentAllowancePaused      bool                   `json:"student_allowance_paused,omitempty"`
+	EnrolledUniTier             InstitutionTier        `json:"enrolled_uni_tier,omitempty"`
+	EnrolledSeatTrack           SeatTrack              `json:"enrolled_seat_track,omitempty"`
+	EnrolledLanguageTrack       string                 `json:"enrolled_lang_track,omitempty"`
+	EnrolledFellowshipID        string                 `json:"enrolled_fellowship_id,omitempty"`
+	EnrolledStipendMonthly      kernel.Amount          `json:"enrolled_stipend_monthly,omitempty"`
+	LifetimeStipendMonthsUsed   int                    `json:"lifetime_stipend_months_used,omitempty"`
+	PeakNetWorth6mUSD           kernel.Amount          `json:"peak_net_worth_6m_usd,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

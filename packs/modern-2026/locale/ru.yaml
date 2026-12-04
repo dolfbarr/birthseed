@@ -2009,3 +2009,143 @@ strings:
     text: "Зачисление на программу {{.Degree}} ({{.Faculty}} · {{.Spec}}) в {{.City}} на {{.Duration}}!"
   modern.chron.enrolled_university_basic:
     text: "Зачисление на программу {{.Degree}} ({{.Faculty}}) в {{.City}} на {{.Duration}}!"
+  modern.item.tax_legal_retainer:
+    text: "Абонемент налогового юриста"
+  modern.story.family_poverty_work_pressure.title:
+    text: "Финансовая нужда в семье"
+  modern.story.family_poverty_work_pressure.body:
+    text: "Доходов семьи едва хватает на базовые нужды. Подработка поможет родителям оплачивать счета, но отвлечёт от учёбы."
+  modern.story.family_poverty_work_pressure.choice_work:
+    text: "Выйти на подработку ради семьи"
+  modern.story.family_poverty_work_pressure.choice_school:
+    text: "Остаться на полной учёбе"
+  modern.story.family_poverty_work_pressure.choice_aid:
+    text: "Подать заявку на школьную или социальную стипендию"
+  modern.story.bereavement.title:
+    text: "Утрата близкого человека"
+  modern.story.bereavement.body:
+    text: "Потеря близкого человека стала тяжёлым испытанием для вас и вашей семьи."
+  modern.story.bereavement.choice_leave:
+    text: "Взять отпуск по утрате и сделать паузу"
+  modern.story.bereavement.choice_family:
+    text: "Поддержать друг друга в кругу семьи"
+  modern.story.bereavement.choice_work:
+    text: "Уйти с головой в работу"
+  modern.story.stress_break_1.title:
+    text: "Порог острого переутомления"
+  modern.story.stress_break_1.body:
+    text: "Затяжное напряжение достигло критического порога. Выберите способ справиться с нагрузкой."
+  modern.story.stress_break_1.choice_adaptive:
+    text: "Выстроить здоровый режим восстановления"
+  modern.story.stress_break_1.choice_maladaptive:
+    text: "Сбросить напряжение быстрым способом"
+  modern.story.stress_break_1.choice_stoic:
+    text: "Стиснуть зубы и терпеть дальше"
+  modern.story.stress_break_2.title:
+    text: "Кризис острого истощения"
+  modern.story.stress_break_2.body:
+    text: "Истощение уже бьёт по концентрации и физическому здоровью."
+  modern.story.stress_break_2.choice_leave:
+    text: "Переключиться на режим отдыха и баланса"
+  modern.story.stress_break_2.choice_retreat:
+    text: "Пройти курс в частной клинике восстановления"
+  modern.story.stress_break_2.choice_push:
+    text: "Отказаться сбавлять темп любой ценой"
+  modern.story.stress_break_3.title:
+    text: "Нервный срыв и госпитализация"
+  modern.story.stress_break_3.body:
+    text: "Предельная перегрузка привела к вынужденной медицинской стабилизации."
+  modern.story.stress_break_3.choice_stabilize:
+    text: "Начать вынужденное восстановление"
+  modern.story.moonlighting.title:
+    text: "Предупреждение о конфликте интересов"
+  modern.story.moonlighting.body:
+    text: "Совмещение работы по найму и личного бизнеса снижает вашу эффективность у работодателя."
+  modern.story.moonlighting.choice_resign:
+    text: "Уволиться с работы и сосредоточиться на бизнесе"
+  modern.story.moonlighting.choice_hire_gm:
+    text: "Делегировать управление бизнесом"
+  modern.story.moonlighting.choice_risk:
+    text: "Продолжать совмещать вопреки риску увольнения"
+  modern.background.extreme_poverty:
+    text: "Крайне бедная семья"
+  modern.background.working_class:
+    text: "Рабочая семья"
+  modern.background.middle_class:
+    text: "Семья среднего достатка"
+  modern.background.affluent:
+    text: "Обеспеченная семья"
+  modern.background.ultra_wealthy:
+    text: "Сверхбогатая династия"
+  modern.earned.resilient:
+    text: "Стойкий"
+  modern.coping.journaling:
+    text: "Дневник рефлексии"
+  modern.coping.exercise_outlet:
+    text: "Спортивная разгрузка"
+  modern.coping.confidant:
+    text: "Поддержка близких"
+  modern.coping.comfort_spending:
+    text: "Импульсивные траты"
+  modern.coping.workaholic_numbing:
+    text: "Трудоголизм"
+  modern.coping.substance_use:
+    text: "Вредная привычка"
+  modern.coping.cynical_detachment:
+    text: "Циничное отстранение"
+  modern.uni_tier.tier_1_global_elite:
+    text: "Уровень 1: Мировая элита (Топ-50)"
+  modern.uni_tier.tier_2_national_flagship:
+    text: "Уровень 2: Национальный флагман"
+  modern.uni_tier.tier_3_standard_regional:
+    text: "Уровень 3: Региональный вуз"
+  modern.uni_tier.tier_4_open_underresourced:
+    text: "Уровень 4: Базовый открытый вуз"
+  modern.seat_track.public_free:
+    text: "Бесплатное бюджетное место"
+  modern.seat_track.public_budget:
+    text: "Конкурсное бюджетное место"
+  modern.seat_track.public_standard:
+    text: "Стандартное государственное место"
+  modern.seat_track.contract:
+    text: "Платное контрактное место"
+  modern.seat_track.private_standard:
+    text: "Частный вуз"
+  modern.seat_track.elite_private:
+    text: "Элитный частный вуз"
+  modern.hustle.teen_part_time:
+    text: "Подработка для подростков"
+  modern.hustle.gig_delivery:
+    text: "Курьерская подработка"
+  modern.hustle.freelance_consulting:
+    text: "Фриланс-консалтинг"
+  modern.hustle.digital_microshop:
+    text: "Микробизнес онлайн"
+  modern.childcare.family:
+    text: "Уход в семье"
+  modern.childcare.daycare:
+    text: "Детский сад"
+  modern.childcare.nanny:
+    text: "Личная няня"
+  modern.chron.relative_died:
+    text: "{{.Name}} ушёл из жизни в возрасте {{.Age}} лет."
+  modern.chron.trust_revealed:
+    text: "Открыта информация о семейном траст-фонде на {{.Amount}} (разблокировка в {{.Age}} лет)."
+  modern.chron.trust_unlocked:
+    text: "Семейный траст-фонд разблокирован: на счёт зачислено {{.Amount}}."
+  modern.chron.trust_stipulation_pending:
+    text: "Траст-фонд достиг {{.Age}} лет и ожидает выполнения условия выдачи."
+  modern.chron.trust_partial_forfeit:
+    text: "В 30 лет закрыт траст с невыполненным условием: выплачено {{.Amount}}."
+  modern.chron.degree_parent_funded:
+    text: "Родители помогли оплатить обучение на программе «{{.Degree}}» ({{.Amount}})."
+  modern.chron.student_allowance_paused:
+    text: "Родительская стипендия студента приостановлена из-за бюджета семьи или полной занятости."
+  modern.chron.tax_retainer_resolved:
+    text: "Нанятый налоговый юрист урегулировал проверку в фоне (оплата {{.Fee}})."
+  modern.chron.debt_paid_off:
+    text: "Обязательство ({{.Kind}}) полностью погашено."
+  modern.chron.biz_profit_milestone:
+    text: "Компания {{.Firm}} вышла в устойчивую прибыль 3 месяца подряд!"
+  modern.chron.stress_break:
+    text: "Длительная перегрузка вызвала кризис стресса (уровень {{.Tier}})."

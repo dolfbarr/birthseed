@@ -1173,3 +1173,49 @@ storylets:
         compliance_risk_delta: 8
         trait_affinity: ["risk_taker"]
         trait_conflict: ["cautious"]
+  - id: "family_poverty_work_pressure"
+    title_key: "modern.story.family_poverty_work_pressure.title"
+    body_key: "modern.story.family_poverty_work_pressure.body"
+    category: "life"
+    critical: true
+    manual_trigger: true
+    cooldown_ticks: 24
+    min_age: 12
+    max_age: 17
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.28
+    choices:
+      - id: "take_teen_work"
+        label_key: "modern.story.family_poverty_work_pressure.choice_work"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+        grant_trait: "diligent"
+        trait_grant_chance: 0.30
+      - id: "refuse_stay_school"
+        label_key: "modern.story.family_poverty_work_pressure.choice_school"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 8
+        health_delta: -2
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+        grant_trait: "ambitious"
+        trait_grant_chance: 0.25
+      - id: "seek_aid_stipend"
+        label_key: "modern.story.family_poverty_work_pressure.choice_aid"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0

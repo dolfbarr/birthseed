@@ -34,6 +34,16 @@ const (
 	MajorGateSoft = "soft"
 )
 
+// Dynamic v0.10.2 interactive storylet IDs triggered explicitly by simulation systems rather than QBN roll.
+const (
+	StoryletFamilyPovertyWorkPressure = "family_poverty_work_pressure"
+	StoryletBereavementMourning       = "bereavement_mourning"
+	StoryletStressBreakTier1          = "stress_break_tier_1"
+	StoryletStressBreakTier2          = "stress_break_tier_2"
+	StoryletStressBreakTier3          = "stress_break_tier_3"
+	StoryletMoonlightingConflict      = "moonlighting_conflict"
+)
+
 // SpecializationDef describes a narrow sub-specialization within an ISCED-F academic faculty.
 type SpecializationDef struct {
 	ID        string  `yaml:"id" json:"id"`
@@ -113,6 +123,7 @@ type StoryletDef struct {
 	BodyKey                string              `yaml:"body_key" json:"body_key"`
 	Category               string              `yaml:"category" json:"category"`
 	Critical               bool                `yaml:"critical" json:"critical"`
+	ManualTrigger          bool                `yaml:"manual_trigger,omitempty" json:"manual_trigger,omitempty"`
 	OneShot                bool                `yaml:"one_shot,omitempty" json:"one_shot,omitempty"`
 	CooldownTicks          kernel.Tick         `yaml:"cooldown_ticks" json:"cooldown_ticks"`
 	MinAge                 int                 `yaml:"min_age" json:"min_age"`

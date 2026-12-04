@@ -404,6 +404,9 @@ func isActorEmployedOrBusinessOwner(ctx *kernel.TickContext, actor *kernel.Entit
 }
 
 func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
+	if st.ManualTrigger {
+		return false
+	}
 	if st.OneShot && slices.Contains(c.firedOneShots, st.ID) {
 		return false
 	}

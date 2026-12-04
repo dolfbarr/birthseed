@@ -2,6 +2,7 @@ package packs_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -74,6 +75,37 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	}
 	if dpd, ok := modern.Careers["defense_program_director"]; !ok || dpd.Rung != 4 {
 		t.Fatalf("expected defense_program_director normalized to rung 4, got %+v", dpd)
+	}
+
+	retainer, ok := modern.Items["tax_legal_retainer"]
+	if !ok {
+		t.Fatal("expected tax_legal_retainer item in modern-2026 pack")
+	}
+	if retainer.Category != "legal" || retainer.BasePrice != 250_000 || retainer.UpkeepPerMonth != 32_000 ||
+		retainer.RequiredMinAge != 18 || retainer.JurisdictionScoped || !slices.Contains(retainer.GrantedTags, "retained_counsel") {
+		t.Fatalf("unexpected tax_legal_retainer definition: %+v", retainer)
+	}
+
+	pov, ok := modern.Storylets["family_poverty_work_pressure"]
+	if !ok {
+		t.Fatal("expected family_poverty_work_pressure storylet in modern-2026 pack")
+	}
+	if !pov.ManualTrigger || !pov.Critical || pov.MinAge != 12 || pov.MaxAge != 17 || pov.CooldownTicks != 24 || len(pov.Choices) != 3 {
+		t.Fatalf("unexpected family_poverty_work_pressure definition: %+v", pov)
+	}
+	for _, ch := range pov.Choices {
+		if ch.CostUSD != 0 {
+			t.Fatalf("expected zero CostUSD for choice %q on family_poverty_work_pressure, got %d", ch.ID, ch.CostUSD)
+		}
+	}
+
+	for _, c := range modern.CountryList() {
+		if c.GDPPerCapitaUSD <= 0 {
+			t.Fatalf("country %s missing positive gdp_per_capita_usd: %v", c.ID, c.GDPPerCapitaUSD)
+		}
+		if c.WealthParetoAlpha < 1.25 || c.WealthParetoAlpha > 2.35 {
+			t.Fatalf("country %s wealth_pareto_alpha %v out of [1.25, 2.35]", c.ID, c.WealthParetoAlpha)
+		}
 	}
 }
 

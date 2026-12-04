@@ -25,6 +25,8 @@ countries:
     secondary_enroll_rate: 0.97
     tertiary_enroll_rate: 0.78
     child_labour_rate: 0.01
+    gdp_per_capita_usd: 82000
+    wealth_pareto_alpha: 1.50
   - id: "modern:country:deu"
     iso3: DEU
     name_key: "modern.country.deu"
@@ -51,6 +53,8 @@ countries:
     secondary_enroll_rate: 0.98
     tertiary_enroll_rate: 0.72
     child_labour_rate: 0.01
+    gdp_per_capita_usd: 54000
+    wealth_pareto_alpha: 1.48
   - id: "modern:country:jpn"
     iso3: JPN
     name_key: "modern.country.jpn"
@@ -77,6 +81,8 @@ countries:
     secondary_enroll_rate: 0.99
     tertiary_enroll_rate: 0.65
     child_labour_rate: 0.01
+    gdp_per_capita_usd: 35500
+    wealth_pareto_alpha: 1.95
   - id: "modern:country:sgp"
     iso3: SGP
     name_key: "modern.country.sgp"
@@ -103,6 +109,8 @@ countries:
     secondary_enroll_rate: 0.99
     tertiary_enroll_rate: 0.88
     child_labour_rate: 0.01
+    gdp_per_capita_usd: 88000
+    wealth_pareto_alpha: 1.52
   - id: "modern:country:tur"
     iso3: TUR
     name_key: "modern.country.tur"
@@ -129,6 +137,8 @@ countries:
     secondary_enroll_rate: 0.88
     tertiary_enroll_rate: 0.56
     child_labour_rate: 0.05
+    gdp_per_capita_usd: 13200
+    wealth_pareto_alpha: 1.46
   - id: "modern:country:nga"
     iso3: NGA
     name_key: "modern.country.nga"
@@ -155,6 +165,8 @@ countries:
     secondary_enroll_rate: 0.54
     tertiary_enroll_rate: 0.14
     child_labour_rate: 0.31
+    gdp_per_capita_usd: 2100
+    wealth_pareto_alpha: 1.42
 
 cities:
   - id: "modern:city:nyc"

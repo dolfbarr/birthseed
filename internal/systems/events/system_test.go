@@ -439,3 +439,53 @@ func TestStoryletPredicatesAndAmbientTraitCash(t *testing.T) {
 		t.Fatalf("expected deterministic TraitGrantChance=1.0 to grant curious, traits=%+v", pcAfter.Traits)
 	}
 }
+
+func TestManualTriggerStoryletSkippedByDirector(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(99, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd"})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 80, "core:stat:stress": 40, "core:stat:education": 35, "core:stat:reputation": 10, "core:stat:credit_score": 650,
+	}})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 15, ResidenceCountryID: country.ID, LegalStatus: modern.LegalStatusClean,
+	})
+	ws.ActiveActorID = actor.ID
+
+	sys := events.New([]modern.StoryletDef{
+		{
+			ID:            modern.StoryletFamilyPovertyWorkPressure,
+			TitleKey:      "t",
+			BodyKey:       "b",
+			Category:      "life",
+			Critical:      true,
+			ManualTrigger: true,
+			MinAge:        12,
+			MaxAge:        17,
+			Weight:        1.0,
+			Choices:       []modern.StoryletChoiceDef{{ID: "take_teen_work", LabelKey: "c"}},
+		},
+	})
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	for tick := kernel.Tick(1); tick <= 5; tick++ {
+		ws.Clock.Tick = tick
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("events.Tick(%d): %v", tick, err)
+		}
+	}
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected ManualTrigger storylet skipped by QBN director, got %+v", ws.PendingInterrupts)
+	}
+	if len(ws.Chronicle) != 0 {
+		t.Fatalf("expected zero chronicle entries from ManualTrigger storylet, got %+v", ws.Chronicle)
+	}
+}

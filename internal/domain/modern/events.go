@@ -13,6 +13,9 @@ const (
 	EventJobLost               = "modern:job_lost"
 	EventTaxAudit              = "modern:tax_audit"
 	EventRivalReaction         = "modern:rival_reaction"
+	EventPersonDied            = "modern:person_died"
+	EventContractPaidOff       = "modern:contract_paid_off"
+	EventReliefShock           = "modern:relief_shock"
 )
 
 type PolicyRateChangedPayload struct {
@@ -70,4 +73,28 @@ type RivalReactionPayload struct {
 	CityID     kernel.EntityID `json:"city_id"`
 	SectorID   string          `json:"sector_id"`
 	Reaction   string          `json:"reaction"` // "price_war", "talent_poach", "lobby_regulation"
+}
+
+// PersonDiedPayload is emitted whenever a KindPerson transitions Alive: true -> false.
+type PersonDiedPayload struct {
+	PersonID      kernel.EntityID `json:"person_id"`
+	AgeYears      int             `json:"age_years"`
+	DeathCauseKey string          `json:"death_cause_key"`
+}
+
+// ContractPaidOffPayload is emitted when an outflow debt contract settles cleanly without default.
+type ContractPaidOffPayload struct {
+	ContractID kernel.ContractID `json:"contract_id"`
+	PayerID    kernel.EntityID   `json:"payer_id"`
+	PayeeID    kernel.EntityID   `json:"payee_id,omitempty"`
+	Kind       string            `json:"kind"`
+	Resource   kernel.ResourceID `json:"resource"`
+}
+
+// ReliefShockPayload transmits cross-system stress-relief events without direct package imports.
+type ReliefShockPayload struct {
+	PersonID kernel.EntityID  `json:"person_id"`
+	Key      string           `json:"key,omitempty"`
+	Tier     int              `json:"tier,omitempty"`
+	Shock    ReliefEventShock `json:"shock"`
 }
