@@ -248,15 +248,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
 			}
 		case modern.DegreePhD:
-			if modern.PhDAllowsDirectBachelors(cc.ISO3) {
-				if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", cc.ISO3, hasMeister) {
-					return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
-				}
-			} else {
-				if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeMasters, "", cc.ISO3, hasMeister) &&
-					!modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeProfessional, "", cc.ISO3, hasMeister) {
-					return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeMasters)
-				}
+			if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeMasters, "", cc.ISO3, hasMeister) &&
+				!modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeProfessional, "", cc.ISO3, hasMeister) {
+				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeMasters)
 			}
 		}
 

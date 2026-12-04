@@ -14,16 +14,37 @@ import (
 )
 
 // OpenEducationModal opens the interactive Country-Localized Degree, Faculty, Specialization,
-// Optional Minor, and Deferred Student Loan enrollment picker.
+// Optional Minor, and Deferred Student Loan enrollment picker, positioning cursor on the first eligible tier
+// (preferring Bachelor's when eligible).
 func (m *Model) OpenEducationModal() {
 	m.Playing = false
 	m.ShowEducationModal = true
-	m.EduStep = 0       // 0=Degree Tier, 1=Faculty, 2=Specialization + Minor + Loan
-	m.EduTierCursor = 1 // default to Bachelor's
+	m.EduStep = 0 // 0=Degree Tier, 1=Faculty, 2=Specialization + Minor + Loan
+	m.EduTierCursor = 0
+	if m.Engine != nil {
+		cat := m.Engine.QueryEducationCatalog(m.Lang)
+		firstElig := -1
+		for i, d := range cat.Degrees {
+			if !d.Eligible {
+				continue
+			}
+			if firstElig < 0 {
+				firstElig = i
+			}
+			if d.Tier == modern.DegreeBachelors {
+				firstElig = i
+				break
+			}
+		}
+		if firstElig >= 0 {
+			m.EduTierCursor = firstElig
+		}
+	}
 	m.EduFacultyCursor = 0
 	m.EduSpecCursor = 0
 	m.EduMinorCursor = 0 // 0 = None
 	m.EduUseLoan = false
+	m.StatusMsg = ""
 }
 
 func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
@@ -113,8 +134,17 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "enter", "right":
+		if m.EduStep == 0 && !selDeg.Eligible {
+			if selDeg.PrerequisiteText != "" {
+				m.StatusMsg = selDeg.PrerequisiteText
+			} else {
+				m.StatusMsg = pickLang(m.Lang == "ru", "Prerequisites not met for this degree.", "Не выполнены требования для этой ступени.")
+			}
+			return m, nil
+		}
 		if m.EduStep < 2 {
 			m.EduStep++
+			m.StatusMsg = ""
 			return m, nil
 		}
 		specID := ""
@@ -167,17 +197,17 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	cat := m.Engine.QueryEducationCatalog(m.Lang)
-	boxW := minInt(width-4, 86)
-	innerW := maxInt(boxW-4, 40)
+	boxW := minInt(width-4, 88)
+	innerW := maxInt(boxW-6, 40)
 
 	stepTitle := pickLang(ru,
 		fmt.Sprintf("University Enrollment (%s) — Step %d/3", cat.CountryISO3, m.EduStep+1),
 		fmt.Sprintf("Поступление в вуз (%s) — Шаг %d/3", cat.CountryISO3, m.EduStep+1))
 	lines := []string{
-		m.Theme.Brand.Render(FitWidth(stepTitle, innerW)),
+		m.Theme.Brand.Render(stepTitle),
 		m.Theme.Muted.Render(FitWidth(pickLang(ru,
-			"Up/Down: Choose · Enter: Next/Confirm · [M]: Minor (BA) · [F]: Student Loan · Esc: Back",
-			"Вверх/Вниз: Выбор · Enter: Далее · [M]: Доп. профиль (Minor) · [F]: Кредит · Esc: Назад"), innerW)),
+			"↑/↓: Choose · Enter: Next · [M]: Minor (BA) · [F]: Loan · Esc: Back",
+			"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Esc: Назад"), innerW)),
 		"",
 	}
 
@@ -200,6 +230,16 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				prefix := "  "
 				if i == m.EduTierCursor {
 					prefix = "> "
+				}
+				if !d.Eligible {
+					prereq := d.PrerequisiteText
+					if prereq == "" {
+						prereq = pickLang(ru, "Prerequisites not met", "Недоступно")
+					}
+					lockTag := fmt.Sprintf("[%s · %s]", pickLang(ru, "Locked", "Закрыто"), prereq)
+					row := FitWidth(joinLeftRight(prefix+d.FullName, lockTag, innerW), innerW)
+					lines = append(lines, m.Theme.Locked.Render(row))
+					continue
 				}
 				row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, d.FullName, d.DurationText, d.EstTuitionText), innerW)
 				if i == m.EduTierCursor {
@@ -263,5 +303,5 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	}
 
 	box := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }

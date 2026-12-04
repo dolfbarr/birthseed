@@ -1508,3 +1508,250 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 		t.Fatalf("expected [R] to roll a fresh entropy seed, got prev=%d next=%d", prevSeed, m.Seed)
 	}
 }
+
+func TestV081LaunchScreenRegionFilterAnd186CountrySandboxPicker(t *testing.T) {
+	t.Parallel()
+
+	viewports := []struct {
+		name string
+		w, h int
+	}{
+		{"wide_120x36", 120, 36},
+		{"mid_100x30", 100, 30},
+		{"compact_80x24", 80, 24},
+	}
+
+	// 1. Verify Random Birth 7-region selector + Sandbox 186-country searchable picker geometry across all 3 viewports in EN & RU!
+	for _, lang := range []string{"en", "ru"} {
+		for _, ascii := range []bool{false, true} {
+			eng, err := sim.NewModernEngine(8101, kernel.CadenceMonthly)
+			if err != nil {
+				t.Fatalf("NewModernEngine: %v", err)
+			}
+			m := tui.NewModel(eng, tui.Options{Lang: lang, ASCII: ascii, ForceColorUnicode: !ascii, Width: 120, Height: 36, StartOnFork: true})
+
+			for _, vp := range viewports {
+				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
+				m.LaunchMode = modern.LaunchModeRandomBirth
+				randFrame := m.View()
+				assertFrameGeometry(t, "v081_launch_random/"+lang+"/"+vp.name, randFrame, vp.w, vp.h)
+				plainRand := ansi.Strip(randFrame)
+				wantReg := "Whole World"
+				if lang == "ru" {
+					wantReg = "Весь мир"
+				}
+				if !strings.Contains(plainRand, wantReg) || !strings.Contains(plainRand, "v0.8.1") {
+					t.Fatalf("launch random (%s %s) missing region/version:\n%s", lang, vp.name, plainRand)
+				}
+
+				// Switch to Sandbox empty quick-select & live filtered query.
+				m.LaunchMode = modern.LaunchModeCustomBirth
+				m.LaunchSearchQuery = ""
+				assertFrameGeometry(t, "v081_launch_sandbox_empty/"+lang+"/"+vp.name, m.View(), vp.w, vp.h)
+
+				m.LaunchSearchQuery = "munich"
+				if lang == "ru" {
+					m.LaunchSearchQuery = "мюнх"
+				}
+				filtFrame := m.View()
+				assertFrameGeometry(t, "v081_launch_sandbox_filter/"+lang+"/"+vp.name, filtFrame, vp.w, vp.h)
+				plainFilt := ansi.Strip(filtFrame)
+				wantCity := "Munich"
+				if lang == "ru" {
+					wantCity = "Мюнхен"
+				}
+				if !strings.Contains(plainFilt, wantCity) {
+					t.Fatalf("launch sandbox filter (%s %s) missing %q:\n%s", lang, vp.name, wantCity, plainFilt)
+				}
+			}
+		}
+	}
+
+	// 2. Keyboard region cycling via 'g', Cyrillic 'п', arrows, and mouse wheel; launching in Europe spawns strictly in Europe!
+	engEU, err := sim.NewModernEngine(8110, kernel.CadenceMonthly)
+	if err != nil {
+		t.Fatalf("NewModernEngine EU: %v", err)
+	}
+	mEU := tui.NewModel(engEU, tui.Options{Lang: "en", Width: 120, Height: 36, StartOnFork: true})
+	if mEU.LaunchBirthRegion != sim.BirthRegionWholeWorld {
+		t.Fatalf("expected default BirthRegion whole_world, got %q", mEU.LaunchBirthRegion)
+	}
+	mEU.Update(keyRune('g')) // whole_world -> europe
+	if mEU.LaunchBirthRegion != sim.BirthRegionEurope {
+		t.Fatalf("expected 'g' to select europe, got %q", mEU.LaunchBirthRegion)
+	}
+	mEU.Update(keyRune('п')) // Cyrillic 'п' -> 'g': europe -> asia
+	if mEU.LaunchBirthRegion != sim.BirthRegionAsia {
+		t.Fatalf("expected Cyrillic 'п' to select asia, got %q", mEU.LaunchBirthRegion)
+	}
+	mEU.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp}) // asia -> europe
+	if mEU.LaunchBirthRegion != sim.BirthRegionEurope {
+		t.Fatalf("expected wheel up to return to europe, got %q", mEU.LaunchBirthRegion)
+	}
+	mEU.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if mEU.ShowLaunchFork || mEU.Engine.State.ActiveActorID == 0 {
+		t.Fatalf("expected Launch Enter in Europe filter to spawn character")
+	}
+
+	// 3. Sandbox Launch Screen live typing in Cyrillic ("бангалор") + Backspace/Esc + Enter spawns directly in Bengaluru (IND) via Tick-0 SimLOD!
+	engIND, err := sim.NewModernEngine(8120, kernel.CadenceMonthly)
+	if err != nil {
+		t.Fatalf("NewModernEngine IND: %v", err)
+	}
+	mIND := tui.NewModel(engIND, tui.Options{Lang: "ru", Width: 120, Height: 36, StartOnFork: true})
+	mIND.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if mIND.LaunchMode != modern.LaunchModeCustomBirth {
+		t.Fatal("expected Tab to switch Launch Screen into Sandbox mode")
+	}
+	for _, r := range "бангалор" {
+		mIND.Update(keyRune(r))
+	}
+	if mIND.LaunchSearchQuery != "бангалор" {
+		t.Fatalf("expected LaunchSearchQuery 'бангалор', got %q", mIND.LaunchSearchQuery)
+	}
+	// Backspace trims 1 rune, then re-type 'р', verify wheel and Enter launch directly into Bengaluru!
+	mIND.Update(tea.KeyMsg{Type: tea.KeyBackspace})
+	mIND.Update(keyRune('р'))
+	mIND.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
+	mIND.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if mIND.ShowLaunchFork || mIND.Engine.State.ActiveActorID == 0 {
+		t.Fatalf("expected Sandbox Enter on Bengaluru to launch cleanly, status=%q", mIND.StatusMsg)
+	}
+	hudEN := mIND.Engine.QueryHUD("en", "main")
+	hudRU := mIND.Engine.QueryHUD("ru", "main")
+	if hudEN.CountryISO3 != "IND" || hudEN.CityName != "Bengaluru" || hudRU.CityName != "Бангалор" {
+		t.Fatalf("expected Bengaluru / Бангалор (IND) launch, got en=%+v ru=%+v", hudEN, hudRU)
+	}
+
+	// 4. Sandbox Esc clears query first, second Esc returns to Random Birth; empty-match Enter shows notice cleanly.
+	engEsc, _ := sim.NewModernEngine(8130, kernel.CadenceMonthly)
+	mEsc := tui.NewModel(engEsc, tui.Options{Lang: "en", Width: 120, Height: 36, StartOnFork: true})
+	mEsc.Update(tea.KeyMsg{Type: tea.KeyTab})
+	for _, r := range "zzzznotacity" {
+		mEsc.Update(keyRune(r))
+	}
+	mEsc.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !mEsc.ShowLaunchFork || mEsc.StatusMsg == "" {
+		t.Fatal("expected Enter on empty search match to stay on Launch Screen with status notice")
+	}
+	mEsc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if mEsc.LaunchSearchQuery != "" || mEsc.LaunchMode != modern.LaunchModeCustomBirth {
+		t.Fatalf("expected first Esc to clear query while staying in Sandbox, query=%q mode=%q", mEsc.LaunchSearchQuery, mEsc.LaunchMode)
+	}
+	mEsc.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if mEsc.LaunchMode != modern.LaunchModeRandomBirth {
+		t.Fatalf("expected second Esc to return to Random Birth, mode=%q", mEsc.LaunchMode)
+	}
+}
+
+func TestV081EducationModalStep1StrictProgressionLocking(t *testing.T) {
+	t.Parallel()
+
+	// 1. USA Age-18 High School graduate: auto-focuses Bachelor's, renders locked tiers in EN & RU at 120x36 & 80x24,
+	//    and hard-blocks advancing Step 1 on masters / mba / professional / phd.
+	engUS, err := sim.NewPlayableModernEngine(8810, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       18,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   15_000_000,
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("engUS: %v", err)
+	}
+	m := tui.NewModel(engUS, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.OpenEducationModal()
+	if m.EduTierCursor != 1 || m.EduStep != 0 {
+		t.Fatalf("expected OpenEducationModal to land on Bachelor's (idx 1) at Step 0, got cursor=%d step=%d", m.EduTierCursor, m.EduStep)
+	}
+
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v081_edu_step1_locked/"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			wantLock := "Locked"
+			if lang == "ru" {
+				wantLock = "Закрыто"
+			}
+			if !strings.Contains(plain, wantLock) {
+				t.Fatalf("expected %q suffix on locked tiers (%s %dx%d):\n%s", wantLock, lang, vp[0], vp[1], plain)
+			}
+		}
+	}
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	// Try advancing Step 1 on Masters (idx 2), MBA (idx 3), Professional (idx 4), PhD (idx 5) -> MUST stay at EduStep == 0!
+	for _, idx := range []int{2, 3, 4, 5} {
+		m.EduTierCursor = idx
+		m.EduStep = 0
+		m.StatusMsg = ""
+		m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		if m.EduStep != 0 || !strings.Contains(m.StatusMsg, "Requires:") {
+			t.Fatalf("tier idx %d must be hard-blocked at Step 1 on Enter, got step=%d status=%q", idx, m.EduStep, m.StatusMsg)
+		}
+		m.StatusMsg = ""
+		m.Update(tea.KeyMsg{Type: tea.KeyRight})
+		if m.EduStep != 0 || !strings.Contains(m.StatusMsg, "Requires:") {
+			t.Fatalf("tier idx %d must be hard-blocked at Step 1 on Right, got step=%d status=%q", idx, m.EduStep, m.StatusMsg)
+		}
+	}
+
+	// Grant Bachelor's -> Masters (idx 2) and MBA (idx 3) unlock to Step 2, while PhD (idx 5) stays blocked!
+	actor := engUS.State.Entities.Get(engUS.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, engUS.Components, modern.CompPerson)
+	pc.Degrees = []string{modern.DegreeBachelors}
+	pc.EarnedDegrees = []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA"}}
+	_ = kernel.SetComponent(actor, engUS.Components, modern.CompPerson, pc)
+
+	m.EduStep = 0
+	m.EduTierCursor = 2 // Master's
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.EduStep != 1 {
+		t.Fatalf("expected Master's unlocked after Bachelor's, got step=%d status=%q", m.EduStep, m.StatusMsg)
+	}
+	m.EduStep = 0
+	m.EduTierCursor = 5 // PhD still locked
+	m.StatusMsg = ""
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.EduStep != 0 || !strings.Contains(m.StatusMsg, "Master") {
+		t.Fatalf("expected PhD still blocked with Bachelor's only, got step=%d status=%q", m.EduStep, m.StatusMsg)
+	}
+
+	// Grant Master's -> PhD (idx 5) unlocks cleanly!
+	pc.Degrees = append(pc.Degrees, modern.DegreeMasters)
+	pc.EarnedDegrees = append(pc.EarnedDegrees, modern.EarnedDegree{Tier: modern.DegreeMasters, MajorID: "cs_ict", CountryISO3: "USA"})
+	_ = kernel.SetComponent(actor, engUS.Components, modern.CompPerson, pc)
+	m.EduStep = 0
+	m.EduTierCursor = 5
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.EduStep != 1 {
+		t.Fatalf("expected PhD unlocked after earning Master's, got step=%d status=%q", m.EduStep, m.StatusMsg)
+	}
+
+	// 2. DEU Age-18 High School graduate: direct-entry Staatsexamen (idx 4) advances cleanly to Step 2!
+	engDE, err := sim.NewPlayableModernEngine(8811, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       18,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   15_000_000,
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("engDE: %v", err)
+	}
+	mDE := tui.NewModel(engDE, tui.Options{Lang: "ru", Width: 120, Height: 36})
+	mDE.ShowLaunchFork = false
+	mDE.OpenEducationModal()
+	mDE.EduTierCursor = 4 // Staatsexamen (direct-entry Professional)
+	mDE.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if mDE.EduStep != 1 {
+		t.Fatalf("expected DEU direct-entry Professional to advance Step 0 -> 1, got step=%d status=%q", mDE.EduStep, mDE.StatusMsg)
+	}
+}

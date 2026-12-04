@@ -1576,3 +1576,32 @@ strings:
     text: "Без оффера"
   modern.delta.interview_failed:
     text: "Отказ на собеседовании (+1 Образование)"
+  # --- v0.8.1 Глобальное рождение (186 стран) и выбор города ---
+  ui.launch.mode_true:
+    text: "Случайное рождение (ООН WPP 2024 · 0 лет)"
+  ui.launch.mode_custom:
+    text: "Песочница (186 стран / 1 116 городов и таймлайны)"
+  ui.launch.region_label:
+    text: "Регион рождения (по числу рождений в год)"
+  ui.launch.region.whole_world:
+    text: "Весь мир"
+  ui.launch.region.europe:
+    text: "Европа"
+  ui.launch.region.asia:
+    text: "Азия"
+  ui.launch.region.africa:
+    text: "Африка"
+  ui.launch.region.americas:
+    text: "Америка"
+  ui.launch.region.mena:
+    text: "Бл. Восток и Сев. Африка"
+  ui.launch.region.core_6:
+    text: "Базовые 6 стран"
+  ui.launch.search_placeholder:
+    text: "Введите страну или город (RU/EN), напр. Мюнхен, Дели, Tokyo…"
+  ui.launch.search_empty:
+    text: "Подходящие страны или города не найдены. [Esc] — сброс."
+  ui.launch.hint_random:
+    text: "[Tab] Режим · [↑/↓/G] Регион · [R] Сид · [V] Иконки · [L] RU/EN · [Enter] Старт"
+  ui.launch.hint_sandbox:
+    text: "[Ввод] Поиск · [↑/↓] Выбор · [Esc] Сброс · [Tab] Режим · [Enter] Старт"

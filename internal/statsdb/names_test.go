@@ -49,4 +49,34 @@ func TestGenerateIdentityDeterminismAndCulturalCoverage(t *testing.T) {
 	if unknownEmpty.NationalityEN != "Citizen" {
 		t.Fatalf("expected Citizen fallback for empty ISO, got %q", unknownEmpty.NationalityEN)
 	}
+	unknownISO := statsdb.GenerateIdentity(kernel.NewRNG(11, 1), "ZZZ")
+	if strings.Contains(unknownISO.NationalityEN, "ZZZ") || strings.Contains(unknownISO.NationalityRU, "ZZZ") {
+		t.Fatalf("fallback nationality leaked raw ISO3 code: %+v", unknownISO)
+	}
+	// Verify newly added non-Anglo culture pools and explicit nationality coverage.
+	for _, tc := range []struct {
+		iso       string
+		wantCult  string
+		wantNatEN string
+		wantNatRU string
+	}{
+		{"COD", "central_african", "Congolese", "Конголезец"},
+		{"PAK", "south_asian_muslim", "Pakistani", "Пакистанец"},
+		{"BGD", "south_asian_muslim", "Bangladeshi", "Бангладешец"},
+		{"AFG", "persian", "Afghan", "Афганец"},
+		{"IRN", "persian", "Iranian", "Иранец"},
+		{"YEM", "mena", "Yemeni", "Йеменец"},
+		{"SDN", "mena", "Sudanese", "Суданец"},
+		{"GRC", "greek", "Greek", "Грек"},
+		{"GEO", "caucasus", "Georgian", "Грузин"},
+		{"FJI", "pacific", "Fijian", "Фиджиец"},
+	} {
+		if !statsdb.HasCulture(tc.iso) || !statsdb.HasNationality(tc.iso) {
+			t.Fatalf("expected explicit culture & nationality for %s", tc.iso)
+		}
+		got := statsdb.GenerateIdentity(kernel.NewRNG(17, 1), tc.iso)
+		if got.Culture != tc.wantCult || got.NationalityEN != tc.wantNatEN || got.NationalityRU != tc.wantNatRU {
+			t.Fatalf("%s identity mismatch: got %+v, want culture=%s nat=%s/%s", tc.iso, got, tc.wantCult, tc.wantNatEN, tc.wantNatRU)
+		}
+	}
 }

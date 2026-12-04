@@ -196,6 +196,104 @@ func TestV08NationalDegreesStudentLoanMinorAndConversionMasters(t *testing.T) {
 	}
 }
 
+func TestV081EducationCatalogStrictDegreeTierProgressionGating(t *testing.T) {
+	t.Parallel()
+
+	findTier := func(cat sim.EducationCatalogView, tier string) sim.DegreeOptionRow {
+		t.Helper()
+		for _, d := range cat.Degrees {
+			if d.Tier == tier {
+				return d
+			}
+		}
+		t.Fatalf("missing tier %q in EducationCatalog", tier)
+		return sim.DegreeOptionRow{}
+	}
+
+	// 1. USA Age-18 High School graduate: only vocational & bachelors eligible; masters/mba/professional/phd locked.
+	engUS, err := sim.NewPlayableModernEngine(8801, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       18,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   15_000_000,
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("engUS: %v", err)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		cat := engUS.QueryEducationCatalog(lang)
+		if !findTier(cat, modern.DegreeVocational).Eligible || !findTier(cat, modern.DegreeBachelors).Eligible {
+			t.Fatalf("USA HS grad (%s) must have vocational & bachelors eligible", lang)
+		}
+		for _, locked := range []string{modern.DegreeMasters, modern.DegreeMBA, modern.DegreeProfessional, modern.DegreePhD} {
+			row := findTier(cat, locked)
+			if row.Eligible || row.PrerequisiteText == "" {
+				t.Fatalf("USA HS grad (%s) tier %q must be locked with prerequisite text, got %+v", lang, locked, row)
+			}
+		}
+	}
+
+	// 2. DEU & RUS Age-18 High School graduates: vocational, bachelors, AND direct-entry professional eligible; masters/mba/phd locked.
+	for _, tc := range []struct {
+		iso  string
+		city string
+	}{
+		{"DEU", "modern:city:berlin"},
+		{"RUS", "world:city:rus_moscow"},
+	} {
+		eng, err := sim.NewPlayableModernEngine(8802, kernel.CadenceMonthly, sim.LaunchOptions{
+			Mode:              modern.LaunchModeCustomBirth,
+			StartingAge:       18,
+			CountryISO3:       tc.iso,
+			CityDefID:         tc.city,
+			StartingCashUSD:   15_000_000,
+			StartingEducation: 75,
+		})
+		if err != nil {
+			t.Fatalf("eng %s: %v", tc.iso, err)
+		}
+		cat := eng.QueryEducationCatalog("ru")
+		for _, open := range []string{modern.DegreeVocational, modern.DegreeBachelors, modern.DegreeProfessional} {
+			if !findTier(cat, open).Eligible {
+				t.Fatalf("%s HS grad expected %q eligible (direct-entry), got %+v", tc.iso, open, findTier(cat, open))
+			}
+		}
+		for _, locked := range []string{modern.DegreeMasters, modern.DegreeMBA, modern.DegreePhD} {
+			if row := findTier(cat, locked); row.Eligible || row.PrerequisiteText == "" {
+				t.Fatalf("%s HS grad expected %q locked with prerequisite, got %+v", tc.iso, locked, row)
+			}
+		}
+	}
+
+	// 3. Earning Bachelor's in USA unlocks masters, mba, and professional, while PhD strictly remains locked until Master's/Professional!
+	grantDegreeForTest(engUS, modern.DegreeBachelors, "cs_ict", "USA")
+	catBA := engUS.QueryEducationCatalog("en")
+	for _, open := range []string{modern.DegreeMasters, modern.DegreeMBA, modern.DegreeProfessional} {
+		if !findTier(catBA, open).Eligible {
+			t.Fatalf("USA Bachelor's holder expected %q unlocked", open)
+		}
+	}
+	if phdRow := findTier(catBA, modern.DegreePhD); phdRow.Eligible || !strings.Contains(phdRow.PrerequisiteText, "Master") {
+		t.Fatalf("USA Bachelor's-only holder must have PhD locked requiring Master's, got %+v", phdRow)
+	}
+	rawPhD, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "degree", DegreeTier: modern.DegreePhD, MajorID: "cs_ict"})
+	if prev := engUS.Preview("en", kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawPhD}); prev.Valid {
+		t.Fatal("expected CmdEnrollEducation PhD rejected with Bachelor's only")
+	}
+
+	// 4. Earning Master's unlocks PhD both in catalog and in CmdEnrollEducation Preview!
+	grantDegreeForTest(engUS, modern.DegreeMasters, "cs_ict", "USA")
+	catMA := engUS.QueryEducationCatalog("en")
+	if !findTier(catMA, modern.DegreePhD).Eligible {
+		t.Fatal("expected PhD unlocked after earning Master's")
+	}
+	if prev := engUS.Preview("en", kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: rawPhD}); !prev.Valid {
+		t.Fatalf("expected CmdEnrollEducation PhD valid after earning Master's, got err=%q", prev.ErrorText)
+	}
+}
+
 func TestV08CredentialsLicensingExamRecertificationAndHardRegulatedRoles(t *testing.T) {
 	t.Parallel()
 
