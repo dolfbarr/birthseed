@@ -245,6 +245,10 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Faculty", PrereqTextRU: "Профиль"})
 	case strings.Contains(lower, "requires license") || strings.Contains(lower, "credential eligibility"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "License", PrereqTextRU: "Лицензия"})
+	case strings.Contains(lower, "retired character"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCompleted})
+	case strings.Contains(lower, "bankruptcy"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCooldown})
 	case strings.Contains(lower, "requires a living spouse") || strings.Contains(lower, "no active spouse"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Spouse", PrereqTextRU: "Брак"})
 	case strings.Contains(lower, "not currently employed"):
@@ -355,7 +359,7 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Resolve your pending layoff notice first.", "Сначала обработайте уведомление о сокращении.")
 	case strings.Contains(lower, "primary residence must be in current residence city"):
 		return pick("Primary residence must be located in your current city.", "Основное жильё должно находиться в вашем текущем городе.")
-	case strings.Contains(lower, "available from age 18") || strings.Contains(lower, "requires age 18+") || strings.Contains(lower, "require age 18+"):
+	case strings.Contains(lower, "available from age 18") || strings.Contains(lower, "requires age 18+") || strings.Contains(lower, "require age 18+") || strings.Contains(lower, "age 18+ required"):
 		return pick("Available from age 18.", "Доступно с 18 лет.")
 	case strings.Contains(lower, "age 17+"):
 		return pick("Degree programs require age 17+.", "Поступление на дипломную программу доступно с 17 лет.")
@@ -409,6 +413,8 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 			}
 		}
 		return pick("This regulated role requires a specialized academic degree.", "Для этой регулируемой профессии требуется профильное образование.")
+	case strings.Contains(lower, "drivers_license"):
+		return pick("Requires an active Driver's License from Licenses & Exams first.", "Сначала получите водительские права в разделе лицензий и экзаменов.")
 	case strings.Contains(lower, "requires license "):
 		return pick("This regulated profession requires an active local license.", "Для этой профессии требуется действующая местная лицензия.")
 	case strings.Contains(lower, "prerequisite degree "):
@@ -493,6 +499,14 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("No employers in this sector are hiring in the selected city right now.", "В выбранном городе сейчас нет открытого найма в этом секторе.")
 	case strings.Contains(lower, "must resolve fifo head interrupt"):
 		return pick("Resolve the active life event before taking another action.", "Сначала примите решение по активному жизненному событию.")
+	case strings.Contains(lower, "unavailable for character condition"):
+		return pick("This choice is unavailable due to your character's condition.", "Этот вариант недоступен из-за особенностей персонажа.")
+	case strings.Contains(lower, "retired character cannot launch"):
+		return pick("Retired characters cannot launch career or venture campaigns.", "На пенсии нельзя запускать карьерные и бизнес-кампании.")
+	case strings.Contains(lower, "campaign cooldown active"):
+		return pick("Outreach campaign is cooling down — try again in a few months.", "Кампания поиска на перезарядке — повторите через несколько месяцев.")
+	case strings.Contains(lower, "venture campaigns unavailable during bankruptcy"):
+		return pick("Venture campaigns are unavailable during bankruptcy.", "Венчурные кампании недоступны в период банкротства.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

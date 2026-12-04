@@ -737,6 +737,8 @@ type runCampaignPlan struct {
 	ScaledWage kernel.Amount
 }
 
+const CampaignCooldownTicks kernel.Tick = 6
+
 type runCampaignHandler struct{ eng *Engine }
 
 func (h *runCampaignHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
@@ -756,6 +758,20 @@ func (h *runCampaignHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot run campaigns while incarcerated", ErrInvalidCommand)
+	}
+	if pc.Retired {
+		return ActionPlan{}, fmt.Errorf("%w: retired character cannot launch career or venture campaigns", ErrInvalidCommand)
+	}
+	if state.Clock.Tick < pc.CampaignCooldownUntil {
+		rem := int(pc.CampaignCooldownUntil - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: rem,
+			Detail:         fmt.Sprintf("campaign cooldown active (%d months left)", rem),
+		}
+	}
+	if p.Kind == "venture_pitch" && state.Clock.Tick < pc.BankruptUntilTick {
+		return ActionPlan{}, fmt.Errorf("%w: venture campaigns unavailable during bankruptcy", ErrInvalidCommand)
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	costLocal := kernel.Amount(0)
@@ -828,6 +844,7 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 		}
 	}
 
+	pc.CampaignCooldownUntil = ws.Clock.Tick + CampaignCooldownTicks
 	params := map[string]kernel.ParamValue{"City": kernel.EntityParam(p.CityID)}
 	expiry := ws.Clock.Tick + 5
 	var generated []kernel.Opportunity
@@ -862,11 +879,36 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 			"City": kernel.EntityParam(p.CityID),
 			"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+stretchRole, nil)),
 		}
-		dreamKind := "research_fellowship"
+
+		enrolledUni := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
+		dreamKind := "job_offer"
 		dreamCat := modern.OppCatCareer
-		if modern.HasTrait(pc.Traits, "gregarious") || modern.HasTrait(pc.CongenitalTraits, modern.CongCharming) {
+		dreamTarget := p.CityID
+		dreamRes := p.Currency
+		dreamParams := params
+		dreamCareerDef := ""
+		foreignCityID, foreignCountryID, hasForeign := modern.PickForeignExpatCity(ws, ctx.Components, pc.ResidenceCountryID, ws.RNG)
+		canExpat := hasForeign && hasCar && activeCar.EmployerID != 0 && activeCar.Rung >= 2 &&
+			!enrolledUni && pc.AgeYears >= 23 && pc.AgeYears <= 60 &&
+			(modern.HasTrait(pc.Traits, "gregarious") || modern.HasTrait(pc.CongenitalTraits, modern.CongCharming) || edu >= 65)
+		canAcademic := edu >= 60 || len(pc.EarnedDegrees) > 0 || len(pc.Degrees) > 0 || pc.PublicationsCount > 0
+		switch {
+		case canExpat:
 			dreamKind = "expat_posting"
 			dreamCat = modern.OppCatLife
+			dreamTarget = foreignCityID
+			dreamParams = map[string]kernel.ParamValue{"City": kernel.EntityParam(foreignCityID)}
+			if fcEnt := ws.Entities.Get(foreignCountryID); fcEnt != nil {
+				if fCC, okFCC, _ := kernel.GetComponent[modern.CountryComponent](fcEnt, ctx.Components, modern.CompCountry); okFCC && fCC.Currency != "" {
+					dreamRes = fCC.Currency
+				}
+			}
+		case canAcademic:
+			dreamKind = "research_fellowship"
+			dreamCat = modern.OppCatCareer
+		default:
+			dreamCareerDef = stretchRole
+			dreamParams = stretchParams
 		}
 		generated = []kernel.Opportunity{
 			{
@@ -898,23 +940,51 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 				ExpiresAt:   expiry,
 			},
 			{
-				ID:        fmt.Sprintf("camp_%d_dream", ws.Clock.Tick),
-				Kind:      dreamKind,
-				Category:  dreamCat,
-				Tier:      modern.OppTierDream,
-				Title:     kernel.NewTextRef("modern.opp."+dreamKind+".title", params),
-				Detail:    kernel.NewTextRef("modern.opp."+dreamKind+".detail", params),
-				TargetID:  p.CityID,
-				Resource:  p.Currency,
-				Price:     0,
-				CreatedAt: ws.Clock.Tick,
-				ExpiresAt: expiry,
+				ID:          fmt.Sprintf("camp_%d_dream", ws.Clock.Tick),
+				Kind:        dreamKind,
+				Category:    dreamCat,
+				Tier:        modern.OppTierDream,
+				CareerDefID: dreamCareerDef,
+				Title:       kernel.NewTextRef("modern.opp."+dreamKind+".title", dreamParams),
+				Detail:      kernel.NewTextRef("modern.opp."+dreamKind+".detail", dreamParams),
+				TargetID:    dreamTarget,
+				Resource:    dreamRes,
+				Price:       0,
+				CreatedAt:   ws.Clock.Tick,
+				ExpiresAt:   expiry,
 			},
 		}
 	} else {
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		edu := actor.BaseStats["core:stat:education"]
+		rep := actor.BaseStats["core:stat:reputation"]
+		cash := ws.Ledger.Balance(p.ActorID, p.Currency)
 		microPrice, _ := kernel.MulDiv(p.ScaledWage, 20, 100)
+		if microPrice > cash {
+			microPrice = 0
+		}
 		coPrice, _ := kernel.MulDiv(p.ScaledWage, 75, 100)
 		franPrice, _ := kernel.MulDiv(p.ScaledWage, 350, 100)
+
+		stretchKind := "cofounder_pitch"
+		stretchCat := modern.OppCatBusiness
+		stretchPrice := coPrice
+		if (edu < 40 && rep < 5) || cash < coPrice {
+			stretchKind = "micro_venture"
+			stretchPrice = microPrice
+		}
+		dreamKind := "franchise_buyout"
+		dreamCat := modern.OppCatBusiness
+		dreamPrice := franPrice
+		if pc.AgeYears < 24 || cash < franPrice {
+			dreamKind = "cofounder_pitch"
+			dreamPrice = coPrice
+			if (edu < 40 && rep < 5) || cash < coPrice {
+				dreamKind = "cultural_exchange"
+				dreamCat = modern.OppCatLife
+				dreamPrice = 0
+			}
+		}
 		generated = []kernel.Opportunity{
 			{
 				ID:        fmt.Sprintf("camp_%d_likely", ws.Clock.Tick),
@@ -931,27 +1001,27 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 			},
 			{
 				ID:        fmt.Sprintf("camp_%d_stretch", ws.Clock.Tick),
-				Kind:      "cofounder_pitch",
-				Category:  modern.OppCatBusiness,
+				Kind:      stretchKind,
+				Category:  stretchCat,
 				Tier:      modern.OppTierStretch,
-				Title:     kernel.NewTextRef("modern.opp.cofounder_pitch.title", params),
-				Detail:    kernel.NewTextRef("modern.opp.cofounder_pitch.detail", params),
+				Title:     kernel.NewTextRef("modern.opp."+stretchKind+".title", params),
+				Detail:    kernel.NewTextRef("modern.opp."+stretchKind+".detail", params),
 				TargetID:  p.CityID,
 				Resource:  p.Currency,
-				Price:     coPrice,
+				Price:     stretchPrice,
 				CreatedAt: ws.Clock.Tick,
 				ExpiresAt: expiry,
 			},
 			{
 				ID:        fmt.Sprintf("camp_%d_dream", ws.Clock.Tick),
-				Kind:      "franchise_buyout",
-				Category:  modern.OppCatBusiness,
+				Kind:      dreamKind,
+				Category:  dreamCat,
 				Tier:      modern.OppTierDream,
-				Title:     kernel.NewTextRef("modern.opp.franchise_buyout.title", params),
-				Detail:    kernel.NewTextRef("modern.opp.franchise_buyout.detail", params),
+				Title:     kernel.NewTextRef("modern.opp."+dreamKind+".title", params),
+				Detail:    kernel.NewTextRef("modern.opp."+dreamKind+".detail", params),
 				TargetID:  p.CityID,
 				Resource:  p.Currency,
-				Price:     franPrice,
+				Price:     dreamPrice,
 				CreatedAt: ws.Clock.Tick,
 				ExpiresAt: expiry,
 			},

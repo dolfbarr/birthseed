@@ -411,6 +411,13 @@ func (e *Engine) resolveTaxEnforcementChoice(ctx *kernel.TickContext, choiceID s
 				"Months": kernel.IntParam(int64(incarcerationMonths)),
 			}), nil)
 		}
+	case legal.ChoiceDeferredPlan:
+		pc.LegalStatus = modern.LegalStatusUnderAudit
+		pc.FineOwedUSD = 0
+		pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+15.0, 0, 100)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
+		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]-4, -100, 100)
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.tax_deferred", nil), nil)
 	default: // ChoiceSettleFine (safe default choice)
 		payFineBestEffort(fineUSD)
 		pc.LegalStatus = modern.LegalStatusClean

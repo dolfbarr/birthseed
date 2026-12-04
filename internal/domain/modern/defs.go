@@ -83,38 +83,88 @@ type CareerDef struct {
 }
 
 // StoryletChoiceDef defines one player option on a QBN storylet.
-// Critical storylets MUST include at least one choice with CostUSD == 0 to guarantee zero soft-locks.
+// Critical storylets MUST include at least one unblocked choice with CostUSD == 0 to guarantee zero soft-locks.
 type StoryletChoiceDef struct {
-	ID              string        `yaml:"id" json:"id"`
-	LabelKey        string        `yaml:"label_key" json:"label_key"`
-	CostUSD         kernel.Amount `yaml:"cost_usd" json:"cost_usd"` // 2026 real USD minor units (>= 0)
-	CashDeltaUSD    kernel.Amount `yaml:"cash_delta_usd" json:"cash_delta_usd"`
-	StressDelta     float64       `yaml:"stress_delta" json:"stress_delta"`
-	HealthDelta     float64       `yaml:"health_delta" json:"health_delta"`
-	EducationDelta  float64       `yaml:"education_delta" json:"education_delta"`
-	ReputationDelta float64       `yaml:"reputation_delta" json:"reputation_delta"`
-	CreditDelta     float64       `yaml:"credit_delta" json:"credit_delta"`
-	TraitAffinity   []string      `yaml:"trait_affinity,omitempty" json:"trait_affinity,omitempty"`
-	TraitConflict   []string      `yaml:"trait_conflict,omitempty" json:"trait_conflict,omitempty"`
-	GrantTrait      string        `yaml:"grant_trait,omitempty" json:"grant_trait,omitempty"`
+	ID                     string        `yaml:"id" json:"id"`
+	LabelKey               string        `yaml:"label_key" json:"label_key"`
+	CostUSD                kernel.Amount `yaml:"cost_usd" json:"cost_usd"` // 2026 real USD minor units (>= 0)
+	CashDeltaUSD           kernel.Amount `yaml:"cash_delta_usd" json:"cash_delta_usd"`
+	StressDelta            float64       `yaml:"stress_delta" json:"stress_delta"`
+	HealthDelta            float64       `yaml:"health_delta" json:"health_delta"`
+	EducationDelta         float64       `yaml:"education_delta" json:"education_delta"`
+	ReputationDelta        float64       `yaml:"reputation_delta" json:"reputation_delta"`
+	CreditDelta            float64       `yaml:"credit_delta" json:"credit_delta"`
+	TraitAffinity          []string      `yaml:"trait_affinity,omitempty" json:"trait_affinity,omitempty"`
+	TraitConflict          []string      `yaml:"trait_conflict,omitempty" json:"trait_conflict,omitempty"`
+	GrantTrait             string        `yaml:"grant_trait,omitempty" json:"grant_trait,omitempty"`
+	TraitGrantChance       float64       `yaml:"trait_grant_chance,omitempty" json:"trait_grant_chance,omitempty"`
+	BlocksCongenitalTraits []string      `yaml:"blocks_congenital_traits,omitempty" json:"blocks_congenital_traits,omitempty"`
+	ComplianceRiskDelta    float64       `yaml:"compliance_risk_delta,omitempty" json:"compliance_risk_delta,omitempty"`
+	FocusMode              string        `yaml:"focus_mode,omitempty" json:"focus_mode,omitempty"`
+	SetChronicBurnout      bool          `yaml:"set_chronic_burnout,omitempty" json:"set_chronic_burnout,omitempty"`
+	HealthNeglectMonths    int           `yaml:"health_neglect_months,omitempty" json:"health_neglect_months,omitempty"`
+	SpawnFriend            bool          `yaml:"spawn_friend,omitempty" json:"spawn_friend,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.
 type StoryletDef struct {
-	ID              string              `yaml:"id" json:"id"`
-	TitleKey        string              `yaml:"title_key" json:"title_key"`
-	BodyKey         string              `yaml:"body_key" json:"body_key"`
-	Category        string              `yaml:"category" json:"category"`
-	Critical        bool                `yaml:"critical" json:"critical"`
-	CooldownTicks   kernel.Tick         `yaml:"cooldown_ticks" json:"cooldown_ticks"`
-	MinAge          int                 `yaml:"min_age" json:"min_age"`
-	MaxAge          int                 `yaml:"max_age" json:"max_age"`
-	MinStress       float64             `yaml:"min_stress" json:"min_stress"`
-	MaxHealth       float64             `yaml:"max_health" json:"max_health"` // 0 means unconstrained
-	MinNetWorthUSD  kernel.Amount       `yaml:"min_net_worth_usd" json:"min_net_worth_usd"`
-	RequireBankrupt bool                `yaml:"require_bankrupt" json:"require_bankrupt"`
-	RequireEmployed bool                `yaml:"require_employed" json:"require_employed,omitempty"`
-	MaxCareerRung   int                 `yaml:"max_career_rung,omitempty" json:"max_career_rung,omitempty"`
-	Weight          float64             `yaml:"weight" json:"weight"`
-	Choices         []StoryletChoiceDef `yaml:"choices" json:"choices"`
+	ID                     string              `yaml:"id" json:"id"`
+	TitleKey               string              `yaml:"title_key" json:"title_key"`
+	BodyKey                string              `yaml:"body_key" json:"body_key"`
+	Category               string              `yaml:"category" json:"category"`
+	Critical               bool                `yaml:"critical" json:"critical"`
+	OneShot                bool                `yaml:"one_shot,omitempty" json:"one_shot,omitempty"`
+	CooldownTicks          kernel.Tick         `yaml:"cooldown_ticks" json:"cooldown_ticks"`
+	MinAge                 int                 `yaml:"min_age" json:"min_age"`
+	MaxAge                 int                 `yaml:"max_age" json:"max_age"` // 0 means unconstrained (supports biotech longevity)
+	MinStress              float64             `yaml:"min_stress" json:"min_stress"`
+	MaxHealth              float64             `yaml:"max_health" json:"max_health"` // 0 means unconstrained
+	MinEducation           float64             `yaml:"min_education,omitempty" json:"min_education,omitempty"`
+	MaxEducation           float64             `yaml:"max_education,omitempty" json:"max_education,omitempty"` // 0 means unconstrained
+	MinReputation          float64             `yaml:"min_reputation,omitempty" json:"min_reputation,omitempty"`
+	MinResidencyMonths     int                 `yaml:"min_residency_months,omitempty" json:"min_residency_months,omitempty"`
+	MinNetWorthUSD         kernel.Amount       `yaml:"min_net_worth_usd" json:"min_net_worth_usd"`
+	RequireBankrupt        bool                `yaml:"require_bankrupt" json:"require_bankrupt"`
+	RequireNotBankrupt     bool                `yaml:"require_not_bankrupt,omitempty" json:"require_not_bankrupt,omitempty"`
+	RequireEmployed        bool                `yaml:"require_employed" json:"require_employed,omitempty"`
+	MinCareerRung          int                 `yaml:"min_career_rung,omitempty" json:"min_career_rung,omitempty"`
+	MaxCareerRung          int                 `yaml:"max_career_rung,omitempty" json:"max_career_rung,omitempty"`
+	RequireNotStudent      bool                `yaml:"require_not_student,omitempty" json:"require_not_student,omitempty"`
+	RequireEnrolledSchool  bool                `yaml:"require_enrolled_school,omitempty" json:"require_enrolled_school,omitempty"`
+	RequireEnrolledDegree  bool                `yaml:"require_enrolled_degree,omitempty" json:"require_enrolled_degree,omitempty"`
+	RequireBusinessOwner   bool                `yaml:"require_business_owner,omitempty" json:"require_business_owner,omitempty"`
+	AllowRetired           bool                `yaml:"allow_retired,omitempty" json:"allow_retired,omitempty"`
+	AllowIncarcerated      bool                `yaml:"allow_incarcerated,omitempty" json:"allow_incarcerated,omitempty"`
+	RequireMaritalStatus   string              `yaml:"require_marital_status,omitempty" json:"require_marital_status,omitempty"` // "" | "single" | "married"
+	RequiredOwnedItems     []string            `yaml:"required_owned_items,omitempty" json:"required_owned_items,omitempty"`
+	BlocksCongenitalTraits []string            `yaml:"blocks_congenital_traits,omitempty" json:"blocks_congenital_traits,omitempty"`
+	Weight                 float64             `yaml:"weight" json:"weight"`
+	Choices                []StoryletChoiceDef `yaml:"choices" json:"choices"`
+}
+
+// DefaultStoryletTraitGrantChance is used when a choice sets GrantTrait with no explicit probability.
+const DefaultStoryletTraitGrantChance = 0.40
+
+// EffectiveTraitGrantChance returns the calibrated trait acquisition probability in [0, 1].
+func (c StoryletChoiceDef) EffectiveTraitGrantChance() float64 {
+	if c.GrantTrait == "" {
+		return 0
+	}
+	if c.TraitGrantChance > 0 {
+		if c.TraitGrantChance > 1 {
+			return 1
+		}
+		return c.TraitGrantChance
+	}
+	return DefaultStoryletTraitGrantChance
+}
+
+// IsBlockedByCongenital reports whether any trait in BlocksCongenitalTraits disables this choice.
+func (c StoryletChoiceDef) IsBlockedByCongenital(congenital []string) bool {
+	for _, blocked := range c.BlocksCongenitalTraits {
+		if HasTrait(congenital, blocked) {
+			return true
+		}
+	}
+	return false
 }

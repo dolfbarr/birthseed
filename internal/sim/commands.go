@@ -359,6 +359,9 @@ func (h resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.Raw
 			return ActionPlan{}, fmt.Errorf("%w: invalid choice %q for interrupt %q", ErrInvalidCommand, p.ChoiceID, head.ID)
 		}
 	}
+	if h.eng != nil && h.eng.IsInterruptChoiceBlocked(head.StoryletID, p.ChoiceID) {
+		return ActionPlan{}, fmt.Errorf("%w: storylet choice %q is unavailable for character condition", ErrInvalidCommand, p.ChoiceID)
+	}
 	if h.eng != nil && !h.eng.CanAffordInterruptChoice(head.StoryletID, p.ChoiceID) {
 		return ActionPlan{}, fmt.Errorf("%w: insufficient funds for storylet choice %q", ErrInvalidCommand, p.ChoiceID)
 	}

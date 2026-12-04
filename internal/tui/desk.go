@@ -63,6 +63,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			return ch.SchoolStatusText
 		}
+		if ch.Incarcerated {
+			return pickLang(ru, "Incarcerated", "В заключении")
+		}
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
 			study := enrolledStudyLabel(ch)
@@ -77,7 +80,22 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			return fmt.Sprintf("%s (%s)", ch.RoleName, ch.RemoteTierText)
 		}
-		return pickLang(ru, "Looking for work", "В поиске работы")
+		if ch.Retired {
+			return pickLang(ru, "Retired", "На пенсии")
+		}
+		if ch.OwnedBusinessCount > 0 {
+			return pickLang(ru, "Business Owner", "Владелец бизнеса")
+		}
+		if ch.JobSearchActive {
+			return pickLang(ru, "Actively Looking for Work", "Активный поиск работы")
+		}
+		if ch.FinancialHardship {
+			return pickLang(ru, "Financial Hardship / Struggling", "Финансовые трудности")
+		}
+		if ch.FinanciallyIndependent {
+			return pickLang(ru, "Financially Independent / Savings", "Финансово независим / На сбережениях")
+		}
+		return pickLang(ru, "Between Jobs / Not Seeking Work", "Без работы / Не ищет работу")
 	}
 
 	focusOptions := func() []kernel.FocusMode {

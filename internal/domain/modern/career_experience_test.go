@@ -342,6 +342,14 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 		t.Fatalf("expected senior/staff tech stretch opportunity for laid-off R4 tech engineer, got %q", picked)
 	}
 
+	// Headhunter stretch pitch for employed R4 tech engineer must NOT downgrade to lower rungs.
+	headhunterPicked := modern.PickCareerForOpportunity(careers, faculties, 78, csBA, []string{modern.DegreeBachelors}, nil, nil, "USA", false,
+		[]modern.TrackExperience{{TrackID: "tech", TotalMonths: 48, PeakRung: 4, PeakBranch: modern.BranchIC, PeakRungTick: 50}},
+		modern.CareerComponent{EmployerID: 99, CareerDefID: "senior_software_engineer", TrackID: "tech", Rung: 4}, 52, modern.OppTierStretch, 0)
+	if pickedDef := careerByID[headhunterPicked]; pickedDef.Rung < 5 {
+		t.Fatalf("expected R5+ stretch headhunter role for active R4 engineer, got %q (rung %d)", headhunterPicked, pickedDef.Rung)
+	}
+
 	// Symmetry check for AdjacentTracks & CanonicalCareerTracks.
 	tracks := modern.CanonicalCareerTracks()
 	if len(tracks) != 12 {

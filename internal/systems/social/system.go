@@ -263,6 +263,9 @@ func (*System) checkMilestones(ctx *kernel.TickContext) error {
 	if err != nil || !has {
 		return nil
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return nil
+	}
 	for _, targetAge := range milestoneAges {
 		if pc.LastMilestoneAge < targetAge && pc.AgeYears >= targetAge {
 			pc.LastMilestoneAge = targetAge
@@ -272,10 +275,12 @@ func (*System) checkMilestones(ctx *kernel.TickContext) error {
 					alivePeers++
 				}
 			}
-			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.milestone_peers", map[string]kernel.ParamValue{
-				"Age":   kernel.IntParam(int64(targetAge)),
-				"Peers": kernel.IntParam(int64(alivePeers)),
-			}), nil)
+			if alivePeers > 0 {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.milestone_peers", map[string]kernel.ParamValue{
+					"Age":   kernel.IntParam(int64(targetAge)),
+					"Peers": kernel.IntParam(int64(alivePeers)),
+				}), nil)
+			}
 		}
 	}
 	return kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)

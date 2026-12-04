@@ -234,3 +234,208 @@ func TestEventsNarrativePacingGapAndRequireEmployed(t *testing.T) {
 		t.Fatalf("expected career_only to fire after 12m gap for business owner, got %+v", ws.PendingInterrupts)
 	}
 }
+
+func TestEventsPredicatesOneShotAndStorytellerPresets(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(109, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd"})
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 80, "core:stat:stress": 20, "core:stat:education": 55, "core:stat:reputation": 25,
+	}})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 12, ResidenceCountryID: country.ID, ResidencyMonths: 12, SchoolStatus: modern.SchoolStatusEnrolled,
+	})
+	ws.ActiveActorID = actor.ID
+
+	sys := events.New([]modern.StoryletDef{
+		{
+			ID: "child_one_shot", TitleKey: "t1", BodyKey: "b1", Category: "life", Critical: true,
+			OneShot: true, CooldownTicks: 1, MinAge: 8, MaxAge: 14, RequireEnrolledSchool: true, Weight: 1.0,
+			Choices: []modern.StoryletChoiceDef{{ID: "a", LabelKey: "c1"}},
+		},
+		{
+			ID: "single_only", TitleKey: "t2", BodyKey: "b2", Category: "social", Critical: true,
+			CooldownTicks: 1, MinAge: 18, RequireMaritalStatus: "single", AllowRetired: true, Weight: 1.0,
+			Choices: []modern.StoryletChoiceDef{{ID: "a", LabelKey: "c1"}},
+		},
+		{
+			ID: "car_ticket", TitleKey: "t3", BodyKey: "b3", Category: "finance", Critical: true,
+			CooldownTicks: 1, MinAge: 18, RequiredOwnedItems: []string{"commuter_car"}, AllowRetired: true, Weight: 1.0,
+			Choices: []modern.StoryletChoiceDef{{ID: "a", LabelKey: "c1"}},
+		},
+	})
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// 1. child_one_shot fires once at tick 1, then NEVER repeats even after cooldown expires.
+	ws.Clock.Tick = 1
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "child_one_shot" {
+		t.Fatalf("expected child_one_shot once, got %+v", ws.PendingInterrupts)
+	}
+	ws.PendingInterrupts = nil
+	ws.StorytellerPreset = modern.PresetIntense
+	ws.Clock.Tick = 20
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected OneShot storylet never to refire, got %+v", ws.PendingInterrupts)
+	}
+
+	// 2. Single adult matches single_only, married adult blocks it; owning commuter_car unlocks car_ticket.
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pc.AgeYears = 30
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pc)
+	ws.Clock.Tick = 25
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "single_only" {
+		t.Fatalf("expected single_only for unmarried adult, got %+v", ws.PendingInterrupts)
+	}
+	ws.PendingInterrupts = nil
+	spouse := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: spouse.ID, Kind: kernel.RelSpouse, Symmetric: true})
+	car := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(car, reg, modern.CompItem, modern.ItemComponent{DefID: "commuter_car"})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: car.ID, Kind: kernel.RelOwns})
+	ws.Clock.Tick = 35
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "car_ticket" {
+		t.Fatalf("expected single_only skipped for married and car_ticket unlocked by commuter_car, got %+v", ws.PendingInterrupts)
+	}
+
+	// 3. Intense preset uses shorter 7-tick narrative gap while Calm uses 18-tick gap.
+	gapSys := events.New([]modern.StoryletDef{
+		{ID: "ev1", TitleKey: "t", BodyKey: "b", Category: "life", Critical: true, CooldownTicks: 48, MinAge: 18, AllowRetired: true, Weight: 2.0, Choices: []modern.StoryletChoiceDef{{ID: "a"}}},
+		{ID: "ev2", TitleKey: "t", BodyKey: "b", Category: "life", Critical: true, CooldownTicks: 48, MinAge: 18, AllowRetired: true, Weight: 2.0, Choices: []modern.StoryletChoiceDef{{ID: "a"}}},
+	})
+	ws.PendingInterrupts = nil
+	ws.StoryletCooldowns = map[string]kernel.Tick{}
+	ws.StorytellerPreset = modern.PresetCalm
+	ws.Clock.Tick = 1
+	_ = gapSys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "ev1" {
+		t.Fatalf("expected ev1 on tick 1 under calm preset, got %+v", ws.PendingInterrupts)
+	}
+	ws.PendingInterrupts = nil
+	ws.Clock.Tick = 12 // < 1+18 calm gap
+	_ = gapSys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected calm 18m gap to hold back ev2 at tick 12, got %+v", ws.PendingInterrupts)
+	}
+	ws.Clock.Tick = 19 // >= 1+18
+	_ = gapSys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "ev2" {
+		t.Fatalf("expected ev2 at tick 19 after calm gap, got %+v", ws.PendingInterrupts)
+	}
+}
+
+func TestStoryletPredicatesAndAmbientTraitCash(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(777, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "eur", Symbol: "€", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	pool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, pool.ID, "eur", 10_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "DEU", Currency: "eur", CPIIndex: 1.5, HouseholdPoolID: pool.ID,
+	})
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 60, "core:stat:stress": 35, "core:stat:education": 55, "core:stat:reputation": 25, "core:stat:credit_score": 650,
+	}})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, ResidenceCountryID: country.ID, ResidencyMonths: 12,
+		EnrolledDegree: modern.DegreeBachelors, DegreeMonthsLeft: 12,
+		LegalStatus: modern.LegalStatusClean,
+	})
+	ws.ActiveActorID = actor.ID
+
+	// Verify gating predicates reject when unmet and ambient non-critical storylet applies Edu/Rep/Trait/CPI-cash cleanly.
+	ambient := modern.StoryletDef{
+		ID: "amb_check", TitleKey: "t", BodyKey: "b", Category: "life", Critical: false,
+		CooldownTicks: 1, MinAge: 18, MaxAge: 65, MinStress: 20, MaxHealth: 80,
+		MinEducation: 40, MaxEducation: 80, MinReputation: 10, MinResidencyMonths: 6,
+		MinNetWorthUSD: 1_000, RequireNotBankrupt: true, RequireEmployed: true,
+		RequireBusinessOwner: true, MinCareerRung: 1, MaxCareerRung: 5,
+		RequireEnrolledDegree: true, RequireMaritalStatus: "married",
+		BlocksCongenitalTraits: []string{modern.CongLame}, RequiredOwnedItems: []string{"used_laptop"},
+		Weight: 2.0,
+		Choices: []modern.StoryletChoiceDef{{
+			ID: "ok", LabelKey: "c", CashDeltaUSD: 10_000, StressDelta: -2,
+			EducationDelta: 4, ReputationDelta: 3, CreditDelta: 5,
+			GrantTrait: "curious", TraitGrantChance: 1.0,
+		}},
+	}
+	sys := events.New([]modern.StoryletDef{ambient})
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Missing bankrupt/NW/employed/business/married/item -> skipped cleanly.
+	ws.Clock.Tick = 1
+	_ = sys.Tick(ctx)
+	if len(ws.Chronicle) != 0 {
+		t.Fatalf("expected unmet multi-predicate ambient storylet skipped, got %+v", ws.Chronicle)
+	}
+
+	// Satisfy all predicates: spouse, business, career, cash/NW, owned laptop.
+	_ = ws.Ledger.Mint(0, actor.ID, "eur", 500_000, "seed")
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, Rung: 2})
+	spouse := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: spouse.ID, Kind: kernel.RelSpouse, Symmetric: true})
+	biz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = kernel.SetComponent(biz, reg, modern.CompFirm, modern.FirmComponent{PlayerOwned: true, Currency: "eur"})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: biz.ID, Kind: kernel.RelOwns})
+	lap := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(lap, reg, modern.CompItem, modern.ItemComponent{DefID: "used_laptop"})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: lap.ID, Kind: kernel.RelOwns})
+
+	// Test every negative predicate branch cleanly before allowing pass.
+	variants := []modern.StoryletDef{
+		{ID: "v_ret", MinAge: 18, AllowRetired: false, AllowIncarcerated: true},
+		{ID: "v_inc", MinAge: 18, AllowRetired: true, AllowIncarcerated: false},
+		{ID: "v_maxhealth", MinAge: 18, MaxHealth: 40, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_maxedu", MinAge: 18, MaxEducation: 40, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_minrep", MinAge: 18, MinReputation: 90, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_minres", MinAge: 18, MinResidencyMonths: 99, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_bnk", MinAge: 18, RequireBankrupt: true, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_minrung", MinAge: 18, MinCareerRung: 4, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_maxrung", MinAge: 18, MaxCareerRung: 1, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_nostud", MinAge: 18, RequireNotStudent: true, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_nodeg", MinAge: 18, RequireEnrolledSchool: true, AllowRetired: true, AllowIncarcerated: true},
+		{ID: "v_lame", MinAge: 18, BlocksCongenitalTraits: []string{modern.CongLame}, AllowRetired: true, AllowIncarcerated: true},
+	}
+	pcCur, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcCur.CongenitalTraits = []string{modern.CongLame}
+	pcCur.Retired = true
+	pcCur.LegalStatus = modern.LegalStatusIncarcerated
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcCur)
+	_ = events.New(variants).Tick(ctx)
+
+	// Restore clean eligible state and fire ambient storylet.
+	pcCur.Retired = false
+	pcCur.LegalStatus = modern.LegalStatusClean
+	pcCur.CongenitalTraits = nil
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcCur)
+	balBefore := ws.Ledger.Balance(actor.ID, "eur")
+	for step := 0; step < 25 && ws.Ledger.Balance(actor.ID, "eur") == balBefore; step++ {
+		ws.Clock.Tick = kernel.Tick(3 + step*2)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("events.Tick ambient (%d): %v", step, err)
+		}
+	}
+	if ws.Ledger.Balance(actor.ID, "eur") <= balBefore {
+		t.Fatalf("expected ambient CashDeltaUSD payout in EUR, before=%d after=%d", balBefore, ws.Ledger.Balance(actor.ID, "eur"))
+	}
+	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if !modern.HasTrait(pcAfter.Traits, "curious") {
+		t.Fatalf("expected deterministic TraitGrantChance=1.0 to grant curious, traits=%+v", pcAfter.Traits)
+	}
+}

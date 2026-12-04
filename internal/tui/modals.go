@@ -588,17 +588,21 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	m.InterruptCursor = clampInt(m.InterruptCursor, 0, maxInt(len(intr.Choices)-1, 0))
 	for i, ch := range intr.Choices {
 		affordable := m.Engine.CanAffordInterruptChoice(intr.StoryletID, ch.ID)
+		blocked := m.Engine.IsInterruptChoiceBlocked(intr.StoryletID, ch.ID)
+		selectable := affordable && !blocked
 		prefix := "  "
 		if i == m.InterruptCursor {
 			prefix = "> "
 		}
 		lockTag := ""
-		if !affordable {
+		if blocked {
+			lockTag = pickLang(ru, " [Condition locked]", " [Недоступно по состоянию]")
+		} else if !affordable {
 			lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
 		}
 		y1 := len(lines)
 		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, m.Engine.RenderTextRef(m.Lang, ch.Label), lockTag), innerW)
-		if !affordable {
+		if !selectable {
 			lines = append(lines, m.Theme.Locked.Render(row))
 		} else if i == m.InterruptCursor {
 			lines = append(lines, m.Theme.Selected.Render(row))
@@ -610,7 +614,7 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 			fxLines := WrapText(fx, maxInt(innerW-6, 20))
 			for _, fl := range fxLines {
 				sub := FitWidth("      "+fl, innerW)
-				if !affordable {
+				if !selectable {
 					lines = append(lines, m.Theme.Muted.Render(sub))
 				} else if i == m.InterruptCursor {
 					lines = append(lines, m.Theme.Badge.Render(sub))
@@ -620,7 +624,7 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 				y2++
 			}
 		}
-		if affordable {
+		if selectable {
 			cHits = append(cHits, choiceHit{y1: y1, y2: y2, idx: i})
 		}
 	}

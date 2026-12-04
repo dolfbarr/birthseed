@@ -94,13 +94,59 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 	}
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
 	actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+chosen.HealthDelta, 0, 100)
-	actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+chosen.EducationDelta, 0, 100)
-	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+chosen.ReputationDelta, -100, 100)
+	addSoftCapStatDelta(actor, pc, hasPC, "core:stat:education", chosen.EducationDelta)
+	addSoftCapStatDelta(actor, pc, hasPC, "core:stat:reputation", chosen.ReputationDelta)
 	actor.BaseStats["core:stat:credit_score"] = clampFloat(actor.BaseStats["core:stat:credit_score"]+chosen.CreditDelta, 300, 850)
 
-	if hasPC && chosen.GrantTrait != "" {
-		pc.Traits = modern.AddPersonalityTrait(pc.Traits, chosen.GrantTrait, 4)
+	pcDirty := false
+	if hasPC && st.OneShot && !slices.Contains(pc.FiredOneShotStorylets, st.ID) {
+		pc.FiredOneShotStorylets = append(pc.FiredOneShotStorylets, st.ID)
+		pcDirty = true
+	}
+	if hasPC && chosen.GrantTrait != "" && !modern.HasTrait(pc.Traits, chosen.GrantTrait) {
+		if chance := chosen.EffectiveTraitGrantChance(); chance > 0 && ws.RNG.Float64() < chance {
+			updated := modern.AddPersonalityTrait(pc.Traits, chosen.GrantTrait, 4)
+			if modern.HasTrait(updated, chosen.GrantTrait) {
+				pc.Traits = updated
+				pcDirty = true
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.trait_gained", map[string]kernel.ParamValue{
+					"Trait": kernel.RefParam(kernel.NewTextRef("modern.trait."+chosen.GrantTrait, nil)),
+				}), nil)
+			}
+		}
+	}
+	if hasPC && chosen.ComplianceRiskDelta != 0 {
+		pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+chosen.ComplianceRiskDelta, 0, 100)
+		pcDirty = true
+	}
+	if chosen.FocusMode != "" {
+		ws.Focus = kernel.FocusMode(chosen.FocusMode)
+	}
+	if hasPC && chosen.SetChronicBurnout && !pc.ChronicBurnout {
+		pc.ChronicBurnout = true
+		pcDirty = true
+		_ = ws.Modifiers.Add(kernel.Modifier{
+			ID:       fmt.Sprintf("burnout_debuff:%d", actor.ID),
+			EntityID: actor.ID,
+			Stat:     "modern:stat:efficiency",
+			Op:       kernel.ModAdd,
+			Value:    -0.25,
+			Source:   kernel.NewTextRef("modern.cause.bandwidth_overload", nil),
+		})
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout", nil), nil)
+	}
+	if hasPC && chosen.HealthNeglectMonths > 0 {
+		until := ws.Clock.Tick + kernel.Tick(chosen.HealthNeglectMonths)
+		if until > pc.HealthNeglectUntilTick {
+			pc.HealthNeglectUntilTick = until
+			pcDirty = true
+		}
+	}
+	if pcDirty {
 		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+	}
+	if hasPC && chosen.SpawnFriend {
+		spawnStoryletFriend(ctx, ws, actor, pc)
 	}
 
 	if chosen.CashDeltaUSD != 0 && hasPC {
@@ -110,8 +156,17 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 				if fx <= 0 {
 					fx = 1.0
 				}
-				localAmt := kernel.Amount(math.Round(math.Abs(float64(chosen.CashDeltaUSD)) * fx))
-				if chosen.CashDeltaUSD > 0 {
+				cpi := cc.CPIIndex
+				if cpi <= 0 {
+					cpi = 1.0
+				}
+				absUSD := chosen.CashDeltaUSD
+				if absUSD < 0 {
+					absUSD = -absUSD
+				}
+				scaledUSD := modern.ScaledNominalAmount(absUSD, cpi, ws.RedenomFactor[cc.Currency])
+				localAmt := kernel.Amount(math.Round(float64(scaledUSD) * fx))
+				if chosen.CashDeltaUSD > 0 && localAmt > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, localAmt, "storylet:choice", true)
 				} else if localAmt > 0 {
 					_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, localAmt, 1_000_000_000, "storylet:choice_cost")
@@ -119,6 +174,115 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 			}
 		}
 	}
+}
+
+func addSoftCapStatDelta(actor *kernel.Entity, pc modern.PersonComponent, hasPC bool, statID kernel.StatID, baseDelta float64) {
+	if actor == nil || baseDelta == 0 {
+		return
+	}
+	effDelta := baseDelta
+	if hasPC && baseDelta > 0 {
+		switch statID {
+		case "core:stat:education":
+			effDelta = modern.ApplySoftCapGain(
+				actor.BaseStats[statID],
+				baseDelta,
+				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
+				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+			)
+		case "core:stat:reputation":
+			effDelta = modern.ApplySoftCapGain(
+				actor.BaseStats[statID],
+				baseDelta,
+				modern.SocialRateMult(pc.Innate, pc.CongenitalTraits),
+				modern.SoftCapFor(pc.Innate.Normalized().Charisma),
+			)
+		}
+	}
+	lo, hi := 0.0, 100.0
+	if statID == "core:stat:reputation" {
+		lo, hi = -100.0, 100.0
+	}
+	actor.BaseStats[statID] = clampFloat(actor.BaseStats[statID]+effDelta, lo, hi)
+}
+
+func spawnStoryletFriend(ctx *kernel.TickContext, ws *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent) {
+	var firstFriendEdgeID kernel.RelationID
+	livingFriends := 0
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelFriend) {
+		if other := ws.Entities.Get(edge.OtherEnd(actor.ID)); other != nil && other.Alive {
+			livingFriends++
+			if firstFriendEdgeID == 0 {
+				firstFriendEdgeID = edge.ID
+			}
+		}
+	}
+	if livingFriends >= 8 {
+		if rel := ws.Graph.Get(firstFriendEdgeID); rel != nil {
+			rel.Strength = clampFloat(rel.Strength+10, 0, 100)
+		}
+		return
+	}
+	iso := "USA"
+	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC && cc.ISO3 != "" {
+			iso = cc.ISO3
+		}
+	}
+	fRNG := kernel.SplitRNG(ws.Seed, "storylet_friend", actor.ID, ws.Clock.Tick)
+	ident := statsdb.GenerateIdentity(fRNG, iso)
+	friendAge := pc.AgeYears + fRNG.IntN(9) - 4
+	if friendAge < 18 {
+		friendAge = 18
+	}
+	tpy := ws.Clock.Calendar.TicksPerYear
+	if tpy <= 0 {
+		tpy = 12
+	}
+	traitPool := [][]string{{"loyal"}, {"curious"}, {"gregarious"}, {"empathetic"}, {"diligent"}}
+	friend := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindPerson,
+		DefID: fmt.Sprintf("modern:friend:story_%d", ws.Clock.Tick),
+		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam(ident.FullNameEN),
+			"ru": kernel.StrParam(ident.FullNameRU),
+		}),
+		BaseStats: map[kernel.StatID]float64{
+			"core:stat:health":       88,
+			"core:stat:stress":       12,
+			"core:stat:education":    clampFloat(actor.BaseStats["core:stat:education"], 25, 75),
+			"core:stat:credit_score": 660,
+		},
+		CreatedAt: ws.Clock.Tick,
+		Alive:     true,
+	})
+	_ = kernel.SetComponent(friend, ctx.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN:            ident.FullNameEN,
+		FullNameRU:            ident.FullNameRU,
+		NationalityEN:         ident.NationalityEN,
+		NationalityRU:         ident.NationalityRU,
+		BirthCityID:           pc.ResidenceCityID,
+		BirthTick:             ws.Clock.Tick - kernel.Tick(friendAge*int(tpy)),
+		AgeYears:              friendAge,
+		CitizenshipCountryID:  pc.ResidenceCountryID,
+		ResidenceCountryID:    pc.ResidenceCountryID,
+		ResidenceCityID:       pc.ResidenceCityID,
+		TaxResidencyCountryID: pc.ResidenceCountryID,
+		LifestyleTier:         modern.LifestyleModest,
+		BandwidthCap:          100,
+		Traits:                traitPool[fRNG.IntN(len(traitPool))],
+	})
+	ws.Graph.Add(kernel.Relation{
+		From:      actor.ID,
+		To:        friend.ID,
+		Kind:      kernel.RelFriend,
+		Strength:  58 + float64(fRNG.IntN(12)),
+		CreatedAt: ws.Clock.Tick,
+	})
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.new_friend", map[string]kernel.ParamValue{
+		"Context": kernel.RefParam(kernel.NewTextRef("modern.friend_ctx.community", nil)),
+		"Target":  kernel.EntityParam(friend.ID),
+	}), nil)
 }
 
 func (e *Engine) activeActorContext(ws *kernel.WorldState) (*kernel.Entity, modern.PersonComponent, modern.CityComponent, modern.CountryComponent, error) {
@@ -1510,16 +1674,17 @@ type OpportunityPayload struct {
 }
 
 type acceptOppPlan struct {
-	ActorID        kernel.EntityID
-	Index          int
-	Opp            kernel.Opportunity
-	ChoiceID       string
-	EffectivePrice kernel.Amount
-	ResCcy         kernel.ResourceID
-	HHPoolID       kernel.EntityID
-	DepthUSD       kernel.Amount
-	MedianWage     kernel.Amount
-	FinalOdds      float64
+	ActorID         kernel.EntityID
+	Index           int
+	Opp             kernel.Opportunity
+	ChoiceID        string
+	EffectivePrice  kernel.Amount
+	ResCcy          kernel.ResourceID
+	TargetCountryID kernel.EntityID
+	HHPoolID        kernel.EntityID
+	DepthUSD        kernel.Amount
+	MedianWage      kernel.Amount
+	FinalOdds       float64
 }
 
 type acceptOpportunityHandler struct{ eng *Engine }
@@ -1541,7 +1706,7 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unknown opportunity choice %q", ErrInvalidCommand, choiceID)
 	}
-	actor, _, city, cc, err := h.eng.activeActorContext(state)
+	actor, pcRes, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -1556,6 +1721,24 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 		return ActionPlan{}, fmt.Errorf("%w: unknown opportunity %q", ErrInvalidCommand, p.OpportunityID)
 	}
 	opp := state.Opportunities[idx]
+	tCity := city
+	tCC := cc
+	targetCountryID := pcRes.ResidenceCountryID
+	if opp.TargetID != 0 {
+		if tCityEnt := state.Entities.Get(opp.TargetID); tCityEnt != nil && tCityEnt.Alive {
+			if tc, okTC, _ := kernel.GetComponent[modern.CityComponent](tCityEnt, h.eng.Components, modern.CompCity); okTC {
+				tCity = tc
+				if tc.CountryID != 0 {
+					if tCountryEnt := state.Entities.Get(tc.CountryID); tCountryEnt != nil && tCountryEnt.Alive {
+						if tCountry, okCty, _ := kernel.GetComponent[modern.CountryComponent](tCountryEnt, h.eng.Components, modern.CompCountry); okCty {
+							tCC = tCountry
+							targetCountryID = tc.CountryID
+						}
+					}
+				}
+			}
+		}
+	}
 	effectivePrice := opp.Price
 	switch choiceID {
 	case "pass":
@@ -1606,16 +1789,12 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 
 	var deltas []PlanDelta
 	if choiceID == "pass" {
-		passRelief := 3.0
-		if opp.Kind == "community_project" {
-			passRelief = 4.0
-		}
 		curStress := actor.BaseStats["core:stat:stress"]
 		deltas = []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.stress", nil),
 			Before: fmt.Sprintf("%.0f", curStress),
-			After:  fmt.Sprintf("%.0f", clampFloat(curStress-passRelief, 0, 100)),
-			Delta:  fmt.Sprintf("-%.0f", passRelief),
+			After:  fmt.Sprintf("%.0f", curStress),
+			Delta:  "0",
 		}}
 	} else {
 		balBefore := state.Ledger.Balance(actor.ID, opp.Resource)
@@ -1631,22 +1810,23 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 		}}
 	}
 
-	scaledMedianWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	scaledMedianWage := modern.ScaledNominalAmount(tCity.MedianFormalWage, tCC.CPIIndex, state.RedenomFactor[tCC.Currency])
 	return ActionPlan{
 		CommandType:      CmdAcceptOpportunity,
 		GuaranteedDeltas: deltas,
 		Odds:             oddsDTO,
 		InternalData: acceptOppPlan{
-			ActorID:        actor.ID,
-			Index:          idx,
-			Opp:            opp,
-			ChoiceID:       choiceID,
-			EffectivePrice: effectivePrice,
-			ResCcy:         cc.Currency,
-			HHPoolID:       cc.HouseholdPoolID,
-			DepthUSD:       city.MonthlyDepthUSD,
-			MedianWage:     scaledMedianWage,
-			FinalOdds:      finalOdds,
+			ActorID:         actor.ID,
+			Index:           idx,
+			Opp:             opp,
+			ChoiceID:        choiceID,
+			EffectivePrice:  effectivePrice,
+			ResCcy:          tCC.Currency,
+			TargetCountryID: targetCountryID,
+			HHPoolID:        tCC.HouseholdPoolID,
+			DepthUSD:        tCity.MonthlyDepthUSD,
+			MedianWage:      scaledMedianWage,
+			FinalOdds:       finalOdds,
 		},
 	}, nil
 }
@@ -1667,18 +1847,15 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 
 	kindRef := kernel.RefParam(kernel.NewTextRef("modern.opp_kind."+p.Opp.Kind, nil))
 	if p.ChoiceID == "pass" {
-		passRelief := 3.0
-		if p.Opp.Kind == "community_project" {
-			passRelief = 4.0
-		}
-		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-passRelief, 0, 100)
 		ctx.RecordChronicle("event", kernel.NewTextRef("modern.chron.opportunity_passed", map[string]kernel.ParamValue{
 			"Kind": kindRef,
 		}), nil)
 		return nil
 	}
 
-	if p.EffectivePrice > 0 {
+	pcStat, hasPCStat, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	isFullFranchiseBuyout := p.Opp.Kind == "franchise_buyout" && p.ChoiceID == "full"
+	if p.EffectivePrice > 0 && !isFullFranchiseBuyout {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Opp.Resource, p.ResCcy, p.EffectivePrice, depth, "opp:cost"); err != nil {
 			return err
 		}
@@ -1688,8 +1865,8 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	case "micro_venture":
 		if p.ChoiceID == "light" {
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+2, 0, 100)
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+3, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+1, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 3)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 1)
 		} else {
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+4, 0, 100)
 			if ws.RNG.Float64() < p.FinalOdds {
@@ -1698,28 +1875,27 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 					reward = 100
 				}
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, reward, "opp:micro_venture_payout", true)
-				actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+				addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3)
 			}
 		}
 	case "skill_grant":
-		pcAct, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 		eduGain := 5.0
 		if p.ChoiceID == "light" {
 			eduGain = 2.5
 		}
-		if pcAct.AgeYears < 18 {
+		if hasPCStat && pcStat.AgeYears < 18 {
 			eduGain = 3.0
 			if p.ChoiceID == "light" {
 				eduGain = 1.5
 			}
 		}
-		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+eduGain, 0, 100)
+		addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", eduGain)
 	case "uni_scholarship":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 4)
 		} else {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+6, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 6)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3)
 			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC {
 				if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
 					var stipend kernel.Amount
@@ -1742,16 +1918,16 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		}
 	case "lab_exchange":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 4)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
 		} else {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+10, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+8, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 10)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 8)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2, 0, 100)
 		}
 	case "headhunter_pitch":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
 			if p.HHPoolID != 0 && p.MedianWage > 0 {
 				if fee := p.MedianWage * 2 / 5; fee > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, fee, "opp:headhunter_advisory", true)
@@ -1789,7 +1965,7 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 							wageMult = math.Max(cdef.WageMult, 1.25)
 						}
 						sal, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(wageMult*100)), 100)
-						h.eng.hireActorIntoCareer(ctx, actor, &pc, hireDef, fid, p.Opp.TargetID, pc.ResidenceCountryID, p.Opp.Resource, hireDef.RemoteTier, sal)
+						h.eng.hireActorIntoCareer(ctx, actor, &pc, hireDef, fid, p.Opp.TargetID, p.TargetCountryID, p.Opp.Resource, hireDef.RemoteTier, sal)
 						if hiredCar, hasHired, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasHired {
 							hiredCar.Performance = 62
 							_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, hiredCar)
@@ -1801,11 +1977,11 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		}
 	case "research_fellowship":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 4)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3)
 		} else if ws.RNG.Float64() < p.FinalOdds {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+10, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 10)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 6)
 			if p.HHPoolID != 0 && p.MedianWage > 0 {
 				if stipend, _ := kernel.MulDiv(p.MedianWage, 80, 100); stipend > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:fellowship_stipend", true)
@@ -1814,8 +1990,8 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		}
 	case "cofounder_pitch":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 4)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
 		} else {
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
 			if ws.RNG.Float64() < p.FinalOdds {
@@ -1825,13 +2001,19 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 					reward = 100
 				}
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, reward, "opp:cofounder_payout", true)
-				actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6, -100, 100)
+				addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 6)
 			}
 		}
 	case "franchise_buyout":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
-			if retAmt, _ := kernel.MulDiv(p.EffectivePrice, 130, 100); retAmt > 0 && p.HHPoolID != 0 {
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 3)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
+			pct := int64(70)
+			if ws.RNG.Float64() < p.FinalOdds {
+				pct = 120
+			}
+			if retAmt, _ := kernel.MulDiv(p.EffectivePrice, pct, 100); retAmt > 0 && p.HHPoolID != 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, retAmt, "opp:franchise_yield", true)
 			}
 		} else {
@@ -1856,61 +2038,67 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				Productivity: 1.2,
 			})
 			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: biz.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5, -100, 100)
+			ws.Graph.Add(kernel.Relation{From: biz.ID, To: p.Opp.TargetID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+			if p.EffectivePrice > 0 {
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, biz.ID, p.Opp.Resource, p.ResCcy, p.EffectivePrice, depth, "opp:franchise_seed"); err != nil {
+					return err
+				}
+			}
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 5)
 		}
 	case "expat_posting":
 		humMult := 1.0
-		if pcAct, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && hasEarnedFaculty(pcAct.EarnedDegrees, "humanities_languages") {
+		if hasPCStat && hasEarnedFaculty(pcStat.EarnedDegrees, "humanities_languages") {
 			humMult = 1.12
 		}
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5*humMult, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 5*humMult)
 			if fee, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(40*humMult)), 100); fee > 0 && p.HHPoolID != 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, fee, "opp:expat_remote", true)
 			}
 		} else {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+10*humMult, -100, 100)
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5*humMult, 0, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 10*humMult)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 5*humMult)
 			if stipend, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(120*humMult)), 100); stipend > 0 && p.HHPoolID != 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:expat_stipend", true)
 			}
 		}
 	case "cultural_exchange":
 		humMult := 1.0
-		if pcAct, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && hasEarnedFaculty(pcAct.EarnedDegrees, "humanities_languages") {
+		if hasPCStat && hasEarnedFaculty(pcStat.EarnedDegrees, "humanities_languages") {
 			humMult = 1.12
 		}
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3*humMult, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3*humMult)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
 		} else {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5*humMult, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6*humMult, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 5*humMult)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 6*humMult)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6, 0, 100)
 		}
 	case "community_project":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+1, 0, 100)
 		} else {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+8, -100, 100)
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 8)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 2)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
 		}
 	case "school_club":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+2, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 2)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 2)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+1, 0, 100)
 		} else {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 4)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
 		}
 	case "job_offer":
 		if p.ChoiceID == "light" {
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-1, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
 			if p.HHPoolID != 0 && p.MedianWage > 0 {
 				fee := p.MedianWage / 3
 				if fee > 0 {
@@ -1918,7 +2106,6 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				}
 			}
 		} else {
-			// Hire into the concrete CareerDefID named on the job_offer opportunity.
 			roleID := p.Opp.CareerDefID
 			cdef, hasDef := h.eng.Bundle.Careers[roleID]
 			for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
@@ -1945,7 +2132,7 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 						wageMult = cdef.WageMult
 					}
 					sal, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(wageMult*100)), 100)
-					h.eng.hireActorIntoCareer(ctx, actor, &pc, hireDef, fid, p.Opp.TargetID, pc.ResidenceCountryID, p.Opp.Resource, hireDef.RemoteTier, sal)
+					h.eng.hireActorIntoCareer(ctx, actor, &pc, hireDef, fid, p.Opp.TargetID, p.TargetCountryID, p.Opp.Resource, hireDef.RemoteTier, sal)
 					if hiredCar, hasHired, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasHired {
 						hiredCar.Performance = 60
 						_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, hiredCar)
@@ -1956,8 +2143,8 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		}
 	case "discount_property":
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 2)
 			propEnt := ws.Entities.Add(kernel.Entity{
 				Kind:      kernel.KindProperty,
 				DefID:     "modern:property:residential",
@@ -1990,8 +2177,8 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			if val < 10_000 {
 				val = 10_000
 			}
-			pcProp, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
-			isPrim := p.Opp.TargetID == pcProp.ResidenceCityID
+			alreadyPrimary := hasPCStat && h.eng.actorOwnsPrimaryHome(p.ActorID, pcStat.ResidenceCityID)
+			isPrim := hasPCStat && p.Opp.TargetID == pcStat.ResidenceCityID && !alreadyPrimary
 			_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
 				CityID:          p.Opp.TargetID,
 				Currency:        p.Opp.Resource,
@@ -2001,9 +2188,6 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				ManagedByAgency: !isPrim,
 			})
 			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
-			if isPrim {
-				clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, propEnt.ID, pcProp.ResidenceCityID)
-			}
 		}
 	}
 	ctx.RecordChronicle("event", kernel.NewTextRef("modern.chron.opportunity", map[string]kernel.ParamValue{

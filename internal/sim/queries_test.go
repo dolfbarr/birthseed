@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -212,10 +213,10 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 		t.Fatalf("expected storytelling 'Early Curiosity — Play outside with neighborhood kids' in Life Story, got %+v", deskEN.Chronicle)
 	}
 
-	// Verify FormatInterruptChoiceEffects accurately reflects real pack effects (including trait affinity after outdoor_play granted gregarious) in EN and RU.
+	// Verify FormatInterruptChoiceEffects accurately reflects real pack effects (trait grant hidden to avoid spoilers).
 	fxEN := eng.FormatInterruptChoiceEffects("en", "child_curiosity", "outdoor_play")
-	if !strings.Contains(fxEN, "Health +5") || !strings.Contains(fxEN, "Stress -7") || !strings.Contains(fxEN, "Trait: Gregarious") {
-		t.Fatalf("unexpected EN choice effects: %q", fxEN)
+	if !strings.Contains(fxEN, "Health +5") || !strings.Contains(fxEN, "Stress -3") || strings.Contains(fxEN, "Trait:") {
+		t.Fatalf("unexpected EN choice effects (trait spoilers must stay hidden): %q", fxEN)
 	}
 	fxRU := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "clinic_retreat")
 	if !strings.Contains(fxRU, "$1,500") || !strings.Contains(fxRU, "Стресс -24") {
@@ -225,8 +226,11 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	if !strings.Contains(fxPush, "Стресс +") {
 		t.Fatalf("expected burnout push-through option to increase stress, got %q", fxPush)
 	}
-	if fxTax := eng.FormatInterruptChoiceEffects("en", "tax_enforcement_hearing", "settle_fine"); !strings.Contains(fxTax, "$25,000") {
+	if fxTax := eng.FormatInterruptChoiceEffects("en", "tax_enforcement_hearing", "settle_fine"); !strings.Contains(fxTax, "$15,000") {
 		t.Fatalf("unexpected tax hearing effects: %q", fxTax)
+	}
+	if fxDef := eng.FormatInterruptChoiceEffects("en", "tax_enforcement_hearing", "deferred_plan"); !strings.Contains(fxDef, "Compliance Risk +15") {
+		t.Fatalf("unexpected tax hearing deferred_plan effects: %q", fxDef)
 	}
 	if fxGuard := eng.FormatInterruptChoiceEffects("ru", "autopilot_guardrail", "ack"); fxGuard == "" {
 		t.Fatal("expected non-empty autopilot guardrail description")
@@ -245,6 +249,36 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 		t.Fatalf("engAdult: %v", err)
 	}
 	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "workstation_pro"})
+	// Verify commuter_car requires drivers_license first, then acquire license and car cleanly.
+	rawCar, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "commuter_car"})
+	if prevCar := engAdult.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawCar}); prevCar.Valid || !strings.Contains(prevCar.ErrorText, "Driver's License") {
+		t.Fatalf("expected commuter_car blocked without drivers_license, got valid=%v err=%q", prevCar.Valid, prevCar.ErrorText)
+	}
+	// Earn drivers_license exam (if failed on 82% roll, advance cooldown & retake deterministically).
+	dlOwned := false
+	for attempt := 0; attempt < 5 && !dlOwned; attempt++ {
+		if _, err := engAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: func() []byte { b, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "drivers_license"}); return b }()}); err == nil {
+			for _, it := range engAdult.QueryItems("en").OwnedItems {
+				if it.DefID == "drivers_license" {
+					dlOwned = true
+					break
+				}
+			}
+		}
+		if !dlOwned {
+			for step := 0; step < 6; step++ {
+				for len(engAdult.State.PendingInterrupts) > 0 {
+					intr := engAdult.State.PendingInterrupts[0]
+					r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+					_, _ = engAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+				}
+				_, _ = engAdult.StepOneTick()
+			}
+		}
+	}
+	if !dlOwned {
+		t.Fatal("expected drivers_license acquired after exam")
+	}
 	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "commuter_car"})
 	mustApply(t, engAdult, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "health_plan_plus"})
 	// Add a residential property via mortgage (hire via v0.8.0 interview loop so underwriting passes).
@@ -257,7 +291,7 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	})
 	for _, lang := range []string{"en", "ru"} {
 		iv := engAdult.QueryItems(lang)
-		if len(iv.OwnedItems) != 3 || len(iv.OwnedProperties) != 1 || len(iv.Catalog) < 8 {
+		if len(iv.OwnedItems) != 4 || len(iv.OwnedProperties) != 1 || len(iv.Catalog) < 8 {
 			t.Fatalf("unexpected QueryItems(%s): owned=%d props=%d cat=%d", lang, len(iv.OwnedItems), len(iv.OwnedProperties), len(iv.Catalog))
 		}
 		if iv.OwnedItems[0].BonusesText == "" || iv.OwnedItems[0].CategoryText == "" {
@@ -364,16 +398,18 @@ func TestFormatCommandErrorLocalized(t *testing.T) {
 		t.Fatalf("expected community_project full to add +6 stress (20 -> 26), got %.1f", actor.BaseStats["core:stat:stress"])
 	}
 	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "opp_comm_pass", ChoiceID: "pass"})
-	if actor.BaseStats["core:stat:stress"] != 22 {
-		t.Fatalf("expected community_project pass to relieve -4 stress (26 -> 22), got %.1f", actor.BaseStats["core:stat:stress"])
+	if actor.BaseStats["core:stat:stress"] != 26 {
+		t.Fatalf("expected community_project pass to cause zero free stress relief (26 -> 26), got %.1f", actor.BaseStats["core:stat:stress"])
 	}
+	pcActor, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	eduBefore := actor.BaseStats["core:stat:education"]
+	wantEdu := eduBefore + modern.ApplySoftCapGain(eduBefore, 4, modern.EduRateMult(pcActor.Innate, pcActor.CongenitalTraits), modern.SoftCapFor(pcActor.Innate.Normalized().Intellect))
 	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "opp_club_full", ChoiceID: "full"})
-	if actor.BaseStats["core:stat:education"] != eduBefore+4 || actor.BaseStats["core:stat:stress"] != 25 {
-		t.Fatalf("expected school_club full +4 edu / +3 stress, got edu=%.1f stress=%.1f", actor.BaseStats["core:stat:education"], actor.BaseStats["core:stat:stress"])
+	if math.Abs(actor.BaseStats["core:stat:education"]-wantEdu) > 0.001 || actor.BaseStats["core:stat:stress"] != 29 {
+		t.Fatalf("expected school_club full +4 soft-capped edu (%.1f) / +3 stress (26->29), got edu=%.1f stress=%.1f", wantEdu, actor.BaseStats["core:stat:education"], actor.BaseStats["core:stat:stress"])
 	}
 	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "opp_club_light", ChoiceID: "light"})
-	if actor.BaseStats["core:stat:stress"] != 26 {
-		t.Fatalf("expected school_club light +1 stress, got %.1f", actor.BaseStats["core:stat:stress"])
+	if actor.BaseStats["core:stat:stress"] != 30 {
+		t.Fatalf("expected school_club light +1 stress (29->30), got %.1f", actor.BaseStats["core:stat:stress"])
 	}
 }

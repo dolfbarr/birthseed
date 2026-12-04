@@ -101,25 +101,26 @@ type MarketComponent struct {
 
 // FirmComponent stores state for autonomous AI firms and player-owned companies.
 type FirmComponent struct {
-	CityID             kernel.EntityID   `json:"city_id"`
-	SectorID           string            `json:"sector_id"`
-	Currency           kernel.ResourceID `json:"currency"`
-	Headcount          int               `json:"headcount"`
-	DistressStreak     int               `json:"distress_streak"`
-	MonthlyRevenue     kernel.Amount     `json:"monthly_revenue"`
-	MonthlyPayroll     kernel.Amount     `json:"monthly_payroll"`
-	TrailingEBITDA     []kernel.Amount   `json:"trailing_ebitda,omitempty"` // up to 24 ticks
-	PlayerOwned        bool              `json:"player_owned,omitempty"`
-	HasGM              bool              `json:"has_gm,omitempty"`
-	SeedCapital        kernel.Amount     `json:"seed_capital,omitempty"`
-	PricingLever       float64           `json:"pricing_lever,omitempty"`   // -0.20..+0.25
-	MarketingLever     float64           `json:"marketing_lever,omitempty"` // 0.00..0.30
-	ReinvestLever      float64           `json:"reinvest_lever,omitempty"`  // 0.00..0.50
-	Productivity       float64           `json:"productivity,omitempty"`    // starts 1.0, up to 2.5
-	DebtPrincipal      kernel.Amount     `json:"debt_principal,omitempty"`
-	MarketShare        float64           `json:"market_share,omitempty"` // 0.0..0.85
-	RivalReaction      string            `json:"rival_reaction,omitempty"`
-	RivalReactionUntil kernel.Tick       `json:"rival_reaction_until,omitempty"`
+	CityID                     kernel.EntityID   `json:"city_id"`
+	SectorID                   string            `json:"sector_id"`
+	Currency                   kernel.ResourceID `json:"currency"`
+	Headcount                  int               `json:"headcount"`
+	DistressStreak             int               `json:"distress_streak"`
+	MonthlyRevenue             kernel.Amount     `json:"monthly_revenue"`
+	MonthlyPayroll             kernel.Amount     `json:"monthly_payroll"`
+	TrailingEBITDA             []kernel.Amount   `json:"trailing_ebitda,omitempty"` // up to 24 ticks
+	PlayerOwned                bool              `json:"player_owned,omitempty"`
+	HasGM                      bool              `json:"has_gm,omitempty"`
+	SeedCapital                kernel.Amount     `json:"seed_capital,omitempty"`
+	PricingLever               float64           `json:"pricing_lever,omitempty"`   // -0.20..+0.25
+	MarketingLever             float64           `json:"marketing_lever,omitempty"` // 0.00..0.30
+	ReinvestLever              float64           `json:"reinvest_lever,omitempty"`  // 0.00..0.50
+	Productivity               float64           `json:"productivity,omitempty"`    // starts 1.0, up to 2.5
+	DebtPrincipal              kernel.Amount     `json:"debt_principal,omitempty"`
+	MarketShare                float64           `json:"market_share,omitempty"` // 0.0..0.85
+	RivalReaction              string            `json:"rival_reaction,omitempty"`
+	RivalReactionUntil         kernel.Tick       `json:"rival_reaction_until,omitempty"`
+	RivalReactionCooldownUntil kernel.Tick       `json:"rival_reaction_cooldown_until,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -307,6 +308,10 @@ type PersonComponent struct {
 	LastPatentTick            kernel.Tick            `json:"last_patent_tick,omitempty"`
 	ScholarshipVoucherPct     float64                `json:"scholarship_voucher_pct,omitempty"`
 	ScholarshipVoucherExpires kernel.Tick            `json:"scholarship_voucher_expires,omitempty"`
+	FiredOneShotStorylets     []string               `json:"fired_one_shot_storylets,omitempty"`
+	ComingOfAgeGiftPaid       bool                   `json:"coming_of_age_gift_paid,omitempty"`
+	HealthNeglectUntilTick    kernel.Tick            `json:"health_neglect_until_tick,omitempty"`
+	CampaignCooldownUntil     kernel.Tick            `json:"campaign_cooldown_until,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

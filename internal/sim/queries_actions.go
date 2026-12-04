@@ -404,7 +404,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	})
 
 	// 4. Job Hunt Campaign.
-	specs = append(specs, ActionSpec{
+	jobCampSpec := ActionSpec{
 		ID:       "career:job_hunt_campaign",
 		Category: ActionCatCareer,
 		Order:    40,
@@ -413,7 +413,11 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Subtitle: pick("Boosts interviews & headhunter offers", "Ускоряет интервью и офферы от рекрутеров"),
 		Keywords: "campaign job hunt headhunter кампания поиск работы",
 		Command:  hubCmd(CmdRunCampaign, RunCampaignPayload{Kind: "job_hunt"}),
-	})
+	}
+	if ch.CampaignCooldownMonths > 0 {
+		jobCampSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: ch.CampaignCooldownMonths}
+	}
+	specs = append(specs, jobCampSpec)
 
 	// 5. Voluntary Resign (v0.8.2).
 	resignSub := pick("Not currently employed", "Нет текущей работы")
@@ -1097,7 +1101,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	})
 
 	// 4. Venture Pitch Campaign
-	specs = append(specs, ActionSpec{
+	ventureCampSpec := ActionSpec{
 		ID:       "biz:venture_pitch",
 		Category: ActionCatBusinessMoney,
 		Order:    40,
@@ -1106,7 +1110,11 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Subtitle: pick("Attracts cofounder & deal opportunities", "Привлекает сделки и партнёров"),
 		Keywords: "venture pitch campaign deals бизнес кампания сделки",
 		Command:  hubCmd(CmdRunCampaign, RunCampaignPayload{Kind: "venture_pitch"}),
-	})
+	}
+	if cd := e.QueryCharacter(lang).CampaignCooldownMonths; cd > 0 {
+		ventureCampSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: cd}
+	}
+	specs = append(specs, ventureCampSpec)
 
 	// 5. Toggle Business GM
 	gmSpec := ActionSpec{

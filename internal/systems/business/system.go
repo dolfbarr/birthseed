@@ -2,7 +2,6 @@ package business
 
 import (
 	"math"
-	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -77,50 +76,7 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 // ComputeEquityValue computes anti-spike TTM Equity Value = max(0, 4 * CappedTTM_EBITDA + Cash - Debt).
 // Every single-month EBITDA entry is clamped to <= 2.0x trailing median to prevent single-tick pump exploits.
 func ComputeEquityValue(fc modern.FirmComponent, cashBalance kernel.Amount) kernel.Amount {
-	var ttmEBITDA kernel.Amount
-	n := len(fc.TrailingEBITDA)
-	if n > 0 {
-		win := fc.TrailingEBITDA
-		if n > 12 {
-			win = win[n-12:]
-		}
-		sorted := slices.Clone(win)
-		slices.Sort(sorted)
-		median := sorted[len(sorted)/2]
-		capVal := median * 2
-		if capVal < 0 {
-			capVal = 0
-		}
-		for _, v := range win {
-			if v > capVal && len(win) >= 3 {
-				v = capVal
-			}
-			if sum, err := kernel.SafeAdd(ttmEBITDA, v); err == nil {
-				ttmEBITDA = sum
-			}
-		}
-		// Annualize smoothly if business has fewer than 12 months of history (capped conservatively).
-		if len(win) < 12 && ttmEBITDA > 0 {
-			if ann, err := kernel.MulDiv(ttmEBITDA, 12, int64(len(win))); err == nil {
-				ttmEBITDA = ann
-			}
-		}
-	}
-	var ev kernel.Amount
-	if ttmEBITDA > 0 {
-		if v, err := kernel.MulDiv(ttmEBITDA, 4, 1); err == nil {
-			ev = v
-		}
-	}
-	total, err := kernel.SafeAdd(ev, cashBalance)
-	if err != nil {
-		total = ev
-	}
-	eq, err := kernel.SafeSub(total, fc.DebtPrincipal)
-	if err != nil || eq < 0 {
-		return 0
-	}
-	return eq
+	return modern.ComputeFirmEquityValue(fc, cashBalance)
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -173,22 +129,33 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			scale = 1.0
 		}
 
-		// Rival reaction expiration or trigger when MarketShare > 20%.
+		// Rival reaction expiration or trigger when MarketShare > 20% with >= 12-tick cooldown.
 		if fc.RivalReaction != "" && ws.Clock.Tick >= fc.RivalReactionUntil {
 			fc.RivalReaction = ""
+			fc.RivalReactionUntil = 0
+			fc.RivalReactionCooldownUntil = ws.Clock.Tick + 12
 		}
-		if fc.MarketShare > 0.20 && fc.RivalReaction == "" {
+		if fc.MarketShare > 0.20 && fc.RivalReaction == "" && ws.Clock.Tick >= fc.RivalReactionCooldownUntil {
 			reactions := [3]string{RivalPriceWar, RivalTalentPoach, RivalLobbyRegulation}
 			tMod := maxInt64(int64(ws.Clock.Tick), 0) % 3
 			idx := (uint64(tMod) + uint64(bid%3)) % 3 // #nosec G115 -- tMod is strictly in [0, 2]
 			chosen := reactions[idx]
 			fc.RivalReaction = chosen
 			fc.RivalReactionUntil = ws.Clock.Tick + 6
-			cause := kernel.NewTextRef("modern.cause.market_dominance", nil)
-			ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.rival_reaction", map[string]kernel.ParamValue{
-				"Business": kernel.EntityParam(bid),
-				"Reaction": kernel.RefParam(kernel.NewTextRef("modern.rival."+chosen, nil)),
-			}), &cause)
+			ownerIsActive := ws.ActiveActorID == 0
+			for _, edge := range ws.Graph.Incoming(bid, kernel.RelOwns) {
+				if edge.From == ws.ActiveActorID {
+					ownerIsActive = true
+					break
+				}
+			}
+			if ownerIsActive {
+				cause := kernel.NewTextRef("modern.cause.market_dominance", nil)
+				ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.rival_reaction", map[string]kernel.ParamValue{
+					"Business": kernel.EntityParam(bid),
+					"Reaction": kernel.RefParam(kernel.NewTextRef("modern.rival."+chosen, nil)),
+				}), &cause)
+			}
 			ctx.Bus.Emit(kernel.Event{
 				Type:     modern.EventRivalReaction,
 				Tick:     ws.Clock.Tick,

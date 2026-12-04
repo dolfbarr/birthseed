@@ -72,6 +72,9 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	if m.Engine != nil {
 		m.Engine.SetDisplayCurrency(m.DisplayCurrency)
 		m.Engine.SetMeasurementUnits(m.MeasurementUnits)
+		if m.Engine.State != nil {
+			m.Engine.State.StorytellerPreset = m.StorytellerPreset
+		}
 		if raw, err := sim.MarshalPayload(sim.SetCadencePayload{Cadence: cfg.DefaultCadence}); err == nil {
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
 		}

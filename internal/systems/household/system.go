@@ -161,7 +161,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				pc.SchoolStatus = modern.SchoolStatusCompleted
 			}
 		}
-		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
+		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 			if spec, okSpec := modern.DegreeSpecFor(pc.EnrolledDegree); okSpec {
 				curEdu := ent.BaseStats["core:stat:education"]
 				eduDelta := modern.ApplySoftCapGain(
@@ -435,6 +435,10 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 	stressGainMult := modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
 	stressRecMult := modern.StressRecoverMult(pc.Innate, pc.CongenitalTraits)
 	healthWearMult := modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
+	if pc.HealthNeglectUntilTick > ws.Clock.Tick {
+		healthWearMult *= 1.50
+		health = clamp(health-0.35*healthWearMult, 0, 100)
+	}
 
 	if pc.BandwidthUsed > pc.BandwidthCap {
 		excess := float64(pc.BandwidthUsed - pc.BandwidthCap)
@@ -532,6 +536,9 @@ func (*System) updateStrainAndDebuffs(ctx *kernel.TickContext, ent *kernel.Entit
 	if pc.ChronicBurnout && stress < 40 && pc.BandwidthUsed <= pc.BandwidthCap-10 {
 		pc.ChronicBurnout = false
 		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
+		if ent.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout_recovered", nil), nil)
+		}
 	}
 
 	// Sustained high stress & Chronic Burnout accelerate monthly health wear (never instant death).
@@ -679,7 +686,7 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 	if ws.Clock.Tick < pc.BankruptUntilTick {
 		return
 	}
-	if ws.Ledger.Balance(ent.ID, cc.Currency) > 0 || ws.Ledger.Balance(ent.ID, kernel.ReserveCurrency) > 0 {
+	if modern.ComputeLiquidUSD(ws, ent.ID) > 0 {
 		return
 	}
 	arrearsCount := 0
@@ -727,27 +734,13 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 
 func (*System) checkCapitalVisibility(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, cc modern.CountryComponent) {
 	ws := ctx.State
-	if ws.Clock.Tick == 0 || ws.Clock.Tick%12 != 6 {
+	if ws.Clock.Tick == 0 || ws.Clock.Tick%12 != 6 || pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return
 	}
-	// Estimate real USD liquid cash across all currencies in canonical sorted order.
-	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
-	for ccy := range ws.Ledger.FXRates {
-		ccys = append(ccys, ccy)
+	if ws.StoryletCooldowns != nil && ws.StoryletCooldowns["tax_audit_notice"] > ws.Clock.Tick {
+		return
 	}
-	slices.Sort(ccys)
-	var totalUSD kernel.Amount
-	for _, ccy := range ccys {
-		fx := ws.Ledger.FXRates[ccy]
-		bal := ws.Ledger.Balance(ent.ID, ccy)
-		if bal <= 0 || fx <= 0 {
-			continue
-		}
-		usdAmt := kernel.Amount(math.Round(float64(bal) / fx))
-		if sum, err := kernel.SafeAdd(totalUSD, usdAmt); err == nil {
-			totalUSD = sum
-		}
-	}
+	totalUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
 	if totalUSD < wealthVisibilityUSD || cc.TreasuryID == 0 {
 		return
 	}
@@ -769,6 +762,9 @@ func (*System) checkCapitalVisibility(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.TreasuryID, cc.Currency, cc.Currency, feeLocal, 1_000_000_000, "household:audit_fee"); err == nil {
 		pc.AuditCount++
+		if ws.StoryletCooldowns != nil && ent.ID == ws.ActiveActorID {
+			ws.StoryletCooldowns["tax_audit_notice"] = ws.Clock.Tick + 24
+		}
 		if ent.ID == ws.ActiveActorID {
 			cause := kernel.NewTextRef("modern.cause.wealth_visibility", nil)
 			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.tax_audit", map[string]kernel.ParamValue{
@@ -952,9 +948,11 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				}
 			}
 		}
-		if hasGeo && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(ent.ID, cc.Currency) == 0 && city.MedianFormalWage > 0 {
+		if hasGeo && cc.HouseholdPoolID != 0 && !pc.ComingOfAgeGiftPaid && city.MedianFormalWage > 0 {
 			gift := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]) * 2
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gift, "life:coming_of_age_gift", true)
+			if ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gift, "life:coming_of_age_gift", true) == nil {
+				pc.ComingOfAgeGiftPaid = true
+			}
 		}
 		if ent.ID == ws.ActiveActorID {
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.came_of_age", map[string]kernel.ParamValue{

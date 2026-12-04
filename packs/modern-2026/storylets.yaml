@@ -6,11 +6,12 @@ storylets:
     critical: true
     cooldown_ticks: 18
     min_age: 18
-    max_age: 100
+    max_age: 0
     min_stress: 65
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
+    allow_retired: true
     weight: 0.70
     choices:
       - id: "scale_back"
@@ -20,16 +21,25 @@ storylets:
         stress_delta: -12
         health_delta: 3
         education_delta: 0
-        reputation_delta: -1
+        reputation_delta: -2
         credit_delta: 0
         trait_affinity: ["content", "cautious", "relaxed"]
         trait_conflict: ["ambitious"]
+      - id: "sleep_therapy"
+        label_key: "modern.story.insomnia.choice_therapy"
+        cost_usd: 45000
+        cash_delta_usd: -45000
+        stress_delta: -18
+        health_delta: 5
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "push_through"
         label_key: "modern.story.insomnia.choice_push"
         cost_usd: 0
         cash_delta_usd: 0
         stress_delta: 6
-        health_delta: -2
+        health_delta: -3
         education_delta: 0
         reputation_delta: 2
         credit_delta: 0
@@ -42,7 +52,7 @@ storylets:
     critical: true
     cooldown_ticks: 24
     min_age: 18
-    max_age: 100
+    max_age: 0
     min_stress: 88
     max_health: 0
     min_net_worth_usd: 0
@@ -53,11 +63,12 @@ storylets:
         label_key: "modern.story.overwork.choice_sabbatical"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -14
+        stress_delta: -12
         health_delta: 4
         education_delta: 0
-        reputation_delta: -2
+        reputation_delta: -3
         credit_delta: 0
+        focus_mode: "recover"
         trait_affinity: ["content", "cautious"]
         trait_conflict: ["ambitious"]
       - id: "medical_retreat"
@@ -74,10 +85,11 @@ storylets:
         cost_usd: 0
         cash_delta_usd: 0
         stress_delta: 8
-        health_delta: -4
+        health_delta: -5
         education_delta: 0
-        reputation_delta: 3
+        reputation_delta: 2
         credit_delta: 0
+        set_chronic_burnout: true
         trait_affinity: ["ambitious", "diligent"]
         trait_conflict: ["relaxed", "content"]
   - id: "burnout_warning"
@@ -87,7 +99,7 @@ storylets:
     critical: true
     cooldown_ticks: 18
     min_age: 18
-    max_age: 100
+    max_age: 0
     min_stress: 82
     max_health: 0
     min_net_worth_usd: 0
@@ -103,6 +115,7 @@ storylets:
         education_delta: 0
         reputation_delta: -2
         credit_delta: 0
+        focus_mode: "recover"
         trait_affinity: ["content", "relaxed"]
         trait_conflict: ["ambitious"]
       - id: "clinic_retreat"
@@ -132,19 +145,20 @@ storylets:
     critical: true
     cooldown_ticks: 18
     min_age: 20
-    max_age: 105
+    max_age: 0
     min_stress: 0
     max_health: 38
     min_net_worth_usd: 0
     require_bankrupt: false
+    allow_retired: true
     weight: 1.0
     choices:
       - id: "public_care"
         label_key: "modern.story.health_scare.choice_public"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -8
-        health_delta: 12
+        stress_delta: 2
+        health_delta: 10
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
@@ -166,6 +180,7 @@ storylets:
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
+        health_neglect_months: 12
         trait_affinity: ["risk_taker"]
         trait_conflict: ["cautious"]
   - id: "tax_audit_notice"
@@ -174,12 +189,13 @@ storylets:
     category: "finance"
     critical: true
     cooldown_ticks: 24
-    min_age: 22
-    max_age: 105
+    min_age: 18
+    max_age: 0
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 200000000
     require_bankrupt: false
+    allow_retired: true
     weight: 0.6
     choices:
       - id: "self_file"
@@ -200,6 +216,7 @@ storylets:
         education_delta: 0
         reputation_delta: 2
         credit_delta: 5
+        compliance_risk_delta: -15
       - id: "delay_filing"
         label_key: "modern.story.tax_audit.choice_delay"
         cost_usd: 0
@@ -209,6 +226,7 @@ storylets:
         education_delta: 0
         reputation_delta: -5
         credit_delta: -20
+        compliance_risk_delta: 12
         trait_affinity: ["risk_taker", "calculating"]
         trait_conflict: ["cautious"]
   - id: "bankruptcy_restructure"
@@ -218,57 +236,107 @@ storylets:
     critical: true
     cooldown_ticks: 36
     min_age: 18
-    max_age: 105
+    max_age: 0
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: true
+    allow_retired: true
     weight: 1.0
     choices:
       - id: "court_plan"
         label_key: "modern.story.bankruptcy.choice_court"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -10
+        stress_delta: 4
         health_delta: 2
         education_delta: 2
         reputation_delta: -2
         credit_delta: 15
+      - id: "restructure_counsel"
+        label_key: "modern.story.bankruptcy.choice_counsel"
+        cost_usd: 50000
+        cash_delta_usd: -50000
+        stress_delta: -4
+        health_delta: 3
+        education_delta: 2
+        reputation_delta: 2
+        credit_delta: 25
+      - id: "conceal_assets"
+        label_key: "modern.story.bankruptcy.choice_conceal"
+        cost_usd: 0
+        cash_delta_usd: 25000
+        stress_delta: 8
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -8
+        credit_delta: -15
+        compliance_risk_delta: 18
+        trait_affinity: ["risk_taker", "calculating"]
+        trait_conflict: ["cautious"]
   - id: "mentor_referral"
     title_key: "modern.story.mentor.title"
     body_key: "modern.story.mentor.body"
     category: "career"
-    critical: false
+    critical: true
     cooldown_ticks: 24
     min_age: 18
-    max_age: 65
+    max_age: 68
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
-    weight: 0.4
+    require_not_bankrupt: true
+    require_not_student: true
+    weight: 0.35
     choices:
       - id: "accept_advice"
         label_key: "modern.story.mentor.choice_accept"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -2
+        stress_delta: 3
         health_delta: 0
         education_delta: 3
         reputation_delta: 4
         credit_delta: 0
+        trait_affinity: ["diligent", "curious"]
+      - id: "sponsor_dinner"
+        label_key: "modern.story.mentor.choice_dinner"
+        cost_usd: 40000
+        cash_delta_usd: -40000
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 3
+        reputation_delta: 8
+        credit_delta: 0
+        trait_affinity: ["gregarious"]
+      - id: "poach_contact"
+        label_key: "modern.story.mentor.choice_poach"
+        cost_usd: 0
+        cash_delta_usd: 60000
+        stress_delta: 7
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -5
+        credit_delta: 0
+        grant_trait: "calculating"
+        trait_grant_chance: 0.30
+        trait_affinity: ["calculating", "risk_taker"]
+        trait_conflict: ["empathetic"]
   - id: "windfall_consulting"
     title_key: "modern.story.consulting.title"
     body_key: "modern.story.consulting.body"
     category: "career"
-    critical: false
+    critical: true
     cooldown_ticks: 18
     min_age: 20
-    max_age: 70
+    max_age: 0
     min_stress: 0
     max_health: 0
+    min_education: 45
     min_net_worth_usd: 0
     require_bankrupt: false
+    require_not_bankrupt: true
     require_employed: true
     weight: 0.35
     choices:
@@ -276,24 +344,45 @@ storylets:
         label_key: "modern.story.consulting.choice_take"
         cost_usd: 0
         cash_delta_usd: 180000
-        stress_delta: 4
+        stress_delta: 6
         health_delta: 0
         education_delta: 1
         reputation_delta: 2
         credit_delta: 0
+      - id: "subcontract_prep"
+        label_key: "modern.story.consulting.choice_subcontract"
+        cost_usd: 45000
+        cash_delta_usd: 195000
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 2
+        reputation_delta: 5
+        credit_delta: 0
+      - id: "cut_corners_rush"
+        label_key: "modern.story.consulting.choice_rush"
+        cost_usd: 0
+        cash_delta_usd: 220000
+        stress_delta: 9
+        health_delta: -2
+        education_delta: 0
+        reputation_delta: -6
+        credit_delta: 0
+        compliance_risk_delta: 5
+        trait_affinity: ["calculating", "risk_taker"]
   - id: "child_curiosity"
     title_key: "modern.story.child_curiosity.title"
     body_key: "modern.story.child_curiosity.body"
     category: "life"
     critical: true
+    one_shot: true
     cooldown_ticks: 48
     min_age: 2
-    max_age: 6
+    max_age: 5
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
-    weight: 0.45
+    weight: 0.65
     choices:
       - id: "explore_books"
         label_key: "modern.story.child_curiosity.choice_books"
@@ -306,6 +395,7 @@ storylets:
         credit_delta: 0
         trait_affinity: ["curious"]
         grant_trait: "curious"
+        trait_grant_chance: 0.45
       - id: "outdoor_play"
         label_key: "modern.story.child_curiosity.choice_play"
         cost_usd: 0
@@ -317,6 +407,7 @@ storylets:
         credit_delta: 0
         trait_affinity: ["gregarious"]
         grant_trait: "gregarious"
+        trait_grant_chance: 0.45
       - id: "daydream"
         label_key: "modern.story.child_curiosity.choice_daydream"
         cost_usd: 0
@@ -328,11 +419,13 @@ storylets:
         credit_delta: 0
         trait_affinity: ["content", "relaxed"]
         grant_trait: "content"
+        trait_grant_chance: 0.40
   - id: "child_talent"
     title_key: "modern.story.child_talent.title"
     body_key: "modern.story.child_talent.body"
     category: "life"
     critical: true
+    one_shot: true
     cooldown_ticks: 48
     min_age: 6
     max_age: 11
@@ -340,7 +433,8 @@ storylets:
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
-    weight: 0.40
+    require_enrolled_school: true
+    weight: 0.60
     choices:
       - id: "science_club"
         label_key: "modern.story.child_talent.choice_science"
@@ -353,6 +447,7 @@ storylets:
         credit_delta: 0
         trait_affinity: ["curious", "diligent"]
         grant_trait: "diligent"
+        trait_grant_chance: 0.45
       - id: "sports_team"
         label_key: "modern.story.child_talent.choice_sports"
         cost_usd: 0
@@ -362,8 +457,10 @@ storylets:
         education_delta: -1
         reputation_delta: 4
         credit_delta: 0
+        blocks_congenital_traits: ["lame"]
         trait_affinity: ["gregarious", "risk_taker"]
         grant_trait: "risk_taker"
+        trait_grant_chance: 0.45
       - id: "skip_clubs"
         label_key: "modern.story.child_talent.choice_skip"
         cost_usd: 0
@@ -375,11 +472,66 @@ storylets:
         credit_delta: 0
         trait_affinity: ["relaxed"]
         grant_trait: "relaxed"
+        trait_grant_chance: 0.40
+  - id: "child_honesty_dilemma"
+    title_key: "modern.story.child_honesty.title"
+    body_key: "modern.story.child_honesty.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 48
+    min_age: 7
+    max_age: 11
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    require_enrolled_school: true
+    weight: 0.55
+    choices:
+      - id: "confess_truth"
+        label_key: "modern.story.child_honesty.choice_confess"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 1
+        reputation_delta: 5
+        credit_delta: 0
+        trait_affinity: ["empathetic"]
+        grant_trait: "empathetic"
+        trait_grant_chance: 0.40
+      - id: "quietly_repair"
+        label_key: "modern.story.child_honesty.choice_repair"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 2
+        reputation_delta: 1
+        credit_delta: 0
+        trait_affinity: ["practical"]
+        grant_trait: "practical"
+        trait_grant_chance: 0.40
+      - id: "dodge_blame"
+        label_key: "modern.story.child_honesty.choice_dodge"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: -2
+        reputation_delta: -5
+        credit_delta: 0
+        trait_affinity: ["calculating"]
+        trait_conflict: ["empathetic"]
+        grant_trait: "calculating"
+        trait_grant_chance: 0.45
   - id: "school_friendship"
     title_key: "modern.story.school_friendship.title"
     body_key: "modern.story.school_friendship.body"
     category: "social"
     critical: true
+    one_shot: true
     cooldown_ticks: 48
     min_age: 8
     max_age: 14
@@ -387,7 +539,8 @@ storylets:
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
-    weight: 0.35
+    require_enrolled_school: true
+    weight: 0.55
     choices:
       - id: "help_classmate"
         label_key: "modern.story.school_friendship.choice_help"
@@ -401,6 +554,7 @@ storylets:
         trait_affinity: ["empathetic"]
         trait_conflict: ["calculating"]
         grant_trait: "empathetic"
+        trait_grant_chance: 0.40
       - id: "solo_study"
         label_key: "modern.story.school_friendship.choice_solo"
         cost_usd: 0
@@ -412,12 +566,131 @@ storylets:
         credit_delta: 0
         trait_affinity: ["ambitious", "diligent"]
         trait_conflict: ["empathetic"]
+        grant_trait: "practical"
+        trait_grant_chance: 0.35
+      - id: "trade_answers"
+        label_key: "modern.story.school_friendship.choice_trade"
+        cost_usd: 0
+        cash_delta_usd: 2500
+        stress_delta: 3
+        health_delta: 0
+        education_delta: -2
+        reputation_delta: -4
+        credit_delta: 0
+        trait_affinity: ["calculating", "risk_taker"]
+        trait_conflict: ["empathetic"]
         grant_trait: "calculating"
+        trait_grant_chance: 0.45
+  - id: "school_competition"
+    title_key: "modern.story.school_comp.title"
+    body_key: "modern.story.school_comp.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 48
+    min_age: 9
+    max_age: 13
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    require_enrolled_school: true
+    weight: 0.55
+    choices:
+      - id: "lead_team_entry"
+        label_key: "modern.story.school_comp.choice_lead"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 5
+        health_delta: 0
+        education_delta: 3
+        reputation_delta: 5
+        credit_delta: 0
+        trait_affinity: ["ambitious", "gregarious"]
+        grant_trait: "ambitious"
+        trait_grant_chance: 0.40
+      - id: "safe_solo_poster"
+        label_key: "modern.story.school_comp.choice_safe"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 2
+        reputation_delta: 1
+        credit_delta: 0
+        trait_affinity: ["cautious"]
+        grant_trait: "cautious"
+        trait_grant_chance: 0.40
+      - id: "copy_old_project"
+        label_key: "modern.story.school_comp.choice_copy"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: -3
+        reputation_delta: -6
+        credit_delta: 0
+        trait_affinity: ["relaxed", "calculating"]
+        grant_trait: "relaxed"
+        trait_grant_chance: 0.40
+  - id: "teen_peer_pressure"
+    title_key: "modern.story.teen_peer.title"
+    body_key: "modern.story.teen_peer.body"
+    category: "social"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 48
+    min_age: 12
+    max_age: 15
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.55
+    choices:
+      - id: "refuse_firmly"
+        label_key: "modern.story.teen_peer.choice_refuse"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 2
+        reputation_delta: 2
+        credit_delta: 0
+        trait_affinity: ["cautious", "diligent"]
+        grant_trait: "cautious"
+        trait_grant_chance: 0.40
+      - id: "distract_crowd"
+        label_key: "modern.story.teen_peer.choice_distract"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 1
+        education_delta: 0
+        reputation_delta: 4
+        credit_delta: 0
+        trait_affinity: ["gregarious"]
+        grant_trait: "gregarious"
+        trait_grant_chance: 0.35
+      - id: "join_dare"
+        label_key: "modern.story.teen_peer.choice_dare"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -1
+        health_delta: -5
+        education_delta: -3
+        reputation_delta: -2
+        credit_delta: 0
+        trait_affinity: ["risk_taker"]
+        trait_conflict: ["cautious"]
+        grant_trait: "risk_taker"
+        trait_grant_chance: 0.45
   - id: "teen_project"
     title_key: "modern.story.teen_project.title"
     body_key: "modern.story.teen_project.body"
     category: "life"
     critical: true
+    one_shot: true
     cooldown_ticks: 42
     min_age: 13
     max_age: 17
@@ -425,7 +698,7 @@ storylets:
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
-    weight: 0.45
+    weight: 0.60
     choices:
       - id: "build_project"
         label_key: "modern.story.teen_project.choice_build"
@@ -439,31 +712,151 @@ storylets:
         trait_affinity: ["ambitious", "risk_taker"]
         trait_conflict: ["relaxed"]
         grant_trait: "ambitious"
+        trait_grant_chance: 0.40
       - id: "hang_out"
         label_key: "modern.story.teen_project.choice_friends"
         cost_usd: 0
         cash_delta_usd: 0
         stress_delta: -5
         health_delta: 4
-        education_delta: 1
-        reputation_delta: 4
+        education_delta: -1
+        reputation_delta: 3
         credit_delta: 0
         trait_affinity: ["gregarious", "relaxed"]
         trait_conflict: ["ambitious"]
         grant_trait: "relaxed"
-  - id: "teen_exam_prep"
-    title_key: "modern.story.teen_exams.title"
-    body_key: "modern.story.teen_exams.body"
+        trait_grant_chance: 0.40
+      - id: "cut_and_flip"
+        label_key: "modern.story.teen_project.choice_flip"
+        cost_usd: 0
+        cash_delta_usd: 25000
+        stress_delta: 7
+        health_delta: 0
+        education_delta: -2
+        reputation_delta: -5
+        credit_delta: 0
+        trait_affinity: ["calculating"]
+        trait_conflict: ["empathetic"]
+        grant_trait: "calculating"
+        trait_grant_chance: 0.40
+  - id: "teen_part_time_gig"
+    title_key: "modern.story.teen_gig.title"
+    body_key: "modern.story.teen_gig.body"
     category: "life"
     critical: true
-    cooldown_ticks: 36
+    one_shot: true
+    cooldown_ticks: 48
+    min_age: 14
+    max_age: 17
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    weight: 0.55
+    choices:
+      - id: "budget_earnings"
+        label_key: "modern.story.teen_gig.choice_budget"
+        cost_usd: 0
+        cash_delta_usd: 20000
+        stress_delta: 5
+        health_delta: 0
+        education_delta: 1
+        reputation_delta: 3
+        credit_delta: 0
+        trait_affinity: ["practical"]
+        grant_trait: "practical"
+        trait_grant_chance: 0.40
+      - id: "focus_on_studies"
+        label_key: "modern.story.teen_gig.choice_study"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 3
+        reputation_delta: 1
+        credit_delta: 0
+        trait_affinity: ["diligent"]
+        grant_trait: "diligent"
+        trait_grant_chance: 0.35
+      - id: "blow_weekend"
+        label_key: "modern.story.teen_gig.choice_blow"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: -3
+        education_delta: -3
+        reputation_delta: -2
+        credit_delta: 0
+        trait_affinity: ["relaxed"]
+        grant_trait: "introverted"
+        trait_grant_chance: 0.30
+  - id: "teen_mentor_counsel"
+    title_key: "modern.story.teen_mentor.title"
+    body_key: "modern.story.teen_mentor.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 48
     min_age: 15
     max_age: 17
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
-    weight: 0.50
+    require_enrolled_school: true
+    weight: 0.55
+    choices:
+      - id: "ask_tough_critique"
+        label_key: "modern.story.teen_mentor.choice_critique"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 3
+        reputation_delta: 4
+        credit_delta: 0
+        trait_affinity: ["curious"]
+        grant_trait: "curious"
+        trait_grant_chance: 0.40
+      - id: "pick_steady_plan"
+        label_key: "modern.story.teen_mentor.choice_steady"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 2
+        reputation_delta: 2
+        credit_delta: 0
+        trait_affinity: ["content"]
+        grant_trait: "content"
+        trait_grant_chance: 0.35
+      - id: "brush_off_advice"
+        label_key: "modern.story.teen_mentor.choice_brush"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: -2
+        reputation_delta: -4
+        credit_delta: 0
+        trait_affinity: ["introverted"]
+        grant_trait: "introverted"
+        trait_grant_chance: 0.35
+  - id: "teen_exam_prep"
+    title_key: "modern.story.teen_exams.title"
+    body_key: "modern.story.teen_exams.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 36
+    min_age: 16
+    max_age: 17
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    require_enrolled_school: true
+    weight: 0.65
     choices:
       - id: "balanced_prep"
         label_key: "modern.story.teen_exams.choice_balanced"
@@ -476,6 +869,7 @@ storylets:
         credit_delta: 0
         trait_affinity: ["cautious", "content"]
         grant_trait: "cautious"
+        trait_grant_chance: 0.40
       - id: "intensive_prep"
         label_key: "modern.story.teen_exams.choice_intensive"
         cost_usd: 0
@@ -488,6 +882,7 @@ storylets:
         trait_affinity: ["diligent", "ambitious"]
         trait_conflict: ["relaxed"]
         grant_trait: "diligent"
+        trait_grant_chance: 0.45
       - id: "wing_it"
         label_key: "modern.story.teen_exams.choice_wing"
         cost_usd: 0
@@ -500,6 +895,7 @@ storylets:
         trait_affinity: ["relaxed"]
         trait_conflict: ["diligent"]
         grant_trait: "relaxed"
+        trait_grant_chance: 0.40
   - id: "young_adult_crossroads"
     title_key: "modern.story.young_adult.title"
     body_key: "modern.story.young_adult.body"
@@ -507,7 +903,7 @@ storylets:
     critical: true
     cooldown_ticks: 48
     min_age: 19
-    max_age: 24
+    max_age: 26
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
@@ -520,19 +916,28 @@ storylets:
         label_key: "modern.story.young_adult.choice_balance"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -6
-        health_delta: 5
-        education_delta: 2
-        reputation_delta: 2
+        stress_delta: 0
+        health_delta: 4
+        education_delta: 1
+        reputation_delta: -2
         credit_delta: 0
         trait_affinity: ["content", "cautious", "relaxed"]
         trait_conflict: ["ambitious"]
+      - id: "invest_training"
+        label_key: "modern.story.young_adult.choice_training"
+        cost_usd: 60000
+        cash_delta_usd: -60000
+        stress_delta: -4
+        health_delta: 2
+        education_delta: 5
+        reputation_delta: 2
+        credit_delta: 0
       - id: "stretch_role"
         label_key: "modern.story.young_adult.choice_stretch"
         cost_usd: 0
         cash_delta_usd: 80000
-        stress_delta: 5
-        health_delta: 0
+        stress_delta: 8
+        health_delta: -2
         education_delta: 4
         reputation_delta: 6
         credit_delta: 0
@@ -545,24 +950,37 @@ storylets:
     critical: true
     cooldown_ticks: 60
     min_age: 20
-    max_age: 45
+    max_age: 0
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
+    allow_retired: true
+    require_marital_status: "single"
     weight: 0.20
     choices:
       - id: "invest_time"
         label_key: "modern.story.connection.choice_invest"
         cost_usd: 0
         cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 2
+        education_delta: 0
+        reputation_delta: 6
+        credit_delta: 0
+        spawn_friend: true
+        trait_affinity: ["empathetic", "gregarious"]
+        trait_conflict: ["introverted"]
+      - id: "host_outing"
+        label_key: "modern.story.connection.choice_outing"
+        cost_usd: 35000
+        cash_delta_usd: -35000
         stress_delta: -5
         health_delta: 3
         education_delta: 0
-        reputation_delta: 7
+        reputation_delta: 8
         credit_delta: 0
-        trait_affinity: ["empathetic", "gregarious"]
-        trait_conflict: ["introverted"]
+        spawn_friend: true
       - id: "stay_independent"
         label_key: "modern.story.connection.choice_solo"
         cost_usd: 0
@@ -570,7 +988,7 @@ storylets:
         stress_delta: 1
         health_delta: 0
         education_delta: 4
-        reputation_delta: 1
+        reputation_delta: -3
         credit_delta: 0
         trait_affinity: ["introverted", "practical"]
         trait_conflict: ["gregarious"]
@@ -580,33 +998,43 @@ storylets:
     category: "life"
     critical: true
     cooldown_ticks: 72
-    min_age: 36
-    max_age: 56
+    min_age: 38
+    max_age: 58
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
+    allow_retired: true
     weight: 0.22
     choices:
       - id: "mentor_others"
         label_key: "modern.story.midlife.choice_mentor"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -4
-        health_delta: 2
+        stress_delta: 2
+        health_delta: 1
         education_delta: 1
-        reputation_delta: 8
+        reputation_delta: 7
         credit_delta: 0
         trait_affinity: ["empathetic", "gregarious"]
         trait_conflict: ["calculating"]
+      - id: "executive_retreat"
+        label_key: "modern.story.midlife.choice_retreat"
+        cost_usd: 90000
+        cash_delta_usd: -90000
+        stress_delta: -10
+        health_delta: 6
+        education_delta: 4
+        reputation_delta: 3
+        credit_delta: 0
       - id: "reinvent_skills"
         label_key: "modern.story.midlife.choice_reinvent"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: 3
-        health_delta: 0
+        stress_delta: 9
+        health_delta: -3
         education_delta: 8
-        reputation_delta: 2
+        reputation_delta: -2
         credit_delta: 0
         trait_affinity: ["curious", "ambitious"]
         trait_conflict: ["content"]
@@ -614,25 +1042,46 @@ storylets:
     title_key: "modern.story.recognition.title"
     body_key: "modern.story.recognition.body"
     category: "social"
-    critical: false
+    critical: true
     cooldown_ticks: 48
     min_age: 26
-    max_age: 80
+    max_age: 0
     min_stress: 0
     max_health: 0
+    min_reputation: 20
+    min_residency_months: 6
     min_net_worth_usd: 0
     require_bankrupt: false
+    allow_retired: true
     weight: 0.35
     choices:
       - id: "accept_honor"
         label_key: "modern.story.recognition.choice_accept"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -3
-        health_delta: 2
+        stress_delta: 2
+        health_delta: 0
         education_delta: 0
         reputation_delta: 6
         credit_delta: 0
+      - id: "sponsor_charity"
+        label_key: "modern.story.recognition.choice_charity"
+        cost_usd: 75000
+        cash_delta_usd: -75000
+        stress_delta: -4
+        health_delta: 2
+        education_delta: 0
+        reputation_delta: 10
+        credit_delta: 0
+      - id: "leveraged_publicity"
+        label_key: "modern.story.recognition.choice_publicity"
+        cost_usd: 0
+        cash_delta_usd: 50000
+        stress_delta: 6
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -4
+        credit_delta: 2
   - id: "elder_legacy"
     title_key: "modern.story.elder.title"
     body_key: "modern.story.elder.body"
@@ -640,30 +1089,87 @@ storylets:
     critical: true
     cooldown_ticks: 60
     min_age: 62
-    max_age: 98
+    max_age: 0
     min_stress: 0
     max_health: 0
     min_net_worth_usd: 0
     require_bankrupt: false
+    allow_retired: true
     weight: 0.28
     choices:
       - id: "quiet_retreat"
         label_key: "modern.story.elder.choice_retreat"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -8
-        health_delta: 8
+        stress_delta: 0
+        health_delta: 6
         education_delta: 0
-        reputation_delta: 2
+        reputation_delta: -1
         credit_delta: 0
         trait_affinity: ["content", "introverted"]
+      - id: "endow_scholarship"
+        label_key: "modern.story.elder.choice_scholarship"
+        cost_usd: 150000
+        cash_delta_usd: -150000
+        stress_delta: -6
+        health_delta: 4
+        education_delta: 0
+        reputation_delta: 10
+        credit_delta: 0
       - id: "write_memoirs"
         label_key: "modern.story.elder.choice_memoirs"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -4
-        health_delta: 2
+        stress_delta: 6
+        health_delta: -3
         education_delta: 3
         reputation_delta: 9
         credit_delta: 0
         trait_affinity: ["curious", "empathetic"]
+  - id: "traffic_citation"
+    title_key: "modern.story.traffic.title"
+    body_key: "modern.story.traffic.body"
+    category: "finance"
+    critical: true
+    cooldown_ticks: 24
+    min_age: 18
+    max_age: 0
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    require_bankrupt: false
+    allow_retired: true
+    required_owned_items: ["commuter_car", "drivers_license"]
+    weight: 0.25
+    choices:
+      - id: "traffic_school"
+        label_key: "modern.story.traffic.choice_school"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: 0
+        education_delta: 1
+        reputation_delta: -1
+        credit_delta: 0
+        trait_affinity: ["cautious", "diligent"]
+      - id: "pay_ticket"
+        label_key: "modern.story.traffic.choice_pay"
+        cost_usd: 25000
+        cash_delta_usd: -25000
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "ignore_summons"
+        label_key: "modern.story.traffic.choice_ignore"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -5
+        credit_delta: -8
+        compliance_risk_delta: 8
+        trait_affinity: ["risk_taker"]
+        trait_conflict: ["cautious"]

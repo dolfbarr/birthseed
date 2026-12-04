@@ -179,8 +179,25 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		t.Fatal("expected child in QuerySocial")
 	}
 
-	// 4. RunCampaign (job_hunt & venture_pitch) produces 3 tiered Likely/Stretch/Dream leads and every new kind resolves cleanly!
-	for _, campKind := range []string{"job_hunt", "venture_pitch"} {
+	// 4. RunCampaign (job_hunt & venture_pitch) produces 3 tiered Likely/Stretch/Dream leads with 6m cooldown enforced!
+	for campIdx, campKind := range []string{"job_hunt", "venture_pitch"} {
+		if campIdx > 0 {
+			// Verify immediate re-run fails cooldown check, then advance 6 months cleanly.
+			campRawImm, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: campKind})
+			if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: campRawImm}); err == nil {
+				t.Fatalf("expected CampaignCooldownTicks (6m) to block immediate %s campaign", campKind)
+			}
+			for m := 0; m < 6; m++ {
+				for len(eng.State.PendingInterrupts) > 0 {
+					intr := eng.State.PendingInterrupts[0]
+					r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+					_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+				}
+				if _, err := eng.StepOneTick(); err != nil {
+					t.Fatalf("cooldown step %d: %v", m, err)
+				}
+			}
+		}
 		campRaw, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: campKind})
 		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: campRaw}); err != nil {
 			t.Fatalf("run_campaign %s: %v", campKind, err)

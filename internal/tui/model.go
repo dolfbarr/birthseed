@@ -355,6 +355,9 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 	if eng != nil {
 		eng.SetDisplayCurrency(m.DisplayCurrency)
 		eng.SetMeasurementUnits(m.MeasurementUnits)
+		if eng.State != nil && eng.State.StorytellerPreset == "" {
+			eng.State.StorytellerPreset = m.StorytellerPreset
+		}
 		for _, o := range eng.State.Opportunities {
 			m.SeenOppIDs[o.ID] = true
 		}
@@ -1224,6 +1227,10 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 		m.StatusMsg = pickLang(m.Lang == "ru", "Not enough cash for this choice.", "Недостаточно средств для этого варианта.")
 		return nil
 	}
+	if choiceID != "" && m.Engine.IsInterruptChoiceBlocked(intr.StoryletID, choiceID) {
+		m.StatusMsg = pickLang(m.Lang == "ru", "Unavailable for character condition.", "Недоступно для текущего состояния.")
+		return nil
+	}
 	raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: choiceID})
 	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}); err != nil {
 		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
@@ -1390,6 +1397,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	opts := sim.DefaultLaunchOptions()
 	opts.Mode = m.LaunchMode
 	opts.BirthRegion = sim.NormalizeBirthRegion(m.LaunchBirthRegion)
+	opts.StorytellerPreset = m.StorytellerPreset
 	if m.LaunchMode == modern.LaunchModeCustomBirth {
 		matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
 		if len(matches) == 0 {

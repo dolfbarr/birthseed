@@ -154,6 +154,7 @@ func TestWholeGraphSnapshotFixedPoint(t *testing.T) {
 	ws := kernel.NewWorldState(1337, kernel.DefaultMonthlyCalendar(), newTestResources(), fxPool, fxRev, roundID)
 	ws.Clock.Tick = 18
 	ws.ActiveActorID = 10
+	ws.StorytellerPreset = "calm"
 	for i := 0; i < 37; i++ {
 		_ = ws.RNG.Uint64()
 	}
@@ -200,6 +201,9 @@ func TestWholeGraphSnapshotFixedPoint(t *testing.T) {
 	}
 	if env.PackSimHash != "abc123" || env.Tick != 18 {
 		t.Fatalf("unexpected envelope metadata: %+v", env)
+	}
+	if wsDecoded.StorytellerPreset != "calm" {
+		t.Fatalf("expected StorytellerPreset calm after decode, got %q", wsDecoded.StorytellerPreset)
 	}
 
 	// Re-encode immediately after Decode + RebuildIndexes and assert byte-for-byte fixed point.

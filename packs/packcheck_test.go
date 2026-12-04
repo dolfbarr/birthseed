@@ -46,13 +46,19 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 		t.Fatalf("expected 54 sub-specializations across 18 faculties, got %d", totalSpecs)
 	}
 	for _, licID := range []string{
-		"allied_health_license", "architect_license", "clinical_psych_license",
+		"drivers_license", "allied_health_license", "architect_license", "clinical_psych_license",
 		"teaching_license", "vet_board_license", "atpl_pilot_license",
 	} {
 		it, ok := modern.Items[licID]
 		if !ok || !it.JurisdictionScoped {
 			t.Fatalf("expected jurisdiction-scoped license %q in modern-2026 items", licID)
 		}
+	}
+	if dl := modern.Items["drivers_license"]; dl.RequiredMinAge != 18 || dl.ExamBaseOdds != 0.82 {
+		t.Fatalf("expected drivers_license required_min_age=18 and exam_base_odds=0.82, got %+v", dl)
+	}
+	if car := modern.Items["commuter_car"]; len(car.RequiredCredTags) != 1 || car.RequiredCredTags[0] != "drivers_license" {
+		t.Fatalf("expected commuter_car required_cred_tags=[drivers_license], got %+v", car.RequiredCredTags)
 	}
 	if pilot := modern.Items["atpl_pilot_license"]; pilot.RequiredMinHealth != 65 {
 		t.Fatalf("expected atpl_pilot_license RequiredMinHealth=65, got %v", pilot.RequiredMinHealth)
@@ -210,6 +216,32 @@ func TestPackcheckCatchesSoftLockingStoryletAndBadCareer(t *testing.T) {
 	for _, want := range []string{"unknown sector", "invalid remote_tier", "soft-lock"} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("expected error mentioning %q, got:\n%s", want, msg)
+		}
+	}
+
+	// Verify storylet predicate, 3-choice parity, trait grant, and item cred_tag checks.
+	invalidStoryletFS := fstest.MapFS{
+		"p1/pack.yaml":    {Data: []byte("id: p1\nversion: 1\ndepends_on: []\n")},
+		"p1/sectors.yaml": {Data: []byte("sectors:\n  - id: tech\n    name_key: s.tech\n    base_price_usd: 1000\n    market_depth_usd: 10000\n")},
+		"p1/items.yaml":   {Data: []byte("items:\n  - id: car\n    name_key: s.tech\n    category: transport\n    base_price: 1000\n    liquidity: 0.5\n    required_cred_tags: [missing_tag]\n")},
+		"p1/storylets.yaml": {Data: []byte(
+			"storylets:\n  - id: two_choices\n    title_key: st.t\n    body_key: st.b\n    category: life\n    critical: true\n    require_marital_status: complicated\n    choices:\n      - id: c1\n        label_key: st.c1\n        cost_usd: 0\n        grant_trait: nonexistent_trait\n        trait_grant_chance: 1.5\n      - id: c2\n        label_key: st.c1\n        cost_usd: 0\n        trait_grant_chance: 0.2\n",
+		)},
+		"p1/locale/en.yaml": {Data: []byte("strings:\n  s.tech:\n    text: Tech\n  st.t:\n    text: T\n  st.b:\n    text: B\n  st.c1:\n    text: Opt\n")},
+		"p1/locale/ru.yaml": {Data: []byte("strings:\n  s.tech:\n    text: Тех\n  st.t:\n    text: З\n  st.b:\n    text: Т\n  st.c1:\n    text: Вариант\n")},
+	}
+	b2, err := packs.LoadFromFS(invalidStoryletFS, []string{"p1"})
+	if err != nil {
+		t.Fatalf("load invalidStoryletFS: %v", err)
+	}
+	err = packs.Check(b2)
+	if err == nil {
+		t.Fatal("expected packcheck error for invalid storylet and missing cred_tag")
+	}
+	msg2 := err.Error()
+	for _, want := range []string{"requires cred_tag", "require_marital_status", "exactly 3 choices", "out of [0,1]", "without grant_trait", "missing en locale key \"modern.trait.nonexistent_trait\""} {
+		if !strings.Contains(msg2, want) {
+			t.Fatalf("expected error mentioning %q, got:\n%s", want, msg2)
 		}
 	}
 }
