@@ -43,7 +43,8 @@ Never violate the unidirectional dependency graph:
 ## 4. Iteration Workflow, Coverage & Git Hygiene
 
 - Use repo-local role skills under `.agents/skills/` (`worldline-orchestrator`, `worldline-blind-tester`, `worldline-kernel-dev`, `worldline-economist-auditor`, `worldline-playthrough-qa`, `worldline-tui-screenshot`).
-- Operate in isolated feature branches / Git worktrees (`.worktrees/<branch>`) for multi-step work; keep commits small, atomic, and formatted with Conventional Commits (zero AI attribution trailers).
+- Operate in isolated feature branches / Git worktrees (`.worktrees/<branch>`) for all code and pack work; keep commits small, atomic, and formatted with Conventional Commits (zero AI attribution trailers).
+- **Direct `main` Persistence for Roadmap & Design Docs**: Whenever the user requests adding, updating, or reorganizing items in `docs/architecture/ROADMAP.md` (or archiving verified design/research specifications under `docs/`), commit and push those documentation updates directly on `main` immediately so zero decisions are lost; resolve any rare doc conflicts when merging active feature branches.
 - Every commit MUST pass `make check` including per-package statement coverage thresholds:
   - `internal/kernel`: `>= 90%`
   - `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`: `>= 85%`
@@ -55,6 +56,7 @@ Never violate the unidirectional dependency graph:
 ## 5. Strict Empirical & Verified-Data Grounding
 
 - **Mandatory Live Verification**: When reporting project status, subagent progress, test results, coverage, or current game behavior, ALWAYS inspect real local files, git history, transcripts, or live tool outputs first. Never extrapolate, guess, or invent progress, active processes, or unshipped features.
+- **Research-First Decision Protocol**: Before proposing mechanics, balance tweaks, or roadmap changes, check `docs/architecture/ROADMAP.md`, inspect relevant codebase files, consult or launch read-only domain research subagents when needed, and ground design choices in real verified data.
 - **Empirical Data for Simulation Design**: Every probability, demographic weight, salary curve, tuition ratio, tax bracket, mortality hazard, crime rate, visa refusal rate, or macroeconomic parameter MUST be grounded in verified primary open datasets (UN WPP, WHO, ILO, OECD, World Bank, IMF, Eurostat, BLS, UNODC, UNESCO ISCED) or explicitly marked as a gameplay-calibrated deviation in `docs/engineering/PROBABILITY_CALIBRATION.md` with rationale.
 - **Zero Fabrication**: Never invent file paths, CLI flags, APIs, statistics, citations, or URLs. If verified data is unavailable or inconclusive, state that explicitly (`"Insufficient verified data available."`) instead of guessing.
 - **Evidence Trail**: Cite exact local file paths (`file://` links with line numbers where relevant) for codebase claims and primary authoritative sources for external domain data.
