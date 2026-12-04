@@ -288,14 +288,15 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if !canMarry {
 			marryStyle = m.Theme.Locked
 		}
+		canHaveChild := parentingAge && hasSpouse
 		childStyle := m.Theme.Badge
-		if !parentingAge {
+		if !canHaveChild {
 			childStyle = m.Theme.Locked
 		}
 		btns = append(btns,
 			socialBtn{pickLang(ru, "[V: Send Gift]", "[V: Подарок]"), "v", giftStyle, canInteract},
 			socialBtn{pickLang(ru, "[M: Marry]", "[M: Брак]"), "m", marryStyle, canMarry},
-			socialBtn{pickLang(ru, "[H: Have Child]", "[H: Ребёнок]"), "h", childStyle, parentingAge},
+			socialBtn{pickLang(ru, "[H: Have Child]", "[H: Ребёнок]"), "h", childStyle, canHaveChild},
 		)
 	}
 	if isSandbox {

@@ -269,8 +269,15 @@ type CharacterView struct {
 	EnrolledDegree           string
 	EnrolledDegreeText       string
 	EnrolledMajorText        string
+	EnrolledSpecText         string
 	EnrolledMinorText        string
 	DegreeMonthsLeft         int
+	PublicationsCount        int
+	PatentsCount             int
+	UnlaunchedPatentID       string
+	MonthlyRoyaltyLocal      kernel.Amount
+	MonthlyRoyaltyText       string
+	HasScholarshipVoucher    bool
 	Degrees                  []string
 	DegreesText              []string
 	ResidenceCountryISO3     string
@@ -980,7 +987,10 @@ func chronicleTone(key string) string {
 		"modern.chron.new_friend", "modern.chron.interview_passed",
 		"modern.chron.offer_negotiated_win", "modern.chron.license_passed",
 		"modern.chron.license_recertified", "modern.chron.layoff_transfer_saved",
-		"modern.chron.layoff_transfer_extra":
+		"modern.chron.layoff_transfer_extra", "modern.chron.paper_published",
+		"modern.chron.patent_granted", "modern.chron.spinout_launched",
+		"modern.chron.scholarship_awarded", "modern.chron.scholarship_stipend",
+		"modern.chron.enrolled_university", "modern.chron.enrolled_university_basic":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
@@ -993,7 +1003,8 @@ func chronicleTone(key string) string {
 		"modern.chron.world_recession_hit", "modern.chron.exit_tax",
 		"modern.chron.interview_failed", "modern.chron.offer_rescinded",
 		"modern.chron.license_failed", "modern.chron.layoff_severance",
-		"modern.chron.layoff_lump_sum":
+		"modern.chron.layoff_lump_sum", "modern.chron.paper_rejected",
+		"modern.chron.patent_rejected":
 		return "bad"
 	default:
 		return ""
@@ -1794,12 +1805,29 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				if pc.EnrolledMajor != "" && e.Bundle != nil {
 					if fac, ok := e.Bundle.Faculties[pc.EnrolledMajor]; ok {
 						v.EnrolledMajorText = e.RenderTextRef(lang, kernel.NewTextRef(fac.ShortKey, nil))
+						if pc.EnrolledSpecialization != "" {
+							for _, sp := range fac.Specializations {
+								if sp.ID == pc.EnrolledSpecialization {
+									v.EnrolledSpecText = e.RenderTextRef(lang, kernel.NewTextRef(sp.NameKey, nil))
+									break
+								}
+							}
+						}
 					}
 				}
 				if pc.EnrolledMinorMajor != "" && e.Bundle != nil {
 					if mFac, ok := e.Bundle.Faculties[pc.EnrolledMinorMajor]; ok {
 						v.EnrolledMinorText = e.RenderTextRef(lang, kernel.NewTextRef(mFac.ShortKey, nil))
 					}
+				}
+			}
+			v.HasScholarshipVoucher = pc.ScholarshipVoucherPct > 0 && ws.Clock.Tick <= pc.ScholarshipVoucherExpires
+			v.PublicationsCount = pc.PublicationsCount
+			v.PatentsCount = len(pc.Patents)
+			for _, pat := range pc.Patents {
+				if !pat.SpinoutLaunched {
+					v.UnlaunchedPatentID = pat.ID
+					break
 				}
 			}
 			v.Degrees = slices.Clone(pc.Degrees)
@@ -1882,6 +1910,29 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.JournalHistory = slices.Clone(pc.JournalHistory)
 			if taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
 				v.TaxResidencyCountry = e.RenderTextRef(lang, taxEnt.NameRef)
+			}
+			var monthlyRoyalty kernel.Amount
+			localFX := ws.Ledger.FXRates[curCC.Currency]
+			if localFX <= 0 {
+				localFX = 1.0
+			}
+			for _, c := range ws.Contracts.ActiveInflows() {
+				if c.Payee != actor.ID || c.Kind != "ip_royalty" || c.Amount <= 0 {
+					continue
+				}
+				if curCC.Currency == "" || c.Resource == curCC.Currency {
+					monthlyRoyalty += c.Amount
+				} else {
+					cFX := ws.Ledger.FXRates[c.Resource]
+					if cFX <= 0 {
+						cFX = 1.0
+					}
+					monthlyRoyalty += kernel.Amount(math.Round(float64(c.Amount) / cFX * localFX))
+				}
+			}
+			v.MonthlyRoyaltyLocal = monthlyRoyalty
+			if monthlyRoyalty > 0 {
+				v.MonthlyRoyaltyText = FormatHumanMoney(monthlyRoyalty, v.CashSymbol)
 			}
 		}
 		if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); ok && car.EmployerID != 0 {

@@ -53,6 +53,30 @@ func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
+	if m.ShowEducationModal {
+		cat := m.Engine.QueryEducationCatalog(m.Lang)
+		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {
+			m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
+			selDeg := cat.Degrees[m.EduTierCursor]
+			eligFacs := m.eligibleFacultiesForTier(cat, selDeg.Tier)
+			if len(eligFacs) == 0 {
+				eligFacs = cat.Faculties
+			}
+			switch m.EduStep {
+			case 0:
+				m.EduTierCursor = clampInt(m.EduTierCursor+delta, 0, len(cat.Degrees)-1)
+				m.EduFacultyCursor = 0
+				m.EduSpecCursor = 0
+			case 1:
+				m.EduFacultyCursor = clampInt(m.EduFacultyCursor+delta, 0, len(eligFacs)-1)
+				m.EduSpecCursor = 0
+			default:
+				selFac := eligFacs[clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)]
+				m.EduSpecCursor = clampInt(m.EduSpecCursor+delta, 0, maxInt(len(selFac.Specializations)-1, 0))
+			}
+		}
+		return m, nil
+	}
 	if m.ShowLifeReview {
 		m.LifeReviewScroll = maxInt(m.LifeReviewScroll+delta*2, 0)
 		return m, nil

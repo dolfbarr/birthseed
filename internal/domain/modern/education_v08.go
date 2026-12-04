@@ -299,7 +299,7 @@ func HasMeisterParity(earned []EarnedDegree, actorTags []string, residenceISO3 s
 	}
 	for _, d := range earned {
 		if d.Tier == DegreeVocational && (d.CountryISO3 == "DEU" || residenceISO3 == "DEU") &&
-			(d.MajorID == "applied_trades" || d.MajorID == "elec_energy_eng") {
+			(d.MajorID == "applied_trades" || d.MajorID == "elec_energy_eng" || d.MajorID == "civil_mech_eng") {
 			return true
 		}
 	}
@@ -360,7 +360,7 @@ func SatisfiesDegree(earned []EarnedDegree, legacy []string, requiredTier, requi
 	}
 
 	if requiredTier == DegreeBachelors && hasMeister &&
-		(requiredMajor == "" || requiredMajor == "applied_trades" || requiredMajor == "elec_energy_eng") {
+		(requiredMajor == "" || requiredMajor == "applied_trades" || requiredMajor == "elec_energy_eng" || requiredMajor == "civil_mech_eng") {
 		return true
 	}
 	return false

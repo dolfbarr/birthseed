@@ -403,6 +403,9 @@ func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 	if pc.AgeYears < 18 || pc.AgeYears > 58 {
 		return ActionPlan{}, fmt.Errorf("%w: age %d outside parenting range [18, 58]", ErrInvalidCommand, pc.AgeYears)
 	}
+	if !hasLivingSpouse(state, actor.ID) {
+		return ActionPlan{}, fmt.Errorf("%w: requires a living spouse or partner", ErrInvalidCommand)
+	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	cost, _ := kernel.MulDiv(scaledWage, 18, 100)
 	if cost < 100 {

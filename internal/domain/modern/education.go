@@ -629,21 +629,22 @@ func eligibleRolesFor(edu float64, degrees []string, currentRung int, tier strin
 
 // JobSearchBoardInput encapsulates all read-only inputs for building the scored & stratified Job Search Board.
 type JobSearchBoardInput struct {
-	Careers        []CareerDef
-	Faculties      []FacultyDef
-	Edu            float64
-	Earned         []EarnedDegree
-	Legacy         []string
-	ActiveCredTags []string
-	Congenital     []string
-	WorkISO3       string
-	HasMeister     bool
-	History        []TrackExperience
-	ActiveCareer   CareerComponent
-	CurrentTick    kernel.Tick
-	TargetTrack    string
-	TargetBranch   string
-	RNG            *kernel.RNG
+	Careers           []CareerDef
+	Faculties         []FacultyDef
+	Edu               float64
+	Earned            []EarnedDegree
+	Legacy            []string
+	ActiveCredTags    []string
+	Congenital        []string
+	WorkISO3          string
+	HasMeister        bool
+	History           []TrackExperience
+	ActiveCareer      CareerComponent
+	CurrentTick       kernel.Tick
+	TargetTrack       string
+	TargetBranch      string
+	PublicationsCount int
+	RNG               *kernel.RNG
 }
 
 // BuildJobSearchBoardCatalog builds up to 6 pack-driven job openings strictly respecting ISCED 2011 degrees,
@@ -693,7 +694,7 @@ func BuildJobSearchBoardCatalog(in JobSearchBoardInput) []string {
 		}
 		base := ScoreCareerRelevance(
 			c, in.Faculties, in.Edu, in.Earned, in.Legacy,
-			in.ActiveCredTags, in.WorkISO3, in.HasMeister, effHist, in.ActiveCareer, in.CurrentTick,
+			in.ActiveCredTags, in.WorkISO3, in.HasMeister, effHist, in.ActiveCareer, in.CurrentTick, in.PublicationsCount,
 		)
 		jitter := 0.0
 		if in.RNG != nil {

@@ -140,14 +140,30 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 
 	var catHits []rowHit
 	buildCatalog := func(innerW, innerH int) []string {
+		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(items.Catalog)-1, 0))
+		catPos := ""
+		if len(items.Catalog) > 0 {
+			catPos = fmt.Sprintf(" %d/%d", m.ItemCatalogCursor+1, len(items.Catalog))
+		}
 		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(fmt.Sprintf("%s (%s: %s)",
-				pickLang(ru, "Shop Catalog", "Магазин"),
+			m.Theme.PanelTitle.Render(FitWidth(fmt.Sprintf("%s%s (%s: %s)",
+				pickLang(ru, "Shop Catalog", "Магазин"), catPos,
 				pickLang(ru, "Cash", "Деньги"),
 				sim.FormatHumanMoney(items.CashLocal, items.CashSymbol)), innerW)),
 		}
-		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(items.Catalog)-1, 0))
-		for i, c := range items.Catalog {
+		maxVisibleItems := maxInt((innerH-1)/2, 1)
+		startIdx := 0
+		if len(items.Catalog) > maxVisibleItems {
+			startIdx = m.ItemCatalogCursor - maxVisibleItems/2
+			if startIdx < 0 {
+				startIdx = 0
+			}
+			if startIdx+maxVisibleItems > len(items.Catalog) {
+				startIdx = len(items.Catalog) - maxVisibleItems
+			}
+		}
+		for i := startIdx; i < len(items.Catalog); i++ {
+			c := items.Catalog[i]
 			if len(lines) >= innerH {
 				break
 			}
@@ -171,7 +187,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			case c.ExamOdds > 0:
 				statusMark = fmt.Sprintf(pickLang(ru, " [Exam %.0f%%]", " [Экзамен %.0f%%]"), c.ExamOdds*100)
 			}
-			row := FitWidth(fmt.Sprintf("%s[%s] %s · %s%s", prefix, c.CategoryText, c.Name, c.PriceText, statusMark), innerW)
+			left := fmt.Sprintf("%s[%s] %s", prefix, c.CategoryText, c.Name)
+			right := c.PriceText + statusMark
+			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
 			catHits = append(catHits, rowHit{relY: len(lines), idx: i})
 			if (m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0) && i == m.ItemCatalogCursor {
 				if canBuy {

@@ -344,10 +344,24 @@ func (s *System) buildOpportunity(
 		}
 
 	default: // modern.OppCatLife
+		hasHumanities := false
+		for _, d := range pc.EarnedDegrees {
+			if d.MajorID == "humanities_languages" || d.MinorMajorID == "humanities_languages" {
+				hasHumanities = true
+				break
+			}
+		}
+		commCutoff := 0.42
+		cultCutoff := 0.78
+		if hasHumanities {
+			// Humanities & Languages (+12% cultural / expat international opportunity affinity).
+			commCutoff = 0.30
+			cultCutoff = 0.66
+		}
 		switch {
-		case roll < 0.42:
+		case roll < commCutoff:
 			return makeOpp(id, "community_project", modern.OppCatLife, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params)
-		case roll < 0.78 || (edu < 48 && rep < 25):
+		case roll < cultCutoff || (edu < 48 && rep < 25 && !hasHumanities):
 			cost := scaledFraction(city.MedianFormalWage, 0.25*scale, 100)
 			return makeOpp(id, "cultural_exchange", modern.OppCatLife, modern.OppTierStretch, cityID, cc.Currency, cost, ws.Clock.Tick, expiry, params)
 		default:

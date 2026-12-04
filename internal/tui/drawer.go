@@ -203,6 +203,15 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 					fmt.Sprintf("• %s: %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, note), innerW)))
 			}
 		}
+		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
+			ipVal := fmt.Sprintf("%d %s · %d %s",
+				ch.PublicationsCount, pickLang(ru, "papers", "публ."),
+				ch.PatentsCount, pickLang(ru, "patents", "пат."))
+			if ch.MonthlyRoyaltyText != "" {
+				ipVal += " · " + ch.MonthlyRoyaltyText + pickLang(ru, "/mo", "/мес.")
+			}
+			lines = append(lines, kv("Research & IP", "Наука и патенты", ipVal))
+		}
 		lines = append(lines,
 			kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk)),
 			kv("Offshore", "Офшор", sim.FormatHumanMoney(ch.OffshoreBalanceUSD, "$")),

@@ -214,82 +214,99 @@ type TrackExperience struct {
 	LastGradeKey    string      `json:"last_grade_key,omitempty"`   // latest GradeKey for compact badge rendering
 }
 
+// PatentRecord tracks one granted intellectual-property patent, its passive royalty stream, and spinout status.
+type PatentRecord struct {
+	ID                string            `json:"id"`
+	TitleKey          string            `json:"title_key"`
+	SectorID          string            `json:"sector_id"`
+	TechWaveID        string            `json:"tech_wave_id,omitempty"`
+	FiledTick         kernel.Tick       `json:"filed_tick"`
+	RoyaltyContractID kernel.ContractID `json:"royalty_contract_id,omitempty"`
+	SpinoutLaunched   bool              `json:"spinout_launched,omitempty"`
+}
+
 // PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
 type PersonComponent struct {
-	FullNameEN             string                 `json:"full_name_en,omitempty"`
-	FullNameRU             string                 `json:"full_name_ru,omitempty"`
-	NationalityEN          string                 `json:"nationality_en,omitempty"`
-	NationalityRU          string                 `json:"nationality_ru,omitempty"`
-	BirthCityID            kernel.EntityID        `json:"birth_city_id,omitempty"`
-	BirthTick              kernel.Tick            `json:"birth_tick"`
-	AgeYears               int                    `json:"age_years"`
-	CitizenshipCountryID   kernel.EntityID        `json:"citizenship_country_id"`
-	ResidenceCountryID     kernel.EntityID        `json:"residence_country_id"`
-	ResidenceCityID        kernel.EntityID        `json:"residence_city_id"`
-	ResidencyMonths        int                    `json:"residency_months"`
-	TaxResidencyCountryID  kernel.EntityID        `json:"tax_residency_country_id"`
-	LifestyleTier          string                 `json:"lifestyle_tier"` // "frugal", "modest", "comfortable", "luxury"
-	BandwidthCap           int                    `json:"bandwidth_cap"`  // default 100
-	BandwidthUsed          int                    `json:"bandwidth_used"`
-	StrainLevel            int                    `json:"strain_level"`
-	ChronicBurnout         bool                   `json:"chronic_burnout,omitempty"`
-	BankruptUntilTick      kernel.Tick            `json:"bankrupt_until_tick"`
-	MortgageLockUntilTick  kernel.Tick            `json:"mortgage_lock_until_tick"`
-	Mode                   string                 `json:"mode"` // "random_birth", "custom_birth"
-	StartingWealthTier     string                 `json:"starting_wealth_tier,omitempty"`
-	AuditCount             int                    `json:"audit_count,omitempty"`
-	Retired                bool                   `json:"retired,omitempty"`
-	AutoPilotGuardrails    bool                   `json:"auto_pilot_guardrails,omitempty"`
-	IsPeer                 bool                   `json:"is_peer,omitempty"`
-	LastMilestoneAge       int                    `json:"last_milestone_age,omitempty"`
-	BioAgeOffsetYears      float64                `json:"bio_age_offset_years,omitempty"`
-	ComplianceRisk         float64                `json:"compliance_risk,omitempty"` // 0..100
-	OffshoreBalanceUSD     kernel.Amount          `json:"offshore_balance_usd,omitempty"`
-	OffshoreJurisdiction   string                 `json:"offshore_jurisdiction,omitempty"` // "CHE", "SGP", "CYM"
-	LegalStatus            string                 `json:"legal_status,omitempty"`          // clean, under_audit, indicted, incarcerated
-	IncarceratedUntilTick  kernel.Tick            `json:"incarcerated_until_tick,omitempty"`
-	FineOwedUSD            kernel.Amount          `json:"fine_owed_usd,omitempty"`
-	LegalDefenseTier       int                    `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
-	DeathCauseKey          string                 `json:"death_cause_key,omitempty"`
-	Innate                 InnateAttributes       `json:"innate,omitempty"`
-	CongenitalTraits       []string               `json:"congenital_traits,omitempty"`
-	RevealedCongenital     []string               `json:"revealed_congenital,omitempty"`
-	Traits                 []string               `json:"traits,omitempty"`
-	EarnedTraits           []string               `json:"earned_traits,omitempty"`
-	SchoolStatus           string                 `json:"school_status,omitempty"` // not_yet, enrolled, not_enrolled, night_school, completed
-	PrimaryEnrolled        bool                   `json:"primary_enrolled,omitempty"`
-	PrimaryCompleted       bool                   `json:"primary_completed,omitempty"`
-	SecondaryEnrolled      bool                   `json:"secondary_enrolled,omitempty"`
-	SecondaryCompleted     bool                   `json:"secondary_completed,omitempty"`
-	SecondaryTrack         string                 `json:"secondary_track,omitempty"` // stem, economics, humanities, trades, athletics
-	EnrolledDegree         string                 `json:"enrolled_degree,omitempty"` // vocational, bachelors, masters, mba, professional, phd
-	EnrolledMajor          string                 `json:"enrolled_major,omitempty"`
-	EnrolledSpecialization string                 `json:"enrolled_specialization,omitempty"`
-	EnrolledMinorMajor     string                 `json:"enrolled_minor_major,omitempty"`
-	EnrolledCountryISO3    string                 `json:"enrolled_country_iso3,omitempty"`
-	DegreeMonthsLeft       int                    `json:"degree_months_left,omitempty"`
-	Degrees                []string               `json:"degrees,omitempty"`
-	EarnedDegrees          []EarnedDegree         `json:"earned_degrees,omitempty"`
-	PendingStudentLoans    []DeferredStudentLoan  `json:"pending_student_loans,omitempty"`
-	LicenseRetakeCooldown  map[string]kernel.Tick `json:"license_retake_cooldown,omitempty"`
-	ChildSchoolPlan        string                 `json:"child_school_plan,omitempty"` // public, tutored, private
-	JobBoardDefIDs         []string               `json:"job_board_def_ids,omitempty"` // active searched vacancies shown on Career tab
-	JobSearchActive        bool                   `json:"job_search_active,omitempty"`
-	NotSeekingJob          bool                   `json:"not_seeking_job,omitempty"`
-	JobSearchTargetTrack   string                 `json:"job_search_target_track,omitempty"`
-	JobSearchTargetBranch  string                 `json:"job_search_target_branch,omitempty"` // "", "ic", "management"
-	JobSearchRemotePref    string                 `json:"job_search_remote_pref,omitempty"`
-	JobSearchMonthsActive  int                    `json:"job_search_months_active,omitempty"`
-	JobSearchCooldownTick  kernel.Tick            `json:"job_search_cooldown_tick,omitempty"`
-	ActiveInterview        *InterviewState        `json:"active_interview,omitempty"`
-	SeveranceMonthsLeft    int                    `json:"severance_months_left,omitempty"`
-	SeveranceMonthlyAmt    kernel.Amount          `json:"severance_monthly_amt,omitempty"`
-	SeveranceCurrency      kernel.ResourceID      `json:"severance_currency,omitempty"`
-	SeverancePayerID       kernel.EntityID        `json:"severance_payer_id,omitempty"`
-	PendingLayoff          *LayoffContext         `json:"pending_layoff,omitempty"`
-	PendingPromotionFork   *PromotionForkContext  `json:"pending_promotion_fork,omitempty"`
-	CareerHistory          []TrackExperience      `json:"career_history,omitempty"`
-	JournalHistory         []JournalPoint         `json:"journal_history,omitempty"`
+	FullNameEN                string                 `json:"full_name_en,omitempty"`
+	FullNameRU                string                 `json:"full_name_ru,omitempty"`
+	NationalityEN             string                 `json:"nationality_en,omitempty"`
+	NationalityRU             string                 `json:"nationality_ru,omitempty"`
+	BirthCityID               kernel.EntityID        `json:"birth_city_id,omitempty"`
+	BirthTick                 kernel.Tick            `json:"birth_tick"`
+	AgeYears                  int                    `json:"age_years"`
+	CitizenshipCountryID      kernel.EntityID        `json:"citizenship_country_id"`
+	ResidenceCountryID        kernel.EntityID        `json:"residence_country_id"`
+	ResidenceCityID           kernel.EntityID        `json:"residence_city_id"`
+	ResidencyMonths           int                    `json:"residency_months"`
+	TaxResidencyCountryID     kernel.EntityID        `json:"tax_residency_country_id"`
+	LifestyleTier             string                 `json:"lifestyle_tier"` // "frugal", "modest", "comfortable", "luxury"
+	BandwidthCap              int                    `json:"bandwidth_cap"`  // default 100
+	BandwidthUsed             int                    `json:"bandwidth_used"`
+	StrainLevel               int                    `json:"strain_level"`
+	ChronicBurnout            bool                   `json:"chronic_burnout,omitempty"`
+	BankruptUntilTick         kernel.Tick            `json:"bankrupt_until_tick"`
+	MortgageLockUntilTick     kernel.Tick            `json:"mortgage_lock_until_tick"`
+	Mode                      string                 `json:"mode"` // "random_birth", "custom_birth"
+	StartingWealthTier        string                 `json:"starting_wealth_tier,omitempty"`
+	AuditCount                int                    `json:"audit_count,omitempty"`
+	Retired                   bool                   `json:"retired,omitempty"`
+	AutoPilotGuardrails       bool                   `json:"auto_pilot_guardrails,omitempty"`
+	IsPeer                    bool                   `json:"is_peer,omitempty"`
+	LastMilestoneAge          int                    `json:"last_milestone_age,omitempty"`
+	BioAgeOffsetYears         float64                `json:"bio_age_offset_years,omitempty"`
+	ComplianceRisk            float64                `json:"compliance_risk,omitempty"` // 0..100
+	OffshoreBalanceUSD        kernel.Amount          `json:"offshore_balance_usd,omitempty"`
+	OffshoreJurisdiction      string                 `json:"offshore_jurisdiction,omitempty"` // "CHE", "SGP", "CYM"
+	LegalStatus               string                 `json:"legal_status,omitempty"`          // clean, under_audit, indicted, incarcerated
+	IncarceratedUntilTick     kernel.Tick            `json:"incarcerated_until_tick,omitempty"`
+	FineOwedUSD               kernel.Amount          `json:"fine_owed_usd,omitempty"`
+	LegalDefenseTier          int                    `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
+	DeathCauseKey             string                 `json:"death_cause_key,omitempty"`
+	Innate                    InnateAttributes       `json:"innate,omitempty"`
+	CongenitalTraits          []string               `json:"congenital_traits,omitempty"`
+	RevealedCongenital        []string               `json:"revealed_congenital,omitempty"`
+	Traits                    []string               `json:"traits,omitempty"`
+	EarnedTraits              []string               `json:"earned_traits,omitempty"`
+	SchoolStatus              string                 `json:"school_status,omitempty"` // not_yet, enrolled, not_enrolled, night_school, completed
+	PrimaryEnrolled           bool                   `json:"primary_enrolled,omitempty"`
+	PrimaryCompleted          bool                   `json:"primary_completed,omitempty"`
+	SecondaryEnrolled         bool                   `json:"secondary_enrolled,omitempty"`
+	SecondaryCompleted        bool                   `json:"secondary_completed,omitempty"`
+	SecondaryTrack            string                 `json:"secondary_track,omitempty"` // stem, economics, humanities, trades, athletics
+	EnrolledDegree            string                 `json:"enrolled_degree,omitempty"` // vocational, bachelors, masters, mba, professional, phd
+	EnrolledMajor             string                 `json:"enrolled_major,omitempty"`
+	EnrolledSpecialization    string                 `json:"enrolled_specialization,omitempty"`
+	EnrolledMinorMajor        string                 `json:"enrolled_minor_major,omitempty"`
+	EnrolledCountryISO3       string                 `json:"enrolled_country_iso3,omitempty"`
+	DegreeMonthsLeft          int                    `json:"degree_months_left,omitempty"`
+	Degrees                   []string               `json:"degrees,omitempty"`
+	EarnedDegrees             []EarnedDegree         `json:"earned_degrees,omitempty"`
+	PendingStudentLoans       []DeferredStudentLoan  `json:"pending_student_loans,omitempty"`
+	LicenseRetakeCooldown     map[string]kernel.Tick `json:"license_retake_cooldown,omitempty"`
+	ChildSchoolPlan           string                 `json:"child_school_plan,omitempty"` // public, tutored, private
+	JobBoardDefIDs            []string               `json:"job_board_def_ids,omitempty"` // active searched vacancies shown on Career tab
+	JobSearchActive           bool                   `json:"job_search_active,omitempty"`
+	NotSeekingJob             bool                   `json:"not_seeking_job,omitempty"`
+	JobSearchTargetTrack      string                 `json:"job_search_target_track,omitempty"`
+	JobSearchTargetBranch     string                 `json:"job_search_target_branch,omitempty"` // "", "ic", "management"
+	JobSearchRemotePref       string                 `json:"job_search_remote_pref,omitempty"`
+	JobSearchMonthsActive     int                    `json:"job_search_months_active,omitempty"`
+	JobSearchCooldownTick     kernel.Tick            `json:"job_search_cooldown_tick,omitempty"`
+	ActiveInterview           *InterviewState        `json:"active_interview,omitempty"`
+	SeveranceMonthsLeft       int                    `json:"severance_months_left,omitempty"`
+	SeveranceMonthlyAmt       kernel.Amount          `json:"severance_monthly_amt,omitempty"`
+	SeveranceCurrency         kernel.ResourceID      `json:"severance_currency,omitempty"`
+	SeverancePayerID          kernel.EntityID        `json:"severance_payer_id,omitempty"`
+	PendingLayoff             *LayoffContext         `json:"pending_layoff,omitempty"`
+	PendingPromotionFork      *PromotionForkContext  `json:"pending_promotion_fork,omitempty"`
+	CareerHistory             []TrackExperience      `json:"career_history,omitempty"`
+	JournalHistory            []JournalPoint         `json:"journal_history,omitempty"`
+	PublicationsCount         int                    `json:"publications_count,omitempty"`
+	Patents                   []PatentRecord         `json:"patents,omitempty"`
+	LastPublishTick           kernel.Tick            `json:"last_publish_tick,omitempty"`
+	LastPatentTick            kernel.Tick            `json:"last_patent_tick,omitempty"`
+	ScholarshipVoucherPct     float64                `json:"scholarship_voucher_pct,omitempty"`
+	ScholarshipVoucherExpires kernel.Tick            `json:"scholarship_voucher_expires,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

@@ -675,6 +675,12 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Active Job Search", "Активный поиск работы")
 	case sim.CmdResignJob:
 		return pickLang(ru, "Resign from Current Job", "Уволиться с текущей работы")
+	case sim.CmdPublishPaper:
+		return pickLang(ru, "Publish Academic Paper", "Публикация научной статьи")
+	case sim.CmdFilePatent:
+		return pickLang(ru, "File IP Patent", "Подача патентной заявки")
+	case sim.CmdSpinoutDeepTech:
+		return pickLang(ru, "Deep-Tech Patent Spinout", "Наукоёмкий спин-аут по патенту")
 	default:
 		return cmdType
 	}

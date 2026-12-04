@@ -30,15 +30,23 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return err
 	}
 
-	// 2. Scheduled Inflows FIRST (payroll, dividends, transfers) in ascending ContractID order.
+	// 2. Scheduled Inflows FIRST (payroll, dividends, IP royalties, transfers) in ascending ContractID order.
 	for _, c := range ws.Contracts.ActiveInflows() {
 		if c.Amount <= 0 {
+			continue
+		}
+		if payeeEnt := ws.Entities.Get(c.Payee); payeeEnt != nil && !payeeEnt.Alive {
+			c.Active = false
 			continue
 		}
 		// Sovereign/firm scheduled inflows settle if payer has balance (firms use overdraft=false; pools allow overdraft).
 		payerEnt := ws.Entities.Get(c.Payer)
 		allowOD := payerEnt != nil && (payerEnt.Kind == kernel.KindPool || payerEnt.Kind == kernel.KindTreasury || payerEnt.Kind == kernel.KindBank)
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, c.Payer, c.Payee, c.Resource, c.Amount, "contract:"+c.Kind, allowOD); err != nil {
+		reason := "contract:" + c.Kind
+		if c.Kind == "ip_royalty" {
+			reason = "ip:royalty"
+		}
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, c.Payer, c.Payee, c.Resource, c.Amount, reason, allowOD); err != nil {
 			// Inflow shortfall is non-fatal (e.g., distressed firm); record missed streak cleanly.
 			c.MissedStreak++
 		} else {

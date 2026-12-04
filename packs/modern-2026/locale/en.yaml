@@ -1666,3 +1666,238 @@ strings:
     text: "Not Seeking Employment"
   modern.chron.job_search_opt_out:
     text: "Marked as not seeking salaried employment (unsolicited job offers muted)."
+  # --- v0.9.0 Expanded 18 Faculties, 54 Specializations, 6 Safety-Critical Licenses, Ladders & IP Research ---
+  modern.faculty.civil_mech_eng:
+    text: "Civil & Mechanical Engineering"
+  modern.faculty.civil_mech_eng.short:
+    text: "Civil & Mech"
+  modern.faculty.pharmacy_nursing:
+    text: "Pharmacy, Dentistry & Nursing"
+  modern.faculty.pharmacy_nursing.short:
+    text: "Pharmacy & RN"
+  modern.faculty.business_management:
+    text: "Business, Management & Supply Chain"
+  modern.faculty.business_management.short:
+    text: "Business & Mgmt"
+  modern.faculty.psychology_social:
+    text: "Psychology & Social Sciences"
+  modern.faculty.psychology_social.short:
+    text: "Psychology"
+  modern.faculty.education_pedagogy:
+    text: "Education & Pedagogy"
+  modern.faculty.education_pedagogy.short:
+    text: "Education"
+  modern.faculty.architecture_design:
+    text: "Architecture, Urbanism & Design"
+  modern.faculty.architecture_design.short:
+    text: "Architecture"
+  modern.faculty.agri_biotech_vet:
+    text: "Agriculture, Biotech & Veterinary"
+  modern.faculty.agri_biotech_vet.short:
+    text: "Agri & Vet"
+  modern.faculty.public_policy_diplomacy:
+    text: "Public Policy, Diplomacy & Security"
+  modern.faculty.public_policy_diplomacy.short:
+    text: "Public Policy"
+  modern.faculty.aviation_maritime:
+    text: "Aviation, Maritime & Transport"
+  modern.faculty.aviation_maritime.short:
+    text: "Aviation & Sea"
+  modern.faculty.humanities_languages:
+    text: "Humanities, History & Languages"
+  modern.faculty.humanities_languages.short:
+    text: "Humanities"
+  # 30 Expanded Sub-Specializations
+  modern.spec.structural_civil:
+    text: "Civil & Structural Engineering"
+  modern.spec.mech_auto:
+    text: "Mechanical & Automotive Systems"
+  modern.spec.mining_infra:
+    text: "Mining & Heavy Infrastructure"
+  modern.spec.clinical_nursing:
+    text: "Clinical Nursing Practice"
+  modern.spec.pharmacology:
+    text: "Pharmacy & Pharmaceutical R&D"
+  modern.spec.dentistry:
+    text: "Dental Medicine & Oral Surgery"
+  modern.spec.strategy_ops:
+    text: "Corporate Strategy & Operations"
+  modern.spec.marketing_growth:
+    text: "Marketing & Growth Analytics"
+  modern.spec.supply_chain:
+    text: "Global Supply Chain & Logistics"
+  modern.spec.clinical_psych:
+    text: "Clinical Psychology & Therapy"
+  modern.spec.org_hr_psych:
+    text: "Organizational & People Psychology"
+  modern.spec.sociology_data:
+    text: "Sociology & Social Research"
+  modern.spec.stem_teaching:
+    text: "Secondary STEM Teaching"
+  modern.spec.higher_ed_admin:
+    text: "Higher Education Administration"
+  modern.spec.edtech_design:
+    text: "EdTech & Curriculum Design"
+  modern.spec.architecture:
+    text: "Building Architecture"
+  modern.spec.urban_planning:
+    text: "Urban Planning & Transit"
+  modern.spec.industrial_ux:
+    text: "Industrial & Product UX Design"
+  modern.spec.agritech_genetics:
+    text: "AgriTech & Crop Genetics"
+  modern.spec.veterinary:
+    text: "Veterinary Medicine"
+  modern.spec.climate_env:
+    text: "Climate & Environmental Engineering"
+  modern.spec.diplomacy_ir:
+    text: "Diplomacy & International Relations"
+  modern.spec.public_policy:
+    text: "Public Policy & Governance"
+  modern.spec.defense_security:
+    text: "Security & Strategic Studies"
+  modern.spec.commercial_pilot:
+    text: "Commercial Aviation & Flight Ops"
+  modern.spec.marine_nav:
+    text: "Maritime Navigation & Marine Eng."
+  modern.spec.atc_rail_ops:
+    text: "Air Traffic & Rail Operations"
+  modern.spec.linguistics_trans:
+    text: "Applied Linguistics & Translation"
+  modern.spec.philosophy_ethics:
+    text: "Philosophy & AI Ethics"
+  modern.spec.history_culture:
+    text: "History & Cultural Studies"
+  # 6 Expanded Safety-Critical Licenses
+  modern.item.allied_health_license:
+    text: "Pharmacy / Dental / RN Board License"
+  modern.item.architect_license:
+    text: "Registered Architect License (ARB / NCARB)"
+  modern.item.clinical_psych_license:
+    text: "Clinical Psychologist License"
+  modern.item.teaching_license:
+    text: "State Teaching Certification"
+  modern.item.vet_board_license:
+    text: "Veterinary Board License (NAVLE)"
+  modern.item.atpl_pilot_license:
+    text: "Commercial Pilot ATPL / Maritime License"
+  # Expanded Career Tracks & 23 New Career Titles
+  modern.career_track.education:
+    text: "Education"
+  modern.career_track.transport:
+    text: "Transport"
+  modern.career_track.policy:
+    text: "Policy"
+  modern.career.licensed_pharmacist:
+    text: "Licensed Clinical Pharmacist"
+  modern.career.dental_surgeon:
+    text: "Dental Surgeon"
+  modern.career.clinical_psychologist:
+    text: "Licensed Clinical Psychologist"
+  modern.career.veterinarian:
+    text: "Veterinary Surgeon"
+  modern.career.chief_veterinary_officer:
+    text: "Chief Veterinary Officer"
+  modern.career.structural_engineer:
+    text: "Chartered Structural Engineer"
+  modern.career.project_architect:
+    text: "Project Architect"
+  modern.career.licensed_architect:
+    text: "Licensed Registered Architect"
+  modern.career.principal_building_architect:
+    text: "Principal Building Architect"
+  modern.career.urban_planning_director:
+    text: "Urban Planning Director"
+  modern.career.junior_educator:
+    text: "Junior Educator"
+  modern.career.school_teacher:
+    text: "Licensed School Teacher"
+  modern.career.senior_educator:
+    text: "Senior Educator & Curriculum Lead"
+  modern.career.school_principal:
+    text: "School Principal"
+  modern.career.university_dean:
+    text: "University Dean"
+  modern.career.flight_cadet_officer:
+    text: "Flight Cadet / Second Officer"
+  modern.career.commercial_first_officer:
+    text: "Commercial First Officer"
+  modern.career.airline_captain:
+    text: "Airline Captain"
+  modern.career.fleet_operations_director:
+    text: "Fleet Operations Director"
+  modern.career.policy_analyst:
+    text: "Public Policy Analyst"
+  modern.career.foreign_service_officer:
+    text: "Foreign Service Officer"
+  modern.career.senior_diplomat:
+    text: "Senior Diplomat"
+  modern.career.ambassador_policy_director:
+    text: "Ambassador / Policy Director"
+  # Academic Publishing, Patents, IP Royalties & Faculty Synergies
+  modern.odds.publications:
+    text: "Peer-reviewed publications"
+  modern.odds.intellect:
+    text: "Intellect aptitude"
+  modern.odds.willpower:
+    text: "Willpower & focus"
+  modern.odds.phd_bonus:
+    text: "PhD research training"
+  modern.odds.tech_wave_boom:
+    text: "Booming Tech Wave synergy"
+  modern.odds.tech_wave_emerging:
+    text: "Emerging Tech Wave synergy"
+  modern.odds.tech_wave_mature:
+    text: "Mature Tech Wave alignment"
+  modern.odds.deep_tech_patent:
+    text: "Patented deep-tech IP"
+  modern.odds.business_faculty:
+    text: "Business & Management degree"
+  modern.odds.policy_faculty:
+    text: "Public Policy & Diplomacy degree"
+  modern.odds.humanities_faculty:
+    text: "Humanities & Languages affinity"
+  modern.delta.publication:
+    text: "Academic Paper"
+  modern.delta.patent:
+    text: "IP Patent"
+  modern.delta.ip_royalty:
+    text: "IP Royalties"
+  modern.delta.spinout:
+    text: "Deep-Tech Spinout"
+  modern.patent.sector.tech:
+    text: "Deep-Tech Systems Patent"
+  modern.patent.sector.energy:
+    text: "Clean Energy & Grid Patent"
+  modern.patent.sector.finance:
+    text: "Quantitative Systems Patent"
+  modern.patent.sector.real_estate:
+    text: "Structural Materials Patent"
+  modern.patent.sector.consumer:
+    text: "Applied Product Design Patent"
+  modern.patent.sector.defense:
+    text: "Aerospace & Defense Patent"
+  modern.patent.sector.healthcare:
+    text: "Biomedical & Clinical Patent"
+  modern.patent.sector.legal:
+    text: "Regulatory & Compliance Patent"
+  modern.chron.paper_published:
+    text: "Published a peer-reviewed research paper ({{.Count}} total; +5 Reputation, +3 Education)!"
+  modern.chron.paper_rejected:
+    text: "Manuscript did not pass peer review (+1 Education; next submission in 12 months)."
+  modern.chron.patent_granted:
+    text: "Granted {{.Patent}}! Passive IP royalties of {{.Royalty}}/mo active for {{.Years}} years."
+  modern.chron.patent_rejected:
+    text: "Patent application was rejected by the IP office (+1 Education)."
+  modern.chron.spinout_launched:
+    text: "Launched deep-tech spinout from {{.Patent}} in {{.City}} (1.35x productivity)!"
+  modern.odds.scholarship:
+    text: "University scholarship grant"
+  modern.chron.scholarship_awarded:
+    text: "Won a full-tuition university scholarship grant (valid 24m)! Press [U] to choose your Degree, Faculty, and Specialization."
+  modern.chron.scholarship_stipend:
+    text: "Received a university scholarship stipend of {{.Amount}} (+6 Education, +3 Reputation)."
+  modern.chron.enrolled_university:
+    text: "Admitted to {{.Degree}} ({{.Faculty}} · {{.Spec}}) in {{.City}} for {{.Duration}}!"
+  modern.chron.enrolled_university_basic:
+    text: "Admitted to {{.Degree}} ({{.Faculty}}) in {{.City}} for {{.Duration}}!"

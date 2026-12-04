@@ -1160,20 +1160,21 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		activeTags, tCC.ISO3, hasMeister, state.Clock.Tick,
 	)
 	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
-		Edu:              edu,
-		Rep:              rep,
-		Unemp:            unemp,
-		Career:           cdef,
-		RemoteTier:       remoteTier,
-		ChronicBurnout:   pc.ChronicBurnout,
-		Innate:           pc.Innate,
-		CongenitalTraits: pc.CongenitalTraits,
-		EarnedTraits:     pc.EarnedTraits,
-		MajorMatch:       mm,
-		ExpMatch:         expMatch,
-		CredBonus:        h.eng.careerCredentialBonus(cdef, activeTags),
-		PrepBonus:        0,
-		PitchDelta:       0,
+		Edu:               edu,
+		Rep:               rep,
+		Unemp:             unemp,
+		Career:            cdef,
+		RemoteTier:        remoteTier,
+		ChronicBurnout:    pc.ChronicBurnout,
+		Innate:            pc.Innate,
+		CongenitalTraits:  pc.CongenitalTraits,
+		EarnedTraits:      pc.EarnedTraits,
+		MajorMatch:        mm,
+		ExpMatch:          expMatch,
+		CredBonus:         h.eng.careerCredentialBonus(cdef, activeTags),
+		PublicationsCount: pc.PublicationsCount,
+		PrepBonus:         0,
+		PitchDelta:        0,
 	})
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -1679,19 +1680,25 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		if p.ChoiceID == "light" {
 			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+4, 0, 100)
 		} else {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+8, 0, 100)
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+6, 0, 100)
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
-			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && pc.AgeYears >= 17 && pc.EnrolledDegree == "" {
-				nextTier := modern.DegreeBachelors
-				if modern.HasDegree(pc.Degrees, modern.DegreeBachelors) && !modern.HasDegree(pc.Degrees, modern.DegreePhD) {
-					nextTier = modern.DegreePhD
-				}
-				if !modern.HasDegree(pc.Degrees, nextTier) {
-					if spec, okSpec := modern.DegreeSpecFor(nextTier); okSpec {
-						pc.EnrolledDegree = spec.Tier
-						pc.DegreeMonthsLeft = spec.DurationMonths
-						_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC {
+				if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
+					var stipend kernel.Amount
+					if p.HHPoolID != 0 && p.MedianWage > 0 {
+						if amt, err := kernel.MulDiv(p.MedianWage, 40, 100); err == nil && amt > 0 {
+							stipend = amt
+							_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:scholarship_stipend", true)
+						}
 					}
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.scholarship_stipend", map[string]kernel.ParamValue{
+						"Amount": kernel.StrParam(FormatHumanMoney(stipend, h.eng.currencySymbol(p.Opp.Resource))),
+					}), nil)
+				} else {
+					pc.ScholarshipVoucherPct = 1.0
+					pc.ScholarshipVoucherExpires = ws.Clock.Tick + 24
+					_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.scholarship_awarded", nil), nil)
 				}
 			}
 		}
@@ -1814,25 +1821,33 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5, -100, 100)
 		}
 	case "expat_posting":
+		humMult := 1.0
+		if pcAct, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && hasEarnedFaculty(pcAct.EarnedDegrees, "humanities_languages") {
+			humMult = 1.12
+		}
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5, -100, 100)
-			if fee, _ := kernel.MulDiv(p.MedianWage, 40, 100); fee > 0 && p.HHPoolID != 0 {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5*humMult, -100, 100)
+			if fee, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(40*humMult)), 100); fee > 0 && p.HHPoolID != 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, fee, "opp:expat_remote", true)
 			}
 		} else {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+10, -100, 100)
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5, 0, 100)
-			if stipend, _ := kernel.MulDiv(p.MedianWage, 120, 100); stipend > 0 && p.HHPoolID != 0 {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+10*humMult, -100, 100)
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5*humMult, 0, 100)
+			if stipend, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(120*humMult)), 100); stipend > 0 && p.HHPoolID != 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:expat_stipend", true)
 			}
 		}
 	case "cultural_exchange":
+		humMult := 1.0
+		if pcAct, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && hasEarnedFaculty(pcAct.EarnedDegrees, "humanities_languages") {
+			humMult = 1.12
+		}
 		if p.ChoiceID == "light" {
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3*humMult, -100, 100)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
 		} else {
-			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5, 0, 100)
-			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6, -100, 100)
+			actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+5*humMult, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+6*humMult, -100, 100)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6, 0, 100)
 		}
 	case "community_project":

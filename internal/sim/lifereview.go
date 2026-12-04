@@ -236,6 +236,16 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 				fmt.Fprintf(&b, "  - %s — %s (%s)%s\n", r.TrackText, r.PeakRoleName, r.DurationText, staleNote)
 			}
 		}
+		if len(ch.DegreesText) > 0 {
+			fmt.Fprintf(&b, "- **Дипломы:** %s\n", strings.Join(ch.DegreesText, ", "))
+		}
+		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
+			ipLine := fmt.Sprintf("- **Наука и патенты:** %d публ. · %d пат.", ch.PublicationsCount, ch.PatentsCount)
+			if ch.MonthlyRoyaltyText != "" {
+				ipLine += fmt.Sprintf(" · %s/мес. роялти", ch.MonthlyRoyaltyText)
+			}
+			b.WriteString(ipLine + "\n")
+		}
 		fmt.Fprintf(&b, "- **Уровень жизни:** %s\n\n", ch.LifestyleText)
 	} else {
 		b.WriteString("## Career & Lifestyle\n\n")
@@ -256,6 +266,16 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 				}
 				fmt.Fprintf(&b, "  - %s — %s (%s)%s\n", r.TrackText, r.PeakRoleName, r.DurationText, staleNote)
 			}
+		}
+		if len(ch.DegreesText) > 0 {
+			fmt.Fprintf(&b, "- **Degrees:** %s\n", strings.Join(ch.DegreesText, ", "))
+		}
+		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
+			ipLine := fmt.Sprintf("- **Research & IP:** %d publications · %d patents", ch.PublicationsCount, ch.PatentsCount)
+			if ch.MonthlyRoyaltyText != "" {
+				ipLine += fmt.Sprintf(" · %s/mo IP royalties", ch.MonthlyRoyaltyText)
+			}
+			b.WriteString(ipLine + "\n")
 		}
 		fmt.Fprintf(&b, "- **Lifestyle Tier:** %s\n\n", ch.LifestyleText)
 	}

@@ -221,3 +221,282 @@ faculties:
         name_key: "modern.spec.it_field_ops"
         bonus_tag: "it_field_ops"
         odds_bonus: 0.05
+
+  - id: "civil_mech_eng"
+    isced_f_code: "071"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.civil_mech_eng"
+    short_key: "modern.faculty.civil_mech_eng.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.05
+    tuition_mult: 1.15
+    min_edu_delta: 5
+    selectivity_delta: -0.05
+    secondary_tracks:
+      stem: 0.08
+      trades: 0.06
+    favored_tracks: ["real_estate", "energy", "defense"]
+    specializations:
+      - id: "structural_civil"
+        name_key: "modern.spec.structural_civil"
+        bonus_tag: "structural_civil"
+        odds_bonus: 0.05
+      - id: "mech_auto"
+        name_key: "modern.spec.mech_auto"
+        bonus_tag: "mech_auto"
+        odds_bonus: 0.05
+      - id: "mining_infra"
+        name_key: "modern.spec.mining_infra"
+        bonus_tag: "mining_infra"
+        odds_bonus: 0.05
+
+  - id: "pharmacy_nursing"
+    isced_f_code: "091"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.pharmacy_nursing"
+    short_key: "modern.faculty.pharmacy_nursing.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.10
+    tuition_mult: 1.50
+    min_edu_delta: 8
+    selectivity_delta: -0.07
+    secondary_tracks:
+      stem: 0.08
+    favored_tracks: ["medicine", "science"]
+    specializations:
+      - id: "clinical_nursing"
+        name_key: "modern.spec.clinical_nursing"
+        bonus_tag: "clinical_nursing"
+        odds_bonus: 0.05
+      - id: "pharmacology"
+        name_key: "modern.spec.pharmacology"
+        bonus_tag: "pharmacology"
+        odds_bonus: 0.05
+      - id: "dentistry"
+        name_key: "modern.spec.dentistry"
+        bonus_tag: "dentistry"
+        odds_bonus: 0.05
+
+  - id: "business_management"
+    isced_f_code: "041"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.business_management"
+    short_key: "modern.faculty.business_management.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "mba", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 1.15
+    min_edu_delta: 0
+    selectivity_delta: -0.03
+    secondary_tracks:
+      economics: 0.08
+      humanities: 0.04
+    favored_tracks: ["consumer", "finance", "real_estate", "tech"]
+    specializations:
+      - id: "strategy_ops"
+        name_key: "modern.spec.strategy_ops"
+        bonus_tag: "strategy_ops"
+        odds_bonus: 0.05
+      - id: "marketing_growth"
+        name_key: "modern.spec.marketing_growth"
+        bonus_tag: "marketing_growth"
+        odds_bonus: 0.05
+      - id: "supply_chain"
+        name_key: "modern.spec.supply_chain"
+        bonus_tag: "supply_chain"
+        odds_bonus: 0.05
+
+  - id: "psychology_social"
+    isced_f_code: "031"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.psychology_social"
+    short_key: "modern.faculty.psychology_social.short"
+    allowed_tiers: ["bachelors", "masters", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 0.95
+    min_edu_delta: 2
+    selectivity_delta: -0.02
+    secondary_tracks:
+      humanities: 0.08
+      stem: 0.03
+    favored_tracks: ["medicine", "consumer", "science"]
+    specializations:
+      - id: "clinical_psych"
+        name_key: "modern.spec.clinical_psych"
+        bonus_tag: "clinical_psych"
+        odds_bonus: 0.05
+      - id: "org_hr_psych"
+        name_key: "modern.spec.org_hr_psych"
+        bonus_tag: "org_hr_psych"
+        odds_bonus: 0.05
+      - id: "sociology_data"
+        name_key: "modern.spec.sociology_data"
+        bonus_tag: "sociology_data"
+        odds_bonus: 0.05
+
+  - id: "education_pedagogy"
+    isced_f_code: "011"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.education_pedagogy"
+    short_key: "modern.faculty.education_pedagogy.short"
+    allowed_tiers: ["bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 0.80
+    min_edu_delta: 0
+    selectivity_delta: 0.01
+    secondary_tracks:
+      humanities: 0.06
+      stem: 0.04
+    favored_tracks: ["education", "science"]
+    specializations:
+      - id: "stem_teaching"
+        name_key: "modern.spec.stem_teaching"
+        bonus_tag: "stem_teaching"
+        odds_bonus: 0.05
+      - id: "higher_ed_admin"
+        name_key: "modern.spec.higher_ed_admin"
+        bonus_tag: "higher_ed_admin"
+        odds_bonus: 0.05
+      - id: "edtech_design"
+        name_key: "modern.spec.edtech_design"
+        bonus_tag: "edtech_design"
+        odds_bonus: 0.05
+
+  - id: "architecture_design"
+    isced_f_code: "073"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.architecture_design"
+    short_key: "modern.faculty.architecture_design.short"
+    allowed_tiers: ["bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.10
+    tuition_mult: 1.20
+    min_edu_delta: 4
+    selectivity_delta: -0.04
+    secondary_tracks:
+      stem: 0.05
+      humanities: 0.05
+    favored_tracks: ["real_estate", "tech", "consumer"]
+    specializations:
+      - id: "architecture"
+        name_key: "modern.spec.architecture"
+        bonus_tag: "architecture"
+        odds_bonus: 0.05
+      - id: "urban_planning"
+        name_key: "modern.spec.urban_planning"
+        bonus_tag: "urban_planning"
+        odds_bonus: 0.05
+      - id: "industrial_ux"
+        name_key: "modern.spec.industrial_ux"
+        bonus_tag: "industrial_ux"
+        odds_bonus: 0.05
+
+  - id: "agri_biotech_vet"
+    isced_f_code: "081"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.agri_biotech_vet"
+    short_key: "modern.faculty.agri_biotech_vet.short"
+    allowed_tiers: ["vocational", "bachelors", "masters", "professional", "phd"]
+    duration_mult: 1.05
+    tuition_mult: 1.15
+    min_edu_delta: 4
+    selectivity_delta: -0.04
+    secondary_tracks:
+      stem: 0.06
+      trades: 0.05
+    favored_tracks: ["medicine", "science", "energy", "consumer"]
+    specializations:
+      - id: "agritech_genetics"
+        name_key: "modern.spec.agritech_genetics"
+        bonus_tag: "agritech_genetics"
+        odds_bonus: 0.05
+      - id: "veterinary"
+        name_key: "modern.spec.veterinary"
+        bonus_tag: "veterinary"
+        odds_bonus: 0.05
+      - id: "climate_env"
+        name_key: "modern.spec.climate_env"
+        bonus_tag: "climate_env"
+        odds_bonus: 0.05
+
+  - id: "public_policy_diplomacy"
+    isced_f_code: "103"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.public_policy_diplomacy"
+    short_key: "modern.faculty.public_policy_diplomacy.short"
+    allowed_tiers: ["bachelors", "masters", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 1.10
+    min_edu_delta: 4
+    selectivity_delta: -0.04
+    secondary_tracks:
+      humanities: 0.08
+      economics: 0.05
+    favored_tracks: ["policy", "law", "defense"]
+    specializations:
+      - id: "diplomacy_ir"
+        name_key: "modern.spec.diplomacy_ir"
+        bonus_tag: "diplomacy_ir"
+        odds_bonus: 0.05
+      - id: "public_policy"
+        name_key: "modern.spec.public_policy"
+        bonus_tag: "public_policy"
+        odds_bonus: 0.05
+      - id: "defense_security"
+        name_key: "modern.spec.defense_security"
+        bonus_tag: "defense_security"
+        odds_bonus: 0.05
+
+  - id: "aviation_maritime"
+    isced_f_code: "104"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.aviation_maritime"
+    short_key: "modern.faculty.aviation_maritime.short"
+    allowed_tiers: ["vocational", "bachelors", "professional"]
+    duration_mult: 1.00
+    tuition_mult: 1.70
+    min_edu_delta: 4
+    selectivity_delta: -0.05
+    secondary_tracks:
+      stem: 0.06
+      trades: 0.06
+      athletics: 0.04
+    favored_tracks: ["transport", "energy", "defense"]
+    specializations:
+      - id: "commercial_pilot"
+        name_key: "modern.spec.commercial_pilot"
+        bonus_tag: "commercial_pilot"
+        odds_bonus: 0.05
+      - id: "marine_nav"
+        name_key: "modern.spec.marine_nav"
+        bonus_tag: "marine_nav"
+        odds_bonus: 0.05
+      - id: "atc_rail_ops"
+        name_key: "modern.spec.atc_rail_ops"
+        bonus_tag: "atc_rail_ops"
+        odds_bonus: 0.05
+
+  - id: "humanities_languages"
+    isced_f_code: "022"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.humanities_languages"
+    short_key: "modern.faculty.humanities_languages.short"
+    allowed_tiers: ["bachelors", "masters", "phd"]
+    duration_mult: 1.00
+    tuition_mult: 0.80
+    min_edu_delta: -2
+    selectivity_delta: 0.02
+    secondary_tracks:
+      humanities: 0.10
+    favored_tracks: ["policy", "consumer", "law", "education"]
+    specializations:
+      - id: "linguistics_trans"
+        name_key: "modern.spec.linguistics_trans"
+        bonus_tag: "linguistics_trans"
+        odds_bonus: 0.05
+      - id: "philosophy_ethics"
+        name_key: "modern.spec.philosophy_ethics"
+        bonus_tag: "philosophy_ethics"
+        odds_bonus: 0.05
+      - id: "history_culture"
+        name_key: "modern.spec.history_culture"
+        bonus_tag: "history_culture"
+        odds_bonus: 0.05

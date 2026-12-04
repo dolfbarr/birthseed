@@ -60,7 +60,7 @@ items:
     required_min_rung: 3
     required_branch: "management"
     allow_business_owner: true
-    required_majors: ["economics_finance"]
+    required_majors: ["economics_finance", "business_management"]
     exam_base_odds: 1.00
     granted_tags: ["leadership"]
     granted_modifiers:
@@ -138,7 +138,7 @@ items:
     depreciation_per_month: 0.0
     liquidity: 0.0
     required_degrees: ["bachelors"]
-    required_majors: ["economics_finance", "natural_sciences"]
+    required_majors: ["economics_finance", "natural_sciences", "business_management"]
     required_sectors: ["finance"]
     exam_base_odds: 0.58
     granted_tags: ["finance_certified"]
@@ -157,7 +157,7 @@ items:
     depreciation_per_month: 0.0
     liquidity: 0.0
     required_degrees: ["vocational"]
-    required_majors: ["elec_energy_eng", "applied_trades"]
+    required_majors: ["elec_energy_eng", "civil_mech_eng", "applied_trades"]
     exam_base_odds: 0.72
     jurisdiction_scoped: true
     granted_tags: ["licensed_engineer"]
@@ -165,6 +165,103 @@ items:
       - stat: "core:stat:reputation"
         op: "add"
         value: 5
+  - id: "allied_health_license"
+    name_key: "modern.item.allied_health_license"
+    category: "credential"
+    base_price: 110000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["bachelors"]
+    required_majors: ["pharmacy_nursing"]
+    exam_base_odds: 0.72
+    jurisdiction_scoped: true
+    granted_tags: ["allied_health_licensed"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 5
+  - id: "architect_license"
+    name_key: "modern.item.architect_license"
+    category: "credential"
+    base_price: 140000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["bachelors"]
+    required_majors: ["architecture_design"]
+    exam_base_odds: 0.66
+    jurisdiction_scoped: true
+    granted_tags: ["licensed_architect"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 6
+  - id: "clinical_psych_license"
+    name_key: "modern.item.clinical_psych_license"
+    category: "credential"
+    base_price: 130000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["masters"]
+    required_majors: ["psychology_social"]
+    exam_base_odds: 0.70
+    jurisdiction_scoped: true
+    granted_tags: ["clinical_psych_licensed"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 5
+  - id: "teaching_license"
+    name_key: "modern.item.teaching_license"
+    category: "credential"
+    base_price: 75000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["bachelors"]
+    required_majors: ["education_pedagogy"]
+    exam_base_odds: 0.80
+    jurisdiction_scoped: true
+    granted_tags: ["teaching_licensed"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+  - id: "vet_board_license"
+    name_key: "modern.item.vet_board_license"
+    category: "credential"
+    base_price: 130000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["professional", "masters"]
+    required_majors: ["agri_biotech_vet"]
+    exam_base_odds: 0.70
+    jurisdiction_scoped: true
+    granted_tags: ["vet_licensed"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 5
+  - id: "atpl_pilot_license"
+    name_key: "modern.item.atpl_pilot_license"
+    category: "credential"
+    base_price: 380000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["vocational"]
+    required_majors: ["aviation_maritime"]
+    required_min_health: 65
+    exam_base_odds: 0.64
+    jurisdiction_scoped: true
+    granted_tags: ["atpl_pilot"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 6
   - id: "solar_backup"
     name_key: "modern.item.solar_backup"
     category: "utility"

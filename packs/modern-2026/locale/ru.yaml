@@ -1668,3 +1668,238 @@ strings:
     text: "Не ищет работу"
   modern.chron.job_search_opt_out:
     text: "Установлен статус «Не ищу работу по найму» (офферы от рекрутеров отключены)."
+  # --- v0.9.0 Расширение до 18 факультетов, 54 специализаций, 6 лицензий, карьер и науки/патентов ---
+  modern.faculty.civil_mech_eng:
+    text: "Строительство и машиностроение"
+  modern.faculty.civil_mech_eng.short:
+    text: "Строит. и маш."
+  modern.faculty.pharmacy_nursing:
+    text: "Фармация, стоматология и сестринское дело"
+  modern.faculty.pharmacy_nursing.short:
+    text: "Фарм. и медс."
+  modern.faculty.business_management:
+    text: "Бизнес, менеджмент и логистика"
+  modern.faculty.business_management.short:
+    text: "Бизнес и упр."
+  modern.faculty.psychology_social:
+    text: "Психология и социальные науки"
+  modern.faculty.psychology_social.short:
+    text: "Психология"
+  modern.faculty.education_pedagogy:
+    text: "Педагогика и образование"
+  modern.faculty.education_pedagogy.short:
+    text: "Педагогика"
+  modern.faculty.architecture_design:
+    text: "Архитектура, урбанистика и дизайн"
+  modern.faculty.architecture_design.short:
+    text: "Архитектура"
+  modern.faculty.agri_biotech_vet:
+    text: "Агротехнологии, биотех и ветеринария"
+  modern.faculty.agri_biotech_vet.short:
+    text: "Агро и вет."
+  modern.faculty.public_policy_diplomacy:
+    text: "Госуправление, дипломатия и безопасность"
+  modern.faculty.public_policy_diplomacy.short:
+    text: "Госуправление"
+  modern.faculty.aviation_maritime:
+    text: "Авиация, морское дело и транспорт"
+  modern.faculty.aviation_maritime.short:
+    text: "Авиация и флот"
+  modern.faculty.humanities_languages:
+    text: "Гуманитарные науки, история и лингвистика"
+  modern.faculty.humanities_languages.short:
+    text: "Гуманитарии"
+  # 30 новых специализаций
+  modern.spec.structural_civil:
+    text: "Промышленное и гражданское строительство"
+  modern.spec.mech_auto:
+    text: "Машиностроение и автотехника"
+  modern.spec.mining_infra:
+    text: "Горное дело и тяжёлая инфраструктура"
+  modern.spec.clinical_nursing:
+    text: "Клиническое сестринское дело"
+  modern.spec.pharmacology:
+    text: "Фармакология и фармразработка"
+  modern.spec.dentistry:
+    text: "Стоматология и челюстная хирургия"
+  modern.spec.strategy_ops:
+    text: "Корпоративная стратегия и операции"
+  modern.spec.marketing_growth:
+    text: "Маркетинг и аналитика роста"
+  modern.spec.supply_chain:
+    text: "Глобальные цепи поставок и логистика"
+  modern.spec.clinical_psych:
+    text: "Клиническая психология и терапия"
+  modern.spec.org_hr_psych:
+    text: "Организационная и HR-психология"
+  modern.spec.sociology_data:
+    text: "Социология и социальные исследования"
+  modern.spec.stem_teaching:
+    text: "Преподавание точных наук (STEM)"
+  modern.spec.higher_ed_admin:
+    text: "Управление высшим образованием"
+  modern.spec.edtech_design:
+    text: "EdTech и разработка программ"
+  modern.spec.architecture:
+    text: "Архитектурное проектирование"
+  modern.spec.urban_planning:
+    text: "Урбанистика и городское планирование"
+  modern.spec.industrial_ux:
+    text: "Промышленный и продуктовый UX-дизайн"
+  modern.spec.agritech_genetics:
+    text: "Агротехнологии и генетика культур"
+  modern.spec.veterinary:
+    text: "Ветеринарная медицина"
+  modern.spec.climate_env:
+    text: "Климатическая и эколог. инженерия"
+  modern.spec.diplomacy_ir:
+    text: "Дипломатия и международные отношения"
+  modern.spec.public_policy:
+    text: "Государственная политика и управление"
+  modern.spec.defense_security:
+    text: "Стратегическая безопасность"
+  modern.spec.commercial_pilot:
+    text: "Коммерческая авиация и лётная эксплуатация"
+  modern.spec.marine_nav:
+    text: "Судовождение и морская инженерия"
+  modern.spec.atc_rail_ops:
+    text: "Управление воздушным и ж/д движением"
+  modern.spec.linguistics_trans:
+    text: "Прикладная лингвистика и перевод"
+  modern.spec.philosophy_ethics:
+    text: "Философия и этика ИИ"
+  modern.spec.history_culture:
+    text: "История и культурология"
+  # 6 новых регулируемых лицензий
+  modern.item.allied_health_license:
+    text: "Лицензия провизора / RN"
+  modern.item.architect_license:
+    text: "Лицензия архитектора (ARB)"
+  modern.item.clinical_psych_license:
+    text: "Лицензия клин. психолога"
+  modern.item.teaching_license:
+    text: "Педагогическая лицензия"
+  modern.item.vet_board_license:
+    text: "Ветеринарная лицензия"
+  modern.item.atpl_pilot_license:
+    text: "Лицензия пилота ATPL"
+  # Новые карьерные направления и 23 должности
+  modern.career_track.education:
+    text: "Образование"
+  modern.career_track.transport:
+    text: "Транспорт"
+  modern.career_track.policy:
+    text: "Политика"
+  modern.career.licensed_pharmacist:
+    text: "Клинический провизор"
+  modern.career.dental_surgeon:
+    text: "Врач-стоматолог хирург"
+  modern.career.clinical_psychologist:
+    text: "Клинический психолог"
+  modern.career.veterinarian:
+    text: "Ветеринарный врач"
+  modern.career.chief_veterinary_officer:
+    text: "Главный ветеринарный врач"
+  modern.career.structural_engineer:
+    text: "Аттестованный инженер-конструктор"
+  modern.career.project_architect:
+    text: "Архитектор проектов"
+  modern.career.licensed_architect:
+    text: "Лицензированный архитектор"
+  modern.career.principal_building_architect:
+    text: "Главный архитектор проектов"
+  modern.career.urban_planning_director:
+    text: "Директор по городскому планированию"
+  modern.career.junior_educator:
+    text: "Ассистент преподавателя"
+  modern.career.school_teacher:
+    text: "Школьный преподаватель"
+  modern.career.senior_educator:
+    text: "Ведущий педагог-методист"
+  modern.career.school_principal:
+    text: "Директор школы"
+  modern.career.university_dean:
+    text: "Декан университета"
+  modern.career.flight_cadet_officer:
+    text: "Пилот-стажёр / Второй помощник"
+  modern.career.commercial_first_officer:
+    text: "Второй пилот коммерческой авиации"
+  modern.career.airline_captain:
+    text: "Командир воздушного судна"
+  modern.career.fleet_operations_director:
+    text: "Директор лётных и транспортных операций"
+  modern.career.policy_analyst:
+    text: "Аналитик государственной политики"
+  modern.career.foreign_service_officer:
+    text: "Сотрудник дипломатической службы"
+  modern.career.senior_diplomat:
+    text: "Старший дипломат"
+  modern.career.ambassador_policy_director:
+    text: "Посол / Директор по госполитике"
+  # Научные публикации, патенты, роялти и синергии факультетов
+  modern.odds.publications:
+    text: "Научные публикации"
+  modern.odds.intellect:
+    text: "Интеллект"
+  modern.odds.willpower:
+    text: "Сила воли и фокус"
+  modern.odds.phd_bonus:
+    text: "Опыт аспирантуры PhD"
+  modern.odds.tech_wave_boom:
+    text: "Синергия бум-волны технологий"
+  modern.odds.tech_wave_emerging:
+    text: "Синергия новой техноволны"
+  modern.odds.tech_wave_mature:
+    text: "Совпадение со зрелой волной"
+  modern.odds.deep_tech_patent:
+    text: "Патентованная технология"
+  modern.odds.business_faculty:
+    text: "Диплом бизнеса и менеджмента"
+  modern.odds.policy_faculty:
+    text: "Диплом госуправления и дипломатии"
+  modern.odds.humanities_faculty:
+    text: "Диплом гуманитарных наук и языков"
+  modern.delta.publication:
+    text: "Научная статья"
+  modern.delta.patent:
+    text: "Патент"
+  modern.delta.ip_royalty:
+    text: "Роялти по патенту"
+  modern.delta.spinout:
+    text: "Глубокотех-стартап"
+  modern.patent.sector.tech:
+    text: "Патент на высокотехнологичную систему"
+  modern.patent.sector.energy:
+    text: "Патент на энергетическую технологию"
+  modern.patent.sector.finance:
+    text: "Патент на финансовый алгоритм"
+  modern.patent.sector.real_estate:
+    text: "Патент на строительные материалы"
+  modern.patent.sector.consumer:
+    text: "Патент на промышленный дизайн"
+  modern.patent.sector.defense:
+    text: "Патент на аэрокосмическую систему"
+  modern.patent.sector.healthcare:
+    text: "Биомедицинский патент"
+  modern.patent.sector.legal:
+    text: "Патент на систему комплаенса"
+  modern.chron.paper_published:
+    text: "Опубликована рецензируемая научная статья (всего {{.Count}}; +5 Репутация, +3 Образование)!"
+  modern.chron.paper_rejected:
+    text: "Рукопись не прошла рецензирование (+1 Образование; повторная подача через 12 мес.)."
+  modern.chron.patent_granted:
+    text: "Выдан патент ({{.Patent}})! Пассивные роялти {{.Royalty}}/мес. на {{.Years}} лет."
+  modern.chron.patent_rejected:
+    text: "Патентное ведомство отклонило заявку (+1 Образование)."
+  modern.chron.spinout_launched:
+    text: "Запущен наукоёмкий спин-аут на базе {{.Patent}} в городе {{.City}} (продуктивность 1.35x)!"
+  modern.odds.scholarship:
+    text: "Университетский грант"
+  modern.chron.scholarship_awarded:
+    text: "Получен полный грант на обучение в вузе (действует 24 мес.)! Нажмите [U], чтобы выбрать ступень, факультет и специализацию."
+  modern.chron.scholarship_stipend:
+    text: "Получена стипендия по университетскому гранту: {{.Amount}} (+6 Образование, +3 Репутация)."
+  modern.chron.enrolled_university:
+    text: "Зачисление на программу {{.Degree}} ({{.Faculty}} · {{.Spec}}) в {{.City}} на {{.Duration}}!"
+  modern.chron.enrolled_university_basic:
+    text: "Зачисление на программу {{.Degree}} ({{.Faculty}}) в {{.City}} на {{.Duration}}!"

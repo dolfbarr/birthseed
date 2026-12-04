@@ -1901,3 +1901,111 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 		t.Fatalf("expected ★ Наш дом on RU Items tab:\n%s", out)
 	}
 }
+
+func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(9501, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       26,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   30_000_000,
+		StartingEducation: 90,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+
+	// 1. Open [U] Education Modal -> Step 2 (all 18 faculties), scroll via keyboard (Down/PgDn/End/Home) & wheel at 120x36 and 80x24 in EN & RU!
+	m.OpenEducationModal()
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // Step 0 -> Step 1 (Faculties)
+	if m.EduStep != 1 {
+		t.Fatalf("expected EduStep=1, got %d", m.EduStep)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyPgDown})
+	if m.EduFacultyCursor != 6 {
+		t.Fatalf("expected PgDown to move EduFacultyCursor to 6, got %d", m.EduFacultyCursor)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnd})
+	if m.EduFacultyCursor != 17 {
+		t.Fatalf("expected End to reach faculty 18 (index 17), got %d", m.EduFacultyCursor)
+	}
+	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
+	if m.EduFacultyCursor != 16 {
+		t.Fatalf("expected WheelUp to move EduFacultyCursor to 16, got %d", m.EduFacultyCursor)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyHome})
+	if m.EduFacultyCursor != 0 {
+		t.Fatalf("expected Home to reset EduFacultyCursor to 0, got %d", m.EduFacultyCursor)
+	}
+	m.EduFacultyCursor = 12
+	for _, vp := range []struct{ w, h int }{{120, 36}, {80, 24}} {
+		m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			frame := m.View()
+			assertFrameGeometry(t, "v090_edu_18fac_"+lang, frame, vp.w, vp.h)
+			plain := ansi.Strip(frame)
+			if !strings.Contains(plain, "13/18") {
+				t.Fatalf("expected 13/18 faculty counter (%s %dx%d):\n%s", lang, vp.w, vp.h, plain)
+			}
+		}
+	}
+	m.ShowEducationModal = false
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	// 2. Career tab & Inspect Drawer display Research & IP summary + enrolled Faculty & Specialization!
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.EnrolledDegree = modern.DegreePhD
+	pc.EnrolledMajor = "cs_ict"
+	pc.EnrolledSpecialization = "ai_data"
+	pc.DegreeMonthsLeft = 36
+	pc.PublicationsCount = 2
+	pc.Patents = []modern.PatentRecord{{ID: "pat_1", TitleKey: "modern.patent.sector.tech", SectorID: "tech"}}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	m.ActiveTab = tui.TabCareer
+	m.ShowDrawer = true
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		frame := m.View()
+		assertFrameGeometry(t, "v090_career_research_"+lang, frame, 120, 36)
+		plain := ansi.Strip(frame)
+		if lang == "en" && (!strings.Contains(plain, "Research: 2 papers · 1 patents") || !strings.Contains(plain, "AI & Data")) {
+			t.Fatalf("expected EN Research & Specialization on Career tab:\n%s", plain)
+		}
+		if lang == "ru" && (!strings.Contains(plain, "Наука: 2 публ. · 1 пат.") || !strings.Contains(plain, "ИИ")) {
+			t.Fatalf("expected RU Research & Specialization on Career tab:\n%s", plain)
+		}
+	}
+	m.ShowDrawer = false
+
+	// 3. Command Palette [/] exposes publish_paper, file_patent, spinout_deep_tech in EN & RU!
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		items := m.BuildPaletteItems()
+		seen := map[string]bool{}
+		for _, it := range items {
+			seen[it.ID] = true
+		}
+		for _, want := range []string{"publish_paper", "file_patent", "spinout_deep_tech"} {
+			if !seen[want] {
+				t.Fatalf("missing Command Palette item %q (%s)", want, lang)
+			}
+		}
+	}
+
+	// 4. Playtest Fix 3: [3] Social blocks [H: Have Child] upfront when single!
+	m.ActiveTab = tui.TabSocial
+	m.Lang = "en"
+	m.StatusMsg = ""
+	m.ActivePreview = nil
+	_, _ = m.Update(keyRune('h'))
+	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "spouse") {
+		t.Fatalf("expected single actor [H: Have Child] blocked upfront in TUI, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	}
+}
