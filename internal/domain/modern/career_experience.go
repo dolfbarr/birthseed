@@ -346,28 +346,72 @@ func DecayTrackExperience(entry TrackExperience, active CareerComponent, current
 	}
 }
 
-func isLicensedOrPhDRung3Entry(
+func isLicensedOrPhDDirectEntryRung(
 	c CareerDef,
+	effHist []TrackExperience,
 	earned []EarnedDegree,
 	legacy []string,
 	activeCredTags []string,
 	workISO3 string,
 	hasMeister bool,
-) bool {
-	if c.Rung != 3 {
-		return false
+) int {
+	if c.Rung < 3 {
+		return 0
 	}
-	if c.RequiredCredTag != "" && slices.Contains(activeCredTags, c.RequiredCredTag) {
-		return true
+	cTrack := careerTrackOf(c)
+	sameTrackMonths := 0
+	hasTrackEntry := false
+	for _, entry := range effHist {
+		if entry.TrackID == cTrack {
+			sameTrackMonths = entry.TotalMonths
+			hasTrackEntry = true
+			break
+		}
 	}
-	if c.RequiredDegree == DegreePhD && SatisfiesDegree(earned, legacy, DegreePhD, "", workISO3, hasMeister) {
-		return true
+	hasLicensed := c.RequiredCredTag != "" && slices.Contains(activeCredTags, c.RequiredCredTag)
+	hasPhD := SatisfiesDegree(earned, legacy, DegreePhD, "", workISO3, hasMeister)
+	mm := EvaluateCareerMajorMatch(c, earned, legacy, workISO3, hasMeister)
+
+	if c.Rung == 3 {
+		if hasLicensed {
+			return 3
+		}
+		if hasPhD && !mm.HardBlocked && (c.RequiredDegree == DegreePhD || mm.ExactMajor || mm.MinorMatch) {
+			return 3
+		}
+		return 0
 	}
-	return false
+
+	// Rung 4 licensed leadership/specialist entry (e.g., school_principal): requires matching degree,
+	// non-hard-blocked major, active credential tag, and >=24m same-track experience or Master's + track entry.
+	if c.Rung == 4 && hasLicensed && !mm.HardBlocked &&
+		(c.RequiredDegree == "" || SatisfiesDegree(earned, legacy, c.RequiredDegree, "", workISO3, hasMeister)) &&
+		(sameTrackMonths >= 24 || (hasTrackEntry && SatisfiesDegree(earned, legacy, DegreeMasters, "", workISO3, hasMeister))) {
+		return 4
+	}
+
+	// Rung 4-5 PhD direct entry (e.g., university_professor R4, university_dean R5):
+	// requires earned PhD satisfying role majors without hard block. R5 executive academic leadership
+	// requires prior experience in the same or adjacent track.
+	if (c.Rung == 4 || c.Rung == 5) && hasPhD && c.RequiredDegree == DegreePhD && !mm.HardBlocked {
+		if c.Rung == 4 {
+			return 4
+		}
+		if hasTrackEntry {
+			return 5
+		}
+		adjList := AdjacentTracks(cTrack)
+		for _, entry := range effHist {
+			if slices.Contains(adjList, entry.TrackID) && entry.TotalMonths >= 12 {
+				return 5
+			}
+		}
+	}
+	return 0
 }
 
 // EffectiveMaxRungForRole computes the highest career rung unlocked for candidate role c
-// using same-track resume, transferable management, adjacent tracks, and Rung-3 license/PhD entry unlocks.
+// using same-track resume, transferable management, adjacent tracks, and Rung-3..5 license/PhD entry unlocks.
 func EffectiveMaxRungForRole(
 	c CareerDef,
 	history []TrackExperience,
@@ -404,8 +448,8 @@ func EffectiveMaxRungForRole(
 		}
 	}
 
-	if isLicensedOrPhDRung3Entry(c, earned, legacy, activeCredTags, workISO3, hasMeister) {
-		maxAllowed = max(maxAllowed, 3)
+	if directRung := isLicensedOrPhDDirectEntryRung(c, effHist, earned, legacy, activeCredTags, workISO3, hasMeister); directRung > maxAllowed {
+		maxAllowed = directRung
 	}
 
 	return maxAllowed
@@ -458,7 +502,7 @@ func EvaluateCareerExperienceMatch(
 	effHist := EffectiveCareerHistory(history, active, currentTick)
 	cTrack := careerTrackOf(c)
 	mm := EvaluateCareerMajorMatch(c, earned, legacy, workISO3, hasMeister)
-	licensedOrPhDR3 := isLicensedOrPhDRung3Entry(c, earned, legacy, activeCredTags, workISO3, hasMeister)
+	licensedOrPhDR3 := isLicensedOrPhDDirectEntryRung(c, effHist, earned, legacy, activeCredTags, workISO3, hasMeister) >= c.Rung
 
 	var res CareerExperienceMatch
 	var sameDec *DecayedTrackExperience
@@ -856,8 +900,13 @@ func PickCareerForOpportunity(
 	currentTick kernel.Tick,
 	tier string,
 	roll int,
+	targetTrack string,
+	targetBranch string,
 ) string {
 	if len(careers) == 0 {
+		if targetTrack != "" {
+			return ""
+		}
 		peakRung := active.Rung
 		for _, h := range EffectiveCareerHistory(history, active, currentTick) {
 			dec := DecayTrackExperience(h, active, currentTick)
@@ -894,6 +943,12 @@ func PickCareerForOpportunity(
 	}
 	for _, c := range sorted {
 		if lame && c.ID == "field_technician" {
+			continue
+		}
+		if targetTrack != "" && careerTrackOf(c) != targetTrack {
+			continue
+		}
+		if targetBranch != "" && c.Branch != "" && c.Branch != BranchCore && c.Branch != targetBranch {
 			continue
 		}
 		maxAllowed := EffectiveMaxRungForRole(c, effHist, active, earned, legacy, activeCredTags, workISO3, hasMeister, currentTick)
@@ -949,6 +1004,9 @@ func PickCareerForOpportunity(
 		}
 	}
 	if len(eligible) == 0 {
+		if targetTrack != "" {
+			return ""
+		}
 		return PickRoleForProgression(edu, legacy, active.Rung, tier, roll)
 	}
 	slices.SortFunc(eligible, func(a, b scoredRole) int {

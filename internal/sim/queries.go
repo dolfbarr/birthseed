@@ -909,9 +909,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 					v.MonthlyLivingLocal = livL
 				}
 				if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-					v.MonthlyIncomeLocal = car.MonthlySalary
-					taxBps := int64(math.Round(cc.IncomeTaxRate * 10_000))
-					v.MonthlyTaxLocal, _ = kernel.MulDiv(car.MonthlySalary, taxBps, 10_000)
+					v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
 				}
 			}
 		}
@@ -1836,7 +1834,8 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		v.Reputation = ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
 		v.CreditScore = actor.BaseStats["core:stat:credit_score"]
 
-		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+		if okPC {
 			v.AgeYears = pc.AgeYears
 			v.LifeStage = lifeStageKey(pc.AgeYears)
 			v.LifeStageText = e.RenderTextRef(lang, kernel.NewTextRef("modern.stage."+v.LifeStage, nil))
@@ -2082,10 +2081,10 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.SalaryText = e.FormatDisplayMoney(car.MonthlySalary, car.Currency)
 			v.TenureMonths = car.TenureMonths
 			v.TenureText = FormatHumanDuration(car.TenureMonths, lang)
-			v.MonthlyIncomeLocal = car.MonthlySalary
 			if hasCurGeo {
-				taxBps := int64(math.Round(curCC.IncomeTaxRate * 10_000))
-				v.MonthlyTaxLocal, _ = kernel.MulDiv(car.MonthlySalary, taxBps, 10_000)
+				v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, curCC)
+			} else {
+				v.MonthlyIncomeLocal = car.MonthlySalary
 			}
 		}
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
@@ -2307,26 +2306,49 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			ExpOddsDelta:       expMatch.InterviewDelta,
 		})
 	}
-	if v.JobSearchTargetTrack != "" && len(v.Careers) > 0 {
+	if v.JobSearchTargetTrack != "" {
 		matchCount := 0
 		for _, row := range v.Careers {
 			if row.TrackID == v.JobSearchTargetTrack {
 				matchCount++
 			}
 		}
-		if matchCount == 0 {
-			v.JobSearchFilterHint = e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_fallback", map[string]kernel.ParamValue{
-				"Track": kernel.StrParam(v.JobSearchTargetTrackText),
-			}))
-		} else if matchCount < 6 {
-			v.JobSearchFilterHint = e.buildJobSearchFilterHint(lang, v.JobSearchTargetTrack, v.JobSearchTargetTrackText, earnedDegrees, actorDegrees, activeTags, workISO3, hasMeister)
+		if matchCount < 6 {
+			v.JobSearchFilterHint = e.buildJobSearchFilterHint(lang, actor, v.JobSearchTargetTrack, v.JobSearchTargetTrackText, earnedDegrees, actorDegrees, activeTags, workISO3, hasMeister)
 		}
 	}
 	return v
 }
 
+func (e *Engine) monthlyIncomeAndTaxLocal(
+	ws *kernel.WorldState,
+	pc modern.PersonComponent,
+	car modern.CareerComponent,
+	residenceCC modern.CountryComponent,
+) (incomeLocal, taxLocal kernel.Amount) {
+	incomeLocal = modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, residenceCC.Currency)
+	taxRate := residenceCC.IncomeTaxRate
+	if pc.TaxResidencyCountryID != 0 && ws != nil {
+		if taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
+			if taxCC, ok, _ := kernel.GetComponent[modern.CountryComponent](taxEnt, e.Components, modern.CompCountry); ok {
+				taxRate = taxCC.IncomeTaxRate
+			}
+		}
+	}
+	if taxRate < 0 {
+		taxRate = 0
+	} else if taxRate > 0.65 {
+		taxRate = 0.65
+	}
+	taxBps := int64(math.Round(taxRate * 10_000))
+	taxLocal, _ = kernel.MulDiv(incomeLocal, taxBps, 10_000)
+	return incomeLocal, taxLocal
+}
+
 func (e *Engine) buildJobSearchFilterHint(
-	lang, trackID, trackText string,
+	lang string,
+	actor *kernel.Entity,
+	trackID, trackText string,
 	earned []modern.EarnedDegree,
 	legacy []string,
 	activeTags []string,
@@ -2351,6 +2373,7 @@ func (e *Engine) buildJobSearchFilterHint(
 	}
 	if missingLicTag != "" {
 		licName := missingLicTag
+		needsRecert := false
 		itemIDs := make([]string, 0, len(e.Bundle.Items))
 		for id := range e.Bundle.Items {
 			itemIDs = append(itemIDs, id)
@@ -2360,8 +2383,20 @@ func (e *Engine) buildJobSearchFilterHint(
 			it := e.Bundle.Items[id]
 			if slices.Contains(it.GrantedTags, missingLicTag) {
 				licName = e.RenderTextRef(lang, kernel.NewTextRef(it.NameKey, nil))
+				if actor != nil && e.State != nil && it.JurisdictionScoped {
+					if _, ic, has := e.findOwnedItemByDef(e.State, actor.ID, id); has && ic.JurisdictionISO3 != workISO3 {
+						needsRecert = true
+					}
+				}
 				break
 			}
+		}
+		if needsRecert {
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_recert", map[string]kernel.ParamValue{
+				"License": kernel.StrParam(licName),
+				"Country": kernel.StrParam(workISO3),
+				"Track":   kernel.StrParam(trackText),
+			}))
 		}
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_license", map[string]kernel.ParamValue{
 			"License": kernel.StrParam(licName),
@@ -2482,12 +2517,33 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 }
 
 func (e *Engine) currencySymbol(r kernel.ResourceID) string {
-	if def, ok := e.Bundle.ResourceDef(r); ok && def.Symbol != "" {
-		return def.Symbol
+	norm := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(r))))
+	if norm == "" || norm == kernel.ReserveCurrency {
+		return "$"
 	}
-	if e.State != nil {
-		if def, ok := e.State.Ledger.Defs[r]; ok && def.Symbol != "" {
+	if e != nil && e.Bundle != nil {
+		if def, ok := e.Bundle.ResourceDef(norm); ok && def.Symbol != "" {
 			return def.Symbol
+		}
+	}
+	if e != nil && e.State != nil {
+		if def, ok := e.State.Ledger.Defs[norm]; ok && def.Symbol != "" {
+			return def.Symbol
+		}
+	}
+	if meta, ok := displayCurrencyMeta(string(norm)); ok && meta.Symbol != "" {
+		return meta.Symbol
+	}
+	if e != nil && e.State != nil {
+		if poolEnt := e.findSimLODPool(); poolEnt != nil {
+			if comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok {
+				upper := strings.ToUpper(string(norm))
+				for _, c := range comp.Countries {
+					if strings.EqualFold(c.CurrencyCode, upper) && c.CurrencySymbol != "" {
+						return c.CurrencySymbol
+					}
+				}
+			}
 		}
 	}
 	return "$"

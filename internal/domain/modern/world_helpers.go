@@ -3,6 +3,7 @@ package modern
 import (
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/kernel"
 )
@@ -276,4 +277,92 @@ func PickForeignExpatCity(ws *kernel.WorldState, reg *kernel.ComponentRegistry, 
 		idx = rng.IntN(len(pool))
 	}
 	return pool[idx].cityID, pool[idx].countryID, true
+}
+
+// ConvertCurrencyFX converts amt from fromCcy to toCcy using Ledger FX rates.
+func ConvertCurrencyFX(ws *kernel.WorldState, amt kernel.Amount, fromCcy, toCcy kernel.ResourceID) kernel.Amount {
+	if amt == 0 || ws == nil || ws.Ledger == nil {
+		return amt
+	}
+	from := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(fromCcy))))
+	to := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(toCcy))))
+	if from == "" || to == "" || from == to {
+		return amt
+	}
+	fromFX := ws.Ledger.FXRates[from]
+	toFX := ws.Ledger.FXRates[to]
+	if fromFX <= 0 || toFX <= 0 {
+		return amt
+	}
+	return kernel.Amount(math.Round(float64(amt) * (toFX / fromFX)))
+}
+
+// WithholdIncomeTax deducts personal income tax into the person's tax-residency country Treasury
+// and returns the remaining net minor units.
+func WithholdIncomeTax(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	pid kernel.EntityID,
+	pc PersonComponent,
+	ccy kernel.ResourceID,
+	gross kernel.Amount,
+) kernel.Amount {
+	net := gross
+	if ws == nil || ws.Ledger == nil || comps == nil || gross <= 0 || pc.TaxResidencyCountryID == 0 {
+		return net
+	}
+	taxCountryEnt := ws.Entities.Get(pc.TaxResidencyCountryID)
+	if taxCountryEnt == nil {
+		return net
+	}
+	taxCC, ok, _ := kernel.GetComponent[CountryComponent](taxCountryEnt, comps, CompCountry)
+	if !ok || taxCC.TreasuryID == 0 {
+		return net
+	}
+	rate := taxCC.IncomeTaxRate
+	if rate < 0 {
+		rate = 0
+	} else if rate > 0.65 {
+		rate = 0.65
+	}
+	taxBps := int64(math.Round(rate * 10_000))
+	if taxAmt, err := kernel.MulDiv(gross, taxBps, 10_000); err == nil && taxAmt > 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, taxCC.TreasuryID, ccy, taxAmt, "career:income_tax", false); err == nil {
+			net -= taxAmt
+		}
+	}
+	return net
+}
+
+// ResolveSeverancePayer selects the severance funding entity, falling back to employer country
+// HouseholdPoolID before residence country HouseholdPoolID when the firm is illiquid.
+func ResolveSeverancePayer(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	payerID kernel.EntityID,
+	employerCountryID kernel.EntityID,
+	pc PersonComponent,
+	ccy kernel.ResourceID,
+	amt kernel.Amount,
+) (kernel.EntityID, bool) {
+	if ws == nil || ws.Ledger == nil || comps == nil {
+		return payerID, false
+	}
+	if payerID != 0 && ws.Ledger.Balance(payerID, ccy) >= amt {
+		if pEnt := ws.Entities.Get(payerID); pEnt != nil && pEnt.Kind == kernel.KindPool {
+			return payerID, true
+		}
+		return payerID, false
+	}
+	for _, cid := range []kernel.EntityID{employerCountryID, pc.ResidenceCountryID} {
+		if cid == 0 {
+			continue
+		}
+		if cEnt := ws.Entities.Get(cid); cEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry); ok && cc.HouseholdPoolID != 0 {
+				return cc.HouseholdPoolID, true
+			}
+		}
+	}
+	return 0, false
 }

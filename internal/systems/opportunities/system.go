@@ -339,51 +339,62 @@ func (s *System) buildOpportunity(
 				s.careers, s.faculties, edu, pc.EarnedDegrees, pc.Degrees,
 				activeTags, pc.CongenitalTraits, cc.ISO3, hasMeister,
 				effHist, car, ws.Clock.Tick, tier, ws.RNG.IntN(16),
+				pc.JobSearchTargetTrack, pc.JobSearchTargetBranch,
 			)
 		}
 		if rareReferral && !enrolledUni {
-			roleID := pickRole(modern.OppTierStretch)
-			roleParams := map[string]kernel.ParamValue{
-				"City": kernel.EntityParam(cityID),
-				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+			if roleID := pickRole(modern.OppTierStretch); roleID != "" {
+				roleParams := map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(cityID),
+					"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+				}
+				opp := makeOpp(id, "headhunter_pitch", modern.OppCatCareer, modern.OppTierStretch, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
+				opp.CareerDefID = roleID
+				return opp, true
 			}
-			opp := makeOpp(id, "headhunter_pitch", modern.OppCatCareer, modern.OppTierStretch, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
-			opp.CareerDefID = roleID
-			return opp, true
 		}
 		if enrolledUni && canAcademic {
 			return makeOpp(id, "research_fellowship", modern.OppCatCareer, modern.OppTierDream, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params), true
 		}
 		switch {
 		case roll < 0.45 && !enrolledUni:
-			roleID := pickRole(modern.OppTierLikely)
-			roleParams := map[string]kernel.ParamValue{
-				"City": kernel.EntityParam(cityID),
-				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+			if roleID := pickRole(modern.OppTierLikely); roleID != "" {
+				roleParams := map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(cityID),
+					"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+				}
+				opp := makeOpp(id, "job_offer", modern.OppCatCareer, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
+				opp.CareerDefID = roleID
+				return opp, true
 			}
-			opp := makeOpp(id, "job_offer", modern.OppCatCareer, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
-			opp.CareerDefID = roleID
-			return opp, true
+			return kernel.Opportunity{}, false
 		case (roll < 0.80 || !canAcademic) && !enrolledUni && (hasCareer || peakEffRung >= 2 || edu >= 50):
-			roleID := pickRole(modern.OppTierStretch)
-			roleParams := map[string]kernel.ParamValue{
-				"City": kernel.EntityParam(cityID),
-				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+			if roleID := pickRole(modern.OppTierStretch); roleID != "" {
+				roleParams := map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(cityID),
+					"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+				}
+				opp := makeOpp(id, "headhunter_pitch", modern.OppCatCareer, modern.OppTierStretch, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
+				opp.CareerDefID = roleID
+				return opp, true
 			}
-			opp := makeOpp(id, "headhunter_pitch", modern.OppCatCareer, modern.OppTierStretch, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
-			opp.CareerDefID = roleID
-			return opp, true
+			if canAcademic {
+				return makeOpp(id, "research_fellowship", modern.OppCatCareer, modern.OppTierDream, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params), true
+			}
+			return kernel.Opportunity{}, false
 		case canAcademic:
 			return makeOpp(id, "research_fellowship", modern.OppCatCareer, modern.OppTierDream, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params), true
 		default:
-			roleID := pickRole(modern.OppTierLikely)
-			roleParams := map[string]kernel.ParamValue{
-				"City": kernel.EntityParam(cityID),
-				"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+			if roleID := pickRole(modern.OppTierLikely); roleID != "" {
+				roleParams := map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(cityID),
+					"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+roleID, nil)),
+				}
+				opp := makeOpp(id, "job_offer", modern.OppCatCareer, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
+				opp.CareerDefID = roleID
+				return opp, true
 			}
-			opp := makeOpp(id, "job_offer", modern.OppCatCareer, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, roleParams)
-			opp.CareerDefID = roleID
-			return opp, true
+			return kernel.Opportunity{}, false
 		}
 
 	case modern.OppCatUniversity:

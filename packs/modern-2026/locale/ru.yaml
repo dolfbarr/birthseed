@@ -1600,7 +1600,7 @@ strings:
   modern.story.layoff_notice.body:
     text: "Работодатель сокращает вашу позицию ({{.Role}}). Положенный пакет: {{.Months}} мес. по {{.Monthly}}/мес."
   modern.story.layoff_notice.body_bankrupt:
-    text: "Работодатель обанкротился, ваша позиция ({{.Role}}) закрыта. Пособие: {{.Months}} мес. по {{.Monthly}}/мес."
+    text: "Работодатель обанкротился, ваша позиция ({{.Role}}) закрыта. Пособие: {{.Months}} мес. по {{.Monthly}}/мес. ({{.Pct}}% от оклада {{.Salary}}/мес.)."
   modern.story.layoff_notice.choice_severance:
     text: "Принять выходной пакет и включить поиск работы (+8 стресс)"
   modern.story.layoff_notice.choice_lump_sum:
@@ -1752,6 +1752,8 @@ strings:
     text: "Уволиться (без пособия)"
   modern.job_filter.hint_license:
     text: "Совет: получите «{{.License}}» в Магазине для старших ролей ({{.Track}})."
+  modern.job_filter.hint_recert:
+    text: "Совет: переаттестуйте «{{.License}}» для страны {{.Country}} в Магазине для старших ролей ({{.Track}})."
   modern.job_filter.hint_degree:
     text: "Совет: получите диплом ({{.Degree}}, {{.Track}}), чтобы открыть больше вакансий."
   modern.job_filter.hint_experience:
@@ -1916,8 +1918,12 @@ strings:
     text: "Школьный преподаватель"
   modern.career.senior_educator:
     text: "Ведущий педагог-методист"
+  modern.career.university_lecturer:
+    text: "Преподаватель вуза"
   modern.career.school_principal:
     text: "Директор школы"
+  modern.career.university_professor:
+    text: "Профессор университета"
   modern.career.university_dean:
     text: "Декан университета"
   modern.career.flight_cadet_officer:

@@ -383,13 +383,19 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, applySpec)
 
-	// 3. Toggle Job Search Mode (3-state).
+	// 3. Toggle Job Search Mode (3-state, preserving target filters).
 	searchSub := pick("Mode: Off", "Режим: Выкл.")
+	nextSearchActive := true
+	nextNotSeeking := false
 	switch {
 	case ch.JobSearchActive:
 		searchSub = pick("Mode: Active", "Режим: Активный")
+		nextSearchActive = false
+		nextNotSeeking = true
 	case ch.NotSeekingJob:
 		searchSub = pick("Mode: Not Looking", "Режим: Не ищу")
+		nextSearchActive = false
+		nextNotSeeking = false
 	}
 	specs = append(specs, ActionSpec{
 		ID:       "career:toggle_job_search",
@@ -400,7 +406,12 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Subtitle: searchSub,
 		Keywords: "toggle job search mode hunt поиск работы статус",
 		Shortcut: "[H]",
-		Command:  hubCmd(CmdToggleJobSearch, ToggleJobSearchPayload{}),
+		Command: hubCmd(CmdToggleJobSearch, ToggleJobSearchPayload{
+			Active:        nextSearchActive,
+			NotSeekingJob: &nextNotSeeking,
+			TargetTrack:   ch.JobSearchTargetTrack,
+			TargetBranch:  ch.JobSearchTargetBranch,
+		}),
 	})
 
 	// 4. Job Hunt Campaign.

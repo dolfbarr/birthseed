@@ -116,9 +116,10 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		nextTrack := cands[(curIdx+1)%len(cands)]
-		notSeek := ch.NotSeekingJob && nextTrack == ""
+		nextActive := ch.JobSearchActive || (!ch.NotSeekingJob && nextTrack != "")
+		notSeek := ch.NotSeekingJob && !nextActive
 		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
-			Active:        ch.JobSearchActive || (!ch.NotSeekingJob && nextTrack != ""),
+			Active:        nextActive,
 			NotSeekingJob: &notSeek,
 			TargetBranch:  ch.JobSearchTargetBranch,
 			TargetTrack:   nextTrack,
@@ -313,20 +314,38 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 		ctaMsg := pickLang(ru,
 			"No active vacancies listed — press [H] to start Job Search and discover open roles in your city.",
 			"Список вакансий пуст — нажмите [H], чтобы запустить поиск работы и найти актуальные предложения.")
+		if ch.JobSearchTargetTrack != "" {
+			ctaMsg = pickLang(ru,
+				fmt.Sprintf("No unlocked vacancies match %s — press [T] for Auto or [K] to change level.", ch.JobSearchTargetTrackText),
+				fmt.Sprintf("В сфере «%s» пока нет открытых вакансий — нажмите [T] (Авто) или [K] для смены ветки.", ch.JobSearchTargetTrackText))
+		}
 		for _, wl := range WrapText(ctaMsg, innerW) {
 			lines = append(lines, m.Theme.Muted.Render(FitWidth(wl, innerW)))
 		}
 		lines = append(lines, "")
-		ctaRelY := len(lines)
-		ctaBtn := pickLang(ru, "[H: Start Job Search]", "[H: Начать поиск работы]")
-		lines = append(lines, m.Theme.Positive.Render(FitWidth(m.Icons.Bullet+ctaBtn, innerW)))
-		hits = append(hits, hitSpec{
-			relX: 0, relY: ctaRelY, w: innerW,
-			cb: func(mod *Model) tea.Cmd {
-				_, cmd := mod.handleJobSearchModalKey("h")
-				return cmd
-			},
-		})
+		if !ch.JobSearchActive || ch.JobSearchTargetTrack == "" {
+			ctaRelY := len(lines)
+			ctaBtn := pickLang(ru, "[H: Start Job Search]", "[H: Начать поиск работы]")
+			lines = append(lines, m.Theme.Positive.Render(FitWidth(m.Icons.Bullet+ctaBtn, innerW)))
+			hits = append(hits, hitSpec{
+				relX: 0, relY: ctaRelY, w: innerW,
+				cb: func(mod *Model) tea.Cmd {
+					_, cmd := mod.handleJobSearchModalKey("h")
+					return cmd
+				},
+			})
+		} else {
+			ctaRelY := len(lines)
+			ctaBtn := pickLang(ru, "[T: Cycle Target Field]", "[T: Сменить сферу]")
+			lines = append(lines, m.Theme.Positive.Render(FitWidth(m.Icons.Bullet+ctaBtn, innerW)))
+			hits = append(hits, hitSpec{
+				relX: 0, relY: ctaRelY, w: innerW,
+				cb: func(mod *Model) tea.Cmd {
+					_, cmd := mod.handleJobSearchModalKey("t")
+					return cmd
+				},
+			})
+		}
 		for len(lines) < 3+maxRows {
 			lines = append(lines, FitWidth("", innerW))
 		}

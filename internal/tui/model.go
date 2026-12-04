@@ -1389,6 +1389,10 @@ func (m *Model) rerollLaunchSeed() {
 	if nextEng, err := sim.NewModernEngine(m.Seed, m.Engine.State.Clock.Cadence); err == nil {
 		nextEng.SetDisplayCurrency(m.DisplayCurrency)
 		nextEng.SetMeasurementUnits(m.MeasurementUnits)
+		if m.RunLog != nil {
+			nextEng.SetRunLogger(m.RunLog)
+			m.RunLog.Logf("REROLL", "new_seed=%d", m.Seed)
+		}
 		m.Engine = nextEng
 	}
 }

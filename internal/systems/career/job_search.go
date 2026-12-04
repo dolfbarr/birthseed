@@ -29,17 +29,18 @@ func (s *System) enqueueLayoffNotice(
 	}
 
 	pc.PendingLayoff = &modern.LayoffContext{
-		FirmID:           firmID,
-		CareerDefID:      career.CareerDefID,
-		Currency:         career.Currency,
-		MonthlySalary:    career.MonthlySalary,
-		SeveranceMonths:  sevMonths,
-		SeveranceMonthly: sevMonthly,
-		PayerID:          payerID,
-		IsBankruptcy:     isBankrupt,
-		FirmDistress:     firmDistress,
-		TenureMonths:     career.TenureMonths,
-		Performance:      career.Performance,
+		FirmID:            firmID,
+		EmployerCountryID: career.EmployerCountryID,
+		CareerDefID:       career.CareerDefID,
+		Currency:          career.Currency,
+		MonthlySalary:     career.MonthlySalary,
+		SeveranceMonths:   sevMonths,
+		SeveranceMonthly:  sevMonthly,
+		PayerID:           payerID,
+		IsBankruptcy:      isBankrupt,
+		FirmDistress:      firmDistress,
+		TenureMonths:      career.TenureMonths,
+		Performance:       career.Performance,
 	}
 
 	roleKey := "modern.career." + career.CareerDefID
@@ -53,7 +54,11 @@ func (s *System) enqueueLayoffNotice(
 	params := map[string]kernel.ParamValue{
 		"Role":    kernel.RefParam(kernel.NewTextRef(roleKey, nil)),
 		"Months":  kernel.IntParam(int64(sevMonths)),
-		"Monthly": kernel.StrParam(formatMinorAmount(sevMonthly, career.Currency, ctx.Catalog)),
+		"Monthly": kernel.MoneyValParam(sevMonthly, career.Currency),
+	}
+	if isBankrupt {
+		params["Pct"] = kernel.IntParam(modern.BankruptcyBenefitPct(iso3))
+		params["Salary"] = kernel.MoneyValParam(career.MonthlySalary, career.Currency)
 	}
 	choices := []kernel.InterruptChoice{
 		{ID: "accept_severance_hunt", Label: kernel.NewTextRef("modern.story.layoff_notice.choice_severance", nil)},
@@ -153,14 +158,14 @@ func (s *System) tryAnnualPromotion(
 								ID: "choose_ic",
 								Label: kernel.NewTextRef("modern.story.promo_fork.choice_ic", map[string]kernel.ParamValue{
 									"ICRole":   kernel.RefParam(kernel.NewTextRef(icDef.NameKey, nil)),
-									"ICSalary": kernel.StrParam(formatMinorAmount(icSal, career.Currency, ctx.Catalog)),
+									"ICSalary": kernel.MoneyValParam(icSal, career.Currency),
 								}),
 							},
 							{
 								ID: "choose_mgmt",
 								Label: kernel.NewTextRef("modern.story.promo_fork.choice_mgmt", map[string]kernel.ParamValue{
 									"MgmtRole":   kernel.RefParam(kernel.NewTextRef(mgmtDef.NameKey, nil)),
-									"MgmtSalary": kernel.StrParam(formatMinorAmount(mgmtSal, career.Currency, ctx.Catalog)),
+									"MgmtSalary": kernel.MoneyValParam(mgmtSal, career.Currency),
 								}),
 							},
 							{
@@ -432,6 +437,9 @@ func (s *System) pickInterviewCandidate(
 	}
 	pool := strict
 	if len(pool) == 0 {
+		if pc.JobSearchTargetTrack != "" {
+			return modern.CareerDef{}, false
+		}
 		pool = broad
 	}
 	if len(pool) == 0 {
@@ -594,7 +602,7 @@ func (s *System) enqueueScreenInterrupt(ctx *kernel.TickContext, pid kernel.Enti
 		"Badge":  kernel.RefParam(kernel.NewTextRef("modern.grade."+gradeKey, nil)),
 		"City":   kernel.EntityParam(iv.TargetCityID),
 		"Remote": kernel.RefParam(kernel.NewTextRef("modern.remote."+iv.RemoteTier, nil)),
-		"Salary": kernel.StrParam(formatMinorAmount(iv.EstSalary, iv.Currency, ctx.Catalog)),
+		"Salary": kernel.MoneyValParam(iv.EstSalary, iv.Currency),
 	}
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{
 		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletJobInterviewScreen, pid, ws.Clock.Tick),
@@ -628,7 +636,7 @@ func (s *System) enqueuePanelInterrupt(ctx *kernel.TickContext, pid kernel.Entit
 		"Role":   kernel.RefParam(kernel.NewTextRef(roleKey, nil)),
 		"Badge":  kernel.RefParam(kernel.NewTextRef("modern.grade."+gradeKey, nil)),
 		"City":   kernel.EntityParam(iv.TargetCityID),
-		"Salary": kernel.StrParam(formatMinorAmount(iv.EstSalary, iv.Currency, ctx.Catalog)),
+		"Salary": kernel.MoneyValParam(iv.EstSalary, iv.Currency),
 	}
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{
 		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletJobInterviewPanel, pid, ws.Clock.Tick),
@@ -727,21 +735,4 @@ func (*System) householdPoolFor(ctx *kernel.TickContext, primary, fallback kerne
 		}
 	}
 	return 0
-}
-
-func formatMinorAmount(amt kernel.Amount, ccy kernel.ResourceID, cat kernel.WorldCatalog) string {
-	sym := "$"
-	if cat != nil {
-		if rdef, ok := cat.ResourceDef(ccy); ok && rdef.Symbol != "" {
-			sym = rdef.Symbol
-		}
-	}
-	whole := float64(amt) / 100.0
-	if whole >= 1_000_000 {
-		return fmt.Sprintf("%s%.1fM", sym, whole/1_000_000.0)
-	}
-	if whole >= 10_000 {
-		return fmt.Sprintf("%s%.1fK", sym, whole/1_000.0)
-	}
-	return fmt.Sprintf("%s%.0f", sym, whole)
 }

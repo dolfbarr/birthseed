@@ -386,7 +386,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			})
 		}
 
-		tuitionLabel := "Full Scholarship ($0)"
+		tuitionLabel := "Full Scholarship (" + h.eng.FormatDisplayMoney(0, cc.Currency) + ")"
 		if useLoan {
 			pmt := modern.ComputeMonthlyLoanPayment(tuitionLocal, loanRate, 120)
 			tuitionLabel = fmt.Sprintf("Student Loan %s (%s/mo after grad)", h.eng.FormatDisplayMoney(tuitionLocal, cc.Currency), h.eng.FormatDisplayMoney(pmt, cc.Currency))
@@ -1144,6 +1144,10 @@ func (h *toggleJobSearchHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	pc.JobSearchRemotePref = p.RemotePref
 	if !p.Active {
 		pc.JobSearchMonthsActive = 0
+		if len(pc.JobBoardDefIDs) > 0 || p.TargetTrack != "" || p.TargetBranch != "" {
+			activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+			h.eng.refreshJobBoard(ws, actor, &pc, activeCar, "job_search_toggle")
+		}
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}

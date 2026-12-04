@@ -216,3 +216,42 @@ func TestConfigPrecedenceAndHeadlessIsolation(t *testing.T) {
 		t.Fatal("autoInvestModeToInt mapping mismatch")
 	}
 }
+
+func TestRunDefaultRunLoggerCreatesLatestLogOnNilLauncher(t *testing.T) {
+	xdgData := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", xdgData)
+
+	origLauncher := defaultTUILauncher
+	t.Cleanup(func() { defaultTUILauncher = origLauncher })
+
+	var capturedLogPath string
+	var capturedHasRunLog bool
+	defaultTUILauncher = func(m *tui.Model) error {
+		if m != nil {
+			capturedLogPath = m.LogPath
+			capturedHasRunLog = m.RunLog != nil
+			if m.Engine != nil {
+				_ = m.Engine.CloseRunLogger()
+			}
+		}
+		return nil
+	}
+
+	var buf bytes.Buffer
+	code := run([]string{"--no-config", "--seed", "99"}, &buf, nil)
+	if code != 0 {
+		t.Fatalf("expected exit code 0, got %d out=%q", code, buf.String())
+	}
+	wantLog := filepath.Join(xdgData, "worldline", "logs", "latest.log")
+	if !capturedHasRunLog || capturedLogPath != wantLog {
+		t.Fatalf("expected active default RunLogger at %q (hasRunLog=%v), got %q", wantLog, capturedHasRunLog, capturedLogPath)
+	}
+	raw, err := os.ReadFile(wantLog)
+	if err != nil {
+		t.Fatalf("expected latest.log file at %q: %v", wantLog, err)
+	}
+	content := string(raw)
+	if !strings.Contains(content, "[START]") || !strings.Contains(content, "seed=99") {
+		t.Fatalf("expected [START] seed=99 banner in latest.log, got:\n%s", content)
+	}
+}

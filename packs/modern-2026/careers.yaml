@@ -1090,7 +1090,7 @@ careers:
     remote_tier: "domestic"
     layoff_risk: 0.01
 
-  # --- J. Education & Pedagogy Ladder (5 roles, Hard Gate + Teaching License) ---
+  # --- J. Education & Pedagogy Ladder (7 roles, K-12 Hard Gate + License & University Academic Track) ---
   - id: "junior_educator"
     sector_id: "consumer"
     track_id: "education"
@@ -1130,7 +1130,7 @@ careers:
     branch: "ic"
     grade_key: "senior"
     rung: 3
-    next_ic_career_id: "university_dean"
+    next_ic_career_id: "university_professor"
     next_mgmt_career_id: "school_principal"
     required_degree: "bachelors"
     required_majors: ["education_pedagogy"]
@@ -1140,6 +1140,22 @@ careers:
     min_education: 56
     wage_mult: 1.48
     bandwidth_cost: 45
+    remote_tier: "domestic"
+    layoff_risk: 0.01
+  - id: "university_lecturer"
+    sector_id: "consumer"
+    track_id: "education"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "university_professor"
+    required_degree: "masters"
+    required_majors: ["education_pedagogy", "humanities_languages", "natural_sciences"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.university_lecturer"
+    min_education: 60
+    wage_mult: 1.56
+    bandwidth_cost: 46
     remote_tier: "domestic"
     layoff_risk: 0.01
   - id: "school_principal"
@@ -1158,6 +1174,22 @@ careers:
     wage_mult: 1.88
     bandwidth_cost: 50
     remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "university_professor"
+    sector_id: "consumer"
+    track_id: "education"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 4
+    next_career_id: "university_dean"
+    required_degree: "phd"
+    required_majors: ["education_pedagogy", "natural_sciences", "humanities_languages"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.university_professor"
+    min_education: 72
+    wage_mult: 2.02
+    bandwidth_cost: 48
+    remote_tier: "domestic"
     layoff_risk: 0.01
   - id: "university_dean"
     sector_id: "consumer"

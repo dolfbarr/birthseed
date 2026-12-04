@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
@@ -158,13 +160,27 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 func extractPreviewCostText(deltas []wire.DeltaLineDTO) string {
 	for _, d := range deltas {
 		t := strings.TrimSpace(d.Delta)
-		if strings.HasPrefix(t, "-") && len(t) > 1 {
-			// Skip non-monetary negative counters like "-5" or "-4 Stress".
-			rest := t[1:]
-			if strings.ContainsAny(rest, "$€£₽¥") || strings.HasPrefix(rest, "CHF ") || strings.HasPrefix(rest, "CN¥") ||
-				strings.HasPrefix(rest, "S$") || strings.HasPrefix(rest, "₺") || strings.HasPrefix(rest, "₦") {
-				return strings.Fields(rest)[0]
-			}
+		if !strings.HasPrefix(t, "-") || len(t) <= 1 {
+			continue
+		}
+		rest := strings.TrimSpace(t[1:])
+		// Skip non-monetary counters starting with a digit ("-1", "-4 Stress").
+		r, _ := utf8.DecodeRuneInString(rest)
+		if r == utf8.RuneError || unicode.IsDigit(r) {
+			continue
+		}
+		if idx := strings.Index(rest, " ("); idx > 0 {
+			rest = rest[:idx]
+		}
+		fields := strings.Fields(rest)
+		if len(fields) == 0 {
+			continue
+		}
+		if len(fields) >= 2 && !strings.ContainsAny(fields[0], "0123456789") && strings.ContainsAny(fields[1], "0123456789") {
+			return fields[0] + " " + fields[1]
+		}
+		if strings.ContainsAny(fields[0], "0123456789") {
+			return fields[0]
 		}
 	}
 	return ""
@@ -394,6 +410,7 @@ func (h resolveInterruptHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	ctx.State.PendingInterrupts = append(ctx.State.PendingInterrupts[:rp.Index], ctx.State.PendingInterrupts[rp.Index+1:]...)
 	if h.eng != nil {
 		h.eng.applyStoryletChoice(ctx, rp.Interrupt.StoryletID, rp.ChoiceID)
+		h.eng.runLog.LogInterruptResolution(h.eng, rp.Interrupt, rp.ChoiceID)
 	}
 	var chosenLabel kernel.TextRef
 	for _, ch := range rp.Interrupt.Choices {

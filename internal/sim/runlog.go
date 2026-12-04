@@ -144,6 +144,7 @@ func (l *RunLogger) LogTickSnapshot(e *Engine) {
 		return
 	}
 	cpi, redenom, fx := 1.0, 1.0, 1.0
+	sevExtra := ""
 	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
@@ -157,14 +158,56 @@ func (l *RunLogger) LogTickSnapshot(e *Engine) {
 					}
 				}
 			}
+			if pc.PendingLayoff != nil {
+				sevExtra += fmt.Sprintf(" layoff=%s@%s(%dm,%s,bankrupt=%v)",
+					pc.PendingLayoff.CareerDefID,
+					FormatHumanMoney(pc.PendingLayoff.SeveranceMonthly, e.currencySymbol(pc.PendingLayoff.Currency)),
+					pc.PendingLayoff.SeveranceMonths,
+					pc.PendingLayoff.Currency,
+					pc.PendingLayoff.IsBankruptcy)
+			}
+			if pc.SeveranceMonthsLeft > 0 {
+				sevExtra += fmt.Sprintf(" sev=%dm@%s(%s)",
+					pc.SeveranceMonthsLeft,
+					FormatHumanMoney(pc.SeveranceMonthlyAmt, e.currencySymbol(pc.SeveranceCurrency)),
+					pc.SeveranceCurrency)
+			}
 		}
 	}
+	intrIDs := "-"
+	if len(ws.PendingInterrupts) > 0 {
+		ids := make([]string, 0, len(ws.PendingInterrupts))
+		for _, intr := range ws.PendingInterrupts {
+			ids = append(ids, intr.StoryletID)
+		}
+		intrIDs = strings.Join(ids, ",")
+	}
 	living := hud.MonthlyRentLocal + hud.MonthlyLivingLocal
-	l.Logf("TICK", "tick=%d date=%s age=%d city=%q ccy=%s fx=%.2f cpi=%.2f redenom=%.0f cash=%s nw=%s sal=%s living=%s hp=%.0f stress=%.0f edu=%.0f rep=%.0f intr=%d",
+	l.Logf("TICK", "tick=%d date=%s age=%d city=%q ccy=%s fx=%.2f cpi=%.2f redenom=%.0f cash=%s nw=%s sal=%s living=%s hp=%.0f stress=%.0f edu=%.0f rep=%.0f intr=%d intr_ids=%s%s",
 		ws.Clock.Tick, hud.Date, hud.AgeYears, hud.CityName, hud.CashCurrency, fx, cpi, redenom,
 		FormatHumanMoney(hud.CashLocal, hud.CashSymbol),
 		FormatHumanMoney(hud.NetWorthUSD, "$"),
 		FormatHumanMoney(hud.MonthlyIncomeLocal, hud.CashSymbol),
 		FormatHumanMoney(living, hud.CashSymbol),
-		hud.Health, hud.Stress, hud.Education, hud.Reputation, hud.PendingInterrupts)
+		hud.Health, hud.Stress, hud.Education, hud.Reputation, hud.PendingInterrupts, intrIDs, sevExtra)
+}
+
+// LogInterruptResolution records the resolved interrupt storylet, chosen option, and active severance state.
+func (l *RunLogger) LogInterruptResolution(e *Engine, intr kernel.PendingInterrupt, choiceID string) {
+	if l == nil || e == nil || e.State == nil {
+		return
+	}
+	extra := ""
+	if intr.Amount > 0 && intr.Resource != "" {
+		extra += fmt.Sprintf(" amount=%s(%s)", FormatHumanMoney(intr.Amount, e.currencySymbol(intr.Resource)), intr.Resource)
+	}
+	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok && pc.SeveranceMonthsLeft > 0 {
+			extra += fmt.Sprintf(" sev=%dm@%s(%s)",
+				pc.SeveranceMonthsLeft,
+				FormatHumanMoney(pc.SeveranceMonthlyAmt, e.currencySymbol(pc.SeveranceCurrency)),
+				pc.SeveranceCurrency)
+		}
+	}
+	l.Logf("INTR", "tick=%d storylet=%s choice=%s%s", e.State.Clock.Tick, intr.StoryletID, choiceID, extra)
 }

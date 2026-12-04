@@ -153,3 +153,76 @@ func TestRunLoggerRecordsCommandsRedenomAndDeath(t *testing.T) {
 		}
 	}
 }
+
+func TestRunLoggerLogsLayoffInterruptAndResolution(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(8802, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:        modern.LaunchModeCustomBirth,
+		StartingAge: 26,
+		CountryISO3: "NGA",
+		CityDefID:   "modern:city:lagos",
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	var buf bytes.Buffer
+	eng.SetRunLogger(sim.NewWriterRunLogger(&buf))
+	defer func() { _ = eng.CloseRunLogger() }()
+
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	firms := eng.State.Entities.ByKind(kernel.KindFirm)
+	if len(firms) == 0 {
+		t.Fatal("expected at least one firm entity in NGA engine")
+	}
+	firmID := firms[0]
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID:        firmID,
+		EmployerCityID:    pc.ResidenceCityID,
+		EmployerCountryID: pc.ResidenceCountryID,
+		CareerDefID:       "software_engineer",
+		TrackID:           "tech",
+		Rung:              3,
+		Currency:          "ngn",
+		MonthlySalary:     500_000,
+		BaseMonthlySalary: 500_000,
+		TenureMonths:      12,
+		BandwidthCost:     42,
+		Performance:       70,
+	})
+
+	eng.Bus.Emit(kernel.Event{
+		Type:    modern.EventFirmBankrupt,
+		Payload: modern.FirmBankruptPayload{FirmID: firmID},
+	})
+	if _, err := eng.StepOneTick(); err != nil {
+		t.Fatalf("StepOneTick triggering bankruptcy layoff: %v", err)
+	}
+	if len(eng.State.PendingInterrupts) == 0 || eng.State.PendingInterrupts[0].StoryletID != modern.StoryletCareerLayoffNotice {
+		t.Fatalf("expected queued career_layoff_notice after firm bankruptcy tick, got %+v", eng.State.PendingInterrupts)
+	}
+
+	rawResolve, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{
+		InterruptID: eng.State.PendingInterrupts[0].ID,
+		ChoiceID:    "accept_severance_hunt",
+	})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawResolve}); err != nil {
+		t.Fatalf("resolve layoff interrupt: %v", err)
+	}
+
+	out := buf.String()
+	for _, needle := range []string{
+		"[TICK]",
+		"intr_ids=career_layoff_notice",
+		"layoff=software_engineer@",
+		"[INTR]",
+		"storylet=career_layoff_notice",
+		"choice=accept_severance_hunt",
+		"sev=3m@",
+	} {
+		if !strings.Contains(out, needle) {
+			t.Errorf("run log missing %q:\n%s", needle, out)
+		}
+	}
+}
