@@ -135,6 +135,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				baseEdu = 0.16
 				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.6, 0, 100)
 			}
+			if parentHasFaculty(ws, ctx.Components, ent.ID, "education_pedagogy") {
+				baseEdu *= 1.10
+			}
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
 				curEdu,
@@ -267,21 +270,22 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 							gradEdu := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:education", ent.BaseStats["core:stat:education"], 0, 100, true)
 							gradRNG := kernel.SplitRNG(ws.Seed, "job_search_grad", ent.ID, ws.Clock.Tick)
 							pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
-								Careers:        s.careers,
-								Faculties:      s.faculties,
-								Edu:            gradEdu,
-								Earned:         pc.EarnedDegrees,
-								Legacy:         pc.Degrees,
-								ActiveCredTags: activeTags,
-								Congenital:     pc.CongenitalTraits,
-								WorkISO3:       workISO3,
-								HasMeister:     hasMeister,
-								History:        pc.CareerHistory,
-								ActiveCareer:   activeCar,
-								CurrentTick:    ws.Clock.Tick,
-								TargetTrack:    pc.JobSearchTargetTrack,
-								TargetBranch:   pc.JobSearchTargetBranch,
-								RNG:            gradRNG,
+								Careers:           s.careers,
+								Faculties:         s.faculties,
+								Edu:               gradEdu,
+								Earned:            pc.EarnedDegrees,
+								Legacy:            pc.Degrees,
+								ActiveCredTags:    activeTags,
+								Congenital:        pc.CongenitalTraits,
+								WorkISO3:          workISO3,
+								HasMeister:        hasMeister,
+								History:           pc.CareerHistory,
+								ActiveCareer:      activeCar,
+								CurrentTick:       ws.Clock.Tick,
+								TargetTrack:       pc.JobSearchTargetTrack,
+								TargetBranch:      pc.JobSearchTargetBranch,
+								PublicationsCount: pc.PublicationsCount,
+								RNG:               gradRNG,
 							})
 						}
 					}
@@ -935,6 +939,9 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				case modern.ChildSchoolTutored:
 					planBoost = 0.07
 				}
+				if parentHasFaculty(ws, ctx.Components, ent.ID, "education_pedagogy") {
+					planBoost += 0.10
+				}
 				admitProb := clamp(base+ed+ad+td+ld+planBoost, 0.08, 0.95)
 				if kernel.SplitRNG(ws.Seed, "child_uni_admit", ent.ID, ws.Clock.Tick).Float64() < admitProb {
 					pc.EnrolledDegree = modern.DegreeBachelors
@@ -1192,4 +1199,26 @@ func maxAmount(a, b kernel.Amount) kernel.Amount {
 		return a
 	}
 	return b
+}
+
+func parentHasFaculty(ws *kernel.WorldState, comps *kernel.ComponentRegistry, childID kernel.EntityID, facultyID string) bool {
+	if ws == nil || comps == nil {
+		return false
+	}
+	for _, edge := range ws.Graph.Incoming(childID, kernel.RelChild) {
+		pEnt := ws.Entities.Get(edge.From)
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, comps, modern.CompPerson)
+		if !ok {
+			continue
+		}
+		for _, d := range ppc.EarnedDegrees {
+			if d.MajorID == facultyID || d.MinorMajorID == facultyID {
+				return true
+			}
+		}
+	}
+	return false
 }

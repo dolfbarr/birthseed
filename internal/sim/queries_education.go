@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -43,16 +44,18 @@ type DegreeOptionRow struct {
 	PrerequisiteText string
 }
 
-// EducationCatalogView projects all country-localized degree tiers, core faculties, specializations,
-// and student loan eligibility for the interactive TUI Education Enrollment modal.
+// EducationCatalogView projects all country-localized degree tiers, faculties, specializations,
+// scholarship grants, and student loan eligibility for the interactive TUI Education Enrollment modal.
 type EducationCatalogView struct {
-	CountryISO3    string
-	CurrencySymbol string
-	CreditScore    float64
-	CanUseLoan     bool
-	EnrolledDegree string
-	Degrees        []DegreeOptionRow
-	Faculties      []FacultyOptionRow
+	CountryISO3           string
+	CurrencySymbol        string
+	CreditScore           float64
+	CanUseLoan            bool
+	EnrolledDegree        string
+	HasScholarshipVoucher bool
+	ScholarshipVoucherPct float64
+	Degrees               []DegreeOptionRow
+	Faculties             []FacultyOptionRow
 }
 
 // FormatCareerGradeBadge returns the clean localized human-readable seniority/branch badge (ZERO [L1..L5] tokens!).
@@ -74,27 +77,36 @@ func (e *Engine) FormatCareerGradeBadge(lang, branch, gradeKey string) string {
 	}
 }
 
-// FormatEarnedDegreeLabel renders an EarnedDegree with its authentic awarding-country title and faculty short label.
+// FormatEarnedDegreeLabel renders an EarnedDegree with its authentic awarding-country title,
+// faculty short label, specialization (when selected), and optional minor.
 func (e *Engine) FormatEarnedDegreeLabel(lang string, deg modern.EarnedDegree, hasMeister bool) string {
 	iso := deg.CountryISO3
 	if iso == "" {
 		iso = "USA"
 	}
 	if hasMeister && deg.Tier == modern.DegreeVocational && iso == "DEU" &&
-		(deg.MajorID == "applied_trades" || deg.MajorID == "elec_energy_eng") {
+		(deg.MajorID == "applied_trades" || deg.MajorID == "elec_energy_eng" || deg.MajorID == "civil_mech_eng") {
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.natdeg.deu.meister.short", nil))
 	}
 	_, shortKey := modern.DegreeLocaleKeys(iso, deg.Tier, deg.MajorID)
 	title := e.RenderTextRef(lang, kernel.NewTextRef(shortKey, nil))
 	if deg.MajorID != "" && deg.MajorID != "general" && e.Bundle != nil {
 		if fac, ok := e.Bundle.Faculties[deg.MajorID]; ok {
-			facShort := e.RenderTextRef(lang, kernel.NewTextRef(fac.ShortKey, nil))
-			if deg.MinorMajorID != "" {
-				if mFac, okM := e.Bundle.Faculties[deg.MinorMajorID]; okM {
-					return fmt.Sprintf("%s (%s + %s)", title, facShort, e.RenderTextRef(lang, kernel.NewTextRef(mFac.ShortKey, nil)))
+			detail := e.RenderTextRef(lang, kernel.NewTextRef(fac.ShortKey, nil))
+			if deg.SpecializationID != "" {
+				for _, sp := range fac.Specializations {
+					if sp.ID == deg.SpecializationID {
+						detail += " · " + e.RenderTextRef(lang, kernel.NewTextRef(sp.NameKey, nil))
+						break
+					}
 				}
 			}
-			return fmt.Sprintf("%s (%s)", title, facShort)
+			if deg.MinorMajorID != "" {
+				if mFac, okM := e.Bundle.Faculties[deg.MinorMajorID]; okM {
+					detail += " + " + e.RenderTextRef(lang, kernel.NewTextRef(mFac.ShortKey, nil))
+				}
+			}
+			return fmt.Sprintf("%s (%s)", title, detail)
 		}
 	}
 	return title
@@ -118,6 +130,10 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 	v.CreditScore = actor.BaseStats["core:stat:credit_score"]
 	v.CanUseLoan = v.CreditScore >= 620
 	v.EnrolledDegree = pc.EnrolledDegree
+	if pc.ScholarshipVoucherPct > 0 && ws.Clock.Tick <= pc.ScholarshipVoucherExpires {
+		v.HasScholarshipVoucher = true
+		v.ScholarshipVoucherPct = pc.ScholarshipVoucherPct
+	}
 
 	var cc modern.CountryComponent
 	hasCC := false
@@ -206,6 +222,12 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		durMo := modern.CountryDegreeDurationMonths(cc.ISO3, tier, sampleMajor)
 		ctryMult := modern.CountryTuitionMultiplier(cc.ISO3, tier)
 		disc := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, spec.MinEducation)
+		if v.HasScholarshipVoucher && v.ScholarshipVoucherPct > disc {
+			disc = v.ScholarshipVoucherPct
+			if disc > 1.0 {
+				disc = 1.0
+			}
+		}
 		tuition := kernel.Amount(math.Round(float64(spec.TuitionUSD) * ctryMult * fx * scale * (1.0 - disc)))
 		if tuition < 0 {
 			tuition = 0
@@ -213,7 +235,13 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		pmt := modern.ComputeMonthlyLoanPayment(tuition, loanRate, 120)
 		tTxt := FormatHumanMoney(tuition, v.CurrencySymbol)
 		if tuition == 0 {
-			if ru {
+			if v.HasScholarshipVoucher {
+				if ru {
+					tTxt = "Грант -100% (0)"
+				} else {
+					tTxt = "Grant -100% ($0)"
+				}
+			} else if ru {
 				tTxt = "Грант (0)"
 			} else {
 				tTxt = "Scholarship ($0)"
@@ -235,10 +263,22 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		})
 	}
 
-	for _, fac := range e.Bundle.FacultyList() {
-		if fac.PackTier != "core" {
-			continue
+	facList := slices.Clone(e.Bundle.FacultyList())
+	slices.SortFunc(facList, func(a, b modern.FacultyDef) int {
+		aCore := 1
+		if a.PackTier == "core" {
+			aCore = 0
 		}
+		bCore := 1
+		if b.PackTier == "core" {
+			bCore = 0
+		}
+		if n := cmp.Compare(aCore, bCore); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.ID, b.ID)
+	})
+	for _, fac := range facList {
 		specs := make([]SpecializationOptionRow, 0, len(fac.Specializations))
 		for _, sp := range fac.Specializations {
 			specs = append(specs, SpecializationOptionRow{

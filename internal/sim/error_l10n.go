@@ -94,6 +94,10 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Not enough cash to retain legal counsel.", "Недостаточно средств для оплаты адвоката.")
 	case strings.Contains(lower, "insufficient funds for storylet choice"):
 		return pick("Not enough cash for this choice.", "Недостаточно средств для этого варианта.")
+	case strings.Contains(lower, "insufficient funds for research publication fee"):
+		return pick("Not enough cash for the academic publication fee.", "Недостаточно средств на публикацию научной статьи.")
+	case strings.Contains(lower, "insufficient funds for patent filing fee"):
+		return pick("Not enough cash for the patent filing fee.", "Недостаточно средств на подачу патентной заявки.")
 	case strings.Contains(lower, "insufficient funds"):
 		return pick("Not enough cash for this action.", "Недостаточно средств для этого действия.")
 
@@ -175,6 +179,24 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Student loans require a credit score of 620 or higher.", "Образовательный кредит доступен при кредитном рейтинге от 620.")
 	case strings.Contains(lower, "exam retake cooldown"):
 		return pick("Licensing exam retake is on a 3-month cooldown.", "Пересдача экзамена доступна через 3 месяца.")
+	case strings.Contains(lower, "requires a living spouse or partner"):
+		return pick("Starting a family requires a living spouse or partner.", "Чтобы завести ребёнка, нужен живой супруг или партнёр.")
+	case strings.Contains(lower, "academic publishing requires"):
+		return pick("Publishing requires a Master's/Professional/PhD degree, graduate enrollment, or a Science role.", "Публикация статей доступна со степенью магистра/специалиста/PhD, в аспирантуре или в науке.")
+	case strings.Contains(lower, "publish paper cooldown active"):
+		return pick("Academic paper submission is on a 12-month cooldown.", "Подать следующую научную статью можно через 12 месяцев.")
+	case strings.Contains(lower, "patent filing requires"):
+		return pick("Filing a patent requires at least 1 publication, a PhD, or a Rung 3+ STEM/engineering/medical role.", "Подача патента требует от 1 публикации, степень PhD или опыт от Middle в STEM/инженерии/медицине.")
+	case strings.Contains(lower, "patent filing cooldown active"):
+		return pick("Patent filing is on a 24-month cooldown.", "Подать следующую патентную заявку можно через 24 месяца.")
+	case strings.Contains(lower, "no eligible granted patent"):
+		return pick("No available granted patent for a deep-tech spinout.", "Нет свободного выданного патента для запуска спин-аута.")
+	case strings.Contains(lower, "already launched a spinout"):
+		return pick("This patent has already been commercialized as a spinout.", "По этому патенту уже запущен спин-аут.")
+	case strings.Contains(lower, "spinout seed capital must be at least"):
+		return pick("Seed capital is below the minimum required for a deep-tech spinout.", "Стартовый капитал ниже минимального порога для запуска спин-аута.")
+	case strings.Contains(lower, "requires health >="):
+		return pick("Health is below the medical certification minimum for this license.", "Уровень здоровья ниже медицинского минимума для этой лицензии.")
 	case strings.Contains(lower, "credential eligibility"):
 		return pick("Prerequisites for this credential are not met yet.", "Требования для получения этого сертификата/лицензии ещё не выполнены.")
 	case strings.Contains(lower, "already own credential"):

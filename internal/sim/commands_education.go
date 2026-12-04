@@ -47,8 +47,10 @@ type enrollEducationPlan struct {
 	SpecializationID string
 	MinorMajorID     string
 	CountryISO3      string
+	CityID           kernel.EntityID
 	DurationMo       int
 	TuitionLocal     kernel.Amount
+	UsedVoucher      bool
 	UseLoan          bool
 	LoanAnnualRate   float64
 	Currency         kernel.ResourceID
@@ -280,6 +282,16 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 
 		edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 		discount := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, effMinEdu)
+		usedVoucher := false
+		if pc.ScholarshipVoucherPct > 0 && state.Clock.Tick <= pc.ScholarshipVoucherExpires {
+			usedVoucher = true
+			if pc.ScholarshipVoucherPct > discount {
+				discount = pc.ScholarshipVoucherPct
+			}
+			if discount > 1.0 {
+				discount = 1.0
+			}
+		}
 		fx := state.Ledger.FXRates[cc.Currency]
 		if fx <= 0 {
 			fx = 1.0
@@ -326,6 +338,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		}
 		if luckD != 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luckD})
+		}
+		if usedVoucher {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.scholarship", Delta: 0.15})
 		}
 		if overPen := modern.OverCapOddsPenalty(effMinEdu, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
@@ -402,8 +417,10 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				SpecializationID: specID,
 				MinorMajorID:     minorID,
 				CountryISO3:      cc.ISO3,
+				CityID:           pc.ResidenceCityID,
 				DurationMo:       durMo,
 				TuitionLocal:     tuitionLocal,
+				UsedVoucher:      usedVoucher,
 				UseLoan:          useLoan,
 				LoanAnnualRate:   loanRate,
 				Currency:         cc.Currency,
@@ -497,13 +514,49 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		pc.EnrolledMinorMajor = p.MinorMajorID
 		pc.EnrolledCountryISO3 = p.CountryISO3
 		pc.DegreeMonthsLeft = p.DurationMo
+		if p.UsedVoucher {
+			pc.ScholarshipVoucherPct = 0
+			pc.ScholarshipVoucherExpires = 0
+		}
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
-		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_enrolled", map[string]kernel.ParamValue{
-			"Degree":   kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
-			"Duration": kernel.StrParam(FormatHumanDuration(p.DurationMo, "en")),
-		}), nil)
+		facKey := "modern.faculty." + p.MajorID
+		specKey := ""
+		if p.SpecializationID != "" {
+			specKey = "modern.spec." + p.SpecializationID
+		}
+		if h.eng != nil && h.eng.Bundle != nil {
+			if fac, ok := h.eng.Bundle.Faculties[p.MajorID]; ok {
+				facKey = fac.NameKey
+				for _, sp := range fac.Specializations {
+					if sp.ID == p.SpecializationID {
+						specKey = sp.NameKey
+						break
+					}
+				}
+			}
+		}
+		cityID := p.CityID
+		if cityID == 0 {
+			cityID = pc.ResidenceCityID
+		}
+		if specKey != "" {
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.enrolled_university", map[string]kernel.ParamValue{
+				"Degree":   kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
+				"Faculty":  kernel.RefParam(kernel.NewTextRef(facKey, nil)),
+				"Spec":     kernel.RefParam(kernel.NewTextRef(specKey, nil)),
+				"City":     kernel.EntityParam(cityID),
+				"Duration": kernel.StrParam(FormatHumanDuration(p.DurationMo, "en")),
+			}), nil)
+		} else {
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.enrolled_university_basic", map[string]kernel.ParamValue{
+				"Degree":   kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
+				"Faculty":  kernel.RefParam(kernel.NewTextRef(facKey, nil)),
+				"City":     kernel.EntityParam(cityID),
+				"Duration": kernel.StrParam(FormatHumanDuration(p.DurationMo, "en")),
+			}), nil)
+		}
 		return nil
 	}
 	return nil

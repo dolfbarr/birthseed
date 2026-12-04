@@ -441,6 +441,9 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			studyDetail := ch.EnrolledDegreeText
 			if ch.EnrolledMajorText != "" {
 				studyDetail += " · " + ch.EnrolledMajorText
+				if ch.EnrolledSpecText != "" {
+					studyDetail += " · " + ch.EnrolledSpecText
+				}
 				if ch.EnrolledMinorText != "" {
 					studyDetail += " + " + ch.EnrolledMinorText
 				}
@@ -452,10 +455,14 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			if len(ch.DegreesText) > 0 {
 				degText = strings.Join(ch.DegreesText, ", ")
 			}
+			grantNote := ""
+			if ch.HasScholarshipVoucher {
+				grantNote = pickLang(ru, " · [Grant -100% -> U]", " · [Грант -100% -> U]")
+			}
 			lines = append(lines, m.Theme.Label.Render(FitWidth(
-				fmt.Sprintf("%s: %s · %s: %s",
+				fmt.Sprintf("%s: %s · %s: %s%s",
 					pickLang(ru, "School", "Школа"), ch.SchoolStatusText,
-					pickLang(ru, "Degrees", "Дипломы"), degText), innerW)))
+					pickLang(ru, "Degrees", "Дипломы"), degText, grantNote), innerW)))
 		}
 		if ch.Employed {
 			badgeStr := ""
@@ -491,6 +498,16 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			}
 			resLine := fmt.Sprintf("%s: %s", pickLang(ru, "Resume", "Опыт"), strings.Join(parts, " · "))
 			lines = append(lines, m.Theme.Label.Render(FitWidth(resLine, innerW)))
+		}
+		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
+			ipLine := fmt.Sprintf(pickLang(ru,
+				"Research: %d papers · %d patents",
+				"Наука: %d публ. · %d пат."),
+				ch.PublicationsCount, ch.PatentsCount)
+			if ch.MonthlyRoyaltyText != "" {
+				ipLine += fmt.Sprintf(" · %s%s %s", ch.MonthlyRoyaltyText, perMo, pickLang(ru, "IP", "роялти"))
+			}
+			lines = append(lines, m.Theme.Badge.Render(FitWidth(ipLine, innerW)))
 		}
 		if ch.SeveranceMonthsLeft > 0 {
 			lines = append(lines, m.Theme.Badge.Render(FitWidth(

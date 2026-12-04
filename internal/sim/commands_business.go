@@ -128,6 +128,9 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if p.SeedCapital >= minSeed*2 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.seed_cushion", Delta: 0.05})
 	}
+	if hasEarnedFaculty(pc.EarnedDegrees, "business_management") {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.business_faculty", Delta: 0.10})
+	}
 	if pc.ChronicBurnout {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.15})
 	}

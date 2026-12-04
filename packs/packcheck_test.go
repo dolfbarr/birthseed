@@ -31,9 +31,31 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEmbeddedModern failed: %v", err)
 	}
-	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 8 || len(modern.Resources) != 6 || len(modern.Items) < 12 || len(modern.Careers) != 57 || len(modern.Storylets) < 6 {
+	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 18 || len(modern.Resources) != 6 || len(modern.Items) < 18 || len(modern.Careers) != 80 || len(modern.Storylets) < 6 {
 		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d faculties=%d resources=%d items=%d careers=%d storylets=%d",
 			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Faculties), len(modern.Resources), len(modern.Items), len(modern.Careers), len(modern.Storylets))
+	}
+	totalSpecs := 0
+	for _, fac := range modern.FacultyList() {
+		if len(fac.Specializations) != 3 {
+			t.Fatalf("faculty %q expected exactly 3 specializations, got %d", fac.ID, len(fac.Specializations))
+		}
+		totalSpecs += len(fac.Specializations)
+	}
+	if totalSpecs != 54 {
+		t.Fatalf("expected 54 sub-specializations across 18 faculties, got %d", totalSpecs)
+	}
+	for _, licID := range []string{
+		"allied_health_license", "architect_license", "clinical_psych_license",
+		"teaching_license", "vet_board_license", "atpl_pilot_license",
+	} {
+		it, ok := modern.Items[licID]
+		if !ok || !it.JurisdictionScoped {
+			t.Fatalf("expected jurisdiction-scoped license %q in modern-2026 items", licID)
+		}
+	}
+	if pilot := modern.Items["atpl_pilot_license"]; pilot.RequiredMinHealth != 65 {
+		t.Fatalf("expected atpl_pilot_license RequiredMinHealth=65, got %v", pilot.RequiredMinHealth)
 	}
 	if _, ok := modern.Careers["compliance_legal_analyst"]; !ok {
 		t.Fatal("expected compliance_legal_analyst bridge role in modern-2026 pack")

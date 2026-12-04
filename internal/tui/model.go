@@ -1639,6 +1639,17 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Parenting is available between ages 18 and 58.", "Завести ребёнка можно в возрасте от 18 до 58 лет.")
 			return m, nil
 		}
+		hasSpouse := false
+		for _, c := range soc.Contacts {
+			if c.Alive && c.Relation == "spouse" {
+				hasSpouse = true
+				break
+			}
+		}
+		if !hasSpouse {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Starting a family requires a living spouse or partner.", "Чтобы завести ребёнка, нужен живой супруг или партнёр.")
+			return m, nil
+		}
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdHaveChild})
 	case "w":
 		if !m.IsSandboxMode() {

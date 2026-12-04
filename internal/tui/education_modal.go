@@ -116,6 +116,30 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m, nil
+	case "pgup":
+		if m.EduStep == 1 {
+			m.EduFacultyCursor = maxInt(m.EduFacultyCursor-6, 0)
+			m.EduSpecCursor = 0
+		}
+		return m, nil
+	case "pgdown":
+		if m.EduStep == 1 {
+			m.EduFacultyCursor = minInt(m.EduFacultyCursor+6, maxInt(len(eligFacs)-1, 0))
+			m.EduSpecCursor = 0
+		}
+		return m, nil
+	case "home":
+		if m.EduStep == 1 {
+			m.EduFacultyCursor = 0
+			m.EduSpecCursor = 0
+		}
+		return m, nil
+	case "end":
+		if m.EduStep == 1 {
+			m.EduFacultyCursor = maxInt(len(eligFacs)-1, 0)
+			m.EduSpecCursor = 0
+		}
+		return m, nil
 	case "m":
 		// Cycle optional interdisciplinary Minor for Bachelor's degrees (0 = None, 1..N = other core faculty).
 		if selDeg.Tier == modern.DegreeBachelors {
@@ -200,16 +224,36 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	boxW := minInt(width-4, 88)
 	innerW := maxInt(boxW-6, 40)
 
+	grantBadge := ""
+	if cat.HasScholarshipVoucher {
+		pct := int(cat.ScholarshipVoucherPct * 100)
+		if pct <= 0 {
+			pct = 100
+		}
+		grantBadge = fmt.Sprintf(pickLang(ru, " [Grant -%d%%]", " [Грант -%d%%]"), pct)
+	}
 	stepTitle := pickLang(ru,
-		fmt.Sprintf("University Enrollment (%s) — Step %d/3", cat.CountryISO3, m.EduStep+1),
-		fmt.Sprintf("Поступление в вуз (%s) — Шаг %d/3", cat.CountryISO3, m.EduStep+1))
+		fmt.Sprintf("University Enrollment (%s) — Step %d/3%s", cat.CountryISO3, m.EduStep+1, grantBadge),
+		fmt.Sprintf("Поступление в вуз (%s) — Шаг %d/3%s", cat.CountryISO3, m.EduStep+1, grantBadge))
+	hintLine := pickLang(ru,
+		"↑/↓: Choose · Enter: Next · [M]: Minor · [F]: Loan · Esc: Back",
+		"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Esc: Назад")
+	if innerW >= 78 {
+		hintLine = pickLang(ru,
+			"↑/↓/PgUp/PgDn: Choose · Enter: Next · [M]: Minor (BA) · [F]: Loan · Esc: Back",
+			"↑/↓/PgUp/PgDn: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Esc: Назад")
+	}
 	lines := []string{
-		m.Theme.Brand.Render(stepTitle),
-		m.Theme.Muted.Render(FitWidth(pickLang(ru,
-			"↑/↓: Choose · Enter: Next · [M]: Minor (BA) · [F]: Loan · Esc: Back",
-			"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Кредит · Esc: Назад"), innerW)),
+		m.Theme.Brand.Render(FitWidth(stepTitle, innerW)),
+		m.Theme.Muted.Render(FitWidth(hintLine, innerW)),
 		"",
 	}
+
+	type modalRowHit struct {
+		lineIdx int
+		action  func(*Model) tea.Cmd
+	}
+	var rowHits []modalRowHit
 
 	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
 		lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru, "No programs available.", "Нет доступных программ."), innerW)))
@@ -227,6 +271,8 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		case 0:
 			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "1. Select Degree Tier", "1. Выберите ступень образования"), innerW)))
 			for i, d := range cat.Degrees {
+				idx := i
+				lineIdx := len(lines)
 				prefix := "  "
 				if i == m.EduTierCursor {
 					prefix = "> "
@@ -242,6 +288,17 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					continue
 				}
 				row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, d.FullName, d.DurationText, d.EstTuitionText), innerW)
+				rowHits = append(rowHits, modalRowHit{
+					lineIdx: lineIdx,
+					action: func(mod *Model) tea.Cmd {
+						mod.EduTierCursor = idx
+						mod.EduFacultyCursor = 0
+						mod.EduSpecCursor = 0
+						mod.EduStep = 1
+						mod.StatusMsg = ""
+						return nil
+					},
+				})
 				if i == m.EduTierCursor {
 					lines = append(lines, m.Theme.Selected.Render(row))
 				} else {
@@ -250,28 +307,75 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			}
 		case 1:
 			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(
-				fmt.Sprintf("%s: %s", pickLang(ru, "2. Select Academic Faculty", "2. Выберите факультет"), selDeg.FullName), innerW)))
-			for i, f := range eligFacs {
+				fmt.Sprintf("%s: %s (%d/%d)", pickLang(ru, "2. Select Academic Faculty", "2. Выберите факультет"),
+					selDeg.FullName, m.EduFacultyCursor+1, len(eligFacs)), innerW)))
+
+			maxRows := clampInt(height-12, 6, 18)
+			if len(eligFacs) < maxRows {
+				maxRows = len(eligFacs)
+			}
+			startIdx := 0
+			if len(eligFacs) > maxRows {
+				startIdx = m.EduFacultyCursor - maxRows/2
+				if startIdx < 0 {
+					startIdx = 0
+				}
+				if startIdx+maxRows > len(eligFacs) {
+					startIdx = len(eligFacs) - maxRows
+				}
+			}
+			endIdx := minInt(startIdx+maxRows, len(eligFacs))
+
+			for i := startIdx; i < endIdx; i++ {
+				f := eligFacs[i]
+				idx := i
+				lineIdx := len(lines)
 				prefix := "  "
 				if i == m.EduFacultyCursor {
 					prefix = "> "
 				}
-				row := FitWidth(fmt.Sprintf("%s%s (ISCED %s · %.2fx)", prefix, f.Name, f.ISCEDFCode, f.TuitionMult), innerW)
+				row := FitWidth(fmt.Sprintf("%s%2d. %s (ISCED %s · %.2fx)", prefix, i+1, f.Name, f.ISCEDFCode, f.TuitionMult), innerW)
+				rowHits = append(rowHits, modalRowHit{
+					lineIdx: lineIdx,
+					action: func(mod *Model) tea.Cmd {
+						mod.EduFacultyCursor = idx
+						mod.EduSpecCursor = 0
+						mod.EduStep = 2
+						mod.StatusMsg = ""
+						return nil
+					},
+				})
 				if i == m.EduFacultyCursor {
 					lines = append(lines, m.Theme.Selected.Render(row))
 				} else {
 					lines = append(lines, m.Theme.Value.Render(row))
 				}
 			}
+			if len(eligFacs) > maxRows {
+				scrollHint := fmt.Sprintf(pickLang(ru,
+					"Showing %d–%d of %d faculties · ↑/↓, PgUp/PgDn or Wheel to scroll",
+					"Показано %d–%d из %d факультетов · ↑/↓, PgUp/PgDn или колесо"),
+					startIdx+1, endIdx, len(eligFacs))
+				lines = append(lines, m.Theme.Muted.Render(FitWidth(scrollHint, innerW)))
+			}
 		default:
 			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(
 				fmt.Sprintf("%s: %s · %s", pickLang(ru, "3. Specialization & Financing", "3. Специализация и оплата"), selDeg.ShortName, selFac.ShortName), innerW)))
 			for i, sp := range selFac.Specializations {
+				idx := i
+				lineIdx := len(lines)
 				prefix := "  "
 				if i == m.EduSpecCursor {
 					prefix = "> "
 				}
 				row := FitWidth(prefix+sp.Name, innerW)
+				rowHits = append(rowHits, modalRowHit{
+					lineIdx: lineIdx,
+					action: func(mod *Model) tea.Cmd {
+						mod.EduSpecCursor = idx
+						return nil
+					},
+				})
 				if i == m.EduSpecCursor {
 					lines = append(lines, m.Theme.Selected.Render(row))
 				} else {
@@ -288,7 +392,9 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					fmt.Sprintf("[M] %s: %s", pickLang(ru, "Optional Minor", "Доп. специализация (Minor)"), minorTxt), innerW)))
 			}
 			payTxt := pickLang(ru, "Cash Upfront", "Оплата сразу")
-			if m.EduUseLoan {
+			if cat.HasScholarshipVoucher {
+				payTxt = pickLang(ru, "Full Scholarship Grant ($0 + 15% admission odds)", "Полный грант (0 + 15% к шансу зачисления)")
+			} else if m.EduUseLoan {
 				payTxt = pickLang(ru, "Deferred Student Loan (10y after grad, ", "Учебный кредит (10 лет после выпуска, ") + selDeg.LoanMonthlyText + ")"
 			} else if !cat.CanUseLoan {
 				payTxt += pickLang(ru, " (Loan needs Credit 620+)", " (Кредит от рейтинга 620)")
@@ -303,5 +409,14 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	}
 
 	box := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	boxH := len(strings.Split(box, "\n"))
+	boxX := maxInt((width-boxW)/2, 0)
+	boxY := maxInt((height-boxH)/2, 0)
+	for _, rh := range rowHits {
+		y := boxY + 2 + rh.lineIdx
+		if y >= 0 && y < height {
+			m.addHit(boxX+2, y, minInt(boxX+boxW-3, width-1), y, rh.action)
+		}
+	}
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }

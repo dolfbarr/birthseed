@@ -8,7 +8,7 @@ import (
 	"worldline/internal/kernel"
 )
 
-// CanonicalCareerTracks returns the 9 canonical modern-2026 career tracks in deterministic display order.
+// CanonicalCareerTracks returns the 12 canonical modern-2026 career tracks in deterministic display order.
 func CanonicalCareerTracks() []string {
 	return []string{
 		"tech",
@@ -20,6 +20,9 @@ func CanonicalCareerTracks() []string {
 		"consumer",
 		"real_estate",
 		"defense",
+		"education",
+		"transport",
+		"policy",
 	}
 }
 
@@ -30,21 +33,27 @@ func AdjacentTracks(trackID string) []string {
 	case "tech":
 		return []string{"defense", "energy", "science"}
 	case "energy":
-		return []string{"defense", "real_estate", "tech"}
+		return []string{"defense", "real_estate", "tech", "transport"}
 	case "finance":
-		return []string{"consumer", "law", "real_estate"}
+		return []string{"consumer", "law", "policy", "real_estate"}
 	case "law":
-		return []string{"finance", "real_estate"}
+		return []string{"finance", "policy", "real_estate"}
 	case "medicine":
 		return []string{"science"}
 	case "science":
-		return []string{"medicine", "tech"}
+		return []string{"education", "medicine", "tech"}
 	case "defense":
-		return []string{"energy", "tech"}
+		return []string{"energy", "policy", "tech", "transport"}
 	case "real_estate":
 		return []string{"energy", "finance", "law"}
 	case "consumer":
-		return []string{"finance"}
+		return []string{"education", "finance", "transport"}
+	case "education":
+		return []string{"consumer", "policy", "science"}
+	case "transport":
+		return []string{"consumer", "defense", "energy"}
+	case "policy":
+		return []string{"defense", "education", "finance", "law"}
 	default:
 		return nil
 	}
@@ -76,7 +85,7 @@ func CareerCredentialBonus(cdef CareerDef, activeTags []string) float64 {
 	if cdef.SectorID == "finance" && slices.Contains(activeTags, "finance_certified") {
 		bonus += 0.12
 	}
-	if (cdef.SectorID == "energy" || cdef.SectorID == "defense") && slices.Contains(activeTags, "licensed_engineer") {
+	if (cdef.SectorID == "energy" || cdef.SectorID == "defense" || cdef.SectorID == "real_estate") && slices.Contains(activeTags, "licensed_engineer") {
 		bonus += 0.12
 	}
 	return bonus
@@ -581,20 +590,21 @@ type InterviewOddsFactor struct {
 
 // InterviewOddsInput captures all read-only inputs for unified job application Preview & Stage 2 Panel odds.
 type InterviewOddsInput struct {
-	Edu              float64
-	Rep              float64
-	Unemp            float64
-	Career           CareerDef
-	RemoteTier       string
-	ChronicBurnout   bool
-	Innate           InnateAttributes
-	CongenitalTraits []string
-	EarnedTraits     []string
-	MajorMatch       CareerMajorMatch
-	ExpMatch         CareerExperienceMatch
-	CredBonus        float64
-	PrepBonus        float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
-	PitchDelta       float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
+	Edu               float64
+	Rep               float64
+	Unemp             float64
+	Career            CareerDef
+	RemoteTier        string
+	ChronicBurnout    bool
+	Innate            InnateAttributes
+	CongenitalTraits  []string
+	EarnedTraits      []string
+	MajorMatch        CareerMajorMatch
+	ExpMatch          CareerExperienceMatch
+	CredBonus         float64
+	PublicationsCount int
+	PrepBonus         float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
+	PitchDelta        float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
 }
 
 // InterviewOddsResult holds the unified transparent probability breakdown clamped to [0.05, 0.95].
@@ -646,6 +656,12 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 	if in.CredBonus > 0 {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.cred_match", Delta: in.CredBonus})
 	}
+	if in.PublicationsCount > 0 {
+		tr := careerTrackOf(in.Career)
+		if tr == "science" || tr == "education" {
+			factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.publications", Delta: 0.05})
+		}
+	}
 	if in.ExpMatch.ExperienceOnlyDelta != 0 {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.experience", Delta: in.ExpMatch.ExperienceOnlyDelta})
 	}
@@ -689,7 +705,7 @@ func degreeTierRank(tier string) int {
 
 // ScoreCareerRelevance computes deterministic candidate-role relevance (without jitter)
 // combining career history, seniority fit, lateral pivot fit, degree/major/faculty affinity,
-// active credentials, and education band alignment.
+// active credentials, peer-reviewed publications, and education band alignment.
 func ScoreCareerRelevance(
 	c CareerDef,
 	faculties []FacultyDef,
@@ -702,6 +718,7 @@ func ScoreCareerRelevance(
 	history []TrackExperience,
 	active CareerComponent,
 	currentTick kernel.Tick,
+	publicationsCount ...int,
 ) float64 {
 	effHist := EffectiveCareerHistory(history, active, currentTick)
 	cTrack := careerTrackOf(c)
@@ -805,7 +822,12 @@ func ScoreCareerRelevance(
 		score += 10.0
 	}
 
-	// 5. Education band fit.
+	// 5. Academic publishing synergy (+8..+14 relevance on science/education tracks).
+	if len(publicationsCount) > 0 && publicationsCount[0] > 0 && (cTrack == "science" || cTrack == "education") {
+		score += 8.0 + math.Min(float64(publicationsCount[0]-1)*2.0, 6.0)
+	}
+
+	// 6. Education band fit.
 	eduDiff := edu - c.MinEducation
 	switch {
 	case eduDiff >= 0 && eduDiff <= 18:

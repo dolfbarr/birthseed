@@ -89,6 +89,9 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		{LabelKey: "modern.odds.business_clout", Delta: clampFloat(float64(ownedBiz)*0.10, 0.0, 0.25)},
 		{LabelKey: "modern.odds.lobby_budget", Delta: clampFloat((budgetRatio-1.0)*0.12, -0.05, 0.20)},
 	}
+	if hasEarnedFaculty(pc.EarnedDegrees, "public_policy_diplomacy") {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.policy_faculty", Delta: 0.15})
+	}
 	oddsRes := statsdb.ComputeOdds(0.35, factors)
 	wireFactors := make([]wire.OddsFactorDTO, len(oddsRes.Factors))
 	for i, f := range oddsRes.Factors {

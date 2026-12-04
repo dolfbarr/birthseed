@@ -344,8 +344,8 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 
 	// Symmetry check for AdjacentTracks & CanonicalCareerTracks.
 	tracks := modern.CanonicalCareerTracks()
-	if len(tracks) != 9 {
-		t.Fatalf("expected 9 canonical tracks, got %d", len(tracks))
+	if len(tracks) != 12 {
+		t.Fatalf("expected 12 canonical tracks, got %d", len(tracks))
 	}
 	for _, tr := range tracks {
 		for _, adj := range modern.AdjacentTracks(tr) {
@@ -353,5 +353,22 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 				t.Fatalf("asymmetric adjacency: %s -> %s not reciprocated", tr, adj)
 			}
 		}
+	}
+
+	// Peer-reviewed publication synergy (+5% science/education interview odds & relevance score boost).
+	sciRole := careerByID["postdoc_researcher"]
+	noPubOdds := modern.ComputeInterviewOdds(modern.InterviewOddsInput{
+		Edu: 72, Rep: 25, Unemp: 0.04, Career: sciRole, RemoteTier: modern.RemoteRegional,
+	})
+	withPubOdds := modern.ComputeInterviewOdds(modern.InterviewOddsInput{
+		Edu: 72, Rep: 25, Unemp: 0.04, Career: sciRole, RemoteTier: modern.RemoteRegional, PublicationsCount: 2,
+	})
+	if withPubOdds.FinalOdds <= noPubOdds.FinalOdds {
+		t.Fatalf("expected publication synergy to boost science interview odds: noPub=%v withPub=%v", noPubOdds.FinalOdds, withPubOdds.FinalOdds)
+	}
+	noPubScore := modern.ScoreCareerRelevance(sciRole, faculties, 72, nil, nil, nil, "USA", false, nil, modern.CareerComponent{}, 20)
+	withPubScore := modern.ScoreCareerRelevance(sciRole, faculties, 72, nil, nil, nil, "USA", false, nil, modern.CareerComponent{}, 20, 2)
+	if withPubScore <= noPubScore {
+		t.Fatalf("expected publication synergy to boost ScoreCareerRelevance: noPub=%v withPub=%v", noPubScore, withPubScore)
 	}
 }

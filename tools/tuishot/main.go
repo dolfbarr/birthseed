@@ -585,6 +585,31 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
 	})
 
+	// 19b/19c. v0.9.0 Education Enrollment Modal Step 2 — all 18 ISCED-F faculties (en + ru at 120x36 & 80x24 scrolled).
+	mEdu.EduStep = 1
+	mEdu.EduFacultyCursor = 11 // highlight expanded faculty (#12) to show full 18-faculty list & compact scroll window
+	mEdu.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "19b_edu_modal_faculties_en_120x36", Title: "worldline — 19b 18 Faculties Picker [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
+	})
+	mEdu.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "19b_edu_modal_faculties_ru_120x36", Title: "worldline — 19b 18 Faculties Picker [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
+	})
+	mEdu.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	mEdu.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "19c_edu_modal_faculties_en_80x24", Title: "worldline — 19c 18 Faculties Compact [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: mEdu.RenderFrame(),
+	})
+	mEdu.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "19c_edu_modal_faculties_ru_80x24", Title: "worldline — 19c 18 Faculties Compact [ru 80x24]",
+		Lang: "ru", Width: 80, Height: 24, Frame: mEdu.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

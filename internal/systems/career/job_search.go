@@ -123,6 +123,9 @@ func (s *System) tryAnnualPromotion(
 				degMatch := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, icDef.RequiredDegree, "", workISO3, hasMeister) ||
 					modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, mgmtDef.RequiredDegree, "", workISO3, hasMeister)
 				prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+				if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
+					prob = math.Min(prob+0.05, 0.95)
+				}
 				if prob <= 0 || kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() >= prob {
 					return false
 				}
@@ -202,6 +205,9 @@ func (s *System) tryAnnualPromotion(
 			}
 			degMatch := nextDef.RequiredDegree != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, nextDef.RequiredDegree, "", workISO3, hasMeister)
 			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
+				prob = math.Min(prob+0.05, 0.95)
+			}
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
 				newSal := s.computePromotedSalary(ctx, *career, nextDef.WageMult)
 				s.applyDirectPromotion(ctx, pid, pc, career, nextDef, newSal)
@@ -440,7 +446,7 @@ func (s *System) pickInterviewCandidate(
 	for _, c := range pool {
 		sc := modern.ScoreCareerRelevance(
 			c, s.facultyList, edu, pc.EarnedDegrees, pc.Degrees,
-			activeTags, workISO3, hasMeister, effHist, career, ws.Clock.Tick,
+			activeTags, workISO3, hasMeister, effHist, career, ws.Clock.Tick, pc.PublicationsCount,
 		)
 		scored = append(scored, scoredCandidate{def: c, score: sc})
 	}

@@ -145,3 +145,44 @@ func TestAccountingSystemEdgeCases(t *testing.T) {
 		t.Fatalf("expected credit score clamped to 300, got %f", brokeFirm.BaseStats["core:stat:credit_score"])
 	}
 }
+
+func TestAccountingSystemIPRoyaltyReasonAndDeadPayeeDeactivation(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(9, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 10_000_000, "init")
+	inventor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	cRoy := ws.Contracts.Add(kernel.Contract{
+		Kind: "ip_royalty", Direction: kernel.DirectionInflow, Priority: kernel.PriorityEssential,
+		Payer: hh.ID, Payee: inventor.ID, Resource: "usd", Amount: 75_000, Active: true,
+	})
+
+	sys := accounting.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("ip_royalty tick 0: %v", err)
+	}
+	if ws.Ledger.Balance(inventor.ID, "usd") != 75_000 {
+		t.Fatalf("expected 75_000 royalty paid, got %d", ws.Ledger.Balance(inventor.ID, "usd"))
+	}
+	lastEntry := ws.Ledger.Recent[len(ws.Ledger.Recent)-1]
+	if lastEntry.Category != "ip:royalty" {
+		t.Fatalf("expected ledger transfer category 'ip:royalty', got %q", lastEntry.Category)
+	}
+
+	// Dead payee deactivates ip_royalty contract without transferring further funds.
+	inventor.Alive = false
+	ws.Clock.Tick++
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("ip_royalty tick 1: %v", err)
+	}
+	if ws.Contracts.Get(cRoy.ID).Active || ws.Ledger.Balance(inventor.ID, "usd") != 75_000 {
+		t.Fatalf("expected ip_royalty deactivated for dead payee, active=%v bal=%d", ws.Contracts.Get(cRoy.ID).Active, ws.Ledger.Balance(inventor.ID, "usd"))
+	}
+}

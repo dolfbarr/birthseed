@@ -148,8 +148,15 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		t.Fatalf("expected >=1 over-cap extra months for INT=5 applying to PhD, got %d", extra)
 	}
 
-	// 3. SetChildSchool updates child schooling plan and creates discretionary tuition contract.
+	// 3. Single actors cannot call CmdHaveChild; after marriage SetChildSchool creates discretionary tuition contract.
 	childRaw, _ := sim.MarshalPayload(sim.HaveChildPayload{})
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); prev.Valid {
+		t.Fatal("expected single actor CmdHaveChild to be rejected")
+	}
+	marryRaw, _ := sim.MarshalPayload(sim.MarryPayload{})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: marryRaw}); err != nil {
+		t.Fatalf("marry before have_child: %v", err)
+	}
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); err != nil {
 		t.Fatalf("have_child: %v", err)
 	}
@@ -226,6 +233,11 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAcceptOpportunity, Payload: accRaw}); err != nil {
 			t.Fatalf("accept extra %s: %v", extraKind, err)
 		}
+	}
+	// Verify uni_scholarship awarded a full-tuition voucher (never silent faculty-less enrollment!).
+	pcAfterSchol, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if pcAfterSchol.EnrolledDegree == "" && pcAfterSchol.ScholarshipVoucherPct < 1.0 {
+		t.Fatalf("expected uni_scholarship to grant 100%% voucher when not enrolled, got pct=%v", pcAfterSchol.ScholarshipVoucherPct)
 	}
 	if err := eng.State.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("conservation check after v0.6 commands: %v", err)

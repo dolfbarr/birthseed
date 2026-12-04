@@ -486,6 +486,35 @@ func (m *Model) BuildPaletteItems() []PaletteItem {
 			Preview:  &envDeg,
 		})
 	}
+	// v0.9.0 Academic Publishing, Patents & Deep-Tech Spinout actions (all Preview-routed).
+	rawPub, _ := sim.MarshalPayload(sim.PublishPaperPayload{})
+	envPub := kernel.CommandEnvelope{Type: sim.CmdPublishPaper, Payload: rawPub}
+	items = append(items, PaletteItem{
+		ID: "publish_paper", Category: pick("Research", "Наука"),
+		Title:    pick("Publish Peer-Reviewed Paper", "Опубликовать научную статью"),
+		Keywords: "publish paper academic journal research science phd статья наука публикация исследование",
+		Shortcut: "",
+		Preview:  &envPub,
+	})
+	rawPat, _ := sim.MarshalPayload(sim.FilePatentPayload{})
+	envPat := kernel.CommandEnvelope{Type: sim.CmdFilePatent, Payload: rawPat}
+	items = append(items, PaletteItem{
+		ID: "file_patent", Category: pick("Research", "Наука"),
+		Title:    pick("File IP Patent (5-10y Royalties)", "Подать патентную заявку (роялти 5-10 лет)"),
+		Keywords: "patent ip royalty invention tech wave research патент роялти изобретение наука",
+		Shortcut: "",
+		Preview:  &envPat,
+	})
+	rawSpin, _ := sim.MarshalPayload(sim.SpinoutDeepTechPayload{PatentID: ch.UnlaunchedPatentID})
+	envSpin := kernel.CommandEnvelope{Type: sim.CmdSpinoutDeepTech, Payload: rawSpin}
+	items = append(items, PaletteItem{
+		ID: "spinout_deep_tech", Category: pick("Research", "Наука"),
+		Title:    pick("Launch Deep-Tech Spinout (From Patent)", "Запустить наукоёмкий спин-аут (по патенту)"),
+		Keywords: "spinout deep tech startup patent business founder спин-аут стартап патент бизнес наука",
+		Shortcut: "",
+		Preview:  &envSpin,
+	})
+
 	nextJSActive := !ch.JobSearchActive && !ch.NotSeekingJob
 	nextJSNotSeek := ch.JobSearchActive
 	rawToggleJS, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{

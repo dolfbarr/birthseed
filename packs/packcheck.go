@@ -188,11 +188,31 @@ func checkFaculties(b *LoadedBundle) []string {
 			errs = append(errs, checkLocaleKeyExists(b.Catalog, "specialization", f.ID+"."+sp.ID, sp.NameKey)...)
 		}
 	}
+	if len(b.Faculties) > 0 && len(b.Careers) > 0 {
+		referencedFacs := make(map[string]bool, len(b.Faculties))
+		for _, c := range b.CareerList() {
+			for _, maj := range c.RequiredMajors {
+				referencedFacs[maj] = true
+			}
+		}
+		for _, f := range b.FacultyList() {
+			if !referencedFacs[f.ID] {
+				errs = append(errs, fmt.Sprintf("faculty %q is not referenced by any career required_majors", f.ID))
+			}
+		}
+	}
 	return errs
 }
 
 func checkCareersAndStorylets(b *LoadedBundle) []string {
 	var errs []string
+	grantedItemTags := make(map[string]bool)
+	for _, it := range b.Items {
+		for _, tag := range it.GrantedTags {
+			grantedItemTags[tag] = true
+		}
+	}
+	consumedCredTags := make(map[string]bool)
 	for _, c := range b.CareerList() {
 		if len(b.Sectors) > 0 {
 			if _, ok := b.Sectors[c.SectorID]; !ok {
@@ -215,9 +235,18 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		if c.GradeKey != "" {
 			errs = append(errs, checkLocaleKeyExists(b.Catalog, "career_grade", c.ID, "modern.grade."+c.GradeKey)...)
 		}
+		if c.TrackID != "" && len(b.Faculties) > 0 {
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "career_track", c.ID, "modern.career_track."+c.TrackID)...)
+		}
 		if c.RequiredDegree != "" {
 			if _, ok := modern.DegreeSpecFor(c.RequiredDegree); !ok {
 				errs = append(errs, fmt.Sprintf("career %q references unknown required_degree %q", c.ID, c.RequiredDegree))
+			}
+		}
+		if c.RequiredCredTag != "" {
+			consumedCredTags[c.RequiredCredTag] = true
+			if len(b.Items) > 0 && !grantedItemTags[c.RequiredCredTag] {
+				errs = append(errs, fmt.Sprintf("career %q requires cred_tag %q not granted by any item", c.ID, c.RequiredCredTag))
 			}
 		}
 		switch c.MajorGateMode {
@@ -248,6 +277,29 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 			}
 		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "career", c.ID, c.NameKey)...)
+	}
+	if len(b.Careers) > 0 && len(b.Items) > 0 {
+		itemIDs := make([]string, 0, len(b.Items))
+		for id := range b.Items {
+			itemIDs = append(itemIDs, id)
+		}
+		slices.Sort(itemIDs)
+		for _, id := range itemIDs {
+			it := b.Items[id]
+			if !it.JurisdictionScoped {
+				continue
+			}
+			consumed := false
+			for _, tag := range it.GrantedTags {
+				if consumedCredTags[tag] {
+					consumed = true
+					break
+				}
+			}
+			if !consumed {
+				errs = append(errs, fmt.Sprintf("jurisdiction-scoped license %q granted_tags %v not consumed by any career required_cred_tag", id, it.GrantedTags))
+			}
+		}
 	}
 	for _, st := range b.StoryletList() {
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.TitleKey)...)

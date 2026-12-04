@@ -96,7 +96,7 @@ func (e *Engine) evaluateItemEligibility(
 		}
 	}
 
-	// 3. Health gate (if configured).
+	// 3. Health & aviation medical gate (if configured).
 	if def.RequiredMinHealth > 0 {
 		hp := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:health", actor.BaseStats["core:stat:health"], 0, 100, true)
 		if hp < def.RequiredMinHealth {
@@ -106,6 +106,13 @@ func (e *Engine) evaluateItemEligibility(
 			res.RawErr = fmt.Sprintf("credential eligibility: requires health >= %.0f", def.RequiredMinHealth)
 			return res
 		}
+	}
+	if def.ID == "atpl_pilot_license" && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
+		res.Eligible = false
+		res.ReasonEN = "Class 1 aviation medical required"
+		res.ReasonRU = "Требуется лётная медкомиссия (1 класс)"
+		res.RawErr = "credential eligibility: mobility condition incompatible with aviation medical"
+		return res
 	}
 
 	activeTags := e.actorActiveCredTags(state, actor, cc.ISO3)
@@ -277,21 +284,22 @@ func (e *Engine) refreshJobBoard(ws *kernel.WorldState, actor *kernel.Entity, pc
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
 	searchRNG := kernel.SplitRNG(ws.Seed, rngTag, actor.ID, ws.Clock.Tick)
 	pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
-		Careers:        e.Bundle.CareerList(),
-		Faculties:      e.Bundle.FacultyList(),
-		Edu:            edu,
-		Earned:         pc.EarnedDegrees,
-		Legacy:         pc.Degrees,
-		ActiveCredTags: activeTags,
-		Congenital:     pc.CongenitalTraits,
-		WorkISO3:       workISO3,
-		HasMeister:     hasMeister,
-		History:        pc.CareerHistory,
-		ActiveCareer:   activeCar,
-		CurrentTick:    ws.Clock.Tick,
-		TargetTrack:    pc.JobSearchTargetTrack,
-		TargetBranch:   pc.JobSearchTargetBranch,
-		RNG:            searchRNG,
+		Careers:           e.Bundle.CareerList(),
+		Faculties:         e.Bundle.FacultyList(),
+		Edu:               edu,
+		Earned:            pc.EarnedDegrees,
+		Legacy:            pc.Degrees,
+		ActiveCredTags:    activeTags,
+		Congenital:        pc.CongenitalTraits,
+		WorkISO3:          workISO3,
+		HasMeister:        hasMeister,
+		History:           pc.CareerHistory,
+		ActiveCareer:      activeCar,
+		CurrentTick:       ws.Clock.Tick,
+		TargetTrack:       pc.JobSearchTargetTrack,
+		TargetBranch:      pc.JobSearchTargetBranch,
+		PublicationsCount: pc.PublicationsCount,
+		RNG:               searchRNG,
 	})
 }
 
@@ -445,20 +453,21 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
 
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
-		Edu:              edu,
-		Rep:              rep,
-		Unemp:            unemp,
-		Career:           cdef,
-		RemoteTier:       iv.RemoteTier,
-		ChronicBurnout:   pc.ChronicBurnout,
-		Innate:           pc.Innate,
-		CongenitalTraits: pc.CongenitalTraits,
-		EarnedTraits:     pc.EarnedTraits,
-		MajorMatch:       mm,
-		ExpMatch:         expMatch,
-		CredBonus:        e.careerCredentialBonus(cdef, activeTags),
-		PrepBonus:        iv.PrepBonus,
-		PitchDelta:       pitchDelta,
+		Edu:               edu,
+		Rep:               rep,
+		Unemp:             unemp,
+		Career:            cdef,
+		RemoteTier:        iv.RemoteTier,
+		ChronicBurnout:    pc.ChronicBurnout,
+		Innate:            pc.Innate,
+		CongenitalTraits:  pc.CongenitalTraits,
+		EarnedTraits:      pc.EarnedTraits,
+		MajorMatch:        mm,
+		ExpMatch:          expMatch,
+		CredBonus:         e.careerCredentialBonus(cdef, activeTags),
+		PublicationsCount: pc.PublicationsCount,
+		PrepBonus:         iv.PrepBonus,
+		PitchDelta:        pitchDelta,
 	})
 
 	if ws.RNG.Float64() >= odds.FinalOdds {
