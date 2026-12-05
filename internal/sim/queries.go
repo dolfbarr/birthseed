@@ -51,11 +51,16 @@ type HUDView struct {
 	PendingInterrupts     int
 	ActiveTimelineName    string
 	Mode                  string
-	LegalStatus           string
-	ComplianceRisk        float64
-	OffshoreBalanceUSD    kernel.Amount
-	IncarceratedUntilTick kernel.Tick
-	BioAgeOffsetYears     float64
+	LegalStatus              string
+	ComplianceRisk           float64
+	OffshoreBalanceUSD       kernel.Amount
+	IncarceratedUntilTick    kernel.Tick
+	BioAgeOffsetYears        float64
+	AutopilotEnabled         bool
+	AutopilotPreset          string
+	AutopilotMilestones      modern.MilestoneGuardrails
+	AutopilotPausedReasonKey string
+	AutopilotPausedNote      string
 }
 
 // OpportunityChoiceRow describes one selectable choice inside the multi-option Opportunity Dialog.
@@ -918,6 +923,17 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		v.OffshoreBalanceUSD = pc.OffshoreBalanceUSD
 		v.IncarceratedUntilTick = pc.IncarceratedUntilTick
 		v.BioAgeOffsetYears = pc.BioAgeOffsetYears
+		v.AutopilotEnabled = pc.Autopilot.Enabled
+		if pc.Autopilot.Preset != "" {
+			v.AutopilotPreset = string(modern.NormalizeAutopilotPreset(string(pc.Autopilot.Preset)))
+		} else {
+			v.AutopilotPreset = string(modern.AutopilotPresetPersonality)
+		}
+		v.AutopilotMilestones = pc.Autopilot.Milestones
+		v.AutopilotPausedReasonKey = pc.Autopilot.PausedReasonKey
+		if pc.Autopilot.PausedReasonKey != "" {
+			v.AutopilotPausedNote = e.RenderTextRef(lang, kernel.NewTextRef(pc.Autopilot.PausedReasonKey, nil))
+		}
 
 		var city modern.CityComponent
 		var hasCity bool
@@ -1081,7 +1097,7 @@ func chronicleTone(key string) string {
 		"modern.chron.interview_failed", "modern.chron.offer_rescinded",
 		"modern.chron.license_failed", "modern.chron.layoff_severance",
 		"modern.chron.layoff_lump_sum", "modern.chron.paper_rejected",
-		"modern.chron.patent_rejected":
+		"modern.chron.patent_rejected", "modern.chron.autopilot_paused":
 		return "bad"
 	default:
 		return ""

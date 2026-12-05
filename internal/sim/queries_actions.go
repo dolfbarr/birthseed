@@ -1532,6 +1532,16 @@ func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSp
 		}
 	}
 
+	apEnabled := false
+	if ws := e.State; ws != nil && ws.ActiveActorID != 0 {
+		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+				apEnabled = pc.Autopilot.Enabled
+			}
+		}
+	}
+	nextAP := !apEnabled
+
 	return []ActionSpec{
 		{
 			ID:       "sys:toggle_play",
@@ -1554,6 +1564,27 @@ func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSp
 			Keywords: "step tick month next advance шаг месяц ход",
 			Shortcut: "[.]",
 			IntentID: "step_month",
+		},
+		{
+			ID:       "sys:toggle_autopilot",
+			Category: ActionCatSystem,
+			Order:    25,
+			Kind:     ActionKindCommand,
+			Title:    pick("Toggle Autopilot Mode", "Переключить автопилот"),
+			Subtitle: pick("Let character traits & situation drive decisions", "Персонаж сам принимает решения по характеру и ситуации"),
+			Keywords: "autopilot auto bot idle policy preset personality автопилот авто ии режим",
+			Shortcut: "[Ctrl+A]",
+			Command:  hubCmd(CmdToggleAutopilot, ToggleAutopilotPayload{Enabled: &nextAP}),
+		},
+		{
+			ID:       "sys:autopilot_config",
+			Category: ActionCatSystem,
+			Order:    26,
+			Kind:     ActionKindIntent,
+			Title:    pick("Autopilot Temperament & Guardrails", "Характер и паузы автопилота"),
+			Subtitle: pick("Preset (Personality / Cautious / Ambitious / Balanced) & Pause triggers", "Пресет поведения и остановки на важных вехах"),
+			Keywords: "autopilot preset cautious ambitious balanced guardrails milestones вехи пресет паузы",
+			IntentID: "open_autopilot_modal",
 		},
 		{
 			ID:       "sys:open_settings",

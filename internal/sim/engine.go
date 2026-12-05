@@ -29,12 +29,15 @@ type TickResult struct {
 	TriggeredInterrupt bool
 }
 
-// AdvanceResult summarizes an outer multi-tick advance (1m/3m/12m) pausing cleanly at interrupt boundaries.
+// AdvanceResult summarizes an outer multi-tick advance (1m/3m/12m) pausing cleanly at interrupt or milestone boundaries.
 type AdvanceResult struct {
-	RequestedTicks    int64
-	TicksExecuted     int64
-	PausedByInterrupt bool
-	NewChronicle      []kernel.ChronicleEntry
+	RequestedTicks           int64
+	TicksExecuted            int64
+	PausedByInterrupt        bool
+	PausedByMilestone        bool
+	AutopilotPausedReasonKey string
+	AutopilotPausedNote      string
+	NewChronicle             []kernel.ChronicleEntry
 }
 
 // EngineConfig configures Engine bootstrap.
@@ -181,25 +184,125 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 }
 
 // Advance executes up to requestedTicks atomic 1-month ticks, stopping cleanly at any tick boundary
-// where PendingInterrupts becomes non-empty.
+// where PendingInterrupts becomes non-empty (or running the Whole-Character Autopilot loop when armed).
 func (e *Engine) Advance(requestedTicks int64) (AdvanceResult, error) {
 	if requestedTicks <= 0 {
 		requestedTicks = int64(e.State.Clock.Cadence)
 	}
-	if len(e.State.PendingInterrupts) > 0 {
-		return AdvanceResult{RequestedTicks: requestedTicks, PausedByInterrupt: true}, ErrPendingInterrupt
+	res := AdvanceResult{RequestedTicks: requestedTicks}
+
+	if !e.isAutopilotArmedAlive() {
+		if len(e.State.PendingInterrupts) > 0 {
+			res.PausedByInterrupt = true
+			return res, ErrPendingInterrupt
+		}
+		for i := int64(0); i < requestedTicks; i++ {
+			tr, err := e.StepOneTick()
+			if err != nil {
+				return res, err
+			}
+			res.TicksExecuted++
+			res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
+			if tr.TriggeredInterrupt {
+				res.PausedByInterrupt = true
+				break
+			}
+		}
+		return res, nil
 	}
 
-	res := AdvanceResult{RequestedTicks: requestedTicks}
+	if paused, rKey := e.checkExistingAutopilotPause(); paused {
+		res.PausedByMilestone = true
+		res.PausedByInterrupt = len(e.State.PendingInterrupts) > 0
+		res.AutopilotPausedReasonKey = rKey
+		if rKey != "" {
+			res.AutopilotPausedNote = e.RenderTextRef("en", kernel.NewTextRef(rKey, nil))
+		}
+		return res, nil
+	}
+
+	pauseStop := func(rKey string) {
+		res.PausedByMilestone = true
+		res.PausedByInterrupt = len(e.State.PendingInterrupts) > 0
+		res.AutopilotPausedReasonKey = rKey
+		if rKey != "" {
+			res.AutopilotPausedNote = e.RenderTextRef("en", kernel.NewTextRef(rKey, nil))
+		}
+	}
+
 	for i := int64(0); i < requestedTicks; i++ {
+		if paused, rKey := e.checkExistingAutopilotPause(); paused {
+			pauseStop(rKey)
+			break
+		}
+		preSnap := e.captureMilestoneSnap()
+		tickChronCount := 0
+		preChronStart := len(e.State.Chronicle)
+
+		if len(e.State.PendingInterrupts) > 0 {
+			paused, rKey := e.resolveAutopilotInterrupts(8, &tickChronCount)
+			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
+			preChronStart = len(e.State.Chronicle)
+			if paused {
+				pauseStop(rKey)
+				break
+			}
+		}
+		if len(e.State.PendingInterrupts) > 0 {
+			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
+			res.PausedByInterrupt = true
+			break
+		}
+
+		pausedOpp, rKeyOpp := e.evaluateAutopilotOpportunities(&tickChronCount)
+		if pausedOpp {
+			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
+			pauseStop(rKeyOpp)
+			break
+		}
+		e.optimizeFocusAndLifestyle(&tickChronCount)
+		pausedPro, rKeyPro := e.executeAutopilotProactive(2, &tickChronCount)
+		res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
+		if pausedPro {
+			pauseStop(rKeyPro)
+			break
+		}
+		if len(e.State.PendingInterrupts) > 0 {
+			paused, rKey := e.resolveAutopilotInterrupts(8, &tickChronCount)
+			if paused {
+				pauseStop(rKey)
+				break
+			}
+		}
+
 		tr, err := e.StepOneTick()
 		if err != nil {
 			return res, err
 		}
 		res.TicksExecuted++
 		res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
-		if tr.TriggeredInterrupt {
+
+		e.syncAutopilotHireTick(preSnap)
+
+		postChronStart := len(e.State.Chronicle)
+		if pausedPost, rKeyPost := e.checkPostTickMilestones(preSnap); pausedPost {
+			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[postChronStart:]...)
+			pauseStop(rKeyPost)
+			break
+		}
+		if tr.TriggeredInterrupt || len(e.State.PendingInterrupts) > 0 {
+			pausedAfter, rKeyAfter := e.resolveAutopilotInterrupts(8, &tickChronCount)
+			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[postChronStart:]...)
+			if pausedAfter {
+				pauseStop(rKeyAfter)
+				break
+			}
+		}
+		if len(e.State.PendingInterrupts) > 0 {
 			res.PausedByInterrupt = true
+			break
+		}
+		if !e.isAutopilotArmedAlive() {
 			break
 		}
 	}
@@ -222,22 +325,35 @@ func (e *Engine) AdvanceTurn(lang string) (wire.TickDeltaDTO, error) {
 		})
 	}
 	var hp, stress float64
+	var apEnabled bool
+	var apPreset, apPausedNote string
 	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
 		hp = actor.BaseStats["core:stat:health"]
 		stress = actor.BaseStats["core:stat:stress"]
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok && pc.Autopilot.Enabled {
+			apEnabled = true
+			apPreset = string(modern.NormalizeAutopilotPreset(string(pc.Autopilot.Preset)))
+			if adv.AutopilotPausedReasonKey != "" {
+				apPausedNote = e.RenderTextRef(lang, kernel.NewTextRef(adv.AutopilotPausedReasonKey, nil))
+			}
+		}
 	}
 	return wire.TickDeltaDTO{
-		FromSeq:           fromSeq,
-		ToSeq:             e.deltaSeq,
-		Tick:              e.State.Clock.Tick,
-		Date:              e.State.Clock.Format(e.State.Clock.Tick),
-		TicksExecuted:     adv.TicksExecuted,
-		PausedByInterrupt: adv.PausedByInterrupt,
-		PendingInterrupts: len(e.State.PendingInterrupts),
-		NewChronicle:      chron,
-		NetWorthUSD:       wire.NewMoneyDTO(e.NetWorthUSD(e.State.ActiveActorID), kernel.ReserveCurrency, e.currencySymbol(kernel.ReserveCurrency)),
-		Health:            hp,
-		Stress:            stress,
+		FromSeq:             fromSeq,
+		ToSeq:               e.deltaSeq,
+		Tick:                e.State.Clock.Tick,
+		Date:                e.State.Clock.Format(e.State.Clock.Tick),
+		TicksExecuted:       adv.TicksExecuted,
+		PausedByInterrupt:   adv.PausedByInterrupt,
+		PausedByMilestone:   adv.PausedByMilestone,
+		AutopilotEnabled:    apEnabled,
+		AutopilotPreset:     apPreset,
+		AutopilotPausedNote: apPausedNote,
+		PendingInterrupts:   len(e.State.PendingInterrupts),
+		NewChronicle:        chron,
+		NetWorthUSD:         wire.NewMoneyDTO(e.NetWorthUSD(e.State.ActiveActorID), kernel.ReserveCurrency, e.currencySymbol(kernel.ReserveCurrency)),
+		Health:              hp,
+		Stress:              stress,
 	}, nil
 }
 

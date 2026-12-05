@@ -84,17 +84,21 @@ type ActionPreviewDTO struct {
 // TickDeltaDTO is a sequenced incremental update returned by Advance/Step for reactive clients.
 // Clients detecting a gap (FromSeq != lastSeenSeq) trigger a full paginated resync.
 type TickDeltaDTO struct {
-	FromSeq           uint64          `json:"from_seq"`
-	ToSeq             uint64          `json:"to_seq"`
-	Tick              kernel.Tick     `json:"tick"`
-	Date              string          `json:"date"`
-	TicksExecuted     int64           `json:"ticks_executed"`
-	PausedByInterrupt bool            `json:"paused_by_interrupt"`
-	PendingInterrupts int             `json:"pending_interrupts"`
-	NewChronicle      []LocalizedText `json:"new_chronicle,omitempty"`
-	NetWorthUSD       MoneyDTO        `json:"net_worth_usd"`
-	Health            float64         `json:"health"`
-	Stress            float64         `json:"stress"`
+	FromSeq             uint64          `json:"from_seq"`
+	ToSeq               uint64          `json:"to_seq"`
+	Tick                kernel.Tick     `json:"tick"`
+	Date                string          `json:"date"`
+	TicksExecuted       int64           `json:"ticks_executed"`
+	PausedByInterrupt   bool            `json:"paused_by_interrupt"`
+	PausedByMilestone   bool            `json:"paused_by_milestone,omitempty"`
+	AutopilotEnabled    bool            `json:"autopilot_enabled,omitempty"`
+	AutopilotPreset     string          `json:"autopilot_preset,omitempty"`
+	AutopilotPausedNote string          `json:"autopilot_paused_note,omitempty"`
+	PendingInterrupts   int             `json:"pending_interrupts"`
+	NewChronicle        []LocalizedText `json:"new_chronicle,omitempty"`
+	NetWorthUSD         MoneyDTO        `json:"net_worth_usd"`
+	Health              float64         `json:"health"`
+	Stress              float64         `json:"stress"`
 }
 
 // LocaleCatalogDTO exposes a language catalog snapshot to future Web/Godot clients.

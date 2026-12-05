@@ -82,8 +82,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	health := actor.BaseStats[statHealth]
 	nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, actor.ID)
 
-	// 1. 12m Auto-Pilot Guardrail: pause cleanly before burnout, medical collapse, or debt spiral.
-	if ws.Clock.Cadence == kernel.CadenceYearly && pc.AutoPilotGuardrails {
+	// 1. 12m Auto-Pilot Guardrail: pause cleanly before burnout, medical collapse, or debt spiral
+	// when legacy manual guardrails are armed without full Whole-Character Autopilot active.
+	if ws.Clock.Cadence == kernel.CadenceYearly && pc.AutoPilotGuardrails && !pc.Autopilot.Enabled {
 		if ws.StoryletCooldowns[autoPilotGuardStoryletID] <= ws.Clock.Tick {
 			cashUSD := modern.ComputeLiquidUSD(ws, actor.ID)
 			hasArrears := false

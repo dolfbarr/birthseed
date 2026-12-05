@@ -54,7 +54,7 @@ func TestEventsDirectorCriticalAmbientAndAutoPilotGuardrail(t *testing.T) {
 	}
 	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
 
-	// 1. 12m Auto-Pilot Guardrail pauses immediately when stress >= 85.
+	// 1. 12m Auto-Pilot Guardrail pauses immediately when stress >= 85 (when Whole-Character Autopilot is off).
 	ws.Clock.Cadence = kernel.CadenceYearly
 	if err := sys.Tick(ctx); err != nil {
 		t.Fatalf("guardrail tick: %v", err)
@@ -62,6 +62,21 @@ func TestEventsDirectorCriticalAmbientAndAutoPilotGuardrail(t *testing.T) {
 	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "autopilot_guardrail" {
 		t.Fatalf("expected autopilot_guardrail interrupt, got %+v", ws.PendingInterrupts)
 	}
+
+	// Verify Whole-Character Autopilot suppresses legacy duplicate autopilot_guardrail cleanly.
+	pcAP, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcAP.Autopilot.Enabled = true
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcAP)
+	ws.PendingInterrupts = nil
+	ws.StoryletCooldowns["autopilot_guardrail"] = 0
+	if err := events.New(nil).Tick(ctx); err != nil {
+		t.Fatalf("autopilot suppress tick: %v", err)
+	}
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected legacy autopilot_guardrail suppressed while Autopilot.Enabled=true, got %+v", ws.PendingInterrupts)
+	}
+	pcAP.Autopilot.Enabled = false
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcAP)
 
 	// 2. Switch to 3m quarterly cadence: critical burnout storylet + ambient windfall fire cleanly.
 	ws.PendingInterrupts = nil
