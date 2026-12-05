@@ -425,7 +425,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	hintLine := pickLang(ru,
 		"↑/↓: Choose · Enter: Next · [M]: Minor · [F]: Pay · Tab: Min · Esc: Back",
 		"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
-	if innerW >= 78 {
+	if innerW >= 92 {
 		hintLine = pickLang(ru,
 			"↑/↓/PgUp/PgDn: Choose · Enter: Next · [M]: Minor · [F]: Financing · Tab: Min · Esc: Back",
 			"↑/↓/PgUp/PgDn: Выбор · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")

@@ -812,20 +812,35 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				prefix = "> "
 				st = m.Theme.Selected
 			}
-			here := ""
-			if ci.IsCurrent {
-				here = pickLang(ru, " [HOME]", " [ДОМ]")
+			clauses := []string{
+				prefix + ci.Name,
+				fmt.Sprintf("%s %s%s", pickLang(ru, "Wage", "ЗП"), m.formatMoney(ci.MedianWage, ci.Currency), perMo),
+				fmt.Sprintf("%s: %s", pickLang(ru, "Cost", "Цены"), costOfLivingWord(ci.COLMult, ru)),
 			}
-			distPart := ""
 			if ci.DistanceText != "" {
-				distPart = " · " + ci.DistanceText
+				clauses = append(clauses, ci.DistanceText)
 			}
-			raw := fmt.Sprintf("%s%s · %s %s%s · %s: %s%s%s",
-				prefix, ci.Name,
-				pickLang(ru, "Wage", "ЗП"), m.formatMoney(ci.MedianWage, ci.Currency), perMo,
-				pickLang(ru, "Cost", "Цены"), costOfLivingWord(ci.COLMult, ru), distPart, here)
+			if ci.IsCurrent {
+				clauses = append(clauses, pickLang(ru, "[HOME]", "[ДОМ]"))
+			}
 			startY := len(lines)
-			lines = append(lines, WrapStyledLines(raw, contentW, st)...)
+			curClause := ""
+			for _, cl := range clauses {
+				if curClause == "" {
+					curClause = cl
+					continue
+				}
+				cand := curClause + " · " + cl
+				if ansi.StringWidth(cand) <= contentW {
+					curClause = cand
+				} else {
+					lines = append(lines, WrapStyledLines(curClause, contentW, st)...)
+					curClause = "  " + cl
+				}
+			}
+			if curClause != "" {
+				lines = append(lines, WrapStyledLines(curClause, contentW, st)...)
+			}
 			endY := len(lines) - 1
 			idx := i
 			for ly := startY; ly <= endY; ly++ {

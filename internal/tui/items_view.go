@@ -185,18 +185,26 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				q := items.HomeQuote
 				p0 := q.Presets[0]
 				badge := p0.Preview.BadgeText
-				ctaLeft := fmt.Sprintf("+ %s · %s (%s · %s · 20%% %s)",
+				ctaFull := fmt.Sprintf("+ %s · %s (%s · %s · 20%% %s)",
 					pickLang(ru, "Buy Home", "Купить жильё"),
 					q.CityName, q.PurchasePriceText, q.FloorAreaText, p0.DownPaymentText)
-				ctaRow := FitWidth(joinLeftRightOpt(ctaLeft, badge, w, m.Theme.ASCII), w)
-				hits = append(hits, PaneHit{
-					LineIdx: len(b), X1: 0, X2: w - 1,
-					Target: func(mod *Model) tea.Cmd { mod.OpenMortgageModal(); return nil },
-				})
+				if badge != "" {
+					ctaFull += " " + badge
+				}
+				ctaStyle := m.Theme.Badge
 				if anyMortgageReady {
-					b = append(b, m.Theme.Positive.Render(ctaRow))
-				} else {
-					b = append(b, m.Theme.Badge.Render(ctaRow))
+					ctaStyle = m.Theme.Positive
+				}
+				y1 := len(b)
+				for _, wl := range WrapPlain(ctaFull, w) {
+					b = append(b, ctaStyle.Render(wl))
+				}
+				y2 := len(b) - 1
+				for ly := y1; ly <= y2; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenMortgageModal(); return nil },
+					})
 				}
 			}
 			return b, hits
