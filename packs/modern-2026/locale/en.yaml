@@ -1658,6 +1658,10 @@ strings:
     text: "High school track synergy"
   modern.odds.selectivity:
     text: "Faculty selectivity"
+  modern.odds.uni_tier:
+    text: "University tier"
+  modern.odds.seat_track:
+    text: "Seat track"
   modern.odds.exam_prep:
     text: "Interview preparation"
   modern.odds.pitch_style:
@@ -2007,3 +2011,155 @@ strings:
     text: "Admitted to {{.Degree}} ({{.Faculty}} · {{.Spec}}) in {{.City}} for {{.Duration}}!"
   modern.chron.enrolled_university_basic:
     text: "Admitted to {{.Degree}} ({{.Faculty}}) in {{.City}} for {{.Duration}}!"
+  modern.item.tax_legal_retainer:
+    text: "Tax & Legal Counsel Retainer"
+  modern.story.family_poverty_work_pressure.title:
+    text: "Household Financial Strain"
+  modern.story.family_poverty_work_pressure.body:
+    text: "Family income barely covers basic essentials. Taking a part-time youth job would help your parents pay bills, at the cost of school focus."
+  modern.story.family_poverty_work_pressure.choice_work:
+    text: "Take a part-time shift to help the household"
+  modern.story.family_poverty_work_pressure.choice_school:
+    text: "Stay focused on full-time schooling"
+  modern.story.family_poverty_work_pressure.choice_aid:
+    text: "Apply for a municipal or school youth grant"
+  modern.story.bereavement.title:
+    text: "Family Bereavement"
+  modern.story.bereavement.body:
+    text: "The loss of someone close weighs heavily on you and your family."
+  modern.story.bereavement.choice_leave:
+    text: "Take bereavement leave and pause to grieve"
+  modern.story.bereavement.choice_family:
+    text: "Lean on surviving relatives together"
+  modern.story.bereavement.choice_work:
+    text: "Bury grief in work and keep pushing"
+  modern.story.stress_break_1.title:
+    text: "Acute Strain Threshold"
+  modern.story.stress_break_1.body:
+    text: "Prolonged pressure has reached an unsustainable strain level. Choose how to cope."
+  modern.story.stress_break_1.choice_adaptive:
+    text: "Commit to structured recovery habits"
+  modern.story.stress_break_1.choice_maladaptive:
+    text: "Grab quick temporary stress relief"
+  modern.story.stress_break_1.choice_stoic:
+    text: "Grit your teeth and push through"
+  modern.story.stress_break_2.title:
+    text: "Acute Exhaustion Crisis"
+  modern.story.stress_break_2.body:
+    text: "Exhaustion is impairing concentration and physical health."
+  modern.story.stress_break_2.choice_leave:
+    text: "Step back into Rest & Balance mode"
+  modern.story.stress_break_2.choice_retreat:
+    text: "Book an intensive private recovery clinic"
+  modern.story.stress_break_2.choice_push:
+    text: "Refuse to slow down regardless of cost"
+  modern.story.stress_break_3.title:
+    text: "Crisis Collapse & Stabilization"
+  modern.story.stress_break_3.body:
+    text: "Extreme allostatic overload forced emergency medical stabilization."
+  modern.story.stress_break_3.choice_stabilize:
+    text: "Begin forced medical recovery"
+  modern.story.moonlighting.title:
+    text: "Employer Conflict Notice"
+  modern.story.moonlighting.body:
+    text: "Splitting focus with a self-managed company is hurting your day-job performance."
+  modern.story.moonlighting.choice_resign:
+    text: "Resign from your day job to focus on your firm"
+  modern.story.moonlighting.choice_hire_gm:
+    text: "Delegate company operations or step back"
+  modern.story.moonlighting.choice_risk:
+    text: "Keep juggling both and risk termination"
+  modern.background.extreme_poverty:
+    text: "Severe-poverty household"
+  modern.background.working_class:
+    text: "Working-class family"
+  modern.background.middle_class:
+    text: "Middle-class family"
+  modern.background.affluent:
+    text: "Affluent family"
+  modern.background.ultra_wealthy:
+    text: "Ultra-wealthy dynasty"
+  modern.earned.resilient:
+    text: "Resilient"
+  modern.coping.journaling:
+    text: "Reflective Journaling"
+  modern.coping.exercise_outlet:
+    text: "Active Fitness Outlet"
+  modern.coping.confidant:
+    text: "Trusted Confidant"
+  modern.coping.comfort_spending:
+    text: "Comfort Spending"
+  modern.coping.workaholic_numbing:
+    text: "Workaholic Numbing"
+  modern.coping.substance_use:
+    text: "Unhealthy Coping Habit"
+  modern.coping.cynical_detachment:
+    text: "Cynical Detachment"
+  modern.uni_tier.tier_1_global_elite:
+    text: "Tier 1: Global Top-50 Elite"
+  modern.uni_tier.tier_2_national_flagship:
+    text: "Tier 2: National Flagship"
+  modern.uni_tier.tier_3_standard_regional:
+    text: "Tier 3: Standard Regional"
+  modern.uni_tier.tier_4_open_underresourced:
+    text: "Tier 4: Open-Access College"
+  modern.seat_track.public_free:
+    text: "Statutory Free Public"
+  modern.seat_track.public_budget:
+    text: "Merit Budget Seat"
+  modern.seat_track.public_standard:
+    text: "Standard Public Seat"
+  modern.seat_track.contract:
+    text: "Paid Contract Seat"
+  modern.seat_track.private_standard:
+    text: "Private College Seat"
+  modern.seat_track.elite_private:
+    text: "Elite Private University"
+  modern.hustle.teen_part_time:
+    text: "Youth Part-Time Shift"
+  modern.hustle.gig_delivery:
+    text: "Courier & Gig Shifts"
+  modern.hustle.freelance_consulting:
+    text: "Freelance Consulting"
+  modern.hustle.digital_microshop:
+    text: "Digital Micro-Shop"
+  modern.childcare.family:
+    text: "Family Care"
+  modern.childcare.daycare:
+    text: "Childcare Center"
+  modern.childcare.nanny:
+    text: "Private Nanny"
+  modern.chron.relative_died:
+    text: "{{.Name}} passed away at age {{.Age}}."
+  modern.chron.trust_revealed:
+    text: "Learned about a family trust fund of {{.Amount}} unlocking at age {{.Age}}."
+  modern.chron.trust_unlocked:
+    text: "Family trust fund unlocked {{.Amount}} into your account."
+  modern.chron.trust_stipulation_pending:
+    text: "Trust fund reached age {{.Age}}, pending fulfillment of its unlock condition."
+  modern.chron.trust_partial_forfeit:
+    text: "Unfulfilled trust settled at age 30: {{.Amount}} disbursed after condition split."
+  modern.chron.degree_parent_funded:
+    text: "Parents helped fund tuition for {{.Degree}} ({{.Amount}})."
+  modern.chron.student_allowance_paused:
+    text: "Parental student living allowance paused due to household budget strain or full-time pay."
+  modern.chron.tax_retainer_resolved:
+    text: "Retained tax counsel resolved an audit inquiry automatically (settlement fee {{.Fee}})."
+  modern.chron.debt_paid_off:
+    text: "Paid off {{.Kind}} obligation in full."
+  modern.chron.biz_profit_milestone:
+    text: "{{.Firm}} reached 3 consecutive profitable months!"
+  modern.chron.stress_break:
+    text: "Sustained overload triggered a Tier-{{.Tier}} stress break."
+  modern.delta.side_hustle:
+    text: "Side Hustle"
+  modern.delta.child_care:
+    text: "Childcare Tier"
+  modern.chron.rsu_vested:
+    text: "Vested equity grant shares worth {{.Value}} (after tax withholding)."
+  modern.chron.side_hustle_changed:
+    text: "Updated side hustle to {{.Hustle}}."
+  modern.chron.side_hustle_stopped:
+    text: "Stopped active side hustle."
+  modern.chron.child_care_changed:
+    text: "Updated childcare arrangement to {{.Tier}}."

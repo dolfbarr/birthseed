@@ -37,6 +37,7 @@ type LaunchOptions struct {
 	CityDefID           string        // optional override in custom_birth (e.g. "modern:city:lagos", "world:city:deu_munich")
 	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
 	StartingEducation   float64       // > 0 overrides starting education
+	FamilyWealthClass   string        // optional explicit 5-tier family wealth class in custom_birth
 	AutoPilotGuardrails bool
 	StorytellerPreset   string // "" / "balanced" (default), "calm", or "intense"
 }
@@ -149,6 +150,13 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			SecondaryEnrollRate: cdef.SecondaryEnrollRate,
 			TertiaryEnrollRate:  cdef.TertiaryEnrollRate,
 			ChildLabourRate:     cdef.ChildLabourRate,
+			GDPPerCapitaUSD:     cdef.GDPPerCapitaUSD,
+			WealthParetoAlpha: func() float64 {
+				if cdef.WealthParetoAlpha > 0 {
+					return cdef.WealthParetoAlpha
+				}
+				return statsdb.DeriveWealthParetoAlpha(cdef.ISO3, cdef.WealthGini)
+			}(),
 		}); err != nil {
 			return nil, err
 		}
@@ -407,7 +415,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		startAge = 0
 	}
 
-	// Sample 3-part starting wealth mixture for adult starts (or apply custom USD override);
+	// Sample 3-part starting wealth mixture for adult starts AND 5-tier family socioeconomic class;
 	// Age 0..17 starts with family household support ($0 personal cash until Age 18 coming-of-age).
 	wealthRes := statsdb.SampleStartingWealth(birthRNG, city.MedianFormalWage, cc.WealthGini)
 	startCashLocal := kernel.Amount(0)
@@ -422,6 +430,26 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		}
 		startCashLocal = kernel.Amount(math.Round(float64(opts.StartingCashUSD) * fx))
 		wealthTier = "custom"
+	}
+
+	famIn := statsdb.FamilyWealthInput{
+		ISO3:              cc.ISO3,
+		MedianMonthlyWage: city.MedianFormalWage,
+		GDPPerCapitaUSD:   cc.GDPPerCapitaUSD,
+		WealthGini:        cc.WealthGini,
+		WealthParetoAlpha: cc.WealthParetoAlpha,
+		ChildLabourRate:   cc.ChildLabourRate,
+	}
+	famRNG := kernel.SplitRNG(ws.Seed, "family_wealth_class", 0, ws.Clock.Tick)
+	famWealth := statsdb.SampleFamilyWealth(famRNG, famIn)
+	if mode == modern.LaunchModeCustomBirth {
+		if wantClass := strings.TrimSpace(opts.FamilyWealthClass); statsdb.IsValidFamilyWealthClass(wantClass) {
+			famWealth = statsdb.SampleFamilyWealthForClass(famRNG, statsdb.FamilyWealthClass(wantClass), famIn)
+		} else if startAge >= 18 && opts.StartingCashUSD > 0 {
+			annualWage, _ := kernel.MulDiv(city.MedianFormalWage, 12, 1)
+			inferred := statsdb.InferFamilyWealthClassFromCash(startCashLocal, annualWage)
+			famWealth = statsdb.SampleFamilyWealthForClass(famRNG, inferred, famIn)
+		}
 	}
 
 	var edu, health, stress, rep float64
@@ -531,6 +559,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		RevealedCongenital:    revealedCong,
 		Mode:                  mode,
 		StartingWealthTier:    wealthTier,
+		FamilyWealthClass:     string(famWealth.Class),
 		AutoPilotGuardrails:   opts.AutoPilotGuardrails,
 		Traits:                playerTraits,
 		SchoolStatus:          schoolStatus,
@@ -571,7 +600,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID, startAge); err != nil {
 		return 0, err
 	}
-	if err := e.spawnBirthFamily(person.ID, ident, cc.ISO3, cityID, countryID, startAge); err != nil {
+	if err := e.spawnBirthFamily(person.ID, ident, cc, city, cityID, countryID, startAge, famWealth); err != nil {
 		return 0, err
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
@@ -721,8 +750,17 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 	return nil
 }
 
-func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.GeneratedIdentity, homeISO string, homeCityID, homeCountryID kernel.EntityID, startAge int) error {
+func (e *Engine) spawnBirthFamily(
+	playerID kernel.EntityID,
+	playerIdent statsdb.GeneratedIdentity,
+	cc modern.CountryComponent,
+	city modern.CityComponent,
+	homeCityID, homeCountryID kernel.EntityID,
+	startAge int,
+	famWealth statsdb.FamilyWealthSample,
+) error {
 	ws := e.State
+	homeISO := cc.ISO3
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
 		tpy = 12
@@ -732,9 +770,9 @@ func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.
 	surnameRU := playerIdent.LastNameRU
 	usedFirstNames := map[string]bool{playerIdent.FirstNameEN: true}
 
-	spawnRelative := func(defSuffix, relKind string, tags []string, symmetric bool, female *bool, age int, strength float64, traits []string) error {
+	spawnRelative := func(defSuffix, relKind string, tags []string, symmetric bool, female *bool, age int, strength float64, traits []string) (kernel.EntityID, error) {
 		if age < 0 || age >= 96 {
-			return nil
+			return 0, nil
 		}
 		var relIdent statsdb.GeneratedIdentity
 		for attempt := 0; attempt < 8; attempt++ {
@@ -775,6 +813,10 @@ func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.
 		} else if age < 18 {
 			schoolStatus = modern.SchoolStatusEnrolled
 		}
+		lifestyle := famWealth.LifestyleTier
+		if lifestyle == "" {
+			lifestyle = modern.LifestyleModest
+		}
 		if err := kernel.SetComponent(relEnt, e.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN:            relIdent.FullNameEN,
 			FullNameRU:            relIdent.FullNameRU,
@@ -783,17 +825,19 @@ func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.
 			BirthCityID:           homeCityID,
 			BirthTick:             ws.Clock.Tick - kernel.Tick(age*int(tpy)),
 			AgeYears:              age,
+			Retired:               age >= 65,
 			CitizenshipCountryID:  homeCountryID,
 			ResidenceCountryID:    homeCountryID,
 			ResidenceCityID:       homeCityID,
 			ResidencyMonths:       age * 12,
 			TaxResidencyCountryID: homeCountryID,
-			LifestyleTier:         modern.LifestyleModest,
+			LifestyleTier:         lifestyle,
+			FamilyWealthClass:     string(famWealth.Class),
 			BandwidthCap:          100,
 			SchoolStatus:          schoolStatus,
 			Traits:                traits,
 		}); err != nil {
-			return err
+			return 0, err
 		}
 		ws.Graph.Add(kernel.Relation{
 			From:      playerID,
@@ -804,18 +848,36 @@ func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.
 			Tags:      tags,
 			CreatedAt: ws.Clock.Tick,
 		})
-		return nil
+		return relEnt.ID, nil
 	}
 
 	isFemale := true
 	isMale := false
-	// Parents: Mother (+24..34y) and Father (+26..38y).
-	if err := spawnRelative("mother", kernel.RelParent, []string{"mother"}, false, &isFemale, startAge+24+famRNG.IntN(11), 85, []string{"empathetic", "loyal"}); err != nil {
+	motherAge := startAge + 24 + famRNG.IntN(11)
+	fatherAge := startAge + 26 + famRNG.IntN(13)
+	motherID, err := spawnRelative("mother", kernel.RelParent, []string{"mother"}, false, &isFemale, motherAge, 85, []string{"empathetic", "loyal"})
+	if err != nil {
 		return err
 	}
-	if err := spawnRelative("father", kernel.RelParent, []string{"father"}, false, &isMale, startAge+26+famRNG.IntN(13), 82, []string{"diligent", "loyal"}); err != nil {
+	fatherID, err := spawnRelative("father", kernel.RelParent, []string{"father"}, false, &isMale, fatherAge, 82, []string{"diligent", "loyal"})
+	if err != nil {
 		return err
 	}
+	if motherID != 0 && fatherID != 0 {
+		ws.Graph.Add(kernel.Relation{
+			From:      motherID,
+			To:        fatherID,
+			Kind:      kernel.RelSpouse,
+			Symmetric: true,
+			Strength:  80,
+			CreatedAt: ws.Clock.Tick,
+		})
+	}
+
+	if err := e.fundBirthParents(playerID, motherID, fatherID, motherAge, fatherAge, cc, city, homeCityID, homeCountryID, famWealth, famRNG); err != nil {
+		return err
+	}
+
 	// Siblings: 0..2 siblings around protagonist age (-4..+5y).
 	sibCount := famRNG.IntN(3)
 	for i := 0; i < sibCount; i++ {
@@ -823,27 +885,380 @@ func (e *Engine) spawnBirthFamily(playerID kernel.EntityID, playerIdent statsdb.
 		if sibAge < 0 {
 			sibAge = 0
 		}
-		if err := spawnRelative(fmt.Sprintf("sibling_%d", i+1), kernel.RelSibling, nil, true, nil, sibAge, 75, []string{"loyal"}); err != nil {
+		if _, err := spawnRelative(fmt.Sprintf("sibling_%d", i+1), kernel.RelSibling, nil, true, nil, sibAge, 75, []string{"loyal"}); err != nil {
 			return err
 		}
 	}
-	// Grandparents: 1..3 grandparents (+52..68y).
+
+	// Grandparents: 1..3 grandparents (+52..68y) endowed with lightweight retired wealth.
 	gpCount := 1 + famRNG.IntN(3)
 	for i := 0; i < gpCount; i++ {
 		gpFemale := i%2 == 0
-		if err := spawnRelative(fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, nil, false, &gpFemale, startAge+52+famRNG.IntN(17), 72, []string{"frugal", "loyal"}); err != nil {
+		gpAge := startAge + 52 + famRNG.IntN(17)
+		gpID, err := spawnRelative(fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, nil, false, &gpFemale, gpAge, 72, []string{"frugal", "loyal"})
+		if err != nil {
 			return err
 		}
+		if gpID != 0 && cc.HouseholdPoolID != 0 && famWealth.CombinedNW > 0 {
+			bps := int64(2500 + famRNG.IntN(4001))
+			if gpAmt, gErr := kernel.MulDiv(famWealth.CombinedNW, bps, 40_000); gErr == nil && gpAmt >= 100 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, gpID, cc.Currency, gpAmt, "launch:relative_wealth", true)
+			}
+		}
 	}
-	// Aunts/Uncles: 1..2 relatives (+24..40y).
+
+	// Aunts/Uncles: 1..2 relatives (+24..40y) endowed with modest independent savings.
 	auCount := 1 + famRNG.IntN(2)
 	for i := 0; i < auCount; i++ {
 		auFemale := i%2 == 0
-		if err := spawnRelative(fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, nil, false, &auFemale, startAge+24+famRNG.IntN(17), 65, []string{"connected"}); err != nil {
+		auAge := startAge + 24 + famRNG.IntN(17)
+		auID, err := spawnRelative(fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, nil, false, &auFemale, auAge, 65, []string{"connected"})
+		if err != nil {
 			return err
+		}
+		if auID != 0 && cc.HouseholdPoolID != 0 && famWealth.CombinedNW > 0 {
+			bps := int64(4000 + famRNG.IntN(5001))
+			if auAmt, aErr := kernel.MulDiv(famWealth.CombinedNW, bps, 40_000); aErr == nil && auAmt >= 100 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, auID, cc.Currency, auAmt, "launch:relative_wealth", true)
+			}
 		}
 	}
 	return nil
+}
+
+func (e *Engine) fundBirthParents(
+	playerID, motherID, fatherID kernel.EntityID,
+	motherAge, fatherAge int,
+	cc modern.CountryComponent,
+	city modern.CityComponent,
+	homeCityID, homeCountryID kernel.EntityID,
+	famWealth statsdb.FamilyWealthSample,
+	famRNG *kernel.RNG,
+) error {
+	ws := e.State
+	var parentIDs []kernel.EntityID
+	var parentAges []int
+	if motherID != 0 {
+		parentIDs = append(parentIDs, motherID)
+		parentAges = append(parentAges, motherAge)
+	}
+	if fatherID != 0 {
+		parentIDs = append(parentIDs, fatherID)
+		parentAges = append(parentAges, fatherAge)
+	}
+	if len(parentIDs) == 0 {
+		return nil
+	}
+
+	// 1. Transfer parental net worth from HouseholdPool -> parents (45%-55% split when two parents live).
+	splitBps := int64(10_000)
+	if len(parentIDs) == 2 {
+		splitBps = int64(4500 + famRNG.IntN(1001))
+	}
+	firstShare, _ := kernel.MulDiv(famWealth.CombinedNW, splitBps, 10_000)
+	shares := []kernel.Amount{firstShare}
+	if len(parentIDs) == 2 {
+		shares = append(shares, max(0, famWealth.CombinedNW-firstShare))
+	}
+	if cc.HouseholdPoolID != 0 {
+		for i, pid := range parentIDs {
+			if shares[i] > 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, pid, cc.Currency, shares[i], "launch:parent_wealth", true); err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	// 2. Carve out optional TrustFundAccount into dedicated KindPool escrow strictly via SFC transfers.
+	if famWealth.HasTrustFund && famWealth.TrustPrincipal >= 100 {
+		totalCash := kernel.Amount(0)
+		for _, pid := range parentIDs {
+			totalCash += ws.Ledger.Balance(pid, cc.Currency)
+		}
+		targetTrust := famWealth.TrustPrincipal
+		if targetTrust > totalCash {
+			targetTrust = totalCash
+		}
+		if targetTrust >= 100 {
+			escrow := ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindPool,
+				DefID:     fmt.Sprintf("modern:trust:%d:0", playerID),
+				NameRef:   kernel.NewTextRef("modern.chron.trust_revealed", nil),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			funded := kernel.Amount(0)
+			grantorID := parentIDs[0]
+			var bestShare kernel.Amount
+			rem := targetTrust
+			for i, pid := range parentIDs {
+				bal := ws.Ledger.Balance(pid, cc.Currency)
+				want := rem
+				if i < len(parentIDs)-1 && totalCash > 0 {
+					w, _ := kernel.MulDiv(targetTrust, int64(bal), int64(totalCash))
+					want = w
+				}
+				if want > bal {
+					want = bal
+				}
+				if want > 0 && ws.Ledger.Transfer(ws.Clock.Tick, pid, escrow.ID, cc.Currency, want, "trust:endow", false) == nil {
+					funded += want
+					rem -= want
+					if want > bestShare {
+						bestShare = want
+						grantorID = pid
+					}
+				}
+			}
+			if funded > 0 {
+				if playerEnt := ws.Entities.Get(playerID); playerEnt != nil {
+					if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](playerEnt, e.Components, modern.CompPerson); ok {
+						ppc.TrustFunds = append(ppc.TrustFunds, modern.TrustFundAccount{
+							ID:               fmt.Sprintf("trust_%d_0", playerID),
+							Kind:             modern.TrustKindFamilyEndowment,
+							EscrowEntityID:   escrow.ID,
+							GrantorID:        grantorID,
+							Currency:         cc.Currency,
+							InitialPrincipal: funded,
+							UnlockAge:        famWealth.TrustUnlockAge,
+							Stipulation:      famWealth.TrustStipulation,
+							Status:           modern.TrustStatusLocked,
+							CreatedTick:      ws.Clock.Tick,
+						})
+						_ = kernel.SetComponent(playerEnt, e.Components, modern.CompPerson, ppc)
+					}
+				}
+			}
+		}
+	}
+
+	// 3. Allocate shared primary home (higher-balance parent), sovereign bonds, and domestic equities.
+	if famWealth.HomeShare > 0 && cc.HouseholdPoolID != 0 {
+		homeOwner := parentIDs[0]
+		if len(parentIDs) == 2 && ws.Ledger.Balance(parentIDs[1], cc.Currency) > ws.Ledger.Balance(parentIDs[0], cc.Currency) {
+			homeOwner = parentIDs[1]
+		}
+		bal := ws.Ledger.Balance(homeOwner, cc.Currency)
+		homeCost, _ := kernel.MulDiv(famWealth.CombinedNW, int64(math.Round(famWealth.HomeShare*10_000)), 10_000)
+		maxHome := (bal * 80) / 100
+		if homeCost > maxHome {
+			homeCost = maxHome
+		}
+		if homeCost >= 10_000 && ws.Ledger.Transfer(ws.Clock.Tick, homeOwner, cc.HouseholdPoolID, cc.Currency, homeCost, "launch:parent_property", false) == nil {
+			prop := ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindProperty,
+				DefID:     "modern:property:primary",
+				NameRef:   kernel.NewTextRef("modern.property.primary", nil),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			_ = kernel.SetComponent(prop, e.Components, modern.CompProperty, modern.PropertyComponent{
+				CityID:        homeCityID,
+				Currency:      cc.Currency,
+				PurchasePrice: homeCost,
+				CurrentValue:  homeCost,
+				IsPrimary:     true,
+			})
+			ws.Graph.Add(kernel.Relation{From: homeOwner, To: prop.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+		}
+	}
+
+	var domesticMarkets []kernel.EntityID
+	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+		mEnt := ws.Entities.Get(mid)
+		if mEnt == nil || !mEnt.Alive {
+			continue
+		}
+		if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); ok && mc.CountryID == homeCountryID && mc.Price > 0 {
+			domesticMarkets = append(domesticMarkets, mid)
+		}
+	}
+	policyRate := 0.03
+	if cEnt := ws.Entities.Get(homeCountryID); cEnt != nil {
+		if r := cEnt.BaseStats[macro.StatPolicyRate]; r > 0 {
+			policyRate = r
+		}
+	}
+
+	for _, pid := range parentIDs {
+		curBal := ws.Ledger.Balance(pid, cc.Currency)
+		if curBal <= 0 {
+			continue
+		}
+		if famWealth.BondShare > 0 && cc.TreasuryID != 0 {
+			denom := famWealth.CashShare + famWealth.BondShare + famWealth.EquityShare
+			if denom <= 0 {
+				denom = 1.0
+			}
+			bondFrac := famWealth.BondShare / denom
+			bondAmt, _ := kernel.MulDiv(curBal, int64(math.Round(bondFrac*10_000)), 10_000)
+			if bondAmt >= 10_000 && ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.TreasuryID, cc.Currency, bondAmt, "launch:parent_bond", false) == nil {
+				bEnt := ws.Entities.Add(kernel.Entity{
+					Kind:      kernel.KindItem,
+					DefID:     fmt.Sprintf("modern:bond:%s", cc.ISO3),
+					CreatedAt: ws.Clock.Tick,
+					Alive:     true,
+				})
+				_ = kernel.SetComponent(bEnt, e.Components, modern.CompBond, modern.BondHoldingComponent{
+					CountryID: homeCountryID,
+					Currency:  cc.Currency,
+					Principal: bondAmt,
+					YieldRate: policyRate,
+				})
+				ws.Graph.Add(kernel.Relation{From: pid, To: bEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+			}
+		}
+		curBal = ws.Ledger.Balance(pid, cc.Currency)
+		if famWealth.EquityShare > 0 && e.CapPoolID != 0 && len(domesticMarkets) > 0 && curBal > 0 {
+			eqFrac := famWealth.EquityShare / math.Max(famWealth.CashShare+famWealth.EquityShare, 0.20)
+			eqBudget, _ := kernel.MulDiv(curBal, int64(math.Round(eqFrac*10_000)), 10_000)
+			picks := 1
+			if len(domesticMarkets) >= 2 && famWealth.EquityShare >= 0.30 {
+				picks = 2
+			}
+			perMkt := eqBudget / kernel.Amount(picks)
+			startIdx := famRNG.IntN(len(domesticMarkets))
+			for j := 0; j < picks; j++ {
+				mid := domesticMarkets[(startIdx+j)%len(domesticMarkets)]
+				mEnt := ws.Entities.Get(mid)
+				mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket)
+				if !ok || mc.Price <= 0 {
+					continue
+				}
+				liveBal := ws.Ledger.Balance(pid, cc.Currency)
+				budget := perMkt
+				if budget > liveBal {
+					budget = liveBal
+				}
+				shares := int64(budget / mc.Price)
+				if shares <= 0 {
+					continue
+				}
+				cost := kernel.Amount(shares) * mc.Price
+				if ws.Ledger.Transfer(ws.Clock.Tick, pid, e.CapPoolID, cc.Currency, cost, "launch:parent_equity", false) == nil {
+					ws.Graph.Add(kernel.Relation{
+						From:      pid,
+						To:        mid,
+						Kind:      kernel.RelOwns,
+						CreatedAt: ws.Clock.Tick,
+						Meta: map[string]float64{
+							"qty":        float64(shares),
+							"qty_millis": float64(shares * 1000),
+						},
+					})
+				}
+			}
+		}
+	}
+
+	// 4. Assign real pack CareerComponent + RelEmployedBy to working-age parents.
+	e.assignBirthParentCareers(parentIDs, parentAges, cc, city, homeCityID, homeCountryID, famWealth, famRNG)
+	return nil
+}
+
+func (e *Engine) assignBirthParentCareers(
+	parentIDs []kernel.EntityID,
+	parentAges []int,
+	cc modern.CountryComponent,
+	city modern.CityComponent,
+	homeCityID, homeCountryID kernel.EntityID,
+	famWealth statsdb.FamilyWealthSample,
+	famRNG *kernel.RNG,
+) {
+	if e.Bundle == nil || city.MedianFormalWage <= 0 {
+		return
+	}
+	var pool []string
+	var minMult, maxMult float64
+	switch famWealth.Class {
+	case statsdb.FamilyWealthExtremePoverty:
+		pool = []string{"retail_associate", "field_technician"}
+		minMult, maxMult = 0.40, 0.65
+	case statsdb.FamilyWealthWorkingClass:
+		pool = []string{"retail_associate", "field_technician", "clinical_nurse", "bank_teller", "it_support_tech", "paralegal_specialist"}
+		minMult, maxMult = 0.68, 1.05
+	case statsdb.FamilyWealthMiddleClass:
+		pool = []string{"junior_developer", "software_engineer", "financial_associate", "plant_engineer", "marketing_specialist", "senior_clinical_nurse", "property_manager"}
+		minMult, maxMult = 1.05, 1.60
+	case statsdb.FamilyWealthAffluent:
+		pool = []string{"senior_software_engineer", "attending_physician", "legal_associate", "finance_manager", "senior_surgeon", "real_estate_director"}
+		minMult, maxMult = 1.60, 2.80
+	case statsdb.FamilyWealthUltraWealthy:
+		pool = []string{"vp_of_engineering", "vp_finance", "managing_law_partner", "chief_medical_officer", "regional_ops_vp", "lab_director"}
+		minMult, maxMult = 2.80, 4.50
+	default:
+		pool = []string{"junior_developer", "software_engineer", "financial_associate"}
+		minMult, maxMult = 1.05, 1.60
+	}
+
+	ws := e.State
+	firmsBySector := make(map[string]kernel.EntityID, 8)
+	var fallbackFirm kernel.EntityID
+	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+		fEnt := ws.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
+		}
+		if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm); ok && fc.CityID == homeCityID && !fc.PlayerOwned {
+			if fallbackFirm == 0 {
+				fallbackFirm = fid
+			}
+			if firmsBySector[fc.SectorID] == 0 {
+				firmsBySector[fc.SectorID] = fid
+			}
+		}
+	}
+
+	for i, pid := range parentIDs {
+		if i < len(parentAges) && parentAges[i] >= 65 {
+			continue
+		}
+		if i == 1 && famWealth.Class == statsdb.FamilyWealthExtremePoverty && famRNG.Float64() < 0.35 {
+			continue
+		}
+		roleID := pool[famRNG.IntN(len(pool))]
+		cdef, ok := e.Bundle.Careers[roleID]
+		if !ok {
+			continue
+		}
+		employerID := firmsBySector[cdef.SectorID]
+		if employerID == 0 {
+			employerID = fallbackFirm
+		}
+		if employerID == 0 {
+			employerID = cc.HouseholdPoolID
+		}
+		mult := minMult + famRNG.Float64()*(maxMult-minMult)
+		sal, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(mult*10_000)), 10_000)
+		if err != nil || sal < 100 {
+			sal = 100
+		}
+		pEnt := ws.Entities.Get(pid)
+		if pEnt == nil {
+			continue
+		}
+		_ = kernel.SetComponent(pEnt, e.Components, modern.CompCareer, modern.CareerComponent{
+			EmployerID:        employerID,
+			EmployerCityID:    homeCityID,
+			EmployerCountryID: homeCountryID,
+			CareerDefID:       cdef.ID,
+			SectorID:          cdef.SectorID,
+			TrackID:           cdef.TrackID,
+			Branch:            cdef.Branch,
+			GradeKey:          cdef.GradeKey,
+			Rung:              cdef.Rung,
+			RemoteTier:        cdef.RemoteTier,
+			Currency:          cc.Currency,
+			MonthlySalary:     sal,
+			BaseMonthlySalary: sal,
+			BandwidthCost:     cdef.BandwidthCost,
+			Performance:       62,
+		})
+		if employerID != 0 {
+			ws.Graph.Add(kernel.Relation{From: pid, To: employerID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+		}
+	}
 }
 
 func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, birthRegion, iso3Override, cityDefOverride string) (kernel.EntityID, kernel.EntityID, error) {

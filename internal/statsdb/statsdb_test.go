@@ -149,3 +149,70 @@ func TestComputeOddsTransparencyAndClamping(t *testing.T) {
 		t.Fatalf("expected lower clamp 0.05, got %f", lo.FinalOdds)
 	}
 }
+
+func TestSampleFamilyWealth5TierAndTrustIncidence(t *testing.T) {
+	t.Parallel()
+
+	if math.Abs(statsdb.DeriveWealthParetoAlpha("USA", 0.85)-1.50) > 1e-9 ||
+		math.Abs(statsdb.DeriveWealthParetoAlpha("jpn", 0.65)-1.95) > 1e-9 {
+		t.Fatal("expected exact Vermeulen Pareto alpha anchors for USA/JPN")
+	}
+	if got := statsdb.DeriveWealthParetoAlpha("XXX", 0.70); got < 1.25 || got > 2.35 {
+		t.Fatalf("fallback Pareto alpha out of range: %v", got)
+	}
+
+	usIn := statsdb.FamilyWealthInput{ISO3: "USA", MedianMonthlyWage: 680_000, GDPPerCapitaUSD: 82_000, WealthGini: 0.85, ChildLabourRate: 0.005}
+	ngIn := statsdb.FamilyWealthInput{ISO3: "NGA", MedianMonthlyWage: 45_000, GDPPerCapitaUSD: 2_100, WealthGini: 0.82, ChildLabourRate: 0.310}
+	cdIn := statsdb.FamilyWealthInput{ISO3: "COD", MedianMonthlyWage: 18_000, GDPPerCapitaUSD: 740, WealthGini: 0.76, ChildLabourRate: 0.317}
+
+	for name, in := range map[string]statsdb.FamilyWealthInput{"USA": usIn, "NGA": ngIn, "COD": cdIn} {
+		probs := statsdb.FamilyWealthClassProbs(in)
+		sum := probs[0] + probs[1] + probs[2] + probs[3] + probs[4]
+		if math.Abs(sum-1.0) > 1e-9 {
+			t.Fatalf("%s probabilities did not sum to 1.0: %.12f (%v)", name, sum, probs)
+		}
+	}
+	usP := statsdb.FamilyWealthClassProbs(usIn)
+	ngP := statsdb.FamilyWealthClassProbs(ngIn)
+	cdP := statsdb.FamilyWealthClassProbs(cdIn)
+	if usP[0] >= ngP[0] || ngP[0] >= cdP[0] {
+		t.Fatalf("expected extreme_poverty ordering USA < NGA < COD, got %.3f, %.3f, %.3f", usP[0], ngP[0], cdP[0])
+	}
+
+	rng1 := kernel.NewRNGFromSeed(202610)
+	rng2 := kernel.NewRNGFromSeed(202610)
+	trustCount := 0
+	const trials = 4000
+	for i := 0; i < trials; i++ {
+		s1 := statsdb.SampleFamilyWealth(rng1, usIn)
+		s2 := statsdb.SampleFamilyWealth(rng2, usIn)
+		if s1 != s2 {
+			t.Fatalf("non-deterministic sample at trial %d", i)
+		}
+		if s1.CombinedNW <= 0 {
+			t.Fatalf("expected positive household net worth, got %+v", s1)
+		}
+		if s1.HasTrustFund {
+			trustCount++
+			if s1.TrustPrincipal <= 0 || s1.TrustPrincipal > s1.CombinedNW/4+1 {
+				t.Fatalf("invalid trust principal carve-out: %+v", s1)
+			}
+		}
+	}
+	trustRate := float64(trustCount) / float64(trials)
+	if trustRate < 0.008 || trustRate > 0.035 {
+		t.Fatalf("expected realistic US trust incidence ~1.8%%, got %.3f%% (%d/%d)", trustRate*100, trustCount, trials)
+	}
+
+	if !statsdb.IsValidFamilyWealthClass("ultra_wealthy") || statsdb.IsValidFamilyWealthClass("bogus") {
+		t.Fatal("unexpected IsValidFamilyWealthClass behavior")
+	}
+	if got := statsdb.InferFamilyWealthClassFromCash(50_000_000, 1_000_000); got != statsdb.FamilyWealthUltraWealthy {
+		t.Fatalf("expected 50x annual wage to infer ultra_wealthy, got %q", got)
+	}
+	if statsdb.LegacyWealthTierForClass(statsdb.FamilyWealthExtremePoverty) != statsdb.WealthTierBottom ||
+		statsdb.LegacyWealthTierForClass(statsdb.FamilyWealthAffluent) != statsdb.WealthTierTop ||
+		statsdb.LegacyWealthTierForClass(statsdb.FamilyWealthMiddleClass) != statsdb.WealthTierMiddle {
+		t.Fatal("unexpected LegacyWealthTierForClass mapping")
+	}
+}

@@ -72,7 +72,7 @@ func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
 func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
 	var base int
 	switch env.Type {
-	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdSetCadence, CmdSetFocus:
+	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus:
 		base = 0
 	case CmdRelocate, CmdPromoteAndRelocate, CmdStartBusiness, CmdSpinoutDeepTech, CmdTakeMortgage, CmdExitBusiness:
 		base = 2

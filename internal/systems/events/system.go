@@ -119,6 +119,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 	criticalFired := false
 	for _, st := range s.storylets {
+		if st.ManualTrigger {
+			continue
+		}
 		if ws.StoryletCooldowns[st.ID] > ws.Clock.Tick {
 			continue
 		}
@@ -404,6 +407,9 @@ func isActorEmployedOrBusinessOwner(ctx *kernel.TickContext, actor *kernel.Entit
 }
 
 func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
+	if st.ManualTrigger {
+		return false
+	}
 	if st.OneShot && slices.Contains(c.firedOneShots, st.ID) {
 		return false
 	}

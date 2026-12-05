@@ -14,6 +14,9 @@ import (
 // CmdResignJob voluntarily ends the active actor's salaried employment without severance while preserving CareerHistory.
 const CmdResignJob = "resign_job"
 
+// CmdToggleSideHustle toggles or stops a youth or adult side hustle cleanly.
+const CmdToggleSideHustle = "toggle_side_hustle"
+
 // actorActiveCredTags returns all active credential tags for actor in workISO3,
 // filtering out jurisdiction-scoped licenses issued in a different country.
 func (e *Engine) actorActiveCredTags(state *kernel.WorldState, actor *kernel.Entity, workISO3 string) []string {
@@ -86,14 +89,18 @@ func (e *Engine) evaluateItemEligibility(
 			res.NeedsRecert = true
 			return res
 		}
+		res.Eligible = false
+		res.AlreadyOwned = true
 		if def.Category == "credential" {
-			res.Eligible = false
-			res.AlreadyOwned = true
 			res.ReasonEN = "Already earned"
 			res.ReasonRU = "Уже получено"
 			res.RawErr = fmt.Sprintf("already own credential %q", def.ID)
-			return res
+		} else {
+			res.ReasonEN = "Already owned"
+			res.ReasonRU = "Уже в собственности"
+			res.RawErr = fmt.Sprintf("already own item %q", def.ID)
 		}
+		return res
 	}
 
 	// 2b. Minimum age gate (e.g., age 18+ for Driver's License).
@@ -338,8 +345,13 @@ func (e *Engine) hireActorIntoCareer(
 ) {
 	ws := ctx.State
 	// Snapshot prior employment into CareerHistory before overwriting CompCareer.
-	if oldCar, hasOld, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasOld && oldCar.EmployerID != 0 {
+	oldCar, hasOld, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+	hadPrior := len(pc.CareerHistory) > 0 || (hasOld && oldCar.EmployerID != 0)
+	if hasOld && oldCar.EmployerID != 0 {
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, oldCar, ws.Clock.Tick, 0)
+		if oldCar.EmployerID != firmID {
+			forfeitActiveRSUs(ws, actor.ID, oldCar.EmployerID)
+		}
 	}
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
 		ws.Graph.Remove(edge.ID)
@@ -367,6 +379,31 @@ func (e *Engine) hireActorIntoCareer(
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, newCar)
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, newCar, ws.Clock.Tick, 0)
+	e.grantEmployerRSU(ws, actor.ID, firmID, targetCountryID, cdef, salary)
+	// Clear layoff traumas and trigger positive re-employment shock if returning after unemployment/layoff.
+	if len(pc.ActiveTraumas) > 0 {
+		kept := make([]modern.StressTrauma, 0, len(pc.ActiveTraumas))
+		for _, tr := range pc.ActiveTraumas {
+			if tr.Kind != "layoff" && tr.Kind != "bankruptcy_layoff" {
+				kept = append(kept, tr)
+			}
+		}
+		pc.ActiveTraumas = kept
+	}
+	if pc.UnemployedMonths > 0 || hadPrior {
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventReliefShock,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: actor.ID,
+			Payload: modern.ReliefShockPayload{
+				PersonID: actor.ID,
+				Key:      "re_employment",
+				Shock:    modern.ReliefShockReEmployment(pc.UnemployedMonths, hadPrior),
+			},
+		})
+	}
+	pc.UnemployedMonths = 0
 	// Anti-Double-Dip: signing any new employment contract immediately ends Garden Leave / Severance.
 	pc.SeveranceMonthsLeft = 0
 	pc.SeveranceMonthlyAmt = 0
@@ -477,21 +514,22 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
 
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
-		Edu:               edu,
-		Rep:               rep,
-		Unemp:             unemp,
-		Career:            cdef,
-		RemoteTier:        iv.RemoteTier,
-		ChronicBurnout:    pc.ChronicBurnout,
-		Innate:            pc.Innate,
-		CongenitalTraits:  pc.CongenitalTraits,
-		EarnedTraits:      pc.EarnedTraits,
-		MajorMatch:        mm,
-		ExpMatch:          expMatch,
-		CredBonus:         e.careerCredentialBonus(cdef, activeTags),
-		PublicationsCount: pc.PublicationsCount,
-		PrepBonus:         iv.PrepBonus,
-		PitchDelta:        pitchDelta,
+		Edu:                edu,
+		Rep:                rep,
+		Unemp:              unemp,
+		Career:             cdef,
+		RemoteTier:         iv.RemoteTier,
+		ChronicBurnout:     pc.ChronicBurnout,
+		Innate:             pc.Innate,
+		CongenitalTraits:   pc.CongenitalTraits,
+		EarnedTraits:       pc.EarnedTraits,
+		MajorMatch:         mm,
+		ExpMatch:           expMatch,
+		CredBonus:          e.careerCredentialBonus(cdef, activeTags),
+		PublicationsCount:  pc.PublicationsCount,
+		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
+		PrepBonus:          iv.PrepBonus,
+		PitchDelta:         pitchDelta,
 	})
 
 	if ws.RNG.Float64() >= odds.FinalOdds {
@@ -654,6 +692,20 @@ func (e *Engine) resolveCareerPromoFork(ctx *kernel.TickContext, choiceID string
 		car.Performance = 55
 		_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, car)
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+		if cdef.Rung >= 3 {
+			e.grantEmployerRSU(ws, actor.ID, car.EmployerID, car.EmployerCountryID, cdef, car.MonthlySalary)
+		}
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventReliefShock,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: actor.ID,
+			Payload: modern.ReliefShockPayload{
+				PersonID: actor.ID,
+				Key:      "promotion",
+				Shock:    modern.ReliefShockPromotion(),
+			},
+		})
 		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 			"Role": kernel.RefParam(kernel.NewTextRef(cdef.NameKey, nil)),
@@ -708,6 +760,23 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
 			ws.Graph.Remove(edge.ID)
 		}
+		forfeitActiveRSUs(ws, actor.ID, lay.FirmID)
+		tKind := "layoff"
+		tLoad := 10.0
+		if lay.IsBankruptcy {
+			tKind = "bankruptcy_layoff"
+			tLoad = 12.0
+		}
+		pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
+			ID:          fmt.Sprintf("%s:%d", tKind, lay.FirmID),
+			Kind:        tKind,
+			SourceKey:   "modern.cause.distress",
+			TargetID:    lay.FirmID,
+			InitialLoad: tLoad,
+			HalfLifeMo:  3.0,
+			StartTick:   ws.Clock.Tick,
+			ExpiresTick: ws.Clock.Tick + 9,
+		}, ws.Clock.Tick)
 		ctx.Bus.Emit(kernel.Event{
 			Type:     modern.EventJobLost,
 			Tick:     ws.Clock.Tick,
@@ -817,10 +886,11 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 // --- Voluntary Resignation Command (v0.8.2 Locked Option B) ---
 
 type resignJobPlan struct {
-	ActorID    kernel.EntityID
-	EmployerID kernel.EntityID
-	RoleKey    string
-	BWCost     int
+	ActorID      kernel.EntityID
+	EmployerID   kernel.EntityID
+	RoleKey      string
+	BWCost       int
+	StressRelief float64
 }
 
 type resignJobHandler struct{ eng *Engine }
@@ -855,6 +925,10 @@ func (h *resignJobHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 	afterRef := kernel.NewTextRef("modern.cmd.resign_job.after", nil)
 	deltaRef := kernel.NewTextRef("modern.cmd.resign_job.delta", nil)
 	curStress := actor.BaseStats["core:stat:stress"]
+	stressRelief := 0.0
+	if car.TenureMonths >= 6 && curStress >= 40.0 {
+		stressRelief = -4.0
+	}
 	deltas := []PlanDelta{
 		{
 			Label:     kernel.NewTextRef("modern.cmd.resign_job.label", nil),
@@ -865,12 +939,18 @@ func (h *resignJobHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 			Delta:     h.eng.RenderTextRef("en", deltaRef),
 			DeltaRef:  &deltaRef,
 		},
-		{
+	}
+	if stressRelief != 0 || car.BandwidthCost == 0 {
+		stressDeltaStr := "0"
+		if stressRelief != 0 {
+			stressDeltaStr = fmt.Sprintf("%.0f", stressRelief)
+		}
+		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.stress", nil),
 			Before: fmt.Sprintf("%.0f", curStress),
-			After:  fmt.Sprintf("%.0f", clampFloat(curStress-4, 0, 100)),
-			Delta:  "-4",
-		},
+			After:  fmt.Sprintf("%.0f", clampFloat(curStress+stressRelief, 0, 100)),
+			Delta:  stressDeltaStr,
+		})
 	}
 	if car.BandwidthCost > 0 {
 		deltas = append(deltas, PlanDelta{
@@ -885,10 +965,11 @@ func (h *resignJobHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: resignJobPlan{
-			ActorID:    actor.ID,
-			EmployerID: car.EmployerID,
-			RoleKey:    roleKey,
-			BWCost:     car.BandwidthCost,
+			ActorID:      actor.ID,
+			EmployerID:   car.EmployerID,
+			RoleKey:      roleKey,
+			BWCost:       car.BandwidthCost,
+			StressRelief: stressRelief,
 		},
 	}, nil
 }
@@ -931,10 +1012,11 @@ func (h *resignJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		}
 	}
 
-	// 3. Sever employment cleanly (no severance payout, small -4 stress relief).
+	// 3. Sever employment cleanly, forfeit unvested employer RSUs, and apply planned relief.
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
 		ws.Graph.Remove(edge.ID)
 	}
+	forfeitActiveRSUs(ws, actor.ID, car.EmployerID)
 	pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed-car.BandwidthCost, 0)
 	car.EmployerID = 0
 	car.MonthlySalary = 0
@@ -945,7 +1027,9 @@ func (h *resignJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompCareer, car); err != nil {
 		return err
 	}
-	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+	if p.StressRelief != 0 {
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressRelief, 0, 100)
+	}
 
 	// 4. Refresh Job Board immediately if active or already populated.
 	if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
@@ -977,4 +1061,237 @@ func (e *Engine) countryISO3For(ws *kernel.WorldState, primary, fallback kernel.
 
 func (*Engine) careerCredentialBonus(cdef modern.CareerDef, activeTags []string) float64 {
 	return modern.CareerCredentialBonus(cdef, activeTags)
+}
+
+// --- Side-Hustle Command & RSU Lifecycle Helpers (v0.10.2) ---
+
+type ToggleSideHustlePayload struct {
+	HustleID string `json:"hustle_id"` // "" stops active side hustle
+}
+
+type toggleSideHustlePlan struct {
+	ActorID  kernel.EntityID
+	HustleID string
+	BWDelta  int
+}
+
+type toggleSideHustleHandler struct{ eng *Engine }
+
+func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if len(state.PendingInterrupts) > 0 {
+		return ActionPlan{}, ErrPendingInterrupt
+	}
+	var p ToggleSideHustlePayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot manage side hustle while incarcerated", ErrInvalidCommand)
+	}
+	if pc.ActiveSideHustle == p.HustleID {
+		return ActionPlan{}, fmt.Errorf("%w: side hustle %q is already in that state", ErrInvalidCommand, p.HustleID)
+	}
+
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	employed := hasCar && car.EmployerID != 0
+	hustleBW := func(id string) int {
+		if id == "" {
+			return 0
+		}
+		spec, ok := modern.LookupSideHustle(id)
+		if !ok {
+			return 0
+		}
+		bw := spec.BWCost
+		if employed {
+			bw += 4
+		}
+		return bw
+	}
+
+	if p.HustleID != "" {
+		spec, ok := modern.LookupSideHustle(p.HustleID)
+		if !ok {
+			return ActionPlan{}, fmt.Errorf("%w: unknown side hustle %q", ErrInvalidCommand, p.HustleID)
+		}
+		if p.HustleID == modern.SideHustleTeenPartTime {
+			if pc.AgeYears > 17 || (pc.AgeYears < 14 && (pc.AgeYears < 12 || (pc.FamilyWealthClass != modern.FamilyClassExtremePoverty && pc.SchoolStatus != modern.SchoolStatusNotEnrolled))) {
+				return ActionPlan{}, &ActionBlockedError{
+					Status: wire.ActionStatusAgeLocked,
+					MinAge: 14,
+					MaxAge: 17,
+					Detail: "teen_part_time available for ages 14-17 (or 12-17 under household hardship)",
+				}
+			}
+		} else {
+			if pc.AgeYears < spec.MinAge || pc.AgeYears > spec.MaxAge {
+				return ActionPlan{}, &ActionBlockedError{
+					Status: wire.ActionStatusAgeLocked,
+					MinAge: spec.MinAge,
+					MaxAge: spec.MaxAge,
+					Detail: fmt.Sprintf("side hustle %q requires age %d..%d", p.HustleID, spec.MinAge, spec.MaxAge),
+				}
+			}
+			edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+			if spec.MinEdu > 0 && edu < spec.MinEdu {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:       wire.ActionStatusPrereq,
+					PrereqTextEN: fmt.Sprintf("Edu %.0f+", spec.MinEdu),
+					PrereqTextRU: fmt.Sprintf("Обр. %.0f+", spec.MinEdu),
+					Detail:       fmt.Sprintf("requires education >= %.0f", spec.MinEdu),
+				}
+			}
+		}
+	}
+
+	bwDelta := hustleBW(p.HustleID) - hustleBW(pc.ActiveSideHustle)
+	beforeText := "None"
+	var beforeRef *kernel.TextRef
+	if pc.ActiveSideHustle != "" {
+		ref := kernel.NewTextRef("modern.hustle."+pc.ActiveSideHustle, nil)
+		beforeRef = &ref
+		beforeText = h.eng.RenderTextRef("en", ref)
+	}
+	afterText := "None"
+	var afterRef *kernel.TextRef
+	deltaText := "Stop"
+	if p.HustleID != "" {
+		ref := kernel.NewTextRef("modern.hustle."+p.HustleID, nil)
+		afterRef = &ref
+		afterText = h.eng.RenderTextRef("en", ref)
+		deltaText = "Start"
+		if pc.ActiveSideHustle != "" {
+			deltaText = "Switch"
+		}
+	}
+	bwDeltaStr := "0"
+	if bwDelta != 0 {
+		bwDeltaStr = fmt.Sprintf("%+d", bwDelta)
+	}
+
+	return ActionPlan{
+		CommandType: CmdToggleSideHustle,
+		GuaranteedDeltas: []PlanDelta{
+			{
+				Label:     kernel.NewTextRef("modern.delta.side_hustle", nil),
+				Before:    beforeText,
+				BeforeRef: beforeRef,
+				After:     afterText,
+				AfterRef:  afterRef,
+				Delta:     deltaText,
+			},
+			{
+				Label:  kernel.NewTextRef("modern.delta.bandwidth", nil),
+				Before: fmt.Sprintf("%d", pc.BandwidthUsed),
+				After:  fmt.Sprintf("%d", maxIntSim(pc.BandwidthUsed+bwDelta, 0)),
+				Delta:  bwDeltaStr,
+			},
+		},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: toggleSideHustlePlan{
+			ActorID:  actor.ID,
+			HustleID: p.HustleID,
+			BWDelta:  bwDelta,
+		},
+	}, nil
+}
+
+func (h *toggleSideHustleHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(toggleSideHustlePlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid toggle_side_hustle plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor not alive", ErrInvalidCommand)
+	}
+	pc, okPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if err != nil || !okPC {
+		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
+	}
+	pc.ActiveSideHustle = p.HustleID
+	if p.HustleID == modern.SideHustleTeenPartTime && pc.FamilyWealthClass == modern.FamilyClassExtremePoverty {
+		pc.TeenWorkRemitShare = 0.50
+	} else {
+		pc.TeenWorkRemitShare = 0
+	}
+	pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed+p.BWDelta, 0)
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	if p.HustleID == "" {
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.side_hustle_stopped", nil), nil)
+	} else {
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.side_hustle_changed", map[string]kernel.ParamValue{
+			"Hustle": kernel.RefParam(kernel.NewTextRef("modern.hustle."+p.HustleID, nil)),
+		}), nil)
+	}
+	return nil
+}
+
+func (e *Engine) grantEmployerRSU(ws *kernel.WorldState, actorID, firmID, countryID kernel.EntityID, cdef modern.CareerDef, salary kernel.Amount) {
+	if !modern.IsEquityEligibleRole(cdef) || firmID == 0 || salary <= 0 || countryID == 0 {
+		return
+	}
+	var mktID kernel.EntityID
+	var mktPrice kernel.Amount
+	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+		mEnt := ws.Entities.Get(mid)
+		if mEnt == nil || !mEnt.Alive {
+			continue
+		}
+		mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket)
+		if !ok || mc.CountryID != countryID || mc.Price <= 0 {
+			continue
+		}
+		if mc.SectorID == cdef.SectorID {
+			mktID = mid
+			mktPrice = mc.Price
+			break
+		}
+		if mktID == 0 {
+			mktID = mid
+			mktPrice = mc.Price
+		}
+	}
+	if mktID == 0 || mktPrice <= 0 {
+		return
+	}
+	totalMillis := modern.ComputeRSUGrantMillis(cdef, salary, mktPrice)
+	if totalMillis <= 0 {
+		return
+	}
+	if ws.Contracts.NextID <= 0 {
+		ws.Contracts.NextID = 1
+	}
+	schedID := ws.Contracts.NextID
+	ws.Contracts.NextID++
+	ws.Contracts.Vesting = append(ws.Contracts.Vesting, kernel.VestingSchedule{
+		ID:             schedID,
+		Grantor:        firmID,
+		Recipient:      actorID,
+		TargetEntityID: mktID,
+		TotalUnits:     totalMillis,
+		CliffTick:      ws.Clock.Tick + 12,
+		EndTick:        ws.Clock.Tick + 48,
+		Active:         true,
+	})
+	ws.Contracts.RebuildIndexes()
+}
+
+func forfeitActiveRSUs(ws *kernel.WorldState, actorID, employerID kernel.EntityID) {
+	if ws == nil || ws.Contracts == nil {
+		return
+	}
+	for i := range ws.Contracts.Vesting {
+		v := &ws.Contracts.Vesting[i]
+		if v.Active && v.Recipient == actorID && (employerID == 0 || v.Grantor == employerID) {
+			v.Active = false
+		}
+	}
 }

@@ -16,6 +16,7 @@ import (
 const (
 	CmdOffshoreTransfer = "offshore_transfer"
 	CmdLegalDefense     = "legal_defense"
+	CmdSetTaxRetainer   = "set_tax_retainer"
 )
 
 // Offshore transfer directions.
@@ -28,12 +29,15 @@ const (
 	minOffshoreTransferUSD kernel.Amount = 1_000_000  // $10,000 minimum
 	boutiqueDefenseUSD     kernel.Amount = 2_500_000  // $25,000 real USD
 	eliteDefenseUSD        kernel.Amount = 12_000_000 // $120,000 real USD
+	taxRetainerSetupUSD    kernel.Amount = 250_000    // $2,500 real USD
+	taxRetainerMonthlyUSD  kernel.Amount = 32_000     // $320/mo real USD
 	incarcerationMonths    kernel.Tick   = 12
 )
 
 func (e *Engine) registerLegalCommands() {
 	e.RegisterCommand(CmdOffshoreTransfer, &offshoreTransferHandler{eng: e})
 	e.RegisterCommand(CmdLegalDefense, &legalDefenseHandler{eng: e})
+	e.RegisterCommand(CmdSetTaxRetainer, &setTaxRetainerHandler{eng: e})
 }
 
 // OffshoreTransferPayload moves USD capital to/from a cross-border offshore custody jurisdiction.
@@ -343,6 +347,164 @@ func (h *legalDefenseHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	return nil
 }
 
+// SetTaxRetainerPayload toggles active retained tax counsel for background audit handling and trial bonus.
+type SetTaxRetainerPayload struct {
+	Enable bool `json:"enable"`
+}
+
+type setTaxRetainerPlan struct {
+	ActorID      kernel.EntityID
+	HHPoolID     kernel.EntityID
+	Currency     kernel.ResourceID
+	Enable       bool
+	SetupLocal   kernel.Amount
+	MonthlyLocal kernel.Amount
+	DepthUSD     kernel.Amount
+}
+
+type setTaxRetainerHandler struct{ eng *Engine }
+
+func (h *setTaxRetainerHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SetTaxRetainerPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 18,
+			Detail: "available from age 18",
+		}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot modify tax retainer while incarcerated",
+		}
+	}
+	if p.Enable == pc.TaxRetainerActive {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: "tax retainer already in requested state",
+		}
+	}
+
+	var setupLocal, monthlyLocal kernel.Amount
+	if p.Enable {
+		ownsBiz := false
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			if biz := state.Entities.Get(edge.To); biz != nil && biz.Alive && biz.Kind == kernel.KindBusiness {
+				ownsBiz = true
+				break
+			}
+		}
+		nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
+		if nwUSD < 25_000_000 && !ownsBiz && pc.OffshoreBalanceUSD <= 0 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusBlocked,
+				Detail: "requires $250K net worth, an active business, or offshore account",
+			}
+		}
+		fx := state.Ledger.FXRates[cc.Currency]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		scale := fx * math.Max(cc.CPIIndex, 1.0)
+		setupLocal = kernel.Amount(math.Round(float64(taxRetainerSetupUSD) * scale))
+		if setupLocal < 10_000 {
+			setupLocal = 10_000
+		}
+		monthlyLocal = kernel.Amount(math.Round(float64(taxRetainerMonthlyUSD) * scale))
+		if monthlyLocal < 1_000 {
+			monthlyLocal = 1_000
+		}
+		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, setupLocal) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: setupLocal,
+				RequiredCcy:   cc.Currency,
+				Detail:        "insufficient funds for tax retainer setup fee",
+			}
+		}
+	}
+
+	beforeStr, afterStr, deltaStr := "Inactive", "Active", "-"+h.eng.FormatDisplayMoney(setupLocal, cc.Currency)
+	if !p.Enable {
+		beforeStr, afterStr, deltaStr = "Active", "Inactive", "$0"
+	}
+	return ActionPlan{
+		CommandType: CmdSetTaxRetainer,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.item.tax_legal_retainer", nil),
+			Before: beforeStr,
+			After:  afterStr,
+			Delta:  deltaStr,
+		}},
+		Odds: &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0},
+		InternalData: setTaxRetainerPlan{
+			ActorID:      actor.ID,
+			HHPoolID:     cc.HouseholdPoolID,
+			Currency:     cc.Currency,
+			Enable:       p.Enable,
+			SetupLocal:   setupLocal,
+			MonthlyLocal: monthlyLocal,
+			DepthUSD:     city.MonthlyDepthUSD,
+		},
+	}, nil
+}
+
+func (h *setTaxRetainerHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(setTaxRetainerPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid set_tax_retainer plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+
+	if p.Enable {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.SetupLocal, depth, "legal:tax_retainer_setup"); err != nil {
+			return err
+		}
+		ws.Contracts.Add(kernel.Contract{
+			Kind:      "tax_retainer",
+			Direction: kernel.DirectionOutflow,
+			Priority:  kernel.PriorityEssential,
+			Payer:     p.ActorID,
+			Payee:     p.HHPoolID,
+			Resource:  p.Currency,
+			Amount:    p.MonthlyLocal,
+			OnDefault: kernel.DefaultCancel,
+			Source:    kernel.NewTextRef("modern.item.tax_legal_retainer", nil),
+			CreatedAt: ws.Clock.Tick,
+			Active:    true,
+		})
+		pc.TaxRetainerActive = true
+	} else {
+		changed := false
+		for _, c := range ws.Contracts.ActiveOutflows() {
+			if c.Payer == p.ActorID && c.Kind == "tax_retainer" {
+				c.Active = false
+				changed = true
+			}
+		}
+		if changed {
+			ws.Contracts.RebuildIndexes()
+		}
+		pc.TaxRetainerActive = false
+	}
+
+	return kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+}
+
 // resolveTaxEnforcementChoice handles settlement vs contested trial for tax_enforcement_hearing interrupts.
 func (e *Engine) resolveTaxEnforcementChoice(ctx *kernel.TickContext, choiceID string) {
 	ws := ctx.State
@@ -392,7 +554,8 @@ func (e *Engine) resolveTaxEnforcementChoice(ctx *kernel.TickContext, choiceID s
 
 	switch choiceID {
 	case legal.ChoiceContestTrial:
-		acquittalOdds := legal.ComputeTrialAcquittalOdds(pc.LegalDefenseTier, actor.BaseStats["core:stat:reputation"])
+		hasRetainer := pc.TaxRetainerActive || actorHasTaxRetainerItem(ws, ctx.Components, actor.ID)
+		acquittalOdds := legal.ComputeTrialAcquittalOddsWithRetainer(pc.LegalDefenseTier, actor.BaseStats["core:stat:reputation"], hasRetainer)
 		rng := kernel.SplitRNG(ws.Seed, "legal_trial", actor.ID, ws.Clock.Tick)
 		if rng.Float64() < acquittalOdds {
 			pc.LegalStatus = modern.LegalStatusClean
@@ -400,12 +563,24 @@ func (e *Engine) resolveTaxEnforcementChoice(ctx *kernel.TickContext, choiceID s
 			pc.ComplianceRisk = clampFloat(pc.ComplianceRisk*0.20, 0, 15)
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4, -100, 100)
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.trial_acquitted", nil), nil)
+			ctx.Bus.Emit(kernel.Event{
+				Type:     modern.EventReliefShock,
+				Tick:     ws.Clock.Tick,
+				Seq:      ws.NextEventSeq(),
+				SourceID: actor.ID,
+				Payload: modern.ReliefShockPayload{
+					PersonID: actor.ID,
+					Key:      "trial_acquittal",
+					Shock:    modern.ReliefShockTrialAcquittal(),
+				},
+			})
 		} else {
 			payFineBestEffort(fineUSD)
 			pc.LegalStatus = modern.LegalStatusIncarcerated
 			pc.IncarceratedUntilTick = ws.Clock.Tick + incarcerationMonths
 			pc.FineOwedUSD = 0
-			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+15, 0, 100)
+			convictShock := modern.StressEventShock(24.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+convictShock, 0, 100)
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]-15, -100, 100)
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.incarcerated", map[string]kernel.ParamValue{
 				"Months": kernel.IntParam(int64(incarcerationMonths)),
@@ -427,4 +602,17 @@ func (e *Engine) resolveTaxEnforcementChoice(ctx *kernel.TickContext, choiceID s
 		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.tax_settled", nil), nil)
 	}
 	_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+}
+
+func actorHasTaxRetainerItem(ws *kernel.WorldState, comps *kernel.ComponentRegistry, pid kernel.EntityID) bool {
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
+		itEnt := ws.Entities.Get(edge.To)
+		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
+			continue
+		}
+		if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, comps, modern.CompItem); ok && ic.DefID == "tax_legal_retainer" {
+			return true
+		}
+	}
+	return false
 }

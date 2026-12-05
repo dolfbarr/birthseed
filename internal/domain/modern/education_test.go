@@ -197,3 +197,23 @@ func TestCareerProgressionRungCapAndDegreeGating(t *testing.T) {
 		t.Fatal("expected senior PhD dream role")
 	}
 }
+
+func TestFamilyClass5TierEnrollmentWeights(t *testing.T) {
+	t.Parallel()
+
+	pExt := modern.PrimaryEnrollChance(0.72, modern.FamilyClassExtremePoverty, 0.30, modern.ChildSchoolPublic)
+	pWork := modern.PrimaryEnrollChance(0.72, modern.FamilyClassWorkingClass, 0.30, modern.ChildSchoolPublic)
+	pMid := modern.PrimaryEnrollChance(0.72, modern.FamilyClassMiddleClass, 0.30, modern.ChildSchoolPublic)
+	pAff := modern.PrimaryEnrollChance(0.72, modern.FamilyClassAffluent, 0.30, modern.ChildSchoolPublic)
+	pUltra := modern.PrimaryEnrollChance(0.72, modern.FamilyClassUltraWealthy, 0.30, modern.ChildSchoolPublic)
+	if !(pExt < pWork && pWork < pMid && pMid < pAff && pAff < pUltra) {
+		t.Fatalf("expected strict 5-tier PrimaryEnrollChance monotonicity: %.3f < %.3f < %.3f < %.3f < %.3f", pExt, pWork, pMid, pAff, pUltra)
+	}
+
+	sExt := modern.SecondaryEnrollChance(0.80, modern.FamilyClassExtremePoverty, 0.30, modern.ChildSchoolPublic, true)
+	sWork := modern.SecondaryEnrollChance(0.80, modern.FamilyClassWorkingClass, 0.30, modern.ChildSchoolPublic, true)
+	sUltra := modern.SecondaryEnrollChance(0.80, modern.FamilyClassUltraWealthy, 0.30, modern.ChildSchoolPublic, true)
+	if !(sExt < sWork && sWork < sUltra) {
+		t.Fatalf("expected strict 5-tier SecondaryEnrollChance ordering: %.3f < %.3f < %.3f", sExt, sWork, sUltra)
+	}
+}

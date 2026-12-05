@@ -762,6 +762,54 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 
+	// 26. v0.10.2 4-Step Education Modal Step 3 (University Tiers 1-4 & Tuition Seat Tracks, en + ru 120x36).
+	engEdu, err := sim.NewPlayableModernEngine(2028, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingAge:       18,
+		StartingEducation: 78,
+		StartingCashUSD:   1_500_000,
+		FamilyWealthClass: modern.FamilyClassAffluent,
+	})
+	if err != nil {
+		return nil, err
+	}
+	mEduTiers := tui.NewModel(engEdu, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	mEduTiers.ShowLaunchFork = false
+	mEduTiers.OpenEducationModal()
+	_, _ = mEduTiers.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	_, _ = mEduTiers.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	shots = append(shots, shotSpec{
+		Name: "26_v0102_edu_tiers_en_120x36", Title: "worldline — 26 University Tiers & Seats [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mEduTiers.RenderFrame(),
+	})
+	mEduTiers.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "26_v0102_edu_tiers_ru_120x36", Title: "worldline — 26 University Tiers & Seats [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mEduTiers.RenderFrame(),
+	})
+
+	// 27. v0.10.2 Sandbox Family Background Selector [Ctrl+B] (en + ru 120x36).
+	engFam, err := sim.NewModernEngine(2029, kernel.CadenceMonthly)
+	if err != nil {
+		return nil, err
+	}
+	mFam := tui.NewModel(engFam, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36, StartOnFork: true, Seed: 2029})
+	mFam.LaunchMode = modern.LaunchModeCustomBirth
+	mFam.LaunchFamilyClass = modern.FamilyClassAffluent
+	mFam.LaunchSearchQuery = "berlin"
+	shots = append(shots, shotSpec{
+		Name: "27_v0102_sandbox_family_en_120x36", Title: "worldline — 27 Sandbox Family Selector [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mFam.RenderFrame(),
+	})
+	mFam.Lang = "ru"
+	mFam.LaunchSearchQuery = "берлин"
+	shots = append(shots, shotSpec{
+		Name: "27_v0102_sandbox_family_ru_120x36", Title: "worldline — 27 Sandbox Family Selector [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mFam.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

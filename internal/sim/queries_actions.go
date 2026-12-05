@@ -447,6 +447,43 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Command:  hubCmd(CmdResignJob, nil),
 	})
 
+	// 5b. Side Hustle toggle/cycle (v0.10.2).
+	nextHustle := modern.SideHustleGigDelivery
+	if ch.AgeYears < 18 {
+		nextHustle = modern.SideHustleTeenPartTime
+		if ch.ActiveSideHustle == modern.SideHustleTeenPartTime {
+			nextHustle = ""
+		}
+	} else {
+		switch ch.ActiveSideHustle {
+		case modern.SideHustleGigDelivery:
+			nextHustle = modern.SideHustleFreelanceConsulting
+		case modern.SideHustleFreelanceConsulting:
+			nextHustle = modern.SideHustleDigitalMicroshop
+		case modern.SideHustleDigitalMicroshop:
+			nextHustle = ""
+		}
+	}
+	hustleTitle := pick("Stop Active Side Hustle", "Завершить подработку")
+	if nextHustle != "" {
+		nextHustleText := e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+nextHustle, nil))
+		hustleTitle = pick("Side Hustle -> "+nextHustleText, "Подработка -> "+nextHustleText)
+	}
+	hustleSub := pick("Extra income & bandwidth trade-off", "Доп. доход за счёт личного времени")
+	if ch.ActiveSideHustleText != "" {
+		hustleSub = pick("Current: "+ch.ActiveSideHustleText, "Текущая: "+ch.ActiveSideHustleText)
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:side_hustle",
+		Category: ActionCatCareer,
+		Order:    55,
+		Kind:     ActionKindCommand,
+		Title:    hustleTitle,
+		Subtitle: hustleSub,
+		Keywords: "side hustle gig freelance teen part time подработка курьер фриланс",
+		Command:  hubCmd(CmdToggleSideHustle, ToggleSideHustlePayload{HustleID: nextHustle}),
+	})
+
 	// 6. Voluntary Retirement (55+).
 	specs = append(specs, ActionSpec{
 		ID:       "career:retire",
@@ -805,6 +842,38 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		}
 	}
 	specs = append(specs, childSpec)
+
+	// 7b. Childcare Tier Arrangement (v0.10.2)
+	chCare := e.QueryCharacter(lang)
+	nextCare := modern.ChildCareDaycare
+	switch chCare.ChildCareTier {
+	case modern.ChildCareDaycare:
+		nextCare = modern.ChildCareNanny
+	case modern.ChildCareNanny:
+		nextCare = modern.ChildCareFamily
+	}
+	nextCareText := e.RenderTextRef(lang, kernel.NewTextRef("modern.childcare."+nextCare, nil))
+	careSpec := ActionSpec{
+		ID:       "people:child_care",
+		Category: ActionCatPeople,
+		Order:    75,
+		Kind:     ActionKindCommand,
+		Title:    pick("Childcare -> "+nextCareText, "Уход за детьми -> "+nextCareText),
+		Subtitle: pick("Current: "+chCare.ChildCareTierText, "Текущий: "+chCare.ChildCareTierText),
+		Keywords: "childcare daycare nanny family kids уход дети няня детский сад",
+	}
+	if minorChildID != 0 {
+		careSpec.Command = hubCmd(CmdSetChildCare, SetChildCarePayload{Tier: nextCare})
+	} else {
+		careSpec.Subtitle = pick("Requires a minor child (< 18)", "Требуется несовершеннолетний ребёнок (< 18)")
+		careSpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Minor child",
+			PrereqTextRU: "Ребёнок",
+			Detail:       "requires at least one living minor child (< 18)",
+		}
+	}
+	specs = append(specs, careSpec)
 
 	// 8. Pass to Heir (55+)
 	heirSpec := ActionSpec{
@@ -1289,6 +1358,26 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Subtitle: pick("Lowers compliance risk (-8%)", "Снижает риск проверки (-8%)"),
 		Keywords: "offshore repatriate return tax compliance офшор возврат репатриация",
 		Command:  hubCmd(CmdOffshoreTransfer, OffshoreTransferPayload{Direction: OffshoreRepatriate, AmountUSD: minOffshoreTransferUSD, Jurisdiction: "CHE"}),
+	})
+
+	// 14. Tax Legal Retainer (v0.10.2)
+	chBiz := e.QueryCharacter(lang)
+	retEnable := !chBiz.TaxRetainerActive
+	retTitle := pick("Retain Tax Legal Counsel (Audit Shield)", "Нанять налогового адвоката (защита от аудита)")
+	retSub := pick("Auto-settles IRS audits (-35% fee) & +8% trial odds", "Авто-закрытие проверок (-35% штраф) и +8% шанс в суде")
+	if !retEnable {
+		retTitle = pick("Cancel Tax Legal Retainer", "Отказаться от налогового адвоката")
+		retSub = pick("Stops monthly retainer billing", "Отменяет ежемесячный платёж адвокату")
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "biz:tax_retainer",
+		Category: ActionCatBusinessMoney,
+		Order:    135,
+		Kind:     ActionKindCommand,
+		Title:    retTitle,
+		Subtitle: retSub,
+		Keywords: "tax retainer counsel audit shield irs lawyer налог адвокат аудит защита",
+		Command:  hubCmd(CmdSetTaxRetainer, SetTaxRetainerPayload{Enable: retEnable}),
 	})
 
 	return specs

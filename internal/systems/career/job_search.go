@@ -128,6 +128,9 @@ func (s *System) tryAnnualPromotion(
 				degMatch := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, icDef.RequiredDegree, "", workISO3, hasMeister) ||
 					modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, mgmtDef.RequiredDegree, "", workISO3, hasMeister)
 				prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+				if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
+					prob = math.Min(prob+uniDelta, 0.90)
+				}
 				if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
 					prob = math.Min(prob+0.05, 0.95)
 				}
@@ -210,6 +213,9 @@ func (s *System) tryAnnualPromotion(
 			}
 			degMatch := nextDef.RequiredDegree != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, nextDef.RequiredDegree, "", workISO3, hasMeister)
 			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
+				prob = math.Min(prob+uniDelta, 0.90)
+			}
 			if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
 				prob = math.Min(prob+0.05, 0.95)
 			}
@@ -228,6 +234,9 @@ func (s *System) tryAnnualPromotion(
 		if edu >= step.MinEducation-8 {
 			degMatch := step.PreferredDeg != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, step.PreferredDeg, "", workISO3, hasMeister)
 			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
+				prob = math.Min(prob+uniDelta, 0.90)
+			}
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
 				newSal := s.computePromotedSalary(ctx, *career, step.NextWageMult)
 				career.CareerDefID = step.NextCareerID
@@ -240,6 +249,17 @@ func (s *System) tryAnnualPromotion(
 				career.TenureMonths = 0
 				career.Performance = 55
 				pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ws.Clock.Tick, 0)
+				ctx.Bus.Emit(kernel.Event{
+					Type:     modern.EventReliefShock,
+					Tick:     ws.Clock.Tick,
+					Seq:      ws.NextEventSeq(),
+					SourceID: pid,
+					Payload: modern.ReliefShockPayload{
+						PersonID: pid,
+						Key:      "promotion",
+						Shock:    modern.ReliefShockPromotion(),
+					},
+				})
 				if pid == ws.ActiveActorID {
 					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 						"Role": kernel.RefParam(kernel.NewTextRef("modern.career."+step.NextCareerID, nil)),
@@ -265,6 +285,17 @@ func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.Entity
 	career.TenureMonths = 0
 	career.Performance = 55
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ctx.State.Clock.Tick, 0)
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventReliefShock,
+		Tick:     ctx.State.Clock.Tick,
+		Seq:      ctx.State.NextEventSeq(),
+		SourceID: pid,
+		Payload: modern.ReliefShockPayload{
+			PersonID: pid,
+			Key:      "promotion",
+			Shock:    modern.ReliefShockPromotion(),
+		},
+	})
 	if pid == ctx.State.ActiveActorID {
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 			"Role": kernel.RefParam(kernel.NewTextRef(nextDef.NameKey, nil)),
@@ -360,12 +391,16 @@ func (s *System) tickJobSearchAndInterviews(
 		mm.InviteDelta, mm.SpecBonusDelta, expMatch.InviteDelta, rep, hasNetwork, remTier,
 		pc.ChronicBurnout, pc.JobSearchMonthsActive, luckBias,
 	)
+	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 {
+		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta))
+	}
 
 	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {
 		return
 	}
 
-	estSalary := s.estimateOfferSalary(ws, *pc, tCC, tCity, targetCountryID, cand.WageMult, remTier)
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, career, ws.Clock.Tick)
+	estSalary := s.estimateOfferSalary(ws, *pc, tCC, tCity, targetCountryID, cand.WageMult, remTier, cand.Rung, modern.TotalCareerMonths(effHist))
 	iv := modern.InterviewState{
 		Stage:           "screen",
 		CareerDefID:     cand.ID,
@@ -570,6 +605,8 @@ func (s *System) estimateOfferSalary(
 	targetCountryID kernel.EntityID,
 	wageMult float64,
 	remTier string,
+	rung int,
+	trackMonths int,
 ) kernel.Amount {
 	redenom := ws.RedenomFactor[tCC.Currency]
 	if redenom <= 0 {
@@ -583,7 +620,8 @@ func (s *System) estimateOfferSalary(
 	if remTier == modern.RemoteGlobal && targetCountryID != pc.ResidenceCountryID {
 		colaMult = 0.85
 	}
-	salBps := int64(math.Round(wageMult * colaMult * scale * 10_000))
+	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, rung, trackMonths)
+	salBps := int64(math.Round(wageMult * colaMult * scale * tierMult * 10_000))
 	sal, err := kernel.MulDiv(tCity.MedianFormalWage, salBps, 10_000)
 	if err != nil || sal < 100 {
 		sal = 100

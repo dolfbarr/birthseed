@@ -266,4 +266,37 @@ func TestWorldHelpersFXTaxAndSeverancePayer(t *testing.T) {
 	if nw <= 0 {
 		t.Fatalf("expected composite NetWorthUSD > 0, got %d", nw)
 	}
+
+	// Verify locked/pending KindPool trust escrows count in ComputeLockedTrustFundsUSD but NOT EstimateNetWorthUSD.
+	lockedEscrow := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, lockedEscrow.ID, "eur", 80_000, "trust_locked") // $1,000 USD at 0.80 FX
+	disbursedEscrow := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, disbursedEscrow.ID, "usd", 50_000, "trust_disbursed")
+	pcNW.TrustFunds = []modern.TrustFundAccount{
+		{
+			ID:               "tf_locked",
+			Kind:             "family",
+			EscrowEntityID:   lockedEscrow.ID,
+			Currency:         "eur",
+			InitialPrincipal: 80_000,
+			UnlockAge:        25,
+			Status:           modern.TrustStatusLocked,
+		},
+		{
+			ID:               "tf_disbursed",
+			Kind:             "family",
+			EscrowEntityID:   disbursedEscrow.ID,
+			Currency:         "usd",
+			InitialPrincipal: 50_000,
+			UnlockAge:        18,
+			Status:           modern.TrustStatusDisbursed,
+		},
+	}
+	_ = kernel.SetComponent(alice, reg, modern.CompPerson, pcNW)
+	if gotNW := modern.EstimateNetWorthUSD(ws, reg, alice.ID); gotNW != nw {
+		t.Fatalf("unvested trust escrow leaked into NetWorthUSD: before=%d after=%d", nw, gotNW)
+	}
+	if lockedUSD := modern.ComputeLockedTrustFundsUSD(ws, reg, alice.ID); lockedUSD != 100_000 {
+		t.Fatalf("expected ComputeLockedTrustFundsUSD == 100_000, got %d", lockedUSD)
+	}
 }

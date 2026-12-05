@@ -282,6 +282,16 @@ type CharacterView struct {
 	ResidenceCityName        string
 	ResidenceCountryName     string
 	BackgroundText           string
+	FamilyWealthClass        string
+	FamilyWealthClassText    string
+	TrustFundLockedUSD       kernel.Amount
+	TrustFundUnlockAge       int
+	TrustFundRevealed        bool
+	ActiveSideHustle         string
+	ActiveSideHustleText     string
+	ChildCareTier            string
+	ChildCareTierText        string
+	TaxRetainerActive        bool
 	LifeStage                string
 	LifeStageText            string
 	AgeYears                 int
@@ -436,6 +446,7 @@ type SocialContactRow struct {
 	SchoolStatusText    string
 	ChildSchoolPlan     string
 	ChildSchoolPlanText string
+	OccupationText      string
 }
 
 // SocialView projects living contacts, living cohort peers, and deceased Memorial records.
@@ -737,6 +748,24 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		if childPlan == "" {
 			childPlan = modern.ChildSchoolPublic
 		}
+		occupationText := ""
+		if pc.Retired {
+			if lang == "ru" {
+				occupationText = "На пенсии"
+			} else {
+				occupationText = "Retired"
+			}
+		} else if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 && car.CareerDefID != "" {
+			if e.Bundle != nil {
+				if cdef, okDef := e.Bundle.Careers[car.CareerDefID]; okDef {
+					occupationText = e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
+				} else {
+					occupationText = car.CareerDefID
+				}
+			} else {
+				occupationText = car.CareerDefID
+			}
+		}
 		row := SocialContactRow{
 			PersonID:            otherID,
 			Name:                e.RenderTextRef(lang, ent.NameRef),
@@ -754,6 +783,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			SchoolStatusText:    e.RenderTextRef(lang, kernel.NewTextRef("modern.school."+schoolKey, nil)),
 			ChildSchoolPlan:     childPlan,
 			ChildSchoolPlanText: e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+childPlan, nil)),
+			OccupationText:      occupationText,
 		}
 		if !row.Alive {
 			v.Memorial = append(v.Memorial, row)
@@ -1956,7 +1986,34 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			if bgKey == "" {
 				bgKey = "middle"
 			}
+			v.FamilyWealthClass = pc.FamilyWealthClass
+			if pc.FamilyWealthClass != "" {
+				v.FamilyWealthClassText = e.RenderTextRef(lang, kernel.NewTextRef("modern.background."+pc.FamilyWealthClass, nil))
+				bgKey = pc.FamilyWealthClass
+			} else {
+				v.FamilyWealthClassText = e.RenderTextRef(lang, kernel.NewTextRef("modern.background."+bgKey, nil))
+			}
 			v.BackgroundText = e.RenderTextRef(lang, kernel.NewTextRef("modern.background."+bgKey, nil))
+			v.TrustFundLockedUSD = modern.ComputeLockedTrustFundsUSD(ws, e.Components, actor.ID)
+			for _, tf := range pc.TrustFunds {
+				if tf.Status == modern.TrustStatusLocked || tf.Status == modern.TrustStatusStipulationPending {
+					if v.TrustFundUnlockAge == 0 || (tf.UnlockAge > 0 && tf.UnlockAge < v.TrustFundUnlockAge) {
+						v.TrustFundUnlockAge = tf.UnlockAge
+					}
+				}
+			}
+			v.TrustFundRevealed = pc.AgeYears >= 16 && v.TrustFundLockedUSD > 0
+			v.ActiveSideHustle = pc.ActiveSideHustle
+			if pc.ActiveSideHustle != "" {
+				v.ActiveSideHustleText = e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+pc.ActiveSideHustle, nil))
+			}
+			careTier := pc.ChildCareTier
+			if careTier == "" {
+				careTier = modern.ChildCareFamily
+			}
+			v.ChildCareTier = careTier
+			v.ChildCareTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.childcare."+careTier, nil))
+			v.TaxRetainerActive = pc.TaxRetainerActive || actorHasTaxRetainerItem(ws, e.Components, actor.ID)
 			if bEnt := ws.Entities.Get(pc.BirthCityID); bEnt != nil {
 				v.BirthCityName = e.RenderTextRef(lang, bEnt.NameRef)
 			}

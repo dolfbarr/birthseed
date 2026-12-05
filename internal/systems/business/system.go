@@ -1,6 +1,7 @@
 package business
 
 import (
+	"fmt"
 	"math"
 
 	"worldline/internal/domain/modern"
@@ -129,6 +130,19 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			scale = 1.0
 		}
 
+		var ownerID kernel.EntityID
+		var ownerEnt *kernel.Entity
+		var ownerPC modern.PersonComponent
+		var hasOwnerPC bool
+		for _, edge := range ws.Graph.Incoming(bid, kernel.RelOwns) {
+			if o := ws.Entities.Get(edge.From); o != nil && o.Alive {
+				ownerID = edge.From
+				ownerEnt = o
+				ownerPC, hasOwnerPC, _ = kernel.GetComponent[modern.PersonComponent](o, ctx.Components, modern.CompPerson)
+				break
+			}
+		}
+
 		// Rival reaction expiration or trigger when MarketShare > 20% with >= 12-tick cooldown.
 		if fc.RivalReaction != "" && ws.Clock.Tick >= fc.RivalReactionUntil {
 			fc.RivalReaction = ""
@@ -142,19 +156,22 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			chosen := reactions[idx]
 			fc.RivalReaction = chosen
 			fc.RivalReactionUntil = ws.Clock.Tick + 6
-			ownerIsActive := ws.ActiveActorID == 0
-			for _, edge := range ws.Graph.Incoming(bid, kernel.RelOwns) {
-				if edge.From == ws.ActiveActorID {
-					ownerIsActive = true
-					break
-				}
-			}
-			if ownerIsActive {
+			if ownerID == ws.ActiveActorID {
 				cause := kernel.NewTextRef("modern.cause.market_dominance", nil)
 				ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.rival_reaction", map[string]kernel.ParamValue{
 					"Business": kernel.EntityParam(bid),
 					"Reaction": kernel.RefParam(kernel.NewTextRef("modern.rival."+chosen, nil)),
 				}), &cause)
+			}
+			if ownerEnt != nil {
+				rawStress := 3.0
+				if !fc.HasGM {
+					rawStress = 6.0
+				}
+				if hasOwnerPC {
+					rawStress = modern.StressEventShock(rawStress, ownerPC.Innate, ownerPC.CongenitalTraits, ownerPC.CrisisAdaptation)
+				}
+				ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+rawStress, 0, 100)
 			}
 			ctx.Bus.Emit(kernel.Event{
 				Type:     modern.EventRivalReaction,
@@ -170,7 +187,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			})
 		}
 
-		// Compute payroll (including GM salary if delegated and +10% talent_poach pressure).
+		// Compute worker payroll separately from fixed GM SG&A overhead so hiring a GM reduces EBITDA instead of inflating revenue.
 		scaledWage, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(scale*1000)), 1000)
 		if err != nil || scaledWage < 100 {
 			scaledWage = 100
@@ -181,14 +198,15 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		payBps := int64(math.Round(poachMult * 10_000))
 		unitWage, _ := kernel.MulDiv(scaledWage, payBps, 10_000)
-		payroll, _ := kernel.MulDiv(unitWage, int64(fc.Headcount), 1)
+		operatingPayroll, _ := kernel.MulDiv(unitWage, int64(fc.Headcount), 1)
+		totalPayroll := operatingPayroll
 		if fc.HasGM {
 			if gmPay, gErr := kernel.MulDiv(scaledWage, 16, 10); gErr == nil {
-				payroll += gmPay
+				totalPayroll += gmPay
 			}
 		}
 
-		// Revenue driven by headcount, productivity, GDP, sector bonus, pricing elasticity, marketing, and rival price war.
+		// Revenue driven solely by operatingPayroll, owner efficiency/hybrid drag when self-managed, and macro/marketing levers.
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		secBonus := city.SectorBonuses[fc.SectorID]
 		priceMult := (1.0 + fc.PricingLever) * (1.0 - 0.85*fc.PricingLever) // concave elasticity around 0
@@ -199,8 +217,20 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.05, -0.15, 0.15)
 		revMult := clampVal((1.15+gdp*2.0+secBonus)*fc.Productivity*priceMult*mktBoost*warPenalty*noise-float64(fc.Headcount)*0.0005, 0.40, 3.20)
+		reinvProdMult := 1.0
+		if !fc.HasGM && ownerEnt != nil {
+			eff := ws.Modifiers.EvalValue([]kernel.EntityID{ownerEnt.ID}, "modern:stat:efficiency", 1.0, 0.50, 1.50, true)
+			revMult *= clampVal(eff, 0.65, 1.15)
+			if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ownerEnt, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+				revMult *= 0.82
+				reinvProdMult = 0.50
+			}
+			if ownerEnt.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
+				fc.Productivity = clampVal(fc.Productivity-0.01, 0.70, 2.5)
+			}
+		}
 		revBps := int64(math.Round(revMult * 10_000))
-		revenue, _ := kernel.MulDiv(payroll, revBps, 10_000)
+		revenue, _ := kernel.MulDiv(operatingPayroll, revBps, 10_000)
 
 		// SFC Transfers: HouseholdPool -> Business (revenue), Business -> HouseholdPool (payroll & marketing).
 		if cc.HouseholdPoolID != 0 && revenue > 0 {
@@ -222,14 +252,14 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
-		payOut := minAmount(payroll, ws.Ledger.Balance(bid, fc.Currency))
+		payOut := minAmount(totalPayroll, ws.Ledger.Balance(bid, fc.Currency))
 		if payOut > 0 && cc.HouseholdPoolID != 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payOut, "business:payroll", false)
 		}
 
 		fc.MonthlyRevenue = revenue
-		fc.MonthlyPayroll = payroll
-		ebitda := revenue - payroll - mktCost - lobbyFee
+		fc.MonthlyPayroll = totalPayroll
+		ebitda := revenue - totalPayroll - mktCost - lobbyFee
 		fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
 		if len(fc.TrailingEBITDA) > 24 {
 			fc.TrailingEBITDA = fc.TrailingEBITDA[len(fc.TrailingEBITDA)-24:]
@@ -242,13 +272,13 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		fc.MarketShare = clampVal(fc.MarketShare+shareDelta, 0.01, 0.85)
 
-		// Reinvestment improves productivity; remaining positive EBITDA pays tax + owner dividend.
+		// Reinvestment improves productivity; remaining positive EBITDA pays tax + owner dividend; persistent distress liquidates firm.
 		if ebitda > 0 {
 			fc.DistressStreak = 0
 			reinvBps := int64(math.Round(clampVal(fc.ReinvestLever, 0, 0.50) * 10_000))
 			reinvAmt, _ := kernel.MulDiv(ebitda, reinvBps, 10_000)
 			if reinvAmt > 0 {
-				fc.Productivity = clampVal(fc.Productivity+0.015*fc.ReinvestLever, 0.5, 2.5)
+				fc.Productivity = clampVal(fc.Productivity+0.015*fc.ReinvestLever*reinvProdMult, 0.5, 2.5)
 			}
 			taxable := ebitda - reinvAmt
 			taxBps := int64(math.Round(cc.IncomeTaxRate * 6000))
@@ -257,14 +287,96 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, taxAmt, "business:corp_tax", false)
 			}
 			divAmt := taxable - taxAmt
-			if divAmt > 0 && ws.Ledger.Balance(bid, fc.Currency) >= divAmt {
-				for _, own := range ws.Graph.Incoming(bid, kernel.RelOwns) {
-					_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, own.From, fc.Currency, divAmt, "business:dividend", false)
-					break
+			if divAmt > 0 && ws.Ledger.Balance(bid, fc.Currency) >= divAmt && ownerID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, divAmt, "business:dividend", false)
+			}
+			if !fc.ProfitMilestoneAwarded && len(fc.TrailingEBITDA) >= 3 {
+				n := len(fc.TrailingEBITDA)
+				if fc.TrailingEBITDA[n-3] > 0 && fc.TrailingEBITDA[n-2] > 0 && fc.TrailingEBITDA[n-1] > 0 {
+					fc.ProfitMilestoneAwarded = true
+					if ownerID == ws.ActiveActorID {
+						ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.biz_profit_milestone", map[string]kernel.ParamValue{
+							"Firm": kernel.EntityParam(bid),
+						}), nil)
+					}
+					if ownerID != 0 {
+						ctx.Bus.Emit(kernel.Event{
+							Type:     modern.EventReliefShock,
+							Tick:     ws.Clock.Tick,
+							Seq:      ws.NextEventSeq(),
+							SourceID: bid,
+							Payload: modern.ReliefShockPayload{
+								PersonID: ownerID,
+								Key:      "biz_profit_milestone",
+								Shock:    modern.ReliefShockBizProfitMilestone(),
+							},
+						})
+					}
 				}
 			}
 		} else {
 			fc.DistressStreak++
+			if fc.DistressStreak >= 4 && ws.Ledger.Balance(bid, fc.Currency) < operatingPayroll/2 {
+				sweepPool := s.CapitalMarketsPoolID
+				if sweepPool == 0 {
+					sweepPool = cc.HouseholdPoolID
+				}
+				remCash := ws.Ledger.Balance(bid, fc.Currency)
+				if remCash > 0 && sweepPool != 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, sweepPool, fc.Currency, remCash, "business:insolvency_sweep", false)
+				}
+				for _, c := range ws.Contracts.ActiveOutflows() {
+					if c.Payer == bid {
+						c.Active = false
+					}
+				}
+				ws.Contracts.RebuildIndexes()
+				ent.Alive = false
+				ctx.Bus.Emit(kernel.Event{
+					Type:     modern.EventFirmBankrupt,
+					Tick:     ws.Clock.Tick,
+					Seq:      ws.NextEventSeq(),
+					SourceID: bid,
+					Payload: modern.FirmBankruptPayload{
+						FirmID:   bid,
+						CityID:   fc.CityID,
+						SectorID: fc.SectorID,
+					},
+				})
+				if ownerEnt != nil && ownerEnt.Alive {
+					ownerEnt.BaseStats["core:stat:reputation"] = clampVal(ownerEnt.BaseStats["core:stat:reputation"]-8.0, -100, 100)
+					rawShock := 14.0
+					if !fc.HasGM {
+						rawShock = 22.0
+					}
+					if hasOwnerPC {
+						shock := modern.StressEventShock(rawShock, ownerPC.Innate, ownerPC.CongenitalTraits, ownerPC.CrisisAdaptation)
+						ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+shock, 0, 100)
+						ownerPC.ActiveTraumas = modern.UpsertTrauma(ownerPC.ActiveTraumas, modern.StressTrauma{
+							ID:            fmt.Sprintf("biz_insolvency:%d", bid),
+							Kind:          "business",
+							SourceKey:     "modern.chron.firm_bankrupt",
+							TargetID:      bid,
+							InitialLoad:   14.0,
+							HalfLifeMo:    5.0,
+							StartTick:     ws.Clock.Tick,
+							ExpiresTick:   ws.Clock.Tick + 12,
+							BWPenalty:     6,
+							BWExpiresTick: ws.Clock.Tick + 2,
+						}, ws.Clock.Tick)
+						ownerPC.CrisisAdaptation = math.Min(0.60, ownerPC.CrisisAdaptation+0.25)
+						_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, ownerPC)
+					} else {
+						ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+rawShock, 0, 100)
+					}
+					if ownerID == ws.ActiveActorID {
+						cause := kernel.NewTextRef("modern.cause.distress", nil)
+						ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.firm_bankrupt", map[string]kernel.ParamValue{
+							"Firm": kernel.EntityParam(bid),
+						}), &cause)
+					}
+				}
+			}
 		}
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {

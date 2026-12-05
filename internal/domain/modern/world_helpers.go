@@ -243,6 +243,40 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 	return total
 }
 
+// ComputeLockedTrustFundsUSD sums the USD value of unvested or stipulation-pending trust escrows
+// for actorID, keeping escrowed trusts cleanly separated from liquid NetWorthUSD.
+func ComputeLockedTrustFundsUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.Amount {
+	if ws == nil || ws.Ledger == nil || reg == nil || actorID == 0 {
+		return 0
+	}
+	ent := ws.Entities.Get(actorID)
+	if ent == nil {
+		return 0
+	}
+	pc, hasPC, _ := kernel.GetComponent[PersonComponent](ent, reg, CompPerson)
+	if !hasPC || len(pc.TrustFunds) == 0 {
+		return 0
+	}
+	var total kernel.Amount
+	for _, tf := range pc.TrustFunds {
+		if tf.EscrowEntityID == 0 {
+			continue
+		}
+		if tf.Status != TrustStatusLocked && tf.Status != TrustStatusStipulationPending {
+			continue
+		}
+		bal := ws.Ledger.Balance(tf.EscrowEntityID, tf.Currency)
+		if bal <= 0 {
+			continue
+		}
+		usdAmt := ConvertCurrencyFX(ws, bal, tf.Currency, "usd")
+		if s, err := kernel.SafeAdd(total, usdAmt); err == nil {
+			total = s
+		}
+	}
+	return total
+}
+
 // PickForeignExpatCity deterministically selects a promoted living KindCity entity in a foreign country
 // (CountryID != 0 && CountryID != homeCountryID). Returns ok=false if zero foreign promoted cities exist.
 func PickForeignExpatCity(ws *kernel.WorldState, reg *kernel.ComponentRegistry, homeCountryID kernel.EntityID, rng *kernel.RNG) (cityID, countryID kernel.EntityID, ok bool) {

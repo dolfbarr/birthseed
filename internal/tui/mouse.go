@@ -84,10 +84,20 @@ func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
 			case 0:
 				m.EduTierCursor = clampInt(m.EduTierCursor+delta, 0, len(cat.Degrees)-1)
 				m.EduFacultyCursor = 0
+				m.EduUniCursor = 0
 				m.EduSpecCursor = 0
+				m.EduPayMode = ""
 			case 1:
 				m.EduFacultyCursor = clampInt(m.EduFacultyCursor+delta, 0, len(eligFacs)-1)
+				m.EduUniCursor = 0
 				m.EduSpecCursor = 0
+				m.EduPayMode = ""
+			case 2:
+				selFac := eligFacs[clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)]
+				minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
+				unis := m.Engine.QueryDomesticUniOptions(m.Lang, selDeg.Tier, selFac.ID, minorID)
+				m.EduUniCursor = clampInt(m.EduUniCursor+delta, 0, maxInt(len(unis)-1, 0))
+				m.EduPayMode = ""
 			default:
 				selFac := eligFacs[clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)]
 				m.EduSpecCursor = clampInt(m.EduSpecCursor+delta, 0, maxInt(len(selFac.Specializations)-1, 0))

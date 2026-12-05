@@ -127,7 +127,17 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 	mustApply(t, eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
 		CityID: austinID, PurchasePrice: 12_000_000, DownPayment: 4_000_000, IsPrimary: true,
 	})
-	propID := ws.Entities.ByKind(kernel.KindProperty)[0]
+	var propID kernel.EntityID
+	for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelOwns) {
+		pEnt := ws.Entities.Get(edge.To)
+		if pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+			propID = pEnt.ID
+			break
+		}
+	}
+	if propID == 0 {
+		t.Fatal("expected actor to own newly mortgaged property")
+	}
 
 	// Attempting to flip IsPrimary -> false immediately MUST fail due to 12-tick occupancy lock!
 	rawFlip, _ := sim.MarshalPayload(sim.TogglePropertyRentalPayload{PropertyID: propID, IsPrimary: false, ManagedByAgency: true})
@@ -152,5 +162,63 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("conservation failed: %v", err)
+	}
+}
+
+func TestSetBusinessLeversEnforcesSelfManagedCap(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(919, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       25,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:austin",
+		StartingCashUSD:   90_000_000,
+		StartingEducation: 80,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	var austinID kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		if ws.Entities.Get(cid).DefID == "modern:city:austin" {
+			austinID = cid
+			break
+		}
+	}
+
+	for len(ws.Entities.ByKind(kernel.KindBusiness)) < 2 {
+		mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+			CityID: austinID, SectorID: "tech", SeedCapital: 5_000_000,
+		})
+	}
+	for len(ws.Entities.ByKind(kernel.KindBusiness)) < 3 {
+		mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+			CityID: austinID, SectorID: "finance", SeedCapital: 5_000_000, HireManager: true,
+		})
+	}
+	var gmBizID kernel.EntityID
+	for _, bid := range ws.Entities.ByKind(kernel.KindBusiness) {
+		fc, ok, _ := kernel.GetComponent[modern.FirmComponent](ws.Entities.Get(bid), eng.Components, modern.CompFirm)
+		if ok && fc.HasGM {
+			gmBizID = bid
+			break
+		}
+	}
+	if gmBizID == 0 {
+		t.Fatal("expected 3rd delegated business")
+	}
+
+	rawFlip, _ := sim.MarshalPayload(sim.SetBusinessLeversPayload{
+		BusinessID: gmBizID,
+		Headcount:  4,
+		HasGM:      false,
+	})
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: rawFlip}); prev.Valid {
+		t.Fatal("expected set_business_levers Plan to reject removing GM when already self-managing 2 firms")
+	}
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: rawFlip}); err == nil {
+		t.Fatal("expected Apply to reject 3rd self-managed firm via HasGM toggle")
 	}
 }

@@ -174,3 +174,134 @@ func TestBusinessSystemEdgeCasesAllRivalModesAndDistress(t *testing.T) {
 		t.Fatalf("expected 0 equity value when debt exceeds EV+cash, got %d", overDebt)
 	}
 }
+
+func TestGMOverheadReducesEBITDAHybridDragMilestoneAndInsolvency(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(188, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	capPool := ws.Entities.Add(kernel.Entity{ID: 4, Kind: kernel.KindPool, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+	_ = ws.Ledger.Mint(0, capPool.ID, "usd", 500_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"modern:stat:gdp_growth": 0.03,
+	}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.25, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, RentIndex: 1.0, SectorBonuses: map[string]float64{"tech": 0.15},
+	})
+
+	owner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:stress": 20, "core:stat:reputation": 30,
+	}})
+	ws.ActiveActorID = owner.ID
+	_ = kernel.SetComponent(owner, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 30, BandwidthCap: 100})
+
+	// 1. GM payroll adds to MonthlyPayroll (SGA overhead) without inflating MonthlyRevenue.
+	firmNoGM := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = ws.Ledger.Mint(0, firmNoGM.ID, "usd", 5_000_000, "seed")
+	_ = kernel.SetComponent(firmNoGM, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 2, PlayerOwned: true, HasGM: false, Productivity: 1.0,
+	})
+	firmGM := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = ws.Ledger.Mint(0, firmGM.ID, "usd", 5_000_000, "seed")
+	_ = kernel.SetComponent(firmGM, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 2, PlayerOwned: true, HasGM: true, Productivity: 1.0,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: firmGM.ID, Kind: kernel.RelOwns})
+
+	// Larger GM-managed firm clears 1.6x GM overhead cleanly to hit the 3-month profit milestone.
+	firmProfitGM := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = ws.Ledger.Mint(0, firmProfitGM.ID, "usd", 5_000_000, "seed")
+	_ = kernel.SetComponent(firmProfitGM, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 12, PlayerOwned: true, HasGM: true, Productivity: 1.2,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: firmProfitGM.ID, Kind: kernel.RelOwns})
+
+	// Test profit milestone emits EventReliefShock after 3 positive EBITDA months.
+	bus := kernel.NewEventBus()
+	reliefSeen := 0
+	bankruptSeen := 0
+	bus.Subscribe(modern.EventReliefShock, func(_ *kernel.TickContext, e kernel.Event) error {
+		if _, ok := e.Payload.(modern.ReliefShockPayload); ok {
+			reliefSeen++
+		}
+		return nil
+	})
+	bus.Subscribe(modern.EventFirmBankrupt, func(_ *kernel.TickContext, _ kernel.Event) error {
+		bankruptSeen++
+		return nil
+	})
+
+	sys := business.New(capPool.ID)
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+	for i := 0; i < 3; i++ {
+		ws.Clock.Tick = kernel.Tick(i + 1)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("profit tick %d: %v", i, err)
+		}
+		_ = bus.Drain(ctx)
+	}
+	fcNoGM, _, _ := kernel.GetComponent[modern.FirmComponent](firmNoGM, reg, modern.CompFirm)
+	fcGM, _, _ := kernel.GetComponent[modern.FirmComponent](firmGM, reg, modern.CompFirm)
+	fcProfitGM, _, _ := kernel.GetComponent[modern.FirmComponent](firmProfitGM, reg, modern.CompFirm)
+	if fcGM.MonthlyPayroll <= fcNoGM.MonthlyPayroll {
+		t.Fatalf("expected GM firm payroll (%d) > non-GM (%d)", fcGM.MonthlyPayroll, fcNoGM.MonthlyPayroll)
+	}
+	if fcGM.MonthlyRevenue > fcNoGM.MonthlyRevenue*125/100 {
+		t.Fatalf("expected GM salary NOT to inflate revenue proportionally to payroll: gmRev=%d noGMRev=%d", fcGM.MonthlyRevenue, fcNoGM.MonthlyRevenue)
+	}
+	if !fcProfitGM.ProfitMilestoneAwarded || reliefSeen == 0 {
+		t.Fatalf("expected ProfitMilestoneAwarded and EventReliefShock after 3 profitable months: awarded=%v relief=%d", fcProfitGM.ProfitMilestoneAwarded, reliefSeen)
+	}
+
+	// 2. Hybrid job + self-managed business + burnout efficiency drag scales down revenue vs clean self-managed.
+	_ = ws.Modifiers.Add(kernel.Modifier{ID: "burn", EntityID: owner.ID, Stat: "modern:stat:efficiency", Op: kernel.ModAdd, Value: -0.25})
+	_ = kernel.SetComponent(owner, reg, modern.CompCareer, modern.CareerComponent{EmployerID: 99, Rung: 2})
+	selfHybrid := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = ws.Ledger.Mint(0, selfHybrid.ID, "usd", 1_000_000, "seed")
+	_ = kernel.SetComponent(selfHybrid, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 2, PlayerOwned: true, HasGM: false, Productivity: 1.0,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: selfHybrid.ID, Kind: kernel.RelOwns})
+	ws.Clock.Tick = 10
+	_ = sys.Tick(ctx)
+	fcHybrid, _, _ := kernel.GetComponent[modern.FirmComponent](selfHybrid, reg, modern.CompFirm)
+	if fcHybrid.MonthlyRevenue >= fcNoGM.MonthlyRevenue {
+		t.Fatalf("expected burnout + hybrid career drag to lower self-managed revenue (%d vs %d)", fcHybrid.MonthlyRevenue, fcNoGM.MonthlyRevenue)
+	}
+
+	// 3. Player firm insolvency on DistressStreak >= 4 with empty cash liquidates cleanly & inflicts trauma.
+	distressed := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = kernel.SetComponent(distressed, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 4,
+		PlayerOwned: true, HasGM: true, Productivity: 0.4, DistressStreak: 3, PricingLever: -0.20,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: distressed.ID, Kind: kernel.RelOwns})
+	country.BaseStats["modern:stat:gdp_growth"] = -0.35
+	ws.Clock.Tick = 11
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("insolvency tick: %v", err)
+	}
+	_ = bus.Drain(ctx)
+	if distressed.Alive || bankruptSeen == 0 {
+		t.Fatalf("expected distressed firm liquidated on DistressStreak>=4 with depleted cash (alive=%v bankrupt=%d)", distressed.Alive, bankruptSeen)
+	}
+	pcOwner, _, _ := kernel.GetComponent[modern.PersonComponent](owner, reg, modern.CompPerson)
+	if len(pcOwner.ActiveTraumas) == 0 || pcOwner.CrisisAdaptation <= 0 {
+		t.Fatalf("expected insolvency trauma and crisis adaptation on owner: %+v", pcOwner)
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation violation after insolvency: %v", err)
+	}
+}

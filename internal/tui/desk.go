@@ -162,6 +162,20 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		} else {
 			lines = append(lines, m.Theme.Value.Render(FitWidth(educationLineText(), innerW)))
 		}
+		if ch.ActiveSideHustleText != "" && len(lines)+2 <= innerH {
+			if ch.AgeYears < 18 {
+				lines = append(lines, m.Theme.Badge.Render(FitWidth(fmt.Sprintf("%s %s", pickLang(ru, "[Youth Work]", "[Подработка]"), ch.ActiveSideHustleText), innerW)))
+			} else if !tight {
+				lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Side Hustle", "Подработка"), ch.ActiveSideHustleText), innerW)))
+			}
+		}
+		if ch.TrustFundRevealed && ch.TrustFundLockedUSD > 0 && len(lines)+2 <= innerH {
+			trustLabel := pickLang(ru,
+				fmt.Sprintf("Trust Fund: %s (Age %d)", m.formatMoney(ch.TrustFundLockedUSD, kernel.ReserveCurrency), ch.TrustFundUnlockAge),
+				fmt.Sprintf("Траст-фонд: %s (%d л.)", m.formatMoney(ch.TrustFundLockedUSD, kernel.ReserveCurrency), ch.TrustFundUnlockAge),
+			)
+			lines = append(lines, m.Theme.Positive.Render(FitWidth(trustLabel, innerW)))
+		}
 		if len(ch.TraitsText) > 0 {
 			traitStr := pickLang(ru, "Traits: ", "Черты: ") + strings.Join(ch.TraitsText, ", ")
 			if tight && len(ch.EarnedTraitsText) > 0 {

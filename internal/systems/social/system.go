@@ -77,7 +77,8 @@ func (*System) isFamilyOfActive(ws *kernel.WorldState, pid kernel.EntityID) bool
 		return false
 	}
 	return len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelChild)) > 0 ||
-		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0
+		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0 ||
+		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelParent)) > 0
 }
 
 func (*System) tickRelationships(ctx *kernel.TickContext) {
@@ -105,6 +106,11 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 			other := ws.Entities.Get(rel.OtherEnd(actor.ID))
 			if other == nil || !other.Alive {
 				continue
+			}
+			if kind == kernel.RelChild {
+				if childPC, hasCPC, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); hasCPC && childPC.AgeYears < 18 {
+					continue
+				}
 			}
 			if kind == kernel.RelFriend || kind == kernel.RelMentor {
 				rel.Strength = clampVal(rel.Strength-0.25, 0, 100)
@@ -312,9 +318,9 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	ent.BaseStats[statEducation] = clampVal(ent.BaseStats[statEducation]+eduGain, 0, 100)
 
-	// 2. Employment search if unemployed.
+	// 2. Employment search if unemployed (skipping retirees and extreme_poverty homemakers).
 	car, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
-	if car.EmployerID == 0 {
+	if car.EmployerID == 0 && !pc.Retired && pc.FamilyWealthClass != modern.FamilyClassExtremePoverty {
 		for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
 			fEnt := ws.Entities.Get(fid)
 			if fEnt == nil || !fEnt.Alive {

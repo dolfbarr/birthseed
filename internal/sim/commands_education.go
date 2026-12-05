@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -29,35 +31,266 @@ func (e *Engine) registerEducationCommands() {
 // --- 1. EnrollEducation (night_school | secondary_track | degree with ISCED-F faculty, specialization, minor & student loan) ---
 
 type EnrollEducationPayload struct {
-	Kind             string `json:"kind"`                        // "night_school", "secondary_track", "degree"
-	Track            string `json:"track,omitempty"`             // for secondary_track: stem, economics, humanities, trades, athletics
-	DegreeTier       string `json:"degree_tier,omitempty"`       // vocational, bachelors, masters, mba, professional, phd
-	MajorID          string `json:"major_id,omitempty"`          // ISCED-F faculty ID (defaults if omitted)
-	SpecializationID string `json:"specialization_id,omitempty"` // optional narrow sub-specialization
-	MinorMajorID     string `json:"minor_major_id,omitempty"`    // optional interdisciplinary minor (bachelors only)
-	UseLoan          bool   `json:"use_loan,omitempty"`          // deferred student loan (CreditScore >= 620)
+	Kind             string                 `json:"kind"`                        // "night_school", "secondary_track", "degree"
+	Track            string                 `json:"track,omitempty"`             // for secondary_track: stem, economics, humanities, trades, athletics
+	DegreeTier       string                 `json:"degree_tier,omitempty"`       // vocational, bachelors, masters, mba, professional, phd
+	MajorID          string                 `json:"major_id,omitempty"`          // ISCED-F faculty ID (defaults if omitted)
+	SpecializationID string                 `json:"specialization_id,omitempty"` // optional narrow sub-specialization
+	MinorMajorID     string                 `json:"minor_major_id,omitempty"`    // optional interdisciplinary minor (bachelors only)
+	InstitutionTier  modern.InstitutionTier `json:"institution_tier,omitempty"`  // tier_1_global_elite .. tier_4_open_underresourced
+	SeatTrack        modern.SeatTrack       `json:"seat_track,omitempty"`        // public_free, public_budget, public_standard, contract, private_standard, elite_private
+	PaymentMode      string                 `json:"payment_mode,omitempty"`      // cash, loan, parents_full, parents_copay, icl_loan
+	UseLoan          bool                   `json:"use_loan,omitempty"`          // deferred student loan (CreditScore >= 620; also combines with parents_copay)
+}
+
+type qualifyingParentShare struct {
+	ParentID     kernel.EntityID
+	Name         string
+	CashBalance  kernel.Amount
+	RedeemCap    kernel.Amount
+	TotalCap     kernel.Amount
+	PlannedShare kernel.Amount
+}
+
+// ParentalTuitionSupport summarizes deterministic family tuition eligibility, funding reserve, and localized status reasons.
+type ParentalTuitionSupport struct {
+	FullEligible    bool
+	CopayEligible   bool
+	ParentShareFull kernel.Amount
+	ParentShareHalf kernel.Amount
+	ReasonEN        string
+	ReasonRU        string
+	ParentNamesEN   string
+	ParentNamesRU   string
+	Parents         []qualifyingParentShare
+}
+
+// EvaluateParentalTuitionSupport deterministically evaluates whether qualifying living parents
+// can fund 100% (parents_full) or 50% (parents_copay) of totalLocal without breaching household liquidity buffers.
+func EvaluateParentalTuitionSupport(
+	state *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	actor *kernel.Entity,
+	pc modern.PersonComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	degreeTier string,
+	totalLocal kernel.Amount,
+) ParentalTuitionSupport {
+	var out ParentalTuitionSupport
+	if pc.AgeYears < 17 || pc.AgeYears > 25 {
+		out.ReasonEN = "Age > 25 or < 17"
+		out.ReasonRU = "Возраст > 25 или < 17"
+		return out
+	}
+	if pc.ParentTuitionGrantsUsed >= 2 {
+		out.ReasonEN = "Lifetime parental grant limit reached (2/2)"
+		out.ReasonRU = "Исчерпан лимит помощи родителей (2/2)"
+		return out
+	}
+	famClass := pc.FamilyWealthClass
+	if famClass == "" {
+		famClass = modern.FamilyClassMiddleClass
+	}
+	switch degreeTier {
+	case modern.DegreeVocational, modern.DegreeBachelors, modern.DegreeMasters, modern.DegreeProfessional:
+	case modern.DegreeMBA:
+		if famClass != modern.FamilyClassUltraWealthy {
+			out.ReasonEN = "MBA tuition not covered for non-ultra-wealthy families"
+			out.ReasonRU = "MBA оплачивается семьёй только при ультра-высоком достатке"
+			return out
+		}
+	case modern.DegreePhD:
+		out.ReasonEN = "PhD funded via research stipend/grant"
+		out.ReasonRU = "PhD/аспирантура финансируется стипендией или грантом"
+		return out
+	default:
+		out.ReasonEN = "Program not eligible for parental funding"
+		out.ReasonRU = "Ступень не подходит для родительской оплаты"
+		return out
+	}
+
+	var parentIDs []kernel.EntityID
+	parentLabelsEN := make(map[kernel.EntityID]string)
+	parentLabelsRU := make(map[kernel.EntityID]string)
+	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelParent) {
+		pEnt := state.Entities.Get(edge.To)
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		if edge.Strength < 50.0 {
+			continue
+		}
+		parentIDs = append(parentIDs, pEnt.ID)
+		lblEN, lblRU := "Parent", "Родитель"
+		switch {
+		case slices.Contains(edge.Tags, "mother"):
+			lblEN, lblRU = "Mother", "Мать"
+		case slices.Contains(edge.Tags, "father"):
+			lblEN, lblRU = "Father", "Отец"
+		}
+		parentLabelsEN[pEnt.ID] = lblEN
+		parentLabelsRU[pEnt.ID] = lblRU
+	}
+	if len(parentIDs) == 0 {
+		out.ReasonEN = "Trust < 50% or no living parents"
+		out.ReasonRU = "Доверие < 50% или нет живых родителей"
+		return out
+	}
+	slices.Sort(parentIDs)
+
+	canRedeemBonds := famClass == modern.FamilyClassAffluent || famClass == modern.FamilyClassUltraWealthy
+	var totalCap kernel.Amount
+	var namesEN, namesRU []string
+	for _, pid := range parentIDs {
+		cash := state.Ledger.Balance(pid, cc.Currency)
+		var redeemCap kernel.Amount
+		if canRedeemBonds {
+			for _, ow := range state.Graph.Outgoing(pid, kernel.RelOwns) {
+				bEnt := state.Entities.Get(ow.To)
+				if bEnt == nil || !bEnt.Alive || bEnt.Kind != kernel.KindItem {
+					continue
+				}
+				if bond, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](bEnt, comps, modern.CompBond); okB &&
+					bond.CountryID == pc.ResidenceCountryID && bond.Currency == cc.Currency && bond.Principal > 0 {
+					redeemCap += bond.Principal / 2
+				}
+			}
+		}
+		capAmt := cash + redeemCap
+		totalCap += capAmt
+		pNameEN := parentLabelsEN[pid]
+		namesEN = append(namesEN, pNameEN)
+		namesRU = append(namesRU, parentLabelsRU[pid])
+		out.Parents = append(out.Parents, qualifyingParentShare{
+			ParentID:    pid,
+			Name:        pNameEN,
+			CashBalance: cash,
+			RedeemCap:   redeemCap,
+			TotalCap:    capAmt,
+		})
+	}
+	out.ParentNamesEN = strings.Join(namesEN, " & ")
+	out.ParentNamesRU = strings.Join(namesRU, " и ")
+
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	var reserveMult kernel.Amount = 6
+	switch famClass {
+	case modern.FamilyClassAffluent, modern.FamilyClassUltraWealthy:
+		reserveMult = 2
+	case modern.FamilyClassMiddleClass:
+		reserveMult = 3
+	}
+	reserve := scaledWage * reserveMult
+	avail := totalCap - reserve
+	if avail < 0 {
+		avail = 0
+	}
+
+	if totalLocal <= 0 {
+		out.ReasonEN = "Statutory free / covered program"
+		out.ReasonRU = "Бесплатная или покрытая грантом программа"
+		return out
+	}
+
+	annualWage := scaledWage * 12
+	reqFull := (totalLocal * 150) / 100
+	halfShare := totalLocal / 2
+	reqHalf := (halfShare * 150) / 100
+
+	allowFullByClass := famClass == modern.FamilyClassAffluent || famClass == modern.FamilyClassUltraWealthy ||
+		(famClass == modern.FamilyClassMiddleClass && annualWage > 0 && totalLocal <= (annualWage*65)/100)
+	if allowFullByClass && avail >= reqFull {
+		out.FullEligible = true
+		out.ParentShareFull = totalLocal
+	}
+	if famClass != modern.FamilyClassExtremePoverty && avail >= reqHalf && halfShare > 0 {
+		out.CopayEligible = true
+		out.ParentShareHalf = halfShare
+	}
+
+	switch {
+	case out.FullEligible:
+		out.ReasonEN = fmt.Sprintf("Full coverage available (%s)", out.ParentNamesEN)
+		out.ReasonRU = fmt.Sprintf("Доступна полная оплата (%s)", out.ParentNamesRU)
+	case out.CopayEligible:
+		out.ReasonEN = fmt.Sprintf("50%% co-pay available (%s)", out.ParentNamesEN)
+		out.ReasonRU = fmt.Sprintf("Доступна сооплата 50%% (%s)", out.ParentNamesRU)
+	default:
+		out.ReasonEN = "Insufficient family reserve"
+		out.ReasonRU = "Недостаточный семейный резерв"
+	}
+	return out
+}
+
+func distributeParentShares(parents []qualifyingParentShare, amount kernel.Amount) []kernel.Amount {
+	shares := make([]kernel.Amount, len(parents))
+	if amount <= 0 || len(parents) == 0 {
+		return shares
+	}
+	var totalCap kernel.Amount
+	maxIdx := 0
+	for i, p := range parents {
+		totalCap += p.TotalCap
+		if p.TotalCap > parents[maxIdx].TotalCap {
+			maxIdx = i
+		}
+	}
+	if totalCap <= 0 {
+		return shares
+	}
+	var sum kernel.Amount
+	for i, p := range parents {
+		s, err := kernel.MulDiv(amount, int64(p.TotalCap), int64(totalCap))
+		if err != nil {
+			s = 0
+		}
+		if s > p.TotalCap {
+			s = p.TotalCap
+		}
+		shares[i] = s
+		sum += s
+	}
+	if rem := amount - sum; rem != 0 {
+		shares[maxIdx] += rem
+	}
+	return shares
 }
 
 type enrollEducationPlan struct {
-	ActorID          kernel.EntityID
-	Kind             string
-	Track            string
-	DegreeTier       string
-	MajorID          string
-	SpecializationID string
-	MinorMajorID     string
-	CountryISO3      string
-	CityID           kernel.EntityID
-	DurationMo       int
-	TuitionLocal     kernel.Amount
-	UsedVoucher      bool
-	UseLoan          bool
-	LoanAnnualRate   float64
-	Currency         kernel.ResourceID
-	HHPoolID         kernel.EntityID
-	DepthUSD         kernel.Amount
-	FinalOdds        float64
-	Deterministic    bool
+	ActorID             kernel.EntityID
+	Kind                string
+	Track               string
+	DegreeTier          string
+	MajorID             string
+	SpecializationID    string
+	MinorMajorID        string
+	InstitutionTier     modern.InstitutionTier
+	SeatTrack           modern.SeatTrack
+	PaymentMode         string
+	CountryISO3         string
+	CityID              kernel.EntityID
+	DurationMo          int
+	TotalLocal          kernel.Amount
+	TuitionLocal        kernel.Amount
+	AdminFeeLocal       kernel.Amount
+	MonthlyStipendLocal kernel.Amount
+	ParentShare         kernel.Amount
+	StudentShare        kernel.Amount
+	ParentIDs           []kernel.EntityID
+	ParentShares        []kernel.Amount
+	TreasuryID          kernel.EntityID
+	UsedVoucher         bool
+	UseLoan             bool
+	LoanAnnualRate      float64
+	ICLThresholdLocal   kernel.Amount
+	ICLRepaymentRate    float64
+	ICLWriteOffMonths   int
+	Currency            kernel.ResourceID
+	HHPoolID            kernel.EntityID
+	DepthUSD            kernel.Amount
+	FinalOdds           float64
+	Deterministic       bool
 }
 
 type enrollEducationHandler struct{ eng *Engine }
@@ -266,7 +499,28 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			}
 		}
 
-		// National duration & tuition multiplier with faculty & minor scaling.
+		// Resolve institutional tier & seat track (defaulting cleanly for backward-compatible callers).
+		profile := modern.CountryTuitionProfileFor(cc.ISO3)
+		instTier := p.InstitutionTier
+		seatTrack := p.SeatTrack
+		if instTier == "" && seatTrack == "" {
+			instTier, seatTrack = modern.DefaultDomesticOption(cc.ISO3, spec.Tier)
+		} else if seatTrack == "" {
+			if opts := modern.BuildDomesticUniOptions(profile, spec.Tier); len(opts) > 0 {
+				for _, o := range opts {
+					if o.Tier == instTier {
+						seatTrack = o.Seat
+						break
+					}
+				}
+			}
+		}
+		uniOpt, validOpt := modern.ValidateDomesticUniOption(profile, spec.Tier, instTier, seatTrack)
+		if !validOpt {
+			return ActionPlan{}, fmt.Errorf("%w: university tier/seat (%q, %q) unavailable in %s", ErrInvalidCommand, instTier, seatTrack, cc.ISO3)
+		}
+
+		// National duration & tuition multiplier with faculty, university tier & minor scaling.
 		durMo := modern.CountryDegreeDurationMonths(cc.ISO3, spec.Tier, majorID)
 		if hasFac && fac.DurationMult > 0 && spec.Tier != modern.DegreeProfessional {
 			durMo = int(math.Round(float64(durMo) * fac.DurationMult))
@@ -278,29 +532,25 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if hasFac && fac.TuitionMult > 0 {
 			facTuitionMult = fac.TuitionMult
 		}
-		countryTuitionMult := modern.CountryTuitionMultiplier(cc.ISO3, spec.Tier)
 		minorMult := 1.0
 		if minorID != "" {
 			minorMult = 1.15
 		}
-		effMinEdu := spec.MinEducation
+		facMinDelta := 0.0
 		if hasFac {
-			effMinEdu = clampFloat(spec.MinEducation+fac.MinEduDelta, 15, 88)
+			facMinDelta = fac.MinEduDelta
 		}
+		effMinEdu := clampFloat(spec.MinEducation+facMinDelta+uniOpt.MinEduDelta, 15, 88)
 		effSpec := spec
 		effSpec.MinEducation = effMinEdu
 
 		edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
-		discount := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, effMinEdu)
+		meritDisc := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, effMinEdu)
+		voucherPct := 0.0
 		usedVoucher := false
 		if pc.ScholarshipVoucherPct > 0 && state.Clock.Tick <= pc.ScholarshipVoucherExpires {
 			usedVoucher = true
-			if pc.ScholarshipVoucherPct > discount {
-				discount = pc.ScholarshipVoucherPct
-			}
-			if discount > 1.0 {
-				discount = 1.0
-			}
+			voucherPct = math.Min(pc.ScholarshipVoucherPct, 1.0)
 		}
 		fx := state.Ledger.FXRates[cc.Currency]
 		if fx <= 0 {
@@ -314,32 +564,161 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if scale < 0.001 {
 			scale = 1.0
 		}
-		tuitionLocal := kernel.Amount(math.Round(float64(spec.TuitionUSD) * facTuitionMult * countryTuitionMult * minorMult * fx * scale * (1.0 - discount)))
-		if tuitionLocal < 0 {
-			tuitionLocal = 0
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+		annualWage := scaledWage * 12
+
+		livingParents := 0
+		for _, pe := range state.Graph.Outgoing(actor.ID, kernel.RelParent) {
+			if entP := state.Entities.Get(pe.To); entP != nil && entP.Alive {
+				livingParents++
+			}
 		}
-		useLoan := p.UseLoan && tuitionLocal > 0
+		married := false
+		for _, se := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
+			if entS := state.Entities.Get(se.To); entS != nil && entS.Alive {
+				married = true
+				break
+			}
+		}
+		actorNW := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
+		effClass := modern.EffectiveHouseholdClass(pc.FamilyWealthClass, actorNW, pc.AgeYears, married, livingParents)
+
+		activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+		isFullTime := hasCar && activeCar.EmployerID != 0 && scaledWage > 0 && activeCar.MonthlySalary >= (scaledWage*55)/100
+		hasSameOrHigher := modern.HasSameOrHigherEarnedDegree(pc.EarnedDegrees, pc.Degrees, spec.Tier)
+
+		quote := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+			Profile:                   profile,
+			DegreeTier:                spec.Tier,
+			DurationMonths:            durMo,
+			UniTier:                   uniOpt.Tier,
+			Seat:                      uniOpt.Seat,
+			FacTuitionMult:            facTuitionMult,
+			MinorMult:                 minorMult,
+			EffectiveClass:            effClass,
+			Edu:                       edu,
+			MinEdu:                    effMinEdu,
+			MeritScholarshipPct:       meritDisc,
+			VoucherPct:                voucherPct,
+			HasSameOrHigherDegree:     hasSameOrHigher,
+			ScaledAnnualWageLocal:     annualWage,
+			FXRate:                    fx,
+			Scale:                     scale,
+			AgeYears:                  pc.AgeYears,
+			LifetimeStipendMonthsUsed: pc.LifetimeStipendMonthsUsed,
+			IsEmployedFullTime:        isFullTime,
+		})
+
+		payMode := p.PaymentMode
+		if payMode == "" {
+			if p.UseLoan {
+				payMode = modern.EduPayLoan
+			} else {
+				payMode = modern.EduPayCash
+			}
+		}
 		loanRate := cc.NeutralRate + 0.02
 		if loanRate < 0.02 {
 			loanRate = 0.04
 		}
-		if useLoan {
-			cs := actor.BaseStats["core:stat:credit_score"]
-			if cs < 620 {
-				return ActionPlan{}, &ActionBlockedError{
-					Status:       wire.ActionStatusPrereq,
-					PrereqTextEN: "Credit 620+",
-					PrereqTextRU: "Рейтинг 620+",
-					Detail:       fmt.Sprintf("student loan requires credit score >= 620 (current %.0f)", cs),
+
+		parentSupport := EvaluateParentalTuitionSupport(state, h.eng.Components, actor, pc, city, cc, spec.Tier, quote.TotalLocal)
+		var parentShare, studentShare kernel.Amount
+		var parentIDs []kernel.EntityID
+		var parentShares []kernel.Amount
+		studentUseLoan := false
+
+		if quote.TotalLocal > 0 {
+			switch payMode {
+			case modern.EduPayCash:
+				studentShare = quote.TotalLocal
+				if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, studentShare) {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:        wire.ActionStatusNeedCash,
+						RequiredMinor: studentShare,
+						RequiredCcy:   cc.Currency,
+						Detail:        fmt.Sprintf("insufficient funds for tuition (%s)", h.eng.FormatDisplayMoney(studentShare, cc.Currency)),
+					}
 				}
+			case modern.EduPayLoan:
+				studentShare = quote.TotalLocal
+				studentUseLoan = true
+				cs := actor.BaseStats["core:stat:credit_score"]
+				if cs < 620 {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:       wire.ActionStatusPrereq,
+						PrereqTextEN: "Credit 620+",
+						PrereqTextRU: "Рейтинг 620+",
+						Detail:       fmt.Sprintf("student loan requires credit score >= 620 (current %.0f)", cs),
+					}
+				}
+			case modern.EduPayICLLoan:
+				if !quote.ICLEligible {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:       wire.ActionStatusPrereq,
+						PrereqTextEN: "ICL unavailable",
+						PrereqTextRU: "ICL недоступен",
+						Detail:       fmt.Sprintf("income-contingent loan unavailable in %s (%s)", cc.ISO3, uniOpt.Seat),
+					}
+				}
+				studentShare = quote.TotalLocal
+				studentUseLoan = true
+			case modern.EduPayParentsFull:
+				if !parentSupport.FullEligible {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:       wire.ActionStatusPrereq,
+						PrereqTextEN: parentSupport.ReasonEN,
+						PrereqTextRU: parentSupport.ReasonRU,
+						Detail:       parentSupport.ReasonEN,
+					}
+				}
+				parentShare = quote.TotalLocal
+				parentShares = distributeParentShares(parentSupport.Parents, parentShare)
+				for _, ps := range parentSupport.Parents {
+					parentIDs = append(parentIDs, ps.ParentID)
+				}
+			case modern.EduPayParentsCopay:
+				if !parentSupport.CopayEligible {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:       wire.ActionStatusPrereq,
+						PrereqTextEN: parentSupport.ReasonEN,
+						PrereqTextRU: parentSupport.ReasonRU,
+						Detail:       parentSupport.ReasonEN,
+					}
+				}
+				parentShare = quote.TotalLocal / 2
+				studentShare = quote.TotalLocal - parentShare
+				parentShares = distributeParentShares(parentSupport.Parents, parentShare)
+				for _, ps := range parentSupport.Parents {
+					parentIDs = append(parentIDs, ps.ParentID)
+				}
+				if p.UseLoan {
+					studentUseLoan = true
+					cs := actor.BaseStats["core:stat:credit_score"]
+					if cs < 620 {
+						return ActionPlan{}, &ActionBlockedError{
+							Status:       wire.ActionStatusPrereq,
+							PrereqTextEN: "Credit 620+",
+							PrereqTextRU: "Рейтинг 620+",
+							Detail:       fmt.Sprintf("student loan requires credit score >= 620 (current %.0f)", cs),
+						}
+					}
+				} else if studentShare > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, studentShare) {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:        wire.ActionStatusNeedCash,
+						RequiredMinor: studentShare,
+						RequiredCcy:   cc.Currency,
+						Detail:        fmt.Sprintf("insufficient funds for 50%% student co-pay (%s)", h.eng.FormatDisplayMoney(studentShare, cc.Currency)),
+					}
+				}
+			default:
+				return ActionPlan{}, fmt.Errorf("%w: unknown payment_mode %q", ErrInvalidCommand, payMode)
 			}
-		} else if tuitionLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, tuitionLocal) {
-			return ActionPlan{}, &ActionBlockedError{
-				Status:        wire.ActionStatusNeedCash,
-				RequiredMinor: tuitionLocal,
-				RequiredCcy:   cc.Currency,
-				Detail:        fmt.Sprintf("insufficient funds for tuition (%s)", h.eng.FormatDisplayMoney(tuitionLocal, cc.Currency)),
-			}
+		}
+
+		iclThresholdLocal := kernel.Amount(0)
+		if payMode == modern.EduPayICLLoan && profile.ICLThresholdWageFrac > 0 && annualWage > 0 {
+			iclThresholdLocal = kernel.Amount(math.Round(float64(annualWage) * profile.ICLThresholdWageFrac))
 		}
 
 		baseRate, eduD, aptD, tertD, luckD := modern.DegreeAdmissionOdds(effSpec, edu, pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
@@ -347,6 +726,18 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			{LabelKey: "modern.odds.education", Delta: eduD},
 			{LabelKey: "modern.odds.aptitude", Delta: aptD},
 			{LabelKey: "modern.odds.tertiary_access", Delta: tertD},
+		}
+		if uniOpt.SelectivityDelta != 0 {
+			lbl := "modern.odds.uni_tier"
+			if uniOpt.Seat == modern.SeatPublicBudget || uniOpt.Seat == modern.SeatContract {
+				lbl = "modern.odds.seat_track"
+			}
+			factors = append(factors, statsdb.OddsFactor{LabelKey: lbl, Delta: uniOpt.SelectivityDelta})
+		}
+		if spec.Tier == modern.DegreePhD {
+			if phdUniD := modern.UniTierResearchDelta(pc.EarnedDegrees, ""); phdUniD != 0 {
+				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.uni_tier", Delta: phdUniD})
+			}
 		}
 		if hasFac && pc.SecondaryTrack != "" {
 			if trBonus := fac.SecondaryTracks[pc.SecondaryTrack]; trBonus != 0 {
@@ -369,7 +760,6 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
 		}
 		if spec.Tier == modern.DegreeMBA {
-			activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 			effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, state.Clock.Tick)
 			if totalMo := modern.TotalCareerMonths(effHist); totalMo > 0 {
 				expBonus := 0.02 * math.Min(float64(totalMo)/12.0, 5.0)
@@ -386,14 +776,38 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			})
 		}
 
-		tuitionLabel := "Full Scholarship (" + h.eng.FormatDisplayMoney(0, cc.Currency) + ")"
-		if useLoan {
-			pmt := modern.ComputeMonthlyLoanPayment(tuitionLocal, loanRate, 120)
-			tuitionLabel = fmt.Sprintf("Student Loan %s (%s/mo after grad)", h.eng.FormatDisplayMoney(tuitionLocal, cc.Currency), h.eng.FormatDisplayMoney(pmt, cc.Currency))
-		} else if tuitionLocal > 0 {
-			tuitionLabel = "-" + h.eng.FormatDisplayMoney(tuitionLocal, cc.Currency)
-			if discount > 0 {
-				tuitionLabel += " (50% scholarship)"
+		tuitionLabel := "Free / Grant (" + h.eng.FormatDisplayMoney(0, cc.Currency) + ")"
+		switch {
+		case quote.TotalLocal <= 0:
+			if quote.MonthlyStipendLocal > 0 {
+				tuitionLabel += fmt.Sprintf(" + %s/mo stipend", h.eng.FormatDisplayMoney(quote.MonthlyStipendLocal, cc.Currency))
+			}
+		case payMode == modern.EduPayICLLoan:
+			tuitionLabel = fmt.Sprintf("Income-Contingent Loan %s (%.0f%% above threshold)",
+				h.eng.FormatDisplayMoney(quote.TotalLocal, cc.Currency), profile.ICLRepaymentRate*100)
+		case payMode == modern.EduPayParentsFull:
+			tuitionLabel = fmt.Sprintf("Parents 100%% (%s)", h.eng.FormatDisplayMoney(parentShare, cc.Currency))
+		case payMode == modern.EduPayParentsCopay:
+			if studentUseLoan {
+				pmt := modern.ComputeMonthlyLoanPayment(studentShare, loanRate, 120)
+				tuitionLabel = fmt.Sprintf("Parents %s + Loan %s (%s/mo)",
+					h.eng.FormatDisplayMoney(parentShare, cc.Currency),
+					h.eng.FormatDisplayMoney(studentShare, cc.Currency),
+					h.eng.FormatDisplayMoney(pmt, cc.Currency))
+			} else {
+				tuitionLabel = fmt.Sprintf("Parents %s + Cash %s",
+					h.eng.FormatDisplayMoney(parentShare, cc.Currency),
+					h.eng.FormatDisplayMoney(studentShare, cc.Currency))
+			}
+		case studentUseLoan:
+			pmt := modern.ComputeMonthlyLoanPayment(studentShare, loanRate, 120)
+			tuitionLabel = fmt.Sprintf("Student Loan %s (%s/mo after grad)",
+				h.eng.FormatDisplayMoney(studentShare, cc.Currency),
+				h.eng.FormatDisplayMoney(pmt, cc.Currency))
+		default:
+			tuitionLabel = "-" + h.eng.FormatDisplayMoney(quote.TotalLocal, cc.Currency)
+			if quote.EffectiveDiscountPct > 0 {
+				tuitionLabel += fmt.Sprintf(" (-%d%% aid)", int(math.Round(quote.EffectiveDiscountPct*100)))
 			}
 		}
 		degFullKey, _ := modern.DegreeLocaleKeys(cc.ISO3, spec.Tier, majorID)
@@ -429,24 +843,38 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				Delta:  "Tuition refunded (try again next cycle)",
 			}},
 			InternalData: enrollEducationPlan{
-				ActorID:          actor.ID,
-				Kind:             p.Kind,
-				DegreeTier:       spec.Tier,
-				MajorID:          majorID,
-				SpecializationID: specID,
-				MinorMajorID:     minorID,
-				CountryISO3:      cc.ISO3,
-				CityID:           pc.ResidenceCityID,
-				DurationMo:       durMo,
-				TuitionLocal:     tuitionLocal,
-				UsedVoucher:      usedVoucher,
-				UseLoan:          useLoan,
-				LoanAnnualRate:   loanRate,
-				Currency:         cc.Currency,
-				HHPoolID:         cc.HouseholdPoolID,
-				DepthUSD:         city.MonthlyDepthUSD,
-				FinalOdds:        odds.FinalOdds,
-				Deterministic:    false,
+				ActorID:             actor.ID,
+				Kind:                p.Kind,
+				DegreeTier:          spec.Tier,
+				MajorID:             majorID,
+				SpecializationID:    specID,
+				MinorMajorID:        minorID,
+				InstitutionTier:     uniOpt.Tier,
+				SeatTrack:           uniOpt.Seat,
+				PaymentMode:         payMode,
+				CountryISO3:         cc.ISO3,
+				CityID:              pc.ResidenceCityID,
+				DurationMo:          durMo,
+				TotalLocal:          quote.TotalLocal,
+				TuitionLocal:        quote.TuitionTotalLocal,
+				AdminFeeLocal:       quote.AdminTotalLocal,
+				MonthlyStipendLocal: quote.MonthlyStipendLocal,
+				ParentShare:         parentShare,
+				StudentShare:        studentShare,
+				ParentIDs:           parentIDs,
+				ParentShares:        parentShares,
+				TreasuryID:          cc.TreasuryID,
+				UsedVoucher:         usedVoucher,
+				UseLoan:             studentUseLoan,
+				LoanAnnualRate:      loanRate,
+				ICLThresholdLocal:   iclThresholdLocal,
+				ICLRepaymentRate:    profile.ICLRepaymentRate,
+				ICLWriteOffMonths:   profile.ICLWriteOffMonths,
+				Currency:            cc.Currency,
+				HHPoolID:            cc.HouseholdPoolID,
+				DepthUSD:            city.MonthlyDepthUSD,
+				FinalOdds:           odds.FinalOdds,
+				Deterministic:       false,
 			},
 		}, nil
 
@@ -500,30 +928,95 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			}), nil)
 			return nil
 		}
-		if p.TuitionLocal > 0 && p.HHPoolID != 0 {
-			if p.UseLoan {
-				// Deferred Student Loan: strictly SFC conserved (HouseholdPool -> Actor -> edu:tuition).
-				if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, p.TuitionLocal, "edu:student_loan", true); err != nil {
-					return err
+		if p.TotalLocal > 0 && p.HHPoolID != 0 {
+			depth := p.DepthUSD
+			if depth <= 0 {
+				depth = 1_000_000_000
+			}
+			// 1. Settle qualifying parent tuition share (redeeming domestic bonds up to 50% if asset-rich & cash-short).
+			if p.ParentShare > 0 && len(p.ParentIDs) > 0 && len(p.ParentIDs) == len(p.ParentShares) {
+				var totalPaidByParents kernel.Amount
+				for i, pid := range p.ParentIDs {
+					share := p.ParentShares[i]
+					if share <= 0 {
+						continue
+					}
+					if curCash := ws.Ledger.Balance(pid, p.Currency); share > curCash && p.TreasuryID != 0 {
+						need := share - curCash
+						for _, ow := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
+							if need <= 0 {
+								break
+							}
+							bEnt := ws.Entities.Get(ow.To)
+							if bEnt == nil || !bEnt.Alive || bEnt.Kind != kernel.KindItem {
+								continue
+							}
+							bond, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](bEnt, ctx.Components, modern.CompBond)
+							if !okB || bond.CountryID != pc.ResidenceCountryID || bond.Currency != p.Currency || bond.Principal <= 0 {
+								continue
+							}
+							take := bond.Principal / 2
+							if take > need {
+								take = need
+							}
+							if take <= 0 {
+								continue
+							}
+							if err := ws.Ledger.Transfer(ws.Clock.Tick, p.TreasuryID, pid, p.Currency, take, "bond:parent_tuition_redeem", true); err != nil {
+								return err
+							}
+							bond.Principal -= take
+							_ = kernel.SetComponent(bEnt, ctx.Components, modern.CompBond, bond)
+							need -= take
+						}
+					}
+					if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, pid, p.HHPoolID, p.Currency, p.Currency, share, depth, "edu:parent_tuition"); err != nil {
+						return err
+					}
+					totalPaidByParents += share
+					if ids := ws.Graph.FindBetween(p.ActorID, pid, kernel.RelParent); len(ids) > 0 {
+						if rel := ws.Graph.Get(ids[0]); rel != nil {
+							rel.Strength = clampFloat(rel.Strength+3.0, 0, 100)
+						}
+					}
 				}
-				if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.TuitionLocal, "edu:tuition", false); err != nil {
-					return err
+				pc.ParentTuitionGrantsUsed++
+				if totalPaidByParents > 0 {
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_parent_funded", map[string]kernel.ParamValue{
+						"Degree": kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
+						"Amount": kernel.MoneyValParam(totalPaidByParents, p.Currency),
+					}), nil)
 				}
-				pc.PendingStudentLoans = append(pc.PendingStudentLoans, modern.DeferredStudentLoan{
-					Principal:  p.TuitionLocal,
-					Currency:   p.Currency,
-					AnnualRate: p.LoanAnnualRate,
-					PayeeID:    p.HHPoolID,
-					TermMonths: 120,
-					DegreeTier: p.DegreeTier,
-				})
-			} else {
-				depth := p.DepthUSD
-				if depth <= 0 {
-					depth = 1_000_000_000
-				}
-				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.TuitionLocal, depth, "edu:tuition"); err != nil {
-					return err
+			}
+			// 2. Settle student share (cash, deferred loan, or Income-Contingent Loan).
+			if p.StudentShare > 0 {
+				if p.UseLoan {
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, p.StudentShare, "edu:student_loan", true); err != nil {
+						return err
+					}
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.StudentShare, "edu:tuition", false); err != nil {
+						return err
+					}
+					loan := modern.DeferredStudentLoan{
+						Principal:  p.StudentShare,
+						Currency:   p.Currency,
+						AnnualRate: p.LoanAnnualRate,
+						PayeeID:    p.HHPoolID,
+						TermMonths: 120,
+						DegreeTier: p.DegreeTier,
+					}
+					if p.PaymentMode == modern.EduPayICLLoan {
+						loan.AnnualRate = 0
+						loan.IncomeContingent = true
+						loan.RepaymentThresholdLocal = p.ICLThresholdLocal
+						loan.RepaymentRate = p.ICLRepaymentRate
+						loan.WriteOffMonths = p.ICLWriteOffMonths
+					}
+					pc.PendingStudentLoans = append(pc.PendingStudentLoans, loan)
+				} else {
+					if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.StudentShare, depth, "edu:tuition"); err != nil {
+						return err
+					}
 				}
 			}
 		}
@@ -531,6 +1024,9 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		pc.EnrolledMajor = p.MajorID
 		pc.EnrolledSpecialization = p.SpecializationID
 		pc.EnrolledMinorMajor = p.MinorMajorID
+		pc.EnrolledUniTier = p.InstitutionTier
+		pc.EnrolledSeatTrack = p.SeatTrack
+		pc.EnrolledStipendMonthly = p.MonthlyStipendLocal
 		pc.EnrolledCountryISO3 = p.CountryISO3
 		pc.DegreeMonthsLeft = p.DurationMo
 		if p.UsedVoucher {

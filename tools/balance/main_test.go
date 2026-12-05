@@ -112,3 +112,50 @@ func TestCurveHelpersBoundsAndMonotonicity(t *testing.T) {
 		t.Fatalf("unexpected signed negative format: %q", got)
 	}
 }
+
+func TestRunMonteCarloStrictFastAndStrictViolations(t *testing.T) {
+	dir := t.TempDir()
+	outPath := filepath.Join(dir, "MC_BALANCE.md")
+
+	var buf bytes.Buffer
+	code := run([]string{"--out", outPath, "-mc", "-seeds", "2", "-workers", "2", "-strict"}, &buf)
+	if code != 0 {
+		t.Fatalf("expected fast 2-seed -mc -strict exit 0, got %d:\n%s", code, buf.String())
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("read MC report: %v", err)
+	}
+	doc := string(raw)
+	for _, needle := range []string{
+		"## 9. Monte Carlo 7-Archetype Calibration Summary",
+		"`grinder`",
+		"`balanced`",
+		"`hedonist`",
+		"`risk_founder`",
+		"`frugal_investor`",
+		"`disadvantaged_birth`",
+		"`adversarial_exploit_bot`",
+	} {
+		if !strings.Contains(doc, needle) {
+			t.Errorf("MC report missing %q", needle)
+		}
+	}
+
+	// Verify strict failure detection catches conservation, NaN, exploit, and lifespan breaches.
+	bad := MonteCarloSummary{
+		ConservationErrors: 1,
+		NaNOrPanicErrors:   1,
+		Archetypes: map[ArchetypeID]ArchetypeSummary{
+			ArchAdversarialExpl: {Seeds: 2, PeakNWP90USD: 250_000_000, LifespanP90: 102},
+			ArchBalanced:        {Seeds: 2, LifespanP50: 45},
+			ArchGrinder:         {Seeds: 2, BurnoutPct: 5},
+			ArchHedonist:        {Seeds: 2, BurnoutPct: 25},
+			ArchDisadvantaged:   {Seeds: 2, LifespanP50: 30},
+		},
+	}
+	viols := EvaluateMonteCarloStrict(bad)
+	if len(viols) < 6 {
+		t.Fatalf("expected >= 6 strict violations on degraded summary, got %v", viols)
+	}
+}

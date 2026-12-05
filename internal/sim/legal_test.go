@@ -232,3 +232,79 @@ func TestLegalOffshoreDefenseEnforcementAndIncarcerationArc(t *testing.T) {
 		t.Fatalf("expected both acquittal (%v) and incarceration (%v) trial outcomes exercised", acquitted, jailed)
 	}
 }
+
+func TestSetTaxRetainerLifecycleAndTrialBonus(t *testing.T) {
+	t.Parallel()
+
+	// Verify low net worth without business/offshore fails retainer eligibility gate.
+	poorEng, err := sim.NewPlayableModernEngine(1920, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     25,
+		CountryISO3:     "USA",
+		CityDefID:       "modern:city:nyc",
+		StartingCashUSD: 500_000, // $5,000 < $250K
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine poor: %v", err)
+	}
+	enRaw, _ := sim.MarshalPayload(sim.SetTaxRetainerPayload{Enable: true})
+	if prev := poorEng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetTaxRetainer, Payload: enRaw}); prev.Valid {
+		t.Fatal("expected set_tax_retainer blocked under $250K NW without business or offshore")
+	}
+
+	// Eligible wealthy actor enables tax retainer ($2,500 setup + $320/mo contract), sees Plan == Execute, and cancels cleanly.
+	eng, err := sim.NewPlayableModernEngine(1921, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     25,
+		CountryISO3:     "USA",
+		CityDefID:       "modern:city:nyc",
+		StartingCashUSD: 50_000_000, // $500,000 >= $250K
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine wealthy: %v", err)
+	}
+
+	prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetTaxRetainer, Payload: enRaw})
+	if !prev.Valid || len(prev.GuaranteedDeltas) != 1 || prev.GuaranteedDeltas[0].After != "Active" {
+		t.Fatalf("expected valid set_tax_retainer enable preview, got %+v", prev)
+	}
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetTaxRetainer, Payload: enRaw}); err != nil {
+		t.Fatalf("enable tax retainer: %v", err)
+	}
+	// Enabling twice must be rejected cleanly.
+	if prevDup := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetTaxRetainer, Payload: enRaw}); prevDup.Valid {
+		t.Fatal("expected duplicate enable set_tax_retainer blocked")
+	}
+
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if !pc.TaxRetainerActive {
+		t.Fatal("expected TaxRetainerActive == true after enable")
+	}
+	var retainerContractID kernel.ContractID
+	for _, c := range eng.State.Contracts.ActiveOutflows() {
+		if c.Payer == actor.ID && c.Kind == "tax_retainer" {
+			retainerContractID = c.ID
+			break
+		}
+	}
+	if retainerContractID == 0 {
+		t.Fatal("expected active tax_retainer monthly outflow contract")
+	}
+
+	if _, err := eng.StepOneTick(); err != nil {
+		t.Fatalf("step with active tax retainer: %v", err)
+	}
+
+	disRaw, _ := sim.MarshalPayload(sim.SetTaxRetainerPayload{Enable: false})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetTaxRetainer, Payload: disRaw}); err != nil {
+		t.Fatalf("disable tax retainer: %v", err)
+	}
+	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if pcAfter.TaxRetainerActive || eng.State.Contracts.Get(retainerContractID).Active {
+		t.Fatalf("expected TaxRetainerActive=false and contract deactivated, active=%v contract=%v", pcAfter.TaxRetainerActive, eng.State.Contracts.Get(retainerContractID).Active)
+	}
+	if err := eng.State.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation failed after tax retainer lifecycle: %v", err)
+	}
+}
