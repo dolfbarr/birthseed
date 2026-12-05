@@ -156,6 +156,57 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			},
 		})
 	}
+	compactAuto := width < 96
+	switch {
+	case hud.AutopilotEnabled && hud.AutopilotPausedReasonKey != "":
+		autoRaw := m.tr("ui.hud.auto_pause")
+		if compactAuto {
+			autoRaw = m.tr("ui.hud.auto_pause_compact")
+		}
+		pills = append(pills, pillSpec{
+			rendered: m.Theme.Warning.Render(autoRaw),
+			rawW:     ansi.StringWidth(autoRaw),
+			onClick: func(mod *Model) tea.Cmd {
+				if mod.Engine != nil && mod.Engine.State != nil && len(mod.Engine.State.PendingInterrupts) > 0 {
+					mod.Playing = false
+					mod.ShowInterrupt = true
+					mod.InterruptCursor = 0
+					return nil
+				}
+				return mod.ResumeAutopilotFromPause()
+			},
+		})
+	case hud.AutopilotEnabled:
+		autoRaw := m.tr("ui.hud.auto_pers")
+		if compactAuto {
+			autoRaw = m.tr("ui.hud.auto_compact")
+		} else {
+			switch modern.NormalizeAutopilotPreset(hud.AutopilotPreset) {
+			case modern.AutopilotPresetPersonality:
+			case modern.AutopilotPresetCautious:
+				autoRaw = m.tr("ui.hud.auto_caut")
+			case modern.AutopilotPresetAmbitious:
+				autoRaw = m.tr("ui.hud.auto_amb")
+			case modern.AutopilotPresetBalanced:
+				autoRaw = m.tr("ui.hud.auto_bal")
+			}
+		}
+		pills = append(pills, pillSpec{
+			rendered: m.Theme.Positive.Render(autoRaw),
+			rawW:     ansi.StringWidth(autoRaw),
+			onClick:  func(mod *Model) tea.Cmd { return mod.ToggleAutopilot() },
+		})
+	default:
+		autoRaw := m.tr("ui.hud.auto_off")
+		if compactAuto {
+			autoRaw = m.tr("ui.hud.auto_compact")
+		}
+		pills = append(pills, pillSpec{
+			rendered: m.Theme.Muted.Render(autoRaw),
+			rawW:     ansi.StringWidth(autoRaw),
+			onClick:  func(mod *Model) tea.Cmd { return mod.ToggleAutopilot() },
+		})
+	}
 	if m.IsSandboxMode() {
 		sbRaw := pickLang(ru, "[Sandbox]", "[Песочница]")
 		pills = append(pills, pillSpec{rendered: m.Theme.Muted.Render(sbRaw), rawW: ansi.StringWidth(sbRaw)})

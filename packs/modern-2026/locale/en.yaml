@@ -2163,3 +2163,149 @@ strings:
     text: "Stopped active side hustle."
   modern.chron.child_care_changed:
     text: "Updated childcare arrangement to {{.Tier}}."
+  modern.chron.autopilot_decision:
+    text: "Autopilot chose {{.Action}} — driven by {{.Driver1}} and {{.Driver2}}."
+  modern.chron.autopilot_toggled:
+    text: "Autopilot {{.State}} ({{.Preset}})."
+  modern.chron.autopilot_paused:
+    text: "Autopilot paused at milestone: {{.Reason}}."
+  modern.autopilot.state.on:
+    text: "enabled"
+  modern.autopilot.state.off:
+    text: "disabled"
+  modern.autopilot.preset.personality_driven:
+    text: "Personality-Driven"
+  modern.autopilot.preset.cautious:
+    text: "Cautious"
+  modern.autopilot.preset.ambitious:
+    text: "Ambitious"
+  modern.autopilot.preset.balanced:
+    text: "Balanced"
+  modern.autopilot.pause.marriage:
+    text: "Marriage / proposal opportunity"
+  modern.autopilot.pause.child:
+    text: "Childbirth / parenting milestone"
+  modern.autopilot.pause.graduation:
+    text: "University graduation completed"
+  modern.autopilot.pause.layoff:
+    text: "Layoff / employer restructuring"
+  modern.autopilot.pause.legal:
+    text: "Tax audit, indictment or legal risk"
+  modern.autopilot.pause.relocation:
+    text: "International relocation decision"
+  modern.autopilot.pause.crisis:
+    text: "Acute health, burnout or solvency crisis"
+  modern.autopilot.pause.death:
+    text: "End of life & heir selection"
+  modern.autopilot.pause.unaffordable_interrupt:
+    text: "Event requiring manual review"
+  modern.autopilot.driver.cautious_preset:
+    text: "cautious temperament"
+  modern.autopilot.driver.ambitious_preset:
+    text: "ambitious temperament"
+  modern.autopilot.driver.balanced_preset:
+    text: "balanced temperament"
+  modern.autopilot.driver.trait_cautious:
+    text: "cautious trait"
+  modern.autopilot.driver.trait_risk_taker:
+    text: "risk-taking trait"
+  modern.autopilot.driver.trait_ambitious:
+    text: "ambitious drive"
+  modern.autopilot.driver.trait_content:
+    text: "contentment"
+  modern.autopilot.driver.trait_curious:
+    text: "intellectual curiosity"
+  modern.autopilot.driver.trait_practical:
+    text: "practical mindset"
+  modern.autopilot.driver.trait_diligent:
+    text: "diligent work ethic"
+  modern.autopilot.driver.trait_relaxed:
+    text: "relaxed pace"
+  modern.autopilot.driver.trait_empathetic:
+    text: "empathetic outlook"
+  modern.autopilot.driver.trait_calculating:
+    text: "calculating pragmatism"
+  modern.autopilot.driver.trait_gregarious:
+    text: "gregarious nature"
+  modern.autopilot.driver.trait_introverted:
+    text: "introverted focus"
+  modern.autopilot.driver.high_stress:
+    text: "high stress ({{.Val}})"
+  modern.autopilot.driver.low_health:
+    text: "low health ({{.Val}})"
+  modern.autopilot.driver.bandwidth_strain:
+    text: "bandwidth strain"
+  modern.autopilot.driver.low_runway:
+    text: "low cash runway ({{.Months}}m)"
+  modern.autopilot.driver.cash_surplus:
+    text: "healthy cash buffer"
+  modern.autopilot.driver.career_fit:
+    text: "career & resume fit"
+  modern.autopilot.driver.unemployed_urgency:
+    text: "active job gap"
+  modern.autopilot.driver.dependents:
+    text: "family responsibilities"
+  modern.autopilot.driver.high_inflation:
+    text: "elevated inflation"
+  modern.autopilot.driver.legal_risk:
+    text: "compliance exposure"
+  modern.autopilot.driver.balanced_baseline:
+    text: "overall profile balance"
+  modern.autopilot.driver.situational_fit:
+    text: "current life priorities"
+  modern.autopilot.action.focus:
+    text: "Focus: {{.Focus}}"
+  modern.autopilot.action.lifestyle:
+    text: "Lifestyle: {{.Tier}}"
+  modern.autopilot.action.job_search:
+    text: "Start Job Search"
+  modern.autopilot.action.apply_job:
+    text: "Apply: {{.Role}}"
+  modern.autopilot.action.resign_job:
+    text: "Resign Current Job"
+  modern.autopilot.action.retire:
+    text: "Retire"
+  modern.autopilot.action.enroll_degree:
+    text: "Enroll: {{.Tier}}"
+  modern.autopilot.action.night_school:
+    text: "Night School"
+  modern.autopilot.action.buy_item:
+    text: "Acquire: {{.Item}}"
+  modern.autopilot.action.child_school:
+    text: "Child Schooling: {{.Plan}}"
+  modern.autopilot.action.legal_defense:
+    text: "Retain Legal Defense"
+  modern.autopilot.action.liquidate:
+    text: "Liquidate Reserve Assets"
+  modern.autopilot.action.buy_bond:
+    text: "Buy Sovereign Bonds"
+  modern.autopilot.action.buy_equity:
+    text: "Invest in {{.Market}}"
+  modern.autopilot.action.mortgage:
+    text: "Purchase Primary Home"
+  modern.autopilot.action.start_business:
+    text: "Launch {{.Sector}} Venture"
+  modern.autopilot.action.tune_business:
+    text: "Tune Business Strategy"
+  modern.autopilot.action.exit_business:
+    text: "Exit Distressed Venture"
+  modern.autopilot.action.social_bond:
+    text: "Spend Quality Time"
+  modern.autopilot.action.marry:
+    text: "Propose Marriage"
+  modern.autopilot.action.have_child:
+    text: "Start a Family"
+  modern.autopilot.action.run_campaign:
+    text: "Network & Outreach Campaign"
+  modern.autopilot.action.biotech:
+    text: "Biotech Longevity Protocol"
+  modern.autopilot.action.opp_full:
+    text: "Accept: {{.Title}}"
+  modern.autopilot.action.opp_light:
+    text: "Join (Light): {{.Title}}"
+  modern.autopilot.action.opp_pin:
+    text: "Save for Later: {{.Title}}"
+  modern.autopilot.action.opp_pass:
+    text: "Pass: {{.Title}}"
+  modern.autopilot.action.interrupt:
+    text: "{{.Title}} -> {{.Choice}}"

@@ -72,7 +72,7 @@ func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
 func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
 	var base int
 	switch env.Type {
-	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus:
+	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot:
 		base = 0
 	case CmdRelocate, CmdPromoteAndRelocate, CmdStartBusiness, CmdSpinoutDeepTech, CmdTakeMortgage, CmdExitBusiness:
 		base = 2
@@ -258,6 +258,7 @@ func (e *Engine) registerBuiltinCommands() {
 	e.RegisterCommand(CmdSetCadence, setCadenceHandler{})
 	e.RegisterCommand(CmdSetFocus, setFocusHandler{})
 	e.RegisterCommand(CmdResolveInterrupt, resolveInterruptHandler{eng: e})
+	e.RegisterCommand(CmdToggleAutopilot, &toggleAutopilotHandler{eng: e})
 }
 
 type SetCadencePayload struct {

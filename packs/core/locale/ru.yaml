@@ -321,6 +321,74 @@ strings:
     text: "Авто-инвестиции"
   ui.settings.log:
     text: "Журнал отладки"
+  ui.settings.autopilot_default:
+    text: "Автопилот со старта"
+  ui.settings.autopilot_preset:
+    text: "Пресет автопилота"
+  ui.settings.autopilot_milestones:
+    text: "Паузы на важных вехах"
+  ui.hud.auto_off:
+    text: "[Авто:Выкл]"
+  ui.hud.auto_pause:
+    text: "[Авто:Пауза]"
+  ui.hud.auto_compact:
+    text: "[Авто]"
+  ui.hud.auto_pause_compact:
+    text: "[Авто!]"
+  ui.hud.auto_pers:
+    text: "[Авто:Хар]"
+  ui.hud.auto_caut:
+    text: "[Авто:Ост]"
+  ui.hud.auto_amb:
+    text: "[Авто:Амб]"
+  ui.hud.auto_bal:
+    text: "[Авто:Бал]"
+  ui.autopilot.title:
+    text: "Характер автопилота и паузы на вехах"
+  ui.autopilot.enabled:
+    text: "Режим автопилота"
+  ui.autopilot.preset:
+    text: "Пресет поведения"
+  ui.autopilot.milestones_header:
+    text: "Остановки на вехах [1 Все · 2 Станд · 3 Мин · 4 Выкл]"
+  ui.autopilot.footer:
+    text: "[↑/↓] Пункт · [←/→/Пробел] Перекл. · [1-4] Режим · [S] Сохр. · [Esc] Закрыть"
+  ui.autopilot.footer_compact:
+    text: "[↑/↓] Пункт · [Пробел] Перекл. · [1-4] Режим · [Esc] Закрыть"
+  ui.autopilot.mode_all:
+    text: "Все вехи"
+  ui.autopilot.mode_standard:
+    text: "Стандарт"
+  ui.autopilot.mode_minimal:
+    text: "Минимум (кризис)"
+  ui.autopilot.mode_off:
+    text: "Выкл (без пауз)"
+  ui.autopilot.mode_custom:
+    text: "Вручную"
+  ui.autopilot.ms.marriage:
+    text: "Брак и предложение"
+  ui.autopilot.ms.child:
+    text: "Рождение ребёнка / усыновление"
+  ui.autopilot.ms.graduation:
+    text: "Окончание университета"
+  ui.autopilot.ms.layoff:
+    text: "Увольнение или банкротство фирмы"
+  ui.autopilot.ms.legal:
+    text: "Налоговая проверка, суд или арест"
+  ui.autopilot.ms.relocation:
+    text: "Переезд в другую страну"
+  ui.autopilot.ms.crisis:
+    text: "Болезнь, выгорание или неплатёж"
+  ui.autopilot.ms.death:
+    text: "Смерть и передача наследства"
+  ui.autopilot.preset_desc.personality_driven:
+    text: "Решения определяются характером, склонностями, состоянием и экономикой."
+  ui.autopilot.preset_desc.cautious:
+    text: "Большой резерв (6 мес.), упор на облигации и здоровье, без криминала."
+  ui.autopilot.preset_desc.ambitious:
+    text: "Карьера, учёба, бизнес и акции с минимальным резервом (2 мес.)."
+  ui.autopilot.preset_desc.balanced:
+    text: "Сбалансированный рост: здоровье, карьера, семья и портфель 40/60."
   ui.settings.save_btn:
     text: "[S: Сохранить]"
   ui.settings.reset_btn:

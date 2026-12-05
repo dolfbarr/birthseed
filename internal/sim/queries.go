@@ -17,45 +17,50 @@ import (
 
 // HUDView is the top-bar projection consumed by TUI/Web/Godot clients.
 type HUDView struct {
-	FullName              string
-	Nationality           string
-	LifeStage             string
-	LifeStageText         string
-	Date                  string
-	Tick                  kernel.Tick
-	AgeYears              int
-	CityName              string
-	CountryISO3           string
-	CountryName           string
-	Cadence               string
-	FocusKey              string
-	FocusText             string
-	Health                float64
-	Stress                float64
-	Education             float64
-	Reputation            float64
-	BandwidthUsed         int
-	BandwidthCap          int
-	ChronicBurnout        bool
-	Bankrupt              bool
-	Alive                 bool
-	CashLocal             kernel.Amount
-	CashSymbol            string
-	CashCurrency          kernel.ResourceID
-	NetWorthUSD           kernel.Amount
-	MonthlyDebtUSD        kernel.Amount
-	MonthlyIncomeLocal    kernel.Amount
-	MonthlyTaxLocal       kernel.Amount
-	MonthlyRentLocal      kernel.Amount
-	MonthlyLivingLocal    kernel.Amount
-	PendingInterrupts     int
-	ActiveTimelineName    string
-	Mode                  string
-	LegalStatus           string
-	ComplianceRisk        float64
-	OffshoreBalanceUSD    kernel.Amount
-	IncarceratedUntilTick kernel.Tick
-	BioAgeOffsetYears     float64
+	FullName                 string
+	Nationality              string
+	LifeStage                string
+	LifeStageText            string
+	Date                     string
+	Tick                     kernel.Tick
+	AgeYears                 int
+	CityName                 string
+	CountryISO3              string
+	CountryName              string
+	Cadence                  string
+	FocusKey                 string
+	FocusText                string
+	Health                   float64
+	Stress                   float64
+	Education                float64
+	Reputation               float64
+	BandwidthUsed            int
+	BandwidthCap             int
+	ChronicBurnout           bool
+	Bankrupt                 bool
+	Alive                    bool
+	CashLocal                kernel.Amount
+	CashSymbol               string
+	CashCurrency             kernel.ResourceID
+	NetWorthUSD              kernel.Amount
+	MonthlyDebtUSD           kernel.Amount
+	MonthlyIncomeLocal       kernel.Amount
+	MonthlyTaxLocal          kernel.Amount
+	MonthlyRentLocal         kernel.Amount
+	MonthlyLivingLocal       kernel.Amount
+	PendingInterrupts        int
+	ActiveTimelineName       string
+	Mode                     string
+	LegalStatus              string
+	ComplianceRisk           float64
+	OffshoreBalanceUSD       kernel.Amount
+	IncarceratedUntilTick    kernel.Tick
+	BioAgeOffsetYears        float64
+	AutopilotEnabled         bool
+	AutopilotPreset          string
+	AutopilotMilestones      modern.MilestoneGuardrails
+	AutopilotPausedReasonKey string
+	AutopilotPausedNote      string
 }
 
 // OpportunityChoiceRow describes one selectable choice inside the multi-option Opportunity Dialog.
@@ -918,6 +923,17 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		v.OffshoreBalanceUSD = pc.OffshoreBalanceUSD
 		v.IncarceratedUntilTick = pc.IncarceratedUntilTick
 		v.BioAgeOffsetYears = pc.BioAgeOffsetYears
+		v.AutopilotEnabled = pc.Autopilot.Enabled
+		if pc.Autopilot.Preset != "" {
+			v.AutopilotPreset = string(modern.NormalizeAutopilotPreset(string(pc.Autopilot.Preset)))
+		} else {
+			v.AutopilotPreset = string(modern.AutopilotPresetPersonality)
+		}
+		v.AutopilotMilestones = pc.Autopilot.Milestones
+		v.AutopilotPausedReasonKey = pc.Autopilot.PausedReasonKey
+		if pc.Autopilot.PausedReasonKey != "" {
+			v.AutopilotPausedNote = e.RenderTextRef(lang, kernel.NewTextRef(pc.Autopilot.PausedReasonKey, nil))
+		}
 
 		var city modern.CityComponent
 		var hasCity bool
@@ -1081,7 +1097,7 @@ func chronicleTone(key string) string {
 		"modern.chron.interview_failed", "modern.chron.offer_rescinded",
 		"modern.chron.license_failed", "modern.chron.layoff_severance",
 		"modern.chron.layoff_lump_sum", "modern.chron.paper_rejected",
-		"modern.chron.patent_rejected":
+		"modern.chron.patent_rejected", "modern.chron.autopilot_paused":
 		return "bad"
 	default:
 		return ""

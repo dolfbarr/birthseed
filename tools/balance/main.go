@@ -66,6 +66,7 @@ func run(args []string, out io.Writer) int {
 	fs.SetOutput(out)
 	outPath := fs.String("out", "docs/design/BALANCE_CURVES_AND_CEILINGS.md", "output Markdown path for generated balance charts and tables")
 	mcFlag := fs.Bool("mc", false, "run parallel 7-archetype Monte Carlo calibration verification")
+	apMcFlag := fs.Bool("autopilot-mc", false, "run parallel 4-preset Autopilot Monte Carlo verification")
 	seedsFlag := fs.Int("seeds", 200, "seeds per archetype in -mc mode")
 	workersFlag := fs.Int("workers", 8, "parallel workers in -mc mode")
 	strictFlag := fs.Bool("strict", false, "exit 1 if any Monte Carlo strict calibration invariant fails")
@@ -94,7 +95,23 @@ func run(args []string, out io.Writer) int {
 				r.BurnoutPct, r.BankruptcyPct, r.MaxRungP50)
 		}
 		if *strictFlag {
-			strictViolations = EvaluateMonteCarloStrict(mcSum)
+			strictViolations = append(strictViolations, EvaluateMonteCarloStrict(mcSum)...)
+		}
+	}
+	if *apMcFlag {
+		apSum := RunAutopilotMonteCarlo(MonteCarloConfig{Seeds: *seedsFlag, Workers: *workersFlag})
+		md += "\n" + FormatAutopilotMCMarkdown(apSum)
+		_, _ = fmt.Fprintf(out, "Autopilot Monte Carlo (%d seeds x %d presets, elapsed %s): conservationErr=%d nanErr=%d\n",
+			apSum.Config.Seeds, len(AllAutopilotPresetsMC), apSum.Elapsed.Round(1_000_000), apSum.ConservationErrors, apSum.NaNOrPanicErrors)
+		for _, preset := range AllAutopilotPresetsMC {
+			r := apSum.Presets[preset]
+			_, _ = fmt.Fprintf(out, "  %-20s life=%.1f/%.1f/%.1f peakNW=%s/%s/%s burnout=%.1f%% bankrupt=%.1f%% maxRung=%.1f deg=%.1f%% biz=%.1f%%\n",
+				preset, r.LifespanP10, r.LifespanP50, r.LifespanP90,
+				fmtUSD(r.PeakNWP10USD), fmtUSD(r.PeakNWP50USD), fmtUSD(r.PeakNWP90USD),
+				r.BurnoutPct, r.BankruptcyPct, r.MaxRungP50, r.DegreePct, r.BusinessPct)
+		}
+		if *strictFlag {
+			strictViolations = append(strictViolations, EvaluateAutopilotStrict(apSum)...)
 		}
 	}
 

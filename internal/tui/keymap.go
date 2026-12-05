@@ -24,6 +24,8 @@ func NormalizeKey(msg tea.KeyMsg) string {
 	switch msg.Type {
 	case tea.KeyCtrlC:
 		return "ctrl+c"
+	case tea.KeyCtrlA:
+		return "ctrl+a"
 	case tea.KeyCtrlP:
 		return "ctrl+p"
 	case tea.KeyCtrlK:

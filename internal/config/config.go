@@ -11,7 +11,7 @@ import (
 )
 
 // CurrentSchemaVersion identifies the persisted config.yaml schema format.
-const CurrentSchemaVersion = 1
+const CurrentSchemaVersion = 2
 
 // LoadStatus classifies the outcome of loading config.yaml from disk.
 type LoadStatus int
@@ -24,38 +24,99 @@ const (
 
 const configFileHeader = "# Worldline persistent user settings (edit via [F2] Settings or directly).\n"
 
+// AutopilotMilestones stores default life-beat pause checkboxes persisted in config.yaml.
+type AutopilotMilestones struct {
+	MarriageOrProposal      bool `yaml:"marriage_or_proposal"`
+	ChildBirthOrAdoption    bool `yaml:"child_birth_or_adoption"`
+	UniversityGraduation    bool `yaml:"university_graduation"`
+	LayoffOrTermination     bool `yaml:"layoff_or_termination"`
+	ArrestIndictmentAudit   bool `yaml:"arrest_indictment_audit"`
+	InternationalRelocation bool `yaml:"international_relocation"`
+	ChronicIllnessOrCrisis  bool `yaml:"chronic_illness_or_crisis"`
+	DeathOrHeirSelection    bool `yaml:"death_or_heir_selection"`
+}
+
 // Config stores persistent user presentation and UX defaults across interactive sessions.
 // Simulation packages never read Config directly, preserving 100% deterministic headless execution.
 type Config struct {
-	SchemaVersion      int    `yaml:"schema_version"`
-	Language           string `yaml:"language"`             // "en" | "ru"
-	DisplayCurrency    string `yaml:"display_currency"`     // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
-	MeasurementUnits   string `yaml:"measurement_units"`    // "metric" | "imperial"
-	ASCIIMode          bool   `yaml:"ascii_mode"`           // true forces 7-bit ASCII borders/icons
-	NerdFonts          bool   `yaml:"nerd_fonts"`           // true enables patched Nerd Font glyphs (unless ascii_mode=true)
-	DefaultCadence     string `yaml:"default_cadence"`      // "1m" | "3m" | "12m"
-	StorytellerPreset  string `yaml:"storyteller_preset"`   // "calm" | "balanced" | "intense"
-	DefaultBirthRegion string `yaml:"default_birth_region"` // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
-	ProMarketsMode     bool   `yaml:"pro_markets_mode"`     // false = Easy Investing, true = Pro Manual 36-index
-	AutoInvestMode     string `yaml:"auto_invest_mode"`     // "off" | "bonds" | "index" | "tech"
-	LogFileMode        string `yaml:"log_file_mode"`        // "default" | "off" (or explicit custom path)
+	SchemaVersion          int                 `yaml:"schema_version"`
+	Language               string              `yaml:"language"`                 // "en" | "ru"
+	DisplayCurrency        string              `yaml:"display_currency"`         // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
+	MeasurementUnits       string              `yaml:"measurement_units"`        // "metric" | "imperial"
+	ASCIIMode              bool                `yaml:"ascii_mode"`               // true forces 7-bit ASCII borders/icons
+	NerdFonts              bool                `yaml:"nerd_fonts"`               // true enables patched Nerd Font glyphs (unless ascii_mode=true)
+	DefaultCadence         string              `yaml:"default_cadence"`          // "1m" | "3m" | "12m"
+	StorytellerPreset      string              `yaml:"storyteller_preset"`       // "calm" | "balanced" | "intense"
+	DefaultBirthRegion     string              `yaml:"default_birth_region"`     // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
+	ProMarketsMode         bool                `yaml:"pro_markets_mode"`         // false = Easy Investing, true = Pro Manual 36-index
+	AutoInvestMode         string              `yaml:"auto_invest_mode"`         // "off" | "bonds" | "index" | "tech"
+	LogFileMode            string              `yaml:"log_file_mode"`            // "default" | "off" (or explicit custom path)
+	AutopilotDefault       bool                `yaml:"autopilot_default"`        // arm whole-character Autopilot on new life start
+	AutopilotPreset        string              `yaml:"autopilot_preset"`         // "personality_driven" | "cautious" | "ambitious" | "balanced"
+	AutopilotMilestoneMode string              `yaml:"autopilot_milestone_mode"` // "all" | "standard" | "minimal" | "off" | "custom"
+	AutopilotMilestones    AutopilotMilestones `yaml:"autopilot_milestones"`
+}
+
+// DefaultAutopilotMilestones returns the "standard" pause-on-milestone defaults.
+func DefaultAutopilotMilestones() AutopilotMilestones {
+	return AutopilotMilestonesForMode("standard")
+}
+
+// AutopilotMilestonesForMode returns canonical AutopilotMilestones for all | standard | minimal | off.
+func AutopilotMilestonesForMode(mode string) AutopilotMilestones {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "all":
+		return AutopilotMilestones{
+			MarriageOrProposal:      true,
+			ChildBirthOrAdoption:    true,
+			UniversityGraduation:    true,
+			LayoffOrTermination:     true,
+			ArrestIndictmentAudit:   true,
+			InternationalRelocation: true,
+			ChronicIllnessOrCrisis:  true,
+			DeathOrHeirSelection:    true,
+		}
+	case "minimal":
+		return AutopilotMilestones{
+			ArrestIndictmentAudit:  true,
+			ChronicIllnessOrCrisis: true,
+			DeathOrHeirSelection:   true,
+		}
+	case "off":
+		return AutopilotMilestones{}
+	default: // "standard"
+		return AutopilotMilestones{
+			MarriageOrProposal:      true,
+			ChildBirthOrAdoption:    true,
+			UniversityGraduation:    false,
+			LayoffOrTermination:     true,
+			ArrestIndictmentAudit:   true,
+			InternationalRelocation: true,
+			ChronicIllnessOrCrisis:  true,
+			DeathOrHeirSelection:    true,
+		}
+	}
 }
 
 // Default returns the built-in Worldline configuration defaults.
 func Default() Config {
 	return Config{
-		SchemaVersion:      CurrentSchemaVersion,
-		Language:           "en",
-		DisplayCurrency:    "local",
-		MeasurementUnits:   "metric",
-		ASCIIMode:          false,
-		NerdFonts:          false,
-		DefaultCadence:     "3m",
-		StorytellerPreset:  "balanced",
-		DefaultBirthRegion: "whole_world",
-		ProMarketsMode:     false,
-		AutoInvestMode:     "off",
-		LogFileMode:        "default",
+		SchemaVersion:          CurrentSchemaVersion,
+		Language:               "en",
+		DisplayCurrency:        "local",
+		MeasurementUnits:       "metric",
+		ASCIIMode:              false,
+		NerdFonts:              false,
+		DefaultCadence:         "3m",
+		StorytellerPreset:      "balanced",
+		DefaultBirthRegion:     "whole_world",
+		ProMarketsMode:         false,
+		AutoInvestMode:         "off",
+		LogFileMode:            "default",
+		AutopilotDefault:       false,
+		AutopilotPreset:        "personality_driven",
+		AutopilotMilestoneMode: "standard",
+		AutopilotMilestones:    DefaultAutopilotMilestones(),
 	}
 }
 
@@ -100,6 +161,16 @@ func BirthRegionOptions() []string {
 // AutoInvestOptions returns the canonical AutoInvestMode enum values in UI cycle order.
 func AutoInvestOptions() []string {
 	return []string{"off", "bonds", "index", "tech"}
+}
+
+// AutopilotPresetOptions returns canonical AutopilotPreset values in UI cycle order.
+func AutopilotPresetOptions() []string {
+	return []string{"personality_driven", "cautious", "ambitious", "balanced"}
+}
+
+// AutopilotMilestoneModeOptions returns canonical AutopilotMilestoneMode values in UI cycle order.
+func AutopilotMilestoneModeOptions() []string {
+	return []string{"all", "standard", "minimal", "off", "custom"}
 }
 
 // Normalized returns a copy of c with all unknown or empty enum values safely defaulted.
@@ -168,6 +239,23 @@ func (c Config) Normalized() Config {
 		out.LogFileMode = "off"
 	default:
 		out.LogFileMode = logMode
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.AutopilotPreset)) {
+	case "cautious", "ambitious", "balanced":
+		out.AutopilotPreset = strings.ToLower(strings.TrimSpace(out.AutopilotPreset))
+	default:
+		out.AutopilotPreset = "personality_driven"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.AutopilotMilestoneMode)) {
+	case "all", "standard", "minimal", "off", "custom":
+		out.AutopilotMilestoneMode = strings.ToLower(strings.TrimSpace(out.AutopilotMilestoneMode))
+	default:
+		out.AutopilotMilestoneMode = "standard"
+	}
+	if out.AutopilotMilestoneMode != "custom" {
+		out.AutopilotMilestones = AutopilotMilestonesForMode(out.AutopilotMilestoneMode)
 	}
 
 	return out

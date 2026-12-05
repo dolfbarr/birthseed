@@ -1,0 +1,1830 @@
+package sim
+
+import (
+	"cmp"
+	"fmt"
+	"math"
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+// Surface 1: Blocking PendingInterrupt storylets (YAML + dynamic procedural interviews/breaks/layoffs).
+func (e *Engine) resolveAutopilotInterrupts(maxIter int, chronCount *int) (bool, string) {
+	ws := e.State
+	if maxIter <= 0 {
+		maxIter = 8
+	}
+	for iter := 0; iter < maxIter && len(ws.PendingInterrupts) > 0; iter++ {
+		prof, actor, pc, _, cc, ok := e.buildAutopilotProfile()
+		if !ok {
+			return false, ""
+		}
+		head := ws.PendingInterrupts[0]
+		if hit, rKey := matchesInterruptMilestone(head, pc.Autopilot.Milestones, pc); hit {
+			if !e.isMilestoneInCooldown(pc, rKey, 1) {
+				e.triggerAutopilotPause(actor, &pc, rKey, head.ID)
+				return true, rKey
+			}
+		}
+
+		scored := e.scoreInterruptChoices(prof, pc, cc, head)
+		if len(scored) == 0 {
+			rKey := "modern.autopilot.pause.unaffordable_interrupt"
+			e.triggerAutopilotPause(actor, &pc, rKey, head.ID)
+			return true, rKey
+		}
+
+		// Filter hard-excluded risky choices while keeping best remaining if all would be excluded.
+		filtered := make([]modern.ScoredCandidate, 0, len(scored))
+		for _, sc := range scored {
+			if !modern.IsHardExcludedCandidate(prof, sc.Candidate) {
+				filtered = append(filtered, sc)
+			}
+		}
+		if len(filtered) > 0 {
+			scored = filtered
+		}
+
+		tag := fmt.Sprintf("autopilot:intr:%d", iter)
+		rng := kernel.SplitRNG(ws.Seed, tag, actor.ID, ws.Clock.Tick)
+		chosen, picked := modern.SelectSoftmax(rng, scored, prof.Tau)
+		if !picked {
+			rKey := "modern.autopilot.pause.unaffordable_interrupt"
+			e.triggerAutopilotPause(actor, &pc, rKey, head.ID)
+			return true, rKey
+		}
+
+		// Re-check Marriage pre-commit if choosing an explicit proposal/marriage choice.
+		if pc.Autopilot.Milestones.MarriageOrProposal && (chosen.Candidate.ID == "propose" || chosen.Candidate.ID == "accept_proposal") {
+			e.triggerAutopilotPause(actor, &pc, "modern.autopilot.pause.marriage", head.ID)
+			return true, "modern.autopilot.pause.marriage"
+		}
+
+		raw, _ := MarshalPayload(ResolveInterruptPayload{
+			InterruptID: head.ID,
+			ChoiceID:    chosen.Candidate.ID,
+		})
+		env := kernel.CommandEnvelope{Type: CmdResolveInterrupt, Payload: raw}
+		if !e.Preview("en", env).Valid {
+			// Fallback: pick first affordable unblocked choice cleanly.
+			resolved := false
+			for _, sc := range scored {
+				fbRaw, _ := MarshalPayload(ResolveInterruptPayload{InterruptID: head.ID, ChoiceID: sc.Candidate.ID})
+				fbEnv := kernel.CommandEnvelope{Type: CmdResolveInterrupt, Payload: fbRaw}
+				if e.Preview("en", fbEnv).Valid && e.applySafe(fbEnv) {
+					e.recordAutopilotDecision(actor.ID, sc.Candidate.Label, sc, chronCount)
+					resolved = true
+					break
+				}
+			}
+			if !resolved {
+				rKey := "modern.autopilot.pause.unaffordable_interrupt"
+				e.triggerAutopilotPause(actor, &pc, rKey, head.ID)
+				return true, rKey
+			}
+			continue
+		}
+		if _, err := e.Apply(env); err != nil {
+			rKey := "modern.autopilot.pause.unaffordable_interrupt"
+			e.triggerAutopilotPause(actor, &pc, rKey, head.ID)
+			return true, rKey
+		}
+		e.recordAutopilotDecision(actor.ID, chosen.Candidate.Label, chosen, chronCount)
+	}
+	return false, ""
+}
+
+func (e *Engine) applySafe(env kernel.CommandEnvelope) bool {
+	_, err := e.Apply(env)
+	return err == nil
+}
+
+func (e *Engine) scoreInterruptChoices(prof modern.CharacterProfile, pc modern.PersonComponent, cc modern.CountryComponent, head kernel.PendingInterrupt) []modern.ScoredCandidate {
+	var valid []kernel.InterruptChoice
+	for _, ch := range head.Choices {
+		if e.IsInterruptChoiceBlocked(head.StoryletID, ch.ID) {
+			continue
+		}
+		if !e.CanAffordInterruptChoice(head.StoryletID, ch.ID) {
+			continue
+		}
+		valid = append(valid, ch)
+	}
+	if len(valid) == 0 {
+		return nil
+	}
+	var stDef *modern.StoryletDef
+	if e.Bundle != nil {
+		if s, ok := e.Bundle.Storylets[head.StoryletID]; ok {
+			stDef = &s
+		}
+	}
+
+	scored := make([]modern.ScoredCandidate, 0, len(valid))
+	for _, ch := range valid {
+		cand := buildInterruptCandidate(prof, pc, cc, head, ch, stDef)
+		scored = append(scored, modern.ScoreCandidate(prof, cand))
+	}
+	return scored
+}
+
+func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonComponent, cc modern.CountryComponent, head kernel.PendingInterrupt, ch kernel.InterruptChoice, stDef *modern.StoryletDef) modern.DecisionCandidate {
+	cand := modern.DecisionCandidate{
+		ID: ch.ID,
+		Label: kernel.NewTextRef("modern.autopilot.action.interrupt", map[string]kernel.ParamValue{
+			"Title":  kernel.RefParam(head.Title),
+			"Choice": kernel.RefParam(ch.Label),
+		}),
+	}
+	if stDef != nil {
+		for _, defC := range stDef.Choices {
+			if defC.ID == ch.ID {
+				netStress := modern.EffectiveChoiceStressDelta(defC.StressDelta, prof.Traits, defC.TraitAffinity, defC.TraitConflict)
+				cand.Outcome = modern.OutcomeVector{
+					NetWorthDeltaUSD: float64(defC.CashDeltaUSD),
+					EducationDelta:   defC.EducationDelta,
+					HealthDelta:      defC.HealthDelta,
+					StressDelta:      netStress,
+					SocialDelta:      defC.ReputationDelta,
+					CashCostUSD:      defC.CostUSD,
+					LegalHazard:      defC.ComplianceRiskDelta >= 15,
+					AffinityTraits:   defC.TraitAffinity,
+					ConflictTraits:   defC.TraitConflict,
+				}
+				if defC.SetChronicBurnout || defC.HealthNeglectMonths > 0 {
+					cand.Outcome.RiskExposure += 2.2
+					cand.Outcome.HealthDelta -= 8
+				}
+				if defC.FocusMode == string(kernel.FocusRecover) {
+					cand.Outcome.StressDelta -= 4
+				}
+				if defC.CostUSD > 0 && (defC.HealthDelta > 0 || defC.ComplianceRiskDelta < 0) {
+					cand.IsEssential = true
+				}
+				if defC.ComplianceRiskDelta < 0 {
+					cand.IsLegalCompliance = true
+				}
+				return cand
+			}
+		}
+	}
+
+	// Dynamic procedural storylet choice mappings.
+	switch head.StoryletID {
+	case modern.StoryletJobInterviewScreen:
+		switch ch.ID {
+		case "prepare_thoroughly":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 1.5, StressDelta: 6, TrackFit: 0.85, AffinityTraits: []string{"diligent", "ambitious"}}
+		case "wing_it":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 0.6, StressDelta: 2, RiskExposure: 0.7, AffinityTraits: []string{"risk_taker", "relaxed"}}
+		case "decline_invite":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: -1.0, StressDelta: -2}
+			if prof.Employed && prof.Performance >= 60 {
+				cand.Outcome.CareerLiftScore = 0.2
+			}
+		}
+	case modern.StoryletJobInterviewPanel:
+		switch ch.ID {
+		case "deep_dive_pitch":
+			lift := 1.4 + 0.6*prof.IntellectBias + 0.4*prof.AxCur
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: lift, StressDelta: 5, TrackFit: 0.9, AffinityTraits: []string{"curious", "prodigy"}}
+		case "leadership_pitch":
+			lift := 1.4 + 0.6*prof.CharismaBias + 0.4*prof.AxAmb
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: lift, StressDelta: 4, TrackFit: 0.85, AffinityTraits: []string{"ambitious", "gregarious", "charming"}}
+		case "steady_textbook":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 1.0, StressDelta: 2, AffinityTraits: []string{"diligent", "cautious"}}
+		}
+	case modern.StoryletJobInterviewOffer:
+		switch ch.ID {
+		case "accept_offer":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 2.2, MonthlyIncomeDelta: float64(prof.MedianWageUSD) * 0.5, TrackFit: 0.85}
+		case "negotiate_comp":
+			if !prof.Employed && prof.RunwayMonths < 2.0 {
+				cand.Outcome = modern.OutcomeVector{CareerLiftScore: 0.8, RiskExposure: 2.4}
+			} else {
+				cand.Outcome = modern.OutcomeVector{CareerLiftScore: 2.3 + 0.5*prof.CharismaBias, MonthlyIncomeDelta: float64(prof.MedianWageUSD) * 0.65, RiskExposure: 0.7, AffinityTraits: []string{"ambitious", "risk_taker"}}
+			}
+		case "decline_offer":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: -1.8, SocialDelta: 1}
+		}
+	case modern.StoryletCareerPromoFork:
+		switch ch.ID {
+		case "choose_ic":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 2.2 + 0.5*prof.IntellectBias + 0.4*prof.AxCur, MonthlyIncomeDelta: float64(prof.MonthlySalaryUSD) * 0.22, TrackFit: 0.9}
+		case "choose_mgmt":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 2.2 + 0.5*prof.CharismaBias + 0.4*prof.AxAmb + 0.3*prof.AxSoc, MonthlyIncomeDelta: float64(prof.MonthlySalaryUSD) * 0.26, TrackFit: 0.9}
+		case "stay_raise":
+			score := 1.2
+			if prof.BWHeadroom < 4 || prof.Stress >= 68 {
+				score += 1.4
+			}
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: score, MonthlyIncomeDelta: float64(prof.MonthlySalaryUSD) * 0.07, StressDelta: -3}
+		}
+	case modern.StoryletCareerLayoffNotice:
+		switch ch.ID {
+		case "accept_severance_hunt":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 1.0, StressDelta: 8, MonthlyIncomeDelta: float64(prof.MedianWageUSD) * 0.4}
+		case "take_lump_sum":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 2.5, CareerLiftScore: 0.8, StressDelta: 9}
+		case "negotiate_transfer":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 1.4 + 0.4*prof.CharismaBias, StressDelta: 6, RiskExposure: 0.8}
+		case "paid_recovery_break":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -6, HealthDelta: 4, CareerLiftScore: 0.2}
+		}
+	case "tax_enforcement_hearing":
+		switch ch.ID {
+		case "settle_fine":
+			cand.IsLegalCompliance = true
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: -1_500_000, CashCostUSD: 1_500_000, RiskExposure: -1.5}
+		case "contest_trial":
+			cand.Outcome = modern.OutcomeVector{RiskExposure: 1.8, LegalHazard: true}
+		case "deferred_plan":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, SocialDelta: -4, LegalHazard: true, RiskExposure: 2.2}
+		}
+	case modern.StoryletFamilyPovertyWorkPressure:
+		switch ch.ID {
+		case "seek_aid_stipend":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.25, StressDelta: -3, EducationDelta: 1}
+		case "take_teen_work":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.3, StressDelta: 4, SocialDelta: 4}
+		case "refuse_stay_school":
+			cand.Outcome = modern.OutcomeVector{EducationDelta: 3, StressDelta: 6, SocialDelta: -4}
+		}
+	case modern.StoryletBereavementMourning:
+		switch ch.ID {
+		case "leave":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -10, HealthDelta: 3}
+		case "family":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -7, SocialDelta: 8}
+		case "work":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 5, HealthDelta: -2, CareerLiftScore: 0.4}
+		}
+	case modern.StoryletStressBreakTier1, modern.StoryletStressBreakTier2, modern.StoryletStressBreakTier3:
+		switch ch.ID {
+		case "adaptive", "leave", "stabilize":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -14, HealthDelta: 6}
+		case "retreat":
+			costUSD := kernel.Amount(math.Round(float64(prof.MedianWageUSD) * 0.75))
+			cand.Outcome = modern.OutcomeVector{StressDelta: -22, HealthDelta: 10, CashCostUSD: costUSD}
+		case "stoic", "maladaptive", "push":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, HealthDelta: -6, RiskExposure: 1.8}
+		}
+	case "autopilot_guardrail":
+		cand.IsEssential = true
+		cand.Outcome = modern.OutcomeVector{StressDelta: -2}
+	}
+	_ = pc
+	_ = cc
+	return cand
+}
+
+// Surface 2: Evaluate Desk Opportunities pre-tick for Age >= 18.
+func (e *Engine) evaluateAutopilotOpportunities(chronCount *int) (bool, string) {
+	ws := e.State
+	if len(ws.Opportunities) == 0 {
+		return false, ""
+	}
+	prof, actor, pc, _, cc, ok := e.buildAutopilotProfile()
+	if !ok || prof.AgeYears < 18 {
+		return false, ""
+	}
+
+	opps := slices.Clone(ws.Opportunities)
+	slices.SortFunc(opps, func(a, b kernel.Opportunity) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+
+	for idx, opp := range opps {
+		if len(ws.PendingInterrupts) > 0 {
+			break
+		}
+		if evalTick, seen := pc.Autopilot.EvaluatedOppTicks[opp.ID]; seen && evalTick > 0 {
+			// Re-evaluate only if pinned and about to expire next tick.
+			if !opp.Pinned || ws.Clock.Tick < opp.ExpiresAt-1 {
+				continue
+			}
+		}
+
+		// Record mark-evaluated deterministically and prune map if oversized.
+		if pc.Autopilot.EvaluatedOppTicks == nil {
+			pc.Autopilot.EvaluatedOppTicks = make(map[string]kernel.Tick)
+		}
+		pc.Autopilot.EvaluatedOppTicks[opp.ID] = ws.Clock.Tick
+		pruneSortedTickMap(&pc.Autopilot.EvaluatedOppTicks, 64)
+		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+
+		cat := opp.Category
+		if cat == "" {
+			cat = modern.OpportunityCategory(opp.Kind)
+		}
+		priceUSD := modern.ConvertCurrencyFX(ws, opp.Price, opp.Resource, kernel.ReserveCurrency)
+
+		cands := make([]modern.ScoredCandidate, 0, 5)
+		oppOutcomeBase := e.estimateOpportunityOutcome(prof, pc, cc, opp, cat, priceUSD)
+
+		// Option A: defer (no-op) so neutral opps aren't churned.
+		cands = append(cands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID:         "defer",
+			Hysteresis: 0.10,
+			Label:      kernel.NewTextRef("modern.autopilot.action.opp_pass", map[string]kernel.ParamValue{"Title": kernel.RefParam(opp.Title)}),
+			Outcome:    modern.OutcomeVector{},
+		}))
+
+		// Option B: pass (clear negative-fit opps).
+		passEnvRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID, ChoiceID: "pass"})
+		passEnv := kernel.CommandEnvelope{Type: CmdAcceptOpportunity, Payload: passEnvRaw}
+		if e.Preview("en", passEnv).Valid {
+			cands = append(cands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:    "pass",
+				Label: kernel.NewTextRef("modern.autopilot.action.opp_pass", map[string]kernel.ParamValue{"Title": kernel.RefParam(opp.Title)}),
+				Outcome: modern.OutcomeVector{
+					StressDelta: 0, // Zero pass farming bonus per AUTOPILOT_SPEC §4
+				},
+			}))
+		}
+
+		// Option C: accept full.
+		bizBlocked := cat == modern.OppCatBusiness && opp.Kind != "discount_property" &&
+			(prof.SelfManagedBusinessCount >= 2 ||
+				prof.Preset == modern.AutopilotPresetCautious ||
+				(prof.Preset == modern.AutopilotPresetBalanced && (prof.SelfManagedBusinessCount >= 1 || prof.Stress >= 45 || prof.BWHeadroom < 22 || prof.AxRisk < 0)))
+		canAffordFull := (priceUSD == 0 || (prof.LiquidCashUSD-priceUSD >= maxAmount(prof.ReserveTargetUSD, 100_000))) && !bizBlocked
+		fullRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID, ChoiceID: "full"})
+		fullEnv := kernel.CommandEnvelope{Type: CmdAcceptOpportunity, Payload: fullRaw}
+		if canAffordFull && e.Preview("en", fullEnv).Valid {
+			fullCand := oppOutcomeBase
+			fullCand.ID = "full"
+			fullCand.Label = kernel.NewTextRef("modern.autopilot.action.opp_full", map[string]kernel.ParamValue{"Title": kernel.RefParam(opp.Title)})
+			if opp.Kind == "discount_property" || cat == modern.OppCatBusiness {
+				fullCand.IsInflationHedge = true
+			}
+			cands = append(cands, modern.ScoreCandidate(prof, fullCand))
+		}
+
+		// Option D: accept light.
+		lightPriceUSD := priceUSD / 2
+		canAffordLight := (lightPriceUSD == 0 || (prof.LiquidCashUSD-lightPriceUSD >= maxAmount(prof.ReserveTargetUSD, 100_000))) && !bizBlocked
+		lightRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID, ChoiceID: "light"})
+		lightEnv := kernel.CommandEnvelope{Type: CmdAcceptOpportunity, Payload: lightRaw}
+		if canAffordLight && e.Preview("en", lightEnv).Valid {
+			lightCand := oppOutcomeBase
+			lightCand.ID = "light"
+			lightCand.Label = kernel.NewTextRef("modern.autopilot.action.opp_light", map[string]kernel.ParamValue{"Title": kernel.RefParam(opp.Title)})
+			lightCand.Outcome.CashCostUSD = lightPriceUSD
+			lightCand.Outcome.NetWorthDeltaUSD *= 0.55
+			lightCand.Outcome.MonthlyIncomeDelta *= 0.55
+			lightCand.Outcome.EducationDelta *= 0.60
+			lightCand.Outcome.CareerLiftScore *= 0.60
+			lightCand.Outcome.StressDelta *= 0.60
+			lightCand.Outcome.RiskExposure *= 0.60
+			cands = append(cands, modern.ScoreCandidate(prof, lightCand))
+		}
+
+		// Option E: pin if high utility but just short on cash for <= 2 ticks.
+		if !opp.Pinned && ws.Clock.Tick+2 <= opp.ExpiresAt && !canAffordFull && priceUSD > 0 {
+			fullScored := modern.ScoreCandidate(prof, oppOutcomeBase)
+			maxReachCash := prof.LiquidCashUSD + prof.MonthlySalaryUSD*2
+			if fullScored.Score >= 0.85 && maxReachCash >= priceUSD+prof.ReserveTargetUSD {
+				pinRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID})
+				pinEnv := kernel.CommandEnvelope{Type: CmdPinOpportunity, Payload: pinRaw}
+				if e.Preview("en", pinEnv).Valid {
+					cands = append(cands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:    "pin",
+						Label: kernel.NewTextRef("modern.autopilot.action.opp_pin", map[string]kernel.ParamValue{"Title": kernel.RefParam(opp.Title)}),
+						Outcome: modern.OutcomeVector{
+							CareerLiftScore: oppOutcomeBase.Outcome.CareerLiftScore * 0.4,
+							EducationDelta:  oppOutcomeBase.Outcome.EducationDelta * 0.4,
+						},
+					}))
+				}
+			}
+		}
+
+		tag := fmt.Sprintf("autopilot:opp:%d", idx)
+		rng := kernel.SplitRNG(ws.Seed, tag, actor.ID, ws.Clock.Tick)
+		picked, okPick := modern.SelectSoftmax(rng, cands, prof.Tau)
+		if !okPick || picked.Candidate.ID == "defer" {
+			continue
+		}
+
+		// Pre-commit InternationalRelocation guardrail on foreign expat_posting.
+		if opp.Kind == "expat_posting" && (picked.Candidate.ID == "full" || picked.Candidate.ID == "light") &&
+			pc.Autopilot.Milestones.InternationalRelocation && !e.isMilestoneInCooldown(pc, "modern.autopilot.pause.relocation", 2) {
+			e.triggerAutopilotPause(actor, &pc, "modern.autopilot.pause.relocation", "")
+			return true, "modern.autopilot.pause.relocation"
+		}
+
+		var chosenEnv kernel.CommandEnvelope
+		switch picked.Candidate.ID {
+		case "full":
+			chosenEnv = fullEnv
+		case "light":
+			chosenEnv = lightEnv
+		case "pin":
+			pinRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID})
+			chosenEnv = kernel.CommandEnvelope{Type: CmdPinOpportunity, Payload: pinRaw}
+		case "pass":
+			chosenEnv = passEnv
+		default:
+			continue
+		}
+		applyScoredEnvelope(e, actor.ID, chosenEnv, picked.Candidate.Label, picked, chronCount)
+		// Refresh pc copy in case opportunity mutated state.
+		if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+			pc, _, _ = kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson)
+		}
+	}
+	return false, ""
+}
+
+func (e *Engine) estimateOpportunityOutcome(prof modern.CharacterProfile, pc modern.PersonComponent, cc modern.CountryComponent, opp kernel.Opportunity, cat string, priceUSD kernel.Amount) modern.DecisionCandidate {
+	cand := modern.DecisionCandidate{
+		Outcome: modern.OutcomeVector{
+			CashCostUSD: priceUSD,
+		},
+	}
+	switch cat {
+	case modern.OppCatCareer:
+		lift := 1.4
+		fit := 0.65
+		if opp.Kind == "expat_posting" && pc.Autopilot.Preset == modern.AutopilotPresetAmbitious {
+			lift += 0.6
+		}
+		if prof.Employed && prof.TenureMonths < 6 {
+			lift -= 1.0 // Respect switch hurdle early in tenure
+		}
+		if !prof.Employed {
+			lift += 1.0
+		}
+		cand.Outcome.CareerLiftScore = lift
+		cand.Outcome.TrackFit = fit
+		cand.Outcome.MonthlyIncomeDelta = float64(prof.MedianWageUSD) * 0.35
+		cand.Outcome.StressDelta = 3
+	case modern.OppCatUniversity:
+		eduVal := 7.0
+		if opp.Kind == "uni_scholarship" && pc.EnrolledDegree != "" {
+			eduVal = 0
+		}
+		cand.Outcome.EducationDelta = eduVal
+		cand.Outcome.CareerLiftScore = 0.5
+		cand.Outcome.StressDelta = 2
+	case modern.OppCatBusiness:
+		risk := 2.4
+		bwCost := 18
+		if opp.Kind == "discount_property" {
+			risk = 0.8
+			bwCost = 4
+			cand.Outcome.NetWorthDeltaUSD = float64(priceUSD) * 0.25
+		} else {
+			cand.Outcome.MonthlyIncomeDelta = float64(prof.MedianWageUSD) * 0.55
+			cand.Outcome.NetWorthDeltaUSD = float64(priceUSD) * 0.30
+		}
+		cand.Outcome.RiskExposure = risk
+		cand.Outcome.StressDelta = 5
+		cand.Outcome.BandwidthDelta = bwCost
+		cand.Outcome.AffinityTraits = []string{"ambitious", "risk_taker"}
+		cand.Outcome.ConflictTraits = []string{"cautious"}
+	default: // OppCatLife
+		cand.Outcome.SocialDelta = 6
+		cand.Outcome.StressDelta = -2
+		cand.Outcome.HealthDelta = 2
+	}
+	_ = cc
+	return cand
+}
+
+// Surface 3: Optimize monthly FocusMode and quarterly/shock LifestyleTier.
+func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
+	ws := e.State
+	prof, actor, pc, _, _, ok := e.buildAutopilotProfile()
+	if !ok {
+		return
+	}
+
+	// 1. FocusMode optimization across all 5 kernel modes.
+	focusModes := []kernel.FocusMode{
+		kernel.FocusRecover,
+		kernel.FocusGrindCareer,
+		kernel.FocusUpskill,
+		kernel.FocusNetwork,
+		kernel.FocusScoutDeals,
+	}
+	focusCands := make([]modern.ScoredCandidate, 0, len(focusModes))
+	for _, fm := range focusModes {
+		c := modern.DecisionCandidate{
+			ID: string(fm),
+			Label: kernel.NewTextRef("modern.autopilot.action.focus", map[string]kernel.ParamValue{
+				"Focus": kernel.RefParam(kernel.NewTextRef("core.focus."+string(fm), nil)),
+			}),
+		}
+		if ws.Focus == fm {
+			c.Hysteresis = 0.45
+		}
+		switch fm {
+		case kernel.FocusRecover:
+			guardStress := prof.BurnoutGuardStress
+			if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+				guardStress -= 6.0
+			}
+			if prof.AgeYears >= 68 && prof.Stress < guardStress && !prof.ChronicBurnout && prof.BandwidthUsed <= prof.BandwidthCap+4 {
+				continue
+			}
+			relief := 8.0
+			hp := 3.0
+			if prof.Stress >= guardStress || prof.ChronicBurnout || (prof.Health < 42 && prof.AgeYears < 70) || prof.BandwidthUsed > prof.BandwidthCap+4 {
+				relief = 18.0
+				hp = 6.0
+				c.IsEssential = true
+			} else if prof.Stress < 35 && prof.Health >= 55 && !prof.ChronicBurnout && prof.BandwidthUsed <= prof.BandwidthCap {
+				relief = 3.0
+				hp = 0.8
+			}
+			careerCost := -0.4
+			if prof.Employed && prof.Performance < 55 {
+				careerCost = -0.8
+			}
+			c.Outcome = modern.OutcomeVector{StressDelta: -relief, HealthDelta: hp, CareerLiftScore: careerCost}
+		case kernel.FocusGrindCareer:
+			if prof.Employed && !prof.Retired {
+				lift := 1.4
+				if prof.Performance < 75 && prof.Stress < prof.BurnoutGuardStress {
+					lift = 2.0
+				}
+				c.Outcome = modern.OutcomeVector{
+					CareerLiftScore:    lift,
+					MonthlyIncomeDelta: float64(prof.MonthlySalaryUSD) * 0.08,
+					StressDelta:        4.0,
+					TrackFit:           0.8,
+				}
+			} else if !prof.Retired && prof.AgeYears >= 18 {
+				c.Outcome = modern.OutcomeVector{CareerLiftScore: 0.6, StressDelta: 3.0}
+			} else {
+				c.Outcome = modern.OutcomeVector{CareerLiftScore: -0.5, StressDelta: 3.0}
+			}
+		case kernel.FocusUpskill:
+			eduDelta := 5.0
+			if prof.AgeYears < 18 || prof.EnrolledDegree != "" || prof.Education < 55 {
+				eduDelta = 9.5
+			} else if prof.Retired || prof.AgeYears >= 65 {
+				eduDelta = 7.5
+			}
+			c.Outcome = modern.OutcomeVector{EducationDelta: eduDelta, StressDelta: 2.0, AffinityTraits: []string{"curious", "scholar"}}
+		case kernel.FocusNetwork:
+			socDelta := 6.0
+			if (!prof.Employed && prof.AgeYears >= 18) || prof.ContactCount < 4 || prof.Retired || prof.AgeYears >= 65 {
+				socDelta = 11.0
+			}
+			c.Outcome = modern.OutcomeVector{SocialDelta: socDelta, CareerLiftScore: 0.5, AffinityTraits: []string{"gregarious", "charming"}}
+		case kernel.FocusScoutDeals:
+			if prof.AgeYears >= 18 && prof.ExcessLiquidityUSD >= 1_500_000 {
+				c.Outcome = modern.OutcomeVector{
+					NetWorthDeltaUSD:   float64(prof.ExcessLiquidityUSD) * 0.12,
+					MonthlyIncomeDelta: float64(prof.MedianWageUSD) * 0.12,
+					RiskExposure:       0.6,
+					AffinityTraits:     []string{"ambitious", "investor"},
+				}
+			} else {
+				c.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: -10_000, RiskExposure: 0.9}
+			}
+		}
+		focusCands = append(focusCands, modern.ScoreCandidate(prof, c))
+	}
+	rngF := kernel.SplitRNG(ws.Seed, "autopilot:focus", actor.ID, ws.Clock.Tick)
+	if winF, okF := modern.SelectSoftmax(rngF, focusCands, prof.Tau); okF && kernel.FocusMode(winF.Candidate.ID) != ws.Focus {
+		raw, _ := MarshalPayload(SetFocusPayload{Focus: kernel.FocusMode(winF.Candidate.ID)})
+		env := kernel.CommandEnvelope{Type: CmdSetFocus, Payload: raw}
+		applyScoredEnvelope(e, actor.ID, env, winF.Candidate.Label, winF, chronCount)
+	}
+
+	// 2. LifestyleTier optimization (Adults Age >= 18; quarterly OR immediate acute runway downgrade).
+	if prof.AgeYears < 18 {
+		return
+	}
+	isQuarterly := ws.Clock.Tick%3 == 0
+	acuteShock := prof.RunwayMonths < 2.5 || prof.ArrearsUSD > 0
+	if !isQuarterly && !acuteShock {
+		return
+	}
+
+	tiers := []string{
+		modern.LifestyleFrugal,
+		modern.LifestyleModest,
+		modern.LifestyleComfortable,
+		modern.LifestyleLuxury,
+	}
+	curIdx := slices.Index(tiers, pc.LifestyleTier)
+	if curIdx < 0 {
+		curIdx = 1
+	}
+
+	lifeCands := make([]modern.ScoredCandidate, 0, len(tiers))
+	for i, tier := range tiers {
+		isUpgrade := i > curIdx
+		if isUpgrade && (ws.Clock.Tick-pc.Autopilot.LastLifestyleSwitchTick < 3 || acuteShock) {
+			continue
+		}
+		c := modern.DecisionCandidate{
+			ID: tier,
+			Label: kernel.NewTextRef("modern.autopilot.action.lifestyle", map[string]kernel.ParamValue{
+				"Tier": kernel.RefParam(kernel.NewTextRef("modern.lifestyle."+tier, nil)),
+			}),
+		}
+		if pc.LifestyleTier == tier {
+			c.Hysteresis = 0.60
+		}
+		surplusUSD := float64(prof.MonthlySalaryUSD - prof.MonthlyOutflowUSD)
+		switch tier {
+		case modern.LifestyleFrugal:
+			save := float64(prof.MedianWageUSD) * 0.30
+			if acuteShock || (prof.Preset == modern.AutopilotPresetCautious && prof.RunwayMonths < 5.0) {
+				save += float64(prof.MedianWageUSD) * 0.85
+				c.IsEssential = true
+			}
+			c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: save, StressDelta: 2.5, HealthDelta: -1.0}
+		case modern.LifestyleModest:
+			if prof.RunwayMonths < 2.5 || prof.ArrearsUSD > 0 {
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.3, RiskExposure: 1.5}
+			} else {
+				c.Outcome = modern.OutcomeVector{StressDelta: -2.0, HealthDelta: 1.5, SocialDelta: 1.0}
+			}
+		case modern.LifestyleComfortable:
+			if prof.RunwayMonths < 9.0 || prof.ArrearsUSD > 0 || surplusUSD <= float64(prof.MedianWageUSD)*0.30 {
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.8, RiskExposure: 2.2}
+			} else {
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.25, StressDelta: -6.0, HealthDelta: 3.5, SocialDelta: 4.0}
+			}
+		case modern.LifestyleLuxury:
+			if prof.NetWorthUSD < 500_000_000 || prof.RunwayMonths < 18.0 || prof.Preset == modern.AutopilotPresetCautious {
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 2.5, RiskExposure: 3.5}
+			} else {
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.8, StressDelta: -9.0, HealthDelta: 1.5, SocialDelta: 9.0}
+			}
+		}
+		lifeCands = append(lifeCands, modern.ScoreCandidate(prof, c))
+	}
+
+	rngL := kernel.SplitRNG(ws.Seed, "autopilot:lifestyle", actor.ID, ws.Clock.Tick)
+	if winL, okL := modern.SelectSoftmax(rngL, lifeCands, prof.Tau); okL && winL.Candidate.ID != pc.LifestyleTier {
+		raw, _ := MarshalPayload(SetLifestylePayload{Tier: winL.Candidate.ID})
+		env := kernel.CommandEnvelope{Type: CmdSetLifestyle, Payload: raw}
+		if applyScoredEnvelope(e, actor.ID, env, winL.Candidate.Label, winL, chronCount) {
+			if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+				if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+					pNow.Autopilot.LastLifestyleSwitchTick = ws.Clock.Tick
+					_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+				}
+			}
+		}
+	}
+}
+
+// Surface 4: Proactive Life & Portfolio Commands (max <= 2 executed commands/tick).
+func (e *Engine) executeAutopilotProactive(maxCmds int, chronCount *int) (bool, string) {
+	ws := e.State
+	if maxCmds <= 0 {
+		maxCmds = 2
+	}
+	prof, actor, pc, _, cc, ok := e.buildAutopilotProfile()
+	if !ok {
+		return false, ""
+	}
+	// Teens 14-17 in extreme poverty may take teen part-time shift or stay in school; adult proactive suite starts at Age 18.
+	if prof.AgeYears < 18 {
+		if prof.AgeYears >= 14 && pc.FamilyWealthClass == modern.FamilyClassExtremePoverty && pc.ActiveSideHustle == "" && prof.RunwayMonths < 2.0 {
+			raw, _ := MarshalPayload(ToggleSideHustlePayload{HustleID: modern.SideHustleTeenPartTime})
+			env := kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: raw}
+			applyScoredEnvelope(e, actor.ID, env, kernel.NewTextRef("modern.hustle."+modern.SideHustleTeenPartTime, nil),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "teen_work", Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 20_000}}), chronCount)
+		}
+		return false, ""
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return false, ""
+	}
+
+	executed := 0
+	tryExec := func(slot string, cands []modern.ScoredCandidate, envForID func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool)) bool {
+		if executed >= maxCmds || len(cands) == 0 || len(ws.PendingInterrupts) > 0 {
+			return false
+		}
+		rng := kernel.SplitRNG(ws.Seed, slot, actor.ID, ws.Clock.Tick)
+		picked, okPick := modern.SelectSoftmax(rng, cands, prof.Tau)
+		if !okPick || picked.Candidate.ID == "hold" {
+			return false
+		}
+		env, actionRef, okEnv := envForID(picked.Candidate.ID)
+		if !okEnv {
+			return false
+		}
+		if applyScoredEnvelope(e, actor.ID, env, actionRef, picked, chronCount) {
+			executed++
+			return true
+		}
+		return false
+	}
+
+	// --- Slot A: Career & Business ---
+	if e.runProactiveCareerBusiness(prof, &pc, &executed, maxCmds, chronCount, tryExec) {
+		return true, "modern.autopilot.pause.relocation"
+	}
+	if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
+		return false, ""
+	}
+
+	// --- Slot B: Education, Credentials, Gear & Child School ---
+	e.runProactiveEducationAndGear(prof, &pc, cc, &executed, maxCmds, chronCount, tryExec)
+	if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
+		return false, ""
+	}
+
+	// --- Slot C: Legal Defense, Liquidity Rescue, Mortgage & Surplus Investing ---
+	e.runProactiveFinanceAndLegal(prof, &pc, cc, &executed, maxCmds, chronCount, tryExec)
+	if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
+		return false, ""
+	}
+
+	// --- Slot D: Social, Family, Campaign & Biotech ---
+	if paused, rKey := e.runProactiveSocialAndFamily(prof, &pc, &executed, maxCmds, chronCount, tryExec); paused {
+		return true, rKey
+	}
+
+	return false, ""
+}
+
+func (e *Engine) runProactiveCareerBusiness(
+	prof modern.CharacterProfile,
+	pc *modern.PersonComponent,
+	executed *int,
+	maxCmds int,
+	chronCount *int,
+	tryExec func(string, []modern.ScoredCandidate, func(string) (kernel.CommandEnvelope, kernel.TextRef, bool)) bool,
+) bool {
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return false
+	}
+
+	needJobSearch := !prof.Employed && !prof.Retired && pc.EnrolledDegree == "" && !pc.JobSearchActive && !pc.NotSeekingJob
+	needJobApply := !prof.Retired && pc.ActiveInterview == nil && (ws.Clock.Tick-pc.Autopilot.LastJobApplyTick >= 3) &&
+		(!prof.Employed || prof.TenureMonths >= 6 || prof.EmployerDistress >= 2 || prof.ChronicBurnout || prof.AgeYears >= 65)
+
+	var ch CharacterView
+	if needJobSearch || needJobApply {
+		ch = e.QueryCharacter("en")
+	}
+
+	// 1. Activate Job Search when unemployed, not studying full-time, and not retired.
+	if needJobSearch {
+		bestTrack := ""
+		if len(ch.CandidateTracks) > 1 {
+			bestTrack = ch.CandidateTracks[1]
+		}
+		branch := ""
+		if prof.AxAmb > 0 || prof.CharismaBias > prof.IntellectBias {
+			branch = modern.BranchManagement
+		} else if prof.AxCur > 0 || prof.IntellectBias > prof.CharismaBias {
+			branch = modern.BranchIC
+		}
+		raw, _ := MarshalPayload(ToggleJobSearchPayload{
+			Active:       true,
+			TargetTrack:  bestTrack,
+			TargetBranch: branch,
+		})
+		env := kernel.CommandEnvelope{Type: CmdToggleJobSearch, Payload: raw}
+		sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID:      "job_search",
+			Label:   kernel.NewTextRef("modern.autopilot.action.job_search", nil),
+			Outcome: modern.OutcomeVector{CareerLiftScore: 2.2, StressDelta: 1},
+		})
+		if applyScoredEnvelope(e, actor.ID, env, sc.Candidate.Label, sc, chronCount) {
+			*executed++
+			return false
+		}
+	}
+
+	// 2. Apply to eligible job on board (respecting 3-tick cooldown + 18% raise gate for upgrades).
+	if needJobApply && len(ch.Careers) > 0 {
+		jobPayloads := make(map[string]kernel.CommandEnvelope)
+		jobRefs := make(map[string]kernel.TextRef)
+		jobHoldHyst := 0.15
+		if prof.Employed {
+			jobHoldHyst = 0.65
+		}
+		jobHold := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID:         "hold",
+			Hysteresis: jobHoldHyst,
+			Label:      kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+		})
+		var jobOpts []modern.ScoredCandidate
+
+		activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+		curSalUSD := float64(prof.MonthlySalaryUSD)
+		bwSafePreset := prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced
+		for _, role := range ch.Careers {
+			if role.DegreeBlocked || role.MajorBlocked || role.LicenseBlocked || role.MobilityBlocked {
+				continue
+			}
+			if hasCar && activeCar.EmployerID != 0 && activeCar.CareerDefID == role.DefID {
+				continue
+			}
+			extraBW := max(0, role.BandwidthCost-38)
+			if bwSafePreset && prof.Employed && (prof.BandwidthUsed+extraBW > prof.BWCapEffective || prof.Stress >= prof.BurnoutGuardStress-8) {
+				continue
+			}
+			// Estimate salary lift cleanly from WageMult vs current rung if employed.
+			salGainMult := role.WageMult
+			if prof.Employed && role.Rung <= prof.CurrentRung && role.Rung > 0 {
+				continue
+			}
+			estNewUSD := float64(prof.MedianWageUSD) * salGainMult
+			if prof.Employed && prof.TenureMonths < 6 && prof.EmployerDistress < 2 {
+				continue
+			}
+			if prof.Employed && estNewUSD < curSalUSD*1.18 {
+				continue
+			}
+
+			raw, _ := MarshalPayload(ApplyJobPayload{
+				CareerDefID:  role.DefID,
+				TargetCityID: pc.ResidenceCityID,
+				RemoteTier:   role.RemoteTier,
+			})
+			env := kernel.CommandEnvelope{Type: CmdApplyJob, Payload: raw}
+			prev := e.Preview("en", env)
+			if !prev.Valid || (prev.Odds != nil && prev.Odds.FinalOdds < 0.30) {
+				continue
+			}
+			candID := "job:" + role.DefID
+			actRef := kernel.NewTextRef("modern.autopilot.action.apply_job", map[string]kernel.ParamValue{
+				"Role": kernel.StrParam(role.Name),
+			})
+			jobPayloads[candID] = env
+			jobRefs[candID] = actRef
+			lift := 1.6 + float64(role.Rung)*0.35
+			if !prof.Employed {
+				lift += 1.5
+			}
+			jobOpts = append(jobOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:    candID,
+				Label: actRef,
+				Outcome: modern.OutcomeVector{
+					CareerLiftScore:    lift,
+					MonthlyIncomeDelta: math.Max(0, estNewUSD-curSalUSD),
+					BandwidthDelta:     extraBW,
+					TrackFit:           0.85,
+				},
+			}))
+		}
+		if len(jobOpts) > 0 {
+			if tryExec("autopilot:pro:career", topTwoWithHold(jobHold, jobOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				env, ok := jobPayloads[id]
+				return env, jobRefs[id], ok
+			}) {
+				if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+					if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+						pNow.Autopilot.LastJobApplyTick = ws.Clock.Tick
+						_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+						*pc = pNow
+					}
+				}
+				return false
+			}
+		}
+	}
+
+	if *executed >= maxCmds {
+		return false
+	}
+
+	// 3. Anti-churn Voluntary Resign ONLY after 36+ ticks post-hire AND severe Stress >= 82 & ChronicBurnout with >= 10m runway.
+	if prof.Employed && prof.ChronicBurnout && prof.Stress >= 82.0 && prof.RunwayMonths >= 10.0 && (ws.Clock.Tick-pc.Autopilot.LastHireTick >= 36) {
+		raw, _ := MarshalPayload(struct{}{})
+		env := kernel.CommandEnvelope{Type: CmdResignJob, Payload: raw}
+		if e.Preview("en", env).Valid {
+			cands := []modern.ScoredCandidate{
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 1.20, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:                "resign",
+					IsSpeculativeQuit: true,
+					Label:             kernel.NewTextRef("modern.autopilot.action.resign_job", nil),
+					Outcome: modern.OutcomeVector{
+						StressDelta:        -16.0,
+						HealthDelta:        6.0,
+						MonthlyIncomeDelta: -float64(prof.MonthlySalaryUSD),
+						BandwidthDelta:     -40,
+					},
+				}),
+			}
+			if tryExec("autopilot:pro:resign", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				return env, kernel.NewTextRef("modern.autopilot.action.resign_job", nil), id == "resign"
+			}) {
+				return false
+			}
+		}
+	}
+
+	// 4. Retirement at 65+ when liquid runway & net worth comfortably cover lifestyle.
+	if !prof.Retired && prof.AgeYears >= 65 && (prof.NetWorthUSD >= prof.MonthlyOutflowUSD*120 || prof.RunwayMonths >= 24.0) && prof.Preset != modern.AutopilotPresetAmbitious {
+		env := kernel.CommandEnvelope{Type: CmdRetire}
+		if e.Preview("en", env).Valid {
+			cands := []modern.ScoredCandidate{
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.35, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:    "retire",
+					Label: kernel.NewTextRef("modern.autopilot.action.retire", nil),
+					Outcome: modern.OutcomeVector{
+						StressDelta: -10.0,
+						HealthDelta: 4.0,
+					},
+				}),
+			}
+			if tryExec("autopilot:pro:retire", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				return env, kernel.NewTextRef("modern.autopilot.action.retire", nil), id == "retire"
+			}) {
+				return false
+			}
+		}
+	}
+
+	// 5. Business Launch or Distressed Business Exit (only when excess liquidity >= 1.4x SeedCapital & selfManaged < 2).
+	if *executed < maxCmds && pc.ResidenceCityID != 0 {
+		bizRows := e.QueryBusinesses("en")
+		for _, bz := range bizRows {
+			// Exit chronically unprofitable/high-debt venture when draining liquidity.
+			if bz.MonthlyRevenue < bz.MonthlyPayroll && bz.DebtPrincipal > 0 && prof.RunwayMonths < 2.0 {
+				raw, _ := MarshalPayload(ExitBusinessPayload{BusinessID: bz.BusinessID})
+				env := kernel.CommandEnvelope{Type: CmdExitBusiness, Payload: raw}
+				if e.Preview("en", env).Valid {
+					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:      "exit_biz",
+						Label:   kernel.NewTextRef("modern.autopilot.action.exit_business", nil),
+						Outcome: modern.OutcomeVector{StressDelta: -8, RiskExposure: -1.2},
+					})
+					if applyScoredEnvelope(e, actor.ID, env, sc.Candidate.Label, sc, chronCount) {
+						*executed++
+						return false
+					}
+				}
+			}
+		}
+
+		// Consider launching a venture annually with preset-differentiated capital, BW, and trait gates.
+		allowBiz := false
+		minExcessNum, minExcessDen := int64(5), int64(2)
+		holdBizHyst := 2.20
+		ownedCount := len(bizRows)
+		switch prof.Preset {
+		case modern.AutopilotPresetCautious:
+			allowBiz = false
+		case modern.AutopilotPresetAmbitious:
+			allowBiz = prof.SelfManagedBusinessCount < 2 && ownedCount < 2 && prof.Stress < 55 && prof.BWHeadroom >= 18
+			minExcessNum, minExcessDen = 9, 5
+			holdBizHyst = 1.60
+		case modern.AutopilotPresetBalanced:
+			allowBiz = prof.AxAmb > 0 && prof.AxRisk >= 0 && ownedCount == 0 && prof.SelfManagedBusinessCount == 0 && prof.Stress < 45 && prof.BWHeadroom >= 24
+			minExcessNum, minExcessDen = 3, 1
+			holdBizHyst = 2.50
+		default: // AutopilotPresetPersonality
+			allowBiz = ((prof.AxAmb > 0 && prof.AxRisk >= 0) || (prof.AxRisk > 0 && prof.AxAmb >= 0)) &&
+				(ownedCount == 0 || (ownedCount < 2 && prof.AxAmb > 0 && prof.AxRisk > 0)) &&
+				prof.SelfManagedBusinessCount < 2 && prof.Stress < 50 && prof.BWHeadroom >= 22
+			minExcessNum, minExcessDen = 5, 2
+			holdBizHyst = 2.20
+		}
+		if ws.Clock.Tick%12 == 0 && allowBiz {
+			var medLocal kernel.Amount = 500_000
+			ccy := kernel.ReserveCurrency
+			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+				if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); hasCi && ci.MedianFormalWage > 0 {
+					medLocal = ci.MedianFormalWage
+				}
+			}
+			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+				if cc2, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
+					ccy = cc2.Currency
+					medLocal = modern.ScaledNominalAmount(medLocal, cc2.CPIIndex, ws.RedenomFactor[cc2.Currency])
+				}
+			}
+			seedLocal := medLocal * 2
+			seedUSD := modern.ConvertCurrencyFX(ws, seedLocal, ccy, kernel.ReserveCurrency)
+			if prof.ExcessLiquidityUSD >= (seedUSD*kernel.Amount(minExcessNum))/kernel.Amount(minExcessDen) {
+				sectors := e.Bundle.SectorList()
+				bizEnvs := make(map[string]kernel.CommandEnvelope)
+				bizRefs := make(map[string]kernel.TextRef)
+				holdBiz := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID: "hold", Hysteresis: holdBizHyst, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+				})
+				var bizOpts []modern.ScoredCandidate
+				for _, sec := range sectors {
+					raw, _ := MarshalPayload(StartBusinessPayload{
+						CityID:      pc.ResidenceCityID,
+						SectorID:    sec.ID,
+						SeedCapital: seedLocal,
+						HireManager: prof.Employed,
+					})
+					env := kernel.CommandEnvelope{Type: CmdStartBusiness, Payload: raw}
+					if !e.Preview("en", env).Valid {
+						continue
+					}
+					cid := "biz:" + sec.ID
+					ref := kernel.NewTextRef("modern.autopilot.action.start_business", map[string]kernel.ParamValue{
+						"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+sec.ID, nil)),
+					})
+					bizEnvs[cid] = env
+					bizRefs[cid] = ref
+					bizOpts = append(bizOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:               cid,
+						IsInflationHedge: true,
+						Label:            ref,
+						Outcome: modern.OutcomeVector{
+							MonthlyIncomeDelta: float64(prof.MedianWageUSD) * 0.65,
+							NetWorthDeltaUSD:   float64(seedUSD) * 0.35,
+							CashCostUSD:        seedUSD,
+							BandwidthDelta:     16,
+							RiskExposure:       1.6,
+							AffinityTraits:     []string{"ambitious", "risk_taker"},
+							ConflictTraits:     []string{"cautious"},
+						},
+					}))
+				}
+				if len(bizOpts) > 0 {
+					tryExec("autopilot:pro:biz", topTwoWithHold(holdBiz, bizOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+						env, ok := bizEnvs[id]
+						return env, bizRefs[id], ok
+					})
+				}
+			}
+		}
+	}
+	return false
+}
+
+func (e *Engine) runProactiveEducationAndGear(
+	prof modern.CharacterProfile,
+	pc *modern.PersonComponent,
+	cc modern.CountryComponent,
+	executed *int,
+	maxCmds int,
+	chronCount *int,
+	tryExec func(string, []modern.ScoredCandidate, func(string) (kernel.CommandEnvelope, kernel.TextRef, bool)) bool,
+) {
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return
+	}
+
+	// 1. Night school if school not completed.
+	if pc.SchoolStatus == modern.SchoolStatusNotEnrolled && !prof.Retired && *executed < maxCmds {
+		raw, _ := MarshalPayload(EnrollEducationPayload{Kind: "night_school"})
+		env := kernel.CommandEnvelope{Type: CmdEnrollEducation, Payload: raw}
+		if e.Preview("en", env).Valid {
+			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:      "night_school",
+				Label:   kernel.NewTextRef("modern.autopilot.action.night_school", nil),
+				Outcome: modern.OutcomeVector{EducationDelta: 12, CareerLiftScore: 0.8},
+			})
+			if applyScoredEnvelope(e, actor.ID, env, sc.Candidate.Label, sc, chronCount) {
+				*executed++
+				return
+			}
+		}
+	}
+
+	// 2. Higher Education Enrollment (semi-annual check, respecting BW headroom on Cautious/Balanced).
+	eduSafe := true
+	if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+		eduSafe = prof.BandwidthUsed+20 <= prof.BWCapEffective-6 && prof.Stress < prof.BurnoutGuardStress-10
+	}
+	if ws.Clock.Tick%6 == 0 && pc.EnrolledDegree == "" && !prof.Retired && prof.AgeYears <= 42 && *executed < maxCmds && prof.BandwidthUsed <= prof.BWCapEffective-16 && eduSafe {
+		cat := e.QueryEducationCatalog("en")
+		eduEnvs := make(map[string]kernel.CommandEnvelope)
+		eduRefs := make(map[string]kernel.TextRef)
+		eduHoldHyst := 1.00
+		if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+			eduHoldHyst = 1.25
+		} else if prof.AxCur > 0 {
+			eduHoldHyst = 0.75
+		}
+		holdEdu := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID: "hold", Hysteresis: eduHoldHyst, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+		})
+		var eduOpts []modern.ScoredCandidate
+
+		facID := "cs_ict"
+		if len(cat.Faculties) > 0 {
+			for _, f := range cat.Faculties {
+				if f.ID == "economics_finance" && prof.AxAmb > 0 {
+					facID = f.ID
+					break
+				}
+				if f.ID == "education_pedagogy" && prof.AxEmp > 0 {
+					facID = f.ID
+					break
+				}
+			}
+			if e.Bundle != nil {
+				if _, okF := e.Bundle.Faculties[facID]; !okF {
+					facID = cat.Faculties[0].ID
+				}
+			}
+		}
+
+		for _, deg := range cat.Degrees {
+			if !deg.Eligible || deg.AlreadyEnrolled {
+				continue
+			}
+			// Do not repeat same or lower tier unless pursuing Masters/PhD.
+			if degreeTierRank(deg.Tier) <= prof.HighestDegreeRank {
+				continue
+			}
+			uniOpts := e.QueryDomesticUniOptions("en", deg.Tier, facID, "")
+			for _, opt := range uniOpts {
+				if opt.OddsPct < 35 {
+					continue
+				}
+				costUSD := modern.ConvertCurrencyFX(ws, opt.TotalLocal, cc.Currency, kernel.ReserveCurrency)
+				var payMode string
+				useLoan := false
+
+				parSup := e.QueryParentTuitionSupport("en", deg.Tier, opt.TotalLocal)
+				switch {
+				case opt.TotalLocal == 0:
+					payMode = modern.EduPayCash
+				case parSup.FullEligible:
+					payMode = modern.EduPayParentsFull
+					costUSD = 0
+				case prof.LiquidCashUSD-costUSD >= maxAmount(prof.ReserveTargetUSD, 100_000):
+					payMode = modern.EduPayCash
+				case parSup.CopayEligible && prof.LiquidCashUSD-(costUSD/2) >= maxAmount(prof.ReserveTargetUSD, 100_000):
+					payMode = modern.EduPayParentsCopay
+					costUSD /= 2
+				case opt.ICLEligible && deg.Tier != modern.DegreeVocational:
+					payMode = modern.EduPayICLLoan
+					useLoan = true
+					costUSD = 0
+				case deg.CanUseLoan && prof.CreditScore >= 620 && prof.DTI <= 0.25 && prof.Preset != modern.AutopilotPresetCautious:
+					payMode = modern.EduPayLoan
+					useLoan = true
+					costUSD = 0
+				default:
+					continue
+				}
+
+				raw, _ := MarshalPayload(EnrollEducationPayload{
+					Kind:            "degree",
+					DegreeTier:      deg.Tier,
+					MajorID:         facID,
+					InstitutionTier: opt.Tier,
+					SeatTrack:       opt.Seat,
+					PaymentMode:     payMode,
+					UseLoan:         useLoan,
+				})
+				env := kernel.CommandEnvelope{Type: CmdEnrollEducation, Payload: raw}
+				if !e.Preview("en", env).Valid {
+					continue
+				}
+				cid := fmt.Sprintf("edu:%s:%s", deg.Tier, opt.Seat)
+				ref := kernel.NewTextRef("modern.autopilot.action.enroll_degree", map[string]kernel.ParamValue{
+					"Tier": kernel.StrParam(deg.ShortName),
+				})
+				eduEnvs[cid] = env
+				eduRefs[cid] = ref
+				eduGain := 16.0 + float64(degreeTierRank(deg.Tier))*3.5
+				eduOpts = append(eduOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:    cid,
+					Label: ref,
+					Outcome: modern.OutcomeVector{
+						EducationDelta:     eduGain,
+						CareerLiftScore:    1.4 + float64(degreeTierRank(deg.Tier))*0.25,
+						MonthlyIncomeDelta: float64(prof.MedianWageUSD) * 0.28,
+						CashCostUSD:        costUSD,
+						BandwidthDelta:     20,
+						StressDelta:        3,
+						AffinityTraits:     []string{"curious", "prodigy", "scholar"},
+					},
+				}))
+				break // Pick best eligible domestic seat per tier to keep candidate set crisp
+			}
+		}
+		if len(eduOpts) > 0 {
+			if tryExec("autopilot:pro:edu", topTwoWithHold(holdEdu, eduOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				env, ok := eduEnvs[id]
+				return env, eduRefs[id], ok
+			}) {
+				return
+			}
+		}
+	}
+
+	if *executed >= maxCmds {
+		return
+	}
+
+	// 3. Credentials & Essential Gear (BuyItem) — quarterly above liquidity reserve & 12-tick sell cooldown.
+	if ws.Clock.Tick%3 == 0 {
+		itemsView := e.QueryItems("en")
+		itemEnvs := make(map[string]kernel.CommandEnvelope)
+		itemRefs := make(map[string]kernel.TextRef)
+		holdItem := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID: "hold", Hysteresis: 0.65, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+		})
+		var itemOpts []modern.ScoredCandidate
+
+		for _, it := range itemsView.Catalog {
+			if it.AlreadyOwned || it.EligibilityBlocked || it.CooldownMonths > 0 {
+				continue
+			}
+			if sellTick, sold := pc.Autopilot.LastItemSellTicks[it.DefID]; sold && (ws.Clock.Tick-sellTick) < 12 {
+				continue
+			}
+			priceUSD := modern.ConvertCurrencyFX(ws, it.PriceLocal, itemsView.CashCurrency, kernel.ReserveCurrency)
+			if prof.ExcessLiquidityUSD < (priceUSD*3)/2 || prof.LiquidCashUSD-priceUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
+				continue
+			}
+			if it.Category == "credential" && it.ExamOdds < 0.55 {
+				continue
+			}
+			if it.Category == "luxury" && prof.NetWorthUSD < 50_000_000 {
+				continue
+			}
+			raw, _ := MarshalPayload(BuyItemPayload{ItemDefID: it.DefID})
+			env := kernel.CommandEnvelope{Type: CmdBuyItem, Payload: raw}
+			if !e.Preview("en", env).Valid {
+				continue
+			}
+			cid := "item:" + it.DefID
+			ref := kernel.NewTextRef("modern.autopilot.action.buy_item", map[string]kernel.ParamValue{
+				"Item": kernel.StrParam(it.Name),
+			})
+			itemEnvs[cid] = env
+			itemRefs[cid] = ref
+			out := modern.OutcomeVector{CashCostUSD: priceUSD}
+			switch it.Category {
+			case "credential":
+				out.CareerLiftScore = 1.6
+				out.EducationDelta = 4.0
+				out.MonthlyIncomeDelta = float64(prof.MedianWageUSD) * 0.25
+			case "health":
+				out.HealthDelta = 8.0
+				out.StressDelta = -4.0
+			case "gear":
+				out.EducationDelta = 5.0
+				out.CareerLiftScore = 0.8
+			case "transport", "utility":
+				out.StressDelta = -4.0
+				out.HealthDelta = 3.0
+			default:
+				out.SocialDelta = 4.0
+			}
+			itemOpts = append(itemOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID: cid, Label: ref, Outcome: out,
+			}))
+		}
+		if len(itemOpts) > 0 {
+			if tryExec("autopilot:pro:items", topTwoWithHold(holdItem, itemOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				env, ok := itemEnvs[id]
+				return env, itemRefs[id], ok
+			}) {
+				return
+			}
+		}
+	}
+
+	// 4. Child School Upgrade when comfortably affordable.
+	if *executed < maxCmds && prof.MinorChildrenCount > 0 && ws.Clock.Tick%6 == 0 {
+		soc := e.QuerySocial("en")
+		surplusUSD := prof.MonthlySalaryUSD - prof.MonthlyOutflowUSD
+		if surplusUSD >= prof.MedianWageUSD/2 {
+			for _, contact := range soc.Contacts {
+				if contact.Alive && contact.Relation == kernel.RelChild && contact.AgeYears >= 6 && contact.AgeYears < 18 && contact.ChildSchoolPlan == modern.ChildSchoolPublic {
+					raw, _ := MarshalPayload(SetChildSchoolPayload{ChildID: contact.PersonID, Plan: modern.ChildSchoolTutored})
+					env := kernel.CommandEnvelope{Type: CmdSetChildSchool, Payload: raw}
+					if e.Preview("en", env).Valid {
+						ref := kernel.NewTextRef("modern.autopilot.action.child_school", map[string]kernel.ParamValue{
+							"Plan": kernel.RefParam(kernel.NewTextRef("modern.child_school."+modern.ChildSchoolTutored, nil)),
+						})
+						sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+							ID: "child_school", Label: ref, Outcome: modern.OutcomeVector{SocialDelta: 6, EducationDelta: 4},
+						})
+						if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+							*executed++
+							return
+						}
+					}
+					break
+				}
+			}
+		}
+	}
+}
+
+func (e *Engine) runProactiveFinanceAndLegal(
+	prof modern.CharacterProfile,
+	pc *modern.PersonComponent,
+	cc modern.CountryComponent,
+	executed *int,
+	maxCmds int,
+	chronCount *int,
+	tryExec func(string, []modern.ScoredCandidate, func(string) (kernel.CommandEnvelope, kernel.TextRef, bool)) bool,
+) {
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return
+	}
+
+	// 1. Emergency Legal Defense if UnderAudit or Indicted and no defense retained.
+	if (prof.LegalStatus == modern.LegalStatusUnderAudit || prof.LegalStatus == modern.LegalStatusIndicted) &&
+		pc.LegalDefenseTier == 0 && *executed < maxCmds && prof.LiquidCashUSD >= boutiqueDefenseUSD {
+		tier := 1
+		if prof.ExcessLiquidityUSD >= eliteDefenseUSD {
+			tier = 2
+		}
+		raw, _ := MarshalPayload(LegalDefensePayload{Tier: tier})
+		env := kernel.CommandEnvelope{Type: CmdLegalDefense, Payload: raw}
+		if e.Preview("en", env).Valid {
+			ref := kernel.NewTextRef("modern.autopilot.action.legal_defense", nil)
+			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:                "legal_defense",
+				IsEssential:       true,
+				IsLegalCompliance: true,
+				Label:             ref,
+				Outcome:           modern.OutcomeVector{RiskExposure: -2.0, CashCostUSD: boutiqueDefenseUSD},
+			})
+			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+				*executed++
+				return
+			}
+		}
+	}
+
+	// 2. Liquidity Rescue (Sell bond or 1 share lot) ONLY when Runway < 0.75m && Arrears > 0.
+	if prof.RunwayMonths < 0.75 && prof.ArrearsUSD > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 6) && *executed < maxCmds {
+		mkts := e.QueryMarkets("en", 0, 36)
+		for _, b := range mkts.Bonds {
+			if b.OwnedPrincipal > 0 {
+				raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
+				env := kernel.CommandEnvelope{Type: CmdSellBond, Payload: raw}
+				if e.Preview("en", env).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
+					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "sell_bond", IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 100_000}})
+					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+						if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+							if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+								pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
+								_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+								*pc = pNow
+							}
+						}
+						*executed++
+						return
+					}
+				}
+			}
+		}
+		for _, eq := range mkts.Equities {
+			if eq.OwnedMillis >= 1000 {
+				qty := int64(1)
+				raw, _ := MarshalPayload(SellAssetPayload{MarketID: eq.MarketID, Qty: qty})
+				env := kernel.CommandEnvelope{Type: CmdSellAsset, Payload: raw}
+				if e.Preview("en", env).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
+					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "sell_eq", IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 100_000}})
+					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+						if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+							if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+								pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
+								_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+								*pc = pNow
+							}
+						}
+						*executed++
+						return
+					}
+				}
+			}
+		}
+	}
+
+	// 3. Primary Home Mortgage when settled, creditworthy, rates < 8.5%, DTI_after <= 0.32, and reserve intact.
+	if *executed < maxCmds && !prof.OwnsPrimaryHome && prof.AgeYears >= 24 && prof.Employed && prof.TenureMonths >= 12 &&
+		prof.CreditScore >= 640 && prof.PolicyRate < 0.085 && prof.DTI < 0.22 && !prof.Bankrupt {
+		if q := e.EstimateCityHomeQuote("en"); q != nil && len(q.Presets) > 0 {
+			// Prefer 20% or 30% preset if down payment stays inside ExcessLiquidityUSD.
+			for _, pr := range q.Presets {
+				if !pr.Preview.Valid {
+					continue
+				}
+				downUSD := modern.ConvertCurrencyFX(ws, pr.DownPaymentLocal, q.Currency, kernel.ReserveCurrency)
+				pmtUSD := modern.ConvertCurrencyFX(ws, pr.MonthlyPaymentLocal, q.Currency, kernel.ReserveCurrency)
+				if prof.LiquidCashUSD-downUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
+					continue
+				}
+				netInc := math.Max(float64(prof.MonthlySalaryUSD), 100_000)
+				dtiAfter := prof.DTI + float64(pmtUSD)/netInc
+				if dtiAfter > 0.32 {
+					continue
+				}
+				raw, _ := MarshalPayload(TakeMortgagePayload{
+					CityID:        q.CityID,
+					PurchasePrice: q.PurchasePriceLocal,
+					DownPayment:   pr.DownPaymentLocal,
+					IsPrimary:     true,
+				})
+				env := kernel.CommandEnvelope{Type: CmdTakeMortgage, Payload: raw}
+				if e.Preview("en", env).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.mortgage", nil)
+					cands := []modern.ScoredCandidate{
+						modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.70, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+						modern.ScoreCandidate(prof, modern.DecisionCandidate{
+							ID:               "mortgage",
+							IsInflationHedge: true,
+							IsDebtFinanced:   true,
+							Label:            ref,
+							Outcome: modern.OutcomeVector{
+								NetWorthDeltaUSD: float64(downUSD) * 0.20,
+								CashCostUSD:      downUSD,
+								HealthDelta:      2.0,
+								StressDelta:      -2.0,
+								SocialDelta:      3.0,
+							},
+						}),
+					}
+					if tryExec("autopilot:pro:mortgage", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+						return env, ref, id == "mortgage"
+					}) {
+						return
+					}
+				}
+				break
+			}
+		}
+	}
+
+	// 4. Surplus Investing strictly above ReserveTargetUSD + $1,000 minimum order floor (quarterly cadence).
+	const minInvestOrderUSD kernel.Amount = 100_000 // $1,000
+	if *executed < maxCmds && ws.Clock.Tick%3 == 0 && prof.ExcessLiquidityUSD >= minInvestOrderUSD {
+		investBudgetUSD := (prof.ExcessLiquidityUSD * 60) / 100
+		if investBudgetUSD < minInvestOrderUSD {
+			investBudgetUSD = minInvestOrderUSD
+		}
+		if investBudgetUSD > 2_500_000 {
+			investBudgetUSD = 2_500_000 // Cap per-tick ticket to prevent single-month slippage spikes
+		}
+		if prof.LiquidCashUSD-investBudgetUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
+			return
+		}
+
+		// Target bond weight per AUTOPILOT_SPEC §4 Slot C.
+		var targetBondShare float64
+		switch prof.Preset {
+		case modern.AutopilotPresetCautious:
+			targetBondShare = 0.75
+		case modern.AutopilotPresetAmbitious:
+			targetBondShare = 0.15
+		case modern.AutopilotPresetBalanced:
+			targetBondShare = 0.40
+		default:
+			highInf := 0.0
+			if prof.Inflation >= 0.06 {
+				highInf = 1.0
+			}
+			targetBondShare = clampFloat(0.45-0.25*prof.AxRisk-0.15*highInf, 0.10, 0.85)
+		}
+
+		mkts := e.QueryMarkets("en", 0, 36)
+		finEnvs := make(map[string]kernel.CommandEnvelope)
+		finRefs := make(map[string]kernel.TextRef)
+		holdFin := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID: "hold", Hysteresis: 0.25, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+		})
+		var finOpts []modern.ScoredCandidate
+
+		// Bond candidate in home country.
+		if pc.ResidenceCountryID != 0 {
+			principalLocal := modern.ConvertCurrencyFX(ws, investBudgetUSD, kernel.ReserveCurrency, cc.Currency)
+			if principalLocal >= 100_000 {
+				raw, _ := MarshalPayload(BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: principalLocal})
+				env := kernel.CommandEnvelope{Type: CmdBuyBond, Payload: raw}
+				if e.Preview("en", env).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.buy_bond", nil)
+					finEnvs["bond"] = env
+					finRefs["bond"] = ref
+					rebalBoost := math.Max(0, targetBondShare-prof.BondShare) * 2.0
+					finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:                  "bond",
+						IsRateSensitiveSafe: true,
+						IsNominalCashDrag:   true,
+						Label:               ref,
+						Hysteresis:          rebalBoost,
+						Outcome: modern.OutcomeVector{
+							NetWorthDeltaUSD:   float64(investBudgetUSD) * (0.04 + prof.PolicyRate),
+							MonthlyIncomeDelta: float64(investBudgetUSD) * (0.03 + prof.PolicyRate) / 12.0,
+							CashCostUSD:        investBudgetUSD,
+							RiskExposure:       0.15,
+						},
+					}))
+				}
+			}
+		}
+
+		// Top domestic equity candidate (if price within budget).
+		for _, eq := range mkts.Equities {
+			if eq.Price <= 0 {
+				continue
+			}
+			priceUSD := modern.ConvertCurrencyFX(ws, eq.Price, eq.Currency, kernel.ReserveCurrency)
+			if priceUSD <= 0 || priceUSD > prof.ExcessLiquidityUSD {
+				continue
+			}
+			shares := int64(investBudgetUSD / priceUSD)
+			if shares < 1 {
+				shares = 1
+			}
+			costUSD := kernel.Amount(shares) * priceUSD
+			if prof.LiquidCashUSD-costUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
+				continue
+			}
+			raw, _ := MarshalPayload(BuyAssetPayload{MarketID: eq.MarketID, Qty: shares})
+			env := kernel.CommandEnvelope{Type: CmdBuyAsset, Payload: raw}
+			if !e.Preview("en", env).Valid {
+				continue
+			}
+			cid := fmt.Sprintf("eq:%d", eq.MarketID)
+			ref := kernel.NewTextRef("modern.autopilot.action.buy_equity", map[string]kernel.ParamValue{
+				"Market": kernel.StrParam(eq.Name),
+			})
+			finEnvs[cid] = env
+			finRefs[cid] = ref
+			rebalBoost := math.Max(0, (1.0-targetBondShare)-prof.EquityShare) * 2.0
+			finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:               cid,
+				IsInflationHedge: true,
+				Label:            ref,
+				Hysteresis:       rebalBoost,
+				Outcome: modern.OutcomeVector{
+					NetWorthDeltaUSD:   float64(costUSD) * 0.08,
+					MonthlyIncomeDelta: float64(costUSD) * 0.03 / 12.0,
+					CashCostUSD:        costUSD,
+					RiskExposure:       0.65 * math.Max(eq.Beta, 0.8),
+					AffinityTraits:     []string{"investor", "risk_taker"},
+				},
+			}))
+			if len(finEnvs) >= 4 {
+				break
+			}
+		}
+
+		if len(finOpts) > 0 {
+			tryExec("autopilot:pro:invest", topTwoWithHold(holdFin, finOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				env, ok := finEnvs[id]
+				return env, finRefs[id], ok
+			})
+		}
+	}
+}
+
+func (e *Engine) runProactiveSocialAndFamily(
+	prof modern.CharacterProfile,
+	pc *modern.PersonComponent,
+	executed *int,
+	maxCmds int,
+	chronCount *int,
+	tryExec func(string, []modern.ScoredCandidate, func(string) (kernel.CommandEnvelope, kernel.TextRef, bool)) bool,
+) (bool, string) {
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || *executed >= maxCmds {
+		return false, ""
+	}
+	soc := e.QuerySocial("en")
+
+	// 1. Marriage & Childbirth consideration (respecting pre-commit milestone guardrails!).
+	if prof.AgeYears >= 22 && prof.RunwayMonths >= 4.0 && ws.Clock.Tick%6 == 0 {
+		if !prof.HasSpouse {
+			for _, c := range soc.Contacts {
+				if !c.Alive || c.AgeYears < 20 || c.AgeYears > 55 || c.Strength < 78 {
+					continue
+				}
+				if c.Relation == kernel.RelParent || c.Relation == kernel.RelSibling || c.Relation == kernel.RelChild ||
+					c.Relation == kernel.RelGrandparent || c.Relation == kernel.RelAuntUncle {
+					continue
+				}
+				raw, _ := MarshalPayload(MarryPayload{TargetID: c.PersonID})
+				env := kernel.CommandEnvelope{Type: CmdMarry, Payload: raw}
+				if !e.Preview("en", env).Valid {
+					continue
+				}
+				ref := kernel.NewTextRef("modern.autopilot.action.marry", nil)
+				cands := []modern.ScoredCandidate{
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.70, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:      "marry",
+						Label:   ref,
+						Outcome: modern.OutcomeVector{SocialDelta: 16, StressDelta: -6, HealthDelta: 3, IsIrreversible: true},
+					}),
+				}
+				rngM := kernel.SplitRNG(ws.Seed, "autopilot:pro:marry", actor.ID, ws.Clock.Tick)
+				if winM, okM := modern.SelectSoftmax(rngM, cands, prof.Tau); okM && winM.Candidate.ID == "marry" {
+					if pc.Autopilot.Milestones.MarriageOrProposal && !e.isMilestoneInCooldown(*pc, "modern.autopilot.pause.marriage", 2) {
+						e.triggerAutopilotPause(actor, pc, "modern.autopilot.pause.marriage", "")
+						return true, "modern.autopilot.pause.marriage"
+					}
+					if applyScoredEnvelope(e, actor.ID, env, ref, winM, chronCount) {
+						*executed++
+						return false, ""
+					}
+				}
+				break
+			}
+		} else if prof.AgeYears <= 40 && prof.MinorChildrenCount < 2 && prof.RunwayMonths >= 5.0 {
+			env := kernel.CommandEnvelope{Type: CmdHaveChild}
+			if e.Preview("en", env).Valid {
+				ref := kernel.NewTextRef("modern.autopilot.action.have_child", nil)
+				cands := []modern.ScoredCandidate{
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.85, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:      "have_child",
+						Label:   ref,
+						Outcome: modern.OutcomeVector{SocialDelta: 18, StressDelta: 6, BandwidthDelta: 14, IsIrreversible: true, AffinityTraits: []string{"empathetic", "loyal"}},
+					}),
+				}
+				rngC := kernel.SplitRNG(ws.Seed, "autopilot:pro:child", actor.ID, ws.Clock.Tick)
+				if winC, okC := modern.SelectSoftmax(rngC, cands, prof.Tau); okC && winC.Candidate.ID == "have_child" {
+					if pc.Autopilot.Milestones.ChildBirthOrAdoption && !e.isMilestoneInCooldown(*pc, "modern.autopilot.pause.child", 2) {
+						e.triggerAutopilotPause(actor, pc, "modern.autopilot.pause.child", "")
+						return true, "modern.autopilot.pause.child"
+					}
+					if applyScoredEnvelope(e, actor.ID, env, ref, winC, chronCount) {
+						*executed++
+						return false, ""
+					}
+				}
+			}
+		}
+	}
+
+	// 2. Social bond maintenance (`deepen_bond` on lowest-strength living contact, 3-tick per-target cooldown).
+	if *executed < maxCmds && (prof.Stress >= 45 || prof.AvgStrength < 60 || prof.AxSoc > 0) {
+		var bestTarget *SocialContactRow
+		for i := range soc.Contacts {
+			c := &soc.Contacts[i]
+			if !c.Alive {
+				continue
+			}
+			if lastTick, seen := pc.Autopilot.LastSocialTicks[uint64(c.PersonID)]; seen && (ws.Clock.Tick-lastTick) < 3 {
+				continue
+			}
+			if bestTarget == nil || c.Strength < bestTarget.Strength {
+				bestTarget = c
+			}
+		}
+		if bestTarget != nil {
+			raw, _ := MarshalPayload(SocialActionPayload{TargetID: bestTarget.PersonID, Kind: "deepen_bond"})
+			env := kernel.CommandEnvelope{Type: CmdSocialAction, Payload: raw}
+			if e.Preview("en", env).Valid {
+				ref := kernel.NewTextRef("modern.autopilot.action.social_bond", nil)
+				cands := []modern.ScoredCandidate{
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.35, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:      "social",
+						Label:   ref,
+						Outcome: modern.OutcomeVector{SocialDelta: 8, StressDelta: -4},
+					}),
+				}
+				if tryExec("autopilot:pro:social", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+					return env, ref, id == "social"
+				}) {
+					if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+						if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+							if pNow.Autopilot.LastSocialTicks == nil {
+								pNow.Autopilot.LastSocialTicks = make(map[uint64]kernel.Tick)
+							}
+							pNow.Autopilot.LastSocialTicks[uint64(bestTarget.PersonID)] = ws.Clock.Tick
+							pruneSortedUintTickMap(&pNow.Autopilot.LastSocialTicks, 32)
+							_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+							*pc = pNow
+						}
+					}
+					return false, ""
+				}
+			}
+		}
+	}
+
+	// 3. Networking Outreach Campaign ONLY when unemployed >= 2m & no pending opps & excess liquidity covers 2x.
+	if *executed < maxCmds && prof.UnemployedMonths >= 2 && len(ws.Opportunities) == 0 && ws.Clock.Tick >= pc.CampaignCooldownUntil && prof.ExcessLiquidityUSD >= 200_000 {
+		raw, _ := MarshalPayload(RunCampaignPayload{Kind: "job_hunt"})
+		env := kernel.CommandEnvelope{Type: CmdRunCampaign, Payload: raw}
+		if e.Preview("en", env).Valid {
+			ref := kernel.NewTextRef("modern.autopilot.action.run_campaign", nil)
+			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:      "campaign",
+				Label:   ref,
+				Outcome: modern.OutcomeVector{CareerLiftScore: 1.4, SocialDelta: 4, CashCostUSD: 80_000},
+			})
+			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+				*executed++
+				return false, ""
+			}
+		}
+	}
+
+	// 4. Rare UHNW Ambitious Biotech Longevity Protocol ($10M+ NW & $2M+ excess liquidity, max +4y, evaluated via softmax).
+	if *executed < maxCmds && prof.Preset == modern.AutopilotPresetAmbitious && ws.Clock.Tick%24 == 0 && prof.AgeYears >= 55 && pc.BioAgeOffsetYears < 4.0 &&
+		prof.NetWorthUSD >= 1_000_000_000 && prof.ExcessLiquidityUSD >= 200_000_000 {
+		env := kernel.CommandEnvelope{Type: CmdBiotechTherapy}
+		if e.Preview("en", env).Valid {
+			ref := kernel.NewTextRef("modern.autopilot.action.biotech", nil)
+			cands := []modern.ScoredCandidate{
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 1.60, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:      "biotech",
+					Label:   ref,
+					Outcome: modern.OutcomeVector{HealthDelta: 8.0, CashCostUSD: 5_000_000},
+				}),
+			}
+			tryExec("autopilot:pro:biotech", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				return env, ref, id == "biotech"
+			})
+		}
+	}
+
+	return false, ""
+}
+
+func topTwoWithHold(hold modern.ScoredCandidate, options []modern.ScoredCandidate) []modern.ScoredCandidate {
+	if len(options) == 0 {
+		return nil
+	}
+	best := options[0]
+	for _, opt := range options[1:] {
+		if opt.Score > best.Score || (opt.Score == best.Score && opt.Candidate.ID < best.Candidate.ID) {
+			best = opt
+		}
+	}
+	return []modern.ScoredCandidate{hold, best}
+}
+
+func maxAmount(a, b kernel.Amount) kernel.Amount {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func pruneSortedTickMap(m *map[string]kernel.Tick, limit int) {
+	if m == nil || len(*m) <= limit {
+		return
+	}
+	type kv struct {
+		k string
+		v kernel.Tick
+	}
+	list := make([]kv, 0, len(*m))
+	for k, v := range *m {
+		list = append(list, kv{k: k, v: v})
+	}
+	slices.SortFunc(list, func(a, b kv) int {
+		if n := cmp.Compare(b.v, a.v); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.k, b.k)
+	})
+	next := make(map[string]kernel.Tick, limit)
+	for i := 0; i < limit && i < len(list); i++ {
+		next[list[i].k] = list[i].v
+	}
+	*m = next
+}
+
+func pruneSortedUintTickMap(m *map[uint64]kernel.Tick, limit int) {
+	if m == nil || len(*m) <= limit {
+		return
+	}
+	type kv struct {
+		k uint64
+		v kernel.Tick
+	}
+	list := make([]kv, 0, len(*m))
+	for k, v := range *m {
+		list = append(list, kv{k: k, v: v})
+	}
+	slices.SortFunc(list, func(a, b kv) int {
+		if n := cmp.Compare(b.v, a.v); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.k, b.k)
+	})
+	next := make(map[uint64]kernel.Tick, limit)
+	for i := 0; i < limit && i < len(list); i++ {
+		next[list[i].k] = list[i].v
+	}
+	*m = next
+}

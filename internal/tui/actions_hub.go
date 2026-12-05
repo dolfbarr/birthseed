@@ -395,6 +395,8 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenGlobalSearch()
 	case "open_settings":
 		m.OpenSettingsModal()
+	case "open_autopilot_modal":
+		m.OpenAutopilotModal()
 	case "open_journal_graph":
 		m.OpenJournalGraph()
 	case "open_life_review":

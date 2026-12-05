@@ -810,6 +810,64 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mFam.RenderFrame(),
 	})
 
+	// 28-29. v0.10.3 Whole-Character Autopilot Modal & Live Decision Trace HUD (en + ru 120x36).
+	engAuto, err := sim.NewPlayableModernEngine(2030, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       21,
+		StartingEducation: 75,
+		StartingCashUSD:   2_000_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		return nil, err
+	}
+	onAP := true
+	msAP := modern.MilestoneGuardrailsForMode(modern.MilestoneModeStandard)
+	apRaw, _ := sim.MarshalPayload(sim.ToggleAutopilotPayload{
+		Enabled:    &onAP,
+		Preset:     modern.AutopilotPresetPersonality,
+		Milestones: &msAP,
+	})
+	_, _ = engAuto.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleAutopilot, Payload: apRaw})
+	for step := 0; step < 36; step++ {
+		adv, advErr := engAuto.Advance(1)
+		if advErr != nil {
+			break
+		}
+		if adv.PausedByMilestone {
+			resRaw, _ := sim.MarshalPayload(sim.ToggleAutopilotPayload{ResumeAfterPause: true})
+			_, _ = engAuto.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleAutopilot, Payload: resRaw})
+		}
+	}
+
+	mAuto := tui.NewModel(engAuto, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	mAuto.ShowLaunchFork = false
+	mAuto.OpenAutopilotModal()
+	shots = append(shots, shotSpec{
+		Name: "28_v0103_autopilot_modal_en_120x36", Title: "worldline — 28 Autopilot Temperament & Guardrails [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
+	})
+	mAuto.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "28_v0103_autopilot_modal_ru_120x36", Title: "worldline — 28 Autopilot Temperament & Guardrails [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
+	})
+
+	mAuto.ShowAutopilotModal = false
+	mAuto.ActiveTab = tui.TabDesk
+	mAuto.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "29_v0103_autopilot_hud_trace_en_120x36", Title: "worldline — 29 Autopilot HUD & Chronicle Trace [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
+	})
+	mAuto.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "29_v0103_autopilot_hud_trace_ru_120x36", Title: "worldline — 29 Autopilot HUD & Chronicle Trace [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
+	})
+
 	return shots, nil
 }
 
