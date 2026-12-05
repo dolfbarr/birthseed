@@ -182,6 +182,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			autoRaw = m.tr("ui.hud.auto_compact")
 		} else {
 			switch modern.NormalizeAutopilotPreset(hud.AutopilotPreset) {
+			case modern.AutopilotPresetPersonality:
 			case modern.AutopilotPresetCautious:
 				autoRaw = m.tr("ui.hud.auto_caut")
 			case modern.AutopilotPresetAmbitious:

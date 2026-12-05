@@ -527,7 +527,7 @@ func IsHardExcludedCandidate(prof CharacterProfile, cand DecisionCandidate) bool
 	}
 	highRiskOrCalc := prof.AxRisk > 0 || prof.AxEmp < 0
 	acuteInsolvency := prof.RunwayMonths < 0.5 && prof.UnemployedMonths >= 6
-	return !(highRiskOrCalc && acuteInsolvency)
+	return !highRiskOrCalc || !acuteInsolvency
 }
 
 // ScoreCandidate evaluates U(o | Phi) cleanly across all 6 character dimensions and active regime overlays.
@@ -555,6 +555,7 @@ func ScoreCandidate(prof CharacterProfile, cand DecisionCandidate) ScoredCandida
 	// Preset weight deltas (AUTOPILOT_SPEC.md §2.3).
 	var dwWealth, dwEdu, dwCareer, dwHealth, dwStress, dwSocial, dwRisk float64
 	switch prof.Preset {
+	case AutopilotPresetPersonality:
 	case AutopilotPresetCautious:
 		dwHealth = 0.60
 		dwStress = 0.55
@@ -589,7 +590,7 @@ func ScoreCandidate(prof CharacterProfile, cand DecisionCandidate) ScoredCandida
 	// Step 2: Whole-Character Dynamic Weights.
 	wWealth := 0.90 + 0.70*math.Max(0, 1.0-prof.RunwayMonths/3.0) + 0.25*prof.AxAmb + 0.18*boolF(hasInv) - 0.15*prof.AxEmp + dwWealth
 	eduUrgencyMult := 1.0 - 0.45*boolF(prof.RunwayMonths < 2.0 && !prof.Employed)
-	wEdu := (0.85*prof.Horizon + 0.45*prof.AxCur + 0.35*boolF(hasProdigyOrScholar) - 0.25*boolF(hasLazy))*eduUrgencyMult + dwEdu
+	wEdu := (0.85*prof.Horizon+0.45*prof.AxCur+0.35*boolF(hasProdigyOrScholar)-0.25*boolF(hasLazy))*eduUrgencyMult + dwEdu
 	highUnemp := boolF(prof.Unemployment >= 0.08)
 	wCareer := 0.95 + 0.45*prof.AxAmb + 0.30*prof.AxDil + 0.75*boolF(!prof.Employed && prof.AgeYears >= 18 && prof.AgeYears <= 64) + 0.25*highUnemp - 0.80*boolF(prof.Retired) + dwCareer
 	wHealth := 0.85 + 2.80*prof.HealthDeficit + 0.40*boolF(prof.AgeYears >= 55) + 0.25*boolF(hasRobustOrAth) + dwHealth
@@ -686,6 +687,7 @@ func ScoreCandidate(prof CharacterProfile, cand DecisionCandidate) ScoredCandida
 	}
 
 	switch prof.Preset {
+	case AutopilotPresetPersonality:
 	case AutopilotPresetCautious:
 		addDriver("preset", 0.45+0.25*math.Max(uHealth, uStress), "modern.autopilot.driver.cautious_preset", nil)
 	case AutopilotPresetAmbitious:
@@ -736,9 +738,7 @@ func ScoreCandidate(prof CharacterProfile, cand DecisionCandidate) ScoredCandida
 		addDriver("surplus", 0.45, "modern.autopilot.driver.cash_surplus", nil)
 	}
 	if o.TrackFit >= 0.55 && uCareer > 0.15 {
-		addDriver("career_fit", uCareer, "modern.autopilot.driver.career_fit", map[string]kernel.ParamValue{
-			"Track": kernel.StrParam("core"),
-		})
+		addDriver("career_fit", uCareer, "modern.autopilot.driver.career_fit", nil)
 	}
 	if !prof.Employed && prof.AgeYears >= 18 && prof.AgeYears <= 64 && uCareer > 0.2 {
 		addDriver("unemployed", 0.70, "modern.autopilot.driver.unemployed_urgency", nil)
@@ -862,12 +862,16 @@ func TopTwoDrivers(contribs []DriverContribution) (kernel.TextRef, kernel.TextRe
 		}
 		return cmp.Compare(a.Ref.Key, b.Ref.Key)
 	})
-	fallback := kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)
+	fallback1 := kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)
+	fallback2 := kernel.NewTextRef("modern.autopilot.driver.situational_fit", nil)
 	switch len(list) {
 	case 0:
-		return fallback, fallback
+		return fallback1, fallback2
 	case 1:
-		return list[0].Ref, fallback
+		if list[0].Ref.Key == fallback1.Key {
+			return list[0].Ref, fallback2
+		}
+		return list[0].Ref, fallback1
 	default:
 		return list[0].Ref, list[1].Ref
 	}

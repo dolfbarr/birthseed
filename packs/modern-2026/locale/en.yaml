@@ -2240,7 +2240,7 @@ strings:
   modern.autopilot.driver.cash_surplus:
     text: "healthy cash buffer"
   modern.autopilot.driver.career_fit:
-    text: "{{.Track}} background match"
+    text: "career & resume fit"
   modern.autopilot.driver.unemployed_urgency:
     text: "active job gap"
   modern.autopilot.driver.dependents:
@@ -2251,6 +2251,8 @@ strings:
     text: "compliance exposure"
   modern.autopilot.driver.balanced_baseline:
     text: "overall profile balance"
+  modern.autopilot.driver.situational_fit:
+    text: "current life priorities"
   modern.autopilot.action.focus:
     text: "Focus: {{.Focus}}"
   modern.autopilot.action.lifestyle:

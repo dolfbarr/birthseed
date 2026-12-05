@@ -2242,7 +2242,7 @@ strings:
   modern.autopilot.driver.cash_surplus:
     text: "достаточный резерв средств"
   modern.autopilot.driver.career_fit:
-    text: "профильный опыт ({{.Track}})"
+    text: "профильный опыт и резюме"
   modern.autopilot.driver.unemployed_urgency:
     text: "поиск работы"
   modern.autopilot.driver.dependents:
@@ -2253,6 +2253,8 @@ strings:
     text: "налоговый/правовой риск"
   modern.autopilot.driver.balanced_baseline:
     text: "общий баланс профиля"
+  modern.autopilot.driver.situational_fit:
+    text: "текущие жизненные приоритеты"
   modern.autopilot.action.focus:
     text: "Фокус: {{.Focus}}"
   modern.autopilot.action.lifestyle:

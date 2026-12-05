@@ -328,10 +328,10 @@ func (e *Engine) evaluateAutopilotOpportunities(chronCount *int) (bool, string) 
 
 		// Option A: defer (no-op) so neutral opps aren't churned.
 		cands = append(cands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
-			ID:      "defer",
+			ID:         "defer",
 			Hysteresis: 0.10,
-			Label:   kernel.NewTextRef("modern.autopilot.action.opp_pass", map[string]kernel.ParamValue{"Title": kernel.RefParam(opp.Title)}),
-			Outcome: modern.OutcomeVector{},
+			Label:      kernel.NewTextRef("modern.autopilot.action.opp_pass", map[string]kernel.ParamValue{"Title": kernel.RefParam(opp.Title)}),
+			Outcome:    modern.OutcomeVector{},
 		}))
 
 		// Option B: pass (clear negative-fit opps).
@@ -348,10 +348,11 @@ func (e *Engine) evaluateAutopilotOpportunities(chronCount *int) (bool, string) 
 		}
 
 		// Option C: accept full.
-		canAffordFull := priceUSD == 0 || (prof.LiquidCashUSD-priceUSD >= maxAmount(prof.ReserveTargetUSD, 100_000))
-		if cat == modern.OppCatBusiness && opp.Kind != "discount_property" && prof.SelfManagedBusinessCount >= 2 {
-			canAffordFull = false
-		}
+		bizBlocked := cat == modern.OppCatBusiness && opp.Kind != "discount_property" &&
+			(prof.SelfManagedBusinessCount >= 2 ||
+				prof.Preset == modern.AutopilotPresetCautious ||
+				(prof.Preset == modern.AutopilotPresetBalanced && (prof.SelfManagedBusinessCount >= 1 || prof.Stress >= 45 || prof.BWHeadroom < 22 || prof.AxRisk < 0)))
+		canAffordFull := (priceUSD == 0 || (prof.LiquidCashUSD-priceUSD >= maxAmount(prof.ReserveTargetUSD, 100_000))) && !bizBlocked
 		fullRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID, ChoiceID: "full"})
 		fullEnv := kernel.CommandEnvelope{Type: CmdAcceptOpportunity, Payload: fullRaw}
 		if canAffordFull && e.Preview("en", fullEnv).Valid {
@@ -366,10 +367,7 @@ func (e *Engine) evaluateAutopilotOpportunities(chronCount *int) (bool, string) 
 
 		// Option D: accept light.
 		lightPriceUSD := priceUSD / 2
-		canAffordLight := lightPriceUSD == 0 || (prof.LiquidCashUSD-lightPriceUSD >= maxAmount(prof.ReserveTargetUSD, 100_000))
-		if cat == modern.OppCatBusiness && opp.Kind != "discount_property" && prof.SelfManagedBusinessCount >= 2 {
-			canAffordLight = false
-		}
+		canAffordLight := (lightPriceUSD == 0 || (prof.LiquidCashUSD-lightPriceUSD >= maxAmount(prof.ReserveTargetUSD, 100_000))) && !bizBlocked
 		lightRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID, ChoiceID: "light"})
 		lightEnv := kernel.CommandEnvelope{Type: CmdAcceptOpportunity, Payload: lightRaw}
 		if canAffordLight && e.Preview("en", lightEnv).Valid {
@@ -475,9 +473,11 @@ func (e *Engine) estimateOpportunityOutcome(prof modern.CharacterProfile, pc mod
 		cand.Outcome.CareerLiftScore = 0.5
 		cand.Outcome.StressDelta = 2
 	case modern.OppCatBusiness:
-		risk := 1.8
+		risk := 2.4
+		bwCost := 18
 		if opp.Kind == "discount_property" {
 			risk = 0.8
+			bwCost = 4
 			cand.Outcome.NetWorthDeltaUSD = float64(priceUSD) * 0.25
 		} else {
 			cand.Outcome.MonthlyIncomeDelta = float64(prof.MedianWageUSD) * 0.55
@@ -485,7 +485,7 @@ func (e *Engine) estimateOpportunityOutcome(prof modern.CharacterProfile, pc mod
 		}
 		cand.Outcome.RiskExposure = risk
 		cand.Outcome.StressDelta = 5
-		cand.Outcome.BandwidthDelta = 12
+		cand.Outcome.BandwidthDelta = bwCost
 		cand.Outcome.AffinityTraits = []string{"ambitious", "risk_taker"}
 		cand.Outcome.ConflictTraits = []string{"cautious"}
 	default: // OppCatLife
@@ -526,12 +526,22 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 		}
 		switch fm {
 		case kernel.FocusRecover:
+			guardStress := prof.BurnoutGuardStress
+			if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+				guardStress -= 6.0
+			}
+			if prof.AgeYears >= 68 && prof.Stress < guardStress && !prof.ChronicBurnout && prof.BandwidthUsed <= prof.BandwidthCap+4 {
+				continue
+			}
 			relief := 8.0
 			hp := 3.0
-			if prof.Stress >= prof.BurnoutGuardStress || prof.ChronicBurnout || prof.Health < 48 || prof.BandwidthUsed > prof.BandwidthCap+6 {
+			if prof.Stress >= guardStress || prof.ChronicBurnout || (prof.Health < 42 && prof.AgeYears < 70) || prof.BandwidthUsed > prof.BandwidthCap+4 {
 				relief = 18.0
 				hp = 6.0
 				c.IsEssential = true
+			} else if prof.Stress < 35 && prof.Health >= 55 && !prof.ChronicBurnout && prof.BandwidthUsed <= prof.BandwidthCap {
+				relief = 3.0
+				hp = 0.8
 			}
 			careerCost := -0.4
 			if prof.Employed && prof.Performance < 55 {
@@ -559,11 +569,13 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 			eduDelta := 5.0
 			if prof.AgeYears < 18 || prof.EnrolledDegree != "" || prof.Education < 55 {
 				eduDelta = 9.5
+			} else if prof.Retired || prof.AgeYears >= 65 {
+				eduDelta = 7.5
 			}
 			c.Outcome = modern.OutcomeVector{EducationDelta: eduDelta, StressDelta: 2.0, AffinityTraits: []string{"curious", "scholar"}}
 		case kernel.FocusNetwork:
 			socDelta := 6.0
-			if (!prof.Employed && prof.AgeYears >= 18) || prof.ContactCount < 4 {
+			if (!prof.Employed && prof.AgeYears >= 18) || prof.ContactCount < 4 || prof.Retired || prof.AgeYears >= 65 {
 				socDelta = 11.0
 			}
 			c.Outcome = modern.OutcomeVector{SocialDelta: socDelta, CareerLiftScore: 0.5, AffinityTraits: []string{"gregarious", "charming"}}
@@ -646,10 +658,10 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.25, StressDelta: -6.0, HealthDelta: 3.5, SocialDelta: 4.0}
 			}
 		case modern.LifestyleLuxury:
-			if prof.NetWorthUSD < 120_000_000 || prof.RunwayMonths < 18.0 || prof.Preset == modern.AutopilotPresetCautious {
+			if prof.NetWorthUSD < 500_000_000 || prof.RunwayMonths < 18.0 || prof.Preset == modern.AutopilotPresetCautious {
 				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 2.5, RiskExposure: 3.5}
 			} else {
-				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.8, StressDelta: -9.0, HealthDelta: 5.0, SocialDelta: 9.0}
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.8, StressDelta: -9.0, HealthDelta: 1.5, SocialDelta: 9.0}
 			}
 		}
 		lifeCands = append(lifeCands, modern.ScoreCandidate(prof, c))
@@ -756,10 +768,18 @@ func (e *Engine) runProactiveCareerBusiness(
 	if actor == nil {
 		return false
 	}
-	ch := e.QueryCharacter("en")
+
+	needJobSearch := !prof.Employed && !prof.Retired && pc.EnrolledDegree == "" && !pc.JobSearchActive && !pc.NotSeekingJob
+	needJobApply := !prof.Retired && pc.ActiveInterview == nil && (ws.Clock.Tick-pc.Autopilot.LastJobApplyTick >= 3) &&
+		(!prof.Employed || prof.TenureMonths >= 6 || prof.EmployerDistress >= 2 || prof.ChronicBurnout || prof.AgeYears >= 65)
+
+	var ch CharacterView
+	if needJobSearch || needJobApply {
+		ch = e.QueryCharacter("en")
+	}
 
 	// 1. Activate Job Search when unemployed, not studying full-time, and not retired.
-	if !prof.Employed && !prof.Retired && pc.EnrolledDegree == "" && !pc.JobSearchActive && !pc.NotSeekingJob {
+	if needJobSearch {
 		bestTrack := ""
 		if len(ch.CandidateTracks) > 1 {
 			bestTrack = ch.CandidateTracks[1]
@@ -788,24 +808,32 @@ func (e *Engine) runProactiveCareerBusiness(
 	}
 
 	// 2. Apply to eligible job on board (respecting 3-tick cooldown + 18% raise gate for upgrades).
-	if !prof.Retired && pc.ActiveInterview == nil && (ws.Clock.Tick-pc.Autopilot.LastJobApplyTick >= 3) && len(ch.Careers) > 0 {
-		var jobCands []modern.ScoredCandidate
+	if needJobApply && len(ch.Careers) > 0 {
 		jobPayloads := make(map[string]kernel.CommandEnvelope)
 		jobRefs := make(map[string]kernel.TextRef)
-
-		jobCands = append(jobCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+		jobHoldHyst := 0.15
+		if prof.Employed {
+			jobHoldHyst = 0.65
+		}
+		jobHold := modern.ScoreCandidate(prof, modern.DecisionCandidate{
 			ID:         "hold",
-			Hysteresis: 0.40,
+			Hysteresis: jobHoldHyst,
 			Label:      kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
-		}))
+		})
+		var jobOpts []modern.ScoredCandidate
 
 		activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
 		curSalUSD := float64(prof.MonthlySalaryUSD)
+		bwSafePreset := prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced
 		for _, role := range ch.Careers {
 			if role.DegreeBlocked || role.MajorBlocked || role.LicenseBlocked || role.MobilityBlocked {
 				continue
 			}
 			if hasCar && activeCar.EmployerID != 0 && activeCar.CareerDefID == role.DefID {
+				continue
+			}
+			extraBW := max(0, role.BandwidthCost-38)
+			if bwSafePreset && prof.Employed && (prof.BandwidthUsed+extraBW > prof.BWCapEffective || prof.Stress >= prof.BurnoutGuardStress-8) {
 				continue
 			}
 			// Estimate salary lift cleanly from WageMult vs current rung if employed.
@@ -841,19 +869,19 @@ func (e *Engine) runProactiveCareerBusiness(
 			if !prof.Employed {
 				lift += 1.5
 			}
-			jobCands = append(jobCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			jobOpts = append(jobOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
 				ID:    candID,
 				Label: actRef,
 				Outcome: modern.OutcomeVector{
 					CareerLiftScore:    lift,
 					MonthlyIncomeDelta: math.Max(0, estNewUSD-curSalUSD),
-					BandwidthDelta:     max(0, role.BandwidthCost-38),
+					BandwidthDelta:     extraBW,
 					TrackFit:           0.85,
 				},
 			}))
 		}
-		if len(jobCands) > 1 {
-			if tryExec("autopilot:pro:career", jobCands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+		if len(jobOpts) > 0 {
+			if tryExec("autopilot:pro:career", topTwoWithHold(jobHold, jobOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
 				env, ok := jobPayloads[id]
 				return env, jobRefs[id], ok
 			}) {
@@ -873,13 +901,13 @@ func (e *Engine) runProactiveCareerBusiness(
 		return false
 	}
 
-	// 3. Anti-churn Voluntary Resign ONLY after 12+ ticks post-hire AND acute ChronicBurnout with >= 8m runway.
-	if prof.Employed && prof.ChronicBurnout && prof.RunwayMonths >= 8.0 && (ws.Clock.Tick-pc.Autopilot.LastHireTick >= 12) {
+	// 3. Anti-churn Voluntary Resign ONLY after 36+ ticks post-hire AND severe Stress >= 82 & ChronicBurnout with >= 10m runway.
+	if prof.Employed && prof.ChronicBurnout && prof.Stress >= 82.0 && prof.RunwayMonths >= 10.0 && (ws.Clock.Tick-pc.Autopilot.LastHireTick >= 36) {
 		raw, _ := MarshalPayload(struct{}{})
 		env := kernel.CommandEnvelope{Type: CmdResignJob, Payload: raw}
 		if e.Preview("en", env).Valid {
 			cands := []modern.ScoredCandidate{
-				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.30, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 1.20, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
 				modern.ScoreCandidate(prof, modern.DecisionCandidate{
 					ID:                "resign",
 					IsSpeculativeQuit: true,
@@ -945,12 +973,32 @@ func (e *Engine) runProactiveCareerBusiness(
 			}
 		}
 
-		// Consider starting a startup if entrepreneurial, excess liquidity healthy, and self-managed < 2.
-		if ws.Clock.Tick%6 == 0 && prof.SelfManagedBusinessCount < 2 &&
-			(prof.Preset == modern.AutopilotPresetAmbitious || prof.AxAmb > 0 || prof.AxRisk > 0) &&
-			prof.Stress < 55 && prof.BWHeadroom >= 18 {
+		// Consider launching a venture annually with preset-differentiated capital, BW, and trait gates.
+		allowBiz := false
+		minExcessNum, minExcessDen := int64(5), int64(2)
+		holdBizHyst := 2.20
+		ownedCount := len(bizRows)
+		switch prof.Preset {
+		case modern.AutopilotPresetCautious:
+			allowBiz = false
+		case modern.AutopilotPresetAmbitious:
+			allowBiz = prof.SelfManagedBusinessCount < 2 && ownedCount < 2 && prof.Stress < 55 && prof.BWHeadroom >= 18
+			minExcessNum, minExcessDen = 9, 5
+			holdBizHyst = 1.60
+		case modern.AutopilotPresetBalanced:
+			allowBiz = prof.AxAmb > 0 && prof.AxRisk >= 0 && ownedCount == 0 && prof.SelfManagedBusinessCount == 0 && prof.Stress < 45 && prof.BWHeadroom >= 24
+			minExcessNum, minExcessDen = 3, 1
+			holdBizHyst = 2.50
+		default: // AutopilotPresetPersonality
+			allowBiz = ((prof.AxAmb > 0 && prof.AxRisk >= 0) || (prof.AxRisk > 0 && prof.AxAmb >= 0)) &&
+				(ownedCount == 0 || (ownedCount < 2 && prof.AxAmb > 0 && prof.AxRisk > 0)) &&
+				prof.SelfManagedBusinessCount < 2 && prof.Stress < 50 && prof.BWHeadroom >= 22
+			minExcessNum, minExcessDen = 5, 2
+			holdBizHyst = 2.20
+		}
+		if ws.Clock.Tick%12 == 0 && allowBiz {
 			var medLocal kernel.Amount = 500_000
-			var ccy kernel.ResourceID = kernel.ReserveCurrency
+			ccy := kernel.ReserveCurrency
 			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
 				if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); hasCi && ci.MedianFormalWage > 0 {
 					medLocal = ci.MedianFormalWage
@@ -964,14 +1012,14 @@ func (e *Engine) runProactiveCareerBusiness(
 			}
 			seedLocal := medLocal * 2
 			seedUSD := modern.ConvertCurrencyFX(ws, seedLocal, ccy, kernel.ReserveCurrency)
-			if prof.ExcessLiquidityUSD >= (seedUSD*14)/10 {
+			if prof.ExcessLiquidityUSD >= (seedUSD*kernel.Amount(minExcessNum))/kernel.Amount(minExcessDen) {
 				sectors := e.Bundle.SectorList()
-				var bizCands []modern.ScoredCandidate
 				bizEnvs := make(map[string]kernel.CommandEnvelope)
 				bizRefs := make(map[string]kernel.TextRef)
-				bizCands = append(bizCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
-					ID: "hold", Hysteresis: 1.40, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
-				}))
+				holdBiz := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID: "hold", Hysteresis: holdBizHyst, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+				})
+				var bizOpts []modern.ScoredCandidate
 				for _, sec := range sectors {
 					raw, _ := MarshalPayload(StartBusinessPayload{
 						CityID:      pc.ResidenceCityID,
@@ -989,7 +1037,7 @@ func (e *Engine) runProactiveCareerBusiness(
 					})
 					bizEnvs[cid] = env
 					bizRefs[cid] = ref
-					bizCands = append(bizCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					bizOpts = append(bizOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
 						ID:               cid,
 						IsInflationHedge: true,
 						Label:            ref,
@@ -1004,10 +1052,12 @@ func (e *Engine) runProactiveCareerBusiness(
 						},
 					}))
 				}
-				tryExec("autopilot:pro:biz", bizCands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
-					env, ok := bizEnvs[id]
-					return env, bizRefs[id], ok
-				})
+				if len(bizOpts) > 0 {
+					tryExec("autopilot:pro:biz", topTwoWithHold(holdBiz, bizOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+						env, ok := bizEnvs[id]
+						return env, bizRefs[id], ok
+					})
+				}
 			}
 		}
 	}
@@ -1046,15 +1096,25 @@ func (e *Engine) runProactiveEducationAndGear(
 		}
 	}
 
-	// 2. Higher Education Enrollment (when not enrolled, not retired, age <= 42).
-	if pc.EnrolledDegree == "" && !prof.Retired && prof.AgeYears <= 42 && *executed < maxCmds && prof.BandwidthUsed <= prof.BWCapEffective-16 {
+	// 2. Higher Education Enrollment (semi-annual check, respecting BW headroom on Cautious/Balanced).
+	eduSafe := true
+	if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+		eduSafe = prof.BandwidthUsed+20 <= prof.BWCapEffective-6 && prof.Stress < prof.BurnoutGuardStress-10
+	}
+	if ws.Clock.Tick%6 == 0 && pc.EnrolledDegree == "" && !prof.Retired && prof.AgeYears <= 42 && *executed < maxCmds && prof.BandwidthUsed <= prof.BWCapEffective-16 && eduSafe {
 		cat := e.QueryEducationCatalog("en")
-		var eduCands []modern.ScoredCandidate
 		eduEnvs := make(map[string]kernel.CommandEnvelope)
 		eduRefs := make(map[string]kernel.TextRef)
-		eduCands = append(eduCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
-			ID: "hold", Hysteresis: 0.75, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
-		}))
+		eduHoldHyst := 1.00
+		if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+			eduHoldHyst = 1.25
+		} else if prof.AxCur > 0 {
+			eduHoldHyst = 0.75
+		}
+		holdEdu := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID: "hold", Hysteresis: eduHoldHyst, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+		})
+		var eduOpts []modern.ScoredCandidate
 
 		facID := "cs_ict"
 		if len(cat.Faculties) > 0 {
@@ -1089,7 +1149,7 @@ func (e *Engine) runProactiveEducationAndGear(
 					continue
 				}
 				costUSD := modern.ConvertCurrencyFX(ws, opt.TotalLocal, cc.Currency, kernel.ReserveCurrency)
-				payMode := modern.EduPayCash
+				var payMode string
 				useLoan := false
 
 				parSup := e.QueryParentTuitionSupport("en", deg.Tier, opt.TotalLocal)
@@ -1136,7 +1196,7 @@ func (e *Engine) runProactiveEducationAndGear(
 				eduEnvs[cid] = env
 				eduRefs[cid] = ref
 				eduGain := 16.0 + float64(degreeTierRank(deg.Tier))*3.5
-				eduCands = append(eduCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				eduOpts = append(eduOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
 					ID:    cid,
 					Label: ref,
 					Outcome: modern.OutcomeVector{
@@ -1152,8 +1212,8 @@ func (e *Engine) runProactiveEducationAndGear(
 				break // Pick best eligible domestic seat per tier to keep candidate set crisp
 			}
 		}
-		if len(eduCands) > 1 {
-			if tryExec("autopilot:pro:edu", eduCands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+		if len(eduOpts) > 0 {
+			if tryExec("autopilot:pro:edu", topTwoWithHold(holdEdu, eduOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
 				env, ok := eduEnvs[id]
 				return env, eduRefs[id], ok
 			}) {
@@ -1166,71 +1226,73 @@ func (e *Engine) runProactiveEducationAndGear(
 		return
 	}
 
-	// 3. Credentials & Essential Gear (BuyItem) — strictly above liquidity reserve & 12-tick sell cooldown.
-	itemsView := e.QueryItems("en")
-	var itemCands []modern.ScoredCandidate
-	itemEnvs := make(map[string]kernel.CommandEnvelope)
-	itemRefs := make(map[string]kernel.TextRef)
-	itemCands = append(itemCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
-		ID: "hold", Hysteresis: 0.65, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
-	}))
-
-	for _, it := range itemsView.Catalog {
-		if it.AlreadyOwned || it.EligibilityBlocked || it.CooldownMonths > 0 {
-			continue
-		}
-		if sellTick, sold := pc.Autopilot.LastItemSellTicks[it.DefID]; sold && (ws.Clock.Tick-sellTick) < 12 {
-			continue
-		}
-		priceUSD := modern.ConvertCurrencyFX(ws, it.PriceLocal, itemsView.CashCurrency, kernel.ReserveCurrency)
-		if prof.ExcessLiquidityUSD < (priceUSD*3)/2 || prof.LiquidCashUSD-priceUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
-			continue
-		}
-		if it.Category == "credential" && it.ExamOdds < 0.55 {
-			continue
-		}
-		if it.Category == "luxury" && prof.NetWorthUSD < 50_000_000 {
-			continue
-		}
-		raw, _ := MarshalPayload(BuyItemPayload{ItemDefID: it.DefID})
-		env := kernel.CommandEnvelope{Type: CmdBuyItem, Payload: raw}
-		if !e.Preview("en", env).Valid {
-			continue
-		}
-		cid := "item:" + it.DefID
-		ref := kernel.NewTextRef("modern.autopilot.action.buy_item", map[string]kernel.ParamValue{
-			"Item": kernel.StrParam(it.Name),
+	// 3. Credentials & Essential Gear (BuyItem) — quarterly above liquidity reserve & 12-tick sell cooldown.
+	if ws.Clock.Tick%3 == 0 {
+		itemsView := e.QueryItems("en")
+		itemEnvs := make(map[string]kernel.CommandEnvelope)
+		itemRefs := make(map[string]kernel.TextRef)
+		holdItem := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			ID: "hold", Hysteresis: 0.65, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
 		})
-		itemEnvs[cid] = env
-		itemRefs[cid] = ref
-		out := modern.OutcomeVector{CashCostUSD: priceUSD}
-		switch it.Category {
-		case "credential":
-			out.CareerLiftScore = 1.6
-			out.EducationDelta = 4.0
-			out.MonthlyIncomeDelta = float64(prof.MedianWageUSD) * 0.25
-		case "health":
-			out.HealthDelta = 8.0
-			out.StressDelta = -4.0
-		case "gear":
-			out.EducationDelta = 5.0
-			out.CareerLiftScore = 0.8
-		case "transport", "utility":
-			out.StressDelta = -4.0
-			out.HealthDelta = 3.0
-		default:
-			out.SocialDelta = 4.0
+		var itemOpts []modern.ScoredCandidate
+
+		for _, it := range itemsView.Catalog {
+			if it.AlreadyOwned || it.EligibilityBlocked || it.CooldownMonths > 0 {
+				continue
+			}
+			if sellTick, sold := pc.Autopilot.LastItemSellTicks[it.DefID]; sold && (ws.Clock.Tick-sellTick) < 12 {
+				continue
+			}
+			priceUSD := modern.ConvertCurrencyFX(ws, it.PriceLocal, itemsView.CashCurrency, kernel.ReserveCurrency)
+			if prof.ExcessLiquidityUSD < (priceUSD*3)/2 || prof.LiquidCashUSD-priceUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
+				continue
+			}
+			if it.Category == "credential" && it.ExamOdds < 0.55 {
+				continue
+			}
+			if it.Category == "luxury" && prof.NetWorthUSD < 50_000_000 {
+				continue
+			}
+			raw, _ := MarshalPayload(BuyItemPayload{ItemDefID: it.DefID})
+			env := kernel.CommandEnvelope{Type: CmdBuyItem, Payload: raw}
+			if !e.Preview("en", env).Valid {
+				continue
+			}
+			cid := "item:" + it.DefID
+			ref := kernel.NewTextRef("modern.autopilot.action.buy_item", map[string]kernel.ParamValue{
+				"Item": kernel.StrParam(it.Name),
+			})
+			itemEnvs[cid] = env
+			itemRefs[cid] = ref
+			out := modern.OutcomeVector{CashCostUSD: priceUSD}
+			switch it.Category {
+			case "credential":
+				out.CareerLiftScore = 1.6
+				out.EducationDelta = 4.0
+				out.MonthlyIncomeDelta = float64(prof.MedianWageUSD) * 0.25
+			case "health":
+				out.HealthDelta = 8.0
+				out.StressDelta = -4.0
+			case "gear":
+				out.EducationDelta = 5.0
+				out.CareerLiftScore = 0.8
+			case "transport", "utility":
+				out.StressDelta = -4.0
+				out.HealthDelta = 3.0
+			default:
+				out.SocialDelta = 4.0
+			}
+			itemOpts = append(itemOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID: cid, Label: ref, Outcome: out,
+			}))
 		}
-		itemCands = append(itemCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
-			ID: cid, Label: ref, Outcome: out,
-		}))
-	}
-	if len(itemCands) > 1 {
-		if tryExec("autopilot:pro:items", itemCands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
-			env, ok := itemEnvs[id]
-			return env, itemRefs[id], ok
-		}) {
-			return
+		if len(itemOpts) > 0 {
+			if tryExec("autopilot:pro:items", topTwoWithHold(holdItem, itemOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				env, ok := itemEnvs[id]
+				return env, itemRefs[id], ok
+			}) {
+				return
+			}
 		}
 	}
 
@@ -1405,9 +1467,9 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		}
 	}
 
-	// 4. Surplus Investing strictly above ReserveTargetUSD + $1,000 minimum order floor.
+	// 4. Surplus Investing strictly above ReserveTargetUSD + $1,000 minimum order floor (quarterly cadence).
 	const minInvestOrderUSD kernel.Amount = 100_000 // $1,000
-	if *executed < maxCmds && prof.ExcessLiquidityUSD >= minInvestOrderUSD {
+	if *executed < maxCmds && ws.Clock.Tick%3 == 0 && prof.ExcessLiquidityUSD >= minInvestOrderUSD {
 		investBudgetUSD := (prof.ExcessLiquidityUSD * 60) / 100
 		if investBudgetUSD < minInvestOrderUSD {
 			investBudgetUSD = minInvestOrderUSD
@@ -1437,12 +1499,12 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		}
 
 		mkts := e.QueryMarkets("en", 0, 36)
-		var finCands []modern.ScoredCandidate
 		finEnvs := make(map[string]kernel.CommandEnvelope)
 		finRefs := make(map[string]kernel.TextRef)
-		finCands = append(finCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+		holdFin := modern.ScoreCandidate(prof, modern.DecisionCandidate{
 			ID: "hold", Hysteresis: 0.25, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
-		}))
+		})
+		var finOpts []modern.ScoredCandidate
 
 		// Bond candidate in home country.
 		if pc.ResidenceCountryID != 0 {
@@ -1455,7 +1517,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 					finEnvs["bond"] = env
 					finRefs["bond"] = ref
 					rebalBoost := math.Max(0, targetBondShare-prof.BondShare) * 2.0
-					finCands = append(finCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
 						ID:                  "bond",
 						IsRateSensitiveSafe: true,
 						IsNominalCashDrag:   true,
@@ -1501,7 +1563,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 			finEnvs[cid] = env
 			finRefs[cid] = ref
 			rebalBoost := math.Max(0, (1.0-targetBondShare)-prof.EquityShare) * 2.0
-			finCands = append(finCands, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+			finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
 				ID:               cid,
 				IsInflationHedge: true,
 				Label:            ref,
@@ -1519,8 +1581,8 @@ func (e *Engine) runProactiveFinanceAndLegal(
 			}
 		}
 
-		if len(finCands) > 1 {
-			tryExec("autopilot:pro:invest", finCands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+		if len(finOpts) > 0 {
+			tryExec("autopilot:pro:invest", topTwoWithHold(holdFin, finOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
 				env, ok := finEnvs[id]
 				return env, finRefs[id], ok
 			})
@@ -1674,24 +1736,40 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
-	// 4. Biotech Longevity Protocol for affluent older characters.
-	if *executed < maxCmds && prof.AgeYears >= 45 && pc.BioAgeOffsetYears < 20.0 && prof.ExcessLiquidityUSD >= 15_000_000 {
+	// 4. Rare UHNW Ambitious Biotech Longevity Protocol ($10M+ NW & $2M+ excess liquidity, max +4y, evaluated via softmax).
+	if *executed < maxCmds && prof.Preset == modern.AutopilotPresetAmbitious && ws.Clock.Tick%24 == 0 && prof.AgeYears >= 55 && pc.BioAgeOffsetYears < 4.0 &&
+		prof.NetWorthUSD >= 1_000_000_000 && prof.ExcessLiquidityUSD >= 200_000_000 {
 		env := kernel.CommandEnvelope{Type: CmdBiotechTherapy}
 		if e.Preview("en", env).Valid {
 			ref := kernel.NewTextRef("modern.autopilot.action.biotech", nil)
-			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
-				ID:      "biotech",
-				Label:   ref,
-				Outcome: modern.OutcomeVector{HealthDelta: 8.0, CashCostUSD: 5_000_000},
-			})
-			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
-				*executed++
-				return false, ""
+			cands := []modern.ScoredCandidate{
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 1.60, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:      "biotech",
+					Label:   ref,
+					Outcome: modern.OutcomeVector{HealthDelta: 8.0, CashCostUSD: 5_000_000},
+				}),
 			}
+			tryExec("autopilot:pro:biotech", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+				return env, ref, id == "biotech"
+			})
 		}
 	}
 
 	return false, ""
+}
+
+func topTwoWithHold(hold modern.ScoredCandidate, options []modern.ScoredCandidate) []modern.ScoredCandidate {
+	if len(options) == 0 {
+		return nil
+	}
+	best := options[0]
+	for _, opt := range options[1:] {
+		if opt.Score > best.Score || (opt.Score == best.Score && opt.Candidate.ID < best.Candidate.ID) {
+			best = opt
+		}
+	}
+	return []modern.ScoredCandidate{hold, best}
 }
 
 func maxAmount(a, b kernel.Amount) kernel.Amount {

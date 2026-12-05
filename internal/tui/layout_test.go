@@ -2986,9 +2986,9 @@ func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight}) // Row 1 Cautious
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeySpace}) // Toggle Marriage checkbox
-	_, _ = m.Update(keyRune('1'))                    // Quick All
-	_, _ = m.Update(keyRune('4'))                    // Quick Off
-	_, _ = m.Update(keyRune('2'))                    // Quick Standard
+	_, _ = m.Update(keyRune('1'))                   // Quick All
+	_, _ = m.Update(keyRune('4'))                   // Quick Off
+	_, _ = m.Update(keyRune('2'))                   // Quick Standard
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
 		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {

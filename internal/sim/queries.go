@@ -17,40 +17,40 @@ import (
 
 // HUDView is the top-bar projection consumed by TUI/Web/Godot clients.
 type HUDView struct {
-	FullName              string
-	Nationality           string
-	LifeStage             string
-	LifeStageText         string
-	Date                  string
-	Tick                  kernel.Tick
-	AgeYears              int
-	CityName              string
-	CountryISO3           string
-	CountryName           string
-	Cadence               string
-	FocusKey              string
-	FocusText             string
-	Health                float64
-	Stress                float64
-	Education             float64
-	Reputation            float64
-	BandwidthUsed         int
-	BandwidthCap          int
-	ChronicBurnout        bool
-	Bankrupt              bool
-	Alive                 bool
-	CashLocal             kernel.Amount
-	CashSymbol            string
-	CashCurrency          kernel.ResourceID
-	NetWorthUSD           kernel.Amount
-	MonthlyDebtUSD        kernel.Amount
-	MonthlyIncomeLocal    kernel.Amount
-	MonthlyTaxLocal       kernel.Amount
-	MonthlyRentLocal      kernel.Amount
-	MonthlyLivingLocal    kernel.Amount
-	PendingInterrupts     int
-	ActiveTimelineName    string
-	Mode                  string
+	FullName                 string
+	Nationality              string
+	LifeStage                string
+	LifeStageText            string
+	Date                     string
+	Tick                     kernel.Tick
+	AgeYears                 int
+	CityName                 string
+	CountryISO3              string
+	CountryName              string
+	Cadence                  string
+	FocusKey                 string
+	FocusText                string
+	Health                   float64
+	Stress                   float64
+	Education                float64
+	Reputation               float64
+	BandwidthUsed            int
+	BandwidthCap             int
+	ChronicBurnout           bool
+	Bankrupt                 bool
+	Alive                    bool
+	CashLocal                kernel.Amount
+	CashSymbol               string
+	CashCurrency             kernel.ResourceID
+	NetWorthUSD              kernel.Amount
+	MonthlyDebtUSD           kernel.Amount
+	MonthlyIncomeLocal       kernel.Amount
+	MonthlyTaxLocal          kernel.Amount
+	MonthlyRentLocal         kernel.Amount
+	MonthlyLivingLocal       kernel.Amount
+	PendingInterrupts        int
+	ActiveTimelineName       string
+	Mode                     string
 	LegalStatus              string
 	ComplianceRisk           float64
 	OffshoreBalanceUSD       kernel.Amount

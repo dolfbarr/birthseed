@@ -130,23 +130,23 @@ type MinimizedModal struct {
 
 // Options configures TUI Model construction.
 type Options struct {
-	Lang               string
-	ASCII              bool
-	NerdFonts          bool
-	LogPath            string
-	RunLog             *sim.RunLogger
-	ForceColorUnicode  bool
-	Width              int
-	Height             int
-	StartOnFork        bool
-	Seed               uint64
-	ConfigPath         string
-	ConfigWarning      string
-	DisplayCurrency    string
-	MeasurementUnits   string
-	StorytellerPreset  string
-	DefaultBirthRegion string
-	ProMarketsMode     bool
+	Lang                   string
+	ASCII                  bool
+	NerdFonts              bool
+	LogPath                string
+	RunLog                 *sim.RunLogger
+	ForceColorUnicode      bool
+	Width                  int
+	Height                 int
+	StartOnFork            bool
+	Seed                   uint64
+	ConfigPath             string
+	ConfigWarning          string
+	DisplayCurrency        string
+	MeasurementUnits       string
+	StorytellerPreset      string
+	DefaultBirthRegion     string
+	ProMarketsMode         bool
 	AutoInvestMode         int
 	LogFileMode            string
 	AutopilotDefault       bool
@@ -221,11 +221,11 @@ type Model struct {
 	SeenOppIDs    map[string]bool
 
 	// Persistent presentation & user config state (non-serialized, zero WorldState mutation).
-	ConfigPath         string
-	ConfigWarning      string
-	DisplayCurrency    string
-	MeasurementUnits   string
-	StorytellerPreset  string
+	ConfigPath             string
+	ConfigWarning          string
+	DisplayCurrency        string
+	MeasurementUnits       string
+	StorytellerPreset      string
 	DefaultBirthRegion     string
 	LogFileMode            string
 	AutopilotDefault       bool

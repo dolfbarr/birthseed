@@ -658,11 +658,29 @@ func TestAutopilotEdgePathsPauseClearGraduationAndPruning(t *testing.T) {
 		pc.Autopilot.EvaluatedOppTicks[string(rune('a'+i%26))+string(rune('0'+i/26))] = kernel.Tick(i)
 		pc.Autopilot.LastSocialTicks[uint64(1000+i)] = kernel.Tick(i)
 	}
-	pc.Autopilot.Milestones = modern.MilestoneGuardrailsForMode(modern.MilestoneModeMinimal)
+	pc.Autopilot.Milestones = modern.MilestoneGuardrailsForMode(modern.MilestoneModeAll)
+	pc.LegalStatus = modern.LegalStatusUnderAudit
+	pc.EnrolledDegree = "bachelors"
+	pc.EnrolledMajor = "cs_ict"
+	pc.DegreeMonthsLeft = 1
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	eng.State.Opportunities = append(eng.State.Opportunities, kernel.Opportunity{
+		ID: "opp_prune_1", Kind: "discount_property",
+		Title: kernel.NewTextRef("modern.opp.discount_property.title", nil), ExpiresAt: eng.State.Clock.Tick + 6,
+	})
 	for i := 0; i < 6; i++ {
-		if _, err := eng.Advance(1); err != nil {
+		if res, err := eng.Advance(1); err != nil {
 			t.Fatalf("Advance pruning %d: %v", i, err)
+		} else if res.PausedByMilestone {
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleAutopilot, Payload: resRaw})
 		}
+	}
+	// Crisis post-tick milestone check on steep health drop.
+	aNow := eng.State.Entities.Get(eng.State.ActiveActorID)
+	aNow.BaseStats["core:stat:health"] = 25
+	if res, err := eng.Advance(1); err != nil {
+		t.Fatalf("Advance crisis: %v", err)
+	} else if !res.PausedByMilestone {
+		t.Fatalf("expected crisis milestone pause on health <= 30, got %+v", res)
 	}
 }

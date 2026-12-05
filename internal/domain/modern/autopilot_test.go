@@ -105,7 +105,7 @@ func TestScoreCandidateHardExclusionsSoftmaxAndDrivers(t *testing.T) {
 	})
 
 	riskyCand := modern.DecisionCandidate{
-		ID:            "risky_illegal",
+		ID:             "risky_illegal",
 		IsRiskyCapital: true,
 		Outcome: modern.OutcomeVector{
 			LegalHazard:     true,
@@ -144,7 +144,7 @@ func TestScoreCandidateHardExclusionsSoftmaxAndDrivers(t *testing.T) {
 		},
 	}
 	pushCand := modern.DecisionCandidate{
-		ID:            "push",
+		ID:             "push",
 		IsRiskyCapital: true,
 		Outcome: modern.OutcomeVector{
 			NetWorthDeltaUSD:   300_000,
@@ -187,9 +187,9 @@ func TestScoreCandidateHardExclusionsSoftmaxAndDrivers(t *testing.T) {
 		}
 	}
 
-	// Empty contributors fall back cleanly to balanced_baseline.
+	// Empty contributors fall back cleanly to distinct balanced_baseline & situational_fit.
 	f1, f2 := modern.TopTwoDrivers(nil)
-	if f1.Key != "modern.autopilot.driver.balanced_baseline" || f2.Key != f1.Key {
+	if f1.Key != "modern.autopilot.driver.balanced_baseline" || f2.Key != "modern.autopilot.driver.situational_fit" {
 		t.Fatalf("unexpected fallback drivers: %+v, %+v", f1, f2)
 	}
 }
