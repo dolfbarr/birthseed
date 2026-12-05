@@ -335,7 +335,7 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	lines := []string{
 		joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.settings.title")+dirtyMark), m.Theme.Muted.Render(closeBtn), innerW),
-		m.Theme.Rule.Render(strings.Repeat("─", innerW)),
+		m.Theme.RuleLine(innerW),
 	}
 	closeW := ansi.StringWidth(closeBtn)
 	hits = append(hits, hitSpec{
@@ -407,7 +407,7 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 		fxHint = m.Engine.DisplayCurrencySpotHint(m.Lang, cfg.DisplayCurrency)
 	}
 	lines = append(lines,
-		m.Theme.Rule.Render(strings.Repeat("─", innerW)),
+		m.Theme.RuleLine(innerW),
 		m.Theme.Badge.Render(FitWidth(pickLang(ru, "FX Rate: ", "Курс валюты: ")+fxHint, innerW)),
 	)
 

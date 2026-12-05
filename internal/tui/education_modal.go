@@ -648,12 +648,14 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	}
 
 	box := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	boxRenderedW := lipgloss.Width(box)
 	boxH := len(strings.Split(box, "\n"))
-	boxX := maxInt((width-boxW)/2, 0)
+	boxX := maxInt((width-boxRenderedW)/2, 0)
 	boxY := maxInt((height-boxH)/2, 0)
+	contentX := boxX + 3
 	minW := ansi.StringWidth(minPill)
-	minX2 := minInt(boxX+2+innerW, width-1)
-	minX1 := maxInt(minX2-minW, boxX+2)
+	minX2 := minInt(contentX+innerW-1, width-1)
+	minX1 := maxInt(minX2-minW+1, contentX)
 	m.addHit(minX1, boxY+2, minX2, boxY+2, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()
 		return nil
@@ -661,7 +663,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	for _, rh := range rowHits {
 		y := boxY + 2 + rh.lineIdx
 		if y >= 0 && y < height {
-			m.addHit(boxX+2, y, minInt(boxX+boxW-3, width-1), y, rh.action)
+			m.addHit(contentX, y, minInt(contentX+innerW-1, width-1), y, rh.action)
 		}
 	}
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)

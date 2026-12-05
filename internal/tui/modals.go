@@ -422,8 +422,9 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0) + 3
+	startX := maxInt((width-modalW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
@@ -547,8 +548,9 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0) + 3
+	startX := maxInt((width-modalW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
@@ -653,8 +655,9 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	modal := m.Theme.IntrBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0) + 3
+	startX := maxInt((width-modalW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {

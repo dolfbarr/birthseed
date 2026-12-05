@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
@@ -293,8 +294,9 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	// Register clickable hit-boxes for heirs and action buttons.
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0)
+	startX := maxInt((width-modalW)/2, 0)
 	startY := maxInt((height-modalH)/2, 0)
 	contentX := startX + 3
 	bodyStartY := startY + 4 // header + rule
@@ -321,21 +323,21 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	btnY := bodyStartY + bodyLinesCount + 1
 	cx := contentX
 	if hasEligible {
-		w := len([]rune(contBtn))
-		m.addHit(cx, btnY, cx+w, btnY, func(mod *Model) tea.Cmd {
+		w := ansi.StringWidth(contBtn)
+		m.addHit(cx, btnY, cx+maxInt(w-1, 0), btnY, func(mod *Model) tea.Cmd {
 			mod.continueWithSelectedHeir(mod.Engine.QueryLifeSummary(mod.Lang))
 			return nil
 		})
 		cx += w + 2
 	}
-	nw := len([]rune(newBtn))
-	m.addHit(cx, btnY, cx+nw, btnY, func(mod *Model) tea.Cmd {
+	nw := ansi.StringWidth(newBtn)
+	m.addHit(cx, btnY, cx+maxInt(nw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		mod.RestartNewLife()
 		return nil
 	})
 	cx += nw + 2
-	dw := len([]rune(dosBtn))
-	m.addHit(cx, btnY, cx+dw, btnY, func(mod *Model) tea.Cmd {
+	dw := ansi.StringWidth(dosBtn)
+	m.addHit(cx, btnY, cx+maxInt(dw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		mod.ShowLifeReview = true
 		mod.LifeReviewScroll = 0
 		return nil

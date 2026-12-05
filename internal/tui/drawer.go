@@ -37,8 +37,21 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 	switch m.ActiveTab {
 	case TabDesk:
 		desk := m.Engine.QueryDesk(m.Lang, 4)
-		if m.DeskCursor >= 0 && m.DeskCursor < len(desk.Opportunities) {
-			o := desk.Opportunities[m.DeskCursor]
+		minOppIDs := make(map[string]bool, len(m.MinimizedModals))
+		for _, mm := range m.MinimizedModals {
+			if mm.Kind == MinimizedOpportunity && mm.RefID != "" {
+				minOppIDs[mm.RefID] = true
+			}
+		}
+		var dockOpps []sim.OpportunityRow
+		for _, o := range desk.Opportunities {
+			if !minOppIDs[o.ID] {
+				dockOpps = append(dockOpps, o)
+			}
+		}
+		idx := m.DeskCursor - len(m.MinimizedModals)
+		if idx >= 0 && idx < len(dockOpps) {
+			o := dockOpps[idx]
 			return InspectTarget{Kind: InspectOpportunity, RefID: o.ID, Title: o.Title}
 		}
 		return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: m.tr("ui.drawer.modifiers")}

@@ -216,8 +216,9 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	// Register exact mouse hit-boxes for clicking anywhere along the 4 charts + Prev/Next/Close buttons!
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0)
+	startX := maxInt((width-modalW)/2, 0)
 	startY := maxInt((height-modalH)/2, 0)
 	// ModalBox has 1-row border + 1-row top padding = +2; left border 1 + left pad 2 = +3.
 	contentX := startX + 3
@@ -240,21 +241,21 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	prevW := ansi.StringWidth(prevBtn)
 	nextW := ansi.StringWidth(nextBtn)
 	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(contentX, ctrlY, contentX+prevW, ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX, ctrlY, contentX+maxInt(prevW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		if mod.GraphCursor > 0 {
 			mod.GraphCursor--
 			mod.GraphEventScroll = 0
 		}
 		return nil
 	})
-	m.addHit(contentX+prevW+2, ctrlY, contentX+prevW+2+nextW, ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX+prevW+2, ctrlY, contentX+prevW+2+maxInt(nextW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		if mod.GraphCursor+1 < len(pts) {
 			mod.GraphCursor++
 			mod.GraphEventScroll = 0
 		}
 		return nil
 	})
-	m.addHit(contentX+prevW+nextW+4, ctrlY, contentX+prevW+nextW+4+closeW, ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX+prevW+nextW+4, ctrlY, contentX+prevW+nextW+4+maxInt(closeW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		mod.ShowJournalGraph = false
 		return nil
 	})
