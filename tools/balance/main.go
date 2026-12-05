@@ -65,6 +65,10 @@ func run(args []string, out io.Writer) int {
 	fs := flag.NewFlagSet("balance", flag.ContinueOnError)
 	fs.SetOutput(out)
 	outPath := fs.String("out", "docs/design/BALANCE_CURVES_AND_CEILINGS.md", "output Markdown path for generated balance charts and tables")
+	mcFlag := fs.Bool("mc", false, "run parallel 7-archetype Monte Carlo calibration verification")
+	seedsFlag := fs.Int("seeds", 200, "seeds per archetype in -mc mode")
+	workersFlag := fs.Int("workers", 8, "parallel workers in -mc mode")
+	strictFlag := fs.Bool("strict", false, "exit 1 if any Monte Carlo strict calibration invariant fails")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -76,6 +80,23 @@ func run(args []string, out io.Writer) int {
 	}
 
 	md := BuildReport(bundle)
+	var strictViolations []string
+	if *mcFlag {
+		mcSum := RunMonteCarlo(MonteCarloConfig{Seeds: *seedsFlag, Workers: *workersFlag})
+		md += "\n" + FormatMonteCarloMarkdown(mcSum)
+		_, _ = fmt.Fprintf(out, "Monte Carlo (%d seeds x %d archetypes, elapsed %s): conservationErr=%d nanErr=%d\n",
+			mcSum.Config.Seeds, len(AllArchetypes), mcSum.Elapsed.Round(1_000_000), mcSum.ConservationErrors, mcSum.NaNOrPanicErrors)
+		for _, arch := range AllArchetypes {
+			r := mcSum.Archetypes[arch]
+			_, _ = fmt.Fprintf(out, "  %-24s life=%.1f/%.1f/%.1f peakNW=%s/%s/%s burnout=%.1f%% bankrupt=%.1f%% maxRung=%.1f\n",
+				arch, r.LifespanP10, r.LifespanP50, r.LifespanP90,
+				fmtUSD(r.PeakNWP10USD), fmtUSD(r.PeakNWP50USD), fmtUSD(r.PeakNWP90USD),
+				r.BurnoutPct, r.BankruptcyPct, r.MaxRungP50)
+		}
+		if *strictFlag {
+			strictViolations = EvaluateMonteCarloStrict(mcSum)
+		}
+	}
 
 	dir := filepath.Dir(*outPath)
 	if dir != "" && dir != "." {
@@ -89,6 +110,12 @@ func run(args []string, out io.Writer) int {
 		return 1
 	}
 	_, _ = fmt.Fprintf(out, "wrote balance report (%d bytes) to %s\n", len(md), *outPath)
+	if len(strictViolations) > 0 {
+		for _, v := range strictViolations {
+			_, _ = fmt.Fprintf(out, "STRICT FAIL: %s\n", v)
+		}
+		return 1
+	}
 	return 0
 }
 
@@ -504,14 +531,14 @@ func computeBusinessCurve(bundle *packs.LoadedBundle, cityID, sectorID string, h
 }
 
 func evalBusinessMonthly(medianWage kernel.Amount, fx, gdp, secBonus, corpTaxRate float64, hc int, prod float64) (revUSD, netDivUSD, exitUSD float64) {
-	payroll, _ := kernel.MulDiv(medianWage, int64(hc), 1)
-	gmPay, _ := kernel.MulDiv(medianWage, 16, 10)
-	payroll += gmPay
-
+	revPayroll, _ := kernel.MulDiv(medianWage, int64(hc), 1)
 	revMult := clampFloat((1.15+gdp*2.0+secBonus)*prod-float64(hc)*0.0005, 0.40, 3.20)
 	revBps := int64(math.Round(revMult * 10_000))
-	rev, _ := kernel.MulDiv(payroll, revBps, 10_000)
-	ebitda := rev - payroll
+	rev, _ := kernel.MulDiv(revPayroll, revBps, 10_000)
+
+	gmPay, _ := kernel.MulDiv(medianWage, 16, 10)
+	totalPayroll := revPayroll + gmPay
+	ebitda := rev - totalPayroll
 	if ebitda < 0 {
 		ebitda = 0
 	}
@@ -815,10 +842,10 @@ func firstAgeReachingWithAptitude(intellect int, congenital []string, threshold 
 
 func writeStressHealthSection(b *bytes.Buffer) {
 	b.WriteString("## 5. Stress Accumulation, Recovery & Health Wear Curves\n\n")
-	b.WriteString("Exact formulas from `internal/systems/household/system.go` (`BandwidthCap = 100`):\n")
-	b.WriteString("- **Overload (`BW > 100`)**: `Stress += 1.5 + 0.12 * min(BW - 100, 60)` (hard-capped at `+8.7 / month`). Chronic Burnout triggers after 3 overloaded months (`-25%` efficiency) and clears when `Stress < 40` and `BW <= 90`.\n")
-	b.WriteString("- **Recovery (`BW <= 100`)**: `Rest & Recharge` = `-(3.5 + 0.04 * Stress)` and `+1.2 Health / mo`; Balanced Modest = `-(1.2 + 0.03 * Stress)`; Comfortable extra `-0.5`, Luxury extra `-0.9`.\n")
-	b.WriteString("- **Health Wear**: `-0.4 / mo` at `Stress >= 70`, `-1.0 / mo` at `>= 85`, `-1.8 / mo` at `>= 95` (plus `-25%` efficiency debuff).\n\n")
+	b.WriteString("Calibrated v0.10.2 formulas from `internal/domain/modern/stress.go` and `internal/systems/household/stress_strain.go` (`BandwidthCap = 100`):\n")
+	b.WriteString("- **Convex Overload (`BW > Cap`)**: `Stress += min(14.5, 1.4 + 0.11*e + 0.0018*e^2) * (1 - 0.5*CrisisAdaptation)` (`e = min(BW-Cap, 75)`). Three-tier Stress Breaks trigger at `55 / 78 / 95` with persistent Coping Traits.\n")
+	b.WriteString("- **OU Recovery (`BW <= Cap`)**: `Rest & Recharge` relieves up to `<= 4.5 / mo` toward ambient floor (`>= 4.0`, `<= 28.0`) and heals `+0.5 Health / mo` iff `Stress < 70`; passive protective buffers attenuate up to `35%`.\n")
+	b.WriteString("- **Cardiovascular Health Wear**: `-0.6 / mo` at `Stress >= 70`, `-1.8 / mo` at `>= 85`, `-2.6 / mo` (`-3.6` with Chronic Burnout) at `>= 95` (plus `-25%` efficiency debuff).\n\n")
 
 	months := []int{0, 2, 4, 6, 8, 10, 12, 16, 20, 24}
 	mLabels := make([]string, 0, len(months))
@@ -872,16 +899,16 @@ func writeStressHealthSection(b *bytes.Buffer) {
 func simulateOverload(months, bw int) (stress, health float64) {
 	stress = 0
 	health = 100
-	overload := math.Min(float64(bw-100), 60.0)
+	delta := modern.BandwidthOverloadStress(bw, 100, modern.InnateAttributes{}, nil, 0)
 	for range months {
-		stress = clampFloat(stress+1.5+0.12*overload, 0, 100)
+		stress = clampFloat(stress+delta, 0, 100)
 		switch {
 		case stress >= 95:
-			health = clampFloat(health-1.8, 0, 100)
+			health = clampFloat(health-2.6, 0, 100)
 		case stress >= 85:
-			health = clampFloat(health-1.0, 0, 100)
+			health = clampFloat(health-1.8, 0, 100)
 		case stress >= 70:
-			health = clampFloat(health-0.4, 0, 100)
+			health = clampFloat(health-0.6, 0, 100)
 		}
 	}
 	return stress, health
@@ -892,11 +919,20 @@ func simulateRecovery(months int, startStress float64, mode string) float64 {
 	for range months {
 		switch mode {
 		case "rest":
-			stress -= 3.5 + 0.04*stress
+			floor := 10.0
+			if stress > floor {
+				stress = math.Max(floor, stress-math.Min(4.5, 1.8+0.025*(stress-floor)))
+			}
 		case "luxury":
-			stress -= 1.2 + 0.03*stress + 0.9
+			target := 8.5
+			if stress > target {
+				stress = math.Max(target, stress-(0.55+0.025*(stress-target)+0.25))
+			}
 		default:
-			stress -= 1.2 + 0.03*stress
+			target := 12.0
+			if stress > target {
+				stress = math.Max(target, stress-(0.55+0.025*(stress-target)))
+			}
 		}
 		stress = clampFloat(stress, 0, 100)
 	}

@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `3233b879a019f681`
-- **Scope**: 6 countries, 8 cities, 55 careers, 8 sectors, 8 faculties, 12 durable items, 18 storylets
+- **Pack SimHash**: `d987263c9d6ea2b9`
+- **Scope**: 6 countries, 8 cities, 82 careers, 8 sectors, 18 faculties, 20 durable items, 25 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -49,26 +49,43 @@ xychart-beta
 | Paralegal Specialist | `law` | Entry | `vocational` | 32 | 0.92x | 44 | `onsite` | $6,256 | $4,100 | $267 |
 | Store Manager | `consumer` | Mgmt · Middle | `-` | 32 | 1.15x | 46 | `onsite` | $7,820 | $5,125 | $334 |
 | Property Manager | `real_estate` | Middle | `-` | 35 | 1.18x | 40 | `onsite` | $8,024 | $5,259 | $343 |
+| Junior Educator | `education` | Entry | `bachelors` | 36 | 0.90x | 42 | `onsite` | $6,120 | $4,011 | $261 |
 | Junior Software Developer | `tech` | Middle | `bachelors` | 38 | 1.15x | 44 | `domestic` | $7,820 | $5,125 | $334 |
+| Flight Cadet / Second Officer | `transport` | Middle | `vocational` | 40 | 1.15x | 46 | `onsite` | $7,820 | $5,125 | $334 |
 | Junior Financial Analyst | `finance` | Middle | `bachelors` | 40 | 1.22x | 48 | `domestic` | $8,296 | $5,437 | $354 |
 | Brand & Media Strategist | `consumer` | IC · Middle | `bachelors` | 40 | 1.22x | 44 | `regional` | $8,296 | $5,437 | $354 |
+| Compliance & Legal Analyst | `law` | Middle | `bachelors` | 44 | 1.24x | 46 | `domestic` | $8,432 | $5,526 | $360 |
 | Research Assistant | `science` | Entry | `bachelors` | 44 | 0.95x | 44 | `onsite` | $6,460 | $4,234 | $276 |
+| Junior Defense Systems Analyst | `defense` | Middle | `bachelors` | 46 | 1.28x | 46 | `domestic` | $8,704 | $5,704 | $372 |
 | Power Plant Engineer | `energy` | Middle | `bachelors` | 46 | 1.50x | 46 | `onsite` | $10.2K | $6,685 | $435 |
+| Public Policy Analyst | `policy` | Middle | `bachelors` | 46 | 1.25x | 44 | `domestic` | $8,500 | $5,571 | $363 |
+| Project Architect | `real_estate` | Middle | `bachelors` | 46 | 1.28x | 46 | `domestic` | $8,704 | $5,704 | $372 |
+| Licensed School Teacher | `education` | Middle | `bachelors` | 46 | 1.18x | 44 | `onsite` | $8,024 | $5,259 | $343 |
 | Senior Clinical Nurse Specialist | `medicine` | IC · Middle | `bachelors` | 48 | 1.38x | 46 | `onsite` | $9,384 | $6,150 | $401 |
 | Software Engineer | `tech` | Senior | `bachelors` | 48 | 1.48x | 46 | `regional` | $10.1K | $6,596 | $430 |
+| Commercial First Officer | `transport` | Senior | `vocational` | 52 | 1.80x | 48 | `onsite` | $12.2K | $8,022 | $523 |
 | Financial Associate | `finance` | Senior | `bachelors` | 52 | 1.58x | 50 | `domestic` | $10.7K | $7,041 | $459 |
 | Junior Legal Associate | `law` | Middle | `professional` | 52 | 1.32x | 50 | `domestic` | $8,976 | $5,883 | $383 |
 | Research Associate | `science` | Middle | `masters` | 54 | 1.22x | 45 | `domestic` | $8,296 | $5,437 | $354 |
 | Principal Property Appraiser | `real_estate` | IC · Senior | `bachelors` | 54 | 1.75x | 44 | `domestic` | $11.9K | $7,799 | $508 |
+| Chartered Structural Engineer | `real_estate` | IC · Senior | `bachelors` | 54 | 1.72x | 48 | `domestic` | $11.7K | $7,665 | $499 |
+| Licensed Clinical Pharmacist | `medicine` | Senior | `bachelors` | 56 | 1.62x | 46 | `onsite` | $11.0K | $7,220 | $470 |
 | Real Estate Director | `real_estate` | Mgmt · Lead | `mba` | 56 | 1.95x | 48 | `domestic` | $13.3K | $8,690 | $566 |
+| Senior Educator & Curriculum Lead | `education` | IC · Senior | `bachelors` | 56 | 1.48x | 45 | `domestic` | $10.1K | $6,596 | $430 |
 | Tech Team Lead | `tech` | Mgmt · Lead | `bachelors` | 56 | 1.85x | 50 | `regional` | $12.6K | $8,245 | $537 |
 | Defense Systems Engineer | `defense` | Senior | `bachelors` | 58 | 1.70x | 50 | `domestic` | $11.6K | $7,576 | $494 |
+| Foreign Service Officer | `policy` | Senior | `bachelors` | 58 | 1.65x | 48 | `regional` | $11.2K | $7,353 | $479 |
+| Licensed Registered Architect | `real_estate` | Senior | `bachelors` | 58 | 1.74x | 48 | `domestic` | $11.8K | $7,754 | $505 |
 | Medical Resident | `medicine` | Middle | `professional` | 58 | 1.18x | 54 | `onsite` | $8,024 | $5,259 | $343 |
 | Principal Brand Architect | `consumer` | IC · Senior | `bachelors` | 58 | 1.95x | 48 | `global` | $13.3K | $8,690 | $566 |
 | VP of Regional Operations | `consumer` | Mgmt · Senior | `mba` | 58 | 1.98x | 52 | `domestic` | $13.5K | $8,824 | $575 |
 | Senior Software Engineer | `tech` | IC · Lead | `bachelors` | 58 | 1.82x | 48 | `regional` | $12.4K | $8,111 | $528 |
+| Licensed Clinical Psychologist | `medicine` | IC · Senior | `masters` | 60 | 1.68x | 44 | `domestic` | $11.4K | $7,487 | $488 |
 | Corporate Finance Manager | `finance` | Mgmt · Lead | `bachelors` | 60 | 1.92x | 52 | `domestic` | $13.1K | $8,557 | $557 |
 | Licensed Attorney / Associate | `law` | Senior | `professional` | 60 | 1.75x | 52 | `domestic` | $11.9K | $7,799 | $508 |
+| University Lecturer | `education` | IC · Senior | `masters` | 60 | 1.56x | 46 | `domestic` | $10.6K | $6,952 | $453 |
+| Veterinary Surgeon | `medicine` | Senior | `masters` | 60 | 1.65x | 48 | `onsite` | $11.2K | $7,353 | $479 |
+| Airline Captain | `transport` | IC · Lead | `vocational` | 62 | 2.55x | 50 | `onsite` | $17.3K | $11.4K | $740 |
 | Senior Quantitative Analyst | `finance` | IC · Lead | `masters` | 62 | 1.95x | 50 | `regional` | $13.3K | $8,690 | $566 |
 | Energy Operations Director | `energy` | Mgmt · Senior | `bachelors` | 64 | 2.25x | 52 | `domestic` | $15.3K | $10.0K | $653 |
 | Engineering Manager | `tech` | Mgmt · Executive | `bachelors` | 64 | 2.20x | 54 | `regional` | $15.0K | $9,804 | $639 |
@@ -76,23 +93,33 @@ xychart-beta
 | Principal Grid Architect | `energy` | IC · Senior | `bachelors` | 64 | 2.10x | 48 | `domestic` | $14.3K | $9,359 | $610 |
 | Attending Physician | `medicine` | Senior | `professional` | 66 | 1.95x | 50 | `onsite` | $13.3K | $8,690 | $566 |
 | Finance Director | `finance` | Mgmt · Executive | `mba` | 66 | 2.28x | 54 | `regional` | $15.5K | $10.2K | $662 |
+| School Principal | `education` | Mgmt · Lead | `masters` | 66 | 1.88x | 50 | `onsite` | $12.8K | $8,378 | $546 |
 | Staff Software Engineer | `tech` | IC · Executive | `bachelors` | 66 | 2.15x | 50 | `global` | $14.6K | $9,582 | $624 |
+| Dental Surgeon | `medicine` | IC · Lead | `professional` | 68 | 2.25x | 48 | `onsite` | $15.3K | $10.0K | $653 |
+| Fleet Operations Director | `transport` | Mgmt · Executive | `bachelors` | 68 | 2.70x | 52 | `domestic` | $18.4K | $12.0K | $784 |
 | Head of Legal Practice | `law` | Mgmt · Lead | `professional` | 68 | 2.30x | 54 | `domestic` | $15.6K | $10.2K | $668 |
+| Principal Building Architect | `real_estate` | IC · Lead | `bachelors` | 68 | 2.25x | 50 | `regional` | $15.3K | $10.0K | $653 |
+| Senior Diplomat | `policy` | IC · Lead | `masters` | 68 | 2.15x | 50 | `regional` | $14.6K | $9,582 | $624 |
 | Senior Trial Counsel | `law` | IC · Lead | `professional` | 68 | 2.22x | 52 | `domestic` | $15.1K | $9,893 | $645 |
-| Defense Program Director | `defense` | Mgmt · Executive | `masters` | 70 | 2.40x | 56 | `domestic` | $16.3K | $10.7K | $697 |
+| Chief Veterinary Officer | `medicine` | Mgmt · Lead | `masters` | 70 | 2.15x | 50 | `onsite` | $14.6K | $9,582 | $624 |
+| Defense Program Director | `defense` | Mgmt · Lead | `masters` | 70 | 2.40x | 56 | `domestic` | $16.3K | $10.7K | $697 |
 | Director of Engineering | `tech` | Mgmt · Executive | `bachelors` | 70 | 2.55x | 56 | `global` | $17.3K | $11.4K | $740 |
 | Head of Clinical Department | `medicine` | Mgmt · Lead | `professional` | 70 | 2.40x | 54 | `onsite` | $16.3K | $10.7K | $697 |
 | Principal Investigator | `science` | Mgmt · Lead | `phd` | 72 | 1.95x | 50 | `global` | $13.3K | $8,690 | $566 |
 | Principal Investment Strategist | `finance` | IC · Executive | `masters` | 72 | 2.45x | 52 | `global` | $16.7K | $10.9K | $711 |
 | Staff Research Scientist | `science` | IC · Lead | `phd` | 72 | 1.92x | 48 | `global` | $13.1K | $8,557 | $557 |
-| Chief Defense Architect | `defense` | IC · Executive | `masters` | 74 | 2.45x | 54 | `domestic` | $16.7K | $10.9K | $711 |
+| University Professor | `education` | IC · Lead | `phd` | 72 | 2.02x | 48 | `domestic` | $13.7K | $9,002 | $586 |
+| Urban Planning Director | `real_estate` | Mgmt · Executive | `masters` | 72 | 2.48x | 52 | `domestic` | $16.9K | $11.1K | $720 |
+| Chief Defense Architect | `defense` | IC · Lead | `masters` | 74 | 2.45x | 54 | `domestic` | $16.7K | $10.9K | $711 |
 | Principal Systems Architect | `tech` | IC · Executive | `bachelors` | 74 | 2.50x | 52 | `global` | $17.0K | $11.1K | $726 |
 | Senior Consultant Physician | `medicine` | IC · Lead | `professional` | 74 | 2.45x | 52 | `onsite` | $16.7K | $10.9K | $711 |
 | VP of Corporate Finance | `finance` | Mgmt · Executive | `mba` | 74 | 2.75x | 56 | `regional` | $18.7K | $12.3K | $798 |
+| Ambassador / Policy Director | `policy` | Mgmt · Executive | `masters` | 76 | 2.65x | 54 | `global` | $18.0K | $11.8K | $769 |
 | Managing Law Partner | `law` | Mgmt · Executive | `professional` | 76 | 2.95x | 58 | `regional` | $20.1K | $13.1K | $856 |
 | Principal Appellate Counsel | `law` | IC · Executive | `professional` | 76 | 2.60x | 52 | `regional` | $17.7K | $11.6K | $755 |
 | VP of Engineering | `tech` | Mgmt · Executive | `bachelors` | 76 | 2.85x | 58 | `global` | $19.4K | $12.7K | $827 |
 | Chief Medical Officer | `medicine` | Mgmt · Executive | `professional` | 78 | 2.90x | 56 | `domestic` | $19.7K | $12.9K | $842 |
+| University Dean | `education` | Mgmt · Executive | `phd` | 78 | 2.38x | 52 | `domestic` | $16.2K | $10.6K | $691 |
 | Principal Clinical Specialist | `medicine` | IC · Executive | `professional` | 80 | 2.80x | 52 | `onsite` | $19.0K | $12.5K | $813 |
 | Research Lab Director | `science` | Mgmt · Executive | `phd` | 80 | 2.55x | 54 | `global` | $17.3K | $11.4K | $740 |
 | Distinguished Research Fellow | `science` | IC · Executive | `phd` | 82 | 2.45x | 48 | `global` | $16.7K | $10.9K | $711 |
@@ -134,9 +161,9 @@ xychart-beta
     title "Mature Business Monthly Owner Dividend Ceiling (USD Thousands, Prod=2.5, GM Hired)"
     x-axis ["4 emp", "10 emp", "25 emp", "50 emp", "100 emp", "250 emp"]
     y-axis "Monthly Dividend ($K USD)" 0 --> 3500
-    bar [70, 144, 331, 642, 1265, 3132]
-    line [43, 89, 204, 397, 781, 1934]
-    line [3, 7, 15, 29, 57, 142]
+    bar [41, 115, 302, 613, 1236, 3103]
+    line [25, 71, 187, 379, 763, 1916]
+    line [2, 5, 14, 28, 56, 141]
 ```
 
 *Series*: **Bars** = NYC Tech; **Upper Line** = Berlin Tech; **Lower Line** = Lagos Energy (all at max `Productivity=2.5`, `Reinvest=0%` harvest mode, `HasGM=true`).
@@ -146,8 +173,8 @@ xychart-beta
     title "Mature Business Exit Valuation Ceiling (4x TTM EBITDA, $M USD)"
     x-axis ["4 emp", "10 emp", "25 emp", "50 emp", "100 emp", "250 emp"]
     y-axis "Exit Value ($M USD)" 0 --> 200
-    bar [4.0, 8.3, 19.1, 37.1, 73.0, 180.7]
-    line [2.6, 5.5, 12.5, 24.3, 47.8, 118.4]
+    bar [2.4, 6.7, 17.4, 35.4, 71.3, 179.0]
+    line [1.5, 4.4, 11.4, 23.2, 46.7, 117.3]
 ```
 
 *Series*: **Bars** = NYC Tech Exit (`$M USD`); **Line** = Berlin Tech Exit (`$M USD`).
@@ -156,24 +183,24 @@ xychart-beta
 
 | Benchmark | Seed Floor (`2x`) | GM Pay / mo | Headcount | Base Net / mo (`P=1.0`) | Base Exit (`4x`) | Peak Net / mo (`P=2.5`) | Peak Exit (`4x`) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| NYC Tech | $13.6K | $10.9K | 4 | $11.1K | $639.7K | $69.7K | $4.02M |
-| NYC Tech | $13.6K | $10.9K | 10 | $22.8K | $1.31M | $144.4K | $8.33M |
-| NYC Tech | $13.6K | $10.9K | 25 | $51.1K | $2.95M | $331.1K | $19.10M |
-| NYC Tech | $13.6K | $10.9K | 50 | $95.5K | $5.51M | $642.3K | $37.05M |
-| NYC Tech | $13.6K | $10.9K | 100 | $173.6K | $10.01M | $1.26M | $72.96M |
-| NYC Tech | $13.6K | $10.9K | 250 | $323.1K | $18.64M | $3.13M | $180.67M |
-| Berlin Tech | $8,913 | $7,130 | 4 | $6,887 | $421.7K | $43.0K | $2.64M |
-| Berlin Tech | $8,913 | $7,130 | 10 | $14.1K | $866.0K | $89.2K | $5.46M |
-| Berlin Tech | $8,913 | $7,130 | 25 | $31.7K | $1.94M | $204.5K | $12.52M |
-| Berlin Tech | $8,913 | $7,130 | 50 | $59.3K | $3.63M | $396.6K | $24.28M |
-| Berlin Tech | $8,913 | $7,130 | 100 | $107.9K | $6.61M | $781.0K | $47.81M |
-| Berlin Tech | $8,913 | $7,130 | 250 | $201.3K | $12.32M | $1.93M | $118.41M |
-| Lagos Energy | $581 | $465 | 4 | $573 | $31.1K | $3,169 | $171.7K |
-| Lagos Energy | $581 | $465 | 10 | $1,179 | $63.9K | $6,564 | $355.6K |
-| Lagos Energy | $581 | $465 | 25 | $2,651 | $143.6K | $15.1K | $815.5K |
-| Lagos Energy | $581 | $465 | 50 | $4,977 | $269.7K | $29.2K | $1.58M |
-| Lagos Energy | $581 | $465 | 100 | $9,147 | $495.5K | $57.5K | $3.11M |
-| Lagos Energy | $581 | $465 | 250 | $17.8K | $964.2K | $142.4K | $7.71M |
+| NYC Tech | $13.6K | $10.9K | 4 | $0 | $0 | $40.7K | $2.35M |
+| NYC Tech | $13.6K | $10.9K | 10 | $10.6K | $610.4K | $115.4K | $6.66M |
+| NYC Tech | $13.6K | $10.9K | 25 | $39.0K | $2.25M | $302.1K | $17.43M |
+| NYC Tech | $13.6K | $10.9K | 50 | $83.4K | $4.81M | $613.3K | $35.38M |
+| NYC Tech | $13.6K | $10.9K | 100 | $161.8K | $9.34M | $1.24M | $71.29M |
+| NYC Tech | $13.6K | $10.9K | 250 | $312.0K | $18.00M | $3.10M | $179.00M |
+| Berlin Tech | $8,913 | $7,130 | 4 | $0 | $0 | $25.2K | $1.54M |
+| Berlin Tech | $8,913 | $7,130 | 10 | $6,604 | $404.3K | $71.3K | $4.36M |
+| Berlin Tech | $8,913 | $7,130 | 25 | $24.2K | $1.48M | $186.6K | $11.42M |
+| Berlin Tech | $8,913 | $7,130 | 50 | $51.9K | $3.18M | $378.7K | $23.19M |
+| Berlin Tech | $8,913 | $7,130 | 100 | $100.6K | $6.16M | $763.1K | $46.72M |
+| Berlin Tech | $8,913 | $7,130 | 250 | $194.4K | $11.90M | $1.92M | $117.31M |
+| Lagos Energy | $581 | $465 | 4 | $0 | $0 | $1,852 | $100.3K |
+| Lagos Energy | $581 | $465 | 10 | $604 | $32.7K | $5,247 | $284.3K |
+| Lagos Energy | $581 | $465 | 25 | $2,080 | $112.7K | $13.7K | $744.2K |
+| Lagos Energy | $581 | $465 | 50 | $4,411 | $239.0K | $27.9K | $1.51M |
+| Lagos Energy | $581 | $465 | 100 | $8,591 | $465.4K | $56.2K | $3.04M |
+| Lagos Energy | $581 | $465 | 250 | $17.3K | $935.8K | $141.1K | $7.64M |
 
 ## 4. Education Progression (`0-100`) & Gear Modifier Ceiling
 
@@ -231,51 +258,59 @@ xychart-beta
 
 | Item | Category | Price (USD) | Monthly Upkeep | Stat Modifiers |
 | --- | --- | ---: | ---: | --- |
+| Driver's License | `credential` | $350 | $0 | +1 Rep |
 | Used Laptop | `gear` | $450 | $0 | +3 Edu |
+| State Teaching Certification | `credential` | $750 | $0 | +4 Rep |
 | Cloud & Security Cert | `credential` | $900 | $0 | +6 Edu |
+| Pharmacy / Dental / RN Board License | `credential` | $1,100 | $0 | +5 Rep |
 | Health Plan Plus | `health` | $1,200 | $350 | +8 Health |
 | Chartered / PE / Meister License | `credential` | $1,200 | $0 | +5 Rep |
+| Clinical Psychologist License | `credential` | $1,300 | $0 | +5 Rep |
+| Veterinary Board License (NAVLE) | `credential` | $1,300 | $0 | +5 Rep |
+| Registered Architect License (ARB / NCARB) | `credential` | $1,400 | $0 | +6 Rep |
 | Bar Admission / Legal License | `credential` | $1,500 | $0 | +6 Rep |
 | Medical Board License | `credential` | $1,800 | $0 | +6 Rep |
 | Solar Inverter Kit | `utility` | $1,800 | $30 | -6 Stress |
 | CFA / CPA Financial Charter | `credential` | $2,200 | $0 | +6 Edu, +6 Rep |
+| Tax & Legal Counsel Retainer | `legal` | $2,500 | $320 |  |
 | Pro Workstation | `gear` | $2,800 | $25 | +8 Edu, +4 Rep |
+| Commercial Pilot ATPL / Maritime License | `credential` | $3,800 | $0 | +6 Rep |
 | Executive Coaching | `credential` | $4,500 | $150 | +8 Rep, +3 Edu |
 | Luxury Watch | `luxury` | $12.0K | $50 | +8 Rep |
 | Commuter Car | `transport` | $16.0K | $280 | -4 Stress |
-| **All Items Stacked** | **Total (12)** | **$46.4K** | **$885** | **+26 Edu, +43 Rep, +8 Health, -10 Stress** |
+| **All Items Stacked** | **Total (20)** | **$58.9K** | **$1,205** | **+26 Edu, +75 Rep, +8 Health, -10 Stress** |
 
 ## 5. Stress Accumulation, Recovery & Health Wear Curves
 
-Exact formulas from `internal/systems/household/system.go` (`BandwidthCap = 100`):
-- **Overload (`BW > 100`)**: `Stress += 1.5 + 0.12 * min(BW - 100, 60)` (hard-capped at `+8.7 / month`). Chronic Burnout triggers after 3 overloaded months (`-25%` efficiency) and clears when `Stress < 40` and `BW <= 90`.
-- **Recovery (`BW <= 100`)**: `Rest & Recharge` = `-(3.5 + 0.04 * Stress)` and `+1.2 Health / mo`; Balanced Modest = `-(1.2 + 0.03 * Stress)`; Comfortable extra `-0.5`, Luxury extra `-0.9`.
-- **Health Wear**: `-0.4 / mo` at `Stress >= 70`, `-1.0 / mo` at `>= 85`, `-1.8 / mo` at `>= 95` (plus `-25%` efficiency debuff).
+Calibrated v0.10.2 formulas from `internal/domain/modern/stress.go` and `internal/systems/household/stress_strain.go` (`BandwidthCap = 100`):
+- **Convex Overload (`BW > Cap`)**: `Stress += min(14.5, 1.4 + 0.11*e + 0.0018*e^2) * (1 - 0.5*CrisisAdaptation)` (`e = min(BW-Cap, 75)`). Three-tier Stress Breaks trigger at `55 / 78 / 95` with persistent Coping Traits.
+- **OU Recovery (`BW <= Cap`)**: `Rest & Recharge` relieves up to `<= 4.5 / mo` toward ambient floor (`>= 4.0`, `<= 28.0`) and heals `+0.5 Health / mo` iff `Stress < 70`; passive protective buffers attenuate up to `35%`.
+- **Cardiovascular Health Wear**: `-0.6 / mo` at `Stress >= 70`, `-1.8 / mo` at `>= 85`, `-2.6 / mo` (`-3.6` with Chronic Burnout) at `>= 95` (plus `-25%` efficiency debuff).
 
 ```mermaid
 xychart-beta
     title "Overload Stress Escalation & Health Erosion (Starting Stress=0, Health=100)"
     x-axis ["M0", "M2", "M4", "M6", "M8", "M10", "M12", "M16", "M20", "M24"]
     y-axis "Stat Level (0-100)" 0 --> 100
-    line [0, 17, 35, 52, 70, 87, 100, 100, 100, 100]
-    line [0, 10, 20, 31, 41, 51, 61, 82, 100, 100]
-    line [0, 5, 11, 16, 22, 27, 32, 43, 54, 65]
-    line [100, 100, 100, 100, 100, 99, 95, 88, 81, 73]
+    line [0, 29, 58, 87, 100, 100, 100, 100, 100, 100]
+    line [0, 13, 25, 38, 51, 63, 76, 100, 100, 100]
+    line [0, 5, 11, 16, 21, 27, 32, 43, 54, 64]
+    line [100, 100, 100, 98, 92, 87, 82, 72, 61, 51]
 ```
 
-*Series*: **Line 1** = Stress at `BW=160` (`+8.7/mo` cap); **Line 2** = Stress at `BW=130` (`+5.1/mo`); **Line 3** = Stress at `BW=110` (`+2.7/mo`); **Line 4** = Health under continuous `BW=160` overload (still `73` after 2 full years — burnout unfolds over years, never instant death).
+*Series*: **Line 1** = Stress at `BW=160` (`+8.7/mo` cap); **Line 2** = Stress at `BW=130` (`+5.1/mo`); **Line 3** = Stress at `BW=110` (`+2.7/mo`); **Line 4** = Health under continuous `BW=160` overload (still `51` after 2 full years — burnout unfolds over years, never instant death).
 
 ```mermaid
 xychart-beta
     title "Stress Recovery Trajectories from Severe Burnout (Starting Stress=90, BW<=100)"
     x-axis ["M0", "M2", "M4", "M6", "M8", "M10", "M12", "M16", "M20", "M24"]
     y-axis "Stress (0-100)" 0 --> 100
-    line [90, 82, 75, 68, 62, 56, 50, 40, 31, 23]
-    line [90, 81, 72, 63, 55, 48, 41, 28, 17, 7]
-    line [90, 76, 63, 51, 41, 31, 21, 5, 0, 0]
+    line [90, 85, 80, 76, 72, 68, 64, 57, 50, 44]
+    line [90, 84, 79, 74, 69, 65, 60, 52, 45, 38]
+    line [90, 82, 75, 69, 62, 56, 50, 39, 30, 21]
 ```
 
-*Series (top to bottom)*: **Line 1** = Balanced Modest (`Stress < 40` in 16m); **Line 2** = Balanced Luxury (`Stress < 40` in 13m); **Line 3** = Rest & Recharge (`Stress < 40` in 9m, `0` in 18m).
+*Series (top to bottom)*: **Line 1** = Balanced Modest (`Stress < 40` in 28m); **Line 2** = Balanced Luxury (`Stress < 40` in 23m); **Line 3** = Rest & Recharge (`Stress < 40` in 16m, `0` in 120m).
 
 ## 6. Opportunity & Event Pacing Summary
 
@@ -322,9 +357,36 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 | Country | Primary (Low-Income) | Primary (Middle) | Primary (Affluent) | Secondary (Low-Income) | Secondary (Middle) | Secondary (Private Plan) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| United States | 86.3% | 99.5% | 99.5% | 80.8% | 99.0% | 99.0% |
-| Germany | 87.1% | 99.5% | 99.5% | 82.9% | 99.0% | 99.0% |
-| Japan | 87.4% | 99.5% | 99.5% | 84.4% | 99.0% | 99.0% |
-| Singapore | 87.4% | 99.5% | 99.5% | 84.9% | 99.0% | 99.0% |
-| Turkey | 81.9% | 99.5% | 99.5% | 70.4% | 90.0% | 94.4% |
-| Nigeria | 45.2% | 72.0% | 86.0% | 21.2% | 50.0% | 45.1% |
+| United States | 78.3% | 99.5% | 99.5% | 74.8% | 99.0% | 98.8% |
+| Germany | 79.0% | 99.5% | 99.5% | 76.8% | 99.0% | 99.0% |
+| Japan | 79.4% | 99.5% | 99.5% | 78.4% | 99.0% | 99.0% |
+| Singapore | 79.4% | 99.5% | 99.5% | 78.9% | 99.0% | 99.0% |
+| Turkey | 73.5% | 99.5% | 99.5% | 64.0% | 90.0% | 88.0% |
+| Nigeria | 34.1% | 72.0% | 84.0% | 15.0% | 50.0% | 36.0% |
+
+## 9. Monte Carlo 7-Archetype Calibration Summary
+
+- **Sample Size**: `200` seeds × `7` archetypes (`1400` total full lives) in `3m3.221s` (`workers=8`)
+- **SFC Conservation / NaN Errors**: `0` / `0`
+
+### Archetype Outcome Envelopes (`p10 / p50 / p90`)
+
+| Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `grinder` | 24.3 / 26.5 / 41.9 | $1,390 / $9,665 / $30.2K | $7,932 | 94.0% | 0.0% | 3.0 |
+| `balanced` | 43.3 / 81.9 / 91.5 | $5,099 / $40.9K / $201.0K | $13.9K | 49.0% | 0.0% | 3.0 |
+| `hedonist` | 84.4 / 94.8 / 102.5 | $564 / $6,501 / $75.6K | $1,182 | 0.0% | 0.0% | 2.0 |
+| `risk_founder` | 45.6 / 76.4 / 90.2 | $983 / $30.0K / $87.6K | $15.8K | 56.5% | 0.0% | 2.0 |
+| `frugal_investor` | 74.1 / 83.4 / 91.8 | $3,827 / $32.6K / $111.1K | $3,301 | 6.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 70.7 / 75.8 / 79.8 | $1,563 / $2,358 / $5,258 | $994 | 3.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 73.7 / 85.4 / 95.4 | $1,063 / $19.2K / $50.5K | $1,943 | 0.5% | 0.0% | 2.0 |
+
+### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
+
+| Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
+| --- | ---: | ---: |
+| Age 18 | 6.5 / 13.0 / 35.9 | $317 / $730 / $1,713 |
+| Age 30 | 38.5 / 51.4 / 61.8 | $673 / $7,784 / $20.2K |
+| Age 45 | 37.8 / 44.1 / 59.5 | $551 / $8,906 / $29.1K |
+| Age 65 | 35.1 / 41.8 / 58.8 | $411 / $13.7K / $45.0K |
+

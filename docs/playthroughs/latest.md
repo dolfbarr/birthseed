@@ -2,12 +2,12 @@
 
 | Scenario | Status | Ticks | Final Age | Start NW (USD) | Final NW (USD) | Peak Stress | Opps | Interrupts | Unresolved i18n |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1. Lagos Bootstrap Survival (10y) | PASS | 120 | 27 | $250 | $8278 | 87 | 2 | 49 | 0 |
-| 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $669363 | 82 | 0 | 12 | 0 |
-| 3. Istanbul High-Inflation & Redenomination (5y) | PASS | 60 | 22 | $40000 | $62609 | 10 | 0 | 4 | 0 |
-| 4. Fork & Divergence + Retroactive EN/RU Parity (6y) | PASS | 72 | 23 | $250000 | $42858 | 10 | 0 | 3 | 0 |
-| 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $693908 | 10 | 0 | 3 | 0 |
-| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $30032 | 51 | 16 | 12 | 0 |
+| 1. Lagos Bootstrap Survival (10y) | PASS | 120 | 27 | $250 | $7240 | 79 | 1 | 55 | 0 |
+| 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $846417 | 81 | 0 | 18 | 0 |
+| 3. Istanbul High-Inflation & Redenomination (5y) | PASS | 60 | 22 | $40000 | $62609 | 11 | 0 | 4 | 0 |
+| 4. Fork & Divergence + Retroactive EN/RU Parity (6y) | PASS | 72 | 23 | $250000 | $40008 | 14 | 0 | 3 | 0 |
+| 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $693881 | 9 | 0 | 3 | 0 |
+| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $29848 | 51 | 16 | 12 | 0 |
 
 ## Scenario Notes
 
@@ -21,11 +21,11 @@
 - TRY atomic 1,000:1 redenomination completed (epoch=1, final FX=17.57).
 
 ### 4. Fork & Divergence + Retroactive EN/RU Parity (6y)
-- LCA=main verified; Branch A NetWorth=$42858 vs Branch B NetWorth=$3679; retroactive EN/RU chronicle parity 100%.
+- LCA=main verified; Branch A NetWorth=$40008 vs Branch B NetWorth=$3679; retroactive EN/RU chronicle parity 100%.
 
 ### 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal)
 - Promoted Белград (SRB) via RU SimLOD search; 7/186 active SFC countries; 4 tech waves & politics/legal loop conserved.
 
 ### 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession
-- Born Tariq Farouk (Saudi) at Age 0 -> Age 25 (peak stress 50.6, 102 journal points, 16 multi-choice opps), then passed dynasty cleanly to Zaid Zayed.
+- Born Tariq Farouk (Saudi) at Age 0 -> Age 25 (peak stress 50.9, 102 journal points, 16 multi-choice opps), then passed dynasty cleanly to Zaid Zayed.
 
