@@ -297,7 +297,10 @@ type Model struct {
 	Timelines        []TimelineBranch
 	ActiveTimelineID string
 
-	hits []clickRegion
+	PaneScroll     map[string]int
+	paneMaxOffsets map[string]int
+	paneRects      []PaneRect
+	hits           []clickRegion
 }
 
 // NewModel builds a TUI Model bound to an existing sim.Engine.
@@ -377,6 +380,8 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		ActiveTab:              TabDesk,
 		ActiveTimelineID:       "main",
 		SeenOppIDs:             make(map[string]bool),
+		PaneScroll:             make(map[string]int),
+		paneMaxOffsets:         make(map[string]int),
 		StatusMsg:              opts.ConfigWarning,
 	}
 	if eng != nil {
@@ -493,8 +498,8 @@ func (m *Model) MinimizeActiveModal() {
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
 			RefID:            "education",
-			TitleEN:          fmt.Sprintf("University Enrollment (Step %d/3)", m.EduStep+1),
-			TitleRU:          fmt.Sprintf("Поступление в вуз (Шаг %d/3)", m.EduStep+1),
+			TitleEN:          fmt.Sprintf("University Enrollment (Step %d/4)", m.EduStep+1),
+			TitleRU:          fmt.Sprintf("Поступление в вуз (Шаг %d/4)", m.EduStep+1),
 			EduStep:          m.EduStep,
 			EduTierCursor:    m.EduTierCursor,
 			EduFacultyCursor: m.EduFacultyCursor,
@@ -952,6 +957,18 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 			m.ShowDrawer = false
 		case "l":
 			m.ToggleLang()
+		case "up", "k":
+			m.scrollPane("inspect_drawer", -1, m.maxOffsetForPane("inspect_drawer"))
+		case "down", "j":
+			m.scrollPane("inspect_drawer", 1, m.maxOffsetForPane("inspect_drawer"))
+		case "pgup":
+			m.scrollPane("inspect_drawer", -6, m.maxOffsetForPane("inspect_drawer"))
+		case "pgdown":
+			m.scrollPane("inspect_drawer", 6, m.maxOffsetForPane("inspect_drawer"))
+		case "home":
+			m.setPaneOffset("inspect_drawer", 0)
+		case "end":
+			m.setPaneOffset("inspect_drawer", m.maxOffsetForPane("inspect_drawer"))
 		}
 		return m, nil
 	}
@@ -983,6 +1000,18 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "i":
 		m.ShowDrawer = !m.ShowDrawer
+		return m, nil
+	case "pgup":
+		m.scrollActiveTabPane(-6)
+		return m, nil
+	case "pgdown":
+		m.scrollActiveTabPane(6)
+		return m, nil
+	case "home":
+		m.scrollActiveTabPane(-9999)
+		return m, nil
+	case "end":
+		m.scrollActiveTabPane(9999)
 		return m, nil
 	case "esc":
 		if m.ShowDrawer {
@@ -1199,6 +1228,41 @@ func (m *Model) executeOppChoice(active *sim.OpportunityRow) tea.Cmd {
 	return m.maybeResumeAutoPlay()
 }
 
+func (m *Model) scrollActiveTabPane(delta int) {
+	if m.ShowDrawer {
+		id := "inspect_drawer"
+		m.scrollPane(id, delta, m.maxOffsetForPane(id))
+		return
+	}
+	var id string
+	switch m.ActiveTab {
+	case TabDesk:
+		id = "desk_story"
+		next := m.scrollPane(id, delta, m.maxOffsetForPane(id))
+		m.JournalScroll = next
+		return
+	case TabCareer:
+		id = "career_profile"
+	case TabBusiness:
+		id = "biz_owned"
+	case TabMarkets:
+		if m.ProMarketsMode {
+			id = "markets_equities"
+		} else {
+			id = "easy_portfolio"
+		}
+	case TabItems:
+		id = "items_owned"
+	case TabSocial:
+		id = "social_contacts"
+	case TabWorld:
+		id = "world_cities"
+	}
+	if id != "" {
+		m.scrollPane(id, delta, m.maxOffsetForPane(id))
+	}
+}
+
 func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "tab":
@@ -1207,9 +1271,22 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 	case "esc", "q":
 		m.PendingCmd = nil
 		m.ActivePreview = nil
+		m.resetModalPaneScrolls()
 		return m, m.maybeResumeAutoPlay()
 	case "enter":
 		return m, m.confirmPendingPreview()
+	case "up", "k":
+		m.scrollPane("preview_body", -1, m.maxOffsetForPane("preview_body"))
+	case "down", "j":
+		m.scrollPane("preview_body", 1, m.maxOffsetForPane("preview_body"))
+	case "pgup":
+		m.scrollPane("preview_body", -6, m.maxOffsetForPane("preview_body"))
+	case "pgdown":
+		m.scrollPane("preview_body", 6, m.maxOffsetForPane("preview_body"))
+	case "home":
+		m.setPaneOffset("preview_body", 0)
+	case "end":
+		m.setPaneOffset("preview_body", m.maxOffsetForPane("preview_body"))
 	case "l":
 		m.ToggleLang()
 	case "v":
@@ -2209,6 +2286,7 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 // OpenPreviewImmediate opens the 3-part Action Preview modal immediately (used in headless tests & screenshots).
 func (m *Model) OpenPreviewImmediate(env kernel.CommandEnvelope) {
 	m.Playing = false
+	m.setPaneOffset("preview_body", 0)
 	cp := env
 	m.PendingCmd = &cp
 	prev := m.Engine.Preview(m.Lang, cp)
@@ -2220,6 +2298,7 @@ func (m *Model) queuePreview(env kernel.CommandEnvelope) tea.Cmd {
 		m.ResumeAfterModal = true
 	}
 	m.Playing = false
+	m.setPaneOffset("preview_body", 0)
 	cp := env
 	m.PendingCmd = &cp
 	prev := m.Engine.Preview(m.Lang, cp)
@@ -2564,7 +2643,6 @@ func (m *Model) RenderFrame() string {
 		return m.RenderGlobalSearchModal(w, h)
 	}
 	if m.ShowDiff {
-		m.clearHits()
 		return m.RenderTimelineDiffModal(w, h)
 	}
 	if m.ShowLifeReview {
@@ -2633,19 +2711,29 @@ func (m *Model) RenderFrame() string {
 
 	if drawerW > 0 {
 		drawer := m.RenderInspectDrawerDocked(drawerW, bodyH)
+		dInnerH := maxInt(bodyH-2, 6)
+		dPaneH := maxInt(dInnerH-4, 2)
+		m.registerPaneRect("inspect_drawer", mainW+3, 7, w-3, 6+dPaneH, m.maxOffsetForPane("inspect_drawer"))
 		body = lipgloss.JoinHorizontal(lipgloss.Top, body, " ", drawer)
 	}
 
 	footerKey := "ui.footer.hints"
-	if compact {
+	if compact || m.Width < 112 {
 		footerKey = "ui.footer.hints_compact"
 	}
 	footerHintsRaw := m.tr(footerKey)
 	footerLeft := m.Theme.Footer.Render(footerHintsRaw)
 	// Register clickable footer hit-boxes for [/] Actions and [F2] Settings.
+	hintSegEnd := func(idx int, fallbackW int) int {
+		if sep := strings.Index(footerHintsRaw[idx:], " ·"); sep > 0 {
+			return ansi.StringWidth(footerHintsRaw[:idx+sep]) - 1
+		}
+		fx1 := ansi.StringWidth(footerHintsRaw[:idx])
+		return minInt(fx1+fallbackW, w-1)
+	}
 	if actIdx := strings.Index(footerHintsRaw, "[/]"); actIdx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:actIdx])
-		m.addHit(fx1, h-1, minInt(fx1+12, w-1), h-1, func(mod *Model) tea.Cmd {
+		m.addHit(fx1, h-1, hintSegEnd(actIdx, 12), h-1, func(mod *Model) tea.Cmd {
 			mod.Playing = false
 			mod.OpenActionsHub()
 			return nil
@@ -2653,18 +2741,23 @@ func (m *Model) RenderFrame() string {
 	}
 	if f2Idx := strings.Index(footerHintsRaw, "[F2]"); f2Idx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:f2Idx])
-		m.addHit(fx1, h-1, minInt(fx1+14, w-1), h-1, func(mod *Model) tea.Cmd {
+		m.addHit(fx1, h-1, hintSegEnd(f2Idx, 14), h-1, func(mod *Model) tea.Cmd {
 			mod.Playing = false
 			mod.OpenSettingsModal()
 			return nil
 		})
 	}
-	verTag := m.Theme.Muted.Render("v" + sim.SimVersion)
+	verRaw := "v" + sim.SimVersion
+	verTag := m.Theme.Muted.Render(verRaw)
 	footerRight := verTag
 	if m.StatusMsg != "" {
-		footerRight = m.Theme.Badge.Render(m.StatusMsg) + "  " + verTag
+		maxStatusW := m.Width - ansi.StringWidth(footerHintsRaw) - ansi.StringWidth(verRaw) - 5
+		if maxStatusW >= 10 {
+			cappedStatus := TruncateTail(m.StatusMsg, maxStatusW, m.Theme.ASCII)
+			footerRight = m.Theme.Badge.Render(cappedStatus) + "  " + verTag
+		}
 	}
-	footer := joinLeftRight(footerLeft, footerRight, w)
+	footer := joinLeftRightOpt(footerLeft, footerRight, w, m.Theme.ASCII)
 
 	return ClampFrame(strings.Join([]string{hudStr, body, footer}, "\n"), w, h)
 }

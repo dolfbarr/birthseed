@@ -127,7 +127,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 
 	lines := []string{
 		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
-		m.Theme.Rule.Render(strings.Repeat("─", innerW)),
+		m.Theme.RuleLine(innerW),
 	}
 	minW := ansi.StringWidth(minBtn)
 	hits = append(hits, hitSpec{
@@ -230,7 +230,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			},
 		})
 
-		lines = append(lines, m.Theme.Rule.Render(strings.Repeat("─", innerW)))
+		lines = append(lines, m.Theme.RuleLine(innerW))
 
 		notice := m.MortNotice
 		if notice == "" && !selPrev.Valid {

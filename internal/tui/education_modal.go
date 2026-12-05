@@ -398,9 +398,16 @@ func (m *Model) eligibleFacultiesForTier(cat sim.EducationCatalogView, tier stri
 func (m *Model) RenderEducationModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
+	compactV := height <= 25
+	padY, padX := 1, 2
+	boxStyle := m.Theme.ModalBox
+	if compactV {
+		padY, padX = 0, 1
+		boxStyle = m.Theme.ModalBox.Padding(0, 1)
+	}
 	cat := m.Engine.QueryEducationCatalog(m.Lang)
 	boxW := minInt(width-4, 88)
-	innerW := maxInt(boxW-6, 40)
+	innerW := maxInt(boxW-padX*2, 40)
 
 	grantBadge := ""
 	if cat.HasScholarshipVoucher {
@@ -414,30 +421,29 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		fmt.Sprintf("University Enrollment (%s) — Step %d/4%s", cat.CountryISO3, m.EduStep+1, grantBadge),
 		fmt.Sprintf("Поступление в вуз (%s) — Шаг %d/4%s", cat.CountryISO3, m.EduStep+1, grantBadge))
 	minPill := m.tr("ui.dock.minimize")
-	headerLine := joinLeftRight(m.Theme.Brand.Render(stepTitle), m.Theme.Badge.Render(minPill), innerW)
+	headerLine := joinLeftRightOpt(m.Theme.Brand.Render(stepTitle), m.Theme.Badge.Render(minPill), innerW, m.Theme.ASCII)
 	hintLine := pickLang(ru,
 		"↑/↓: Choose · Enter: Next · [M]: Minor · [F]: Pay · Tab: Min · Esc: Back",
 		"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
-	if innerW >= 78 {
+	if innerW >= 92 {
 		hintLine = pickLang(ru,
 			"↑/↓/PgUp/PgDn: Choose · Enter: Next · [M]: Minor · [F]: Financing · Tab: Min · Esc: Back",
 			"↑/↓/PgUp/PgDn: Выбор · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
 	}
-	lines := []string{
+	hdrLines := []string{
 		headerLine,
 		m.Theme.Muted.Render(FitWidth(hintLine, innerW)),
-		"",
+		m.Theme.RuleLine(innerW),
 	}
 
-	type modalRowHit struct {
-		lineIdx int
-		action  func(*Model) tea.Cmd
-	}
-	var rowHits []modalRowHit
+	buildEduBody := func(w int) ([]string, []PaneHit) {
+		var body []string
+		var hits []PaneHit
 
-	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
-		lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru, "No programs available.", "Нет доступных программ."), innerW)))
-	} else {
+		if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
+			body = append(body, WrapStyledLines(pickLang(ru, "No programs available.", "Нет доступных программ."), w, m.Theme.Warning)...)
+			return body, hits
+		}
 		m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
 		selDeg := cat.Degrees[m.EduTierCursor]
 		eligFacs := m.eligibleFacultiesForTier(cat, selDeg.Tier)
@@ -452,10 +458,8 @@ func (m *Model) RenderEducationModal(width, height int) string {
 
 		switch m.EduStep {
 		case 0:
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "1. Select Degree Tier", "1. Выберите ступень образования"), innerW)))
-			for i, d := range cat.Degrees {
-				idx := i
-				lineIdx := len(lines)
+			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "1. Select Degree Tier", "1. Выберите ступень образования"), w, m.Theme.ASCII)))
+			formatDeg := func(i int, d sim.DegreeOptionRow) (string, bool) {
 				prefix := "  "
 				if i == m.EduTierCursor {
 					prefix = "> "
@@ -465,36 +469,114 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					if prereq == "" {
 						prereq = pickLang(ru, "Prerequisites not met", "Недоступно")
 					}
-					lockTag := fmt.Sprintf("[%s · %s]", pickLang(ru, "Locked", "Закрыто"), prereq)
-					row := FitWidth(joinLeftRight(prefix+d.FullName, lockTag, innerW), innerW)
-					lines = append(lines, m.Theme.Locked.Render(row))
-					continue
+					return fmt.Sprintf("%s%s [%s · %s]", prefix, d.FullName, pickLang(ru, "Locked", "Закрыто"), prereq), false
 				}
-				row := FitWidth(fmt.Sprintf("%s%s · %s · %s", prefix, d.FullName, d.DurationText, d.EstTuitionText), innerW)
-				rowHits = append(rowHits, modalRowHit{
-					lineIdx: lineIdx,
-					action: func(mod *Model) tea.Cmd {
-						mod.EduTierCursor = idx
-						mod.EduFacultyCursor = 0
-						mod.EduUniCursor = 0
-						mod.EduSpecCursor = 0
-						mod.EduPayMode = ""
-						mod.EduStep = 1
-						mod.StatusMsg = ""
-						return nil
-					},
-				})
-				if i == m.EduTierCursor {
-					lines = append(lines, m.Theme.Selected.Render(row))
+				return fmt.Sprintf("%s%s · %s · %s", prefix, d.FullName, d.DurationText, d.EstTuitionText), true
+			}
+			// Render degree prerequisite progression using lipgloss/tree cleanly mapping leaf tokens back to hits.
+			byTier := map[string]int{}
+			for i, d := range cat.Degrees {
+				byTier[d.Tier] = i
+			}
+			used := map[string]bool{}
+			claimTier := func(tier string) (string, bool) {
+				idx, ok := byTier[tier]
+				if !ok || used[tier] {
+					return "", false
+				}
+				used[tier] = true
+				return fmt.Sprintf("__WL_DEG_%d__", idx), true
+			}
+			t := NewStyledTree(pickLang(ru, "Secondary / High School", "Среднее образование"), m.Theme)
+			if tok, ok := claimTier(modern.DegreeVocational); ok {
+				t.Child(tok)
+			}
+			if tok, ok := claimTier(modern.DegreeBachelors); ok {
+				baTree := NewStyledTree(tok, m.Theme)
+				if mTok, hasM := claimTier(modern.DegreeMasters); hasM {
+					mTree := NewStyledTree(mTok, m.Theme)
+					if phdTok, hasPhD := claimTier(modern.DegreePhD); hasPhD {
+						mTree.Child(phdTok)
+					}
+					baTree.Child(mTree)
+				}
+				if mbaTok, hasMBA := claimTier(modern.DegreeMBA); hasMBA {
+					baTree.Child(mbaTok)
+				}
+				if phdTok, hasPhD := claimTier(modern.DegreePhD); hasPhD {
+					baTree.Child(phdTok)
+				}
+				t.Child(baTree)
+			}
+			if tok, ok := claimTier(modern.DegreeProfessional); ok {
+				profTree := NewStyledTree(tok, m.Theme)
+				if phdTok, hasPhD := claimTier(modern.DegreePhD); hasPhD {
+					profTree.Child(phdTok)
+				}
+				t.Child(profTree)
+			}
+			for i, d := range cat.Degrees {
+				if !used[d.Tier] {
+					t.Child(fmt.Sprintf("__WL_DEG_%d__", i))
+				}
+			}
+			treeStr := t.String()
+			for _, rawLn := range strings.Split(strings.TrimRight(treeStr, "\n"), "\n") {
+				tokenIdx := -1
+				if pos := strings.Index(rawLn, "__WL_DEG_"); pos >= 0 {
+					endPos := strings.Index(rawLn[pos+9:], "__")
+					if endPos > 0 {
+						var idxParsed int
+						if _, scanErr := fmt.Sscanf(rawLn[pos+9:pos+9+endPos], "%d", &idxParsed); scanErr == nil {
+							tokenIdx = idxParsed
+						}
+					}
+				}
+				if tokenIdx >= 0 && tokenIdx < len(cat.Degrees) {
+					d := cat.Degrees[tokenIdx]
+					tok := fmt.Sprintf("__WL_DEG_%d__", tokenIdx)
+					treePref := rawLn[:strings.Index(rawLn, tok)]
+					prefW := ansi.StringWidth(treePref)
+					lbl, elig := formatDeg(tokenIdx, d)
+					st := m.Theme.Value
+					if !elig {
+						st = m.Theme.Locked
+					} else if tokenIdx == m.EduTierCursor {
+						st = m.Theme.Selected
+					}
+					wrapped := WrapPlain(lbl, maxInt(w-prefW, 12))
+					idxCopy := tokenIdx
+					for li, wl := range wrapped {
+						lead := treePref
+						if li > 0 {
+							lead = strings.Repeat(" ", prefW)
+						}
+						if elig {
+							hits = append(hits, PaneHit{
+								LineIdx: len(body), X1: 0, X2: w - 1,
+								Target: func(mod *Model) tea.Cmd {
+									mod.EduTierCursor = idxCopy
+									mod.EduFacultyCursor = 0
+									mod.EduUniCursor = 0
+									mod.EduSpecCursor = 0
+									mod.EduPayMode = ""
+									mod.EduStep = 1
+									mod.StatusMsg = ""
+									return nil
+								},
+							})
+						}
+						body = append(body, ClampLine(m.Theme.ScrollRail.Render(lead)+st.Render(wl), w))
+					}
 				} else {
-					lines = append(lines, m.Theme.Value.Render(row))
+					body = append(body, ClampLine(rawLn, w))
 				}
 			}
 
 		case 1:
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(
+			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(
 				fmt.Sprintf("%s: %s (%d/%d)", pickLang(ru, "2. Select Academic Faculty", "2. Выберите факультет"),
-					selDeg.FullName, m.EduFacultyCursor+1, len(eligFacs)), innerW)))
+					selDeg.FullName, m.EduFacultyCursor+1, len(eligFacs)), w, m.Theme.ASCII)))
 
 			maxRows := clampInt(height-12, 6, 18)
 			if len(eligFacs) < maxRows {
@@ -515,15 +597,14 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			for i := startIdx; i < endIdx; i++ {
 				f := eligFacs[i]
 				idx := i
-				lineIdx := len(lines)
 				prefix := "  "
 				if i == m.EduFacultyCursor {
 					prefix = "> "
 				}
-				row := FitWidth(fmt.Sprintf("%s%2d. %s (ISCED %s · %.2fx)", prefix, i+1, f.Name, f.ISCEDFCode, f.TuitionMult), innerW)
-				rowHits = append(rowHits, modalRowHit{
-					lineIdx: lineIdx,
-					action: func(mod *Model) tea.Cmd {
+				row := FitWidth(fmt.Sprintf("%s%2d. %s (ISCED %s · %.2fx)", prefix, i+1, f.Name, f.ISCEDFCode, f.TuitionMult), w)
+				hits = append(hits, PaneHit{
+					LineIdx: len(body), X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd {
 						mod.EduFacultyCursor = idx
 						mod.EduUniCursor = 0
 						mod.EduSpecCursor = 0
@@ -534,9 +615,9 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					},
 				})
 				if i == m.EduFacultyCursor {
-					lines = append(lines, m.Theme.Selected.Render(row))
+					body = append(body, m.Theme.Selected.Render(row))
 				} else {
-					lines = append(lines, m.Theme.Value.Render(row))
+					body = append(body, m.Theme.Value.Render(row))
 				}
 			}
 			if len(eligFacs) > maxRows {
@@ -544,7 +625,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					"Showing %d–%d of %d faculties · ↑/↓, PgUp/PgDn or Wheel to scroll",
 					"Показано %d–%d из %d факультетов · ↑/↓, PgUp/PgDn или колесо"),
 					startIdx+1, endIdx, len(eligFacs))
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(scrollHint, innerW)))
+				body = append(body, WrapStyledLines(scrollHint, w, m.Theme.Muted)...)
 			}
 
 		case 2:
@@ -552,21 +633,20 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			stepHead := fmt.Sprintf("%s · %s (%s)",
 				pickLang(ru, "3. Select University Tier & Seat", "3. Уровень вуза и форма обучения"),
 				selDeg.ShortName, ceilName)
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(stepHead, innerW)))
+			body = append(body, WrapStyledLines(stepHead, w, m.Theme.SectionHeader)...)
 
 			verbosePayoff := height >= 28
 			for i, u := range unis {
 				idx := i
-				lineIdx := len(lines)
 				prefix := "  "
 				if i == m.EduUniCursor {
 					prefix = "> "
 				}
 				rightMeta := fmt.Sprintf("%s · %s ~%d%%", u.CostText, pickLang(ru, "Odds", "Шанс"), u.OddsPct)
-				row := FitWidth(joinLeftRight(prefix+u.Title, rightMeta, innerW), innerW)
-				rowHits = append(rowHits, modalRowHit{
-					lineIdx: lineIdx,
-					action: func(mod *Model) tea.Cmd {
+				row := FitWidth(joinLeftRightOpt(prefix+u.Title, rightMeta, w, m.Theme.ASCII), w)
+				hits = append(hits, PaneHit{
+					LineIdx: len(body), X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd {
 						mod.EduUniCursor = idx
 						mod.EduPayMode = ""
 						mod.EduStep = 3
@@ -575,19 +655,21 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					},
 				})
 				if i == m.EduUniCursor {
-					lines = append(lines, m.Theme.Selected.Render(row))
+					body = append(body, m.Theme.Selected.Render(row))
 				} else {
-					lines = append(lines, m.Theme.Value.Render(row))
+					body = append(body, m.Theme.Value.Render(row))
 				}
 				if verbosePayoff {
-					lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+u.PayoffLine, innerW)))
+					body = append(body, WrapStyledLines("    "+u.PayoffLine, w, m.Theme.Muted)...)
 				}
 			}
 			if !verbosePayoff && len(unis) > 0 {
-				lines = append(lines, "", m.Theme.Label.Render(FitWidth("  "+unis[m.EduUniCursor].PayoffLine, innerW)))
+				body = append(body, "")
+				body = append(body, WrapStyledLines("  "+unis[m.EduUniCursor].PayoffLine, w, m.Theme.Label)...)
 			}
 			if cat.CountryNote != "" {
-				lines = append(lines, "", m.Theme.Muted.Render(FitWidth(cat.CountryNote, innerW)))
+				body = append(body, "")
+				body = append(body, WrapStyledLines(cat.CountryNote, w, m.Theme.Muted)...)
 			}
 
 		default:
@@ -598,71 +680,90 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			stepHead := fmt.Sprintf("%s: %s · %s",
 				pickLang(ru, "4. Specialization & Financing", "4. Специализация и оплата"),
 				selDeg.ShortName, selFac.ShortName)
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(stepHead, innerW)))
+			body = append(body, WrapStyledLines(stepHead, w, m.Theme.SectionHeader)...)
 			for i, sp := range selFac.Specializations {
 				idx := i
-				lineIdx := len(lines)
 				prefix := "  "
 				if i == m.EduSpecCursor {
 					prefix = "> "
 				}
-				row := FitWidth(prefix+sp.Name, innerW)
-				rowHits = append(rowHits, modalRowHit{
-					lineIdx: lineIdx,
-					action: func(mod *Model) tea.Cmd {
-						mod.EduSpecCursor = idx
-						return nil
-					},
-				})
+				st := m.Theme.Value
 				if i == m.EduSpecCursor {
-					lines = append(lines, m.Theme.Selected.Render(row))
-				} else {
-					lines = append(lines, m.Theme.Value.Render(row))
+					st = m.Theme.Selected
+				}
+				for _, wl := range WrapPlain(prefix+sp.Name, w) {
+					hits = append(hits, PaneHit{
+						LineIdx: len(body), X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.EduSpecCursor = idx
+							return nil
+						},
+					})
+					body = append(body, st.Render(wl))
 				}
 			}
-			lines = append(lines, "")
+			body = append(body, "")
 			if selDeg.Tier == modern.DegreeBachelors {
 				minorTxt := pickLang(ru, "None (+0 load)", "Нет (+0 нагр.)")
 				if m.EduMinorCursor > 0 && m.EduMinorCursor <= len(cat.Faculties) {
 					minorTxt = cat.Faculties[m.EduMinorCursor-1].ShortName + pickLang(ru, " (+4 load, +15% tuition)", " (+4 нагр., +15% оплаты)")
 				}
-				lines = append(lines, m.Theme.Label.Render(FitWidth(
-					fmt.Sprintf("[M] %s: %s", pickLang(ru, "Optional Minor", "Доп. специализация (Minor)"), minorTxt), innerW)))
+				body = append(body, WrapStyledLines(
+					fmt.Sprintf("[M] %s: %s", pickLang(ru, "Optional Minor", "Доп. специализация (Minor)"), minorTxt), w, m.Theme.Label)...)
 			}
 			ps := m.Engine.QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
 			modes := m.eligibleEduPayModes(cat, selUni, ps)
 			_, activeMode := resolveActiveEduPayMode(modes, m.EduPayMode, m.EduUseLoan)
-			lines = append(lines, m.Theme.Badge.Render(FitWidth(
-				fmt.Sprintf("[F] %s: %s", pickLang(ru, "Financing", "Оплата"), activeMode.Label), innerW)))
+			body = append(body, WrapStyledLines(
+				fmt.Sprintf("[F] %s: %s", pickLang(ru, "Financing", "Оплата"), activeMode.Label), w, m.Theme.Badge)...)
 			if ps.StatusLine != "" {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(ps.StatusLine, innerW)))
+				body = append(body, WrapStyledLines(ps.StatusLine, w, m.Theme.Muted)...)
 			}
 			if selUni.BreakdownLine != "" {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(selUni.BreakdownLine, innerW)))
+				body = append(body, WrapStyledLines(selUni.BreakdownLine, w, m.Theme.Muted)...)
 			}
 		}
+
+		if m.StatusMsg != "" {
+			body = append(body, "")
+			body = append(body, WrapStyledLines(m.StatusMsg, w, m.Theme.Warning)...)
+		}
+		return body, hits
 	}
 
-	if m.StatusMsg != "" {
-		lines = append(lines, "", m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
+	maxBodyCap := maxInt(height-2-2*padY-len(hdrLines), 4)
+	bodyLines, paneHits := buildEduBody(innerW)
+	if len(bodyLines) > maxBodyCap && innerW >= 8 {
+		bodyLines, paneHits = buildEduBody(innerW - 1)
 	}
+	bodyH := clampInt(len(bodyLines), 1, maxBodyCap)
+	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "edu_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Hits:     paneHits,
+		Offset:   m.paneOffset("edu_body"),
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("edu_body", actOff)
 
-	box := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	lines := append(hdrLines, strings.Split(paneRendered, "\n")...)
+	box := boxStyle.Width(boxW).Render(strings.Join(lines, "\n"))
+	boxRenderedW := lipgloss.Width(box)
 	boxH := len(strings.Split(box, "\n"))
-	boxX := maxInt((width-boxW)/2, 0)
+	boxX := maxInt((width-boxRenderedW)/2, 0)
 	boxY := maxInt((height-boxH)/2, 0)
+	contentX := boxX + 1 + padX
+	contentY := boxY + 1 + padY
 	minW := ansi.StringWidth(minPill)
-	minX2 := minInt(boxX+2+innerW, width-1)
-	minX1 := maxInt(minX2-minW, boxX+2)
-	m.addHit(minX1, boxY+2, minX2, boxY+2, func(mod *Model) tea.Cmd {
+	minX2 := minInt(contentX+innerW-1, width-1)
+	minX1 := maxInt(minX2-minW+1, contentX)
+	m.addHit(minX1, contentY, minX2, contentY, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()
 		return nil
 	})
-	for _, rh := range rowHits {
-		y := boxY + 2 + rh.lineIdx
-		if y >= 0 && y < height {
-			m.addHit(boxX+2, y, minInt(boxX+boxW-3, width-1), y, rh.action)
-		}
-	}
+	m.registerPaneHits(contentX, contentY+len(hdrLines), relHits)
+	m.registerPaneRect("edu_body", contentX, contentY+len(hdrLines), contentX+innerW-1, contentY+len(hdrLines)+bodyH-1, maxOff)
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }

@@ -75,52 +75,52 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	hint := ClampLine(strings.Join(barParts, "  "), width)
 
 	panelH := maxInt(bodyHeight-1, 8)
-	type rowHit struct {
-		relY int
-		idx  int
-	}
-	var ownedHits []rowHit
-	buildOwned := func(innerW, innerH int) []string {
-		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Your Owned Gear & Homes", "Ваши вещи и жильё"), innerW)),
-		}
+	buildOwned := func(innerW, innerH int) ([]string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Your Owned Gear & Homes", "Ваши вещи и жильё"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
 		totalOwned := len(items.OwnedItems) + len(items.OwnedProperties)
 		m.ItemOwnedCursor = clampInt(m.ItemOwnedCursor, 0, maxInt(totalOwned-1, 0))
-		if len(items.OwnedItems) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No gear owned yet — pick an item on the right.", "Вещей пока нет — выберите товар справа."), innerW)))
-		}
-		// Reserve lines at bottom of left panel for Homes & Real Estate (always visible even with 0 properties!).
-		propReserve := 3
-		if len(items.OwnedProperties) > 0 {
-			propReserve = minInt(len(items.OwnedProperties)+3, maxInt(innerH/2, 4))
-		}
-		gearLimit := maxInt(innerH-propReserve, 2)
-		for i, it := range items.OwnedItems {
-			if len(lines) >= gearLimit {
-				break
-			}
-			prefix := "  "
-			if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {
-				prefix = "> "
-			}
-			extra := it.PriceText
-			if it.UpkeepText != "" {
-				extra += " · " + pickLang(ru, "Upkeep ", "Уход ") + it.UpkeepText
-			}
-			row := FitWidth(fmt.Sprintf("%s[%s] %s · %s", prefix, it.CategoryText, it.Name, extra), innerW)
-			ownedHits = append(ownedHits, rowHit{relY: len(lines), idx: i})
-			if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(row))
-			}
-			if it.BonusesText != "" && len(lines) < gearLimit {
-				lines = append(lines, m.Theme.Positive.Render(FitWidth("    "+it.BonusesText, innerW)))
-			}
-		}
 
-		// Homes & Real Estate section — ALWAYS rendered (even with 0 owned properties) with live on-demand mortgage CTA!
-		if len(lines)+2 <= innerH {
+		buildBody := func(w int) ([]string, []PaneHit) {
+			var b []string
+			var hits []PaneHit
+			if len(items.OwnedItems) == 0 {
+				b = append(b, WrapStyledLines(pickLang(ru, "No gear owned yet — pick an item on the right.", "Вещей пока нет — выберите товар справа."), w, m.Theme.Muted)...)
+			}
+			for i, it := range items.OwnedItems {
+				prefix := "  "
+				if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {
+					prefix = "> "
+				}
+				extra := it.PriceText
+				if it.UpkeepText != "" {
+					extra += " · " + pickLang(ru, "Upkeep ", "Уход ") + it.UpkeepText
+				}
+				st := m.Theme.Value
+				if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {
+					st = m.Theme.Selected
+				}
+				y1 := len(b)
+				idxCopy := i
+				for _, wl := range WrapPlain(fmt.Sprintf("%s[%s] %s · %s", prefix, it.CategoryText, it.Name, extra), w) {
+					b = append(b, st.Render(wl))
+				}
+				if it.BonusesText != "" {
+					b = append(b, WrapStyledLines("    "+it.BonusesText, w, m.Theme.Positive)...)
+				}
+				y2 := len(b) - 1
+				for ly := y1; ly <= y2; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.ItemsFocusCatalog = false
+							mod.ItemOwnedCursor = idxCopy
+							return nil
+						},
+					})
+				}
+			}
+
 			star := "★ "
 			if m.Theme.ASCII {
 				star = "* "
@@ -136,14 +136,11 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			if hasPrimaryHome {
 				homeHdr = fmt.Sprintf(pickLang(ru, "Homes & Real Estate (%sHome)", "Недвижимость (%sНаш дом)"), star)
 			}
-			if len(lines) > 1 {
-				lines = append(lines, "")
+			if len(b) > 0 {
+				b = append(b, "")
 			}
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(homeHdr, innerW)))
+			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(homeHdr, w, m.Theme.ASCII)))
 			for j, prop := range items.OwnedProperties {
-				if len(lines) >= innerH-1 {
-					break
-				}
 				idx := len(items.OwnedItems) + j
 				prefix := "  "
 				if !m.ItemsFocusCatalog && idx == m.ItemOwnedCursor {
@@ -161,35 +158,79 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				if prop.FloorAreaText != "" {
 					areaPart = " · " + prop.FloorAreaText
 				}
-				row := FitWidth(fmt.Sprintf("%s%s · %s%s · %s", prefix, nameWithCity, prop.ValueText, areaPart, mode), innerW)
-				ownedHits = append(ownedHits, rowHit{relY: len(lines), idx: idx})
+				st := m.Theme.Value
 				if !m.ItemsFocusCatalog && idx == m.ItemOwnedCursor {
-					lines = append(lines, m.Theme.Selected.Render(row))
+					st = m.Theme.Selected
 				} else if prop.IsPrimary {
-					lines = append(lines, m.Theme.Positive.Render(row))
-				} else {
-					lines = append(lines, m.Theme.Value.Render(row))
+					st = m.Theme.Positive
+				}
+				y1 := len(b)
+				for _, wl := range WrapPlain(fmt.Sprintf("%s%s · %s%s · %s", prefix, nameWithCity, prop.ValueText, areaPart, mode), w) {
+					b = append(b, st.Render(wl))
+				}
+				y2 := len(b) - 1
+				idxCopy := idx
+				for ly := y1; ly <= y2; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.ItemsFocusCatalog = false
+							mod.ItemOwnedCursor = idxCopy
+							return nil
+						},
+					})
 				}
 			}
-			if items.HomeQuote != nil && len(items.HomeQuote.Presets) > 0 && len(lines) < innerH {
+			if items.HomeQuote != nil && len(items.HomeQuote.Presets) > 0 {
 				q := items.HomeQuote
 				p0 := q.Presets[0]
 				badge := p0.Preview.BadgeText
-				ctaLeft := fmt.Sprintf("+ %s · %s (%s · %s · 20%% %s)",
+				ctaFull := fmt.Sprintf("+ %s · %s (%s · %s · 20%% %s)",
 					pickLang(ru, "Buy Home", "Купить жильё"),
 					q.CityName, q.PurchasePriceText, q.FloorAreaText, p0.DownPaymentText)
-				ctaRow := FitWidth(joinLeftRight(ctaLeft, badge, innerW), innerW)
-				ownedHits = append(ownedHits, rowHit{relY: len(lines), idx: -1})
+				if badge != "" {
+					ctaFull += " " + badge
+				}
+				ctaStyle := m.Theme.Badge
 				if anyMortgageReady {
-					lines = append(lines, m.Theme.Positive.Render(ctaRow))
-				} else {
-					lines = append(lines, m.Theme.Badge.Render(ctaRow))
+					ctaStyle = m.Theme.Positive
+				}
+				y1 := len(b)
+				for _, wl := range WrapPlain(ctaFull, w) {
+					b = append(b, ctaStyle.Render(wl))
+				}
+				y2 := len(b) - 1
+				for ly := y1; ly <= y2; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenMortgageModal(); return nil },
+					})
 				}
 			}
+			return b, hits
 		}
-		return lines
+
+		body, hits := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body, hits = buildBody(innerW - 1)
+		}
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "items_owned",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Hits:     hits,
+			Offset:   m.paneOffset("items_owned"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("items_owned", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
 	}
 
+	type rowHit struct {
+		relY int
+		idx  int
+	}
 	var catHits []rowHit
 	buildCatalog := func(innerW, innerH int) []string {
 		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(items.Catalog)-1, 0))
@@ -198,12 +239,40 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			catPos = fmt.Sprintf(" %d/%d", m.ItemCatalogCursor+1, len(items.Catalog))
 		}
 		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(fmt.Sprintf("%s%s (%s: %s)",
+			m.Theme.PanelTitle.Render(TruncateTail(fmt.Sprintf("%s%s (%s: %s)",
 				pickLang(ru, "Shop Catalog", "Магазин"), catPos,
 				pickLang(ru, "Cash", "Деньги"),
-				m.formatMoney(items.CashLocal, items.CashCurrency)), innerW)),
+				m.formatMoney(items.CashLocal, items.CashCurrency)), innerW, m.Theme.ASCII)),
 		}
-		maxVisibleItems := maxInt((innerH-1)/2, 1)
+		detailLines := []string{}
+		if innerH >= 10 && m.ItemCatalogCursor < len(items.Catalog) {
+			sel := items.Catalog[m.ItemCatalogCursor]
+			var meta []string
+			info := fmt.Sprintf("%s · %s", sel.CategoryText, sel.PriceText)
+			if sel.UpkeepText != "" {
+				info += " · " + pickLang(ru, "Upkeep ", "Уход ") + sel.UpkeepText
+			}
+			meta = append(meta, info)
+			if sel.EligibilityBlocked && sel.EligibilityReason != "" {
+				meta = append(meta, sel.EligibilityReason)
+			} else if sel.BonusesText != "" {
+				meta = append(meta, sel.BonusesText)
+			}
+			railSt := m.Theme.RailPositive
+			titleSt := m.Theme.PanelTitle
+			if sel.EligibilityBlocked || items.CashLocal < sel.PriceLocal {
+				railSt = m.Theme.RailWarning
+				titleSt = m.Theme.Warning
+			}
+			card := RenderRailCard(sel.Name, meta, innerW, railSt, titleSt, m.Theme.ASCII)
+			if len(card) > 3 {
+				card = card[:3]
+			}
+			detailLines = append([]string{m.Theme.RuleLine(innerW)}, card...)
+		}
+		listBudget := maxInt(innerH-len(detailLines), 3)
+
+		maxVisibleItems := maxInt((listBudget-1)/2, 1)
 		startIdx := 0
 		if len(items.Catalog) > maxVisibleItems {
 			startIdx = m.ItemCatalogCursor - maxVisibleItems/2
@@ -216,7 +285,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		}
 		for i := startIdx; i < len(items.Catalog); i++ {
 			c := items.Catalog[i]
-			if len(lines) >= innerH {
+			if len(lines) >= listBudget {
 				break
 			}
 			prefix := "  "
@@ -241,7 +310,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 			left := fmt.Sprintf("%s[%s] %s", prefix, c.CategoryText, c.Name)
 			right := c.PriceText + statusMark
-			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
+			row := FitWidth(joinLeftRightOpt(left, right, innerW, m.Theme.ASCII), innerW)
 			catHits = append(catHits, rowHit{relY: len(lines), idx: i})
 			if (m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0) && i == m.ItemCatalogCursor {
 				if canBuy {
@@ -254,7 +323,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			} else {
 				lines = append(lines, m.Theme.Locked.Render(row))
 			}
-			if len(lines) < innerH {
+			if len(lines) < listBudget {
 				sub := c.BonusesText
 				if c.EligibilityBlocked && c.EligibilityReason != "" {
 					sub = c.EligibilityReason
@@ -269,6 +338,12 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 			}
 		}
+		if len(detailLines) > 0 {
+			for len(lines) < listBudget {
+				lines = append(lines, "")
+			}
+			lines = append(lines, detailLines...)
+		}
 		return lines
 	}
 
@@ -276,21 +351,12 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		topH := maxInt(panelH*45/100, 5)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		oLines := buildOwned(innerW, maxInt(topH-2, 3))
-		cLines := buildCatalog(innerW, maxInt(botH-2, 3))
-		for _, oh := range ownedHits {
-			idx := oh.idx
-			y := topY + 2 + oh.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
-				if idx < 0 {
-					mod.OpenMortgageModal()
-					return nil
-				}
-				mod.ItemsFocusCatalog = false
-				mod.ItemOwnedCursor = idx
-				return nil
-			})
-		}
+		oH := maxInt(topH-2, 3)
+		cH := maxInt(botH-2, 3)
+		oLines, oRelHits, oMaxOff := buildOwned(innerW, oH)
+		cLines := buildCatalog(innerW, cH)
+		m.registerPaneHits(2, topY+3, oRelHits)
+		m.registerPaneRect("items_owned", 2, topY+3, width-3, topY+1+oH, oMaxOff)
 		for _, ch := range catHits {
 			idx := ch.idx
 			y := topY + 1 + topH + 1 + ch.relY
@@ -301,29 +367,18 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				return cmd
 			})
 		}
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(oLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(cLines, "\n"))
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(oH).Render(strings.Join(oLines, "\n"))
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(cH).Render(strings.Join(cLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 46 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	oLines := buildOwned(leftW-4, innerH)
+	oLines, oRelHits, oMaxOff := buildOwned(leftW-4, innerH)
 	cLines := buildCatalog(rightW-4, innerH)
-	for _, oh := range ownedHits {
-		idx := oh.idx
-		y := topY + 2 + oh.relY
-		m.addHit(2, y, leftW-3, y, func(mod *Model) tea.Cmd {
-			if idx < 0 {
-				mod.OpenMortgageModal()
-				return nil
-			}
-			mod.ItemsFocusCatalog = false
-			mod.ItemOwnedCursor = idx
-			return nil
-		})
-	}
+	m.registerPaneHits(2, topY+3, oRelHits)
+	m.registerPaneRect("items_owned", 2, topY+3, leftW-3, topY+1+innerH, oMaxOff)
 	for _, ch := range catHits {
 		idx := ch.idx
 		y := topY + 2 + ch.relY
@@ -397,116 +452,164 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 		},
 	}
 
-	type fundHit struct {
-		y1, y2 int
-		idx    int
-	}
-	var fHits []fundHit
-	buildFunds := func(innerW, innerH int) []string {
+	buildFunds := func(innerW, innerH int) ([]string, []clickRegion, int) {
 		title := pickLang(ru, "Markets — Easy Investing (Click / Enter to Invest)", "Фондовый рынок — Простой режим (Клик / Enter)")
-		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(title, innerW)),
-			m.Theme.Muted.Render(FitWidth(pickLang(ru, "Simple guided options. Switch to Pro Manual [M] for all 36 indices.", "Простые фонды. Нажмите [M] для ручной торговли по 36 индексам."), innerW)),
-			"",
-		}
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(title, innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
 		m.EasyMarketCursor = clampInt(m.EasyMarketCursor, 0, len(funds)-1)
-		for i, f := range funds {
-			if len(lines)+2 > innerH {
-				break
-			}
-			prefix := "  "
-			if i == m.EasyMarketCursor {
-				prefix = "> "
-			}
-			y1 := len(lines)
-			row := FitWidth(prefix+f.name, innerW)
-			sub := FitWidth("    "+f.desc, innerW)
-			if i == m.EasyMarketCursor {
-				lines = append(lines, m.Theme.Selected.Render(row), m.Theme.Value.Render(sub))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(row), m.Theme.Muted.Render(sub))
-			}
-			y2 := y1 + 1
-			if len(lines) < innerH && !compact {
-				lines = append(lines, m.Theme.Positive.Render(FitWidth("    "+f.risk, innerW)))
-				y2 = y1 + 2
-			}
-			fHits = append(fHits, fundHit{y1: y1, y2: y2, idx: i})
-			if len(lines) < innerH && !compact {
-				lines = append(lines, "")
-			}
-		}
-		return lines
-	}
 
-	buildPortfolio := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Your Investment Portfolio", "Ваш инвестиционный портфель"), innerW))}
-		hasHoldings := false
-		for _, eq := range mkts.Equities {
-			if eq.OwnedMillis <= 0 || len(lines) >= innerH-4 {
-				continue
+		buildBody := func(w int) ([]string, []PaneHit, []int) {
+			var b []string
+			if innerH > 10 {
+				b = append(b, WrapStyledLines(pickLang(ru, "Simple guided options. Switch to Pro Manual [M] for all 36 indices.", "Простые фонды. Нажмите [M] для ручной торговли по 36 индексам."), w, m.Theme.Muted)...)
+				b = append(b, "")
 			}
-			hasHoldings = true
-			qty := float64(eq.OwnedMillis) / 1000.0
-			val := kernel.Amount(float64(eq.Price) * qty)
-			lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("• %s (%.1f) · %s", eq.Name, qty, m.formatMoney(val, eq.Currency)), innerW)))
-		}
-		for _, bd := range mkts.Bonds {
-			if bd.OwnedPrincipal <= 0 || len(lines) >= innerH-3 {
-				continue
-			}
-			hasHoldings = true
-			lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("• %s %.1f%% · %s", bd.CountryName, bd.PolicyRate*100, m.formatMoney(bd.OwnedPrincipal, bd.Currency)), innerW)))
-		}
-		if !hasHoldings {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No investments yet. Pick a fund on the left or turn on Auto-Invest [A].", "Инвестиций пока нет. Выберите фонд слева или включите Автоинвест [A]."), innerW)))
-		}
-		if len(lines)+3 <= innerH {
-			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Active Debts", "Активные долги"), innerW)))
-			if len(mkts.Debts) == 0 {
-				lines = append(lines, m.Theme.Positive.Render(FitWidth(pickLang(ru, "Debt-free.", "Долгов нет."), innerW)))
-			} else {
-				for _, d := range mkts.Debts {
-					if len(lines) >= innerH {
-						break
-					}
-					lines = append(lines, m.Theme.Warning.Render(FitWidth(fmt.Sprintf("• %s: %s/mo", d.Kind, m.formatMoney(d.MonthlyAmt, d.Currency)), innerW)))
+			var hits []PaneHit
+			fundStartLines := make([]int, len(funds))
+			for i, f := range funds {
+				prefix := "  "
+				selected := i == m.EasyMarketCursor
+				if selected {
+					prefix = "> "
+				}
+				y1 := len(b)
+				fundStartLines[i] = y1
+				rowStyle := m.Theme.Value
+				subStyle := m.Theme.Muted
+				if selected {
+					rowStyle = m.Theme.Selected
+					subStyle = m.Theme.Value
+				}
+				b = append(b, WrapStyledLines(prefix+f.name, w, rowStyle)...)
+				b = append(b, WrapStyledLines("    "+f.desc, w, subStyle)...)
+				if !compact {
+					b = append(b, WrapStyledLines("    "+f.risk, w, m.Theme.Positive)...)
+				}
+				y2 := len(b) - 1
+				idxCopy := i
+				for ly := y1; ly <= y2; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.EasyMarketCursor = idxCopy
+							return mod.triggerEasyInvest(idxCopy, mkts)
+						},
+					})
+				}
+				if !compact && i+1 < len(funds) {
+					b = append(b, "")
 				}
 			}
+			return b, hits, fundStartLines
 		}
-		return lines
+
+		body, hits, fundStartLines := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body, hits, fundStartLines = buildBody(innerW - 1)
+		}
+		reqOff := m.paneOffset("easy_funds")
+		if len(fundStartLines) > 0 {
+			tl := fundStartLines[m.EasyMarketCursor]
+			if tl < reqOff {
+				reqOff = tl
+			} else if tl+1 >= reqOff+bodyH {
+				reqOff = maxInt(tl+2-bodyH, 0)
+			}
+		}
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "easy_funds",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Hits:     hits,
+			Offset:   reqOff,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("easy_funds", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
+	}
+
+	buildPortfolio := func(innerW, innerH int) ([]string, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Your Investment Portfolio", "Ваш инвестиционный портфель"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		buildBody := func(w int) []string {
+			var b []string
+			hasHoldings := false
+			bul := "• "
+			if m.Theme.ASCII {
+				bul = "* "
+			}
+			for _, eq := range mkts.Equities {
+				if eq.OwnedMillis <= 0 {
+					continue
+				}
+				hasHoldings = true
+				qty := float64(eq.OwnedMillis) / 1000.0
+				val := kernel.Amount(float64(eq.Price) * qty)
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s (%.1f) · %s", eq.Name, qty, m.formatMoney(val, eq.Currency)), w, m.Theme.Badge, m.Theme.Value)...)
+			}
+			for _, bd := range mkts.Bonds {
+				if bd.OwnedPrincipal <= 0 {
+					continue
+				}
+				hasHoldings = true
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s %.1f%% · %s", bd.CountryName, bd.PolicyRate*100, m.formatMoney(bd.OwnedPrincipal, bd.Currency)), w, m.Theme.Badge, m.Theme.Value)...)
+			}
+			if !hasHoldings {
+				b = append(b, WrapStyledLines(pickLang(ru, "No investments yet. Pick a fund on the left or turn on Auto-Invest [A].", "Инвестиций пока нет. Выберите фонд слева или включите Автоинвест [A]."), w, m.Theme.Muted)...)
+			}
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Active Debts", "Активные долги"), w, m.Theme.ASCII)))
+			if len(mkts.Debts) == 0 {
+				b = append(b, WrapStyledLines(pickLang(ru, "Debt-free.", "Долгов нет."), w, m.Theme.Positive)...)
+			} else {
+				perMo := pickLang(ru, "/mo", "/мес.")
+				for _, d := range mkts.Debts {
+					b = append(b, RenderWrappedKV(d.Kind, m.formatMoney(d.MonthlyAmt, d.Currency)+perMo, w, m.Theme.Label, m.Theme.Warning)...)
+				}
+			}
+			return b
+		}
+		body := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body = buildBody(innerW - 1)
+		}
+		rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "easy_portfolio",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Offset:   m.paneOffset("easy_portfolio"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("easy_portfolio", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), maxOff
 	}
 
 	if compact {
 		topH := maxInt(panelH*58/100, 6)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		fLines := buildFunds(innerW, maxInt(topH-2, 4))
-		pLines := buildPortfolio(innerW, maxInt(botH-2, 3))
-		for _, fh := range fHits {
-			idx := fh.idx
-			m.addHit(2, topY+2+fh.y1, width-3, topY+2+fh.y2, func(mod *Model) tea.Cmd {
-				mod.EasyMarketCursor = idx
-				return mod.triggerEasyInvest(idx, mkts)
-			})
-		}
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 4)).Render(strings.Join(fLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(pLines, "\n"))
+		fH := maxInt(topH-2, 4)
+		pH := maxInt(botH-2, 3)
+		fLines, fRelHits, fMaxOff := buildFunds(innerW, fH)
+		pLines, pMaxOff := buildPortfolio(innerW, pH)
+		m.registerPaneHits(2, topY+3, fRelHits)
+		m.registerPaneRect("easy_funds", 2, topY+3, width-3, topY+1+fH, fMaxOff)
+		pOriginY := topY + 1 + topH + 2
+		m.registerPaneRect("easy_portfolio", 2, pOriginY, width-3, topY+1+topH+pH, pMaxOff)
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(fH).Render(strings.Join(fLines, "\n"))
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(pH).Render(strings.Join(pLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 58 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	fLines := buildFunds(leftW-4, innerH)
-	pLines := buildPortfolio(rightW-4, innerH)
-	for _, fh := range fHits {
-		idx := fh.idx
-		m.addHit(2, topY+2+fh.y1, leftW-3, topY+2+fh.y2, func(mod *Model) tea.Cmd {
-			mod.EasyMarketCursor = idx
-			return mod.triggerEasyInvest(idx, mkts)
-		})
-	}
+	fLines, fRelHits, fMaxOff := buildFunds(leftW-4, innerH)
+	pLines, pMaxOff := buildPortfolio(rightW-4, innerH)
+	m.registerPaneHits(2, topY+3, fRelHits)
+	m.registerPaneRect("easy_funds", 2, topY+3, leftW-3, topY+1+innerH, fMaxOff)
+	m.registerPaneRect("easy_portfolio", leftW+3, topY+3, width-3, topY+1+innerH, pMaxOff)
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(fLines, "\n"))
 	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(pLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)

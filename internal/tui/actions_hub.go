@@ -483,7 +483,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	} else {
 		searchLine = m.Theme.Badge.Render(searchLabel) + m.Theme.CharName.Render(FitWidth(m.HubQuery+"_", innerW-ansi.StringWidth(searchLabel)))
 	}
-	ruleLine := m.Theme.Rule.Render(strings.Repeat("─", innerW))
+	ruleLine := m.Theme.RuleLine(innerW)
 
 	type hitSpec struct {
 		relX, relY, w int

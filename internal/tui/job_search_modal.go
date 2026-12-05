@@ -208,7 +208,7 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	var hits []hitSpec
 
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
+		joinLeftRightOpt(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW, m.Theme.ASCII),
 	}
 	minW := ansi.StringWidth(minBtn)
 	hits = append(hits, hitSpec{
@@ -246,7 +246,7 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 		default:
 			huntBtn = pickLang(ru, "[H: Search OFF]", "[H: Поиск ВЫКЛ]")
 		}
-		fieldBtn = fmt.Sprintf(pickLang(ru, "[T: Field: %s]", "[T: Сфера: %s]"), ansi.Truncate(trackLbl, 11, "…"))
+		fieldBtn = fmt.Sprintf(pickLang(ru, "[T: Field: %s]", "[T: Сфера: %s]"), TruncateTail(trackLbl, 11, m.Theme.ASCII))
 		branchBtn = fmt.Sprintf(pickLang(ru, "[K: Branch: %s]", "[K: Ветка: %s]"), branchLbl)
 	} else {
 		switch {
@@ -302,12 +302,15 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	filterBar := huntStyle.Render(huntBtn) + btnSep + fieldStyle.Render(fieldBtn) + btnSep + m.Theme.Muted.Render(branchBtn)
 	lines = append(lines,
 		FitWidth(filterBar, innerW),
-		m.Theme.Rule.Render(strings.Repeat("─", innerW)),
+		m.Theme.RuleLine(innerW),
 	)
 
-	maxRows := clampInt(height-10, 6, 14)
+	maxRows := clampInt(height-14, 4, 11)
 	if ch.JobSearchFilterHint != "" {
-		maxRows = maxInt(maxRows-1, 4)
+		maxRows = maxInt(maxRows-1, 3)
+	}
+	if len(ch.Careers) == 0 {
+		maxRows = clampInt(height-10, 4, 12)
 	}
 
 	if len(ch.Careers) == 0 {
@@ -369,25 +372,20 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 			if role.GradeBadge != "" {
 				gradeTag = role.GradeBadge + " "
 			}
-			degTag := ""
-			if role.RequiredDegreeText != "" {
-				degTag = fmt.Sprintf(" · %s: %s", pickLang(ru, "Deg", "Диплом"), role.RequiredDegreeText)
-			}
-			lockTag := ""
 			blocked := role.MobilityBlocked || role.DegreeBlocked || role.MajorBlocked || role.LicenseBlocked
+			badgeTag := ""
 			if role.MobilityBlocked {
-				lockTag = pickLang(ru, " [Unavailable]", " [Недоступно]")
+				badgeTag = pickLang(ru, " [Unavail]", " [Недост.]")
 			} else if role.GateReason != "" {
-				lockTag = " [" + role.GateReason + "]"
+				badgeTag = " [" + role.GateReason + "]"
+			} else if role.MatchBadge != "" {
+				badgeTag = " [" + role.MatchBadge + "]"
 			}
-			matchTag := ""
-			if !compact && !blocked && role.MatchBadge != "" {
-				matchTag = " [" + role.MatchBadge + "]"
-			}
-			line := fmt.Sprintf("%s%s%s%s%s · %s%s · %s · %s %.0f+ · %s",
-				prefix, gradeTag, role.Name, lockTag, matchTag, sal, degTag, role.RemoteText,
-				pickLang(ru, "Edu", "Обр."), role.MinEducation, role.WorkloadText)
-			line = FitWidth(line, innerW)
+			rightCol := fmt.Sprintf("%s · %s", sal, role.RemoteText)
+			rightW := ansi.StringWidth(rightCol)
+			leftW := maxInt(innerW-rightW-2, 18)
+			leftCol := TruncateTail(prefix+gradeTag+role.Name+badgeTag, leftW, m.Theme.ASCII)
+			line := FitWidth(joinLeftRightOpt(leftCol, rightCol, innerW, m.Theme.ASCII), innerW)
 			relY := len(lines)
 			if blocked {
 				if i == m.CareerCursor {
@@ -415,19 +413,50 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 			lines = append(lines, FitWidth("", innerW))
 			rendered++
 		}
+		if m.CareerCursor >= 0 && m.CareerCursor < len(ch.Careers) {
+			selRole := ch.Careers[m.CareerCursor]
+			lines = append(lines, m.Theme.RuleLine(innerW))
+			detailTitle := selRole.Name
+			if selRole.GradeBadge != "" {
+				detailTitle = selRole.GradeBadge + " " + detailTitle
+			}
+			sal := selRole.EstSalaryText
+			if sal == "" {
+				sal = fmt.Sprintf("%.1fx", selRole.WageMult)
+			}
+			degReq := pickLang(ru, "No degree req.", "Без диплома")
+			if selRole.RequiredDegreeText != "" {
+				degReq = selRole.RequiredDegreeText
+			}
+			meta1 := fmt.Sprintf("%s · %s · %s %.0f+ · %s",
+				sal, selRole.RemoteText, pickLang(ru, "Edu", "Обр."), selRole.MinEducation, selRole.WorkloadText)
+			meta2 := fmt.Sprintf("%s: %s", pickLang(ru, "Req", "Треб."), degReq)
+			if selRole.GateReason != "" {
+				meta2 += " · " + selRole.GateReason
+			} else if selRole.MatchBadge != "" {
+				meta2 += " · " + selRole.MatchBadge
+			}
+			railSt := m.Theme.RailPositive
+			titleSt := m.Theme.PanelTitle
+			if selRole.MobilityBlocked || selRole.DegreeBlocked || selRole.MajorBlocked || selRole.LicenseBlocked {
+				railSt = m.Theme.RailWarning
+				titleSt = m.Theme.Warning
+			}
+			lines = append(lines, RenderRailCard(detailTitle, []string{meta1, meta2}, innerW, railSt, titleSt, m.Theme.ASCII)...)
+		}
 	}
 
 	if ch.JobSearchFilterHint != "" {
-		lines = append(lines, m.Theme.Muted.Render(FitWidth(ch.JobSearchFilterHint, innerW)))
+		lines = append(lines, WrapStyledLines(ch.JobSearchFilterHint, innerW, m.Theme.Muted)...)
 	}
 
-	lines = append(lines, m.Theme.Rule.Render(strings.Repeat("─", innerW)))
+	lines = append(lines, m.Theme.RuleLine(innerW))
 	if m.JobModalNotice != "" {
-		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.JobModalNotice, innerW)))
+		lines = append(lines, WrapStyledLines(m.JobModalNotice, innerW, m.Theme.Warning)...)
 	} else {
 		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 		footRelY := len(lines)
-		lines = append(lines, joinLeftRight(m.Theme.Footer.Render(m.tr("ui.jobs_modal.footer")), m.Theme.Muted.Render(closeBtn), innerW))
+		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(m.tr("ui.jobs_modal.footer")), m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
 		cw := ansi.StringWidth(closeBtn)
 		hits = append(hits, hitSpec{
 			relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,

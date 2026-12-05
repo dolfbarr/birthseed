@@ -15,6 +15,7 @@ type clickRegion struct {
 
 func (m *Model) clearHits() {
 	m.hits = m.hits[:0]
+	m.paneRects = m.paneRects[:0]
 }
 
 func (m *Model) addHit(x1, y1, x2, y2 int, fn func(*Model) tea.Cmd) {
@@ -28,9 +29,9 @@ func (m *Model) addHit(x1, y1, x2, y2 int, fn func(*Model) tea.Cmd) {
 func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	switch msg.Button {
 	case tea.MouseButtonWheelUp:
-		return m.handleWheel(-1)
+		return m.handleWheel(-1, msg.X, msg.Y)
 	case tea.MouseButtonWheelDown:
-		return m.handleWheel(1)
+		return m.handleWheel(1, msg.X, msg.Y)
 	case tea.MouseButtonLeft:
 		if msg.Action != tea.MouseActionPress {
 			return m, nil
@@ -52,7 +53,32 @@ func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *Model) handleWheel(delta int) (tea.Model, tea.Cmd) {
+func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
+	// Ensure paneRects are populated in headless wheel dispatch before first RenderFrame.
+	if len(m.paneRects) == 0 && (mouseX > 0 || mouseY > 0) {
+		_ = m.RenderFrame()
+	}
+	for i := len(m.paneRects) - 1; i >= 0; i-- {
+		pr := m.paneRects[i]
+		if pr.MaxOffset > 0 && mouseX >= pr.X1 && mouseX <= pr.X2 && mouseY >= pr.Y1 && mouseY <= pr.Y2 {
+			next := m.scrollPane(pr.ID, delta*3, pr.MaxOffset)
+			switch pr.ID {
+			case "desk_story":
+				m.JournalScroll = next
+			case "journal_graph_events":
+				m.GraphEventScroll = next
+			case "life_dossier":
+				m.LifeReviewScroll = next
+			}
+			return m, nil
+		}
+	}
+	if m.ActivePreview != nil {
+		if maxOff := m.maxOffsetForPane("preview_body"); maxOff > 0 {
+			m.scrollPane("preview_body", delta*3, maxOff)
+			return m, nil
+		}
+	}
 	if m.ShowSettings {
 		m.SettingsCursor = clampInt(m.SettingsCursor+delta, 0, settingsRowCount-1)
 		return m, nil

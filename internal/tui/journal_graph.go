@@ -91,11 +91,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	}
 	selPt := pts[m.GraphCursor]
 
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
-	rule := m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW))
+	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
 
 	healthVals := make([]kernel.Amount, len(sampled))
 	stressVals := make([]kernel.Amount, len(sampled))
@@ -179,27 +175,41 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		makeSeriesLine("Cash", "Накопления", cashVals, cashText, m.Theme.Value),
 		markerLine,
 		rule,
-		m.Theme.Selected.Render(FitWidth(" "+snapSummary, innerW)),
-		"",
-		m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.graph.events_header"), innerW)),
 	}
+	lines = append(lines, WrapStyledLines(" "+snapSummary, innerW, m.Theme.Selected)...)
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.graph.events_header"), innerW, m.Theme.ASCII)))
 
 	eventBudget := maxInt(height-len(lines)-8, 4)
+	contentW := maxInt(innerW-2, 18)
+	var evLines []string
 	if len(periodEvents) == 0 {
 		msg := "Quiet period — steady daily life with no major milestones."
 		if ru {
 			msg = "Спокойный период — размеренная повседневная жизнь без потрясений."
 		}
-		lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+msg, innerW)))
+		evLines = WrapStyledLines(msg, contentW, m.Theme.Muted)
 	} else {
-		maxScroll := maxInt(len(periodEvents)-eventBudget, 0)
-		m.GraphEventScroll = clampInt(m.GraphEventScroll, 0, maxScroll)
-		end := minInt(m.GraphEventScroll+eventBudget, len(periodEvents))
-		for _, ev := range periodEvents[m.GraphEventScroll:end] {
+		bullet := "• "
+		if m.Theme.ASCII {
+			bullet = "* "
+		}
+		for _, ev := range periodEvents {
 			tag := humanCategoryLabel(ev.Category, ru)
-			lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("  %s · %s — %s", ev.Date, tag, ev.Text), innerW)))
+			evLines = append(evLines, RenderWrappedBullet(bullet, fmt.Sprintf("%s · %s — %s", ev.Date, tag, ev.Text), contentW, m.Theme.Badge, m.Theme.Value)...)
 		}
 	}
+	evStartRelY := len(lines)
+	evRendered, _, evMaxOff, evActualOff := RenderScrollablePane(ScrollablePane{
+		ID:       "journal_graph_events",
+		Width:    innerW,
+		Height:   eventBudget,
+		Lines:    evLines,
+		Offset:   m.GraphEventScroll,
+		ShowRail: true,
+	}, m.Theme)
+	m.GraphEventScroll = evActualOff
+	m.setPaneOffset("journal_graph_events", evActualOff)
+	lines = append(lines, strings.Split(evRendered, "\n")...)
 
 	prevBtn := pickLang(ru, "[← Prev]", "[← Назад]")
 	nextBtn := pickLang(ru, "[Next →]", "[Вперёд →]")
@@ -209,18 +219,20 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	lines = append(lines,
 		"",
 		ClampLine(controls, innerW),
-		m.Theme.Footer.Render(FitWidth(m.tr("ui.graph.footer"), innerW)),
+		m.Theme.Footer.Render(TruncateTail(m.tr("ui.graph.footer"), innerW, m.Theme.ASCII)),
 	)
 
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
-	// Register exact mouse hit-boxes for clicking anywhere along the 4 charts + Prev/Next/Close buttons!
-	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0)
+	// Register exact mouse hit-boxes for clicking anywhere along the 4 charts + scrollable events + Prev/Next/Close buttons!
+	modalW := lipgloss.Width(modal)
+	modalH := lipgloss.Height(modal)
+	startX := maxInt((width-modalW)/2, 0)
 	startY := maxInt((height-modalH)/2, 0)
 	// ModalBox has 1-row border + 1-row top padding = +2; left border 1 + left pad 2 = +3.
 	contentX := startX + 3
+	m.registerPaneRect("journal_graph_events", contentX, startY+2+evStartRelY, contentX+innerW-1, startY+2+evStartRelY+maxInt(eventBudget-1, 0), evMaxOff)
 	chartX := contentX + lblW + 1
 	chartY1 := startY + 4 // Health..marker lines (rows 2..6 of lines)
 	chartY2 := startY + 8
@@ -240,21 +252,21 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	prevW := ansi.StringWidth(prevBtn)
 	nextW := ansi.StringWidth(nextBtn)
 	closeW := ansi.StringWidth(closeBtn)
-	m.addHit(contentX, ctrlY, contentX+prevW, ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX, ctrlY, contentX+maxInt(prevW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		if mod.GraphCursor > 0 {
 			mod.GraphCursor--
 			mod.GraphEventScroll = 0
 		}
 		return nil
 	})
-	m.addHit(contentX+prevW+2, ctrlY, contentX+prevW+2+nextW, ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX+prevW+2, ctrlY, contentX+prevW+2+maxInt(nextW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		if mod.GraphCursor+1 < len(pts) {
 			mod.GraphCursor++
 			mod.GraphEventScroll = 0
 		}
 		return nil
 	})
-	m.addHit(contentX+prevW+nextW+4, ctrlY, contentX+prevW+nextW+4+closeW, ctrlY, func(mod *Model) tea.Cmd {
+	m.addHit(contentX+prevW+nextW+4, ctrlY, contentX+prevW+nextW+4+maxInt(closeW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
 		mod.ShowJournalGraph = false
 		return nil
 	})

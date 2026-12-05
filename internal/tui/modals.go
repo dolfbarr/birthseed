@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -422,8 +423,9 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0) + 3
+	startX := maxInt((width-modalW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
@@ -453,127 +455,289 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	return ClampFrame(placed, width, height)
 }
 
-// RenderActionPreviewModal renders the human-readable 3-part Action Preview modal with clickable Confirm & Cancel buttons.
+// RenderActionPreviewModal renders the redesigned 5-zone Action Preview modal with borderless delta tables,
+// visual odds meter, -0% factor filtering, left-rail outcomes, scrollable middle body, and clickable pinned footer.
 func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	boxW := minInt(width-6, 76)
-	innerW := boxW - 6
+	compactV := height <= 25
+	padY, padX := 1, 2
+	boxStyle := m.Theme.ModalBox
+	if compactV {
+		padY, padX = 0, 1
+		boxStyle = m.Theme.ModalBox.Padding(0, 1)
+	}
+	boxW := clampInt(width-14, 72, 92)
+	if width < CompactBreakpointW {
+		boxW = clampInt(width-8, 68, 86)
+	}
+	if boxW > width-2 {
+		boxW = maxInt(width-2, 20)
+	}
+	innerW := maxInt(boxW-padX*2, 20)
 
-	dur := decisionDurationMonths(prev.CommandType)
-	durLine := pickLang(ru, "Takes effect immediately", "Применяется сразу")
+	dur := prev.DurationMonths
+	if dur == 0 {
+		dur = decisionDurationMonths(prev.CommandType)
+	}
+	durText := m.tr("ui.preview.exec_time_instant")
 	if dur > 0 {
-		durLine = fmt.Sprintf("%s: %s", pickLang(ru, "Implementation time", "Время реализации"), sim.FormatHumanDuration(dur, m.Lang))
+		durText = m.trParams("ui.preview.exec_time_months", map[string]kernel.ParamValue{
+			"Dur": kernel.StrParam(sim.FormatHumanDuration(dur, m.Lang)),
+		})
 	}
 	minBtn := m.tr("ui.dock.minimize_btn")
-	lines := []string{
-		joinLeftRight(
-			m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru))),
-			m.Theme.Badge.Render(minBtn),
-			innerW,
-		),
-		m.Theme.Muted.Render(FitWidth(durLine, innerW)),
-		"",
-	}
-	confirmRelY := -1
-	var cancelRelY int
-	confirmBtn := pickLang(ru, "[✓ Schedule (Enter)]", "[✓ В план (Enter)]")
-	if dur == 0 {
-		confirmBtn = pickLang(ru, "[✓ Confirm (Enter)]", "[✓ Принять (Enter)]")
-	}
-	cancelBtn := pickLang(ru, "[✕ Cancel (Esc)]", "[✕ Отмена (Esc)]")
+	durPill := m.Theme.PillMuted.Padding(0, 1).Render(durText)
+	headerRight := durPill + " " + m.Theme.Badge.Render(minBtn)
+	headerTitle := m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru)))
+	headerRow := joinLeftRight(headerTitle, headerRight, innerW)
+	headerRule := m.Theme.RuleLine(innerW)
 
-	if !prev.Valid {
-		lines = append(lines,
-			m.Theme.Critical.Render(m.tr("ui.preview.invalid")),
-			"",
-		)
-		for _, el := range WrapText(prev.ErrorText, innerW) {
-			lines = append(lines, m.Theme.Negative.Render(FitWidth(el, innerW)))
+	confirmIcon := "✓ "
+	if m.Theme.ASCII {
+		confirmIcon = ""
+	}
+	confirmBtn := pickLang(ru, "["+confirmIcon+"Confirm (Enter)]", "["+confirmIcon+"Принять (Enter)]")
+	if dur > 0 {
+		confirmBtn = pickLang(ru, "["+confirmIcon+"Schedule (Enter)]", "["+confirmIcon+"В план (Enter)]")
+	}
+	cancelBtn := pickLang(ru, "[Esc: Cancel]", "[Esc: Отмена]")
+
+	formatOutcomeLines := func(deltas []wire.DeltaLineDTO) []string {
+		out := make([]string, 0, len(deltas))
+		for _, d := range deltas {
+			if d.After != "" {
+				out = append(out, fmt.Sprintf("%s: %s (%s)", d.Label.Text, d.After, d.Delta))
+			} else {
+				out = append(out, fmt.Sprintf("%s: %s", d.Label.Text, d.Delta))
+			}
 		}
-		lines = append(lines, "")
-		cancelRelY = len(lines)
-		lines = append(lines, m.Theme.Badge.Render(cancelBtn))
-	} else {
-		// Part 1: Guaranteed Deltas
-		lines = append(lines, m.Theme.Badge.Render(m.tr("ui.preview.guaranteed")))
+		return out
+	}
+
+	buildBody := func(contentW int) []string {
+		var b []string
+		if !prev.Valid {
+			errTxt := strings.TrimSpace(prev.ErrorText)
+			if errTxt == "" {
+				errTxt = m.tr("ui.preview.invalid")
+			}
+			b = append(b, "")
+			b = append(b, RenderRailCard(m.tr("ui.preview.invalid"), []string{errTxt}, contentW, m.Theme.RailNegative, m.Theme.Negative, m.Theme.ASCII)...)
+			return b
+		}
+
+		// Zone 2: Guaranteed Deltas
+		b = append(b, m.Theme.SectionHeader.Render(m.tr("ui.preview.guaranteed")))
 		if len(prev.GuaranteedDeltas) == 0 {
-			lines = append(lines, m.Theme.Muted.Render("  "+pickLang(ru, "(none)", "(нет)")))
-		} else {
+			b = append(b, "  "+m.Theme.Muted.Render(pickLang(ru, "(none)", "(нет)")))
+		} else if contentW < 42 {
 			for _, d := range prev.GuaranteedDeltas {
-				row := fmt.Sprintf("  %s: %s -> %s (%s)", d.Label.Text, d.Before, d.After, d.Delta)
-				lines = append(lines, m.Theme.Value.Render(FitWidth(row, innerW)))
+				valTxt := fmt.Sprintf("%s -> %s (%s)", d.Before, d.After, d.Delta)
+				b = append(b, RenderWrappedKV(d.Label.Text, valTxt, contentW, m.Theme.Label, classifyDeltaStyle(d, m.Theme))...)
 			}
-		}
-
-		// Part 2: Transparent Odds Breakdown
-		lines = append(lines, "", m.Theme.Badge.Render(m.tr("ui.preview.odds")))
-		if prev.Odds == nil || prev.Odds.Deterministic {
-			lines = append(lines, m.Theme.Positive.Render("  "+m.tr("ui.preview.deterministic")))
 		} else {
-			oddsLine := fmt.Sprintf("  Base %.0f%% -> Final %.0f%%", prev.Odds.BaseRate*100, prev.Odds.FinalOdds*100)
-			if ru {
-				oddsLine = fmt.Sprintf("  База %.0f%% -> Итого %.0f%%", prev.Odds.BaseRate*100, prev.Odds.FinalOdds*100)
+			headers := []string{
+				m.tr("ui.preview.col_metric"),
+				m.tr("ui.preview.col_before"),
+				m.tr("ui.preview.col_after"),
+				m.tr("ui.preview.col_change"),
 			}
-			lines = append(lines, m.Theme.Value.Render(oddsLine))
-			for _, f := range prev.Odds.Factors {
-				row := fmt.Sprintf("    %s: %+.0f%%", f.Source.Text, f.Delta*100)
-				style := m.Theme.Positive
-				if f.Delta < 0 {
-					style = m.Theme.Negative
+			rows := make([][]string, len(prev.GuaranteedDeltas))
+			for i, d := range prev.GuaranteedDeltas {
+				rows[i] = []string{d.Label.Text, d.Before, d.After, d.Delta}
+			}
+			tbl := NewBorderlessTable(headers, rows, contentW, m.Theme, map[int]bool{1: true, 2: true, 3: true}, func(row, col int) lipgloss.Style {
+				switch col {
+				case 1:
+					return m.Theme.Muted
+				case 3:
+					if row >= 0 && row < len(prev.GuaranteedDeltas) {
+						return classifyDeltaStyle(prev.GuaranteedDeltas[row], m.Theme)
+					}
 				}
-				lines = append(lines, style.Render(FitWidth(row, innerW)))
+				return m.Theme.Value
+			})
+			b = append(b, strings.Split(tbl, "\n")...)
+		}
+
+		// Zone 3: Transparent Odds Breakdown
+		b = append(b, "", m.Theme.SectionHeader.Render(m.tr("ui.preview.odds")))
+		if prev.Odds == nil || prev.Odds.Deterministic {
+			meterW := clampInt(contentW/3, 10, 20)
+			meter := RenderMeter(1.0, meterW, m.Theme, "positive")
+			b = append(b, ClampLine(meter+"  "+m.Theme.Positive.Render(m.tr("ui.preview.deterministic")), contentW))
+		} else {
+			finalOdds := prev.Odds.FinalOdds
+			tone := "negative"
+			pctStyle := m.Theme.Negative
+			switch {
+			case finalOdds >= 0.65:
+				tone = "positive"
+				pctStyle = m.Theme.Positive
+			case finalOdds >= 0.35:
+				tone = "warning"
+				pctStyle = m.Theme.Warning
+			}
+			meterW := clampInt(contentW/3, 10, 20)
+			meter := RenderMeter(finalOdds, meterW, m.Theme, tone)
+			chanceStr := fmt.Sprintf("%s: %.0f%%", m.tr("ui.preview.odds_label"), finalOdds*100)
+			baseStr := fmt.Sprintf("(%s %.0f%%)", pickLang(ru, "base", "база"), prev.Odds.BaseRate*100)
+			b = append(b, ClampLine(pctStyle.Render(chanceStr)+"  "+meter+"  "+m.Theme.Muted.Render(baseStr), contentW))
+
+			var posFactors, negFactors []wire.OddsFactorDTO
+			for _, f := range prev.Odds.Factors {
+				if math.Abs(f.Delta) < 0.005 {
+					continue
+				}
+				if f.Delta > 0 {
+					posFactors = append(posFactors, f)
+				} else {
+					negFactors = append(negFactors, f)
+				}
+			}
+			if len(posFactors) == 0 && len(negFactors) == 0 {
+				b = append(b, "  "+m.Theme.Muted.Render(m.tr("ui.preview.no_factors")))
+			} else if contentW >= 68 {
+				colW := (contentW - 2) / 2
+				rightW := contentW - 2 - colW
+				leftBlock := []string{m.Theme.Positive.Render(ClampLine(m.tr("ui.preview.drivers_pos"), colW))}
+				if len(posFactors) == 0 {
+					leftBlock = append(leftBlock, m.Theme.Muted.Render("—"))
+				} else {
+					for _, pf := range posFactors {
+						bul := fmt.Sprintf("%+.0f%% ", pf.Delta*100)
+						leftBlock = append(leftBlock, RenderWrappedBullet(bul, pf.Source.Text, colW, m.Theme.Positive, m.Theme.Value)...)
+					}
+				}
+				rightBlock := []string{m.Theme.Negative.Render(ClampLine(m.tr("ui.preview.drivers_neg"), rightW))}
+				if len(negFactors) == 0 {
+					rightBlock = append(rightBlock, m.Theme.Muted.Render("—"))
+				} else {
+					for _, nf := range negFactors {
+						bul := fmt.Sprintf("%+.0f%% ", nf.Delta*100)
+						rightBlock = append(rightBlock, RenderWrappedBullet(bul, nf.Source.Text, rightW, m.Theme.Negative, m.Theme.Value)...)
+					}
+				}
+				maxRows := maxInt(len(leftBlock), len(rightBlock))
+				for r := 0; r < maxRows; r++ {
+					lStr, rStr := "", ""
+					if r < len(leftBlock) {
+						lStr = leftBlock[r]
+					}
+					if r < len(rightBlock) {
+						rStr = rightBlock[r]
+					}
+					b = append(b, ClampLine(FitWidth(lStr, colW)+"  "+rStr, contentW))
+				}
+			} else {
+				if len(posFactors) > 0 {
+					b = append(b, m.Theme.Positive.Render(ClampLine(m.tr("ui.preview.drivers_pos"), contentW)))
+					for _, pf := range posFactors {
+						bul := fmt.Sprintf("%+.0f%% ", pf.Delta*100)
+						b = append(b, RenderWrappedBullet(bul, pf.Source.Text, contentW, m.Theme.Positive, m.Theme.Value)...)
+					}
+				}
+				if len(negFactors) > 0 {
+					b = append(b, m.Theme.Negative.Render(ClampLine(m.tr("ui.preview.drivers_neg"), contentW)))
+					for _, nf := range negFactors {
+						bul := fmt.Sprintf("%+.0f%% ", nf.Delta*100)
+						b = append(b, RenderWrappedBullet(bul, nf.Source.Text, contentW, m.Theme.Negative, m.Theme.Value)...)
+					}
+				}
 			}
 		}
 
-		// Part 3: Success / Failure Outcomes
-		if len(prev.OnSuccess) > 0 || len(prev.OnFailure) > 0 {
-			lines = append(lines, "", m.Theme.Badge.Render(m.tr("ui.preview.outcomes")))
-			for _, d := range prev.OnSuccess {
-				row := fmt.Sprintf("  + %s: %s (%s)", d.Label.Text, d.After, d.Delta)
-				lines = append(lines, m.Theme.Positive.Render(FitWidth(row, innerW)))
-			}
-			for _, d := range prev.OnFailure {
-				row := fmt.Sprintf("  - %s: %s (%s)", d.Label.Text, d.After, d.Delta)
-				lines = append(lines, m.Theme.Negative.Render(FitWidth(row, innerW)))
-			}
+		// Zone 4: Success / Failure Outcomes
+		if len(prev.OnSuccess) > 0 {
+			b = append(b, "")
+			b = append(b, RenderRailCard(m.tr("ui.preview.outcome_success"), formatOutcomeLines(prev.OnSuccess), contentW, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII)...)
 		}
-		lines = append(lines, "")
-		confirmRelY = len(lines)
-		cancelRelY = confirmRelY
-		lines = append(lines, m.Theme.Positive.Render(confirmBtn)+"   "+m.Theme.Muted.Render(cancelBtn))
+		if len(prev.OnFailure) > 0 {
+			b = append(b, "")
+			b = append(b, RenderRailCard(m.tr("ui.preview.outcome_failure"), formatOutcomeLines(prev.OnFailure), contentW, m.Theme.RailNegative, m.Theme.Negative, m.Theme.ASCII)...)
+		}
+		return b
 	}
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	// Reserve space for header (2 rows) and footer (2 rows: divider + buttons).
+	maxBodyCap := maxInt(height-2-2*padY-4, 4)
+	bodyLines := buildBody(innerW)
+	needsScroll := len(bodyLines) > maxBodyCap
+	showScrollHint := needsScroll && maxBodyCap >= 6
+	if showScrollHint {
+		maxBodyCap--
+	}
+	if needsScroll && innerW >= 8 {
+		bodyLines = buildBody(innerW - 1)
+	}
+	bodyH := clampInt(len(bodyLines), 1, maxBodyCap)
+
+	paneRendered, _, maxOff, _ := RenderScrollablePane(ScrollablePane{
+		ID:       "preview_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Offset:   m.paneOffset("preview_body"),
+		ShowRail: true,
+	}, m.Theme)
+
+	var btnLine string
+	if prev.Valid {
+		btnLine = m.Theme.Positive.Render(confirmBtn) + "  " + m.Theme.Badge.Render(minBtn) + "  " + m.Theme.Muted.Render(cancelBtn)
+	} else {
+		btnLine = m.Theme.Badge.Render(minBtn) + "  " + m.Theme.Muted.Render(cancelBtn)
+	}
+
+	var allLines []string
+	allLines = append(allLines, headerRow, headerRule)
+	allLines = append(allLines, strings.Split(paneRendered, "\n")...)
+	allLines = append(allLines, m.Theme.RuleLine(innerW))
+	if showScrollHint {
+		allLines = append(allLines, m.Theme.Footer.Render(ClampLine(m.tr("ui.preview.scroll_hint"), innerW)))
+	}
+	btnRelY := len(allLines)
+	allLines = append(allLines, ClampLine(btnLine, innerW))
+
+	modal := boxStyle.Width(boxW).Render(strings.Join(allLines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0) + 3
-	startY := maxInt((height-modalH)/2, 0) + 2
+	boxLeft := maxInt((width-modalW)/2, 0)
+	boxTop := maxInt((height-modalH)/2, 0)
+	startX := boxLeft + 1 + padX
+	startY := boxTop + 1 + padY
+
+	m.registerPaneRect("preview_body", startX, startY+2, startX+innerW-1, startY+2+bodyH-1, maxOff)
+
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()
 		return nil
 	})
-	if confirmRelY >= 0 {
+
+	btnY := startY + btnRelY
+	cx := startX
+	if prev.Valid {
 		cw := ansi.StringWidth(confirmBtn)
-		kw := ansi.StringWidth(cancelBtn)
-		m.addHit(startX, startY+confirmRelY, startX+cw-1, startY+confirmRelY, func(mod *Model) tea.Cmd {
+		m.addHit(cx, btnY, cx+maxInt(cw-1, 0), btnY, func(mod *Model) tea.Cmd {
 			return mod.confirmPendingPreview()
 		})
-		m.addHit(startX+cw+3, startY+cancelRelY, startX+cw+3+kw-1, startY+cancelRelY, func(mod *Model) tea.Cmd {
-			mod.PendingCmd = nil
-			mod.ActivePreview = nil
-			return mod.maybeResumeAutoPlay()
-		})
-	} else if cancelRelY >= 0 {
-		kw := ansi.StringWidth(cancelBtn)
-		m.addHit(startX, startY+cancelRelY, startX+kw-1, startY+cancelRelY, func(mod *Model) tea.Cmd {
-			mod.PendingCmd = nil
-			mod.ActivePreview = nil
-			return mod.maybeResumeAutoPlay()
-		})
+		cx += cw + 2
 	}
+	m.addHit(cx, btnY, cx+maxInt(minW-1, 0), btnY, func(mod *Model) tea.Cmd {
+		mod.MinimizeActiveModal()
+		return nil
+	})
+	cx += minW + 2
+	kw := ansi.StringWidth(cancelBtn)
+	m.addHit(cx, btnY, cx+maxInt(kw-1, 0), btnY, func(mod *Model) tea.Cmd {
+		mod.PendingCmd = nil
+		mod.ActivePreview = nil
+		mod.resetModalPaneScrolls()
+		return mod.maybeResumeAutoPlay()
+	})
 
 	return ClampFrame(placed, width, height)
 }
@@ -653,8 +817,9 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	modal := m.Theme.IntrBox.Width(boxW).Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
+	modalW := lipgloss.Width(modal)
 	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-boxW)/2, 0) + 3
+	startX := maxInt((width-modalW)/2, 0) + 3
 	startY := maxInt((height-modalH)/2, 0) + 2
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {

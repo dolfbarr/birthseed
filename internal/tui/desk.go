@@ -45,11 +45,6 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	ch := m.Engine.QueryCharacter(m.Lang)
 	desk := m.Engine.QueryDesk(m.Lang, 40)
 
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
-
 	occupationText := func() string {
 		if ch.AgeYears < 6 {
 			return pickLang(ru, "Growing up at home", "Растёт в семье")
@@ -132,120 +127,96 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			pickLang(ru, "Degrees", "Дипломы"), degText)
 	}
 
-	// Build Character Profile + Monthly Budget + Clickable Focus panel.
-	type relHit struct {
-		relY   int
-		action func(*Model) tea.Cmd
-	}
-	var leftHits []relHit
-	buildCharacterPanel := func(innerW, innerH int) []string {
-		tight := innerH <= 20
-		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.about"), innerW)),
-			m.Theme.CharName.Render(FitWidth(ch.FullName, innerW)),
-			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s · %s, %s", ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName), innerW)),
-			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s · %s %s", ch.BackgroundText, pickLang(ru, "Born in", "Родом из"), ch.BirthCityName), innerW)),
-			m.Theme.Positive.Render(FitWidth(occupationText(), innerW)),
-		}
-		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 && ch.EnrolledMajorText != "" {
-			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
-			lines = append(lines, m.Theme.Value.Render(FitWidth(
-				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), ch.EnrolledDegreeText, dur), innerW)))
-			facLine := ch.EnrolledMajorText
-			if ch.EnrolledSpecText != "" {
-				facLine += " · " + ch.EnrolledSpecText
-			}
-			if ch.EnrolledMinorText != "" {
-				facLine += " + " + ch.EnrolledMinorText
-			}
-			lines = append(lines, m.Theme.Badge.Render(FitWidth("  "+facLine, innerW)))
-		} else {
-			lines = append(lines, m.Theme.Value.Render(FitWidth(educationLineText(), innerW)))
-		}
-		if ch.ActiveSideHustleText != "" && len(lines)+2 <= innerH {
-			if ch.AgeYears < 18 {
-				lines = append(lines, m.Theme.Badge.Render(FitWidth(fmt.Sprintf("%s %s", pickLang(ru, "[Youth Work]", "[Подработка]"), ch.ActiveSideHustleText), innerW)))
-			} else if !tight {
-				lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Side Hustle", "Подработка"), ch.ActiveSideHustleText), innerW)))
-			}
-		}
-		if ch.TrustFundRevealed && ch.TrustFundLockedUSD > 0 && len(lines)+2 <= innerH {
-			trustLabel := pickLang(ru,
-				fmt.Sprintf("Trust Fund: %s (Age %d)", m.formatMoney(ch.TrustFundLockedUSD, kernel.ReserveCurrency), ch.TrustFundUnlockAge),
-				fmt.Sprintf("Траст-фонд: %s (%d л.)", m.formatMoney(ch.TrustFundLockedUSD, kernel.ReserveCurrency), ch.TrustFundUnlockAge),
-			)
-			lines = append(lines, m.Theme.Positive.Render(FitWidth(trustLabel, innerW)))
-		}
-		if len(ch.TraitsText) > 0 {
-			traitStr := pickLang(ru, "Traits: ", "Черты: ") + strings.Join(ch.TraitsText, ", ")
-			if tight && len(ch.EarnedTraitsText) > 0 {
-				traitStr += " · " + strings.Join(ch.EarnedTraitsText, ", ")
-			}
-			lines = append(lines, m.Theme.Label.Render(FitWidth(traitStr, innerW)))
-		}
-		if !tight && len(ch.EarnedTraitsText) > 0 {
-			lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Qualities: ", "Качества: ")+strings.Join(ch.EarnedTraitsText, ", "), innerW)))
-		}
-		if len(ch.RevealedCongenitalText) > 0 {
-			lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW)))
-		}
+	// Build Character Profile + Monthly Budget + Clickable Focus panel inside ScrollablePane.
+	buildCharacterPanel := func(innerW, innerH int) ([]string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.life.about"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		buildBody := func(w int) ([]string, []PaneHit) {
+			var b []string
+			var hits []PaneHit
+			b = append(b, WrapStyledLines(ch.FullName, w, m.Theme.CharName)...)
+			b = append(b, WrapStyledLines(fmt.Sprintf("%s · %s, %s", ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName), w, m.Theme.Value)...)
+			b = append(b, WrapStyledLines(fmt.Sprintf("%s · %s %s", ch.BackgroundText, pickLang(ru, "Born in", "Родом из"), ch.BirthCityName), w, m.Theme.Muted)...)
+			b = append(b, WrapStyledLines(occupationText(), w, m.Theme.Positive)...)
 
-		// Monthly Budget transparency for adults (Age >= 18).
-		if ch.AgeYears >= 18 && len(lines)+6 <= innerH {
-			if !tight {
-				lines = append(lines, "")
-			}
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.budget"), innerW)))
-			perMo := pickLang(ru, "/mo", "/мес.")
-			inc := ch.MonthlyIncomeLocal
-			tax := ch.MonthlyTaxLocal
-			living := ch.MonthlyRentLocal + ch.MonthlyLivingLocal
-			net := inc - tax - living
-			lines = append(lines,
-				m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s%s   %s: -%s",
-					pickLang(ru, "Income", "Доход"), m.formatMoney(inc, hud.CashCurrency), perMo,
-					pickLang(ru, "Tax", "Налог"), m.formatMoney(tax, hud.CashCurrency)), innerW)),
-				m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: -%s%s (%s: %s)",
-					pickLang(ru, "Rent & Food", "Жильё/быт"), m.formatMoney(living, hud.CashCurrency), perMo,
-					pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency)), innerW)),
-			)
-			netStyle := m.Theme.Positive
-			netSign := "+"
-			if net < 0 {
-				netStyle = m.Theme.Negative
-				netSign = ""
-			}
-			lines = append(lines, ClampLine(
-				m.Theme.Label.Render(pickLang(ru, "Monthly Net: ", "Итог/мес.: "))+netStyle.Render(netSign+m.formatMoney(net, hud.CashCurrency)),
-				innerW,
-			))
-			lifeLine := ClampLine(
-				m.Theme.Label.Render(pickLang(ru, "Lifestyle: ", "Уровень жизни: "))+m.Theme.Badge.Render(fmt.Sprintf("[%s]", ch.LifestyleText)),
-				innerW,
-			)
-			leftHits = append(leftHits, relHit{
-				relY: len(lines),
-				action: func(mod *Model) tea.Cmd {
-					cur := mod.Engine.QueryCharacter(mod.Lang).LifestyleTier
-					raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextLifestyle(cur)})
-					return mod.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
-				},
-			})
-			lines = append(lines, lifeLine)
-		} else if ch.AgeYears < 18 && len(lines)+2 <= innerH {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), innerW)))
-		}
-
-		// Clickable Focus list with active-focus effect hint.
-		if len(lines)+4 <= innerH {
-			if !tight {
-				lines = append(lines, "")
-			}
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.focus"), innerW)))
-			for _, f := range focusOptions() {
-				if len(lines) >= innerH {
-					break
+			if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 && ch.EnrolledMajorText != "" {
+				dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
+				b = append(b, RenderWrappedKV(pickLang(ru, "Studying", "Учёба"), fmt.Sprintf("%s (%s)", ch.EnrolledDegreeText, dur), w, m.Theme.Label, m.Theme.Value)...)
+				facLine := ch.EnrolledMajorText
+				if ch.EnrolledSpecText != "" {
+					facLine += " · " + ch.EnrolledSpecText
 				}
+				if ch.EnrolledMinorText != "" {
+					facLine += " + " + ch.EnrolledMinorText
+				}
+				b = append(b, WrapStyledLines("  "+facLine, w, m.Theme.Badge)...)
+			} else {
+				b = append(b, WrapStyledLines(educationLineText(), w, m.Theme.Value)...)
+			}
+
+			if ch.ActiveSideHustleText != "" {
+				if ch.AgeYears < 18 {
+					b = append(b, WrapStyledLines(fmt.Sprintf("%s %s", pickLang(ru, "[Youth Work]", "[Подработка]"), ch.ActiveSideHustleText), w, m.Theme.Badge)...)
+				} else {
+					b = append(b, RenderWrappedKV(pickLang(ru, "Side Hustle", "Подработка"), ch.ActiveSideHustleText, w, m.Theme.Label, m.Theme.Value)...)
+				}
+			}
+			if ch.TrustFundRevealed && ch.TrustFundLockedUSD > 0 {
+				trustVal := fmt.Sprintf("%s (%d)", m.formatMoney(ch.TrustFundLockedUSD, kernel.ReserveCurrency), ch.TrustFundUnlockAge)
+				if ru {
+					trustVal = fmt.Sprintf("%s (%d л.)", m.formatMoney(ch.TrustFundLockedUSD, kernel.ReserveCurrency), ch.TrustFundUnlockAge)
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Trust Fund", "Траст-фонд"), trustVal, w, m.Theme.Label, m.Theme.Positive)...)
+			}
+			if len(ch.TraitsText) > 0 {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Traits", "Черты"), strings.Join(ch.TraitsText, ", "), w, m.Theme.Label, m.Theme.Value)...)
+			}
+			if len(ch.EarnedTraitsText) > 0 {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Qualities", "Качества"), strings.Join(ch.EarnedTraitsText, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if len(ch.RevealedCongenitalText) > 0 {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Natural", "Природа"), strings.Join(ch.RevealedCongenitalText, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
+
+			b = append(b, "")
+			if ch.AgeYears >= 18 {
+				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.budget"), w, m.Theme.ASCII)))
+				perMo := pickLang(ru, "/mo", "/мес.")
+				inc := ch.MonthlyIncomeLocal
+				tax := ch.MonthlyTaxLocal
+				living := ch.MonthlyRentLocal + ch.MonthlyLivingLocal
+				net := inc - tax - living
+				incTxt := fmt.Sprintf("%s%s (%s: -%s)", m.formatMoney(inc, hud.CashCurrency), perMo, pickLang(ru, "Tax", "Налог"), m.formatMoney(tax, hud.CashCurrency))
+				liveTxt := fmt.Sprintf("-%s%s (%s: %s)", m.formatMoney(living, hud.CashCurrency), perMo, pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency))
+				b = append(b, RenderWrappedKV(pickLang(ru, "Income", "Доход"), incTxt, w, m.Theme.Label, m.Theme.Value)...)
+				b = append(b, RenderWrappedKV(pickLang(ru, "Rent & Food", "Жильё/быт"), liveTxt, w, m.Theme.Label, m.Theme.Value)...)
+				netStyle := m.Theme.Positive
+				netSign := "+"
+				if net < 0 {
+					netStyle = m.Theme.Negative
+					netSign = ""
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Monthly Net", "Итог/мес."), netSign+m.formatMoney(net, hud.CashCurrency), w, m.Theme.Label, netStyle)...)
+				lifeIdx := len(b)
+				lifeLine := ClampLine(
+					m.Theme.Label.Render(pickLang(ru, "Lifestyle: ", "Уровень жизни: "))+m.Theme.Badge.Render(fmt.Sprintf("[%s]", ch.LifestyleText)),
+					w,
+				)
+				hits = append(hits, PaneHit{
+					LineIdx: lifeIdx, X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd {
+						cur := mod.Engine.QueryCharacter(mod.Lang).LifestyleTier
+						raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextLifestyle(cur)})
+						return mod.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
+					},
+				})
+				b = append(b, lifeLine)
+			} else {
+				b = append(b, WrapStyledLines(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), w, m.Theme.Muted)...)
+			}
+
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.focus"), w, m.Theme.ASCII)))
+			for _, f := range focusOptions() {
 				lbl := m.tr("core.focus." + string(f))
 				mark := "  "
 				style := m.Theme.Muted
@@ -257,43 +228,72 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					}
 				}
 				focusVal := f
-				leftHits = append(leftHits, relHit{
-					relY: len(lines),
-					action: func(mod *Model) tea.Cmd {
+				hits = append(hits, PaneHit{
+					LineIdx: len(b), X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd {
 						mod.setFocusDirect(focusVal)
 						return nil
 					},
 				})
-				lines = append(lines, style.Render(FitWidth(mark+lbl, innerW)))
+				b = append(b, style.Render(FitWidth(mark+lbl, w)))
 			}
+			return b, hits
 		}
-		if len(lines) > innerH {
-			lines = lines[:innerH]
+
+		body, hits := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body, hits = buildBody(innerW - 1)
 		}
-		return lines
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "desk_char",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Hits:     hits,
+			Offset:   m.paneOffset("desk_char"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("desk_char", actOff)
+		out := append([]string{titleLine}, strings.Split(rendered, "\n")...)
+		return out, relHits, maxOff
 	}
 
-	// Build separate World News panel (strictly separated from personal Life Story).
-	buildWorldNewsPanel := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.Icons.News+m.tr("ui.life.world_news"), innerW))}
-		if len(desk.WorldNews) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир)."), innerW)))
-		} else {
+	// Build separate World News panel inside ScrollablePane.
+	buildWorldNewsPanel := func(innerW, innerH int) ([]string, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.Icons.News+m.tr("ui.life.world_news"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		buildBody := func(w int) []string {
+			if len(desk.WorldNews) == 0 {
+				return WrapStyledLines(pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир)."), w, m.Theme.Muted)
+			}
+			var b []string
+			bul := "• "
+			if m.Theme.ASCII {
+				bul = "* "
+			}
 			for _, n := range desk.WorldNews {
-				if len(lines) >= innerH {
-					break
-				}
 				dateShort := n.Date
 				if idx := strings.Index(dateShort, " "); idx > 0 {
 					dateShort = dateShort[:idx]
 				}
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(dateShort+" · "+n.Text, innerW)))
+				b = append(b, RenderWrappedBullet(bul, dateShort+" · "+n.Text, w, m.Theme.Badge, m.Theme.Muted)...)
 			}
+			return b
 		}
-		if len(lines) > innerH {
-			lines = lines[:innerH]
+		body := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body = buildBody(innerW - 1)
 		}
-		return lines
+		rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "desk_news",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Offset:   m.paneOffset("desk_news"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("desk_news", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), maxOff
 	}
 
 	// Build Centerpiece Storytelling Life Feed + Clickable Multi-Choice Opportunities panel.
@@ -304,6 +304,10 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		action func(*Model) tea.Cmd
 	}
 	var rightHits []rightHitRect
+	type storyPaneMeta struct {
+		relY, height, maxOff int
+	}
+	var storyMeta storyPaneMeta
 	buildStoryAndOpps := func(innerW, innerH int) []string {
 		graphHint := "[" + m.tr("ui.hud.graph_btn") + " · J]"
 		var hdr string
@@ -315,7 +319,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				newsBtn = "[" + m.tr("ui.life.journal") + "]"
 			}
 			rightTools := m.Theme.Muted.Render(newsBtn) + " " + m.Theme.Badge.Render(graphHint)
-			hdr = joinLeftRight(m.Theme.PanelTitle.Render(storyTitle), rightTools, innerW)
+			hdr = joinLeftRightOpt(m.Theme.PanelTitle.Render(storyTitle), rightTools, innerW, m.Theme.ASCII)
 			gw := ansi.StringWidth(graphHint)
 			nw := ansi.StringWidth(newsBtn)
 			rightHits = append(rightHits,
@@ -326,6 +330,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					action: func(mod *Model) tea.Cmd {
 						mod.CompactShowNews = !mod.CompactShowNews
 						mod.JournalScroll = 0
+						mod.setPaneOffset("desk_story", 0)
 						return nil
 					},
 				},
@@ -340,10 +345,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				},
 			)
 		} else {
-			hdr = joinLeftRight(
+			hdr = joinLeftRightOpt(
 				m.Theme.PanelTitle.Render(m.tr("ui.life.journal")),
 				m.Theme.Badge.Render(graphHint),
 				innerW,
+				m.Theme.ASCII,
 			)
 			rightHits = append(rightHits, rightHitRect{
 				relY:   0,
@@ -386,7 +392,6 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		if compact && len(m.DecisionQueue) > 0 {
 			queueReserve = minInt(len(m.DecisionQueue), 2) + 1
 		}
-		feedBudget := maxInt(innerH-oppReserve-queueReserve-1, 3)
 
 		lines := []string{ClampLine(hdr, innerW)}
 		if desk.LockedByIntr {
@@ -400,14 +405,13 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			emptyMsg = pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир).")
 		}
 
-		// Storytelling Life Feed entries (scrollable via mouse wheel; strictly personal!).
-		if len(feedItems) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(emptyMsg, innerW)))
-		} else {
-			maxScroll := maxInt(len(feedItems)-feedBudget, 0)
-			m.JournalScroll = clampInt(m.JournalScroll, 0, maxScroll)
-			for idx := m.JournalScroll; idx < len(feedItems) && len(lines) < feedBudget+1; idx++ {
-				c := feedItems[idx]
+		feedBudget := maxInt(innerH-len(lines)-oppReserve-queueReserve, 3)
+		buildFeed := func(w int) []string {
+			if len(feedItems) == 0 {
+				return WrapStyledLines(emptyMsg, w, m.Theme.Muted)
+			}
+			var fLines []string
+			for _, c := range feedItems {
 				tag := humanCategoryLabel(c.Category, ru)
 				toneMark := ""
 				style := m.Theme.Value
@@ -424,25 +428,36 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					style = m.Theme.Warning
 				}
 				prefix := fmt.Sprintf("%s%s · %s — ", toneMark, c.Date, tag)
-				if compact {
-					lines = append(lines, style.Render(FitWidth(prefix+c.Text, innerW)))
-				} else {
-					wrapped := WrapText(prefix+c.Text, innerW)
-					for wi, wl := range wrapped {
-						if wi >= 2 || len(lines) >= feedBudget+1 {
-							break
-						}
-						if wi > 0 {
-							wl = "  " + wl
-						}
-						lines = append(lines, style.Render(FitWidth(wl, innerW)))
-					}
-				}
-				if !compact && c.Cause != "" && len(lines) < feedBudget+1 {
-					lines = append(lines, m.Theme.Muted.Render(FitWidth("   "+c.Cause, innerW)))
+				fLines = append(fLines, RenderWrappedBullet(prefix, c.Text, w, style, style)...)
+				if c.Cause != "" {
+					fLines = append(fLines, RenderWrappedBullet("   ", c.Cause, w, m.Theme.Muted, m.Theme.Muted)...)
 				}
 			}
+			return fLines
 		}
+
+		feedLines := buildFeed(innerW)
+		if len(feedLines) > feedBudget && innerW >= 8 {
+			feedLines = buildFeed(innerW - 1)
+		}
+		// Keep m.JournalScroll aligned with ScrollablePane("desk_story").
+		reqOff := m.JournalScroll
+		if off, ok := m.PaneScroll["desk_story"]; ok && off != reqOff && m.ActiveTab == TabDesk {
+			// Preserve whichever was updated most recently (scrollPane updates PaneScroll & JournalScroll).
+			_ = off
+		}
+		feedRendered, _, feedMaxOff, feedActOff := RenderScrollablePane(ScrollablePane{
+			ID:       "desk_story",
+			Width:    innerW,
+			Height:   feedBudget,
+			Lines:    feedLines,
+			Offset:   reqOff,
+			ShowRail: true,
+		}, m.Theme)
+		m.JournalScroll = feedActOff
+		m.setPaneOffset("desk_story", feedActOff)
+		storyMeta = storyPaneMeta{relY: len(lines), height: feedBudget, maxOff: feedMaxOff}
+		lines = append(lines, strings.Split(feedRendered, "\n")...)
 
 		// Pad down to queue/opportunities cleanly so they stay anchored at bottom.
 		for len(lines) < innerH-oppReserve-queueReserve {
@@ -452,7 +467,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		// Planned Decision Queue Strip (click any item to remove from queue; 1 action runs automatically per month).
 		if len(m.DecisionQueue) > 0 && len(lines) < innerH-oppReserve {
 			if !compact {
-				lines = append(lines, m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)))
+				lines = append(lines, m.Theme.RuleLine(innerW))
 			}
 			qTitle := fmt.Sprintf("%s%s (%d) — %s",
 				m.Icons.Queue,
@@ -491,7 +506,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		// Opportunities & Minimized Decisions Dock (strictly auto-hidden when 0 minimized modals AND 0 active opportunities!).
 		if totalDock > 0 {
 			if len(lines) < innerH {
-				lines = append(lines, m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)))
+				lines = append(lines, m.Theme.RuleLine(innerW))
 			}
 			if len(lines) < innerH {
 				oppTitle := fmt.Sprintf("%s%s (%d)", m.Icons.Opp, m.tr("ui.life.opps"), totalDock)
@@ -516,7 +531,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					mTitle = mm.TitleRU
 				}
 				leftPart := fmt.Sprintf("%s[%s] %s", prefix, pausedTag, mTitle)
-				row := FitWidth(joinLeftRight(leftPart, resumeTag, innerW), innerW)
+				row := FitWidth(joinLeftRightOpt(leftPart, resumeTag, innerW, m.Theme.ASCII), innerW)
 				idxCopy := mi
 				rightHits = append(rightHits, rightHitRect{
 					relY:   len(lines),
@@ -553,7 +568,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 				leftPart := fmt.Sprintf("%s%s[%s] %s", prefix, pin, tag, o.Title)
 				rightPart := fmt.Sprintf("%s · %s", o.PriceText, sim.FormatHumanDuration(int(o.ExpiresIn), m.Lang))
-				row := FitWidth(joinLeftRight(leftPart, rightPart, innerW), innerW)
+				row := FitWidth(joinLeftRightOpt(leftPart, rightPart, innerW, m.Theme.ASCII), innerW)
 
 				oppID := o.ID
 				idxCopy := dockIdx
@@ -605,12 +620,13 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				pickLang(ru, "Living", "Быт"), m.formatMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, hud.CashCurrency),
 				pickLang(ru, "Net", "Итог"), m.formatMoney(net, hud.CashCurrency))
 		}
-		topStrip := ClampLine(m.Theme.CharName.Render(FitWidth(summary1, width)), width) + "\n" +
-			joinLeftRight(m.Theme.Muted.Render(budgetTxt), m.Theme.Badge.Render(focusPill), width)
+		topStrip := ClampLine(m.Theme.CharName.Render(TruncateTail(summary1, width, m.Theme.ASCII)), width) + "\n" +
+			joinLeftRightOpt(m.Theme.Muted.Render(budgetTxt), m.Theme.Badge.Render(focusPill), width, m.Theme.ASCII)
 
 		boxH := maxInt(bodyHeight-4, 6)
 		innerW := maxInt(width-4, 24)
 		storyLines := buildStoryAndOpps(innerW, boxH)
+		m.registerPaneRect("desk_story", 2, bodyTopY+3+storyMeta.relY, minInt(2+innerW-1, width-3), bodyTopY+3+storyMeta.relY+storyMeta.height-1, storyMeta.maxOff)
 		for _, rh := range rightHits {
 			y := bodyTopY + 3 + rh.relY // 2 strip lines + 1 box top border
 			m.addHit(2+rh.xStart, y, minInt(2+rh.xEnd, width-3), y, rh.action)
@@ -640,14 +656,17 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	}
 	newsInnerH := maxInt(bodyHeight-4-charInnerH, 3)
 
-	charLines := buildCharacterPanel(leftW-4, charInnerH)
-	newsLines := buildWorldNewsPanel(leftW-4, newsInnerH)
+	charLines, charHits, charMaxOff := buildCharacterPanel(leftW-4, charInnerH)
+	newsLines, newsMaxOff := buildWorldNewsPanel(leftW-4, newsInnerH)
 	rightLines := buildStoryAndOpps(rightW-4, innerH)
 
-	for _, lh := range leftHits {
-		y := bodyTopY + 1 + lh.relY
-		m.addHit(2, y, leftW-3, y, lh.action)
-	}
+	// Register pane hits (origin Y = bodyTopY+2 since title row is at bodyTopY+1).
+	m.registerPaneHits(2, bodyTopY+2, charHits)
+	m.registerPaneRect("desk_char", 2, bodyTopY+2, leftW-3, bodyTopY+1+charInnerH, charMaxOff)
+	newsBodyStartY := bodyTopY + charInnerH + 4
+	m.registerPaneRect("desk_news", 2, newsBodyStartY, leftW-3, newsBodyStartY+maxInt(newsInnerH-2, 0), newsMaxOff)
+	m.registerPaneRect("desk_story", leftW+3, bodyTopY+1+storyMeta.relY, width-3, bodyTopY+storyMeta.relY+storyMeta.height, storyMeta.maxOff)
+
 	for _, rh := range rightHits {
 		y := bodyTopY + 1 + rh.relY
 		m.addHit(leftW+3+rh.xStart, y, minInt(leftW+3+rh.xEnd, width-3), y, rh.action)

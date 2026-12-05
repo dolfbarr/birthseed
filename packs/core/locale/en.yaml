@@ -77,6 +77,32 @@ strings:
     text: "Action Blocked"
   ui.preview.deterministic:
     text: "100% Deterministic"
+  ui.preview.col_metric:
+    text: "Metric"
+  ui.preview.col_before:
+    text: "Now"
+  ui.preview.col_after:
+    text: "After"
+  ui.preview.col_change:
+    text: "Delta"
+  ui.preview.exec_time_instant:
+    text: "Instant"
+  ui.preview.exec_time_months:
+    text: "Exec: {{.Dur}}"
+  ui.preview.odds_label:
+    text: "Success Chance"
+  ui.preview.drivers_pos:
+    text: "Drivers (+)"
+  ui.preview.drivers_neg:
+    text: "Penalties (-)"
+  ui.preview.no_factors:
+    text: "No material modifiers."
+  ui.preview.outcome_success:
+    text: "On Success"
+  ui.preview.outcome_failure:
+    text: "On Failure"
+  ui.preview.scroll_hint:
+    text: "[PgUp/Dn / Wheel] Scroll"
   ui.interrupt.title:
     text: "Life Event"
   ui.interrupt.locked_banner:
@@ -144,7 +170,7 @@ strings:
   ui.footer.hints:
     text: "[Space] Play/Pause · [+/-] Speed · [.] Step · [J] Graph · [/] Actions · [F2] Settings · [?] Help"
   ui.footer.hints_compact:
-    text: "[Space] Play · [.] Step · [J] Graph · [/] Actions · [F2] Settings · [?] Help"
+    text: "[Space] Play · [.] Step · [J] Graph · [/] Act · [F2] Set · [?] Help"
   ui.business.owned:
     text: "Your Businesses"
   ui.business.launch:

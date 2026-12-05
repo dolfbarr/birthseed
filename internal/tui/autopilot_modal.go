@@ -250,7 +250,7 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	lines := []string{
 		joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.autopilot.title")), m.Theme.Muted.Render(closeBtn), innerW),
-		m.Theme.Rule.Render(strings.Repeat("─", innerW)),
+		m.Theme.RuleLine(innerW),
 	}
 	closeW := ansi.StringWidth(closeBtn)
 	hits = append(hits, hitSpec{
@@ -343,7 +343,7 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 		})
 	}
 
-	lines = append(lines, m.Theme.Rule.Render(strings.Repeat("─", innerW)))
+	lines = append(lines, m.Theme.RuleLine(innerW))
 	if compact {
 		lines = append(lines, m.Theme.Footer.Render(FitWidth(m.tr("ui.autopilot.footer_compact"), innerW)))
 	} else {
