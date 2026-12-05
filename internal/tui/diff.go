@@ -131,6 +131,7 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 // RenderTimelineDiffModal renders the 2-Branch Visual Timeline Diff overlay with LCA Fork Point,
 // Common-Tick USD vs [M] Latest Heads toggle, Actor/Macro metric deltas, and Only-in-A / Only-in-B entities.
 func (m *Model) RenderTimelineDiffModal(width, height int) string {
+	m.clearHits()
 	boxW := minInt(width-4, 114)
 	if boxW < 70 {
 		boxW = width - 2
@@ -146,7 +147,7 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 		errLines := []string{
 			m.Theme.PanelTitle.Render(m.tr("ui.diff.title")),
 			"",
-			m.Theme.Negative.Render(FitWidth(err.Error(), innerW)),
+			m.Theme.Negative.Render(TruncateTail(err.Error(), innerW, m.Theme.ASCII)),
 			"",
 			m.Theme.Footer.Render(m.tr("ui.diff.footer")),
 		}
@@ -164,37 +165,80 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	}
 	titleLeft := m.Theme.PanelTitle.Render(m.tr("ui.diff.title")) + "  " + m.Theme.Badge.Render("["+modeText+"]")
 	titleRight := m.Theme.Muted.Render(lcaLabel)
-	headerLine := joinLeftRight(titleLeft, titleRight, innerW)
+	headerLine := joinLeftRightOpt(titleLeft, titleRight, innerW, m.Theme.ASCII)
 
 	ctxA := fmt.Sprintf("A: %s (t=%d · %s) — %s", diff.BranchAName, diff.ComparedTickA, diff.ComparedDateA, diff.ContextA)
 	ctxB := fmt.Sprintf("B: %s (t=%d · %s) — %s", diff.BranchBName, diff.ComparedTickB, diff.ComparedDateB, diff.ContextB)
+	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
 
+	pinnedTop := []string{headerLine}
+	pinnedTop = append(pinnedTop, WrapStyledLines(ctxA, innerW, m.Theme.Value)...)
+	pinnedTop = append(pinnedTop, WrapStyledLines(ctxB, innerW, m.Theme.Positive)...)
+	pinnedTop = append(pinnedTop, rule)
+
+	contentW := maxInt(innerW-2, 44)
 	// Split columns: left 56%, right 42%, 2-cell gutter.
-	leftW := innerW * 56 / 100
-	rightW := innerW - leftW - 2
+	leftW := contentW * 56 / 100
+	rightW := contentW - leftW - 2
 	if rightW < 28 {
 		rightW = 28
-		leftW = innerW - rightW - 2
+		leftW = contentW - rightW - 2
+	}
+
+	deltaHeader := "Δ"
+	if m.Theme.ASCII {
+		deltaHeader = "d"
+	}
+	alignDiff := map[int]bool{1: true, 2: true, 3: true}
+
+	deltaStyleFor := func(deltaRaw float64, positiveIsGood bool) lipgloss.Style {
+		if deltaRaw > 0.0001 {
+			if positiveIsGood {
+				return m.Theme.Positive
+			}
+			return m.Theme.Negative
+		}
+		if deltaRaw < -0.0001 {
+			if positiveIsGood {
+				return m.Theme.Negative
+			}
+			return m.Theme.Positive
+		}
+		return m.Theme.Muted
 	}
 
 	// Top-left: Character Metrics table.
 	var metricLines []string
-	metricLines = append(metricLines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.diff.metrics"), leftW)))
-	labelW := maxInt(leftW-30, 14)
-	hdr := fmt.Sprintf("%-*s %8s %8s %9s", labelW, "", "A", "B", "Δ")
-	metricLines = append(metricLines, m.Theme.Muted.Render(FitWidth(hdr, leftW)))
-	for _, row := range diff.ActorMetrics {
-		metricLines = append(metricLines, m.renderMetricDiffRow(row, labelW, leftW))
+	metricLines = append(metricLines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.diff.metrics"), leftW, m.Theme.ASCII)))
+	mRows := make([][]string, 0, len(diff.ActorMetrics))
+	for _, r := range diff.ActorMetrics {
+		mRows = append(mRows, []string{r.Label, r.ValueA, r.ValueB, r.Delta})
+	}
+	if len(mRows) > 0 {
+		tbl := NewBorderlessTable([]string{"", "A", "B", deltaHeader}, mRows, leftW, m.Theme, alignDiff, func(row, col int) lipgloss.Style {
+			if col == 3 && row >= 0 && row < len(diff.ActorMetrics) {
+				return deltaStyleFor(diff.ActorMetrics[row].DeltaRaw, diff.ActorMetrics[row].PositiveIsGood)
+			}
+			return m.Theme.Value
+		})
+		metricLines = append(metricLines, strings.Split(tbl, "\n")...)
 	}
 
 	// Top-right: Home Macro table.
 	var macroLines []string
-	macroLines = append(macroLines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.diff.macro"), rightW)))
-	mLabelW := maxInt(rightW-26, 10)
-	mHdr := fmt.Sprintf("%-*s %7s %7s %8s", mLabelW, "", "A", "B", "Δ")
-	macroLines = append(macroLines, m.Theme.Muted.Render(FitWidth(mHdr, rightW)))
-	for _, row := range diff.MacroDeltas {
-		macroLines = append(macroLines, m.renderCompactMacroRow(row, mLabelW, rightW))
+	macroLines = append(macroLines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.diff.macro"), rightW, m.Theme.ASCII)))
+	macRows := make([][]string, 0, len(diff.MacroDeltas))
+	for _, r := range diff.MacroDeltas {
+		macRows = append(macRows, []string{r.Label, r.ValueA, r.ValueB, r.Delta})
+	}
+	if len(macRows) > 0 {
+		tbl := NewBorderlessTable([]string{"", "A", "B", deltaHeader}, macRows, rightW, m.Theme, alignDiff, func(row, col int) lipgloss.Style {
+			if col == 3 && row >= 0 && row < len(diff.MacroDeltas) {
+				return deltaStyleFor(diff.MacroDeltas[row].DeltaRaw, diff.MacroDeltas[row].PositiveIsGood)
+			}
+			return m.Theme.Value
+		})
+		macroLines = append(macroLines, strings.Split(tbl, "\n")...)
 	}
 
 	topLeft := lipgloss.NewStyle().Width(leftW).Render(strings.Join(metricLines, "\n"))
@@ -202,39 +246,24 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	topBlock := lipgloss.JoinHorizontal(lipgloss.Top, topLeft, "  ", topRight)
 
 	// Bottom split: Only in A vs Only in B (50/50 split).
-	halfW := (innerW - 2) / 2
-	rightHalfW := innerW - halfW - 2
-	entBudget := maxContentH - len(metricLines) - 7
-	if entBudget < 3 {
-		entBudget = 3
-	}
-	if entBudget > 8 {
-		entBudget = 8
-	}
+	halfW := (contentW - 2) / 2
+	rightHalfW := contentW - halfW - 2
 
-	onlyALines := []string{m.Theme.PanelTitle.Render(FitWidth(fmt.Sprintf("%s (%s)", m.tr("ui.diff.only_a"), diff.BranchAName), halfW))}
+	onlyALines := []string{m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%s)", m.tr("ui.diff.only_a"), diff.BranchAName), halfW, m.Theme.ASCII))}
 	if len(diff.OnlyInA) == 0 {
-		onlyALines = append(onlyALines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.diff.none"), halfW)))
+		onlyALines = append(onlyALines, WrapStyledLines("  "+m.tr("ui.diff.none"), halfW, m.Theme.Muted)...)
 	} else {
-		for i, item := range diff.OnlyInA {
-			if i >= entBudget {
-				break
-			}
-			line := fmt.Sprintf("- %s (%s)", item.Label, item.Detail)
-			onlyALines = append(onlyALines, m.Theme.Warning.Render(FitWidth(line, halfW)))
+		for _, item := range diff.OnlyInA {
+			onlyALines = append(onlyALines, RenderWrappedBullet("- ", fmt.Sprintf("%s (%s)", item.Label, item.Detail), halfW, m.Theme.Warning, m.Theme.Warning)...)
 		}
 	}
 
-	onlyBLines := []string{m.Theme.PanelTitle.Render(FitWidth(fmt.Sprintf("%s (%s)", m.tr("ui.diff.only_b"), diff.BranchBName), rightHalfW))}
+	onlyBLines := []string{m.Theme.SectionHeader.Render(TruncateTail(fmt.Sprintf("%s (%s)", m.tr("ui.diff.only_b"), diff.BranchBName), rightHalfW, m.Theme.ASCII))}
 	if len(diff.OnlyInB) == 0 {
-		onlyBLines = append(onlyBLines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.diff.none"), rightHalfW)))
+		onlyBLines = append(onlyBLines, WrapStyledLines("  "+m.tr("ui.diff.none"), rightHalfW, m.Theme.Muted)...)
 	} else {
-		for i, item := range diff.OnlyInB {
-			if i >= entBudget {
-				break
-			}
-			line := fmt.Sprintf("+ %s (%s)", item.Label, item.Detail)
-			onlyBLines = append(onlyBLines, m.Theme.Positive.Render(FitWidth(line, rightHalfW)))
+		for _, item := range diff.OnlyInB {
+			onlyBLines = append(onlyBLines, RenderWrappedBullet("+ ", fmt.Sprintf("%s (%s)", item.Label, item.Detail), rightHalfW, m.Theme.Positive, m.Theme.Positive)...)
 		}
 	}
 
@@ -242,65 +271,37 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	botRight := lipgloss.NewStyle().Width(rightHalfW).Render(strings.Join(onlyBLines, "\n"))
 	botBlock := lipgloss.JoinHorizontal(lipgloss.Top, botLeft, "  ", botRight)
 
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
-	rule := m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW))
-	body := strings.Join([]string{
-		headerLine,
-		m.Theme.Value.Render(FitWidth(ctxA, innerW)),
-		m.Theme.Positive.Render(FitWidth(ctxB, innerW)),
-		rule,
-		topBlock,
-		rule,
-		botBlock,
-		"",
-		m.Theme.Footer.Render(FitWidth(m.tr("ui.diff.footer"), innerW)),
-	}, "\n")
+	contentRule := m.Theme.Rule.Render(m.Theme.RuleLine(contentW))
+	scrollContent := append(strings.Split(topBlock, "\n"), contentRule)
+	scrollContent = append(scrollContent, strings.Split(botBlock, "\n")...)
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(body)
+	maxBodyBudget := maxInt(maxContentH-len(pinnedTop)-2, 4)
+	paneH := minInt(len(scrollContent), maxBodyBudget)
+	if paneH < 4 {
+		paneH = 4
+	}
+	paneRendered, _, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
+		ID:       "timeline_diff",
+		Width:    innerW,
+		Height:   paneH,
+		Lines:    scrollContent,
+		Offset:   m.paneOffset("timeline_diff"),
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("timeline_diff", actualOff)
+
+	allLines := make([]string, 0, len(pinnedTop)+paneH+2)
+	allLines = append(allLines, pinnedTop...)
+	allLines = append(allLines, strings.Split(paneRendered, "\n")...)
+	allLines = append(allLines, "", m.Theme.Footer.Render(TruncateTail(m.tr("ui.diff.footer"), innerW, m.Theme.ASCII)))
+
+	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(allLines, "\n"))
+	modalW := lipgloss.Width(modal)
+	modalH := lipgloss.Height(modal)
+	startX := maxInt((width-modalW)/2, 0) + 3
+	paneY := maxInt((height-modalH)/2, 0) + 2 + len(pinnedTop)
+	m.registerPaneRect("timeline_diff", startX, paneY, startX+innerW-1, paneY+maxInt(paneH-1, 0), maxOff)
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
-}
-
-func (m *Model) renderMetricDiffRow(row sim.MetricDiffRow, labelW, totalW int) string {
-	lbl := FitWidth(row.Label, labelW)
-	deltaStyle := m.Theme.Muted
-	if row.DeltaRaw > 0.0001 {
-		if row.PositiveIsGood {
-			deltaStyle = m.Theme.Positive
-		} else {
-			deltaStyle = m.Theme.Negative
-		}
-	} else if row.DeltaRaw < -0.0001 {
-		if row.PositiveIsGood {
-			deltaStyle = m.Theme.Negative
-		} else {
-			deltaStyle = m.Theme.Positive
-		}
-	}
-	base := fmt.Sprintf("%s %8s %8s ", lbl, row.ValueA, row.ValueB)
-	return ClampLine(m.Theme.Value.Render(base)+deltaStyle.Render(fmt.Sprintf("%9s", row.Delta)), totalW)
-}
-
-func (m *Model) renderCompactMacroRow(row sim.MetricDiffRow, labelW, totalW int) string {
-	lbl := FitWidth(row.Label, labelW)
-	deltaStyle := m.Theme.Muted
-	if row.DeltaRaw > 0.0001 {
-		if row.PositiveIsGood {
-			deltaStyle = m.Theme.Positive
-		} else {
-			deltaStyle = m.Theme.Negative
-		}
-	} else if row.DeltaRaw < -0.0001 {
-		if row.PositiveIsGood {
-			deltaStyle = m.Theme.Negative
-		} else {
-			deltaStyle = m.Theme.Positive
-		}
-	}
-	base := fmt.Sprintf("%s %7s %7s ", lbl, row.ValueA, row.ValueB)
-	return ClampLine(m.Theme.Value.Render(base)+deltaStyle.Render(fmt.Sprintf("%8s", row.Delta)), totalW)
 }
 
 // RenderLifeReviewModal renders the styled native Lipgloss Life Dossier overlay backed by sim.LifeReviewView
@@ -318,12 +319,14 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	innerW := maxInt(boxW-2-2*padX, 40)
 	maxBodyLines := maxInt(height-6-2*padV, 8)
 
-	ruleChar := "─"
+	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
+	thinChar := "·"
 	if m.Theme.ASCII {
-		ruleChar = "-"
+		thinChar = "."
 	}
-	rule := m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW))
-	thinRule := m.Theme.Rule.Render(strings.Repeat("·", innerW))
+	contentW := maxInt(innerW-2, 36)
+	contentRule := m.Theme.Rule.Render(m.Theme.RuleLine(contentW))
+	thinRule := m.Theme.Rule.Render(strings.Repeat(thinChar, contentW))
 
 	view, err := m.Engine.BuildLifeReviewView(m.Lang)
 	badge := pickLang(ru, "LIVE DOSSIER", "ТЕКУЩЕЕ ДОСЬЕ")
@@ -335,21 +338,25 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	titleLeft := m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.review.title"))
 	titleRight := m.Theme.Badge.Render("["+badge+"]") + " " + m.Theme.Muted.Render(closeBtn)
-	headerLine := joinLeftRight(titleLeft, titleRight, innerW)
+	headerLine := joinLeftRightOpt(titleLeft, titleRight, innerW, m.Theme.ASCII)
 
+	bullet := "• "
+	if m.Theme.ASCII {
+		bullet = "* "
+	}
 	var content []string
 	if err != nil {
-		content = append(content, m.Theme.Negative.Render(FitWidth(err.Error(), innerW)))
+		content = append(content, WrapStyledLines(err.Error(), contentW, m.Theme.Negative)...)
 	} else {
 		perMo := pickLang(ru, "/mo", "/мес.")
 		sectionHdr := func(en, r string) string {
-			return m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, en, r), innerW))
+			return m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, en, r), contentW, m.Theme.ASCII))
 		}
-		kvPair := func(k1, v1, k2, v2 string) string {
-			half := (innerW - 2) / 2
-			left := FitWidth(fmt.Sprintf("%s: %s", k1, v1), half)
-			right := FitWidth(fmt.Sprintf("%s: %s", k2, v2), innerW-half-2)
-			return FitWidth(m.Theme.Value.Render(left)+"  "+m.Theme.Value.Render(right), innerW)
+		kvPair := func(k1, v1, k2, v2 string) []string {
+			return RenderKVGrid2Col([]KVItem{
+				{Label: k1 + ":", Value: v1},
+				{Label: k2 + ":", Value: v2},
+			}, contentW, m.Theme.Label, m.Theme.Value)
 		}
 
 		// 1. Identity & Status Banner
@@ -365,29 +372,27 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 			nameLine += m.Theme.Muted.Render(" · " + view.Nationality)
 		}
 		statusPill := statusStyle.Render("[" + view.Status + "]")
-		content = append(content, joinLeftRight(nameLine, statusPill, innerW))
+		content = append(content, joinLeftRightOpt(nameLine, statusPill, contentW, m.Theme.ASCII))
 		if view.DeathCauseText != "" {
-			content = append(content, m.Theme.Negative.Render(FitWidth(
-				fmt.Sprintf("%s%s: %s", m.Icons.Death, pickLang(ru, "Cause of Death", "Причина смерти"), view.DeathCauseText), innerW)))
+			content = append(content, RenderWrappedKV(m.Icons.Death+pickLang(ru, "Cause of Death:", "Причина смерти:"), view.DeathCauseText, contentW, m.Theme.Negative, m.Theme.Negative)...)
 		}
-		content = append(content,
-			kvPair(
-				pickLang(ru, "Age & Date", "Возраст и дата"), fmt.Sprintf("%d (%s)", view.AgeYears, view.Date),
-				pickLang(ru, "Location", "Город"), fmt.Sprintf("%s (%s)", view.CityName, view.CountryISO3),
-			),
-			kvPair(
-				pickLang(ru, "Tax Residency", "Налоги"), fmt.Sprintf("%s (%s)", view.TaxResidencyCountry, sim.FormatHumanDuration(view.ResidencyMonths, m.Lang)),
-				pickLang(ru, "Lifestyle", "Уровень жизни"), view.LifestyleText,
-			),
-		)
+		content = append(content, kvPair(
+			pickLang(ru, "Age & Date", "Возраст и дата"), fmt.Sprintf("%d (%s)", view.AgeYears, view.Date),
+			pickLang(ru, "Location", "Город"), fmt.Sprintf("%s (%s)", view.CityName, view.CountryISO3),
+		)...)
+		content = append(content, kvPair(
+			pickLang(ru, "Tax Residency", "Налоги"), fmt.Sprintf("%s (%s)", view.TaxResidencyCountry, sim.FormatHumanDuration(view.ResidencyMonths, m.Lang)),
+			pickLang(ru, "Lifestyle", "Уровень жизни"), view.LifestyleText,
+		)...)
 
 		// 2. Wealth & Vitals Cards (aligned table + stat bars)
 		content = append(content, thinRule)
-		wealthLine := fmt.Sprintf("%s %s   ·   %s %s   ·   %s %s%s",
-			m.Theme.Label.Render(pickLang(ru, "Net Worth:", "Капитал:")), m.Theme.Positive.Render(view.NetWorthText),
-			m.Theme.Label.Render(pickLang(ru, "Cash:", "Наличные:")), m.Theme.Value.Render(view.CashText),
-			m.Theme.Label.Render(pickLang(ru, "Debt:", "Долг:")), m.Theme.Warning.Render(view.MonthlyDebtText), perMo)
-		content = append(content, ClampLine(wealthLine, innerW))
+		wealthItems := []KVItem{
+			{Label: pickLang(ru, "Net Worth:", "Капитал:"), Value: view.NetWorthText, ValueStyle: m.Theme.Positive, HasStyle: true},
+			{Label: pickLang(ru, "Cash:", "Наличные:"), Value: view.CashText, ValueStyle: m.Theme.Value, HasStyle: true},
+			{Label: pickLang(ru, "Debt:", "Долг:"), Value: view.MonthlyDebtText + perMo, ValueStyle: m.Theme.Warning, HasStyle: true},
+		}
+		content = append(content, RenderKVGrid2Col(wealthItems, contentW, m.Theme.Label, m.Theme.Value)...)
 
 		hpBar := RenderGauge4(view.Health, m.Theme.ASCII)
 		stBar := RenderGauge4(view.Stress, m.Theme.ASCII)
@@ -400,43 +405,44 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		vitals2 := fmt.Sprintf("%s %s %.0f   ·   %s %.0f",
 			m.Theme.Label.Render(pickLang(ru, "Reputation", "Репутация")), m.Theme.Value.Render(repBar), view.Reputation,
 			m.Theme.Label.Render(pickLang(ru, "Credit Score:", "Кредитный рейтинг:")), view.CreditScore)
-		content = append(content, ClampLine(vitals1, innerW), ClampLine(vitals2, innerW))
+		content = append(content, ClampLine(vitals1, contentW), ClampLine(vitals2, contentW))
 
 		// 3. Career, Degrees, Resume & Research
-		content = append(content, rule, sectionHdr("Career, Education & Research", "Карьера, образование и наука"))
-		content = append(content, m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Role", "Занятость"), view.OccupationLine), innerW)))
+		content = append(content, contentRule, sectionHdr("Career, Education & Research", "Карьера, образование и наука"))
+		content = append(content, RenderWrappedKV(pickLang(ru, "Role:", "Занятость:"), view.OccupationLine, contentW, m.Theme.Label, m.Theme.Value)...)
 		if len(view.Degrees) > 0 {
-			content = append(content, m.Theme.Badge.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Degrees", "Дипломы"), strings.Join(view.Degrees, ", ")), innerW)))
+			content = append(content, RenderWrappedKV(pickLang(ru, "Degrees:", "Дипломы:"), strings.Join(view.Degrees, ", "), contentW, m.Theme.Label, m.Theme.Badge)...)
 		}
 		if view.PublicationsCount > 0 || view.PatentsCount > 0 {
 			ipLine := fmt.Sprintf(pickLang(ru, "Research & IP: %d publications · %d patents", "Наука и патенты: %d публ. · %d пат."), view.PublicationsCount, view.PatentsCount)
 			if view.MonthlyRoyaltyText != "" {
 				ipLine += fmt.Sprintf(" · %s%s %s", view.MonthlyRoyaltyText, perMo, pickLang(ru, "royalties", "роялти"))
 			}
-			content = append(content, m.Theme.Positive.Render(FitWidth(ipLine, innerW)))
+			content = append(content, WrapStyledLines(ipLine, contentW, m.Theme.Positive)...)
 		}
 		if len(view.Resume) > 0 {
-			content = append(content, m.Theme.Label.Render(FitWidth(pickLang(ru, "Work History:", "Опыт работы:"), innerW)))
+			content = append(content, m.Theme.Label.Render(TruncateTail(pickLang(ru, "Work History:", "Опыт работы:"), contentW, m.Theme.ASCII)))
+			resItems := make([]string, 0, len(view.Resume))
 			for _, r := range view.Resume {
 				stale := ""
 				if r.IsStale {
 					stale = fmt.Sprintf(pickLang(ru, " (gap %s)", " (перерыв %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
 				}
-				row := fmt.Sprintf("  • %s — %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, stale)
-				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+				resItems = append(resItems, fmt.Sprintf("%s — %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, stale))
 			}
+			content = append(content, NewStyledList(resItems, contentW, m.Theme, m.Theme.Badge, m.Theme.Value)...)
 		}
 
 		// 4. Businesses & Real Estate
-		content = append(content, rule, sectionHdr("Businesses & Real Estate", "Бизнес и недвижимость"))
+		content = append(content, contentRule, sectionHdr("Businesses & Real Estate", "Бизнес и недвижимость"))
 		if len(view.Businesses) == 0 && len(view.Properties) == 0 {
-			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No owned businesses or real estate.", "Нет активов в бизнесе и недвижимости."), innerW)))
+			content = append(content, WrapStyledLines(pickLang(ru, "No owned businesses or real estate.", "Нет активов в бизнесе и недвижимости."), contentW, m.Theme.Muted)...)
 		} else {
 			for _, bz := range view.Businesses {
-				row := fmt.Sprintf("  • %s (%s) · %s %d · %.1f%% · %s%s · %s %s",
+				row := fmt.Sprintf("%s (%s) · %s %d · %.1f%% · %s%s · %s %s",
 					bz.Name, bz.CityName, pickLang(ru, "Staff", "Штат"), bz.Headcount, bz.MarketShare*100,
 					bz.RevenueText, perMo, pickLang(ru, "Debt", "Долг"), bz.DebtText)
-				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+				content = append(content, RenderWrappedBullet(bullet, row, contentW, m.Theme.Badge, m.Theme.Value)...)
 			}
 			star := "★ "
 			if m.Theme.ASCII {
@@ -451,52 +457,53 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 				if pr.FloorAreaText != "" {
 					areaPart = " · " + pr.FloorAreaText
 				}
-				row := fmt.Sprintf("  • %s %s · %s%s", pr.Name, tag, pr.ValueText, areaPart)
+				row := fmt.Sprintf("%s %s · %s%s", pr.Name, tag, pr.ValueText, areaPart)
+				st := m.Theme.Value
 				if pr.IsPrimary {
-					content = append(content, m.Theme.Positive.Render(FitWidth(row, innerW)))
-				} else {
-					content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+					st = m.Theme.Positive
 				}
+				content = append(content, RenderWrappedBullet(bullet, row, contentW, st, st)...)
 			}
 		}
 
 		// 5. Financial Portfolio & Gear
-		content = append(content, rule, sectionHdr("Financial Portfolio & Gear", "Финансовый портфель и имущество"))
+		content = append(content, contentRule, sectionHdr("Financial Portfolio & Gear", "Финансовый портфель и имущество"))
 		if len(view.Holdings) == 0 {
-			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No financial holdings or gear.", "Нет финансовых позиций или имущества."), innerW)))
+			content = append(content, WrapStyledLines(pickLang(ru, "No financial holdings or gear.", "Нет финансовых позиций или имущества."), contentW, m.Theme.Muted)...)
 		} else {
+			holdItems := make([]string, 0, len(view.Holdings))
 			for _, h := range view.Holdings {
-				row := fmt.Sprintf("  • %s · %s", h.Name, h.Detail)
-				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+				holdItems = append(holdItems, fmt.Sprintf("%s · %s", h.Name, h.Detail))
 			}
+			content = append(content, NewStyledList(holdItems, contentW, m.Theme, m.Theme.Badge, m.Theme.Value)...)
 		}
 
 		// 6. Family, Network & Cohort Peers
-		content = append(content, rule, sectionHdr("Family, Network & Cohort Peers", "Семья, контакты и сверстники"))
+		content = append(content, contentRule, sectionHdr("Family, Network & Cohort Peers", "Семья, контакты и сверстники"))
 		if len(view.Contacts) == 0 && len(view.Peers) == 0 {
-			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No recorded social connections.", "Нет зарегистрированных связей."), innerW)))
+			content = append(content, WrapStyledLines(pickLang(ru, "No recorded social connections.", "Нет зарегистрированных связей."), contentW, m.Theme.Muted)...)
 		} else {
 			for _, c := range view.Contacts {
-				row := fmt.Sprintf("  • [%s] %s (%s, %d) · %s %.0f%% · %s",
+				row := fmt.Sprintf("[%s] %s (%s, %d) · %s %.0f%% · %s",
 					c.RelationText, c.Name, c.CityName, c.AgeYears,
 					pickLang(ru, "Trust", "Доверие"), c.Strength, c.NetWorthText)
-				content = append(content, m.Theme.Value.Render(FitWidth(row, innerW)))
+				content = append(content, RenderWrappedBullet(bullet, row, contentW, m.Theme.Badge, m.Theme.Value)...)
 			}
 			for _, p := range view.Peers {
-				row := fmt.Sprintf("  • [%s] %s (%s, %d) · %s",
+				row := fmt.Sprintf("[%s] %s (%s, %d) · %s",
 					p.RelationText, p.Name, p.CityName, p.AgeYears, p.NetWorthText)
-				content = append(content, m.Theme.Muted.Render(FitWidth(row, innerW)))
+				content = append(content, RenderWrappedBullet(bullet, row, contentW, m.Theme.Muted, m.Theme.Muted)...)
 			}
 		}
 
 		// 7. Chronicle Highlights
-		content = append(content, rule, sectionHdr("Chronicle Highlights", "Хроника ключевых событий"))
+		content = append(content, contentRule, sectionHdr("Chronicle Highlights", "Хроника ключевых событий"))
 		if len(view.Highlights) == 0 {
-			content = append(content, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No chronicle entries yet.", "Записей хроники пока нет."), innerW)))
+			content = append(content, WrapStyledLines(pickLang(ru, "No chronicle entries yet.", "Записей хроники пока нет."), contentW, m.Theme.Muted)...)
 		} else {
 			for _, hl := range view.Highlights {
 				catLbl := humanCategoryLabel(hl.Category, ru)
-				row := fmt.Sprintf("  • %s [%s] %s", hl.Date, catLbl, hl.Text)
+				row := fmt.Sprintf("%s [%s] %s", hl.Date, catLbl, hl.Text)
 				style := m.Theme.Value
 				switch hl.Tone {
 				case "good":
@@ -504,34 +511,39 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 				case "bad":
 					style = m.Theme.Negative
 				}
-				content = append(content, style.Render(FitWidth(row, innerW)))
+				content = append(content, RenderWrappedBullet(bullet, row, contentW, style, style)...)
 			}
 		}
 	}
 
-	maxScroll := maxInt(len(content)-maxBodyLines, 0)
-	m.LifeReviewScroll = clampInt(m.LifeReviewScroll, 0, maxScroll)
-	end := minInt(m.LifeReviewScroll+maxBodyLines, len(content))
+	rendered, _, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
+		ID:       "life_dossier",
+		Width:    innerW,
+		Height:   maxBodyLines,
+		Lines:    content,
+		Offset:   m.LifeReviewScroll,
+		ShowRail: true,
+	}, m.Theme)
+	m.LifeReviewScroll = actualOff
+	m.setPaneOffset("life_dossier", actualOff)
 
 	lines := []string{headerLine, rule}
-	lines = append(lines, content[m.LifeReviewScroll:end]...)
-	for len(lines) < 2+maxBodyLines {
-		lines = append(lines, FitWidth("", innerW))
-	}
+	lines = append(lines, strings.Split(rendered, "\n")...)
 	scrollInfo := ""
-	if maxScroll > 0 {
-		scrollInfo = fmt.Sprintf("  (%d/%d)", m.LifeReviewScroll+1, maxScroll+1)
+	if maxOff > 0 {
+		scrollInfo = fmt.Sprintf("  (%d/%d)", m.LifeReviewScroll+1, maxOff+1)
 	}
-	lines = append(lines, rule, joinLeftRight(m.Theme.Footer.Render(m.tr("ui.review.footer")), m.Theme.Muted.Render(scrollInfo), innerW))
+	lines = append(lines, rule, joinLeftRightOpt(m.Theme.Footer.Render(m.tr("ui.review.footer")), m.Theme.Muted.Render(scrollInfo), innerW, m.Theme.ASCII))
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
-	modalH := strings.Count(modal, "\n") + 1
+	modalH := lipgloss.Height(modal)
 	modalW := lipgloss.Width(modal)
 	startX := maxInt((width-modalW)/2, 0) + 1 + padX
 	startY := maxInt((height-modalH)/2, 0) + 1 + padV
+	m.registerPaneRect("life_dossier", startX, startY+2, startX+innerW-1, startY+2+maxInt(maxBodyLines-1, 0), maxOff)
 	cw := ansi.StringWidth(closeBtn)
 	m.addHit(startX+maxInt(innerW-cw, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		mod.ShowLifeReview = false

@@ -14,7 +14,7 @@ import (
 func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 	t.Parallel()
 
-	if sim.SimVersion != "0.10.3" {
+	if sim.SimVersion != "0.10.4" {
 		t.Fatalf("expected SimVersion 0.10.3, got %q", sim.SimVersion)
 	}
 

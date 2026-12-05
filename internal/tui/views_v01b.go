@@ -381,43 +381,53 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	panelH := maxInt(bodyHeight-1, 8)
 	totalContacts := len(soc.Contacts)
 	totalLiving := totalContacts + len(soc.Peers)
+	prevCursor, hasPrevCursor := m.paneMaxOffsets["__cur_social"]
+	cursorChanged := !hasPrevCursor || prevCursor != m.SocialCursor
 
-	type pHit struct {
-		relY int
-		idx  int
+	type treeEntry struct {
+		unifiedIdx int
+		anchor     string
+		lineCount  int
+		bucket     int
 	}
-	var cHits []pHit
-	buildContactLines := func(innerW, maxLines int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.social.contacts"), innerW))}
+	renderContactPane := func(paneW, paneH int) (string, []clickRegion, int) {
+		contentW := maxInt(paneW-2, 18)
+		leafW := maxInt(contentW-8, 12)
+		var paneLines []string
+		var hits []PaneHit
+		selStartY, selEndY := -1, -1
+
 		if len(soc.Contacts) == 0 && len(soc.Memorial) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.social.empty"), innerW)))
-			return lines
-		}
-		// Reserve space for Memorial section at the bottom if deceased contacts exist!
-		memReserve := 0
-		if len(soc.Memorial) > 0 && maxLines >= 6 {
-			memReserve = minInt(len(soc.Memorial)+2, maxInt(maxLines/3, 3))
-		}
-		livingLimit := maxLines - memReserve
-		for i, c := range soc.Contacts {
-			if len(lines) >= livingLimit {
-				break
+			paneLines = append(paneLines, m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.social.contacts"), contentW, m.Theme.ASCII)))
+			paneLines = append(paneLines, WrapStyledLines(m.tr("ui.social.empty"), contentW, m.Theme.Muted)...)
+		} else {
+			root := NewStyledTree(TruncateTail(m.tr("ui.social.contacts"), contentW, m.Theme.ASCII), m.Theme).
+				RootStyle(m.Theme.PanelTitle).
+				ItemStyle(lipgloss.NewStyle())
+
+			bucketLabels := []string{
+				pickLang(ru, "Elders", "Старшие"),
+				pickLang(ru, "Family & Close", "Семья и близкие"),
+				pickLang(ru, "Descendants", "Потомки"),
 			}
-			prefix := "  "
-			if i == m.SocialCursor {
-				prefix = "> "
-			}
-			row := fmt.Sprintf("%s%s · %s · %s · %s %.0f%%",
-				prefix, c.Name, c.RelationText, c.CityName,
-				pickLang(ru, "Trust", "Доверие"), c.Strength)
-			row = FitWidth(row, innerW)
-			cHits = append(cHits, pHit{relY: len(lines), idx: i})
-			if i == m.SocialCursor {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(row))
-			}
-			if len(lines) < livingLimit {
+			grouped := make([][]string, 3)
+			groupedMeta := make([][]treeEntry, 3)
+
+			for i, c := range soc.Contacts {
+				prefix := "  "
+				hdrSt := m.Theme.Value
+				if i == m.SocialCursor {
+					prefix = "> "
+					hdrSt = m.Theme.Selected
+				}
+				rowRaw := fmt.Sprintf("%s%s · %s · %s · %s %.0f%%",
+					prefix, c.Name, c.RelationText, c.CityName,
+					pickLang(ru, "Trust", "Доверие"), c.Strength)
+				hdrLines := WrapPlain(rowRaw, leafW)
+				var styledItem []string
+				for _, hl := range hdrLines {
+					styledItem = append(styledItem, hdrSt.Render(hl))
+				}
 				subParts := []string{}
 				if c.Nationality != "" {
 					subParts = append(subParts, c.Nationality)
@@ -430,63 +440,174 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					subParts = append(subParts, strings.Join(c.TraitsText, ", "))
 				}
 				subParts = append(subParts, m.formatMoney(c.NetWorthUSD, kernel.ReserveCurrency))
-				lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+strings.Join(subParts, " · "), innerW)))
+				subIndentW := maxInt(leafW-2, 10)
+				curClause := ""
+				flushClause := func(s string) {
+					for _, sl := range WrapPlain(s, subIndentW) {
+						styledItem = append(styledItem, m.Theme.Muted.Render("  "+sl))
+					}
+				}
+				for _, part := range subParts {
+					if curClause == "" {
+						curClause = part
+						continue
+					}
+					cand := curClause + " · " + part
+					if ansi.StringWidth(cand) <= subIndentW {
+						curClause = cand
+					} else {
+						flushClause(curClause)
+						curClause = part
+					}
+				}
+				if curClause != "" {
+					flushClause(curClause)
+				}
+				b := socialRelationBucket(c.Relation)
+				grouped[b] = append(grouped[b], strings.Join(styledItem, "\n"))
+				groupedMeta[b] = append(groupedMeta[b], treeEntry{
+					unifiedIdx: i,
+					anchor:     hdrLines[0],
+					lineCount:  len(styledItem),
+					bucket:     b,
+				})
 			}
-		}
-		if len(soc.Memorial) > 0 && len(lines)+2 <= maxLines {
-			lines = append(lines, "", m.Theme.Muted.Render(FitWidth(pickLang(ru, "Memorial", "Память"), innerW)))
-			for k, mem := range soc.Memorial {
-				if len(lines) >= maxLines {
-					break
+
+			var orderedMeta []treeEntry
+			for b := 0; b < 3; b++ {
+				if len(grouped[b]) == 0 {
+					continue
 				}
-				unifiedIdx := totalLiving + k
-				prefix := "  "
-				if unifiedIdx == m.SocialCursor {
-					prefix = "> "
+				grpTree := NewStyledTree(bucketLabels[b], m.Theme).
+					RootStyle(m.Theme.SectionHeader).
+					ItemStyle(lipgloss.NewStyle())
+				for _, leaf := range grouped[b] {
+					grpTree.Child(leaf)
 				}
+				root.Child(grpTree)
+				orderedMeta = append(orderedMeta, groupedMeta[b]...)
+			}
+
+			if len(soc.Memorial) > 0 {
+				memTree := NewStyledTree(pickLang(ru, "Memorial", "Память"), m.Theme).
+					RootStyle(m.Theme.SectionHeader).
+					ItemStyle(lipgloss.NewStyle())
 				mark := "† "
 				if m.Theme.ASCII {
 					mark = "+ "
 				}
-				row := fmt.Sprintf("%s%s%s · %s · %s %d %s",
-					prefix, mark, mem.Name, mem.RelationText,
-					pickLang(ru, "Age", "Возраст"), mem.AgeYears,
-					pickLang(ru, "(Deceased)", "(Умер)"))
-				row = FitWidth(row, innerW)
-				cHits = append(cHits, pHit{relY: len(lines), idx: unifiedIdx})
-				if unifiedIdx == m.SocialCursor {
-					lines = append(lines, m.Theme.Locked.Render(row))
-				} else {
-					lines = append(lines, m.Theme.Muted.Render(row))
+				for k, mem := range soc.Memorial {
+					unifiedIdx := totalLiving + k
+					prefix := "  "
+					st := m.Theme.Muted
+					if unifiedIdx == m.SocialCursor {
+						prefix = "> "
+						st = m.Theme.Locked
+					}
+					rowRaw := fmt.Sprintf("%s%s%s · %s · %s %d %s",
+						prefix, mark, mem.Name, mem.RelationText,
+						pickLang(ru, "Age", "Возраст"), mem.AgeYears,
+						pickLang(ru, "(Deceased)", "(Умер)"))
+					hdrLines := WrapPlain(rowRaw, leafW)
+					var styledItem []string
+					for _, hl := range hdrLines {
+						styledItem = append(styledItem, st.Render(hl))
+					}
+					memTree.Child(strings.Join(styledItem, "\n"))
+					orderedMeta = append(orderedMeta, treeEntry{
+						unifiedIdx: unifiedIdx,
+						anchor:     hdrLines[0],
+						lineCount:  len(styledItem),
+						bucket:     3,
+					})
+				}
+				root.Child(memTree)
+			}
+
+			rawTree := strings.TrimRight(root.String(), "\n")
+			paneLines = strings.Split(rawTree, "\n")
+			for i := range paneLines {
+				if ansi.StringWidth(paneLines[i]) > contentW {
+					paneLines[i] = TruncateTail(paneLines[i], contentW, m.Theme.ASCII)
 				}
 			}
+
+			scan := 0
+			for _, ent := range orderedMeta {
+				found := -1
+				for y := scan; y < len(paneLines); y++ {
+					if strings.Contains(ansi.Strip(paneLines[y]), ent.anchor) {
+						found = y
+						break
+					}
+				}
+				if found < 0 {
+					continue
+				}
+				endY := minInt(found+ent.lineCount-1, len(paneLines)-1)
+				idx := ent.unifiedIdx
+				for ly := found; ly <= endY; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly,
+						X1:      0,
+						X2:      paneW - 1,
+						Target:  func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil },
+					})
+				}
+				if idx == m.SocialCursor {
+					selStartY, selEndY = found, endY
+				}
+				scan = endY + 1
+			}
 		}
-		return lines
+
+		off := m.paneOffset("social_contacts")
+		if cursorChanged && selStartY >= 0 {
+			if selStartY < off {
+				off = selStartY
+			} else if selEndY >= off+paneH {
+				off = maxInt(selEndY-paneH+1, 0)
+			}
+		}
+		rendered, relHits, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
+			ID:       "social_contacts",
+			Width:    paneW,
+			Height:   paneH,
+			Lines:    paneLines,
+			Hits:     hits,
+			Offset:   off,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("social_contacts", actualOff)
+		return rendered, relHits, maxOff
 	}
 
-	var pHits []pHit
-	buildPeerLines := func(innerW, maxLines int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.social.peers"), innerW))}
-		for j, p := range soc.Peers {
-			if len(lines) >= maxLines {
-				break
-			}
-			unifiedIdx := totalContacts + j
-			prefix := "  "
-			if unifiedIdx == m.SocialCursor {
-				prefix = "> "
-			}
-			ageLbl := fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), p.AgeYears)
-			row := fmt.Sprintf("%s%s (%s) · %s · %s",
-				prefix, p.Name, ageLbl, p.CityName, m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency))
-			row = FitWidth(row, innerW)
-			pHits = append(pHits, pHit{relY: len(lines), idx: unifiedIdx})
-			if unifiedIdx == m.SocialCursor {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(row))
-			}
-			if len(lines) < maxLines {
+	renderPeerPane := func(paneW, paneH int) (string, string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.social.peers"), paneW))
+		bodyH := maxInt(paneH-1, 2)
+		contentW := maxInt(paneW-2, 16)
+		var lines []string
+		var hits []PaneHit
+		selStartY, selEndY := -1, -1
+
+		if len(soc.Peers) == 0 {
+			lines = append(lines, WrapStyledLines(pickLang(ru, "No cohort peers found.", "Ровесники пока не найдены."), contentW, m.Theme.Muted)...)
+		} else {
+			for j, p := range soc.Peers {
+				unifiedIdx := totalContacts + j
+				prefix := "  "
+				hdrSt := m.Theme.Value
+				if unifiedIdx == m.SocialCursor {
+					prefix = "> "
+					hdrSt = m.Theme.Selected
+				}
+				ageLbl := fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), p.AgeYears)
+				rowRaw := fmt.Sprintf("%s%s (%s) · %s · %s",
+					prefix, p.Name, ageLbl, p.CityName, m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency))
+				startY := len(lines)
+				for _, hl := range WrapPlain(rowRaw, contentW) {
+					lines = append(lines, hdrSt.Render(hl))
+				}
 				sub := p.Nationality
 				if len(p.TraitsText) > 0 {
 					if sub != "" {
@@ -495,50 +616,93 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					sub += strings.Join(p.TraitsText, ", ")
 				}
 				if sub != "" {
-					lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+sub, innerW)))
+					for _, sl := range WrapPlain(sub, maxInt(contentW-4, 10)) {
+						lines = append(lines, m.Theme.Muted.Render("    "+sl))
+					}
+				}
+				endY := len(lines) - 1
+				idx := unifiedIdx
+				for ly := startY; ly <= endY; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly,
+						X1:      0,
+						X2:      paneW - 1,
+						Target:  func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil },
+					})
+				}
+				if idx == m.SocialCursor {
+					selStartY, selEndY = startY, endY
 				}
 			}
 		}
-		return lines
+
+		off := m.paneOffset("social_peers")
+		if cursorChanged && selStartY >= 0 {
+			if selStartY < off {
+				off = selStartY
+			} else if selEndY >= off+bodyH {
+				off = maxInt(selEndY-bodyH+1, 0)
+			}
+		}
+		rendered, relHits, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
+			ID:       "social_peers",
+			Width:    paneW,
+			Height:   bodyH,
+			Lines:    lines,
+			Hits:     hits,
+			Offset:   off,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("social_peers", actualOff)
+		return titleLine, rendered, relHits, maxOff
 	}
 
 	if compact {
 		topH := maxInt(panelH*52/100, 5)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		cLines := buildContactLines(innerW, maxInt(topH-2, 3))
-		pLines := buildPeerLines(innerW, maxInt(botH-2, 3))
-		for _, ch := range cHits {
-			idx := ch.idx
-			y := topY + 2 + ch.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
+		cInnerH := maxInt(topH-2, 3)
+		pInnerH := maxInt(botH-2, 3)
+		cRendered, cRelHits, cMaxOff := renderContactPane(innerW, cInnerH)
+		pTitle, pRendered, pRelHits, pMaxOff := renderPeerPane(innerW, pInnerH)
+		if m.paneMaxOffsets == nil {
+			m.paneMaxOffsets = make(map[string]int)
 		}
-		for _, ph := range pHits {
-			idx := ph.idx
-			y := topY + 1 + topH + 1 + ph.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
-		}
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(cLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(pLines, "\n"))
+		m.paneMaxOffsets["__cur_social"] = m.SocialCursor
+		m.registerPaneHits(2, topY+2, cRelHits)
+		m.registerPaneRect("social_contacts", 2, topY+2, width-3, topY+1+cInnerH, cMaxOff)
+		m.registerPaneHits(2, topY+1+topH+2, pRelHits)
+		m.registerPaneRect("social_peers", 2, topY+1+topH+2, width-3, topY+1+topH+pInnerH, pMaxOff)
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(cInnerH).Render(cRendered)
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(pInnerH).Render(pTitle + "\n" + pRendered)
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 54 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	cLines := buildContactLines(leftW-4, innerH)
-	pLines := buildPeerLines(rightW-4, innerH)
-	for _, ch := range cHits {
-		idx := ch.idx
-		y := topY + 2 + ch.relY
-		m.addHit(2, y, leftW-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
+	cRendered, cRelHits, cMaxOff := renderContactPane(leftW-4, innerH)
+	pTitle, pRendered, pRelHits, pMaxOff := renderPeerPane(rightW-4, innerH)
+	if m.paneMaxOffsets == nil {
+		m.paneMaxOffsets = make(map[string]int)
 	}
-	for _, ph := range pHits {
-		idx := ph.idx
-		y := topY + 2 + ph.relY
-		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd { mod.SocialCursor = idx; return nil })
-	}
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(cLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(pLines, "\n"))
+	m.paneMaxOffsets["__cur_social"] = m.SocialCursor
+	m.registerPaneHits(2, topY+2, cRelHits)
+	m.registerPaneRect("social_contacts", 2, topY+2, leftW-3, topY+1+innerH, cMaxOff)
+	m.registerPaneHits(leftW+3, topY+3, pRelHits)
+	m.registerPaneRect("social_peers", leftW+3, topY+3, width-3, topY+1+innerH, pMaxOff)
+	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(cRendered)
+	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(pTitle + "\n" + pRendered)
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
+}
+
+func socialRelationBucket(rel string) int {
+	switch rel {
+	case "grandparent", "great_grandparent", "parent", "aunt_uncle":
+		return 0
+	case "child", "grandchild":
+		return 2
+	default:
+		return 1
+	}
 }

@@ -689,85 +689,128 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	}
 
 	panelH := maxInt(bodyHeight-1, 8)
-	buildMacro := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.world.macro"), innerW))}
-		hdr := pickLang(ru, "Country       Growth  Infl.   Rate  Government", "Страна         Рост   Инфл. Ставка  Политика")
-		lines = append(lines, m.Theme.Muted.Render(FitWidth(hdr, innerW)))
-		macroLimit := innerH - 7
-		if compact {
-			macroLimit = innerH
-		}
-		for _, c := range world.Countries {
-			if len(lines) >= macroLimit {
-				break
+	prevCityCursor, hasPrevCity := m.paneMaxOffsets["__cur_city"]
+	cityCursorChanged := !hasPrevCity || prevCityCursor != m.CityCursor
+
+	renderMacroPane := func(paneW, paneH int) (string, string, int) {
+		titleLine := m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.world.macro"), paneW))
+		bodyH := maxInt(paneH-1, 2)
+		contentW := maxInt(paneW-2, 18)
+		var lines []string
+
+		if len(world.Countries) > 0 {
+			headers := []string{"Country", "Growth", "Infl.", "Rate", "Government"}
+			if ru {
+				headers = []string{"Страна", "Рост", "Инфл.", "Ставка", "Политика"}
 			}
-			cName := FitWidth(c.Name, 13)
-			row := fmt.Sprintf("%s %+5.1f%% %5.1f%% %5.1f%%  %s",
-				cName, c.GDPGrowth*100, c.Inflation*100, c.PolicyRate*100, c.CoalitionText)
-			lines = append(lines, m.Theme.Value.Render(FitWidth(row, innerW)))
+			rows := make([][]string, 0, len(world.Countries))
+			for _, c := range world.Countries {
+				rows = append(rows, []string{
+					c.Name,
+					fmt.Sprintf("%+.1f%%", c.GDPGrowth*100),
+					fmt.Sprintf("%.1f%%", c.Inflation*100),
+					fmt.Sprintf("%.1f%%", c.PolicyRate*100),
+					c.CoalitionText,
+				})
+			}
+			alignRight := map[int]bool{1: true, 2: true, 3: true}
+			tbl := NewBorderlessTable(headers, rows, contentW, m.Theme, alignRight, func(row, col int) lipgloss.Style {
+				if row < 0 || row >= len(world.Countries) {
+					return m.Theme.Value
+				}
+				c := world.Countries[row]
+				switch col {
+				case 1:
+					if c.GDPGrowth >= 0.02 {
+						return m.Theme.Positive
+					}
+					if c.GDPGrowth < 0 {
+						return m.Theme.Negative
+					}
+					return m.Theme.Value
+				case 2:
+					if c.Inflation > 0.06 || c.Inflation < 0 {
+						return m.Theme.Negative
+					}
+					if c.Inflation > 0.035 {
+						return m.Theme.Warning
+					}
+					return m.Theme.Positive
+				case 4:
+					return m.Theme.Muted
+				default:
+					return m.Theme.Value
+				}
+			})
+			lines = append(lines, strings.Split(tbl, "\n")...)
 		}
+
 		waves, _ := m.Engine.QueryTechWaves(m.Lang)
-		if len(waves) > 0 && len(lines)+3 <= innerH {
-			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.world.techwaves"), innerW)))
-			shown := 0
-			for _, tw := range waves {
-				if tw.Phase == "dormant" || shown >= 2 || len(lines)+3 >= innerH {
-					continue
+		var waveItems []string
+		for _, tw := range waves {
+			if tw.Phase == "dormant" {
+				continue
+			}
+			waveItems = append(waveItems, fmt.Sprintf("%s — %s (%.0f%%)", tw.Name, tw.PhaseText, tw.Maturity*100))
+		}
+		if len(waveItems) > 0 {
+			lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.world.techwaves"), contentW, m.Theme.ASCII)))
+			lines = append(lines, NewStyledList(waveItems, contentW, m.Theme, m.Theme.Positive, m.Theme.Value)...)
+		}
+
+		lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.world.timelines"), contentW, m.Theme.ASCII)))
+		if !m.IsSandboxMode() {
+			lines = append(lines, WrapStyledLines(m.tr("ui.sandbox_only"), contentW, m.Theme.Muted)...)
+		} else {
+			for _, tl := range m.Timelines {
+				mark := "  "
+				style := m.Theme.Muted
+				if tl.ID == m.ActiveTimelineID {
+					mark = "● "
+					if m.Theme.ASCII {
+						mark = "* "
+					}
+					style = m.Theme.Badge
 				}
-				wLine := fmt.Sprintf("• %s — %s (%.0f%%)", tw.Name, tw.PhaseText, tw.Maturity*100)
-				lines = append(lines, m.Theme.Positive.Render(FitWidth(wLine, innerW)))
-				shown++
+				parent := pickLang(ru, "main branch", "основная ветка")
+				if tl.ParentID != "" {
+					parent = fmt.Sprintf("%s %d", pickLang(ru, "branched at month", "ответвление на мес."), tl.ForkTick)
+				}
+				lines = append(lines, RenderWrappedBullet(mark, fmt.Sprintf("%s (%s)", tl.Name, parent), contentW, style, style)...)
 			}
 		}
-		if len(lines)+2 <= innerH {
-			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.world.timelines"), innerW)))
-			if !m.IsSandboxMode() {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.sandbox_only"), innerW)))
-			} else {
-				for _, tl := range m.Timelines {
-					if len(lines) >= innerH {
-						break
-					}
-					mark := "  "
-					style := m.Theme.Muted
-					if tl.ID == m.ActiveTimelineID {
-						mark = "● "
-						if m.Theme.ASCII {
-							mark = "* "
-						}
-						style = m.Theme.Badge
-					}
-					parent := pickLang(ru, "main branch", "основная ветка")
-					if tl.ParentID != "" {
-						parent = fmt.Sprintf("%s %s", pickLang(ru, "branched at month", "ответвление на мес."), fmt.Sprintf("%d", tl.ForkTick))
-					}
-					lines = append(lines, style.Render(FitWidth(fmt.Sprintf("%s%s (%s)", mark, tl.Name, parent), innerW)))
-				}
-			}
-		}
-		return lines
+
+		rendered, _, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
+			ID:       "world_macro",
+			Width:    paneW,
+			Height:   bodyH,
+			Lines:    lines,
+			Offset:   m.paneOffset("world_macro"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("world_macro", actualOff)
+		return titleLine, rendered, maxOff
 	}
 
-	type cityHit struct {
-		relY int
-		idx  int
-	}
-	var cHits []cityHit
-	buildCities := func(innerW, innerH int) []string {
+	renderCitiesPane := func(paneW, paneH int) (string, string, []clickRegion, int) {
 		sum := m.Engine.QuerySimLODSummary()
 		cityTitle := m.tr("ui.world.cities")
 		if sum.TotalCities > 0 {
 			cityTitle = fmt.Sprintf("%s (%d/%d %s)", cityTitle, sum.ActiveCountries, sum.TotalCountries, pickLang(ru, "countries", "стран"))
 		}
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(cityTitle, innerW))}
+		titleLine := m.Theme.PanelTitle.Render(FitWidth(cityTitle, paneW))
+		bodyH := maxInt(paneH-1, 2)
+		contentW := maxInt(paneW-2, 18)
+		var lines []string
+		var hits []PaneHit
+		selStartY, selEndY := -1, -1
 		perMo := pickLang(ru, "/mo", "/мес.")
 		for i, ci := range world.Cities {
-			if len(lines) >= innerH {
-				break
-			}
 			prefix := "  "
+			st := m.Theme.Value
 			if i == m.CityCursor {
 				prefix = "> "
+				st = m.Theme.Selected
 			}
 			here := ""
 			if ci.IsCurrent {
@@ -777,68 +820,98 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			if ci.DistanceText != "" {
 				distPart = " · " + ci.DistanceText
 			}
-			line := fmt.Sprintf("%s%s · %s %s%s · %s: %s%s%s",
+			raw := fmt.Sprintf("%s%s · %s %s%s · %s: %s%s%s",
 				prefix, ci.Name,
 				pickLang(ru, "Wage", "ЗП"), m.formatMoney(ci.MedianWage, ci.Currency), perMo,
 				pickLang(ru, "Cost", "Цены"), costOfLivingWord(ci.COLMult, ru), distPart, here)
-			line = FitWidth(line, innerW)
-			cHits = append(cHits, cityHit{relY: len(lines), idx: i})
+			startY := len(lines)
+			lines = append(lines, WrapStyledLines(raw, contentW, st)...)
+			endY := len(lines) - 1
+			idx := i
+			for ly := startY; ly <= endY; ly++ {
+				hits = append(hits, PaneHit{
+					LineIdx: ly,
+					X1:      0,
+					X2:      paneW - 1,
+					Target:  func(mod *Model) tea.Cmd { mod.CityCursor = idx; return nil },
+				})
+			}
 			if i == m.CityCursor {
-				lines = append(lines, m.Theme.Selected.Render(line))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(line))
+				selStartY, selEndY = startY, endY
 			}
 		}
-		if len(lines)+3 <= innerH {
-			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.life.world_news"), innerW)))
-			if len(world.WorldChronicle) == 0 {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No major world headlines yet.", "Крупных мировых новостей пока нет."), innerW)))
-			} else {
-				for _, wn := range world.WorldChronicle {
-					if len(lines) >= innerH {
-						break
-					}
-					dateShort := wn.Date
-					if idx := strings.Index(dateShort, " "); idx > 0 {
-						dateShort = dateShort[:idx]
-					}
-					lines = append(lines, m.Theme.Muted.Render(FitWidth("• "+dateShort+" · "+wn.Text, innerW)))
+
+		lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.world_news"), contentW, m.Theme.ASCII)))
+		if len(world.WorldChronicle) == 0 {
+			lines = append(lines, WrapStyledLines(pickLang(ru, "No major world headlines yet.", "Крупных мировых новостей пока нет."), contentW, m.Theme.Muted)...)
+		} else {
+			bullet := "• "
+			if m.Theme.ASCII {
+				bullet = "* "
+			}
+			for _, wn := range world.WorldChronicle {
+				dateShort := wn.Date
+				if idx := strings.Index(dateShort, " "); idx > 0 {
+					dateShort = dateShort[:idx]
 				}
+				lines = append(lines, RenderWrappedBullet(bullet, dateShort+" · "+wn.Text, contentW, m.Theme.RailPositive, m.Theme.Muted)...)
 			}
 		}
-		return lines
+
+		off := m.paneOffset("world_cities")
+		if cityCursorChanged && selStartY >= 0 {
+			if selStartY < off {
+				off = selStartY
+			} else if selEndY >= off+bodyH {
+				off = maxInt(selEndY-bodyH+1, 0)
+			}
+		}
+		rendered, relHits, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
+			ID:       "world_cities",
+			Width:    paneW,
+			Height:   bodyH,
+			Lines:    lines,
+			Hits:     hits,
+			Offset:   off,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("world_cities", actualOff)
+		return titleLine, rendered, relHits, maxOff
 	}
 
 	if compact {
 		topH := maxInt(panelH*52/100, 5)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		mLines := buildMacro(innerW, maxInt(topH-2, 3))
-		cLines := buildCities(innerW, maxInt(botH-2, 3))
-		for _, ch := range cHits {
-			idx := ch.idx
-			y := topY + 1 + topH + 1 + ch.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.CityCursor = idx; return nil })
+		mInnerH := maxInt(topH-2, 3)
+		cInnerH := maxInt(botH-2, 3)
+		mTitle, mRendered, mMaxOff := renderMacroPane(innerW, mInnerH)
+		cTitle, cRendered, cRelHits, cMaxOff := renderCitiesPane(innerW, cInnerH)
+		if m.paneMaxOffsets == nil {
+			m.paneMaxOffsets = make(map[string]int)
 		}
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(mLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(cLines, "\n"))
+		m.paneMaxOffsets["__cur_city"] = m.CityCursor
+		m.registerPaneRect("world_macro", 2, topY+3, width-3, topY+1+mInnerH, mMaxOff)
+		m.registerPaneHits(2, topY+1+topH+2, cRelHits)
+		m.registerPaneRect("world_cities", 2, topY+1+topH+2, width-3, topY+1+topH+cInnerH, cMaxOff)
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(mInnerH).Render(mTitle + "\n" + mRendered)
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(cInnerH).Render(cTitle + "\n" + cRendered)
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 54 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	mLines := buildMacro(leftW-4, innerH)
-	cLines := buildCities(rightW-4, innerH)
-	for _, ch := range cHits {
-		idx := ch.idx
-		y := topY + 2 + ch.relY
-		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
-			mod.CityCursor = idx
-			return nil
-		})
+	mTitle, mRendered, mMaxOff := renderMacroPane(leftW-4, innerH)
+	cTitle, cRendered, cRelHits, cMaxOff := renderCitiesPane(rightW-4, innerH)
+	if m.paneMaxOffsets == nil {
+		m.paneMaxOffsets = make(map[string]int)
 	}
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(mLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(cLines, "\n"))
+	m.paneMaxOffsets["__cur_city"] = m.CityCursor
+	m.registerPaneRect("world_macro", 2, topY+3, leftW-3, topY+1+innerH, mMaxOff)
+	m.registerPaneHits(leftW+3, topY+3, cRelHits)
+	m.registerPaneRect("world_cities", leftW+3, topY+3, width-3, topY+1+innerH, cMaxOff)
+	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(mTitle + "\n" + mRendered)
+	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(cTitle + "\n" + cRendered)
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }

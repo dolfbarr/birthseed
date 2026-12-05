@@ -3034,3 +3034,117 @@ func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
 		t.Fatalf("expected [Auto:Pause] pill when Autopilot paused on milestone:\n%s", pauseFrame)
 	}
 }
+
+func TestV0104CraftAntiTruncationAndReadability(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(2026, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     24,
+		CountryISO3:     "DEU",
+		CityDefID:       "modern:city:berlin",
+		StartingCashUSD: 5_000_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+
+	// 1. 80x24 EN & RU footer always preserves [?], [/], and [F2] action triggers without ellipsis clipping them.
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		frame := m.View()
+		assertFrameGeometry(t, "v0104_footer_"+lang+"_80x24", frame, 80, 24)
+		plain := ansi.Strip(frame)
+		lines := strings.Split(plain, "\n")
+		footer := lines[len(lines)-1]
+		for _, tok := range []string{"[?]", "[/]", "[F2]"} {
+			if !strings.Contains(footer, tok) {
+				t.Fatalf("lang=%s 80x24 footer missing clickable token %s:\n%s", lang, tok, footer)
+			}
+		}
+	}
+
+	// 2. 100x30 RU HUD retains full city name on Line 1 and untruncated Cash/Net Worth under BURNOUT + Auto + Interrupts.
+	m.Lang = "ru"
+	hudStress := sim.HUDView{
+		FullName:          "Алексей Волков",
+		AgeYears:          29,
+		Date:              "2031-04",
+		CityName:          "Сан-Франциско",
+		Health:            78,
+		Stress:            92,
+		Education:         74,
+		Reputation:        35,
+		CashLocal:         125_000_00,
+		CashCurrency:      kernel.ReserveCurrency,
+		NetWorthUSD:       245_000_00,
+		PendingInterrupts: 1,
+		ChronicBurnout:    true,
+		AutopilotEnabled:  true,
+		AutopilotPreset:   string(modern.AutopilotPresetCautious),
+	}
+	hud100RU := ansi.Strip(m.RenderHUD(hudStress, 100))
+	if !strings.Contains(hud100RU, "Сан-Франциско") {
+		t.Fatalf("expected 100x30 RU HUD to retain full city name:\n%s", hud100RU)
+	}
+	cashFormatted := eng.FormatDisplayMoney(hudStress.CashLocal, hudStress.CashCurrency)
+	nwFormatted := eng.FormatDisplayMoney(hudStress.NetWorthUSD, kernel.ReserveCurrency)
+	if !strings.Contains(hud100RU, cashFormatted) || !strings.Contains(hud100RU, nwFormatted) {
+		t.Fatalf("expected 100x30 RU HUD to preserve untruncated Cash (%s) and Net Worth (%s):\n%s", cashFormatted, nwFormatted, hud100RU)
+	}
+
+	// 3. 80x24 Easy Markets auto-scrolls to EasyMarketCursor=2 so the 3rd fund is visible.
+	m.ProMarketsMode = false
+	m.ActiveTab = tui.TabMarkets
+	m.EasyMarketCursor = 2
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		frame := m.View()
+		assertFrameGeometry(t, "v0104_easy_markets_"+lang+"_80x24", frame, 80, 24)
+		plain := ansi.Strip(frame)
+		if !strings.Contains(plain, "> ") {
+			t.Fatalf("expected Easy Markets selected cursor row in 80x24 %s:\n%s", lang, plain)
+		}
+	}
+
+	// 4. Real Action Preview renders cleanly at 120x36, 100x30, and 80x24 without -0%/+0% noise.
+	rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "junior_developer", RemoteTier: modern.RemoteRegional})
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
+			frame := m.View()
+			assertFrameGeometry(t, "v0104_preview_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "-0%") || strings.Contains(plain, "+0%") {
+				t.Fatalf("lang=%s %dx%d preview leaked -0%%/+0%%:\n%s", lang, vp[0], vp[1], plain)
+			}
+			m.PendingCmd = nil
+			m.ActivePreview = nil
+		}
+	}
+
+	// 5. People tree, World table/news, and [i] Drawer stay strictly inside bounds at all viewports.
+	for _, setTab := range []func(){
+		func() { m.ActiveTab = tui.TabSocial },
+		func() { m.ActiveTab = tui.TabWorld },
+	} {
+		setTab()
+		for _, drawer := range []bool{false, true} {
+			m.ShowDrawer = drawer
+			for _, lang := range []string{"en", "ru"} {
+				m.Lang = lang
+				for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+					m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+					assertFrameGeometry(t, "v0104_tab_drawer_"+lang, m.View(), vp[0], vp[1])
+				}
+			}
+		}
+	}
+}

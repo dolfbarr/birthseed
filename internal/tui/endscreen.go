@@ -129,7 +129,11 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	if boxW < 74 {
 		boxW = width - 2
 	}
-	innerW := maxInt(boxW-6, 44)
+	padV, padX := 1, 2
+	if height <= 25 {
+		padV, padX = 0, 1
+	}
+	innerW := maxInt(boxW-2-2*padX, 44)
 	compact := boxW < 92
 
 	titleKey := "ui.end.title_death"
@@ -145,32 +149,28 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		}
 	}
 
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
-	rule := m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW))
+	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
 
 	// Build Left Column: Biography & Milestones.
 	buildBio := func(colW int) []string {
 		lines := []string{
 			m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Life Biography", "Биография"), colW)),
-			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s · %s", sum.FullName, sum.Nationality), colW)),
-			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s -> %s, %s", sum.BirthCityName, sum.FinalCityName, sum.FinalCountryName), colW)),
 		}
+		lines = append(lines, WrapStyledLines(fmt.Sprintf("%s · %s", sum.FullName, sum.Nationality), colW, m.Theme.Value)...)
+		lines = append(lines, WrapStyledLines(fmt.Sprintf("%s -> %s, %s", sum.BirthCityName, sum.FinalCityName, sum.FinalCountryName), colW, m.Theme.Muted)...)
 		if !sum.Alive && sum.DeathCauseText != "" {
 			causeLbl := pickLang(ru, "Cause of death: ", "Причина смерти: ")
-			for _, wl := range WrapText(m.Icons.Death+causeLbl+sum.DeathCauseText, colW) {
-				lines = append(lines, m.Theme.Negative.Render(FitWidth(wl, colW)))
-			}
+			lines = append(lines, WrapStyledLines(m.Icons.Death+causeLbl+sum.DeathCauseText, colW, m.Theme.Negative)...)
 		}
 		lines = append(lines,
-			m.Theme.Positive.Render(FitWidth(fmt.Sprintf("%s: %s  ·  %s: %s",
+			WrapStyledLines(fmt.Sprintf("%s: %s  ·  %s: %s",
 				pickLang(ru, "Net Worth", "Капитал"), m.formatMoney(sum.FinalNetWorthUSD, kernel.ReserveCurrency),
-				pickLang(ru, "Peak", "Пик"), m.formatMoney(sum.PeakCashUSD, kernel.ReserveCurrency)), colW)),
-			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %.0f   ·   %s: %.0f",
+				pickLang(ru, "Peak", "Пик"), m.formatMoney(sum.PeakCashUSD, kernel.ReserveCurrency)), colW, m.Theme.Positive)...,
+		)
+		lines = append(lines,
+			WrapStyledLines(fmt.Sprintf("%s: %.0f  ·  %s: %.0f",
 				pickLang(ru, "Education", "Образование"), sum.Education,
-				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW)),
+				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW, m.Theme.Value)...,
 		)
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))
@@ -178,88 +178,145 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				cashHist[i] = pt.CashUSD
 			}
 			spark := strings.TrimSpace(renderFixedRangeSpark(cashHist, minInt(maxInt(colW-18, 12), 28), m.Theme.ASCII, false))
-			lines = append(lines, m.Theme.Label.Render(pickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark))
+			lines = append(lines, ClampLine(m.Theme.Label.Render(pickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark), colW))
 		}
-		lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Key Moments", "Ключевые события"), colW)))
 		maxM := 5
-		if compact {
-			maxM = 3
+		if compact || height <= 25 {
+			maxM = 2
 		}
-		for i, ms := range sum.Milestones {
-			if i >= maxM {
-				break
+		if len(sum.Milestones) > 0 {
+			lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Key Moments", "Ключевые события"), colW, m.Theme.ASCII)))
+			msItems := make([]string, 0, minInt(len(sum.Milestones), maxM))
+			for i, ms := range sum.Milestones {
+				if i >= maxM {
+					break
+				}
+				msItems = append(msItems, fmt.Sprintf("%s — %s", ms.Date, ms.Text))
 			}
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(fmt.Sprintf("• %s — %s", ms.Date, ms.Text), colW)))
+			lines = append(lines, NewStyledList(msItems, colW, m.Theme, m.Theme.Badge, m.Theme.Muted)...)
 		}
 		return lines
 	}
 
-	// Build Right Column: Eligible Heirs / Dynasty Succession.
-	type heirHit struct {
-		relY int
-		idx  int
-	}
-	var heirHits []heirHit
-	buildHeirs := func(colW int) []string {
-		lines := []string{
+	// Build Right Column: Eligible Heirs / Dynasty Succession (inside ScrollablePane "end_heirs").
+	renderHeirsPane := func(colW, targetPaneH int) (hdr []string, paneRendered string, relHits []clickRegion, maxOff, paneH int) {
+		hdr = []string{
 			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.end.heirs"), colW)),
-			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %.0f%% + 5%% %s",
+			WrapStyledLines(fmt.Sprintf("%s: %.0f%% + 5%% %s",
 				pickLang(ru, "Estate tax", "Налог на наследство"), sum.InheritanceTax*100,
-				pickLang(ru, "probate", "оформление")), colW)),
-			"",
+				pickLang(ru, "probate", "оформление")), colW, m.Theme.Muted)[0],
 		}
+		contentW := maxInt(colW-2, 18)
+		var lines []string
+		var hits []PaneHit
+		selStartY, selEndY := -1, -1
+
 		if len(sum.Heirs) == 0 {
-			lines = append(lines, m.Theme.Warning.Render(FitWidth(m.tr("ui.end.no_heirs"), colW)))
-			return lines
+			lines = WrapStyledLines(m.tr("ui.end.no_heirs"), contentW, m.Theme.Warning)
+		} else {
+			m.EndHeirCursor = clampInt(m.EndHeirCursor, 0, len(sum.Heirs)-1)
+			for i, h := range sum.Heirs {
+				prefix := "  "
+				if i == m.EndHeirCursor {
+					prefix = "> "
+				}
+				tag := ""
+				if !h.Eligible {
+					tag = pickLang(ru, " (under 18)", " (до 18)")
+				}
+				row := fmt.Sprintf("%s%s · %s · %d%s · %s%s",
+					prefix, h.Name, h.RelationText, h.AgeYears, pickLang(ru, "y", "л"), m.formatMoney(h.NetWorthUSD, kernel.ReserveCurrency), tag)
+				st := m.Theme.Value
+				if !h.Eligible {
+					st = m.Theme.Locked
+				} else if i == m.EndHeirCursor {
+					st = m.Theme.Selected
+				}
+				startY := len(lines)
+				lines = append(lines, WrapStyledLines(row, contentW, st)...)
+				endY := len(lines) - 1
+				idx := i
+				for ly := startY; ly <= endY; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly,
+						X1:      0,
+						X2:      colW - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.EndHeirCursor = idx
+							mod.continueWithSelectedHeir(mod.Engine.QueryLifeSummary(mod.Lang))
+							return nil
+						},
+					})
+				}
+				if i == m.EndHeirCursor {
+					selStartY, selEndY = startY, endY
+				}
+			}
 		}
-		m.EndHeirCursor = clampInt(m.EndHeirCursor, 0, len(sum.Heirs)-1)
-		maxH := 7
-		if compact {
-			maxH = 4
+
+		paneH = targetPaneH
+		if paneH < 1 {
+			paneH = minInt(maxInt(len(lines), 1), 6)
 		}
-		for i, h := range sum.Heirs {
-			if i >= maxH {
-				break
-			}
-			prefix := "  "
-			if i == m.EndHeirCursor {
-				prefix = "> "
-			}
-			tag := ""
-			if !h.Eligible {
-				tag = pickLang(ru, " (under 18)", " (до 18)")
-			}
-			row := fmt.Sprintf("%s%s · %s · %d%s · %s%s",
-				prefix, h.Name, h.RelationText, h.AgeYears, pickLang(ru, "y", "л"), m.formatMoney(h.NetWorthUSD, kernel.ReserveCurrency), tag)
-			row = FitWidth(row, colW)
-			heirHits = append(heirHits, heirHit{relY: len(lines), idx: i})
-			switch {
-			case !h.Eligible:
-				lines = append(lines, m.Theme.Locked.Render(row))
-			case i == m.EndHeirCursor:
-				lines = append(lines, m.Theme.Selected.Render(row))
-			default:
-				lines = append(lines, m.Theme.Value.Render(row))
+		off := m.paneOffset("end_heirs")
+		prevEndCur, hasPrev := m.paneMaxOffsets["__cur_end_heir"]
+		if (!hasPrev || prevEndCur != m.EndHeirCursor) && selStartY >= 0 {
+			if selStartY < off {
+				off = selStartY
+			} else if selEndY >= off+paneH {
+				off = maxInt(selEndY-paneH+1, 0)
 			}
 		}
-		return lines
+		var actualOff int
+		paneRendered, relHits, maxOff, actualOff = RenderScrollablePane(ScrollablePane{
+			ID:       "end_heirs",
+			Width:    colW,
+			Height:   paneH,
+			Lines:    lines,
+			Hits:     hits,
+			Offset:   off,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("end_heirs", actualOff)
+		if m.paneMaxOffsets == nil {
+			m.paneMaxOffsets = make(map[string]int)
+		}
+		m.paneMaxOffsets["__cur_end_heir"] = m.EndHeirCursor
+		return hdr, paneRendered, relHits, maxOff, paneH
 	}
 
 	var bodyBlock string
 	var leftW int
 	var bioLineCount int
+	var heirHdrLen int
+	var heirPaneH int
+	var heirMaxOff int
+	var heirRelHits []clickRegion
+	var rightW int
 	if compact {
 		bioLines := buildBio(innerW)
 		bioLineCount = len(bioLines)
-		heirLines := buildHeirs(innerW)
-		bodyBlock = strings.Join(bioLines, "\n") + "\n" + rule + "\n" + strings.Join(heirLines, "\n")
+		maxAvailHeirs := maxInt(height-bioLineCount-9-2*padV, 2)
+		heirHdr, heirRendered, relHits, maxOff, hPaneH := renderHeirsPane(innerW, minInt(maxAvailHeirs, 4))
+		heirHdrLen = len(heirHdr)
+		heirPaneH = hPaneH
+		heirMaxOff = maxOff
+		heirRelHits = relHits
+		heirFull := append(append([]string(nil), heirHdr...), strings.Split(heirRendered, "\n")...)
+		bodyBlock = strings.Join(bioLines, "\n") + "\n" + rule + "\n" + strings.Join(heirFull, "\n")
 	} else {
 		leftW = innerW * 50 / 100
-		rightW := innerW - leftW - 2
+		rightW = innerW - leftW - 2
 		bioLines := buildBio(leftW)
-		heirLines := buildHeirs(rightW)
+		targetH := maxInt(len(bioLines)-2, 6)
+		heirHdr, heirRendered, relHits, maxOff, hPaneH := renderHeirsPane(rightW, targetH)
+		heirHdrLen = len(heirHdr)
+		heirPaneH = hPaneH
+		heirMaxOff = maxOff
+		heirRelHits = relHits
+		heirFull := append(append([]string(nil), heirHdr...), strings.Split(heirRendered, "\n")...)
 		leftPane := lipgloss.NewStyle().Width(leftW).Render(strings.Join(bioLines, "\n"))
-		rightPane := lipgloss.NewStyle().Width(rightW).Render(strings.Join(heirLines, "\n"))
+		rightPane := lipgloss.NewStyle().Width(rightW).Render(strings.Join(heirFull, "\n"))
 		bodyBlock = lipgloss.JoinHorizontal(lipgloss.Top, leftPane, "  ", rightPane)
 	}
 
@@ -273,51 +330,47 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	contBtn := pickLang(ru, "[Enter: Continue as Heir]", "[Enter: Продолжить за наследника]")
 	newBtn := "[N: " + m.tr("ui.end.new_life") + "]"
 	dosBtn := "[E: " + m.tr("ui.end.dossier") + "]"
+	if compact {
+		contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
+		newBtn = pickLang(ru, "[N: New Life]", "[N: Новая]")
+		dosBtn = pickLang(ru, "[E: Dossier]", "[E: Досье]")
+	}
 	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(dosBtn)
 	if hasEligible {
 		btnRow = m.Theme.Selected.Render(contBtn) + "  " + btnRow
 	}
 
 	allLines := []string{
-		joinLeftRight(m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr(titleKey)), m.Theme.Muted.Render(subtitle), innerW),
+		joinLeftRightOpt(m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr(titleKey)), m.Theme.Muted.Render(subtitle), innerW, m.Theme.ASCII),
 		rule,
 		bodyBlock,
 		rule,
 		ClampLine(btnRow, innerW),
-		m.Theme.Footer.Render(FitWidth(m.tr("ui.end.footer"), innerW)),
+		m.Theme.Footer.Render(TruncateTail(m.tr("ui.end.footer"), innerW, m.Theme.ASCII)),
 	}
 	if m.StatusMsg != "" {
-		allLines = append(allLines, m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
+		allLines = append(allLines, m.Theme.Warning.Render(TruncateTail(m.StatusMsg, innerW, m.Theme.ASCII)))
 	}
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(allLines, "\n"))
+	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(allLines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
-	// Register clickable hit-boxes for heirs and action buttons.
+	// Register clickable hit-boxes and scrollable pane bounds for heirs and action buttons.
 	modalW := lipgloss.Width(modal)
-	modalH := strings.Count(modal, "\n") + 1
+	modalH := lipgloss.Height(modal)
 	startX := maxInt((width-modalW)/2, 0)
 	startY := maxInt((height-modalH)/2, 0)
-	contentX := startX + 3
-	bodyStartY := startY + 4 // header + rule
-	for _, hh := range heirHits {
-		idx := hh.idx
-		if compact {
-			y := bodyStartY + bioLineCount + 1 + hh.relY
-			m.addHit(contentX, y, contentX+innerW-1, y, func(mod *Model) tea.Cmd {
-				mod.EndHeirCursor = idx
-				mod.continueWithSelectedHeir(mod.Engine.QueryLifeSummary(mod.Lang))
-				return nil
-			})
-		} else {
-			y := bodyStartY + hh.relY
-			rx := contentX + leftW + 2
-			m.addHit(rx, y, contentX+innerW-1, y, func(mod *Model) tea.Cmd {
-				mod.EndHeirCursor = idx
-				mod.continueWithSelectedHeir(mod.Engine.QueryLifeSummary(mod.Lang))
-				return nil
-			})
-		}
+	contentX := startX + 1 + padX
+	bodyStartY := startY + 1 + padV + 2 // header + rule
+	if compact {
+		hPaneY := bodyStartY + bioLineCount + 1 + heirHdrLen
+		m.registerPaneHits(contentX, hPaneY, heirRelHits)
+		m.registerPaneRect("end_heirs", contentX, hPaneY, contentX+innerW-1, hPaneY+maxInt(heirPaneH-1, 0), heirMaxOff)
+	} else {
+		rx := contentX + leftW + 2
+		hPaneY := bodyStartY + heirHdrLen
+		m.registerPaneHits(rx, hPaneY, heirRelHits)
+		m.registerPaneRect("end_heirs", rx, hPaneY, rx+rightW-1, hPaneY+maxInt(heirPaneH-1, 0), heirMaxOff)
 	}
 	bodyLinesCount := strings.Count(bodyBlock, "\n") + 1
 	btnY := bodyStartY + bodyLinesCount + 1

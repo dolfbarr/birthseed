@@ -2643,7 +2643,6 @@ func (m *Model) RenderFrame() string {
 		return m.RenderGlobalSearchModal(w, h)
 	}
 	if m.ShowDiff {
-		m.clearHits()
 		return m.RenderTimelineDiffModal(w, h)
 	}
 	if m.ShowLifeReview {
@@ -2712,6 +2711,9 @@ func (m *Model) RenderFrame() string {
 
 	if drawerW > 0 {
 		drawer := m.RenderInspectDrawerDocked(drawerW, bodyH)
+		dInnerH := maxInt(bodyH-2, 6)
+		dPaneH := maxInt(dInnerH-4, 2)
+		m.registerPaneRect("inspect_drawer", mainW+3, 7, w-3, 6+dPaneH, m.maxOffsetForPane("inspect_drawer"))
 		body = lipgloss.JoinHorizontal(lipgloss.Top, body, " ", drawer)
 	}
 

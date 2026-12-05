@@ -94,7 +94,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 func (m *Model) RenderInspectDrawerDocked(width, height int) string {
 	innerW := maxInt(width-4, 20)
 	innerH := maxInt(height-2, 6)
-	lines := m.buildInspectDrawerLines(innerW, innerH)
+	lines, _ := m.buildInspectDrawerLines(innerW, innerH)
 	return m.Theme.ModalBox.Padding(0, 1).Width(width - 2).Height(innerH).Render(strings.Join(lines, "\n"))
 }
 
@@ -103,30 +103,41 @@ func (m *Model) RenderInspectDrawerOverlay(width, height int) string {
 	boxW := minInt(width-4, 72)
 	innerW := maxInt(boxW-6, 24)
 	innerH := maxInt(height-6, 10)
-	lines := m.buildInspectDrawerLines(innerW, innerH)
+	lines, maxOff := m.buildInspectDrawerLines(innerW, innerH)
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	modalW := lipgloss.Width(modal)
+	modalH := lipgloss.Height(modal)
+	boxX := maxInt((width-modalW)/2, 0)
+	boxY := maxInt((height-modalH)/2, 0)
+	paneH := maxInt(innerH-4, 2)
+	m.registerPaneRect("inspect_drawer", boxX+3, boxY+5, boxX+2+innerW, boxY+4+paneH, maxOff)
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
 }
 
-func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
+func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 	ru := m.Lang == "ru"
 	target := m.ActiveInspectTarget()
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
-	lines := []string{
+	header := []string{
 		m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.drawer.title"), innerW)),
-		m.Theme.Badge.Render(FitWidth(target.Title, innerW)),
-		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
+		m.Theme.Badge.Render(TruncateTail(target.Title, innerW, m.Theme.ASCII)),
+		m.Theme.Rule.Render(m.Theme.RuleLine(innerW)),
 	}
+	footerLine := m.Theme.Muted.Render(TruncateTail(m.tr("ui.drawer.close"), innerW, m.Theme.ASCII))
 
-	kv := func(enKey, ruKey, val string) string {
+	paneH := maxInt(maxLines-4, 2)
+	contentW := maxInt(innerW-2, 18)
+	var body []string
+
+	kv := func(enKey, ruKey, val string, st ...lipgloss.Style) {
 		k := enKey
 		if ru {
 			k = ruKey
 		}
-		return m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s", k, val), innerW))
+		valSt := m.Theme.Value
+		if len(st) > 0 {
+			valSt = st[0]
+		}
+		body = append(body, RenderWrappedKV(k+":", val, contentW, m.Theme.Label, valSt)...)
 	}
 
 	switch target.Kind {
@@ -134,17 +145,17 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		desk := m.Engine.QueryDesk(m.Lang, 2)
 		for _, o := range desk.Opportunities {
 			if o.ID == target.RefID {
-				lines = append(lines,
-					kv("Category", "Категория", o.KindLabel),
-					kv("Cost", "Цена", o.PriceText),
-					kv("Time Left", "Срок", sim.FormatHumanDuration(int(o.ExpiresIn), m.Lang)),
-					m.Theme.Muted.Render(FitWidth(o.Detail, innerW)),
-				)
+				kv("Category", "Категория", o.KindLabel)
+				kv("Cost", "Цена", o.PriceText)
+				kv("Time Left", "Срок", sim.FormatHumanDuration(int(o.ExpiresIn), m.Lang))
+				if o.Detail != "" {
+					body = append(body, WrapStyledLines(o.Detail, contentW, m.Theme.Muted)...)
+				}
 				break
 			}
 		}
-		lines = append(lines, "")
-		lines = append(lines, m.renderStatProvenanceLines(innerW, maxLines-len(lines)-1)...)
+		body = append(body, "")
+		body = append(body, m.renderStatProvenanceLines(contentW)...)
 
 	case InspectEquity:
 		mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
@@ -160,16 +171,20 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 					}
 				}
 				ownedVal := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
-				lines = append(lines,
-					kv("Country", "Страна", eq.CountryISO3),
-					kv("Price", "Цена", m.formatMoney(eq.Price, eq.Currency)),
-					kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct))),
-					kv("2-Yr Range", "За 2 года", m.formatMoney(minP, eq.Currency)+".."+m.formatMoney(maxP, eq.Currency)),
-					kv("Dividend", "Дивиденд", m.formatMoney(eq.QuarterlyDividend, eq.Currency)),
-					kv("Volatility", "Волатильн.", fmt.Sprintf("%.2f", eq.Beta)),
-					kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, m.formatMoney(ownedVal, eq.Currency))),
-					m.Theme.Value.Render(FitWidth(RenderSparkline(eq.History, minInt(innerW, 20), m.Theme.ASCII), innerW)),
-				)
+				kv("Country", "Страна", eq.CountryISO3)
+				kv("Price", "Цена", m.formatMoney(eq.Price, eq.Currency))
+				deltaSt := m.Theme.Muted
+				if eq.DeltaPct > 0.0001 {
+					deltaSt = m.Theme.Positive
+				} else if eq.DeltaPct < -0.0001 {
+					deltaSt = m.Theme.Negative
+				}
+				kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct)), deltaSt)
+				kv("2-Yr Range", "За 2 года", m.formatMoney(minP, eq.Currency)+".."+m.formatMoney(maxP, eq.Currency))
+				kv("Dividend", "Дивиденд", m.formatMoney(eq.QuarterlyDividend, eq.Currency))
+				kv("Volatility", "Волатильн.", fmt.Sprintf("%.2f", eq.Beta))
+				kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, m.formatMoney(ownedVal, eq.Currency)))
+				body = append(body, m.Theme.Value.Render(TruncateTail(RenderSparkline(eq.History, minInt(contentW, 20), m.Theme.ASCII), contentW, m.Theme.ASCII)))
 				break
 			}
 		}
@@ -178,13 +193,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		ch := m.Engine.QueryCharacter(m.Lang)
 		for _, c := range ch.Careers {
 			if c.DefID == target.RefID {
-				lines = append(lines,
-					kv("Industry", "Отрасль", c.SectorText),
-					kv("Work Style", "Формат", c.RemoteText),
-					kv("Est. Pay", "Зарплата", c.EstSalaryText),
-					kv("Education", "Образование", fmt.Sprintf("%.0f+", c.MinEducation)),
-					kv("Schedule", "График", c.WorkloadText),
-				)
+				kv("Industry", "Отрасль", c.SectorText)
+				kv("Work Style", "Формат", c.RemoteText)
+				kv("Est. Pay", "Зарплата", c.EstSalaryText)
+				kv("Education", "Образование", fmt.Sprintf("%.0f+", c.MinEducation))
+				kv("Schedule", "График", c.WorkloadText)
 				if c.MatchBadge != "" || c.ExpOddsDelta != 0 {
 					fitStr := c.MatchBadge
 					if fitStr == "" {
@@ -193,32 +206,31 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 					if c.ExpOddsDelta != 0 {
 						fitStr = fmt.Sprintf("%s (%+.0f%%)", fitStr, c.ExpOddsDelta*100)
 					}
-					lines = append(lines, kv("Role Fit", "Совпадение", fitStr))
+					kv("Role Fit", "Совпадение", fitStr)
 				}
 				if c.MinEducation > ch.EduSoftCap {
-					lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru,
+					body = append(body, WrapStyledLines(pickLang(ru,
 						"Stretch role: extra prep & steeper odds",
-						"Сложная цель: дольше подготовка, ниже шанс"), innerW)))
+						"Сложная цель: дольше подготовка, ниже шанс"), contentW, m.Theme.Warning)...)
 				}
 				break
 			}
 		}
 		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 			dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
-			lines = append(lines, kv("Studying", "Учёба", fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur)))
+			kv("Studying", "Учёба", fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur))
 		}
 		if len(ch.Resume) > 0 {
-			lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Resume", "Опыт работы"), innerW)))
-			topN := minInt(len(ch.Resume), 3)
-			for i := 0; i < topN; i++ {
-				r := ch.Resume[i]
+			body = append(body, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Resume", "Опыт работы"), contentW, m.Theme.ASCII)))
+			resItems := make([]string, 0, len(ch.Resume))
+			for _, r := range ch.Resume {
 				note := ""
 				if r.GapMonths > 36 {
 					note = fmt.Sprintf(pickLang(ru, " (gap %s)", " (пауза %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
 				}
-				lines = append(lines, m.Theme.Value.Render(FitWidth(
-					fmt.Sprintf("• %s: %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, note), innerW)))
+				resItems = append(resItems, fmt.Sprintf("%s: %s (%s)%s", r.TrackText, r.PeakRoleName, r.DurationText, note))
 			}
+			body = append(body, NewStyledList(resItems, contentW, m.Theme, m.Theme.Badge, m.Theme.Value)...)
 		}
 		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
 			ipVal := fmt.Sprintf("%d %s · %d %s",
@@ -227,15 +239,13 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 			if ch.MonthlyRoyaltyText != "" {
 				ipVal += " · " + ch.MonthlyRoyaltyText + pickLang(ru, "/mo", "/мес.")
 			}
-			lines = append(lines, kv("Research & IP", "Наука и патенты", ipVal))
+			kv("Research & IP", "Наука и патенты", ipVal)
 		}
-		lines = append(lines,
-			kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk)),
-			kv("Offshore", "Офшор", m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency)),
-			kv("Longevity", "Долголетие", fmt.Sprintf("+%.0f %s", ch.BioAgeOffsetYears, pickLang(ru, "years", "л."))),
-		)
-		lines = append(lines, "")
-		lines = append(lines, m.renderStatProvenanceLines(innerW, maxLines-len(lines)-1)...)
+		kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk))
+		kv("Offshore", "Офшор", m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency))
+		kv("Longevity", "Долголетие", fmt.Sprintf("+%.0f %s", ch.BioAgeOffsetYears, pickLang(ru, "years", "л.")))
+		body = append(body, "")
+		body = append(body, m.renderStatProvenanceLines(contentW)...)
 
 	case InspectBusiness:
 		for _, bz := range m.Engine.QueryBusinesses(m.Lang) {
@@ -246,25 +256,23 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				}
 				perMo := pickLang(ru, "/mo", "/мес.")
 				secName := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.sector."+bz.SectorID, nil))
-				lines = append(lines,
-					kv("City", "Город", bz.CityName),
-					kv("Industry", "Отрасль", secName),
-					kv("Revenue", "Выручка", m.formatMoney(bz.MonthlyRevenue, bz.Currency)+perMo),
-					kv("Payroll", "Зарплаты", m.formatMoney(bz.MonthlyPayroll, bz.Currency)+perMo),
-					kv("Market Share", "Доля рынка", fmt.Sprintf("%.1f%%", bz.MarketShare*100)),
-					kv("Staff", "Сотрудники", fmt.Sprintf("%d", bz.Headcount)),
-					kv("Manager", "Директор", gm),
-					kv("Pricing", "Цена", fmt.Sprintf("%+.0f%%", bz.PricingLever*100)),
-					kv("Marketing", "Маркетинг", fmt.Sprintf("%.0f%%", bz.MarketingLever*100)),
-					kv("Reinvest", "Реинвест.", fmt.Sprintf("%.0f%%", bz.ReinvestLever*100)),
-					kv("Business Debt", "Долг", m.formatMoney(bz.DebtPrincipal, bz.Currency)),
-				)
+				kv("City", "Город", bz.CityName)
+				kv("Industry", "Отрасль", secName)
+				kv("Revenue", "Выручка", m.formatMoney(bz.MonthlyRevenue, bz.Currency)+perMo)
+				kv("Payroll", "Зарплаты", m.formatMoney(bz.MonthlyPayroll, bz.Currency)+perMo)
+				kv("Market Share", "Доля рынка", fmt.Sprintf("%.1f%%", bz.MarketShare*100))
+				kv("Staff", "Сотрудники", fmt.Sprintf("%d", bz.Headcount))
+				kv("Manager", "Директор", gm)
+				kv("Pricing", "Цена", fmt.Sprintf("%+.0f%%", bz.PricingLever*100))
+				kv("Marketing", "Маркетинг", fmt.Sprintf("%.0f%%", bz.MarketingLever*100))
+				kv("Reinvest", "Реинвест.", fmt.Sprintf("%.0f%%", bz.ReinvestLever*100))
+				kv("Business Debt", "Долг", m.formatMoney(bz.DebtPrincipal, bz.Currency))
 				if bz.RivalReaction != "" {
 					rem := bz.RivalReactionUntil - m.Engine.State.Clock.Tick
 					if rem < 0 {
 						rem = 0
 					}
-					lines = append(lines, m.Theme.Warning.Render(FitWidth(fmt.Sprintf("! %s (%s)", bz.RivalReactionText, sim.FormatHumanDuration(int(rem), m.Lang)), innerW)))
+					body = append(body, WrapStyledLines(fmt.Sprintf("! %s (%s)", bz.RivalReactionText, sim.FormatHumanDuration(int(rem), m.Lang)), contentW, m.Theme.Warning)...)
 				}
 				break
 			}
@@ -283,16 +291,14 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 				if len(p.TraitsText) > 0 {
 					traits = strings.Join(p.TraitsText, ", ")
 				}
-				lines = append(lines,
-					kv("Relationship", "Связь", p.RelationText),
-					kv("Nationality", "Гражданство", p.Nationality),
-					kv("Status", "Статус", stateStr),
-					kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears)),
-					kv("City", "Город", p.CityName),
-					kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength)),
-					kv("Net Worth", "Капитал", m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency)),
-					kv("Traits", "Черты", traits),
-				)
+				kv("Relationship", "Связь", p.RelationText)
+				kv("Nationality", "Гражданство", p.Nationality)
+				kv("Status", "Статус", stateStr)
+				kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears))
+				kv("City", "Город", p.CityName)
+				kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength))
+				kv("Net Worth", "Капитал", m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency))
+				kv("Traits", "Черты", traits)
 				break
 			}
 		}
@@ -302,24 +308,20 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		for _, ci := range w.Cities {
 			if ci.CityID == target.EntityID {
 				perMo := pickLang(ru, "/mo", "/мес.")
-				lines = append(lines,
-					kv("Country", "Страна", ci.CountryISO3),
-					kv("Population", "Население", fmt.Sprintf("%.1fM", float64(ci.Population)/1_000_000.0)),
-					kv("Avg. Wage", "Ср. ЗП", m.formatMoney(ci.MedianWage, ci.Currency)+perMo),
-					kv("Living Cost", "Уровень цен", costOfLivingWord(ci.COLMult, ru)),
-					kv("Housing", "Жильё", costOfLivingWord(ci.RentIndex, ru)),
-				)
+				kv("Country", "Страна", ci.CountryISO3)
+				kv("Population", "Население", fmt.Sprintf("%.1fM", float64(ci.Population)/1_000_000.0))
+				kv("Avg. Wage", "Ср. ЗП", m.formatMoney(ci.MedianWage, ci.Currency)+perMo)
+				kv("Living Cost", "Уровень цен", costOfLivingWord(ci.COLMult, ru))
+				kv("Housing", "Жильё", costOfLivingWord(ci.RentIndex, ru))
 				if ci.DistanceText != "" {
-					lines = append(lines, kv("Distance", "Расстояние", ci.DistanceText))
+					kv("Distance", "Расстояние", ci.DistanceText)
 				}
 				for _, co := range w.Countries {
 					if co.ISO3 == ci.CountryISO3 {
-						lines = append(lines,
-							kv("Government", "Власть", co.CoalitionText),
-							kv("Income Tax", "Подох. налог", fmt.Sprintf("%.0f%%", co.IncomeTaxRate*100)),
-							kv("Cap. Gains", "Налог инвест.", fmt.Sprintf("%.0f%%", co.CapGainsTaxRate*100)),
-							kv("Cap. Controls", "Вал. контроль", fmt.Sprintf("%.0f%%", co.CapitalControlRate*100)),
-						)
+						kv("Government", "Власть", co.CoalitionText)
+						kv("Income Tax", "Подох. налог", fmt.Sprintf("%.0f%%", co.IncomeTaxRate*100))
+						kv("Cap. Gains", "Налог инвест.", fmt.Sprintf("%.0f%%", co.CapGainsTaxRate*100))
+						kv("Cap. Controls", "Вал. контроль", fmt.Sprintf("%.0f%%", co.CapitalControlRate*100))
 						break
 					}
 				}
@@ -328,44 +330,50 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) []string {
 		}
 
 	case InspectStats:
-		lines = append(lines, m.renderStatProvenanceLines(innerW, maxLines-len(lines)-1)...)
+		body = append(body, m.renderStatProvenanceLines(contentW)...)
 	}
 
-	if len(lines) >= maxLines {
-		lines = lines[:maxLines-1]
+	rendered, _, maxOff, actualOff := RenderScrollablePane(ScrollablePane{
+		ID:       "inspect_drawer",
+		Width:    innerW,
+		Height:   paneH,
+		Lines:    body,
+		Offset:   m.paneOffset("inspect_drawer"),
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("inspect_drawer", actualOff)
+	if m.paneMaxOffsets == nil {
+		m.paneMaxOffsets = make(map[string]int)
 	}
-	lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.drawer.close"), innerW)))
-	return lines
+	m.paneMaxOffsets["inspect_drawer"] = maxOff
+
+	out := make([]string, 0, len(header)+paneH+1)
+	out = append(out, header...)
+	out = append(out, strings.Split(rendered, "\n")...)
+	out = append(out, footerLine)
+	return out, maxOff
 }
 
-func (m *Model) renderStatProvenanceLines(innerW, budget int) []string {
-	if budget <= 1 {
-		return nil
-	}
+func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	ru := m.Lang == "ru"
 	ch := m.Engine.QueryCharacter(m.Lang)
-	lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.drawer.modifiers"), innerW))}
-	if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 && len(lines) < budget {
+	lines := []string{m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.drawer.modifiers"), innerW, m.Theme.ASCII))}
+	if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 		dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
-		lines = append(lines, m.Theme.Value.Render(FitWidth(
-			fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), enrolledStudyLabel(ch), dur), innerW)))
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Studying:", "Учёба:"), fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur), innerW, m.Theme.Label, m.Theme.Value)...)
 	}
-	if len(ch.RevealedCongenitalText) > 0 && len(lines) < budget {
-		lines = append(lines, m.Theme.Badge.Render(FitWidth(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW)))
+	if len(ch.RevealedCongenitalText) > 0 {
+		lines = append(lines, WrapStyledLines(pickLang(ru, "Natural: ", "Природа: ")+strings.Join(ch.RevealedCongenitalText, ", "), innerW, m.Theme.Badge)...)
 	}
 	if ch.IsSandbox {
-		if len(lines) < budget {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(fmt.Sprintf("INT %d · PHY %d · CHA %d · WIL %d · LCK %d",
-				ch.Innate.Intellect, ch.Innate.Physique, ch.Innate.Charisma, ch.Innate.Willpower, ch.Innate.Luck), innerW)))
-		}
-		if len(lines) < budget {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: Edu %.0f · Soc %.0f",
-				pickLang(ru, "Soft Caps", "Мягк. пороги"), ch.EduSoftCap, ch.SocialSoftCap), innerW)))
-		}
-	} else if (ch.AboveEduSoftCap || ch.AboveSocialSoftCap) && len(lines) < budget {
-		lines = append(lines, m.Theme.Warning.Render(FitWidth(pickLang(ru,
+		lines = append(lines, WrapStyledLines(fmt.Sprintf("INT %d · PHY %d · CHA %d · WIL %d · LCK %d",
+			ch.Innate.Intellect, ch.Innate.Physique, ch.Innate.Charisma, ch.Innate.Willpower, ch.Innate.Luck), innerW, m.Theme.Muted)...)
+		lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: Edu %.0f · Soc %.0f",
+			pickLang(ru, "Soft Caps", "Мягк. пороги"), ch.EduSoftCap, ch.SocialSoftCap), innerW, m.Theme.Muted)...)
+	} else if ch.AboveEduSoftCap || ch.AboveSocialSoftCap {
+		lines = append(lines, WrapStyledLines(pickLang(ru,
 			"Comfort zone passed: mastery slows naturally",
-			"Выше зоны комфорта: прогресс замедляется"), innerW)))
+			"Выше зоны комфорта: прогресс замедляется"), innerW, m.Theme.Warning)...)
 	}
 	stats := []struct {
 		id kernel.StatID
@@ -379,29 +387,27 @@ func (m *Model) renderStatProvenanceLines(innerW, budget int) []string {
 	}
 	anyMod := false
 	for _, st := range stats {
-		if len(lines) >= budget {
-			break
-		}
 		insp := m.Engine.InspectActorStat(m.Lang, st.id)
 		lbl := st.en
 		if m.Lang == "ru" {
 			lbl = st.ru
 		}
-		lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %.0f -> %.0f", lbl, insp.Base, insp.Effective), innerW)))
+		lines = append(lines, RenderWrappedKV(lbl+":", fmt.Sprintf("%.0f -> %.0f", insp.Base, insp.Effective), innerW, m.Theme.Label, m.Theme.Value)...)
+		var modItems []string
 		for _, mod := range insp.Modifiers {
-			if len(lines) >= budget {
-				break
-			}
 			anyMod = true
 			opStr := fmt.Sprintf("%+.1f", mod.Value)
 			if mod.Op == kernel.ModMul {
 				opStr = fmt.Sprintf("%+.0f%%", mod.Value*100)
 			}
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(fmt.Sprintf("  %s %s", opStr, mod.SourceText), innerW)))
+			modItems = append(modItems, fmt.Sprintf("%s %s", opStr, mod.SourceText))
+		}
+		if len(modItems) > 0 {
+			lines = append(lines, NewStyledList(modItems, maxInt(innerW-2, 12), m.Theme, m.Theme.Badge, m.Theme.Muted)...)
 		}
 	}
-	if !anyMod && len(lines) < budget {
-		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.drawer.none"), innerW)))
+	if !anyMod {
+		lines = append(lines, WrapStyledLines(m.tr("ui.drawer.none"), innerW, m.Theme.Muted)...)
 	}
 	return lines
 }

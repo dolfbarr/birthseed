@@ -283,6 +283,20 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "04_preview_modal_ru_120x36", Title: "worldline — 04 Action Preview [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	m.Lang = "en"
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
+	shots = append(shots, shotSpec{
+		Name: "04b_preview_modal_en_80x24", Title: "worldline — 04b Action Preview [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.Lang = "ru"
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
+	shots = append(shots, shotSpec{
+		Name: "04b_preview_modal_ru_80x24", Title: "worldline — 04b Action Preview [ru 80x24]",
+		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
+	})
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.PendingCmd = nil
 	m.ActivePreview = nil
 
