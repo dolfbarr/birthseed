@@ -170,7 +170,7 @@ strings:
   ui.footer.hints:
     text: "[Space] Play/Pause · [+/-] Speed · [.] Step · [J] Graph · [/] Actions · [F2] Settings · [?] Help"
   ui.footer.hints_compact:
-    text: "[Space] Play · [.] Step · [J] Graph · [/] Actions · [F2] Settings · [?] Help"
+    text: "[Space] Play · [.] Step · [J] Graph · [/] Act · [F2] Set · [?] Help"
   ui.business.owned:
     text: "Your Businesses"
   ui.business.launch:

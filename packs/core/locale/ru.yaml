@@ -172,7 +172,7 @@ strings:
   ui.footer.hints:
     text: "[Space] Пауза/Старт · [+/-] Скор. · [.] Шаг · [J/О] График · [/] Действия · [F2] Настройки · [?] Справка"
   ui.footer.hints_compact:
-    text: "[Space] Старт · [.] Шаг · [J/О] График · [/] Действ. · [F2] Настр. · [?] Справка"
+    text: "[Space] Старт · [.] Шаг · [J] Граф · [/] Дейст · [F2] Настр · [?] ?"
   ui.business.owned:
     text: "Ваши бизнесы"
   ui.business.launch:

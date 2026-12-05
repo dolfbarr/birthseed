@@ -2716,15 +2716,22 @@ func (m *Model) RenderFrame() string {
 	}
 
 	footerKey := "ui.footer.hints"
-	if compact {
+	if compact || m.Width < 112 {
 		footerKey = "ui.footer.hints_compact"
 	}
 	footerHintsRaw := m.tr(footerKey)
 	footerLeft := m.Theme.Footer.Render(footerHintsRaw)
 	// Register clickable footer hit-boxes for [/] Actions and [F2] Settings.
+	hintSegEnd := func(idx int, fallbackW int) int {
+		if sep := strings.Index(footerHintsRaw[idx:], " ·"); sep > 0 {
+			return ansi.StringWidth(footerHintsRaw[:idx+sep]) - 1
+		}
+		fx1 := ansi.StringWidth(footerHintsRaw[:idx])
+		return minInt(fx1+fallbackW, w-1)
+	}
 	if actIdx := strings.Index(footerHintsRaw, "[/]"); actIdx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:actIdx])
-		m.addHit(fx1, h-1, minInt(fx1+12, w-1), h-1, func(mod *Model) tea.Cmd {
+		m.addHit(fx1, h-1, hintSegEnd(actIdx, 12), h-1, func(mod *Model) tea.Cmd {
 			mod.Playing = false
 			mod.OpenActionsHub()
 			return nil
@@ -2732,18 +2739,23 @@ func (m *Model) RenderFrame() string {
 	}
 	if f2Idx := strings.Index(footerHintsRaw, "[F2]"); f2Idx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:f2Idx])
-		m.addHit(fx1, h-1, minInt(fx1+14, w-1), h-1, func(mod *Model) tea.Cmd {
+		m.addHit(fx1, h-1, hintSegEnd(f2Idx, 14), h-1, func(mod *Model) tea.Cmd {
 			mod.Playing = false
 			mod.OpenSettingsModal()
 			return nil
 		})
 	}
-	verTag := m.Theme.Muted.Render("v" + sim.SimVersion)
+	verRaw := "v" + sim.SimVersion
+	verTag := m.Theme.Muted.Render(verRaw)
 	footerRight := verTag
 	if m.StatusMsg != "" {
-		footerRight = m.Theme.Badge.Render(m.StatusMsg) + "  " + verTag
+		maxStatusW := m.Width - ansi.StringWidth(footerHintsRaw) - ansi.StringWidth(verRaw) - 5
+		if maxStatusW >= 10 {
+			cappedStatus := TruncateTail(m.StatusMsg, maxStatusW, m.Theme.ASCII)
+			footerRight = m.Theme.Badge.Render(cappedStatus) + "  " + verTag
+		}
 	}
-	footer := joinLeftRight(footerLeft, footerRight, w)
+	footer := joinLeftRightOpt(footerLeft, footerRight, w, m.Theme.ASCII)
 
 	return ClampFrame(strings.Join([]string{hudStr, body, footer}, "\n"), w, h)
 }
