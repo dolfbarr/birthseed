@@ -90,150 +90,199 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 
 	panelH := maxInt(bodyHeight-1, 8)
 	sectors := m.Engine.Bundle.SectorList()
-
-	type rowHit struct {
-		relY int
-		idx  int
+	if len(bizList) > 0 {
+		m.BizCursor = clampInt(m.BizCursor, 0, len(bizList)-1)
 	}
-	var ownedHits []rowHit
-	buildOwnedLines := func(innerW, maxLines int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.business.owned"), innerW))}
-		if len(bizList) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.business.empty"), innerW)))
-			lines = append(lines, "")
-			statusTxt := fmt.Sprintf("%s: %s  (%s: %s)",
-				pickLang(ru, "Required Seed Capital", "Стартовый капитал"), seedText,
-				pickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
-			if canAffordSeed {
-				lines = append(lines, m.Theme.Positive.Render(FitWidth(statusTxt, innerW)))
-			} else {
-				lines = append(lines, m.Theme.Warning.Render(FitWidth(statusTxt, innerW)))
-			}
-			return lines
-		}
-		perMo := pickLang(ru, "/month", "/мес.")
-		for i, bz := range bizList {
-			if len(lines) >= maxLines {
-				break
-			}
-			prefix := "  "
-			if !m.BizFocusLaunch && i == m.BizCursor {
-				prefix = "> "
-			}
-			mgr := pickLang(ru, "Self-Run", "Сам")
-			if bz.HasGM {
-				mgr = pickLang(ru, "Manager Hired", "С директором")
-			}
-			row := fmt.Sprintf("%s%s · %s%s · %s %d · %s",
-				prefix, bz.Name, m.formatMoney(bz.MonthlyRevenue, bz.Currency), perMo,
-				pickLang(ru, "Staff", "Штат"), bz.Headcount, mgr)
-			row = FitWidth(row, innerW)
-			ownedHits = append(ownedHits, rowHit{relY: len(lines), idx: i})
-			if !m.BizFocusLaunch && i == m.BizCursor {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(row))
-			}
-			if len(lines) < maxLines {
-				sub := fmt.Sprintf("    %s %.1f%% · %s %+.0f%% · %s %.0f%% · %s %s",
-					pickLang(ru, "Share", "Доля"), bz.MarketShare*100,
-					pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
-					pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
-					pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency))
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(sub, innerW)))
-			}
-			if bz.RivalReaction != "" && len(lines) < maxLines {
-				lbl := fmt.Sprintf("    ! %s: %s", pickLang(ru, "Competitor", "Конкурент"), bz.RivalReactionText)
-				lines = append(lines, m.Theme.Warning.Render(FitWidth(lbl, innerW)))
-			}
-		}
-		return lines
+	if len(sectors) > 0 {
+		m.BizSectorCursor = clampInt(m.BizSectorCursor, 0, len(sectors)-1)
 	}
 
-	var secHits []rowHit
-	buildLaunchLines := func(innerW, maxLines int) []string {
-		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.business.launch"), innerW)),
-			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Minimum capital", "Мин. капитал"), seedText), innerW)),
+	buildOwnedLines := func(innerW, innerH int) ([]string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.business.owned"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		buildBody := func(w int) ([]string, []PaneHit) {
+			var b []string
+			var hits []PaneHit
+			if len(bizList) == 0 {
+				b = append(b, WrapStyledLines(m.tr("ui.business.empty"), w, m.Theme.Muted)...)
+				b = append(b, "")
+				statusTxt := fmt.Sprintf("%s: %s (%s: %s)",
+					pickLang(ru, "Required Seed Capital", "Стартовый капитал"), seedText,
+					pickLang(ru, "Your Cash", "Ваши деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
+				stStyle := m.Theme.Warning
+				if canAffordSeed {
+					stStyle = m.Theme.Positive
+				}
+				b = append(b, WrapStyledLines(statusTxt, w, stStyle)...)
+				return b, hits
+			}
+			perMo := pickLang(ru, "/month", "/мес.")
+			for i, bz := range bizList {
+				prefix := ""
+				selected := !m.BizFocusLaunch && i == m.BizCursor
+				if selected {
+					prefix = "> "
+				}
+				mgr := pickLang(ru, "Self-Run", "Сам")
+				if bz.HasGM {
+					mgr = pickLang(ru, "Manager Hired", "С директором")
+				}
+				cardTitle := fmt.Sprintf("%s%s · %s%s", prefix, bz.Name, m.formatMoney(bz.MonthlyRevenue, bz.Currency), perMo)
+				cardBody := []string{
+					fmt.Sprintf("%s %d · %s · %s %.1f%%",
+						pickLang(ru, "Staff", "Штат"), bz.Headcount, mgr,
+						pickLang(ru, "Share", "Доля"), bz.MarketShare*100),
+					fmt.Sprintf("%s %+.0f%% · %s %.0f%% · %s %s",
+						pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
+						pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
+						pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
+				}
+				if bz.RivalReaction != "" {
+					cardBody = append(cardBody, fmt.Sprintf("! %s: %s", pickLang(ru, "Competitor", "Конкурент"), bz.RivalReactionText))
+				}
+				railSt := m.Theme.ScrollRail
+				titleSt := m.Theme.Value
+				if selected {
+					railSt = m.Theme.RailPositive
+					titleSt = m.Theme.Selected
+				} else if bz.RivalReaction != "" {
+					railSt = m.Theme.RailWarning
+				}
+				y1 := len(b)
+				b = append(b, RenderRailCard(cardTitle, cardBody, w, railSt, titleSt, m.Theme.ASCII)...)
+				y2 := len(b) - 1
+				idxCopy := i
+				for ly := y1; ly <= y2; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.BizFocusLaunch = false; mod.BizCursor = idxCopy; return nil },
+					})
+				}
+				if i+1 < len(bizList) {
+					b = append(b, "")
+				}
+			}
+			return b, hits
 		}
-		for i, sec := range sectors {
-			if len(lines) >= maxLines {
-				break
+		body, hits := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body, hits = buildBody(innerW - 1)
+		}
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "biz_owned",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Hits:     hits,
+			Offset:   m.paneOffset("biz_owned"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("biz_owned", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
+	}
+
+	buildLaunchLines := func(innerW, innerH int) ([]string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.business.launch"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		buildBody := func(w int) ([]string, []PaneHit, []int) {
+			b := WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Minimum capital", "Мин. капитал"), seedText), w, m.Theme.Muted)
+			var hits []PaneHit
+			rowLines := make([]int, len(sectors))
+			for i, sec := range sectors {
+				prefix := "  "
+				selected := (m.BizFocusLaunch || len(bizList) == 0) && i == m.BizSectorCursor
+				if selected {
+					prefix = "> "
+				}
+				name := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef(sec.NameKey, nil))
+				risk := pickLang(ru, "Moderate risk", "Средний риск")
+				if sec.Volatility >= 0.055 {
+					risk = pickLang(ru, "High growth", "Высокий рост")
+				} else if sec.Volatility <= 0.035 {
+					risk = pickLang(ru, "Steady", "Стабильный")
+				}
+				lockTag := ""
+				if !canAffordSeed {
+					lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
+				}
+				st := m.Theme.Value
+				if !canAffordSeed {
+					st = m.Theme.Locked
+				} else if selected {
+					st = m.Theme.Selected
+				}
+				y1 := len(b)
+				rowLines[i] = y1
+				wrapped := WrapPlain(fmt.Sprintf("%s%s · %s · %s%s", prefix, name, seedText, risk, lockTag), w)
+				idxCopy := i
+				for _, wl := range wrapped {
+					hits = append(hits, PaneHit{
+						LineIdx: len(b), X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.BizFocusLaunch = true
+							mod.BizSectorCursor = idxCopy
+							_, cmd := mod.handleBusinessKey("n")
+							return cmd
+						},
+					})
+					b = append(b, st.Render(wl))
+				}
 			}
-			prefix := "  "
-			if (m.BizFocusLaunch || len(bizList) == 0) && i == m.BizSectorCursor {
-				prefix = "> "
-			}
-			name := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef(sec.NameKey, nil))
-			risk := pickLang(ru, "Moderate risk", "Средний риск")
-			if sec.Volatility >= 0.055 {
-				risk = pickLang(ru, "High growth", "Высокий рост")
-			} else if sec.Volatility <= 0.035 {
-				risk = pickLang(ru, "Steady", "Стабильный")
-			}
-			lockTag := ""
-			if !canAffordSeed {
-				lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
-			}
-			row := FitWidth(fmt.Sprintf("%s%s · %s · %s%s", prefix, name, seedText, risk, lockTag), innerW)
-			secHits = append(secHits, rowHit{relY: len(lines), idx: i})
-			if !canAffordSeed {
-				lines = append(lines, m.Theme.Locked.Render(row))
-			} else if (m.BizFocusLaunch || len(bizList) == 0) && i == m.BizSectorCursor {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(row))
+			return b, hits, rowLines
+		}
+		body, hits, rowLines := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body, hits, rowLines = buildBody(innerW - 1)
+		}
+		reqOff := m.paneOffset("biz_launch")
+		if len(rowLines) > 0 && (m.BizFocusLaunch || len(bizList) == 0) {
+			tl := rowLines[m.BizSectorCursor]
+			if tl < reqOff {
+				reqOff = tl
+			} else if tl >= reqOff+bodyH {
+				reqOff = tl - bodyH + 1
 			}
 		}
-		return lines
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "biz_launch",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Hits:     hits,
+			Offset:   reqOff,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("biz_launch", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
 	}
 
 	if compact {
 		topH := maxInt(panelH*52/100, 5)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		oLines := buildOwnedLines(innerW, maxInt(topH-2, 3))
-		sLines := buildLaunchLines(innerW, maxInt(botH-2, 3))
-		for _, oh := range ownedHits {
-			idx := oh.idx
-			y := topY + 2 + oh.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.BizFocusLaunch = false; mod.BizCursor = idx; return nil })
-		}
-		for _, sh := range secHits {
-			idx := sh.idx
-			y := topY + 1 + topH + 1 + sh.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
-				mod.BizFocusLaunch = true
-				mod.BizSectorCursor = idx
-				_, cmd := mod.handleBusinessKey("n")
-				return cmd
-			})
-		}
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 3)).Render(strings.Join(oLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(sLines, "\n"))
+		oH := maxInt(topH-2, 3)
+		sH := maxInt(botH-2, 3)
+		oLines, oRelHits, oMaxOff := buildOwnedLines(innerW, oH)
+		sLines, sRelHits, sMaxOff := buildLaunchLines(innerW, sH)
+		m.registerPaneHits(2, topY+3, oRelHits)
+		m.registerPaneRect("biz_owned", 2, topY+3, width-3, topY+1+oH, oMaxOff)
+		sOriginY := topY + 1 + topH + 2
+		m.registerPaneHits(2, sOriginY, sRelHits)
+		m.registerPaneRect("biz_launch", 2, sOriginY, width-3, topY+1+topH+sH, sMaxOff)
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(oH).Render(strings.Join(oLines, "\n"))
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(sH).Render(strings.Join(sLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 54 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	oLines := buildOwnedLines(leftW-4, innerH)
-	sLines := buildLaunchLines(rightW-4, innerH)
-	for _, oh := range ownedHits {
-		idx := oh.idx
-		y := topY + 2 + oh.relY
-		m.addHit(2, y, leftW-3, y, func(mod *Model) tea.Cmd { mod.BizFocusLaunch = false; mod.BizCursor = idx; return nil })
-	}
-	for _, sh := range secHits {
-		idx := sh.idx
-		y := topY + 2 + sh.relY
-		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
-			mod.BizFocusLaunch = true
-			mod.BizSectorCursor = idx
-			_, cmd := mod.handleBusinessKey("n")
-			return cmd
-		})
-	}
+	oLines, oRelHits, oMaxOff := buildOwnedLines(leftW-4, innerH)
+	sLines, sRelHits, sMaxOff := buildLaunchLines(rightW-4, innerH)
+	m.registerPaneHits(2, topY+3, oRelHits)
+	m.registerPaneRect("biz_owned", 2, topY+3, leftW-3, topY+1+innerH, oMaxOff)
+	m.registerPaneHits(leftW+3, topY+3, sRelHits)
+	m.registerPaneRect("biz_launch", leftW+3, topY+3, width-3, topY+1+innerH, sMaxOff)
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(oLines, "\n"))
 	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(sLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)

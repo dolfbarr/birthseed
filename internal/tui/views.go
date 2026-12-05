@@ -44,7 +44,7 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 	case TabBusiness:
 		content = m.RenderBusinessTab(m.Engine.QueryBusinesses(m.Lang), width, subBodyH, compact)
 	case TabMarkets:
-		content = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, maxInt(subBodyH-3, 8)), width, subBodyH, compact)
+		content = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, 36), width, subBodyH, compact)
 	case TabItems:
 		content = m.RenderItemsTab(m.Engine.QueryItems(m.Lang), width, subBodyH, compact)
 	default:
@@ -126,128 +126,220 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 	})
 
 	panelH := maxInt(bodyHeight-1, 8)
-	type rowHit struct {
-		relY int
-		idx  int
-	}
-	var eqHits []rowHit
-	buildEquities := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.markets.equities"), innerW))}
-		maxRows := innerH - 1
-		sparkW := 10
-		if innerW < 58 {
-			sparkW = 8
+	buildEquities := func(innerW, innerH int) ([]string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.markets.equities"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		if len(mkts.Equities) > 0 {
+			m.MarketCursor = clampInt(m.MarketCursor, 0, len(mkts.Equities)-1)
+		} else {
+			m.MarketCursor = 0
 		}
-		for i, eq := range mkts.Equities {
-			if i >= maxRows {
-				break
+
+		renderEqTable := func(w int) ([]string, []PaneHit) {
+			sparkW := 10
+			if w < 58 {
+				sparkW = 8
 			}
-			prefix := "  "
-			if i == m.MarketCursor {
-				prefix = "> "
+			headers := []string{
+				pickLang(ru, "Ticker", "Индекс"),
+				pickLang(ru, "Price", "Цена"),
+				pickLang(ru, "Trend", "Тренд"),
+				pickLang(ru, "Δ", "Изм."),
+				pickLang(ru, "Qty", "Шт."),
 			}
-			spark := RenderSparkline(eq.History, sparkW, m.Theme.ASCII)
-			deltaStr := FormatDeltaPct(eq.DeltaPct)
-			priceStr := m.formatMoney(eq.Price, eq.Currency)
-			ownStr := ""
-			if eq.OwnedMillis > 0 {
-				if eq.OwnedMillis%1000 == 0 {
-					ownStr = fmt.Sprintf(" (%d)", eq.OwnedMillis/1000)
-				} else {
-					ownStr = fmt.Sprintf(" (%.1f)", float64(eq.OwnedMillis)/1000.0)
+			rows := make([][]string, len(mkts.Equities))
+			for i, eq := range mkts.Equities {
+				prefix := "  "
+				if i == m.MarketCursor {
+					prefix = "> "
+				}
+				spark := RenderSparkline(eq.History, sparkW, m.Theme.ASCII)
+				deltaStr := strings.TrimSpace(FormatDeltaPct(eq.DeltaPct))
+				priceStr := m.formatMoney(eq.Price, eq.Currency)
+				ownStr := "-"
+				if eq.OwnedMillis > 0 {
+					if eq.OwnedMillis%1000 == 0 {
+						ownStr = fmt.Sprintf("%d", eq.OwnedMillis/1000)
+					} else {
+						ownStr = fmt.Sprintf("%.1f", float64(eq.OwnedMillis)/1000.0)
+					}
+				}
+				nameCap := maxInt(w-26-sparkW, 12)
+				nameCol := TruncateTail(prefix+eq.Name, nameCap, m.Theme.ASCII)
+				rows[i] = []string{nameCol, priceStr, spark, deltaStr, ownStr}
+			}
+			tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 3: true, 4: true}, func(row, col int) lipgloss.Style {
+				if row == m.MarketCursor {
+					return m.Theme.Selected
+				}
+				if col == 3 && row >= 0 && row < len(mkts.Equities) {
+					if mkts.Equities[row].DeltaPct > 0.05 {
+						return m.Theme.Positive
+					}
+					if mkts.Equities[row].DeltaPct < -0.05 {
+						return m.Theme.Negative
+					}
+				}
+				if row >= 0 && row < len(mkts.Equities) && mkts.Equities[row].DeltaPct > 0.05 {
+					return m.Theme.Value
+				}
+				return m.Theme.Muted
+			})
+			tLines := strings.Split(tbl, "\n")
+			var hits []PaneHit
+			if w >= 32 {
+				for i := range mkts.Equities {
+					lineIdx := 2 + i
+					if lineIdx < len(tLines) {
+						idxCopy := i
+						hits = append(hits, PaneHit{
+							LineIdx: lineIdx, X1: 0, X2: w - 1,
+							Target: func(mod *Model) tea.Cmd { mod.MarketCursor = idxCopy; return nil },
+						})
+					}
 				}
 			}
-			nameCol := FitWidth(fmt.Sprintf("%s%s", prefix, eq.Name), maxInt(innerW-28-sparkW, 14))
-			row := FitWidth(fmt.Sprintf("%s %9s %s %6s%s", nameCol, priceStr, spark, deltaStr, ownStr), innerW)
-			eqHits = append(eqHits, rowHit{relY: len(lines), idx: i})
-			if i == m.MarketCursor {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else if eq.DeltaPct > 0.05 {
-				lines = append(lines, m.Theme.Value.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Muted.Render(row))
+			return tLines, hits
+		}
+
+		eqLines, eqHits := renderEqTable(innerW)
+		if len(eqLines) > bodyH && innerW >= 8 {
+			eqLines, eqHits = renderEqTable(innerW - 1)
+		}
+		reqOff := m.paneOffset("markets_equities")
+		targetLine := 2 + m.MarketCursor
+		if innerW >= 32 && len(mkts.Equities) > 0 && bodyH > 2 {
+			if targetLine < reqOff {
+				reqOff = targetLine
+			} else if targetLine >= reqOff+bodyH {
+				reqOff = targetLine - bodyH + 1
 			}
 		}
-		return lines
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "markets_equities",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    eqLines,
+			Hits:     eqHits,
+			Offset:   reqOff,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("markets_equities", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
 	}
 
-	var bondHits []rowHit
-	buildBonds := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.markets.bonds"), innerW))}
-		for i, b := range mkts.Bonds {
-			if len(lines) >= innerH {
-				break
-			}
-			mark := "  "
-			if i == m.BondCursor {
-				mark = "> "
-			}
-			held := m.formatMoney(b.OwnedPrincipal, b.Currency)
-			line := fmt.Sprintf("%s%s · %.1f%% · %s", mark, b.CountryName, b.PolicyRate*100.0, held)
-			bondHits = append(bondHits, rowHit{relY: len(lines), idx: i})
-			if i == m.BondCursor {
-				lines = append(lines, m.Theme.Selected.Render(FitWidth(line, innerW)))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(FitWidth(line, innerW)))
-			}
+	buildBonds := func(innerW, innerH int) ([]string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.markets.bonds"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		if len(mkts.Bonds) > 0 {
+			m.BondCursor = clampInt(m.BondCursor, 0, len(mkts.Bonds)-1)
+		} else {
+			m.BondCursor = 0
 		}
-		if len(lines)+2 <= innerH {
-			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(m.tr("hud.debt"), innerW)))
+		buildBody := func(w int) ([]string, []PaneHit) {
+			var b []string
+			var hits []PaneHit
+			if len(mkts.Bonds) > 0 {
+				headers := []string{
+					pickLang(ru, "Country", "Страна"),
+					pickLang(ru, "Rate", "Ставка"),
+					pickLang(ru, "Held", "Объём"),
+				}
+				rows := make([][]string, len(mkts.Bonds))
+				for i, bd := range mkts.Bonds {
+					mark := "  "
+					if i == m.BondCursor {
+						mark = "> "
+					}
+					rows[i] = []string{
+						TruncateTail(mark+bd.CountryName, maxInt(w-18, 10), m.Theme.ASCII),
+						fmt.Sprintf("%.1f%%", bd.PolicyRate*100.0),
+						m.formatMoney(bd.OwnedPrincipal, bd.Currency),
+					}
+				}
+				tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 2: true}, func(row, _ int) lipgloss.Style {
+					if row == m.BondCursor {
+						return m.Theme.Selected
+					}
+					return m.Theme.Value
+				})
+				tLines := strings.Split(tbl, "\n")
+				baseIdx := len(b)
+				b = append(b, tLines...)
+				if w >= 32 {
+					for i := range mkts.Bonds {
+						lineIdx := baseIdx + 2 + i
+						if lineIdx < len(b) {
+							idxCopy := i
+							hits = append(hits, PaneHit{
+								LineIdx: lineIdx, X1: 0, X2: w - 1,
+								Target: func(mod *Model) tea.Cmd { mod.BondCursor = idxCopy; return nil },
+							})
+						}
+					}
+				}
+			}
+
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("hud.debt"), w, m.Theme.ASCII)))
 			if len(mkts.Debts) == 0 {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No active debts.", "Нет активных долгов."), innerW)))
+				b = append(b, WrapStyledLines(pickLang(ru, "No active debts.", "Нет активных долгов."), w, m.Theme.Muted)...)
 			} else {
 				perMo := pickLang(ru, "/month", "/мес.")
 				for _, d := range mkts.Debts {
-					if len(lines) >= innerH {
-						break
-					}
-					line := fmt.Sprintf("%s: %s%s", d.Kind, m.formatMoney(d.MonthlyAmt, d.Currency), perMo)
+					line := m.formatMoney(d.MonthlyAmt, d.Currency) + perMo
 					if d.Arrears > 0 {
 						line += fmt.Sprintf(" (%s %s)", pickLang(ru, "past due", "просрочка"), m.formatMoney(d.Arrears, d.Currency))
 					}
-					lines = append(lines, m.Theme.Warning.Render(FitWidth(line, innerW)))
+					b = append(b, RenderWrappedKV(d.Kind, line, w, m.Theme.Label, m.Theme.Warning)...)
 				}
 			}
+			return b, hits
 		}
-		return lines
+
+		body, hits := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body, hits = buildBody(innerW - 1)
+		}
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "markets_bonds",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Hits:     hits,
+			Offset:   m.paneOffset("markets_bonds"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("markets_bonds", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
 	}
 
 	if compact {
 		topH := maxInt(panelH*62/100, 6)
 		botH := maxInt(panelH-topH, 5)
 		innerW := maxInt(width-4, 20)
-		eqLines := buildEquities(innerW, maxInt(topH-2, 4))
-		for _, h := range eqHits {
-			idx := h.idx
-			y := topY + 2 + h.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.MarketCursor = idx; return nil })
-		}
-		bLines := buildBonds(innerW, maxInt(botH-2, 3))
-		for _, h := range bondHits {
-			idx := h.idx
-			y := topY + 1 + topH + 1 + h.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd { mod.BondCursor = idx; return nil })
-		}
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 4)).Render(strings.Join(eqLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 3)).Render(strings.Join(bLines, "\n"))
+		eqH := maxInt(topH-2, 4)
+		bH := maxInt(botH-2, 3)
+		eqLines, eqRelHits, eqMaxOff := buildEquities(innerW, eqH)
+		bLines, bRelHits, bMaxOff := buildBonds(innerW, bH)
+		m.registerPaneHits(2, topY+3, eqRelHits)
+		m.registerPaneRect("markets_equities", 2, topY+3, width-3, topY+1+eqH, eqMaxOff)
+		bOriginY := topY + 1 + topH + 2
+		m.registerPaneHits(2, bOriginY, bRelHits)
+		m.registerPaneRect("markets_bonds", 2, bOriginY, width-3, topY+1+topH+bH, bMaxOff)
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(eqH).Render(strings.Join(eqLines, "\n"))
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(bH).Render(strings.Join(bLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 62 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	eqLines := buildEquities(leftW-4, innerH)
-	bLines := buildBonds(rightW-4, innerH)
-	for _, h := range eqHits {
-		idx := h.idx
-		y := topY + 2 + h.relY
-		m.addHit(2, y, leftW-3, y, func(mod *Model) tea.Cmd { mod.MarketCursor = idx; return nil })
-	}
-	for _, h := range bondHits {
-		idx := h.idx
-		y := topY + 2 + h.relY
-		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd { mod.BondCursor = idx; return nil })
-	}
+	eqLines, eqRelHits, eqMaxOff := buildEquities(leftW-4, innerH)
+	bLines, bRelHits, bMaxOff := buildBonds(rightW-4, innerH)
+	m.registerPaneHits(2, topY+3, eqRelHits)
+	m.registerPaneRect("markets_equities", 2, topY+3, leftW-3, topY+1+innerH, eqMaxOff)
+	m.registerPaneHits(leftW+3, topY+3, bRelHits)
+	m.registerPaneRect("markets_bonds", leftW+3, topY+3, width-3, topY+1+innerH, bMaxOff)
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(eqLines, "\n"))
 	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(bLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
@@ -348,115 +440,140 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 
 	panelH := maxInt(bodyHeight-1, 8)
 	perMo := pickLang(ru, "/month", "/мес.")
-	buildProfile := func(innerW, innerH int) []string {
-		lines := []string{
-			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.career.profile"), innerW)),
-			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %.0f  ·  %s: %.0f  ·  %s: %.0f",
-				pickLang(ru, "Education", "Образование"), ch.Education,
-				pickLang(ru, "Reputation", "Репутация"), ch.Reputation,
-				pickLang(ru, "Credit", "Кредит"), ch.CreditScore), innerW)),
-			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s  ·  %s: %s (%s)",
-				pickLang(ru, "Lifestyle", "Уровень жизни"), ch.LifestyleText,
-				pickLang(ru, "Tax Country", "Налоги"), ch.TaxResidencyCountry, ch.ResidencyText), innerW)),
-			m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s%s (%s %s + %s %s)",
+	buildProfile := func(innerW, innerH int) ([]string, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.career.profile"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		buildBody := func(w int) []string {
+			var b []string
+			grid := []KVItem{
+				{Label: pickLang(ru, "Education", "Образование"), Value: fmt.Sprintf("%.0f/100", ch.Education)},
+				{Label: pickLang(ru, "Reputation", "Репутация"), Value: fmt.Sprintf("%.0f", ch.Reputation)},
+				{Label: pickLang(ru, "Credit", "Кредит"), Value: fmt.Sprintf("%.0f", ch.CreditScore)},
+				{Label: pickLang(ru, "Lifestyle", "Уровень жизни"), Value: ch.LifestyleText},
+			}
+			b = append(b, RenderKVGrid2Col(grid, w, m.Theme.Label, m.Theme.Value)...)
+			b = append(b, RenderWrappedKV(
+				pickLang(ru, "Tax Country", "Налоги"),
+				fmt.Sprintf("%s (%s)", ch.TaxResidencyCountry, ch.ResidencyText),
+				w, m.Theme.Label, m.Theme.Value)...)
+			b = append(b, RenderWrappedKV(
 				pickLang(ru, "Living Costs", "Расходы на жизнь"),
-				m.formatMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, hud.CashCurrency), perMo,
-				pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency),
-				pickLang(ru, "Daily", "Быт"), m.formatMoney(ch.MonthlyLivingLocal, hud.CashCurrency)), innerW)),
-		}
-		if ch.LegalStatus != "" && ch.LegalStatus != "clean" || ch.ComplianceRisk > 0 || ch.OffshoreBalanceUSD > 0 {
-			legalLine := fmt.Sprintf("%s: %s (%.0f%%) · %s: %s",
-				pickLang(ru, "Legal", "Право"), ch.LegalStatusText, ch.ComplianceRisk,
-				pickLang(ru, "Offshore", "Офшор"), m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency))
-			lines = append(lines, m.Theme.Warning.Render(FitWidth(legalLine, innerW)))
-		}
-		if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
-			lines = append(lines, m.Theme.Badge.Render(FitWidth(
-				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Studying", "Учёба"), enrolledStudyLabel(ch), sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)), innerW)))
-		} else {
-			degText := pickLang(ru, "None", "нет")
-			if len(ch.DegreesText) > 0 {
-				degText = strings.Join(ch.DegreesText, ", ")
+				fmt.Sprintf("%s%s (%s %s + %s %s)",
+					m.formatMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, hud.CashCurrency), perMo,
+					pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency),
+					pickLang(ru, "Daily", "Быт"), m.formatMoney(ch.MonthlyLivingLocal, hud.CashCurrency)),
+				w, m.Theme.Label, m.Theme.Value)...)
+
+			if ch.LegalStatus != "" && ch.LegalStatus != "clean" || ch.ComplianceRisk > 0 || ch.OffshoreBalanceUSD > 0 {
+				legalVal := fmt.Sprintf("%s (%.0f%%) · %s: %s",
+					ch.LegalStatusText, ch.ComplianceRisk,
+					pickLang(ru, "Offshore", "Офшор"), m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency))
+				b = append(b, RenderWrappedKV(pickLang(ru, "Legal", "Право"), legalVal, w, m.Theme.Label, m.Theme.Warning)...)
 			}
-			grantNote := ""
-			if ch.HasScholarshipVoucher {
-				grantNote = pickLang(ru, " · [Grant -100% -> U]", " · [Грант -100% -> U]")
+			if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
+				b = append(b, RenderWrappedKV(
+					pickLang(ru, "Studying", "Учёба"),
+					fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)),
+					w, m.Theme.Label, m.Theme.Badge)...)
+			} else {
+				degText := pickLang(ru, "None", "нет")
+				if len(ch.DegreesText) > 0 {
+					degText = strings.Join(ch.DegreesText, ", ")
+				}
+				grantNote := ""
+				if ch.HasScholarshipVoucher {
+					grantNote = pickLang(ru, " [Grant -100% -> U]", " [Грант -100% -> U]")
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "School", "Школа"), ch.SchoolStatusText, w, m.Theme.Label, m.Theme.Value)...)
+				b = append(b, RenderWrappedKV(pickLang(ru, "Degrees", "Дипломы"), degText+grantNote, w, m.Theme.Label, m.Theme.Badge)...)
 			}
-			lines = append(lines, m.Theme.Label.Render(FitWidth(
-				fmt.Sprintf("%s: %s · %s: %s%s",
-					pickLang(ru, "School", "Школа"), ch.SchoolStatusText,
-					pickLang(ru, "Degrees", "Дипломы"), degText, grantNote), innerW)))
-		}
-		if ch.Employed {
-			badgeStr := ""
-			if ch.RoleBadge != "" {
-				badgeStr = " " + ch.RoleBadge
+
+			b = append(b, "")
+			if ch.Employed {
+				badgeStr := ""
+				if ch.RoleBadge != "" {
+					badgeStr = " " + ch.RoleBadge
+				}
+				b = append(b, RenderRailCard(
+					ch.RoleName+badgeStr,
+					[]string{fmt.Sprintf("%s%s · %s · %s", ch.SalaryText, perMo, ch.RemoteTierText, ch.TenureText)},
+					w, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII,
+				)...)
+			} else if ch.OwnedBusinessCount > 0 {
+				ownerTxt := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{
+					"Count": kernel.IntParam(int64(ch.OwnedBusinessCount)),
+				}))
+				b = append(b, RenderRailCard(ownerTxt, nil, w, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII)...)
+			} else if ch.NotSeekingJob {
+				notSeekTxt := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.not_seeking", nil))
+				b = append(b, RenderRailCard(notSeekTxt, nil, w, m.Theme.ScrollRail, m.Theme.Muted, m.Theme.ASCII)...)
+			} else {
+				b = append(b, RenderRailCard(m.tr("ui.career.unemployed"), nil, w, m.Theme.RailWarning, m.Theme.Warning, m.Theme.ASCII)...)
 			}
-			lines = append(lines, m.Theme.Positive.Render(FitWidth(
-				fmt.Sprintf("%s%s (%s) · %s%s · %s", ch.RoleName, badgeStr, ch.RemoteTierText, ch.SalaryText, perMo, ch.TenureText), innerW)))
-		} else if ch.OwnedBusinessCount > 0 {
-			ownerTxt := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{
-				"Count": kernel.IntParam(int64(ch.OwnedBusinessCount)),
-			}))
-			lines = append(lines, m.Theme.Positive.Render(FitWidth(ownerTxt, innerW)))
-		} else if ch.NotSeekingJob {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.not_seeking", nil)), innerW)))
-		} else {
-			lines = append(lines, m.Theme.Warning.Render(FitWidth(m.tr("ui.career.unemployed"), innerW)))
-		}
-		if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
-			ipLine := fmt.Sprintf(pickLang(ru,
-				"Research: %d papers · %d patents",
-				"Наука: %d публ. · %d пат."),
-				ch.PublicationsCount, ch.PatentsCount)
-			if ch.MonthlyRoyaltyText != "" {
-				ipLine += fmt.Sprintf(" · %s%s %s", ch.MonthlyRoyaltyText, perMo, pickLang(ru, "IP", "роялти"))
+
+			if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
+				ipVal := fmt.Sprintf(pickLang(ru, "%d papers · %d patents", "%d публ. · %d пат."), ch.PublicationsCount, ch.PatentsCount)
+				if ch.MonthlyRoyaltyText != "" {
+					ipVal += fmt.Sprintf(" · %s%s %s", ch.MonthlyRoyaltyText, perMo, pickLang(ru, "IP", "роялти"))
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Research", "Наука"), ipVal, w, m.Theme.Label, m.Theme.Badge)...)
 			}
-			lines = append(lines, m.Theme.Badge.Render(FitWidth(ipLine, innerW)))
+			if ch.SeveranceMonthsLeft > 0 {
+				b = append(b, RenderWrappedKV(
+					pickLang(ru, "Severance", "Пособие"),
+					fmt.Sprintf("%s · %s%s", sim.FormatHumanDuration(ch.SeveranceMonthsLeft, m.Lang), ch.SeveranceMonthlyText, perMo),
+					w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if ch.ActiveInterviewStage != "" {
+				b = append(b, RenderWrappedKV(
+					pickLang(ru, "Interview", "Интервью"),
+					fmt.Sprintf("%s (%s)", ch.ActiveInterviewRole, ch.ActiveInterviewStage),
+					w, m.Theme.Label, m.Theme.Warning)...)
+			}
+			return b
 		}
-		if ch.SeveranceMonthsLeft > 0 {
-			lines = append(lines, m.Theme.Badge.Render(FitWidth(
-				fmt.Sprintf("%s: %s · %s%s", pickLang(ru, "Severance", "Пособие"),
-					sim.FormatHumanDuration(ch.SeveranceMonthsLeft, m.Lang), ch.SeveranceMonthlyText, perMo), innerW)))
+
+		body := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body = buildBody(innerW - 1)
 		}
-		if ch.ActiveInterviewStage != "" {
-			lines = append(lines, m.Theme.Warning.Render(FitWidth(
-				fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Interview", "Интервью"), ch.ActiveInterviewRole, ch.ActiveInterviewStage), innerW)))
-		}
-		if len(lines) > innerH {
-			lines = lines[:innerH]
-		}
-		return lines
+		rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "career_profile",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Offset:   m.paneOffset("career_profile"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("career_profile", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), maxOff
 	}
 
-	ctaRelY := -1
-	buildResumeAndGear := func(innerW, innerH int) []string {
-		lines := []string{m.Theme.PanelTitle.Render(FitWidth(pickLang(ru, "Resume & Career History", "Опыт работы и резюме"), innerW))}
-		if len(ch.Resume) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth(
-				pickLang(ru, "No recorded career history yet.", "Опыт работы пока не накоплен."), innerW)))
-		} else {
-			maxRes := maxInt(innerH/2-1, 3)
-			for i, r := range ch.Resume {
-				if i >= maxRes || len(lines) >= innerH-4 {
-					break
+	buildResumeAndGear := func(innerW, innerH int) ([]string, []clickRegion, int) {
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Resume & Career History", "Опыт работы и резюме"), innerW, m.Theme.ASCII))
+		bodyH := maxInt(innerH-1, 1)
+		buildBody := func(w int) ([]string, []PaneHit) {
+			var b []string
+			var hits []PaneHit
+			if len(ch.Resume) == 0 {
+				b = append(b, WrapStyledLines(pickLang(ru, "No recorded career history yet.", "Опыт работы пока не накоплен."), w, m.Theme.Muted)...)
+			} else {
+				resItems := make([]string, len(ch.Resume))
+				for i, r := range ch.Resume {
+					staleNote := ""
+					if r.IsStale {
+						staleNote = fmt.Sprintf(pickLang(ru, " (gap %s)", " (пауза %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
+					}
+					grade := ""
+					if r.PeakGradeText != "" {
+						grade = " [" + r.PeakGradeText + "]"
+					}
+					resItems[i] = fmt.Sprintf("%s%s — %s (%s)%s", r.TrackText, grade, r.PeakRoleName, r.DurationText, staleNote)
 				}
-				staleNote := ""
-				if r.IsStale {
-					staleNote = fmt.Sprintf(pickLang(ru, " (gap %s)", " (пауза %s)"), sim.FormatHumanDuration(r.GapMonths, m.Lang))
-				}
-				grade := ""
-				if r.PeakGradeText != "" {
-					grade = " [" + r.PeakGradeText + "]"
-				}
-				lines = append(lines, m.Theme.Value.Render(FitWidth(
-					fmt.Sprintf("• %s%s — %s (%s)%s", r.TrackText, grade, r.PeakRoleName, r.DurationText, staleNote), innerW)))
+				b = append(b, NewStyledList(resItems, w, m.Theme, m.Theme.Badge, m.Theme.Value)...)
 			}
-		}
 
-		// Clean on-demand Job Search status line & clickable CTA opening the dedicated Job Search Modal.
-		if len(lines)+2 <= innerH {
-			lines = append(lines, "")
+			b = append(b, "")
 			statusTxt := pickLang(ru, "Job Search: Off", "Поиск работы: Выкл.")
 			if ch.JobSearchActive {
 				statusTxt = fmt.Sprintf(pickLang(ru, "Job Search: ON (%d open)", "Поиск работы: ВКЛ (%d вак.)"), len(ch.Careers))
@@ -464,60 +581,68 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 				statusTxt = pickLang(ru, "Job Search: Not Looking", "Поиск работы: Не ищу")
 			}
 			ctaBtn := pickLang(ru, "[H: Open Job Search]", "[H: Открыть вакансии]")
-			ctaRelY = len(lines)
-			lines = append(lines, FitWidth(joinLeftRight(m.Theme.Label.Render(statusTxt), m.Theme.Positive.Render(ctaBtn), innerW), innerW))
+			ctaLine := FitWidth(joinLeftRightOpt(m.Theme.Label.Render(statusTxt), m.Theme.Positive.Render(ctaBtn), w, m.Theme.ASCII), w)
+			hits = append(hits, PaneHit{
+				LineIdx: len(b), X1: 0, X2: w - 1,
+				Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleJobsKey("h"); return cmd },
+			})
+			b = append(b, ctaLine)
+
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.career.items"), w, m.Theme.ASCII)))
+			if len(ch.OwnedItems) == 0 {
+				b = append(b, WrapStyledLines(pickLang(ru, "No gear owned yet.", "Пока нет купленных вещей."), w, m.Theme.Muted)...)
+			} else {
+				gearItems := make([]string, len(ch.OwnedItems))
+				for i, it := range ch.OwnedItems {
+					gearItems[i] = it.Name + " (" + it.PriceText + ")"
+				}
+				b = append(b, NewStyledList(gearItems, w, m.Theme, m.Theme.Badge, m.Theme.Value)...)
+			}
+			return b, hits
 		}
 
-		// Owned Gear & Credentials summary.
-		if len(lines)+2 <= innerH {
-			lines = append(lines, "", m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.career.items"), innerW)))
-			if len(ch.OwnedItems) == 0 {
-				lines = append(lines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No gear owned yet.", "Пока нет купленных вещей."), innerW)))
-			} else {
-				for _, it := range ch.OwnedItems {
-					if len(lines) >= innerH {
-						break
-					}
-					lines = append(lines, m.Theme.Value.Render(FitWidth("• "+it.Name+" ("+it.PriceText+")", innerW)))
-				}
-			}
+		body, hits := buildBody(innerW)
+		if len(body) > bodyH && innerW >= 8 {
+			body, hits = buildBody(innerW - 1)
 		}
-		if len(lines) > innerH {
-			lines = lines[:innerH]
-		}
-		return lines
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "career_resume",
+			Width:    innerW,
+			Height:   bodyH,
+			Lines:    body,
+			Hits:     hits,
+			Offset:   m.paneOffset("career_resume"),
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("career_resume", actOff)
+		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
 	}
 
 	if compact {
 		topH := maxInt(panelH*56/100, 7)
 		botH := maxInt(panelH-topH, 6)
 		innerW := maxInt(width-4, 20)
-		pLines := buildProfile(innerW, maxInt(topH-2, 4))
-		rLines := buildResumeAndGear(innerW, maxInt(botH-2, 4))
-		if ctaRelY >= 0 {
-			y := topY + 1 + topH + 1 + ctaRelY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
-				_, cmd := mod.handleJobsKey("h")
-				return cmd
-			})
-		}
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(topH-2, 4)).Render(strings.Join(pLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(maxInt(botH-2, 4)).Render(strings.Join(rLines, "\n"))
+		pH := maxInt(topH-2, 4)
+		rH := maxInt(botH-2, 4)
+		pLines, pMaxOff := buildProfile(innerW, pH)
+		rLines, rRelHits, rMaxOff := buildResumeAndGear(innerW, rH)
+		m.registerPaneRect("career_profile", 2, topY+3, width-3, topY+1+pH, pMaxOff)
+		rOriginY := topY + 1 + topH + 2
+		m.registerPaneHits(2, rOriginY, rRelHits)
+		m.registerPaneRect("career_resume", 2, rOriginY, width-3, topY+1+topH+rH, rMaxOff)
+		topBox := m.Theme.PanelBox.Width(width - 2).Height(pH).Render(strings.Join(pLines, "\n"))
+		botBox := m.Theme.PanelBox.Width(width - 2).Height(rH).Render(strings.Join(rLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 54 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	pLines := buildProfile(leftW-4, innerH)
-	rLines := buildResumeAndGear(rightW-4, innerH)
-	if ctaRelY >= 0 {
-		y := topY + 2 + ctaRelY
-		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
-			_, cmd := mod.handleJobsKey("h")
-			return cmd
-		})
-	}
+	pLines, pMaxOff := buildProfile(leftW-4, innerH)
+	rLines, rRelHits, rMaxOff := buildResumeAndGear(rightW-4, innerH)
+	m.registerPaneRect("career_profile", 2, topY+3, leftW-3, topY+1+innerH, pMaxOff)
+	m.registerPaneHits(leftW+3, topY+3, rRelHits)
+	m.registerPaneRect("career_resume", leftW+3, topY+3, width-3, topY+1+innerH, rMaxOff)
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(pLines, "\n"))
 	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(rLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
