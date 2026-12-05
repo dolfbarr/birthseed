@@ -184,8 +184,12 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		StorytellerPreset:  cfg.StorytellerPreset,
 		DefaultBirthRegion: cfg.DefaultBirthRegion,
 		ProMarketsMode:     cfg.ProMarketsMode,
-		AutoInvestMode:     autoInvestModeToInt(cfg.AutoInvestMode),
-		LogFileMode:        cfg.LogFileMode,
+		AutoInvestMode:         autoInvestModeToInt(cfg.AutoInvestMode),
+		LogFileMode:            cfg.LogFileMode,
+		AutopilotDefault:       cfg.AutopilotDefault,
+		AutopilotPreset:        cfg.AutopilotPreset,
+		AutopilotMilestoneMode: cfg.AutopilotMilestoneMode,
+		AutopilotMilestones:    cfg.AutopilotMilestones,
 	})
 	if launcher == nil {
 		launcher = defaultTUILauncher

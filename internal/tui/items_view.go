@@ -578,7 +578,7 @@ func (m *Model) runMonthlyAutoInvest() {
 		return
 	}
 	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
-	if hud.AgeYears < 18 {
+	if hud.AutopilotEnabled || hud.AgeYears < 18 {
 		return
 	}
 	reserve := (hud.MonthlyRentLocal + hud.MonthlyLivingLocal) * 3

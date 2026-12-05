@@ -2893,3 +2893,144 @@ func TestV0102Wave2SandboxFamilySelectorTrustAndSocialUI(t *testing.T) {
 		}
 	}
 }
+
+func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(10301, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       22,
+		StartingCashUSD:   1_500_000,
+		StartingEducation: 72,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{
+		Lang:              "en",
+		ForceColorUnicode: true,
+		Width:             120,
+		Height:            36,
+	})
+	m.ShowLaunchFork = false
+
+	// 1. Ctrl+A toggles HUD pill [Auto:Off] -> [Auto:Pers] -> [Auto:Off] across viewports, EN/RU, ASCII.
+	for _, tc := range []struct {
+		lang, offPill, onPill string
+		ascii                 bool
+	}{
+		{"en", "[Auto:Off]", "[Auto:Pers]", false},
+		{"ru", "[Авто:Выкл]", "[Авто:Хар]", false},
+		{"en", "[Auto:Off]", "[Auto:Pers]", true},
+	} {
+		m.Lang = tc.lang
+		m.Theme = tui.NewTheme(tc.ascii, !tc.ascii)
+		if tc.ascii {
+			m.IconMode = tui.IconASCII
+		} else {
+			m.IconMode = tui.IconUnicode
+		}
+		m.Icons = tui.IconsFor(m.IconMode)
+
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			offFrame := m.View()
+			assertFrameGeometry(t, "v0103_auto_off_"+tc.lang, offFrame, vp[0], vp[1])
+			if vp[0] >= 100 && !strings.Contains(ansi.Strip(offFrame), tc.offPill) {
+				t.Fatalf("expected %q in off HUD (%s %dx%d):\n%s", tc.offPill, tc.lang, vp[0], vp[1], ansi.Strip(offFrame))
+			}
+
+			_, _ = m.Update(tea.KeyMsg{Type: tea.KeyCtrlA})
+			m.Playing = false
+			onFrame := m.View()
+			assertFrameGeometry(t, "v0103_auto_on_"+tc.lang, onFrame, vp[0], vp[1])
+			if vp[0] >= 100 && !strings.Contains(ansi.Strip(onFrame), tc.onPill) {
+				t.Fatalf("expected %q in active HUD (%s %dx%d):\n%s", tc.onPill, tc.lang, vp[0], vp[1], ansi.Strip(onFrame))
+			}
+			_, _ = m.Update(tea.KeyMsg{Type: tea.KeyCtrlA})
+			m.Playing = false
+		}
+	}
+
+	// 2. [F2] Settings scrolls cleanly across all 13 rows at 80x24 and 120x36; Row 12 opens AutopilotModal.
+	m.Lang = "en"
+	m.Theme = tui.NewTheme(false, true)
+	m.IconMode = tui.IconUnicode
+	m.Icons = tui.IconsFor(tui.IconUnicode)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyF2})
+	if !m.ShowSettings {
+		t.Fatal("expected F2 to open Settings modal")
+	}
+	for step := 0; step < 12; step++ {
+		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		assertFrameGeometry(t, "v0103_settings_scroll_80x24", m.View(), 80, 24)
+	}
+	if m.SettingsCursor != 12 {
+		t.Fatalf("expected SettingsCursor=12 after 12 downs, got %d", m.SettingsCursor)
+	}
+	setFrame80 := ansi.Strip(m.View())
+	if !strings.Contains(setFrame80, "Milestone Guardrails") {
+		t.Fatalf("expected Row 12 scrolled into view at 80x24:\n%s", setFrame80)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !m.ShowAutopilotModal {
+		t.Fatal("expected Enter on Settings Row 12 to open AutopilotModal")
+	}
+
+	// 3. AutopilotModal toggles mode, preset, milestone checkboxes & quick modes [1-4] across viewports & EN/RU.
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight}) // Row 0 ON
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight}) // Row 1 Cautious
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeySpace}) // Toggle Marriage checkbox
+	_, _ = m.Update(keyRune('1'))                    // Quick All
+	_, _ = m.Update(keyRune('4'))                    // Quick Off
+	_, _ = m.Update(keyRune('2'))                    // Quick Standard
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			assertFrameGeometry(t, "v0103_autopilot_modal_"+lang, m.View(), vp[0], vp[1])
+		}
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowAutopilotModal || !m.ShowSettings {
+		t.Fatalf("expected Esc to return from AutopilotModal to Settings, ap=%v set=%v", m.ShowAutopilotModal, m.ShowSettings)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 4. Actions Hub sys:autopilot_config opens AutopilotModal & paused milestone renders [Auto:Pause] pill.
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.OpenActionsHub()
+	m.HubQuery = "guardrails"
+	m.HubActionCursor = 0
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !m.ShowAutopilotModal {
+		t.Fatal("expected Actions Hub sys:autopilot_config to open AutopilotModal")
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	on := true
+	msAll := modern.MilestoneGuardrailsForMode(modern.MilestoneModeAll)
+	rawOn, _ := sim.MarshalPayload(sim.ToggleAutopilotPayload{
+		Enabled:    &on,
+		Preset:     modern.AutopilotPresetCautious,
+		Milestones: &msAll,
+	})
+	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleAutopilot, Payload: rawOn})
+	eng.State.PendingInterrupts = []kernel.PendingInterrupt{{
+		ID:         "tui_pause_intr_1",
+		StoryletID: "tax_audit_notice",
+		Title:      kernel.NewTextRef("modern.story.tax_audit.title", nil),
+		Choices:    []kernel.InterruptChoice{{ID: "settle", Label: kernel.NewTextRef("modern.story.tax_audit.title", nil)}},
+	}}
+	_, _ = eng.Advance(1)
+	pauseFrame := ansi.Strip(m.View())
+	if !strings.Contains(pauseFrame, "[Auto:Pause]") {
+		t.Fatalf("expected [Auto:Pause] pill when Autopilot paused on milestone:\n%s", pauseFrame)
+	}
+}

@@ -9,12 +9,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/config"
+	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
 
-const settingsRowCount = 10
+const settingsRowCount = 13
 
 // OpenSettingsModal opens the persistent Settings modal ([F2]) from either the Launch Screen or active gameplay.
 func (m *Model) OpenSettingsModal() {
@@ -41,9 +42,13 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		DefaultCadence:     cad,
 		StorytellerPreset:  m.StorytellerPreset,
 		DefaultBirthRegion: sim.NormalizeBirthRegion(m.DefaultBirthRegion),
-		ProMarketsMode:     m.ProMarketsMode,
-		AutoInvestMode:     config.AutoInvestModeFromIndex(m.AutoInvestMode),
-		LogFileMode:        m.LogFileMode,
+		ProMarketsMode:         m.ProMarketsMode,
+		AutoInvestMode:         config.AutoInvestModeFromIndex(m.AutoInvestMode),
+		LogFileMode:            m.LogFileMode,
+		AutopilotDefault:       m.AutopilotDefault,
+		AutopilotPreset:        m.AutopilotPreset,
+		AutopilotMilestoneMode: m.AutopilotMilestoneMode,
+		AutopilotMilestones:    m.AutopilotMilestones,
 	}.Normalized()
 }
 
@@ -68,6 +73,10 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	m.ProMarketsMode = cfg.ProMarketsMode
 	m.AutoInvestMode = cfg.AutoInvestIndex()
 	m.LogFileMode = cfg.LogFileMode
+	m.AutopilotDefault = cfg.AutopilotDefault
+	m.AutopilotPreset = cfg.AutopilotPreset
+	m.AutopilotMilestoneMode = cfg.AutopilotMilestoneMode
+	m.AutopilotMilestones = cfg.AutopilotMilestones
 
 	if m.Engine != nil {
 		m.Engine.SetDisplayCurrency(m.DisplayCurrency)
@@ -78,6 +87,7 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 		if raw, err := sim.MarshalPayload(sim.SetCadencePayload{Cadence: cfg.DefaultCadence}); err == nil {
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
 		}
+		m.applyAutopilotToActor(nil, m.AutopilotPreset, m.AutopilotMilestones, false)
 		if m.PendingCmd != nil {
 			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
 			m.ActivePreview = &prev
@@ -135,6 +145,14 @@ func (m *Model) cycleSettingRow(row, delta int) {
 		} else {
 			cfg.LogFileMode = "off"
 		}
+	case 10: // Autopilot on Start
+		cfg.AutopilotDefault = !cfg.AutopilotDefault
+	case 11: // Autopilot Preset
+		cfg.AutopilotPreset = cycleOptionIndex(config.AutopilotPresetOptions(), cfg.AutopilotPreset, delta)
+	case 12: // Milestone Guardrails quick mode
+		nextMode := cycleOptionIndex(config.AutopilotMilestoneModeOptions(), cfg.AutopilotMilestoneMode, delta)
+		cfg.AutopilotMilestoneMode = nextMode
+		cfg.AutopilotMilestones = config.AutopilotMilestonesForMode(nextMode)
 	}
 	m.applyConfigToSession(cfg)
 	m.SettingsDirty = true
@@ -174,7 +192,16 @@ func (m *Model) handleSettingsModalKey(key string) (tea.Model, tea.Cmd) {
 	case "left":
 		m.cycleSettingRow(m.SettingsCursor, -1)
 		return m, nil
+	case "m":
+		if m.SettingsCursor == 12 {
+			m.OpenAutopilotModal()
+		}
+		return m, nil
 	case "right", "enter", "space":
+		if m.SettingsCursor == 12 && (key == "enter" || key == "space") {
+			m.OpenAutopilotModal()
+			return m, nil
+		}
 		m.cycleSettingRow(m.SettingsCursor, +1)
 		return m, nil
 	case "s":
@@ -253,6 +280,13 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		logVal = cfg.LogFileMode
 	}
 
+	autoStartVal := pickLang(ru, "Off", "Выкл.")
+	if cfg.AutopilotDefault {
+		autoStartVal = pickLang(ru, "On", "Вкл.")
+	}
+	presetVal := m.tr("modern.autopilot.preset." + string(modern.NormalizeAutopilotPreset(cfg.AutopilotPreset)))
+	msModeVal := m.autopilotModeLabel(cfg.AutopilotMilestoneMode) + pickLang(ru, " [Enter: Edit]", " [Enter: Настр.]")
+
 	return [settingsRowCount]struct{ label, value string }{
 		{m.tr("ui.settings.language"), langVal},
 		{m.tr("ui.settings.currency"), ccyVal},
@@ -264,6 +298,9 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		{m.tr("ui.settings.markets"), mktVal},
 		{m.tr("ui.settings.autoinvest"), autoVal},
 		{m.tr("ui.settings.log"), logVal},
+		{m.tr("ui.settings.autopilot_default"), autoStartVal},
+		{m.tr("ui.settings.autopilot_preset"), presetVal},
+		{m.tr("ui.settings.autopilot_milestones"), msModeVal},
 	}
 }
 
@@ -309,9 +346,33 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 		},
 	})
 
+	startIdx, endIdx := 0, settingsRowCount
+	if compact {
+		const maxVisible = 9
+		if m.SettingsCursor < m.SettingsScroll {
+			m.SettingsScroll = m.SettingsCursor
+		} else if m.SettingsCursor >= m.SettingsScroll+maxVisible {
+			m.SettingsScroll = m.SettingsCursor - maxVisible + 1
+		}
+		m.SettingsScroll = clampInt(m.SettingsScroll, 0, settingsRowCount-maxVisible)
+		startIdx = m.SettingsScroll
+		endIdx = minInt(startIdx+maxVisible, settingsRowCount)
+		scrollMark := ""
+		if startIdx > 0 {
+			scrollMark += "▲"
+		}
+		if endIdx < settingsRowCount {
+			scrollMark += "▼"
+		}
+		if scrollMark != "" {
+			lines[0] = joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.settings.title")+dirtyMark+" "+scrollMark), m.Theme.Muted.Render(closeBtn), innerW)
+		}
+	}
+
 	labelColW := minInt(innerW*42/100, 30)
 	valColW := maxInt(innerW-labelColW-2, 20)
-	for i, r := range rows {
+	for i := startIdx; i < endIdx; i++ {
+		r := rows[i]
 		relY := len(lines)
 		prefix := "  "
 		if i == m.SettingsCursor {
@@ -330,6 +391,10 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 			relX: 0, relY: relY, w: innerW,
 			cb: func(mod *Model) tea.Cmd {
 				mod.SettingsCursor = idxCopy
+				if idxCopy == 12 {
+					mod.OpenAutopilotModal()
+					return nil
+				}
 				mod.cycleSettingRow(idxCopy, +1)
 				return nil
 			},

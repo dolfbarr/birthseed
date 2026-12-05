@@ -147,8 +147,12 @@ type Options struct {
 	StorytellerPreset  string
 	DefaultBirthRegion string
 	ProMarketsMode     bool
-	AutoInvestMode     int
-	LogFileMode        string
+	AutoInvestMode         int
+	LogFileMode            string
+	AutopilotDefault       bool
+	AutopilotPreset        string
+	AutopilotMilestoneMode string
+	AutopilotMilestones    config.AutopilotMilestones
 }
 
 type previewDebounceMsg struct {
@@ -222,8 +226,12 @@ type Model struct {
 	DisplayCurrency    string
 	MeasurementUnits   string
 	StorytellerPreset  string
-	DefaultBirthRegion string
-	LogFileMode        string
+	DefaultBirthRegion     string
+	LogFileMode            string
+	AutopilotDefault       bool
+	AutopilotPreset        string
+	AutopilotMilestoneMode string
+	AutopilotMilestones    config.AutopilotMilestones
 
 	// Modals & Overlays.
 	ShowHelp           bool
@@ -237,8 +245,12 @@ type Model struct {
 	HubNotice          string
 	ShowSettings       bool
 	SettingsCursor     int
+	SettingsScroll     int
 	SettingsNotice     string
 	SettingsDirty      bool
+	ShowAutopilotModal bool
+	AutopilotCursor    int
+	AutopilotNotice    string
 	ShowMortgageModal  bool
 	MortPresetCursor   int
 	MortIsPrimary      bool
@@ -326,40 +338,55 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 	if logMode == "" {
 		logMode = config.Default().LogFileMode
 	}
+	apCfg := config.Config{
+		SchemaVersion:          config.CurrentSchemaVersion,
+		AutopilotDefault:       opts.AutopilotDefault,
+		AutopilotPreset:        opts.AutopilotPreset,
+		AutopilotMilestoneMode: opts.AutopilotMilestoneMode,
+		AutopilotMilestones:    opts.AutopilotMilestones,
+	}.Normalized()
+
 	m := &Model{
-		Engine:             eng,
-		Theme:              theme,
-		IconMode:           iconMode,
-		Icons:              IconsFor(iconMode),
-		LogPath:            opts.LogPath,
-		RunLog:             opts.RunLog,
-		ForceColorUnicode:  opts.ForceColorUnicode,
-		Lang:               lang,
-		Seed:               seed,
-		Width:              w,
-		Height:             h,
-		ConfigPath:         opts.ConfigPath,
-		ConfigWarning:      opts.ConfigWarning,
-		DisplayCurrency:    dispCcy,
-		MeasurementUnits:   measUnits,
-		StorytellerPreset:  pacing,
-		DefaultBirthRegion: birthReg,
-		LogFileMode:        logMode,
-		ProMarketsMode:     opts.ProMarketsMode,
-		AutoInvestMode:     clampInt(opts.AutoInvestMode, 0, 3),
-		ShowLaunchFork:     opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
-		LaunchMode:         modern.LaunchModeRandomBirth,
-		LaunchBirthRegion:  birthReg,
-		ActiveTab:          TabDesk,
-		ActiveTimelineID:   "main",
-		SeenOppIDs:         make(map[string]bool),
-		StatusMsg:          opts.ConfigWarning,
+		Engine:                 eng,
+		Theme:                  theme,
+		IconMode:               iconMode,
+		Icons:                  IconsFor(iconMode),
+		LogPath:                opts.LogPath,
+		RunLog:                 opts.RunLog,
+		ForceColorUnicode:      opts.ForceColorUnicode,
+		Lang:                   lang,
+		Seed:                   seed,
+		Width:                  w,
+		Height:                 h,
+		ConfigPath:             opts.ConfigPath,
+		ConfigWarning:          opts.ConfigWarning,
+		DisplayCurrency:        dispCcy,
+		MeasurementUnits:       measUnits,
+		StorytellerPreset:      pacing,
+		DefaultBirthRegion:     birthReg,
+		LogFileMode:            logMode,
+		AutopilotDefault:       apCfg.AutopilotDefault,
+		AutopilotPreset:        apCfg.AutopilotPreset,
+		AutopilotMilestoneMode: apCfg.AutopilotMilestoneMode,
+		AutopilotMilestones:    apCfg.AutopilotMilestones,
+		ProMarketsMode:         opts.ProMarketsMode,
+		AutoInvestMode:         clampInt(opts.AutoInvestMode, 0, 3),
+		ShowLaunchFork:         opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
+		LaunchMode:             modern.LaunchModeRandomBirth,
+		LaunchBirthRegion:      birthReg,
+		ActiveTab:              TabDesk,
+		ActiveTimelineID:       "main",
+		SeenOppIDs:             make(map[string]bool),
+		StatusMsg:              opts.ConfigWarning,
 	}
 	if eng != nil {
 		eng.SetDisplayCurrency(m.DisplayCurrency)
 		eng.SetMeasurementUnits(m.MeasurementUnits)
 		if eng.State != nil && eng.State.StorytellerPreset == "" {
 			eng.State.StorytellerPreset = m.StorytellerPreset
+		}
+		if eng.State != nil && eng.State.ActiveActorID != 0 && m.AutopilotDefault {
+			m.applyAutopilotDefaultsToActor()
 		}
 		for _, o := range eng.State.Opportunities {
 			m.SeenOppIDs[o.ID] = true
@@ -608,6 +635,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return m.handleMouse(msg)
 	case tea.KeyMsg:
+		if m.ShowAutopilotModal {
+			return m.handleAutopilotModalKey(NormalizeKey(msg))
+		}
 		if m.ShowSettings {
 			return m.handleSettingsModalKey(NormalizeKey(msg))
 		}
@@ -629,7 +659,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) isModalBlockingClock() bool {
-	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowSettings ||
+	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
@@ -637,7 +667,7 @@ func (m *Model) isModalBlockingClock() bool {
 		return true
 	}
 	if m.Engine != nil && m.Engine.State != nil {
-		if len(m.Engine.State.PendingInterrupts) > 0 {
+		if len(m.Engine.State.PendingInterrupts) > 0 && !m.isAutopilotRunningUnpaused() {
 			return true
 		}
 		if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil && !actor.Alive {
@@ -667,6 +697,72 @@ func (m *Model) maybeResumeAutoPlay() tea.Cmd {
 	return m.scheduleAutoTick()
 }
 
+func (m *Model) isAutopilotRunningUnpaused() bool {
+	if !m.activeActorExists() {
+		return false
+	}
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	return hud.AutopilotEnabled && hud.AutopilotPausedReasonKey == ""
+}
+
+func (m *Model) applyAutopilotDefaultsToActor() {
+	if !m.activeActorExists() {
+		return
+	}
+	if m.AutopilotDefault {
+		on := true
+		m.applyAutopilotToActor(&on, m.AutopilotPreset, m.AutopilotMilestones, false)
+	} else if m.AutopilotPreset != "" || m.AutopilotMilestoneMode != "" {
+		m.applyAutopilotToActor(nil, m.AutopilotPreset, m.AutopilotMilestones, false)
+	}
+}
+
+// ToggleAutopilot arms/disarms Whole-Character Autopilot or resumes from a milestone pause.
+func (m *Model) ToggleAutopilot() tea.Cmd {
+	if !m.activeActorExists() {
+		m.AutopilotDefault = !m.AutopilotDefault
+		return nil
+	}
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	if hud.AutopilotEnabled && hud.AutopilotPausedReasonKey != "" {
+		if len(m.Engine.State.PendingInterrupts) > 0 {
+			m.Playing = false
+			m.ShowInterrupt = true
+			m.InterruptCursor = 0
+			return nil
+		}
+		return m.ResumeAutopilotFromPause()
+	}
+	next := !hud.AutopilotEnabled
+	m.applyAutopilotToActor(&next, m.AutopilotPreset, m.AutopilotMilestones, next)
+	ru := m.Lang == "ru"
+	if next {
+		m.StatusMsg = pickLang(ru, "Autopilot enabled", "Автопилот включён")
+		if !m.isActorDeceased() && !m.isModalBlockingClock() {
+			m.Playing = true
+			return m.scheduleAutoTick()
+		}
+	} else {
+		m.StatusMsg = pickLang(ru, "Autopilot disabled", "Автопилот выключен")
+	}
+	return nil
+}
+
+// ResumeAutopilotFromPause resumes Whole-Character Autopilot after reviewing a paused milestone.
+func (m *Model) ResumeAutopilotFromPause() tea.Cmd {
+	if !m.activeActorExists() {
+		return nil
+	}
+	on := true
+	m.applyAutopilotToActor(&on, m.AutopilotPreset, m.AutopilotMilestones, true)
+	m.StatusMsg = ""
+	if !m.isActorDeceased() && !m.isModalBlockingClock() {
+		m.Playing = true
+		return m.scheduleAutoTick()
+	}
+	return nil
+}
+
 // TogglePlay pauses or resumes live automatic time progression.
 func (m *Model) TogglePlay() tea.Cmd {
 	if len(m.MinimizedModals) > 0 {
@@ -675,11 +771,17 @@ func (m *Model) TogglePlay() tea.Cmd {
 		return nil
 	}
 	m.ResumeAfterModal = false
-	if len(m.Engine.State.PendingInterrupts) > 0 {
-		m.Playing = false
-		m.ShowInterrupt = true
-		m.InterruptCursor = 0
-		return nil
+	if m.Engine != nil && m.Engine.State != nil {
+		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		if hud.AutopilotEnabled && hud.AutopilotPausedReasonKey != "" && len(m.Engine.State.PendingInterrupts) == 0 {
+			return m.ResumeAutopilotFromPause()
+		}
+		if len(m.Engine.State.PendingInterrupts) > 0 && !m.isAutopilotRunningUnpaused() {
+			m.Playing = false
+			m.ShowInterrupt = true
+			m.InterruptCursor = 0
+			return nil
+		}
 	}
 	if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil && !actor.Alive {
 		m.Playing = false
@@ -786,6 +888,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 
 	// Layer 1: Active Modals.
+	if m.ShowAutopilotModal {
+		return m.handleAutopilotModalKey(key)
+	}
 	if m.ShowSettings {
 		return m.handleSettingsModalKey(key)
 	}
@@ -864,6 +969,8 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.Playing = false
 		m.OpenSettingsModal()
 		return m, nil
+	case "ctrl+a":
+		return m, m.ToggleAutopilot()
 	case "/", "ctrl+p", "ctrl+k":
 		m.Playing = false
 		m.OpenActionsHub()
@@ -1451,6 +1558,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	m.MinimizedModals = nil
 	m.SeenOppIDs = make(map[string]bool)
 	m.StatusMsg = ""
+	m.applyAutopilotDefaultsToActor()
 	m.syncActiveTimelineHead()
 	// Start live time progression automatically on new life!
 	m.Playing = true
@@ -2237,7 +2345,22 @@ func (m *Model) advanceTicks(n int64) {
 		m.EndHeirCursor = 0
 		return
 	}
-	if prevAge >= 0 && prevAge < 18 && nextAge >= 18 {
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	if res.PausedByMilestone {
+		m.Playing = false
+		m.ResumeAfterModal = false
+		if hud.AutopilotPausedNote != "" {
+			m.StatusMsg = hud.AutopilotPausedNote
+		} else if res.AutopilotPausedNote != "" {
+			m.StatusMsg = res.AutopilotPausedNote
+		}
+		if len(ws.PendingInterrupts) > 0 {
+			m.ShowInterrupt = true
+			m.InterruptCursor = 0
+		}
+		return
+	}
+	if prevAge >= 0 && prevAge < 18 && nextAge >= 18 && !hud.AutopilotEnabled {
 		m.Playing = false
 		m.StatusMsg = pickLang(m.Lang == "ru", "Turned 18 — Career & Money unlocked!", "Исполнилось 18 лет — открыты Карьера и финансы!")
 	}
@@ -2251,7 +2374,7 @@ func (m *Model) advanceTicks(n int64) {
 		return
 	}
 	// Present brand-new Opportunities automatically as decision modals (just like Life Events).
-	if nextAge >= 18 && len(ws.Opportunities) > 0 && m.ActiveOppID == "" && !m.ShowEndScreen {
+	if nextAge >= 18 && len(ws.Opportunities) > 0 && m.ActiveOppID == "" && !m.ShowEndScreen && !hud.AutopilotEnabled {
 		if m.SeenOppIDs == nil {
 			m.SeenOppIDs = make(map[string]bool)
 		}
@@ -2419,6 +2542,9 @@ func (m *Model) RenderFrame() string {
 	if tier == TierTooSmall {
 		m.clearHits()
 		return m.RenderTooSmallGate(w, h)
+	}
+	if m.ShowAutopilotModal {
+		return m.RenderAutopilotModal(w, h)
 	}
 	if m.ShowSettings {
 		return m.RenderSettingsModal(w, h)
