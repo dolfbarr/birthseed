@@ -79,6 +79,32 @@ strings:
     text: "Действие недоступно"
   ui.preview.deterministic:
     text: "100% детерминированно"
+  ui.preview.col_metric:
+    text: "Параметр"
+  ui.preview.col_before:
+    text: "Сейчас"
+  ui.preview.col_after:
+    text: "После"
+  ui.preview.col_change:
+    text: "Изм."
+  ui.preview.exec_time_instant:
+    text: "Сразу"
+  ui.preview.exec_time_months:
+    text: "Срок: {{.Dur}}"
+  ui.preview.odds_label:
+    text: "Шанс успеха"
+  ui.preview.drivers_pos:
+    text: "Плюсы (+)"
+  ui.preview.drivers_neg:
+    text: "Минусы (-)"
+  ui.preview.no_factors:
+    text: "Значимых модификаторов нет."
+  ui.preview.outcome_success:
+    text: "При успехе"
+  ui.preview.outcome_failure:
+    text: "При неудаче"
+  ui.preview.scroll_hint:
+    text: "[PgUp/Dn / Колесо] Скролл"
   ui.interrupt.title:
     text: "Событие"
   ui.interrupt.locked_banner:
