@@ -62,11 +62,12 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		pr := m.paneRects[i]
 		if pr.MaxOffset > 0 && mouseX >= pr.X1 && mouseX <= pr.X2 && mouseY >= pr.Y1 && mouseY <= pr.Y2 {
 			next := m.scrollPane(pr.ID, delta*3, pr.MaxOffset)
-			if pr.ID == "desk_story" {
+			switch pr.ID {
+			case "desk_story":
 				m.JournalScroll = next
-			} else if pr.ID == "journal_graph_events" {
+			case "journal_graph_events":
 				m.GraphEventScroll = next
-			} else if pr.ID == "life_dossier" {
+			case "life_dossier":
 				m.LifeReviewScroll = next
 			}
 			return m, nil
