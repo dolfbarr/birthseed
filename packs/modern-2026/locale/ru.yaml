@@ -2165,3 +2165,147 @@ strings:
     text: "Подработка прекращена."
   modern.chron.child_care_changed:
     text: "Уход за детьми изменён: {{.Tier}}."
+  modern.chron.autopilot_decision:
+    text: "Автопилот выбрал «{{.Action}}» — ключевые факторы: {{.Driver1}} и {{.Driver2}}."
+  modern.chron.autopilot_toggled:
+    text: "Автопилот: {{.State}} ({{.Preset}})."
+  modern.chron.autopilot_paused:
+    text: "Автопилот приостановлен на важной вехе: {{.Reason}}."
+  modern.autopilot.state.on:
+    text: "включён"
+  modern.autopilot.state.off:
+    text: "выключен"
+  modern.autopilot.preset.personality_driven:
+    text: "По характеру"
+  modern.autopilot.preset.cautious:
+    text: "Осторожный"
+  modern.autopilot.preset.ambitious:
+    text: "Амбициозный"
+  modern.autopilot.preset.balanced:
+    text: "Сбалансированный"
+  modern.autopilot.pause.marriage:
+    text: "брак или предложение"
+  modern.autopilot.pause.child:
+    text: "рождение ребёнка"
+  modern.autopilot.pause.graduation:
+    text: "окончание университета"
+  modern.autopilot.pause.layoff:
+    text: "увольнение или реструктуризация"
+  modern.autopilot.pause.legal:
+    text: "проверка, обвинение или правовой риск"
+  modern.autopilot.pause.relocation:
+    text: "переезд в другую страну"
+  modern.autopilot.pause.crisis:
+    text: "кризис здоровья, стресса или долгов"
+  modern.autopilot.pause.death:
+    text: "завершение жизни и выбор наследника"
+  modern.autopilot.pause.unaffordable_interrupt:
+    text: "событие требует ручного решения"
+  modern.autopilot.driver.cautious_preset:
+    text: "осторожный профиль"
+  modern.autopilot.driver.ambitious_preset:
+    text: "амбициозный профиль"
+  modern.autopilot.driver.balanced_preset:
+    text: "сбалансированный профиль"
+  modern.autopilot.driver.trait_cautious:
+    text: "осторожность"
+  modern.autopilot.driver.trait_risk_taker:
+    text: "склонность к риску"
+  modern.autopilot.driver.trait_ambitious:
+    text: "амбициозность"
+  modern.autopilot.driver.trait_content:
+    text: "умеренность"
+  modern.autopilot.driver.trait_curious:
+    text: "любознательность"
+  modern.autopilot.driver.trait_practical:
+    text: "практичность"
+  modern.autopilot.driver.trait_diligent:
+    text: "трудолюбие"
+  modern.autopilot.driver.trait_relaxed:
+    text: "спокойный темп"
+  modern.autopilot.driver.trait_empathetic:
+    text: "эмпатия"
+  modern.autopilot.driver.trait_calculating:
+    text: "расчётливость"
+  modern.autopilot.driver.trait_gregarious:
+    text: "общительность"
+  modern.autopilot.driver.trait_introverted:
+    text: "интроверсия"
+  modern.autopilot.driver.high_stress:
+    text: "высокий стресс ({{.Val}})"
+  modern.autopilot.driver.low_health:
+    text: "низкое здоровье ({{.Val}})"
+  modern.autopilot.driver.bandwidth_strain:
+    text: "перегрузка времени"
+  modern.autopilot.driver.low_runway:
+    text: "малый запас денег ({{.Months}} мес.)"
+  modern.autopilot.driver.cash_surplus:
+    text: "достаточный резерв средств"
+  modern.autopilot.driver.career_fit:
+    text: "профильный опыт ({{.Track}})"
+  modern.autopilot.driver.unemployed_urgency:
+    text: "поиск работы"
+  modern.autopilot.driver.dependents:
+    text: "забота о семье"
+  modern.autopilot.driver.high_inflation:
+    text: "высокая инфляция"
+  modern.autopilot.driver.legal_risk:
+    text: "налоговый/правовой риск"
+  modern.autopilot.driver.balanced_baseline:
+    text: "общий баланс профиля"
+  modern.autopilot.action.focus:
+    text: "Фокус: {{.Focus}}"
+  modern.autopilot.action.lifestyle:
+    text: "Уровень жизни: {{.Tier}}"
+  modern.autopilot.action.job_search:
+    text: "Открыть поиск работы"
+  modern.autopilot.action.apply_job:
+    text: "Отклик: {{.Role}}"
+  modern.autopilot.action.resign_job:
+    text: "Увольнение по собств. желанию"
+  modern.autopilot.action.retire:
+    text: "Выход на пенсию"
+  modern.autopilot.action.enroll_degree:
+    text: "Поступление: {{.Tier}}"
+  modern.autopilot.action.night_school:
+    text: "Вечерняя школа"
+  modern.autopilot.action.buy_item:
+    text: "Покупка: {{.Item}}"
+  modern.autopilot.action.child_school:
+    text: "Обучение ребёнка: {{.Plan}}"
+  modern.autopilot.action.legal_defense:
+    text: "Нанять адвоката"
+  modern.autopilot.action.liquidate:
+    text: "Продажа резервных активов"
+  modern.autopilot.action.buy_bond:
+    text: "Покупка гособлигаций"
+  modern.autopilot.action.buy_equity:
+    text: "Инвестиция: {{.Market}}"
+  modern.autopilot.action.mortgage:
+    text: "Покупка собственного жилья"
+  modern.autopilot.action.start_business:
+    text: "Запуск бизнеса ({{.Sector}})"
+  modern.autopilot.action.tune_business:
+    text: "Настройка стратегии бизнеса"
+  modern.autopilot.action.exit_business:
+    text: "Выход из убыточного бизнеса"
+  modern.autopilot.action.social_bond:
+    text: "Укрепление отношений"
+  modern.autopilot.action.marry:
+    text: "Предложение о браке"
+  modern.autopilot.action.have_child:
+    text: "Рождение ребёнка"
+  modern.autopilot.action.run_campaign:
+    text: "Кампания по нетворкингу"
+  modern.autopilot.action.biotech:
+    text: "Биотех-терапия долголетия"
+  modern.autopilot.action.opp_full:
+    text: "Принять: {{.Title}}"
+  modern.autopilot.action.opp_light:
+    text: "Участие (облегч.): {{.Title}}"
+  modern.autopilot.action.opp_pin:
+    text: "Отложить: {{.Title}}"
+  modern.autopilot.action.opp_pass:
+    text: "Отказ: {{.Title}}"
+  modern.autopilot.action.interrupt:
+    text: "{{.Title}} -> {{.Choice}}"

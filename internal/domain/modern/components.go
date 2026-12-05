@@ -513,6 +513,7 @@ type PersonComponent struct {
 	EnrolledStipendMonthly      kernel.Amount          `json:"enrolled_stipend_monthly,omitempty"`
 	LifetimeStipendMonthsUsed   int                    `json:"lifetime_stipend_months_used,omitempty"`
 	PeakNetWorth6mUSD           kernel.Amount          `json:"peak_net_worth_6m_usd,omitempty"`
+	Autopilot                   AutopilotState         `json:"autopilot,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

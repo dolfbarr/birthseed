@@ -33,18 +33,21 @@ func TestConfigRoundTripAndAtomicSavePermissions(t *testing.T) {
 	cfgPath := filepath.Join(dir, "nested", "config.yaml")
 
 	in := config.Config{
-		SchemaVersion:      99,
-		Language:           "ru",
-		DisplayCurrency:    "eur",
-		MeasurementUnits:   "imperial",
-		ASCIIMode:          false,
-		NerdFonts:          true,
-		DefaultCadence:     "12m",
-		StorytellerPreset:  "intense",
-		DefaultBirthRegion: "europe",
-		ProMarketsMode:     true,
-		AutoInvestMode:     "tech",
-		LogFileMode:        "/tmp/custom-worldline.log",
+		SchemaVersion:          99,
+		Language:               "ru",
+		DisplayCurrency:        "eur",
+		MeasurementUnits:       "imperial",
+		ASCIIMode:              false,
+		NerdFonts:              true,
+		DefaultCadence:         "12m",
+		StorytellerPreset:      "intense",
+		DefaultBirthRegion:     "europe",
+		ProMarketsMode:         true,
+		AutoInvestMode:         "tech",
+		LogFileMode:            "/tmp/custom-worldline.log",
+		AutopilotDefault:       true,
+		AutopilotPreset:        "ambitious",
+		AutopilotMilestoneMode: "minimal",
 	}
 	if err := config.Save(cfgPath, in); err != nil {
 		t.Fatalf("Save: %v", err)
@@ -166,8 +169,38 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	}
 	if len(config.MeasurementUnitOptions()) != 2 || len(config.CadenceOptions()) != 3 ||
 		len(config.StorytellerOptions()) != 3 || len(config.BirthRegionOptions()) != 7 ||
-		len(config.AutoInvestOptions()) != 4 {
+		len(config.AutoInvestOptions()) != 4 || len(config.AutopilotPresetOptions()) != 4 ||
+		len(config.AutopilotMilestoneModeOptions()) != 5 {
 		t.Fatal("unexpected option list lengths")
+	}
+	// Verify Schema v1 migration to v2 populates standard autopilot defaults cleanly.
+	v1Dir := t.TempDir()
+	v1Path := filepath.Join(v1Dir, "v1.yaml")
+	v1YAML := "schema_version: 1\nlanguage: en\n"
+	if err := os.WriteFile(v1Path, []byte(v1YAML), 0o600); err != nil {
+		t.Fatalf("write v1 config: %v", err)
+	}
+	v1Got, v1Status, err := config.Load(v1Path)
+	if err != nil || v1Status != config.LoadOK {
+		t.Fatalf("load v1 config: status=%v err=%v", v1Status, err)
+	}
+	if v1Got.SchemaVersion != config.CurrentSchemaVersion || v1Got.AutopilotDefault ||
+		v1Got.AutopilotPreset != "personality_driven" || v1Got.AutopilotMilestoneMode != "standard" ||
+		v1Got.AutopilotMilestones != config.AutopilotMilestonesForMode("standard") {
+		t.Fatalf("unexpected v1->v2 migration result: %+v", v1Got)
+	}
+	// Custom milestones mode must preserve individual checkboxes without overwriting.
+	customCfg := config.Default()
+	customCfg.AutopilotMilestoneMode = "custom"
+	customCfg.AutopilotMilestones = config.AutopilotMilestones{DeathOrHeirSelection: true, UniversityGraduation: true}
+	normCustom := customCfg.Normalized()
+	if normCustom.AutopilotMilestoneMode != "custom" || !normCustom.AutopilotMilestones.UniversityGraduation || normCustom.AutopilotMilestones.LayoffOrTermination {
+		t.Fatalf("custom milestones lost on normalize: %+v", normCustom.AutopilotMilestones)
+	}
+	allMs := config.AutopilotMilestonesForMode("all")
+	offMs := config.AutopilotMilestonesForMode("off")
+	if !allMs.UniversityGraduation || offMs.DeathOrHeirSelection {
+		t.Fatal("AutopilotMilestonesForMode mismatch for all/off")
 	}
 	for idx, want := range []string{"off", "bonds", "index", "tech"} {
 		if got := config.AutoInvestModeFromIndex(idx); got != want {

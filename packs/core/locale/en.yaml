@@ -319,6 +319,74 @@ strings:
     text: "Monthly Auto-Invest"
   ui.settings.log:
     text: "Debug Run Log"
+  ui.settings.autopilot_default:
+    text: "Autopilot on Start"
+  ui.settings.autopilot_preset:
+    text: "Autopilot Preset"
+  ui.settings.autopilot_milestones:
+    text: "Milestone Guardrails"
+  ui.hud.auto_off:
+    text: "[Auto:Off]"
+  ui.hud.auto_pause:
+    text: "[Auto:Pause]"
+  ui.hud.auto_compact:
+    text: "[Auto]"
+  ui.hud.auto_pause_compact:
+    text: "[Auto!]"
+  ui.hud.auto_pers:
+    text: "[Auto:Pers]"
+  ui.hud.auto_caut:
+    text: "[Auto:Caut]"
+  ui.hud.auto_amb:
+    text: "[Auto:Amb]"
+  ui.hud.auto_bal:
+    text: "[Auto:Bal]"
+  ui.autopilot.title:
+    text: "Autopilot Temperament & Milestone Guardrails"
+  ui.autopilot.enabled:
+    text: "Autopilot Mode"
+  ui.autopilot.preset:
+    text: "Temperament Preset"
+  ui.autopilot.milestones_header:
+    text: "Pause-on-Milestone Checkboxes [1 All · 2 Std · 3 Min · 4 Off]"
+  ui.autopilot.footer:
+    text: "[↑/↓] Option · [←/→/Space] Toggle · [1-4] Mode · [S] Save · [Esc] Close"
+  ui.autopilot.footer_compact:
+    text: "[↑/↓] Opt · [Space] Toggle · [1-4] Mode · [Esc] Close"
+  ui.autopilot.mode_all:
+    text: "All Milestones"
+  ui.autopilot.mode_standard:
+    text: "Standard"
+  ui.autopilot.mode_minimal:
+    text: "Minimal (Crisis)"
+  ui.autopilot.mode_off:
+    text: "Off (Non-stop)"
+  ui.autopilot.mode_custom:
+    text: "Custom"
+  ui.autopilot.ms.marriage:
+    text: "Marriage & Proposal"
+  ui.autopilot.ms.child:
+    text: "Childbirth & Adoption"
+  ui.autopilot.ms.graduation:
+    text: "University Graduation"
+  ui.autopilot.ms.layoff:
+    text: "Layoff & Termination"
+  ui.autopilot.ms.legal:
+    text: "Audit, Indictment & Arrest"
+  ui.autopilot.ms.relocation:
+    text: "International Relocation"
+  ui.autopilot.ms.crisis:
+    text: "Illness, Burnout & Insolvency"
+  ui.autopilot.ms.death:
+    text: "Death & Heir Succession"
+  ui.autopilot.preset_desc.personality_driven:
+    text: "Driven purely by traits, innate aptitude, vitals & local economy."
+  ui.autopilot.preset_desc.cautious:
+    text: "High cash buffer (6m), bond tilt, early rest, zero criminal risks."
+  ui.autopilot.preset_desc.ambitious:
+    text: "Pushes ladders, degrees, startups & equities; thin buffer (2m)."
+  ui.autopilot.preset_desc.balanced:
+    text: "Steady multi-pillar growth across health, work, family & 40/60 portfolio."
   ui.settings.save_btn:
     text: "[S: Save config.yaml]"
   ui.settings.reset_btn:
