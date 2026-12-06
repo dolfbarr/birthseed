@@ -401,12 +401,12 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if !canGift {
 			giftStyle = m.Theme.Locked
 		}
-		giftBtn := pickLang(ru, "[V: Send Gift]", "[V: Подарок]")
+		giftBtn := pickLang(ru, "[V: Gift]", "[V: Дар]")
 		if soc.GiftCostText != "" {
 			if compact {
-				giftBtn = fmt.Sprintf(pickLang(ru, "[V:%s]", "[V:%s]"), soc.GiftCostText)
+				giftBtn = fmt.Sprintf("[V:%s]", soc.GiftCostText)
 			} else {
-				giftBtn = fmt.Sprintf(pickLang(ru, "[V: Send Gift · %s]", "[V: Подарок · %s]"), soc.GiftCostText)
+				giftBtn = fmt.Sprintf(pickLang(ru, "[V: Gift · %s]", "[V: Дар · %s]"), soc.GiftCostText)
 			}
 		} else if compact {
 			giftBtn = pickLang(ru, "[V:Gift]", "[V:Дар]")
@@ -431,23 +431,23 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			childLbl = pickLang(ru, "[H:Kid]", "[H:Дети]")
 		}
 
-		finLbl := pickLang(ru, "[U: Finances]", "[U: Бюджет]")
+		finLbl := pickLang(ru, "[U: Budget]", "[U: Бюджет]")
 		if compact {
-			finLbl = pickLang(ru, "[U:Fin]", "[U:Бюд]")
-		}
-		dispStyle := m.Theme.Muted
-		dispLbl := pickLang(ru, "[R: Dispute]", "[R: Спор]")
-		if compact {
-			dispLbl = pickLang(ru, "[R:Disp]", "[R:Спор]")
-		}
-		if len(soc.ActiveDisputes) > 0 {
-			dispStyle = m.Theme.Warning
+			finLbl = pickLang(ru, "[U:Bud]", "[U:Бюд]")
 		}
 
 		btns = append(btns,
 			socialBtn{datingLbl, "d", datingStyle, true},
 			socialBtn{finLbl, "u", m.Theme.Badge, true},
-			socialBtn{dispLbl, "r", dispStyle, true},
+		)
+		if len(soc.ActiveDisputes) > 0 {
+			dispLbl := pickLang(ru, "[R: Dispute]", "[R: Спор]")
+			if compact {
+				dispLbl = pickLang(ru, "[R:Disp]", "[R:Спор]")
+			}
+			btns = append(btns, socialBtn{dispLbl, "r", m.Theme.Warning, true})
+		}
+		btns = append(btns,
 			socialBtn{actLbl, "a", actStyle, canAct},
 			socialBtn{giftBtn, "v", giftStyle, canGift},
 			socialBtn{marryLbl, "m", marryStyle, canMarry},
@@ -479,6 +479,19 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		btns = append(btns, socialBtn{swLbl, "w", swStyle, canSwitch})
 	}
 
+	totalWideW := 0
+	for i, btn := range btns {
+		if i > 0 {
+			totalWideW += 2
+		}
+		totalWideW += ansi.StringWidth(btn.txt)
+	}
+	sep := "  "
+	gap := 2
+	if totalWideW > width {
+		sep = " "
+		gap = 1
+	}
 	var barParts []string
 	ax := 0
 	for _, btn := range btns {
@@ -489,9 +502,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			m.addHit(ax, topY, x2, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey(k); return cmd })
 		}
 		barParts = append(barParts, btn.style.Render(btn.txt))
-		ax += bw + 2
+		ax += bw + gap
 	}
-	hint := ClampLine(strings.Join(barParts, "  "), width)
+	hint := ClampLine(strings.Join(barParts, sep), width)
 
 	panelH := maxInt(bodyHeight-1, 8)
 	totalContacts := len(soc.Contacts)

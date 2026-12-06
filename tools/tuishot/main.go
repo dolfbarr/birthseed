@@ -1363,6 +1363,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	// 40-41. v0.12.1 Active Dispute & Reconciliation Modal [R] & Household Finance 4-Scheme Modal [U] (en + ru 120x36).
 	mRom.ShowDatingModal = false
 	relSpID := addRomNPC("Markus Weber", "Маркус Вебер", "German", "Немец", kernel.RelSpouse, modern.StageMarried, modern.OriginWorkplace, true, 68, 72)
+	_ = wsRom.Ledger.Mint(wsRom.Clock.Tick, relSpID, "eur", 15_000_000, "shot:spouse")
 	if edges := wsRom.Graph.FindBetween(actorRom.ID, relSpID, kernel.RelSpouse); len(edges) > 0 {
 		if rel := wsRom.Graph.Get(edges[0]); rel != nil {
 			modern.SetRelationTag(rel, "prenup")

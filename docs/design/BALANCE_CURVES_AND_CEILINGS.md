@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `296f69c617fcdc5b`
-- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 31 storylets
+- **Pack SimHash**: `bdcbb41e32d9893c`
+- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 37 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -396,7 +396,7 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `28.497s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `28.593s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
@@ -404,7 +404,7 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `grinder` | 23.6 / 24.8 / 31.7 | $732 / $9,269 / $23.3K | $7,526 | 97.5% | 0.0% | 2.0 |
-| `balanced` | 36.1 / 69.7 / 86.2 | $9,481 / $37.9K / $105.9K | $18.0K | 55.0% | 0.0% | 3.0 |
+| `balanced` | 34.8 / 64.4 / 86.2 | $6,897 / $21.2K / $99.1K | $4,456 | 57.5% | 0.0% | 3.0 |
 | `hedonist` | 56.4 / 75.5 / 86.2 | $319 / $1,163 / $36.9K | $62 | 5.0% | 0.0% | 2.0 |
 | `risk_founder` | 46.9 / 66.2 / 80.6 | $1,792 / $30.8K / $73.4K | $23.5K | 35.0% | 0.0% | 2.0 |
 | `frugal_investor` | 41.3 / 74.6 / 85.2 | $4,516 / $38.7K / $102.5K | $11.2K | 25.0% | 0.0% | 3.0 |
@@ -416,20 +416,20 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
 | Age 18 | 6.5 / 29.1 / 37.4 | $337 / $846 / $1,691 |
-| Age 30 | 38.5 / 49.4 / 64.1 | $1,063 / $10.6K / $22.9K |
-| Age 45 | 36.3 / 40.0 / 53.2 | $1,728 / $13.8K / $26.8K |
-| Age 65 | 37.0 / 51.0 / 65.2 | $519 / $29.5K / $72.3K |
+| Age 30 | 40.5 / 51.0 / 62.9 | $883 / $6,995 / $13.8K |
+| Age 45 | 39.4 / 46.2 / 59.9 | $588 / $5,485 / $16.0K |
+| Age 65 | 39.5 / 51.8 / 60.4 | $389 / $11.1K / $31.3K |
 
 
 ## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `32.974s` (`workers=8`)
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `33.347s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 34.8 / 62.5 / 85.8 | $6,937 / $274.2K / $52.03M | 97.5% | 0.0% | 7.0 | 97.5% | 7.5% |
-| `cautious` | 31.1 / 62.9 / 76.7 | $200 / $28.8K / $8.46M | 52.5% | 0.0% | 6.0 | 70.0% | 0.0% |
-| `ambitious` | 31.1 / 62.8 / 77.0 | $2,501 / $3.04M / $37.51M | 100.0% | 0.0% | 7.0 | 100.0% | 5.0% |
-| `balanced` | 43.7 / 68.4 / 86.0 | $5,344 / $2.55M / $181.47M | 92.5% | 0.0% | 7.0 | 95.0% | 7.5% |
+| `personality_driven` | 31.4 / 63.5 / 87.9 | $4,056 / $43.9K / $40.38M | 97.5% | 0.0% | 7.0 | 97.5% | 7.5% |
+| `cautious` | 31.1 / 62.9 / 79.8 | $200 / $164.8K / $20.87M | 57.5% | 0.0% | 7.0 | 80.0% | 0.0% |
+| `ambitious` | 30.6 / 63.8 / 76.8 | $2,496 / $2.67M / $27.14M | 100.0% | 0.0% | 7.0 | 100.0% | 5.0% |
+| `balanced` | 43.7 / 68.4 / 85.8 | $4,469 / $1.57M / $229.08M | 92.5% | 0.0% | 7.0 | 95.0% | 10.0% |
 

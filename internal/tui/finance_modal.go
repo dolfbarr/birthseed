@@ -319,6 +319,9 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		if badge == "" && !tp.Valid {
 			badge = pickLang(ru, "Blocked", "Недоступно")
 		}
+		if !tp.Valid {
+			st = m.Theme.Warning
+		}
 		rows = append(rows, finRow{
 			idx:   idx,
 			label: fmt.Sprintf("%s %s", mark, m.tr("modern.finance_mode."+modeID)),
@@ -347,7 +350,12 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 			idx:   6,
 			label: pickLang(ru, ">> Apply Finance Scheme [S / Enter]", ">> Применить режим бюджета [S / Enter]"),
 			val:   livePrev.BadgeText,
-			st:    m.Theme.Positive,
+			st: func() lipgloss.Style {
+				if !livePrev.Valid {
+					return m.Theme.Warning
+				}
+				return m.Theme.Positive
+			}(),
 		},
 	)
 
