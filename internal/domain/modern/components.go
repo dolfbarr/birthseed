@@ -667,6 +667,9 @@ type PersonComponent struct {
 	ICTCoolingOff       map[string]kernel.Tick `json:"ict_cooling_off,omitempty"`
 	NomadBurnoutActive  bool                   `json:"nomad_burnout_active,omitempty"`
 	SettledMonthsInCity int                    `json:"settled_months_in_city,omitempty"`
+
+	// v0.14.3 Compulsory Military Service / Conscription state (omitempty for snapshot compat).
+	Conscription ConscriptionState `json:"conscription,omitempty"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).

@@ -675,6 +675,7 @@ type InterviewOddsInput struct {
 	CredBonus          float64
 	PublicationsCount  int
 	UniTierHiringDelta float64
+	VeteranHiringBonus float64
 	PrepBonus          float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
 	PitchDelta         float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
 }
@@ -736,6 +737,9 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 	}
 	if in.UniTierHiringDelta != 0 {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.uni_tier", Delta: in.UniTierHiringDelta})
+	}
+	if in.VeteranHiringBonus > 0 {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.veteran_service", Delta: in.VeteranHiringBonus})
 	}
 	if in.ExpMatch.ExperienceOnlyDelta != 0 {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.experience", Delta: in.ExpMatch.ExperienceOnlyDelta})

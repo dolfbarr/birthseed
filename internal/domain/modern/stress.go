@@ -305,6 +305,10 @@ type OngoingStressInput struct {
 	OnSabbatical              bool
 	OnMedicalLeave            bool
 	OnParentalLeave           bool
+	OnServicePause            bool
+	ConscriptionHarshness     float64
+	ConscriptionCivilian      bool
+	ConscriptionWeekend       bool
 	HealthAmbientStressOffset float64
 }
 
@@ -374,7 +378,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		}
 	}
 
-	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave {
+	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave && !in.OnServicePause {
 		switch {
 		case in.CareerRung >= 6:
 			workAmb += 30.0
@@ -416,7 +420,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 	}
 	workAmb += 3.0 * float64(max(in.BizDebtCount, 0))
 
-	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave {
+	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave && !in.OnServicePause {
 		switch {
 		case in.SelfManagedBizCount >= 2:
 			out.ConcurrentSwitchBW += 16
@@ -439,7 +443,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 			out.ConcurrentSwitchBW += 4
 		}
 	}
-	if in.EnrolledDegree != "" {
+	if in.EnrolledDegree != "" && !in.OnServicePause {
 		workAmb += 12.0
 		if in.HasMinor {
 			workAmb += 2.0
@@ -455,7 +459,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 			workAmb += 4.0
 		}
 	}
-	if !in.Retired && in.EnrolledDegree == "" && !in.Employed && in.SelfManagedBizCount == 0 && in.GMManagedBizCount == 0 && in.UnemployedMonths > 0 {
+	if !in.Retired && !in.OnServicePause && in.EnrolledDegree == "" && !in.Employed && in.SelfManagedBizCount == 0 && in.GMManagedBizCount == 0 && in.UnemployedMonths > 0 {
 		var stigma float64
 		switch {
 		case in.UnemployedMonths >= 12:
@@ -511,7 +515,16 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		workAmb += 12.0
 	}
 	if in.Conscripted {
-		workAmb += 14.0
+		switch {
+		case in.ConscriptionWeekend:
+			workAmb += 3.0
+		case in.ConscriptionCivilian:
+			workAmb += 5.0
+		case in.ConscriptionHarshness > 0:
+			workAmb += clampApt(8.0+(in.ConscriptionHarshness-0.6)*8.0, 8.0, 18.0)
+		default:
+			workAmb += 14.0
+		}
 	}
 	if in.LDRActive {
 		workAmb += 5.0
