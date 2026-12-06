@@ -952,6 +952,18 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Prenuptial Agreement", "Брачный договор")
 	case sim.CmdSeparate:
 		return pickLang(ru, "Trial Separation", "Раздельное проживание")
+	case sim.CmdStartAffair:
+		return pickLang(ru, "Start Secret Affair", "Начать тайный роман")
+	case sim.CmdFlingEncounter:
+		return pickLang(ru, "Casual Encounter", "Случайная связь")
+	case sim.CmdProposeOpenRelationship:
+		return pickLang(ru, "Propose Open / Poly Agreement", "Открытые / поли-отношения")
+	case sim.CmdAddPolyPartner:
+		return pickLang(ru, "Add Committed Poly Partner", "Добавить поли-партнёра")
+	case sim.CmdCloseRelationship:
+		return pickLang(ru, "Return to Strict Monogamy", "Вернуться к моногамии")
+	case sim.CmdSetContraception:
+		return pickLang(ru, "Contraception & Family Planning", "Контрацепция и планирование")
 	default:
 		return cmdType
 	}

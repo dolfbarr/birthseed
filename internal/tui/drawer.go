@@ -391,6 +391,12 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if p.AlimonyActive {
 					kv("Alimony", "Алименты", pickLang(ru, "Active Support Contract", "Активный контракт"))
 				}
+				if p.RelMode != "" && p.RelMode != "monogamous" && p.RelModeText != "" {
+					kv("Agreement", "Формат", p.RelModeText)
+				}
+				if p.IsPregnant {
+					kv("Pregnancy", "Беременность", fmt.Sprintf(pickLang(ru, "Expecting (%dm remaining)", "Ожидание (%d мес.)"), p.PregnancyMonthsLeft))
+				}
 				kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength))
 				if p.Romance > 0 {
 					kv("Romance", "Романтика", fmt.Sprintf("%.0f%%", p.Romance))

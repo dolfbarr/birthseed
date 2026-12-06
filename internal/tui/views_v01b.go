@@ -556,6 +556,21 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				Target: func(mod *Model) tea.Cmd { mod.OpenFinanceModal(); return nil },
 			})
 
+			contraTxt := soc.ContraceptionText
+			if contraTxt == "" {
+				contraTxt = m.tr("modern.contraception.none")
+			}
+			contraLine := fmt.Sprintf("%s: %s [K]", pickLang(ru, "Contraception", "Контрацепция"), contraTxt)
+			if soc.ActorPregnancyMonths > 0 {
+				contraLine += fmt.Sprintf(" · %s", fmt.Sprintf(pickLang(ru, "Expecting (%dm)", "Ожидание (%dм)"), soc.ActorPregnancyMonths))
+			}
+			yContra := len(paneLines)
+			paneLines = append(paneLines, m.Theme.Muted.Render(TruncateTail(contraLine, contentW, m.Theme.ASCII)))
+			hits = append(hits, PaneHit{
+				LineIdx: yContra, X1: 0, X2: paneW - 1,
+				Target: func(mod *Model) tea.Cmd { mod.OpenContraceptionModal(); return nil },
+			})
+
 			if len(soc.ActiveDisputes) > 0 {
 				dTopic := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+soc.ActiveDisputes[0].Topic, nil))
 				dispLine := fmt.Sprintf(pickLang(ru, "ACTIVE DISPUTE (Lv.%d): %s [R: Resolve]", "АКТИВНЫЙ СПОР (Ур.%d): %s [R: Решить]"), soc.ActiveDisputes[0].Severity, dTopic)
@@ -614,6 +629,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				if c.AlimonyActive {
 					ldrTag += pickLang(ru, " [Alimony]", " [Алименты]")
+				}
+				if c.IsSecretAffair {
+					ldrTag += pickLang(ru, " [SECRET]", " [ТАЙНО]")
+				} else if c.RelMode != "" && c.RelMode != modern.RelModeMonogamous && c.RelModeText != "" {
+					ldrTag += " [" + c.RelModeText + "]"
+				}
+				if c.IsPregnant {
+					ldrTag += fmt.Sprintf(pickLang(ru, " [Expecting %dm]", " [Берем. %dм]"), c.PregnancyMonthsLeft)
 				}
 				trustPart := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Trust", "Дов."), c.Strength)
 				if c.Romance > 0 || c.Category == modern.ContactCatPartnerDating {
@@ -916,6 +939,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				if p.AlimonyActive {
 					flags = append(flags, pickLang(ru, "[Alimony]", "[Алименты]"))
+				}
+				if p.IsSecretAffair {
+					flags = append(flags, pickLang(ru, "[Secret Affair]", "[Тайный роман]"))
+				} else if p.RelMode != "" && p.RelMode != modern.RelModeMonogamous && p.RelModeText != "" {
+					flags = append(flags, "["+p.RelModeText+"]")
+				}
+				if p.IsPregnant {
+					flags = append(flags, fmt.Sprintf(pickLang(ru, "[Expecting %dm]", "[Берем. %dм]"), p.PregnancyMonthsLeft))
 				}
 				if len(flags) > 0 {
 					for _, wl := range WrapPlain(strings.Join(flags, " · "), contentW) {

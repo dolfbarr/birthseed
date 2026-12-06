@@ -111,6 +111,7 @@ const (
 	MinimizedDating
 	MinimizedFinance
 	MinimizedDispute
+	MinimizedContraception
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -140,6 +141,8 @@ type MinimizedModal struct {
 	FinanceEditSupporterID  kernel.EntityID
 	FinanceEditAllowancePct int
 	DisputeCursor           int
+	ContraceptionCursor     int
+	ContraceptionEditStance string
 }
 
 // Options configures TUI Model construction.
@@ -249,85 +252,89 @@ type Model struct {
 	AutopilotMilestones    config.AutopilotMilestones
 
 	// Modals & Overlays.
-	ShowHelp                bool
-	ShowDrawer              bool
-	ShowActionsHub          bool
-	HubQuery                string
-	HubSearchMode           bool
-	HubCategoryIdx          int
-	HubActionCursor         int
-	HubScroll               int
-	HubNotice               string
-	ShowSettings            bool
-	SettingsCursor          int
-	SettingsScroll          int
-	SettingsNotice          string
-	SettingsDirty           bool
-	ShowAutopilotModal      bool
-	AutopilotCursor         int
-	AutopilotNotice         string
-	ShowMortgageModal       bool
-	MortPresetCursor        int
-	MortIsPrimary           bool
-	MortNotice              string
-	ShowJobSearchModal      bool
-	JobModalNotice          string
-	ShowCredentialsModal    bool
-	CredCursor              int
-	CredShowAll             bool
-	CredModalNotice         string
-	ShowPlansModal          bool
-	PlansCursor             int
-	PlansModalNotice        string
-	ShowDatingModal         bool
-	DatingModalCursor       int
-	DatingModalNotice       string
-	DatingEditPlatform      string
-	DatingEditIntent        string
-	DatingEditMinAge        int
-	DatingEditMaxAge        int
-	DatingEditRadius        string
-	DatingEditBio           string
-	DatingFilterHobby       bool
-	DatingFilterEdu         bool
-	DatingFilterFamily      bool
-	ShowFinanceModal        bool
-	FinanceModalCursor      int
-	FinanceModalNotice      string
-	FinanceEditMode         string
-	FinanceEditSupporterID  kernel.EntityID
-	FinanceEditAllowancePct int
-	ShowDisputeModal        bool
-	DisputeModalCursor      int
-	DisputeModalNotice      string
-	SocialShowPeers         bool
-	ShowGlobalSearch        bool
-	GlobalSearchQuery       string
-	GlobalSearchCursor      int
-	ShowInterrupt           bool
-	InterruptCursor         int
-	ActiveOppID             string
-	OppChoiceCursor         int
-	ShowJournalGraph        bool
-	GraphCursor             int
-	GraphEventScroll        int
-	ShowEndScreen           bool
-	EndHeirCursor           int
-	ShowEducationModal      bool
-	EduStep                 int
-	EduTierCursor           int
-	EduFacultyCursor        int
-	EduUniCursor            int
-	EduSpecCursor           int
-	EduMinorCursor          int
-	EduUseLoan              bool
-	EduPayMode              string
-	ShowDiff                bool
-	DiffLatestHeads         bool
-	DiffBranchA             string
-	DiffBranchB             string
-	ShowLifeReview          bool
-	LifeReviewScroll        int
+	ShowHelp                 bool
+	ShowDrawer               bool
+	ShowActionsHub           bool
+	HubQuery                 string
+	HubSearchMode            bool
+	HubCategoryIdx           int
+	HubActionCursor          int
+	HubScroll                int
+	HubNotice                string
+	ShowSettings             bool
+	SettingsCursor           int
+	SettingsScroll           int
+	SettingsNotice           string
+	SettingsDirty            bool
+	ShowAutopilotModal       bool
+	AutopilotCursor          int
+	AutopilotNotice          string
+	ShowMortgageModal        bool
+	MortPresetCursor         int
+	MortIsPrimary            bool
+	MortNotice               string
+	ShowJobSearchModal       bool
+	JobModalNotice           string
+	ShowCredentialsModal     bool
+	CredCursor               int
+	CredShowAll              bool
+	CredModalNotice          string
+	ShowPlansModal           bool
+	PlansCursor              int
+	PlansModalNotice         string
+	ShowDatingModal          bool
+	DatingModalCursor        int
+	DatingModalNotice        string
+	DatingEditPlatform       string
+	DatingEditIntent         string
+	DatingEditMinAge         int
+	DatingEditMaxAge         int
+	DatingEditRadius         string
+	DatingEditBio            string
+	DatingFilterHobby        bool
+	DatingFilterEdu          bool
+	DatingFilterFamily       bool
+	ShowFinanceModal         bool
+	FinanceModalCursor       int
+	FinanceModalNotice       string
+	FinanceEditMode          string
+	FinanceEditSupporterID   kernel.EntityID
+	FinanceEditAllowancePct  int
+	ShowDisputeModal         bool
+	DisputeModalCursor       int
+	DisputeModalNotice       string
+	ShowContraceptionModal   bool
+	ContraceptionModalCursor int
+	ContraceptionEditStance  string
+	ContraceptionModalNotice string
+	SocialShowPeers          bool
+	ShowGlobalSearch         bool
+	GlobalSearchQuery        string
+	GlobalSearchCursor       int
+	ShowInterrupt            bool
+	InterruptCursor          int
+	ActiveOppID              string
+	OppChoiceCursor          int
+	ShowJournalGraph         bool
+	GraphCursor              int
+	GraphEventScroll         int
+	ShowEndScreen            bool
+	EndHeirCursor            int
+	ShowEducationModal       bool
+	EduStep                  int
+	EduTierCursor            int
+	EduFacultyCursor         int
+	EduUniCursor             int
+	EduSpecCursor            int
+	EduMinorCursor           int
+	EduUseLoan               bool
+	EduPayMode               string
+	ShowDiff                 bool
+	DiffLatestHeads          bool
+	DiffBranchA              string
+	DiffBranchB              string
+	ShowLifeReview           bool
+	LifeReviewScroll         int
 
 	MinimizedModals []MinimizedModal
 
@@ -587,6 +594,16 @@ func (m *Model) MinimizeActiveModal() {
 			DisputeCursor: m.DisputeModalCursor,
 		})
 		m.ShowDisputeModal = false
+	case m.ShowContraceptionModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:                    MinimizedContraception,
+			RefID:                   "contraception",
+			TitleEN:                 "Contraception & Family Planning",
+			TitleRU:                 "Контрацепция и планирование",
+			ContraceptionCursor:     m.ContraceptionModalCursor,
+			ContraceptionEditStance: m.ContraceptionEditStance,
+		})
+		m.ShowContraceptionModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -714,6 +731,11 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowDisputeModal = true
 		m.DisputeModalCursor = mm.DisputeCursor
 		m.DisputeModalNotice = ""
+	case MinimizedContraception:
+		m.ShowContraceptionModal = true
+		m.ContraceptionModalCursor = mm.ContraceptionCursor
+		m.ContraceptionEditStance = mm.ContraceptionEditStance
+		m.ContraceptionModalNotice = ""
 	}
 }
 
@@ -784,7 +806,7 @@ func (m *Model) isModalBlockingClock() bool {
 	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
-		m.ShowFinanceModal || m.ShowDisputeModal ||
+		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
 		m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
@@ -1041,6 +1063,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowDisputeModal {
 		return m.handleDisputeModalKey(key)
+	}
+	if m.ShowContraceptionModal {
+		return m.handleContraceptionModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2332,6 +2357,13 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.OpenDisputeModal()
 		return m, nil
+	case "k":
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Contraception & family planning require age 18+.", "Контрацепция и планирование доступны с 18 лет.")
+			return m, nil
+		}
+		m.OpenContraceptionModal()
+		return m, nil
 	case "t":
 		m.SocialShowPeers = !m.SocialShowPeers
 		return m, nil
@@ -2869,6 +2901,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowDisputeModal {
 		return m.RenderDisputeModal(w, h)
+	}
+	if m.ShowContraceptionModal {
+		return m.RenderContraceptionModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

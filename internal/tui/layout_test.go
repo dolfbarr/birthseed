@@ -4170,3 +4170,135 @@ func maxInt64Tick(t kernel.Tick) kernel.Tick {
 	}
 	return t
 }
+
+func TestV0122ExpandedRelationshipsUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(12288, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 26, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 3_000_000, BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	apc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	apc.PregnancyMonthsLeft = 6
+	apc.PregnancyFetusCount = 1
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, apc)
+
+	addRelNPC := func(nameEN, nameRU, kind, stage, mode string, pregMo int) kernel.EntityID {
+		ent := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU)}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 88, "core:stat:stress": 14},
+		})
+		_ = kernel.SetComponent(ent, eng.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: nameEN, FullNameRU: nameRU, AgeYears: 27,
+			BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHetero,
+			ResidenceCountryID: apc.ResidenceCountryID, ResidenceCityID: apc.ResidenceCityID,
+			PregnancyMonthsLeft: pregMo,
+		})
+		ws.Graph.Add(kernel.Relation{
+			From: actor.ID, To: ent.ID, Kind: kind, Symmetric: true, Strength: 75,
+			Tags: []string{stage, "rel_mode:" + mode},
+			Meta: map[string]float64{modern.MetaRomance: 72, modern.MetaStrain: 18, modern.MetaCompatibility: 80},
+		})
+		return ent.ID
+	}
+
+	primID := addRelNPC("Marcus Bell", "Маркус Белл", kernel.RelSpouse, modern.StageMarried, modern.RelModePolyPrimary, 0)
+	_ = primID
+	affID := addRelNPC("Rafael Ortiz", "Рафаэль Ортис", kernel.RelPartner, modern.StageSteadyNonMarital, modern.RelModeAffairSecret, 0)
+	addRelNPC("Elena Vance", "Елена Вэнс", kernel.RelFling, modern.StageCasual, modern.RelModeOpen, 5)
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabSocial
+	m.ShowDrawer = true
+
+	// Select secret affair contact so Drawer + Contacts show v0.12.2 mode/affair/expecting badges.
+	for i, c := range eng.QuerySocial("en").Contacts {
+		if c.PersonID == affID {
+			m.SocialCursor = i
+			break
+		}
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0122_social_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0122_social_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.ShowDrawer = false
+
+	// 1. Cyrillic 'л' -> 'k' opens Contraception modal, Tab minimizes to MinimizedContraception, Reopen restores, [S] previews CmdSetContraception.
+	m.Lang = "ru"
+	m.Update(keyRune('л'))
+	if !m.ShowContraceptionModal {
+		t.Fatal("expected Cyrillic 'л' -> 'k' on TabSocial to open ShowContraceptionModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0122_contraception_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0122_contraception_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowContraceptionModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedContraception {
+		t.Fatalf("expected MinimizedContraception in dock after [Tab], got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowContraceptionModal || m.ContraceptionModalCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore ContraceptionModalCursor=1, got cursor=%d show=%v", m.ContraceptionModalCursor, m.ShowContraceptionModal)
+	}
+	m.Update(keyRune('s'))
+	if m.ShowContraceptionModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetContraception {
+		t.Fatalf("expected [S] in contraception modal to open CmdSetContraception preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 2. Verify humanCommandTitle localization for all 6 v0.12.2 commands.
+	rawAff, _ := sim.MarshalPayload(sim.StartAffairPayload{TargetID: affID})
+	rawFl, _ := sim.MarshalPayload(sim.FlingEncounterPayload{TargetID: affID})
+	rawOpen, _ := sim.MarshalPayload(sim.ProposeOpenRelPayload{TargetID: primID, TargetMode: modern.RelModeOpen})
+	rawPoly, _ := sim.MarshalPayload(sim.AddPolyPartnerPayload{TargetID: affID})
+	rawClose, _ := sim.MarshalPayload(sim.CloseRelationshipPayload{TargetID: primID})
+	rawCon, _ := sim.MarshalPayload(sim.SetContraceptionPayload{Stance: modern.ContraceptionLARC})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdStartAffair, rawAff},
+		{sim.CmdFlingEncounter, rawFl},
+		{sim.CmdProposeOpenRelationship, rawOpen},
+		{sim.CmdAddPolyPartner, rawPoly},
+		{sim.CmdCloseRelationship, rawClose},
+		{sim.CmdSetContraception, rawCon},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}

@@ -1408,6 +1408,59 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
+	// 42-43. v0.12.2 Expanded Relationships (Poly/Affair/Expecting badges) & Contraception Modal [K] (en + ru 120x36).
+	mRom.ShowFinanceModal = false
+	actorRom.BaseStats["core:stat:stress"] = 22
+	if apc, ok, _ := kernel.GetComponent[modern.PersonComponent](actorRom, engRom.Components, modern.CompPerson); ok {
+		apc.ContraceptionStance = modern.ContraceptionLARC
+		apc.PregnancyMonthsLeft = 6
+		_ = kernel.SetComponent(actorRom, engRom.Components, modern.CompPerson, apc)
+	}
+	if spEdges := wsRom.Graph.FindBetween(actorRom.ID, relSpID, kernel.RelSpouse); len(spEdges) > 0 {
+		if spRel := wsRom.Graph.Get(spEdges[0]); spRel != nil {
+			modern.SetRelationMode(spRel, modern.RelModePolyPrimary)
+		}
+	}
+	loverShotID := addRomNPC("Camille Laurent", "Камиль Лоран", "French", "Француз", kernel.RelPartner, modern.StageSteadyNonMarital, modern.OriginMutual, false, 70, 78)
+	if affEdges := wsRom.Graph.FindBetween(actorRom.ID, loverShotID, kernel.RelPartner); len(affEdges) > 0 {
+		if affRel := wsRom.Graph.Get(affEdges[0]); affRel != nil {
+			modern.SetRelationMode(affRel, modern.RelModeAffairSecret)
+		}
+	}
+	addRomNPC("Jonas Meyer", "Йонас Майер", "German", "Немец", kernel.RelFling, modern.StageCasual, modern.OriginNightlife, true, 52, 64)
+	for i, c := range engRom.QuerySocial("en").Contacts {
+		if c.PersonID == loverShotID {
+			mRom.SocialCursor = i
+			break
+		}
+	}
+	mRom.Lang = "en"
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "42_v0122_expanded_relationships_poly_affair_en_120x36", Title: "worldline — 42 Expanded Relationships (Poly, Secret Affair, Expecting) [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "42_v0122_expanded_relationships_poly_affair_ru_120x36", Title: "worldline — 42 Расширенные отношения (поли, роман, ожидание) [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
+	mRom.OpenContraceptionModal()
+	mRom.ContraceptionModalCursor = 2
+	mRom.ContraceptionEditStance = modern.ContraceptionLARC
+	mRom.Lang = "en"
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "43_v0122_contraception_modal_en_120x36", Title: "worldline — 43 Contraception & Family Planning Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "43_v0122_contraception_modal_ru_120x36", Title: "worldline — 43 Модальное окно контрацепции [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
 	return shots, nil
 }
 
