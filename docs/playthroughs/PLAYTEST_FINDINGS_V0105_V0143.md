@@ -1,8 +1,8 @@
 # Worldline Pre-`v0.15.0` Playtest Findings (`v0.10.5`–`v0.14.3`)
 
-- **Branch:** `playtest/v0105-v0143`
+- **Branch:** `feat/v0144-playtest-hotfixes-i18n-narrative` *(post-merge of `playtest/v0105-v0143` at `9347637`)*
 - **Version:** `worldline 0.14.3`
-- **Worktree:** `/home/dolf/Projects/dolfbarr/worldline/.worktrees/playtest-v0105-v0143`
+- **Worktree:** `/home/dolf/Projects/dolfbarr/worldline/.worktrees/feat-v0144-playtest-hotfixes-i18n-narrative`
 - **Status Legend:** `[Open]` | `[Triaged]` | `[Fixed]`
 
 ---
@@ -41,6 +41,7 @@
 ### PT-002 [Triaged] — Excessive layoff frequency during normal play
 - **Category:** Balance / Simulation (`agents`, `career`, `modern`)
 - **Reported:** Layoffs occur noticeably too frequently during routine career progression.
+- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** Logged `22` `career_layoff_notice` events across `31.25` career years (`3` in Klaipeda at ticks `258`, `262`, `270`; `19` in Berlin across ticks `374`–`633`, including `1–2m` tenures `261->262`, `386->387`, `408->410`, and `569->571`).
 - **Verified Code References (All Layoff & Job-Loss Paths):**
   1. **Monthly Restructuring Layoff Roll (`career.System.Tick` -> `modern.LayoffHazard`):**
      - `internal/domain/modern/education.go:458-474` (`LayoffHazard`), `internal/domain/modern/aptitude.go:212-222` (`LuckOddsBias`), `internal/domain/modern/mobility_v142.go:289-303` (`TimezoneDesyncPenalty`)
@@ -172,6 +173,7 @@
 ### PT-006 [Triaged] — Bereavement event (`"Утрата близкого человека"`) omits who died and relationship
 - **Category:** UI / Localization (`household/stress_strain`, `locale`)
 - **Reported:** Blocking bereavement modal (`"Утрата близкого человека"` / `"Family Bereavement"`) displays generic loss copy with no indication of which family member died or their relationship.
+- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** `family_bereavement_estate` and `bereavement_mourning` interrupts logged at ticks `508`, `524`, and `891`.
 - **Verified Code References:**
   - `internal/systems/household/stress_strain.go:295-380` (`HandlePersonDied`):
     - Resolves exact `matchedKind` (`RelChild`, `RelSpouse`, `RelCivilPartner`, `RelParent`, `RelSibling`, etc.) and receives deceased `p.PersonID` + `p.AgeYears` (`:314-332`).
@@ -228,6 +230,7 @@
 - **Reported:**
   - (a) Home purchase exists, but the player cannot choose *which* specific property or housing tier/size to buy in `[5] Items` / `MortgageModal`.
   - (b) The 14 `v0.10.5` consumer store items (`packs/modern-2026/items.yaml:7-298`) feel odd and incomplete, and `docs/architecture/ROADMAP.md` lists no follow-up consumer store rework after `v0.10.5`.
+- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** At `tick=533`, `type=buy_item status=err` failed with `slot "transport" already occupied by "city_bicycle"`.
 - **Verified Code & Spec References:**
   1. **(a) No property type/tier selection in purchase flow:**
      - `EstimateCityHomeQuote` (`internal/sim/commands_modern.go:3542-3605`) computes **one** uniform residential home price per city (`60.0 * scaledWage * clamp(PropertyIndex, 0.45, 3.50)` at `:3557-3561`) and **one** estimated floor area (`estimateCityUnitFloorAreaSqm(city.PropertyIndex)` at `:3562`), returning only 3 down-payment presets (`20%`, `30%`, `50%` at `:3569`).
@@ -312,9 +315,10 @@
        - `modern.story.health_scare.body` (`en.yaml:118-119`: `"Health fell into the danger zone and requires attention."`)
        - `modern.story.stress_break_1.body` (`en.yaml:2050-2051`: `"Prolonged pressure has reached an unsustainable strain level. Choose how to cope."`)
        - `modern.story.adoption_match.body` (`en.yaml:3947-3948`: `"Your completed home study produced a verified child placement match ready to finalize."`)
-  2. **P0 Broken/Missing Locale Keys, UI Leaks & Parameter Collisions (`Narrative & Life Story Researcher` findings, verified):**
+  2. **P0 Broken/Missing Locale Keys, UI Leaks & Parameter Collisions (`Narrative & Life Story Researcher` + `Localization & Untranslated Leak Auditor` `db8403f6`, verified):**
+     - *Status check:* `"already_pregnant"` is now matched in `internal/sim/error_l10n.go:625-626`; all remaining items below are open in `.worktrees/feat-v0144-playtest-hotfixes-i18n-narrative`.
      - **Literal `{{.Target}}` unreplaced in live storylet:** `internal/sim/commands_social.go:569-571` (`StoryletRomanceInterfaithMarriage`) creates `modern.story.interfaith_marriage.body` with `nil` params while `locale/{en,ru}.yaml:3857-3860` expects `{{.Target}}`.
-     - **`7` undefined `modern.chron.*` keys (emit raw dotted keys):**
+     - **`7` undefined `modern.chron.*` keys + `graduated` / `property.primary` (emit raw dotted keys):**
        - `internal/sim/commands_networking_v130.go:180` uses `modern.chron.circle_priority_set` instead of `modern.chron.social_circles_updated` (`locale/en.yaml:3617`, `ru.yaml:3619`).
        - `commands_networking_v130.go:294` uses `modern.chron.vip_pin_updated` instead of `modern.chron.contact_pinned` (`locale/en.yaml:3619`, `ru.yaml:3621`).
        - `commands_networking_v130.go:810` uses `modern.chron.intro_declined` instead of `modern.chron.warm_intro_declined` (`locale/en.yaml:3629`, `ru.yaml:3631`).
@@ -322,12 +326,26 @@
        - `commands_networking_v130.go:1164-1165` uses `modern.chron.apprenticeship_enrolled` with `"Trade"` param instead of `modern.chron.apprenticeship_started` (`locale/en.yaml:3635`, `ru.yaml:3637`) which expects `"Spec"`.
        - `commands_networking_v130.go:1282` uses `modern.chron.rival_reconciled` instead of `modern.chron.rival_resolved` (`locale/en.yaml:3639`, `ru.yaml:3641`).
        - `internal/sim/commands_romance.go:1090` emits `modern.chron.spouse_reconcile_declined`, which is undefined in both `en.yaml` and `ru.yaml`.
-     - **`2` undefined `modern.delta.*` keys:** `internal/sim/commands_politics.go:138` (`modern.delta.reputation`) and `internal/sim/lifereview.go:64` (`modern.delta.bandwidth`).
-     - **UI-to-chronicle leaks & parameter collisions:**
+       - `internal/domain/modern/stress_relief.go:342` emits `modern.chron.graduated` (undefined; only `modern.chron.graduated_secondary` exists at `packs/modern-2026/locale/{en,ru}.yaml:936`).
+       - `internal/sim/bootstrap.go:1334` sets `NameRef` to undefined `modern.property.primary`.
+     - **Undefined `modern.delta.*` / `core.delta.*` keys:**
+       - `internal/sim/commands_reproduction_v132.go:298,328,390,427,468` emit undefined `"core.delta.cash"` with `nil` params instead of `"modern.delta.cash"` with `"Currency"` (`packs/modern-2026/locale/{en,ru}.yaml:250`).
+       - `internal/sim/commands_politics.go:138` (`modern.delta.reputation`), `internal/systems/household/wealth_family.go:129` (`modern.delta.income`), `internal/sim/lifereview.go:64` (`modern.delta.bandwidth`), and `internal/sim/commands_career_v08.go:1449` (`modern.delta.bandwidth`).
+     - **`nil` params passed to parameterized locale templates (leaks raw `{{.*}}`):**
+       - `internal/domain/modern/stress_relief.go:266,282,295,311,323,358,370,386,410`: 9 `Source` `TextRef`s across 8 `ReliefShock*` constructors pass `nil` params to parameterized `modern.chron.{married,child_born,hired,promoted,debt_paid_off,biz_profit_milestone,business_exit,trust_unlocked}` (`packs/modern-2026/locale/en.yaml:198,226,324,346,350,2148,2160,2162`), leaking literal `{{.*}}` into `[i]` Drawer provenance.
+       - `internal/sim/bootstrap.go:1269` passes `nil` params to `modern.chron.trust_revealed` (expects `{{.Amount}}` and `{{.Age}}` at `locale/en.yaml:2146`, `ru.yaml:2148`).
+       - `internal/sim/commands_expanded_v122.go:220,314,706` pass `nil` params to `modern.delta.cash` (expects `{{.Currency}}` at `locale/{en,ru}.yaml:250`).
+     - **UI-to-chronicle leaks, hardcoded `"en"` & parameter collisions:**
        - `internal/sim/commands_reproduction_v132.go:1017-1019` records UI pill key `ui.family_plan.queue_adoption` (`"Adoption ({{.Months}}m left)"` / `"Очередь усыновления ({{.Months}}м ост.)"`, `locale/{en,ru}.yaml:4057-4060`) directly into the Life Chronicle on `"request_prep_time"`.
        - `internal/sim/commands_social.go:1225-1227` and `commands_reproduction_v132.go:517-523` pass `ui.family_plan.ttc_active` / `ttc_inactive` into `modern.chron.contraception_set` (`"Updated contraception stance to Trying to Conceive"` / `"Обновлён метод контрацепции: Активное планирование зачатия"`).
        - `internal/sim/commands_conscription_v143.go:128-131` passes `Months: 0` into `modern.chron.conscription_buyout_completed` (`locale/en.yaml:4564`, `ru.yaml:4566`), rendering `"(0m short term)"` / `"(сокращённый срок 0 мес.)"`.
        - `internal/sim/commands_education.go:1362,1369` formats `Duration` via `FormatHumanDuration(p.DurationMo, "en")`, hardcoding English `"3 years"` inside Russian university enrollment chronicles; `commands_education.go:1855-1861` passes raw English `"Job Hunt"` / `"Venture Pitch"` into `modern.chron.campaign_launched`.
+       - `internal/sim/engine.go:219,229` -> `internal/tui/model.go:2974-2975`: `AutopilotPausedNote` is rendered with hardcoded `"en"` (`e.RenderTextRef("en", ...)`) and displayed directly in TUI `StatusMsg`.
+       - `internal/sim/commands_modern.go:1656-1658`: `cancelSubscriptionHandler.Plan` puts `targetEnt.NameRef` into `AfterRef` alongside `After: "Canceled"`, overwriting `"Canceled"` with the subscription name at render time.
+     - **TUI reversals, mistranslations & P2 RU locale untranslated strings:**
+       - `internal/tui/global_search.go:189`: reversed `pickLang(m.Lang == "ru", " · [Ctrl+V] Visas", " · [Ctrl+V] Визы")` outputs English in Russian UI and Russian in English UI.
+       - `internal/tui/contraception_modal.go:240,242,244`: `"бесплатно при ВМФ"` (erroneous Navy acronym `ВМФ` translating IUD/UTF instead of `"ВМС"`, plus untranslated `"по шкале ACOG"`).
+       - `packs/core/locale/ru.yaml:632-633` (`ui.hobbies.bw_unit: "BW"`); `packs/modern-2026/locale/ru.yaml:1151-1152` (`modern.natdeg.usa.vocational.short: "Associate"`), `:1183-1188` (`deu.{bachelors,masters}.short: "Bachelor"` / `"Master"`), `:1295-1296` (`tur.masters.short: "Yüksek Lisans"`), `:1343-1344` (`bologna_eu.vocational.short: "VET"`), `:4417-4418` (`ui.preview.family_stay_home: "[F] Семья: Оставить дома (LDR)"`).
   3. **Overlap and gap relative to planned `v0.18.0` and `v0.18.1` (`docs/design/RU_GRAMMAR_AND_CHRONICLE_SPEC.md:1-95,580-783`, `docs/architecture/ROADMAP.md:50-51`):**
      - `v0.18.0` (`rumorph`, `ROADMAP.md:50`, `RU_GRAMMAR_AND_CHRONICLE_SPEC.md:782`) adds 6-case Russian morphology (`nom`/`gen`/`dat`/`acc`/`ins`/`pre`), gender verb/adjective agreement (`поступил`/`поступила`, `Умер`/`Умерла`), and refactors `ru.yaml` templates to replace parenthetical workarounds with inflected prose.
      - `v0.18.1` (`Book-Style Chaptered Literary Life Chronicle & Memoir Export`, `ROADMAP.md:51`, `RU_GRAMMAR_AND_CHRONICLE_SPEC.md:580-783`) adds a 4-stage synthesizer (`internal/chronicle`, `chronicle_{en,ru}.yaml`) that filters `Tier 0` operational noise and stitches `Tier 2`–`3` beats into chaptered book prose (`[Log | Book · B]`) + Markdown memoir export.
@@ -375,6 +393,7 @@
 ### PT-013 [Triaged] — Gender identity cannot be changed in `Identity & Beliefs`, and is unsearchable via `"gender"`/`"гендер"`/`"пол"`
 - **Category:** UI / Social / Identity (`queries_actions`, `identity_modal`, `commands_identity_v131`, `modals`)
 - **Reported:** Player could not find identity transition by searching `"gender"` / `"гендер"` / `"пол"` in Actions Hub, and running the transition control inside `Identity & Beliefs` succeeded without changing gender.
+- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** `type=transition_step status=ok` executed `3x` (ticks `722`, `736`, `763`) with omitted `TargetGender`.
 - **Verified Code References:**
   1. **Unsearchable in Actions Hub (`internal/sim/queries_actions.go:1208-1217`):**
      - `life:identity_beliefs` is registered under `ActionCatPeople` (`Order: 36`), and its `Keywords` (`:1215`: `"identity heritage religion belief faith transition discreet civil union идентичность наследие религия убеждения закон"`) omit `"gender"`, `"sex"`, `"orientation"`, `"гендер"`, `"пол"`, and `"ориентация"`.
@@ -408,11 +427,138 @@
 ---
 
 ### PT-015 [Triaged] — Untranslated internal tokens (`legal_complete`, `clinical_care`, raw `PlanDelta` values) & missing commit-blocking i18n leak gate
-- **Category:** Localization / CI Quality Gate (`commands_identity_v131`, `commands_*`, `queries*`, `internal/tui`, `packcheck`)
+- **Category:** Localization / CI Quality Gate (`commands_*`, `error_l10n`, `queries*`, `internal/tui`, `packs`)
 - **Reported:** Transition menu/preview displays raw untranslated tokens `legal_complete`, `clinical_care` (repeated) in Russian locale; user requested a dedicated codebase-wide localization audit and a commit-blocking automated test gate (`go test` / CI) preventing any untranslated or raw internal key/token from shipping.
+- **Verified Code References (`Localization & Untranslated Leak Auditor` `db8403f6`, verified):**
+  1. **Raw `PlanDelta` literals, hardcoded `"en"` renders & missing `*Ref` fields (`12` command/sim files):**
+     - `internal/sim/commands_identity_v131.go:349-360` (`toggleDiscreetModeHandler.Plan`: raw `"Discreet"`/`"Open"`), `:514-519` (`transitionStepHandler.Plan`: raw snake_case `curState`/`nextState`/`p.Step` such as `none`, `social`, `clinical_care`, `legal_marker`, `legal_complete`), `:828-832` (`changeBeliefHandler.Plan`: raw `string(curRel)+" / "+string(curObs)` and `p.Mode`).
+     - `internal/sim/commands_reproduction_v132.go:197-201,239-243` (`"TTC"`, `"Paused"`, `"Pause TTC"`, `NormalizeContraceptionStance`, `"Trying to Conceive"`), `:291-295` (`curTier`/`targetTier`), `:327` (`"unpreserved"`/`"preserved"`/`"Cryopreserved"`), `:389` (`"idle"`/`"IVF (3m)"`/`"IVF Cycle"`), `:426` (`"Surrogacy (%dm)"`), `:467` (`"Adoption (%s · %dm)"`), `:667-671` (`"%dm left"`, `"Active Work"`, `"Return to Work"`).
+     - `internal/sim/commands_expanded_v122.go:697-702` (`Before: NormalizeContraceptionStance`, `After: p.Stance`, `Delta: p.Stance`).
+     - `internal/sim/commands_social.go:167` (`RenderTextRef("en", ...)` instead of `DeltaRef`), `:428-432` (`"Engaged"`, `"Married"`, `"+Spouse"`), `:813,821` (`"(%dm)"`, `"/mo"`), `:1184-1188` (`NormalizeContraceptionStance`, `"TTC"`, `"Trying to Conceive"`), `:1380-1389` (`RenderTextRef("en", ...)`, `"Switch perspective"`), `:1503-1515` (`RenderTextRef("en", ...)`, `estate tax`, `probate`, `(tax/debt exempt)`).
+     - `internal/sim/commands_modern.go:1241-1253` (`"Passed licensing exam"`, `"Retake in 3 months"`, `"+6 Stress, +2 Education..."`), `:1274` (`"/mo"`), `:1516-1520` (`"Active"`, `"Canceled"`), `:2234-2241` (`RenderTextRef("en", ...)` for city names), `:2599` (`"Free"`), `:3407` (`"/month"`).
+     - `internal/sim/commands_career_v08.go:1420-1447` (`afterText := "None"`, `"Stop"`/`"Start"`/`"Switch"`, missing `"None"` `AfterRef`, alongside `:1449` undefined `modern.delta.bandwidth`).
+     - `internal/sim/commands_estate_v133.go:417-420` (`soc.TermLifeTier`, `"Off ($0 surrender)"`, `"$0 fee"`), `:459-462` (`"until 65"`, `"/mo"`).
+     - `internal/sim/commands_networking_v130.go:151-153` (`"%d BW"`, `"%+d BW"`), `commands_politics.go:130-134` (`RenderTextRef("en", ...)` and `"Policy Shift"`), `lifereview.go:57-59` (`"Active"`, `"Retired"`, `"Life Review Unlocked"`), `simlod.go:1170-1179` (`"Active SFC"`/`"Already Active"` and `targetCity.NameEN`), `autopilot.go:97-100` (`After` embeds `fmt.Sprintf` with `RenderTextRef("en", ...)` while `AfterRef` covers only `&stateRef`; `Delta` holds raw `string(nextPreset)` alongside `DeltaRef: &presetRef`).
+  2. **`ActionBlockedError.Detail` precedence override & unhandled English/token strings:**
+     - `internal/sim/error_l10n.go:140-142`: when `b.Detail != ""`, `FormatCommandError` bypasses structured fields (`PrereqTextRU`/`PrereqTextEN`, `RequiredMinor`, `MinAge`) and falls into `FormatCommandErrorText(lang, b.Detail)`, emitting `"Действие сейчас недоступно: " + msg` at `:755-759` for unhandled codes.
+     - Unhandled `CanWorkLocally` (`internal/domain/modern/mobility_v140.go:426,437,440,452,456` -> `commands_modern.go:1958`) and missing `whv_*` codes (`internal/domain/modern/mobility_v141.go:289,292,295`: `whv_same_country`, `whv_free_move_held`, `whv_age_under_18` absent from `error_l10n.go:699-708`).
+     - Unhandled raw `Detail` strings across `commands_education.go:324,399,409,516,797,816,838,871` (incl. hardcoded EN `parentSupport.ReasonEN`), `commands_career_v08.go:1388,1397,1406`, `commands_identity_v131.go:70,105,344,433,490,748,791,797,806,816` (`"transition_lgr_requires_clinical"`, etc.), `commands_reproduction_v132.go:159,207,210`, `lifereview.go:50`, and `queries_actions.go:1497` (`"no residential market quote available"`).
+  3. **Query DTO & TUI presentation leaks (`PT-001` / `PT-004` siblings):**
+     - `internal/sim/queries.go:2085-2108` (`InspectActorStat` formats only 4 core stat IDs, leaking raw `string(m.Stat)` IDs on all others), `:3231` (raw `DebtRow.Kind`), `:3776` (raw `hobGateReason`), `:3884,3906` (raw `missingLicTag` and `workISO3`).
+     - `internal/sim/queries_actions.go:1239,1504` (`"%dm · %d%%"`, `"%s · %s · %.1f%% APR"`); `internal/sim/queries_migration.go:367-378` (English `BlockReason`).
+     - `internal/tui/views.go:533` (raw `ch.ActiveInterviewStage`); `internal/tui/drawer.go:271,293` (raw `Slot` strings); `internal/tui/family_plan_modal.go:309` (`"Крио=true"` via `%v` formatting `bool`); `internal/tui/mobility_modal.go:313,464` (`" (%dm)"` and `"FSI"`).
+     - `internal/tui/modals.go:859-1039`: `humanCommandTitle` falls through `default: return cmdType` at `:1037-1038`, missing registered commands including `CmdTogglePropertyRental`, `CmdSetChildCare`, `CmdSetTaxRetainer`, `CmdToggleSideHustle`, `CmdPinOpportunity`, `CmdToggleAutopilot`.
+     - `internal/tui/diff.go:162,164,374` (`"LCA: ..."` and unlocalized `"[" + view.Status + "]"`); `internal/tui/endscreen.go:66` (displays raw `err.Error()`); `internal/tui/help.go:49` (`"  Log: " + m.LogPath`).
+- **Fix Scope (`Localization & Untranslated Leak Auditor` 3-Gate CI Blueprint):**
+  1. Localize all player-facing `PlanDelta` values (prefer `BeforeRef`/`AfterRef`/`DeltaRef` + localized helpers), eliminate hardcoded `"en"` renders, fix `error_l10n.go:140-142` precedence so `PrereqTextRU`/`RequiredMinor` aren't masked by fallback `Detail` strings, cover all `Detail`/`CanWorkLocally`/`whv_*`/DTO/TUI strings in `en`/`ru`, and complete `humanCommandTitle` parity.
+  2. **Commit-blocking CI regression suite (3 automated gates in `go test ./...` / `make check`):**
+     - **Gate 1 (`packs/l10n_ast_test.go` + `packs/packcheck.go`):** AST-scan every `kernel.NewTextRef(...)` callsite in Go against `en`/`ru` locale keys and `{{.*}}` parameter names; enforce Russian untranslated ASCII token/ratio rules in `packs/packcheck.go` over `packs/*/locale/ru.yaml`.
+     - **Gate 2 (`internal/sim/l10n_audit_test.go`):** Plan/preview every registered `Cmd*` via `Engine.Preview("en"/"ru", ...)`, inspect all `Query*` DTOs and `InspectActorStat`, asserting zero raw `snake_case` tokens, `[missing:`, unreplaced `{{.`, or English leaks in Russian outputs.
+     - **Gate 3 (`internal/tui/l10n_audit_test.go`):** Render stripped ANSI frames across all TUI screens and modals in both `en` and `ru` checking for leaks, plus enforce `humanCommandTitle` parity over all registered commands (by exposing `Engine.RegisteredCommands()` over `Engine.handlers`).
+
+
+---
+
+### PT-016 [Triaged — CRITICAL] — ZLB deflation positive-feedback loop (`cpi=0.38 -> 0.05`) & shared-currency double FX update (`fx=0.99 -> 7.96`)
+- **Category:** Macro Simulation / Economy (`macro`, `policy`, `simlod`, `fullearth`, `household`, `soak_test`)
+- **Severity:** CRITICAL
+- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+  - `eur` FX appreciated/depreciated asymmetrically across long runs: `fx=0.99` in Klaipeda (`tick=12`) -> `fx=1.78, cpi=0.38` on relocation to Berlin (`tick=351`) -> `fx=5.13..5.21, cpi=0.11` (`ticks 719..731`) -> `fx=7.96` (`tick=909`) -> `fx=7.92, cpi=0.05, living=€55` (`tick=950`, collapsing real monthly living expenses to `€55`).
 - **Verified Code References:**
-  - `internal/sim/commands_identity_v131.go:514-519` (`transitionStepHandler.Plan` puts raw snake_case enum constants `curState`, `nextState`, and `p.Step` — e.g. `none`, `social`, `clinical_care`, `legal_marker`, `legal_complete` — directly into `PlanDelta{Before, After, Delta}` instead of localized labels).
-  - Sibling raw `PlanDelta` & `ActionBlockedError.Detail` literals observed in `internal/sim/commands_reproduction_v132.go:196-201,238-243,290-295,326-328` (`"TTC"`, `"Paused"`, `"Pause TTC"`, `curTier`/`targetTier`, `"unpreserved"`/`"preserved"`/`"Cryopreserved"`) and `internal/sim/commands_identity_v131.go:462,480,490` (`"transition_lgr_requires_clinical"`), alongside `PT-001` (`term_life_insured`/`property_insured`) and `PT-004` (`peer_role`); full codebase sweep delegated to `Localization & Untranslated Leak Auditor`.
+  1. **ZLB deflation positive-feedback sign & Taylor-rule lag (`internal/systems/macro/system.go:75-105`, `internal/systems/policy/system.go:42-51`, `packs/modern-2026/geography.yaml:32-44`):**
+     - `macro.System.Tick` computes `realRate := rate - cpi`, `realNeutral := cc.NeutralRate - cc.TargetInflation`, `nextGDP = gdp + 0.12*(PotentialGDP+cycle-gdp) - 0.18*(realRate-realNeutral) - sanctionDrag + gdpShock` (`:76-80`), and `nextCPI = cpi + 0.08*(TargetInflation-cpi) + 0.25*demandGap - 0.12*(realRate-realNeutral) + 0.35*sanctionDrag + zlbFloorPush + cpiShock` (`:90`).
+     - When `policy.System` hits the Zero Lower Bound (`rate == 0.0`, `policy/system.go:45-47`), `realRate = -cpi`. In steady state, persistent output drag gives `demandGap = (-0.18 / 0.12) * (realRate - realNeutral) = -1.5 * (-cpi - realNeutral)`. Substituting into `nextCPI` yields net inflation feedback `(+0.375 + 0.12 - 0.08) * cpi = +0.415 * pi`, turning deflation self-reinforcing.
+     - `policy.System` (`policy/system.go:43-44`) adjusts rates slowly (`0.85 * prevRate + 0.15 * target`), delaying `rate <= 0.005` (`DEU` starts at `potential_gdp: 0.014`, `target_inflation: 0.02`, `neutral_rate: 0.025`, `init_policy_rate: 0.030`, `geography.yaml:36-42`) so `zlbFloorPush = 0.0035` (`macro/system.go:86-89`, gated on `cpi < 0.005 && rate <= 0.005`) fails to engage while inflation slips negative; once pinned at the `cpi = -0.04` floor (`:91`), `+0.0035` cannot overcome the negative `demandGap` + `-0.12*(realRate-realNeutral)` drag.
+     - Because `cc.CPIIndex *= (1.0 + nextCPI/12.0)` (`macro/system.go:101`) has no lower floor, compounding `-4%/yr` collapses Berlin's `CPIIndex` to `0.05`, and `household.EstimateMonthlyLivingCost` (`internal/systems/household/system.go:1076-1109`) scales `livingLocal` linearly by `CPIIndex / redenom` down to `50` cents (`€55/mo`).
+  2. **Multi-country shared-currency FX double-update (`internal/systems/macro/system.go:50,115-140`, `internal/storage/fullearth.go:429-516`, `internal/sim/simlod.go:140-198,644-705`):**
+     - `macro.System.Tick` executes `ws.Ledger.FXRates[cc.Currency] = nextFX` (`:140`) inside the `for _, cid := range countryIDs` loop (`:50`) with zero currency-level deduplication.
+     - `packs/modern-2026/geography.yaml:35` (`DEU`) and `internal/storage/fullearth.go:429-516` share `"EUR"` across `24` Eurozone countries (including `LTU` at `:492`), promoted into `KindCountry` entities via `simlod.go:656-705` (`Promoted: entID != 0` at `:195`). Living in Klaipeda (`LTU`) and relocating to Berlin (`DEU`) leaves both `DEU` and `LTU` active, causing `FXRates["eur"]` to compound `2x` per tick (or `Nx` per tick as more Eurozone countries promote), amplified at ZLB by `uipCarry = -0.35*(0 - usRate)/12 > 0` (`macro/system.go:121`) and cross-FX equity outflows (`PT-018`).
+  3. **Test blind spot (`internal/sim/soak_test.go:42-62`):**
+     - `soak_test.go` checks only `cpi >= -0.041` and `fx <= RedenominationFXTrigger*1.5` across core countries, never asserting `CPIIndex` lower bounds or unique per-tick FX updates per shared currency.
 - **Fix Scope:**
-  - Localize all player-facing `PlanDelta` values, `ActionBlockedError` details, query DTO labels, and TUI badges cleanly in both `en` and `ru` (via localized `TextRef` or explicit locale formatting helpers).
-  - Add an automated commit-blocking regression test gate (`go test ./...` + `packcheck` in `make check`) verifying Go `NewTextRef` callsites against YAML keys/placeholders and asserting zero raw `snake_case` internal tokens, `[missing:`, unreplaced `{{.`, or untranslated EN leaks in rendered EN/RU previews, DTOs, and TUI frames.
+  - Fix ZLB deflation math in `internal/systems/macro/system.go:79-105` & `internal/systems/policy/system.go:42-51` (dampen real-rate feedback at ZLB / accelerate easing near `cpi < 0.005`, strengthen ZLB fiscal/QE anchor above negative demand-gap drag, and floor `CPIIndex` against runaway sub-1.0 collapse unless intentional).
+  - Deduplicate `FXRates[cc.Currency]` updates to execute once per unique currency per tick (anchored on primary/GDP-weighted currency-bloc metrics rather than mutating `FXRates["eur"]` once per Eurozone `KindCountry` entity).
+  - Add `soak_test.go` assertions for bounded `CPIIndex` stability and shared-currency (`DEU` + `LTU`) single-FX-update invariance.
+
+
+---
+
+### PT-017 [Triaged] — Silent `resist_craving` relapse failure, back-to-back craving prompts (`ticks 887..888`) & Age-79 `substance_overdose` misattribution
+- **Category:** Health / UX (`commands_habits`, `health/habits`, `domain/modern/habits`, `domain/modern/health`)
+- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+  - After `quit_habit` (`tick=632`), `habit_craving_substance` triggered `10x` across ticks `647..896`, including back-to-back on consecutive ticks `887` and `888` (`:1217-1221`). At `tick=896` (`:1232-1233`), `resist_craving` silently failed and relapsed into dependent wear (`-2.4/mo` HP down to `38`, `-2/mo` Rep from `100` to `9`), terminating at `[DEATH] tick=950 age=79 cause=substance_overdose detail="Acute substance toxicity"` (`:1303`) while `hp=38, intr=0`.
+- **Verified Code References:**
+  - `internal/sim/commands_habits.go:543-588` (`resolveHabitCraving`): when `resist_craving` fails `roll < resistRes.FinalOdds` (`:571`), line `:587` executes `revert(8.0)` (setting `HabitStageDependent`, resetting `MonthsSober = 0`, logging `modern.chron.habit_relapsed`), without displaying any failure modal, toast, or `StatusMsg` warning to alert the player that resistance failed.
+  - `internal/systems/health/habits.go:153-190,245-257` & `internal/domain/modern/habits.go:44,243-272,301-311`:
+    - `tickHabitsAndYouth` (`habits.go:245-256`) rolls `trigProb` (`clamp(rel.FinalOdds/0.55, 0.04, 0.95)`, `domain/modern/habits.go:245`) every tick in remission with **no craving cooldown** (`HabitTrackState` at `:44` only stores `LastRelapseTick`, not a last-craving tick), permitting consecutive-tick craving popups (`ticks 887`, `888`).
+    - On relapse to `HabitStageDependent`, `HabitToleranceStressAndWear` (`domain/modern/habits.go:305-306`) subtracts `-2.40` HP/mo (down to `hpFloor = 38.0` at `habits.go:158`) and `-2.00` Rep/mo, alongside overdose hazard (`habits.go:175-190`).
+  - `internal/domain/modern/health.go:332-366` (`PickDeathCauseKey`): checks `HasActiveHabitStage(hc, HabitSubstance, HabitStageDependent)` at `:352-354` **before** `float64(ageYears) >= effLifeExp-6.0` (`DeathCauseOldAge` at `:362-364`). Consequently, a natural age-79 Gompertz death (`health/system.go:560-564`) with `hp=38` and no acute overdose event is attributed to `substance_overdose` (`"Acute substance toxicity"`).
+- **Fix Scope:**
+  - Persist a craving cooldown tick (e.g., `6–12m` minimum gap) in `HabitTrackState` / `tickHabitsAndYouth` (`habits.go:245-256`) to stop consecutive-tick craving spam.
+  - Surface an explicit `StatusMsg` / notification on `resist_craving` relapse in `commands_habits.go:587`.
+  - Gate `DeathCauseSubstanceOverdose` in `PickDeathCauseKey` (`domain/modern/health.go:352-364`) behind actual acute overdose mortality (`diedByOverdose` / crisis failure) rather than overriding late-life Gompertz aging (`DeathCauseOldAge`).
+
+
+---
+
+### PT-018 [Triaged] — `AutoInvestMode` (`buy_asset`) spams every tick (`489/836` cmds), ignores `"15%"` sizing (`Qty: 1`), uses unscaled `300_000` floor & cross-FX leaks
+- **Category:** UI / Markets (`model`, `items_view`, `commands_modern`)
+- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+  - `489` out of `836` logged `[CMD]` entries (`58.5%`) were `type=buy_asset status=ok`, firing continuously every tick with cash above reserve (e.g., consecutive ticks `898..949`).
+- **Verified Code References:**
+  - `internal/tui/model.go:2934-2936` (`advanceTicks`): executes `m.runMonthlyAutoInvest()` on every tick batch when `len(ws.PendingInterrupts) == 0`.
+  - `internal/tui/items_view.go:789-800` (`autoInvestLabel`): labels modes `1`, `2`, `3` as `"Safe Bonds (15%)"`, `"Index Fund (15%)"`, and `"Tech Growth (15%)"`.
+  - `internal/tui/items_view.go:802-840,850-871` (`easyInvestCommand`, `runMonthlyAutoInvest`):
+    - **Ignores `"15%"` sizing:** mode `0` (`Safe Bonds`) hardcodes `Principal: 100_000` (`:808,813`), and modes `1` (`Index Fund`) and `2` (`Tech Growth`) hardcode `Qty: 1` (`:819,824,830,835` — buying 1 whole unit share regardless of share price or `15%` cash/surplus).
+    - **Unscaled local minor reserve floor:** `runMonthlyAutoInvest` (`:859-862`) enforces `if reserve < 300_000 { reserve = 300_000 }` and `hud.CashLocal <= reserve+100_000` without currency/FX/CPI scaling, making thresholds arbitrary across non-USD currencies.
+    - **Unintended cross-FX outflows:** mode `2` (`Tech Growth`) selects `eq.SectorID == "tech"` (`:828-832`, and fallback `:823,834`) without checking `eq.Currency == hud.CashCurrency`; `buyAssetHandler` (`internal/sim/commands_modern.go:701,751`) executes `PayWithAutoFX` (`ResCcy: cc.Currency -> Currency: mc.Currency`) on every tick, burning spread/slippage and emitting cross-currency `FXFlows` outflows.
+- **Fix Scope:**
+  - Compute `AutoInvestMode` order sizes via `15%` of monthly surplus or excess cash (`Millis` fractional shares / currency-scaled bond principal) against a currency-scaled emergency reserve.
+  - Prefer currency-matched instruments or expose explicit FX notice on cross-currency auto-investing, and optionally execute at a clean cadence / batch without flooding the command log.
+
+
+---
+
+### PT-019 [Triaged] — `hp=0` zombie survival across `15` logged ticks (`ticks 605..647`)
+- **Category:** Health / Simulation Order (`bootstrap`, `household/system`, `health/system`, `runlog`)
+- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+  - Actor survived at `hp=0` across `15` logged ticks from `tick=605` to `tick=647` (`ticks 605, 607, 608, 612, 613, 617, 619, 622, 623, 624, 625, 627, 629, 633, 647`, fluctuating alongside `hp=1` at `tick=635` before recovering to `hp=9` at `tick=662`).
+- **Verified Code References:**
+  - `internal/sim/bootstrap.go:434-435`: registers `householdSys` (`:434`) before `healthSys` (`:435`).
+  - `internal/systems/household/system.go:215-220`: adds `+agg.HealthRegenMonthly` (e.g. `+0.10`..`+0.45` from owned items/health plan) to `ent.BaseStats[statHealth]` prior to `health.System.Tick`.
+  - `internal/systems/health/system.go:195,228,250,544-566`: `stepMorbidityAndMortality` (`:561`) only enforces fatal zero-HP death on exact `hp <= 0.0`, while `householdSys` item regen (`0.0 -> 0.10..0.45`), `tickHabitsAndYouth` (`:195`), `tickActiveConditions` (`:228`), and interrupt choices (`public_rehab`, `adaptive`) leave HP in fractional `0.0 < hp < 0.5` or transiently at `0` between regen and mortality checks.
+  - `internal/sim/runlog.go:186`: logs `hp=%.0f`, formatting any `0.0 < hp < 0.5` as `hp=0`.
+- **Fix Scope:**
+  - Apply item `HealthRegenMonthly` inside `health.System` (after acute/habit/wear adjustments or alongside mortality checks) or enforce fatality consistently when `hp < 0.5` / post-damage `hp <= 0` so near-zero actors either die reliably or show exact stabilizing HP (`hp=%.1f` in `runlog.go`).
+
+
+---
+
+### PT-020 [Triaged] — `DecisionQueue` vs organic interview race (`tick=351` `apply_job` error) & `JobSearchModal` filter churn (`21x` `toggle_job_search`)
+- **Category:** UI / Career (`job_search_modal`, `model`, `commands`, `commands_modern`)
+- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+  - At `tick=350` (`lines 245-265`), `type=toggle_job_search status=ok` logged `21` consecutive commands while adjusting job filters; on `tick=351` (`lines 266-269`), an organic `job_interview_screen` interrupt fired and resolved (`:268`), immediately followed by `type=apply_job status=err err="sim: invalid command payload: interview already in progress"` (`:269`).
+- **Verified Code References:**
+  - `internal/tui/job_search_modal.go:71-155` & `internal/tui/model.go:2240-2253`: pressing `[H]`, `[T]`, or `[K]` in `JobSearchModal` executes `m.Engine.Apply(CmdToggleJobSearch)` immediately (`job_search_modal.go:92,127,149`) on every filter keypress.
+  - `internal/sim/commands.go:99` & `internal/tui/job_search_modal.go:156-172` / `internal/tui/model.go:2222-2223`: `CmdApplyJob` uses `default: base = 1` (`1`-month `DecisionQueue` execution delay via `queuePreview`).
+  - `internal/tui/model.go:2865-2884,2912-2933` (`advanceTicks`, `flushReadyDecision`): when `Engine.Advance` pauses on an organic `job_interview_screen` interrupt (`:2913-2925`), `flushReadyDecision` is blocked until `len(ws.PendingInterrupts) == 0` (`:2867`). As soon as the user resolves `job_interview_screen` (`resolve_interrupt`), the next `Step`/`Advance` flushes the stale queued `CmdApplyJob` into `applyJobHandler.Plan` (`internal/sim/commands_modern.go:1848-1850`), failing because `pc.ActiveInterview != nil` (`"interview already in progress"`).
+- **Fix Scope:**
+  - Stage `JobSearchModal` `[H]`/`[T]`/`[K]` filter toggles in modal state (applying `CmdToggleJobSearch` once on submit/close rather than on every keypress).
+  - Detect or discard queued `CmdApplyJob` in `DecisionQueue` gracefully when an organic `ActiveInterview` begins during the queue window (or surface an informative `"Organic interview already active"` cancellation instead of an unhandled `"invalid command payload"` error).
+
+
+---
+
+### PT-021 [Triaged] — `windfall_consulting` fires unemployed through age `78` (`sal=€0`) & `CmdRetire` forces End Screen
+- **Category:** Narrative / UI / Economy (`storylets.yaml`, `events`, `queries`, `model`, `lifereview`)
+- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+  - `windfall_consulting` fired `16x` across the run, including `10x` while `sal=€0` from age `55` up to age `78` (`ticks 666, 695, 719, 772, 810, 851, 871, 897, 925, 943`), because owning an active business satisfied `require_employed` (`sal=€0` in HUD) while the actor remained unretired to avoid triggering End Screen.
+- **Verified Code References:**
+  - `packs/modern-2026/storylets.yaml:326-341` (`windfall_consulting`): declares `require_employed: true` (`:340`) with `max_age: 0` (`:333`, unbounded).
+  - `internal/systems/events/system.go:286,434-445,496-498`: `isActorEmployedOrBusinessOwner` (`:434-445`) merges `hasCareer || isBizOwner` into `evalCtx.isEmployed` (`:286`), allowing non-retired business owners with no job/wage to trigger career consulting windfalls indefinitely into their late 70s.
+  - `internal/sim/queries.go:1769-1771` (`QueryHUD`): populates `v.MonthlyIncomeLocal` **only** when `car.EmployerID != 0`, omitting business dividends, property rent inflows, and investment distributions (`sal=€0` in HUD and `runlog.go:190` whenever income is non-wage).
+  - `internal/sim/lifereview.go:99-115` (`retireHandler.Execute`) & `internal/tui/model.go:1779-1784`: executing `CmdRetire` (`Age >= 55`) clears `CareerComponent` and sets `pc.Retired = true`, after which `model.go:1779-1784` immediately sets `m.ShowEndScreen = true`, jumping straight to the End-of-Life/Heir screen instead of letting the player continue playing during retirement.
+- **Fix Scope:**
+  - Distinguish career employment (`hasCareer`) from business ownership (`isBizOwner`) in `matchesStorylet` (`events/system.go`) and add an upper career age bound (`max_age` or retired/active-work gate) on `windfall_consulting`.
+  - Include business dividends / net rental income (or separate passive income line) in `QueryHUD` (`queries.go:1769-1771`) so HUD reflects real monthly income.
+  - Decouple `CmdRetire` (`model.go:1779-1784`) from auto-opening `ShowEndScreen` so retiring transitions cleanly into playable retirement years with manual on-demand Life Review export (`[E]` / Actions Hub).
