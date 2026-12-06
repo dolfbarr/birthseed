@@ -5,14 +5,12 @@ import (
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
-	"worldline/packs"
 )
 
 type testGeo struct {
 	ws        *kernel.WorldState
 	bus       *kernel.EventBus
 	reg       *kernel.ComponentRegistry
-	cat       *packs.LoadedBundle
 	sys       *System
 	deuID     kernel.EntityID
 	deuCityID kernel.EntityID
@@ -29,15 +27,17 @@ type testGeo struct {
 
 func newMigrationHarness(t *testing.T, seed uint64) *testGeo {
 	t.Helper()
-	bundle, err := packs.LoadEmbeddedModern()
-	if err != nil {
-		t.Fatalf("LoadEmbeddedModern: %v", err)
-	}
 	reg := kernel.NewComponentRegistry()
 	if err := modern.RegisterAll(reg); err != nil {
 		t.Fatalf("RegisterAll: %v", err)
 	}
-	ws := kernel.NewWorldState(seed, bundle.Calendar, bundle.ResourceList(), 1, 2, 3)
+	cal := kernel.CalendarDef{StartYear: 2026, TicksPerYear: 12}
+	res := []kernel.ResourceDef{
+		{ID: "usd", Name: "USD", Symbol: "$", Kind: "currency", BaseFX: 1.0},
+		{ID: "eur", Name: "EUR", Symbol: "€", Kind: "currency", BaseFX: 0.92},
+		{ID: "try", Name: "TRY", Symbol: "₺", Kind: "currency", BaseFX: 35.0},
+	}
+	ws := kernel.NewWorldState(seed, cal, res, 1, 2, 3)
 	ws.Entities.Add(kernel.Entity{ID: 1, Kind: kernel.KindPool, Alive: true})
 	ws.Entities.Add(kernel.Entity{ID: 2, Kind: kernel.KindPool, Alive: true})
 	ws.Entities.Add(kernel.Entity{ID: 3, Kind: kernel.KindPool, Alive: true})
@@ -91,7 +91,7 @@ func newMigrationHarness(t *testing.T, seed uint64) *testGeo {
 	sys := New()
 	sys.Subscribe(bus)
 	return &testGeo{
-		ws: ws, bus: bus, reg: reg, cat: bundle, sys: sys,
+		ws: ws, bus: bus, reg: reg, sys: sys,
 		deuID: deuID, deuCityID: deuCityID, deuTrID: deuTrID, deuHHID: deuHHID,
 		usaID: usaID, usaCityID: usaCityID, usaTrID: usaTrID,
 		turID: turID, turCityID: turCityID, personID: pEnt.ID, firmID: firmEnt.ID,
@@ -99,7 +99,7 @@ func newMigrationHarness(t *testing.T, seed uint64) *testGeo {
 }
 
 func (g *testGeo) tick() {
-	ctx := &kernel.TickContext{State: g.ws, Bus: g.bus, Catalog: g.cat, Components: g.reg}
+	ctx := &kernel.TickContext{State: g.ws, Bus: g.bus, Components: g.reg}
 	_ = g.sys.Tick(ctx)
 	_ = g.bus.Drain(ctx)
 	g.ws.Clock.Tick++

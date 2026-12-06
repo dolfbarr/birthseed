@@ -366,7 +366,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 					costInfo = " (" + pw.FeeText + ")"
 				}
 				badge := pw.OddsText
-				badgeSt := m.Theme.Muted
+				var badgeSt lipgloss.Style
 				switch {
 				case pw.AlreadyHeld:
 					badge = pickLang(ru, "[Held]", "[Оформлено]")
@@ -448,7 +448,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 			}
 			leftTxt := fmt.Sprintf("%s%s (%s %.0f%% · FSI %.1fx)%s", prefix, lr.Name, lr.CEFR, lr.Fluency, lr.FSIDifficulty, hostMark)
 			badge := fmt.Sprintf("+%.1f/m · %s", lr.MonthlyGain, lr.TuitionText)
-			badgeSt := m.Theme.Muted
+			var badgeSt lipgloss.Style
 			switch {
 			case lr.IsActiveCourse:
 				badge = pickLang(ru, "[Studying]", "[Изучаю]")

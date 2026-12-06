@@ -629,7 +629,7 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		})
 		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bondEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		vKind := modern.VisaInvestor
-		var expTick kernel.Tick = ws.Clock.Tick + 60
+		expTick := ws.Clock.Tick + 60
 		if modern.GoldenVisaGrantsInstantPR(p.TargetISO3) {
 			vKind = modern.VisaPermanentRes
 			expTick = 0

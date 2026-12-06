@@ -1,6 +1,7 @@
 package politics_test
 
 import (
+	"reflect"
 	"testing"
 
 	"worldline/internal/domain/modern"
@@ -99,7 +100,7 @@ func TestPoliticsElectionsDynamicTaxesCapitalControlsAndDeterminism(t *testing.T
 	}
 	ccA, _, _ := kernel.GetComponent[modern.CountryComponent](wsA.Entities.Get(cidA), reg, modern.CompCountry)
 	ccB, _, _ := kernel.GetComponent[modern.CountryComponent](wsB.Entities.Get(cidB), reg, modern.CompCountry)
-	if ccA != ccB {
+	if !reflect.DeepEqual(ccA, ccB) {
 		t.Fatalf("non-deterministic politics result: %+v vs %+v", ccA, ccB)
 	}
 }

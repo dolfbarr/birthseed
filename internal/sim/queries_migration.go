@@ -466,10 +466,10 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 	}
 	out.TargetISO3 = iso
 
-	var tCurrency kernel.ResourceID = kernel.ReserveCurrency
-	var tFX float64 = 1.0
-	var tRedenom float64 = 1.0
-	var tGDP float64 = 30_000
+	tCurrency := kernel.ReserveCurrency
+	tFX := 1.0
+	tRedenom := 1.0
+	tGDP := 30_000.0
 	var tSanc float64
 	tName := iso
 
