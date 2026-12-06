@@ -12,27 +12,75 @@ import (
 	"worldline/internal/sim"
 )
 
-// RenderItemsTab renders the dedicated My Stuff & Shop sub-tab inside Career & Money:
-// Left: Owned Gear & Homes (Sell / Toggle Rental); Right: Full Shop Catalog (Click / Enter to Buy).
+var storeAisleCycle = []string{
+	"",
+	"tech_office",
+	"mobility",
+	"home_appliances",
+	"personal_luxury",
+}
+
+func (m *Model) filteredStoreCatalog(items sim.ItemsView) []sim.CatalogItemRow {
+	if m.ItemAisleFilter == "" {
+		return items.Catalog
+	}
+	out := make([]sim.CatalogItemRow, 0, len(items.Catalog))
+	for _, c := range items.Catalog {
+		if c.StoreAisle == m.ItemAisleFilter {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func (m *Model) storeAisleLabel(aisle string) string {
+	switch aisle {
+	case "tech_office", "mobility", "home_appliances", "personal_luxury":
+		return m.tr("ui.items.aisle." + aisle)
+	default:
+		return m.tr("ui.items.aisle.all")
+	}
+}
+
+func (m *Model) cycleStoreAisleFilter() {
+	idx := 0
+	for i, a := range storeAisleCycle {
+		if a == m.ItemAisleFilter {
+			idx = i
+			break
+		}
+	}
+	m.ItemAisleFilter = storeAisleCycle[(idx+1)%len(storeAisleCycle)]
+	m.ItemCatalogCursor = 0
+}
+
+// RenderItemsTab renders Surface 1 (My Stuff, Real Estate & Consumer Store) inside Career & Money:
+// Left: Owned Gear (Slot/Resale), Homes & compact Plans strip; Right: Aisle-filtered Consumer Store.
 func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compact bool) string {
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(items.Catalog)-1, 0))
+	catalog := m.filteredStoreCatalog(items)
+	m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
 	selectedCanBuy := false
-	if m.ItemCatalogCursor < len(items.Catalog) {
-		sel := items.Catalog[m.ItemCatalogCursor]
+	if m.ItemCatalogCursor < len(catalog) {
+		sel := catalog[m.ItemCatalogCursor]
 		selectedCanBuy = !sel.AlreadyOwned && !sel.EligibilityBlocked && items.CashLocal >= sel.PriceLocal
 	}
-	buyBtn := pickLang(ru, "[Enter: Buy Selected]", "[Enter: Купить]")
+	aisleLabel := m.storeAisleLabel(m.ItemAisleFilter)
+	buyBtn := pickLang(ru, "[Enter: Buy]", "[Enter: Купить]")
+	aisleBtn := fmt.Sprintf("[A: %s]", aisleLabel)
 	mortBtn := pickLang(ru, "[M: Buy Home]", "[M: Купить жильё]")
-	sellBtn := pickLang(ru, "[S: Sell Owned]", "[S: Продать]")
-	rentBtn := pickLang(ru, "[R: Toggle Home Rent]", "[R: Сдать/жить]")
+	plansBtn := m.tr("ui.items.plans_btn")
+	sellBtn := pickLang(ru, "[S: Sell]", "[S: Продать]")
+	rentBtn := pickLang(ru, "[R: Toggle Rent]", "[R: Сдать/жить]")
 	if compact {
-		buyBtn = pickLang(ru, "[Enter: Buy]", "[Enter: Купить]")
-		mortBtn = pickLang(ru, "[M: Home]", "[M: Жильё]")
-		sellBtn = pickLang(ru, "[S: Sell]", "[S: Продать]")
-		rentBtn = pickLang(ru, "[R: Rent]", "[R: Аренда]")
+		buyBtn = pickLang(ru, "[Enter:Buy]", "[Enter:Куп.]")
+		aisleBtn = fmt.Sprintf("[A:%s]", TruncateTail(aisleLabel, 10, m.Theme.ASCII))
+		mortBtn = pickLang(ru, "[M:Home]", "[M:Жильё]")
+		plansBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
+		sellBtn = pickLang(ru, "[S:Sell]", "[S:Прод.]")
+		rentBtn = pickLang(ru, "[R:Rent]", "[R:Аренда]")
 	}
 	anyMortgageReady := false
 	if items.HomeQuote != nil {
@@ -47,32 +95,42 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	if anyMortgageReady {
 		mortStyle = m.Theme.Positive
 	}
+	plansStyle := m.Theme.Badge
+	if items.ActivePlansCount > 0 {
+		plansStyle = m.Theme.Positive
+	}
+	btnSep := "  "
+	if compact {
+		btnSep = " "
+	}
+	sepW := ansi.StringWidth(btnSep)
 	var barParts []string
 	ax := 0
-	addBtn := func(txt, key string, style lipgloss.Style, enabled bool) {
+	addBtn := func(txt string, style lipgloss.Style, fn func(*Model) tea.Cmd) {
 		barParts = append(barParts, style.Render(txt))
 		bw := ansi.StringWidth(txt)
-		if enabled {
-			k := key
-			m.addHit(ax, topY, ax+bw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey(k); return cmd })
+		if fn != nil && ax < width {
+			m.addHit(ax, topY, minInt(ax+bw-1, width-1), topY, fn)
 		}
-		ax += bw + 2
+		ax += bw + sepW
 	}
 	if selectedCanBuy {
-		addBtn(buyBtn, "b", m.Theme.Positive, true)
+		addBtn(buyBtn, m.Theme.Positive, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("b"); return cmd })
 	} else {
-		addBtn(buyBtn, "b", m.Theme.Locked, false)
+		addBtn(buyBtn, m.Theme.Locked, nil)
 	}
+	addBtn(aisleBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("a"); return cmd })
 	if items.HomeQuote != nil {
-		addBtn(mortBtn, "m", mortStyle, true)
+		addBtn(mortBtn, mortStyle, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("m"); return cmd })
 	}
+	addBtn(plansBtn, plansStyle, func(mod *Model) tea.Cmd { mod.OpenPlansModal(); return nil })
 	if len(items.OwnedItems) > 0 {
-		addBtn(sellBtn, "s", m.Theme.Warning, true)
+		addBtn(sellBtn, m.Theme.Warning, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("s"); return cmd })
 	}
 	if len(items.OwnedProperties) > 0 {
-		addBtn(rentBtn, "r", m.Theme.Badge, true)
+		addBtn(rentBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("r"); return cmd })
 	}
-	hint := ClampLine(strings.Join(barParts, "  "), width)
+	hint := ClampLine(strings.Join(barParts, btnSep), width)
 
 	panelH := maxInt(bodyHeight-1, 8)
 	buildOwned := func(innerW, innerH int) ([]string, []clickRegion, int) {
@@ -85,24 +143,37 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			var b []string
 			var hits []PaneHit
 			if len(items.OwnedItems) == 0 {
-				b = append(b, WrapStyledLines(pickLang(ru, "No gear owned yet — pick an item on the right.", "Вещей пока нет — выберите товар справа."), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(pickLang(ru, "No gear owned yet — browse the Store aisles on the right.", "Вещей пока нет — выберите товар справа."), w, m.Theme.Muted)...)
 			}
 			for i, it := range items.OwnedItems {
 				prefix := "  "
 				if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {
 					prefix = "> "
 				}
-				extra := it.PriceText
+				var detailParts []string
+				if it.Slot != "" {
+					detailParts = append(detailParts, it.Slot)
+				}
+				if it.ResaleText != "" && it.ResaleLocal > 0 {
+					detailParts = append(detailParts, fmt.Sprintf("%s %s", m.tr("ui.items.resale_label"), it.ResaleText))
+				} else {
+					detailParts = append(detailParts, it.PriceText)
+				}
 				if it.UpkeepText != "" {
-					extra += " · " + pickLang(ru, "Upkeep ", "Уход ") + it.UpkeepText
+					detailParts = append(detailParts, fmt.Sprintf("%s %s", m.tr("ui.items.upkeep_label"), it.UpkeepText))
+				}
+				if it.UpkeepLapsed {
+					detailParts = append(detailParts, m.tr("ui.badge.lapsed"))
 				}
 				st := m.Theme.Value
 				if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {
 					st = m.Theme.Selected
+				} else if it.UpkeepLapsed {
+					st = m.Theme.Warning
 				}
 				y1 := len(b)
 				idxCopy := i
-				for _, wl := range WrapPlain(fmt.Sprintf("%s[%s] %s · %s", prefix, it.CategoryText, it.Name, extra), w) {
+				for _, wl := range WrapPlain(fmt.Sprintf("%s[%s] %s · %s", prefix, it.CategoryText, it.Name, strings.Join(detailParts, " · ")), w) {
 					b = append(b, st.Render(wl))
 				}
 				if it.BonusesText != "" {
@@ -207,6 +278,30 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					})
 				}
 			}
+
+			// Compact Plans & Insurance summary strip at bottom of owned pane.
+			monthlyTxt := items.ActivePlansMonthlyText
+			if monthlyTxt == "" {
+				monthlyTxt = m.formatMoney(0, items.CashCurrency)
+			}
+			stripTxt := m.trParams("ui.items.plans_strip", map[string]kernel.ParamValue{
+				"Active":  kernel.IntParam(int64(items.ActivePlansCount)),
+				"Monthly": kernel.StrParam(monthlyTxt),
+			}) + "  [P]"
+			if len(b) > 0 {
+				b = append(b, "")
+			}
+			y1 := len(b)
+			for _, wl := range WrapPlain(stripTxt, w) {
+				b = append(b, plansStyle.Render(wl))
+			}
+			y2 := len(b) - 1
+			for ly := y1; ly <= y2; ly++ {
+				hits = append(hits, PaneHit{
+					LineIdx: ly, X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd { mod.OpenPlansModal(); return nil },
+				})
+			}
 			return b, hits
 		}
 
@@ -231,26 +326,65 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		relY int
 		idx  int
 	}
+	type pillHit struct {
+		x1, x2 int
+		relY   int
+		aisle  string
+	}
 	var catHits []rowHit
+	var aisleHits []pillHit
 	buildCatalog := func(innerW, innerH int) []string {
-		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(items.Catalog)-1, 0))
+		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
 		catPos := ""
-		if len(items.Catalog) > 0 {
-			catPos = fmt.Sprintf(" %d/%d", m.ItemCatalogCursor+1, len(items.Catalog))
+		if len(catalog) > 0 {
+			catPos = fmt.Sprintf(" %d/%d", m.ItemCatalogCursor+1, len(catalog))
 		}
 		lines := []string{
 			m.Theme.PanelTitle.Render(TruncateTail(fmt.Sprintf("%s%s (%s: %s)",
-				pickLang(ru, "Shop Catalog", "Магазин"), catPos,
+				m.tr("ui.items.store_title"), catPos,
 				pickLang(ru, "Cash", "Деньги"),
 				m.formatMoney(items.CashLocal, items.CashCurrency)), innerW, m.Theme.ASCII)),
 		}
+
+		// Clickable aisle pill bar inside Store panel.
+		var pills []string
+		px := 0
+		for _, a := range storeAisleCycle {
+			lbl := m.storeAisleLabel(a)
+			tag := "[" + lbl + "]"
+			if innerW < 52 {
+				tag = "[" + TruncateTail(lbl, 9, m.Theme.ASCII) + "]"
+			}
+			tw := ansi.StringWidth(tag)
+			if px > 0 && px+1+tw > innerW {
+				break
+			}
+			st := m.Theme.PillMuted
+			if a == m.ItemAisleFilter {
+				st = m.Theme.Selected
+			}
+			pills = append(pills, st.Render(tag))
+			startX := px
+			aisleHits = append(aisleHits, pillHit{
+				x1: startX, x2: minInt(startX+tw-1, innerW-1), relY: len(lines), aisle: a,
+			})
+			px += tw + 1
+		}
+		lines = append(lines, ClampLine(strings.Join(pills, " "), innerW))
+
 		detailLines := []string{}
-		if innerH >= 10 && m.ItemCatalogCursor < len(items.Catalog) {
-			sel := items.Catalog[m.ItemCatalogCursor]
+		if innerH >= 10 && m.ItemCatalogCursor < len(catalog) {
+			sel := catalog[m.ItemCatalogCursor]
 			var meta []string
 			info := fmt.Sprintf("%s · %s", sel.CategoryText, sel.PriceText)
+			if sel.Slot != "" {
+				info += " · " + sel.Slot
+			}
+			if sel.DepreciationPerMonth > 0 {
+				info += fmt.Sprintf(" · -%.1f%%/mo", sel.DepreciationPerMonth*100)
+			}
 			if sel.UpkeepText != "" {
-				info += " · " + pickLang(ru, "Upkeep ", "Уход ") + sel.UpkeepText
+				info += " · " + m.tr("ui.items.upkeep_label") + " " + sel.UpkeepText
 			}
 			meta = append(meta, info)
 			if sel.EligibilityBlocked && sel.EligibilityReason != "" {
@@ -270,21 +404,21 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 			detailLines = append([]string{m.Theme.RuleLine(innerW)}, card...)
 		}
-		listBudget := maxInt(innerH-len(detailLines), 3)
+		listBudget := maxInt(innerH-len(detailLines), 4)
 
-		maxVisibleItems := maxInt((listBudget-1)/2, 1)
+		maxVisibleItems := maxInt((listBudget-2)/2, 1)
 		startIdx := 0
-		if len(items.Catalog) > maxVisibleItems {
+		if len(catalog) > maxVisibleItems {
 			startIdx = m.ItemCatalogCursor - maxVisibleItems/2
 			if startIdx < 0 {
 				startIdx = 0
 			}
-			if startIdx+maxVisibleItems > len(items.Catalog) {
-				startIdx = len(items.Catalog) - maxVisibleItems
+			if startIdx+maxVisibleItems > len(catalog) {
+				startIdx = len(catalog) - maxVisibleItems
 			}
 		}
-		for i := startIdx; i < len(items.Catalog); i++ {
-			c := items.Catalog[i]
+		for i := startIdx; i < len(catalog); i++ {
+			c := catalog[i]
 			if len(lines) >= listBudget {
 				break
 			}
@@ -296,19 +430,13 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			canBuy := !c.AlreadyOwned && !c.EligibilityBlocked && items.CashLocal >= c.PriceLocal
 			switch {
 			case c.AlreadyOwned:
-				statusMark = pickLang(ru, " [Owned]", " [Есть]")
-			case c.CooldownMonths > 0:
-				statusMark = fmt.Sprintf(pickLang(ru, " [Cooldown %dm]", " [Пауза %dм]"), c.CooldownMonths)
+				statusMark = " " + m.tr("ui.badge.owned")
 			case c.EligibilityBlocked:
-				statusMark = pickLang(ru, " [Locked]", " [Недоступно]")
+				statusMark = " " + m.tr("ui.badge.locked")
 			case items.CashLocal < c.PriceLocal:
 				statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
-			case c.NeedsRecert:
-				statusMark = pickLang(ru, " [Recert 35%]", " [Переатт. 35%]")
-			case c.ExamOdds > 0:
-				statusMark = fmt.Sprintf(pickLang(ru, " [Exam %.0f%%]", " [Экзамен %.0f%%]"), c.ExamOdds*100)
 			}
-			left := fmt.Sprintf("%s[%s] %s", prefix, c.CategoryText, c.Name)
+			left := fmt.Sprintf("%s%s", prefix, c.Name)
 			right := c.PriceText + statusMark
 			row := FitWidth(joinLeftRightOpt(left, right, innerW, m.Theme.ASCII), innerW)
 			catHits = append(catHits, rowHit{relY: len(lines), idx: i})
@@ -331,7 +459,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					if sub != "" {
 						sub += " · "
 					}
-					sub += pickLang(ru, "Upkeep ", "Уход ") + c.UpkeepText
+					sub += m.tr("ui.items.upkeep_label") + " " + c.UpkeepText
 				}
 				if sub != "" {
 					lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+sub, innerW)))
@@ -357,6 +485,15 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		cLines := buildCatalog(innerW, cH)
 		m.registerPaneHits(2, topY+3, oRelHits)
 		m.registerPaneRect("items_owned", 2, topY+3, width-3, topY+1+oH, oMaxOff)
+		for _, ph := range aisleHits {
+			aisle := ph.aisle
+			y := topY + 1 + topH + 1 + ph.relY
+			m.addHit(2+ph.x1, y, minInt(2+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
+				mod.ItemAisleFilter = aisle
+				mod.ItemCatalogCursor = 0
+				return nil
+			})
+		}
 		for _, ch := range catHits {
 			idx := ch.idx
 			y := topY + 1 + topH + 1 + ch.relY
@@ -379,6 +516,15 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	cLines := buildCatalog(rightW-4, innerH)
 	m.registerPaneHits(2, topY+3, oRelHits)
 	m.registerPaneRect("items_owned", 2, topY+3, leftW-3, topY+1+innerH, oMaxOff)
+	for _, ph := range aisleHits {
+		aisle := ph.aisle
+		y := topY + 2 + ph.relY
+		m.addHit(leftW+3+ph.x1, y, minInt(leftW+3+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
+			mod.ItemAisleFilter = aisle
+			mod.ItemCatalogCursor = 0
+			return nil
+		})
+	}
 	for _, ch := range catHits {
 		idx := ch.idx
 		y := topY + 2 + ch.relY

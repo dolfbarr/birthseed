@@ -514,9 +514,11 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 	m.ShowGlobalSearch = false
 
-	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36) showing Homes & Real Estate live Mortgage quote + clean Shop catalog.
+	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36) showing Homes & Real Estate live Mortgage quote, clean Shop catalog, and active Plans strip.
 	m.ShowInterrupt = false
 	m.ActiveOppID = ""
+	rawHP, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "health_plan_plus"})
+	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawHP})
 	m.ActiveTab = tui.TabItems
 	m.ItemsFocusCatalog = true
 	m.ItemCatalogCursor = 0
@@ -880,6 +882,64 @@ func CaptureAllShots() ([]shotSpec, error) {
 	shots = append(shots, shotSpec{
 		Name: "29_v0103_autopilot_hud_trace_ru_120x36", Title: "worldline — 29 Autopilot HUD & Chronicle Trace [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
+	})
+
+	// 30-31. v0.10.5 Credentials & Plans Modals (en + ru 120x36 + Credentials 80x24 compact).
+	engShopV105, err := sim.NewPlayableModernEngine(2035, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingAge:       28,
+		StartingEducation: 88,
+		StartingCashUSD:   4_500_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		return nil, err
+	}
+	shopActor := engShopV105.State.Entities.Get(engShopV105.State.ActiveActorID)
+	if shopPC, okShopPC, _ := kernel.GetComponent[modern.PersonComponent](shopActor, engShopV105.Components, modern.CompPerson); okShopPC {
+		shopPC.Degrees = append(shopPC.Degrees, "bachelors")
+		shopPC.EarnedDegrees = append(shopPC.EarnedDegrees,
+			modern.EarnedDegree{Tier: "bachelors", MajorID: "cs_ict", CountryISO3: "DEU"},
+			modern.EarnedDegree{Tier: "bachelors", MajorID: "medicine_clinical", CountryISO3: "DEU"},
+		)
+		_ = kernel.SetComponent(shopActor, engShopV105.Components, modern.CompPerson, shopPC)
+	}
+	rawPlanV105, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "health_plan_plus"})
+	_, _ = engShopV105.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawPlanV105})
+	rawLicV105, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "drivers_license"})
+	_, _ = engShopV105.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLicV105})
+
+	mShopV105 := tui.NewModel(engShopV105, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	mShopV105.ShowLaunchFork = false
+	mShopV105.OpenCredentialsModal()
+	shots = append(shots, shotSpec{
+		Name: "30_v0105_credentials_modal_en_120x36", Title: "worldline — 30 Licenses & Certs Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
+	})
+	mShopV105.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "30_v0105_credentials_modal_ru_120x36", Title: "worldline — 30 Licenses & Certs Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
+	})
+	mShopV105.Lang = "en"
+	mShopV105.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	shots = append(shots, shotSpec{
+		Name: "30b_v0105_credentials_en_80x24", Title: "worldline — 30b Licenses & Certs Modal [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: mShopV105.RenderFrame(),
+	})
+	mShopV105.ShowCredentialsModal = false
+	mShopV105.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	mShopV105.OpenPlansModal()
+	shots = append(shots, shotSpec{
+		Name: "31_v0105_plans_modal_en_120x36", Title: "worldline — 31 Plans & Insurance Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
+	})
+	mShopV105.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "31_v0105_plans_modal_ru_120x36", Title: "worldline — 31 Plans & Insurance Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
 	})
 
 	return shots, nil

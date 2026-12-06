@@ -106,6 +106,8 @@ const (
 	MinimizedEducation
 	MinimizedMortgage
 	MinimizedJobSearch
+	MinimizedCredentials
+	MinimizedPlans
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -126,6 +128,9 @@ type MinimizedModal struct {
 	MortPresetCursor int
 	MortIsPrimary    bool
 	CareerCursor     int
+	CredCursor       int
+	CredShowAll      bool
+	PlansCursor      int
 }
 
 // Options configures TUI Model construction.
@@ -212,6 +217,7 @@ type Model struct {
 	ItemOwnedCursor   int
 	ItemCatalogCursor int
 	ItemsFocusCatalog bool
+	ItemAisleFilter   string
 	SocialCursor      int
 	CityCursor        int
 
@@ -234,56 +240,63 @@ type Model struct {
 	AutopilotMilestones    config.AutopilotMilestones
 
 	// Modals & Overlays.
-	ShowHelp           bool
-	ShowDrawer         bool
-	ShowActionsHub     bool
-	HubQuery           string
-	HubSearchMode      bool
-	HubCategoryIdx     int
-	HubActionCursor    int
-	HubScroll          int
-	HubNotice          string
-	ShowSettings       bool
-	SettingsCursor     int
-	SettingsScroll     int
-	SettingsNotice     string
-	SettingsDirty      bool
-	ShowAutopilotModal bool
-	AutopilotCursor    int
-	AutopilotNotice    string
-	ShowMortgageModal  bool
-	MortPresetCursor   int
-	MortIsPrimary      bool
-	MortNotice         string
-	ShowJobSearchModal bool
-	JobModalNotice     string
-	ShowGlobalSearch   bool
-	GlobalSearchQuery  string
-	GlobalSearchCursor int
-	ShowInterrupt      bool
-	InterruptCursor    int
-	ActiveOppID        string
-	OppChoiceCursor    int
-	ShowJournalGraph   bool
-	GraphCursor        int
-	GraphEventScroll   int
-	ShowEndScreen      bool
-	EndHeirCursor      int
-	ShowEducationModal bool
-	EduStep            int
-	EduTierCursor      int
-	EduFacultyCursor   int
-	EduUniCursor       int
-	EduSpecCursor      int
-	EduMinorCursor     int
-	EduUseLoan         bool
-	EduPayMode         string
-	ShowDiff           bool
-	DiffLatestHeads    bool
-	DiffBranchA        string
-	DiffBranchB        string
-	ShowLifeReview     bool
-	LifeReviewScroll   int
+	ShowHelp             bool
+	ShowDrawer           bool
+	ShowActionsHub       bool
+	HubQuery             string
+	HubSearchMode        bool
+	HubCategoryIdx       int
+	HubActionCursor      int
+	HubScroll            int
+	HubNotice            string
+	ShowSettings         bool
+	SettingsCursor       int
+	SettingsScroll       int
+	SettingsNotice       string
+	SettingsDirty        bool
+	ShowAutopilotModal   bool
+	AutopilotCursor      int
+	AutopilotNotice      string
+	ShowMortgageModal    bool
+	MortPresetCursor     int
+	MortIsPrimary        bool
+	MortNotice           string
+	ShowJobSearchModal   bool
+	JobModalNotice       string
+	ShowCredentialsModal bool
+	CredCursor           int
+	CredShowAll          bool
+	CredModalNotice      string
+	ShowPlansModal       bool
+	PlansCursor          int
+	PlansModalNotice     string
+	ShowGlobalSearch     bool
+	GlobalSearchQuery    string
+	GlobalSearchCursor   int
+	ShowInterrupt        bool
+	InterruptCursor      int
+	ActiveOppID          string
+	OppChoiceCursor      int
+	ShowJournalGraph     bool
+	GraphCursor          int
+	GraphEventScroll     int
+	ShowEndScreen        bool
+	EndHeirCursor        int
+	ShowEducationModal   bool
+	EduStep              int
+	EduTierCursor        int
+	EduFacultyCursor     int
+	EduUniCursor         int
+	EduSpecCursor        int
+	EduMinorCursor       int
+	EduUseLoan           bool
+	EduPayMode           string
+	ShowDiff             bool
+	DiffLatestHeads      bool
+	DiffBranchA          string
+	DiffBranchB          string
+	ShowLifeReview       bool
+	LifeReviewScroll     int
 
 	MinimizedModals []MinimizedModal
 
@@ -494,6 +507,25 @@ func (m *Model) MinimizeActiveModal() {
 			CareerCursor: m.CareerCursor,
 		})
 		m.ShowJobSearchModal = false
+	case m.ShowCredentialsModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:        MinimizedCredentials,
+			RefID:       "credentials",
+			TitleEN:     "Licenses & Certifications",
+			TitleRU:     "Лицензии и сертификаты",
+			CredCursor:  m.CredCursor,
+			CredShowAll: m.CredShowAll,
+		})
+		m.ShowCredentialsModal = false
+	case m.ShowPlansModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:        MinimizedPlans,
+			RefID:       "plans",
+			TitleEN:     "Plans & Insurance",
+			TitleRU:     "Полисы и подписки",
+			PlansCursor: m.PlansCursor,
+		})
+		m.ShowPlansModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -597,6 +629,15 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowJobSearchModal = true
 		m.CareerCursor = mm.CareerCursor
 		m.JobModalNotice = ""
+	case MinimizedCredentials:
+		m.ShowCredentialsModal = true
+		m.CredCursor = mm.CredCursor
+		m.CredShowAll = mm.CredShowAll
+		m.CredModalNotice = ""
+	case MinimizedPlans:
+		m.ShowPlansModal = true
+		m.PlansCursor = mm.PlansCursor
+		m.PlansModalNotice = ""
 	}
 }
 
@@ -666,6 +707,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *Model) isModalBlockingClock() bool {
 	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
+		m.ShowCredentialsModal || m.ShowPlansModal ||
 		m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
@@ -908,6 +950,12 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if m.ShowJobSearchModal {
 		return m.handleJobSearchModalKey(key)
 	}
+	if m.ShowCredentialsModal {
+		return m.handleCredentialsModalKey(key)
+	}
+	if m.ShowPlansModal {
+		return m.handlePlansModalKey(key)
+	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
 	}
@@ -1019,7 +1067,12 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	case "l":
+		if m.normalizedView() == viewCareerMoney && m.ActiveTab == TabCareer && m.activeActorExists() && m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears >= 18 {
+			m.OpenCredentialsModal()
+			return m, nil
+		}
 		m.ToggleLang()
+		return m, nil
 	case "v":
 		if m.normalizedView() == viewPeopleWorld && m.ActiveTab == TabSocial {
 			return m.handleSocialKey("v")
@@ -1299,17 +1352,6 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func decisionDurationMonths(cmdType string) int {
-	switch cmdType {
-	case sim.CmdRetire, sim.CmdPassToHeir, sim.CmdSwitchActor, sim.CmdToggleJobSearch, sim.CmdResignJob:
-		return 0
-	case sim.CmdRelocate, sim.CmdPromoteAndRelocate, sim.CmdStartBusiness, sim.CmdTakeMortgage, sim.CmdExitBusiness:
-		return 2
-	default:
-		return 1
-	}
-}
-
 // RemoveQueuedDecision cancels a scheduled decision from the Planned Queue by ID.
 func (m *Model) RemoveQueuedDecision(id uint64) {
 	for i, q := range m.DecisionQueue {
@@ -1330,7 +1372,7 @@ func (m *Model) confirmPendingPreview() tea.Cmd {
 		if m.ActivePreview.Valid {
 			cmdCopy := *m.PendingCmd
 			cmdType := cmdCopy.Type
-			dur := decisionDurationMonths(cmdType) + m.Engine.EstimateCommandExtraMonths(cmdCopy)
+			dur := m.Engine.CommandDurationMonths(cmdCopy)
 			if dur > 0 {
 				m.QueueSeq++
 				m.DecisionQueue = append(m.DecisionQueue, QueuedDecision{
@@ -1789,8 +1831,8 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			}
 			if role.LicenseBlocked {
 				m.StatusMsg = pickLang(m.Lang == "ru",
-					"Requires an active local professional license (available in Shop).",
-					"Требуется действующая местная лицензия (доступна в Магазине).")
+					"Requires an active local professional license (press [L] for Licenses & Certs).",
+					"Требуется действующая местная лицензия (нажмите [L] — Лицензии и серт.).")
 				return m, nil
 			}
 			raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID, RemoteTier: role.RemoteTier})
@@ -1824,6 +1866,9 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw})
 		}
 		m.OpenJobSearchModal()
+		return m, nil
+	case "l":
+		m.OpenCredentialsModal()
 		return m, nil
 	case "b":
 		m.OpenJobSearchModal()
@@ -1916,6 +1961,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 
 func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 	items := m.Engine.QueryItems(m.Lang)
+	catalog := m.filteredStoreCatalog(items)
 	totalOwned := len(items.OwnedItems) + len(items.OwnedProperties)
 	if totalOwned == 0 {
 		m.ItemsFocusCatalog = true
@@ -1927,6 +1973,12 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "right":
 		m.ItemsFocusCatalog = true
+	case "a":
+		m.cycleStoreAisleFilter()
+		return m, nil
+	case "p":
+		m.OpenPlansModal()
+		return m, nil
 	case "up":
 		if m.ItemsFocusCatalog {
 			if m.ItemCatalogCursor > 0 {
@@ -1937,15 +1989,16 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "down":
 		if m.ItemsFocusCatalog {
-			if m.ItemCatalogCursor+1 < len(items.Catalog) {
+			if m.ItemCatalogCursor+1 < len(catalog) {
 				m.ItemCatalogCursor++
 			}
 		} else if m.ItemOwnedCursor+1 < totalOwned {
 			m.ItemOwnedCursor++
 		}
 	case "enter", "b":
-		if m.ItemCatalogCursor < len(items.Catalog) {
-			sel := items.Catalog[m.ItemCatalogCursor]
+		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
+		if m.ItemCatalogCursor < len(catalog) {
+			sel := catalog[m.ItemCatalogCursor]
 			if sel.AlreadyOwned {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Already owned: "+sel.Name, "Уже куплено: "+sel.Name)
 				return m, nil
@@ -2659,6 +2712,12 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowJobSearchModal {
 		return m.RenderJobSearchModal(w, h)
+	}
+	if m.ShowCredentialsModal {
+		return m.RenderCredentialsModal(w, h)
+	}
+	if m.ShowPlansModal {
+		return m.RenderPlansModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

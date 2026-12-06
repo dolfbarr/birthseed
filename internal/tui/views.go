@@ -355,7 +355,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	canEnroll := ch.EnrolledDegree == ""
 	canRetire := ch.AgeYears >= 55
 
-	var jobsBtn, degBtn, lifeBtn, resignBtn, retBtn string
+	var jobsBtn, degBtn, licBtn, lifeBtn, resignBtn, retBtn string
 	sep := "  "
 	if compact {
 		sep = " "
@@ -367,6 +367,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		if ch.EnrolledDegree != "" {
 			degBtn = pickLang(ru, "[U: Study*]", "[U: Учёба]")
 		}
+		licBtn = pickLang(ru, "[L: Certs]", "[L: Лиц.]")
 		lifeBtn = pickLang(ru, "[S: Life]", "[S: Быт]")
 		if ch.Employed {
 			resignBtn = pickLang(ru, "[R: Quit]", "[R: Уйти]")
@@ -383,6 +384,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		if ch.EnrolledDegree != "" {
 			degBtn = pickLang(ru, "[U: Studying]", "[U: Идёт учёба]")
 		}
+		licBtn = m.tr("ui.career.licenses_btn")
 		lifeBtn = pickLang(ru, "[S: Lifestyle]", "[S: Уровень жизни]")
 		if ch.Employed {
 			resignBtn = pickLang(ru, "[R: Resign]", "[R: Уволиться]")
@@ -416,6 +418,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	btns := []actionBtn{
 		{jobsBtn, "h", jobsStyle, true},
 		{degBtn, "u", degStyle, canEnroll},
+		{licBtn, "l", m.Theme.Badge, true},
 		{lifeBtn, "s", m.Theme.Badge, true},
 	}
 	if resignBtn != "" {

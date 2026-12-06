@@ -704,9 +704,9 @@ func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers 
 		)
 	}
 
-	b.WriteString("\n### Durable Item & Credential Stacking Ceiling (`packs/modern-2026/items.yaml`)\n\n")
-	b.WriteString("| Item | Category | Price (USD) | Monthly Upkeep | Stat Modifiers |\n")
-	b.WriteString("| --- | --- | ---: | ---: | --- |\n")
+	b.WriteString("\n### Durable Item, Credential & Plan Matrix (`packs/modern-2026/items.yaml`)\n\n")
+	b.WriteString("| Item | Surface | Pricing | Price (USD) | Monthly Upkeep | Functional Effects & Stat Modifiers |\n")
+	b.WriteString("| --- | --- | --- | ---: | ---: | --- |\n")
 	var totalPrice, totalUpkeep float64
 	eduSum, repSum, healthSum, stressSum := 0.0, 0.0, 0.0, 0.0
 	for _, it := range items {
@@ -714,7 +714,7 @@ func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers 
 		upkeepUSD := float64(it.UpkeepPerMonth) / 100.0
 		totalPrice += priceUSD
 		totalUpkeep += upkeepUSD
-		modParts := make([]string, 0, len(it.GrantedModifiers))
+		modParts := make([]string, 0, len(it.GrantedModifiers)+6)
 		for _, m := range it.GrantedModifiers {
 			switch m.Stat {
 			case "core:stat:education":
@@ -733,10 +733,41 @@ func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers 
 				modParts = append(modParts, fmt.Sprintf("%+.1f %s", m.Value, m.Stat))
 			}
 		}
-		_, _ = fmt.Fprintf(b, "| %s | `%s` | %s | %s | %s |\n",
-			renderKey(bundle, it.NameKey, it.ID), it.Category, fmtUSD(priceUSD), fmtUSD(upkeepUSD), strings.Join(modParts, ", "))
+		if it.Effects.StudyRateBonus > 0 {
+			modParts = append(modParts, fmt.Sprintf("+%.0f%% Study", it.Effects.StudyRateBonus*100))
+		}
+		if it.Effects.WorkPerfMonthly > 0 {
+			modParts = append(modParts, fmt.Sprintf("+%.2f/mo Perf", it.Effects.WorkPerfMonthly))
+		}
+		if it.Effects.FreelanceYieldBonus > 0 {
+			modParts = append(modParts, fmt.Sprintf("+%.0f%% Freelance", it.Effects.FreelanceYieldBonus*100))
+		}
+		if it.Effects.CommuteBWSave > 0 {
+			modParts = append(modParts, fmt.Sprintf("-%d BW Commute", it.Effects.CommuteBWSave))
+		}
+		if it.Effects.RemoteBWSave > 0 {
+			modParts = append(modParts, fmt.Sprintf("-%d BW Remote", it.Effects.RemoteBWSave))
+		}
+		if it.Effects.UtilLivingDiscount > 0 {
+			modParts = append(modParts, fmt.Sprintf("-%.0f%% Util", it.Effects.UtilLivingDiscount*100))
+		}
+		if it.Effects.MedicalCostDiscount > 0 {
+			modParts = append(modParts, fmt.Sprintf("-%.0f%% MedCost", it.Effects.MedicalCostDiscount*100))
+		}
+		if it.Effects.AmbientStressOffset < 0 {
+			modParts = append(modParts, fmt.Sprintf("%.1f AmbientStress", it.Effects.AmbientStressOffset))
+		}
+		if len(modParts) == 0 && len(it.GrantedTags) > 0 {
+			modParts = append(modParts, "Tags: "+strings.Join(it.GrantedTags, ", "))
+		}
+		pm := string(it.PricingModel)
+		if pm == "" {
+			pm = "global_hardware"
+		}
+		_, _ = fmt.Fprintf(b, "| %s | `%s` | `%s` | %s | %s | %s |\n",
+			renderKey(bundle, it.NameKey, it.ID), it.EffectiveSurface(), pm, fmtUSD(priceUSD), fmtUSD(upkeepUSD), strings.Join(modParts, ", "))
 	}
-	_, _ = fmt.Fprintf(b, "| **All Items Stacked** | **Total (%d)** | **%s** | **%s** | **%+.0f Edu, %+.0f Rep, %+.0f Health, %+.0f Stress** |\n\n",
+	_, _ = fmt.Fprintf(b, "| **All Items Stacked** | **Total (%d)** | — | **%s** | **%s** | **%+.0f Edu, %+.0f Rep, %+.0f Health, %+.0f Stress** |\n\n",
 		len(items), fmtUSD(totalPrice), fmtUSD(totalUpkeep), eduSum, repSum, healthSum, stressSum)
 	_ = careers
 }

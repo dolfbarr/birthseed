@@ -97,6 +97,16 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
 		return m, nil
 	}
+	if m.ShowCredentialsModal {
+		rows := credentialModalRows(m.Engine.QueryCredentials(m.Lang, m.CredShowAll))
+		m.CredCursor = clampInt(m.CredCursor+delta, 0, maxInt(len(rows)-1, 0))
+		return m, nil
+	}
+	if m.ShowPlansModal {
+		entries := plansModalEntries(m.Engine.QuerySubscriptions(m.Lang))
+		m.PlansCursor = clampInt(m.PlansCursor+delta, 0, maxInt(len(entries)-1, 0))
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {
@@ -182,8 +192,9 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		}
 	case TabItems:
 		items := m.Engine.QueryItems(m.Lang)
+		filteredCat := m.filteredStoreCatalog(items)
 		if m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0 {
-			m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor+delta, 0, maxInt(len(items.Catalog)-1, 0))
+			m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor+delta, 0, maxInt(len(filteredCat)-1, 0))
 		} else {
 			m.ItemOwnedCursor = clampInt(m.ItemOwnedCursor+delta, 0, maxInt(len(items.OwnedItems)+len(items.OwnedProperties)-1, 0))
 		}

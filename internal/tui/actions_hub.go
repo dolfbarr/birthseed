@@ -126,8 +126,9 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 		ctx.SelectedCityID = world.Cities[clampInt(m.CityCursor, 0, len(world.Cities)-1)].CityID
 	}
 	items := m.Engine.QueryItems(m.Lang)
-	if len(items.Catalog) > 0 {
-		ctx.SelectedItemDefID = items.Catalog[clampInt(m.ItemCatalogCursor, 0, len(items.Catalog)-1)].DefID
+	filteredCat := m.filteredStoreCatalog(items)
+	if len(filteredCat) > 0 {
+		ctx.SelectedItemDefID = filteredCat[clampInt(m.ItemCatalogCursor, 0, len(filteredCat)-1)].DefID
 	}
 	if len(items.OwnedProperties) > 0 {
 		pIdx := clampInt(m.ItemOwnedCursor-len(items.OwnedItems), 0, len(items.OwnedProperties)-1)
@@ -380,17 +381,12 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenMortgageModal()
 	case "open_items_shop":
 		m.ActiveTab = TabItems
-	case "open_items_licenses":
+	case "open_credentials_modal", "open_items_licenses":
+		m.ActiveTab = TabCareer
+		m.OpenCredentialsModal()
+	case "open_plans_modal":
 		m.ActiveTab = TabItems
-		if m.Engine != nil {
-			items := m.Engine.QueryItems(m.Lang)
-			for i, it := range items.Catalog {
-				if it.NonResellable {
-					m.ItemCatalogCursor = i
-					break
-				}
-			}
-		}
+		m.OpenPlansModal()
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":

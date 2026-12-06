@@ -19,6 +19,7 @@ const (
 	InspectOpportunity
 	InspectEquity
 	InspectCareer
+	InspectItem
 	InspectBusiness
 	InspectPerson
 	InspectCity
@@ -61,11 +62,22 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 			eq := mkts.Equities[m.MarketCursor]
 			return InspectTarget{Kind: InspectEquity, EntityID: eq.MarketID, Title: eq.Name}
 		}
-	case TabCareer, TabItems:
+	case TabCareer:
 		ch := m.Engine.QueryCharacter(m.Lang)
 		if m.CareerCursor >= 0 && m.CareerCursor < len(ch.Careers) {
 			c := ch.Careers[m.CareerCursor]
 			return InspectTarget{Kind: InspectCareer, RefID: c.DefID, Title: c.Name}
+		}
+	case TabItems:
+		items := m.Engine.QueryItems(m.Lang)
+		if !m.ItemsFocusCatalog && len(items.OwnedItems) > 0 && m.ItemOwnedCursor >= 0 && m.ItemOwnedCursor < len(items.OwnedItems) {
+			it := items.OwnedItems[m.ItemOwnedCursor]
+			return InspectTarget{Kind: InspectItem, EntityID: it.EntityID, RefID: it.DefID, Title: it.Name}
+		}
+		catalog := m.filteredStoreCatalog(items)
+		if len(catalog) > 0 {
+			c := catalog[clampInt(m.ItemCatalogCursor, 0, len(catalog)-1)]
+			return InspectTarget{Kind: InspectItem, RefID: c.DefID, Title: c.Name}
 		}
 	case TabBusiness:
 		bizList := m.Engine.QueryBusinesses(m.Lang)
@@ -244,6 +256,58 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		kv("Legal", "Право", fmt.Sprintf("%s (%.0f%%)", ch.LegalStatusText, ch.ComplianceRisk))
 		kv("Offshore", "Офшор", m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency))
 		kv("Longevity", "Долголетие", fmt.Sprintf("+%.0f %s", ch.BioAgeOffsetYears, pickLang(ru, "years", "л.")))
+		body = append(body, "")
+		body = append(body, m.renderStatProvenanceLines(contentW)...)
+
+	case InspectItem:
+		items := m.Engine.QueryItems(m.Lang)
+		if target.EntityID != 0 {
+			for _, it := range items.OwnedItems {
+				if it.EntityID == target.EntityID {
+					if it.StoreAisle != "" {
+						kv("Aisle", "Отдел", m.storeAisleLabel(it.StoreAisle))
+					}
+					if it.Slot != "" {
+						kv("Slot", "Слот", it.Slot)
+					}
+					kv("Paid", "Куплено", it.PriceText)
+					if it.ResaleText != "" && it.ResaleLocal > 0 {
+						kv("Resale", "Выкуп", fmt.Sprintf("%s (-%.0f%%)", it.ResaleText, it.DepreciationPct*100))
+					}
+					if it.UpkeepText != "" {
+						kv("Upkeep", "Содерж.", it.UpkeepText)
+					}
+					if it.BonusesText != "" {
+						body = append(body, WrapStyledLines(it.BonusesText, contentW, m.Theme.Positive)...)
+					}
+					break
+				}
+			}
+		} else {
+			for _, cat := range items.Catalog {
+				if cat.DefID == target.RefID {
+					if cat.StoreAisle != "" {
+						kv("Aisle", "Отдел", m.storeAisleLabel(cat.StoreAisle))
+					}
+					if cat.Slot != "" {
+						kv("Slot", "Слот", cat.Slot)
+					}
+					kv("Price", "Цена", cat.PriceText)
+					if cat.DepreciationPerMonth > 0 {
+						kv("Depreciation", "Амортизация", fmt.Sprintf("-%.1f%%/%s", cat.DepreciationPerMonth*100, pickLang(ru, "mo", "мес.")))
+					}
+					if cat.UpkeepText != "" {
+						kv("Upkeep", "Содерж.", cat.UpkeepText)
+					}
+					if cat.EligibilityBlocked && cat.EligibilityReason != "" {
+						body = append(body, WrapStyledLines(cat.EligibilityReason, contentW, m.Theme.Warning)...)
+					} else if cat.BonusesText != "" {
+						body = append(body, WrapStyledLines(cat.BonusesText, contentW, m.Theme.Positive)...)
+					}
+					break
+				}
+			}
+		}
 		body = append(body, "")
 		body = append(body, m.renderStatProvenanceLines(contentW)...)
 

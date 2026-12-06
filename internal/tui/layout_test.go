@@ -1326,12 +1326,12 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 	m.ItemsFocusCatalog = true
 
 	// Select an unaffordable physical gear item and verify proactive UI gating blocks it upfront
-	// AND verify ineligible professional licenses ([Недоступно]) are hidden cleanly from the Shop list!
+	// AND verify Surface 2 credentials & Surface 3 subscriptions stay cleanly excluded from the Store catalog!
 	items := eng.QueryItems("ru")
 	targetIdx := -1
 	for i, c := range items.Catalog {
-		if c.Category == "credential" && c.EligibilityBlocked && !c.AlreadyOwned && c.CooldownMonths == 0 {
-			t.Fatalf("expected ineligible credential %q hidden from Shop catalog", c.DefID)
+		if c.Surface != "store" || c.Category == "credential" || c.Category == "subscription" {
+			t.Fatalf("expected non-store item %q (%s/%s) excluded from Store catalog", c.DefID, c.Surface, c.Category)
 		}
 		if !c.EligibilityBlocked && c.PriceLocal > items.CashLocal && targetIdx < 0 {
 			targetIdx = i
@@ -1345,9 +1345,15 @@ func TestProactiveShopGatingAndWrappedLocalizedErrorModal(t *testing.T) {
 	if !strings.Contains(shopPlain, "[Нет средств]") {
 		t.Fatalf("expected proactive [Нет средств] badge on unaffordable shop items:\n%s", shopPlain)
 	}
-	if !strings.Contains(shopPlain, "Нужны водительские права") {
-		t.Fatalf("expected Commuter Car driver's license gate in Shop catalog:\n%s", shopPlain)
+	// Cycle [A] twice ("" -> tech_office -> mobility) so Commuter Car is pinned in viewport.
+	m.Update(keyRune('a'))
+	m.Update(keyRune('a'))
+	mobPlain := ansi.Strip(m.View())
+	if !strings.Contains(mobPlain, "Нужны водительские права") {
+		t.Fatalf("expected Commuter Car driver's license gate in Store mobility aisle:\n%s", mobPlain)
 	}
+	m.ItemAisleFilter = ""
+	m.ItemCatalogCursor = 0
 	for _, ln := range strings.Split(shopPlain, "\n") {
 		if strings.Contains(ln, "[Обучение]") && strings.Contains(ln, "[Недоступно]") {
 			t.Fatalf("expected zero [Недоступно] locked credential clutter in Shop catalog line: %q", ln)
@@ -2476,21 +2482,43 @@ func TestV0101NonWorkingStatusesLicenseAndBlockedChoices(t *testing.T) {
 	pc.LegalStatus = modern.LegalStatusClean
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
-	// 8. Shop tab renders Driver's License and blocks Commuter Car until earned.
+	// 8. Surface 1 Store blocks Commuter Car without Drivers License, while Career [L] Credentials modal offers Driver's License.
 	m.ActiveTab = tui.TabItems
+	m.ItemsFocusCatalog = true
+	m.ItemAisleFilter = "mobility"
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
 		frame := m.View()
-		assertFrameGeometry(t, "v0101_shop_license_"+lang, frame, 120, 36)
+		assertFrameGeometry(t, "v0105_store_mobility_"+lang, frame, 120, 36)
+		plain := ansi.Strip(frame)
+		wantCar := "Commuter Car"
+		if lang == "ru" {
+			wantCar = "Городской автомобиль"
+		}
+		if !strings.Contains(plain, wantCar) {
+			t.Fatalf("expected %q in Store mobility aisle (%s):\n%s", wantCar, lang, plain)
+		}
+	}
+	m.ItemAisleFilter = ""
+	m.ActiveTab = tui.TabCareer
+	m.Update(keyRune('l'))
+	if !m.ShowCredentialsModal {
+		t.Fatalf("expected [L] on TabCareer to open Credentials modal")
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		frame := m.View()
+		assertFrameGeometry(t, "v0105_credentials_license_"+lang, frame, 120, 36)
 		plain := ansi.Strip(frame)
 		wantLic := "Driver's License"
 		if lang == "ru" {
 			wantLic = "Водительские права"
 		}
 		if !strings.Contains(plain, wantLic) {
-			t.Fatalf("expected %q in Shop catalog (%s):\n%s", wantLic, lang, plain)
+			t.Fatalf("expected %q in Credentials modal (%s):\n%s", wantLic, lang, plain)
 		}
 	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// 9. Interrupt Modal dims congenital-blocked choice & refuses Enter resolution without trait spoilers!
 	pc.CongenitalTraits = append(pc.CongenitalTraits, modern.CongLame)
@@ -3146,5 +3174,182 @@ func TestV0104CraftAntiTruncationAndReadability(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestV0105ShopCredentialsPlansUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(9805, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingAge:       24,
+		StartingEducation: 82,
+		StartingCashUSD:   3_500_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+
+	// 1. Store catalog excludes credentials/subscriptions and cycles 4 aisles via [A] and Cyrillic 'ф'.
+	storeItems := eng.QueryItems("en")
+	for _, c := range storeItems.Catalog {
+		if c.Surface != "store" {
+			t.Fatalf("expected only store surface in Store catalog, got %q (%s)", c.DefID, c.Surface)
+		}
+	}
+	m.ActiveTab = tui.TabItems
+	m.ItemsFocusCatalog = true
+	expectedAisles := []string{"tech_office", "mobility", "home_appliances", "personal_luxury", ""}
+	for _, wantAisle := range expectedAisles {
+		m.Update(keyRune('a'))
+		if m.ItemAisleFilter != wantAisle {
+			t.Fatalf("expected ItemAisleFilter=%q, got %q", wantAisle, m.ItemAisleFilter)
+		}
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+				m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+				assertFrameGeometry(t, "v0105_store_"+wantAisle+"_"+lang, m.View(), vp[0], vp[1])
+			}
+		}
+	}
+	// Cyrillic 'ф' maps to 'a' and cycles into tech_office.
+	m.Update(keyRune('ф'))
+	if m.ItemAisleFilter != "tech_office" {
+		t.Fatalf("expected Cyrillic 'ф' to cycle aisle to tech_office, got %q", m.ItemAisleFilter)
+	}
+	m.ItemAisleFilter = ""
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	// 2. [i] Inspect Drawer targets InspectItem on TabItems cleanly across viewports.
+	m.ShowDrawer = true
+	if tgt := m.ActiveInspectTarget(); tgt.Kind != tui.InspectItem || tgt.RefID == "" {
+		t.Fatalf("expected InspectItem target on TabItems, got %+v", tgt)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			assertFrameGeometry(t, "v0105_store_drawer_"+lang, m.View(), vp[0], vp[1])
+		}
+	}
+	m.ShowDrawer = false
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	// 3. [L] on TabDesk switches language, whereas [L] on TabCareer opens Credentials Modal without flipping language.
+	m.Lang = "en"
+	m.ActiveTab = tui.TabDesk
+	m.Update(keyRune('l'))
+	if m.Lang != "ru" || m.ShowCredentialsModal {
+		t.Fatalf("expected [L] on TabDesk to toggle language to ru without opening modal (lang=%s modal=%v)", m.Lang, m.ShowCredentialsModal)
+	}
+	m.Update(keyRune('l'))
+	if m.Lang != "en" {
+		t.Fatalf("expected second [L] on TabDesk to return lang to en, got %s", m.Lang)
+	}
+
+	m.ActiveTab = tui.TabCareer
+	m.Update(keyRune('l'))
+	if !m.ShowCredentialsModal || m.Lang != "en" {
+		t.Fatalf("expected [L] on TabCareer to open CredentialsModal while keeping lang=en (modal=%v lang=%s)", m.ShowCredentialsModal, m.Lang)
+	}
+	// Toggle [A] ShowAll paths & inspect geometry across 120x36, 100x30, 80x24 in EN/RU.
+	beforeRows := eng.QueryCredentials("en", false)
+	m.Update(keyRune('a'))
+	if !m.CredShowAll {
+		t.Fatal("expected [A] inside CredentialsModal to toggle CredShowAll=true")
+	}
+	afterRows := eng.QueryCredentials("en", true)
+	if len(afterRows.Licenses)+len(afterRows.Certifications) <= len(beforeRows.Licenses)+len(beforeRows.Certifications) {
+		t.Fatalf("expected ShowAll=true to reveal hidden gated credentials (before=%d+%d after=%d+%d)",
+			len(beforeRows.Licenses), len(beforeRows.Certifications), len(afterRows.Licenses), len(afterRows.Certifications))
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			assertFrameGeometry(t, "v0105_credentials_modal_"+lang, m.View(), vp[0], vp[1])
+		}
+	}
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	// Minimize CredentialsModal with [Tab], verify dock & restore.
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowCredentialsModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedCredentials {
+		t.Fatalf("expected Tab to minimize CredentialsModal into dock, got show=%v dock=%+v", m.ShowCredentialsModal, m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowCredentialsModal {
+		t.Fatal("expected ReopenMinimizedModal(0) to reopen CredentialsModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 4. [P] (and Cyrillic 'з') on TabItems opens Surface 3 Plans & Insurance Modal, supports enroll & cancel previews, and minimizes cleanly.
+	m.ActiveTab = tui.TabItems
+	m.Update(keyRune('з'))
+	if !m.ShowPlansModal {
+		t.Fatal("expected Cyrillic 'з' ('p') on TabItems to open PlansModal")
+	}
+	sv := eng.QuerySubscriptions("en")
+	if len(sv.Catalog) == 0 || sv.HealthcareRegimeText == "" {
+		t.Fatalf("expected non-empty Plans catalog and HealthcareRegimeText, got %+v", sv)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0105_plans_modal_"+lang, frame, vp[0], vp[1])
+		}
+	}
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	// Select first enrollable plan in PlansModal -> preview -> confirm -> verify ActivePlans -> open Cancel preview.
+	enrollIdx := -1
+	for i, c := range sv.Catalog {
+		if !c.AlreadyOwned && !c.EligibilityBlocked {
+			enrollIdx = i
+			break
+		}
+	}
+	if enrollIdx < 0 {
+		t.Fatal("expected at least one eligible subscription plan in PlansModal")
+	}
+	m.PlansCursor = enrollIdx
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdBuyItem || m.ActivePreview == nil || !m.ActivePreview.Valid {
+		t.Fatalf("expected valid CmdBuyItem preview from PlansModal, got cmd=%+v prev=%+v status=%q", m.PendingCmd, m.ActivePreview, m.StatusMsg)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // confirm enrollment (queues 1-month decision)
+	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].Cmd.Type != sim.CmdBuyItem {
+		t.Fatalf("expected CmdBuyItem queued in DecisionQueue, got %+v", m.DecisionQueue)
+	}
+	m.StepOneMonth()
+	m.ShowInterrupt = false
+	m.ActiveOppID = ""
+	svAfter := eng.QuerySubscriptions("en")
+	if len(svAfter.ActivePlans) != 1 {
+		t.Fatalf("expected 1 active plan after 1-month PlansModal enroll, got %d", len(svAfter.ActivePlans))
+	}
+
+	m.OpenPlansModal()
+	m.PlansCursor = 0 // active plan listed first
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdCancelSubscription || m.ActivePreview == nil {
+		t.Fatalf("expected CmdCancelSubscription preview on active plan in PlansModal, got cmd=%+v prev=%+v", m.PendingCmd, m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.OpenPlansModal()
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedPlans {
+		t.Fatalf("expected MinimizedPlans in dock, got %+v", m.MinimizedModals)
 	}
 }

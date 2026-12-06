@@ -477,9 +477,6 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	innerW := maxInt(boxW-padX*2, 20)
 
 	dur := prev.DurationMonths
-	if dur == 0 {
-		dur = decisionDurationMonths(prev.CommandType)
-	}
 	durText := m.tr("ui.preview.exec_time_instant")
 	if dur > 0 {
 		durText = m.trParams("ui.preview.exec_time_months", map[string]kernel.ParamValue{
@@ -851,6 +848,8 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Purchase Item", "Покупка имущества")
 	case sim.CmdSellItem:
 		return pickLang(ru, "Sell Item", "Продажа имущества")
+	case sim.CmdCancelSubscription:
+		return pickLang(ru, "Cancel Plan / Policy", "Отмена полиса / подписки")
 	case sim.CmdSetLifestyle:
 		return pickLang(ru, "Change Lifestyle", "Смена уровня жизни")
 	case sim.CmdApplyJob:
