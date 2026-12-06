@@ -1150,6 +1150,20 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, dispSpec)
 
+	contraTitle := e.RenderTextRef(lang, kernel.NewTextRef("ui.contraception.title", nil))
+	specs = append(specs, ActionSpec{
+		ID:       "people:contraception",
+		Category: ActionCatPeople,
+		Order:    38,
+		Kind:     ActionKindIntent,
+		Title:    contraTitle,
+		Subtitle: soc.ContraceptionText,
+		Keywords: "contraception birth control larc condom pill контрацепция защита",
+		Shortcut: "[K]",
+		IntentID: "contraception",
+		MinAge:   18,
+	})
+
 	if engagedID != 0 && !engagedHasPrenup {
 		specs = append(specs, ActionSpec{
 			ID:       "people:draft_prenup",

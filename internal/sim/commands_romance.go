@@ -592,7 +592,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
 
 	rel := findAnySocialEdge(state, actor.ID, target.ID, []string{
-		kernel.RelSpouse, kernel.RelPartner, kernel.RelAppMatch, kernel.RelAcquaintance,
+		kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelAcquaintance,
 		kernel.RelFriend, kernel.RelColleague, kernel.RelBoss, kernel.RelMentor, kernel.RelExPartner,
 	})
 	if rel == nil {
@@ -733,7 +733,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageCohabiting
 
 	case "propose":
-		if rel.Kind != kernel.RelPartner || (stage != modern.StageCohabiting && stage != modern.StageExclusive) {
+		if rel.Kind != kernel.RelPartner || (stage != modern.StageCohabiting && stage != modern.StageCohabitingCommon && stage != modern.StageExclusive) {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Exclusive/Cohabiting", PrereqTextRU: "Пара/Быт", Detail: "propose requires exclusive or cohabiting relationship"}
 		}
 		reqMonths := 12
@@ -759,7 +759,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageEngaged
 
 	case "break_up":
-		if rel.Kind != kernel.RelPartner {
+		if rel.Kind != kernel.RelPartner && rel.Kind != kernel.RelFling {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Partner", PrereqTextRU: "Партнёр", Detail: "break_up requires a non-married dating/engaged partner"}
 		}
 		nextStageLabel = modern.StageBrokenUp
@@ -942,6 +942,7 @@ func (h *romanceActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		rel.Strength = clampFloat(rel.Strength+4, 0, 100)
 		rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]-5, 0, 100)
 		rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
+		rel.Meta[modern.MetaLastQualityTick] = float64(ws.Clock.Tick)
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressRelief, 0, 100)
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC {
 			pc.ReliefUsage, _ = modern.IncrementReliefUsage(pc.ReliefUsage, "date_night")
@@ -957,6 +958,7 @@ func (h *romanceActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		rel.Strength = clampFloat(rel.Strength+8, 0, 100)
 		rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]-12, 0, 100)
 		rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
+		rel.Meta[modern.MetaLastQualityTick] = float64(ws.Clock.Tick)
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressRelief, 0, 100)
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC {
 			pc.ReliefUsage, _ = modern.IncrementReliefUsage(pc.ReliefUsage, "shared_trip")
@@ -1241,7 +1243,7 @@ func (e *Engine) resolveRomanceStoryletChoice(ctx *kernel.TickContext, intr kern
 	var rel *kernel.Relation
 	if targetID != 0 {
 		rel = findAnySocialEdge(ws, actor.ID, targetID, []string{
-			kernel.RelSpouse, kernel.RelAppMatch, kernel.RelPartner, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelColleague, kernel.RelBoss,
+			kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelColleague, kernel.RelBoss,
 		})
 	}
 
@@ -1332,5 +1334,8 @@ func (e *Engine) resolveRomanceStoryletChoice(ctx *kernel.TickContext, intr kern
 	case modern.StoryletRomanceActiveDispute, modern.StoryletRomanceWorkaholicNeglect, modern.StoryletRomanceLDRCrossroads,
 		modern.StoryletRomanceFinancialStrain, modern.StoryletRomanceTemptation, modern.StoryletRomanceBetrayalDiscovered:
 		e.resolveV0121RomanceStoryletChoice(ctx, actor, targetID, rel, storyletID, choiceID, intr)
+	case modern.StoryletAffairDiscovery, modern.StoryletCivicAffairScandal, modern.StoryletCasualPregnancyCrossroads,
+		modern.StoryletPolyJealousyCheckin, modern.StoryletRomanceEarlyMarriageFriction, modern.StoryletCommonLawRecognition:
+		e.resolveV0122RomanceStoryletChoice(ctx, actor, targetID, rel, storyletID, choiceID, intr)
 	}
 }

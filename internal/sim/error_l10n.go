@@ -589,6 +589,20 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Insufficient funds for prenuptial legal drafting.", "Недостаточно средств для оформления брачного договора.")
 	case strings.Contains(lower, "trial separation requires spouse"):
 		return pick("Trial separation is only available between married spouses.", "Временное раздельное проживание доступно только в браке.")
+	case strings.Contains(lower, "already_pregnant"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_pregnant", nil))
+	case strings.Contains(lower, "already_married"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_married", nil))
+	case strings.Contains(lower, "affair_requires_monogamy"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.affair_requires_monogamy", nil))
+	case strings.Contains(lower, "poly_cap_reached"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.poly_cap_reached", nil))
+	case strings.Contains(lower, "poly_requires_mode"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.poly_requires_mode", nil))
+	case strings.Contains(lower, "close_rel_active_secondaries"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.close_rel_active_secondaries", nil))
+	case strings.Contains(lower, "insufficient funds for larc insertion"):
+		return pick("Insufficient funds to pay for LARC contraception insertion.", "Недостаточно средств для установки ВМС/импланта.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

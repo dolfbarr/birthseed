@@ -47,7 +47,7 @@ func activeHouseholdPartnerRel(ws *kernel.WorldState, comps *kernel.ComponentReg
 			continue
 		}
 		st := modern.RelationStage(rel)
-		if st != modern.StageCohabiting && !modern.HasRelationTag(rel, "cohabiting_home") && st != modern.StageEngaged {
+		if st != modern.StageCohabiting && st != modern.StageCohabitingCommon && !modern.HasRelationTag(rel, "cohabiting_home") && st != modern.StageEngaged {
 			continue
 		}
 		other := ws.Entities.Get(rel.OtherEnd(actorID))

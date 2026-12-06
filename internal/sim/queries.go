@@ -663,6 +663,11 @@ type SocialContactRow struct {
 	DisputeTopicText    string
 	DisputeSeverity     int
 	AlimonyActive       bool
+	RelMode             string
+	RelModeText         string
+	IsSecretAffair      bool
+	IsPregnant          bool
+	PregnancyMonthsLeft int
 	AvailableActions    []ContactActionHint
 	NetWorthUSD         kernel.Amount
 	IsPeer              bool
@@ -693,6 +698,12 @@ type SocialView struct {
 	MaritalPropText          string
 	DivorceAccess            string
 	DivorceAccessText        string
+	ContraceptionStance      string
+	ContraceptionText        string
+	ActorPregnancyMonths     int
+	ActorPregnancyFetuses    int
+	HasActiveAffair          bool
+	CommittedPartnerCount    int
 }
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
@@ -1093,9 +1104,12 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		if rel.Meta[modern.MetaRomanceSince] > 0 && ws.Clock.Tick > kernel.Tick(rel.Meta[modern.MetaRomanceSince]) {
 			monthsRom = int(ws.Clock.Tick - kernel.Tick(rel.Meta[modern.MetaRomanceSince]))
 		}
-		canMarryDirect := ent.Alive && pc.AgeYears >= 18 && actorPC.AgeYears >= 18 &&
+		hasMar, _ := modern.HasActiveLegalMarriage(ws, ws.ActiveActorID)
+		canMarryDirect := !hasMar && ent.Alive && pc.AgeYears >= 18 && actorPC.AgeYears >= 18 &&
 			rel.Kind == kernel.RelPartner &&
-			(stage == modern.StageEngaged || ((stage == modern.StageCohabiting || stage == modern.StageExclusive) && rel.Strength >= 75))
+			(stage == modern.StageEngaged || ((stage == modern.StageCohabiting || stage == modern.StageCohabitingCommon || stage == modern.StageExclusive) && rel.Strength >= 75))
+		relMode := modern.RelationMode(rel)
+		relModeText := e.RenderTextRef(lang, kernel.NewTextRef("modern.rel.mode."+relMode, nil))
 		disp, hasDisp := modern.GetDisputeForPartner(socProf.ActiveDisputes, otherID)
 		dispTopicText := ""
 		if hasDisp && disp.Topic != "" {
@@ -1146,6 +1160,11 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			DisputeTopicText:    dispTopicText,
 			DisputeSeverity:     disp.Severity,
 			AlimonyActive:       alimonyTargets[otherID],
+			RelMode:             relMode,
+			RelModeText:         relModeText,
+			IsSecretAffair:      relMode == modern.RelModeAffairSecret,
+			IsPregnant:          pc.PregnancyMonthsLeft > 0,
+			PregnancyMonthsLeft: pc.PregnancyMonthsLeft,
 			NetWorthUSD:         e.NetWorthUSD(otherID),
 			IsPeer:              pc.IsPeer || isPeer,
 			Alive:               ent.Alive,
@@ -1169,7 +1188,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 	}
 	for _, kind := range []string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
-		kernel.RelSpouse, kernel.RelPartner, kernel.RelAppMatch, kernel.RelExSpouse, kernel.RelExPartner,
+		kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelExSpouse, kernel.RelExPartner,
 		kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelGuardian, kernel.RelRival,
 	} {
 		for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kind) {
@@ -1251,6 +1270,13 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		v.MaritalPropText = e.RenderTextRef(lang, kernel.NewTextRef("modern.marital_prop."+law.MaritalProp, nil))
 		v.DivorceAccess = law.DivorceAccess
 		v.DivorceAccessText = e.RenderTextRef(lang, kernel.NewTextRef("modern.divorce_access."+law.DivorceAccess, nil))
+		stance := modern.NormalizeContraceptionStance(pc.ContraceptionStance)
+		v.ContraceptionStance = stance
+		v.ContraceptionText = e.RenderTextRef(lang, kernel.NewTextRef("modern.contraception."+stance, nil))
+		v.ActorPregnancyMonths = pc.PregnancyMonthsLeft
+		v.ActorPregnancyFetuses = pc.PregnancyFetusCount
+		v.HasActiveAffair = modern.HasActiveAffairEdge(ws, actor.ID)
+		v.CommittedPartnerCount = modern.CountCommittedPartners(ws, actor.ID)
 	}
 	return v
 }
@@ -1283,16 +1309,29 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 		}
 		addHint("ask_out", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.ask_out", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "ask_out"})
 		addHint("unmatch", CmdDatingMessage, e.RenderTextRef(lang, kernel.NewTextRef("modern.dating_msg.unmatch", nil)), DatingMessagePayload{TargetID: row.PersonID, Kind: "unmatch"})
+	case kernel.RelFling:
+		addHint("fling_encounter", CmdFlingEncounter, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.fling_encounter", nil)), FlingEncounterPayload{TargetID: row.PersonID})
+		addHint("ask_out", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.ask_out", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "ask_out"})
+		if row.IsRomanticEligible {
+			if primRel, primMode := v0122ActivePrimaryEdge(e.State, e.State.ActiveActorID); primRel != nil && primMode == modern.RelModeMonogamous && !modern.HasActiveAffairEdge(e.State, e.State.ActiveActorID) {
+				addHint("start_affair", CmdStartAffair, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.start_affair", nil)), StartAffairPayload{TargetID: row.PersonID})
+			} else if primRel != nil && (primMode == modern.RelModeOpen || primMode == modern.RelModePolyPrimary) && modern.CountCommittedPartners(e.State, e.State.ActiveActorID) < 3 {
+				addHint("add_poly_partner", CmdAddPolyPartner, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.add_poly_partner", nil)), AddPolyPartnerPayload{TargetID: row.PersonID})
+			}
+		}
+		addHint("break_up", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.break_up", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "break_up"})
 	case kernel.RelPartner:
 		addHint("date_night", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.date_night", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "date_night"})
 		switch row.Stage {
-		case modern.StageDating:
+		case modern.StageDating, modern.StageCasual:
 			addHint("become_exclusive", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.become_exclusive", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "become_exclusive"})
-		case modern.StageExclusive:
+		case modern.StageExclusive, modern.StageSteadyNonMarital:
 			addHint("shared_trip", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.shared_trip", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "shared_trip"})
 			addHint("cohabit", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.cohabit", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "cohabit"})
-			addHint("propose", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.propose", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "propose"})
-		case modern.StageCohabiting:
+			if !row.IsSecretAffair {
+				addHint("propose", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.propose", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "propose"})
+			}
+		case modern.StageCohabiting, modern.StageCohabitingCommon:
 			addHint("shared_trip", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.shared_trip", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "shared_trip"})
 			addHint("propose", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.propose", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "propose"})
 		case modern.StageEngaged:
@@ -1301,6 +1340,11 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 				addHint("draft_prenup", CmdDraftPrenup, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.draft_prenup", nil)), DraftPrenupPayload{TargetID: row.PersonID})
 			}
 			addHint("marry", CmdMarry, e.RenderTextRef(lang, kernel.NewTextRef("modern.rel.spouse", nil)), MarryPayload{TargetID: row.PersonID})
+		}
+		if row.RelMode == modern.RelModeMonogamous && !row.IsSecretAffair && row.Stage != modern.StageDating && row.Stage != modern.StageCasual {
+			addHint("propose_open_rel", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_open_rel", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModeOpen})
+		} else if row.RelMode == modern.RelModeOpen || row.RelMode == modern.RelModePolyPrimary {
+			addHint("close_relationship", CmdCloseRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.close_relationship", nil)), CloseRelationshipPayload{TargetID: row.PersonID})
 		}
 		if row.HasActiveDispute {
 			addHint("resolve_dispute", CmdResolveDispute, e.RenderTextRef(lang, kernel.NewTextRef("ui.dispute.title", nil)), ResolveDisputePayload{PartnerID: row.PersonID, ActionKind: modern.DisputeActCompromise})
@@ -1331,6 +1375,11 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 			if row.IsLDR || row.LDRTravelActive {
 				addHint("toggle_ldr_travel", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.toggle_ldr_travel", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "toggle_ldr_travel"})
 			}
+			if row.RelMode == modern.RelModeMonogamous {
+				addHint("propose_open_rel", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_open_rel", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModeOpen})
+			} else if row.RelMode == modern.RelModeOpen || row.RelMode == modern.RelModePolyPrimary {
+				addHint("close_relationship", CmdCloseRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.close_relationship", nil)), CloseRelationshipPayload{TargetID: row.PersonID})
+			}
 			addHint("separate", CmdSeparate, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.separate", nil)), SeparatePayload{SpouseID: row.PersonID})
 		}
 	case kernel.RelExPartner:
@@ -1338,6 +1387,12 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 	default:
 		if row.IsRomanticEligible {
 			addHint("ask_out", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.ask_out", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "ask_out"})
+			addHint("fling_encounter", CmdFlingEncounter, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.fling_encounter", nil)), FlingEncounterPayload{TargetID: row.PersonID})
+			if primRel, primMode := v0122ActivePrimaryEdge(e.State, e.State.ActiveActorID); primRel != nil && primMode == modern.RelModeMonogamous && !modern.HasActiveAffairEdge(e.State, e.State.ActiveActorID) && modern.RelationStage(primRel) != modern.StageDating && modern.RelationStage(primRel) != modern.StageCasual {
+				addHint("start_affair", CmdStartAffair, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.start_affair", nil)), StartAffairPayload{TargetID: row.PersonID})
+			} else if primRel != nil && (primMode == modern.RelModeOpen || primMode == modern.RelModePolyPrimary) && modern.CountCommittedPartners(e.State, e.State.ActiveActorID) < 3 {
+				addHint("add_poly_partner", CmdAddPolyPartner, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.add_poly_partner", nil)), AddPolyPartnerPayload{TargetID: row.PersonID})
+			}
 		}
 	}
 	return hints

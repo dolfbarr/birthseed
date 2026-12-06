@@ -33,6 +33,7 @@ func (e *Engine) registerSocialCommands() {
 	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
 	registerRomanceCommands(e)
 	registerV0121ConflictCommands(e)
+	registerV0122ExpandedRelationshipCommands(e)
 }
 
 // --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
@@ -269,15 +270,10 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 			Detail: fmt.Sprintf("marriage requires age 18+ (current age %d)", pc.AgeYears),
 		}
 	}
-	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
-		if spEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
-			st := modern.RelationStage(edge)
-			if st != modern.StageDivorced && st != modern.StageWidowed {
-				return ActionPlan{}, &ActionBlockedError{
-					Status: wire.ActionStatusCompleted,
-					Detail: "character is already married",
-				}
-			}
+	if hasMar, _ := modern.HasActiveLegalMarriage(state, actor.ID); hasMar {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: "already_married",
 		}
 	}
 	if p.TargetID == 0 {
@@ -817,6 +813,22 @@ func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 			PrereqTextEN: "Spouse",
 			PrereqTextRU: "Брак",
 			Detail:       "requires a living spouse or partner",
+		}
+	}
+	if pc.PregnancyMonthsLeft > 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "already_pregnant",
+		}
+	}
+	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
+		if spEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
+			if spc, okS, _ := kernel.GetComponent[modern.PersonComponent](spEnt, h.eng.Components, modern.CompPerson); okS && spc.PregnancyMonthsLeft > 0 {
+				return ActionPlan{}, &ActionBlockedError{
+					Status: wire.ActionStatusBlocked,
+					Detail: "already_pregnant",
+				}
+			}
 		}
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])

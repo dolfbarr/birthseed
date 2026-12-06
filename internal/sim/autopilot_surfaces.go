@@ -452,6 +452,64 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "file_divorce_end":
 			cand.Outcome = modern.OutcomeVector{StressDelta: 14, RiskExposure: 3.0, IsIrreversible: true}
 		}
+	case modern.StoryletAffairDiscovery:
+		switch ch.ID {
+		case "confess_apologize":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: 4}
+		case "deny_cover_up":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 12, RiskExposure: 4.5}
+		case "leave_for_lover":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 10, RiskExposure: 5.0, IsIrreversible: true}
+		}
+	case modern.StoryletCivicAffairScandal:
+		switch ch.ID {
+		case "step_down_publicly":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2, StressDelta: 4}
+		case "hold_press_apology":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 8, RiskExposure: 2.0}
+		case "deny_media_claims":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 14, RiskExposure: 6.0}
+		}
+	case modern.StoryletCasualPregnancyCrossroads:
+		switch ch.ID {
+		case "committed_coparenting":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 8, StressDelta: 2}
+		case "propose_family_marriage":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: 4}
+		case "single_parent_support":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, CashCostUSD: 40_000}
+		}
+	case modern.StoryletPolyJealousyCheckin:
+		switch ch.ID {
+		case "dedicated_quality_time":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 8, StressDelta: 2}
+		case "joint_checkin_reassure":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 5}
+		case "deescalate_exclusive":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 2.0}
+		}
+	case modern.StoryletRomanceEarlyMarriageFriction:
+		switch ch.ID {
+		case "embrace_counseling":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 8, StressDelta: -2}
+		case "set_patient_boundaries":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: -2}
+		case "withdraw_emotionally":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 3.0}
+		}
+	case modern.StoryletCommonLawRecognition:
+		switch ch.ID {
+		case "draft_cohab_agreement":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4}
+		case "affirm_partnership":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 5}
+		}
 	}
 	_ = pc
 	_ = cc
