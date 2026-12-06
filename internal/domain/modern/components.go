@@ -238,7 +238,16 @@ type CountryComponent struct {
 	PaidSickTier        string                    `json:"paid_sick_tier,omitempty"`
 	TobaccoPrev         float64                   `json:"tobacco_prev,omitempty"`
 	AUDPrev             float64                   `json:"aud_prev,omitempty"`
-	IdentityFamilyLaw   *CountryIdentityFamilyLaw `json:"identity_family_law,omitempty"`
+	IdentityFamilyLaw         *CountryIdentityFamilyLaw `json:"identity_family_law,omitempty"`
+	PrimaryLangs              []string                  `json:"primary_langs,omitempty"`
+	EnglishProficiencyTier    string                    `json:"english_proficiency_tier,omitempty"`
+	MobilityBlocs             []string                  `json:"mobility_blocs,omitempty"`
+	PassportTier              int                       `json:"passport_tier,omitempty"`
+	NaturalizationYears       int                       `json:"naturalization_years,omitempty"`
+	DualCitizenshipAllowed    bool                      `json:"dual_citizenship_allowed,omitempty"`
+	GoldenVisaMinUSD          kernel.Amount             `json:"golden_visa_min_usd,omitempty"`
+	GoldenVisaAllowRealEstate bool                      `json:"golden_visa_allow_real_estate,omitempty"`
+	VisaCriminalStrictness    string                    `json:"visa_criminal_strictness,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -297,8 +306,9 @@ type FirmComponent struct {
 	InvestorEquityBps          int64             `json:"investor_equity_bps,omitempty"`
 	InvestorPrincipal          kernel.Amount     `json:"investor_principal,omitempty"`
 	InvestorLockUntil          kernel.Tick       `json:"investor_lock_until,omitempty"`
-	HeirGMID                   kernel.EntityID   `json:"heir_gm_id,omitempty"`
-	HandoverBonusUntil         kernel.Tick       `json:"handover_bonus_until,omitempty"`
+	HeirGMID            kernel.EntityID `json:"heir_gm_id,omitempty"`
+	HandoverBonusUntil  kernel.Tick     `json:"handover_bonus_until,omitempty"`
+	VisaSponsorshipTier int             `json:"visa_sponsorship_tier,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -628,6 +638,79 @@ type PersonComponent struct {
 
 	// v0.13.3 Minor Guardianship lock tick (omitempty for snapshot compat).
 	TrustLockedUntilTick kernel.Tick `json:"trust_locked_until_tick,omitempty"`
+
+	// v0.14.0 Global Mobility, Visas, Presence Window, Languages & Citizenships (omitempty for snapshot compat).
+	CitizenshipISO3s      []string               `json:"citizenship_iso3s,omitempty"`
+	ActiveVisas           []VisaRecord           `json:"active_visas,omitempty"`
+	PresenceWindow        []string               `json:"presence_window,omitempty"`
+	CountryStayMonths     map[string]int         `json:"country_stay_months,omitempty"`
+	RecentMoveTicks       []kernel.Tick          `json:"recent_move_ticks,omitempty"`
+	LanguageFluencies     map[string]float64     `json:"language_fluencies,omitempty"`
+	B2AchievedLangs       []string               `json:"b2_achieved_langs,omitempty"`
+	ActiveLanguageCourse  string                 `json:"active_language_course,omitempty"`
+	VisaBanUntil          map[string]kernel.Tick `json:"visa_ban_until,omitempty"`
+	IrregularOverstayISO3 string                 `json:"irregular_overstay_iso3,omitempty"`
+}
+
+// Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
+const (
+	VisaCitizen        = "citizen"
+	VisaFreeMovement   = "free_movement"
+	VisaPermanentRes   = "permanent_res"
+	VisaSkilledWork    = "skilled_work"
+	VisaICT            = "ict"
+	VisaStudent        = "student"
+	VisaPostStudyWork  = "post_study_work"
+	VisaSpouseFamily   = "spouse_family"
+	VisaInvestor       = "investor"
+	VisaAsylum         = "asylum"
+	VisaWorkingHoliday = "working_holiday"
+	VisaDigitalNomad   = "digital_nomad"
+	VisaShortStay      = "short_stay"
+
+	WorkRightFull          = "full"
+	WorkRightEmployerBound = "employer_bound"
+	WorkRightPartTime      = "part_time"
+	WorkRightSeasonal      = "seasonal"
+	WorkRightRemoteOnly    = "remote_only"
+	WorkRightNone          = "none"
+
+	TaxRegimeWorldwide    = "worldwide_standard"
+	TaxRegimeSpecialExpat = "special_expat_flat"
+	TaxRegimeTerritorial  = "territorial"
+	TaxRegimeCitizenship  = "citizenship_based"
+
+	VisaStatusHome         = "home"
+	VisaStatusDomestic     = "domestic"
+	VisaStatusFreeMove     = "free_move"
+	VisaStatusActiveVisa   = "active_visa"
+	VisaStatusVisaRequired = "visa_required"
+	VisaStatusSanctioned   = "sanctioned_blocked"
+
+	StoryletImmigrationStatusExpiry = "immigration_status_expiry"
+	StoryletImmigrationAsylumDenied = "immigration_asylum_denied"
+)
+
+// VisaRecord stores an immigration permit, sponsorship link, validity window, and tax modifier (v0.14.0).
+type VisaRecord struct {
+	CountryISO3         string            `json:"country_iso3"`
+	CountryID           kernel.EntityID   `json:"country_id,omitempty"`
+	Kind                string            `json:"kind"`
+	SponsorFirmID       kernel.EntityID   `json:"sponsor_firm_id,omitempty"`
+	SponsorSpouseID     kernel.EntityID   `json:"sponsor_spouse_id,omitempty"`
+	DependentIDs        []kernel.EntityID `json:"dependent_ids,omitempty"`
+	LockedAssetID       kernel.EntityID   `json:"locked_asset_id,omitempty"`
+	GrantedAtTick       kernel.Tick       `json:"granted_at_tick"`
+	ExpiresAtTick       kernel.Tick       `json:"expires_at_tick"`
+	GraceUntilTick      kernel.Tick       `json:"grace_until_tick,omitempty"`
+	RenewableLeft       int               `json:"renewable_left,omitempty"`
+	WorkRight           string            `json:"work_right"`
+	PendingAdjudication bool              `json:"pending_adjudication,omitempty"`
+	AdjudicationTick    kernel.Tick       `json:"adjudication_tick,omitempty"`
+	AsylumOriginISO3    string            `json:"asylum_origin_iso3,omitempty"`
+	AsylumAppealUsed    bool              `json:"asylum_appeal_used,omitempty"`
+	ExpatTaxActiveUntil kernel.Tick       `json:"expat_tax_until,omitempty"`
+	ExpatFlatTaxRate    float64           `json:"expat_flat_tax_rate,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.
