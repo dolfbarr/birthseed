@@ -312,7 +312,7 @@ func (m *Model) RenderDatingModal(width, height int) string {
 	statusTxt := pickLang(ru, "Inactive", "Выключена")
 	statusSt := m.Theme.Muted
 	if dv.Active {
-		statusTxt = fmt.Sprintf(pickLang(ru, "Active · %d BW/mo", "Активна · %d ВН/мес."), maxInt(dv.BandwidthCost, modern.DatingProfileBWCost))
+		statusTxt = fmt.Sprintf(pickLang(ru, "Active · %d BW/mo", "Активна · %d BW/мес."), maxInt(dv.BandwidthCost, modern.DatingProfileBWCost))
 		statusSt = m.Theme.Positive
 	} else if dv.PausedForExclusive {
 		statusTxt = pickLang(ru, "Paused (Exclusive)", "Пауза (в паре)")
@@ -320,7 +320,7 @@ func (m *Model) RenderDatingModal(width, height int) string {
 	}
 	queueTxt := fmt.Sprintf("%s: %d/%d", pickLang(ru, "Queue", "Очередь"), dv.ActiveMatchCount, maxInt(dv.MaxMatchCount, modern.MaxDatingQueue))
 	if dv.BoostFeeText != "" {
-		queueTxt += fmt.Sprintf(" · Boost: %s", dv.BoostFeeText)
+		queueTxt += fmt.Sprintf(" · %s: %s", pickLang(ru, "Boost", "Буст"), dv.BoostFeeText)
 	}
 	lines = append(lines,
 		joinLeftRightOpt(

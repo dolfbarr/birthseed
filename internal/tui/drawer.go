@@ -359,7 +359,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if p.CategoryText != "" {
 					kv("Category", "Категория", p.CategoryText)
 				}
-				if p.StageText != "" {
+				if p.StageText != "" && p.Category != "family" && (p.OriginText != "" || p.Romance > 0 || p.Category == "partner_dating") {
 					kv("Stage", "Этап", p.StageText)
 				}
 				if p.OriginText != "" {
@@ -382,7 +382,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if p.Strain > 0 {
 					kv("Strain", "Напряжение", fmt.Sprintf("%.0f%%", p.Strain))
 				}
-				if p.Compatibility > 0 && (p.IsRomanticEligible || len(p.CompatFactors) > 0) {
+				if p.Compatibility > 0 && p.IsRomanticEligible {
 					compStr := fmt.Sprintf("%.0f%%", p.Compatibility)
 					if p.CompatUncertainty > 0.5 {
 						compStr += fmt.Sprintf(" (±%.0f)", p.CompatUncertainty)

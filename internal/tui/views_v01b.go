@@ -742,8 +742,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			lines = append(lines, WrapStyledLines(pickLang(ru, "Select a contact to inspect relationship details.", "Выберите контакт для просмотра деталей."), contentW, m.Theme.Muted)...)
 		} else {
 			p := *selPerson
+			showCourtship := p.Category != modern.ContactCatFamily && (p.Category == modern.ContactCatPartnerDating || p.IsRomanticEligible || p.OriginText != "")
 			roleStr := p.RelationText
-			if p.StageText != "" {
+			if p.StageText != "" && (p.Category == modern.ContactCatPartnerDating || (showCourtship && p.Stage != modern.StageAcquaintance)) {
 				roleStr += " · " + p.StageText
 				if p.MonthsInStage > 0 {
 					roleStr += fmt.Sprintf(" (%d%s)", p.MonthsInStage, pickLang(ru, "m", "м"))
@@ -817,7 +818,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					contentW, m.Theme.ASCII), contentW))
 			}
 
-			if p.IsRomanticEligible || len(p.CompatFactors) > 0 {
+			if p.Category != modern.ContactCatFamily && (p.IsRomanticEligible || p.Category == modern.ContactCatPartnerDating) {
 				lines = append(lines, m.Theme.RuleLine(contentW))
 				compVal := fmt.Sprintf("%.0f%%", p.Compatibility)
 				if p.CompatUncertainty > 0.5 {
