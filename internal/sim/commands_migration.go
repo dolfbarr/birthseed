@@ -436,7 +436,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
 				PrereqTextEN: "Citizen/PR Spouse",
-				PrereqTextRU: "Супруг(а) гр./ПМЖ",
+				PrereqTextRU: "Брак с гр./ПМЖ",
 				Detail:       "spouse_visa_requires_partner",
 			}
 		}

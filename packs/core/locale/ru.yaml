@@ -104,7 +104,7 @@ strings:
   ui.preview.outcome_failure:
     text: "При неудаче"
   ui.preview.scroll_hint:
-    text: "[PgUp/Dn / Колесо] Скролл"
+    text: "[PgUp/PgDn / Колесо] Прокрутка"
   ui.interrupt.title:
     text: "Событие"
   ui.interrupt.locked_banner:
@@ -170,9 +170,9 @@ strings:
   ui.review.footer:
     text: "[↑/↓ / PgUp/PgDn] Прокрутка · [L/Д] EN/RU · [Esc] Закрыть"
   ui.footer.hints:
-    text: "[Space] Пауза/Старт · [+/-] Скор. · [.] Шаг · [J/О] График · [/] Действия · [F2] Настройки · [?] Справка"
+    text: "[Space] Пауза · [+/-] Скор. · [.] Шаг · [J/О] Граф · [I/Ш] Инфо · [/] Действия · [F2] Настр. · [?] Справка"
   ui.footer.hints_compact:
-    text: "[Space] Старт · [.] Шаг · [J] Граф · [/] Дейст · [F2] Настр · [?] ?"
+    text: "[Space] Старт · [.] Шаг · [I] Инфо · [/] Дейст · [F2] Настр · [?] ?"
   ui.business.owned:
     text: "Ваши бизнесы"
   ui.business.launch:
@@ -630,7 +630,7 @@ strings:
   ui.hobbies.paused_injury:
     text: "Пауза (травма)"
   ui.hobbies.bw_unit:
-    text: "BW"
+    text: "нагр."
   ui.cmd.start_hobby:
     text: "Начать хобби"
   ui.cmd.upgrade_hobby_tier:
@@ -641,3 +641,9 @@ strings:
     text: "Опубликовать работу"
   ui.cmd.enter_competition:
     text: "Участвовать в турнире / олимпиаде"
+  core.pool.fx:
+    text: "Валютный клиринговый пул"
+  core.pool.fx_spread:
+    text: "Пул валютных спредов"
+  core.pool.redenom:
+    text: "Резерв округления валюты"

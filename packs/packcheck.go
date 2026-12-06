@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -490,6 +491,7 @@ func checkLocales(cat *i18n.Catalog) []string {
 				if !slices.Equal(enPH, ruPH) {
 					errs = append(errs, fmt.Sprintf("locale key %q ru.%s placeholders %v != en %v", k, catName, ruPH, enPH))
 				}
+				errs = append(errs, checkRUUntranslatedASCII(k+"."+string(catName), txt)...)
 			}
 		} else {
 			enPH := i18n.Placeholders(enEntry.Text)
@@ -499,9 +501,176 @@ func checkLocales(cat *i18n.Catalog) []string {
 			}
 			errs = append(errs, checkWidthBudget("en", k, enEntry.Text)...)
 			errs = append(errs, checkWidthBudget("ru", k, ruEntry.Text)...)
+			errs = append(errs, checkRUUntranslatedASCII(k, ruEntry.Text)...)
 		}
 	}
 	return errs
+}
+
+var allowedRULatinTokens = map[string]bool{
+	"worldline": true,
+	"en":        true,
+	"ru":        true,
+	"ctrl":      true,
+	"alt":       true,
+	"shift":     true,
+	"tab":       true,
+	"esc":       true,
+	"enter":     true,
+	"space":     true,
+	"pgup":      true,
+	"pgdn":      true,
+	"pgdown":    true,
+	"home":      true,
+	"end":       true,
+	"f2":        true,
+	"ok":        true,
+	"vip":       true,
+	"wpp":       true,
+	"iso":       true,
+	"iso3":      true,
+	"config":    true,
+	"yaml":      true,
+	"usd":       true,
+	"eur":       true,
+	"gbp":       true,
+	"jpy":       true,
+	"rub":       true,
+	"inr":       true,
+	"pln":       true,
+	"cad":       true,
+	"aud":       true,
+	"chf":       true,
+	"cny":       true,
+	"rmb":       true,
+	"mnc":       true,
+	"whv":       true,
+	"ict":       true,
+	"dnv":       true,
+	"lgr":       true,
+	"ip":        true,
+	"ipo":       true,
+	"etf":       true,
+	"fx":        true,
+	"cpi":       true,
+	"gdp":       true,
+	"ppp":       true,
+	"ebitda":    true,
+	"roi":       true,
+	"vc":        true,
+	"ai":        true,
+	"it":        true,
+	"saas":      true,
+	"pr":        true,
+	"hr":        true,
+	"ceo":       true,
+	"cto":       true,
+	"cfo":       true,
+	"vp":        true,
+	"gm":        true,
+	"mba":       true,
+	"phd":       true,
+	"md":        true,
+	"jd":        true,
+	"mbbs":      true,
+	"ll":        true,
+	"hnd":       true,
+	"ba":        true,
+	"bs":        true,
+	"ma":        true,
+	"ms":        true,
+	"bl":        true,
+	"arb":       true,
+	"atpl":      true,
+	"cfa":       true,
+	"cpa":       true,
+	"pmp":       true,
+	"llp":       true,
+	"reit":      true,
+	"ag":        true,
+	"nd":        true,
+	"cefr":      true,
+	"stem":      true,
+	"ects":      true,
+	"kyc":       true,
+	"aml":       true,
+	"ngo":       true,
+	"esg":       true,
+	"eu":        true,
+	"un":        true,
+	"us":        true,
+	"uk":        true,
+	"ie":        true,
+	"sim":       true,
+	"iq":        true,
+	"kpi":       true,
+	"rsu":       true,
+	"ux":        true,
+	"esg/de":    true,
+}
+
+func checkRUUntranslatedASCII(key, text string) []string {
+	if text == "" {
+		return nil
+	}
+	var b strings.Builder
+	inBrace := false
+	for i := 0; i < len(text); i++ {
+		if i+1 < len(text) && text[i] == '{' && text[i+1] == '{' {
+			inBrace = true
+			i++
+			continue
+		}
+		if inBrace {
+			if i+1 < len(text) && text[i] == '}' && text[i+1] == '}' {
+				inBrace = false
+				i++
+			}
+			b.WriteByte(' ')
+			continue
+		}
+		b.WriteByte(text[i])
+	}
+	cleaned := b.String()
+	var toks []string
+	cur := strings.Builder{}
+	flush := func() {
+		if cur.Len() > 0 {
+			tok := cur.String()
+			cur.Reset()
+			low := strings.ToLower(tok)
+			if len([]rune(tok)) >= 2 && !allowedRULatinTokens[low] && !isAllowedCodeToken(tok) {
+				toks = append(toks, tok)
+			}
+		}
+	}
+	for _, r := range cleaned {
+		if unicode.Is(unicode.Latin, r) || (r >= '0' && r <= '9' && cur.Len() > 0 && cur.String() != "x") {
+			cur.WriteRune(r)
+		} else {
+			if cur.Len() == 1 && cur.String() == "x" && r >= '0' && r <= '9' {
+				cur.Reset()
+				continue
+			}
+			flush()
+		}
+	}
+	flush()
+	if len(toks) > 0 {
+		return []string{fmt.Sprintf("ru locale key %q contains untranslated Latin/English token(s) %v in %q", key, toks, text)}
+	}
+	return nil
+}
+
+func isAllowedCodeToken(tok string) bool {
+	if len(tok) == 2 && (tok[0] == 'A' || tok[0] == 'B' || tok[0] == 'C' || tok[0] == 'Q' || tok[0] == 'L') && tok[1] >= '1' && tok[1] <= '9' {
+		return true
+	}
+	if len(tok) == 3 && (strings.ToUpper(tok) == tok) {
+		// Allow ISO3 country codes (USA, DEU, JPN, etc.) only if all caps and 3 letters? No: VET, LDR, IUD, IVF could slip through! Keep strict allowlist.
+		return false
+	}
+	return false
 }
 
 func checkPluralEntry(lang, key string, e i18n.Entry) []string {

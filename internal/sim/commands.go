@@ -44,6 +44,17 @@ func bilingualRef(en, ru string) *kernel.TextRef {
 	return &ref
 }
 
+func signedMoneyBilingualRef(eng *Engine, delta kernel.Amount, ccy kernel.ResourceID) *kernel.TextRef {
+	sign := "+"
+	abs := delta
+	if abs < 0 {
+		sign = "-"
+		abs = -abs
+	}
+	txt := sign + eng.FormatDisplayMoney(abs, ccy)
+	return bilingualRef(txt, txt)
+}
+
 func entityNameRefPtr(ws *kernel.WorldState, id kernel.EntityID) *kernel.TextRef {
 	if ws == nil || id == 0 {
 		return nil

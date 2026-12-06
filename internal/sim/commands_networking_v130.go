@@ -886,6 +886,7 @@ type pitchInvestorPlan struct {
 	InvestorID     kernel.EntityID
 	Tier           string
 	SectorID       string
+	Currency       kernel.ResourceID
 	MatchMult      float64
 	MaxCheckLocal  kernel.Amount
 	EquityBps      int64
@@ -978,6 +979,7 @@ func (h *pitchInvestorHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			InvestorID:     p.InvestorID,
 			Tier:           tier,
 			SectorID:       secID,
+			Currency:       cc.Currency,
 			MatchMult:      matchMult,
 			MaxCheckLocal:  maxCheck,
 			EquityBps:      equityBps,
@@ -1000,7 +1002,7 @@ func (h *pitchInvestorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+4, 0, 100)
 	if ws.RNG.Float64() >= p.FinalOdds {
 		ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.investor_declined", map[string]kernel.ParamValue{
-			"Investor": kernel.EntityParam(p.InvestorID),
+			"Target": kernel.EntityParam(p.InvestorID),
 		}), nil)
 		return nil
 	}
@@ -1019,7 +1021,8 @@ func (h *pitchInvestorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		return err
 	}
 	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.investor_backed", map[string]kernel.ParamValue{
-		"Investor": kernel.EntityParam(p.InvestorID),
+		"Target": kernel.EntityParam(p.InvestorID),
+		"Amount": kernel.MoneyValParam(p.MaxCheckLocal, p.Currency),
 	}), nil)
 	return nil
 }

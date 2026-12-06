@@ -84,7 +84,7 @@ strings:
   modern.item.luxury_watch:
     text: "Люксовые часы"
   modern.item.cyber_cert:
-    text: "Сертификат Cloud/Sec"
+    text: "Сертификат облачной безопасности"
   modern.item.solar_backup:
     text: "Солнечный инвертор"
   modern.career.retail_associate:
@@ -104,19 +104,19 @@ strings:
   modern.career.vp_finance:
     text: "Вице-президент по финансам"
   modern.story.burnout.title:
-    text: "Угроза хронического выгорания"
+    text: "На грани выгорания"
   modern.story.burnout.body:
-    text: "Длительная перегрузка вывела стресс в опасную зону. Переключите фокус на «Отдых и баланс», иначе наступит хроническое выгорание."
+    text: "Недели непрерывной нагрузки берут своё. Сбавьте темп, обратитесь к врачу или продолжайте работать на износ."
   modern.story.burnout.choice_rest:
-    text: "Взять короткую передышку (переключить фокус на «Отдых и баланс»)"
+    text: "Сбавить темп и переключиться на отдых"
   modern.story.burnout.choice_clinic:
-    text: "Пройти курс в частной клинике"
+    text: "Пройти восстановление в частной клинике"
   modern.story.burnout.choice_push:
-    text: "Игнорировать предупреждение и работать дальше (риск выгорания)"
+    text: "Игнорировать усталость и продолжить работу"
   modern.story.health_scare.title:
-    text: "Тревожный сигнал по здоровью"
+    text: "Тревожный сигнал здоровья"
   modern.story.health_scare.body:
-    text: "Уровень здоровья в опасной зоне и требует вмешательства."
+    text: "Хроническая усталость и ухудшение самочувствия ясно показывают: откладывать визит к врачу больше нельзя."
   modern.story.health_scare.choice_public:
     text: "Обратиться в городскую поликлинику"
   modern.story.health_scare.choice_private:
@@ -336,7 +336,7 @@ strings:
   modern.person.contact:
     text: "Контакт #{{.Num}} ({{.City}})"
   modern.person.spouse:
-    text: "Супруг(а) ({{.City}})"
+    text: "Супружеская пара ({{.City}})"
   modern.person.child:
     text: "Наследник #{{.Num}}"
   modern.chron.milestone_peers:
@@ -602,7 +602,7 @@ strings:
   modern.rel.mentor:
     text: "Наставник"
   modern.rel.spouse:
-    text: "Супруг(а)"
+    text: "Супруг / супруга"
   modern.rel.child:
     text: "Ребёнок"
   modern.rel.parent:
@@ -810,7 +810,7 @@ strings:
   modern.career.junior_developer:
     text: "Младший разработчик"
   modern.career.staff_engineer:
-    text: "Старший инженер (Staff)"
+    text: "Ведущий штатный инженер"
   modern.career.bank_teller:
     text: "Специалист банка"
   modern.career.financial_associate:
@@ -1022,7 +1022,7 @@ strings:
   modern.friend_ctx.community:
     text: "вашем городе"
   modern.chron.new_friend:
-    text: "Новое знакомство ({{.Context}}): вашим другом стал(а) {{.Target}}."
+    text: "Новое знакомство ({{.Context}}): дружба с {{.Target}}."
   modern.earned.scholar:
     text: "Умный"
   modern.earned.athletic:
@@ -1059,11 +1059,11 @@ strings:
   modern.item.medical_board_license:
     text: "Аккредитация врача (Ординатура / MD)"
   modern.item.bar_exam_license:
-    text: "Статус адвоката (Bar / 2. Staatsexamen)"
+    text: "Статус адвоката (квалификационный экзамен)"
   modern.item.cfa_charter:
     text: "Сертификат CFA (Инвестиции)"
   modern.item.pe_engineering_license:
-    text: "Аттестация инженера (PE / Meister)"
+    text: "Лицензия дипломированного инженера"
   # 8 базовых факультетов и 24 специализации
   modern.faculty.cs_ict:
     text: "Компьютерные науки и ИТ"
@@ -1147,9 +1147,9 @@ strings:
     text: "Сети и телеком-монтаж"
   # Национальные системы степеней (ISCED 2011)
   modern.natdeg.usa.vocational:
-    text: "Диплом Associate / Проф. сертификат"
+    text: "Мл. специалист / Проф. сертификат"
   modern.natdeg.usa.vocational.short:
-    text: "Associate"
+    text: "Колледж"
   modern.natdeg.usa.bachelors:
     text: "Бакалавриат США (BA / BS)"
   modern.natdeg.usa.bachelors.short:
@@ -1177,31 +1177,31 @@ strings:
   modern.natdeg.deu.vocational:
     text: "Аусбильдунг (дуальное СПО)"
   modern.natdeg.deu.vocational.short:
-    text: "Ausbildung"
+    text: "Аусбильдунг"
   modern.natdeg.deu.bachelors:
     text: "Бакалавр (180 ECTS)"
   modern.natdeg.deu.bachelors.short:
-    text: "Bachelor"
+    text: "Бакалавр"
   modern.natdeg.deu.masters:
     text: "Магистр / Диплом"
   modern.natdeg.deu.masters.short:
-    text: "Master"
+    text: "Магистр"
   modern.natdeg.deu.mba:
     text: "Магистр MBA"
   modern.natdeg.deu.mba.short:
     text: "MBA"
   modern.natdeg.deu.professional:
-    text: "Госэкзамен (Staatsexamen)"
+    text: "Государственный экзамен"
   modern.natdeg.deu.professional.short:
-    text: "Staatsexamen"
+    text: "Госэкзамен"
   modern.natdeg.deu.phd:
-    text: "Доктор наук (Doktor)"
+    text: "Доктор наук"
   modern.natdeg.deu.phd.short:
-    text: "Doktor"
+    text: "Доктор наук"
   modern.natdeg.deu.meister:
-    text: "Мастер / Техник (Meister)"
+    text: "Мастер / Техник"
   modern.natdeg.deu.meister.short:
-    text: "Meister"
+    text: "Мастер"
   modern.natdeg.rus.vocational:
     text: "Колледж / Техникум (СПО)"
   modern.natdeg.rus.vocational.short:
@@ -1291,25 +1291,25 @@ strings:
   modern.natdeg.tur.bachelors.short:
     text: "Лисанс"
   modern.natdeg.tur.masters:
-    text: "Магистратура (Yüksek Lisans)"
+    text: "Магистратура (Турция)"
   modern.natdeg.tur.masters.short:
-    text: "Yüksek Lisans"
+    text: "Магистр"
   modern.natdeg.tur.mba:
     text: "MBA"
   modern.natdeg.tur.mba.short:
     text: "MBA"
   modern.natdeg.tur.prof_med:
-    text: "Диплом врача (Tıp)"
+    text: "Диплом врача (Турция)"
   modern.natdeg.tur.prof_med.short:
-    text: "Врач Tıp"
+    text: "Врач"
   modern.natdeg.tur.prof_law:
-    text: "Диплом юриста (Hukuk)"
+    text: "Диплом юриста (Турция)"
   modern.natdeg.tur.prof_law.short:
-    text: "Юрист Hukuk"
+    text: "Юрист"
   modern.natdeg.tur.phd:
-    text: "Докторантура (Doktora)"
+    text: "Докторантура (Турция)"
   modern.natdeg.tur.phd.short:
-    text: "Doktora"
+    text: "Доктор наук"
   modern.natdeg.nga.vocational:
     text: "Диплом политехникума (ND / HND)"
   modern.natdeg.nga.vocational.short:
@@ -1341,7 +1341,7 @@ strings:
   modern.natdeg.bologna_eu.vocational:
     text: "Проф. диплом (ЕС)"
   modern.natdeg.bologna_eu.vocational.short:
-    text: "VET"
+    text: "СПО (ЕС)"
   modern.natdeg.bologna_eu.bachelors:
     text: "Бакалавр (Болонский)"
   modern.natdeg.bologna_eu.bachelors.short:
@@ -1359,9 +1359,9 @@ strings:
   modern.natdeg.bologna_eu.professional.short:
     text: "Госэкзамен"
   modern.natdeg.bologna_eu.phd:
-    text: "Доктор наук (Dr.)"
+    text: "Доктор наук"
   modern.natdeg.bologna_eu.phd.short:
-    text: "Dr."
+    text: "Д-р наук"
   modern.natdeg.cis.vocational:
     text: "Колледж (СПО)"
   modern.natdeg.cis.vocational.short:
@@ -1415,9 +1415,9 @@ strings:
   modern.natdeg.commonwealth.phd.short:
     text: "PhD"
   modern.natdeg.north_america.vocational:
-    text: "Колледж (Associate)"
+    text: "Колледж (мл. специалист)"
   modern.natdeg.north_america.vocational.short:
-    text: "Associate"
+    text: "Колледж"
   modern.natdeg.north_america.bachelors:
     text: "Бакалавриат"
   modern.natdeg.north_america.bachelors.short:
@@ -1502,14 +1502,14 @@ strings:
   modern.grade.partner:
     text: "Партнёр"
   modern.grade.chief:
-    text: "Главврач / C-Level"
+    text: "Топ-менеджмент"
   # Новые должности v0.8.0
   modern.career.senior_software_engineer:
     text: "Старший инженер-программист"
   modern.career.tech_team_lead:
     text: "Тимлид разработки"
   modern.career.engineering_manager:
-    text: "Руководитель разработки (EM)"
+    text: "Руководитель разработки"
   modern.career.director_of_engineering:
     text: "Директор по разработке"
   modern.career.vp_of_engineering:
@@ -1535,7 +1535,7 @@ strings:
   modern.career.medical_dept_head:
     text: "Заведующий отделением"
   modern.career.chief_medical_officer:
-    text: "Главный врач (CMO)"
+    text: "Главный врач"
   modern.career.paralegal_specialist:
     text: "Помощник юриста"
   modern.career.junior_legal_associate:
@@ -1661,7 +1661,7 @@ strings:
   modern.odds.major_match:
     text: "Совпадение факультета"
   modern.odds.minor_match:
-    text: "Совпадение доп. специализации (Minor)"
+    text: "Дополнительная специализация"
   modern.odds.spec_match:
     text: "Профильная специализация"
   modern.odds.cred_match:
@@ -1714,7 +1714,7 @@ strings:
   ui.launch.region.core_6:
     text: "Базовые 6 стран"
   ui.launch.search_placeholder:
-    text: "Введите страну или город (RU/EN), напр. Мюнхен, Дели, Tokyo…"
+    text: "Введите страну или город (RU/EN), напр. Мюнхен, Дели, Токио…"
   ui.launch.search_empty:
     text: "Подходящие страны или города не найдены. [Esc] — сброс."
   ui.launch.hint_random:
@@ -1857,7 +1857,7 @@ strings:
   modern.spec.higher_ed_admin:
     text: "Управление высшим образованием"
   modern.spec.edtech_design:
-    text: "EdTech и разработка программ"
+    text: "Образовательные технологии"
   modern.spec.architecture:
     text: "Архитектурное проектирование"
   modern.spec.urban_planning:
@@ -1890,7 +1890,7 @@ strings:
     text: "История и культурология"
   # 6 новых регулируемых лицензий
   modern.item.allied_health_license:
-    text: "Лицензия провизора / RN"
+    text: "Лицензия фармацевта / медсестры"
   modern.item.architect_license:
     text: "Лицензия архитектора (ARB)"
   modern.item.clinical_psych_license:
@@ -2038,19 +2038,19 @@ strings:
   modern.story.family_poverty_work_pressure.choice_aid:
     text: "Подать заявку на школьную или социальную стипендию"
   modern.story.bereavement.title:
-    text: "Утрата близкого человека"
+    text: "Утрата: {{.Name}}"
   modern.story.bereavement.body:
-    text: "Потеря близкого человека стала тяжёлым испытанием для вас и вашей семьи."
+    text: "Ушёл из жизни близкий человек — {{.Name}} ({{.Relation}}, {{.Age}} л.). Выберите, как вы и ваша семья проживёте эти дни."
   modern.story.bereavement.choice_leave:
     text: "Взять отпуск по утрате и сделать паузу"
   modern.story.bereavement.choice_family:
-    text: "Поддержать друг друга в кругу семьи"
+    text: "Сплотиться и поддержать родных"
   modern.story.bereavement.choice_work:
     text: "Уйти с головой в работу"
   modern.story.stress_break_1.title:
-    text: "Порог острого переутомления"
+    text: "На пределе сил"
   modern.story.stress_break_1.body:
-    text: "Затяжное напряжение достигло критического порога. Выберите способ справиться с нагрузкой."
+    text: "Месяцы скрытого напряжения подошли к точке срыва. Решите, как вернуть опору."
   modern.story.stress_break_1.choice_adaptive:
     text: "Выстроить здоровый режим восстановления"
   modern.story.stress_break_1.choice_maladaptive:
@@ -2164,7 +2164,7 @@ strings:
   modern.chron.biz_profit_milestone:
     text: "Компания {{.Firm}} вышла в устойчивую прибыль 3 месяца подряд!"
   modern.chron.stress_break:
-    text: "Длительная перегрузка вызвала кризис стресса (уровень {{.Tier}})."
+    text: "Накопившееся напряжение прорвалось кризисом {{.Tier}}-й степени."
   modern.delta.side_hustle:
     text: "Подработка"
   modern.delta.child_care:
@@ -2178,7 +2178,7 @@ strings:
   modern.chron.child_care_changed:
     text: "Уход за детьми изменён: {{.Tier}}."
   modern.chron.autopilot_decision:
-    text: "Автопилот выбрал «{{.Action}}» — ключевые факторы: {{.Driver1}} и {{.Driver2}}."
+    text: "Принято решение: «{{.Action}}» (опора: {{.Driver1}}, {{.Driver2}})."
   modern.chron.autopilot_toggled:
     text: "Автопилот: {{.State}} ({{.Preset}})."
   modern.chron.autopilot_paused:
@@ -2372,13 +2372,13 @@ strings:
   modern.healthcare.regime.out_of_pocket:
     text: "Преимущественно платная медицина"
   modern.healthcare.regime.utf:
-    text: "Всеобщее бюджетное (ОМС / NHS)"
+    text: "Всеобщее бюджетное (ОМС)"
   modern.healthcare.regime.usi:
     text: "Социальное страхование (Бисмарк)"
   modern.healthcare.regime.mep:
     text: "Смешанная (работодатель / ДМС)"
   modern.healthcare.regime.hop:
-    text: "Высокие личные расходы (OOP)"
+    text: "Высокие личные расходы"
   modern.healthcare.paid_sick.comprehensive:
     text: "Полный (100% 1 мес. / 75% 12 мес.)"
   modern.healthcare.paid_sick.moderate:
@@ -2763,7 +2763,7 @@ strings:
   modern.career.pro_athlete_starter:
     text: "Профессиональный спортсмен (основа)"
   modern.career.pro_athlete_allstar:
-    text: "Звезда лиги (All-Star)"
+    text: "Звезда лиги (Матч звёзд)"
   modern.career.pro_athlete_legend:
     text: "Легенда спорта"
   modern.career.youth_coach:
@@ -2865,7 +2865,7 @@ strings:
   modern.rel.app_match:
     text: "Матч в дейтинге"
   modern.rel.acquaintance:
-    text: "Знакомый(ая)"
+    text: "Знакомый контакт"
   modern.rel.colleague:
     text: "Коллега"
   modern.rel.boss:
@@ -2875,7 +2875,7 @@ strings:
   modern.rel.ex_partner:
     text: "Бывший партнёр"
   modern.rel.ex_spouse:
-    text: "Бывший супруг(а)"
+    text: "Бывший супруг / супруга"
   modern.rel.guardian:
     text: "Опекун"
   modern.contact_cat.family:
@@ -2946,6 +2946,10 @@ strings:
     text: "Харизма и искра"
   modern.compat_factor.intent:
     text: "Совпадение целей"
+  modern.compat_factor.shared_faith:
+    text: "Общая вера"
+  modern.compat_factor.interfaith_gap:
+    text: "Различие взглядов"
   modern.dating.platform.casual_app:
     text: "Свайп-приложение"
   modern.dating.platform.serious_site:
@@ -3071,7 +3075,7 @@ strings:
   modern.chron.romance_engaged:
     text: "Сделали предложение {{.Target}} — получен положительный ответ!"
   modern.chron.romance_proposal_declined:
-    text: "Сделали предложение {{.Target}}, но партнёр пока не готов(а) к браку."
+    text: "Предложение руки и сердца: {{.Target}} просит не спешить с браком."
   modern.chron.romance_breakup:
     text: "Романтические отношения с {{.Target}} завершены."
   modern.chron.romance_rekindled:
@@ -3213,7 +3217,7 @@ strings:
   modern.reloc_plan.move_together:
     text: "Переехать вместе"
   modern.reloc_plan.long_distance:
-    text: "Отношения на расстоянии (LDR)"
+    text: "Отношения на расстоянии"
   modern.reloc_plan.split_up:
     text: "Расстаться при переезде"
   modern.delta.finance_mode:
@@ -3267,9 +3271,9 @@ strings:
   modern.chron.alimony_ended:
     text: "Выплаты супружеских алиментов завершены."
   modern.chron.partner_moved_together:
-    text: "{{.Target}} согласился(ась) переехать вместе с вами."
+    text: "Совместный переезд с {{.Target}} согласован."
   modern.chron.partner_declined_move:
-    text: "{{.Target}} не может переехать сейчас — отношения перешли в формат на расстоянии (LDR)."
+    text: "{{.Target}} пока остаётся на месте — отношения перешли в формат на расстоянии."
   modern.chron.infidelity_scar:
     text: "Подрыв доверия с {{.Target}} оставил след на 24 месяца (-Романтика, +Напряжение)."
   modern.story.romance_active_dispute.title:
@@ -3367,7 +3371,7 @@ strings:
   modern.contraception.barrier_pill:
     text: "Презерватив / Таблетки"
   modern.contraception.larc:
-    text: "ВМС / Имплант (LARC)"
+    text: "ВМС / Имплант"
   modern.cmd.start_affair:
     text: "Начать тайный роман"
   modern.cmd.fling_encounter:
@@ -3399,7 +3403,7 @@ strings:
   modern.delta.child_support:
     text: "Алименты на ребёнка"
   modern.chron.affair_started:
-    text: "Начата тайная связь с {{.Target}} (+10 BW, нагрузка двойной жизни)."
+    text: "Начата тайная связь с {{.Target}} (+10 нагр., бремя двойной жизни)."
   modern.chron.affair_rejected:
     text: "Предложили тайную связь {{.Target}}, но получили отказ."
   modern.chron.affair_ended:
@@ -3413,7 +3417,7 @@ strings:
   modern.chron.open_rel_declined:
     text: "Предложили {{.Target}} формат «{{.Mode}}» — получен отказ (-Доверие, +Напряжение)."
   modern.chron.poly_partner_added:
-    text: "{{.Target}} стал(а) постоянным партнёром по взаимному согласию."
+    text: "Вы и {{.Target}} теперь в постоянных отношениях по взаимному согласию."
   modern.chron.rel_closed_monogamy:
     text: "Союз с {{.Target}} вернулся к моногамным правилам."
   modern.chron.fling_encounter:
@@ -3439,7 +3443,7 @@ strings:
   modern.story.affair_discovery.choice_deny:
     text: "Отрицать и скрывать (рискованный бросок харизмы)"
   modern.story.affair_discovery.choice_leave:
-    text: "Уйти к любовнику(це) и разорвать союз"
+    text: "Разорвать союз ради нового романа"
   modern.story.civic_scandal.title:
     text: "Публичный репутационный скандал"
   modern.story.civic_scandal.body:
@@ -3587,7 +3591,7 @@ strings:
   modern.err.vip_pin_cap:
     text: "Достигнут лимит из 3 активных VIP-контактов."
   modern.err.favor_too_low:
-    text: "Недостаточно баланса взаимности (Favor); сперва помогите контакту."
+    text: "Недостаточно баланса взаимности; сперва помогите контакту."
   modern.err.letter_exists:
     text: "Активная рекомендация этой категории уже получена."
   modern.err.bribery_blocked:
@@ -3623,17 +3627,17 @@ strings:
   modern.chron.network_give:
     text: "Вы поддержали {{.Target}} (+Взаимность)."
   modern.chron.letter_issued:
-    text: "{{.Target}} выдал(а) рекомендательное письмо."
+    text: "Рекомендательное письмо от {{.Target}} получено."
   modern.chron.letter_declined:
-    text: "{{.Target}} отклонил(а) просьбу о рекомендации."
+    text: "Просьба о рекомендации к {{.Target}} отклонена."
   modern.chron.warm_intro_success:
-    text: "{{.Target}} познакомил(а) вас с {{.Contact}}."
+    text: "Состоялось знакомство с {{.Contact}} при участии {{.Target}}."
   modern.chron.warm_intro_declined:
-    text: "{{.Target}} сейчас не может организовать знакомство."
+    text: "Знакомство через {{.Target}} сейчас не сложилось."
   modern.chron.investor_backed:
-    text: "{{.Target}} одобрил(а) пре-сид / ВК терм-шит ({{.Amount}})."
+    text: "Одобрен пре-сид / венчурный оффер на {{.Amount}} при участии {{.Target}}."
   modern.chron.investor_declined:
-    text: "{{.Target}} отказался(ась) от инвестиции после питча."
+    text: "Инвестиционный питч не убедил {{.Target}} — в сделке отказано."
   modern.chron.apprenticeship_started:
     text: "Начато оплачиваемое ученичество ({{.Spec}})."
   modern.chron.apprenticeship_graduated:
@@ -3643,7 +3647,7 @@ strings:
   modern.story.rival_credit.title:
     text: "Спор об авторстве проекта"
   modern.story.rival_credit.body:
-    text: "{{.Target}} представил(а) общий результат руководству без упоминания вашей роли."
+    text: "Совместный результат представлен руководству без упоминания вашей роли (инициатива: {{.Target}})."
   modern.story.rival_credit.choice_document:
     text: "Показать руководителю вклад по фактам"
   modern.story.rival_credit.choice_confront:
@@ -3717,17 +3721,17 @@ strings:
   modern.religiosity.devout:
     text: "Глубокая"
   modern.tax.church.deu:
-    text: "Церковный налог (Kirchensteuer)"
+    text: "Церковный налог (Германия)"
   modern.tax.church.aut:
-    text: "Церковный взнос (Kirchenbeitrag)"
+    text: "Церковный взнос (Австрия)"
   modern.tax.church.che:
     text: "Церковный налог (Кантон)"
   modern.tax.church.fin:
-    text: "Церковный налог (Kirkollisvero)"
+    text: "Церковный налог (Финляндия)"
   modern.tax.church.swe:
-    text: "Церковный сбор (Kyrkoavgift)"
+    text: "Церковный сбор (Швеция)"
   modern.tax.church.dnk:
-    text: "Церковный налог (Kirkeskat)"
+    text: "Церковный налог (Дания)"
   modern.tax.church.isl:
     text: "Распределение налога (0% доплаты)"
   modern.law.union.marriage_equal:
@@ -3833,7 +3837,7 @@ strings:
   modern.chron.church_tax_opt_out:
     text: "Подан официальный выход из церковного реестра; сбор прекратится со следующего месяца."
   modern.chron.belief_switched_youth:
-    text: "{{.Name}} пересмотрел(а) мировоззрение во взрослом возрасте."
+    text: "Взрослое осмысление взглядов: {{.Name}} сменил мировоззренческий выбор."
   modern.story.belief_crossroads.title:
     text: "Осмысление мировоззрения"
   modern.story.belief_crossroads.body:
@@ -3857,7 +3861,7 @@ strings:
   modern.story.interfaith_marriage.title:
     text: "Межконфессиональный брак"
   modern.story.interfaith_marriage.body:
-    text: "У вас и {{.Target}} разные взгляды на веру; выберите формат семейного уклада и регистрации."
+    text: "Вы и {{.Target}} выросли в разных традициях. Выберите, как ваша семья объединит оба уклада."
   modern.story.interfaith_marriage.choice_mutual:
     text: "Взаимное уважение и светская регистрация"
   modern.story.interfaith_marriage.choice_upbringing:
@@ -3945,9 +3949,9 @@ strings:
   modern.story.parental_leave.choice_work:
     text: "Продолжить работу без отпуска"
   modern.story.adoption_match.title:
-    text: "Подбор ребёнка в агентстве усыновления"
+    text: "Семья готова принять ребёнка"
   modern.story.adoption_match.body:
-    text: "Ваша заявка и проверка дома пройдены — найден ребёнок для завершения усыновления."
+    text: "Агентство сообщило радостную новость: подобрана кандидатура ребёнка, и решение за вами."
   modern.story.adoption_match.choice_welcome:
     text: "Завершить усыновление и принять ребёнка"
   modern.story.adoption_match.choice_prep:
@@ -3989,7 +3993,7 @@ strings:
   modern.chron.adoption_homestudy_failed:
     text: "Опека отклонила заявку на этапе проверки дома (возвращено 70% взноса)."
   modern.chron.adoption_completed:
-    text: "Усыновление завершено — в семью принят(а) {{.Child}} ({{.Age}} л.)."
+    text: "Усыновление завершено — в семье появился новый ребёнок: {{.Child}} ({{.Age}} л.)."
   modern.chron.adoption_withdrawn:
     text: "Заявка на усыновление отозвана (частичный возврат взноса)."
   modern.chron.parental_leave_started:
@@ -4069,15 +4073,15 @@ strings:
   ui.family_plan.adopt_intl_infant:
     text: "Младенец за рубежом (18-24м)"
   modern.story.family_bereavement_estate.title:
-    text: "Урегулирование родительского наследства"
+    text: "Наследство: {{.Name}}"
   modern.story.family_bereavement_estate.body:
-    text: "Ушёл из жизни последний родитель; душеприказчик уточняет порядок закрытия семейных дел."
+    text: "После ухода из жизни близкого человека ({{.Name}}) душеприказчик уточняет порядок завершения семейных дел."
   modern.story.family_bereavement_estate.choice_honor:
-    text: "Исполнить всю волю семьи (+Репутация, снятие стресса)"
+    text: "Тщательно исполнить всю волю семьи"
   modern.story.family_bereavement_estate.choice_liquidate:
-    text: "Провести быстрое закрытие (-Стресс)"
+    text: "Провести быстрое завершение дел"
   modern.story.family_bereavement_estate.choice_quiet:
-    text: "Закрыть дела тихо в кругу семьи (-Стресс, +1 Реп.)"
+    text: "Закрыть дела тихо в кругу семьи"
   modern.story.family_business_handover.title:
     text: "Преемственность семейного бизнеса"
   modern.story.family_business_handover.body:
@@ -4131,7 +4135,7 @@ strings:
   modern.chron.term_life_payout:
     text: "Безналоговая выплата по страховке жизни {{.Amount}} (защищена от долгов)."
   modern.chron.business_heir_assigned:
-    text: "Преемником семейного бизнеса назначен(а) {{.Heir}}."
+    text: "Преемником семейного бизнеса выбрано имя: {{.Heir}}."
   modern.chron.business_handover_started:
     text: "Управление {{.Business}} передано преемнику {{.Heir}} (+10% преемственность)."
   modern.chron.business_handover_completed:
@@ -4155,7 +4159,7 @@ strings:
   modern.err.biz_no_heir_designated:
     text: "Сначала выберите взрослого ребёнка в преемники бизнеса."
   modern.err.civil_opt_out_restricted:
-    text: "Гражданское завещание (opt-out) доступно только немусульманам в ОАЭ/Бахрейне/Катаре."
+    text: "Гражданское завещание по выбору доступно только немусульманам в ОАЭ/Бахрейне/Катаре."
   ui.actions.item.estate_wills:
     text: "Завещание, наследство и страховка"
   ui.actions.item.biz_handover:
@@ -4295,7 +4299,7 @@ strings:
   modern.odds.origin_crisis:
     text: "Кризис / Санкции на родине"
   modern.odds.sogiesc_persecution:
-    text: "Преследование (SOGIESC)"
+    text: "Преследование (идентичность)"
   modern.odds.criminal_strict:
     text: "Проверка благонадёжности"
   modern.odds.residency_tenure:
@@ -4375,7 +4379,7 @@ strings:
   modern.story.whv_sponsorship_offer.title:
     text: "Предложение рабочей визы от работодателя"
   modern.story.whv_sponsorship_offer.body:
-    text: "Ваша работа по программе Work & Travel впечатлила руководство. Компания готова проспонсировать долгосрочную рабочую визу без выезда из страны."
+    text: "Ваша работа по программе рабочего обмена впечатлила руководство. Компания готова оформить долгосрочную рабочую визу без выезда из страны."
   modern.story.whv_sponsorship_offer.choice_accept:
     text: "Принять спонсорство и перейти на рабочую визу"
   modern.story.whv_sponsorship_offer.choice_decline:
@@ -4397,7 +4401,7 @@ strings:
   modern.chron.spouse_host_job_found:
     text: "Партнёр ({{.Target}}) нашёл работу в принимающей стране ({{.Country}})."
   modern.chron.cultural_exchange_abroad:
-    text: "Выезд в г. {{.City}} на {{.Months}}-месячный обмен Work & Travel."
+    text: "Выезд в г. {{.City}} на {{.Months}}-месячную программу рабочего обмена."
   modern.chron.cultural_exchange_local:
     text: "Участие в локальном международном воркшопе (+3 к репутации, +4 к языку)."
   ui.edu.study_country:
@@ -4415,7 +4419,7 @@ strings:
   ui.preview.family_move_together:
     text: "[F] Семья: Переехать вместе (+35%)"
   ui.preview.family_stay_home:
-    text: "[F] Семья: Оставить дома (LDR)"
+    text: "[F] Семья: На расстоянии"
   ui.preview.family_toggle_hint:
     text: "[F: Выбор для семьи]"
   modern.mnc.stratos_cloudworks:
@@ -4505,7 +4509,7 @@ strings:
   modern.chron.expat_tax_applied:
     text: "Автоматически применён легальный экспат-режим налогообложения в {{.Country}} ({{.Regime}})."
   modern.chron.nomad_burnout_started:
-    text: "Частые переезды вызвали выгорание кочевника (+6 BW, +1.0 стресса/мес)."
+    text: "Частые переезды вызвали выгорание кочевника (+6 нагр., +1.0 стресса/мес)."
   modern.chron.nomad_burnout_cleared:
     text: "6 месяцев оседлой жизни сняли эффект выгорания кочевника."
   modern.chron.global_operator_earned:
@@ -4594,3 +4598,73 @@ strings:
     text: "Розыск за уклонение"
   modern.conscription.veteran_badge:
     text: "[Ветеран]"
+  modern.opp_kind.business_trip:
+    text: "Командировка"
+  modern.delta.bandwidth:
+    text: "Ментальная нагрузка"
+  modern.delta.reputation:
+    text: "Репутация"
+  modern.delta.income:
+    text: "Доход"
+  modern.delta.upkeep:
+    text: "Ежемесячный расход"
+  modern.cmd.switch_actor:
+    text: "Смена персонажа"
+  modern.property.primary:
+    text: "Основное жильё"
+  modern.entity.trust_escrow:
+    text: "Семейный трастовый эскроу"
+  modern.rel.civil_partner:
+    text: "Гражданский партнёр"
+  modern.rel.parallel_peer:
+    text: "Ровесник"
+  modern.relief.marriage:
+    text: "Счастливый брак"
+  modern.relief.child_birth:
+    text: "Рождение ребёнка"
+  modern.relief.job_switch:
+    text: "Новая работа"
+  modern.relief.reemployed:
+    text: "Возвращение в профессию"
+  modern.relief.promotion:
+    text: "Повышение"
+  modern.relief.graduated:
+    text: "Выпускной диплом"
+  modern.relief.debt_paid_off:
+    text: "Закрытие долга"
+  modern.relief.biz_profit_milestone:
+    text: "Прибыльный бизнес"
+  modern.relief.business_exit:
+    text: "Удачный выход из бизнеса"
+  modern.relief.trial_acquitted:
+    text: "Оправдание в суде"
+  modern.relief.trust_unlocked:
+    text: "Разморозка траста"
+  modern.chron.spouse_reconcile_declined:
+    text: "{{.Target}} пока не готов к примирению."
+  modern.chron.child_born_solo:
+    text: "В вашей семье появился новорождённый ({{.Count}})."
+  modern.chron.child_born_marital:
+    text: "У вас с {{.Target}} родился ребёнок ({{.Count}})."
+  modern.chron.ttc_started:
+    text: "Начато естественное планирование зачатия."
+  modern.chron.ttc_paused:
+    text: "Естественное планирование зачатия поставлено на паузу."
+  modern.chron.adoption_prep:
+    text: "Запрошены ещё {{.Months}} мес. на подготовку жилья и бюджета к усыновлению."
+  modern.chron.conscription_buyout_full:
+    text: "Оплачен полный официальный откуп от воинской службы ({{.Country}})."
+  modern.campaign.job_hunt:
+    text: "Поиск вакансий"
+  modern.campaign.venture_pitch:
+    text: "Поиск инвесторов"
+  modern.err.icl_unavailable:
+    text: "Образовательный кредит с привязкой к доходу недоступен для этой программы."
+  ui.toggle.on:
+    text: "Вкл."
+  ui.toggle.off:
+    text: "Выкл."
+  ui.discreet.on:
+    text: "Приватно"
+  ui.discreet.off:
+    text: "Открыто"

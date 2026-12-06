@@ -104,19 +104,19 @@ strings:
   modern.career.vp_finance:
     text: "VP of Corporate Finance"
   modern.story.burnout.title:
-    text: "Chronic Burnout Warning"
+    text: "Edge of Burnout"
   modern.story.burnout.body:
-    text: "Sustained overload pushed stress into the danger zone. Switch Focus to Rest & Balance to recover, or push through at the risk of full chronic burnout."
+    text: "Weeks of relentless pressure have caught up with your body. Ease up on your schedule, see a clinic specialist, or keep pushing at real cost to your health."
   modern.story.burnout.choice_rest:
-    text: "Take a short recovery pause (switch Focus to Rest & Balance)"
+    text: "Step back to rest and recharge"
   modern.story.burnout.choice_clinic:
     text: "Check into a private recovery clinic"
   modern.story.burnout.choice_push:
-    text: "Ignore the warning and keep grinding (burnout risk)"
+    text: "Ignore the warning signs and push on"
   modern.story.health_scare.title:
-    text: "Medical Warning"
+    text: "Urgent Health Warning"
   modern.story.health_scare.body:
-    text: "Health fell into the danger zone and requires attention."
+    text: "Persistent fatigue and warning symptoms make it clear you can no longer put off medical care."
   modern.story.health_scare.choice_public:
     text: "Visit a public clinic"
   modern.story.health_scare.choice_private:
@@ -738,15 +738,15 @@ strings:
   modern.story.traffic.choice_ignore:
     text: "Ignore the summons"
   modern.story.overwork.title:
-    text: "Executive Exhaustion"
+    text: "Running on Empty"
   modern.story.overwork.body:
-    text: "Constant high stress has pushed your body close to the limit. Ease your workload or switch Focus to Rest & Balance before chronic burnout sets in."
+    text: "Late nights and nonstop deadlines are catching up fast. Slow down and let yourself recover before exhaustion locks in."
   modern.story.overwork.choice_sabbatical:
     text: "Step back, delegate duties, and slow down"
   modern.story.overwork.choice_retreat:
-    text: "Check into a specialized stress recovery clinic"
+    text: "Book a stay at a stress recovery clinic"
   modern.story.overwork.choice_push:
-    text: "Refuse to slow down and keep pushing (burnout risk)"
+    text: "Refuse to slow down and keep pushing"
   modern.chron.business_failed:
     text: "Attempted to launch a {{.Sector}} venture in {{.City}}, but early execution fell short (recovered 65% of capital, gained experience)."
   modern.chron.job_rejected:
@@ -2036,19 +2036,19 @@ strings:
   modern.story.family_poverty_work_pressure.choice_aid:
     text: "Apply for a municipal or school youth grant"
   modern.story.bereavement.title:
-    text: "Family Bereavement"
+    text: "In Memory of {{.Name}}"
   modern.story.bereavement.body:
-    text: "The loss of someone close weighs heavily on you and your family."
+    text: "Your {{.Relation}}, {{.Name}} (age {{.Age}}), has passed away. Take time to decide how you and your family will honor their memory."
   modern.story.bereavement.choice_leave:
-    text: "Take bereavement leave and pause to grieve"
+    text: "Take time off work to mourn"
   modern.story.bereavement.choice_family:
-    text: "Lean on surviving relatives together"
+    text: "Gather close with surviving family"
   modern.story.bereavement.choice_work:
-    text: "Bury grief in work and keep pushing"
+    text: "Throw yourself into work"
   modern.story.stress_break_1.title:
-    text: "Acute Strain Threshold"
+    text: "Breaking Point"
   modern.story.stress_break_1.body:
-    text: "Prolonged pressure has reached an unsustainable strain level. Choose how to cope."
+    text: "Months of quiet strain have finally reached a breaking point. Decide how you will steady yourself."
   modern.story.stress_break_1.choice_adaptive:
     text: "Commit to structured recovery habits"
   modern.story.stress_break_1.choice_maladaptive:
@@ -2162,7 +2162,7 @@ strings:
   modern.chron.biz_profit_milestone:
     text: "{{.Firm}} reached 3 consecutive profitable months!"
   modern.chron.stress_break:
-    text: "Sustained overload triggered a Tier-{{.Tier}} stress break."
+    text: "Weeks of mounting strain boiled over into a level-{{.Tier}} stress crisis."
   modern.delta.side_hustle:
     text: "Side Hustle"
   modern.delta.child_care:
@@ -2176,7 +2176,7 @@ strings:
   modern.chron.child_care_changed:
     text: "Updated childcare arrangement to {{.Tier}}."
   modern.chron.autopilot_decision:
-    text: "Autopilot chose {{.Action}} — driven by {{.Driver1}} and {{.Driver2}}."
+    text: "Chose {{.Action}} — shaped by {{.Driver1}} and {{.Driver2}}."
   modern.chron.autopilot_toggled:
     text: "Autopilot {{.State}} ({{.Preset}})."
   modern.chron.autopilot_paused:
@@ -2944,6 +2944,10 @@ strings:
     text: "Chemistry & Spark"
   modern.compat_factor.intent:
     text: "Intent Alignment"
+  modern.compat_factor.shared_faith:
+    text: "Shared Faith"
+  modern.compat_factor.interfaith_gap:
+    text: "Belief Difference"
   modern.dating.platform.casual_app:
     text: "Swipe App (Fast)"
   modern.dating.platform.serious_site:
@@ -3853,9 +3857,9 @@ strings:
   modern.story.family_belief.choice_boundary:
     text: "Maintain a firm personal boundary (+Stress)"
   modern.story.interfaith_marriage.title:
-    text: "Interfaith Union Arrangement"
+    text: "Interfaith Marriage"
   modern.story.interfaith_marriage.body:
-    text: "You and {{.Target}} hold different faiths; decide how to structure family traditions and legal paperwork."
+    text: "You and {{.Target}} come from different spiritual traditions. Decide how your household will honor both."
   modern.story.interfaith_marriage.choice_mutual:
     text: "Respect both paths & use civil registration"
   modern.story.interfaith_marriage.choice_upbringing:
@@ -3943,9 +3947,9 @@ strings:
   modern.story.parental_leave.choice_work:
     text: "Keep Working Without Leave"
   modern.story.adoption_match.title:
-    text: "Adoption Agency Child Match"
+    text: "A Child Awaits Placement"
   modern.story.adoption_match.body:
-    text: "Your completed home study produced a verified child placement match ready to finalize."
+    text: "Word arrives from the agency: a child placement match is ready if you are prepared to bring them home."
   modern.story.adoption_match.choice_welcome:
     text: "Finalize Placement & Welcome Child Home"
   modern.story.adoption_match.choice_prep:
@@ -3967,9 +3971,9 @@ strings:
   modern.chron.fertility_preserved:
     text: "Completed gamete/embryo cryopreservation before medical transition."
   modern.chron.ivf_started:
-    text: "Started a {{.Months}}-month IVF/ART cycle."
+    text: "Began a {{.Months}}-month IVF cycle."
   modern.chron.ivf_success:
-    text: "IVF cycle succeeded — expecting {{.Count}} child(ren)."
+    text: "The IVF cycle succeeded — expecting {{.Count}} child(ren)."
   modern.chron.ivf_failed:
     text: "IVF cycle did not result in implantation this round."
   modern.chron.surrogacy_started:
@@ -4067,15 +4071,15 @@ strings:
   ui.family_plan.adopt_intl_infant:
     text: "Infant International (18-24m)"
   modern.story.family_bereavement_estate.title:
-    text: "Parental Estate Settlement"
+    text: "Settling Affairs for {{.Name}}"
   modern.story.family_bereavement_estate.body:
-    text: "With your last surviving parent gone, the probate executor asks how you wish to close family matters."
+    text: "With {{.Name}} gone, the probate executor reaches out to settle their remaining affairs."
   modern.story.family_bereavement_estate.choice_honor:
-    text: "Honor Every Family Wish (+Reputation, Grief Relief)"
+    text: "Honor every family wish carefully"
   modern.story.family_bereavement_estate.choice_liquidate:
-    text: "Expedite Clean Settlement (-Stress)"
+    text: "Complete a clean, swift settlement"
   modern.story.family_bereavement_estate.choice_quiet:
-    text: "Settle Privately Within Family (-Stress, +1 Rep)"
+    text: "Handle affairs quietly within the family"
   modern.story.family_business_handover.title:
     text: "Family Business Succession"
   modern.story.family_business_handover.body:
@@ -4592,3 +4596,73 @@ strings:
     text: "Draft Evasion Warrant"
   modern.conscription.veteran_badge:
     text: "[Veteran]"
+  modern.opp_kind.business_trip:
+    text: "Business Trip"
+  modern.delta.bandwidth:
+    text: "Mental Load"
+  modern.delta.reputation:
+    text: "Reputation"
+  modern.delta.income:
+    text: "Income"
+  modern.delta.upkeep:
+    text: "Monthly Upkeep"
+  modern.cmd.switch_actor:
+    text: "Switch Perspective"
+  modern.property.primary:
+    text: "Primary Residence"
+  modern.entity.trust_escrow:
+    text: "Family Trust Escrow"
+  modern.rel.civil_partner:
+    text: "Civil Partner"
+  modern.rel.parallel_peer:
+    text: "Cohort Peer"
+  modern.relief.marriage:
+    text: "Marriage"
+  modern.relief.child_birth:
+    text: "Welcoming a Child"
+  modern.relief.job_switch:
+    text: "New Role Transition"
+  modern.relief.reemployed:
+    text: "Return to Work"
+  modern.relief.promotion:
+    text: "Career Promotion"
+  modern.relief.graduated:
+    text: "Graduation Milestone"
+  modern.relief.debt_paid_off:
+    text: "Debt Paid Off"
+  modern.relief.biz_profit_milestone:
+    text: "Profitable Business Streak"
+  modern.relief.business_exit:
+    text: "Successful Business Exit"
+  modern.relief.trial_acquitted:
+    text: "Acquitted in Court"
+  modern.relief.trust_unlocked:
+    text: "Trust Fund Unlocked"
+  modern.chron.spouse_reconcile_declined:
+    text: "{{.Target}} declined reconciliation for now."
+  modern.chron.child_born_solo:
+    text: "Welcomed {{.Count}} newborn child into your family."
+  modern.chron.child_born_marital:
+    text: "You and {{.Target}} welcomed {{.Count}} newborn child into the family."
+  modern.chron.ttc_started:
+    text: "Began trying to conceive naturally."
+  modern.chron.ttc_paused:
+    text: "Paused natural conception plans for now."
+  modern.chron.adoption_prep:
+    text: "Requested an extra {{.Months}} months to prepare home and finances before placement."
+  modern.chron.conscription_buyout_full:
+    text: "Settled full statutory military exemption fee in {{.Country}}."
+  modern.campaign.job_hunt:
+    text: "Targeted Job Hunt"
+  modern.campaign.venture_pitch:
+    text: "Venture & Angel Pitch"
+  modern.err.icl_unavailable:
+    text: "Income-contingent student loan is unavailable in this country or program."
+  ui.toggle.on:
+    text: "On"
+  ui.toggle.off:
+    text: "Off"
+  ui.discreet.on:
+    text: "Discreet"
+  ui.discreet.off:
+    text: "Open"

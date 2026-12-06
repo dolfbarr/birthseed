@@ -718,7 +718,7 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 	case strings.Contains(lower, "whv_already_used"):
 		return pick("Working Holiday permit can only be held once per destination country.", "Виза Working Holiday в эту страну оформляется только один раз.")
 	case strings.Contains(lower, "spouse_visa_requires_partner"):
-		return pick("Spousal / Family Visa requires an engaged partner or spouse holding citizenship or PR in this country.", "Семейная виза требует супруга(у) или помолвленного партнёра с гражданством либо ПМЖ этой страны.")
+		return pick("Spousal / Family Visa requires an engaged partner or spouse holding citizenship or PR in this country.", "Для семейной визы требуется официальный супруг или помолвленный партнёр с гражданством либо ПМЖ этой страны.")
 	case strings.Contains(lower, "spouse_visa_requires_history"):
 		return pick("Spousal Visa requires Relationship Strength >= 65 and at least 6 months together.", "Для супружеской визы требуется прочность отношений >= 65 и стаж от 6 месяцев.")
 	case strings.Contains(lower, "study_abroad_language_gate"):
@@ -785,7 +785,7 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Legal gender recognition here requires completing prior transition assessment steps.", "Для смены юридического маркера пола здесь требуется предварительный медицинский этап.")
 	case strings.Contains(lower, "already at maximum observance"):
 		return pick("Religious observance is already at maximum level.", "Уровень религиозности уже максимален.")
-	case strings.Contains(lower, "already secular"):
+	case strings.Contains(lower, "already secular") || strings.Contains(lower, "already_unaffiliated"):
 		return pick("Beliefs are already secular / non-religious.", "Убеждения уже светские.")
 	case strings.Contains(lower, "already following this religion"):
 		return pick("Character already follows this tradition.", "Персонаж уже придерживается этой традиции.")
@@ -800,11 +800,11 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 	case strings.Contains(lower, "affair_requires_monogamy"):
 		return pick("Action conflicts with the current exclusive/monogamous arrangement.", "Действие противоречит текущим условиям пары.")
 	case strings.Contains(lower, "target is already a spouse"):
-		return pick("This person is already your spouse.", "Этот человек уже ваш супруг(а).")
+		return pick("This person is already your spouse.", "Этот человек уже состоит с вами в браке.")
 	case strings.Contains(lower, "target is already a committed partner"):
 		return pick("This person is already a committed partner.", "Этот человек уже ваш постоянный партнёр.")
 	case strings.Contains(lower, "requires an active partner or spouse"):
-		return pick("Requires an active partner or spouse.", "Требуется действующий партнёр или супруг(а).")
+		return pick("Requires an active partner or spouse.", "Требуется постоянный партнёр или брак.")
 	case strings.Contains(lower, "no residential market quote available"):
 		return pick("No residential property quote is available in this city yet.", "В этом городе пока нет доступных предложений жилья для покупки.")
 	case strings.Contains(lower, "requires a minor child") || strings.Contains(lower, "requires at least one living minor child"):

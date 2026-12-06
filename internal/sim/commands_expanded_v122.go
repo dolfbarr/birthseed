@@ -483,13 +483,19 @@ func (h *proposeOpenRelHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	}
 	if kernel.SplitRNG(ws.Seed, "open_rel:"+p.TargetMode, p.TargetID, ws.Clock.Tick).Float64() >= p.Odds {
 		rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]+6, 0, 100)
-		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.open_rel_declined", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.open_rel_declined", map[string]kernel.ParamValue{
+			"Target": kernel.EntityParam(p.TargetID),
+			"Mode":   kernel.RefParam(kernel.NewTextRef("modern.rel.mode."+p.TargetMode, nil)),
+		}), nil)
 		return nil
 	}
 	modern.SetRelationMode(rel, p.TargetMode)
 	rel.Meta[modern.MetaPolyComfort] = math.Max(60, rel.Strength*0.8)
 	rel.Meta[modern.MetaLastQualityTick] = float64(ws.Clock.Tick)
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.open_rel_agreed", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.open_rel_agreed", map[string]kernel.ParamValue{
+		"Target": kernel.EntityParam(p.TargetID),
+		"Mode":   kernel.RefParam(kernel.NewTextRef("modern.rel.mode."+p.TargetMode, nil)),
+	}), nil)
 	return nil
 }
 
@@ -800,6 +806,10 @@ func (e *Engine) resolveV0122RomanceStoryletChoice(ctx *kernel.TickContext, acto
 				}
 			}
 		}
+		affairTarget := loverID
+		if affairTarget == 0 {
+			affairTarget = targetID
+		}
 		switch choiceID {
 		case "confess_apologize":
 			if affRel != nil {
@@ -822,14 +832,20 @@ func (e *Engine) resolveV0122RomanceStoryletChoice(ctx *kernel.TickContext, acto
 					rel.Meta[modern.MetaTrustCap] = 75
 					rel.Meta[modern.MetaBetrayalScarUntil] = float64(ws.Clock.Tick + 24)
 					rel.Strength = math.Min(rel.Strength, 75)
-					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_confessed", map[string]kernel.ParamValue{"Target": kernel.EntityParam(targetID)}), nil)
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_confessed", map[string]kernel.ParamValue{
+						"Target":  kernel.EntityParam(affairTarget),
+						"Primary": kernel.EntityParam(targetID),
+					}), nil)
 				} else {
 					if rel.Kind == kernel.RelSpouse {
 						modern.SetRelationStage(rel, modern.StageSeparated, ws.Clock.Tick)
 					} else {
 						modern.SetRelationStage(rel, modern.StageBrokenUp, ws.Clock.Tick)
 					}
-					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_exposed_split", map[string]kernel.ParamValue{"Target": kernel.EntityParam(targetID)}), nil)
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_exposed_split", map[string]kernel.ParamValue{
+						"Target":  kernel.EntityParam(affairTarget),
+						"Primary": kernel.EntityParam(targetID),
+					}), nil)
 				}
 			}
 		case "deny_cover_up":
@@ -859,7 +875,10 @@ func (e *Engine) resolveV0122RomanceStoryletChoice(ctx *kernel.TickContext, acto
 					rel.Meta[modern.MetaBetrayalScarUntil] = float64(ws.Clock.Tick + 24)
 					rel.Strength = math.Min(rel.Strength, 65)
 				}
-				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_exposed_split", map[string]kernel.ParamValue{"Target": kernel.EntityParam(targetID)}), nil)
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_exposed_split", map[string]kernel.ParamValue{
+					"Target":  kernel.EntityParam(affairTarget),
+					"Primary": kernel.EntityParam(targetID),
+				}), nil)
 			}
 		default: // leave_for_lover
 			if sameWorkplace {
@@ -871,7 +890,10 @@ func (e *Engine) resolveV0122RomanceStoryletChoice(ctx *kernel.TickContext, acto
 				} else {
 					ws.Graph.Remove(rel.ID)
 				}
-				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_exposed_split", map[string]kernel.ParamValue{"Target": kernel.EntityParam(targetID)}), nil)
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_exposed_split", map[string]kernel.ParamValue{
+					"Target":  kernel.EntityParam(affairTarget),
+					"Primary": kernel.EntityParam(targetID),
+				}), nil)
 			}
 			if affRel != nil {
 				modern.SetRelationMode(affRel, modern.RelModeMonogamous)

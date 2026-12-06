@@ -1,0 +1,180 @@
+package tui
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+)
+
+var tuiKeyPrefixLeakRe = regexp.MustCompile(`\b(?:modern|core|ui|tab|hud)\.[a-z0-9_]+`)
+
+func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(14451, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 32, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 8_000_000, StartingEducation: 85,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	// 1. Registered command title parity: every command in Engine.RegisteredCommands() must have localized EN & RU titles.
+	regCmds := eng.RegisteredCommands()
+	if len(regCmds) == 0 {
+		t.Fatal("expected non-empty Engine.RegisteredCommands()")
+	}
+	for _, cmdType := range regCmds {
+		enTitle := humanCommandTitle(cmdType, false)
+		ruTitle := humanCommandTitle(cmdType, true)
+		if enTitle == "" || enTitle == cmdType {
+			t.Fatalf("humanCommandTitle(%q, false) missing/raw fallback: %q", cmdType, enTitle)
+		}
+		if ruTitle == "" || ruTitle == cmdType || ruTitle == enTitle {
+			t.Fatalf("humanCommandTitle(%q, true) missing/untranslated: en=%q ru=%q", cmdType, enTitle, ruTitle)
+		}
+	}
+
+	var violations []string
+	checkFrame := func(lang, screen string, frame string) {
+		plain := ansi.Strip(frame)
+		if strings.Contains(plain, "[missing:") {
+			violations = append(violations, fmt.Sprintf("[%s] %s contains [missing:]", lang, screen))
+		}
+		if strings.Contains(plain, "{{") || strings.Contains(plain, "}}") {
+			violations = append(violations, fmt.Sprintf("[%s] %s contains unresolved template marker {{", lang, screen))
+		}
+		if tuiKeyPrefixLeakRe.MatchString(plain) {
+			violations = append(violations, fmt.Sprintf("[%s] %s leaks raw locale key: %v", lang, screen, tuiKeyPrefixLeakRe.FindAllString(plain, 3)))
+		}
+		for _, badTok := range []string{
+			"legal_complete", "clinical_care", "legal_marker", "legal_lgr",
+			"peer_role", "screen_queued", "panel_queued", "tech_office",
+			"luxury_watch", "health_plan", "property_ins", "life_ins",
+			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",
+		} {
+			if strings.Contains(plain, badTok) {
+				violations = append(violations, fmt.Sprintf("[%s] %s leaks raw/mistranslated token %q", lang, screen, badTok))
+			}
+		}
+		if lang == "ru" {
+			for _, enLeak := range []string{
+				"Action Blocked", "Success Chance", "Monthly Net:", "Passive:",
+				"Identity:", "Gender:", "Host Law:", "Co-parent:", "  Log: ",
+				"Screen Scheduled", "Final Panel", "[Veteran]", "(Pending)",
+				"ACOG", "Крио=true", "Крио=false",
+			} {
+				if strings.Contains(plain, enLeak) {
+					violations = append(violations, fmt.Sprintf("[ru] %s leaks English/mixed UI string %q", screen, enLeak))
+				}
+			}
+		}
+	}
+
+	viewports := [][2]int{{120, 36}, {80, 24}}
+	for _, lang := range []string{"en", "ru"} {
+		m := NewModel(eng, Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36})
+
+		// Desktop tabs & Inspector Drawer
+		for _, vp := range viewports {
+			_, _ = m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			tag := fmt.Sprintf("%dx%d", vp[0], vp[1])
+
+			m.ShowDrawer = false
+			m.ActiveTab = TabDesk
+			checkFrame(lang, "TabDesk/"+tag, m.View())
+
+			m.ShowDrawer = true
+			checkFrame(lang, "TabDesk+Drawer/"+tag, m.View())
+			m.ShowDrawer = false
+
+			m.ActiveTab = TabCareer
+			for sub := 0; sub < 4; sub++ {
+				m.MoneySubTab = sub
+				checkFrame(lang, fmt.Sprintf("TabCareer.sub%d/%s", sub, tag), m.View())
+			}
+
+			m.ActiveTab = TabSocial
+			for sub := 0; sub < 2; sub++ {
+				m.WorldSubTab = sub
+				checkFrame(lang, fmt.Sprintf("TabSocial.sub%d/%s", sub, tag), m.View())
+			}
+		}
+		_, _ = m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+		// Launch Fork screen (Random & Custom)
+		m.ShowLaunchFork = true
+		m.LaunchMode = modern.LaunchModeRandomBirth
+		checkFrame(lang, "LaunchFork.Random", m.View())
+		m.LaunchMode = modern.LaunchModeCustomBirth
+		checkFrame(lang, "LaunchFork.Custom", m.View())
+		m.ShowLaunchFork = false
+
+		// Help Modal
+		m.ShowHelp = true
+		checkFrame(lang, "HelpModal", m.View())
+		m.ShowHelp = false
+
+		// Actions Hub across every category
+		m.OpenActionsHub()
+		hub := eng.QueryActionsHub(lang, sim.ActionHubContext{})
+		for ci := range hub.Categories {
+			m.HubCategoryIdx = ci
+			checkFrame(lang, fmt.Sprintf("ActionsHub.cat%d", ci), m.View())
+		}
+		m.ShowActionsHub = false
+
+		// Modals
+		openers := []struct {
+			name string
+			open func()
+			quit func()
+		}{
+			{"SettingsModal", func() { m.OpenSettingsModal() }, func() { m.ShowSettings = false }},
+			{"JobSearchModal", func() { m.OpenJobSearchModal() }, func() { m.ShowJobSearchModal = false }},
+			{"IdentityModal", func() { m.OpenIdentityModal() }, func() { m.ShowIdentityModal = false }},
+			{"FamilyPlanModal", func() { m.OpenFamilyPlanModal() }, func() { m.ShowFamilyPlanModal = false }},
+			{"ContraceptionModal", func() { m.OpenContraceptionModal() }, func() { m.ShowContraceptionModal = false }},
+			{"EstateModal", func() { m.OpenEstateModal() }, func() { m.ShowEstateModal = false }},
+			{"MobilityModal", func() { m.OpenMobilityModal("USA") }, func() { m.ShowMobilityModal = false }},
+			{"EducationModal", func() { m.OpenEducationModal() }, func() { m.ShowEducationModal = false }},
+			{"CredentialsModal", func() { m.OpenCredentialsModal() }, func() { m.ShowCredentialsModal = false }},
+			{"PlansModal", func() { m.OpenPlansModal() }, func() { m.ShowPlansModal = false }},
+			{"DatingModal", func() { m.OpenDatingModal() }, func() { m.ShowDatingModal = false }},
+			{"FinanceModal", func() { m.OpenFinanceModal() }, func() { m.ShowFinanceModal = false }},
+			{"DisputeModal", func() { m.OpenDisputeModal() }, func() { m.ShowDisputeModal = false }},
+			{"SocialCirclesModal", func() { m.OpenSocialCirclesModal() }, func() { m.ShowSocialCirclesModal = false }},
+			{"MortgageModal", func() { m.OpenMortgageModal() }, func() { m.ShowMortgageModal = false }},
+			{"GlobalSearchModal", func() { m.OpenGlobalSearch() }, func() { m.ShowGlobalSearch = false }},
+			{"LifeReviewModal", func() { m.OpenLifeReview() }, func() { m.ShowLifeReview = false }},
+			{"JournalGraph", func() { m.OpenJournalGraph() }, func() { m.ShowJournalGraph = false }},
+			{"AutopilotModal", func() { m.OpenAutopilotModal() }, func() { m.ShowAutopilotModal = false }},
+		}
+		for _, op := range openers {
+			op.open()
+			checkFrame(lang, op.name, m.View())
+			op.quit()
+		}
+
+		// Transition Step Preview Modal
+		trRaw, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: "clinical_care", TargetGender: modern.GenderNonBinary})
+		trEnv := kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: trRaw}
+		m.OpenPreviewImmediate(trEnv)
+		checkFrame(lang, "Preview.TransitionStep", m.View())
+		m.ActivePreview = nil
+		m.PendingCmd = nil
+	}
+
+	if len(violations) > 0 {
+		t.Fatalf("Gate 3 TUI L10n Audit failed (%d violation(s)):\n- %s", len(violations), strings.Join(violations, "\n- "))
+	}
+}
