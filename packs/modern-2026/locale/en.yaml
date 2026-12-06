@@ -3490,3 +3490,195 @@ strings:
     text: "Contraception & Family Planning"
   ui.pregnancy.expecting:
     text: "Expecting ({{.Months}}m)"
+  modern.rel.teacher:
+    text: "Teacher"
+  modern.rel.coach:
+    text: "Coach"
+  modern.rel.professor:
+    text: "Professor"
+  modern.rel.protege:
+    text: "Protégé"
+  modern.rel.investor:
+    text: "Investor"
+  modern.rel.client:
+    text: "Key Contact"
+  modern.rel.service_pro:
+    text: "Service Pro"
+  modern.rel.favor:
+    text: "Favor Balance"
+  modern.circle.family:
+    text: "Family"
+  modern.circle.partner:
+    text: "Partner"
+  modern.circle.friends:
+    text: "Friends & Alumni"
+  modern.circle.work:
+    text: "Mentors & Career"
+  modern.circle.useful:
+    text: "Useful & Business"
+  modern.circle.prio.off:
+    text: "Off"
+  modern.circle.prio.low:
+    text: "Low"
+  modern.circle.prio.norm:
+    text: "Normal"
+  modern.circle.prio.high:
+    text: "High"
+  modern.pin.pin_high:
+    text: "VIP High"
+  modern.pin.pin_normal:
+    text: "Normal"
+  modern.pin.pin_low:
+    text: "Low / Cool"
+  modern.reach.local:
+    text: "Local"
+  modern.reach.regional:
+    text: "Regional"
+  modern.reach.national:
+    text: "National"
+  modern.reach.global:
+    text: "Global Elite"
+  modern.city_hub.tier1:
+    text: "Tier 1 Global Hub"
+  modern.city_hub.tier2:
+    text: "Tier 2 Major Metro"
+  modern.city_hub.tier3:
+    text: "Tier 3 Regional Center"
+  modern.city_hub.tier4:
+    text: "Tier 4 Local Hub"
+  modern.trade.elec_hvac:
+    text: "Electrical & HVAC Systems"
+  modern.trade.industrial_cnc:
+    text: "Industrial CNC & Robotics"
+  modern.trade.it_field_ops:
+    text: "IT Infrastructure & Field Ops"
+  modern.letter.undergrad:
+    text: "Undergrad Rec. Letter"
+  modern.letter.grad_phd:
+    text: "Grad / PhD Letter"
+  modern.letter.career:
+    text: "Career Referral"
+  modern.give.help_project:
+    text: "Help on Project"
+  modern.give.write_reference:
+    text: "Write Reference"
+  modern.give.offer_intro:
+    text: "Offer Introduction"
+  modern.give.mentor_guidance:
+    text: "Mentor Guidance"
+  modern.give.gift_support:
+    text: "Gift Support"
+  modern.cmd.set_social_priority:
+    text: "Set Social Circle Priority"
+  modern.cmd.set_contact_pin:
+    text: "Toggle Contact VIP Pin"
+  modern.cmd.network_give:
+    text: "Invest Reciprocity Favor"
+  modern.cmd.ask_recommendation:
+    text: "Ask Letter / Career Referral"
+  modern.cmd.request_intro:
+    text: "Request Warm Intro"
+  modern.cmd.pitch_investor:
+    text: "Pitch Angel / VC Investor"
+  modern.cmd.enroll_apprenticeship:
+    text: "Enroll in Trade Apprenticeship"
+  modern.err.vip_pin_cap:
+    text: "Maximum 3 active VIP pins reached (unpin someone first)."
+  modern.err.favor_too_low:
+    text: "Favor balance too low; invest reciprocity before asking."
+  modern.err.letter_exists:
+    text: "An active recommendation letter of this category is already held."
+  modern.err.bribery_blocked:
+    text: "Cash gifts are blocked for teachers, professors, bosses, investors, and civic officials."
+  modern.err.investor_lockup:
+    text: "Investor lockup period (18 months) prevents voluntary exit right now."
+  modern.err.apprenticeship_ineligible:
+    text: "Trade apprenticeships require age 16-20 without full-time university or employment."
+  modern.err.not_eligible_broker:
+    text: "Requires Trust >= 65 and Favor >= 1.0 with an eligible broker."
+  modern.odds.merit:
+    text: "Academic / Career Merit"
+  modern.odds.rep:
+    text: "Reputation"
+  modern.odds.patent:
+    text: "Patent / Spinout"
+  modern.odds.ebitda:
+    text: "Positive EBITDA"
+  modern.odds.tech_wave:
+    text: "Tech Wave Tailwind"
+  modern.delta.social_circles:
+    text: "Circle BW"
+  modern.delta.contact_pin:
+    text: "VIP Pin"
+  modern.delta.favor:
+    text: "Favor"
+  modern.delta.equity:
+    text: "Investor Equity"
+  modern.chron.social_circles_updated:
+    text: "Updated social circle priority ({{.Circle}} -> {{.Priority}})."
+  modern.chron.contact_pinned:
+    text: "Updated priority pin for {{.Target}}."
+  modern.chron.network_give:
+    text: "Invested reciprocity favor with {{.Target}}."
+  modern.chron.letter_issued:
+    text: "{{.Target}} issued a recommendation/referral letter."
+  modern.chron.letter_declined:
+    text: "{{.Target}} declined a recommendation request."
+  modern.chron.warm_intro_success:
+    text: "{{.Target}} introduced you to {{.Contact}}."
+  modern.chron.warm_intro_declined:
+    text: "{{.Target}} could not broker an introduction right now."
+  modern.chron.investor_backed:
+    text: "{{.Target}} backed a pre-seed/VC term sheet ({{.Amount}})."
+  modern.chron.investor_declined:
+    text: "{{.Target}} passed on the investor pitch."
+  modern.chron.apprenticeship_started:
+    text: "Started paid dual-system trade apprenticeship ({{.Spec}})."
+  modern.chron.apprenticeship_graduated:
+    text: "Completed trade apprenticeship; certified Master craftsperson tier earned."
+  modern.chron.rival_resolved:
+    text: "Resolved workplace rivalry with {{.Target}}."
+  modern.story.rival_credit.title:
+    text: "Workplace Credit Dispute"
+  modern.story.rival_credit.body:
+    text: "{{.Target}} presented your shared deliverable to leadership without crediting your work."
+  modern.story.rival_credit.choice_document:
+    text: "Document contribution concisely to your boss"
+  modern.story.rival_credit.choice_confront:
+    text: "Confront rival privately (clear boundaries)"
+  modern.story.rival_credit.choice_absorb:
+    text: "Absorb quietly to avoid confrontation (+Stress)"
+  modern.story.rival_promo.title:
+    text: "Promotion Contest"
+  modern.story.rival_promo.body:
+    text: "You and {{.Target}} are competing directly for the upcoming promotion slot."
+  modern.story.rival_promo.choice_sprint:
+    text: "Outcompete via 3-month sprint (+6 BW, +Promo Odds)"
+  modern.story.rival_promo.choice_truce:
+    text: "Propose complementary truce (+Colleague convert chance)"
+  modern.story.rival_promo.choice_sponsor:
+    text: "Call in mentor/boss sponsorship (-2.0 Favor)"
+  modern.story.rival_reconcile.title:
+    text: "Rivalry Crossroads"
+  modern.story.rival_reconcile.body:
+    text: "Tension with {{.Target}} has cooled enough to redefine your dynamic."
+  modern.story.rival_reconcile.choice_bury:
+    text: "Bury the hatchet -> Weak-tie Colleague (-Stress)"
+  modern.story.rival_reconcile.choice_distance:
+    text: "Keep polite professional distance"
+  modern.story.rival_reconcile.choice_ignore:
+    text: "Keep competitive edge (+Strain)"
+  ui.social_circles.title:
+    text: "Priority Social Circles & Networking"
+  ui.wealth_tier.dependent:
+    text: "Dependent / Student"
+  ui.wealth_tier.retiree:
+    text: "Retired"
+  ui.wealth_tier.modest:
+    text: "Modest"
+  ui.wealth_tier.comfortable:
+    text: "Comfortable"
+  ui.wealth_tier.affluent:
+    text: "Affluent"
+  ui.wealth_tier.wealthy:
+    text: "Wealthy"

@@ -3492,3 +3492,195 @@ strings:
     text: "Контрацепция и планирование семьи"
   ui.pregnancy.expecting:
     text: "Беременность ({{.Months}}м)"
+  modern.rel.teacher:
+    text: "Учитель"
+  modern.rel.coach:
+    text: "Тренер"
+  modern.rel.professor:
+    text: "Профессор"
+  modern.rel.protege:
+    text: "Протеже"
+  modern.rel.investor:
+    text: "Инвестор"
+  modern.rel.client:
+    text: "Деловой контакт"
+  modern.rel.service_pro:
+    text: "Специалист"
+  modern.rel.favor:
+    text: "Баланс услуг"
+  modern.circle.family:
+    text: "Семья"
+  modern.circle.partner:
+    text: "Партнёр"
+  modern.circle.friends:
+    text: "Друзья и вып."
+  modern.circle.work:
+    text: "Наставники и работа"
+  modern.circle.useful:
+    text: "Деловые и клубы"
+  modern.circle.prio.off:
+    text: "Выкл"
+  modern.circle.prio.low:
+    text: "Низк"
+  modern.circle.prio.norm:
+    text: "Норм"
+  modern.circle.prio.high:
+    text: "Выс"
+  modern.pin.pin_high:
+    text: "VIP Высокий"
+  modern.pin.pin_normal:
+    text: "Обычный"
+  modern.pin.pin_low:
+    text: "Охладить"
+  modern.reach.local:
+    text: "Местный"
+  modern.reach.regional:
+    text: "Региональный"
+  modern.reach.national:
+    text: "Национальный"
+  modern.reach.global:
+    text: "Глобальная элита"
+  modern.city_hub.tier1:
+    text: "Хаб 1 ур. (Глобальный)"
+  modern.city_hub.tier2:
+    text: "Хаб 2 ур. (Крупный центр)"
+  modern.city_hub.tier3:
+    text: "Хаб 3 ур. (Региональный)"
+  modern.city_hub.tier4:
+    text: "Хаб 4 ур. (Локальный)"
+  modern.trade.elec_hvac:
+    text: "Электрика и климат-системы"
+  modern.trade.industrial_cnc:
+    text: "Промышленные ЧПУ и робототехника"
+  modern.trade.it_field_ops:
+    text: "ИТ-инфраструктура и сети"
+  modern.letter.undergrad:
+    text: "Рекомендация (бакал.)"
+  modern.letter.grad_phd:
+    text: "Рекомендация (маг./PhD)"
+  modern.letter.career:
+    text: "Карьерная рекомендация"
+  modern.give.help_project:
+    text: "Помочь по проекту"
+  modern.give.write_reference:
+    text: "Написать отзыв"
+  modern.give.offer_intro:
+    text: "Познакомить контакты"
+  modern.give.mentor_guidance:
+    text: "Наставлять протеже"
+  modern.give.gift_support:
+    text: "Подарок / поддержка"
+  modern.cmd.set_social_priority:
+    text: "Приоритет социального круга"
+  modern.cmd.set_contact_pin:
+    text: "Переключить VIP-закрепление"
+  modern.cmd.network_give:
+    text: "Вложить взаимную услугу"
+  modern.cmd.ask_recommendation:
+    text: "Попросить рекомендацию"
+  modern.cmd.request_intro:
+    text: "Запросить тёплое знакомство"
+  modern.cmd.pitch_investor:
+    text: "Питч инвестору (Ангел/ВК)"
+  modern.cmd.enroll_apprenticeship:
+    text: "Начать стажировку мастера"
+  modern.err.vip_pin_cap:
+    text: "Достигнут лимит из 3 активных VIP-контактов."
+  modern.err.favor_too_low:
+    text: "Недостаточно баланса взаимности (Favor); сперва помогите контакту."
+  modern.err.letter_exists:
+    text: "Активная рекомендация этой категории уже получена."
+  modern.err.bribery_blocked:
+    text: "Денежные подарки запрещены учителям, профессорам, начальникам, инвесторам и чиновникам."
+  modern.err.investor_lockup:
+    text: "Действует 18-месячный локап инвестора: добровольный выход закрыт."
+  modern.err.apprenticeship_ineligible:
+    text: "Стажировка доступна в возрасте 16-20 лет без очного вуза или полной занятости."
+  modern.err.not_eligible_broker:
+    text: "Требуется Доверие >= 65 и Баланс услуг >= 1.0."
+  modern.odds.merit:
+    text: "Заслуги и баллы"
+  modern.odds.rep:
+    text: "Репутация"
+  modern.odds.patent:
+    text: "Патент / спин-офф"
+  modern.odds.ebitda:
+    text: "Положительная EBITDA"
+  modern.odds.tech_wave:
+    text: "Технологическая волна"
+  modern.delta.social_circles:
+    text: "ВР кругов"
+  modern.delta.contact_pin:
+    text: "VIP-метка"
+  modern.delta.favor:
+    text: "Взаимность"
+  modern.delta.equity:
+    text: "Доля инвестора"
+  modern.chron.social_circles_updated:
+    text: "Приоритет круга общения обновлён ({{.Circle}} -> {{.Priority}})."
+  modern.chron.contact_pinned:
+    text: "Обновлена VIP-метка для {{.Target}}."
+  modern.chron.network_give:
+    text: "Вы поддержали {{.Target}} (+Взаимность)."
+  modern.chron.letter_issued:
+    text: "{{.Target}} выдал(а) рекомендательное письмо."
+  modern.chron.letter_declined:
+    text: "{{.Target}} отклонил(а) просьбу о рекомендации."
+  modern.chron.warm_intro_success:
+    text: "{{.Target}} познакомил(а) вас с {{.Contact}}."
+  modern.chron.warm_intro_declined:
+    text: "{{.Target}} сейчас не может организовать знакомство."
+  modern.chron.investor_backed:
+    text: "{{.Target}} одобрил(а) пре-сид / ВК терм-шит ({{.Amount}})."
+  modern.chron.investor_declined:
+    text: "{{.Target}} отказался(ась) от инвестиции после питча."
+  modern.chron.apprenticeship_started:
+    text: "Начато оплачиваемое ученичество ({{.Spec}})."
+  modern.chron.apprenticeship_graduated:
+    text: "Ученичество завершено; получена квалификация мастера."
+  modern.chron.rival_resolved:
+    text: "Рабочее соперничество с {{.Target}} урегулировано."
+  modern.story.rival_credit.title:
+    text: "Спор об авторстве проекта"
+  modern.story.rival_credit.body:
+    text: "{{.Target}} представил(а) общий результат руководству без упоминания вашей роли."
+  modern.story.rival_credit.choice_document:
+    text: "Показать руководителю вклад по фактам"
+  modern.story.rival_credit.choice_confront:
+    text: "Спокойно поговорить с соперником с глазу на глаз"
+  modern.story.rival_credit.choice_absorb:
+    text: "Промолчать ради спокойствия (+Стресс)"
+  modern.story.rival_promo.title:
+    text: "Гонка за повышение"
+  modern.story.rival_promo.body:
+    text: "Вы и {{.Target}} претендуете на одну и ту же руководящую должность."
+  modern.story.rival_promo.choice_sprint:
+    text: "Выложиться на 3-месячный спринт (+6 ВР, +Шанс)"
+  modern.story.rival_promo.choice_truce:
+    text: "Предложить перемирие и совместную защиту"
+  modern.story.rival_promo.choice_sponsor:
+    text: "Привлечь поддержку наставника/руководителя (-2.0 Услуги)"
+  modern.story.rival_reconcile.title:
+    text: "Развилка соперничества"
+  modern.story.rival_reconcile.body:
+    text: "Напряжение с {{.Target}} спало — можно пересмотреть ваши отношения."
+  modern.story.rival_reconcile.choice_bury:
+    text: "Закрыть конфликт -> деловой контакт (-Стресс)"
+  modern.story.rival_reconcile.choice_distance:
+    text: "Сохранить вежливую дистанцию"
+  modern.story.rival_reconcile.choice_ignore:
+    text: "Оставить острую конкуренцию (+Напряжение)"
+  ui.social_circles.title:
+    text: "Круги общения и нетворкинг"
+  ui.wealth_tier.dependent:
+    text: "Иждивенец / Учащийся"
+  ui.wealth_tier.retiree:
+    text: "На пенсии"
+  ui.wealth_tier.modest:
+    text: "Скромный"
+  ui.wealth_tier.comfortable:
+    text: "Комфортный"
+  ui.wealth_tier.affluent:
+    text: "Обеспеченный"
+  ui.wealth_tier.wealthy:
+    text: "Состоятельный"

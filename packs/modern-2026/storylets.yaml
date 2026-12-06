@@ -1886,3 +1886,114 @@ storylets:
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
+  - id: "rival_credit_theft"
+    title_key: "modern.story.rival_credit.title"
+    body_key: "modern.story.rival_credit.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 12
+    min_age: 18
+    weight: 0.14
+    choices:
+      - id: "document_to_boss"
+        label_key: "modern.story.rival_credit.choice_document"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 3
+        credit_delta: 0
+      - id: "confront_privately"
+        label_key: "modern.story.rival_credit.choice_confront"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "absorb_quietly"
+        label_key: "modern.story.rival_credit.choice_absorb"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 5
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -2
+        credit_delta: 0
+  - id: "rival_promotion_race"
+    title_key: "modern.story.rival_promo.title"
+    body_key: "modern.story.rival_promo.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 12
+    min_age: 18
+    weight: 0.14
+    choices:
+      - id: "outcompete_sprint"
+        label_key: "modern.story.rival_promo.choice_sprint"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "joint_pitch_truce"
+        label_key: "modern.story.rival_promo.choice_truce"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "call_in_sponsor"
+        label_key: "modern.story.rival_promo.choice_sponsor"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+  - id: "rival_reconcile_crossroads"
+    title_key: "modern.story.rival_reconcile.title"
+    body_key: "modern.story.rival_reconcile.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 18
+    min_age: 18
+    weight: 0.12
+    choices:
+      - id: "bury_the_hatchet"
+        label_key: "modern.story.rival_reconcile.choice_bury"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 3
+        credit_delta: 0
+      - id: "keep_distance"
+        label_key: "modern.story.rival_reconcile.choice_distance"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "hold_grudge"
+        label_key: "modern.story.rival_reconcile.choice_ignore"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -1
+        credit_delta: 0
