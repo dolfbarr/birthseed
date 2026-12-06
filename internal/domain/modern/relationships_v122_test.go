@@ -2,7 +2,6 @@ package modern
 
 import (
 	"math"
-	"math/rand/v2"
 	"testing"
 
 	"worldline/internal/kernel"
@@ -37,7 +36,7 @@ func TestContraceptionCalibrationAndPregnancyConcurrencyLock(t *testing.T) {
 	}
 
 	// Verify N=5000 Monte Carlo single-encounter conception bands cleanly match Wilcox/Trussell calibration.
-	rng := rand.New(rand.NewPCG(12201, 991))
+	rng := kernel.NewRNG(12201, 991)
 	const N = 5000
 	counts := map[string]int{ContraceptionNone: 0, ContraceptionBarrierPill: 0, ContraceptionLARC: 0}
 	for _, stance := range []string{ContraceptionNone, ContraceptionBarrierPill, ContraceptionLARC} {

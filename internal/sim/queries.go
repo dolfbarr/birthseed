@@ -1375,9 +1375,10 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 			if row.IsLDR || row.LDRTravelActive {
 				addHint("toggle_ldr_travel", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.toggle_ldr_travel", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "toggle_ldr_travel"})
 			}
-			if row.RelMode == modern.RelModeMonogamous {
+			switch row.RelMode {
+			case modern.RelModeMonogamous:
 				addHint("propose_open_rel", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_open_rel", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModeOpen})
-			} else if row.RelMode == modern.RelModeOpen || row.RelMode == modern.RelModePolyPrimary {
+			case modern.RelModeOpen, modern.RelModePolyPrimary:
 				addHint("close_relationship", CmdCloseRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.close_relationship", nil)), CloseRelationshipPayload{TargetID: row.PersonID})
 			}
 			addHint("separate", CmdSeparate, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.separate", nil)), SeparatePayload{SpouseID: row.PersonID})

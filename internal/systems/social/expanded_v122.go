@@ -424,7 +424,7 @@ func (s *System) tickPregnancyAndDelivery(
 			continue
 		}
 		gPC.PregnancyMonthsLeft--
-		otherParentID := gPC.PregnancyPartnerID
+		var otherParentID kernel.EntityID
 		if gid == actor.ID {
 			otherParentID = gPC.PregnancyPartnerID
 		} else {
