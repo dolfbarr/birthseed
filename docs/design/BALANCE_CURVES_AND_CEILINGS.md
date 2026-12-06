@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `b0d2664078294798`
-- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 56 storylets
+- **Pack SimHash**: `6049d88333c6e46b`
+- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 58 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -396,7 +396,7 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `33.429s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `35.896s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
@@ -423,7 +423,7 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `50.045s` (`workers=8`)
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `52.037s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
