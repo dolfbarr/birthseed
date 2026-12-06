@@ -164,6 +164,7 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 		if ws.Focus == kernel.FocusNetwork {
 			spawnOdds *= 1.15
 		}
+		spawnOdds *= whvSocialMult(ctx, pc)
 		spawnOdds = clampVal(spawnOdds, 0.08, 0.70)
 		dRNG := kernel.SplitRNG(ws.Seed, "dating_match", actor.ID, ws.Clock.Tick)
 		if dRNG.Float64() < spawnOdds {
@@ -751,7 +752,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 	if ws.Focus == kernel.FocusNetwork {
 		chance += 0.08
 	}
-	chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc), 0.03, 0.50)
+	chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc)*whvSocialMult(ctx, pc), 0.03, 0.70)
 	if fRNG.Float64() >= chance {
 		return nil
 	}
@@ -904,6 +905,20 @@ func hostLangFriendMult(ctx *kernel.TickContext, pc modern.PersonComponent) floa
 	if cEnt := ctx.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok && cc.ISO3 != "" {
 			return modern.SocialLanguageFriendMult(pc.LanguageFluencies, cc.ISO3)
+		}
+	}
+	return 1.0
+}
+
+func whvSocialMult(ctx *kernel.TickContext, pc modern.PersonComponent) float64 {
+	if pc.ResidenceCountryID == 0 {
+		return 1.0
+	}
+	if cEnt := ctx.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok && cc.ISO3 != "" {
+			if av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, ctx.State.Clock.Tick); av != nil && av.Kind == modern.VisaWorkingHoliday {
+				return 2.2
+			}
 		}
 	}
 	return 1.0

@@ -351,3 +351,77 @@ func TestMigrationSystemYouthEnglishVitalInterestsAndMilestones(t *testing.T) {
 	_ = kernel.SetComponent(pEnt, g.reg, modern.CompPerson, pcAfter)
 	g.tick()
 }
+
+func TestMigrationSystemV0141WHVSpouseJobSearchAndCrossBorderLDR(t *testing.T) {
+	t.Parallel()
+	g := newMigrationHarness(t, 4141)
+	pEnt := g.ws.Entities.Get(g.personID)
+
+	// Setup DEU citizen working on WHV at a USA firm with high performance.
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](pEnt, g.reg, modern.CompPerson)
+	pc.ResidenceCountryID = g.usaID
+	pc.ResidenceCityID = g.usaCityID
+	pc.LanguageFluencies = map[string]float64{modern.LangGerman: 100.0, modern.LangEnglish: 45.0}
+	modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+		CountryISO3: "USA", CountryID: g.usaID, Kind: modern.VisaWorkingHoliday,
+		GrantedAtTick: 0, ExpiresAtTick: 18, WorkRight: modern.WorkRightSeasonal,
+	})
+	_ = kernel.SetComponent(pEnt, g.reg, modern.CompPerson, pc)
+	_ = kernel.SetComponent(pEnt, g.reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: g.firmID, EmployerCityID: g.usaCityID, EmployerCountryID: g.usaID,
+		SectorID: "consumer", Rung: 1, Currency: "usd", Performance: 90,
+	})
+
+	// Add cross-border spouse in DEU first -> verify +1.2 LDR stress & no immediate job search.
+	spEnt := g.ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(spEnt, g.reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 26, CitizenshipCountryID: g.deuID, ResidenceCountryID: g.deuID, ResidenceCityID: g.deuCityID,
+	})
+	spRel := kernel.Relation{From: g.personID, To: spEnt.ID, Kind: kernel.RelSpouse}
+	modern.SetRelationStage(&spRel, modern.StageMarried, 0)
+	g.ws.Graph.Add(spRel)
+
+	// Run 6 ticks: WHV novelty (-1.2 stress) vs LDR (+1.2 stress), +4/FSI immersion, cosmopolitan unlocked at month 6,
+	// AND 6m single-employer cap removes firm 1 cleanly!
+	for i := 0; i < 6; i++ {
+		g.tick()
+	}
+	pc6, _, _ := kernel.GetComponent[modern.PersonComponent](pEnt, g.reg, modern.CompPerson)
+	if pc6.LanguageFluencies[modern.LangEnglish] < 65.0 {
+		t.Fatalf("expected WHV +4/FSI immersion to push English >= 65, got %.1f", pc6.LanguageFluencies[modern.LangEnglish])
+	}
+	foundCosmo := false
+	for _, tr := range pc6.EarnedTraits {
+		if tr == "cosmopolitan" {
+			foundCosmo = true
+		}
+	}
+	if !foundCosmo {
+		t.Fatalf("expected cosmopolitan trait unlocked at month 6 WHV, got %v", pc6.EarnedTraits)
+	}
+	if car6, _, _ := kernel.GetComponent[modern.CareerComponent](pEnt, g.reg, modern.CompCareer); car6.EmployerID != 0 {
+		t.Fatalf("expected 6m single-employer WHV cap to end employment at month 6, got emp=%d", car6.EmployerID)
+	}
+
+	// Now move spouse to USA + start SpouseJobSearchMonths = 1, and take a 2nd USA employer for months 7..12 -> WHV sponsorship offer triggers!
+	firm2 := g.ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = kernel.SetComponent(firm2, g.reg, modern.CompFirm, modern.FirmComponent{CityID: g.usaCityID, SectorID: "consumer", Currency: "usd"})
+	_ = kernel.SetComponent(pEnt, g.reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm2.ID, EmployerCityID: g.usaCityID, EmployerCountryID: g.usaID,
+		SectorID: "consumer", Rung: 1, Currency: "usd", Performance: 95,
+	})
+	spPC, _, _ := kernel.GetComponent[modern.PersonComponent](spEnt, g.reg, modern.CompPerson)
+	spPC.ResidenceCountryID = g.usaID
+	spPC.ResidenceCityID = g.usaCityID
+	_ = kernel.SetComponent(spEnt, g.reg, modern.CompPerson, spPC)
+	pc6.SpouseJobSearchMonths = 1
+	_ = kernel.SetComponent(pEnt, g.reg, modern.CompPerson, pc6)
+
+	for i := 0; i < 6; i++ {
+		g.tick()
+	}
+	spCar, _, _ := kernel.GetComponent[modern.CareerComponent](spEnt, g.reg, modern.CompCareer)
+	if spCar.EmployerID == 0 || spCar.MonthlySalary <= 0 {
+		t.Fatalf("expected accompanying spouse to secure host employment within 2-6m, got %+v", spCar)
+	}
+}

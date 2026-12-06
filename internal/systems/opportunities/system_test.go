@@ -440,3 +440,58 @@ func TestOpportunitiesEligibilityExpatForeignCityAndPresets(t *testing.T) {
 		}
 	}
 }
+
+func TestOpportunitiesCulturalExchangeTargetsForeignWHVCity(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(707, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "eur", Symbol: "€", BaseFX: 0.92},
+		{ID: "aud", Symbol: "A$", BaseFX: 1.52},
+	}, 1, 2, 3)
+
+	deu := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(deu, reg, modern.CompCountry, modern.CountryComponent{ISO3: "DEU", Currency: "eur", CPIIndex: 1.0})
+	berlin := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(berlin, reg, modern.CompCity, modern.CityComponent{CountryID: deu.ID, MedianFormalWage: 400_000})
+
+	aus := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(aus, reg, modern.CompCountry, modern.CountryComponent{ISO3: "AUS", Currency: "aud", CPIIndex: 1.0})
+	sydney := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(sydney, reg, modern.CompCity, modern.CityComponent{CountryID: aus.ID, MedianFormalWage: 550_000})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 24, CitizenshipCountryID: deu.ID, ResidenceCountryID: deu.ID, ResidenceCityID: berlin.ID,
+	})
+	_ = ws.Ledger.Mint(0, actor.ID, "eur", 20_000_000, "cash")
+	ws.ActiveActorID = actor.ID
+	ws.Focus = kernel.FocusScoutDeals
+
+	sys := opportunities.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	sawAbroadCultural := false
+	for q := 1; q <= 60; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick q=%d: %v", q, err)
+		}
+		for _, o := range ws.Opportunities {
+			if o.Kind == "cultural_exchange" {
+				if o.TargetID == sydney.ID && o.Resource == "aud" {
+					sawAbroadCultural = true
+					break
+				}
+			}
+		}
+		if sawAbroadCultural {
+			break
+		}
+	}
+	if !sawAbroadCultural {
+		t.Fatal("expected cultural_exchange to bind foreign WHV city Sydney with aud resource")
+	}
+}

@@ -366,6 +366,39 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						pc.PendingStudentLoans = keptLoans
 					}
 
+					// v0.14.1: Study Abroad graduation -> automatic Post-Study Work permit + language & reputation boost.
+					if awardISO != "" {
+						if av := modern.FindActiveVisa(pc.ActiveVisas, awardISO, ws.Clock.Tick); av != nil && av.Kind == modern.VisaStudent {
+							pswMonths := modern.PostStudyWorkMonthsFor(awardISO, spec.Tier, majorID)
+							modern.RemoveVisaRecord(&pc, awardISO, modern.VisaStudent)
+							modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+								CountryISO3:   awardISO,
+								CountryID:     pc.ResidenceCountryID,
+								Kind:          modern.VisaPostStudyWork,
+								GrantedAtTick: ws.Clock.Tick,
+								ExpiresAtTick: ws.Clock.Tick + kernel.Tick(pswMonths),
+								WorkRight:     modern.WorkRightFull,
+							})
+							profLang := modern.CountryLanguageProfileForISO(awardISO)
+							if len(profLang.PrimaryLangs) > 0 {
+								hostLang := profLang.PrimaryLangs[0]
+								if pc.LanguageFluencies == nil {
+									pc.LanguageFluencies = make(map[string]float64, 4)
+								}
+								nextLang := clamp(pc.LanguageFluencies[hostLang]+10.0, 0, 100)
+								pc.LanguageFluencies[hostLang] = nextLang
+								modern.RecordB2Achieved(&pc, hostLang, nextLang)
+							}
+							ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+4.0, -100, 100)
+							if ent.ID == ws.ActiveActorID {
+								ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.post_study_work_granted", map[string]kernel.ParamValue{
+									"Country": kernel.EntityParam(pc.ResidenceCountryID),
+									"Months":  kernel.IntParam(int64(pswMonths)),
+								}), nil)
+							}
+						}
+					}
+
 					pc.EnrolledDegree = ""
 					pc.EnrolledMajor = ""
 					pc.EnrolledSpecialization = ""

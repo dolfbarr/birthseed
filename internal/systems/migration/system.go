@@ -163,6 +163,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			s.tickLanguages(ctx, ent, &pc, resCC, resCity, hasResCity, countryByID)
 		}
 
+		// 5. v0.14.1: Working Holiday progression, Accompanying Spouse host job search, and cross-border LDR stress.
+		if hasResCountry && resCC.ISO3 != "" {
+			s.tickWorkingHoliday(ctx, ent, &pc, resCC)
+			s.tickAccompanyingSpouseJobSearch(ctx, ent, &pc, resCC, resCity, hasResCity)
+		}
+		if pid == ws.ActiveActorID {
+			s.tickCrossBorderLDR(ctx, ent, &pc)
+		}
+
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
@@ -585,10 +594,12 @@ func (s *System) tickLanguages(
 		}
 	}
 
-	// In-country residency / workplace / study immersion.
+	// In-country residency / workplace / study / WHV immersion.
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	avRes := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
 	workingOrStudying := (hasCar && car.EmployerID != 0 && car.EmployerCountryID == pc.ResidenceCountryID) ||
-		(pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0)
+		(pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0) ||
+		(avRes != nil && avRes.Kind == modern.VisaWorkingHoliday)
 	resLangs := modern.CountryLanguageProfileForISO(resCC.ISO3).PrimaryLangs
 	for _, l := range resLangs {
 		prev := pc.LanguageFluencies[l]
@@ -657,6 +668,231 @@ func matchesAnyLang(k string, langs []string) bool {
 func langParam(langID string) kernel.ParamValue {
 	base := modern.BaseMacroLanguageID(langID)
 	return kernel.RefParam(kernel.NewTextRef("modern.lang."+base, nil))
+}
+
+func (s *System) tickWorkingHoliday(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	resCC modern.CountryComponent,
+) {
+	ws := ctx.State
+	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
+	if av == nil || av.Kind != modern.VisaWorkingHoliday {
+		pc.WHVCurrentEmployerMonths = 0
+		pc.WHVCurrentEmployerID = 0
+		return
+	}
+	pc.WHVMonthsAbroad++
+
+	// Modest experiential Education boost (soft-capped at 75) & novelty stress buffer during first 6m.
+	if edu := ent.BaseStats["core:stat:education"]; edu < 75.0 {
+		ent.BaseStats["core:stat:education"] = clamp(edu+0.35, 0, 75.0)
+	}
+	if pc.WHVMonthsAbroad <= 6 {
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-1.2, 0, 100)
+	}
+	if pc.WHVMonthsAbroad == 6 && !slices.Contains(pc.EarnedTraits, "cosmopolitan") {
+		pc.EarnedTraits = append(pc.EarnedTraits, "cosmopolitan")
+		if ent.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.whv_cosmopolitan_earned", map[string]kernel.ParamValue{
+				"Country": kernel.EntityParam(pc.ResidenceCountryID),
+			}), nil)
+		}
+	}
+
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	if hasCar && car.EmployerID != 0 && car.EmployerCountryID == pc.ResidenceCountryID {
+		if pc.WHVCurrentEmployerID != car.EmployerID {
+			pc.WHVCurrentEmployerID = car.EmployerID
+			pc.WHVCurrentEmployerMonths = 1
+		} else {
+			pc.WHVCurrentEmployerMonths++
+		}
+		// Enforce 6-month single-employer cap on 12m WHV programs (prompts seasonal job hop).
+		visaLen := av.ExpiresAtTick - av.GrantedAtTick
+		if (av.ExpiresAtTick == 0 || visaLen > 6) && pc.WHVCurrentEmployerMonths >= 6 {
+			empID := car.EmployerID
+			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+			for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelEmployedBy) {
+				ws.Graph.Remove(edge.ID)
+			}
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, modern.CareerComponent{})
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.whv_employer_cap_reached", map[string]kernel.ParamValue{
+					"Firm": kernel.EntityParam(empID),
+				}), nil)
+			}
+			return
+		}
+		// Months 9..12 employer Skilled Sponsorship bridge offer (10%..22% by Performance >= 75).
+		if ent.ID == ws.ActiveActorID && pc.WHVMonthsAbroad >= 9 && pc.WHVMonthsAbroad <= 12 &&
+			car.Performance >= 75 && len(ws.PendingInterrupts) == 0 &&
+			ws.StoryletCooldowns[modern.StoryletWHVSponsorshipOffer] <= ws.Clock.Tick {
+			odds := 0.10 + 0.12*clamp((car.Performance-75.0)/25.0, 0, 1)
+			if kernel.SplitRNG(ws.Seed, "whv_sponsor_offer", ent.ID, ws.Clock.Tick).Float64() < odds {
+				ws.StoryletCooldowns[modern.StoryletWHVSponsorshipOffer] = ws.Clock.Tick + 24
+				enqueueWHVSponsorshipInterrupt(ws, car.EmployerID)
+			}
+		}
+	}
+}
+
+func (s *System) tickAccompanyingSpouseJobSearch(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	resCC modern.CountryComponent,
+	resCity modern.CityComponent,
+	hasResCity bool,
+) {
+	if pc.SpouseJobSearchMonths <= 0 || !hasResCity {
+		return
+	}
+	ws := ctx.State
+	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
+	if av != nil && av.WorkRight == modern.WorkRightRemoteOnly {
+		return
+	}
+	var targetSpouse *kernel.Entity
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kind) {
+			st := modern.RelationStage(edge)
+			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+				continue
+			}
+			spEnt := ws.Entities.Get(edge.OtherEnd(ent.ID))
+			if spEnt == nil || !spEnt.Alive {
+				continue
+			}
+			spPC, okP, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson)
+			if !okP || spPC.ResidenceCityID != pc.ResidenceCityID {
+				continue
+			}
+			if spCar, okC, _ := kernel.GetComponent[modern.CareerComponent](spEnt, ctx.Components, modern.CompCareer); okC && spCar.EmployerID != 0 {
+				continue
+			}
+			targetSpouse = spEnt
+			break
+		}
+		if targetSpouse != nil {
+			break
+		}
+	}
+	if targetSpouse == nil {
+		pc.SpouseJobSearchMonths = 0
+		return
+	}
+	mo := pc.SpouseJobSearchMonths
+	pc.SpouseJobSearchMonths++
+	if mo < 2 {
+		return
+	}
+	odds := 0.28 + 0.15*float64(mo-2)
+	if mo >= 6 {
+		odds = 1.0
+	}
+	if odds < 1.0 && kernel.SplitRNG(ws.Seed, "spouse_host_job", targetSpouse.ID, ws.Clock.Tick).Float64() >= odds {
+		return
+	}
+	var firmID kernel.EntityID
+	sectorID := "consumer"
+	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+		fEnt := ws.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
+		}
+		if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasF && fc.CityID == pc.ResidenceCityID {
+			firmID = fid
+			if fc.SectorID != "" {
+				sectorID = fc.SectorID
+			}
+			break
+		}
+	}
+	if firmID == 0 {
+		pc.SpouseJobSearchMonths = 0
+		return
+	}
+	scaledWage := modern.ScaledNominalAmount(resCity.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[resCC.Currency])
+	sal, _ := kernel.MulDiv(scaledWage, 85, 100)
+	if sal < 100 {
+		sal = 100
+	}
+	if firmID != 0 {
+		ws.Graph.Add(kernel.Relation{From: targetSpouse.ID, To: firmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+	}
+	_ = kernel.SetComponent(targetSpouse, ctx.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID:        firmID,
+		EmployerCityID:    pc.ResidenceCityID,
+		EmployerCountryID: pc.ResidenceCountryID,
+		SectorID:          sectorID,
+		Rung:              1,
+		RemoteTier:        modern.RemoteOnsite,
+		Currency:          resCC.Currency,
+		MonthlySalary:     sal,
+		BaseMonthlySalary: sal,
+		BandwidthCost:     40,
+		Performance:       60,
+	})
+	pc.SpouseJobSearchMonths = 0
+	if ent.ID == ws.ActiveActorID {
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.spouse_host_job_found", map[string]kernel.ParamValue{
+			"Target":  kernel.EntityParam(targetSpouse.ID),
+			"Country": kernel.EntityParam(pc.ResidenceCountryID),
+		}), nil)
+	}
+}
+
+func (s *System) tickCrossBorderLDR(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	if pc.AgeYears < 18 || pc.ResidenceCountryID == 0 {
+		return
+	}
+	ws := ctx.State
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Payer == ent.ID && c.Kind == "ldr_travel" {
+			return
+		}
+	}
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kind) {
+			st := modern.RelationStage(edge)
+			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+				continue
+			}
+			spEnt := ws.Entities.Get(edge.OtherEnd(ent.ID))
+			if spEnt == nil || !spEnt.Alive {
+				continue
+			}
+			if spPC, okP, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); okP &&
+				spPC.ResidenceCountryID != 0 && spPC.ResidenceCountryID != pc.ResidenceCountryID {
+				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
+				return
+			}
+		}
+	}
+}
+
+func enqueueWHVSponsorshipInterrupt(ws *kernel.WorldState, firmID kernel.EntityID) {
+	for _, p := range ws.PendingInterrupts {
+		if p.StoryletID == modern.StoryletWHVSponsorshipOffer {
+			return
+		}
+	}
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletWHVSponsorshipOffer, ws.Clock.Tick),
+		StoryletID: modern.StoryletWHVSponsorshipOffer,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		TargetID:   firmID,
+		Title:      kernel.NewTextRef("modern.story.whv_sponsorship_offer.title", nil),
+		Body:       kernel.NewTextRef("modern.story.whv_sponsorship_offer.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "accept_whv_sponsorship", Label: kernel.NewTextRef("modern.story.whv_sponsorship_offer.choice_accept", nil)},
+			{ID: "decline_whv_sponsorship", Label: kernel.NewTextRef("modern.story.whv_sponsorship_offer.choice_decline", nil)},
+		},
+	})
 }
 
 func enqueueMigrationInterrupt(ws *kernel.WorldState, storyletID string, countryID kernel.EntityID) {

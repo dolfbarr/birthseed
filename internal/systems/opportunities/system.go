@@ -287,6 +287,13 @@ func (s *System) buildOpportunity(
 			break
 		}
 	}
+	citISO := cc.ISO3
+	if citEnt := ws.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
+		if citCC, okCit, _ := kernel.GetComponent[modern.CountryComponent](citEnt, ctx.Components, modern.CompCountry); okCit && citCC.ISO3 != "" {
+			citISO = citCC.ISO3
+		}
+	}
+	whvCityID, whvCCY, whvCost, hasWHVAbroad := pickWHVCulturalExchangeCity(ws, ctx.Components, pc, citISO, cc, scale)
 	foreignCityID, foreignCountryID, hasForeignCity := modern.PickForeignExpatCity(ws, ctx.Components, pc.ResidenceCountryID, ws.RNG)
 	foreignCCY := cc.Currency
 	if hasForeignCity {
@@ -477,6 +484,23 @@ func (s *System) buildOpportunity(
 			expatParams := map[string]kernel.ParamValue{"City": kernel.EntityParam(foreignCityID)}
 			return makeOpp(id, "expat_posting", modern.OppCatLife, modern.OppTierDream, foreignCityID, foreignCCY, 0, ws.Clock.Tick, expiry, expatParams), true
 		case canCultural:
+			if hasWHVAbroad {
+				whvParams := map[string]kernel.ParamValue{"City": kernel.EntityParam(whvCityID)}
+				homeFX := ws.Ledger.FXRates[cc.Currency]
+				if homeFX <= 0 {
+					homeFX = 1.0
+				}
+				whvFX := ws.Ledger.FXRates[whvCCY]
+				if whvFX <= 0 {
+					whvFX = 1.0
+				}
+				cashUSD := float64(cash) / homeFX
+				whvCostUSD := float64(whvCost) / whvFX
+				if whvCostUSD > cashUSD {
+					whvCost = 0
+				}
+				return makeOpp(id, "cultural_exchange", modern.OppCatLife, modern.OppTierStretch, whvCityID, whvCCY, whvCost, ws.Clock.Tick, expiry, whvParams), true
+			}
 			return makeOpp(id, "cultural_exchange", modern.OppCatLife, modern.OppTierStretch, cityID, cc.Currency, cultCost, ws.Clock.Tick, expiry, params), true
 		case canCommunity:
 			return makeOpp(id, "community_project", modern.OppCatLife, modern.OppTierLikely, cityID, cc.Currency, 0, ws.Clock.Tick, expiry, params), true
@@ -548,6 +572,67 @@ func hasStrongCrossBorderContact(ws *kernel.WorldState, ctx *kernel.TickContext,
 		}
 	}
 	return false
+}
+
+func pickWHVCulturalExchangeCity(
+	ws *kernel.WorldState,
+	reg *kernel.ComponentRegistry,
+	pc modern.PersonComponent,
+	citISO string,
+	homeCC modern.CountryComponent,
+	scale float64,
+) (cityID kernel.EntityID, ccy kernel.ResourceID, cost kernel.Amount, ok bool) {
+	if ws == nil || pc.AgeYears < 18 {
+		return 0, "", 0, false
+	}
+	tpy := ws.Clock.Calendar.TicksPerYear
+	if tpy <= 0 {
+		tpy = 12
+	}
+	monthInYear := int(int64(ws.Clock.Tick)%tpy) + 1
+	type cand struct {
+		cityID kernel.EntityID
+		ccy    kernel.ResourceID
+		wage   kernel.Amount
+		cpi    float64
+	}
+	var cands []cand
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		ciEnt := ws.Entities.Get(cid)
+		if ciEnt == nil || !ciEnt.Alive {
+			continue
+		}
+		ci, okCi, _ := kernel.GetComponent[modern.CityComponent](ciEnt, reg, modern.CompCity)
+		if !okCi || ci.CountryID == 0 || ci.CountryID == pc.ResidenceCountryID {
+			continue
+		}
+		cEnt := ws.Entities.Get(ci.CountryID)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry)
+		if !okCC || cc.SanctionRisk >= 0.75 {
+			continue
+		}
+		elig := modern.WHVEligibilityFor(citISO, cc.ISO3, pc.AgeYears, pc.EnrolledDegree, monthInYear, pc.UsedWorkingHolidays)
+		if !elig.Eligible {
+			continue
+		}
+		cands = append(cands, cand{cityID: cid, ccy: cc.Currency, wage: ci.MedianFormalWage, cpi: maxFloat(cc.CPIIndex, 1.0)})
+	}
+	if len(cands) == 0 {
+		return 0, "", 0, false
+	}
+	picked := cands[ws.RNG.IntN(len(cands))]
+	tRed := ws.RedenomFactor[picked.ccy]
+	if tRed <= 0 {
+		tRed = 1.0
+	}
+	_ = scale
+	tScale := picked.cpi / tRed
+	_ = homeCC
+	amt := scaledFraction(picked.wage, 0.25*tScale, 100)
+	return picked.cityID, picked.ccy, amt, true
 }
 
 func maxFloat(a, b float64) float64 {
