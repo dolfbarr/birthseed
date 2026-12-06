@@ -130,6 +130,10 @@ type SocialProfileComponent struct {
 	ActiveLetters          []RecommendationLetter     `json:"active_letters,omitempty"`
 	ActiveInvestorOffer    *InvestorTermVoucher       `json:"active_investor_offer,omitempty"`
 	Apprenticeship         *ApprenticeshipState       `json:"apprenticeship,omitempty"`
+	ActiveIVF              *IVFCycleState             `json:"active_ivf,omitempty"`
+	ActiveSurrogacy        *SurrogacyState            `json:"active_surrogacy,omitempty"`
+	ActiveAdoption         *AdoptionState             `json:"active_adoption,omitempty"`
+	IVFCyclesAttempted     int                        `json:"ivf_cycles_attempted,omitempty"`
 	ActionCooldowns        map[string]kernel.Tick     `json:"action_cooldowns,omitempty"`
 }
 

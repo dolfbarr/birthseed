@@ -304,6 +304,7 @@ type OngoingStressInput struct {
 	Tick                      kernel.Tick
 	OnSabbatical              bool
 	OnMedicalLeave            bool
+	OnParentalLeave           bool
 	HealthAmbientStressOffset float64
 }
 
@@ -373,7 +374,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		}
 	}
 
-	if in.Employed && !in.OnSabbatical {
+	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave {
 		switch {
 		case in.CareerRung >= 6:
 			workAmb += 30.0
@@ -415,7 +416,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 	}
 	workAmb += 3.0 * float64(max(in.BizDebtCount, 0))
 
-	if in.Employed && !in.OnSabbatical {
+	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave {
 		switch {
 		case in.SelfManagedBizCount >= 2:
 			out.ConcurrentSwitchBW += 16

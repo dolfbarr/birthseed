@@ -610,6 +610,10 @@ type PersonComponent struct {
 	PrenatalPrepTier            string          `json:"prenatal_prep_tier,omitempty"`
 	PostpartumCooldownUntilTick kernel.Tick     `json:"postpartum_cooldown_until_tick,omitempty"`
 	ParentalLeaveUntilTick      kernel.Tick     `json:"parental_leave_until_tick,omitempty"`
+	ParentalLeavePayRatio       float64         `json:"parental_leave_pay_ratio,omitempty"`
+	FertilityPreserved          bool            `json:"fertility_preserved,omitempty"`
+	PregnancyOrigin             string          `json:"pregnancy_origin,omitempty"`
+	PrenatalScreened            bool            `json:"prenatal_screened,omitempty"`
 
 	// v0.13.1 Identity, Heritage, Religion & Family Law fields (omitempty for snapshot compat).
 	Heritage                   []HeritageShare `json:"heritage,omitempty"`
