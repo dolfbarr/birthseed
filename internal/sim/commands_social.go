@@ -389,7 +389,7 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 
 	startNW := modern.EstimateNetWorthUSD(ws, ctx.Components, p.ActorID) + modern.EstimateNetWorthUSD(ws, ctx.Components, spouseID)
 	meta := map[string]float64{
-		"co_ownership":              1,
+		"co_ownership":               1,
 		modern.MetaMaritalStartNWUSD: float64(startNW),
 		modern.MetaRomance:           clampFloat(oldRom, 0, 100),
 		modern.MetaCompatibility:     oldCompat,

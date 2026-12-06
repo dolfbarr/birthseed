@@ -52,10 +52,6 @@ func (e *Engine) registerModernCommands() {
 	e.RegisterCommand(CmdToggleSideHustle, &toggleSideHustleHandler{eng: e})
 }
 
-func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choiceID string) {
-	e.applyStoryletChoiceWithInterrupt(ctx, kernel.PendingInterrupt{StoryletID: storyletID}, choiceID)
-}
-
 func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
 	storyletID := intr.StoryletID
 	switch storyletID {

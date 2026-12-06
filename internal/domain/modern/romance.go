@@ -117,11 +117,11 @@ type DatingProfileConfig struct {
 
 // SocialProfileComponent (`modern:social`) stores per-person dating config and forward-compatible social settings.
 type SocialProfileComponent struct {
-	DatingProfile        DatingProfileConfig         `json:"dating_profile,omitempty"`
-	HouseholdFinanceMode string                      `json:"household_finance_mode,omitempty"`
-	CirclePriorities     map[string]string           `json:"circle_priorities,omitempty"`
-	ContactPins          map[kernel.EntityID]string  `json:"contact_pins,omitempty"`
-	ActionCooldowns      map[string]kernel.Tick      `json:"action_cooldowns,omitempty"`
+	DatingProfile        DatingProfileConfig        `json:"dating_profile,omitempty"`
+	HouseholdFinanceMode string                     `json:"household_finance_mode,omitempty"`
+	CirclePriorities     map[string]string          `json:"circle_priorities,omitempty"`
+	ContactPins          map[kernel.EntityID]string `json:"contact_pins,omitempty"`
+	ActionCooldowns      map[string]kernel.Tick     `json:"action_cooldowns,omitempty"`
 }
 
 // NormalizeDatingProfile fills canonical defaults and clamps age brackets safely.
@@ -528,18 +528,18 @@ func HasSharedHousingPartner(ws *kernel.WorldState, comps *kernel.ComponentRegis
 
 // CompatibilityInput holds pure snapshots needed to score 6-factor pair compatibility & chemistry.
 type CompatibilityInput struct {
-	Seed         uint64
-	ActorID      kernel.EntityID
-	TargetID     kernel.EntityID
-	Actor        PersonComponent
-	Target       PersonComponent
-	ActorCareer  CareerComponent
-	TargetCareer CareerComponent
-	ActorHobbies HobbiesComponent
+	Seed          uint64
+	ActorID       kernel.EntityID
+	TargetID      kernel.EntityID
+	Actor         PersonComponent
+	Target        PersonComponent
+	ActorCareer   CareerComponent
+	TargetCareer  CareerComponent
+	ActorHobbies  HobbiesComponent
 	TargetHobbies HobbiesComponent
-	ActorIntent  string
-	TargetIntent string
-	CurrentTick  kernel.Tick
+	ActorIntent   string
+	TargetIntent  string
+	CurrentTick   kernel.Tick
 }
 
 // CompatibilityFactor records one itemized contribution in the compatibility breakdown.
@@ -711,11 +711,15 @@ func ComputeCompatibility(in CompatibilityInput) CompatibilityResult {
 	if loID > hiID {
 		loID, hiID = hiID, loID
 	}
-	sparkRNG := kernel.SplitRNG(in.Seed, "pair_spark", loID, kernel.Tick(hiID))
+	var hiTick kernel.Tick
+	if hiID <= math.MaxInt64 {
+		hiTick = kernel.Tick(hiID)
+	}
+	sparkRNG := kernel.SplitRNG(in.Seed, "pair_spark", loID, hiTick)
 	pairSpark := (sparkRNG.Float64() * 20.0) - 10.0 // U(-10, +10)
 	charismaBiasA := CharismaOddsBias(aPC.Innate, aPC.CongenitalTraits)
 	charismaBiasB := CharismaOddsBias(bPC.Innate, bPC.CongenitalTraits)
-	sparkDelta := math.Round((charismaBiasA*60.0 + charismaBiasB*40.0 + pairSpark) * 10) / 10
+	sparkDelta := math.Round((charismaBiasA*60.0+charismaBiasB*40.0+pairSpark)*10) / 10
 	if sparkDelta != 0 {
 		score += sparkDelta
 		factors = append(factors, CompatibilityFactor{Key: "charisma_spark", Delta: sparkDelta})

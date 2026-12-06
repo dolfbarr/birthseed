@@ -129,15 +129,15 @@ type ManageDatingProfilePayload struct {
 }
 
 type manageDatingProfilePlan struct {
-	ActorID    kernel.EntityID
-	Action     string
-	NextConfig modern.DatingProfileConfig
-	HHPoolID   kernel.EntityID
-	Currency   kernel.ResourceID
-	BoostFee   kernel.Amount
-	TurnOnProf bool
-	TurnOffProf bool
-	TurnOnBoost bool
+	ActorID      kernel.EntityID
+	Action       string
+	NextConfig   modern.DatingProfileConfig
+	HHPoolID     kernel.EntityID
+	Currency     kernel.ResourceID
+	BoostFee     kernel.Amount
+	TurnOnProf   bool
+	TurnOffProf  bool
+	TurnOnBoost  bool
 	TurnOffBoost bool
 }
 
@@ -517,22 +517,22 @@ type RomanceActionPayload struct {
 }
 
 type romanceActionPlan struct {
-	ActorID         kernel.EntityID
-	TargetID        kernel.EntityID
-	RelID           kernel.RelationID
-	RelKind         string
-	Stage           string
-	Kind            string
-	Currency        kernel.ResourceID
-	Cost            kernel.Amount
-	DepthUSD        kernel.Amount
-	HHPoolID        kernel.EntityID
-	Odds            float64
-	Compat          float64
-	StressRelief    float64
-	BioExaggerated  bool
-	IsAppOrigin     bool
-	WasBoss         bool
+	ActorID        kernel.EntityID
+	TargetID       kernel.EntityID
+	RelID          kernel.RelationID
+	RelKind        string
+	Stage          string
+	Kind           string
+	Currency       kernel.ResourceID
+	Cost           kernel.Amount
+	DepthUSD       kernel.Amount
+	HHPoolID       kernel.EntityID
+	Odds           float64
+	Compat         float64
+	StressRelief   float64
+	BioExaggerated bool
+	IsAppOrigin    bool
+	WasBoss        bool
 }
 
 type romanceActionHandler struct{ eng *Engine }
@@ -645,7 +645,7 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 
 	chBias := modern.CharismaOddsBias(pc.Innate, pc.CongenitalTraits)
 	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
-	var finalOdds float64 = 1.0
+	finalOdds := 1.0
 	var stressRelief float64
 	var nextStageLabel string
 
@@ -666,7 +666,8 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = modern.StageDating
 
 	case "date_night":
-		if rel.Kind != kernel.RelPartner && !(rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated && stage != modern.StageDivorced) {
+		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated && stage != modern.StageDivorced
+		if rel.Kind != kernel.RelPartner && !isActiveSpouse {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Dating", PrereqTextRU: "Свидания", Detail: "date_night requires an active dating or romantic partner"}
 		}
 		if errCD := checkCD(fmt.Sprintf("romance_date:%d", p.TargetID)); errCD != nil {
@@ -681,8 +682,9 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		nextStageLabel = stage
 
 	case "shared_trip":
-		if !(rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated) &&
-			!(rel.Kind == kernel.RelPartner && (stage == modern.StageExclusive || stage == modern.StageCohabiting || stage == modern.StageEngaged)) {
+		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated
+		isDeepPartner := rel.Kind == kernel.RelPartner && (stage == modern.StageExclusive || stage == modern.StageCohabiting || stage == modern.StageEngaged)
+		if !isActiveSpouse && !isDeepPartner {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Exclusive", PrereqTextRU: "Пара", Detail: "shared_trip requires exclusive, cohabiting, engaged, or married partner"}
 		}
 		if errCD := checkCD(fmt.Sprintf("romance_trip:%d", p.TargetID)); errCD != nil {
@@ -866,7 +868,11 @@ func (h *romanceActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		}
 	}
 
-	rng := kernel.SplitRNG(ws.Seed, "romance:"+p.Kind, actor.ID, ws.Clock.Tick+kernel.Tick(p.TargetID))
+	var tidTick kernel.Tick
+	if p.TargetID <= math.MaxInt64 {
+		tidTick = kernel.Tick(p.TargetID)
+	}
+	rng := kernel.SplitRNG(ws.Seed, "romance:"+p.Kind, actor.ID, ws.Clock.Tick+tidTick)
 	switch p.Kind {
 	case "ask_out":
 		setCD("romance_ask", 3)

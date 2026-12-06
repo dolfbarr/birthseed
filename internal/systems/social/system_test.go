@@ -302,17 +302,17 @@ func TestSocialSystemV0120OnlineDatingFunnelsCatfishAndPruning(t *testing.T) {
 		"core:stat:education": 72,
 	}})
 	_ = kernel.SetComponent(player, reg, modern.CompPerson, modern.PersonComponent{
-		AgeYears:              27,
-		BiologicalSex:         modern.BioSexMale,
-		GenderIdentity:        modern.GenderMan,
-		RomanticOrientation:   modern.OrientHetero,
-		ResidenceCountryID:    country.ID,
-		ResidenceCityID:       city.ID,
-		LifestyleTier:         modern.LifestyleModest,
-		EnrolledDegree:        modern.DegreeBachelors,
-		EnrolledMajor:         "computer_science",
-		DegreeMonthsLeft:      12,
-		Traits:                []string{"curious", "empathetic"},
+		AgeYears:            27,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHetero,
+		ResidenceCountryID:  country.ID,
+		ResidenceCityID:     city.ID,
+		LifestyleTier:       modern.LifestyleModest,
+		EnrolledDegree:      modern.DegreeBachelors,
+		EnrolledMajor:       "computer_science",
+		DegreeMonthsLeft:    12,
+		Traits:              []string{"curious", "empathetic"},
 	})
 	_ = kernel.SetComponent(player, reg, modern.CompCareer, modern.CareerComponent{EmployerID: firm.ID, SectorID: "tech"})
 	_ = kernel.SetComponent(player, reg, modern.CompHobbies, modern.HobbiesComponent{
@@ -462,8 +462,8 @@ func TestSocialSystemV0120OnlineDatingFunnelsCatfishAndPruning(t *testing.T) {
 	})
 	ws2.Graph.Add(kernel.Relation{
 		From: p2.ID, To: appDate.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 40,
-		Tags: []string{modern.StageDating, "origin:" + modern.OriginApp},
-		Meta: map[string]float64{modern.MetaStageSince: 1, modern.MetaCompatibility: 32, modern.MetaRomance: 40, modern.MetaLastInteractTick: 1},
+		Tags:      []string{modern.StageDating, "origin:" + modern.OriginApp},
+		Meta:      map[string]float64{modern.MetaStageSince: 1, modern.MetaCompatibility: 32, modern.MetaRomance: 40, modern.MetaLastInteractTick: 1},
 		CreatedAt: 1,
 	})
 	ctx2 := &kernel.TickContext{State: ws2, Bus: kernel.NewEventBus(), Components: reg}

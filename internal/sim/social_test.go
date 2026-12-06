@@ -218,7 +218,7 @@ func marryEligiblePartnerForTest(t *testing.T, eng *sim.Engine) kernel.EntityID 
 		tSex = actorPC.BiologicalSex
 	}
 	partner := ws.Entities.Add(kernel.Entity{
-		Kind: kernel.KindPerson,
+		Kind:  kernel.KindPerson,
 		DefID: "modern:test:engaged_partner",
 		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
 			"en": kernel.StrParam("Jordan Taylor"),
@@ -250,8 +250,8 @@ func marryEligiblePartnerForTest(t *testing.T, eng *sim.Engine) kernel.EntityID 
 	})
 	ws.Graph.Add(kernel.Relation{
 		From: actor.ID, To: partner.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 85,
-		Tags: []string{modern.StageEngaged},
-		Meta: map[string]float64{modern.MetaRomance: 85, modern.MetaCompatibility: 78, modern.MetaStageSince: float64(ws.Clock.Tick), modern.MetaLastInteractTick: float64(ws.Clock.Tick)},
+		Tags:      []string{modern.StageEngaged},
+		Meta:      map[string]float64{modern.MetaRomance: 85, modern.MetaCompatibility: 78, modern.MetaStageSince: float64(ws.Clock.Tick), modern.MetaLastInteractTick: float64(ws.Clock.Tick)},
 		CreatedAt: ws.Clock.Tick,
 	})
 	mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{TargetID: partner.ID})

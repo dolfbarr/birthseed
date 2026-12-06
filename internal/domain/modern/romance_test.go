@@ -142,7 +142,7 @@ func TestCompatibility6FactorsAndOdds(t *testing.T) {
 	secRes := modern.ComputeCompatibility(modern.CompatibilityInput{
 		Seed: 42, ActorID: 10, TargetID: 20,
 		Actor: baseA, Target: baseB,
-		ActorCareer: modern.CareerComponent{SectorID: "tech"},
+		ActorCareer:  modern.CareerComponent{SectorID: "tech"},
 		TargetCareer: modern.CareerComponent{SectorID: "tech"},
 	})
 	hasSectorFactor := false

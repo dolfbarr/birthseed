@@ -319,9 +319,9 @@ const (
 
 // Programmatic v0.11.0 health & pet interrupt IDs (pet IDs intentionally omit "adopt" to avoid Autopilot childbirth mismatch).
 const (
-	StoryletHealthAcuteSevere  = "health_acute_severe"
-	StoryletHealthInjurySevere = "health_injury_severe"
-	StoryletPetVetEmergency    = "pet_vet_emergency"
+	StoryletHealthAcuteSevere    = "health_acute_severe"
+	StoryletHealthInjurySevere   = "health_injury_severe"
+	StoryletPetVetEmergency      = "pet_vet_emergency"
 	StoryletPetMourningBeat      = "pet_mourning_beat"
 	StoryletPetCareWarning       = "pet_care_warning"
 	StoryletRomanceFirstSpark    = "romance_first_spark"
