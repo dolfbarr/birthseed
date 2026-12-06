@@ -297,6 +297,8 @@ type FirmComponent struct {
 	InvestorEquityBps          int64             `json:"investor_equity_bps,omitempty"`
 	InvestorPrincipal          kernel.Amount     `json:"investor_principal,omitempty"`
 	InvestorLockUntil          kernel.Tick       `json:"investor_lock_until,omitempty"`
+	HeirGMID                   kernel.EntityID   `json:"heir_gm_id,omitempty"`
+	HandoverBonusUntil         kernel.Tick       `json:"handover_bonus_until,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -623,6 +625,9 @@ type PersonComponent struct {
 	UpbringingReligionID       string          `json:"upbringing_religion_id,omitempty"`
 	ChurchTaxOptOut            bool            `json:"church_tax_opt_out,omitempty"`
 	DocumentedStatePersecution bool            `json:"documented_state_persecution,omitempty"`
+
+	// v0.13.3 Minor Guardianship lock tick (omitempty for snapshot compat).
+	TrustLockedUntilTick kernel.Tick `json:"trust_locked_until_tick,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

@@ -135,6 +135,13 @@ type SocialProfileComponent struct {
 	ActiveAdoption         *AdoptionState             `json:"active_adoption,omitempty"`
 	IVFCyclesAttempted     int                        `json:"ivf_cycles_attempted,omitempty"`
 	ActionCooldowns        map[string]kernel.Tick     `json:"action_cooldowns,omitempty"`
+
+	// v0.13.3 Formal Wills & Term Life Policy state (omitempty for snapshot compat).
+	Will               WillConfig        `json:"will,omitempty"`
+	TermLifeTier       string            `json:"term_life_tier,omitempty"`
+	TermLifeFaceLocal  kernel.Amount     `json:"term_life_face_local,omitempty"`
+	TermLifeCurrency   kernel.ResourceID `json:"term_life_currency,omitempty"`
+	TermLifeExpiresAge int               `json:"term_life_expires_age,omitempty"`
 }
 
 // NormalizeDatingProfile fills canonical defaults and clamps age brackets safely.
