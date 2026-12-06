@@ -1,0 +1,714 @@
+package migration
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+const statStress kernel.StatID = "core:stat:stress"
+
+// System manages international residency windows, 183-day + OECD Art. 4(2) tax residency,
+// visa expiration/grace/deportation lifecycles, asylum adjudication, and CEFR language dynamics.
+type System struct{}
+
+// New constructs the stateless migration & language progression system.
+func New() *System { return &System{} }
+
+func (*System) Name() string        { return "migration" }
+func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
+
+// Subscribe wires EventJobLost to initiate statutory post-layoff immigration grace periods.
+func (s *System) Subscribe(bus *kernel.EventBus) {
+	if bus == nil {
+		return
+	}
+	bus.Subscribe(modern.EventJobLost, s.onJobLost)
+}
+
+func (s *System) onJobLost(ctx *kernel.TickContext, ev kernel.Event) error {
+	payload, ok := ev.Payload.(modern.JobLostPayload)
+	if !ok || payload.PersonID == 0 {
+		return nil
+	}
+	ws := ctx.State
+	ent := ws.Entities.Get(payload.PersonID)
+	if ent == nil || !ent.Alive {
+		return nil
+	}
+	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+	if err != nil || !hasPC {
+		return nil
+	}
+
+	var empCountryID kernel.EntityID
+	var empISO3 string
+	if fEnt := ws.Entities.Get(payload.FirmID); fEnt != nil {
+		if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasF {
+			if cEnt := ws.Entities.Get(fc.CityID); cEnt != nil {
+				if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); hasC {
+					empCountryID = ci.CountryID
+				}
+			}
+		}
+	}
+	if empCountryID != 0 {
+		if cEnt := ws.Entities.Get(empCountryID); cEnt != nil {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC {
+				empISO3 = cc.ISO3
+			}
+		}
+	}
+
+	changed := false
+	for i := range pc.ActiveVisas {
+		v := &pc.ActiveVisas[i]
+		if v.Kind != modern.VisaSkilledWork || v.WorkRight != modern.WorkRightEmployerBound || v.GraceUntilTick > 0 {
+			continue
+		}
+		if (v.SponsorFirmID != 0 && v.SponsorFirmID == payload.FirmID) ||
+			(empISO3 != "" && strings.EqualFold(v.CountryISO3, empISO3)) {
+			graceMo := modern.CountryMobilityProfileForISO(v.CountryISO3, 0).WorkVisaGraceMonths
+			if graceMo < 1 {
+				graceMo = 3
+			}
+			v.GraceUntilTick = ws.Clock.Tick + kernel.Tick(graceMo)
+			changed = true
+			if payload.PersonID == ws.ActiveActorID {
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.visa_grace_started", map[string]kernel.ParamValue{
+					"Country": kernel.EntityParam(v.CountryID),
+					"Months":  kernel.IntParam(int64(graceMo)),
+				}), nil)
+			}
+		}
+	}
+	if changed {
+		return kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+	}
+	return nil
+}
+
+type activeCountryInfo struct {
+	id kernel.EntityID
+	cc modern.CountryComponent
+}
+
+func (s *System) Tick(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	countryByID := make(map[kernel.EntityID]modern.CountryComponent, 16)
+	countryByISO := make(map[string]activeCountryInfo, 16)
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil {
+			continue
+		}
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
+			countryByID[cid] = cc
+			countryByISO[strings.ToUpper(cc.ISO3)] = activeCountryInfo{id: cid, cc: cc}
+		}
+	}
+
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !hasPC {
+			continue
+		}
+
+		resCC, hasResCountry := countryByID[pc.ResidenceCountryID]
+		citCC, hasCitCountry := countryByID[pc.CitizenshipCountryID]
+		if hasCitCountry && len(pc.CitizenshipISO3s) == 0 && citCC.ISO3 != "" {
+			pc.CitizenshipISO3s = []string{strings.ToUpper(citCC.ISO3)}
+		}
+		var resCity modern.CityComponent
+		var hasResCity bool
+		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+			resCity, hasResCity, _ = kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+		}
+
+		// 1. PresenceWindow (rolling 12-tick 183-day tax residency) & OECD Art. 4(2) tie-breaker.
+		if hasResCountry && resCC.ISO3 != "" {
+			modern.UpsertPresenceWindow(&pc, resCC.ISO3)
+			s.updateTaxResidency(ctx, ent, &pc, resCC, resCity, hasResCity, countryByID, countryByISO)
+		}
+
+		// 2. Legal residency accrual & PR / Naturalization milestone notification.
+		if hasResCountry && resCC.ISO3 != "" {
+			s.updateLegalStayMonths(ctx, pid, &pc, resCC)
+		}
+
+		// 3. Pending Asylum subsistence stipend + adjudication, plus Visa expiry / grace / overstay deportation.
+		repatriated := false
+		if hasResCountry && resCC.ISO3 != "" {
+			s.tickAsylumAndVisas(ctx, ent, &pc, resCC, resCity, hasResCity, countryByID, &repatriated)
+		}
+
+		// Refresh local geo if deported/repatriated this tick.
+		if repatriated {
+			resCC, hasResCountry = countryByID[pc.ResidenceCountryID]
+			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+				resCity, hasResCity, _ = kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+			}
+		}
+
+		// 4. Languages: school English trajectory, paid courses, in-country immersion & unused decay.
+		if hasResCountry && resCC.ISO3 != "" {
+			s.tickLanguages(ctx, ent, &pc, resCC, resCity, hasResCity, countryByID)
+		}
+
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *System) updateTaxResidency(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	resCC modern.CountryComponent,
+	resCity modern.CityComponent,
+	hasResCity bool,
+	countryByID map[kernel.EntityID]modern.CountryComponent,
+	countryByISO map[string]activeCountryInfo,
+) {
+	ws := ctx.State
+	counts := make(map[string]int, len(pc.PresenceWindow))
+	for _, iso := range pc.PresenceWindow {
+		counts[iso]++
+	}
+	isos := make([]string, 0, len(counts))
+	for k := range counts {
+		isos = append(isos, k)
+	}
+	slices.Sort(isos)
+
+	rule1ISO := ""
+	bestCount := 0
+	for _, iso := range isos {
+		if counts[iso] >= 6 && counts[iso] > bestCount {
+			rule1ISO = iso
+			bestCount = counts[iso]
+		}
+	}
+
+	// Student / WHV / pending-asylum carve-out: keep prior home tax residency while non-domiciled.
+	if rule1ISO != "" && strings.EqualFold(rule1ISO, resCC.ISO3) && pc.TaxResidencyCountryID != 0 && pc.TaxResidencyCountryID != pc.ResidenceCountryID {
+		if av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick); av != nil {
+			if av.Kind == modern.VisaStudent || av.Kind == modern.VisaWorkingHoliday || av.PendingAdjudication {
+				rule1ISO = ""
+			}
+		}
+	}
+
+	var nextTaxCountry kernel.EntityID
+	if rule1ISO != "" {
+		if info, ok := countryByISO[rule1ISO]; ok {
+			nextTaxCountry = info.id
+		}
+	}
+	if nextTaxCountry == 0 {
+		nextTaxCountry = s.tieBreakTaxResidencyOECD(ws, ctx.Components, ent.ID, *pc, countryByID)
+	}
+
+	if nextTaxCountry != 0 && pc.TaxResidencyCountryID != 0 && nextTaxCountry != pc.TaxResidencyCountryID {
+		if oldCC, hasOld := countryByID[pc.TaxResidencyCountryID]; hasOld && oldCC.ExitTaxThreshold > 0 && oldCC.TreasuryID != 0 {
+			nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
+			if nwUSD > oldCC.ExitTaxThreshold {
+				excessUSD := nwUSD - oldCC.ExitTaxThreshold
+				if taxUSD, tErr := kernel.MulDiv(excessUSD, 1500, 10_000); tErr == nil && taxUSD > 0 {
+					fx := ws.Ledger.FXRates[oldCC.Currency]
+					if fx <= 0 {
+						fx = 1.0
+					}
+					taxLocal := kernel.Amount(math.Round(float64(taxUSD) * fx))
+					depth := resCity.MonthlyDepthUSD
+					if !hasResCity || depth <= 0 {
+						depth = 1_000_000_000
+					}
+					if ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, oldCC.TreasuryID, oldCC.Currency, resCC.Currency, taxLocal, depth, "migration:exit_tax") == nil {
+						if ent.ID == ws.ActiveActorID {
+							ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.exit_tax", map[string]kernel.ParamValue{
+								"Country": kernel.EntityParam(pc.TaxResidencyCountryID),
+							}), nil)
+						}
+					}
+				}
+			}
+		}
+	}
+	if nextTaxCountry != 0 {
+		pc.TaxResidencyCountryID = nextTaxCountry
+	}
+}
+
+func (s *System) tieBreakTaxResidencyOECD(
+	ws *kernel.WorldState,
+	reg *kernel.ComponentRegistry,
+	pid kernel.EntityID,
+	pc modern.PersonComponent,
+	countryByID map[kernel.EntityID]modern.CountryComponent,
+) kernel.EntityID {
+	// 1. Permanent Home (occupied IsPrimary property).
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
+		pEnt := ws.Entities.Get(edge.To)
+		if pEnt == nil || !pEnt.Alive || pEnt.Kind != kernel.KindProperty {
+			continue
+		}
+		if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, reg, modern.CompProperty); ok && prop.IsPrimary {
+			if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+				if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, reg, modern.CompCity); hasC && ci.CountryID != 0 {
+					return ci.CountryID
+				}
+			}
+		}
+	}
+	// 2. Centre of Vital Interests (spouse / civil partner / minor child residence).
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelChild} {
+		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+			other := ws.Entities.Get(edge.OtherEnd(pid))
+			if other == nil || !other.Alive {
+				continue
+			}
+			if kind == kernel.RelSpouse || kind == kernel.RelCivilPartner {
+				st := modern.RelationStage(edge)
+				if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+					continue
+				}
+			}
+			if opc, ok, _ := kernel.GetComponent[modern.PersonComponent](other, reg, modern.CompPerson); ok && opc.ResidenceCountryID != 0 {
+				if kind == kernel.RelChild && opc.AgeYears >= 18 {
+					continue
+				}
+				return opc.ResidenceCountryID
+			}
+		}
+	}
+	// 3. Retained Habitual Abode.
+	if pc.TaxResidencyCountryID != 0 {
+		if _, ok := countryByID[pc.TaxResidencyCountryID]; ok {
+			return pc.TaxResidencyCountryID
+		}
+	}
+	// 4. Citizenship fallback.
+	if pc.CitizenshipCountryID != 0 {
+		return pc.CitizenshipCountryID
+	}
+	return pc.ResidenceCountryID
+}
+
+func (s *System) updateLegalStayMonths(ctx *kernel.TickContext, pid kernel.EntityID, pc *modern.PersonComponent, resCC modern.CountryComponent) {
+	ws := ctx.State
+	pc.ResidencyMonths++
+	if pc.IrregularOverstayISO3 != "" && strings.EqualFold(pc.IrregularOverstayISO3, resCC.ISO3) {
+		return
+	}
+	citISO := ""
+	if citEnt := ws.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
+		if citCC, ok, _ := kernel.GetComponent[modern.CountryComponent](citEnt, ctx.Components, modern.CompCountry); ok {
+			citISO = citCC.ISO3
+		}
+	}
+	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
+	if av != nil && av.PendingAdjudication {
+		return
+	}
+	isCit := modern.HasCitizenship(*pc, citISO, resCC.ISO3)
+	isBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(*pc, citISO), resCC.ISO3)
+	if !isCit && !isBloc && av == nil {
+		return
+	}
+	if pc.CountryStayMonths == nil {
+		pc.CountryStayMonths = make(map[string]int, 4)
+	}
+	pc.CountryStayMonths[resCC.ISO3]++
+	if pid == ws.ActiveActorID && !isCit && !isBloc {
+		prof := modern.CountryMobilityProfileForISO(resCC.ISO3, resCC.GDPPerCapitaUSD)
+		stay := pc.CountryStayMonths[resCC.ISO3]
+		hasPR := av != nil && av.Kind == modern.VisaPermanentRes
+		if !hasPR && stay == prof.PRYears*12 {
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.residency_pr_eligible", map[string]kernel.ParamValue{
+				"Country": kernel.EntityParam(pc.ResidenceCountryID),
+			}), nil)
+		}
+		if stay == prof.NaturalizationYears*12 {
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.residency_nat_eligible", map[string]kernel.ParamValue{
+				"Country": kernel.EntityParam(pc.ResidenceCountryID),
+			}), nil)
+		}
+	}
+}
+
+func (s *System) tickAsylumAndVisas(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	resCC modern.CountryComponent,
+	resCity modern.CityComponent,
+	hasResCity bool,
+	countryByID map[kernel.EntityID]modern.CountryComponent,
+	repatriated *bool,
+) {
+	ws := ctx.State
+	pid := ent.ID
+
+	// Prune visas outside current residence that cleanly expired.
+	kept := pc.ActiveVisas[:0]
+	for _, v := range pc.ActiveVisas {
+		if !strings.EqualFold(v.CountryISO3, resCC.ISO3) && v.ExpiresAtTick > 0 && ws.Clock.Tick >= v.ExpiresAtTick {
+			continue
+		}
+		kept = append(kept, v)
+	}
+	pc.ActiveVisas = kept
+
+	// Pending asylum adjudication & subsistence stipend in active residence country.
+	for i := range pc.ActiveVisas {
+		v := &pc.ActiveVisas[i]
+		if !strings.EqualFold(v.CountryISO3, resCC.ISO3) || v.Kind != modern.VisaAsylum || !v.PendingAdjudication {
+			continue
+		}
+		if resCC.TreasuryID != 0 && hasResCity {
+			scaledWage := modern.ScaledNominalAmount(resCity.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[resCC.Currency])
+			stipend, _ := kernel.MulDiv(scaledWage, 2730, 10_000)
+			if stipend < 5000 {
+				stipend = 5000
+			}
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, resCC.TreasuryID, pid, resCC.Currency, stipend, "migration:asylum_stipend", true)
+		}
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.5, 0, 100)
+
+		if v.AdjudicationTick > 0 && ws.Clock.Tick >= v.AdjudicationTick {
+			odds := 0.20
+			if !v.AsylumAppealUsed {
+				origStab, origSanc := s.originCrisisMetrics(ws, v.AsylumOriginISO3, countryByID)
+				_, sogElig, sogBoost := modern.EligibleForAsylumPathway(v.AsylumOriginISO3, "", origStab, origSanc, *pc)
+				odds = modern.ComputeAsylumRecognitionOdds(origStab, origSanc, sogElig, sogBoost).FinalOdds
+			}
+			rng := kernel.SplitRNG(ws.Seed, "asylum_adjudicate", pid, ws.Clock.Tick)
+			if rng.Float64() < odds {
+				v.PendingAdjudication = false
+				v.AdjudicationTick = 0
+				v.ExpiresAtTick = 0
+				v.WorkRight = modern.WorkRightFull
+				if pid == ws.ActiveActorID {
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.asylum_granted", map[string]kernel.ParamValue{
+						"Country": kernel.EntityParam(pc.ResidenceCountryID),
+					}), nil)
+				}
+			} else if !v.AsylumAppealUsed && pid == ws.ActiveActorID {
+				v.AdjudicationTick = ws.Clock.Tick + 9999 // wait for player/autopilot resolution
+				enqueueMigrationInterrupt(ws, modern.StoryletImmigrationAsylumDenied, pc.ResidenceCountryID)
+			} else {
+				modern.RemoveVisaRecord(pc, resCC.ISO3, modern.VisaAsylum)
+				if pid == ws.ActiveActorID {
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.asylum_denied", map[string]kernel.ParamValue{
+						"Country": kernel.EntityParam(pc.ResidenceCountryID),
+					}), nil)
+					enqueueMigrationInterrupt(ws, modern.StoryletImmigrationStatusExpiry, pc.ResidenceCountryID)
+				}
+			}
+			break
+		}
+	}
+
+	// Check expired active visa or expired grace period if not citizen/PR/bloc.
+	citISO := ""
+	if citCC, ok := countryByID[pc.CitizenshipCountryID]; ok {
+		citISO = citCC.ISO3
+	}
+	isCit := modern.HasCitizenship(*pc, citISO, resCC.ISO3)
+	isBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(*pc, citISO), resCC.ISO3)
+	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
+
+	if !isCit && !isBloc {
+		// Detect raw slice match if FindActiveVisa skipped an exact-tick expiry.
+		var expMatch *modern.VisaRecord
+		for i := range pc.ActiveVisas {
+			v := &pc.ActiveVisas[i]
+			if !strings.EqualFold(v.CountryISO3, resCC.ISO3) {
+				continue
+			}
+			if (v.GraceUntilTick > 0 && ws.Clock.Tick >= v.GraceUntilTick) || (v.ExpiresAtTick > 0 && ws.Clock.Tick >= v.ExpiresAtTick) {
+				expMatch = v
+				break
+			}
+		}
+		if expMatch != nil {
+			modern.RemoveVisaRecord(pc, resCC.ISO3, expMatch.Kind)
+			if pid == ws.ActiveActorID {
+				enqueueMigrationInterrupt(ws, modern.StoryletImmigrationStatusExpiry, pc.ResidenceCountryID)
+			}
+		} else if av == nil && pc.IrregularOverstayISO3 != "" && strings.EqualFold(pc.IrregularOverstayISO3, resCC.ISO3) {
+			pc.ComplianceRisk = clamp(pc.ComplianceRisk+3.0, 0, 100)
+			deportHazard := 0.04 + 0.08*(pc.ComplianceRisk/100.0)
+			if kernel.SplitRNG(ws.Seed, "overstay_deport", pid, ws.Clock.Tick).Float64() < deportHazard {
+				if pc.VisaBanUntil == nil {
+					pc.VisaBanUntil = make(map[string]kernel.Tick, 2)
+				}
+				pc.VisaBanUntil[resCC.ISO3] = ws.Clock.Tick + 60
+				pc.IrregularOverstayISO3 = ""
+				s.repatriatePerson(ctx, ent, pc, countryByID)
+				*repatriated = true
+				if pid == ws.ActiveActorID {
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.visa_deported", map[string]kernel.ParamValue{
+						"Country": kernel.EntityParam(countryIDForISO(ws, ctx.Components, resCC.ISO3)),
+					}), nil)
+				}
+			}
+		}
+	}
+}
+
+func (s *System) repatriatePerson(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	countryByID map[kernel.EntityID]modern.CountryComponent,
+) {
+	ws := ctx.State
+	// Sever any active employment tied to old residence country.
+	if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelEmployedBy) {
+			ws.Graph.Remove(edge.ID)
+		}
+		_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, modern.CareerComponent{})
+	}
+	targetCountryID := pc.CitizenshipCountryID
+	if _, ok := countryByID[targetCountryID]; !ok {
+		return
+	}
+	var targetCityID kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); hasC && ci.CountryID == targetCountryID {
+			targetCityID = cid
+			break
+		}
+	}
+	if targetCityID != 0 {
+		pc.ResidenceCountryID = targetCountryID
+		pc.ResidenceCityID = targetCityID
+		pc.ResidencyMonths = 0
+	}
+}
+
+func (s *System) originCrisisMetrics(ws *kernel.WorldState, originISO3 string, countryByID map[kernel.EntityID]modern.CountryComponent) (stab, sanc float64) {
+	stab, sanc = 65.0, 0.0
+	for cid, cc := range countryByID {
+		if strings.EqualFold(cc.ISO3, originISO3) {
+			if cEnt := ws.Entities.Get(cid); cEnt != nil {
+				stab = cEnt.BaseStats["modern:stat:stability"]
+			}
+			return stab, cc.SanctionRisk
+		}
+	}
+	return stab, sanc
+}
+
+func (s *System) tickLanguages(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	resCC modern.CountryComponent,
+	resCity modern.CityComponent,
+	hasResCity bool,
+	countryByID map[kernel.EntityID]modern.CountryComponent,
+) {
+	ws := ctx.State
+	if pc.LanguageFluencies == nil {
+		citISO := resCC.ISO3
+		if cc, ok := countryByID[pc.CitizenshipCountryID]; ok && cc.ISO3 != "" {
+			citISO = cc.ISO3
+		}
+		pc.LanguageFluencies = modern.SeedInitialLanguages(citISO, pc.AgeYears, pc.Innate.Normalized().Intellect, pc.ChildSchoolPlan)
+	}
+
+	// Age 6-18 school English acquisition toward national baseline.
+	if pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.LanguageFluencies[modern.LangEnglish] < 95.0 {
+		target := modern.TargetAge18EnglishBaseline(resCC.ISO3, pc.Innate.Normalized().Intellect, pc.ChildSchoolPlan)
+		if pc.LanguageFluencies[modern.LangEnglish] < target {
+			step := target / 144.0
+			pc.LanguageFluencies[modern.LangEnglish] = math.Min(target, pc.LanguageFluencies[modern.LangEnglish]+step)
+		}
+	}
+
+	// Active language course tuition & progress (6 BW accounted in household.System).
+	if pc.ActiveLanguageCourse != "" && pc.AgeYears >= 12 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+		langID := pc.ActiveLanguageCourse
+		tuition := kernel.Amount(2500)
+		if hasResCity {
+			scaledWage := modern.ScaledNominalAmount(resCity.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[resCC.Currency])
+			if t, tErr := kernel.MulDiv(scaledWage, 800, 10_000); tErr == nil && t > 100 {
+				tuition = t
+			}
+		}
+		depth := resCity.MonthlyDepthUSD
+		if !hasResCity || depth <= 0 {
+			depth = 1_000_000_000
+		}
+		paid := true
+		if resCC.HouseholdPoolID != 0 {
+			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, resCC.HouseholdPoolID, resCC.Currency, resCC.Currency, tuition, depth, "migration:lang_course"); err != nil {
+				paid = false
+			}
+		}
+		if !paid {
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.lang_course_stopped", map[string]kernel.ParamValue{
+					"Language": langParam(langID),
+				}), nil)
+			}
+			pc.ActiveLanguageCourse = ""
+		} else {
+			prev := pc.LanguageFluencies[langID]
+			gain := modern.LanguageCourseMonthlyGain(langID, pc.LanguageFluencies, pc.Innate.Normalized().Intellect)
+			next := math.Min(85.0, prev+gain)
+			pc.LanguageFluencies[langID] = next
+			modern.RecordB2Achieved(pc, langID, next)
+			s.emitLangMilestone(ctx, ent.ID, langID, prev, next)
+			if next >= 85.0 {
+				pc.ActiveLanguageCourse = ""
+			}
+		}
+	}
+
+	// In-country residency / workplace / study immersion.
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	workingOrStudying := (hasCar && car.EmployerID != 0 && car.EmployerCountryID == pc.ResidenceCountryID) ||
+		(pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0)
+	resLangs := modern.CountryLanguageProfileForISO(resCC.ISO3).PrimaryLangs
+	for _, l := range resLangs {
+		prev := pc.LanguageFluencies[l]
+		if prev >= 100.0 {
+			continue
+		}
+		next := math.Min(100.0, prev+modern.ImmersionMonthlyGain(l, workingOrStudying))
+		pc.LanguageFluencies[l] = next
+		modern.RecordB2Achieved(pc, l, next)
+		s.emitLangMilestone(ctx, ent.ID, l, prev, next)
+	}
+
+	// Unused non-native language decay (floor 35 once B2 achieved, native >=95 never decays).
+	var empLangs []string
+	if hasCar && car.EmployerCountryID != 0 {
+		if empCC, ok := countryByID[car.EmployerCountryID]; ok {
+			empLangs = modern.CountryLanguageProfileForISO(empCC.ISO3).PrimaryLangs
+		}
+	}
+	keys := make([]string, 0, len(pc.LanguageFluencies))
+	for k := range pc.LanguageFluencies {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		score := pc.LanguageFluencies[k]
+		if score <= 0 || score >= 95.0 || score >= 85.0 {
+			continue
+		}
+		if k == pc.ActiveLanguageCourse || matchesAnyLang(k, resLangs) || matchesAnyLang(k, empLangs) {
+			continue
+		}
+		floor := 0.0
+		if modern.HasB2Achieved(*pc, k) {
+			floor = 35.0
+		}
+		if score > floor {
+			pc.LanguageFluencies[k] = math.Max(floor, score-0.35)
+		}
+	}
+}
+
+func (s *System) emitLangMilestone(ctx *kernel.TickContext, pid kernel.EntityID, langID string, prev, next float64) {
+	if pid != ctx.State.ActiveActorID {
+		return
+	}
+	for _, th := range []float64{40, 60, 80, 95} {
+		if prev < th && next >= th {
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.lang_milestone", map[string]kernel.ParamValue{
+				"Language": langParam(langID),
+				"CEFR":     kernel.StrParam(modern.CEFRBand(next)),
+			}), nil)
+		}
+	}
+}
+
+func matchesAnyLang(k string, langs []string) bool {
+	for _, l := range langs {
+		if modern.LanguagesMatch(k, l) {
+			return true
+		}
+	}
+	return false
+}
+
+func langParam(langID string) kernel.ParamValue {
+	base := modern.BaseMacroLanguageID(langID)
+	return kernel.RefParam(kernel.NewTextRef("modern.lang."+base, nil))
+}
+
+func enqueueMigrationInterrupt(ws *kernel.WorldState, storyletID string, countryID kernel.EntityID) {
+	for _, p := range ws.PendingInterrupts {
+		if p.StoryletID == storyletID {
+			return
+		}
+	}
+	var choices []kernel.InterruptChoice
+	switch storyletID {
+	case modern.StoryletImmigrationAsylumDenied:
+		choices = []kernel.InterruptChoice{
+			{ID: "appeal_asylum", Label: kernel.NewTextRef("modern.story.immigration_asylum_denied.choice_appeal", nil)},
+			{ID: "voluntary_return", Label: kernel.NewTextRef("modern.story.immigration_asylum_denied.choice_return", nil)},
+		}
+	default:
+		choices = []kernel.InterruptChoice{
+			{ID: "emergency_return", Label: kernel.NewTextRef("modern.story.immigration_status_expiry.choice_return", nil)},
+			{ID: "extend_or_switch", Label: kernel.NewTextRef("modern.story.immigration_status_expiry.choice_extend", nil)},
+			{ID: "overstay_irregular", Label: kernel.NewTextRef("modern.story.immigration_status_expiry.choice_overstay", nil)},
+		}
+	}
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d", storyletID, ws.Clock.Tick),
+		StoryletID: storyletID,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		TargetID:   countryID,
+		Title:      kernel.NewTextRef("modern.story."+storyletID+".title", nil),
+		Body:       kernel.NewTextRef("modern.story."+storyletID+".body", nil),
+		Choices:    choices,
+	})
+}
+
+func countryIDForISO(ws *kernel.WorldState, reg *kernel.ComponentRegistry, iso3 string) kernel.EntityID {
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		if cEnt := ws.Entities.Get(cid); cEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry); ok && strings.EqualFold(cc.ISO3, iso3) {
+				return cid
+			}
+		}
+	}
+	return 0
+}
+
+func clamp(v, lo, hi float64) float64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

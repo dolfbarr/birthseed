@@ -165,4 +165,19 @@ func TestSocialCirclesVIPDriftPruningApprenticeshipAndRivalryV130(t *testing.T) 
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("ledger conservation violated: %v", err)
 	}
+
+	// Verify host language fluency multiplier feeds black-box quarterly social contact growth cleanly.
+	if mult := modern.SocialLanguageFriendMult(map[string]float64{modern.LangJapanese: 15}, "JPN"); mult != 0.85 {
+		t.Fatalf("expected SocialLanguageFriendMult 0.85 for low JPN fluency, got %.2f", mult)
+	}
+	jpnEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(jpnEnt, reg, modern.CompCountry, modern.CountryComponent{ISO3: "JPN"})
+	pcLang := apcAfter
+	pcLang.ResidenceCountryID = jpnEnt.ID
+	pcLang.LanguageFluencies = map[string]float64{modern.LangJapanese: 15}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcLang)
+	ws.Clock.Tick = 18
+	if err := sys.Tick(&kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}); err != nil {
+		t.Fatalf("lang social tick: %v", err)
+	}
 }

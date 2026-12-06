@@ -238,15 +238,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		// 1. 3-Rule International Tax Residency.
-		pc.ResidencyMonths++
-		if pc.ResidencyMonths >= 6 && pc.ResidenceCountryID != 0 {
-			pc.TaxResidencyCountryID = pc.ResidenceCountryID
-		} else if pc.TaxResidencyCountryID == 0 {
-			if pc.CitizenshipCountryID != 0 {
-				pc.TaxResidencyCountryID = pc.CitizenshipCountryID
-			} else {
+		// 1. 3-Rule International Tax Residency (standalone fallback when migration.System is not running).
+		if len(pc.PresenceWindow) == 0 {
+			pc.ResidencyMonths++
+			if pc.ResidencyMonths >= 6 && pc.ResidenceCountryID != 0 {
 				pc.TaxResidencyCountryID = pc.ResidenceCountryID
+			} else if pc.TaxResidencyCountryID == 0 {
+				if pc.CitizenshipCountryID != 0 {
+					pc.TaxResidencyCountryID = pc.CitizenshipCountryID
+				} else {
+					pc.TaxResidencyCountryID = pc.ResidenceCountryID
+				}
 			}
 		}
 

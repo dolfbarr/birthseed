@@ -90,4 +90,17 @@ func TestPartneredDefaultCirclesPreserve15BWParityV130(t *testing.T) {
 	if pcSingle.BandwidthUsed != 20 || pcPart.BandwidthUsed != pcSingle.BandwidthUsed {
 		t.Fatalf("expected 15 BW parity (20 with modest lifestyle), got single=%d partnered=%d", pcSingle.BandwidthUsed, pcPart.BandwidthUsed)
 	}
+
+	// Verify ActiveLanguageCourse adds +6 BW on tick.
+	apcLang, _, _ := kernel.GetComponent[modern.PersonComponent](actorPart, regPart, modern.CompPerson)
+	apcLang.ActiveLanguageCourse = modern.LangSpanish
+	_ = kernel.SetComponent(actorPart, regPart, modern.CompPerson, apcLang)
+	wsPart.Clock.Tick = 2
+	if err := sysPart.Tick(&kernel.TickContext{State: wsPart, Bus: kernel.NewEventBus(), Components: regPart}); err != nil {
+		t.Fatalf("lang course bw tick: %v", err)
+	}
+	apcLangAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actorPart, regPart, modern.CompPerson)
+	if apcLangAfter.BandwidthUsed != 26 {
+		t.Fatalf("expected ActiveLanguageCourse to add +6 BW (26), got %d", apcLangAfter.BandwidthUsed)
+	}
 }

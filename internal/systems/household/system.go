@@ -609,6 +609,9 @@ func (s *System) buildStressContext(
 			used = 25
 		}
 		used += sideHustleBW
+		if pc.ActiveLanguageCourse != "" {
+			used += 6
+		}
 		if socYouth, hasSocYouth, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocYouth {
 			used += s.v130SocialCirclesAndApprenticeBW(ws, pid, *pc, socYouth, hasSocYouth)
 		}
@@ -630,6 +633,9 @@ func (s *System) buildStressContext(
 			}
 		}
 		used += sideHustleBW
+		if pc.ActiveLanguageCourse != "" {
+			used += 6
+		}
 		if pc.JobSearchActive {
 			if employed {
 				used += 12

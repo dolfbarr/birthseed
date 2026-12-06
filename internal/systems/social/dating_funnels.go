@@ -633,7 +633,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		if ws.Focus == kernel.FocusNetwork {
 			chance += 0.08
 		}
-		chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), 0.05, 0.45)
+		chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc), 0.03, 0.45)
 		fRNG := kernel.SplitRNG(ws.Seed, "organic_friend", actor.ID, ws.Clock.Tick)
 		if fRNG.Float64() >= chance {
 			return nil
@@ -751,7 +751,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 	if ws.Focus == kernel.FocusNetwork {
 		chance += 0.08
 	}
-	chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), 0.05, 0.50)
+	chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc), 0.03, 0.50)
 	if fRNG.Float64() >= chance {
 		return nil
 	}
@@ -895,6 +895,18 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		}), nil)
 	}
 	return nil
+}
+
+func hostLangFriendMult(ctx *kernel.TickContext, pc modern.PersonComponent) float64 {
+	if len(pc.LanguageFluencies) == 0 || pc.ResidenceCountryID == 0 {
+		return 1.0
+	}
+	if cEnt := ctx.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok && cc.ISO3 != "" {
+			return modern.SocialLanguageFriendMult(pc.LanguageFluencies, cc.ISO3)
+		}
+	}
+	return 1.0
 }
 
 func spawnMinorSchoolFriend(
