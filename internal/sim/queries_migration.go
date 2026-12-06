@@ -605,6 +605,8 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 	_ = tSanc
 	out.Pathways = []MobilityVisaPathwayDTO{
 		buildPath(CmdApplyVisa, modern.VisaSkilledWork, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.skilled_work", nil)), mobProf.SkilledVisaFeeUSD, 0, av != nil && av.Kind == modern.VisaSkilledWork, false),
+		buildPath(CmdApplyVisa, modern.VisaWorkingHoliday, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.working_holiday", nil)), 35_000, 0, av != nil && av.Kind == modern.VisaWorkingHoliday, false),
+		buildPath(CmdApplyVisa, modern.VisaSpouseFamily, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.spouse_family", nil)), 90_000, 0, av != nil && av.Kind == modern.VisaSpouseFamily, false),
 		buildPath(CmdApplyVisa, modern.VisaInvestor, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.investor", nil)), mobProf.GoldenVisaFeeUSD, mobProf.GoldenVisaMinUSD, av != nil && av.Kind == modern.VisaInvestor, mobProf.GoldenVisaMinUSD == 0),
 		buildPath(CmdApplyVisa, modern.VisaPermanentRes, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.permanent_res", nil)), mobProf.PRFeeUSD, 0, av != nil && av.Kind == modern.VisaPermanentRes, false),
 		buildPath(CmdApplyNaturalization, modern.VisaCitizen, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.apply_naturalization", nil)), mobProf.NaturalizationFeeUSD, 0, hasCit, false),

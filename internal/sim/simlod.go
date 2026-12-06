@@ -1055,16 +1055,20 @@ func (e *Engine) ensureCitySectorFirms(cityID kernel.EntityID) error {
 // --- Two-Phase Command: PromoteAndRelocate ---
 
 type PromoteAndRelocatePayload struct {
-	GlobalCityID string `json:"global_city_id"`
+	GlobalCityID    string `json:"global_city_id"`
+	PartnerPlan     string `json:"partner_plan,omitempty"`
+	AccompanyFamily bool   `json:"accompany_family,omitempty"`
 }
 
 type promoteRelocPlan struct {
-	GlobalCityID  string
-	CountryISO3   string
-	NeedsPromote  bool
-	ActorID       kernel.EntityID
-	MoveCostLocal kernel.Amount
-	Currency      kernel.ResourceID
+	GlobalCityID    string
+	CountryISO3     string
+	NeedsPromote    bool
+	ActorID         kernel.EntityID
+	MoveCostLocal   kernel.Amount
+	Currency        kernel.ResourceID
+	PartnerPlan     string
+	AccompanyFamily bool
 }
 
 type promoteAndRelocateHandler struct{ eng *Engine }
@@ -1123,14 +1127,19 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 			Detail: quote.BlockReason,
 		}
 	}
+	accompanyFamily := p.AccompanyFamily || p.PartnerPlan == "move_together"
+	moveCost := quote.MoveCostLocal
+	if targetCity.CountryISO3 != "" && targetCountry.EntityID != pc.ResidenceCountryID && accompanyFamily && h.eng.HasAccompanyingEligibleFamily() {
+		moveCost = kernel.Amount(math.Round(float64(moveCost) * modern.FamilyFinancialMultiplier(true)))
+	}
 	targetFX := targetCountry.FXRate
 	if targetFX <= 0 {
 		targetFX = targetCountry.BaseFX
 	}
-	if !canAffordWithAutoFX(state, actor.ID, quote.MoveCostCcy, cc.Currency, quote.MoveCostLocal, targetFX) {
+	if !canAffordWithAutoFX(state, actor.ID, quote.MoveCostCcy, cc.Currency, moveCost, targetFX) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: quote.MoveCostLocal,
+			RequiredMinor: moveCost,
 			RequiredCcy:   quote.MoveCostCcy,
 			Detail:        "insufficient funds for international relocation",
 		}
@@ -1145,7 +1154,7 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 			Label:  kernel.NewTextRef("modern.delta.simlod", nil),
 			Before: targetCity.CountryISO3,
 			After:  targetCity.NameEN + " (" + tierAfter + ")",
-			Delta:  "-" + h.eng.FormatDisplayMoney(quote.MoveCostLocal, quote.MoveCostCcy),
+			Delta:  "-" + h.eng.FormatDisplayMoney(moveCost, quote.MoveCostCcy),
 		},
 	}
 	if quote.EstExitTaxLocal > 0 {
@@ -1161,12 +1170,14 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0},
 		InternalData: promoteRelocPlan{
-			GlobalCityID:  targetCity.ID,
-			CountryISO3:   targetCity.CountryISO3,
-			NeedsPromote:  !targetCity.Promoted,
-			ActorID:       actor.ID,
-			MoveCostLocal: quote.MoveCostLocal,
-			Currency:      quote.MoveCostCcy,
+			GlobalCityID:    targetCity.ID,
+			CountryISO3:     targetCity.CountryISO3,
+			NeedsPromote:    !targetCity.Promoted,
+			ActorID:         actor.ID,
+			MoveCostLocal:   moveCost,
+			Currency:        quote.MoveCostCcy,
+			PartnerPlan:     p.PartnerPlan,
+			AccompanyFamily: p.AccompanyFamily,
 		},
 	}, nil
 }
@@ -1216,7 +1227,11 @@ func (h *promoteAndRelocateHandler) Execute(ctx *kernel.TickContext, plan Action
 	}
 
 	// Execute standard relocation onto the promoted active city entity.
-	raw, err := MarshalPayload(RelocatePayload{TargetCityID: targetCityEntID})
+	raw, err := MarshalPayload(RelocatePayload{
+		TargetCityID:    targetCityEntID,
+		PartnerPlan:     p.PartnerPlan,
+		AccompanyFamily: p.AccompanyFamily,
+	})
 	if err != nil {
 		return err
 	}

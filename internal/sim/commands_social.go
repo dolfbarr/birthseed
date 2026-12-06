@@ -955,6 +955,18 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 			BWPenalty:     bwPen,
 			BWExpiresTick: ws.Clock.Tick + 2,
 		}, ws.Clock.Tick)
+		// v0.14.1: Divorce within 24 months places conditional Spousal Visa under 3m status review.
+		for i := range pc.ActiveVisas {
+			v := &pc.ActiveVisas[i]
+			if v.Kind == modern.VisaSpouseFamily && (v.SponsorSpouseID == p.SpouseID || v.SponsorSpouseID == 0) &&
+				ws.Clock.Tick-v.GrantedAtTick < 24 && v.GraceUntilTick == 0 {
+				v.GraceUntilTick = ws.Clock.Tick + 3
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.spouse_visa_divorce_review", map[string]kernel.ParamValue{
+					"Country": kernel.EntityParam(v.CountryID),
+					"Months":  kernel.IntParam(3),
+				}), nil)
+			}
+		}
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	}
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+divShock, 0, 100)

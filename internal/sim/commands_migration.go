@@ -25,10 +25,11 @@ func (e *Engine) registerMigrationCommands() {
 	e.RegisterCommand(CmdApplyNaturalization, &applyNaturalizationHandler{eng: e})
 }
 
-// ApplyVisaPayload parameterizes skilled work, investor/golden, permanent residency, and asylum petitions.
+// ApplyVisaPayload parameterizes skilled work, working holiday, spouse, investor, PR, and asylum petitions.
 type ApplyVisaPayload struct {
-	TargetISO3 string `json:"target_iso3"`
-	Kind       string `json:"kind"`
+	TargetISO3      string `json:"target_iso3"`
+	Kind            string `json:"kind"`
+	AccompanyFamily bool   `json:"accompany_family,omitempty"`
 }
 
 // TakeLanguageCoursePayload starts/switches (or stops when LanguageID=="") a monthly language course.
@@ -42,19 +43,25 @@ type ApplyNaturalizationPayload struct {
 }
 
 type targetCountrySnapshot struct {
-	ISO3            string
-	CountryID       kernel.EntityID
-	CapitalCityID   kernel.EntityID
-	CapitalDefID    string
-	Currency        kernel.ResourceID
-	FXRate          float64
-	CPIIndex        float64
-	GDPPerCapitaUSD float64
-	Stability       float64
-	SanctionRisk    float64
-	TreasuryID      kernel.EntityID
-	HouseholdPoolID kernel.EntityID
-	Promoted        bool
+	ISO3               string
+	NameEN             string
+	NameRU             string
+	CountryID          kernel.EntityID
+	CapitalCityID      kernel.EntityID
+	CapitalDefID       string
+	Currency           kernel.ResourceID
+	FXRate             float64
+	CPIIndex           float64
+	GDPPerCapitaUSD    float64
+	MedianFormalWage   kernel.Amount
+	COLMult            float64
+	NeutralRate        float64
+	TertiaryEnrollRate float64
+	Stability          float64
+	SanctionRisk       float64
+	TreasuryID         kernel.EntityID
+	HouseholdPoolID    kernel.EntityID
+	Promoted           bool
 }
 
 func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 string) (targetCountrySnapshot, bool) {
@@ -81,6 +88,8 @@ func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 str
 		}
 		var capID kernel.EntityID
 		var capDef string
+		capWage := kernel.Amount(450_000)
+		capCOL := 1.0
 		for _, cityID := range state.Entities.ByKind(kernel.KindCity) {
 			ciEnt := state.Entities.Get(cityID)
 			if ciEnt == nil || !ciEnt.Alive {
@@ -89,23 +98,35 @@ func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 str
 			if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, e.Components, modern.CompCity); hasC && ci.CountryID == cid {
 				capID = cityID
 				capDef = ciEnt.DefID
+				if ci.MedianFormalWage > 0 {
+					capWage = ci.MedianFormalWage
+				}
+				if ci.CostOfLivingMult > 0 {
+					capCOL = ci.CostOfLivingMult
+				}
 				break
 			}
 		}
 		return targetCountrySnapshot{
-			ISO3:            iso,
-			CountryID:       cid,
-			CapitalCityID:   capID,
-			CapitalDefID:    capDef,
-			Currency:        cc.Currency,
-			FXRate:          fx,
-			CPIIndex:        cpi,
-			GDPPerCapitaUSD: cc.GDPPerCapitaUSD,
-			Stability:       cEnt.BaseStats["modern:stat:stability"],
-			SanctionRisk:    cc.SanctionRisk,
-			TreasuryID:      cc.TreasuryID,
-			HouseholdPoolID: cc.HouseholdPoolID,
-			Promoted:        true,
+			ISO3:               iso,
+			NameEN:             e.RenderTextRef("en", cEnt.NameRef),
+			NameRU:             e.RenderTextRef("ru", cEnt.NameRef),
+			CountryID:          cid,
+			CapitalCityID:      capID,
+			CapitalDefID:       capDef,
+			Currency:           cc.Currency,
+			FXRate:             fx,
+			CPIIndex:           cpi,
+			GDPPerCapitaUSD:    cc.GDPPerCapitaUSD,
+			MedianFormalWage:   capWage,
+			COLMult:            capCOL,
+			NeutralRate:        cc.NeutralRate,
+			TertiaryEnrollRate: cc.TertiaryEnrollRate,
+			Stability:          cEnt.BaseStats["modern:stat:stability"],
+			SanctionRisk:       cc.SanctionRisk,
+			TreasuryID:         cc.TreasuryID,
+			HouseholdPoolID:    cc.HouseholdPoolID,
+			Promoted:           true,
 		}, true
 	}
 
@@ -130,23 +151,44 @@ func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 str
 					fx = 1.0
 				}
 				var capDef string
+				capWage := kernel.Amount(400_000)
+				capCOL := 1.0
 				for _, ci := range comp.Cities {
 					if strings.EqualFold(ci.CountryISO3, iso) {
 						capDef = ci.ID
+						if ci.MedianFormalWage > 0 {
+							capWage = ci.MedianFormalWage
+						}
+						if ci.CostOfLivingMult > 0 {
+							capCOL = ci.CostOfLivingMult
+						}
 						if ci.IsCapital {
 							break
 						}
 					}
 				}
+				nameEN, nameRU := lc.NameEN, lc.NameRU
+				if nameEN == "" {
+					nameEN = iso
+				}
+				if nameRU == "" {
+					nameRU = nameEN
+				}
 				return targetCountrySnapshot{
-					ISO3:            iso,
-					CapitalDefID:    capDef,
-					Currency:        ccy,
-					FXRate:          fx,
-					CPIIndex:        max(lc.CPIIndex, 1.0),
-					GDPPerCapitaUSD: lc.GDPPerCapitaUSD,
-					Stability:       lc.Stability,
-					Promoted:        false,
+					ISO3:               iso,
+					NameEN:             nameEN,
+					NameRU:             nameRU,
+					CapitalDefID:       capDef,
+					Currency:           ccy,
+					FXRate:             fx,
+					CPIIndex:           max(lc.CPIIndex, 1.0),
+					GDPPerCapitaUSD:    lc.GDPPerCapitaUSD,
+					MedianFormalWage:   capWage,
+					COLMult:            capCOL,
+					NeutralRate:        lc.PolicyRate,
+					TertiaryEnrollRate: lc.TertiaryEnrollRate,
+					Stability:          lc.Stability,
+					Promoted:           false,
 				}, true
 			}
 		}
@@ -230,9 +272,14 @@ type applyVisaPlan struct {
 	Currency         kernel.ResourceID
 	FeeLocal         kernel.Amount
 	LockLocal        kernel.Amount
+	FundsProofLocal  kernel.Amount
 	DepthUSD         kernel.Amount
 	FinalOdds        float64
 	SectorID         string
+	SponsorSpouseID  kernel.EntityID
+	AccompanyFamily  bool
+	WHVDurationMo    int
+	WHVIsStudentSWT  bool
 	AsylumOriginISO3 string
 	AsylumTravelCost kernel.Amount
 }
@@ -275,9 +322,13 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	}
 	av := modern.FindActiveVisa(pc.ActiveVisas, iso, state.Clock.Tick)
 
-	var feeLocal, lockLocal, travelLocal kernel.Amount
+	var feeLocal, lockLocal, travelLocal, fundsProofLocal kernel.Amount
 	var oddsRes modern.LogOddsResult
 	var sectorID, origISO string
+	var sponsorSpouseID kernel.EntityID
+	var whvDurMo int
+	var whvSWT bool
+	famMult := modern.FamilyFinancialMultiplier(p.AccompanyFamily)
 
 	switch p.Kind {
 	case modern.VisaSkilledWork:
@@ -298,24 +349,116 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 		sectorID = secID
 		feeLocal = modern.USDToLocalRounded(mobProf.SkilledVisaFeeUSD, tgt.FXRate/redenom)
+		if famMult > 1.0 {
+			fundsProofLocal = kernel.Amount(math.Round(float64(modern.USDToLocalRounded(300_000, tgt.FXRate/redenom)) * famMult))
+		}
 		_, hostLangScore := modern.HostLanguageFluency(pc.LanguageFluencies, iso)
 		passBoost := slices.Contains(pc.EarnedTraits, "cosmopolitan")
 		oddsRes = modern.ComputeSkilledWorkVisaOdds(modern.SkilledVisaOddsInput{
-			TargetISO3:      iso,
-			PassportTier:    modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier,
-			QualTier:        qTier,
-			HostLangFluency: hostLangScore,
-			EnglishFluency:  pc.LanguageFluencies[modern.LangEnglish],
-			HasLocalDegree:  hasLocDeg,
-			Rep:             rep,
-			PeakRung:        peakRung,
-			LegalStatus:     pc.LegalStatus,
-			ComplianceRisk:  pc.ComplianceRisk,
-			SanctionRisk:    resCC.SanctionRisk,
-			VisaCrimStrict:  langProf.VisaCriminalStrictness,
-			SectorID:        sectorID,
-			PassportBoost:   passBoost,
+			TargetISO3:       iso,
+			PassportTier:     modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier,
+			QualTier:         qTier,
+			HostLangFluency:  hostLangScore,
+			EnglishFluency:   pc.LanguageFluencies[modern.LangEnglish],
+			HasLocalDegree:   hasLocDeg,
+			Rep:              rep,
+			PeakRung:         peakRung,
+			LegalStatus:      pc.LegalStatus,
+			ComplianceRisk:   pc.ComplianceRisk,
+			SanctionRisk:     resCC.SanctionRisk,
+			VisaCrimStrict:   langProf.VisaCriminalStrictness,
+			SectorID:         sectorID,
+			PassportBoost:    passBoost,
+			HasPostStudyWork: av != nil && av.Kind == modern.VisaPostStudyWork,
 		})
+
+	case modern.VisaWorkingHoliday:
+		if hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), iso); hasBloc {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Authorized", PrereqTextRU: "Разрешено", Detail: "free movement already held"}
+		}
+		if av != nil && av.Kind == modern.VisaWorkingHoliday {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Held", PrereqTextRU: "Оформлено", Detail: "working holiday visa already active"}
+		}
+		tpy := state.Clock.Calendar.TicksPerYear
+		if tpy <= 0 {
+			tpy = 12
+		}
+		monthInYear := int(int64(state.Clock.Tick)%tpy) + 1
+		whvElig := modern.WHVEligibilityFor(citISO, iso, pc.AgeYears, pc.EnrolledDegree, monthInYear, pc.UsedWorkingHolidays)
+		if !whvElig.Eligible {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Age 18-30/35 Treaty or Student SWT",
+				PrereqTextRU: "18-30/35 (договор) или J-1 SWT",
+				Detail:       whvElig.ReasonCode,
+			}
+		}
+		whvDurMo = whvElig.DurationMonths
+		whvSWT = whvElig.IsStudentSWT
+		feeLocal = modern.USDToLocalRounded(35_000, tgt.FXRate/redenom)
+		tgtScale := max(tgt.CPIIndex/redenom, 0.001)
+		baseProof, _ := kernel.MulDiv(tgt.MedianFormalWage, int64(math.Round(1.5*tgtScale*famMult*1000)), 1000)
+		if baseProof < modern.USDToLocalRounded(150_000, tgt.FXRate/redenom) {
+			baseProof = modern.USDToLocalRounded(kernel.Amount(math.Round(150_000*famMult)), tgt.FXRate/redenom)
+		}
+		fundsProofLocal = baseProof
+		oddsRes = modern.ComputeWHVVisaOdds(modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk)
+
+	case modern.VisaSpouseFamily:
+		if hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), iso); hasBloc || (av != nil && av.Kind == modern.VisaSpouseFamily) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Held", PrereqTextRU: "Оформлено", Detail: "spouse visa or free movement already held"}
+		}
+		partnerRel, partnerEnt, isEngaged, partnerIncome := findSponsorSpouseInISO(state, h.eng.Components, actor.ID, iso)
+		if partnerRel == nil || partnerEnt == nil {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Citizen/PR Spouse",
+				PrereqTextRU: "Супруг(а) гр./ПМЖ",
+				Detail:       "spouse_visa_requires_partner",
+			}
+		}
+		sponsorSpouseID = partnerEnt.ID
+		relMonths := int(state.Clock.Tick - partnerRel.CreatedAt)
+		if relMonths < 0 {
+			relMonths = 0
+		}
+		if partnerRel.Strength < 65.0 || relMonths < 6 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Strength 65+, 6m+ history",
+				PrereqTextRU: "Доверие 65+, стаж от 6 мес.",
+				Detail:       "spouse_visa_requires_history",
+			}
+		}
+		marriedMonths := 0
+		if !isEngaged {
+			stageTick := kernel.Tick(partnerRel.Meta[modern.MetaStageSince])
+			if state.Clock.Tick >= stageTick {
+				marriedMonths = int(state.Clock.Tick - stageTick)
+			}
+		}
+		tgtScale := max(tgt.CPIIndex/redenom, 0.001)
+		carAct, hasCarAct, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+		actIncUSD := 0.0
+		if hasCarAct && carAct.EmployerID != 0 && carAct.MonthlySalary > 0 {
+			actFX := state.Ledger.FXRates[carAct.Currency]
+			if actFX <= 0 {
+				actFX = 1.0
+			}
+			actIncUSD = float64(carAct.MonthlySalary) / actFX
+		}
+		combinedUSD := actIncUSD + partnerIncome
+		tgtFloorLocal, _ := kernel.MulDiv(tgt.MedianFormalWage, int64(math.Round(0.85*tgtScale*famMult*1000)), 1000)
+		tgtFloorUSD := float64(tgtFloorLocal) / max(tgt.FXRate, 0.0001)
+		if combinedUSD < tgtFloorUSD {
+			savingsReq, _ := kernel.MulDiv(tgt.MedianFormalWage, int64(math.Round(24*0.55*tgtScale*famMult*1000)), 1000)
+			if savingsReq < modern.USDToLocalRounded(kernel.Amount(math.Round(1_200_000*famMult)), tgt.FXRate/redenom) {
+				savingsReq = modern.USDToLocalRounded(kernel.Amount(math.Round(1_200_000*famMult)), tgt.FXRate/redenom)
+			}
+			fundsProofLocal = savingsReq
+		}
+		feeLocal = modern.USDToLocalRounded(90_000, tgt.FXRate/redenom)
+		oddsRes = modern.ComputeSpouseVisaOdds(partnerRel.Strength, relMonths, marriedMonths, isEngaged, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk)
 
 	case modern.VisaInvestor:
 		if mobProf.GoldenVisaMinUSD <= 0 {
@@ -412,7 +555,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		return ActionPlan{}, fmt.Errorf("%w: unsupported visa kind %q", ErrInvalidCommand, p.Kind)
 	}
 
-	totalNeeded := feeLocal + lockLocal
+	totalNeeded := feeLocal + lockLocal + fundsProofLocal
 	if totalNeeded > 0 && !canAffordWithAutoFX(state, actor.ID, tgt.Currency, resCC.Currency, totalNeeded, tgt.FXRate) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -448,6 +591,14 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			Delta:  "-" + h.eng.FormatDisplayMoney(lockLocal, tgt.Currency),
 		})
 	}
+	if fundsProofLocal > 0 {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.subsistence_proof", nil),
+			Before: "0",
+			After:  h.eng.FormatDisplayMoney(fundsProofLocal, tgt.Currency),
+			Delta:  "Proof >= " + h.eng.FormatDisplayMoney(fundsProofLocal, tgt.Currency),
+		})
+	}
 	if travelLocal > 0 {
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(resCC.Currency))}),
@@ -472,9 +623,14 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			Currency:         tgt.Currency,
 			FeeLocal:         feeLocal,
 			LockLocal:        lockLocal,
+			FundsProofLocal:  fundsProofLocal,
 			DepthUSD:         1_000_000_000,
 			FinalOdds:        oddsRes.FinalOdds,
 			SectorID:         sectorID,
+			SponsorSpouseID:  sponsorSpouseID,
+			AccompanyFamily:  p.AccompanyFamily,
+			WHVDurationMo:    whvDurMo,
+			WHVIsStudentSWT:  whvSWT,
 			AsylumOriginISO3: origISO,
 			AsylumTravelCost: travelLocal,
 		},
@@ -597,15 +753,61 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 				}
 			}
 		}
+		var depIDs []kernel.EntityID
+		if p.AccompanyFamily {
+			depIDs = collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)
+		}
 		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
 			CountryISO3:   p.TargetISO3,
 			CountryID:     tgt.CountryID,
 			Kind:          modern.VisaSkilledWork,
 			SponsorFirmID: sponsorID,
+			DependentIDs:  depIDs,
 			GrantedAtTick: ws.Clock.Tick,
 			ExpiresAtTick: ws.Clock.Tick + 36,
 			RenewableLeft: 2,
 			WorkRight:     modern.WorkRightEmployerBound,
+		})
+
+	case modern.VisaWorkingHoliday:
+		durMo := p.WHVDurationMo
+		if durMo <= 0 {
+			durMo = 12
+		}
+		if !p.WHVIsStudentSWT && !slices.Contains(pc.UsedWorkingHolidays, p.TargetISO3) {
+			pc.UsedWorkingHolidays = append(pc.UsedWorkingHolidays, p.TargetISO3)
+		}
+		pc.WHVMonthsAbroad = 0
+		pc.WHVCurrentEmployerID = 0
+		pc.WHVCurrentEmployerMonths = 0
+		var depIDs []kernel.EntityID
+		if p.AccompanyFamily {
+			depIDs = collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)
+		}
+		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+			CountryISO3:   p.TargetISO3,
+			CountryID:     tgt.CountryID,
+			Kind:          modern.VisaWorkingHoliday,
+			DependentIDs:  depIDs,
+			GrantedAtTick: ws.Clock.Tick,
+			ExpiresAtTick: ws.Clock.Tick + kernel.Tick(durMo),
+			WorkRight:     modern.WorkRightSeasonal,
+		})
+
+	case modern.VisaSpouseFamily:
+		var depIDs []kernel.EntityID
+		if p.AccompanyFamily {
+			depIDs = collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)
+		}
+		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+			CountryISO3:     p.TargetISO3,
+			CountryID:       tgt.CountryID,
+			Kind:            modern.VisaSpouseFamily,
+			SponsorSpouseID: p.SponsorSpouseID,
+			DependentIDs:    depIDs,
+			GrantedAtTick:   ws.Clock.Tick,
+			ExpiresAtTick:   ws.Clock.Tick + 24,
+			WorkRight:       modern.WorkRightFull,
 		})
 
 	case modern.VisaInvestor:
@@ -1215,4 +1417,182 @@ func (e *Engine) resolveImmigrationAsylumDenied(ctx *kernel.TickContext, _ kerne
 		}
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	}
+}
+
+func (e *Engine) resolveWHVSponsorshipOffer(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if !hasPC {
+		return
+	}
+	resISO := resolveCountryISO3(ws, ctx.Components, pc.ResidenceCountryID)
+	if choiceID == "accept_whv_sponsorship" {
+		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+3, -100, 100)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+1, 0, 100)
+		modern.RemoveVisaRecord(&pc, resISO, modern.VisaWorkingHoliday)
+		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+			CountryISO3:   resISO,
+			CountryID:     pc.ResidenceCountryID,
+			Kind:          modern.VisaSkilledWork,
+			SponsorFirmID: intr.TargetID,
+			GrantedAtTick: ws.Clock.Tick,
+			ExpiresAtTick: ws.Clock.Tick + 36,
+			RenewableLeft: 2,
+			WorkRight:     modern.WorkRightEmployerBound,
+		})
+		pc.WHVCurrentEmployerMonths = 0
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.whv_sponsorship_accepted", map[string]kernel.ParamValue{
+			"Country": kernel.EntityParam(pc.ResidenceCountryID),
+			"Firm":    kernel.EntityParam(intr.TargetID),
+		}), nil)
+	}
+}
+
+// HasAccompanyingEligibleFamily reports whether the active actor has a living spouse/civil partner or minor child (< 18).
+func (e *Engine) HasAccompanyingEligibleFamily() bool {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return false
+	}
+	return len(collectAccompanyingFamilyIDs(e.State, e.Components, e.State.ActiveActorID)) > 0
+}
+
+func collectAccompanyingFamilyIDs(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID kernel.EntityID) []kernel.EntityID {
+	var ids []kernel.EntityID
+	seen := make(map[kernel.EntityID]bool, 4)
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelChild} {
+		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
+			if kind == kernel.RelSpouse || kind == kernel.RelCivilPartner {
+				st := modern.RelationStage(edge)
+				if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+					continue
+				}
+			}
+			other := ws.Entities.Get(edge.OtherEnd(actorID))
+			if other == nil || !other.Alive || seen[other.ID] {
+				continue
+			}
+			if kind == kernel.RelChild {
+				if cPC, ok, _ := kernel.GetComponent[modern.PersonComponent](other, comps, modern.CompPerson); !ok || cPC.AgeYears >= 18 {
+					continue
+				}
+			}
+			seen[other.ID] = true
+			ids = append(ids, other.ID)
+		}
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+func findSponsorSpouseInISO(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	actorID kernel.EntityID,
+	targetISO string,
+) (rel *kernel.Relation, partner *kernel.Entity, isEngaged bool, incomeUSD float64) {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
+			st := modern.RelationStage(edge)
+			if kind == kernel.RelPartner {
+				if st != modern.StageEngaged {
+					continue
+				}
+			} else if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+				continue
+			}
+			pEnt := ws.Entities.Get(edge.OtherEnd(actorID))
+			if pEnt == nil || !pEnt.Alive {
+				continue
+			}
+			pPC, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, comps, modern.CompPerson)
+			if !okP {
+				continue
+			}
+			citP := resolveCountryISO3(ws, comps, pPC.CitizenshipCountryID)
+			pAV := modern.FindActiveVisa(pPC.ActiveVisas, targetISO, ws.Clock.Tick)
+			if !modern.HasCitizenship(pPC, citP, targetISO) && (pAV == nil || pAV.Kind != modern.VisaPermanentRes) {
+				continue
+			}
+			var incUSD float64
+			if pCar, okC, _ := kernel.GetComponent[modern.CareerComponent](pEnt, comps, modern.CompCareer); okC && pCar.EmployerID != 0 && pCar.MonthlySalary > 0 {
+				pFX := ws.Ledger.FXRates[pCar.Currency]
+				if pFX <= 0 {
+					pFX = 1.0
+				}
+				incUSD = float64(pCar.MonthlySalary) / pFX
+			}
+			return edge, pEnt, kind == kernel.RelPartner, incUSD
+		}
+	}
+	return nil, nil, false, 0
+}
+
+func moveAccompanyingFamily(
+	ctx *kernel.TickContext,
+	actorID kernel.EntityID,
+	pc *modern.PersonComponent,
+	targetISO string,
+	targetCountryID kernel.EntityID,
+	targetCityID kernel.EntityID,
+) int {
+	ws := ctx.State
+	depIDs := collectAccompanyingFamilyIDs(ws, ctx.Components, actorID)
+	if len(depIDs) == 0 {
+		return 0
+	}
+	movedSpouse := false
+	for _, id := range depIDs {
+		ent := ws.Entities.Get(id)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		if dPC, okP, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); okP {
+			oldCountry := dPC.ResidenceCountryID
+			dPC.ResidenceCityID = targetCityID
+			dPC.ResidenceCountryID = targetCountryID
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, dPC)
+			if dPC.AgeYears >= 18 {
+				dCar, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+				if okC && dCar.EmployerID != 0 {
+					if dCar.RemoteTier == modern.RemoteOnsite || (dCar.RemoteTier == modern.RemoteDomestic && oldCountry != targetCountryID) {
+						dPC.CareerHistory = modern.RecordCareerHistoryTick(dPC.CareerHistory, dCar, ws.Clock.Tick, 0)
+						for _, eEmp := range ws.Graph.Outgoing(ent.ID, kernel.RelEmployedBy) {
+							ws.Graph.Remove(eEmp.ID)
+						}
+						_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, modern.CareerComponent{})
+						_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, dPC)
+						movedSpouse = true
+					}
+				} else {
+					movedSpouse = true
+				}
+			}
+		}
+	}
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
+			modern.RemoveRelationTag(edge, "ldr")
+			if edge.Meta != nil {
+				edge.Meta[modern.MetaLDRMonths] = 0
+			}
+		}
+	}
+	if movedSpouse && targetCountryID != 0 {
+		pc.SpouseJobSearchMonths = 1
+	}
+	for i := range pc.ActiveVisas {
+		if strings.EqualFold(pc.ActiveVisas[i].CountryISO3, targetISO) {
+			pc.ActiveVisas[i].DependentIDs = slices.Clone(depIDs)
+		}
+	}
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.family_relocated_together", map[string]kernel.ParamValue{
+		"City":  kernel.EntityParam(targetCityID),
+		"Count": kernel.IntParam(int64(len(depIDs))),
+	}), nil)
+	return len(depIDs)
 }

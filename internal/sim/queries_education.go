@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -150,8 +151,129 @@ func (e *Engine) FormatEarnedDegreeLabel(lang string, deg modern.EarnedDegree, h
 	return title
 }
 
+// StudyAbroadDestRow describes one home or foreign higher-education jurisdiction for the [U] Education modal.
+type StudyAbroadDestRow struct {
+	ISO3            string
+	Name            string
+	Currency        kernel.ResourceID
+	IsHome          bool
+	IntlTuitionMult float64
+	LangGateOK      bool
+	LangTrack       string
+	NeedsVisa       bool
+	VisaOddsPct     int
+}
+
+// QueryStudyAbroadDestinations returns Home first followed deterministically by core/top global study hubs.
+func (e *Engine) QueryStudyAbroadDestinations(lang string) []StudyAbroadDestRow {
+	ws := e.State
+	if ws == nil || ws.ActiveActorID == 0 {
+		return nil
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return nil
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !hasPC {
+		return nil
+	}
+	resISO := resolveCountryISO3(ws, e.Components, pc.ResidenceCountryID)
+	if resISO == "" {
+		resISO = "USA"
+	}
+	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+	var resCC modern.CountryComponent
+	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		resCC, _, _ = kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+	}
+	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+
+	seen := make(map[string]bool, 16)
+	order := []string{resISO, "USA", "GBR", "DEU", "CAN", "AUS", "FRA", "JPN", "NLD", "SGP", "CHE", "KOR", "SWE"}
+	// Also append any other active KindCountry entities deterministically.
+	var activeISOs []string
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		if cEnt := ws.Entities.Get(cid); cEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok && cc.ISO3 != "" {
+				activeISOs = append(activeISOs, strings.ToUpper(cc.ISO3))
+			}
+		}
+	}
+	slices.Sort(activeISOs)
+	order = append(order, activeISOs...)
+
+	ru := lang == "ru"
+	cits := modern.EffectiveCitizenships(pc, citISO)
+	passTier := modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier
+	out := make([]StudyAbroadDestRow, 0, len(order))
+	for _, rawISO := range order {
+		iso := strings.ToUpper(strings.TrimSpace(rawISO))
+		if iso == "" || seen[iso] {
+			continue
+		}
+		tgt, ok := e.resolveTargetCountrySnapshot(ws, iso)
+		if !ok {
+			continue
+		}
+		seen[iso] = true
+		name := tgt.NameEN
+		if ru && tgt.NameRU != "" {
+			name = tgt.NameRU
+		}
+		isHome := strings.EqualFold(iso, resISO)
+		if isHome {
+			out = append(out, StudyAbroadDestRow{
+				ISO3:            iso,
+				Name:            name,
+				Currency:        tgt.Currency,
+				IsHome:          true,
+				IntlTuitionMult: 1.0,
+				LangGateOK:      true,
+				VisaOddsPct:     100,
+			})
+			continue
+		}
+		langOK, langTrack := modern.MeetsStudyAbroadLanguageGate(pc.LanguageFluencies, iso)
+		hasCit := modern.HasCitizenship(pc, citISO, iso)
+		hasBloc, _ := modern.SharesMobilityBloc(cits, iso)
+		av := modern.FindActiveVisa(pc.ActiveVisas, iso, ws.Clock.Tick)
+		needsVisa := !hasCit && !hasBloc && (av == nil || av.Kind != modern.VisaPermanentRes)
+		visaOdds := 100
+		if needsVisa {
+			vRes := modern.ComputeStudentVisaOdds(modern.StudentVisaOddsInput{
+				TargetISO3:     iso,
+				PassportTier:   passTier,
+				FundsRatio:     1.1,
+				Edu:            edu,
+				LegalStatus:    pc.LegalStatus,
+				ComplianceRisk: pc.ComplianceRisk,
+				SanctionRisk:   resCC.SanctionRisk,
+			})
+			visaOdds = int(math.Round(vRes.FinalOdds * 100))
+		}
+		out = append(out, StudyAbroadDestRow{
+			ISO3:            iso,
+			Name:            name,
+			Currency:        tgt.Currency,
+			IsHome:          false,
+			IntlTuitionMult: modern.IntlTuitionMultForISO(iso, citISO),
+			LangGateOK:      langOK,
+			LangTrack:       langTrack,
+			NeedsVisa:       needsVisa,
+			VisaOddsPct:     visaOdds,
+		})
+	}
+	return out
+}
+
 // QueryEducationCatalog builds the country-localized higher-education picker catalog for the active actor.
 func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
+	return e.QueryEducationCatalogForCountry(lang, "")
+}
+
+// QueryEducationCatalogForCountry builds the higher-education picker catalog for home or a Study Abroad target ISO3.
+func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) EducationCatalogView {
 	v := EducationCatalogView{CountryISO3: "USA", Currency: kernel.ReserveCurrency, CurrencySymbol: "$"}
 	ws := e.State
 	if ws == nil || ws.ActiveActorID == 0 || e.Bundle == nil {
@@ -173,13 +295,31 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		v.ScholarshipVoucherPct = pc.ScholarshipVoucherPct
 	}
 
-	var cc modern.CountryComponent
+	var homeCC modern.CountryComponent
 	hasCC := false
 	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-		cc, hasCC, _ = kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+		homeCC, hasCC, _ = kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
 	}
 	if !hasCC {
-		cc = modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, NeutralRate: 0.03}
+		homeCC = modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, NeutralRate: 0.03}
+	}
+	cc := homeCC
+	isAbroad := false
+	targetISO := strings.ToUpper(strings.TrimSpace(targetISO3))
+	var tgtSnap targetCountrySnapshot
+	if targetISO != "" && !strings.EqualFold(targetISO, homeCC.ISO3) {
+		if tgt, okT := e.resolveTargetCountrySnapshot(ws, targetISO); okT {
+			tgtSnap = tgt
+			isAbroad = true
+			cc = modern.CountryComponent{
+				ISO3:               tgt.ISO3,
+				Currency:           tgt.Currency,
+				CPIIndex:           max(tgt.CPIIndex, 1.0),
+				NeutralRate:        tgt.NeutralRate,
+				TertiaryEnrollRate: tgt.TertiaryEnrollRate,
+				GDPPerCapitaUSD:    tgt.GDPPerCapitaUSD,
+			}
+		}
 	}
 	v.CountryISO3 = cc.ISO3
 	v.Currency = cc.Currency
@@ -192,11 +332,27 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 	v.FacultyDiffAppliesPublic = profile.FacultyDiffAppliesPublic
 	v.CountryNote = countryTuitionNoteText(profile, lang)
 
-	city := e.residenceCityComponent(ws, pc.ResidenceCityID)
 	fx, scale, scaledWage := e.eduCurrencyScaling(ws, cc)
+	if isAbroad {
+		fx = tgtSnap.FXRate
+		if fx <= 0 {
+			fx = 1.0
+		}
+		r := ws.RedenomFactor[cc.Currency]
+		if r <= 0 {
+			r = 1.0
+		}
+		scale = max(cc.CPIIndex/r, 0.001)
+		scaledWage = modern.ScaledNominalAmount(tgtSnap.MedianFormalWage, cc.CPIIndex, r)
+	}
 	annualWage := scaledWage * 12
 	effClass := e.eduEffectiveClass(ws, actor, pc)
 	isFullTime := e.eduIsFullTimeEmployed(actor, scaledWage)
+	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+	intlMult := 1.0
+	if isAbroad {
+		intlMult = modern.IntlTuitionMultForISO(cc.ISO3, citISO)
+	}
 	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	loanRate := cc.NeutralRate + 0.02
 	if loanRate < 0.02 {
@@ -214,7 +370,7 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 	hasMastersOrProf := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeMasters, "", cc.ISO3, hasMeister) ||
 		modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeProfessional, "", cc.ISO3, hasMeister)
 
-	_ = city
+	_ = homeCC
 	for _, tier := range modern.AllDegreeTiers() {
 		spec, ok := modern.DegreeSpecFor(tier)
 		if !ok {
@@ -288,6 +444,9 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 			IsEmployedFullTime:        isFullTime,
 		})
 		tuition := q.TotalLocal
+		if isAbroad && !v.HasScholarshipVoucher && q.TuitionTotalLocal > 0 && intlMult > 1.0 {
+			tuition = kernel.Amount(math.Round(float64(q.TuitionTotalLocal)*intlMult)) + q.AdminTotalLocal
+		}
 		pmt := modern.ComputeMonthlyLoanPayment(tuition, loanRate, 120)
 		tTxt := e.FormatDisplayMoney(tuition, cc.Currency)
 		if tuition == 0 {
@@ -368,6 +527,11 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 // QueryDomesticUniOptions returns 2 to 4 crisp university tier & seat track options with exact costs,
 // stipends, admission odds, and localized payoff summaries for [U] Modal Step 3 & Step 4.
 func (e *Engine) QueryDomesticUniOptions(lang, degreeTier, majorID, minorID string) []UniOptionRow {
+	return e.QueryUniOptionsForCountry(lang, "", degreeTier, majorID, minorID)
+}
+
+// QueryUniOptionsForCountry returns university tier & seat track options localized for either Home or a Study Abroad target ISO3.
+func (e *Engine) QueryUniOptionsForCountry(lang, targetISO3, degreeTier, majorID, minorID string) []UniOptionRow {
 	ws := e.State
 	if ws == nil || ws.ActiveActorID == 0 || e.Bundle == nil {
 		return nil
@@ -384,17 +548,52 @@ func (e *Engine) QueryDomesticUniOptions(lang, degreeTier, majorID, minorID stri
 	if !okSpec {
 		return nil
 	}
-	cc := modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, NeutralRate: 0.03}
+	homeCC := modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, NeutralRate: 0.03}
 	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 		if gotCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); okCC {
-			cc = gotCC
+			homeCC = gotCC
+		}
+	}
+	cc := homeCC
+	isAbroad := false
+	var tgtSnap targetCountrySnapshot
+	targetISO := strings.ToUpper(strings.TrimSpace(targetISO3))
+	if targetISO != "" && !strings.EqualFold(targetISO, homeCC.ISO3) {
+		if tgt, okT := e.resolveTargetCountrySnapshot(ws, targetISO); okT {
+			tgtSnap = tgt
+			isAbroad = true
+			cc = modern.CountryComponent{
+				ISO3:               tgt.ISO3,
+				Currency:           tgt.Currency,
+				CPIIndex:           max(tgt.CPIIndex, 1.0),
+				NeutralRate:        tgt.NeutralRate,
+				TertiaryEnrollRate: tgt.TertiaryEnrollRate,
+				GDPPerCapitaUSD:    tgt.GDPPerCapitaUSD,
+			}
 		}
 	}
 	profile := modern.CountryTuitionProfileFor(cc.ISO3)
 	fx, scale, scaledWage := e.eduCurrencyScaling(ws, cc)
+	if isAbroad {
+		fx = tgtSnap.FXRate
+		if fx <= 0 {
+			fx = 1.0
+		}
+		r := ws.RedenomFactor[cc.Currency]
+		if r <= 0 {
+			r = 1.0
+		}
+		scale = max(cc.CPIIndex/r, 0.001)
+		scaledWage = modern.ScaledNominalAmount(tgtSnap.MedianFormalWage, cc.CPIIndex, r)
+	}
 	annualWage := scaledWage * 12
 	effClass := e.eduEffectiveClass(ws, actor, pc)
 	isFullTime := e.eduIsFullTimeEmployed(actor, scaledWage)
+	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+	intlMult := 1.0
+	if isAbroad {
+		intlMult = modern.IntlTuitionMultForISO(cc.ISO3, citISO)
+	}
 	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	loanRate := cc.NeutralRate + 0.02
 	if loanRate < 0.02 {
@@ -466,6 +665,11 @@ func (e *Engine) QueryDomesticUniOptions(lang, degreeTier, majorID, minorID stri
 			LifetimeStipendMonthsUsed: pc.LifetimeStipendMonthsUsed,
 			IsEmployedFullTime:        isFullTime,
 		})
+		if isAbroad && !usedVoucher && q.TuitionTotalLocal > 0 && intlMult > 1.0 {
+			q.TuitionAnnualLocal = kernel.Amount(math.Round(float64(q.TuitionAnnualLocal) * intlMult))
+			q.TuitionTotalLocal = kernel.Amount(math.Round(float64(q.TuitionTotalLocal) * intlMult))
+			q.TotalLocal = q.TuitionTotalLocal + q.AdminTotalLocal
+		}
 
 		baseRate, eduD, aptD, tertD, luckD := modern.DegreeAdmissionOdds(effSpec, edu, pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
 		factors := []statsdb.OddsFactor{

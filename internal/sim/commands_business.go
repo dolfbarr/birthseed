@@ -109,6 +109,14 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
 	}
+	if av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, state.Clock.Tick); av != nil && av.Kind == modern.VisaStudent {
+		if !modern.StudentWorkPolicyForISO(cc.ISO3, pc.EnrolledDegree).AllowBusiness {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusBlocked,
+				Detail: "student_visa_forbids_business",
+			}
+		}
+	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	minSeed, _ := kernel.MulDiv(scaledWage, 2, 1)
 	agg := h.eng.itemAggregateEffects(state, actor.ID)

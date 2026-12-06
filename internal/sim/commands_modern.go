@@ -139,6 +139,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletImmigrationAsylumDenied:
 		e.resolveImmigrationAsylumDenied(ctx, intr, choiceID)
 		return
+	case modern.StoryletWHVSponsorshipOffer:
+		e.resolveWHVSponsorshipOffer(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -1926,10 +1929,16 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if firmID == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: no hiring firm in sector %q for city %d", ErrInvalidCommand, cdef.SectorID, targetCityID)
 	}
+	salaryMult := 1.0
 	if remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic {
 		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
 		if okW, wErr := modern.CanWorkLocally(pc, citISO, tCC.ISO3, firmID, firmSponsorTier, state.Clock.Tick); !okW {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: wErr}
+		}
+		if okRes, sMult, _, rErr := modern.CheckVisaJobRestrictions(pc, citISO, tCC.ISO3, cdef.SectorID, cdef.TrackID, cdef.Rung, firmID, state.Clock.Tick); !okRes {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: rErr}
+		} else if sMult > 0 && sMult < 1.0 {
+			salaryMult = sMult
 		}
 	}
 
@@ -1947,7 +1956,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		colaMult = 0.85 // global COLA geo-adjustment
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, cdef.Rung, modern.TotalCareerMonths(effHist))
-	salBps := int64(math.Round(cdef.WageMult * colaMult * scale * tierMult * 10_000))
+	salBps := int64(math.Round(cdef.WageMult * colaMult * scale * tierMult * salaryMult * 10_000))
 	salary, err := kernel.MulDiv(tCity.MedianFormalWage, salBps, 10_000)
 	if err != nil || salary < 100 {
 		salary = 100
@@ -2093,8 +2102,9 @@ func (h *applyJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 // --- 7. Relocate (with Exit Tax on departing high-wealth residents) ---
 
 type RelocatePayload struct {
-	TargetCityID kernel.EntityID `json:"target_city_id"`
-	PartnerPlan  string          `json:"partner_plan,omitempty"` // "" | "move_together" | "long_distance" | "split_up"
+	TargetCityID    kernel.EntityID `json:"target_city_id"`
+	PartnerPlan     string          `json:"partner_plan,omitempty"` // "" | "move_together" | "long_distance" | "split_up"
+	AccompanyFamily bool            `json:"accompany_family,omitempty"`
 }
 
 type relocatePlan struct {
@@ -2110,6 +2120,7 @@ type relocatePlan struct {
 	ExitTaxFromLocal kernel.Amount
 	DepthUSD         kernel.Amount
 	PartnerPlan      string
+	AccompanyFamily  bool
 	PartnerID        kernel.EntityID
 	PartnerRelID     kernel.RelationID
 	PartnerMoveOdds  float64
@@ -2164,6 +2175,17 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 	}
 	movingCost := quote.MoveCostLocal
+	partnerPlan := p.PartnerPlan
+	if partnerPlan != "" && partnerPlan != "move_together" && partnerPlan != "long_distance" && partnerPlan != "split_up" {
+		return ActionPlan{}, fmt.Errorf("%w: unknown relocate partner_plan %q", ErrInvalidCommand, p.PartnerPlan)
+	}
+	accompanyFamily := p.AccompanyFamily || partnerPlan == "move_together"
+	if p.AccompanyFamily && partnerPlan == "" {
+		partnerPlan = "move_together"
+	}
+	if tCity.CountryID != pc.ResidenceCountryID && accompanyFamily && h.eng.HasAccompanyingEligibleFamily() {
+		movingCost = kernel.Amount(math.Round(float64(movingCost) * modern.FamilyFinancialMultiplier(true)))
+	}
 	exitTaxFromLocal := quote.EstExitTaxLocal
 
 	if !canAffordWithAutoFX(state, actor.ID, tCC.Currency, fromCC.Currency, movingCost) {
@@ -2194,10 +2216,6 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		})
 	}
 	pRel, pEnt := activeHouseholdPartnerRel(state, h.eng.Components, actor.ID)
-	partnerPlan := p.PartnerPlan
-	if partnerPlan != "" && partnerPlan != "move_together" && partnerPlan != "long_distance" && partnerPlan != "split_up" {
-		return ActionPlan{}, fmt.Errorf("%w: unknown relocate partner_plan %q", ErrInvalidCommand, p.PartnerPlan)
-	}
 	var pID kernel.EntityID
 	var pRelID kernel.RelationID
 	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
@@ -2205,7 +2223,7 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if pRel != nil && pEnt != nil {
 		pID = pEnt.ID
 		pRelID = pRel.ID
-		if partnerPlan == "move_together" {
+		if partnerPlan == "move_together" && tCity.CountryID == pc.ResidenceCountryID {
 			pPC, _, _ := kernel.GetComponent[modern.PersonComponent](pEnt, h.eng.Components, modern.CompPerson)
 			pCar, hasPCar, _ := kernel.GetComponent[modern.CareerComponent](pEnt, h.eng.Components, modern.CompCareer)
 			pRung := 0
@@ -2241,6 +2259,7 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			ExitTaxFromLocal: exitTaxFromLocal,
 			DepthUSD:         tCity.MonthlyDepthUSD,
 			PartnerPlan:      partnerPlan,
+			AccompanyFamily:  accompanyFamily,
 			PartnerID:        pID,
 			PartnerRelID:     pRelID,
 			PartnerMoveOdds:  moveOdds,
@@ -2332,7 +2351,11 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		return err
 	}
 
-	if p.PartnerID != 0 {
+	if p.TargetCountryID != p.FromCountryID && p.AccompanyFamily && len(collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)) > 0 {
+		tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+		moveAccompanyingFamily(ctx, p.ActorID, &pc, tISO, p.TargetCountryID, p.TargetCityID)
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+	} else if p.PartnerID != 0 {
 		if pRel := ws.Graph.Get(p.PartnerRelID); pRel != nil {
 			if pRel.Meta == nil {
 				pRel.Meta = make(map[string]float64)
@@ -2807,10 +2830,67 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		if p.ChoiceID == "light" {
 			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3*humMult)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
+			if hasPCStat && p.TargetCountryID != 0 && p.TargetCountryID != pcStat.ResidenceCountryID {
+				tgtISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+				if lp := modern.CountryLanguageProfileForISO(tgtISO); len(lp.PrimaryLangs) > 0 {
+					if pcStat.LanguageFluencies == nil {
+						pcStat.LanguageFluencies = make(map[string]float64, 4)
+					}
+					hostL := lp.PrimaryLangs[0]
+					nextL := math.Min(100.0, pcStat.LanguageFluencies[hostL]+4.0)
+					pcStat.LanguageFluencies[hostL] = nextL
+					modern.RecordB2Achieved(&pcStat, hostL, nextL)
+					_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pcStat)
+				}
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.cultural_exchange_local", nil), nil)
+			}
 		} else {
 			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 5*humMult)
 			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 6*humMult)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6, 0, 100)
+			if hasPCStat && p.Opp.TargetID != 0 && p.TargetCountryID != 0 && p.TargetCountryID != pcStat.ResidenceCountryID {
+				tgtISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+				tpy := ws.Clock.Calendar.TicksPerYear
+				if tpy <= 0 {
+					tpy = 12
+				}
+				durMo := 12
+				if pcStat.EnrolledDegree != "" && pcStat.AgeYears <= 29 {
+					durMo = 4
+				} else if !slices.Contains(pcStat.UsedWorkingHolidays, tgtISO) {
+					pcStat.UsedWorkingHolidays = append(pcStat.UsedWorkingHolidays, tgtISO)
+				}
+				pcStat.ResidenceCountryID = p.TargetCountryID
+				pcStat.ResidenceCityID = p.Opp.TargetID
+				pcStat.ResidencyMonths = 0
+				pcStat.WHVMonthsAbroad = 0
+				pcStat.WHVCurrentEmployerID = 0
+				pcStat.WHVCurrentEmployerMonths = 0
+				modern.RecordRecentMove(&pcStat, ws.Clock.Tick)
+				clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, p.Opp.TargetID)
+				if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+					if car.RemoteTier == modern.RemoteOnsite || car.RemoteTier == modern.RemoteDomestic {
+						pcStat.CareerHistory = modern.RecordCareerHistoryTick(pcStat.CareerHistory, car, ws.Clock.Tick, 0)
+						for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
+							ws.Graph.Remove(edge.ID)
+						}
+						_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, modern.CareerComponent{})
+					}
+				}
+				modern.UpsertVisaRecord(&pcStat, modern.VisaRecord{
+					CountryISO3:   tgtISO,
+					CountryID:     p.TargetCountryID,
+					Kind:          modern.VisaWorkingHoliday,
+					GrantedAtTick: ws.Clock.Tick,
+					ExpiresAtTick: ws.Clock.Tick + kernel.Tick(durMo),
+					WorkRight:     modern.WorkRightSeasonal,
+				})
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pcStat)
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.cultural_exchange_abroad", map[string]kernel.ParamValue{
+					"City":   kernel.EntityParam(p.Opp.TargetID),
+					"Months": kernel.IntParam(int64(durMo)),
+				}), nil)
+			}
 		}
 	case "community_project":
 		if p.ChoiceID == "light" {

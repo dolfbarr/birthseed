@@ -3,6 +3,7 @@ package sim
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 
 	"worldline/internal/domain/modern"
@@ -530,6 +531,18 @@ func (e *Engine) hireActorIntoCareer(
 	if firmID != 0 {
 		ws.Graph.Add(kernel.Relation{From: actor.ID, To: firmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
 	}
+	bwCost := cdef.BandwidthCost
+	if (remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic) && targetCountryID != 0 {
+		citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+		tgtISO := resolveCountryISO3(ws, e.Components, targetCountryID)
+		if okR, _, bwMult, _ := modern.CheckVisaJobRestrictions(*pc, citISO, tgtISO, cdef.SectorID, cdef.TrackID, cdef.Rung, firmID, ws.Clock.Tick); okR && bwMult > 0 && bwMult < 1.0 {
+			scaledBW := int(math.Round(float64(bwCost) * bwMult))
+			if scaledBW < 12 {
+				scaledBW = 12
+			}
+			bwCost = scaledBW
+		}
+	}
 	newCar := modern.CareerComponent{
 		EmployerID:        firmID,
 		EmployerCityID:    targetCityID,
@@ -544,7 +557,7 @@ func (e *Engine) hireActorIntoCareer(
 		Currency:          ccy,
 		MonthlySalary:     salary,
 		BaseMonthlySalary: salary,
-		BandwidthCost:     cdef.BandwidthCost,
+		BandwidthCost:     bwCost,
 		TenureMonths:      0,
 		Performance:       55,
 	}

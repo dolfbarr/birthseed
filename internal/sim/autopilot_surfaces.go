@@ -655,6 +655,14 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default:
 			cand.Outcome = modern.OutcomeVector{StressDelta: 6}
 		}
+	case modern.StoryletWHVSponsorshipOffer:
+		switch ch.ID {
+		case "accept_whv_sponsorship":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 6, SocialDelta: 2, StressDelta: 1}
+		default:
+			cand.Outcome = modern.OutcomeVector{}
+		}
 	}
 	_ = pc
 	_ = cc

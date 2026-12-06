@@ -688,6 +688,30 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Target country is not an eligible safe destination for your asylum claim.", "Выбранная страна не подходит в качестве безопасного убежища для данного прошения.")
 	case strings.Contains(lower, "classroom language cap c1"):
 		return pick("Classroom courses cap at C1 (85%); reach C2 mastery via in-country immersion.", "Языковые курсы доводят до C1 (85%); уровень C2 достигается погружением при жизни в стране.")
+	case strings.Contains(lower, "student_visa_forbids_business"):
+		return pick("Your active Student Visa prohibits launching or self-employing a business in this country.", "Студенческая виза в этой стране запрещает открытие собственного бизнеса.")
+	case strings.Contains(lower, "student_visa_campus_only"):
+		return pick("Your US Student Visa (F-1) limits term-time work to on-campus or research roles.", "Студенческая виза США (F-1) разрешает подработку только на кампусе или в науке.")
+	case strings.Contains(lower, "student_visa_rung_limit"):
+		return pick("International Student Visas only permit part-time entry roles (Rung 1-2) during study.", "Студенческая виза разрешает только подработку начального уровня (ранг 1-2).")
+	case strings.Contains(lower, "whv_seasonal_role_limit"):
+		return pick("Working Holiday permits apply to seasonal and entry Rung 1-2 roles in eligible sectors.", "Виза Work & Travel допускает сезонные и начальные должности 1-2 ранга в профильных секторах.")
+	case strings.Contains(lower, "whv_employer_6m_cap"):
+		return pick("Working Holiday rules cap work with the same employer at 6 months — switch employers.", "Лимит работы на одного работодателя по визе Work & Travel (6 мес.) исчерпан — смените компанию.")
+	case strings.Contains(lower, "whv_no_bilateral_treaty"):
+		return pick("No bilateral Working Holiday treaty between your citizenship and this country (students 18-29 can join Summer W&T in Apr-Aug).", "Нет двустороннего договора WHV для вашего паспорта (студентам 18-29 лет доступен летний Work & Travel).")
+	case strings.Contains(lower, "whv_age_exceeded"):
+		return pick("Age exceeds Working Holiday / Work & Travel eligibility limits for this country.", "Возраст превышает лимит программы Working Holiday / Work & Travel для этой страны.")
+	case strings.Contains(lower, "whv_already_used"):
+		return pick("Working Holiday permit can only be held once per destination country.", "Виза Working Holiday в эту страну оформляется только один раз.")
+	case strings.Contains(lower, "spouse_visa_requires_partner"):
+		return pick("Spousal / Family Visa requires an engaged partner or spouse holding citizenship or PR in this country.", "Семейная виза требует супруга(у) или помолвленного партнёра с гражданством либо ПМЖ этой страны.")
+	case strings.Contains(lower, "spouse_visa_requires_history"):
+		return pick("Spousal Visa requires Relationship Strength >= 65 and at least 6 months together.", "Для супружеской визы требуется прочность отношений >= 65 и стаж от 6 месяцев.")
+	case strings.Contains(lower, "study_abroad_language_gate"):
+		return pick("Study Abroad admission requires B2 (60+) fluency in the host language or B2+ (70+) English on English-taught hubs.", "Поступление за рубеж требует уровня B2 (60+) по языку страны либо B2+ (70+) по английскому.")
+	case strings.Contains(lower, "study_abroad_subsistence_proof"):
+		return pick("Liquid funds are below the required tuition + 12-month living subsistence proof threshold.", "Ликвидных средств недостаточно для оплаты и подтверждения финансов на 12 мес. проживания.")
 	case strings.Contains(lower, "insufficient funds for visa"):
 		return pick("Insufficient liquid funds to cover visa fees or required investor capital.", "Недостаточно средств для уплаты визового сбора или инвестиционного капитала.")
 	default:
