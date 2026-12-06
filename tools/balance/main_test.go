@@ -159,3 +159,14 @@ func TestRunMonteCarloStrictFastAndStrictViolations(t *testing.T) {
 		t.Fatalf("expected >= 6 strict violations on degraded summary, got %v", viols)
 	}
 }
+
+func TestArchetypeBalancedResolvesCommandInterrupts(t *testing.T) {
+	t.Parallel()
+
+	for _, seed := range []uint64{11008, 11009} {
+		res := runSingleArchetypeLife(ArchBalanced, seed)
+		if res.NaNDetected || res.ConservationFailed {
+			t.Errorf("seed %d failed: nan=%v conservation=%v life=%.1fy", seed, res.NaNDetected, res.ConservationFailed, res.LifespanYears)
+		}
+	}
+}

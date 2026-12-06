@@ -107,6 +107,10 @@ func runSingleArchetypeLife(arch ArchetypeID, seed uint64) ArchetypeRunResult {
 
 		// Policy decisions (executed monthly/periodically without slow UI queries).
 		mcRunArchetypePolicy(eng, actor, pc, arch, sortedCareers, &lastDecisionTick)
+		if err := mcResolveInterrupts(eng, arch); err != nil {
+			res.NaNDetected = true
+			break
+		}
 
 		if _, err := eng.StepOneTick(); err != nil {
 			res.NaNDetected = true
