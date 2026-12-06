@@ -5466,6 +5466,10 @@ func TestV0142MNCTransferAndDigitalNomadUI(t *testing.T) {
 			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
 			frame := m.View()
 			assertFrameGeometry(t, fmt.Sprintf("v0142_ict_preview_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "[missing:") || strings.Contains(plain, "modern.") {
+				t.Fatalf("ICT Preview leaked missing/raw key (%s %dx%d):\n%s", lang, vp[0], vp[1], plain)
+			}
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -5481,8 +5485,15 @@ func TestV0142MNCTransferAndDigitalNomadUI(t *testing.T) {
 			frame := m.View()
 			assertFrameGeometry(t, fmt.Sprintf("v0142_mobility_dnv_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
 			plain := ansi.Strip(frame)
-			if strings.Contains(plain, "ui.mob.") || strings.Contains(plain, "modern.") || strings.Contains(plain, "BW ") {
+			if strings.Contains(plain, "ui.mob.") || strings.Contains(plain, "modern.") || strings.Contains(plain, "[missing:") || strings.Contains(plain, "BW ") {
 				t.Fatalf("MobilityModal leaked raw key/token (%s %dx%d):\n%s", lang, vp[0], vp[1], plain)
+			}
+			wantBurn := "Nomad Burnout"
+			if lang == "ru" {
+				wantBurn = "Выгорание кочевника"
+			}
+			if vp[0] == 120 && !strings.Contains(plain, wantBurn) {
+				t.Fatalf("expected %q visible in MobilityModal header (%s 120x36):\n%s", wantBurn, lang, plain)
 			}
 		}
 	}

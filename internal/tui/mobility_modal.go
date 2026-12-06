@@ -295,15 +295,14 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		burnoutSeg = " · [" + m.tr("ui.world.nomad_burnout_tag") + "]"
 	}
 	summary1 := fmt.Sprintf(
-		pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)%s",
-			"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)%s"),
+		pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
+			"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)"),
 		pickLang(ru, "Passports", "Паспорта"), passStr,
 		pickLang(ru, "Tax", "Налог"), taxStr,
 		pickLang(ru, "12m Stay", "12м в стране"), ov.PresenceInTarget,
 		pickLang(ru, "Clocks", "Стаж"), ov.StayMonthsInTarget, ov.PRReqMonths, ov.NatReqMonths,
-		burnoutSeg,
 	)
-	lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(summary1, innerW, m.Theme.ASCII)), innerW))
+	lines = append(lines, WrapStyledLines(summary1, innerW, m.Theme.Muted)...)
 
 	visaParts := make([]string, 0, len(ov.ActiveVisas))
 	for _, av := range ov.ActiveVisas {
@@ -319,12 +318,13 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	if len(visaParts) > 0 {
 		visasLine = strings.Join(visaParts, ", ")
 	}
-	summary2 := fmt.Sprintf("%s · %s: %s · %s: %s",
+	summary2 := fmt.Sprintf("%s%s · %s: %s · %s: %s",
 		accessTag,
+		burnoutSeg,
 		pickLang(ru, "Dual Cit", "Дв. гражд."), dualStr,
 		pickLang(ru, "Permits", "Визы"), visasLine,
 	)
-	lines = append(lines, ClampLine(m.Theme.Value.Render(TruncateTail(summary2, innerW, m.Theme.ASCII)), innerW))
+	lines = append(lines, WrapStyledLines(summary2, innerW, m.Theme.Value)...)
 
 	tab0Lbl := pickLang(ru, "[1] Visas & Citizenship", "[1] Визы и гражданство")
 	tab1Lbl := pickLang(ru, "[2] Languages & Courses", "[2] Языки и курсы")

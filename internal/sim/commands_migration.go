@@ -2007,18 +2007,21 @@ func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			targetLabel = h.eng.RenderTextRef("en", cEnt.NameRef)
 		}
 	}
+	stipendRef := kernel.NewTextRef("modern.delta.per_month", map[string]kernel.ParamValue{
+		"Amount": kernel.StrParam("+" + h.eng.FormatDisplayMoney(stipendMo, tgt.Currency)),
+	})
 	deltas := []PlanDelta{
 		{
 			Label:  kernel.NewTextRef("modern.delta.city", nil),
 			Before: fromCityLabel,
 			After:  targetLabel,
-			Delta:  "$0 (MNC paid)",
+			Delta:  "$0 (MNC)",
 		},
 		{
-			Label:  kernel.NewTextRef("modern.delta.salary", nil),
-			Before: h.eng.FormatDisplayMoney(oldSalAmt, oldSalCcy),
-			After:  h.eng.FormatDisplayMoney(newSalary+stipendMo, tgt.Currency),
-			Delta:  "+" + h.eng.FormatDisplayMoney(stipendMo, tgt.Currency) + "/mo",
+			Label:    kernel.NewTextRef("modern.delta.job", nil),
+			Before:   h.eng.FormatDisplayMoney(oldSalAmt, oldSalCcy),
+			After:    h.eng.FormatDisplayMoney(newSalary+stipendMo, tgt.Currency),
+			DeltaRef: &stipendRef,
 		},
 	}
 
