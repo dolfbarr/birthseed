@@ -112,6 +112,7 @@ const (
 	MinimizedFinance
 	MinimizedDispute
 	MinimizedContraception
+	MinimizedSocialCircles
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -143,6 +144,8 @@ type MinimizedModal struct {
 	DisputeCursor           int
 	ContraceptionCursor     int
 	ContraceptionEditStance string
+	SocialCirclesCursor     int
+	SocialCirclesEditPrio   string
 }
 
 // Options configures TUI Model construction.
@@ -307,6 +310,10 @@ type Model struct {
 	ContraceptionModalCursor int
 	ContraceptionEditStance  string
 	ContraceptionModalNotice string
+	ShowSocialCirclesModal   bool
+	SocialCirclesCursor      int
+	SocialCirclesEditPrio    string
+	SocialCirclesNotice      string
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -604,6 +611,16 @@ func (m *Model) MinimizeActiveModal() {
 			ContraceptionEditStance: m.ContraceptionEditStance,
 		})
 		m.ShowContraceptionModal = false
+	case m.ShowSocialCirclesModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:                  MinimizedSocialCircles,
+			RefID:                 "social_circles",
+			TitleEN:               "Social Circles & Priorities",
+			TitleRU:               "Круги общения и приоритеты",
+			SocialCirclesCursor:   m.SocialCirclesCursor,
+			SocialCirclesEditPrio: m.SocialCirclesEditPrio,
+		})
+		m.ShowSocialCirclesModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -736,6 +753,11 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ContraceptionModalCursor = mm.ContraceptionCursor
 		m.ContraceptionEditStance = mm.ContraceptionEditStance
 		m.ContraceptionModalNotice = ""
+	case MinimizedSocialCircles:
+		m.ShowSocialCirclesModal = true
+		m.SocialCirclesCursor = mm.SocialCirclesCursor
+		m.SocialCirclesEditPrio = mm.SocialCirclesEditPrio
+		m.SocialCirclesNotice = ""
 	}
 }
 
@@ -807,7 +829,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1066,6 +1088,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowContraceptionModal {
 		return m.handleContraceptionModalKey(key)
+	}
+	if m.ShowSocialCirclesModal {
+		return m.handleSocialCirclesModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2364,6 +2389,34 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.OpenContraceptionModal()
 		return m, nil
+	case "o":
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Social circles require age 18+.", "Круги общения доступны с 18 лет.")
+			return m, nil
+		}
+		m.OpenSocialCirclesModal()
+		return m, nil
+	case "n":
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "VIP pins require age 18+.", "Закрепление VIP доступно с 18 лет.")
+			return m, nil
+		}
+		if m.SocialCursor < len(all) {
+			target := all[m.SocialCursor]
+			if !target.Alive || target.IsPeer {
+				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living contact to pin.", "Выберите живого контакта для приоритета.")
+				return m, nil
+			}
+			nextPin := "pin_high"
+			switch target.PinLevel {
+			case "pin_high":
+				nextPin = "pin_low"
+			case "pin_low":
+				nextPin = "pin_normal"
+			}
+			raw, _ := sim.MarshalPayload(sim.SetContactPinPayload{TargetID: target.PersonID, Pin: nextPin})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetContactPin, Payload: raw})
+		}
 	case "t":
 		m.SocialShowPeers = !m.SocialShowPeers
 		return m, nil
@@ -2904,6 +2957,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowContraceptionModal {
 		return m.RenderContraceptionModal(w, h)
+	}
+	if m.ShowSocialCirclesModal {
+		return m.RenderSocialCirclesModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

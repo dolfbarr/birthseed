@@ -435,10 +435,25 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if compact {
 			finLbl = pickLang(ru, "[U:Bud]", "[U:Бюд]")
 		}
+		circLbl := pickLang(ru, "[O: Circles]", "[O: Круги]")
+		if compact {
+			circLbl = pickLang(ru, "[O:Circ]", "[O:Круг]")
+		}
+		pinLbl := pickLang(ru, "[N: Pin]", "[N: Пин]")
+		if compact {
+			pinLbl = "[N:Pin]"
+		}
+		canPin := selPerson != nil && selPerson.Alive && !selPerson.IsPeer
+		pinStyle := m.Theme.Badge
+		if !canPin {
+			pinStyle = m.Theme.Locked
+		}
 
 		btns = append(btns,
 			socialBtn{datingLbl, "d", datingStyle, true},
 			socialBtn{finLbl, "u", m.Theme.Badge, true},
+			socialBtn{circLbl, "o", m.Theme.Badge, true},
+			socialBtn{pinLbl, "n", pinStyle, canPin},
 		)
 		if len(soc.ActiveDisputes) > 0 {
 			dispLbl := pickLang(ru, "[R: Dispute]", "[R: Спор]")
@@ -571,6 +586,20 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				Target: func(mod *Model) tea.Cmd { mod.OpenContraceptionModal(); return nil },
 			})
 
+			circTotalBW := soc.CircleBW + soc.VIPPinBW
+			hubLbl := soc.CityHubText
+			if hubLbl == "" {
+				hubLbl = m.tr("modern.city_hub.tier3")
+			}
+			circLine := fmt.Sprintf("%s: %d %s · VIP %d/3 · %s [O]",
+				pickLang(ru, "Circles", "Круги"), circTotalBW, pickLang(ru, "Load", "нагр."), soc.VIPPinCount, hubLbl)
+			yCirc := len(paneLines)
+			paneLines = append(paneLines, m.Theme.Badge.Render(TruncateTail(circLine, contentW, m.Theme.ASCII)))
+			hits = append(hits, PaneHit{
+				LineIdx: yCirc, X1: 0, X2: paneW - 1,
+				Target: func(mod *Model) tea.Cmd { mod.OpenSocialCirclesModal(); return nil },
+			})
+
 			if len(soc.ActiveDisputes) > 0 {
 				dTopic := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+soc.ActiveDisputes[0].Topic, nil))
 				dispLine := fmt.Sprintf(pickLang(ru, "ACTIVE DISPUTE (Lv.%d): %s [R: Resolve]", "АКТИВНЫЙ СПОР (Ур.%d): %s [R: Решить]"), soc.ActiveDisputes[0].Severity, dTopic)
@@ -638,12 +667,36 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if c.IsPregnant {
 					ldrTag += fmt.Sprintf(pickLang(ru, " [Expecting %dm]", " [Берем. %dм]"), c.PregnancyMonthsLeft)
 				}
+				pinGlyph := ""
+				switch c.PinLevel {
+				case "pin_high":
+					if m.Theme.ASCII {
+						pinGlyph = "[*] "
+					} else {
+						pinGlyph = "★ "
+					}
+				case "pin_low":
+					if m.Theme.ASCII {
+						pinGlyph = "[v] "
+					} else {
+						pinGlyph = "▽ "
+					}
+				}
+				if c.ReachTierKey == "global" || c.ReachTierKey == "national" {
+					ldrTag += " [" + c.ReachTierText + "]"
+				}
+				if c.FavorBalance != 0 {
+					ldrTag += fmt.Sprintf(" [%s %+.1f]", pickLang(ru, "Favor", "Усл."), c.FavorBalance)
+				}
+				if c.RivalryScore > 0 {
+					ldrTag += fmt.Sprintf(" [%s %.0f]", pickLang(ru, "Rival", "Соп."), c.RivalryScore)
+				}
 				trustPart := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Trust", "Дов."), c.Strength)
 				if c.Romance > 0 || c.Category == modern.ContactCatPartnerDating {
 					trustPart += fmt.Sprintf(" · %s %.0f%%", pickLang(ru, "Rom", "Ром"), c.Romance)
 				}
-				rowRaw := fmt.Sprintf("%s%s · %s%s · %s",
-					prefix, c.Name, roleLabel, ldrTag, trustPart)
+				rowRaw := fmt.Sprintf("%s%s%s · %s%s · %s",
+					prefix, pinGlyph, c.Name, roleLabel, ldrTag, trustPart)
 				hdrLines := WrapPlain(rowRaw, leafW)
 				var styledItem []string
 				for _, hl := range hdrLines {
@@ -658,7 +711,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				subParts = append(subParts, fmt.Sprintf("%s %d", pickLang(ru, "Age", "Возраст"), c.AgeYears))
 				if c.OccupationText != "" {
-					subParts = append(subParts, c.OccupationText)
+					subParts = append(subParts, fmt.Sprintf("%s: %s", pickLang(ru, "Job", "Работа"), c.OccupationText))
 				}
 				if c.Compatibility > 0 && (c.IsRomanticEligible || c.Category == modern.ContactCatPartnerDating) {
 					if c.CompatUncertainty > 0.5 {
@@ -667,7 +720,11 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 						subParts = append(subParts, fmt.Sprintf("%s %.0f%%", pickLang(ru, "Compat", "Совм."), c.Compatibility))
 					}
 				}
-				subParts = append(subParts, m.formatMoney(c.NetWorthUSD, kernel.ReserveCurrency))
+				finStr := c.FinancesText
+				if finStr == "" {
+					finStr = m.formatMoney(c.NetWorthUSD, kernel.ReserveCurrency)
+				}
+				subParts = append(subParts, fmt.Sprintf("%s: %s", pickLang(ru, "Finances", "Финансы"), finStr))
 				subIndentW := maxInt(leafW-2, 10)
 				curClause := ""
 				flushClause := func(s string) {

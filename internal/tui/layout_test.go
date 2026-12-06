@@ -4302,3 +4302,146 @@ func TestV0122ExpandedRelationshipsUI(t *testing.T) {
 		}
 	}
 }
+
+func TestV0130SocialCirclesNetworkingUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(77130, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         26,
+		CountryISO3:         "USA",
+		CityDefID:           "modern:city:nyc",
+		StartingCashUSD:     10_000_000,
+		BiologicalSex:       modern.BioSexFemale,
+		GenderIdentity:      modern.GenderWoman,
+		RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	apc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+
+	spawnNetNPC := func(name, kind string, inf, favor float64, tags []string) kernel.EntityID {
+		e := ws.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindPerson,
+			NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(name), "ru": kernel.StrParam(name)}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 88, "core:stat:stress": 15, "core:stat:education": 80},
+			Alive:     true,
+		})
+		_ = kernel.SetComponent(e, eng.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: name, FullNameRU: name, AgeYears: 40,
+			CitizenshipCountryID: apc.ResidenceCountryID, ResidenceCountryID: apc.ResidenceCountryID, ResidenceCityID: apc.ResidenceCityID,
+			LifestyleTier: modern.LifestyleComfortable,
+		})
+		ws.Graph.Add(kernel.Relation{
+			From: actor.ID, To: e.ID, Kind: kind, Strength: 72, Tags: tags,
+			Meta: map[string]float64{modern.MetaInfluence: inf, modern.MetaFavor: favor},
+		})
+		return e.ID
+	}
+	bossID := spawnNetNPC("Director Lane", kernel.RelBoss, 0.85, 2.0, []string{"sector:tech"})
+	invID := spawnNetNPC("Angel Varma", kernel.RelInvestor, 0.90, 1.5, []string{"tier:vc"})
+	rivalID := spawnNetNPC("Rival Peer", kernel.RelRival, 0.55, 0, []string{"domain:workplace"})
+	if ids := ws.Graph.FindBetween(actor.ID, rivalID, kernel.RelRival); len(ids) > 0 {
+		ws.Graph.Get(ids[0]).Meta[modern.MetaRivalry] = 65
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabSocial
+	m.SocialCursor = 0
+	m.ShowDrawer = true
+
+	// 1. People tab + Drawer layout geometry check across EN/RU viewports with VIP/Reach/Finances labels.
+	rawPin0, _ := sim.MarshalPayload(sim.SetContactPinPayload{TargetID: bossID, Pin: modern.PinHigh})
+	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetContactPin, Payload: rawPin0})
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0130_people_networking_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0130_people_networking_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.ShowDrawer = false
+
+	// 2. Cyrillic 'щ' -> 'o' opens Social Circles modal; Down + Right edits tier; Tab minimizes; Reopen restores; [S] previews.
+	m.Lang = "ru"
+	m.Update(keyRune('щ'))
+	if !m.ShowSocialCirclesModal {
+		t.Fatal("expected Cyrillic 'щ' -> 'o' on TabSocial to open ShowSocialCirclesModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0130_social_circles_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0130_social_circles_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowSocialCirclesModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedSocialCircles {
+		t.Fatalf("expected MinimizedSocialCircles in dock after [Tab], got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowSocialCirclesModal || m.SocialCirclesCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore SocialCirclesCursor=1, got cursor=%d show=%v", m.SocialCirclesCursor, m.ShowSocialCirclesModal)
+	}
+	m.Update(keyRune('s'))
+	if m.ShowSocialCirclesModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetSocialPriority {
+		t.Fatalf("expected [S] in social circles modal to open CmdSetSocialPriority preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 3. Cyrillic 'т' -> 'n' cycles selected contact pin via CmdSetContactPin preview.
+	m.Lang = "ru"
+	m.SocialCursor = 0
+	m.Update(keyRune('т'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetContactPin {
+		t.Fatalf("expected Cyrillic 'т' -> 'n' to queue CmdSetContactPin preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 4. Verify humanCommandTitle localization for all 7 v0.13.0 commands.
+	rawPrio, _ := sim.MarshalPayload(sim.SetSocialPriorityPayload{Circle: modern.CircleWork, Priority: modern.PrioHigh})
+	rawPin, _ := sim.MarshalPayload(sim.SetContactPinPayload{TargetID: invID, Pin: modern.PinHigh})
+	rawGive, _ := sim.MarshalPayload(sim.NetworkGivePayload{TargetID: bossID, Kind: modern.GiveHelpProject})
+	rawAsk, _ := sim.MarshalPayload(sim.AskRecommendationPayload{TargetID: bossID, Category: modern.LetterCareer})
+	rawIntro, _ := sim.MarshalPayload(sim.RequestIntroPayload{BrokerID: bossID, TargetKind: kernel.RelMentor})
+	rawPitch, _ := sim.MarshalPayload(sim.PitchInvestorPayload{InvestorID: invID})
+	rawApp, _ := sim.MarshalPayload(sim.EnrollApprenticeshipPayload{TradeSpec: modern.TradeElecHVAC})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdSetSocialPriority, rawPrio},
+		{sim.CmdSetContactPin, rawPin},
+		{sim.CmdNetworkGive, rawGive},
+		{sim.CmdAskRecommendation, rawAsk},
+		{sim.CmdRequestIntro, rawIntro},
+		{sim.CmdPitchInvestor, rawPitch},
+		{sim.CmdEnrollApprenticeship, rawApp},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}

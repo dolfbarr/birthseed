@@ -3559,7 +3559,7 @@ strings:
   modern.letter.career:
     text: "Career Referral"
   modern.give.help_project:
-    text: "Help on Project"
+    text: "Assist on Project"
   modern.give.write_reference:
     text: "Write Reference"
   modern.give.offer_intro:

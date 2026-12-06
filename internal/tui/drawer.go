@@ -417,7 +417,26 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if p.StatedIntentText != "" {
 					kv("Intent", "Цель", p.StatedIntentText)
 				}
-				kv("Net Worth", "Капитал", m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency))
+				if p.OccupationText != "" {
+					kv("Occupation", "Занятие", p.OccupationText)
+				}
+				if p.ReachTierText != "" {
+					kv("Reach", "Влияние", p.ReachTierText)
+				}
+				if p.FavorBalance != 0 {
+					kv("Favor", "Взаимность", fmt.Sprintf("%+.1f", p.FavorBalance))
+				}
+				if p.PinLevel != "" && p.PinLevel != "pin_normal" && p.PinLevelText != "" {
+					kv("Pin", "Приоритет", p.PinLevelText)
+				}
+				if p.RivalryScore > 0 {
+					kv("Rivalry", "Соперничество", fmt.Sprintf("%.0f", p.RivalryScore))
+				}
+				finStr := p.FinancesText
+				if finStr == "" {
+					finStr = m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency)
+				}
+				kv("Finances", "Финансы", finStr)
 				kv("Traits", "Черты", traits)
 				break
 			}

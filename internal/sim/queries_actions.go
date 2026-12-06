@@ -1193,7 +1193,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Order:    35,
 		Kind:     ActionKindIntent,
 		Title:    circlesTitle,
-		Subtitle: fmt.Sprintf("%d BW · VIP %d/%d", soc.CircleBW+soc.VIPPinBW, soc.VIPPinCount, modern.MaxVIPPins),
+		Subtitle: fmt.Sprintf("%d %s · VIP %d/%d", soc.CircleBW+soc.VIPPinBW, pick("Load", "нагр."), soc.VIPPinCount, modern.MaxVIPPins),
 		Keywords: "social circles bandwidth vip pin priority круги общения приоритеты",
 		Shortcut: "[O]",
 		IntentID: "social_circles",

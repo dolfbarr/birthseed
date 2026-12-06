@@ -1461,6 +1461,62 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
+	// 44-45. v0.13.0 Social Circles Modal [O] & People Networking / VIP Pins / Labeled Finances [en + ru 120x36].
+	mRom.ShowContraceptionModal = false
+	invShotID := addRomNPC("Elena Kuznetsova", "Елена Кузнецова", "American", "Американка", kernel.RelInvestor, modern.StageAcquaintance, modern.OriginWorkplace, true, 78, 0)
+	if invEdges := wsRom.Graph.FindBetween(actorRom.ID, invShotID, kernel.RelInvestor); len(invEdges) > 0 {
+		if invRel := wsRom.Graph.Get(invEdges[0]); invRel != nil {
+			modern.SetRelationTag(invRel, "tier:vc")
+			invRel.Meta[modern.MetaInfluence] = 0.88
+			invRel.Meta[modern.MetaFavor] = 2.0
+		}
+	}
+	rivShotID := addRomNPC("Marcus Cole", "Маркус Коул", "American", "Американец", kernel.RelRival, modern.StageAcquaintance, modern.OriginWorkplace, true, 32, 0)
+	if rivEdges := wsRom.Graph.FindBetween(actorRom.ID, rivShotID, kernel.RelRival); len(rivEdges) > 0 {
+		if rivRel := wsRom.Graph.Get(rivEdges[0]); rivRel != nil {
+			rivRel.Meta[modern.MetaRivalry] = 65
+		}
+	}
+	rawPinShot, _ := sim.MarshalPayload(sim.SetContactPinPayload{TargetID: invShotID, Pin: modern.PinHigh})
+	_, _ = engRom.Apply(kernel.CommandEnvelope{Type: sim.CmdSetContactPin, Payload: rawPinShot})
+	rawPrioShot, _ := sim.MarshalPayload(sim.SetSocialPriorityPayload{Circle: modern.CircleWork, Priority: modern.PrioHigh})
+	_, _ = engRom.Apply(kernel.CommandEnvelope{Type: sim.CmdSetSocialPriority, Payload: rawPrioShot})
+
+	mRom.OpenSocialCirclesModal()
+	mRom.SocialCirclesCursor = 3
+	mRom.Lang = "en"
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "44_v0130_social_circles_modal_en_120x36", Title: "worldline — 44 Social Circles & Priorities Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "44_v0130_social_circles_modal_ru_120x36", Title: "worldline — 44 Круги общения и приоритеты [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
+	mRom.ShowSocialCirclesModal = false
+	mRom.ActiveTab = tui.TabSocial
+	mRom.ShowDrawer = true
+	for i, c := range engRom.QuerySocial("en").Contacts {
+		if c.PersonID == invShotID {
+			mRom.SocialCursor = i
+			break
+		}
+	}
+	mRom.Lang = "en"
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "45_v0130_people_networking_vip_en_120x36", Title: "worldline — 45 People Networking, VIP Pins & Labeled Finances [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "45_v0130_people_networking_vip_ru_120x36", Title: "worldline — 45 Люди: нетворкинг, VIP и статусы финансов [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

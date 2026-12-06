@@ -123,6 +123,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.ContraceptionModalCursor = clampInt(m.ContraceptionModalCursor+delta, 0, contraceptionModalRowCount-1)
 		return m, nil
 	}
+	if m.ShowSocialCirclesModal {
+		m.SocialCirclesCursor = clampInt(m.SocialCirclesCursor+delta, 0, socialCirclesRowCount-1)
+		m.syncSocialCirclesEditPrioFromState()
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {

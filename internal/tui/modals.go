@@ -964,6 +964,20 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Return to Strict Monogamy", "Вернуться к моногамии")
 	case sim.CmdSetContraception:
 		return pickLang(ru, "Contraception & Family Planning", "Контрацепция и планирование")
+	case sim.CmdSetSocialPriority:
+		return pickLang(ru, "Set Social Circle Priority", "Приоритет круга общения")
+	case sim.CmdSetContactPin:
+		return pickLang(ru, "Pin Priority Contact", "Приоритет контакта (VIP)")
+	case sim.CmdNetworkGive:
+		return pickLang(ru, "Reciprocal Networking", "Деловая взаимопомощь")
+	case sim.CmdAskRecommendation:
+		return pickLang(ru, "Ask Recommendation Letter", "Запросить рекомендацию")
+	case sim.CmdRequestIntro:
+		return pickLang(ru, "Request Warm Introduction", "Попросить тёплое знакомство")
+	case sim.CmdPitchInvestor:
+		return pickLang(ru, "Pitch Investor", "Питч инвестору")
+	case sim.CmdEnrollApprenticeship:
+		return pickLang(ru, "Trade Apprenticeship", "Профессиональная стажировка")
 	default:
 		return cmdType
 	}
