@@ -331,7 +331,29 @@ func ConvertCurrencyFX(ws *kernel.WorldState, amt kernel.Amount, fromCcy, toCcy 
 	return kernel.Amount(math.Round(float64(amt) * (toFX / fromFX)))
 }
 
-// WithholdIncomeTax deducts personal income tax into the person's tax-residency country Treasury
+// ResolveCountryByISO deterministically finds an active Country entity matching iso3.
+func ResolveCountryByISO(ws *kernel.WorldState, comps *kernel.ComponentRegistry, iso3 string) (kernel.EntityID, CountryComponent, bool) {
+	if ws == nil || comps == nil {
+		return 0, CountryComponent{}, false
+	}
+	want := strings.ToUpper(strings.TrimSpace(iso3))
+	if want == "" {
+		return 0, CountryComponent{}, false
+	}
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		if cc, ok, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry); ok && strings.EqualFold(cc.ISO3, want) {
+			return cid, cc, true
+		}
+	}
+	return 0, CountryComponent{}, false
+}
+
+// WithholdIncomeTax deducts personal income tax (respecting special expat flat regimes,
+// territorial exemptions, and US citizenship FEIE/FTC residual) into the appropriate treasuries
 // and returns the remaining net minor units.
 func WithholdIncomeTax(
 	ws *kernel.WorldState,
@@ -340,6 +362,21 @@ func WithholdIncomeTax(
 	pc PersonComponent,
 	ccy kernel.ResourceID,
 	gross kernel.Amount,
+) kernel.Amount {
+	return WithholdIncomeTaxForIncome(ws, comps, pid, pc, ccy, gross, true, 0)
+}
+
+// WithholdIncomeTaxForIncome applies host personal income tax (with expat/non-dom flat rates, DNV exemptions,
+// and territorial foreign-source exemptions), church tax, and US citizenship FEIE + FTC residual tax.
+func WithholdIncomeTaxForIncome(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	pid kernel.EntityID,
+	pc PersonComponent,
+	ccy kernel.ResourceID,
+	gross kernel.Amount,
+	isEarned bool,
+	employerCountryID kernel.EntityID,
 ) kernel.Amount {
 	net := gross
 	if ws == nil || ws.Ledger == nil || comps == nil || gross <= 0 || pc.TaxResidencyCountryID == 0 {
@@ -353,7 +390,20 @@ func WithholdIncomeTax(
 	if !ok || taxCC.TreasuryID == 0 {
 		return net
 	}
+	if employerCountryID == 0 {
+		if empEnt := ws.Entities.Get(pid); empEnt != nil {
+			if car, okC, _ := kernel.GetComponent[CareerComponent](empEnt, comps, CompCareer); okC && car.EmployerID != 0 {
+				employerCountryID = car.EmployerCountryID
+			}
+		}
+	}
+
 	rate := taxCC.IncomeTaxRate
+	if av := FindActiveVisa(pc.ActiveVisas, taxCC.ISO3, ws.Clock.Tick); av != nil && av.ExpatTaxActiveUntil > ws.Clock.Tick {
+		rate = av.ExpatFlatTaxRate
+	} else if IsTerritorialTaxISO(taxCC.ISO3) && employerCountryID != 0 && employerCountryID != pc.TaxResidencyCountryID {
+		rate = 0
+	}
 	if rate < 0 {
 		rate = 0
 	} else if rate > 0.65 {
@@ -361,12 +411,65 @@ func WithholdIncomeTax(
 	}
 	taxBps := int64(math.Round(rate * 10_000))
 	var pitAmt kernel.Amount
-	if taxAmt, err := kernel.MulDiv(gross, taxBps, 10_000); err == nil && taxAmt > 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, taxCC.TreasuryID, ccy, taxAmt, "career:income_tax", false); err == nil {
-			pitAmt = taxAmt
-			net -= taxAmt
+	if taxBps > 0 {
+		if taxAmt, err := kernel.MulDiv(gross, taxBps, 10_000); err == nil && taxAmt > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, taxCC.TreasuryID, ccy, taxAmt, "career:income_tax", false); err == nil {
+				pitAmt = taxAmt
+				net -= taxAmt
+			}
 		}
 	}
+
+	// US Citizenship-Based Taxation (G2): FEIE on foreign earned wage up to CPI-indexed $130k/yr + FTC residual.
+	citISO := ""
+	if pc.CitizenshipCountryID != 0 {
+		if citEnt := ws.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
+			if citCC, okCit, _ := kernel.GetComponent[CountryComponent](citEnt, comps, CompCountry); okCit {
+				citISO = citCC.ISO3
+			}
+		}
+	}
+	if !strings.EqualFold(taxCC.ISO3, "USA") && HasCitizenship(pc, citISO, "USA") {
+		if usID, usCC, hasUS := ResolveCountryByISO(ws, comps, "USA"); hasUS && usCC.TreasuryID != 0 {
+			usRate := usCC.IncomeTaxRate
+			if usRate < 0 {
+				usRate = 0
+			} else if usRate > 0.65 {
+				usRate = 0.65
+			}
+			if usRate > 0 {
+				taxableLocal := gross
+				if isEarned && QualifiesForUSFEIE(pc, usID) {
+					grossUSD := ConvertCurrencyFX(ws, gross, ccy, "usd")
+					monthlyCapUSD := FEIEAnnualCapUSD(usCC.CPIIndex) / 12
+					if grossUSD <= monthlyCapUSD {
+						taxableLocal = 0
+					} else {
+						excessUSD := grossUSD - monthlyCapUSD
+						taxableLocal = ConvertCurrencyFX(ws, excessUSD, "usd", ccy)
+						if taxableLocal > gross {
+							taxableLocal = gross
+						}
+					}
+				}
+				if taxableLocal > 0 {
+					usBps := int64(math.Round(usRate * 10_000))
+					if usTaxLocal, err := kernel.MulDiv(taxableLocal, usBps, 10_000); err == nil && usTaxLocal > pitAmt {
+						residual := usTaxLocal - pitAmt
+						if residual > net {
+							residual = net
+						}
+						if residual > 0 {
+							if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, usCC.TreasuryID, ccy, residual, "tax:us_ftc_residual", false); err == nil {
+								net -= residual
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
 	if pc.ReligionID != "" && !pc.ChurchTaxOptOut && taxCC.HouseholdPoolID != 0 {
 		cityDefID := ""
 		if pc.ResidenceCityID != 0 && pc.ResidenceCountryID == pc.TaxResidencyCountryID {

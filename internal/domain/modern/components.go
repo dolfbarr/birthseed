@@ -309,6 +309,10 @@ type FirmComponent struct {
 	HeirGMID                   kernel.EntityID   `json:"heir_gm_id,omitempty"`
 	HandoverBonusUntil         kernel.Tick       `json:"handover_bonus_until,omitempty"`
 	VisaSponsorshipTier        int               `json:"visa_sponsorship_tier,omitempty"`
+	MNCGroupID                 string            `json:"mnc_group_id,omitempty"`
+	MNCFootprintISO3s          []string          `json:"mnc_footprint_iso3s,omitempty"`
+	PositiveEBITDAStreak       int               `json:"positive_ebitda_streak,omitempty"`
+	ParentFirmID               kernel.EntityID   `json:"parent_firm_id,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -657,6 +661,12 @@ type PersonComponent struct {
 	WHVMonthsAbroad          int             `json:"whv_months_abroad,omitempty"`
 	WHVCurrentEmployerID     kernel.EntityID `json:"whv_current_employer_id,omitempty"`
 	WHVCurrentEmployerMonths int             `json:"whv_current_employer_months,omitempty"`
+
+	// v0.14.2 MNC Transfers, ICT cooling-off, and Digital Nomad burnout state (omitempty for snapshot compat).
+	ExpatCooldownUntil  kernel.Tick            `json:"expat_cooldown_until,omitempty"`
+	ICTCoolingOff       map[string]kernel.Tick `json:"ict_cooling_off,omitempty"`
+	NomadBurnoutActive  bool                   `json:"nomad_burnout_active,omitempty"`
+	SettledMonthsInCity int                    `json:"settled_months_in_city,omitempty"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
@@ -686,6 +696,7 @@ const (
 	TaxRegimeSpecialExpat = "special_expat_flat"
 	TaxRegimeTerritorial  = "territorial"
 	TaxRegimeCitizenship  = "citizenship_based"
+	TaxRegimeExemptDNV    = "dnv_exempt"
 
 	VisaStatusHome         = "home"
 	VisaStatusDomestic     = "domestic"
@@ -736,9 +747,13 @@ type CareerComponent struct {
 	Currency          kernel.ResourceID `json:"currency,omitempty"`
 	MonthlySalary     kernel.Amount     `json:"monthly_salary,omitempty"`
 	BaseMonthlySalary kernel.Amount     `json:"base_monthly_salary,omitempty"`
-	BandwidthCost     int               `json:"bandwidth_cost,omitempty"`
-	TenureMonths      int               `json:"tenure_months,omitempty"`
-	Performance       float64           `json:"performance,omitempty"` // 0..100
+	BandwidthCost          int               `json:"bandwidth_cost,omitempty"`
+	TenureMonths           int               `json:"tenure_months,omitempty"`
+	Performance            float64           `json:"performance,omitempty"` // 0..100
+	CumulativeMNCMonths    int               `json:"cumulative_mnc_months,omitempty"`
+	ExpatStipendMonthly    kernel.Amount     `json:"expat_stipend_monthly,omitempty"`
+	ExpatStipendMonthsLeft int               `json:"expat_stipend_months_left,omitempty"`
+	ExpatMonthsAbroad      int               `json:"expat_months_abroad,omitempty"`
 }
 
 // PropertyComponent stores owned real estate state with occupancy lock and vacancy tracking.
