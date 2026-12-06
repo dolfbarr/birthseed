@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `bdcbb41e32d9893c`
-- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 37 storylets
+- **Pack SimHash**: `d6a476e461f133e3`
+- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 43 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -396,7 +396,7 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `28.593s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `29.296s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
@@ -423,13 +423,13 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `33.347s` (`workers=8`)
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `35.685s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `personality_driven` | 31.4 / 63.5 / 87.9 | $4,056 / $43.9K / $40.38M | 97.5% | 0.0% | 7.0 | 97.5% | 7.5% |
-| `cautious` | 31.1 / 62.9 / 79.8 | $200 / $164.8K / $20.87M | 57.5% | 0.0% | 7.0 | 80.0% | 0.0% |
-| `ambitious` | 30.6 / 63.8 / 76.8 | $2,496 / $2.67M / $27.14M | 100.0% | 0.0% | 7.0 | 100.0% | 5.0% |
-| `balanced` | 43.7 / 68.4 / 85.8 | $4,469 / $1.57M / $229.08M | 92.5% | 0.0% | 7.0 | 95.0% | 10.0% |
+| `cautious` | 31.1 / 62.9 / 79.8 | $200 / $25.5K / $8.81M | 55.0% | 0.0% | 6.0 | 77.5% | 0.0% |
+| `ambitious` | 31.6 / 63.4 / 76.9 | $3,047 / $2.75M / $15.60M | 100.0% | 0.0% | 7.0 | 100.0% | 5.0% |
+| `balanced` | 42.9 / 66.9 / 84.0 | $3,398 / $2.08M / $191.67M | 92.5% | 0.0% | 7.0 | 95.0% | 10.0% |
 
