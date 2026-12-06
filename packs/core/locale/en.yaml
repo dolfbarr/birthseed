@@ -609,3 +609,33 @@ strings:
     text: "Strikes"
   ui.habits.delinquency:
     text: "Delinquency"
+  ui.hobbies.header:
+    text: "Hobbies & Pathways"
+  ui.hobbies.title:
+    text: "Hobbies"
+  ui.hobbies.none:
+    text: "None active"
+  ui.hobbies.active:
+    text: "Active"
+  ui.hobbies.archived:
+    text: "Archived"
+  ui.hobbies.pathway_summary:
+    text: "Works {{.Works}} · Medals {{.Medals}}"
+  ui.hobbies.scholarship:
+    text: "Scholarship {{.Pct}}%"
+  ui.hobbies.pro_peak:
+    text: "Pro Athlete Peak L{{.Rung}}"
+  ui.hobbies.paused_injury:
+    text: "Injury pause"
+  ui.hobbies.bw_unit:
+    text: "BW"
+  ui.cmd.start_hobby:
+    text: "Start Hobby"
+  ui.cmd.upgrade_hobby_tier:
+    text: "Advance Hobby Commitment"
+  ui.cmd.drop_hobby:
+    text: "Pause / Drop Hobby"
+  ui.cmd.publish_work:
+    text: "Publish Creative Work"
+  ui.cmd.enter_competition:
+    text: "Enter Competition / Olympiad"

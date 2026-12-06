@@ -2747,3 +2747,116 @@ strings:
     text: "Sign Probation Agreement (stay enrolled)"
   modern.story.youth_school_expulsion.choice_dropout:
     text: "Drop out of secondary school"
+  # --- v0.11.2 Hobbies, Youth Teams & Pro Career Pathways ---
+  modern.career_track.sports:
+    text: "Pro Sports"
+  modern.career_track.coaching:
+    text: "Coaching"
+  modern.career_track.creative:
+    text: "Creative Arts"
+  modern.career_track.strategy:
+    text: "Strategy & Chess"
+  modern.career.pro_athlete_rookie:
+    text: "Pro Athlete (Rookie / League Trial)"
+  modern.career.pro_athlete_starter:
+    text: "Pro Athlete (Starter)"
+  modern.career.pro_athlete_allstar:
+    text: "Pro Athlete (All-Star)"
+  modern.career.pro_athlete_legend:
+    text: "Generational Sports Legend"
+  modern.career.youth_coach:
+    text: "Youth & Academy Coach"
+  modern.career.club_head_coach:
+    text: "Club Head Coach"
+  modern.career.national_team_coach:
+    text: "National Team Head Coach"
+  modern.career.indie_creator:
+    text: "Indie Creator / Artist"
+  modern.career.published_author_musician:
+    text: "Published Author / Touring Musician"
+  modern.career.acclaimed_creative_director:
+    text: "Acclaimed Creative Director"
+  modern.career.cultural_icon:
+    text: "Cultural Icon"
+  modern.career.pro_chess_master:
+    text: "National Chess Master"
+  modern.career.chess_grandmaster:
+    text: "Chess Grandmaster (GM)"
+  modern.career.world_chess_contender:
+    text: "World Chess Championship Contender"
+  modern.hobby.domain.sports:
+    text: "Sports"
+  modern.hobby.domain.arts:
+    text: "Arts & Writing"
+  modern.hobby.domain.tech:
+    text: "Tech & Strategy"
+  modern.hobby.tier.casual:
+    text: "Casual Club"
+  modern.hobby.tier.competitive:
+    text: "Youth / Comp Team"
+  modern.hobby.tier.elite:
+    text: "National Squad / Academy"
+  modern.hobby.discipline.basketball:
+    text: "Basketball"
+  modern.hobby.discipline.football:
+    text: "Football"
+  modern.hobby.discipline.tennis:
+    text: "Tennis"
+  modern.hobby.discipline.swimming:
+    text: "Swimming"
+  modern.hobby.discipline.music:
+    text: "Music"
+  modern.hobby.discipline.writing:
+    text: "Writing"
+  modern.hobby.discipline.design:
+    text: "Design"
+  modern.hobby.discipline.coding:
+    text: "Coding"
+  modern.hobby.discipline.chess:
+    text: "Chess"
+  modern.hobby.discipline.robotics:
+    text: "Robotics"
+  modern.friend_ctx.hobby_sports:
+    text: "Sports Team"
+  modern.friend_ctx.hobby_arts:
+    text: "Creative Circle"
+  modern.friend_ctx.hobby_tech:
+    text: "Tech & Strategy Club"
+  modern.delta.hobby:
+    text: "Hobby"
+  modern.delta.royalty:
+    text: "Creative Royalty"
+  modern.delta.prize:
+    text: "Prize / Medal"
+  modern.odds.hobby_skill:
+    text: "Hobby mastery"
+  modern.odds.tech_hobby:
+    text: "Coding/Robotics medal"
+  modern.odds.chess_master:
+    text: "Chess Master acumen"
+  modern.factor.sports_injury:
+    text: "Active contact/competitive sports"
+  modern.factor.sports_protective:
+    text: "Cardiorespiratory fitness (sports)"
+  modern.chron.hobby_started:
+    text: "Joined {{.Discipline}} at the {{.Tier}} level."
+  modern.chron.hobby_upgraded:
+    text: "Advanced {{.Discipline}} commitment to {{.Tier}}."
+  modern.chron.hobby_dropped:
+    text: "Paused {{.Discipline}} practice (earned skills and awards preserved)."
+  modern.chron.hobby_publish_niche:
+    text: "Published a {{.Discipline}} piece to a modest niche audience (+1 Rep)."
+  modern.chron.hobby_publish_acclaimed:
+    text: "Released an acclaimed {{.Discipline}} work (+3 Rep)."
+  modern.chron.hobby_publish_hit:
+    text: "Breakout {{.Discipline}} release! Signed a 24-month royalty contract (+6 Rep)."
+  modern.chron.hobby_publish_bestseller:
+    text: "Viral bestseller in {{.Discipline}}! Signed a 36-month royalty contract (+12 Rep)."
+  modern.chron.hobby_comp_win:
+    text: "Won podium honors in {{.Discipline}} ({{.Tier}}): prize {{.Prize}}."
+  modern.chron.hobby_comp_loss:
+    text: "Competed strongly in {{.Discipline}} ({{.Tier}}) without reaching the podium (+1 Edu)."
+  modern.chron.hobby_robotics_paused:
+    text: "Robotics hardware upkeep lapsed for lack of funds; club progression paused this month."
+  modern.chron.pro_athlete_aging_cut:
+    text: "Physical senescence ended your active pro athlete contract; Coaching pathways remain open."

@@ -2749,3 +2749,116 @@ strings:
     text: "Подписать испытательный договор в школе"
   modern.story.youth_school_expulsion.choice_dropout:
     text: "Забрать документы и бросить школу"
+  # --- v0.11.2 Хобби, юношеский спорт и про-карьеры ---
+  modern.career_track.sports:
+    text: "Про-спорт"
+  modern.career_track.coaching:
+    text: "Тренерство"
+  modern.career_track.creative:
+    text: "Креатив и медиа"
+  modern.career_track.strategy:
+    text: "Шахматы и стратегия"
+  modern.career.pro_athlete_rookie:
+    text: "Профессиональный спортсмен (новичок)"
+  modern.career.pro_athlete_starter:
+    text: "Профессиональный спортсмен (основа)"
+  modern.career.pro_athlete_allstar:
+    text: "Звезда лиги (All-Star)"
+  modern.career.pro_athlete_legend:
+    text: "Легенда спорта"
+  modern.career.youth_coach:
+    text: "Тренер молодёжной академии"
+  modern.career.club_head_coach:
+    text: "Главный тренер клуба"
+  modern.career.national_team_coach:
+    text: "Главный тренер сборной"
+  modern.career.indie_creator:
+    text: "Независимый автор / артист"
+  modern.career.published_author_musician:
+    text: "Издаваемый автор / музыкант"
+  modern.career.acclaimed_creative_director:
+    text: "Признанный креативный директор"
+  modern.career.cultural_icon:
+    text: "Культовая фигура эпохи"
+  modern.career.pro_chess_master:
+    text: "Мастер спорта по шахматам"
+  modern.career.chess_grandmaster:
+    text: "Гроссмейстер (GM)"
+  modern.career.world_chess_contender:
+    text: "Претендент на шахматную корону"
+  modern.hobby.domain.sports:
+    text: "Спорт"
+  modern.hobby.domain.arts:
+    text: "Искусство и текст"
+  modern.hobby.domain.tech:
+    text: "Техника и стратегия"
+  modern.hobby.tier.casual:
+    text: "Кружок / секция"
+  modern.hobby.tier.competitive:
+    text: "Юношеская / сборная"
+  modern.hobby.tier.elite:
+    text: "Академия / нац. сборная"
+  modern.hobby.discipline.basketball:
+    text: "Баскетбол"
+  modern.hobby.discipline.football:
+    text: "Футбол"
+  modern.hobby.discipline.tennis:
+    text: "Теннис"
+  modern.hobby.discipline.swimming:
+    text: "Плавание"
+  modern.hobby.discipline.music:
+    text: "Музыка"
+  modern.hobby.discipline.writing:
+    text: "Писательство"
+  modern.hobby.discipline.design:
+    text: "Дизайн"
+  modern.hobby.discipline.coding:
+    text: "Программирование"
+  modern.hobby.discipline.chess:
+    text: "Шахматы"
+  modern.hobby.discipline.robotics:
+    text: "Робототехника"
+  modern.friend_ctx.hobby_sports:
+    text: "Спорткоманда"
+  modern.friend_ctx.hobby_arts:
+    text: "Творческий клуб"
+  modern.friend_ctx.hobby_tech:
+    text: "Техноклуб / шахматы"
+  modern.delta.hobby:
+    text: "Хобби"
+  modern.delta.royalty:
+    text: "Роялти"
+  modern.delta.prize:
+    text: "Приз / медаль"
+  modern.odds.hobby_skill:
+    text: "Мастерство в хобби"
+  modern.odds.tech_hobby:
+    text: "Медаль IT/робототехники"
+  modern.odds.chess_master:
+    text: "Стратегия гроссмейстера"
+  modern.factor.sports_injury:
+    text: "Активный спорт (риск травм)"
+  modern.factor.sports_protective:
+    text: "Спортивная форма (профилактика)"
+  modern.chron.hobby_started:
+    text: "Начаты занятия: {{.Discipline}} ({{.Tier}})."
+  modern.chron.hobby_upgraded:
+    text: "Уровень в дисциплине «{{.Discipline}}» повышен: {{.Tier}}."
+  modern.chron.hobby_dropped:
+    text: "Занятия («{{.Discipline}}») приостановлены (навыки и награды сохранены)."
+  modern.chron.hobby_publish_niche:
+    text: "Опубликована нишевая работа («{{.Discipline}}»): скромный отклик (+1 Реп.)."
+  modern.chron.hobby_publish_acclaimed:
+    text: "Работа в направлении «{{.Discipline}}» получила признание критиков (+3 Реп.)."
+  modern.chron.hobby_publish_hit:
+    text: "Прорыв в «{{.Discipline}}»! Подписан контракт на 24 мес. роялти (+6 Реп.)."
+  modern.chron.hobby_publish_bestseller:
+    text: "Мировой хит в «{{.Discipline}}»! Контракт роялти на 36 мес. (+12 Реп.)."
+  modern.chron.hobby_comp_win:
+    text: "Призовое место ({{.Discipline}}, {{.Tier}}): премия {{.Prize}}."
+  modern.chron.hobby_comp_loss:
+    text: "Достойное выступление на турнире ({{.Discipline}}, {{.Tier}}) без пьедестала (+1 Обр.)."
+  modern.chron.hobby_robotics_paused:
+    text: "Не хватило средств на детали для робототехники; прогресс поставлен на паузу."
+  modern.chron.pro_athlete_aging_cut:
+    text: "Возрастной спад формы завершил про-контракт; открыта карьера тренера."

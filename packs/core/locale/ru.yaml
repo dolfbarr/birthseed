@@ -611,3 +611,33 @@ strings:
     text: "Выговоры"
   ui.habits.delinquency:
     text: "Правонарушения"
+  ui.hobbies.header:
+    text: "Хобби и пути развития"
+  ui.hobbies.title:
+    text: "Хобби"
+  ui.hobbies.none:
+    text: "Нет активных"
+  ui.hobbies.active:
+    text: "Активно"
+  ui.hobbies.archived:
+    text: "В архиве"
+  ui.hobbies.pathway_summary:
+    text: "Работы: {{.Works}} · Медали: {{.Medals}}"
+  ui.hobbies.scholarship:
+    text: "Стипендия {{.Pct}}%"
+  ui.hobbies.pro_peak:
+    text: "Пик про-спорта L{{.Rung}}"
+  ui.hobbies.paused_injury:
+    text: "Пауза (травма)"
+  ui.hobbies.bw_unit:
+    text: "BW"
+  ui.cmd.start_hobby:
+    text: "Начать хобби"
+  ui.cmd.upgrade_hobby_tier:
+    text: "Повысить уровень хобби"
+  ui.cmd.drop_hobby:
+    text: "Оставить хобби"
+  ui.cmd.publish_work:
+    text: "Опубликовать работу"
+  ui.cmd.enter_competition:
+    text: "Участвовать в турнире / олимпиаде"

@@ -1339,3 +1339,183 @@ careers:
     bandwidth_cost: 54
     remote_tier: "global"
     layoff_risk: 0.01
+
+  # --- M. Pro Sports, Coaching, Creative & Chess Ladders (v0.11.2, 14 roles) ---
+  - id: "pro_athlete_rookie"
+    sector_id: "consumer"
+    track_id: "sports"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "pro_athlete_starter"
+    name_key: "modern.career.pro_athlete_rookie"
+    min_education: 15
+    wage_mult: 1.40
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.04
+  - id: "pro_athlete_starter"
+    sector_id: "consumer"
+    track_id: "sports"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "pro_athlete_allstar"
+    name_key: "modern.career.pro_athlete_starter"
+    min_education: 15
+    wage_mult: 2.60
+    bandwidth_cost: 54
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "pro_athlete_allstar"
+    sector_id: "consumer"
+    track_id: "sports"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "pro_athlete_legend"
+    name_key: "modern.career.pro_athlete_allstar"
+    min_education: 15
+    wage_mult: 4.50
+    bandwidth_cost: 56
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "pro_athlete_legend"
+    sector_id: "consumer"
+    track_id: "sports"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 4
+    name_key: "modern.career.pro_athlete_legend"
+    min_education: 15
+    wage_mult: 7.00
+    bandwidth_cost: 56
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "youth_coach"
+    sector_id: "consumer"
+    track_id: "coaching"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "club_head_coach"
+    name_key: "modern.career.youth_coach"
+    min_education: 25
+    wage_mult: 1.05
+    bandwidth_cost: 42
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "club_head_coach"
+    sector_id: "consumer"
+    track_id: "coaching"
+    branch: "management"
+    grade_key: "manager"
+    rung: 2
+    next_career_id: "national_team_coach"
+    name_key: "modern.career.club_head_coach"
+    min_education: 32
+    wage_mult: 1.75
+    bandwidth_cost: 48
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "national_team_coach"
+    sector_id: "consumer"
+    track_id: "coaching"
+    branch: "management"
+    grade_key: "director"
+    rung: 3
+    name_key: "modern.career.national_team_coach"
+    min_education: 38
+    wage_mult: 2.50
+    bandwidth_cost: 52
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "indie_creator"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "published_author_musician"
+    name_key: "modern.career.indie_creator"
+    min_education: 22
+    wage_mult: 0.95
+    bandwidth_cost: 40
+    remote_tier: "global"
+    layoff_risk: 0.03
+  - id: "published_author_musician"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "acclaimed_creative_director"
+    name_key: "modern.career.published_author_musician"
+    min_education: 30
+    wage_mult: 1.65
+    bandwidth_cost: 44
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "acclaimed_creative_director"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "cultural_icon"
+    name_key: "modern.career.acclaimed_creative_director"
+    min_education: 38
+    wage_mult: 2.45
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "cultural_icon"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 4
+    name_key: "modern.career.cultural_icon"
+    min_education: 42
+    wage_mult: 3.40
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.01
+  - id: "pro_chess_master"
+    sector_id: "consumer"
+    track_id: "strategy"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "chess_grandmaster"
+    name_key: "modern.career.pro_chess_master"
+    min_education: 30
+    wage_mult: 1.15
+    bandwidth_cost: 42
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "chess_grandmaster"
+    sector_id: "consumer"
+    track_id: "strategy"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 2
+    next_career_id: "world_chess_contender"
+    name_key: "modern.career.chess_grandmaster"
+    min_education: 40
+    wage_mult: 1.85
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "world_chess_contender"
+    sector_id: "consumer"
+    track_id: "strategy"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 3
+    name_key: "modern.career.world_chess_contender"
+    min_education: 45
+    wage_mult: 2.40
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.01
