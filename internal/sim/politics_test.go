@@ -64,6 +64,7 @@ func TestPoliticsLobbyingCapitalControlsAndElectionsIntegration(t *testing.T) {
 			ccNow, _, _ := kernel.GetComponent[modern.CountryComponent](deuEnt, eng.Components, modern.CompCountry)
 			ccNow.CapitalControlRate = 0.08
 			_ = kernel.SetComponent(deuEnt, eng.Components, modern.CompCountry, ccNow)
+			grantTestWorkVisas(t, eng, "USA")
 			rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: cityID})
 			prevReloc := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawReloc})
 			if !prevReloc.Valid || len(prevReloc.GuaranteedDeltas) < 2 {

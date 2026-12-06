@@ -1272,6 +1272,16 @@ func (h *resignJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		return err
 	}
 
+	if ctx.Bus != nil {
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventJobLost,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: actor.ID,
+			Payload:  modern.JobLostPayload{PersonID: actor.ID, FirmID: p.EmployerID},
+		})
+	}
+
 	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.resigned_job", map[string]kernel.ParamValue{
 		"Role": kernel.RefParam(kernel.NewTextRef(p.RoleKey, nil)),
 	}), nil)

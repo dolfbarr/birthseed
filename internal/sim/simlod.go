@@ -61,26 +61,41 @@ const CmdPromoteAndRelocate = "promote_and_relocate"
 
 // GlobalCityRow projects one of the 1,116 global cities for TUI search, Launch Picker, and promotion preview.
 type GlobalCityRow struct {
-	CityID           string
-	CountryISO3      string
-	CountryName      string
-	CityName         string
-	Region           string
-	CurrencyCode     string
-	CurrencySymbol   string
-	Population       int64
-	MedianFormalWage kernel.Amount
-	COLMult          float64
-	GDPGrowth        float64
-	Inflation        float64
-	IsCapital        bool
-	IsSynthetic      bool
-	Promoted         bool
-	EntityID         kernel.EntityID
-	Latitude         float64
-	Longitude        float64
-	DistanceKm       float64
-	DistanceText     string
+	CityID            string
+	CountryISO3       string
+	CountryName       string
+	CityName          string
+	Region            string
+	CurrencyCode      string
+	CurrencySymbol    string
+	Population        int64
+	MedianFormalWage  kernel.Amount
+	COLMult           float64
+	COLDeltaPct       float64
+	GDPGrowth         float64
+	Inflation         float64
+	IsCapital         bool
+	IsSynthetic       bool
+	Promoted          bool
+	EntityID          kernel.EntityID
+	Latitude          float64
+	Longitude         float64
+	DistanceKm        float64
+	DistanceText      string
+	MoveCostLocal     kernel.Amount
+	MoveCostText      string
+	VisaFeeLocal      kernel.Amount
+	VisaFeeText       string
+	TotalUpfrontLocal kernel.Amount
+	TotalUpfrontText  string
+	VisaStatus        string
+	VisaStatusText    string
+	BestVisaKind      string
+	HostLangID        string
+	HostLangFluency   float64
+	HostLangCEFR      string
+	CanAffordUpfront  bool
+	EligibleNow       bool
 }
 
 // SimLODSummary summarizes active vs statistical cohort scale across Earth.
@@ -406,28 +421,50 @@ func (e *Engine) SearchGlobalCities(lang, query string, limit int) []GlobalCityR
 			cityName, countryName = ci.NameRU, c.NameRU
 		}
 		distKm, distText := e.formatDistanceFromActor(lang, ci.ID, ci.Latitude, ci.Longitude, ci.Latitude != 0 || ci.Longitude != 0)
+		q := e.EstimateCityMobilityQuote(e.State, e.State.ActiveActorID, mobilityTargetFromSimLOD(e.State, e.Components, ci, c))
+		var activeV *modern.VisaRecord
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pc, hasP, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasP {
+				activeV = modern.FindActiveVisa(pc.ActiveVisas, c.ISO3, e.State.Clock.Tick)
+			}
+		}
 		scored = append(scored, scoredCity{
 			row: GlobalCityRow{
-				CityID:           ci.ID,
-				CountryISO3:      c.ISO3,
-				CountryName:      countryName,
-				CityName:         cityName,
-				Region:           c.Region,
-				CurrencyCode:     c.CurrencyCode,
-				CurrencySymbol:   c.CurrencySymbol,
-				Population:       ci.Population,
-				MedianFormalWage: ci.MedianFormalWage,
-				COLMult:          ci.CostOfLivingMult,
-				GDPGrowth:        c.GDPGrowth,
-				Inflation:        c.Inflation,
-				IsCapital:        ci.IsCapital,
-				IsSynthetic:      isSynth,
-				Promoted:         ci.Promoted,
-				EntityID:         ci.EntityID,
-				Latitude:         ci.Latitude,
-				Longitude:        ci.Longitude,
-				DistanceKm:       distKm,
-				DistanceText:     distText,
+				CityID:            ci.ID,
+				CountryISO3:       c.ISO3,
+				CountryName:       countryName,
+				CityName:          cityName,
+				Region:            c.Region,
+				CurrencyCode:      c.CurrencyCode,
+				CurrencySymbol:    c.CurrencySymbol,
+				Population:        ci.Population,
+				MedianFormalWage:  ci.MedianFormalWage,
+				COLMult:           ci.CostOfLivingMult,
+				COLDeltaPct:       q.COLDeltaPct,
+				GDPGrowth:         c.GDPGrowth,
+				Inflation:         c.Inflation,
+				IsCapital:         ci.IsCapital,
+				IsSynthetic:       isSynth,
+				Promoted:          ci.Promoted,
+				EntityID:          ci.EntityID,
+				Latitude:          ci.Latitude,
+				Longitude:         ci.Longitude,
+				DistanceKm:        distKm,
+				DistanceText:      distText,
+				MoveCostLocal:     q.MoveCostLocal,
+				MoveCostText:      e.FormatDisplayMoney(q.MoveCostLocal, q.MoveCostCcy),
+				VisaFeeLocal:      q.VisaFeeLocal,
+				VisaFeeText:       e.FormatDisplayMoney(q.VisaFeeLocal, q.VisaFeeCcy),
+				TotalUpfrontLocal: q.TotalUpfrontLocal,
+				TotalUpfrontText:  e.FormatDisplayMoney(q.TotalUpfrontLocal, q.TotalUpfrontCcy),
+				VisaStatus:        q.VisaStatus,
+				VisaStatusText:    e.formatVisaStatusText(lang, q.VisaStatus, q.BlocName, activeV),
+				BestVisaKind:      q.BestVisaKind,
+				HostLangID:        q.HostLangID,
+				HostLangFluency:   q.HostLangFluency,
+				HostLangCEFR:      modern.CEFRBand(q.HostLangFluency),
+				CanAffordUpfront:  q.CanAffordUpfront,
+				EligibleNow:       q.EligibleNow,
 			},
 			rankScore: score,
 		})
@@ -654,6 +691,8 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		idLawCopy := idLaw
 		idLawPtr = &idLawCopy
 	}
+	langProf := modern.CountryLanguageProfileForISO(lc.ISO3)
+	mobProf := modern.CountryMobilityProfileForISO(lc.ISO3, lc.GDPPerCapitaUSD)
 	targetInf := clampFloat(lc.Inflation*0.6+0.02*0.4, 0.02, 0.08)
 	if err := kernel.SetComponent(cEnt, e.Components, modern.CompCountry, modern.CountryComponent{
 		ISO3:                lc.ISO3,
@@ -687,9 +726,18 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		HealthcareRegime:    lc.HealthcareRegime,
 		HealthcareOOPShare:  lc.HealthcareOOPShare,
 		PaidSickTier:        lc.PaidSickTier,
-		TobaccoPrev:         lc.TobaccoPrev,
-		AUDPrev:             lc.AUDPrev,
-		IdentityFamilyLaw:   idLawPtr,
+		TobaccoPrev:               lc.TobaccoPrev,
+		AUDPrev:                   lc.AUDPrev,
+		IdentityFamilyLaw:         idLawPtr,
+		PrimaryLangs:              langProf.PrimaryLangs,
+		EnglishProficiencyTier:    langProf.EnglishTier,
+		MobilityBlocs:             mobProf.MobilityBlocs,
+		PassportTier:              mobProf.PassportTier,
+		NaturalizationYears:       mobProf.NaturalizationYears,
+		DualCitizenshipAllowed:    mobProf.DualCitizenshipAllowed,
+		GoldenVisaMinUSD:          mobProf.GoldenVisaMinUSD,
+		GoldenVisaAllowRealEstate: mobProf.GoldenVisaAllowRealEstate,
+		VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
 	}); err != nil {
 		return 0, err
 	}
@@ -985,13 +1033,14 @@ func (e *Engine) ensureCitySectorFirms(cityID kernel.EntityID) error {
 			rev = payroll
 		}
 		if err := kernel.SetComponent(firmEnt, e.Components, modern.CompFirm, modern.FirmComponent{
-			CityID:         cityID,
-			SectorID:       sec.ID,
-			Currency:       cc.Currency,
-			Headcount:      12,
-			MonthlyPayroll: payroll,
-			MonthlyRevenue: rev,
-			Productivity:   1.0,
+			CityID:              cityID,
+			SectorID:            sec.ID,
+			Currency:            cc.Currency,
+			Headcount:           12,
+			MonthlyPayroll:      payroll,
+			MonthlyRevenue:      rev,
+			Productivity:        1.0,
+			VisaSponsorshipTier: modern.IsSponsorshipEligibleFirm(sec.ID, 12, false),
 		}); err != nil {
 			return err
 		}
@@ -1025,9 +1074,15 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 	if err := json.Unmarshal(payload, &p); err != nil || p.GlobalCityID == "" {
 		return ActionPlan{}, fmt.Errorf("%w: invalid global_city_id", ErrInvalidCommand)
 	}
-	actor, _, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot relocate while incarcerated",
+		}
 	}
 	poolEnt := h.eng.findSimLODPool()
 	if poolEnt == nil {
@@ -1048,61 +1103,35 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 		return ActionPlan{}, fmt.Errorf("%w: unknown global city %q", ErrInvalidCommand, p.GlobalCityID)
 	}
 
-	var targetCountry *modern.SimLODCountry
+	var targetCountry modern.SimLODCountry
 	for i := range comp.Countries {
 		if comp.Countries[i].ISO3 == targetCity.CountryISO3 {
-			targetCountry = &comp.Countries[i]
+			targetCountry = comp.Countries[i]
 			break
 		}
 	}
-	tCcy := cc.Currency
-	cpi := 1.0
-	targetFX := 0.0
-	if targetCountry != nil {
-		if c := strings.ToLower(strings.TrimSpace(targetCountry.CurrencyCode)); c != "" {
-			tCcy = kernel.ResourceID(c)
-		}
-		if targetCountry.CPIIndex > cpi {
-			cpi = targetCountry.CPIIndex
-		}
-		targetFX = targetCountry.FXRate
-		if targetFX <= 0 {
-			targetFX = targetCountry.BaseFX
-		}
-		if targetCountry.Promoted && targetCountry.EntityID != 0 {
-			if cEnt := state.Entities.Get(targetCountry.EntityID); cEnt != nil {
-				if liveCC, okLive, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okLive {
-					if liveCC.Currency != "" {
-						tCcy = liveCC.Currency
-					}
-					if liveCC.CPIIndex > 0 {
-						cpi = liveCC.CPIIndex
-					}
-				}
-			}
+	quote := h.eng.EstimateCityMobilityQuote(state, actor.ID, mobilityTargetFromSimLOD(state, h.eng.Components, *targetCity, targetCountry))
+	if quote.VisaStatus == modern.VisaStatusHome {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: fmt.Sprintf("already residing in %s", targetCity.NameEN),
 		}
 	}
-	redenom := state.RedenomFactor[tCcy]
-	if redenom <= 0 {
-		redenom = 1.0
+	if quote.VisaStatus == modern.VisaStatusVisaRequired || quote.VisaStatus == modern.VisaStatusSanctioned {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: quote.BlockReason,
+		}
 	}
-	scale := cpi / redenom
-	if scale < 0.001 {
-		scale = 1.0
+	targetFX := targetCountry.FXRate
+	if targetFX <= 0 {
+		targetFX = targetCountry.BaseFX
 	}
-	baseWage := targetCity.MedianFormalWage
-	if baseWage <= 0 {
-		baseWage = 50_000
-	}
-	moveCost, err := kernel.MulDiv(baseWage, int64(math.Round(0.50*scale*1000)), 1000)
-	if err != nil || moveCost < 100 {
-		moveCost = 100
-	}
-	if !canAffordWithAutoFX(state, actor.ID, tCcy, cc.Currency, moveCost, targetFX) {
+	if !canAffordWithAutoFX(state, actor.ID, quote.MoveCostCcy, cc.Currency, quote.MoveCostLocal, targetFX) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: moveCost,
-			RequiredCcy:   tCcy,
+			RequiredMinor: quote.MoveCostLocal,
+			RequiredCcy:   quote.MoveCostCcy,
 			Detail:        "insufficient funds for international relocation",
 		}
 	}
@@ -1111,24 +1140,33 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 	if targetCity.Promoted {
 		tierAfter = "Already Active"
 	}
-	return ActionPlan{
-		CommandType: CmdPromoteAndRelocate,
-		GuaranteedDeltas: []PlanDelta{
-			{
-				Label:  kernel.NewTextRef("modern.delta.simlod", nil),
-				Before: targetCity.CountryISO3,
-				After:  targetCity.NameEN + " (" + tierAfter + ")",
-				Delta:  "-" + h.eng.FormatDisplayMoney(moveCost, tCcy),
-			},
+	deltas := []PlanDelta{
+		{
+			Label:  kernel.NewTextRef("modern.delta.simlod", nil),
+			Before: targetCity.CountryISO3,
+			After:  targetCity.NameEN + " (" + tierAfter + ")",
+			Delta:  "-" + h.eng.FormatDisplayMoney(quote.MoveCostLocal, quote.MoveCostCcy),
 		},
-		Odds: &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0},
+	}
+	if quote.EstExitTaxLocal > 0 {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.exit_tax", nil),
+			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(quote.EstExitTaxLocal, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(quote.EstExitTaxLocal, cc.Currency),
+		})
+	}
+	return ActionPlan{
+		CommandType:      CmdPromoteAndRelocate,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0},
 		InternalData: promoteRelocPlan{
 			GlobalCityID:  targetCity.ID,
 			CountryISO3:   targetCity.CountryISO3,
 			NeedsPromote:  !targetCity.Promoted,
 			ActorID:       actor.ID,
-			MoveCostLocal: moveCost,
-			Currency:      tCcy,
+			MoveCostLocal: quote.MoveCostLocal,
+			Currency:      quote.MoveCostCcy,
 		},
 	}, nil
 }

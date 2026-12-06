@@ -637,6 +637,24 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default:
 			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: -2}
 		}
+	case modern.StoryletImmigrationStatusExpiry:
+		switch ch.ID {
+		case "extend_or_switch":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
+		case "emergency_return":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 8, RiskExposure: 25.0}
+		}
+	case modern.StoryletImmigrationAsylumDenied:
+		switch ch.ID {
+		case "appeal_asylum":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 5}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6}
+		}
 	}
 	_ = pc
 	_ = cc

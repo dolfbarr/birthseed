@@ -9,6 +9,45 @@ import (
 	"worldline/internal/sim"
 )
 
+func grantTestWorkVisas(t *testing.T, eng *sim.Engine, isos ...string) {
+	t.Helper()
+	if eng == nil || eng.State == nil {
+		return
+	}
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	if actor == nil {
+		t.Fatalf("grantTestWorkVisas: missing active actor %d", eng.State.ActiveActorID)
+	}
+	pc, ok, err := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if err != nil || !ok {
+		t.Fatalf("grantTestWorkVisas: missing CompPerson: %v", err)
+	}
+	for _, iso := range isos {
+		var cid kernel.EntityID
+		for _, countryID := range eng.State.Entities.ByKind(kernel.KindCountry) {
+			cEnt := eng.State.Entities.Get(countryID)
+			if cEnt == nil {
+				continue
+			}
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry); hasCC && strings.EqualFold(cc.ISO3, iso) {
+				cid = cEnt.ID
+				break
+			}
+		}
+		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+			CountryISO3:   iso,
+			CountryID:     cid,
+			Kind:          modern.VisaSkilledWork,
+			GrantedAtTick: eng.State.Clock.Tick,
+			ExpiresAtTick: eng.State.Clock.Tick + 1200,
+			WorkRight:     modern.WorkRightFull,
+		})
+	}
+	if err := kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc); err != nil {
+		t.Fatalf("grantTestWorkVisas: set CompPerson: %v", err)
+	}
+}
+
 func mustApply(t *testing.T, eng *sim.Engine, cmdType string, payload any) sim.ActionPlan {
 	t.Helper()
 	raw, err := sim.MarshalPayload(payload)
@@ -156,6 +195,7 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 
 	// Relocate from Berlin -> NYC (exercises cross-border move + residency reset).
 	_ = usaID
+	grantTestWorkVisas(t, eng, "USA")
 	mustApply(t, eng, sim.CmdRelocate, sim.RelocatePayload{TargetCityID: nycID})
 	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(actorID), eng.Components, modern.CompPerson)
 	if pcAfter.ResidenceCityID != nycID || pcAfter.ResidencyMonths != 0 {
@@ -291,6 +331,7 @@ func TestModernCommandsValidationRejectionExitTaxCapGainsAndAllOpportunities(t *
 	mustApply(t, eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: "o4"})
 
 	// 4. Relocating out of USA with >$2M net worth triggers Exit Tax and severs onsite NYC job!
+	grantTestWorkVisas(t, eng, "DEU")
 	mustApply(t, eng, sim.CmdRelocate, sim.RelocatePayload{TargetCityID: berlinID})
 	car, _, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
 	if car.EmployerID != 0 {

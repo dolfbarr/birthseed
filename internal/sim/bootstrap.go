@@ -21,6 +21,7 @@ import (
 	"worldline/internal/systems/legal"
 	"worldline/internal/systems/macro"
 	"worldline/internal/systems/markets"
+	"worldline/internal/systems/migration"
 	"worldline/internal/systems/opportunities"
 	"worldline/internal/systems/policy"
 	"worldline/internal/systems/politics"
@@ -168,6 +169,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			idLawCopy := idLaw
 			idLawPtr = &idLawCopy
 		}
+		langProf := modern.CountryLanguageProfileForISO(cdef.ISO3)
+		mobProf := modern.CountryMobilityProfileForISO(cdef.ISO3, cdef.GDPPerCapitaUSD)
 		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, modern.CountryComponent{
 			ISO3:                cdef.ISO3,
 			Currency:            cdef.Currency,
@@ -206,8 +209,17 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			HealthcareOOPShare: hOOP,
 			PaidSickTier:       sickTier,
 			TobaccoPrev:        tobPrev,
-			AUDPrev:            audPrev,
-			IdentityFamilyLaw:  idLawPtr,
+			AUDPrev:                   audPrev,
+			IdentityFamilyLaw:         idLawPtr,
+			PrimaryLangs:              langProf.PrimaryLangs,
+			EnglishProficiencyTier:    langProf.EnglishTier,
+			MobilityBlocs:             mobProf.MobilityBlocs,
+			PassportTier:              mobProf.PassportTier,
+			NaturalizationYears:       mobProf.NaturalizationYears,
+			DualCitizenshipAllowed:    mobProf.DualCitizenshipAllowed,
+			GoldenVisaMinUSD:          mobProf.GoldenVisaMinUSD,
+			GoldenVisaAllowRealEstate: mobProf.GoldenVisaAllowRealEstate,
+			VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
 		}); err != nil {
 			return nil, err
 		}
@@ -362,10 +374,11 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 				CreatedAt: 0,
 			})
 			if err := kernel.SetComponent(fEnt, eng.Components, modern.CompFirm, modern.FirmComponent{
-				CityID:    cityID,
-				SectorID:  sec.ID,
-				Currency:  cc.Currency,
-				Headcount: 15,
+				CityID:              cityID,
+				SectorID:            sec.ID,
+				Currency:            cc.Currency,
+				Headcount:           15,
+				VisaSponsorshipTier: modern.IsSponsorshipEligibleFirm(sec.ID, 15, false),
 			}); err != nil {
 				return nil, err
 			}
@@ -379,6 +392,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	marketSys.Subscribe(eng.Bus)
 	agentSys := agents.New(capPool.ID, sectorIDs)
 	agentSys.Subscribe(eng.Bus)
+	migSys := migration.New()
+	migSys.Subscribe(eng.Bus)
 	careerSys := career.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	careerSys.Subscribe(eng.Bus)
 	bizSys := business.New(capPool.ID)
@@ -398,6 +413,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(politics.New())
 	eng.RegisterSystem(marketSys)
 	eng.RegisterSystem(agentSys)
+	eng.RegisterSystem(migSys)
 	eng.RegisterSystem(careerSys)
 	eng.RegisterSystem(bizSys)
 	eng.RegisterSystem(socialSys)
@@ -418,6 +434,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerPoliticsCommands()
 	eng.registerTechWaveCommands()
 	eng.registerLegalCommands()
+	eng.registerMigrationCommands()
 	eng.registerResearchCommands()
 	eng.registerHealthCommands()
 	eng.registerHabitCommands()
@@ -632,6 +649,16 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		searchRNG := kernel.SplitRNG(ws.Seed, "job_search_init", person.ID, ws.Clock.Tick)
 		initJobBoard = modern.BuildJobSearchBoard(math.Round(edu), nil, apt.CongenitalTraits, 0, searchRNG)
 	}
+	initPresenceCount := min(max(startAge*12, 1), 12)
+	initPresence := make([]string, initPresenceCount)
+	for i := range initPresence {
+		initPresence[i] = cc.ISO3
+	}
+	var initStayMonths map[string]int
+	if startAge > 0 {
+		initStayMonths = map[string]int{cc.ISO3: startAge * 12}
+	}
+	initLangs := modern.SeedInitialLanguages(cc.ISO3, startAge, apt.Innate.Normalized().Intellect, modern.ChildSchoolPublic)
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:            ident.FullNameEN,
 		FullNameRU:            ident.FullNameRU,
@@ -650,10 +677,14 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		BirthTick:             ws.Clock.Tick - kernel.Tick(startAge*int(tpy)),
 		AgeYears:              startAge,
 		CitizenshipCountryID:  countryID,
+		CitizenshipISO3s:      []string{cc.ISO3},
 		ResidenceCountryID:    countryID,
 		ResidenceCityID:       cityID,
 		ResidencyMonths:       startAge * 12,
 		TaxResidencyCountryID: countryID,
+		PresenceWindow:        initPresence,
+		CountryStayMonths:     initStayMonths,
+		LanguageFluencies:     initLangs,
 		LifestyleTier:         modern.LifestyleModest,
 		BandwidthCap:          modern.PersonalBandwidthCap(apt.Innate, apt.CongenitalTraits),
 		Innate:                apt.Innate,

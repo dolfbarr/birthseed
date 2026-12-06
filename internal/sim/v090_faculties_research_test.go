@@ -14,8 +14,8 @@ import (
 func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 	t.Parallel()
 
-	if sim.SimVersion != "0.13.3" {
-		t.Fatalf("expected SimVersion 0.13.3, got %q", sim.SimVersion)
+	if sim.SimVersion != "0.14.0" {
+		t.Fatalf("expected SimVersion 0.14.0, got %q", sim.SimVersion)
 	}
 
 	eng, err := sim.NewPlayableModernEngine(9001, kernel.CadenceMonthly, sim.LaunchOptions{
@@ -211,6 +211,7 @@ func TestV090SixExpandedSafetyCriticalLicensesAndJobGating(t *testing.T) {
 				break
 			}
 		}
+		grantTestWorkVisas(t, eng, "DEU")
 		rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: berlinID})
 		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawReloc}); err != nil {
 			t.Fatalf("%s: relocate to berlin: %v", tc.licID, err)

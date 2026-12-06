@@ -46,6 +46,7 @@ func TestSimLODFullEarthPromotionRelocationAndDeterminism(t *testing.T) {
 
 	// Preview & execute CmdPromoteAndRelocate to Belgrade (SRB)!
 	belgradeID := srbMatches[0].CityID
+	grantTestWorkVisas(t, eng, "SRB")
 	raw, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: belgradeID})
 	prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdPromoteAndRelocate, Payload: raw})
 	if !prev.Valid || len(prev.GuaranteedDeltas) == 0 {

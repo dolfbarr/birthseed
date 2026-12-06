@@ -351,6 +351,28 @@ func CaptureAllShots() ([]shotSpec, error) {
 	for attempt := 0; attempt < 8 && len(m.Engine.State.Entities.ByKind(kernel.KindBusiness)) == 0; attempt++ {
 		_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
 	}
+	if act := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); act != nil {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](act, m.Engine.Components, modern.CompPerson); okPC {
+			var usaCID kernel.EntityID
+			for _, countryID := range m.Engine.State.Entities.ByKind(kernel.KindCountry) {
+				if cEnt := m.Engine.State.Entities.Get(countryID); cEnt != nil {
+					if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, m.Engine.Components, modern.CompCountry); hasCC && cc.ISO3 == "USA" {
+						usaCID = countryID
+						break
+					}
+				}
+			}
+			modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+				CountryISO3:   "USA",
+				CountryID:     usaCID,
+				Kind:          modern.VisaSkilledWork,
+				GrantedAtTick: m.Engine.State.Clock.Tick,
+				ExpiresAtTick: m.Engine.State.Clock.Tick + 1200,
+				WorkRight:     modern.WorkRightFull,
+			})
+			_ = kernel.SetComponent(act, m.Engine.Components, modern.CompPerson, pc)
+		}
+	}
 	for _, cityID := range m.Engine.State.Entities.ByKind(kernel.KindCity) {
 		if m.Engine.State.Entities.Get(cityID).DefID == "modern:city:nyc" {
 			rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: cityID})

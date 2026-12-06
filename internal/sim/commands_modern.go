@@ -133,6 +133,12 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletFamilyBereavementEstate, modern.StoryletFamilyBusinessHandover:
 		e.resolveV0133EstateStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletImmigrationStatusExpiry:
+		e.resolveImmigrationStatusExpiry(ctx, intr, choiceID)
+		return
+	case modern.StoryletImmigrationAsylumDenied:
+		e.resolveImmigrationAsylumDenied(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -1091,6 +1097,7 @@ func (h *sellBondHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	if ent := ws.Entities.Get(p.BondID); ent != nil {
 		ent.Alive = false
 	}
+	h.revokeInvestorVisaOnBondSale(ctx, p)
 	ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.bond_sold", map[string]kernel.ParamValue{
 		"Country": kernel.EntityParam(p.CountryID),
 	}), nil)
@@ -1897,8 +1904,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, fmt.Errorf("%w: invalid remote_tier %q", ErrInvalidCommand, remoteTier)
 	}
 
-	// Locate an alive firm in (targetCityID, cdef.SectorID).
+	// Locate an alive firm in (targetCityID, cdef.SectorID), preferring a sponsoring employer when eligible.
 	var firmID kernel.EntityID
+	var firmSponsorTier int
 	for _, fid := range state.Entities.ByKind(kernel.KindFirm) {
 		fEnt := state.Entities.Get(fid)
 		if fEnt == nil || !fEnt.Alive {
@@ -1906,12 +1914,23 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, h.eng.Components, modern.CompFirm)
 		if hasF && fc.CityID == targetCityID && fc.SectorID == cdef.SectorID {
-			firmID = fid
-			break
+			if firmID == 0 || fc.VisaSponsorshipTier > firmSponsorTier {
+				firmID = fid
+				firmSponsorTier = fc.VisaSponsorshipTier
+				if firmSponsorTier >= 1 {
+					break
+				}
+			}
 		}
 	}
 	if firmID == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: no hiring firm in sector %q for city %d", ErrInvalidCommand, cdef.SectorID, targetCityID)
+	}
+	if remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic {
+		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
+		if okW, wErr := modern.CanWorkLocally(pc, citISO, tCC.ISO3, firmID, firmSponsorTier, state.Clock.Tick); !okW {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: wErr}
+		}
 	}
 
 	// Compute effective salary (scaled by CPI/Redenom and optional global COLA adjustment).
@@ -1971,11 +1990,22 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		PitchDelta:         0,
 	})
 
-	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
+	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors)+1)
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
 			Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
 			Delta:  f.Delta,
+		})
+	}
+	if langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, tCC.ISO3, cdef.SectorID); langDelta < 0 {
+		p0 := clampFloat(odds.FinalOdds, 0.05, 0.95)
+		eta := math.Log(p0/(1.0-p0)) + langDelta
+		pNew := clampFloat(1.0/(1.0+math.Exp(-eta)), 0.03, 0.95)
+		dProb := pNew - odds.FinalOdds
+		odds.FinalOdds = pNew
+		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
+			Source: wire.LocalizedText{Key: "modern.odds.lang_barrier", Text: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.odds.lang_barrier", nil))},
+			Delta:  dProb,
 		})
 	}
 
@@ -2122,45 +2152,19 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, fmt.Errorf("%w: missing country component", ErrInvalidCommand)
 	}
 
-	redenom := state.RedenomFactor[tCC.Currency]
-	if redenom <= 0 {
-		redenom = 1.0
+	tgt, okTgt := mobilityTargetFromEntity(state, h.eng.Components, p.TargetCityID)
+	if !okTgt {
+		return ActionPlan{}, fmt.Errorf("%w: missing city mobility target", ErrInvalidCommand)
 	}
-	scale := tCC.CPIIndex / redenom
-	if scale < 0.001 {
-		scale = 1.0
-	}
-	movingCost, err := kernel.MulDiv(tCity.MedianFormalWage, int64(math.Round(0.50*scale*1000)), 1000)
-	if err != nil || movingCost < 100 {
-		movingCost = 100
-	}
-
-	// Exit Tax if crossing borders above departing country's ExitTaxThreshold (15% of excess)
-	// plus any active Capital Control outflow levy imposed by departing country.
-	var exitTaxFromLocal kernel.Amount
-	if tCity.CountryID != pc.ResidenceCountryID {
-		if fromCC.ExitTaxThreshold > 0 {
-			nwUSD := h.eng.NetWorthUSD(actor.ID)
-			if nwUSD > fromCC.ExitTaxThreshold {
-				excessUSD := nwUSD - fromCC.ExitTaxThreshold
-				if taxUSD, tErr := kernel.MulDiv(excessUSD, 1500, 10_000); tErr == nil && taxUSD > 0 {
-					fromFX := state.Ledger.FXRates[fromCC.Currency]
-					if fromFX <= 0 {
-						fromFX = 1.0
-					}
-					exitTaxFromLocal = kernel.Amount(math.Round(float64(taxUSD) * fromFX))
-				}
-			}
-		}
-		if fromCC.CapitalControlRate > 0 {
-			localBal := state.Ledger.Balance(actor.ID, fromCC.Currency)
-			if localBal > 0 {
-				if levy, lErr := kernel.MulDiv(localBal, int64(math.Round(fromCC.CapitalControlRate*10_000)), 10_000); lErr == nil && levy > 0 {
-					exitTaxFromLocal += levy
-				}
-			}
+	quote := h.eng.EstimateCityMobilityQuote(state, actor.ID, tgt)
+	if quote.VisaStatus == modern.VisaStatusVisaRequired || quote.VisaStatus == modern.VisaStatusSanctioned {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: quote.BlockReason,
 		}
 	}
+	movingCost := quote.MoveCostLocal
+	exitTaxFromLocal := quote.EstExitTaxLocal
 
 	if !canAffordWithAutoFX(state, actor.ID, tCC.Currency, fromCC.Currency, movingCost) {
 		return ActionPlan{}, &ActionBlockedError{
@@ -2270,16 +2274,44 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	pc.ResidenceCityID = p.TargetCityID
 	if pc.ResidenceCountryID != p.TargetCountryID {
 		pc.ResidenceCountryID = p.TargetCountryID
-		pc.ResidencyMonths = 0 // 3-rule tax residency timer resets cleanly
+		pc.ResidencyMonths = 0 // resets consecutive stay streak while preserving cumulative CountryStayMonths
+		modern.RecordRecentMove(&pc, ws.Clock.Tick)
+		tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+		for _, v := range append([]modern.VisaRecord(nil), pc.ActiveVisas...) {
+			if v.Kind == modern.VisaAsylum && v.AsylumOriginISO3 != "" && strings.EqualFold(v.AsylumOriginISO3, tISO) {
+				modern.RemoveVisaRecord(&pc, v.CountryISO3, modern.VisaAsylum)
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.visa_forfeited_origin", map[string]kernel.ParamValue{
+					"Country": kernel.EntityParam(p.TargetCountryID),
+				}), nil)
+			}
+		}
 	}
 	// Single active primary residence invariant: demote any primary home left in the old city.
 	clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, p.TargetCityID)
 
-	// If current job was onsite or domestic in old country, snapshot CareerHistory & sever employment cleanly.
+	// Sever onsite/domestic/timezone-incompatible RemoteRegional jobs cleanly, snapshotting CareerHistory.
 	activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
 	if hasCar && activeCar.EmployerID != 0 {
-		if (activeCar.RemoteTier == modern.RemoteOnsite && activeCar.EmployerCityID != p.TargetCityID) ||
-			(activeCar.RemoteTier == modern.RemoteDomestic && activeCar.EmployerCountryID != p.TargetCountryID) {
+		severJob := (activeCar.RemoteTier == modern.RemoteOnsite && activeCar.EmployerCityID != p.TargetCityID) ||
+			(activeCar.RemoteTier == modern.RemoteDomestic && activeCar.EmployerCountryID != p.TargetCountryID)
+		if !severJob && activeCar.RemoteTier == modern.RemoteRegional && activeCar.EmployerCountryID != 0 && p.TargetCountryID != activeCar.EmployerCountryID {
+			if empEnt := ws.Entities.Get(activeCar.EmployerCountryID); empEnt != nil {
+				if tEnt := ws.Entities.Get(p.TargetCountryID); tEnt != nil {
+					empCC, okE, _ := kernel.GetComponent[modern.CountryComponent](empEnt, ctx.Components, modern.CompCountry)
+					tCC, okT, _ := kernel.GetComponent[modern.CountryComponent](tEnt, ctx.Components, modern.CompCountry)
+					if okE && okT {
+						tzDiff := tCC.TZOffset - empCC.TZOffset
+						if tzDiff < 0 {
+							tzDiff = -tzDiff
+						}
+						if tzDiff > 6 {
+							severJob = true
+						}
+					}
+				}
+			}
+		}
+		if severJob {
 			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, activeCar, ws.Clock.Tick, 0)
 			for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
 				ws.Graph.Remove(edge.ID)

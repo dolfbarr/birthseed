@@ -535,6 +535,31 @@ func runFullEarthV02Integration() ScenarioReport {
 		return failReport(&rep, "Russian SimLOD search for Белград returned 0 matches")
 	}
 
+	rawLang, _ := sim.MarshalPayload(sim.TakeLanguageCoursePayload{LanguageID: modern.LangLocalNational + ":SRB"})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeLanguageCourse, Payload: rawLang}); err != nil {
+		return failReport(&rep, sim.CmdTakeLanguageCourse+" failed: "+err.Error())
+	}
+	rawVisa, _ := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "SRB", Kind: modern.VisaSkilledWork})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawVisa}); err != nil {
+		return failReport(&rep, sim.CmdApplyVisa+" failed: "+err.Error())
+	}
+	visaMode := "approved"
+	if act := eng.State.Entities.Get(eng.State.ActiveActorID); act != nil {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson); okPC {
+			if modern.FindActiveVisa(pc.ActiveVisas, "SRB", eng.State.Clock.Tick) == nil {
+				visaMode = "deterministic-fallback"
+				modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+					CountryISO3:   "SRB",
+					Kind:          modern.VisaSkilledWork,
+					GrantedAtTick: eng.State.Clock.Tick,
+					ExpiresAtTick: eng.State.Clock.Tick + 1200,
+					WorkRight:     modern.WorkRightFull,
+				})
+				_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+			}
+		}
+	}
+
 	rawPromo, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: matches[0].CityID})
 	rawOff, _ := sim.MarshalPayload(sim.OffshoreTransferPayload{Direction: sim.OffshoreDeposit, AmountUSD: 20_000_000, Jurisdiction: "CHE"})
 	rawDef, _ := sim.MarshalPayload(sim.LegalDefensePayload{Tier: 1})
@@ -563,8 +588,8 @@ func runFullEarthV02Integration() ScenarioReport {
 	if sum.ActiveCountries < 7 || len(waves) != 4 {
 		return failReport(&rep, fmt.Sprintf("expected >=7 promoted countries & 4 tech waves, got active=%d waves=%d", sum.ActiveCountries, len(waves)))
 	}
-	rep.Notes = append(rep.Notes, fmt.Sprintf("Promoted %s (%s) via RU SimLOD search; %d/%d active SFC countries; 4 tech waves & politics/legal loop conserved.",
-		matches[0].CityName, matches[0].CountryISO3, sum.ActiveCountries, sum.TotalCountries))
+	rep.Notes = append(rep.Notes, fmt.Sprintf("Promoted %s (%s) via RU SimLOD search (Serbian course + SRB visa=%s); %d/%d active SFC countries; 4 tech waves & politics/legal loop conserved.",
+		matches[0].CityName, matches[0].CountryISO3, visaMode, sum.ActiveCountries, sum.TotalCountries))
 	finalizeReport(eng, &rep)
 	return rep
 }

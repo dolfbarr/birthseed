@@ -2028,6 +2028,14 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 	}
 	if targetCity == nil {
 		for i := range world.Cities {
+			if !world.Cities[i].IsCurrent && world.Cities[i].EligibleNow {
+				targetCity = &world.Cities[i]
+				break
+			}
+		}
+	}
+	if targetCity == nil {
+		for i := range world.Cities {
 			if !world.Cities[i].IsCurrent {
 				targetCity = &world.Cities[i]
 				break
@@ -2068,6 +2076,79 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		Shortcut: "[G]",
 		IntentID: "open_global_search",
 	})
+
+	// 2b. Visas, Languages & Citizenship [V]
+	specs = append(specs, ActionSpec{
+		ID:       "world:mobility_modal",
+		Category: ActionCatWorldCivic,
+		Order:    22,
+		Kind:     ActionKindIntent,
+		Title:    pick("Visas, Languages & Citizenship", "Визы, языки и гражданство"),
+		Subtitle: pick("Apply for visas, study languages, track PR & naturalization", "Оформление виз, языковые курсы, стаж ПМЖ и гражданство"),
+		Keywords: "visa passport citizenship language immigration asylum golden work виза паспорт язык гражданство",
+		Shortcut: "[V]",
+		IntentID: "open_mobility_modal",
+	})
+
+	// 2c. Direct Language Course / Naturalization shortcuts
+	targetISO := ""
+	if targetCity != nil {
+		targetISO = targetCity.CountryISO3
+	}
+	mob := e.QueryMobilityOverview(lang, targetISO)
+	nextLangID := ""
+	nextLangName := ""
+	for _, lr := range mob.Languages {
+		if lr.IsHostPrimary && lr.Fluency < 85.0 {
+			nextLangID = lr.LangID
+			nextLangName = lr.Name
+			break
+		}
+	}
+	if nextLangID == "" && len(mob.Languages) > 0 {
+		for _, lr := range mob.Languages {
+			if lr.Fluency < 85.0 {
+				nextLangID = lr.LangID
+				nextLangName = lr.Name
+				break
+			}
+		}
+	}
+	if mob.ActiveCourseLangID != "" {
+		specs = append(specs, ActionSpec{
+			ID:       "world:language_course",
+			Category: ActionCatWorldCivic,
+			Order:    24,
+			Kind:     ActionKindCommand,
+			Title:    pick("Pause Language Course: "+mob.ActiveCourseLangName, "Пауза курса языка: "+mob.ActiveCourseLangName),
+			Subtitle: pick("Stop active 6 BW/mo course", "Остановить активное обучение (6 ЕВ/мес.)"),
+			Keywords: "language course study pause язык курс обучение",
+			Command:  hubCmd(CmdTakeLanguageCourse, TakeLanguageCoursePayload{LanguageID: ""}),
+		})
+	} else if nextLangID != "" {
+		specs = append(specs, ActionSpec{
+			ID:       "world:language_course",
+			Category: ActionCatWorldCivic,
+			Order:    24,
+			Kind:     ActionKindCommand,
+			Title:    pick("Start Language Course: "+nextLangName, "Учить язык: "+nextLangName),
+			Subtitle: pick("6 BW/mo · reaches C1 (85%)", "6 ЕВ/мес. · до уровня C1 (85%)"),
+			Keywords: "language course study english spanish german mandarin язык курс",
+			Command:  hubCmd(CmdTakeLanguageCourse, TakeLanguageCoursePayload{LanguageID: nextLangID}),
+		})
+	}
+	if targetISO != "" && !mob.IsSameOrBloc {
+		specs = append(specs, ActionSpec{
+			ID:       "world:naturalization",
+			Category: ActionCatWorldCivic,
+			Order:    26,
+			Kind:     ActionKindCommand,
+			Title:    pick("Apply for Citizenship ("+targetISO+")", "Подать на гражданство ("+targetISO+")"),
+			Subtitle: pick("Requires statutory stay & B1 language", "Требуется ценз оседлости и язык B1"),
+			Keywords: "citizenship naturalization passport second паспорт гражданство натурализация",
+			Command:  hubCmd(CmdApplyNaturalization, ApplyNaturalizationPayload{TargetISO3: targetISO}),
+		})
+	}
 
 	// 3. Lobby: Tax Relief
 	specs = append(specs, ActionSpec{

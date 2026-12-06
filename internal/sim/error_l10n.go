@@ -668,6 +668,28 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Insufficient funds to pay will registration notary fee.", "Недостаточно средств на нотариальный сбор за оформление завещания.")
 	case strings.Contains(lower, "insufficient funds for term life monthly premium"):
 		return pick("Insufficient funds to cover first Term Life premium.", "Недостаточно средств для первого взноса по страховке жизни.")
+	case strings.Contains(lower, "requires valid visa"):
+		return pick("Valid visa, residency, or free-movement rights required before moving to this country (press [V]).", "Для переезда в эту страну требуется действующая виза, ВНЖ или союз свободного въезда (нажмите [V]).")
+	case strings.Contains(lower, "entry restricted or re-entry ban"):
+		return pick("Entry is restricted due to active sanctions or a temporary re-entry ban.", "Въезд ограничен из-за санкций или действующего запрета на въезд.")
+	case strings.Contains(lower, "skilled_work_requires_qualification"):
+		return pick("Skilled Work sponsorship requires a college/vocational degree or Rung 2+ experience.", "Для рабочей визы требуется диплом или квалифицированный опыт работы (уровень 2+).")
+	case strings.Contains(lower, "golden_visa_unavailable"):
+		return pick("Investor / Golden Visa program is not offered or has been abolished in this country.", "Инвестиционная / «Золотая» виза не действует или закрыта в этой стране.")
+	case strings.Contains(lower, "permanent_residency_requires_stay"):
+		return pick("Permanent Residency requires completing the statutory residency duration first.", "Для ПМЖ необходимо накопить установленный законом срок проживания в стране.")
+	case strings.Contains(lower, "naturalization_requires_b1_language"):
+		return pick("Citizenship naturalization requires at least B1 (50%) fluency in the host country language.", "Для получения гражданства требуется знание государственного языка не ниже уровня B1 (50%).")
+	case strings.Contains(lower, "naturalization_requires_stay"):
+		return pick("Citizenship naturalization requires completing the statutory residency duration.", "Для натурализации необходимо прожить в стране установленный законом срок.")
+	case strings.Contains(lower, "asylum_requires_crisis_or_persecution"):
+		return pick("Humanitarian asylum requires documented crisis instability or severe state persecution.", "Гуманитарное убежище доступно только при кризисе или документированном преследовании на родине.")
+	case strings.Contains(lower, "asylum_destination_unsafe"):
+		return pick("Target country is not an eligible safe destination for your asylum claim.", "Выбранная страна не подходит в качестве безопасного убежища для данного прошения.")
+	case strings.Contains(lower, "classroom language cap c1"):
+		return pick("Classroom courses cap at C1 (85%); reach C2 mastery via in-country immersion.", "Языковые курсы доводят до C1 (85%); уровень C2 достигается погружением при жизни в стране.")
+	case strings.Contains(lower, "insufficient funds for visa"):
+		return pick("Insufficient liquid funds to cover visa fees or required investor capital.", "Недостаточно средств для уплаты визового сбора или инвестиционного капитала.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

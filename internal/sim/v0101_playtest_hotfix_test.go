@@ -71,6 +71,7 @@ func TestV0101PlaytestCurrencyDisplayAndSeveranceParity(t *testing.T) {
 		}
 	}
 	eng.SetDisplayCurrency("local")
+	grantTestWorkVisas(t, eng, "BRA", "IND", "KOR")
 
 	// 2. 186-country currency symbols (BRA R$, IND ₹, KOR ₩) & promote_and_relocate Preview CostText/Plan/Execute parity.
 	type countryProbe struct {
@@ -389,6 +390,7 @@ func TestV0101PlaytestTeachingLicenseUniversityRolesAndRecert(t *testing.T) {
 			break
 		}
 	}
+	grantTestWorkVisas(t, eng, "DEU")
 	rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: berlinID})
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawReloc}); err != nil {
 		t.Fatalf("relocate to Berlin: %v", err)

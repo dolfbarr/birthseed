@@ -564,20 +564,42 @@ type CountryRow struct {
 
 // CityRow projects one city row for relocation on Tab 6 (World).
 type CityRow struct {
-	CityID        kernel.EntityID
-	DefID         string
-	Name          string
-	CountryISO3   string
-	Currency      kernel.ResourceID
-	Symbol        string
-	Population    int64
-	MedianWage    kernel.Amount
-	COLMult       float64
-	PropertyIndex float64
-	RentIndex     float64
-	IsCurrent     bool
-	DistanceKm    float64
-	DistanceText  string
+	CityID            kernel.EntityID
+	DefID             string
+	Name              string
+	CountryISO3       string
+	Currency          kernel.ResourceID
+	Symbol            string
+	Population        int64
+	MedianWage        kernel.Amount
+	COLMult           float64
+	COLDeltaPct       float64
+	PropertyIndex     float64
+	RentIndex         float64
+	IsCurrent         bool
+	DistanceKm        float64
+	DistanceText      string
+	MoveCostLocal     kernel.Amount
+	MoveCostText      string
+	VisaFeeLocal      kernel.Amount
+	VisaFeeText       string
+	EstExitTaxLocal   kernel.Amount
+	EstExitTaxCcy     kernel.ResourceID
+	EstExitTaxText    string
+	TotalUpfrontLocal kernel.Amount
+	TotalUpfrontText  string
+	VisaStatus        string
+	VisaStatusText    string
+	BlocName          string
+	BestVisaKind      string
+	BestVisaText      string
+	HostLangID        string
+	HostLangName      string
+	HostLangFluency   float64
+	HostLangCEFR      string
+	CanAffordUpfront  bool
+	EligibleNow       bool
+	BlockReason       string
 }
 
 // WorldView projects Global Economies, Cities, and Global Macro Chronicle.
@@ -3938,21 +3960,67 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 		}
 		lat, lon, hasLatLon := e.cityLatLonByDefID(ent.DefID)
 		distKm, distText := e.formatDistanceFromActor(lang, ent.DefID, lat, lon, hasLatLon)
+		var q CityMobilityQuote
+		if tgt, okT := mobilityTargetFromEntity(ws, e.Components, cityID); okT {
+			q = e.EstimateCityMobilityQuote(ws, ws.ActiveActorID, tgt)
+		} else {
+			q = CityMobilityQuote{COLMult: ci.CostOfLivingMult, MoveCostCcy: ccy, VisaFeeCcy: ccy, TotalUpfrontCcy: ccy, VisaStatus: modern.VisaStatusVisaRequired}
+		}
+		var activeVisa *modern.VisaRecord
+		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okP {
+				activeVisa = modern.FindActiveVisa(pc.ActiveVisas, isoByCountry[ci.CountryID], ws.Clock.Tick)
+			}
+		}
+		visaFeeTxt := e.FormatDisplayMoney(0, q.VisaFeeCcy)
+		if q.VisaFeeLocal > 0 {
+			visaFeeTxt = e.FormatDisplayMoney(q.VisaFeeLocal, q.VisaFeeCcy)
+		}
+		exitTaxTxt := e.FormatDisplayMoney(0, ccy)
+		if q.EstExitTaxLocal > 0 {
+			exitTaxTxt = e.FormatDisplayMoney(q.EstExitTaxLocal, q.EstExitTaxCcy)
+		}
+		bestVisaTxt := ""
+		if q.BestVisaKind != "" {
+			bestVisaTxt = e.RenderTextRef(lang, kernel.NewTextRef("modern.visa."+q.BestVisaKind, nil))
+		}
 		cities = append(cities, CityRow{
-			CityID:        cityID,
-			DefID:         ent.DefID,
-			Name:          e.RenderTextRef(lang, ent.NameRef),
-			CountryISO3:   isoByCountry[ci.CountryID],
-			Currency:      ccy,
-			Symbol:        e.currencySymbol(ccy),
-			Population:    ci.Population,
-			MedianWage:    modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, ws.RedenomFactor[ccy]),
-			COLMult:       ci.CostOfLivingMult,
-			PropertyIndex: ci.PropertyIndex,
-			RentIndex:     ci.RentIndex,
-			IsCurrent:     cityID == curCityID,
-			DistanceKm:    distKm,
-			DistanceText:  distText,
+			CityID:            cityID,
+			DefID:             ent.DefID,
+			Name:              e.RenderTextRef(lang, ent.NameRef),
+			CountryISO3:       isoByCountry[ci.CountryID],
+			Currency:          ccy,
+			Symbol:            e.currencySymbol(ccy),
+			Population:        ci.Population,
+			MedianWage:        modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, ws.RedenomFactor[ccy]),
+			COLMult:           ci.CostOfLivingMult,
+			COLDeltaPct:       q.COLDeltaPct,
+			PropertyIndex:     ci.PropertyIndex,
+			RentIndex:         ci.RentIndex,
+			IsCurrent:         cityID == curCityID,
+			DistanceKm:        distKm,
+			DistanceText:      distText,
+			MoveCostLocal:     q.MoveCostLocal,
+			MoveCostText:      e.FormatDisplayMoney(q.MoveCostLocal, q.MoveCostCcy),
+			VisaFeeLocal:      q.VisaFeeLocal,
+			VisaFeeText:       visaFeeTxt,
+			EstExitTaxLocal:   q.EstExitTaxLocal,
+			EstExitTaxCcy:     q.EstExitTaxCcy,
+			EstExitTaxText:    exitTaxTxt,
+			TotalUpfrontLocal: q.TotalUpfrontLocal,
+			TotalUpfrontText:  e.FormatDisplayMoney(q.TotalUpfrontLocal, q.TotalUpfrontCcy),
+			VisaStatus:        q.VisaStatus,
+			VisaStatusText:    e.formatVisaStatusText(lang, q.VisaStatus, q.BlocName, activeVisa),
+			BlocName:          q.BlocName,
+			BestVisaKind:      q.BestVisaKind,
+			BestVisaText:      bestVisaTxt,
+			HostLangID:        q.HostLangID,
+			HostLangName:      e.formatLanguageName(lang, q.HostLangID),
+			HostLangFluency:   q.HostLangFluency,
+			HostLangCEFR:      modern.CEFRBand(q.HostLangFluency),
+			CanAffordUpfront:  q.CanAffordUpfront,
+			EligibleNow:       q.EligibleNow,
+			BlockReason:       q.BlockReason,
 		})
 	}
 	worldChron := make([]ChronicleRow, 0, 24)

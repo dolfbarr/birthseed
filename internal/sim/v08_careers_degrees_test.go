@@ -372,6 +372,7 @@ func TestV08CredentialsLicensingExamRecertificationAndHardRegulatedRoles(t *test
 			break
 		}
 	}
+	grantTestWorkVisas(t, eng, "USA")
 	mustApply(t, eng, sim.CmdRelocate, sim.RelocatePayload{TargetCityID: nycID})
 	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawDoc}); prev.Valid {
 		t.Fatal("expected attending_physician blocked in USA until DEU license is recertified")
@@ -659,6 +660,7 @@ func TestV08FullBranchesConversionMastersLicensesLayoffPromoAndQueries(t *testin
 			nycID = cid
 		}
 	}
+	grantTestWorkVisas(t, eng, "DEU")
 	mustApply(t, eng, sim.CmdRelocate, sim.RelocatePayload{TargetCityID: berlinID})
 	credsDE := eng.QueryCredentials("en", false)
 	sawRecert := false
