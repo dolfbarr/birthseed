@@ -1,4 +1,4 @@
-.PHONY: all build build-all run fmt fmt-check vet lint test determinism cover soak bench playthrough shots balance ingest check clean
+.PHONY: all build build-all run playtest fmt fmt-check vet lint test determinism cover soak bench playthrough shots balance ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -22,7 +22,10 @@ build-all:
 	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-windows-amd64.exe ./cmd/worldline
 
 run:
-	$(GO) run ./cmd/worldline
+	$(GO) run ./cmd/worldline $(ARGS)
+
+playtest:
+	./scripts/playtest.sh $(ARGS)
 
 fmt:
 	$(GOFUMPT) -w .

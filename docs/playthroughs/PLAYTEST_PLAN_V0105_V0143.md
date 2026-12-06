@@ -9,22 +9,32 @@
 
 ### Launch Commands
 
-Run from inside `.worktrees/playtest-v0105-v0143`:
+Run from repo root via the wrapper script (auto-builds `./bin/worldline` if missing, or pass `--rebuild`):
 
 ```bash
+# Direct run from primary repo root (auto-resolves worktree working dir)
+./.worktrees/playtest-v0105-v0143/scripts/playtest.sh en --no-config
+./.worktrees/playtest-v0105-v0143/scripts/playtest.sh ru --no-config
+
+# Force rebuild and pass extra binary flags
+./.worktrees/playtest-v0105-v0143/scripts/playtest.sh en --rebuild --seed 2026 --currency usd --units metric
+```
+
+Or run from inside `.worktrees/playtest-v0105-v0143`:
+
+```bash
+# Wrapper script / Makefile target
+./scripts/playtest.sh en --no-config
+make playtest ARGS="en --no-config"
+make playtest ARGS="ru --no-config"
+
 # Verify binary version
 ./bin/worldline --version
 
-# English interactive session (isolated from ~/.config/worldline/config.yaml if desired)
+# Direct binary examples
 ./bin/worldline --lang en --no-config
-
-# Russian interactive session + Cyrillic ЙЦУКЕН parity
 ./bin/worldline --lang ru --no-config
-
-# Fixed deterministic seed, USD display currency, Metric/Imperial units
 ./bin/worldline --lang en --seed 2026 --currency usd --units metric
-
-# Fallback / alternative terminal modes
 ./bin/worldline --lang en --ascii
 ./bin/worldline --lang en --nerd-fonts
 ```
