@@ -1,0 +1,600 @@
+package modern
+
+import (
+	"math"
+	"slices"
+
+	"worldline/internal/kernel"
+)
+
+// Canonical healthcare funding regimes used by PPP insurance pricing and medical copays.
+const (
+	HealthcareRegimeUniversal     = "universal"
+	HealthcareRegimeMixedEmployer = "mixed_employer"
+	HealthcareRegimeOutOfPocket   = "out_of_pocket"
+)
+
+// ItemAggregateEffects summarizes active deduplicated functional capabilities across
+// an actor's live, paid items and recurring subscriptions.
+type ItemAggregateEffects struct {
+	StudyRateBonus       float64
+	WorkPerfMonthly      float64
+	FreelanceYieldBonus  float64
+	RemoteInterviewAdd   float64
+	CommuteBWSave        int
+	RemoteBWSave         int
+	AmbientStressOffset  float64 // strictly clamped within [MaxItemStressModifier, 0.0]
+	FoodLivingDiscount   float64
+	UtilLivingDiscount   float64
+	MedicalCostDiscount  float64
+	HealthRegenMonthly   float64
+	FriendDecayDiscount  float64
+	ResearchOddsBonus    float64
+	NetworkingBonus      float64
+	StartupCostDiscount  float64
+	AuditPenaltyDiscount float64
+	HobbySpeedBonus      float64
+	HasRemoteReady       bool
+	HasVehicle           bool
+}
+
+// CountryHealthcareRegime classifies national healthcare financing into universal,
+// mixed employer-linked, or primarily out-of-pocket regimes.
+func CountryHealthcareRegime(iso3 string, gdpPerCapitaUSD int64) string {
+	switch iso3 {
+	case "USA", "TUR", "BRA", "ZAF", "MEX", "THA", "CHL", "COL", "ARG":
+		return HealthcareRegimeMixedEmployer
+	case "NGA", "IND", "IDN", "PAK", "BGD", "EGY", "PHL", "VNM", "KEN", "ETH":
+		return HealthcareRegimeOutOfPocket
+	case "DEU", "JPN", "SGP", "GBR", "FRA", "CAN", "AUS", "NOR", "SWE", "DNK",
+		"FIN", "CHE", "NLD", "BEL", "AUT", "ITA", "ESP", "PRT", "KOR", "TWN",
+		"NZL", "IRL", "ISR", "POL", "CZE", "ARE", "SAU", "QAT":
+		return HealthcareRegimeUniversal
+	}
+	if gdpPerCapitaUSD >= 22_000 {
+		return HealthcareRegimeUniversal
+	}
+	if gdpPerCapitaUSD >= 7_500 {
+		return HealthcareRegimeMixedEmployer
+	}
+	return HealthcareRegimeOutOfPocket
+}
+
+// HardwareImportMult returns VAT/sales-tax/import-tariff price multipliers for globally
+// traded physical hardware based on Core-6 empirical schedules and 186-country income tiers.
+func HardwareImportMult(iso3, slot string, tags []string, gdpPerCapitaUSD int64) float64 {
+	isVehicle := slices.Contains(tags, "vehicle")
+	isUtility := slot == "utility"
+
+	switch iso3 {
+	case "USA":
+		return 1.08
+	case "DEU":
+		return 1.19
+	case "JPN":
+		return 1.10
+	case "SGP":
+		if isVehicle {
+			return 2.40
+		}
+		return 1.09
+	case "TUR":
+		if isVehicle {
+			return 1.55
+		}
+		return 1.24
+	case "NGA":
+		if isUtility {
+			return 1.12
+		}
+		return 1.18
+	case "FRA", "ITA", "ESP", "NLD", "BEL", "AUT", "POL", "SWE", "NOR", "DNK", "FIN", "PRT", "IRL", "CZE", "GRC":
+		return 1.21
+	}
+
+	if gdpPerCapitaUSD >= 22_000 {
+		return 1.10
+	}
+	if gdpPerCapitaUSD >= 7_000 {
+		if isVehicle {
+			return 1.32
+		}
+		return 1.18
+	}
+	return 1.20
+}
+
+// PPPScale computes Balassa-Samuelson local Purchasing Power Parity wage/CoL scaling in [0.12, 1.40].
+func PPPScale(city *CityComponent, cc *CountryComponent, usCPI, fx float64) float64 {
+	return pppScaleWithRedenom(city, cc, usCPI, fx, 1.0)
+}
+
+func pppScaleWithRedenom(city *CityComponent, cc *CountryComponent, usCPI, fx, redenom float64) float64 {
+	if city == nil {
+		return 1.0
+	}
+	if usCPI <= 0 || math.IsNaN(usCPI) || math.IsInf(usCPI, 0) {
+		usCPI = 1.0
+	}
+	if fx <= 0 || math.IsNaN(fx) || math.IsInf(fx, 0) {
+		fx = 1.0
+	}
+	cpi := 1.0
+	if cc != nil && cc.CPIIndex > 0 && !math.IsNaN(cc.CPIIndex) && !math.IsInf(cc.CPIIndex, 0) {
+		cpi = cc.CPIIndex
+	}
+	nominalMedian := ScaledNominalAmount(city.MedianFormalWage, cpi, redenom)
+	wageUSD := float64(nominalMedian) / fx
+	wageRatio := clampApt(wageUSD/(600_000.0*usCPI), 0.08, 1.45)
+	col := clampApt(city.CostOfLivingMult, 0.30, 1.80)
+	return clampApt(0.65*wageRatio+0.35*col, 0.12, 1.40)
+}
+
+func usCPIIndexFromState(ws *kernel.WorldState, comps *kernel.ComponentRegistry) float64 {
+	if ws == nil || ws.Entities == nil || comps == nil {
+		return 1.0
+	}
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		ent := ws.Entities.Get(cid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		if cc, ok, _ := kernel.GetComponent[CountryComponent](ent, comps, CompCountry); ok && cc.ISO3 == "USA" {
+			if cc.CPIIndex > 0 && !math.IsNaN(cc.CPIIndex) && !math.IsInf(cc.CPIIndex, 0) {
+				return cc.CPIIndex
+			}
+			break
+		}
+	}
+	return 1.0
+}
+
+func roundNonZeroAmount(raw float64) kernel.Amount {
+	if raw <= 0 || math.IsNaN(raw) || math.IsInf(raw, 0) {
+		return 0
+	}
+	amt := kernel.Amount(math.Round(raw))
+	if amt < 100 {
+		return 100
+	}
+	return amt
+}
+
+// ComputeItemPricing returns localized acquisition price (or 0 for subscriptions whose first
+// month upkeep bills immediately) and localized monthly upkeep in cc.Currency minor units.
+func ComputeItemPricing(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	city *CityComponent,
+	cc *CountryComponent,
+	career *CareerComponent,
+	def kernel.ItemDef,
+	nwUSD kernel.Amount,
+) (priceLocal, upkeepLocal kernel.Amount) {
+	usCPI := usCPIIndexFromState(ws, comps)
+	fx := 1.0
+	redenom := 1.0
+	iso3 := ""
+	var gdpPC int64
+	if cc != nil {
+		iso3 = cc.ISO3
+		gdpPC = int64(cc.GDPPerCapitaUSD)
+		if ws != nil && ws.Ledger != nil && ws.Ledger.FXRates[cc.Currency] > 0 {
+			fx = ws.Ledger.FXRates[cc.Currency]
+		}
+		if ws != nil && ws.RedenomFactor != nil && ws.RedenomFactor[cc.Currency] > 0 {
+			redenom = ws.RedenomFactor[cc.Currency]
+		}
+	}
+
+	ppp := pppScaleWithRedenom(city, cc, usCPI, fx, redenom)
+	surface := def.EffectiveSurface()
+	model := def.PricingModel
+	if model == "" {
+		switch surface {
+		case kernel.SurfaceCredential:
+			model = kernel.PricingExamFee
+		case kernel.SurfaceSubscription:
+			model = kernel.PricingLocalPPP
+		default:
+			model = kernel.PricingGlobalHardware
+		}
+	}
+
+	switch model {
+	case kernel.PricingLocalPPP:
+		regMult := 1.0
+		switch def.ID {
+		case "health_plan_plus":
+			switch CountryHealthcareRegime(iso3, gdpPC) {
+			case HealthcareRegimeUniversal:
+				regMult = 0.35
+			case HealthcareRegimeOutOfPocket:
+				regMult = 0.90
+			case HealthcareRegimeMixedEmployer:
+				if career != nil && career.CareerDefID != "" && career.Rung >= 2 {
+					regMult = 0.42
+				}
+			}
+		case "basic_health_plan":
+			if CountryHealthcareRegime(iso3, gdpPC) == HealthcareRegimeUniversal {
+				regMult = 0.35
+			}
+		case "tax_legal_retainer":
+			if nwUSD >= 1_000_000_000 { // >= $10M family office tier
+				regMult = 2.50
+			}
+		}
+		if surface != kernel.SurfaceSubscription && def.BasePrice > 0 {
+			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * ppp * regMult)
+		}
+		if def.UpkeepPerMonth > 0 {
+			upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * ppp * regMult)
+		}
+
+	case kernel.PricingExamFee:
+		scope := def.ExamFeeScope
+		if scope == "" {
+			if def.JurisdictionScoped {
+				scope = "domestic"
+			} else {
+				scope = "global"
+			}
+		}
+		if scope == "global" {
+			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * (0.85 + 0.15*ppp))
+		} else {
+			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * (0.85*ppp + 0.15))
+		}
+		upkeepLocal = 0
+
+	default: // PricingGlobalHardware
+		hwMult := HardwareImportMult(iso3, def.Slot, def.GrantedTags, gdpPC)
+		if surface != kernel.SurfaceSubscription && def.BasePrice > 0 {
+			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * hwMult)
+		}
+		if def.UpkeepPerMonth > 0 {
+			if def.Slot == "transport" {
+				upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * (0.50*ppp + 0.50*hwMult))
+			} else {
+				upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * ppp)
+			}
+		}
+	}
+
+	return priceLocal, upkeepLocal
+}
+
+// EstimateItemResaleValue computes age-depreciated resale proceeds for physical durables,
+// returning 0 for credentials, subscriptions, or illiquid contracts.
+func EstimateItemResaleValue(ic ItemComponent, currentTick kernel.Tick) kernel.Amount {
+	if ic.Liquidity <= 0 || ic.PurchasePrice <= 0 {
+		return 0
+	}
+	if ic.Surface == string(kernel.SurfaceCredential) || ic.Surface == string(kernel.SurfaceSubscription) {
+		return 0
+	}
+	months := 0
+	if currentTick > ic.AcquiredTick {
+		months = int(currentTick - ic.AcquiredTick)
+	}
+	wear := 1.0
+	if ic.DepreciationPerMonth > 0 && ic.DepreciationPerMonth < 1.0 && months > 0 {
+		wear = math.Pow(1.0-ic.DepreciationPerMonth, float64(months))
+		if wear < 0.15 {
+			wear = 0.15
+		}
+	}
+	return kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity * wear))
+}
+
+func ownsPrimaryHome(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID kernel.EntityID) bool {
+	if ws == nil || ws.Graph == nil || ws.Entities == nil || comps == nil {
+		return false
+	}
+	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+		propEnt := ws.Entities.Get(edge.To)
+		if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {
+			continue
+		}
+		if prop, ok, _ := kernel.GetComponent[PropertyComponent](propEnt, comps, CompProperty); ok && prop.IsPrimary {
+			return true
+		}
+	}
+	return false
+}
+
+// AggregateActorItemEffects computes slot-deduplicated, context-gated mechanical effects across
+// an actor's owned live paid items, enforcing the global item stress cap [-5.0, 0.0].
+func AggregateActorItemEffects(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	cat kernel.WorldCatalog,
+	actorID kernel.EntityID,
+	city *CityComponent,
+	cc *CountryComponent,
+	pc *PersonComponent,
+	career *CareerComponent,
+) ItemAggregateEffects {
+	var out ItemAggregateEffects
+	if ws == nil || ws.Entities == nil || ws.Graph == nil || comps == nil || cat == nil {
+		return out
+	}
+
+	type activeItem struct {
+		entID kernel.EntityID
+		ic    ItemComponent
+		def   kernel.ItemDef
+	}
+	bestBySlot := make(map[string]activeItem)
+	var unslotted []activeItem
+
+	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive || ent.Kind != kernel.KindItem {
+			continue
+		}
+		ic, ok, _ := kernel.GetComponent[ItemComponent](ent, comps, CompItem)
+		if !ok || !ic.IsActivePaid() {
+			continue
+		}
+		def, hasDef := cat.ItemDef(ic.DefID)
+		if !hasDef {
+			continue
+		}
+		if def.JurisdictionScoped && cc != nil && cc.ISO3 != "" && ic.JurisdictionISO3 != "" && ic.JurisdictionISO3 != cc.ISO3 {
+			continue
+		}
+		cand := activeItem{entID: ent.ID, ic: ic, def: def}
+		if def.Slot != "" {
+			if prev, exists := bestBySlot[def.Slot]; exists {
+				if def.BasePrice < prev.def.BasePrice ||
+					(def.BasePrice == prev.def.BasePrice && (ic.AcquiredTick < prev.ic.AcquiredTick ||
+						(ic.AcquiredTick == prev.ic.AcquiredTick && ent.ID < prev.entID))) {
+					continue
+				}
+			}
+			bestBySlot[def.Slot] = cand
+		} else {
+			unslotted = append(unslotted, cand)
+		}
+	}
+
+	slotKeys := make([]string, 0, len(bestBySlot))
+	for k := range bestBySlot {
+		slotKeys = append(slotKeys, k)
+	}
+	slices.Sort(slotKeys)
+
+	selected := make([]activeItem, 0, len(slotKeys)+len(unslotted))
+	for _, k := range slotKeys {
+		selected = append(selected, bestBySlot[k])
+	}
+	selected = append(selected, unslotted...)
+
+	countryStability := 100.0
+	var countryID kernel.EntityID
+	if pc != nil && pc.ResidenceCountryID != 0 {
+		countryID = pc.ResidenceCountryID
+	} else if city != nil && city.CountryID != 0 {
+		countryID = city.CountryID
+	}
+	if countryID != 0 {
+		if cEnt := ws.Entities.Get(countryID); cEnt != nil && cEnt.BaseStats != nil {
+			if stab, ok := cEnt.BaseStats["modern:stat:stability"]; ok {
+				countryStability = stab
+			}
+		}
+	}
+
+	hasPrimary := ownsPrimaryHome(ws, comps, actorID)
+	highOutageGrid := cc != nil && (countryStability < 62 || cc.GDPPerCapitaUSD < 10_000)
+	denseTransitHub := city != nil && city.Population >= 5_000_000 && cc != nil && cc.GDPPerCapitaUSD >= 30_000
+	extremeClimate := (cc != nil && cc.GDPPerCapitaUSD < 15_000) || (ws.Clock.Tick%12 >= 5 && ws.Clock.Tick%12 <= 7)
+
+	for _, item := range selected {
+		def := item.def
+		ef := def.Effects
+		out.StudyRateBonus += ef.StudyRateBonus
+		out.WorkPerfMonthly += ef.WorkPerfMonthly
+		out.FreelanceYieldBonus += ef.FreelanceYieldBonus
+		out.RemoteInterviewAdd += ef.RemoteInterviewAdd
+		out.RemoteBWSave += ef.RemoteBWSave
+		out.FoodLivingDiscount += ef.FoodLivingDiscount
+		out.HealthRegenMonthly += ef.HealthRegenMonthly
+		out.FriendDecayDiscount += ef.FriendDecayDiscount
+		out.ResearchOddsBonus += ef.ResearchOddsBonus
+		out.NetworkingBonus += ef.NetworkingBonus
+		out.StartupCostDiscount += ef.StartupCostDiscount
+		out.AuditPenaltyDiscount += ef.AuditPenaltyDiscount
+		out.HobbySpeedBonus += ef.HobbySpeedBonus
+
+		if ef.MedicalCostDiscount > out.MedicalCostDiscount {
+			out.MedicalCostDiscount = ef.MedicalCostDiscount
+		}
+		if ef.CommuteBWSave > 0 {
+			save := ef.CommuteBWSave
+			if denseTransitHub && slices.Contains(def.GrantedTags, "vehicle") {
+				save = max(1, save/2)
+			}
+			out.CommuteBWSave += save
+		}
+
+		if def.ID == "solar_backup" {
+			if highOutageGrid {
+				out.UtilLivingDiscount += 0.12
+			} else if hasPrimary {
+				out.UtilLivingDiscount += 0.10
+			} else {
+				out.UtilLivingDiscount += ef.UtilLivingDiscount
+			}
+		} else {
+			out.UtilLivingDiscount += ef.UtilLivingDiscount
+		}
+
+		if ef.AmbientStressOffset < 0 {
+			active := false
+			switch ef.AmbientStressCond {
+			case "":
+				active = true
+			case "onsite_job":
+				active = career != nil && career.CareerDefID != "" && career.RemoteTier == RemoteOnsite
+			case "high_bw_work":
+				active = pc != nil && pc.BandwidthUsed >= 50 && ((career != nil && career.CareerDefID != "") || pc.EnrolledDegree != "")
+			case "high_outage_grid":
+				active = highOutageGrid
+			case "extreme_climate":
+				active = extremeClimate
+			}
+			if active {
+				out.AmbientStressOffset += ef.AmbientStressOffset
+			}
+		}
+
+		if slices.Contains(def.GrantedTags, "remote_ready") {
+			out.HasRemoteReady = true
+		}
+		if slices.Contains(def.GrantedTags, "vehicle") {
+			out.HasVehicle = true
+		}
+	}
+
+	out.AmbientStressOffset = clampApt(out.AmbientStressOffset, MaxItemStressModifier, 0.0)
+	out.FoodLivingDiscount = clampApt(out.FoodLivingDiscount, 0.0, 0.25)
+	out.UtilLivingDiscount = clampApt(out.UtilLivingDiscount, 0.0, 0.25)
+	out.MedicalCostDiscount = clampApt(out.MedicalCostDiscount, 0.0, 0.85)
+	out.FriendDecayDiscount = clampApt(out.FriendDecayDiscount, 0.0, 0.50)
+	return out
+}
+
+// EstimateMonthlyItemUpkeep computes total localized monthly upkeep across live paid owned items
+// and active subscriptions converted into cc.Currency minor units.
+func EstimateMonthlyItemUpkeep(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	cat kernel.WorldCatalog,
+	actorID kernel.EntityID,
+	city *CityComponent,
+	cc *CountryComponent,
+	career *CareerComponent,
+	nwUSD kernel.Amount,
+) kernel.Amount {
+	if ws == nil || ws.Entities == nil || ws.Graph == nil || comps == nil {
+		return 0
+	}
+	targetCcy := kernel.ReserveCurrency
+	if cc != nil && cc.Currency != "" {
+		targetCcy = cc.Currency
+	}
+	var total kernel.Amount
+	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive || ent.Kind != kernel.KindItem {
+			continue
+		}
+		ic, ok, _ := kernel.GetComponent[ItemComponent](ent, comps, CompItem)
+		if !ok || !ic.IsActivePaid() {
+			continue
+		}
+		upkeep := ic.UpkeepMonthly
+		ccy := ic.Currency
+		if cat != nil {
+			if def, exists := cat.ItemDef(ic.DefID); exists {
+				_, up := ComputeItemPricing(ws, comps, city, cc, career, def, nwUSD)
+				upkeep = up
+				ccy = targetCcy
+			}
+		}
+		if upkeep <= 0 {
+			continue
+		}
+		total += ConvertCurrencyFX(ws, upkeep, ccy, targetCcy)
+	}
+	return total
+}
+
+var knownNonJurisdictionItemTags = []string{
+	"remote_ready",
+	"pro_gear",
+	"vehicle",
+	"active_commute",
+	"ergonomic_setup",
+	"connected_mobile",
+	"ev_drivetrain",
+	"home_cooking",
+	"grid_resilient",
+	"climate_controlled",
+	"executive_polish",
+	"status",
+	"insured",
+	"basic_insured",
+	"leadership",
+	"retained_counsel",
+	"property_insured",
+	"term_life_insured",
+	"certified_tech",
+	"finance_certified",
+	"cpa_certified",
+	"pmp_certified",
+	"trade_certified",
+	"board_specialist",
+}
+
+// RebuildActorItemTags recomputes all non-jurisdictional item/subscription/cert tags on actor.Tags
+// deterministically from live, paid owned items, eliminating sell-time tag leaks and unpaid buffs.
+func RebuildActorItemTags(ws *kernel.WorldState, comps *kernel.ComponentRegistry, cat kernel.WorldCatalog, actor *kernel.Entity) {
+	if ws == nil || ws.Entities == nil || ws.Graph == nil || actor == nil {
+		return
+	}
+	if actor.Tags == nil {
+		actor.Tags = make(map[string]bool)
+	}
+	for _, t := range knownNonJurisdictionItemTags {
+		delete(actor.Tags, t)
+	}
+	if cat != nil {
+		for _, id := range ws.Entities.ByKind(kernel.KindItem) {
+			itEnt := ws.Entities.Get(id)
+			if itEnt == nil || comps == nil {
+				continue
+			}
+			ic, ok, _ := kernel.GetComponent[ItemComponent](itEnt, comps, CompItem)
+			if !ok {
+				continue
+			}
+			if def, exists := cat.ItemDef(ic.DefID); exists && !def.JurisdictionScoped {
+				for _, t := range def.GrantedTags {
+					delete(actor.Tags, t)
+				}
+			}
+		}
+	}
+
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		itEnt := ws.Entities.Get(edge.To)
+		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem || comps == nil || cat == nil {
+			continue
+		}
+		ic, ok, _ := kernel.GetComponent[ItemComponent](itEnt, comps, CompItem)
+		if !ok || !ic.IsActivePaid() {
+			continue
+		}
+		def, exists := cat.ItemDef(ic.DefID)
+		if !exists || def.JurisdictionScoped {
+			continue
+		}
+		for _, t := range def.GrantedTags {
+			actor.Tags[t] = true
+		}
+	}
+
+	if comps != nil {
+		if pc, ok, err := kernel.GetComponent[PersonComponent](actor, comps, CompPerson); err == nil && ok {
+			hasRetainer := actor.Tags["retained_counsel"]
+			if pc.TaxRetainerActive != hasRetainer {
+				pc.TaxRetainerActive = hasRetainer
+				_ = kernel.SetComponent(actor, comps, CompPerson, pc)
+			}
+		}
+	}
+}

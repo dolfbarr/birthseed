@@ -1,6 +1,7 @@
 package modern
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"worldline/internal/kernel"
@@ -557,14 +558,40 @@ type BondHoldingComponent struct {
 	YieldRate float64           `json:"yield_rate"`
 }
 
-// ItemComponent tracks an instantiated owned durable item or credential.
+// ItemComponent tracks an instantiated owned durable item, credential, or recurring subscription (v2).
 type ItemComponent struct {
-	DefID            string            `json:"def_id"`
-	Currency         kernel.ResourceID `json:"currency"`
-	PurchasePrice    kernel.Amount     `json:"purchase_price"`
-	UpkeepMonthly    kernel.Amount     `json:"upkeep_monthly"`
-	Liquidity        float64           `json:"liquidity"`
-	JurisdictionISO3 string            `json:"jurisdiction_iso3,omitempty"`
+	DefID                string            `json:"def_id"`
+	Surface              string            `json:"surface,omitempty"`
+	Slot                 string            `json:"slot,omitempty"`
+	Currency             kernel.ResourceID `json:"currency"`
+	PurchasePrice        kernel.Amount     `json:"purchase_price"`
+	UpkeepMonthly        kernel.Amount     `json:"upkeep_monthly"`
+	Liquidity            float64           `json:"liquidity"`
+	DepreciationPerMonth float64           `json:"depreciation_per_month,omitempty"`
+	AcquiredTick         kernel.Tick       `json:"acquired_tick,omitempty"`
+	JurisdictionISO3     string            `json:"jurisdiction_iso3,omitempty"`
+	SubscriptionActive   bool              `json:"subscription_active,omitempty"`
+	SubscribedMonths     int               `json:"subscribed_months,omitempty"`
+	MissedUpkeepMonths   int               `json:"missed_upkeep_months,omitempty"`
+	UpkeepLapsed         bool              `json:"upkeep_lapsed,omitempty"`
+}
+
+// IsActivePaid reports whether the item or subscription is currently active and not suspended for unpaid upkeep.
+func (ic ItemComponent) IsActivePaid() bool {
+	if ic.UpkeepLapsed {
+		return false
+	}
+	if ic.Surface == string(kernel.SurfaceSubscription) {
+		return ic.SubscriptionActive
+	}
+	return true
+}
+
+func upcastItemV1ToV2(fromVersion int, raw json.RawMessage) (int, json.RawMessage, error) {
+	if fromVersion < 2 {
+		return 2, raw, nil
+	}
+	return fromVersion, raw, nil
 }
 
 // SimLODCountry stores lightweight statistical cohort state for one of 180+ global economies.
@@ -669,7 +696,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompCareer, func() error { return kernel.RegisterComponent[CareerComponent](reg, CompCareer, 1, nil) }},
 		{CompProperty, func() error { return kernel.RegisterComponent[PropertyComponent](reg, CompProperty, 1, nil) }},
 		{CompBond, func() error { return kernel.RegisterComponent[BondHoldingComponent](reg, CompBond, 1, nil) }},
-		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 1, nil) }},
+		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 2, upcastItemV1ToV2) }},
 		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 1, nil) }},
 		{CompTechWaves, func() error { return kernel.RegisterComponent[TechWavesComponent](reg, CompTechWaves, 1, nil) }},
 	}

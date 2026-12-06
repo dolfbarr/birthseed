@@ -34,7 +34,51 @@ type ItemModDef struct {
 	Value float64 `yaml:"value" json:"value"`
 }
 
-// ItemDef defines a data-driven item, credential, or durable asset.
+// PricingModel identifies how a pack item's local price and upkeep scale macroeconomically.
+type PricingModel string
+
+// Canonical empirical pricing regimes for items, services, and exam fees.
+const (
+	PricingGlobalHardware PricingModel = "global_hardware"
+	PricingLocalPPP       PricingModel = "local_ppp"
+	PricingExamFee        PricingModel = "exam_fee"
+)
+
+// ItemSurface separates physical durable goods, career credentials, and recurring plans.
+type ItemSurface string
+
+// Canonical UI & economic surfaces for ItemDef entries.
+const (
+	SurfaceStore        ItemSurface = "store"
+	SurfaceCredential   ItemSurface = "credential"
+	SurfaceSubscription ItemSurface = "subscription"
+)
+
+// ItemFunctionalEffects encodes mechanical capabilities without magic stat inflation.
+type ItemFunctionalEffects struct {
+	StudyRateBonus       float64  `yaml:"study_rate_bonus,omitempty" json:"study_rate_bonus,omitempty"`
+	WorkPerfMonthly      float64  `yaml:"work_perf_monthly,omitempty" json:"work_perf_monthly,omitempty"`
+	FreelanceYieldBonus  float64  `yaml:"freelance_yield_bonus,omitempty" json:"freelance_yield_bonus,omitempty"`
+	RemoteInterviewAdd   float64  `yaml:"remote_interview_add,omitempty" json:"remote_interview_add,omitempty"`
+	CommuteBWSave        int      `yaml:"commute_bw_save,omitempty" json:"commute_bw_save,omitempty"`
+	RemoteBWSave         int      `yaml:"remote_bw_save,omitempty" json:"remote_bw_save,omitempty"`
+	AmbientStressOffset  float64  `yaml:"ambient_stress_offset,omitempty" json:"ambient_stress_offset,omitempty"`
+	AmbientStressCond    string   `yaml:"ambient_stress_cond,omitempty" json:"ambient_stress_cond,omitempty"`
+	FoodLivingDiscount   float64  `yaml:"food_living_discount,omitempty" json:"food_living_discount,omitempty"`
+	UtilLivingDiscount   float64  `yaml:"util_living_discount,omitempty" json:"util_living_discount,omitempty"`
+	MedicalCostDiscount  float64  `yaml:"medical_cost_discount,omitempty" json:"medical_cost_discount,omitempty"`
+	HealthRegenMonthly   float64  `yaml:"health_regen_monthly,omitempty" json:"health_regen_monthly,omitempty"`
+	FriendDecayDiscount  float64  `yaml:"friend_decay_discount,omitempty" json:"friend_decay_discount,omitempty"`
+	ResearchOddsBonus    float64  `yaml:"research_odds_bonus,omitempty" json:"research_odds_bonus,omitempty"`
+	ExamPassOneShotEdu   float64  `yaml:"exam_pass_one_shot_edu,omitempty" json:"exam_pass_one_shot_edu,omitempty"`
+	NetworkingBonus      float64  `yaml:"networking_bonus,omitempty" json:"networking_bonus,omitempty"`
+	StartupCostDiscount  float64  `yaml:"startup_cost_discount,omitempty" json:"startup_cost_discount,omitempty"`
+	AuditPenaltyDiscount float64  `yaml:"audit_penalty_discount,omitempty" json:"audit_penalty_discount,omitempty"`
+	HobbySpeedBonus      float64  `yaml:"hobby_speed_bonus,omitempty" json:"hobby_speed_bonus,omitempty"`
+	HobbyDomains         []string `yaml:"hobby_domains,omitempty" json:"hobby_domains,omitempty"`
+}
+
+// ItemDef defines a data-driven item, credential, or recurring subscription policy.
 type ItemDef struct {
 	ID                   string       `yaml:"id" json:"id"`
 	NameKey              string       `yaml:"name_key" json:"name_key"`
@@ -46,19 +90,54 @@ type ItemDef struct {
 	GrantedTags          []string     `yaml:"granted_tags" json:"granted_tags"`
 	GrantedModifiers     []ItemModDef `yaml:"granted_modifiers" json:"granted_modifiers"`
 
-	// v0.8.0 credential/license eligibility and stochastic exam metadata (all optional).
-	RequiredDegrees    []string `yaml:"required_degrees,omitempty" json:"required_degrees,omitempty"`
-	RequiredMajors     []string `yaml:"required_majors,omitempty" json:"required_majors,omitempty"`
-	RequiredCredTags   []string `yaml:"required_cred_tags,omitempty" json:"required_cred_tags,omitempty"`
-	RequiredSectors    []string `yaml:"required_sectors,omitempty" json:"required_sectors,omitempty"`
-	RequiredMinRung    int      `yaml:"required_min_rung,omitempty" json:"required_min_rung,omitempty"`
-	RequiredMinAge     int      `yaml:"required_min_age,omitempty" json:"required_min_age,omitempty"`
-	RequiredBranch     string   `yaml:"required_branch,omitempty" json:"required_branch,omitempty"`
-	AllowBusinessOwner bool     `yaml:"allow_business_owner,omitempty" json:"allow_business_owner,omitempty"`
-	RequiredMinHealth  float64  `yaml:"required_min_health,omitempty" json:"required_min_health,omitempty"`
-	RequiredMinEdu     float64  `yaml:"required_min_edu,omitempty" json:"required_min_edu,omitempty"`
-	ExamBaseOdds       float64  `yaml:"exam_base_odds,omitempty" json:"exam_base_odds,omitempty"`
-	JurisdictionScoped bool     `yaml:"jurisdiction_scoped,omitempty" json:"jurisdiction_scoped,omitempty"`
+	// v0.8.0–v0.10.5 surface classification, pricing, eligibility & functional capabilities.
+	Surface                ItemSurface           `yaml:"surface,omitempty" json:"surface,omitempty"`
+	StoreAisle             string                `yaml:"store_aisle,omitempty" json:"store_aisle,omitempty"`
+	Slot                   string                `yaml:"slot,omitempty" json:"slot,omitempty"`
+	PricingModel           PricingModel          `yaml:"pricing_model,omitempty" json:"pricing_model,omitempty"`
+	ExamFeeScope           string                `yaml:"exam_fee_scope,omitempty" json:"exam_fee_scope,omitempty"`
+	RequiredDegrees        []string              `yaml:"required_degrees,omitempty" json:"required_degrees,omitempty"`
+	RequiredMajors         []string              `yaml:"required_majors,omitempty" json:"required_majors,omitempty"`
+	RequiredCredTags       []string              `yaml:"required_cred_tags,omitempty" json:"required_cred_tags,omitempty"`
+	RequiredSectors        []string              `yaml:"required_sectors,omitempty" json:"required_sectors,omitempty"`
+	RequiredMinRung        int                   `yaml:"required_min_rung,omitempty" json:"required_min_rung,omitempty"`
+	RequiredMinAge         int                   `yaml:"required_min_age,omitempty" json:"required_min_age,omitempty"`
+	MaxAge                 int                   `yaml:"max_age,omitempty" json:"max_age,omitempty"`
+	RequiredBranch         string                `yaml:"required_branch,omitempty" json:"required_branch,omitempty"`
+	AllowBusinessOwner     bool                  `yaml:"allow_business_owner,omitempty" json:"allow_business_owner,omitempty"`
+	MinBusinessHeadcount   int                   `yaml:"min_business_headcount,omitempty" json:"min_business_headcount,omitempty"`
+	RequiredMinHealth      float64               `yaml:"required_min_health,omitempty" json:"required_min_health,omitempty"`
+	RequiredMinEdu         float64               `yaml:"required_min_edu,omitempty" json:"required_min_edu,omitempty"`
+	RequireAllPathways     bool                  `yaml:"require_all_pathways,omitempty" json:"require_all_pathways,omitempty"`
+	BlocksMobilityImpaired bool                  `yaml:"blocks_mobility_impaired,omitempty" json:"blocks_mobility_impaired,omitempty"`
+	CivicPermit            bool                  `yaml:"civic_permit,omitempty" json:"civic_permit,omitempty"`
+	ExamBaseOdds           float64               `yaml:"exam_base_odds,omitempty" json:"exam_base_odds,omitempty"`
+	JurisdictionScoped     bool                  `yaml:"jurisdiction_scoped,omitempty" json:"jurisdiction_scoped,omitempty"`
+	FeatureGate            string                `yaml:"feature_gate,omitempty" json:"feature_gate,omitempty"`
+	Effects                ItemFunctionalEffects `yaml:"effects,omitempty" json:"effects,omitempty"`
+}
+
+// EffectiveSurface returns the canonical surface for d, preserving backward compatibility
+// when Surface is omitted in legacy packs or inline test catalogs.
+func (d ItemDef) EffectiveSurface() ItemSurface {
+	if d.Surface != "" {
+		return d.Surface
+	}
+	if d.Category == "credential" {
+		return SurfaceCredential
+	}
+	if (d.Category == "health" || d.Category == "legal") && d.BasePrice == 0 && d.UpkeepPerMonth > 0 {
+		return SurfaceSubscription
+	}
+	return SurfaceStore
+}
+
+// EffectiveMinAge returns RequiredMinAge when specified or defaults to adult age 18.
+func (d ItemDef) EffectiveMinAge() int {
+	if d.RequiredMinAge > 0 {
+		return d.RequiredMinAge
+	}
+	return 18
 }
 
 // ComponentEnvelope wraps a typed domain component payload with its own schema version

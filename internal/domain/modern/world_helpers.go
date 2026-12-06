@@ -207,7 +207,7 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 						total = s
 					}
 				} else if item, ok, _ := kernel.GetComponent[ItemComponent](target, reg, CompItem); ok && item.PurchasePrice > 0 {
-					resale := kernel.Amount(math.Round(float64(item.PurchasePrice) * item.Liquidity))
+					resale := EstimateItemResaleValue(item, ws.Clock.Tick)
 					if s, err := kernel.SafeAdd(total, toUSD(resale, item.Currency)); err == nil {
 						total = s
 					}

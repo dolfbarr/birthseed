@@ -1,0 +1,222 @@
+package modern_test
+
+import (
+	"math"
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+type pricingCatalog map[string]kernel.ItemDef
+
+func (c pricingCatalog) StatDef(kernel.StatID) (kernel.StatDef, bool) { return kernel.StatDef{}, false }
+
+func (c pricingCatalog) ItemDef(id string) (kernel.ItemDef, bool) {
+	v, ok := c[id]
+	return v, ok
+}
+
+func (c pricingCatalog) ResourceDef(kernel.ResourceID) (kernel.ResourceDef, bool) {
+	return kernel.ResourceDef{}, false
+}
+func (c pricingCatalog) SimPackHash() string { return "pricing-test" }
+
+func newPricingWorld() (*kernel.WorldState, *kernel.ComponentRegistry, kernel.EntityID, *modern.CountryComponent, *modern.CityComponent) {
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+
+	res := []kernel.ResourceDef{
+		{ID: kernel.ReserveCurrency, Name: "USD", Symbol: "$", Kind: "currency", BaseFX: 1.0},
+		{ID: "eur", Name: "EUR", Symbol: "€", Kind: "currency", BaseFX: 0.92},
+		{ID: "ngn", Name: "NGN", Symbol: "₦", Kind: "currency", BaseFX: 1550.0},
+		{ID: "sgd", Name: "SGD", Symbol: "S$", Kind: "currency", BaseFX: 1.34},
+	}
+	ws := kernel.NewWorldState(105, kernel.DefaultMonthlyCalendar(), res, 901, 902, 903)
+	ws.Ledger.FXRates = map[kernel.ResourceID]float64{
+		kernel.ReserveCurrency: 1.0,
+		"eur":                  0.92,
+		"ngn":                  1550.0,
+		"sgd":                  1.34,
+	}
+
+	usaEnt := ws.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindCountry,
+		Alive:     true,
+		BaseStats: map[kernel.StatID]float64{"modern:stat:stability": 75},
+	})
+	usaCC := modern.CountryComponent{ISO3: "USA", Currency: kernel.ReserveCurrency, CPIIndex: 1.0, GDPPerCapitaUSD: 82_000}
+	_ = kernel.SetComponent(usaEnt, reg, modern.CompCountry, usaCC)
+
+	nycCity := modern.CityComponent{CountryID: usaEnt.ID, Population: 19_000_000, CostOfLivingMult: 1.50, MedianFormalWage: 695_300}
+	_ = kernel.SetComponent(ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true}), reg, modern.CompCity, nycCity)
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 28, ResidenceCountryID: usaEnt.ID, BandwidthUsed: 60})
+	return ws, reg, actor.ID, &usaCC, &nycCity
+}
+
+func TestEmpiricalPricingAndHealthcareRegimes(t *testing.T) {
+	t.Parallel()
+
+	if modern.CountryHealthcareRegime("USA", 82_000) != modern.HealthcareRegimeMixedEmployer {
+		t.Fatal("expected USA mixed_employer regime")
+	}
+	if modern.CountryHealthcareRegime("DEU", 55_000) != modern.HealthcareRegimeUniversal {
+		t.Fatal("expected DEU universal regime")
+	}
+	if modern.CountryHealthcareRegime("NGA", 2_200) != modern.HealthcareRegimeOutOfPocket {
+		t.Fatal("expected NGA out_of_pocket regime")
+	}
+
+	ws, reg, _, usaCC, nycCity := newPricingWorld()
+	pppNYC := modern.PPPScale(nycCity, usaCC, 1.0, 1.0)
+	if math.Abs(pppNYC-1.278) > 0.02 {
+		t.Fatalf("expected NYC PPP ~1.28, got %.3f", pppNYC)
+	}
+
+	ngaCC := &modern.CountryComponent{ISO3: "NGA", Currency: "ngn", CPIIndex: 1.0, GDPPerCapitaUSD: 2_200}
+	lagosCity := &modern.CityComponent{Population: 16_000_000, CostOfLivingMult: 0.42, MedianFormalWage: 45_000_000} // ~290 USD/mo
+
+	laptopDef := kernel.ItemDef{
+		ID: "used_laptop", Surface: kernel.SurfaceStore, StoreAisle: "tech_office", Slot: "computer",
+		PricingModel: kernel.PricingGlobalHardware, BasePrice: 38_000, DepreciationPerMonth: 0.022, Liquidity: 0.50,
+	}
+	carDef := kernel.ItemDef{
+		ID: "commuter_car", Surface: kernel.SurfaceStore, StoreAisle: "mobility", Slot: "transport",
+		PricingModel: kernel.PricingGlobalHardware, BasePrice: 1_750_000, UpkeepPerMonth: 24_000, GrantedTags: []string{"vehicle"},
+	}
+	teachDef := kernel.ItemDef{
+		ID: "teaching_license", Surface: kernel.SurfaceCredential, PricingModel: kernel.PricingExamFee,
+		ExamFeeScope: "domestic", JurisdictionScoped: true, BasePrice: 38_000,
+	}
+	healthDef := kernel.ItemDef{
+		ID: "health_plan_plus", Surface: kernel.SurfaceSubscription, Slot: "health_plan",
+		PricingModel: kernel.PricingLocalPPP, BasePrice: 0, UpkeepPerMonth: 38_000,
+	}
+	retainerDef := kernel.ItemDef{
+		ID: "tax_legal_retainer", Surface: kernel.SurfaceSubscription, Slot: "legal_retainer",
+		PricingModel: kernel.PricingLocalPPP, BasePrice: 0, UpkeepPerMonth: 32_000,
+	}
+
+	lagosLap, _ := modern.ComputeItemPricing(ws, reg, lagosCity, ngaCC, nil, laptopDef, 0)
+	lagosLapUSD := float64(lagosLap) / ws.Ledger.FXRates["ngn"]
+	if lagosLapUSD < 400_00 || lagosLapUSD > 500_00 {
+		t.Fatalf("expected Lagos laptop global hardware USD ~$448, got %.2f cents", lagosLapUSD)
+	}
+
+	lagosTeach, _ := modern.ComputeItemPricing(ws, reg, lagosCity, ngaCC, nil, teachDef, 0)
+	lagosTeachUSD := float64(lagosTeach) / ws.Ledger.FXRates["ngn"]
+	if lagosTeachUSD > 160_00 || lagosTeachUSD < 80_00 {
+		t.Fatalf("expected Lagos domestic teaching exam scaled <= $160 USD, got %.2f cents", lagosTeachUSD)
+	}
+
+	sgpCC := &modern.CountryComponent{ISO3: "SGP", Currency: "sgd", CPIIndex: 1.0, GDPPerCapitaUSD: 85_000}
+	sgpCity := &modern.CityComponent{Population: 5_900_000, CostOfLivingMult: 1.35, MedianFormalWage: 550_000}
+	sgpCar, _ := modern.ComputeItemPricing(ws, reg, sgpCity, sgpCC, nil, carDef, 0)
+	if float64(sgpCar) < float64(carDef.BasePrice)*1.34*2.2 {
+		t.Fatalf("expected Singapore car COE >= 2.2x base*fx, got %d", sgpCar)
+	}
+
+	_, usaHPUnemp := modern.ComputeItemPricing(ws, reg, nycCity, usaCC, nil, healthDef, 0)
+	_, usaHPEmp := modern.ComputeItemPricing(ws, reg, nycCity, usaCC, &modern.CareerComponent{CareerDefID: "swe", Rung: 3}, healthDef, 0)
+	if usaHPEmp >= usaHPUnemp/2 {
+		t.Fatalf("expected employer Rung>=2 health discount (<50%% of %d), got %d", usaHPUnemp, usaHPEmp)
+	}
+
+	_, retStd := modern.ComputeItemPricing(ws, reg, nycCity, usaCC, nil, retainerDef, 100_000_00)
+	_, retUHNW := modern.ComputeItemPricing(ws, reg, nycCity, usaCC, nil, retainerDef, 1_500_000_000)
+	if float64(retUHNW) < float64(retStd)*2.4 {
+		t.Fatalf("expected UHNW $10M+ 2.5x retainer tier: std=%d uhnw=%d", retStd, retUHNW)
+	}
+}
+
+func TestResaleDepreciationSlotDeduplicationAndTagRebuild(t *testing.T) {
+	t.Parallel()
+
+	icCar := modern.ItemComponent{
+		DefID: "commuter_car", Surface: string(kernel.SurfaceStore), Currency: kernel.ReserveCurrency,
+		PurchasePrice: 1_750_000, Liquidity: 0.68, DepreciationPerMonth: 0.013, AcquiredTick: 0,
+	}
+	res0 := modern.EstimateItemResaleValue(icCar, 0)
+	res36 := modern.EstimateItemResaleValue(icCar, 36)
+	res600 := modern.EstimateItemResaleValue(icCar, 600)
+	if res0 != 1_190_000 || res36 >= res0 || res36 < 700_000 || res36 > 760_000 {
+		t.Fatalf("unexpected car depreciation curve: res0=%d res36=%d", res0, res36)
+	}
+	if res600 != kernel.Amount(math.Round(1_750_000*0.68*0.15)) {
+		t.Fatalf("expected 15%% wear floor on ancient item, got %d", res600)
+	}
+	if subRes := modern.EstimateItemResaleValue(modern.ItemComponent{Surface: string(kernel.SurfaceSubscription), PurchasePrice: 100_000, Liquidity: 0.5}, 0); subRes != 0 {
+		t.Fatalf("expected 0 resale on subscription, got %d", subRes)
+	}
+
+	ws, reg, actorID, usaCC, nycCity := newPricingWorld()
+	cat := pricingCatalog{
+		"used_laptop": {
+			ID: "used_laptop", Surface: kernel.SurfaceStore, Slot: "computer", BasePrice: 38_000, Liquidity: 0.5,
+			GrantedTags: []string{"remote_ready"},
+			Effects:     kernel.ItemFunctionalEffects{StudyRateBonus: 0.06, RemoteInterviewAdd: 0.04, RemoteBWSave: 1},
+		},
+		"workstation_pro": {
+			ID: "workstation_pro", Surface: kernel.SurfaceStore, Slot: "computer", BasePrice: 260_000, Liquidity: 0.62,
+			GrantedTags: []string{"remote_ready", "pro_gear"},
+			Effects:     kernel.ItemFunctionalEffects{StudyRateBonus: 0.12, WorkPerfMonthly: 0.6, FreelanceYieldBonus: 0.20, ResearchOddsBonus: 0.05},
+		},
+		"solar_backup": {
+			ID: "solar_backup", Surface: kernel.SurfaceStore, Slot: "utility", BasePrice: 180_000, Liquidity: 0.45,
+			GrantedTags: []string{"grid_resilient"},
+			Effects:     kernel.ItemFunctionalEffects{AmbientStressOffset: -2.5, AmbientStressCond: "high_outage_grid", UtilLivingDiscount: 0.05},
+		},
+	}
+
+	lapEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "used_laptop", Alive: true})
+	_ = kernel.SetComponent(lapEnt, reg, modern.CompItem, modern.ItemComponent{DefID: "used_laptop", Surface: "store", Slot: "computer", PurchasePrice: 38_000, Liquidity: 0.5})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: lapEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	wsEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "workstation_pro", Alive: true})
+	_ = kernel.SetComponent(wsEnt, reg, modern.CompItem, modern.ItemComponent{DefID: "workstation_pro", Surface: "store", Slot: "computer", PurchasePrice: 260_000, Liquidity: 0.62})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: wsEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	solEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "solar_backup", Alive: true})
+	_ = kernel.SetComponent(solEnt, reg, modern.CompItem, modern.ItemComponent{DefID: "solar_backup", Surface: "store", Slot: "utility", PurchasePrice: 180_000, Liquidity: 0.45})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: solEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	actor := ws.Entities.Get(actorID)
+	actor.Tags["sandbox"] = true
+	modern.RebuildActorItemTags(ws, reg, cat, actor)
+	if !actor.Tags["remote_ready"] || !actor.Tags["pro_gear"] || !actor.Tags["sandbox"] {
+		t.Fatalf("expected active tags + non-item tag preserved: %+v", actor.Tags)
+	}
+
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	aggUSA := modern.AggregateActorItemEffects(ws, reg, cat, actorID, nycCity, usaCC, &pc, nil)
+	if math.Abs(aggUSA.StudyRateBonus-0.12) > 1e-6 {
+		t.Fatalf("expected slot dedup picking workstation 0.12 study rate (not 0.18), got %.3f", aggUSA.StudyRateBonus)
+	}
+	if aggUSA.AmbientStressOffset != 0 {
+		t.Fatalf("expected 0 routine solar stress offset in USA grid, got %.2f", aggUSA.AmbientStressOffset)
+	}
+
+	ngaEnt := ws.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindCountry,
+		Alive:     true,
+		BaseStats: map[kernel.StatID]float64{"modern:stat:stability": 45},
+	})
+	ngaCC := &modern.CountryComponent{ISO3: "NGA", GDPPerCapitaUSD: 2_200}
+	_ = kernel.SetComponent(ngaEnt, reg, modern.CompCountry, *ngaCC)
+	ngaPC := pc
+	ngaPC.ResidenceCountryID = ngaEnt.ID
+	aggNGA := modern.AggregateActorItemEffects(ws, reg, cat, actorID, nycCity, ngaCC, &ngaPC, nil)
+	if math.Abs(aggNGA.AmbientStressOffset-(-2.5)) > 1e-6 || math.Abs(aggNGA.UtilLivingDiscount-0.12) > 1e-6 {
+		t.Fatalf("expected solar outage relief in NGA (-2.5 stress, 0.12 util), got %+v", aggNGA)
+	}
+
+	// Simulate selling both computers and verify tag cleanup preserves unrelated "sandbox".
+	lapEnt.Alive = false
+	wsEnt.Alive = false
+	modern.RebuildActorItemTags(ws, reg, cat, actor)
+	if actor.Tags["remote_ready"] || actor.Tags["pro_gear"] || !actor.Tags["sandbox"] {
+		t.Fatalf("expected sold item tags stripped while preserving sandbox: %+v", actor.Tags)
+	}
+}

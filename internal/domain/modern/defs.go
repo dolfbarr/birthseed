@@ -148,6 +148,7 @@ type StoryletDef struct {
 	AllowIncarcerated      bool                `yaml:"allow_incarcerated,omitempty" json:"allow_incarcerated,omitempty"`
 	RequireMaritalStatus   string              `yaml:"require_marital_status,omitempty" json:"require_marital_status,omitempty"` // "" | "single" | "married"
 	RequiredOwnedItems     []string            `yaml:"required_owned_items,omitempty" json:"required_owned_items,omitempty"`
+	RequiredTags           []string            `yaml:"required_tags,omitempty" json:"required_tags,omitempty"`
 	BlocksCongenitalTraits []string            `yaml:"blocks_congenital_traits,omitempty" json:"blocks_congenital_traits,omitempty"`
 	Weight                 float64             `yaml:"weight" json:"weight"`
 	Choices                []StoryletChoiceDef `yaml:"choices" json:"choices"`
