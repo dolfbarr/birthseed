@@ -229,8 +229,9 @@ func TestTwoPhaseCommandsInterruptPauseAndRetroactiveLang(t *testing.T) {
 	// Preview must be read-only and match Execute deltas.
 	focusRaw, _ := sim.MarshalPayload(sim.SetFocusPayload{Focus: kernel.FocusRecover})
 	prev := e.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdSetFocus, Payload: focusRaw})
-	if !prev.Valid || len(prev.GuaranteedDeltas) != 1 || prev.GuaranteedDeltas[0].After != "recover" {
-		t.Fatalf("unexpected focus preview: %+v", prev)
+	wantFocus := e.RenderTextRef("ru", kernel.NewTextRef("core.focus.recover", nil))
+	if !prev.Valid || len(prev.GuaranteedDeltas) != 1 || prev.GuaranteedDeltas[0].After != wantFocus {
+		t.Fatalf("unexpected focus preview: want=%q got=%+v", wantFocus, prev)
 	}
 	if e.State.Focus != kernel.FocusGrindCareer {
 		t.Fatal("Preview mutated WorldState.Focus")

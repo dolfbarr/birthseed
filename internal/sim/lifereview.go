@@ -53,10 +53,13 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 
 	deltas := []PlanDelta{
 		{
-			Label:  kernel.NewTextRef("modern.delta.status", nil),
-			Before: "Active",
-			After:  "Retired",
-			Delta:  "Life Review Unlocked",
+			Label:     kernel.NewTextRef("modern.delta.status", nil),
+			Before:    "Active",
+			BeforeRef: bilingualRef("Active", "Активен"),
+			After:     "Retired",
+			AfterRef:  bilingualRef("Retired", "На пенсии"),
+			Delta:     "Life Review Unlocked",
+			DeltaRef:  bilingualRef("Life Review Unlocked", "Открыт Итог жизни"),
 		},
 	}
 	if cc, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); ok && cc.EmployerID != 0 {

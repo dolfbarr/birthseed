@@ -256,29 +256,42 @@ func (h *manageDatingProfileHandler) Plan(state *kernel.WorldState, payload json
 	var deltas []PlanDelta
 	if turnOnProf || turnOffProf || act == "configure" {
 		bStr, aStr := "Off", "On"
+		bKey, aKey := "ui.toggle.off", "ui.toggle.on"
 		if soc.DatingProfile.Active {
 			bStr = "On"
+			bKey = "ui.toggle.on"
 		}
 		if !nextCfg.Active {
 			aStr = "Off"
+			aKey = "ui.toggle.off"
 		}
 		deltas = append(deltas, PlanDelta{
-			Label:  kernel.NewTextRef("modern.delta.dating_profile", nil),
-			Before: bStr,
-			After:  aStr,
-			Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.dating.intent."+nextCfg.Intent, nil)),
+			Label:     kernel.NewTextRef("modern.delta.dating_profile", nil),
+			Before:    bStr,
+			BeforeRef: textRefPtr(bKey, nil),
+			After:     aStr,
+			AfterRef:  textRefPtr(aKey, nil),
+			Delta:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.dating.intent."+nextCfg.Intent, nil)),
+			DeltaRef:  textRefPtr("modern.dating.intent."+nextCfg.Intent, nil),
 		})
 	}
 	if turnOnBoost || turnOffBoost {
 		bStr, aStr, dStr := "Off", "On", fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(fee, cc.Currency))
+		bKey, aKey := "ui.toggle.off", "ui.toggle.on"
+		dRef := bilingualRef(fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(fee, cc.Currency)), fmt.Sprintf("-%s/мес.", h.eng.FormatDisplayMoney(fee, cc.Currency)))
 		if turnOffBoost {
 			bStr, aStr, dStr = "On", "Off", "$0/mo"
+			bKey, aKey = "ui.toggle.on", "ui.toggle.off"
+			dRef = bilingualRef("$0/mo", "$0/мес.")
 		}
 		deltas = append(deltas, PlanDelta{
-			Label:  kernel.NewTextRef("modern.delta.dating_boost", nil),
-			Before: bStr,
-			After:  aStr,
-			Delta:  dStr,
+			Label:     kernel.NewTextRef("modern.delta.dating_boost", nil),
+			Before:    bStr,
+			BeforeRef: textRefPtr(bKey, nil),
+			After:     aStr,
+			AfterRef:  textRefPtr(aKey, nil),
+			Delta:     dStr,
+			DeltaRef:  dRef,
 		})
 	}
 
@@ -430,10 +443,11 @@ func (h *datingMessageHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.trust", nil),
-		Before: fmt.Sprintf("%.0f%%", rel.Strength),
-		After:  fmt.Sprintf("%.0f%%", clampFloat(rel.Strength+trustD, 0, 100)),
-		Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.dating_msg."+p.Kind, nil)),
+		Label:    kernel.NewTextRef("modern.delta.trust", nil),
+		Before:   fmt.Sprintf("%.0f%%", rel.Strength),
+		After:    fmt.Sprintf("%.0f%%", clampFloat(rel.Strength+trustD, 0, 100)),
+		Delta:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.dating_msg."+p.Kind, nil)),
+		DeltaRef: textRefPtr("modern.dating_msg."+p.Kind, nil),
 	}}
 	return ActionPlan{
 		CommandType:      CmdDatingMessage,
@@ -846,10 +860,13 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.stage", nil),
-		Before: h.eng.RenderTextRef("en", kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil)),
-		After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern."+strings.ReplaceAll(nextStageLabel, ":", "."), nil)),
-		Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.romance_kind."+p.Kind, nil)),
+		Label:     kernel.NewTextRef("modern.delta.stage", nil),
+		Before:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil)),
+		BeforeRef: textRefPtr("modern."+strings.ReplaceAll(stage, ":", "."), nil),
+		After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern."+strings.ReplaceAll(nextStageLabel, ":", "."), nil)),
+		AfterRef:  textRefPtr("modern."+strings.ReplaceAll(nextStageLabel, ":", "."), nil),
+		Delta:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.romance_kind."+p.Kind, nil)),
+		DeltaRef:  textRefPtr("modern.romance_kind."+p.Kind, nil),
 	}}
 	if cost > 0 {
 		balBefore := state.Ledger.Balance(actor.ID, cc.Currency)

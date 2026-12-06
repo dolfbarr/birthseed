@@ -217,7 +217,7 @@ func (h *startAffairHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	return ActionPlan{
 		CommandType: CmdStartAffair,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.cash", nil),
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
 			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
 			After:  h.eng.FormatDisplayMoney(balBefore-cost, cc.Currency),
 			Delta:  "-" + h.eng.FormatDisplayMoney(cost, cc.Currency),
@@ -311,7 +311,7 @@ func (h *flingEncounterHandler) Plan(state *kernel.WorldState, payload json.RawM
 	return ActionPlan{
 		CommandType: CmdFlingEncounter,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.cash", nil),
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
 			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
 			After:  h.eng.FormatDisplayMoney(balBefore-cost, cc.Currency),
 			Delta:  "-" + h.eng.FormatDisplayMoney(cost, cc.Currency),
@@ -557,10 +557,11 @@ func (h *addPolyPartnerHandler) Plan(state *kernel.WorldState, payload json.RawM
 	return ActionPlan{
 		CommandType: CmdAddPolyPartner,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.rel_mode", nil),
-			Before: fmt.Sprintf("%d/3", modern.CountCommittedPartners(state, actor.ID)),
-			After:  fmt.Sprintf("%d/3", modern.CountCommittedPartners(state, actor.ID)+1),
-			Delta:  "+1 partner",
+			Label:    kernel.NewTextRef("modern.delta.rel_mode", nil),
+			Before:   fmt.Sprintf("%d/3", modern.CountCommittedPartners(state, actor.ID)),
+			After:    fmt.Sprintf("%d/3", modern.CountCommittedPartners(state, actor.ID)+1),
+			Delta:    "+1 partner",
+			DeltaRef: bilingualRef("+1 partner", "+1 партнёр"),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: addPolyPartnerPlan{
@@ -619,10 +620,13 @@ func (h *closeRelationshipHandler) Plan(state *kernel.WorldState, payload json.R
 	return ActionPlan{
 		CommandType: CmdCloseRelationship,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.rel_mode", nil),
-			Before: modern.RelationMode(rel),
-			After:  modern.RelModeMonogamous,
-			Delta:  modern.RelModeMonogamous,
+			Label:     kernel.NewTextRef("modern.delta.rel_mode", nil),
+			Before:    modern.RelationMode(rel),
+			BeforeRef: textRefPtr("modern.rel.mode."+modern.RelationMode(rel), nil),
+			After:     modern.RelModeMonogamous,
+			AfterRef:  textRefPtr("modern.rel.mode."+modern.RelModeMonogamous, nil),
+			Delta:     modern.RelModeMonogamous,
+			DeltaRef:  textRefPtr("modern.rel.mode."+modern.RelModeMonogamous, nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: closeRelPlan{
@@ -694,16 +698,20 @@ func (h *setContraceptionHandler) Plan(state *kernel.WorldState, payload json.Ra
 			}
 		}
 	}
+	curStance := modern.NormalizeContraceptionStance(pc.ContraceptionStance)
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.contraception", nil),
-		Before: modern.NormalizeContraceptionStance(pc.ContraceptionStance),
-		After:  p.Stance,
-		Delta:  p.Stance,
+		Label:     kernel.NewTextRef("modern.delta.contraception", nil),
+		Before:    curStance,
+		BeforeRef: textRefPtr("modern.contraception."+curStance, nil),
+		After:     p.Stance,
+		AfterRef:  textRefPtr("modern.contraception."+p.Stance, nil),
+		Delta:     p.Stance,
+		DeltaRef:  textRefPtr("modern.contraception."+p.Stance, nil),
 	}}
 	if cost > 0 {
 		bal := state.Ledger.Balance(actor.ID, cc.Currency)
 		deltas = append(deltas, PlanDelta{
-			Label:  kernel.NewTextRef("modern.delta.cash", nil),
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
 			Before: h.eng.FormatDisplayMoney(bal, cc.Currency),
 			After:  h.eng.FormatDisplayMoney(bal-cost, cc.Currency),
 			Delta:  "-" + h.eng.FormatDisplayMoney(cost, cc.Currency),

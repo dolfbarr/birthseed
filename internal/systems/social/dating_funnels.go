@@ -522,10 +522,12 @@ func (s *System) spawnDatingAppMatch(
 	if len(candHobbies.Hobbies) > 0 {
 		_ = kernel.SetComponent(matchEnt, ctx.Components, modern.CompHobbies, candHobbies)
 	}
-	sectors := []string{"tech", "finance", "healthcare", "consumer", "media"}
+	sectors := []string{"tech", "finance", "healthcare", "consumer", "real_estate"}
+	secID := sectors[rng.IntN(len(sectors))]
 	actorCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
 	_ = kernel.SetComponent(matchEnt, ctx.Components, modern.CompCareer, modern.CareerComponent{
-		SectorID: sectors[rng.IntN(len(sectors))],
+		SectorID:    secID,
+		CareerDefID: modern.DefaultCareerIDForSector(secID),
 	})
 
 	compRes := modern.ComputeCompatibility(modern.CompatibilityInput{
@@ -846,12 +848,14 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 	}
 	var contactCar modern.CareerComponent
 	if picked.origin == modern.OriginWorkplace {
-		contactCar = modern.CareerComponent{
-			EmployerID: car.EmployerID,
-			SectorID:   car.SectorID,
+		secID := car.SectorID
+		if secID == "" {
+			secID = "tech"
 		}
-		if contactCar.SectorID == "" {
-			contactCar.SectorID = "tech"
+		contactCar = modern.CareerComponent{
+			EmployerID:  car.EmployerID,
+			SectorID:    secID,
+			CareerDefID: modern.DefaultCareerIDForSector(secID),
 		}
 		_ = kernel.SetComponent(contact, ctx.Components, modern.CompCareer, contactCar)
 	}

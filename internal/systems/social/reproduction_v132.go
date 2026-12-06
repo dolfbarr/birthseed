@@ -174,7 +174,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 				actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+5, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.surrogacy_retry", nil), nil)
 			} else {
-				childIDs, _ := s.spawnDeliveredChildren(ctx, actor, actorPC, actor, actorPC, surr.PartnerID, surr.PartnerID, 1, city, cc, hasGeo)
+				childIDs, _ := s.spawnDeliveredChildren(ctx, actor, actorPC, actor, actorPC, surr.PartnerID, surr.PartnerID, 1, "surrogacy", city, cc, hasGeo)
 				if surr.ExtraterritorialRisk && hasGeo && cc.TreasuryID != 0 {
 					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 					if fine, err := kernel.MulDiv(scaledWage, 50, 100); err == nil && fine > 0 && ws.Ledger.Balance(actor.ID, cc.Currency) >= fine {
@@ -302,6 +302,7 @@ func (s *System) spawnDeliveredChildren(
 	otherParentID kernel.EntityID,
 	otherDisplayID kernel.EntityID,
 	count int,
+	birthOrigin string,
 	city modern.CityComponent,
 	cc modern.CountryComponent,
 	hasGeo bool,
@@ -337,6 +338,21 @@ func (s *System) spawnDeliveredChildren(
 	jointCustody := edgeWithOther != nil && modern.HasRelationTag(edgeWithOther, "custody:joint")
 	pendingSupport := edgeWithOther != nil && modern.HasRelationTag(edgeWithOther, "pending_child_support")
 
+	resolvedOrigin := birthOrigin
+	switch resolvedOrigin {
+	case modern.PregnancyOriginIVF, modern.PregnancyOriginCasual, "surrogacy":
+	default:
+		if otherDisplayID != 0 {
+			if edgeWithOther != nil && (edgeWithOther.Kind == kernel.RelSpouse || edgeWithOther.Kind == kernel.RelCivilPartner) {
+				resolvedOrigin = "marital"
+			} else {
+				resolvedOrigin = "partner"
+			}
+		} else {
+			resolvedOrigin = "solo"
+		}
+	}
+
 	chHeritage := modern.BlendParentHeritage(parentAPC.Heritage, parentBPC.Heritage)
 	chPool := parentAPC.CulturePoolID
 	chDecl := ""
@@ -348,16 +364,18 @@ func (s *System) spawnDeliveredChildren(
 			chDecl = spec.DeclensionClass
 		}
 	}
-	surnameEN := statsdb.ExtractSurname(parentAPC.FullNameEN)
-	surnameRU := statsdb.ExtractSurname(parentAPC.FullNameRU)
+	surnameParent := parentAPC
 	if hasOtherP && modern.CountrySurnameNorm(childISO) != "matrilineal" {
 		if parentAPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
-			if sEN := statsdb.ExtractSurname(parentBPC.FullNameEN); sEN != "" {
-				surnameEN = sEN
-			}
-			if sRU := statsdb.ExtractSurname(parentBPC.FullNameRU); sRU != "" {
-				surnameRU = sRU
-			}
+			surnameParent = &parentBPC
+		}
+	}
+	surnameEN := statsdb.ExtractSurname(surnameParent.FullNameEN)
+	surnameRU := statsdb.ExtractSurname(surnameParent.FullNameRU)
+	surDecl := chDecl
+	if domSurEth := modern.PrimaryEthnicity(surnameParent.Heritage); domSurEth != "" {
+		if spec, okSpec := statsdb.LookupEthnicity(domSurEth); okSpec && spec.DeclensionClass != "" {
+			surDecl = spec.DeclensionClass
 		}
 	}
 
@@ -368,7 +386,7 @@ func (s *System) spawnDeliveredChildren(
 		femaleChild := chSex == modern.BioSexFemale
 		var chIdent statsdb.GeneratedIdentity
 		if chPool != "" && surnameEN != "" {
-			chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surnameEN, surnameRU, chDecl, &femaleChild)
+			chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surnameEN, surnameRU, surDecl, &femaleChild)
 		} else if chPool != "" {
 			chIdent = statsdb.GenerateIdentityForPool(chRNG, childISO, chPool, chSex, chDecl)
 		} else if surnameEN != "" {
@@ -407,16 +425,22 @@ func (s *System) spawnDeliveredChildren(
 			Innate:        chApt.Innate, CongenitalTraits: chApt.CongenitalTraits, RevealedCongenital: chApt.RevealedCongenital,
 			Traits: []string{"curious"},
 		})
-		var tags []string
+		tags := []string{"origin:" + resolvedOrigin}
 		if jointCustody {
-			tags = []string{"custody:joint"}
+			tags = append(tags, "custody:joint")
 		}
-		ws.Graph.Add(kernel.Relation{From: actor.ID, To: child.ID, Kind: kernel.RelChild, Strength: 90, Tags: tags, CreatedAt: ws.Clock.Tick})
-		ws.Graph.Add(kernel.Relation{From: child.ID, To: actor.ID, Kind: kernel.RelParent, Strength: 90, Tags: tags, CreatedAt: ws.Clock.Tick})
+		var actorMeta map[string]float64
+		var otherMeta map[string]float64
+		if otherDisplayID != 0 && otherDisplayID != actor.ID {
+			actorMeta = map[string]float64{"coparent_id": float64(otherDisplayID)}
+			otherMeta = map[string]float64{"coparent_id": float64(actor.ID)}
+		}
+		ws.Graph.Add(kernel.Relation{From: actor.ID, To: child.ID, Kind: kernel.RelChild, Strength: 90, Tags: tags, Meta: actorMeta, CreatedAt: ws.Clock.Tick})
+		ws.Graph.Add(kernel.Relation{From: child.ID, To: actor.ID, Kind: kernel.RelParent, Strength: 90, Tags: tags, Meta: actorMeta, CreatedAt: ws.Clock.Tick})
 		if otherDisplayID != 0 && otherDisplayID != actor.ID {
 			if oEnt := ws.Entities.Get(otherDisplayID); oEnt != nil && oEnt.Alive {
-				ws.Graph.Add(kernel.Relation{From: otherDisplayID, To: child.ID, Kind: kernel.RelChild, Strength: 85, Tags: tags, CreatedAt: ws.Clock.Tick})
-				ws.Graph.Add(kernel.Relation{From: child.ID, To: otherDisplayID, Kind: kernel.RelParent, Strength: 85, Tags: tags, CreatedAt: ws.Clock.Tick})
+				ws.Graph.Add(kernel.Relation{From: otherDisplayID, To: child.ID, Kind: kernel.RelChild, Strength: 85, Tags: tags, Meta: otherMeta, CreatedAt: ws.Clock.Tick})
+				ws.Graph.Add(kernel.Relation{From: child.ID, To: otherDisplayID, Kind: kernel.RelParent, Strength: 85, Tags: tags, Meta: otherMeta, CreatedAt: ws.Clock.Tick})
 			}
 		}
 		childIDs = append(childIDs, child.ID)

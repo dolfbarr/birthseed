@@ -31,6 +31,30 @@ type PlanDelta struct {
 	DeltaRef  *kernel.TextRef
 }
 
+func textRefPtr(key string, params map[string]kernel.ParamValue) *kernel.TextRef {
+	ref := kernel.NewTextRef(key, params)
+	return &ref
+}
+
+func bilingualRef(en, ru string) *kernel.TextRef {
+	ref := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+		"en": kernel.StrParam(en),
+		"ru": kernel.StrParam(ru),
+	})
+	return &ref
+}
+
+func entityNameRefPtr(ws *kernel.WorldState, id kernel.EntityID) *kernel.TextRef {
+	if ws == nil || id == 0 {
+		return nil
+	}
+	if ent := ws.Entities.Get(id); ent != nil {
+		ref := ent.NameRef
+		return &ref
+	}
+	return nil
+}
+
 // ActionPlan is the pure read-only output of CommandHandler.Plan, consumed identically by Preview and Execute.
 type ActionPlan struct {
 	CommandType      string
@@ -72,7 +96,7 @@ func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
 func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
 	var base int
 	switch env.Type {
-	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdEndParentalLeaveEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute, CmdCloseRelationship, CmdSetContraception, CmdSetSocialPriority, CmdSetContactPin, CmdToggleDiscreetMode, CmdChangeBelief, CmdFamilyPlan, CmdSetWill, CmdAssignBusinessHeir, CmdHandoverBusiness, CmdManageTermLife, CmdTakeLanguageCourse:
+	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdApplyJob, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdEndParentalLeaveEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute, CmdCloseRelationship, CmdSetContraception, CmdSetSocialPriority, CmdSetContactPin, CmdToggleDiscreetMode, CmdChangeBelief, CmdFamilyPlan, CmdSetWill, CmdAssignBusinessHeir, CmdHandoverBusiness, CmdManageTermLife, CmdTakeLanguageCourse:
 		base = 0
 	case CmdApplyVisa:
 		var vp ApplyVisaPayload
@@ -298,10 +322,13 @@ func (setCadenceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	return ActionPlan{
 		CommandType: CmdSetCadence,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("core.cmd.set_cadence", map[string]kernel.ParamValue{"Cadence": kernel.StrParam(next.String())}),
-			Before: state.Clock.Cadence.String(),
-			After:  next.String(),
-			Delta:  next.String(),
+			Label:     kernel.NewTextRef("core.cmd.set_cadence", map[string]kernel.ParamValue{"Cadence": kernel.RefParam(FormatHumanDurationRef(int(next)))}),
+			Before:    state.Clock.Cadence.String(),
+			BeforeRef: textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(FormatHumanDuration(int(state.Clock.Cadence), "en")), "ru": kernel.StrParam(FormatHumanDuration(int(state.Clock.Cadence), "ru"))}),
+			After:     next.String(),
+			AfterRef:  textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(FormatHumanDuration(int(next), "en")), "ru": kernel.StrParam(FormatHumanDuration(int(next), "ru"))}),
+			Delta:     next.String(),
+			DeltaRef:  textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(FormatHumanDuration(int(next), "en")), "ru": kernel.StrParam(FormatHumanDuration(int(next), "ru"))}),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: next,
@@ -336,10 +363,13 @@ func (setFocusHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	return ActionPlan{
 		CommandType: CmdSetFocus,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("core.cmd.set_focus", map[string]kernel.ParamValue{"Focus": kernel.RefParam(kernel.NewTextRef("core.focus."+string(p.Focus), nil))}),
-			Before: string(state.Focus),
-			After:  string(p.Focus),
-			Delta:  string(p.Focus),
+			Label:     kernel.NewTextRef("core.cmd.set_focus", map[string]kernel.ParamValue{"Focus": kernel.RefParam(kernel.NewTextRef("core.focus."+string(p.Focus), nil))}),
+			Before:    string(state.Focus),
+			BeforeRef: textRefPtr("core.focus."+string(state.Focus), nil),
+			After:     string(p.Focus),
+			AfterRef:  textRefPtr("core.focus."+string(p.Focus), nil),
+			Delta:     string(p.Focus),
+			DeltaRef:  textRefPtr("core.focus."+string(p.Focus), nil),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: p.Focus,

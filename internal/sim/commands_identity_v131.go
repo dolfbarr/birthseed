@@ -167,10 +167,13 @@ func (h *enterCivilUnionHandler) Plan(state *kernel.WorldState, payload json.Raw
 	balB := state.Ledger.Balance(actor.ID, cc.Currency)
 	deltas := []PlanDelta{
 		{
-			Label:  kernel.NewTextRef("modern.delta.family", nil),
-			Before: st,
-			After:  "Civil Union",
-			Delta:  "+Civil Partner",
+			Label:     kernel.NewTextRef("modern.delta.family", nil),
+			Before:    st,
+			BeforeRef: textRefPtr("modern."+strings.ReplaceAll(st, ":", "."), nil),
+			After:     "Civil Union",
+			AfterRef:  textRefPtr("modern.rel.civil_partner", nil),
+			Delta:     "+Civil Partner",
+			DeltaRef:  textRefPtr("modern.rel.civil_partner", nil),
 		},
 		{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
@@ -346,17 +349,22 @@ func (h *toggleDiscreetModeHandler) Plan(state *kernel.WorldState, payload json.
 	}
 	currentlyDiscreet := slices.Contains(chosen.Tags, "discreet_mode")
 	enableNext := !currentlyDiscreet
+	beforeKey, afterKey := "ui.discreet.on", "ui.discreet.off"
 	beforeStr, afterStr := "Discreet", "Open"
 	if enableNext {
+		beforeKey, afterKey = "ui.discreet.off", "ui.discreet.on"
 		beforeStr, afterStr = "Open", "Discreet"
 	}
 	return ActionPlan{
 		CommandType: CmdToggleDiscreetMode,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.cmd.toggle_discreet_mode", nil),
-			Before: beforeStr,
-			After:  afterStr,
-			Delta:  afterStr,
+			Label:     kernel.NewTextRef("modern.cmd.toggle_discreet_mode", nil),
+			Before:    beforeStr,
+			BeforeRef: textRefPtr(beforeKey, nil),
+			After:     afterStr,
+			AfterRef:  textRefPtr(afterKey, nil),
+			Delta:     afterStr,
+			DeltaRef:  textRefPtr(afterKey, nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: toggleDiscreetModePlan{
@@ -512,10 +520,13 @@ func (h *transitionStepHandler) Plan(state *kernel.WorldState, payload json.RawM
 	}
 
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.cmd.transition_step", nil),
-		Before: curState,
-		After:  nextState,
-		Delta:  p.Step,
+		Label:     kernel.NewTextRef("modern.cmd.transition_step", nil),
+		Before:    curState,
+		BeforeRef: textRefPtr("ui.transition."+curState, nil),
+		After:     nextState,
+		AfterRef:  textRefPtr("ui.transition."+nextState, nil),
+		Delta:     p.Step,
+		DeltaRef:  textRefPtr("ui.transition."+nextState, nil),
 	}}
 	if fee > 0 {
 		balB := state.Ledger.Balance(actor.ID, cc.Currency)
@@ -640,10 +651,13 @@ func (h *changeNameHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		CommandType: CmdChangeName,
 		GuaranteedDeltas: []PlanDelta{
 			{
-				Label:  kernel.NewTextRef("modern.cmd.change_name", nil),
-				Before: pc.FullNameEN,
-				After:  nameEN,
-				Delta:  nameEN,
+				Label:     kernel.NewTextRef("modern.cmd.change_name", nil),
+				Before:    pc.FullNameEN,
+				BeforeRef: entityNameRefPtr(state, actor.ID),
+				After:     nameEN,
+				AfterRef:  bilingualRef(nameEN, nameRU),
+				Delta:     nameEN,
+				DeltaRef:  bilingualRef(nameEN, nameRU),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
@@ -813,7 +827,7 @@ func (h *changeBeliefHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		checkParentFX = curRel != nextRel
 	case "disaffiliate":
 		if curRel == modern.ReligionUnaffiliated && curObs == modern.ReligiositySecular {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "already unaffiliated"}
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "already secular"}
 		}
 		nextRel = modern.ReligionUnaffiliated
 		nextObs = modern.ReligiositySecular
@@ -825,10 +839,13 @@ func (h *changeBeliefHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	return ActionPlan{
 		CommandType: CmdChangeBelief,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.cmd.change_belief", nil),
-			Before: string(curRel) + " / " + string(curObs),
-			After:  string(nextRel) + " / " + string(nextObs),
-			Delta:  p.Mode,
+			Label:     kernel.NewTextRef("modern.cmd.change_belief", nil),
+			Before:    string(curRel) + " / " + string(curObs),
+			BeforeRef: textRefPtr("modern.religion."+string(curRel), nil),
+			After:     string(nextRel) + " / " + string(nextObs),
+			AfterRef:  textRefPtr("modern.religion."+string(nextRel), nil),
+			Delta:     p.Mode,
+			DeltaRef:  textRefPtr("modern.religiosity."+string(nextObs), nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: changeBeliefPlan{

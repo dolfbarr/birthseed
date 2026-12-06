@@ -325,7 +325,7 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 				EmployerID:        fid,
 				EmployerCityID:    pc.ResidenceCityID,
 				EmployerCountryID: pc.ResidenceCountryID,
-				CareerDefID:       "peer_role",
+				CareerDefID:       modern.DefaultCareerIDForSector(fc.SectorID),
 				SectorID:          fc.SectorID,
 				RemoteTier:        modern.RemoteOnsite,
 				Currency:          cc.Currency,

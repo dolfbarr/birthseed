@@ -11,6 +11,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
+	"worldline/internal/statsdb"
 )
 
 // v0.1b Social, Family, SwitchActor & Dynastic Succession commands.
@@ -161,10 +162,11 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.trust", nil),
-		Before: "-",
-		After:  fmt.Sprintf("+%.0f%%", trustDelta),
-		Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.social_kind."+p.Kind, nil)),
+		Label:    kernel.NewTextRef("modern.delta.trust", nil),
+		Before:   "-",
+		After:    fmt.Sprintf("+%.0f%%", trustDelta),
+		Delta:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.social_kind."+p.Kind, nil)),
+		DeltaRef: textRefPtr("modern.social_kind."+p.Kind, nil),
 	}}
 	if gift > 0 {
 		balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
@@ -425,10 +427,13 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	}
 
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.family", nil),
-		Before: "Engaged",
-		After:  "Married",
-		Delta:  "+Spouse",
+		Label:     kernel.NewTextRef("modern.delta.family", nil),
+		Before:    "Engaged",
+		BeforeRef: textRefPtr("modern.stage.engaged", nil),
+		After:     "Married",
+		AfterRef:  textRefPtr("modern.stage.married", nil),
+		Delta:     "+Spouse",
+		DeltaRef:  textRefPtr("modern.rel.spouse", nil),
 	}}
 	if totalCashOut > 0 {
 		balB := state.Ledger.Balance(actor.ID, cc.Currency)
@@ -548,13 +553,20 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		if spEnt := ws.Entities.Get(spouseID); spEnt != nil {
 			apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 			spc, hasS, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson)
-			if hasA && hasS && apc.ReligionID != "" && spc.ReligionID != "" && apc.ReligionID != spc.ReligionID {
-				iso := ""
-				if cEnt := ws.Entities.Get(p.CtryID); cEnt != nil {
-					if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
-						iso = cc.ISO3
-					}
+			iso := ""
+			if cEnt := ws.Entities.Get(p.CtryID); cEnt != nil {
+				if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
+					iso = cc.ISO3
 				}
+			}
+			if hasA && hasS && iso != "" && modern.CountrySurnameNorm(iso) == "shared_family" && apc.BiologicalSex != spc.BiologicalSex {
+				femEnt, femPC, malePC := actor, &apc, spc
+				if apc.BiologicalSex == modern.BioSexMale {
+					femEnt, femPC, malePC = spEnt, &spc, apc
+				}
+				alignMarriedSurname(femEnt, femPC, malePC, ctx.Components)
+			}
+			if hasA && hasS && apc.ReligionID != "" && spc.ReligionID != "" && apc.ReligionID != spc.ReligionID {
 				prof, _ := modern.CountryReligionProfileFor(iso)
 				highObs := apc.Religiosity == string(modern.ReligiosityObservant) || apc.Religiosity == string(modern.ReligiosityDevout) ||
 					spc.Religiosity == string(modern.ReligiosityObservant) || spc.Religiosity == string(modern.ReligiosityDevout)
@@ -568,7 +580,7 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 						EventSeq:   ws.NextEventSeq(),
 						TargetID:   spouseID,
 						Title:      kernel.NewTextRef("modern.story.interfaith_marriage.title", nil),
-						Body:       kernel.NewTextRef("modern.story.interfaith_marriage.body", nil),
+						Body:       kernel.NewTextRef("modern.story.interfaith_marriage.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(spouseID)}),
 						Choices: []kernel.InterruptChoice{
 							{ID: "mutual_respect", Label: kernel.NewTextRef("modern.story.interfaith_marriage.choice_mutual", nil)},
 							{ID: "agree_upbringing", Label: kernel.NewTextRef("modern.story.interfaith_marriage.choice_upbringing", nil)},
@@ -807,18 +819,20 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}}
 	if alimonyAmt > 0 {
 		deltas = append(deltas, PlanDelta{
-			Label:  kernel.NewTextRef("modern.delta.alimony", nil),
-			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
-			After:  h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency),
-			Delta:  fmt.Sprintf("%s (%dm)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), alimonyMos),
+			Label:    kernel.NewTextRef("modern.delta.alimony", nil),
+			Before:   h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:    h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency),
+			Delta:    fmt.Sprintf("%s (%dm)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), alimonyMos),
+			DeltaRef: bilingualRef(fmt.Sprintf("%s (%s)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), FormatHumanDuration(alimonyMos, "en")), fmt.Sprintf("%s (%s)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), FormatHumanDuration(alimonyMos, "ru"))),
 		})
 	}
 	if csAmt > 0 && csPayer == actor.ID {
 		deltas = append(deltas, PlanDelta{
-			Label:  kernel.NewTextRef("modern.delta.child_support", nil),
-			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
-			After:  h.eng.FormatDisplayMoney(csAmt, cc.Currency),
-			Delta:  fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(csAmt, cc.Currency)),
+			Label:    kernel.NewTextRef("modern.delta.child_support", nil),
+			Before:   h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:    h.eng.FormatDisplayMoney(csAmt, cc.Currency),
+			Delta:    fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(csAmt, cc.Currency)),
+			DeltaRef: bilingualRef(fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(csAmt, cc.Currency)), fmt.Sprintf("-%s/мес.", h.eng.FormatDisplayMoney(csAmt, cc.Currency))),
 		})
 	}
 	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
@@ -1181,10 +1195,13 @@ func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 	return ActionPlan{
 		CommandType: CmdHaveChild,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.family_plan", nil),
-			Before: modern.NormalizeContraceptionStance(pc.ContraceptionStance),
-			After:  "TTC",
-			Delta:  "Trying to Conceive",
+			Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+			Before:    modern.NormalizeContraceptionStance(pc.ContraceptionStance),
+			BeforeRef: textRefPtr("modern.contraception."+modern.NormalizeContraceptionStance(pc.ContraceptionStance), nil),
+			After:     "TTC",
+			AfterRef:  textRefPtr("ui.family_plan.ttc_active", nil),
+			Delta:     "Trying to Conceive",
+			DeltaRef:  textRefPtr("ui.family_plan.ttc_active", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: pMonth, FinalOdds: pMonth, Deterministic: false},
 		InternalData: haveChildPlan{
@@ -1382,10 +1399,13 @@ func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	return ActionPlan{
 		CommandType: CmdSwitchActor,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.actor", nil),
-			Before: curName,
-			After:  targetName,
-			Delta:  "Switch perspective",
+			Label:     kernel.NewTextRef("modern.delta.actor", nil),
+			Before:    curName,
+			BeforeRef: entityNameRefPtr(state, curEnt.ID),
+			After:     targetName,
+			AfterRef:  entityNameRefPtr(state, target.ID),
+			Delta:     "Switch perspective",
+			DeltaRef:  textRefPtr("modern.cmd.switch_actor", nil),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: p.TargetPersonID,
@@ -1500,18 +1520,22 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	effHeirship := modern.EffectiveForcedHeirship(iso3, will.CivilWillOptOut, modern.ReligionID(fromPC.ReligionID))
 
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.inheritance", nil),
-		Before: h.eng.RenderTextRef("en", from.NameRef),
-		After:  h.eng.RenderTextRef("en", heir.NameRef),
-		Delta:  fmt.Sprintf("-%.0f%% estate tax (>exemption), -%d%% probate", taxRate*100, probateBps/100),
+		Label:     kernel.NewTextRef("modern.delta.inheritance", nil),
+		Before:    h.eng.RenderTextRef("en", from.NameRef),
+		BeforeRef: &from.NameRef,
+		After:     h.eng.RenderTextRef("en", heir.NameRef),
+		AfterRef:  &heir.NameRef,
+		Delta:     fmt.Sprintf("-%.0f%% estate tax (>exemption), -%d%% probate", taxRate*100, probateBps/100),
+		DeltaRef:  bilingualRef(fmt.Sprintf("-%.0f%% estate tax (>exemption), -%d%% probate", taxRate*100, probateBps/100), fmt.Sprintf("-%.0f%% налог на наследство, -%d%% пошлина", taxRate*100, probateBps/100)),
 	}}
 	if !from.Alive && fromPC.AgeYears < modern.TermLifeExpireAge {
 		if tlAmt, tlCcy, _ := activeTermLifeCoverage(state, h.eng.Components, from.ID, scaledWage, localCcy); tlAmt > 0 {
 			deltas = append(deltas, PlanDelta{
-				Label:  kernel.NewTextRef("modern.delta.term_life", nil),
-				Before: "0",
-				After:  h.eng.FormatDisplayMoney(tlAmt, tlCcy),
-				Delta:  "+" + h.eng.FormatDisplayMoney(tlAmt, tlCcy) + " (tax/debt exempt)",
+				Label:    kernel.NewTextRef("modern.delta.term_life", nil),
+				Before:   "0",
+				After:    h.eng.FormatDisplayMoney(tlAmt, tlCcy),
+				Delta:    "+" + h.eng.FormatDisplayMoney(tlAmt, tlCcy) + " (tax/debt exempt)",
+				DeltaRef: bilingualRef("+"+h.eng.FormatDisplayMoney(tlAmt, tlCcy)+" (tax/debt exempt)", "+"+h.eng.FormatDisplayMoney(tlAmt, tlCcy)+" (без налогов/долгов)"),
 			})
 		}
 	}
@@ -1806,4 +1830,54 @@ func resolveMinorGuardianForHeir(ws *kernel.WorldState, comps *kernel.ComponentR
 		}
 	}
 	return 0
+}
+
+func alignMarriedSurname(femEnt *kernel.Entity, femPC *modern.PersonComponent, malePC modern.PersonComponent, comps *kernel.ComponentRegistry) {
+	if femEnt == nil || femPC == nil {
+		return
+	}
+	maleSurEN := statsdb.ExtractSurname(malePC.FullNameEN)
+	maleSurRU := statsdb.ExtractSurname(malePC.FullNameRU)
+	if maleSurEN == "" && maleSurRU == "" {
+		return
+	}
+	decl := ""
+	if domEth := modern.PrimaryEthnicity(malePC.Heritage); domEth != "" {
+		if spec, ok := statsdb.LookupEthnicity(domEth); ok {
+			decl = spec.DeclensionClass
+		}
+	}
+	replaceSur := func(full, targetSur string, inflect func(string, string, bool) string) (string, bool) {
+		if full == "" || targetSur == "" {
+			return full, false
+		}
+		curSur := statsdb.ExtractSurname(full)
+		nextSur := inflect(targetSur, decl, true)
+		if nextSur == "" || strings.EqualFold(curSur, nextSur) {
+			return full, false
+		}
+		if curSur != "" && strings.HasSuffix(full, curSur) {
+			prefix := strings.TrimSpace(strings.TrimSuffix(full, curSur))
+			if prefix != "" {
+				return prefix + " " + nextSur, true
+			}
+		}
+		fields := strings.Fields(full)
+		if len(fields) >= 2 {
+			return strings.Join(fields[:len(fields)-1], " ") + " " + nextSur, true
+		}
+		return full, false
+	}
+	nextEN, chgEN := replaceSur(femPC.FullNameEN, maleSurEN, statsdb.InflectSurnameEN)
+	nextRU, chgRU := replaceSur(femPC.FullNameRU, maleSurRU, statsdb.InflectSurnameRU)
+	if !chgEN && !chgRU {
+		return
+	}
+	femPC.FullNameEN = nextEN
+	femPC.FullNameRU = nextRU
+	femEnt.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+		"en": kernel.StrParam(nextEN),
+		"ru": kernel.StrParam(nextRU),
+	})
+	_ = kernel.SetComponent(femEnt, comps, modern.CompPerson, *femPC)
 }

@@ -17,50 +17,51 @@ import (
 
 // HUDView is the top-bar projection consumed by TUI/Web/Godot clients.
 type HUDView struct {
-	FullName                 string
-	Nationality              string
-	LifeStage                string
-	LifeStageText            string
-	Date                     string
-	Tick                     kernel.Tick
-	AgeYears                 int
-	CityName                 string
-	CountryISO3              string
-	CountryName              string
-	Cadence                  string
-	FocusKey                 string
-	FocusText                string
-	Health                   float64
-	Stress                   float64
-	Education                float64
-	Reputation               float64
-	BandwidthUsed            int
-	BandwidthCap             int
-	ChronicBurnout           bool
-	Bankrupt                 bool
-	Alive                    bool
-	CashLocal                kernel.Amount
-	CashSymbol               string
-	CashCurrency             kernel.ResourceID
-	NetWorthUSD              kernel.Amount
-	MonthlyDebtUSD           kernel.Amount
-	MonthlyIncomeLocal       kernel.Amount
-	MonthlyTaxLocal          kernel.Amount
-	MonthlyRentLocal         kernel.Amount
-	MonthlyLivingLocal       kernel.Amount
-	PendingInterrupts        int
-	ActiveTimelineName       string
-	Mode                     string
-	LegalStatus              string
-	ComplianceRisk           float64
-	OffshoreBalanceUSD       kernel.Amount
-	IncarceratedUntilTick    kernel.Tick
-	BioAgeOffsetYears        float64
-	AutopilotEnabled         bool
-	AutopilotPreset          string
-	AutopilotMilestones      modern.MilestoneGuardrails
-	AutopilotPausedReasonKey string
-	AutopilotPausedNote      string
+	FullName                  string
+	Nationality               string
+	LifeStage                 string
+	LifeStageText             string
+	Date                      string
+	Tick                      kernel.Tick
+	AgeYears                  int
+	CityName                  string
+	CountryISO3               string
+	CountryName               string
+	Cadence                   string
+	FocusKey                  string
+	FocusText                 string
+	Health                    float64
+	Stress                    float64
+	Education                 float64
+	Reputation                float64
+	BandwidthUsed             int
+	BandwidthCap              int
+	ChronicBurnout            bool
+	Bankrupt                  bool
+	Alive                     bool
+	CashLocal                 kernel.Amount
+	CashSymbol                string
+	CashCurrency              kernel.ResourceID
+	NetWorthUSD               kernel.Amount
+	MonthlyDebtUSD            kernel.Amount
+	MonthlyIncomeLocal        kernel.Amount
+	MonthlyPassiveIncomeLocal kernel.Amount
+	MonthlyTaxLocal           kernel.Amount
+	MonthlyRentLocal          kernel.Amount
+	MonthlyLivingLocal        kernel.Amount
+	PendingInterrupts         int
+	ActiveTimelineName        string
+	Mode                      string
+	LegalStatus               string
+	ComplianceRisk            float64
+	OffshoreBalanceUSD        kernel.Amount
+	IncarceratedUntilTick     kernel.Tick
+	BioAgeOffsetYears         float64
+	AutopilotEnabled          bool
+	AutopilotPreset           string
+	AutopilotMilestones       modern.MilestoneGuardrails
+	AutopilotPausedReasonKey  string
+	AutopilotPausedNote       string
 }
 
 // OpportunityChoiceRow describes one selectable choice inside the multi-option Opportunity Dialog.
@@ -234,6 +235,7 @@ type BondRow struct {
 type DebtRow struct {
 	ContractID   kernel.ContractID
 	Kind         string
+	KindLabel    string
 	MonthlyAmt   kernel.Amount
 	Arrears      kernel.Amount
 	Currency     kernel.ResourceID
@@ -420,130 +422,131 @@ type SubscriptionsView struct {
 
 // CharacterView projects the Character Profile Frame, Budget, Career, Journal History, and Items.
 type CharacterView struct {
-	FullName                 string
-	Nationality              string
-	BioSexLabel              string
-	GenderLabel              string
-	OrientationLabel         string
-	TransitionLabel          string
-	HeritageInline           string
-	HeritageFull             string
-	ReligionLabel            string
-	ReligiosityLabel         string
-	UpbringingReligionLabel  string
-	BeliefSummary            string
-	CongregationSummary      string
-	ChurchTaxActive          bool
-	ChurchTaxNotice          string
-	BirthCityName            string
-	ResidenceCityName        string
-	ResidenceCountryName     string
-	BackgroundText           string
-	FamilyWealthClass        string
-	FamilyWealthClassText    string
-	TrustFundLockedUSD       kernel.Amount
-	TrustFundUnlockAge       int
-	TrustFundRevealed        bool
-	ActiveSideHustle         string
-	ActiveSideHustleText     string
-	ChildCareTier            string
-	ChildCareTierText        string
-	TaxRetainerActive        bool
-	LifeStage                string
-	LifeStageText            string
-	AgeYears                 int
-	TraitsText               []string
-	EarnedTraits             []string
-	EarnedTraitsText         []string
-	RevealedCongenitalText   []string
-	EduSoftCap               float64
-	AboveEduSoftCap          bool
-	SocialSoftCap            float64
-	AboveSocialSoftCap       bool
-	Innate                   modern.InnateAttributes
-	IsSandbox                bool
-	SchoolStatus             string
-	SchoolStatusText         string
-	SecondaryTrackText       string
-	EnrolledDegree           string
-	EnrolledDegreeText       string
-	EnrolledMajorText        string
-	EnrolledSpecText         string
-	EnrolledMinorText        string
-	DegreeMonthsLeft         int
-	PublicationsCount        int
-	PatentsCount             int
-	UnlaunchedPatentID       string
-	MonthlyRoyaltyLocal      kernel.Amount
-	MonthlyRoyaltyText       string
-	HasScholarshipVoucher    bool
-	Degrees                  []string
-	DegreesText              []string
-	ResidenceCountryISO3     string
-	CurrentRung              int
-	RoleBranch               string
-	RoleBranchText           string
-	RoleGradeText            string
-	RoleBadge                string
-	JobSearchActive          bool
-	NotSeekingJob            bool
-	JobSearchTargetTrack     string
-	JobSearchTargetTrackText string
-	JobSearchTargetBranch    string
-	JobSearchFilterHint      string
-	CandidateTracks          []string
-	ActiveInterviewStage     string
-	ActiveInterviewRole      string
-	SeveranceMonthsLeft      int
-	SeveranceMonthlyText     string
-	OwnedBusinessCount       int
-	Resume                   []ResumeTrackRow
-	TotalWorkMonths          int
-	Education                float64
-	Reputation               float64
-	CreditScore              float64
-	LifestyleTier            string
-	LifestyleText            string
-	ResidencyMonths          int
-	ResidencyText            string
-	TaxResidencyCountry      string
-	BankruptUntilTick        kernel.Tick
-	LegalStatus              string
-	LegalStatusText          string
-	ComplianceRisk           float64
-	OffshoreBalanceUSD       kernel.Amount
-	OffshoreJurisdiction     string
-	LegalDefenseTier         int
-	IncarceratedUntilTick    kernel.Tick
-	BioAgeOffsetYears        float64
-	ConscriptionStatus       string
-	ConscriptionStatusText   string
-	ConscriptionBadge        string
-	ConscriptionMonthsLeft   int
-	VeteranBadge             string
-	CashLocal                kernel.Amount
-	CashSymbol               string
-	MonthlyIncomeLocal       kernel.Amount
-	MonthlyTaxLocal          kernel.Amount
-	MonthlyRentLocal         kernel.Amount
-	MonthlyLivingLocal       kernel.Amount
-	Employed                 bool
-	Retired                  bool
-	Incarcerated             bool
-	FinanciallyIndependent   bool
-	FinancialHardship        bool
-	CampaignCooldownMonths   int
-	EmployerName             string
-	RoleName                 string
-	RemoteTierText           string
-	SalaryText               string
-	TenureMonths             int
-	TenureText               string
-	Careers                  []CareerOptionRow
-	OwnedItems               []OwnedItemRow
-	JournalHistory           []modern.JournalPoint
-	Health                   HealthSummaryView
-	Hobbies                  HobbiesSummaryView
+	FullName                  string
+	Nationality               string
+	BioSexLabel               string
+	GenderLabel               string
+	OrientationLabel          string
+	TransitionLabel           string
+	HeritageInline            string
+	HeritageFull              string
+	ReligionLabel             string
+	ReligiosityLabel          string
+	UpbringingReligionLabel   string
+	BeliefSummary             string
+	CongregationSummary       string
+	ChurchTaxActive           bool
+	ChurchTaxNotice           string
+	BirthCityName             string
+	ResidenceCityName         string
+	ResidenceCountryName      string
+	BackgroundText            string
+	FamilyWealthClass         string
+	FamilyWealthClassText     string
+	TrustFundLockedUSD        kernel.Amount
+	TrustFundUnlockAge        int
+	TrustFundRevealed         bool
+	ActiveSideHustle          string
+	ActiveSideHustleText      string
+	ChildCareTier             string
+	ChildCareTierText         string
+	TaxRetainerActive         bool
+	LifeStage                 string
+	LifeStageText             string
+	AgeYears                  int
+	TraitsText                []string
+	EarnedTraits              []string
+	EarnedTraitsText          []string
+	RevealedCongenitalText    []string
+	EduSoftCap                float64
+	AboveEduSoftCap           bool
+	SocialSoftCap             float64
+	AboveSocialSoftCap        bool
+	Innate                    modern.InnateAttributes
+	IsSandbox                 bool
+	SchoolStatus              string
+	SchoolStatusText          string
+	SecondaryTrackText        string
+	EnrolledDegree            string
+	EnrolledDegreeText        string
+	EnrolledMajorText         string
+	EnrolledSpecText          string
+	EnrolledMinorText         string
+	DegreeMonthsLeft          int
+	PublicationsCount         int
+	PatentsCount              int
+	UnlaunchedPatentID        string
+	MonthlyRoyaltyLocal       kernel.Amount
+	MonthlyRoyaltyText        string
+	HasScholarshipVoucher     bool
+	Degrees                   []string
+	DegreesText               []string
+	ResidenceCountryISO3      string
+	CurrentRung               int
+	RoleBranch                string
+	RoleBranchText            string
+	RoleGradeText             string
+	RoleBadge                 string
+	JobSearchActive           bool
+	NotSeekingJob             bool
+	JobSearchTargetTrack      string
+	JobSearchTargetTrackText  string
+	JobSearchTargetBranch     string
+	JobSearchFilterHint       string
+	CandidateTracks           []string
+	ActiveInterviewStage      string
+	ActiveInterviewRole       string
+	SeveranceMonthsLeft       int
+	SeveranceMonthlyText      string
+	OwnedBusinessCount        int
+	Resume                    []ResumeTrackRow
+	TotalWorkMonths           int
+	Education                 float64
+	Reputation                float64
+	CreditScore               float64
+	LifestyleTier             string
+	LifestyleText             string
+	ResidencyMonths           int
+	ResidencyText             string
+	TaxResidencyCountry       string
+	BankruptUntilTick         kernel.Tick
+	LegalStatus               string
+	LegalStatusText           string
+	ComplianceRisk            float64
+	OffshoreBalanceUSD        kernel.Amount
+	OffshoreJurisdiction      string
+	LegalDefenseTier          int
+	IncarceratedUntilTick     kernel.Tick
+	BioAgeOffsetYears         float64
+	ConscriptionStatus        string
+	ConscriptionStatusText    string
+	ConscriptionBadge         string
+	ConscriptionMonthsLeft    int
+	VeteranBadge              string
+	CashLocal                 kernel.Amount
+	CashSymbol                string
+	MonthlyIncomeLocal        kernel.Amount
+	MonthlyPassiveIncomeLocal kernel.Amount
+	MonthlyTaxLocal           kernel.Amount
+	MonthlyRentLocal          kernel.Amount
+	MonthlyLivingLocal        kernel.Amount
+	Employed                  bool
+	Retired                   bool
+	Incarcerated              bool
+	FinanciallyIndependent    bool
+	FinancialHardship         bool
+	CampaignCooldownMonths    int
+	EmployerName              string
+	RoleName                  string
+	RemoteTierText            string
+	SalaryText                string
+	TenureMonths              int
+	TenureText                string
+	Careers                   []CareerOptionRow
+	OwnedItems                []OwnedItemRow
+	JournalHistory            []modern.JournalPoint
+	Health                    HealthSummaryView
+	Hobbies                   HobbiesSummaryView
 }
 
 // CountryRow projects one macro economy row for Tab 6 (World).
@@ -739,6 +742,7 @@ type SocialContactRow struct {
 	DiscreetActive      bool
 	IsCivilUnion        bool
 	HostLawChip         string
+	CoParentName        string
 }
 
 // SocialView projects living contacts, living cohort peers, online dating status, and deceased Memorial records.
@@ -1111,15 +1115,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 				occupationText = "Retired"
 			}
 		} else if tCar.EmployerID != 0 && tCar.CareerDefID != "" {
-			if e.Bundle != nil {
-				if cdef, okDef := e.Bundle.Careers[tCar.CareerDefID]; okDef {
-					occupationText = e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
-				} else {
-					occupationText = tCar.CareerDefID
-				}
-			} else {
-				occupationText = tCar.CareerDefID
-			}
+			occupationText = e.resolveCareerRoleLabel(lang, tCar.CareerDefID, tCar.SectorID)
 		} else {
 			switch rel.Kind {
 			case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro:
@@ -1245,6 +1241,26 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		herInline, _ := e.formatHeritageSummary(lang, pc.Heritage)
 		_, _, beliefSum := e.formatBeliefSummary(lang, pc.ReligionID, pc.Religiosity)
 		lawChip := partnerHostLawChip(e, lang, ws, actor, rel, actorPC, pc, cResISO, cCityDefID)
+		coParentName := ""
+		if rel.Kind == kernel.RelChild {
+			var cpID kernel.EntityID
+			if rel.Meta != nil && rel.Meta["coparent_id"] > 0 {
+				cpID = kernel.EntityID(rel.Meta["coparent_id"])
+			}
+			if cpID == 0 {
+				for _, pe := range ws.Graph.Outgoing(otherID, kernel.RelParent) {
+					if pe.To != 0 && pe.To != actor.ID {
+						cpID = pe.To
+						break
+					}
+				}
+			}
+			if cpID != 0 {
+				if cpEnt := ws.Entities.Get(cpID); cpEnt != nil {
+					coParentName = e.RenderTextRef(lang, cpEnt.NameRef)
+				}
+			}
+		}
 
 		row := SocialContactRow{
 			PersonID:            otherID,
@@ -1319,6 +1335,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			DiscreetActive:      slices.Contains(rel.Tags, "discreet_mode"),
 			IsCivilUnion:        rel.Kind == kernel.RelCivilPartner,
 			HostLawChip:         lawChip,
+			CoParentName:        coParentName,
 		}
 		if ent.Alive && !row.IsPeer {
 			row.AvailableActions = e.buildContactActionHints(lang, rel, actorPC, row)
@@ -1769,6 +1786,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 				if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 					v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
 				}
+				v.MonthlyPassiveIncomeLocal = e.monthlyPassiveIncomeLocal(ws, actor, cc)
 			}
 		}
 	}
@@ -2104,21 +2122,122 @@ func formatItemBonusesText(def kernel.ItemDef, ru bool) string {
 			if ru {
 				lbl = "Стресс"
 			}
+		case "core:stat:credit_score":
+			lbl = "Credit"
+			if ru {
+				lbl = "Кредит"
+			}
 		}
 		parts = append(parts, fmt.Sprintf("%s %+.0f", lbl, m.Value))
 	}
 	if len(parts) == 0 && len(def.GrantedTags) > 0 {
-		if slices.Contains(def.GrantedTags, "drivers_license") {
-			if ru {
-				parts = append(parts, "Допуск к вождению")
-			} else {
-				parts = append(parts, "Legal motor driving permit")
-			}
-		} else {
-			parts = append(parts, strings.Join(def.GrantedTags, ", "))
+		for _, tag := range def.GrantedTags {
+			parts = append(parts, formatItemTagLabel(tag, ru))
 		}
 	}
 	return strings.Join(parts, " · ")
+}
+
+func formatItemTagLabel(tag string, ru bool) string {
+	switch tag {
+	case "drivers_license":
+		if ru {
+			return "Водительские права"
+		}
+		return "Legal motor driving permit"
+	case "property_insured":
+		if ru {
+			return "Страхование жилья"
+		}
+		return "Homeowners insurance active"
+	case "term_life_insured":
+		if ru {
+			return "Страхование жизни"
+		}
+		return "Term life protection"
+	case "basic_insured":
+		if ru {
+			return "Базовая медстраховка"
+		}
+		return "Basic catastrophic medical cover"
+	case "insured":
+		if ru {
+			return "Частная медстраховка"
+		}
+		return "Private medical insurance"
+	case "retained_counsel":
+		if ru {
+			return "Налоговый и юр. советник"
+		}
+		return "Retained tax & legal counsel"
+	case "home_cooking":
+		if ru {
+			return "Домашняя кухня (-траты на еду)"
+		}
+		return "Home-cooking equipment"
+	case "grid_resilient":
+		if ru {
+			return "Резервное питание"
+		}
+		return "Grid-resilient backup power"
+	case "climate_controlled":
+		if ru {
+			return "Климат-контроль"
+		}
+		return "Climate-controlled home"
+	case "ergonomic_setup":
+		if ru {
+			return "Эргономичное место"
+		}
+		return "Ergonomic workspace"
+	case "connected_mobile":
+		if ru {
+			return "Мобильная связь"
+		}
+		return "Mobile connectivity"
+	case "active_commute":
+		if ru {
+			return "Активная мобильность"
+		}
+		return "Active commute gear"
+	case "remote_ready":
+		if ru {
+			return "Готов к удалёнке"
+		}
+		return "Remote-ready setup"
+	case "pro_gear":
+		if ru {
+			return "Проф. оборудование"
+		}
+		return "Pro-grade workstation"
+	case "vehicle":
+		if ru {
+			return "Личный транспорт"
+		}
+		return "Personal vehicle"
+	case "ev_drivetrain":
+		if ru {
+			return "Электропривод"
+		}
+		return "Electric drivetrain"
+	case "executive_polish":
+		if ru {
+			return "Деловой имидж"
+		}
+		return "Executive presence"
+	case "status":
+		if ru {
+			return "Статус"
+		}
+		return "Status badge"
+	case "leadership":
+		if ru {
+			return "Лидерство"
+		}
+		return "Executive leadership"
+	default:
+		return strings.ReplaceAll(tag, "_", " ")
+	}
 }
 
 func storeAisleOrder(aisle string) int {
@@ -3229,6 +3348,7 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 				debts = append(debts, DebtRow{
 					ContractID:   c.ID,
 					Kind:         c.Kind,
+					KindLabel:    debtKindLabel(lang, c.Kind),
 					MonthlyAmt:   c.Amount,
 					Arrears:      c.ArrearsAmount,
 					Currency:     c.Resource,
@@ -3378,11 +3498,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.JobSearchTargetBranch = pc.JobSearchTargetBranch
 			if pc.ActiveInterview != nil {
 				v.ActiveInterviewStage = pc.ActiveInterview.Stage
-				if e.Bundle != nil {
-					if cdef, ok := e.Bundle.Careers[pc.ActiveInterview.CareerDefID]; ok {
-						v.ActiveInterviewRole = e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
-					}
-				}
+				v.ActiveInterviewRole = e.resolveCareerRoleLabel(lang, pc.ActiveInterview.CareerDefID, "")
 			}
 			v.SeveranceMonthsLeft = pc.SeveranceMonthsLeft
 			if pc.SeveranceMonthsLeft > 0 && pc.SeveranceMonthlyAmt > 0 {
@@ -3546,12 +3662,19 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 					v.RoleGradeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.grade."+gradeKey, nil))
 				}
 				v.RoleBadge = e.FormatCareerGradeBadge(lang, branch, gradeKey)
-			} else if car.CareerDefID == "direct_offer" {
-				v.RoleName = e.RenderTextRef(lang, kernel.NewTextRef("modern.career.direct_offer", nil))
-				v.RoleBadge = e.FormatCareerGradeBadge(lang, modern.BranchCore, "middle")
 			} else {
-				v.RoleName = car.CareerDefID
-				v.RoleBadge = e.FormatCareerGradeBadge(lang, car.Branch, car.GradeKey)
+				v.RoleName = e.resolveCareerRoleLabel(lang, car.CareerDefID, car.SectorID)
+				branch := car.Branch
+				gradeKey := car.GradeKey
+				if car.CareerDefID == "direct_offer" {
+					if branch == "" {
+						branch = modern.BranchCore
+					}
+					if gradeKey == "" {
+						gradeKey = "middle"
+					}
+				}
+				v.RoleBadge = e.FormatCareerGradeBadge(lang, branch, gradeKey)
 			}
 			remoteTier := car.RemoteTier
 			if remoteTier == "" {
@@ -3567,6 +3690,9 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			} else {
 				v.MonthlyIncomeLocal = car.MonthlySalary
 			}
+		}
+		if hasCurGeo {
+			v.MonthlyPassiveIncomeLocal = e.monthlyPassiveIncomeLocal(ws, actor, curCC)
 		}
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 			itEnt := ws.Entities.Get(edge.To)
@@ -3647,16 +3773,11 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				if peakRoleID == "" {
 					peakRoleID = h.LastCareerDefID
 				}
-				peakRoleName := peakRoleID
+				peakRoleName := e.resolveCareerRoleLabel(lang, peakRoleID, h.TrackID)
 				gradeKey := h.LastGradeKey
 				if e.Bundle != nil {
-					if cdef, hasDef := e.Bundle.Careers[peakRoleID]; hasDef {
-						peakRoleName = e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
-						if cdef.GradeKey != "" {
-							gradeKey = cdef.GradeKey
-						}
-					} else if peakRoleID == "direct_offer" {
-						peakRoleName = e.RenderTextRef(lang, kernel.NewTextRef("modern.career.direct_offer", nil))
+					if cdef, hasDef := e.Bundle.Careers[peakRoleID]; hasDef && cdef.GradeKey != "" {
+						gradeKey = cdef.GradeKey
 					}
 				}
 				if gradeKey == "" {
@@ -3762,7 +3883,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			case licBlocked:
 				gateReason = "Нужна лицензия"
 			case hobGateBlocked:
-				gateReason = "Требования пути"
+				gateReason = localizeHobbyCareerGateReason(hobGateReason, true)
 			}
 		} else {
 			switch {
@@ -3773,7 +3894,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			case licBlocked:
 				gateReason = "Needs license"
 			case hobGateBlocked:
-				gateReason = hobGateReason
+				gateReason = localizeHobbyCareerGateReason(hobGateReason, false)
 			}
 		}
 		matchBadge := ""
@@ -3903,7 +4024,7 @@ func (e *Engine) buildJobSearchFilterHint(
 		if needsRecert {
 			return e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_recert", map[string]kernel.ParamValue{
 				"License": kernel.StrParam(licName),
-				"Country": kernel.StrParam(workISO3),
+				"Country": kernel.StrParam(e.countryDisplayNameByISO3(lang, workISO3)),
 				"Track":   kernel.StrParam(trackText),
 			}))
 		}
@@ -4086,7 +4207,7 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			HostLangCEFR:      modern.CEFRBand(q.HostLangFluency),
 			CanAffordUpfront:  q.CanAffordUpfront,
 			EligibleNow:       q.EligibleNow,
-			BlockReason:       q.BlockReason,
+			BlockReason:       e.FormatCommandErrorText(lang, q.BlockReason),
 			IsMNCHub:          isMNCHub,
 			CanRequestICT:     canReqICT,
 			ICTBlockReason:    ictBlockReason,
@@ -4219,6 +4340,200 @@ func FormatHumanDuration(months int, lang string) string {
 			return "1 month"
 		}
 		return fmt.Sprintf("%d months", m)
+	}
+}
+
+// FormatHumanDurationRef returns a core.bilingual TextRef rendering FormatHumanDuration dynamically per language.
+func FormatHumanDurationRef(months int) kernel.TextRef {
+	return kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+		"en": kernel.StrParam(FormatHumanDuration(months, "en")),
+		"ru": kernel.StrParam(FormatHumanDuration(months, "ru")),
+	})
+}
+
+func (e *Engine) resolveCareerRoleLabel(lang, careerDefID, sectorID string) string {
+	if careerDefID == "direct_offer" {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.career.direct_offer", nil))
+	}
+	if e != nil && e.Bundle != nil {
+		if careerDefID != "" {
+			if cdef, ok := e.Bundle.Careers[careerDefID]; ok {
+				return e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
+			}
+		}
+		if defID := modern.DefaultCareerIDForSector(sectorID); defID != "" {
+			if cdef, ok := e.Bundle.Careers[defID]; ok {
+				return e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
+			}
+		}
+	}
+	if sectorID != "" {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+sectorID, nil))
+	}
+	return careerDefID
+}
+
+func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.Entity, residenceCC modern.CountryComponent) kernel.Amount {
+	if e == nil || ws == nil || actor == nil {
+		return 0
+	}
+	targetCcy := residenceCC.Currency
+	if targetCcy == "" {
+		targetCcy = kernel.ReserveCurrency
+	}
+	var total kernel.Amount
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		switch ent.Kind {
+		case kernel.KindProperty:
+			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
+			if !ok || prop.IsPrimary || prop.VacantMonths > 0 {
+				continue
+			}
+			rent := prop.MonthlyRent
+			if rent <= 0 {
+				rentIdx := 1.0
+				if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+					if city, hasCity, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasCity && city.RentIndex > 0 {
+						rentIdx = city.RentIndex
+					}
+				}
+				bps := int64(math.Round(45.0 * clampFloat(rentIdx, 0.4, 5.0)))
+				rent, _ = kernel.MulDiv(prop.PurchasePrice, bps, 10_000)
+			}
+			if prop.ManagedByAgency && rent > 0 {
+				rent, _ = kernel.MulDiv(rent, 90, 100)
+			}
+			if rent > 0 {
+				total += modern.ConvertCurrencyFX(ws, rent, prop.Currency, targetCcy)
+			}
+		case kernel.KindMarket:
+			qty := int64(edge.Meta["qty"])
+			if qty <= 0 {
+				continue
+			}
+			mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket)
+			if !ok || mc.QuarterlyDividend <= 0 {
+				continue
+			}
+			div := mc.QuarterlyDividend
+			if mc.Price > 0 && div > mc.Price/10 {
+				div = mc.Price / 10
+			}
+			if qPay, err := kernel.MulDiv(div, qty, 3); err == nil && qPay > 0 {
+				total += modern.ConvertCurrencyFX(ws, qPay, mc.Currency, targetCcy)
+			}
+		default:
+			bond, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond)
+			if !ok || bond.Principal <= 0 {
+				continue
+			}
+			rate := bond.YieldRate
+			if cEnt := ws.Entities.Get(bond.CountryID); cEnt != nil {
+				if r := cEnt.BaseStats["modern:stat:policy_rate"]; r > 0 {
+					rate = r
+				}
+			}
+			if rate <= 0 {
+				continue
+			}
+			monthlyBps := int64(math.Round((rate / 12.0) * 100_000.0))
+			if coupon, err := kernel.MulDiv(bond.Principal, monthlyBps, 100_000); err == nil && coupon > 0 {
+				total += modern.ConvertCurrencyFX(ws, coupon, bond.Currency, targetCcy)
+			}
+		}
+	}
+	return total
+}
+
+func debtKindLabel(lang, kind string) string {
+	ru := lang == "ru"
+	switch {
+	case kind == "mortgage":
+		if ru {
+			return "Ипотека"
+		}
+		return "Mortgage"
+	case strings.HasPrefix(kind, "student_loan"):
+		if ru {
+			return "Студ. кредит"
+		}
+		return "Student Loan"
+	case kind == "personal_loan":
+		if ru {
+			return "Потреб. кредит"
+		}
+		return "Personal Loan"
+	case kind == "business_loan":
+		if ru {
+			return "Бизнес-кредит"
+		}
+		return "Business Loan"
+	case kind == "debt":
+		if ru {
+			return "Долг"
+		}
+		return "Debt"
+	default:
+		if ru {
+			return "Кредит"
+		}
+		return strings.ReplaceAll(kind, "_", " ")
+	}
+}
+
+func localizeHobbyCareerGateReason(reason string, ru bool) string {
+	if !ru {
+		switch reason {
+		case "age < 17":
+			return "Requires age 17+"
+		case "requires age 18+":
+			return "Requires age 18+"
+		default:
+			if strings.HasPrefix(reason, "requires ") {
+				return "Requires " + strings.TrimPrefix(reason, "requires ")
+			}
+			return reason
+		}
+	}
+	switch reason {
+	case "age < 17":
+		return "Доступно с 17 лет"
+	case "pro athlete rookie window closes at age 26":
+		return "Новичковый порог — до 26 лет"
+	case "mobility impairment blocks active pro athlete career":
+		return "Ограничение подвижности мешает про-спорту"
+	case "requires sports hobby skill >= 78":
+		return "Нужен спорт >= 78"
+	case "requires prior pro athlete standing, sports skill >= 78, and physical eligibility":
+		return "Нужен опыт про-атлета и спорт >= 78"
+	case "requires age 18+":
+		return "Доступно с 18 лет"
+	case "requires former pro athlete history or elite youth squad + Bachelor's degree":
+		return "Нужен про-опыт или элитная юн. сборная + диплом"
+	case "requires Pro Starter+ career or 5y coaching experience":
+		return "Нужен стаж тренера от 5 лет или про-опыт"
+	case "requires senior coaching record, Reputation >= 55, and Charisma >= 12":
+		return "Нужен стаж ст. тренера, реп. >= 55, хар. >= 12"
+	case "requires age 18+ and arts hobby skill >= 72":
+		return "От 18 лет и творчество >= 72"
+	case "requires arts skill >= 72 and 1+ published work":
+		return "Творчество >= 72 и 1+ публикация"
+	case "requires arts skill >= 72 and 2+ published works":
+		return "Творчество >= 72 и 2+ публикации"
+	case "requires arts skill >= 72, 4+ published works, and Reputation >= 65":
+		return "Творчество >= 72, 4+ публ., реп. >= 65"
+	case "requires age 18+ and chess skill >= 78":
+		return "От 18 лет и шахматы >= 78"
+	case "requires chess skill >= 86":
+		return "Нужны шахматы >= 86"
+	case "requires chess skill >= 94 and competition medal":
+		return "Нужны шахматы >= 94 и медаль"
+	default:
+		return "Требования пути"
 	}
 }
 

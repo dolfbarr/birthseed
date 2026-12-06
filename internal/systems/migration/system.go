@@ -855,6 +855,7 @@ func (s *System) tickAccompanyingSpouseJobSearch(
 		EmployerID:        firmID,
 		EmployerCityID:    pc.ResidenceCityID,
 		EmployerCountryID: pc.ResidenceCountryID,
+		CareerDefID:       modern.DefaultCareerIDForSector(sectorID),
 		SectorID:          sectorID,
 		Rung:              1,
 		RemoteTier:        modern.RemoteOnsite,

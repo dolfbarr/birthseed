@@ -118,10 +118,11 @@ func (h *setWillHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	curProbate := modern.ProbateRateBps(curPreset) / 100
 	nextProbate := modern.ProbateRateBps(preset) / 100
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.will_probate", nil),
-		Before: fmt.Sprintf("%d%%", curProbate),
-		After:  fmt.Sprintf("%d%%", nextProbate),
-		Delta:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.will."+preset, nil)),
+		Label:    kernel.NewTextRef("modern.delta.will_probate", nil),
+		Before:   fmt.Sprintf("%d%%", curProbate),
+		After:    fmt.Sprintf("%d%%", nextProbate),
+		Delta:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.will."+preset, nil)),
+		DeltaRef: textRefPtr("modern.will."+preset, nil),
 	}}
 	if notaryFee > 0 {
 		balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
@@ -222,16 +223,21 @@ func (h *assignBusinessHeirHandler) Plan(state *kernel.WorldState, payload json.
 		}
 	}
 	afterName := "None"
+	afterRef := bilingualRef("None", "Нет")
 	if p.HeirID != 0 {
-		afterName = h.eng.RenderTextRef("en", state.Entities.Get(p.HeirID).NameRef)
+		afterRef = &state.Entities.Get(p.HeirID).NameRef
+		afterName = h.eng.RenderTextRef("en", *afterRef)
 	}
 	return ActionPlan{
 		CommandType: CmdAssignBusinessHeir,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.business_handover", nil),
-			Before: h.eng.RenderTextRef("en", bizEnt.NameRef),
-			After:  afterName,
-			Delta:  "Heir GM",
+			Label:     kernel.NewTextRef("modern.delta.business_handover", nil),
+			Before:    h.eng.RenderTextRef("en", bizEnt.NameRef),
+			BeforeRef: &bizEnt.NameRef,
+			After:     afterName,
+			AfterRef:  afterRef,
+			Delta:     "Heir GM",
+			DeltaRef:  bilingualRef("Heir GM", "Наследник-директор"),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: assignBusinessHeirPlan{
@@ -309,10 +315,13 @@ func (h *handoverBusinessHandler) Plan(state *kernel.WorldState, payload json.Ra
 	return ActionPlan{
 		CommandType: CmdHandoverBusiness,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.business_handover", nil),
-			Before: h.eng.RenderTextRef("en", bizEnt.NameRef),
-			After:  h.eng.RenderTextRef("en", state.Entities.Get(fc.HeirGMID).NameRef),
-			Delta:  "+10% Continuity · -50% GM Cost (24m)",
+			Label:     kernel.NewTextRef("modern.delta.business_handover", nil),
+			Before:    h.eng.RenderTextRef("en", bizEnt.NameRef),
+			BeforeRef: &bizEnt.NameRef,
+			After:     h.eng.RenderTextRef("en", state.Entities.Get(fc.HeirGMID).NameRef),
+			AfterRef:  &state.Entities.Get(fc.HeirGMID).NameRef,
+			Delta:     "+10% Continuity · -50% GM Cost (24m)",
+			DeltaRef:  bilingualRef("+10% Continuity · -50% GM Cost (24m)", "+10% преемств. · -50% стоимость дир. (24 мес.)"),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: handoverBusinessPlan{
@@ -414,10 +423,13 @@ func (h *manageTermLifeHandler) Plan(state *kernel.WorldState, payload json.RawM
 		return ActionPlan{
 			CommandType: CmdManageTermLife,
 			GuaranteedDeltas: []PlanDelta{{
-				Label:  kernel.NewTextRef("modern.delta.term_life", nil),
-				Before: soc.TermLifeTier,
-				After:  "Off ($0 surrender)",
-				Delta:  "$0 fee",
+				Label:     kernel.NewTextRef("modern.delta.term_life", nil),
+				Before:    soc.TermLifeTier,
+				BeforeRef: termLifeTierRefPtr(soc.TermLifeTier),
+				After:     "Off ($0 surrender)",
+				AfterRef:  bilingualRef("Off ($0 surrender)", "Откл. (возврат $0)"),
+				Delta:     "$0 fee",
+				DeltaRef:  bilingualRef("$0 fee", "Комиссия $0"),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: manageTermLifePlan{
@@ -456,10 +468,13 @@ func (h *manageTermLifeHandler) Plan(state *kernel.WorldState, payload json.RawM
 		return ActionPlan{
 			CommandType: CmdManageTermLife,
 			GuaranteedDeltas: []PlanDelta{{
-				Label:  kernel.NewTextRef("modern.delta.term_life", nil),
-				Before: soc.TermLifeTier,
-				After:  fmt.Sprintf("%s (%s until 65)", strings.ToUpper(tier), h.eng.FormatDisplayMoney(faceLocal, cc.Currency)),
-				Delta:  fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(monthly, cc.Currency)),
+				Label:     kernel.NewTextRef("modern.delta.term_life", nil),
+				Before:    soc.TermLifeTier,
+				BeforeRef: termLifeTierRefPtr(soc.TermLifeTier),
+				After:     fmt.Sprintf("%s (%s until 65)", strings.ToUpper(tier), h.eng.FormatDisplayMoney(faceLocal, cc.Currency)),
+				AfterRef:  bilingualRef(fmt.Sprintf("%s (%s until 65)", strings.ToUpper(tier), h.eng.FormatDisplayMoney(faceLocal, cc.Currency)), fmt.Sprintf("%s (%s до 65 л.)", strings.ToUpper(tier), h.eng.FormatDisplayMoney(faceLocal, cc.Currency))),
+				Delta:     fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(monthly, cc.Currency)),
+				DeltaRef:  bilingualRef(fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(monthly, cc.Currency)), fmt.Sprintf("-%s/мес.", h.eng.FormatDisplayMoney(monthly, cc.Currency))),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: manageTermLifePlan{
@@ -746,4 +761,11 @@ func (e *Engine) resolveV0133EstateStoryletChoice(ctx *kernel.TickContext, intr 
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+2, -100, 100)
 		}
 	}
+}
+
+func termLifeTierRefPtr(tier string) *kernel.TextRef {
+	if tier == "" {
+		return bilingualRef("None", "Нет")
+	}
+	return bilingualRef(strings.ToUpper(tier), strings.ToUpper(tier))
 }

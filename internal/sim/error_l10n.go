@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
 )
@@ -138,7 +139,17 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 		return fmt.Sprintf("Not enough cash for this action (need %s).", amt)
 	}
 	if b.Detail != "" {
-		return e.FormatCommandErrorText(lang, b.Detail)
+		formatted := e.FormatCommandErrorText(lang, b.Detail)
+		if !strings.HasPrefix(formatted, "Действие сейчас недоступно: ") {
+			return formatted
+		}
+		if ru && b.PrereqTextRU != "" {
+			return "Требуется: " + b.PrereqTextRU + "."
+		}
+		if !ru && b.PrereqTextEN != "" {
+			return "Requires: " + b.PrereqTextEN + "."
+		}
+		return formatted
 	}
 	if ru {
 		if b.PrereqTextRU != "" {
@@ -752,12 +763,111 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Opening a foreign subsidiary requires a 12-month consecutive positive EBITDA streak.", "Открытие зарубежного филиала требует 12 месяцев подряд положительной EBITDA.")
 	case strings.Contains(lower, "subsidiary must target a foreign country"):
 		return pick("Select a foreign country to open a cross-border subsidiary.", "Выберите зарубежную страну для открытия филиала.")
+	case strings.Contains(lower, "irregular overstay status"):
+		return pick("Irregular overstay status prohibits formal local employment.", "Нарушение визового режима запрещает официальный наём в стране.")
+	case strings.Contains(lower, "requires local work authorization or visa"):
+		return pick("Requires local work authorization or an eligible work visa.", "Требуется местное разрешение на работу или рабочая виза.")
+	case strings.Contains(lower, "asylum claim is under adjudication"):
+		return pick("Formal employment is blocked while your asylum claim is under adjudication.", "Официальная работа недоступна, пока заявление о предоставлении убежища на рассмотрении.")
+	case strings.Contains(lower, "employer-bound and firm does not sponsor"):
+		return pick("Current visa is employer-bound and this firm does not sponsor visa transfers.", "Текущая виза привязана к работодателю, а эта компания не оформляет перевод.")
+	case strings.Contains(lower, "active permit does not grant local work authorization"):
+		return pick("Active permit does not grant local work authorization.", "Действующий статус пребывания не даёт права на местную работу.")
+	case strings.Contains(lower, "whv_same_country"):
+		return pick("Working Holiday permits apply to foreign partner countries, not your current residence.", "Виза Work & Travel оформляется только для другой страны, не для текущей.")
+	case strings.Contains(lower, "whv_free_move_held"):
+		return pick("You already hold unrestricted work and residence rights in this country.", "У вас уже есть право на свободное проживание и работу в этой стране.")
+	case strings.Contains(lower, "whv_age_under_18"):
+		return pick("Working Holiday / Work & Travel requires being at least 18 years old.", "Программы Working Holiday и Work & Travel доступны с 18 лет.")
+	case strings.Contains(lower, "discreet_mode_requires_partner"):
+		return pick("Discreet Mode applies when managing a romantic partnership under restrictive local laws.", "Негласный режим доступен при наличии партнёра в стране с ограничениями.")
+	case strings.Contains(lower, "transition_lgr_requires_clinical"):
+		return pick("Legal gender recognition here requires completing prior transition assessment steps.", "Для смены юридического маркера пола здесь требуется предварительный медицинский этап.")
+	case strings.Contains(lower, "already at maximum observance"):
+		return pick("Religious observance is already at maximum level.", "Уровень религиозности уже максимален.")
+	case strings.Contains(lower, "already secular"):
+		return pick("Beliefs are already secular / non-religious.", "Убеждения уже светские.")
+	case strings.Contains(lower, "already following this religion"):
+		return pick("Character already follows this tradition.", "Персонаж уже придерживается этой традиции.")
+	case strings.Contains(lower, "insufficient mental bandwidth"):
+		return pick("Not enough free mental bandwidth right now — free up load or rest.", "Недостаточно свободной нагрузки (BW) — снизьте нагрузку или отдохните.")
+	case strings.Contains(lower, "requires age 16+"):
+		return pick("Requires age 16 or older.", "Доступно с 16 лет.")
+	case strings.Contains(lower, "requires age 18+"):
+		return pick("Requires age 18 or older.", "Доступно с 18 лет.")
+	case strings.Contains(lower, "close_rel_active_secondaries"):
+		return pick("End secondary romantic links before closing this relationship.", "Сначала завершите второстепенные связи, прежде чем закрывать отношения.")
+	case strings.Contains(lower, "affair_requires_monogamy"):
+		return pick("Action conflicts with the current exclusive/monogamous arrangement.", "Действие противоречит текущим условиям пары.")
+	case strings.Contains(lower, "target is already a spouse"):
+		return pick("This person is already your spouse.", "Этот человек уже ваш супруг(а).")
+	case strings.Contains(lower, "target is already a committed partner"):
+		return pick("This person is already a committed partner.", "Этот человек уже ваш постоянный партнёр.")
+	case strings.Contains(lower, "requires an active partner or spouse"):
+		return pick("Requires an active partner or spouse.", "Требуется действующий партнёр или супруг(а).")
+	case strings.Contains(lower, "no residential market quote available"):
+		return pick("No residential property quote is available in this city yet.", "В этом городе пока нет доступных предложений жилья для покупки.")
+	case strings.Contains(lower, "requires a minor child") || strings.Contains(lower, "requires at least one living minor child"):
+		return pick("Requires at least one living minor child under 18.", "Требуется хотя бы один несовершеннолетний ребёнок до 18 лет.")
+	case strings.Contains(lower, "no owned property to toggle"):
+		return pick("No secondary owned property available to switch occupancy mode.", "Нет второй собственной недвижимости для смены режима сдачи.")
+	case strings.Contains(lower, "no resellable owned gear"):
+		return pick("No resellable owned gear available right now.", "Нет ликвидного имущества для продажи.")
+	case strings.Contains(lower, "not_eligible_broker"):
+		return pick("Requires an Angel or VC investor contact in your network.", "Требуется контакт бизнес-ангела или венчурного инвестора.")
+	case strings.Contains(lower, "no owned business"):
+		return pick("Requires owning an active business.", "Требуется действующий собственный бизнес.")
+	case strings.Contains(lower, "no bond holding to sell"):
+		return pick("You hold no sovereign bonds available to sell.", "У вас нет государственных облигаций для продажи.")
+	case strings.Contains(lower, "subscription is not active"):
+		return pick("This subscription plan is not currently active.", "Эта подписка сейчас не активна.")
+	case strings.Contains(lower, "insufficient funds for relocation"):
+		return pick("Not enough cash to cover relocation expenses.", "Недостаточно средств для оплаты переезда.")
+	case strings.Contains(lower, "cannot relocate while incarcerated"):
+		return pick("Cannot relocate while incarcerated.", "Нельзя переехать во время заключения.")
+	case strings.Contains(lower, "cannot relocate during compulsory military service"):
+		return pick("Cannot relocate during compulsory military service.", "Нельзя переехать во время обязательной воинской службы.")
+	case strings.Contains(lower, "voluntary retirement requires age"):
+		return pick("Voluntary retirement requires reaching minimum retirement age.", "Добровольный выход на пенсию доступен с пенсионного возраста.")
+	case strings.Contains(lower, "income-contingent loan unavailable"):
+		return pick("Income-contingent student loan is unavailable in this jurisdiction or track.", "Студенческий кредит с привязкой к доходу недоступен для этой программы.")
+	case strings.HasPrefix(lower, "entry restricted or re-entry ban active for "):
+		iso := strings.TrimSpace(msg[len("entry restricted or re-entry ban active for "):])
+		cName := e.countryDisplayNameByISO3(lang, iso)
+		if ru {
+			return fmt.Sprintf("Въезд ограничен или действует запрет на въезд (%s).", cName)
+		}
+		return fmt.Sprintf("Entry restricted or re-entry ban active for %s.", cName)
+	case strings.HasPrefix(lower, "requires valid visa or free-movement rights for "):
+		iso := strings.TrimSpace(msg[len("requires valid visa or free-movement rights for "):])
+		cName := e.countryDisplayNameByISO3(lang, iso)
+		if ru {
+			return fmt.Sprintf("Требуется действующая виза или право свободного въезда (%s).", cName)
+		}
+		return fmt.Sprintf("Requires valid visa or free-movement rights for %s.", cName)
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg
 		}
 		return msg
 	}
+}
+
+func (e *Engine) countryDisplayNameByISO3(lang, iso string) string {
+	if e != nil && e.State != nil && iso != "" {
+		for _, cid := range e.State.Entities.ByKind(kernel.KindCountry) {
+			cent := e.State.Entities.Get(cid)
+			if cent == nil {
+				continue
+			}
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cent, e.Components, modern.CompCountry); ok && strings.EqualFold(cc.ISO3, iso) {
+				if name := e.RenderTextRef(lang, cent.NameRef); name != "" {
+					return name
+				}
+			}
+		}
+	}
+	return iso
 }
 
 func extractQuotedToken(s string) string {

@@ -1266,7 +1266,7 @@ func (e *Engine) fundBirthParents(
 			escrow := ws.Entities.Add(kernel.Entity{
 				Kind:      kernel.KindPool,
 				DefID:     fmt.Sprintf("modern:trust:%d:0", playerID),
-				NameRef:   kernel.NewTextRef("modern.chron.trust_revealed", nil),
+				NameRef:   kernel.NewTextRef("modern.entity.trust_escrow", nil),
 				CreatedAt: ws.Clock.Tick,
 				Alive:     true,
 			})

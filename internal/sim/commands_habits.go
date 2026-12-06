@@ -582,9 +582,16 @@ func (e *Engine) resolveHabitCraving(ctx *kernel.TickContext, storyletID, choice
 			"Kind":   kernel.RefParam(kernel.NewTextRef("modern.habit.kind."+kind, nil)),
 			"Months": kernel.IntParam(int64(cur.MonthsSober)),
 		}), nil)
+		e.SetNotice(kernel.NewTextRef("modern.chron.habit_craving_resisted", map[string]kernel.ParamValue{
+			"Kind":   kernel.RefParam(kernel.NewTextRef("modern.habit.kind."+kind, nil)),
+			"Months": kernel.IntParam(int64(cur.MonthsSober)),
+		}))
 		return
 	}
 	revert(8.0)
+	e.SetNotice(kernel.NewTextRef("modern.chron.habit_relapsed", map[string]kernel.ParamValue{
+		"Kind": kernel.RefParam(kernel.NewTextRef("modern.habit.kind."+kind, nil)),
+	}))
 }
 
 func (e *Engine) resolveHabitOverdoseCrisis(ctx *kernel.TickContext, choiceID string) {

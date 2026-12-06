@@ -127,10 +127,13 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		},
 		OnSuccess: []PlanDelta{
 			{
-				Label:  kernel.NewTextRef("modern.delta.politics", nil),
-				Before: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.coalition."+cc.RulingCoalition, nil)),
-				After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.lobby_target."+p.Target, nil)),
-				Delta:  "Policy Shift",
+				Label:     kernel.NewTextRef("modern.delta.politics", nil),
+				Before:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.coalition."+cc.RulingCoalition, nil)),
+				BeforeRef: textRefPtr("modern.coalition."+cc.RulingCoalition, nil),
+				After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.lobby_target."+p.Target, nil)),
+				AfterRef:  textRefPtr("modern.lobby_target."+p.Target, nil),
+				Delta:     "Policy Shift",
+				DeltaRef:  bilingualRef("Policy Shift", "Смена курса"),
 			},
 		},
 		OnFailure: []PlanDelta{

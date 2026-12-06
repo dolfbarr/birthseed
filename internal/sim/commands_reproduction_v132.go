@@ -194,10 +194,13 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			return ActionPlan{
 				CommandType: CmdFamilyPlan,
 				GuaranteedDeltas: []PlanDelta{{
-					Label:  kernel.NewTextRef("modern.delta.family_plan", nil),
-					Before: "TTC",
-					After:  "Paused",
-					Delta:  "Pause TTC",
+					Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+					Before:    "TTC",
+					BeforeRef: textRefPtr("ui.family_plan.ttc_active", nil),
+					After:     "Paused",
+					AfterRef:  textRefPtr("ui.family_plan.ttc_inactive", nil),
+					Delta:     "Pause TTC",
+					DeltaRef:  textRefPtr("ui.family_plan.ttc_inactive", nil),
 				}},
 				Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 				InternalData: internal,
@@ -236,10 +239,13 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{
 			CommandType: CmdFamilyPlan,
 			GuaranteedDeltas: []PlanDelta{{
-				Label:  kernel.NewTextRef("modern.delta.family_plan", nil),
-				Before: modern.NormalizeContraceptionStance(pc.ContraceptionStance),
-				After:  "TTC",
-				Delta:  "Trying to Conceive",
+				Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+				Before:    modern.NormalizeContraceptionStance(pc.ContraceptionStance),
+				BeforeRef: textRefPtr("modern.contraception."+modern.NormalizeContraceptionStance(pc.ContraceptionStance), nil),
+				After:     "TTC",
+				AfterRef:  textRefPtr("ui.family_plan.ttc_active", nil),
+				Delta:     "Trying to Conceive",
+				DeltaRef:  textRefPtr("ui.family_plan.ttc_active", nil),
 			}},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: pMonth, FinalOdds: pMonth, Deterministic: false},
 			InternalData: internal,
@@ -264,9 +270,8 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			} else {
 				targetTier = modern.PrenatalPrepStandard
 			}
-		}
-		if curTier == modern.PrenatalPrepStandard && targetTier == modern.PrenatalPrepStandard {
-			targetTier = modern.PrenatalPrepComprehensive
+		} else if curTier == targetTier {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "modern.err.prenatal_already_comprehensive"}
 		}
 		var pct int64 = 18
 		if targetTier == modern.PrenatalPrepComprehensive {
@@ -288,14 +293,17 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		internal.TargetPrepTier = targetTier
 		internal.Cost = cost
 		deltas := []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.family_plan", nil),
-			Before: curTier,
-			After:  targetTier,
-			Delta:  targetTier,
+			Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+			Before:    curTier,
+			BeforeRef: textRefPtr("ui.family_plan.prep_"+curTier, nil),
+			After:     targetTier,
+			AfterRef:  textRefPtr("ui.family_plan.prep_"+targetTier, nil),
+			Delta:     targetTier,
+			DeltaRef:  textRefPtr("ui.family_plan.prep_"+targetTier, nil),
 		}}
 		if cost > 0 {
 			deltas = append(deltas, PlanDelta{
-				Label:  kernel.NewTextRef("core.delta.cash", nil),
+				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
 				Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency),
 				After:  "-" + h.eng.FormatDisplayMoney(cost, cc.Currency),
 				Delta:  "-" + h.eng.FormatDisplayMoney(cost, cc.Currency),
@@ -324,8 +332,16 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{
 			CommandType: CmdFamilyPlan,
 			GuaranteedDeltas: []PlanDelta{
-				{Label: kernel.NewTextRef("modern.delta.family_plan", nil), Before: "unpreserved", After: "preserved", Delta: "Cryopreserved"},
-				{Label: kernel.NewTextRef("core.delta.cash", nil), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
+				{
+					Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+					Before:    "unpreserved",
+					BeforeRef: bilingualRef("Unpreserved", "Не сохранена"),
+					After:     "preserved",
+					AfterRef:  bilingualRef("Preserved", "Сохранена"),
+					Delta:     "Cryopreserved",
+					DeltaRef:  bilingualRef("Cryopreservation", "Криоконсервация"),
+				},
+				{Label: kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
 			},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: internal,
@@ -386,8 +402,16 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{
 			CommandType: CmdFamilyPlan,
 			GuaranteedDeltas: []PlanDelta{
-				{Label: kernel.NewTextRef("modern.delta.family_plan", nil), Before: "idle", After: "IVF (3m)", Delta: "IVF Cycle"},
-				{Label: kernel.NewTextRef("core.delta.cash", nil), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
+				{
+					Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+					Before:    "idle",
+					BeforeRef: bilingualRef("Idle", "Не активно"),
+					After:     "IVF (3m)",
+					AfterRef:  textRefPtr("ui.family_plan.queue_ivf", map[string]kernel.ParamValue{"Months": kernel.IntParam(3)}),
+					Delta:     "IVF Cycle",
+					DeltaRef:  bilingualRef("IVF Cycle", "Цикл ЭКО"),
+				},
+				{Label: kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
 			},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: pIVF, FinalOdds: pIVF, Deterministic: false},
 			InternalData: internal,
@@ -423,8 +447,16 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{
 			CommandType: CmdFamilyPlan,
 			GuaranteedDeltas: []PlanDelta{
-				{Label: kernel.NewTextRef("modern.delta.family_plan", nil), Before: "idle", After: fmt.Sprintf("Surrogacy (%dm)", months), Delta: fmt.Sprintf("%dm", months)},
-				{Label: kernel.NewTextRef("core.delta.cash", nil), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
+				{
+					Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+					Before:    "idle",
+					BeforeRef: bilingualRef("Idle", "Не активно"),
+					After:     fmt.Sprintf("Surrogacy (%dm)", months),
+					AfterRef:  textRefPtr("ui.family_plan.queue_surrogacy", map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(months))}),
+					Delta:     fmt.Sprintf("%dm", months),
+					DeltaRef:  bilingualRef(FormatHumanDuration(months, "en"), FormatHumanDuration(months, "ru")),
+				},
+				{Label: kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
 			},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: 0.85, FinalOdds: 0.85, Deterministic: false},
 			InternalData: internal,
@@ -461,11 +493,23 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		internal.Payload.AdoptBracket = bracket
 		internal.QueueMonths = waitM
 		internal.Cost = cost
+		brKey := "ui.family_plan.adopt_" + bracket
+		if p.International && bracket == modern.AdoptBracketInfant {
+			brKey = "ui.family_plan.adopt_intl_infant"
+		}
 		return ActionPlan{
 			CommandType: CmdFamilyPlan,
 			GuaranteedDeltas: []PlanDelta{
-				{Label: kernel.NewTextRef("modern.delta.family_plan", nil), Before: "idle", After: fmt.Sprintf("Adoption (%s · %dm)", bracket, waitM), Delta: fmt.Sprintf("%dm", waitM)},
-				{Label: kernel.NewTextRef("core.delta.cash", nil), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
+				{
+					Label:     kernel.NewTextRef("modern.delta.family_plan", nil),
+					Before:    "idle",
+					BeforeRef: bilingualRef("Idle", "Не активно"),
+					After:     fmt.Sprintf("Adoption (%s · %dm)", bracket, waitM),
+					AfterRef:  textRefPtr("ui.family_plan.queue_adoption", map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(waitM))}),
+					Delta:     fmt.Sprintf("%dm", waitM),
+					DeltaRef:  textRefPtr(brKey, nil),
+				},
+				{Label: kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}), Before: h.eng.FormatDisplayMoney(state.Ledger.Balance(actor.ID, cc.Currency), cc.Currency), After: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency), Delta: "-" + h.eng.FormatDisplayMoney(cost, cc.Currency)},
 			},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: 0.90, FinalOdds: 0.90, Deterministic: false},
 			InternalData: internal,
@@ -514,13 +558,11 @@ func (h *familyPlanHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				}
 			}
 		}
-		stanceKey := "ui.family_plan.ttc_inactive"
+		chronKey := "modern.chron.ttc_paused"
 		if p.EnableTTC {
-			stanceKey = "ui.family_plan.ttc_active"
+			chronKey = "modern.chron.ttc_started"
 		}
-		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.contraception_set", map[string]kernel.ParamValue{
-			"Stance": kernel.RefParam(kernel.NewTextRef(stanceKey, nil)),
-		}), nil)
+		ctx.RecordChronicle("social", kernel.NewTextRef(chronKey, nil), nil)
 		return nil
 
 	case "set_prenatal_prep":
@@ -664,10 +706,13 @@ func (h *endParentalLeaveEarlyHandler) Plan(state *kernel.WorldState, _ json.Raw
 	return ActionPlan{
 		CommandType: CmdEndParentalLeaveEarly,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.parental_leave", nil),
-			Before: fmt.Sprintf("%dm left", left),
-			After:  "Active Work",
-			Delta:  "Return to Work",
+			Label:     kernel.NewTextRef("modern.delta.parental_leave", nil),
+			Before:    fmt.Sprintf("%dm left", left),
+			BeforeRef: bilingualRef(FormatHumanDuration(left, "en"), FormatHumanDuration(left, "ru")),
+			After:     "Active Work",
+			AfterRef:  bilingualRef("Active Work", "Активная работа"),
+			Delta:     "Return to Work",
+			DeltaRef:  bilingualRef("Return to work", "Выход на работу"),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: endParentalLeaveEarlyPlan{ActorID: actor.ID, MonthsLeft: left},
@@ -902,7 +947,37 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 			}
 			chRNG := kernel.SplitRNG(ws.Seed, "adopt_child_v132", actor.ID, ws.Clock.Tick)
 			chSex, chGender, chOrient := modern.SampleIdentity(chRNG)
-			chIdent := statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
+			femaleChild := chSex == modern.BioSexFemale
+			surParent := pc
+			if ad.PartnerID != 0 {
+				if pEnt := ws.Entities.Get(ad.PartnerID); pEnt != nil && pEnt.Alive {
+					if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP {
+						if modern.CountrySurnameNorm(childISO) != "matrilineal" && pc.BiologicalSex != modern.BioSexMale && ppc.BiologicalSex == modern.BioSexMale {
+							surParent = ppc
+						}
+					}
+				}
+			}
+			surnameEN := statsdb.ExtractSurname(surParent.FullNameEN)
+			surnameRU := statsdb.ExtractSurname(surParent.FullNameRU)
+			chPool := pc.CulturePoolID
+			chDecl := ""
+			if domEth := modern.PrimaryEthnicity(surParent.Heritage); domEth != "" {
+				if spec, okSpec := statsdb.LookupEthnicity(domEth); okSpec {
+					if spec.NamingPoolID != "" {
+						chPool = spec.NamingPoolID
+					}
+					chDecl = spec.DeclensionClass
+				}
+			}
+			var chIdent statsdb.GeneratedIdentity
+			if chPool != "" && surnameEN != "" {
+				chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surnameEN, surnameRU, chDecl, &femaleChild)
+			} else if surnameEN != "" {
+				chIdent = statsdb.GenerateRelativeIdentity(chRNG, childISO, surnameEN, surnameRU, &femaleChild)
+			} else {
+				chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
+			}
 			chApt := statsdb.InheritBirthAptitude(
 				kernel.SplitRNG(ws.Seed, "adopt_apt_v132", actor.ID, ws.Clock.Tick),
 				pc.Innate, modern.DefaultInnateAttributes(), nil, nil,
@@ -931,6 +1006,8 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 				GenderIdentity:        chGender,
 				RomanticOrientation:   chOrient,
 				TransitionState:       modern.TransitionNone,
+				Heritage:              pc.Heritage,
+				CulturePoolID:         chPool,
 				BirthCityID:           pc.ResidenceCityID,
 				BirthTick:             ws.Clock.Tick - kernel.Tick(ageYears*12),
 				AgeYears:              ageYears,
@@ -946,12 +1023,19 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 				RevealedCongenital:    chApt.RevealedCongenital,
 				Traits:                []string{"curious"},
 			})
-			ws.Graph.Add(kernel.Relation{From: actor.ID, To: child.ID, Kind: kernel.RelChild, Strength: 82, CreatedAt: ws.Clock.Tick})
-			ws.Graph.Add(kernel.Relation{From: child.ID, To: actor.ID, Kind: kernel.RelParent, Strength: 82, CreatedAt: ws.Clock.Tick})
+			adoptTags := []string{"origin:adopted"}
+			var actorMeta map[string]float64
+			var otherMeta map[string]float64
+			if ad.PartnerID != 0 {
+				actorMeta = map[string]float64{"coparent_id": float64(ad.PartnerID)}
+				otherMeta = map[string]float64{"coparent_id": float64(actor.ID)}
+			}
+			ws.Graph.Add(kernel.Relation{From: actor.ID, To: child.ID, Kind: kernel.RelChild, Strength: 82, Tags: adoptTags, Meta: actorMeta, CreatedAt: ws.Clock.Tick})
+			ws.Graph.Add(kernel.Relation{From: child.ID, To: actor.ID, Kind: kernel.RelParent, Strength: 82, Tags: adoptTags, Meta: actorMeta, CreatedAt: ws.Clock.Tick})
 			if ad.PartnerID != 0 {
 				if pEnt := ws.Entities.Get(ad.PartnerID); pEnt != nil && pEnt.Alive {
-					ws.Graph.Add(kernel.Relation{From: ad.PartnerID, To: child.ID, Kind: kernel.RelChild, Strength: 80, CreatedAt: ws.Clock.Tick})
-					ws.Graph.Add(kernel.Relation{From: child.ID, To: ad.PartnerID, Kind: kernel.RelParent, Strength: 80, CreatedAt: ws.Clock.Tick})
+					ws.Graph.Add(kernel.Relation{From: ad.PartnerID, To: child.ID, Kind: kernel.RelChild, Strength: 80, Tags: adoptTags, Meta: otherMeta, CreatedAt: ws.Clock.Tick})
+					ws.Graph.Add(kernel.Relation{From: child.ID, To: ad.PartnerID, Kind: kernel.RelParent, Strength: 80, Tags: adoptTags, Meta: otherMeta, CreatedAt: ws.Clock.Tick})
 				}
 			}
 			if ageYears < 2 {
@@ -1014,7 +1098,7 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 			ad.MonthsLeft = 3
 			ad.MatchPending = false
 			_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc)
-			ctx.RecordChronicle("social", kernel.NewTextRef("ui.family_plan.queue_adoption", map[string]kernel.ParamValue{
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.adoption_prep", map[string]kernel.ParamValue{
 				"Months": kernel.IntParam(3),
 			}), nil)
 

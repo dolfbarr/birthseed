@@ -794,7 +794,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 						Status:       wire.ActionStatusPrereq,
 						PrereqTextEN: "ICL unavailable",
 						PrereqTextRU: "ICL недоступен",
-						Detail:       fmt.Sprintf("income-contingent loan unavailable in %s (%s)", studyCC.ISO3, uniOpt.Seat),
+						Detail:       "modern.err.icl_unavailable",
 					}
 				}
 				studentShare = quote.TotalLocal
@@ -813,7 +813,6 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 						Status:       wire.ActionStatusPrereq,
 						PrereqTextEN: parentSupport.ReasonEN,
 						PrereqTextRU: parentSupport.ReasonRU,
-						Detail:       parentSupport.ReasonEN,
 					}
 				}
 				parentShare = quote.TotalLocal
@@ -835,7 +834,6 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 						Status:       wire.ActionStatusPrereq,
 						PrereqTextEN: parentSupport.ReasonEN,
 						PrereqTextRU: parentSupport.ReasonRU,
-						Detail:       parentSupport.ReasonEN,
 					}
 				}
 				parentShare = quote.TotalLocal / 2
@@ -1359,14 +1357,14 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 				"Faculty":  kernel.RefParam(kernel.NewTextRef(facKey, nil)),
 				"Spec":     kernel.RefParam(kernel.NewTextRef(specKey, nil)),
 				"City":     kernel.EntityParam(cityID),
-				"Duration": kernel.StrParam(FormatHumanDuration(p.DurationMo, "en")),
+				"Duration": kernel.RefParam(FormatHumanDurationRef(p.DurationMo)),
 			}), nil)
 		} else {
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.enrolled_university_basic", map[string]kernel.ParamValue{
 				"Degree":   kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
 				"Faculty":  kernel.RefParam(kernel.NewTextRef(facKey, nil)),
 				"City":     kernel.EntityParam(cityID),
-				"Duration": kernel.StrParam(FormatHumanDuration(p.DurationMo, "en")),
+				"Duration": kernel.RefParam(FormatHumanDurationRef(p.DurationMo)),
 			}), nil)
 		}
 		return nil
@@ -1852,12 +1850,12 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 	if len(ws.Opportunities) > 4 {
 		ws.Opportunities = ws.Opportunities[:4]
 	}
-	campLabel := "Job Hunt"
+	campRef := kernel.NewTextRef("modern.campaign.job_hunt", nil)
 	if p.Kind == "venture_pitch" {
-		campLabel = "Venture Pitch"
+		campRef = kernel.NewTextRef("modern.campaign.venture_pitch", nil)
 	}
 	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.campaign_launched", map[string]kernel.ParamValue{
-		"Campaign": kernel.StrParam(campLabel),
+		"Campaign": kernel.RefParam(campRef),
 	}), nil)
 	return nil
 }

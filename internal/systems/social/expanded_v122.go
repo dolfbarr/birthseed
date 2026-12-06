@@ -533,7 +533,8 @@ func (s *System) deliverNewbornV122(
 	hasGeo bool,
 ) {
 	ws := ctx.State
-	childIDs, pendingSupport := s.spawnDeliveredChildren(ctx, actor, actorPC, gEnt, gPC, otherParentID, otherDisplayID, count, city, cc, hasGeo)
+	birthOrigin := gPC.PregnancyOrigin
+	childIDs, pendingSupport := s.spawnDeliveredChildren(ctx, actor, actorPC, gEnt, gPC, otherParentID, otherDisplayID, count, birthOrigin, city, cc, hasGeo)
 
 	prepTier := modern.NormalizePrenatalPrepTier(gPC.PrenatalPrepTier)
 	if prepTier == modern.PrenatalPrepNone && gEnt.ID != actor.ID {
@@ -663,10 +664,33 @@ func (s *System) deliverNewbornV122(
 		}
 	}
 
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_born_v122", map[string]kernel.ParamValue{
-		"Target": kernel.EntityParam(otherDisplayID),
-		"Count":  kernel.IntParam(int64(count)),
-	}), nil)
+	isMaritalBirth := false
+	if otherDisplayID != 0 {
+		for _, k := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+			if len(ws.Graph.FindBetween(actor.ID, otherDisplayID, k)) > 0 {
+				if k != kernel.RelPartner || birthOrigin != modern.PregnancyOriginCasual {
+					isMaritalBirth = true
+					break
+				}
+			}
+		}
+	}
+	switch {
+	case otherDisplayID == 0:
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_born_solo", map[string]kernel.ParamValue{
+			"Count": kernel.IntParam(int64(count)),
+		}), nil)
+	case isMaritalBirth:
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_born_marital", map[string]kernel.ParamValue{
+			"Target": kernel.EntityParam(otherDisplayID),
+			"Count":  kernel.IntParam(int64(count)),
+		}), nil)
+	default:
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_born_v122", map[string]kernel.ParamValue{
+			"Target": kernel.EntityParam(otherDisplayID),
+			"Count":  kernel.IntParam(int64(count)),
+		}), nil)
+	}
 	s.enqueueParentalLeaveIfEmployed(ctx, actor, *actorPC)
 }
 

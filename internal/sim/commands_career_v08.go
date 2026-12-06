@@ -1419,15 +1419,18 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		beforeText = h.eng.RenderTextRef("en", ref)
 	}
 	afterText := "None"
-	var afterRef *kernel.TextRef
+	afterRef := bilingualRef("None", "Нет")
 	deltaText := "Stop"
+	deltaRef := bilingualRef("Stop", "Завершить")
 	if p.HustleID != "" {
 		ref := kernel.NewTextRef("modern.hustle."+p.HustleID, nil)
 		afterRef = &ref
 		afterText = h.eng.RenderTextRef("en", ref)
 		deltaText = "Start"
+		deltaRef = bilingualRef("Start", "Начать")
 		if pc.ActiveSideHustle != "" {
 			deltaText = "Switch"
+			deltaRef = bilingualRef("Switch", "Сменить")
 		}
 	}
 	bwDeltaStr := "0"
@@ -1445,6 +1448,7 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 				After:     afterText,
 				AfterRef:  afterRef,
 				Delta:     deltaText,
+				DeltaRef:  deltaRef,
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.bandwidth", nil),

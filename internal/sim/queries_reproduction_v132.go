@@ -27,6 +27,8 @@ type FamilyPlanOverviewDTO struct {
 	CanUpgradePrenatal      bool
 	PrenatalUpgradeReason   string
 	PrenatalCostText        string
+	PrenatalStdCostText     string
+	PrenatalCompCostText    string
 	CanPreserveFertility    bool
 	PreserveFertilityReason string
 	PreserveCostText        string
@@ -155,11 +157,21 @@ func (e *Engine) QueryFamilyPlanOverview(lang string) FamilyPlanOverviewDTO {
 	oop := modern.EffectiveMedicalOOPFraction(hp, modern.AggregateActorItemEffects(ws, e.Components, e.Bundle, actor.ID, &city, &cc, &pc, nil), hasCar && car.EmployerID != 0, false)
 
 	// Cost hints for UI display.
-	prepFeeRaw, _ := kernel.MulDiv(scaledWage, 45, 100)
-	if prepTier == modern.PrenatalPrepNone {
-		prepFeeRaw, _ = kernel.MulDiv(scaledWage, 18, 100)
+	stdFeeRaw, _ := kernel.MulDiv(scaledWage, 18, 100)
+	compFeeRaw, _ := kernel.MulDiv(scaledWage, 45, 100)
+	if prepTier == modern.PrenatalPrepStandard {
+		compFeeRaw, _ = kernel.MulDiv(scaledWage, 30, 100)
 	}
-	out.PrenatalCostText = e.FormatDisplayMoney(kernel.Amount(math.Round(float64(prepFeeRaw)*oop)), cc.Currency)
+	out.PrenatalStdCostText = e.FormatDisplayMoney(kernel.Amount(math.Round(float64(stdFeeRaw)*oop)), cc.Currency)
+	out.PrenatalCompCostText = e.FormatDisplayMoney(kernel.Amount(math.Round(float64(compFeeRaw)*oop)), cc.Currency)
+	if hasPreg {
+		switch prepTier {
+		case modern.PrenatalPrepNone:
+			out.PrenatalCostText = out.PrenatalStdCostText
+		case modern.PrenatalPrepStandard:
+			out.PrenatalCostText = out.PrenatalCompCostText
+		}
+	}
 	presFeeRaw, _ := kernel.MulDiv(scaledWage, 120, 100)
 	out.PreserveCostText = e.FormatDisplayMoney(max(50_00, kernel.Amount(math.Round(float64(presFeeRaw)*oop))), cc.Currency)
 	ivfRaw, _ := kernel.MulDiv(scaledWage, 35_000, 10_000)

@@ -68,6 +68,46 @@ type Engine struct {
 	runLog           *RunLogger
 	displayCurrency  string // non-serialized presentation currency ("local", "usd", "eur", ...)
 	measurementUnits string // non-serialized measurement system ("metric", "imperial")
+	pendingNotice    *kernel.TextRef
+}
+
+// SetNotice queues a non-serialized feedback banner for UI consumers after command resolution.
+func (e *Engine) SetNotice(ref kernel.TextRef) {
+	if e != nil {
+		cp := ref
+		e.pendingNotice = &cp
+	}
+}
+
+// ConsumeNotice returns and clears any pending non-serialized feedback banner localized for lang.
+func (e *Engine) ConsumeNotice(lang string) string {
+	if e == nil || e.pendingNotice == nil {
+		return ""
+	}
+	ref := *e.pendingNotice
+	e.pendingNotice = nil
+	return e.RenderTextRef(lang, ref)
+}
+
+// RegisteredCommands returns the sorted list of registered command types handled by Engine.
+func (e *Engine) RegisteredCommands() []string {
+	if e == nil || len(e.handlers) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(e.handlers))
+	for k := range e.handlers {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// RenderAutopilotPausedNote renders a non-empty AutopilotPausedReasonKey for the requested UI language.
+func (e *Engine) RenderAutopilotPausedNote(lang, reasonKey string) string {
+	if e == nil || reasonKey == "" {
+		return ""
+	}
+	return e.RenderTextRef(lang, kernel.NewTextRef(reasonKey, nil))
 }
 
 // SetRunLogger attaches an optional passive telemetry logger for run debugging.

@@ -291,6 +291,11 @@ func (e *Engine) QueryIdentityOverview(lang string) IdentityOverviewDTO {
 }
 
 func partnerHostLawChip(e *Engine, lang string, ws *kernel.WorldState, actor *kernel.Entity, rel *kernel.Relation, actorPC, otherPC modern.PersonComponent, iso3, cityDefID string) string {
+	switch rel.Kind {
+	case kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch:
+	default:
+		return ""
+	}
 	if !modern.IsSameSexCouple(actorPC, otherPC) && rel.Kind != kernel.RelCivilPartner {
 		return ""
 	}

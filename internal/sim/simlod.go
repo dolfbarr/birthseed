@@ -1168,15 +1168,18 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 	}
 
 	tierAfter := "Active SFC"
+	tierAfterRU := "Полная симуляция"
 	if targetCity.Promoted {
 		tierAfter = "Already Active"
+		tierAfterRU = "Уже активно"
 	}
 	deltas := []PlanDelta{
 		{
-			Label:  kernel.NewTextRef("modern.delta.simlod", nil),
-			Before: targetCity.CountryISO3,
-			After:  targetCity.NameEN + " (" + tierAfter + ")",
-			Delta:  "-" + h.eng.FormatDisplayMoney(moveCost, quote.MoveCostCcy),
+			Label:    kernel.NewTextRef("modern.delta.simlod", nil),
+			Before:   targetCity.CountryISO3,
+			After:    targetCity.NameEN + " (" + tierAfter + ")",
+			AfterRef: bilingualRef(targetCity.NameEN+" ("+tierAfter+")", targetCity.NameRU+" ("+tierAfterRU+")"),
+			Delta:    "-" + h.eng.FormatDisplayMoney(moveCost, quote.MoveCostCcy),
 		},
 	}
 	if quote.EstExitTaxLocal > 0 {

@@ -125,9 +125,8 @@ func (e *Engine) resolveConscriptionCallup(ctx *kernel.TickContext, intr kernel.
 		pc.Conscription.WeekendOnlyActive = false
 		delete(actor.Tags, modern.TagConscripted)
 		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
-		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.conscription_buyout_completed", map[string]kernel.ParamValue{
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.conscription_buyout_full", map[string]kernel.ParamValue{
 			"Country": kernel.EntityParam(citID),
-			"Months":  kernel.IntParam(0),
 		}), nil)
 
 	case "evade_draft":

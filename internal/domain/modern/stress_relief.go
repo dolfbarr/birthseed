@@ -263,7 +263,7 @@ func ReliefShockMarriage(remarriage bool) ReliefEventShock {
 		AfterglowPeak:  -8.0 * mult,
 		HalfLifeMonths: 12.0,
 		MaxMonths:      24,
-		Source:         kernel.NewTextRef("modern.chron.married", nil),
+		Source:         kernel.NewTextRef("modern.relief.marriage", nil),
 	}
 }
 
@@ -279,7 +279,7 @@ func ReliefShockChildBirth(childOrdinal int) ReliefEventShock {
 		AfterglowPeak:  -10.0 * mult,
 		HalfLifeMonths: 6.0,
 		MaxMonths:      12,
-		Source:         kernel.NewTextRef("modern.chron.child_born", nil),
+		Source:         kernel.NewTextRef("modern.relief.child_birth", nil),
 	}
 }
 
@@ -292,7 +292,7 @@ func ReliefShockReEmployment(unempMonths int, wasEmployed bool) ReliefEventShock
 			AfterglowPeak:  -3.0,
 			HalfLifeMonths: 1.5,
 			MaxMonths:      3,
-			Source:         kernel.NewTextRef("modern.chron.hired", nil),
+			Source:         kernel.NewTextRef("modern.relief.job_switch", nil),
 		}
 	}
 	m := unempMonths
@@ -308,7 +308,7 @@ func ReliefShockReEmployment(unempMonths int, wasEmployed bool) ReliefEventShock
 		AfterglowPeak:  -6.0,
 		HalfLifeMonths: 3.0,
 		MaxMonths:      6,
-		Source:         kernel.NewTextRef("modern.chron.hired", nil),
+		Source:         kernel.NewTextRef("modern.relief.reemployed", nil),
 	}
 }
 
@@ -320,7 +320,7 @@ func ReliefShockPromotion() ReliefEventShock {
 		AfterglowPeak:  -6.0,
 		HalfLifeMonths: 6.0,
 		MaxMonths:      12,
-		Source:         kernel.NewTextRef("modern.chron.promoted", nil),
+		Source:         kernel.NewTextRef("modern.relief.promotion", nil),
 	}
 }
 
@@ -339,7 +339,7 @@ func ReliefShockDegreeGraduated(tier string) ReliefEventShock {
 		AfterglowPeak:  -6.0,
 		HalfLifeMonths: 4.0,
 		MaxMonths:      8,
-		Source:         kernel.NewTextRef("modern.chron.graduated", nil),
+		Source:         kernel.NewTextRef("modern.relief.graduated", nil),
 	}
 }
 
@@ -355,7 +355,7 @@ func ReliefShockDebtPaidOff(kind string) ReliefEventShock {
 		AfterglowPeak:  glow,
 		HalfLifeMonths: hl,
 		MaxMonths:      horizon,
-		Source:         kernel.NewTextRef("modern.chron.debt_paid_off", nil),
+		Source:         kernel.NewTextRef("modern.relief.debt_paid_off", nil),
 	}
 }
 
@@ -367,7 +367,7 @@ func ReliefShockBizProfitMilestone() ReliefEventShock {
 		AfterglowPeak:  -6.0,
 		HalfLifeMonths: 4.0,
 		MaxMonths:      8,
-		Source:         kernel.NewTextRef("modern.chron.biz_profit_milestone", nil),
+		Source:         kernel.NewTextRef("modern.relief.biz_profit_milestone", nil),
 	}
 }
 
@@ -383,7 +383,7 @@ func ReliefShockBizSuccessfulExit(highMultiple bool) ReliefEventShock {
 		AfterglowPeak:  -8.0,
 		HalfLifeMonths: 6.0,
 		MaxMonths:      12,
-		Source:         kernel.NewTextRef("modern.chron.business_exit", nil),
+		Source:         kernel.NewTextRef("modern.relief.business_exit", nil),
 	}
 }
 
@@ -395,7 +395,7 @@ func ReliefShockTrialAcquittal() ReliefEventShock {
 		AfterglowPeak:  -4.0,
 		HalfLifeMonths: 3.0,
 		MaxMonths:      6,
-		Source:         kernel.NewTextRef("modern.chron.trial_acquitted", nil),
+		Source:         kernel.NewTextRef("modern.relief.trial_acquitted", nil),
 	}
 }
 
@@ -407,6 +407,6 @@ func ReliefShockTrustUnlocked() ReliefEventShock {
 		AfterglowPeak:  -4.0,
 		HalfLifeMonths: 2.0,
 		MaxMonths:      4,
-		Source:         kernel.NewTextRef("modern.chron.trust_unlocked", nil),
+		Source:         kernel.NewTextRef("modern.relief.trust_unlocked", nil),
 	}
 }

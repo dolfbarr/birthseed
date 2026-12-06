@@ -361,14 +361,20 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 	}), nil)
 
 	if isPrimaryKin {
+		berParams := map[string]kernel.ParamValue{
+			"Name":     kernel.EntityParam(p.PersonID),
+			"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+matchedKind, nil)),
+			"Age":      kernel.IntParam(int64(p.AgeYears)),
+		}
 		ws.EnqueueInterrupt(kernel.PendingInterrupt{
 			ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletBereavementMourning, p.PersonID, ws.Clock.Tick),
 			StoryletID: modern.StoryletBereavementMourning,
 			Tick:       ws.Clock.Tick,
 			PhaseOrder: int(kernel.PhasePlayer),
 			EventSeq:   ws.NextEventSeq(),
-			Title:      kernel.NewTextRef("modern.story.bereavement.title", nil),
-			Body:       kernel.NewTextRef("modern.story.bereavement.body", nil),
+			TargetID:   p.PersonID,
+			Title:      kernel.NewTextRef("modern.story.bereavement.title", berParams),
+			Body:       kernel.NewTextRef("modern.story.bereavement.body", berParams),
 			Choices: []kernel.InterruptChoice{
 				{ID: "leave", Label: kernel.NewTextRef("modern.story.bereavement.choice_leave", nil)},
 				{ID: "family", Label: kernel.NewTextRef("modern.story.bereavement.choice_family", nil)},
@@ -603,14 +609,18 @@ func handleLastSurvivingParentEstate(ctx *kernel.TickContext, actor *kernel.Enti
 		"Parent": kernel.EntityParam(deceasedParentID),
 		"Amount": kernel.MoneyValParam(actorReceivedTotal, actorReceivedCcy),
 	}), nil)
+	estParams := map[string]kernel.ParamValue{
+		"Name": kernel.EntityParam(deceasedParentID),
+	}
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{
 		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletFamilyBereavementEstate, deceasedParentID, ws.Clock.Tick),
 		StoryletID: modern.StoryletFamilyBereavementEstate,
 		Tick:       ws.Clock.Tick,
 		PhaseOrder: int(kernel.PhasePlayer),
 		EventSeq:   ws.NextEventSeq(),
-		Title:      kernel.NewTextRef("modern.story.family_bereavement_estate.title", nil),
-		Body:       kernel.NewTextRef("modern.story.family_bereavement_estate.body", nil),
+		TargetID:   deceasedParentID,
+		Title:      kernel.NewTextRef("modern.story.family_bereavement_estate.title", estParams),
+		Body:       kernel.NewTextRef("modern.story.family_bereavement_estate.body", estParams),
 		Choices: []kernel.InterruptChoice{
 			{ID: "honor_wishes", Label: kernel.NewTextRef("modern.story.family_bereavement_estate.choice_honor", nil)},
 			{ID: "liquidate_assets", Label: kernel.NewTextRef("modern.story.family_bereavement_estate.choice_liquidate", nil)},

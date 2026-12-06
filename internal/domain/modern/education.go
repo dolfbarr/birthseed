@@ -483,6 +483,28 @@ func LayoffHazardWithRole(unemp float64, firmDistress, rung int, roleLayoffRisk 
 	return clampApt(h, 0.0, 0.14)
 }
 
+// DefaultCareerIDForSector returns a canonical Rung 1-2 pack CareerDef ID for NPCs/peers employed in sectorID.
+func DefaultCareerIDForSector(sectorID string) string {
+	switch sectorID {
+	case "tech":
+		return "junior_developer"
+	case "finance":
+		return "junior_analyst"
+	case "healthcare":
+		return "clinical_nurse"
+	case "legal":
+		return "paralegal_specialist"
+	case "energy":
+		return "field_technician"
+	case "real_estate":
+		return "property_manager"
+	case "defense":
+		return "junior_defense_analyst"
+	default:
+		return "retail_associate"
+	}
+}
+
 // OpportunityCategory maps an opportunity kind into one of the 4 categorized pools
 // (career, university, business, life).
 func OpportunityCategory(kind string) string {

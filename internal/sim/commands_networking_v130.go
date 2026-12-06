@@ -147,10 +147,13 @@ func (h *setSocialPriorityHandler) Plan(state *kernel.WorldState, payload json.R
 	return ActionPlan{
 		CommandType: CmdSetSocialPriority,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.social_circles", nil),
-			Before: fmt.Sprintf("%d BW", beforeTotal),
-			After:  fmt.Sprintf("%d BW", afterTotal),
-			Delta:  fmt.Sprintf("%+d BW", diff),
+			Label:     kernel.NewTextRef("modern.delta.social_circles", nil),
+			Before:    fmt.Sprintf("%d BW", beforeTotal),
+			BeforeRef: bilingualRef(fmt.Sprintf("%d BW", beforeTotal), fmt.Sprintf("%d слот.", beforeTotal)),
+			After:     fmt.Sprintf("%d BW", afterTotal),
+			AfterRef:  bilingualRef(fmt.Sprintf("%d BW", afterTotal), fmt.Sprintf("%d слот.", afterTotal)),
+			Delta:     fmt.Sprintf("%+d BW", diff),
+			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", diff), fmt.Sprintf("%+d слот.", diff)),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setSocialPriorityPlan{
@@ -177,9 +180,9 @@ func (h *setSocialPriorityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc); err != nil {
 		return err
 	}
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.circle_priority_set", map[string]kernel.ParamValue{
-		"Circle": kernel.RefParam(kernel.NewTextRef("modern.circle."+p.Circle, nil)),
-		"Prio":   kernel.RefParam(kernel.NewTextRef("modern.circle.prio."+p.Priority, nil)),
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.social_circles_updated", map[string]kernel.ParamValue{
+		"Circle":   kernel.RefParam(kernel.NewTextRef("modern.circle."+p.Circle, nil)),
+		"Priority": kernel.RefParam(kernel.NewTextRef("modern.circle.prio."+p.Priority, nil)),
 	}), nil)
 	return nil
 }
@@ -255,10 +258,13 @@ func (h *setContactPinHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	return ActionPlan{
 		CommandType: CmdSetContactPin,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.contact_pin", nil),
-			Before: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pin."+curPin, nil)),
-			After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pin."+p.Pin, nil)),
-			Delta:  fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW),
+			Label:     kernel.NewTextRef("modern.delta.contact_pin", nil),
+			Before:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pin."+curPin, nil)),
+			BeforeRef: textRefPtr("modern.pin."+curPin, nil),
+			After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pin."+p.Pin, nil)),
+			AfterRef:  textRefPtr("modern.pin."+p.Pin, nil),
+			Delta:     fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW),
+			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW), fmt.Sprintf("%+d слот.", nextVIPBW-curVIPBW)),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setContactPinPlan{
@@ -291,9 +297,8 @@ func (h *setContactPinHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc); err != nil {
 		return err
 	}
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.vip_pin_updated", map[string]kernel.ParamValue{
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.contact_pinned", map[string]kernel.ParamValue{
 		"Target": kernel.EntityParam(p.TargetID),
-		"Pin":    kernel.RefParam(kernel.NewTextRef("modern.pin."+p.Pin, nil)),
 	}), nil)
 	return nil
 }
@@ -601,10 +606,12 @@ func (h *askRecommendationHandler) Plan(state *kernel.WorldState, payload json.R
 		}},
 		Odds: logOddsToWireDTO(oddsRes, h.eng, "en"),
 		OnSuccess: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.letter."+p.Category, nil),
-			Before: "0",
-			After:  "12m valid",
-			Delta:  "+1 letter",
+			Label:    kernel.NewTextRef("modern.letter."+p.Category, nil),
+			Before:   "0",
+			After:    "12m valid",
+			AfterRef: bilingualRef("12m valid", "Действует 12 мес."),
+			Delta:    "+1 letter",
+			DeltaRef: bilingualRef("+1 letter", "+1 письмо"),
 		}},
 		InternalData: askRecommendationPlan{
 			ActorID:      actor.ID,
@@ -769,10 +776,12 @@ func (h *requestIntroHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}},
 		Odds: logOddsToWireDTO(oddsRes, h.eng, "en"),
 		OnSuccess: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.rel."+targetKind, nil),
-			Before: "-",
-			After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.rel."+targetKind, nil)),
-			Delta:  "+1 warm contact",
+			Label:    kernel.NewTextRef("modern.rel."+targetKind, nil),
+			Before:   "-",
+			After:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.rel."+targetKind, nil)),
+			AfterRef: textRefPtr("modern.rel."+targetKind, nil),
+			Delta:    "+1 warm contact",
+			DeltaRef: bilingualRef("+1 warm contact", "+1 тёплый контакт"),
 		}},
 		InternalData: requestIntroPlan{
 			ActorID:    actor.ID,
@@ -807,8 +816,8 @@ func (h *requestIntroHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		rel.Meta[modern.MetaLastActionTick] = float64(ws.Clock.Tick)
 	}
 	if ws.RNG.Float64() >= p.FinalOdds {
-		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.intro_declined", map[string]kernel.ParamValue{
-			"Broker": kernel.EntityParam(p.BrokerID),
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.warm_intro_declined", map[string]kernel.ParamValue{
+			"Target": kernel.EntityParam(p.BrokerID),
 		}), nil)
 		return nil
 	}
@@ -858,9 +867,9 @@ func (h *requestIntroHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		},
 		CreatedAt: ws.Clock.Tick,
 	})
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.intro_completed", map[string]kernel.ParamValue{
-		"Broker": kernel.EntityParam(p.BrokerID),
-		"Target": kernel.EntityParam(npcEnt.ID),
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.warm_intro_success", map[string]kernel.ParamValue{
+		"Target":  kernel.EntityParam(p.BrokerID),
+		"Contact": kernel.EntityParam(npcEnt.ID),
 	}), nil)
 	return nil
 }
@@ -958,10 +967,11 @@ func (h *pitchInvestorHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}},
 		Odds: logOddsToWireDTO(oddsRes, h.eng, "en"),
 		OnSuccess: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.equity", nil),
-			Before: "0%",
-			After:  fmt.Sprintf("%.0f%% / %s", float64(equityBps)/100.0, h.eng.FormatDisplayMoney(maxCheck, cc.Currency)),
-			Delta:  "6m term sheet",
+			Label:    kernel.NewTextRef("modern.delta.equity", nil),
+			Before:   "0%",
+			After:    fmt.Sprintf("%.0f%% / %s", float64(equityBps)/100.0, h.eng.FormatDisplayMoney(maxCheck, cc.Currency)),
+			Delta:    "6m term sheet",
+			DeltaRef: bilingualRef("6m term sheet", "Оферта на 6 мес."),
 		}},
 		InternalData: pitchInvestorPlan{
 			ActorID:        actor.ID,
@@ -1081,10 +1091,12 @@ func (h *enrollApprenticeshipHandler) Plan(state *kernel.WorldState, payload jso
 	return ActionPlan{
 		CommandType: CmdEnrollApprenticeship,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.trade."+p.TradeSpec, nil),
-			Before: "-",
-			After:  fmt.Sprintf("%dm (%s/mo)", durMo, h.eng.FormatDisplayMoney(stipend, cc.Currency)),
-			Delta:  "38 BW · paid trade",
+			Label:    kernel.NewTextRef("modern.trade."+p.TradeSpec, nil),
+			Before:   "-",
+			After:    fmt.Sprintf("%dm (%s/mo)", durMo, h.eng.FormatDisplayMoney(stipend, cc.Currency)),
+			AfterRef: bilingualRef(fmt.Sprintf("%s (%s/mo)", FormatHumanDuration(durMo, "en"), h.eng.FormatDisplayMoney(stipend, cc.Currency)), fmt.Sprintf("%s (%s/мес.)", FormatHumanDuration(durMo, "ru"), h.eng.FormatDisplayMoney(stipend, cc.Currency))),
+			Delta:    "38 BW · paid trade",
+			DeltaRef: bilingualRef("38 BW · paid trade", "38 слот. · оплата"),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: enrollApprenticeshipPlan{
@@ -1161,8 +1173,8 @@ func (h *enrollApprenticeshipHandler) Execute(ctx *kernel.TickContext, plan Acti
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc); err != nil {
 		return err
 	}
-	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.apprenticeship_enrolled", map[string]kernel.ParamValue{
-		"Trade": kernel.RefParam(kernel.NewTextRef("modern.trade."+p.TradeSpec, nil)),
+	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.apprenticeship_started", map[string]kernel.ParamValue{
+		"Spec": kernel.RefParam(kernel.NewTextRef("modern.trade."+p.TradeSpec, nil)),
 	}), nil)
 	return nil
 }
@@ -1279,7 +1291,7 @@ func (e *Engine) resolveV0130RivalStoryletChoice(ctx *kernel.TickContext, intr k
 				modern.SetRelationTag(&newRel, "stage:reconciled")
 				ws.Graph.Add(newRel)
 			}
-			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.rival_reconciled", map[string]kernel.ParamValue{
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.rival_resolved", map[string]kernel.ParamValue{
 				"Target": kernel.EntityParam(intr.TargetID),
 			}), nil)
 		case "keep_distance":

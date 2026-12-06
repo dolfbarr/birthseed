@@ -649,7 +649,16 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 	}
 	nextTierName := e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+nextTier, nil))
 
-	return []ActionSpec{
+	hasHabitTrack := func(kind string) bool {
+		for _, h := range ch.Health.Habits {
+			if h.Kind == kind && h.Stage != "" && h.Stage != modern.HabitStageNone {
+				return true
+			}
+		}
+		return false
+	}
+
+	specs := []ActionSpec{
 		{
 			ID:       "wellness:cycle_focus",
 			Category: ActionCatWellness,
@@ -793,7 +802,9 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Command:  hubCmd(CmdAdoptPet, AdoptPetPayload{Species: "cat"}),
 			MinAge:   16,
 		},
-		{
+	}
+	if hasHabitTrack(modern.HabitSmoking) {
+		specs = append(specs, ActionSpec{
 			ID:       "wellness:quit_smoking",
 			Category: ActionCatWellness,
 			Order:    120,
@@ -802,8 +813,10 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Subtitle: pick("Enter remission & halve acute withdrawal stress", "Войти в ремиссию и вдвое снизить абстиненцию"),
 			Keywords: "quit smoking nicotine habit курение бросить",
 			Command:  hubCmd(CmdQuitHabit, QuitHabitPayload{Kind: modern.HabitSmoking, Mode: "med_assisted"}),
-		},
-		{
+		})
+	}
+	if hasHabitTrack(modern.HabitAlcohol) {
+		specs = append(specs, ActionSpec{
 			ID:       "wellness:quit_alcohol",
 			Category: ActionCatWellness,
 			Order:    130,
@@ -812,8 +825,10 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Subtitle: pick("$0 transition to sobriety (3m cooldown)", "Переход к трезвости за $0 (перерыв 3 мес.)"),
 			Keywords: "quit alcohol drink habit алкоголь бросить",
 			Command:  hubCmd(CmdQuitHabit, QuitHabitPayload{Kind: modern.HabitAlcohol, Mode: "cold_turkey"}),
-		},
-		{
+		})
+	}
+	if hasHabitTrack(modern.HabitSubstance) {
+		specs = append(specs, ActionSpec{
 			ID:       "wellness:quit_substance",
 			Category: ActionCatWellness,
 			Order:    140,
@@ -822,8 +837,19 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Subtitle: pick("Start remission with withdrawal mitigation", "Начать ремиссию со снижением ломки"),
 			Keywords: "quit substance detox drug habit вещества детокс",
 			Command:  hubCmd(CmdQuitHabit, QuitHabitPayload{Kind: modern.HabitSubstance, Mode: "med_assisted"}),
-		},
-		{
+		})
+	}
+	if len(ch.Health.Habits) > 0 {
+		rehabKind := modern.HabitAlcohol
+		for _, h := range ch.Health.Habits {
+			if h.Stage != "" && h.Stage != modern.HabitStageNone {
+				rehabKind = h.Kind
+				if h.Stage == modern.HabitStageDependent {
+					break
+				}
+			}
+		}
+		specs = append(specs, ActionSpec{
 			ID:       "wellness:rehab_outpatient",
 			Category: ActionCatWellness,
 			Order:    150,
@@ -831,9 +857,11 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Title:    pick("Outpatient Rehab Program (12m Boost)", "Амбулаторный рехаб (защита 12 мес.)"),
 			Subtitle: pick("Halves craving relapse risk while keeping job", "Резко снижает риск срыва без увольнения"),
 			Keywords: "rehab recovery outpatient alcohol substance рехаб",
-			Command:  hubCmd(CmdRehabProgram, RehabProgramPayload{Kind: modern.HabitAlcohol, Mode: "outpatient"}),
+			Command:  hubCmd(CmdRehabProgram, RehabProgramPayload{Kind: rehabKind, Mode: "outpatient"}),
 			MinAge:   14,
-		},
+		})
+	}
+	specs = append(specs, []ActionSpec{
 		{
 			ID:       "wellness:distance_peer",
 			Category: ActionCatWellness,
@@ -933,7 +961,8 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Command:  hubCmd(CmdEnterCompetition, nil),
 			MinAge:   10,
 		},
-	}
+	}...)
+	return specs
 }
 
 func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []ActionSpec {
@@ -1212,7 +1241,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Kind:     ActionKindIntent,
 		Title:    pick("Identity & Beliefs", "Идентичность и убеждения"),
 		Subtitle: idSub,
-		Keywords: "identity heritage religion belief faith transition discreet civil union идентичность наследие религия убеждения закон",
+		Keywords: "identity heritage religion belief faith transition discreet civil union gender sex orientation гендер пол ориентация транс переход идентичность наследие религия убеждения закон",
 		IntentID: "identity_beliefs",
 	})
 
@@ -1236,7 +1265,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 			Order:    38,
 			Kind:     ActionKindCommand,
 			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.end_parental_leave_early", nil)),
-			Subtitle: fmt.Sprintf("%dm · %d%%", fpOv.ParentalLeaveMonthsLeft, fpOv.ParentalLeavePayPct),
+			Subtitle: fmt.Sprintf("%s · %d%%", FormatHumanDuration(fpOv.ParentalLeaveMonthsLeft, lang), fpOv.ParentalLeavePayPct),
 			Keywords: "parental leave return work декрет работа отпуск",
 			Command:  hubCmd(CmdEndParentalLeaveEarly, EndParentalLeaveEarlyPayload{}),
 		})
@@ -1501,7 +1530,7 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 	// 2. Configure Home Mortgage Modal (20%/30%/50%, Primary/Rental).
 	cfgSub := pick("Compare 20% / 30% / 50% down & Primary vs Rental", "Выбор взноса 20% / 30% / 50% и типа владения")
 	if quote != nil {
-		cfgSub = fmt.Sprintf("%s · %s · %.1f%% APR", quote.CityName, quote.PurchasePriceText, quote.AnnualRate*100)
+		cfgSub = fmt.Sprintf("%s · %s · %.1f%% %s", quote.CityName, quote.PurchasePriceText, quote.AnnualRate*100, pick("APR", "годовых"))
 	}
 	specs = append(specs, ActionSpec{
 		ID:       "housing:open_mortgage_picker",

@@ -1244,12 +1244,15 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 				After:    itemName,
 				AfterRef: &itemNameRef,
 				Delta:    "Passed licensing exam",
+				DeltaRef: bilingualRef("Passed licensing exam", "Экзамен сдан"),
 			}},
 			OnFailure: []PlanDelta{{
-				Label:  kernel.NewTextRef("modern.delta.license_exam", nil),
-				Before: "—",
-				After:  "Retake in 3 months",
-				Delta:  "+6 Stress, +2 Education (fee non-refundable)",
+				Label:    kernel.NewTextRef("modern.delta.license_exam", nil),
+				Before:   "—",
+				After:    "Retake in 3 months",
+				AfterRef: bilingualRef("Retake in 3 months", "Пересдача через 3 мес."),
+				Delta:    "+6 Stress, +2 Education (fee non-refundable)",
+				DeltaRef: bilingualRef("+6 Stress, +2 Education (fee non-refundable)", "+6 Стресс, +2 Образование (взнос не возвращается)"),
 			}},
 			InternalData: buyItemPlan{
 				ActorID:       actor.ID,
@@ -1269,9 +1272,11 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 
 	deltaLabel := kernel.NewTextRef("modern.delta.item", nil)
 	deltaAfter := "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency)
+	var deltaRef *kernel.TextRef
 	if def.EffectiveSurface() == kernel.SurfaceSubscription {
 		deltaLabel = kernel.NewTextRef("modern.delta.subscription", nil)
 		deltaAfter = "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency) + "/mo"
+		deltaRef = bilingualRef("-"+h.eng.FormatDisplayMoney(priceLocal, cc.Currency)+"/mo", "-"+h.eng.FormatDisplayMoney(priceLocal, cc.Currency)+"/мес.")
 	}
 	return ActionPlan{
 		CommandType: CmdBuyItem,
@@ -1281,6 +1286,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			After:    itemName,
 			AfterRef: &itemNameRef,
 			Delta:    deltaAfter,
+			DeltaRef: deltaRef,
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyItemPlan{
@@ -1513,10 +1519,12 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{
 			CommandType: CmdSellItem,
 			GuaranteedDeltas: []PlanDelta{{
-				Label:  kernel.NewTextRef("modern.delta.subscription", nil),
-				Before: "Active",
-				After:  "Canceled",
-				Delta:  "$0",
+				Label:     kernel.NewTextRef("modern.delta.subscription", nil),
+				Before:    "Active",
+				BeforeRef: bilingualRef("Active", "Активна"),
+				After:     "Canceled",
+				AfterRef:  bilingualRef("Canceled", "Отменена"),
+				Delta:     "$0",
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: sellItemPlan{
@@ -1652,11 +1660,12 @@ func (h *cancelSubscriptionHandler) Plan(state *kernel.WorldState, payload json.
 	return ActionPlan{
 		CommandType: CmdCancelSubscription,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:    kernel.NewTextRef("modern.delta.subscription", nil),
-			Before:   h.eng.RenderTextRef("en", targetEnt.NameRef),
-			After:    "Canceled",
-			AfterRef: &targetEnt.NameRef,
-			Delta:    "$0",
+			Label:     kernel.NewTextRef("modern.delta.subscription", nil),
+			Before:    h.eng.RenderTextRef("en", targetEnt.NameRef),
+			BeforeRef: &targetEnt.NameRef,
+			After:     "Canceled",
+			AfterRef:  bilingualRef("Canceled", "Отменена"),
+			Delta:     "$0",
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: cancelSubscriptionPlan{
@@ -2237,10 +2246,12 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 	toCityName := h.eng.RenderTextRef("en", tCityEnt.NameRef)
 	deltas := []PlanDelta{{
-		Label:  kernel.NewTextRef("modern.delta.city", nil),
-		Before: fromCityName,
-		After:  toCityName,
-		Delta:  "-" + h.eng.FormatDisplayMoney(movingCost, tCC.Currency),
+		Label:     kernel.NewTextRef("modern.delta.city", nil),
+		Before:    fromCityName,
+		BeforeRef: entityNameRefPtr(state, pc.ResidenceCityID),
+		After:     toCityName,
+		AfterRef:  &tCityEnt.NameRef,
+		Delta:     "-" + h.eng.FormatDisplayMoney(movingCost, tCC.Currency),
 	}}
 	if exitTaxFromLocal > 0 {
 		deltas = append(deltas, PlanDelta{
@@ -2599,14 +2610,17 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 	} else {
 		balBefore := state.Ledger.Balance(actor.ID, opp.Resource)
 		deltaStr := "Free"
+		deltaRef := bilingualRef("Free", "Бесплатно")
 		if effectivePrice > 0 {
 			deltaStr = "-" + h.eng.FormatDisplayMoney(effectivePrice, opp.Resource)
+			deltaRef = nil
 		}
 		deltas = []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(opp.Resource))}),
-			Before: h.eng.FormatDisplayMoney(balBefore, opp.Resource),
-			After:  h.eng.FormatDisplayMoney(balBefore-effectivePrice, opp.Resource),
-			Delta:  deltaStr,
+			Label:    kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(opp.Resource))}),
+			Before:   h.eng.FormatDisplayMoney(balBefore, opp.Resource),
+			After:    h.eng.FormatDisplayMoney(balBefore-effectivePrice, opp.Resource),
+			Delta:    deltaStr,
+			DeltaRef: deltaRef,
 		}}
 	}
 
@@ -3403,10 +3417,11 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 				Delta:  "-" + h.eng.FormatDisplayMoney(p.DownPayment, cc.Currency),
 			},
 			{
-				Label:  kernel.NewTextRef("modern.delta.mortgage", nil),
-				Before: h.eng.FormatDisplayMoney(existingDebtLocal, cc.Currency),
-				After:  h.eng.FormatDisplayMoney(existingDebtLocal+monthlyPayment, cc.Currency),
-				Delta:  "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/month",
+				Label:    kernel.NewTextRef("modern.delta.mortgage", nil),
+				Before:   h.eng.FormatDisplayMoney(existingDebtLocal, cc.Currency),
+				After:    h.eng.FormatDisplayMoney(existingDebtLocal+monthlyPayment, cc.Currency),
+				Delta:    "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/month",
+				DeltaRef: bilingualRef("+"+h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency)+"/mo", "+"+h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency)+"/мес."),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
