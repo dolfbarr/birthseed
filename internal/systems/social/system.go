@@ -1,13 +1,11 @@
 package social
 
 import (
-	"fmt"
 	"math"
 	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
 )
 
 const (
@@ -39,14 +37,19 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	// 1. Maintain social graph strength decay & active actor support-network stress buffer.
 	s.tickRelationships(ctx)
 
-	// 2. Range-crossing Age 25/40/60/75 milestone cards for active actor.
+	// 2. Maintain online dating match queue, ghosting/catfishing, and romance storylets.
+	if err := s.tickOnlineDatingAndRomance(ctx); err != nil {
+		return err
+	}
+
+	// 3. Range-crossing Age 25/40/60/75 milestone cards for active actor.
 	if err := s.checkMilestones(ctx); err != nil {
 		return err
 	}
 
-	// 3. Quarterly organic friendship growth & autonomous SimpleActorPolicy for alive non-active peers & grown children.
+	// 4. Quarterly organic contacts growth & autonomous SimpleActorPolicy for alive non-active peers & grown family/cohabiting partners.
 	if ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
-		if err := s.growOrganicFriends(ctx); err != nil {
+		if err := s.growOrganicContacts(ctx); err != nil {
 			return err
 		}
 		for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
@@ -76,9 +79,20 @@ func (*System) isFamilyOfActive(ws *kernel.WorldState, pid kernel.EntityID) bool
 	if ws.ActiveActorID == 0 {
 		return false
 	}
-	return len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelChild)) > 0 ||
+	if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelChild)) > 0 ||
 		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0 ||
-		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelParent)) > 0
+		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelParent)) > 0 {
+		return true
+	}
+	for _, eid := range ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelPartner) {
+		if rel := ws.Graph.Get(eid); rel != nil {
+			st := modern.RelationStage(rel)
+			if st == modern.StageCohabiting || st == modern.StageEngaged {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (*System) tickRelationships(ctx *kernel.TickContext) {
@@ -90,6 +104,12 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 	if actor == nil || !actor.Alive {
 		return
 	}
+	actorPC, hasAPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if hasAPC && modern.EnsurePersonIdentity(ws.Seed, actor.ID, &actorPC) {
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, actorPC)
+	}
+	socProf, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial)
+
 	agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, nil, nil, nil, nil)
 	friendDecay := 0.25 * (1.0 - agg.FriendDecayDiscount)
 	hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth)
@@ -98,11 +118,12 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 		audFamilyDecay = 0.5
 	}
 	support := 0.0
-	// Close birth/chosen family relations provide steady emotional support with zero trust decay unless eroded by AUD;
-	// non-family friends/mentors gently decay unless maintained.
+	var pruneIDs []kernel.RelationID
 	allRelKinds := []string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
 		kernel.RelSpouse, kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
+		kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance, kernel.RelPartner,
+		kernel.RelExPartner, kernel.RelExSpouse, kernel.RelAppMatch,
 	}
 	for _, kind := range allRelKinds {
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kind) {
@@ -111,7 +132,13 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 				continue
 			}
 			other := ws.Entities.Get(rel.OtherEnd(actor.ID))
-			if other == nil || !other.Alive {
+			if other == nil {
+				continue
+			}
+			if !other.Alive {
+				if kind == kernel.RelSpouse && modern.RelationStage(rel) == modern.StageMarried {
+					modern.SetRelationStage(rel, modern.StageWidowed, ws.Clock.Tick)
+				}
 				continue
 			}
 			if kind == kernel.RelChild {
@@ -119,167 +146,49 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 					continue
 				}
 			}
-			if kind == kernel.RelFriend || kind == kernel.RelMentor {
+			switch kind {
+			case kernel.RelFriend, kernel.RelMentor, kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance:
 				rel.Strength = clampVal(rel.Strength-friendDecay-audFamilyDecay, 0, 100)
-			} else if audFamilyDecay > 0 {
-				rel.Strength = clampVal(rel.Strength-audFamilyDecay, 0, 100)
+			case kernel.RelPartner:
+				lastTick := kernel.Tick(rel.Meta[modern.MetaLastInteractTick])
+				if ws.Clock.Tick >= lastTick+3 {
+					rel.Strength = clampVal(rel.Strength-0.10-audFamilyDecay, 0, 100)
+					rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]-0.15, 0, 100)
+				} else if audFamilyDecay > 0 {
+					rel.Strength = clampVal(rel.Strength-audFamilyDecay, 0, 100)
+				}
+			case kernel.RelAppMatch, kernel.RelExPartner, kernel.RelExSpouse:
+				// Managed explicitly by dating/relationship actions.
+			default:
+				if audFamilyDecay > 0 {
+					rel.Strength = clampVal(rel.Strength-audFamilyDecay, 0, 100)
+				}
 			}
-			if rel.Strength >= 60 {
+			if (ws.Clock.Tick%12 == 0 || rel.Meta[modern.MetaCompatibility] == 0) &&
+				(kind == kernel.RelPartner || kind == kernel.RelAppMatch || kind == kernel.RelAcquaintance || kind == kernel.RelFriend || kind == kernel.RelColleague || kind == kernel.RelBoss) {
+				ComputePairCompatOnGraph(ws, ctx.Components, actor.ID, other.ID, socProf.DatingProfile.Intent, rel)
+			}
+			if kind != kernel.RelAppMatch && kind != kernel.RelExPartner && kind != kernel.RelExSpouse && kind != kernel.RelPartner && rel.Strength >= 60 {
 				support += 0.15
 			}
+			if (kind == kernel.RelAcquaintance || kind == kernel.RelColleague || kind == kernel.RelBoss) &&
+				rel.Strength < 15 && modern.RelationStage(rel) == modern.StageAcquaintance {
+				lastTick := kernel.Tick(rel.Meta[modern.MetaLastInteractTick])
+				if lastTick == 0 {
+					lastTick = rel.CreatedAt
+				}
+				if ws.Clock.Tick >= lastTick+24 {
+					pruneIDs = append(pruneIDs, rel.ID)
+				}
+			}
 		}
+	}
+	for _, pid := range pruneIDs {
+		ws.Graph.Remove(pid)
 	}
 	if support > 0 {
 		actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]-minFloat(support, 0.6), 0, 100)
 	}
-}
-
-func (*System) growOrganicFriends(ctx *kernel.TickContext) error {
-	ws := ctx.State
-	if ws.ActiveActorID == 0 {
-		return nil
-	}
-	actor := ws.Entities.Get(ws.ActiveActorID)
-	if actor == nil || !actor.Alive {
-		return nil
-	}
-	pc, has, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
-	if err != nil || !has || pc.AgeYears < 6 {
-		return nil
-	}
-	livingFriends := 0
-	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelFriend) {
-		if other := ws.Entities.Get(edge.OtherEnd(actor.ID)); other != nil && other.Alive {
-			livingFriends++
-		}
-	}
-	if livingFriends >= maxLivingFriends {
-		return nil
-	}
-
-	var contextKey string
-	var chance float64
-	switch {
-	case pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.SchoolStatus != modern.SchoolStatusNotEnrolled:
-		contextKey = "school"
-		chance = 0.18
-	case pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0:
-		contextKey = "university"
-		chance = 0.22
-	default:
-		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
-			contextKey = "work"
-			chance = 0.16
-		} else if ws.Focus == kernel.FocusNetwork && pc.AgeYears >= 16 {
-			contextKey = "community"
-			chance = 0.15
-		}
-	}
-	var hobbyTag string
-	if hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](actor, ctx.Components, modern.CompHobbies); hasHob {
-		bestSk := -1.0
-		for _, r := range hob.Hobbies {
-			if r.Active && r.Skill > bestSk {
-				bestSk = r.Skill
-				hobbyTag = "hobby_" + r.Domain
-			}
-		}
-	}
-	if hobbyTag != "" {
-		if contextKey == "" {
-			contextKey = hobbyTag
-			chance = 0.16
-		} else if kernel.SplitRNG(ws.Seed, "organic_friend_hobby", actor.ID, ws.Clock.Tick).Float64() < 0.35 {
-			contextKey = hobbyTag
-			chance += 0.10
-		}
-	}
-	if contextKey == "" {
-		return nil
-	}
-	if ws.Focus == kernel.FocusNetwork {
-		chance += 0.08
-	}
-	chance *= modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)
-	chance = clampVal(chance, 0.05, 0.45)
-
-	fRNG := kernel.SplitRNG(ws.Seed, "organic_friend", actor.ID, ws.Clock.Tick)
-	if fRNG.Float64() >= chance {
-		return nil
-	}
-
-	iso := "USA"
-	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-		if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC && cc.ISO3 != "" {
-			iso = cc.ISO3
-		}
-	}
-	ident := statsdb.GenerateIdentity(fRNG, iso)
-	var friendAge int
-	switch contextKey {
-	case "school":
-		friendAge = maxInt(6, pc.AgeYears+fRNG.IntN(3)-1)
-	case "university":
-		friendAge = maxInt(18, pc.AgeYears+fRNG.IntN(5)-2)
-	default:
-		friendAge = maxInt(18, pc.AgeYears+fRNG.IntN(11)-4)
-	}
-	tpy := ws.Clock.Calendar.TicksPerYear
-	if tpy <= 0 {
-		tpy = 12
-	}
-	traitPool := [][]string{{"loyal"}, {"curious"}, {"gregarious"}, {"empathetic"}, {"diligent"}}
-	friend := ws.Entities.Add(kernel.Entity{
-		Kind:  kernel.KindPerson,
-		DefID: fmt.Sprintf("modern:friend:%d", ws.Clock.Tick),
-		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-			"en": kernel.StrParam(ident.FullNameEN),
-			"ru": kernel.StrParam(ident.FullNameRU),
-		}),
-		BaseStats: map[kernel.StatID]float64{
-			"core:stat:health":       90,
-			"core:stat:stress":       10,
-			"core:stat:education":    clampVal(actor.BaseStats[statEducation], 20, 75),
-			"core:stat:credit_score": 660,
-		},
-		CreatedAt: ws.Clock.Tick,
-		Alive:     true,
-	})
-	if err := kernel.SetComponent(friend, ctx.Components, modern.CompPerson, modern.PersonComponent{
-		FullNameEN:            ident.FullNameEN,
-		FullNameRU:            ident.FullNameRU,
-		NationalityEN:         ident.NationalityEN,
-		NationalityRU:         ident.NationalityRU,
-		BirthCityID:           pc.ResidenceCityID,
-		BirthTick:             ws.Clock.Tick - kernel.Tick(friendAge*int(tpy)),
-		AgeYears:              friendAge,
-		CitizenshipCountryID:  pc.ResidenceCountryID,
-		ResidenceCountryID:    pc.ResidenceCountryID,
-		ResidenceCityID:       pc.ResidenceCityID,
-		TaxResidencyCountryID: pc.ResidenceCountryID,
-		LifestyleTier:         modern.LifestyleModest,
-		BandwidthCap:          100,
-		Traits:                traitPool[fRNG.IntN(len(traitPool))],
-	}); err != nil {
-		return err
-	}
-	var friendTags []string
-	if hobbyTag != "" && contextKey == hobbyTag {
-		friendTags = []string{hobbyTag}
-	}
-	ws.Graph.Add(kernel.Relation{
-		From:      actor.ID,
-		To:        friend.ID,
-		Kind:      kernel.RelFriend,
-		Strength:  54 + float64(fRNG.IntN(15)),
-		Tags:      friendTags,
-		CreatedAt: ws.Clock.Tick,
-	})
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.new_friend", map[string]kernel.ParamValue{
-		"Context": kernel.RefParam(kernel.NewTextRef("modern.friend_ctx."+contextKey, nil)),
-		"Target":  kernel.EntityParam(friend.ID),
-	}), nil)
-	return nil
 }
 
 func maxInt(a, b int) int {

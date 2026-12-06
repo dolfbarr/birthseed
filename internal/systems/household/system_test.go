@@ -850,4 +850,28 @@ func TestLivingCostDiscountsAndItemSubscriptionLapse(t *testing.T) {
 	if gearIC3.UpkeepLapsed || gearIC3.MissedUpkeepMonths != 0 {
 		t.Fatalf("expected physical item recovered after funding, got %+v", gearIC3)
 	}
+
+	// Verify v0.12.0 shared cohabiting housing (-35% rent) + active dating profile (+4 BW) + cohabiting partner owning primary home.
+	_, _, soloRentTotal := household.EstimateMonthlyLivingCostWithHousehold(ws, cityComp, cc, adultPC, false, false, modern.ItemAggregateEffects{})
+	shRent, shLiv, shTot := household.EstimateMonthlyLivingCostWithHousehold(ws, cityComp, cc, adultPC, false, true, modern.ItemAggregateEffects{})
+	if shTot >= soloRentTotal || shTot != shRent+shLiv {
+		t.Fatalf("expected shared cohabiting housing %d < solo %d", shTot, soloRentTotal)
+	}
+	_ = kernel.SetComponent(actor, reg, modern.CompSocial, modern.SocialProfileComponent{
+		DatingProfile: modern.DatingProfileConfig{Active: true},
+	})
+	partner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(partner, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 27, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	pProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(pProp, reg, modern.CompProperty, modern.PropertyComponent{CityID: city.ID, Currency: "usd", IsPrimary: true})
+	ws.Graph.Add(kernel.Relation{From: partner.ID, To: pProp.ID, Kind: kernel.RelOwns})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: partner.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 75, Tags: []string{modern.StageCohabiting}})
+	ws.Clock.Tick = 4
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("Tick 4 cohabiting/dating: %v", err)
+	}
+	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pcAfter.BandwidthUsed < 19 {
+		t.Fatalf("expected active dating profile BW reflected, got %d", pcAfter.BandwidthUsed)
+	}
 }

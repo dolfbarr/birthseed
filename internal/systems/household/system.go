@@ -657,6 +657,9 @@ func (*System) buildStressContext(
 		if hasHobAct {
 			used += modern.ActiveHobbiesBandwidth(&hobAct)
 		}
+		if socAct, hasSocAct, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocAct && socAct.DatingProfile.Active {
+			used += modern.DatingProfileBWCost
+		}
 		if used < 0 {
 			used = 0
 		}
@@ -679,16 +682,58 @@ func (*System) buildStressContext(
 	var ldrActive bool
 	var supportCount int
 	var partnerAtten float64
+	var partnerMain float64
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
 		spEnt := ws.Entities.Get(edge.OtherEnd(pid))
 		if spEnt == nil || !spEnt.Alive {
+			continue
+		}
+		stage := modern.RelationStage(edge)
+		if stage == modern.StageDivorced || stage == modern.StageWidowed {
 			continue
 		}
 		if spc, ok, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); ok {
 			if spc.ResidenceCityID != pc.ResidenceCityID {
 				ldrActive = true
 			} else if edge.Strength >= 50 && partnerAtten == 0 {
-				partnerAtten = 0.10
+				a, m := modern.RomanticPassiveStressContribution(stage, edge.Meta[modern.MetaStrain])
+				if a > 0 {
+					partnerAtten = a
+					partnerMain = m
+				} else {
+					partnerAtten = 0.10
+					partnerMain = 0.40
+				}
+			}
+		}
+		if edge.Strength >= 55 {
+			supportCount++
+		}
+	}
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
+		pEnt := ws.Entities.Get(edge.OtherEnd(pid))
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		stage := modern.RelationStage(edge)
+		if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); ok {
+			if stage == modern.StageCohabiting || modern.HasRelationTag(edge, "cohabiting_home") {
+				if ppc.ResidenceCityID == pc.ResidenceCityID {
+					for _, pe := range ws.Graph.Outgoing(pEnt.ID, kernel.RelOwns) {
+						pr := ws.Entities.Get(pe.To)
+						if pr != nil && pr.Alive && pr.Kind == kernel.KindProperty {
+							if pProp, okP, _ := kernel.GetComponent[modern.PropertyComponent](pr, ctx.Components, modern.CompProperty); okP && pProp.IsPrimary && pProp.CityID == pc.ResidenceCityID {
+								spouseOwnsPrimary = true
+								break
+							}
+						}
+					}
+				}
+			}
+			a, m := modern.RomanticPassiveStressContribution(stage, edge.Meta[modern.MetaStrain])
+			if a > partnerAtten {
+				partnerAtten = a
+				partnerMain = m
 			}
 		}
 		if edge.Strength >= 55 {
@@ -729,8 +774,9 @@ func (*System) buildStressContext(
 	}
 
 	var runway float64
+	sharedHousing := modern.HasSharedHousingPartner(ws, ctx.Components, pid, pc.ResidenceCityID)
 	if hasGeo && pc.AgeYears >= 18 && cc.Currency != "" {
-		_, _, baseUpkeep := EstimateMonthlyLivingCostWithItems(ws, city, cc, *pc, hasPrimary || spouseOwnsPrimary, agg)
+		_, _, baseUpkeep := EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, hasPrimary || spouseOwnsPrimary, sharedHousing, agg)
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		childUpkeep := modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
 		nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, pid)
@@ -849,7 +895,9 @@ func (*System) buildStressContext(
 	if modern.HasTrait(pc.EarnedTraits, modern.EarnedResilient) || modern.HasTrait(pc.EarnedTraits, modern.EarnedDisciplined) {
 		traitAtten = 0.05
 	}
-	if partnerAtten > 0 {
+	if partnerMain > 0 {
+		mainSum += partnerMain
+	} else if partnerAtten > 0 {
 		mainSum += 0.40
 	}
 	if socialAtten >= 0.06 {
@@ -986,6 +1034,33 @@ func EstimateMonthlyLivingCostWithItems(
 	return rentLocal, livingLocal, totalLocal
 }
 
+// EstimateMonthlyLivingCostWithHousehold applies shared-housing rent cost splitting (-35% rent per person
+// when cohabiting or living with a same-city spouse without owning a primary home) on top of item discounts.
+func EstimateMonthlyLivingCostWithHousehold(
+	ws *kernel.WorldState,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	pc modern.PersonComponent,
+	ownsPrimary bool,
+	sharedHousing bool,
+	agg modern.ItemAggregateEffects,
+) (rentLocal, livingLocal, totalLocal kernel.Amount) {
+	rentLocal, livingLocal, _ = EstimateMonthlyLivingCostWithItems(ws, city, cc, pc, ownsPrimary, agg)
+	if pc.AgeYears < 18 {
+		return 0, 0, 0
+	}
+	if !ownsPrimary && sharedHousing && rentLocal > 50 {
+		if splitRent, err := kernel.MulDiv(rentLocal, 6500, 10_000); err == nil {
+			rentLocal = splitRent
+			if rentLocal < 50 {
+				rentLocal = 50
+			}
+		}
+	}
+	totalLocal = rentLocal + livingLocal
+	return rentLocal, livingLocal, totalLocal
+}
+
 func (*System) payMonthlyUpkeep(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
@@ -1000,7 +1075,8 @@ func (*System) payMonthlyUpkeep(
 	if cc.HouseholdPoolID == 0 || pc.AgeYears < 18 {
 		return
 	}
-	_, _, upkeep := EstimateMonthlyLivingCostWithItems(ws, city, cc, *pc, ownsPrimary, agg)
+	sharedHousing := modern.HasSharedHousingPartner(ws, ctx.Components, ent.ID, pc.ResidenceCityID)
+	_, _, upkeep := EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, ownsPrimary, sharedHousing, agg)
 	if len(minorChildAgesMo) > 0 {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)

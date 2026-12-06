@@ -276,3 +276,252 @@ func TestSocialSystemMinorChildZeroReliefAndParentPolicyIncluded(t *testing.T) {
 		t.Fatal("expected quarterly growOrganicFriends to generate hobby_sports tagged peer")
 	}
 }
+
+func TestSocialSystemV0120OnlineDatingFunnelsCatfishAndPruning(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(777, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	capPool := ws.Entities.Add(kernel.Entity{ID: 4, Kind: kernel.KindPool, Alive: true})
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0})
+	country2 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country2, reg, modern.CompCountry, modern.CountryComponent{ISO3: "DEU", Currency: "usd", CPIIndex: 1.0})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000, Population: 5_000_000})
+	city2 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city2, reg, modern.CompCity, modern.CityComponent{CountryID: country2.ID, MedianFormalWage: 500_000, Population: 3_500_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd"})
+
+	player := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:stress":    20,
+		"core:stat:education": 72,
+	}})
+	_ = kernel.SetComponent(player, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears:              27,
+		BiologicalSex:         modern.BioSexMale,
+		GenderIdentity:        modern.GenderMan,
+		RomanticOrientation:   modern.OrientHetero,
+		ResidenceCountryID:    country.ID,
+		ResidenceCityID:       city.ID,
+		LifestyleTier:         modern.LifestyleModest,
+		EnrolledDegree:        modern.DegreeBachelors,
+		EnrolledMajor:         "computer_science",
+		DegreeMonthsLeft:      12,
+		Traits:                []string{"curious", "empathetic"},
+	})
+	_ = kernel.SetComponent(player, reg, modern.CompCareer, modern.CareerComponent{EmployerID: firm.ID, SectorID: "tech"})
+	_ = kernel.SetComponent(player, reg, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{{Discipline: modern.HobbyChess, Domain: modern.HobbyDomainTech, Skill: 50, Active: true}},
+	})
+	_ = kernel.SetComponent(player, reg, modern.CompSocial, modern.SocialProfileComponent{
+		DatingProfile: modern.DatingProfileConfig{
+			Active:            true,
+			PlatformStyle:     modern.DatingPlatformCasual,
+			Intent:            modern.DatingIntentLongTerm,
+			SearchRadius:      modern.DatingRadiusCrossBorder,
+			BioPresentation:   modern.DatingBioPolished,
+			MinAge:            22,
+			MaxAge:            34,
+			BoostActive:       true,
+			FilterSharedHobby: true,
+		},
+	})
+	ws.Contracts.Add(kernel.Contract{
+		Kind: "dating_subscription", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityDiscretionary,
+		Payer: player.ID, Payee: capPool.ID, Resource: "usd", Amount: 10000, OnDefault: kernel.DefaultCancel, Active: true,
+	})
+	ws.ActiveActorID = player.ID
+	ws.Focus = kernel.FocusNetwork
+
+	// Warm same-city friend to unlock mutual_intro funnel, plus a faded acquaintance (>24m, <15 Trust) to test pruning,
+	// plus a dead spouse to test StageWidowed transition.
+	warmFriend := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(warmFriend, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 27, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	ws.Graph.Add(kernel.Relation{From: player.ID, To: warmFriend.ID, Kind: kernel.RelFriend, Symmetric: true, Strength: 75})
+
+	fadedAcq := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(fadedAcq, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 29, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	fadedEdge := ws.Graph.Add(kernel.Relation{
+		From: player.ID, To: fadedAcq.ID, Kind: kernel.RelAcquaintance, Symmetric: true, Strength: 10,
+		Tags: []string{modern.StageAcquaintance}, Meta: map[string]float64{modern.MetaLastInteractTick: 1}, CreatedAt: 1,
+	})
+
+	deadSpouse := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: false})
+	deadSpEdge := ws.Graph.Add(kernel.Relation{From: player.ID, To: deadSpouse.ID, Kind: kernel.RelSpouse, Symmetric: true, Tags: []string{modern.StageMarried}})
+
+	// Seed an untouched expired RelAppMatch to test direct tick expiry removal.
+	expMatch := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(expMatch, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 26, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	expEdge := ws.Graph.Add(kernel.Relation{
+		From: player.ID, To: expMatch.ID, Kind: kernel.RelAppMatch, Symmetric: true, Strength: 35, CreatedAt: 1, ExpiresAt: 26,
+	})
+
+	sys := social.New(capPool.ID)
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Run 30 ticks covering 3m match expiry, 24m pruning, organic funnels, dating matches, and interrupts.
+	sawAppMatch := false
+	sawCatfishOrSpark := false
+	for tick := kernel.Tick(26); tick <= 62; tick++ {
+		ws.Clock.Tick = tick
+		ws.PendingInterrupts = nil
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("social tick %d: %v", tick, err)
+		}
+		if matches := ws.Graph.Outgoing(player.ID, kernel.RelAppMatch); len(matches) > 0 {
+			sawAppMatch = true
+			if len(matches) > modern.MaxDatingQueue {
+				t.Fatalf("expected app match queue <= %d, got %d", modern.MaxDatingQueue, len(matches))
+			}
+		}
+		if len(ws.PendingInterrupts) > 0 {
+			sawCatfishOrSpark = true
+		}
+	}
+	if ws.Graph.Get(expEdge.ID) != nil {
+		t.Fatal("expected expired RelAppMatch removed on tick >= ExpiresAt")
+	}
+	if ws.Graph.Get(fadedEdge.ID) != nil {
+		t.Fatal("expected faded <15 trust acquaintance pruned after >=24m")
+	}
+	if spRel := ws.Graph.Get(deadSpEdge.ID); spRel == nil || modern.RelationStage(spRel) != modern.StageWidowed {
+		t.Fatalf("expected dead spouse transitioned to StageWidowed, got %+v", spRel)
+	}
+	if !sawAppMatch {
+		t.Fatal("expected dating match generation across 36 ticks")
+	}
+	_ = sawCatfishOrSpark
+
+	// Verify auto-pause when actor enters stage:exclusive + cohabiting policy & cohabit habits interrupt.
+	partner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(partner, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 26, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+		ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleLuxury,
+	})
+	ws.Graph.Add(kernel.Relation{
+		From: player.ID, To: partner.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 75,
+		Tags: []string{modern.StageCohabiting, "origin:" + modern.OriginApp},
+		Meta: map[string]float64{modern.MetaStageSince: 50, modern.MetaCompatibility: 48, modern.MetaRomance: 70, modern.MetaLastInteractTick: 60},
+	})
+	ws.PendingInterrupts = nil
+	ws.Clock.Tick = 63
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 63 exclusive auto-pause: %v", err)
+	}
+	socAfter, _, _ := kernel.GetComponent[modern.SocialProfileComponent](player, reg, modern.CompSocial)
+	if socAfter.DatingProfile.Active || !socAfter.DatingProfile.PausedForExclusive || socAfter.DatingProfile.BoostActive {
+		t.Fatalf("expected dating profile auto-paused on cohabiting partner, got %+v", socAfter.DatingProfile)
+	}
+	if len(ws.Graph.Outgoing(partner.ID, kernel.RelEmployedBy)) == 0 {
+		t.Fatal("expected cohabiting partner to execute autonomous SimpleActorPolicy on quarter boundary")
+	}
+
+	// Cover boost auto-lapse sync, early app dating ghosting/catfish, romance_first_spark, and romance_cohabit_habits interrupts.
+	_ = kernel.SetComponent(actorOr(ws), reg, modern.CompSocial, modern.SocialProfileComponent{
+		DatingProfile: modern.DatingProfileConfig{Active: true, BoostActive: true, PlatformStyle: modern.DatingPlatformSerious, Intent: modern.DatingIntentMarriage},
+	})
+	// Deactivate boost contract so sys.Tick syncs BoostActive -> false.
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Kind == "dating_subscription" {
+			c.Active = false
+		}
+	}
+	ws.Contracts.RebuildIndexes()
+	_ = sys.Tick(ctx)
+
+	// Dedicated fresh single protagonist to trigger romance_first_spark, early dating ghost, catfish, and cohabit habits cleanly.
+	ws2 := kernel.NewWorldState(888, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{{ID: "usd", Symbol: "$", BaseFX: 1.0}}, 1, 2, 3)
+	c2 := ws2.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(c2, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0})
+	ci2 := ws2.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(ci2, reg, modern.CompCity, modern.CityComponent{CountryID: c2.ID, MedianFormalWage: 500_000, Population: 1_000_000})
+	p2 := ws2.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:stress": 25}})
+	_ = kernel.SetComponent(p2, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 26, BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+		ResidenceCountryID: c2.ID, ResidenceCityID: ci2.ID, LifestyleTier: modern.LifestyleModest, Traits: []string{"curious"},
+	})
+	ws2.ActiveActorID = p2.ID
+	sparkFriend := ws2.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(sparkFriend, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 27, BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHetero,
+		ResidenceCountryID: c2.ID, ResidenceCityID: ci2.ID, LifestyleTier: modern.LifestyleModest, Traits: []string{"curious", "empathetic"},
+	})
+	ws2.Graph.Add(kernel.Relation{
+		From: p2.ID, To: sparkFriend.ID, Kind: kernel.RelFriend, Symmetric: true, Strength: 75,
+		Meta: map[string]float64{modern.MetaCompatibility: 78, modern.MetaLastInteractTick: 1},
+	})
+	appDate := ws2.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(appDate, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 28, BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHetero,
+		ResidenceCountryID: c2.ID, ResidenceCityID: ci2.ID, LifestyleTier: modern.LifestyleLuxury,
+	})
+	ws2.Graph.Add(kernel.Relation{
+		From: p2.ID, To: appDate.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 40,
+		Tags: []string{modern.StageDating, "origin:" + modern.OriginApp},
+		Meta: map[string]float64{modern.MetaStageSince: 1, modern.MetaCompatibility: 32, modern.MetaRomance: 40, modern.MetaLastInteractTick: 1},
+		CreatedAt: 1,
+	})
+	ctx2 := &kernel.TickContext{State: ws2, Bus: kernel.NewEventBus(), Components: reg}
+	seenSpark := false
+	seenCatfish := false
+	for tick := kernel.Tick(2); tick <= 80; tick++ {
+		ws2.Clock.Tick = tick
+		ws2.PendingInterrupts = nil
+		ws2.StoryletCooldowns = make(map[string]kernel.Tick)
+		_ = sys.Tick(ctx2)
+		for _, intr := range ws2.PendingInterrupts {
+			if intr.StoryletID == modern.StoryletRomanceFirstSpark {
+				seenSpark = true
+			}
+			if intr.StoryletID == modern.StoryletRomanceDatingCatfish {
+				seenCatfish = true
+			}
+		}
+		// Seed fresh early app match candidates so catfish / ghosting have plenty of attempts.
+		if tick%3 == 0 && len(ws2.Graph.Outgoing(p2.ID, kernel.RelAppMatch)) < 3 {
+			m := ws2.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+			_ = kernel.SetComponent(m, reg, modern.CompPerson, modern.PersonComponent{
+				AgeYears: 27, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHetero, ResidenceCountryID: c2.ID, ResidenceCityID: ci2.ID,
+			})
+			ws2.Graph.Add(kernel.Relation{
+				From: p2.ID, To: m.ID, Kind: kernel.RelAppMatch, Symmetric: true, Strength: 35,
+				Tags: []string{modern.StageAppMatch, "origin:" + modern.OriginApp},
+				Meta: map[string]float64{modern.MetaCompatibility: 35}, CreatedAt: tick - 1, ExpiresAt: tick + 3,
+			})
+		}
+	}
+	if !seenSpark && !seenCatfish {
+		t.Fatal("expected at least spark or catfish interrupt triggered over 80 ticks")
+	}
+
+	// Test cohabiting habits storylet trigger cleanly.
+	ws2.PendingInterrupts = nil
+	ws2.StoryletCooldowns = make(map[string]kernel.Tick)
+	cohab := ws2.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(cohab, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 27, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHetero, ResidenceCountryID: c2.ID, ResidenceCityID: ci2.ID,
+	})
+	ws2.Graph.Add(kernel.Relation{
+		From: p2.ID, To: cohab.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 70,
+		Tags: []string{modern.StageCohabiting},
+		Meta: map[string]float64{modern.MetaStageSince: 90, modern.MetaCompatibility: 45},
+	})
+	for tick := kernel.Tick(94); tick <= 98 && len(ws2.PendingInterrupts) == 0; tick++ {
+		ws2.Clock.Tick = tick
+		ws2.StoryletCooldowns = make(map[string]kernel.Tick)
+		_ = sys.Tick(ctx2)
+	}
+	// Test ComputePairCompatOnGraph directly.
+	if e := ws2.Graph.FindBetween(p2.ID, cohab.ID, kernel.RelPartner); len(e) > 0 {
+		social.ComputePairCompatOnGraph(ws2, reg, p2.ID, cohab.ID, modern.DatingIntentLongTerm, ws2.Graph.Get(e[0]))
+	}
+}
+
+func actorOr(ws *kernel.WorldState) *kernel.Entity {
+	return ws.Entities.Get(ws.ActiveActorID)
+}

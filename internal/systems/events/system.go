@@ -65,6 +65,9 @@ type storyletEvalCtx struct {
 	congenital      []string
 	badCompanyLevel int
 	truancyScore    float64
+	partnerStages   map[string]bool
+	maxRelStrain    float64
+	hasLDR          bool
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -234,10 +237,26 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		careerRung = car.Rung
 	}
 	married := false
-	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
-		if sp := ws.Entities.Get(edge.OtherEnd(actor.ID)); sp != nil && sp.Alive {
-			married = true
-			break
+	partnerStages := make(map[string]bool)
+	maxStrain := 0.0
+	hasLDR := false
+	for _, k := range []string{kernel.RelSpouse, kernel.RelPartner} {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, k) {
+			if sp := ws.Entities.Get(edge.OtherEnd(actor.ID)); sp != nil && sp.Alive {
+				st := modern.RelationStage(edge)
+				if st != "" {
+					partnerStages[st] = true
+				}
+				if k == kernel.RelSpouse && st != modern.StageDivorced && st != modern.StageWidowed {
+					married = true
+				}
+				if edge.Meta[modern.MetaStrain] > maxStrain {
+					maxStrain = edge.Meta[modern.MetaStrain]
+				}
+				if spc, okSP, _ := kernel.GetComponent[modern.PersonComponent](sp, ctx.Components, modern.CompPerson); okSP && spc.ResidenceCityID != pc.ResidenceCityID {
+					hasLDR = true
+				}
+			}
 		}
 	}
 	enrolledSchool := pc.AgeYears >= 6 && pc.AgeYears < 18 &&
@@ -280,6 +299,9 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		congenital:      pc.CongenitalTraits,
 		badCompanyLevel: badCo,
 		truancyScore:    truancy,
+		partnerStages:   partnerStages,
+		maxRelStrain:    maxStrain,
+		hasLDR:          hasLDR,
 	}
 }
 
@@ -501,6 +523,15 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		if !c.married {
 			return false
 		}
+	}
+	if st.RequirePartnerStage != "" && !c.partnerStages[st.RequirePartnerStage] {
+		return false
+	}
+	if st.MinRelStrain > 0 && c.maxRelStrain < st.MinRelStrain {
+		return false
+	}
+	if st.RequireLDR && !c.hasLDR {
+		return false
 	}
 	for _, blocked := range st.BlocksCongenitalTraits {
 		if modern.HasTrait(c.congenital, blocked) {
