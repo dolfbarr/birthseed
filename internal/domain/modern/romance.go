@@ -117,11 +117,16 @@ type DatingProfileConfig struct {
 
 // SocialProfileComponent (`modern:social`) stores per-person dating config and forward-compatible social settings.
 type SocialProfileComponent struct {
-	DatingProfile        DatingProfileConfig        `json:"dating_profile,omitempty"`
-	HouseholdFinanceMode string                     `json:"household_finance_mode,omitempty"`
-	CirclePriorities     map[string]string          `json:"circle_priorities,omitempty"`
-	ContactPins          map[kernel.EntityID]string `json:"contact_pins,omitempty"`
-	ActionCooldowns      map[string]kernel.Tick     `json:"action_cooldowns,omitempty"`
+	DatingProfile          DatingProfileConfig        `json:"dating_profile,omitempty"`
+	HouseholdFinanceMode   string                     `json:"household_finance_mode,omitempty"`
+	FinanceSupporterID     kernel.EntityID            `json:"finance_supporter_id,omitempty"`
+	DependentAllowanceFrac float64                    `json:"dependent_allowance_frac,omitempty"`
+	ActiveDisputes         []DisputeState             `json:"active_disputes,omitempty"`
+	NeglectStreakMonths    int                        `json:"neglect_streak_months,omitempty"`
+	CounselingUntilTick    kernel.Tick                `json:"counseling_until_tick,omitempty"`
+	CirclePriorities       map[string]string          `json:"circle_priorities,omitempty"`
+	ContactPins            map[kernel.EntityID]string `json:"contact_pins,omitempty"`
+	ActionCooldowns        map[string]kernel.Tick     `json:"action_cooldowns,omitempty"`
 }
 
 // NormalizeDatingProfile fills canonical defaults and clamps age brackets safely.
@@ -503,7 +508,8 @@ func HasSharedHousingPartner(ws *kernel.WorldState, comps *kernel.ComponentRegis
 		if other == nil || !other.Alive {
 			continue
 		}
-		if RelationStage(edge) == StageSeparated {
+		st := RelationStage(edge)
+		if st == StageSeparated || st == StageDivorced || st == StageWidowed {
 			continue
 		}
 		if opc, ok, _ := kernel.GetComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
