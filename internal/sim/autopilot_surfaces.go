@@ -1927,6 +1927,28 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
+	// 0b. Proactive family planning / contraception for unmarried career/cautious/balanced adults.
+	if prof.AgeYears >= 18 && !prof.HasSpouse && pc.ContraceptionStance == "" && *executed < maxCmds &&
+		(prof.Preset == modern.AutopilotPresetAmbitious || prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced) {
+		tryStances := []string{}
+		if prof.RunwayMonths >= 3.0 {
+			tryStances = append(tryStances, modern.ContraceptionLARC)
+		}
+		if prof.RunwayMonths >= 2.0 {
+			tryStances = append(tryStances, modern.ContraceptionBarrierPill)
+		}
+		for _, stance := range tryStances {
+			rawCon, _ := MarshalPayload(SetContraceptionPayload{Stance: stance})
+			envCon := kernel.CommandEnvelope{Type: CmdSetContraception, Payload: rawCon}
+			if e.Preview("en", envCon).Valid {
+				if _, err := e.Apply(envCon); err == nil {
+					*executed++
+					return false, ""
+				}
+			}
+		}
+	}
+
 	// 1. Online Dating, Structured Courtship, Marriage & Childbirth consideration (respecting milestone guardrails!).
 	if prof.AgeYears >= 20 && !prof.HasSpouse && soc.DatingProfile.Active && (pc.BandwidthUsed > pc.BandwidthCap-2 || prof.Stress >= 78) && *executed < maxCmds {
 		rawOff, _ := MarshalPayload(ManageDatingProfilePayload{Action: "toggle"})

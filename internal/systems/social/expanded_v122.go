@@ -316,7 +316,7 @@ func (s *System) tickMonthlyUnplannedConception(ctx *kernel.TickContext, actor *
 			if st == modern.StageBrokenUp || st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
 				continue
 			}
-			if kind == kernel.RelPartner && st != modern.StageDating && st != modern.StageCasual &&
+			if kind == kernel.RelPartner && st != modern.StageCasual &&
 				st != modern.StageSteadyNonMarital && st != modern.StageCohabitingCommon && mode != modern.RelModeAffairSecret {
 				continue
 			}
