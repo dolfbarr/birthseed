@@ -31,6 +31,7 @@ const (
 	RelColleague    = "colleague"
 	RelBoss         = "boss"
 	RelPartner      = "partner"
+	RelFling        = "fling"
 	RelExPartner    = "ex_partner"
 	RelExSpouse     = "ex_spouse"
 	RelGuardian     = "guardian"

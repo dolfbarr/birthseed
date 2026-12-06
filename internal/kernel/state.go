@@ -62,17 +62,18 @@ type InterruptChoice struct {
 
 // PendingInterrupt represents a blocking critical event surfaced exclusively at tick boundaries.
 type PendingInterrupt struct {
-	ID         string            `json:"id"`
-	StoryletID string            `json:"storylet_id"`
-	Tick       Tick              `json:"tick"`
-	PhaseOrder int               `json:"phase_order"`
-	EventSeq   uint64            `json:"event_seq"`
-	Title      TextRef           `json:"title"`
-	Body       TextRef           `json:"body"`
-	TargetID   EntityID          `json:"target_id,omitempty"`
-	Resource   ResourceID        `json:"resource,omitempty"`
-	Amount     Amount            `json:"amount,omitempty"`
-	Choices    []InterruptChoice `json:"choices"`
+	ID                string            `json:"id"`
+	StoryletID        string            `json:"storylet_id"`
+	Tick              Tick              `json:"tick"`
+	PhaseOrder        int               `json:"phase_order"`
+	EventSeq          uint64            `json:"event_seq"`
+	Title             TextRef           `json:"title"`
+	Body              TextRef           `json:"body"`
+	TargetID          EntityID          `json:"target_id,omitempty"`
+	SecondaryTargetID EntityID          `json:"secondary_target_id,omitempty"`
+	Resource          ResourceID        `json:"resource,omitempty"`
+	Amount            Amount            `json:"amount,omitempty"`
+	Choices           []InterruptChoice `json:"choices"`
 }
 
 // TickContext is passed to each System during an atomic 1-month tick.

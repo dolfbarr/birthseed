@@ -547,6 +547,18 @@ type PersonComponent struct {
 	LifetimeStipendMonthsUsed   int                    `json:"lifetime_stipend_months_used,omitempty"`
 	PeakNetWorth6mUSD           kernel.Amount          `json:"peak_net_worth_6m_usd,omitempty"`
 	Autopilot                   AutopilotState         `json:"autopilot,omitempty"`
+
+	// v0.12.2 / v0.13.2 unified contraception & reproduction lifecycle (omitempty for snapshot compat).
+	TryingToConceive            bool            `json:"trying_to_conceive,omitempty"`
+	ContraceptionStance         string          `json:"contraception_stance,omitempty"`
+	ContraceptionExpiresTick    kernel.Tick     `json:"contraception_expires_tick,omitempty"`
+	PregnancyMonthsLeft         int             `json:"pregnancy_months_left,omitempty"`
+	PregnancyPartnerID          kernel.EntityID `json:"pregnancy_partner_id,omitempty"`
+	PregnancyFetusCount         int             `json:"pregnancy_fetus_count,omitempty"`
+	PregnancyConfirmed          bool            `json:"pregnancy_confirmed,omitempty"`
+	PrenatalPrepTier            string          `json:"prenatal_prep_tier,omitempty"`
+	PostpartumCooldownUntilTick kernel.Tick     `json:"postpartum_cooldown_until_tick,omitempty"`
+	ParentalLeaveUntilTick      kernel.Tick     `json:"parental_leave_until_tick,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

@@ -367,6 +367,8 @@ func RelationStage(rel *kernel.Relation) string {
 		return StageAppMatch
 	case kernel.RelPartner:
 		return StageDating
+	case kernel.RelFling:
+		return StageCasual
 	case kernel.RelExPartner:
 		return StageBrokenUp
 	case kernel.RelExSpouse:
@@ -432,7 +434,7 @@ func IsBloodRelativeKind(relKind string) bool {
 // IsExclusiveOrMarriedStage reports whether a stage locks out opening new dating profiles or second exclusive partners.
 func IsExclusiveOrMarriedStage(stage string) bool {
 	switch stage {
-	case StageExclusive, StageCohabiting, StageEngaged, StageMarried, StageSeparated:
+	case StageExclusive, StageCohabiting, StageCohabitingCommon, StageSteadyNonMarital, StageEngaged, StageMarried, StageSeparated:
 		return true
 	default:
 		return false
@@ -452,8 +454,8 @@ func ClassifyContactCategory(rel *kernel.Relation, alive bool) string {
 	}
 	stage := RelationStage(rel)
 	if rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelPartner || rel.Kind == kernel.RelAppMatch ||
-		rel.Kind == kernel.RelExPartner || rel.Kind == kernel.RelExSpouse ||
-		stage == StageDating || IsExclusiveOrMarriedStage(stage) || stage == StageAppMatch ||
+		rel.Kind == kernel.RelFling || rel.Kind == kernel.RelExPartner || rel.Kind == kernel.RelExSpouse ||
+		stage == StageDating || stage == StageCasual || IsExclusiveOrMarriedStage(stage) || stage == StageAppMatch ||
 		stage == StageDivorced || stage == StageWidowed || stage == StageBrokenUp {
 		return ContactCatPartnerDating
 	}
@@ -471,7 +473,8 @@ func ClassifyContactCategory(rel *kernel.Relation, alive bool) string {
 	return ContactCatFriends
 }
 
-// HasActiveExclusiveOrMarried checks whether personID has an active living exclusive, cohabiting, engaged, or married partner.
+// HasActiveExclusiveOrMarried checks whether personID has an active monogamous exclusive, cohabiting, engaged, or married partner.
+// Consensually open or polyamorous unions do not block additional open flings / poly partners.
 func HasActiveExclusiveOrMarried(ws *kernel.WorldState, pid kernel.EntityID) (bool, kernel.EntityID) {
 	if ws == nil || pid == 0 {
 		return false, 0
@@ -483,6 +486,10 @@ func HasActiveExclusiveOrMarried(ws *kernel.WorldState, pid kernel.EntityID) (bo
 		}
 		st := RelationStage(edge)
 		if st != StageDivorced && st != StageWidowed {
+			mode := RelationMode(edge)
+			if mode == RelModeOpen || mode == RelModePolyPrimary {
+				continue
+			}
 			return true, other.ID
 		}
 	}
@@ -492,6 +499,10 @@ func HasActiveExclusiveOrMarried(ws *kernel.WorldState, pid kernel.EntityID) (bo
 			continue
 		}
 		if IsExclusiveOrMarriedStage(RelationStage(edge)) {
+			mode := RelationMode(edge)
+			if mode == RelModeOpen || mode == RelModePolyPrimary || mode == RelModePolyPartner {
+				continue
+			}
 			return true, other.ID
 		}
 	}
@@ -522,7 +533,7 @@ func HasSharedHousingPartner(ws *kernel.WorldState, comps *kernel.ComponentRegis
 			continue
 		}
 		st := RelationStage(edge)
-		if st != StageCohabiting && !HasRelationTag(edge, "cohabiting_home") {
+		if st != StageCohabiting && st != StageCohabitingCommon && !HasRelationTag(edge, "cohabiting_home") {
 			continue
 		}
 		if opc, ok, _ := kernel.GetComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
