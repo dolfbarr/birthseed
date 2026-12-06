@@ -71,7 +71,13 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 	m.Playing = false
 	m.ActiveTab = TabDesk
 	m.syncActiveTimelineHead()
-	if m.Lang == "ru" {
+	if heir.IsMinorTrust {
+		if m.Lang == "ru" {
+			m.StatusMsg = "Династия продолжена под опекой (траст до 18): " + heir.Name
+		} else {
+			m.StatusMsg = "Dynasty continued under Minor Guardianship Trust (until 18): " + heir.Name
+		}
+	} else if m.Lang == "ru" {
 		m.StatusMsg = "Династия продолжена: " + heir.Name
 	} else {
 		m.StatusMsg = "Dynasty continued as " + heir.Name
@@ -91,6 +97,8 @@ func (m *Model) RestartNewLife() {
 	m.ShowMortgageModal = false
 	m.ShowJobSearchModal = false
 	m.ShowEducationModal = false
+	m.ShowFamilyPlanModal = false
+	m.ShowEstateModal = false
 	m.ShowActionsHub = false
 	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {
@@ -200,11 +208,16 @@ func (m *Model) RenderEndScreen(width, height int) string {
 
 	// Build Right Column: Eligible Heirs / Dynasty Succession (inside ScrollablePane "end_heirs").
 	renderHeirsPane := func(colW, targetPaneH int) (hdr []string, paneRendered string, relHits []clickRegion, maxOff, paneH int) {
+		estOv := m.Engine.QueryEstateOverview(m.Lang)
+		probatePct := estOv.ProbatePct
+		if probatePct <= 0 {
+			probatePct = 5
+		}
 		hdr = []string{
 			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.end.heirs"), colW)),
-			WrapStyledLines(fmt.Sprintf("%s: %.0f%% + 5%% %s",
+			WrapStyledLines(fmt.Sprintf("%s: %.0f%% + %d%% %s",
 				pickLang(ru, "Estate tax", "Налог на наследство"), sum.InheritanceTax*100,
-				pickLang(ru, "probate", "оформление")), colW, m.Theme.Muted)[0],
+				probatePct, pickLang(ru, "probate", "оформление")), colW, m.Theme.Muted)[0],
 		}
 		contentW := maxInt(colW-2, 18)
 		var lines []string
@@ -223,6 +236,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				tag := ""
 				if !h.Eligible {
 					tag = pickLang(ru, " (under 18)", " (до 18)")
+				} else if h.IsMinorTrust {
+					tag = pickLang(ru, " [Trust <18]", " [Траст <18]")
 				}
 				row := fmt.Sprintf("%s%s · %s · %d%s · %s%s",
 					prefix, h.Name, h.RelationText, h.AgeYears, pickLang(ru, "y", "л"), m.formatMoney(h.NetWorthUSD, kernel.ReserveCurrency), tag)

@@ -435,6 +435,10 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if compact {
 			finLbl = pickLang(ru, "[U:Bud]", "[U:Бюд]")
 		}
+		estLbl := pickLang(ru, "[B: Wills]", "[B: Завещ.]")
+		if compact {
+			estLbl = pickLang(ru, "[B:Will]", "[B:Зав]")
+		}
 		circLbl := pickLang(ru, "[O: Circles]", "[O: Круги]")
 		if compact {
 			circLbl = pickLang(ru, "[O:Circ]", "[O:Круг]")
@@ -452,6 +456,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		btns = append(btns,
 			socialBtn{datingLbl, "d", datingStyle, true},
 			socialBtn{finLbl, "u", m.Theme.Badge, true},
+			socialBtn{estLbl, "b", m.Theme.Badge, true},
 			socialBtn{circLbl, "o", m.Theme.Badge, true},
 			socialBtn{pinLbl, "n", pinStyle, canPin},
 		)
@@ -597,6 +602,23 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			hits = append(hits, PaneHit{
 				LineIdx: yFP, X1: 0, X2: paneW - 1,
 				Target: func(mod *Model) tea.Cmd { mod.OpenFamilyPlanModal(); return nil },
+			})
+
+			estOv := m.Engine.QueryEstateOverview(m.Lang)
+			estVal := fmt.Sprintf("%s · %s", estOv.WillPresetLabel, estOv.HeirshipLabel)
+			if estOv.TermLifeActive {
+				estVal = fmt.Sprintf("%s · %s", estOv.WillPresetLabel, m.formatMoney(estOv.TermLifeFaceLocal, estOv.Currency))
+			}
+			estLine := fmt.Sprintf("%s [B]: %s", pickLang(ru, "Estate & Wills", "Завещание"), estVal)
+			estSt := m.Theme.Muted
+			if estOv.TermLifeActive || estOv.WillPreset != modern.WillPresetIntestate {
+				estSt = m.Theme.Badge
+			}
+			yEst := len(paneLines)
+			paneLines = append(paneLines, estSt.Render(TruncateTail(estLine, contentW, m.Theme.ASCII)))
+			hits = append(hits, PaneHit{
+				LineIdx: yEst, X1: 0, X2: paneW - 1,
+				Target: func(mod *Model) tea.Cmd { mod.OpenEstateModal(); return nil },
 			})
 
 			circTotalBW := soc.CircleBW + soc.VIPPinBW

@@ -115,6 +115,7 @@ const (
 	MinimizedSocialCircles
 	MinimizedIdentity
 	MinimizedFamilyPlan
+	MinimizedEstateWills
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -156,6 +157,13 @@ type MinimizedModal struct {
 	FamilyPlanIVFIdx        int
 	FamilyPlanSurrIdx       int
 	FamilyPlanAdoptIdx      int
+	EstateCursor            int
+	EstatePresetIdx         int
+	EstateHeirIdx           int
+	EstateGuardIdx          int
+	EstateTermTierIdx       int
+	EstateBizIdx            int
+	EstateBizHeirIdx        int
 }
 
 // Options configures TUI Model construction.
@@ -336,6 +344,15 @@ type Model struct {
 	FamilyPlanSurrIdx        int
 	FamilyPlanAdoptIdx       int
 	FamilyPlanNotice         string
+	ShowEstateModal          bool
+	EstateModalCursor        int
+	EstatePresetIdx          int
+	EstateHeirIdx            int
+	EstateGuardIdx           int
+	EstateTermTierIdx        int
+	EstateBizIdx             int
+	EstateBizHeirIdx         int
+	EstateNotice             string
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -667,6 +684,21 @@ func (m *Model) MinimizeActiveModal() {
 			FamilyPlanAdoptIdx: m.FamilyPlanAdoptIdx,
 		})
 		m.ShowFamilyPlanModal = false
+	case m.ShowEstateModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:              MinimizedEstateWills,
+			RefID:             "estate_wills",
+			TitleEN:           "Wills, Estate & Term Life",
+			TitleRU:           "Завещание, наследство и страховка",
+			EstateCursor:      m.EstateModalCursor,
+			EstatePresetIdx:   m.EstatePresetIdx,
+			EstateHeirIdx:     m.EstateHeirIdx,
+			EstateGuardIdx:    m.EstateGuardIdx,
+			EstateTermTierIdx: m.EstateTermTierIdx,
+			EstateBizIdx:      m.EstateBizIdx,
+			EstateBizHeirIdx:  m.EstateBizHeirIdx,
+		})
+		m.ShowEstateModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -818,6 +850,16 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.FamilyPlanSurrIdx = mm.FamilyPlanSurrIdx
 		m.FamilyPlanAdoptIdx = mm.FamilyPlanAdoptIdx
 		m.FamilyPlanNotice = ""
+	case MinimizedEstateWills:
+		m.ShowEstateModal = true
+		m.EstateModalCursor = mm.EstateCursor
+		m.EstatePresetIdx = mm.EstatePresetIdx
+		m.EstateHeirIdx = mm.EstateHeirIdx
+		m.EstateGuardIdx = mm.EstateGuardIdx
+		m.EstateTermTierIdx = mm.EstateTermTierIdx
+		m.EstateBizIdx = mm.EstateBizIdx
+		m.EstateBizHeirIdx = mm.EstateBizHeirIdx
+		m.EstateNotice = ""
 	}
 }
 
@@ -889,7 +931,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1157,6 +1199,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowFamilyPlanModal {
 		return m.handleFamilyPlanModalKey(key)
+	}
+	if m.ShowEstateModal {
+		return m.handleEstateModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2554,6 +2599,14 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.OpenFamilyPlanModal()
 		return m, nil
+	case "b":
+		age := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears
+		if age < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Wills & estate planning require age 18+.", "Завещание и страхование жизни доступны с 18 лет.")
+			return m, nil
+		}
+		m.OpenEstateModal()
+		return m, nil
 	case "w":
 		if !m.IsSandboxMode() {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Switching characters is available in Sandbox mode only.", "Переключение персонажа доступно только в режиме Песочницы.")
@@ -3022,6 +3075,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowFamilyPlanModal {
 		return m.RenderFamilyPlanModal(w, h)
+	}
+	if m.ShowEstateModal {
+		return m.RenderEstateModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

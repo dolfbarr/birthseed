@@ -83,8 +83,26 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 	if ws == nil || ws.ActiveActorID == 0 {
 		return ov
 	}
-	actor, pc, city, cc, err := e.activeActorContext(ws)
-	if err != nil {
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return ov
+	}
+	pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !okP {
+		return ov
+	}
+	txCountryID := pc.TaxResidencyCountryID
+	if txCountryID == 0 {
+		txCountryID = pc.ResidenceCountryID
+	}
+	cEnt := ws.Entities.Get(txCountryID)
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	if cEnt == nil || cityEnt == nil {
+		return ov
+	}
+	cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+	city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity)
+	if !okCC || !okCi {
 		return ov
 	}
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, e.Components, modern.CompSocial)

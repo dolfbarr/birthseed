@@ -4101,11 +4101,11 @@ strings:
   modern.delta.business_handover:
     text: "Преемственность бизнеса"
   modern.will.intestate:
-    text: "Без завещания (пошлина 5%)"
+    text: "Без завещания"
   modern.will.equal_family:
-    text: "Поровну семье (пошлина 2%)"
+    text: "Поровну семье"
   modern.will.primary_heir:
-    text: "Основному наследнику (2%)"
+    text: "Основному наследнику"
   modern.heirship.common_law_free:
     text: "Свобода завещания (0% резерва)"
   modern.heirship.civil_law_forced:

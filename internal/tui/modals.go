@@ -882,6 +882,14 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Family Planning", "Планирование семьи")
 	case sim.CmdEndParentalLeaveEarly:
 		return pickLang(ru, "End Parental Leave Early", "Досрочно выйти из декрета")
+	case sim.CmdSetWill:
+		return pickLang(ru, "Formal Will & Guardianship", "Завещание и опекунство")
+	case sim.CmdAssignBusinessHeir:
+		return pickLang(ru, "Designate Business Heir", "Назначить преемника бизнеса")
+	case sim.CmdHandoverBusiness:
+		return pickLang(ru, "Hand Over Family Business", "Передать семейный бизнес")
+	case sim.CmdManageTermLife:
+		return pickLang(ru, "Term Life Insurance", "Срочное страхование жизни")
 	case sim.CmdSwitchActor:
 		return pickLang(ru, "Switch Perspective", "Смена персонажа")
 	case sim.CmdPassToHeir:

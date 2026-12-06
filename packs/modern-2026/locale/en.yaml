@@ -4099,11 +4099,11 @@ strings:
   modern.delta.business_handover:
     text: "Business Continuity"
   modern.will.intestate:
-    text: "Intestate (5% Probate)"
+    text: "Intestate"
   modern.will.equal_family:
-    text: "Equal Family Will (2% Probate)"
+    text: "Equal Family Will"
   modern.will.primary_heir:
-    text: "Primary Heir Will (2% Probate)"
+    text: "Primary Heir Will"
   modern.heirship.common_law_free:
     text: "Common Law Freedom (0% reserve)"
   modern.heirship.civil_law_forced:
@@ -4119,7 +4119,7 @@ strings:
   modern.custody.primary_other:
     text: "Non-Custodial Parent"
   modern.chron.will_updated:
-    text: "Registered testamentary preset: {{.Preset}} (Probate {{.ProbatePct}}%)."
+    text: "Registered will: {{.Preset}} ({{.ProbatePct}}% probate)."
   modern.chron.term_life_enrolled:
     text: "Enrolled in {{.Tier}} Term Life Insurance ({{.Face}} coverage until age 65)."
   modern.chron.term_life_cancelled:

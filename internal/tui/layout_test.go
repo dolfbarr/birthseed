@@ -4722,3 +4722,174 @@ func TestV0132FamilyPlanModalAndPregnancyParentalLeaveUI(t *testing.T) {
 		}
 	}
 }
+
+func TestV0133EstateWillsModalMinorHeirAndHandoverUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(13310, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       36,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   80_000_000,
+		StartingEducation: 85,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actorID := ws.ActiveActorID
+	actor := ws.Entities.Get(actorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+
+	minorChild := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true,
+		NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Mia Weber"), "ru": kernel.StrParam("Миа Вебер")}),
+		BaseStats: map[kernel.StatID]float64{"core:stat:health": 94, "core:stat:stress": 5},
+	})
+	_ = kernel.SetComponent(minorChild, eng.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN: "Mia Weber", FullNameRU: "Миа Вебер",
+		BirthTick: ws.Clock.Tick - 8*12, AgeYears: 8,
+		ResidenceCountryID: pc.ResidenceCountryID, ResidenceCityID: pc.ResidenceCityID, TaxResidencyCountryID: pc.TaxResidencyCountryID,
+	})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: minorChild.ID, Kind: kernel.RelChild, Strength: 95, CreatedAt: ws.Clock.Tick})
+	ws.Graph.Add(kernel.Relation{From: minorChild.ID, To: actorID, Kind: kernel.RelParent, Strength: 95, CreatedAt: ws.Clock.Tick})
+
+	adultSib := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true,
+		NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Lukas Weber"), "ru": kernel.StrParam("Лукас Вебер")}),
+		BaseStats: map[kernel.StatID]float64{"core:stat:health": 88, "core:stat:stress": 10},
+	})
+	_ = kernel.SetComponent(adultSib, eng.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN: "Lukas Weber", FullNameRU: "Лукас Вебер",
+		BirthTick: ws.Clock.Tick - 34*12, AgeYears: 34,
+		ResidenceCountryID: pc.ResidenceCountryID, ResidenceCityID: pc.ResidenceCityID, TaxResidencyCountryID: pc.TaxResidencyCountryID,
+	})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: adultSib.ID, Kind: kernel.RelSibling, Symmetric: true, Strength: 82})
+
+	for attempt := 0; attempt < 12 && len(eng.QueryBusinesses("en")) == 0; attempt++ {
+		rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{CityID: pc.ResidenceCityID, SectorID: "tech", SeedCapital: 4_000_000})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+	}
+	rawWill, _ := sim.MarshalPayload(sim.SetWillPayload{
+		Preset: modern.WillPresetPrimaryHeir, PrimaryHeirID: minorChild.ID, GuardianID: adultSib.ID,
+	})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: rawWill}); err != nil {
+		t.Fatalf("CmdSetWill: %v", err)
+	}
+	rawTL, _ := sim.MarshalPayload(sim.ManageTermLifePayload{Action: "enroll", Tier: modern.TermLifeTier5x})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdManageTermLife, Payload: rawTL}); err != nil {
+		t.Fatalf("CmdManageTermLife: %v", err)
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabSocial
+
+	// 1. Open Estate & Wills modal via [B] on People tab, cycle options, check EN/RU across viewports.
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'b'}})
+	if !m.ShowEstateModal {
+		t.Fatal("expected [B] on People tab to open ShowEstateModal")
+	}
+	for row := 0; row < 6; row++ {
+		m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	}
+	m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown, X: 40, Y: 14})
+	m.EstateModalCursor = 0
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0133_estate_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "BW ") {
+				t.Fatalf("v0133_estate_modal_%s leaked banned 'BW ' token:\n%s", lang, plain)
+			}
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0133_estate_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+
+	// Dock Minimize & Reopen roundtrip.
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowEstateModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedEstateWills {
+		t.Fatalf("expected MinimizedEstateWills in dock, got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowEstateModal {
+		t.Fatal("expected ReopenMinimizedModal to reopen ShowEstateModal")
+	}
+	for r := 0; r <= 6; r++ {
+		m.EstateModalCursor = r
+		m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		if m.ActivePreview != nil {
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+			m.OpenEstateModal()
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Drawer + People tab rendering with Estate & Wills status strip.
+	m.ShowDrawer = true
+	m.ActiveTab = tui.TabSocial
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	assertFrameGeometry(t, "v0133_social_drawer", m.View(), 120, 36)
+	m.ShowDrawer = false
+
+	// 2. Friendly Preview command titles for all v0.13.3 commands.
+	rawAss, _ := sim.MarshalPayload(sim.AssignBusinessHeirPayload{HeirID: adultSib.ID})
+	rawHov, _ := sim.MarshalPayload(sim.HandoverBusinessPayload{})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdSetWill, rawWill},
+		{sim.CmdAssignBusinessHeir, rawAss},
+		{sim.CmdHandoverBusiness, rawHov},
+		{sim.CmdManageTermLife, rawTL},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+
+	// 3. End-of-Life screen with Minor Heir [Trust <18] badge & playable Minor Trust continuation.
+	actor.Alive = false
+	pc.DeathCauseKey = modern.DeathCauseCardiovascular
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	m.ShowEndScreen = true
+	m.EndHeirCursor = 0
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		frame := m.View()
+		assertFrameGeometry(t, "v0133_minor_heir_endscreen_"+lang, frame, 120, 36)
+		plain := ansi.Strip(frame)
+		wantBadge := "[Trust <18]"
+		if lang == "ru" {
+			wantBadge = "[Траст <18]"
+		}
+		if !strings.Contains(plain, wantBadge) {
+			t.Fatalf("[%s] expected %q badge on minor heir end screen:\n%s", lang, wantBadge, plain)
+		}
+		if strings.Contains(plain, "missing:") {
+			t.Fatalf("[%s] leaked missing locale key on end screen:\n%s", lang, plain)
+		}
+		if !strings.Contains(plain, "2%") {
+			t.Fatalf("[%s] expected 2%% probate from formal will on deceased actor end screen:\n%s", lang, plain)
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowEndScreen || ws.ActiveActorID != minorChild.ID {
+		t.Fatalf("expected minor heir succession from EndScreen, ShowEndScreen=%v ActiveActorID=%d", m.ShowEndScreen, ws.ActiveActorID)
+	}
+}

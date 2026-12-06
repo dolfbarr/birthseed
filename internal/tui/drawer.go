@@ -576,6 +576,13 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	if fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang); fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
 		lines = append(lines, RenderWrappedKV(m.tr("ui.family_plan.status")+":", fpOv.StatusSummaryText, innerW, m.Theme.Label, m.Theme.Badge)...)
 	}
+	if estOv := m.Engine.QueryEstateOverview(m.Lang); estOv.ProbatePct == 2 || estOv.TermLifeActive || len(estOv.BusinessHandoverRows) > 0 {
+		estTxt := estOv.WillPresetLabel
+		if estOv.TermLifeActive {
+			estTxt += " · " + m.formatMoney(estOv.TermLifeFaceLocal, estOv.Currency)
+		}
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Wills & Life", "Завещание")+":", estTxt, innerW, m.Theme.Label, m.Theme.Badge)...)
+	}
 	petsVal := m.tr("ui.health.none")
 	petsStyle := m.Theme.Muted
 	if len(ch.Health.Pets) > 0 {

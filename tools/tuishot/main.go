@@ -1700,6 +1700,89 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// Shots 50-51 (v0.13.3): Estate, Wills, Term Life Modal & Playable Minor-Heir End Screen.
+	if engEst, err := sim.NewPlayableModernEngine(13320, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 42, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 95_000_000, StartingEducation: 85, AutoPilotGuardrails: false,
+	}); err == nil {
+		wsEst := engEst.State
+		actorEst := wsEst.Entities.Get(wsEst.ActiveActorID)
+		pcEst, _, _ := kernel.GetComponent[modern.PersonComponent](actorEst, engEst.Components, modern.CompPerson)
+
+		minorHeir := wsEst.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Mia Weber"), "ru": kernel.StrParam("Миа Вебер")}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 94, "core:stat:stress": 5},
+		})
+		_ = kernel.SetComponent(minorHeir, engEst.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Mia Weber", FullNameRU: "Миа Вебер", BirthTick: wsEst.Clock.Tick - 9*12, AgeYears: 9,
+			ResidenceCountryID: pcEst.ResidenceCountryID, ResidenceCityID: pcEst.ResidenceCityID, TaxResidencyCountryID: pcEst.TaxResidencyCountryID,
+		})
+		wsEst.Graph.Add(kernel.Relation{From: actorEst.ID, To: minorHeir.ID, Kind: kernel.RelChild, Strength: 95, CreatedAt: wsEst.Clock.Tick})
+		wsEst.Graph.Add(kernel.Relation{From: minorHeir.ID, To: actorEst.ID, Kind: kernel.RelParent, Strength: 95, CreatedAt: wsEst.Clock.Tick})
+
+		adultHeir := wsEst.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Lukas Weber"), "ru": kernel.StrParam("Лукас Вебер")}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 8},
+		})
+		_ = kernel.SetComponent(adultHeir, engEst.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Lukas Weber", FullNameRU: "Лукас Вебер", BirthTick: wsEst.Clock.Tick - 24*12, AgeYears: 24,
+			ResidenceCountryID: pcEst.ResidenceCountryID, ResidenceCityID: pcEst.ResidenceCityID, TaxResidencyCountryID: pcEst.TaxResidencyCountryID,
+		})
+		wsEst.Graph.Add(kernel.Relation{From: actorEst.ID, To: adultHeir.ID, Kind: kernel.RelChild, Strength: 85, CreatedAt: wsEst.Clock.Tick})
+		wsEst.Graph.Add(kernel.Relation{From: adultHeir.ID, To: actorEst.ID, Kind: kernel.RelParent, Strength: 85, CreatedAt: wsEst.Clock.Tick})
+
+		for attempt := 0; attempt < 12 && len(engEst.QueryBusinesses("en")) == 0; attempt++ {
+			rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{CityID: pcEst.ResidenceCityID, SectorID: "tech", SeedCapital: 5_000_000})
+			_, _ = engEst.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+		}
+		if bRows := engEst.QueryBusinesses("en"); len(bRows) > 0 {
+			rawAss, _ := sim.MarshalPayload(sim.AssignBusinessHeirPayload{BusinessID: bRows[0].BusinessID, HeirID: adultHeir.ID})
+			_, _ = engEst.Apply(kernel.CommandEnvelope{Type: sim.CmdAssignBusinessHeir, Payload: rawAss})
+		}
+		rawWill, _ := sim.MarshalPayload(sim.SetWillPayload{
+			Preset: modern.WillPresetPrimaryHeir, PrimaryHeirID: minorHeir.ID, GuardianID: adultHeir.ID,
+		})
+		_, _ = engEst.Apply(kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: rawWill})
+		rawTL, _ := sim.MarshalPayload(sim.ManageTermLifePayload{Action: "enroll", Tier: modern.TermLifeTier5x})
+		_, _ = engEst.Apply(kernel.CommandEnvelope{Type: sim.CmdManageTermLife, Payload: rawTL})
+
+		mEst := tui.NewModel(engEst, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+		mEst.ShowLaunchFork = false
+		mEst.ActiveTab = tui.TabSocial
+		mEst.OpenEstateModal()
+		mEst.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "50_v0133_estate_wills_modal_en_120x36", Title: "worldline — 50 Formal Wills, Forced Heirship & Term Life [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
+		})
+		mEst.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "50_v0133_estate_wills_modal_ru_120x36", Title: "worldline — 50 Завещание, обязательная доля и страховка [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
+		})
+
+		// Shot 51: End-of-Life screen with Minor Heir [Trust <18] & 2% Formal Will Probate.
+		mEst.ShowEstateModal = false
+		actorEst.Alive = false
+		pcEst.DeathCauseKey = modern.DeathCauseCardiovascular
+		_ = kernel.SetComponent(actorEst, engEst.Components, modern.CompPerson, pcEst)
+		mEst.ShowEndScreen = true
+		mEst.EndHeirCursor = 0
+		mEst.Lang = "en"
+		mEst.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "51_v0133_minor_heir_endscreen_handover_en_120x36", Title: "worldline — 51 End Screen Minor Guardianship Trust & Heir [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
+		})
+		mEst.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "51_v0133_minor_heir_endscreen_handover_ru_120x36", Title: "worldline — 51 Итоги жизни и детский траст наследника [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

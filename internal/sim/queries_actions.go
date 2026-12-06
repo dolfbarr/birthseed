@@ -1439,7 +1439,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.actions.item.estate_wills", nil)),
 		Subtitle: estSub,
 		Keywords: "will estate testament forced heirship guardian custody term life insurance завещание наследство опекун опека страховка",
-		Shortcut: "[E]",
+		Shortcut: "[B]",
 		IntentID: "estate_wills",
 		MinAge:   18,
 	})
@@ -2000,7 +2000,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 			Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.actions.item.biz_handover", nil)),
 			Subtitle: bizSub,
 			Keywords: "business heir succession handover continuity family firm бизнес преемник наследование передача",
-			Shortcut: "[E]",
+			Shortcut: "[B]",
 			IntentID: "estate_wills",
 			MinAge:   18,
 		})
