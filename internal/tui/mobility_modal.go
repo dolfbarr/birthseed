@@ -274,6 +274,14 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	if taxStr == "" {
 		taxStr = "—"
 	}
+	if ov.TaxRegimeText != "" {
+		taxExtra := ov.TaxRegimeText
+		if ov.ExpatTaxMonthsLeft > 0 {
+			moLbl := pickLang(ru, "m", "м")
+			taxExtra += fmt.Sprintf(" %.0f%%/%d%s", ov.ExpatFlatTaxRate*100, ov.ExpatTaxMonthsLeft, moLbl)
+		}
+		taxStr += " (" + taxExtra + ")"
+	}
 	dualStr := pickLang(ru, "No", "Нет")
 	if ov.DualAllowed {
 		dualStr = pickLang(ru, "Yes", "Да")
@@ -282,13 +290,18 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	if ov.IsSameOrBloc {
 		accessTag = pickLang(ru, "Free Move", "Свободн. въезд")
 	}
+	burnoutSeg := ""
+	if ov.NomadBurnoutActive {
+		burnoutSeg = " · [" + m.tr("ui.world.nomad_burnout_tag") + "]"
+	}
 	summary1 := fmt.Sprintf(
-		pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
-			"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)"),
+		pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)%s",
+			"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)%s"),
 		pickLang(ru, "Passports", "Паспорта"), passStr,
 		pickLang(ru, "Tax", "Налог"), taxStr,
 		pickLang(ru, "12m Stay", "12м в стране"), ov.PresenceInTarget,
 		pickLang(ru, "Clocks", "Стаж"), ov.StayMonthsInTarget, ov.PRReqMonths, ov.NatReqMonths,
+		burnoutSeg,
 	)
 	lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(summary1, innerW, m.Theme.ASCII)), innerW))
 

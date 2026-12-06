@@ -1674,6 +1674,11 @@ func (m *Model) canTogglePreviewFamily() (eligible bool, accompany bool) {
 				}
 			}
 		}
+	case sim.CmdRequestICT:
+		var p sim.RequestICTPayload
+		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil && (p.TargetCityID != 0 || p.GlobalCityID != "") {
+			return true, p.AccompanyFamily
+		}
 	}
 	return false, false
 }
@@ -1710,6 +1715,12 @@ func (m *Model) togglePreviewFamily() {
 		}
 	case sim.CmdPromoteAndRelocate:
 		var p sim.PromoteAndRelocatePayload
+		if err = json.Unmarshal(m.PendingCmd.Payload, &p); err == nil {
+			p.AccompanyFamily = next
+			raw, err = sim.MarshalPayload(p)
+		}
+	case sim.CmdRequestICT:
+		var p sim.RequestICTPayload
 		if err = json.Unmarshal(m.PendingCmd.Payload, &p); err == nil {
 			p.AccompanyFamily = next
 			raw, err = sim.MarshalPayload(p)
@@ -2790,6 +2801,15 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 			targetISO = world.Cities[m.CityCursor].CountryISO3
 		}
 		m.OpenMobilityModal(targetISO)
+	case "t":
+		if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
+			if world.Cities[m.CityCursor].IsCurrent {
+				m.StatusMsg = pickLang(m.Lang == "ru", "You already live in this city.", "Вы уже живёте в этом городе.")
+				return m, nil
+			}
+			raw, _ := sim.MarshalPayload(sim.RequestICTPayload{TargetCityID: world.Cities[m.CityCursor].CityID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRequestICT, Payload: raw})
+		}
 	case "k":
 		m.ForkTimeline()
 	case "b":

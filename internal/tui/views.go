@@ -659,10 +659,12 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	searchBtn := pickLang(ru, "[G: Search 1,116 Cities]", "[G: Поиск 1 116 городов]")
 	moveBtn := pickLang(ru, "[R: Move to Selected]", "[R: Переехать]")
 	visasBtn := m.tr("ui.world.visas_btn")
+	ictBtn := m.tr("ui.world.btn_ict")
 	forkBtn := pickLang(ru, "[K: Fork Timeline]", "[K: Новая ветка]")
 	diffBtn := pickLang(ru, "[D: Compare]", "[D: Сравнить]")
 	m.CityCursor = clampInt(m.CityCursor, 0, maxInt(len(world.Cities)-1, 0))
 	canRelocateSelected := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent && world.Cities[m.CityCursor].EligibleNow
+	canRequestSelectedICT := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent && world.Cities[m.CityCursor].CanRequestICT
 	selectedISO := ""
 	if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
 		selectedISO = world.Cities[m.CityCursor].CountryISO3
@@ -671,11 +673,15 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	if !canRelocateSelected {
 		moveStyle = m.Theme.Locked
 	}
+	ictStyle := m.Theme.Positive
+	if !canRequestSelectedICT {
+		ictStyle = m.Theme.Locked
+	}
 	var bar string
 	if m.IsSandboxMode() {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
 	} else {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -691,8 +697,11 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	vw := ansi.StringWidth(visasBtn)
 	selISOCopy := selectedISO
 	m.addHit(ax, topY, ax+vw-1, topY, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(selISOCopy); return nil })
+	ax += vw + 2
+	tw := ansi.StringWidth(ictBtn)
+	m.addHit(ax, topY, ax+tw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("t"); return cmd })
 	if m.IsSandboxMode() {
-		ax += vw + 2
+		ax += tw + 2
 		fw := ansi.StringWidth(forkBtn)
 		m.addHit(ax, topY, ax+fw-1, topY, func(mod *Model) tea.Cmd { mod.ForkTimeline(); return nil })
 		ax += fw + 2
@@ -840,6 +849,9 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				clauses = append(clauses, "["+ci.VisaStatusText+"]")
 			} else if ci.IsCurrent {
 				clauses = append(clauses, pickLang(ru, "[HOME]", "[ДОМ]"))
+			}
+			if ci.IsMNCHub {
+				clauses = append(clauses, "["+m.tr("ui.world.mnc_hub_tag")+"]")
 			}
 			if !ci.IsCurrent && ci.EligibleNow {
 				if ci.CanAffordUpfront {

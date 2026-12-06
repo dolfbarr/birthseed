@@ -5341,11 +5341,11 @@ func TestV0141StudyAbroadWHVAndFamilyToggleUI(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
-	// 3. [V] Mobility modal displays all 7 pathways including Working Holiday & Spouse/Family Visa across all viewports.
+	// 3. [V] Mobility modal displays all 8 pathways including Working Holiday, Spouse/Family, and Digital Nomad Visa across all viewports.
 	m.OpenMobilityModal("USA")
 	ov := eng.QueryMobilityOverview("en", "USA")
-	if len(ov.Pathways) != 7 {
-		t.Fatalf("expected 7 mobility pathways in v0.14.1, got %d", len(ov.Pathways))
+	if len(ov.Pathways) != 8 {
+		t.Fatalf("expected 8 mobility pathways in v0.14.2, got %d", len(ov.Pathways))
 	}
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
@@ -5353,6 +5353,137 @@ func TestV0141StudyAbroadWHVAndFamilyToggleUI(t *testing.T) {
 			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
 			frame := m.View()
 			assertFrameGeometry(t, fmt.Sprintf("v0141_mobility_7paths_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+		}
+	}
+}
+
+func TestV0142MNCTransferAndDigitalNomadUI(t *testing.T) {
+	eng, err := sim.NewPlayableModernEngine(14240, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 28, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 60_000_000, StartingEducation: 88,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	act := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson)
+	pc.NomadBurnoutActive = true
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+
+	// Employ actor at NYC Tech MNC (Citrus Devices) with >= 18m tenure, Rung 4, Perf 92.
+	var techMNCID kernel.EntityID
+	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+		fEnt := ws.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
+		}
+		if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](fEnt, eng.Components, modern.CompFirm); ok && fc.CityID == pc.ResidenceCityID && fc.SectorID == "tech" && fc.MNCGroupID != "" {
+			techMNCID = fid
+			break
+		}
+	}
+	if techMNCID == 0 {
+		t.Fatal("expected NYC tech MNC firm at bootstrap")
+	}
+	ws.Graph.Add(kernel.Relation{From: act.ID, To: techMNCID, Kind: kernel.RelEmployedBy, CreatedAt: 0})
+	_ = kernel.SetComponent(act, eng.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: techMNCID, EmployerCityID: pc.ResidenceCityID, EmployerCountryID: pc.ResidenceCountryID,
+		CareerDefID: "principal_architect", SectorID: "tech", TrackID: "tech", Rung: 4, RemoteTier: modern.RemoteGlobal,
+		Currency: "usd", MonthlySalary: 1_400_000, BaseMonthlySalary: 1_400_000, TenureMonths: 24, Performance: 92,
+	})
+
+	// Add healthy spouse to exercise [F] Family toggle in CmdRequestICT preview.
+	spouse := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 86},
+	})
+	_ = kernel.SetComponent(spouse, eng.Components, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 27, CitizenshipCountryID: pc.CitizenshipCountryID, ResidenceCountryID: pc.ResidenceCountryID, ResidenceCityID: pc.ResidenceCityID,
+	})
+	spRel := kernel.Relation{From: act.ID, To: spouse.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 85}
+	modern.SetRelationStage(&spRel, modern.StageMarried, 0)
+	ws.Graph.Add(spRel)
+
+	// Grant active PRT IFICI expat tax visa on TaxResidencyCountryID to exercise Expat Tax display.
+	prtID, err := eng.PromoteCountryToActive("PRT")
+	if err != nil {
+		t.Fatalf("Promote PRT: %v", err)
+	}
+	pc, _, _ = kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson)
+	pc.TaxResidencyCountryID = prtID
+	modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+		CountryISO3: "PRT", CountryID: prtID, Kind: modern.VisaDigitalNomad,
+		GrantedAtTick: 0, ExpiresAtTick: 24, WorkRight: modern.WorkRightRemoteOnly,
+		ExpatFlatTaxRate: 0.20, ExpatTaxActiveUntil: ws.Clock.Tick + 120,
+	})
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabWorld
+
+	// Select Berlin MNC hub in World Tab.
+	world := eng.QueryWorld("en")
+	for i, ci := range world.Cities {
+		if ci.CountryISO3 == "DEU" && ci.IsMNCHub {
+			m.CityCursor = i
+			break
+		}
+	}
+
+	viewports := [][2]int{{120, 36}, {100, 30}, {80, 24}}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range viewports {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0142_world_mnc_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.world.") || strings.Contains(plain, "BW ") {
+				t.Fatalf("TabWorld leaked raw key or banned token (%s %dx%d):\n%s", lang, vp[0], vp[1], plain)
+			}
+			if vp[0] == 120 && !strings.Contains(plain, "[T:") {
+				t.Fatalf("expected [T: MNC Transfer] button in %s 120x36 TabWorld:\n%s", lang, plain)
+			}
+		}
+	}
+
+	// Press 't' in TabWorld -> opens CmdRequestICT Preview with [F] Family toggle.
+	m.Lang = "en"
+	m.Update(keyRune('t'))
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdRequestICT || m.ActivePreview == nil || !m.ActivePreview.Valid {
+		t.Fatalf("expected 't' on MNC hub to open valid CmdRequestICT preview, got cmd=%+v prev=%+v", m.PendingCmd, m.ActivePreview)
+	}
+	m.Update(keyRune('f'))
+	var ictP sim.RequestICTPayload
+	_ = json.Unmarshal(m.PendingCmd.Payload, &ictP)
+	if !ictP.AccompanyFamily {
+		t.Fatal("expected 'f' in CmdRequestICT preview modal to toggle AccompanyFamily=true")
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range viewports {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0142_ict_preview_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Open [V] Mobility Modal targeting ESP: 8 pathways (DNV eligible), Expat Flat Regime & Nomad Burnout tag cleanly rendered.
+	m.OpenMobilityModal("ESP")
+	m.MobilitySection = 0
+	m.MobilityCursor = 3
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range viewports {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0142_mobility_dnv_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.mob.") || strings.Contains(plain, "modern.") || strings.Contains(plain, "BW ") {
+				t.Fatalf("MobilityModal leaked raw key/token (%s %dx%d):\n%s", lang, vp[0], vp[1], plain)
+			}
 		}
 	}
 }

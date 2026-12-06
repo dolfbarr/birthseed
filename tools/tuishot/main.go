@@ -2006,6 +2006,123 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// Shots 58-60 (v0.14.2): World MNC Transfer [T], ICT Family Preview [F], Digital Nomad Visa & Expat Tax Modal [V].
+	if engV142, err := sim.NewPlayableModernEngine(14250, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 29, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 65_000_000, StartingEducation: 90, AutoPilotGuardrails: false,
+	}); err == nil {
+		ws142 := engV142.State
+		act142 := ws142.Entities.Get(ws142.ActiveActorID)
+		pc142, _, _ := kernel.GetComponent[modern.PersonComponent](act142, engV142.Components, modern.CompPerson)
+		act142.BaseStats["core:stat:reputation"] = 84
+
+		var techMNCID kernel.EntityID
+		for _, fid := range ws142.Entities.ByKind(kernel.KindFirm) {
+			fEnt := ws142.Entities.Get(fid)
+			if fEnt == nil || !fEnt.Alive {
+				continue
+			}
+			if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](fEnt, engV142.Components, modern.CompFirm); ok && fc.CityID == pc142.ResidenceCityID && fc.SectorID == "tech" && fc.MNCGroupID != "" {
+				techMNCID = fid
+				break
+			}
+		}
+		if techMNCID != 0 {
+			ws142.Graph.Add(kernel.Relation{From: act142.ID, To: techMNCID, Kind: kernel.RelEmployedBy, CreatedAt: 0})
+			_ = kernel.SetComponent(act142, engV142.Components, modern.CompCareer, modern.CareerComponent{
+				EmployerID: techMNCID, EmployerCityID: pc142.ResidenceCityID, EmployerCountryID: pc142.ResidenceCountryID,
+				CareerDefID: "principal_architect", SectorID: "tech", TrackID: "tech", Rung: 4, RemoteTier: modern.RemoteGlobal,
+				Currency: "usd", MonthlySalary: 1_450_000, BaseMonthlySalary: 1_450_000, TenureMonths: 26, Performance: 94,
+			})
+		}
+
+		sp142 := ws142.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Elena Miller"), "ru": kernel.StrParam("Елена Миллер")}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 88, "core:stat:education": 80},
+		})
+		_ = kernel.SetComponent(sp142, engV142.Components, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 28, CitizenshipCountryID: pc142.CitizenshipCountryID, ResidenceCountryID: pc142.ResidenceCountryID, ResidenceCityID: pc142.ResidenceCityID,
+		})
+		spRel142 := kernel.Relation{From: act142.ID, To: sp142.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 91}
+		modern.SetRelationStage(&spRel142, modern.StageMarried, 0)
+		ws142.Graph.Add(spRel142)
+
+		prtID, pErr := engV142.PromoteCountryToActive("PRT")
+		if pErr == nil && prtID != 0 {
+			pc142.TaxResidencyCountryID = prtID
+			modern.UpsertVisaRecord(&pc142, modern.VisaRecord{
+				CountryISO3: "PRT", CountryID: prtID, Kind: modern.VisaDigitalNomad,
+				GrantedAtTick: 0, ExpiresAtTick: 24, WorkRight: modern.WorkRightRemoteOnly,
+				ExpatFlatTaxRate: 0.20, ExpatTaxActiveUntil: ws142.Clock.Tick + 120,
+			})
+		}
+		pc142.NomadBurnoutActive = true
+		_ = kernel.SetComponent(act142, engV142.Components, modern.CompPerson, pc142)
+
+		m142 := tui.NewModel(engV142, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+		m142.ShowLaunchFork = false
+		m142.ActiveTab = tui.TabWorld
+
+		world142 := engV142.QueryWorld("en")
+		var berlinID kernel.EntityID
+		for i, ci := range world142.Cities {
+			if ci.CountryISO3 == "DEU" && ci.IsMNCHub {
+				m142.CityCursor = i
+				berlinID = ci.CityID
+				break
+			}
+		}
+
+		// Shot 58: TabWorld with MNC hub tag and active [T: MNC Transfer] button.
+		m142.Lang = "en"
+		m142.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "58_v0142_world_mnc_transfer_en_120x36", Title: "worldline — 58 World & Cities MNC Hub & Intra-Company Transfer [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m142.RenderFrame(),
+		})
+		m142.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "58_v0142_world_mnc_transfer_ru_120x36", Title: "worldline — 58 Мир и города: хабы MNC и перевод по работе [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m142.RenderFrame(),
+		})
+
+		// Shot 59: CmdRequestICT Action Preview with [F] Family toggle and expat compensation deltas.
+		if berlinID != 0 {
+			rawICT142, _ := sim.MarshalPayload(sim.RequestICTPayload{TargetCityID: berlinID, AccompanyFamily: true})
+			m142.Lang = "en"
+			m142.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRequestICT, Payload: rawICT142})
+			m142.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			shots = append(shots, shotSpec{
+				Name: "59_v0142_ict_preview_family_en_120x36", Title: "worldline — 59 MNC Intra-Company Transfer Preview & Family Toggle [en 120x36]",
+				Lang: "en", Width: 120, Height: 36, Frame: m142.RenderFrame(),
+			})
+			m142.Lang = "ru"
+			m142.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRequestICT, Payload: rawICT142})
+			shots = append(shots, shotSpec{
+				Name: "59_v0142_ict_preview_family_ru_120x36", Title: "worldline — 59 Предпросмотр перевода MNC с семьёй [ru 120x36]",
+				Lang: "ru", Width: 120, Height: 36, Frame: m142.RenderFrame(),
+			})
+			m142.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+
+		// Shot 60: [V] Mobility Modal targeting ESP showing Digital Nomad Visa eligible odds + IFICI Tax Regime & Nomad Burnout.
+		m142.OpenMobilityModal("ESP")
+		m142.MobilitySection = 0
+		m142.MobilityCursor = 3
+		m142.Lang = "en"
+		m142.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "60_v0142_digital_nomad_visas_tax_en_120x36", Title: "worldline — 60 Digital Nomad Visa, Expat Tax & Nomad Burnout [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m142.RenderFrame(),
+		})
+		m142.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "60_v0142_digital_nomad_visas_tax_ru_120x36", Title: "worldline — 60 Виза цифрового кочевника, налоговый режим и выгорание [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m142.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 
