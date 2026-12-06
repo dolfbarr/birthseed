@@ -34,6 +34,7 @@ type ItemAggregateEffects struct {
 	StartupCostDiscount  float64
 	AuditPenaltyDiscount float64
 	HobbySpeedBonus      float64
+	InjuryRiskLogOdds    float64
 	HasRemoteReady       bool
 	HasVehicle           bool
 }
@@ -408,6 +409,7 @@ func AggregateActorItemEffects(
 		out.StartupCostDiscount += ef.StartupCostDiscount
 		out.AuditPenaltyDiscount += ef.AuditPenaltyDiscount
 		out.HobbySpeedBonus += ef.HobbySpeedBonus
+		out.InjuryRiskLogOdds += ef.InjuryRiskLogOdds
 
 		if ef.MedicalCostDiscount > out.MedicalCostDiscount {
 			out.MedicalCostDiscount = ef.MedicalCostDiscount
@@ -464,6 +466,7 @@ func AggregateActorItemEffects(
 	out.UtilLivingDiscount = clampApt(out.UtilLivingDiscount, 0.0, 0.25)
 	out.MedicalCostDiscount = clampApt(out.MedicalCostDiscount, 0.0, 0.85)
 	out.FriendDecayDiscount = clampApt(out.FriendDecayDiscount, 0.0, 0.50)
+	out.InjuryRiskLogOdds = clampApt(out.InjuryRiskLogOdds, -0.80, 0.80)
 	return out
 }
 

@@ -20,6 +20,7 @@ const (
 	CompItem      = "modern:item"
 	CompSimLOD    = "modern:simlod"
 	CompTechWaves = "modern:techwaves"
+	CompHealth    = "modern:health"
 )
 
 // Political coalition regimes driving elections, tax policy, and capital controls.
@@ -228,6 +229,13 @@ type CountryComponent struct {
 	ChildLabourRate     float64           `json:"child_labour_rate,omitempty"`
 	GDPPerCapitaUSD     float64           `json:"gdp_per_capita_usd,omitempty"`
 	WealthParetoAlpha   float64           `json:"wealth_pareto_alpha,omitempty"`
+	Region              string            `json:"region,omitempty"`
+	IllnessRiskMult     float64           `json:"illness_risk_mult,omitempty"`
+	HealthcareRegime    string            `json:"healthcare_regime,omitempty"`
+	HealthcareOOPShare  float64           `json:"healthcare_oop_share,omitempty"`
+	PaidSickTier        string            `json:"paid_sick_tier,omitempty"`
+	TobaccoPrev         float64           `json:"tobacco_prev,omitempty"`
+	AUDPrev             float64           `json:"aud_prev,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -296,9 +304,24 @@ type JournalPoint struct {
 
 // Canonical cause-of-death keys stored in PersonComponent.DeathCauseKey and rendered via modern.death_cause.<key>.
 const (
-	DeathCauseOldAge         = "old_age"
-	DeathCauseChronicBurnout = "chronic_burnout"
-	DeathCauseHealthFailure  = "health_failure"
+	DeathCauseOldAge            = "old_age"
+	DeathCauseChronicBurnout    = "chronic_burnout"
+	DeathCauseHealthFailure     = "health_failure"
+	DeathCauseCardiovascular    = "cardiovascular"
+	DeathCauseInfectiousDisease = "infectious_disease"
+	DeathCauseRespiratoryNCD    = "respiratory_ncd"
+	DeathCauseInjuryTrauma      = "injury_trauma"
+	DeathCauseSubstanceOverdose = "substance_overdose"
+	DeathCauseLiverFailure      = "liver_failure"
+)
+
+// Programmatic v0.11.0 health & pet interrupt IDs (pet IDs intentionally omit "adopt" to avoid Autopilot childbirth mismatch).
+const (
+	StoryletHealthAcuteSevere  = "health_acute_severe"
+	StoryletHealthInjurySevere = "health_injury_severe"
+	StoryletPetVetEmergency    = "pet_vet_emergency"
+	StoryletPetMourningBeat    = "pet_mourning_beat"
+	StoryletPetCareWarning     = "pet_care_warning"
 )
 
 // EarnedDegree records a completed higher-education diploma with faculty, specialization, minor, and awarding country.
@@ -626,6 +649,12 @@ type SimLODCountry struct {
 	SecondaryEnrollRate float64         `json:"secondary_enroll_rate,omitempty"`
 	TertiaryEnrollRate  float64         `json:"tertiary_enroll_rate,omitempty"`
 	ChildLabourRate     float64         `json:"child_labour_rate,omitempty"`
+	IllnessRiskMult     float64         `json:"illness_risk_mult,omitempty"`
+	HealthcareRegime    string          `json:"healthcare_regime,omitempty"`
+	HealthcareOOPShare  float64         `json:"healthcare_oop_share,omitempty"`
+	PaidSickTier        string          `json:"paid_sick_tier,omitempty"`
+	TobaccoPrev         float64         `json:"tobacco_prev,omitempty"`
+	AUDPrev             float64         `json:"aud_prev,omitempty"`
 	Promoted            bool            `json:"promoted,omitempty"`
 	EntityID            kernel.EntityID `json:"entity_id,omitempty"`
 }
@@ -699,6 +728,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 2, upcastItemV1ToV2) }},
 		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 1, nil) }},
 		{CompTechWaves, func() error { return kernel.RegisterComponent[TechWavesComponent](reg, CompTechWaves, 1, nil) }},
+		{CompHealth, func() error { return kernel.RegisterComponent[HealthComponent](reg, CompHealth, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

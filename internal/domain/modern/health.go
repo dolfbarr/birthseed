@@ -1,0 +1,322 @@
+package modern
+
+import (
+	"cmp"
+	"math"
+	"slices"
+
+	"worldline/internal/kernel"
+)
+
+// AcuteEpisode represents a time-bounded infectious, viral, or cardiac acute health crisis.
+type AcuteEpisode struct {
+	Kind          string      `json:"kind"`         // viral_uri, malaria_vector, enteric_infection, pneumonia, burnout_cardiac_flare
+	Vector        string      `json:"vector"`       // cmnn | ncd
+	Severity      string      `json:"severity"`     // mild | moderate | severe
+	MonthsLeft    int         `json:"months_left"`  // remaining ticks
+	TreatedTier   string      `json:"treated_tier"` // none | public | private
+	StartedAtTick kernel.Tick `json:"started_at_tick"`
+}
+
+// InjuryCondition represents an active musculoskeletal trauma with temporary disability bounds.
+type InjuryCondition struct {
+	Kind          string      `json:"kind"`           // sprain_minor | fracture_moderate | severe_trauma
+	Severity      string      `json:"severity"`       // minor | moderate | severe
+	MonthsLeft    int         `json:"months_left"`    // remaining ticks
+	BandwidthPen  int         `json:"bandwidth_pen"`  // 0, 10, 20
+	EfficiencyPen float64     `json:"efficiency_pen"` // -0.10, -0.20, -0.35
+	PausesSports  bool        `json:"pauses_sports"`
+	StartedAtTick kernel.Tick `json:"started_at_tick"`
+}
+
+// ChronicCondition stores one chronic illness track and screening stage.
+type ChronicCondition struct {
+	Kind            string      `json:"kind"`  // hypertension, cardiovascular, copd, diabetes_t2, mental_health
+	Stage           string      `json:"stage"` // undiagnosed | managed | uncontrolled
+	Severity        float64     `json:"severity"`
+	OnsetTick       kernel.Tick `json:"onset_tick"`
+	DiagnosedAtTick kernel.Tick `json:"diagnosed_at_tick,omitempty"`
+}
+
+// PetRecord stores a companion animal lifecycle state (stored under CompHealth to keep EntityStore lean).
+type PetRecord struct {
+	ID               string      `json:"id"`      // deterministic pet_<tick>_<seq>
+	Species          string      `json:"species"` // dog | cat
+	NameKey          string      `json:"name_key"`
+	AgeMonths        int         `json:"age_months"`
+	LifespanMonths   int         `json:"lifespan_months"` // dog: 120..168, cat: 144..192
+	Health           float64     `json:"health"`
+	AdoptedAtTick    kernel.Tick `json:"adopted_at_tick"`
+	LastVetEventTick kernel.Tick `json:"last_vet_event_tick,omitempty"`
+	ShortfallMonths  int         `json:"shortfall_months,omitempty"`
+}
+
+// HealthComponent tracks WHO morbidity channels, biological aging, wellness, sabbaticals, and pets.
+type HealthComponent struct {
+	Acute                    *AcuteEpisode      `json:"acute,omitempty"`
+	Injury                   *InjuryCondition   `json:"injury,omitempty"`
+	Chronics                 []ChronicCondition `json:"chronics,omitempty"`
+	Pets                     []PetRecord        `json:"pets,omitempty"`
+	AcquiredMobilityImpaired bool               `json:"acquired_mobility_impaired,omitempty"`
+	HabitBioAgeYears         float64            `json:"habit_bio_age_years,omitempty"`
+	ChronicBioAgeYears       float64            `json:"chronic_bio_age_years,omitempty"`
+	TherapyActive            bool               `json:"therapy_active,omitempty"`
+	TherapyStreakMonths      int                `json:"therapy_streak_months,omitempty"`
+	MedicalLeaveUntilTick    kernel.Tick        `json:"medical_leave_until_tick,omitempty"`
+	MedicalLeaveStartedTick  kernel.Tick        `json:"medical_leave_started_tick,omitempty"`
+	MedicalLeavePayRatio     float64            `json:"medical_leave_pay_ratio,omitempty"`
+	SabbaticalUntilTick      kernel.Tick        `json:"sabbatical_until_tick,omitempty"`
+	SabbaticalStartedTick    kernel.Tick        `json:"sabbatical_started_tick,omitempty"`
+	SabbaticalAbroad         bool               `json:"sabbatical_abroad,omitempty"`
+	LastSabbaticalEndTick    kernel.Tick        `json:"last_sabbatical_end_tick,omitempty"`
+	LastScreeningTick        kernel.Tick        `json:"last_screening_tick,omitempty"`
+	LastVacationTick         kernel.Tick        `json:"last_vacation_tick,omitempty"`
+	MorbidityDamperUntilTick kernel.Tick        `json:"morbidity_damper_until_tick,omitempty"`
+	PetSeq                   int                `json:"pet_seq,omitempty"`
+}
+
+// HasMobilityLimitation returns true if the actor has either congenital or trauma-acquired mobility impairment.
+func HasMobilityLimitation(congenital []string, hc *HealthComponent) bool {
+	if HasTrait(congenital, CongLame) {
+		return true
+	}
+	return hc != nil && hc.AcquiredMobilityImpaired
+}
+
+// EffectiveBioAge computes chronological age shifted by biotech offset, habits, and chronic disease burden.
+func EffectiveBioAge(ageYears int, pc PersonComponent, hc *HealthComponent) float64 {
+	eff := float64(ageYears) - pc.BioAgeOffsetYears
+	if hc != nil {
+		eff += hc.HabitBioAgeYears + hc.ChronicBioAgeYears
+	}
+	if eff < 0 {
+		return 0
+	}
+	return eff
+}
+
+// RecomputeChronicBioAge returns total accelerated biological aging [0..14] years across chronic conditions.
+func RecomputeChronicBioAge(chronics []ChronicCondition) float64 {
+	total := 0.0
+	for _, c := range chronics {
+		var unm, mgd float64
+		switch c.Kind {
+		case "hypertension":
+			unm, mgd = 2.0, 0.5
+		case "cardiovascular":
+			unm, mgd = 5.5, 1.8
+		case "copd":
+			unm, mgd = 4.0, 1.5
+		case "diabetes_t2":
+			unm, mgd = 3.5, 1.0
+		}
+		if c.Stage == "managed" {
+			total += mgd
+		} else {
+			total += unm
+		}
+	}
+	return clampApt(total, 0.0, 14.0)
+}
+
+// UpsertChronic inserts or updates one chronic condition and keeps the slice canonically sorted by Kind.
+func UpsertChronic(chronics []ChronicCondition, next ChronicCondition) []ChronicCondition {
+	out := make([]ChronicCondition, 0, len(chronics)+1)
+	replaced := false
+	for _, c := range chronics {
+		if c.Kind == next.Kind {
+			out = append(out, next)
+			replaced = true
+		} else {
+			out = append(out, c)
+		}
+	}
+	if !replaced {
+		out = append(out, next)
+	}
+	slices.SortFunc(out, func(a, b ChronicCondition) int {
+		return cmp.Compare(a.Kind, b.Kind)
+	})
+	return out
+}
+
+// HasChronic reports whether the actor holds a condition of kind (and optionally checks stage).
+func HasChronic(hc *HealthComponent, kind string) (ChronicCondition, bool) {
+	if hc == nil {
+		return ChronicCondition{}, false
+	}
+	for _, c := range hc.Chronics {
+		if c.Kind == kind {
+			return c, true
+		}
+	}
+	return ChronicCondition{}, false
+}
+
+// HasActivePaidPet reports whether at least one pet has current upkeep (< 2 shortfall months).
+func HasActivePaidPet(hc *HealthComponent) bool {
+	if hc == nil {
+		return false
+	}
+	for _, p := range hc.Pets {
+		if p.ShortfallMonths < 2 {
+			return true
+		}
+	}
+	return false
+}
+
+const (
+	gompertzBeta       = 0.090
+	eulerGamma         = 0.5772156649
+	gompertzMorbOffset = 1.65 // compensates average lifetime chronic+aging wear so full-system cohorts hit WHO e_0 +/- 1.5y
+)
+
+// SolveGompertzParams solves national Makeham background mortality (lambda) and Gompertz senescence scale (alpha)
+// calibrated to WHO LifeExpectancy and IllnessRiskMult via deterministic 12-iteration bisection.
+func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float64) {
+	if lifeExp < 45 {
+		lifeExp = 45
+	}
+	if lifeExp > 95 {
+		lifeExp = 95
+	}
+	if illnessRiskMult <= 0 {
+		illnessRiskMult = 1.0
+	}
+	targetLE := lifeExp + gompertzMorbOffset
+	lambda = clampApt(0.00038*math.Pow(illnessRiskMult, 2.1), 0.00020, 0.00420)
+	alpha0 := gompertzBeta * math.Exp(-gompertzBeta*targetLE-eulerGamma)
+	lo := alpha0 * 0.25
+	hi := alpha0 * 4.0
+
+	evalLE := func(a float64) float64 {
+		sum := 0.0
+		surv := 1.0
+		for age := 0; age <= 115; age++ {
+			sum += surv
+			mu := lambda + a*math.Exp(gompertzBeta*float64(age))
+			surv *= math.Exp(-mu)
+		}
+		return sum - 0.5
+	}
+
+	for iter := 0; iter < 16; iter++ {
+		mid := 0.5 * (lo + hi)
+		if evalLE(mid) > targetLE {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	alpha = 0.5 * (lo + hi)
+	return lambda, alpha
+}
+
+// ComputeMonthlyMortalityHazard computes the raw WHO Gompertz-Makeham per-tick mortality probability q_tick (H1, Age 0+).
+func ComputeMonthlyMortalityHazard(
+	cc CountryComponent,
+	ent *kernel.Entity,
+	pc PersonComponent,
+	hc *HealthComponent,
+	extRiskMult, ticksPerYear float64,
+) float64 {
+	if ent == nil || !ent.Alive || ticksPerYear <= 0 {
+		return 0
+	}
+	prof := HealthProfileFor(cc)
+	le := cc.LifeExpectancy
+	if le <= 40 {
+		le = 78.0
+	}
+	lambda, alpha := SolveGompertzParams(le, prof.IllnessRiskMult)
+	xEff := EffectiveBioAge(pc.AgeYears, pc, hc)
+
+	hp := 75.0
+	if ent.BaseStats != nil {
+		if h, ok := ent.BaseStats["core:stat:health"]; ok {
+			hp = h
+		}
+	}
+	mHealth := 1.0
+	switch {
+	case hp >= 80:
+		mHealth = 0.85
+	case hp < 50:
+		d := (50.0 - clampApt(hp, 0, 50)) / 50.0
+		mHealth = 1.0 + 2.50*d*d
+	}
+
+	mChronic := 1.0
+	mAcute := 1.0
+	if hc != nil {
+		for _, c := range hc.Chronics {
+			switch c.Kind {
+			case "cardiovascular", "copd", "diabetes_t2":
+				if c.Stage == "managed" {
+					mChronic += 0.18
+				} else {
+					mChronic += 0.55
+				}
+			}
+		}
+		mChronic = clampApt(mChronic, 1.0, 2.60)
+		if (hc.Acute != nil && hc.Acute.Severity == "severe" && hc.Acute.TreatedTier == "none") ||
+			(hc.Injury != nil && hc.Injury.Severity == "severe") {
+			mAcute = 2.20
+		}
+	}
+
+	if extRiskMult <= 0 {
+		extRiskMult = 1.0
+	}
+	if HasTrait(pc.Traits, "cautious") {
+		extRiskMult *= 0.85
+	}
+
+	mu := lambda*extRiskMult + alpha*math.Exp(gompertzBeta*xEff)*mHealth*mChronic*mAcute
+	q := 1.0 - math.Exp(-mu/ticksPerYear)
+	return clampApt(q, 0, 1.0)
+}
+
+// MonthlyAgingHealthWear returns gradual post-45 physiological health wear scaled by genetic robustness.
+func MonthlyAgingHealthWear(effBioAge float64, innate InnateAttributes, cong []string) float64 {
+	if effBioAge < 45 {
+		return 0
+	}
+	over45 := effBioAge - 45.0
+	over60 := math.Max(0, effBioAge-60.0)
+	wear := 0.04 + 0.012*over45 + 0.0005*over60*over60
+	return wear * HealthWearMult(innate, cong)
+}
+
+// PickDeathCauseKey resolves the most clinically specific canonical DeathCause* key for a mortality event.
+func PickDeathCauseKey(ageYears int, effLifeExp, stress float64, burnout bool, hc *HealthComponent) string {
+	if hc != nil {
+		if hc.Injury != nil && hc.Injury.Severity == "severe" {
+			return DeathCauseInjuryTrauma
+		}
+		if hc.Acute != nil && hc.Acute.Severity == "severe" {
+			if hc.Acute.Kind == "burnout_cardiac_flare" {
+				return DeathCauseCardiovascular
+			}
+			if hc.Acute.Vector == "cmnn" || hc.Acute.Kind == "pneumonia" || hc.Acute.Kind == "malaria_vector" || hc.Acute.Kind == "enteric_infection" {
+				return DeathCauseInfectiousDisease
+			}
+			return DeathCauseHealthFailure
+		}
+		if _, ok := HasChronic(hc, "cardiovascular"); ok {
+			return DeathCauseCardiovascular
+		}
+		if _, ok := HasChronic(hc, "copd"); ok {
+			return DeathCauseRespiratoryNCD
+		}
+	}
+	if burnout || stress >= 85 {
+		return DeathCauseChronicBurnout
+	}
+	if float64(ageYears) >= effLifeExp-6.0 {
+		return DeathCauseOldAge
+	}
+	return DeathCauseHealthFailure
+}

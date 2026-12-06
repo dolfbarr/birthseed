@@ -76,6 +76,7 @@ type ItemFunctionalEffects struct {
 	AuditPenaltyDiscount float64  `yaml:"audit_penalty_discount,omitempty" json:"audit_penalty_discount,omitempty"`
 	HobbySpeedBonus      float64  `yaml:"hobby_speed_bonus,omitempty" json:"hobby_speed_bonus,omitempty"`
 	HobbyDomains         []string `yaml:"hobby_domains,omitempty" json:"hobby_domains,omitempty"`
+	InjuryRiskLogOdds    float64  `yaml:"injury_risk_log_odds,omitempty" json:"injury_risk_log_odds,omitempty"`
 }
 
 // ItemDef defines a data-driven item, credential, or recurring subscription policy.
