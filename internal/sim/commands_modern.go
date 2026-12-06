@@ -2850,10 +2850,6 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6, 0, 100)
 			if hasPCStat && p.Opp.TargetID != 0 && p.TargetCountryID != 0 && p.TargetCountryID != pcStat.ResidenceCountryID {
 				tgtISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
-				tpy := ws.Clock.Calendar.TicksPerYear
-				if tpy <= 0 {
-					tpy = 12
-				}
 				durMo := 12
 				if pcStat.EnrolledDegree != "" && pcStat.AgeYears <= 29 {
 					durMo = 4

@@ -474,8 +474,8 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	minPill := m.tr("ui.dock.minimize")
 	headerLine := joinLeftRightOpt(m.Theme.Brand.Render(stepTitle), m.Theme.Badge.Render(minPill), innerW, m.Theme.ASCII)
 	hintLine := pickLang(ru,
-		"↑/↓: Choose · [C]: Country · Enter: Next · [M]: Minor · [F]: Pay · Tab: Min · Esc: Back",
-		"↑/↓: Выбор · [C]: Страна · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
+		"↑/↓ · [C]: Country · Enter: Next · [M]: Minor · [F]: Pay · Tab: Min · Esc: Back",
+		"↑/↓ · [C]: Страна · Enter: Далее · [M]: Minor · [F]: Оплата · Tab · Esc: Назад")
 	if innerW >= 96 {
 		hintLine = pickLang(ru,
 			"↑/↓/PgUp/PgDn: Choose · [C]: Country · Enter: Next · [M]: Minor · [F]: Financing · Tab: Min · Esc: Back",

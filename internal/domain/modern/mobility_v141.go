@@ -82,9 +82,10 @@ func StudentWorkPolicyForISO(iso3, degreeTier string) StudentWorkPolicy {
 			frac = 1.0
 		}
 		psw := 24
-		if degreeTier == DegreePhD {
+		switch degreeTier {
+		case DegreePhD:
 			psw = 36
-		} else if degreeTier == DegreeVocational {
+		case DegreeVocational:
 			psw = 18
 		}
 		return StudentWorkPolicy{
@@ -212,14 +213,14 @@ func MeetsStudyAbroadLanguageGate(fluencies map[string]float64, targetISO string
 
 // StudentVisaOddsInput parameterizes foreign student visa approval calculation.
 type StudentVisaOddsInput struct {
-	TargetISO3      string
-	PassportTier    int
-	FundsRatio      float64 // available cash / (upfront + 12m subsistence), >= 1.0
-	Edu             float64
-	LegalStatus     string
-	ComplianceRisk  float64
-	SanctionRisk    float64
-	HasFullFunding  bool
+	TargetISO3     string
+	PassportTier   int
+	FundsRatio     float64 // available cash / (upfront + 12m subsistence), >= 1.0
+	Edu            float64
+	LegalStatus    string
+	ComplianceRisk float64
+	SanctionRisk   float64
+	HasFullFunding bool
 }
 
 // ComputeStudentVisaOdds computes F-1 / Student Route visa odds anchored at p0 = 0.72.

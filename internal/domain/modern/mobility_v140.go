@@ -478,17 +478,17 @@ func IsSponsorshipEligibleFirm(sectorID string, headcount int, playerOwned bool)
 
 // SkilledVisaOddsInput parameterizes skilled work sponsorship approval odds calculation.
 type SkilledVisaOddsInput struct {
-	TargetISO3      string
-	PassportTier    int
-	QualTier        int     // 0=unqualified, 1=Rung 2+ or Voc/BS, 2=Masters/Prof, 3=PhD or Rung 4+
-	HostLangFluency float64 // 0..100
-	EnglishFluency  float64
-	HasLocalDegree  bool
-	Rep             float64
-	PeakRung        int
-	LegalStatus     string
-	ComplianceRisk  float64
-	SanctionRisk    float64
+	TargetISO3       string
+	PassportTier     int
+	QualTier         int     // 0=unqualified, 1=Rung 2+ or Voc/BS, 2=Masters/Prof, 3=PhD or Rung 4+
+	HostLangFluency  float64 // 0..100
+	EnglishFluency   float64
+	HasLocalDegree   bool
+	Rep              float64
+	PeakRung         int
+	LegalStatus      string
+	ComplianceRisk   float64
+	SanctionRisk     float64
 	VisaCrimStrict   string
 	SectorID         string
 	PassportBoost    bool

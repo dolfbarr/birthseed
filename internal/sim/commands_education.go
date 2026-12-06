@@ -31,16 +31,16 @@ func (e *Engine) registerEducationCommands() {
 // --- 1. EnrollEducation (night_school | secondary_track | degree with ISCED-F faculty, specialization, minor & student loan) ---
 
 type EnrollEducationPayload struct {
-	Kind              string                 `json:"kind"`                        // "night_school", "secondary_track", "degree"
-	Track             string                 `json:"track,omitempty"`             // for secondary_track: stem, economics, humanities, trades, athletics
-	DegreeTier        string                 `json:"degree_tier,omitempty"`       // vocational, bachelors, masters, mba, professional, phd
-	MajorID           string                 `json:"major_id,omitempty"`          // ISCED-F faculty ID (defaults if omitted)
-	SpecializationID  string                 `json:"specialization_id,omitempty"` // optional narrow sub-specialization
-	MinorMajorID      string                 `json:"minor_major_id,omitempty"`    // optional interdisciplinary minor (bachelors only)
-	InstitutionTier   modern.InstitutionTier `json:"institution_tier,omitempty"`  // tier_1_global_elite .. tier_4_open_underresourced
-	SeatTrack         modern.SeatTrack       `json:"seat_track,omitempty"`        // public_free, public_budget, public_standard, contract, private_standard, elite_private
-	PaymentMode       string                 `json:"payment_mode,omitempty"`      // cash, loan, parents_full, parents_copay, icl_loan
-	UseLoan           bool                   `json:"use_loan,omitempty"`          // deferred student loan (CreditScore >= 620; also combines with parents_copay)
+	Kind              string                 `json:"kind"`                          // "night_school", "secondary_track", "degree"
+	Track             string                 `json:"track,omitempty"`               // for secondary_track: stem, economics, humanities, trades, athletics
+	DegreeTier        string                 `json:"degree_tier,omitempty"`         // vocational, bachelors, masters, mba, professional, phd
+	MajorID           string                 `json:"major_id,omitempty"`            // ISCED-F faculty ID (defaults if omitted)
+	SpecializationID  string                 `json:"specialization_id,omitempty"`   // optional narrow sub-specialization
+	MinorMajorID      string                 `json:"minor_major_id,omitempty"`      // optional interdisciplinary minor (bachelors only)
+	InstitutionTier   modern.InstitutionTier `json:"institution_tier,omitempty"`    // tier_1_global_elite .. tier_4_open_underresourced
+	SeatTrack         modern.SeatTrack       `json:"seat_track,omitempty"`          // public_free, public_budget, public_standard, contract, private_standard, elite_private
+	PaymentMode       string                 `json:"payment_mode,omitempty"`        // cash, loan, parents_full, parents_copay, icl_loan
+	UseLoan           bool                   `json:"use_loan,omitempty"`            // deferred student loan (CreditScore >= 620; also combines with parents_copay)
 	TargetCountryISO3 string                 `json:"target_country_iso3,omitempty"` // optional foreign study hub (v0.14.1 Study Abroad)
 	AccompanyFamily   bool                   `json:"accompany_family,omitempty"`    // G3 move spouse + minor children together (+35% subsistence proof)
 }

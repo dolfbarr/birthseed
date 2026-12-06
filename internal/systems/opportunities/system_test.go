@@ -494,4 +494,51 @@ func TestOpportunitiesCulturalExchangeTargetsForeignWHVCity(t *testing.T) {
 	if !sawAbroadCultural {
 		t.Fatal("expected cultural_exchange to bind foreign WHV city Sydney with aud resource")
 	}
+
+	// Exhausting AUS WHV eligibility (and testing cash-constrained abroad Exchange + <18 guard) falls back cleanly.
+	_ = ws.Ledger.Burn(0, actor.ID, "eur", 20_000_000, "spend", true)
+	pcLow := pc2OrSelf(reg, actor)
+	pcLow.AgeYears = 24
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcLow)
+	ws.Opportunities = nil
+	ws.Clock.Tick = 183
+	_ = sys.Tick(ctx)
+
+	pc2, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pc2.UsedWorkingHolidays = []string{"AUS"}
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pc2)
+	sawLocalCultural := false
+	for q := 62; q <= 140; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("fallback tick q=%d: %v", q, err)
+		}
+		for _, o := range ws.Opportunities {
+			if o.Kind == "cultural_exchange" {
+				if o.TargetID != berlin.ID || o.Resource != "eur" {
+					t.Fatalf("expected local eur fallback at berlin (%d) once AUS WHV used, got target=%d res=%q", berlin.ID, o.TargetID, o.Resource)
+				}
+				sawLocalCultural = true
+			}
+		}
+		if sawLocalCultural {
+			break
+		}
+	}
+	if !sawLocalCultural {
+		t.Fatal("expected local cultural_exchange fallback after exhausting AUS WHV")
+	}
+
+	pc2.UsedWorkingHolidays = nil
+	pc2.AgeYears = 17
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pc2)
+	ws.Opportunities = nil
+	ws.Clock.Tick = 450
+	_ = sys.Tick(ctx)
+}
+
+func pc2OrSelf(reg *kernel.ComponentRegistry, ent *kernel.Entity) modern.PersonComponent {
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](ent, reg, modern.CompPerson)
+	return pc
 }

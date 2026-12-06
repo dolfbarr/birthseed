@@ -1890,9 +1890,10 @@ func CaptureAllShots() ([]shotSpec, error) {
 		for _, cid := range ws141.Entities.ByKind(kernel.KindCountry) {
 			if cEnt := ws141.Entities.Get(cid); cEnt != nil {
 				if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, engV141.Components, modern.CompCountry); ok {
-					if cc.ISO3 == "DEU" {
+					switch cc.ISO3 {
+					case "DEU":
 						deuID = cid
-					} else if cc.ISO3 == "USA" {
+					case "USA":
 						usaID = cid
 					}
 				}
@@ -1985,10 +1986,13 @@ func CaptureAllShots() ([]shotSpec, error) {
 		modern.RemoveVisaRecord(&pc141, "USA", modern.VisaSpouseFamily)
 		_ = kernel.SetComponent(act141, engV141.Components, modern.CompPerson, pc141)
 
-		// Shot 57: [V] Mobility Modal showing all 7 visa pathways including Working Holiday and Spouse/Family Visa.
+		// Shot 57: [V] Mobility Modal showing all 7 visa pathways including Working Holiday (SWT) and Spouse/Family Visa.
+		pc141.EnrolledDegree = modern.DegreeMasters
+		_ = kernel.SetComponent(act141, engV141.Components, modern.CompPerson, pc141)
+		ws141.Clock.Tick = 12
 		m141.OpenMobilityModal("USA")
 		m141.MobilitySection = 0
-		m141.MobilityCursor = 3
+		m141.MobilityCursor = 2
 		m141.Lang = "en"
 		m141.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
