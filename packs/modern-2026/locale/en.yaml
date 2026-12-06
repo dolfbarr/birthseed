@@ -3922,3 +3922,147 @@ strings:
     text: "Clinical"
   ui.transition.legal_complete:
     text: "Legal Updated"
+  modern.story.prenatal_35.title:
+    text: "Advanced Maternal Age Prenatal Screening"
+  modern.story.prenatal_35.body:
+    text: "Your second-trimester checkup includes optional prenatal genetic & obstetric risk screening (age 35+)."
+  modern.story.prenatal_35.choice_comprehensive:
+    text: "Upgrade to Comprehensive Care & NIPT Screening (-45% Delivery Risk)"
+  modern.story.prenatal_35.choice_standard:
+    text: "Proceed with Standard Prenatal Monitoring"
+  modern.story.prenatal_35.choice_decline:
+    text: "Decline Additional Screening (+Uncertainty)"
+  modern.story.parental_leave.title:
+    text: "Parental Leave Arrangement"
+  modern.story.parental_leave.body:
+    text: "A child has joined your household. Choose how to coordinate protected parental leave with your employer."
+  modern.story.parental_leave.choice_full:
+    text: "Take Full Statutory Parental Leave (Rung & Tenure Protected)"
+  modern.story.parental_leave.choice_short:
+    text: "Take Short Bonding Leave (Quicker Return to Work)"
+  modern.story.parental_leave.choice_work:
+    text: "Keep Working Without Leave"
+  modern.story.adoption_match.title:
+    text: "Adoption Agency Child Match"
+  modern.story.adoption_match.body:
+    text: "Your completed home study produced a verified child placement match ready to finalize."
+  modern.story.adoption_match.choice_welcome:
+    text: "Finalize Placement & Welcome Child Home"
+  modern.story.adoption_match.choice_prep:
+    text: "Request 3 Additional Months to Prepare Nursery & Finances"
+  modern.story.adoption_match.choice_withdraw:
+    text: "Withdraw Application (35% Fee Refund)"
+  modern.cmd.family_plan:
+    text: "Family Planning"
+  modern.cmd.end_parental_leave_early:
+    text: "End Parental Leave Early"
+  modern.delta.family_plan:
+    text: "Family Planning"
+  modern.delta.parental_leave:
+    text: "Parental Leave"
+  modern.chron.ttc_conceived:
+    text: "Planned conception succeeded with {{.Target}} (early gestation started)."
+  modern.chron.prenatal_prep:
+    text: "Arranged {{.Tier}} prenatal care and nursery preparation."
+  modern.chron.fertility_preserved:
+    text: "Completed gamete/embryo cryopreservation before medical transition."
+  modern.chron.ivf_started:
+    text: "Started a {{.Months}}-month IVF/ART cycle."
+  modern.chron.ivf_success:
+    text: "IVF cycle succeeded — expecting {{.Count}} child(ren)."
+  modern.chron.ivf_failed:
+    text: "IVF cycle did not result in implantation this round."
+  modern.chron.surrogacy_started:
+    text: "Initiated a {{.Months}}-month gestational surrogacy agreement."
+  modern.chron.surrogacy_retry:
+    text: "Initial embryo transfer missed; agency scheduled a 4-month repeat transfer."
+  modern.chron.surrogacy_completed:
+    text: "Gestational surrogate delivered {{.Count}} healthy newborn(s) into your family."
+  modern.chron.surrogacy_extraterritorial_fine:
+    text: "Cross-border surrogacy triggered a statutory domestic civil penalty."
+  modern.chron.adoption_started:
+    text: "Submitted a {{.Months}}-month {{.Bracket}} adoption application and waitlist placement."
+  modern.chron.adoption_homestudy_passed:
+    text: "Passed adoption agency home study and solvency review."
+  modern.chron.adoption_homestudy_failed:
+    text: "Adoption home study did not clear agency review (70% fee refunded)."
+  modern.chron.adoption_completed:
+    text: "Completed adoption and welcomed {{.Child}} (age {{.Age}}) home."
+  modern.chron.adoption_withdrawn:
+    text: "Withdrew from the adoption waitlist (partial fee refunded)."
+  modern.chron.parental_leave_started:
+    text: "Started {{.Months}}m protected parental leave ({{.PayPct}}% statutory pay)."
+  modern.chron.parental_leave_ended:
+    text: "Returned cleanly to active employment after parental leave."
+  modern.chron.delivery_complication:
+    text: "Birth involved obstetric complications requiring extended hospital care."
+  modern.err.postpartum_cooldown:
+    text: "Recovery requires finishing the 3-month postpartum cooldown before conceiving again."
+  modern.err.ttc_requires_fertile_partner:
+    text: "Trying to conceive naturally requires an eligible opposite-sex living partner (18-48)."
+  modern.err.ttc_disabled_medical:
+    text: "Medical transition halted unassisted conception; use preserved IVF or adoption."
+  modern.err.ivf_already_active:
+    text: "An IVF cycle is already in progress."
+  modern.err.ivf_same_sex_barred:
+    text: "Current country law restricts ART/IVF access for same-sex couples."
+  modern.err.ivf_married_required:
+    text: "Current country ART regulations require legal marriage."
+  modern.err.ivf_carrier_ineligible:
+    text: "Gestational IVF carrier must be fertile (or hold cryopreserved gametes / donor egg) aged 20-48."
+  modern.err.surrogacy_already_active:
+    text: "A surrogacy agreement is already in progress."
+  modern.err.adoption_already_active:
+    text: "An adoption application is already active."
+  modern.err.adoption_same_sex_barred:
+    text: "Current country law restricts joint adoption for same-sex couples."
+  modern.err.adoption_married_required:
+    text: "Current country adoption statutes require a married couple."
+  modern.err.adoption_legal_record:
+    text: "Adoption requires a clean legal status (no active criminal charges or incarceration)."
+  modern.err.adoption_unstable_finances:
+    text: "Adoption solvency review requires non-bankrupt finances and clean arrears."
+  modern.err.prenatal_not_pregnant:
+    text: "Prenatal preparation is only available during an active pregnancy."
+  modern.err.prenatal_already_comprehensive:
+    text: "Comprehensive prenatal preparation is already active."
+  modern.err.fertility_already_preserved:
+    text: "Gametes/embryos are already cryopreserved."
+  modern.err.fertility_not_eligible:
+    text: "Fertility cryopreservation applies between ages 18-48 prior to transition completion."
+  modern.err.parental_leave_not_active:
+    text: "No active parental leave to end."
+  ui.family_plan.title:
+    text: "Family Planning & Reproduction"
+  ui.family_plan.status:
+    text: "Reproductive Status"
+  ui.family_plan.ttc_active:
+    text: "Trying to Conceive"
+  ui.family_plan.ttc_inactive:
+    text: "Not Trying Naturally"
+  ui.family_plan.not_pregnant:
+    text: "Not Pregnant"
+  ui.family_plan.pregnant_t:
+    text: "Pregnant · {{.Months}}m left · {{.Prep}}"
+  ui.family_plan.prep_none:
+    text: "No Prep"
+  ui.family_plan.prep_standard:
+    text: "Standard Prep"
+  ui.family_plan.prep_comprehensive:
+    text: "Comprehensive Prep"
+  ui.family_plan.queue_ivf:
+    text: "IVF Cycle ({{.Months}}m left)"
+  ui.family_plan.queue_surrogacy:
+    text: "Surrogacy ({{.Months}}m left)"
+  ui.family_plan.queue_adoption:
+    text: "Adoption ({{.Months}}m left)"
+  ui.family_plan.parental_leave:
+    text: "Parental Leave ({{.Months}}m · {{.PayPct}}% pay)"
+  ui.family_plan.adopt_infant:
+    text: "Infant Domestic (14-22m)"
+  ui.family_plan.adopt_young:
+    text: "Young 3-7y Domestic (8-14m)"
+  ui.family_plan.adopt_older:
+    text: "Older 8-13y Domestic (4-8m)"
+  ui.family_plan.adopt_intl_infant:
+    text: "Infant International (18-24m)"

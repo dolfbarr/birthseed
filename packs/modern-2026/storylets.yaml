@@ -2180,3 +2180,111 @@ storylets:
         education_delta: 0
         reputation_delta: -10
         credit_delta: 0
+  - id: "repro_prenatal_screening_35"
+    title_key: "modern.story.prenatal_35.title"
+    body_key: "modern.story.prenatal_35.body"
+    category: "health"
+    manual_trigger: true
+    cooldown_ticks: 9
+    min_age: 35
+    weight: 0.10
+    choices:
+      - id: "comprehensive_screening"
+        label_key: "modern.story.prenatal_35.choice_comprehensive"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 2
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "standard_screening"
+        label_key: "modern.story.prenatal_35.choice_standard"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -1
+        health_delta: 1
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "decline_screening"
+        label_key: "modern.story.prenatal_35.choice_decline"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "repro_birth_parental_leave"
+    title_key: "modern.story.parental_leave.title"
+    body_key: "modern.story.parental_leave.body"
+    category: "social"
+    manual_trigger: true
+    cooldown_ticks: 6
+    min_age: 18
+    weight: 0.10
+    choices:
+      - id: "take_full_leave"
+        label_key: "modern.story.parental_leave.choice_full"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 1
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "take_short_leave"
+        label_key: "modern.story.parental_leave.choice_short"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "keep_working"
+        label_key: "modern.story.parental_leave.choice_work"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+  - id: "family_adoption_match"
+    title_key: "modern.story.adoption_match.title"
+    body_key: "modern.story.adoption_match.body"
+    category: "social"
+    manual_trigger: true
+    cooldown_ticks: 3
+    min_age: 21
+    weight: 0.10
+    choices:
+      - id: "welcome_child_home"
+        label_key: "modern.story.adoption_match.choice_welcome"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "request_prep_time"
+        label_key: "modern.story.adoption_match.choice_prep"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "withdraw_match"
+        label_key: "modern.story.adoption_match.choice_withdraw"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -1
+        credit_delta: 0

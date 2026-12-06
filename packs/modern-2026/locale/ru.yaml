@@ -3924,3 +3924,147 @@ strings:
     text: "Клинический"
   ui.transition.legal_complete:
     text: "Документы обновлены"
+  modern.story.prenatal_35.title:
+    text: "Пренатальный скрининг (35+ лет)"
+  modern.story.prenatal_35.body:
+    text: "Во втором триместре врач предлагает дополнительное пренатальное и генетическое обследование."
+  modern.story.prenatal_35.choice_comprehensive:
+    text: "Выбрать расширенный пакет и НИПТ (-45% риска осложнений)"
+  modern.story.prenatal_35.choice_standard:
+    text: "Ограничиться стандартным наблюдением"
+  modern.story.prenatal_35.choice_decline:
+    text: "Отказаться от доп. скрининга (+Тревожность)"
+  modern.story.parental_leave.title:
+    text: "Отпуск по уходу за ребёнком"
+  modern.story.parental_leave.body:
+    text: "В вашей семье пополнение. Выберите, как оформить защищённый отпуск у работодателя."
+  modern.story.parental_leave.choice_full:
+    text: "Взять полный декретный отпуск (должность и стаж сохраняются)"
+  modern.story.parental_leave.choice_short:
+    text: "Взять короткий отпуск (быстрый возврат к работе)"
+  modern.story.parental_leave.choice_work:
+    text: "Продолжить работу без отпуска"
+  modern.story.adoption_match.title:
+    text: "Подбор ребёнка в агентстве усыновления"
+  modern.story.adoption_match.body:
+    text: "Ваша заявка и проверка дома пройдены — найден ребёнок для завершения усыновления."
+  modern.story.adoption_match.choice_welcome:
+    text: "Завершить усыновление и принять ребёнка"
+  modern.story.adoption_match.choice_prep:
+    text: "Запросить ещё 3 месяца на подготовку жилья и бюджета"
+  modern.story.adoption_match.choice_withdraw:
+    text: "Отозвать заявку (возврат 35% взноса)"
+  modern.cmd.family_plan:
+    text: "Планирование семьи"
+  modern.cmd.end_parental_leave_early:
+    text: "Досрочно выйти из декрета"
+  modern.delta.family_plan:
+    text: "Планирование семьи"
+  modern.delta.parental_leave:
+    text: "Декретный отпуск"
+  modern.chron.ttc_conceived:
+    text: "Плановое зачатие состоялось с {{.Target}} (ранний срок)."
+  modern.chron.prenatal_prep:
+    text: "Оформлена подготовка к родам ({{.Tier}})."
+  modern.chron.fertility_preserved:
+    text: "Выполнена криоконсервация перед медицинским переходом."
+  modern.chron.ivf_started:
+    text: "Начат цикл ЭКО/ВРТ длительностью {{.Months}} мес."
+  modern.chron.ivf_success:
+    text: "Цикл ЭКО успешен — ожидается детей: {{.Count}}."
+  modern.chron.ivf_failed:
+    text: "Цикл ЭКО в этот раз не привёл к имплантации."
+  modern.chron.surrogacy_started:
+    text: "Оформлена программа суррогатного материнства на {{.Months}} мес."
+  modern.chron.surrogacy_retry:
+    text: "Первая подсадка не прижилась; клиника назначила повторную (+4 мес.)."
+  modern.chron.surrogacy_completed:
+    text: "Суррогатная мать родила для вашей семьи (детей: {{.Count}})."
+  modern.chron.surrogacy_extraterritorial_fine:
+    text: "Трансграничное суррогатное материнство повлекло гражданский штраф дома."
+  modern.chron.adoption_started:
+    text: "Подана заявка на усыновление ({{.Bracket}}) со сроком ожидания {{.Months}} мес."
+  modern.chron.adoption_homestudy_passed:
+    text: "Успешно пройдена проверка жилищных и финансовых условий опекой."
+  modern.chron.adoption_homestudy_failed:
+    text: "Опека отклонила заявку на этапе проверки дома (возвращено 70% взноса)."
+  modern.chron.adoption_completed:
+    text: "Усыновление завершено — в семью принят(а) {{.Child}} ({{.Age}} л.)."
+  modern.chron.adoption_withdrawn:
+    text: "Заявка на усыновление отозвана (частичный возврат взноса)."
+  modern.chron.parental_leave_started:
+    text: "Начат защищённый декретный отпуск на {{.Months}} мес. (выплата {{.PayPct}}%)."
+  modern.chron.parental_leave_ended:
+    text: "Декретный отпуск завершён, возврат к работе без потери позиции."
+  modern.chron.delivery_complication:
+    text: "Роды прошли с осложнениями и потребовали расширенного стационара."
+  modern.err.postpartum_cooldown:
+    text: "Требуется завершить 3-месячный послеродовой перерыв перед новым зачатием."
+  modern.err.ttc_requires_fertile_partner:
+    text: "Для естественного планирования нужен живой разнополый партнёр (18-48 лет)."
+  modern.err.ttc_disabled_medical:
+    text: "После клинического перехода естественное зачатие недоступно; используйте ЭКО или усыновление."
+  modern.err.ivf_already_active:
+    text: "Цикл ЭКО уже выполняется."
+  modern.err.ivf_same_sex_barred:
+    text: "Законы страны ограничивают ЭКО/ВРТ для однополых пар."
+  modern.err.ivf_married_required:
+    text: "Правила ВРТ в стране требуют официального брака."
+  modern.err.ivf_carrier_ineligible:
+    text: "Для ЭКО требуется биологически способный партнёр/носитель 20-48 лет (или замороженные гаметы/донор)."
+  modern.err.surrogacy_already_active:
+    text: "Программа суррогатного материнства уже активна."
+  modern.err.adoption_already_active:
+    text: "Заявка на усыновление уже находится в очереди."
+  modern.err.adoption_same_sex_barred:
+    text: "Законы страны запрещают совместное усыновление однополым парам."
+  modern.err.adoption_married_required:
+    text: "Для усыновления в стране требуется официальный брак."
+  modern.err.adoption_legal_record:
+    text: "Для усыновления нужен чистый юридический статус (без судимостей и ареста)."
+  modern.err.adoption_unstable_finances:
+    text: "Проверка опеки требует отсутствия банкротства и просроченных долгов."
+  modern.err.prenatal_not_pregnant:
+    text: "Пренатальная подготовка доступна только при активной беременности."
+  modern.err.prenatal_already_comprehensive:
+    text: "Расширенный пренатальный уход уже оформлен."
+  modern.err.fertility_already_preserved:
+    text: "Гаметы/эмбрионы уже криоконсервированы."
+  modern.err.fertility_not_eligible:
+    text: "Криоконсервация доступна в возрасте 18-48 лет до завершения перехода."
+  modern.err.parental_leave_not_active:
+    text: "Активного декретного отпуска нет."
+  ui.family_plan.title:
+    text: "Планирование семьи и репродукция"
+  ui.family_plan.status:
+    text: "Статус планирования"
+  ui.family_plan.ttc_active:
+    text: "Активное планирование зачатия"
+  ui.family_plan.ttc_inactive:
+    text: "Не в режиме планирования"
+  ui.family_plan.not_pregnant:
+    text: "Беременность: нет"
+  ui.family_plan.pregnant_t:
+    text: "Беременность · {{.Months}}м ост. · {{.Prep}}"
+  ui.family_plan.prep_none:
+    text: "Без пакета"
+  ui.family_plan.prep_standard:
+    text: "Стандартный уход"
+  ui.family_plan.prep_comprehensive:
+    text: "Расширенный уход"
+  ui.family_plan.queue_ivf:
+    text: "ЭКО ({{.Months}}м ост.)"
+  ui.family_plan.queue_surrogacy:
+    text: "Суррогат. мать ({{.Months}}м ост.)"
+  ui.family_plan.queue_adoption:
+    text: "Очередь усыновления ({{.Months}}м ост.)"
+  ui.family_plan.parental_leave:
+    text: "Декрет ({{.Months}}м · {{.PayPct}}%)"
+  ui.family_plan.adopt_infant:
+    text: "Младенец дома (14-22м)"
+  ui.family_plan.adopt_young:
+    text: "Ребёнок 3-7 л. дома (8-14м)"
+  ui.family_plan.adopt_older:
+    text: "Ребёнок 8-13 л. дома (4-8м)"
+  ui.family_plan.adopt_intl_infant:
+    text: "Младенец за рубежом (18-24м)"
