@@ -2585,3 +2585,165 @@ strings:
     text: "Preventive Health Screening"
   modern.autopilot.action.medical_leave:
     text: "Take Protected Medical Leave"
+  modern.autopilot.action.quit_habit:
+    text: "Quit Habit / Recovery"
+  modern.autopilot.action.rehab_program:
+    text: "Enter Rehab Program"
+  modern.autopilot.action.distance_peer:
+    text: "Cut Ties with Bad Company"
+  modern.earned.reckless:
+    text: "Reckless"
+  modern.earned.addicted:
+    text: "Substance Dependent"
+  modern.habit.kind.smoking:
+    text: "Smoking"
+  modern.habit.kind.alcohol:
+    text: "Alcohol"
+  modern.habit.kind.substance:
+    text: "Substances"
+  modern.habit.stage.none:
+    text: "None"
+  modern.habit.stage.casual:
+    text: "Casual"
+  modern.habit.stage.dependent:
+    text: "Dependent"
+  modern.habit.stage.in_remission:
+    text: "In Remission"
+  modern.delta.quit_habit:
+    text: "Cessation Attempt"
+  modern.delta.rehab_program:
+    text: "Rehab Recovery"
+  modern.delta.distance_peer:
+    text: "Peer Circle Cleanup"
+  modern.factor.willpower:
+    text: "Willpower"
+  modern.factor.discipline:
+    text: "Disciplined Trait"
+  modern.factor.calm:
+    text: "Calm Temperament"
+  modern.factor.anxious:
+    text: "Anxiety Strain"
+  modern.factor.high_strung:
+    text: "High-Strung Nerves"
+  modern.factor.low_stress:
+    text: "Low Stress"
+  modern.factor.high_stress:
+    text: "High Stress Load"
+  modern.factor.therapy:
+    text: "Psychotherapy"
+  modern.factor.rehab_boost:
+    text: "Clinical Rehab"
+  modern.factor.med_assisted:
+    text: "Med-Assisted Therapy"
+  modern.factor.support_network:
+    text: "Close Support"
+  modern.factor.bad_company:
+    text: "Bad Company"
+  modern.factor.quit_experience:
+    text: "Prior Quit Experience"
+  modern.chron.habit_started:
+    text: "Developed a {{.Stage}} habit: {{.Kind}}."
+  modern.chron.habit_escalated:
+    text: "Usage escalated: {{.Kind}} crossed into clinical dependence."
+  modern.chron.habit_quit_started:
+    text: "Began quitting {{.Kind}} ({{.Mode}}); acute withdrawal phase started."
+  modern.chron.habit_craving_resisted:
+    text: "Resisted a sharp craving for {{.Kind}} and stayed sober ({{.Months}}m clean)."
+  modern.chron.habit_relapsed:
+    text: "Gave in to craving pressure and relapsed on {{.Kind}}."
+  modern.chron.habit_auto_lapse:
+    text: "Severe stress ({{.Stress}}) eroded willpower — automatic relapse on {{.Kind}}."
+  modern.chron.habit_rehab_started:
+    text: "Entered {{.Mode}} clinical rehabilitation for {{.Kind}}."
+  modern.chron.habit_rehab_done:
+    text: "Completed structured rehabilitation program with lasting relapse protection."
+  modern.chron.habit_overdose_survived:
+    text: "Survived an acute substance overdose scare after emergency triage."
+  modern.chron.youth_bad_peer:
+    text: "Fell in with a reckless peer ({{.Name}}) skipping classes and pushing boundaries."
+  modern.chron.youth_peer_distanced:
+    text: "Cut ties with {{.Count}} bad-influence peer(s), easing truancy pressure."
+  modern.chron.youth_expelled:
+    text: "Chronic truancy led to formal expulsion from secondary school."
+  modern.chron.youth_night_school:
+    text: "Appealed expulsion and transferred into evening catch-up schooling."
+  modern.story.youth_skip_class.title:
+    text: "Ditching Class at Noon"
+  modern.story.youth_skip_class.body:
+    text: "A tight-knit crowd slips out the back gate before double math and waves you over."
+  modern.story.youth_skip_class.choice_skip:
+    text: "Hop the fence and hang out"
+  modern.story.youth_skip_class.choice_stay:
+    text: "Stay in homeroom and take notes"
+  modern.story.youth_skip_class.choice_club:
+    text: "Head to an after-school club instead"
+  modern.story.youth_peer_smoke_drink.title:
+    text: "Behind the Bleachers"
+  modern.story.youth_peer_smoke_drink.body:
+    text: "Someone pulls out a crumpled pack and a flask after school and dares everyone to take a pull."
+  modern.story.youth_peer_smoke_drink.choice_try:
+    text: "Take a drag to fit in"
+  modern.story.youth_peer_smoke_drink.choice_refuse:
+    text: "Pass calmly and stick to water"
+  modern.story.youth_peer_smoke_drink.choice_cut_ties:
+    text: "Walk away and cut ties with the group"
+  modern.story.youth_shoplift_dare.title:
+    text: "Corner Store Dare"
+  modern.story.youth_shoplift_dare.body:
+    text: "Older peers dare you to pocket cash-value items while they distract the clerk."
+  modern.story.youth_shoplift_dare.choice_join:
+    text: "Pocket the goods and bolt"
+  modern.story.youth_shoplift_dare.choice_walk:
+    text: "Refuse and walk out empty-handed"
+  modern.story.youth_shoplift_dare.choice_report:
+    text: "Back out immediately and distance yourself"
+  modern.story.habit_craving_smoking.title:
+    text: "Sharp Craving: Nicotine"
+  modern.story.habit_craving_smoking.body:
+    text: "Hands fidget and every break reminds you of lighting up. Will your resolve hold?"
+  modern.story.habit_craving_smoking.choice_resist:
+    text: "Grit through on willpower alone"
+  modern.story.habit_craving_smoking.choice_support:
+    text: "Call your support network / therapist"
+  modern.story.habit_craving_smoking.choice_lapse:
+    text: "Buy a pack for quick relief"
+  modern.story.habit_craving_alcohol.title:
+    text: "Sharp Craving: Alcohol"
+  modern.story.habit_craving_alcohol.body:
+    text: "Evening tension builds toward a familiar drink. Holding the line gets harder tonight."
+  modern.story.habit_craving_alcohol.choice_resist:
+    text: "Hold firm on willpower"
+  modern.story.habit_craving_alcohol.choice_support:
+    text: "Lean on therapy or close confidants"
+  modern.story.habit_craving_alcohol.choice_lapse:
+    text: "Pour a drink and break the streak"
+  modern.story.habit_craving_substance.title:
+    text: "Intense Craving: Substance"
+  modern.story.habit_craving_substance.body:
+    text: "Severe craving waves hit late at night, pulling hard against your sobriety streak."
+  modern.story.habit_craving_substance.choice_resist:
+    text: "Fight through via willpower"
+  modern.story.habit_craving_substance.choice_support:
+    text: "Activate clinical / support plan"
+  modern.story.habit_craving_substance.choice_lapse:
+    text: "Give in to the craving"
+  modern.story.habit_overdose_crisis.title:
+    text: "Acute Overdose Emergency"
+  modern.story.habit_overdose_crisis.body:
+    text: "Breathing slows sharply after heavy dosing — emergency medical care is seconds away."
+  modern.story.habit_overdose_crisis.choice_er:
+    text: "Emergency Ambulance & Public ER"
+  modern.story.habit_overdose_crisis.choice_detox:
+    text: "Private Detox & Immediate Stabilizer"
+  modern.story.habit_overdose_crisis.choice_refuse:
+    text: "Refuse paramedics (extreme fatal risk)"
+  modern.story.youth_school_expulsion.title:
+    text: "Disciplinary Board Hearing"
+  modern.story.youth_school_expulsion.body:
+    text: "Accumulated truancy and conduct strikes have triggered an expulsion vote."
+  modern.story.youth_school_expulsion.choice_night_school:
+    text: "Appeal and enter Evening Catch-Up School"
+  modern.story.youth_school_expulsion.choice_transfer:
+    text: "Sign Probation Agreement (stay enrolled)"
+  modern.story.youth_school_expulsion.choice_dropout:
+    text: "Drop out of secondary school"

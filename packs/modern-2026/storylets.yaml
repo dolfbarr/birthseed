@@ -1219,3 +1219,123 @@ storylets:
         education_delta: 0
         reputation_delta: 2
         credit_delta: 0
+  - id: "youth_skip_class"
+    title_key: "modern.story.youth_skip_class.title"
+    body_key: "modern.story.youth_skip_class.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 24
+    min_age: 11
+    max_age: 17
+    require_enrolled_school: true
+    weight: 0.45
+    choices:
+      - id: "skip_with_peers"
+        label_key: "modern.story.youth_skip_class.choice_skip"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -5
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "stay_in_class"
+        label_key: "modern.story.youth_skip_class.choice_stay"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 2
+        reputation_delta: 0
+        credit_delta: 0
+        grant_trait: "diligent"
+        trait_grant_chance: 0.25
+      - id: "join_afterschool_club"
+        label_key: "modern.story.youth_skip_class.choice_club"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 0
+        education_delta: 1
+        reputation_delta: 2
+        credit_delta: 0
+  - id: "youth_peer_smoke_drink"
+    title_key: "modern.story.youth_peer_smoke_drink.title"
+    body_key: "modern.story.youth_peer_smoke_drink.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 30
+    min_age: 14
+    max_age: 17
+    weight: 0.40
+    choices:
+      - id: "try_with_peers"
+        label_key: "modern.story.youth_peer_smoke_drink.choice_try"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: -2
+        education_delta: 0
+        reputation_delta: 3
+        credit_delta: 0
+      - id: "refuse_calmly"
+        label_key: "modern.story.youth_peer_smoke_drink.choice_refuse"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 1
+        reputation_delta: 0
+        credit_delta: 0
+        grant_trait: "cautious"
+        trait_grant_chance: 0.30
+      - id: "cut_ties_crowd"
+        label_key: "modern.story.youth_peer_smoke_drink.choice_cut_ties"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -2
+        credit_delta: 0
+        grant_trait: "diligent"
+        trait_grant_chance: 0.20
+  - id: "youth_shoplift_dare"
+    title_key: "modern.story.youth_shoplift_dare.title"
+    body_key: "modern.story.youth_shoplift_dare.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 13
+    max_age: 17
+    weight: 0.35
+    choices:
+      - id: "join_dare"
+        label_key: "modern.story.youth_shoplift_dare.choice_join"
+        cost_usd: 0
+        cash_delta_usd: 8000
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -3
+        credit_delta: 0
+      - id: "walk_away"
+        label_key: "modern.story.youth_shoplift_dare.choice_walk"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "report_distance"
+        label_key: "modern.story.youth_shoplift_dare.choice_report"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0
+        grant_trait: "cautious"
+        trait_grant_chance: 0.35

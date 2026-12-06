@@ -571,3 +571,43 @@ strings:
     text: "Оформить больничный"
   ui.cmd.adopt_pet:
     text: "Завести питомца"
+  ui.cmd.quit_habit:
+    text: "Бросить привычку / Детокс"
+  ui.cmd.rehab_program:
+    text: "Клиническая реабилитация"
+  ui.cmd.distance_peer:
+    text: "Отдалиться от плохой компании"
+  ui.habits.header:
+    text: "Привычки и поведение"
+  ui.habits.title:
+    text: "Привычки"
+  ui.habits.smoking:
+    text: "Курение"
+  ui.habits.alcohol:
+    text: "Алкоголь"
+  ui.habits.substance:
+    text: "Вещества"
+  ui.habits.clean:
+    text: "Без зависимостей"
+  ui.habits.stage.casual:
+    text: "Умеренно"
+  ui.habits.stage.dependent:
+    text: "Зависимость"
+  ui.habits.stage.in_remission:
+    text: "Ремиссия"
+  ui.habits.sober_months:
+    text: "Трезв {{.Months}} мес."
+  ui.habits.withdrawal:
+    text: "Ломка {{.Months}} мес."
+  ui.habits.rehab_boost:
+    text: "Защита рехаба"
+  ui.habits.youth_conduct:
+    text: "Школьное поведение"
+  ui.habits.truancy:
+    text: "Прогулы"
+  ui.habits.bad_company:
+    text: "Плохая компания"
+  ui.habits.strikes:
+    text: "Выговоры"
+  ui.habits.delinquency:
+    text: "Правонарушения"

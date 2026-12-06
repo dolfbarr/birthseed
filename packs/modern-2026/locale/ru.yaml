@@ -2587,3 +2587,165 @@ strings:
     text: "Профилактический чек-ап"
   modern.autopilot.action.medical_leave:
     text: "Оформление больничного"
+  modern.autopilot.action.quit_habit:
+    text: "Отказ от привычки / Детокс"
+  modern.autopilot.action.rehab_program:
+    text: "Курс реабилитации"
+  modern.autopilot.action.distance_peer:
+    text: "Разрыв с плохой компанией"
+  modern.earned.reckless:
+    text: "Безрассудный"
+  modern.earned.addicted:
+    text: "Зависимость"
+  modern.habit.kind.smoking:
+    text: "Курение"
+  modern.habit.kind.alcohol:
+    text: "Алкоголь"
+  modern.habit.kind.substance:
+    text: "Вещества"
+  modern.habit.stage.none:
+    text: "Нет"
+  modern.habit.stage.casual:
+    text: "Умеренно"
+  modern.habit.stage.dependent:
+    text: "Зависимость"
+  modern.habit.stage.in_remission:
+    text: "Ремиссия"
+  modern.delta.quit_habit:
+    text: "Отказ от привычки"
+  modern.delta.rehab_program:
+    text: "Реабилитация"
+  modern.delta.distance_peer:
+    text: "Смена круга общения"
+  modern.factor.willpower:
+    text: "Сила воли"
+  modern.factor.discipline:
+    text: "Дисциплина"
+  modern.factor.calm:
+    text: "Спокойный нрав"
+  modern.factor.anxious:
+    text: "Тревожность"
+  modern.factor.high_strung:
+    text: "Взвинченность"
+  modern.factor.low_stress:
+    text: "Низкий стресс"
+  modern.factor.high_stress:
+    text: "Высокий стресс"
+  modern.factor.therapy:
+    text: "Психотерапия"
+  modern.factor.rehab_boost:
+    text: "Клинический рехаб"
+  modern.factor.med_assisted:
+    text: "Мед. поддержка"
+  modern.factor.support_network:
+    text: "Близкая поддержка"
+  modern.factor.bad_company:
+    text: "Плохая компания"
+  modern.factor.quit_experience:
+    text: "Опыт прошлых попыток"
+  modern.chron.habit_started:
+    text: "Сформировалась привычка ({{.Stage}}): {{.Kind}}."
+  modern.chron.habit_escalated:
+    text: "Употребление усилилось: {{.Kind}} перешло в стойкую зависимость."
+  modern.chron.habit_quit_started:
+    text: "Начата попытка отказа от «{{.Kind}}» ({{.Mode}}); наступила фаза абстиненции."
+  modern.chron.habit_craving_resisted:
+    text: "Вы сдержали тягу ({{.Kind}}) и сохранили трезвость ({{.Months}} мес.)."
+  modern.chron.habit_relapsed:
+    text: "Под давлением тяги случился срыв ({{.Kind}})."
+  modern.chron.habit_auto_lapse:
+    text: "Запредельный стресс ({{.Stress}}) сломил самоконтроль — автоматический срыв ({{.Kind}})."
+  modern.chron.habit_rehab_started:
+    text: "Начата {{.Mode}} программа реабилитации ({{.Kind}})."
+  modern.chron.habit_rehab_done:
+    text: "Курс реабилитации завершён с долгосрочной защитой от срывов."
+  modern.chron.habit_overdose_survived:
+    text: "После экстренной реанимации удалось пережить передозировку."
+  modern.chron.youth_bad_peer:
+    text: "Сблизились с рискованным сверстником ({{.Name}}), подталкивающим к прогулам."
+  modern.chron.youth_peer_distanced:
+    text: "Разорваны связи с плохой компанией ({{.Count}} чел.), давление снизилось."
+  modern.chron.youth_expelled:
+    text: "Хронические прогулы привели к отчислению из старшей школы."
+  modern.chron.youth_night_school:
+    text: "Удалось оспорить отчисление и перейти в вечернюю школу."
+  modern.story.youth_skip_class.title:
+    text: "Побег с уроков"
+  modern.story.youth_skip_class.body:
+    text: "Компания у школьной калитки зовёт прогулять сдвоенную математику."
+  modern.story.youth_skip_class.choice_skip:
+    text: "Перелезть через забор с компанией"
+  modern.story.youth_skip_class.choice_stay:
+    text: "Остаться в классе и конспектировать"
+  modern.story.youth_skip_class.choice_club:
+    text: "Заглянуть на внеклассный кружок"
+  modern.story.youth_peer_smoke_drink.title:
+    text: "За школьным стадионом"
+  modern.story.youth_peer_smoke_drink.body:
+    text: "После уроков кто-то достаёт пачку сигарет и флягу, подначивая попробовать."
+  modern.story.youth_peer_smoke_drink.choice_try:
+    text: "Попробовать за компанию"
+  modern.story.youth_peer_smoke_drink.choice_refuse:
+    text: "Спокойно отказаться"
+  modern.story.youth_peer_smoke_drink.choice_cut_ties:
+    text: "Уйти и оборвать контакты с компанией"
+  modern.story.youth_shoplift_dare.title:
+    text: "Спор в магазине"
+  modern.story.youth_shoplift_dare.body:
+    text: "Старшие ребята берут вас «на слабо» стащить мелочь, пока они отвлекают кассира."
+  modern.story.youth_shoplift_dare.choice_join:
+    text: "Схватить товар и выбежать"
+  modern.story.youth_shoplift_dare.choice_walk:
+    text: "Отказаться и уйти"
+  modern.story.youth_shoplift_dare.choice_report:
+    text: "Сразу уйти и отдалиться от компании"
+  modern.story.habit_craving_smoking.title:
+    text: "Острая тяга: Никотин"
+  modern.story.habit_craving_smoking.body:
+    text: "Каждый перерыв напоминает о сигарете, напряжение нарастает. Удастся ли удержаться?"
+  modern.story.habit_craving_smoking.choice_resist:
+    text: "Стерпеть на одной силе воли"
+  modern.story.habit_craving_smoking.choice_support:
+    text: "Опереться на психотерапию и близких"
+  modern.story.habit_craving_smoking.choice_lapse:
+    text: "Купить пачку ради снятия напряжения"
+  modern.story.habit_craving_alcohol.title:
+    text: "Острая тяга: Алкоголь"
+  modern.story.habit_craving_alcohol.body:
+    text: "Вечерний стресс тянет к привычному бокалу. Держать трезвость сегодня особенно трудно."
+  modern.story.habit_craving_alcohol.choice_resist:
+    text: "Удержаться на силе воли"
+  modern.story.habit_craving_alcohol.choice_support:
+    text: "Обратиться к психотерапии или близким"
+  modern.story.habit_craving_alcohol.choice_lapse:
+    text: "Выпить и сорвать серию трезвости"
+  modern.story.habit_craving_substance.title:
+    text: "Сильная ломка: Вещества"
+  modern.story.habit_craving_substance.body:
+    text: "Ночью накатывает тяжёлая волна тяги, проверяющая вашу ремиссию на прочность."
+  modern.story.habit_craving_substance.choice_resist:
+    text: "Перебороть силой воли"
+  modern.story.habit_craving_substance.choice_support:
+    text: "Подключить терапию и близкую поддержку"
+  modern.story.habit_craving_substance.choice_lapse:
+    text: "Уступить тяге"
+  modern.story.habit_overdose_crisis.title:
+    text: "Критическая передозировка"
+  modern.story.habit_overdose_crisis.body:
+    text: "Дыхание резко замедлилось — счёт идёт на минуты, требуется экстренная помощь."
+  modern.story.habit_overdose_crisis.choice_er:
+    text: "Вызвать скорую и госпиталь"
+  modern.story.habit_overdose_crisis.choice_detox:
+    text: "Частный детокс и срочная стабилизация"
+  modern.story.habit_overdose_crisis.choice_refuse:
+    text: "Отказаться от помощи (высокий риск смерти)"
+  modern.story.youth_school_expulsion.title:
+    text: "Педсовет об отчислении"
+  modern.story.youth_school_expulsion.body:
+    text: "Накопленные прогулы и выговоры привели к голосованию об отчислении из школы."
+  modern.story.youth_school_expulsion.choice_night_school:
+    text: "Оспорить и перейти в вечернюю школу"
+  modern.story.youth_school_expulsion.choice_transfer:
+    text: "Подписать испытательный договор в школе"
+  modern.story.youth_school_expulsion.choice_dropout:
+    text: "Забрать документы и бросить школу"

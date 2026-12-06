@@ -569,3 +569,43 @@ strings:
     text: "Take Medical Leave"
   ui.cmd.adopt_pet:
     text: "Adopt Companion Pet"
+  ui.cmd.quit_habit:
+    text: "Quit Habit / Detox"
+  ui.cmd.rehab_program:
+    text: "Clinical Rehab Program"
+  ui.cmd.distance_peer:
+    text: "Distance Bad-Influence Peers"
+  ui.habits.header:
+    text: "Habits & Youth Conduct"
+  ui.habits.title:
+    text: "Habits"
+  ui.habits.smoking:
+    text: "Smoking"
+  ui.habits.alcohol:
+    text: "Alcohol"
+  ui.habits.substance:
+    text: "Substance"
+  ui.habits.clean:
+    text: "Clean"
+  ui.habits.stage.casual:
+    text: "Casual"
+  ui.habits.stage.dependent:
+    text: "Dependent"
+  ui.habits.stage.in_remission:
+    text: "Sober"
+  ui.habits.sober_months:
+    text: "Sober {{.Months}}m"
+  ui.habits.withdrawal:
+    text: "Withdrawal {{.Months}}m"
+  ui.habits.rehab_boost:
+    text: "Rehab Protection"
+  ui.habits.youth_conduct:
+    text: "Youth Conduct"
+  ui.habits.truancy:
+    text: "Truancy"
+  ui.habits.bad_company:
+    text: "Bad Company"
+  ui.habits.strikes:
+    text: "Strikes"
+  ui.habits.delinquency:
+    text: "Delinquency"
