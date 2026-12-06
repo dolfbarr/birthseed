@@ -282,7 +282,9 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	if ov.IsSameOrBloc {
 		accessTag = pickLang(ru, "Free Move", "Свободн. въезд")
 	}
-	summary1 := fmt.Sprintf("%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
+	summary1 := fmt.Sprintf(
+		pickLang(ru, "%s: %s · %s: %s · %s: %d/6m · %s: %dm (PR %dm · Cit %dm)",
+			"%s: %s · %s: %s · %s: %d/6м · %s: %dм (ПМЖ %dм · Гражд. %dм)"),
 		pickLang(ru, "Passports", "Паспорта"), passStr,
 		pickLang(ru, "Tax", "Налог"), taxStr,
 		pickLang(ru, "12m Stay", "12м в стране"), ov.PresenceInTarget,
@@ -420,7 +422,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 				st = m.Theme.Selected
 			}
 			lbl := TruncateTail(prefix+pickLang(ru, "Stop Course: ", "Остановить курс: ")+ov.ActiveCourseLangName, maxInt(w-10, 14), m.Theme.ASCII)
-			line := ClampLine(joinLeftRightOpt(st.Render(lbl), m.Theme.Muted.Render("-6 BW"), w, m.Theme.ASCII), w)
+			line := ClampLine(joinLeftRightOpt(st.Render(lbl), m.Theme.Muted.Render(pickLang(ru, "-6 BW", "-6 ЕВ")), w, m.Theme.ASCII), w)
 			idxCopy := rowIdx
 			ph = append(ph, PaneHit{
 				LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),
@@ -447,7 +449,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 				hostMark = " ★"
 			}
 			leftTxt := fmt.Sprintf("%s%s (%s %.0f%% · FSI %.1fx)%s", prefix, lr.Name, lr.CEFR, lr.Fluency, lr.FSIDifficulty, hostMark)
-			badge := fmt.Sprintf("+%.1f/m · %s", lr.MonthlyGain, lr.TuitionText)
+			badge := fmt.Sprintf("+%.1f%s · %s", lr.MonthlyGain, pickLang(ru, "/m", "/мес"), lr.TuitionText)
 			var badgeSt lipgloss.Style
 			switch {
 			case lr.IsActiveCourse:

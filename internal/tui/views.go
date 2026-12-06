@@ -838,10 +838,10 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			}
 			if ci.VisaStatusText != "" {
 				clauses = append(clauses, "["+ci.VisaStatusText+"]")
-			}
-			if ci.IsCurrent {
+			} else if ci.IsCurrent {
 				clauses = append(clauses, pickLang(ru, "[HOME]", "[ДОМ]"))
-			} else if ci.EligibleNow {
+			}
+			if !ci.IsCurrent && ci.EligibleNow {
 				if ci.CanAffordUpfront {
 					clauses = append(clauses, pickLang(ru, "[Ready]", "[Готово]"))
 				} else {
