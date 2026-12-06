@@ -3342,3 +3342,151 @@ strings:
     text: "Severity"
   ui.dispute.none:
     text: "No active disputes right now."
+  modern.rel.fling:
+    text: "Casual Fling"
+  modern.stage.casual:
+    text: "Casual"
+  modern.stage.steady_nonmarital:
+    text: "Steady Partner"
+  modern.stage.cohabiting_common_law:
+    text: "Cohabiting"
+  modern.rel.mode.monogamous:
+    text: "Monogamous"
+  modern.rel.mode.open:
+    text: "Open"
+  modern.rel.mode.poly_primary:
+    text: "Polyamorous"
+  modern.rel.mode.poly_partner:
+    text: "Poly Partner"
+  modern.rel.mode.affair_secret:
+    text: "Secret Affair"
+  modern.contraception.none:
+    text: "None (Unprotected)"
+  modern.contraception.barrier_pill:
+    text: "Condom / Oral Pill"
+  modern.contraception.larc:
+    text: "IUD / Implant (LARC)"
+  modern.cmd.start_affair:
+    text: "Start Secret Affair"
+  modern.cmd.fling_encounter:
+    text: "Meet Intimately"
+  modern.cmd.propose_open_rel:
+    text: "Propose Open / Poly"
+  modern.cmd.add_poly_partner:
+    text: "Add Poly Partner"
+  modern.cmd.close_relationship:
+    text: "Return to Monogamy"
+  modern.cmd.set_contraception:
+    text: "Contraception Stance"
+  modern.err.already_pregnant:
+    text: "Already pregnant or in 3-month postpartum recovery."
+  modern.err.already_married:
+    text: "Already legally married (maximum 1 legal spouse)."
+  modern.err.affair_requires_monogamy:
+    text: "Secret affairs require an active monogamous partnership and no other active affair."
+  modern.err.poly_cap_reached:
+    text: "Concurrent committed partner limit reached (maximum 3)."
+  modern.err.poly_requires_mode:
+    text: "Adding multiple committed partners requires an active polyamorous relationship agreement."
+  modern.err.close_rel_active_secondaries:
+    text: "End secondary poly partners or casual flings before returning to strict monogamy."
+  modern.delta.contraception:
+    text: "Contraception"
+  modern.delta.rel_mode:
+    text: "Relationship Mode"
+  modern.delta.child_support:
+    text: "Monthly Child Support"
+  modern.chron.affair_started:
+    text: "Entered a secretive affair with {{.Target}} (+10 BW, double-life load)."
+  modern.chron.affair_rejected:
+    text: "Approached {{.Target}} secretly, but they declined."
+  modern.chron.affair_ended:
+    text: "Ended secret affair with {{.Target}}."
+  modern.chron.affair_confessed:
+    text: "Confessed affair with {{.Target}}; working on repair with {{.Primary}}."
+  modern.chron.affair_exposed_split:
+    text: "Secret affair involving {{.Target}} shattered trust with {{.Primary}}."
+  modern.chron.open_rel_agreed:
+    text: "Agreed with {{.Target}} to transition to {{.Mode}} relationship rules."
+  modern.chron.open_rel_declined:
+    text: "Proposed {{.Mode}} terms to {{.Target}}, who declined (-Trust, +Strain)."
+  modern.chron.poly_partner_added:
+    text: "Added {{.Target}} as a consensual committed partner."
+  modern.chron.rel_closed_monogamy:
+    text: "Returned partnership with {{.Target}} to monogamy."
+  modern.chron.fling_encounter:
+    text: "Spent an intimate evening with {{.Target}}."
+  modern.chron.contraception_set:
+    text: "Updated contraception stance to {{.Stance}}."
+  modern.chron.pregnancy_conceived:
+    text: "Pregnancy started quietly with {{.Target}} (confirmation expected next month)."
+  modern.chron.pregnancy_confirmed:
+    text: "Confirmed pregnancy ({{.Months}}m remaining, expecting {{.Count}} child)."
+  modern.chron.child_born_v122:
+    text: "Welcomed {{.Count}} newborn child with {{.Target}}."
+  modern.chron.child_support_started:
+    text: "Formalized monthly child support order ({{.Amount}}/mo for 18 years)."
+  modern.chron.fling_faded:
+    text: "Casual connection with {{.Target}} naturally faded after months apart."
+  modern.story.affair_discovery.title:
+    text: "Secret Affair Confronted"
+  modern.story.affair_discovery.body:
+    text: "Suspicious clues around {{.Lover}} have triggered an urgent confrontation with {{.Target}}."
+  modern.story.affair_discovery.choice_confess:
+    text: "Confess & seek repair ($0, heavy Trust loss)"
+  modern.story.affair_discovery.choice_deny:
+    text: "Deny & cover up (risky CHA roll)"
+  modern.story.affair_discovery.choice_leave:
+    text: "End primary union & leave for lover"
+  modern.story.civic_scandal.title:
+    text: "Public & Civic Relationship Scandal"
+  modern.story.civic_scandal.body:
+    text: "Word of your private affair has reached local press and damaged public standing."
+  modern.story.civic_scandal.choice_apology:
+    text: "Hold public press apology (-12 Reputation)"
+  modern.story.civic_scandal.choice_resign:
+    text: "Step back from public duties quietly (-8 Reputation)"
+  modern.story.civic_scandal.choice_deny:
+    text: "Dismiss allegations aggressively (-18 Reputation)"
+  modern.story.casual_pregnancy.title:
+    text: "Unexpected Pregnancy Crossroads"
+  modern.story.casual_pregnancy.body:
+    text: "Clinical confirmation arrived for a pregnancy involving {{.Target}}. How will you proceed?"
+  modern.story.casual_pregnancy.choice_propose:
+    text: "Propose marriage & try building a family"
+  modern.story.casual_pregnancy.choice_coparent:
+    text: "Commit as non-marital co-parents"
+  modern.story.casual_pregnancy.choice_single:
+    text: "Co-parent separately + formal child support"
+  modern.story.poly_jealousy.title:
+    text: "Jealousy & Time Equity Check-In"
+  modern.story.poly_jealousy.body:
+    text: "{{.Target}} feels neglected relative to your other committed time commitments."
+  modern.story.poly_jealousy.choice_time:
+    text: "Schedule dedicated quality time (-Strain)"
+  modern.story.poly_jealousy.choice_checkin:
+    text: "Hold honest poly check-in & reassure"
+  modern.story.poly_jealousy.choice_deescalate:
+    text: "De-escalate / step back from extra commitment"
+  modern.story.early_marriage_friction.title:
+    text: "Early Marriage Adjustment Friction"
+  modern.story.early_marriage_friction.body:
+    text: "Hurrying into marriage with {{.Target}} mid-pregnancy has surfaced real household friction."
+  modern.story.early_marriage_friction.choice_counsel:
+    text: "Start proactive couples counseling (-Strain)"
+  modern.story.early_marriage_friction.choice_boundaries:
+    text: "Establish clear roles & patience (+Trust)"
+  modern.story.early_marriage_friction.choice_withdraw:
+    text: "Withdraw into silence (+Strain, dispute risk)"
+  modern.story.common_law_note.title:
+    text: "Recognized Common-Law Cohabitation"
+  modern.story.common_law_note.body:
+    text: "Living together with {{.Target}} for over two years carries recognized statutory cohabitation norms."
+  modern.story.common_law_note.choice_affirm:
+    text: "Affirm shared commitment (+Trust, -Stress)"
+  modern.story.common_law_note.choice_agreement:
+    text: "Keep clear separate-property boundaries"
+  ui.contraception.title:
+    text: "Contraception & Family Planning"
+  ui.pregnancy.expecting:
+    text: "Expecting ({{.Months}}m)"

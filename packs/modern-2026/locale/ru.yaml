@@ -3344,3 +3344,151 @@ strings:
     text: "Острота"
   ui.dispute.none:
     text: "Активных конфликтов сейчас нет."
+  modern.rel.fling:
+    text: "Свободная связь"
+  modern.stage.casual:
+    text: "Без обязательств"
+  modern.stage.steady_nonmarital:
+    text: "Постоянный партнёр"
+  modern.stage.cohabiting_common_law:
+    text: "Гражданский брак"
+  modern.rel.mode.monogamous:
+    text: "Моногамия"
+  modern.rel.mode.open:
+    text: "Открытый союз"
+  modern.rel.mode.poly_primary:
+    text: "Полиамория"
+  modern.rel.mode.poly_partner:
+    text: "Поли-партнёр"
+  modern.rel.mode.affair_secret:
+    text: "Тайная связь"
+  modern.contraception.none:
+    text: "Без защиты"
+  modern.contraception.barrier_pill:
+    text: "Презерватив / Таблетки"
+  modern.contraception.larc:
+    text: "ВМС / Имплант (LARC)"
+  modern.cmd.start_affair:
+    text: "Начать тайный роман"
+  modern.cmd.fling_encounter:
+    text: "Близкая встреча"
+  modern.cmd.propose_open_rel:
+    text: "Открытые отношения"
+  modern.cmd.add_poly_partner:
+    text: "Добавить поли-партнёра"
+  modern.cmd.close_relationship:
+    text: "Вернуться к моногамии"
+  modern.cmd.set_contraception:
+    text: "Метод контрацепции"
+  modern.err.already_pregnant:
+    text: "Беременность уже идёт или действует 3-месячный послеродовой период."
+  modern.err.already_married:
+    text: "Брак уже оформлен (максимум 1 законный супруг)."
+  modern.err.affair_requires_monogamy:
+    text: "Тайный роман возможен только в моногамном союзе без другой активной тайной связи."
+  modern.err.poly_cap_reached:
+    text: "Достигнут лимит постоянных партнёров (максимум 3)."
+  modern.err.poly_requires_mode:
+    text: "Для добавления нескольких партнёров нужно согласие на полиаморию."
+  modern.err.close_rel_active_secondaries:
+    text: "Сначала завершите дополнительные связи перед возвратом к строгой моногамии."
+  modern.delta.contraception:
+    text: "Контрацепция"
+  modern.delta.rel_mode:
+    text: "Формат союза"
+  modern.delta.child_support:
+    text: "Алименты на ребёнка"
+  modern.chron.affair_started:
+    text: "Начата тайная связь с {{.Target}} (+10 BW, нагрузка двойной жизни)."
+  modern.chron.affair_rejected:
+    text: "Предложили тайную связь {{.Target}}, но получили отказ."
+  modern.chron.affair_ended:
+    text: "Завершили тайную связь с {{.Target}}."
+  modern.chron.affair_confessed:
+    text: "Признались в связи с {{.Target}}; начато восстановление доверия с {{.Primary}}."
+  modern.chron.affair_exposed_split:
+    text: "Раскрытая связь с {{.Target}} разрушила доверие в паре с {{.Primary}}."
+  modern.chron.open_rel_agreed:
+    text: "Согласовали с {{.Target}} переход на формат: {{.Mode}}."
+  modern.chron.open_rel_declined:
+    text: "Предложили {{.Target}} формат «{{.Mode}}» — получен отказ (-Доверие, +Напряжение)."
+  modern.chron.poly_partner_added:
+    text: "{{.Target}} стал(а) постоянным партнёром по взаимному согласию."
+  modern.chron.rel_closed_monogamy:
+    text: "Союз с {{.Target}} вернулся к моногамным правилам."
+  modern.chron.fling_encounter:
+    text: "Провели близкий вечер с {{.Target}}."
+  modern.chron.contraception_set:
+    text: "Обновлён метод контрацепции: {{.Stance}}."
+  modern.chron.pregnancy_conceived:
+    text: "Произошло зачатие в связи с {{.Target}} (подтверждение ожидается через месяц)."
+  modern.chron.pregnancy_confirmed:
+    text: "Подтверждена беременность (осталось {{.Months}} мес., малышей: {{.Count}})."
+  modern.chron.child_born_v122:
+    text: "Родился ребёнок ({{.Count}}) от связи с {{.Target}}."
+  modern.chron.child_support_started:
+    text: "Оформлены ежемесячные алименты на ребёнка ({{.Amount}}/мес. на 18 лет)."
+  modern.chron.fling_faded:
+    text: "Свободная связь с {{.Target}} сошла на нет после долгой паузы."
+  modern.story.affair_discovery.title:
+    text: "Тайная связь раскрыта"
+  modern.story.affair_discovery.body:
+    text: "Случайные улики вокруг {{.Lover}} привели к тяжёлому разговору с {{.Target}}."
+  modern.story.affair_discovery.choice_confess:
+    text: "Признаться и просить шанса ($0, удар по доверию)"
+  modern.story.affair_discovery.choice_deny:
+    text: "Отрицать и скрывать (рискованный бросок харизмы)"
+  modern.story.affair_discovery.choice_leave:
+    text: "Уйти к любовнику(це) и разорвать союз"
+  modern.story.civic_scandal.title:
+    text: "Публичный репутационный скандал"
+  modern.story.civic_scandal.body:
+    text: "Слухи о вашей тайной связи попали в прессу и ударили по репутации."
+  modern.story.civic_scandal.choice_apology:
+    text: "Принести публичные извинения прессе (-12 Репутации)"
+  modern.story.civic_scandal.choice_resign:
+    text: "Тихо отойти от публичных ролей (-8 Репутации)"
+  modern.story.civic_scandal.choice_deny:
+    text: "Жёстко отвергнуть обвинения (-18 Репутации)"
+  modern.story.casual_pregnancy.title:
+    text: "Незапланированная беременность"
+  modern.story.casual_pregnancy.body:
+    text: "Подтверждена беременность в связи с {{.Target}}. Как вы поступите?"
+  modern.story.casual_pregnancy.choice_propose:
+    text: "Предложить брак и попытаться создать семью"
+  modern.story.casual_pregnancy.choice_coparent:
+    text: "Растить ребёнка вместе без брака"
+  modern.story.casual_pregnancy.choice_single:
+    text: "Воспитывать раздельно + оформить алименты"
+  modern.story.poly_jealousy.title:
+    text: "Ревность и баланс внимания"
+  modern.story.poly_jealousy.body:
+    text: "{{.Target}} чувствует нехватку вашего внимания на фоне других отношений."
+  modern.story.poly_jealousy.choice_time:
+    text: "Выделить особое время наедине (-Напряжение)"
+  modern.story.poly_jealousy.choice_checkin:
+    text: "Провести честный разговор и поддержать"
+  modern.story.poly_jealousy.choice_deescalate:
+    text: "Снизить градус или отступить к эксклюзивности"
+  modern.story.early_marriage_friction.title:
+    text: "Трения раннего брака"
+  modern.story.early_marriage_friction.body:
+    text: "Быстрый брак с {{.Target}} на фоне беременности вызвал первые бытовые конфликты."
+  modern.story.early_marriage_friction.choice_counsel:
+    text: "Записаться на семейную терапию (-Напряжение)"
+  modern.story.early_marriage_friction.choice_boundaries:
+    text: "Договориться о ролях и проявить терпение (+Доверие)"
+  modern.story.early_marriage_friction.choice_withdraw:
+    text: "Замкнуться в себе (+Напряжение, риск ссоры)"
+  modern.story.common_law_note.title:
+    text: "Признанный гражданский брак"
+  modern.story.common_law_note.body:
+    text: "Совместная жизнь с {{.Target}} дольше двух лет даёт фактический статус партнёрства."
+  modern.story.common_law_note.choice_affirm:
+    text: "Подтвердить общий союз (+Доверие, -Стресс)"
+  modern.story.common_law_note.choice_agreement:
+    text: "Зафиксировать раздельные границы активов"
+  ui.contraception.title:
+    text: "Контрацепция и планирование семьи"
+  ui.pregnancy.expecting:
+    text: "Беременность ({{.Months}}м)"

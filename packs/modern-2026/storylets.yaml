@@ -1673,3 +1673,216 @@ storylets:
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
+  - id: "affair_discovery_confrontation"
+    title_key: "modern.story.affair_discovery.title"
+    body_key: "modern.story.affair_discovery.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 24
+    min_age: 18
+    weight: 0.15
+    choices:
+      - id: "confess_apologize"
+        label_key: "modern.story.affair_discovery.choice_confess"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 14
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -6
+        credit_delta: 0
+      - id: "deny_cover_up"
+        label_key: "modern.story.affair_discovery.choice_deny"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -4
+        credit_delta: 0
+      - id: "leave_for_lover"
+        label_key: "modern.story.affair_discovery.choice_leave"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 18
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -10
+        credit_delta: 0
+  - id: "civic_affair_scandal"
+    title_key: "modern.story.civic_scandal.title"
+    body_key: "modern.story.civic_scandal.body"
+    category: "politics"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    weight: 0.10
+    choices:
+      - id: "hold_press_apology"
+        label_key: "modern.story.civic_scandal.choice_apology"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 8
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -12
+        credit_delta: 0
+      - id: "step_down_publicly"
+        label_key: "modern.story.civic_scandal.choice_resign"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -8
+        credit_delta: 0
+      - id: "deny_media_claims"
+        label_key: "modern.story.civic_scandal.choice_deny"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 12
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -18
+        credit_delta: 0
+  - id: "casual_pregnancy_crossroads"
+    title_key: "modern.story.casual_pregnancy.title"
+    body_key: "modern.story.casual_pregnancy.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 9
+    min_age: 18
+    weight: 0.15
+    choices:
+      - id: "propose_family_marriage"
+        label_key: "modern.story.casual_pregnancy.choice_propose"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "committed_coparenting"
+        label_key: "modern.story.casual_pregnancy.choice_coparent"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "single_parent_support"
+        label_key: "modern.story.casual_pregnancy.choice_single"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 8
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "poly_jealousy_checkin"
+    title_key: "modern.story.poly_jealousy.title"
+    body_key: "modern.story.poly_jealousy.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 12
+    min_age: 18
+    weight: 0.15
+    choices:
+      - id: "dedicated_quality_time"
+        label_key: "modern.story.poly_jealousy.choice_time"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "joint_checkin_reassure"
+        label_key: "modern.story.poly_jealousy.choice_checkin"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "deescalate_exclusive"
+        label_key: "modern.story.poly_jealousy.choice_deescalate"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "romance_early_marriage_friction"
+    title_key: "modern.story.early_marriage_friction.title"
+    body_key: "modern.story.early_marriage_friction.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 24
+    min_age: 18
+    weight: 0.15
+    choices:
+      - id: "embrace_counseling"
+        label_key: "modern.story.early_marriage_friction.choice_counsel"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "set_patient_boundaries"
+        label_key: "modern.story.early_marriage_friction.choice_boundaries"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "withdraw_emotionally"
+        label_key: "modern.story.early_marriage_friction.choice_withdraw"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "common_law_recognition_note"
+    title_key: "modern.story.common_law_note.title"
+    body_key: "modern.story.common_law_note.body"
+    category: "social"
+    manual_trigger: true
+    critical: false
+    cooldown_ticks: 120
+    min_age: 18
+    weight: 0.10
+    choices:
+      - id: "affirm_partnership"
+        label_key: "modern.story.common_law_note.choice_affirm"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "draft_cohab_agreement"
+        label_key: "modern.story.common_law_note.choice_agreement"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
