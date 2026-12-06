@@ -3684,3 +3684,243 @@ strings:
     text: "Обеспеченный"
   ui.wealth_tier.wealthy:
     text: "Состоятельный"
+  modern.religion.catholic:
+    text: "Католицизм"
+  modern.religion.protestant:
+    text: "Протестантизм"
+  modern.religion.orthodox:
+    text: "Православие"
+  modern.religion.sunni_islam:
+    text: "Суннизм"
+  modern.religion.shia_islam:
+    text: "Шиизм"
+  modern.religion.hindu:
+    text: "Индуизм"
+  modern.religion.buddhist:
+    text: "Буддизм"
+  modern.religion.jewish:
+    text: "Иудаизм"
+  modern.religion.sikh:
+    text: "Сикхизм"
+  modern.religion.shinto_folk:
+    text: "Синто / Трад."
+  modern.religion.indigenous_traditional:
+    text: "Трад. верования"
+  modern.religion.unaffiliated:
+    text: "Без религии"
+  modern.religiosity.secular:
+    text: "Светская"
+  modern.religiosity.cultural:
+    text: "Культурная"
+  modern.religiosity.observant:
+    text: "Соблюдающая"
+  modern.religiosity.devout:
+    text: "Глубокая"
+  modern.tax.church.deu:
+    text: "Церковный налог (Kirchensteuer)"
+  modern.tax.church.aut:
+    text: "Церковный взнос (Kirchenbeitrag)"
+  modern.tax.church.che:
+    text: "Церковный налог (Кантон)"
+  modern.tax.church.fin:
+    text: "Церковный налог (Kirkollisvero)"
+  modern.tax.church.swe:
+    text: "Церковный сбор (Kyrkoavgift)"
+  modern.tax.church.dnk:
+    text: "Церковный налог (Kirkeskat)"
+  modern.tax.church.isl:
+    text: "Распределение налога (0% доплаты)"
+  modern.law.union.marriage_equal:
+    text: "Равный брак"
+  modern.law.union.civil_union:
+    text: "Гражд. союз"
+  modern.law.union.unrecognized_legal:
+    text: "Не признаётся (легально)"
+  modern.law.union.criminalized_prison:
+    text: "Уголовное преследование"
+  modern.law.union.criminalized_capital:
+    text: "Строгое уголовное пресл."
+  modern.law.parenting.joint_adoption_art:
+    text: "Совм. усыновление и ЭКО"
+  modern.law.parenting.stepchild_or_limited:
+    text: "Усыновление пасынка / огр."
+  modern.law.parenting.prohibited:
+    text: "Запрет одноп. усыновл."
+  modern.law.surrogacy.commercial_permitted:
+    text: "Коммерч. суррогат."
+  modern.law.surrogacy.altruistic_only:
+    text: "Альтруист. суррогат."
+  modern.law.surrogacy.hetero_only:
+    text: "Только для разнополых"
+  modern.law.surrogacy.banned:
+    text: "Суррогат. запрещено"
+  modern.law.lgr.self_id:
+    text: "Самоопределение (документы)"
+  modern.law.lgr.medical_gated:
+    text: "Мед./судебная смена пола"
+  modern.law.lgr.restricted_or_banned:
+    text: "Смена маркера запрещена"
+  modern.law.med.accessible:
+    text: "Доступная медпомощь"
+  modern.law.med.clinical_gated:
+    text: "Медпомощь по комиссии"
+  modern.law.med.banned:
+    text: "Медпомощь запрещена"
+  modern.law.frec.full_marriage:
+    text: "Полное признание брака"
+  modern.law.frec.convert_civil_union:
+    text: "Конвертация в гражд. союз"
+  modern.law.frec.residency_only:
+    text: "Только ВНЖ по браку"
+  modern.law.frec.unrecognized:
+    text: "Иностр. брак не признан"
+  modern.law.expr_restricted:
+    text: "Ограничение публ. выраж."
+  modern.law.discreet_recommended:
+    text: "Рекомендуется приватный режим"
+  modern.cmd.enter_civil_union:
+    text: "Оформить гражданский союз"
+  modern.cmd.toggle_discreet_mode:
+    text: "Переключить приватный режим"
+  modern.cmd.transition_step:
+    text: "Этап трансгендерного перехода"
+  modern.cmd.change_name:
+    text: "Сменить имя/фамилию"
+  modern.cmd.change_belief:
+    text: "Пересмотреть взгляды / веру"
+  modern.cmd.church_tax_opt_out:
+    text: "Выход из реестра церкви"
+  modern.cmd.stepchild_adopt:
+    text: "Усыновить ребёнка партнёра"
+  modern.err.samesex_union_not_recognized:
+    text: "Однополый брак или союз не признаётся законом этой страны."
+  modern.err.samesex_union_criminalized:
+    text: "В этой стране однополые союзы преследуются законом; используйте приватный режим или переезд."
+  modern.err.use_civil_union:
+    text: "Закон страны предусматривает гражданский союз; выберите «Оформить гражданский союз»."
+  modern.err.civil_union_not_available:
+    text: "Регистрация гражданского союза доступна только в странах со статусом гражданского партнёрства."
+  modern.err.transition_lgr_barred:
+    text: "Смена гендерного маркера в документах запрещена законом страны."
+  modern.err.transition_med_barred:
+    text: "Клиническая помощь при переходе ограничена или запрещена в этой стране."
+  modern.err.belief_cooldown:
+    text: "Пересмотр убеждений на перезарядке (12 мес.)."
+  modern.err.church_tax_not_applicable:
+    text: "Обязательный церковный налог к вашему текущему профилю не применяется."
+  modern.err.surrogacy_banned:
+    text: "Суррогатное материнство запрещено или не имеет правовой силы в стране."
+  modern.err.surrogacy_hetero_only:
+    text: "По закону страны суррогатное материнство доступно только разнополым парам."
+  modern.err.surrogacy_married_required:
+    text: "Закон требует наличия официального брака для суррогатного материнства."
+  modern.err.surrogacy_citizen_required:
+    text: "Доступ к суррогатному материнству ограничен гражданами или резидентами страны."
+  modern.compat.shared_faith:
+    text: "Общая вера"
+  modern.compat.interfaith_gap:
+    text: "Различия в вере"
+  modern.chron.civil_union_registered:
+    text: "Зарегистрирован гражданский союз с {{.Partner}}."
+  modern.chron.discreet_toggled:
+    text: "Обновлён приватный режим с {{.Partner}} ({{.State}})."
+  modern.chron.transition_updated:
+    text: "Пройден этап перехода ({{.Step}})."
+  modern.chron.name_changed:
+    text: "Новое официальное имя: {{.Name}}."
+  modern.chron.belief_changed:
+    text: "Обновлены мировоззрение и взгляды: {{.Belief}}."
+  modern.chron.church_tax_opt_out:
+    text: "Подан официальный выход из церковного реестра; сбор прекратится со следующего месяца."
+  modern.chron.belief_switched_youth:
+    text: "{{.Name}} пересмотрел(а) мировоззрение во взрослом возрасте."
+  modern.story.belief_crossroads.title:
+    text: "Осмысление мировоззрения"
+  modern.story.belief_crossroads.body:
+    text: "Вступая во взрослую жизнь, вы осмысливаете традиции и веру своей семьи."
+  modern.story.belief_crossroads.choice_affirm:
+    text: "Укрепить и продолжить семейную традицию"
+  modern.story.belief_crossroads.choice_cultural:
+    text: "Сохранить культурную связь без строгих обрядов"
+  modern.story.belief_crossroads.choice_secular:
+    text: "Отойти от религии к светским взглядам"
+  modern.story.family_belief.title:
+    text: "Разговор о вере с родителями"
+  modern.story.family_belief.body:
+    text: "Родители заметили перемены в ваших взглядах и хотят спокойно поговорить."
+  modern.story.family_belief.choice_explain:
+    text: "Уважительно объяснить свою позицию (+Доверие)"
+  modern.story.family_belief.choice_common:
+    text: "Подчеркнуть общие семейные ценности"
+  modern.story.family_belief.choice_boundary:
+    text: "Отстоять жёсткие личные границы (+Стресс)"
+  modern.story.interfaith_marriage.title:
+    text: "Межконфессиональный брак"
+  modern.story.interfaith_marriage.body:
+    text: "У вас и {{.Target}} разные взгляды на веру; выберите формат семейного уклада и регистрации."
+  modern.story.interfaith_marriage.choice_mutual:
+    text: "Взаимное уважение и светская регистрация"
+  modern.story.interfaith_marriage.choice_upbringing:
+    text: "Договориться об общем воспитании детей"
+  modern.story.interfaith_marriage.choice_convert:
+    text: "Добровольно принять общую конфессию"
+  modern.story.expr_citation.title:
+    text: "Административный протокол"
+  modern.story.expr_citation.body:
+    text: "Местные органы выписали штраф по закону об ограничении публичного выражения."
+  modern.story.expr_citation.choice_discreet:
+    text: "Снизить заметность и вернуться в приватный режим"
+  modern.story.expr_citation.choice_pay:
+    text: "Оплатить штраф без обжалования"
+  modern.story.expr_citation.choice_record:
+    text: "Зафиксировать протокол и оплатить (+Учёт преследования)"
+  modern.story.police_warning.title:
+    text: "Уведомление о проверке"
+  modern.story.police_warning.body:
+    text: "Местные органы начали проверку вашей частной жизни по местному уголовному законодательству."
+  modern.story.police_warning.choice_flight:
+    text: "Экстренный выезд / запрос гуманитарной защиты (+Учёт преследования)"
+  modern.story.police_warning.choice_discreet:
+    text: "Урегулировать тихо, сменить район и вернуться в приватный режим"
+  modern.story.police_warning.choice_contest:
+    text: "Остаться и официально оспаривать проверку (+Стресс)"
+  ui.identity.title:
+    text: "Идентичность, наследие и право страны"
+  ui.identity.host_law:
+    text: "Законы страны пребывания"
+  ui.identity.citizenship:
+    text: "Гражданство"
+  ui.identity.heritage:
+    text: "Происхождение"
+  ui.identity.belief:
+    text: "Вера и взгляды"
+  ui.identity.congregation_load:
+    text: "Община (+3 нагр.)"
+  ui.identity.church_tax:
+    text: "Церковный налог"
+  ui.bio_sex.male:
+    text: "Мужской"
+  ui.bio_sex.female:
+    text: "Женский"
+  ui.gender.man:
+    text: "Мужчина"
+  ui.gender.woman:
+    text: "Женщина"
+  ui.gender.non_binary:
+    text: "Небинарная персона"
+  ui.orient.heteroromantic:
+    text: "Гетероромантичная"
+  ui.orient.homoromantic:
+    text: "Гоморомантичная"
+  ui.orient.biromantic:
+    text: "Биромантичная"
+  ui.orient.aromantic:
+    text: "Аромантичная"
+  ui.transition.none:
+    text: "Нет"
+  ui.transition.social:
+    text: "Социальный"
+  ui.transition.medical:
+    text: "Клинический"
+  ui.transition.legal_complete:
+    text: "Документы обновлены"

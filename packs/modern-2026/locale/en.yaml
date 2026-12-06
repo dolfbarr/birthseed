@@ -3682,3 +3682,243 @@ strings:
     text: "Affluent"
   ui.wealth_tier.wealthy:
     text: "Wealthy"
+  modern.religion.catholic:
+    text: "Catholic"
+  modern.religion.protestant:
+    text: "Protestant"
+  modern.religion.orthodox:
+    text: "Orthodox"
+  modern.religion.sunni_islam:
+    text: "Sunni Islam"
+  modern.religion.shia_islam:
+    text: "Shia Islam"
+  modern.religion.hindu:
+    text: "Hindu"
+  modern.religion.buddhist:
+    text: "Buddhist"
+  modern.religion.jewish:
+    text: "Jewish"
+  modern.religion.sikh:
+    text: "Sikh"
+  modern.religion.shinto_folk:
+    text: "Folk / Shinto"
+  modern.religion.indigenous_traditional:
+    text: "Indigenous"
+  modern.religion.unaffiliated:
+    text: "Unaffiliated"
+  modern.religiosity.secular:
+    text: "Secular"
+  modern.religiosity.cultural:
+    text: "Cultural"
+  modern.religiosity.observant:
+    text: "Observant"
+  modern.religiosity.devout:
+    text: "Devout"
+  modern.tax.church.deu:
+    text: "Church Tax (Kirchensteuer)"
+  modern.tax.church.aut:
+    text: "Church Contrib. (Kirchenbeitrag)"
+  modern.tax.church.che:
+    text: "Church Tax (Cantonal)"
+  modern.tax.church.fin:
+    text: "Church Tax (Kirkollisvero)"
+  modern.tax.church.swe:
+    text: "Church Fee (Kyrkoavgift)"
+  modern.tax.church.dnk:
+    text: "Church Tax (Kirkeskat)"
+  modern.tax.church.isl:
+    text: "Parish Allocation (0% Extra)"
+  modern.law.union.marriage_equal:
+    text: "Marriage Equality"
+  modern.law.union.civil_union:
+    text: "Civil Union"
+  modern.law.union.unrecognized_legal:
+    text: "Unrecognized (Legal)"
+  modern.law.union.criminalized_prison:
+    text: "Criminalized (Prison)"
+  modern.law.union.criminalized_capital:
+    text: "Criminalized (Severe)"
+  modern.law.parenting.joint_adoption_art:
+    text: "Joint Adopt & ART"
+  modern.law.parenting.stepchild_or_limited:
+    text: "Stepchild / Limited"
+  modern.law.parenting.prohibited:
+    text: "Same-Sex Adopt Barred"
+  modern.law.surrogacy.commercial_permitted:
+    text: "Commercial Surrogacy"
+  modern.law.surrogacy.altruistic_only:
+    text: "Altruistic Surrogacy"
+  modern.law.surrogacy.hetero_only:
+    text: "Hetero-Only Surrogacy"
+  modern.law.surrogacy.banned:
+    text: "Surrogacy Restricted"
+  modern.law.lgr.self_id:
+    text: "Self-ID Legal Marker"
+  modern.law.lgr.medical_gated:
+    text: "Medical/Court Marker"
+  modern.law.lgr.restricted_or_banned:
+    text: "Legal Marker Barred"
+  modern.law.med.accessible:
+    text: "Accessible Care"
+  modern.law.med.clinical_gated:
+    text: "Clinical-Gated Care"
+  modern.law.med.banned:
+    text: "Care Restricted/Banned"
+  modern.law.frec.full_marriage:
+    text: "Full Foreign Marriage"
+  modern.law.frec.convert_civil_union:
+    text: "Converts to Civil Union"
+  modern.law.frec.residency_only:
+    text: "Residency-Only Recog."
+  modern.law.frec.unrecognized:
+    text: "Foreign Union Unrecognized"
+  modern.law.expr_restricted:
+    text: "Public Expression Curbs"
+  modern.law.discreet_recommended:
+    text: "Discreet Mode Recommended"
+  modern.cmd.enter_civil_union:
+    text: "Register Civil Union"
+  modern.cmd.toggle_discreet_mode:
+    text: "Toggle Discreet Mode"
+  modern.cmd.transition_step:
+    text: "Gender Transition Step"
+  modern.cmd.change_name:
+    text: "Update Legal Name"
+  modern.cmd.change_belief:
+    text: "Reflect / Change Belief"
+  modern.cmd.church_tax_opt_out:
+    text: "Formal Church Exit (Opt Out)"
+  modern.cmd.stepchild_adopt:
+    text: "Adopt Partner's Child"
+  modern.err.samesex_union_not_recognized:
+    text: "Same-sex marriage or civil union is not legally recognized under host law."
+  modern.err.samesex_union_criminalized:
+    text: "Same-sex unions are criminalized under current host law; cohabit discreetly or relocate."
+  modern.err.use_civil_union:
+    text: "Host law provides Civil Unions instead of Marriage; use Register Civil Union."
+  modern.err.civil_union_not_available:
+    text: "Civil Union registration requires a civil-union jurisdiction and eligible partner."
+  modern.err.transition_lgr_barred:
+    text: "Legal gender marker change is restricted under current country law."
+  modern.err.transition_med_barred:
+    text: "Clinical transition care is unavailable or banned under current country law."
+  modern.err.belief_cooldown:
+    text: "Belief change action is on 12-month reflection cooldown."
+  modern.err.church_tax_not_applicable:
+    text: "No active statutory church tax surcharge applies to your current profile."
+  modern.err.surrogacy_banned:
+    text: "Domestic surrogacy is restricted or unenforceable under current country law."
+  modern.err.surrogacy_hetero_only:
+    text: "Host surrogacy statutes apply exclusively to opposite-sex couples."
+  modern.err.surrogacy_married_required:
+    text: "Host surrogacy law requires legal marriage."
+  modern.err.surrogacy_citizen_required:
+    text: "Host surrogacy law restricts domestic access to citizens or residents."
+  modern.compat.shared_faith:
+    text: "Shared Faith"
+  modern.compat.interfaith_gap:
+    text: "Interfaith Values Gap"
+  modern.chron.civil_union_registered:
+    text: "Registered legal civil union with {{.Partner}}."
+  modern.chron.discreet_toggled:
+    text: "Updated partnership privacy mode with {{.Partner}} ({{.State}})."
+  modern.chron.transition_updated:
+    text: "Completed transition step ({{.Step}})."
+  modern.chron.name_changed:
+    text: "Updated legal name to {{.Name}}."
+  modern.chron.belief_changed:
+    text: "Updated personal belief outlook: {{.Belief}}."
+  modern.chron.church_tax_opt_out:
+    text: "Filed formal church registry opt-out (Kirchenaustritt); surcharge ends next month."
+  modern.chron.belief_switched_youth:
+    text: "{{.Name}} shifted adult worldview outlook."
+  modern.story.belief_crossroads.title:
+    text: "Adult Worldview Reflection"
+  modern.story.belief_crossroads.body:
+    text: "Entering adulthood brings quiet space to examine the beliefs you grew up with."
+  modern.story.belief_crossroads.choice_affirm:
+    text: "Affirm & deepen upbringing roots"
+  modern.story.belief_crossroads.choice_cultural:
+    text: "Keep heritage culturally without strict observance"
+  modern.story.belief_crossroads.choice_secular:
+    text: "Step back toward a secular / unaffiliated path"
+  modern.story.family_belief.title:
+    text: "Family Belief Conversation"
+  modern.story.family_belief.body:
+    text: "Your parents noticed your change in religious observance and want to talk openly."
+  modern.story.family_belief.choice_explain:
+    text: "Explain your convictions respectfully (+Trust)"
+  modern.story.family_belief.choice_common:
+    text: "Emphasize shared family care and traditions"
+  modern.story.family_belief.choice_boundary:
+    text: "Maintain a firm personal boundary (+Stress)"
+  modern.story.interfaith_marriage.title:
+    text: "Interfaith Union Arrangement"
+  modern.story.interfaith_marriage.body:
+    text: "You and {{.Target}} hold different faiths; decide how to structure family traditions and legal paperwork."
+  modern.story.interfaith_marriage.choice_mutual:
+    text: "Respect both paths & use civil registration"
+  modern.story.interfaith_marriage.choice_upbringing:
+    text: "Agree together on shared household upbringing"
+  modern.story.interfaith_marriage.choice_convert:
+    text: "Voluntarily align under one shared faith"
+  modern.story.expr_citation.title:
+    text: "Administrative Public-Expression Citation"
+  modern.story.expr_citation.body:
+    text: "Local authorities issued a citation under public-expression restrictions."
+  modern.story.expr_citation.choice_discreet:
+    text: "De-escalate quietly & return to Discreet Mode"
+  modern.story.expr_citation.choice_pay:
+    text: "Pay administrative fine without appeal"
+  modern.story.expr_citation.choice_record:
+    text: "Document state citation & pay fine (+Asylum Record)"
+  modern.story.police_warning.title:
+    text: "Morality Law Inquiry Notice"
+  modern.story.police_warning.body:
+    text: "Local enforcement opened an inquiry into your private relationship under host criminal statutes."
+  modern.story.police_warning.choice_flight:
+    text: "Emergency Flight / Seek Humanitarian Safety (+Asylum Record)"
+  modern.story.police_warning.choice_discreet:
+    text: "Settle quietly, move districts & re-enter Discreet Mode"
+  modern.story.police_warning.choice_contest:
+    text: "Remain & formally contest the inquiry (+Stress)"
+  ui.identity.title:
+    text: "Identity, Heritage & Host Family Law"
+  ui.identity.host_law:
+    text: "Host Identity & Family Law"
+  ui.identity.citizenship:
+    text: "Citizenship"
+  ui.identity.heritage:
+    text: "Heritage"
+  ui.identity.belief:
+    text: "Belief"
+  ui.identity.congregation_load:
+    text: "Congregation (+3 Load)"
+  ui.identity.church_tax:
+    text: "Church Tax"
+  ui.bio_sex.male:
+    text: "Male"
+  ui.bio_sex.female:
+    text: "Female"
+  ui.gender.man:
+    text: "Man"
+  ui.gender.woman:
+    text: "Woman"
+  ui.gender.non_binary:
+    text: "Non-Binary"
+  ui.orient.heteroromantic:
+    text: "Heteroromantic"
+  ui.orient.homoromantic:
+    text: "Homoromantic"
+  ui.orient.biromantic:
+    text: "Biromantic"
+  ui.orient.aromantic:
+    text: "Aromantic"
+  ui.transition.none:
+    text: "None"
+  ui.transition.social:
+    text: "Social"
+  ui.transition.medical:
+    text: "Clinical"
+  ui.transition.legal_complete:
+    text: "Legal Updated"
