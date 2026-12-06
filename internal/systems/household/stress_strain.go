@@ -1,8 +1,10 @@
 package household
 
 import (
+	"cmp"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"worldline/internal/domain/modern"
@@ -307,6 +309,7 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 	if err != nil || !hasPC {
 		return nil
 	}
+	handleCoParentDeathCustodyTransfer(ctx, actor, p.PersonID)
 
 	relKinds := []string{
 		kernel.RelChild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelParent, kernel.RelSibling,
@@ -344,6 +347,9 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 		matchedKind == kernel.RelCivilPartner || matchedKind == kernel.RelParent || matchedKind == kernel.RelSibling
 	if isPrimaryKin {
 		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
+	}
+	if matchedKind == kernel.RelParent {
+		handleLastSurvivingParentEstate(ctx, actor, &pc, p.PersonID)
 	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
@@ -389,6 +395,228 @@ func HandleContractPaidOff(ctx *kernel.TickContext, e kernel.Event) error {
 	}
 	ApplyReliefShock(ctx, ent, &pc, modern.ReliefShockDebtPaidOff(p.Kind))
 	return kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+}
+
+func handleCoParentDeathCustodyTransfer(ctx *kernel.TickContext, actor *kernel.Entity, deceasedID kernel.EntityID) {
+	ws := ctx.State
+	if ws == nil || actor == nil || deceasedID == 0 {
+		return
+	}
+	custodyUpdated := false
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
+		cEnt := ws.Entities.Get(edge.To)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson)
+		if !ok || cpc.AgeYears >= 18 {
+			continue
+		}
+		if len(ws.Graph.FindBetween(deceasedID, cEnt.ID, kernel.RelChild)) == 0 {
+			continue
+		}
+		if rel := ws.Graph.Get(edge.ID); rel != nil && modern.RelationCustody(rel) != modern.CustodyPrimaryActor {
+			filtered := make([]string, 0, len(rel.Tags)+1)
+			for _, t := range rel.Tags {
+				if t != modern.TagCustodyShared && t != modern.TagCustodyPrimaryOther && t != modern.TagCustodyPrimaryActor {
+					filtered = append(filtered, t)
+				}
+			}
+			rel.Tags = append(filtered, modern.TagCustodyPrimaryActor)
+			custodyUpdated = true
+		}
+	}
+	contractsDeactivated := false
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Kind != "child_support" {
+			continue
+		}
+		if (c.Payer == deceasedID && c.Payee == actor.ID) || (c.Payer == actor.ID && c.Payee == deceasedID) {
+			c.Active = false
+			contractsDeactivated = true
+		}
+	}
+	if contractsDeactivated {
+		ws.Contracts.RebuildIndexes()
+	}
+	if custodyUpdated || contractsDeactivated {
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.custody_sole_transferred", nil), nil)
+	}
+}
+
+func handleLastSurvivingParentEstate(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent, deceasedParentID kernel.EntityID) {
+	ws := ctx.State
+	if ws == nil || actor == nil || pc == nil || deceasedParentID == 0 {
+		return
+	}
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelParent) {
+		if edge.To == deceasedParentID {
+			continue
+		}
+		if other := ws.Entities.Get(edge.To); other != nil && other.Alive {
+			return
+		}
+	}
+	parentEnt := ws.Entities.Get(deceasedParentID)
+	if parentEnt == nil {
+		return
+	}
+	parentPC, _, _ := kernel.GetComponent[modern.PersonComponent](parentEnt, ctx.Components, modern.CompPerson)
+	parentSoc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](parentEnt, ctx.Components, modern.CompSocial)
+
+	countryID := parentPC.TaxResidencyCountryID
+	if countryID == 0 {
+		countryID = pc.ResidenceCountryID
+	}
+	var cc modern.CountryComponent
+	if countryID != 0 {
+		if cEnt := ws.Entities.Get(countryID); cEnt != nil {
+			cc, _, _ = kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+		}
+	}
+
+	var livingSibs []kernel.EntityID
+	seenChild := map[kernel.EntityID]bool{actor.ID: true}
+	for _, edge := range ws.Graph.Outgoing(deceasedParentID, kernel.RelChild) {
+		cid := edge.To
+		if seenChild[cid] {
+			continue
+		}
+		if cEnt := ws.Entities.Get(cid); cEnt != nil && cEnt.Alive && cEnt.Kind == kernel.KindPerson {
+			seenChild[cid] = true
+			livingSibs = append(livingSibs, cid)
+		}
+	}
+	slices.SortFunc(livingSibs, cmp.Compare[kernel.EntityID])
+	nHeirs := kernel.Amount(1 + len(livingSibs))
+
+	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
+	for ccy := range ws.Ledger.FXRates {
+		ccys = append(ccys, ccy)
+	}
+	slices.Sort(ccys)
+
+	var actorReceivedTotal kernel.Amount
+	var actorReceivedCcy kernel.ResourceID
+	probateBps := modern.ProbateRateBps(parentSoc.Will.Preset)
+	for _, ccy := range ccys {
+		bal := ws.Ledger.Balance(deceasedParentID, ccy)
+		if bal <= 0 {
+			continue
+		}
+		fx := ws.Ledger.FXRates[ccy]
+		taxAmt := modern.ComputeEstateTaxLocal(bal, cc.InheritanceTaxRate, cc.ISO3, fx)
+		if taxAmt > 0 && cc.TreasuryID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, cc.TreasuryID, ccy, taxAmt, "estate:inheritance_tax", false)
+		}
+		afterTax := ws.Ledger.Balance(deceasedParentID, ccy)
+		if afterTax <= 0 {
+			continue
+		}
+		probateAmt, _ := kernel.MulDiv(afterTax, probateBps, 10_000)
+		if probateAmt > 0 && cc.HouseholdPoolID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, cc.HouseholdPoolID, ccy, probateAmt, "estate:probate_fee", false)
+		}
+		netDist := ws.Ledger.Balance(deceasedParentID, ccy)
+		if netDist <= 0 {
+			continue
+		}
+		each := netDist / nHeirs
+		rem := netDist - each*nHeirs
+		actorShare := each + rem
+		if actorShare > 0 {
+			if pc.AgeYears >= 18 {
+				if ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, actor.ID, ccy, actorShare, "estate:parent_inheritance", false) == nil && ccy == cc.Currency {
+					actorReceivedTotal += actorShare
+					actorReceivedCcy = ccy
+				}
+			} else {
+				escrow := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true, CreatedAt: ws.Clock.Tick})
+				if ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, escrow.ID, ccy, actorShare, "estate:minor_trust", false) == nil {
+					pc.TrustFunds = append(pc.TrustFunds, modern.TrustFundAccount{
+						ID:               fmt.Sprintf("minor_trust_%d_%s_%d", deceasedParentID, ccy, ws.Clock.Tick),
+						Kind:             modern.TrustKindMinorGuardianship,
+						EscrowEntityID:   escrow.ID,
+						GrantorID:        deceasedParentID,
+						Currency:         ccy,
+						InitialPrincipal: actorShare,
+						UnlockAge:        18,
+						Stipulation:      modern.TrustStipNone,
+						Status:           modern.TrustStatusLocked,
+						CreatedTick:      ws.Clock.Tick,
+					})
+					if pc.TrustLockedUntilTick < pc.BirthTick+216 {
+						pc.TrustLockedUntilTick = pc.BirthTick + 216
+					}
+					if ccy == cc.Currency || actorReceivedCcy == "" {
+						actorReceivedTotal += actorShare
+						actorReceivedCcy = ccy
+					}
+				}
+			}
+		}
+		for _, sibID := range livingSibs {
+			if each > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, sibID, ccy, each, "estate:parent_inheritance", false)
+			}
+		}
+	}
+
+	if pc.AgeYears < 18 && len(ws.Graph.Incoming(actor.ID, kernel.RelGuardian)) == 0 {
+		var guardianID kernel.EntityID
+		if gID := parentSoc.Will.GuardianID; gID != 0 {
+			if gEnt := ws.Entities.Get(gID); gEnt != nil && gEnt.Alive && gEnt.Kind == kernel.KindPerson {
+				if gpc, okG, _ := kernel.GetComponent[modern.PersonComponent](gEnt, ctx.Components, modern.CompPerson); okG && gpc.AgeYears >= 18 && gpc.LegalStatus != modern.LegalStatusIncarcerated {
+					guardianID = gID
+				}
+			}
+		}
+		if guardianID == 0 {
+			for _, rk := range []string{kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle} {
+				for _, edge := range ws.Graph.Outgoing(actor.ID, rk) {
+					kID := edge.OtherEnd(actor.ID)
+					if kEnt := ws.Entities.Get(kID); kEnt != nil && kEnt.Alive && kEnt.Kind == kernel.KindPerson {
+						if kpc, okK, _ := kernel.GetComponent[modern.PersonComponent](kEnt, ctx.Components, modern.CompPerson); okK && kpc.AgeYears >= 18 && kpc.LegalStatus != modern.LegalStatusIncarcerated {
+							guardianID = kID
+							break
+						}
+					}
+				}
+				if guardianID != 0 {
+					break
+				}
+			}
+		}
+		if guardianID != 0 {
+			ws.Graph.Add(kernel.Relation{From: guardianID, To: actor.ID, Kind: kernel.RelGuardian, Strength: 70, CreatedAt: ws.Clock.Tick})
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.minor_guardian_assigned", map[string]kernel.ParamValue{
+				"Guardian": kernel.EntityParam(guardianID),
+				"Heir":     kernel.EntityParam(actor.ID),
+			}), nil)
+		}
+	}
+
+	if actorReceivedCcy == "" {
+		actorReceivedCcy = cc.Currency
+	}
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.parent_estate_settled", map[string]kernel.ParamValue{
+		"Parent": kernel.EntityParam(deceasedParentID),
+		"Amount": kernel.MoneyValParam(actorReceivedTotal, actorReceivedCcy),
+	}), nil)
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletFamilyBereavementEstate, deceasedParentID, ws.Clock.Tick),
+		StoryletID: modern.StoryletFamilyBereavementEstate,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.family_bereavement_estate.title", nil),
+		Body:       kernel.NewTextRef("modern.story.family_bereavement_estate.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "honor_wishes", Label: kernel.NewTextRef("modern.story.family_bereavement_estate.choice_honor", nil)},
+			{ID: "liquidate_assets", Label: kernel.NewTextRef("modern.story.family_bereavement_estate.choice_liquidate", nil)},
+			{ID: "settle_quietly", Label: kernel.NewTextRef("modern.story.family_bereavement_estate.choice_quiet", nil)},
+		},
+	})
 }
 
 // HandleReliefShock consumes EventReliefShock events emitted by non-household systems.

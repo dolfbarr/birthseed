@@ -304,4 +304,30 @@ func TestGMOverheadReducesEBITDAHybridDragMilestoneAndInsolvency(t *testing.T) {
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("conservation violation after insolvency: %v", err)
 	}
+
+	// 4. Family business handover continuity (+10% productivity & 50% reduced GM SG&A cost).
+	heir := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	handoverFirm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	plainGMFirm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = ws.Ledger.Mint(0, handoverFirm.ID, "usd", 5_000_000, "seed")
+	_ = ws.Ledger.Mint(0, plainGMFirm.ID, "usd", 5_000_000, "seed")
+	country.BaseStats["modern:stat:gdp_growth"] = 0.04
+	_ = kernel.SetComponent(plainGMFirm, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 10,
+		PlayerOwned: true, HasGM: true, Productivity: 1.0,
+	})
+	_ = kernel.SetComponent(handoverFirm, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 10,
+		PlayerOwned: true, HasGM: true, Productivity: 1.0,
+		HeirGMID: heir.ID, HandoverBonusUntil: 50,
+	})
+	ws.Clock.Tick = 12
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("handover continuity tick: %v", err)
+	}
+	fcPlainGM, _, _ := kernel.GetComponent[modern.FirmComponent](plainGMFirm, reg, modern.CompFirm)
+	fcHandover, _, _ := kernel.GetComponent[modern.FirmComponent](handoverFirm, reg, modern.CompFirm)
+	if fcHandover.MonthlyPayroll >= fcPlainGM.MonthlyPayroll {
+		t.Fatalf("expected 50%% GM overhead discount during handover (%d vs %d)", fcHandover.MonthlyPayroll, fcPlainGM.MonthlyPayroll)
+	}
 }

@@ -200,8 +200,18 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		unitWage, _ := kernel.MulDiv(scaledWage, payBps, 10_000)
 		operatingPayroll, _ := kernel.MulDiv(unitWage, int64(fc.Headcount), 1)
 		totalPayroll := operatingPayroll
+		heirHandoverContinuity := false
+		if fc.HasGM && fc.HeirGMID != 0 && ws.Clock.Tick < fc.HandoverBonusUntil {
+			if heirEnt := ws.Entities.Get(fc.HeirGMID); heirEnt != nil && heirEnt.Alive {
+				heirHandoverContinuity = true
+			}
+		}
 		if fc.HasGM {
-			if gmPay, gErr := kernel.MulDiv(scaledWage, 16, 10); gErr == nil {
+			gmNumerator := int64(16)
+			if heirHandoverContinuity {
+				gmNumerator = 8 // 50% reduced GM overhead during heir continuity handover
+			}
+			if gmPay, gErr := kernel.MulDiv(scaledWage, gmNumerator, 10); gErr == nil {
 				totalPayroll += gmPay
 			}
 		}
@@ -217,6 +227,9 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.05, -0.15, 0.15)
 		revMult := clampVal((1.15+gdp*2.0+secBonus)*fc.Productivity*priceMult*mktBoost*warPenalty*noise-float64(fc.Headcount)*0.0005, 0.40, 3.20)
+		if heirHandoverContinuity {
+			revMult = clampVal(revMult*1.10, 0.40, 3.20)
+		}
 		if ownerEnt != nil && gdp < 0.01 {
 			for _, ce := range ws.Graph.Outgoing(ownerEnt.ID, kernel.RelClient) {
 				if ce.Strength >= 60 && modern.HasRelationTag(ce, "role:key_client") {

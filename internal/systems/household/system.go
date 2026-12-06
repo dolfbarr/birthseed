@@ -194,7 +194,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		city, country, hasGeo := s.personGeo(ctx, pc)
 
 		// 1. Compute v0.10.2 Bandwidth, OngoingStressLoad, OU homeostasis & 3-tier Stress Breaks.
-		bwUsed, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf, agg := s.buildStressContext(ctx, ent, &pc, city, country, hasGeo)
+		bwUsed, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg := s.buildStressContext(ctx, ent, &pc, city, country, hasGeo)
 		pc.BandwidthUsed = bwUsed
 		if err := ApplyV0102StressTick(ctx, ent, &pc, stressIn, buf); err != nil {
 			return err
@@ -446,7 +446,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			if pc.AgeYears >= 18 {
-				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, agg)
+				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, agg)
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
 				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
 			}
@@ -454,6 +454,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		// 3. Natural aging, childhood milestones, periodic life journal snapshot & mortality curve.
 		s.applyAgingAndMortality(ctx, ent, &pc, city, country, hasGeo)
+		expireTermLifeIfAgedOut(ctx, ent, &pc)
 		if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%3 == 0 || len(pc.JournalHistory) == 0) {
 			cashUSD := kernel.Amount(0)
 			if hasGeo {
@@ -493,6 +494,7 @@ func (s *System) buildStressContext(
 	hasPrimary bool,
 	spouseOwnsPrimary bool,
 	minorChildAgesMo []int,
+	nonCustodialAgesMo []int,
 	stressIn modern.OngoingStressInput,
 	buf modern.PassiveStressBuffer,
 	agg modern.ItemAggregateEffects,
@@ -700,7 +702,12 @@ func (s *System) buildStressContext(
 			continue
 		}
 		if cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); ok && cpc.AgeYears < 18 {
-			minorChildAgesMo = append(minorChildAgesMo, cpc.AgeYears*12+int(ws.Clock.Tick%12))
+			ageMo := cpc.AgeYears*12 + int(ws.Clock.Tick%12)
+			if modern.RelationCustody(edge) == modern.CustodyPrimaryOther {
+				nonCustodialAgesMo = append(nonCustodialAgesMo, ageMo)
+			} else {
+				minorChildAgesMo = append(minorChildAgesMo, ageMo)
+			}
 		}
 	}
 
@@ -809,7 +816,8 @@ func (s *System) buildStressContext(
 	if hasGeo && pc.AgeYears >= 18 && cc.Currency != "" {
 		_, _, baseUpkeep := EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, hasPrimary || spouseOwnsPrimary, sharedHousing, agg)
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-		childUpkeep := modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
+		childUpkeep := modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier) +
+			modern.ComputeChildUpkeepMonthly(scaledWage, nonCustodialAgesMo, cc.ISO3, pc.ChildCareTier)/2
 		nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, pid)
 		itemUpkeep := modern.EstimateMonthlyItemUpkeep(ws, ctx.Components, ctx.Catalog, pid, &city, &cc, carPtr, nwUSD)
 		monthlyOutUSD := modern.ConvertCurrencyFX(ws, baseUpkeep+childUpkeep+itemUpkeep, cc.Currency, "usd")
@@ -966,7 +974,7 @@ func (s *System) buildStressContext(
 		buf.CongregationAtten = congAtten
 		buf.MainEffectSum += congMain
 	}
-	return used, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf, agg
+	return used, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg
 }
 
 func (*System) personGeo(ctx *kernel.TickContext, pc modern.PersonComponent) (modern.CityComponent, modern.CountryComponent, bool) {
@@ -1116,6 +1124,7 @@ func (s *System) payMonthlyUpkeep(
 	cc modern.CountryComponent,
 	ownsPrimary bool,
 	minorChildAgesMo []int,
+	nonCustodialAgesMo []int,
 	agg modern.ItemAggregateEffects,
 ) {
 	ws := ctx.State
@@ -1124,9 +1133,10 @@ func (s *System) payMonthlyUpkeep(
 	}
 	sharedHousing := modern.HasSharedHousingPartner(ws, ctx.Components, ent.ID, pc.ResidenceCityID)
 	_, _, upkeep := EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, ownsPrimary, sharedHousing, agg)
-	if len(minorChildAgesMo) > 0 {
+	if len(minorChildAgesMo) > 0 || len(nonCustodialAgesMo) > 0 {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
+		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, nonCustodialAgesMo, cc.ISO3, pc.ChildCareTier) / 2
 	}
 
 	depth := city.MonthlyDepthUSD
@@ -1738,4 +1748,33 @@ func parentHasFaculty(ws *kernel.WorldState, comps *kernel.ComponentRegistry, ch
 		}
 	}
 	return false
+}
+
+func expireTermLifeIfAgedOut(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	if ent == nil || !ent.Alive || pc == nil || pc.AgeYears < modern.TermLifeExpireAge {
+		return
+	}
+	ws := ctx.State
+	contractDeactivated := false
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Payer == ent.ID && c.Kind == "term_life" {
+			c.Active = false
+			contractDeactivated = true
+		}
+	}
+	if contractDeactivated {
+		ws.Contracts.RebuildIndexes()
+	}
+	soc, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
+	profileHadTerm := hasSoc && (soc.TermLifeTier != "" || soc.TermLifeFaceLocal > 0)
+	if profileHadTerm {
+		soc.TermLifeTier = ""
+		soc.TermLifeFaceLocal = 0
+		soc.TermLifeCurrency = ""
+		soc.TermLifeExpiresAge = 0
+		_ = kernel.SetComponent(ent, ctx.Components, modern.CompSocial, soc)
+	}
+	if (contractDeactivated || profileHadTerm) && ent.ID == ws.ActiveActorID {
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.term_life_expired", nil), nil)
+	}
 }
