@@ -292,6 +292,10 @@ type FirmComponent struct {
 	RivalReactionUntil         kernel.Tick       `json:"rival_reaction_until,omitempty"`
 	RivalReactionCooldownUntil kernel.Tick       `json:"rival_reaction_cooldown_until,omitempty"`
 	ProfitMilestoneAwarded     bool              `json:"profit_milestone_awarded,omitempty"`
+	InvestorID                 kernel.EntityID   `json:"investor_id,omitempty"`
+	InvestorEquityBps          int64             `json:"investor_equity_bps,omitempty"`
+	InvestorPrincipal          kernel.Amount     `json:"investor_principal,omitempty"`
+	InvestorLockUntil          kernel.Tick       `json:"investor_lock_until,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -359,17 +363,20 @@ type DeferredStudentLoan struct {
 
 // InterviewState tracks an active multi-stage job interview loop (screen -> panel -> offer).
 type InterviewState struct {
-	Stage           string            `json:"stage"` // "screen" | "panel_queued" | "panel" | "offer"
-	CareerDefID     string            `json:"career_def_id"`
-	FirmID          kernel.EntityID   `json:"firm_id"`
-	TargetCityID    kernel.EntityID   `json:"target_city_id"`
-	TargetCountryID kernel.EntityID   `json:"target_country_id"`
-	RemoteTier      string            `json:"remote_tier"`
-	Currency        kernel.ResourceID `json:"currency"`
-	EstSalary       kernel.Amount     `json:"est_salary"`
-	PrepBonus       float64           `json:"prep_bonus,omitempty"`
-	ScheduledTick   kernel.Tick       `json:"scheduled_tick"`
-	TargetedApply   bool              `json:"targeted_apply,omitempty"`
+	Stage            string            `json:"stage"` // "screen" | "panel_queued" | "panel" | "offer"
+	CareerDefID      string            `json:"career_def_id"`
+	FirmID           kernel.EntityID   `json:"firm_id"`
+	TargetCityID     kernel.EntityID   `json:"target_city_id"`
+	TargetCountryID  kernel.EntityID   `json:"target_country_id"`
+	RemoteTier       string            `json:"remote_tier"`
+	Currency         kernel.ResourceID `json:"currency"`
+	EstSalary        kernel.Amount     `json:"est_salary"`
+	PrepBonus        float64           `json:"prep_bonus,omitempty"`
+	ScheduledTick    kernel.Tick       `json:"scheduled_tick"`
+	TargetedApply    bool              `json:"targeted_apply,omitempty"`
+	ReferredByID     kernel.EntityID   `json:"referred_by_id,omitempty"`
+	ReferralLogDelta float64           `json:"referral_log_delta,omitempty"`
+	OfferBumpPct     float64           `json:"offer_bump_pct,omitempty"`
 }
 
 // LayoffContext captures employer restructuring or bankruptcy severance terms for career_layoff_notice.
@@ -422,6 +429,49 @@ type PatentRecord struct {
 	FiledTick         kernel.Tick       `json:"filed_tick"`
 	RoyaltyContractID kernel.ContractID `json:"royalty_contract_id,omitempty"`
 	SpinoutLaunched   bool              `json:"spinout_launched,omitempty"`
+	LabAdvisorID      kernel.EntityID   `json:"lab_advisor_id,omitempty"`
+}
+
+// RecommendationLetter records an active, single-use academic or career endorsement voucher.
+type RecommendationLetter struct {
+	ID            string          `json:"id"`
+	Category      string          `json:"category"` // "undergrad", "grad_phd", "career"
+	IssuerID      kernel.EntityID `json:"issuer_id"`
+	IssuerKind    string          `json:"issuer_kind"`
+	IssuerInf     float64         `json:"issuer_influence,omitempty"`
+	FacultyID     string          `json:"faculty_id,omitempty"`
+	TrackID       string          `json:"track_id,omitempty"`
+	SectorID      string          `json:"sector_id,omitempty"`
+	OddsLogDelta  float64         `json:"odds_log_delta"`
+	ScholarshipPt float64         `json:"scholarship_pt,omitempty"`
+	OfferBumpPct  float64         `json:"offer_bump_pct,omitempty"`
+	BypassScreen  bool            `json:"bypass_screen,omitempty"`
+	IssuedAt      kernel.Tick     `json:"issued_at"`
+	ExpiresAt     kernel.Tick     `json:"expires_at"`
+}
+
+// ApprenticeshipState tracks an active Age 16-20 paid dual-system trade apprenticeship.
+type ApprenticeshipState struct {
+	TradeSpec       string            `json:"trade_spec"` // "elec_hvac", "industrial_cnc", "it_field_ops"
+	MasterID        kernel.EntityID   `json:"master_id"`
+	MonthsRemaining int               `json:"months_remaining"`
+	MonthsCompleted int               `json:"months_completed"`
+	CountryISO3     string            `json:"country_iso3"`
+	Currency        kernel.ResourceID `json:"currency"`
+	MonthlyStipend  kernel.Amount     `json:"monthly_stipend"`
+	BandwidthCost   int               `json:"bandwidth_cost"`
+}
+
+// InvestorTermVoucher records a 6m pre-seed investor commitment for CmdStartBusiness / CmdSpinoutDeepTech.
+type InvestorTermVoucher struct {
+	InvestorID     kernel.EntityID `json:"investor_id"`
+	Tier           string          `json:"tier"` // "angel" | "vc"
+	SectorID       string          `json:"sector_id"`
+	MatchMult      float64         `json:"match_mult"`
+	MaxCheckLocal  kernel.Amount   `json:"max_check_local,omitempty"`
+	EquityBps      int64           `json:"equity_bps"`
+	LaunchLogDelta float64         `json:"launch_log_delta"`
+	ExpiresAt      kernel.Tick     `json:"expires_at"`
 }
 
 // PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.

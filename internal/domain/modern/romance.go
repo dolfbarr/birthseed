@@ -126,6 +126,9 @@ type SocialProfileComponent struct {
 	CounselingUntilTick    kernel.Tick                `json:"counseling_until_tick,omitempty"`
 	CirclePriorities       map[string]string          `json:"circle_priorities,omitempty"`
 	ContactPins            map[kernel.EntityID]string `json:"contact_pins,omitempty"`
+	ActiveLetters          []RecommendationLetter     `json:"active_letters,omitempty"`
+	ActiveInvestorOffer    *InvestorTermVoucher       `json:"active_investor_offer,omitempty"`
+	Apprenticeship         *ApprenticeshipState       `json:"apprenticeship,omitempty"`
 	ActionCooldowns        map[string]kernel.Tick     `json:"action_cooldowns,omitempty"`
 }
 
@@ -459,10 +462,14 @@ func ClassifyContactCategory(rel *kernel.Relation, alive bool) string {
 		stage == StageDivorced || stage == StageWidowed || stage == StageBrokenUp {
 		return ContactCatPartnerDating
 	}
-	if rel.Kind == kernel.RelColleague || rel.Kind == kernel.RelBoss {
+	if rel.Kind == kernel.RelColleague || rel.Kind == kernel.RelBoss ||
+		rel.Kind == kernel.RelTeacher || rel.Kind == kernel.RelCoach ||
+		rel.Kind == kernel.RelProfessor || rel.Kind == kernel.RelProtege || rel.Kind == kernel.RelRival {
 		return ContactCatWorkBoss
 	}
-	if rel.Kind == kernel.RelMentor || rel.Kind == kernel.RelGuardian || RelationOrigin(rel) == OriginHobby {
+	if rel.Kind == kernel.RelMentor || rel.Kind == kernel.RelGuardian ||
+		rel.Kind == kernel.RelInvestor || rel.Kind == kernel.RelClient || rel.Kind == kernel.RelServicePro ||
+		RelationOrigin(rel) == OriginHobby {
 		return ContactCatUsefulHobby
 	}
 	for _, t := range rel.Tags {

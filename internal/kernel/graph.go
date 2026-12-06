@@ -35,6 +35,13 @@ const (
 	RelExPartner    = "ex_partner"
 	RelExSpouse     = "ex_spouse"
 	RelGuardian     = "guardian"
+	RelTeacher      = "teacher"
+	RelCoach        = "coach"
+	RelProfessor    = "professor"
+	RelProtege      = "protege"
+	RelInvestor     = "investor"
+	RelClient       = "client"
+	RelServicePro   = "service_pro"
 )
 
 // Relation is a typed, attributed edge between any two entities.
