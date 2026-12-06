@@ -5498,3 +5498,137 @@ func TestV0142MNCTransferAndDigitalNomadUI(t *testing.T) {
 		}
 	}
 }
+
+func TestV0143ConscriptionCallupAndStatusUI(t *testing.T) {
+	eng, err := sim.NewPlayableModernEngine(14340, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     19,
+		BiologicalSex:   modern.BioSexMale,
+		CountryISO3:     "TUR",
+		CityDefID:       "modern:city:istanbul",
+		StartingCashUSD: 20_000_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	act := eng.State.Entities.Get(eng.State.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson)
+	pc.EnrolledDegree = modern.DegreeBachelors
+	pc.EnrolledMajor = "computer_science"
+	pc.DegreeMonthsLeft = 24
+	pc.SecondaryCompleted = true
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+
+	var gotCallup bool
+	for step := 0; step < 30; step++ {
+		if len(eng.State.PendingInterrupts) > 0 {
+			h := eng.State.PendingInterrupts[0]
+			if h.StoryletID == modern.StoryletConscriptionCallup {
+				gotCallup = true
+				break
+			}
+			cID := ""
+			if len(h.Choices) > 0 {
+				cID = h.Choices[0].ID
+			}
+			rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: h.ID, ChoiceID: cID})
+			if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes}); err != nil {
+				t.Fatalf("drain interrupt %s: %v", h.StoryletID, err)
+			}
+			continue
+		}
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("StepOneTick %d: %v", step, err)
+		}
+	}
+	if !gotCallup {
+		t.Fatal("expected TUR male call-up notice by age 20")
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ShowInterrupt = true
+
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0143_callup_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "[missing:") || strings.Contains(plain, "modern.") {
+				t.Fatalf("conscription callup modal leaked key (%s %dx%d):\n%s", lang, vp[0], vp[1], plain)
+			}
+			if vp[0] == 120 {
+				want := "Military Call-Up Notice"
+				if lang == "ru" {
+					want = "Повестка на срочную"
+				}
+				if !strings.Contains(plain, want) {
+					t.Fatalf("expected %q in callup modal (%s 120x36):\n%s", want, lang, plain)
+				}
+			}
+		}
+	}
+
+	// Resolve serve_active -> verify Desk active Service status, then complete 6m -> verify Veteran badge.
+	rawServe, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{
+		InterruptID: eng.State.PendingInterrupts[0].ID,
+		ChoiceID:    "serve_active",
+	})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawServe}); err != nil {
+		t.Fatalf("resolve serve_active: %v", err)
+	}
+	m.ShowInterrupt = false
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		frame := m.View()
+		assertFrameGeometry(t, fmt.Sprintf("v0143_desk_active_%s", lang), frame, 120, 36)
+		plain := ansi.Strip(frame)
+		if strings.Contains(plain, "[missing:") || strings.Contains(plain, "modern.") {
+			t.Fatalf("desk active service leaked key (%s):\n%s", lang, plain)
+		}
+		wantSvc := "Active Military Service"
+		if lang == "ru" {
+			wantSvc = "Срочная служба"
+		}
+		if !strings.Contains(plain, wantSvc) {
+			t.Fatalf("expected %q on Desk (%s):\n%s", wantSvc, lang, plain)
+		}
+	}
+
+	for step := 0; step < 6; step++ {
+		for len(eng.State.PendingInterrupts) > 0 {
+			h := eng.State.PendingInterrupts[0]
+			cID := ""
+			for _, ch := range h.Choices {
+				if !eng.IsInterruptChoiceBlocked(h.StoryletID, ch.ID) && eng.CanAffordInterruptChoice(h.StoryletID, ch.ID) {
+					cID = ch.ID
+					break
+				}
+			}
+			if cID == "" && len(h.Choices) > 0 {
+				cID = h.Choices[0].ID
+			}
+			rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: h.ID, ChoiceID: cID})
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
+		}
+		if _, err := eng.StepOneTick(); err != nil {
+			t.Fatalf("completion tick %d: %v", step, err)
+		}
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		frame := m.View()
+		plain := ansi.Strip(frame)
+		wantVet := "[Veteran]"
+		if lang == "ru" {
+			wantVet = "[Ветеран]"
+		}
+		if !strings.Contains(plain, wantVet) {
+			t.Fatalf("expected %q badge on Desk after service completion (%s):\n%s", wantVet, lang, plain)
+		}
+	}
+}

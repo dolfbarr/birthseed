@@ -60,7 +60,8 @@ func ProcessConscriptionTick(
 
 		// 2. Monthly physical fitness, health, and harshness-calibrated stress drifts.
 		baseStress := clamp(0.6*math.Max(activePol.HarshnessMult, 0.6), 0.4, 1.8)
-		if pc.Conscription.Status == modern.ConscriptionStatusActive {
+		switch pc.Conscription.Status {
+		case modern.ConscriptionStatusActive:
 			if pc.Conscription.WeekendOnlyActive {
 				baseStress *= 0.35
 			} else {
@@ -80,8 +81,9 @@ func ProcessConscriptionTick(
 				}
 			}
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+baseStress, 0, 100)
-		} else if pc.Conscription.Status == modern.ConscriptionStatusCivilian {
+		case modern.ConscriptionStatusCivilian:
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+baseStress*0.4, 0, 100)
+		default:
 		}
 
 		// 3. Countdown & honorable completion restoring paused career/studies cleanly.
@@ -188,6 +190,7 @@ func ProcessConscriptionBirthday(
 			}), nil)
 		}
 		return
+	case modern.ConscriptionTierSelectiveLottery, modern.ConscriptionTierUniversalActive:
 	}
 
 	if pc.Conscription.Status != modern.ConscriptionStatusNone || !modern.IsConscriptionEligibleGender(policy, pc.BiologicalSex) {

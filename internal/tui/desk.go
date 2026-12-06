@@ -179,6 +179,19 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			} else {
 				b = append(b, WrapStyledLines(educationLineText(), w, m.Theme.Value)...)
 			}
+			if ch.ConscriptionStatusText != "" {
+				svcStyle := m.Theme.Muted
+				switch ch.ConscriptionStatus {
+				case "active", "evaded":
+					svcStyle = m.Theme.Warning
+				case "deferred", "civilian":
+					svcStyle = m.Theme.Badge
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Service", "Служба"), ch.ConscriptionStatusText, w, m.Theme.Label, svcStyle)...)
+			}
+			if ch.VeteranBadge != "" {
+				b = append(b, WrapStyledLines(ch.VeteranBadge, w, m.Theme.Positive)...)
+			}
 
 			if ch.ActiveSideHustleText != "" {
 				if ch.AgeYears < 18 {

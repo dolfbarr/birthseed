@@ -646,6 +646,28 @@ func TestV0143ConscriptionEvasionBorderArrestAndRenounce(t *testing.T) {
 	if err := eng.State.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("conservation check failed: %v", err)
 	}
+
+	// Cover fallback lookup branches (PendingNoticeCountryISO3, ResidenceCountryID fallback, broke CanAfford=false, unknown choice).
+	pcFallback := modern.PersonComponent{
+		AgeYears: 21, ResidenceCountryID: rusID, ResidenceCityID: mscCity, BiologicalSex: modern.BioSexMale,
+		Conscription: modern.ConscriptionState{PendingNoticeCountryISO3: "RUS"},
+	}
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pcFallback)
+	eng.State.PendingInterrupts = nil
+	for _, cid := range []string{"serve_active", "defer_university", "serve_civilian", "pay_buyout", "evade_draft", "unknown"} {
+		_ = eng.FormatInterruptChoiceEffects("en", modern.StoryletConscriptionCallup, cid)
+		_ = eng.FormatInterruptChoiceEffects("ru", modern.StoryletConscriptionCallup, cid)
+		_ = eng.IsInterruptChoiceBlocked(modern.StoryletConscriptionCallup, cid)
+	}
+	_ = eng.FormatInterruptChoiceEffects("en", modern.StoryletConscriptionEvasionArrest, "unknown")
+	_ = eng.CanAffordInterruptChoice(modern.StoryletConscriptionCallup, "serve_active")
+	pcFallback.Conscription.PendingNoticeCountryISO3 = ""
+	pcFallback.ResidenceCountryID = eng.State.Entities.Get(act.ID).ID // non-country fallback
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pcFallback)
+	_ = eng.FormatInterruptChoiceEffects("en", modern.StoryletConscriptionCallup, "serve_active")
+	if eng.IsInterruptChoiceBlocked(modern.StoryletConscriptionEvasionArrest, "forced_service") {
+		t.Fatal("arrest choices should never be reported blocked")
+	}
 }
 
 func v0143FindCountryAndCity(eng *sim.Engine, iso3 string) (kernel.EntityID, modern.CountryComponent, kernel.EntityID) {

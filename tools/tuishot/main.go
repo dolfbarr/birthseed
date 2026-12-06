@@ -2123,6 +2123,71 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// --- v0.14.3 Shots (Compulsory Military Service / Conscription & Deferments) ---
+	if eng143, err143 := sim.NewPlayableModernEngine(14380, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 19, BiologicalSex: modern.BioSexMale,
+		CountryISO3: "TUR", CityDefID: "modern:city:istanbul", StartingCashUSD: 25_000_000,
+	}); err143 == nil {
+		act143 := eng143.State.Entities.Get(eng143.State.ActiveActorID)
+		pc143, _, _ := kernel.GetComponent[modern.PersonComponent](act143, eng143.Components, modern.CompPerson)
+		pc143.EnrolledDegree = modern.DegreeBachelors
+		pc143.EnrolledMajor = "computer_science"
+		pc143.DegreeMonthsLeft = 24
+		pc143.SecondaryCompleted = true
+		_ = kernel.SetComponent(act143, eng143.Components, modern.CompPerson, pc143)
+
+		var callupID string
+		for step := 0; step < 30; step++ {
+			if len(eng143.State.PendingInterrupts) > 0 {
+				h := eng143.State.PendingInterrupts[0]
+				if h.StoryletID == modern.StoryletConscriptionCallup {
+					callupID = h.ID
+					break
+				}
+				cID := ""
+				if len(h.Choices) > 0 {
+					cID = h.Choices[0].ID
+				}
+				rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: h.ID, ChoiceID: cID})
+				_, _ = eng143.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+				continue
+			}
+			_, _ = eng143.StepOneTick()
+		}
+
+		if callupID != "" {
+			m143 := tui.NewModel(eng143, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+			m143.ShowLaunchFork = false
+			m143.ShowInterrupt = true
+			m143.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			shots = append(shots, shotSpec{
+				Name: "61_v0143_conscription_callup_en_120x36", Title: "worldline — 61 Compulsory Military Call-Up Notice & Deferment/Buyout [en 120x36]",
+				Lang: "en", Width: 120, Height: 36, Frame: m143.RenderFrame(),
+			})
+			m143.Lang = "ru"
+			shots = append(shots, shotSpec{
+				Name: "61_v0143_conscription_callup_ru_120x36", Title: "worldline — 61 Повестка на срочную военную службу, отсрочка и откуп [ru 120x36]",
+				Lang: "ru", Width: 120, Height: 36, Frame: m143.RenderFrame(),
+			})
+
+			rawServe, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: callupID, ChoiceID: "serve_active"})
+			_, _ = eng143.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawServe})
+			m143.ShowInterrupt = false
+			m143.Lang = "en"
+			m143.ActiveTab = tui.TabDesk
+			m143.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			shots = append(shots, shotSpec{
+				Name: "62_v0143_conscription_active_service_en_120x36", Title: "worldline — 62 Desk Active Military Service Status & Pause [en 120x36]",
+				Lang: "en", Width: 120, Height: 36, Frame: m143.RenderFrame(),
+			})
+			m143.Lang = "ru"
+			shots = append(shots, shotSpec{
+				Name: "62_v0143_conscription_active_service_ru_120x36", Title: "worldline — 62 Статус срочной военной службы в профиле [ru 120x36]",
+				Lang: "ru", Width: 120, Height: 36, Frame: m143.RenderFrame(),
+			})
+		}
+	}
+
 	return shots, nil
 }
 
