@@ -512,4 +512,46 @@ func TestV0112AutopilotHobbiesDeterminismAndStressBuffer(t *testing.T) {
 	if len(h1.Active)+len(h1.Archived) == 0 || len(h2.Active)+len(h2.Archived) == 0 {
 		t.Fatalf("expected youth Autopilot to engage a hobby within 24m, got %+v", h1)
 	}
+
+	// Verify overloaded adult under Autopilot sheds active hobby cleanly while preserving earned skill & awards.
+	engAdult, err := sim.NewPlayableModernEngine(11300, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       25,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   1_000_000,
+		StartingEducation: 75,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine adult: %v", err)
+	}
+	wsAdult := engAdult.State
+	actorAdult := wsAdult.Entities.Get(wsAdult.ActiveActorID)
+	_ = kernel.SetComponent(actorAdult, engAdult.Components, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{
+			{
+				Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports,
+				Tier: modern.HobbyTierElite, PeakTier: modern.HobbyTierElite,
+				Skill: 77, Active: true, BandwidthCost: 18, AwardsCount: 2,
+			},
+		},
+	})
+	pcAdult, _, _ := kernel.GetComponent[modern.PersonComponent](actorAdult, engAdult.Components, modern.CompPerson)
+	pcAdult.ChronicBurnout = true
+	pcAdult.BandwidthUsed = pcAdult.BandwidthCap + 10
+	_ = kernel.SetComponent(actorAdult, engAdult.Components, modern.CompPerson, pcAdult)
+	enabledAdult := true
+	msOff := modern.MilestoneGuardrailsForMode(modern.MilestoneModeOff)
+	v0112CheckPreviewParityAndApply(t, engAdult, sim.CmdToggleAutopilot, sim.ToggleAutopilotPayload{
+		Enabled:    &enabledAdult,
+		Preset:     modern.AutopilotPresetPersonality,
+		Milestones: &msOff,
+	})
+	if _, err := engAdult.Advance(1); err != nil {
+		t.Fatalf("Advance adult shed: %v", err)
+	}
+	hobShed := engAdult.QueryDesk("en", 0).Hobbies
+	if len(hobShed.Active) != 0 || len(hobShed.Archived) != 1 || hobShed.Archived[0].Skill < 77 || hobShed.Archived[0].AwardsCount != 2 {
+		t.Fatalf("expected overloaded adult Autopilot to pause active hobby while preserving skill/awards, got %+v", hobShed)
+	}
 }

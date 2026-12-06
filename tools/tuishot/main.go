@@ -1177,6 +1177,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHob.ShowLaunchFork = false
 	mHob.ActiveTab = tui.TabDesk
 	mHob.ShowDrawer = true
+	mHob.PaneScroll = map[string]int{"inspect_drawer": 15}
 	mHob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
 		Name: "36_v0112_hobbies_desk_drawer_en_120x36", Title: "worldline — 36 Hobbies & Pathways Desk + Drawer [en 120x36]",
@@ -1185,6 +1186,20 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHob.Lang = "ru"
 	shots = append(shots, shotSpec{
 		Name: "36_v0112_hobbies_desk_drawer_ru_120x36", Title: "worldline — 36 Hobbies & Pathways Desk + Drawer [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
+	})
+
+	mHob.ShowDrawer = false
+	mHob.ActiveTab = tui.TabDesk
+	mHob.Lang = "en"
+	mHob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "36b_v0112_hobbies_char_en_120x36", Title: "worldline — 36b Hobbies Compact Life Strip [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
+	})
+	mHob.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "36b_v0112_hobbies_char_ru_120x36", Title: "worldline — 36b Hobbies Compact Life Strip [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 

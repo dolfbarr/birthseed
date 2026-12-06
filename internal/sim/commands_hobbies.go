@@ -174,13 +174,11 @@ func (h *startHobbyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 	rec.Active = true
-	if rec.Tier == "" {
-		rec.Tier = modern.HobbyTierCasual
-	}
+	rec.Tier = modern.HobbyTierCasual
 	if rec.PeakTier == "" {
 		rec.PeakTier = rec.Tier
 	}
-	rec.BandwidthCost = modern.HobbyTierBandwidth(rec.Tier)
+	rec.BandwidthCost = modern.HobbyTierBandwidth(modern.HobbyTierCasual)
 	hob.Hobbies = modern.UpsertHobby(hob.Hobbies, rec)
 	hob.LastHobbyCmdTick = ws.Clock.Tick
 	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHobbies, hob); err != nil {

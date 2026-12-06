@@ -619,7 +619,11 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 			}
 			relief := 8.0
 			hp := 3.0
-			if prof.Stress >= guardStress || prof.ChronicBurnout || (prof.Health < 42 && prof.AgeYears < 70) || prof.BandwidthUsed > prof.BandwidthCap+4 {
+			if (prof.Health < 45 && prof.AgeYears < 70) || (prof.ChronicBurnout && prof.Stress >= 75) {
+				relief = 24.0
+				hp = 12.0
+				c.IsEssential = true
+			} else if prof.Stress >= guardStress || prof.ChronicBurnout || prof.BandwidthUsed > prof.BandwidthCap+4 {
 				relief = 18.0
 				hp = 6.0
 				c.IsEssential = true
@@ -633,6 +637,9 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 			}
 			c.Outcome = modern.OutcomeVector{StressDelta: -relief, HealthDelta: hp, CareerLiftScore: careerCost}
 		case kernel.FocusGrindCareer:
+			if prof.ChronicBurnout && prof.Health < 42 {
+				continue
+			}
 			if prof.Employed && !prof.Retired {
 				lift := 1.4
 				if prof.Performance < 75 && prof.Stress < prof.BurnoutGuardStress {
@@ -794,6 +801,17 @@ func (e *Engine) executeAutopilotProactive(maxCmds int, chronCount *int) (bool, 
 	}
 
 	executed := 0
+	if e.shedOverloadedAutopilotHobbies(prof, actor, chronCount) {
+		executed++
+		if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+			if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+				pc = pNow
+			}
+		}
+		if refProf, _, _, _, _, okRef := e.buildAutopilotProfile(); okRef {
+			prof = refProf
+		}
+	}
 	tryExec := func(slot string, cands []modern.ScoredCandidate, envForID func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool)) bool {
 		if executed >= maxCmds || len(cands) == 0 || len(ws.PendingInterrupts) > 0 {
 			return false
@@ -1977,6 +1995,53 @@ func (e *Engine) runProactiveSocialAndFamily(
 	return false, ""
 }
 
+func (e *Engine) shedOverloadedAutopilotHobbies(
+	prof modern.CharacterProfile,
+	actor *kernel.Entity,
+	chronCount *int,
+) bool {
+	ws := e.State
+	if ws == nil || actor == nil || len(ws.PendingInterrupts) > 0 || prof.AgeYears < 18 {
+		return false
+	}
+	overloaded := prof.BWHeadroom < 14 || prof.ChronicBurnout || prof.Stress >= 58 || prof.EnrolledDegree != "" || (prof.Employed && prof.BWHeadroom < 20)
+	if !overloaded {
+		return false
+	}
+	hobAut := e.actorHobbies(ws, actor)
+	if hobAut == nil {
+		return false
+	}
+	var dropDisc string
+	bestBW := -1
+	for _, hr := range hobAut.Hobbies {
+		if !hr.Active {
+			continue
+		}
+		bw := max(hr.BandwidthCost, modern.HobbyTierBandwidth(hr.Tier))
+		if bw > bestBW || (bw == bestBW && hr.Discipline < dropDisc) {
+			bestBW = bw
+			dropDisc = hr.Discipline
+		}
+	}
+	if dropDisc == "" {
+		return false
+	}
+	rawD, _ := MarshalPayload(DropHobbyPayload{Discipline: dropDisc})
+	env := kernel.CommandEnvelope{Type: CmdDropHobby, Payload: rawD}
+	if !e.Preview("en", env).Valid {
+		return false
+	}
+	ref := kernel.NewTextRef("ui.cmd.drop_hobby", nil)
+	sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+		ID:          "drop_hobby",
+		Label:       ref,
+		IsEssential: true,
+		Outcome:     modern.OutcomeVector{StressDelta: -6, BandwidthDelta: -bestBW},
+	})
+	return applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount)
+}
+
 func (e *Engine) runAutopilotHobbyHook(
 	prof modern.CharacterProfile,
 	pc *modern.PersonComponent,
@@ -1984,8 +2049,11 @@ func (e *Engine) runAutopilotHobbyHook(
 	chronCount *int,
 ) bool {
 	ws := e.State
-	if ws == nil || actor == nil || pc == nil || ws.Clock.Tick%6 != 0 ||
-		prof.AgeYears < 8 || prof.AgeYears > 24 || prof.BWHeadroom < 16 || prof.Stress >= 65 {
+	if ws == nil || actor == nil || pc == nil || len(ws.PendingInterrupts) > 0 || ws.Clock.Tick%6 != 0 ||
+		prof.AgeYears < 8 || prof.AgeYears > 24 || prof.ChronicBurnout || prof.BWHeadroom < 20 || prof.Stress >= 55 {
+		return false
+	}
+	if prof.AgeYears >= 18 && (prof.EnrolledDegree != "" || prof.Employed || prof.BWHeadroom < 28) {
 		return false
 	}
 	hobAut := e.actorHobbies(ws, actor)
@@ -1995,12 +2063,16 @@ func (e *Engine) runAutopilotHobbyHook(
 		for _, hr := range hobAut.Hobbies {
 			if hr.Active {
 				activeCount++
-				if upgradeTarget == "" && ((hr.Tier == modern.HobbyTierCasual && prof.AgeYears >= 10 && hr.Skill >= 25) ||
-					(hr.Tier == modern.HobbyTierCompetitive && prof.AgeYears >= 14 && hr.Skill >= 55 && prof.BWHeadroom >= 22)) {
+				if upgradeTarget == "" && prof.AgeYears <= 17 && prof.Stress < 50 &&
+					((hr.Tier == modern.HobbyTierCasual && prof.AgeYears >= 10 && hr.Skill >= 25 && prof.BWHeadroom >= 28) ||
+						(hr.Tier == modern.HobbyTierCompetitive && prof.AgeYears >= 14 && hr.Skill >= 55 && prof.BWHeadroom >= 34)) {
 					upgradeTarget = hr.Discipline
 				}
 			}
 		}
+	}
+	if prof.AgeYears >= 18 && hobAut != nil && len(hobAut.Hobbies) > 0 && activeCount == 0 {
+		return false
 	}
 	if activeCount == 0 {
 		disc := modern.HobbyBasketball
