@@ -47,6 +47,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return err
 	}
 
+	// 2c. v0.12.2 Secret affairs discovery, poly jealousy, unplanned conception & pregnancy lifecycle.
+	if err := s.tickExpandedRelationships(ctx); err != nil {
+		return err
+	}
+
 	// 3. Range-crossing Age 25/40/60/75 milestone cards for active actor.
 	if err := s.checkMilestones(ctx); err != nil {
 		return err
@@ -92,7 +97,7 @@ func (*System) isFamilyOfActive(ws *kernel.WorldState, pid kernel.EntityID) bool
 	for _, eid := range ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelPartner) {
 		if rel := ws.Graph.Get(eid); rel != nil {
 			st := modern.RelationStage(rel)
-			if st == modern.StageCohabiting || st == modern.StageEngaged {
+			if st == modern.StageCohabiting || st == modern.StageCohabitingCommon || st == modern.StageEngaged {
 				return true
 			}
 		}

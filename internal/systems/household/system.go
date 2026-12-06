@@ -471,7 +471,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return nil
 }
 
-func (*System) buildStressContext(
+func (s *System) buildStressContext(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
@@ -668,6 +668,7 @@ func (*System) buildStressContext(
 		if socAct, hasSocAct, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocAct && socAct.DatingProfile.Active {
 			used += modern.DatingProfileBWCost
 		}
+		used += s.v122ExpandedRelationshipBW(ws, pid, *pc)
 		if used < 0 {
 			used = 0
 		}
@@ -838,6 +839,7 @@ func (*System) buildStressContext(
 	if onMedicalLeave {
 		healthAmbOffset -= 4.0
 	}
+	healthAmbOffset += s.v122ExpandedRelationshipStress(ws, *pc, pid, cc, hasGeo)
 
 	stressIn = modern.OngoingStressInput{
 		AgeYears:                  pc.AgeYears,
@@ -902,6 +904,10 @@ func (*System) buildStressContext(
 	}
 	if modern.HasTrait(pc.EarnedTraits, modern.EarnedResilient) || modern.HasTrait(pc.EarnedTraits, modern.EarnedDisciplined) {
 		traitAtten = 0.05
+	}
+	if modern.HasActiveAffairEdge(ws, pid) {
+		partnerAtten = 0
+		partnerMain = 0
 	}
 	if partnerMain > 0 {
 		mainSum += partnerMain
@@ -1103,6 +1109,7 @@ func (s *System) payMonthlyUpkeep(
 	} else {
 		pc.UpkeepShortfallStreak = 0
 	}
+	s.applyActorV122ExpandedUpkeep(ctx, ent, *pc, city, cc, depth)
 
 	var carPtr *modern.CareerComponent
 	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
