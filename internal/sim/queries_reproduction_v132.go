@@ -138,13 +138,13 @@ func (e *Engine) QueryFamilyPlanOverview(lang string) FamilyPlanOverviewDTO {
 		}))
 	} else if pc.TryingToConceive {
 		out.StatusSummaryText = e.RenderTextRef(lang, kernel.NewTextRef("ui.family_plan.ttc_active", nil))
+	} else if out.QueueSummaryText != "" {
+		out.StatusSummaryText = out.QueueSummaryText
 	} else if out.OnParentalLeave {
 		out.StatusSummaryText = e.RenderTextRef(lang, kernel.NewTextRef("ui.family_plan.parental_leave", map[string]kernel.ParamValue{
 			"Months": kernel.IntParam(int64(out.ParentalLeaveMonthsLeft)),
 			"PayPct": kernel.IntParam(int64(out.ParentalLeavePayPct)),
 		}))
-	} else if out.QueueSummaryText != "" {
-		out.StatusSummaryText = out.QueueSummaryText
 	} else {
 		out.StatusSummaryText = e.RenderTextRef(lang, kernel.NewTextRef("ui.family_plan.not_pregnant", nil))
 	}

@@ -290,18 +290,19 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 			appendKV("Partner", "Партнёр", ov.PartnerName, m.Theme.Value)
 		}
 		appendKV("Contraception", "Контрацепция", ov.ContraceptionText, m.Theme.Muted)
+		durUnit := pickLang(ru, "m", "м")
 		if ov.IsPregnant {
-			pregVal := fmt.Sprintf("%s · %dm · %d · %s", ov.GestatorName, ov.PregnancyMonthsLeft, ov.PregnancyFetusCount, ov.PrenatalPrepText)
+			pregVal := fmt.Sprintf("%s · %d%s · %d · %s", ov.GestatorName, ov.PregnancyMonthsLeft, durUnit, ov.PregnancyFetusCount, ov.PrenatalPrepText)
 			appendKV("Pregnancy", "Беременность", pregVal, m.Theme.Positive)
 		}
 		if ov.QueueSummaryText != "" {
 			appendKV("Active Queue", "Активный цикл", ov.QueueSummaryText, m.Theme.Badge)
 		}
 		if ov.PostpartumCooldownMo > 0 {
-			appendKV("Postpartum", "Восстановление", fmt.Sprintf("%dm", ov.PostpartumCooldownMo), m.Theme.Warning)
+			appendKV("Postpartum", "Восстановление", fmt.Sprintf("%d%s", ov.PostpartumCooldownMo, durUnit), m.Theme.Warning)
 		}
 		if ov.OnParentalLeave {
-			plVal := fmt.Sprintf("%dm (%d%% %s)", ov.ParentalLeaveMonthsLeft, ov.ParentalLeavePayPct, pickLang(ru, "pay", "оплаты"))
+			plVal := fmt.Sprintf("%d%s (%d%% %s)", ov.ParentalLeaveMonthsLeft, durUnit, ov.ParentalLeavePayPct, pickLang(ru, "pay", "оплаты"))
 			appendKV("Parental Leave", "Декрет", plVal, m.Theme.Positive)
 		}
 		if ov.IVFCyclesAttempted > 0 || ov.FertilityPreserved {

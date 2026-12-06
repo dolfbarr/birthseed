@@ -40,24 +40,6 @@ func hasEarnedFaculty(degs []modern.EarnedDegree, facultyID string) bool {
 	return false
 }
 
-func hasLivingSpouse(state *kernel.WorldState, actorID kernel.EntityID) bool {
-	if state == nil || actorID == 0 {
-		return false
-	}
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
-		for _, edge := range state.Graph.Outgoing(actorID, kind) {
-			st := modern.RelationStage(edge)
-			if st == modern.StageDivorced || st == modern.StageWidowed {
-				continue
-			}
-			if spEnt := state.Entities.Get(edge.OtherEnd(actorID)); spEnt != nil && spEnt.Alive {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func patentTitleKeyForSector(sectorID string) string {
 	switch sectorID {
 	case "tech", "energy", "finance", "real_estate", "consumer", "defense", "healthcare", "legal":
