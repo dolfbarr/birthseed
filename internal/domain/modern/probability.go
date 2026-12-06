@@ -50,10 +50,7 @@ func sigmoid(x float64) float64 {
 	return 1.0 / (1.0 + math.Exp(-x))
 }
 
-// ComputeLogOdds evaluates probability in log-odds space:
-// p = clamp(sigmoid(logit(baseRate) + sum(beta_i)), minP, maxP),
-// returning exact marginal probability deltas sigmoid(eta) - sigmoid(eta - beta_i).
-func ComputeLogOdds(baseRate float64, factors []LogOddsFactor, minP, maxP float64) LogOddsResult {
+func clampLogOddsBounds(minP, maxP float64) (float64, float64) {
 	if math.IsNaN(minP) || minP < 0 {
 		minP = 0
 	}
@@ -63,6 +60,28 @@ func ComputeLogOdds(baseRate float64, factors []LogOddsFactor, minP, maxP float6
 	if maxP < minP {
 		maxP = minP
 	}
+	return minP, maxP
+}
+
+// ComputeLogOddsProb evaluates clamped probability in log-odds space without slice allocations.
+func ComputeLogOddsProb(baseRate float64, factors []LogOddsFactor, minP, maxP float64) float64 {
+	minP, maxP = clampLogOddsBounds(minP, maxP)
+	b := clampApt(baseRate, 1e-6, 1.0-1e-6)
+	eta := math.Log(b / (1.0 - b))
+	for _, f := range factors {
+		if math.IsNaN(f.LogOddsDelta) || math.IsInf(f.LogOddsDelta, 0) {
+			continue
+		}
+		eta += f.LogOddsDelta
+	}
+	return clampApt(sigmoid(eta), minP, maxP)
+}
+
+// ComputeLogOdds evaluates probability in log-odds space:
+// p = clamp(sigmoid(logit(baseRate) + sum(beta_i)), minP, maxP),
+// returning exact marginal probability deltas sigmoid(eta) - sigmoid(eta - beta_i).
+func ComputeLogOdds(baseRate float64, factors []LogOddsFactor, minP, maxP float64) LogOddsResult {
+	minP, maxP = clampLogOddsBounds(minP, maxP)
 	b := clampApt(baseRate, 1e-6, 1.0-1e-6)
 	eta0 := math.Log(b / (1.0 - b))
 

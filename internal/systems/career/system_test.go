@@ -833,3 +833,73 @@ func TestCareerSystemHotfixInterruptRedenomStrictFilterAndEmployerSeverance(t *t
 			ws.Ledger.Balance(actor.ID, "eur"), ws.Ledger.Balance(hhDE.ID, "eur"))
 	}
 }
+
+func TestCareerSabbaticalAndMedicalLeave(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(55, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", IncomeTaxRate: 0.20, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 400_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 10_000_000, "firm_seed")
+
+	sabEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(sabEnt, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+	})
+	_ = kernel.SetComponent(sabEnt, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", Rung: 2, Currency: "usd",
+		MonthlySalary: 500_000, BaseMonthlySalary: 500_000, Performance: 68,
+	})
+	_ = kernel.SetComponent(sabEnt, reg, modern.CompHealth, modern.HealthComponent{
+		SabbaticalUntilTick: ws.Clock.Tick + 3,
+	})
+
+	leaveEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(leaveEnt, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 34, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+	})
+	_ = kernel.SetComponent(leaveEnt, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", Rung: 2, Currency: "usd",
+		MonthlySalary: 500_000, BaseMonthlySalary: 500_000, Performance: 62,
+	})
+	_ = kernel.SetComponent(leaveEnt, reg, modern.CompHealth, modern.HealthComponent{
+		MedicalLeaveUntilTick: ws.Clock.Tick + 3, MedicalLeavePayRatio: 0.70,
+	})
+
+	sys := career.New().WithCatalog(nil, nil)
+	ctx := &kernel.TickContext{
+		State: ws, Bus: kernel.NewEventBus(), Components: reg,
+		Catalog: mockCareerCatalog{resources: map[kernel.ResourceID]kernel.ResourceDef{"usd": {ID: "usd", Symbol: "$"}}},
+	}
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("career tick: %v", err)
+	}
+	if ws.Ledger.Balance(sabEnt.ID, "usd") != 0 {
+		t.Fatalf("expected $0 salary during sabbatical, got %d", ws.Ledger.Balance(sabEnt.ID, "usd"))
+	}
+	carSab, _, _ := kernel.GetComponent[modern.CareerComponent](sabEnt, reg, modern.CompCareer)
+	if carSab.Performance != 68 {
+		t.Fatalf("expected frozen Performance=68 on sabbatical, got %v", carSab.Performance)
+	}
+	// Medical leave: 0.70 * 500_000 = 350_000 gross -> net 280_000 after 20% tax, frozen Performance=62.
+	if got := ws.Ledger.Balance(leaveEnt.ID, "usd"); got != 280_000 {
+		t.Fatalf("expected 280_000 net pay on 70%% medical leave (20%% tax), got %d", got)
+	}
+	carLeave, _, _ := kernel.GetComponent[modern.CareerComponent](leaveEnt, reg, modern.CompCareer)
+	if carLeave.Performance != 62 || carLeave.TenureMonths != 1 {
+		t.Fatalf("expected frozen Perf=62 and Tenure=1 on medical leave, got %+v", carLeave)
+	}
+}

@@ -286,14 +286,30 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		if hasPlayerSelfManagedBusiness(ws, ctx.Components, pid) && (pid != ws.ActiveActorID || ws.Focus != kernel.FocusGrindCareer) {
-			career.Performance = clamp(career.Performance-2.5, 0, 100)
+		hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+		onSabbatical := hasHC && hc.SabbaticalUntilTick > ws.Clock.Tick
+		onMedicalLeave := hasHC && hc.MedicalLeaveUntilTick > ws.Clock.Tick && !onSabbatical
+		if onSabbatical {
+			// Active sabbatical: $0 salary, frozen Performance, no layoff or promo rolls.
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+				return fmt.Errorf("save person component: %w", err)
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
+				return fmt.Errorf("save career component: %w", err)
+			}
+			continue
 		}
-		if pc.ActiveSideHustle != "" && pc.BandwidthUsed > pc.BandwidthCap {
-			career.Performance = clamp(career.Performance-1.0, 0, 100)
-		}
-		if agg.WorkPerfMonthly > 0 {
-			career.Performance = clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
+
+		if !onMedicalLeave {
+			if hasPlayerSelfManagedBusiness(ws, ctx.Components, pid) && (pid != ws.ActiveActorID || ws.Focus != kernel.FocusGrindCareer) {
+				career.Performance = clamp(career.Performance-2.5, 0, 100)
+			}
+			if pc.ActiveSideHustle != "" && pc.BandwidthUsed > pc.BandwidthCap {
+				career.Performance = clamp(career.Performance-1.0, 0, 100)
+			}
+			if agg.WorkPerfMonthly > 0 {
+				career.Performance = clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
+			}
 		}
 
 		// 3. Output efficiency modifier (burnout / max-stress -25% debuff).
@@ -303,26 +319,38 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil || grossSalary <= 0 {
 			grossSalary = career.MonthlySalary
 		}
+		if onMedicalLeave {
+			payRatio := clamp(hc.MedicalLeavePayRatio, 0, 1)
+			payBps := int64(math.Round(payRatio * 10_000))
+			if payBps <= 0 {
+				grossSalary = 0
+			} else if sickPay, pErr := kernel.MulDiv(grossSalary, payBps, 10_000); pErr == nil {
+				grossSalary = sickPay
+			}
+		}
 
 		// 4. SFC Salary Transfer: Employer firm -> Person (fallback to Employer country HouseholdPool).
-		payerID := career.EmployerID
-		allowOD := false
-		if ws.Ledger.Balance(payerID, career.Currency) < grossSalary {
-			if empCountry := ws.Entities.Get(career.EmployerCountryID); empCountry != nil {
-				if empCC, ok, _ := kernel.GetComponent[modern.CountryComponent](empCountry, ctx.Components, modern.CompCountry); ok && empCC.HouseholdPoolID != 0 {
-					payerID = empCC.HouseholdPoolID
-					allowOD = true
+		var netSalary kernel.Amount
+		if grossSalary > 0 {
+			payerID := career.EmployerID
+			allowOD := false
+			if ws.Ledger.Balance(payerID, career.Currency) < grossSalary {
+				if empCountry := ws.Entities.Get(career.EmployerCountryID); empCountry != nil {
+					if empCC, ok, _ := kernel.GetComponent[modern.CountryComponent](empCountry, ctx.Components, modern.CompCountry); ok && empCC.HouseholdPoolID != 0 {
+						payerID = empCC.HouseholdPoolID
+						allowOD = true
+					}
 				}
 			}
-		}
-		if payerID != 0 {
-			if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, pid, career.Currency, grossSalary, "career:salary", allowOD); err != nil {
-				grossSalary = 0
+			if payerID != 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, pid, career.Currency, grossSalary, "career:salary", allowOD); err != nil {
+					grossSalary = 0
+				}
 			}
-		}
 
-		// 5. Tax Residency Personal Income Tax Withholding.
-		netSalary := s.withholdIncomeTax(ctx, pid, pc, career.Currency, grossSalary)
+			// 5. Tax Residency Personal Income Tax Withholding.
+			netSalary = s.withholdIncomeTax(ctx, pid, pc, career.Currency, grossSalary)
+		}
 
 		// 6. Playable 3-year bankruptcy wage garnishment (20% of net pay to household pool).
 		if netSalary > 0 && ws.Clock.Tick < pc.BankruptUntilTick {
@@ -341,6 +369,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		career.TenureMonths++
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 1)
+
+		if onMedicalLeave {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+				return fmt.Errorf("save person component: %w", err)
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
+				return fmt.Errorf("save career component: %w", err)
+			}
+			continue
+		}
 
 		firmDistress := 0
 		if fEnt := ws.Entities.Get(career.EmployerID); fEnt != nil {

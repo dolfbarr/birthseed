@@ -20,3 +20,8 @@ func AnnualToTickHazard(pAnnual float64, ticksPerYear int64) float64 {
 func ComputeLogOdds(baseRate float64, factors []LogOddsFactor, minP, maxP float64) LogOddsResult {
 	return modern.ComputeLogOdds(baseRate, factors, minP, maxP)
 }
+
+// ComputeLogOddsProb evaluates clamped probability in log-odds space without allocations.
+func ComputeLogOddsProb(baseRate float64, factors []LogOddsFactor, minP, maxP float64) float64 {
+	return modern.ComputeLogOddsProb(baseRate, factors, minP, maxP)
+}

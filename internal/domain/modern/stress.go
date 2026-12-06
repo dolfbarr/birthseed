@@ -265,43 +265,46 @@ func ComputeChildUpkeepMonthly(scaledMedianWage kernel.Amount, agesMonths []int,
 
 // OngoingStressInput captures deterministic monthly stressor inputs evaluated in OngoingStressLoad.
 type OngoingStressInput struct {
-	AgeYears              int
-	Retired               bool
-	SchoolStatus          string
-	EnrolledDegree        string
-	HasMinor              bool
-	Employed              bool
-	CareerRung            int
-	CareerBranch          string
-	JobSearchActive       bool
-	UnemployedMonths      int
-	LiquidRunwayMonths    float64
-	SelfManagedBizCount   int
-	SelfManagedHeadcounts []int
-	GMManagedBizCount     int
-	BizDistressCount      int
-	BizRivalReactionCount int
-	BizDebtCount          int
-	ActiveSideHustle      bool
-	SelfRentalCount       int
-	VacantRentalCount     int
-	AgencyRentalCount     int
-	MinorChildAgesMonths  []int
-	SingleParent          bool
-	GrandparentSupport    bool
-	ChildCareTier         string
-	LifestyleTier         string
-	UpkeepShortfall       bool
-	HasArrears            bool
-	LegalStatus           string
-	HomelessTier          int
-	Conscripted           bool
-	LDRActive             bool
-	SocialSupportContacts int
-	ItemStressOffset      float64
-	ActiveTraumas         []StressTrauma
-	Focus                 kernel.FocusMode
-	Tick                  kernel.Tick
+	AgeYears                  int
+	Retired                   bool
+	SchoolStatus              string
+	EnrolledDegree            string
+	HasMinor                  bool
+	Employed                  bool
+	CareerRung                int
+	CareerBranch              string
+	JobSearchActive           bool
+	UnemployedMonths          int
+	LiquidRunwayMonths        float64
+	SelfManagedBizCount       int
+	SelfManagedHeadcounts     []int
+	GMManagedBizCount         int
+	BizDistressCount          int
+	BizRivalReactionCount     int
+	BizDebtCount              int
+	ActiveSideHustle          bool
+	SelfRentalCount           int
+	VacantRentalCount         int
+	AgencyRentalCount         int
+	MinorChildAgesMonths      []int
+	SingleParent              bool
+	GrandparentSupport        bool
+	ChildCareTier             string
+	LifestyleTier             string
+	UpkeepShortfall           bool
+	HasArrears                bool
+	LegalStatus               string
+	HomelessTier              int
+	Conscripted               bool
+	LDRActive                 bool
+	SocialSupportContacts     int
+	ItemStressOffset          float64
+	ActiveTraumas             []StressTrauma
+	Focus                     kernel.FocusMode
+	Tick                      kernel.Tick
+	OnSabbatical              bool
+	OnMedicalLeave            bool
+	HealthAmbientStressOffset float64
 }
 
 // OngoingStressOutput separates suppressible work/life ambient stress, non-suppressible trauma floors, and auxiliary BW.
@@ -370,7 +373,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		}
 	}
 
-	if in.Employed {
+	if in.Employed && !in.OnSabbatical {
 		switch {
 		case in.CareerRung >= 6:
 			workAmb += 30.0
@@ -412,7 +415,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 	}
 	workAmb += 3.0 * float64(max(in.BizDebtCount, 0))
 
-	if in.Employed {
+	if in.Employed && !in.OnSabbatical {
 		switch {
 		case in.SelfManagedBizCount >= 2:
 			out.ConcurrentSwitchBW += 16
@@ -516,6 +519,7 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 	childBW, childAmb := ComputeChildBurden(in.MinorChildAgesMonths, in.SingleParent, in.GrandparentSupport, in.ChildCareTier)
 	out.ChildBW = childBW
 	workAmb += childAmb
+	workAmb += in.HealthAmbientStressOffset
 
 	if workAmb < 0 {
 		workAmb = 0

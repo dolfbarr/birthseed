@@ -20,8 +20,6 @@ const (
 	bankruptcyTermTicks kernel.Tick = 36
 )
 
-const maxAgeYears = 105
-
 // System manages the 2-layer 100-slot Bandwidth + Strain engine, Chronic Burnout and max-stress debuffs,
 // CPI-scaled lifestyle & item upkeep, playable 3-year bankruptcy, >$2M capital visibility friction, and aging.
 type System struct {
@@ -164,7 +162,24 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil || !hasPC {
 			continue
 		}
-		if pc.BandwidthCap <= 0 {
+		var hcPtr *modern.HealthComponent
+		if hc, hasHC, errHC := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); errHC == nil && hasHC {
+			hcPtr = &hc
+		}
+		copdPen := 0
+		if copd, okCOPD := modern.HasChronic(hcPtr, "copd"); okCOPD {
+			if copd.Stage == "managed" {
+				copdPen = 3
+			} else {
+				copdPen = 8
+			}
+		}
+		switch {
+		case pc.Innate.Willpower > 0:
+			pc.BandwidthCap = max(40, modern.PersonalBandwidthCap(pc.Innate, pc.CongenitalTraits)-copdPen)
+		case copdPen > 0:
+			pc.BandwidthCap = max(40, 100-copdPen)
+		case pc.BandwidthCap <= 0:
 			pc.BandwidthCap = modern.PersonalBandwidthCap(pc.Innate, pc.CongenitalTraits)
 		}
 
@@ -446,6 +461,13 @@ func (*System) buildStressContext(
 	ws := ctx.State
 	pid := ent.ID
 
+	var hcPtr *modern.HealthComponent
+	if hc, hasHC, errHC := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); errHC == nil && hasHC {
+		hcPtr = &hc
+	}
+	onSabbatical := hcPtr != nil && hcPtr.SabbaticalUntilTick > ws.Clock.Tick
+	onMedicalLeave := hcPtr != nil && hcPtr.MedicalLeaveUntilTick > ws.Clock.Tick
+
 	var selfHeadcounts []int
 	var gmManagedCount, bizDistressCount, bizRivalCount, bizDebtCount int
 	var selfRentalCount, vacantRentalCount, agencyRentalCount int
@@ -515,7 +537,7 @@ func (*System) buildStressContext(
 		carPtr = &car
 		careerRung = car.Rung
 		careerBranch = car.Branch
-		if pc.AgeYears >= 18 {
+		if pc.AgeYears >= 18 && !onSabbatical && !onMedicalLeave {
 			if car.BandwidthCost > 0 {
 				used += car.BandwidthCost
 			} else {
@@ -590,11 +612,22 @@ func (*System) buildStressContext(
 				used += 5
 			}
 		}
-		if employed && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
+		if employed && !onSabbatical && !onMedicalLeave && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
 			used -= agg.CommuteBWSave
 		}
 		if ((employed && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || isStudent) && agg.RemoteBWSave > 0 {
 			used -= agg.RemoteBWSave
+		}
+		if hcPtr != nil {
+			if hcPtr.TherapyActive {
+				used += 4
+			}
+			if len(hcPtr.Pets) > 0 {
+				used += 3 * len(hcPtr.Pets)
+			}
+			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
+				used += hcPtr.Injury.BandwidthPen
+			}
 		}
 		if used < 0 {
 			used = 0
@@ -712,47 +745,62 @@ func (*System) buildStressContext(
 		enrolledForStress = pc.EnrolledDegree
 	}
 
+	var healthAmbOffset float64
+	if mh, okMH := modern.HasChronic(hcPtr, "mental_health"); okMH {
+		if mh.Stage == "managed" {
+			healthAmbOffset += 3.0
+		} else {
+			healthAmbOffset += 8.0
+		}
+	}
+	if onMedicalLeave {
+		healthAmbOffset -= 4.0
+	}
+
 	stressIn = modern.OngoingStressInput{
-		AgeYears:              pc.AgeYears,
-		Retired:               pc.Retired,
-		SchoolStatus:          pc.SchoolStatus,
-		EnrolledDegree:        enrolledForStress,
-		HasMinor:              pc.EnrolledMinorMajor != "",
-		Employed:              employed,
-		CareerRung:            careerRung,
-		CareerBranch:          careerBranch,
-		JobSearchActive:       pc.JobSearchActive,
-		UnemployedMonths:      pc.UnemployedMonths,
-		LiquidRunwayMonths:    runway,
-		SelfManagedBizCount:   len(selfHeadcounts),
-		SelfManagedHeadcounts: selfHeadcounts,
-		GMManagedBizCount:     gmManagedCount,
-		BizDistressCount:      bizDistressCount,
-		BizRivalReactionCount: bizRivalCount,
-		BizDebtCount:          bizDebtCount,
-		ActiveSideHustle:      pc.ActiveSideHustle != "",
-		SelfRentalCount:       selfRentalCount,
-		VacantRentalCount:     vacantRentalCount,
-		AgencyRentalCount:     agencyRentalCount,
-		MinorChildAgesMonths:  minorChildAgesMo,
-		SingleParent:          singleParent,
-		GrandparentSupport:    grandparentSupport,
-		ChildCareTier:         pc.ChildCareTier,
-		LifestyleTier:         pc.LifestyleTier,
-		UpkeepShortfall:       pc.UpkeepShortfallStreak > 0,
-		HasArrears:            hasArrears,
-		LegalStatus:           pc.LegalStatus,
-		Conscripted:           ent.Tags["conscripted"],
-		LDRActive:             ldrActive,
-		SocialSupportContacts: supportCount,
-		ItemStressOffset:      itemStressOffset,
-		ActiveTraumas:         pc.ActiveTraumas,
-		Focus:                 focus,
-		Tick:                  ws.Clock.Tick,
+		AgeYears:                  pc.AgeYears,
+		Retired:                   pc.Retired,
+		SchoolStatus:              pc.SchoolStatus,
+		EnrolledDegree:            enrolledForStress,
+		HasMinor:                  pc.EnrolledMinorMajor != "",
+		Employed:                  employed,
+		CareerRung:                careerRung,
+		CareerBranch:              careerBranch,
+		JobSearchActive:           pc.JobSearchActive,
+		UnemployedMonths:          pc.UnemployedMonths,
+		LiquidRunwayMonths:        runway,
+		SelfManagedBizCount:       len(selfHeadcounts),
+		SelfManagedHeadcounts:     selfHeadcounts,
+		GMManagedBizCount:         gmManagedCount,
+		BizDistressCount:          bizDistressCount,
+		BizRivalReactionCount:     bizRivalCount,
+		BizDebtCount:              bizDebtCount,
+		ActiveSideHustle:          pc.ActiveSideHustle != "",
+		SelfRentalCount:           selfRentalCount,
+		VacantRentalCount:         vacantRentalCount,
+		AgencyRentalCount:         agencyRentalCount,
+		MinorChildAgesMonths:      minorChildAgesMo,
+		SingleParent:              singleParent,
+		GrandparentSupport:        grandparentSupport,
+		ChildCareTier:             pc.ChildCareTier,
+		LifestyleTier:             pc.LifestyleTier,
+		UpkeepShortfall:           pc.UpkeepShortfallStreak > 0,
+		HasArrears:                hasArrears,
+		LegalStatus:               pc.LegalStatus,
+		Conscripted:               ent.Tags["conscripted"],
+		LDRActive:                 ldrActive,
+		SocialSupportContacts:     supportCount,
+		ItemStressOffset:          itemStressOffset,
+		ActiveTraumas:             pc.ActiveTraumas,
+		Focus:                     focus,
+		Tick:                      ws.Clock.Tick,
+		OnSabbatical:              onSabbatical,
+		OnMedicalLeave:            onMedicalLeave,
+		HealthAmbientStressOffset: healthAmbOffset,
 	}
 
 	socialAtten := math.Min(0.12, 0.03*float64(supportCount))
-	var therapyAtten, housingAtten, hobbyAtten, traitAtten, mainSum float64
+	var therapyAtten, housingAtten, hobbyAtten, petAtten, traitAtten, mainSum float64
 	if pc.TherapyBufferUntilTick > ws.Clock.Tick {
 		therapyAtten = 0.12
 		mainSum += 0.30
@@ -760,8 +808,8 @@ func (*System) buildStressContext(
 	if hasPrimary || spouseOwnsPrimary {
 		housingAtten = 0.05
 	}
-	if itemStressOffset < -0.5 {
-		hobbyAtten = 0.06
+	if modern.HasActivePaidPet(hcPtr) {
+		petAtten = 0.05
 	}
 	if modern.HasTrait(pc.EarnedTraits, modern.EarnedResilient) || modern.HasTrait(pc.EarnedTraits, modern.EarnedDisciplined) {
 		traitAtten = 0.05
@@ -779,6 +827,7 @@ func (*System) buildStressContext(
 		PartnerAtten:  partnerAtten,
 		SocialAtten:   socialAtten,
 		HobbyAtten:    hobbyAtten,
+		PetAtten:      petAtten,
 		HousingAtten:  housingAtten,
 		TherapyAtten:  therapyAtten,
 		TraitAtten:    traitAtten,
@@ -1289,47 +1338,6 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	if hasGeo && ent.Alive && len(pc.TrustFunds) > 0 {
 		ProcessTrustFundsTick(ctx, ent, pc, prevAge, cc)
-	}
-
-	lifeExp := 78.0
-	if hasGeo && cc.LifeExpectancy > 40 {
-		lifeExp = cc.LifeExpectancy
-	}
-	effectiveLifeExp := lifeExp + pc.BioAgeOffsetYears
-	if float64(age) > effectiveLifeExp-15 {
-		agingDecay := (0.15 + 0.04*(float64(age)-(effectiveLifeExp-15))) * modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
-		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-agingDecay, 0, 100)
-	}
-	if ent.BaseStats[statHealth] <= 0 || float64(age) >= float64(maxAgeYears)+pc.BioAgeOffsetYears {
-		ent.Alive = false
-		if pc.DeathCauseKey == "" {
-			switch {
-			case float64(age) >= float64(maxAgeYears)+pc.BioAgeOffsetYears ||
-				(float64(age) >= effectiveLifeExp-5 && ent.BaseStats[statStress] < 80 && !pc.ChronicBurnout):
-				pc.DeathCauseKey = modern.DeathCauseOldAge
-			case pc.ChronicBurnout || ent.BaseStats[statStress] >= 85:
-				pc.DeathCauseKey = modern.DeathCauseChronicBurnout
-			default:
-				pc.DeathCauseKey = modern.DeathCauseHealthFailure
-			}
-		}
-		if ent.ID == ws.ActiveActorID {
-			cause := kernel.NewTextRef("modern.death_cause."+pc.DeathCauseKey, nil)
-			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{
-				"Age": kernel.IntParam(int64(age)),
-			}), &cause)
-		}
-		ctx.Bus.Emit(kernel.Event{
-			Type:     modern.EventPersonDied,
-			Tick:     ws.Clock.Tick,
-			Seq:      ws.NextEventSeq(),
-			SourceID: ent.ID,
-			Payload: modern.PersonDiedPayload{
-				PersonID:      ent.ID,
-				AgeYears:      age,
-				DeathCauseKey: pc.DeathCauseKey,
-			},
-		})
 	}
 }
 

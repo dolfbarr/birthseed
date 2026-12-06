@@ -229,4 +229,9 @@ func TestAggregateActorItemInjuryRiskLogOdds(t *testing.T) {
 	if math.Abs(agg.InjuryRiskLogOdds-(-0.10)) > 1e-9 {
 		t.Fatalf("expected combined InjuryRiskLogOdds -0.10, got %v", agg.InjuryRiskLogOdds)
 	}
+	feeFull := modern.ComputeHealthServiceCostLocal(ws, reg, city, cc, 10_000, 1.0)
+	feeOOP := modern.ComputeHealthServiceCostLocal(ws, reg, city, cc, 10_000, 0.25)
+	if feeFull <= feeOOP || feeOOP <= 0 || modern.ComputeHealthServiceCostLocal(ws, reg, city, cc, 0, 1.0) != 0 {
+		t.Fatalf("unexpected service costs: full=%d oop=%d", feeFull, feeOOP)
+	}
 }

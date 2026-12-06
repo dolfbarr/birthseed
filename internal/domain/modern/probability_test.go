@@ -35,6 +35,15 @@ func TestAnnualToTickHazardAndComputeLogOdds(t *testing.T) {
 		{LabelKey: "ignored.nan", LogOddsDelta: math.NaN()},
 		{LabelKey: "ignored.inf", LogOddsDelta: math.Inf(1)},
 	}, 0.01, 0.90)
+	probFast := modern.ComputeLogOddsProb(0.10, []modern.LogOddsFactor{
+		{LabelKey: "health.factor.age", LogOddsDelta: 0.70},
+		{LabelKey: "health.factor.exercise", LogOddsDelta: -0.30},
+		{LabelKey: "ignored.nan", LogOddsDelta: math.NaN()},
+		{LabelKey: "ignored.inf", LogOddsDelta: math.Inf(1)},
+	}, 0.01, 0.90)
+	if math.Abs(probFast-res.FinalOdds) > 1e-12 {
+		t.Fatalf("ComputeLogOddsProb mismatch: fast=%v full=%v", probFast, res.FinalOdds)
+	}
 	if res.FinalOdds <= 0.10 || res.FinalOdds >= 0.90 {
 		t.Fatalf("unexpected FinalOdds: %+v", res)
 	}

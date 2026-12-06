@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"math"
 	"slices"
+	"sync"
 
 	"worldline/internal/kernel"
 )
@@ -167,13 +168,24 @@ func HasActivePaidPet(hc *HealthComponent) bool {
 }
 
 const (
-	gompertzBeta       = 0.090
-	eulerGamma         = 0.5772156649
-	gompertzMorbOffset = 1.65 // compensates average lifetime chronic+aging wear so full-system cohorts hit WHO e_0 +/- 1.5y
+	gompertzBeta = 0.090
+	eulerGamma   = 0.5772156649
 )
 
+type gompertzKey struct {
+	le  float64
+	irm float64
+}
+
+type gompertzVal struct {
+	lambda float64
+	alpha  float64
+}
+
+var gompertzParamCache sync.Map
+
 // SolveGompertzParams solves national Makeham background mortality (lambda) and Gompertz senescence scale (alpha)
-// calibrated to WHO LifeExpectancy and IllnessRiskMult via deterministic 12-iteration bisection.
+// calibrated to WHO LifeExpectancy and IllnessRiskMult via deterministic 24-iteration bisection (pure-memoized).
 func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float64) {
 	if lifeExp < 45 {
 		lifeExp = 45
@@ -184,11 +196,19 @@ func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float6
 	if illnessRiskMult <= 0 {
 		illnessRiskMult = 1.0
 	}
-	targetLE := lifeExp + gompertzMorbOffset
+	key := gompertzKey{le: lifeExp, irm: illnessRiskMult}
+	if cached, ok := gompertzParamCache.Load(key); ok {
+		v := cached.(gompertzVal)
+		return v.lambda, v.alpha
+	}
+	// Monotonic LE-scaled morbidity wear offset ensures both low-e0 (lambda-dominated) and high-e0
+	// (chronic NCD + post-45 wear) cohorts converge within WHO +/- 1.5y.
+	morbOffset := 0.8 + clampApt((lifeExp-52.0)*0.105, 0.0, 4.4)
+	targetLE := lifeExp + morbOffset
 	lambda = clampApt(0.00038*math.Pow(illnessRiskMult, 2.1), 0.00020, 0.00420)
 	alpha0 := gompertzBeta * math.Exp(-gompertzBeta*targetLE-eulerGamma)
-	lo := alpha0 * 0.25
-	hi := alpha0 * 4.0
+	lo := alpha0 * 0.05
+	hi := alpha0 * 8.0
 
 	evalLE := func(a float64) float64 {
 		sum := 0.0
@@ -201,7 +221,7 @@ func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float6
 		return sum - 0.5
 	}
 
-	for iter := 0; iter < 16; iter++ {
+	for iter := 0; iter < 24; iter++ {
 		mid := 0.5 * (lo + hi)
 		if evalLE(mid) > targetLE {
 			lo = mid
@@ -210,6 +230,7 @@ func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float6
 		}
 	}
 	alpha = 0.5 * (lo + hi)
+	gompertzParamCache.Store(key, gompertzVal{lambda: lambda, alpha: alpha})
 	return lambda, alpha
 }
 
@@ -230,14 +251,27 @@ func ComputeMonthlyMortalityHazard(
 		le = 78.0
 	}
 	lambda, alpha := SolveGompertzParams(le, prof.IllnessRiskMult)
-	xEff := EffectiveBioAge(pc.AgeYears, pc, hc)
-
 	hp := 75.0
 	if ent.BaseStats != nil {
 		if h, ok := ent.BaseStats["core:stat:health"]; ok {
 			hp = h
 		}
 	}
+	return ComputeMonthlyMortalityHazardPrecomputed(lambda, alpha, hp, pc, hc, extRiskMult, ticksPerYear)
+}
+
+// ComputeMonthlyMortalityHazardPrecomputed evaluates Gompertz-Makeham per-tick mortality using pre-solved (lambda, alpha).
+func ComputeMonthlyMortalityHazardPrecomputed(
+	lambda, alpha, hp float64,
+	pc PersonComponent,
+	hc *HealthComponent,
+	extRiskMult, ticksPerYear float64,
+) float64 {
+	if ticksPerYear <= 0 {
+		return 0
+	}
+	xEff := EffectiveBioAge(pc.AgeYears, pc, hc)
+
 	mHealth := 1.0
 	switch {
 	case hp >= 80:
@@ -286,7 +320,7 @@ func MonthlyAgingHealthWear(effBioAge float64, innate InnateAttributes, cong []s
 	}
 	over45 := effBioAge - 45.0
 	over60 := math.Max(0, effBioAge-60.0)
-	wear := 0.04 + 0.012*over45 + 0.0005*over60*over60
+	wear := 0.015 + 0.004*over45 + 0.00015*over60*over60
 	return wear * HealthWearMult(innate, cong)
 }
 
@@ -319,4 +353,35 @@ func PickDeathCauseKey(ageYears int, effLifeExp, stress float64, burnout bool, h
 		return DeathCauseOldAge
 	}
 	return DeathCauseHealthFailure
+}
+
+// ComputeHealthServiceCostLocal converts a 2026 USD clinical/wellness/pet service fee into local minor units
+// scaled by national US CPI, Balassa-Samuelson PPP, exchange rate, and patient OOP fraction.
+func ComputeHealthServiceCostLocal(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	city *CityComponent,
+	cc *CountryComponent,
+	baseUSD kernel.Amount,
+	oopFrac float64,
+) kernel.Amount {
+	if baseUSD <= 0 {
+		return 0
+	}
+	if oopFrac <= 0 || math.IsNaN(oopFrac) || math.IsInf(oopFrac, 0) {
+		oopFrac = 1.0
+	}
+	usCPI := usCPIIndexFromState(ws, comps)
+	fx := 1.0
+	redenom := 1.0
+	if cc != nil {
+		if ws != nil && ws.Ledger != nil && ws.Ledger.FXRates[cc.Currency] > 0 {
+			fx = ws.Ledger.FXRates[cc.Currency]
+		}
+		if ws != nil && ws.RedenomFactor != nil && ws.RedenomFactor[cc.Currency] > 0 {
+			redenom = ws.RedenomFactor[cc.Currency]
+		}
+	}
+	ppp := pppScaleWithRedenom(city, cc, usCPI, fx, redenom)
+	return roundNonZeroAmount(float64(baseUSD) * usCPI * fx * ppp * oopFrac)
 }
