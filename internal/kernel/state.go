@@ -69,6 +69,7 @@ type PendingInterrupt struct {
 	EventSeq   uint64            `json:"event_seq"`
 	Title      TextRef           `json:"title"`
 	Body       TextRef           `json:"body"`
+	TargetID   EntityID          `json:"target_id,omitempty"`
 	Resource   ResourceID        `json:"resource,omitempty"`
 	Amount     Amount            `json:"amount,omitempty"`
 	Choices    []InterruptChoice `json:"choices"`

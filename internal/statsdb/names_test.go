@@ -79,4 +79,17 @@ func TestGenerateIdentityDeterminismAndCulturalCoverage(t *testing.T) {
 			t.Fatalf("%s identity mismatch: got %+v, want culture=%s nat=%s/%s", tc.iso, got, tc.wantCult, tc.wantNatEN, tc.wantNatRU)
 		}
 	}
+
+	// Verify sex-aware GenerateIdentityForSex produces valid deterministic names across genders and fallback ISO.
+	for _, sex := range []string{"male", "female", "non_binary", ""} {
+		a := statsdb.GenerateIdentityForSex(kernel.NewRNG(99, 3), "RUS", sex)
+		b := statsdb.GenerateIdentityForSex(kernel.NewRNG(99, 3), "RUS", sex)
+		if a != b || a.FullNameEN == "" || a.FullNameRU == "" {
+			t.Fatalf("unexpected sex-aware identity for %q: %+v vs %+v", sex, a, b)
+		}
+	}
+	fallbackSex := statsdb.GenerateIdentityForSex(kernel.NewRNG(101, 2), "ZZZ", "female")
+	if fallbackSex.FullNameEN == "" || strings.Contains(fallbackSex.NationalityEN, "ZZZ") {
+		t.Fatalf("unexpected ZZZ female fallback: %+v", fallbackSex)
+	}
 }

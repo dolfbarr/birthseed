@@ -860,13 +860,30 @@ func resolveNationality(code string) biName {
 
 // GenerateIdentity deterministically creates a culturally authentic bilingual full name and nationality for iso3.
 func GenerateIdentity(rng *kernel.RNG, iso3 string) GeneratedIdentity {
+	return GenerateIdentityForSex(rng, iso3, "")
+}
+
+// GenerateIdentityForSex deterministically selects a sex-matched (even=male, odd=female) culturally authentic
+// bilingual first name paired with a surname and nationality for iso3.
+func GenerateIdentityForSex(rng *kernel.RNG, iso3, sex string) GeneratedIdentity {
 	code := strings.ToUpper(strings.TrimSpace(iso3))
 	culture, ok := isoCultureMap[code]
 	if !ok {
 		culture = "anglo"
 	}
 	pool := culturePools[culture]
-	f := pool.first[rng.IntN(len(pool.first))]
+	var f biName
+	normSex := strings.ToLower(strings.TrimSpace(sex))
+	switch {
+	case (normSex == "male" || normSex == "man") && len(pool.first) >= 2:
+		half := len(pool.first) / 2
+		f = pool.first[rng.IntN(half)*2]
+	case (normSex == "female" || normSex == "woman") && len(pool.first) >= 2:
+		half := len(pool.first) / 2
+		f = pool.first[rng.IntN(half)*2+1]
+	default:
+		f = pool.first[rng.IntN(len(pool.first))]
+	}
 	l := pool.last[rng.IntN(len(pool.last))]
 
 	nat := resolveNationality(code)

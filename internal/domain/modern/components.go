@@ -22,6 +22,7 @@ const (
 	CompTechWaves = "modern:techwaves"
 	CompHealth    = "modern:health"
 	CompHobbies   = "modern:hobbies"
+	CompSocial    = "modern:social"
 )
 
 // Political coalition regimes driving elections, tax policy, and capital controls.
@@ -321,8 +322,11 @@ const (
 	StoryletHealthAcuteSevere  = "health_acute_severe"
 	StoryletHealthInjurySevere = "health_injury_severe"
 	StoryletPetVetEmergency    = "pet_vet_emergency"
-	StoryletPetMourningBeat    = "pet_mourning_beat"
-	StoryletPetCareWarning     = "pet_care_warning"
+	StoryletPetMourningBeat      = "pet_mourning_beat"
+	StoryletPetCareWarning       = "pet_care_warning"
+	StoryletRomanceFirstSpark    = "romance_first_spark"
+	StoryletRomanceDatingCatfish = "romance_dating_catfish"
+	StoryletRomanceCohabitHabits = "romance_cohabit_habits"
 )
 
 // EarnedDegree records a completed higher-education diploma with faculty, specialization, minor, and awarding country.
@@ -426,6 +430,10 @@ type PersonComponent struct {
 	FullNameRU                 string                 `json:"full_name_ru,omitempty"`
 	NationalityEN              string                 `json:"nationality_en,omitempty"`
 	NationalityRU              string                 `json:"nationality_ru,omitempty"`
+	BiologicalSex              string                 `json:"biological_sex,omitempty"`
+	GenderIdentity             string                 `json:"gender_identity,omitempty"`
+	RomanticOrientation        string                 `json:"romantic_orientation,omitempty"`
+	TransitionState            string                 `json:"transition_state,omitempty"`
 	BirthCityID                kernel.EntityID        `json:"birth_city_id,omitempty"`
 	BirthTick                  kernel.Tick            `json:"birth_tick"`
 	AgeYears                   int                    `json:"age_years"`
@@ -731,6 +739,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompTechWaves, func() error { return kernel.RegisterComponent[TechWavesComponent](reg, CompTechWaves, 1, nil) }},
 		{CompHealth, func() error { return kernel.RegisterComponent[HealthComponent](reg, CompHealth, 1, nil) }},
 		{CompHobbies, func() error { return kernel.RegisterComponent[HobbiesComponent](reg, CompHobbies, 1, nil) }},
+		{CompSocial, func() error { return kernel.RegisterComponent[SocialProfileComponent](reg, CompSocial, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {
