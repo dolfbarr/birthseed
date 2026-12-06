@@ -1049,7 +1049,7 @@ strings:
   modern.item.bar_exam_license:
     text: "Bar Admission / Legal License"
   modern.item.cfa_charter:
-    text: "CFA / CPA Financial Charter"
+    text: "CFA Investment Charter"
   modern.item.pe_engineering_license:
     text: "Chartered / PE / Meister License"
   # Core 8 Academic Faculties & 24 Sub-Specializations
@@ -1755,9 +1755,9 @@ strings:
   modern.cmd.resign_job.delta:
     text: "Resign (no severance)"
   modern.job_filter.hint_license:
-    text: "Tip: Earn {{.License}} in Shop to unlock senior {{.Track}} roles."
+    text: "Tip: Earn {{.License}} in Licenses [L] to unlock senior {{.Track}} roles."
   modern.job_filter.hint_recert:
-    text: "Tip: Recertify {{.License}} for {{.Country}} in Shop to unlock senior {{.Track}} roles."
+    text: "Tip: Recertify {{.License}} for {{.Country}} in Licenses [L] to unlock senior {{.Track}} roles."
   modern.job_filter.hint_degree:
     text: "Tip: Earn a {{.Degree}} ({{.Track}}) to unlock more roles in this field."
   modern.job_filter.hint_experience:
@@ -2309,3 +2309,51 @@ strings:
     text: "Pass: {{.Title}}"
   modern.autopilot.action.interrupt:
     text: "{{.Title}} -> {{.Choice}}"
+  modern.item.home_pc:
+    text: "Home Desktop PC"
+  modern.item.ergonomic_desk:
+    text: "Ergonomic Desk & Chair"
+  modern.item.smartphone_mid:
+    text: "Mid-Range Smartphone"
+  modern.item.city_bicycle:
+    text: "City Commuter Bicycle"
+  modern.item.used_economy_car:
+    text: "Used Economy Sedan"
+  modern.item.ev_crossover:
+    text: "Electric Crossover EV"
+  modern.item.kitchen_appliance_set:
+    text: "Kitchen Appliance Set"
+  modern.item.smart_hvac_kit:
+    text: "Smart HVAC Climate Kit"
+  modern.item.tailored_wardrobe:
+    text: "Tailored Business Wardrobe"
+  modern.item.cpa_charter:
+    text: "CPA / Chartered Accountant"
+  modern.item.pmp_cert:
+    text: "Project Management Cert (PMP)"
+  modern.item.trade_master_cert:
+    text: "Commercial Trade & Safety Ticket"
+  modern.item.clinical_specialty_cert:
+    text: "Clinical Board Sub-Specialty"
+  modern.item.basic_health_plan:
+    text: "Basic Catastrophic Health Plan"
+  modern.item.renter_home_insurance:
+    text: "Home & Contents Insurance"
+  modern.item.term_life_policy:
+    text: "Term Life Insurance"
+  modern.delta.subscription:
+    text: "Plan Status"
+  modern.chron.policy_enrolled:
+    text: "Enrolled in recurring plan {{.Item}} ({{.Monthly}}/mo)."
+  modern.chron.policy_canceled:
+    text: "Canceled recurring plan {{.Item}} (future renewals stopped)."
+  modern.chron.policy_grace:
+    text: "Missed monthly premium on {{.Item}} (grace warning; benefits paused until paid)."
+  modern.chron.policy_lapsed:
+    text: "Recurring plan {{.Item}} auto-lapsed after 2 consecutive missed payments."
+  modern.healthcare.regime.universal:
+    text: "Universal Public (Supplemental Plan)"
+  modern.healthcare.regime.mixed_employer:
+    text: "Mixed Employer / Private"
+  modern.healthcare.regime.out_of_pocket:
+    text: "Primarily Out-of-Pocket"

@@ -1,39 +1,315 @@
 items:
+  # ============================================================================
+  # Surface 1: Consumer Store (physical durable goods, 4 active aisles)
+  # ============================================================================
+
+  # --- Aisle 1: tech_office ---
   - id: "used_laptop"
     name_key: "modern.item.used_laptop"
     category: "gear"
-    base_price: 45000
+    surface: "store"
+    store_aisle: "tech_office"
+    slot: "computer"
+    pricing_model: "global_hardware"
+    base_price: 38000
     upkeep_per_month: 0
-    depreciation_per_month: 0.02
-    liquidity: 0.55
+    depreciation_per_month: 0.022
+    liquidity: 0.50
+    required_min_age: 12
     granted_tags: ["remote_ready"]
-    granted_modifiers:
-      - stat: "core:stat:education"
-        op: "add"
-        value: 3
+    granted_modifiers: []
+    effects:
+      study_rate_bonus: 0.06
+      remote_interview_add: 0.04
+      remote_bw_save: 1
+      hobby_speed_bonus: 0.05
+      hobby_domains: ["coding"]
+
+  - id: "home_pc"
+    name_key: "modern.item.home_pc"
+    category: "gear"
+    surface: "store"
+    store_aisle: "tech_office"
+    slot: "computer"
+    pricing_model: "global_hardware"
+    base_price: 95000
+    upkeep_per_month: 500
+    depreciation_per_month: 0.020
+    liquidity: 0.55
+    required_min_age: 14
+    granted_tags: ["remote_ready"]
+    granted_modifiers: []
+    effects:
+      study_rate_bonus: 0.09
+      work_perf_monthly: 0.3
+      freelance_yield_bonus: 0.10
+      remote_interview_add: 0.05
+      remote_bw_save: 2
+      hobby_speed_bonus: 0.08
+      hobby_domains: ["coding", "design"]
+
   - id: "workstation_pro"
     name_key: "modern.item.workstation_pro"
     category: "gear"
-    base_price: 280000
-    upkeep_per_month: 2500
-    depreciation_per_month: 0.025
-    liquidity: 0.65
+    surface: "store"
+    store_aisle: "tech_office"
+    slot: "computer"
+    pricing_model: "global_hardware"
+    base_price: 260000
+    upkeep_per_month: 1500
+    depreciation_per_month: 0.022
+    liquidity: 0.62
+    required_min_age: 18
     granted_tags: ["remote_ready", "pro_gear"]
     granted_modifiers:
-      - stat: "core:stat:education"
-        op: "add"
-        value: 8
       - stat: "core:stat:reputation"
         op: "add"
         value: 4
+    effects:
+      study_rate_bonus: 0.12
+      work_perf_monthly: 0.6
+      freelance_yield_bonus: 0.20
+      remote_interview_add: 0.06
+      remote_bw_save: 2
+      research_odds_bonus: 0.05
+      hobby_speed_bonus: 0.12
+      hobby_domains: ["coding", "design", "music"]
+
+  - id: "ergonomic_desk"
+    name_key: "modern.item.ergonomic_desk"
+    category: "gear"
+    surface: "store"
+    store_aisle: "tech_office"
+    slot: "furniture"
+    pricing_model: "global_hardware"
+    base_price: 48000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.006
+    liquidity: 0.45
+    required_min_age: 16
+    granted_tags: ["ergonomic_setup"]
+    granted_modifiers: []
+    effects:
+      remote_bw_save: 2
+      ambient_stress_offset: -1.5
+      ambient_stress_cond: "high_bw_work"
+
+  - id: "smartphone_mid"
+    name_key: "modern.item.smartphone_mid"
+    category: "gear"
+    surface: "store"
+    store_aisle: "tech_office"
+    slot: "phone"
+    pricing_model: "global_hardware"
+    base_price: 60000
+    upkeep_per_month: 2500
+    depreciation_per_month: 0.025
+    liquidity: 0.50
+    required_min_age: 14
+    granted_tags: ["connected_mobile"]
+    granted_modifiers: []
+    effects:
+      friend_decay_discount: 0.20
+      networking_bonus: 0.02
+
+  # --- Aisle 2: mobility ---
+  - id: "city_bicycle"
+    name_key: "modern.item.city_bicycle"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "global_hardware"
+    base_price: 35000
+    upkeep_per_month: 500
+    depreciation_per_month: 0.012
+    liquidity: 0.55
+    required_min_age: 12
+    blocks_mobility_impaired: true
+    granted_tags: ["active_commute"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 2
+      health_regen_monthly: 0.15
+
+  - id: "used_economy_car"
+    name_key: "modern.item.used_economy_car"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "global_hardware"
+    base_price: 750000
+    upkeep_per_month: 21000
+    depreciation_per_month: 0.016
+    liquidity: 0.62
+    required_min_age: 18
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["vehicle"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 3
+      ambient_stress_offset: -1.0
+      ambient_stress_cond: "onsite_job"
+
+  - id: "commuter_car"
+    name_key: "modern.item.commuter_car"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "global_hardware"
+    base_price: 1750000
+    upkeep_per_month: 24000
+    depreciation_per_month: 0.013
+    liquidity: 0.68
+    required_min_age: 18
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["vehicle"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 4
+      ambient_stress_offset: -1.5
+      ambient_stress_cond: "onsite_job"
+
+  - id: "ev_crossover"
+    name_key: "modern.item.ev_crossover"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "global_hardware"
+    base_price: 3400000
+    upkeep_per_month: 15500
+    depreciation_per_month: 0.012
+    liquidity: 0.66
+    required_min_age: 18
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["vehicle", "ev_drivetrain"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 2
+    effects:
+      commute_bw_save: 4
+      ambient_stress_offset: -1.5
+      ambient_stress_cond: "onsite_job"
+
+  # --- Aisle 3: home_appliances ---
+  - id: "kitchen_appliance_set"
+    name_key: "modern.item.kitchen_appliance_set"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "appliance"
+    pricing_model: "global_hardware"
+    base_price: 65000
+    upkeep_per_month: 800
+    depreciation_per_month: 0.010
+    liquidity: 0.40
+    required_min_age: 18
+    granted_tags: ["home_cooking"]
+    granted_modifiers: []
+    effects:
+      food_living_discount: 0.08
+      health_regen_monthly: 0.10
+
+  - id: "solar_backup"
+    name_key: "modern.item.solar_backup"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "utility"
+    pricing_model: "global_hardware"
+    base_price: 180000
+    upkeep_per_month: 1000
+    depreciation_per_month: 0.008
+    liquidity: 0.45
+    required_min_age: 18
+    granted_tags: ["grid_resilient"]
+    granted_modifiers: []
+    effects:
+      util_living_discount: 0.05
+      ambient_stress_offset: -2.5
+      ambient_stress_cond: "high_outage_grid"
+
+  - id: "smart_hvac_kit"
+    name_key: "modern.item.smart_hvac_kit"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "climate"
+    pricing_model: "global_hardware"
+    base_price: 220000
+    upkeep_per_month: 2000
+    depreciation_per_month: 0.008
+    liquidity: 0.42
+    required_min_age: 18
+    granted_tags: ["climate_controlled"]
+    granted_modifiers: []
+    effects:
+      ambient_stress_offset: -1.0
+      ambient_stress_cond: "extreme_climate"
+      health_regen_monthly: 0.10
+
+  # --- Aisle 4: personal_luxury ---
+  - id: "tailored_wardrobe"
+    name_key: "modern.item.tailored_wardrobe"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "personal_luxury"
+    slot: "wardrobe"
+    pricing_model: "local_ppp"
+    base_price: 110000
+    upkeep_per_month: 2500
+    depreciation_per_month: 0.018
+    liquidity: 0.25
+    required_min_age: 18
+    granted_tags: ["executive_polish"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 2
+    effects:
+      networking_bonus: 0.03
+
+  - id: "luxury_watch"
+    name_key: "modern.item.luxury_watch"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "personal_luxury"
+    slot: "luxury_watch"
+    pricing_model: "global_hardware"
+    base_price: 1150000
+    upkeep_per_month: 2500
+    depreciation_per_month: 0.002
+    liquidity: 0.78
+    required_min_age: 18
+    granted_tags: ["status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+    effects:
+      networking_bonus: 0.04
+
+  # ============================================================================
+  # Surface 2: Professional Licenses & Industry Certifications
+  # ============================================================================
+
+  # --- Statutory Jurisdiction-Scoped Licenses & Civic Permits ---
   - id: "drivers_license"
     name_key: "modern.item.drivers_license"
     category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
     base_price: 35000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
     required_min_age: 18
+    civic_permit: true
     exam_base_odds: 0.82
     jurisdiction_scoped: true
     granted_tags: ["drivers_license"]
@@ -41,83 +317,14 @@ items:
       - stat: "core:stat:reputation"
         op: "add"
         value: 1
-  - id: "commuter_car"
-    name_key: "modern.item.commuter_car"
-    category: "transport"
-    base_price: 1600000
-    upkeep_per_month: 28000
-    depreciation_per_month: 0.015
-    liquidity: 0.70
-    required_cred_tags: ["drivers_license"]
-    granted_tags: ["vehicle"]
-    granted_modifiers:
-      - stat: "core:stat:stress"
-        op: "add"
-        value: -4
-  - id: "health_plan_plus"
-    name_key: "modern.item.health_plan_plus"
-    category: "health"
-    base_price: 120000
-    upkeep_per_month: 35000
-    depreciation_per_month: 0.0
-    liquidity: 0.25
-    granted_tags: ["insured"]
-    granted_modifiers:
-      - stat: "core:stat:health"
-        op: "add"
-        value: 8
-  - id: "exec_coaching"
-    name_key: "modern.item.exec_coaching"
-    category: "credential"
-    base_price: 450000
-    upkeep_per_month: 15000
-    depreciation_per_month: 0.0
-    liquidity: 0.0
-    required_min_rung: 3
-    required_branch: "management"
-    allow_business_owner: true
-    required_majors: ["economics_finance", "business_management"]
-    exam_base_odds: 1.00
-    granted_tags: ["leadership"]
-    granted_modifiers:
-      - stat: "core:stat:reputation"
-        op: "add"
-        value: 8
-      - stat: "core:stat:education"
-        op: "add"
-        value: 3
-  - id: "luxury_watch"
-    name_key: "modern.item.luxury_watch"
-    category: "luxury"
-    base_price: 1200000
-    upkeep_per_month: 5000
-    depreciation_per_month: 0.002
-    liquidity: 0.80
-    granted_tags: ["status"]
-    granted_modifiers:
-      - stat: "core:stat:reputation"
-        op: "add"
-        value: 8
-  - id: "cyber_cert"
-    name_key: "modern.item.cyber_cert"
-    category: "credential"
-    base_price: 90000
-    upkeep_per_month: 0
-    depreciation_per_month: 0.0
-    liquidity: 0.0
-    required_majors: ["cs_ict", "elec_energy_eng", "natural_sciences", "applied_trades"]
-    required_sectors: ["tech", "defense"]
-    required_min_edu: 48
-    exam_base_odds: 0.78
-    granted_tags: ["certified_tech", "remote_ready"]
-    granted_modifiers:
-      - stat: "core:stat:education"
-        op: "add"
-        value: 6
+
   - id: "medical_board_license"
     name_key: "modern.item.medical_board_license"
     category: "credential"
-    base_price: 180000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 220000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -129,11 +336,15 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 6
+        value: 5
+
   - id: "bar_exam_license"
     name_key: "modern.item.bar_exam_license"
     category: "credential"
-    base_price: 150000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 135000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -145,30 +356,15 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 6
-  - id: "cfa_charter"
-    name_key: "modern.item.cfa_charter"
-    category: "credential"
-    base_price: 220000
-    upkeep_per_month: 0
-    depreciation_per_month: 0.0
-    liquidity: 0.0
-    required_degrees: ["bachelors"]
-    required_majors: ["economics_finance", "natural_sciences", "business_management"]
-    required_sectors: ["finance"]
-    exam_base_odds: 0.58
-    granted_tags: ["finance_certified"]
-    granted_modifiers:
-      - stat: "core:stat:education"
-        op: "add"
-        value: 6
-      - stat: "core:stat:reputation"
-        op: "add"
-        value: 6
+        value: 5
+
   - id: "pe_engineering_license"
     name_key: "modern.item.pe_engineering_license"
     category: "credential"
-    base_price: 120000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 95000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -180,11 +376,15 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 5
+        value: 4
+
   - id: "allied_health_license"
     name_key: "modern.item.allied_health_license"
     category: "credential"
-    base_price: 110000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 60000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -196,11 +396,15 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 5
+        value: 4
+
   - id: "architect_license"
     name_key: "modern.item.architect_license"
     category: "credential"
-    base_price: 140000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 160000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -212,11 +416,15 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 6
+        value: 5
+
   - id: "clinical_psych_license"
     name_key: "modern.item.clinical_psych_license"
     category: "credential"
-    base_price: 130000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 90000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -228,11 +436,15 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 5
+        value: 4
+
   - id: "teaching_license"
     name_key: "modern.item.teaching_license"
     category: "credential"
-    base_price: 75000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 38000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -244,11 +456,15 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 4
+        value: 3
+
   - id: "vet_board_license"
     name_key: "modern.item.vet_board_license"
     category: "credential"
-    base_price: 130000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 90000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
@@ -260,43 +476,271 @@ items:
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 5
+        value: 4
+
   - id: "atpl_pilot_license"
     name_key: "modern.item.atpl_pilot_license"
     category: "credential"
-    base_price: 380000
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 420000
     upkeep_per_month: 0
     depreciation_per_month: 0.0
     liquidity: 0.0
     required_degrees: ["vocational"]
     required_majors: ["aviation_maritime"]
     required_min_health: 65
+    blocks_mobility_impaired: true
     exam_base_odds: 0.64
     jurisdiction_scoped: true
     granted_tags: ["atpl_pilot"]
     granted_modifiers:
       - stat: "core:stat:reputation"
         op: "add"
-        value: 6
-  - id: "solar_backup"
-    name_key: "modern.item.solar_backup"
-    category: "utility"
-    base_price: 180000
-    upkeep_per_month: 3000
-    depreciation_per_month: 0.008
-    liquidity: 0.45
-    granted_tags: ["grid_resilient"]
+        value: 5
+
+  # --- Industry Certifications ---
+  - id: "cyber_cert"
+    name_key: "modern.item.cyber_cert"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "global"
+    base_price: 35000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_majors: ["cs_ict", "elec_energy_eng"]
+    required_sectors: ["tech", "defense"]
+    exam_base_odds: 0.76
+    granted_tags: ["certified_tech"]
     granted_modifiers:
-      - stat: "core:stat:stress"
+      - stat: "core:stat:reputation"
         op: "add"
-        value: -6
+        value: 2
+    effects:
+      freelance_yield_bonus: 0.10
+      exam_pass_one_shot_edu: 2.0
+      hobby_speed_bonus: 0.08
+      hobby_domains: ["coding"]
+
+  - id: "cfa_charter"
+    name_key: "modern.item.cfa_charter"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "global"
+    base_price: 340000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["bachelors"]
+    required_majors: ["economics_finance", "natural_sciences", "business_management"]
+    required_sectors: ["finance"]
+    exam_base_odds: 0.52
+    granted_tags: ["finance_certified"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 5
+    effects:
+      exam_pass_one_shot_edu: 3.0
+      networking_bonus: 0.04
+
+  - id: "cpa_charter"
+    name_key: "modern.item.cpa_charter"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 120000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["bachelors"]
+    required_majors: ["economics_finance", "business_management", "law_jurisprudence"]
+    required_sectors: ["finance", "real_estate"]
+    exam_base_odds: 0.60
+    granted_tags: ["cpa_certified"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+    effects:
+      audit_penalty_discount: 0.20
+      exam_pass_one_shot_edu: 2.0
+
+  - id: "pmp_cert"
+    name_key: "modern.item.pmp_cert"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "global"
+    base_price: 55000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["bachelors"]
+    required_majors: ["business_management", "civil_mech_eng", "cs_ict", "elec_energy_eng"]
+    required_min_rung: 2
+    exam_base_odds: 0.72
+    granted_tags: ["pmp_certified"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 3
+    effects:
+      startup_cost_discount: 0.10
+      exam_pass_one_shot_edu: 1.5
+
+  - id: "trade_master_cert"
+    name_key: "modern.item.trade_master_cert"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 45000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_majors: ["applied_trades", "civil_mech_eng", "elec_energy_eng"]
+    required_sectors: ["energy", "real_estate"]
+    exam_base_odds: 0.80
+    granted_tags: ["trade_certified"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 2
+    effects:
+      freelance_yield_bonus: 0.15
+
+  - id: "clinical_specialty_cert"
+    name_key: "modern.item.clinical_specialty_cert"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 180000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_cred_tags: ["licensed_md"]
+    required_sectors: ["healthcare"]
+    required_min_rung: 3
+    require_all_pathways: true
+    exam_base_odds: 0.65
+    granted_tags: ["board_specialist"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 5
+    effects:
+      exam_pass_one_shot_edu: 2.0
+
+  # ============================================================================
+  # Surface 3: Recurring Plans & Policies (Cancellable Monthly Subscriptions)
+  # ============================================================================
+  - id: "basic_health_plan"
+    name_key: "modern.item.basic_health_plan"
+    category: "health"
+    surface: "subscription"
+    slot: "health_plan"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 16000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    granted_tags: ["basic_insured"]
+    granted_modifiers: []
+    effects:
+      medical_cost_discount: 0.40
+
+  - id: "health_plan_plus"
+    name_key: "modern.item.health_plan_plus"
+    category: "health"
+    surface: "subscription"
+    slot: "health_plan"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 38000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    granted_tags: ["insured"]
+    granted_modifiers: []
+    effects:
+      medical_cost_discount: 0.70
+      health_regen_monthly: 0.15
+
+  - id: "exec_coaching"
+    name_key: "modern.item.exec_coaching"
+    category: "credential"
+    surface: "subscription"
+    slot: "coaching"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 65000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    required_min_rung: 3
+    required_branch: "management"
+    allow_business_owner: true
+    min_business_headcount: 3
+    granted_tags: ["leadership"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+    effects:
+      work_perf_monthly: 0.5
+      networking_bonus: 0.10
+
   - id: "tax_legal_retainer"
     name_key: "modern.item.tax_legal_retainer"
     category: "legal"
-    base_price: 250000
+    surface: "subscription"
+    slot: "legal_retainer"
+    pricing_model: "local_ppp"
+    base_price: 0
     upkeep_per_month: 32000
     depreciation_per_month: 0.0
     liquidity: 0.0
     required_min_age: 18
     granted_tags: ["retained_counsel"]
+    granted_modifiers: []
+    effects:
+      audit_penalty_discount: 0.35
+
+  - id: "renter_home_insurance"
+    name_key: "modern.item.renter_home_insurance"
+    category: "utility"
+    surface: "subscription"
+    slot: "property_ins"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 4500
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    feature_gate: "v0.15.1"
+    granted_tags: ["property_insured"]
+    granted_modifiers: []
+
+  - id: "term_life_policy"
+    name_key: "modern.item.term_life_policy"
+    category: "health"
+    surface: "subscription"
+    slot: "life_ins"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 5500
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    max_age: 64
+    feature_gate: "v0.13.3"
+    granted_tags: ["term_life_insured"]
     granted_modifiers: []

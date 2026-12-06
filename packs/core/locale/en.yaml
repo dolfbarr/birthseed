@@ -132,7 +132,7 @@ strings:
   ui.career.items:
     text: "Owned Gear"
   ui.career.hint:
-    text: "[Tab] Section · [↑/↓ / Click] Job · [Enter] Apply · [S] Lifestyle · [B] Buy Laptop · [X] Retire"
+    text: "[Tab] Section · [↑/↓ / Click] Job · [Enter] Apply · [B] Job Search · [L] Licenses · [S] Lifestyle · [X] Retire"
   ui.career.unemployed:
     text: "Currently looking for work — apply below or check Opportunities."
   ui.world.macro:
@@ -463,3 +463,57 @@ strings:
     text: "[Owned]"
   ui.badge.sandbox:
     text: "[Sandbox]"
+  ui.badge.lapsed:
+    text: "[Lapsed]"
+  ui.badge.subscribed:
+    text: "[Active]"
+  ui.career.licenses_btn:
+    text: "[L: Licenses & Certs]"
+  ui.items.store_title:
+    text: "Consumer Store"
+  ui.items.aisle.all:
+    text: "All"
+  ui.items.aisle.tech_office:
+    text: "Tech & Office"
+  ui.items.aisle.mobility:
+    text: "Mobility"
+  ui.items.aisle.home_appliances:
+    text: "Home & Utilities"
+  ui.items.aisle.personal_luxury:
+    text: "Attire & Craft"
+  ui.items.plans_btn:
+    text: "[P: Plans & Insurance]"
+  ui.items.plans_strip:
+    text: "Active Plans: {{.Active}} · Monthly: {{.Monthly}}/mo"
+  ui.items.slot_label:
+    text: "Slot"
+  ui.items.resale_label:
+    text: "Resale"
+  ui.items.upkeep_label:
+    text: "Upkeep"
+  ui.credentials_modal.title:
+    text: "Professional Licenses & Certifications"
+  ui.credentials_modal.footer:
+    text: "[↑/↓] Select · [Enter] Sit Exam / Recertify · [A] All Paths · [Tab] Min · [Esc] Close"
+  ui.credentials_modal.licenses_hdr:
+    text: "Statutory Licenses & Civic Permits"
+  ui.credentials_modal.certs_hdr:
+    text: "Industry Certifications"
+  ui.credentials_modal.all_paths:
+    text: "[A: Relevant Only]"
+  ui.credentials_modal.relevant_only:
+    text: "[A: Show All ({{.Hidden}} hidden)]"
+  ui.plans_modal.title:
+    text: "Recurring Plans & Insurance Policies"
+  ui.plans_modal.footer:
+    text: "[↑/↓] Select · [Enter] Enroll / Cancel · [Tab] Min · [Esc] Close"
+  ui.plans_modal.active_hdr:
+    text: "Active Subscriptions"
+  ui.plans_modal.avail_hdr:
+    text: "Available Coverage Plans"
+  ui.plans_modal.regime_label:
+    text: "Healthcare Regime"
+  ui.plans_modal.cancel_btn:
+    text: "[Enter: Cancel Plan ($0 fee)]"
+  ui.plans_modal.enroll_btn:
+    text: "[Enter: Enroll Plan]"

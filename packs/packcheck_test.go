@@ -32,7 +32,7 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEmbeddedModern failed: %v", err)
 	}
-	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 18 || len(modern.Resources) != 6 || len(modern.Items) < 18 || len(modern.Careers) != 82 || len(modern.Storylets) < 6 {
+	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 18 || len(modern.Resources) != 6 || len(modern.Items) < 36 || len(modern.Careers) != 82 || len(modern.Storylets) < 6 {
 		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d faculties=%d resources=%d items=%d careers=%d storylets=%d",
 			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Faculties), len(modern.Resources), len(modern.Items), len(modern.Careers), len(modern.Storylets))
 	}
@@ -81,7 +81,8 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if !ok {
 		t.Fatal("expected tax_legal_retainer item in modern-2026 pack")
 	}
-	if retainer.Category != "legal" || retainer.BasePrice != 250_000 || retainer.UpkeepPerMonth != 32_000 ||
+	if retainer.Surface != kernel.SurfaceSubscription || retainer.Category != "legal" || retainer.BasePrice != 0 ||
+		retainer.UpkeepPerMonth != 32_000 || retainer.Liquidity != 0 ||
 		retainer.RequiredMinAge != 18 || retainer.JurisdictionScoped || !slices.Contains(retainer.GrantedTags, "retained_counsel") {
 		t.Fatalf("unexpected tax_legal_retainer definition: %+v", retainer)
 	}
@@ -92,6 +93,20 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	}
 	if !pov.ManualTrigger || !pov.Critical || pov.MinAge != 12 || pov.MaxAge != 17 || pov.CooldownTicks != 24 || len(pov.Choices) != 3 {
 		t.Fatalf("unexpected family_poverty_work_pressure definition: %+v", pov)
+	}
+	var storeCnt, credCnt, subCnt int
+	for _, it := range modern.Items {
+		switch it.EffectiveSurface() {
+		case kernel.SurfaceStore:
+			storeCnt++
+		case kernel.SurfaceCredential:
+			credCnt++
+		case kernel.SurfaceSubscription:
+			subCnt++
+		}
+	}
+	if storeCnt != 14 || credCnt != 16 || subCnt != 6 {
+		t.Fatalf("expected 14 store / 16 credential / 6 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
 	}
 	for _, ch := range pov.Choices {
 		if ch.CostUSD != 0 {
@@ -294,6 +309,51 @@ func TestNoInternalJargonInPlayerLocaleText(t *testing.T) {
 					t.Fatalf("internal jargon %q leaked into %s UI text key %q: %q", bad, lang, k, entry.Text)
 				}
 			}
+		}
+	}
+}
+
+func TestPackcheckEnforcesV0105SurfaceInvariants(t *testing.T) {
+	t.Parallel()
+
+	badItemsFS := fstest.MapFS{
+		"p1/pack.yaml":  {Data: []byte("id: p1\nversion: 1\ndepends_on: []\n")},
+		"p1/stats.yaml": {Data: []byte("stats:\n  - id: core:stat:education\n    default: 20\n  - id: modern:stat:efficiency\n    default: 1\n  - id: core:stat:stress\n    default: 20\n")},
+		"p1/items.yaml": {Data: []byte(
+			"items:\n" +
+				"  - id: bad_store\n    name_key: i.name\n    category: gear\n    surface: store\n    pricing_model: bad_model\n    base_price: 1000\n    liquidity: 0.5\n" +
+				"    granted_modifiers:\n      - stat: core:stat:education\n        op: add\n        value: 3\n      - stat: modern:stat:efficiency\n        op: add\n        value: 0.1\n      - stat: core:stat:stress\n        op: add\n        value: -2\n" +
+				"  - id: bad_sub\n    name_key: i.name\n    category: health\n    surface: subscription\n    pricing_model: local_ppp\n    base_price: 5000\n    upkeep_per_month: 0\n    liquidity: 0.2\n" +
+				"  - id: bad_cred\n    name_key: i.name\n    category: credential\n    surface: credential\n    exam_fee_scope: orbital\n    base_price: 1000\n    upkeep_per_month: 100\n    liquidity: 0.1\n    jurisdiction_scoped: true\n",
+		)},
+		"p1/sectors.yaml":   {Data: []byte("sectors:\n  - id: tech\n    name_key: i.name\n    base_price_usd: 1000\n    market_depth_usd: 10000\n")},
+		"p1/careers.yaml":   {Data: []byte("careers:\n  - id: c1\n    sector_id: tech\n    name_key: i.name\n    wage_mult: 1.0\n    bandwidth_cost: 40\n    remote_tier: onsite\n")},
+		"p1/locale/en.yaml": {Data: []byte("strings:\n  i.name:\n    text: Item\n")},
+		"p1/locale/ru.yaml": {Data: []byte("strings:\n  i.name:\n    text: Вещь\n")},
+	}
+	b, err := packs.LoadFromFS(badItemsFS, []string{"p1"})
+	if err != nil {
+		t.Fatalf("load badItemsFS: %v", err)
+	}
+	err = packs.Check(b)
+	if err == nil {
+		t.Fatal("expected packcheck error on v0.10.5 item surface invariants")
+	}
+	msg := err.Error()
+	for _, want := range []string{
+		"missing store_aisle",
+		"missing slot",
+		"forbids positive education modifier",
+		"forbids positive efficiency modifier",
+		"forbids unconditional negative stress modifier",
+		"invalid pricing_model",
+		"must have base_price=0, upkeep_per_month>0, liquidity=0",
+		"must have zero liquidity and upkeep_per_month",
+		"invalid exam_fee_scope",
+		"not consumed by any career or item required_cred_tag",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Fatalf("expected error mentioning %q, got:\n%s", want, msg)
 		}
 	}
 }

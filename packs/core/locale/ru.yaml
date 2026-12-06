@@ -134,7 +134,7 @@ strings:
   ui.career.items:
     text: "Ваши вещи"
   ui.career.hint:
-    text: "[Tab] Раздел · [↑/↓ / Клик] Вакансия · [Enter] Отклик · [S/Ы] Уровень жизни · [B/И] Ноутбук · [X/Ч] Пенсия"
+    text: "[Tab] Раздел · [↑/↓ / Клик] Вакансия · [Enter] Отклик · [B/И] Поиск · [L/Д] Лицензии · [S/Ы] Бюджет · [X/Ч] Пенсия"
   ui.career.unemployed:
     text: "Сейчас вы в поиске работы — откликнитесь ниже или откройте Возможности."
   ui.world.macro:
@@ -465,3 +465,57 @@ strings:
     text: "[Уже есть]"
   ui.badge.sandbox:
     text: "[Песочница]"
+  ui.badge.lapsed:
+    text: "[Приост.]"
+  ui.badge.subscribed:
+    text: "[Активна]"
+  ui.career.licenses_btn:
+    text: "[L: Лицензии и серт.]"
+  ui.items.store_title:
+    text: "Магазин товаров"
+  ui.items.aisle.all:
+    text: "Все"
+  ui.items.aisle.tech_office:
+    text: "Техника и офис"
+  ui.items.aisle.mobility:
+    text: "Транспорт"
+  ui.items.aisle.home_appliances:
+    text: "Дом и быт"
+  ui.items.aisle.personal_luxury:
+    text: "Стиль и статус"
+  ui.items.plans_btn:
+    text: "[P: Полисы и планы]"
+  ui.items.plans_strip:
+    text: "Полисов: {{.Active}} · Списание: {{.Monthly}}/мес."
+  ui.items.slot_label:
+    text: "Слот"
+  ui.items.resale_label:
+    text: "Выкуп"
+  ui.items.upkeep_label:
+    text: "Содерж."
+  ui.credentials_modal.title:
+    text: "Профессиональные лицензии и сертификаты"
+  ui.credentials_modal.footer:
+    text: "[↑/↓] Выбор · [Enter] Сдать экзамен · [A/Ф] Все отрасли · [Tab] Св. · [Esc] Закрыть"
+  ui.credentials_modal.licenses_hdr:
+    text: "Гос. лицензии и разрешения"
+  ui.credentials_modal.certs_hdr:
+    text: "Отраслевые сертификаты"
+  ui.credentials_modal.all_paths:
+    text: "[A/Ф: Только профильные]"
+  ui.credentials_modal.relevant_only:
+    text: "[A/Ф: Показать все (скрыто: {{.Hidden}})]"
+  ui.plans_modal.title:
+    text: "Регулярные полисы и подписки"
+  ui.plans_modal.footer:
+    text: "[↑/↓] Выбор · [Enter] Подключить / Отменить · [Tab] Св. · [Esc] Закрыть"
+  ui.plans_modal.active_hdr:
+    text: "Активные подписки"
+  ui.plans_modal.avail_hdr:
+    text: "Доступные программы"
+  ui.plans_modal.regime_label:
+    text: "Система медицины"
+  ui.plans_modal.cancel_btn:
+    text: "[Enter: Отменить ($0 штраф)]"
+  ui.plans_modal.enroll_btn:
+    text: "[Enter: Оформить план]"

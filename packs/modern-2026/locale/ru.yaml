@@ -1049,7 +1049,7 @@ strings:
   modern.item.bar_exam_license:
     text: "Статус адвоката (Bar / 2. Staatsexamen)"
   modern.item.cfa_charter:
-    text: "Сертификат CFA / CPA"
+    text: "Сертификат CFA (Инвестиции)"
   modern.item.pe_engineering_license:
     text: "Аттестация инженера (PE / Meister)"
   # 8 базовых факультетов и 24 специализации
@@ -1755,9 +1755,9 @@ strings:
   modern.cmd.resign_job.delta:
     text: "Уволиться (без пособия)"
   modern.job_filter.hint_license:
-    text: "Совет: получите «{{.License}}» в Магазине для старших ролей ({{.Track}})."
+    text: "Совет: получите «{{.License}}» в «Лицензии» [L] для старших ролей ({{.Track}})."
   modern.job_filter.hint_recert:
-    text: "Совет: переаттестуйте «{{.License}}» для страны {{.Country}} в Магазине для старших ролей ({{.Track}})."
+    text: "Совет: переаттестуйте «{{.License}}» для страны {{.Country}} в «Лицензии» [L] для старших ролей ({{.Track}})."
   modern.job_filter.hint_degree:
     text: "Совет: получите диплом ({{.Degree}}, {{.Track}}), чтобы открыть больше вакансий."
   modern.job_filter.hint_experience:
@@ -2311,3 +2311,51 @@ strings:
     text: "Отказ: {{.Title}}"
   modern.autopilot.action.interrupt:
     text: "{{.Title}} -> {{.Choice}}"
+  modern.item.home_pc:
+    text: "Домашний ПК"
+  modern.item.ergonomic_desk:
+    text: "Эргономичный стол и кресло"
+  modern.item.smartphone_mid:
+    text: "Смартфон среднего класса"
+  modern.item.city_bicycle:
+    text: "Городской велосипед"
+  modern.item.used_economy_car:
+    text: "Подержанный седан"
+  modern.item.ev_crossover:
+    text: "Электрокроссовер"
+  modern.item.kitchen_appliance_set:
+    text: "Техника для кухни"
+  modern.item.smart_hvac_kit:
+    text: "Умный климат-контроль"
+  modern.item.tailored_wardrobe:
+    text: "Деловой гардероб"
+  modern.item.cpa_charter:
+    text: "Лицензия CPA / Главбух"
+  modern.item.pmp_cert:
+    text: "Сертификат PMP (Управление)"
+  modern.item.trade_master_cert:
+    text: "Допуск мастера (ТБ и сервис)"
+  modern.item.clinical_specialty_cert:
+    text: "Врачебная субспециализация"
+  modern.item.basic_health_plan:
+    text: "Базовая медстраховка"
+  modern.item.renter_home_insurance:
+    text: "Страхование жилья и вещей"
+  modern.item.term_life_policy:
+    text: "Срочное страхование жизни"
+  modern.delta.subscription:
+    text: "Статус подписки"
+  modern.chron.policy_enrolled:
+    text: "Подключён регулярный план «{{.Item}}» ({{.Monthly}}/мес.)."
+  modern.chron.policy_canceled:
+    text: "Подписка «{{.Item}}» отменена (будущие списания остановлены)."
+  modern.chron.policy_grace:
+    text: "Пропущен платёж по плану «{{.Item}}» (льготный период; эффекты приостановлены)."
+  modern.chron.policy_lapsed:
+    text: "Подписка «{{.Item}}» аннулирована после 2 пропущенных платежей подряд."
+  modern.healthcare.regime.universal:
+    text: "Всеобщая ОМС (доп. полис)"
+  modern.healthcare.regime.mixed_employer:
+    text: "Смешанная (работодатель / ДМС)"
+  modern.healthcare.regime.out_of_pocket:
+    text: "Преимущественно платная медицина"

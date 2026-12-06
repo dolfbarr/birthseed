@@ -1139,7 +1139,7 @@ storylets:
     min_net_worth_usd: 0
     require_bankrupt: false
     allow_retired: true
-    required_owned_items: ["commuter_car", "drivers_license"]
+    required_tags: ["vehicle", "drivers_license"]
     weight: 0.25
     choices:
       - id: "traffic_school"

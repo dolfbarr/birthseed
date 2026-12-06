@@ -63,46 +63,7 @@ func Check(b *LoadedBundle) error {
 	}
 	slices.Sort(itemIDs)
 	for _, id := range itemIDs {
-		it := b.Items[id]
-		if it.BasePrice < 0 || it.UpkeepPerMonth < 0 {
-			errs = append(errs, fmt.Sprintf("item %q has negative price/upkeep", id))
-		}
-		if it.Liquidity < 0 || it.Liquidity > 1 {
-			errs = append(errs, fmt.Sprintf("item %q liquidity (%v) out of [0,1]", id, it.Liquidity))
-		}
-		if it.NameKey != "" {
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "item", id, it.NameKey)...)
-		}
-		for _, m := range it.GrantedModifiers {
-			if _, ok := b.Stats[m.Stat]; !ok {
-				errs = append(errs, fmt.Sprintf("item %q modifier references unknown stat %q", id, m.Stat))
-			}
-		}
-		if it.RequiredMinAge < 0 {
-			errs = append(errs, fmt.Sprintf("item %q required_min_age (%d) must be >= 0", id, it.RequiredMinAge))
-		}
-		if it.ExamBaseOdds < 0 || it.ExamBaseOdds > 1 {
-			errs = append(errs, fmt.Sprintf("item %q exam_base_odds (%v) out of [0,1]", id, it.ExamBaseOdds))
-		}
-		for _, deg := range it.RequiredDegrees {
-			if _, ok := modern.DegreeSpecFor(deg); !ok {
-				errs = append(errs, fmt.Sprintf("item %q references unknown required_degree %q", id, deg))
-			}
-		}
-		if len(b.Faculties) > 0 {
-			for _, maj := range it.RequiredMajors {
-				if _, ok := b.Faculties[maj]; !ok {
-					errs = append(errs, fmt.Sprintf("item %q references unknown required_major %q", id, maj))
-				}
-			}
-		}
-		if len(b.Sectors) > 0 {
-			for _, sec := range it.RequiredSectors {
-				if _, ok := b.Sectors[sec]; !ok {
-					errs = append(errs, fmt.Sprintf("item %q references unknown required_sector %q", id, sec))
-				}
-			}
-		}
+		errs = append(errs, checkItemDef(id, b.Items[id], b)...)
 	}
 
 	errs = append(errs, checkGeographyAndSectors(b)...)
@@ -114,6 +75,104 @@ func Check(b *LoadedBundle) error {
 		return fmt.Errorf("packcheck failed (%d issue(s)):\n- %s", len(errs), strings.Join(errs, "\n- "))
 	}
 	return nil
+}
+
+func checkItemDef(id string, it kernel.ItemDef, b *LoadedBundle) []string {
+	var errs []string
+	if it.BasePrice < 0 || it.UpkeepPerMonth < 0 {
+		errs = append(errs, fmt.Sprintf("item %q has negative price/upkeep", id))
+	}
+	if it.Liquidity < 0 || it.Liquidity > 1 {
+		errs = append(errs, fmt.Sprintf("item %q liquidity (%v) out of [0,1]", id, it.Liquidity))
+	}
+	if it.DepreciationPerMonth < 0 || it.DepreciationPerMonth > 0.5 {
+		errs = append(errs, fmt.Sprintf("item %q depreciation_per_month (%v) out of [0,0.5]", id, it.DepreciationPerMonth))
+	}
+	if it.NameKey != "" {
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "item", id, it.NameKey)...)
+	}
+	for _, m := range it.GrantedModifiers {
+		if _, ok := b.Stats[m.Stat]; !ok {
+			errs = append(errs, fmt.Sprintf("item %q modifier references unknown stat %q", id, m.Stat))
+		}
+	}
+	if it.RequiredMinAge < 0 {
+		errs = append(errs, fmt.Sprintf("item %q required_min_age (%d) must be >= 0", id, it.RequiredMinAge))
+	}
+	if it.MaxAge < 0 || (it.MaxAge > 0 && it.MaxAge < it.EffectiveMinAge()) {
+		errs = append(errs, fmt.Sprintf("item %q max_age (%d) must be 0 or >= min_age (%d)", id, it.MaxAge, it.EffectiveMinAge()))
+	}
+	if it.ExamBaseOdds < 0 || it.ExamBaseOdds > 1 {
+		errs = append(errs, fmt.Sprintf("item %q exam_base_odds (%v) out of [0,1]", id, it.ExamBaseOdds))
+	}
+	switch it.Surface {
+	case "", kernel.SurfaceStore, kernel.SurfaceCredential, kernel.SurfaceSubscription:
+	default:
+		errs = append(errs, fmt.Sprintf("item %q has invalid surface %q", id, it.Surface))
+	}
+	switch it.PricingModel {
+	case "", kernel.PricingGlobalHardware, kernel.PricingLocalPPP, kernel.PricingExamFee:
+	default:
+		errs = append(errs, fmt.Sprintf("item %q has invalid pricing_model %q", id, it.PricingModel))
+	}
+	switch it.ExamFeeScope {
+	case "", "domestic", "global":
+	default:
+		errs = append(errs, fmt.Sprintf("item %q has invalid exam_fee_scope %q", id, it.ExamFeeScope))
+	}
+	switch it.Surface {
+	case kernel.SurfaceStore:
+		if it.StoreAisle == "" {
+			errs = append(errs, fmt.Sprintf("store item %q missing store_aisle", id))
+		}
+		if it.Slot == "" {
+			errs = append(errs, fmt.Sprintf("store item %q missing slot", id))
+		}
+		for _, m := range it.GrantedModifiers {
+			if m.Stat == "core:stat:education" && m.Value > 0 {
+				errs = append(errs, fmt.Sprintf("store item %q forbids positive education modifier", id))
+			}
+			if m.Stat == "modern:stat:efficiency" && m.Value > 0 {
+				errs = append(errs, fmt.Sprintf("store item %q forbids positive efficiency modifier", id))
+			}
+			if m.Stat == "core:stat:stress" && m.Value < 0 {
+				errs = append(errs, fmt.Sprintf("store item %q forbids unconditional negative stress modifier", id))
+			}
+		}
+	case kernel.SurfaceCredential:
+		if it.Liquidity != 0 || it.UpkeepPerMonth != 0 {
+			errs = append(errs, fmt.Sprintf("credential item %q must have zero liquidity and upkeep_per_month", id))
+		}
+		for _, m := range it.GrantedModifiers {
+			if m.Stat == "core:stat:education" && m.Value > 0 {
+				errs = append(errs, fmt.Sprintf("credential item %q forbids permanent positive education modifier", id))
+			}
+		}
+	case kernel.SurfaceSubscription:
+		if it.BasePrice != 0 || it.UpkeepPerMonth <= 0 || it.Liquidity != 0 {
+			errs = append(errs, fmt.Sprintf("subscription item %q must have base_price=0, upkeep_per_month>0, liquidity=0", id))
+		}
+	}
+	for _, deg := range it.RequiredDegrees {
+		if _, ok := modern.DegreeSpecFor(deg); !ok {
+			errs = append(errs, fmt.Sprintf("item %q references unknown required_degree %q", id, deg))
+		}
+	}
+	if len(b.Faculties) > 0 {
+		for _, maj := range it.RequiredMajors {
+			if _, ok := b.Faculties[maj]; !ok {
+				errs = append(errs, fmt.Sprintf("item %q references unknown required_major %q", id, maj))
+			}
+		}
+	}
+	if len(b.Sectors) > 0 {
+		for _, sec := range it.RequiredSectors {
+			if _, ok := b.Sectors[sec]; !ok {
+				errs = append(errs, fmt.Sprintf("item %q references unknown required_sector %q", id, sec))
+			}
+		}
+	}
+	return errs
 }
 
 func checkGeographyAndSectors(b *LoadedBundle) []string {
@@ -298,7 +357,7 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 	if len(b.Items) > 0 && (len(b.Careers) > 0 || len(consumedCredTags) > 0) {
 		for _, id := range itemIDs {
 			it := b.Items[id]
-			if !it.JurisdictionScoped {
+			if !it.JurisdictionScoped || it.CivicPermit {
 				continue
 			}
 			consumed := false
@@ -314,6 +373,9 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		}
 	}
 	for _, st := range b.StoryletList() {
+		for _, tag := range st.RequiredTags {
+			consumedCredTags[tag] = true
+		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.TitleKey)...)
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.BodyKey)...)
 		if st.MinAge < 0 || (st.MaxAge > 0 && st.MaxAge < st.MinAge) {
