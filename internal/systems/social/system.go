@@ -42,6 +42,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return err
 	}
 
+	// 2b. Monthly relationship strain drivers, LDR tracking, active disputes, and alimony lifecycle.
+	if err := s.tickRelationshipConflicts(ctx); err != nil {
+		return err
+	}
+
 	// 3. Range-crossing Age 25/40/60/75 milestone cards for active actor.
 	if err := s.checkMilestones(ctx); err != nil {
 		return err

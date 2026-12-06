@@ -191,6 +191,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err := ApplyV0102StressTick(ctx, ent, &pc, stressIn, buf); err != nil {
 			return err
 		}
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelSpouse) {
+			if spEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); spEnt != nil && spEnt.Alive {
+				if load := modern.SeparationStressLoad(modern.RelationStage(edge)); load > 0 {
+					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+load, 0, 100)
+					break
+				}
+			}
+		}
 		if agg.HealthRegenMonthly > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 			curHP := ent.BaseStats[statHealth]
 			if curHP < 95 {
@@ -689,7 +697,7 @@ func (*System) buildStressContext(
 			continue
 		}
 		stage := modern.RelationStage(edge)
-		if stage == modern.StageDivorced || stage == modern.StageWidowed {
+		if stage == modern.StageSeparated || stage == modern.StageDivorced || stage == modern.StageWidowed {
 			continue
 		}
 		if spc, ok, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); ok {
@@ -700,7 +708,7 @@ func (*System) buildStressContext(
 				if a > 0 {
 					partnerAtten = a
 					partnerMain = m
-				} else {
+				} else if stage == "" && edge.Meta[modern.MetaStrain] < 35 {
 					partnerAtten = 0.10
 					partnerMain = 0.40
 				}
@@ -1061,7 +1069,7 @@ func EstimateMonthlyLivingCostWithHousehold(
 	return rentLocal, livingLocal, totalLocal
 }
 
-func (*System) payMonthlyUpkeep(
+func (s *System) payMonthlyUpkeep(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
@@ -1086,7 +1094,7 @@ func (*System) payMonthlyUpkeep(
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, upkeep, depth, "household:upkeep"); err != nil {
+	if err := s.applyActorHouseholdFinanceUpkeep(ctx, ent, city, cc, upkeep, depth); err != nil {
 		// Shortfall on living expenses triggers streak and lifestyle auto-downgrade on simulated actors.
 		if ent.ID == ws.ActiveActorID || pc.IsPeer {
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
