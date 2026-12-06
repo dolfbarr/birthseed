@@ -42,6 +42,31 @@ func (m *Model) storeAisleLabel(aisle string) string {
 	}
 }
 
+func localizedItemSlot(slot string, ru bool) string {
+	switch slot {
+	case "computer":
+		return pickLang(ru, "Computer", "Компьютер")
+	case "furniture":
+		return pickLang(ru, "Workspace", "Рабочее место")
+	case "phone":
+		return pickLang(ru, "Phone", "Смартфон")
+	case "transport":
+		return pickLang(ru, "Transport", "Транспорт")
+	case "appliance":
+		return pickLang(ru, "Appliance", "Техника")
+	case "utility":
+		return pickLang(ru, "Power", "Энергосеть")
+	case "climate":
+		return pickLang(ru, "Climate", "Климат")
+	case "wardrobe":
+		return pickLang(ru, "Wardrobe", "Гардероб")
+	case "luxury_watch":
+		return pickLang(ru, "Watch", "Часы")
+	default:
+		return slot
+	}
+}
+
 func (m *Model) cycleStoreAisleFilter() {
 	idx := 0
 	for i, a := range storeAisleCycle {
@@ -152,7 +177,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 				var detailParts []string
 				if it.Slot != "" {
-					detailParts = append(detailParts, it.Slot)
+					detailParts = append(detailParts, localizedItemSlot(it.Slot, ru))
 				}
 				if it.ResaleText != "" && it.ResaleLocal > 0 {
 					detailParts = append(detailParts, fmt.Sprintf("%s %s", m.tr("ui.items.resale_label"), it.ResaleText))
@@ -352,7 +377,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		for _, a := range storeAisleCycle {
 			lbl := m.storeAisleLabel(a)
 			tag := "[" + lbl + "]"
-			if innerW < 52 {
+			if innerW < 42 {
 				tag = "[" + TruncateTail(lbl, 9, m.Theme.ASCII) + "]"
 			}
 			tw := ansi.StringWidth(tag)
@@ -378,10 +403,10 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			var meta []string
 			info := fmt.Sprintf("%s · %s", sel.CategoryText, sel.PriceText)
 			if sel.Slot != "" {
-				info += " · " + sel.Slot
+				info += " · " + localizedItemSlot(sel.Slot, ru)
 			}
 			if sel.DepreciationPerMonth > 0 {
-				info += fmt.Sprintf(" · -%.1f%%/mo", sel.DepreciationPerMonth*100)
+				info += fmt.Sprintf(pickLang(ru, " · -%.1f%%/mo", " · -%.1f%%/мес."), sel.DepreciationPerMonth*100)
 			}
 			if sel.UpkeepText != "" {
 				info += " · " + m.tr("ui.items.upkeep_label") + " " + sel.UpkeepText

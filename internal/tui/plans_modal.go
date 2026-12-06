@@ -171,8 +171,9 @@ func (m *Model) RenderPlansModal(width, height int) string {
 	totalRight := fmt.Sprintf("%s: %s · %s: %s",
 		pickLang(ru, "Monthly", "В месяц"), sv.TotalMonthlyText,
 		pickLang(ru, "Cash", "Деньги"), m.formatMoney(sv.CashLocal, sv.CashCurrency))
+	regimeMaxW := maxInt(innerW-ansi.StringWidth(totalRight)-2, 20)
 	lines = append(lines,
-		joinLeftRightOpt(m.Theme.Badge.Render(TruncateTail(regimeLeft, maxInt(innerW/2, 18), m.Theme.ASCII)), m.Theme.Muted.Render(totalRight), innerW, m.Theme.ASCII),
+		joinLeftRightOpt(m.Theme.Badge.Render(TruncateTail(regimeLeft, regimeMaxW, m.Theme.ASCII)), m.Theme.Muted.Render(totalRight), innerW, m.Theme.ASCII),
 		m.Theme.RuleLine(innerW),
 	)
 

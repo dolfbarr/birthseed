@@ -474,13 +474,13 @@ strings:
   ui.items.aisle.all:
     text: "All"
   ui.items.aisle.tech_office:
-    text: "Tech & Office"
+    text: "Tech"
   ui.items.aisle.mobility:
     text: "Mobility"
   ui.items.aisle.home_appliances:
-    text: "Home & Utilities"
+    text: "Home"
   ui.items.aisle.personal_luxury:
-    text: "Attire & Craft"
+    text: "Luxury"
   ui.items.plans_btn:
     text: "[P: Plans & Insurance]"
   ui.items.plans_strip:
@@ -494,7 +494,7 @@ strings:
   ui.credentials_modal.title:
     text: "Professional Licenses & Certifications"
   ui.credentials_modal.footer:
-    text: "[↑/↓] Select · [Enter] Sit Exam / Recertify · [A] All Paths · [Tab] Min · [Esc] Close"
+    text: "[↑/↓] Select · [Enter] Sit Exam / Recertify · [A] All Paths"
   ui.credentials_modal.licenses_hdr:
     text: "Statutory Licenses & Civic Permits"
   ui.credentials_modal.certs_hdr:
@@ -506,7 +506,7 @@ strings:
   ui.plans_modal.title:
     text: "Recurring Plans & Insurance Policies"
   ui.plans_modal.footer:
-    text: "[↑/↓] Select · [Enter] Enroll / Cancel · [Tab] Min · [Esc] Close"
+    text: "[↑/↓] Select · [Enter] Enroll / Cancel"
   ui.plans_modal.active_hdr:
     text: "Active Subscriptions"
   ui.plans_modal.avail_hdr:
