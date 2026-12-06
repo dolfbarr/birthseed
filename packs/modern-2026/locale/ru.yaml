@@ -4526,3 +4526,71 @@ strings:
     text: "По гражданству"
   ui.mob.tax_regime.dnv_exempt:
     text: "Освобождение DNV"
+  modern.story.conscription_callup_notice.title:
+    text: "Повестка на срочную военную службу"
+  modern.story.conscription_callup_notice.body:
+    text: "Военное ведомство ({{.Country}}) направило повестку на обязательный призыв для вашей возрастной группы."
+  modern.story.conscription_callup_notice.choice_serve_active:
+    text: "Явиться на срочную военную службу"
+  modern.story.conscription_callup_notice.choice_defer_university:
+    text: "Оформить отсрочку по обучению в вузе"
+  modern.story.conscription_callup_notice.choice_serve_civilian:
+    text: "Выбрать альтернативную гражданскую службу"
+  modern.story.conscription_callup_notice.choice_pay_buyout:
+    text: "Оплатить официальный откуп / сбор освобождения"
+  modern.story.conscription_callup_notice.choice_evade_draft:
+    text: "Уклониться от призыва / уехать из страны"
+  modern.story.conscription_evasion_arrest.title:
+    text: "Задержание по ордеру за уклонение"
+  modern.story.conscription_evasion_arrest.body:
+    text: "Власти ({{.Country}}) выявили активный ордер за уклонение от обязательного призыва на ваше имя."
+  modern.story.conscription_evasion_arrest.choice_pay_fine_serve:
+    text: "Оплатить штраф и пройти срочную службу"
+  modern.story.conscription_evasion_arrest.choice_forced_service:
+    text: "Немедленно отправиться на службу"
+  modern.story.conscription_evasion_arrest.choice_contest_indictment:
+    text: "Оспорить обвинение в суде (риск срока)"
+  modern.chron.conscription_tier3_registered:
+    text: "Пройдена плановая постановка на воинский учёт в {{.Country}} (без мирного призыва)."
+  modern.chron.conscription_exempt_medical:
+    text: "Получено освобождение от призыва в {{.Country}} по медицинским показаниям."
+  modern.chron.conscription_exempt_quota:
+    text: "Освобождение от призыва в {{.Country}} по итогам лотереи / квоты."
+  modern.chron.conscription_started:
+    text: "Начата обязательная военная служба в {{.Country}} ({{.Months}} мес.)."
+  modern.chron.conscription_civilian_started:
+    text: "Начата альтернативная гражданская служба в {{.Country}} ({{.Months}} мес.)."
+  modern.chron.conscription_deferred:
+    text: "Оформлена учебная отсрочка от призыва в {{.Country}}."
+  modern.chron.conscription_buyout_completed:
+    text: "Оплачен официальный военный сбор в {{.Country}} (сокращённый срок {{.Months}} мес.)."
+  modern.chron.conscription_buyout_deferred:
+    text: "Оплачен сбор за 12-месячную отсрочку от призыва в {{.Country}}."
+  modern.chron.conscription_completed:
+    text: "Обязательная служба в {{.Country}} завершена; работа, учёба и выезд восстановлены."
+  modern.chron.conscription_evaded:
+    text: "Вы уклонились от призыва в {{.Country}}; при возвращении грозит задержание."
+  modern.chron.conscription_arrest_border:
+    text: "Задержание на границе ({{.Country}}) по активному ордеру за уклонение от призыва."
+  modern.chron.conscription_arrest_domestic:
+    text: "Задержание полицией в {{.Country}} по ордеру за уклонение от призыва."
+  modern.chron.conscription_exemption_tax:
+    text: "Уплачен ежегодный военный сбор 3% ({{.Amount}}) в {{.Country}}."
+  modern.odds.veteran_service:
+    text: "Срочная служба (ветеран)"
+  modern.conscription.status.active:
+    text: "Срочная служба"
+  modern.conscription.status.civilian:
+    text: "Альтернативная служба"
+  modern.conscription.status.deferred:
+    text: "Отсрочка от призыва"
+  modern.conscription.status.completed:
+    text: "Служба пройдена"
+  modern.conscription.status.exempt_medical:
+    text: "Мед. освобождение"
+  modern.conscription.status.exempt_quota:
+    text: "Освобождён (квота)"
+  modern.conscription.status.evaded:
+    text: "Розыск за уклонение"
+  modern.conscription.veteran_badge:
+    text: "[Ветеран]"

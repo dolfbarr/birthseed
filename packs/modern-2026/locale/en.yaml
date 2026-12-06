@@ -4524,3 +4524,71 @@ strings:
     text: "Citizenship-Based"
   ui.mob.tax_regime.dnv_exempt:
     text: "DNV Tax-Exempt"
+  modern.story.conscription_callup_notice.title:
+    text: "Compulsory Military Call-Up Notice"
+  modern.story.conscription_callup_notice.body:
+    text: "National defense authorities in {{.Country}} have issued an active compulsory service summons for your cohort."
+  modern.story.conscription_callup_notice.choice_serve_active:
+    text: "Report for Active Military Service"
+  modern.story.conscription_callup_notice.choice_defer_university:
+    text: "Claim Student Deferment (Enrolled University)"
+  modern.story.conscription_callup_notice.choice_serve_civilian:
+    text: "Choose Civilian Alternative Service (Zivildienst)"
+  modern.story.conscription_callup_notice.choice_pay_buyout:
+    text: "Pay Statutory Exemption / Buyout Fee"
+  modern.story.conscription_callup_notice.choice_evade_draft:
+    text: "Evade Call-Up / Flee Jurisdiction"
+  modern.story.conscription_evasion_arrest.title:
+    text: "Draft Evasion Arrest Warrant Executed"
+  modern.story.conscription_evasion_arrest.body:
+    text: "Authorities in {{.Country}} intercepted an active compulsory-service evasion warrant under your name."
+  modern.story.conscription_evasion_arrest.choice_pay_fine_serve:
+    text: "Pay Statutory Evasion Fine & Report for Service"
+  modern.story.conscription_evasion_arrest.choice_forced_service:
+    text: "Submit to Immediate Conscription"
+  modern.story.conscription_evasion_arrest.choice_contest_indictment:
+    text: "Contest Draft Indictment in Court (Custody Risk)"
+  modern.chron.conscription_tier3_registered:
+    text: "Completed compulsory peacetime military cohort registration in {{.Country}} (zero active call-up)."
+  modern.chron.conscription_exempt_medical:
+    text: "Granted medical exemption from compulsory service in {{.Country}}."
+  modern.chron.conscription_exempt_quota:
+    text: "Released after selective lottery / quota screening in {{.Country}} (exempt from call-up)."
+  modern.chron.conscription_started:
+    text: "Reported for compulsory military service in {{.Country}} ({{.Months}} months)."
+  modern.chron.conscription_civilian_started:
+    text: "Entered civilian alternative national service in {{.Country}} ({{.Months}} months)."
+  modern.chron.conscription_deferred:
+    text: "Granted student deferment from compulsory service in {{.Country}}."
+  modern.chron.conscription_buyout_completed:
+    text: "Settled statutory military buyout fee in {{.Country}} ({{.Months}}m short term)."
+  modern.chron.conscription_buyout_deferred:
+    text: "Paid statutory fee for a 12-month conscription deferment in {{.Country}}."
+  modern.chron.conscription_completed:
+    text: "Completed mandatory national service in {{.Country}}; full civilian rights and pauses restored."
+  modern.chron.conscription_evaded:
+    text: "Evaded mandatory call-up in {{.Country}}; active arrest warrant issued upon return."
+  modern.chron.conscription_arrest_border:
+    text: "Apprehended at border control in {{.Country}} on an active draft-evasion warrant."
+  modern.chron.conscription_arrest_domestic:
+    text: "Intercepted by local enforcement in {{.Country}} on an active draft-evasion warrant."
+  modern.chron.conscription_exemption_tax:
+    text: "Paid annual 3% military exemption surcharge ({{.Amount}}) in {{.Country}}."
+  modern.odds.veteran_service:
+    text: "Military Veteran Service"
+  modern.conscription.status.active:
+    text: "Active Military Service"
+  modern.conscription.status.civilian:
+    text: "Civilian Alternative Service"
+  modern.conscription.status.deferred:
+    text: "Student / Statutory Deferment"
+  modern.conscription.status.completed:
+    text: "Service Completed"
+  modern.conscription.status.exempt_medical:
+    text: "Medical Exemption"
+  modern.conscription.status.exempt_quota:
+    text: "Lottery / Quota Exempt"
+  modern.conscription.status.evaded:
+    text: "Draft Evasion Warrant"
+  modern.conscription.veteran_badge:
+    text: "[Veteran]"
