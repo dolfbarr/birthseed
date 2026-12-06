@@ -257,6 +257,28 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					m.tr("ui.habits.bad_company"), ch.Health.YouthConduct.BadCompanyLevel)
 				b = append(b, RenderWrappedKV(m.tr("ui.habits.youth_conduct"), condVal, w, m.Theme.Label, m.Theme.Warning)...)
 			}
+			if len(ch.Hobbies.Active) > 0 || ch.Hobbies.ScholarshipPct > 0 || ch.Hobbies.ProAthletePeakRung > 0 {
+				bwUnit := m.tr("ui.hobbies.bw_unit")
+				var hobParts []string
+				for _, hb := range ch.Hobbies.Active {
+					item := fmt.Sprintf("%s (%s, %.0f, %d %s)", hb.DisciplineText, hb.TierText, hb.Skill, hb.BandwidthCost, bwUnit)
+					if hb.InjuryPaused {
+						item = fmt.Sprintf("%s (%s)", hb.DisciplineText, m.tr("ui.hobbies.paused_injury"))
+					}
+					hobParts = append(hobParts, item)
+				}
+				if ch.Hobbies.ScholarshipPct > 0 {
+					hobParts = append(hobParts, m.trParams("ui.hobbies.scholarship", map[string]kernel.ParamValue{
+						"Pct": kernel.IntParam(int64(ch.Hobbies.ScholarshipPct)),
+					}))
+				}
+				if ch.Hobbies.ProAthletePeakRung > 0 {
+					hobParts = append(hobParts, m.trParams("ui.hobbies.pro_peak", map[string]kernel.ParamValue{
+						"Rung": kernel.IntParam(int64(ch.Hobbies.ProAthletePeakRung)),
+					}))
+				}
+				b = append(b, RenderWrappedKV(m.tr("ui.hobbies.title"), strings.Join(hobParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
 
 			b = append(b, "")
 			if ch.AgeYears >= 18 {

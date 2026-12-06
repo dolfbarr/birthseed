@@ -928,6 +928,16 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Clinical Rehab Program", "Клиническая реабилитация")
 	case sim.CmdDistancePeer:
 		return pickLang(ru, "Distance Bad-Influence Peers", "Отдалиться от плохой компании")
+	case sim.CmdStartHobby:
+		return pickLang(ru, "Start Hobby / Youth Team", "Начать хобби / секцию")
+	case sim.CmdUpgradeHobbyTier:
+		return pickLang(ru, "Advance Hobby Commitment", "Повысить уровень хобби")
+	case sim.CmdDropHobby:
+		return pickLang(ru, "Pause / Drop Hobby", "Пауза / отказ от хобби")
+	case sim.CmdPublishWork:
+		return pickLang(ru, "Publish Creative Work", "Публикация творческой работы")
+	case sim.CmdEnterCompetition:
+		return pickLang(ru, "Enter Competition / Olympiad", "Турнир / Олимпиада")
 	default:
 		return cmdType
 	}

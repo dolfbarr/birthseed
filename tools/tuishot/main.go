@@ -1107,6 +1107,101 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
 	})
 
+	// 36 & 37. v0.11.2 Hobbies & Pathways Desk/Drawer + Pro Athlete Sports Track Career Screen (120x36 en + ru).
+	engHob, err := sim.NewPlayableModernEngine(99112, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       24,
+		StartingEducation: 82,
+		StartingCashUSD:   1_500_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		return nil, err
+	}
+	wsHob := engHob.State
+	actorHob := wsHob.Entities.Get(wsHob.ActiveActorID)
+	var healthFirmHob, usaPoolHob kernel.EntityID
+	for _, fid := range wsHob.Entities.ByKind(kernel.KindFirm) {
+		if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](wsHob.Entities.Get(fid), engHob.Components, modern.CompFirm); okF && fc.SectorID == "healthcare" {
+			healthFirmHob = fid
+			break
+		}
+	}
+	for _, cid := range wsHob.Entities.ByKind(kernel.KindCountry) {
+		if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](wsHob.Entities.Get(cid), engHob.Components, modern.CompCountry); okC && cc.ISO3 == "USA" {
+			usaPoolHob = cc.HouseholdPoolID
+			break
+		}
+	}
+	_ = kernel.SetComponent(actorHob, engHob.Components, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{
+			{
+				Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports,
+				Tier: modern.HobbyTierCompetitive, PeakTier: modern.HobbyTierCompetitive,
+				Skill: 82, Active: true, BandwidthCost: 12, ScholarshipFrac: 1.0,
+			},
+			{
+				Discipline: modern.HobbyCoding, Domain: modern.HobbyDomainTech,
+				Tier: modern.HobbyTierElite, PeakTier: modern.HobbyTierElite,
+				Skill: 74, Active: true, BandwidthCost: 18, AwardsCount: 1,
+			},
+			{
+				Discipline: modern.HobbyWriting, Domain: modern.HobbyDomainArts,
+				Tier: modern.HobbyTierCasual, PeakTier: modern.HobbyTierCasual,
+				Skill: 64, Active: false, BandwidthCost: 6,
+			},
+		},
+		PublishedWorks:      2,
+		CompetitionMedals:   1,
+		STEMScholarshipFrac: 1.0,
+		ProAthletePeakRung:  2,
+	})
+	wsHob.Contracts.Add(kernel.Contract{
+		Kind: "creative_royalty", Direction: kernel.DirectionInflow, Priority: kernel.PriorityEssential,
+		Payer: usaPoolHob, Payee: actorHob.ID, Resource: "usd", Amount: 4_500,
+		CreatedAt: wsHob.Clock.Tick, ExpiresAt: wsHob.Clock.Tick + 24, Active: true,
+	})
+	_ = kernel.SetComponent(actorHob, engHob.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: healthFirmHob, CareerDefID: "pro_athlete_starter", SectorID: "healthcare",
+		TrackID: "sports", Branch: modern.BranchCore, GradeKey: "junior",
+		Rung: 2, MonthlySalary: 1_200_000, Currency: "usd", Performance: 82, TenureMonths: 14,
+	})
+	if pcHob, okPH, _ := kernel.GetComponent[modern.PersonComponent](actorHob, engHob.Components, modern.CompPerson); okPH {
+		pcHob.JobBoardDefIDs = []string{"pro_athlete_allstar", "youth_coach", "chess_grandmaster", "indie_creator"}
+		_ = kernel.SetComponent(actorHob, engHob.Components, modern.CompPerson, pcHob)
+	}
+
+	mHob := tui.NewModel(engHob, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	mHob.ShowLaunchFork = false
+	mHob.ActiveTab = tui.TabDesk
+	mHob.ShowDrawer = true
+	mHob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "36_v0112_hobbies_desk_drawer_en_120x36", Title: "worldline — 36 Hobbies & Pathways Desk + Drawer [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
+	})
+	mHob.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "36_v0112_hobbies_desk_drawer_ru_120x36", Title: "worldline — 36 Hobbies & Pathways Desk + Drawer [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
+	})
+
+	mHob.ShowDrawer = false
+	mHob.ActiveTab = tui.TabCareer
+	mHob.Lang = "en"
+	mHob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "37_v0112_pro_athlete_career_en_120x36", Title: "worldline — 37 Pro Athlete & Pathways Career [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
+	})
+	mHob.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "37_v0112_pro_athlete_career_ru_120x36", Title: "worldline — 37 Pro Athlete & Pathways Career [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

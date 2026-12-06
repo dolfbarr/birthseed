@@ -3574,3 +3574,143 @@ func TestV0111HabitsCravingAndYouthTruancyUI(t *testing.T) {
 		}
 	}
 }
+
+func TestV0112HobbiesAndProCareersUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(11200, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       24,
+		StartingEducation: 82,
+		StartingCashUSD:   1_500_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+
+	var healthFirmID kernel.EntityID
+	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+		if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](ws.Entities.Get(fid), eng.Components, modern.CompFirm); okF && fc.SectorID == "healthcare" {
+			healthFirmID = fid
+			break
+		}
+	}
+	var hhPool kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](ws.Entities.Get(cid), eng.Components, modern.CompCountry); okC && cc.ISO3 == "USA" {
+			hhPool = cc.HouseholdPoolID
+			break
+		}
+	}
+
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{
+			{
+				Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports,
+				Tier: modern.HobbyTierCompetitive, PeakTier: modern.HobbyTierCompetitive,
+				Skill: 82, Active: true, BandwidthCost: 12, ScholarshipFrac: 1.0,
+			},
+			{
+				Discipline: modern.HobbyCoding, Domain: modern.HobbyDomainTech,
+				Tier: modern.HobbyTierElite, PeakTier: modern.HobbyTierElite,
+				Skill: 74, Active: true, BandwidthCost: 18, AwardsCount: 1,
+			},
+			{
+				Discipline: modern.HobbyWriting, Domain: modern.HobbyDomainArts,
+				Tier: modern.HobbyTierCasual, PeakTier: modern.HobbyTierCasual,
+				Skill: 64, Active: false, BandwidthCost: 6,
+			},
+		},
+		PublishedWorks:      2,
+		CompetitionMedals:   1,
+		STEMScholarshipFrac: 1.0,
+		ProAthletePeakRung:  2,
+	})
+	ws.Contracts.Add(kernel.Contract{
+		Kind: "creative_royalty", Direction: kernel.DirectionInflow, Priority: kernel.PriorityEssential,
+		Payer: hhPool, Payee: actor.ID, Resource: "usd", Amount: 4_500,
+		CreatedAt: ws.Clock.Tick, ExpiresAt: ws.Clock.Tick + 24, Active: true,
+	})
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: healthFirmID, CareerDefID: "pro_athlete_starter", SectorID: "healthcare",
+		TrackID: "sports", Branch: modern.BranchCore, GradeKey: "junior",
+		Rung: 2, MonthlySalary: 1_200_000, Currency: "usd", Performance: 82, TenureMonths: 14,
+	})
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.JobBoardDefIDs = []string{"pro_athlete_allstar", "youth_coach", "chess_grandmaster", "indie_creator"}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+
+	// 1. Verify Desk + Drawer Hobbies & Pathways across EN/RU and all 3 canonical viewports.
+	m.ActiveTab = tui.TabDesk
+	m.ShowDrawer = true
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0112_hobbies_drawer_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.hobbies.") || strings.Contains(plain, "ui.cmd.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0112_hobbies_drawer_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.ShowDrawer = false
+
+	// 2. Verify Career tab shows Pro Athlete role and Pathway roles cleanly in EN/RU.
+	m.ActiveTab = tui.TabCareer
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0112_pro_career_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "modern.") || strings.Contains(plain, "ui.") {
+				t.Fatalf("v0112_pro_career_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+
+	// 3. Verify Wellness Hub renders hobby actions & Action Preview uses friendly titles for all 5 v0.11.2 commands.
+	m.ActiveTab = tui.TabDesk
+	m.OpenActionsHub()
+	m.HubCategoryIdx = 2
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		frame := m.View()
+		assertFrameGeometry(t, "v0112_wellness_hub_"+lang, frame, 120, 36)
+	}
+	m.ShowActionsHub = false
+
+	rawStart, _ := sim.MarshalPayload(sim.StartHobbyPayload{Discipline: modern.HobbyChess})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdStartHobby, rawStart},
+		{sim.CmdUpgradeHobbyTier, nil},
+		{sim.CmdDropHobby, nil},
+		{sim.CmdPublishWork, nil},
+		{sim.CmdEnterCompetition, nil},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}

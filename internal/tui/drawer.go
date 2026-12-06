@@ -538,6 +538,51 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		}
 	}
 
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.hobbies.header"), innerW, m.Theme.ASCII)))
+	hbView := ch.Hobbies
+	if len(hbView.Active) == 0 && len(hbView.Archived) == 0 && hbView.PublishedWorks == 0 && hbView.CompetitionMedals == 0 && hbView.ScholarshipPct == 0 && hbView.ProAthletePeakRung == 0 {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.hobbies.title")+":", m.tr("ui.hobbies.none"), innerW, m.Theme.Label, m.Theme.Muted)...)
+	} else {
+		bwUnit := m.tr("ui.hobbies.bw_unit")
+		for _, hb := range hbView.Active {
+			val := fmt.Sprintf("%s · %.0f · %d %s", hb.TierText, hb.Skill, hb.BandwidthCost, bwUnit)
+			st := m.Theme.Positive
+			if hb.InjuryPaused {
+				val = fmt.Sprintf("%s · %.0f · %s", hb.TierText, hb.Skill, m.tr("ui.hobbies.paused_injury"))
+				st = m.Theme.Warning
+			}
+			lines = append(lines, RenderWrappedKV(hb.DisciplineText+":", val, innerW, m.Theme.Label, st)...)
+		}
+		for _, hb := range hbView.Archived {
+			val := fmt.Sprintf("%s · %s · %.0f", m.tr("ui.hobbies.archived"), hb.TierText, hb.Skill)
+			lines = append(lines, RenderWrappedKV(hb.DisciplineText+":", val, innerW, m.Theme.Label, m.Theme.Muted)...)
+		}
+		pathParts := []string{
+			m.trParams("ui.hobbies.pathway_summary", map[string]kernel.ParamValue{
+				"Works":  kernel.IntParam(int64(hbView.PublishedWorks)),
+				"Medals": kernel.IntParam(int64(hbView.CompetitionMedals)),
+			}),
+		}
+		if hbView.ScholarshipPct > 0 {
+			pathParts = append(pathParts, m.trParams("ui.hobbies.scholarship", map[string]kernel.ParamValue{
+				"Pct": kernel.IntParam(int64(hbView.ScholarshipPct)),
+			}))
+		}
+		if hbView.ProAthletePeakRung > 0 {
+			pathParts = append(pathParts, m.trParams("ui.hobbies.pro_peak", map[string]kernel.ParamValue{
+				"Rung": kernel.IntParam(int64(hbView.ProAthletePeakRung)),
+			}))
+		}
+		lines = append(lines, RenderWrappedKV(m.tr("ui.hobbies.title")+":", strings.Join(pathParts, " · "), innerW, m.Theme.Label, m.Theme.Badge)...)
+		if hbView.MonthlyCreativeRoyaltyLocal > 0 && hbView.MonthlyCreativeRoyaltyText != "" {
+			perMo := "/mo"
+			if m.Lang == "ru" {
+				perMo = "/мес."
+			}
+			lines = append(lines, RenderWrappedKV(m.tr("modern.delta.royalty")+":", hbView.MonthlyCreativeRoyaltyText+perMo, innerW, m.Theme.Label, m.Theme.Positive)...)
+		}
+	}
+
 	stats := []struct {
 		id kernel.StatID
 		en string
