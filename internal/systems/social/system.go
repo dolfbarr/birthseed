@@ -92,8 +92,13 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 	}
 	agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, nil, nil, nil, nil)
 	friendDecay := 0.25 * (1.0 - agg.FriendDecayDiscount)
+	hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth)
+	audFamilyDecay := 0.0
+	if hasHC && modern.HasActiveHabitStage(&hc, modern.HabitAlcohol, modern.HabitStageDependent) {
+		audFamilyDecay = 0.5
+	}
 	support := 0.0
-	// Close birth/chosen family relations provide steady emotional support with zero trust decay;
+	// Close birth/chosen family relations provide steady emotional support with zero trust decay unless eroded by AUD;
 	// non-family friends/mentors gently decay unless maintained.
 	allRelKinds := []string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
@@ -115,7 +120,9 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 				}
 			}
 			if kind == kernel.RelFriend || kind == kernel.RelMentor {
-				rel.Strength = clampVal(rel.Strength-friendDecay, 0, 100)
+				rel.Strength = clampVal(rel.Strength-friendDecay-audFamilyDecay, 0, 100)
+			} else if audFamilyDecay > 0 {
+				rel.Strength = clampVal(rel.Strength-audFamilyDecay, 0, 100)
 			}
 			if rel.Strength >= 60 {
 				support += 0.15

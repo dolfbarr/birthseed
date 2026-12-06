@@ -214,6 +214,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if pc.ActiveSideHustle == modern.SideHustleTeenPartTime {
 				baseEdu *= 0.65
 			}
+			if hcTmp, hasHCTmp, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); hasHCTmp && hcTmp.YouthConduct.TruancyScore >= 35 {
+				baseEdu *= 0.55
+			}
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
 				curEdu,
@@ -627,6 +630,9 @@ func (*System) buildStressContext(
 			}
 			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
 				used += hcPtr.Injury.BandwidthPen
+			}
+			if hcPtr.RehabInpatient && hcPtr.RehabUntilTick > ws.Clock.Tick {
+				used += 40
 			}
 		}
 		if used < 0 {
@@ -1478,22 +1484,36 @@ func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 	if ent.ID == ws.ActiveActorID {
 		focus = ws.Focus
 	}
+	var truancyScore float64
+	var badCompanyLevel, delinquencyCount, activeDepHabits int
+	if hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); hasHC {
+		truancyScore = hc.YouthConduct.TruancyScore
+		badCompanyLevel = hc.YouthConduct.BadCompanyLevel
+		delinquencyCount = hc.YouthConduct.DelinquencyCount
+		activeDepHabits = modern.CountDependentHabits(&hc)
+	}
 	next := modern.EvaluateEarnedTraits(modern.EarnedTraitInput{
-		AgeYears:       pc.AgeYears,
-		Education:      ent.BaseStats["core:stat:education"],
-		Health:         ent.BaseStats[statHealth],
-		Stress:         ent.BaseStats[statStress],
-		Reputation:     ent.BaseStats["core:stat:reputation"],
-		DegreesCount:   len(pc.Degrees),
-		CareerRung:     careerRung,
-		TenureMonths:   tenureMonths,
-		Employed:       employed,
-		ChronicBurnout: pc.ChronicBurnout,
-		LivingFriends:  livingFriends,
-		HasInvestments: hasInvestments,
-		NetWorthUSD:    netWorthUSD,
-		Focus:          focus,
-		SchoolStatus:   pc.SchoolStatus,
+		AgeYears:              pc.AgeYears,
+		Education:             ent.BaseStats["core:stat:education"],
+		Health:                ent.BaseStats[statHealth],
+		Stress:                ent.BaseStats[statStress],
+		Reputation:            ent.BaseStats["core:stat:reputation"],
+		DegreesCount:          len(pc.Degrees),
+		CareerRung:            careerRung,
+		TenureMonths:          tenureMonths,
+		Employed:              employed,
+		ChronicBurnout:        pc.ChronicBurnout,
+		LivingFriends:         livingFriends,
+		HasInvestments:        hasInvestments,
+		NetWorthUSD:           netWorthUSD,
+		Focus:                 focus,
+		SchoolStatus:          pc.SchoolStatus,
+		TruancyScore:          truancyScore,
+		BadCompanyLevel:       badCompanyLevel,
+		DelinquencyCount:      delinquencyCount,
+		ActiveDependentHabits: activeDepHabits,
+		CleanEmploymentMonths: tenureMonths,
+		EnrolledUniversity:    pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0,
 	})
 	if ent.ID == ws.ActiveActorID {
 		for _, tr := range next {

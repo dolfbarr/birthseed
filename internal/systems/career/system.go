@@ -398,6 +398,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if career.Performance < 45 && firmDistress > 0 && career.TenureMonths >= 6 {
 				hazard = clamp(hazard+0.02, 0, 0.95)
 			}
+			if hasHC {
+				if modern.HasActiveHabitStage(&hc, modern.HabitAlcohol, modern.HabitStageDependent) {
+					hazard = clamp(hazard+0.015, 0, 0.95)
+				}
+				if modern.HasActiveHabitStage(&hc, modern.HabitSubstance, modern.HabitStageDependent) {
+					hazard = clamp(hazard+0.04, 0, 0.95)
+				}
+			}
 			if hazard > 0 {
 				if kernel.SplitRNG(ws.Seed, "career_layoff", pid, ws.Clock.Tick).Float64() < hazard {
 					if pid == ws.ActiveActorID {

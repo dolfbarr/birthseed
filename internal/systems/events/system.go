@@ -63,6 +63,8 @@ type storyletEvalCtx struct {
 	actorTags       map[string]bool
 	activeCredTags  []string
 	congenital      []string
+	badCompanyLevel int
+	truancyScore    float64
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -141,6 +143,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			weight = 0.25
 		}
 		weight *= sc.StoryletWeightMult
+		if st.ID == "youth_peer_smoke_drink" && evalCtx.badCompanyLevel >= 1 {
+			weight *= 2.5
+		}
 		if !st.Critical && ws.RNG.Float64() >= weight*0.12 {
 			continue
 		}
@@ -244,6 +249,12 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 			iso3 = cc.ISO3
 		}
 	}
+	var badCo int
+	var truancy float64
+	if hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth); hasHC {
+		badCo = hc.YouthConduct.BadCompanyLevel
+		truancy = hc.YouthConduct.TruancyScore
+	}
 	return storyletEvalCtx{
 		age:             pc.AgeYears,
 		stress:          stress,
@@ -267,6 +278,8 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		actorTags:       actor.Tags,
 		activeCredTags:  modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
 		congenital:      pc.CongenitalTraits,
+		badCompanyLevel: badCo,
+		truancyScore:    truancy,
 	}
 }
 
@@ -414,6 +427,9 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if st.OneShot && slices.Contains(c.firedOneShots, st.ID) {
+		return false
+	}
+	if st.ID == "youth_shoplift_dare" && c.badCompanyLevel < 1 && c.truancyScore < 35 {
 		return false
 	}
 	if !st.AllowIncarcerated && c.incarcerated {

@@ -191,6 +191,39 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		pcChanged = true
 	}
 
+	// 3b. Habits, addictions, withdrawal/H2 relapse UX & youth truancy/bad-company drift.
+	pChgHab, hChgHab, odDied := tickHabitsAndYouth(ctx, ent, &pc, &hc, cityPtr, ccPtr, hasGeo, isActive)
+	if pChgHab {
+		pcChanged = true
+	}
+	if hChgHab {
+		hcChanged = true
+	}
+	if odDied {
+		ent.Alive = false
+		ws.Modifiers.RemoveByID(fmt.Sprintf("acute_eff:%d", pid))
+		ws.Modifiers.RemoveByID(fmt.Sprintf("injury_eff:%d", pid))
+		ws.Modifiers.RemoveByID(fmt.Sprintf("habit_eff:%d", pid))
+		ctx.Bus.Emit(kernel.Event{
+			Type:     modern.EventPersonDied,
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextEventSeq(),
+			SourceID: pid,
+			Payload: modern.PersonDiedPayload{
+				PersonID:      pid,
+				AgeYears:      pc.AgeYears,
+				DeathCauseKey: pc.DeathCauseKey,
+			},
+		})
+		if pcChanged {
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+		}
+		if hcChanged || hasHC {
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompHealth, hc)
+		}
+		return nil
+	}
+
 	// 4. Active Acute & Injury progression and efficiency debuffs.
 	if tickActiveConditions(ctx, ent, &hc, isActive) {
 		hcChanged = true
@@ -263,6 +296,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		ent.Alive = false
 		ws.Modifiers.RemoveByID(fmt.Sprintf("acute_eff:%d", pid))
 		ws.Modifiers.RemoveByID(fmt.Sprintf("injury_eff:%d", pid))
+		ws.Modifiers.RemoveByID(fmt.Sprintf("habit_eff:%d", pid))
 		pcChanged = true
 		if isActive {
 			cause := kernel.NewTextRef("modern.death_cause."+pc.DeathCauseKey, nil)
@@ -376,6 +410,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			if !in.OwnedPrimary && pc.AgeYears >= 18 && pc.UpkeepShortfallStreak > 0 {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.housing", LogOddsDelta: 0.35})
 			}
+			if modern.HasActiveHabitStage(hc, modern.HabitSmoking, modern.HabitStageDependent) {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.30})
+			}
 			pAcute := statsdb.ComputeLogOddsProb(baseCMNN, factors, 0.005, 0.65)
 			qAcute := statsdb.AnnualToTickHazard(pAcute, 12)
 			if rng.Float64() < qAcute {
@@ -410,6 +447,15 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			if pc.BandwidthUsed > pc.BandwidthCap {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.overwork", LogOddsDelta: 0.30})
+			}
+			if modern.HasActiveHabitStage(hc, modern.HabitAlcohol, modern.HabitStageDependent) {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.alcohol", LogOddsDelta: 0.70})
+			}
+			if modern.HasActiveHabitStage(hc, modern.HabitSubstance, modern.HabitStageDependent) {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.substance", LogOddsDelta: 0.95})
+			}
+			if modern.HasTrait(pc.EarnedTraits, modern.EarnedReckless) {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.earned.reckless", LogOddsDelta: 0.20})
 			}
 			pInj := statsdb.ComputeLogOddsProb(baseInj, factors, 0.003, 0.40)
 			qInj := statsdb.AnnualToTickHazard(pInj, 12)
@@ -447,7 +493,14 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			if len(hc.Chronics) > 0 {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.chronic_comorbid", LogOddsDelta: 0.30})
 			}
-			pChron := statsdb.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.20)
+			if modern.HasActiveHabitStage(hc, modern.HabitSmoking, modern.HabitStageDependent) {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.35})
+			}
+			if modern.HasActiveHabitStage(hc, modern.HabitAlcohol, modern.HabitStageDependent) ||
+				modern.HasActiveHabitStage(hc, modern.HabitSubstance, modern.HabitStageDependent) {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.alcohol", LogOddsDelta: 0.45})
+			}
+			pChron := statsdb.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.25)
 			qChron := statsdb.AnnualToTickHazard(pChron, 12)
 			if rng.Float64() < qChron {
 				kind := pickChronicKind(rng, effAge, stress, pc.ChronicBurnout)
@@ -487,7 +540,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 		}
 		lambda, alpha = modern.SolveGompertzParams(le, in.Profile.IllnessRiskMult)
 	}
-	qMort := modern.ComputeMonthlyMortalityHazardPrecomputed(lambda, alpha, hp, *pc, hc, 1.0, 12.0)
+	qMort := modern.ComputeMonthlyMortalityHazardPrecomputed(lambda, alpha, hp, *pc, hc, modern.HabitMortalityExtRiskMult(hc), 12.0)
 	if hp <= 0 || rng.Float64() < qMort {
 		if pc.DeathCauseKey == "" {
 			pc.DeathCauseKey = modern.PickDeathCauseKey(pc.AgeYears, in.Country.LifeExpectancy, stress, pc.ChronicBurnout, hc)
