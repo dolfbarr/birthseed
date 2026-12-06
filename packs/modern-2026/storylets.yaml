@@ -947,6 +947,7 @@ storylets:
     title_key: "modern.story.connection.title"
     body_key: "modern.story.connection.body"
     category: "social"
+    manual_trigger: true
     critical: true
     cooldown_ticks: 60
     min_age: 20
@@ -1338,4 +1339,115 @@ storylets:
         health_delta: 0
         education_delta: 0
         reputation_delta: -3
+        credit_delta: 0
+  - id: "romance_first_spark"
+    title_key: "modern.story.romance_first_spark.title"
+    body_key: "modern.story.romance_first_spark.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    weight: 0.25
+    choices:
+      - id: "ask_date"
+        label_key: "modern.story.romance_first_spark.choice_ask_date"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "keep_platonic"
+        label_key: "modern.story.romance_first_spark.choice_platonic"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "stay_focused"
+        label_key: "modern.story.romance_first_spark.choice_focused"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 2
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "romance_dating_catfish"
+    title_key: "modern.story.romance_dating_catfish.title"
+    body_key: "modern.story.romance_dating_catfish.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 24
+    min_age: 18
+    weight: 0.15
+    choices:
+      - id: "report_block"
+        label_key: "modern.story.romance_dating_catfish.choice_report_block"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "confront_walk"
+        label_key: "modern.story.romance_dating_catfish.choice_confront"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "give_chance"
+        label_key: "modern.story.romance_dating_catfish.choice_give_chance"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "romance_cohabit_habits"
+    title_key: "modern.story.romance_cohabit_habits.title"
+    body_key: "modern.story.romance_cohabit_habits.body"
+    category: "social"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    weight: 0.25
+    choices:
+      - id: "compromise"
+        label_key: "modern.story.romance_cohabit_habits.choice_compromise"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "hire_cleaner"
+        label_key: "modern.story.romance_cohabit_habits.choice_hire_cleaner"
+        cost_usd: 15000
+        cash_delta_usd: -15000
+        stress_delta: -4
+        health_delta: 1
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "defend_routine"
+        label_key: "modern.story.romance_cohabit_habits.choice_defend"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
         credit_delta: 0

@@ -2860,3 +2860,281 @@ strings:
     text: "Robotics hardware upkeep lapsed for lack of funds; club progression paused this month."
   modern.chron.pro_athlete_aging_cut:
     text: "Physical senescence ended your active pro athlete contract; Coaching pathways remain open."
+  modern.rel.app_match:
+    text: "Dating Match"
+  modern.rel.acquaintance:
+    text: "Acquaintance"
+  modern.rel.colleague:
+    text: "Colleague"
+  modern.rel.boss:
+    text: "Manager / Boss"
+  modern.rel.partner:
+    text: "Partner"
+  modern.rel.ex_partner:
+    text: "Ex-Partner"
+  modern.rel.ex_spouse:
+    text: "Ex-Spouse"
+  modern.rel.guardian:
+    text: "Guardian"
+  modern.contact_cat.family:
+    text: "Family"
+  modern.contact_cat.partner_dating:
+    text: "Partner & Dating"
+  modern.contact_cat.friends:
+    text: "Friends"
+  modern.contact_cat.work_boss:
+    text: "Work & Boss"
+  modern.contact_cat.useful_hobby:
+    text: "Useful & Hobby"
+  modern.contact_cat.memorial:
+    text: "Memorial"
+  modern.stage.app_match:
+    text: "App Match"
+  modern.stage.acquaintance:
+    text: "Acquaintance"
+  modern.stage.dating:
+    text: "Dating"
+  modern.stage.exclusive:
+    text: "Exclusive"
+  modern.stage.cohabiting:
+    text: "Cohabiting"
+  modern.stage.engaged:
+    text: "Engaged"
+  modern.stage.married:
+    text: "Married"
+  modern.stage.separated:
+    text: "Separated"
+  modern.stage.divorced:
+    text: "Divorced"
+  modern.stage.widowed:
+    text: "Widowed"
+  modern.stage.broken_up:
+    text: "Former"
+  modern.origin.workplace:
+    text: "Workplace"
+  modern.origin.university:
+    text: "University"
+  modern.origin.mutual:
+    text: "Mutual Intro"
+  modern.origin.hobby:
+    text: "Hobby Club"
+  modern.origin.app:
+    text: "Online Dating"
+  modern.origin.nightlife:
+    text: "Nightlife"
+  modern.compat_tier.low:
+    text: "Low"
+  modern.compat_tier.moderate:
+    text: "Moderate"
+  modern.compat_tier.strong:
+    text: "Strong"
+  modern.compat_tier.magnetic:
+    text: "Magnetic"
+  modern.compat_factor.traits:
+    text: "Trait Harmony"
+  modern.compat_factor.hobbies:
+    text: "Shared Hobbies"
+  modern.compat_factor.sector_major:
+    text: "Sector / Field"
+  modern.compat_factor.age_gap:
+    text: "Age Alignment"
+  modern.compat_factor.lifestyle:
+    text: "Lifestyle & Finances"
+  modern.compat_factor.charisma_spark:
+    text: "Chemistry & Spark"
+  modern.compat_factor.intent:
+    text: "Intent Alignment"
+  modern.dating.platform.casual_app:
+    text: "Swipe App (Fast)"
+  modern.dating.platform.serious_site:
+    text: "Serious Site (Curated)"
+  modern.dating.intent.casual:
+    text: "Casual Dating"
+  modern.dating.intent.long_term:
+    text: "Long-Term"
+  modern.dating.intent.marriage_minded:
+    text: "Marriage-Minded"
+  modern.dating.radius.local_city:
+    text: "Local City"
+  modern.dating.radius.cross_border:
+    text: "Cross-Border"
+  modern.dating.bio.authentic:
+    text: "Authentic"
+  modern.dating.bio.polished:
+    text: "Polished"
+  modern.dating.bio.exaggerated:
+    text: "Exaggerated"
+  modern.gender.woman:
+    text: "Woman"
+  modern.gender.man:
+    text: "Man"
+  modern.gender.non_binary:
+    text: "Non-Binary"
+  modern.orient.heteroromantic:
+    text: "Heteroromantic"
+  modern.orient.homoromantic:
+    text: "Homoromantic"
+  modern.orient.biromantic:
+    text: "Biromantic"
+  modern.orient.aromantic:
+    text: "Aromantic"
+  modern.romance_kind.ask_out:
+    text: "Ask Out"
+  modern.romance_kind.date_night:
+    text: "Date Night"
+  modern.romance_kind.shared_trip:
+    text: "Shared Trip"
+  modern.romance_kind.become_exclusive:
+    text: "Become Exclusive"
+  modern.romance_kind.cohabit:
+    text: "Move In Together"
+  modern.romance_kind.propose:
+    text: "Propose Marriage"
+  modern.romance_kind.break_up:
+    text: "Break Up"
+  modern.romance_kind.rekindle:
+    text: "Rekindle"
+  modern.dating_msg.casual_chat:
+    text: "Casual Chat"
+  modern.dating_msg.values_check:
+    text: "Deep Values Check"
+  modern.dating_msg.verify_video:
+    text: "Video Verification"
+  modern.dating_msg.unmatch:
+    text: "Unmatch"
+  modern.odds.compat:
+    text: "Compatibility"
+  modern.odds.trust:
+    text: "Trust"
+  modern.odds.romance:
+    text: "Romance"
+  modern.odds.intent:
+    text: "Intent Alignment"
+  modern.odds.bio_exaggerated:
+    text: "Exaggerated bio mismatch"
+  modern.odds.cohabiting:
+    text: "Living together"
+  modern.delta.romance:
+    text: "Romance"
+  modern.delta.stage:
+    text: "Relationship Stage"
+  modern.delta.dating_profile:
+    text: "Dating Profile"
+  modern.delta.dating_boost:
+    text: "Dating Boost"
+  modern.delta.compatibility:
+    text: "Compatibility"
+  modern.friend_ctx.workplace:
+    text: "Workplace"
+  modern.friend_ctx.mutual_intro:
+    text: "Mutual Introduction"
+  modern.friend_ctx.hobby_club:
+    text: "Hobby Club"
+  modern.friend_ctx.nightlife:
+    text: "City Nightlife"
+  modern.err.marry_requires_partner:
+    text: "Select an engaged partner or long-term close partner (cannot marry a stranger)."
+  modern.err.marry_requires_engagement:
+    text: "Marriage requires being engaged (or exclusive/cohabiting with Trust >= 75)."
+  modern.chron.dating_profile_on:
+    text: "Activated online dating profile ({{.Platform}}, {{.Intent}})."
+  modern.chron.dating_profile_off:
+    text: "Deactivated online dating profile."
+  modern.chron.dating_profile_paused:
+    text: "Online dating profile paused automatically after committing to an exclusive partner."
+  modern.chron.dating_boost_on:
+    text: "Subscribed to verified dating boost & preference filters ({{.Fee}}/mo)."
+  modern.chron.dating_boost_off:
+    text: "Canceled online dating subscription boost."
+  modern.chron.dating_match_new:
+    text: "New online dating match with {{.Target}} ({{.Intent}})."
+  modern.chron.dating_ghosted:
+    text: "Your chat with {{.Target}} fizzled out after going quiet."
+  modern.chron.dating_msg:
+    text: "Dating message with {{.Target}}: {{.Kind}}."
+  modern.chron.romance_started:
+    text: "Started dating {{.Target}}."
+  modern.chron.romance_rejected:
+    text: "Asked {{.Target}} out, but they decided not to pursue romance right now."
+  modern.chron.romance_date_night:
+    text: "Went on a date night with {{.Target}} (+Romance, -Stress)."
+  modern.chron.romance_shared_trip:
+    text: "Took a getaway trip with {{.Target}} (+Romance, +Trust, -Stress)."
+  modern.chron.romance_exclusive:
+    text: "Became mutually exclusive with {{.Target}}."
+  modern.chron.romance_exclusive_declined:
+    text: "{{.Target}} felt it is too soon to become exclusive."
+  modern.chron.romance_cohabit:
+    text: "Moved in together with {{.Target}} (-35% housing cost sharing)."
+  modern.chron.romance_engaged:
+    text: "Proposed to {{.Target}} — they said yes!"
+  modern.chron.romance_proposal_declined:
+    text: "Proposed to {{.Target}}, but they are not ready for marriage yet."
+  modern.chron.romance_breakup:
+    text: "Ended the romantic relationship with {{.Target}}."
+  modern.chron.romance_rekindled:
+    text: "Rekindled dating with {{.Target}}."
+  modern.chron.romance_rekindle_declined:
+    text: "Reached out to {{.Target}}, who preferred to stay apart."
+  modern.chron.organic_contact:
+    text: "Met {{.Target}} via {{.Origin}}."
+  modern.chron.catfish_blocked:
+    text: "Reported and blocked misleading online match {{.Target}} without losses."
+  modern.chron.catfish_scammed:
+    text: "Wired {{.Amount}} to online scammer {{.Target}} before cutting ties (+8 Stress)."
+  modern.chron.catfish_chance:
+    text: "Cleared the air with {{.Target}} over profile exaggerations and kept talking."
+  modern.story.romance_first_spark.title:
+    text: "Chemistry & First Spark"
+  modern.story.romance_first_spark.body:
+    text: "Recent conversations with {{.Target}} have shifted from polite small talk to unmistakable chemistry. How do you respond?"
+  modern.story.romance_first_spark.choice_ask_date:
+    text: "Ask them out on a real date"
+  modern.story.romance_first_spark.choice_platonic:
+    text: "Keep things warmly platonic (+Trust)"
+  modern.story.romance_first_spark.choice_focused:
+    text: "Stay focused on personal goals (+Edu)"
+  modern.story.romance_dating_catfish.title:
+    text: "Profile Misrepresentation"
+  modern.story.romance_dating_catfish.body:
+    text: "Before meeting {{.Target}}, details in their profile fail to line up with their photos and background story."
+  modern.story.romance_dating_catfish.scam_title:
+    text: "Suspicious Emergency Wire Request"
+  modern.story.romance_dating_catfish.scam_body:
+    text: "{{.Target}} avoids video verification and suddenly asks for an urgent {{.Amount}} travel transfer to meet you."
+  modern.story.romance_dating_catfish.choice_report_block:
+    text: "Report & Block safely ($0 loss)"
+  modern.story.romance_dating_catfish.choice_confront:
+    text: "Confront them and walk away"
+  modern.story.romance_dating_catfish.choice_give_chance:
+    text: "Discuss it honestly & give real person a chance"
+  modern.story.romance_dating_catfish.choice_wire_funds:
+    text: "Send requested {{.Amount}} transfer (high risk)"
+  modern.story.romance_cohabit_habits.title:
+    text: "Living Together Friction"
+  modern.story.romance_cohabit_habits.body:
+    text: "Sharing an apartment with {{.Target}} highlights clashing daily schedules, chores, and spending habits."
+  modern.story.romance_cohabit_habits.choice_compromise:
+    text: "Sit down and agree on house rules (+Trust, -Stress)"
+  modern.story.romance_cohabit_habits.choice_hire_cleaner:
+    text: "Hire weekly cleaning help (paid)"
+  modern.story.romance_cohabit_habits.choice_defend:
+    text: "Defend your own routine (+Strain)"
+  ui.social.cat.family:
+    text: "Family"
+  ui.social.cat.partner_dating:
+    text: "Partner & Dating"
+  ui.social.cat.friends:
+    text: "Friends"
+  ui.social.cat.work_boss:
+    text: "Work & Boss"
+  ui.social.cat.useful_hobby:
+    text: "Useful & Hobby"
+  ui.social.cat.memorial:
+    text: "Memorial"
+  ui.dating.title:
+    text: "Online Dating Profile & Filters"
+  ui.dating.active:
+    text: "Profile Active"
+  ui.dating.boost:
+    text: "Subscription Boost"

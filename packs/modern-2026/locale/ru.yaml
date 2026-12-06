@@ -2862,3 +2862,281 @@ strings:
     text: "Не хватило средств на детали для робототехники; прогресс поставлен на паузу."
   modern.chron.pro_athlete_aging_cut:
     text: "Возрастной спад формы завершил про-контракт; открыта карьера тренера."
+  modern.rel.app_match:
+    text: "Матч в дейтинге"
+  modern.rel.acquaintance:
+    text: "Знакомый(ая)"
+  modern.rel.colleague:
+    text: "Коллега"
+  modern.rel.boss:
+    text: "Руководитель"
+  modern.rel.partner:
+    text: "Партнёр"
+  modern.rel.ex_partner:
+    text: "Бывший партнёр"
+  modern.rel.ex_spouse:
+    text: "Бывший супруг(а)"
+  modern.rel.guardian:
+    text: "Опекун"
+  modern.contact_cat.family:
+    text: "Семья"
+  modern.contact_cat.partner_dating:
+    text: "Партнёры и дейтинг"
+  modern.contact_cat.friends:
+    text: "Друзья"
+  modern.contact_cat.work_boss:
+    text: "Работа и руководство"
+  modern.contact_cat.useful_hobby:
+    text: "Полезные и хобби"
+  modern.contact_cat.memorial:
+    text: "Память"
+  modern.stage.app_match:
+    text: "Матч в приложении"
+  modern.stage.acquaintance:
+    text: "Знакомство"
+  modern.stage.dating:
+    text: "Свидания"
+  modern.stage.exclusive:
+    text: "Эксклюзивная пара"
+  modern.stage.cohabiting:
+    text: "Совместный быт"
+  modern.stage.engaged:
+    text: "Помолвка"
+  modern.stage.married:
+    text: "Брак"
+  modern.stage.separated:
+    text: "Раздельное проживание"
+  modern.stage.divorced:
+    text: "В разводе"
+  modern.stage.widowed:
+    text: "Вдовство"
+  modern.stage.broken_up:
+    text: "Расстались"
+  modern.origin.workplace:
+    text: "Работа"
+  modern.origin.university:
+    text: "Университет"
+  modern.origin.mutual:
+    text: "Через друзей"
+  modern.origin.hobby:
+    text: "Клуб по интересам"
+  modern.origin.app:
+    text: "Онлайн-дейтинг"
+  modern.origin.nightlife:
+    text: "Городская жизнь"
+  modern.compat_tier.low:
+    text: "Низкая"
+  modern.compat_tier.moderate:
+    text: "Средняя"
+  modern.compat_tier.strong:
+    text: "Высокая"
+  modern.compat_tier.magnetic:
+    text: "Магнетическая"
+  modern.compat_factor.traits:
+    text: "Характеры"
+  modern.compat_factor.hobbies:
+    text: "Общие хобби"
+  modern.compat_factor.sector_major:
+    text: "Сфера / специальность"
+  modern.compat_factor.age_gap:
+    text: "Разница в возрасте"
+  modern.compat_factor.lifestyle:
+    text: "Уровень жизни и финансы"
+  modern.compat_factor.charisma_spark:
+    text: "Харизма и искра"
+  modern.compat_factor.intent:
+    text: "Совпадение целей"
+  modern.dating.platform.casual_app:
+    text: "Свайп-приложение"
+  modern.dating.platform.serious_site:
+    text: "Серьёзный сайт"
+  modern.dating.intent.casual:
+    text: "Лёгкие встречи"
+  modern.dating.intent.long_term:
+    text: "Серьёзные отношения"
+  modern.dating.intent.marriage_minded:
+    text: "Ориентация на брак"
+  modern.dating.radius.local_city:
+    text: "Свой город"
+  modern.dating.radius.cross_border:
+    text: "Международный поиск"
+  modern.dating.bio.authentic:
+    text: "Честная анкета"
+  modern.dating.bio.polished:
+    text: "Приукрашенная"
+  modern.dating.bio.exaggerated:
+    text: "Преувеличенная"
+  modern.gender.woman:
+    text: "Женщина"
+  modern.gender.man:
+    text: "Мужчина"
+  modern.gender.non_binary:
+    text: "Небинарная персона"
+  modern.orient.heteroromantic:
+    text: "Гетероромантичность"
+  modern.orient.homoromantic:
+    text: "Гоморомантичность"
+  modern.orient.biromantic:
+    text: "Биромантичность"
+  modern.orient.aromantic:
+    text: "Аромантичность"
+  modern.romance_kind.ask_out:
+    text: "Пригласить на свидание"
+  modern.romance_kind.date_night:
+    text: "Романтический вечер"
+  modern.romance_kind.shared_trip:
+    text: "Совместная поездка"
+  modern.romance_kind.become_exclusive:
+    text: "Стать эксклюзивной парой"
+  modern.romance_kind.cohabit:
+    text: "Съехаться"
+  modern.romance_kind.propose:
+    text: "Сделать предложение"
+  modern.romance_kind.break_up:
+    text: "Расстаться"
+  modern.romance_kind.rekindle:
+    text: "Возобновить отношения"
+  modern.dating_msg.casual_chat:
+    text: "Лёгкая переписка"
+  modern.dating_msg.values_check:
+    text: "Обсудить ценности"
+  modern.dating_msg.verify_video:
+    text: "Видеозвонок-проверка"
+  modern.dating_msg.unmatch:
+    text: "Удалить матч"
+  modern.odds.compat:
+    text: "Совместимость"
+  modern.odds.trust:
+    text: "Доверие"
+  modern.odds.romance:
+    text: "Романтика"
+  modern.odds.intent:
+    text: "Совпадение целей"
+  modern.odds.bio_exaggerated:
+    text: "Несоответствие анкете"
+  modern.odds.cohabiting:
+    text: "Совместное проживание"
+  modern.delta.romance:
+    text: "Романтика"
+  modern.delta.stage:
+    text: "Стадия отношений"
+  modern.delta.dating_profile:
+    text: "Анкета знакомств"
+  modern.delta.dating_boost:
+    text: "Премиум-буст"
+  modern.delta.compatibility:
+    text: "Совместимость"
+  modern.friend_ctx.workplace:
+    text: "Работа"
+  modern.friend_ctx.mutual_intro:
+    text: "Общие знакомые"
+  modern.friend_ctx.hobby_club:
+    text: "Клуб по интересам"
+  modern.friend_ctx.nightlife:
+    text: "Вечерний город"
+  modern.err.marry_requires_partner:
+    text: "Выберите помолвленного или близкого партнёра (брак с незнакомцем запрещён)."
+  modern.err.marry_requires_engagement:
+    text: "Для брака нужна помолвка (либо статус пары/сожительства при Доверии >= 75)."
+  modern.chron.dating_profile_on:
+    text: "Активирована анкета знакомств ({{.Platform}}, {{.Intent}})."
+  modern.chron.dating_profile_off:
+    text: "Анкета онлайн-знакомств отключена."
+  modern.chron.dating_profile_paused:
+    text: "Анкета знакомств автоматически поставлена на паузу после перехода к эксклюзивным отношениям."
+  modern.chron.dating_boost_on:
+    text: "Подключена премиум-подписка знакомств с фильтрами ({{.Fee}}/мес.)."
+  modern.chron.dating_boost_off:
+    text: "Премиум-подписка онлайн-знакомств отменена."
+  modern.chron.dating_match_new:
+    text: "Новое совпадение в дейтинге: {{.Target}} ({{.Intent}})."
+  modern.chron.dating_ghosted:
+    text: "Переписка с {{.Target}} оборвалась без ответа."
+  modern.chron.dating_msg:
+    text: "Дейтинг с {{.Target}}: {{.Kind}}."
+  modern.chron.romance_started:
+    text: "Начались свидания с {{.Target}}."
+  modern.chron.romance_rejected:
+    text: "Приглашение на свидание для {{.Target}} пока не встретило взаимности."
+  modern.chron.romance_date_night:
+    text: "Провели романтический вечер с {{.Target}} (+Романтика, -Стресс)."
+  modern.chron.romance_shared_trip:
+    text: "Съездили в совместное путешествие с {{.Target}} (+Романтика, +Доверие, -Стресс)."
+  modern.chron.romance_exclusive:
+    text: "Перешли к эксклюзивным отношениям с {{.Target}}."
+  modern.chron.romance_exclusive_declined:
+    text: "{{.Target}} считает, что для эксклюзивного статуса пока рано."
+  modern.chron.romance_cohabit:
+    text: "Съехались с {{.Target}} (-35% расходов на аренду жилья)."
+  modern.chron.romance_engaged:
+    text: "Сделали предложение {{.Target}} — получен положительный ответ!"
+  modern.chron.romance_proposal_declined:
+    text: "Сделали предложение {{.Target}}, но партнёр пока не готов(а) к браку."
+  modern.chron.romance_breakup:
+    text: "Романтические отношения с {{.Target}} завершены."
+  modern.chron.romance_rekindled:
+    text: "Отношения с {{.Target}} возобновлены."
+  modern.chron.romance_rekindle_declined:
+    text: "Попытка восстановить связь с {{.Target}} осталась без ответа."
+  modern.chron.organic_contact:
+    text: "Новое знакомство: {{.Target}} ({{.Origin}})."
+  modern.chron.catfish_blocked:
+    text: "Жалоба отправлена: подозрительный профиль {{.Target}} заблокирован без потерь."
+  modern.chron.catfish_scammed:
+    text: "Перевели {{.Amount}} мошеннику {{.Target}} до разрыва контакта (+8 Стресса)."
+  modern.chron.catfish_chance:
+    text: "Прояснили неточности в анкете с {{.Target}} и продолжили общение."
+  modern.story.romance_first_spark.title:
+    text: "Искра взаимной симпатии"
+  modern.story.romance_first_spark.body:
+    text: "Общение с {{.Target}} явно выходит за рамки дежурной вежливости. Как вы поступите?"
+  modern.story.romance_first_spark.choice_ask_date:
+    text: "Пригласить на настоящее свидание"
+  modern.story.romance_first_spark.choice_platonic:
+    text: "Остаться близкими друзьями (+Доверие)"
+  modern.story.romance_first_spark.choice_focused:
+    text: "Сосредоточиться на своих целях (+Обр.)"
+  modern.story.romance_dating_catfish.title:
+    text: "Нестыковки в анкете"
+  modern.story.romance_dating_catfish.body:
+    text: "Перед встречей с {{.Target}} выясняется, что детали профиля не сходятся с реальной историей и фото."
+  modern.story.romance_dating_catfish.scam_title:
+    text: "Подозрительный запрос о переводе"
+  modern.story.romance_dating_catfish.scam_body:
+    text: "{{.Target}} избегает видеозвонка и внезапно просит срочно перевести {{.Amount}} на билет для встречи."
+  modern.story.romance_dating_catfish.choice_report_block:
+    text: "Пожаловаться и заблокировать ($0 потерь)"
+  modern.story.romance_dating_catfish.choice_confront:
+    text: "Высказать всё и прекратить общение"
+  modern.story.romance_dating_catfish.choice_give_chance:
+    text: "Честно обсудить и дать шанс реальному человеку"
+  modern.story.romance_dating_catfish.choice_wire_funds:
+    text: "Отправить запрошенные {{.Amount}} (высокий риск)"
+  modern.story.romance_cohabit_habits.title:
+    text: "Притирка в совместном быту"
+  modern.story.romance_cohabit_habits.body:
+    text: "Жизнь под одной крышей с {{.Target}} вскрывает разницу в режиме дня, уборке и привычках."
+  modern.story.romance_cohabit_habits.choice_compromise:
+    text: "Договориться об общих правилах (+Доверие, -Стресс)"
+  modern.story.romance_cohabit_habits.choice_hire_cleaner:
+    text: "Нанять клининг раз в неделю (платно)"
+  modern.story.romance_cohabit_habits.choice_defend:
+    text: "Отстаивать свой уклад (+Напряжение)"
+  ui.social.cat.family:
+    text: "Семья"
+  ui.social.cat.partner_dating:
+    text: "Партнёры и дейтинг"
+  ui.social.cat.friends:
+    text: "Друзья"
+  ui.social.cat.work_boss:
+    text: "Работа и руководство"
+  ui.social.cat.useful_hobby:
+    text: "Полезные и хобби"
+  ui.social.cat.memorial:
+    text: "Память"
+  ui.dating.title:
+    text: "Анкета и фильтры онлайн-знакомств"
+  ui.dating.active:
+    text: "Анкета активна"
+  ui.dating.boost:
+    text: "Премиум-буст"
