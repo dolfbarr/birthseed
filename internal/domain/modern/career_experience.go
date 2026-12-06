@@ -8,7 +8,7 @@ import (
 	"worldline/internal/kernel"
 )
 
-// CanonicalCareerTracks returns the 12 canonical modern-2026 career tracks in deterministic display order.
+// CanonicalCareerTracks returns the 16 canonical modern-2026 career tracks in deterministic display order.
 func CanonicalCareerTracks() []string {
 	return []string{
 		"tech",
@@ -23,6 +23,10 @@ func CanonicalCareerTracks() []string {
 		"education",
 		"transport",
 		"policy",
+		"sports",
+		"coaching",
+		"creative",
+		"strategy",
 	}
 }
 
@@ -31,7 +35,7 @@ func CanonicalCareerTracks() []string {
 func AdjacentTracks(trackID string) []string {
 	switch trackID {
 	case "tech":
-		return []string{"defense", "energy", "science"}
+		return []string{"defense", "energy", "science", "strategy"}
 	case "energy":
 		return []string{"defense", "real_estate", "tech", "transport"}
 	case "finance":
@@ -47,13 +51,21 @@ func AdjacentTracks(trackID string) []string {
 	case "real_estate":
 		return []string{"energy", "finance", "law"}
 	case "consumer":
-		return []string{"education", "finance", "transport"}
+		return []string{"creative", "education", "finance", "transport"}
 	case "education":
-		return []string{"consumer", "policy", "science"}
+		return []string{"coaching", "consumer", "policy", "science"}
 	case "transport":
 		return []string{"consumer", "defense", "energy"}
 	case "policy":
 		return []string{"defense", "education", "finance", "law"}
+	case "sports":
+		return []string{"coaching"}
+	case "coaching":
+		return []string{"education", "sports"}
+	case "creative":
+		return []string{"consumer"}
+	case "strategy":
+		return []string{"tech"}
 	default:
 		return nil
 	}

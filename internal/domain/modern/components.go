@@ -21,6 +21,7 @@ const (
 	CompSimLOD    = "modern:simlod"
 	CompTechWaves = "modern:techwaves"
 	CompHealth    = "modern:health"
+	CompHobbies   = "modern:hobbies"
 )
 
 // Political coalition regimes driving elections, tax policy, and capital controls.
@@ -729,6 +730,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 1, nil) }},
 		{CompTechWaves, func() error { return kernel.RegisterComponent[TechWavesComponent](reg, CompTechWaves, 1, nil) }},
 		{CompHealth, func() error { return kernel.RegisterComponent[HealthComponent](reg, CompHealth, 1, nil) }},
+		{CompHobbies, func() error { return kernel.RegisterComponent[HobbiesComponent](reg, CompHobbies, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

@@ -352,8 +352,8 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 
 	// Symmetry check for AdjacentTracks & CanonicalCareerTracks.
 	tracks := modern.CanonicalCareerTracks()
-	if len(tracks) != 12 {
-		t.Fatalf("expected 12 canonical tracks, got %d", len(tracks))
+	if len(tracks) != 16 {
+		t.Fatalf("expected 16 canonical tracks, got %d", len(tracks))
 	}
 	for _, tr := range tracks {
 		for _, adj := range modern.AdjacentTracks(tr) {
