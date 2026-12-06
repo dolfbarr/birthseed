@@ -4360,3 +4360,59 @@ strings:
     text: "Language"
   ui.mobility.title:
     text: "Visas, Languages & Citizenship"
+  modern.odds.psw_bridge:
+    text: "Post-Study Work Bridge"
+  modern.odds.sham_marriage_risk:
+    text: "Early Marriage Consular Scrutiny (<3m)"
+  modern.odds.student_funds:
+    text: "Verified Tuition & Living Funds"
+  modern.odds.rel_history:
+    text: "Relationship Strength & History"
+  modern.delta.subsistence_proof:
+    text: "Living Funds Proof"
+  modern.story.whv_sponsorship_offer.title:
+    text: "Employer Visa Sponsorship Offer"
+  modern.story.whv_sponsorship_offer.body:
+    text: "Your strong performance on Working Holiday impressed management. The company offers to sponsor a long-term Skilled Work Visa so you can stay without leaving the country."
+  modern.story.whv_sponsorship_offer.choice_accept:
+    text: "Accept Sponsorship & Convert to Skilled Work Visa"
+  modern.story.whv_sponsorship_offer.choice_decline:
+    text: "Decline & Finish Working Holiday"
+  modern.chron.study_abroad_enrolled:
+    text: "Admitted to study {{.Degree}} abroad in {{.Country}} (Student Visa granted)."
+  modern.chron.post_study_work_granted:
+    text: "Graduated abroad; received {{.Months}}-month Post-Study Work permit in {{.Country}}."
+  modern.chron.whv_cosmopolitan_earned:
+    text: "Six months working abroad in {{.Country}} unlocked the Cosmopolitan trait."
+  modern.chron.whv_employer_cap_reached:
+    text: "Reached 6-month single-employer limit under Working Holiday rules at {{.Firm}}; ready for a new seasonal placement."
+  modern.chron.whv_sponsorship_accepted:
+    text: "Employer {{.Firm}} sponsored your transition to a Skilled Work Visa in {{.Country}}."
+  modern.chron.spouse_visa_divorce_review:
+    text: "Divorce within 24 months placed your Spousal Visa in {{.Country}} on a {{.Months}}-month status review."
+  modern.chron.family_relocated_together:
+    text: "Household relocated together to {{.City}} ({{.Count}} dependent family member(s) included)."
+  modern.chron.spouse_host_job_found:
+    text: "Partner {{.Target}} secured local employment in {{.Country}}."
+  modern.chron.cultural_exchange_abroad:
+    text: "Departed to {{.City}} on a {{.Months}}-month Work & Travel cultural exchange."
+  modern.chron.cultural_exchange_local:
+    text: "Completed local international exchange workshop (+3 Reputation, +4 Language Fluency)."
+  ui.edu.study_country:
+    text: "Study Country"
+  ui.edu.home_country:
+    text: "Home"
+  ui.edu.abroad_tag:
+    text: "Abroad"
+  ui.edu.lang_gate_ok:
+    text: "Lang OK"
+  ui.edu.lang_gate_fail:
+    text: "Lang Gate"
+  ui.edu.visa_odds:
+    text: "Visa"
+  ui.preview.family_move_together:
+    text: "[F] Family: Move Together (+35%)"
+  ui.preview.family_stay_home:
+    text: "[F] Family: Stay Home (LDR)"
+  ui.preview.family_toggle_hint:
+    text: "[F: Toggle Family]"

@@ -4362,3 +4362,59 @@ strings:
     text: "Язык"
   ui.mobility.title:
     text: "Визы, языки и гражданство"
+  modern.odds.psw_bridge:
+    text: "Переход со студенческой пост-визы"
+  modern.odds.sham_marriage_risk:
+    text: "Консульская проверка раннего брака (<3м)"
+  modern.odds.student_funds:
+    text: "Финансовое обеспечение (12 мес.)"
+  modern.odds.rel_history:
+    text: "Прочность и стаж отношений"
+  modern.delta.subsistence_proof:
+    text: "Подтверждение средств"
+  modern.story.whv_sponsorship_offer.title:
+    text: "Предложение рабочей визы от работодателя"
+  modern.story.whv_sponsorship_offer.body:
+    text: "Ваша работа по программе Work & Travel впечатлила руководство. Компания готова проспонсировать долгосрочную рабочую визу без выезда из страны."
+  modern.story.whv_sponsorship_offer.choice_accept:
+    text: "Принять спонсорство и перейти на рабочую визу"
+  modern.story.whv_sponsorship_offer.choice_decline:
+    text: "Отказаться и завершить программу"
+  modern.chron.study_abroad_enrolled:
+    text: "Зачисление на программу «{{.Degree}}» за рубежом ({{.Country}}) со студенческой визой."
+  modern.chron.post_study_work_granted:
+    text: "Выпуск за рубежом: получена виза выпускника в {{.Country}} на {{.Months}} мес."
+  modern.chron.whv_cosmopolitan_earned:
+    text: "Полгода жизни и работы в {{.Country}} открыли черту «Космополит»."
+  modern.chron.whv_employer_cap_reached:
+    text: "Истёк 6-месячный лимит работы на одного работодателя ({{.Firm}}) по визе WHV."
+  modern.chron.whv_sponsorship_accepted:
+    text: "Работодатель «{{.Firm}}» оформил перевод на рабочую визу в {{.Country}}."
+  modern.chron.spouse_visa_divorce_review:
+    text: "Развод в первые 24 месяца перевёл супружескую визу в {{.Country}} в {{.Months}}-месячный режим пересмотра."
+  modern.chron.family_relocated_together:
+    text: "Семья переехала вместе в г. {{.City}} (учтено иждивенцев: {{.Count}})."
+  modern.chron.spouse_host_job_found:
+    text: "Партнёр ({{.Target}}) нашёл работу в принимающей стране ({{.Country}})."
+  modern.chron.cultural_exchange_abroad:
+    text: "Выезд в г. {{.City}} на {{.Months}}-месячный обмен Work & Travel."
+  modern.chron.cultural_exchange_local:
+    text: "Участие в локальном международном воркшопе (+3 к репутации, +4 к языку)."
+  ui.edu.study_country:
+    text: "Страна обучения"
+  ui.edu.home_country:
+    text: "Дома"
+  ui.edu.abroad_tag:
+    text: "За рубежом"
+  ui.edu.lang_gate_ok:
+    text: "Язык OK"
+  ui.edu.lang_gate_fail:
+    text: "Язык"
+  ui.edu.visa_odds:
+    text: "Виза"
+  ui.preview.family_move_together:
+    text: "[F] Семья: Переехать вместе (+35%)"
+  ui.preview.family_stay_home:
+    text: "[F] Семья: Оставить дома (LDR)"
+  ui.preview.family_toggle_hint:
+    text: "[F: Выбор для семьи]"

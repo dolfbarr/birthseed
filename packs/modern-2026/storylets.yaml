@@ -2416,3 +2416,31 @@ storylets:
         education_delta: 0
         reputation_delta: 0
         credit_delta: 0
+  - id: "whv_sponsorship_offer"
+    title_key: "modern.story.whv_sponsorship_offer.title"
+    body_key: "modern.story.whv_sponsorship_offer.body"
+    category: "career"
+    manual_trigger: true
+    critical: false
+    cooldown_ticks: 24
+    min_age: 18
+    weight: 0.15
+    choices:
+      - id: "accept_whv_sponsorship"
+        label_key: "modern.story.whv_sponsorship_offer.choice_accept"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 3
+        credit_delta: 0
+      - id: "decline_whv_sponsorship"
+        label_key: "modern.story.whv_sponsorship_offer.choice_decline"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
