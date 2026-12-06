@@ -357,3 +357,36 @@ func TestPackcheckEnforcesV0105SurfaceInvariants(t *testing.T) {
 		}
 	}
 }
+
+func TestV142MNCRegistryAndPackCheckValidation(t *testing.T) {
+	t.Parallel()
+
+	b, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		t.Fatalf("LoadEmbeddedModern: %v", err)
+	}
+	if err := packs.Check(b); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	mncs := b.MNCList()
+	if len(mncs) < 30 {
+		t.Fatalf("expected >= 30 global MNCs in mncs.yaml, got %d", len(mncs))
+	}
+	if usMNCs := b.MNCsForISO3("USA"); len(usMNCs) < 10 {
+		t.Fatalf("expected >= 10 MNCs operating in USA, got %d", len(usMNCs))
+	}
+	if nycMNCs := b.MNCsForCity("modern:city:nyc"); len(nycMNCs) < 8 {
+		t.Fatalf("expected >= 8 MNCs operating in modern:city:nyc, got %d", len(nycMNCs))
+	}
+
+	b.MNCs["mnc:broken"] = packs.MNCDef{
+		ID:              "",
+		SectorID:        "nonexistent_sector",
+		FootprintCities: []string{"modern:city:atlantis"},
+		NameKey:         "missing.mnc.key",
+	}
+	errCheck := packs.Check(b)
+	if errCheck == nil || !strings.Contains(errCheck.Error(), "nonexistent_sector") || !strings.Contains(errCheck.Error(), "modern:city:atlantis") {
+		t.Fatalf("expected packcheck error on invalid MNC fields, got: %v", errCheck)
+	}
+}

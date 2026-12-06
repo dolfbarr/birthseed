@@ -4418,3 +4418,111 @@ strings:
     text: "[F] Семья: Оставить дома (LDR)"
   ui.preview.family_toggle_hint:
     text: "[F: Выбор для семьи]"
+  modern.mnc.stratos_cloudworks:
+    text: "Стратос Клаудворкс"
+  modern.mnc.citrus_devices:
+    text: "Цитрус Девайсез Корп."
+  modern.mnc.prism_search:
+    text: "Призм Алфабетикс"
+  modern.mnc.nordlink_telecom:
+    text: "НордЛинк Кор Системс"
+  modern.mnc.monolith_bancorp:
+    text: "Монолит Глобал Бэнкорп"
+  modern.mnc.helvetia_trust:
+    text: "Гельвеция Меридиан Банк"
+  modern.mnc.aegis_clearing:
+    text: "Эгида Интербанк Клиринг"
+  modern.mnc.solaris_fintech:
+    text: "Солярис КроссПэй AG"
+  modern.mnc.boreal_petroleum:
+    text: "Бореал Энерджи энд Грид"
+  modern.mnc.pelican_lng:
+    text: "Пеликан Оффшор Энерджи"
+  modern.mnc.helios_renewables:
+    text: "Гелиос Грид Реньюэблс"
+  modern.mnc.nippon_powergrid:
+    text: "Тайё Водород и Сети"
+  modern.mnc.omnibox_retail:
+    text: "Омнибокс Глобал Ритейл"
+  modern.mnc.kurogane_motors:
+    text: "Куроганэ Мобилити Групп"
+  modern.mnc.nordhaus_living:
+    text: "НордХаус Модулар Ливинг"
+  modern.mnc.veritas_foods:
+    text: "Веритас Ботаникал Фудс"
+  modern.mnc.helix_biopharma:
+    text: "Геликс БиоФарма AG"
+  modern.mnc.aether_genomics:
+    text: "Эфир Геномикс Лтд."
+  modern.mnc.vita_medtech:
+    text: "ВитаФлоу Диагностикс"
+  modern.mnc.sakura_therapeutics:
+    text: "Сакура Селлулар Лабс"
+  modern.mnc.apex_advisory:
+    text: "Апекс Глобал Партнерс LLP"
+  modern.mnc.lexbridge_chambers:
+    text: "ЛексБридж Кросс-Бордер"
+  modern.mnc.verdicta_audit:
+    text: "Вердикта Аудит энд Такс"
+  modern.mnc.pax_arbitration:
+    text: "Пакс Интернэшнл Каунсел"
+  modern.mnc.vanguard_aerospace:
+    text: "Вангард АэроСистемс"
+  modern.mnc.euroshield_dynamics:
+    text: "ЕвроШилд Мехатроникс"
+  modern.mnc.bastion_maritime:
+    text: "Бастион Навал Дефенс"
+  modern.mnc.kestrel_avionics:
+    text: "Кестрел Авионикс Групп"
+  modern.mnc.meridian_properties:
+    text: "Меридиан Урбан Холдингс"
+  modern.mnc.atlas_reit:
+    text: "Атлас Логистик Паркс REIT"
+  modern.mnc.keystone_developments:
+    text: "Кистоун Скайлайн Групп"
+  modern.mnc.rheinbau_estates:
+    text: "РайнБау Коммерц AG"
+  modern.opp.business_trip.title:
+    text: "Командировка в филиал ({{.City}})"
+  modern.opp.business_trip.detail:
+    text: "Оплачиваемая временная поездка в региональный филиал без смены страны проживания."
+  modern.odds.ict_perf:
+    text: "Высокие показатели работы"
+  modern.odds.ict_manager:
+    text: "Трек руководителя (L-1A)"
+  modern.odds.ict_profit:
+    text: "Стабильная прибыль корпорации"
+  modern.odds.dnv_income:
+    text: "Запас удалённого дохода"
+  modern.chron.ict_transferred:
+    text: "Завершён внутрикорпоративный перевод (MNC) в г. {{.City}} ({{.Country}}) по визе {{.Visa}}."
+  modern.chron.expat_posting_relocated:
+    text: "Переезд в г. {{.City}} ({{.Country}}) на зарубежное назначение (стипендия на жильё)."
+  modern.chron.business_trip_completed:
+    text: "Завершена командировка в филиал в г. {{.City}} (премия к доходу, без смены ВНЖ)."
+  modern.chron.foreign_subsidiary_opened:
+    text: "Бизнес открыл зарубежный филиал в г. {{.City}} ({{.Country}})."
+  modern.chron.expat_tax_applied:
+    text: "Автоматически применён легальный экспат-режим налогообложения в {{.Country}} ({{.Regime}})."
+  modern.chron.nomad_burnout_started:
+    text: "Частые переезды вызвали выгорание кочевника (+6 BW, +1.0 стресса/мес)."
+  modern.chron.nomad_burnout_cleared:
+    text: "6 месяцев оседлой жизни сняли эффект выгорания кочевника."
+  modern.chron.global_operator_earned:
+    text: "18 месяцев международного опыта в MNC открыли черту «Глобальный оператор»!"
+  ui.world.btn_ict:
+    text: "[T: Перевод MNC]"
+  ui.world.mnc_hub_tag:
+    text: "Хаб MNC"
+  ui.world.nomad_burnout_tag:
+    text: "Выгорание кочевника"
+  ui.mob.tax_regime.worldwide_standard:
+    text: "Стандартный мировой"
+  ui.mob.tax_regime.special_expat_flat:
+    text: "Льготный экспат-режим"
+  ui.mob.tax_regime.territorial:
+    text: "Территориальный"
+  ui.mob.tax_regime.citizenship_based:
+    text: "По гражданству"
+  ui.mob.tax_regime.dnv_exempt:
+    text: "Освобождение DNV"

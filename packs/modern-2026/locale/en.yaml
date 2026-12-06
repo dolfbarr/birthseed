@@ -4416,3 +4416,111 @@ strings:
     text: "[F] Family: Stay Home (LDR)"
   ui.preview.family_toggle_hint:
     text: "[F: Toggle Family]"
+  modern.mnc.stratos_cloudworks:
+    text: "Stratos Cloudworks"
+  modern.mnc.citrus_devices:
+    text: "Citrus Devices Corp."
+  modern.mnc.prism_search:
+    text: "Prism Alphabetics"
+  modern.mnc.nordlink_telecom:
+    text: "NordLink Core Systems"
+  modern.mnc.monolith_bancorp:
+    text: "Monolith Global Bancorp"
+  modern.mnc.helvetia_trust:
+    text: "Helvetia Meridian Bank"
+  modern.mnc.aegis_clearing:
+    text: "Aegis Interbank Clearing"
+  modern.mnc.solaris_fintech:
+    text: "Solaris CrossPay AG"
+  modern.mnc.boreal_petroleum:
+    text: "Boreal Energy & Grid"
+  modern.mnc.pelican_lng:
+    text: "Pelican Offshore Energy"
+  modern.mnc.helios_renewables:
+    text: "Helios Grid Renewables"
+  modern.mnc.nippon_powergrid:
+    text: "Taiyo Hydrogen & Grid"
+  modern.mnc.omnibox_retail:
+    text: "Omnibox Global Retail"
+  modern.mnc.kurogane_motors:
+    text: "Kurogane Mobility Group"
+  modern.mnc.nordhaus_living:
+    text: "NordHaus Modular Living"
+  modern.mnc.veritas_foods:
+    text: "Veritas Botanical Foods"
+  modern.mnc.helix_biopharma:
+    text: "Helix BioPharma AG"
+  modern.mnc.aether_genomics:
+    text: "Aether Genomics Ltd."
+  modern.mnc.vita_medtech:
+    text: "VitaFlow Diagnostics"
+  modern.mnc.sakura_therapeutics:
+    text: "Sakura Cellular Labs"
+  modern.mnc.apex_advisory:
+    text: "Apex Global Partners LLP"
+  modern.mnc.lexbridge_chambers:
+    text: "LexBridge Cross-Border"
+  modern.mnc.verdicta_audit:
+    text: "Verdicta Assurance & Tax"
+  modern.mnc.pax_arbitration:
+    text: "Pax International Counsel"
+  modern.mnc.vanguard_aerospace:
+    text: "Vanguard AeroSystems"
+  modern.mnc.euroshield_dynamics:
+    text: "EuroShield Mechatronics"
+  modern.mnc.bastion_maritime:
+    text: "Bastion Naval Defense"
+  modern.mnc.kestrel_avionics:
+    text: "Kestrel Avionics Group"
+  modern.mnc.meridian_properties:
+    text: "Meridian Urban Holdings"
+  modern.mnc.atlas_reit:
+    text: "Atlas Logistic Parks REIT"
+  modern.mnc.keystone_developments:
+    text: "Keystone Skyline Group"
+  modern.mnc.rheinbau_estates:
+    text: "RheinBau Commercial AG"
+  modern.opp.business_trip.title:
+    text: "Regional Branch Business Trip ({{.City}})"
+  modern.opp.business_trip.detail:
+    text: "Paid temporary assignment at a domestic branch without changing residency."
+  modern.odds.ict_perf:
+    text: "Strong Performance Record"
+  modern.odds.ict_manager:
+    text: "Executive / L-1A Manager Track"
+  modern.odds.ict_profit:
+    text: "MNC Profitable Operating Streak"
+  modern.odds.dnv_income:
+    text: "Remote Income Cushion"
+  modern.chron.ict_transferred:
+    text: "Completed MNC Intra-Company Transfer to {{.City}} ({{.Country}}) on {{.Visa}}."
+  modern.chron.expat_posting_relocated:
+    text: "Relocated to {{.City}} ({{.Country}}) for Foreign Expat Posting with housing stipend."
+  modern.chron.business_trip_completed:
+    text: "Completed regional branch business trip in {{.City}} (+stipend bonus, zero residency move)."
+  modern.chron.foreign_subsidiary_opened:
+    text: "Expanded business by opening a foreign subsidiary in {{.City}} ({{.Country}})."
+  modern.chron.expat_tax_applied:
+    text: "Auto-enrolled in legal {{.Country}} expat/non-dom tax regime ({{.Regime}})."
+  modern.chron.nomad_burnout_started:
+    text: "Frequent multi-country moves triggered Nomad Burnout (+6 Admin BW, +1.0 Stress/mo)."
+  modern.chron.nomad_burnout_cleared:
+    text: "Settled for 6 months in one city — Nomad Burnout lifted."
+  modern.chron.global_operator_earned:
+    text: "18 months of cross-border MNC leadership unlocked the Global Operator trait!"
+  ui.world.btn_ict:
+    text: "[T: MNC Transfer]"
+  ui.world.mnc_hub_tag:
+    text: "MNC Hub"
+  ui.world.nomad_burnout_tag:
+    text: "Nomad Burnout"
+  ui.mob.tax_regime.worldwide_standard:
+    text: "Worldwide Standard"
+  ui.mob.tax_regime.special_expat_flat:
+    text: "Expat Flat Regime"
+  ui.mob.tax_regime.territorial:
+    text: "Territorial"
+  ui.mob.tax_regime.citizenship_based:
+    text: "Citizenship-Based"
+  ui.mob.tax_regime.dnv_exempt:
+    text: "DNV Tax-Exempt"

@@ -67,6 +67,7 @@ func Check(b *LoadedBundle) error {
 	}
 
 	errs = append(errs, checkGeographyAndSectors(b)...)
+	errs = append(errs, checkMNCs(b)...)
 	errs = append(errs, checkFaculties(b)...)
 	errs = append(errs, checkCareersAndStorylets(b)...)
 	errs = append(errs, checkLocales(b.Catalog)...)
@@ -217,6 +218,28 @@ func checkGeographyAndSectors(b *LoadedBundle) []string {
 			errs = append(errs, fmt.Sprintf("sector %q price/depth must be > 0", sec.ID))
 		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "sector", sec.ID, sec.NameKey)...)
+	}
+	return errs
+}
+
+func checkMNCs(b *LoadedBundle) []string {
+	var errs []string
+	for _, m := range b.MNCList() {
+		if strings.TrimSpace(m.ID) == "" {
+			errs = append(errs, "mnc entry has empty id")
+		}
+		if _, ok := b.Sectors[m.SectorID]; !ok {
+			errs = append(errs, fmt.Sprintf("mnc %q references unknown sector_id %q", m.ID, m.SectorID))
+		}
+		if strings.TrimSpace(m.HQISO3) == "" || len(m.FootprintISO3s) == 0 {
+			errs = append(errs, fmt.Sprintf("mnc %q missing hq_iso3 or footprint_iso3s", m.ID))
+		}
+		for _, cID := range m.FootprintCities {
+			if _, ok := b.Cities[cID]; !ok {
+				errs = append(errs, fmt.Sprintf("mnc %q references unknown footprint_city %q", m.ID, cID))
+			}
+		}
+		errs = append(errs, checkLocaleKeyExists(b.Catalog, "mnc", m.ID, m.NameKey)...)
 	}
 	return errs
 }

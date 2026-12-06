@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -103,6 +104,16 @@ type SectorDef struct {
 	MarketDepthUSD       kernel.Amount `yaml:"market_depth_usd" json:"market_depth_usd"`
 }
 
+// MNCDef defines one satirical global multinational analogue from mncs.yaml (v0.14.2).
+type MNCDef struct {
+	ID              string   `yaml:"id" json:"id"`
+	NameKey         string   `yaml:"name_key" json:"name_key"`
+	HQISO3          string   `yaml:"hq_iso3" json:"hq_iso3"`
+	SectorID        string   `yaml:"sector_id" json:"sector_id"`
+	FootprintISO3s  []string `yaml:"footprint_iso3s" json:"footprint_iso3s"`
+	FootprintCities []string `yaml:"footprint_cities" json:"footprint_cities"`
+}
+
 type statsFile struct {
 	Stats []kernel.StatDef `yaml:"stats"`
 }
@@ -137,6 +148,10 @@ type storyletsFile struct {
 	Storylets []modern.StoryletDef `yaml:"storylets"`
 }
 
+type mncsFile struct {
+	MNCs []MNCDef `yaml:"mncs"`
+}
+
 type localeEntryYAML struct {
 	Text  string            `yaml:"text"`
 	Forms map[string]string `yaml:"forms"`
@@ -162,6 +177,7 @@ type LoadedBundle struct {
 	Faculties  map[string]modern.FacultyDef
 	Careers    map[string]modern.CareerDef
 	Storylets  map[string]modern.StoryletDef
+	MNCs       map[string]MNCDef
 	Catalog    *i18n.Catalog
 	simHash    string
 	localeHash string
@@ -286,6 +302,45 @@ func (b *LoadedBundle) StoryletList() []modern.StoryletDef {
 	return out
 }
 
+// MNCList returns all multinational corporation analogues sorted canonically by ID.
+func (b *LoadedBundle) MNCList() []MNCDef {
+	ids := make([]string, 0, len(b.MNCs))
+	for id := range b.MNCs {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]MNCDef, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, b.MNCs[id])
+	}
+	return out
+}
+
+// MNCsForISO3 returns all MNCs operating within the given sovereign ISO3 code.
+func (b *LoadedBundle) MNCsForISO3(iso3 string) []MNCDef {
+	var out []MNCDef
+	for _, m := range b.MNCList() {
+		for _, f := range m.FootprintISO3s {
+			if strings.EqualFold(f, iso3) {
+				out = append(out, m)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// MNCsForCity returns all MNCs operating within the given active city DefID.
+func (b *LoadedBundle) MNCsForCity(cityDefID string) []MNCDef {
+	var out []MNCDef
+	for _, m := range b.MNCList() {
+		if slices.Contains(m.FootprintCities, cityDefID) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
 // LoadFromFS loads and merges the named pack directories from fsys in topological dependency order,
 // decoding all YAML files with KnownFields(true) and computing separated SimPackHash and LocaleHash.
 func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
@@ -325,6 +380,7 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		Faculties: make(map[string]modern.FacultyDef),
 		Careers:   make(map[string]modern.CareerDef),
 		Storylets: make(map[string]modern.StoryletDef),
+		MNCs:      make(map[string]MNCDef),
 		Catalog:   i18n.NewCatalog(),
 	}
 
@@ -393,6 +449,20 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 			}
 		}); err != nil {
 			return nil, fmt.Errorf("pack %s storylets: %w", id, err)
+		}
+		var dupMNC string
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "mncs.yaml"), func(mf *mncsFile) {
+			for _, mnc := range mf.MNCs {
+				if _, exists := bundle.MNCs[mnc.ID]; exists {
+					dupMNC = mnc.ID
+				}
+				bundle.MNCs[mnc.ID] = mnc
+			}
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s mncs: %w", id, err)
+		}
+		if dupMNC != "" {
+			return nil, fmt.Errorf("pack %s mncs: duplicate mnc id %q", id, dupMNC)
 		}
 		for _, lang := range []string{"en", "ru"} {
 			if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", lang+".yaml"), func(lf *localeFile) {
@@ -563,6 +633,7 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Faculties []modern.FacultyDef  `json:"faculties"`
 		Careers   []modern.CareerDef   `json:"careers"`
 		Storylets []modern.StoryletDef `json:"storylets"`
+		MNCs      []MNCDef             `json:"mncs"`
 	}{
 		Order:     b.Order,
 		Calendar:  b.Calendar,
@@ -576,6 +647,7 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Faculties: b.FacultyList(),
 		Careers:   b.CareerList(),
 		Storylets: b.StoryletList(),
+		MNCs:      b.MNCList(),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {
