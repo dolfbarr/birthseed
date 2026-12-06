@@ -657,8 +657,13 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		return b
 	}
 
-	// Reserve space for header (2 rows) and footer (2 rows: divider + buttons).
-	maxBodyCap := maxInt(height-2-2*padY-4, 4)
+	// Reserve space for header (2 rows) and footer (divider + buttons + optional family toggle).
+	showFamToggle, famOn := m.canTogglePreviewFamily()
+	reservedRows := 4
+	if showFamToggle {
+		reservedRows++
+	}
+	maxBodyCap := maxInt(height-2-2*padY-reservedRows, 4)
 	bodyLines := buildBody(innerW)
 	needsScroll := len(bodyLines) > maxBodyCap
 	showScrollHint := needsScroll && maxBodyCap >= 6
@@ -692,6 +697,15 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	allLines = append(allLines, m.Theme.RuleLine(innerW))
 	if showScrollHint {
 		allLines = append(allLines, m.Theme.Footer.Render(ClampLine(m.tr("ui.preview.scroll_hint"), innerW)))
+	}
+	famRelY := -1
+	if showFamToggle {
+		famRelY = len(allLines)
+		if famOn {
+			allLines = append(allLines, m.Theme.Positive.Render(ClampLine(m.tr("ui.preview.family_move_together"), innerW)))
+		} else {
+			allLines = append(allLines, m.Theme.Badge.Render(ClampLine(m.tr("ui.preview.family_stay_home"), innerW)))
+		}
 	}
 	btnRelY := len(allLines)
 	allLines = append(allLines, ClampLine(btnLine, innerW))
@@ -735,6 +749,14 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		mod.resetModalPaneScrolls()
 		return mod.maybeResumeAutoPlay()
 	})
+
+	if showFamToggle && famRelY >= 0 {
+		famY := startY + famRelY
+		m.addHit(startX, famY, startX+maxInt(innerW-1, 0), famY, func(mod *Model) tea.Cmd {
+			mod.togglePreviewFamily()
+			return nil
+		})
+	}
 
 	return ClampFrame(placed, width, height)
 }

@@ -24,27 +24,31 @@ type eduPayModeOption struct {
 // OpenEducationModal opens the 4-step Country-Localized Degree, Faculty, University Tier & Seat,
 // Specialization, Optional Minor, and Financing picker, positioning cursor on the first eligible tier
 // (preferring Bachelor's when eligible).
+func (m *Model) firstEligibleDegreeIndex(cat sim.EducationCatalogView) int {
+	firstElig := -1
+	for i, d := range cat.Degrees {
+		if !d.Eligible {
+			continue
+		}
+		if firstElig < 0 {
+			firstElig = i
+		}
+		if d.Tier == modern.DegreeBachelors {
+			return i
+		}
+	}
+	return firstElig
+}
+
 func (m *Model) OpenEducationModal() {
 	m.Playing = false
 	m.ShowEducationModal = true
+	m.EduTargetISO = ""
 	m.EduStep = 0 // 0=Degree Tier, 1=Faculty, 2=University Tier & Seat, 3=Spec + Minor + Financing
 	m.EduTierCursor = 0
 	if m.Engine != nil {
-		cat := m.Engine.QueryEducationCatalog(m.Lang)
-		firstElig := -1
-		for i, d := range cat.Degrees {
-			if !d.Eligible {
-				continue
-			}
-			if firstElig < 0 {
-				firstElig = i
-			}
-			if d.Tier == modern.DegreeBachelors {
-				firstElig = i
-				break
-			}
-		}
-		if firstElig >= 0 {
+		cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
+		if firstElig := m.firstEligibleDegreeIndex(cat); firstElig >= 0 {
 			m.EduTierCursor = firstElig
 		}
 	}
@@ -55,6 +59,46 @@ func (m *Model) OpenEducationModal() {
 	m.EduUseLoan = false
 	m.EduPayMode = ""
 	m.StatusMsg = ""
+}
+
+func (m *Model) cycleEduDestination(delta int) {
+	if m.Engine == nil {
+		return
+	}
+	dests := m.Engine.QueryStudyAbroadDestinations(m.Lang)
+	if len(dests) <= 1 {
+		return
+	}
+	idx := 0
+	for i, d := range dests {
+		if m.EduTargetISO == "" {
+			if d.IsHome {
+				idx = i
+				break
+			}
+		} else if strings.EqualFold(d.ISO3, m.EduTargetISO) {
+			idx = i
+			break
+		}
+	}
+	next := (idx + delta + len(dests)) % len(dests)
+	if dests[next].IsHome {
+		m.EduTargetISO = ""
+	} else {
+		m.EduTargetISO = dests[next].ISO3
+	}
+	m.EduTierCursor = 0
+	m.EduFacultyCursor = 0
+	m.EduUniCursor = 0
+	m.EduSpecCursor = 0
+	m.EduMinorCursor = 0
+	m.EduPayMode = ""
+	m.StatusMsg = ""
+	m.setPaneOffset("edu_body", 0)
+	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
+	if firstElig := m.firstEligibleDegreeIndex(cat); firstElig >= 0 {
+		m.EduTierCursor = firstElig
+	}
 }
 
 func eduSelectedMinorID(cat sim.EducationCatalogView, tier, facID string, minorCursor int) string {
@@ -177,7 +221,7 @@ func resolveActiveEduPayMode(modes []eduPayModeOption, selected string, legacyLo
 }
 
 func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
-	cat := m.Engine.QueryEducationCatalog(m.Lang)
+	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
 		m.ShowEducationModal = false
 		return m, nil
@@ -193,7 +237,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
 	selFac := eligFacs[m.EduFacultyCursor]
 	minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
-	unis := m.Engine.QueryDomesticUniOptions(m.Lang, selDeg.Tier, selFac.ID, minorID)
+	unis := m.Engine.QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
 	m.EduUniCursor = clampInt(m.EduUniCursor, 0, maxInt(len(unis)-1, 0))
 	var selUni sim.UniOptionRow
 	if len(unis) > 0 {
@@ -202,6 +246,12 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	m.EduSpecCursor = clampInt(m.EduSpecCursor, 0, maxInt(len(selFac.Specializations)-1, 0))
 
 	switch key {
+	case "c", "]":
+		m.cycleEduDestination(1)
+		return m, nil
+	case "[":
+		m.cycleEduDestination(-1)
+		return m, nil
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -358,15 +408,16 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		_, activeMode := resolveActiveEduPayMode(modes, m.EduPayMode, m.EduUseLoan)
 
 		raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{
-			Kind:             "degree",
-			DegreeTier:       selDeg.Tier,
-			MajorID:          selFac.ID,
-			SpecializationID: specID,
-			MinorMajorID:     minorID,
-			InstitutionTier:  selUni.Tier,
-			SeatTrack:        selUni.Seat,
-			PaymentMode:      activeMode.PaymentMode,
-			UseLoan:          activeMode.UseLoan,
+			Kind:              "degree",
+			DegreeTier:        selDeg.Tier,
+			MajorID:           selFac.ID,
+			SpecializationID:  specID,
+			MinorMajorID:      minorID,
+			TargetCountryISO3: m.EduTargetISO,
+			InstitutionTier:   selUni.Tier,
+			SeatTrack:         selUni.Seat,
+			PaymentMode:       activeMode.PaymentMode,
+			UseLoan:           activeMode.UseLoan,
 		})
 		env := kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw}
 		prev := m.Engine.Preview(m.Lang, env)
@@ -405,7 +456,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		padY, padX = 0, 1
 		boxStyle = m.Theme.ModalBox.Padding(0, 1)
 	}
-	cat := m.Engine.QueryEducationCatalog(m.Lang)
+	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	boxW := minInt(width-4, 88)
 	innerW := maxInt(boxW-padX*2, 40)
 
@@ -423,16 +474,65 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	minPill := m.tr("ui.dock.minimize")
 	headerLine := joinLeftRightOpt(m.Theme.Brand.Render(stepTitle), m.Theme.Badge.Render(minPill), innerW, m.Theme.ASCII)
 	hintLine := pickLang(ru,
-		"↑/↓: Choose · Enter: Next · [M]: Minor · [F]: Pay · Tab: Min · Esc: Back",
-		"↑/↓: Выбор · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
-	if innerW >= 92 {
+		"↑/↓: Choose · [C]: Country · Enter: Next · [M]: Minor · [F]: Pay · Tab: Min · Esc: Back",
+		"↑/↓: Выбор · [C]: Страна · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
+	if innerW >= 96 {
 		hintLine = pickLang(ru,
-			"↑/↓/PgUp/PgDn: Choose · Enter: Next · [M]: Minor · [F]: Financing · Tab: Min · Esc: Back",
-			"↑/↓/PgUp/PgDn: Выбор · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
+			"↑/↓/PgUp/PgDn: Choose · [C]: Country · Enter: Next · [M]: Minor · [F]: Financing · Tab: Min · Esc: Back",
+			"↑/↓/PgUp/PgDn: Выбор · [C]: Страна · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
 	}
+
+	dests := m.Engine.QueryStudyAbroadDestinations(m.Lang)
+	selDest := sim.StudyAbroadDestRow{
+		ISO3:   cat.CountryISO3,
+		Name:   cat.CountryISO3,
+		IsHome: true,
+	}
+	for _, d := range dests {
+		if m.EduTargetISO == "" {
+			if d.IsHome {
+				selDest = d
+				break
+			}
+		} else if strings.EqualFold(d.ISO3, m.EduTargetISO) {
+			selDest = d
+			break
+		}
+	}
+	leftArrow := "[<]"
+	rightArrow := "[>]"
+	tag := m.tr("ui.edu.home_country")
+	statusTxt := ""
+	if !selDest.IsHome {
+		tag = m.tr("ui.edu.abroad_tag")
+		langTag := m.tr("ui.edu.lang_gate_fail")
+		if selDest.LangGateOK {
+			langTag = m.tr("ui.edu.lang_gate_ok")
+		}
+		if selDest.NeedsVisa {
+			statusTxt = fmt.Sprintf(" · %s · %s %d%%", langTag, m.tr("ui.edu.visa_odds"), selDest.VisaOddsPct)
+		} else {
+			statusTxt = fmt.Sprintf(" · %s", langTag)
+		}
+	}
+	midText := fmt.Sprintf("%s: %s (%s) [%s]%s", m.tr("ui.edu.study_country"), selDest.Name, selDest.ISO3, tag, statusTxt)
+	midCap := maxInt(innerW-ansi.StringWidth(leftArrow)-ansi.StringWidth(rightArrow)-2, 8)
+	midFit := TruncateTail(midText, midCap, m.Theme.ASCII)
+	destLeft := m.Theme.Badge.Render(leftArrow) + " "
+	if !selDest.IsHome && !selDest.LangGateOK {
+		destLeft += m.Theme.Warning.Render(midFit)
+	} else if !selDest.IsHome {
+		destLeft += m.Theme.Positive.Render(midFit)
+	} else {
+		destLeft += m.Theme.Value.Render(midFit)
+	}
+	destBar := joinLeftRightOpt(destLeft, m.Theme.Badge.Render(rightArrow), innerW, m.Theme.ASCII)
+
+	const destBarIdx = 2
 	hdrLines := []string{
 		headerLine,
 		m.Theme.Muted.Render(FitWidth(hintLine, innerW)),
+		destBar,
 		m.Theme.RuleLine(innerW),
 	}
 
@@ -453,7 +553,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
 		selFac := eligFacs[m.EduFacultyCursor]
 		minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
-		unis := m.Engine.QueryDomesticUniOptions(m.Lang, selDeg.Tier, selFac.ID, minorID)
+		unis := m.Engine.QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
 		m.EduUniCursor = clampInt(m.EduUniCursor, 0, maxInt(len(unis)-1, 0))
 
 		switch m.EduStep {
@@ -763,6 +863,20 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		mod.MinimizeActiveModal()
 		return nil
 	})
+	if len(dests) > 1 {
+		lw := ansi.StringWidth(leftArrow)
+		rw := ansi.StringWidth(rightArrow)
+		m.addHit(contentX, contentY+destBarIdx, minInt(contentX+lw-1, width-1), contentY+destBarIdx, func(mod *Model) tea.Cmd {
+			mod.cycleEduDestination(-1)
+			return nil
+		})
+		rx2 := minInt(contentX+innerW-1, width-1)
+		rx1 := maxInt(rx2-rw+1, contentX)
+		m.addHit(rx1, contentY+destBarIdx, rx2, contentY+destBarIdx, func(mod *Model) tea.Cmd {
+			mod.cycleEduDestination(1)
+			return nil
+		})
+	}
 	m.registerPaneHits(contentX, contentY+len(hdrLines), relHits)
 	m.registerPaneRect("edu_body", contentX, contentY+len(hdrLines), contentX+innerW-1, contentY+len(hdrLines)+bodyH-1, maxOff)
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)

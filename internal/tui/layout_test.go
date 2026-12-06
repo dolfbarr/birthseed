@@ -2,6 +2,7 @@ package tui_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -5125,6 +5126,233 @@ func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
 				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
 			}
 			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}
+
+func TestV0141StudyAbroadWHVAndFamilyToggleUI(t *testing.T) {
+	eng, err := sim.NewPlayableModernEngine(14199, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         24,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     95_000_000,
+		StartingEducation:   88,
+		AutoPilotGuardrails: false,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	actID := eng.State.ActiveActorID
+	act := eng.State.Entities.Get(actID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson)
+	pc.EarnedDegrees = []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "DEU"}}
+	pc.Degrees = []string{modern.DegreeBachelors}
+	pc.LanguageFluencies[modern.LangEnglish] = 80.0
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+
+	var deuID, usaID, deuCityID, usaCityID kernel.EntityID
+	for _, cid := range eng.State.Entities.ByKind(kernel.KindCountry) {
+		if cEnt := eng.State.Entities.Get(cid); cEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry); ok {
+				switch cc.ISO3 {
+				case "DEU":
+					deuID = cid
+				case "USA":
+					usaID = cid
+				}
+			}
+		}
+	}
+	for _, ci := range eng.QueryWorld("en").Cities {
+		switch ci.CountryISO3 {
+		case "DEU":
+			if deuCityID == 0 {
+				deuCityID = ci.CityID
+			}
+		case "USA":
+			if usaCityID == 0 {
+				usaCityID = ci.CityID
+			}
+		}
+	}
+	spEnt := eng.State.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindPerson,
+		Alive:     true,
+		NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Jordan Taylor"), "ru": kernel.StrParam("Джордан Тейлор")}),
+		BaseStats: map[kernel.StatID]float64{"core:stat:health": 85, "core:stat:education": 72},
+	})
+	_ = kernel.SetComponent(spEnt, eng.Components, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 25, CitizenshipCountryID: usaID, ResidenceCountryID: deuID, ResidenceCityID: deuCityID,
+	})
+	spRel := kernel.Relation{From: actID, To: spEnt.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 88, CreatedAt: 0}
+	modern.SetRelationStage(&spRel, modern.StageMarried, 0)
+	eng.State.Graph.Add(spRel)
+
+	childEnt := eng.State.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindPerson,
+		Alive:     true,
+		BaseStats: map[kernel.StatID]float64{"core:stat:health": 90},
+	})
+	_ = kernel.SetComponent(childEnt, eng.Components, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 5, CitizenshipCountryID: deuID, ResidenceCountryID: deuID, ResidenceCityID: deuCityID,
+	})
+	eng.State.Graph.Add(kernel.Relation{From: actID, To: childEnt.ID, Kind: kernel.RelChild, Strength: 95})
+
+	if !eng.HasAccompanyingEligibleFamily() {
+		t.Fatal("expected HasAccompanyingEligibleFamily=true for married actor with minor child")
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+
+	// 1. Education modal Study Abroad destination cycling + Step 4 confirm payload propagation.
+	m.OpenEducationModal()
+	if m.EduTargetISO != "" {
+		t.Fatalf("expected initial EduTargetISO empty (home), got %q", m.EduTargetISO)
+	}
+	m.Update(keyRune(']'))
+	if m.EduTargetISO == "" {
+		t.Fatal("expected ']' in EducationModal to switch to abroad country")
+	}
+	firstAbroad := m.EduTargetISO
+	m.Update(keyRune('['))
+	if m.EduTargetISO != "" {
+		t.Fatalf("expected '[' to cycle back to home, got %q", m.EduTargetISO)
+	}
+	m.Update(keyRune('c'))
+	if m.EduTargetISO != firstAbroad {
+		t.Fatalf("expected 'c' to cycle forward to %q, got %q", firstAbroad, m.EduTargetISO)
+	}
+
+	viewports := [][2]int{{120, 36}, {100, 30}, {80, 24}}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range viewports {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0141_study_abroad_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.edu.") {
+				t.Fatalf("unresolved locale key in EducationModal (%s): %s", lang, plain)
+			}
+		}
+	}
+
+	// Test clicking [>] on Study Abroad destination bar cycles destination.
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	eduFrame := m.View()
+	clickedDest := false
+	for y, ln := range strings.Split(ansi.Strip(eduFrame), "\n") {
+		if col := strings.Index(ln, "[>]"); col >= 0 {
+			clickX := ansi.StringWidth(ln[:col])
+			before := m.EduTargetISO
+			m.Update(tea.MouseMsg{X: clickX, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
+			if m.EduTargetISO != before {
+				clickedDest = true
+			}
+			break
+		}
+	}
+	if !clickedDest {
+		t.Fatal("expected clicking [>] on Study Country bar to cycle destination")
+	}
+	for m.EduTargetISO != "USA" {
+		m.Update(keyRune(']'))
+		if m.EduTargetISO == firstAbroad {
+			break
+		}
+	}
+
+	// Walk through steps 0->1->2->3->confirm and verify TargetCountryISO3 propagates into preview + [F] toggles on Study Abroad preview.
+	catUS := eng.QueryEducationCatalogForCountry("en", m.EduTargetISO)
+	for i, d := range catUS.Degrees {
+		if d.Tier == modern.DegreeMasters {
+			m.EduTierCursor = i
+			break
+		}
+	}
+	for step := 0; step < 4; step++ {
+		m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	}
+	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdEnrollEducation {
+		t.Fatalf("expected CmdEnrollEducation preview on step 4 confirm, got %+v", m.PendingCmd)
+	}
+	var enrollP sim.EnrollEducationPayload
+	if err := json.Unmarshal(m.PendingCmd.Payload, &enrollP); err != nil {
+		t.Fatalf("unmarshal EnrollEducationPayload: %v", err)
+	}
+	if enrollP.TargetCountryISO3 != m.EduTargetISO {
+		t.Fatalf("expected TargetCountryISO3=%q, got %q", m.EduTargetISO, enrollP.TargetCountryISO3)
+	}
+	m.Update(keyRune('f'))
+	_ = json.Unmarshal(m.PendingCmd.Payload, &enrollP)
+	if !enrollP.AccompanyFamily {
+		t.Fatal("expected 'f' in Study Abroad preview modal to toggle AccompanyFamily=true")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 2. [F] Family Preview toggle on cross-border CmdApplyVisa & CmdRelocate previews (EN & RU across all 3 viewports).
+	rawVisaUS, _ := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "USA", Kind: modern.VisaSkilledWork})
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawVisaUS})
+	m.Update(keyRune('f'))
+	var visaP sim.ApplyVisaPayload
+	_ = json.Unmarshal(m.PendingCmd.Payload, &visaP)
+	if !visaP.AccompanyFamily {
+		t.Fatal("expected 'f' in ApplyVisa preview modal to toggle AccompanyFamily=true")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Grant active USA Spouse Visa so cross-border CmdRelocate to NYC previews valid move costs (+35% on Family=true).
+	pcRel, _, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson)
+	modern.UpsertVisaRecord(&pcRel, modern.VisaRecord{
+		CountryISO3: "USA", CountryID: usaID, Kind: modern.VisaSpouseFamily, SponsorSpouseID: spEnt.ID,
+		GrantedAtTick: 0, ExpiresAtTick: 24, WorkRight: modern.WorkRightFull,
+	})
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pcRel)
+
+	rawReloc, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: usaCityID})
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawReloc})
+	if m.ActivePreview == nil || !m.ActivePreview.Valid {
+		t.Fatalf("expected valid CmdRelocate preview, got %+v", m.ActivePreview)
+	}
+	deltaAlone := m.ActivePreview.GuaranteedDeltas[0].Delta
+	m.Update(keyRune('f'))
+	var relP sim.RelocatePayload
+	_ = json.Unmarshal(m.PendingCmd.Payload, &relP)
+	if !relP.AccompanyFamily {
+		t.Fatal("expected 'f' in Relocate Preview modal to toggle AccompanyFamily=true")
+	}
+	if m.ActivePreview.GuaranteedDeltas[0].Delta == deltaAlone {
+		t.Fatalf("expected +35%% move cost update after toggling Family=true, still %q", deltaAlone)
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range viewports {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0141_family_preview_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.preview.") || !strings.Contains(plain, "[F]") {
+				t.Fatalf("[%s %dx%d] expected [F] Family toggle in Preview modal, got:\n%s", lang, vp[0], vp[1], plain)
+			}
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 3. [V] Mobility modal displays all 7 pathways including Working Holiday & Spouse/Family Visa across all viewports.
+	m.OpenMobilityModal("USA")
+	ov := eng.QueryMobilityOverview("en", "USA")
+	if len(ov.Pathways) != 7 {
+		t.Fatalf("expected 7 mobility pathways in v0.14.1, got %d", len(ov.Pathways))
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range viewports {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0141_mobility_7paths_%s_%dx%d", lang, vp[0], vp[1]), frame, vp[0], vp[1])
 		}
 	}
 }

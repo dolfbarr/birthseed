@@ -1873,6 +1873,135 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// Shots 55-57 (v0.14.1): Study Abroad Destination Picker, Accompanying Family Preview Toggle, WHV/Spouse Visas Modal.
+	if engV141, err := sim.NewPlayableModernEngine(14130, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 24, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 95_000_000, StartingEducation: 88, AutoPilotGuardrails: false,
+	}); err == nil {
+		ws141 := engV141.State
+		act141 := ws141.Entities.Get(ws141.ActiveActorID)
+		pc141, _, _ := kernel.GetComponent[modern.PersonComponent](act141, engV141.Components, modern.CompPerson)
+		pc141.EarnedDegrees = []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "DEU"}}
+		pc141.Degrees = []string{modern.DegreeBachelors}
+		pc141.LanguageFluencies[modern.LangEnglish] = 82.0
+		_ = kernel.SetComponent(act141, engV141.Components, modern.CompPerson, pc141)
+
+		var deuID, usaID, deuCityID, usaCityID kernel.EntityID
+		for _, cid := range ws141.Entities.ByKind(kernel.KindCountry) {
+			if cEnt := ws141.Entities.Get(cid); cEnt != nil {
+				if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, engV141.Components, modern.CompCountry); ok {
+					if cc.ISO3 == "DEU" {
+						deuID = cid
+					} else if cc.ISO3 == "USA" {
+						usaID = cid
+					}
+				}
+			}
+		}
+		for _, ci := range engV141.QueryWorld("en").Cities {
+			if ci.CountryISO3 == "DEU" && deuCityID == 0 {
+				deuCityID = ci.CityID
+			} else if ci.CountryISO3 == "USA" && usaCityID == 0 {
+				usaCityID = ci.CityID
+			}
+		}
+		spEnt := ws141.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindPerson,
+			Alive:     true,
+			NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Alex Smith"), "ru": kernel.StrParam("Алекс Смит")}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 86, "core:stat:education": 74},
+		})
+		_ = kernel.SetComponent(spEnt, engV141.Components, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 25, CitizenshipCountryID: usaID, ResidenceCountryID: deuID, ResidenceCityID: deuCityID,
+		})
+		spRel := kernel.Relation{From: act141.ID, To: spEnt.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 90, CreatedAt: 0}
+		modern.SetRelationStage(&spRel, modern.StageMarried, 0)
+		ws141.Graph.Add(spRel)
+
+		childEnt := ws141.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindPerson,
+			Alive:     true,
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 92},
+		})
+		_ = kernel.SetComponent(childEnt, engV141.Components, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 4, CitizenshipCountryID: deuID, ResidenceCountryID: deuID, ResidenceCityID: deuCityID,
+		})
+		ws141.Graph.Add(kernel.Relation{From: act141.ID, To: childEnt.ID, Kind: kernel.RelChild, Strength: 95})
+
+		m141 := tui.NewModel(engV141, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+		m141.ShowLaunchFork = false
+
+		// Shot 55: Education Modal with Study Abroad picker switched to USA (Step 3 University & Tuition).
+		m141.OpenEducationModal()
+		for range 8 {
+			if m141.EduTargetISO == "USA" {
+				break
+			}
+			m141.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{']'}})
+		}
+		catUS := engV141.QueryEducationCatalogForCountry("en", m141.EduTargetISO)
+		for i, d := range catUS.Degrees {
+			if d.Tier == modern.DegreeMasters {
+				m141.EduTierCursor = i
+				break
+			}
+		}
+		m141.EduStep = 2
+		m141.Lang = "en"
+		m141.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "55_v0141_study_abroad_modal_en_120x36", Title: "worldline — 55 Study Abroad Country Picker & Tuition [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m141.RenderFrame(),
+		})
+		m141.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "55_v0141_study_abroad_modal_ru_120x36", Title: "worldline — 55 Обучение за рубежом и стоимость [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m141.RenderFrame(),
+		})
+		m141.ShowEducationModal = false
+
+		// Shot 56: Preview Modal with Accompanying Family [F] toggle (+35% move cost) for cross-border Relocation.
+		modern.UpsertVisaRecord(&pc141, modern.VisaRecord{
+			CountryISO3: "USA", CountryID: usaID, Kind: modern.VisaSpouseFamily, SponsorSpouseID: spEnt.ID,
+			GrantedAtTick: 0, ExpiresAtTick: 24, WorkRight: modern.WorkRightFull,
+		})
+		_ = kernel.SetComponent(act141, engV141.Components, modern.CompPerson, pc141)
+
+		rawRel141, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: usaCityID, AccompanyFamily: true})
+		m141.Lang = "en"
+		m141.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawRel141})
+		m141.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "56_v0141_family_preview_toggle_en_120x36", Title: "worldline — 56 Accompanying Family Preview Toggle (+35%) [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m141.RenderFrame(),
+		})
+		m141.Lang = "ru"
+		m141.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawRel141})
+		shots = append(shots, shotSpec{
+			Name: "56_v0141_family_preview_toggle_ru_120x36", Title: "worldline — 56 Переезд с семьёй (+35%) в окне предпросмотра [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m141.RenderFrame(),
+		})
+		m141.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		modern.RemoveVisaRecord(&pc141, "USA", modern.VisaSpouseFamily)
+		_ = kernel.SetComponent(act141, engV141.Components, modern.CompPerson, pc141)
+
+		// Shot 57: [V] Mobility Modal showing all 7 visa pathways including Working Holiday and Spouse/Family Visa.
+		m141.OpenMobilityModal("USA")
+		m141.MobilitySection = 0
+		m141.MobilityCursor = 3
+		m141.Lang = "en"
+		m141.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "57_v0141_whv_spouse_visas_modal_en_120x36", Title: "worldline — 57 Working Holiday & Spouse/Family Visas [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m141.RenderFrame(),
+		})
+		m141.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "57_v0141_whv_spouse_visas_modal_ru_120x36", Title: "worldline — 57 Визы Work & Travel и семейная виза [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m141.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

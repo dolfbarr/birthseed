@@ -3,6 +3,7 @@ package tui
 import (
 	"crypto/rand"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -129,6 +130,7 @@ type MinimizedModal struct {
 	InterruptCursor         int
 	OppChoiceCursor         int
 	EduStep                 int
+	EduTargetISO            string
 	EduTierCursor           int
 	EduFacultyCursor        int
 	EduSpecCursor           int
@@ -376,6 +378,7 @@ type Model struct {
 	ShowEndScreen            bool
 	EndHeirCursor            int
 	ShowEducationModal       bool
+	EduTargetISO             string
 	EduStep                  int
 	EduTierCursor            int
 	EduFacultyCursor         int
@@ -726,6 +729,7 @@ func (m *Model) MinimizeActiveModal() {
 			TitleEN:          fmt.Sprintf("University Enrollment (Step %d/4)", m.EduStep+1),
 			TitleRU:          fmt.Sprintf("Поступление в вуз (Шаг %d/4)", m.EduStep+1),
 			EduStep:          m.EduStep,
+			EduTargetISO:     m.EduTargetISO,
 			EduTierCursor:    m.EduTierCursor,
 			EduFacultyCursor: m.EduFacultyCursor,
 			EduSpecCursor:    m.EduSpecCursor,
@@ -808,6 +812,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 	case MinimizedEducation:
 		m.ShowEducationModal = true
 		m.EduStep = mm.EduStep
+		m.EduTargetISO = mm.EduTargetISO
 		m.EduTierCursor = mm.EduTierCursor
 		m.EduFacultyCursor = mm.EduFacultyCursor
 		m.EduSpecCursor = mm.EduSpecCursor
@@ -1619,6 +1624,8 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 		m.setPaneOffset("preview_body", 0)
 	case "end":
 		m.setPaneOffset("preview_body", m.maxOffsetForPane("preview_body"))
+	case "f":
+		m.togglePreviewFamily()
 	case "l":
 		m.ToggleLang()
 	case "v":
@@ -1629,6 +1636,93 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+// canTogglePreviewFamily reports whether the active Preview modal represents a cross-border
+// visa, study abroad, or relocation command for an actor with an eligible spouse/minor children.
+func (m *Model) canTogglePreviewFamily() (eligible bool, accompany bool) {
+	if m.Engine == nil || m.PendingCmd == nil || m.ActivePreview == nil || !m.Engine.HasAccompanyingEligibleFamily() {
+		return false, false
+	}
+	homeISO := strings.ToUpper(strings.TrimSpace(m.Engine.QueryEducationCatalog(m.Lang).CountryISO3))
+	switch m.PendingCmd.Type {
+	case sim.CmdApplyVisa:
+		var p sim.ApplyVisaPayload
+		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil && p.TargetISO3 != "" && !strings.EqualFold(p.TargetISO3, homeISO) {
+			return true, p.AccompanyFamily
+		}
+	case sim.CmdEnrollEducation:
+		var p sim.EnrollEducationPayload
+		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil && p.TargetCountryISO3 != "" && !strings.EqualFold(p.TargetCountryISO3, homeISO) {
+			return true, p.AccompanyFamily
+		}
+	case sim.CmdRelocate:
+		var p sim.RelocatePayload
+		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil && p.TargetCityID != 0 {
+			for _, ci := range m.Engine.QueryWorld(m.Lang).Cities {
+				if ci.CityID == p.TargetCityID && ci.CountryISO3 != "" && !strings.EqualFold(ci.CountryISO3, homeISO) {
+					return true, p.AccompanyFamily
+				}
+			}
+		}
+	case sim.CmdPromoteAndRelocate:
+		var p sim.PromoteAndRelocatePayload
+		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil && p.GlobalCityID != "" {
+			for _, ci := range m.Engine.SearchGlobalCities(m.Lang, "", 2000) {
+				if ci.CityID == p.GlobalCityID && ci.CountryISO3 != "" && !strings.EqualFold(ci.CountryISO3, homeISO) {
+					return true, p.AccompanyFamily
+				}
+			}
+		}
+	}
+	return false, false
+}
+
+// togglePreviewFamily flips AccompanyFamily on cross-border preview payloads and refreshes ActionPreview.
+func (m *Model) togglePreviewFamily() {
+	eligible, cur := m.canTogglePreviewFamily()
+	if !eligible || m.PendingCmd == nil || m.Engine == nil {
+		return
+	}
+	next := !cur
+	var (
+		raw []byte
+		err error
+	)
+	switch m.PendingCmd.Type {
+	case sim.CmdApplyVisa:
+		var p sim.ApplyVisaPayload
+		if err = json.Unmarshal(m.PendingCmd.Payload, &p); err == nil {
+			p.AccompanyFamily = next
+			raw, err = sim.MarshalPayload(p)
+		}
+	case sim.CmdEnrollEducation:
+		var p sim.EnrollEducationPayload
+		if err = json.Unmarshal(m.PendingCmd.Payload, &p); err == nil {
+			p.AccompanyFamily = next
+			raw, err = sim.MarshalPayload(p)
+		}
+	case sim.CmdRelocate:
+		var p sim.RelocatePayload
+		if err = json.Unmarshal(m.PendingCmd.Payload, &p); err == nil {
+			p.AccompanyFamily = next
+			raw, err = sim.MarshalPayload(p)
+		}
+	case sim.CmdPromoteAndRelocate:
+		var p sim.PromoteAndRelocatePayload
+		if err = json.Unmarshal(m.PendingCmd.Payload, &p); err == nil {
+			p.AccompanyFamily = next
+			raw, err = sim.MarshalPayload(p)
+		}
+	default:
+		return
+	}
+	if err != nil || len(raw) == 0 {
+		return
+	}
+	m.PendingCmd.Payload = raw
+	prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
+	m.ActivePreview = &prev
 }
 
 // RemoveQueuedDecision cancels a scheduled decision from the Planned Queue by ID.
