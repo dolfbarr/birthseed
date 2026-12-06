@@ -734,19 +734,19 @@ type VisaRecord struct {
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.
 type CareerComponent struct {
-	EmployerID        kernel.EntityID   `json:"employer_id,omitempty"`
-	EmployerCityID    kernel.EntityID   `json:"employer_city_id,omitempty"`
-	EmployerCountryID kernel.EntityID   `json:"employer_country_id,omitempty"`
-	CareerDefID       string            `json:"career_def_id,omitempty"`
-	SectorID          string            `json:"sector_id,omitempty"`
-	TrackID           string            `json:"track_id,omitempty"`
-	Branch            string            `json:"branch,omitempty"`
-	GradeKey          string            `json:"grade_key,omitempty"`
-	Rung              int               `json:"rung,omitempty"`
-	RemoteTier        string            `json:"remote_tier,omitempty"` // "onsite", "domestic", "regional", "global"
-	Currency          kernel.ResourceID `json:"currency,omitempty"`
-	MonthlySalary     kernel.Amount     `json:"monthly_salary,omitempty"`
-	BaseMonthlySalary kernel.Amount     `json:"base_monthly_salary,omitempty"`
+	EmployerID             kernel.EntityID   `json:"employer_id,omitempty"`
+	EmployerCityID         kernel.EntityID   `json:"employer_city_id,omitempty"`
+	EmployerCountryID      kernel.EntityID   `json:"employer_country_id,omitempty"`
+	CareerDefID            string            `json:"career_def_id,omitempty"`
+	SectorID               string            `json:"sector_id,omitempty"`
+	TrackID                string            `json:"track_id,omitempty"`
+	Branch                 string            `json:"branch,omitempty"`
+	GradeKey               string            `json:"grade_key,omitempty"`
+	Rung                   int               `json:"rung,omitempty"`
+	RemoteTier             string            `json:"remote_tier,omitempty"` // "onsite", "domestic", "regional", "global"
+	Currency               kernel.ResourceID `json:"currency,omitempty"`
+	MonthlySalary          kernel.Amount     `json:"monthly_salary,omitempty"`
+	BaseMonthlySalary      kernel.Amount     `json:"base_monthly_salary,omitempty"`
 	BandwidthCost          int               `json:"bandwidth_cost,omitempty"`
 	TenureMonths           int               `json:"tenure_months,omitempty"`
 	Performance            float64           `json:"performance,omitempty"` // 0..100

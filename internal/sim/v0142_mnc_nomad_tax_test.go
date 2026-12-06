@@ -375,7 +375,7 @@ func TestV0142USCBTCapitalGainsExpatPostingVsBusinessTripAndOverview(t *testing.
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
-	act, pc := v0140ActorPC(t, eng)
+	_, pc := v0140ActorPC(t, eng)
 	nycID := pc.ResidenceCityID
 	berlinID, _ := v0140FindCityByISO(t, eng, "DEU")
 	austinID, _ := v0140FindCityByISO(t, eng, "USA")
@@ -415,7 +415,7 @@ func TestV0142USCBTCapitalGainsExpatPostingVsBusinessTripAndOverview(t *testing.
 	mc.Price *= 2
 	_ = kernel.SetComponent(mEnt, eng.Components, modern.CompMarket, mc)
 
-	act, pc = v0140ActorPC(t, eng)
+	act, pc := v0140ActorPC(t, eng)
 	pc.TaxResidencyCountryID = areID
 	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
 
