@@ -260,13 +260,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil {
 			return err
 		}
+		hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+		onSabbatical := hasHC && hc.SabbaticalUntilTick > ws.Clock.Tick
+		onMedicalLeave := hasHC && hc.MedicalLeaveUntilTick > ws.Clock.Tick && !onSabbatical
+
 		var carPtr *modern.CareerComponent
 		if hasCareer && career.EmployerID != 0 {
 			carPtr = &career
 		}
 		agg := s.itemEffects(ctx, ent, pc, carPtr)
 		if pid == ws.ActiveActorID {
-			s.applyFocus(ws.Focus, ent, &career, hasCareer, pc, agg)
+			s.applyFocus(ws.Focus, ent, &career, hasCareer && !onSabbatical && !onMedicalLeave, pc, agg)
 			// 2b. Hybrid Active Job-Search & Stage 2 Interview progression.
 			s.tickJobSearchAndInterviews(ctx, ent, &pc, career, hasCareer)
 		}
@@ -286,9 +290,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
-		onSabbatical := hasHC && hc.SabbaticalUntilTick > ws.Clock.Tick
-		onMedicalLeave := hasHC && hc.MedicalLeaveUntilTick > ws.Clock.Tick && !onSabbatical
 		if onSabbatical {
 			// Active sabbatical: $0 salary, frozen Performance, no layoff or promo rolls.
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {

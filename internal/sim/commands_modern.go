@@ -87,6 +87,21 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 	case modern.StoryletStressBreakTier3:
 		e.resolveStressBreak(ctx, 3, choiceID)
 		return
+	case modern.StoryletHealthAcuteSevere:
+		e.resolveHealthAcuteSevere(ctx, choiceID)
+		return
+	case modern.StoryletHealthInjurySevere:
+		e.resolveHealthInjurySevere(ctx, choiceID)
+		return
+	case modern.StoryletPetVetEmergency:
+		e.resolvePetVetEmergency(ctx, choiceID)
+		return
+	case modern.StoryletPetMourningBeat:
+		e.resolvePetMourningBeat(ctx, choiceID)
+		return
+	case modern.StoryletPetCareWarning:
+		e.resolvePetCareWarning(ctx, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -1758,7 +1773,12 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
 	}
-	if cdef.ID == "field_technician" && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
+	hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	var hcPtr *modern.HealthComponent
+	if hasHCAct {
+		hcPtr = &hcAct
+	}
+	if cdef.ID == "field_technician" && modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
 		return ActionPlan{}, fmt.Errorf("%w: physical field role incompatible with mobility condition", ErrInvalidCommand)
 	}
 	if pc.ActiveInterview != nil {

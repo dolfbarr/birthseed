@@ -1,0 +1,1219 @@
+package sim
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
+)
+
+// Canonical v0.11.0 Health, Wellness, Leave & Pet command types.
+const (
+	CmdPreventiveScreening = "preventive_screening"
+	CmdAttendTherapy       = "attend_therapy"
+	CmdTakeVacation        = "take_vacation"
+	CmdStartSabbatical     = "start_sabbatical"
+	CmdEndSabbaticalEarly  = "end_sabbatical_early"
+	CmdTakeMedicalLeave    = "take_medical_leave"
+	CmdAdoptPet            = "adopt_pet"
+)
+
+const (
+	screeningCooldownKey  = "health:screening"
+	vacationCooldownKey   = "health:vacation"
+	sabbaticalCooldownKey = "health:sabbatical"
+
+	screeningBaseUSD  kernel.Amount = 18_000  // $180
+	therapySessionUSD kernel.Amount = 14_000  // $140/mo
+	vacationDomUSD    kernel.Amount = 65_000  // $650 domestic
+	vacationAbrUSD    kernel.Amount = 220_000 // $2,200 abroad
+	sabbaticalAbrUSD  kernel.Amount = 120_000 // $1,200 travel deposit if abroad
+	dogAdoptFeeUSD    kernel.Amount = 25_000  // $250
+	catAdoptFeeUSD    kernel.Amount = 15_000  // $150
+	vetEmergencyUSD   kernel.Amount = 120_000 // $1,200 full vet surgery
+	vetBasicUSD       kernel.Amount = 25_000  // $250 basic care
+	petCatchupUSD     kernel.Amount = 20_000  // $200 overdue supplies
+)
+
+type VacationPayload struct {
+	Mode string `json:"mode,omitempty"` // domestic | abroad
+}
+
+type SabbaticalPayload struct {
+	Months int  `json:"months,omitempty"` // 3, 6, or 12
+	Abroad bool `json:"abroad,omitempty"`
+}
+
+type MedicalLeavePayload struct {
+	Months int `json:"months,omitempty"` // 1..6
+}
+
+type AdoptPetPayload struct {
+	Species string `json:"species,omitempty"` // dog | cat
+}
+
+func (e *Engine) registerHealthCommands() {
+	e.RegisterCommand(CmdPreventiveScreening, &preventiveScreeningHandler{eng: e})
+	e.RegisterCommand(CmdAttendTherapy, &attendTherapyHandler{eng: e})
+	e.RegisterCommand(CmdTakeVacation, &takeVacationHandler{eng: e})
+	e.RegisterCommand(CmdStartSabbatical, &startSabbaticalHandler{eng: e})
+	e.RegisterCommand(CmdEndSabbaticalEarly, &endSabbaticalEarlyHandler{eng: e})
+	e.RegisterCommand(CmdTakeMedicalLeave, &takeMedicalLeaveHandler{eng: e})
+	e.RegisterCommand(CmdAdoptPet, &adoptPetHandler{eng: e})
+}
+
+func shouldReconcilePreV0110(simVersion string) bool {
+	parts := strings.Split(strings.TrimSpace(simVersion), ".")
+	if len(parts) < 2 {
+		return true
+	}
+	maj, err1 := strconv.Atoi(parts[0])
+	min, err2 := strconv.Atoi(parts[1])
+	if err1 != nil || err2 != nil {
+		return true
+	}
+	return maj == 0 && min < 11
+}
+
+// reconcileCountriesForHealthOnLoad backfills v0.11.0 WHO healthcare/morbidity metadata
+// onto legacy snapshots deterministically when missing on active or SimLOD countries.
+func (e *Engine) reconcileCountriesForHealthOnLoad(simVersion string) {
+	if e == nil || e.State == nil || e.State.Entities == nil {
+		return
+	}
+	forceLegacy := shouldReconcilePreV0110(simVersion)
+	ws := e.State
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		ent := ws.Entities.Get(cid)
+		if ent == nil {
+			continue
+		}
+		cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry)
+		if !ok {
+			continue
+		}
+		if forceLegacy || cc.HealthcareRegime == "" || cc.PaidSickTier == "" || cc.IllnessRiskMult <= 0 {
+			prof := modern.HealthProfileForISO(cc.ISO3, cc.Region, cc.GDPPerCapitaUSD, cc.LifeExpectancy)
+			if cc.Region == "" {
+				cc.Region = prof.Region
+			}
+			if cc.IllnessRiskMult <= 0 {
+				cc.IllnessRiskMult = prof.IllnessRiskMult
+			}
+			if cc.HealthcareRegime == "" {
+				cc.HealthcareRegime = prof.Regime
+			}
+			if cc.HealthcareOOPShare <= 0 {
+				cc.HealthcareOOPShare = prof.OOPShare
+			}
+			if cc.PaidSickTier == "" {
+				cc.PaidSickTier = prof.PaidSickTier
+			}
+			if cc.TobaccoPrev <= 0 {
+				cc.TobaccoPrev = prof.TobaccoPrev
+			}
+			if cc.AUDPrev <= 0 {
+				cc.AUDPrev = prof.AUDPrev
+			}
+			_ = kernel.SetComponent(ent, e.Components, modern.CompCountry, cc)
+		}
+	}
+	for _, pid := range ws.Entities.ByKind(kernel.KindPool) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || ent.DefID != "modern:simlod_world" {
+			continue
+		}
+		lod, ok, _ := kernel.GetComponent[modern.SimLODComponent](ent, e.Components, modern.CompSimLOD)
+		if !ok {
+			continue
+		}
+		changed := false
+		for i := range lod.Countries {
+			c := &lod.Countries[i]
+			if forceLegacy || c.HealthcareRegime == "" || c.PaidSickTier == "" || c.IllnessRiskMult <= 0 {
+				prof := modern.HealthProfileForISO(c.ISO3, c.Region, c.GDPPerCapitaUSD, c.LifeExpectancy)
+				if c.Region == "" {
+					c.Region = prof.Region
+				}
+				if c.IllnessRiskMult <= 0 {
+					c.IllnessRiskMult = prof.IllnessRiskMult
+				}
+				if c.HealthcareRegime == "" {
+					c.HealthcareRegime = prof.Regime
+				}
+				if c.HealthcareOOPShare <= 0 {
+					c.HealthcareOOPShare = prof.OOPShare
+				}
+				if c.PaidSickTier == "" {
+					c.PaidSickTier = prof.PaidSickTier
+				}
+				if c.TobaccoPrev <= 0 {
+					c.TobaccoPrev = prof.TobaccoPrev
+				}
+				if c.AUDPrev <= 0 {
+					c.AUDPrev = prof.AUDPrev
+				}
+				changed = true
+			}
+		}
+		if changed {
+			_ = kernel.SetComponent(ent, e.Components, modern.CompSimLOD, lod)
+		}
+	}
+}
+
+func remainingCooldown(pc modern.PersonComponent, key string, tick kernel.Tick) kernel.Tick {
+	if pc.CommandCooldowns == nil {
+		return 0
+	}
+	until, ok := pc.CommandCooldowns[key]
+	if !ok || until <= tick {
+		return 0
+	}
+	return until - tick
+}
+
+func (e *Engine) actorHealthServiceCost(ws *kernel.WorldState, actor *kernel.Entity, city *modern.CityComponent, cc *modern.CountryComponent, baseUSD kernel.Amount, applyOOP bool) (kernel.Amount, float64) {
+	prof := modern.HealthProfileFor(*cc)
+	agg := e.itemAggregateEffects(ws, actor.ID)
+	oopFrac := 1.0
+	if applyOOP {
+		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+		oopFrac = modern.EffectiveMedicalOOPFraction(prof, agg, hasCar && car.EmployerID != 0, false)
+	}
+	return modern.ComputeHealthServiceCostLocal(ws, e.Components, city, cc, baseUSD, oopFrac), oopFrac
+}
+
+// --- 1. Preventive Screening ---
+
+type screeningPlan struct {
+	ActorID       kernel.EntityID
+	HHPoolID      kernel.EntityID
+	Currency      kernel.ResourceID
+	CostLocal     kernel.Amount
+	DiagnosedCnt  int
+	FirstDiagKind string
+}
+
+type preventiveScreeningHandler struct{ eng *Engine }
+
+func (h *preventiveScreeningHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "screening available from age 18"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	if rem := remainingCooldown(pc, screeningCooldownKey, state.Clock.Tick); rem > 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: int(rem), Detail: "screening cooldown active"}
+	}
+	costLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, screeningBaseUSD, true)
+	if costLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
+			Detail: "insufficient cash for preventive screening",
+		}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	diagCount := 0
+	firstDiag := ""
+	for _, c := range hc.Chronics {
+		if c.Stage == "undiagnosed" {
+			diagCount++
+			if firstDiag == "" {
+				firstDiag = c.Kind
+			}
+		}
+	}
+	deltas := []PlanDelta{{
+		Label:  kernel.NewTextRef("modern.delta.screening", nil),
+		Before: "0m",
+		After:  "12m",
+		Delta:  fmt.Sprintf("12m shield / -%s", h.eng.FormatDisplayMoney(costLocal, cc.Currency)),
+	}}
+	if costLocal > 0 {
+		bal := state.Ledger.Balance(actor.ID, cc.Currency)
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
+			Before: h.eng.FormatDisplayMoney(bal, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(bal-costLocal, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(costLocal, cc.Currency),
+		})
+	}
+	return ActionPlan{
+		CommandType:      CmdPreventiveScreening,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: screeningPlan{
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
+			CostLocal: costLocal, DiagnosedCnt: diagCount, FirstDiagKind: firstDiag,
+		},
+	}, nil
+}
+
+func (h *preventiveScreeningHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(screeningPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid screening plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	if p.CostLocal > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:screening"); err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		}
+	}
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
+	if pc.CommandCooldowns == nil {
+		pc.CommandCooldowns = make(map[string]kernel.Tick)
+	}
+	pc.CommandCooldowns[screeningCooldownKey] = ws.Clock.Tick + 12
+	_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
+
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	hc.LastScreeningTick = ws.Clock.Tick
+	hc.MorbidityDamperUntilTick = ws.Clock.Tick + 12
+	diagnosedAny := ""
+	for i := range hc.Chronics {
+		if hc.Chronics[i].Stage == "undiagnosed" {
+			hc.Chronics[i].Stage = "managed"
+			hc.Chronics[i].DiagnosedAtTick = ws.Clock.Tick
+			if diagnosedAny == "" {
+				diagnosedAny = hc.Chronics[i].Kind
+			}
+		}
+	}
+	hc.ChronicBioAgeYears = modern.RecomputeChronicBioAge(hc.Chronics)
+	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc); err != nil {
+		return err
+	}
+	if diagnosedAny != "" {
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.screening_diagnosed", map[string]kernel.ParamValue{
+			"Condition": kernel.RefParam(kernel.NewTextRef("modern.health.chronic."+diagnosedAny, nil)),
+		}), nil)
+	} else {
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.screening_clear", map[string]kernel.ParamValue{
+			"Months": kernel.IntParam(12),
+		}), nil)
+	}
+	return nil
+}
+
+// --- 2. Attend Therapy (0m Toggle) ---
+
+type therapyPlan struct {
+	ActorID   kernel.EntityID
+	HHPoolID  kernel.EntityID
+	Currency  kernel.ResourceID
+	Enable    bool
+	CostLocal kernel.Amount
+}
+
+type attendTherapyHandler struct{ eng *Engine }
+
+func (h *attendTherapyHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 16 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 16, Detail: "therapy available from age 16"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	nextEnable := !hc.TherapyActive
+	var costLocal kernel.Amount
+	if nextEnable {
+		costLocal, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, therapySessionUSD, true)
+		if costLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
+				Detail: "insufficient cash to begin therapy",
+			}
+		}
+	}
+	beforeStr, afterStr := "Off", "On"
+	if !nextEnable {
+		beforeStr, afterStr = "On", "Off"
+	}
+	deltaStr := "Pause"
+	if nextEnable {
+		deltaStr = fmt.Sprintf("+4 BW / -%s/mo", h.eng.FormatDisplayMoney(costLocal, cc.Currency))
+	}
+	return ActionPlan{
+		CommandType: CmdAttendTherapy,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.therapy", nil),
+			Before: beforeStr,
+			After:  afterStr,
+			Delta:  deltaStr,
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: therapyPlan{
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
+			Enable: nextEnable, CostLocal: costLocal,
+		},
+	}, nil
+}
+
+func (h *attendTherapyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(therapyPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid therapy plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
+	if p.Enable {
+		if p.CostLocal > 0 && p.HHPoolID != 0 {
+			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:therapy_start"); err != nil {
+				return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			}
+		}
+		hc.TherapyActive = true
+		hc.TherapyStreakMonths++
+		pc.TherapyBufferUntilTick = ws.Clock.Tick + 2
+		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
+		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.therapy_started", map[string]kernel.ParamValue{
+			"Cost": kernel.MoneyValParam(p.CostLocal, p.Currency),
+		}), nil)
+	} else {
+		hc.TherapyActive = false
+		hc.TherapyStreakMonths = 0
+		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.therapy_stopped", nil), nil)
+	}
+	return nil
+}
+
+// --- 3. Take Vacation ---
+
+type vacationPlan struct {
+	ActorID   kernel.EntityID
+	HHPoolID  kernel.EntityID
+	Currency  kernel.ResourceID
+	Mode      string
+	CostLocal kernel.Amount
+}
+
+type takeVacationHandler struct{ eng *Engine }
+
+func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p VacationPayload
+	if len(payload) > 0 {
+		_ = json.Unmarshal(payload, &p)
+	}
+	mode := "domestic"
+	baseUSD := vacationDomUSD
+	if strings.EqualFold(p.Mode, "abroad") {
+		mode = "abroad"
+		baseUSD = vacationAbrUSD
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "vacation command available from age 18"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	if rem := remainingCooldown(pc, vacationCooldownKey, state.Clock.Tick); rem > 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: int(rem), Detail: "vacation cooldown active"}
+	}
+	costLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseUSD, false)
+	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
+			Detail: "insufficient cash for vacation break",
+		}
+	}
+	bal := state.Ledger.Balance(actor.ID, cc.Currency)
+	return ActionPlan{
+		CommandType: CmdTakeVacation,
+		GuaranteedDeltas: []PlanDelta{
+			{
+				Label:  kernel.NewTextRef("modern.delta.vacation", nil),
+				Before: fmt.Sprintf("Stress %.0f", actor.BaseStats["core:stat:stress"]),
+				After:  fmt.Sprintf("Recovered (-%s)", h.eng.FormatDisplayMoney(costLocal, cc.Currency)),
+				Delta:  mode,
+			},
+			{
+				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
+				Before: h.eng.FormatDisplayMoney(bal, cc.Currency),
+				After:  h.eng.FormatDisplayMoney(bal-costLocal, cc.Currency),
+				Delta:  "-" + h.eng.FormatDisplayMoney(costLocal, cc.Currency),
+			},
+		},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: vacationPlan{
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency, Mode: mode, CostLocal: costLocal,
+		},
+	}, nil
+}
+
+func (h *takeVacationHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(vacationPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid vacation plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	if p.CostLocal > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:vacation"); err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		}
+	}
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
+	if pc.CommandCooldowns == nil {
+		pc.CommandCooldowns = make(map[string]kernel.Tick)
+	}
+	pc.CommandCooldowns[vacationCooldownKey] = ws.Clock.Tick + 6
+	_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
+
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	hc.LastVacationTick = ws.Clock.Tick
+	_ = kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc)
+
+	imm, glow := -10.0, -6.0
+	if p.Mode == "abroad" {
+		imm, glow = -16.0, -9.0
+	}
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventReliefShock,
+		Tick:     ws.Clock.Tick,
+		Seq:      ws.NextEventSeq(),
+		SourceID: p.ActorID,
+		Payload: modern.ReliefShockPayload{
+			PersonID: p.ActorID,
+			Key:      "vacation_" + p.Mode,
+			Shock: modern.ReliefEventShock{
+				ID:             "vacation_" + p.Mode,
+				Channel:        "vacation",
+				ImmediateDelta: imm,
+				AfterglowPeak:  glow,
+				HalfLifeMonths: 2.0,
+				MaxMonths:      4,
+				Source:         kernel.NewTextRef("modern.delta.vacation", nil),
+			},
+		},
+	})
+	ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.vacation", map[string]kernel.ParamValue{
+		"Mode": kernel.StrParam(p.Mode),
+		"Cost": kernel.MoneyValParam(p.CostLocal, p.Currency),
+	}), nil)
+	return nil
+}
+
+// --- 4. Start Sabbatical ---
+
+type sabbaticalPlan struct {
+	ActorID   kernel.EntityID
+	HHPoolID  kernel.EntityID
+	Currency  kernel.ResourceID
+	Months    int
+	Abroad    bool
+	CostLocal kernel.Amount
+}
+
+type startSabbaticalHandler struct{ eng *Engine }
+
+func (h *startSabbaticalHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SabbaticalPayload
+	if len(payload) > 0 {
+		_ = json.Unmarshal(payload, &p)
+	}
+	months := 3
+	if p.Months == 6 || p.Months == 12 {
+		months = p.Months
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	if !hasCar || car.EmployerID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Employed Only", PrereqTextRU: "Нужна работа", Detail: "requires active employment"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	if hc.SabbaticalUntilTick > state.Clock.Tick {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, PrereqTextEN: "On Sabbatical", PrereqTextRU: "В саббатикале", Detail: "already on sabbatical"}
+	}
+	remSab := remainingCooldown(pc, sabbaticalCooldownKey, state.Clock.Tick)
+	if hc.LastSabbaticalEndTick > 0 && state.Clock.Tick < hc.LastSabbaticalEndTick+24 {
+		if r := hc.LastSabbaticalEndTick + 24 - state.Clock.Tick; r > remSab {
+			remSab = r
+		}
+	}
+	if remSab > 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: int(remSab), Detail: "sabbatical cooldown active"}
+	}
+	var costLocal kernel.Amount
+	if p.Abroad {
+		costLocal, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, sabbaticalAbrUSD, false)
+		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
+				Detail: "insufficient cash for abroad sabbatical",
+			}
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdStartSabbatical,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.sabbatical", nil),
+			Before: "Working",
+			After:  fmt.Sprintf("%dm ($0 pay, perf frozen)", months),
+			Delta:  fmt.Sprintf("%dm unpaid leave", months),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: sabbaticalPlan{
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
+			Months: months, Abroad: p.Abroad, CostLocal: costLocal,
+		},
+	}, nil
+}
+
+func (h *startSabbaticalHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(sabbaticalPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid sabbatical plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	if p.CostLocal > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:sabbatical"); err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	hc.SabbaticalStartedTick = ws.Clock.Tick
+	hc.SabbaticalUntilTick = ws.Clock.Tick + kernel.Tick(p.Months)
+	hc.SabbaticalAbroad = p.Abroad
+	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.sabbatical_started", map[string]kernel.ParamValue{
+		"Months": kernel.IntParam(int64(p.Months)),
+	}), nil)
+	return nil
+}
+
+// --- 5. End Sabbatical Early (0m) ---
+
+type endSabbaticalEarlyHandler struct{ eng *Engine }
+
+func (h *endSabbaticalEarlyHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
+	actor, _, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	if hc.SabbaticalUntilTick <= state.Clock.Tick {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Not on Sabbatical", PrereqTextRU: "Нет саббатикала", Detail: "no active sabbatical"}
+	}
+	rem := hc.SabbaticalUntilTick - state.Clock.Tick
+	return ActionPlan{
+		CommandType: CmdEndSabbaticalEarly,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.sabbatical", nil),
+			Before: fmt.Sprintf("%dm remaining", rem),
+			After:  "Active Duty",
+			Delta:  "Resume salary",
+		}},
+		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: actor.ID,
+	}, nil
+}
+
+func (h *endSabbaticalEarlyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	pid, ok := plan.InternalData.(kernel.EntityID)
+	if !ok {
+		return fmt.Errorf("%w: invalid end-sabbatical plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(pid)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	hc.SabbaticalUntilTick = 0
+	hc.SabbaticalStartedTick = 0
+	hc.SabbaticalAbroad = false
+	hc.LastSabbaticalEndTick = ws.Clock.Tick
+	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc); err != nil {
+		return err
+	}
+	if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson); hasPC {
+		if pc.CommandCooldowns == nil {
+			pc.CommandCooldowns = make(map[string]kernel.Tick)
+		}
+		pc.CommandCooldowns[sabbaticalCooldownKey] = ws.Clock.Tick + 24
+		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
+	}
+	ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.sabbatical_ended", nil), nil)
+	return nil
+}
+
+// --- 6. Take Medical Leave ---
+
+type medicalLeavePlan struct {
+	ActorID  kernel.EntityID
+	Months   int
+	PayRatio float64
+}
+
+type takeMedicalLeaveHandler struct{ eng *Engine }
+
+func hasEligibleMedicalCondition(hc modern.HealthComponent) (bool, int) {
+	if hc.Acute != nil {
+		return true, maxIntSim(1, hc.Acute.MonthsLeft)
+	}
+	if hc.Injury != nil {
+		return true, maxIntSim(1, hc.Injury.MonthsLeft)
+	}
+	for _, c := range hc.Chronics {
+		if c.Stage == "uncontrolled" {
+			return true, 2
+		}
+	}
+	return false, 0
+}
+
+func (h *takeMedicalLeaveHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p MedicalLeavePayload
+	if len(payload) > 0 {
+		_ = json.Unmarshal(payload, &p)
+	}
+	actor, _, _, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	if !hasCar || car.EmployerID == 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Employed Only", PrereqTextRU: "Нужна работа", Detail: "requires active employment"}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	if hc.MedicalLeaveUntilTick > state.Clock.Tick {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, PrereqTextEN: "On Leave", PrereqTextRU: "Уже на больничном", Detail: "medical leave already active"}
+	}
+	eligible, recMonths := hasEligibleMedicalCondition(hc)
+	if !eligible {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked, PrereqTextEN: "Needs Illness/Injury", PrereqTextRU: "Нужна болезнь/травма",
+			Detail: "requires active acute illness, injury, or uncontrolled chronic condition",
+		}
+	}
+	months := p.Months
+	if months <= 0 {
+		months = recMonths
+	}
+	if months < 1 {
+		months = 1
+	} else if months > 6 {
+		months = 6
+	}
+	prof := modern.HealthProfileFor(cc)
+	agg := h.eng.itemAggregateEffects(state, actor.ID)
+	payRatio := modern.PaidSickRatio(prof.PaidSickTier, 1, true, agg.MedicalCostDiscount > 0)
+	return ActionPlan{
+		CommandType: CmdTakeMedicalLeave,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.medical_leave", nil),
+			Before: "Working",
+			After:  fmt.Sprintf("%dm (%.0f%% pay)", months, payRatio*100),
+			Delta:  "Job & perf protected",
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: medicalLeavePlan{
+			ActorID: actor.ID, Months: months, PayRatio: payRatio,
+		},
+	}, nil
+}
+
+func (h *takeMedicalLeaveHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(medicalLeavePlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid medical leave plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	hc.MedicalLeaveStartedTick = ws.Clock.Tick
+	hc.MedicalLeaveUntilTick = ws.Clock.Tick + kernel.Tick(p.Months)
+	hc.MedicalLeavePayRatio = p.PayRatio
+	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.medical_leave_started", map[string]kernel.ParamValue{
+		"Months": kernel.IntParam(int64(p.Months)),
+		"PayPct": kernel.IntParam(int64(math.Round(p.PayRatio * 100))),
+	}), nil)
+	return nil
+}
+
+// --- 7. Adopt Companion Pet ---
+
+type adoptPetPlan struct {
+	ActorID   kernel.EntityID
+	HHPoolID  kernel.EntityID
+	Currency  kernel.ResourceID
+	Species   string
+	FeeLocal  kernel.Amount
+	PrevCount int
+}
+
+type adoptPetHandler struct{ eng *Engine }
+
+func (h *adoptPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p AdoptPetPayload
+	if len(payload) > 0 {
+		_ = json.Unmarshal(payload, &p)
+	}
+	species := "dog"
+	baseFeeUSD := dogAdoptFeeUSD
+	if strings.EqualFold(p.Species, "cat") {
+		species = "cat"
+		baseFeeUSD = catAdoptFeeUSD
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 16 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 16, Detail: "pet adoption available from age 16"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	if len(hc.Pets) >= 2 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Max 2 Pets", PrereqTextRU: "Лимит 2 питомца", Detail: "maximum 2 companion pets reached"}
+	}
+	feeLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseFeeUSD, false)
+	if feeLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, feeLocal) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusNeedCash, RequiredMinor: feeLocal, RequiredCcy: cc.Currency,
+			Detail: "insufficient cash for pet adoption fee",
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdAdoptPet,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.pet", nil),
+			Before: fmt.Sprintf("%d/2", len(hc.Pets)),
+			After:  fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, species),
+			Delta:  "+1 pet (-" + h.eng.FormatDisplayMoney(feeLocal, cc.Currency) + ")",
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: adoptPetPlan{
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
+			Species: species, FeeLocal: feeLocal, PrevCount: len(hc.Pets),
+		},
+	}, nil
+}
+
+func (h *adoptPetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(adoptPetPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid adopt pet plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	if p.FeeLocal > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.FeeLocal, 1_000_000_000, "health:pet_adopt"); err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		}
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	hc.PetSeq++
+	rng := kernel.SplitRNG(ws.Seed, fmt.Sprintf("pet_adopt_%d", hc.PetSeq), p.ActorID, ws.Clock.Tick)
+	nameIdx := rng.IntN(6)
+	nameKey := fmt.Sprintf("modern.pet.name.%s.%d", p.Species, nameIdx)
+	lifespan := 120 + rng.IntN(49) // 120..168 dog
+	if p.Species == "cat" {
+		lifespan = 144 + rng.IntN(49) // 144..192 cat
+	}
+	rec := modern.PetRecord{
+		ID:             fmt.Sprintf("pet_%d_%d", ws.Clock.Tick, hc.PetSeq),
+		Species:        p.Species,
+		NameKey:        nameKey,
+		AgeMonths:      12,
+		LifespanMonths: lifespan,
+		Health:         95.0,
+		AdoptedAtTick:  ws.Clock.Tick,
+	}
+	hc.Pets = append(hc.Pets, rec)
+	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_adopted", map[string]kernel.ParamValue{
+		"Species": kernel.RefParam(kernel.NewTextRef("modern.pet.species."+p.Species, nil)),
+		"Name":    kernel.RefParam(kernel.NewTextRef(nameKey, nil)),
+	}), nil)
+	return nil
+}
+
+// --- 8. Programmatic Health & Pet Interrupt Resolution ---
+
+func (e *Engine) healthInterruptCostLocal(ws *kernel.WorldState, actor *kernel.Entity, storyletID, choiceID string) (kernel.Amount, kernel.ResourceID, kernel.EntityID) {
+	if ws == nil || actor == nil {
+		return 0, "", 0
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !hasPC {
+		return 0, "", 0
+	}
+	var city modern.CityComponent
+	var cc modern.CountryComponent
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+		if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okC {
+			city = ci
+			cityPtr = &city
+		}
+	}
+	if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+		if ctry, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okCC {
+			cc = ctry
+			ccPtr = &cc
+		}
+	}
+	if ccPtr == nil || cc.Currency == "" {
+		return 0, "", 0
+	}
+	var baseUSD kernel.Amount
+	applyOOP := false
+	switch storyletID {
+	case modern.StoryletHealthAcuteSevere:
+		switch choiceID {
+		case "private_care":
+			baseUSD, applyOOP = 240_000, false
+		}
+	case modern.StoryletHealthInjurySevere:
+		switch choiceID {
+		case "private_specialist":
+			baseUSD, applyOOP = 260_000, false
+		}
+	case modern.StoryletPetVetEmergency:
+		switch choiceID {
+		case "pay_vet":
+			baseUSD = vetEmergencyUSD
+		case "basic_care":
+			baseUSD = vetBasicUSD
+		}
+	case modern.StoryletPetCareWarning:
+		if choiceID == "catch_up" {
+			baseUSD = petCatchupUSD
+		}
+	case modern.StoryletPetMourningBeat:
+		if choiceID == "hold_memorial" {
+			baseUSD = 25_000
+		}
+	}
+	if baseUSD <= 0 {
+		return 0, cc.Currency, cc.HouseholdPoolID
+	}
+	costLocal, _ := e.actorHealthServiceCost(ws, actor, cityPtr, ccPtr, baseUSD, applyOOP)
+	return costLocal, cc.Currency, cc.HouseholdPoolID
+}
+
+func (e *Engine) payHealthInterruptCost(ws *kernel.WorldState, actor *kernel.Entity, storyletID, choiceID string) {
+	amt, ccy, poolID := e.healthInterruptCostLocal(ws, actor, storyletID, choiceID)
+	if amt > 0 && poolID != 0 {
+		_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, poolID, ccy, ccy, amt, 1_000_000_000, "storylet:"+storyletID)
+	}
+}
+
+func (e *Engine) resolveHealthAcuteSevere(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	e.payHealthInterruptCost(ws, actor, modern.StoryletHealthAcuteSevere, choiceID)
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	if hc.Acute != nil {
+		switch choiceID {
+		case "private_care":
+			hc.Acute.TreatedTier = "private"
+			actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+12, 0, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6, 0, 100)
+		case "public_care":
+			hc.Acute.TreatedTier = "public"
+			actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+6, 0, 100)
+		default: // endure
+			hc.Acute.TreatedTier = "none"
+			actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-8, 0, 100)
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
+		}
+		_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
+	}
+}
+
+func (e *Engine) resolveHealthInjurySevere(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	e.payHealthInterruptCost(ws, actor, modern.StoryletHealthInjurySevere, choiceID)
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	switch choiceID {
+	case "private_specialist":
+		if hc.Injury != nil {
+			hc.Injury.MonthsLeft = maxIntSim(1, hc.Injury.MonthsLeft-1)
+			hc.Injury.EfficiencyPen = -0.15
+		}
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+8, 0, 100)
+	case "public_rehab":
+		if hc.Injury != nil {
+			hc.Injury.EfficiencyPen = -0.20
+		}
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+4, 0, 100)
+	default: // push_through
+		hc.AcquiredMobilityImpaired = true
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-10, 0, 100)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+8, 0, 100)
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
+}
+
+func (e *Engine) resolvePetVetEmergency(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	e.payHealthInterruptCost(ws, actor, modern.StoryletPetVetEmergency, choiceID)
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	if len(hc.Pets) == 0 {
+		return
+	}
+	switch choiceID {
+	case "pay_vet":
+		hc.Pets[0].Health = clampFloat(hc.Pets[0].Health+25, 0, 100)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+	case "basic_care":
+		hc.Pets[0].Health = clampFloat(hc.Pets[0].Health+5, 0, 100)
+	default: // rehome
+		pet := hc.Pets[0]
+		hc.Pets = hc.Pets[1:]
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_rehomed", map[string]kernel.ParamValue{
+			"Name": kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil)),
+		}), nil)
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
+}
+
+func (e *Engine) resolvePetMourningBeat(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	e.payHealthInterruptCost(ws, actor, modern.StoryletPetMourningBeat, choiceID)
+	switch choiceID {
+	case "take_time":
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-8, 0, 100)
+	case "hold_memorial":
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-10, 0, 100)
+		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+2, -100, 100)
+	default: // bury_in_work
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
+	}
+}
+
+func (e *Engine) resolvePetCareWarning(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	e.payHealthInterruptCost(ws, actor, modern.StoryletPetCareWarning, choiceID)
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	if len(hc.Pets) == 0 {
+		return
+	}
+	switch choiceID {
+	case "catch_up":
+		for i := range hc.Pets {
+			hc.Pets[i].ShortfallMonths = 0
+			hc.Pets[i].Health = clampFloat(hc.Pets[i].Health+12, 0, 100)
+		}
+	case "rehome_pet":
+		pet := hc.Pets[0]
+		hc.Pets = hc.Pets[1:]
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_rehomed", map[string]kernel.ParamValue{
+			"Name": kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil)),
+		}), nil)
+	default: // defer
+		hc.Pets[0].Health = clampFloat(hc.Pets[0].Health-10, 0, 100)
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
+}
+
+func (e *Engine) formatHealthInterruptEffects(lang, storyletID, choiceID string) string {
+	ru := lang == "ru"
+	switch storyletID {
+	case modern.StoryletHealthAcuteSevere, modern.StoryletHealthInjurySevere,
+		modern.StoryletPetVetEmergency, modern.StoryletPetMourningBeat, modern.StoryletPetCareWarning:
+	default:
+		return ""
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	amt, ccy, _ := e.healthInterruptCostLocal(e.State, actor, storyletID, choiceID)
+	var parts []string
+	if amt > 0 && ccy != "" {
+		if ru {
+			parts = append(parts, "Стоимость "+e.FormatDisplayMoney(amt, ccy))
+		} else {
+			parts = append(parts, "Cost "+e.FormatDisplayMoney(amt, ccy))
+		}
+	}
+	switch storyletID {
+	case modern.StoryletHealthAcuteSevere:
+		switch choiceID {
+		case "private_care":
+			if ru {
+				parts = append(parts, "Здоровье +12 · Стресс -6 · Частный стационар")
+			} else {
+				parts = append(parts, "Health +12 · Stress -6 · Private Treatment")
+			}
+		case "public_care":
+			if ru {
+				parts = append(parts, "Здоровье +6 · По полису")
+			} else {
+				parts = append(parts, "Health +6 · Public Care")
+			}
+		case "endure":
+			if ru {
+				parts = append(parts, "Здоровье -8 · Стресс +6 · Риск")
+			} else {
+				parts = append(parts, "Health -8 · Stress +6 · Risky")
+			}
+		}
+	case modern.StoryletHealthInjurySevere:
+		switch choiceID {
+		case "private_specialist":
+			if ru {
+				parts = append(parts, "Здоровье +8 · Срок травмы -1 мес.")
+			} else {
+				parts = append(parts, "Health +8 · Faster Rehab (-1m)")
+			}
+		case "public_rehab":
+			if ru {
+				parts = append(parts, "Здоровье +4 · Реабилитация")
+			} else {
+				parts = append(parts, "Health +4 · Standard Rehab")
+			}
+		case "push_through":
+			if ru {
+				parts = append(parts, "Здоровье -10 · Стойкое ограничение подвижности")
+			} else {
+				parts = append(parts, "Health -10 · Risk Lasting Mobility Limitation")
+			}
+		}
+	case modern.StoryletPetVetEmergency:
+		switch choiceID {
+		case "pay_vet":
+			if ru {
+				parts = append(parts, "Здоровье питомца +25 · Стресс -4")
+			} else {
+				parts = append(parts, "Pet Health +25 · Stress -4")
+			}
+		case "basic_care":
+			if ru {
+				parts = append(parts, "Здоровье питомца +5")
+			} else {
+				parts = append(parts, "Pet Health +5")
+			}
+		case "rehome":
+			if ru {
+				parts = append(parts, "Пристроить питомца · Стресс +6")
+			} else {
+				parts = append(parts, "Surrender Pet · Stress +6")
+			}
+		}
+	case modern.StoryletPetMourningBeat:
+		switch choiceID {
+		case "take_time":
+			if ru {
+				parts = append(parts, "Стресс -8")
+			} else {
+				parts = append(parts, "Stress -8")
+			}
+		case "hold_memorial":
+			if ru {
+				parts = append(parts, "Стресс -10 · Репутация +2")
+			} else {
+				parts = append(parts, "Stress -10 · Reputation +2")
+			}
+		case "bury_in_work":
+			if ru {
+				parts = append(parts, "Стресс +5")
+			} else {
+				parts = append(parts, "Stress +5")
+			}
+		}
+	case modern.StoryletPetCareWarning:
+		switch choiceID {
+		case "catch_up":
+			if ru {
+				parts = append(parts, "Погасить долг · Здоровье питомца +12")
+			} else {
+				parts = append(parts, "Clear Arrears · Pet Health +12")
+			}
+		case "rehome_pet":
+			if ru {
+				parts = append(parts, "Пристроить питомца в семью")
+			} else {
+				parts = append(parts, "Rehome Pet")
+			}
+		case "defer":
+			if ru {
+				parts = append(parts, "Здоровье питомца -10")
+			} else {
+				parts = append(parts, "Pet Health -10")
+			}
+		}
+	}
+	return strings.Join(parts, " · ")
+}

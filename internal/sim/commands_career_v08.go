@@ -206,7 +206,12 @@ func (e *Engine) evaluateItemEligibility(
 			return res
 		}
 	}
-	if (def.BlocksMobilityImpaired || def.ID == "atpl_pilot_license") && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
+	hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	var hcPtr *modern.HealthComponent
+	if hasHCAct {
+		hcPtr = &hcAct
+	}
+	if (def.BlocksMobilityImpaired || def.ID == "atpl_pilot_license") && modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
 		res.Eligible = false
 		res.ReasonEN = "Mobility medical restriction"
 		res.ReasonRU = "Мед. ограничение по подвижности"

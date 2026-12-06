@@ -15,6 +15,7 @@ import (
 	"worldline/internal/systems/business"
 	"worldline/internal/systems/career"
 	"worldline/internal/systems/events"
+	"worldline/internal/systems/health"
 	"worldline/internal/systems/household"
 	"worldline/internal/systems/legal"
 	"worldline/internal/systems/macro"
@@ -125,6 +126,36 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			Alive:     true,
 		})
 
+		hp := modern.HealthProfileForISO(cdef.ISO3, cdef.Region, cdef.GDPPerCapitaUSD, cdef.LifeExpectancy)
+		region := cdef.Region
+		if region == "" {
+			region = hp.Region
+		}
+		illnessMult := cdef.IllnessRiskMult
+		if illnessMult <= 0 {
+			illnessMult = hp.IllnessRiskMult
+		}
+		hRegime := cdef.HealthcareRegime
+		if hRegime == "" {
+			hRegime = hp.Regime
+		}
+		hOOP := cdef.HealthcareOOPShare
+		if hOOP <= 0 {
+			hOOP = hp.OOPShare
+		}
+		sickTier := cdef.PaidSickTier
+		if sickTier == "" {
+			sickTier = hp.PaidSickTier
+		}
+		tobPrev := cdef.TobaccoPrev
+		if tobPrev <= 0 {
+			tobPrev = hp.TobaccoPrev
+		}
+		audPrev := cdef.AUDPrev
+		if audPrev <= 0 {
+			audPrev = hp.AUDPrev
+		}
+
 		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, modern.CountryComponent{
 			ISO3:                cdef.ISO3,
 			Currency:            cdef.Currency,
@@ -157,6 +188,13 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 				}
 				return statsdb.DeriveWealthParetoAlpha(cdef.ISO3, cdef.WealthGini)
 			}(),
+			Region:             region,
+			IllnessRiskMult:    illnessMult,
+			HealthcareRegime:   hRegime,
+			HealthcareOOPShare: hOOP,
+			PaidSickTier:       sickTier,
+			TobaccoPrev:        tobPrev,
+			AUDPrev:            audPrev,
 		}); err != nil {
 			return nil, err
 		}
@@ -335,6 +373,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	socialSys := social.New(capPool.ID)
 	householdSys := household.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	householdSys.Subscribe(eng.Bus)
+	healthSys := health.New()
 	oppSys := opportunities.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	eventSys := events.New(bundle.StoryletList())
 	acctSys := accounting.New()
@@ -350,6 +389,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(bizSys)
 	eng.RegisterSystem(socialSys)
 	eng.RegisterSystem(householdSys)
+	eng.RegisterSystem(healthSys)
 	eng.RegisterSystem(oppSys)
 	eng.RegisterSystem(eventSys)
 	eng.RegisterSystem(legal.New())
@@ -365,6 +405,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerTechWaveCommands()
 	eng.registerLegalCommands()
 	eng.registerResearchCommands()
+	eng.registerHealthCommands()
 	eng.registerModernActionProviders()
 	if err := eng.InitSimLODDefault(); err != nil {
 		return nil, fmt.Errorf("init simlod cohort pool: %w", err)

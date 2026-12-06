@@ -532,7 +532,7 @@ func TestAutopilotMilestonePausesAndResume(t *testing.T) {
 	pc8.AgeYears = 104
 	pc8.BirthTick = eng8.State.Clock.Tick - 1259
 	_ = kernel.SetComponent(a8, eng8.Components, modern.CompPerson, pc8)
-	a8.BaseStats["core:stat:health"] = 1
+	a8.BaseStats["core:stat:health"] = 0.4
 	res8, _ := eng8.Advance(24)
 	if !res8.PausedByMilestone || res8.AutopilotPausedReasonKey != "modern.autopilot.pause.death" {
 		t.Fatalf("expected death milestone pause, got %+v", res8)
@@ -677,7 +677,7 @@ func TestAutopilotEdgePathsPauseClearGraduationAndPruning(t *testing.T) {
 	}
 	// Crisis post-tick milestone check on steep health drop.
 	aNow := eng.State.Entities.Get(eng.State.ActiveActorID)
-	aNow.BaseStats["core:stat:health"] = 25
+	aNow.BaseStats["core:stat:health"] = 18
 	if res, err := eng.Advance(1); err != nil {
 		t.Fatalf("Advance crisis: %v", err)
 	} else if !res.PausedByMilestone {

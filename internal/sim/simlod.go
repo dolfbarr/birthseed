@@ -139,6 +139,7 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 	lodCountries := make([]modern.SimLODCountry, 0, len(countries))
 	for _, c := range countries {
 		entID := activeCountryByISO[c.ISO3]
+		hp := modern.HealthProfileForISO(c.ISO3, c.Region, c.GDPPerCapitaUSD, c.LifeExpectancy)
 		lodCountries = append(lodCountries, modern.SimLODCountry{
 			ISO3:                c.ISO3,
 			NameEN:              c.NameEN,
@@ -170,6 +171,12 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 			SecondaryEnrollRate: c.SecondaryEnrollRate,
 			TertiaryEnrollRate:  c.TertiaryEnrollRate,
 			ChildLabourRate:     c.ChildLabourRate,
+			IllnessRiskMult:     hp.IllnessRiskMult,
+			HealthcareRegime:    hp.Regime,
+			HealthcareOOPShare:  hp.OOPShare,
+			PaidSickTier:        hp.PaidSickTier,
+			TobaccoPrev:         hp.TobaccoPrev,
+			AUDPrev:             hp.AUDPrev,
 			Promoted:            entID != 0,
 			EntityID:            entID,
 		})
@@ -670,6 +677,13 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		ChildLabourRate:     lc.ChildLabourRate,
 		GDPPerCapitaUSD:     lc.GDPPerCapitaUSD,
 		WealthParetoAlpha:   statsdb.DeriveWealthParetoAlpha(lc.ISO3, lc.WealthGini),
+		Region:              lc.Region,
+		IllnessRiskMult:     lc.IllnessRiskMult,
+		HealthcareRegime:    lc.HealthcareRegime,
+		HealthcareOOPShare:  lc.HealthcareOOPShare,
+		PaidSickTier:        lc.PaidSickTier,
+		TobaccoPrev:         lc.TobaccoPrev,
+		AUDPrev:             lc.AUDPrev,
 	}); err != nil {
 		return 0, err
 	}

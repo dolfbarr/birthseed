@@ -99,12 +99,48 @@ type ChronicleRow struct {
 	Cause    string
 }
 
+// PetRow projects one active companion animal for Desk & Drawer views.
+type PetRow struct {
+	ID              string
+	Species         string
+	SpeciesText     string
+	Name            string
+	AgeMonths       int
+	Health          float64
+	ShortfallMonths int
+}
+
+// HealthSummaryView projects active WHO health, biological age, leave, sabbatical, and pet telemetry.
+type HealthSummaryView struct {
+	HealthcareRegimeText   string
+	PaidSickTierText       string
+	EffectiveBioAge        float64
+	HasAcute               bool
+	AcuteText              string
+	AcuteMonthsLeft        int
+	HasInjury              bool
+	InjuryText             string
+	InjuryMonthsLeft       int
+	ChronicsText           []string
+	TherapyActive          bool
+	TherapyStreakMonths    int
+	ScreeningDamperMonths  int
+	OnSabbatical           bool
+	SabbaticalMonthsLeft   int
+	OnMedicalLeave         bool
+	MedicalLeaveMonthsLeft int
+	MedicalLeavePayPct     int
+	AcquiredMobilityLimit  bool
+	Pets                   []PetRow
+}
+
 // DeskView projects View 1 (Life): Opportunities, personal Life Story, and separate World News.
 type DeskView struct {
 	Opportunities []OpportunityRow
 	Chronicle     []ChronicleRow
 	WorldNews     []ChronicleRow
 	LockedByIntr  bool
+	Health        HealthSummaryView
 }
 
 // EquityRow projects one sector equity with 24-tick price history for sparklines.
@@ -432,6 +468,7 @@ type CharacterView struct {
 	Careers                  []CareerOptionRow
 	OwnedItems               []OwnedItemRow
 	JournalHistory           []modern.JournalPoint
+	Health                   HealthSummaryView
 }
 
 // CountryRow projects one macro economy row for Tab 6 (World).
@@ -1103,11 +1140,22 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 			chron = append(chron, row)
 		}
 	}
+	var healthView HealthSummaryView
+	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
+			var curCC modern.CountryComponent
+			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+				curCC, _, _ = kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+			}
+			healthView = e.buildHealthSummary(lang, actor, pc, curCC)
+		}
+	}
 	return DeskView{
 		Opportunities: opps,
 		Chronicle:     chron,
 		WorldNews:     worldNews,
 		LockedByIntr:  locked,
+		Health:        healthView,
 	}
 }
 
@@ -1131,7 +1179,11 @@ func chronicleTone(key string) string {
 		"modern.chron.layoff_transfer_extra", "modern.chron.paper_published",
 		"modern.chron.patent_granted", "modern.chron.spinout_launched",
 		"modern.chron.scholarship_awarded", "modern.chron.scholarship_stipend",
-		"modern.chron.enrolled_university", "modern.chron.enrolled_university_basic":
+		"modern.chron.enrolled_university", "modern.chron.enrolled_university_basic",
+		"modern.chron.screening_clear", "modern.chron.therapy_remission",
+		"modern.chron.vacation", "modern.chron.sabbatical_ended",
+		"modern.chron.medical_leave_ended", "modern.chron.acute_recovered",
+		"modern.chron.injury_recovered", "modern.chron.pet_adopted":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
@@ -1145,7 +1197,11 @@ func chronicleTone(key string) string {
 		"modern.chron.interview_failed", "modern.chron.offer_rescinded",
 		"modern.chron.license_failed", "modern.chron.layoff_severance",
 		"modern.chron.layoff_lump_sum", "modern.chron.paper_rejected",
-		"modern.chron.patent_rejected", "modern.chron.autopilot_paused":
+		"modern.chron.patent_rejected", "modern.chron.autopilot_paused",
+		"modern.chron.acute_onset", "modern.chron.injury_onset",
+		"modern.chron.chronic_onset", "modern.chron.chronic_uncontrolled",
+		"modern.chron.pet_died", "modern.chron.pet_rehomed",
+		"modern.chron.therapy_paused_funds":
 		return "bad"
 	default:
 		return ""
@@ -2212,6 +2268,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if summary := e.formatDynamicCareerInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
+	if summary := e.formatHealthInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
 	if e.Bundle == nil {
 		return ""
 	}
@@ -2776,7 +2835,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 	if actor != nil {
 		activeCar, _, _ = kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
-			hasMobilityLimit = modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
+			v.Health = e.buildHealthSummary(lang, actor, pc, curCC)
+			hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+			var hcPtr *modern.HealthComponent
+			if hasHCAct {
+				hcPtr = &hcAct
+			}
+			hasMobilityLimit = modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr)
 			actorDegrees = pc.Degrees
 			earnedDegrees = pc.EarnedDegrees
 			activeTags = e.actorActiveCredTags(ws, actor, workISO3)
@@ -3517,6 +3582,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if e == nil || e.Bundle == nil || e.State == nil {
 		return true
 	}
+	if costLocal, ccy, poolID := e.healthInterruptCostLocal(e.State, e.State.Entities.Get(e.State.ActiveActorID), storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
 		return true
@@ -3572,4 +3640,64 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return true
 	}
 	return canAffordWithAutoFX(ws, actor.ID, cc.Currency, cc.Currency, localAmt)
+}
+
+func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern.PersonComponent, cc modern.CountryComponent) HealthSummaryView {
+	ws := e.State
+	prof := modern.HealthProfileFor(cc)
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	v := HealthSummaryView{
+		HealthcareRegimeText:  e.RenderTextRef(lang, kernel.NewTextRef("modern.healthcare.regime."+prof.Regime, nil)),
+		PaidSickTierText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.healthcare.paid_sick."+prof.PaidSickTier, nil)),
+		EffectiveBioAge:       modern.EffectiveBioAge(pc.AgeYears, pc, &hc),
+		TherapyActive:         hc.TherapyActive,
+		TherapyStreakMonths:   hc.TherapyStreakMonths,
+		AcquiredMobilityLimit: hc.AcquiredMobilityImpaired,
+	}
+	if hc.MorbidityDamperUntilTick > ws.Clock.Tick {
+		v.ScreeningDamperMonths = int(hc.MorbidityDamperUntilTick - ws.Clock.Tick)
+	}
+	if hc.SabbaticalUntilTick > ws.Clock.Tick {
+		v.OnSabbatical = true
+		v.SabbaticalMonthsLeft = int(hc.SabbaticalUntilTick - ws.Clock.Tick)
+	}
+	if hc.MedicalLeaveUntilTick > ws.Clock.Tick {
+		v.OnMedicalLeave = true
+		v.MedicalLeaveMonthsLeft = int(hc.MedicalLeaveUntilTick - ws.Clock.Tick)
+		v.MedicalLeavePayPct = int(math.Round(hc.MedicalLeavePayRatio * 100))
+	}
+	if hc.Acute != nil {
+		v.HasAcute = true
+		v.AcuteMonthsLeft = hc.Acute.MonthsLeft
+		v.AcuteText = fmt.Sprintf("%s (%s)",
+			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.acute."+hc.Acute.Kind, nil)),
+			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.severity."+hc.Acute.Severity, nil)),
+		)
+	}
+	if hc.Injury != nil {
+		v.HasInjury = true
+		v.InjuryMonthsLeft = hc.Injury.MonthsLeft
+		v.InjuryText = fmt.Sprintf("%s (%s)",
+			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.injury."+hc.Injury.Kind, nil)),
+			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.severity."+hc.Injury.Severity, nil)),
+		)
+	}
+	for _, c := range hc.Chronics {
+		v.ChronicsText = append(v.ChronicsText, fmt.Sprintf("%s (%s)",
+			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.chronic."+c.Kind, nil)),
+			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.stage."+c.Stage, nil)),
+		))
+	}
+	for _, p := range hc.Pets {
+		v.Pets = append(v.Pets, PetRow{
+			ID:              p.ID,
+			Species:         p.Species,
+			SpeciesText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.pet.species."+p.Species, nil)),
+			Name:            e.RenderTextRef(lang, kernel.NewTextRef(p.NameKey, nil)),
+			AgeMonths:       p.AgeMonths,
+			Health:          p.Health,
+			ShortfallMonths: p.ShortfallMonths,
+		})
+	}
+	return v
 }

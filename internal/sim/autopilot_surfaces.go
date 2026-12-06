@@ -276,6 +276,57 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 	case "autopilot_guardrail":
 		cand.IsEssential = true
 		cand.Outcome = modern.OutcomeVector{StressDelta: -2}
+	case modern.StoryletHealthAcuteSevere:
+		switch ch.ID {
+		case "private_care":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 12, StressDelta: -6, CashCostUSD: 240_000}
+		case "public_care":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 6}
+		case "endure":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -8, StressDelta: 6, RiskExposure: 2.2}
+		}
+	case modern.StoryletHealthInjurySevere:
+		switch ch.ID {
+		case "private_specialist":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 8, CashCostUSD: 260_000}
+		case "public_rehab":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 4}
+		case "push_through":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -10, StressDelta: 8, RiskExposure: 2.4}
+		}
+	case modern.StoryletPetVetEmergency:
+		switch ch.ID {
+		case "pay_vet":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4, CashCostUSD: 120_000}
+		case "basic_care":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 25_000}
+		case "rehome":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6}
+		}
+	case modern.StoryletPetMourningBeat:
+		switch ch.ID {
+		case "take_time":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -8}
+		case "hold_memorial":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -10, SocialDelta: 2, CashCostUSD: 25_000}
+		case "bury_in_work":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 5}
+		}
+	case modern.StoryletPetCareWarning:
+		switch ch.ID {
+		case "catch_up":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 20_000}
+		case "rehome_pet":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
+		case "defer":
+			cand.Outcome = modern.OutcomeVector{RiskExposure: 1.5}
+		}
 	}
 	_ = pc
 	_ = cc
@@ -1771,7 +1822,42 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
-	// 4. Rare UHNW Ambitious Biotech Longevity Protocol ($10M+ NW & $2M+ excess liquidity, max +4y, evaluated via softmax).
+	// 4. Proactive Health Screening & Protected Medical Leave under Autopilot.
+	if *executed < maxCmds && prof.AgeYears >= 25 && (prof.Health < 68 || prof.AgeYears >= 45) && prof.ExcessLiquidityUSD >= 50_000 {
+		env := kernel.CommandEnvelope{Type: CmdPreventiveScreening}
+		if e.Preview("en", env).Valid {
+			ref := kernel.NewTextRef("modern.autopilot.action.screening", nil)
+			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:          "screening",
+				Label:       ref,
+				IsEssential: true,
+				Outcome:     modern.OutcomeVector{HealthDelta: 4, CashCostUSD: screeningBaseUSD},
+			})
+			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+				*executed++
+				return false, ""
+			}
+		}
+	}
+	if *executed < maxCmds && prof.Employed && prof.Health < 55 {
+		rawML, _ := MarshalPayload(MedicalLeavePayload{Months: 2})
+		env := kernel.CommandEnvelope{Type: CmdTakeMedicalLeave, Payload: rawML}
+		if e.Preview("en", env).Valid {
+			ref := kernel.NewTextRef("modern.autopilot.action.medical_leave", nil)
+			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:          "medical_leave",
+				Label:       ref,
+				IsEssential: true,
+				Outcome:     modern.OutcomeVector{HealthDelta: 6, StressDelta: -8},
+			})
+			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+				*executed++
+				return false, ""
+			}
+		}
+	}
+
+	// 5. Rare UHNW Ambitious Biotech Longevity Protocol ($10M+ NW & $2M+ excess liquidity, max +4y, evaluated via softmax).
 	if *executed < maxCmds && prof.Preset == modern.AutopilotPresetAmbitious && ws.Clock.Tick%24 == 0 && prof.AgeYears >= 55 && pc.BioAgeOffsetYears < 4.0 &&
 		prof.NetWorthUSD >= 1_000_000_000 && prof.ExcessLiquidityUSD >= 200_000_000 {
 		env := kernel.CommandEnvelope{Type: CmdBiotechTherapy}
