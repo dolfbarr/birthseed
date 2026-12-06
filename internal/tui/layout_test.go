@@ -299,17 +299,48 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	if m.ActivePreview != nil {
 		t.Fatalf("expected [M] on blood relative blocked upfront, got preview %+v", m.ActivePreview)
 	}
-	// Advance cursor to a non-family adult contact and verify [M] opens marry preview.
+	// Advance cursor to a non-family adult friend and verify [M] is blocked until Engaged/Trust 75+,
+	// then promote to Engaged partner and verify [M] opens marry preview.
 	socList := eng.QuerySocial(m.Lang)
+	friendIdx := -1
+	var friendID kernel.EntityID
 	for i, c := range socList.Contacts {
 		if c.Alive && c.AgeYears >= 18 && c.Relation == kernel.RelFriend {
+			friendIdx = i
+			friendID = c.PersonID
+			break
+		}
+	}
+	if friendIdx < 0 {
+		t.Fatalf("expected adult friend in starter contacts")
+	}
+	m.SocialCursor = friendIdx
+	m.Update(keyRune('m'))
+	if m.ActivePreview != nil {
+		t.Fatalf("expected [M] on unengaged adult friend blocked upfront, got preview %+v", m.ActivePreview)
+	}
+	if relIDs := eng.State.Graph.FindBetween(eng.State.ActiveActorID, friendID, kernel.RelFriend); len(relIDs) > 0 {
+		if rel := eng.State.Graph.Get(relIDs[0]); rel != nil {
+			rel.Kind = kernel.RelPartner
+			rel.Strength = 82
+			if rel.Meta == nil {
+				rel.Meta = make(map[string]float64)
+			}
+			rel.Meta[modern.MetaRomance] = 80
+			modern.SetRelationStage(rel, modern.StageEngaged, eng.State.Clock.Tick)
+			eng.State.Graph.RebuildIndexes()
+		}
+	}
+	socAfter := eng.QuerySocial(m.Lang)
+	for i, c := range socAfter.Contacts {
+		if c.PersonID == friendID {
 			m.SocialCursor = i
 			break
 		}
 	}
 	m.Update(keyRune('m'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdMarry {
-		t.Fatalf("expected [M] on adult friend to open marry preview, got %+v", m.ActivePreview)
+		t.Fatalf("expected [M] on engaged partner to open marry preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -685,13 +716,13 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 
 	// Advance 12 months so JournalHistory & Opportunities populate cleanly.
 	for i := 0; i < 12; i++ {
+		m.StepOneMonth()
 		for len(eng.State.PendingInterrupts) > 0 {
 			intr := eng.State.PendingInterrupts[0]
 			r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
 		}
 		m.ShowInterrupt = false
-		m.StepOneMonth()
 	}
 
 	// Render Life View and click the Language toggle [EN] in top-right (X=118, Y=0) via mouse!
@@ -3713,4 +3744,247 @@ func TestV0112HobbiesAndProCareersUI(t *testing.T) {
 			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 		}
 	}
+}
+
+func TestV0120CategorizedContactsDatingAndCourtshipUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(99120, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingAge:         27,
+		StartingEducation:   82,
+		StartingCashUSD:     2_000_000,
+		FamilyWealthClass:   modern.FamilyClassMiddleClass,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+
+	addSyntheticContact := func(nameEN, nameRU, natEN, natRU, relKind, stage, origin string, alive bool, strength, romance float64) kernel.EntityID {
+		ent := ws.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			DefID: "modern:test_npc",
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(nameEN),
+				"ru": kernel.StrParam(nameRU),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10, "core:stat:education": 80},
+			CreatedAt: ws.Clock.Tick,
+			Alive:     alive,
+		})
+		pc := modern.PersonComponent{
+			FullNameEN:            nameEN,
+			FullNameRU:            nameRU,
+			NationalityEN:         natEN,
+			NationalityRU:         natRU,
+			BiologicalSex:         modern.BioSexFemale,
+			GenderIdentity:        modern.GenderWoman,
+			RomanticOrientation:   modern.OrientHetero,
+			TransitionState:       modern.TransitionNone,
+			AgeYears:              26,
+			BirthCityID:           actorPC.ResidenceCityID,
+			ResidenceCityID:       actorPC.ResidenceCityID,
+			CitizenshipCountryID:  actorPC.CitizenshipCountryID,
+			ResidenceCountryID:    actorPC.ResidenceCountryID,
+			TaxResidencyCountryID: actorPC.ResidenceCountryID,
+			Traits:                []string{"empathetic", "ambitious"},
+		}
+		if !alive {
+			pc.AgeYears = 79
+		}
+		_ = kernel.SetComponent(ent, eng.Components, modern.CompPerson, pc)
+		rel := kernel.Relation{
+			Kind:      relKind,
+			From:      actor.ID,
+			To:        ent.ID,
+			Symmetric: true,
+			Strength:  strength,
+			CreatedAt: maxInt64Tick(ws.Clock.Tick - 8),
+			Meta: map[string]float64{
+				modern.MetaRomance:           romance,
+				modern.MetaCompatibility:     81,
+				modern.MetaCompatUncertainty: 8,
+				modern.MetaStageSince:        float64(ws.Clock.Tick - 7),
+				modern.MetaRomanceSince:      float64(ws.Clock.Tick - 7),
+			},
+		}
+		if origin != "" {
+			modern.ReplaceTagPrefix(&rel, "origin:", "origin:"+origin)
+		}
+		if stage != "" {
+			modern.SetRelationStage(&rel, stage, maxInt64Tick(ws.Clock.Tick-7))
+		}
+		ws.Graph.Add(rel)
+		return ent.ID
+	}
+
+	partnerID := addSyntheticContact("Elena Lindner", "Елена Линднер", "German", "Немка", kernel.RelPartner, modern.StageDating, modern.OriginApp, true, 76, 82)
+	addSyntheticContact("Katrin Schulz", "Катрин Шульц", "German", "Немка", kernel.RelAppMatch, modern.StageAppMatch, modern.OriginApp, true, 24, 18)
+	addSyntheticContact("Jonas Weber", "Йонас Вебер", "German", "Немец", kernel.RelColleague, "", modern.OriginWorkplace, true, 54, 0)
+	addSyntheticContact("Clara Neumann", "Клара Нойманн", "German", "Немка", kernel.RelAcquaintance, modern.StageAcquaintance, modern.OriginHobby, true, 48, 0)
+	addSyntheticContact("Oma Helga", "Бабушка Хельга", "German", "Немка", kernel.RelGrandparent, "", "", false, 85, 0)
+	ws.Entities.RebuildIndexes()
+	ws.Graph.RebuildIndexes()
+
+	cfgRaw, _ := sim.MarshalPayload(sim.ManageDatingProfilePayload{
+		Action:          "configure",
+		PlatformStyle:   modern.DatingPlatformSerious,
+		Intent:          modern.DatingIntentLongTerm,
+		MinAge:          23,
+		MaxAge:          33,
+		SearchRadius:    modern.DatingRadiusLocal,
+		BioPresentation: modern.DatingBioAuthentic,
+	})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdManageDatingProfile, Payload: cfgRaw}); err != nil {
+		t.Fatalf("CmdManageDatingProfile configure: %v", err)
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabSocial
+
+	// Select the exclusive partner for detail/compatibility verification.
+	socView := eng.QuerySocial("en")
+	partnerIdx := -1
+	for i, c := range socView.Contacts {
+		if c.PersonID == partnerID {
+			partnerIdx = i
+			break
+		}
+	}
+	if partnerIdx < 0 {
+		t.Fatalf("expected synthetic partner in QuerySocial Contacts")
+	}
+	m.SocialCursor = partnerIdx
+
+	// 1. Verify TabSocial categorized contacts + compatibility right pane across EN/RU and all 3 viewports.
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0120_social_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0120_social_%s leaked raw key:\n%s", lang, plain)
+			}
+			if vp[0] == 120 && lang == "en" {
+				if !strings.Contains(plain, "Partner & Dating") || !strings.Contains(plain, "Compatibility") {
+					t.Fatalf("expected categorized contacts and compatibility detail at 120x36 en, got:\n%s", plain)
+				}
+			}
+		}
+	}
+
+	// 2. Verify [T] toggles right pane between Contact Detail and Cohort Peers.
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Update(keyRune('t'))
+	if !m.SocialShowPeers {
+		t.Fatalf("expected [T] to toggle SocialShowPeers=true")
+	}
+	assertFrameGeometry(t, "v0120_peers_toggle", m.View(), 120, 36)
+	m.Update(keyRune('t'))
+	if m.SocialShowPeers {
+		t.Fatalf("expected second [T] to restore Contact Detail view")
+	}
+
+	// 3. Verify [A] and [X] dispatch primary progression and breakup previews cleanly.
+	m.Update(keyRune('a'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRomanceAction {
+		t.Fatalf("expected [A] on partner to open CmdRomanceAction preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(keyRune('x'))
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRomanceAction {
+		t.Fatalf("expected [X] on partner to open breakup CmdRomanceAction preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 4. Verify [i] Drawer InspectPerson across EN/RU and all 3 viewports without leaking modern.* keys.
+	m.ShowDrawer = true
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0120_drawer_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0120_drawer_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.ShowDrawer = false
+
+	// 5. Verify Online Dating Modal ([D] and Cyrillic 'в'), navigation, [Tab] minimize/reopen, and [S] save preview.
+	m.Update(keyRune('в'))
+	if !m.ShowDatingModal {
+		t.Fatalf("expected Cyrillic 'в' -> 'd' on TabSocial to open ShowDatingModal")
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0120_dating_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0120_dating_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowDatingModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedDating {
+		t.Fatalf("expected MinimizedDating in dock after [Tab], got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowDatingModal || m.DatingModalCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore DatingModalCursor=1, got cursor=%d show=%v", m.DatingModalCursor, m.ShowDatingModal)
+	}
+	m.Update(keyRune('s'))
+	if m.ShowDatingModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdManageDatingProfile {
+		t.Fatalf("expected [S] in dating modal to open CmdManageDatingProfile preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 6. Verify localized humanCommandTitle across all v0.12.0 commands.
+	rawDM, _ := sim.MarshalPayload(sim.DatingMessagePayload{TargetID: partnerID, Kind: "casual_chat"})
+	rawRA, _ := sim.MarshalPayload(sim.RomanceActionPayload{TargetID: partnerID, Kind: "date_night"})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdManageDatingProfile, cfgRaw},
+		{sim.CmdDatingMessage, rawDM},
+		{sim.CmdRomanceAction, rawRA},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}
+
+func maxInt64Tick(t kernel.Tick) kernel.Tick {
+	if t < 0 {
+		return 0
+	}
+	return t
 }

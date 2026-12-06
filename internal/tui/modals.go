@@ -938,6 +938,12 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Publish Creative Work", "Публикация творческой работы")
 	case sim.CmdEnterCompetition:
 		return pickLang(ru, "Enter Competition / Olympiad", "Турнир / Олимпиада")
+	case sim.CmdManageDatingProfile:
+		return pickLang(ru, "Online Dating Profile", "Анкета знакомств")
+	case sim.CmdDatingMessage:
+		return pickLang(ru, "Dating Match Action", "Действие по матчу")
+	case sim.CmdRomanceAction:
+		return pickLang(ru, "Romance & Courtship", "Романтика и отношения")
 	default:
 		return cmdType
 	}

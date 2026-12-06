@@ -1217,6 +1217,149 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 
+	// 38 & 39. v0.12.0 Categorized Contacts + Compatibility Detail Pane & Online Dating Modal (120x36 en + ru).
+	engRom, err := sim.NewPlayableModernEngine(99120, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingAge:         27,
+		StartingEducation:   84,
+		StartingCashUSD:     2_400_000,
+		FamilyWealthClass:   modern.FamilyClassMiddleClass,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		return nil, err
+	}
+	wsRom := engRom.State
+	actorRom := wsRom.Entities.Get(wsRom.ActiveActorID)
+	actorRomPC, _, _ := kernel.GetComponent[modern.PersonComponent](actorRom, engRom.Components, modern.CompPerson)
+	addRomNPC := func(nameEN, nameRU, natEN, natRU, relKind, stage, origin string, alive bool, strength, romance float64) kernel.EntityID {
+		ent := wsRom.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			DefID: "modern:showcase_npc",
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(nameEN),
+				"ru": kernel.StrParam(nameRU),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10, "core:stat:education": 84},
+			CreatedAt: wsRom.Clock.Tick,
+			Alive:     alive,
+		})
+		pc := modern.PersonComponent{
+			FullNameEN:            nameEN,
+			FullNameRU:            nameRU,
+			NationalityEN:         natEN,
+			NationalityRU:         natRU,
+			BiologicalSex:         modern.BioSexFemale,
+			GenderIdentity:        modern.GenderWoman,
+			RomanticOrientation:   modern.OrientHetero,
+			TransitionState:       modern.TransitionNone,
+			AgeYears:              26,
+			BirthCityID:           actorRomPC.ResidenceCityID,
+			ResidenceCityID:       actorRomPC.ResidenceCityID,
+			CitizenshipCountryID:  actorRomPC.CitizenshipCountryID,
+			ResidenceCountryID:    actorRomPC.ResidenceCountryID,
+			TaxResidencyCountryID: actorRomPC.ResidenceCountryID,
+			Traits:                []string{"empathetic", "ambitious"},
+		}
+		if !alive {
+			pc.AgeYears = 79
+		}
+		_ = kernel.SetComponent(ent, engRom.Components, modern.CompPerson, pc)
+		if alive && (stage == modern.StageDating || relKind == kernel.RelColleague) {
+			_ = kernel.SetComponent(ent, engRom.Components, modern.CompCareer, modern.CareerComponent{
+				CareerDefID: "product_manager",
+				SectorID:    "tech",
+				TrackID:     "corporate",
+				Rung:        2,
+			})
+		}
+		startTick := wsRom.Clock.Tick
+		if startTick > 8 {
+			startTick -= 8
+		} else {
+			startTick = 0
+		}
+		rel := kernel.Relation{
+			Kind:      relKind,
+			From:      actorRom.ID,
+			To:        ent.ID,
+			Symmetric: true,
+			Strength:  strength,
+			CreatedAt: startTick,
+			Meta: map[string]float64{
+				modern.MetaRomance:           romance,
+				modern.MetaCompatibility:     84,
+				modern.MetaCompatUncertainty: 4,
+				modern.MetaStageSince:        float64(startTick),
+				modern.MetaRomanceSince:      float64(startTick),
+			},
+		}
+		if origin != "" {
+			modern.ReplaceTagPrefix(&rel, "origin:", "origin:"+origin)
+		}
+		if stage != "" {
+			modern.SetRelationStage(&rel, stage, startTick)
+		}
+		wsRom.Graph.Add(rel)
+		return ent.ID
+	}
+	partnerRomID := addRomNPC("Elena Lindner", "Елена Линднер", "German", "Немка", kernel.RelPartner, modern.StageDating, modern.OriginApp, true, 78, 84)
+	addRomNPC("Katrin Schulz", "Катрин Шульц", "German", "Немка", kernel.RelAppMatch, modern.StageAppMatch, modern.OriginApp, true, 24, 18)
+	addRomNPC("Jonas Weber", "Йонас Вебер", "German", "Немец", kernel.RelColleague, "", modern.OriginWorkplace, true, 54, 0)
+	addRomNPC("Clara Neumann", "Клара Нойманн", "German", "Немка", kernel.RelAcquaintance, modern.StageAcquaintance, modern.OriginHobby, true, 48, 0)
+	addRomNPC("Oma Helga", "Бабушка Хельга", "German", "Немка", kernel.RelGrandparent, "", "", false, 85, 0)
+	wsRom.Entities.RebuildIndexes()
+	wsRom.Graph.RebuildIndexes()
+
+	cfgRomRaw, _ := sim.MarshalPayload(sim.ManageDatingProfilePayload{
+		Action:          "configure",
+		PlatformStyle:   modern.DatingPlatformSerious,
+		Intent:          modern.DatingIntentLongTerm,
+		MinAge:          23,
+		MaxAge:          33,
+		SearchRadius:    modern.DatingRadiusLocal,
+		BioPresentation: modern.DatingBioAuthentic,
+	})
+	_, _ = engRom.Apply(kernel.CommandEnvelope{Type: sim.CmdManageDatingProfile, Payload: cfgRomRaw})
+
+	mRom := tui.NewModel(engRom, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	mRom.ShowLaunchFork = false
+	mRom.ActiveTab = tui.TabSocial
+	socRom := engRom.QuerySocial("en")
+	for i, c := range socRom.Contacts {
+		if c.PersonID == partnerRomID {
+			mRom.SocialCursor = i
+			break
+		}
+	}
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "38_v0120_contacts_courtship_en_120x36", Title: "worldline — 38 Categorized Contacts & Compatibility [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "38_v0120_contacts_courtship_ru_120x36", Title: "worldline — 38 Categorized Contacts & Compatibility [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
+	mRom.OpenDatingModal()
+	mRom.Lang = "en"
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "39_v0120_online_dating_modal_en_120x36", Title: "worldline — 39 Online Dating Profile Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "39_v0120_online_dating_modal_ru_120x36", Title: "worldline — 39 Online Dating Profile Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

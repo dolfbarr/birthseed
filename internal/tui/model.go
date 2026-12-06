@@ -108,6 +108,7 @@ const (
 	MinimizedJobSearch
 	MinimizedCredentials
 	MinimizedPlans
+	MinimizedDating
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -131,6 +132,7 @@ type MinimizedModal struct {
 	CredCursor       int
 	CredShowAll      bool
 	PlansCursor      int
+	DatingCursor     int
 }
 
 // Options configures TUI Model construction.
@@ -270,6 +272,19 @@ type Model struct {
 	ShowPlansModal       bool
 	PlansCursor          int
 	PlansModalNotice     string
+	ShowDatingModal      bool
+	DatingModalCursor    int
+	DatingModalNotice    string
+	DatingEditPlatform   string
+	DatingEditIntent     string
+	DatingEditMinAge     int
+	DatingEditMaxAge     int
+	DatingEditRadius     string
+	DatingEditBio        string
+	DatingFilterHobby    bool
+	DatingFilterEdu      bool
+	DatingFilterFamily   bool
+	SocialShowPeers      bool
 	ShowGlobalSearch     bool
 	GlobalSearchQuery    string
 	GlobalSearchCursor   int
@@ -526,6 +541,15 @@ func (m *Model) MinimizeActiveModal() {
 			PlansCursor: m.PlansCursor,
 		})
 		m.ShowPlansModal = false
+	case m.ShowDatingModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:         MinimizedDating,
+			RefID:        "dating",
+			TitleEN:      "Online Dating Profile",
+			TitleRU:      "Анкета знакомств",
+			DatingCursor: m.DatingModalCursor,
+		})
+		m.ShowDatingModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -638,6 +662,10 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowPlansModal = true
 		m.PlansCursor = mm.PlansCursor
 		m.PlansModalNotice = ""
+	case MinimizedDating:
+		m.ShowDatingModal = true
+		m.DatingModalCursor = mm.DatingCursor
+		m.DatingModalNotice = ""
 	}
 }
 
@@ -707,7 +735,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *Model) isModalBlockingClock() bool {
 	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
-		m.ShowCredentialsModal || m.ShowPlansModal ||
+		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
@@ -955,6 +983,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowPlansModal {
 		return m.handlePlansModalKey(key)
+	}
+	if m.ShowDatingModal {
+		return m.handleDatingModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2225,13 +2256,51 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			raw, _ := sim.MarshalPayload(sim.SocialActionPayload{TargetID: all[m.SocialCursor].PersonID, Kind: "gift_support"})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
 		}
+	case "d":
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Online dating requires age 18+.", "Знакомства онлайн доступны с 18 лет.")
+			return m, nil
+		}
+		m.OpenDatingModal()
+		return m, nil
+	case "t":
+		m.SocialShowPeers = !m.SocialShowPeers
+		return m, nil
+	case "a":
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Romance actions require age 18+.", "Романтика доступна с 18 лет.")
+			return m, nil
+		}
+		if m.SocialCursor < len(all) {
+			target := all[m.SocialCursor]
+			if !target.Alive || target.IsPeer {
+				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living contact to take a romance or dating action.", "Выберите живого контакта для действия.")
+				return m, nil
+			}
+			if hint := selectPrimarySocialAction(target.AvailableActions); hint != nil {
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: hint.CommandType, Payload: hint.Payload})
+			}
+			m.StatusMsg = pickLang(m.Lang == "ru", "No dating or courtship action available for this contact right now.", "Для этого контакта сейчас нет романтических действий.")
+			return m, nil
+		}
+	case "x":
+		if m.SocialCursor < len(all) {
+			target := all[m.SocialCursor]
+			for _, h := range target.AvailableActions {
+				if h.Kind == "unmatch" || h.Kind == "break_up" {
+					return m, m.queuePreview(kernel.CommandEnvelope{Type: h.CommandType, Payload: h.Payload})
+				}
+			}
+			m.StatusMsg = pickLang(m.Lang == "ru", "No active match or relationship to end for this contact.", "Нет активного матча или романа с этим контактом.")
+			return m, nil
+		}
 	case "m":
 		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Marriage requires age 18+.", "Брак доступен с 18 лет.")
 			return m, nil
 		}
 		for _, c := range soc.Contacts {
-			if c.Alive && c.Relation == "spouse" {
+			if c.Alive && c.Relation == "spouse" && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Character is already married.", "Персонаж уже состоит в браке.")
 				return m, nil
 			}
@@ -2250,6 +2319,10 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Select a living adult contact for marriage.", "Выберите взрослого живого контакта для брака.")
 				return m, nil
 			}
+			if !target.CanMarryDirect {
+				m.StatusMsg = pickLang(m.Lang == "ru", "Build courtship to Engaged (or long-term Trust 75+) before marriage.", "Сначала постройте отношения до помолвки (или долгосрочного доверия 75+).")
+				return m, nil
+			}
 			raw, _ := sim.MarshalPayload(sim.MarryPayload{TargetID: target.PersonID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: raw})
 		}
@@ -2261,7 +2334,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		hasSpouse := false
 		for _, c := range soc.Contacts {
-			if c.Alive && c.Relation == "spouse" {
+			if c.Alive && c.Relation == "spouse" && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
 				hasSpouse = true
 				break
 			}
@@ -2718,6 +2791,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowPlansModal {
 		return m.RenderPlansModal(w, h)
+	}
+	if m.ShowDatingModal {
+		return m.RenderDatingModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

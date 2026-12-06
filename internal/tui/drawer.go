@@ -356,11 +356,45 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					traits = strings.Join(p.TraitsText, ", ")
 				}
 				kv("Relationship", "Связь", p.RelationText)
+				if p.CategoryText != "" {
+					kv("Category", "Категория", p.CategoryText)
+				}
+				if p.StageText != "" {
+					kv("Stage", "Этап", p.StageText)
+				}
+				if p.OriginText != "" {
+					kv("Met Via", "Знакомство", p.OriginText)
+				}
+				if p.GenderText != "" {
+					kv("Gender", "Пол", p.GenderText)
+				}
 				kv("Nationality", "Гражданство", p.Nationality)
 				kv("Status", "Статус", stateStr)
 				kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears))
 				kv("City", "Город", p.CityName)
+				if p.IsLDR {
+					kv("Distance", "Дистанция", pickLang(ru, "Long-Distance (LDR)", "На расстоянии (LDR)"))
+				}
 				kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength))
+				if p.Romance > 0 {
+					kv("Romance", "Романтика", fmt.Sprintf("%.0f%%", p.Romance))
+				}
+				if p.Strain > 0 {
+					kv("Strain", "Напряжение", fmt.Sprintf("%.0f%%", p.Strain))
+				}
+				if p.Compatibility > 0 && (p.IsRomanticEligible || len(p.CompatFactors) > 0) {
+					compStr := fmt.Sprintf("%.0f%%", p.Compatibility)
+					if p.CompatUncertainty > 0.5 {
+						compStr += fmt.Sprintf(" (±%.0f)", p.CompatUncertainty)
+					}
+					if p.CompatTierText != "" {
+						compStr += " · " + p.CompatTierText
+					}
+					kv("Compatibility", "Совместимость", compStr)
+				}
+				if p.StatedIntentText != "" {
+					kv("Intent", "Цель", p.StatedIntentText)
+				}
 				kv("Net Worth", "Капитал", m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency))
 				kv("Traits", "Черты", traits)
 				break

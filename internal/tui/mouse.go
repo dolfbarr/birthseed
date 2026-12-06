@@ -107,6 +107,10 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.PlansCursor = clampInt(m.PlansCursor+delta, 0, maxInt(len(entries)-1, 0))
 		return m, nil
 	}
+	if m.ShowDatingModal {
+		m.DatingModalCursor = clampInt(m.DatingModalCursor+delta, 0, datingModalRowCount-1)
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {

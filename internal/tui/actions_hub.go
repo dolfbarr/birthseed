@@ -117,7 +117,7 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 	soc := m.Engine.QuerySocial(m.Lang)
 	if len(soc.Contacts) > 0 && m.SocialCursor < len(soc.Contacts) {
 		ctx.SelectedContactID = soc.Contacts[clampInt(m.SocialCursor, 0, len(soc.Contacts)-1)].PersonID
-	} else if len(soc.Peers) > 0 {
+	} else if len(soc.Peers) > 0 && m.SocialCursor < len(soc.Contacts)+len(soc.Peers) {
 		pIdx := clampInt(m.SocialCursor-len(soc.Contacts), 0, len(soc.Peers)-1)
 		ctx.SelectedContactID = soc.Peers[pIdx].PersonID
 	}
@@ -387,6 +387,9 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "open_plans_modal":
 		m.ActiveTab = TabItems
 		m.OpenPlansModal()
+	case "dating_profile":
+		m.ActiveTab = TabSocial
+		m.OpenDatingModal()
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":
