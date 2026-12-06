@@ -908,6 +908,20 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "File IP Patent", "Подача патентной заявки")
 	case sim.CmdSpinoutDeepTech:
 		return pickLang(ru, "Deep-Tech Patent Spinout", "Наукоёмкий спин-аут по патенту")
+	case sim.CmdPreventiveScreening:
+		return pickLang(ru, "Preventive Health Screening", "Профилактический медосмотр")
+	case sim.CmdAttendTherapy:
+		return pickLang(ru, "Psychotherapy Sessions", "Сеансы психотерапии")
+	case sim.CmdTakeVacation:
+		return pickLang(ru, "Restorative Vacation Break", "Восстановительный отпуск")
+	case sim.CmdStartSabbatical:
+		return pickLang(ru, "Career Sabbatical", "Карьерный саббатикал")
+	case sim.CmdEndSabbaticalEarly:
+		return pickLang(ru, "Return Early from Sabbatical", "Досрочный выход из саббатикала")
+	case sim.CmdTakeMedicalLeave:
+		return pickLang(ru, "Take Medical Leave", "Больничный отпуск")
+	case sim.CmdAdoptPet:
+		return pickLang(ru, "Adopt Companion Pet", "Завести питомца")
 	default:
 		return cmdType
 	}

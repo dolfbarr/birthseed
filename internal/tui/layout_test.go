@@ -3353,3 +3353,119 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 		t.Fatalf("expected MinimizedPlans in dock, got %+v", m.MinimizedModals)
 	}
 }
+
+func TestV0110HealthWellnessPetsUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(98110, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingAge:       29,
+		StartingEducation: 82,
+		StartingCashUSD:   2_500_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	rawPet, _ := sim.MarshalPayload(sim.AdoptPetPayload{Species: "dog"})
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAdoptPet, Payload: rawPet}); err != nil {
+		t.Fatalf("CmdAdoptPet: %v", err)
+	}
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAttendTherapy}); err != nil {
+		t.Fatalf("CmdAttendTherapy: %v", err)
+	}
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdPreventiveScreening}); err != nil {
+		t.Fatalf("CmdPreventiveScreening: %v", err)
+	}
+	// Inject managed health component flags via SetComponent so Desk & Drawer render all clinical rows.
+	if pcEnt := eng.State.Entities.Get(eng.State.ActiveActorID); pcEnt != nil {
+		hc, _, _ := kernel.GetComponent[modern.HealthComponent](pcEnt, eng.Components, modern.CompHealth)
+		hc.Acute = &modern.AcuteEpisode{
+			Kind:        "viral_uri",
+			Vector:      "cmnn",
+			Severity:    "moderate",
+			MonthsLeft:  2,
+			TreatedTier: "public",
+		}
+		hc.Chronics = []modern.ChronicCondition{{Kind: "hypertension", Stage: "managed", Severity: 0.5}}
+		if err := kernel.SetComponent(pcEnt, eng.Components, modern.CompHealth, hc); err != nil {
+			t.Fatalf("SetComponent CompHealth: %v", err)
+		}
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabDesk
+	m.ShowDrawer = true
+
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0110_desk_drawer_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.health.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0110_desk_drawer_%s leaked raw translation key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.ShowDrawer = false
+
+	// Verify Wellness & Life category inside Actions Hub (index 2).
+	m.OpenActionsHub()
+	m.HubCategoryIdx = 2
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0110_wellness_hub_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.cmd.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0110_wellness_hub_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.ShowActionsHub = false
+
+	// Verify Action Preview uses localized humanCommandTitle (not raw snake_case command type).
+	m.Lang = "en"
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdPreventiveScreening})
+	previewPlain := ansi.Strip(m.View())
+	if strings.Contains(previewPlain, sim.CmdPreventiveScreening) {
+		t.Fatalf("expected friendly preview title for CmdPreventiveScreening, got raw %q", sim.CmdPreventiveScreening)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Verify Severe Acute Illness interrupt renders cleanly in EN & RU without key leaks.
+	eng.State.PendingInterrupts = append(eng.State.PendingInterrupts, kernel.PendingInterrupt{
+		ID:         "test_intr_health_acute_severe",
+		StoryletID: modern.StoryletHealthAcuteSevere,
+		Tick:       eng.State.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   eng.State.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.health_acute_severe.title", nil),
+		Body:       kernel.NewTextRef("modern.story.health_acute_severe.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "public_care", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_public", nil)},
+			{ID: "private_care", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_private", nil)},
+			{ID: "endure", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_endure", nil)},
+		},
+	})
+	m.ShowInterrupt = true
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0110_health_interrupt_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "modern.") || strings.Contains(plain, "ui.") {
+				t.Fatalf("v0110_health_interrupt_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+}

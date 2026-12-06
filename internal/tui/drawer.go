@@ -439,6 +439,65 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			"Comfort zone passed: mastery slows naturally",
 			"Выше зоны комфорта: прогресс замедляется"), innerW, m.Theme.Warning)...)
 	}
+	durUnit := pickLang(ru, "m", " мес.")
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.health.header"), innerW, m.Theme.ASCII)))
+	lines = append(lines, RenderWrappedKV(m.tr("ui.health.bio_age")+":", fmt.Sprintf("%.1f", ch.Health.EffectiveBioAge), innerW, m.Theme.Label, m.Theme.Value)...)
+	if ch.Health.HealthcareRegimeText != "" {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.health.regime")+":", ch.Health.HealthcareRegimeText, innerW, m.Theme.Label, m.Theme.Value)...)
+	}
+	if ch.Health.PaidSickTierText != "" {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.health.paid_sick")+":", ch.Health.PaidSickTierText, innerW, m.Theme.Label, m.Theme.Value)...)
+	}
+	if ch.Health.HasAcute {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.health.acute")+":", fmt.Sprintf("%s (%d%s)", ch.Health.AcuteText, ch.Health.AcuteMonthsLeft, durUnit), innerW, m.Theme.Label, m.Theme.Warning)...)
+	}
+	if ch.Health.HasInjury {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.health.injury")+":", fmt.Sprintf("%s (%d%s)", ch.Health.InjuryText, ch.Health.InjuryMonthsLeft, durUnit), innerW, m.Theme.Label, m.Theme.Warning)...)
+	}
+	chronicsVal := m.tr("ui.health.none")
+	chronicsStyle := m.Theme.Muted
+	if len(ch.Health.ChronicsText) > 0 {
+		chronicsVal = strings.Join(ch.Health.ChronicsText, ", ")
+		chronicsStyle = m.Theme.Warning
+	}
+	lines = append(lines, RenderWrappedKV(m.tr("ui.health.chronics")+":", chronicsVal, innerW, m.Theme.Label, chronicsStyle)...)
+	if ch.Health.AcquiredMobilityLimit {
+		lines = append(lines, WrapStyledLines(m.tr("ui.health.mob_acquired"), innerW, m.Theme.Warning)...)
+	}
+	therapyVal := m.tr("ui.health.therapy_inactive")
+	therapyStyle := m.Theme.Muted
+	if ch.Health.TherapyActive {
+		therapyVal = m.trParams("ui.health.therapy_active", map[string]kernel.ParamValue{
+			"Months": kernel.IntParam(int64(ch.Health.TherapyStreakMonths)),
+		})
+		therapyStyle = m.Theme.Positive
+	}
+	lines = append(lines, RenderWrappedKV(m.tr("ui.health.therapy")+":", therapyVal, innerW, m.Theme.Label, therapyStyle)...)
+	if ch.Health.ScreeningDamperMonths > 0 {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.health.screening_active")+":", fmt.Sprintf("%d%s", ch.Health.ScreeningDamperMonths, durUnit), innerW, m.Theme.Label, m.Theme.Positive)...)
+	}
+	if ch.Health.OnSabbatical {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.health.sabbatical")+":", m.trParams("ui.health.desk_on_sabbatical", map[string]kernel.ParamValue{
+			"Months": kernel.IntParam(int64(ch.Health.SabbaticalMonthsLeft)),
+		}), innerW, m.Theme.Label, m.Theme.Badge)...)
+	}
+	if ch.Health.OnMedicalLeave {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.health.medical_leave")+":", fmt.Sprintf("%s (%d%%)", m.trParams("ui.health.desk_on_medical_leave", map[string]kernel.ParamValue{
+			"Months": kernel.IntParam(int64(ch.Health.MedicalLeaveMonthsLeft)),
+		}), ch.Health.MedicalLeavePayPct), innerW, m.Theme.Label, m.Theme.Warning)...)
+	}
+	petsVal := m.tr("ui.health.none")
+	petsStyle := m.Theme.Muted
+	if len(ch.Health.Pets) > 0 {
+		petParts := make([]string, 0, len(ch.Health.Pets))
+		for _, p := range ch.Health.Pets {
+			petParts = append(petParts, fmt.Sprintf("%s (%s, %.0f%%)", p.Name, p.SpeciesText, p.Health))
+		}
+		petsVal = strings.Join(petParts, ", ")
+		petsStyle = m.Theme.Badge
+	}
+	lines = append(lines, RenderWrappedKV(m.tr("ui.health.pets")+":", petsVal, innerW, m.Theme.Label, petsStyle)...)
+
 	stats := []struct {
 		id kernel.StatID
 		en string

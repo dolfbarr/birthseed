@@ -70,10 +70,21 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			return fmt.Sprintf("%s (%s)", study, dur)
 		}
 		if ch.Employed {
+			base := fmt.Sprintf("%s (%s)", ch.RoleName, ch.RemoteTierText)
 			if ch.RoleBranchText != "" && ch.RoleBranch != modern.BranchCore {
-				return fmt.Sprintf("%s · %s (%s)", ch.RoleName, ch.RoleBranchText, ch.RemoteTierText)
+				base = fmt.Sprintf("%s · %s (%s)", ch.RoleName, ch.RoleBranchText, ch.RemoteTierText)
 			}
-			return fmt.Sprintf("%s (%s)", ch.RoleName, ch.RemoteTierText)
+			if ch.Health.OnSabbatical {
+				return base + " · " + m.trParams("ui.health.desk_on_sabbatical", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(ch.Health.SabbaticalMonthsLeft)),
+				})
+			}
+			if ch.Health.OnMedicalLeave {
+				return base + " · " + m.trParams("ui.health.desk_on_medical_leave", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(ch.Health.MedicalLeaveMonthsLeft)),
+				})
+			}
+			return base
 		}
 		if ch.Retired {
 			return pickLang(ru, "Retired", "На пенсии")
@@ -176,6 +187,60 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			if len(ch.RevealedCongenitalText) > 0 {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Natural", "Природа"), strings.Join(ch.RevealedCongenitalText, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			durUnit := pickLang(ru, "m", " мес.")
+			var hpAlerts []string
+			if ch.Health.HasAcute {
+				hpAlerts = append(hpAlerts, fmt.Sprintf("%s (%d%s)", ch.Health.AcuteText, ch.Health.AcuteMonthsLeft, durUnit))
+			}
+			if ch.Health.HasInjury {
+				hpAlerts = append(hpAlerts, fmt.Sprintf("%s (%d%s)", ch.Health.InjuryText, ch.Health.InjuryMonthsLeft, durUnit))
+			}
+			if len(ch.Health.ChronicsText) > 0 {
+				hpAlerts = append(hpAlerts, strings.Join(ch.Health.ChronicsText, ", "))
+			}
+			if ch.Health.AcquiredMobilityLimit {
+				hpAlerts = append(hpAlerts, m.tr("ui.health.mob_acquired"))
+			}
+			hpStyle := m.Theme.Value
+			if len(hpAlerts) > 0 {
+				hpStyle = m.Theme.Warning
+			} else {
+				hpAlerts = append(hpAlerts, m.tr("ui.health.desk_status_healthy"))
+			}
+			if ch.Health.EffectiveBioAge > 0 {
+				hpAlerts = append(hpAlerts, fmt.Sprintf("%s %.0f", pickLang(ru, "Bio", "Био"), ch.Health.EffectiveBioAge))
+			}
+			b = append(b, RenderWrappedKV(m.tr("hud.hp"), strings.Join(hpAlerts, " · "), w, m.Theme.Label, hpStyle)...)
+
+			var careParts []string
+			if ch.Health.OnSabbatical {
+				careParts = append(careParts, m.trParams("ui.health.desk_on_sabbatical", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(ch.Health.SabbaticalMonthsLeft)),
+				}))
+			}
+			if ch.Health.OnMedicalLeave {
+				careParts = append(careParts, m.trParams("ui.health.desk_on_medical_leave", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(ch.Health.MedicalLeaveMonthsLeft)),
+				}))
+			}
+			if ch.Health.TherapyActive {
+				careParts = append(careParts, fmt.Sprintf("%s (%s)", m.tr("ui.health.therapy"), m.trParams("ui.health.therapy_active", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(ch.Health.TherapyStreakMonths)),
+				})))
+			}
+			if ch.Health.ScreeningDamperMonths > 0 {
+				careParts = append(careParts, fmt.Sprintf("%s (%d%s)", m.tr("ui.health.screening_active"), ch.Health.ScreeningDamperMonths, durUnit))
+			}
+			if len(careParts) > 0 {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Care & Leave", "Уход и отпуск"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if len(ch.Health.Pets) > 0 {
+				petParts := make([]string, 0, len(ch.Health.Pets))
+				for _, p := range ch.Health.Pets {
+					petParts = append(petParts, fmt.Sprintf("%s (%s, %.0f%%)", p.Name, p.SpeciesText, p.Health))
+				}
+				b = append(b, RenderWrappedKV(m.tr("ui.health.pets"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
 			}
 
 			b = append(b, "")

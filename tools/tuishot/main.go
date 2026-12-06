@@ -942,6 +942,88 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
 	})
 
+	// 32. v0.11.0 Health, Morbidity, Wellness & Pets in [1] Life Desk & [i] Stats Drawer (120x36 en/ru + 80x24 en).
+	engHealth, err := sim.NewPlayableModernEngine(99110, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingAge:       29,
+		StartingEducation: 82,
+		StartingCashUSD:   2_500_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		return nil, err
+	}
+	rawPet, _ := sim.MarshalPayload(sim.AdoptPetPayload{Species: "dog"})
+	_, _ = engHealth.Apply(kernel.CommandEnvelope{Type: sim.CmdAdoptPet, Payload: rawPet})
+	_, _ = engHealth.Apply(kernel.CommandEnvelope{Type: sim.CmdAttendTherapy})
+	_, _ = engHealth.Apply(kernel.CommandEnvelope{Type: sim.CmdPreventiveScreening})
+	if pcEnt := engHealth.State.Entities.Get(engHealth.State.ActiveActorID); pcEnt != nil {
+		hc, _, _ := kernel.GetComponent[modern.HealthComponent](pcEnt, engHealth.Components, modern.CompHealth)
+		hc.Acute = &modern.AcuteEpisode{
+			Kind:        "viral_uri",
+			Vector:      "cmnn",
+			Severity:    "moderate",
+			MonthsLeft:  2,
+			TreatedTier: "public",
+		}
+		hc.Chronics = []modern.ChronicCondition{{Kind: "hypertension", Stage: "managed", Severity: 0.5}}
+		_ = kernel.SetComponent(pcEnt, engHealth.Components, modern.CompHealth, hc)
+	}
+
+	mHealth := tui.NewModel(engHealth, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	mHealth.ShowLaunchFork = false
+	mHealth.ActiveTab = tui.TabDesk
+	mHealth.ShowDrawer = true
+	mHealth.Lang = "en"
+	mHealth.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "32_v0110_health_desk_drawer_en_120x36", Title: "worldline — 32 Health, Morbidity & Pets Drawer [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
+	})
+	mHealth.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "32_v0110_health_desk_drawer_ru_120x36", Title: "worldline — 32 Health, Morbidity & Pets Drawer [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
+	})
+
+	mHealth.ShowDrawer = false
+	mHealth.Lang = "en"
+	mHealth.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	shots = append(shots, shotSpec{
+		Name: "32b_v0110_health_desk_en_80x24", Title: "worldline — 32b Compact Health & Pets Desk [en 80x24]",
+		Lang: "en", Width: 80, Height: 24, Frame: mHealth.RenderFrame(),
+	})
+
+	// 33. v0.11.0 Severe Acute Illness Medical Decision Interrupt Modal (120x36 en + ru).
+	mHealth.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	engHealth.State.PendingInterrupts = append(engHealth.State.PendingInterrupts, kernel.PendingInterrupt{
+		ID:         "shot_v0110_health_acute_severe",
+		StoryletID: modern.StoryletHealthAcuteSevere,
+		Tick:       engHealth.State.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   engHealth.State.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.health_acute_severe.title", nil),
+		Body:       kernel.NewTextRef("modern.story.health_acute_severe.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "public_care", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_public", nil)},
+			{ID: "private_care", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_private", nil)},
+			{ID: "endure", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_endure", nil)},
+		},
+	})
+	mHealth.ShowInterrupt = true
+	mHealth.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "33_v0110_health_interrupt_en_120x36", Title: "worldline — 33 Severe Acute Health Decision [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
+	})
+	mHealth.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "33_v0110_health_interrupt_ru_120x36", Title: "worldline — 33 Severe Acute Health Decision [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
+	})
+
 	return shots, nil
 }
 
