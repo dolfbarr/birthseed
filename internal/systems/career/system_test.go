@@ -1070,3 +1070,66 @@ func TestProAthleteSenescencePromoGatesAndContractEnd(t *testing.T) {
 		t.Fatalf("expected qualified creative director to promote to cultural_icon, got %q", cFin.CareerDefID)
 	}
 }
+
+func TestCareerParentalLeavePayrollAndThirdTrimesterOnsitePenalty(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(57, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", IncomeTaxRate: 0.20, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 400_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 10_000_000, "firm_seed")
+
+	pregEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(pregEnt, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 31, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		PregnancyMonthsLeft: 2,
+	})
+	_ = kernel.SetComponent(pregEnt, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", Rung: 2, RemoteTier: modern.RemoteOnsite,
+		Currency: "usd", MonthlySalary: 500_000, BaseMonthlySalary: 500_000, Performance: 65,
+	})
+
+	parEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(parEnt, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 31, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		ParentalLeaveUntilTick: ws.Clock.Tick + 4, ParentalLeavePayRatio: 0.80,
+	})
+	_ = kernel.SetComponent(parEnt, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", Rung: 2, RemoteTier: modern.RemoteOnsite,
+		Currency: "usd", MonthlySalary: 500_000, BaseMonthlySalary: 500_000, Performance: 71,
+	})
+
+	sys := career.New().WithCatalog(nil, nil)
+	ctx := &kernel.TickContext{
+		State: ws, Bus: kernel.NewEventBus(), Components: reg,
+		Catalog: mockCareerCatalog{resources: map[kernel.ResourceID]kernel.ResourceDef{"usd": {ID: "usd", Symbol: "$"}}},
+	}
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("career tick: %v", err)
+	}
+	// Onsite T3: 0.95 * 500_000 = 475_000 gross -> net 380_000 after 20% tax.
+	if got := ws.Ledger.Balance(pregEnt.ID, "usd"); got != 380_000 {
+		t.Fatalf("expected 380_000 net pay for onsite third-trimester (-5%% effMult), got %d", got)
+	}
+	// Parental leave: 0.80 * 500_000 = 400_000 gross -> net 320_000 after 20% tax, frozen Perf=71.
+	if got := ws.Ledger.Balance(parEnt.ID, "usd"); got != 320_000 {
+		t.Fatalf("expected 320_000 net pay on 80%% parental leave, got %d", got)
+	}
+	carPar, _, _ := kernel.GetComponent[modern.CareerComponent](parEnt, reg, modern.CompCareer)
+	if carPar.Performance != 71 || carPar.TenureMonths != 1 {
+		t.Fatalf("expected frozen Perf=71 & Tenure=1 on parental leave, got %+v", carPar)
+	}
+}

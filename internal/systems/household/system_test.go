@@ -875,3 +875,69 @@ func TestLivingCostDiscountsAndItemSubscriptionLapse(t *testing.T) {
 		t.Fatalf("expected active dating profile BW reflected, got %d", pcAfter.BandwidthUsed)
 	}
 }
+
+func TestHouseholdParentalLeaveExpirationBWAndStress(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(79, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID, GDPPerCapitaUSD: 80_000,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 35}})
+	ws.ActiveActorID = actor.ID
+	_ = ws.Ledger.Mint(0, actor.ID, "usd", 5_000_000, "cash")
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, BirthTick: -360, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		LifestyleTier: modern.LifestyleModest, ParentalLeaveUntilTick: 3, ParentalLeavePayRatio: 0.80,
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: 99, EmployerCityID: city.ID, EmployerCountryID: country.ID,
+		RemoteTier: modern.RemoteOnsite, Rung: 2, BandwidthCost: 22, MonthlySalary: 500_000,
+	})
+
+	sys := household.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Tick 1: active parental leave waives job BW (22).
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 1: %v", err)
+	}
+	pc1, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pc1.ParentalLeaveUntilTick != 3 {
+		t.Fatalf("expected active parental leave until tick 3, got %d", pc1.ParentalLeaveUntilTick)
+	}
+
+	// Tick 3: ParentalLeaveUntilTick expired -> reset & chronicle logged & full job BW restored (+22 job BW).
+	ws.Clock.Tick = 3
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 3: %v", err)
+	}
+	pc3, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pc3.ParentalLeaveUntilTick != 0 || pc3.ParentalLeavePayRatio != 0 {
+		t.Fatalf("expected parental leave cleared on tick 3, got %+v", pc3)
+	}
+	if pc3.BandwidthUsed < pc1.BandwidthUsed+20 {
+		t.Fatalf("expected job BW (+22) resumed after parental leave ended: leave=%d resumed=%d", pc1.BandwidthUsed, pc3.BandwidthUsed)
+	}
+	foundEndChron := false
+	for _, c := range ws.Chronicle {
+		if c.Text.Key == "modern.chron.parental_leave_ended" {
+			foundEndChron = true
+		}
+	}
+	if !foundEndChron {
+		t.Fatal("expected modern.chron.parental_leave_ended logged on leave expiration")
+	}
+}

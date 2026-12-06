@@ -183,6 +183,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			pc.BandwidthCap = modern.PersonalBandwidthCap(pc.Innate, pc.CongenitalTraits)
 		}
 
+		if pc.ParentalLeaveUntilTick > 0 && ws.Clock.Tick >= pc.ParentalLeaveUntilTick {
+			pc.ParentalLeaveUntilTick = 0
+			pc.ParentalLeavePayRatio = 0
+			if pid == ws.ActiveActorID {
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.parental_leave_ended", nil), nil)
+			}
+		}
+
 		city, country, hasGeo := s.personGeo(ctx, pc)
 
 		// 1. Compute v0.10.2 Bandwidth, OngoingStressLoad, OU homeostasis & 3-tier Stress Breaks.
@@ -498,6 +506,7 @@ func (s *System) buildStressContext(
 	}
 	onSabbatical := hcPtr != nil && hcPtr.SabbaticalUntilTick > ws.Clock.Tick
 	onMedicalLeave := hcPtr != nil && hcPtr.MedicalLeaveUntilTick > ws.Clock.Tick
+	onParentalLeave := pc.ParentalLeaveUntilTick > ws.Clock.Tick
 
 	var selfHeadcounts []int
 	var gmManagedCount, bizDistressCount, bizRivalCount, bizDebtCount int
@@ -568,7 +577,7 @@ func (s *System) buildStressContext(
 		carPtr = &car
 		careerRung = car.Rung
 		careerBranch = car.Branch
-		if pc.AgeYears >= 18 && !onSabbatical && !onMedicalLeave {
+		if pc.AgeYears >= 18 && !onSabbatical && !onMedicalLeave && !onParentalLeave {
 			if car.BandwidthCost > 0 {
 				used += car.BandwidthCost
 			} else {
@@ -650,7 +659,7 @@ func (s *System) buildStressContext(
 				used += 5
 			}
 		}
-		if employed && !onSabbatical && !onMedicalLeave && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
+		if employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
 			used -= agg.CommuteBWSave
 		}
 		if ((employed && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || isStudent) && agg.RemoteBWSave > 0 {
@@ -852,6 +861,9 @@ func (s *System) buildStressContext(
 	if onMedicalLeave {
 		healthAmbOffset -= 4.0
 	}
+	if onParentalLeave {
+		healthAmbOffset -= 3.0
+	}
 	healthAmbOffset += s.v122ExpandedRelationshipStress(ws, *pc, pid, cc, hasGeo)
 	healthAmbOffset += s.v130RivalStress(ws, pid)
 	healthAmbOffset += s.v131IdentitySocialStress(ws, ctx, pid, *pc, cc, hasGeo)
@@ -895,6 +907,7 @@ func (s *System) buildStressContext(
 		Tick:                      ws.Clock.Tick,
 		OnSabbatical:              onSabbatical,
 		OnMedicalLeave:            onMedicalLeave,
+		OnParentalLeave:           onParentalLeave,
 		HealthAmbientStressOffset: healthAmbOffset,
 	}
 

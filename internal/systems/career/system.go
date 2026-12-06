@@ -263,6 +263,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
 		onSabbatical := hasHC && hc.SabbaticalUntilTick > ws.Clock.Tick
 		onMedicalLeave := hasHC && hc.MedicalLeaveUntilTick > ws.Clock.Tick && !onSabbatical
+		onParentalLeave := pc.ParentalLeaveUntilTick > ws.Clock.Tick && !onSabbatical && !onMedicalLeave
 
 		var carPtr *modern.CareerComponent
 		if hasCareer && career.EmployerID != 0 {
@@ -270,7 +271,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		agg := s.itemEffects(ctx, ent, pc, carPtr)
 		if pid == ws.ActiveActorID {
-			s.applyFocus(ws.Focus, ent, &career, hasCareer && !onSabbatical && !onMedicalLeave, pc, agg)
+			s.applyFocus(ws.Focus, ent, &career, hasCareer && !onSabbatical && !onMedicalLeave && !onParentalLeave, pc, agg)
 			// 2b. Hybrid Active Job-Search & Stage 2 Interview progression.
 			s.tickJobSearchAndInterviews(ctx, ent, &pc, career, hasCareer)
 		}
@@ -301,7 +302,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		if !onMedicalLeave {
+		if !onMedicalLeave && !onParentalLeave {
 			if hasPlayerSelfManagedBusiness(ws, ctx.Components, pid) && (pid != ws.ActiveActorID || ws.Focus != kernel.FocusGrindCareer) {
 				career.Performance = clamp(career.Performance-2.5, 0, 100)
 			}
@@ -363,8 +364,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 3. Output efficiency modifier (burnout / max-stress -25% debuff).
+		// 3. Output efficiency modifier (burnout / max-stress -25% debuff, T3 onsite -5% fatigue).
 		effMult := ws.Modifiers.EvalValue([]kernel.EntityID{pid}, statEfficiency, 1.0, 0.5, 1.5, true)
+		if !onSabbatical && !onMedicalLeave && !onParentalLeave && pc.PregnancyMonthsLeft >= 1 && pc.PregnancyMonthsLeft <= 3 && career.RemoteTier == modern.RemoteOnsite {
+			effMult *= 0.95
+		}
 		effBps := int64(math.Round(effMult * 10_000))
 		grossSalary, err := kernel.MulDiv(career.MonthlySalary, effBps, 10_000)
 		if err != nil || grossSalary <= 0 {
@@ -377,6 +381,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				grossSalary = 0
 			} else if sickPay, pErr := kernel.MulDiv(grossSalary, payBps, 10_000); pErr == nil {
 				grossSalary = sickPay
+			}
+		} else if onParentalLeave {
+			payRatio := clamp(pc.ParentalLeavePayRatio, 0, 1)
+			payBps := int64(math.Round(payRatio * 10_000))
+			if payBps <= 0 {
+				grossSalary = 0
+			} else if parPay, pErr := kernel.MulDiv(grossSalary, payBps, 10_000); pErr == nil {
+				grossSalary = parPay
 			}
 		}
 
@@ -394,7 +406,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			if payerID != 0 {
-				if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, pid, career.Currency, grossSalary, "career:salary", allowOD); err != nil {
+				txReason := "career:salary"
+				if onParentalLeave {
+					txReason = "career:parental_leave"
+				}
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, pid, career.Currency, grossSalary, txReason, allowOD); err != nil {
 					grossSalary = 0
 				}
 			}
@@ -421,7 +437,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		career.TenureMonths++
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 1)
 
-		if onMedicalLeave {
+		if onMedicalLeave || onParentalLeave {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 				return fmt.Errorf("save person component: %w", err)
 			}

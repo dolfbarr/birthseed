@@ -7,7 +7,6 @@ import (
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
 )
 
 func (s *System) tickExpandedRelationships(ctx *kernel.TickContext) error {
@@ -49,17 +48,28 @@ func (s *System) tickExpandedRelationships(ctx *kernel.TickContext) error {
 	// 2. Polyamory Attention Disparity & Jealousy Check-In.
 	s.tickPolyJealousyAndCommonLaw(ctx, actor, cc, hasGeo)
 
-	// 3. Monthly Gestation Countdown, Month-2 Crossroads & Newborn Delivery.
+	// 3. Monthly Gestation Countdown, Month-2 Crossroads, Month-5 Screening & Newborn Delivery.
 	if err := s.tickPregnancyAndDelivery(ctx, actor, &actorPC, city, cc, hasGeo); err != nil {
 		return err
 	}
 
-	// 4. Monthly Unplanned Conception across active fertile flings / non-marital / affair edges.
-	if err := s.tickMonthlyUnplannedConception(ctx, actor, &actorPC); err != nil {
+	// 3b. Active Family-Building Queues (IVF cycle, Surrogacy, Adoption home-study/match).
+	if err := s.tickFamilyBuildingQueuesV132(ctx, actor, &actorPC, &soc, city, cc, hasGeo); err != nil {
 		return err
 	}
 
-	// 5. Early-Marriage Friction & Quarterly Flings Fade Cleanup.
+	// 4. Planned Trying-to-Conceive (ACOG/ASRM fecundability).
+	plannedPartnerID, err := s.tickPlannedTTCV132(ctx, actor, &actorPC)
+	if err != nil {
+		return err
+	}
+
+	// 5. Monthly Unplanned Conception across active fertile flings / non-marital / affair edges.
+	if err := s.tickMonthlyUnplannedConception(ctx, actor, &actorPC, plannedPartnerID); err != nil {
+		return err
+	}
+
+	// 6. Early-Marriage Friction & Quarterly Flings Fade Cleanup.
 	s.tickEarlyMarriageFrictionAndFlingPruning(ctx, actor, actorPC)
 
 	return nil
@@ -302,7 +312,7 @@ func (s *System) tickPolyJealousyAndCommonLaw(ctx *kernel.TickContext, actor *ke
 	}
 }
 
-func (s *System) tickMonthlyUnplannedConception(ctx *kernel.TickContext, actor *kernel.Entity, actorPC *modern.PersonComponent) error {
+func (s *System) tickMonthlyUnplannedConception(ctx *kernel.TickContext, actor *kernel.Entity, actorPC *modern.PersonComponent, plannedPartnerID kernel.EntityID) error {
 	ws := ctx.State
 	var candEdges []*kernel.Relation
 	for _, kind := range []string{kernel.RelFling, kernel.RelPartner} {
@@ -336,7 +346,7 @@ func (s *System) tickMonthlyUnplannedConception(ctx *kernel.TickContext, actor *
 
 	for _, rel := range candEdges {
 		partner := ws.Entities.Get(rel.OtherEnd(actor.ID))
-		if partner == nil || !partner.Alive {
+		if partner == nil || !partner.Alive || (plannedPartnerID != 0 && partner.ID == plannedPartnerID) {
 			continue
 		}
 		partnerPC, hasP, _ := kernel.GetComponent[modern.PersonComponent](partner, ctx.Components, modern.CompPerson)
@@ -373,6 +383,7 @@ func (s *System) tickMonthlyUnplannedConception(ctx *kernel.TickContext, actor *
 			gestPC.PregnancyPartnerID = otherEnt.ID
 			gestPC.PregnancyFetusCount = twins
 			gestPC.PregnancyConfirmed = false
+			gestPC.PregnancyOrigin = modern.PregnancyOriginCasual
 			if gestEnt.ID == actor.ID {
 				*actorPC = gestPC
 			}
@@ -469,6 +480,30 @@ func (s *System) tickPregnancyAndDelivery(
 			}
 		}
 
+		// Month 5 Prenatal Screening prompt for pregnancies at maternal/actor age 35+.
+		if gPC.PregnancyMonthsLeft == 5 && !gPC.PrenatalScreened &&
+			(gPC.AgeYears >= 35 || actorPC.AgeYears >= 35) &&
+			ws.StoryletCooldowns[modern.StoryletPrenatalScreening35] <= ws.Clock.Tick &&
+			len(ws.PendingInterrupts) == 0 {
+			gPC.PrenatalScreened = true
+			ws.StoryletCooldowns[modern.StoryletPrenatalScreening35] = ws.Clock.Tick + 9
+			ws.EnqueueInterrupt(kernel.PendingInterrupt{
+				ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletPrenatalScreening35, gEnt.ID, ws.Clock.Tick),
+				StoryletID: modern.StoryletPrenatalScreening35,
+				Tick:       ws.Clock.Tick,
+				PhaseOrder: int(kernel.PhasePlayer),
+				EventSeq:   ws.NextEventSeq(),
+				TargetID:   gEnt.ID,
+				Title:      kernel.NewTextRef("modern.story.prenatal_35.title", nil),
+				Body:       kernel.NewTextRef("modern.story.prenatal_35.body", nil),
+				Choices: []kernel.InterruptChoice{
+					{ID: "comprehensive_screening", Label: kernel.NewTextRef("modern.story.prenatal_35.choice_comprehensive", nil)},
+					{ID: "standard_screening", Label: kernel.NewTextRef("modern.story.prenatal_35.choice_standard", nil)},
+					{ID: "decline_screening", Label: kernel.NewTextRef("modern.story.prenatal_35.choice_decline", nil)},
+				},
+			})
+		}
+
 		// Live Birth at 0 months remaining!
 		if gPC.PregnancyMonthsLeft <= 0 {
 			s.deliverNewbornV122(ctx, actor, actorPC, gEnt, &gPC, otherParentID, otherDisplayID, fetusCount, city, cc, hasGeo)
@@ -498,124 +533,72 @@ func (s *System) deliverNewbornV122(
 	hasGeo bool,
 ) {
 	ws := ctx.State
-	childISO := "USA"
-	if hasGeo && cc.ISO3 != "" {
-		childISO = cc.ISO3
-	}
-	parentBInnate := modern.DefaultInnateAttributes()
-	var parentBCong []string
-	var parentBPC modern.PersonComponent
-	var hasOtherP bool
-	if oEnt := ws.Entities.Get(otherParentID); oEnt != nil {
-		if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](oEnt, ctx.Components, modern.CompPerson); okO {
-			parentBInnate = opc.Innate
-			parentBCong = opc.CongenitalTraits
-			parentBPC = opc
-			hasOtherP = true
-		}
-	}
+	childIDs, pendingSupport := s.spawnDeliveredChildren(ctx, actor, actorPC, gEnt, gPC, otherParentID, otherDisplayID, count, city, cc, hasGeo)
 
-	var edgeWithOther *kernel.Relation
-	for _, k := range []string{kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelExPartner} {
-		for _, eid := range ws.Graph.FindBetween(actor.ID, otherDisplayID, k) {
-			edgeWithOther = ws.Graph.Get(eid)
-			break
-		}
-		if edgeWithOther != nil {
-			break
-		}
+	prepTier := modern.NormalizePrenatalPrepTier(gPC.PrenatalPrepTier)
+	if prepTier == modern.PrenatalPrepNone && gEnt.ID != actor.ID {
+		prepTier = modern.NormalizePrenatalPrepTier(actorPC.PrenatalPrepTier)
 	}
-	jointCustody := edgeWithOther != nil && modern.HasRelationTag(edgeWithOther, "custody:joint")
-	pendingSupport := edgeWithOther != nil && modern.HasRelationTag(edgeWithOther, "pending_child_support")
-
-	chHeritage := modern.BlendParentHeritage(gPC.Heritage, parentBPC.Heritage)
-	chPool := gPC.CulturePoolID
-	chDecl := ""
-	if domEth := modern.PrimaryEthnicity(chHeritage); domEth != "" {
-		if spec, okSpec := statsdb.LookupEthnicity(domEth); okSpec {
-			if spec.NamingPoolID != "" {
-				chPool = spec.NamingPoolID
-			}
-			chDecl = spec.DeclensionClass
-		}
-	}
-	surnameEN := statsdb.ExtractSurname(gPC.FullNameEN)
-	surnameRU := statsdb.ExtractSurname(gPC.FullNameRU)
-	if hasOtherP && modern.CountrySurnameNorm(childISO) != "matrilineal" {
-		if gPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
-			if sEN := statsdb.ExtractSurname(parentBPC.FullNameEN); sEN != "" {
-				surnameEN = sEN
-			}
-			if sRU := statsdb.ExtractSurname(parentBPC.FullNameRU); sRU != "" {
-				surnameRU = sRU
-			}
-		}
-	}
-
-	for i := 0; i < count; i++ {
-		chRNG := kernel.SplitRNG(ws.Seed, "child_name_v122", gEnt.ID, ws.Clock.Tick+kernel.Tick(i+1))
-		chSex, chGender, chOrient := modern.SampleIdentity(chRNG)
-		femaleChild := chSex == modern.BioSexFemale
-		var chIdent statsdb.GeneratedIdentity
-		if chPool != "" && surnameEN != "" {
-			chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surnameEN, surnameRU, chDecl, &femaleChild)
-		} else if chPool != "" {
-			chIdent = statsdb.GenerateIdentityForPool(chRNG, childISO, chPool, chSex, chDecl)
-		} else if surnameEN != "" {
-			chIdent = statsdb.GenerateRelativeIdentity(chRNG, childISO, surnameEN, surnameRU, &femaleChild)
-		} else {
-			chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
-		}
-		chRel, chObs := modern.InheritChildReligion(
-			kernel.SplitRNG(ws.Seed, "child_rel_v131", gEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)),
-			modern.ReligionID(gPC.ReligionID), modern.ReligionID(parentBPC.ReligionID),
-			modern.ReligiosityLevel(gPC.Religiosity), modern.ReligiosityLevel(parentBPC.Religiosity),
-		)
-		chApt := statsdb.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", gEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)), gPC.Innate, parentBInnate, gPC.CongenitalTraits, parentBCong)
-		child := ws.Entities.Add(kernel.Entity{
-			Kind:  kernel.KindPerson,
-			DefID: "modern:person:child",
-			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-				"en": kernel.StrParam(chIdent.FullNameEN),
-				"ru": kernel.StrParam(chIdent.FullNameRU),
-			}),
-			BaseStats: map[kernel.StatID]float64{"core:stat:health": 94, "core:stat:stress": 4, "core:stat:education": 5, "core:stat:credit_score": 650},
-			CreatedAt: ws.Clock.Tick,
-			Alive:     true,
-		})
-		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
-			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU,
-			NationalityEN: chIdent.NationalityEN, NationalityRU: chIdent.NationalityRU,
-			BiologicalSex: chSex, GenderIdentity: chGender, RomanticOrientation: chOrient, TransitionState: modern.TransitionNone,
-			Heritage: chHeritage, CulturePoolID: chPool,
-			ReligionID: string(chRel), UpbringingReligionID: string(chRel), Religiosity: string(chObs),
-			BirthCityID: actorPC.ResidenceCityID, BirthTick: ws.Clock.Tick, AgeYears: 0,
-			CitizenshipCountryID: actorPC.ResidenceCountryID, ResidenceCountryID: actorPC.ResidenceCountryID,
-			ResidenceCityID: actorPC.ResidenceCityID, TaxResidencyCountryID: actorPC.ResidenceCountryID,
-			LifestyleTier: modern.LifestyleModest,
-			BandwidthCap:  modern.PersonalBandwidthCap(chApt.Innate, chApt.CongenitalTraits),
-			Innate:        chApt.Innate, CongenitalTraits: chApt.CongenitalTraits, RevealedCongenital: chApt.RevealedCongenital,
-			Traits: []string{"curious"},
-		})
-		tags := []string(nil)
-		if jointCustody {
-			tags = []string{"custody:joint"}
-		}
-		ws.Graph.Add(kernel.Relation{From: actor.ID, To: child.ID, Kind: kernel.RelChild, Strength: 90, Tags: tags, CreatedAt: ws.Clock.Tick})
-		ws.Graph.Add(kernel.Relation{From: child.ID, To: actor.ID, Kind: kernel.RelParent, Strength: 90, Tags: tags, CreatedAt: ws.Clock.Tick})
-		if otherDisplayID != 0 && otherDisplayID != actor.ID {
-			if oEnt := ws.Entities.Get(otherDisplayID); oEnt != nil && oEnt.Alive {
-				ws.Graph.Add(kernel.Relation{From: otherDisplayID, To: child.ID, Kind: kernel.RelChild, Strength: 85, Tags: tags, CreatedAt: ws.Clock.Tick})
-				ws.Graph.Add(kernel.Relation{From: child.ID, To: otherDisplayID, Kind: kernel.RelParent, Strength: 85, Tags: tags, CreatedAt: ws.Clock.Tick})
-			}
-		}
+	complication := kernel.SplitRNG(ws.Seed, "delivery_complication_v132", gEnt.ID, ws.Clock.Tick).Float64() <
+		modern.DeliveryComplicationProb(gPC.AgeYears, count >= 2, prepTier)
+	if complication {
+		gEnt.BaseStats["core:stat:health"] = clampVal(gEnt.BaseStats["core:stat:health"]-8, 0, 100)
+		gEnt.BaseStats[statStress] = clampVal(gEnt.BaseStats[statStress]+10, 0, 100)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.delivery_complication", nil), nil)
 	}
 
 	gPC.PregnancyMonthsLeft = 0
 	gPC.PregnancyPartnerID = 0
 	gPC.PregnancyFetusCount = 0
 	gPC.PregnancyConfirmed = false
+	gPC.PregnancyOrigin = ""
+	gPC.PrenatalScreened = false
+	gPC.PrenatalPrepTier = ""
 	gPC.PostpartumCooldownUntilTick = ws.Clock.Tick + 3
+
+	initialLoad := 6.0
+	switch prepTier {
+	case modern.PrenatalPrepComprehensive:
+		initialLoad *= 0.65
+	case modern.PrenatalPrepStandard:
+		initialLoad *= 0.80
+	}
+	var firstChildID kernel.EntityID
+	if len(childIDs) > 0 {
+		firstChildID = childIDs[0]
+	}
+	nbTrauma := modern.StressTrauma{
+		ID:          fmt.Sprintf("newborn_%d", ws.Clock.Tick),
+		Kind:        "newborn",
+		SourceKey:   "modern.delta.family",
+		TargetID:    firstChildID,
+		InitialLoad: initialLoad,
+		HalfLifeMo:  2.0,
+		StartTick:   ws.Clock.Tick,
+		ExpiresTick: ws.Clock.Tick + 4,
+	}
+	if gEnt.ID == actor.ID {
+		gPC.ActiveTraumas = modern.UpsertTrauma(gPC.ActiveTraumas, nbTrauma, ws.Clock.Tick)
+		*actorPC = *gPC
+	} else {
+		actorPC.ActiveTraumas = modern.UpsertTrauma(actorPC.ActiveTraumas, nbTrauma, ws.Clock.Tick)
+		actorPC.PrenatalPrepTier = ""
+		actorPC.PrenatalScreened = false
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, *actorPC)
+	}
+
+	childOrd := len(ws.Graph.Outgoing(actor.ID, kernel.RelChild))
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventReliefShock,
+		Tick:     ws.Clock.Tick,
+		Seq:      ws.NextEventSeq(),
+		SourceID: actor.ID,
+		Payload: modern.ReliefShockPayload{
+			PersonID: actor.ID,
+			Key:      "child_birth",
+			Shock:    modern.ReliefShockChildBirth(childOrd),
+		},
+	})
 
 	// Hospital delivery OOP cost via SFC PayWithAutoFX.
 	if hasGeo && cc.HouseholdPoolID != 0 {
@@ -625,7 +608,11 @@ func (s *System) deliverNewbornV122(
 		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, nil, nil, nil, nil)
 		oop := modern.EffectiveMedicalOOPFraction(hp, agg, hasFormal, false)
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-		rawDelivery, _ := kernel.MulDiv(scaledWage, 40, 100)
+		delivBps := int64(40)
+		if complication {
+			delivBps = 75
+		}
+		rawDelivery, _ := kernel.MulDiv(scaledWage, delivBps, 100)
 		deliveryFee := kernel.Amount(math.Round(float64(rawDelivery) * oop))
 		if deliveryFee > 0 {
 			depth := city.MonthlyDepthUSD
@@ -638,7 +625,6 @@ func (s *System) deliverNewbornV122(
 
 	// Activate formal child_support contract if single_parent_support was selected.
 	if pendingSupport && hasGeo && otherDisplayID != 0 {
-		modern.RemoveRelationTag(edgeWithOther, "pending_child_support")
 		payerID, payeeID := actor.ID, otherDisplayID
 		if gEnt.ID == actor.ID {
 			payerID, payeeID = otherDisplayID, actor.ID
@@ -681,6 +667,7 @@ func (s *System) deliverNewbornV122(
 		"Target": kernel.EntityParam(otherDisplayID),
 		"Count":  kernel.IntParam(int64(count)),
 	}), nil)
+	s.enqueueParentalLeaveIfEmployed(ctx, actor, *actorPC)
 }
 
 func (s *System) tickEarlyMarriageFrictionAndFlingPruning(ctx *kernel.TickContext, actor *kernel.Entity, actorPC modern.PersonComponent) {
