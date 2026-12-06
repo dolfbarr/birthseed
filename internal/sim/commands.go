@@ -72,7 +72,7 @@ func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
 func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
 	var base int
 	switch env.Type {
-	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdEndParentalLeaveEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute, CmdCloseRelationship, CmdSetContraception, CmdSetSocialPriority, CmdSetContactPin, CmdToggleDiscreetMode, CmdChangeBelief, CmdFamilyPlan:
+	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdEndParentalLeaveEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute, CmdCloseRelationship, CmdSetContraception, CmdSetSocialPriority, CmdSetContactPin, CmdToggleDiscreetMode, CmdChangeBelief, CmdFamilyPlan, CmdSetWill, CmdAssignBusinessHeir, CmdHandoverBusiness, CmdManageTermLife:
 		base = 0
 	case CmdDivorce:
 		var dp DivorcePayload

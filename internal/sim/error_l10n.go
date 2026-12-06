@@ -652,6 +652,22 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.not_eligible_broker", nil))
 	case strings.Contains(lower, "contact_cap_reached"):
 		return pick("Active non-family contact cap (28) reached.", "Достигнут лимит активных несемейных контактов (28).")
+	case strings.Contains(lower, "will_age_18"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.will_age_18", nil))
+	case strings.Contains(lower, "term_life_age_window"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.term_life_age_window", nil))
+	case strings.Contains(lower, "term_life_not_active"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.term_life_not_active", nil))
+	case strings.Contains(lower, "biz_heir_ineligible"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.biz_heir_ineligible", nil))
+	case strings.Contains(lower, "biz_no_heir_designated"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.biz_no_heir_designated", nil))
+	case strings.Contains(lower, "civil_opt_out_restricted"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.civil_opt_out_restricted", nil))
+	case strings.Contains(lower, "insufficient funds for will registration notary fee"):
+		return pick("Insufficient funds to pay will registration notary fee.", "Недостаточно средств на нотариальный сбор за оформление завещания.")
+	case strings.Contains(lower, "insufficient funds for term life monthly premium"):
+		return pick("Insufficient funds to cover first Term Life premium.", "Недостаточно средств для первого взноса по страховке жизни.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

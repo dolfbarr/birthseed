@@ -130,6 +130,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletPrenatalScreening35, modern.StoryletBirthParentalLeave, modern.StoryletFamilyAdoptionMatch:
 		e.resolveV0132ReproductionStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletFamilyBereavementEstate, modern.StoryletFamilyBusinessHandover:
+		e.resolveV0133EstateStoryletChoice(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {

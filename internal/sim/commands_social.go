@@ -1,10 +1,12 @@
 package sim
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -36,6 +38,7 @@ func (e *Engine) registerSocialCommands() {
 	registerV0130NetworkingCommands(e)
 	registerV0131IdentityCommands(e)
 	registerV0132ReproductionCommands(e)
+	registerV0133EstateCommands(e)
 }
 
 // --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
@@ -596,22 +599,32 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 // --- 3. Divorce Overhaul (v0.12.1 Marital Property Law, Prenups, Alimony & Ex-Spouse Preservation) ---
 
 type DivorcePayload struct {
-	SpouseID kernel.EntityID `json:"spouse_id"`
-	Mode     string          `json:"mode,omitempty"` // "" | "amicable" | "contested" | "annulment"
+	SpouseID    kernel.EntityID `json:"spouse_id"`
+	Mode        string          `json:"mode,omitempty"`         // "" | "amicable" | "contested" | "annulment"
+	CustodyPref string          `json:"custody_pref,omitempty"` // "" | "shared" | "primary_actor" | "primary_other"
 }
 
 type divorcePlan struct {
-	ActorID       kernel.EntityID
-	SpouseID      kernel.EntityID
-	RelID         kernel.RelationID
-	Mode          string
-	Currency      kernel.ResourceID
-	HHPoolID      kernel.EntityID
-	DepthUSD      kernel.Amount
-	LegalFee      kernel.Amount
-	SplitAmtLocal kernel.Amount
-	AlimonyLocal  kernel.Amount
-	AlimonyMonths int
+	ActorID            kernel.EntityID
+	SpouseID           kernel.EntityID
+	RelID              kernel.RelationID
+	Mode               string
+	CustodyPref        string
+	CustodyOdds        float64
+	MinorChildIDs      []kernel.EntityID
+	YoungestBirthTick  kernel.Tick
+	ActorIncome        kernel.Amount
+	SpouseIncome       kernel.Amount
+	Currency           kernel.ResourceID
+	HHPoolID           kernel.EntityID
+	DepthUSD           kernel.Amount
+	LegalFee           kernel.Amount
+	SplitAmtLocal      kernel.Amount
+	AlimonyLocal       kernel.Amount
+	AlimonyMonths      int
+	ChildSupportLocal  kernel.Amount
+	ChildSupportPayer  kernel.EntityID
+	ChildSupportPayee  kernel.EntityID
 }
 
 type divorceHandler struct{ eng *Engine }
@@ -749,6 +762,38 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	alimonyAmt, alimonyMos := modern.ComputeAlimonyMonthly(marriageMos, actorIncome, spouseIncome, false)
 
+	custodyPref := strings.ToLower(strings.TrimSpace(p.CustodyPref))
+	if custodyPref == "" {
+		custodyPref = modern.CustodyShared
+	}
+	if custodyPref != modern.CustodyShared && custodyPref != modern.CustodyPrimaryActor && custodyPref != modern.CustodyPrimaryOther {
+		return ActionPlan{}, fmt.Errorf("%w: unknown custody_pref %q", ErrInvalidCommand, p.CustodyPref)
+	}
+	minorIDs, youngestBirthTick := sharedMinorChildrenForDivorce(state, h.eng.Components, actor.ID, spouseID, chosen.CreatedAt)
+	custodyOdds := 1.0
+	plannedCustody := custodyPref
+	if mode == "contested" && len(minorIDs) > 0 {
+		hasPrimaryHome := false
+		for _, pe := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			if pEnt := state.Entities.Get(pe.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+				if prop, okPr, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, h.eng.Components, modern.CompProperty); okPr && prop.IsPrimary && prop.CityID == pc.ResidenceCityID {
+					hasPrimaryHome = true
+					break
+				}
+			}
+		}
+		isCaregiver := modern.NormalizeFinanceMode(soc.HouseholdFinanceMode) == modern.FinanceModePartnerSupported
+		custodyOdds = modern.ComputeContestedCustodyOdds(
+			actorIncome, spouseIncome,
+			actor.BaseStats["core:stat:health"], actor.BaseStats["core:stat:stress"],
+			hasPrimaryHome, pc.LegalStatus == modern.LegalStatusIncarcerated, isCaregiver,
+		)
+		if custodyPref == modern.CustodyPrimaryActor && custodyOdds < 0.50 {
+			plannedCustody = modern.CustodyShared
+		}
+	}
+	csAmt, csPayer, csPayee := resolveDivorceChildSupport(plannedCustody, len(minorIDs), actor.ID, spouseID, actorIncome, spouseIncome)
+
 	totalCashOut := legalFee + splitAmtLocal
 	afterBal := balBefore - totalCashOut
 	if afterBal < 0 {
@@ -768,22 +813,43 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			Delta:  fmt.Sprintf("%s (%dm)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), alimonyMos),
 		})
 	}
+	if csAmt > 0 && csPayer == actor.ID {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.child_support", nil),
+			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(csAmt, cc.Currency),
+			Delta:  fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(csAmt, cc.Currency)),
+		})
+	}
+	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
+	if mode == "contested" && len(minorIDs) > 0 {
+		oddsDTO = &wire.OddsBreakdownDTO{BaseRate: 0.50, FinalOdds: custodyOdds}
+	}
 	return ActionPlan{
 		CommandType:      CmdDivorce,
 		GuaranteedDeltas: deltas,
-		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		Odds:             oddsDTO,
 		InternalData: divorcePlan{
-			ActorID:       actor.ID,
-			SpouseID:      spouseID,
-			RelID:         chosen.ID,
-			Mode:          mode,
-			Currency:      cc.Currency,
-			HHPoolID:      cc.HouseholdPoolID,
-			DepthUSD:      city.MonthlyDepthUSD,
-			LegalFee:      legalFee,
-			SplitAmtLocal: splitAmtLocal,
-			AlimonyLocal:  alimonyAmt,
-			AlimonyMonths: alimonyMos,
+			ActorID:           actor.ID,
+			SpouseID:          spouseID,
+			RelID:             chosen.ID,
+			Mode:              mode,
+			CustodyPref:       custodyPref,
+			CustodyOdds:       custodyOdds,
+			MinorChildIDs:     minorIDs,
+			YoungestBirthTick: youngestBirthTick,
+			ActorIncome:       actorIncome,
+			SpouseIncome:      spouseIncome,
+			Currency:          cc.Currency,
+			HHPoolID:          cc.HouseholdPoolID,
+			DepthUSD:          city.MonthlyDepthUSD,
+			LegalFee:          legalFee,
+			SplitAmtLocal:     splitAmtLocal,
+			AlimonyLocal:      alimonyAmt,
+			AlimonyMonths:     alimonyMos,
+			ChildSupportLocal: csAmt,
+			ChildSupportPayer: csPayer,
+			ChildSupportPayee: csPayee,
 		},
 	}, nil
 }
@@ -897,7 +963,129 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		"Mode":       kernel.RefParam(kernel.NewTextRef("modern.divorce.mode."+p.Mode, nil)),
 		"Settlement": kernel.MoneyValParam(p.SplitAmtLocal, p.Currency),
 	}), nil)
+
+	if len(p.MinorChildIDs) > 0 {
+		custodyOutcome := p.CustodyPref
+		if p.Mode == "contested" {
+			won := ws.RNG.Float64() < p.CustodyOdds
+			switch p.CustodyPref {
+			case modern.CustodyPrimaryActor:
+				if won {
+					custodyOutcome = modern.CustodyPrimaryActor
+				} else {
+					custodyOutcome = modern.CustodyShared
+				}
+			case modern.CustodyPrimaryOther:
+				custodyOutcome = modern.CustodyPrimaryOther
+			default:
+				if won {
+					custodyOutcome = modern.CustodyShared
+				} else {
+					custodyOutcome = modern.CustodyPrimaryOther
+				}
+			}
+		}
+		tag := modern.TagCustodyShared
+		switch custodyOutcome {
+		case modern.CustodyPrimaryActor:
+			tag = modern.TagCustodyPrimaryActor
+		case modern.CustodyPrimaryOther:
+			tag = modern.TagCustodyPrimaryOther
+		}
+		for _, cid := range p.MinorChildIDs {
+			for _, eid := range ws.Graph.FindBetween(p.ActorID, cid, kernel.RelChild) {
+				if rel := ws.Graph.Get(eid); rel != nil {
+					filtered := make([]string, 0, len(rel.Tags)+1)
+					for _, t := range rel.Tags {
+						if t != modern.TagCustodyShared && t != modern.TagCustodyPrimaryActor && t != modern.TagCustodyPrimaryOther {
+							filtered = append(filtered, t)
+						}
+					}
+					rel.Tags = append(filtered, tag)
+				}
+			}
+		}
+		csAmt, csPayer, csPayee := resolveDivorceChildSupport(custodyOutcome, len(p.MinorChildIDs), p.ActorID, p.SpouseID, p.ActorIncome, p.SpouseIncome)
+		if csAmt > 0 && csPayer != 0 && csPayee != 0 {
+			expTick := p.YoungestBirthTick + 216
+			if expTick <= ws.Clock.Tick {
+				expTick = ws.Clock.Tick + 12
+			}
+			ws.Contracts.Add(kernel.Contract{
+				Kind:      "child_support",
+				Direction: kernel.DirectionOutflow,
+				Priority:  kernel.PriorityEssential,
+				Payer:     csPayer,
+				Payee:     csPayee,
+				Resource:  p.Currency,
+				Amount:    csAmt,
+				OnDefault: kernel.DefaultAccrueArrears,
+				Source:    kernel.NewTextRef("modern.delta.child_support", nil),
+				CreatedAt: ws.Clock.Tick,
+				ExpiresAt: expTick,
+				Active:    true,
+			})
+		}
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.divorce_custody_order", map[string]kernel.ParamValue{
+			"Custody": kernel.RefParam(kernel.NewTextRef("modern.custody."+custodyOutcome, nil)),
+		}), nil)
+	}
 	return nil
+}
+
+func sharedMinorChildrenForDivorce(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID, spouseID kernel.EntityID, marriedAt kernel.Tick) ([]kernel.EntityID, kernel.Tick) {
+	var ids []kernel.EntityID
+	var youngest kernel.Tick
+	seen := map[kernel.EntityID]bool{}
+	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelChild) {
+		cid := edge.To
+		if seen[cid] {
+			continue
+		}
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive || cEnt.Kind != kernel.KindPerson {
+			continue
+		}
+		cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](cEnt, comps, modern.CompPerson)
+		if !ok || cpc.AgeYears >= 18 {
+			continue
+		}
+		isShared := len(ws.Graph.FindBetween(spouseID, cid, kernel.RelChild)) > 0 || cpc.BirthTick >= marriedAt
+		if !isShared {
+			continue
+		}
+		seen[cid] = true
+		ids = append(ids, cid)
+		if cpc.BirthTick > youngest {
+			youngest = cpc.BirthTick
+		}
+	}
+	slices.SortFunc(ids, cmp.Compare[kernel.EntityID])
+	return ids, youngest
+}
+
+func resolveDivorceChildSupport(custody string, minorCount int, actorID, spouseID kernel.EntityID, actorInc, spouseInc kernel.Amount) (amt kernel.Amount, payer, payee kernel.EntityID) {
+	if minorCount <= 0 {
+		return 0, 0, 0
+	}
+	switch custody {
+	case modern.CustodyPrimaryOther:
+		if actorInc > 0 {
+			return modern.ComputeChildSupportMonthly(actorInc, minorCount, modern.CustodyPrimaryOther), actorID, spouseID
+		}
+	case modern.CustodyPrimaryActor:
+		if spouseInc > 0 {
+			return modern.ComputeChildSupportMonthly(spouseInc, minorCount, modern.CustodyPrimaryOther), spouseID, actorID
+		}
+	default:
+		if actorInc > spouseInc {
+			return modern.ComputeChildSupportMonthly(actorInc, minorCount, modern.CustodyShared), actorID, spouseID
+		}
+		if spouseInc > actorInc {
+			return modern.ComputeChildSupportMonthly(spouseInc, minorCount, modern.CustodyShared), spouseID, actorID
+		}
+	}
+	return 0, 0, 0
 }
 
 // --- 4. HaveChild ---
@@ -1210,7 +1398,7 @@ func (h *switchActorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 	return nil
 }
 
-// --- 6. PassToHeir (Dynastic Succession with Inheritance Tax & 5% Probate Friction) ---
+// --- 6. PassToHeir (4-Step SFC Estate Settlement Pipeline, Wills, Forced Heirship & Minor-Heir Succession) ---
 
 type PassToHeirPayload struct {
 	HeirID kernel.EntityID `json:"heir_id"`
@@ -1218,10 +1406,19 @@ type PassToHeirPayload struct {
 
 type passToHeirPlan struct {
 	FromID             kernel.EntityID
+	FromAlive          bool
+	FromAge            int
 	HeirID             kernel.EntityID
+	HeirIsMinor        bool
+	ISO3               string
+	EffectiveHeirship  string
+	Will               modern.WillConfig
+	ProbateBps         int64
 	InheritanceTaxRate float64
 	TreasuryID         kernel.EntityID
 	HHPoolID           kernel.EntityID
+	ScaledWage         kernel.Amount
+	LocalCcy           kernel.ResourceID
 }
 
 type passToHeirHandler struct{ eng *Engine }
@@ -1251,85 +1448,255 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{}, fmt.Errorf("%w: invalid living heir %d", ErrInvalidCommand, p.HeirID)
 	}
 	heirPC, ok, _ := kernel.GetComponent[modern.PersonComponent](heir, h.eng.Components, modern.CompPerson)
-	if !ok || heirPC.AgeYears < 18 {
-		return ActionPlan{}, fmt.Errorf("%w: heir %d must be at least age 18", ErrInvalidCommand, p.HeirID)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: heir %d missing person component", ErrInvalidCommand, p.HeirID)
+	}
+	heirIsMinor := heirPC.AgeYears < 18
+	if heirIsMinor {
+		if from.Alive || len(state.Graph.FindBetween(from.ID, heir.ID, kernel.RelChild)) == 0 {
+			return ActionPlan{}, fmt.Errorf("%w: heir %d must be at least age 18", ErrInvalidCommand, p.HeirID)
+		}
 	}
 
+	var iso3 string
 	var taxRate float64
 	var trID, hhID kernel.EntityID
-	if cEnt := state.Entities.Get(fromPC.TaxResidencyCountryID); cEnt != nil {
+	var localCcy kernel.ResourceID
+	var scaledWage kernel.Amount
+	txCountryID := fromPC.TaxResidencyCountryID
+	if txCountryID == 0 {
+		txCountryID = fromPC.ResidenceCountryID
+	}
+	if cEnt := state.Entities.Get(txCountryID); cEnt != nil {
 		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okCC {
+			iso3 = cc.ISO3
 			taxRate = cc.InheritanceTaxRate
 			trID = cc.TreasuryID
 			hhID = cc.HouseholdPoolID
+			localCcy = cc.Currency
+			if cityEnt := state.Entities.Get(fromPC.ResidenceCityID); cityEnt != nil {
+				if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity); okCi {
+					scaledWage = modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+				}
+			}
+		}
+	}
+	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](from, h.eng.Components, modern.CompSocial)
+	will := soc.Will
+	will.Preset = modern.NormalizeWillPreset(will.Preset)
+	probateBps := modern.ProbateRateBps(will.Preset)
+	effHeirship := modern.EffectiveForcedHeirship(iso3, will.CivilWillOptOut, modern.ReligionID(fromPC.ReligionID))
+
+	deltas := []PlanDelta{{
+		Label:  kernel.NewTextRef("modern.delta.inheritance", nil),
+		Before: h.eng.RenderTextRef("en", from.NameRef),
+		After:  h.eng.RenderTextRef("en", heir.NameRef),
+		Delta:  fmt.Sprintf("-%.0f%% estate tax (>exemption), -%d%% probate", taxRate*100, probateBps/100),
+	}}
+	if !from.Alive && fromPC.AgeYears < modern.TermLifeExpireAge {
+		if tlAmt, tlCcy, _ := activeTermLifeCoverage(state, h.eng.Components, from.ID, scaledWage, localCcy); tlAmt > 0 {
+			deltas = append(deltas, PlanDelta{
+				Label:  kernel.NewTextRef("modern.delta.term_life", nil),
+				Before: "0",
+				After:  h.eng.FormatDisplayMoney(tlAmt, tlCcy),
+				Delta:  "+" + h.eng.FormatDisplayMoney(tlAmt, tlCcy) + " (tax/debt exempt)",
+			})
 		}
 	}
 	return ActionPlan{
-		CommandType: CmdPassToHeir,
-		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.inheritance", nil),
-			Before: h.eng.RenderTextRef("en", from.NameRef),
-			After:  h.eng.RenderTextRef("en", heir.NameRef),
-			Delta:  fmt.Sprintf("-%.0f%% estate tax, -5%% probate", taxRate*100),
-		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		CommandType:      CmdPassToHeir,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: passToHeirPlan{
 			FromID:             from.ID,
+			FromAlive:          from.Alive,
+			FromAge:            fromPC.AgeYears,
 			HeirID:             heir.ID,
+			HeirIsMinor:        heirIsMinor,
+			ISO3:               iso3,
+			EffectiveHeirship:  effHeirship,
+			Will:               will,
+			ProbateBps:         probateBps,
 			InheritanceTaxRate: taxRate,
 			TreasuryID:         trID,
 			HHPoolID:           hhID,
+			ScaledWage:         scaledWage,
+			LocalCcy:           localCcy,
 		},
 	}, nil
 }
 
-func (*passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	p, ok := plan.InternalData.(passToHeirPlan)
 	if !ok {
 		return fmt.Errorf("%w: invalid pass_to_heir plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
+	heirEnt := ws.Entities.Get(p.HeirID)
+	if heirEnt == nil || !heirEnt.Alive {
+		return fmt.Errorf("%w: missing heir entity", ErrInvalidCommand)
+	}
+	heirPC, _, _ := kernel.GetComponent[modern.PersonComponent](heirEnt, ctx.Components, modern.CompPerson)
+	heirPCDirty := false
 
-	// 1. Transfer all positive currency balances in deterministic sorted currency order with inheritance tax + 5% probate friction.
+	placeIntoMinorTrust := func(ccy kernel.ResourceID, amt kernel.Amount, reason, idPrefix string) {
+		if amt <= 0 {
+			return
+		}
+		if p.FromAlive || !p.HeirIsMinor {
+			return
+		}
+		escrow := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true, CreatedAt: ws.Clock.Tick})
+		payer := p.FromID
+		allowOverdraft := false
+		if reason == "estate:term_life_payout" {
+			payer = p.HHPoolID
+			allowOverdraft = true
+		}
+		if payer != 0 && ws.Ledger.Transfer(ws.Clock.Tick, payer, escrow.ID, ccy, amt, reason, allowOverdraft) == nil {
+			heirPC.TrustFunds = append(heirPC.TrustFunds, modern.TrustFundAccount{
+				ID:               fmt.Sprintf("%s_%d_%s_%d", idPrefix, p.FromID, ccy, ws.Clock.Tick),
+				Kind:             modern.TrustKindMinorGuardianship,
+				EscrowEntityID:   escrow.ID,
+				GrantorID:        p.FromID,
+				Currency:         ccy,
+				InitialPrincipal: amt,
+				UnlockAge:        18,
+				Stipulation:      modern.TrustStipNone,
+				Status:           modern.TrustStatusLocked,
+				CreatedTick:      ws.Clock.Tick,
+			})
+			if heirPC.TrustLockedUntilTick < heirPC.BirthTick+216 {
+				heirPC.TrustLockedUntilTick = heirPC.BirthTick + 216
+			}
+			heirPCDirty = true
+		}
+	}
+
+	// Step 1: Tax-exempt, debt-shielded Term Life lump sum on premature death (< 65).
+	if !p.FromAlive && p.FromAge < modern.TermLifeExpireAge && p.HHPoolID != 0 {
+		if tlAmt, tlCcy, _ := activeTermLifeCoverage(ws, ctx.Components, p.FromID, p.ScaledWage, p.LocalCcy); tlAmt > 0 {
+			if p.HeirIsMinor {
+				placeIntoMinorTrust(tlCcy, tlAmt, "estate:term_life_payout", "minor_term_life")
+			} else {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.HeirID, tlCcy, tlAmt, "estate:term_life_payout", true)
+			}
+			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.term_life_payout", map[string]kernel.ParamValue{
+				"Amount": kernel.MoneyValParam(tlAmt, tlCcy),
+			}), nil)
+		}
+	}
+
+	// Step 2: Limited-liability clearance of deceased's active contracts & arrears (capped at cash; zero debt passed to heirs).
+	if !p.FromAlive {
+		changedContracts := false
+		for _, c := range ws.Contracts.ActiveOutflows() {
+			if c.Payer != p.FromID {
+				continue
+			}
+			if c.ArrearsAmount > 0 && c.Payee != 0 && c.Resource != "" {
+				avail := ws.Ledger.Balance(p.FromID, c.Resource)
+				payAmt := min(c.ArrearsAmount, avail)
+				if payAmt > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, c.Payee, c.Resource, payAmt, "estate:debt_settlement", false)
+				}
+			}
+			c.ArrearsAmount = 0
+			c.Active = false
+			changedContracts = true
+		}
+		if changedContracts {
+			ws.Contracts.RebuildIndexes()
+		}
+	}
+
+	// Step 3 & Step 4 (Cash): Estate tax above exemption + 2%/5% probate + Forced Heirship distribution in sorted currency order.
 	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
 	for ccy := range ws.Ledger.FXRates {
 		ccys = append(ccys, ccy)
 	}
 	slices.Sort(ccys)
+
+	spouseID, children := collectLivingEstateFamily(ws, ctx.Components, p.FromID)
+	willForSplit := p.Will
+	if willForSplit.Preset == modern.WillPresetPrimaryHeir && willForSplit.PrimaryHeirID == 0 {
+		willForSplit.PrimaryHeirID = p.HeirID
+	}
+
 	for _, ccy := range ccys {
 		bal := ws.Ledger.Balance(p.FromID, ccy)
 		if bal <= 0 {
 			continue
 		}
-		taxBps := int64(math.Round(clampFloat(p.InheritanceTaxRate, 0, 0.60) * 10_000))
-		taxAmt, _ := kernel.MulDiv(bal, taxBps, 10_000)
-		probateAmt, _ := kernel.MulDiv(bal, 500, 10_000) // 5% probate friction
-		if taxAmt+probateAmt > bal {
-			probateAmt = 0
-			taxAmt = bal / 2
-		}
+		fx := ws.Ledger.FXRates[ccy]
+		taxAmt := modern.ComputeEstateTaxLocal(bal, p.InheritanceTaxRate, p.ISO3, fx)
 		if taxAmt > 0 && p.TreasuryID != 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.TreasuryID, ccy, taxAmt, "estate:inheritance_tax", false)
 		}
+		afterTax := ws.Ledger.Balance(p.FromID, ccy)
+		if afterTax <= 0 {
+			continue
+		}
+		probateAmt, _ := kernel.MulDiv(afterTax, p.ProbateBps, 10_000)
 		if probateAmt > 0 && p.HHPoolID != 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HHPoolID, ccy, probateAmt, "estate:probate_fee", false)
 		}
-		if rem := ws.Ledger.Balance(p.FromID, ccy); rem > 0 {
+		rem := ws.Ledger.Balance(p.FromID, ccy)
+		if rem <= 0 {
+			continue
+		}
+		if p.FromAlive {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HeirID, ccy, rem, "estate:transfer", false)
+			continue
+		}
+		shares := modern.ComputeEstateDistribution(modern.EstateDistInput{
+			NetDistributable: rem,
+			ISO3:             p.ISO3,
+			Tradition:        p.EffectiveHeirship,
+			Will:             willForSplit,
+			SpouseID:         spouseID,
+			Children:         children,
+			FallbackHeirID:   p.HeirID,
+		})
+		for _, sh := range shares {
+			if sh.Amount <= 0 || sh.RecipientID == 0 {
+				continue
+			}
+			if sh.RecipientID == p.HeirID && p.HeirIsMinor {
+				placeIntoMinorTrust(ccy, sh.Amount, "estate:minor_trust", "minor_estate")
+			} else {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, sh.RecipientID, ccy, sh.Amount, "estate:transfer", false)
+			}
+		}
+		if leftover := ws.Ledger.Balance(p.FromID, ccy); leftover > 0 {
+			if !p.FromAlive && p.HeirIsMinor {
+				placeIntoMinorTrust(ccy, leftover, "estate:minor_trust", "minor_estate_rem")
+			} else {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HeirID, ccy, leftover, "estate:transfer", false)
+			}
 		}
 	}
 
-	// 2. Transfer ownership edges (equities, bonds, properties, businesses, items) cleanly to HeirID.
+	// Step 4 (Ownership): Transfer RelOwns edges, honoring business HeirGMID continuity when eligible.
 	owns := slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwns))
 	for _, edge := range owns {
 		targetID := edge.To
+		destOwnerID := p.HeirID
+		if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindBusiness {
+			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](ent, ctx.Components, modern.CompFirm); okF && fc.PlayerOwned && fc.HeirGMID != 0 && h.eng.isEligibleBusinessHeir(ws, p.FromID, fc.HeirGMID) {
+				destOwnerID = fc.HeirGMID
+				fc.HasGM = true
+				fc.HandoverBonusUntil = max(fc.HandoverBonusUntil, ws.Clock.Tick+24)
+				_ = kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc)
+			}
+		}
 		metaCopy := make(map[string]float64, len(edge.Meta))
 		for k, v := range edge.Meta {
 			metaCopy[k] = v
 		}
 		ws.Graph.Remove(edge.ID)
 		ws.Graph.Add(kernel.Relation{
-			From:      p.HeirID,
+			From:      destOwnerID,
 			To:        targetID,
 			Kind:      kernel.RelOwns,
 			Meta:      metaCopy,
@@ -1337,7 +1704,37 @@ func (*passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		})
 	}
 
-	// Mark predecessor retired and switch control to HeirID.
+	// Step 4 (Minor Guardian Assignment & Relocation when !from.Alive && heir < 18).
+	if !p.FromAlive && p.HeirIsMinor {
+		if gID := resolveMinorGuardianForHeir(ws, ctx.Components, p.FromID, p.HeirID, p.Will.GuardianID); gID != 0 {
+			if len(ws.Graph.FindBetween(gID, p.HeirID, kernel.RelGuardian)) == 0 {
+				ws.Graph.Add(kernel.Relation{From: gID, To: p.HeirID, Kind: kernel.RelGuardian, Strength: 70, CreatedAt: ws.Clock.Tick})
+			}
+			if gEnt := ws.Entities.Get(gID); gEnt != nil {
+				if gPC, okG, _ := kernel.GetComponent[modern.PersonComponent](gEnt, ctx.Components, modern.CompPerson); okG && gPC.ResidenceCityID != 0 {
+					heirPC.ResidenceCityID = gPC.ResidenceCityID
+					heirPC.ResidenceCountryID = gPC.ResidenceCountryID
+					heirPC.TaxResidencyCountryID = gPC.TaxResidencyCountryID
+					for _, le := range slices.Clone(ws.Graph.Outgoing(p.HeirID, kernel.RelLocatedIn)) {
+						ws.Graph.Remove(le.ID)
+					}
+					ws.Graph.Add(kernel.Relation{From: p.HeirID, To: gPC.ResidenceCityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+				}
+			}
+			if heirPC.TrustLockedUntilTick < heirPC.BirthTick+216 {
+				heirPC.TrustLockedUntilTick = heirPC.BirthTick + 216
+			}
+			heirPCDirty = true
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.minor_guardian_assigned", map[string]kernel.ParamValue{
+				"Guardian": kernel.EntityParam(gID),
+				"Heir":     kernel.EntityParam(p.HeirID),
+			}), nil)
+		}
+	}
+	if heirPCDirty {
+		_ = kernel.SetComponent(heirEnt, ctx.Components, modern.CompPerson, heirPC)
+	}
+
 	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
 		if pc, has, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); has {
 			pc.Retired = true
@@ -1349,4 +1746,52 @@ func (*passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		"Heir": kernel.EntityParam(p.HeirID),
 	}), nil)
 	return nil
+}
+
+func resolveMinorGuardianForHeir(ws *kernel.WorldState, comps *kernel.ComponentRegistry, fromID, heirID, willGuardianID kernel.EntityID) kernel.EntityID {
+	isValidAdult := func(id kernel.EntityID) bool {
+		if id == 0 || id == fromID || id == heirID {
+			return false
+		}
+		ent := ws.Entities.Get(id)
+		if ent == nil || !ent.Alive || ent.Kind != kernel.KindPerson {
+			return false
+		}
+		pc, ok, _ := kernel.GetComponent[modern.PersonComponent](ent, comps, modern.CompPerson)
+		return ok && pc.AgeYears >= 18 && pc.LegalStatus != modern.LegalStatusIncarcerated
+	}
+	// 1. Living co-parent (any incoming RelChild on heir other than fromID).
+	var coParents []kernel.EntityID
+	for _, edge := range ws.Graph.Incoming(heirID, kernel.RelChild) {
+		if isValidAdult(edge.From) {
+			coParents = append(coParents, edge.From)
+		}
+	}
+	slices.SortFunc(coParents, cmp.Compare[kernel.EntityID])
+	if len(coParents) > 0 {
+		return coParents[0]
+	}
+	// 2. Named guardian in formal Will.
+	if isValidAdult(willGuardianID) {
+		return willGuardianID
+	}
+	// 3. Living adult kin of heir or deceased parent.
+	for _, rk := range []string{kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle} {
+		var cands []kernel.EntityID
+		for _, edge := range ws.Graph.Outgoing(heirID, rk) {
+			if id := edge.OtherEnd(heirID); isValidAdult(id) {
+				cands = append(cands, id)
+			}
+		}
+		for _, edge := range ws.Graph.Outgoing(fromID, rk) {
+			if id := edge.OtherEnd(fromID); isValidAdult(id) {
+				cands = append(cands, id)
+			}
+		}
+		slices.SortFunc(cands, cmp.Compare[kernel.EntityID])
+		if len(cands) > 0 {
+			return cands[0]
+		}
+	}
+	return 0
 }

@@ -774,6 +774,8 @@ type BusinessRow struct {
 	RivalReaction      string
 	RivalReactionText  string
 	RivalReactionUntil kernel.Tick
+	HeirGMID           kernel.EntityID
+	HeirGMName         string
 }
 
 // SuccessionHeirRow projects a potential heir or successor for the End-of-Life & Succession screen.
@@ -786,6 +788,7 @@ type SuccessionHeirRow struct {
 	CityName     string
 	NetWorthUSD  kernel.Amount
 	Eligible     bool
+	IsMinorTrust bool
 }
 
 // LifeSummaryView projects the End-of-Life biography, trajectory, and eligible heirs for succession.
@@ -888,6 +891,7 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			if hpc.IsPeer && kind == kernel.RelPeer {
 				relKey = "peer"
 			}
+			isMinorChild := !actor.Alive && kind == kernel.RelChild && ent.Alive && hpc.AgeYears < 18
 			row := SuccessionHeirRow{
 				PersonID:     otherID,
 				Name:         e.RenderTextRef(lang, ent.NameRef),
@@ -896,7 +900,8 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 				AgeYears:     hpc.AgeYears,
 				CityName:     cityName,
 				NetWorthUSD:  e.NetWorthUSD(otherID),
-				Eligible:     ent.Alive && hpc.AgeYears >= 18,
+				Eligible:     ent.Alive && (hpc.AgeYears >= 18 || isMinorChild),
+				IsMinorTrust: isMinorChild,
 			}
 			if row.Eligible {
 				eligible = append(eligible, row)
@@ -1611,6 +1616,12 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 		if fc.RivalReaction != "" {
 			rivalText = e.RenderTextRef(lang, kernel.NewTextRef("modern.rival."+fc.RivalReaction, nil))
 		}
+		heirGMName := ""
+		if fc.HeirGMID != 0 {
+			if hEnt := ws.Entities.Get(fc.HeirGMID); hEnt != nil {
+				heirGMName = e.RenderTextRef(lang, hEnt.NameRef)
+			}
+		}
 		out = append(out, BusinessRow{
 			BusinessID:         ent.ID,
 			Name:               e.RenderTextRef(lang, ent.NameRef),
@@ -1631,6 +1642,8 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			RivalReaction:      fc.RivalReaction,
 			RivalReactionText:  rivalText,
 			RivalReactionUntil: fc.RivalReactionUntil,
+			HeirGMID:           fc.HeirGMID,
+			HeirGMName:         heirGMName,
 		})
 	}
 	return out
@@ -2972,6 +2985,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 		return summary
 	}
 	if summary := e.formatReproductionInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
+	if summary := e.formatEstateInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
 	if e.Bundle == nil {

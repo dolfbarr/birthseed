@@ -619,6 +619,24 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default:
 			cand.Outcome = modern.OutcomeVector{SocialDelta: -4, StressDelta: 3}
 		}
+	case modern.StoryletFamilyBereavementEstate:
+		switch ch.ID {
+		case "honor_wishes":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 3, StressDelta: -4}
+		case "liquidate_assets":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -2}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 1, StressDelta: -3}
+		}
+	case modern.StoryletFamilyBusinessHandover:
+		switch ch.ID {
+		case "non_executive_advisor":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2, StressDelta: -4}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: -2}
+		}
 	}
 	_ = pc
 	_ = cc

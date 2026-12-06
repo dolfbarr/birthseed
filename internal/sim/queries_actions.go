@@ -1425,7 +1425,26 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, careSpec)
 
-	// 8. Pass to Heir (55+)
+	// 8. Wills, Estate, Guardianship & Term Life (v0.13.3)
+	estOv := e.QueryEstateOverview(lang)
+	estSub := fmt.Sprintf("%s · %s", estOv.WillPresetLabel, estOv.HeirshipLabel)
+	if estOv.TermLifeActive {
+		estSub = fmt.Sprintf("%s · %s %s", estOv.WillPresetLabel, e.RenderTextRef(lang, kernel.NewTextRef("modern.delta.term_life", nil)), e.FormatDisplayMoney(estOv.TermLifeFaceLocal, estOv.Currency))
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "people:estate_wills",
+		Category: ActionCatPeople,
+		Order:    78,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.actions.item.estate_wills", nil)),
+		Subtitle: estSub,
+		Keywords: "will estate testament forced heirship guardian custody term life insurance завещание наследство опекун опека страховка",
+		Shortcut: "[E]",
+		IntentID: "estate_wills",
+		MinAge:   18,
+	})
+
+	// 9. Pass to Heir (55+)
 	heirSpec := ActionSpec{
 		ID:       "people:pass_to_heir",
 		Category: ActionCatPeople,
@@ -1963,6 +1982,29 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Keywords: "tax retainer counsel audit shield irs lawyer налог адвокат аудит защита",
 		Command:  hubCmd(CmdSetTaxRetainer, SetTaxRetainerPayload{Enable: retEnable}),
 	})
+
+	// 15. Family Business Heir / Succession Handover (v0.13.3)
+	if estBiz := e.QueryEstateOverview(lang); len(estBiz.BusinessHandoverRows) > 0 {
+		bizSub := pick("Assign adult child 18+ or initiate continuity handover", "Назначить взрослого ребёнка 18+ или передать управление")
+		for _, br := range estBiz.BusinessHandoverRows {
+			if br.HeirGMName != "" {
+				bizSub = fmt.Sprintf("%s -> %s", br.Name, br.HeirGMName)
+				break
+			}
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "biz:handover_heir",
+			Category: ActionCatBusinessMoney,
+			Order:    140,
+			Kind:     ActionKindIntent,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.actions.item.biz_handover", nil)),
+			Subtitle: bizSub,
+			Keywords: "business heir succession handover continuity family firm бизнес преемник наследование передача",
+			Shortcut: "[E]",
+			IntentID: "estate_wills",
+			MinAge:   18,
+		})
+	}
 
 	return specs
 }
