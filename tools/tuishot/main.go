@@ -1805,6 +1805,74 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// Shots 52-54 (v0.14.0): World Relocation Price UI, Visas & Citizenship Modal, Languages & Courses Modal.
+	if engMob, err := sim.NewPlayableModernEngine(14030, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 28, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 95_000_000, StartingEducation: 88, AutoPilotGuardrails: false,
+	}); err == nil {
+		wsMob := engMob.State
+		actMob := wsMob.Entities.Get(wsMob.ActiveActorID)
+		pcMob, _, _ := kernel.GetComponent[modern.PersonComponent](actMob, engMob.Components, modern.CompPerson)
+		pcMob.LanguageFluencies[modern.LangEnglish] = 78.0
+		pcMob.LanguageFluencies[modern.LangJapanese] = 42.0
+		pcMob.ActiveLanguageCourse = modern.LangJapanese
+		pcMob.CountryStayMonths["USA"] = 18
+		_ = kernel.SetComponent(actMob, engMob.Components, modern.CompPerson, pcMob)
+
+		mMob := tui.NewModel(engMob, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+		mMob.ShowLaunchFork = false
+		mMob.ActiveTab = tui.TabWorld
+		for i, ci := range engMob.QueryWorld("en").Cities {
+			if ci.CountryISO3 == "USA" {
+				mMob.CityCursor = i
+				break
+			}
+		}
+
+		// Shot 52: World tab showing upfront Move/Visa/ExitTax/COL prices & [V] button.
+		mMob.Lang = "en"
+		mMob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "52_v0140_world_relocation_prices_en_120x36", Title: "worldline — 52 World Relocation Prices & Visa Status [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
+		})
+		mMob.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "52_v0140_world_relocation_prices_ru_120x36", Title: "worldline — 52 Мир: цены переезда и статус виз [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
+		})
+
+		// Shot 53: [V] Visas & Citizenship Modal (USA selected).
+		mMob.OpenMobilityModal("USA")
+		mMob.MobilitySection = 0
+		mMob.Lang = "en"
+		mMob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "53_v0140_visas_citizenship_modal_en_120x36", Title: "worldline — 53 Visas, Residency & Citizenship Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
+		})
+		mMob.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "53_v0140_visas_citizenship_modal_ru_120x36", Title: "worldline — 53 Визы, ВНЖ и гражданство [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
+		})
+
+		// Shot 54: [V] Languages & Courses Modal (active Japanese course).
+		mMob.OpenMobilityModal("JPN")
+		mMob.MobilitySection = 1
+		mMob.Lang = "en"
+		mMob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "54_v0140_languages_courses_modal_en_120x36", Title: "worldline — 54 Languages & Courses Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
+		})
+		mMob.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "54_v0140_languages_courses_modal_ru_120x36", Title: "worldline — 54 Языки и курсы [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

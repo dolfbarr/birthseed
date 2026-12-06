@@ -464,6 +464,31 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if ci.DistanceText != "" {
 					kv("Distance", "Расстояние", ci.DistanceText)
 				}
+				if ci.MoveCostText != "" {
+					kv("Move Cost", "Переезд", ci.MoveCostText)
+				}
+				if ci.VisaFeeText != "" {
+					kv("Visa Fee", "Виз. сбор", ci.VisaFeeText)
+				}
+				if ci.EstExitTaxText != "" {
+					kv("Exit Tax", "Налог выезда", ci.EstExitTaxText)
+				}
+				if ci.TotalUpfrontText != "" {
+					kv("Total Upfront", "Всего к оплате", ci.TotalUpfrontText)
+				}
+				if ci.VisaStatusText != "" {
+					acc := ci.VisaStatusText
+					if ci.BlocName != "" {
+						acc += " (" + ci.BlocName + ")"
+					}
+					kv("Access", "Доступ", acc)
+				}
+				if ci.HostLangName != "" {
+					kv("Host Language", "Язык страны", fmt.Sprintf("%s · %s (%.0f%%)", ci.HostLangName, ci.HostLangCEFR, ci.HostLangFluency))
+				}
+				if ci.BlockReason != "" {
+					kv("Block Reason", "Причина", ci.BlockReason, m.Theme.Warning)
+				}
 				for _, co := range w.Countries {
 					if co.ISO3 == ci.CountryISO3 {
 						kv("Government", "Власть", co.CoalitionText)
@@ -713,6 +738,36 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	}
 	if !anyMod {
 		lines = append(lines, WrapStyledLines(m.tr("ui.drawer.none"), innerW, m.Theme.Muted)...)
+	}
+
+	mobOv := m.Engine.QueryMobilityOverview(m.Lang, "")
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Mobility & Languages", "Визы и языки"), innerW, m.Theme.ASCII)))
+	passVal := "—"
+	if len(mobOv.Passports) > 0 {
+		passVal = strings.Join(mobOv.Passports, ", ")
+	}
+	lines = append(lines, RenderWrappedKV(pickLang(ru, "Passports:", "Паспорта:"), passVal, innerW, m.Theme.Label, m.Theme.Value)...)
+	if mobOv.TaxResidencyISO3 != "" {
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Tax Residency:", "Налог. резд.:"), mobOv.TaxResidencyISO3, innerW, m.Theme.Label, m.Theme.Value)...)
+	}
+	if len(mobOv.ActiveVisas) > 0 {
+		vp := make([]string, 0, len(mobOv.ActiveVisas))
+		for _, av := range mobOv.ActiveVisas {
+			vp = append(vp, fmt.Sprintf("%s:%s", av.CountryISO3, av.KindText))
+		}
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Active Visas:", "Активные визы:"), strings.Join(vp, ", "), innerW, m.Theme.Label, m.Theme.Badge)...)
+	}
+	if len(mobOv.Languages) > 0 {
+		maxLangs := minInt(len(mobOv.Languages), 4)
+		lp := make([]string, 0, maxLangs)
+		for i := 0; i < maxLangs; i++ {
+			lr := mobOv.Languages[i]
+			lp = append(lp, fmt.Sprintf("%s %s (%.0f%%)", lr.Name, lr.CEFR, lr.Fluency))
+		}
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Languages:", "Языки:"), strings.Join(lp, " · "), innerW, m.Theme.Label, m.Theme.Value)...)
+	}
+	if mobOv.ActiveCourseLangName != "" {
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Course:", "Курс:"), mobOv.ActiveCourseLangName, innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	return lines
 }

@@ -890,6 +890,12 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Hand Over Family Business", "Передать семейный бизнес")
 	case sim.CmdManageTermLife:
 		return pickLang(ru, "Term Life Insurance", "Срочное страхование жизни")
+	case sim.CmdApplyVisa:
+		return pickLang(ru, "Visa & Permit Application", "Заявление на визу / ВНЖ")
+	case sim.CmdTakeLanguageCourse:
+		return pickLang(ru, "Language Course Enrollment", "Языковой курс")
+	case sim.CmdApplyNaturalization:
+		return pickLang(ru, "Citizenship Naturalization", "Заявление о натурализации")
 	case sim.CmdSwitchActor:
 		return pickLang(ru, "Switch Perspective", "Смена персонажа")
 	case sim.CmdPassToHeir:

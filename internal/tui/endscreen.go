@@ -99,6 +99,7 @@ func (m *Model) RestartNewLife() {
 	m.ShowEducationModal = false
 	m.ShowFamilyPlanModal = false
 	m.ShowEstateModal = false
+	m.ShowMobilityModal = false
 	m.ShowActionsHub = false
 	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {

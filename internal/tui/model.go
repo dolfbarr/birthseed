@@ -116,6 +116,7 @@ const (
 	MinimizedIdentity
 	MinimizedFamilyPlan
 	MinimizedEstateWills
+	MinimizedMobility
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -164,6 +165,9 @@ type MinimizedModal struct {
 	EstateTermTierIdx       int
 	EstateBizIdx            int
 	EstateBizHeirIdx        int
+	MobilityTargetISO       string
+	MobilitySection         int
+	MobilityCursor          int
 }
 
 // Options configures TUI Model construction.
@@ -353,6 +357,11 @@ type Model struct {
 	EstateBizIdx             int
 	EstateBizHeirIdx         int
 	EstateNotice             string
+	ShowMobilityModal        bool
+	MobilityTargetISO        string
+	MobilitySection          int
+	MobilityCursor           int
+	MobilityNotice           string
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -699,6 +708,17 @@ func (m *Model) MinimizeActiveModal() {
 			EstateBizHeirIdx:  m.EstateBizHeirIdx,
 		})
 		m.ShowEstateModal = false
+	case m.ShowMobilityModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:              MinimizedMobility,
+			RefID:             "mobility_modal",
+			TitleEN:           "Visas, Languages & Citizenship",
+			TitleRU:           "Визы, языки и гражданство",
+			MobilityTargetISO: m.MobilityTargetISO,
+			MobilitySection:   m.MobilitySection,
+			MobilityCursor:    m.MobilityCursor,
+		})
+		m.ShowMobilityModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -860,6 +880,12 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.EstateBizIdx = mm.EstateBizIdx
 		m.EstateBizHeirIdx = mm.EstateBizHeirIdx
 		m.EstateNotice = ""
+	case MinimizedMobility:
+		m.ShowMobilityModal = true
+		m.MobilityTargetISO = mm.MobilityTargetISO
+		m.MobilitySection = mm.MobilitySection
+		m.MobilityCursor = mm.MobilityCursor
+		m.MobilityNotice = ""
 	}
 }
 
@@ -931,7 +957,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1203,6 +1229,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if m.ShowEstateModal {
 		return m.handleEstateModalKey(key)
 	}
+	if m.ShowMobilityModal {
+		return m.handleMobilityModalKey(key)
+	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
 	}
@@ -1323,6 +1352,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "v":
 		if m.normalizedView() == viewPeopleWorld && m.ActiveTab == TabSocial {
 			return m.handleSocialKey("v")
+		}
+		if m.ActiveTab == TabWorld {
+			return m.handleWorldKey("v")
 		}
 		m.CycleIconMode()
 		return m, nil
@@ -2658,6 +2690,12 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 	case "g":
 		m.Playing = false
 		m.OpenGlobalSearch()
+	case "v":
+		targetISO := ""
+		if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
+			targetISO = world.Cities[m.CityCursor].CountryISO3
+		}
+		m.OpenMobilityModal(targetISO)
 	case "k":
 		m.ForkTimeline()
 	case "b":
@@ -3078,6 +3116,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowEstateModal {
 		return m.RenderEstateModal(w, h)
+	}
+	if m.ShowMobilityModal {
+		return m.RenderMobilityModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

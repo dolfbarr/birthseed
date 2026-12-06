@@ -703,10 +703,10 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 		return ActionPlan{
 			CommandType: CmdTakeLanguageCourse,
 			GuaranteedDeltas: []PlanDelta{{
-				Label:    kernel.NewTextRef("modern.delta.language", nil),
-				Before:   h.eng.RenderTextRef("en", lRef),
-				After:    "-",
-				Delta:    "-6 BW",
+				Label:  kernel.NewTextRef("modern.delta.language", nil),
+				Before: h.eng.RenderTextRef("en", lRef),
+				After:  "-",
+				Delta:  "-6 BW",
 			}},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: ""},
@@ -753,12 +753,12 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 	return ActionPlan{
 		CommandType: CmdTakeLanguageCourse,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:    kernel.NewTextRef("modern.delta.language", nil),
-			Before:   fmt.Sprintf("%.0f%% (%s)", pc.LanguageFluencies[langID], modern.CEFRBand(pc.LanguageFluencies[langID])),
-			After:    fmt.Sprintf("%s (+%.1f/mo, -%s/mo)", h.eng.RenderTextRef("en", lRef), gain, h.eng.FormatDisplayMoney(tuition, resCC.Currency)),
-			Delta:    "+6 BW",
+			Label:  kernel.NewTextRef("modern.delta.language", nil),
+			Before: fmt.Sprintf("%.0f%% (%s)", pc.LanguageFluencies[langID], modern.CEFRBand(pc.LanguageFluencies[langID])),
+			After:  fmt.Sprintf("%s (+%.1f/mo, -%s/mo)", h.eng.RenderTextRef("en", lRef), gain, h.eng.FormatDisplayMoney(tuition, resCC.Currency)),
+			Delta:  "+6 BW",
 		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: langID, Tuition: tuition, Ccy: resCC.Currency},
 	}, nil
 }
@@ -800,20 +800,20 @@ func (h *takeLanguageCourseHandler) Execute(ctx *kernel.TickContext, plan Action
 // --- ApplyNaturalization ---
 
 type naturalizationPlan struct {
-	ActorID             kernel.EntityID
-	TargetISO3          string
-	TargetCountryID     kernel.EntityID
-	TargetCurrency      kernel.ResourceID
-	TargetTreasuryID    kernel.EntityID
-	PriorCitISO3        string
-	PriorCitCountryID   kernel.EntityID
-	PriorCitCurrency    kernel.ResourceID
-	PriorCitTreasuryID  kernel.EntityID
-	FeeLocal            kernel.Amount
-	ExitTaxLocal        kernel.Amount
-	RenouncePrior       bool
-	FromCurrency        kernel.ResourceID
-	FinalOdds           float64
+	ActorID            kernel.EntityID
+	TargetISO3         string
+	TargetCountryID    kernel.EntityID
+	TargetCurrency     kernel.ResourceID
+	TargetTreasuryID   kernel.EntityID
+	PriorCitISO3       string
+	PriorCitCountryID  kernel.EntityID
+	PriorCitCurrency   kernel.ResourceID
+	PriorCitTreasuryID kernel.EntityID
+	FeeLocal           kernel.Amount
+	ExitTaxLocal       kernel.Amount
+	RenouncePrior      bool
+	FromCurrency       kernel.ResourceID
+	FinalOdds          float64
 }
 
 type applyNaturalizationHandler struct{ eng *Engine }

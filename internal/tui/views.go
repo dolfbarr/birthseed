@@ -658,19 +658,24 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 
 	searchBtn := pickLang(ru, "[G: Search 1,116 Cities]", "[G: Поиск 1 116 городов]")
 	moveBtn := pickLang(ru, "[R: Move to Selected]", "[R: Переехать]")
+	visasBtn := m.tr("ui.world.visas_btn")
 	forkBtn := pickLang(ru, "[K: Fork Timeline]", "[K: Новая ветка]")
 	diffBtn := pickLang(ru, "[D: Compare]", "[D: Сравнить]")
 	m.CityCursor = clampInt(m.CityCursor, 0, maxInt(len(world.Cities)-1, 0))
-	canRelocateSelected := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent
+	canRelocateSelected := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent && world.Cities[m.CityCursor].EligibleNow
+	selectedISO := ""
+	if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
+		selectedISO = world.Cities[m.CityCursor].CountryISO3
+	}
 	moveStyle := m.Theme.Positive
 	if !canRelocateSelected {
 		moveStyle = m.Theme.Locked
 	}
 	var bar string
 	if m.IsSandboxMode() {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
 	} else {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -682,8 +687,12 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	if canRelocateSelected {
 		m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("r"); return cmd })
 	}
+	ax += mw + 2
+	vw := ansi.StringWidth(visasBtn)
+	selISOCopy := selectedISO
+	m.addHit(ax, topY, ax+vw-1, topY, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(selISOCopy); return nil })
 	if m.IsSandboxMode() {
-		ax += mw + 2
+		ax += vw + 2
 		fw := ansi.StringWidth(forkBtn)
 		m.addHit(ax, topY, ax+fw-1, topY, func(mod *Model) tea.Cmd { mod.ForkTimeline(); return nil })
 		ax += fw + 2
@@ -818,13 +827,26 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			clauses := []string{
 				prefix + ci.Name,
 				fmt.Sprintf("%s %s%s", pickLang(ru, "Wage", "ЗП"), m.formatMoney(ci.MedianWage, ci.Currency), perMo),
-				fmt.Sprintf("%s: %s", pickLang(ru, "Cost", "Цены"), costOfLivingWord(ci.COLMult, ru)),
+				fmt.Sprintf("COL %.2fx", ci.COLMult),
 			}
-			if ci.DistanceText != "" {
-				clauses = append(clauses, ci.DistanceText)
+			if !ci.IsCurrent && ci.MoveCostText != "" {
+				moveStr := fmt.Sprintf("%s %s", pickLang(ru, "Move", "Переезд"), ci.MoveCostText)
+				if ci.VisaFeeLocal > 0 && ci.VisaFeeText != "" {
+					moveStr += fmt.Sprintf(" +%s %s", pickLang(ru, "Visa", "Виза"), ci.VisaFeeText)
+				}
+				clauses = append(clauses, moveStr)
+			}
+			if ci.VisaStatusText != "" {
+				clauses = append(clauses, "["+ci.VisaStatusText+"]")
 			}
 			if ci.IsCurrent {
 				clauses = append(clauses, pickLang(ru, "[HOME]", "[ДОМ]"))
+			} else if ci.EligibleNow {
+				if ci.CanAffordUpfront {
+					clauses = append(clauses, pickLang(ru, "[Ready]", "[Готово]"))
+				} else {
+					clauses = append(clauses, pickLang(ru, "[Need Cash]", "[Мало средств]"))
+				}
 			}
 			startY := len(lines)
 			curClause := ""
@@ -857,6 +879,32 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			if i == m.CityCursor {
 				selStartY, selEndY = startY, endY
 			}
+		}
+
+		if len(world.Cities) > 0 && m.CityCursor < len(world.Cities) {
+			sel := world.Cities[m.CityCursor]
+			visaKind := ""
+			if sel.BestVisaText != "" {
+				visaKind = " (" + sel.BestVisaText + ")"
+			}
+			line1 := fmt.Sprintf("%s: %s · %s: %s%s · %s: %s · %s: %s",
+				pickLang(ru, "Move", "Переезд"), sel.MoveCostText,
+				pickLang(ru, "Visa", "Виза"), sel.VisaFeeText, visaKind,
+				pickLang(ru, "Exit Tax", "Налог выезда"), sel.EstExitTaxText,
+				pickLang(ru, "Total", "Итого"), sel.TotalUpfrontText,
+			)
+			langLbl := fmt.Sprintf("%s %s (%.0f%%)", sel.HostLangName, sel.HostLangCEFR, sel.HostLangFluency)
+			if sel.HostLangName == "" {
+				langLbl = "—"
+			}
+			line2 := fmt.Sprintf("%s: %+.0f%% (%.2fx) · %s: %s · %s: %s",
+				pickLang(ru, "COL vs Home", "Цены к дому"), sel.COLDeltaPct, sel.COLMult,
+				pickLang(ru, "Language", "Язык"), langLbl,
+				pickLang(ru, "Access", "Доступ"), sel.VisaStatusText,
+			)
+			lines = append(lines, m.Theme.Rule.Render(m.Theme.RuleLine(contentW)))
+			lines = append(lines, WrapStyledLines(line1, contentW, m.Theme.Badge)...)
+			lines = append(lines, WrapStyledLines(line2, contentW, m.Theme.Muted)...)
 		}
 
 		lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.world_news"), contentW, m.Theme.ASCII)))

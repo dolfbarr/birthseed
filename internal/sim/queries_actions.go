@@ -2120,9 +2120,9 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 			Category: ActionCatWorldCivic,
 			Order:    24,
 			Kind:     ActionKindCommand,
-			Title:    pick("Pause Language Course: "+mob.ActiveCourseLangName, "Пауза курса языка: "+mob.ActiveCourseLangName),
+			Title:    pick("Pause Fluency Course: "+mob.ActiveCourseLangName, "Остановить курс: "+mob.ActiveCourseLangName),
 			Subtitle: pick("Stop active 6 BW/mo course", "Остановить активное обучение (6 ЕВ/мес.)"),
-			Keywords: "language course study pause язык курс обучение",
+			Keywords: "fluency course study pause foreign курс обучение беглость язык",
 			Command:  hubCmd(CmdTakeLanguageCourse, TakeLanguageCoursePayload{LanguageID: ""}),
 		})
 	} else if nextLangID != "" {
@@ -2131,9 +2131,9 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 			Category: ActionCatWorldCivic,
 			Order:    24,
 			Kind:     ActionKindCommand,
-			Title:    pick("Start Language Course: "+nextLangName, "Учить язык: "+nextLangName),
+			Title:    pick("Study "+nextLangName+" (Course)", "Изучать "+nextLangName+" (Курс)"),
 			Subtitle: pick("6 BW/mo · reaches C1 (85%)", "6 ЕВ/мес. · до уровня C1 (85%)"),
-			Keywords: "language course study english spanish german mandarin язык курс",
+			Keywords: "fluency course study english spanish german mandarin foreign speak курс обучение беглость язык",
 			Command:  hubCmd(CmdTakeLanguageCourse, TakeLanguageCoursePayload{LanguageID: nextLangID}),
 		})
 	}

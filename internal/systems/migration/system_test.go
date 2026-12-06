@@ -9,22 +9,22 @@ import (
 )
 
 type testGeo struct {
-	ws         *kernel.WorldState
-	bus        *kernel.EventBus
-	reg        *kernel.ComponentRegistry
-	cat        *packs.LoadedBundle
-	sys        *System
-	deuID      kernel.EntityID
-	deuCityID  kernel.EntityID
-	deuTrID    kernel.EntityID
-	deuHHID    kernel.EntityID
-	usaID      kernel.EntityID
-	usaCityID  kernel.EntityID
-	usaTrID    kernel.EntityID
-	turID      kernel.EntityID
-	turCityID  kernel.EntityID
-	personID   kernel.EntityID
-	firmID     kernel.EntityID
+	ws        *kernel.WorldState
+	bus       *kernel.EventBus
+	reg       *kernel.ComponentRegistry
+	cat       *packs.LoadedBundle
+	sys       *System
+	deuID     kernel.EntityID
+	deuCityID kernel.EntityID
+	deuTrID   kernel.EntityID
+	deuHHID   kernel.EntityID
+	usaID     kernel.EntityID
+	usaCityID kernel.EntityID
+	usaTrID   kernel.EntityID
+	turID     kernel.EntityID
+	turCityID kernel.EntityID
+	personID  kernel.EntityID
+	firmID    kernel.EntityID
 }
 
 func newMigrationHarness(t *testing.T, seed uint64) *testGeo {
@@ -351,4 +351,3 @@ func TestMigrationSystemYouthEnglishVitalInterestsAndMilestones(t *testing.T) {
 	_ = kernel.SetComponent(pEnt, g.reg, modern.CompPerson, pcAfter)
 	g.tick()
 }
-

@@ -61,6 +61,18 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.GlobalSearchCursor = 0
 		raw, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: chosen.CityID})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPromoteAndRelocate, Payload: raw})
+	case tea.KeyCtrlV:
+		matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
+		targetISO := ""
+		if len(matches) > 0 {
+			idx := minInt(maxInt(m.GlobalSearchCursor, 0), len(matches)-1)
+			targetISO = matches[idx].CountryISO3
+		}
+		m.ShowGlobalSearch = false
+		m.GlobalSearchQuery = ""
+		m.GlobalSearchCursor = 0
+		m.OpenMobilityModal(targetISO)
+		return m, nil
 	case tea.KeySpace:
 		m.GlobalSearchQuery += " "
 		m.GlobalSearchCursor = 0
@@ -150,11 +162,18 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			if ci.DistanceText != "" && innerW >= 78 {
 				distPart = " · " + ci.DistanceText
 			}
-			right := fmt.Sprintf("%s%s · %s%s · %+.1f%% %s",
-				wageText, perMo,
-				costOfLivingWord(ci.COLMult, ru), distPart, ci.GDPGrowth*100, tag)
+			movePart := ""
+			if ci.MoveCostText != "" {
+				movePart = " · " + pickLang(ru, "Move ", "Переезд ") + ci.MoveCostText
+			}
+			visaTag := tag
+			if ci.VisaStatusText != "" {
+				visaTag = "[" + ci.VisaStatusText + "]"
+			}
+			right := fmt.Sprintf("%s%s · COL %.2fx%s%s · %s",
+				wageText, perMo, ci.COLMult, movePart, distPart, visaTag)
 			if innerW < 70 {
-				right = fmt.Sprintf("%s%s %s", wageText, perMo, tag)
+				right = fmt.Sprintf("%s%s · %s %s", wageText, perMo, ci.MoveCostText, visaTag)
 			}
 			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
 			if i == m.GlobalSearchCursor {
@@ -167,9 +186,10 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 		}
 	}
 
+	footText := m.tr("ui.globalsearch.footer") + pickLang(m.Lang == "ru", " · [Ctrl+V] Visas", " · [Ctrl+V] Визы")
 	lines = append(lines,
 		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
-		m.Theme.Footer.Render(FitWidth(m.tr("ui.globalsearch.footer"), innerW)),
+		m.Theme.Footer.Render(FitWidth(footText, innerW)),
 	)
 
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))

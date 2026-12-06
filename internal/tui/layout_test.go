@@ -501,6 +501,18 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
+	if act := eng.State.Entities.Get(eng.State.ActiveActorID); act != nil {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson); okPC {
+			modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+				CountryISO3:   "USA",
+				Kind:          modern.VisaSkilledWork,
+				GrantedAtTick: eng.State.Clock.Tick,
+				ExpiresAtTick: eng.State.Clock.Tick + 1200,
+				WorkRight:     modern.WorkRightFull,
+			})
+			_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+		}
+	}
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 
 	// Open Actions Hub with '/'.
@@ -1028,11 +1040,36 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 
 	// Schedule a relocation (takes 2 months — NOT instant!).
 	m.ActiveTab = tui.TabWorld
-	for i, ci := range eng.QueryWorld("en").Cities {
-		if !ci.IsCurrent {
-			m.CityCursor = i
+	worldCities := eng.QueryWorld("en").Cities
+	relocIdx := -1
+	for i, ci := range worldCities {
+		if !ci.IsCurrent && ci.EligibleNow {
+			relocIdx = i
 			break
 		}
+	}
+	if relocIdx < 0 {
+		for i, ci := range worldCities {
+			if !ci.IsCurrent {
+				relocIdx = i
+				if act := eng.State.Entities.Get(eng.State.ActiveActorID); act != nil {
+					if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson); okPC {
+						modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+							CountryISO3:   ci.CountryISO3,
+							Kind:          modern.VisaSkilledWork,
+							GrantedAtTick: eng.State.Clock.Tick,
+							ExpiresAtTick: eng.State.Clock.Tick + 1200,
+							WorkRight:     modern.WorkRightFull,
+						})
+						_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+					}
+				}
+				break
+			}
+		}
+	}
+	if relocIdx >= 0 {
+		m.CityCursor = relocIdx
 	}
 	m.Update(keyRune('r'))
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRelocate {
@@ -4891,5 +4928,203 @@ func TestV0133EstateWillsModalMinorHeirAndHandoverUI(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if m.ShowEndScreen || ws.ActiveActorID != minorChild.ID {
 		t.Fatalf("expected minor heir succession from EndScreen, ShowEndScreen=%v ActiveActorID=%d", m.ShowEndScreen, ws.ActiveActorID)
+	}
+}
+
+func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(14020, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       26,
+		CountryISO3:       "DEU",
+		CityDefID:         "modern:city:berlin",
+		StartingCashUSD:   90_000_000,
+		StartingEducation: 85,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabWorld
+
+	// Select non-current foreign city (NYC / USA) to inspect relocation price UI & footer.
+	w := eng.QueryWorld("en")
+	nycIdx := -1
+	var nycID kernel.EntityID
+	for i, ci := range w.Cities {
+		if ci.CountryISO3 == "USA" {
+			nycIdx = i
+			nycID = ci.CityID
+			break
+		}
+	}
+	if nycIdx < 0 {
+		t.Fatalf("expected USA city in active world")
+	}
+	m.CityCursor = nycIdx
+
+	for _, vp := range []struct{ w, h int }{{120, 36}, {100, 30}, {80, 24}} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
+			frame := m.View()
+			assertFrameGeometry(t, fmt.Sprintf("v0140_world_prices_%s_%dx%d", lang, vp.w, vp.h), frame, vp.w, vp.h)
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "missing:") {
+				t.Fatalf("[%s %dx%d] missing locale key on World tab:\n%s", lang, vp.w, vp.h, plain)
+			}
+			if vp.w == 120 {
+				wantLbl := "Total:"
+				wantBtn := "[V: Visas & Langs]"
+				if lang == "ru" {
+					wantLbl = "Итого:"
+					wantBtn = "[V: Визы и языки]"
+				}
+				if !strings.Contains(plain, wantLbl) || !strings.Contains(plain, wantBtn) {
+					t.Fatalf("[%s] expected %q and %q on World tab:\n%s", lang, wantLbl, wantBtn, plain)
+				}
+			}
+		}
+	}
+
+	// Cyrillic 'м' -> 'v' parity opens Visas & Languages modal for selected city (USA).
+	m.Lang = "ru"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'м'}})
+	if !m.ShowMobilityModal || m.MobilityTargetISO != "USA" {
+		t.Fatalf("expected Cyrillic 'м' on World tab to open ShowMobilityModal for USA, got show=%v iso=%q", m.ShowMobilityModal, m.MobilityTargetISO)
+	}
+
+	// Render Section 0 (Visas) and Section 1 (Languages) across EN/RU viewports + cycle country + minimize/reopen.
+	for _, sec := range []int{0, 1} {
+		m.MobilitySection = sec
+		for _, vp := range []struct{ w, h int }{{120, 36}, {100, 30}, {80, 24}} {
+			for _, lang := range []string{"en", "ru"} {
+				m.Lang = lang
+				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
+				frame := m.View()
+				assertFrameGeometry(t, fmt.Sprintf("v0140_mobility_sec%d_%s_%dx%d", sec, lang, vp.w, vp.h), frame, vp.w, vp.h)
+				if strings.Contains(ansi.Strip(frame), "missing:") {
+					t.Fatalf("[%s %dx%d sec=%d] leaked missing locale key in mobility modal", lang, vp.w, vp.h, sec)
+				}
+			}
+		}
+	}
+
+	m.Lang = "en"
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Update(keyRune('['))
+	m.Update(keyRune(']'))
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyUp})
+	m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
+	m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
+	// Selecting locked PR sets MobilityNotice without closing modal.
+	m.MobilitySection = 0
+	m.MobilityCursor = 2
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if !m.ShowMobilityModal || m.MobilityNotice == "" {
+		t.Fatalf("expected locked PR pathway to keep ShowMobilityModal open with MobilityNotice, got show=%v notice=%q", m.ShowMobilityModal, m.MobilityNotice)
+	}
+	// Selecting Skilled Work (Cursor 0) routes through Action Preview cleanly!
+	m.MobilityCursor = 0
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowMobilityModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdApplyVisa {
+		t.Fatalf("expected Skilled Work Enter to open ApplyVisa preview, got show=%v prev=%+v", m.ShowMobilityModal, m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	// Re-open on Languages section (Section 1), start course via Enter -> CmdTakeLanguageCourse preview!
+	m.OpenMobilityModal("USA")
+	m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.MobilityCursor = 0
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowMobilityModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdTakeLanguageCourse {
+		t.Fatalf("expected Languages section Enter to open TakeLanguageCourse preview, got show=%v prev=%+v", m.ShowMobilityModal, m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.OpenMobilityModal("USA")
+	m.Update(tea.KeyMsg{Type: tea.KeyLeft}) // back to section 0
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})  // minimize
+	if m.ShowMobilityModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedMobility {
+		t.Fatalf("expected MinimizedMobility in dock, got show=%v dock=%+v", m.ShowMobilityModal, m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowMobilityModal {
+		t.Fatal("expected ReopenMinimizedModal to reopen ShowMobilityModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowMobilityModal {
+		t.Fatal("expected Esc to close ShowMobilityModal")
+	}
+
+	// Global Search: typing "vienna" does NOT open mobility modal; Ctrl+V closes search & opens modal for chosen country!
+	m.Update(keyRune('g'))
+	for _, r := range "vienna" {
+		m.Update(keyRune(r))
+	}
+	if m.ShowMobilityModal || m.GlobalSearchQuery != "vienna" {
+		t.Fatalf("expected plain 'v' in Global Search to append to query, got showMob=%v q=%q", m.ShowMobilityModal, m.GlobalSearchQuery)
+	}
+	assertFrameGeometry(t, "v0140_global_search_vienna", m.View(), 120, 36)
+	m.Update(tea.KeyMsg{Type: tea.KeyCtrlV})
+	if m.ShowGlobalSearch || !m.ShowMobilityModal || m.MobilityTargetISO != "AUT" {
+		t.Fatalf("expected Ctrl+V on Vienna to hand off to ShowMobilityModal(AUT), got search=%v mob=%v iso=%q",
+			m.ShowGlobalSearch, m.ShowMobilityModal, m.MobilityTargetISO)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// InspectCity / InspectStats drawer coverage + Actions Hub open_mobility_modal intent.
+	m.ShowDrawer = true
+	m.ActiveTab = tui.TabWorld
+	m.CityCursor = nycIdx
+	if tgt := m.ActiveInspectTarget(); tgt.Kind != tui.InspectCity || tgt.EntityID != nycID {
+		t.Fatalf("expected InspectCity for NYC (%d), got %+v", nycID, tgt)
+	}
+	assertFrameGeometry(t, "v0140_drawer_city", m.View(), 120, 36)
+	m.ActiveTab = tui.TabDesk
+	m.DeskCursor = 99
+	if tgt := m.ActiveInspectTarget(); tgt.Kind != tui.InspectStats {
+		t.Fatalf("expected InspectStats when desk cursor past opps, got %+v", tgt)
+	}
+	assertFrameGeometry(t, "v0140_drawer_stats", m.View(), 120, 36)
+	m.ShowDrawer = false
+
+	m.ActiveTab = tui.TabWorld
+	m.CityCursor = nycIdx
+	m.OpenActionsHub()
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	for _, r := range "visas" {
+		m.Update(keyRune(r))
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowActionsHub || !m.ShowMobilityModal {
+		t.Fatalf("expected Actions Hub visas search + Enter to open ShowMobilityModal, got hub=%v mob=%v", m.ShowActionsHub, m.ShowMobilityModal)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Friendly preview titles for all 3 v0.14.0 commands.
+	rawVisa, _ := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "USA", Kind: modern.VisaSkilledWork})
+	rawLang, _ := sim.MarshalPayload(sim.TakeLanguageCoursePayload{LanguageID: modern.LangJapanese})
+	rawNat, _ := sim.MarshalPayload(sim.ApplyNaturalizationPayload{TargetISO3: "USA"})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdApplyVisa, rawVisa},
+		{sim.CmdTakeLanguageCourse, rawLang},
+		{sim.CmdApplyNaturalization, rawNat},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
 	}
 }

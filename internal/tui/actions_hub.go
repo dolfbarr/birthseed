@@ -410,6 +410,13 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "estate_wills":
 		m.ActiveTab = TabSocial
 		m.OpenEstateModal()
+	case "open_mobility_modal":
+		m.ActiveTab = TabWorld
+		targetISO := ""
+		if w := m.Engine.QueryWorld(m.Lang); m.CityCursor >= 0 && m.CityCursor < len(w.Cities) {
+			targetISO = w.Cities[m.CityCursor].CountryISO3
+		}
+		m.OpenMobilityModal(targetISO)
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":

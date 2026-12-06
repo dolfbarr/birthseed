@@ -471,7 +471,7 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 	var tRedenom float64 = 1.0
 	var tGDP float64 = 30_000
 	var tSanc float64
-	var tName = iso
+	tName := iso
 
 	// Resolve target country metadata from active entity or SimLOD cohort.
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {

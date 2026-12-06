@@ -143,6 +143,13 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.EstateNotice = ""
 		return m, nil
 	}
+	if m.ShowMobilityModal {
+		if rc := m.mobilityRowCount(); rc > 0 {
+			m.MobilityCursor = clampInt(m.MobilityCursor+delta, 0, rc-1)
+		}
+		m.MobilityNotice = ""
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {

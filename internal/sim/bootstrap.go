@@ -203,12 +203,12 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 				}
 				return statsdb.DeriveWealthParetoAlpha(cdef.ISO3, cdef.WealthGini)
 			}(),
-			Region:             region,
-			IllnessRiskMult:    illnessMult,
-			HealthcareRegime:   hRegime,
-			HealthcareOOPShare: hOOP,
-			PaidSickTier:       sickTier,
-			TobaccoPrev:        tobPrev,
+			Region:                    region,
+			IllnessRiskMult:           illnessMult,
+			HealthcareRegime:          hRegime,
+			HealthcareOOPShare:        hOOP,
+			PaidSickTier:              sickTier,
+			TobaccoPrev:               tobPrev,
 			AUDPrev:                   audPrev,
 			IdentityFamilyLaw:         idLawPtr,
 			PrimaryLangs:              langProf.PrimaryLangs,
