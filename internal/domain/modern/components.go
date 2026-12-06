@@ -569,6 +569,7 @@ type PersonComponent struct {
 	SeverancePayerID           kernel.EntityID        `json:"severance_payer_id,omitempty"`
 	SeveranceEmployerCountryID kernel.EntityID        `json:"severance_employer_country_id,omitempty"`
 	PendingLayoff              *LayoffContext         `json:"pending_layoff,omitempty"`
+	LastLayoffTick             kernel.Tick            `json:"last_layoff_tick,omitempty"`
 	PendingPromotionFork       *PromotionForkContext  `json:"pending_promotion_fork,omitempty"`
 	CareerHistory              []TrackExperience      `json:"career_history,omitempty"`
 	JournalHistory             []JournalPoint         `json:"journal_history,omitempty"`

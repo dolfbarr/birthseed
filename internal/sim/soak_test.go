@@ -55,6 +55,9 @@ func TestSoak100Years(t *testing.T) {
 					t.Fatalf("seed %d country %d macro out of bounds: gdp=%f cpi=%f rate=%f", seed, cid, gdp, cpi, rate)
 				}
 				cc, _, _ := kernel.GetComponent[modern.CountryComponent](ent, eng.Components, modern.CompCountry)
+				if cc.CPIIndex < 0.49 && ws.RedenomFactor[cc.Currency] <= 1.0 {
+					t.Fatalf("seed %d country %s CPIIndex collapsed to %f", seed, cc.ISO3, cc.CPIIndex)
+				}
 				fx := ws.Ledger.FXRates[cc.Currency]
 				if math.IsNaN(fx) || math.IsInf(fx, 0) || fx <= 0 || fx > macro.RedenominationFXTrigger*1.5 {
 					t.Fatalf("seed %d country %s invalid FX %f", seed, cc.ISO3, fx)

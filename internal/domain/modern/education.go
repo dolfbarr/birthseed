@@ -456,21 +456,31 @@ func PromotionChance(perf float64, tenureMonths int, inn InnateAttributes, cong 
 // LayoffHazard computes the monthly restructuring/layoff probability when an employer is distressed
 // or national unemployment spikes (0 when employer is healthy and unemployment < 10%).
 func LayoffHazard(unemp float64, firmDistress int, rung int, inn InnateAttributes, cong []string) float64 {
-	if firmDistress < 2 && unemp < 0.10 {
+	return LayoffHazardWithRole(unemp, firmDistress, rung, 0.03, inn, cong)
+}
+
+// LayoffHazardWithRole weights the monthly restructuring/layoff probability by CareerDef.LayoffRisk.
+func LayoffHazardWithRole(unemp float64, firmDistress, rung int, roleLayoffRisk float64, inn InnateAttributes, cong []string) float64 {
+	if firmDistress < 2 && unemp < 0.12 {
 		return 0
 	}
 	h := 0.0
 	if firmDistress >= 2 {
-		h += 0.03 * float64(firmDistress-1)
+		h += 0.025 * float64(firmDistress-1)
 	}
-	if unemp >= 0.10 {
-		h += (unemp - 0.09) * 0.25
+	if unemp >= 0.12 {
+		h += (unemp - 0.11) * 0.20
 	}
+	roleMult := 1.0
+	if roleLayoffRisk > 0 {
+		roleMult = clampApt(roleLayoffRisk/0.03, 0.50, 1.50)
+	}
+	h *= roleMult
 	if rung >= 4 {
 		h *= 0.80 // senior roles slightly insulated from routine cuts
 	}
 	h -= LuckOddsBias(inn, cong) * 0.20
-	return clampApt(h, 0.0, 0.18)
+	return clampApt(h, 0.0, 0.14)
 }
 
 // OpportunityCategory maps an opportunity kind into one of the 4 categorized pools

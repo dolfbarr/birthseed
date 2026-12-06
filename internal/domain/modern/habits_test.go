@@ -90,6 +90,10 @@ func TestHabitHelpersCostsBioAgeTraitsAndDeathCauses(t *testing.T) {
 	if cause := modern.PickDeathCauseKey(48, 80, 40, false, hcAlc); cause != modern.DeathCauseLiverFailure {
 		t.Fatalf("alcohol dependent death cause = %q, want %q", cause, modern.DeathCauseLiverFailure)
 	}
+	// PT-017: natural late-life mortality (>= lifeExp-6) without acute overdose must not be mislabeled as substance_overdose.
+	if cause := modern.PickDeathCauseKey(79, 81.4, 25, false, hc); cause != modern.DeathCauseOldAge {
+		t.Fatalf("elderly dependent death cause = %q, want %q", cause, modern.DeathCauseOldAge)
+	}
 	if sid := modern.CravingStoryletForHabit(modern.HabitAlcohol); sid != modern.StoryletHabitCravingAlcohol {
 		t.Fatalf("CravingStoryletForHabit = %q", sid)
 	}

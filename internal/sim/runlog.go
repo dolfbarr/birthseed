@@ -183,13 +183,17 @@ func (l *RunLogger) LogTickSnapshot(e *Engine) {
 		intrIDs = strings.Join(ids, ",")
 	}
 	living := hud.MonthlyRentLocal + hud.MonthlyLivingLocal
+	loggedHP := hud.Health
+	if loggedHP > 0 && loggedHP < 0.5 {
+		loggedHP = 1
+	}
 	l.Logf("TICK", "tick=%d date=%s age=%d city=%q ccy=%s fx=%.2f cpi=%.2f redenom=%.0f cash=%s nw=%s sal=%s living=%s hp=%.0f stress=%.0f edu=%.0f rep=%.0f intr=%d intr_ids=%s%s",
 		ws.Clock.Tick, hud.Date, hud.AgeYears, hud.CityName, hud.CashCurrency, fx, cpi, redenom,
 		FormatHumanMoney(hud.CashLocal, hud.CashSymbol),
 		FormatHumanMoney(hud.NetWorthUSD, "$"),
 		FormatHumanMoney(hud.MonthlyIncomeLocal, hud.CashSymbol),
 		FormatHumanMoney(living, hud.CashSymbol),
-		hud.Health, hud.Stress, hud.Education, hud.Reputation, hud.PendingInterrupts, intrIDs, sevExtra)
+		loggedHP, hud.Stress, hud.Education, hud.Reputation, hud.PendingInterrupts, intrIDs, sevExtra)
 }
 
 // LogInterruptResolution records the resolved interrupt storylet, chosen option, and active severance state.

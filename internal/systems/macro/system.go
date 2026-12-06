@@ -3,6 +3,7 @@ package macro
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -47,6 +48,18 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
+	type currencyFXAgg struct {
+		primaryCID kernel.EntityID
+		maxWeight  float64
+		weightSum  float64
+		cpiSum     float64
+		rateSum    float64
+		stabSum    float64
+		sancSum    float64
+		maxCPI     float64
+	}
+	fxAggs := make(map[kernel.ResourceID]*currencyFXAgg)
+
 	for _, cid := range countryIDs {
 		ent := ws.Entities.Get(cid)
 		if ent == nil || !ent.Alive {
@@ -72,33 +85,37 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 
 		// Smooth business-cycle wave + mean reversion + real-rate drag + bounded noise.
 		// cc.NeutralRate is the nominal neutral policy rate (r* + TargetInflation), so realNeutral = i* - pi*.
+		// Coefficients keep ZLB steady-state feedback (0.12 * 0.08 / 0.16 = 0.06 < 0.14) strongly mean-reverting.
 		cycle := 0.008 * math.Sin((float64(ws.Clock.Tick)+float64(cid)*7)/18.0)
 		realRate := rate - cpi
 		realNeutral := cc.NeutralRate - cc.TargetInflation
 		gdpShock := clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
-		nextGDP := gdp + 0.12*(cc.PotentialGDP+cycle-gdp) - 0.18*(realRate-realNeutral) - sanctionDrag + gdpShock
+		nextGDP := gdp + 0.16*(cc.PotentialGDP+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag + gdpShock
 		nextGDP = clamp(nextGDP, -0.12, 0.15)
 
-		// CPI inflation with demand pressure, policy dampening, and ZLB downward rigidity stabilizer.
+		// CPI inflation with demand pressure and ZLB downward rigidity / QE stabilizer.
 		demandGap := nextGDP - cc.PotentialGDP
 		cpiShock := clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
 		zlbFloorPush := 0.0
-		if cpi < 0.005 && rate <= 0.005 {
-			// Fiscal/QE ZLB stabilizer prevents permanent Japan-style deflation traps.
-			zlbFloorPush = 0.0035
+		if cpi < 0.005 && rate <= 0.02 {
+			// Fiscal/QE ZLB stabilizer engages before lagging rate inertia locks in deflation traps.
+			zlbFloorPush = 0.003 * clamp((0.008-cpi)/0.02, 0.25, 1.5)
 		}
-		nextCPI := cpi + 0.08*(cc.TargetInflation-cpi) + 0.25*demandGap - 0.12*(realRate-realNeutral) + 0.35*sanctionDrag + zlbFloorPush + cpiShock
+		nextCPI := cpi + 0.14*(cc.TargetInflation-cpi) + 0.12*demandGap + 0.35*sanctionDrag + zlbFloorPush + cpiShock
 		nextCPI = clamp(nextCPI, -0.04, 0.45)
 
 		// Okun's law unemployment response.
 		nextUnemp := unemp + 0.10*(cc.NaturalUnemp-unemp) - 0.30*demandGap + clamp(ws.RNG.NormFloat64()*0.001, -0.004, 0.004)
 		nextUnemp = clamp(nextUnemp, 0.015, 0.35)
 
-		// Update CPI Index safely; normalize ratio if both CPI and RedenomFactor grow huge.
+		// Update CPI Index safely; clamp runaway collapse and normalize ratio if CPI & Redenom grow huge.
 		if cc.CPIIndex <= 0 {
 			cc.CPIIndex = 1.0
 		}
 		cc.CPIIndex *= (1.0 + nextCPI/12.0)
+		if cc.CPIIndex < 0.50 && ws.RedenomFactor[cc.Currency] <= 1.0 {
+			cc.CPIIndex = 0.50
+		}
 		if cc.CPIIndex > 1e9 && ws.RedenomFactor[cc.Currency] > 1e9 {
 			cc.CPIIndex /= 1e6
 			ws.RedenomFactor[cc.Currency] /= 1e6
@@ -111,55 +128,94 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			return err
 		}
 
-		// Parity-coupled FX update (USD = 1.0 reserve currency).
-		if cc.Currency != kernel.ReserveCurrency {
-			fx := ws.Ledger.FXRates[cc.Currency]
-			if fx <= 0 {
-				fx = 1.0
+		if cc.Currency != "" && cc.Currency != kernel.ReserveCurrency {
+			w := cc.GDPPerCapitaUSD * math.Max(float64(cc.AnnualBirths), 1000.0)
+			if w <= 0 {
+				w = 1.0
 			}
-			pppDrift := (nextCPI - usCPI) / 12.0
-			uipCarry := -0.35 * (rate - usRate) / 12.0
-			riskPremium := 0.0
-			if stab < 65 {
-				riskPremium += (65.0 - stab) * 0.00015
+			agg, exists := fxAggs[cc.Currency]
+			if !exists {
+				agg = &currencyFXAgg{maxCPI: -1.0}
+				fxAggs[cc.Currency] = agg
 			}
-			if nextCPI > 0.15 {
-				riskPremium += (nextCPI - 0.15) * 0.015
+			if w > agg.maxWeight {
+				agg.maxWeight = w
+				agg.primaryCID = cid
 			}
-			var flowPressure float64
-			if st := ws.Ledger.FXFlows[cc.Currency]; st != nil && st.DecayedNetFlowUSD != 0 {
-				// Normalized against $10B baseline monthly FX depth; bounded per tick.
-				flowPressure = clamp(float64(st.DecayedNetFlowUSD)/1e12, -0.02, 0.02)
+			agg.weightSum += w
+			agg.cpiSum += nextCPI * w
+			agg.rateSum += rate * w
+			agg.stabSum += stab * w
+			agg.sancSum += sanctionDrag * w
+			if nextCPI > agg.maxCPI {
+				agg.maxCPI = nextCPI
 			}
-			fxNoise := clamp(ws.RNG.NormFloat64()*0.006, -0.02, 0.02)
-			logRet := clamp(pppDrift+uipCarry+riskPremium+0.25*sanctionDrag+flowPressure+fxNoise, -0.06, 0.08)
-			nextFX := fx * math.Exp(logRet)
-			if nextFX < 0.01 {
-				nextFX = 0.01
-			}
-			ws.Ledger.FXRates[cc.Currency] = nextFX
+		}
+	}
 
-			// Atomic 1,000:1 Currency Redenomination barrier preventing int64 overflow.
-			if nextFX > RedenominationFXTrigger {
-				if err := ws.RedenominateAll(cc.Currency, RedenominationFactor); err != nil {
-					return fmt.Errorf("redenominate %s: %w", cc.Currency, err)
-				}
-				cause := kernel.NewTextRef("modern.cause.hyperinflation", nil)
-				ctx.RecordChronicle("fx", kernel.NewTextRef("modern.chron.redenom", map[string]kernel.ParamValue{
-					"Currency": kernel.StrParam(string(cc.Currency)),
-				}), &cause)
-				ctx.Bus.Emit(kernel.Event{
-					Type:     modern.EventCurrencyRedenominated,
-					Tick:     ws.Clock.Tick,
-					Seq:      ws.NextEventSeq(),
-					SourceID: cid,
-					Payload: modern.CurrencyRedenominatedPayload{
-						Currency: cc.Currency,
-						Factor:   RedenominationFactor,
-						Epoch:    ws.CurrencyEpoch[cc.Currency],
-					},
-				})
+	// Parity-coupled FX update executed strictly ONCE per unique currency bloc per tick.
+	currencies := make([]kernel.ResourceID, 0, len(fxAggs))
+	for ccy := range fxAggs {
+		currencies = append(currencies, ccy)
+	}
+	slices.Sort(currencies)
+	for _, ccy := range currencies {
+		agg := fxAggs[ccy]
+		w := agg.weightSum
+		if w <= 0 {
+			w = 1.0
+		}
+		blocCPI := agg.cpiSum / w
+		blocRate := agg.rateSum / w
+		blocStab := agg.stabSum / w
+		blocSanc := agg.sancSum / w
+
+		fx := ws.Ledger.FXRates[ccy]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		pppDrift := (blocCPI - usCPI) / 12.0
+		uipCarry := -0.35 * (blocRate - usRate) / 12.0
+		riskPremium := 0.0
+		if blocStab < 65 {
+			riskPremium += (65.0 - blocStab) * 0.00015
+		}
+		if blocCPI > 0.15 {
+			riskPremium += (blocCPI - 0.15) * 0.015
+		}
+		var flowPressure float64
+		if st := ws.Ledger.FXFlows[ccy]; st != nil && st.DecayedNetFlowUSD != 0 {
+			// Normalized against $10B baseline monthly FX depth; bounded per tick.
+			flowPressure = clamp(float64(st.DecayedNetFlowUSD)/1e12, -0.02, 0.02)
+		}
+		fxNoise := clamp(ws.RNG.NormFloat64()*0.006, -0.02, 0.02)
+		logRet := clamp(pppDrift+uipCarry+riskPremium+0.25*blocSanc+flowPressure+fxNoise, -0.06, 0.08)
+		nextFX := fx * math.Exp(logRet)
+		if nextFX < 0.01 {
+			nextFX = 0.01
+		}
+		ws.Ledger.FXRates[ccy] = nextFX
+
+		// Atomic 1,000:1 Currency Redenomination barrier preventing int64 overflow.
+		if nextFX > RedenominationFXTrigger {
+			if err := ws.RedenominateAll(ccy, RedenominationFactor); err != nil {
+				return fmt.Errorf("redenominate %s: %w", ccy, err)
 			}
+			cause := kernel.NewTextRef("modern.cause.hyperinflation", nil)
+			ctx.RecordChronicle("fx", kernel.NewTextRef("modern.chron.redenom", map[string]kernel.ParamValue{
+				"Currency": kernel.StrParam(string(ccy)),
+			}), &cause)
+			ctx.Bus.Emit(kernel.Event{
+				Type:     modern.EventCurrencyRedenominated,
+				Tick:     ws.Clock.Tick,
+				Seq:      ws.NextEventSeq(),
+				SourceID: agg.primaryCID,
+				Payload: modern.CurrencyRedenominatedPayload{
+					Currency: ccy,
+					Factor:   RedenominationFactor,
+					Epoch:    ws.CurrencyEpoch[ccy],
+				},
+			})
 		}
 	}
 	return nil

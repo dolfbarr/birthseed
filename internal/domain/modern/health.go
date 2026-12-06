@@ -349,11 +349,14 @@ func PickDeathCauseKey(ageYears int, effLifeExp, stress float64, burnout bool, h
 		if _, ok := HasChronic(hc, "copd"); ok {
 			return DeathCauseRespiratoryNCD
 		}
-		if HasActiveHabitStage(hc, HabitSubstance, HabitStageDependent) {
-			return DeathCauseSubstanceOverdose
-		}
-		if HasActiveHabitStage(hc, HabitAlcohol, HabitStageDependent) {
-			return DeathCauseLiverFailure
+		isElderly := float64(ageYears) >= effLifeExp-6.0
+		if !isElderly {
+			if HasActiveHabitStage(hc, HabitSubstance, HabitStageDependent) {
+				return DeathCauseSubstanceOverdose
+			}
+			if HasActiveHabitStage(hc, HabitAlcohol, HabitStageDependent) {
+				return DeathCauseLiverFailure
+			}
 		}
 	}
 	if burnout || stress >= 85 {

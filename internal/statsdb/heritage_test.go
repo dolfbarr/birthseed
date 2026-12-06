@@ -126,4 +126,29 @@ func TestEthnicity186CoverageCitiesPoolsAndInflectionV131(t *testing.T) {
 	if statsdb.LookupEthnicityDeclension("polish") != "slavic_adjectival" {
 		t.Fatal("expected polish declension class slavic_adjectival")
 	}
+
+	// PT-005: Bi-directional Slavic surname de-inflection for males and multi-word surname particles.
+	if got := statsdb.InflectSurnameRU("Иванова", "slavic_possessive", false); got != "Иванов" {
+		t.Fatalf("expected Иванов de-inflected from Иванова, got %q", got)
+	}
+	if got := statsdb.InflectSurnameRU("Ковальская", "slavic_adjectival", false); got != "Ковальский" {
+		t.Fatalf("expected Ковальский de-inflected from Ковальская, got %q", got)
+	}
+	if got := statsdb.InflectSurnameEN("Sokolova", "slavic_possessive", false); got != "Sokolov" {
+		t.Fatalf("expected Sokolov de-inflected from Sokolova, got %q", got)
+	}
+	if got := statsdb.InflectSurnameEN("Kowalska", "slavic_adjectival", false); got != "Kowalski" {
+		t.Fatalf("expected Kowalski de-inflected from Kowalska, got %q", got)
+	}
+	isMale := false
+	sonID := statsdb.GenerateRelativeIdentityForPool(kernel.NewRNG(13135, 7), "RUS", "east_slavic", "Sokolova", "Соколова", "slavic_possessive", &isMale)
+	if sonID.LastNameEN != "Sokolov" || sonID.LastNameRU != "Соколов" {
+		t.Fatalf("expected male son de-inflected surname Sokolov/Соколов, got %+v", sonID)
+	}
+	if got := statsdb.ExtractSurname("Ludwig van Beethoven"); got != "van Beethoven" {
+		t.Fatalf("expected ExtractSurname multi-word particle preserved, got %q", got)
+	}
+	if got := statsdb.ExtractSurname("Jan van der Meer"); got != "van der Meer" {
+		t.Fatalf("expected ExtractSurname 2-word particle preserved, got %q", got)
+	}
 }

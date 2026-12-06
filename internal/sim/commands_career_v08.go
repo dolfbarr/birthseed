@@ -998,6 +998,7 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 	}
 
 	terminateEmployment := func() {
+		pc.LastLayoffTick = ws.Clock.Tick
 		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
 			car.EmployerID = 0

@@ -114,7 +114,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		bonus := city.SectorBonuses[fc.SectorID]
-		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.06, -0.18, 0.18)
+		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.045, -0.15, 0.15)
 
 		// Per-head nominal wage & convex scaling overhead.
 		scaledWage, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(scale*1000)), 1000)
@@ -128,8 +128,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil {
 			payroll = scaledWage
 		}
-		// Convex administrative overhead grows mildly with headcount.
-		revMult := (1.08 + gdp*2.2 + bonus - float64(fc.Headcount)*0.0004) * noise
+		// Convex administrative overhead grows mildly with headcount; healthy sectors retain steady margin.
+		revMult := (1.12 + gdp*2.2 + bonus - float64(fc.Headcount)*0.0004) * noise
 		revBps := int64(math.Round(clampVal(revMult, 0.55, 1.85) * 10_000))
 		revenue, err := kernel.MulDiv(payroll, revBps, 10_000)
 		if err != nil {
@@ -180,7 +180,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		if ebitda < 0 || avail < payroll {
 			fc.DistressStreak++
-			if fc.Headcount > 2 {
+			if fc.DistressStreak >= 2 && fc.Headcount > 2 {
 				fc.Headcount--
 				countryEnt.BaseStats[statUnemployment] = clampVal(countryEnt.BaseStats[statUnemployment]+0.0005, 0.015, 0.35)
 			}
@@ -191,8 +191,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Bankruptcy after 4 consecutive distress months (non-player AI firms).
-		if !fc.PlayerOwned && fc.DistressStreak >= 4 {
+		// Bankruptcy after 6 consecutive distress months (non-player AI firms).
+		if !fc.PlayerOwned && fc.DistressStreak >= 6 {
 			ent.Alive = false
 			// Synchronous referential cleanup of all employed_by edges pointing to this firm.
 			for _, empEdge := range ws.Graph.Incoming(fid, kernel.RelEmployedBy) {

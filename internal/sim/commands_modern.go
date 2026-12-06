@@ -1929,9 +1929,10 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, fmt.Errorf("%w: invalid remote_tier %q", ErrInvalidCommand, remoteTier)
 	}
 
-	// Locate an alive firm in (targetCityID, cdef.SectorID), preferring a sponsoring employer when eligible.
+	// Locate the healthiest alive firm in (targetCityID, cdef.SectorID), preferring a sponsoring employer when eligible.
 	var firmID kernel.EntityID
 	var firmSponsorTier int
+	bestDistress := 1 << 30
 	for _, fid := range state.Entities.ByKind(kernel.KindFirm) {
 		fEnt := state.Entities.Get(fid)
 		if fEnt == nil || !fEnt.Alive {
@@ -1939,10 +1940,11 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, h.eng.Components, modern.CompFirm)
 		if hasF && fc.CityID == targetCityID && fc.SectorID == cdef.SectorID {
-			if firmID == 0 || fc.VisaSponsorshipTier > firmSponsorTier {
+			if firmID == 0 || fc.DistressStreak < bestDistress || (fc.DistressStreak == bestDistress && fc.VisaSponsorshipTier > firmSponsorTier) {
 				firmID = fid
 				firmSponsorTier = fc.VisaSponsorshipTier
-				if firmSponsorTier >= 1 {
+				bestDistress = fc.DistressStreak
+				if bestDistress == 0 && firmSponsorTier >= 1 {
 					break
 				}
 			}

@@ -42,6 +42,7 @@ type HabitTrackState struct {
 	MedAssistedUntilTick kernel.Tick `json:"med_assisted_until_tick,omitempty"`
 	RehabBoostUntilTick  kernel.Tick `json:"rehab_boost_until_tick,omitempty"`
 	LastRelapseTick      kernel.Tick `json:"last_relapse_tick,omitempty"`
+	LastCravingTick      kernel.Tick `json:"last_craving_tick,omitempty"`
 }
 
 // YouthConductState stores school truancy, peer influence, and delinquency counters (v0.11.1 + v0.17.0 hook).

@@ -87,6 +87,7 @@ func (s *System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
 			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, oldCareer, ws.Clock.Tick, 0)
 			forfeitEmployerRSUs(ws, pid, p.FirmID)
 			if pid == ws.ActiveActorID {
+				pc.LastLayoffTick = ws.Clock.Tick
 				shock := modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
 				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
 				pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
@@ -478,9 +479,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			empUnemp = empCtry.BaseStats["modern:stat:unemployment"]
 		}
 
-		// 7a. Monthly restructuring layoff hazard (skip if a layoff notice is already pending).
-		if pc.PendingLayoff == nil {
-			hazard := modern.LayoffHazard(empUnemp, firmDistress, career.Rung, pc.Innate, pc.CongenitalTraits)
+		// 7a. Monthly restructuring layoff hazard (respects 6m new-hire grace & 12m post-layoff cooldown unless firm nears bankruptcy).
+		cooldownOK := pid != ws.ActiveActorID || pc.LastLayoffTick == 0 || ws.Clock.Tick-pc.LastLayoffTick >= 12
+		tenureGraceOK := pid != ws.ActiveActorID || career.TenureMonths >= 6
+		if pc.PendingLayoff == nil && (firmDistress >= 5 || (tenureGraceOK && cooldownOK)) {
+			roleRisk := 0.03
+			if def, okDef := s.careers[career.CareerDefID]; okDef && def.LayoffRisk > 0 {
+				roleRisk = def.LayoffRisk
+			}
+			hazard := modern.LayoffHazardWithRole(empUnemp, firmDistress, career.Rung, roleRisk, pc.Innate, pc.CongenitalTraits)
 			if tzLayoffFriction > 0 {
 				hazard = clamp(hazard+tzLayoffFriction, 0, 0.95)
 			}
@@ -499,6 +506,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				if kernel.SplitRNG(ws.Seed, "career_layoff", pid, ws.Clock.Tick).Float64() < hazard {
 					if pid == ws.ActiveActorID {
 						// Blocking interactive layoff event with Garden Leave / Severance / Transfer options!
+						pc.LastLayoffTick = ws.Clock.Tick
 						s.enqueueLayoffNotice(ctx, ent, &pc, career, career.EmployerID, firmDistress, false)
 						if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 							return fmt.Errorf("save person layoff context: %w", err)

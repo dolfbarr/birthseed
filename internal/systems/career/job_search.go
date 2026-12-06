@@ -660,35 +660,50 @@ func (s *System) findHiringFirmForRole(
 		}
 	}
 
-	// Prefer an alive firm in ResidenceCityID first (always valid for any remote tier).
+	// Prefer the healthiest alive firm (DistressStreak == 0 first) in ResidenceCityID.
+	var bestFirmID kernel.EntityID
+	bestDistress := 1 << 30
+	var bestCity modern.CityComponent
+	var bestCountry modern.CountryComponent
+	var bestCountryID kernel.EntityID
 	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
 		fEnt := ws.Entities.Get(fid)
 		if fEnt == nil || !fEnt.Alive {
 			continue
 		}
 		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
-		if !hasF || fc.SectorID != cand.SectorID {
+		if !hasF || fc.SectorID != cand.SectorID || fc.CityID != pc.ResidenceCityID {
 			continue
 		}
-		if fc.CityID == pc.ResidenceCityID {
-			cEnt := ws.Entities.Get(fc.CityID)
-			if cEnt == nil {
-				continue
-			}
-			ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity)
-			if !okCi {
-				continue
-			}
-			ctryEnt := ws.Entities.Get(ci.CountryID)
-			if ctryEnt == nil {
-				continue
-			}
-			cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, ctx.Components, modern.CompCountry)
-			if !okCC {
-				continue
-			}
-			return fc.CityID, ci.CountryID, fid, remTier, cc, ci, true
+		cEnt := ws.Entities.Get(fc.CityID)
+		if cEnt == nil {
+			continue
 		}
+		ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity)
+		if !okCi {
+			continue
+		}
+		ctryEnt := ws.Entities.Get(ci.CountryID)
+		if ctryEnt == nil {
+			continue
+		}
+		cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, ctx.Components, modern.CompCountry)
+		if !okCC {
+			continue
+		}
+		if fc.DistressStreak < bestDistress {
+			bestDistress = fc.DistressStreak
+			bestFirmID = fid
+			bestCountryID = ci.CountryID
+			bestCountry = cc
+			bestCity = ci
+			if bestDistress == 0 {
+				break
+			}
+		}
+	}
+	if bestFirmID != 0 {
+		return pc.ResidenceCityID, bestCountryID, bestFirmID, remTier, bestCountry, bestCity, true
 	}
 	return 0, 0, 0, "", modern.CountryComponent{}, modern.CityComponent{}, false
 }

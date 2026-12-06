@@ -243,11 +243,14 @@ func tickHabitsAndYouth(
 					}
 				} else {
 					// H2 Interactive Craving Temptation modal via ComputeCravingResistOdds when Stress < 80.
+					cravingCooldownReady := h.LastCravingTick == 0 || ws.Clock.Tick-h.LastCravingTick >= 6
 					trigProb, resistRes := modern.ComputeCravingResistOdds(h.Kind, monthsCompletedBefore, relIn, false)
-					if relRNG.Float64() < trigProb {
+					if (!isActive || cravingCooldownReady) && relRNG.Float64() < trigProb {
 						if isActive {
 							sid := modern.CravingStoryletForHabit(h.Kind)
 							if !hasPendingInterrupt(ws, sid) {
+								h.LastCravingTick = ws.Clock.Tick
+								hcChanged = true
 								enqueueCravingInterrupt(ws, h.Kind)
 							}
 						} else if relRNG.Float64() >= resistRes.FinalOdds {

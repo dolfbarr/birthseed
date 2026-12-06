@@ -900,13 +900,33 @@ func GenerateIdentityForSex(rng *kernel.RNG, iso3, sex string) GeneratedIdentity
 	}
 }
 
-// ExtractSurname extracts the trailing family surname token from a bilingual full name.
+var surnameParticleSet = map[string]bool{
+	"al": true, "ben": true, "bin": true, "da": true, "das": true, "de": true,
+	"del": true, "della": true, "den": true, "der": true, "des": true, "di": true,
+	"dos": true, "du": true, "el": true, "ibn": true, "la": true, "le": true,
+	"st": true, "st.": true, "van": true, "von": true,
+	"аль": true, "ван": true, "де": true, "фон": true,
+}
+
+// ExtractSurname extracts the trailing family surname (including multi-word nobiliary/preposition particles) from a bilingual full name.
 func ExtractSurname(fullName string) string {
-	trimmed := strings.TrimSpace(fullName)
-	if idx := strings.LastIndex(trimmed, " "); idx >= 0 && idx+1 < len(trimmed) {
-		return strings.TrimSpace(trimmed[idx+1:])
+	fields := strings.Fields(strings.TrimSpace(fullName))
+	if len(fields) == 0 {
+		return ""
 	}
-	return trimmed
+	if len(fields) == 1 {
+		return fields[0]
+	}
+	start := len(fields) - 1
+	// Walk backward across at most 2 surname particles while keeping at least fields[0] as the given name.
+	for step := 0; step < 2 && start > 1; step++ {
+		prev := strings.ToLower(strings.TrimSpace(fields[start-1]))
+		if !surnameParticleSet[prev] {
+			break
+		}
+		start--
+	}
+	return strings.Join(fields[start:], " ")
 }
 
 // GenerateRelativeIdentity deterministically creates a culturally authentic bilingual relative identity
@@ -939,6 +959,13 @@ func GenerateRelativeIdentity(rng *kernel.RNG, iso3, surnameEN, surnameRU string
 		}
 		if lastRU == "" {
 			lastRU = l.ru
+		}
+	}
+	if female != nil {
+		declClass := inferSlavicDeclensionClass(lastEN, lastRU, culture)
+		if declClass != "" {
+			lastEN = InflectSurnameEN(lastEN, declClass, *female)
+			lastRU = InflectSurnameRU(lastRU, declClass, *female)
 		}
 	}
 	nat := resolveNationality(code)
@@ -1029,21 +1056,69 @@ func ResolveNationalityForSex(iso3 string, female bool) (string, string) {
 	return nat.en, ru
 }
 
-// InflectSurnameEN applies feminine Slavic surname suffixes in transliterated EN where authentic (-ov/-ev/-in -> -ova/-eva/-ina; -ski/-sky -> -ska/-skaya).
+func inferSlavicDeclensionClass(lastEN, lastRU, culture string) string {
+	lowerEN := strings.ToLower(lastEN)
+	for _, suf := range []string{"ский", "цкий", "ская", "цкая"} {
+		if strings.HasSuffix(lastRU, suf) {
+			return "slavic_adjectival"
+		}
+	}
+	for _, suf := range []string{"sky", "ski", "cki", "skaya", "ska", "cka"} {
+		if strings.HasSuffix(lowerEN, suf) {
+			return "slavic_adjectival"
+		}
+	}
+	for _, suf := range []string{"ов", "ев", "ёв", "ин", "ын", "ова", "ева", "ёва", "ина", "ына"} {
+		if strings.HasSuffix(lastRU, suf) {
+			return "slavic_possessive"
+		}
+	}
+	if culture == "east_slavic" || culture == "balkan_slavic" {
+		for _, suf := range []string{"ov", "ev", "in", "yn", "ova", "eva", "ina", "yna"} {
+			if strings.HasSuffix(lowerEN, suf) {
+				return "slavic_possessive"
+			}
+		}
+	}
+	return ""
+}
+
+// InflectSurnameEN applies bi-directional EN Slavic surname inflection:
+// adds feminine suffixes when female=true and strips them back to masculine stems when female=false.
 func InflectSurnameEN(surname, declClass string, female bool) string {
 	s := strings.TrimSpace(surname)
-	if !female || s == "" {
+	if s == "" {
+		return s
+	}
+	lower := strings.ToLower(s)
+	if !female {
+		switch declClass {
+		case "slavic_possessive":
+			for _, suf := range []string{"ova", "eva", "ina", "yna"} {
+				if strings.HasSuffix(lower, suf) && len(s) > len(suf) {
+					return s[:len(s)-1]
+				}
+			}
+		case "slavic_adjectival":
+			switch {
+			case strings.HasSuffix(lower, "skaya") && len(s) > 5:
+				return s[:len(s)-5] + "sky"
+			case strings.HasSuffix(lower, "cka") && len(s) > 3:
+				return s[:len(s)-1] + "i"
+			case strings.HasSuffix(lower, "ska") && len(s) > 3:
+				return s[:len(s)-1] + "i"
+			}
+		}
 		return s
 	}
 	switch declClass {
 	case "slavic_possessive":
 		for _, suf := range []string{"ov", "ev", "in", "yn"} {
-			if strings.HasSuffix(strings.ToLower(s), suf) {
+			if strings.HasSuffix(lower, suf) {
 				return s + "a"
 			}
 		}
 	case "slavic_adjectival":
-		lower := strings.ToLower(s)
 		switch {
 		case strings.HasSuffix(lower, "sky"):
 			return s[:len(s)-3] + "skaya"
@@ -1056,10 +1131,29 @@ func InflectSurnameEN(surname, declClass string, female bool) string {
 	return s
 }
 
-// InflectSurnameRU applies normative Russian feminine surname suffixing according to Rosenthal/Gramota.ru DeclensionClass.
+// InflectSurnameRU applies bi-directional Russian surname inflection according to Rosenthal/Gramota.ru DeclensionClass:
+// adds feminine suffixes when female=true and de-inflects feminine suffixes back to masculine when female=false.
 func InflectSurnameRU(surname, declClass string, female bool) string {
 	s := strings.TrimSpace(surname)
-	if !female || s == "" {
+	if s == "" {
+		return s
+	}
+	if !female {
+		switch declClass {
+		case "slavic_possessive":
+			for _, suf := range []string{"ова", "ева", "ёва", "ина", "ына"} {
+				if strings.HasSuffix(s, suf) && len(s) > len(suf) {
+					return strings.TrimSuffix(s, "а")
+				}
+			}
+		case "slavic_adjectival":
+			switch {
+			case strings.HasSuffix(s, "ская"):
+				return strings.TrimSuffix(s, "ая") + "ий"
+			case strings.HasSuffix(s, "цкая"):
+				return strings.TrimSuffix(s, "ая") + "ий"
+			}
+		}
 		return s
 	}
 	switch declClass {

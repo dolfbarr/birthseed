@@ -558,7 +558,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 		lambda, alpha = modern.SolveGompertzParams(le, in.Profile.IllnessRiskMult)
 	}
 	qMort := modern.ComputeMonthlyMortalityHazardPrecomputed(lambda, alpha, hp, *pc, hc, modern.HabitMortalityExtRiskMult(hc), 12.0)
-	if hp <= 0 || rng.Float64() < qMort {
+	if hp < 0.5 || rng.Float64() < qMort {
 		if pc.DeathCauseKey == "" {
 			pc.DeathCauseKey = modern.PickDeathCauseKey(pc.AgeYears, in.Country.LifeExpectancy, stress, pc.ChronicBurnout, hc)
 		}

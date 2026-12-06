@@ -330,7 +330,7 @@ storylets:
     critical: true
     cooldown_ticks: 18
     min_age: 20
-    max_age: 0
+    max_age: 70
     min_stress: 0
     max_health: 0
     min_education: 45
