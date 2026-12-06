@@ -180,7 +180,7 @@ func CircleForRelation(rel *kernel.Relation) string {
 		return CircleFamily
 	}
 	switch rel.Kind {
-	case kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch:
+	case kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch:
 		return CirclePartner
 	case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege:
 		return CircleWork

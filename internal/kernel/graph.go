@@ -21,6 +21,7 @@ const (
 	RelGrandparent  = "grandparent"
 	RelAuntUncle    = "aunt_uncle"
 	RelSpouse       = "spouse"
+	RelCivilPartner = "civil_partner"
 	RelChild        = "child"
 	RelFriend       = "friend"
 	RelRival        = "rival"

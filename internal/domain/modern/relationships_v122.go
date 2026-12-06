@@ -97,14 +97,16 @@ func HasActiveLegalMarriage(ws *kernel.WorldState, pid kernel.EntityID) (bool, k
 	if ws == nil || pid == 0 {
 		return false, 0
 	}
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
-		other := ws.Entities.Get(edge.OtherEnd(pid))
-		if other == nil || !other.Alive {
-			continue
-		}
-		st := RelationStage(edge)
-		if st != StageDivorced && st != StageWidowed {
-			return true, other.ID
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+			other := ws.Entities.Get(edge.OtherEnd(pid))
+			if other == nil || !other.Alive {
+				continue
+			}
+			st := RelationStage(edge)
+			if st != StageDivorced && st != StageWidowed {
+				return true, other.ID
+			}
 		}
 	}
 	return false, 0

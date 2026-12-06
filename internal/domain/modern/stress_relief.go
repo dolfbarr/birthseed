@@ -20,19 +20,20 @@ const (
 
 // PassiveStressBuffer aggregates ongoing monthly stress-attenuating protective structures.
 type PassiveStressBuffer struct {
-	PartnerAtten  float64
-	SocialAtten   float64
-	HobbyAtten    float64
-	PetAtten      float64
-	HousingAtten  float64
-	TherapyAtten  float64
-	TraitAtten    float64
-	MainEffectSum float64
+	PartnerAtten      float64
+	SocialAtten       float64
+	HobbyAtten        float64
+	PetAtten          float64
+	HousingAtten      float64
+	TherapyAtten      float64
+	TraitAtten        float64
+	CongregationAtten float64
+	MainEffectSum     float64
 }
 
 // BufferMult returns the bounded incoming stressor multiplier in [MinStressorBufferMult, 1.00].
 func (b PassiveStressBuffer) BufferMult() float64 {
-	total := b.PartnerAtten + b.SocialAtten + b.HobbyAtten + b.PetAtten + b.HousingAtten + b.TherapyAtten + b.TraitAtten
+	total := b.PartnerAtten + b.SocialAtten + b.HobbyAtten + b.PetAtten + b.HousingAtten + b.TherapyAtten + b.TraitAtten + b.CongregationAtten
 	return clampApt(1.0-total, MinStressorBufferMult, 1.0)
 }
 

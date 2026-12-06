@@ -57,6 +57,7 @@ const (
 	StageCohabiting   = "stage:cohabiting"
 	StageEngaged      = "stage:engaged"
 	StageMarried      = "stage:married"
+	StageCivilUnion   = "stage:civil_union"
 	StageSeparated    = "stage:separated"
 	StageDivorced     = "stage:divorced"
 	StageWidowed      = "stage:widowed"
@@ -366,6 +367,8 @@ func RelationStage(rel *kernel.Relation) string {
 	switch rel.Kind {
 	case kernel.RelSpouse:
 		return StageMarried
+	case kernel.RelCivilPartner:
+		return StageCivilUnion
 	case kernel.RelAppMatch:
 		return StageAppMatch
 	case kernel.RelPartner:
@@ -437,7 +440,7 @@ func IsBloodRelativeKind(relKind string) bool {
 // IsExclusiveOrMarriedStage reports whether a stage locks out opening new dating profiles or second exclusive partners.
 func IsExclusiveOrMarriedStage(stage string) bool {
 	switch stage {
-	case StageExclusive, StageCohabiting, StageCohabitingCommon, StageSteadyNonMarital, StageEngaged, StageMarried, StageSeparated:
+	case StageExclusive, StageCohabiting, StageCohabitingCommon, StageSteadyNonMarital, StageEngaged, StageMarried, StageCivilUnion, StageSeparated:
 		return true
 	default:
 		return false
@@ -456,7 +459,7 @@ func ClassifyContactCategory(rel *kernel.Relation, alive bool) string {
 		return ContactCatFamily
 	}
 	stage := RelationStage(rel)
-	if rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelPartner || rel.Kind == kernel.RelAppMatch ||
+	if rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner || rel.Kind == kernel.RelPartner || rel.Kind == kernel.RelAppMatch ||
 		rel.Kind == kernel.RelFling || rel.Kind == kernel.RelExPartner || rel.Kind == kernel.RelExSpouse ||
 		stage == StageDating || stage == StageCasual || IsExclusiveOrMarriedStage(stage) || stage == StageAppMatch ||
 		stage == StageDivorced || stage == StageWidowed || stage == StageBrokenUp {
@@ -486,18 +489,20 @@ func HasActiveExclusiveOrMarried(ws *kernel.WorldState, pid kernel.EntityID) (bo
 	if ws == nil || pid == 0 {
 		return false, 0
 	}
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
-		other := ws.Entities.Get(edge.OtherEnd(pid))
-		if other == nil || !other.Alive {
-			continue
-		}
-		st := RelationStage(edge)
-		if st != StageDivorced && st != StageWidowed {
-			mode := RelationMode(edge)
-			if mode == RelModeOpen || mode == RelModePolyPrimary {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+			other := ws.Entities.Get(edge.OtherEnd(pid))
+			if other == nil || !other.Alive {
 				continue
 			}
-			return true, other.ID
+			st := RelationStage(edge)
+			if st != StageDivorced && st != StageWidowed {
+				mode := RelationMode(edge)
+				if mode == RelModeOpen || mode == RelModePolyPrimary {
+					continue
+				}
+				return true, other.ID
+			}
 		}
 	}
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
@@ -521,17 +526,19 @@ func HasSharedHousingPartner(ws *kernel.WorldState, comps *kernel.ComponentRegis
 	if ws == nil || comps == nil || pid == 0 || cityID == 0 {
 		return false
 	}
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
-		other := ws.Entities.Get(edge.OtherEnd(pid))
-		if other == nil || !other.Alive {
-			continue
-		}
-		st := RelationStage(edge)
-		if st == StageSeparated || st == StageDivorced || st == StageWidowed {
-			continue
-		}
-		if opc, ok, _ := kernel.GetComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
-			return true
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+			other := ws.Entities.Get(edge.OtherEnd(pid))
+			if other == nil || !other.Alive {
+				continue
+			}
+			st := RelationStage(edge)
+			if st == StageSeparated || st == StageDivorced || st == StageWidowed {
+				continue
+			}
+			if opc, ok, _ := kernel.GetComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
+				return true
+			}
 		}
 	}
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
@@ -756,6 +763,20 @@ func ComputeCompatibility(in CompatibilityInput) CompatibilityResult {
 		factors = append(factors, CompatibilityFactor{Key: "intent", Delta: intentDelta})
 	}
 
+	// 7. Belief & Values alignment (v0.13.1 — zero shift when both secular/cultural across neutral profiles).
+	beliefDelta := float64(EvaluateBeliefCompatibility(
+		ReligionID(aPC.ReligionID), ReligionID(bPC.ReligionID),
+		ReligiosityLevel(aPC.Religiosity), ReligiosityLevel(bPC.Religiosity),
+	))
+	if beliefDelta != 0 {
+		score += beliefDelta
+		fKey := "shared_faith"
+		if beliefDelta < 0 {
+			fKey = "interfaith_gap"
+		}
+		factors = append(factors, CompatibilityFactor{Key: fKey, Delta: beliefDelta})
+	}
+
 	score = math.Round(clampApt(score, 0, 100)*10) / 10
 	tier := CompatTierForScore(score)
 
@@ -877,7 +898,7 @@ func RomanticPassiveStressContribution(stage string, strain float64) (atten, mai
 		return 0.08, 0.45
 	case StageEngaged:
 		return 0.09, 0.50
-	case StageMarried:
+	case StageMarried, StageCivilUnion:
 		if strain < 35 {
 			return 0.10, 0.60
 		}

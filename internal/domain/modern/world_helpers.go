@@ -360,9 +360,24 @@ func WithholdIncomeTax(
 		rate = 0.65
 	}
 	taxBps := int64(math.Round(rate * 10_000))
+	var pitAmt kernel.Amount
 	if taxAmt, err := kernel.MulDiv(gross, taxBps, 10_000); err == nil && taxAmt > 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, taxCC.TreasuryID, ccy, taxAmt, "career:income_tax", false); err == nil {
+			pitAmt = taxAmt
 			net -= taxAmt
+		}
+	}
+	if pc.ReligionID != "" && !pc.ChurchTaxOptOut && taxCC.HouseholdPoolID != 0 {
+		cityDefID := ""
+		if pc.ResidenceCityID != 0 && pc.ResidenceCountryID == pc.TaxResidencyCountryID {
+			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+				cityDefID = cityEnt.DefID
+			}
+		}
+		if chTax := ComputeMonthlyChurchTax(taxCC.ISO3, cityDefID, ReligionID(pc.ReligionID), pc.ChurchTaxOptOut, gross, pitAmt); chTax > 0 && chTax <= net {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, taxCC.HouseholdPoolID, ccy, chTax, "tax:church_tax", false); err == nil {
+				net -= chTax
+			}
 		}
 	}
 	return net

@@ -254,7 +254,7 @@ func ComputePartnerSupportedConsentOdds(trust float64, supporterTraits []string,
 func ComputePartnerRelocateOdds(stage string, trust, wageRatio float64, partnerRung int, partnerTraits []string) LogOddsResult {
 	base := 0.35
 	switch stage {
-	case StageMarried:
+	case StageMarried, StageCivilUnion:
 		base = 0.65
 	case StageEngaged, StageCohabiting:
 		base = 0.50

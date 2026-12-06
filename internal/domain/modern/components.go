@@ -200,44 +200,45 @@ type ReliefChannelUsage struct {
 
 // CountryComponent stores macro-level and political parameters for a KindCountry entity.
 type CountryComponent struct {
-	ISO3                string            `json:"iso3"`
-	Currency            kernel.ResourceID `json:"currency"`
-	PotentialGDP        float64           `json:"potential_gdp"`
-	TargetInflation     float64           `json:"target_inflation"`
-	NaturalUnemp        float64           `json:"natural_unemp"`
-	NeutralRate         float64           `json:"neutral_rate"`
-	PrevPolicyRate      float64           `json:"prev_policy_rate,omitempty"`
-	CPIIndex            float64           `json:"cpi_index"` // 1.0 in 2026 base; scales real YAML constants
-	IncomeTaxRate       float64           `json:"income_tax_rate"`
-	CapGainsTaxRate     float64           `json:"cap_gains_tax_rate"`
-	InheritanceTaxRate  float64           `json:"inheritance_tax_rate"`
-	ExitTaxThreshold    kernel.Amount     `json:"exit_tax_threshold"` // 2026 real USD minor units
-	LifeExpectancy      float64           `json:"life_expectancy"`
-	IncomeGini          float64           `json:"income_gini"`
-	WealthGini          float64           `json:"wealth_gini"`
-	AnnualBirths        int64             `json:"annual_births"`
-	TZOffset            int               `json:"tz_offset"`
-	CentralBankID       kernel.EntityID   `json:"central_bank_id"`
-	TreasuryID          kernel.EntityID   `json:"treasury_id"`
-	HouseholdPoolID     kernel.EntityID   `json:"household_pool_id"`
-	RulingCoalition     string            `json:"ruling_coalition,omitempty"`
-	NextElectionTick    kernel.Tick       `json:"next_election_tick,omitempty"`
-	CapitalControlRate  float64           `json:"capital_control_rate,omitempty"` // 0.00..0.25 cross-border capital exit levy
-	LobbyInfluence      float64           `json:"lobby_influence,omitempty"`      // -1.0..+1.0 pro-market tilt
-	SanctionRisk        float64           `json:"sanction_risk,omitempty"`        // 0.00..1.00
-	PrimaryEnrollRate   float64           `json:"primary_enroll_rate,omitempty"`
-	SecondaryEnrollRate float64           `json:"secondary_enroll_rate,omitempty"`
-	TertiaryEnrollRate  float64           `json:"tertiary_enroll_rate,omitempty"`
-	ChildLabourRate     float64           `json:"child_labour_rate,omitempty"`
-	GDPPerCapitaUSD     float64           `json:"gdp_per_capita_usd,omitempty"`
-	WealthParetoAlpha   float64           `json:"wealth_pareto_alpha,omitempty"`
-	Region              string            `json:"region,omitempty"`
-	IllnessRiskMult     float64           `json:"illness_risk_mult,omitempty"`
-	HealthcareRegime    string            `json:"healthcare_regime,omitempty"`
-	HealthcareOOPShare  float64           `json:"healthcare_oop_share,omitempty"`
-	PaidSickTier        string            `json:"paid_sick_tier,omitempty"`
-	TobaccoPrev         float64           `json:"tobacco_prev,omitempty"`
-	AUDPrev             float64           `json:"aud_prev,omitempty"`
+	ISO3                string                    `json:"iso3"`
+	Currency            kernel.ResourceID         `json:"currency"`
+	PotentialGDP        float64                   `json:"potential_gdp"`
+	TargetInflation     float64                   `json:"target_inflation"`
+	NaturalUnemp        float64                   `json:"natural_unemp"`
+	NeutralRate         float64                   `json:"neutral_rate"`
+	PrevPolicyRate      float64                   `json:"prev_policy_rate,omitempty"`
+	CPIIndex            float64                   `json:"cpi_index"` // 1.0 in 2026 base; scales real YAML constants
+	IncomeTaxRate       float64                   `json:"income_tax_rate"`
+	CapGainsTaxRate     float64                   `json:"cap_gains_tax_rate"`
+	InheritanceTaxRate  float64                   `json:"inheritance_tax_rate"`
+	ExitTaxThreshold    kernel.Amount             `json:"exit_tax_threshold"` // 2026 real USD minor units
+	LifeExpectancy      float64                   `json:"life_expectancy"`
+	IncomeGini          float64                   `json:"income_gini"`
+	WealthGini          float64                   `json:"wealth_gini"`
+	AnnualBirths        int64                     `json:"annual_births"`
+	TZOffset            int                       `json:"tz_offset"`
+	CentralBankID       kernel.EntityID           `json:"central_bank_id"`
+	TreasuryID          kernel.EntityID           `json:"treasury_id"`
+	HouseholdPoolID     kernel.EntityID           `json:"household_pool_id"`
+	RulingCoalition     string                    `json:"ruling_coalition,omitempty"`
+	NextElectionTick    kernel.Tick               `json:"next_election_tick,omitempty"`
+	CapitalControlRate  float64                   `json:"capital_control_rate,omitempty"` // 0.00..0.25 cross-border capital exit levy
+	LobbyInfluence      float64                   `json:"lobby_influence,omitempty"`      // -1.0..+1.0 pro-market tilt
+	SanctionRisk        float64                   `json:"sanction_risk,omitempty"`        // 0.00..1.00
+	PrimaryEnrollRate   float64                   `json:"primary_enroll_rate,omitempty"`
+	SecondaryEnrollRate float64                   `json:"secondary_enroll_rate,omitempty"`
+	TertiaryEnrollRate  float64                   `json:"tertiary_enroll_rate,omitempty"`
+	ChildLabourRate     float64                   `json:"child_labour_rate,omitempty"`
+	GDPPerCapitaUSD     float64                   `json:"gdp_per_capita_usd,omitempty"`
+	WealthParetoAlpha   float64                   `json:"wealth_pareto_alpha,omitempty"`
+	Region              string                    `json:"region,omitempty"`
+	IllnessRiskMult     float64                   `json:"illness_risk_mult,omitempty"`
+	HealthcareRegime    string                    `json:"healthcare_regime,omitempty"`
+	HealthcareOOPShare  float64                   `json:"healthcare_oop_share,omitempty"`
+	PaidSickTier        string                    `json:"paid_sick_tier,omitempty"`
+	TobaccoPrev         float64                   `json:"tobacco_prev,omitempty"`
+	AUDPrev             float64                   `json:"aud_prev,omitempty"`
+	IdentityFamilyLaw   *CountryIdentityFamilyLaw `json:"identity_family_law,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -609,6 +610,15 @@ type PersonComponent struct {
 	PrenatalPrepTier            string          `json:"prenatal_prep_tier,omitempty"`
 	PostpartumCooldownUntilTick kernel.Tick     `json:"postpartum_cooldown_until_tick,omitempty"`
 	ParentalLeaveUntilTick      kernel.Tick     `json:"parental_leave_until_tick,omitempty"`
+
+	// v0.13.1 Identity, Heritage, Religion & Family Law fields (omitempty for snapshot compat).
+	Heritage                   []HeritageShare `json:"heritage,omitempty"`
+	CulturePoolID              string          `json:"culture_pool_id,omitempty"`
+	ReligionID                 string          `json:"religion_id,omitempty"`
+	Religiosity                string          `json:"religiosity,omitempty"`
+	UpbringingReligionID       string          `json:"upbringing_religion_id,omitempty"`
+	ChurchTaxOptOut            bool            `json:"church_tax_opt_out,omitempty"`
+	DocumentedStatePersecution bool            `json:"documented_state_persecution,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

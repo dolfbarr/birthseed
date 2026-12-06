@@ -954,3 +954,226 @@ func GenerateRelativeIdentity(rng *kernel.RNG, iso3, surnameEN, surnameRU string
 		Culture:       culture,
 	}
 }
+
+// HasCulturePool reports whether poolID exists in the naming registry.
+func HasCulturePool(poolID string) bool {
+	_, ok := culturePools[strings.TrimSpace(poolID)]
+	return ok
+}
+
+// CulturePoolCounts returns (firstNamesTotal, lastNamesTotal) for poolID.
+func CulturePoolCounts(poolID string) (int, int) {
+	p, ok := culturePools[strings.TrimSpace(poolID)]
+	if !ok {
+		return 0, 0
+	}
+	return len(p.first), len(p.last)
+}
+
+var femRussianDemonymOverrides = map[string]string{
+	"Россиянин":  "Россиянка",
+	"Американец": "Американка",
+	"Немец":      "Немка",
+	"Француз":    "Француженка",
+	"Турок":      "Турчанка",
+	"Японец":     "Японка",
+	"Китаец":     "Китаянка",
+	"Кореец":     "Кореянка",
+	"Индиец":     "Индианка",
+	"Швед":       "Шведка",
+	"Поляк":      "Полька",
+	"Чех":        "Чешка",
+	"Грек":       "Гречанка",
+	"Серб":       "Сербка",
+	"Хорват":     "Хорватка",
+	"Монгол":     "Монголка",
+	"Финн":       "Финка",
+	"Узбек":      "Узбечка",
+	"Таджик":     "Таджичка",
+	"Туркмен":    "Туркменка",
+	"Белорус":    "Белоруска",
+	"Армянин":    "Армянка",
+	"Грузин":     "Грузинка",
+	"Румын":      "Румынка",
+	"Казах":      "Казашка",
+	"Киргиз":     "Киргизка",
+}
+
+// ResolveNationalityForSex returns EN/RU bilingual demonyms with natural feminine Russian inflection when female=true.
+func ResolveNationalityForSex(iso3 string, female bool) (string, string) {
+	code := strings.ToUpper(strings.TrimSpace(iso3))
+	nat := resolveNationality(code)
+	if !female {
+		return nat.en, nat.ru
+	}
+	if ov, ok := femRussianDemonymOverrides[nat.ru]; ok {
+		return nat.en, ov
+	}
+	ru := nat.ru
+	switch {
+	case strings.HasPrefix(ru, "Житель "):
+		return nat.en, "Жительница " + strings.TrimPrefix(ru, "Житель ")
+	case ru == "Гражданин" || ru == "Гражданин мира":
+		return nat.en, strings.Replace(ru, "Гражданин", "Гражданка", 1)
+	case strings.HasSuffix(ru, "анин"):
+		return nat.en, strings.TrimSuffix(ru, "анин") + "анка"
+	case strings.HasSuffix(ru, "янин"):
+		return nat.en, strings.TrimSuffix(ru, "янин") + "янка"
+	case strings.HasSuffix(ru, "иец"):
+		return nat.en, strings.TrimSuffix(ru, "иец") + "ийка"
+	case strings.HasSuffix(ru, "аец"):
+		return nat.en, strings.TrimSuffix(ru, "аец") + "айка"
+	case strings.HasSuffix(ru, "ец"):
+		return nat.en, strings.TrimSuffix(ru, "ец") + "ка"
+	}
+	return nat.en, ru
+}
+
+// InflectSurnameEN applies feminine Slavic surname suffixes in transliterated EN where authentic (-ov/-ev/-in -> -ova/-eva/-ina; -ski/-sky -> -ska/-skaya).
+func InflectSurnameEN(surname, declClass string, female bool) string {
+	s := strings.TrimSpace(surname)
+	if !female || s == "" {
+		return s
+	}
+	switch declClass {
+	case "slavic_possessive":
+		for _, suf := range []string{"ov", "ev", "in", "yn"} {
+			if strings.HasSuffix(strings.ToLower(s), suf) {
+				return s + "a"
+			}
+		}
+	case "slavic_adjectival":
+		lower := strings.ToLower(s)
+		switch {
+		case strings.HasSuffix(lower, "sky"):
+			return s[:len(s)-3] + "skaya"
+		case strings.HasSuffix(lower, "cki"):
+			return s[:len(s)-1] + "a"
+		case strings.HasSuffix(lower, "ski"):
+			return s[:len(s)-1] + "a"
+		}
+	}
+	return s
+}
+
+// InflectSurnameRU applies normative Russian feminine surname suffixing according to Rosenthal/Gramota.ru DeclensionClass.
+func InflectSurnameRU(surname, declClass string, female bool) string {
+	s := strings.TrimSpace(surname)
+	if !female || s == "" {
+		return s
+	}
+	switch declClass {
+	case "slavic_possessive":
+		for _, suf := range []string{"ов", "ев", "ёв", "ин", "ын"} {
+			if strings.HasSuffix(s, suf) {
+				return s + "а"
+			}
+		}
+	case "slavic_adjectival":
+		switch {
+		case strings.HasSuffix(s, "ский"):
+			return strings.TrimSuffix(s, "ий") + "ая"
+		case strings.HasSuffix(s, "цкий"):
+			return strings.TrimSuffix(s, "ий") + "ая"
+		case strings.HasSuffix(s, "ой"):
+			return strings.TrimSuffix(s, "ой") + "ая"
+		}
+	}
+	return s
+}
+
+// GenerateIdentityForPool creates a sex-matched identity drawn explicitly from poolID and iso3 citizenship.
+func GenerateIdentityForPool(rng *kernel.RNG, iso3, poolID, sex, declClass string) GeneratedIdentity {
+	code := strings.ToUpper(strings.TrimSpace(iso3))
+	culture := strings.TrimSpace(poolID)
+	pool, ok := culturePools[culture]
+	if !ok {
+		culture, ok = isoCultureMap[code]
+		if !ok {
+			culture = "anglo"
+		}
+		pool = culturePools[culture]
+	}
+	normSex := strings.ToLower(strings.TrimSpace(sex))
+	isFemale := normSex == "female" || normSex == "woman"
+	var f biName
+	switch {
+	case (normSex == "male" || normSex == "man") && len(pool.first) >= 2:
+		half := len(pool.first) / 2
+		f = pool.first[rng.IntN(half)*2]
+	case isFemale && len(pool.first) >= 2:
+		half := len(pool.first) / 2
+		f = pool.first[rng.IntN(half)*2+1]
+	default:
+		f = pool.first[rng.IntN(len(pool.first))]
+	}
+	l := pool.last[rng.IntN(len(pool.last))]
+	lastEN := InflectSurnameEN(l.en, declClass, isFemale)
+	lastRU := InflectSurnameRU(l.ru, declClass, isFemale)
+	natEN, natRU := ResolveNationalityForSex(code, isFemale)
+	return GeneratedIdentity{
+		FirstNameEN:   f.en,
+		LastNameEN:    lastEN,
+		FullNameEN:    f.en + " " + lastEN,
+		FirstNameRU:   f.ru,
+		LastNameRU:    lastRU,
+		FullNameRU:    f.ru + " " + lastRU,
+		NationalityEN: natEN,
+		NationalityRU: natRU,
+		Culture:       culture,
+	}
+}
+
+// GenerateRelativeIdentityForPool creates a sex-matched relative using poolID given name and inflected/supplied family surname.
+func GenerateRelativeIdentityForPool(rng *kernel.RNG, iso3, poolID, surnameEN, surnameRU, declClass string, female *bool) GeneratedIdentity {
+	code := strings.ToUpper(strings.TrimSpace(iso3))
+	culture := strings.TrimSpace(poolID)
+	pool, ok := culturePools[culture]
+	if !ok {
+		culture, ok = isoCultureMap[code]
+		if !ok {
+			culture = "anglo"
+		}
+		pool = culturePools[culture]
+	}
+	isFemale := false
+	var f biName
+	if female != nil && len(pool.first) >= 2 {
+		isFemale = *female
+		half := len(pool.first) / 2
+		idx := rng.IntN(half) * 2
+		if isFemale {
+			idx++
+		}
+		f = pool.first[idx]
+	} else {
+		f = pool.first[rng.IntN(len(pool.first))]
+	}
+	lastEN := strings.TrimSpace(surnameEN)
+	lastRU := strings.TrimSpace(surnameRU)
+	if lastEN == "" || lastRU == "" {
+		l := pool.last[rng.IntN(len(pool.last))]
+		if lastEN == "" {
+			lastEN = l.en
+		}
+		if lastRU == "" {
+			lastRU = l.ru
+		}
+	}
+	if female != nil {
+		lastEN = InflectSurnameEN(lastEN, declClass, *female)
+		lastRU = InflectSurnameRU(lastRU, declClass, *female)
+	}
+	natEN, natRU := ResolveNationalityForSex(code, isFemale)
+	return GeneratedIdentity{
+		FirstNameEN:   f.en,
+		LastNameEN:    lastEN,
+		FullNameEN:    f.en + " " + lastEN,
+		FirstNameRU:   f.ru,
+		LastNameRU:    lastRU,
+		FullNameRU:    f.ru + " " + lastRU,
+		NationalityEN: natEN,
+		NationalityRU: natRU,
+		Culture:       culture,
+	}
+}
