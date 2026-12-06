@@ -201,15 +201,24 @@ type ResumeTrackRow struct {
 	IsStale        bool
 }
 
-// OwnedItemRow projects an owned durable item instance.
+// OwnedItemRow projects an owned durable item instance or active subscription.
 type OwnedItemRow struct {
-	EntityID     kernel.EntityID
-	DefID        string
-	Name         string
-	CategoryText string
-	PriceText    string
-	UpkeepText   string
-	BonusesText  string
+	EntityID         kernel.EntityID
+	DefID            string
+	Name             string
+	CategoryText     string
+	Surface          string
+	StoreAisle       string
+	Slot             string
+	PriceText        string
+	ResaleLocal      kernel.Amount
+	ResaleText       string
+	DepreciationPct  float64
+	UpkeepText       string
+	BonusesText      string
+	UpkeepLapsed     bool
+	SubscribedMonths int
+	CountryISO3      string
 }
 
 // PropertyRow projects an owned residential or rental property for the My Stuff & Shop tab.
@@ -249,34 +258,72 @@ type HomeMortgageQuoteView struct {
 	Presets            []MortgagePresetRow
 }
 
-// CatalogItemRow projects one purchasable shop item or gated credential from packs/modern-2026/items.yaml.
+// CatalogItemRow projects one purchasable shop item, credential exam, or subscription policy.
 type CatalogItemRow struct {
-	DefID              string
-	Name               string
-	Category           string
-	CategoryText       string
-	PriceLocal         kernel.Amount
-	PriceText          string
-	UpkeepText         string
-	BonusesText        string
-	AlreadyOwned       bool
-	EligibilityBlocked bool
-	EligibilityReason  string
-	ExamOdds           float64
-	CooldownMonths     int
-	NeedsRecert        bool
-	NonResellable      bool
+	DefID                string
+	Name                 string
+	Category             string
+	CategoryText         string
+	Surface              string
+	StoreAisle           string
+	Slot                 string
+	PriceLocal           kernel.Amount
+	UpkeepLocal          kernel.Amount
+	PriceText            string
+	UpkeepText           string
+	BonusesText          string
+	DepreciationPerMonth float64
+	AlreadyOwned         bool
+	EligibilityBlocked   bool
+	EligibilityReason    string
+	ExamOdds             float64
+	CooldownMonths       int
+	NeedsRecert          bool
+	RecertFeeText        string
+	ValidInCurrentISO    bool
+	NonResellable        bool
+	SubscriptionActive   bool
 }
 
-// ItemsView projects the dedicated My Stuff & Shop tab (Owned Gear, Homes/Rentals, and Shop Catalog).
+// ItemsView projects Surface 1 (Consumer Store & Owned Gear) plus Real Estate and active Plans summary.
 type ItemsView struct {
-	CashLocal       kernel.Amount
-	CashSymbol      string
-	CashCurrency    kernel.ResourceID
-	HomeQuote       *HomeMortgageQuoteView
-	OwnedItems      []OwnedItemRow
-	OwnedProperties []PropertyRow
-	Catalog         []CatalogItemRow
+	CashLocal               kernel.Amount
+	CashSymbol              string
+	CashCurrency            kernel.ResourceID
+	HomeQuote               *HomeMortgageQuoteView
+	OwnedItems              []OwnedItemRow
+	OwnedProperties         []PropertyRow
+	Catalog                 []CatalogItemRow
+	ActivePlansCount        int
+	ActivePlansMonthlyLocal kernel.Amount
+	ActivePlansMonthlyText  string
+}
+
+// CredentialsView projects Surface 2 (Statutory Board Licenses & Industry Certifications).
+type CredentialsView struct {
+	CashLocal        kernel.Amount
+	CashSymbol       string
+	CashCurrency     kernel.ResourceID
+	CountryISO3      string
+	ShowAll          bool
+	HiddenCount      int
+	OwnedCredentials []OwnedItemRow
+	Licenses         []CatalogItemRow
+	Certifications   []CatalogItemRow
+}
+
+// SubscriptionsView projects Surface 3 (Recurring Plans & Insurance Policies).
+type SubscriptionsView struct {
+	CashLocal            kernel.Amount
+	CashSymbol           string
+	CashCurrency         kernel.ResourceID
+	CountryISO3          string
+	HealthcareRegime     string
+	HealthcareRegimeText string
+	ActivePlans          []OwnedItemRow
+	Catalog              []CatalogItemRow
+	TotalMonthlyLocal    kernel.Amount
+	TotalMonthlyText     string
 }
 
 // CharacterView projects the Character Profile Frame, Budget, Career, Journal History, and Items.
@@ -950,7 +997,8 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
 				if hasCity {
 					ownsPrimary := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
-					rentL, livL, _ := household.EstimateMonthlyLivingCost(ws, city, cc, pc, ownsPrimary)
+					agg := e.itemAggregateEffects(ws, actor.ID)
+					rentL, livL, _ := household.EstimateMonthlyLivingCostWithItems(ws, city, cc, pc, ownsPrimary, agg)
 					v.MonthlyRentLocal = rentL
 					v.MonthlyLivingLocal = livL
 				}
@@ -1104,7 +1152,195 @@ func chronicleTone(key string) string {
 	}
 }
 
-// QueryItems projects owned gear, owned residential/rental properties, and the full bilingual shop catalog.
+func formatItemCategoryLabel(cat string, ru bool) string {
+	switch cat {
+	case "gear":
+		if ru {
+			return "Техника"
+		}
+		return "Gear"
+	case "transport":
+		if ru {
+			return "Транспорт"
+		}
+		return "Transport"
+	case "health":
+		if ru {
+			return "Здоровье"
+		}
+		return "Health"
+	case "legal":
+		if ru {
+			return "Право"
+		}
+		return "Legal"
+	case "credential":
+		if ru {
+			return "Лицензия"
+		}
+		return "Credential"
+	case "luxury":
+		if ru {
+			return "Статус"
+		}
+		return "Luxury"
+	case "utility":
+		if ru {
+			return "Дом"
+		}
+		return "Home"
+	default:
+		if ru {
+			return "Вещь"
+		}
+		return "Item"
+	}
+}
+
+func formatItemBonusesText(def kernel.ItemDef, ru bool) string {
+	var parts []string
+	ef := def.Effects
+	addPct := func(val float64, enFmt, ruFmt string) {
+		if val == 0 {
+			return
+		}
+		if ru {
+			parts = append(parts, fmt.Sprintf(ruFmt, val*100))
+		} else {
+			parts = append(parts, fmt.Sprintf(enFmt, val*100))
+		}
+	}
+	if ef.StudyRateBonus > 0 {
+		addPct(ef.StudyRateBonus, "+%.0f%% Study", "+%.0f%% Учёба")
+	}
+	if ef.WorkPerfMonthly > 0 {
+		if ru {
+			parts = append(parts, fmt.Sprintf("+%.1f/мес. эфф.", ef.WorkPerfMonthly))
+		} else {
+			parts = append(parts, fmt.Sprintf("+%.1f Perf/mo", ef.WorkPerfMonthly))
+		}
+	}
+	if ef.FreelanceYieldBonus > 0 {
+		addPct(ef.FreelanceYieldBonus, "+%.0f%% Freelance", "+%.0f%% Фриланс")
+	}
+	if ef.RemoteInterviewAdd > 0 {
+		addPct(ef.RemoteInterviewAdd, "+%.0f%% Remote Odds", "+%.0f%% Удал. оффер")
+	}
+	if ef.CommuteBWSave > 0 {
+		if ru {
+			parts = append(parts, fmt.Sprintf("-%d нагр. путь", ef.CommuteBWSave))
+		} else {
+			parts = append(parts, fmt.Sprintf("-%d BW Commute", ef.CommuteBWSave))
+		}
+	}
+	if ef.RemoteBWSave > 0 {
+		if ru {
+			parts = append(parts, fmt.Sprintf("-%d нагр. дом", ef.RemoteBWSave))
+		} else {
+			parts = append(parts, fmt.Sprintf("-%d BW Work/Study", ef.RemoteBWSave))
+		}
+	}
+	if ef.AmbientStressOffset < 0 {
+		if ru {
+			parts = append(parts, fmt.Sprintf("%.1f Стресс", ef.AmbientStressOffset))
+		} else {
+			parts = append(parts, fmt.Sprintf("%.1f Stress", ef.AmbientStressOffset))
+		}
+	}
+	if ef.FoodLivingDiscount > 0 {
+		addPct(ef.FoodLivingDiscount, "-%.0f%% Food", "-%.0f%% Еда")
+	}
+	if ef.UtilLivingDiscount > 0 {
+		addPct(ef.UtilLivingDiscount, "-%.0f%% Utilities", "-%.0f%% ЖКУ")
+	}
+	if ef.MedicalCostDiscount > 0 {
+		addPct(ef.MedicalCostDiscount, "-%.0f%% Med Costs", "-%.0f%% Мед. расходы")
+	}
+	if ef.HealthRegenMonthly > 0 {
+		if ru {
+			parts = append(parts, fmt.Sprintf("+%.2f Здор./мес.", ef.HealthRegenMonthly))
+		} else {
+			parts = append(parts, fmt.Sprintf("+%.2f Health/mo", ef.HealthRegenMonthly))
+		}
+	}
+	if ef.FriendDecayDiscount > 0 {
+		addPct(ef.FriendDecayDiscount, "-%.0f%% Social Decay", "-%.0f%% Спад связей")
+	}
+	if ef.ResearchOddsBonus > 0 {
+		addPct(ef.ResearchOddsBonus, "+%.0f%% Research", "+%.0f%% Наука")
+	}
+	if ef.ExamPassOneShotEdu > 0 {
+		if ru {
+			parts = append(parts, fmt.Sprintf("+%.1f Обр. (разово)", ef.ExamPassOneShotEdu))
+		} else {
+			parts = append(parts, fmt.Sprintf("+%.1f Base Edu", ef.ExamPassOneShotEdu))
+		}
+	}
+	if ef.NetworkingBonus > 0 {
+		addPct(ef.NetworkingBonus, "+%.0f%% Network", "+%.0f%% Нетворк")
+	}
+	if ef.StartupCostDiscount > 0 {
+		addPct(ef.StartupCostDiscount, "-%.0f%% Startup", "-%.0f%% Стартап")
+	}
+	if ef.AuditPenaltyDiscount > 0 {
+		addPct(ef.AuditPenaltyDiscount, "-%.0f%% Audit Fee", "-%.0f%% Штраф ФНС")
+	}
+	for _, m := range def.GrantedModifiers {
+		lbl := string(m.Stat)
+		switch m.Stat {
+		case "core:stat:education":
+			lbl = "Education"
+			if ru {
+				lbl = "Образование"
+			}
+		case "core:stat:reputation":
+			lbl = "Reputation"
+			if ru {
+				lbl = "Репутация"
+			}
+		case "core:stat:health":
+			lbl = "Health"
+			if ru {
+				lbl = "Здоровье"
+			}
+		case "core:stat:stress":
+			lbl = "Stress"
+			if ru {
+				lbl = "Стресс"
+			}
+		}
+		parts = append(parts, fmt.Sprintf("%s %+.0f", lbl, m.Value))
+	}
+	if len(parts) == 0 && len(def.GrantedTags) > 0 {
+		if slices.Contains(def.GrantedTags, "drivers_license") {
+			if ru {
+				parts = append(parts, "Допуск к вождению")
+			} else {
+				parts = append(parts, "Legal motor driving permit")
+			}
+		} else {
+			parts = append(parts, strings.Join(def.GrantedTags, ", "))
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
+func storeAisleOrder(aisle string) int {
+	switch aisle {
+	case "tech_office":
+		return 0
+	case "mobility":
+		return 1
+	case "home_appliances":
+		return 2
+	case "personal_luxury":
+		return 3
+	default:
+		return 4
+	}
+}
+
+// QueryItems projects Surface 1 (Consumer Store durable goods, owned gear, and Real Estate) plus Plans summary.
 func (e *Engine) QueryItems(lang string) ItemsView {
 	ws := e.State
 	ru := lang == "ru"
@@ -1116,90 +1352,46 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 	if actor == nil {
 		return v
 	}
-	fx := 1.0
-	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
-		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
+	var pc modern.PersonComponent
+	var hasPC bool
+	var city modern.CityComponent
+	var hasCity bool
+	var cc modern.CountryComponent
+	var hasCC bool
+	var carPtr *modern.CareerComponent
+	if pComp, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		pc = pComp
+		hasPC = true
+		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+			city, hasCity, _ = kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity)
+		}
+		if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+			if cty, okC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okC {
+				cc = cty
+				hasCC = true
 				v.CashCurrency = cc.Currency
 				v.CashSymbol = e.currencySymbol(cc.Currency)
 				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
-				if r := ws.Ledger.FXRates[cc.Currency]; r > 0 {
-					fx = r
-				}
 			}
 		}
 	}
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+		carPtr = &car
+	}
+	nwUSD := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
 	v.HomeQuote = e.EstimateCityHomeQuote(lang)
 
-	itemCategoryLabel := func(cat string) string {
-		switch cat {
-		case "gear":
-			if ru {
-				return "Техника"
-			}
-			return "Gear"
-		case "transport":
-			if ru {
-				return "Транспорт"
-			}
-			return "Transport"
-		case "health":
-			if ru {
-				return "Здоровье"
-			}
-			return "Health"
-		case "credential":
-			if ru {
-				return "Обучение"
-			}
-			return "Education"
-		case "luxury":
-			if ru {
-				return "Статус"
-			}
-			return "Luxury"
-		case "utility":
-			if ru {
-				return "Дом"
-			}
-			return "Home"
-		default:
-			if ru {
-				return "Вещь"
-			}
-			return "Item"
-		}
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	if hasCity {
+		cityPtr = &city
 	}
-
-	itemBonusesText := func(def kernel.ItemDef) string {
-		var parts []string
-		for _, m := range def.GrantedModifiers {
-			lbl := string(m.Stat)
-			switch m.Stat {
-			case "core:stat:education":
-				lbl = "Education"
-				if ru {
-					lbl = "Образование"
-				}
-			case "core:stat:reputation":
-				lbl = "Reputation"
-				if ru {
-					lbl = "Репутация"
-				}
-			case "core:stat:health":
-				lbl = "Health"
-				if ru {
-					lbl = "Здоровье"
-				}
-			case "core:stat:stress":
-				lbl = "Stress"
-				if ru {
-					lbl = "Стресс"
-				}
-			}
-			parts = append(parts, fmt.Sprintf("%s %+.0f", lbl, m.Value))
-		}
-		return strings.Join(parts, " · ")
+	if hasCC {
+		ccPtr = &cc
+	}
+	perMo := "/mo"
+	if ru {
+		perMo = "/мес."
 	}
 
 	ownedDefSet := make(map[string]bool)
@@ -1214,31 +1406,76 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			if !ok {
 				continue
 			}
+			def := kernel.ItemDef{ID: ic.DefID, NameKey: ent.NameRef.Key, Liquidity: ic.Liquidity, UpkeepPerMonth: ic.UpkeepMonthly}
+			var hasDef bool
+			if e.Bundle != nil {
+				if d, exists := e.Bundle.Items[ic.DefID]; exists {
+					def = d
+					hasDef = true
+				}
+			}
+			surface := ic.Surface
+			if surface == "" && hasDef {
+				surface = string(def.EffectiveSurface())
+			}
+			if surface == "" {
+				surface = string(kernel.SurfaceStore)
+			}
+			if surface == string(kernel.SurfaceSubscription) {
+				if ic.SubscriptionActive {
+					v.ActivePlansCount++
+					upLoc := ic.UpkeepMonthly
+					if hasDef && ccPtr != nil {
+						_, dyn := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+						if dyn > 0 {
+							upLoc = dyn
+						}
+					}
+					v.ActivePlansMonthlyLocal += modern.ConvertCurrencyFX(ws, upLoc, ic.Currency, v.CashCurrency)
+				}
+				continue
+			}
+			if surface != string(kernel.SurfaceStore) {
+				continue
+			}
 			ownedDefSet[ic.DefID] = true
 			upkeep := ""
 			if ic.UpkeepMonthly > 0 {
-				perMo := "/mo"
-				if ru {
-					perMo = "/мес."
+				upLoc := ic.UpkeepMonthly
+				if hasDef && ccPtr != nil {
+					_, dyn := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+					if dyn > 0 {
+						upLoc = dyn
+					}
 				}
-				upkeep = e.FormatDisplayMoney(ic.UpkeepMonthly, ic.Currency) + perMo
+				upkeep = e.FormatDisplayMoney(upLoc, v.CashCurrency) + perMo
 			}
-			catTxt := ""
-			bonusTxt := ""
-			if e.Bundle != nil {
-				if def, hasDef := e.Bundle.Items[ic.DefID]; hasDef {
-					catTxt = itemCategoryLabel(def.Category)
-					bonusTxt = itemBonusesText(def)
+			icCopy := ic
+			icCopy.Surface = surface
+			resale := modern.EstimateItemResaleValue(icCopy, ws.Clock.Tick)
+			var depPct float64
+			if ic.PurchasePrice > 0 && ic.Liquidity > 0 {
+				fullBase := float64(ic.PurchasePrice) * ic.Liquidity
+				if fullBase > 0 {
+					depPct = math.Max(0, 1.0-(float64(resale)/fullBase))
 				}
 			}
 			v.OwnedItems = append(v.OwnedItems, OwnedItemRow{
-				EntityID:     ent.ID,
-				DefID:        ic.DefID,
-				Name:         e.RenderTextRef(lang, ent.NameRef),
-				CategoryText: catTxt,
-				PriceText:    e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
-				UpkeepText:   upkeep,
-				BonusesText:  bonusTxt,
+				EntityID:         ent.ID,
+				DefID:            ic.DefID,
+				Name:             e.RenderTextRef(lang, ent.NameRef),
+				CategoryText:     formatItemCategoryLabel(def.Category, ru),
+				Surface:          surface,
+				StoreAisle:       def.StoreAisle,
+				Slot:             def.Slot,
+				PriceText:        e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
+				ResaleLocal:      resale,
+				ResaleText:       e.FormatDisplayMoney(resale, ic.Currency),
+				DepreciationPct:  depPct,
+				UpkeepText:       upkeep,
+				BonusesText:      formatItemBonusesText(def, ru),
+				UpkeepLapsed:     ic.UpkeepLapsed,
+				SubscribedMonths: ic.SubscribedMonths,
 			})
 		case kernel.KindProperty:
 			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
@@ -1267,39 +1504,21 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 		}
 	}
 
+	v.ActivePlansMonthlyText = e.FormatDisplayMoney(v.ActivePlansMonthlyLocal, v.CashCurrency)
+
 	if e.Bundle != nil {
-		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
-		var cc modern.CountryComponent
-		if hasPC {
-			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-				cc, _, _ = kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+		var ids []string
+		for id, def := range e.Bundle.Items {
+			if def.FeatureGate != "" {
+				continue
 			}
-		}
-		itemCatOrder := func(cat string) int {
-			switch cat {
-			case "gear":
-				return 0
-			case "transport":
-				return 1
-			case "health":
-				return 2
-			case "utility":
-				return 3
-			case "luxury":
-				return 4
-			case "credential":
-				return 5
-			default:
-				return 6
+			if def.EffectiveSurface() == kernel.SurfaceStore {
+				ids = append(ids, id)
 			}
-		}
-		ids := make([]string, 0, len(e.Bundle.Items))
-		for id := range e.Bundle.Items {
-			ids = append(ids, id)
 		}
 		slices.SortFunc(ids, func(a, b string) int {
 			da, db := e.Bundle.Items[a], e.Bundle.Items[b]
-			if oa, ob := itemCatOrder(da.Category), itemCatOrder(db.Category); oa != ob {
+			if oa, ob := storeAisleOrder(da.StoreAisle), storeAisleOrder(db.StoreAisle); oa != ob {
 				if oa < ob {
 					return -1
 				}
@@ -1319,55 +1538,395 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			if hasPC {
 				elig = e.evaluateItemEligibility(ws, actor, pc, cc, def)
 			}
-			alreadyOwned := ownedDefSet[def.ID] && !elig.NeedsRecert
+			alreadyOwned := ownedDefSet[def.ID]
 			eligibilityBlocked := !elig.Eligible && !elig.AlreadyOwned
-			// Hide ineligible professional licenses/certificates from the Shop catalog so players
-			// only see relevant physical items and earned, eligible, cooldown, or recertifiable credentials.
-			if def.Category == "credential" && eligibilityBlocked && !alreadyOwned && elig.CooldownMonths == 0 {
-				continue
-			}
-			priceLoc := kernel.Amount(math.Round(float64(def.BasePrice) * fx))
-			if elig.NeedsRecert {
-				priceLoc = kernel.Amount(math.Round(float64(priceLoc) * 0.35))
-			}
-			if priceLoc < 100 {
-				priceLoc = 100
-			}
+			priceLoc, upkeepLoc := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
 			upkeepTxt := ""
-			if def.UpkeepPerMonth > 0 {
-				upLoc := kernel.Amount(math.Round(float64(def.UpkeepPerMonth) * fx))
-				perMo := "/mo"
-				if ru {
-					perMo = "/мес."
-				}
-				upkeepTxt = e.FormatDisplayMoney(upLoc, v.CashCurrency) + perMo
-			}
-			examOdds := 0.0
-			if hasPC && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0 {
-				examOdds = e.computeCredentialExamOdds(ws, actor, pc, def).FinalOdds
+			if upkeepLoc > 0 {
+				upkeepTxt = e.FormatDisplayMoney(upkeepLoc, v.CashCurrency) + perMo
 			}
 			reason := elig.ReasonEN
 			if ru {
 				reason = elig.ReasonRU
 			}
 			v.Catalog = append(v.Catalog, CatalogItemRow{
-				DefID:              def.ID,
-				Name:               e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
-				Category:           def.Category,
-				CategoryText:       itemCategoryLabel(def.Category),
-				PriceLocal:         priceLoc,
-				PriceText:          e.FormatDisplayMoney(priceLoc, v.CashCurrency),
-				UpkeepText:         upkeepTxt,
-				BonusesText:        itemBonusesText(def),
-				AlreadyOwned:       alreadyOwned,
-				EligibilityBlocked: eligibilityBlocked,
-				EligibilityReason:  reason,
-				ExamOdds:           examOdds,
-				CooldownMonths:     elig.CooldownMonths,
-				NeedsRecert:        elig.NeedsRecert,
-				NonResellable:      def.Liquidity <= 0,
+				DefID:                def.ID,
+				Name:                 e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
+				Category:             def.Category,
+				CategoryText:         formatItemCategoryLabel(def.Category, ru),
+				Surface:              string(def.EffectiveSurface()),
+				StoreAisle:           def.StoreAisle,
+				Slot:                 def.Slot,
+				PriceLocal:           priceLoc,
+				UpkeepLocal:          upkeepLoc,
+				PriceText:            e.FormatDisplayMoney(priceLoc, v.CashCurrency),
+				UpkeepText:           upkeepTxt,
+				BonusesText:          formatItemBonusesText(def, ru),
+				DepreciationPerMonth: def.DepreciationPerMonth,
+				AlreadyOwned:         alreadyOwned,
+				EligibilityBlocked:   eligibilityBlocked,
+				EligibilityReason:    reason,
+				CooldownMonths:       elig.CooldownMonths,
+				NonResellable:        def.Liquidity <= 0,
 			})
 		}
+	}
+	return v
+}
+
+func matchesCredentialDomain(pc modern.PersonComponent, car *modern.CareerComponent, def kernel.ItemDef) bool {
+	if def.CivicPermit {
+		return true
+	}
+	for _, maj := range def.RequiredMajors {
+		if pc.EnrolledMajor == maj || pc.EnrolledMinorMajor == maj {
+			return true
+		}
+		for _, ed := range pc.EarnedDegrees {
+			if ed.MajorID == maj || ed.MinorMajorID == maj {
+				return true
+			}
+		}
+	}
+	for _, sec := range def.RequiredSectors {
+		if car != nil && car.EmployerID != 0 && car.SectorID == sec {
+			return true
+		}
+		for _, hist := range pc.CareerHistory {
+			if hist.SectorID == sec {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// QueryCredentials projects Surface 2 (Statutory Board Licenses, Civic Permits, and Industry Certifications).
+func (e *Engine) QueryCredentials(lang string, showAll bool) CredentialsView {
+	ws := e.State
+	ru := lang == "ru"
+	v := CredentialsView{CashSymbol: "$", CashCurrency: kernel.ReserveCurrency, ShowAll: showAll}
+	if ws.ActiveActorID == 0 {
+		return v
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return v
+	}
+	var pc modern.PersonComponent
+	var hasPC bool
+	var city modern.CityComponent
+	var hasCity bool
+	var cc modern.CountryComponent
+	var hasCC bool
+	var carPtr *modern.CareerComponent
+	if pComp, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		pc = pComp
+		hasPC = true
+		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+			city, hasCity, _ = kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity)
+		}
+		if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+			if cty, okC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okC {
+				cc = cty
+				hasCC = true
+				v.CountryISO3 = cc.ISO3
+				v.CashCurrency = cc.Currency
+				v.CashSymbol = e.currencySymbol(cc.Currency)
+				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
+			}
+		}
+	}
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+		carPtr = &car
+	}
+	nwUSD := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
+
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	if hasCity {
+		cityPtr = &city
+	}
+	if hasCC {
+		ccPtr = &cc
+	}
+
+	ownedICByDef := make(map[string]modern.ItemComponent)
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive || ent.Kind != kernel.KindItem {
+			continue
+		}
+		ic, ok, _ := kernel.GetComponent[modern.ItemComponent](ent, e.Components, modern.CompItem)
+		if !ok {
+			continue
+		}
+		var def kernel.ItemDef
+		var hasDef bool
+		if e.Bundle != nil {
+			def, hasDef = e.Bundle.Items[ic.DefID]
+		}
+		surface := ic.Surface
+		if surface == "" && hasDef {
+			surface = string(def.EffectiveSurface())
+		}
+		if surface != string(kernel.SurfaceCredential) {
+			continue
+		}
+		ownedICByDef[ic.DefID] = ic
+		v.OwnedCredentials = append(v.OwnedCredentials, OwnedItemRow{
+			EntityID:     ent.ID,
+			DefID:        ic.DefID,
+			Name:         e.RenderTextRef(lang, ent.NameRef),
+			CategoryText: formatItemCategoryLabel(def.Category, ru),
+			Surface:      surface,
+			PriceText:    e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
+			BonusesText:  formatItemBonusesText(def, ru),
+			CountryISO3:  ic.JurisdictionISO3,
+		})
+	}
+
+	if e.Bundle == nil {
+		return v
+	}
+	var ids []string
+	for id, def := range e.Bundle.Items {
+		if def.FeatureGate != "" {
+			continue
+		}
+		if def.EffectiveSurface() == kernel.SurfaceCredential {
+			ids = append(ids, id)
+		}
+	}
+	slices.SortFunc(ids, func(a, b string) int {
+		da, db := e.Bundle.Items[a], e.Bundle.Items[b]
+		if da.BasePrice != db.BasePrice {
+			if da.BasePrice < db.BasePrice {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
+
+	for _, id := range ids {
+		def := e.Bundle.Items[id]
+		elig := itemEligibilityResult{Eligible: true}
+		if hasPC {
+			elig = e.evaluateItemEligibility(ws, actor, pc, cc, def)
+		}
+		ownedIC, hasOwned := ownedICByDef[def.ID]
+		alreadyOwned := hasOwned && !elig.NeedsRecert
+		eligibilityBlocked := !elig.Eligible && !elig.AlreadyOwned
+		relevant := alreadyOwned || elig.NeedsRecert || elig.Eligible || elig.CooldownMonths > 0 || matchesCredentialDomain(pc, carPtr, def)
+		if !showAll && !relevant {
+			v.HiddenCount++
+			continue
+		}
+		priceLoc, _ := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+		recertTxt := ""
+		if elig.NeedsRecert {
+			priceLoc = kernel.Amount(math.Round(float64(priceLoc) * 0.35))
+			if priceLoc < 100 {
+				priceLoc = 100
+			}
+			recertTxt = e.FormatDisplayMoney(priceLoc, v.CashCurrency)
+		}
+		examOdds := 0.0
+		if hasPC && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0 {
+			examOdds = e.computeCredentialExamOdds(ws, actor, pc, def).FinalOdds
+		}
+		reason := elig.ReasonEN
+		if ru {
+			reason = elig.ReasonRU
+		}
+		validLocal := hasOwned && !elig.NeedsRecert && (!def.JurisdictionScoped || ownedIC.JurisdictionISO3 == "" || ownedIC.JurisdictionISO3 == cc.ISO3)
+		row := CatalogItemRow{
+			DefID:              def.ID,
+			Name:               e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
+			Category:           def.Category,
+			CategoryText:       formatItemCategoryLabel(def.Category, ru),
+			Surface:            string(kernel.SurfaceCredential),
+			PriceLocal:         priceLoc,
+			PriceText:          e.FormatDisplayMoney(priceLoc, v.CashCurrency),
+			BonusesText:        formatItemBonusesText(def, ru),
+			AlreadyOwned:       alreadyOwned,
+			EligibilityBlocked: eligibilityBlocked,
+			EligibilityReason:  reason,
+			ExamOdds:           examOdds,
+			CooldownMonths:     elig.CooldownMonths,
+			NeedsRecert:        elig.NeedsRecert,
+			RecertFeeText:      recertTxt,
+			ValidInCurrentISO:  validLocal,
+			NonResellable:      true,
+		}
+		if def.JurisdictionScoped || def.CivicPermit {
+			v.Licenses = append(v.Licenses, row)
+		} else {
+			v.Certifications = append(v.Certifications, row)
+		}
+	}
+	return v
+}
+
+// QuerySubscriptions projects Surface 3 (Recurring Cancellable Plans & Insurance Policies).
+func (e *Engine) QuerySubscriptions(lang string) SubscriptionsView {
+	ws := e.State
+	ru := lang == "ru"
+	v := SubscriptionsView{CashSymbol: "$", CashCurrency: kernel.ReserveCurrency}
+	if ws.ActiveActorID == 0 {
+		return v
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return v
+	}
+	var pc modern.PersonComponent
+	var hasPC bool
+	var city modern.CityComponent
+	var hasCity bool
+	var cc modern.CountryComponent
+	var hasCC bool
+	var carPtr *modern.CareerComponent
+	if pComp, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		pc = pComp
+		hasPC = true
+		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+			city, hasCity, _ = kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity)
+		}
+		if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+			if cty, okC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okC {
+				cc = cty
+				hasCC = true
+				v.CountryISO3 = cc.ISO3
+				v.CashCurrency = cc.Currency
+				v.CashSymbol = e.currencySymbol(cc.Currency)
+				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
+			}
+		}
+	}
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+		carPtr = &car
+	}
+	nwUSD := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
+
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	if hasCity {
+		cityPtr = &city
+	}
+	if hasCC {
+		ccPtr = &cc
+	}
+	v.HealthcareRegime = modern.CountryHealthcareRegime(cc.ISO3, int64(cc.GDPPerCapitaUSD))
+	v.HealthcareRegimeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.healthcare.regime."+v.HealthcareRegime, nil))
+
+	perMo := "/mo"
+	if ru {
+		perMo = "/мес."
+	}
+
+	activeByDef := make(map[string]modern.ItemComponent)
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive || ent.Kind != kernel.KindItem {
+			continue
+		}
+		ic, ok, _ := kernel.GetComponent[modern.ItemComponent](ent, e.Components, modern.CompItem)
+		if !ok {
+			continue
+		}
+		var def kernel.ItemDef
+		var hasDef bool
+		if e.Bundle != nil {
+			def, hasDef = e.Bundle.Items[ic.DefID]
+		}
+		surface := ic.Surface
+		if surface == "" && hasDef {
+			surface = string(def.EffectiveSurface())
+		}
+		if surface != string(kernel.SurfaceSubscription) || !ic.SubscriptionActive {
+			continue
+		}
+		upLoc := ic.UpkeepMonthly
+		if hasDef && ccPtr != nil {
+			_, dyn := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+			if dyn > 0 {
+				upLoc = dyn
+			}
+		}
+		activeByDef[ic.DefID] = ic
+		v.TotalMonthlyLocal += modern.ConvertCurrencyFX(ws, upLoc, v.CashCurrency, v.CashCurrency)
+		v.ActivePlans = append(v.ActivePlans, OwnedItemRow{
+			EntityID:         ent.ID,
+			DefID:            ic.DefID,
+			Name:             e.RenderTextRef(lang, ent.NameRef),
+			CategoryText:     formatItemCategoryLabel(def.Category, ru),
+			Surface:          surface,
+			Slot:             def.Slot,
+			UpkeepText:       e.FormatDisplayMoney(upLoc, v.CashCurrency) + perMo,
+			BonusesText:      formatItemBonusesText(def, ru),
+			UpkeepLapsed:     ic.UpkeepLapsed,
+			SubscribedMonths: ic.SubscribedMonths,
+		})
+	}
+	v.TotalMonthlyText = e.FormatDisplayMoney(v.TotalMonthlyLocal, v.CashCurrency) + perMo
+
+	if e.Bundle == nil {
+		return v
+	}
+	var ids []string
+	for id, def := range e.Bundle.Items {
+		if def.FeatureGate != "" {
+			continue
+		}
+		if def.ID == "basic_health_plan" && v.HealthcareRegime == modern.HealthcareRegimeUniversal {
+			continue
+		}
+		if def.EffectiveSurface() == kernel.SurfaceSubscription {
+			ids = append(ids, id)
+		}
+	}
+	slices.SortFunc(ids, func(a, b string) int {
+		da, db := e.Bundle.Items[a], e.Bundle.Items[b]
+		if da.UpkeepPerMonth != db.UpkeepPerMonth {
+			if da.UpkeepPerMonth < db.UpkeepPerMonth {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
+	for _, id := range ids {
+		def := e.Bundle.Items[id]
+		elig := itemEligibilityResult{Eligible: true}
+		if hasPC {
+			elig = e.evaluateItemEligibility(ws, actor, pc, cc, def)
+		}
+		_, isActive := activeByDef[def.ID]
+		_, upLoc := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+		reason := elig.ReasonEN
+		if ru {
+			reason = elig.ReasonRU
+		}
+		v.Catalog = append(v.Catalog, CatalogItemRow{
+			DefID:              def.ID,
+			Name:               e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
+			Category:           def.Category,
+			CategoryText:       formatItemCategoryLabel(def.Category, ru),
+			Surface:            string(kernel.SurfaceSubscription),
+			Slot:               def.Slot,
+			PriceLocal:         upLoc,
+			UpkeepLocal:        upLoc,
+			PriceText:          e.FormatDisplayMoney(upLoc, v.CashCurrency) + perMo,
+			UpkeepText:         e.FormatDisplayMoney(upLoc, v.CashCurrency) + perMo,
+			BonusesText:        formatItemBonusesText(def, ru),
+			AlreadyOwned:       isActive,
+			EligibilityBlocked: !elig.Eligible && !elig.AlreadyOwned,
+			EligibilityReason:  reason,
+			NonResellable:      true,
+			SubscriptionActive: isActive,
+		})
 	}
 	return v
 }
@@ -1688,7 +2247,13 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	}
 	var parts []string
 	if ch.CostUSD > 0 {
-		dispUSD := modern.ScaledNominalAmount(ch.CostUSD, cpi, actorRedenom)
+		costBase := ch.CostUSD
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if disc := e.medicalStoryletDiscount(e.State, actor, st); disc > 0 {
+				costBase = applyPercentDiscountAmount(costBase, disc)
+			}
+		}
+		dispUSD := modern.ScaledNominalAmount(costBase, cpi, actorRedenom)
 		costTxt := e.FormatDisplayMoney(dispUSD, kernel.ReserveCurrency)
 		if ru {
 			parts = append(parts, "Стоимость "+costTxt)
@@ -2045,7 +2610,8 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 					v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
 					if hasCurGeo {
 						ownsPrimary := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
-						rentL, livL, _ := household.EstimateMonthlyLivingCost(ws, curCity, curCC, pc, ownsPrimary)
+						agg := e.itemAggregateEffects(ws, actor.ID)
+						rentL, livL, _ := household.EstimateMonthlyLivingCostWithItems(ws, curCity, curCC, pc, ownsPrimary, agg)
 						v.MonthlyRentLocal = rentL
 						v.MonthlyLivingLocal = livL
 					}
@@ -2996,6 +3562,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	cpi := cc.CPIIndex
 	if cpi <= 0 {
 		cpi = 1.0
+	}
+	if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
+		upfrontUSD = applyPercentDiscountAmount(upfrontUSD, disc)
 	}
 	scaledUSD := modern.ScaledNominalAmount(upfrontUSD, cpi, ws.RedenomFactor[cc.Currency])
 	localAmt := kernel.Amount(math.Round(float64(scaledUSD) * fx))

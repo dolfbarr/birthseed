@@ -53,6 +53,8 @@ type itemEligibilityResult struct {
 	Eligible       bool
 	AlreadyOwned   bool
 	NeedsRecert    bool
+	MinAge         int
+	MaxAge         int
 	CooldownMonths int
 	ReasonEN       string
 	ReasonRU       string
@@ -70,6 +72,22 @@ func (e *Engine) evaluateItemEligibility(
 ) itemEligibilityResult {
 	res := itemEligibilityResult{Eligible: true}
 
+	// 0. Feature-gate and healthcare-regime availability checks.
+	if def.FeatureGate != "" {
+		res.Eligible = false
+		res.ReasonEN = fmt.Sprintf("Unlocks in %s", def.FeatureGate)
+		res.ReasonRU = fmt.Sprintf("Откроется в %s", def.FeatureGate)
+		res.RawErr = fmt.Sprintf("feature %q gated until %s", def.ID, def.FeatureGate)
+		return res
+	}
+	if def.ID == "basic_health_plan" && modern.CountryHealthcareRegime(cc.ISO3, int64(cc.GDPPerCapitaUSD)) == modern.HealthcareRegimeUniversal {
+		res.Eligible = false
+		res.ReasonEN = "Covered by universal healthcare"
+		res.ReasonRU = "Покрывается всеобщей медициной"
+		res.RawErr = fmt.Sprintf("basic_health_plan not offered in universal healthcare regime %q", cc.ISO3)
+		return res
+	}
+
 	// 1. Retake cooldown check for stochastic exams.
 	if pc.LicenseRetakeCooldown != nil {
 		if until, ok := pc.LicenseRetakeCooldown[def.ID]; ok && state.Clock.Tick < until {
@@ -83,36 +101,101 @@ func (e *Engine) evaluateItemEligibility(
 		}
 	}
 
-	// 2. Duplicate ownership vs cross-border license recertification (35% cost).
+	// 2. Duplicate ownership vs cross-border license recertification vs slot exclusivity.
+	surface := def.EffectiveSurface()
 	if _, ownedIC, hasOwned := e.findOwnedItemByDef(state, actor.ID, def.ID); hasOwned {
-		if def.JurisdictionScoped && ownedIC.JurisdictionISO3 != "" && cc.ISO3 != "" && ownedIC.JurisdictionISO3 != cc.ISO3 {
-			res.NeedsRecert = true
+		if surface == kernel.SurfaceSubscription {
+			if ownedIC.IsActivePaid() {
+				res.Eligible = false
+				res.AlreadyOwned = true
+				res.ReasonEN = "Active"
+				res.ReasonRU = "Активна"
+				res.RawErr = fmt.Sprintf("already subscribed to %q", def.ID)
+				return res
+			}
+			// Cancelled or lapsed subscription can be re-activated below.
+		} else {
+			if def.JurisdictionScoped && ownedIC.JurisdictionISO3 != "" && cc.ISO3 != "" && ownedIC.JurisdictionISO3 != cc.ISO3 {
+				res.NeedsRecert = true
+				return res
+			}
+			res.Eligible = false
+			res.AlreadyOwned = true
+			if surface == kernel.SurfaceCredential {
+				res.ReasonEN = "Already earned"
+				res.ReasonRU = "Уже получено"
+				res.RawErr = fmt.Sprintf("already own credential %q", def.ID)
+			} else {
+				res.ReasonEN = "Already owned"
+				res.ReasonRU = "Уже в собственности"
+				res.RawErr = fmt.Sprintf("already own item %q", def.ID)
+			}
 			return res
 		}
-		res.Eligible = false
-		res.AlreadyOwned = true
-		if def.Category == "credential" {
-			res.ReasonEN = "Already earned"
-			res.ReasonRU = "Уже получено"
-			res.RawErr = fmt.Sprintf("already own credential %q", def.ID)
-		} else {
-			res.ReasonEN = "Already owned"
-			res.ReasonRU = "Уже в собственности"
-			res.RawErr = fmt.Sprintf("already own item %q", def.ID)
+	} else if def.Slot != "" && (surface == kernel.SurfaceStore || surface == kernel.SurfaceSubscription) {
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			otherEnt := state.Entities.Get(edge.To)
+			if otherEnt == nil || !otherEnt.Alive || otherEnt.Kind != kernel.KindItem {
+				continue
+			}
+			otherIC, okO, _ := kernel.GetComponent[modern.ItemComponent](otherEnt, e.Components, modern.CompItem)
+			if !okO || otherIC.DefID == def.ID || !otherIC.IsActivePaid() {
+				continue
+			}
+			otherSlot := otherIC.Slot
+			if otherSlot == "" && e.Bundle != nil {
+				if oDef, hasO := e.Bundle.ItemDef(otherIC.DefID); hasO {
+					otherSlot = oDef.Slot
+				}
+			}
+			if otherSlot == def.Slot {
+				res.Eligible = false
+				res.AlreadyOwned = true
+				if surface == kernel.SurfaceSubscription {
+					res.ReasonEN = "Cancel active plan first"
+					res.ReasonRU = "Сначала отмените текущий план"
+				} else {
+					res.ReasonEN = "Slot occupied (sell current first)"
+					res.ReasonRU = "Слот занят (сначала продайте)"
+				}
+				res.RawErr = fmt.Sprintf("slot %q already occupied by %q", def.Slot, otherIC.DefID)
+				return res
+			}
 		}
-		return res
 	}
 
-	// 2b. Minimum age gate (e.g., age 18+ for Driver's License).
-	if def.RequiredMinAge > 0 && pc.AgeYears < def.RequiredMinAge {
+	// 2b. Minimum and maximum age gates.
+	minAge := def.EffectiveMinAge()
+	if pc.AgeYears < minAge {
 		res.Eligible = false
-		res.ReasonEN = fmt.Sprintf("Age %d+ required", def.RequiredMinAge)
-		res.ReasonRU = fmt.Sprintf("Требуется возраст %d+", def.RequiredMinAge)
-		res.RawErr = fmt.Sprintf("age %d+ required for %q", def.RequiredMinAge, def.ID)
+		res.MinAge = minAge
+		res.ReasonEN = fmt.Sprintf("Age %d+ required", minAge)
+		res.ReasonRU = fmt.Sprintf("Требуется возраст %d+", minAge)
+		res.RawErr = fmt.Sprintf("age %d+ required for %q", minAge, def.ID)
+		return res
+	}
+	if def.MaxAge > 0 && pc.AgeYears > def.MaxAge {
+		res.Eligible = false
+		res.MaxAge = def.MaxAge
+		res.ReasonEN = fmt.Sprintf("Max age %d", def.MaxAge)
+		res.ReasonRU = fmt.Sprintf("До %d лет", def.MaxAge)
+		res.RawErr = fmt.Sprintf("max age %d exceeded for %q", def.MaxAge, def.ID)
 		return res
 	}
 
-	// 3. Health & aviation medical gate (if configured).
+	// 2c. Tax & Legal Counsel high-capital/business/offshore threshold gate.
+	if def.ID == "tax_legal_retainer" {
+		nwUSD := modern.EstimateNetWorthUSD(state, e.Components, actor.ID)
+		if nwUSD < 25_000_000 && !e.actorOwnsBusiness(state, actor.ID) && pc.OffshoreBalanceUSD <= 0 {
+			res.Eligible = false
+			res.ReasonEN = "Requires $250K NW, business, or offshore"
+			res.ReasonRU = "Нужен капитал $250K+, бизнес или офшор"
+			res.RawErr = "requires $250K net worth, an active business, or offshore account"
+			return res
+		}
+	}
+
+	// 3. Health & mobility medical gate.
 	if def.RequiredMinHealth > 0 {
 		hp := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:health", actor.BaseStats["core:stat:health"], 0, 100, true)
 		if hp < def.RequiredMinHealth {
@@ -123,11 +206,11 @@ func (e *Engine) evaluateItemEligibility(
 			return res
 		}
 	}
-	if def.ID == "atpl_pilot_license" && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
+	if (def.BlocksMobilityImpaired || def.ID == "atpl_pilot_license") && modern.HasTrait(pc.CongenitalTraits, modern.CongLame) {
 		res.Eligible = false
-		res.ReasonEN = "Class 1 aviation medical required"
-		res.ReasonRU = "Требуется лётная медкомиссия (1 класс)"
-		res.RawErr = "credential eligibility: mobility condition incompatible with aviation medical"
+		res.ReasonEN = "Mobility medical restriction"
+		res.ReasonRU = "Мед. ограничение по подвижности"
+		res.RawErr = "credential eligibility: mobility condition incompatible with requirement"
 		return res
 	}
 
@@ -151,7 +234,7 @@ func (e *Engine) evaluateItemEligibility(
 	// 4. Required degrees (AND condition). When combined purely with RequiredMajors (no sector/rung OR),
 	//    require the degree tier and faculty to match together (e.g., Medicine MD, Law JD, PE Engineering).
 	if len(def.RequiredDegrees) > 0 {
-		pureDegreeMajor := len(def.RequiredMajors) > 0 && len(def.RequiredSectors) == 0 &&
+		pureDegreeMajor := len(def.RequiredMajors) > 0 && !def.RequireAllPathways && len(def.RequiredSectors) == 0 &&
 			def.RequiredMinRung == 0 && def.RequiredBranch == "" && !def.AllowBusinessOwner && def.RequiredMinEdu == 0
 		degOK := false
 		for _, reqDeg := range def.RequiredDegrees {
@@ -203,70 +286,132 @@ func (e *Engine) evaluateItemEligibility(
 	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, car, state.Clock.Tick)
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 
-	pathwayOK := false
+	majorOK := false
 	if len(def.RequiredMajors) > 0 {
 		for _, d := range modern.EffectiveEarnedDegrees(pc.EarnedDegrees, pc.Degrees) {
 			if slices.Contains(def.RequiredMajors, d.MajorID) {
-				pathwayOK = true
+				majorOK = true
 				break
 			}
 		}
 	}
-	if !pathwayOK && len(def.RequiredSectors) > 0 {
+	sectorOK := false
+	if len(def.RequiredSectors) > 0 {
 		if employed && slices.Contains(def.RequiredSectors, car.SectorID) {
-			pathwayOK = true
+			sectorOK = true
 		} else {
 			for _, h := range effHist {
 				if slices.Contains(def.RequiredSectors, h.SectorID) {
-					pathwayOK = true
+					sectorOK = true
 					break
 				}
 			}
 		}
 	}
-	if !pathwayOK && def.RequiredMinRung > 0 {
-		if employed && car.Rung >= def.RequiredMinRung {
-			pathwayOK = true
-		} else {
-			for _, h := range effHist {
-				if h.PeakRung >= def.RequiredMinRung {
-					pathwayOK = true
-					break
-				}
-			}
+	anyMaxRung := 0
+	mgmtMaxRung := 0
+	if employed {
+		anyMaxRung = car.Rung
+		if car.Branch == modern.BranchManagement {
+			mgmtMaxRung = car.Rung
 		}
 	}
-	if !pathwayOK && def.RequiredBranch != "" {
+	for _, h := range effHist {
+		if h.PeakRung > anyMaxRung {
+			anyMaxRung = h.PeakRung
+		}
+		if h.PeakBranch == modern.BranchManagement && h.PeakRung > mgmtMaxRung {
+			mgmtMaxRung = h.PeakRung
+		}
+	}
+	rungOK := def.RequiredMinRung > 0 && anyMaxRung >= def.RequiredMinRung
+	branchOK := false
+	if def.RequiredBranch != "" {
 		if employed && car.Branch == def.RequiredBranch {
-			pathwayOK = true
+			branchOK = true
 		} else {
 			for _, h := range effHist {
 				if h.PeakBranch == def.RequiredBranch {
-					pathwayOK = true
+					branchOK = true
 					break
 				}
 			}
 		}
 	}
-	if !pathwayOK && def.AllowBusinessOwner && e.actorOwnsBusiness(state, actor.ID) {
-		pathwayOK = true
+	maxBizHC := 0
+	ownsBiz := false
+	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		bEnt := state.Entities.Get(edge.To)
+		if bEnt == nil || !bEnt.Alive || (bEnt.Kind != kernel.KindBusiness && bEnt.Kind != kernel.KindFirm) {
+			continue
+		}
+		ownsBiz = true
+		if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, e.Components, modern.CompFirm); hasF {
+			hc := fc.Headcount
+			if hc <= 0 {
+				hc = 1
+			}
+			if hc > maxBizHC {
+				maxBizHC = hc
+			}
+		}
 	}
-	if !pathwayOK && def.RequiredMinEdu > 0 && edu >= def.RequiredMinEdu {
+	bizOK := def.AllowBusinessOwner && ownsBiz && (def.MinBusinessHeadcount == 0 || maxBizHC >= def.MinBusinessHeadcount)
+	eduOK := def.RequiredMinEdu > 0 && edu >= def.RequiredMinEdu
+
+	var pathwayOK bool
+	switch {
+	case def.ID == "exec_coaching":
+		// Executive coaching unlocks for Management Rung 3+, any track Rung 4+, or founders with Headcount >= 3.
+		pathwayOK = mgmtMaxRung >= 3 || anyMaxRung >= 4 || bizOK
+	case def.RequireAllPathways:
 		pathwayOK = true
+		if len(def.RequiredMajors) > 0 && !majorOK {
+			pathwayOK = false
+		}
+		if len(def.RequiredSectors) > 0 && !sectorOK {
+			pathwayOK = false
+		}
+		if def.RequiredMinRung > 0 && !rungOK {
+			pathwayOK = false
+		}
+		if def.RequiredBranch != "" && !branchOK {
+			pathwayOK = false
+		}
+		if def.AllowBusinessOwner && !bizOK {
+			pathwayOK = false
+		}
+		if def.RequiredMinEdu > 0 && !eduOK {
+			pathwayOK = false
+		}
+	default:
+		pathwayOK = majorOK || sectorOK || rungOK || branchOK || bizOK || eduOK
 	}
 
 	if !pathwayOK {
 		res.Eligible = false
 		switch def.ID {
 		case "cyber_cert":
-			res.ReasonEN = "Needs STEM/Trades major, Tech job, or Edu 48+"
-			res.ReasonRU = "Нужен тех. факультет, работа в ИТ или Обр. 48+"
+			res.ReasonEN = "Needs CS/EE major or Tech/Defense work"
+			res.ReasonRU = "Нужен ИТ/ЭЭ факультет или опыт в Тех/Обороне"
 		case "exec_coaching":
-			res.ReasonEN = "Needs Mid/Mgmt role, Econ degree, or Business"
-			res.ReasonRU = "Нужна роль от Middle/Упр., диплом экон. или бизнес"
+			res.ReasonEN = "Needs Rung 4+, Mgmt R3+, or Biz (3+ staff)"
+			res.ReasonRU = "Нужен ранг 4+, упр. 3+ или бизнес (3+ сотр.)"
 		case "cfa_charter":
 			res.ReasonEN = "Needs Finance/Sci major or Finance job"
 			res.ReasonRU = "Нужен факультет финансов/наук или работа в финансах"
+		case "cpa_charter":
+			res.ReasonEN = "Needs Finance/Law major or Finance/RE job"
+			res.ReasonRU = "Нужен факультет финансов/права или опыт"
+		case "pmp_cert":
+			res.ReasonEN = "Needs BA+ & Rung 2+ or Eng/Mgmt major"
+			res.ReasonRU = "Нужен бакалавр и опыт от Rung 2 / инж."
+		case "trade_master_cert":
+			res.ReasonEN = "Needs Trades/Eng major or Energy/RE job"
+			res.ReasonRU = "Нужен тех./инж. факультет или опыт"
+		case "clinical_specialty_cert":
+			res.ReasonEN = "Needs Medical License & Rung 3+ Medicine"
+			res.ReasonRU = "Нужна врачебная лицензия и ранг 3+"
 		default:
 			res.ReasonEN = "Prerequisites not met"
 			res.ReasonRU = "Не выполнены требования"
@@ -513,6 +658,11 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	}
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
 
+	agg := e.itemAggregateEffects(ws, actor.ID)
+	extraCred := agg.NetworkingBonus
+	if iv.RemoteTier != modern.RemoteOnsite {
+		extraCred += agg.RemoteInterviewAdd
+	}
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
@@ -525,7 +675,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 		EarnedTraits:       pc.EarnedTraits,
 		MajorMatch:         mm,
 		ExpMatch:           expMatch,
-		CredBonus:          e.careerCredentialBonus(cdef, activeTags),
+		CredBonus:          e.careerCredentialBonus(cdef, activeTags) + extraCred,
 		PublicationsCount:  pc.PublicationsCount,
 		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
 		PrepBonus:          iv.PrepBonus,

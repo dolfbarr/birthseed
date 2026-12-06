@@ -180,10 +180,10 @@ func TestV082ResumeLifecycleResignEligibilityAndOddsParity(t *testing.T) {
 		t.Fatalf("expected localized error for unemployed resign, got en=%q ru=%q", prevUnempEN.ErrorText, prevUnempRU.ErrorText)
 	}
 
-	// 2. Credential eligibility preserved after job exit: exec_coaching (RequiredMinRung >= 3) stays eligible via CareerHistory!
-	itemsView := eng.QueryItems("en")
+	// 2. Eligibility preserved after job exit: exec_coaching (RequiredMinRung >= 3) stays eligible via CareerHistory!
+	subsView := eng.QuerySubscriptions("en")
 	foundExecOK := false
-	for _, it := range itemsView.Catalog {
+	for _, it := range subsView.Catalog {
 		if it.DefID == "exec_coaching" && !it.EligibilityBlocked {
 			foundExecOK = true
 		}

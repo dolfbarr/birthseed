@@ -333,8 +333,8 @@ func TestV08CredentialsLicensingExamRecertificationAndHardRegulatedRoles(t *test
 		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLic}); err != nil {
 			t.Fatalf("buy medical_board_license attempt %d: %v", attempt, err)
 		}
-		iv := eng.QueryItems("en")
-		for _, own := range iv.OwnedItems {
+		cv := eng.QueryCredentials("en", false)
+		for _, own := range cv.OwnedCredentials {
 			if own.DefID == "medical_board_license" {
 				passed = true
 				// Non-resellable invariant!
@@ -376,15 +376,15 @@ func TestV08CredentialsLicensingExamRecertificationAndHardRegulatedRoles(t *test
 	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawDoc}); prev.Valid {
 		t.Fatal("expected attending_physician blocked in USA until DEU license is recertified")
 	}
-	ivUSA := eng.QueryItems("en")
+	cvUSA := eng.QueryCredentials("en", false)
 	foundRecert := false
-	for _, row := range ivUSA.Catalog {
+	for _, row := range cvUSA.Licenses {
 		if row.DefID == "medical_board_license" && row.NeedsRecert {
 			foundRecert = true
 		}
 	}
 	if !foundRecert {
-		t.Fatal("expected medical_board_license flagged NeedsRecert=true in USA Shop catalog")
+		t.Fatal("expected medical_board_license flagged NeedsRecert=true in USA Credentials")
 	}
 	_ = actor
 	if err := ws.Ledger.VerifyConservation(); err != nil {
@@ -638,8 +638,8 @@ func TestV08FullBranchesConversionMastersLicensesLayoffPromoAndQueries(t *testin
 		t.Fatal("expected bar_exam_license to pass at Edu=95")
 	}
 	// Non-resellable credential cannot be sold!
-	itemsView := eng.QueryItems("ru")
-	for _, oi := range itemsView.OwnedItems {
+	credsView := eng.QueryCredentials("ru", false)
+	for _, oi := range credsView.OwnedCredentials {
 		if oi.DefID == "bar_exam_license" {
 			rawSell, _ := sim.MarshalPayload(sim.SellItemPayload{ItemID: oi.EntityID})
 			if prev := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdSellItem, Payload: rawSell}); prev.Valid {
@@ -660,9 +660,9 @@ func TestV08FullBranchesConversionMastersLicensesLayoffPromoAndQueries(t *testin
 		}
 	}
 	mustApply(t, eng, sim.CmdRelocate, sim.RelocatePayload{TargetCityID: berlinID})
-	itemsDE := eng.QueryItems("en")
+	credsDE := eng.QueryCredentials("en", false)
 	sawRecert := false
-	for _, cat := range itemsDE.Catalog {
+	for _, cat := range credsDE.Licenses {
 		if cat.DefID == "bar_exam_license" && cat.NeedsRecert {
 			sawRecert = true
 		}

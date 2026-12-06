@@ -455,6 +455,12 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("You already hold this credential.", "У вас уже есть этот сертификат/лицензия.")
 	case strings.Contains(lower, "credential cannot be sold"):
 		return pick("Professional credentials and licenses cannot be resold.", "Профессиональные сертификаты и лицензии нельзя продать.")
+	case strings.Contains(lower, "already occupied"):
+		return pick("This item slot is already occupied — sell or cancel your current item first.", "Этот слот уже занят — сначала продайте вещь или отмените текущий план.")
+	case strings.Contains(lower, "already subscribed"):
+		return pick("This plan is already active.", "Этот план уже подключён.")
+	case strings.Contains(lower, "not offered in universal healthcare"):
+		return pick("Basic catastrophic health plan is not needed under universal public healthcare.", "Базовая страховка не требуется в стране со всеобщей системой здравоохранения.")
 	case strings.Contains(lower, "interview already in progress"):
 		return pick("Finish your active interview before applying to another role.", "Завершите текущее собеседование перед подачей на новую вакансию.")
 	case strings.Contains(lower, "already self-managing"):

@@ -508,8 +508,11 @@ func (e *Engine) buildAutopilotProfile() (modern.CharacterProfile, *kernel.Entit
 	}
 
 	ownsHome := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
-	rentL, livL, _ := household.EstimateMonthlyLivingCost(ws, city, cc, pc, ownsHome)
-	outflowUSD := modern.ConvertCurrencyFX(ws, rentL+livL, cc.Currency, kernel.ReserveCurrency)
+	agg := e.itemAggregateEffects(ws, actor.ID)
+	rentL, livL, _ := household.EstimateMonthlyLivingCostWithItems(ws, city, cc, pc, ownsHome, agg)
+	nwUSDForItems := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
+	itemUpkeepL := modern.EstimateMonthlyItemUpkeep(ws, e.Components, e.Bundle, actor.ID, &city, &cc, &car, nwUSDForItems)
+	outflowUSD := modern.ConvertCurrencyFX(ws, rentL+livL+itemUpkeepL, cc.Currency, kernel.ReserveCurrency)
 
 	var arrearsUSD, debtSvcUSD kernel.Amount
 	for _, c := range ws.Contracts.ActiveOutflows() {
@@ -523,9 +526,6 @@ func (e *Engine) buildAutopilotProfile() (modern.CharacterProfile, *kernel.Entit
 			debtSvcUSD += modern.ConvertCurrencyFX(ws, c.Amount, c.Resource, kernel.ReserveCurrency)
 		}
 		outflowUSD += modern.ConvertCurrencyFX(ws, c.Amount, c.Resource, kernel.ReserveCurrency)
-	}
-	if pc.TaxRetainerActive {
-		outflowUSD += 32_000
 	}
 
 	liquidUSD := modern.ComputeLiquidUSD(ws, actor.ID)

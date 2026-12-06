@@ -235,7 +235,7 @@ func TestV0101DriversLicenseCarGateAndTrafficCitation(t *testing.T) {
 	acquired := false
 	for attempt := 0; attempt < 5 && !acquired; attempt++ {
 		if _, err := engAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawDL}); err == nil {
-			for _, it := range engAdult.QueryItems("en").OwnedItems {
+			for _, it := range engAdult.QueryCredentials("en", false).OwnedCredentials {
 				if it.DefID == "drivers_license" {
 					acquired = true
 					break

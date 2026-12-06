@@ -372,6 +372,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 		return env, err
 	}
 	e.State = ws
+	e.reconcileOwnedItemsOnLoad(env.SimVersion)
 	return env, nil
 }
 

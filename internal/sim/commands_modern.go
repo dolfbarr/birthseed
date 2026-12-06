@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
@@ -16,18 +18,19 @@ import (
 
 // Modern domain two-phase command names.
 const (
-	CmdBuyAsset          = "buy_asset"
-	CmdSellAsset         = "sell_asset"
-	CmdBuyBond           = "buy_bond"
-	CmdSellBond          = "sell_bond"
-	CmdBuyItem           = "buy_item"
-	CmdSellItem          = "sell_item"
-	CmdSetLifestyle      = "set_lifestyle"
-	CmdApplyJob          = "apply_job"
-	CmdRelocate          = "relocate"
-	CmdAcceptOpportunity = "accept_opportunity"
-	CmdPinOpportunity    = "pin_opportunity"
-	CmdTakeMortgage      = "take_mortgage"
+	CmdBuyAsset           = "buy_asset"
+	CmdSellAsset          = "sell_asset"
+	CmdBuyBond            = "buy_bond"
+	CmdSellBond           = "sell_bond"
+	CmdBuyItem            = "buy_item"
+	CmdSellItem           = "sell_item"
+	CmdCancelSubscription = "cancel_subscription"
+	CmdSetLifestyle       = "set_lifestyle"
+	CmdApplyJob           = "apply_job"
+	CmdRelocate           = "relocate"
+	CmdAcceptOpportunity  = "accept_opportunity"
+	CmdPinOpportunity     = "pin_opportunity"
+	CmdTakeMortgage       = "take_mortgage"
 )
 
 func (e *Engine) registerModernCommands() {
@@ -37,6 +40,7 @@ func (e *Engine) registerModernCommands() {
 	e.RegisterCommand(CmdSellBond, &sellBondHandler{eng: e})
 	e.RegisterCommand(CmdBuyItem, &buyItemHandler{eng: e})
 	e.RegisterCommand(CmdSellItem, &sellItemHandler{eng: e})
+	e.RegisterCommand(CmdCancelSubscription, &cancelSubscriptionHandler{eng: e})
 	e.RegisterCommand(CmdSetLifestyle, &setLifestyleHandler{eng: e})
 	e.RegisterCommand(CmdApplyJob, &applyJobHandler{eng: e})
 	e.RegisterCommand(CmdRelocate, &relocateHandler{eng: e})
@@ -179,6 +183,9 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 				absUSD := chosen.CashDeltaUSD
 				if absUSD < 0 {
 					absUSD = -absUSD
+					if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
+						absUSD = applyPercentDiscountAmount(absUSD, disc)
+					}
 				}
 				scaledUSD := modern.ScaledNominalAmount(absUSD, cpi, ws.RedenomFactor[cc.Currency])
 				localAmt := kernel.Amount(math.Round(float64(scaledUSD) * fx))
@@ -188,6 +195,244 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 					_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, localAmt, 1_000_000_000, "storylet:choice_cost")
 				}
 			}
+		}
+	}
+}
+
+func (e *Engine) itemAggregateEffects(state *kernel.WorldState, actorID kernel.EntityID) modern.ItemAggregateEffects {
+	if e == nil || state == nil || state.Entities == nil {
+		return modern.ItemAggregateEffects{}
+	}
+	actor := state.Entities.Get(actorID)
+	if actor == nil {
+		return modern.ItemAggregateEffects{}
+	}
+	pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	var pcPtr *modern.PersonComponent
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	var carPtr *modern.CareerComponent
+	if okPC {
+		pcPtr = &pc
+		if cEnt := state.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+			if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okC {
+				cityPtr = &ci
+			}
+		}
+		if ctEnt := state.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+			if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okCC {
+				ccPtr = &cc
+			}
+		}
+	}
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+		carPtr = &car
+	}
+	return modern.AggregateActorItemEffects(state, e.Components, e.Bundle, actorID, cityPtr, ccPtr, pcPtr, carPtr)
+}
+
+func (e *Engine) medicalStoryletDiscount(state *kernel.WorldState, actor *kernel.Entity, st modern.StoryletDef) float64 {
+	if actor == nil {
+		return 0
+	}
+	if st.Category != "health" && st.ID != "health_scare" && st.ID != "burnout_warning" && st.ID != "stress_overwork_crisis" {
+		return 0
+	}
+	return e.itemAggregateEffects(state, actor.ID).MedicalCostDiscount
+}
+
+func applyPercentDiscountAmount(amt kernel.Amount, disc float64) kernel.Amount {
+	if amt <= 0 || disc <= 0 {
+		return amt
+	}
+	if disc > 0.85 {
+		disc = 0.85
+	}
+	keepBps := int64(math.Round((1.0 - disc) * 10_000))
+	if scaled, err := kernel.MulDiv(amt, keepBps, 10_000); err == nil && scaled > 0 {
+		return scaled
+	}
+	return amt
+}
+
+func shouldReconcilePreV0105(ver string) bool {
+	ver = strings.TrimPrefix(strings.TrimSpace(ver), "v")
+	if ver == "" {
+		return true
+	}
+	parts := strings.Split(ver, ".")
+	if len(parts) < 2 {
+		return true
+	}
+	maj, errMaj := strconv.Atoi(parts[0])
+	min, errMin := strconv.Atoi(parts[1])
+	if errMaj != nil || errMin != nil {
+		return true
+	}
+	var pat int
+	if len(parts) >= 3 {
+		pat, _ = strconv.Atoi(parts[2])
+	}
+	return maj == 0 && (min < 10 || (min == 10 && pat < 5))
+}
+
+func (e *Engine) reconcileOwnedItemsOnLoad(simVersion string) {
+	if e == nil || e.State == nil || e.State.Entities == nil || !shouldReconcilePreV0105(simVersion) {
+		return
+	}
+	ws := e.State
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		actor := ws.Entities.Get(pid)
+		if actor == nil || !actor.Alive {
+			continue
+		}
+		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+		if !hasPC {
+			continue
+		}
+		var city modern.CityComponent
+		var cc modern.CountryComponent
+		var cityPtr *modern.CityComponent
+		var ccPtr *modern.CountryComponent
+		var carPtr *modern.CareerComponent
+		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+			if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okC {
+				city = ci
+				cityPtr = &city
+			}
+		}
+		if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+			if ctry, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okCC {
+				cc = ctry
+				ccPtr = &cc
+			}
+		}
+		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+			carPtr = &car
+		}
+		nwUSD := modern.EstimateNetWorthUSD(ws, e.Components, pid)
+
+		hasRetainerItem := false
+		for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
+			itEnt := ws.Entities.Get(edge.To)
+			if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
+				continue
+			}
+			ic, okIC, _ := kernel.GetComponent[modern.ItemComponent](itEnt, e.Components, modern.CompItem)
+			if !okIC {
+				continue
+			}
+			if ic.DefID == "tax_legal_retainer" {
+				hasRetainerItem = true
+			}
+			def, hasDef := kernel.ItemDef{}, false
+			if e.Bundle != nil {
+				def, hasDef = e.Bundle.ItemDef(ic.DefID)
+			}
+			changed := false
+			if ic.AcquiredTick == 0 && itEnt.CreatedAt > 0 {
+				ic.AcquiredTick = itEnt.CreatedAt
+				changed = true
+			}
+			if hasDef {
+				surface := string(def.EffectiveSurface())
+				if ic.Surface == "" {
+					ic.Surface = surface
+					if surface == string(kernel.SurfaceSubscription) {
+						ic.SubscriptionActive = true
+						ic.SubscribedMonths = 1
+					}
+					changed = true
+				}
+				if ic.Slot == "" && def.Slot != "" {
+					ic.Slot = def.Slot
+					changed = true
+				}
+				if ic.DepreciationPerMonth == 0 && def.DepreciationPerMonth > 0 {
+					ic.DepreciationPerMonth = def.DepreciationPerMonth
+					changed = true
+				}
+				if ic.Surface == string(kernel.SurfaceSubscription) && ccPtr != nil {
+					_, upLoc := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+					if upLoc > 0 {
+						ic.PurchasePrice = 0
+						ic.UpkeepMonthly = upLoc
+						ic.Currency = ccPtr.Currency
+						ic.Liquidity = 0
+						changed = true
+					}
+				}
+				tag := fmt.Sprintf("item:%d", itEnt.ID)
+				ws.Modifiers.RemoveBySourceTag(tag)
+				if ic.IsActivePaid() {
+					for i, m := range def.GrantedModifiers {
+						_ = ws.Modifiers.Add(kernel.Modifier{
+							ID:        fmt.Sprintf("%s:%d", tag, i),
+							EntityID:  pid,
+							Stat:      m.Stat,
+							Op:        m.Op,
+							Value:     m.Value,
+							Source:    kernel.NewTextRef(def.NameKey, nil),
+							SourceTag: tag,
+						})
+					}
+				}
+			}
+			if changed {
+				_ = kernel.SetComponent(itEnt, e.Components, modern.CompItem, ic)
+			}
+		}
+
+		legacyContractActive := false
+		if ws.Contracts != nil {
+			contractsChanged := false
+			for _, c := range ws.Contracts.ActiveOutflows() {
+				if c.Payer == pid && c.Kind == "tax_retainer" {
+					legacyContractActive = true
+					c.Active = false
+					contractsChanged = true
+				}
+			}
+			if contractsChanged {
+				ws.Contracts.RebuildIndexes()
+			}
+		}
+		if (pc.TaxRetainerActive || legacyContractActive) && !hasRetainerItem && ccPtr != nil {
+			upkeepLoc := kernel.Amount(32_000)
+			if e.Bundle != nil {
+				if retDef, okDef := e.Bundle.ItemDef("tax_legal_retainer"); okDef {
+					if _, u := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, retDef, nwUSD); u > 0 {
+						upkeepLoc = u
+					}
+				}
+			}
+			retEnt := ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindItem,
+				DefID:     "tax_legal_retainer",
+				NameRef:   kernel.NewTextRef("modern.item.tax_legal_retainer", nil),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			_ = kernel.SetComponent(retEnt, e.Components, modern.CompItem, modern.ItemComponent{
+				DefID:              "tax_legal_retainer",
+				Surface:            string(kernel.SurfaceSubscription),
+				Slot:               "legal_retainer",
+				Currency:           ccPtr.Currency,
+				PurchasePrice:      0,
+				UpkeepMonthly:      upkeepLoc,
+				Liquidity:          0,
+				AcquiredTick:       ws.Clock.Tick,
+				JurisdictionISO3:   ccPtr.ISO3,
+				SubscriptionActive: true,
+				SubscribedMonths:   1,
+			})
+			ws.Graph.Add(kernel.Relation{From: pid, To: retEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+			pc.TaxRetainerActive = true
+			_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+		}
+
+		if e.Bundle != nil {
+			modern.RebuildActorItemTags(ws, e.Components, e.Bundle, actor)
 		}
 	}
 }
@@ -848,6 +1093,13 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 				Status: wire.ActionStatusCompleted,
 				Detail: elig.RawErr,
 			}
+		case elig.MinAge > 0 || elig.MaxAge > 0:
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusAgeLocked,
+				MinAge: elig.MinAge,
+				MaxAge: elig.MaxAge,
+				Detail: elig.RawErr,
+			}
 		case elig.CooldownMonths > 0:
 			return ActionPlan{}, &ActionBlockedError{
 				Status:         wire.ActionStatusCooldown,
@@ -863,18 +1115,20 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			}
 		}
 	}
-	fx := state.Ledger.FXRates[cc.Currency]
-	if fx <= 0 {
-		fx = 1.0
+	var carPtr *modern.CareerComponent
+	if car, okC, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); okC && car.EmployerID != 0 {
+		carPtr = &car
 	}
-	priceLocal := kernel.Amount(math.Round(float64(def.BasePrice) * fx))
-	if elig.NeedsRecert {
+	nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
+	priceLocal, upkeepLocal := modern.ComputeItemPricing(state, h.eng.Components, &city, &cc, carPtr, def, nwUSD)
+	if def.EffectiveSurface() == kernel.SurfaceSubscription {
+		priceLocal = upkeepLocal
+	} else if elig.NeedsRecert {
 		priceLocal = kernel.Amount(math.Round(float64(priceLocal) * 0.35))
+		if priceLocal < 100 {
+			priceLocal = 100
+		}
 	}
-	if priceLocal < 100 {
-		priceLocal = 100
-	}
-	upkeepLocal := kernel.Amount(math.Round(float64(def.UpkeepPerMonth) * fx))
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, priceLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -886,7 +1140,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	itemNameRef := kernel.NewTextRef(def.NameKey, nil)
 	itemName := h.eng.RenderTextRef("en", itemNameRef)
 
-	isExam := def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
+	isExam := def.EffectiveSurface() == kernel.SurfaceCredential && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
 	if isExam {
 		odds := h.eng.computeCredentialExamOdds(state, actor, pc, def)
 		dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -940,14 +1194,20 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}, nil
 	}
 
+	deltaLabel := kernel.NewTextRef("modern.delta.item", nil)
+	deltaAfter := "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency)
+	if def.EffectiveSurface() == kernel.SurfaceSubscription {
+		deltaLabel = kernel.NewTextRef("modern.delta.subscription", nil)
+		deltaAfter = "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency) + "/mo"
+	}
 	return ActionPlan{
 		CommandType: CmdBuyItem,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:    kernel.NewTextRef("modern.delta.item", nil),
+			Label:    deltaLabel,
 			Before:   "—",
 			After:    itemName,
 			AfterRef: &itemNameRef,
-			Delta:    "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency),
+			Delta:    deltaAfter,
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyItemPlan{
@@ -977,7 +1237,11 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HouseholdPool, p.Currency, p.Currency, p.PriceLocal, depth, "item:buy"); err != nil {
+	catTag := "item:buy"
+	if p.ItemDef.EffectiveSurface() == kernel.SurfaceSubscription {
+		catTag = "subscription:enroll"
+	}
+	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HouseholdPool, p.Currency, p.Currency, p.PriceLocal, depth, catTag); err != nil {
 		return err
 	}
 	if p.IsExam && ws.RNG.Float64() >= p.FinalOdds {
@@ -1012,33 +1276,61 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		}
 	}
 
-	itemEnt := ws.Entities.Add(kernel.Entity{
-		Kind:      kernel.KindItem,
-		DefID:     p.ItemDef.ID,
-		NameRef:   kernel.NewTextRef(p.ItemDef.NameKey, nil),
-		CreatedAt: ws.Clock.Tick,
-		Alive:     true,
-	})
-	if err := kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, modern.ItemComponent{
-		DefID:            p.ItemDef.ID,
-		Currency:         p.Currency,
-		PurchasePrice:    p.PriceLocal,
-		UpkeepMonthly:    p.UpkeepLocal,
-		Liquidity:        p.ItemDef.Liquidity,
-		JurisdictionISO3: p.CountryISO3,
-	}); err != nil {
-		return err
-	}
-	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: itemEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
-	if actor.Tags == nil {
-		actor.Tags = make(map[string]bool)
-	}
-	for _, t := range p.ItemDef.GrantedTags {
-		if !p.ItemDef.JurisdictionScoped {
-			actor.Tags[t] = true
+	surface := p.ItemDef.EffectiveSurface()
+	var itemEnt *kernel.Entity
+	if surface == kernel.SurfaceSubscription {
+		if existingEnt, existingIC, has := h.eng.findOwnedItemByDef(ws, p.ActorID, p.ItemDef.ID); has {
+			existingIC.Surface = string(surface)
+			existingIC.Slot = p.ItemDef.Slot
+			existingIC.Currency = p.Currency
+			existingIC.PurchasePrice = 0
+			existingIC.UpkeepMonthly = p.UpkeepLocal
+			existingIC.Liquidity = 0
+			existingIC.AcquiredTick = ws.Clock.Tick
+			existingIC.JurisdictionISO3 = p.CountryISO3
+			existingIC.SubscriptionActive = true
+			existingIC.SubscribedMonths = 1
+			existingIC.MissedUpkeepMonths = 0
+			existingIC.UpkeepLapsed = false
+			if err := kernel.SetComponent(existingEnt, ctx.Components, modern.CompItem, existingIC); err != nil {
+				return err
+			}
+			itemEnt = existingEnt
 		}
 	}
+	if itemEnt == nil {
+		purchasePrice := p.PriceLocal
+		if surface == kernel.SurfaceSubscription {
+			purchasePrice = 0
+		}
+		itemEnt = ws.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindItem,
+			DefID:     p.ItemDef.ID,
+			NameRef:   kernel.NewTextRef(p.ItemDef.NameKey, nil),
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		if err := kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, modern.ItemComponent{
+			DefID:                p.ItemDef.ID,
+			Surface:              string(surface),
+			Slot:                 p.ItemDef.Slot,
+			Currency:             p.Currency,
+			PurchasePrice:        purchasePrice,
+			UpkeepMonthly:        p.UpkeepLocal,
+			Liquidity:            p.ItemDef.Liquidity,
+			DepreciationPerMonth: p.ItemDef.DepreciationPerMonth,
+			AcquiredTick:         ws.Clock.Tick,
+			JurisdictionISO3:     p.CountryISO3,
+			SubscriptionActive:   surface == kernel.SurfaceSubscription,
+			SubscribedMonths:     1,
+		}); err != nil {
+			return err
+		}
+		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: itemEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	}
+
 	tag := fmt.Sprintf("item:%d", itemEnt.ID)
+	ws.Modifiers.RemoveBySourceTag(tag)
 	for i, m := range p.ItemDef.GrantedModifiers {
 		_ = ws.Modifiers.Add(kernel.Modifier{
 			ID:        fmt.Sprintf("%s:%d", tag, i),
@@ -1050,11 +1342,30 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 			SourceTag: tag,
 		})
 	}
-	if p.IsExam {
+	if p.ItemDef.Effects.ExamPassOneShotEdu > 0 {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC {
+			addSoftCapStatDelta(actor, pc, true, "core:stat:education", p.ItemDef.Effects.ExamPassOneShotEdu)
+		}
+	}
+	if p.ItemDef.ID == "tax_legal_retainer" {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && !pc.TaxRetainerActive {
+			pc.TaxRetainerActive = true
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
+	}
+	modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, actor)
+
+	switch {
+	case p.IsExam:
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.license_passed", map[string]kernel.ParamValue{
 			"Item": kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
 		}), nil)
-	} else {
+	case surface == kernel.SurfaceSubscription:
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.policy_enrolled", map[string]kernel.ParamValue{
+			"Item":    kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
+			"Monthly": kernel.MoneyValParam(p.UpkeepLocal, p.Currency),
+		}), nil)
+	default:
 		ctx.RecordChronicle("item", kernel.NewTextRef("modern.chron.item_trade", map[string]kernel.ParamValue{
 			"Item": kernel.RefParam(kernel.NewTextRef(p.ItemDef.NameKey, nil)),
 		}), nil)
@@ -1087,11 +1398,13 @@ type SellItemPayload struct {
 type sellItemPlan struct {
 	ActorID       kernel.EntityID
 	ItemID        kernel.EntityID
+	DefID         string
 	RelID         kernel.RelationID
 	ResalePrice   kernel.Amount
 	Currency      kernel.ResourceID
 	HouseholdPool kernel.EntityID
 	NameRef       kernel.TextRef
+	IsCancelSub   bool
 }
 
 type sellItemHandler struct{ eng *Engine }
@@ -1117,10 +1430,38 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: missing item component", ErrInvalidCommand)
 	}
-	if ic.Liquidity <= 0 {
+	surface := ic.Surface
+	if surface == "" && h.eng.Bundle != nil {
+		if def, hasDef := h.eng.Bundle.ItemDef(ic.DefID); hasDef {
+			surface = string(def.EffectiveSurface())
+		}
+	}
+	if surface == string(kernel.SurfaceSubscription) {
+		return ActionPlan{
+			CommandType: CmdSellItem,
+			GuaranteedDeltas: []PlanDelta{{
+				Label:  kernel.NewTextRef("modern.delta.subscription", nil),
+				Before: "Active",
+				After:  "Canceled",
+				Delta:  "$0",
+			}},
+			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+			InternalData: sellItemPlan{
+				ActorID:     actor.ID,
+				ItemID:      itemEnt.ID,
+				DefID:       ic.DefID,
+				RelID:       rels[0],
+				Currency:    ic.Currency,
+				NameRef:     itemEnt.NameRef,
+				IsCancelSub: true,
+			},
+		}, nil
+	}
+	if surface == string(kernel.SurfaceCredential) || ic.Liquidity <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: this credential cannot be sold", ErrInvalidCommand)
 	}
-	resale := kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity))
+	ic.Surface = surface
+	resale := modern.EstimateItemResaleValue(ic, state.Clock.Tick)
 	balBefore := state.Ledger.Balance(actor.ID, ic.Currency)
 	return ActionPlan{
 		CommandType: CmdSellItem,
@@ -1134,6 +1475,7 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		InternalData: sellItemPlan{
 			ActorID:       actor.ID,
 			ItemID:        itemEnt.ID,
+			DefID:         ic.DefID,
 			RelID:         rels[0],
 			ResalePrice:   resale,
 			Currency:      ic.Currency,
@@ -1149,6 +1491,10 @@ func (h *sellItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		return fmt.Errorf("%w: invalid sell_item plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if p.IsCancelSub {
+		return h.eng.executeCancelSubscription(ctx, actor, ws.Entities.Get(p.ItemID), p.RelID, p.DefID, p.NameRef)
+	}
 	if p.ResalePrice > 0 && p.HouseholdPool != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HouseholdPool, p.ActorID, p.Currency, p.ResalePrice, "item:sell", true); err != nil {
 			return err
@@ -1159,8 +1505,152 @@ func (h *sellItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	if ent := ws.Entities.Get(p.ItemID); ent != nil {
 		ent.Alive = false
 	}
+	if actor != nil {
+		modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, actor)
+	}
 	ctx.RecordChronicle("item", kernel.NewTextRef("modern.chron.item_trade", map[string]kernel.ParamValue{
 		"Item": kernel.RefParam(p.NameRef),
+	}), nil)
+	return nil
+}
+
+// CancelSubscriptionPayload cancels an active recurring policy or retainer cleanly with $0 refund.
+type CancelSubscriptionPayload struct {
+	ItemID kernel.EntityID `json:"item_id,omitempty"`
+	DefID  string          `json:"def_id,omitempty"`
+}
+
+type cancelSubscriptionPlan struct {
+	ActorID kernel.EntityID
+	ItemID  kernel.EntityID
+	DefID   string
+	RelID   kernel.RelationID
+	NameRef kernel.TextRef
+}
+
+type cancelSubscriptionHandler struct{ eng *Engine }
+
+func (h *cancelSubscriptionHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p CancelSubscriptionPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	var targetEnt *kernel.Entity
+	var targetIC modern.ItemComponent
+	var relID kernel.RelationID
+	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		itEnt := state.Entities.Get(edge.To)
+		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
+			continue
+		}
+		ic, okIC, _ := kernel.GetComponent[modern.ItemComponent](itEnt, h.eng.Components, modern.CompItem)
+		if !okIC {
+			continue
+		}
+		if p.ItemID != 0 && itEnt.ID != p.ItemID {
+			continue
+		}
+		if p.DefID != "" && ic.DefID != p.DefID {
+			continue
+		}
+		surface := ic.Surface
+		if surface == "" && h.eng.Bundle != nil {
+			if def, hasDef := h.eng.Bundle.ItemDef(ic.DefID); hasDef {
+				surface = string(def.EffectiveSurface())
+			}
+		}
+		if surface == string(kernel.SurfaceSubscription) && ic.SubscriptionActive {
+			targetEnt = itEnt
+			targetIC = ic
+			relID = edge.ID
+			break
+		}
+	}
+	if targetEnt == nil {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusCompleted,
+			Detail: "subscription is not active",
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdCancelSubscription,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:    kernel.NewTextRef("modern.delta.subscription", nil),
+			Before:   h.eng.RenderTextRef("en", targetEnt.NameRef),
+			After:    "Canceled",
+			AfterRef: &targetEnt.NameRef,
+			Delta:    "$0",
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: cancelSubscriptionPlan{
+			ActorID: actor.ID,
+			ItemID:  targetEnt.ID,
+			DefID:   targetIC.DefID,
+			RelID:   relID,
+			NameRef: targetEnt.NameRef,
+		},
+	}, nil
+}
+
+func (h *cancelSubscriptionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(cancelSubscriptionPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid cancel_subscription plan", ErrInvalidCommand)
+	}
+	actor := ctx.State.Entities.Get(p.ActorID)
+	ent := ctx.State.Entities.Get(p.ItemID)
+	return h.eng.executeCancelSubscription(ctx, actor, ent, p.RelID, p.DefID, p.NameRef)
+}
+
+func (e *Engine) executeCancelSubscription(
+	ctx *kernel.TickContext,
+	actor *kernel.Entity,
+	itemEnt *kernel.Entity,
+	relID kernel.RelationID,
+	defID string,
+	nameRef kernel.TextRef,
+) error {
+	ws := ctx.State
+	if itemEnt != nil {
+		ws.Modifiers.RemoveBySourceTag(fmt.Sprintf("item:%d", itemEnt.ID))
+		if ic, okIC, _ := kernel.GetComponent[modern.ItemComponent](itemEnt, ctx.Components, modern.CompItem); okIC {
+			ic.SubscriptionActive = false
+			ic.UpkeepLapsed = false
+			ic.MissedUpkeepMonths = 0
+			_ = kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, ic)
+		}
+		itemEnt.Alive = false
+	}
+	if relID != 0 {
+		ws.Graph.Remove(relID)
+	}
+	if actor != nil {
+		if defID == "tax_legal_retainer" {
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC && pc.TaxRetainerActive {
+				pc.TaxRetainerActive = false
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			}
+			if ws.Contracts != nil {
+				changed := false
+				for _, c := range ws.Contracts.ActiveOutflows() {
+					if c.Payer == actor.ID && c.Kind == "tax_retainer" {
+						c.Active = false
+						changed = true
+					}
+				}
+				if changed {
+					ws.Contracts.RebuildIndexes()
+				}
+			}
+		}
+		modern.RebuildActorItemTags(ws, ctx.Components, e.Bundle, actor)
+	}
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.policy_canceled", map[string]kernel.ParamValue{
+		"Item": kernel.RefParam(nameRef),
 	}), nil)
 	return nil
 }
@@ -1389,6 +1879,11 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		cdef, pc.CareerHistory, activeCar, pc.EarnedDegrees, pc.Degrees,
 		activeTags, tCC.ISO3, hasMeister, state.Clock.Tick,
 	)
+	agg := h.eng.itemAggregateEffects(state, actor.ID)
+	extraCred := agg.NetworkingBonus
+	if remoteTier != modern.RemoteOnsite {
+		extraCred += agg.RemoteInterviewAdd
+	}
 	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
@@ -1401,7 +1896,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		EarnedTraits:       pc.EarnedTraits,
 		MajorMatch:         mm,
 		ExpMatch:           expMatch,
-		CredBonus:          h.eng.careerCredentialBonus(cdef, activeTags),
+		CredBonus:          h.eng.careerCredentialBonus(cdef, activeTags) + extraCred,
 		PublicationsCount:  pc.PublicationsCount,
 		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
 		PrepBonus:          0,

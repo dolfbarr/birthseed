@@ -107,6 +107,13 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	minSeed, _ := kernel.MulDiv(scaledWage, 2, 1)
+	agg := h.eng.itemAggregateEffects(state, actor.ID)
+	if agg.StartupCostDiscount > 0 && minSeed > 0 {
+		discBps := int64(math.Round((1.0 - clampFloat(agg.StartupCostDiscount, 0, 0.35)) * 10_000))
+		if discounted, dErr := kernel.MulDiv(minSeed, discBps, 10_000); dErr == nil && discounted > 100 {
+			minSeed = discounted
+		}
+	}
 	if p.SeedCapital < minSeed {
 		return ActionPlan{}, fmt.Errorf("%w: seed capital must be at least %s", ErrInvalidCommand, h.eng.FormatDisplayMoney(minSeed, cc.Currency))
 	}
@@ -150,6 +157,9 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 	if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "business"); earnedBias != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
+	}
+	if agg.NetworkingBonus > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.NetworkingBonus})
 	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.25, 0.92)

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"worldline/internal/domain/modern"
@@ -29,7 +30,6 @@ const (
 	minOffshoreTransferUSD kernel.Amount = 1_000_000  // $10,000 minimum
 	boutiqueDefenseUSD     kernel.Amount = 2_500_000  // $25,000 real USD
 	eliteDefenseUSD        kernel.Amount = 12_000_000 // $120,000 real USD
-	taxRetainerSetupUSD    kernel.Amount = 250_000    // $2,500 real USD
 	taxRetainerMonthlyUSD  kernel.Amount = 32_000     // $320/mo real USD
 	incarcerationMonths    kernel.Tick   = 12
 )
@@ -356,10 +356,12 @@ type setTaxRetainerPlan struct {
 	ActorID      kernel.EntityID
 	HHPoolID     kernel.EntityID
 	Currency     kernel.ResourceID
+	CountryISO3  string
 	Enable       bool
-	SetupLocal   kernel.Amount
 	MonthlyLocal kernel.Amount
 	DepthUSD     kernel.Amount
+	ItemDef      kernel.ItemDef
+	HasDef       bool
 }
 
 type setTaxRetainerHandler struct{ eng *Engine }
@@ -386,53 +388,53 @@ func (h *setTaxRetainerHandler) Plan(state *kernel.WorldState, payload json.RawM
 			Detail: "cannot modify tax retainer while incarcerated",
 		}
 	}
-	if p.Enable == pc.TaxRetainerActive {
+	currentlyActive := pc.TaxRetainerActive || actorHasTaxRetainerItem(state, h.eng.Components, actor.ID)
+	if p.Enable == currentlyActive {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusCompleted,
 			Detail: "tax retainer already in requested state",
 		}
 	}
 
-	var setupLocal, monthlyLocal kernel.Amount
+	retDef, hasDef := h.eng.Bundle.ItemDef("tax_legal_retainer")
+	var monthlyLocal kernel.Amount
 	if p.Enable {
-		ownsBiz := false
-		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
-			if biz := state.Entities.Get(edge.To); biz != nil && biz.Alive && biz.Kind == kernel.KindBusiness {
-				ownsBiz = true
-				break
-			}
-		}
 		nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
-		if nwUSD < 25_000_000 && !ownsBiz && pc.OffshoreBalanceUSD <= 0 {
+		if nwUSD < 25_000_000 && !h.eng.actorOwnsBusiness(state, actor.ID) && pc.OffshoreBalanceUSD <= 0 {
 			return ActionPlan{}, &ActionBlockedError{
 				Status: wire.ActionStatusBlocked,
 				Detail: "requires $250K net worth, an active business, or offshore account",
 			}
 		}
-		fx := state.Ledger.FXRates[cc.Currency]
-		if fx <= 0 {
-			fx = 1.0
+		if hasDef {
+			var carPtr *modern.CareerComponent
+			if car, okC, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); okC && car.EmployerID != 0 {
+				carPtr = &car
+			}
+			_, monthlyLocal = modern.ComputeItemPricing(state, h.eng.Components, &city, &cc, carPtr, retDef, nwUSD)
 		}
-		scale := fx * math.Max(cc.CPIIndex, 1.0)
-		setupLocal = kernel.Amount(math.Round(float64(taxRetainerSetupUSD) * scale))
-		if setupLocal < 10_000 {
-			setupLocal = 10_000
+		if monthlyLocal <= 0 {
+			fx := state.Ledger.FXRates[cc.Currency]
+			if fx <= 0 {
+				fx = 1.0
+			}
+			scale := fx * math.Max(cc.CPIIndex, 1.0)
+			monthlyLocal = kernel.Amount(math.Round(float64(taxRetainerMonthlyUSD) * scale))
 		}
-		monthlyLocal = kernel.Amount(math.Round(float64(taxRetainerMonthlyUSD) * scale))
 		if monthlyLocal < 1_000 {
 			monthlyLocal = 1_000
 		}
-		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, setupLocal) {
+		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, monthlyLocal) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:        wire.ActionStatusNeedCash,
-				RequiredMinor: setupLocal,
+				RequiredMinor: monthlyLocal,
 				RequiredCcy:   cc.Currency,
-				Detail:        "insufficient funds for tax retainer setup fee",
+				Detail:        "insufficient funds for tax retainer monthly fee",
 			}
 		}
 	}
 
-	beforeStr, afterStr, deltaStr := "Inactive", "Active", "-"+h.eng.FormatDisplayMoney(setupLocal, cc.Currency)
+	beforeStr, afterStr, deltaStr := "Inactive", "Active", "-"+h.eng.FormatDisplayMoney(monthlyLocal, cc.Currency)
 	if !p.Enable {
 		beforeStr, afterStr, deltaStr = "Active", "Inactive", "$0"
 	}
@@ -449,10 +451,12 @@ func (h *setTaxRetainerHandler) Plan(state *kernel.WorldState, payload json.RawM
 			ActorID:      actor.ID,
 			HHPoolID:     cc.HouseholdPoolID,
 			Currency:     cc.Currency,
+			CountryISO3:  cc.ISO3,
 			Enable:       p.Enable,
-			SetupLocal:   setupLocal,
 			MonthlyLocal: monthlyLocal,
 			DepthUSD:     city.MonthlyDepthUSD,
+			ItemDef:      retDef,
+			HasDef:       hasDef,
 		},
 	}, nil
 }
@@ -471,38 +475,97 @@ func (h *setTaxRetainerHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 		if depth <= 0 {
 			depth = 1_000_000_000
 		}
-		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.SetupLocal, depth, "legal:tax_retainer_setup"); err != nil {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.MonthlyLocal, depth, "subscription:enroll"); err != nil {
 			return err
 		}
-		ws.Contracts.Add(kernel.Contract{
-			Kind:      "tax_retainer",
-			Direction: kernel.DirectionOutflow,
-			Priority:  kernel.PriorityEssential,
-			Payer:     p.ActorID,
-			Payee:     p.HHPoolID,
-			Resource:  p.Currency,
-			Amount:    p.MonthlyLocal,
-			OnDefault: kernel.DefaultCancel,
-			Source:    kernel.NewTextRef("modern.item.tax_legal_retainer", nil),
-			CreatedAt: ws.Clock.Tick,
-			Active:    true,
-		})
-		pc.TaxRetainerActive = true
-	} else {
-		changed := false
-		for _, c := range ws.Contracts.ActiveOutflows() {
-			if c.Payer == p.ActorID && c.Kind == "tax_retainer" {
-				c.Active = false
-				changed = true
+		itemEnt, existingIC, found := h.eng.findOwnedItemByDef(ws, p.ActorID, "tax_legal_retainer")
+		if found {
+			existingIC.Surface = string(kernel.SurfaceSubscription)
+			existingIC.Slot = "legal_retainer"
+			existingIC.Currency = p.Currency
+			existingIC.PurchasePrice = 0
+			existingIC.UpkeepMonthly = p.MonthlyLocal
+			existingIC.Liquidity = 0
+			existingIC.AcquiredTick = ws.Clock.Tick
+			existingIC.SubscriptionActive = true
+			existingIC.SubscribedMonths = 1
+			existingIC.MissedUpkeepMonths = 0
+			existingIC.UpkeepLapsed = false
+			if err := kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, existingIC); err != nil {
+				return err
 			}
+		} else {
+			itemEnt = ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindItem,
+				DefID:     "tax_legal_retainer",
+				NameRef:   kernel.NewTextRef("modern.item.tax_legal_retainer", nil),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			if err := kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, modern.ItemComponent{
+				DefID:              "tax_legal_retainer",
+				Surface:            string(kernel.SurfaceSubscription),
+				Slot:               "legal_retainer",
+				Currency:           p.Currency,
+				PurchasePrice:      0,
+				UpkeepMonthly:      p.MonthlyLocal,
+				Liquidity:          0,
+				AcquiredTick:       ws.Clock.Tick,
+				JurisdictionISO3:   p.CountryISO3,
+				SubscriptionActive: true,
+				SubscribedMonths:   1,
+			}); err != nil {
+				return err
+			}
+			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: itemEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		}
-		if changed {
-			ws.Contracts.RebuildIndexes()
+		pc.TaxRetainerActive = true
+		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
 		}
-		pc.TaxRetainerActive = false
+		modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, actor)
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.policy_enrolled", map[string]kernel.ParamValue{
+			"Item":    kernel.RefParam(kernel.NewTextRef("modern.item.tax_legal_retainer", nil)),
+			"Monthly": kernel.MoneyValParam(p.MonthlyLocal, p.Currency),
+		}), nil)
+		return nil
 	}
 
-	return kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+	// Disable canonical subscription item and clean up any legacy tax_retainer contracts.
+	for _, edge := range slices.Clone(ws.Graph.Outgoing(p.ActorID, kernel.RelOwns)) {
+		itEnt := ws.Entities.Get(edge.To)
+		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
+			continue
+		}
+		if ic, hasIC, _ := kernel.GetComponent[modern.ItemComponent](itEnt, ctx.Components, modern.CompItem); hasIC && ic.DefID == "tax_legal_retainer" {
+			ic.SubscriptionActive = false
+			ic.UpkeepLapsed = false
+			ic.MissedUpkeepMonths = 0
+			_ = kernel.SetComponent(itEnt, ctx.Components, modern.CompItem, ic)
+			itEnt.Alive = false
+			ws.Modifiers.RemoveBySourceTag(fmt.Sprintf("item:%d", itEnt.ID))
+			ws.Graph.Remove(edge.ID)
+		}
+	}
+	changed := false
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Payer == p.ActorID && c.Kind == "tax_retainer" {
+			c.Active = false
+			changed = true
+		}
+	}
+	if changed {
+		ws.Contracts.RebuildIndexes()
+	}
+	pc.TaxRetainerActive = false
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, actor)
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.policy_canceled", map[string]kernel.ParamValue{
+		"Item": kernel.RefParam(kernel.NewTextRef("modern.item.tax_legal_retainer", nil)),
+	}), nil)
+	return nil
 }
 
 // resolveTaxEnforcementChoice handles settlement vs contested trial for tax_enforcement_hearing interrupts.
@@ -610,7 +673,7 @@ func actorHasTaxRetainerItem(ws *kernel.WorldState, comps *kernel.ComponentRegis
 		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
 			continue
 		}
-		if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, comps, modern.CompItem); ok && ic.DefID == "tax_legal_retainer" {
+		if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, comps, modern.CompItem); ok && ic.DefID == "tax_legal_retainer" && ic.IsActivePaid() {
 			return true
 		}
 	}

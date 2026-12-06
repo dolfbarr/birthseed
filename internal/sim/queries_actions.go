@@ -586,16 +586,18 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 		Command:  hubCmd(CmdFilePatent, FilePatentPayload{}),
 	})
 
-	// 6. Licenses & Exams Shop Focus.
+	// 6. Licenses & Exams Modal [L] on Career.
 	specs = append(specs, ActionSpec{
 		ID:       "education:open_licenses",
 		Category: ActionCatEducation,
 		Order:    60,
 		Kind:     ActionKindIntent,
 		Title:    pick("Licenses, Bar/Medical Exams & Credentials", "Лицензии, экзамены и сертификаты"),
-		Subtitle: pick("Opens [5] Items & Shop catalog", "Открывает каталог лицензий в [5] Вещи"),
+		Subtitle: pick("Opens Licenses & Certs [L] on Career", "Открывает «Лицензии и серт.» [L] в Карьере"),
 		Keywords: "license exam bar medical cpa pilot credential лицензия экзамен сертификат",
-		IntentID: "open_items_licenses",
+		Shortcut: "[L]",
+		IntentID: "open_credentials_modal",
+		MinAge:   18,
 	})
 
 	return specs
@@ -657,6 +659,18 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Subtitle: pick(fmt.Sprintf("Current bonus: +%.0fy · +8 Health", ch.BioAgeOffsetYears), fmt.Sprintf("Текущий бонус: +%.0f г. · +8 здоровья", ch.BioAgeOffsetYears)),
 			Keywords: "biotech longevity health therapy lifespan биотех долголетие здоровье терапия",
 			Command:  hubCmd(CmdBiotechTherapy, nil),
+		},
+		{
+			ID:       "wellness:open_plans",
+			Category: ActionCatWellness,
+			Order:    40,
+			Kind:     ActionKindIntent,
+			Title:    pick("Insurance Plans & Recurring Retainers", "Медицинские полисы и подписки"),
+			Subtitle: pick("Health insurance, coaching & legal plans [P]", "ДМС, коучинг и налоговый юрист [P]"),
+			Keywords: "insurance health plan subscription coaching retainer страховка дмс полис подписка",
+			Shortcut: "[P]",
+			IntentID: "open_plans_modal",
+			MinAge:   18,
 		},
 	}
 }
@@ -1052,7 +1066,11 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	if sellItem != nil {
 		sellSpec.Title = pick("Sell Item: "+sellItem.Name, "Продать: "+sellItem.Name)
-		sellSpec.Subtitle = sellItem.PriceText
+		if sellItem.ResaleText != "" {
+			sellSpec.Subtitle = pick("Resale ", "Выкуп ") + sellItem.ResaleText
+		} else {
+			sellSpec.Subtitle = sellItem.PriceText
+		}
 		sellSpec.Command = hubCmd(CmdSellItem, SellItemPayload{ItemID: sellItem.EntityID})
 	} else {
 		sellSpec.Subtitle = pick("No resellable gear owned", "Нет вещей для продажи")
@@ -1364,7 +1382,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	chBiz := e.QueryCharacter(lang)
 	retEnable := !chBiz.TaxRetainerActive
 	retTitle := pick("Retain Tax Legal Counsel (Audit Shield)", "Нанять налогового адвоката (защита от аудита)")
-	retSub := pick("Auto-settles IRS audits (-35% fee) & +8% trial odds", "Авто-закрытие проверок (-35% штраф) и +8% шанс в суде")
+	retSub := pick("Auto-settles IRS audits (-35% fee) & +10% trial odds", "Авто-закрытие проверок (-35% штраф) и +10% шанс в суде")
 	if !retEnable {
 		retTitle = pick("Cancel Tax Legal Retainer", "Отказаться от налогового адвоката")
 		retSub = pick("Stops monthly retainer billing", "Отменяет ежемесячный платёж адвокату")

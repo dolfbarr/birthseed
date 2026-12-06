@@ -233,6 +233,9 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if lb := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); lb != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: lb})
 	}
+	if agg := h.eng.itemAggregateEffects(state, actor.ID); agg.ResearchOddsBonus > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.ResearchOddsBonus})
+	}
 	odds := statsdb.ComputeOdds(0.52, factors)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
@@ -458,6 +461,9 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	}
 	if lb := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); lb != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: lb})
+	}
+	if agg := h.eng.itemAggregateEffects(state, actor.ID); agg.ResearchOddsBonus > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.ResearchOddsBonus})
 	}
 	odds := statsdb.ComputeOdds(0.48, factors)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))

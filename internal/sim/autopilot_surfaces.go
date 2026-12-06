@@ -1226,9 +1226,17 @@ func (e *Engine) runProactiveEducationAndGear(
 		return
 	}
 
-	// 3. Credentials & Essential Gear (BuyItem) — quarterly above liquidity reserve & 12-tick sell cooldown.
+	// 3. Store Gear, Credentials & Recurring Plans — quarterly above liquidity reserve & 12-tick sell cooldown.
 	if ws.Clock.Tick%3 == 0 {
 		itemsView := e.QueryItems("en")
+		credsView := e.QueryCredentials("en", false)
+		subsView := e.QuerySubscriptions("en")
+		var allRows []CatalogItemRow
+		allRows = append(allRows, itemsView.Catalog...)
+		allRows = append(allRows, credsView.Licenses...)
+		allRows = append(allRows, credsView.Certifications...)
+		allRows = append(allRows, subsView.Catalog...)
+
 		itemEnvs := make(map[string]kernel.CommandEnvelope)
 		itemRefs := make(map[string]kernel.TextRef)
 		holdItem := modern.ScoreCandidate(prof, modern.DecisionCandidate{
@@ -1236,7 +1244,7 @@ func (e *Engine) runProactiveEducationAndGear(
 		})
 		var itemOpts []modern.ScoredCandidate
 
-		for _, it := range itemsView.Catalog {
+		for _, it := range allRows {
 			if it.AlreadyOwned || it.EligibilityBlocked || it.CooldownMonths > 0 {
 				continue
 			}
@@ -1247,7 +1255,7 @@ func (e *Engine) runProactiveEducationAndGear(
 			if prof.ExcessLiquidityUSD < (priceUSD*3)/2 || prof.LiquidCashUSD-priceUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
 				continue
 			}
-			if it.Category == "credential" && it.ExamOdds < 0.55 {
+			if it.Surface == string(kernel.SurfaceCredential) && it.ExamOdds < 0.55 {
 				continue
 			}
 			if it.Category == "luxury" && prof.NetWorthUSD < 50_000_000 {
@@ -1265,22 +1273,28 @@ func (e *Engine) runProactiveEducationAndGear(
 			itemEnvs[cid] = env
 			itemRefs[cid] = ref
 			out := modern.OutcomeVector{CashCostUSD: priceUSD}
-			switch it.Category {
-			case "credential":
+			switch it.Surface {
+			case string(kernel.SurfaceCredential):
 				out.CareerLiftScore = 1.6
-				out.EducationDelta = 4.0
+				out.EducationDelta = 2.0
 				out.MonthlyIncomeDelta = float64(prof.MedianWageUSD) * 0.25
-			case "health":
-				out.HealthDelta = 8.0
-				out.StressDelta = -4.0
-			case "gear":
-				out.EducationDelta = 5.0
-				out.CareerLiftScore = 0.8
-			case "transport", "utility":
-				out.StressDelta = -4.0
-				out.HealthDelta = 3.0
+			case string(kernel.SurfaceSubscription):
+				if it.Category == "health" {
+					out.HealthDelta = 4.0
+				} else {
+					out.CareerLiftScore = 1.1
+				}
 			default:
-				out.SocialDelta = 4.0
+				switch it.Category {
+				case "gear":
+					out.EducationDelta = 3.0
+					out.CareerLiftScore = 0.8
+				case "transport", "utility":
+					out.StressDelta = -2.0
+					out.HealthDelta = 2.0
+				default:
+					out.SocialDelta = 3.0
+				}
 			}
 			itemOpts = append(itemOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
 				ID: cid, Label: ref, Outcome: out,
@@ -1364,7 +1378,28 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		}
 	}
 
-	// 2. Liquidity Rescue (Sell bond or 1 share lot) ONLY when Runway < 0.75m && Arrears > 0.
+	// 2. Distress Subscription Shedding + Liquidity Rescue (Sell bond or 1 share lot) ONLY when Runway < 0.75m && Arrears > 0.
+	if (prof.RunwayMonths < 0.90 || prof.ArrearsUSD > 0) && *executed < maxCmds {
+		subs := e.QuerySubscriptions("en")
+		cancelOrder := []string{"exec_coaching", "tax_legal_retainer", "health_plan_plus", "basic_health_plan"}
+		for _, targetDef := range cancelOrder {
+			for _, ap := range subs.ActivePlans {
+				if ap.DefID != targetDef {
+					continue
+				}
+				raw, _ := MarshalPayload(CancelSubscriptionPayload{ItemID: ap.EntityID, DefID: ap.DefID})
+				env := kernel.CommandEnvelope{Type: CmdCancelSubscription, Payload: raw}
+				if e.Preview("en", env).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
+					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "cancel_sub:" + ap.DefID, IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 50_000}})
+					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+						*executed++
+						return
+					}
+				}
+			}
+		}
+	}
 	if prof.RunwayMonths < 0.75 && prof.ArrearsUSD > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 6) && *executed < maxCmds {
 		mkts := e.QueryMarkets("en", 0, 36)
 		for _, b := range mkts.Bonds {

@@ -281,15 +281,25 @@ func TestSetTaxRetainerLifecycleAndTrialBonus(t *testing.T) {
 	if !pc.TaxRetainerActive {
 		t.Fatal("expected TaxRetainerActive == true after enable")
 	}
-	var retainerContractID kernel.ContractID
+	// Canonical tax_legal_retainer subscription entity exists and NO duplicate legacy Kind=="tax_retainer" outflow contract exists.
 	for _, c := range eng.State.Contracts.ActiveOutflows() {
 		if c.Payer == actor.ID && c.Kind == "tax_retainer" {
-			retainerContractID = c.ID
+			t.Fatalf("unexpected legacy duplicate tax_retainer contract alongside canonical subscription: %+v", c)
+		}
+	}
+	subs := eng.QuerySubscriptions("en")
+	var retainerItemID kernel.EntityID
+	for _, p := range subs.ActivePlans {
+		if p.DefID == "tax_legal_retainer" {
+			retainerItemID = p.EntityID
 			break
 		}
 	}
-	if retainerContractID == 0 {
-		t.Fatal("expected active tax_retainer monthly outflow contract")
+	if retainerItemID == 0 {
+		t.Fatalf("expected canonical tax_legal_retainer subscription entity in ActivePlans, got %+v", subs.ActivePlans)
+	}
+	if !actor.Tags["retained_counsel"] {
+		t.Fatal("expected retained_counsel tag active after enable")
 	}
 
 	if _, err := eng.StepOneTick(); err != nil {
@@ -301,8 +311,11 @@ func TestSetTaxRetainerLifecycleAndTrialBonus(t *testing.T) {
 		t.Fatalf("disable tax retainer: %v", err)
 	}
 	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
-	if pcAfter.TaxRetainerActive || eng.State.Contracts.Get(retainerContractID).Active {
-		t.Fatalf("expected TaxRetainerActive=false and contract deactivated, active=%v contract=%v", pcAfter.TaxRetainerActive, eng.State.Contracts.Get(retainerContractID).Active)
+	retEnt := eng.State.Entities.Get(retainerItemID)
+	icAfter, _, _ := kernel.GetComponent[modern.ItemComponent](retEnt, eng.Components, modern.CompItem)
+	if pcAfter.TaxRetainerActive || icAfter.SubscriptionActive || actor.Tags["retained_counsel"] {
+		t.Fatalf("expected TaxRetainerActive=false, SubscriptionActive=false, and retained_counsel removed; pc=%v ic=%v tags=%v",
+			pcAfter.TaxRetainerActive, icAfter.SubscriptionActive, actor.Tags)
 	}
 	if err := eng.State.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("conservation failed after tax retainer lifecycle: %v", err)

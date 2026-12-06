@@ -349,14 +349,24 @@ func TestDisplayCurrencyUnitsDeterminismSocialGiftAndIneligibleCredentialsHidden
 		t.Fatalf("expected wealthy actor to afford gift, got %+v", socRich)
 	}
 
-	// 4. Bundled Fix #12: Ineligible professional licenses/credentials are hidden from QueryItems().Catalog,
-	// while non-credential gear stays visible and eligible credentials appear when prerequisites are satisfied!
+	// 4. Bundled Fix #12: Store catalog contains zero credentials; ineligible credentials are hidden from QueryCredentials(..., false)
+	// and revealed only when eligible or showAll=true!
 	for _, c := range iImp.Catalog {
-		if c.Category == "credential" && c.EligibilityBlocked && !c.AlreadyOwned && c.CooldownMonths == 0 {
-			t.Fatalf("ineligible credential %q leaked into Shop catalog: %+v", c.DefID, c)
+		if c.Surface == "credential" || c.Category == "credential" {
+			t.Fatalf("credential %q leaked into Store QueryItems catalog: %+v", c.DefID, c)
 		}
 	}
-	// Grant Medicine MD -> medical_board_license MUST now appear as an eligible credential in Shop!
+	cImp := eng.QueryCredentials("en", false)
+	for _, c := range cImp.Licenses {
+		if c.EligibilityBlocked && !c.AlreadyOwned && c.CooldownMonths == 0 {
+			t.Fatalf("ineligible license %q leaked into default Credentials view: %+v", c.DefID, c)
+		}
+	}
+	cImpAll := eng.QueryCredentials("en", true)
+	if cImp.HiddenCount == 0 || len(cImpAll.Licenses)+len(cImpAll.Certifications) <= len(cImp.Licenses)+len(cImp.Certifications) {
+		t.Fatalf("expected QueryCredentials(..., showAll=true) to reveal hidden credentials, hidden=%d", cImp.HiddenCount)
+	}
+	// Grant Medicine MD -> medical_board_license MUST now appear as an eligible license in QueryCredentials!
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
@@ -365,16 +375,16 @@ func TestDisplayCurrencyUnitsDeterminismSocialGiftAndIneligibleCredentialsHidden
 		Tier: modern.DegreeProfessional, MajorID: "medicine_clinical", CountryISO3: "DEU",
 	})
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
-	iMed := eng.QueryItems("en")
+	cMed := eng.QueryCredentials("en", false)
 	foundMedLic := false
-	for _, c := range iMed.Catalog {
+	for _, c := range cMed.Licenses {
 		if c.DefID == "medical_board_license" && !c.EligibilityBlocked {
 			foundMedLic = true
 			break
 		}
 	}
 	if !foundMedLic {
-		t.Fatal("expected eligible medical_board_license to appear in Shop catalog once MD degree is earned")
+		t.Fatal("expected eligible medical_board_license to appear in QueryCredentials once MD degree is earned")
 	}
 
 	// 5. BuildLifeReviewView structured DTO & DisplayCurrency parity with ExportDossierMarkdown!

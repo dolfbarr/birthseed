@@ -258,7 +258,7 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	dlOwned := false
 	for attempt := 0; attempt < 5 && !dlOwned; attempt++ {
 		if _, err := engAdult.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: func() []byte { b, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "drivers_license"}); return b }()}); err == nil {
-			for _, it := range engAdult.QueryItems("en").OwnedItems {
+			for _, it := range engAdult.QueryCredentials("en", false).OwnedCredentials {
 				if it.DefID == "drivers_license" {
 					dlOwned = true
 					break
@@ -291,11 +291,19 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	})
 	for _, lang := range []string{"en", "ru"} {
 		iv := engAdult.QueryItems(lang)
-		if len(iv.OwnedItems) != 4 || len(iv.OwnedProperties) != 1 || len(iv.Catalog) < 8 {
-			t.Fatalf("unexpected QueryItems(%s): owned=%d props=%d cat=%d", lang, len(iv.OwnedItems), len(iv.OwnedProperties), len(iv.Catalog))
+		if len(iv.OwnedItems) != 2 || len(iv.OwnedProperties) != 1 || len(iv.Catalog) < 10 || iv.ActivePlansCount != 1 {
+			t.Fatalf("unexpected QueryItems(%s): owned=%d props=%d cat=%d plans=%d", lang, len(iv.OwnedItems), len(iv.OwnedProperties), len(iv.Catalog), iv.ActivePlansCount)
 		}
 		if iv.OwnedItems[0].BonusesText == "" || iv.OwnedItems[0].CategoryText == "" {
 			t.Fatalf("expected non-empty bonuses & category on OwnedItems(%s): %+v", lang, iv.OwnedItems[0])
+		}
+		cv := engAdult.QueryCredentials(lang, false)
+		if len(cv.OwnedCredentials) != 1 || cv.OwnedCredentials[0].DefID != "drivers_license" {
+			t.Fatalf("unexpected QueryCredentials(%s): %+v", lang, cv.OwnedCredentials)
+		}
+		sv := engAdult.QuerySubscriptions(lang)
+		if len(sv.ActivePlans) != 1 || sv.ActivePlans[0].DefID != "health_plan_plus" {
+			t.Fatalf("unexpected QuerySubscriptions(%s): %+v", lang, sv.ActivePlans)
 		}
 	}
 	// Verify Good/Bad sentiment Tone tagging on personal Life Story entries.
