@@ -78,6 +78,9 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.GlobalSearchCursor = 0
 		return m, nil
 	case tea.KeyRunes:
+		if isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
 		if len(msg.Runes) > 0 {
 			m.GlobalSearchQuery += string(msg.Runes)
 			m.GlobalSearchCursor = 0
@@ -90,6 +93,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 // RenderGlobalSearchModal renders the centered 180-country / 1,080-city SimLOD search overlay.
 func (m *Model) RenderGlobalSearchModal(width, height int) string {
+	m.clearHits()
 	boxW := minInt(width-4, 98)
 	if boxW < 68 {
 		boxW = width - 2

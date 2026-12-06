@@ -237,11 +237,11 @@ func (m *Model) RenderContraceptionModal(width, height int) string {
 	var detailStr string
 	switch m.ContraceptionEditStance {
 	case contraceptionBarrierPill:
-		detailStr = pickLang(ru, "94-97% typical encounter protection; modest monthly OOP upkeep (UTF-free).", "Надёжность 94-97% при встрече; небольшой ежемесячный расход (бесплатно при ВМФ).")
+		detailStr = pickLang(ru, "94-97% typical encounter protection; modest monthly OOP upkeep (UHC-free).", "Надёжность 94-97% при встрече; небольшой ежемесячный расход (бесплатно при ВМС/УМС).")
 	case contraceptionLARC:
-		detailStr = pickLang(ru, "99.5% protection for 36 months (IUD/implant); one-time insertion cost (UTF-free).", "Надёжность 99.5% на 36 мес. (ВМС/имплант); разовая установка (бесплатно при ВМФ).")
+		detailStr = pickLang(ru, "99.5% protection for 36 months (IUD/implant); one-time insertion cost (UHC-free).", "Надёжность 99.5% на 36 мес. (ВМС/имплант); разовая установка (бесплатно при УМС).")
 	default:
-		detailStr = pickLang(ru, "No active birth control; full ACOG monthly & encounter conception risk.", "Без контрацепции; естественная вероятность зачатия по шкале ACOG.")
+		detailStr = pickLang(ru, "No active birth control; full clinical monthly & encounter conception risk.", "Без контрацепции; естественная вероятность зачатия по клинической шкале.")
 	}
 	if !selPrev.Valid && selPrev.ErrorText != "" {
 		detailStr = selPrev.ErrorText

@@ -950,6 +950,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if p.OriginText != "" {
 				meta = append(meta, pickLang(ru, "Via: ", "Через: ")+p.OriginText)
 			}
+			if p.CoParentName != "" {
+				meta = append(meta, pickLang(ru, "Co-parent: ", "Второй родит.: ")+p.CoParentName)
+			}
 			if p.GenderText != "" {
 				meta = append(meta, p.GenderText)
 			}

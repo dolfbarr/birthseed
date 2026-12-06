@@ -116,8 +116,8 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		nextTrack := cands[(curIdx+1)%len(cands)]
-		nextActive := ch.JobSearchActive || (!ch.NotSeekingJob && nextTrack != "")
-		notSeek := ch.NotSeekingJob && !nextActive
+		nextActive := ch.JobSearchActive
+		notSeek := ch.NotSeekingJob
 		raw, _ := sim.MarshalPayload(sim.ToggleJobSearchPayload{
 			Active:        nextActive,
 			NotSeekingJob: &notSeek,
@@ -153,7 +153,7 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		m.CareerCursor = 0
 		m.JobModalNotice = ""
 		return m, nil
-	case "enter":
+	case "enter", " ", "space":
 		if len(ch.Careers) == 0 {
 			return m.handleJobSearchModalKey("h")
 		}
@@ -168,8 +168,7 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.ShowJobSearchModal = false
 		m.JobModalNotice = ""
-		m.queuePreview(env)
-		return m, nil
+		return m, m.queuePreview(env)
 	default:
 		return m, nil
 	}

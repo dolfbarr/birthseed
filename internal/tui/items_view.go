@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -735,7 +736,11 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 			} else {
 				perMo := pickLang(ru, "/mo", "/мес.")
 				for _, d := range mkts.Debts {
-					b = append(b, RenderWrappedKV(d.Kind, m.formatMoney(d.MonthlyAmt, d.Currency)+perMo, w, m.Theme.Label, m.Theme.Warning)...)
+					kindLbl := d.KindLabel
+					if kindLbl == "" {
+						kindLbl = d.Kind
+					}
+					b = append(b, RenderWrappedKV(kindLbl, m.formatMoney(d.MonthlyAmt, d.Currency)+perMo, w, m.Theme.Label, m.Theme.Warning)...)
 				}
 			}
 			return b
@@ -799,42 +804,124 @@ func autoInvestLabel(mode int, ru bool) string {
 	}
 }
 
+func convertLocalMinorAmount(amt kernel.Amount, fromCcy, toCcy kernel.ResourceID, fxMap map[kernel.ResourceID]float64) kernel.Amount {
+	if amt <= 0 || fromCcy == toCcy || toCcy == "" {
+		return amt
+	}
+	fromFX := 1.0
+	if fromCcy != "" && fxMap != nil && fxMap[fromCcy] > 0 {
+		fromFX = fxMap[fromCcy]
+	}
+	toFX := 1.0
+	if fxMap != nil && fxMap[toCcy] > 0 {
+		toFX = fxMap[toCcy]
+	}
+	return kernel.Amount(math.Round(float64(amt) / fromFX * toFX))
+}
+
+func (m *Model) fxRatesMap() map[kernel.ResourceID]float64 {
+	if m.Engine != nil && m.Engine.State != nil {
+		return m.Engine.State.Ledger.FXRates
+	}
+	return nil
+}
+
 func (m *Model) easyInvestCommand(idx int, mkts sim.MarketsView) (kernel.CommandEnvelope, bool) {
+	return m.easyInvestCommandWithBudget(idx, mkts, 0)
+}
+
+func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budgetLocal kernel.Amount) (kernel.CommandEnvelope, bool) {
 	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
-	switch idx {
-	case 0: // Home country sovereign bonds
+	fxMap := m.fxRatesMap()
+	localFX := 1.0
+	if fxMap != nil && fxMap[hud.CashCurrency] > 0 {
+		localFX = fxMap[hud.CashCurrency]
+	}
+
+	pickBond := func() (sim.BondRow, bool) {
 		for _, b := range mkts.Bonds {
 			if b.ISO3 == hud.CountryISO3 {
-				raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: b.CountryID, Principal: 100_000})
-				return kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw}, true
+				return b, true
+			}
+		}
+		for _, b := range mkts.Bonds {
+			if hud.CashCurrency != "" && b.Currency == hud.CashCurrency {
+				return b, true
 			}
 		}
 		if len(mkts.Bonds) > 0 {
-			raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: mkts.Bonds[0].CountryID, Principal: 100_000})
-			return kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw}, true
+			return mkts.Bonds[0], true
 		}
-	case 1: // Balanced Local Index Fund
-		for _, eq := range mkts.Equities {
-			if eq.CountryISO3 == hud.CountryISO3 {
-				raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eq.MarketID, Qty: 1})
-				return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
+		return sim.BondRow{}, false
+	}
+
+	orderedEquities := func(preferTech bool) []sim.EquityRow {
+		seen := make(map[kernel.EntityID]bool, len(mkts.Equities))
+		var out []sim.EquityRow
+		addIf := func(pred func(sim.EquityRow) bool) {
+			for _, eq := range mkts.Equities {
+				if seen[eq.MarketID] || eq.Price <= 0 {
+					continue
+				}
+				if pred(eq) {
+					seen[eq.MarketID] = true
+					out = append(out, eq)
+				}
 			}
 		}
-		if len(mkts.Equities) > 0 {
-			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[0].MarketID, Qty: 1})
-			return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
+		if preferTech {
+			addIf(func(eq sim.EquityRow) bool {
+				return eq.SectorID == "tech" && (eq.CountryISO3 == hud.CountryISO3 || (hud.CashCurrency != "" && eq.Currency == hud.CashCurrency))
+			})
+			addIf(func(eq sim.EquityRow) bool { return eq.SectorID == "tech" })
 		}
-	case 2: // Global Tech Growth Fund
-		for _, eq := range mkts.Equities {
-			if eq.SectorID == "tech" {
-				raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eq.MarketID, Qty: 1})
-				return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
+		addIf(func(eq sim.EquityRow) bool { return eq.CountryISO3 == hud.CountryISO3 })
+		addIf(func(eq sim.EquityRow) bool { return hud.CashCurrency != "" && eq.Currency == hud.CashCurrency })
+		addIf(func(sim.EquityRow) bool { return true })
+		return out
+	}
+
+	switch idx {
+	case 0: // Home / local-currency sovereign bonds first
+		b, ok := pickBond()
+		if !ok {
+			return kernel.CommandEnvelope{}, false
+		}
+		var principal kernel.Amount
+		if budgetLocal > 0 {
+			principal = convertLocalMinorAmount(budgetLocal, hud.CashCurrency, b.Currency, fxMap)
+		} else {
+			defaultLocal := kernel.Amount(math.Round(100_000 * localFX))
+			if defaultLocal < 100 {
+				defaultLocal = 100
 			}
+			principal = convertLocalMinorAmount(defaultLocal, hud.CashCurrency, b.Currency, fxMap)
 		}
-		if len(mkts.Equities) > 0 {
-			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[0].MarketID, Qty: 1})
-			return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
+		if principal <= 0 {
+			return kernel.CommandEnvelope{}, false
 		}
+		raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: b.CountryID, Principal: principal})
+		return kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw}, true
+	case 1, 2: // Index / Tech Growth Funds with currency & price fallback
+		cands := orderedEquities(idx == 2)
+		if len(cands) == 0 {
+			return kernel.CommandEnvelope{}, false
+		}
+		if budgetLocal > 0 {
+			for _, eq := range cands {
+				budgetAsset := convertLocalMinorAmount(budgetLocal, hud.CashCurrency, eq.Currency, fxMap)
+				// Leave ~2% headroom for slippage so automated orders clear reliably.
+				effBudget := budgetAsset * 98 / 100
+				millis := (effBudget * 1000) / eq.Price
+				if millis >= 10 {
+					raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eq.MarketID, Qty: int64(millis / 1000), Millis: int64(millis)})
+					return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
+				}
+			}
+			return kernel.CommandEnvelope{}, false
+		}
+		raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: cands[0].MarketID, Qty: 1})
+		return kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw}, true
 	}
 	return kernel.CommandEnvelope{}, false
 }
@@ -855,17 +942,34 @@ func (m *Model) runMonthlyAutoInvest() {
 	if hud.AutopilotEnabled || hud.AgeYears < 18 {
 		return
 	}
-	reserve := (hud.MonthlyRentLocal + hud.MonthlyLivingLocal) * 3
-	if reserve < 300_000 {
-		reserve = 300_000
+	fxMap := m.fxRatesMap()
+	localFX := 1.0
+	if fxMap != nil && fxMap[hud.CashCurrency] > 0 {
+		localFX = fxMap[hud.CashCurrency]
 	}
-	if hud.CashLocal <= reserve+100_000 {
+	minReserve := kernel.Amount(math.Round(300_000 * localFX))
+	reserve := (hud.MonthlyRentLocal + hud.MonthlyLivingLocal) * 3
+	if reserve < minReserve {
+		reserve = minReserve
+	}
+	if hud.CashLocal <= reserve {
+		return
+	}
+	surplus := hud.CashLocal - reserve
+	budgetLocal := surplus * 15 / 100
+	minOrder := kernel.Amount(math.Round(1_000 * localFX))
+	if minOrder < 1 {
+		minOrder = 1
+	}
+	if budgetLocal < minOrder {
 		return
 	}
 	mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
-	env, ok := m.easyInvestCommand(m.AutoInvestMode-1, mkts)
+	env, ok := m.easyInvestCommandWithBudget(m.AutoInvestMode-1, mkts, budgetLocal)
 	if !ok {
 		return
 	}
-	_, _ = m.Engine.Apply(env)
+	if _, err := m.Engine.Apply(env); err != nil {
+		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+	}
 }

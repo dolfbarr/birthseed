@@ -268,7 +268,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 						kv("Aisle", "Отдел", m.storeAisleLabel(it.StoreAisle))
 					}
 					if it.Slot != "" {
-						kv("Slot", "Слот", it.Slot)
+						kv("Slot", "Слот", formatItemSlotLabel(it.Slot, ru))
 					}
 					kv("Paid", "Куплено", it.PriceText)
 					if it.ResaleText != "" && it.ResaleLocal > 0 {
@@ -290,7 +290,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 						kv("Aisle", "Отдел", m.storeAisleLabel(cat.StoreAisle))
 					}
 					if cat.Slot != "" {
-						kv("Slot", "Слот", cat.Slot)
+						kv("Slot", "Слот", formatItemSlotLabel(cat.Slot, ru))
 					}
 					kv("Price", "Цена", cat.PriceText)
 					if cat.DepreciationPerMonth > 0 {
@@ -364,6 +364,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				if p.OriginText != "" {
 					kv("Met Via", "Знакомство", p.OriginText)
+				}
+				if p.CoParentName != "" {
+					kv("Co-parent", "Второй родит.", p.CoParentName)
 				}
 				if p.GenderText != "" {
 					kv("Gender", "Пол", p.GenderText)
@@ -531,6 +534,14 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	ru := m.Lang == "ru"
 	ch := m.Engine.QueryCharacter(m.Lang)
 	lines := []string{m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.drawer.modifiers"), innerW, m.Theme.ASCII))}
+	if idSummary := formatActorIdentitySummary(ch); idSummary != "" {
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Identity:", "Идентичность:"), idSummary, innerW, m.Theme.Label, m.Theme.Value)...)
+	}
+	if ch.MonthlyPassiveIncomeLocal > 0 {
+		perMo := pickLang(ru, "/mo", "/мес.")
+		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Passive Income:", "Пассив. доход:"), m.formatMoney(ch.MonthlyPassiveIncomeLocal, hud.CashCurrency)+perMo, innerW, m.Theme.Label, m.Theme.Positive)...)
+	}
 	if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 		dur := sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Studying:", "Учёба:"), fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), dur), innerW, m.Theme.Label, m.Theme.Value)...)
@@ -617,6 +628,8 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		}
 		petsVal = strings.Join(petParts, ", ")
 		petsStyle = m.Theme.Badge
+	} else if ch.AgeYears >= 16 {
+		petsVal = pickLang(ru, "None ([H: Adopt Pet])", "Нет ([H: Завести питомца])")
 	}
 	lines = append(lines, RenderWrappedKV(m.tr("ui.health.pets")+":", petsVal, innerW, m.Theme.Label, petsStyle)...)
 
@@ -770,4 +783,39 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Course:", "Курс:"), mobOv.ActiveCourseLangName, innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	return lines
+}
+
+func formatItemSlotLabel(slot string, ru bool) string {
+	switch slot {
+	case "computer":
+		return pickLang(ru, "Computer", "Компьютер")
+	case "furniture":
+		return pickLang(ru, "Home Office / Furniture", "Мебель")
+	case "phone":
+		return pickLang(ru, "Phone", "Смартфон")
+	case "transport":
+		return pickLang(ru, "Transport", "Транспорт")
+	case "appliance":
+		return pickLang(ru, "Appliance", "Бытовая техника")
+	case "utility":
+		return pickLang(ru, "Home Utility", "Быт")
+	case "climate":
+		return pickLang(ru, "Climate Control", "Климат")
+	case "wardrobe":
+		return pickLang(ru, "Wardrobe", "Гардероб")
+	case "luxury_watch":
+		return pickLang(ru, "Luxury Watch", "Часы")
+	case "health_plan":
+		return pickLang(ru, "Health Plan", "Медстраховка")
+	case "coaching":
+		return pickLang(ru, "Coaching", "Коучинг")
+	case "legal_retainer":
+		return pickLang(ru, "Legal Retainer", "Юрист")
+	case "property_ins":
+		return pickLang(ru, "Property Insurance", "Страх. жилья")
+	case "life_ins":
+		return pickLang(ru, "Term Life Policy", "Страх. жизни")
+	default:
+		return slot
+	}
 }

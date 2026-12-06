@@ -141,7 +141,7 @@ func (m *Model) handleFamilyPlanModalKey(key string) (tea.Model, tea.Cmd) {
 		m.cycleFamilyPlanOption(1)
 		m.FamilyPlanNotice = ""
 		return m, nil
-	case "enter", " ":
+	case "enter", " ", "space":
 		if m.Engine == nil {
 			return m, nil
 		}
@@ -259,6 +259,13 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 		presBadgeEN, presBadgeRU = "Stored", "Сохранено"
 	}
 
+	prenatalBadge := ov.PrenatalCostText
+	if prepOpt.id == modern.PrenatalPrepStandard && ov.PrenatalStdCostText != "" {
+		prenatalBadge = ov.PrenatalStdCostText
+	} else if prepOpt.id == modern.PrenatalPrepComprehensive && ov.PrenatalCompCostText != "" {
+		prenatalBadge = ov.PrenatalCompCostText
+	}
+
 	rows := []struct {
 		en, ru  string
 		avail   bool
@@ -266,7 +273,7 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 		badgeRU string
 	}{
 		{ttcLblEN, ttcLblRU, ov.CanToggleTTC, ttcBadgeEN, ttcBadgeRU},
-		{fmt.Sprintf("Prenatal Care -> < %s >", prepOpt.en), fmt.Sprintf("Пренатальный уход -> < %s >", prepOpt.ru), ov.CanUpgradePrenatal, ov.PrenatalCostText, ov.PrenatalCostText},
+		{fmt.Sprintf("Prenatal Care -> < %s >", prepOpt.en), fmt.Sprintf("Пренатальный уход -> < %s >", prepOpt.ru), ov.CanUpgradePrenatal, prenatalBadge, prenatalBadge},
 		{"Cryopreserve Fertility (Before Transition)", "Криоконсервация гамет (до перехода)", ov.CanPreserveFertility, presBadgeEN, presBadgeRU},
 		{fmt.Sprintf("IVF / ART Cycle (3m) -> < %s >", ivfOpt.en), fmt.Sprintf("Цикл ЭКО / ВРТ (3м) -> < %s >", ivfOpt.ru), ivfAvail, ivfBadgeEN, ivfBadgeRU},
 		{fmt.Sprintf("Surrogacy -> < %s >", surrOpt.en), fmt.Sprintf("Суррогатное мат. -> < %s >", surrOpt.ru), surrAvail, surrBadgeEN, surrBadgeRU},
@@ -306,7 +313,11 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 			appendKV("Parental Leave", "Декрет", plVal, m.Theme.Positive)
 		}
 		if ov.IVFCyclesAttempted > 0 || ov.FertilityPreserved {
-			meta := fmt.Sprintf(pickLang(ru, "Cryo=%v · IVF Attempts=%d", "Крио=%v · Попытки ЭКО=%d"), ov.FertilityPreserved, ov.IVFCyclesAttempted)
+			cryoLbl := pickLang(ru, "No", "Нет")
+			if ov.FertilityPreserved {
+				cryoLbl = pickLang(ru, "Yes", "Да")
+			}
+			meta := fmt.Sprintf(pickLang(ru, "Cryo: %s · IVF Attempts: %d", "Крио: %s · Попытки ЭКО: %d"), cryoLbl, ov.IVFCyclesAttempted)
 			appendKV("History", "История", meta, m.Theme.Muted)
 		}
 		bl = append(bl, m.Theme.RuleLine(w))

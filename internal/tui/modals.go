@@ -173,11 +173,19 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		if m.LaunchFamilyClass != "" {
 			famLabel = m.tr("modern.background." + m.LaunchFamilyClass)
 		}
+		genderLabel := pickLang(ru, "Random", "Случайный")
+		switch m.LaunchGender {
+		case modern.GenderWoman:
+			genderLabel = pickLang(ru, "Woman", "Женский")
+		case modern.GenderMan:
+			genderLabel = pickLang(ru, "Man", "Мужской")
+		case modern.GenderNonBinary:
+			genderLabel = pickLang(ru, "Non-Binary", "Небинарный")
+		}
+		famText := m.Theme.Label.Render(pickLang(ru, "[Ctrl+B] Family: ", "[Ctrl+B] Семья: ")) + m.Theme.Badge.Render(famLabel)
+		genText := m.Theme.Label.Render(pickLang(ru, "[Ctrl+G] Gender: ", "[Ctrl+G] Пол: ")) + m.Theme.Badge.Render(genderLabel)
 		famRelY = len(lines)
-		lines = append(lines, FitWidth(
-			m.Theme.Label.Render(pickLang(ru, "[Ctrl+B] Family: ", "[Ctrl+B] Семья: "))+m.Theme.Badge.Render(famLabel),
-			innerW,
-		))
+		lines = append(lines, FitWidth(famText+"  ·  "+genText, innerW))
 
 		maxRows := clampInt(height-16, 4, 10)
 		if len(matches) == 0 {
@@ -287,8 +295,13 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 	if famRelY >= 0 {
 		y := startY + famRelY
-		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+		halfW := innerW / 2
+		m.addHit(startX, y, startX+maxInt(halfW-1, 0), y, func(mod *Model) tea.Cmd {
 			mod.cycleLaunchFamilyClass()
+			return nil
+		})
+		m.addHit(startX+halfW, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+			mod.cycleLaunchGender()
 			return nil
 		})
 	}
@@ -944,6 +957,20 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Targeted Opportunity Campaign", "Целевая кампания поиска")
 	case sim.CmdToggleJobSearch:
 		return pickLang(ru, "Active Job Search", "Активный поиск работы")
+	case sim.CmdSetCadence:
+		return pickLang(ru, "Change Simulation Speed", "Смена скорости времени")
+	case sim.CmdSetFocus:
+		return pickLang(ru, "Change Weekly Focus", "Смена фокуса")
+	case sim.CmdResolveInterrupt:
+		return pickLang(ru, "Resolve Life Event", "Решение события")
+	case sim.CmdToggleAutopilot:
+		return pickLang(ru, "Configure Autopilot", "Настройка автопилота")
+	case sim.CmdPinOpportunity:
+		return pickLang(ru, "Pin Opportunity", "Закрепить возможность")
+	case sim.CmdSetTaxRetainer:
+		return pickLang(ru, "Tax Representation", "Налоговый представитель")
+	case sim.CmdTogglePropertyRental:
+		return pickLang(ru, "Manage Property Rental", "Аренда недвижимости")
 	case sim.CmdResignJob:
 		return pickLang(ru, "Resign from Current Job", "Уволиться с текущей работы")
 	case sim.CmdPublishPaper:

@@ -188,7 +188,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	case "]":
 		m.cycleMobilityTargetCountry(1)
 		return m, nil
-	case "enter", " ":
+	case "enter", " ", "space":
 		if rowCount == 0 {
 			return m, nil
 		}
@@ -310,7 +310,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		if av.PendingAdjudication {
 			lbl += pickLang(ru, " (Pending)", " (Рассм.)")
 		} else if av.ExpiresInMonths > 0 {
-			lbl += fmt.Sprintf(" (%dm)", av.ExpiresInMonths)
+			lbl += fmt.Sprintf(" (%s)", sim.FormatHumanDuration(av.ExpiresInMonths, m.Lang))
 		}
 		visaParts = append(visaParts, lbl)
 	}
@@ -461,7 +461,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 			if lr.IsHostPrimary {
 				hostMark = " ★"
 			}
-			leftTxt := fmt.Sprintf("%s%s (%s %.0f%% · FSI %.1fx)%s", prefix, lr.Name, lr.CEFR, lr.Fluency, lr.FSIDifficulty, hostMark)
+			leftTxt := fmt.Sprintf("%s%s (%s %.0f%% · %s %.1fx)%s", prefix, lr.Name, lr.CEFR, lr.Fluency, pickLang(ru, "FSI", "Сложн."), lr.FSIDifficulty, hostMark)
 			badge := fmt.Sprintf("+%.1f%s · %s", lr.MonthlyGain, pickLang(ru, "/m", "/мес"), lr.TuitionText)
 			var badgeSt lipgloss.Style
 			switch {

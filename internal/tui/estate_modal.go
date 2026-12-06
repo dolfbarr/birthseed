@@ -261,7 +261,7 @@ func (m *Model) handleEstateModalKey(key string) (tea.Model, tea.Cmd) {
 		m.cycleEstateOption(1)
 		m.EstateNotice = ""
 		return m, nil
-	case "enter", " ":
+	case "enter", " ", "space":
 		if m.Engine == nil {
 			return m, nil
 		}

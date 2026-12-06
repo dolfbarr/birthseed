@@ -290,7 +290,11 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 					if d.Arrears > 0 {
 						line += fmt.Sprintf(" (%s %s)", pickLang(ru, "past due", "просрочка"), m.formatMoney(d.Arrears, d.Currency))
 					}
-					b = append(b, RenderWrappedKV(d.Kind, line, w, m.Theme.Label, m.Theme.Warning)...)
+					kindLbl := d.KindLabel
+					if kindLbl == "" {
+						kindLbl = d.Kind
+					}
+					b = append(b, RenderWrappedKV(kindLbl, line, w, m.Theme.Label, m.Theme.Warning)...)
 				}
 			}
 			return b, hits
@@ -530,7 +534,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 			if ch.ActiveInterviewStage != "" {
 				b = append(b, RenderWrappedKV(
 					pickLang(ru, "Interview", "Интервью"),
-					fmt.Sprintf("%s (%s)", ch.ActiveInterviewRole, ch.ActiveInterviewStage),
+					fmt.Sprintf("%s (%s)", ch.ActiveInterviewRole, formatInterviewStageLabel(ch.ActiveInterviewStage, ru)),
 					w, m.Theme.Label, m.Theme.Warning)...)
 			}
 			return b
@@ -992,4 +996,21 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(mTitle + "\n" + mRendered)
 	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(cTitle + "\n" + cRendered)
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
+}
+
+func formatInterviewStageLabel(stage string, ru bool) string {
+	switch stage {
+	case "screen_queued":
+		return pickLang(ru, "Screen Scheduled", "Скрининг назначен")
+	case "screen":
+		return pickLang(ru, "Screening", "Скрининг")
+	case "panel_queued":
+		return pickLang(ru, "Final Panel Scheduled", "Финал назначен")
+	case "panel":
+		return pickLang(ru, "Final Panel", "Финальное интервью")
+	case "offer":
+		return pickLang(ru, "Offer", "Оффер")
+	default:
+		return stage
+	}
 }

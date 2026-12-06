@@ -8,11 +8,12 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
 
-const identityModalRowCount = 8
+const identityModalRowCount = 9
 
 var identityReligionCycle = []struct {
 	id, en, ru string
@@ -38,6 +39,14 @@ var identityTransitionCycle = []struct {
 	{"legal_marker", "Legal Marker", "Смена маркера"},
 }
 
+var identityGenderCycle = []struct {
+	id, en, ru string
+}{
+	{modern.GenderWoman, "Woman", "Женщина"},
+	{modern.GenderMan, "Man", "Мужчина"},
+	{modern.GenderNonBinary, "Non-Binary", "Небинарный"},
+}
+
 // OpenIdentityModal opens the Identity, Heritage, Beliefs & Host Law modal.
 func (m *Model) OpenIdentityModal() {
 	m.Playing = false
@@ -49,6 +58,9 @@ func (m *Model) OpenIdentityModal() {
 	}
 	if len(identityTransitionCycle) > 0 {
 		m.IdentityModalTransIdx = clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
+	}
+	if len(identityGenderCycle) > 0 {
+		m.IdentityModalGenderIdx = clampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
 	}
 }
 
@@ -71,13 +83,19 @@ func (m *Model) identityActionCommand(ov sim.IdentityOverviewDTO, row int) (kern
 		raw, _ := sim.MarshalPayload(struct{}{})
 		return kernel.CommandEnvelope{Type: sim.CmdChurchTaxOptOut, Payload: raw}, true
 	case 5:
-		idx := clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
-		raw, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: identityTransitionCycle[idx].id})
-		return kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: raw}, true
+		return kernel.CommandEnvelope{}, false
 	case 6:
+		idx := clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
+		genIdx := clampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
+		raw, _ := sim.MarshalPayload(sim.TransitionStepPayload{
+			Step:         identityTransitionCycle[idx].id,
+			TargetGender: identityGenderCycle[genIdx].id,
+		})
+		return kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: raw}, true
+	case 7:
 		raw, _ := sim.MarshalPayload(sim.ToggleDiscreetModePayload{TargetID: ov.HostLaw.DiscreetTargetID})
 		return kernel.CommandEnvelope{Type: sim.CmdToggleDiscreetMode, Payload: raw}, true
-	case 7:
+	case 8:
 		raw, _ := sim.MarshalPayload(sim.EnterCivilUnionPayload{TargetID: ov.HostLaw.CivilUnionTargetID})
 		return kernel.CommandEnvelope{Type: sim.CmdEnterCivilUnion, Payload: raw}, true
 	default:
@@ -111,6 +129,9 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.IdentityModalRelIdx = (m.IdentityModalRelIdx - 1 + len(identityReligionCycle)) % len(identityReligionCycle)
 			m.IdentityModalNotice = ""
 		case 5:
+			m.IdentityModalGenderIdx = (m.IdentityModalGenderIdx - 1 + len(identityGenderCycle)) % len(identityGenderCycle)
+			m.IdentityModalNotice = ""
+		case 6:
 			m.IdentityModalTransIdx = (m.IdentityModalTransIdx - 1 + len(identityTransitionCycle)) % len(identityTransitionCycle)
 			m.IdentityModalNotice = ""
 		}
@@ -121,11 +142,19 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.IdentityModalRelIdx = (m.IdentityModalRelIdx + 1) % len(identityReligionCycle)
 			m.IdentityModalNotice = ""
 		case 5:
+			m.IdentityModalGenderIdx = (m.IdentityModalGenderIdx + 1) % len(identityGenderCycle)
+			m.IdentityModalNotice = ""
+		case 6:
 			m.IdentityModalTransIdx = (m.IdentityModalTransIdx + 1) % len(identityTransitionCycle)
 			m.IdentityModalNotice = ""
 		}
 		return m, nil
-	case "enter", " ":
+	case "enter", " ", "space":
+		if m.IdentityModalCursor == 5 {
+			m.IdentityModalGenderIdx = (m.IdentityModalGenderIdx + 1) % len(identityGenderCycle)
+			m.IdentityModalNotice = ""
+			return m, nil
+		}
 		if m.Engine == nil {
 			return m, nil
 		}
@@ -195,8 +224,10 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 
 	relIdx := clampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
 	trIdx := clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
+	genIdx := clampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
 	relOpt := identityReligionCycle[relIdx]
 	trOpt := identityTransitionCycle[trIdx]
+	genOpt := identityGenderCycle[genIdx]
 
 	rows := []struct {
 		en, ru  string
@@ -209,6 +240,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 		{fmt.Sprintf("Convert -> < %s > (2 Load)", relOpt.en), fmt.Sprintf("Перейти -> < %s > (2 нагр.)", relOpt.ru), ov.CanChangeBelief && ov.ReligionID != relOpt.id, "Left/Right", "Влево/Вправо"},
 		{"Step Back to Secular (Unaffiliated)", "Перейти к светскому / вне конфессий", ov.CanChangeBelief && (ov.ReligionID != "unaffiliated" || ov.ReligiosityID != "secular"), "2 Load", "2 нагр."},
 		{"Opt Out of Church Tax (0% Future)", "Отказаться от церковного налога (0%)", ov.CanChurchTaxOptOut, "Tax Exit", "Отказ 0%"},
+		{fmt.Sprintf("Target Identity -> < %s >", genOpt.en), fmt.Sprintf("Целевой пол -> < %s >", genOpt.ru), ov.AgeYears >= 16, genOpt.en, genOpt.ru},
 		{fmt.Sprintf("Transition -> < %s >", trOpt.en), fmt.Sprintf("Транзиция -> < %s >", trOpt.ru), ov.AgeYears >= 16, ov.TransitionLabel, ov.TransitionLabel},
 		{"Toggle Discreet Mode (Partner)", "Приватный режим пары", ov.HostLaw.CanDiscreetToggle, pickLang(false, "Toggle", ""), pickLang(true, "", "Перекл.")},
 		{"Register Civil Union", "Оформить гражданский союз", ov.HostLaw.CanCivilUnion, ov.HostLaw.CivilUnionTargetName, ov.HostLaw.CivilUnionTargetName},

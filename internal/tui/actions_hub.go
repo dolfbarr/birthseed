@@ -312,6 +312,9 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyRunes:
+		if isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
 		if len(msg.Runes) == 1 {
 			r := msg.Runes[0]
 			if !m.HubSearchMode && m.HubQuery == "" {
@@ -349,6 +352,30 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	default:
 		return m, nil
 	}
+}
+
+func isMouseEscapeFragment(runes []rune, paste bool) bool {
+	if paste || len(runes) <= 1 {
+		return false
+	}
+	hasDelim := false
+	hasTerminator := false
+	hasDigit := false
+	for _, r := range runes {
+		switch {
+		case r == '[' || r == '<' || r == ';':
+			hasDelim = true
+		case r == 'M' || r == 'm':
+			hasTerminator = true
+		case r >= '0' && r <= '9':
+			hasDigit = true
+		case r < 0x20 || r == 0x7f:
+			return true
+		default:
+			return false
+		}
+	}
+	return hasDelim && (hasDigit || hasTerminator || (runes[0] == '[' && runes[1] == '<'))
 }
 
 func (m *Model) executeHubAction(act sim.ActionRowView) tea.Cmd {
@@ -516,6 +543,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		cb            func(*Model) tea.Cmd
 	}
 	var hits []hitSpec
+	listRelX, listRelY, listW, listH := 0, 0, 0, 0
 
 	lines := []string{headerLine, searchLine}
 	// Search bar click focuses search mode.
@@ -623,6 +651,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		}
 		maxScroll := maxInt(len(rows)-maxVisible, 0)
 		m.HubScroll = clampInt(m.HubScroll, 0, maxScroll)
+		listRelX, listRelY, listW, listH = 0, len(lines), innerW, maxVisible
 
 		if len(rows) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.hub.empty"), innerW)))
@@ -664,6 +693,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		}
 		maxScroll := maxInt(len(rows)-bodyRows, 0)
 		m.HubScroll = clampInt(m.HubScroll, 0, maxScroll)
+		listRelX, listRelY, listW, listH = leftW+3, len(lines), rightW, bodyRows
 
 		sep := m.Theme.Rule.Render(" │ ")
 		for r := 0; r < bodyRows; r++ {
@@ -760,6 +790,9 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		x1 := startX + h.relX
 		x2 := minInt(x1+h.w-1, width-1)
 		m.addHit(x1, y, x2, y, h.cb)
+	}
+	if listH > 0 && listW > 0 {
+		m.registerPaneRect("actions_hub_list", startX+listRelX, startY+listRelY, minInt(startX+listRelX+listW-1, width-1), minInt(startY+listRelY+listH-1, height-1), maxInt(len(rows)-listH, 0))
 	}
 	return ClampFrame(placed, width, height)
 }

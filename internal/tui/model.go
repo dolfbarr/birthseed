@@ -155,6 +155,7 @@ type MinimizedModal struct {
 	IdentityCursor          int
 	IdentityRelIdx          int
 	IdentityTransIdx        int
+	IdentityGenderIdx       int
 	FamilyPlanCursor        int
 	FamilyPlanPrepIdx       int
 	FamilyPlanIVFIdx        int
@@ -230,6 +231,7 @@ type Model struct {
 	LaunchSearchQuery  string
 	LaunchCityCursor   int
 	LaunchFamilyClass  string
+	LaunchGender       string
 
 	// Live simulation playback state.
 	Playing          bool
@@ -342,6 +344,7 @@ type Model struct {
 	IdentityModalCursor      int
 	IdentityModalRelIdx      int
 	IdentityModalTransIdx    int
+	IdentityModalGenderIdx   int
 	IdentityModalNotice      string
 	ShowFamilyPlanModal      bool
 	FamilyPlanModalCursor    int
@@ -674,13 +677,14 @@ func (m *Model) MinimizeActiveModal() {
 		m.ShowSocialCirclesModal = false
 	case m.ShowIdentityModal:
 		m.pushMinimized(MinimizedModal{
-			Kind:             MinimizedIdentity,
-			RefID:            "identity_beliefs",
-			TitleEN:          "Identity & Beliefs",
-			TitleRU:          "Идентичность и убеждения",
-			IdentityCursor:   m.IdentityModalCursor,
-			IdentityRelIdx:   m.IdentityModalRelIdx,
-			IdentityTransIdx: m.IdentityModalTransIdx,
+			Kind:              MinimizedIdentity,
+			RefID:             "identity_beliefs",
+			TitleEN:           "Identity & Beliefs",
+			TitleRU:           "Идентичность и убеждения",
+			IdentityCursor:    m.IdentityModalCursor,
+			IdentityRelIdx:    m.IdentityModalRelIdx,
+			IdentityTransIdx:  m.IdentityModalTransIdx,
+			IdentityGenderIdx: m.IdentityModalGenderIdx,
 		})
 		m.ShowIdentityModal = false
 	case m.ShowFamilyPlanModal:
@@ -866,6 +870,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.IdentityModalCursor = mm.IdentityCursor
 		m.IdentityModalRelIdx = mm.IdentityRelIdx
 		m.IdentityModalTransIdx = mm.IdentityTransIdx
+		m.IdentityModalGenderIdx = mm.IdentityGenderIdx
 		m.IdentityModalNotice = ""
 	case MinimizedFamilyPlan:
 		m.ShowFamilyPlanModal = true
@@ -1776,12 +1781,6 @@ func (m *Model) confirmPendingPreview() tea.Cmd {
 			} else {
 				m.StatusMsg = humanCommandTitle(cmdType, m.Lang == "ru")
 				m.syncActiveTimelineHead()
-				if cmdType == sim.CmdRetire {
-					m.Playing = false
-					m.ResumeAfterModal = false
-					m.ShowEndScreen = true
-					m.EndHeirCursor = 0
-				}
 			}
 		}
 	}
@@ -1849,7 +1848,7 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		return nil
 	}
-	m.StatusMsg = ""
+	m.StatusMsg = m.Engine.ConsumeNotice(m.Lang)
 	m.removeMinimized(MinimizedInterrupt, intr.ID)
 	m.ShowInterrupt = len(m.Engine.State.PendingInterrupts) > 0
 	m.InterruptCursor = 0
@@ -1967,9 +1966,15 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlB:
 		m.cycleLaunchFamilyClass()
 		return m, nil
+	case tea.KeyCtrlG:
+		m.cycleLaunchGender()
+		return m, nil
 	case tea.KeyEnter:
 		return m, m.launchCharacterFromFork()
 	case tea.KeyRunes:
+		if isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
 		if len(msg.Runes) > 0 {
 			m.LaunchSearchQuery += string(msg.Runes)
 			m.LaunchCityCursor = 0
@@ -2032,6 +2037,23 @@ func (m *Model) cycleLaunchFamilyClass() {
 	m.LaunchFamilyClass = order[nextIdx]
 }
 
+func (m *Model) cycleLaunchGender() {
+	order := []string{
+		"",
+		modern.GenderWoman,
+		modern.GenderMan,
+		modern.GenderNonBinary,
+	}
+	nextIdx := 0
+	for i, g := range order {
+		if g == m.LaunchGender {
+			nextIdx = (i + 1) % len(order)
+			break
+		}
+	}
+	m.LaunchGender = order[nextIdx]
+}
+
 func (m *Model) launchCharacterFromFork() tea.Cmd {
 	opts := sim.DefaultLaunchOptions()
 	opts.Mode = m.LaunchMode
@@ -2048,6 +2070,16 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		opts.CityDefID = ci.CityID
 		opts.CountryISO3 = ci.CountryISO3
 		opts.FamilyWealthClass = m.LaunchFamilyClass
+		switch m.LaunchGender {
+		case modern.GenderWoman:
+			opts.BiologicalSex = modern.BioSexFemale
+			opts.GenderIdentity = modern.GenderWoman
+		case modern.GenderMan:
+			opts.BiologicalSex = modern.BioSexMale
+			opts.GenderIdentity = modern.GenderMan
+		case modern.GenderNonBinary:
+			opts.GenderIdentity = modern.GenderNonBinary
+		}
 	}
 	if _, err := m.Engine.SpawnCharacter(opts); err != nil {
 		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
@@ -2971,6 +3003,12 @@ func (m *Model) advanceTicks(n int64) {
 		m.ResumeAfterModal = false
 		if hud.AutopilotPausedNote != "" {
 			m.StatusMsg = hud.AutopilotPausedNote
+		} else if res.AutopilotPausedReasonKey != "" {
+			if note := m.Engine.RenderAutopilotPausedNote(m.Lang, res.AutopilotPausedReasonKey); note != "" {
+				m.StatusMsg = note
+			} else {
+				m.StatusMsg = res.AutopilotPausedNote
+			}
 		} else if res.AutopilotPausedNote != "" {
 			m.StatusMsg = res.AutopilotPausedNote
 		}

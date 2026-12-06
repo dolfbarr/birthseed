@@ -159,6 +159,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if ch.BeliefSummary != "" {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Belief", "Убеждения"), ch.BeliefSummary, w, m.Theme.Label, m.Theme.Muted)...)
 			}
+			if idSummary := formatActorIdentityBrief(ch); idSummary != "" {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Gender", "Пол"), idSummary, w, m.Theme.Label, m.Theme.Value)...)
+			}
 			if ch.ChurchTaxNotice != "" && ch.ChurchTaxActive {
 				b = append(b, WrapStyledLines(ch.ChurchTaxNotice, w, m.Theme.Warning)...)
 			}
@@ -322,13 +325,16 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if ch.AgeYears >= 18 {
 				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.budget"), w, m.Theme.ASCII)))
 				perMo := pickLang(ru, "/mo", "/мес.")
-				inc := ch.MonthlyIncomeLocal
+				inc := ch.MonthlyIncomeLocal + ch.MonthlyPassiveIncomeLocal
 				tax := ch.MonthlyTaxLocal
 				living := ch.MonthlyRentLocal + ch.MonthlyLivingLocal
 				net := inc - tax - living
 				incTxt := fmt.Sprintf("%s%s (%s: -%s)", m.formatMoney(inc, hud.CashCurrency), perMo, pickLang(ru, "Tax", "Налог"), m.formatMoney(tax, hud.CashCurrency))
 				liveTxt := fmt.Sprintf("-%s%s (%s: %s)", m.formatMoney(living, hud.CashCurrency), perMo, pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency))
 				b = append(b, RenderWrappedKV(pickLang(ru, "Income", "Доход"), incTxt, w, m.Theme.Label, m.Theme.Value)...)
+				if ch.MonthlyPassiveIncomeLocal > 0 {
+					b = append(b, RenderWrappedKV(pickLang(ru, "Passive", "Пассив."), m.formatMoney(ch.MonthlyPassiveIncomeLocal, hud.CashCurrency)+perMo, w, m.Theme.Label, m.Theme.Positive)...)
+				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Rent & Food", "Жильё/быт"), liveTxt, w, m.Theme.Label, m.Theme.Value)...)
 				netStyle := m.Theme.Positive
 				netSign := "+"
@@ -754,9 +760,10 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		})
 		budgetTxt := pickLang(ru, "Family support (under 18)", "На обеспечении семьи (до 18)")
 		if ch.AgeYears >= 18 {
-			net := ch.MonthlyIncomeLocal - ch.MonthlyTaxLocal - ch.MonthlyRentLocal - ch.MonthlyLivingLocal
+			inc := ch.MonthlyIncomeLocal + ch.MonthlyPassiveIncomeLocal
+			net := inc - ch.MonthlyTaxLocal - ch.MonthlyRentLocal - ch.MonthlyLivingLocal
 			budgetTxt = fmt.Sprintf("%s %s · %s -%s · %s %s",
-				pickLang(ru, "Income", "Доход"), m.formatMoney(ch.MonthlyIncomeLocal, hud.CashCurrency),
+				pickLang(ru, "Income", "Доход"), m.formatMoney(inc, hud.CashCurrency),
 				pickLang(ru, "Living", "Быт"), m.formatMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, hud.CashCurrency),
 				pickLang(ru, "Net", "Итог"), m.formatMoney(net, hud.CashCurrency))
 		}
@@ -867,4 +874,29 @@ func humanCategoryLabel(cat string, ru bool) string {
 	default:
 		return pickLang(ru, "Story", "Событие")
 	}
+}
+
+func formatActorIdentityBrief(ch sim.CharacterView) string {
+	var parts []string
+	if ch.BioSexLabel != "" {
+		parts = append(parts, ch.BioSexLabel)
+	}
+	if ch.GenderLabel != "" {
+		parts = append(parts, ch.GenderLabel)
+	}
+	return strings.Join(parts, " · ")
+}
+
+func formatActorIdentitySummary(ch sim.CharacterView) string {
+	var parts []string
+	if ch.BioSexLabel != "" {
+		parts = append(parts, ch.BioSexLabel)
+	}
+	if ch.GenderLabel != "" {
+		parts = append(parts, ch.GenderLabel)
+	}
+	if ch.OrientationLabel != "" {
+		parts = append(parts, ch.OrientationLabel)
+	}
+	return strings.Join(parts, " · ")
 }

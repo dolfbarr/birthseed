@@ -54,8 +54,8 @@ func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
-	// Ensure paneRects are populated in headless wheel dispatch before first RenderFrame.
-	if len(m.paneRects) == 0 && (mouseX > 0 || mouseY > 0) {
+	// Ensure paneRects are populated in headless desktop wheel dispatch before first RenderFrame.
+	if len(m.paneRects) == 0 && !m.isModalBlockingClock() && (mouseX > 0 || mouseY > 0) {
 		_ = m.RenderFrame()
 	}
 	for i := len(m.paneRects) - 1; i >= 0; i-- {
@@ -84,8 +84,16 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.ShowActionsHub {
-		matches := m.FilterHubActions(m.HubQuery)
-		m.HubActionCursor = clampInt(m.HubActionCursor+delta, 0, maxInt(len(matches)-1, 0))
+		_, rows := m.currentHubActions()
+		if len(rows) > 0 {
+			m.HubActionCursor = clampInt(m.HubActionCursor+delta, 0, len(rows)-1)
+			if m.HubActionCursor < m.HubScroll {
+				m.HubScroll = m.HubActionCursor
+			}
+		} else {
+			m.HubActionCursor = 0
+			m.HubScroll = 0
+		}
 		return m, nil
 	}
 	if m.ShowMortgageModal {

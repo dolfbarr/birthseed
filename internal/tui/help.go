@@ -46,7 +46,8 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 		)
 	}
 	if m.LogPath != "" {
-		lines = append(lines, "", m.Theme.Muted.Render("  Log: "+m.LogPath))
+		logPrefix := pickLang(m.Lang == "ru", "  Log: ", "  Лог: ")
+		lines = append(lines, "", m.Theme.Muted.Render(logPrefix+m.LogPath))
 	}
 	lines = append(lines, "", m.Theme.Muted.Render(m.tr("ui.help.footer")))
 

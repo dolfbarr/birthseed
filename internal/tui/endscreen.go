@@ -63,7 +63,7 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 	}
 	raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: heir.PersonID})
 	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw}); err != nil {
-		m.StatusMsg = err.Error()
+		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		return
 	}
 	m.ShowEndScreen = false
