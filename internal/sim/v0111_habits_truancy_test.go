@@ -520,15 +520,19 @@ func TestV0111HabitsEdgeBranchesAndInpatientRehab(t *testing.T) {
 	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdRehabProgram, Payload: rawBadRehMode}); prev.Valid {
 		t.Fatal("expected invalid rehab mode rejected")
 	}
-	// Already clean/unblocked actor testing DistancePeer no-bad-peers and cooldown branches.
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDistancePeer}); prev.Valid {
+	// Restore LegalStatusClean to cover DistancePeer no-bad-peers -> success -> 3m cooldown, plus YouthExpulsion choices.
+	pcIn2.LegalStatus = modern.LegalStatusClean
+	_ = kernel.SetComponent(actorIn, engIn.Components, modern.CompPerson, pcIn2)
+	hcClean, _, _ := kernel.GetComponent[modern.HealthComponent](actorIn, engIn.Components, modern.CompHealth)
+	hcClean.YouthConduct.BadCompanyLevel = 0
+	_ = kernel.SetComponent(actorIn, engIn.Components, modern.CompHealth, hcClean)
+	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDistancePeer}); prev.Valid {
 		t.Fatal("expected CmdDistancePeer blocked when BadCompanyLevel == 0")
 	}
-	hcEmp, _, _ := kernel.GetComponent[modern.HealthComponent](eng.State.Entities.Get(eng.State.ActiveActorID), eng.Components, modern.CompHealth)
-	hcEmp.YouthConduct.BadCompanyLevel = 1
-	_ = kernel.SetComponent(eng.State.Entities.Get(eng.State.ActiveActorID), eng.Components, modern.CompHealth, hcEmp)
-	mustApply(t, eng, sim.CmdDistancePeer, nil)
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDistancePeer}); prev.Valid {
+	hcClean.YouthConduct.BadCompanyLevel = 1
+	_ = kernel.SetComponent(actorIn, engIn.Components, modern.CompHealth, hcClean)
+	mustApply(t, engIn, sim.CmdDistancePeer, nil)
+	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDistancePeer}); prev.Valid {
 		t.Fatal("expected CmdDistancePeer blocked on 3m cooldown")
 	}
 }
