@@ -110,7 +110,27 @@ type PetRow struct {
 	ShortfallMonths int
 }
 
-// HealthSummaryView projects active WHO health, biological age, leave, sabbatical, and pet telemetry.
+// HabitRow projects one active or recovering habit/substance track.
+type HabitRow struct {
+	Kind        string
+	KindText    string
+	Stage       string
+	StageText   string
+	MonthsSober int
+	Withdrawal  int
+	MedAssisted bool
+	RehabBoost  bool
+}
+
+// YouthConductView projects secondary truancy and peer-influence metrics.
+type YouthConductView struct {
+	TruancyScore        float64
+	BadCompanyLevel     int
+	DelinquencyCount    int
+	DisciplinaryStrikes int
+}
+
+// HealthSummaryView projects active WHO health, biological age, leave, sabbatical, habits, and pet telemetry.
 type HealthSummaryView struct {
 	HealthcareRegimeText   string
 	PaidSickTierText       string
@@ -132,6 +152,10 @@ type HealthSummaryView struct {
 	MedicalLeavePayPct     int
 	AcquiredMobilityLimit  bool
 	Pets                   []PetRow
+	Habits                 []HabitRow
+	YouthConduct           YouthConductView
+	InRehab                bool
+	RehabMonthsLeft        int
 }
 
 // DeskView projects View 1 (Life): Opportunities, personal Life Story, and separate World News.
@@ -1183,7 +1207,9 @@ func chronicleTone(key string) string {
 		"modern.chron.screening_clear", "modern.chron.therapy_remission",
 		"modern.chron.vacation", "modern.chron.sabbatical_ended",
 		"modern.chron.medical_leave_ended", "modern.chron.acute_recovered",
-		"modern.chron.injury_recovered", "modern.chron.pet_adopted":
+		"modern.chron.injury_recovered", "modern.chron.pet_adopted",
+		"modern.chron.habit_craving_resisted", "modern.chron.habit_rehab_done",
+		"modern.chron.youth_peer_distanced", "modern.chron.youth_night_school":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
@@ -1201,7 +1227,10 @@ func chronicleTone(key string) string {
 		"modern.chron.acute_onset", "modern.chron.injury_onset",
 		"modern.chron.chronic_onset", "modern.chron.chronic_uncontrolled",
 		"modern.chron.pet_died", "modern.chron.pet_rehomed",
-		"modern.chron.therapy_paused_funds":
+		"modern.chron.therapy_paused_funds",
+		"modern.chron.habit_started", "modern.chron.habit_escalated",
+		"modern.chron.habit_relapsed", "modern.chron.habit_auto_lapse",
+		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled":
 		return "bad"
 	default:
 		return ""
@@ -2269,6 +2298,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 		return summary
 	}
 	if summary := e.formatHealthInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
+	if summary := e.formatHabitInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
 	if e.Bundle == nil {
@@ -3553,7 +3585,13 @@ func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
 // IsInterruptChoiceBlocked reports whether an interrupt storylet option is blocked by the
 // active character's congenital condition.
 func (e *Engine) IsInterruptChoiceBlocked(storyletID, choiceID string) bool {
-	if e == nil || e.Bundle == nil || e.State == nil {
+	if e == nil || e.State == nil {
+		return false
+	}
+	if e.isHabitInterruptChoiceBlocked(storyletID, choiceID) {
+		return true
+	}
+	if e.Bundle == nil {
 		return false
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
@@ -3583,6 +3621,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return true
 	}
 	if costLocal, ccy, poolID := e.healthInterruptCostLocal(e.State, e.State.Entities.Get(e.State.ActiveActorID), storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
+	if costLocal, ccy, poolID := e.habitInterruptCostLocal(e.State, e.State.Entities.Get(e.State.ActiveActorID), storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
@@ -3698,6 +3739,31 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 			Health:          p.Health,
 			ShortfallMonths: p.ShortfallMonths,
 		})
+	}
+	if hc.RehabUntilTick > ws.Clock.Tick {
+		v.InRehab = true
+		v.RehabMonthsLeft = int(hc.RehabUntilTick - ws.Clock.Tick)
+	}
+	for _, h := range hc.Habits {
+		if h.Stage == "" || h.Stage == modern.HabitStageNone {
+			continue
+		}
+		v.Habits = append(v.Habits, HabitRow{
+			Kind:        h.Kind,
+			KindText:    e.RenderTextRef(lang, kernel.NewTextRef("modern.habit.kind."+h.Kind, nil)),
+			Stage:       h.Stage,
+			StageText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.habit.stage."+h.Stage, nil)),
+			MonthsSober: h.MonthsSober,
+			Withdrawal:  h.WithdrawalLeft,
+			MedAssisted: h.MedAssistedUntilTick > ws.Clock.Tick,
+			RehabBoost:  h.RehabBoostUntilTick > ws.Clock.Tick,
+		})
+	}
+	v.YouthConduct = YouthConductView{
+		TruancyScore:        hc.YouthConduct.TruancyScore,
+		BadCompanyLevel:     hc.YouthConduct.BadCompanyLevel,
+		DelinquencyCount:    hc.YouthConduct.DelinquencyCount,
+		DisciplinaryStrikes: hc.YouthConduct.DisciplinaryStrikes,
 	}
 	return v
 }

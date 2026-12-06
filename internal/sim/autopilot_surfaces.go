@@ -327,6 +327,39 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "defer":
 			cand.Outcome = modern.OutcomeVector{RiskExposure: 1.5}
 		}
+	case modern.StoryletHabitCravingSmoking, modern.StoryletHabitCravingAlcohol, modern.StoryletHabitCravingSubstance:
+		switch ch.ID {
+		case "lean_on_support":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 3, StressDelta: -2}
+		case "resist_craving":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 2, StressDelta: 2}
+		case "give_in_lapse":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -4, StressDelta: -6, RiskExposure: 1.8}
+		}
+	case modern.StoryletHabitOverdoseCrisis:
+		switch ch.ID {
+		case "private_detox":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 8, StressDelta: -4, CashCostUSD: overdoseDetoxUSD}
+		case "emergency_er":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -15, StressDelta: 6}
+		case "refuse_help":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -25, StressDelta: 10, RiskExposure: 4.0}
+		}
+	case modern.StoryletYouthExpulsion:
+		switch ch.ID {
+		case "appeal_night_school":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{EducationDelta: 2}
+		case "probation_transfer":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{EducationDelta: 1, RiskExposure: 0.5}
+		case "drop_out":
+			cand.Outcome = modern.OutcomeVector{EducationDelta: -8, RiskExposure: 2.0}
+		}
 	}
 	_ = pc
 	_ = cc
@@ -1853,6 +1886,61 @@ func (e *Engine) runProactiveSocialAndFamily(
 			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
 				*executed++
 				return false, ""
+			}
+		}
+	}
+	if hcAut, okHC, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okHC {
+		if *executed < maxCmds && hcAut.YouthConduct.BadCompanyLevel > 0 && prof.Preset != modern.AutopilotPresetAmbitious {
+			env := kernel.CommandEnvelope{Type: CmdDistancePeer}
+			if e.Preview("en", env).Valid {
+				ref := kernel.NewTextRef("modern.autopilot.action.distance_peer", nil)
+				sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:          "distance_peer",
+					Label:       ref,
+					IsEssential: true,
+					Outcome:     modern.OutcomeVector{EducationDelta: 2, RiskExposure: -1.0},
+				})
+				if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+					*executed++
+					return false, ""
+				}
+			}
+		}
+		for _, hb := range hcAut.Habits {
+			if *executed >= maxCmds {
+				break
+			}
+			if hb.Stage == modern.HabitStageDependent {
+				rawRehab, _ := MarshalPayload(RehabProgramPayload{Kind: hb.Kind, Mode: "outpatient"})
+				env := kernel.CommandEnvelope{Type: CmdRehabProgram, Payload: rawRehab}
+				if e.Preview("en", env).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.rehab_program", nil)
+					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:          "rehab_" + hb.Kind,
+						Label:       ref,
+						IsEssential: true,
+						Outcome:     modern.OutcomeVector{HealthDelta: 6, CashCostUSD: rehabOutpatientUSD},
+					})
+					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+						*executed++
+						return false, ""
+					}
+				}
+				rawQuit, _ := MarshalPayload(QuitHabitPayload{Kind: hb.Kind, Mode: "cold_turkey"})
+				qEnv := kernel.CommandEnvelope{Type: CmdQuitHabit, Payload: rawQuit}
+				if e.Preview("en", qEnv).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.quit_habit", nil)
+					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:          "quit_" + hb.Kind,
+						Label:       ref,
+						IsEssential: true,
+						Outcome:     modern.OutcomeVector{HealthDelta: 4},
+					})
+					if applyScoredEnvelope(e, actor.ID, qEnv, ref, sc, chronCount) {
+						*executed++
+						return false, ""
+					}
+				}
 			}
 		}
 	}

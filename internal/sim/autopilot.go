@@ -313,7 +313,8 @@ func matchesInterruptMilestone(head kernel.PendingInterrupt, g modern.MilestoneG
 		return g.ArrestIndictmentAudit, "modern.autopilot.pause.legal"
 	case "health_scare", "burnout_warning", "stress_overwork_crisis", "bankruptcy_restructure",
 		modern.StoryletStressBreakTier2, modern.StoryletStressBreakTier3,
-		modern.StoryletHealthAcuteSevere, modern.StoryletHealthInjurySevere, "autopilot_guardrail":
+		modern.StoryletHealthAcuteSevere, modern.StoryletHealthInjurySevere,
+		modern.StoryletHabitOverdoseCrisis, modern.StoryletYouthExpulsion, "autopilot_guardrail":
 		return g.ChronicIllnessOrCrisis, "modern.autopilot.pause.crisis"
 	case "personal_relationship_spark":
 		return g.MarriageOrProposal, "modern.autopilot.pause.marriage"

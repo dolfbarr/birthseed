@@ -406,6 +406,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerLegalCommands()
 	eng.registerResearchCommands()
 	eng.registerHealthCommands()
+	eng.registerHabitCommands()
 	eng.registerModernActionProviders()
 	if err := eng.InitSimLODDefault(); err != nil {
 		return nil, fmt.Errorf("init simlod cohort pool: %w", err)

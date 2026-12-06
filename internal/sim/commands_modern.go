@@ -102,6 +102,15 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 	case modern.StoryletPetCareWarning:
 		e.resolvePetCareWarning(ctx, choiceID)
 		return
+	case modern.StoryletHabitCravingSmoking, modern.StoryletHabitCravingAlcohol, modern.StoryletHabitCravingSubstance:
+		e.resolveHabitCraving(ctx, storyletID, choiceID)
+		return
+	case modern.StoryletHabitOverdoseCrisis:
+		e.resolveHabitOverdoseCrisis(ctx, choiceID)
+		return
+	case modern.StoryletYouthExpulsion:
+		e.resolveYouthExpulsion(ctx, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -183,6 +192,7 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 	if hasPC && chosen.SpawnFriend {
 		spawnStoryletFriend(ctx, ws, actor, pc)
 	}
+	e.applyYouthStoryletHabitEffects(ctx, storyletID, choiceID)
 
 	if chosen.CashDeltaUSD != 0 && hasPC {
 		if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
