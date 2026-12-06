@@ -377,7 +377,7 @@ func mcPickCareerID(sortedHigh []modern.CareerDef, pc modern.PersonComponent, ef
 	}
 	for i := start; i != end; i += step {
 		cdef := sortedHigh[i]
-		if cdef.RequiredCredTag != "" || effEdu < cdef.MinEducation {
+		if cdef.RequiredCredTag != "" || effEdu < cdef.MinEducation || modern.IsSpecialHobbyCareer(cdef.ID) {
 			continue
 		}
 		if cdef.RequiredDegree != "" && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, cdef.RequiredDegree, "", iso3, false) {

@@ -1777,7 +1777,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.AgeYears < 18 {
+	if pc.AgeYears < 17 || (pc.AgeYears == 17 && cdef.ID != "pro_athlete_rookie") {
 		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
@@ -1814,7 +1814,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 
 	activeTags := h.eng.actorActiveCredTags(state, actor, tCC.ISO3)
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, tCC.ISO3)
-	if cdef.RequiredDegree != "" && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, cdef.RequiredDegree, "", tCC.ISO3, hasMeister) {
+	hobAct := h.eng.actorHobbies(state, actor)
+	techWaiver := modern.HasTechHobbySynergy(hobAct) && (cdef.ID == "it_support_tech" || cdef.ID == "junior_developer")
+	if cdef.RequiredDegree != "" && !techWaiver && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, cdef.RequiredDegree, "", tCC.ISO3, hasMeister) {
 		return ActionPlan{}, fmt.Errorf("%w: requires degree %q", ErrInvalidCommand, cdef.RequiredDegree)
 	}
 	mm := modern.EvaluateCareerMajorMatch(cdef, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister)
@@ -1827,6 +1829,17 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 	if cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag) {
 		return ActionPlan{}, fmt.Errorf("%w: requires license %q in %s", ErrInvalidCommand, cdef.RequiredCredTag, tCC.ISO3)
+	}
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, state.Clock.Tick)
+	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
+	mobImp := modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr)
+	if modern.IsSpecialHobbyCareer(cdef.ID) {
+		hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", tCC.ISO3, hasMeister)
+		coachMo := modern.CoachingMonthsFromHistory(effHist)
+		if okGate, reason := modern.MeetsHobbyCareerGate(cdef.ID, pc.AgeYears, rep, pc.Innate.Normalized().Charisma, hasBach, mobImp, coachMo, hobAct); !okGate {
+			return ActionPlan{}, fmt.Errorf("%w: %s", ErrInvalidCommand, reason)
+		}
 	}
 
 	remoteTier := p.RemoteTier
@@ -1892,8 +1905,6 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if remoteTier == modern.RemoteGlobal && tCity.CountryID != pc.ResidenceCountryID {
 		colaMult = 0.85 // global COLA geo-adjustment
 	}
-	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
-	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, state.Clock.Tick)
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, cdef.Rung, modern.TotalCareerMonths(effHist))
 	salBps := int64(math.Round(cdef.WageMult * colaMult * scale * tierMult * 10_000))
 	salary, err := kernel.MulDiv(tCity.MedianFormalWage, salBps, 10_000)
@@ -1903,7 +1914,6 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 
 	// Compute transparent odds breakdown via unified v0.8.2 evaluator (pure read-only, zero RNG).
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
-	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
 	unemp := tCountryEnt.BaseStats["modern:stat:unemployment"]
 	expMatch := modern.EvaluateCareerExperienceMatch(
 		cdef, pc.CareerHistory, activeCar, pc.EarnedDegrees, pc.Degrees,
@@ -1913,6 +1923,12 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	extraCred := agg.NetworkingBonus
 	if remoteTier != modern.RemoteOnsite {
 		extraCred += agg.RemoteInterviewAdd
+	}
+	if modern.HasTechHobbySynergy(hobAct) && (cdef.TrackID == "tech" || cdef.TrackID == "science") {
+		extraCred += 0.12
+	}
+	if modern.HasChessMasterSynergy(hobAct) && (cdef.TrackID == "finance" || cdef.TrackID == "tech") {
+		extraCred += 0.05
 	}
 	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,

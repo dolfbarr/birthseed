@@ -16,6 +16,7 @@ import (
 	"worldline/internal/systems/career"
 	"worldline/internal/systems/events"
 	"worldline/internal/systems/health"
+	"worldline/internal/systems/hobbies"
 	"worldline/internal/systems/household"
 	"worldline/internal/systems/legal"
 	"worldline/internal/systems/macro"
@@ -388,6 +389,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(careerSys)
 	eng.RegisterSystem(bizSys)
 	eng.RegisterSystem(socialSys)
+	eng.RegisterSystem(hobbies.New())
 	eng.RegisterSystem(householdSys)
 	eng.RegisterSystem(healthSys)
 	eng.RegisterSystem(oppSys)
@@ -407,6 +409,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerResearchCommands()
 	eng.registerHealthCommands()
 	eng.registerHabitCommands()
+	eng.registerHobbyCommands()
 	eng.registerModernActionProviders()
 	if err := eng.InitSimLODDefault(); err != nil {
 		return nil, fmt.Errorf("init simlod cohort pool: %w", err)

@@ -158,6 +158,34 @@ type HealthSummaryView struct {
 	RehabMonthsLeft        int
 }
 
+// HobbySummaryRow projects a single active or archived hobby record for TUI Desk/Drawer panels.
+type HobbySummaryRow struct {
+	Discipline     string
+	DisciplineText string
+	Domain         string
+	DomainText     string
+	Tier           string
+	TierText       string
+	Skill          float64
+	Active         bool
+	BandwidthCost  int
+	MonthsActive   int
+	AwardsCount    int
+	InjuryPaused   bool
+}
+
+// HobbiesSummaryView aggregates active/archived hobbies, published works, medals, scholarships, and creative royalties.
+type HobbiesSummaryView struct {
+	Active                      []HobbySummaryRow
+	Archived                    []HobbySummaryRow
+	PublishedWorks              int
+	CompetitionMedals           int
+	ScholarshipPct              int
+	ProAthletePeakRung          int
+	MonthlyCreativeRoyaltyLocal kernel.Amount
+	MonthlyCreativeRoyaltyText  string
+}
+
 // DeskView projects View 1 (Life): Opportunities, personal Life Story, and separate World News.
 type DeskView struct {
 	Opportunities []OpportunityRow
@@ -165,6 +193,7 @@ type DeskView struct {
 	WorldNews     []ChronicleRow
 	LockedByIntr  bool
 	Health        HealthSummaryView
+	Hobbies       HobbiesSummaryView
 }
 
 // EquityRow projects one sector equity with 24-tick price history for sparklines.
@@ -493,6 +522,7 @@ type CharacterView struct {
 	OwnedItems               []OwnedItemRow
 	JournalHistory           []modern.JournalPoint
 	Health                   HealthSummaryView
+	Hobbies                  HobbiesSummaryView
 }
 
 // CountryRow projects one macro economy row for Tab 6 (World).
@@ -1165,6 +1195,7 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 		}
 	}
 	var healthView HealthSummaryView
+	var hobbiesView HobbiesSummaryView
 	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
 		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
 			var curCC modern.CountryComponent
@@ -1172,6 +1203,7 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 				curCC, _, _ = kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
 			}
 			healthView = e.buildHealthSummary(lang, actor, pc, curCC)
+			hobbiesView = e.buildHobbiesSummary(lang, actor, curCC)
 		}
 	}
 	return DeskView{
@@ -1180,6 +1212,7 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 		WorldNews:     worldNews,
 		LockedByIntr:  locked,
 		Health:        healthView,
+		Hobbies:       hobbiesView,
 	}
 }
 
@@ -1209,7 +1242,10 @@ func chronicleTone(key string) string {
 		"modern.chron.medical_leave_ended", "modern.chron.acute_recovered",
 		"modern.chron.injury_recovered", "modern.chron.pet_adopted",
 		"modern.chron.habit_craving_resisted", "modern.chron.habit_rehab_done",
-		"modern.chron.youth_peer_distanced", "modern.chron.youth_night_school":
+		"modern.chron.youth_peer_distanced", "modern.chron.youth_night_school",
+		"modern.chron.hobby_started", "modern.chron.hobby_upgraded",
+		"modern.chron.hobby_publish_acclaimed", "modern.chron.hobby_publish_hit",
+		"modern.chron.hobby_publish_bestseller", "modern.chron.hobby_comp_win":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
@@ -1230,7 +1266,8 @@ func chronicleTone(key string) string {
 		"modern.chron.therapy_paused_funds",
 		"modern.chron.habit_started", "modern.chron.habit_escalated",
 		"modern.chron.habit_relapsed", "modern.chron.habit_auto_lapse",
-		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled":
+		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled",
+		"modern.chron.hobby_robotics_paused", "modern.chron.pro_athlete_aging_cut":
 		return "bad"
 	default:
 		return ""
@@ -2860,6 +2897,9 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 	var activeCar modern.CareerComponent
 	hasMobilityLimit := false
 	hasMeister := false
+	var hobAct *modern.HobbiesComponent
+	var ageYears, cha, coachMo int
+	var hasBach bool
 	workISO3 := v.ResidenceCountryISO3
 	if workISO3 == "" {
 		workISO3 = "USA"
@@ -2868,6 +2908,10 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		activeCar, _, _ = kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
 			v.Health = e.buildHealthSummary(lang, actor, pc, curCC)
+			v.Hobbies = e.buildHobbiesSummary(lang, actor, curCC)
+			hobAct = e.actorHobbies(ws, actor)
+			ageYears = pc.AgeYears
+			cha = pc.Innate.Normalized().Charisma
 			hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
 			var hcPtr *modern.HealthComponent
 			if hasHCAct {
@@ -2878,7 +2922,9 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			earnedDegrees = pc.EarnedDegrees
 			activeTags = e.actorActiveCredTags(ws, actor, workISO3)
 			hasMeister = modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+			hasBach = modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", workISO3, hasMeister)
 			effHist = modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, ws.Clock.Tick)
+			coachMo = modern.CoachingMonthsFromHistory(effHist)
 			v.TotalWorkMonths = modern.TotalCareerMonths(effHist)
 			for _, h := range effHist {
 				dec := modern.DecayTrackExperience(h, activeCar, ws.Clock.Tick)
@@ -2978,11 +3024,20 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			_, degShort := modern.DegreeLocaleKeys(workISO3, cdef.RequiredDegree, "")
 			reqDegText = e.RenderTextRef(lang, kernel.NewTextRef(degShort, nil))
 		}
-		degBlocked := cdef.RequiredDegree != "" && !modern.SatisfiesDegree(earnedDegrees, actorDegrees, cdef.RequiredDegree, "", workISO3, hasMeister)
+		techWaiver := modern.HasTechHobbySynergy(hobAct) && (cdef.ID == "it_support_tech" || cdef.ID == "junior_developer")
+		degBlocked := cdef.RequiredDegree != "" && !techWaiver && !modern.SatisfiesDegree(earnedDegrees, actorDegrees, cdef.RequiredDegree, "", workISO3, hasMeister)
 		mm := modern.EvaluateCareerMajorMatch(cdef, earnedDegrees, actorDegrees, workISO3, hasMeister)
 		expMatch := modern.EvaluateCareerExperienceMatch(cdef, effHist, activeCar, earnedDegrees, actorDegrees, activeTags, workISO3, hasMeister, ws.Clock.Tick)
 		majorBlocked := mm.HardBlocked
 		licBlocked := cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag)
+		hobGateBlocked := false
+		hobGateReason := ""
+		if modern.IsSpecialHobbyCareer(cdef.ID) {
+			if okHob, reasonHob := modern.MeetsHobbyCareerGate(cdef.ID, ageYears, v.Reputation, cha, hasBach, hasMobilityLimit, coachMo, hobAct); !okHob {
+				hobGateBlocked = true
+				hobGateReason = reasonHob
+			}
+		}
 		gateReason := ""
 		if lang == "ru" {
 			switch {
@@ -2992,6 +3047,8 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				gateReason = "Нужен профиль"
 			case licBlocked:
 				gateReason = "Нужна лицензия"
+			case hobGateBlocked:
+				gateReason = "Требования пути"
 			}
 		} else {
 			switch {
@@ -3001,6 +3058,8 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				gateReason = "Needs major"
 			case licBlocked:
 				gateReason = "Needs license"
+			case hobGateBlocked:
+				gateReason = hobGateReason
 			}
 		}
 		matchBadge := ""
@@ -3764,6 +3823,72 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 		BadCompanyLevel:     hc.YouthConduct.BadCompanyLevel,
 		DelinquencyCount:    hc.YouthConduct.DelinquencyCount,
 		DisciplinaryStrikes: hc.YouthConduct.DisciplinaryStrikes,
+	}
+	return v
+}
+
+func (e *Engine) buildHobbiesSummary(lang string, actor *kernel.Entity, curCC modern.CountryComponent) HobbiesSummaryView {
+	ws := e.State
+	v := HobbiesSummaryView{}
+	if actor == nil || ws == nil {
+		return v
+	}
+	hob := e.actorHobbies(ws, actor)
+	if hob != nil {
+		v.PublishedWorks = hob.PublishedWorks
+		v.CompetitionMedals = hob.CompetitionMedals
+		v.ScholarshipPct = int(math.Round(modern.HobbyAthleticScholarshipFrac(hob) * 100))
+		v.ProAthletePeakRung = hob.ProAthletePeakRung
+		for _, h := range hob.Hobbies {
+			row := HobbySummaryRow{
+				Discipline:     h.Discipline,
+				DisciplineText: e.RenderTextRef(lang, kernel.NewTextRef("modern.hobby.discipline."+h.Discipline, nil)),
+				Domain:         h.Domain,
+				DomainText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.hobby.domain."+h.Domain, nil)),
+				Tier:           h.Tier,
+				TierText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.hobby.tier."+h.Tier, nil)),
+				Skill:          h.Skill,
+				Active:         h.Active,
+				BandwidthCost:  h.BandwidthCost,
+				MonthsActive:   h.MonthsActive,
+				AwardsCount:    h.AwardsCount,
+				InjuryPaused:   h.InjuryPaused,
+			}
+			if h.Active {
+				v.Active = append(v.Active, row)
+			} else {
+				v.Archived = append(v.Archived, row)
+			}
+		}
+	}
+	ccy := curCC.Currency
+	if ccy == "" {
+		ccy = kernel.ReserveCurrency
+	}
+	if ws.Contracts != nil {
+		localFX := ws.Ledger.FXRates[ccy]
+		if localFX <= 0 {
+			localFX = 1.0
+		}
+		var creativeRoy kernel.Amount
+		for _, c := range ws.Contracts.ActiveInflows() {
+			if c.Payee != actor.ID || c.Kind != "creative_royalty" || c.Amount <= 0 {
+				continue
+			}
+			if c.Resource == ccy {
+				creativeRoy += c.Amount
+			} else {
+				cFX := ws.Ledger.FXRates[c.Resource]
+				if cFX <= 0 {
+					cFX = 1.0
+				}
+				creativeRoy += kernel.Amount(math.Round(float64(c.Amount) / cFX * localFX))
+			}
+		}
+		v.MonthlyCreativeRoyaltyLocal = creativeRoy
+		if creativeRoy > 0 {
+			v.MonthlyCreativeRoyaltyText = e.FormatDisplayMoney(creativeRoy, ccy)
+		}
 	}
 	return v
 }

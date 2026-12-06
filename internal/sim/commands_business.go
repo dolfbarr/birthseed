@@ -39,18 +39,19 @@ type StartBusinessPayload struct {
 }
 
 type startBusinessPlan struct {
-	ActorID     kernel.EntityID
-	CityID      kernel.EntityID
-	HHPoolID    kernel.EntityID
-	SectorID    string
-	SectorKey   string
-	Currency    kernel.ResourceID
-	ResCcy      kernel.ResourceID
-	SeedCapital kernel.Amount
-	SunkLoss    kernel.Amount
-	DepthUSD    kernel.Amount
-	HireManager bool
-	FinalOdds   float64
+	ActorID      kernel.EntityID
+	CityID       kernel.EntityID
+	HHPoolID     kernel.EntityID
+	SectorID     string
+	SectorKey    string
+	Currency     kernel.ResourceID
+	ResCcy       kernel.ResourceID
+	SeedCapital  kernel.Amount
+	SunkLoss     kernel.Amount
+	DepthUSD     kernel.Amount
+	HireManager  bool
+	Productivity float64
+	FinalOdds    float64
 }
 
 type startBusinessHandler struct{ eng *Engine }
@@ -161,6 +162,15 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if agg.NetworkingBonus > 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.NetworkingBonus})
 	}
+	hobAct := h.eng.actorHobbies(state, actor)
+	prod := 1.0
+	if modern.HasTechHobbySynergy(hobAct) && p.SectorID == "tech" {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.tech_hobby", Delta: 0.12})
+		prod = 1.15
+	}
+	if modern.HasChessMasterSynergy(hobAct) {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.chess_master", Delta: 0.05})
+	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.25, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -201,18 +211,19 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Delta:  "-" + h.eng.FormatDisplayMoney(sunkLoss, cc.Currency) + " (+4 Education)",
 		}},
 		InternalData: startBusinessPlan{
-			ActorID:     actor.ID,
-			CityID:      cityID,
-			HHPoolID:    cc.HouseholdPoolID,
-			SectorID:    p.SectorID,
-			SectorKey:   sec.NameKey,
-			Currency:    cc.Currency,
-			ResCcy:      resCC.Currency,
-			SeedCapital: p.SeedCapital,
-			SunkLoss:    sunkLoss,
-			DepthUSD:    city.MonthlyDepthUSD,
-			HireManager: p.HireManager,
-			FinalOdds:   odds.FinalOdds,
+			ActorID:      actor.ID,
+			CityID:       cityID,
+			HHPoolID:     cc.HouseholdPoolID,
+			SectorID:     p.SectorID,
+			SectorKey:    sec.NameKey,
+			Currency:     cc.Currency,
+			ResCcy:       resCC.Currency,
+			SeedCapital:  p.SeedCapital,
+			SunkLoss:     sunkLoss,
+			DepthUSD:     city.MonthlyDepthUSD,
+			HireManager:  p.HireManager,
+			Productivity: prod,
+			FinalOdds:    odds.FinalOdds,
 		},
 	}, nil
 }
@@ -272,6 +283,10 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		bizEnt.Alive = false
 		return err
 	}
+	prod := p.Productivity
+	if prod <= 0 {
+		prod = 1.0
+	}
 	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
 		CityID:       p.CityID,
 		SectorID:     p.SectorID,
@@ -280,7 +295,7 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		PlayerOwned:  true,
 		HasGM:        p.HireManager,
 		SeedCapital:  p.SeedCapital,
-		Productivity: 1.0,
+		Productivity: prod,
 		MarketShare:  0.05,
 	}); err != nil {
 		return err

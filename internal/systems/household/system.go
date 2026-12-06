@@ -375,6 +375,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 							activeTags := modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, ent, workISO3)
 							hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
 							gradEdu := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:education", ent.BaseStats["core:stat:education"], 0, 100, true)
+							gradRep := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:reputation", ent.BaseStats["core:stat:reputation"], -100, 100, true)
+							hobGrad, hasHobGrad, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+							var hobGradPtr *modern.HobbiesComponent
+							if hasHobGrad {
+								hobGradPtr = &hobGrad
+							}
+							hcGrad, hasHCGrad, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+							var hcGradPtr *modern.HealthComponent
+							if hasHCGrad {
+								hcGradPtr = &hcGrad
+							}
+							effGradHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, ws.Clock.Tick)
 							gradRNG := kernel.SplitRNG(ws.Seed, "job_search_grad", ent.ID, ws.Clock.Tick)
 							pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
 								Careers:           s.careers,
@@ -392,6 +404,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 								TargetTrack:       pc.JobSearchTargetTrack,
 								TargetBranch:      pc.JobSearchTargetBranch,
 								PublicationsCount: pc.PublicationsCount,
+								Hobbies:           hobGradPtr,
+								AgeYears:          pc.AgeYears,
+								Reputation:        gradRep,
+								Charisma:          pc.Innate.Normalized().Charisma,
+								MobilityImpaired:  modern.HasMobilityLimitation(pc.CongenitalTraits, hcGradPtr),
+								CoachMonths:       modern.CoachingMonthsFromHistory(effGradHist),
 								RNG:               gradRNG,
 							})
 						}

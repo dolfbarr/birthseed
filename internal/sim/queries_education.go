@@ -261,7 +261,7 @@ func (e *Engine) QueryEducationCatalog(lang string) EducationCatalogView {
 		fullKey, shortKey := modern.DegreeLocaleKeys(cc.ISO3, tier, sampleMajor)
 		durMo := modern.CountryDegreeDurationMonths(cc.ISO3, tier, sampleMajor)
 		defTier, defSeat := modern.DefaultDomesticOption(cc.ISO3, tier)
-		meritDisc := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, spec.MinEducation)
+		meritDisc := modern.ScholarshipDiscountWithHobbies(pc.Innate, pc.CongenitalTraits, edu, spec.MinEducation, tier, e.actorHobbies(ws, actor))
 		voucherPct := 0.0
 		if v.HasScholarshipVoucher {
 			voucherPct = math.Min(v.ScholarshipVoucherPct, 1.0)
@@ -444,7 +444,7 @@ func (e *Engine) QueryDomesticUniOptions(lang, degreeTier, majorID, minorID stri
 		effSpec := spec
 		effSpec.MinEducation = effMinEdu
 
-		meritDisc := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, effMinEdu)
+		meritDisc := modern.ScholarshipDiscountWithHobbies(pc.Innate, pc.CongenitalTraits, edu, effMinEdu, spec.Tier, e.actorHobbies(ws, actor))
 		q := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
 			Profile:                   profile,
 			DegreeTier:                spec.Tier,

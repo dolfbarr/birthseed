@@ -776,14 +776,17 @@ func (e *Engine) executeAutopilotProactive(maxCmds int, chronCount *int) (bool, 
 	if !ok {
 		return false, ""
 	}
-	// Teens 14-17 in extreme poverty may take teen part-time shift or stay in school; adult proactive suite starts at Age 18.
+	// Teens 14-17 in extreme poverty may take teen part-time shift or stay in school; youth 8-17 may engage hobbies; adult suite starts at Age 18.
 	if prof.AgeYears < 18 {
 		if prof.AgeYears >= 14 && pc.FamilyWealthClass == modern.FamilyClassExtremePoverty && pc.ActiveSideHustle == "" && prof.RunwayMonths < 2.0 {
 			raw, _ := MarshalPayload(ToggleSideHustlePayload{HustleID: modern.SideHustleTeenPartTime})
 			env := kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: raw}
-			applyScoredEnvelope(e, actor.ID, env, kernel.NewTextRef("modern.hustle."+modern.SideHustleTeenPartTime, nil),
-				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "teen_work", Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 20_000}}), chronCount)
+			if applyScoredEnvelope(e, actor.ID, env, kernel.NewTextRef("modern.hustle."+modern.SideHustleTeenPartTime, nil),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "teen_work", Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 20_000}}), chronCount) {
+				return false, ""
+			}
 		}
+		e.runAutopilotHobbyHook(prof, &pc, actor, chronCount)
 		return false, ""
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
@@ -1945,6 +1948,12 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
+	// 4b. Conservative Youth/Young-Adult Hobby Start & Tier Progression (age 8..24, headroom >= 16, Stress < 65).
+	if *executed < maxCmds && e.runAutopilotHobbyHook(prof, pc, actor, chronCount) {
+		*executed++
+		return false, ""
+	}
+
 	// 5. Rare UHNW Ambitious Biotech Longevity Protocol ($10M+ NW & $2M+ excess liquidity, max +4y, evaluated via softmax).
 	if *executed < maxCmds && prof.Preset == modern.AutopilotPresetAmbitious && ws.Clock.Tick%24 == 0 && prof.AgeYears >= 55 && pc.BioAgeOffsetYears < 4.0 &&
 		prof.NetWorthUSD >= 1_000_000_000 && prof.ExcessLiquidityUSD >= 200_000_000 {
@@ -1966,6 +1975,82 @@ func (e *Engine) runProactiveSocialAndFamily(
 	}
 
 	return false, ""
+}
+
+func (e *Engine) runAutopilotHobbyHook(
+	prof modern.CharacterProfile,
+	pc *modern.PersonComponent,
+	actor *kernel.Entity,
+	chronCount *int,
+) bool {
+	ws := e.State
+	if ws == nil || actor == nil || pc == nil || ws.Clock.Tick%6 != 0 ||
+		prof.AgeYears < 8 || prof.AgeYears > 24 || prof.BWHeadroom < 16 || prof.Stress >= 65 {
+		return false
+	}
+	hobAut := e.actorHobbies(ws, actor)
+	activeCount := 0
+	upgradeTarget := ""
+	if hobAut != nil {
+		for _, hr := range hobAut.Hobbies {
+			if hr.Active {
+				activeCount++
+				if upgradeTarget == "" && ((hr.Tier == modern.HobbyTierCasual && prof.AgeYears >= 10 && hr.Skill >= 25) ||
+					(hr.Tier == modern.HobbyTierCompetitive && prof.AgeYears >= 14 && hr.Skill >= 55 && prof.BWHeadroom >= 22)) {
+					upgradeTarget = hr.Discipline
+				}
+			}
+		}
+	}
+	if activeCount == 0 {
+		disc := modern.HobbyBasketball
+		if pc.Innate.Normalized().Intellect >= pc.Innate.Normalized().Physique {
+			disc = modern.HobbyCoding
+		}
+		if prof.AxCur > 0.25 || prof.AxEmp > 0.30 {
+			disc = modern.HobbyWriting
+		}
+		rawH, _ := MarshalPayload(StartHobbyPayload{Discipline: disc})
+		env := kernel.CommandEnvelope{Type: CmdStartHobby, Payload: rawH}
+		if !e.Preview("en", env).Valid {
+			return false
+		}
+		ref := kernel.NewTextRef("ui.cmd.start_hobby", nil)
+		cands := []modern.ScoredCandidate{
+			modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.35, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+			modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:      "start_hobby",
+				Label:   ref,
+				Outcome: modern.OutcomeVector{StressDelta: -6, BandwidthDelta: 6, HealthDelta: 3, EducationDelta: 3, CareerLiftScore: 0.4},
+			}),
+		}
+		rng := kernel.SplitRNG(ws.Seed, "autopilot:pro:hobby_start", actor.ID, ws.Clock.Tick)
+		if picked, ok := modern.SelectSoftmax(rng, cands, prof.Tau); ok && picked.Candidate.ID == "start_hobby" {
+			return applyScoredEnvelope(e, actor.ID, env, ref, picked, chronCount)
+		}
+		return false
+	}
+	if upgradeTarget != "" {
+		rawU, _ := MarshalPayload(UpgradeHobbyTierPayload{Discipline: upgradeTarget})
+		env := kernel.CommandEnvelope{Type: CmdUpgradeHobbyTier, Payload: rawU}
+		if !e.Preview("en", env).Valid {
+			return false
+		}
+		ref := kernel.NewTextRef("ui.cmd.upgrade_hobby_tier", nil)
+		cands := []modern.ScoredCandidate{
+			modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.45, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+			modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:      "upgrade_hobby",
+				Label:   ref,
+				Outcome: modern.OutcomeVector{CareerLiftScore: 0.9, StressDelta: -3, BandwidthDelta: 6},
+			}),
+		}
+		rng := kernel.SplitRNG(ws.Seed, "autopilot:pro:hobby_upgrade", actor.ID, ws.Clock.Tick)
+		if picked, ok := modern.SelectSoftmax(rng, cands, prof.Tau); ok && picked.Candidate.ID == "upgrade_hobby" {
+			return applyScoredEnvelope(e, actor.ID, env, ref, picked, chronCount)
+		}
+	}
+	return false
 }
 
 func topTwoWithHold(hold modern.ScoredCandidate, options []modern.ScoredCandidate) []modern.ScoredCandidate {

@@ -545,7 +545,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		effSpec.MinEducation = effMinEdu
 
 		edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
-		meritDisc := modern.ScholarshipDiscount(pc.Innate, pc.CongenitalTraits, edu, effMinEdu)
+		meritDisc := modern.ScholarshipDiscountWithHobbies(pc.Innate, pc.CongenitalTraits, edu, effMinEdu, spec.Tier, h.eng.actorHobbies(state, actor))
 		voucherPct := 0.0
 		usedVoucher := false
 		if pc.ScholarshipVoucherPct > 0 && state.Clock.Tick <= pc.ScholarshipVoucherExpires {

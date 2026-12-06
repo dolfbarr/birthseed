@@ -459,9 +459,17 @@ func (e *Engine) refreshJobBoard(ws *kernel.WorldState, actor *kernel.Entity, pc
 		return
 	}
 	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+	rep := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
 	workISO3 := e.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
 	activeTags := e.actorActiveCredTags(ws, actor, workISO3)
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+	hobPtr := e.actorHobbies(ws, actor)
+	hcAct, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	var hcPtr *modern.HealthComponent
+	if hasHC {
+		hcPtr = &hcAct
+	}
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, ws.Clock.Tick)
 	searchRNG := kernel.SplitRNG(ws.Seed, rngTag, actor.ID, ws.Clock.Tick)
 	pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
 		Careers:           e.Bundle.CareerList(),
@@ -479,6 +487,12 @@ func (e *Engine) refreshJobBoard(ws *kernel.WorldState, actor *kernel.Entity, pc
 		TargetTrack:       pc.JobSearchTargetTrack,
 		TargetBranch:      pc.JobSearchTargetBranch,
 		PublicationsCount: pc.PublicationsCount,
+		Hobbies:           hobPtr,
+		AgeYears:          pc.AgeYears,
+		Reputation:        rep,
+		Charisma:          pc.Innate.Normalized().Charisma,
+		MobilityImpaired:  modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr),
+		CoachMonths:       modern.CoachingMonthsFromHistory(effHist),
 		RNG:               searchRNG,
 	})
 }
