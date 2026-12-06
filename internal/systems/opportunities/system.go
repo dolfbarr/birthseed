@@ -236,11 +236,16 @@ func (s *System) buildOpportunity(
 		}, true
 	}
 
+	careerNet := modern.ComputeDomainNetworkScore(ws, ws.ActiveActorID, "career", "", cityID)
+	bizNet := modern.ComputeDomainNetworkScore(ws, ws.ActiveActorID, "business", "", cityID)
+	eduNet := modern.ComputeDomainNetworkScore(ws, ws.ActiveActorID, "research", "", cityID)
+	hasCrossBorder := hasStrongCrossBorderContact(ws, ctx, ws.ActiveActorID, pc.ResidenceCountryID)
+
 	// Determine strictly eligible categories for the protagonist's current state.
 	canAcademic := !pc.Retired && (edu >= 65 || len(pc.EarnedDegrees) > 0 || len(pc.Degrees) > 0 || pc.PublicationsCount > 0 || enrolledUni)
 	allowCareer := !pc.Retired && !pc.NotSeekingJob && (ws.Focus == kernel.FocusScoutDeals) && (!enrolledUni || canAcademic)
 	rareReferral := false
-	if !pc.Retired && !pc.NotSeekingJob && !enrolledUni && !allowCareer && (rep >= 35 || peakEffRung >= 2) && ws.RNG.Float64() < 0.10 {
+	if !pc.Retired && !pc.NotSeekingJob && !enrolledUni && !allowCareer && (rep >= 35 || peakEffRung >= 2 || careerNet >= 0.45) && ws.RNG.Float64() < (0.10+careerNet*0.10) {
 		allowCareer = true
 		rareReferral = true
 	}
@@ -292,7 +297,7 @@ func (s *System) buildOpportunity(
 		}
 	}
 	canExpat := hasForeignCity && !pc.Retired && !enrolledUni && hasCareer && currentRung >= 2 &&
-		pc.AgeYears >= 23 && pc.AgeYears <= 60 && (edu >= 48 || rep >= 25 || hasHumanities)
+		pc.AgeYears >= 23 && pc.AgeYears <= 60 && (edu >= 48 || rep >= 25 || hasHumanities || hasCrossBorder)
 	allowLife := canCommunity || canCultural || canExpat
 
 	var allCats []string
@@ -368,7 +373,7 @@ func (s *System) buildOpportunity(
 				return opp, true
 			}
 			return kernel.Opportunity{}, false
-		case (roll < 0.80 || !canAcademic) && !enrolledUni && (hasCareer || peakEffRung >= 2 || edu >= 50):
+		case (roll < maxFloat(0.55, 0.80-eduNet*0.12) || !canAcademic) && !enrolledUni && (hasCareer || peakEffRung >= 2 || edu >= 50):
 			if roleID := pickRole(modern.OppTierStretch); roleID != "" {
 				roleParams := map[string]kernel.ParamValue{
 					"City": kernel.EntityParam(cityID),
@@ -435,7 +440,7 @@ func (s *System) buildOpportunity(
 		switch {
 		case canMicro && roll < microProb:
 			return makeOpp(id, "micro_venture", modern.OppCatBusiness, modern.OppTierLikely, cityID, cc.Currency, microCost, ws.Clock.Tick, expiry, params), true
-		case canCofounder && roll < microProb+0.34:
+		case canCofounder && roll < minFloat(0.85, microProb+0.34+bizNet*0.10):
 			return makeOpp(id, "cofounder_pitch", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, cofounderCost, ws.Clock.Tick, expiry, params), true
 		case canFranchise && roll < 0.78:
 			return makeOpp(id, "franchise_buyout", modern.OppCatBusiness, modern.OppTierDream, cityID, cc.Currency, franchiseCost, ws.Clock.Tick, expiry, params), true
@@ -457,6 +462,13 @@ func (s *System) buildOpportunity(
 		if hasHumanities {
 			commCutoff = 0.30
 			cultCutoff = 0.66
+		}
+		if hasCrossBorder || careerNet > 0 {
+			shift := careerNet * 0.06
+			if hasCrossBorder {
+				shift += 0.12
+			}
+			cultCutoff = maxFloat(0.50, cultCutoff-shift)
 		}
 		switch {
 		case canCommunity && roll < commCutoff:
@@ -506,4 +518,48 @@ func scaledFraction(baseWage kernel.Amount, mult float64, floorAmt kernel.Amount
 		return floorAmt
 	}
 	return amt
+}
+
+func hasStrongCrossBorderContact(ws *kernel.WorldState, ctx *kernel.TickContext, pid, homeCountryID kernel.EntityID) bool {
+	if ws == nil || pid == 0 {
+		return false
+	}
+	kinds := []string{
+		kernel.RelFriend, kernel.RelColleague, kernel.RelMentor, kernel.RelBoss,
+		kernel.RelProfessor, kernel.RelInvestor, kernel.RelClient, kernel.RelProtege,
+	}
+	for _, kind := range kinds {
+		for _, e := range ws.Graph.Outgoing(pid, kind) {
+			if e.Strength < 60 {
+				continue
+			}
+			other := ws.Entities.Get(e.OtherEnd(pid))
+			if other == nil || !other.Alive {
+				continue
+			}
+			if modern.HasRelationTag(e, "cross_border") {
+				return true
+			}
+			if homeCountryID != 0 {
+				if opc, ok, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); ok && opc.ResidenceCountryID != 0 && opc.ResidenceCountryID != homeCountryID {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func maxFloat(a, b float64) float64 {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func minFloat(a, b float64) float64 {
+	if a < b {
+		return a
+	}
+	return b
 }

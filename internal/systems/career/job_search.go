@@ -134,6 +134,7 @@ func (s *System) tryAnnualPromotion(
 				if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
 					prob = math.Min(prob+0.05, 0.95)
 				}
+				prob = math.Max(0.02, math.Min(0.95, prob+promoNetworkAdjustment(ws, pid)))
 				if prob <= 0 || kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() >= prob {
 					return false
 				}
@@ -239,6 +240,7 @@ func (s *System) tryAnnualPromotion(
 			if pc.PublicationsCount > 0 && (curDef.TrackID == "science" || curDef.TrackID == "education") {
 				prob = math.Min(prob+0.05, 0.95)
 			}
+			prob = math.Max(0.02, math.Min(0.95, prob+promoNetworkAdjustment(ws, pid)))
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
 				newSal := s.computePromotedSalary(ctx, *career, nextDef.WageMult)
 				s.applyDirectPromotion(ctx, pid, pc, career, nextDef, newSal)
@@ -416,11 +418,12 @@ func (s *System) tickJobSearchAndInterviews(
 	}
 	mm := modern.EvaluateCareerMajorMatch(cand, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister)
 	expMatch := modern.EvaluateCareerExperienceMatch(cand, pc.CareerHistory, career, pc.EarnedDegrees, pc.Degrees, activeTags, tCC.ISO3, hasMeister, ws.Clock.Tick)
-	hasNetwork := s.hasStrongCityContact(ctx, ent.ID, targetCityID)
+	netScore := modern.ComputeDomainNetworkScore(ws, ent.ID, "career", cand.SectorID, targetCityID)
+	netInviteDelta := math.Min(0.12, netScore*0.12)
 	luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits)
 	pInvite := modern.JobSearchInviteChance(
 		employed, ws.Focus, unemp, edu, cand.MinEducation,
-		mm.InviteDelta, mm.SpecBonusDelta, expMatch.InviteDelta, rep, hasNetwork, remTier,
+		mm.InviteDelta, mm.SpecBonusDelta, expMatch.InviteDelta, rep, false, remTier,
 		pc.ChronicBurnout, pc.JobSearchMonthsActive, luckBias,
 	)
 	var carPtr *modern.CareerComponent
@@ -432,8 +435,8 @@ func (s *System) tickJobSearchAndInterviews(
 	if remTier != modern.RemoteOnsite {
 		itemInviteDelta += agg.RemoteInterviewAdd
 	}
-	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 {
-		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta))
+	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 {
+		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta))
 	}
 
 	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {
@@ -453,9 +456,27 @@ func (s *System) tickJobSearchAndInterviews(
 		EstSalary:       estSalary,
 		ScheduledTick:   ws.Clock.Tick,
 	}
+	bypassedScreen := false
+	if soc, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSoc && len(soc.ActiveLetters) > 0 {
+		for idx, ltr := range soc.ActiveLetters {
+			if ltr.Category == modern.LetterCareer && ltr.ExpiresAt > ws.Clock.Tick {
+				iv.Stage = "panel_queued"
+				iv.ScheduledTick = ws.Clock.Tick + 1
+				iv.ReferredByID = ltr.IssuerID
+				iv.ReferralLogDelta = ltr.OddsLogDelta
+				iv.OfferBumpPct = ltr.OfferBumpPct
+				soc.ActiveLetters = append(soc.ActiveLetters[:idx], soc.ActiveLetters[idx+1:]...)
+				_ = kernel.SetComponent(ent, ctx.Components, modern.CompSocial, soc)
+				bypassedScreen = true
+				break
+			}
+		}
+	}
 	pc.ActiveInterview = &iv
 	pc.JobSearchMonthsActive = 0
-	s.enqueueScreenInterrupt(ctx, ent.ID, iv, cand)
+	if !bypassedScreen {
+		s.enqueueScreenInterrupt(ctx, ent.ID, iv, cand)
+	}
 }
 
 func (s *System) pickInterviewCandidate(
@@ -778,23 +799,54 @@ func (s *System) activeCredTags(ctx *kernel.TickContext, actor *kernel.Entity, w
 	return tags
 }
 
-func (*System) hasStrongCityContact(ctx *kernel.TickContext, pid, cityID kernel.EntityID) bool {
-	ws := ctx.State
-	for _, kind := range []string{kernel.RelMentor, kernel.RelFriend, kernel.RelPeer} {
-		for _, edge := range ws.Graph.Outgoing(pid, kind) {
-			if edge.Strength < 65 {
+func promoNetworkAdjustment(ws *kernel.WorldState, pid kernel.EntityID) float64 {
+	if ws == nil || pid == 0 {
+		return 0
+	}
+	lift := 0.0
+	for _, kind := range []string{kernel.RelBoss, kernel.RelMentor} {
+		for _, e := range ws.Graph.Outgoing(pid, kind) {
+			other := ws.Entities.Get(e.OtherEnd(pid))
+			if other == nil || !other.Alive || e.Strength < 75 {
 				continue
 			}
-			other := ws.Entities.Get(edge.To)
-			if other == nil || !other.Alive {
-				continue
+			inf := 0.45
+			if e.Meta != nil && e.Meta[modern.MetaInfluence] > 0 {
+				inf = e.Meta[modern.MetaInfluence]
 			}
-			if opc, ok, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); ok && opc.ResidenceCityID == cityID {
-				return true
+			if inf >= 0.55 {
+				lift += 0.04
+				if lift >= 0.08 {
+					lift = 0.08
+					break
+				}
 			}
 		}
+		if lift >= 0.08 {
+			break
+		}
 	}
-	return false
+	drag := 0.0
+	hasUnresolvedRival := false
+	for _, e := range ws.Graph.Outgoing(pid, kernel.RelRival) {
+		other := ws.Entities.Get(e.OtherEnd(pid))
+		if other != nil && other.Alive && modern.RelationStage(e) != "reconciled" && e.Meta != nil && e.Meta[modern.MetaRivalry] >= 50 {
+			hasUnresolvedRival = true
+			break
+		}
+	}
+	if hasUnresolvedRival {
+		maxBossTrust := 0.0
+		for _, e := range ws.Graph.Outgoing(pid, kernel.RelBoss) {
+			if other := ws.Entities.Get(e.OtherEnd(pid)); other != nil && other.Alive && e.Strength > maxBossTrust {
+				maxBossTrust = e.Strength
+			}
+		}
+		if maxBossTrust < 65 {
+			drag = -0.06
+		}
+	}
+	return lift + drag
 }
 
 func (*System) countryISO3(ctx *kernel.TickContext, primary, fallback kernel.EntityID) string {

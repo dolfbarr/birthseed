@@ -217,6 +217,16 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.05, -0.15, 0.15)
 		revMult := clampVal((1.15+gdp*2.0+secBonus)*fc.Productivity*priceMult*mktBoost*warPenalty*noise-float64(fc.Headcount)*0.0005, 0.40, 3.20)
+		if ownerEnt != nil && gdp < 0.01 {
+			for _, ce := range ws.Graph.Outgoing(ownerEnt.ID, kernel.RelClient) {
+				if ce.Strength >= 60 && modern.HasRelationTag(ce, "role:key_client") {
+					if cEnt := ws.Entities.Get(ce.OtherEnd(ownerEnt.ID)); cEnt != nil && cEnt.Alive {
+						revMult = clampVal(revMult*1.08, 0.40, 3.20)
+						break
+					}
+				}
+			}
+		}
 		reinvProdMult := 1.0
 		if !fc.HasGM && ownerEnt != nil {
 			eff := ws.Modifiers.EvalValue([]kernel.EntityID{ownerEnt.ID}, "modern:stat:efficiency", 1.0, 0.50, 1.50, true)

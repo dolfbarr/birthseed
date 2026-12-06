@@ -52,6 +52,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return err
 	}
 
+	// 2d. v0.13.0 Priority social circles, VIP pins, life-stage networking & workplace rivalries.
+	if err := s.tickNetworkingV130(ctx); err != nil {
+		return err
+	}
+
 	// 3. Range-crossing Age 25/40/60/75 milestone cards for active actor.
 	if err := s.checkMilestones(ctx); err != nil {
 		return err
@@ -178,7 +183,9 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 				(kind == kernel.RelPartner || kind == kernel.RelAppMatch || kind == kernel.RelAcquaintance || kind == kernel.RelFriend || kind == kernel.RelColleague || kind == kernel.RelBoss) {
 				ComputePairCompatOnGraph(ws, ctx.Components, actor.ID, other.ID, socProf.DatingProfile.Intent, rel)
 			}
-			if kind != kernel.RelAppMatch && kind != kernel.RelExPartner && kind != kernel.RelExSpouse && kind != kernel.RelPartner && rel.Strength >= 60 {
+			if kind != kernel.RelAppMatch && kind != kernel.RelExPartner && kind != kernel.RelExSpouse && kind != kernel.RelPartner &&
+				kind != kernel.RelBoss && kind != kernel.RelRival && kind != kernel.RelTeacher && kind != kernel.RelProfessor &&
+				kind != kernel.RelInvestor && kind != kernel.RelClient && kind != kernel.RelServicePro && rel.Strength >= 60 {
 				support += 0.15
 			}
 			if (kind == kernel.RelAcquaintance || kind == kernel.RelColleague || kind == kernel.RelBoss) &&

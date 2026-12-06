@@ -596,11 +596,14 @@ func (s *System) buildStressContext(
 			used = 25
 		}
 		used += sideHustleBW
+		if socYouth, hasSocYouth, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocYouth {
+			used += s.v130SocialCirclesAndApprenticeBW(ws, pid, *pc, socYouth, hasSocYouth)
+		}
 		if pid == ws.ActiveActorID && ws.Focus != kernel.FocusRecover {
 			used += 15
 		}
 	} else {
-		used += 15 // base life administration
+		used += 9 // base life administration (9 + 6 single default Social Circles = 15 BW)
 		if isStudent {
 			if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
 				used += spec.BandwidthCost
@@ -665,9 +668,11 @@ func (s *System) buildStressContext(
 		if hasHobAct {
 			used += modern.ActiveHobbiesBandwidth(&hobAct)
 		}
-		if socAct, hasSocAct, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocAct && socAct.DatingProfile.Active {
+		socAct, hasSocAct, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
+		if hasSocAct && socAct.DatingProfile.Active {
 			used += modern.DatingProfileBWCost
 		}
+		used += s.v130SocialCirclesAndApprenticeBW(ws, pid, *pc, socAct, hasSocAct)
 		used += s.v122ExpandedRelationshipBW(ws, pid, *pc)
 		if used < 0 {
 			used = 0
@@ -840,6 +845,7 @@ func (s *System) buildStressContext(
 		healthAmbOffset -= 4.0
 	}
 	healthAmbOffset += s.v122ExpandedRelationshipStress(ws, *pc, pid, cc, hasGeo)
+	healthAmbOffset += s.v130RivalStress(ws, pid)
 
 	stressIn = modern.OngoingStressInput{
 		AgeYears:                  pc.AgeYears,
@@ -1110,6 +1116,7 @@ func (s *System) payMonthlyUpkeep(
 		pc.UpkeepShortfallStreak = 0
 	}
 	s.applyActorV122ExpandedUpkeep(ctx, ent, *pc, city, cc, depth)
+	s.payHighCircleUpkeep(ctx, ent, *pc, city, cc, depth)
 
 	var carPtr *modern.CareerComponent
 	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
