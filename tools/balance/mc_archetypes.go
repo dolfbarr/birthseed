@@ -191,6 +191,25 @@ func mcRunArchetypePolicy(
 			mcSetLifestyle(eng, modern.LifestyleModest)
 		}
 	case ArchBalanced:
+		focusBW := 0
+		switch ws.Focus {
+		case kernel.FocusGrindCareer:
+			focusBW = 25
+		case kernel.FocusUpskill:
+			focusBW = 20
+		case kernel.FocusRecover:
+			focusBW = 5
+		default:
+			focusBW = 0
+		}
+		baseBW := pc.BandwidthUsed - focusBW
+		if baseBW < 0 {
+			baseBW = 0
+		}
+		capBW := pc.BandwidthCap
+		if capBW <= 0 {
+			capBW = 100
+		}
 		switch {
 		case pc.AgeYears < 18:
 			if stress >= 55 {
@@ -198,12 +217,18 @@ func mcRunArchetypePolicy(
 			} else {
 				mcSetFocus(eng, kernel.FocusUpskill)
 			}
-		case stress >= 60:
+		case stress >= 60 || pc.ChronicBurnout || pc.BandwidthUsed > capBW:
 			mcSetFocus(eng, kernel.FocusRecover)
 		case pc.EnrolledDegree != "":
-			mcSetFocus(eng, kernel.FocusUpskill)
-		default:
+			if baseBW+20 <= capBW {
+				mcSetFocus(eng, kernel.FocusUpskill)
+			} else {
+				mcSetFocus(eng, kernel.FocusRecover)
+			}
+		case baseBW+25 <= capBW && stress < 48:
 			mcSetFocus(eng, kernel.FocusGrindCareer)
+		default:
+			mcSetFocus(eng, kernel.FocusRecover)
 		}
 	case ArchHedonist:
 		mcSetFocus(eng, kernel.FocusRecover)
@@ -292,9 +317,10 @@ func mcRunArchetypePolicy(
 		})
 	}
 
-	// Employment search & upgrade.
+	// Employment search & upgrade (Balanced waits until Bachelor's completes before taking a full-time career).
 	preferHigh := arch != ArchHedonist
-	if !employed && pc.ActiveInterview == nil && !pc.Retired {
+	waitingForDegree := arch == ArchBalanced && pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
+	if !employed && pc.ActiveInterview == nil && !pc.Retired && !waitingForDegree {
 		if arch != ArchHedonist || localBal < medianWage {
 			effEdu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 			if cid := mcPickCareerID(sortedCareers, pc, effEdu, countryISO3, preferHigh); cid != "" {

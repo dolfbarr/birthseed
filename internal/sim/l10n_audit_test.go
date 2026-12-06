@@ -166,6 +166,8 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 			}
 		case reflect.String:
 			checkString(lang, path, v.String())
+		default:
+			// Primitive non-string kinds carry no localizable text.
 		}
 	}
 

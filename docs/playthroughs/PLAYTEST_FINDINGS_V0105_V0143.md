@@ -1,15 +1,15 @@
 # Worldline Pre-`v0.15.0` Playtest Findings (`v0.10.5`–`v0.14.3`)
 
 - **Branch:** `feat/v0144-playtest-hotfixes-i18n-narrative` *(post-merge of `playtest/v0105-v0143` at `9347637`)*
-- **Version:** `worldline 0.14.3`
+- **Version:** `worldline 0.14.4` (resolved `v0.14.4` batch; `PT-007` Desire Deck & `PT-008` scheduled for `v0.15.0`/`v0.15.1`)
 - **Worktree:** `/home/dolf/Projects/dolfbarr/worldline/.worktrees/feat-v0144-playtest-hotfixes-i18n-narrative`
-- **Status Legend:** `[Open]` | `[Triaged]` | `[Fixed]`
+- **Status Legend:** `[Open]` | `[Triaged]` | `[Scheduled]` | `[Partial]` | `[Fixed]`
 
 ---
 
 ## Findings
 
-### PT-001 [Triaged] — Untranslated `granted_tags` fallback (`term_life_insured`) in Term Life purchase/plans UI
+### PT-001 [Fixed in v0.14.4] — Untranslated `granted_tags` fallback (`term_life_insured`) in Term Life purchase/plans UI
 - **Category:** Localization / UI (`en` and `ru` raw internal tag leak)
 - **Reported:** `"term life insured"` (`term_life_insured`) displayed untranslated in Russian locale in Term Life Insurance purchase/plans view.
 - **Verified Code References:**
@@ -38,7 +38,7 @@
 
 ---
 
-### PT-002 [Triaged] — Excessive layoff frequency during normal play
+### PT-002 [Fixed in v0.14.4] — Excessive layoff frequency during normal play
 - **Category:** Balance / Simulation (`agents`, `career`, `modern`)
 - **Reported:** Layoffs occur noticeably too frequently during routine career progression.
 - **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** Logged `22` `career_layoff_notice` events across `31.25` career years (`3` in Klaipeda at ticks `258`, `262`, `270`; `19` in Berlin across ticks `374`–`633`, including `1–2m` tenures `261->262`, `386->387`, `408->410`, and `569->571`).
@@ -89,7 +89,7 @@
 
 ---
 
-### PT-003 [Triaged] — Family Planning modal (`[H]`) UX issues, Spacebar mismatch, static prenatal cost preview, and silent tier upgrade
+### PT-003 [Fixed in v0.14.4] — Family Planning modal (`[H]`) UX issues, Spacebar mismatch, static prenatal cost preview, and silent tier upgrade
 - **Category:** UI / Reproduction (`family_plan_modal`, `queries_reproduction_v132`, `commands_reproduction_v132`)
 - **Reported:** Player tested pregnancy planning (`toggle_ttc`) and toggling/cancelling prenatal care inside the Family Planning modal (`[H]`).
 - **Verified Code References:**
@@ -117,7 +117,7 @@
 
 ---
 
-### PT-004 [Triaged] — Untranslated `"peer_role"` and raw `CareerDefID` fallbacks in contact/character occupation display
+### PT-004 [Fixed in v0.14.4] — Untranslated `"peer_role"` and raw `CareerDefID` fallbacks in contact/character occupation display
 - **Category:** Localization / UI (`social`, `queries`, `career`)
 - **Reported:** Contact occupation displays the raw internal identifier `"peer_role"` instead of a localized occupation name.
 - **Verified Code References:**
@@ -141,7 +141,7 @@
 
 ---
 
-### PT-005 [Triaged] — Children's names and surnames mismatching parents' names, gender inflection, heritage, adoption, and chronicle phrasing
+### PT-005 [Fixed in v0.14.4] — Children's names and surnames mismatching parents' names, gender inflection, heritage, adoption, and chronicle phrasing
 - **Category:** Simulation / Localization (`bootstrap`, `reproduction_v132`, `commands_social`, `statsdb`)
 - **Reported:** Children's names and surnames do not match parents' names.
 - **Verified Code References (Compounding Causes):**
@@ -170,7 +170,7 @@
 
 ---
 
-### PT-006 [Triaged] — Bereavement event (`"Утрата близкого человека"`) omits who died and relationship
+### PT-006 [Fixed in v0.14.4] — Bereavement event (`"Утрата близкого человека"`) omits who died and relationship
 - **Category:** UI / Localization (`household/stress_strain`, `locale`)
 - **Reported:** Blocking bereavement modal (`"Утрата близкого человека"` / `"Family Bereavement"`) displays generic loss copy with no indication of which family member died or their relationship.
 - **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** `family_bereavement_estate` and `bereavement_mourning` interrupts logged at ticks `508`, `524`, and `891`.
@@ -199,7 +199,7 @@
 
 ---
 
-### PT-007 [Triaged] — Missing organic character-desire / feature-discovery storylets & pet UI discoverability
+### PT-007 [Partial in v0.14.4; Deck Scheduled v0.15.1] — Missing organic character-desire / feature-discovery storylets & pet UI discoverability
 - **Category:** UI / Narrative / Discoverability (`desk`, `drawer`, `queries_actions`, `events`, `opportunities`, `storylets`)
 - **Reported:** Mechanics shipped across `v0.10.5`–`v0.14.3` feel hidden unless the player actively explores `/` Actions Hub, and the game lacks spontaneous character-desire or discovery narrative events (e.g., wanting to adopt a dog/cat, take up a hobby, try dating, start a side venture, or move out).
 - **Verified Code References:**
@@ -225,7 +225,7 @@
 
 ---
 
-### PT-008 [Triaged] — Single-tier home purchase UI (`MortgageModal`) & odd `v0.10.5` consumer store catalog (no catalog rework on `ROADMAP.md`)
+### PT-008 [Scheduled v0.15.0 / v0.15.1] — Single-tier home purchase UI (`MortgageModal`) & odd `v0.10.5` consumer store catalog (no catalog rework on `ROADMAP.md`)
 - **Category:** UI / Economy / Roadmap (`mortgage_modal`, `items_view`, `commands_modern`, `items.yaml`, `ROADMAP.md`, `HOUSING_CREDIT_MACRO_SPEC.md`)
 - **Reported:**
   - (a) Home purchase exists, but the player cannot choose *which* specific property or housing tier/size to buy in `[5] Items` / `MortgageModal`.
@@ -258,7 +258,7 @@
 
 ---
 
-### PT-009 [Triaged] — Child origin & co-parent provenance missing, plus Host Law chip (`"Совместное усыновление"`) misfiring on children in `[3] People` / Drawer
+### PT-009 [Fixed in v0.14.4] — Child origin & co-parent provenance missing, plus Host Law chip (`"Совместное усыновление"`) misfiring on children in `[3] People` / Drawer
 - **Category:** UI / Social (`queries_identity_v131`, `identity_family_law`, `queries`, `views_v01b`, `drawer`, `reproduction_v132`)
 - **Reported:** Inspecting children in `[3] People` shows the country legal-environment chip (`"Закон: Совместное усыновление"` / `"Host Law: Joint Adoption"`), rather than whether the child was born naturally, via IVF, via surrogacy, or adopted, or who the other biological/legal parent is.
 - **Verified Code References:**
@@ -279,7 +279,7 @@
 
 ---
 
-### PT-010 [Triaged] — Protagonist sex/gender/orientation hidden from `[1] Life` & `[i]` Drawer, plus `[i]` key hint missing from footer
+### PT-010 [Fixed in v0.14.4] — Protagonist sex/gender/orientation hidden from `[1] Life` & `[i]` Drawer, plus `[i]` key hint missing from footer
 - **Category:** UI / Discoverability (`desk`, `drawer`, `queries`, `core/locale`, `views_v01b`)
 - **Reported:** Protagonist biological sex, gender identity, and romantic orientation are not visible in `[1] Life` or the `[i]` Inspect Drawer, and `[i]` is omitted from the bottom footer bar.
 - **Verified Code References:**
@@ -298,7 +298,7 @@
 
 ---
 
-### PT-011 [Triaged] — Technical/robotic copy & P0 broken/colliding locale keys across interactive Events (`storylets`) and Life Story (`chronicle`)
+### PT-011 [Fixed in v0.14.4] — Technical/robotic copy & P0 broken/colliding locale keys across interactive Events (`storylets`) and Life Story (`chronicle`)
 - **Category:** Narrative / Localization (`storylets.yaml`, `modern/locale/{en,ru}.yaml`, `commands_*`, `RU_GRAMMAR_AND_CHRONICLE_SPEC.md`, `ROADMAP.md`)
 - **Reported:** Interactive Event popups (`storylets`) and Life Story (`chronicle`) entries read like dry technical telemetry logs rather than natural human storytelling and need a literary/narrative writing pass.
 - **Verified Code & Spec References:**
@@ -358,7 +358,7 @@
 
 ---
 
-### PT-012 [Triaged — CRITICAL] — Rapid mouse-wheel scrolling in Actions Hub (`/`) stalls and breaks the UI
+### PT-012 [Fixed in v0.14.4 — CRITICAL] — Rapid mouse-wheel scrolling in Actions Hub (`/`) stalls and breaks the UI
 - **Category:** UI / Performance / Input Handling (`mouse`, `actions_hub`, sibling modals)
 - **Severity:** CRITICAL
 - **Reported:** Opening Actions Hub (`/`) and scrolling rapidly with the mouse wheel repeatedly breaks/corrupts the UI.
@@ -390,7 +390,7 @@
 
 ---
 
-### PT-013 [Triaged] — Gender identity cannot be changed in `Identity & Beliefs`, and is unsearchable via `"gender"`/`"гендер"`/`"пол"`
+### PT-013 [Fixed in v0.14.4] — Gender identity cannot be changed in `Identity & Beliefs`, and is unsearchable via `"gender"`/`"гендер"`/`"пол"`
 - **Category:** UI / Social / Identity (`queries_actions`, `identity_modal`, `commands_identity_v131`, `modals`)
 - **Reported:** Player could not find identity transition by searching `"gender"` / `"гендер"` / `"пол"` in Actions Hub, and running the transition control inside `Identity & Beliefs` succeeded without changing gender.
 - **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** `type=transition_step status=ok` executed `3x` (ticks `722`, `736`, `763`) with omitted `TargetGender`.
@@ -413,7 +413,7 @@
 
 ---
 
-### PT-014 [Triaged] — Habit cessation actions (`Quit Smoking/Alcohol/Substance`, `Rehab`) clutter Wellness Hub when inactive, with no voluntary habit initiation
+### PT-014 [Fixed in v0.14.4] — Habit cessation actions (`Quit Smoking/Alcohol/Substance`, `Rehab`) clutter Wellness Hub when inactive, with no voluntary habit initiation
 - **Category:** UI / Health (`queries_actions`, `commands_habits`, `health/habits`)
 - **Reported:** Wellness Actions Hub displays `"Отказ от веществ (мед. поддержка)"` / `"Quit Smoking/Alcohol/Substance"` even when the character has zero active habits and no voluntary way to initiate substance or tobacco/alcohol habits.
 - **Verified Code References:**
@@ -426,7 +426,7 @@
 
 ---
 
-### PT-015 [Triaged] — Untranslated internal tokens (`legal_complete`, `clinical_care`, raw `PlanDelta` values) & missing commit-blocking i18n leak gate
+### PT-015 [Fixed in v0.14.4] — Untranslated internal tokens (`legal_complete`, `clinical_care`, raw `PlanDelta` values) & missing commit-blocking i18n leak gate
 - **Category:** Localization / CI Quality Gate (`commands_*`, `error_l10n`, `queries*`, `internal/tui`, `packs`)
 - **Reported:** Transition menu/preview displays raw untranslated tokens `legal_complete`, `clinical_care` (repeated) in Russian locale; user requested a dedicated codebase-wide localization audit and a commit-blocking automated test gate (`go test` / CI) preventing any untranslated or raw internal key/token from shipping.
 - **Verified Code References (`Localization & Untranslated Leak Auditor` `db8403f6`, verified):**
@@ -459,7 +459,7 @@
 
 ---
 
-### PT-016 [Triaged — CRITICAL] — ZLB deflation positive-feedback loop (`cpi=0.38 -> 0.05`) & shared-currency double FX update (`fx=0.99 -> 7.96`)
+### PT-016 [Fixed in v0.14.4 — CRITICAL] — ZLB deflation positive-feedback loop (`cpi=0.38 -> 0.05`) & shared-currency double FX update (`fx=0.99 -> 7.96`)
 - **Category:** Macro Simulation / Economy (`macro`, `policy`, `simlod`, `fullearth`, `household`, `soak_test`)
 - **Severity:** CRITICAL
 - **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
@@ -483,7 +483,7 @@
 
 ---
 
-### PT-017 [Triaged] — Silent `resist_craving` relapse failure, back-to-back craving prompts (`ticks 887..888`) & Age-79 `substance_overdose` misattribution
+### PT-017 [Fixed in v0.14.4] — Silent `resist_craving` relapse failure, back-to-back craving prompts (`ticks 887..888`) & Age-79 `substance_overdose` misattribution
 - **Category:** Health / UX (`commands_habits`, `health/habits`, `domain/modern/habits`, `domain/modern/health`)
 - **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
   - After `quit_habit` (`tick=632`), `habit_craving_substance` triggered `10x` across ticks `647..896`, including back-to-back on consecutive ticks `887` and `888` (`:1217-1221`). At `tick=896` (`:1232-1233`), `resist_craving` silently failed and relapsed into dependent wear (`-2.4/mo` HP down to `38`, `-2/mo` Rep from `100` to `9`), terminating at `[DEATH] tick=950 age=79 cause=substance_overdose detail="Acute substance toxicity"` (`:1303`) while `hp=38, intr=0`.
@@ -501,7 +501,7 @@
 
 ---
 
-### PT-018 [Triaged] — `AutoInvestMode` (`buy_asset`) spams every tick (`489/836` cmds), ignores `"15%"` sizing (`Qty: 1`), uses unscaled `300_000` floor & cross-FX leaks
+### PT-018 [Fixed in v0.14.4] — `AutoInvestMode` (`buy_asset`) spams every tick (`489/836` cmds), ignores `"15%"` sizing (`Qty: 1`), uses unscaled `300_000` floor & cross-FX leaks
 - **Category:** UI / Markets (`model`, `items_view`, `commands_modern`)
 - **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
   - `489` out of `836` logged `[CMD]` entries (`58.5%`) were `type=buy_asset status=ok`, firing continuously every tick with cash above reserve (e.g., consecutive ticks `898..949`).
@@ -519,7 +519,7 @@
 
 ---
 
-### PT-019 [Triaged] — `hp=0` zombie survival across `15` logged ticks (`ticks 605..647`)
+### PT-019 [Fixed in v0.14.4] — `hp=0` zombie survival across `15` logged ticks (`ticks 605..647`)
 - **Category:** Health / Simulation Order (`bootstrap`, `household/system`, `health/system`, `runlog`)
 - **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
   - Actor survived at `hp=0` across `15` logged ticks from `tick=605` to `tick=647` (`ticks 605, 607, 608, 612, 613, 617, 619, 622, 623, 624, 625, 627, 629, 633, 647`, fluctuating alongside `hp=1` at `tick=635` before recovering to `hp=9` at `tick=662`).
@@ -534,7 +534,7 @@
 
 ---
 
-### PT-020 [Triaged] — `DecisionQueue` vs organic interview race (`tick=351` `apply_job` error) & `JobSearchModal` filter churn (`21x` `toggle_job_search`)
+### PT-020 [Fixed in v0.14.4] — `DecisionQueue` vs organic interview race (`tick=351` `apply_job` error) & `JobSearchModal` filter churn (`21x` `toggle_job_search`)
 - **Category:** UI / Career (`job_search_modal`, `model`, `commands`, `commands_modern`)
 - **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
   - At `tick=350` (`lines 245-265`), `type=toggle_job_search status=ok` logged `21` consecutive commands while adjusting job filters; on `tick=351` (`lines 266-269`), an organic `job_interview_screen` interrupt fired and resolved (`:268`), immediately followed by `type=apply_job status=err err="sim: invalid command payload: interview already in progress"` (`:269`).
@@ -549,7 +549,7 @@
 
 ---
 
-### PT-021 [Triaged] — `windfall_consulting` fires unemployed through age `78` (`sal=€0`) & `CmdRetire` forces End Screen
+### PT-021 [Fixed in v0.14.4] — `windfall_consulting` fires unemployed through age `78` (`sal=€0`) & `CmdRetire` forces End Screen
 - **Category:** Narrative / UI / Economy (`storylets.yaml`, `events`, `queries`, `model`, `lifereview`)
 - **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
   - `windfall_consulting` fired `16x` across the run, including `10x` while `sal=€0` from age `55` up to age `78` (`ticks 666, 695, 719, 772, 810, 851, 871, 897, 925, 943`), because owning an active business satisfied `require_employed` (`sal=€0` in HUD) while the actor remained unretired to avoid triggering End Screen.
