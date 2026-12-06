@@ -412,6 +412,8 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 
 	case strings.Contains(lower, "while incarcerated"):
 		return pick("This action is unavailable while incarcerated.", "Действие недоступно во время заключения.")
+	case strings.Contains(lower, "compulsory military service"):
+		return pick("This action is unavailable during active compulsory service.", "Действие недоступно во время прохождения срочной или альтернативной службы.")
 	case strings.Contains(lower, "not currently employed"):
 		return pick("You are not currently employed.", "Вы сейчас не трудоустроены.")
 	case strings.Contains(lower, "pending layoff notice"):

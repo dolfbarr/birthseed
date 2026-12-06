@@ -754,6 +754,10 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	if iv.ReferralLogDelta > 0 {
 		extraCred += clampFloat(iv.ReferralLogDelta*0.12, 0.02, 0.08)
 	}
+	ivTrack := cdef.TrackID
+	if ivTrack == "" {
+		ivTrack = cdef.SectorID
+	}
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
@@ -769,6 +773,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 		CredBonus:          e.careerCredentialBonus(cdef, activeTags) + extraCred,
 		PublicationsCount:  pc.PublicationsCount,
 		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
+		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, workISO3, ivTrack),
 		PrepBonus:          iv.PrepBonus,
 		PitchDelta:         pitchDelta,
 	})

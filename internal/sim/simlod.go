@@ -1104,6 +1104,12 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 			Detail: "cannot relocate while incarcerated",
 		}
 	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot relocate during compulsory military service",
+		}
+	}
 	poolEnt := h.eng.findSimLODPool()
 	if poolEnt == nil {
 		return ActionPlan{}, fmt.Errorf("%w: simlod pool unavailable", ErrInvalidCommand)

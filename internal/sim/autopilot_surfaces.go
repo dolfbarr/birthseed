@@ -663,6 +663,33 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default:
 			cand.Outcome = modern.OutcomeVector{}
 		}
+	case modern.StoryletConscriptionCallup:
+		switch ch.ID {
+		case "defer_university":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 5}
+		case "serve_civilian":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, BandwidthDelta: 30}
+		case "serve_active":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 1, SocialDelta: 2, StressDelta: 8, BandwidthDelta: 30}
+		case "pay_buyout":
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 4, CashCostUSD: 1_250_000}
+		default: // evade_draft
+			cand.Outcome = modern.OutcomeVector{StressDelta: 14, RiskExposure: 40.0, LegalHazard: true}
+		}
+	case modern.StoryletConscriptionEvasionArrest:
+		switch ch.ID {
+		case "pay_fine_serve":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 500_000, StressDelta: 6}
+		case "forced_service":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 15, SocialDelta: -4}
+		default: // contest_indictment
+			cand.Outcome = modern.OutcomeVector{StressDelta: 12, RiskExposure: 50.0, LegalHazard: true}
+		}
 	}
 	_ = pc
 	_ = cc

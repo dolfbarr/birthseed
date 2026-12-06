@@ -318,6 +318,12 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot enroll in education while incarcerated", ErrInvalidCommand)
 	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot enroll in education during compulsory military service",
+		}
+	}
 
 	switch p.Kind {
 	case "night_school":

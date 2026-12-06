@@ -142,6 +142,12 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletWHVSponsorshipOffer:
 		e.resolveWHVSponsorshipOffer(ctx, intr, choiceID)
 		return
+	case modern.StoryletConscriptionCallup:
+		e.resolveConscriptionCallup(ctx, intr, choiceID)
+		return
+	case modern.StoryletConscriptionEvasionArrest:
+		e.resolveConscriptionEvasionArrest(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -1825,6 +1831,12 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
 	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot apply for employment during compulsory military service",
+		}
+	}
 	hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
 	var hcPtr *modern.HealthComponent
 	if hasHCAct {
@@ -1990,6 +2002,10 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if modern.HasChessMasterSynergy(hobAct) && (cdef.TrackID == "finance" || cdef.TrackID == "tech") {
 		extraCred += 0.05
 	}
+	jobTrack := cdef.TrackID
+	if jobTrack == "" {
+		jobTrack = cdef.SectorID
+	}
 	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
@@ -2005,6 +2021,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		CredBonus:          h.eng.careerCredentialBonus(cdef, activeTags) + extraCred,
 		PublicationsCount:  pc.PublicationsCount,
 		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
+		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, tCC.ISO3, jobTrack),
 		PrepBonus:          0,
 		PitchDelta:         0,
 	})
@@ -2151,6 +2168,12 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusBlocked,
 			Detail: "cannot relocate while incarcerated",
+		}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot relocate during compulsory military service",
 		}
 	}
 	if p.TargetCityID == pc.ResidenceCityID {
@@ -2362,6 +2385,9 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		return err
 	}
 
+	if p.TargetCountryID != p.FromCountryID {
+		h.eng.checkBorderDraftEvasionArrest(ctx, actor, &pc, p.TargetCountryID)
+	}
 	if p.TargetCountryID != p.FromCountryID && p.AccompanyFamily && len(collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)) > 0 {
 		tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
 		moveAccompanyingFamily(ctx, p.ActorID, &pc, tISO, p.TargetCountryID, p.TargetCityID)

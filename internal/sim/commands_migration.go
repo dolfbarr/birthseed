@@ -1385,6 +1385,10 @@ func (h *applyNaturalizationHandler) Execute(ctx *kernel.TickContext, plan Actio
 	cits := modern.EffectiveCitizenships(pc, p.PriorCitISO3)
 	if p.RenouncePrior {
 		cits = nil
+		modern.RemoveDraftEvaderISO3(&pc.Conscription, p.PriorCitISO3)
+		if pc.Conscription.Status == modern.ConscriptionStatusEvaded && strings.EqualFold(pc.Conscription.CountryISO3, p.PriorCitISO3) {
+			pc.Conscription.Status = modern.ConscriptionStatusCompleted
+		}
 		if p.PriorCitCountryID != 0 {
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.citizenship_renounced", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(p.PriorCitCountryID),
@@ -1822,6 +1826,9 @@ func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot request ICT while incarcerated"}
 	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot request ICT during compulsory military service"}
+	}
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 
 	var empEnt *kernel.Entity
@@ -2250,6 +2257,7 @@ func (h *requestICTHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	if p.AccompanyFamily {
 		moveAccompanyingFamily(ctx, p.ActorID, &pc, p.TargetISO3, targetCountryID, targetCityID)
 	}
+	h.eng.checkBorderDraftEvasionArrest(ctx, actor, &pc, targetCountryID)
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}

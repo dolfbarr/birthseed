@@ -516,6 +516,11 @@ type CharacterView struct {
 	LegalDefenseTier         int
 	IncarceratedUntilTick    kernel.Tick
 	BioAgeOffsetYears        float64
+	ConscriptionStatus       string
+	ConscriptionStatusText   string
+	ConscriptionBadge        string
+	ConscriptionMonthsLeft   int
+	VeteranBadge             string
 	CashLocal                kernel.Amount
 	CashSymbol               string
 	MonthlyIncomeLocal       kernel.Amount
@@ -3015,6 +3020,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if summary := e.formatEstateInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
+	if summary := e.formatConscriptionInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
 	if e.Bundle == nil {
 		return ""
 	}
@@ -3451,6 +3459,22 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.LegalStatus = legalStatus
 			v.Incarcerated = legalStatus == modern.LegalStatusIncarcerated
 			v.LegalStatusText = e.RenderTextRef(lang, kernel.NewTextRef("modern.legal."+legalStatus, nil))
+			v.ConscriptionStatus = string(pc.Conscription.Status)
+			v.ConscriptionMonthsLeft = pc.Conscription.MonthsLeft
+			if pc.Conscription.Status != modern.ConscriptionStatusNone {
+				stText := e.RenderTextRef(lang, kernel.NewTextRef("modern.conscription.status."+string(pc.Conscription.Status), nil))
+				if modern.IsInAnyActiveConscription(pc.Conscription) && pc.Conscription.MonthsLeft > 0 {
+					dur := FormatHumanDuration(pc.Conscription.MonthsLeft, lang)
+					stText = fmt.Sprintf("%s (%s)", stText, dur)
+					v.ConscriptionBadge = stText
+				} else if pc.Conscription.Status == modern.ConscriptionStatusDeferred || pc.Conscription.Status == modern.ConscriptionStatusEvaded {
+					v.ConscriptionBadge = stText
+				}
+				v.ConscriptionStatusText = stText
+			}
+			if actor.Tags[modern.TagVeteranService] {
+				v.VeteranBadge = e.RenderTextRef(lang, kernel.NewTextRef("modern.conscription.veteran_badge", nil))
+			}
 			nwUSD := e.NetWorthUSD(actor.ID)
 			burnLocal := v.MonthlyRentLocal + v.MonthlyLivingLocal
 			if hasCurGeo && burnLocal < curCity.MedianFormalWage/2 {
@@ -4434,6 +4458,9 @@ func (e *Engine) IsInterruptChoiceBlocked(storyletID, choiceID string) bool {
 	if e.isHabitInterruptChoiceBlocked(storyletID, choiceID) {
 		return true
 	}
+	if e.isConscriptionInterruptChoiceBlocked(storyletID, choiceID) {
+		return true
+	}
 	if e.Bundle == nil {
 		return false
 	}
@@ -4473,6 +4500,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	if costLocal, ccy, poolID := e.reproductionInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
+	if costLocal, ccy, poolID := e.conscriptionInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	st, ok := e.Bundle.Storylets[storyletID]

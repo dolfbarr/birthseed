@@ -365,6 +365,8 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 	case modern.VisaStatusDomestic, modern.VisaStatusFreeMove, modern.VisaStatusActiveVisa:
 		if pc.LegalStatus == modern.LegalStatusIncarcerated {
 			q.BlockReason = "cannot relocate while incarcerated"
+		} else if modern.IsInFullTimeConscription(pc.Conscription) {
+			q.BlockReason = "cannot relocate during compulsory military service"
 		} else if canPayMove {
 			q.EligibleNow = true
 		} else {
