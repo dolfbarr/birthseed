@@ -243,7 +243,7 @@ func (h *rehabProgramHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if p.Mode == "inpatient" {
 		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 		employed := hasCar && car.EmployerID != 0
-		onProtectedLeave := hc.MedicalLeaveUntilTick > state.Clock.Tick || hc.SabbaticalUntilTick > state.Clock.Tick
+		onProtectedLeave := hc.MedicalLeaveUntilTick > state.Clock.Tick || hc.SabbaticalUntilTick > state.Clock.Tick || pc.ParentalLeaveUntilTick > state.Clock.Tick
 		if employed && !onProtectedLeave {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,

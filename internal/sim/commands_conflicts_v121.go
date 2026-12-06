@@ -231,7 +231,7 @@ func (h *setHouseholdFinanceHandler) Plan(state *kernel.WorldState, payload json
 				}
 			}
 			hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
-			justified := pc.EnrolledDegree != "" || hasChildYoung || (pc.UnemployedMonths < 12 && pc.JobSearchActive) || (hasHC && hc.MedicalLeaveUntilTick > state.Clock.Tick)
+			justified := pc.EnrolledDegree != "" || hasChildYoung || (pc.UnemployedMonths < 12 && pc.JobSearchActive) || (hasHC && hc.MedicalLeaveUntilTick > state.Clock.Tick) || pc.ParentalLeaveUntilTick > state.Clock.Tick || pc.PregnancyMonthsLeft > 0
 			res := modern.ComputePartnerSupportedConsentOdds(rel.Strength, supPC.Traits, justified)
 			finalOdds = res.FinalOdds
 			oddsDTO = oddsFromResult(h.eng, "en", res)

@@ -349,8 +349,8 @@ func mcRunArchetypePolicy(
 			if !didRomance && !socBal.DatingProfile.Active {
 				_ = mcApply(eng, sim.CmdManageDatingProfile, sim.ManageDatingProfilePayload{Action: "toggle"})
 			}
-		} else if pc.AgeYears >= 27 && pc.AgeYears <= 38 && len(ws.Graph.Outgoing(actor.ID, kernel.RelSpouse)) > 0 && len(ws.Graph.Outgoing(actor.ID, kernel.RelChild)) == 0 && localBal > medianWage*6 {
-			_ = mcApply(eng, sim.CmdHaveChild, sim.HaveChildPayload{})
+		} else if pc.AgeYears >= 27 && pc.AgeYears <= 38 && len(ws.Graph.Outgoing(actor.ID, kernel.RelSpouse)) > 0 && len(ws.Graph.Outgoing(actor.ID, kernel.RelChild)) == 0 && !pc.TryingToConceive && pc.PregnancyMonthsLeft == 0 && localBal > medianWage*6 {
+			_ = mcApply(eng, sim.CmdFamilyPlan, sim.FamilyPlanPayload{Kind: "toggle_ttc"})
 		}
 	case ArchRiskFounder:
 		// Start business if 0 owned and sufficient seed capital; scale levers carefully.

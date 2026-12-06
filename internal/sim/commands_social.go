@@ -9,7 +9,6 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
 )
 
 // v0.1b Social, Family, SwitchActor & Dynastic Succession commands.
@@ -36,6 +35,7 @@ func (e *Engine) registerSocialCommands() {
 	registerV0122ExpandedRelationshipCommands(e)
 	registerV0130NetworkingCommands(e)
 	registerV0131IdentityCommands(e)
+	registerV0132ReproductionCommands(e)
 }
 
 // --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
@@ -905,22 +905,18 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 type HaveChildPayload struct{}
 
 type haveChildPlan struct {
-	ActorID      kernel.EntityID
-	CityID       kernel.EntityID
-	CountryID    kernel.EntityID
-	Currency     kernel.ResourceID
-	HHPoolID     kernel.EntityID
-	MonthlyCost  kernel.Amount
-	ChildOrdinal int64
+	ActorID   kernel.EntityID
+	PartnerID kernel.EntityID
 }
 
 type haveChildHandler struct{ eng *Engine }
 
 func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
-	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	modern.EnsurePersonIdentity(state.Seed, actor.ID, &pc)
 	if pc.AgeYears < 18 || pc.AgeYears > 58 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusAgeLocked,
@@ -929,53 +925,71 @@ func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 			Detail: fmt.Sprintf("age %d outside parenting range [18, 58]", pc.AgeYears),
 		}
 	}
-	if !hasLivingSpouse(state, actor.ID) {
+	partnerEnt, partnerPC, hasPartner := h.eng.resolveFamilyPartner(state, actor.ID, 0)
+	if !hasPartner {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
-			PrereqTextEN: "Spouse",
-			PrereqTextRU: "Брак",
+			PrereqTextEN: "Partner",
+			PrereqTextRU: "Партнёр",
 			Detail:       "requires a living spouse or partner",
 		}
 	}
-	if pc.PregnancyMonthsLeft > 0 {
+	if pc.PregnancyMonthsLeft > 0 || partnerPC.PregnancyMonthsLeft > 0 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusBlocked,
 			Detail: "already_pregnant",
 		}
 	}
-	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
-		if spEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
-			if spc, okS, _ := kernel.GetComponent[modern.PersonComponent](spEnt, h.eng.Components, modern.CompPerson); okS && spc.PregnancyMonthsLeft > 0 {
-				return ActionPlan{}, &ActionBlockedError{
-					Status: wire.ActionStatusBlocked,
-					Detail: "already_pregnant",
+	for _, k := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+		for _, edge := range state.Graph.Outgoing(actor.ID, k) {
+			if spEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
+				if spc, okS, _ := kernel.GetComponent[modern.PersonComponent](spEnt, h.eng.Components, modern.CompPerson); okS && spc.PregnancyMonthsLeft > 0 {
+					return ActionPlan{}, &ActionBlockedError{
+						Status: wire.ActionStatusBlocked,
+						Detail: "already_pregnant",
+					}
 				}
 			}
 		}
 	}
-	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
-	cost, _ := kernel.MulDiv(scaledWage, 18, 100)
-	if cost < 100 {
-		cost = 100
+	if pc.TryingToConceive {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusInProgress,
+			Detail: "already_trying_to_conceive",
+		}
 	}
-	childNum := int64(len(state.Graph.Outgoing(actor.ID, kernel.RelChild)) + 1)
+	gestPC, otherPC := pc, partnerPC
+	gestAlive, otherAlive := actor.Alive, partnerEnt.Alive
+	if pc.BiologicalSex == modern.BioSexMale && partnerPC.BiologicalSex == modern.BioSexFemale {
+		gestPC, otherPC = partnerPC, pc
+		gestAlive, otherAlive = partnerEnt.Alive, actor.Alive
+	}
+	if okC, reason := modern.CanConceive(gestPC, otherPC, gestAlive, otherAlive, state.Clock.Tick); !okC {
+		errKey := "modern.err.ttc_requires_fertile_partner"
+		switch reason {
+		case "postpartum_cooldown":
+			errKey = "modern.err.postpartum_cooldown"
+		case "medical_transition":
+			errKey = "modern.err.ttc_disabled_medical"
+		}
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: errKey,
+		}
+	}
+	pMonth := modern.MonthlyTTCConceptionProb(gestPC.AgeYears, actor.BaseStats["core:stat:health"], actor.BaseStats["core:stat:stress"])
 	return ActionPlan{
 		CommandType: CmdHaveChild,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.family", nil),
-			Before: fmt.Sprintf("%d", childNum-1),
-			After:  fmt.Sprintf("%d", childNum),
-			Delta:  "+1 child",
+			Label:  kernel.NewTextRef("modern.delta.family_plan", nil),
+			Before: modern.NormalizeContraceptionStance(pc.ContraceptionStance),
+			After:  "TTC",
+			Delta:  "Trying to Conceive",
 		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: pMonth, FinalOdds: pMonth, Deterministic: false},
 		InternalData: haveChildPlan{
-			ActorID:      actor.ID,
-			CityID:       pc.ResidenceCityID,
-			CountryID:    pc.ResidenceCountryID,
-			Currency:     cc.Currency,
-			HHPoolID:     cc.HouseholdPoolID,
-			MonthlyCost:  cost,
-			ChildOrdinal: childNum,
+			ActorID:   actor.ID,
+			PartnerID: partnerEnt.ID,
 		},
 	}, nil
 }
@@ -986,173 +1000,30 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		return fmt.Errorf("%w: invalid have_child plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
-	childISO := "USA"
-	if cEnt := ws.Entities.Get(p.CountryID); cEnt != nil {
-		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
-			childISO = cc.ISO3
+	actorEnt := ws.Entities.Get(p.ActorID)
+	if actorEnt == nil || !actorEnt.Alive {
+		return ErrInvalidCommand
+	}
+	if apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); hasA {
+		apc.TryingToConceive = true
+		apc.ContraceptionStance = modern.ContraceptionNone
+		apc.ContraceptionExpiresTick = 0
+		if err := kernel.SetComponent(actorEnt, ctx.Components, modern.CompPerson, apc); err != nil {
+			return err
 		}
 	}
-	var parentAInnate modern.InnateAttributes
-	var parentACong []string
-	var parentAPC modern.PersonComponent
-	if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
-		if apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); hasA {
-			parentAInnate = apc.Innate
-			parentACong = apc.CongenitalTraits
-			parentAPC = apc
-		}
-	}
-	parentBInnate := modern.DefaultInnateAttributes()
-	var parentBCong []string
-	var parentBPC modern.PersonComponent
-	var hasPartner bool
-	for _, k := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
-		if spouses := ws.Graph.Outgoing(p.ActorID, k); len(spouses) > 0 {
-			if spEnt := ws.Entities.Get(spouses[0].OtherEnd(p.ActorID)); spEnt != nil {
-				if spc, hasB, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); hasB {
-					parentBInnate = spc.Innate
-					parentBCong = spc.CongenitalTraits
-					parentBPC = spc
-					hasPartner = true
-					break
-				}
+	if p.PartnerID != 0 {
+		if pEnt := ws.Entities.Get(p.PartnerID); pEnt != nil && pEnt.Alive {
+			if ppc, hasP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); hasP {
+				ppc.TryingToConceive = true
+				ppc.ContraceptionStance = modern.ContraceptionNone
+				ppc.ContraceptionExpiresTick = 0
+				_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompPerson, ppc)
 			}
 		}
 	}
-	chRNG := kernel.SplitRNG(ws.Seed, "child_name", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal))
-	chSex, chGender, chOrient := modern.SampleIdentity(chRNG)
-	chHer := modern.BlendParentHeritage(parentAPC.Heritage, parentBPC.Heritage)
-	chPool := parentAPC.CulturePoolID
-	chDecl := ""
-	if domEth := modern.PrimaryEthnicity(chHer); domEth != "" {
-		if spec, okSpec := statsdb.LookupEthnicity(domEth); okSpec {
-			if spec.NamingPoolID != "" {
-				chPool = spec.NamingPoolID
-			}
-			chDecl = spec.DeclensionClass
-		}
-	}
-	surEN := statsdb.ExtractSurname(parentAPC.FullNameEN)
-	surRU := statsdb.ExtractSurname(parentAPC.FullNameRU)
-	if hasPartner && modern.CountrySurnameNorm(childISO) != "matrilineal" &&
-		parentAPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
-		if sEN := statsdb.ExtractSurname(parentBPC.FullNameEN); sEN != "" {
-			surEN = sEN
-		}
-		if sRU := statsdb.ExtractSurname(parentBPC.FullNameRU); sRU != "" {
-			surRU = sRU
-		}
-	}
-	femaleCh := chSex == modern.BioSexFemale
-	var chIdent statsdb.GeneratedIdentity
-	if chPool != "" && surEN != "" {
-		chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surEN, surRU, chDecl, &femaleCh)
-	} else if chPool != "" {
-		chIdent = statsdb.GenerateIdentityForPool(chRNG, childISO, chPool, chSex, chDecl)
-	} else if surEN != "" {
-		chIdent = statsdb.GenerateRelativeIdentity(chRNG, childISO, surEN, surRU, &femaleCh)
-	} else {
-		chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
-	}
-	chRel, chObs := modern.InheritChildReligion(
-		kernel.SplitRNG(ws.Seed, "child_rel_hc", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)),
-		modern.ReligionID(parentAPC.ReligionID), modern.ReligionID(parentBPC.ReligionID),
-		modern.ReligiosityLevel(parentAPC.Religiosity), modern.ReligiosityLevel(parentBPC.Religiosity),
-	)
-	chApt := statsdb.InheritBirthAptitude(
-		kernel.SplitRNG(ws.Seed, "child_aptitude", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)),
-		parentAInnate, parentBInnate, parentACong, parentBCong,
-	)
-	child := ws.Entities.Add(kernel.Entity{
-		Kind:  kernel.KindPerson,
-		DefID: "modern:person:child",
-		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-			"en": kernel.StrParam(chIdent.FullNameEN),
-			"ru": kernel.StrParam(chIdent.FullNameRU),
-		}),
-		BaseStats: map[kernel.StatID]float64{
-			"core:stat:health": 94, "core:stat:stress": 4, "core:stat:education": 5, "core:stat:credit_score": 650,
-		},
-		CreatedAt: ws.Clock.Tick,
-		Alive:     true,
-	})
-	if err := kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
-		FullNameEN:            chIdent.FullNameEN,
-		FullNameRU:            chIdent.FullNameRU,
-		NationalityEN:         chIdent.NationalityEN,
-		NationalityRU:         chIdent.NationalityRU,
-		BiologicalSex:         chSex,
-		GenderIdentity:        chGender,
-		RomanticOrientation:   chOrient,
-		TransitionState:       modern.TransitionNone,
-		Heritage:              chHer,
-		CulturePoolID:         chPool,
-		ReligionID:            string(chRel),
-		UpbringingReligionID:  string(chRel),
-		Religiosity:           string(chObs),
-		BirthCityID:           p.CityID,
-		BirthTick:             ws.Clock.Tick,
-		AgeYears:              0,
-		CitizenshipCountryID:  p.CountryID,
-		ResidenceCountryID:    p.CountryID,
-		ResidenceCityID:       p.CityID,
-		TaxResidencyCountryID: p.CountryID,
-		LifestyleTier:         modern.LifestyleModest,
-		BandwidthCap:          modern.PersonalBandwidthCap(chApt.Innate, chApt.CongenitalTraits),
-		Innate:                chApt.Innate,
-		CongenitalTraits:      chApt.CongenitalTraits,
-		RevealedCongenital:    chApt.RevealedCongenital,
-		Traits:                []string{"curious"},
-	}); err != nil {
-		return err
-	}
-	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: child.ID, Kind: kernel.RelChild, Strength: 90, CreatedAt: ws.Clock.Tick})
-	ws.Graph.Add(kernel.Relation{From: child.ID, To: p.ActorID, Kind: kernel.RelParent, Strength: 90, CreatedAt: ws.Clock.Tick})
-	if p.HHPoolID != 0 {
-		ws.Contracts.Add(kernel.Contract{
-			Kind:      "childcare",
-			Direction: kernel.DirectionOutflow,
-			Priority:  kernel.PriorityEssential,
-			Payer:     p.ActorID,
-			Payee:     p.HHPoolID,
-			Resource:  p.Currency,
-			Amount:    p.MonthlyCost,
-			OnDefault: kernel.DefaultAccrueArrears,
-			CreatedAt: ws.Clock.Tick,
-			ExpiresAt: ws.Clock.Tick + 216, // 18 years
-			Active:    true,
-		})
-	}
-	if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
-		if apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); hasA {
-			birthShock := modern.StressEventShock(10.0, apc.Innate, apc.CongenitalTraits, apc.CrisisAdaptation)
-			actorEnt.BaseStats["core:stat:stress"] = clampFloat(actorEnt.BaseStats["core:stat:stress"]+birthShock, 0, 100)
-			apc.ActiveTraumas = modern.UpsertTrauma(apc.ActiveTraumas, modern.StressTrauma{
-				ID:          fmt.Sprintf("newborn:%d", child.ID),
-				Kind:        "newborn",
-				SourceKey:   "modern.delta.family",
-				TargetID:    child.ID,
-				InitialLoad: 6.0,
-				HalfLifeMo:  2.0,
-				StartTick:   ws.Clock.Tick,
-				ExpiresTick: ws.Clock.Tick + 4,
-			}, ws.Clock.Tick)
-			_ = kernel.SetComponent(actorEnt, ctx.Components, modern.CompPerson, apc)
-		}
-	}
-	ctx.Bus.Emit(kernel.Event{
-		Type:     modern.EventReliefShock,
-		Tick:     ws.Clock.Tick,
-		Seq:      ws.NextEventSeq(),
-		SourceID: p.ActorID,
-		Payload: modern.ReliefShockPayload{
-			PersonID: p.ActorID,
-			Key:      "child_birth",
-			Shock:    modern.ReliefShockChildBirth(int(p.ChildOrdinal)),
-		},
-	})
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_born", map[string]kernel.ParamValue{
-		"Child": kernel.EntityParam(child.ID),
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.contraception_set", map[string]kernel.ParamValue{
+		"Stance": kernel.RefParam(kernel.NewTextRef("ui.family_plan.ttc_active", nil)),
 	}), nil)
 	return nil
 }

@@ -309,8 +309,11 @@ func TestV0131CivilUnionTransitionBeliefChurchTaxAndStoryletsE2E(t *testing.T) {
 		t.Fatal("expected life:identity_beliefs ActionsHub intent")
 	}
 
-	// Have child inside civil union / marriage blends Heritage and inflects surname.
-	mustApply(t, engITA, sim.CmdHaveChild, struct{}{})
+	// Natural TTC (CmdHaveChild) is blocked for same-sex couple; cross-border surrogacy inside civil union blends Heritage cleanly.
+	if prevSame := engITA.Preview("en", kernel.CommandEnvelope{Type: sim.CmdHaveChild}); prevSame.Valid {
+		t.Fatal("expected CmdHaveChild (natural TTC) blocked for same-sex couple")
+	}
+	_ = deliverChildForTest(t, engITA)
 	if len(ws.Graph.Outgoing(actor.ID, kernel.RelChild)) == 0 {
 		t.Fatal("expected newborn child edge created under civil union")
 	}

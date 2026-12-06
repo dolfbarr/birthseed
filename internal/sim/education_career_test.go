@@ -148,7 +148,13 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 		t.Fatalf("expected >=1 over-cap extra months for INT=5 applying to PhD, got %d", extra)
 	}
 
-	// 3. Single actors cannot call CmdHaveChild; after marriage SetChildSchool creates discretionary tuition contract.
+	// 3. Single actors cannot call CmdHaveChild; after marriage TTC activates & after birth SetChildSchool creates tuition contract.
+	pcEdu, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcEdu.BiologicalSex = modern.BioSexFemale
+	pcEdu.GenderIdentity = modern.GenderWoman
+	pcEdu.RomanticOrientation = modern.OrientHetero
+	pcEdu.TransitionState = modern.TransitionNone
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcEdu)
 	childRaw, _ := sim.MarshalPayload(sim.HaveChildPayload{})
 	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); prev.Valid {
 		t.Fatal("expected single actor CmdHaveChild to be rejected")
@@ -157,7 +163,7 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); err != nil {
 		t.Fatalf("have_child: %v", err)
 	}
-	childID := eng.State.Graph.Outgoing(actor.ID, kernel.RelChild)[0].To
+	childID := deliverChildForTest(t, eng)
 	planRaw, _ := sim.MarshalPayload(sim.SetChildSchoolPayload{ChildID: childID, Plan: modern.ChildSchoolPrivate})
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetChildSchool, Payload: planRaw}); err != nil {
 		t.Fatalf("set_child_school private: %v", err)

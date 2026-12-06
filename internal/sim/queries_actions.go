@@ -1215,6 +1215,32 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Keywords: "identity heritage religion belief faith transition discreet civil union идентичность наследие религия убеждения закон",
 		IntentID: "identity_beliefs",
 	})
+
+	fpOv := e.QueryFamilyPlanOverview(lang)
+	specs = append(specs, ActionSpec{
+		ID:       "people:family_planning",
+		Category: ActionCatPeople,
+		Order:    37,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.family_plan.title", nil)),
+		Subtitle: fpOv.StatusSummaryText,
+		Keywords: "family planning ttc fertility pregnancy prenatal ivf surrogacy adoption parental leave планирование семьи зачатие беременность эко усыновление декрет",
+		Shortcut: "[H]",
+		IntentID: "family_planning",
+		MinAge:   18,
+	})
+	if fpOv.OnParentalLeave {
+		specs = append(specs, ActionSpec{
+			ID:       "people:end_parental_leave",
+			Category: ActionCatPeople,
+			Order:    38,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.end_parental_leave_early", nil)),
+			Subtitle: fmt.Sprintf("%dm · %d%%", fpOv.ParentalLeaveMonthsLeft, fpOv.ParentalLeavePayPct),
+			Keywords: "parental leave return work декрет работа отпуск",
+			Command:  hubCmd(CmdEndParentalLeaveEarly, EndParentalLeaveEarlyPayload{}),
+		})
+	}
 	if idOv.HostLaw.CanCivilUnion && idOv.HostLaw.CivilUnionTargetID != 0 {
 		specs = append(specs, ActionSpec{
 			ID:       "people:enter_civil_union",
@@ -1324,16 +1350,15 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Command:  hubCmd(CmdDivorce, DivorcePayload{SpouseID: spouseID}),
 	})
 
-	// 6. Have Child [H]
+	// 6. Try to Conceive (Natural TTC)
 	specs = append(specs, ActionSpec{
 		ID:       "people:have_child",
 		Category: ActionCatPeople,
 		Order:    60,
 		Kind:     ActionKindCommand,
-		Title:    pick("Have a Child (Requires Spouse)", "Завести ребёнка (нужен брак)"),
-		Subtitle: pick("Ages 18-58 · dynastic heir & childcare", "18-58 лет · наследник и воспитание"),
-		Keywords: "child baby family parent heir ребёнок семья дети",
-		Shortcut: "[H]",
+		Title:    pick("Try to Conceive (Natural TTC)", "Планировать зачатие (Естественно)"),
+		Subtitle: pick("Ages 18-58 · ACOG monthly odds · unlocks 9m pregnancy", "18-58 лет · шансы ACOG · 9 мес. беременность"),
+		Keywords: "child baby ttc conceive family parent heir ребёнок зачатие семья дети",
 		Command:  hubCmd(CmdHaveChild, HaveChildPayload{}),
 	})
 

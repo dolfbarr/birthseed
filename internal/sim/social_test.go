@@ -80,9 +80,9 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		t.Fatalf("expected stranger TargetID=0 marriage rejected in EN/RU, got EN=%q RU=%q", prevZeroEN.ErrorText, prevZeroRU.ErrorText)
 	}
 
-	// 2. Marriage via engaged partner + HaveChild + Divorce (v0.12.1 legal fee + marital-gain split).
+	// 2. Marriage via engaged partner + Child Delivery + Divorce (v0.12.1 legal fee + marital-gain split).
 	_ = marryEligiblePartnerForTest(t, eng)
-	mustApply(t, eng, sim.CmdHaveChild, sim.HaveChildPayload{})
+	_ = deliverChildForTest(t, eng)
 	usdBeforeDivorce := ws.Ledger.Balance(origActorID, "usd")
 	mustApply(t, eng, sim.CmdDivorce, sim.DivorcePayload{SpouseID: 0})
 	if ws.Ledger.Balance(origActorID, "usd") >= usdBeforeDivorce {
@@ -262,6 +262,101 @@ func marryEligiblePartnerForTest(t *testing.T, eng *sim.Engine) kernel.EntityID 
 	})
 	mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{TargetID: partner.ID})
 	return partner.ID
+}
+
+func deliverChildForTest(t *testing.T, eng *sim.Engine) kernel.EntityID {
+	t.Helper()
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	apc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	modern.EnsurePersonIdentity(ws.Seed, actor.ID, &apc)
+
+	var spouseEnt *kernel.Entity
+	var spousePC modern.PersonComponent
+	for _, k := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, k) {
+			st := modern.RelationStage(edge)
+			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageBrokenUp {
+				continue
+			}
+			if sp := ws.Entities.Get(edge.OtherEnd(actor.ID)); sp != nil && sp.Alive {
+				if spc, ok, _ := kernel.GetComponent[modern.PersonComponent](sp, eng.Components, modern.CompPerson); ok {
+					spouseEnt = sp
+					spousePC = spc
+					break
+				}
+			}
+		}
+		if spouseEnt != nil {
+			break
+		}
+	}
+	if spouseEnt != nil {
+		if spouseEnt.BaseStats == nil {
+			spouseEnt.BaseStats = map[kernel.StatID]float64{"core:stat:health": 88, "core:stat:stress": 12, "core:stat:education": 60, "core:stat:credit_score": 680}
+		} else if spouseEnt.BaseStats["core:stat:health"] <= 0 {
+			spouseEnt.BaseStats["core:stat:health"] = 88
+		}
+	}
+	prevKids := make(map[kernel.EntityID]bool)
+	for _, ce := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
+		prevKids[ce.To] = true
+	}
+	clearInterrupts := func() {
+		for len(ws.PendingInterrupts) > 0 {
+			intr := ws.PendingInterrupts[0]
+			chID := intr.Choices[0].ID
+			if intr.StoryletID == modern.StoryletBirthParentalLeave {
+				chID = "keep_working"
+			}
+			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: chID})
+			if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}); err != nil {
+				t.Fatalf("resolve interrupt %s: %v", intr.StoryletID, err)
+			}
+		}
+	}
+	clearInterrupts()
+
+	if spouseEnt != nil && (apc.BiologicalSex == modern.BioSexFemale || spousePC.BiologicalSex == modern.BioSexFemale) &&
+		apc.BiologicalSex != spousePC.BiologicalSex {
+		if apc.BiologicalSex == modern.BioSexFemale {
+			apc.PregnancyMonthsLeft = 1
+			apc.PregnancyPartnerID = spouseEnt.ID
+			apc.PregnancyFetusCount = 1
+			apc.PregnancyConfirmed = true
+			apc.PregnancyOrigin = modern.PregnancyOriginNatural
+			_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, apc)
+		} else {
+			spousePC.PregnancyMonthsLeft = 1
+			spousePC.PregnancyPartnerID = actor.ID
+			spousePC.PregnancyFetusCount = 1
+			spousePC.PregnancyConfirmed = true
+			spousePC.PregnancyOrigin = modern.PregnancyOriginNatural
+			_ = kernel.SetComponent(spouseEnt, eng.Components, modern.CompPerson, spousePC)
+		}
+	} else {
+		soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, eng.Components, modern.CompSocial)
+		var partnerID kernel.EntityID
+		if spouseEnt != nil {
+			partnerID = spouseEnt.ID
+		}
+		soc.ActiveSurrogacy = &modern.SurrogacyState{
+			MonthsLeft: 1, TotalMonths: 12, PartnerID: partnerID, CrossBorder: true, RetryCount: 1,
+		}
+		_ = kernel.SetComponent(actor, eng.Components, modern.CompSocial, soc)
+	}
+
+	if _, err := eng.StepOneTick(); err != nil {
+		t.Fatalf("deliverChildForTest StepOneTick: %v", err)
+	}
+	clearInterrupts()
+	for _, ce := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
+		if !prevKids[ce.To] {
+			return ce.To
+		}
+	}
+	t.Fatalf("deliverChildForTest failed to deliver child after 1 tick")
+	return 0
 }
 
 func TestAge0BirthSpawnsNoLegacyMentorOrFriend(t *testing.T) {

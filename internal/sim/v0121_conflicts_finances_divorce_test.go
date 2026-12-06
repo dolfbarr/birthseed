@@ -394,7 +394,7 @@ func TestV0121DivorceJurisdictionsPrenupCapAlimonyAndPartnerRelocate(t *testing.
 	}
 	spAlt := v0121CreateEngagedPartner(t, engAlt, 0, 1_000_000, []string{modern.TraitLoyal, modern.TraitEmpathetic}, "")
 	mustApply(t, engAlt, sim.CmdMarry, sim.MarryPayload{TargetID: spAlt})
-	mustApply(t, engAlt, sim.CmdHaveChild, sim.HaveChildPayload{})
+	_ = deliverChildForTest(t, engAlt)
 	mustApply(t, engAlt, sim.CmdSeparate, sim.SeparatePayload{SpouseID: spAlt})
 	mustApply(t, engAlt, sim.CmdRomanceAction, sim.RomanceActionPayload{TargetID: spAlt, Kind: "reconcile"})
 

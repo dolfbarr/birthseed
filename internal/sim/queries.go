@@ -132,30 +132,33 @@ type YouthConductView struct {
 
 // HealthSummaryView projects active WHO health, biological age, leave, sabbatical, habits, and pet telemetry.
 type HealthSummaryView struct {
-	HealthcareRegimeText   string
-	PaidSickTierText       string
-	EffectiveBioAge        float64
-	HasAcute               bool
-	AcuteText              string
-	AcuteMonthsLeft        int
-	HasInjury              bool
-	InjuryText             string
-	InjuryMonthsLeft       int
-	ChronicsText           []string
-	TherapyActive          bool
-	TherapyStreakMonths    int
-	ScreeningDamperMonths  int
-	OnSabbatical           bool
-	SabbaticalMonthsLeft   int
-	OnMedicalLeave         bool
-	MedicalLeaveMonthsLeft int
-	MedicalLeavePayPct     int
-	AcquiredMobilityLimit  bool
-	Pets                   []PetRow
-	Habits                 []HabitRow
-	YouthConduct           YouthConductView
-	InRehab                bool
-	RehabMonthsLeft        int
+	HealthcareRegimeText    string
+	PaidSickTierText        string
+	EffectiveBioAge         float64
+	HasAcute                bool
+	AcuteText               string
+	AcuteMonthsLeft         int
+	HasInjury               bool
+	InjuryText              string
+	InjuryMonthsLeft        int
+	ChronicsText            []string
+	TherapyActive           bool
+	TherapyStreakMonths     int
+	ScreeningDamperMonths   int
+	OnSabbatical            bool
+	SabbaticalMonthsLeft    int
+	OnMedicalLeave          bool
+	MedicalLeaveMonthsLeft  int
+	MedicalLeavePayPct      int
+	OnParentalLeave         bool
+	ParentalLeaveMonthsLeft int
+	ParentalLeavePayPct     int
+	AcquiredMobilityLimit   bool
+	Pets                    []PetRow
+	Habits                  []HabitRow
+	YouthConduct            YouthConductView
+	InRehab                 bool
+	RehabMonthsLeft         int
 }
 
 // HobbySummaryRow projects a single active or archived hobby record for TUI Desk/Drawer panels.
@@ -710,37 +713,44 @@ type SocialContactRow struct {
 
 // SocialView projects living contacts, living cohort peers, online dating status, and deceased Memorial records.
 type SocialView struct {
-	Contacts                 []SocialContactRow
-	Peers                    []SocialContactRow
-	Memorial                 []SocialContactRow
-	GiftCostLocal            kernel.Amount
-	GiftCurrency             kernel.ResourceID
-	GiftCostText             string
-	CanAffordGift            bool
-	DatingProfile            DatingProfileView
-	HouseholdFinanceMode     string
-	HouseholdFinanceModeText string
-	FinanceSupporterID       kernel.EntityID
-	DependentAllowanceFrac   float64
-	ActiveDisputes           []modern.DisputeState
-	MaritalPropText          string
-	DivorceAccess            string
-	DivorceAccessText        string
-	ContraceptionStance      string
-	ContraceptionText        string
-	ActorPregnancyMonths     int
-	ActorPregnancyFetuses    int
-	HasActiveAffair          bool
-	CommittedPartnerCount    int
-	CirclePriorities         map[string]string
-	CircleBW                 int
-	VIPPinBW                 int
-	VIPPinCount              int
-	CityHubTier              int
-	CityHubText              string
-	ActiveLetters            []modern.RecommendationLetter
-	ActiveInvestorOffer      *modern.InvestorTermVoucher
-	Apprenticeship           *modern.ApprenticeshipState
+	Contacts                  []SocialContactRow
+	Peers                     []SocialContactRow
+	Memorial                  []SocialContactRow
+	GiftCostLocal             kernel.Amount
+	GiftCurrency              kernel.ResourceID
+	GiftCostText              string
+	CanAffordGift             bool
+	DatingProfile             DatingProfileView
+	HouseholdFinanceMode      string
+	HouseholdFinanceModeText  string
+	FinanceSupporterID        kernel.EntityID
+	DependentAllowanceFrac    float64
+	ActiveDisputes            []modern.DisputeState
+	MaritalPropText           string
+	DivorceAccess             string
+	DivorceAccessText         string
+	ContraceptionStance       string
+	ContraceptionText         string
+	ActorPregnancyMonths      int
+	ActorPregnancyFetuses     int
+	ActorTryingToConceive     bool
+	ActorPrenatalPrepTier     string
+	ActiveIVFMonthsLeft       int
+	ActiveSurrogacyMonthsLeft int
+	ActiveAdoptionMonthsLeft  int
+	ParentalLeaveMonthsLeft   int
+	ParentalLeavePayPct       int
+	HasActiveAffair           bool
+	CommittedPartnerCount     int
+	CirclePriorities          map[string]string
+	CircleBW                  int
+	VIPPinBW                  int
+	VIPPinCount               int
+	CityHubTier               int
+	CityHubText               string
+	ActiveLetters             []modern.RecommendationLetter
+	ActiveInvestorOffer       *modern.InvestorTermVoucher
+	Apprenticeship            *modern.ApprenticeshipState
 }
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
@@ -1379,6 +1389,21 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		v.ContraceptionText = e.RenderTextRef(lang, kernel.NewTextRef("modern.contraception."+stance, nil))
 		v.ActorPregnancyMonths = pc.PregnancyMonthsLeft
 		v.ActorPregnancyFetuses = pc.PregnancyFetusCount
+		v.ActorTryingToConceive = pc.TryingToConceive
+		v.ActorPrenatalPrepTier = modern.NormalizePrenatalPrepTier(pc.PrenatalPrepTier)
+		if pc.ParentalLeaveUntilTick > ws.Clock.Tick {
+			v.ParentalLeaveMonthsLeft = int(pc.ParentalLeaveUntilTick - ws.Clock.Tick)
+			v.ParentalLeavePayPct = int(math.Round(pc.ParentalLeavePayRatio * 100))
+		}
+		if socProf.ActiveIVF != nil {
+			v.ActiveIVFMonthsLeft = socProf.ActiveIVF.MonthsLeft
+		}
+		if socProf.ActiveSurrogacy != nil {
+			v.ActiveSurrogacyMonthsLeft = socProf.ActiveSurrogacy.MonthsLeft
+		}
+		if socProf.ActiveAdoption != nil {
+			v.ActiveAdoptionMonthsLeft = socProf.ActiveAdoption.MonthsLeft
+		}
 		v.HasActiveAffair = modern.HasActiveAffairEdge(ws, actor.ID)
 		v.CommittedPartnerCount = modern.CountCommittedPartners(ws, actor.ID)
 		hasPartner := hasLivingPartnerInState(ws, actor.ID)
@@ -2946,6 +2971,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if summary := e.formatHabitInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
+	if summary := e.formatReproductionInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
 	if e.Bundle == nil {
 		return ""
 	}
@@ -4309,6 +4337,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if costLocal, ccy, poolID := e.romanceInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
+	if costLocal, ccy, poolID := e.reproductionInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
 		return true
@@ -4389,6 +4420,11 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 		v.OnMedicalLeave = true
 		v.MedicalLeaveMonthsLeft = int(hc.MedicalLeaveUntilTick - ws.Clock.Tick)
 		v.MedicalLeavePayPct = int(math.Round(hc.MedicalLeavePayRatio * 100))
+	}
+	if pc.ParentalLeaveUntilTick > ws.Clock.Tick {
+		v.OnParentalLeave = true
+		v.ParentalLeaveMonthsLeft = int(pc.ParentalLeaveUntilTick - ws.Clock.Tick)
+		v.ParentalLeavePayPct = int(math.Round(pc.ParentalLeavePayRatio * 100))
 	}
 	if hc.Acute != nil {
 		v.HasAcute = true

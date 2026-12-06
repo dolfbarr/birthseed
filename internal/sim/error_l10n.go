@@ -101,6 +101,31 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 				return fmt.Sprintf("Недостаточно средств для совместной поездки (нужно %s).", amt)
 			}
 			return fmt.Sprintf("Not enough cash for a shared trip (need %s).", amt)
+		case strings.Contains(lower, "prenatal prep"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на пренатальную подготовку (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for prenatal preparation (need %s).", amt)
+		case strings.Contains(lower, "fertility preservation"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на криоконсервацию (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for fertility preservation (need %s).", amt)
+		case strings.Contains(lower, "ivf cycle"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для цикла ЭКО (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for an IVF cycle (need %s).", amt)
+		case strings.Contains(lower, "surrogacy"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для программы суррогатного материнства (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for a surrogacy agreement (need %s).", amt)
+		case strings.Contains(lower, "adoption"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на подачу заявки на усыновление (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for adoption application fees (need %s).", amt)
 		case strings.Contains(lower, "cohabit"):
 			if ru {
 				return fmt.Sprintf("Недостаточно средств для переезда к партнёру (нужно %s).", amt)
@@ -597,6 +622,8 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Trial separation is only available between married spouses.", "Временное раздельное проживание доступно только в браке.")
 	case strings.Contains(lower, "already_pregnant"):
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_pregnant", nil))
+	case strings.Contains(lower, "already_trying_to_conceive"):
+		return pick("Trying to conceive is already active.", "Режим планирования зачатия уже активен.")
 	case strings.Contains(lower, "already_married"):
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.already_married", nil))
 	case strings.Contains(lower, "affair_requires_monogamy"):

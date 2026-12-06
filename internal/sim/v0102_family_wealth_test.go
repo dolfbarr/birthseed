@@ -96,7 +96,7 @@ func TestV0102BirthFamilyWealthCareersTrustsAndChildCareCommand(t *testing.T) {
 		t.Fatal("expected set_child_care blocked with 0 minor children")
 	}
 	_ = marryEligiblePartnerForTest(t, engAdult)
-	mustApply(t, engAdult, sim.CmdHaveChild, sim.HaveChildPayload{})
+	_ = deliverChildForTest(t, engAdult)
 
 	pc2, _, _ := kernel.GetComponent[modern.PersonComponent](a2, engAdult.Components, modern.CompPerson)
 	if len(pc2.ActiveTraumas) == 0 {

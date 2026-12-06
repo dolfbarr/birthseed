@@ -174,7 +174,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 				actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+5, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.surrogacy_retry", nil), nil)
 			} else {
-				s.spawnDeliveredChildren(ctx, actor, actorPC, actor, actorPC, surr.PartnerID, surr.PartnerID, 1, city, cc, hasGeo)
+				childIDs, _ := s.spawnDeliveredChildren(ctx, actor, actorPC, actor, actorPC, surr.PartnerID, surr.PartnerID, 1, city, cc, hasGeo)
 				if surr.ExtraterritorialRisk && hasGeo && cc.TreasuryID != 0 {
 					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 					if fine, err := kernel.MulDiv(scaledWage, 50, 100); err == nil && fine > 0 && ws.Ledger.Balance(actor.ID, cc.Currency) >= fine {
@@ -184,6 +184,28 @@ func (s *System) tickFamilyBuildingQueuesV132(
 					actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+6, 0, 100)
 					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.surrogacy_extraterritorial_fine", nil), nil)
 				}
+				initialLoad := 6.0
+				switch modern.NormalizePrenatalPrepTier(actorPC.PrenatalPrepTier) {
+				case modern.PrenatalPrepComprehensive:
+					initialLoad *= 0.65
+				case modern.PrenatalPrepStandard:
+					initialLoad *= 0.80
+				}
+				var firstChildID kernel.EntityID
+				if len(childIDs) > 0 {
+					firstChildID = childIDs[0]
+				}
+				actorPC.ActiveTraumas = modern.UpsertTrauma(actorPC.ActiveTraumas, modern.StressTrauma{
+					ID:          fmt.Sprintf("newborn_surr_%d", ws.Clock.Tick),
+					Kind:        "newborn",
+					SourceKey:   "modern.delta.family",
+					TargetID:    firstChildID,
+					InitialLoad: initialLoad,
+					HalfLifeMo:  2.0,
+					StartTick:   ws.Clock.Tick,
+					ExpiresTick: ws.Clock.Tick + 4,
+				}, ws.Clock.Tick)
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, *actorPC)
 				childOrd := len(ws.Graph.Outgoing(actor.ID, kernel.RelChild))
 				ctx.Bus.Emit(kernel.Event{
 					Type:     modern.EventReliefShock,

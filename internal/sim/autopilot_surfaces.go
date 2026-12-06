@@ -589,6 +589,36 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default:
 			cand.Outcome = modern.OutcomeVector{StressDelta: 16, RiskExposure: 25.0}
 		}
+	case modern.StoryletPrenatalScreening35:
+		switch ch.ID {
+		case "comprehensive_screening":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 2, StressDelta: -2}
+		case "standard_screening":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 1, StressDelta: -1}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
+		}
+	case modern.StoryletBirthParentalLeave:
+		switch ch.ID {
+		case "take_full_leave":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: -4}
+		case "take_short_leave":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 3, StressDelta: -2}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4}
+		}
+	case modern.StoryletFamilyAdoptionMatch:
+		switch ch.ID {
+		case "welcome_child_home":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 16, BandwidthDelta: 12, IsIrreversible: true}
+		case "request_prep_time":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -1}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: -4, StressDelta: 3}
+		}
 	}
 	_ = pc
 	_ = cc
@@ -2141,7 +2171,7 @@ func (e *Engine) runProactiveSocialAndFamily(
 			}
 		}
 	}
-	if prof.AgeYears >= 22 && prof.HasSpouse && prof.AgeYears <= 40 && prof.MinorChildrenCount < 2 && prof.RunwayMonths >= 5.0 && ws.Clock.Tick%6 == 0 {
+	if prof.AgeYears >= 22 && prof.HasSpouse && prof.AgeYears <= 40 && prof.MinorChildrenCount < 2 && prof.RunwayMonths >= 5.0 && !pc.TryingToConceive && pc.PregnancyMonthsLeft == 0 && ws.Clock.Tick%6 == 0 {
 		env := kernel.CommandEnvelope{Type: CmdHaveChild}
 		if e.Preview("en", env).Valid {
 			ref := kernel.NewTextRef("modern.autopilot.action.have_child", nil)

@@ -14,8 +14,8 @@ import (
 func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 	t.Parallel()
 
-	if sim.SimVersion != "0.13.1" {
-		t.Fatalf("expected SimVersion 0.13.1, got %q", sim.SimVersion)
+	if sim.SimVersion != "0.13.2" {
+		t.Fatalf("expected SimVersion 0.13.2, got %q", sim.SimVersion)
 	}
 
 	eng, err := sim.NewPlayableModernEngine(9001, kernel.CadenceMonthly, sim.LaunchOptions{
@@ -275,9 +275,7 @@ func TestV090FacultySynergiesBusinessPolicyPedagogyHumanities(t *testing.T) {
 			grantDegreeForTest(eng, modern.DegreeBachelors, "education_pedagogy", "USA")
 		}
 		_ = marryEligiblePartnerForTest(t, eng)
-		mustApply(t, eng, sim.CmdHaveChild, sim.HaveChildPayload{})
-		actorID := eng.State.ActiveActorID
-		childID := eng.State.Graph.Outgoing(actorID, kernel.RelChild)[0].To
+		childID := deliverChildForTest(t, eng)
 		childEnt := eng.State.Entities.Get(childID)
 		chPC, _, _ := kernel.GetComponent[modern.PersonComponent](childEnt, eng.Components, modern.CompPerson)
 		chPC.AgeYears = 10
@@ -650,7 +648,13 @@ func TestV090PlaytestFixesScholarshipVoucherSpecLabelsAndSpouseGate(t *testing.T
 		t.Fatalf("expected specialization in FormatEarnedDegreeLabel: en=%q ru=%q", lblEN, lblRU)
 	}
 
-	// 3. Playtest Fix 3: Single actor and widowed actor cannot call CmdHaveChild; married actor with living spouse can!
+	// 3. Playtest Fix 3: Single actor and widowed actor cannot call CmdHaveChild; married fertile actor with living spouse can start TTC!
+	pcA, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcA.BiologicalSex = modern.BioSexFemale
+	pcA.GenderIdentity = modern.GenderWoman
+	pcA.RomanticOrientation = modern.OrientHetero
+	pcA.TransitionState = modern.TransitionNone
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcA)
 	rawChild, _ := sim.MarshalPayload(sim.HaveChildPayload{})
 	prevSingleEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: rawChild})
 	prevSingleRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: rawChild})

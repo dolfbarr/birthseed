@@ -175,12 +175,9 @@ func TestStoryletTraitAlignedStressGrantAndInheritance(t *testing.T) {
 		t.Fatalf("expected probabilistic trait grant across 25 seeds (neither 0 nor 25), got %d/25", grantedCount)
 	}
 
-	// Verify marry + have_child propagates inherited InnateAttributes cleanly.
+	// Verify marry + real delivery propagates inherited InnateAttributes cleanly.
 	_ = marryEligiblePartnerForTest(t, eng)
-	childRaw, _ := sim.MarshalPayload(sim.HaveChildPayload{})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); err != nil {
-		t.Fatalf("have_child: %v", err)
-	}
+	_ = deliverChildForTest(t, eng)
 	children := eng.State.Graph.Outgoing(actor.ID, kernel.RelChild)
 	if len(children) != 1 {
 		t.Fatalf("expected 1 child edge, got %d", len(children))
