@@ -519,3 +519,55 @@ strings:
     text: "[Enter: Отменить ($0 штраф)]"
   ui.plans_modal.enroll_btn:
     text: "[Enter: Оформить план]"
+  ui.health.header:
+    text: "Здоровье и долголетие"
+  ui.health.bio_age:
+    text: "Био-возраст"
+  ui.health.regime:
+    text: "Система медицины"
+  ui.health.paid_sick:
+    text: "Больничный (уровень)"
+  ui.health.acute:
+    text: "Острое заболевание"
+  ui.health.injury:
+    text: "Травма"
+  ui.health.chronics:
+    text: "Хронические болезни"
+  ui.health.therapy:
+    text: "Психотерапия"
+  ui.health.therapy_active:
+    text: "Активна ({{.Months}} мес.)"
+  ui.health.therapy_inactive:
+    text: "Неактивна"
+  ui.health.sabbatical:
+    text: "Саббатикал"
+  ui.health.medical_leave:
+    text: "Больничный отпуск"
+  ui.health.pets:
+    text: "Питомцы"
+  ui.health.none:
+    text: "Нет"
+  ui.health.screening_active:
+    text: "Защита после чек-апа"
+  ui.health.mob_acquired:
+    text: "Ограничение подвижности (травма)"
+  ui.health.desk_status_healthy:
+    text: "В норме"
+  ui.health.desk_on_sabbatical:
+    text: "В саббатикале (ост. {{.Months}} мес.)"
+  ui.health.desk_on_medical_leave:
+    text: "На больничном (ост. {{.Months}} мес.)"
+  ui.cmd.preventive_screening:
+    text: "Профилактический чек-ап"
+  ui.cmd.attend_therapy:
+    text: "Курс психотерапии"
+  ui.cmd.take_vacation:
+    text: "Восстановительный отпуск"
+  ui.cmd.start_sabbatical:
+    text: "Карьерный саббатикал"
+  ui.cmd.end_sabbatical_early:
+    text: "Досрочно выйти из саббатикала"
+  ui.cmd.take_medical_leave:
+    text: "Оформить больничный"
+  ui.cmd.adopt_pet:
+    text: "Завести питомца"

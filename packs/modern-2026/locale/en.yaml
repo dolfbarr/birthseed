@@ -235,6 +235,18 @@ strings:
     text: "Severe health decline and organ failure"
   modern.death_cause.unknown:
     text: "Natural causes"
+  modern.death_cause.cardiovascular:
+    text: "Cardiovascular disease"
+  modern.death_cause.infectious_disease:
+    text: "Severe acute infection"
+  modern.death_cause.respiratory_ncd:
+    text: "Chronic respiratory failure"
+  modern.death_cause.injury_trauma:
+    text: "Severe physical trauma"
+  modern.death_cause.substance_overdose:
+    text: "Acute substance toxicity"
+  modern.death_cause.liver_failure:
+    text: "Chronic liver failure"
   modern.delta.cash:
     text: "Cash ({{.Currency}})"
   modern.delta.shares:
@@ -2357,3 +2369,219 @@ strings:
     text: "Mixed Employer / Private"
   modern.healthcare.regime.out_of_pocket:
     text: "Primarily Out-of-Pocket"
+  modern.healthcare.regime.utf:
+    text: "Universal Tax-Funded (Public)"
+  modern.healthcare.regime.usi:
+    text: "Universal Social Insurance"
+  modern.healthcare.regime.mep:
+    text: "Mixed Employer / Private"
+  modern.healthcare.regime.hop:
+    text: "High Out-of-Pocket"
+  modern.healthcare.paid_sick.comprehensive:
+    text: "Comprehensive (100% 1m / 75% 12m)"
+  modern.healthcare.paid_sick.moderate:
+    text: "Moderate (70% 1m / 55% 6m)"
+  modern.healthcare.paid_sick.minimal:
+    text: "Minimal / Statutory"
+  modern.health.acute.viral_uri:
+    text: "Acute Viral Infection"
+  modern.health.acute.malaria_vector:
+    text: "Vector-Borne Fever"
+  modern.health.acute.enteric_infection:
+    text: "Severe Enteric Infection"
+  modern.health.acute.pneumonia:
+    text: "Acute Pneumonia"
+  modern.health.acute.burnout_cardiac_flare:
+    text: "Cardiac Exhaustion Crisis"
+  modern.health.injury.sprain_minor:
+    text: "Musculoskeletal Sprain"
+  modern.health.injury.fracture_moderate:
+    text: "Bone Fracture"
+  modern.health.injury.severe_trauma:
+    text: "Severe Physical Trauma"
+  modern.health.chronic.hypertension:
+    text: "Hypertension"
+  modern.health.chronic.cardiovascular:
+    text: "Cardiovascular Disease"
+  modern.health.chronic.copd:
+    text: "Chronic Respiratory Disease"
+  modern.health.chronic.diabetes_t2:
+    text: "Type 2 Diabetes"
+  modern.health.chronic.mental_health:
+    text: "Depressive / Anxiety Disorder"
+  modern.health.stage.undiagnosed:
+    text: "Undiagnosed"
+  modern.health.stage.managed:
+    text: "Managed"
+  modern.health.stage.uncontrolled:
+    text: "Uncontrolled"
+  modern.health.severity.mild:
+    text: "Mild"
+  modern.health.severity.minor:
+    text: "Minor"
+  modern.health.severity.moderate:
+    text: "Moderate"
+  modern.health.severity.severe:
+    text: "Severe"
+  modern.cause.acute_illness:
+    text: "Acute Illness"
+  modern.cause.injury_recovery:
+    text: "Injury Recovery"
+  modern.cause.chronic_condition:
+    text: "Chronic Condition"
+  modern.factor.base_age:
+    text: "Age Baseline"
+  modern.factor.country_risk:
+    text: "Country Disease Risk"
+  modern.factor.overwork:
+    text: "Overwork & Burnout"
+  modern.factor.stress:
+    text: "Chronic Stress"
+  modern.factor.health_low:
+    text: "Low Baseline Health"
+  modern.factor.housing:
+    text: "Housing Precarity"
+  modern.factor.screening:
+    text: "Preventive Screening"
+  modern.factor.transport:
+    text: "Commute Exposure"
+  modern.factor.physical_job:
+    text: "Manual Work Hazard"
+  modern.factor.chronic_comorbid:
+    text: "Chronic Comorbidity"
+  modern.chron.screening_clear:
+    text: "Preventive health check-up completed cleanly ({{.Months}}m reduced risk window)."
+  modern.chron.screening_diagnosed:
+    text: "Preventive screening detected {{.Condition}}; started maintenance management."
+  modern.chron.therapy_started:
+    text: "Started recurring psychotherapy sessions ({{.Cost}}/mo out-of-pocket)."
+  modern.chron.therapy_stopped:
+    text: "Paused recurring psychotherapy sessions."
+  modern.chron.therapy_paused_funds:
+    text: "Psychotherapy sessions paused due to insufficient liquid cash."
+  modern.chron.therapy_remission:
+    text: "Consistent therapy brought depressive/anxiety symptoms into remission."
+  modern.chron.vacation:
+    text: "Completed a {{.Mode}} restorative vacation ({{.Cost}})."
+  modern.chron.sabbatical_started:
+    text: "Started a {{.Months}}-month unpaid career sabbatical."
+  modern.chron.sabbatical_ended:
+    text: "Completed career sabbatical and resumed normal professional life."
+  modern.chron.medical_leave_started:
+    text: "Started formal medical leave ({{.Months}}m at {{.PayPct}}% salary replacement)."
+  modern.chron.medical_leave_ended:
+    text: "Completed medical leave and returned to full duties."
+  modern.chron.acute_onset:
+    text: "Contracted acute illness: {{.Kind}} ({{.Severity}}, ~{{.Months}}m recovery)."
+  modern.chron.acute_recovered:
+    text: "Recovered from acute {{.Kind}}."
+  modern.chron.injury_onset:
+    text: "Sustained physical injury: {{.Kind}} ({{.Severity}}, ~{{.Months}}m recovery)."
+  modern.chron.injury_recovered:
+    text: "Healed from {{.Kind}}."
+  modern.chron.chronic_onset:
+    text: "Early biomarkers point to {{.Kind}} (currently undiagnosed)."
+  modern.chron.chronic_uncontrolled:
+    text: "Missed maintenance care; {{.Kind}} worsened to uncontrolled."
+  modern.chron.pet_adopted:
+    text: "Adopted a companion {{.Species}} named {{.Name}}."
+  modern.chron.pet_rehomed:
+    text: "Unable to sustain veterinary care; {{.Name}} was rehomed."
+  modern.chron.pet_died:
+    text: "Your beloved companion {{.Name}} passed away after {{.Years}} years together."
+  modern.delta.screening:
+    text: "Preventive Shield"
+  modern.delta.therapy:
+    text: "Therapy Status"
+  modern.delta.vacation:
+    text: "Vacation Recovery"
+  modern.delta.sabbatical:
+    text: "Career Sabbatical"
+  modern.delta.medical_leave:
+    text: "Medical Leave"
+  modern.delta.pet:
+    text: "Companion Pet"
+  modern.delta.bio_age:
+    text: "Biological Age"
+  modern.pet.species.dog:
+    text: "dog"
+  modern.pet.species.cat:
+    text: "cat"
+  modern.pet.name.dog.0:
+    text: "Milo"
+  modern.pet.name.dog.1:
+    text: "Bruno"
+  modern.pet.name.dog.2:
+    text: "Luna"
+  modern.pet.name.dog.3:
+    text: "Koda"
+  modern.pet.name.dog.4:
+    text: "Baxter"
+  modern.pet.name.dog.5:
+    text: "Nova"
+  modern.pet.name.cat.0:
+    text: "Mochi"
+  modern.pet.name.cat.1:
+    text: "Oliver"
+  modern.pet.name.cat.2:
+    text: "Cleo"
+  modern.pet.name.cat.3:
+    text: "Sora"
+  modern.pet.name.cat.4:
+    text: "Felix"
+  modern.pet.name.cat.5:
+    text: "Nori"
+  modern.story.health_acute_severe.title:
+    text: "Severe Acute Medical Crisis"
+  modern.story.health_acute_severe.body:
+    text: "Your acute symptoms escalated overnight and require immediate clinical triage."
+  modern.story.health_acute_severe.choice_public:
+    text: "Public Hospital Care (standard coverage)"
+  modern.story.health_acute_severe.choice_private:
+    text: "Private Specialist Admission"
+  modern.story.health_acute_severe.choice_endure:
+    text: "Skip Clinical Care (ride it out)"
+  modern.story.health_injury_severe.title:
+    text: "Severe Injury & Mobility Triage"
+  modern.story.health_injury_severe.body:
+    text: "Imaging shows serious musculoskeletal trauma requiring structured rehabilitation."
+  modern.story.health_injury_severe.choice_rehab:
+    text: "Public Orthopedic Rehab"
+  modern.story.health_injury_severe.choice_specialist:
+    text: "Private Surgical & Physio Care"
+  modern.story.health_injury_severe.choice_push:
+    text: "Ignore Rehab (risk lasting limitation)"
+  modern.story.pet_vet_emergency.title:
+    text: "Veterinary Emergency: {{.Name}}"
+  modern.story.pet_vet_emergency.body:
+    text: "Your companion {{.Name}} needs urgent veterinary intervention to recover."
+  modern.story.pet_vet_emergency.choice_treat:
+    text: "Full Emergency Surgery"
+  modern.story.pet_vet_emergency.choice_basic:
+    text: "Basic Stabilization & Home Care"
+  modern.story.pet_vet_emergency.choice_rehome:
+    text: "Surrender to Rescue Shelter"
+  modern.story.pet_mourning_beat.title:
+    text: "Remembering {{.Name}}"
+  modern.story.pet_mourning_beat.body:
+    text: "Losing a faithful companion leaves the home painfully quiet."
+  modern.story.pet_mourning_beat.choice_grieve:
+    text: "Take Quiet Time to Grieve"
+  modern.story.pet_mourning_beat.choice_memorial:
+    text: "Hold Small Memorial & Donate"
+  modern.story.pet_mourning_beat.choice_work:
+    text: "Bury Yourself in Work"
+  modern.story.pet_care_warning.title:
+    text: "Missed Pet Upkeep Notice"
+  modern.story.pet_care_warning.body:
+    text: "Food and routine vet bills for {{.Name}} have fallen behind for two months."
+  modern.story.pet_care_warning.choice_catchup:
+    text: "Pay Arrears & Stock Supplies"
+  modern.story.pet_care_warning.choice_rehome:
+    text: "Rehome to Caring Family"
+  modern.story.pet_care_warning.choice_delay:
+    text: "Make Do for One More Month"
+  modern.autopilot.action.screening:
+    text: "Preventive Health Screening"
+  modern.autopilot.action.medical_leave:
+    text: "Take Protected Medical Leave"

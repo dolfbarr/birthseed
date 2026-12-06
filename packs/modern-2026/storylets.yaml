@@ -143,11 +143,11 @@ storylets:
     body_key: "modern.story.health_scare.body"
     category: "health"
     critical: true
-    cooldown_ticks: 18
+    cooldown_ticks: 60
     min_age: 20
     max_age: 0
     min_stress: 0
-    max_health: 38
+    max_health: 20
     min_net_worth_usd: 0
     require_bankrupt: false
     allow_retired: true

@@ -131,6 +131,7 @@ items:
     effects:
       commute_bw_save: 2
       health_regen_monthly: 0.15
+      injury_risk_log_odds: 0.25
 
   - id: "used_economy_car"
     name_key: "modern.item.used_economy_car"
@@ -171,6 +172,7 @@ items:
       commute_bw_save: 4
       ambient_stress_offset: -1.5
       ambient_stress_cond: "onsite_job"
+      injury_risk_log_odds: -0.35
 
   - id: "ev_crossover"
     name_key: "modern.item.ev_crossover"
@@ -194,6 +196,7 @@ items:
       commute_bw_save: 4
       ambient_stress_offset: -1.5
       ambient_stress_cond: "onsite_job"
+      injury_risk_log_odds: -0.35
 
   # --- Aisle 3: home_appliances ---
   - id: "kitchen_appliance_set"

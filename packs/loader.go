@@ -59,6 +59,13 @@ type CountryDef struct {
 	ChildLabourRate     float64           `yaml:"child_labour_rate,omitempty" json:"child_labour_rate,omitempty"`
 	GDPPerCapitaUSD     float64           `yaml:"gdp_per_capita_usd,omitempty" json:"gdp_per_capita_usd,omitempty"`
 	WealthParetoAlpha   float64           `yaml:"wealth_pareto_alpha,omitempty" json:"wealth_pareto_alpha,omitempty"`
+	Region              string            `yaml:"region,omitempty" json:"region,omitempty"`
+	IllnessRiskMult     float64           `yaml:"illness_risk_mult,omitempty" json:"illness_risk_mult,omitempty"`
+	HealthcareRegime    string            `yaml:"healthcare_regime,omitempty" json:"healthcare_regime,omitempty"`
+	HealthcareOOPShare  float64           `yaml:"healthcare_oop_share,omitempty" json:"healthcare_oop_share,omitempty"`
+	PaidSickTier        string            `yaml:"paid_sick_tier,omitempty" json:"paid_sick_tier,omitempty"`
+	TobaccoPrev         float64           `yaml:"tobacco_prev,omitempty" json:"tobacco_prev,omitempty"`
+	AUDPrev             float64           `yaml:"aud_prev,omitempty" json:"aud_prev,omitempty"`
 }
 
 // CityDef defines a city baseline from geography.yaml.

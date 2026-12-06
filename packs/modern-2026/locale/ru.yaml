@@ -235,6 +235,18 @@ strings:
     text: "Тяжёлое ухудшение здоровья и отказ организма"
   modern.death_cause.unknown:
     text: "Естественные причины"
+  modern.death_cause.cardiovascular:
+    text: "Сердечно-сосудистое заболевание"
+  modern.death_cause.infectious_disease:
+    text: "Тяжёлая острая инфекция"
+  modern.death_cause.respiratory_ncd:
+    text: "Хроническая дыхательная недостаточность"
+  modern.death_cause.injury_trauma:
+    text: "Тяжёлая физическая травма"
+  modern.death_cause.substance_overdose:
+    text: "Острая интоксикация"
+  modern.death_cause.liver_failure:
+    text: "Хроническая печёночная недостаточность"
   modern.delta.cash:
     text: "Кэш ({{.Currency}})"
   modern.delta.shares:
@@ -2359,3 +2371,219 @@ strings:
     text: "Смешанная (работодатель / ДМС)"
   modern.healthcare.regime.out_of_pocket:
     text: "Преимущественно платная медицина"
+  modern.healthcare.regime.utf:
+    text: "Всеобщее бюджетное (ОМС / NHS)"
+  modern.healthcare.regime.usi:
+    text: "Социальное страхование (Бисмарк)"
+  modern.healthcare.regime.mep:
+    text: "Смешанная (работодатель / ДМС)"
+  modern.healthcare.regime.hop:
+    text: "Высокие личные расходы (OOP)"
+  modern.healthcare.paid_sick.comprehensive:
+    text: "Полный (100% 1 мес. / 75% 12 мес.)"
+  modern.healthcare.paid_sick.moderate:
+    text: "Умеренный (70% 1 мес. / 55% 6 мес.)"
+  modern.healthcare.paid_sick.minimal:
+    text: "Минимальный / базовый"
+  modern.health.acute.viral_uri:
+    text: "Острая вирусная инфекция"
+  modern.health.acute.malaria_vector:
+    text: "Трансмиссивная лихорадка"
+  modern.health.acute.enteric_infection:
+    text: "Острая кишечная инфекция"
+  modern.health.acute.pneumonia:
+    text: "Острая пневмония"
+  modern.health.acute.burnout_cardiac_flare:
+    text: "Сердечный криз переутомления"
+  modern.health.injury.sprain_minor:
+    text: "Растяжение связок"
+  modern.health.injury.fracture_moderate:
+    text: "Перелом кости"
+  modern.health.injury.severe_trauma:
+    text: "Тяжёлая травма"
+  modern.health.chronic.hypertension:
+    text: "Гипертония"
+  modern.health.chronic.cardiovascular:
+    text: "Сердечно-сосудистое заболевание"
+  modern.health.chronic.copd:
+    text: "Хроническая болезнь лёгких"
+  modern.health.chronic.diabetes_t2:
+    text: "Диабет 2-го типа"
+  modern.health.chronic.mental_health:
+    text: "Депрессивное / тревожное расстройство"
+  modern.health.stage.undiagnosed:
+    text: "Не диагностировано"
+  modern.health.stage.managed:
+    text: "Под контролем"
+  modern.health.stage.uncontrolled:
+    text: "Без контроля"
+  modern.health.severity.mild:
+    text: "Лёгкая"
+  modern.health.severity.minor:
+    text: "Незначительная"
+  modern.health.severity.moderate:
+    text: "Средняя"
+  modern.health.severity.severe:
+    text: "Тяжёлая"
+  modern.cause.acute_illness:
+    text: "Острое заболевание"
+  modern.cause.injury_recovery:
+    text: "Восстановление после травмы"
+  modern.cause.chronic_condition:
+    text: "Хроническое заболевание"
+  modern.factor.base_age:
+    text: "Базовый фактор возраста"
+  modern.factor.country_risk:
+    text: "Фоновый риск страны"
+  modern.factor.overwork:
+    text: "Перегрузки и выгорание"
+  modern.factor.stress:
+    text: "Хронический стресс"
+  modern.factor.health_low:
+    text: "Сниженный запас здоровья"
+  modern.factor.housing:
+    text: "Жилищная уязвимость"
+  modern.factor.screening:
+    text: "Профилактический чек-ап"
+  modern.factor.transport:
+    text: "Риск в дороге"
+  modern.factor.physical_job:
+    text: "Физический труд"
+  modern.factor.chronic_comorbid:
+    text: "Хроническая коморбидность"
+  modern.chron.screening_clear:
+    text: "Пройден профилактический чек-ап; показатели в норме (снижение риска на {{.Months}} мес.)."
+  modern.chron.screening_diagnosed:
+    text: "Чек-ап выявил: {{.Condition}}; начата поддерживающая терапия."
+  modern.chron.therapy_started:
+    text: "Начат регулярный курс психотерапии ({{.Cost}}/мес. из своих средств)."
+  modern.chron.therapy_stopped:
+    text: "Регулярная психотерапия приостановлена."
+  modern.chron.therapy_paused_funds:
+    text: "Курс психотерапии приостановлен из-за нехватки наличных."
+  modern.chron.therapy_remission:
+    text: "Регулярная терапия вывела тревожно-депрессивное состояние в ремиссию."
+  modern.chron.vacation:
+    text: "Проведён восстановительный отпуск ({{.Mode}}, {{.Cost}})."
+  modern.chron.sabbatical_started:
+    text: "Начат неоплачиваемый карьерный саббатикал на {{.Months}} мес."
+  modern.chron.sabbatical_ended:
+    text: "Саббатикал завершён; вы вернулись к обычной профессиональной нагрузке."
+  modern.chron.medical_leave_started:
+    text: "Оформлен больничный отпуск ({{.Months}} мес., {{.PayPct}}% от оклада)."
+  modern.chron.medical_leave_ended:
+    text: "Больничный завершён; вы вернулись к полному графику."
+  modern.chron.acute_onset:
+    text: "Развилось острое заболевание: {{.Kind}} ({{.Severity}}, ~{{.Months}} мес. лечения)."
+  modern.chron.acute_recovered:
+    text: "Вы выздоровели после болезни: {{.Kind}}."
+  modern.chron.injury_onset:
+    text: "Получена травма: {{.Kind}} ({{.Severity}}, ~{{.Months}} мес. восстановления)."
+  modern.chron.injury_recovered:
+    text: "Травма «{{.Kind}}» полностью зажила."
+  modern.chron.chronic_onset:
+    text: "Появились ранние признаки состояния: {{.Kind}} (пока не диагностировано)."
+  modern.chron.chronic_uncontrolled:
+    text: "Пропуск поддерживающих лекарств: {{.Kind}} перешло в неконтролируемую фазу."
+  modern.chron.pet_adopted:
+    text: "Вы приютили питомца ({{.Species}}) по кличке {{.Name}}."
+  modern.chron.pet_rehomed:
+    text: "Не хватило средств на уход; питомец {{.Name}} передан в новую семью."
+  modern.chron.pet_died:
+    text: "Тяжёлая утрата: ваш верный питомец {{.Name}} ушёл из жизни через {{.Years}} лет вместе."
+  modern.delta.screening:
+    text: "Проф. защита"
+  modern.delta.therapy:
+    text: "Статус терапии"
+  modern.delta.vacation:
+    text: "Восстановление"
+  modern.delta.sabbatical:
+    text: "Саббатикал"
+  modern.delta.medical_leave:
+    text: "Больничный"
+  modern.delta.pet:
+    text: "Питомец"
+  modern.delta.bio_age:
+    text: "Био-возраст"
+  modern.pet.species.dog:
+    text: "собака"
+  modern.pet.species.cat:
+    text: "кошка"
+  modern.pet.name.dog.0:
+    text: "Марсель"
+  modern.pet.name.dog.1:
+    text: "Бруно"
+  modern.pet.name.dog.2:
+    text: "Луна"
+  modern.pet.name.dog.3:
+    text: "Кода"
+  modern.pet.name.dog.4:
+    text: "Бакстер"
+  modern.pet.name.dog.5:
+    text: "Нова"
+  modern.pet.name.cat.0:
+    text: "Моти"
+  modern.pet.name.cat.1:
+    text: "Оливер"
+  modern.pet.name.cat.2:
+    text: "Клео"
+  modern.pet.name.cat.3:
+    text: "Сора"
+  modern.pet.name.cat.4:
+    text: "Феликс"
+  modern.pet.name.cat.5:
+    text: "Нори"
+  modern.story.health_acute_severe.title:
+    text: "Тяжёлое острое состояние"
+  modern.story.health_acute_severe.body:
+    text: "Симптомы резко усилились за ночь — требуется срочная медицинская помощь."
+  modern.story.health_acute_severe.choice_public:
+    text: "Государственный стационар (по полису)"
+  modern.story.health_acute_severe.choice_private:
+    text: "Частный профильный стационар"
+  modern.story.health_acute_severe.choice_endure:
+    text: "Перетерпеть дома без лечения"
+  modern.story.health_injury_severe.title:
+    text: "Тяжёлая травма и риск инвалидности"
+  modern.story.health_injury_severe.body:
+    text: "Снимки показали серьёзное повреждение — нужна полноценная реабилитация."
+  modern.story.health_injury_severe.choice_rehab:
+    text: "Государственная реабилитация"
+  modern.story.health_injury_severe.choice_specialist:
+    text: "Частная хирургия и физиотерапия"
+  modern.story.health_injury_severe.choice_push:
+    text: "Отказаться (риск стойкого ограничения)"
+  modern.story.pet_vet_emergency.title:
+    text: "Срочный визит к ветеринару: {{.Name}}"
+  modern.story.pet_vet_emergency.body:
+    text: "Вашему питомцу ({{.Name}}) требуется экстренная ветеринарная помощь."
+  modern.story.pet_vet_emergency.choice_treat:
+    text: "Полная операция и стационар"
+  modern.story.pet_vet_emergency.choice_basic:
+    text: "Базовая стабилизация дома"
+  modern.story.pet_vet_emergency.choice_rehome:
+    text: "Передать в приют помощи"
+  modern.story.pet_mourning_beat.title:
+    text: "Прощание с {{.Name}}"
+  modern.story.pet_mourning_beat.body:
+    text: "Потеря преданного друга оставила дома непривычную тишину."
+  modern.story.pet_mourning_beat.choice_grieve:
+    text: "Дать себе время прожить утрату"
+  modern.story.pet_mourning_beat.choice_memorial:
+    text: "Память и пожертвование приюту"
+  modern.story.pet_mourning_beat.choice_work:
+    text: "Уйти с головой в работу"
+  modern.story.pet_care_warning.title:
+    text: "Просрочен уход за питомцем"
+  modern.story.pet_care_warning.body:
+    text: "Расходы на корм и уход для {{.Name}} не оплачиваются уже два месяца."
+  modern.story.pet_care_warning.choice_catchup:
+    text: "Погасить долг и купить корм"
+  modern.story.pet_care_warning.choice_rehome:
+    text: "Передать в надёжную семью"
+  modern.story.pet_care_warning.choice_delay:
+    text: "Перебиться ещё один месяц"
+  modern.autopilot.action.screening:
+    text: "Профилактический чек-ап"
+  modern.autopilot.action.medical_leave:
+    text: "Оформление больничного"

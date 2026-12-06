@@ -517,3 +517,55 @@ strings:
     text: "[Enter: Cancel Plan ($0 fee)]"
   ui.plans_modal.enroll_btn:
     text: "[Enter: Enroll Plan]"
+  ui.health.header:
+    text: "Health & Longevity"
+  ui.health.bio_age:
+    text: "Biological Age"
+  ui.health.regime:
+    text: "Healthcare Regime"
+  ui.health.paid_sick:
+    text: "Paid Sick Tier"
+  ui.health.acute:
+    text: "Acute Illness"
+  ui.health.injury:
+    text: "Active Injury"
+  ui.health.chronics:
+    text: "Chronic Conditions"
+  ui.health.therapy:
+    text: "Therapy"
+  ui.health.therapy_active:
+    text: "Active ({{.Months}}m)"
+  ui.health.therapy_inactive:
+    text: "Inactive"
+  ui.health.sabbatical:
+    text: "Sabbatical"
+  ui.health.medical_leave:
+    text: "Medical Leave"
+  ui.health.pets:
+    text: "Companion Pets"
+  ui.health.none:
+    text: "None"
+  ui.health.screening_active:
+    text: "Screening Shield"
+  ui.health.mob_acquired:
+    text: "Mobility Impaired (Trauma)"
+  ui.health.desk_status_healthy:
+    text: "Baseline"
+  ui.health.desk_on_sabbatical:
+    text: "On Sabbatical ({{.Months}}m left)"
+  ui.health.desk_on_medical_leave:
+    text: "Medical Leave ({{.Months}}m left)"
+  ui.cmd.preventive_screening:
+    text: "Preventive Health Screening"
+  ui.cmd.attend_therapy:
+    text: "Psychotherapy Sessions"
+  ui.cmd.take_vacation:
+    text: "Restorative Vacation Break"
+  ui.cmd.start_sabbatical:
+    text: "Career Sabbatical"
+  ui.cmd.end_sabbatical_early:
+    text: "Return Early from Sabbatical"
+  ui.cmd.take_medical_leave:
+    text: "Take Medical Leave"
+  ui.cmd.adopt_pet:
+    text: "Adopt Companion Pet"

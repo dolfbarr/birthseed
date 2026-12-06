@@ -16,7 +16,7 @@ countries:
     cap_gains_tax_rate: 0.20
     inheritance_tax_rate: 0.18
     exit_tax_threshold: 200000000
-    life_expectancy: 78.5
+    life_expectancy: 79.1
     income_gini: 0.41
     wealth_gini: 0.85
     annual_births: 3673000
@@ -27,6 +27,8 @@ countries:
     child_labour_rate: 0.01
     gdp_per_capita_usd: 82000
     wealth_pareto_alpha: 1.50
+    region: "north_america"
+    illness_risk_mult: 0.92
   - id: "modern:country:deu"
     iso3: DEU
     name_key: "modern.country.deu"
@@ -44,7 +46,7 @@ countries:
     cap_gains_tax_rate: 0.26
     inheritance_tax_rate: 0.15
     exit_tax_threshold: 100000000
-    life_expectancy: 81.2
+    life_expectancy: 81.4
     income_gini: 0.31
     wealth_gini: 0.77
     annual_births: 690000
@@ -55,6 +57,8 @@ countries:
     child_labour_rate: 0.01
     gdp_per_capita_usd: 54000
     wealth_pareto_alpha: 1.48
+    region: "europe"
+    illness_risk_mult: 0.78
   - id: "modern:country:jpn"
     iso3: JPN
     name_key: "modern.country.jpn"
@@ -72,7 +76,7 @@ countries:
     cap_gains_tax_rate: 0.20
     inheritance_tax_rate: 0.25
     exit_tax_threshold: 100000000
-    life_expectancy: 84.5
+    life_expectancy: 84.8
     income_gini: 0.33
     wealth_gini: 0.65
     annual_births: 746000
@@ -83,6 +87,8 @@ countries:
     child_labour_rate: 0.01
     gdp_per_capita_usd: 35500
     wealth_pareto_alpha: 1.95
+    region: "east_asia"
+    illness_risk_mult: 0.68
   - id: "modern:country:sgp"
     iso3: SGP
     name_key: "modern.country.sgp"
@@ -100,7 +106,7 @@ countries:
     cap_gains_tax_rate: 0.00
     inheritance_tax_rate: 0.00
     exit_tax_threshold: 500000000
-    life_expectancy: 83.8
+    life_expectancy: 84.1
     income_gini: 0.39
     wealth_gini: 0.78
     annual_births: 34000
@@ -111,6 +117,8 @@ countries:
     child_labour_rate: 0.01
     gdp_per_capita_usd: 88000
     wealth_pareto_alpha: 1.52
+    region: "southeast_asia"
+    illness_risk_mult: 0.70
   - id: "modern:country:tur"
     iso3: TUR
     name_key: "modern.country.tur"
@@ -128,7 +136,7 @@ countries:
     cap_gains_tax_rate: 0.15
     inheritance_tax_rate: 0.10
     exit_tax_threshold: 50000000
-    life_expectancy: 77.6
+    life_expectancy: 78.2
     income_gini: 0.42
     wealth_gini: 0.81
     annual_births: 1046000
@@ -139,6 +147,8 @@ countries:
     child_labour_rate: 0.05
     gdp_per_capita_usd: 13200
     wealth_pareto_alpha: 1.46
+    region: "mena"
+    illness_risk_mult: 0.98
   - id: "modern:country:nga"
     iso3: NGA
     name_key: "modern.country.nga"
@@ -156,7 +166,7 @@ countries:
     cap_gains_tax_rate: 0.10
     inheritance_tax_rate: 0.05
     exit_tax_threshold: 30000000
-    life_expectancy: 61.5
+    life_expectancy: 55.4
     income_gini: 0.38
     wealth_gini: 0.86
     annual_births: 7712000
@@ -167,6 +177,8 @@ countries:
     child_labour_rate: 0.31
     gdp_per_capita_usd: 2100
     wealth_pareto_alpha: 1.42
+    region: "sub_saharan_africa"
+    illness_risk_mult: 1.85
 
 cities:
   - id: "modern:city:nyc"
