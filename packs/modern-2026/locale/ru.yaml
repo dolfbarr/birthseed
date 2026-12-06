@@ -4160,3 +4160,205 @@ strings:
     text: "Завещание, наследство и страховка"
   ui.actions.item.biz_handover:
     text: "Преемник бизнеса / Передача"
+  modern.cmd.apply_visa:
+    text: "Оформление визы / ВНЖ"
+  modern.cmd.take_language_course:
+    text: "Языковые курсы"
+  modern.cmd.apply_naturalization:
+    text: "Получение гражданства"
+  modern.visa.citizen:
+    text: "Гражданин"
+  modern.visa.free_movement:
+    text: "Свободный въезд"
+  modern.visa.permanent_res:
+    text: "ПМЖ (постоянный резидент)"
+  modern.visa.skilled_work:
+    text: "Рабочая виза"
+  modern.visa.ict:
+    text: "Внутрикорп. перевод (ICT)"
+  modern.visa.student:
+    text: "Студенческая виза"
+  modern.visa.post_study_work:
+    text: "Виза выпускника"
+  modern.visa.spouse_family:
+    text: "Семейная виза"
+  modern.visa.investor:
+    text: "Инвестиционная / Золотая виза"
+  modern.visa.asylum:
+    text: "Гуманитарное убежище"
+  modern.visa.working_holiday:
+    text: "Молодёжная программа (WHV)"
+  modern.visa.digital_nomad:
+    text: "Виза цифрового кочевника"
+  modern.visa.short_stay:
+    text: "Краткосрочный въезд"
+  modern.visa_status.home:
+    text: "Дом"
+  modern.visa_status.domestic:
+    text: "Внутри страны"
+  modern.visa_status.free_move:
+    text: "Безвиз / Союз"
+  modern.visa_status.active_visa:
+    text: "Виза активна"
+  modern.visa_status.visa_required:
+    text: "Нужна виза"
+  modern.visa_status.sanctioned_blocked:
+    text: "Въезд закрыт"
+  modern.bloc.citizen:
+    text: "Гражданство"
+  modern.bloc.permanent_res:
+    text: "ПМЖ"
+  modern.bloc.eu_eea:
+    text: "Свобода ЕС / ЕЭЗ"
+  modern.bloc.cta_uk_ie:
+    text: "Общая зона UK-IE"
+  modern.bloc.trans_tasman:
+    text: "Транс-Тасманский союз"
+  modern.bloc.mercosur:
+    text: "Меркосур"
+  modern.bloc.eaeu:
+    text: "ЕАЭС (трудовой союз)"
+  modern.bloc.gcc:
+    text: "ССАГПЗ"
+  modern.bloc.ecowas:
+    text: "ЭКОВАС"
+  modern.lang.english:
+    text: "Английский"
+  modern.lang.spanish:
+    text: "Испанский"
+  modern.lang.french:
+    text: "Французский"
+  modern.lang.german:
+    text: "Немецкий"
+  modern.lang.russian:
+    text: "Русский"
+  modern.lang.mandarin:
+    text: "Китайский (мандарин)"
+  modern.lang.arabic:
+    text: "Арабский"
+  modern.lang.portuguese:
+    text: "Португальский"
+  modern.lang.hindi_urdu:
+    text: "Хинди / Урду"
+  modern.lang.japanese:
+    text: "Японский"
+  modern.lang.korean:
+    text: "Корейский"
+  modern.lang.turkish:
+    text: "Турецкий"
+  modern.lang.italian:
+    text: "Итальянский"
+  modern.lang.dutch:
+    text: "Нидерландский"
+  modern.lang.polish:
+    text: "Польский"
+  modern.lang.indonesian_malay:
+    text: "Индонезийский / Малайский"
+  modern.lang.swahili:
+    text: "Суахили"
+  modern.lang.persian:
+    text: "Персидский (фарси)"
+  modern.lang.vietnamese:
+    text: "Вьетнамский"
+  modern.lang.thai:
+    text: "Тайский"
+  modern.lang.nordic:
+    text: "Скандинавский"
+  modern.lang.local_national:
+    text: "Государственный язык"
+  modern.delta.visa:
+    text: "Виза / Статус"
+  modern.delta.visa_fee:
+    text: "Консульский сбор"
+  modern.delta.capital_lock:
+    text: "Инвест-депозит (эскроу)"
+  modern.delta.citizenship:
+    text: "Гражданство"
+  modern.delta.language:
+    text: "Языковой курс"
+  modern.delta.upfront_total:
+    text: "Итого при переезде"
+  modern.delta.renounce_citizenship:
+    text: "Отказ от прежнего гражданства"
+  modern.odds.passport_tier:
+    text: "Сила паспорта"
+  modern.odds.lang_barrier:
+    text: "Языковой барьер"
+  modern.odds.lang_fluency:
+    text: "Владение языком страны"
+  modern.odds.us_h1b_lottery:
+    text: "Лотерея квот US H-1B"
+  modern.odds.o1_extraordinary:
+    text: "Выдающиеся заслуги (O-1)"
+  modern.odds.local_degree:
+    text: "Диплом принимающей страны"
+  modern.odds.origin_crisis:
+    text: "Кризис / Санкции на родине"
+  modern.odds.sogiesc_persecution:
+    text: "Преследование (SOGIESC)"
+  modern.odds.criminal_strict:
+    text: "Проверка благонадёжности"
+  modern.odds.residency_tenure:
+    text: "Стаж / Квалификация"
+  modern.chron.visa_granted:
+    text: "Одобрена категория «{{.Visa}}» для {{.Country}}."
+  modern.chron.visa_denied:
+    text: "Отказано в выдаче «{{.Visa}}» ({{.Country}})."
+  modern.chron.visa_grace_started:
+    text: "Начался {{.Months}}-месячный льготный период после потери работы в {{.Country}}."
+  modern.chron.visa_revoked_asset:
+    text: "Продажа инвестиционного актива аннулирует визу в {{.Country}} (срок {{.Months}} мес.)."
+  modern.chron.visa_deported:
+    text: "Задержание за нелегальное пребывание и депортация из {{.Country}} (запрет на въезд 5 лет)."
+  modern.chron.visa_forfeited_origin:
+    text: "Возвращение в страну исхода ({{.Country}}) аннулировало статус беженца."
+  modern.chron.asylum_pending:
+    text: "Подано прошение об убежище в {{.Country}}; рассмотрение займёт ~{{.Months}} мес."
+  modern.chron.asylum_granted:
+    text: "Предоставлено убежище в {{.Country}} с полным правом на работу."
+  modern.chron.asylum_denied:
+    text: "Первичное прошение об убежище в {{.Country}} отклонено."
+  modern.chron.asylum_appeal_filed:
+    text: "Подана 3-месячная апелляция по убежищу в {{.Country}}."
+  modern.chron.pr_granted:
+    text: "Получен статус ПМЖ в {{.Country}}."
+  modern.chron.naturalized:
+    text: "Получено гражданство {{.Country}} путём натурализации."
+  modern.chron.citizenship_renounced:
+    text: "Оформлен выход из гражданства {{.Country}} по требованиям принимающей страны."
+  modern.chron.lang_course_started:
+    text: "Запись на интенсивный языковой курс «{{.Language}}» (6 ЕВ/мес.)."
+  modern.chron.lang_course_stopped:
+    text: "Изучение курса «{{.Language}}» приостановлено."
+  modern.chron.lang_milestone:
+    text: "Достигнут уровень {{.CEFR}} по языку «{{.Language}}»."
+  modern.chron.residency_pr_eligible:
+    text: "Накоплен необходимый срок проживания для ПМЖ в {{.Country}}."
+  modern.chron.residency_nat_eligible:
+    text: "Выполнен ценз оседлости для подачи на гражданство {{.Country}}."
+  modern.story.immigration_status_expiry.title:
+    text: "Истечение миграционного статуса"
+  modern.story.immigration_status_expiry.body:
+    text: "Срок вашей визы или льготного периода истёк. Необходимо немедленно урегулировать правовой статус в стране."
+  modern.story.immigration_status_expiry.choice_return:
+    text: "Добровольно вернуться домой (без нарушений)"
+  modern.story.immigration_status_expiry.choice_extend:
+    text: "Оплатить срочное продление / смену статуса ($2,500)"
+  modern.story.immigration_status_expiry.choice_overstay:
+    text: "Остаться нелегально (+Риск проверки, угроза депортации)"
+  modern.story.immigration_asylum_denied.title:
+    text: "Отказ по прошению об убежище"
+  modern.story.immigration_asylum_denied.body:
+    text: "Миграционная служба отклонила первичное прошение. Можно подать апелляцию на 3 мес. (шанс 20%) или вернуться."
+  modern.story.immigration_asylum_denied.choice_appeal:
+    text: "Подать 3-месячную апелляцию (шанс 20%)"
+  modern.story.immigration_asylum_denied.choice_return:
+    text: "Добровольно вернуться без депортации"
+  ui.world.visas_btn:
+    text: "[V: Визы и языки]"
+  ui.world.footer_move:
+    text: "Переезд"
+  ui.world.footer_lang:
+    text: "Язык"
+  ui.mobility.title:
+    text: "Визы, языки и гражданство"

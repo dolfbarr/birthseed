@@ -2351,3 +2351,68 @@ storylets:
         education_delta: 0
         reputation_delta: 2
         credit_delta: 0
+  - id: "immigration_status_expiry"
+    title_key: "modern.story.immigration_status_expiry.title"
+    body_key: "modern.story.immigration_status_expiry.body"
+    category: "legal"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 0
+    min_age: 0
+    weight: 0.10
+    choices:
+      - id: "emergency_return"
+        label_key: "modern.story.immigration_status_expiry.choice_return"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "extend_or_switch"
+        label_key: "modern.story.immigration_status_expiry.choice_extend"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "overstay_irregular"
+        label_key: "modern.story.immigration_status_expiry.choice_overstay"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 8
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -6
+        credit_delta: 0
+  - id: "immigration_asylum_denied"
+    title_key: "modern.story.immigration_asylum_denied.title"
+    body_key: "modern.story.immigration_asylum_denied.body"
+    category: "legal"
+    manual_trigger: true
+    critical: false
+    cooldown_ticks: 0
+    min_age: 0
+    weight: 0.10
+    choices:
+      - id: "appeal_asylum"
+        label_key: "modern.story.immigration_asylum_denied.choice_appeal"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 5
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "voluntary_return"
+        label_key: "modern.story.immigration_asylum_denied.choice_return"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 6
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0

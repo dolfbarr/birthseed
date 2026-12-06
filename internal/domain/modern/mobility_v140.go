@@ -556,7 +556,7 @@ func ComputeSkilledWorkVisaOdds(in SkilledVisaOddsInput) LogOddsResult {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.origin_crisis", LogOddsDelta: -in.SanctionRisk * 1.4})
 	}
 	if in.PassportBoost {
-		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.trait", LogOddsDelta: 0.20})
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.earned_traits", LogOddsDelta: 0.20})
 	}
 
 	return ComputeLogOdds(baseRate, factors, 0.08, 0.97)

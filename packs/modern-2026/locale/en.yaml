@@ -4158,3 +4158,205 @@ strings:
     text: "Wills, Estate & Term Life"
   ui.actions.item.biz_handover:
     text: "Assign Business Heir / Handover"
+  modern.cmd.apply_visa:
+    text: "Apply for Visa / Permit"
+  modern.cmd.take_language_course:
+    text: "Language Course"
+  modern.cmd.apply_naturalization:
+    text: "Citizenship Naturalization"
+  modern.visa.citizen:
+    text: "Citizen"
+  modern.visa.free_movement:
+    text: "Free Movement"
+  modern.visa.permanent_res:
+    text: "Permanent Residency"
+  modern.visa.skilled_work:
+    text: "Skilled Work Visa"
+  modern.visa.ict:
+    text: "Intra-Company Transfer (ICT)"
+  modern.visa.student:
+    text: "Student Visa"
+  modern.visa.post_study_work:
+    text: "Post-Study Work Permit"
+  modern.visa.spouse_family:
+    text: "Spouse / Family Visa"
+  modern.visa.investor:
+    text: "Investor / Golden Visa"
+  modern.visa.asylum:
+    text: "Humanitarian Asylum"
+  modern.visa.working_holiday:
+    text: "Working Holiday Visa"
+  modern.visa.digital_nomad:
+    text: "Digital Nomad Visa"
+  modern.visa.short_stay:
+    text: "Short-Stay Entry"
+  modern.visa_status.home:
+    text: "Home"
+  modern.visa_status.domestic:
+    text: "Domestic"
+  modern.visa_status.free_move:
+    text: "Free Move"
+  modern.visa_status.active_visa:
+    text: "Visa Active"
+  modern.visa_status.visa_required:
+    text: "Visa Required"
+  modern.visa_status.sanctioned_blocked:
+    text: "Restricted"
+  modern.bloc.citizen:
+    text: "Citizen"
+  modern.bloc.permanent_res:
+    text: "Permanent Resident"
+  modern.bloc.eu_eea:
+    text: "EU/EEA Freedom"
+  modern.bloc.cta_uk_ie:
+    text: "UK-IE CTA"
+  modern.bloc.trans_tasman:
+    text: "Trans-Tasman"
+  modern.bloc.mercosur:
+    text: "Mercosur"
+  modern.bloc.eaeu:
+    text: "EAEU Labor Union"
+  modern.bloc.gcc:
+    text: "GCC Common Market"
+  modern.bloc.ecowas:
+    text: "ECOWAS Free Move"
+  modern.lang.english:
+    text: "English"
+  modern.lang.spanish:
+    text: "Spanish"
+  modern.lang.french:
+    text: "French"
+  modern.lang.german:
+    text: "German"
+  modern.lang.russian:
+    text: "Russian"
+  modern.lang.mandarin:
+    text: "Mandarin Chinese"
+  modern.lang.arabic:
+    text: "Arabic"
+  modern.lang.portuguese:
+    text: "Portuguese"
+  modern.lang.hindi_urdu:
+    text: "Hindi / Urdu"
+  modern.lang.japanese:
+    text: "Japanese"
+  modern.lang.korean:
+    text: "Korean"
+  modern.lang.turkish:
+    text: "Turkish"
+  modern.lang.italian:
+    text: "Italian"
+  modern.lang.dutch:
+    text: "Dutch"
+  modern.lang.polish:
+    text: "Polish"
+  modern.lang.indonesian_malay:
+    text: "Indonesian / Malay"
+  modern.lang.swahili:
+    text: "Swahili"
+  modern.lang.persian:
+    text: "Persian / Farsi"
+  modern.lang.vietnamese:
+    text: "Vietnamese"
+  modern.lang.thai:
+    text: "Thai"
+  modern.lang.nordic:
+    text: "Nordic"
+  modern.lang.local_national:
+    text: "National Language"
+  modern.delta.visa:
+    text: "Visa / Permit"
+  modern.delta.visa_fee:
+    text: "Consular / Filing Fee"
+  modern.delta.capital_lock:
+    text: "Investor Bond Lockup"
+  modern.delta.citizenship:
+    text: "Citizenship"
+  modern.delta.language:
+    text: "Language Course"
+  modern.delta.upfront_total:
+    text: "Total Upfront Cost"
+  modern.delta.renounce_citizenship:
+    text: "Renounce Prior Citizenship"
+  modern.odds.passport_tier:
+    text: "Passport Mobility Tier"
+  modern.odds.lang_barrier:
+    text: "Host Language Barrier"
+  modern.odds.lang_fluency:
+    text: "Host Language Fluency"
+  modern.odds.us_h1b_lottery:
+    text: "US H-1B Quota Lottery"
+  modern.odds.o1_extraordinary:
+    text: "O-1 Extraordinary Merit"
+  modern.odds.local_degree:
+    text: "Local Degree Advantage"
+  modern.odds.origin_crisis:
+    text: "Origin Crisis / Sanctions"
+  modern.odds.sogiesc_persecution:
+    text: "SOGIESC Protection Claim"
+  modern.odds.criminal_strict:
+    text: "Compliance / Screening Tier"
+  modern.odds.residency_tenure:
+    text: "Residency / Qualification"
+  modern.chron.visa_granted:
+    text: "Approved {{.Visa}} authorization for {{.Country}}."
+  modern.chron.visa_denied:
+    text: "Application for {{.Visa}} in {{.Country}} was declined."
+  modern.chron.visa_grace_started:
+    text: "Entered {{.Months}}-month post-job immigration grace period in {{.Country}}."
+  modern.chron.visa_revoked_asset:
+    text: "Liquidated Golden Visa investment in {{.Country}}; {{.Months}}-month status grace started."
+  modern.chron.visa_deported:
+    text: "Detained for irregular overstay and deported from {{.Country}} (5-year re-entry ban)."
+  modern.chron.visa_forfeited_origin:
+    text: "Returned to origin country {{.Country}}; active humanitarian asylum status forfeited."
+  modern.chron.asylum_pending:
+    text: "Filed asylum petition in {{.Country}}; awaiting adjudication (~{{.Months}} months)."
+  modern.chron.asylum_granted:
+    text: "Asylum granted in {{.Country}} with full unrestricted work rights."
+  modern.chron.asylum_denied:
+    text: "Initial asylum claim in {{.Country}} was denied."
+  modern.chron.asylum_appeal_filed:
+    text: "Filed 3-month administrative asylum appeal in {{.Country}}."
+  modern.chron.pr_granted:
+    text: "Obtained Permanent Residency in {{.Country}}."
+  modern.chron.naturalized:
+    text: "Naturalized as a citizen of {{.Country}}."
+  modern.chron.citizenship_renounced:
+    text: "Renounced prior citizenship of {{.Country}} to satisfy single-nationality law."
+  modern.chron.lang_course_started:
+    text: "Enrolled in intensive {{.Language}} language course (6 BW/mo)."
+  modern.chron.lang_course_stopped:
+    text: "Paused {{.Language}} language course."
+  modern.chron.lang_milestone:
+    text: "Reached {{.CEFR}} proficiency in {{.Language}}."
+  modern.chron.residency_pr_eligible:
+    text: "Met statutory residency duration for Permanent Residency in {{.Country}}."
+  modern.chron.residency_nat_eligible:
+    text: "Met statutory residency duration to apply for citizenship in {{.Country}}."
+  modern.story.immigration_status_expiry.title:
+    text: "Immigration Status Grace Expired"
+  modern.story.immigration_status_expiry.body:
+    text: "Your residency or work authorization in the host country has expired. Choose how to resolve your legal status immediately."
+  modern.story.immigration_status_expiry.choice_return:
+    text: "Voluntary Departure Home (Clean Compliance)"
+  modern.story.immigration_status_expiry.choice_extend:
+    text: "Pay Legal Extension / Re-Benchmark Sponsorship ($2,500)"
+  modern.story.immigration_status_expiry.choice_overstay:
+    text: "Stay Irregularly Without Permit (+Compliance Risk, Deportation Hazard)"
+  modern.story.immigration_asylum_denied.title:
+    text: "Asylum Claim Rejected"
+  modern.story.immigration_asylum_denied.body:
+    text: "Immigration authorities denied your first-instance asylum claim. You may appeal for 3 months (20% overturn odds) or return."
+  modern.story.immigration_asylum_denied.choice_appeal:
+    text: "File 3-Month Formal Appeal (20% Overturn Odds)"
+  modern.story.immigration_asylum_denied.choice_return:
+    text: "Withdraw & Repatriate Voluntarily"
+  ui.world.visas_btn:
+    text: "[V: Visas & Langs]"
+  ui.world.footer_move:
+    text: "Move"
+  ui.world.footer_lang:
+    text: "Language"
+  ui.mobility.title:
+    text: "Visas, Languages & Citizenship"
