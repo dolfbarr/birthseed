@@ -95,7 +95,7 @@ func TestV0102BirthFamilyWealthCareersTrustsAndChildCareCommand(t *testing.T) {
 	if prevNoKid := engAdult.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetChildCare, Payload: rawDaycare}); prevNoKid.Valid {
 		t.Fatal("expected set_child_care blocked with 0 minor children")
 	}
-	mustApply(t, engAdult, sim.CmdMarry, sim.MarryPayload{TargetID: 0})
+	_ = marryEligiblePartnerForTest(t, engAdult)
 	mustApply(t, engAdult, sim.CmdHaveChild, sim.HaveChildPayload{})
 
 	pc2, _, _ := kernel.GetComponent[modern.PersonComponent](a2, engAdult.Components, modern.CompPerson)

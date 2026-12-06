@@ -53,6 +53,11 @@ func (e *Engine) registerModernCommands() {
 }
 
 func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choiceID string) {
+	e.applyStoryletChoiceWithInterrupt(ctx, kernel.PendingInterrupt{StoryletID: storyletID}, choiceID)
+}
+
+func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
+	storyletID := intr.StoryletID
 	switch storyletID {
 	case legal.StoryletTaxEnforcement:
 		e.resolveTaxEnforcementChoice(ctx, choiceID)
@@ -110,6 +115,9 @@ func (e *Engine) applyStoryletChoice(ctx *kernel.TickContext, storyletID, choice
 		return
 	case modern.StoryletYouthExpulsion:
 		e.resolveYouthExpulsion(ctx, choiceID)
+		return
+	case modern.StoryletRomanceFirstSpark, modern.StoryletRomanceDatingCatfish, modern.StoryletRomanceCohabitHabits:
+		e.resolveRomanceStoryletChoice(ctx, intr, choiceID)
 		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]

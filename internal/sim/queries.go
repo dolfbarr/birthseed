@@ -571,16 +571,91 @@ type WorldView struct {
 	WorldChronicle []ChronicleRow
 }
 
-// SocialContactRow projects a family member, social contact, or cohort peer for the Social tab.
+// CompatFactorView projects one itemized compatibility contribution.
+type CompatFactorView struct {
+	Key       string
+	Label     string
+	Delta     float64
+	DeltaText string
+}
+
+// ContactActionHint projects one upfront-evaluated social, dating, or courtship action for a contact.
+type ContactActionHint struct {
+	Kind           string
+	CommandType    string
+	Title          string
+	BadgeText      string
+	Enabled        bool
+	DurationMonths int
+	Payload        json.RawMessage
+}
+
+// DatingProfileView projects the active actor's online dating configuration and status.
+type DatingProfileView struct {
+	Active             bool
+	PausedForExclusive bool
+	PlatformStyle      string
+	PlatformText       string
+	Intent             string
+	IntentText         string
+	MinAge             int
+	MaxAge             int
+	SearchRadius       string
+	SearchRadiusText   string
+	BioPresentation    string
+	BioText            string
+	BoostActive        bool
+	BoostFeeLocal      kernel.Amount
+	BoostCurrency      kernel.ResourceID
+	BoostFeeText       string
+	FilterSharedHobby  bool
+	FilterEducation    bool
+	FilterFamilyPlans  bool
+	ActiveMatchCount   int
+	MaxMatchCount      int
+	BandwidthCost      int
+	Eligible           bool
+	BlockReason        string
+}
+
+// SocialContactRow projects a family member, social contact, romantic partner, or cohort peer for the Social tab.
 type SocialContactRow struct {
 	PersonID            kernel.EntityID
 	Name                string
 	Nationality         string
 	Relation            string
 	RelationText        string
+	Category            string
+	CategoryText        string
+	Stage               string
+	StageText           string
+	Origin              string
+	OriginText          string
+	Gender              string
+	GenderText          string
+	Orientation         string
+	OrientationText     string
 	AgeYears            int
 	CityName            string
 	Strength            float64
+	Romance             float64
+	Strain              float64
+	Compatibility       float64
+	CompatUncertainty   float64
+	CompatTier          string
+	CompatTierText      string
+	CompatFactors       []CompatFactorView
+	IsRomanticEligible  bool
+	IsSameCity          bool
+	IsLDR               bool
+	VerifiedVideo       bool
+	ValuesChecked       bool
+	StatedIntent        string
+	StatedIntentText    string
+	MonthsInStage       int
+	MonthsInRomance     int
+	CanMarryDirect      bool
+	AvailableActions    []ContactActionHint
 	NetWorthUSD         kernel.Amount
 	IsPeer              bool
 	Alive               bool
@@ -592,7 +667,7 @@ type SocialContactRow struct {
 	OccupationText      string
 }
 
-// SocialView projects living contacts, living cohort peers, and deceased Memorial records.
+// SocialView projects living contacts, living cohort peers, online dating status, and deceased Memorial records.
 type SocialView struct {
 	Contacts      []SocialContactRow
 	Peers         []SocialContactRow
@@ -601,6 +676,7 @@ type SocialView struct {
 	GiftCurrency  kernel.ResourceID
 	GiftCostText  string
 	CanAffordGift bool
+	DatingProfile DatingProfileView
 }
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
@@ -836,14 +912,29 @@ func (e *Engine) InspectActorStat(lang string, statID kernel.StatID) StatInspect
 	}
 }
 
-// QuerySocial returns the active actor's social graph and 3 cohort peers.
+// QuerySocial returns the active actor's categorized social graph, compatibility details, dating state, and 3 cohort peers.
 func (e *Engine) QuerySocial(lang string) SocialView {
 	ws := e.State
 	v := SocialView{}
 	if ws.ActiveActorID == 0 {
 		return v
 	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	var actorPC modern.PersonComponent
+	var actorCar modern.CareerComponent
+	var actorHob modern.HobbiesComponent
+	var socProf modern.SocialProfileComponent
+	if actor != nil {
+		actorPC, _, _ = kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+		modern.EnsurePersonIdentity(ws.Seed, actor.ID, &actorPC)
+		actorCar, _, _ = kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+		actorHob, _, _ = kernel.GetComponent[modern.HobbiesComponent](actor, e.Components, modern.CompHobbies)
+		socProf, _, _ = kernel.GetComponent[modern.SocialProfileComponent](actor, e.Components, modern.CompSocial)
+	}
+	modern.NormalizeDatingProfile(&socProf.DatingProfile, actorPC.AgeYears)
+
 	seen := make(map[kernel.EntityID]bool)
+	appMatchCount := 0
 	addRel := func(rel *kernel.Relation, isPeer bool) {
 		otherID := rel.OtherEnd(ws.ActiveActorID)
 		if seen[otherID] {
@@ -854,7 +945,11 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			return
 		}
 		seen[otherID] = true
+		if rel.Kind == kernel.RelAppMatch && ent.Alive {
+			appMatchCount++
+		}
 		pc, _, _ := kernel.GetComponent[modern.PersonComponent](ent, e.Components, modern.CompPerson)
+		modern.EnsurePersonIdentity(ws.Seed, otherID, &pc)
 		cityName := ""
 		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
 			cityName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -891,6 +986,8 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		if childPlan == "" {
 			childPlan = modern.ChildSchoolPublic
 		}
+		tCar, _, _ := kernel.GetComponent[modern.CareerComponent](ent, e.Components, modern.CompCareer)
+		tHob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, e.Components, modern.CompHobbies)
 		occupationText := ""
 		if pc.Retired {
 			if lang == "ru" {
@@ -898,26 +995,122 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			} else {
 				occupationText = "Retired"
 			}
-		} else if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 && car.CareerDefID != "" {
+		} else if tCar.EmployerID != 0 && tCar.CareerDefID != "" {
 			if e.Bundle != nil {
-				if cdef, okDef := e.Bundle.Careers[car.CareerDefID]; okDef {
+				if cdef, okDef := e.Bundle.Careers[tCar.CareerDefID]; okDef {
 					occupationText = e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
 				} else {
-					occupationText = car.CareerDefID
+					occupationText = tCar.CareerDefID
 				}
 			} else {
-				occupationText = car.CareerDefID
+				occupationText = tCar.CareerDefID
 			}
 		}
+
+		cat := modern.ClassifyContactCategory(rel, ent.Alive)
+		stage := modern.RelationStage(rel)
+		stageText := ""
+		if stage != "" {
+			stageText = e.RenderTextRef(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil))
+		}
+		origin := modern.RelationOrigin(rel)
+		originText := ""
+		if origin != "" {
+			originText = e.RenderTextRef(lang, kernel.NewTextRef("modern.origin."+origin, nil))
+		}
+		intent := modern.RelationIntent(rel)
+		intentText := ""
+		if intent != "" {
+			intentText = e.RenderTextRef(lang, kernel.NewTextRef("modern.dating.intent."+intent, nil))
+		}
+		genderText := ""
+		if pc.GenderIdentity != "" {
+			genderText = e.RenderTextRef(lang, kernel.NewTextRef("modern.gender."+pc.GenderIdentity, nil))
+		}
+		orientText := ""
+		if pc.RomanticOrientation != "" {
+			orientText = e.RenderTextRef(lang, kernel.NewTextRef("modern.orient."+pc.RomanticOrientation, nil))
+		}
+
+		compRes := modern.ComputeCompatibility(modern.CompatibilityInput{
+			Seed: ws.Seed, ActorID: ws.ActiveActorID, TargetID: otherID,
+			Actor: actorPC, Target: pc,
+			ActorCareer: actorCar, TargetCareer: tCar,
+			ActorHobbies: actorHob, TargetHobbies: tHob,
+			ActorIntent: socProf.DatingProfile.Intent, TargetIntent: intent,
+			CurrentTick: ws.Clock.Tick,
+		})
+		compatScore := compRes.Score
+		if rel.Meta[modern.MetaCompatibility] > 0 && rel.Kind == kernel.RelAppMatch {
+			compatScore = rel.Meta[modern.MetaCompatibility]
+		}
+		compatTier := modern.CompatTierForScore(compatScore)
+		var factorViews []CompatFactorView
+		for _, f := range compRes.Factors {
+			sign := "+"
+			if f.Delta < 0 {
+				sign = ""
+			}
+			factorViews = append(factorViews, CompatFactorView{
+				Key:       f.Key,
+				Label:     e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_factor."+f.Key, nil)),
+				Delta:     f.Delta,
+				DeltaText: fmt.Sprintf("%s%.0f", sign, f.Delta),
+			})
+		}
+		isSameCity := actorPC.ResidenceCityID != 0 && pc.ResidenceCityID == actorPC.ResidenceCityID
+		isLDR := !isSameCity && pc.ResidenceCityID != 0 && actorPC.ResidenceCityID != 0 &&
+			(rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelPartner) &&
+			stage != modern.StageDivorced && stage != modern.StageWidowed && stage != modern.StageBrokenUp
+
+		monthsStage := 0
+		if ws.Clock.Tick > kernel.Tick(rel.Meta[modern.MetaStageSince]) {
+			monthsStage = int(ws.Clock.Tick - kernel.Tick(rel.Meta[modern.MetaStageSince]))
+		}
+		monthsRom := monthsStage
+		if rel.Meta[modern.MetaRomanceSince] > 0 && ws.Clock.Tick > kernel.Tick(rel.Meta[modern.MetaRomanceSince]) {
+			monthsRom = int(ws.Clock.Tick - kernel.Tick(rel.Meta[modern.MetaRomanceSince]))
+		}
+		canMarryDirect := ent.Alive && pc.AgeYears >= 18 && actorPC.AgeYears >= 18 &&
+			rel.Kind == kernel.RelPartner &&
+			(stage == modern.StageEngaged || ((stage == modern.StageCohabiting || stage == modern.StageExclusive) && rel.Strength >= 75))
+
 		row := SocialContactRow{
 			PersonID:            otherID,
 			Name:                e.RenderTextRef(lang, ent.NameRef),
 			Nationality:         nat,
 			Relation:            rel.Kind,
 			RelationText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+relKind, nil)),
+			Category:            cat,
+			CategoryText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.contact_cat."+cat, nil)),
+			Stage:               stage,
+			StageText:           stageText,
+			Origin:              origin,
+			OriginText:          originText,
+			Gender:              pc.GenderIdentity,
+			GenderText:          genderText,
+			Orientation:         pc.RomanticOrientation,
+			OrientationText:     orientText,
 			AgeYears:            pc.AgeYears,
 			CityName:            cityName,
 			Strength:            rel.Strength,
+			Romance:             rel.Meta[modern.MetaRomance],
+			Strain:              rel.Meta[modern.MetaStrain],
+			Compatibility:       compatScore,
+			CompatUncertainty:   rel.Meta[modern.MetaCompatUncertainty],
+			CompatTier:          compatTier,
+			CompatTierText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_tier."+compatTier, nil)),
+			CompatFactors:       factorViews,
+			IsRomanticEligible:  ent.Alive && pc.AgeYears >= 18 && !modern.IsBloodRelativeKind(rel.Kind) && compRes.Eligible,
+			IsSameCity:          isSameCity,
+			IsLDR:               isLDR,
+			VerifiedVideo:       modern.HasRelationTag(rel, "verified_video"),
+			ValuesChecked:       modern.HasRelationTag(rel, "values_checked"),
+			StatedIntent:        intent,
+			StatedIntentText:    intentText,
+			MonthsInStage:       monthsStage,
+			MonthsInRomance:     monthsRom,
+			CanMarryDirect:      canMarryDirect,
 			NetWorthUSD:         e.NetWorthUSD(otherID),
 			IsPeer:              pc.IsPeer || isPeer,
 			Alive:               ent.Alive,
@@ -927,6 +1120,9 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			ChildSchoolPlan:     childPlan,
 			ChildSchoolPlanText: e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+childPlan, nil)),
 			OccupationText:      occupationText,
+		}
+		if ent.Alive && !row.IsPeer {
+			row.AvailableActions = e.buildContactActionHints(lang, rel, actorPC, row)
 		}
 		if !row.Alive {
 			v.Memorial = append(v.Memorial, row)
@@ -938,8 +1134,8 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 	}
 	for _, kind := range []string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
-		kernel.RelSpouse, kernel.RelChild,
-		kernel.RelMentor, kernel.RelFriend, kernel.RelRival,
+		kernel.RelSpouse, kernel.RelPartner, kernel.RelAppMatch, kernel.RelExSpouse, kernel.RelExPartner,
+		kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelGuardian, kernel.RelRival,
 	} {
 		for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kind) {
 			addRel(edge, false)
@@ -948,14 +1144,133 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 	for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kernel.RelPeer) {
 		addRel(edge, true)
 	}
+	// Preserve canonical categorized order (Family [Mother, Father first!], Partner & Dating, Friends, Work & Boss, Useful & Hobby).
+	catOrder := func(r SocialContactRow) int {
+		switch r.Category {
+		case modern.ContactCatFamily:
+			if r.Relation == kernel.RelParent {
+				return 0
+			}
+			return 1
+		case modern.ContactCatPartnerDating:
+			return 2
+		case modern.ContactCatFriends:
+			return 3
+		case modern.ContactCatWorkBoss:
+			return 4
+		case modern.ContactCatUsefulHobby:
+			return 5
+		default:
+			return 6
+		}
+	}
+	slices.SortStableFunc(v.Contacts, func(a, b SocialContactRow) int {
+		return cmp.Compare(catOrder(a), catOrder(b))
+	})
+
 	if actor, pc, city, cc, err := e.activeActorContext(ws); err == nil {
 		gift := e.giftSupportCost(ws, city, cc)
 		v.GiftCostLocal = gift
 		v.GiftCurrency = cc.Currency
 		v.GiftCostText = e.FormatDisplayMoney(gift, cc.Currency)
 		v.CanAffordGift = pc.AgeYears >= 18 && canAffordWithAutoFX(ws, actor.ID, cc.Currency, cc.Currency, gift)
+
+		boostFee := datingBoostMonthlyFee(ws, city, cc)
+		v.DatingProfile = DatingProfileView{
+			Active:             socProf.DatingProfile.Active,
+			PausedForExclusive: socProf.DatingProfile.PausedForExclusive,
+			PlatformStyle:      socProf.DatingProfile.PlatformStyle,
+			PlatformText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.dating.platform."+socProf.DatingProfile.PlatformStyle, nil)),
+			Intent:             socProf.DatingProfile.Intent,
+			IntentText:         e.RenderTextRef(lang, kernel.NewTextRef("modern.dating.intent."+socProf.DatingProfile.Intent, nil)),
+			MinAge:             socProf.DatingProfile.MinAge,
+			MaxAge:             socProf.DatingProfile.MaxAge,
+			SearchRadius:       socProf.DatingProfile.SearchRadius,
+			SearchRadiusText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.dating.radius."+socProf.DatingProfile.SearchRadius, nil)),
+			BioPresentation:    socProf.DatingProfile.BioPresentation,
+			BioText:            e.RenderTextRef(lang, kernel.NewTextRef("modern.dating.bio."+socProf.DatingProfile.BioPresentation, nil)),
+			BoostActive:        socProf.DatingProfile.BoostActive,
+			BoostFeeLocal:      boostFee,
+			BoostCurrency:      cc.Currency,
+			BoostFeeText:       e.FormatDisplayMoney(boostFee, cc.Currency),
+			FilterSharedHobby:  socProf.DatingProfile.FilterSharedHobby,
+			FilterEducation:    socProf.DatingProfile.FilterEducation,
+			FilterFamilyPlans:  socProf.DatingProfile.FilterFamilyPlans,
+			ActiveMatchCount:   appMatchCount,
+			MaxMatchCount:      modern.MaxDatingQueue,
+			BandwidthCost:      modern.DatingProfileBWCost,
+		}
+		togRaw, _ := MarshalPayload(ManageDatingProfilePayload{Action: "toggle"})
+		prevTog := e.Preview(lang, kernel.CommandEnvelope{Type: CmdManageDatingProfile, Payload: togRaw})
+		v.DatingProfile.Eligible = prevTog.Valid || socProf.DatingProfile.Active
+		if !v.DatingProfile.Eligible {
+			v.DatingProfile.BlockReason = prevTog.ErrorText
+		}
 	}
 	return v
+}
+
+func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, actorPC modern.PersonComponent, row SocialContactRow) []ContactActionHint {
+	if actorPC.AgeYears < 18 || row.AgeYears < 18 {
+		return nil
+	}
+	var hints []ContactActionHint
+	addHint := func(kind, cmdType, title string, payload any) {
+		raw, _ := MarshalPayload(payload)
+		prev := e.Preview(lang, kernel.CommandEnvelope{Type: cmdType, Payload: raw})
+		hints = append(hints, ContactActionHint{
+			Kind:           kind,
+			CommandType:    cmdType,
+			Title:          title,
+			BadgeText:      prev.BadgeText,
+			Enabled:        prev.Valid,
+			DurationMonths: prev.DurationMonths,
+			Payload:        raw,
+		})
+	}
+
+	switch rel.Kind {
+	case kernel.RelAppMatch:
+		addHint("casual_chat", CmdDatingMessage, e.RenderTextRef(lang, kernel.NewTextRef("modern.dating_msg.casual_chat", nil)), DatingMessagePayload{TargetID: row.PersonID, Kind: "casual_chat"})
+		addHint("values_check", CmdDatingMessage, e.RenderTextRef(lang, kernel.NewTextRef("modern.dating_msg.values_check", nil)), DatingMessagePayload{TargetID: row.PersonID, Kind: "values_check"})
+		if !row.VerifiedVideo {
+			addHint("verify_video", CmdDatingMessage, e.RenderTextRef(lang, kernel.NewTextRef("modern.dating_msg.verify_video", nil)), DatingMessagePayload{TargetID: row.PersonID, Kind: "verify_video"})
+		}
+		addHint("ask_out", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.ask_out", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "ask_out"})
+		addHint("unmatch", CmdDatingMessage, e.RenderTextRef(lang, kernel.NewTextRef("modern.dating_msg.unmatch", nil)), DatingMessagePayload{TargetID: row.PersonID, Kind: "unmatch"})
+	case kernel.RelPartner:
+		addHint("date_night", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.date_night", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "date_night"})
+		switch row.Stage {
+		case modern.StageDating:
+			addHint("become_exclusive", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.become_exclusive", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "become_exclusive"})
+		case modern.StageExclusive:
+			addHint("shared_trip", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.shared_trip", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "shared_trip"})
+			addHint("cohabit", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.cohabit", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "cohabit"})
+			addHint("propose", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.propose", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "propose"})
+		case modern.StageCohabiting:
+			addHint("shared_trip", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.shared_trip", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "shared_trip"})
+			addHint("propose", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.propose", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "propose"})
+		case modern.StageEngaged:
+			addHint("shared_trip", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.shared_trip", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "shared_trip"})
+			addHint("marry", CmdMarry, e.RenderTextRef(lang, kernel.NewTextRef("modern.rel.spouse", nil)), MarryPayload{TargetID: row.PersonID})
+		}
+		if row.Stage != modern.StageEngaged && row.CanMarryDirect {
+			addHint("marry", CmdMarry, e.RenderTextRef(lang, kernel.NewTextRef("modern.rel.spouse", nil)), MarryPayload{TargetID: row.PersonID})
+		}
+		addHint("break_up", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.break_up", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "break_up"})
+	case kernel.RelSpouse:
+		if row.Stage != modern.StageDivorced && row.Stage != modern.StageWidowed && row.Stage != modern.StageSeparated {
+			addHint("date_night", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.date_night", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "date_night"})
+			addHint("shared_trip", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.shared_trip", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "shared_trip"})
+		}
+	case kernel.RelExPartner:
+		addHint("rekindle", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.rekindle", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "rekindle"})
+	default:
+		if row.IsRomanticEligible {
+			addHint("ask_out", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.ask_out", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "ask_out"})
+		}
+	}
+	return hints
 }
 
 // QueryBusinesses returns all alive player-owned businesses for the Businesses tab.
@@ -1088,8 +1403,9 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
 				if hasCity {
 					ownsPrimary := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
+					sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 					agg := e.itemAggregateEffects(ws, actor.ID)
-					rentL, livL, _ := household.EstimateMonthlyLivingCostWithItems(ws, city, cc, pc, ownsPrimary, agg)
+					rentL, livL, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, pc, ownsPrimary, sharedHousing, agg)
 					v.MonthlyRentLocal = rentL
 					v.MonthlyLivingLocal = livL
 				}
@@ -2738,8 +3054,9 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 					v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)
 					if hasCurGeo {
 						ownsPrimary := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
+						sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 						agg := e.itemAggregateEffects(ws, actor.ID)
-						rentL, livL, _ := household.EstimateMonthlyLivingCostWithItems(ws, curCity, curCC, pc, ownsPrimary, agg)
+						rentL, livL, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, curCity, curCC, pc, ownsPrimary, sharedHousing, agg)
 						v.MonthlyRentLocal = rentL
 						v.MonthlyLivingLocal = livL
 					}
@@ -3683,6 +4000,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	if costLocal, ccy, poolID := e.habitInterruptCostLocal(e.State, e.State.Entities.Get(e.State.ActiveActorID), storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
+	if costLocal, ccy, poolID := e.romanceInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	st, ok := e.Bundle.Storylets[storyletID]

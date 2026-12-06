@@ -360,6 +360,37 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "drop_out":
 			cand.Outcome = modern.OutcomeVector{EducationDelta: -8, RiskExposure: 2.0}
 		}
+	case modern.StoryletRomanceFirstSpark:
+		switch ch.ID {
+		case "ask_date":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 10, StressDelta: -3}
+		case "keep_platonic":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: -1}
+		case "stay_focused":
+			cand.Outcome = modern.OutcomeVector{EducationDelta: 2}
+		}
+	case modern.StoryletRomanceDatingCatfish:
+		switch ch.ID {
+		case "report_block":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2, StressDelta: 1}
+		case "confront_walk":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 3}
+		case "give_chance":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2, RiskExposure: 0.6}
+		case "wire_funds":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 150_000, StressDelta: 8, RiskExposure: 4.5}
+		}
+	case modern.StoryletRomanceCohabitHabits:
+		switch ch.ID {
+		case "compromise":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: -2}
+		case "hire_cleaner":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4, HealthDelta: 1, CashCostUSD: 15_000}
+		case "defend_routine":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 1.5}
+		}
 	}
 	_ = pc
 	_ = cc
@@ -1745,66 +1776,133 @@ func (e *Engine) runProactiveSocialAndFamily(
 	}
 	soc := e.QuerySocial("en")
 
-	// 1. Marriage & Childbirth consideration (respecting pre-commit milestone guardrails!).
-	if prof.AgeYears >= 22 && prof.RunwayMonths >= 4.0 && ws.Clock.Tick%6 == 0 {
-		if !prof.HasSpouse {
-			for _, c := range soc.Contacts {
-				if !c.Alive || c.AgeYears < 20 || c.AgeYears > 55 || c.Strength < 78 {
-					continue
-				}
-				if c.Relation == kernel.RelParent || c.Relation == kernel.RelSibling || c.Relation == kernel.RelChild ||
-					c.Relation == kernel.RelGrandparent || c.Relation == kernel.RelAuntUncle {
-					continue
-				}
-				raw, _ := MarshalPayload(MarryPayload{TargetID: c.PersonID})
-				env := kernel.CommandEnvelope{Type: CmdMarry, Payload: raw}
-				if !e.Preview("en", env).Valid {
-					continue
-				}
-				ref := kernel.NewTextRef("modern.autopilot.action.marry", nil)
-				cands := []modern.ScoredCandidate{
-					modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.70, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
-					modern.ScoreCandidate(prof, modern.DecisionCandidate{
-						ID:      "marry",
-						Label:   ref,
-						Outcome: modern.OutcomeVector{SocialDelta: 16, StressDelta: -6, HealthDelta: 3, IsIrreversible: true},
-					}),
-				}
-				rngM := kernel.SplitRNG(ws.Seed, "autopilot:pro:marry", actor.ID, ws.Clock.Tick)
-				if winM, okM := modern.SelectSoftmax(rngM, cands, prof.Tau); okM && winM.Candidate.ID == "marry" {
-					if pc.Autopilot.Milestones.MarriageOrProposal && !e.isMilestoneInCooldown(*pc, "modern.autopilot.pause.marriage", 2) {
-						e.triggerAutopilotPause(actor, pc, "modern.autopilot.pause.marriage", "")
-						return true, "modern.autopilot.pause.marriage"
-					}
-					if applyScoredEnvelope(e, actor.ID, env, ref, winM, chronCount) {
-						*executed++
-						return false, ""
-					}
-				}
-				break
+	// 1. Online Dating, Structured Courtship, Marriage & Childbirth consideration (respecting milestone guardrails!).
+	if prof.AgeYears >= 20 && !prof.HasSpouse && soc.DatingProfile.Active && (pc.BandwidthUsed > pc.BandwidthCap-2 || prof.Stress >= 78) && *executed < maxCmds {
+		rawOff, _ := MarshalPayload(ManageDatingProfilePayload{Action: "toggle"})
+		if _, err := e.Apply(kernel.CommandEnvelope{Type: CmdManageDatingProfile, Payload: rawOff}); err == nil {
+			*executed++
+			return false, ""
+		}
+	}
+	if prof.AgeYears >= 20 && !prof.HasSpouse && *executed < maxCmds && ws.Clock.Tick%3 == 0 {
+		progressed := false
+		// 1a. Advance an existing RelPartner through marriage / propose / cohabit / become_exclusive / date_night.
+		for _, c := range soc.Contacts {
+			if !c.Alive || c.Relation != kernel.RelPartner {
+				continue
 			}
-		} else if prof.AgeYears <= 40 && prof.MinorChildrenCount < 2 && prof.RunwayMonths >= 5.0 {
-			env := kernel.CommandEnvelope{Type: CmdHaveChild}
-			if e.Preview("en", env).Valid {
-				ref := kernel.NewTextRef("modern.autopilot.action.have_child", nil)
-				cands := []modern.ScoredCandidate{
-					modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.85, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
-					modern.ScoreCandidate(prof, modern.DecisionCandidate{
-						ID:      "have_child",
-						Label:   ref,
-						Outcome: modern.OutcomeVector{SocialDelta: 18, StressDelta: 6, BandwidthDelta: 14, IsIrreversible: true, AffinityTraits: []string{"empathetic", "loyal"}},
-					}),
-				}
-				rngC := kernel.SplitRNG(ws.Seed, "autopilot:pro:child", actor.ID, ws.Clock.Tick)
-				if winC, okC := modern.SelectSoftmax(rngC, cands, prof.Tau); okC && winC.Candidate.ID == "have_child" {
-					if pc.Autopilot.Milestones.ChildBirthOrAdoption && !e.isMilestoneInCooldown(*pc, "modern.autopilot.pause.child", 2) {
-						e.triggerAutopilotPause(actor, pc, "modern.autopilot.pause.child", "")
-						return true, "modern.autopilot.pause.child"
+			if c.CanMarryDirect && prof.AgeYears >= 22 && prof.RunwayMonths >= 4.0 {
+				rawM, _ := MarshalPayload(MarryPayload{TargetID: c.PersonID})
+				envM := kernel.CommandEnvelope{Type: CmdMarry, Payload: rawM}
+				if e.Preview("en", envM).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.marry", nil)
+					cands := []modern.ScoredCandidate{
+						modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.55, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+						modern.ScoreCandidate(prof, modern.DecisionCandidate{
+							ID:      "marry",
+							Label:   ref,
+							Outcome: modern.OutcomeVector{SocialDelta: 16, StressDelta: -6, HealthDelta: 3, IsIrreversible: true},
+						}),
 					}
-					if applyScoredEnvelope(e, actor.ID, env, ref, winC, chronCount) {
+					rngM := kernel.SplitRNG(ws.Seed, "autopilot:pro:marry", actor.ID, ws.Clock.Tick)
+					if winM, okM := modern.SelectSoftmax(rngM, cands, prof.Tau); okM && winM.Candidate.ID == "marry" {
+						if pc.Autopilot.Milestones.MarriageOrProposal && !e.isMilestoneInCooldown(*pc, "modern.autopilot.pause.marriage", 2) {
+							e.triggerAutopilotPause(actor, pc, "modern.autopilot.pause.marriage", "")
+							return true, "modern.autopilot.pause.marriage"
+						}
+						if applyScoredEnvelope(e, actor.ID, envM, ref, winM, chronCount) {
+							*executed++
+							return false, ""
+						}
+					}
+				}
+			}
+			for _, stepKind := range []string{"propose", "cohabit", "become_exclusive", "date_night"} {
+				if stepKind == "date_night" && c.Romance >= 75 && prof.Stress < 55 {
+					continue
+				}
+				rawR, _ := MarshalPayload(RomanceActionPayload{TargetID: c.PersonID, Kind: stepKind})
+				envR := kernel.CommandEnvelope{Type: CmdRomanceAction, Payload: rawR}
+				if !e.Preview("en", envR).Valid {
+					continue
+				}
+				if stepKind == "propose" && pc.Autopilot.Milestones.MarriageOrProposal && !e.isMilestoneInCooldown(*pc, "modern.autopilot.pause.marriage", 2) {
+					e.triggerAutopilotPause(actor, pc, "modern.autopilot.pause.marriage", "")
+					return true, "modern.autopilot.pause.marriage"
+				}
+				if _, err := e.Apply(envR); err == nil {
+					*executed++
+					progressed = true
+					break
+				}
+			}
+			if progressed {
+				return false, ""
+			}
+		}
+
+		// 1b. Screen or ask out compatible RelAppMatch or warm Acquaintance/Friend.
+		if !progressed && *executed < maxCmds {
+			for _, c := range soc.Contacts {
+				if !c.Alive || !c.IsRomanticEligible {
+					continue
+				}
+				if c.Relation == kernel.RelAppMatch {
+					if !c.VerifiedVideo {
+						rawV, _ := MarshalPayload(DatingMessagePayload{TargetID: c.PersonID, Kind: "verify_video"})
+						if _, err := e.Apply(kernel.CommandEnvelope{Type: CmdDatingMessage, Payload: rawV}); err == nil {
+							*executed++
+							return false, ""
+						}
+					}
+					if c.Compatibility >= 52 {
+						rawA, _ := MarshalPayload(RomanceActionPayload{TargetID: c.PersonID, Kind: "ask_out"})
+						if _, err := e.Apply(kernel.CommandEnvelope{Type: CmdRomanceAction, Payload: rawA}); err == nil {
+							*executed++
+							return false, ""
+						}
+					}
+				} else if (c.Relation == kernel.RelFriend || c.Relation == kernel.RelAcquaintance) && c.Strength >= 50 && c.Compatibility >= 60 {
+					rawA, _ := MarshalPayload(RomanceActionPayload{TargetID: c.PersonID, Kind: "ask_out"})
+					if _, err := e.Apply(kernel.CommandEnvelope{Type: CmdRomanceAction, Payload: rawA}); err == nil {
 						*executed++
 						return false, ""
 					}
+				}
+			}
+		}
+
+		// 1c. Enable online dating profile cleanly when single with bandwidth headroom.
+		if !progressed && !soc.DatingProfile.Active && !soc.DatingProfile.PausedForExclusive && soc.DatingProfile.Eligible &&
+			pc.BandwidthUsed+modern.DatingProfileBWCost <= pc.BandwidthCap-6 && prof.Stress < 65 && prof.RunwayMonths >= 3.0 {
+			rawOn, _ := MarshalPayload(ManageDatingProfilePayload{Action: "toggle"})
+			if _, err := e.Apply(kernel.CommandEnvelope{Type: CmdManageDatingProfile, Payload: rawOn}); err == nil {
+				*executed++
+				return false, ""
+			}
+		}
+	}
+	if prof.AgeYears >= 22 && prof.HasSpouse && prof.AgeYears <= 40 && prof.MinorChildrenCount < 2 && prof.RunwayMonths >= 5.0 && ws.Clock.Tick%6 == 0 {
+		env := kernel.CommandEnvelope{Type: CmdHaveChild}
+		if e.Preview("en", env).Valid {
+			ref := kernel.NewTextRef("modern.autopilot.action.have_child", nil)
+			cands := []modern.ScoredCandidate{
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.85, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+				modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:      "have_child",
+					Label:   ref,
+					Outcome: modern.OutcomeVector{SocialDelta: 18, StressDelta: 6, BandwidthDelta: 14, IsIrreversible: true, AffinityTraits: []string{"empathetic", "loyal"}},
+				}),
+			}
+			rngC := kernel.SplitRNG(ws.Seed, "autopilot:pro:child", actor.ID, ws.Clock.Tick)
+			if winC, okC := modern.SelectSoftmax(rngC, cands, prof.Tau); okC && winC.Candidate.ID == "have_child" {
+				if pc.Autopilot.Milestones.ChildBirthOrAdoption && !e.isMilestoneInCooldown(*pc, "modern.autopilot.pause.child", 2) {
+					e.triggerAutopilotPause(actor, pc, "modern.autopilot.pause.child", "")
+					return true, "modern.autopilot.pause.child"
+				}
+				if applyScoredEnvelope(e, actor.ID, env, ref, winC, chronCount) {
+					*executed++
+					return false, ""
 				}
 			}
 		}

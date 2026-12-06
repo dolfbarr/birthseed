@@ -316,7 +316,7 @@ func matchesInterruptMilestone(head kernel.PendingInterrupt, g modern.MilestoneG
 		modern.StoryletHealthAcuteSevere, modern.StoryletHealthInjurySevere,
 		modern.StoryletHabitOverdoseCrisis, modern.StoryletYouthExpulsion, "autopilot_guardrail":
 		return g.ChronicIllnessOrCrisis, "modern.autopilot.pause.crisis"
-	case "personal_relationship_spark":
+	case "personal_relationship_spark", modern.StoryletRomanceFirstSpark:
 		return g.MarriageOrProposal, "modern.autopilot.pause.marriage"
 	}
 	if pc.PendingLayoff != nil && g.LayoffOrTermination {
@@ -510,8 +510,9 @@ func (e *Engine) buildAutopilotProfile() (modern.CharacterProfile, *kernel.Entit
 	}
 
 	ownsHome := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
+	sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 	agg := e.itemAggregateEffects(ws, actor.ID)
-	rentL, livL, _ := household.EstimateMonthlyLivingCostWithItems(ws, city, cc, pc, ownsHome, agg)
+	rentL, livL, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, pc, ownsHome, sharedHousing, agg)
 	nwUSDForItems := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
 	itemUpkeepL := modern.EstimateMonthlyItemUpkeep(ws, e.Components, e.Bundle, actor.ID, &city, &cc, &car, nwUSDForItems)
 	outflowUSD := modern.ConvertCurrencyFX(ws, rentL+livL+itemUpkeepL, cc.Currency, kernel.ReserveCurrency)

@@ -176,10 +176,7 @@ func TestStoryletTraitAlignedStressGrantAndInheritance(t *testing.T) {
 	}
 
 	// Verify marry + have_child propagates inherited InnateAttributes cleanly.
-	marryRaw, _ := sim.MarshalPayload(sim.MarryPayload{})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: marryRaw}); err != nil {
-		t.Fatalf("marry: %v", err)
-	}
+	_ = marryEligiblePartnerForTest(t, eng)
 	childRaw, _ := sim.MarshalPayload(sim.HaveChildPayload{})
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); err != nil {
 		t.Fatalf("have_child: %v", err)

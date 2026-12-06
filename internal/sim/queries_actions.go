@@ -934,18 +934,27 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	var heirID kernel.EntityID
 	heirName := ""
 
+	var marryTargetID kernel.EntityID
+	var marryTargetName string
+	var selRow *SocialContactRow
 	allLiving := make([]SocialContactRow, 0, len(soc.Contacts)+len(soc.Peers))
 	allLiving = append(allLiving, soc.Contacts...)
 	allLiving = append(allLiving, soc.Peers...)
-	for _, c := range allLiving {
+	for i := range allLiving {
+		c := &allLiving[i]
 		if !c.Alive {
 			continue
 		}
 		if ctx.SelectedContactID != 0 && c.PersonID == ctx.SelectedContactID {
 			targetID = c.PersonID
 			targetName = c.Name
+			selRow = c
 		}
-		if c.Relation == kernel.RelSpouse && spouseID == 0 {
+		if c.CanMarryDirect && marryTargetID == 0 {
+			marryTargetID = c.PersonID
+			marryTargetName = c.Name
+		}
+		if c.Relation == kernel.RelSpouse && spouseID == 0 && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
 			spouseID = c.PersonID
 			spouseName = c.Name
 		}
@@ -962,6 +971,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	if targetID == 0 && len(allLiving) > 0 {
 		targetID = allLiving[0].PersonID
 		targetName = allLiving[0].Name
+		selRow = &allLiving[0]
 	}
 
 	var specs []ActionSpec
@@ -1023,18 +1033,101 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, introSpec)
 
-	// 4. Marry [M]
+	// 3b. Online Dating Profile & Filters [D] + Toggle + Subscription Boost.
+	datingSub := fmt.Sprintf("%s · %s · %d/%d", soc.DatingProfile.PlatformText, soc.DatingProfile.IntentText, soc.DatingProfile.ActiveMatchCount, soc.DatingProfile.MaxMatchCount)
 	specs = append(specs, ActionSpec{
+		ID:       "people:dating_modal",
+		Category: ActionCatPeople,
+		Order:    32,
+		Kind:     ActionKindIntent,
+		Title:    pick("Online Dating Profile & Filters", "Анкета и фильтры онлайн-знакомств"),
+		Subtitle: datingSub,
+		Keywords: "dating app site profile match romance анкета знакомства дейтинг",
+		Shortcut: "[D]",
+		IntentID: "dating_profile",
+		MinAge:   18,
+	})
+	togTitle := pick("Activate Online Dating Profile (4 BW)", "Включить анкету знакомств (4 ВР)")
+	if soc.DatingProfile.Active {
+		togTitle = pick("Pause Online Dating Profile", "Поставить анкету на паузу")
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "people:dating_toggle",
+		Category: ActionCatPeople,
+		Order:    33,
+		Kind:     ActionKindCommand,
+		Title:    togTitle,
+		Subtitle: datingSub,
+		Keywords: "dating toggle profile active знакомства анкета",
+		Command:  hubCmd(CmdManageDatingProfile, ManageDatingProfilePayload{Action: "toggle"}),
+	})
+	boostTitle := pick("Subscribe Dating Boost", "Подключить буст знакомств")
+	if soc.DatingProfile.BoostActive {
+		boostTitle = pick("Cancel Dating Boost Subscription", "Отменить подписку буста знакомств")
+	} else if soc.DatingProfile.BoostFeeText != "" {
+		boostTitle += " (" + soc.DatingProfile.BoostFeeText + pick("/mo", "/мес.") + ")"
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "people:dating_boost",
+		Category: ActionCatPeople,
+		Order:    34,
+		Kind:     ActionKindCommand,
+		Title:    boostTitle,
+		Subtitle: pick("+45% match flow & verified screening filters", "+45% анкет и фильтры совместимости"),
+		Keywords: "dating boost subscription filter буст подписка знакомства",
+		Command:  hubCmd(CmdManageDatingProfile, ManageDatingProfilePayload{Action: "toggle_boost"}),
+	})
+
+	// 3c. Romance & Courtship actions for selected contact.
+	romanceTargetID := targetID
+	romanceTargetName := targetName
+	romanceHints := []ContactActionHint(nil)
+	if selRow != nil {
+		romanceHints = selRow.AvailableActions
+	}
+	for idxH, ah := range romanceHints {
+		if ah.CommandType == CmdMarry || ah.Kind == "break_up" || ah.Kind == "unmatch" {
+			continue
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "people:romance_" + ah.Kind,
+			Category: ActionCatPeople,
+			Order:    35 + idxH,
+			Kind:     ActionKindCommand,
+			Title:    ah.Title,
+			Subtitle: romanceTargetName,
+			Keywords: "romance date exclusive cohabit propose chat video свидание пара предложение",
+			Command:  &kernel.CommandEnvelope{Type: ah.CommandType, Payload: ah.Payload},
+		})
+	}
+	_ = romanceTargetID
+
+	// 4. Marry [M] (Strictly requires engaged/long-term partner; never spawns stranger!)
+	marrySub := pick("Requires engaged or long-term close partner", "Нужна помолвка или близкий партнёр")
+	if marryTargetName != "" {
+		marrySub = marryTargetName + " · " + pick("Shared household & family milestones", "Создание семьи и совместный быт")
+	}
+	marrySpec := ActionSpec{
 		ID:       "people:marry",
 		Category: ActionCatPeople,
 		Order:    40,
 		Kind:     ActionKindCommand,
-		Title:    pick("Get Married (Find / Marry Partner)", "Вступить в брак"),
-		Subtitle: pick("Shared household & family milestones", "Создание семьи и совместный быт"),
+		Title:    pick("Get Married", "Вступить в брак"),
+		Subtitle: marrySub,
 		Keywords: "marry marriage spouse partner wedding брак свадьба супруг",
 		Shortcut: "[M]",
-		Command:  hubCmd(CmdMarry, MarryPayload{TargetID: 0}),
-	})
+	}
+	if marryTargetID != 0 {
+		marrySpec.Command = hubCmd(CmdMarry, MarryPayload{TargetID: marryTargetID})
+	} else {
+		marrySpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Engagement",
+			PrereqTextRU: "Помолвка",
+			Detail:       "marry_requires_engagement",
+		}
+	}
+	specs = append(specs, marrySpec)
 
 	// 5. Divorce
 	divSub := pick("50/50 liquid asset division", "Раздел ликвидных активов 50/50")

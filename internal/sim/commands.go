@@ -410,7 +410,7 @@ func (h resolveInterruptHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	}
 	ctx.State.PendingInterrupts = append(ctx.State.PendingInterrupts[:rp.Index], ctx.State.PendingInterrupts[rp.Index+1:]...)
 	if h.eng != nil {
-		h.eng.applyStoryletChoice(ctx, rp.Interrupt.StoryletID, rp.ChoiceID)
+		h.eng.applyStoryletChoiceWithInterrupt(ctx, rp.Interrupt, rp.ChoiceID)
 		h.eng.runLog.LogInterruptResolution(h.eng, rp.Interrupt, rp.ChoiceID)
 	}
 	var chosenLabel kernel.TextRef

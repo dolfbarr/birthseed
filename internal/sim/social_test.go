@@ -72,8 +72,16 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		t.Fatal("expected social_action on RelParent to boost existing family edge without duplicating RelFriend")
 	}
 
-	// 2. Marriage + HaveChild + Divorce (50/50 split!).
-	mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{TargetID: 0})
+	// Hard removal of stranger marriage (TargetID == 0) MUST be rejected with localized EN/RU errors!
+	rawMarryZero, _ := sim.MarshalPayload(sim.MarryPayload{TargetID: 0})
+	prevZeroEN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: rawMarryZero})
+	prevZeroRU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: rawMarryZero})
+	if prevZeroEN.Valid || !strings.Contains(prevZeroEN.ErrorText, "stranger") || !strings.Contains(prevZeroRU.ErrorText, "незнаком") {
+		t.Fatalf("expected stranger TargetID=0 marriage rejected in EN/RU, got EN=%q RU=%q", prevZeroEN.ErrorText, prevZeroRU.ErrorText)
+	}
+
+	// 2. Marriage via engaged partner + HaveChild + Divorce (50/50 split!).
+	_ = marryEligiblePartnerForTest(t, eng)
 	mustApply(t, eng, sim.CmdHaveChild, sim.HaveChildPayload{})
 	usdBeforeDivorce := ws.Ledger.Balance(origActorID, "usd")
 	mustApply(t, eng, sim.CmdDivorce, sim.DivorcePayload{SpouseID: 0})
@@ -187,6 +195,67 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 			t.Fatal("expected switch_actor to be rejected outside Sandbox mode")
 		}
 	}
+}
+
+// marryEligiblePartnerForTest creates a romantically compatible living adult partner in stage:engaged
+// and executes CmdMarry cleanly for tests exercising post-marriage mechanics (childbirth, divorce, inheritance).
+func marryEligiblePartnerForTest(t *testing.T, eng *sim.Engine) kernel.EntityID {
+	t.Helper()
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	modern.EnsurePersonIdentity(ws.Seed, actor.ID, &actorPC)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, actorPC)
+
+	tGen := modern.GenderWoman
+	tSex := modern.BioSexFemale
+	if actorPC.GenderIdentity == modern.GenderWoman {
+		tGen = modern.GenderMan
+		tSex = modern.BioSexMale
+	}
+	if actorPC.RomanticOrientation == modern.OrientHomo {
+		tGen = actorPC.GenderIdentity
+		tSex = actorPC.BiologicalSex
+	}
+	partner := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson,
+		DefID: "modern:test:engaged_partner",
+		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam("Jordan Taylor"),
+			"ru": kernel.StrParam("Джордан Тейлор"),
+		}),
+		BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10, "core:stat:education": 60, "core:stat:credit_score": 700},
+		CreatedAt: ws.Clock.Tick,
+		Alive:     true,
+	})
+	_ = kernel.SetComponent(partner, eng.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN:            "Jordan Taylor",
+		FullNameRU:            "Джордан Тейлор",
+		NationalityEN:         actorPC.NationalityEN,
+		NationalityRU:         actorPC.NationalityRU,
+		BiologicalSex:         tSex,
+		GenderIdentity:        tGen,
+		RomanticOrientation:   actorPC.RomanticOrientation,
+		BirthCityID:           actorPC.ResidenceCityID,
+		BirthTick:             actorPC.BirthTick,
+		AgeYears:              actorPC.AgeYears,
+		CitizenshipCountryID:  actorPC.ResidenceCountryID,
+		ResidenceCountryID:    actorPC.ResidenceCountryID,
+		ResidenceCityID:       actorPC.ResidenceCityID,
+		TaxResidencyCountryID: actorPC.ResidenceCountryID,
+		LifestyleTier:         modern.LifestyleModest,
+		BandwidthCap:          100,
+		Innate:                modern.InnateAttributes{Intellect: 12, Charisma: 12, Willpower: 12, Physique: 12, Luck: 12},
+		Traits:                []string{"loyal", "empathetic"},
+	})
+	ws.Graph.Add(kernel.Relation{
+		From: actor.ID, To: partner.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 85,
+		Tags: []string{modern.StageEngaged},
+		Meta: map[string]float64{modern.MetaRomance: 85, modern.MetaCompatibility: 78, modern.MetaStageSince: float64(ws.Clock.Tick), modern.MetaLastInteractTick: float64(ws.Clock.Tick)},
+		CreatedAt: ws.Clock.Tick,
+	})
+	mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{TargetID: partner.ID})
+	return partner.ID
 }
 
 func TestAge0BirthSpawnsNoLegacyMentorOrFriend(t *testing.T) {

@@ -309,8 +309,42 @@ func mcRunArchetypePolicy(
 		if pc.LifestyleTier != modern.LifestyleComfortable && localBal > medianWage*14 {
 			mcSetLifestyle(eng, modern.LifestyleComfortable)
 		}
-		if pc.AgeYears >= 25 && pc.AgeYears <= 36 && len(ws.Graph.Outgoing(actor.ID, kernel.RelSpouse)) == 0 {
-			_ = mcApply(eng, sim.CmdMarry, sim.MarryPayload{})
+		if pc.AgeYears >= 20 && pc.AgeYears <= 36 && len(ws.Graph.Outgoing(actor.ID, kernel.RelSpouse)) == 0 {
+			socBal := eng.QuerySocial("en")
+			didRomance := false
+			for _, c := range socBal.Contacts {
+				if !c.Alive || c.Relation != kernel.RelPartner {
+					continue
+				}
+				if c.CanMarryDirect {
+					if mcApply(eng, sim.CmdMarry, sim.MarryPayload{TargetID: c.PersonID}) == nil {
+						didRomance = true
+						break
+					}
+				}
+				for _, k := range []string{"propose", "cohabit", "become_exclusive", "date_night"} {
+					if mcApply(eng, sim.CmdRomanceAction, sim.RomanceActionPayload{TargetID: c.PersonID, Kind: k}) == nil {
+						didRomance = true
+						break
+					}
+				}
+				if didRomance {
+					break
+				}
+			}
+			if !didRomance {
+				for _, c := range socBal.Contacts {
+					if c.Alive && c.IsRomanticEligible && (c.Relation == kernel.RelAppMatch || c.Relation == kernel.RelFriend || c.Relation == kernel.RelAcquaintance) {
+						if mcApply(eng, sim.CmdRomanceAction, sim.RomanceActionPayload{TargetID: c.PersonID, Kind: "ask_out"}) == nil {
+							didRomance = true
+							break
+						}
+					}
+				}
+			}
+			if !didRomance && !socBal.DatingProfile.Active {
+				_ = mcApply(eng, sim.CmdManageDatingProfile, sim.ManageDatingProfilePayload{Action: "toggle"})
+			}
 		} else if pc.AgeYears >= 27 && pc.AgeYears <= 38 && len(ws.Graph.Outgoing(actor.ID, kernel.RelSpouse)) > 0 && len(ws.Graph.Outgoing(actor.ID, kernel.RelChild)) == 0 && localBal > medianWage*6 {
 			_ = mcApply(eng, sim.CmdHaveChild, sim.HaveChildPayload{})
 		}

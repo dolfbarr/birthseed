@@ -14,8 +14,8 @@ import (
 func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 	t.Parallel()
 
-	if sim.SimVersion != "0.11.2" {
-		t.Fatalf("expected SimVersion 0.11.2, got %q", sim.SimVersion)
+	if sim.SimVersion != "0.12.0" {
+		t.Fatalf("expected SimVersion 0.12.0, got %q", sim.SimVersion)
 	}
 
 	eng, err := sim.NewPlayableModernEngine(9001, kernel.CadenceMonthly, sim.LaunchOptions{
@@ -274,7 +274,7 @@ func TestV090FacultySynergiesBusinessPolicyPedagogyHumanities(t *testing.T) {
 		if withPedagogy {
 			grantDegreeForTest(eng, modern.DegreeBachelors, "education_pedagogy", "USA")
 		}
-		mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{})
+		_ = marryEligiblePartnerForTest(t, eng)
 		mustApply(t, eng, sim.CmdHaveChild, sim.HaveChildPayload{})
 		actorID := eng.State.ActiveActorID
 		childID := eng.State.Graph.Outgoing(actorID, kernel.RelChild)[0].To
@@ -657,7 +657,7 @@ func TestV090PlaytestFixesScholarshipVoucherSpecLabelsAndSpouseGate(t *testing.T
 	if prevSingleEN.Valid || !strings.Contains(prevSingleEN.ErrorText, "spouse") || !strings.Contains(prevSingleRU.ErrorText, "супруг") {
 		t.Fatalf("expected single CmdHaveChild rejected with bilingual error: en=%q ru=%q", prevSingleEN.ErrorText, prevSingleRU.ErrorText)
 	}
-	mustApply(t, eng, sim.CmdMarry, sim.MarryPayload{})
+	_ = marryEligiblePartnerForTest(t, eng)
 	if prevMarried := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: rawChild}); !prevMarried.Valid {
 		t.Fatalf("expected married CmdHaveChild valid, got err=%q", prevMarried.ErrorText)
 	}

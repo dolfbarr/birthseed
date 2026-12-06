@@ -153,10 +153,7 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); prev.Valid {
 		t.Fatal("expected single actor CmdHaveChild to be rejected")
 	}
-	marryRaw, _ := sim.MarshalPayload(sim.MarryPayload{})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: marryRaw}); err != nil {
-		t.Fatalf("marry before have_child: %v", err)
-	}
+	_ = marryEligiblePartnerForTest(t, eng)
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdHaveChild, Payload: childRaw}); err != nil {
 		t.Fatalf("have_child: %v", err)
 	}

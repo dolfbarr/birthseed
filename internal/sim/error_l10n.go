@@ -86,6 +86,26 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 				return fmt.Sprintf("Недостаточно средств для оплаты адвоката (нужно %s).", amt)
 			}
 			return fmt.Sprintf("Not enough cash to retain legal counsel (need %s).", amt)
+		case strings.Contains(lower, "dating_boost"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для подписки знакомств (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for dating boost subscription (need %s).", amt)
+		case strings.Contains(lower, "date_night"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для свидания (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for a date night (need %s).", amt)
+		case strings.Contains(lower, "shared_trip"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для совместной поездки (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for a shared trip (need %s).", amt)
+		case strings.Contains(lower, "cohabit"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для переезда к партнёру (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to move in together (need %s).", amt)
 		}
 		if ru {
 			return fmt.Sprintf("Недостаточно средств для этого действия (нужно %s).", amt)
@@ -251,6 +271,14 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCooldown})
 	case strings.Contains(lower, "requires a living spouse") || strings.Contains(lower, "no active spouse"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Spouse", PrereqTextRU: "Брак"})
+	case strings.Contains(lower, "marry_requires_partner"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Engaged partner", PrereqTextRU: "Помолвка"})
+	case strings.Contains(lower, "marry_requires_engagement"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Engagement", PrereqTextRU: "Помолвка"})
+	case strings.Contains(lower, "already_in_exclusive_relationship"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Exclusive", PrereqTextRU: "В паре"})
+	case strings.Contains(lower, "aromantic_dating_blocked"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Orientation", PrereqTextRU: "Ориентация"})
 	case strings.Contains(lower, "not currently employed"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Job", PrereqTextRU: "Работа"})
 	case strings.Contains(lower, "no holdings in market") || strings.Contains(lower, "cannot sell ") || strings.Contains(lower, "no bond"):
@@ -397,6 +425,28 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("This role requires a higher education degree.", "Для этой должности требуется диплом о высшем образовании.")
 	case strings.Contains(lower, "close blood relative"):
 		return pick("Cannot marry a close family member.", "Нельзя вступить в брак с близким родственником.")
+	case strings.Contains(lower, "marry_requires_partner"):
+		return pick("Select an engaged partner or long-term close partner (cannot marry a stranger).", "Выберите помолвленного или близкого партнёра (брак с незнакомцем запрещён).")
+	case strings.Contains(lower, "marry_requires_engagement"):
+		return pick("Marriage requires engagement (or exclusive/cohabiting status with Trust >= 75).", "Для брака нужна помолвка (либо статус пары/сожительства при Доверии >= 75).")
+	case strings.Contains(lower, "already_in_exclusive_relationship"):
+		return pick("You are already in an exclusive or married relationship.", "Вы уже состоите в эксклюзивных отношениях или браке.")
+	case strings.Contains(lower, "aromantic_dating_blocked"):
+		return pick("Online dating is unavailable for aromantic characters.", "Онлайн-знакомства недоступны для аромантичных персонажей.")
+	case strings.Contains(lower, "dating_boost_requires_profile"):
+		return pick("Activate your online dating profile before subscribing to boost.", "Сначала активируйте анкету знакомств, чтобы подключить буст.")
+	case strings.Contains(lower, "orientation or gender does not match"):
+		return pick("Target orientation or gender identity is not romantically compatible.", "Романтическая ориентация или гендер цели не совпадают.")
+	case strings.Contains(lower, "already verified on video call"):
+		return pick("This match has already passed video verification.", "Этот матч уже прошёл видеопроверку.")
+	case strings.Contains(lower, "requires >=3m dating"):
+		return pick("Needs at least 3 months dating, Trust >= 45, and Romance >= 45.", "Требуется от 3 мес. свиданий, Доверие >= 45 и Романтика >= 45.")
+	case strings.Contains(lower, "requires >=6m exclusive"):
+		return pick("Needs at least 6 months exclusive in the same city, Trust >= 60, Romance >= 55.", "Требуется от 6 мес. эксклюзивности в одном городе, Доверие >= 60, Романтика >= 55.")
+	case strings.Contains(lower, "requires >=9m") || strings.Contains(lower, "requires >=12m"):
+		return pick("Needs longer relationship tenure, Trust >= 70+, and Romance >= 68.", "Требуется более долгий стаж отношений, Доверие >= 70+ и Романтика >= 68.")
+	case strings.Contains(lower, "same city to move in together"):
+		return pick("Your partner must live in the same city to move in together.", "Чтобы съехаться, партнёр должен жить в том же городе.")
 	case strings.Contains(lower, "cannot interact with a deceased person"):
 		return pick("You cannot interact with someone who has passed away.", "Нельзя взаимодействовать с умершим человеком.")
 	case strings.Contains(lower, "cannot marry a deceased person"):

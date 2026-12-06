@@ -40,6 +40,9 @@ type LaunchOptions struct {
 	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
 	StartingEducation   float64       // > 0 overrides starting education
 	FamilyWealthClass   string        // optional explicit 5-tier family wealth class in custom_birth
+	BiologicalSex       string        // optional override in custom_birth ("female" | "male")
+	GenderIdentity      string        // optional override in custom_birth ("woman" | "man" | "non_binary")
+	RomanticOrientation string        // optional override in custom_birth ("heteroromantic" | "homoromantic" | "biromantic" | "aromantic")
 	AutoPilotGuardrails bool
 	StorytellerPreset   string // "" / "balanced" (default), "calm", or "intense"
 }
@@ -522,7 +525,24 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		edu = opts.StartingEducation
 	}
 
-	ident := statsdb.GenerateIdentity(birthRNG, cc.ISO3)
+	idRNG := kernel.SplitRNG(ws.Seed, "birth_identity", 0, ws.Clock.Tick)
+	bioSex, genderID, orient := modern.SampleIdentity(idRNG)
+	if opts.BiologicalSex == modern.BioSexFemale || opts.BiologicalSex == modern.BioSexMale {
+		bioSex = opts.BiologicalSex
+		if bioSex == modern.BioSexFemale {
+			genderID = modern.GenderWoman
+		} else {
+			genderID = modern.GenderMan
+		}
+	}
+	if opts.GenderIdentity == modern.GenderWoman || opts.GenderIdentity == modern.GenderMan || opts.GenderIdentity == modern.GenderNonBinary {
+		genderID = opts.GenderIdentity
+	}
+	if opts.RomanticOrientation == modern.OrientHetero || opts.RomanticOrientation == modern.OrientHomo ||
+		opts.RomanticOrientation == modern.OrientBi || opts.RomanticOrientation == modern.OrientAro {
+		orient = opts.RomanticOrientation
+	}
+	ident := statsdb.GenerateIdentityForSex(birthRNG, cc.ISO3, bioSex)
 	apt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "birth_aptitude", 0, ws.Clock.Tick))
 	revealedCong := apt.RevealedCongenital
 	if startAge >= 14 {
@@ -589,6 +609,10 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		FullNameRU:            ident.FullNameRU,
 		NationalityEN:         ident.NationalityEN,
 		NationalityRU:         ident.NationalityRU,
+		BiologicalSex:         bioSex,
+		GenderIdentity:        genderID,
+		RomanticOrientation:   orient,
+		TransitionState:       modern.TransitionNone,
 		BirthCityID:           cityID,
 		BirthTick:             ws.Clock.Tick - kernel.Tick(startAge*int(tpy)),
 		AgeYears:              startAge,
@@ -625,6 +649,9 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		return 0, err
 	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompCareer, modern.CareerComponent{}); err != nil {
+		return 0, err
+	}
+	if err := kernel.SetComponent(person, e.Components, modern.CompSocial, modern.SocialProfileComponent{}); err != nil {
 		return 0, err
 	}
 
@@ -690,7 +717,8 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			peerEdu = 45 + float64(i*10)
 			peerStress = 12.0
 		}
-		peerIdent := statsdb.GenerateIdentity(peerRNG, pCC.ISO3)
+		pSex, pGen, pOri := modern.SampleIdentity(peerRNG)
+		peerIdent := statsdb.GenerateIdentityForSex(peerRNG, pCC.ISO3, pSex)
 		peer := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: fmt.Sprintf("modern:peer:%d", i+1),
@@ -724,6 +752,10 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			FullNameRU:            peerIdent.FullNameRU,
 			NationalityEN:         peerIdent.NationalityEN,
 			NationalityRU:         peerIdent.NationalityRU,
+			BiologicalSex:         pSex,
+			GenderIdentity:        pGen,
+			RomanticOrientation:   pOri,
+			TransitionState:       modern.TransitionNone,
 			BirthCityID:           pCityID,
 			BirthTick:             ws.Clock.Tick - kernel.Tick(startAge*int(tpy)),
 			AgeYears:              startAge,
@@ -758,8 +790,22 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 				homeISO = hcc.ISO3
 			}
 		}
+		var actorPC modern.PersonComponent
+		if pEnt := ws.Entities.Get(playerID); pEnt != nil {
+			actorPC, _, _ = kernel.GetComponent[modern.PersonComponent](pEnt, e.Components, modern.CompPerson)
+		}
+		cGen := modern.PreferredTargetGender(peerRNG, actorPC)
+		cSex := modern.BioSexMale
+		if cGen == modern.GenderWoman {
+			cSex = modern.BioSexFemale
+		}
+		cOri := actorPC.RomanticOrientation
+		if cOri == "" || cOri == modern.OrientAro {
+			cOri = modern.OrientHetero
+		}
 		friendAge := startAge + 1
-		cIdent := statsdb.GenerateIdentity(peerRNG, homeISO)
+		cIdent := statsdb.GenerateIdentityForSex(peerRNG, homeISO, cSex)
+		cApt := statsdb.SampleBirthAptitude(peerRNG)
 		c := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: "modern:contact:1",
@@ -776,6 +822,10 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			FullNameRU:            cIdent.FullNameRU,
 			NationalityEN:         cIdent.NationalityEN,
 			NationalityRU:         cIdent.NationalityRU,
+			BiologicalSex:         cSex,
+			GenderIdentity:        cGen,
+			RomanticOrientation:   cOri,
+			TransitionState:       modern.TransitionNone,
 			BirthCityID:           homeCityID,
 			BirthTick:             ws.Clock.Tick - kernel.Tick(friendAge*int(tpy)),
 			AgeYears:              friendAge,
@@ -785,11 +835,16 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			TaxResidencyCountryID: homeCountryID,
 			LifestyleTier:         modern.LifestyleModest,
 			BandwidthCap:          100,
-			Traits:                []string{"loyal"},
+			Innate:                cApt.Innate,
+			CongenitalTraits:      cApt.CongenitalTraits,
+			Traits:                []string{"loyal", "empathetic"},
 		})
 		ws.Graph.Add(kernel.Relation{
 			From: playerID, To: c.ID, Kind: kernel.RelFriend,
-			Strength: 55, CreatedAt: ws.Clock.Tick,
+			Symmetric: true,
+			Strength:  55,
+			Meta:      map[string]float64{modern.MetaLastInteractTick: float64(ws.Clock.Tick)},
+			CreatedAt: ws.Clock.Tick,
 		})
 	}
 	return nil
@@ -819,9 +874,21 @@ func (e *Engine) spawnBirthFamily(
 		if age < 0 || age >= 96 {
 			return 0, nil
 		}
+		relBioSex, relGender, relOrient := modern.SampleIdentity(famRNG)
+		isFem := relBioSex == modern.BioSexFemale
+		if female != nil {
+			isFem = *female
+			if isFem {
+				relBioSex = modern.BioSexFemale
+				relGender = modern.GenderWoman
+			} else {
+				relBioSex = modern.BioSexMale
+				relGender = modern.GenderMan
+			}
+		}
 		var relIdent statsdb.GeneratedIdentity
 		for attempt := 0; attempt < 8; attempt++ {
-			relIdent = statsdb.GenerateRelativeIdentity(famRNG, homeISO, surnameEN, surnameRU, female)
+			relIdent = statsdb.GenerateRelativeIdentity(famRNG, homeISO, surnameEN, surnameRU, &isFem)
 			if !usedFirstNames[relIdent.FirstNameEN] {
 				break
 			}
@@ -867,6 +934,10 @@ func (e *Engine) spawnBirthFamily(
 			FullNameRU:            relIdent.FullNameRU,
 			NationalityEN:         relIdent.NationalityEN,
 			NationalityRU:         relIdent.NationalityRU,
+			BiologicalSex:         relBioSex,
+			GenderIdentity:        relGender,
+			RomanticOrientation:   relOrient,
+			TransitionState:       modern.TransitionNone,
 			BirthCityID:           homeCityID,
 			BirthTick:             ws.Clock.Tick - kernel.Tick(age*int(tpy)),
 			AgeYears:              age,

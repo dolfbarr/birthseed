@@ -332,7 +332,10 @@ func maybeEnqueuePersonRomanceStorylet(ctx *kernel.TickContext, actor *kernel.En
 		}
 	}
 
-	if !isExcl && pc.RomanticOrientation != modern.OrientAro && ws.StoryletCooldowns[modern.StoryletRomanceFirstSpark] <= ws.Clock.Tick {
+	if !isExcl && pc.RomanticOrientation != modern.OrientAro &&
+		ws.StoryletCooldowns[modern.StoryletRomanceFirstSpark] <= ws.Clock.Tick &&
+		ws.StoryletCooldowns["__global_narrative"] <= ws.Clock.Tick {
+		sc := modern.StorytellerConfigFor(ws.StorytellerPreset)
 		for _, kind := range []string{kernel.RelFriend, kernel.RelAcquaintance, kernel.RelColleague} {
 			for _, edge := range ws.Graph.Outgoing(actor.ID, kind) {
 				other := ws.Entities.Get(edge.OtherEnd(actor.ID))
@@ -343,9 +346,10 @@ func maybeEnqueuePersonRomanceStorylet(ctx *kernel.TickContext, actor *kernel.En
 				if !okOPC || opc.AgeYears < 18 || !modern.AreRomanticallyCompatible(pc, opc) {
 					continue
 				}
-				if edge.Strength >= 45 && edge.Meta[modern.MetaCompatibility] >= 62 {
-					if kernel.SplitRNG(ws.Seed, "romance_first_spark", actor.ID, ws.Clock.Tick).Float64() < 0.05 {
+				if edge.Strength >= 58 && edge.Meta[modern.MetaCompatibility] >= 64 {
+					if kernel.SplitRNG(ws.Seed, "romance_first_spark", actor.ID, ws.Clock.Tick).Float64() < 0.05*sc.StoryletWeightMult {
 						ws.StoryletCooldowns[modern.StoryletRomanceFirstSpark] = ws.Clock.Tick + 36
+						ws.StoryletCooldowns["__global_narrative"] = ws.Clock.Tick + sc.NarrativeGapTicks
 						ws.EnqueueInterrupt(kernel.PendingInterrupt{
 							ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceFirstSpark, ws.Clock.Tick),
 							StoryletID: modern.StoryletRomanceFirstSpark,

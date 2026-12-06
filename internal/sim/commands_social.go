@@ -31,6 +31,7 @@ func (e *Engine) registerSocialCommands() {
 	e.RegisterCommand(CmdSetChildCare, &setChildCareHandler{eng: e})
 	e.RegisterCommand(CmdSwitchActor, &switchActorHandler{eng: e})
 	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
+	registerRomanceCommands(e)
 }
 
 // --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
@@ -198,12 +199,20 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		}
 	}
 
-	// Boost existing outgoing relationship edge (including birth family) or create RelFriend.
+	// Boost existing outgoing relationship edge (including birth family & romantic/work edges) or create RelFriend.
 	updated := false
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild, kernel.RelFriend, kernel.RelMentor, kernel.RelPeer} {
+	for _, kind := range []string{
+		kernel.RelSpouse, kernel.RelPartner, kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent,
+		kernel.RelAuntUncle, kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
+		kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance, kernel.RelExPartner, kernel.RelExSpouse, kernel.RelPeer,
+	} {
 		if ids := ws.Graph.FindBetween(p.ActorID, p.TargetID, kind); len(ids) > 0 {
 			rel := ws.Graph.Get(ids[0])
 			rel.Strength = clampFloat(rel.Strength+p.TrustDelta, 0, 100)
+			if rel.Meta == nil {
+				rel.Meta = make(map[string]float64)
+			}
+			rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
 			updated = true
 			break
 		}
@@ -228,10 +237,11 @@ type MarryPayload struct {
 }
 
 type marryPlan struct {
-	ActorID  kernel.EntityID
-	TargetID kernel.EntityID
-	CityID   kernel.EntityID
-	CtryID   kernel.EntityID
+	ActorID    kernel.EntityID
+	TargetID   kernel.EntityID
+	PartnerRel kernel.RelationID
+	CityID     kernel.EntityID
+	CtryID     kernel.EntityID
 }
 
 type marryHandler struct{ eng *Engine }
@@ -254,44 +264,91 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	}
 	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
 		if spEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
-			return ActionPlan{}, &ActionBlockedError{
-				Status: wire.ActionStatusCompleted,
-				Detail: "character is already married",
+			st := modern.RelationStage(edge)
+			if st != modern.StageDivorced && st != modern.StageWidowed {
+				return ActionPlan{}, &ActionBlockedError{
+					Status: wire.ActionStatusCompleted,
+					Detail: "character is already married",
+				}
 			}
 		}
 	}
-	if p.TargetID != 0 {
-		target := state.Entities.Get(p.TargetID)
-		if target == nil || target.Kind != kernel.KindPerson || target.ID == actor.ID {
-			return ActionPlan{}, fmt.Errorf("%w: invalid spouse target %d", ErrInvalidCommand, p.TargetID)
-		}
-		if !target.Alive {
-			return ActionPlan{}, fmt.Errorf("%w: cannot marry a deceased person", ErrInvalidCommand)
-		}
-		tpc, hasTPC, _ := kernel.GetComponent[modern.PersonComponent](target, h.eng.Components, modern.CompPerson)
-		if !hasTPC || tpc.AgeYears < 18 {
-			return ActionPlan{}, fmt.Errorf("%w: spouse must be at least age 18", ErrInvalidCommand)
-		}
-		for _, relKind := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild} {
-			if len(state.Graph.FindBetween(actor.ID, target.ID, relKind)) > 0 || len(state.Graph.FindBetween(target.ID, actor.ID, relKind)) > 0 {
-				return ActionPlan{}, fmt.Errorf("%w: cannot marry a close blood relative", ErrInvalidCommand)
-			}
+	if p.TargetID == 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Engaged partner",
+			PrereqTextRU: "Помолвка",
+			Detail:       "marry_requires_partner",
 		}
 	}
+	target := state.Entities.Get(p.TargetID)
+	if target == nil || target.Kind != kernel.KindPerson || target.ID == actor.ID {
+		return ActionPlan{}, fmt.Errorf("%w: invalid spouse target %d", ErrInvalidCommand, p.TargetID)
+	}
+	if !target.Alive {
+		return ActionPlan{}, fmt.Errorf("%w: cannot marry a deceased person", ErrInvalidCommand)
+	}
+	tpc, hasTPC, _ := kernel.GetComponent[modern.PersonComponent](target, h.eng.Components, modern.CompPerson)
+	if !hasTPC || tpc.AgeYears < 18 {
+		return ActionPlan{}, fmt.Errorf("%w: spouse must be at least age 18", ErrInvalidCommand)
+	}
+	for _, relKind := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild} {
+		if len(state.Graph.FindBetween(actor.ID, target.ID, relKind)) > 0 || len(state.Graph.FindBetween(target.ID, actor.ID, relKind)) > 0 {
+			return ActionPlan{}, fmt.Errorf("%w: cannot marry a close blood relative", ErrInvalidCommand)
+		}
+	}
+	modern.EnsurePersonIdentity(state.Seed, actor.ID, &pc)
+	modern.EnsurePersonIdentity(state.Seed, target.ID, &tpc)
+	if !modern.AreRomanticallyCompatible(pc, tpc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "target orientation or gender does not match",
+		}
+	}
+	partnerIDs := state.Graph.FindBetween(actor.ID, target.ID, kernel.RelPartner)
+	if len(partnerIDs) == 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Engagement",
+			PrereqTextRU: "Помолвка",
+			Detail:       "marry_requires_engagement",
+		}
+	}
+	rel := state.Graph.Get(partnerIDs[0])
+	if rel == nil {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Engagement",
+			PrereqTextRU: "Помолвка",
+			Detail:       "marry_requires_engagement",
+		}
+	}
+	st := modern.RelationStage(rel)
+	eligible := st == modern.StageEngaged || ((st == modern.StageCohabiting || st == modern.StageExclusive) && rel.Strength >= 75)
+	if !eligible {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Engagement",
+			PrereqTextRU: "Помолвка",
+			Detail:       "marry_requires_engagement",
+		}
+	}
+
 	return ActionPlan{
 		CommandType: CmdMarry,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.family", nil),
-			Before: "Single",
+			Before: "Engaged",
 			After:  "Married",
 			Delta:  "+Spouse",
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: marryPlan{
-			ActorID:  actor.ID,
-			TargetID: p.TargetID,
-			CityID:   pc.ResidenceCityID,
-			CtryID:   pc.ResidenceCountryID,
+			ActorID:    actor.ID,
+			TargetID:   p.TargetID,
+			PartnerRel: rel.ID,
+			CityID:     pc.ResidenceCityID,
+			CtryID:     pc.ResidenceCountryID,
 		},
 	}, nil
 }
@@ -303,59 +360,54 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	}
 	ws := ctx.State
 	spouseID := p.TargetID
-	if spouseID == 0 {
-		tpy := ws.Clock.Calendar.TicksPerYear
-		if tpy <= 0 {
-			tpy = 12
+	oldStrength := 80.0
+	oldRom := 75.0
+	oldCompat := 0.0
+	oldChem := 0.0
+	var preservedTags []string
+	if rel := ws.Graph.Get(p.PartnerRel); rel != nil {
+		if rel.Strength > oldStrength {
+			oldStrength = rel.Strength
 		}
-		actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(p.ActorID), ctx.Components, modern.CompPerson)
-		spISO := "USA"
-		if cEnt := ws.Entities.Get(p.CtryID); cEnt != nil {
-			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
-				spISO = cc.ISO3
-			}
+		if rel.Meta[modern.MetaRomance] > oldRom {
+			oldRom = rel.Meta[modern.MetaRomance]
 		}
-		spIdent := statsdb.GenerateIdentity(kernel.SplitRNG(ws.Seed, "spouse_name", p.ActorID, ws.Clock.Tick), spISO)
-		spApt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "spouse_aptitude", p.ActorID, ws.Clock.Tick))
-		sp := ws.Entities.Add(kernel.Entity{
-			Kind:  kernel.KindPerson,
-			DefID: "modern:person:spouse",
-			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-				"en": kernel.StrParam(spIdent.FullNameEN),
-				"ru": kernel.StrParam(spIdent.FullNameRU),
-			}),
-			BaseStats: map[kernel.StatID]float64{
-				"core:stat:health": 88, "core:stat:stress": 12, "core:stat:education": 55, "core:stat:credit_score": 680,
-			},
-			CreatedAt: ws.Clock.Tick,
-			Alive:     true,
-		})
-		_ = kernel.SetComponent(sp, ctx.Components, modern.CompPerson, modern.PersonComponent{
-			FullNameEN:            spIdent.FullNameEN,
-			FullNameRU:            spIdent.FullNameRU,
-			NationalityEN:         spIdent.NationalityEN,
-			NationalityRU:         spIdent.NationalityRU,
-			BirthCityID:           p.CityID,
-			BirthTick:             ws.Clock.Tick - kernel.Tick(actorPC.AgeYears)*kernel.Tick(tpy),
-			AgeYears:              actorPC.AgeYears,
-			CitizenshipCountryID:  p.CtryID,
-			ResidenceCountryID:    p.CtryID,
-			ResidenceCityID:       p.CityID,
-			TaxResidencyCountryID: p.CtryID,
-			LifestyleTier:         modern.LifestyleModest,
-			BandwidthCap:          modern.PersonalBandwidthCap(spApt.Innate, spApt.CongenitalTraits),
-			Innate:                spApt.Innate,
-			CongenitalTraits:      spApt.CongenitalTraits,
-			RevealedCongenital:    slices.Clone(spApt.CongenitalTraits),
-			Traits:                []string{"loyal"},
-		})
-		spouseID = sp.ID
+		oldCompat = rel.Meta[modern.MetaCompatibility]
+		oldChem = rel.Meta[modern.MetaChemistry]
+		if orig := modern.RelationOrigin(rel); orig != "" {
+			preservedTags = append(preservedTags, "origin:"+orig)
+		}
+		if modern.HasRelationTag(rel, "cohabiting_home") {
+			preservedTags = append(preservedTags, "cohabiting_home")
+		}
+		if modern.HasRelationTag(rel, "was_boss") {
+			preservedTags = append(preservedTags, "was_boss")
+		}
+		ws.Graph.Remove(p.PartnerRel)
+	}
+	preservedTags = append(preservedTags, modern.StageMarried)
+
+	startNW := modern.EstimateNetWorthUSD(ws, ctx.Components, p.ActorID) + modern.EstimateNetWorthUSD(ws, ctx.Components, spouseID)
+	meta := map[string]float64{
+		"co_ownership":              1,
+		modern.MetaMaritalStartNWUSD: float64(startNW),
+		modern.MetaRomance:           clampFloat(oldRom, 0, 100),
+		modern.MetaCompatibility:     oldCompat,
+		modern.MetaChemistry:         oldChem,
+		modern.MetaStageSince:        float64(ws.Clock.Tick),
+		modern.MetaLastInteractTick:  float64(ws.Clock.Tick),
 	}
 	ws.Graph.Add(kernel.Relation{
 		From: p.ActorID, To: spouseID, Kind: kernel.RelSpouse,
-		Symmetric: true, Strength: 80, CreatedAt: ws.Clock.Tick,
-		Meta: map[string]float64{"co_ownership": 1},
+		Symmetric: true, Strength: clampFloat(oldStrength, 80, 100), CreatedAt: ws.Clock.Tick,
+		Tags: preservedTags,
+		Meta: meta,
 	})
+	if actor := ws.Entities.Get(p.ActorID); actor != nil {
+		if syncAutoPausedDatingProfile(ws, ctx.Components, actor) {
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dating_profile_paused", nil), nil)
+		}
+	}
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventReliefShock,
 		Tick:     ws.Clock.Tick,
