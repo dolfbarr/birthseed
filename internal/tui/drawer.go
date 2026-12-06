@@ -373,7 +373,23 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears))
 				kv("City", "Город", p.CityName)
 				if p.IsLDR {
-					kv("Distance", "Дистанция", pickLang(ru, "Long-Distance (LDR)", "На расстоянии (LDR)"))
+					distStr := pickLang(ru, "Long-Distance (LDR)", "На расстоянии (LDR)")
+					if p.LDRTravelActive {
+						distStr += pickLang(ru, " + Travel Visits", " + Поездки")
+					}
+					kv("Distance", "Дистанция", distStr)
+				}
+				if p.HasPrenup {
+					kv("Prenup", "Брачный дог.", pickLang(ru, "Signed (25% cap)", "Подписан (потолок 25%)"))
+				}
+				if p.InCounseling {
+					kv("Counseling", "Психотерапия", pickLang(ru, "Active (3m)", "Активна (3 мес.)"))
+				}
+				if p.HasActiveDispute {
+					kv("Dispute", "Конфликт", fmt.Sprintf("%s (Lv.%d)", p.DisputeTopicText, p.DisputeSeverity))
+				}
+				if p.AlimonyActive {
+					kv("Alimony", "Алименты", pickLang(ru, "Active Support Contract", "Активный контракт"))
 				}
 				kv("Trust", "Доверие", fmt.Sprintf("%.0f%%", p.Strength))
 				if p.Romance > 0 {

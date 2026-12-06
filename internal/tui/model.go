@@ -109,30 +109,37 @@ const (
 	MinimizedCredentials
 	MinimizedPlans
 	MinimizedDating
+	MinimizedFinance
+	MinimizedDispute
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
 type MinimizedModal struct {
-	Kind             MinimizedModalKind
-	RefID            string
-	TitleEN          string
-	TitleRU          string
-	Cmd              *kernel.CommandEnvelope
-	InterruptCursor  int
-	OppChoiceCursor  int
-	EduStep          int
-	EduTierCursor    int
-	EduFacultyCursor int
-	EduSpecCursor    int
-	EduMinorCursor   int
-	EduUseLoan       bool
-	MortPresetCursor int
-	MortIsPrimary    bool
-	CareerCursor     int
-	CredCursor       int
-	CredShowAll      bool
-	PlansCursor      int
-	DatingCursor     int
+	Kind                    MinimizedModalKind
+	RefID                   string
+	TitleEN                 string
+	TitleRU                 string
+	Cmd                     *kernel.CommandEnvelope
+	InterruptCursor         int
+	OppChoiceCursor         int
+	EduStep                 int
+	EduTierCursor           int
+	EduFacultyCursor        int
+	EduSpecCursor           int
+	EduMinorCursor          int
+	EduUseLoan              bool
+	MortPresetCursor        int
+	MortIsPrimary           bool
+	CareerCursor            int
+	CredCursor              int
+	CredShowAll             bool
+	PlansCursor             int
+	DatingCursor            int
+	FinanceCursor           int
+	FinanceEditMode         string
+	FinanceEditSupporterID  kernel.EntityID
+	FinanceEditAllowancePct int
+	DisputeCursor           int
 }
 
 // Options configures TUI Model construction.
@@ -242,76 +249,85 @@ type Model struct {
 	AutopilotMilestones    config.AutopilotMilestones
 
 	// Modals & Overlays.
-	ShowHelp             bool
-	ShowDrawer           bool
-	ShowActionsHub       bool
-	HubQuery             string
-	HubSearchMode        bool
-	HubCategoryIdx       int
-	HubActionCursor      int
-	HubScroll            int
-	HubNotice            string
-	ShowSettings         bool
-	SettingsCursor       int
-	SettingsScroll       int
-	SettingsNotice       string
-	SettingsDirty        bool
-	ShowAutopilotModal   bool
-	AutopilotCursor      int
-	AutopilotNotice      string
-	ShowMortgageModal    bool
-	MortPresetCursor     int
-	MortIsPrimary        bool
-	MortNotice           string
-	ShowJobSearchModal   bool
-	JobModalNotice       string
-	ShowCredentialsModal bool
-	CredCursor           int
-	CredShowAll          bool
-	CredModalNotice      string
-	ShowPlansModal       bool
-	PlansCursor          int
-	PlansModalNotice     string
-	ShowDatingModal      bool
-	DatingModalCursor    int
-	DatingModalNotice    string
-	DatingEditPlatform   string
-	DatingEditIntent     string
-	DatingEditMinAge     int
-	DatingEditMaxAge     int
-	DatingEditRadius     string
-	DatingEditBio        string
-	DatingFilterHobby    bool
-	DatingFilterEdu      bool
-	DatingFilterFamily   bool
-	SocialShowPeers      bool
-	ShowGlobalSearch     bool
-	GlobalSearchQuery    string
-	GlobalSearchCursor   int
-	ShowInterrupt        bool
-	InterruptCursor      int
-	ActiveOppID          string
-	OppChoiceCursor      int
-	ShowJournalGraph     bool
-	GraphCursor          int
-	GraphEventScroll     int
-	ShowEndScreen        bool
-	EndHeirCursor        int
-	ShowEducationModal   bool
-	EduStep              int
-	EduTierCursor        int
-	EduFacultyCursor     int
-	EduUniCursor         int
-	EduSpecCursor        int
-	EduMinorCursor       int
-	EduUseLoan           bool
-	EduPayMode           string
-	ShowDiff             bool
-	DiffLatestHeads      bool
-	DiffBranchA          string
-	DiffBranchB          string
-	ShowLifeReview       bool
-	LifeReviewScroll     int
+	ShowHelp                bool
+	ShowDrawer              bool
+	ShowActionsHub          bool
+	HubQuery                string
+	HubSearchMode           bool
+	HubCategoryIdx          int
+	HubActionCursor         int
+	HubScroll               int
+	HubNotice               string
+	ShowSettings            bool
+	SettingsCursor          int
+	SettingsScroll          int
+	SettingsNotice          string
+	SettingsDirty           bool
+	ShowAutopilotModal      bool
+	AutopilotCursor         int
+	AutopilotNotice         string
+	ShowMortgageModal       bool
+	MortPresetCursor        int
+	MortIsPrimary           bool
+	MortNotice              string
+	ShowJobSearchModal      bool
+	JobModalNotice          string
+	ShowCredentialsModal    bool
+	CredCursor              int
+	CredShowAll             bool
+	CredModalNotice         string
+	ShowPlansModal          bool
+	PlansCursor             int
+	PlansModalNotice        string
+	ShowDatingModal         bool
+	DatingModalCursor       int
+	DatingModalNotice       string
+	DatingEditPlatform      string
+	DatingEditIntent        string
+	DatingEditMinAge        int
+	DatingEditMaxAge        int
+	DatingEditRadius        string
+	DatingEditBio           string
+	DatingFilterHobby       bool
+	DatingFilterEdu         bool
+	DatingFilterFamily      bool
+	ShowFinanceModal        bool
+	FinanceModalCursor      int
+	FinanceModalNotice      string
+	FinanceEditMode         string
+	FinanceEditSupporterID  kernel.EntityID
+	FinanceEditAllowancePct int
+	ShowDisputeModal        bool
+	DisputeModalCursor      int
+	DisputeModalNotice      string
+	SocialShowPeers         bool
+	ShowGlobalSearch        bool
+	GlobalSearchQuery       string
+	GlobalSearchCursor      int
+	ShowInterrupt           bool
+	InterruptCursor         int
+	ActiveOppID             string
+	OppChoiceCursor         int
+	ShowJournalGraph        bool
+	GraphCursor             int
+	GraphEventScroll        int
+	ShowEndScreen           bool
+	EndHeirCursor           int
+	ShowEducationModal      bool
+	EduStep                 int
+	EduTierCursor           int
+	EduFacultyCursor        int
+	EduUniCursor            int
+	EduSpecCursor           int
+	EduMinorCursor          int
+	EduUseLoan              bool
+	EduPayMode              string
+	ShowDiff                bool
+	DiffLatestHeads         bool
+	DiffBranchA             string
+	DiffBranchB             string
+	ShowLifeReview          bool
+	LifeReviewScroll        int
 
 	MinimizedModals []MinimizedModal
 
@@ -550,6 +566,27 @@ func (m *Model) MinimizeActiveModal() {
 			DatingCursor: m.DatingModalCursor,
 		})
 		m.ShowDatingModal = false
+	case m.ShowFinanceModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:                    MinimizedFinance,
+			RefID:                   "household_finance",
+			TitleEN:                 "Household Finances",
+			TitleRU:                 "Семейный бюджет",
+			FinanceCursor:           m.FinanceModalCursor,
+			FinanceEditMode:         m.FinanceEditMode,
+			FinanceEditSupporterID:  m.FinanceEditSupporterID,
+			FinanceEditAllowancePct: m.FinanceEditAllowancePct,
+		})
+		m.ShowFinanceModal = false
+	case m.ShowDisputeModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:          MinimizedDispute,
+			RefID:         "resolve_dispute",
+			TitleEN:       "Active Dispute & Reconciliation",
+			TitleRU:       "Конфликт и примирение",
+			DisputeCursor: m.DisputeModalCursor,
+		})
+		m.ShowDisputeModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -666,6 +703,17 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowDatingModal = true
 		m.DatingModalCursor = mm.DatingCursor
 		m.DatingModalNotice = ""
+	case MinimizedFinance:
+		m.ShowFinanceModal = true
+		m.FinanceModalCursor = mm.FinanceCursor
+		m.FinanceEditMode = mm.FinanceEditMode
+		m.FinanceEditSupporterID = mm.FinanceEditSupporterID
+		m.FinanceEditAllowancePct = mm.FinanceEditAllowancePct
+		m.FinanceModalNotice = ""
+	case MinimizedDispute:
+		m.ShowDisputeModal = true
+		m.DisputeModalCursor = mm.DisputeCursor
+		m.DisputeModalNotice = ""
 	}
 }
 
@@ -736,6 +784,7 @@ func (m *Model) isModalBlockingClock() bool {
 	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
+		m.ShowFinanceModal || m.ShowDisputeModal ||
 		m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
@@ -986,6 +1035,12 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowDatingModal {
 		return m.handleDatingModalKey(key)
+	}
+	if m.ShowFinanceModal {
+		return m.handleFinanceModalKey(key)
+	}
+	if m.ShowDisputeModal {
+		return m.handleDisputeModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2263,6 +2318,20 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.OpenDatingModal()
 		return m, nil
+	case "u":
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Household finances require age 18+.", "Семейный бюджет доступен с 18 лет.")
+			return m, nil
+		}
+		m.OpenFinanceModal()
+		return m, nil
+	case "r":
+		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Conflict resolution requires age 18+.", "Урегулирование конфликтов доступно с 18 лет.")
+			return m, nil
+		}
+		m.OpenDisputeModal()
+		return m, nil
 	case "t":
 		m.SocialShowPeers = !m.SocialShowPeers
 		return m, nil
@@ -2794,6 +2863,12 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowDatingModal {
 		return m.RenderDatingModal(w, h)
+	}
+	if m.ShowFinanceModal {
+		return m.RenderFinanceModal(w, h)
+	}
+	if m.ShowDisputeModal {
+		return m.RenderDisputeModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

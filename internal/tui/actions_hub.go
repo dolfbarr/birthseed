@@ -390,6 +390,12 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "dating_profile":
 		m.ActiveTab = TabSocial
 		m.OpenDatingModal()
+	case "household_finance":
+		m.ActiveTab = TabSocial
+		m.OpenFinanceModal()
+	case "resolve_dispute":
+		m.ActiveTab = TabSocial
+		m.OpenDisputeModal()
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":

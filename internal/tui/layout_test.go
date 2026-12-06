@@ -2,6 +2,7 @@ package tui_test
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -3969,6 +3970,187 @@ func TestV0120CategorizedContactsDatingAndCourtshipUI(t *testing.T) {
 		{sim.CmdManageDatingProfile, cfgRaw},
 		{sim.CmdDatingMessage, rawDM},
 		{sim.CmdRomanceAction, rawRA},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}
+
+func TestV0121ConflictsFinancesPrenupsDivorceUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(99121, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingAge:         28,
+		StartingEducation:   82,
+		StartingCashUSD:     25_000_000,
+		FamilyWealthClass:   modern.FamilyClassMiddleClass,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	actorPC, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+
+	sp := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, DefID: "modern:test_npc",
+		NameRef:   kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Elena Lindner"), "ru": kernel.StrParam("Елена Линднер")}),
+		BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10},
+		CreatedAt: ws.Clock.Tick, Alive: true,
+	})
+	_ = kernel.SetComponent(sp, eng.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN: "Elena Lindner", FullNameRU: "Елена Линднер",
+		NationalityEN: actorPC.NationalityEN, NationalityRU: actorPC.NationalityRU,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+		AgeYears: 27, BirthTick: actorPC.BirthTick,
+		BirthCityID: actorPC.ResidenceCityID, ResidenceCityID: actorPC.ResidenceCityID,
+		CitizenshipCountryID: actorPC.CitizenshipCountryID, ResidenceCountryID: actorPC.ResidenceCountryID, TaxResidencyCountryID: actorPC.ResidenceCountryID,
+		Traits: []string{"empathetic", "loyal"},
+	})
+	_ = ws.Ledger.Mint(ws.Clock.Tick, sp.ID, "eur", 15_000_000, "test:spouse_solvency")
+	ws.Graph.Add(kernel.Relation{
+		Kind: kernel.RelSpouse, From: actor.ID, To: sp.ID, Symmetric: true, Strength: 72,
+		CreatedAt: ws.Clock.Tick,
+		Tags:      []string{modern.StageMarried, "prenup", "ldr"},
+		Meta: map[string]float64{
+			modern.MetaRomance:         70,
+			modern.MetaStrain:          54,
+			modern.MetaLDRTravelActive: 1,
+			modern.MetaCounselingUntil: float64(ws.Clock.Tick + 3),
+			modern.MetaStageSince:      float64(ws.Clock.Tick),
+		},
+	})
+	socConf, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, eng.Components, modern.CompSocial)
+	socConf.HouseholdFinanceMode = modern.FinanceModeProportional
+	socConf.ActiveDisputes = modern.UpsertDispute(socConf.ActiveDisputes, modern.DisputeState{
+		ID: "ui_disp_1", PartnerID: sp.ID, Topic: modern.DisputeTopicFinances, Severity: 2, CreatedTick: ws.Clock.Tick,
+	})
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompSocial, socConf)
+	ws.Entities.RebuildIndexes()
+	ws.Graph.RebuildIndexes()
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabSocial
+	socView := eng.QuerySocial("en")
+	for i, c := range socView.Contacts {
+		if c.PersonID == sp.ID {
+			m.SocialCursor = i
+			break
+		}
+	}
+
+	// 1. Verify TabSocial badges & Drawer across EN/RU and 3 viewports without leaks or overflow.
+	for _, drawerOn := range []bool{false, true} {
+		m.ShowDrawer = drawerOn
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+				m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+				frame := m.View()
+				assertFrameGeometry(t, fmt.Sprintf("v0121_social_d%v_%s", drawerOn, lang), frame, vp[0], vp[1])
+				plain := ansi.Strip(frame)
+				if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+					t.Fatalf("v0121_%s leaked raw key:\n%s", lang, plain)
+				}
+			}
+		}
+	}
+	m.ShowDrawer = false
+
+	// 2. Verify [U] / Cyrillic 'г' opens Household Finance Modal, navigation, [Tab] minimize/restore, [S] preview.
+	m.Lang = "ru"
+	m.Update(keyRune('г'))
+	if !m.ShowFinanceModal {
+		t.Fatal("expected Cyrillic 'г' -> 'u' on TabSocial to open ShowFinanceModal")
+	}
+	m.FinanceEditMode = "partner_supported"
+	m.FinanceModalCursor = 5
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0121_finance_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0121_finance_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowFinanceModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedFinance {
+		t.Fatalf("expected MinimizedFinance in dock after [Tab], got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowFinanceModal || m.FinanceModalCursor != 5 {
+		t.Fatalf("expected ReopenMinimizedModal to restore FinanceModalCursor=5, got cursor=%d show=%v", m.FinanceModalCursor, m.ShowFinanceModal)
+	}
+	m.Update(keyRune('s'))
+	if m.ShowFinanceModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetHouseholdFinance {
+		t.Fatalf("expected [S] in finance modal to open CmdSetHouseholdFinance preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 3. Verify [R] / Cyrillic 'к' opens Dispute & Reconciliation Modal, navigation, [Tab] minimize/restore, [Enter] preview.
+	m.Update(keyRune('к'))
+	if !m.ShowDisputeModal {
+		t.Fatal("expected Cyrillic 'к' -> 'r' on TabSocial to open ShowDisputeModal")
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0121_dispute_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0121_dispute_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowDisputeModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedDispute {
+		t.Fatalf("expected MinimizedDispute in dock after [Tab], got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowDisputeModal || m.DisputeModalCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore DisputeModalCursor=1, got cursor=%d show=%v", m.DisputeModalCursor, m.ShowDisputeModal)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ShowDisputeModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdResolveDispute {
+		t.Fatalf("expected [Enter] in dispute modal to open CmdResolveDispute preview, got %+v", m.ActivePreview)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 4. Verify humanCommandTitle localization for all v0.12.1 commands.
+	rawFin, _ := sim.MarshalPayload(sim.SetHouseholdFinancePayload{Mode: modern.FinanceModeSeparate})
+	rawDisp, _ := sim.MarshalPayload(sim.ResolveDisputePayload{PartnerID: sp.ID, ActionKind: modern.DisputeActCompromise})
+	rawPren, _ := sim.MarshalPayload(sim.DraftPrenupPayload{TargetID: sp.ID})
+	rawSep, _ := sim.MarshalPayload(sim.SeparatePayload{SpouseID: sp.ID})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdSetHouseholdFinance, rawFin},
+		{sim.CmdResolveDispute, rawDisp},
+		{sim.CmdDraftPrenup, rawPren},
+		{sim.CmdSeparate, rawSep},
 	} {
 		for _, lang := range []string{"en", "ru"} {
 			m.Lang = lang

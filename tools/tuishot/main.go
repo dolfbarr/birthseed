@@ -1360,6 +1360,53 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
+	// 40-41. v0.12.1 Active Dispute & Reconciliation Modal [R] & Household Finance 4-Scheme Modal [U] (en + ru 120x36).
+	mRom.ShowDatingModal = false
+	relSpID := addRomNPC("Markus Weber", "Маркус Вебер", "German", "Немец", kernel.RelSpouse, modern.StageMarried, modern.OriginWorkplace, true, 68, 72)
+	if edges := wsRom.Graph.FindBetween(actorRom.ID, relSpID, kernel.RelSpouse); len(edges) > 0 {
+		if rel := wsRom.Graph.Get(edges[0]); rel != nil {
+			modern.SetRelationTag(rel, "prenup")
+			rel.Meta[modern.MetaStrain] = 52
+			rel.Meta[modern.MetaLDRTravelActive] = 1
+		}
+	}
+	socConf, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actorRom, engRom.Components, modern.CompSocial)
+	socConf.HouseholdFinanceMode = modern.FinanceModeProportional
+	socConf.ActiveDisputes = modern.UpsertDispute(socConf.ActiveDisputes, modern.DisputeState{
+		ID: "shot_disp_1", PartnerID: relSpID, Topic: modern.DisputeTopicFinances, Severity: 2, CreatedTick: wsRom.Clock.Tick,
+	})
+	_ = kernel.SetComponent(actorRom, engRom.Components, modern.CompSocial, socConf)
+
+	mRom.OpenDisputeModal()
+	mRom.DisputeModalCursor = 1
+	mRom.Lang = "en"
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "40_v0121_dispute_reconciliation_en_120x36", Title: "worldline — 40 Active Dispute & Reconciliation Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "40_v0121_dispute_reconciliation_ru_120x36", Title: "worldline — 40 Active Dispute & Reconciliation Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
+	mRom.ShowDisputeModal = false
+	mRom.OpenFinanceModal()
+	mRom.FinanceModalCursor = 3
+	mRom.FinanceEditMode = modern.FinanceModePartnerSupported
+	mRom.Lang = "en"
+	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "41_v0121_household_finance_modal_en_120x36", Title: "worldline — 41 Household Finance 4-Scheme Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+	mRom.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "41_v0121_household_finance_modal_ru_120x36", Title: "worldline — 41 Household Finance 4-Scheme Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

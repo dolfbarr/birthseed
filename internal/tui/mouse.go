@@ -111,6 +111,14 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.DatingModalCursor = clampInt(m.DatingModalCursor+delta, 0, datingModalRowCount-1)
 		return m, nil
 	}
+	if m.ShowFinanceModal {
+		m.FinanceModalCursor = clampInt(m.FinanceModalCursor+delta, 0, financeModalRowCount-1)
+		return m, nil
+	}
+	if m.ShowDisputeModal {
+		m.DisputeModalCursor = clampInt(m.DisputeModalCursor+delta, 0, len(disputeActionOrder)-1)
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {

@@ -431,8 +431,23 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			childLbl = pickLang(ru, "[H:Kid]", "[H:Дети]")
 		}
 
+		finLbl := pickLang(ru, "[U: Finances]", "[U: Бюджет]")
+		if compact {
+			finLbl = pickLang(ru, "[U:Fin]", "[U:Бюд]")
+		}
+		dispStyle := m.Theme.Muted
+		dispLbl := pickLang(ru, "[R: Dispute]", "[R: Спор]")
+		if compact {
+			dispLbl = pickLang(ru, "[R:Disp]", "[R:Спор]")
+		}
+		if len(soc.ActiveDisputes) > 0 {
+			dispStyle = m.Theme.Warning
+		}
+
 		btns = append(btns,
 			socialBtn{datingLbl, "d", datingStyle, true},
+			socialBtn{finLbl, "u", m.Theme.Badge, true},
+			socialBtn{dispLbl, "r", dispStyle, true},
 			socialBtn{actLbl, "a", actStyle, canAct},
 			socialBtn{giftBtn, "v", giftStyle, canGift},
 			socialBtn{marryLbl, "m", marryStyle, canMarry},
@@ -515,6 +530,29 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				LineIdx: y0, X1: 0, X2: paneW - 1,
 				Target: func(mod *Model) tea.Cmd { mod.OpenDatingModal(); return nil },
 			})
+
+			finModeTxt := soc.HouseholdFinanceModeText
+			if finModeTxt == "" {
+				finModeTxt = m.tr("modern.finance_mode.separate")
+			}
+			finLine := fmt.Sprintf("%s: %s [U]", pickLang(ru, "Finances", "Бюджет"), finModeTxt)
+			yFin := len(paneLines)
+			paneLines = append(paneLines, m.Theme.Badge.Render(TruncateTail(finLine, contentW, m.Theme.ASCII)))
+			hits = append(hits, PaneHit{
+				LineIdx: yFin, X1: 0, X2: paneW - 1,
+				Target: func(mod *Model) tea.Cmd { mod.OpenFinanceModal(); return nil },
+			})
+
+			if len(soc.ActiveDisputes) > 0 {
+				dTopic := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+soc.ActiveDisputes[0].Topic, nil))
+				dispLine := fmt.Sprintf(pickLang(ru, "ACTIVE DISPUTE (Lv.%d): %s [R: Resolve]", "АКТИВНЫЙ СПОР (Ур.%d): %s [R: Решить]"), soc.ActiveDisputes[0].Severity, dTopic)
+				yDisp := len(paneLines)
+				paneLines = append(paneLines, m.Theme.Warning.Render(TruncateTail(dispLine, contentW, m.Theme.ASCII)))
+				hits = append(hits, PaneHit{
+					LineIdx: yDisp, X1: 0, X2: paneW - 1,
+					Target: func(mod *Model) tea.Cmd { mod.OpenDisputeModal(); return nil },
+				})
+			}
 		}
 
 		if len(soc.Contacts) == 0 && len(soc.Memorial) == 0 {
@@ -550,7 +588,19 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				ldrTag := ""
 				if c.IsLDR {
-					ldrTag = " [LDR]"
+					ldrTag += " [LDR]"
+				}
+				if c.HasPrenup {
+					ldrTag += pickLang(ru, " [Prenup]", " [БД]")
+				}
+				if c.InCounseling {
+					ldrTag += pickLang(ru, " [Counseling]", " [Терапия]")
+				}
+				if c.HasActiveDispute {
+					ldrTag += pickLang(ru, " [DISPUTE]", " [СПОР]")
+				}
+				if c.AlimonyActive {
+					ldrTag += pickLang(ru, " [Alimony]", " [Алименты]")
 				}
 				trustPart := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Trust", "Дов."), c.Strength)
 				if c.Romance > 0 || c.Category == modern.ContactCatPartnerDating {
@@ -842,9 +892,27 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if p.ValuesChecked {
 					flags = append(flags, pickLang(ru, "[Values OK]", "[Ценности OK]"))
 				}
+				if p.HasPrenup {
+					flags = append(flags, pickLang(ru, "[Prenup 25% cap]", "[Брачный дог. 25%]"))
+				}
+				if p.InCounseling {
+					flags = append(flags, pickLang(ru, "[Counseling 3m]", "[Терапия 3м]"))
+				}
+				if p.LDRTravelActive {
+					flags = append(flags, pickLang(ru, "[LDR Visits]", "[Поездки LDR]"))
+				}
+				if p.AlimonyActive {
+					flags = append(flags, pickLang(ru, "[Alimony]", "[Алименты]"))
+				}
 				if len(flags) > 0 {
 					for _, wl := range WrapPlain(strings.Join(flags, " · "), contentW) {
 						lines = append(lines, m.Theme.Muted.Render(wl))
+					}
+				}
+				if p.HasActiveDispute {
+					dispNotice := fmt.Sprintf(pickLang(ru, "Dispute (Lv.%d): %s — press [R]", "Конфликт (Ур.%d): %s — [R]"), p.DisputeSeverity, p.DisputeTopicText)
+					for _, wl := range WrapPlain(dispNotice, contentW) {
+						lines = append(lines, m.Theme.Warning.Render(wl))
 					}
 				}
 				for _, cf := range p.CompatFactors {
@@ -871,7 +939,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					if aCopy.Enabled {
 						btnSt = m.Theme.Positive
 						mark = "[>] "
-						if aCopy.Kind == "break_up" || aCopy.Kind == "unmatch" {
+						if aCopy.Kind == "break_up" || aCopy.Kind == "unmatch" || aCopy.Kind == "separate" || aCopy.Kind == "divorce" {
 							btnSt = m.Theme.Warning
 						}
 					}
