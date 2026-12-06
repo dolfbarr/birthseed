@@ -84,6 +84,12 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					"Months": kernel.IntParam(int64(ch.Health.MedicalLeaveMonthsLeft)),
 				})
 			}
+			if ch.Health.OnParentalLeave {
+				return base + " · " + m.trParams("ui.family_plan.parental_leave", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(ch.Health.ParentalLeaveMonthsLeft)),
+					"PayPct": kernel.IntParam(int64(ch.Health.ParentalLeavePayPct)),
+				})
+			}
 			return base
 		}
 		if ch.Retired {
@@ -233,6 +239,12 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					"Months": kernel.IntParam(int64(ch.Health.MedicalLeaveMonthsLeft)),
 				}))
 			}
+			if ch.Health.OnParentalLeave {
+				careParts = append(careParts, m.trParams("ui.family_plan.parental_leave", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(ch.Health.ParentalLeaveMonthsLeft)),
+					"PayPct": kernel.IntParam(int64(ch.Health.ParentalLeavePayPct)),
+				}))
+			}
 			if ch.Health.TherapyActive {
 				careParts = append(careParts, fmt.Sprintf("%s %d%s", m.tr("ui.health.therapy"), ch.Health.TherapyStreakMonths, durUnit))
 			}
@@ -241,6 +253,10 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			if len(careParts) > 0 {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Care", "Уход"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang)
+			if fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Family Plan", "Семья"), fpOv.StatusSummaryText, w, m.Theme.Label, m.Theme.Positive)...)
 			}
 			if len(ch.Health.Pets) > 0 {
 				petParts := make([]string, 0, len(ch.Health.Pets))

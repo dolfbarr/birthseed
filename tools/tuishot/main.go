@@ -1615,6 +1615,91 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// Shots 48-49 (v0.13.2): Family Planning & Reproduction Modal + Active Pregnancy / Parental Leave Desk & Drawer
+	engFP, err := sim.NewPlayableModernEngine(13290, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		CountryISO3:         "SWE",
+		CityDefID:           "world:city:swe_stockholm",
+		StartingAge:         35,
+		StartingCashUSD:     25_000_000,
+		BiologicalSex:       modern.BioSexFemale,
+		GenderIdentity:      modern.GenderWoman,
+		RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		return nil, err
+	}
+	wsFP := engFP.State
+	actorFP := wsFP.Entities.Get(wsFP.ActiveActorID)
+	if pcFP, okFP, _ := kernel.GetComponent[modern.PersonComponent](actorFP, engFP.Components, modern.CompPerson); okFP {
+		pcFP.Heritage = []modern.HeritageShare{{EthnicityID: "nordic_majority", WeightBPS: 10_000}}
+		pcFP.PregnancyMonthsLeft = 5
+		pcFP.PregnancyFetusCount = 1
+		pcFP.PregnancyConfirmed = true
+		pcFP.PrenatalPrepTier = modern.PrenatalPrepStandard
+		_ = kernel.SetComponent(actorFP, engFP.Components, modern.CompPerson, pcFP)
+		_ = kernel.SetComponent(actorFP, engFP.Components, modern.CompCareer, modern.CareerComponent{
+			EmployerID: 99, EmployerCountryID: pcFP.ResidenceCountryID, EmployerCityID: pcFP.ResidenceCityID,
+			CareerDefID: "software_engineer", SectorID: "tech", Rung: 4, RemoteTier: modern.RemoteOnsite,
+			Currency: "sek", MonthlySalary: 550_000,
+		})
+		partnerFP := wsFP.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Erik Lindberg"), "ru": kernel.StrParam("Эрик Линдберг")}),
+		})
+		_ = kernel.SetComponent(partnerFP, engFP.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Erik Lindberg", FullNameRU: "Эрик Линдберг", NationalityEN: "Swedish", NationalityRU: "Швед",
+			BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHetero,
+			Heritage: []modern.HeritageShare{{EthnicityID: "nordic_majority", WeightBPS: 10_000}},
+			AgeYears: 36, ResidenceCountryID: pcFP.ResidenceCountryID, ResidenceCityID: pcFP.ResidenceCityID,
+		})
+		wsFP.Graph.Add(kernel.Relation{
+			From: actorFP.ID, To: partnerFP.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 90,
+			Tags: []string{modern.StageMarried},
+			Meta: map[string]float64{modern.MetaRomance: 88, modern.MetaCompatibility: 84, modern.MetaInfluence: 0.70},
+		})
+
+		mFP := tui.NewModel(engFP, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+		mFP.ShowLaunchFork = false
+		mFP.ActiveTab = tui.TabSocial
+		mFP.OpenFamilyPlanModal()
+		mFP.FamilyPlanModalCursor = 1 // Highlight Prenatal Care upgrade
+		mFP.FamilyPlanPrepIdx = 1     // Comprehensive NIPT Care
+		mFP.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "48_v0132_family_plan_modal_en_120x36", Title: "worldline — 48 Family Planning & Reproduction Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
+		})
+		mFP.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "48_v0132_family_plan_modal_ru_120x36", Title: "worldline — 48 Планирование семьи и репродукция [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
+		})
+
+		// Shot 49: Active Parental Leave + Adoption Waitlist on Desk & Inspect Drawer.
+		mFP.ShowFamilyPlanModal = false
+		pcFP.PregnancyMonthsLeft = 0
+		pcFP.ParentalLeaveUntilTick = wsFP.Clock.Tick + 6
+		pcFP.ParentalLeavePayRatio = 0.80
+		_ = kernel.SetComponent(actorFP, engFP.Components, modern.CompPerson, pcFP)
+		socFP, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actorFP, engFP.Components, modern.CompSocial)
+		socFP.ActiveAdoption = &modern.AdoptionState{Bracket: modern.AdoptBracketYoung, MonthsLeft: 7, TotalMonths: 11}
+		_ = kernel.SetComponent(actorFP, engFP.Components, modern.CompSocial, socFP)
+		mFP.ActiveTab = tui.TabDesk
+		mFP.ShowDrawer = true
+		mFP.Lang = "en"
+		mFP.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "49_v0132_pregnancy_parental_leave_desk_en_120x36", Title: "worldline — 49 Parental Leave, Adoption & Family Status [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
+		})
+		mFP.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "49_v0132_pregnancy_parental_leave_desk_ru_120x36", Title: "worldline — 49 Декрет, усыновление и статус семьи [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

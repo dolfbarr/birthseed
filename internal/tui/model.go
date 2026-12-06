@@ -114,6 +114,7 @@ const (
 	MinimizedContraception
 	MinimizedSocialCircles
 	MinimizedIdentity
+	MinimizedFamilyPlan
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -150,6 +151,11 @@ type MinimizedModal struct {
 	IdentityCursor          int
 	IdentityRelIdx          int
 	IdentityTransIdx        int
+	FamilyPlanCursor        int
+	FamilyPlanPrepIdx       int
+	FamilyPlanIVFIdx        int
+	FamilyPlanSurrIdx       int
+	FamilyPlanAdoptIdx      int
 }
 
 // Options configures TUI Model construction.
@@ -323,6 +329,13 @@ type Model struct {
 	IdentityModalRelIdx      int
 	IdentityModalTransIdx    int
 	IdentityModalNotice      string
+	ShowFamilyPlanModal      bool
+	FamilyPlanModalCursor    int
+	FamilyPlanPrepIdx        int
+	FamilyPlanIVFIdx         int
+	FamilyPlanSurrIdx        int
+	FamilyPlanAdoptIdx       int
+	FamilyPlanNotice         string
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -641,6 +654,19 @@ func (m *Model) MinimizeActiveModal() {
 			IdentityTransIdx: m.IdentityModalTransIdx,
 		})
 		m.ShowIdentityModal = false
+	case m.ShowFamilyPlanModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:               MinimizedFamilyPlan,
+			RefID:              "family_planning",
+			TitleEN:            "Family Planning & Reproduction",
+			TitleRU:            "Планирование семьи и репродукция",
+			FamilyPlanCursor:   m.FamilyPlanModalCursor,
+			FamilyPlanPrepIdx:  m.FamilyPlanPrepIdx,
+			FamilyPlanIVFIdx:   m.FamilyPlanIVFIdx,
+			FamilyPlanSurrIdx:  m.FamilyPlanSurrIdx,
+			FamilyPlanAdoptIdx: m.FamilyPlanAdoptIdx,
+		})
+		m.ShowFamilyPlanModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -784,6 +810,14 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.IdentityModalRelIdx = mm.IdentityRelIdx
 		m.IdentityModalTransIdx = mm.IdentityTransIdx
 		m.IdentityModalNotice = ""
+	case MinimizedFamilyPlan:
+		m.ShowFamilyPlanModal = true
+		m.FamilyPlanModalCursor = mm.FamilyPlanCursor
+		m.FamilyPlanPrepIdx = mm.FamilyPlanPrepIdx
+		m.FamilyPlanIVFIdx = mm.FamilyPlanIVFIdx
+		m.FamilyPlanSurrIdx = mm.FamilyPlanSurrIdx
+		m.FamilyPlanAdoptIdx = mm.FamilyPlanAdoptIdx
+		m.FamilyPlanNotice = ""
 	}
 }
 
@@ -855,7 +889,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1120,6 +1154,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowIdentityModal {
 		return m.handleIdentityModalKey(key)
+	}
+	if m.ShowFamilyPlanModal {
+		return m.handleFamilyPlanModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2511,22 +2548,12 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "h":
 		age := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears
-		if age < 18 || age > 58 {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Parenting is available between ages 18 and 58.", "Завести ребёнка можно в возрасте от 18 до 58 лет.")
+		if age < 18 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Family planning opens at age 18+.", "Планирование семьи доступно с 18 лет.")
 			return m, nil
 		}
-		hasSpouse := false
-		for _, c := range soc.Contacts {
-			if c.Alive && c.Relation == "spouse" && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
-				hasSpouse = true
-				break
-			}
-		}
-		if !hasSpouse {
-			m.StatusMsg = pickLang(m.Lang == "ru", "Starting a family requires a living spouse or partner.", "Чтобы завести ребёнка, нужен живой супруг или партнёр.")
-			return m, nil
-		}
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdHaveChild})
+		m.OpenFamilyPlanModal()
+		return m, nil
 	case "w":
 		if !m.IsSandboxMode() {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Switching characters is available in Sandbox mode only.", "Переключение персонажа доступно только в режиме Песочницы.")
@@ -2992,6 +3019,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowIdentityModal {
 		return m.RenderIdentityModal(w, h)
+	}
+	if m.ShowFamilyPlanModal {
+		return m.RenderFamilyPlanModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

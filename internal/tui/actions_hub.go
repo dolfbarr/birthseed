@@ -404,6 +404,9 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenSocialCirclesModal()
 	case "identity_beliefs":
 		m.OpenIdentityModal()
+	case "family_planning":
+		m.ActiveTab = TabSocial
+		m.OpenFamilyPlanModal()
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":

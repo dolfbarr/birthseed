@@ -570,6 +570,15 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			"Months": kernel.IntParam(int64(ch.Health.MedicalLeaveMonthsLeft)),
 		}), ch.Health.MedicalLeavePayPct), innerW, m.Theme.Label, m.Theme.Warning)...)
 	}
+	if ch.Health.OnParentalLeave {
+		lines = append(lines, RenderWrappedKV(m.tr("modern.delta.parental_leave")+":", m.trParams("ui.family_plan.parental_leave", map[string]kernel.ParamValue{
+			"Months": kernel.IntParam(int64(ch.Health.ParentalLeaveMonthsLeft)),
+			"PayPct": kernel.IntParam(int64(ch.Health.ParentalLeavePayPct)),
+		}), innerW, m.Theme.Label, m.Theme.Positive)...)
+	}
+	if fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang); fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.family_plan.status")+":", fpOv.StatusSummaryText, innerW, m.Theme.Label, m.Theme.Badge)...)
+	}
 	petsVal := m.tr("ui.health.none")
 	petsStyle := m.Theme.Muted
 	if len(ch.Health.Pets) > 0 {

@@ -133,6 +133,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.IdentityModalNotice = ""
 		return m, nil
 	}
+	if m.ShowFamilyPlanModal {
+		m.FamilyPlanModalCursor = clampInt(m.FamilyPlanModalCursor+delta, 0, familyPlanModalRowCount-1)
+		m.FamilyPlanNotice = ""
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {

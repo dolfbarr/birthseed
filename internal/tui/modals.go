@@ -877,7 +877,11 @@ func humanCommandTitle(cmdType string, ru bool) string {
 	case sim.CmdDivorce:
 		return pickLang(ru, "Divorce", "Развод")
 	case sim.CmdHaveChild:
-		return pickLang(ru, "Welcome Child", "Рождение ребёнка")
+		return pickLang(ru, "Try to Conceive", "Планирование зачатия")
+	case sim.CmdFamilyPlan:
+		return pickLang(ru, "Family Planning", "Планирование семьи")
+	case sim.CmdEndParentalLeaveEarly:
+		return pickLang(ru, "End Parental Leave Early", "Досрочно выйти из декрета")
 	case sim.CmdSwitchActor:
 		return pickLang(ru, "Switch Perspective", "Смена персонажа")
 	case sim.CmdPassToHeir:

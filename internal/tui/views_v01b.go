@@ -586,6 +586,19 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				Target: func(mod *Model) tea.Cmd { mod.OpenContraceptionModal(); return nil },
 			})
 
+			fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang)
+			fpLine := fmt.Sprintf("%s [H]: %s", pickLang(ru, "Family Plan", "План семьи"), fpOv.StatusSummaryText)
+			fpSt := m.Theme.Badge
+			if fpOv.IsPregnant || fpOv.OnParentalLeave {
+				fpSt = m.Theme.Positive
+			}
+			yFP := len(paneLines)
+			paneLines = append(paneLines, fpSt.Render(TruncateTail(fpLine, contentW, m.Theme.ASCII)))
+			hits = append(hits, PaneHit{
+				LineIdx: yFP, X1: 0, X2: paneW - 1,
+				Target: func(mod *Model) tea.Cmd { mod.OpenFamilyPlanModal(); return nil },
+			})
+
 			circTotalBW := soc.CircleBW + soc.VIPPinBW
 			hubLbl := soc.CityHubText
 			if hubLbl == "" {

@@ -2096,15 +2096,20 @@ func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *t
 		}
 	}
 
-	// 4. Playtest Fix 3: [3] Social blocks [H: Have Child] upfront when single!
+	// 4. Playtest Fix 3 + v0.13.2: [3] People opens Family Planning Modal on [H], and Row 0 natural TTC rejects single actors!
 	m.ActiveTab = tui.TabSocial
 	m.Lang = "en"
 	m.StatusMsg = ""
 	m.ActivePreview = nil
 	_, _ = m.Update(keyRune('h'))
-	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "spouse") {
-		t.Fatalf("expected single actor [H: Have Child] blocked upfront in TUI, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
+	if !m.ShowFamilyPlanModal || m.ActivePreview != nil {
+		t.Fatalf("expected [H] on TabSocial to open FamilyPlanModal, modal=%v preview=%+v", m.ShowFamilyPlanModal, m.ActivePreview)
 	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ActivePreview != nil || !strings.Contains(m.FamilyPlanNotice, "spouse") {
+		t.Fatalf("expected single actor natural TTC blocked inside FamilyPlanModal, preview=%+v notice=%q", m.ActivePreview, m.FamilyPlanNotice)
+	}
+	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 }
 
 func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledFixes(t *testing.T) {
@@ -4566,6 +4571,145 @@ func TestV0131IdentityModalPeopleHeritageLawAndCommandsUI(t *testing.T) {
 		{sim.CmdChangeName, rawNM},
 		{sim.CmdChangeBelief, rawBL},
 		{sim.CmdChurchTaxOptOut, rawCT},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}
+
+func TestV0132FamilyPlanModalAndPregnancyParentalLeaveUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(91329, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         35,
+		CountryISO3:         "SWE",
+		CityDefID:           "world:city:swe_stockholm",
+		StartingCashUSD:     25_000_000,
+		BiologicalSex:       modern.BioSexFemale,
+		GenderIdentity:      modern.GenderWoman,
+		RomanticOrientation: modern.OrientHetero,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine SWE: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.Heritage = []modern.HeritageShare{{EthnicityID: "nordic_majority", WeightBPS: 10_000}}
+	pc.PregnancyMonthsLeft = 5
+	pc.PregnancyFetusCount = 1
+	pc.PregnancyConfirmed = true
+	pc.PrenatalPrepTier = modern.PrenatalPrepStandard
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: 99, EmployerCountryID: pc.ResidenceCountryID, EmployerCityID: pc.ResidenceCityID,
+		CareerDefID: "software_engineer", SectorID: "tech", Rung: 4, RemoteTier: modern.RemoteOnsite,
+		Currency: "sek", MonthlySalary: 550_000,
+	})
+
+	partner := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true,
+		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Erik Lindberg"), "ru": kernel.StrParam("Эрик Линдберг")}),
+	})
+	_ = kernel.SetComponent(partner, eng.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN: "Erik Lindberg", FullNameRU: "Эрик Линдберг",
+		NationalityEN: "Swedish", NationalityRU: "Швед",
+		BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHetero,
+		Heritage: []modern.HeritageShare{{EthnicityID: "nordic_majority", WeightBPS: 10_000}},
+		AgeYears: 36, ResidenceCountryID: pc.ResidenceCountryID, ResidenceCityID: pc.ResidenceCityID,
+	})
+	ws.Graph.Add(kernel.Relation{
+		From: actor.ID, To: partner.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 90,
+		Tags: []string{modern.StageMarried},
+	})
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+
+	// 1. Open Family Planning modal via [H] on People tab, cycle options, check EN/RU across viewports.
+	m.ActiveTab = tui.TabSocial
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'h'}})
+	if !m.ShowFamilyPlanModal {
+		t.Fatal("expected [H] on People tab to open ShowFamilyPlanModal")
+	}
+	for row := 0; row < 6; row++ {
+		m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	}
+	m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown, X: 40, Y: 14})
+	m.FamilyPlanModalCursor = 1
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0132_family_plan_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "BW ") {
+				t.Fatalf("v0132_family_plan_modal_%s leaked banned 'BW ' token:\n%s", lang, plain)
+			}
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0132_family_plan_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+
+	// Minimize & Reopen roundtrip.
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowFamilyPlanModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedFamilyPlan {
+		t.Fatalf("expected MinimizedFamilyPlan in dock, got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowFamilyPlanModal {
+		t.Fatal("expected ReopenMinimizedModal to reopen ShowFamilyPlanModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 2. Active Parental Leave + Adoption Queue on Desk, Drawer, and People views.
+	pc.PregnancyMonthsLeft = 0
+	pc.ParentalLeaveUntilTick = ws.Clock.Tick + 6
+	pc.ParentalLeavePayRatio = 0.80
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, eng.Components, modern.CompSocial)
+	soc.ActiveAdoption = &modern.AdoptionState{Bracket: modern.AdoptBracketYoung, MonthsLeft: 7, TotalMonths: 11}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompSocial, soc)
+
+	m.ShowDrawer = true
+	for _, tab := range []tui.Tab{tui.TabDesk, tui.TabSocial} {
+		m.ActiveTab = tab
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			frame := m.View()
+			assertFrameGeometry(t, "v0132_status_"+lang, frame, 120, 36)
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "BW ") {
+				t.Fatalf("v0132 tab %d (%s) leaked banned 'BW ' token:\n%s", tab, lang, plain)
+			}
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0132 tab %d (%s) leaked raw key:\n%s", tab, lang, plain)
+			}
+		}
+	}
+
+	// 3. Friendly Preview command titles for all v0.13.2 commands.
+	rawFP, _ := sim.MarshalPayload(sim.FamilyPlanPayload{Kind: "preserve_fertility"})
+	rawLeave, _ := sim.MarshalPayload(sim.EndParentalLeaveEarlyPayload{})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdHaveChild, nil},
+		{sim.CmdFamilyPlan, rawFP},
+		{sim.CmdEndParentalLeaveEarly, rawLeave},
 	} {
 		for _, lang := range []string{"en", "ru"} {
 			m.Lang = lang
