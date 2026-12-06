@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -430,5 +431,104 @@ func TestV0111HabitsEdgeBranchesAndInpatientRehab(t *testing.T) {
 	}
 	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdRehabProgram, Payload: rawInp}); prev.Valid {
 		t.Fatal("expected incarcerated blocked from CmdRehabProgram")
+	}
+
+	// 3. Cover craving give_in_lapse, overdose crisis (ER, private_detox, refuse_help fatal & survival), and RU interrupt labels.
+	engOD, err := sim.NewPlayableModernEngine(1115, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     24,
+		CountryISO3:     "USA",
+		CityDefID:       "modern:city:nyc",
+		StartingCashUSD: 2_000_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine OD: %v", err)
+	}
+	wsOD := engOD.State
+	actorOD := wsOD.Entities.Get(wsOD.ActiveActorID)
+	_ = kernel.SetComponent(actorOD, engOD.Components, modern.CompHealth, modern.HealthComponent{
+		Habits: []modern.HabitTrackState{
+			{Kind: modern.HabitAlcohol, Stage: modern.HabitStageRemission, MonthsSober: 1, ExposureMonths: 14},
+			{Kind: modern.HabitSubstance, Stage: modern.HabitStageDependent, ExposureMonths: 14},
+		},
+	})
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletHabitCravingAlcohol, "give_in_lapse")
+	_ = engOD.FormatInterruptChoiceEffects("en", modern.StoryletHabitCravingAlcohol, "give_in_lapse")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletHabitCravingAlcohol, "resist_craving")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletHabitCravingAlcohol, "lean_on_support")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletHabitOverdoseCrisis, "emergency_er")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletHabitOverdoseCrisis, "private_detox")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletHabitOverdoseCrisis, "refuse_help")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletYouthExpulsion, "appeal_night_school")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletYouthExpulsion, "probation_transfer")
+	_ = engOD.FormatInterruptChoiceEffects("ru", modern.StoryletYouthExpulsion, "drop_out")
+
+	wsOD.PendingInterrupts = append(wsOD.PendingInterrupts, kernel.PendingInterrupt{
+		ID: "intr_lapse_alc", StoryletID: modern.StoryletHabitCravingAlcohol, Tick: wsOD.Clock.Tick,
+		Choices: []kernel.InterruptChoice{{ID: "resist_craving"}, {ID: "lean_on_support"}, {ID: "give_in_lapse"}},
+	})
+	mustApply(t, engOD, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: "intr_lapse_alc", ChoiceID: "give_in_lapse"})
+	hcOD, _, _ := kernel.GetComponent[modern.HealthComponent](actorOD, engOD.Components, modern.CompHealth)
+	if alc, _ := modern.GetHabit(&hcOD, modern.HabitAlcohol); alc.Stage != modern.HabitStageDependent {
+		t.Fatalf("expected give_in_lapse to revert alcohol to dependent, got %+v", alc)
+	}
+
+	wsOD.PendingInterrupts = append(wsOD.PendingInterrupts, kernel.PendingInterrupt{
+		ID: "intr_od_er", StoryletID: modern.StoryletHabitOverdoseCrisis, Tick: wsOD.Clock.Tick,
+		Choices: []kernel.InterruptChoice{{ID: "emergency_er"}, {ID: "private_detox"}, {ID: "refuse_help"}},
+	})
+	mustApply(t, engOD, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: "intr_od_er", ChoiceID: "emergency_er"})
+
+	wsOD.PendingInterrupts = append(wsOD.PendingInterrupts, kernel.PendingInterrupt{
+		ID: "intr_od_detox", StoryletID: modern.StoryletHabitOverdoseCrisis, Tick: wsOD.Clock.Tick,
+		Choices: []kernel.InterruptChoice{{ID: "emergency_er"}, {ID: "private_detox"}, {ID: "refuse_help"}},
+	})
+	mustApply(t, engOD, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: "intr_od_detox", ChoiceID: "private_detox"})
+
+	// Exercise refuse_help across ticks until lethal 35% OD branch triggers.
+	odDead := false
+	for tick := 1; tick <= 25 && actorOD.Alive; tick++ {
+		wsOD.Clock.Tick = kernel.Tick(tick)
+		wsOD.PendingInterrupts = append(wsOD.PendingInterrupts, kernel.PendingInterrupt{
+			ID: fmt.Sprintf("intr_od_ref_%d", tick), StoryletID: modern.StoryletHabitOverdoseCrisis, Tick: wsOD.Clock.Tick,
+			Choices: []kernel.InterruptChoice{{ID: "emergency_er"}, {ID: "private_detox"}, {ID: "refuse_help"}},
+		})
+		mustApply(t, engOD, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: fmt.Sprintf("intr_od_ref_%d", tick), ChoiceID: "refuse_help"})
+		if !actorOD.Alive {
+			odDead = true
+			break
+		}
+	}
+	if !odDead {
+		t.Fatal("expected refuse_help on repeated overdose crisis to trigger lethal outcome")
+	}
+
+	// 4. Cover validation/cooldown/prereq error branches for QuitHabit, RehabProgram, DistancePeer.
+	rawBadQuit, _ := sim.MarshalPayload(sim.QuitHabitPayload{Kind: "bad", Mode: "cold_turkey"})
+	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdQuitHabit, Payload: rawBadQuit}); prev.Valid {
+		t.Fatal("expected invalid habit kind rejected")
+	}
+	rawBadQuitMode, _ := sim.MarshalPayload(sim.QuitHabitPayload{Kind: modern.HabitSmoking, Mode: "magic"})
+	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdQuitHabit, Payload: rawBadQuitMode}); prev.Valid {
+		t.Fatal("expected invalid quit mode rejected")
+	}
+	rawBadReh, _ := sim.MarshalPayload(sim.RehabProgramPayload{Kind: "bad", Mode: "outpatient"})
+	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdRehabProgram, Payload: rawBadReh}); prev.Valid {
+		t.Fatal("expected invalid rehab kind rejected")
+	}
+	rawBadRehMode, _ := sim.MarshalPayload(sim.RehabProgramPayload{Kind: modern.HabitSmoking, Mode: "spa"})
+	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdRehabProgram, Payload: rawBadRehMode}); prev.Valid {
+		t.Fatal("expected invalid rehab mode rejected")
+	}
+	// Already clean/unblocked actor testing DistancePeer no-bad-peers and cooldown branches.
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDistancePeer}); prev.Valid {
+		t.Fatal("expected CmdDistancePeer blocked when BadCompanyLevel == 0")
+	}
+	hcEmp, _, _ := kernel.GetComponent[modern.HealthComponent](eng.State.Entities.Get(eng.State.ActiveActorID), eng.Components, modern.CompHealth)
+	hcEmp.YouthConduct.BadCompanyLevel = 1
+	_ = kernel.SetComponent(eng.State.Entities.Get(eng.State.ActiveActorID), eng.Components, modern.CompHealth, hcEmp)
+	mustApply(t, eng, sim.CmdDistancePeer, nil)
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDistancePeer}); prev.Valid {
+		t.Fatal("expected CmdDistancePeer blocked on 3m cooldown")
 	}
 }

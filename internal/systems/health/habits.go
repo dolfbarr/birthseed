@@ -72,7 +72,7 @@ func tickHabitsAndYouth(
 		}
 		for _, c := range candidates {
 			if pc.AgeYears < c.minAge {
-				if !(c.kind == modern.HabitSubstance && hc.YouthConduct.BadCompanyLevel >= 2 && pc.AgeYears >= 15) {
+				if c.kind != modern.HabitSubstance || hc.YouthConduct.BadCompanyLevel < 2 || pc.AgeYears < 15 {
 					continue
 				}
 			}
@@ -204,7 +204,7 @@ func tickHabitsAndYouth(
 			}
 
 			// Skip craving/relapse rolls while strictly inside an active inpatient rehab stay.
-			if !(hc.RehabInpatient && hc.RehabUntilTick > ws.Clock.Tick) {
+			if !hc.RehabInpatient || hc.RehabUntilTick <= ws.Clock.Tick {
 				relIn := modern.RelapseFactorsInput{
 					Willpower:          wil,
 					Stress:             ent.BaseStats[statStress],
