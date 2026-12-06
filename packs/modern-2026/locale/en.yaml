@@ -3138,3 +3138,207 @@ strings:
     text: "Profile Active"
   ui.dating.boost:
     text: "Subscription Boost"
+  modern.odds.strain:
+    text: "Relationship Strain"
+  modern.odds.lifestyle:
+    text: "Lifestyle & Cost Alignment"
+  modern.odds.ambition:
+    text: "Career Rung & Ambition"
+  modern.finance_mode.separate:
+    text: "Separate Ledgers"
+  modern.finance_mode.proportional_split:
+    text: "Proportional Split"
+  modern.finance_mode.joint_pool:
+    text: "Joint Household Pool"
+  modern.finance_mode.partner_supported:
+    text: "Partner-Supported / Dependent"
+  modern.dispute.topic.finances:
+    text: "Money & Spending"
+  modern.dispute.topic.neglect:
+    text: "Workaholism & Neglect"
+  modern.dispute.topic.values_traits:
+    text: "Values & Habits"
+  modern.dispute.topic.parenting:
+    text: "Parenting Priorities"
+  modern.dispute.topic.poly_jealousy:
+    text: "Time & Jealousy"
+  modern.dispute.topic.rushed_marriage:
+    text: "Early Adjustment Friction"
+  modern.dispute.topic.infidelity_aftermath:
+    text: "Trust & Betrayal Aftermath"
+  modern.dispute.action.talk_it_out:
+    text: "Talk It Out"
+  modern.dispute.action.compromise:
+    text: "Mutual Compromise"
+  modern.dispute.action.apologize:
+    text: "Sincere Apology"
+  modern.dispute.action.couples_counseling:
+    text: "Couples Counseling (3m)"
+  modern.dispute.action.trial_separation:
+    text: "Trial Separation"
+  modern.dispute.action.ultimatum_or_escalate:
+    text: "Issue Ultimatum"
+  modern.marital_prop.community_marital_gain:
+    text: "Community of Marital Gains (50/50)"
+  modern.marital_prop.equitable_distribution:
+    text: "Equitable Distribution"
+  modern.marital_prop.separation_religious_plural:
+    text: "Separate Property & Statutory Maintenance"
+  modern.divorce_access.no_fault:
+    text: "No-Fault Civil Divorce"
+  modern.divorce_access.fault_or_wait:
+    text: "Fault / Separation Waiting Period"
+  modern.divorce_access.civil_banned:
+    text: "Annulment / Legal Separation Only"
+  modern.divorce.mode.amicable:
+    text: "Amicable Divorce"
+  modern.divorce.mode.contested:
+    text: "Contested Divorce"
+  modern.divorce.mode.annulment:
+    text: "Judicial Annulment"
+  modern.romance_kind.counseling:
+    text: "Start Couples Counseling"
+  modern.romance_kind.reconcile:
+    text: "Reconcile Separation"
+  modern.romance_kind.toggle_ldr_travel:
+    text: "Toggle LDR Travel Visits"
+  modern.romance_kind.draft_prenup:
+    text: "Draft Prenuptial Agreement"
+  modern.romance_kind.separate:
+    text: "Trial Separation"
+  modern.romance_kind.divorce:
+    text: "File Divorce"
+  modern.reloc_plan.move_together:
+    text: "Move Together"
+  modern.reloc_plan.long_distance:
+    text: "Long-Distance (LDR)"
+  modern.reloc_plan.split_up:
+    text: "Part Ways"
+  modern.delta.finance_mode:
+    text: "Household Finances"
+  modern.delta.strain:
+    text: "Relationship Strain"
+  modern.delta.alimony:
+    text: "Spousal Support"
+  modern.err.finance_requires_partner:
+    text: "Partner finances require a living cohabiting or married partner."
+  modern.err.finance_cooldown:
+    text: "Household finance scheme can be changed once every 6 months ({{.Months}}m remaining)."
+  modern.err.supporter_insufficient:
+    text: "Designated supporter lacks sufficient income or liquidity cushion to sustain partner support."
+  modern.err.partner_supported_trust:
+    text: "Partner-Supported scheme requires Trust >= 55."
+  modern.err.prenup_requires_engaged:
+    text: "Prenuptial agreement requires an engaged partner prior to marriage."
+  modern.err.prenup_threshold:
+    text: "Prenuptial agreement is offered when net worth differs > 3x or when owning a business/property."
+  modern.err.divorce_phl_annulment:
+    text: "Local civil law requires Judicial Annulment or Trial Separation unless divorcing under foreign spouse law."
+  modern.err.divorce_wait_required:
+    text: "Local law requires separation/waiting period or contested fault grounds before divorce."
+  modern.err.no_active_dispute:
+    text: "No active dispute requires resolution with this partner."
+  modern.chron.finance_mode_set:
+    text: "Set household finance scheme with {{.Target}} to {{.Mode}}."
+  modern.chron.partner_support_shortfall:
+    text: "Partner support funding fell short — reverted household finances to Separate Ledgers and opened a money dispute."
+  modern.chron.prenup_drafted:
+    text: "Signed a prenuptial agreement with {{.Target}} (capping divorce marital-gain split at 25%)."
+  modern.chron.spouse_separated:
+    text: "Entered trial separation with {{.Target}}."
+  modern.chron.spouse_reconciled:
+    text: "Reconciled with {{.Target}} and ended trial separation (-Strain, +Trust)."
+  modern.chron.counseling_started:
+    text: "Enrolled in 3-month Couples Counseling with {{.Target}} (-Strain, +Trust)."
+  modern.chron.ldr_travel_on:
+    text: "Started monthly LDR Travel Visits with {{.Target}} ({{.Fee}}/mo, -55% distance strain)."
+  modern.chron.ldr_travel_off:
+    text: "Ended monthly LDR Travel Visits with {{.Target}}."
+  modern.chron.dispute_opened:
+    text: "A relationship dispute emerged with {{.Target}} over {{.Topic}}."
+  modern.chron.dispute_escalated:
+    text: "Unresolved dispute with {{.Target}} escalated to Severity {{.Severity}}."
+  modern.chron.dispute_resolved:
+    text: "Resolved dispute with {{.Target}} via {{.Action}}."
+  modern.chron.divorced_settlement:
+    text: "Finalized {{.Mode}} with {{.Target}}; net asset settlement {{.Settlement}}."
+  modern.chron.alimony_ended:
+    text: "Spousal alimony contract ended."
+  modern.chron.partner_moved_together:
+    text: "{{.Target}} agreed to relocate together with you."
+  modern.chron.partner_declined_move:
+    text: "{{.Target}} declined relocating right now; relationship transitioned to Long-Distance."
+  modern.chron.infidelity_scar:
+    text: "Trust rupture with {{.Target}} left a 24-month scar (-Romance, +Strain)."
+  modern.story.romance_active_dispute.title:
+    text: "Active Relationship Dispute"
+  modern.story.romance_active_dispute.body:
+    text: "Tension with {{.Target}} has boiled over into an unresolved conflict. How will you respond?"
+  modern.story.romance_active_dispute.choice_compromise:
+    text: "Reach a mutual compromise (-Strain, +Trust)"
+  modern.story.romance_active_dispute.choice_talk:
+    text: "Talk openly & apologize (-Strain)"
+  modern.story.romance_active_dispute.choice_separate:
+    text: "Take space via trial separation (+Stress)"
+  modern.story.romance_workaholic_neglect.title:
+    text: "Workaholism & Neglect Warning"
+  modern.story.romance_workaholic_neglect.body:
+    text: "Months of overwork and low relationship bandwidth have left {{.Target}} feeling sidelined."
+  modern.story.romance_workaholic_neglect.choice_rebalance:
+    text: "Rebalance priorities & cut hours (-Strain)"
+  modern.story.romance_workaholic_neglect.choice_getaway:
+    text: "Book a restorative getaway together (paid)"
+  modern.story.romance_workaholic_neglect.choice_career:
+    text: "Insist career comes first (+Strain)"
+  modern.story.romance_ldr_crossroads.title:
+    text: "Long-Distance Crossroads"
+  modern.story.romance_ldr_crossroads.body:
+    text: "Over a year apart from {{.Target}} has worn thin. What is the path forward?"
+  modern.story.romance_ldr_crossroads.choice_relocate:
+    text: "Commit to closing the distance soon"
+  modern.story.romance_ldr_crossroads.choice_travel:
+    text: "Fund regular LDR travel visits (-Strain)"
+  modern.story.romance_ldr_crossroads.choice_end:
+    text: "Part ways amicably"
+  modern.story.romance_financial_strain.title:
+    text: "Household Financial Strain"
+  modern.story.romance_financial_strain.body:
+    text: "Money pressure and cash shortfalls are putting heavy stress on your bond with {{.Target}}."
+  modern.story.romance_financial_strain.choice_frugal:
+    text: "Agree on a disciplined budget together (-Strain)"
+  modern.story.romance_financial_strain.choice_cushion:
+    text: "Reassure partner with savings recovery plan"
+  modern.story.romance_financial_strain.choice_argue:
+    text: "Blame each other over expenses (+Strain)"
+  modern.story.romance_temptation.title:
+    text: "Temptation Under Strain"
+  modern.story.romance_temptation.body:
+    text: "Prolonged distance and strain with {{.Target}} bring an unexpected moment of outside temptation."
+  modern.story.romance_temptation.choice_faithful:
+    text: "Stay faithful & step back ($0, +Trust, -Strain)"
+  modern.story.romance_temptation.choice_counseling:
+    text: "Confess struggles & seek counseling"
+  modern.story.romance_temptation.choice_betray:
+    text: "Cross the line (heavy Trust/Strain risk)"
+  modern.story.romance_betrayal_discovered.title:
+    text: "Betrayal Discovered"
+  modern.story.romance_betrayal_discovered.body:
+    text: "Concealed disloyalty involving {{.Target}} has come to light, shaking the foundation of trust."
+  modern.story.romance_betrayal_discovered.choice_end:
+    text: "End relationship cleanly"
+  modern.story.romance_betrayal_discovered.choice_repair:
+    text: "Commit to deep counseling & repair"
+  modern.story.romance_betrayal_discovered.choice_stability:
+    text: "Stay together for practical stability"
+  ui.finance.title:
+    text: "Household Finances & Partner Support"
+  ui.finance.allowance:
+    text: "Dependent Allowance"
+  ui.finance.supporter:
+    text: "Primary Supporter"
+  ui.dispute.title:
+    text: "Active Dispute & Reconciliation"
+  ui.dispute.severity:
+    text: "Severity"
+  ui.dispute.none:
+    text: "No active disputes right now."

@@ -3140,3 +3140,207 @@ strings:
     text: "Анкета активна"
   ui.dating.boost:
     text: "Премиум-буст"
+  modern.odds.strain:
+    text: "Напряжение в паре"
+  modern.odds.lifestyle:
+    text: "Уровень жизни и финансы"
+  modern.odds.ambition:
+    text: "Карьерный ранг и амбиции"
+  modern.finance_mode.separate:
+    text: "Раздельный бюджет"
+  modern.finance_mode.proportional_split:
+    text: "Долевое участие (по доходу)"
+  modern.finance_mode.joint_pool:
+    text: "Совместный семейный котёл"
+  modern.finance_mode.partner_supported:
+    text: "Иждивение / поддержка партнёра"
+  modern.dispute.topic.finances:
+    text: "Деньги и расходы"
+  modern.dispute.topic.neglect:
+    text: "Трудоголизм и нехватка внимания"
+  modern.dispute.topic.values_traits:
+    text: "Разница привычек и ценностей"
+  modern.dispute.topic.parenting:
+    text: "Вопросы воспитания детей"
+  modern.dispute.topic.poly_jealousy:
+    text: "Ревность и время вдвоём"
+  modern.dispute.topic.rushed_marriage:
+    text: "Ранняя притирка в браке"
+  modern.dispute.topic.infidelity_aftermath:
+    text: "Кризис после измены"
+  modern.dispute.action.talk_it_out:
+    text: "Поговорить начистоту"
+  modern.dispute.action.compromise:
+    text: "Взаимный компромисс"
+  modern.dispute.action.apologize:
+    text: "Искренне извиниться"
+  modern.dispute.action.couples_counseling:
+    text: "Семейная психотерапия (3 мес.)"
+  modern.dispute.action.trial_separation:
+    text: "Раздельное проживание (пауза)"
+  modern.dispute.action.ultimatum_or_escalate:
+    text: "Поставить ультиматум"
+  modern.marital_prop.community_marital_gain:
+    text: "Совместно нажитое имущество (50/50)"
+  modern.marital_prop.equitable_distribution:
+    text: "Справедливый раздел судом"
+  modern.marital_prop.separation_religious_plural:
+    text: "Раздельная собственность и содержание"
+  modern.divorce_access.no_fault:
+    text: "Развод без доказательства вины"
+  modern.divorce_access.fault_or_wait:
+    text: "По вине или после срока ожидания"
+  modern.divorce_access.civil_banned:
+    text: "Только аннулирование / раздельное жительство"
+  modern.divorce.mode.amicable:
+    text: "Мирный развод"
+  modern.divorce.mode.contested:
+    text: "Спорный судебный развод"
+  modern.divorce.mode.annulment:
+    text: "Судебное аннулирование брака"
+  modern.romance_kind.counseling:
+    text: "Начать семейную терапию"
+  modern.romance_kind.reconcile:
+    text: "Воссоединиться после паузы"
+  modern.romance_kind.toggle_ldr_travel:
+    text: "Переключить поездки на расстоянии"
+  modern.romance_kind.draft_prenup:
+    text: "Заключить брачный договор"
+  modern.romance_kind.separate:
+    text: "Разъехаться на паузу"
+  modern.romance_kind.divorce:
+    text: "Подать на развод"
+  modern.reloc_plan.move_together:
+    text: "Переехать вместе"
+  modern.reloc_plan.long_distance:
+    text: "Отношения на расстоянии (LDR)"
+  modern.reloc_plan.split_up:
+    text: "Расстаться при переезде"
+  modern.delta.finance_mode:
+    text: "Семейный бюджет"
+  modern.delta.strain:
+    text: "Напряжение в отношениях"
+  modern.delta.alimony:
+    text: "Алименты"
+  modern.err.finance_requires_partner:
+    text: "Для выбора режима бюджета нужен живой супруг или сожительствующий партнёр."
+  modern.err.finance_cooldown:
+    text: "Менять схему семейного бюджета можно раз в 6 месяцев (осталось {{.Months}} мес.)."
+  modern.err.supporter_insufficient:
+    text: "У содержащего партнёра недостаточно дохода или запаса ликвидности."
+  modern.err.partner_supported_trust:
+    text: "Режим иждивения / поддержки требует Доверия >= 55."
+  modern.err.prenup_requires_engaged:
+    text: "Брачный договор заключается до свадьбы на этапе помолвки."
+  modern.err.prenup_threshold:
+    text: "Брачный договор актуален при разнице капиталов > 3x или наличии бизнеса/недвижимости."
+  modern.err.divorce_phl_annulment:
+    text: "Местное право запрещает гражданский развод: доступно аннулирование или раздельное проживание."
+  modern.err.divorce_wait_required:
+    text: "По закону требуется период раздельного проживания или спорная процедура."
+  modern.err.no_active_dispute:
+    text: "Нет активного конфликта с этим партнёром."
+  modern.chron.finance_mode_set:
+    text: "Выбран режим бюджета с {{.Target}}: {{.Mode}}."
+  modern.chron.partner_support_shortfall:
+    text: "Средств на содержание не хватило — бюджет возвращён в раздельный режим, возник спор о деньгах."
+  modern.chron.prenup_drafted:
+    text: "Подписан брачный договор с {{.Target}} (доля нажитого при разводе ограничена 25%)."
+  modern.chron.spouse_separated:
+    text: "Начато раздельное проживание с {{.Target}}."
+  modern.chron.spouse_reconciled:
+    text: "Воссоединение с {{.Target}} после раздельного проживания (-Напряжение, +Доверие)."
+  modern.chron.counseling_started:
+    text: "Начат 3-месячный курс семейной психотерапии с {{.Target}} (-Напряжение, +Доверие)."
+  modern.chron.ldr_travel_on:
+    text: "Подключены ежемесячные поездки к {{.Target}} ({{.Fee}}/мес., -55% напряжения от дистанции)."
+  modern.chron.ldr_travel_off:
+    text: "Регулярные поездки на расстоянии с {{.Target}} отключены."
+  modern.chron.dispute_opened:
+    text: "В отношениях с {{.Target}} назрел конфликт: {{.Topic}}."
+  modern.chron.dispute_escalated:
+    text: "Нерешённый спор с {{.Target}} обострился до уровня {{.Severity}}."
+  modern.chron.dispute_resolved:
+    text: "Конфликт с {{.Target}} урегулирован: {{.Action}}."
+  modern.chron.divorced_settlement:
+    text: "Завершён {{.Mode}} с {{.Target}}; расчёт раздела активов: {{.Settlement}}."
+  modern.chron.alimony_ended:
+    text: "Выплаты супружеских алиментов завершены."
+  modern.chron.partner_moved_together:
+    text: "{{.Target}} согласился(ась) переехать вместе с вами."
+  modern.chron.partner_declined_move:
+    text: "{{.Target}} не может переехать сейчас — отношения перешли в формат на расстоянии (LDR)."
+  modern.chron.infidelity_scar:
+    text: "Подрыв доверия с {{.Target}} оставил след на 24 месяца (-Романтика, +Напряжение)."
+  modern.story.romance_active_dispute.title:
+    text: "Острый конфликт в паре"
+  modern.story.romance_active_dispute.body:
+    text: "Напряжение в отношениях с {{.Target}} переросло в открытый конфликт. Как вы поступите?"
+  modern.story.romance_active_dispute.choice_compromise:
+    text: "Пойти на взаимный компромисс (-Напряжение, +Доверие)"
+  modern.story.romance_active_dispute.choice_talk:
+    text: "Открыто поговорить и извиниться (-Напряжение)"
+  modern.story.romance_active_dispute.choice_separate:
+    text: "Взять паузу и разъехаться (+Стресс)"
+  modern.story.romance_workaholic_neglect.title:
+    text: "Трудоголизм и нехватка внимания"
+  modern.story.romance_workaholic_neglect.body:
+    text: "Месяцы переработок и дефицита внимания заставили {{.Target}} чувствовать себя в стороне."
+  modern.story.romance_workaholic_neglect.choice_rebalance:
+    text: "Пересмотреть приоритеты и сбавить темп (-Напряжение)"
+  modern.story.romance_workaholic_neglect.choice_getaway:
+    text: "Устроить совместную поездку (платно)"
+  modern.story.romance_workaholic_neglect.choice_career:
+    text: "Настоять на приоритете карьеры (+Напряжение)"
+  modern.story.romance_ldr_crossroads.title:
+    text: "Развилка отношений на расстоянии"
+  modern.story.romance_ldr_crossroads.body:
+    text: "Больше года жизни порознь с {{.Target}} истощили запас терпения. Что делать дальше?"
+  modern.story.romance_ldr_crossroads.choice_relocate:
+    text: "Решить вопрос о скором воссоединении в одном городе"
+  modern.story.romance_ldr_crossroads.choice_travel:
+    text: "Оплатить регулярные поездки друг к другу (-Напряжение)"
+  modern.story.romance_ldr_crossroads.choice_end:
+    text: "Спокойно расстаться по взаимному согласию"
+  modern.story.romance_financial_strain.title:
+    text: "Финансовое давление в семье"
+  modern.story.romance_financial_strain.body:
+    text: "Нехватка денег и долги резко усилили напряжение в паре с {{.Target}}."
+  modern.story.romance_financial_strain.choice_frugal:
+    text: "Согласовать строгий общий бюджет (-Напряжение)"
+  modern.story.romance_financial_strain.choice_cushion:
+    text: "Успокоить партнёра планом восстановления резервов"
+  modern.story.romance_financial_strain.choice_argue:
+    text: "Обвинять друг друга в тратах (+Напряжение)"
+  modern.story.romance_temptation.title:
+    text: "Искушение на фоне кризиса"
+  modern.story.romance_temptation.body:
+    text: "Длительная дистанция и ссоры с {{.Target}} создают риск серьёзного искушения на стороне."
+  modern.story.romance_temptation.choice_faithful:
+    text: "Сохранить верность и отступить ($0, +Доверие, -Напряжение)"
+  modern.story.romance_temptation.choice_counseling:
+    text: "Признаться в усталости и обратиться к терапии"
+  modern.story.romance_temptation.choice_betray:
+    text: "Переступить черту (тяжёлый риск для доверия)"
+  modern.story.romance_betrayal_discovered.title:
+    text: "Предательство раскрыто"
+  modern.story.romance_betrayal_discovered.body:
+    text: "Нарушение верности в паре с {{.Target}} стало явным и подорвало доверие."
+  modern.story.romance_betrayal_discovered.choice_end:
+    text: "Завершить отношения / подать на развод"
+  modern.story.romance_betrayal_discovered.choice_repair:
+    text: "Пройти терапию и попытаться спасти союз"
+  modern.story.romance_betrayal_discovered.choice_stability:
+    text: "Остаться вместе ради бытовой стабильности"
+  ui.finance.title:
+    text: "Семейный бюджет и поддержка партнёра"
+  ui.finance.allowance:
+    text: "Личный бюджет иждивенца"
+  ui.finance.supporter:
+    text: "Основной кормилец"
+  ui.dispute.title:
+    text: "Конфликт и примирение"
+  ui.dispute.severity:
+    text: "Острота"
+  ui.dispute.none:
+    text: "Активных конфликтов сейчас нет."
