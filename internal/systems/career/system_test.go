@@ -904,6 +904,57 @@ func TestCareerSabbaticalAndMedicalLeave(t *testing.T) {
 	}
 }
 
+func TestCareerMilitaryServicePause(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(56, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	cty := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(cty, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "KOR", Currency: "usd", IncomeTaxRate: 0.20, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: cty.ID, MedianFormalWage: 400_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 10_000_000, "firm_seed")
+
+	ent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(ent, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 21, ResidenceCountryID: cty.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: cty.ID,
+		Conscription: modern.ConscriptionState{
+			Status: modern.ConscriptionStatusActive, CountryISO3: "KOR", MonthsLeft: 6, JobPausedForService: true,
+		},
+	})
+	_ = kernel.SetComponent(ent, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: cty.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", Rung: 2, Currency: "usd",
+		MonthlySalary: 500_000, BaseMonthlySalary: 500_000, Performance: 71, TenureMonths: 9,
+		ExpatStipendMonthly: 100_000, ExpatStipendMonthsLeft: 3,
+	})
+	ws.Graph.Add(kernel.Relation{From: ent.ID, To: firm.ID, Kind: kernel.RelEmployedBy})
+
+	sys := career.New().WithCatalog(nil, nil)
+	ctx := &kernel.TickContext{
+		State: ws, Bus: kernel.NewEventBus(), Components: reg,
+		Catalog: mockCareerCatalog{resources: map[kernel.ResourceID]kernel.ResourceDef{"usd": {ID: "usd", Symbol: "$"}}},
+	}
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("career tick: %v", err)
+	}
+	if ws.Ledger.Balance(ent.ID, "usd") != 0 {
+		t.Fatalf("expected $0 civilian salary/expat stipend while conscripted, got %d", ws.Ledger.Balance(ent.ID, "usd"))
+	}
+	carAfter, _, _ := kernel.GetComponent[modern.CareerComponent](ent, reg, modern.CompCareer)
+	if carAfter.EmployerID != firm.ID || carAfter.Performance != 71 || carAfter.TenureMonths != 9 || carAfter.Rung != 2 {
+		t.Fatalf("expected employer/performance/tenure/rung frozen on military pause, got %+v", carAfter)
+	}
+}
+
 func TestProAthleteSenescencePromoGatesAndContractEnd(t *testing.T) {
 	t.Parallel()
 

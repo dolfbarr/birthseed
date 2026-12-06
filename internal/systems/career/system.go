@@ -263,7 +263,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			return err
 		}
 		hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
-		onSabbatical := hasHC && hc.SabbaticalUntilTick > ws.Clock.Tick
+		onMilitaryPause := modern.IsInFullTimeConscription(pc.Conscription) || pc.Conscription.JobPausedForService
+		onSabbatical := (hasHC && hc.SabbaticalUntilTick > ws.Clock.Tick) || onMilitaryPause
 		onMedicalLeave := hasHC && hc.MedicalLeaveUntilTick > ws.Clock.Tick && !onSabbatical
 		onParentalLeave := pc.ParentalLeaveUntilTick > ws.Clock.Tick && !onSabbatical && !onMedicalLeave
 

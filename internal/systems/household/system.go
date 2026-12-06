@@ -261,7 +261,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				pc.SchoolStatus = modern.SchoolStatusCompleted
 			}
 		}
-		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated && !modern.IsInFullTimeConscription(pc.Conscription) {
 			if spec, okSpec := modern.DegreeSpecFor(pc.EnrolledDegree); okSpec {
 				if hasGeo && pc.EnrolledStipendMonthly > 0 && country.Currency != "" &&
 					pc.LifetimeStipendMonthsUsed < 72 &&
@@ -488,7 +488,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 3. Natural aging, childhood milestones, periodic life journal snapshot & mortality curve.
+		// 3. Monthly conscription progression, natural aging, childhood milestones, periodic life journal & mortality curve.
+		ProcessConscriptionTick(ctx, ent, &pc, city, country, hasGeo)
 		s.applyAgingAndMortality(ctx, ent, &pc, city, country, hasGeo)
 		expireTermLifeIfAgedOut(ctx, ent, &pc)
 		if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%3 == 0 || len(pc.JournalHistory) == 0) {
@@ -545,6 +546,8 @@ func (s *System) buildStressContext(
 	onSabbatical := hcPtr != nil && hcPtr.SabbaticalUntilTick > ws.Clock.Tick
 	onMedicalLeave := hcPtr != nil && hcPtr.MedicalLeaveUntilTick > ws.Clock.Tick
 	onParentalLeave := pc.ParentalLeaveUntilTick > ws.Clock.Tick
+	onServicePause := modern.IsInFullTimeConscription(pc.Conscription)
+	conscriptedActive := ent.Tags[modern.TagConscripted] || modern.IsInAnyActiveConscription(pc.Conscription)
 
 	var selfHeadcounts []int
 	var gmManagedCount, bizDistressCount, bizRivalCount, bizDebtCount int
@@ -615,7 +618,7 @@ func (s *System) buildStressContext(
 		carPtr = &car
 		careerRung = car.Rung
 		careerBranch = car.Branch
-		if pc.AgeYears >= 18 && !onSabbatical && !onMedicalLeave && !onParentalLeave {
+		if pc.AgeYears >= 18 && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause {
 			if car.BandwidthCost > 0 {
 				used += car.BandwidthCost
 			} else {
@@ -626,7 +629,7 @@ func (s *System) buildStressContext(
 	agg = modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, cityPtr, ccPtr, pc, carPtr)
 
 	isStudent := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
-	if pc.AgeYears >= 18 && !pc.Retired && !isStudent && !employed && len(selfHeadcounts) == 0 && gmManagedCount == 0 {
+	if pc.AgeYears >= 18 && !pc.Retired && !isStudent && !employed && len(selfHeadcounts) == 0 && gmManagedCount == 0 && !onServicePause {
 		pc.UnemployedMonths++
 	} else {
 		pc.UnemployedMonths = 0
@@ -651,6 +654,11 @@ func (s *System) buildStressContext(
 		if pc.NomadBurnoutActive {
 			used += 6
 		}
+		if onServicePause {
+			used += 85
+		} else if pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription) {
+			used += 8
+		}
 		if socYouth, hasSocYouth, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocYouth {
 			used += s.v130SocialCirclesAndApprenticeBW(ws, pid, *pc, socYouth, hasSocYouth)
 		}
@@ -663,7 +671,7 @@ func (s *System) buildStressContext(
 		} else {
 			used += 9 // base life administration (9 + 6 single default Social Circles = 15 BW)
 		}
-		if isStudent {
+		if isStudent && !onServicePause {
 			if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
 				used += spec.BandwidthCost
 			}
@@ -677,6 +685,11 @@ func (s *System) buildStressContext(
 		}
 		if pc.NomadBurnoutActive {
 			used += 6
+		}
+		if onServicePause {
+			used += 85
+		} else if pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription) {
+			used += 8
 		}
 		if pc.JobSearchActive {
 			if employed {
@@ -709,10 +722,10 @@ func (s *System) buildStressContext(
 				used += 5
 			}
 		}
-		if employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
+		if employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
 			used -= agg.CommuteBWSave
 		}
-		if ((employed && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || isStudent) && agg.RemoteBWSave > 0 {
+		if ((employed && !onServicePause && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || (isStudent && !onServicePause)) && agg.RemoteBWSave > 0 {
 			used -= agg.RemoteBWSave
 		}
 		if hcPtr != nil {
@@ -954,7 +967,7 @@ func (s *System) buildStressContext(
 		UpkeepShortfall:           pc.UpkeepShortfallStreak > 0,
 		HasArrears:                hasArrears,
 		LegalStatus:               pc.LegalStatus,
-		Conscripted:               ent.Tags["conscripted"],
+		Conscripted:               conscriptedActive,
 		LDRActive:                 ldrActive,
 		SocialSupportContacts:     supportCount,
 		ItemStressOffset:          itemStressOffset,
@@ -964,6 +977,10 @@ func (s *System) buildStressContext(
 		OnSabbatical:              onSabbatical,
 		OnMedicalLeave:            onMedicalLeave,
 		OnParentalLeave:           onParentalLeave,
+		OnServicePause:            onServicePause,
+		ConscriptionHarshness:     modern.CountryConscriptionPolicyFor(pc.Conscription.CountryISO3).HarshnessMult,
+		ConscriptionCivilian:      pc.Conscription.Status == modern.ConscriptionStatusCivilian,
+		ConscriptionWeekend:       pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription),
 		HealthAmbientStressOffset: healthAmbOffset,
 	}
 
@@ -1553,9 +1570,12 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 
-	// Annual deterministic recomputation of dynamic earned personal traits on birthday ticks.
+	// Annual deterministic recomputation of dynamic earned personal traits and conscription screening on birthday ticks.
 	if age > prevAge && ent.Alive {
 		updateEarnedTraits(ctx, ent, pc)
+		if ent.ID == ws.ActiveActorID {
+			ProcessConscriptionBirthday(ctx, ent, pc, city, cc, hasGeo)
+		}
 	}
 	if hasGeo && ent.Alive && len(pc.TrustFunds) > 0 {
 		ProcessTrustFundsTick(ctx, ent, pc, prevAge, cc)
