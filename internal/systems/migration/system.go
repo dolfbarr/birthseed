@@ -163,10 +163,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			s.tickLanguages(ctx, ent, &pc, resCC, resCity, hasResCity, countryByID)
 		}
 
-		// 5. v0.14.1: Working Holiday progression, Accompanying Spouse host job search, and cross-border LDR stress.
+		// 5. v0.14.1: Working Holiday progression, Accompanying Spouse host job search, cross-border LDR, & v0.14.2 Nomad/MNC tracking.
 		if hasResCountry && resCC.ISO3 != "" {
 			s.tickWorkingHoliday(ctx, ent, &pc, resCC)
 			s.tickAccompanyingSpouseJobSearch(ctx, ent, &pc, resCC, resCity, hasResCity)
+			s.tickNomadBurnoutAndGlobalOperator(ctx, ent, &pc, resCC)
 		}
 		if pid == ws.ActiveActorID {
 			s.tickCrossBorderLDR(ctx, ent, &pc)
@@ -209,10 +210,11 @@ func (s *System) updateTaxResidency(
 		}
 	}
 
-	// Student / WHV / pending-asylum carve-out: keep prior home tax residency while non-domiciled.
+	// Student / WHV / pending-asylum / DNV tax-exempt carve-out: keep prior home tax residency while non-domiciled.
 	if rule1ISO != "" && strings.EqualFold(rule1ISO, resCC.ISO3) && pc.TaxResidencyCountryID != 0 && pc.TaxResidencyCountryID != pc.ResidenceCountryID {
 		if av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick); av != nil {
-			if av.Kind == modern.VisaStudent || av.Kind == modern.VisaWorkingHoliday || av.PendingAdjudication {
+			dnvExempt := av.Kind == modern.VisaDigitalNomad && modern.DigitalNomadPolicyForISO(resCC.ISO3, 0).TaxExemptDNV
+			if av.Kind == modern.VisaStudent || av.Kind == modern.VisaWorkingHoliday || av.PendingAdjudication || dnvExempt {
 				rule1ISO = ""
 			}
 		}
@@ -256,6 +258,33 @@ func (s *System) updateTaxResidency(
 	}
 	if nextTaxCountry != 0 {
 		pc.TaxResidencyCountryID = nextTaxCountry
+	}
+	// v0.14.2 Decision A1: Auto-apply optimal legal special expat / non-dom / DNV-exempt tax regime upon arrival.
+	if nextCC, hasNext := countryByID[pc.TaxResidencyCountryID]; hasNext && pc.TaxResidencyCountryID == pc.ResidenceCountryID {
+		if av := modern.FindActiveVisa(pc.ActiveVisas, nextCC.ISO3, ws.Clock.Tick); av != nil && av.ExpatTaxActiveUntil == 0 {
+			sectorID := ""
+			if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); hasCar {
+				sectorID = car.SectorID
+			}
+			edu := ent.BaseStats["core:stat:education"]
+			regime, flatRate, durMo, _ := modern.AutoExpatTaxRegimeForArrival(nextCC.ISO3, sectorID, edu, av.Kind)
+			if durMo > 0 {
+				for i := range pc.ActiveVisas {
+					v := &pc.ActiveVisas[i]
+					if strings.EqualFold(v.CountryISO3, av.CountryISO3) && v.Kind == av.Kind && v.GrantedAtTick == av.GrantedAtTick {
+						v.ExpatTaxActiveUntil = ws.Clock.Tick + kernel.Tick(durMo)
+						v.ExpatFlatTaxRate = flatRate
+						break
+					}
+				}
+				if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.expat_tax_applied", map[string]kernel.ParamValue{
+						"Country": kernel.EntityParam(pc.TaxResidencyCountryID),
+						"Regime":  kernel.RefParam(kernel.NewTextRef("ui.mob.tax_regime."+regime, nil)),
+					}), nil)
+				}
+			}
+		}
 	}
 }
 
@@ -841,6 +870,45 @@ func (s *System) tickAccompanyingSpouseJobSearch(
 			"Target":  kernel.EntityParam(targetSpouse.ID),
 			"Country": kernel.EntityParam(pc.ResidenceCountryID),
 		}), nil)
+	}
+}
+
+func (s *System) tickNomadBurnoutAndGlobalOperator(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	resCC modern.CountryComponent,
+) {
+	ws := ctx.State
+	if slices.Contains(pc.RecentMoveTicks, ws.Clock.Tick) {
+		pc.SettledMonthsInCity = 0
+	} else if pc.ResidenceCityID != 0 {
+		pc.SettledMonthsInCity++
+	}
+	moves24 := modern.CountMovesInWindow(pc.RecentMoveTicks, ws.Clock.Tick, 24)
+	if moves24 >= 3 && !pc.NomadBurnoutActive {
+		pc.NomadBurnoutActive = true
+		if ent.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.nomad_burnout_started", nil), nil)
+		}
+	} else if pc.NomadBurnoutActive && pc.SettledMonthsInCity >= 6 && moves24 < 3 {
+		pc.NomadBurnoutActive = false
+		if ent.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.nomad_burnout_cleared", nil), nil)
+		}
+	}
+
+	if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+		if av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick); av != nil && av.Kind == modern.VisaICT {
+			car.ExpatMonthsAbroad++
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car)
+			if car.ExpatMonthsAbroad >= 18 && !slices.Contains(pc.EarnedTraits, "global_operator") {
+				pc.EarnedTraits = append(pc.EarnedTraits, "global_operator")
+				if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.global_operator_earned", nil), nil)
+				}
+			}
+		}
 	}
 }
 

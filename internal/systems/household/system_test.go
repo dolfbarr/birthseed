@@ -940,4 +940,32 @@ func TestHouseholdParentalLeaveExpirationBWAndStress(t *testing.T) {
 	if !foundEndChron {
 		t.Fatal("expected modern.chron.parental_leave_ended logged on leave expiration")
 	}
+
+	// Verify +18% short-stay nomad rent surcharge & +6 BW / +1.0 stress on NomadBurnoutActive.
+	baseRent, _, _ := household.EstimateMonthlyLivingCost(ws, modern.CityComponent{RentIndex: 1.0, CostOfLivingMult: 1.0, MedianFormalWage: 500_000}, modern.CountryComponent{Currency: "usd", CPIIndex: 1.0}, modern.PersonComponent{AgeYears: 28}, false)
+	nomadPC := modern.PersonComponent{
+		AgeYears:           28,
+		ResidenceCountryID: country.ID,
+		ActiveVisas:        []modern.VisaRecord{{CountryID: country.ID, CountryISO3: "USA", Kind: modern.VisaDigitalNomad, GrantedAtTick: 1, ExpiresAtTick: 24}},
+	}
+	nomadRent, _, _ := household.EstimateMonthlyLivingCost(ws, modern.CityComponent{RentIndex: 1.0, CostOfLivingMult: 1.0, MedianFormalWage: 500_000}, modern.CountryComponent{Currency: "usd", CPIIndex: 1.0}, nomadPC, false)
+	if nomadRent <= baseRent {
+		t.Fatalf("expected +18%% short-stay nomad rent > base %d, got %d", baseRent, nomadRent)
+	}
+	pcBurn := pc3
+	bwBefore := pcBurn.BandwidthUsed
+	stressBefore := actor.BaseStats["core:stat:stress"]
+	pcBurn.NomadBurnoutActive = true
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcBurn)
+	ws.Clock.Tick = 4
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("nomad burnout tick: %v", err)
+	}
+	pcBurnAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pcBurnAfter.BandwidthUsed != bwBefore+6 {
+		t.Fatalf("expected NomadBurnout +6 BW (%d -> %d), got %d", bwBefore, bwBefore+6, pcBurnAfter.BandwidthUsed)
+	}
+	if actor.BaseStats["core:stat:stress"] <= stressBefore {
+		t.Fatalf("expected stress increase on NomadBurnoutActive: before=%.2f after=%.2f", stressBefore, actor.BaseStats["core:stat:stress"])
+	}
 }

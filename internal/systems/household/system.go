@@ -209,6 +209,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 		}
+		if pc.NomadBurnoutActive {
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.0, 0, 100)
+		}
 		if agg.HealthRegenMonthly > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 			curHP := ent.BaseStats[statHealth]
 			if curHP < 95 {
@@ -645,6 +648,9 @@ func (s *System) buildStressContext(
 		if pc.ActiveLanguageCourse != "" {
 			used += 6
 		}
+		if pc.NomadBurnoutActive {
+			used += 6
+		}
 		if socYouth, hasSocYouth, _ := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial); hasSocYouth {
 			used += s.v130SocialCirclesAndApprenticeBW(ws, pid, *pc, socYouth, hasSocYouth)
 		}
@@ -667,6 +673,9 @@ func (s *System) buildStressContext(
 		}
 		used += sideHustleBW
 		if pc.ActiveLanguageCourse != "" {
+			used += 6
+		}
+		if pc.NomadBurnoutActive {
 			used += 6
 		}
 		if pc.JobSearchActive {
@@ -1067,6 +1076,8 @@ func EstimateMonthlyLivingCost(
 	}
 	if ownsPrimary {
 		houseTier *= 0.25 // owner pays property tax & maintenance instead of rent
+	} else if modern.IsShortStayNomadRent(pc, ws.Clock.Tick) {
+		houseTier *= 1.18
 	}
 
 	rentBps := int64(math.Round(0.34 * rentMult * houseTier * scale * 10_000))

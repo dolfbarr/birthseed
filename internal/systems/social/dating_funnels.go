@@ -753,6 +753,9 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		chance += 0.08
 	}
 	chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc)*whvSocialMult(ctx, pc), 0.03, 0.70)
+	if pc.NomadBurnoutActive {
+		chance *= 0.70
+	}
 	if fRNG.Float64() >= chance {
 		return nil
 	}

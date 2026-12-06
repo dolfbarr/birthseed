@@ -538,6 +538,116 @@ func TestOpportunitiesCulturalExchangeTargetsForeignWHVCity(t *testing.T) {
 	_ = sys.Tick(ctx)
 }
 
+func TestOpportunitiesV142MNCFootprintExpatAndDomesticBusinessTrip(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(1428, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		{ID: "eur", Symbol: "€", BaseFX: 0.92},
+		{ID: "sgd", Symbol: "S$", BaseFX: 1.35},
+	}, 1, 2, 3)
+
+	usa := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(usa, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0})
+	nyc := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(nyc, reg, modern.CompCity, modern.CityComponent{CountryID: usa.ID, MedianFormalWage: 650_000})
+	aus := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(aus, reg, modern.CompCity, modern.CityComponent{CountryID: usa.ID, MedianFormalWage: 540_000})
+
+	deu := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(deu, reg, modern.CompCountry, modern.CountryComponent{ISO3: "DEU", Currency: "eur", CPIIndex: 1.0})
+	ber := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(ber, reg, modern.CompCity, modern.CityComponent{CountryID: deu.ID, MedianFormalWage: 420_000})
+
+	sgp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(sgp, reg, modern.CompCountry, modern.CountryComponent{ISO3: "SGP", Currency: "sgd", CPIIndex: 1.0})
+	sgCity := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(sgCity, reg, modern.CompCity, modern.CityComponent{CountryID: sgp.ID, MedianFormalWage: 580_000})
+
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: nyc.ID, SectorID: "tech", MNCGroupID: "mnc:stratos_cloudworks", MNCFootprintISO3s: []string{"USA", "SGP"},
+	})
+
+	actor := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true,
+		BaseStats: map[kernel.StatID]float64{"core:stat:education": 80, "core:stat:reputation": 55},
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, CitizenshipCountryID: usa.ID, ResidenceCountryID: usa.ID, ResidenceCityID: nyc.ID, ResidencyMonths: 24,
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: nyc.ID, EmployerCountryID: usa.ID, Rung: 3, SectorID: "tech",
+	})
+	ws.ActiveActorID = actor.ID
+	ws.Focus = kernel.FocusScoutDeals
+	sys := opportunities.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	sawMNCExpat := false
+	sawBizTrip := false
+	for q := 1; q <= 120; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("v142 tick q=%d: %v", q, err)
+		}
+		for _, o := range ws.Opportunities {
+			if o.Kind == "expat_posting" {
+				sawMNCExpat = true
+				if o.TargetID != sgCity.ID {
+					t.Fatalf("expected MNC footprint preference to select SGP city (%d), got %d", sgCity.ID, o.TargetID)
+				}
+			}
+			if o.Kind == "business_trip" {
+				sawBizTrip = true
+				if o.TargetID != aus.ID || o.Resource != "usd" {
+					t.Fatalf("expected domestic business_trip to Austin (%d, usd), got target=%d res=%q", aus.ID, o.TargetID, o.Resource)
+				}
+			}
+		}
+	}
+	if !sawMNCExpat || !sawBizTrip {
+		t.Fatalf("expected both MNC expat_posting (%v) and domestic business_trip (%v)", sawMNCExpat, sawBizTrip)
+	}
+
+	// Cover single-city fallback in pickDomesticBranchCity & unpromoted MNC footprint fallback in pickMNCExpatCity.
+	chi := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(chi, reg, modern.CompCity, modern.CityComponent{CountryID: usa.ID, MedianFormalWage: 580_000})
+	_ = chi
+	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: ber.ID, SectorID: "tech", MNCGroupID: "mnc:stratos", MNCFootprintISO3s: []string{"ARE"},
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, CitizenshipCountryID: deu.ID, ResidenceCountryID: deu.ID, ResidenceCityID: ber.ID, ResidencyMonths: 24,
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: ber.ID, EmployerCountryID: deu.ID, Rung: 3, SectorID: "tech",
+	})
+	sawFallbackExpat, sawSingleCityBiz := false, false
+	for q := 121; q <= 200; q++ {
+		ws.Opportunities = nil
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		for _, o := range ws.Opportunities {
+			if o.Kind == "expat_posting" && o.TargetID != 0 {
+				sawFallbackExpat = true
+			}
+			if o.Kind == "business_trip" && o.TargetID == ber.ID {
+				sawSingleCityBiz = true
+			}
+		}
+		if sawFallbackExpat && sawSingleCityBiz {
+			break
+		}
+	}
+	if !sawFallbackExpat || !sawSingleCityBiz {
+		t.Fatalf("expected fallback expat (%v) and single-city business_trip (%v)", sawFallbackExpat, sawSingleCityBiz)
+	}
+}
+
 func pc2OrSelf(reg *kernel.ComponentRegistry, ent *kernel.Entity) modern.PersonComponent {
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](ent, reg, modern.CompPerson)
 	return pc

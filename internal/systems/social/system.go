@@ -170,7 +170,14 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 			}
 			switch kind {
 			case kernel.RelFriend, kernel.RelMentor, kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance:
-				rel.Strength = clampVal(rel.Strength-friendDecay-audFamilyDecay, 0, 100)
+				dec := friendDecay
+				if hasAPC && (kind == kernel.RelFriend || kind == kernel.RelMentor) {
+					if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); okO &&
+						opc.ResidenceCountryID != 0 && actorPC.ResidenceCountryID != 0 && opc.ResidenceCountryID != actorPC.ResidenceCountryID {
+						dec *= 2.0
+					}
+				}
+				rel.Strength = clampVal(rel.Strength-dec-audFamilyDecay, 0, 100)
 			case kernel.RelPartner:
 				lastTick := kernel.Tick(rel.Meta[modern.MetaLastInteractTick])
 				if ws.Clock.Tick >= lastTick+3 {

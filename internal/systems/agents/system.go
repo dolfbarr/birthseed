@@ -172,6 +172,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
+		if ebitda > 0 {
+			fc.PositiveEBITDAStreak++
+		} else {
+			fc.PositiveEBITDAStreak = 0
+		}
+
 		if ebitda < 0 || avail < payroll {
 			fc.DistressStreak++
 			if fc.Headcount > 2 {

@@ -1132,4 +1132,51 @@ func TestCareerParentalLeavePayrollAndThirdTrimesterOnsitePenalty(t *testing.T) 
 	if carPar.Performance != 71 || carPar.TenureMonths != 1 {
 		t.Fatalf("expected frozen Perf=71 & Tenure=1 on parental leave, got %+v", carPar)
 	}
+
+	// Verify MNC CumulativeMNCMonths, ExpatStipendMonthly payout, and cross-border TZ desync stress & Perf cap.
+	mncFirm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = kernel.SetComponent(mncFirm, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", MNCGroupID: "mnc:stratos_cloudworks",
+	})
+	_ = ws.Ledger.Mint(0, mncFirm.ID, "usd", 10_000_000, "mnc_seed")
+
+	jpTr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	jpHH := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	jp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(jp, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "JPN", Currency: "usd", IncomeTaxRate: 0.25, TreasuryID: jpTr.ID, HouseholdPoolID: jpHH.ID, TZOffset: 9,
+	})
+	tok := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(tok, reg, modern.CompCity, modern.CityComponent{CountryID: jp.ID})
+
+	// Update us.TZOffset to -5 -> |(-5) - 9| = 14h (> 9h desync -> 75 perf cap + +3.5 stress).
+	usCC, _, _ := kernel.GetComponent[modern.CountryComponent](us, reg, modern.CompCountry)
+	usCC.TZOffset = -5
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, usCC)
+
+	nomad := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:stress": 10}})
+	_ = kernel.SetComponent(nomad, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, ResidenceCountryID: jp.ID, ResidenceCityID: tok.ID, TaxResidencyCountryID: us.ID,
+		EarnedTraits: []string{"global_operator"},
+	})
+	_ = kernel.SetComponent(nomad, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: mncFirm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "software_engineer", SectorID: "tech", Branch: "mgmt", Rung: 4, RemoteTier: modern.RemoteGlobal,
+		Currency: "usd", MonthlySalary: 500_000, BaseMonthlySalary: 500_000, Performance: 92,
+		ExpatStipendMonthly: 50_000, ExpatStipendMonthsLeft: 2,
+	})
+	ws.Clock.Tick++
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("v0.14.2 career tick: %v", err)
+	}
+	nomCar, _, _ := kernel.GetComponent[modern.CareerComponent](nomad, reg, modern.CompCareer)
+	if nomCar.CumulativeMNCMonths != 1 || nomCar.ExpatStipendMonthsLeft != 1 || nomCar.Performance > 75 {
+		t.Fatalf("expected CumMNC=1 StipendLeft=1 Perf<=75, got %+v", nomCar)
+	}
+	if nomad.BaseStats["core:stat:stress"] < 13.4 {
+		t.Fatalf("expected +3.5 TZ desync stress, got %.2f", nomad.BaseStats["core:stat:stress"])
+	}
+	if ws.Ledger.Balance(nomad.ID, "usd") != 450_000 { // 500k - 20% tax = 400k + 50k stipend = 450k
+		t.Fatalf("expected 450_000 net salary + stipend, got %d", ws.Ledger.Balance(nomad.ID, "usd"))
+	}
 }

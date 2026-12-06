@@ -394,19 +394,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 4. SFC Salary Transfer: Employer firm -> Person (fallback to Employer country HouseholdPool).
+		// 4. SFC Salary & Expat Stipend Transfers: Employer firm -> Person (fallback to HouseholdPool).
 		var netSalary kernel.Amount
 		if grossSalary > 0 {
-			payerID := career.EmployerID
-			allowOD := false
-			if ws.Ledger.Balance(payerID, career.Currency) < grossSalary {
-				if empCountry := ws.Entities.Get(career.EmployerCountryID); empCountry != nil {
-					if empCC, ok, _ := kernel.GetComponent[modern.CountryComponent](empCountry, ctx.Components, modern.CompCountry); ok && empCC.HouseholdPoolID != 0 {
-						payerID = empCC.HouseholdPoolID
-						allowOD = true
-					}
-				}
-			}
+			payerID, allowOD := resolveFirmOrPoolPayer(ctx, career.EmployerID, career.EmployerCountryID, pc.ResidenceCountryID, career.Currency, grossSalary)
 			if payerID != 0 {
 				txReason := "career:salary"
 				if onParentalLeave {
@@ -420,6 +411,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			// 5. Tax Residency Personal Income Tax Withholding.
 			netSalary = s.withholdIncomeTax(ctx, pid, pc, career.Currency, grossSalary)
 		}
+		if !onSabbatical && !onMedicalLeave && !onParentalLeave && career.ExpatStipendMonthsLeft > 0 && career.ExpatStipendMonthly > 0 {
+			stPayer, stOD := resolveFirmOrPoolPayer(ctx, career.EmployerID, career.EmployerCountryID, pc.ResidenceCountryID, career.Currency, career.ExpatStipendMonthly)
+			if stPayer != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, stPayer, pid, career.Currency, career.ExpatStipendMonthly, "career:expat_stipend", stOD)
+			}
+			career.ExpatStipendMonthsLeft--
+		}
 
 		// 6. Playable 3-year bankruptcy wage garnishment (20% of net pay to household pool).
 		if netSalary > 0 && ws.Clock.Tick < pc.BankruptUntilTick {
@@ -432,11 +430,36 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 7. Tenure, career history accumulation, layoff hazard (interactive for active actor), dual-track promotion / fork, and merit raise.
+		// 7. Tenure, MNC continuity, timezone desync friction, career history, layoff hazard, and promotions.
 		if career.BaseMonthlySalary <= 0 {
 			career.BaseMonthlySalary = career.MonthlySalary
 		}
 		career.TenureMonths++
+		firmDistress := 0
+		isMNCFirm := false
+		if fEnt := ws.Entities.Get(career.EmployerID); fEnt != nil {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasF {
+				firmDistress = fc.DistressStreak
+				isMNCFirm = fc.MNCGroupID != ""
+			}
+		}
+		if isMNCFirm {
+			career.CumulativeMNCMonths++
+		}
+		var tzLayoffFriction float64
+		if career.EmployerCountryID != 0 && pc.ResidenceCountryID != 0 && career.EmployerCountryID != pc.ResidenceCountryID &&
+			(career.RemoteTier == modern.RemoteGlobal || career.RemoteTier == modern.RemoteRegional) {
+			if tzDiff, okTZ := countryTZDiff(ctx, career.EmployerCountryID, pc.ResidenceCountryID); okTZ {
+				tzStress, tzPerfCap, _, tzLay := modern.TimezoneDesyncPenalty(tzDiff)
+				if tzStress > 0 {
+					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+tzStress, 0, 100)
+				}
+				if tzPerfCap < 100 && career.Performance > tzPerfCap {
+					career.Performance = tzPerfCap
+				}
+				tzLayoffFriction = tzLay
+			}
+		}
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 1)
 
 		if onMedicalLeave || onParentalLeave {
@@ -449,12 +472,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		firmDistress := 0
-		if fEnt := ws.Entities.Get(career.EmployerID); fEnt != nil {
-			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasF {
-				firmDistress = fc.DistressStreak
-			}
-		}
 		empUnemp := 0.0
 		if empCtry := ws.Entities.Get(career.EmployerCountryID); empCtry != nil {
 			empUnemp = empCtry.BaseStats["modern:stat:unemployment"]
@@ -463,6 +480,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// 7a. Monthly restructuring layoff hazard (skip if a layoff notice is already pending).
 		if pc.PendingLayoff == nil {
 			hazard := modern.LayoffHazard(empUnemp, firmDistress, career.Rung, pc.Innate, pc.CongenitalTraits)
+			if tzLayoffFriction > 0 {
+				hazard = clamp(hazard+tzLayoffFriction, 0, 0.95)
+			}
 			if career.Performance < 45 && firmDistress > 0 && career.TenureMonths >= 6 {
 				hazard = clamp(hazard+0.02, 0, 0.95)
 			}
@@ -687,6 +707,38 @@ func hasPlayerSelfManagedBusiness(ws *kernel.WorldState, comps *kernel.Component
 		}
 	}
 	return false
+}
+
+func resolveFirmOrPoolPayer(ctx *kernel.TickContext, employerID, empCountryID, resCountryID kernel.EntityID, ccy kernel.ResourceID, amt kernel.Amount) (kernel.EntityID, bool) {
+	ws := ctx.State
+	if employerID != 0 && ws.Ledger.Balance(employerID, ccy) >= amt {
+		return employerID, false
+	}
+	for _, cid := range []kernel.EntityID{empCountryID, resCountryID} {
+		if cid == 0 {
+			continue
+		}
+		if cEnt := ws.Entities.Get(cid); cEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok && cc.HouseholdPoolID != 0 {
+				return cc.HouseholdPoolID, true
+			}
+		}
+	}
+	return employerID, false
+}
+
+func countryTZDiff(ctx *kernel.TickContext, cA, cB kernel.EntityID) (int, bool) {
+	entA := ctx.State.Entities.Get(cA)
+	entB := ctx.State.Entities.Get(cB)
+	if entA == nil || entB == nil {
+		return 0, false
+	}
+	ccA, okA, _ := kernel.GetComponent[modern.CountryComponent](entA, ctx.Components, modern.CompCountry)
+	ccB, okB, _ := kernel.GetComponent[modern.CountryComponent](entB, ctx.Components, modern.CompCountry)
+	if !okA || !okB {
+		return 0, false
+	}
+	return ccA.TZOffset - ccB.TZOffset, true
 }
 
 func forfeitEmployerRSUs(ws *kernel.WorldState, pid, employerID kernel.EntityID) {

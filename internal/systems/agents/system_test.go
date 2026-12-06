@@ -163,8 +163,8 @@ func TestAgentsSystemProfitableExpansionLiquidationAndEdgeCases(t *testing.T) {
 		ws.Clock.Tick++
 	}
 	fc, _, _ := kernel.GetComponent[modern.FirmComponent](boom, reg, modern.CompFirm)
-	if len(fc.TrailingEBITDA) != 24 || fc.Headcount <= 1 {
-		t.Fatalf("expected 24 EBITDA entries and hiring growth, got len=%d hc=%d", len(fc.TrailingEBITDA), fc.Headcount)
+	if len(fc.TrailingEBITDA) != 24 || fc.Headcount <= 1 || fc.PositiveEBITDAStreak < 12 {
+		t.Fatalf("expected 24 EBITDA entries, hiring growth, and positive EBITDA streak, got len=%d hc=%d streak=%d", len(fc.TrailingEBITDA), fc.Headcount, fc.PositiveEBITDAStreak)
 	}
 	if ws.Ledger.Balance(tr.ID, "usd") <= 0 {
 		t.Fatal("expected corporate taxes collected by treasury")

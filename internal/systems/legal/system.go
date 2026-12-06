@@ -103,9 +103,11 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 
 		liquidUSD := modern.ComputeLiquidUSD(ws, ent.ID)
 		var lobbyInfluence float64
+		var resISO string
 		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 			if cc, hasC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasC {
 				lobbyInfluence = cc.LobbyInfluence
+				resISO = cc.ISO3
 			}
 		}
 
@@ -118,6 +120,24 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 		if lobbyInfluence >= 0.25 {
 			delta += 0.35
+		}
+		if pc.ResidencyMonths >= 6 && !modern.IsTerritorialTaxISO(resISO) {
+			for _, oe := range ws.Graph.Outgoing(ent.ID, kernel.RelOwns) {
+				bEnt := ws.Entities.Get(oe.To)
+				if bEnt == nil || !bEnt.Alive || (bEnt.Kind != kernel.KindBusiness && bEnt.Kind != kernel.KindFirm) {
+					continue
+				}
+				fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, ctx.Components, modern.CompFirm)
+				if !okF || !fc.PlayerOwned || fc.HasGM {
+					continue
+				}
+				if bCityEnt := ws.Entities.Get(fc.CityID); bCityEnt != nil {
+					if bCity, okC, _ := kernel.GetComponent[modern.CityComponent](bCityEnt, ctx.Components, modern.CompCity); okC && bCity.CountryID != 0 && bCity.CountryID != pc.ResidenceCountryID {
+						delta += 0.8
+						break
+					}
+				}
+			}
 		}
 		if pc.LegalDefenseTier > 0 {
 			delta -= 0.55 * float64(pc.LegalDefenseTier)

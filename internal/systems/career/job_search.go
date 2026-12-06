@@ -102,7 +102,8 @@ func (s *System) tryAnnualPromotion(
 	career *modern.CareerComponent,
 	firmDistress int,
 ) bool {
-	if career.TenureMonths%12 != 0 || career.TenureMonths < 24 || career.Performance < 72 {
+	effTenure := career.TenureMonths + career.CumulativeMNCMonths
+	if career.TenureMonths%12 != 0 || effTenure < 24 || career.Performance < 72 {
 		return false
 	}
 	ws := ctx.State
@@ -127,7 +128,7 @@ func (s *System) tryAnnualPromotion(
 				}
 				degMatch := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, icDef.RequiredDegree, "", workISO3, hasMeister) ||
 					modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, mgmtDef.RequiredDegree, "", workISO3, hasMeister)
-				prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+				prob := modern.PromotionChance(career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 				if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
 					prob = math.Min(prob+uniDelta, 0.90)
 				}
@@ -135,6 +136,7 @@ func (s *System) tryAnnualPromotion(
 					prob = math.Min(prob+0.05, 0.95)
 				}
 				prob = math.Max(0.02, math.Min(0.95, prob+promoNetworkAdjustment(ws, pid)))
+				prob = s.applyMobilityPromoOdds(ctx, *pc, *career, prob)
 				if prob <= 0 || kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() >= prob {
 					return false
 				}
@@ -213,7 +215,7 @@ func (s *System) tryAnnualPromotion(
 				}
 			}
 			degMatch := nextDef.RequiredDegree != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, nextDef.RequiredDegree, "", workISO3, hasMeister)
-			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			prob := modern.PromotionChance(career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 			switch nextDef.ID {
 			case "pro_athlete_allstar":
 				hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
@@ -241,6 +243,7 @@ func (s *System) tryAnnualPromotion(
 				prob = math.Min(prob+0.05, 0.95)
 			}
 			prob = math.Max(0.02, math.Min(0.95, prob+promoNetworkAdjustment(ws, pid)))
+			prob = s.applyMobilityPromoOdds(ctx, *pc, *career, prob)
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
 				newSal := s.computePromotedSalary(ctx, *career, nextDef.WageMult)
 				s.applyDirectPromotion(ctx, pid, pc, career, nextDef, newSal)
@@ -255,10 +258,11 @@ func (s *System) tryAnnualPromotion(
 	if step, hasNext := modern.NextCareerRung(career.CareerDefID); hasNext {
 		if edu >= step.MinEducation-8 {
 			degMatch := step.PreferredDeg != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, step.PreferredDeg, "", workISO3, hasMeister)
-			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			prob := modern.PromotionChance(career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
 				prob = math.Min(prob+uniDelta, 0.90)
 			}
+			prob = s.applyMobilityPromoOdds(ctx, *pc, *career, prob)
 			if prob > 0 && kernel.SplitRNG(ws.Seed, "career_promo", pid, ws.Clock.Tick).Float64() < prob {
 				newSal := s.computePromotedSalary(ctx, *career, step.NextWageMult)
 				career.CareerDefID = step.NextCareerID
@@ -292,6 +296,27 @@ func (s *System) tryAnnualPromotion(
 		}
 	}
 	return false
+}
+
+func (s *System) applyMobilityPromoOdds(ctx *kernel.TickContext, pc modern.PersonComponent, career modern.CareerComponent, prob float64) float64 {
+	var delta float64
+	if career.EmployerCountryID != 0 && pc.ResidenceCountryID != 0 && career.EmployerCountryID != pc.ResidenceCountryID &&
+		(career.RemoteTier == modern.RemoteGlobal || career.RemoteTier == modern.RemoteRegional) {
+		if tzDiff, okTZ := countryTZDiff(ctx, career.EmployerCountryID, pc.ResidenceCountryID); okTZ {
+			_, _, promoLogDelta, _ := modern.TimezoneDesyncPenalty(tzDiff)
+			delta += promoLogDelta
+		}
+		if career.Rung >= 3 {
+			delta -= 0.20
+		}
+	}
+	if slices.Contains(pc.EarnedTraits, "global_operator") && (career.Branch == "mgmt" || career.Rung >= 3) {
+		delta += 0.08
+	}
+	if delta == 0 {
+		return prob
+	}
+	return modern.ComputeLogOddsProb(prob, []modern.LogOddsFactor{{LogOddsDelta: delta}}, 0.02, 0.95)
 }
 
 func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.EntityID, pc *modern.PersonComponent, career *modern.CareerComponent, nextDef modern.CareerDef, newSal kernel.Amount) {

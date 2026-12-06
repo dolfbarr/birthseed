@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -294,7 +295,18 @@ func (s *System) buildOpportunity(
 		}
 	}
 	whvCityID, whvCCY, whvCost, hasWHVAbroad := pickWHVCulturalExchangeCity(ws, ctx.Components, pc, citISO, cc, scale)
-	foreignCityID, foreignCountryID, hasForeignCity := modern.PickForeignExpatCity(ws, ctx.Components, pc.ResidenceCountryID, ws.RNG)
+	var foreignCityID, foreignCountryID kernel.EntityID
+	var hasForeignCity bool
+	if hasCareer {
+		if fEnt := ws.Entities.Get(car.EmployerID); fEnt != nil && fEnt.Alive {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasF && fc.MNCGroupID != "" && len(fc.MNCFootprintISO3s) > 0 {
+				foreignCityID, foreignCountryID, hasForeignCity = pickMNCExpatCity(ws, ctx.Components, pc.ResidenceCountryID, fc.MNCFootprintISO3s, ws.RNG)
+			}
+		}
+	}
+	if !hasForeignCity {
+		foreignCityID, foreignCountryID, hasForeignCity = modern.PickForeignExpatCity(ws, ctx.Components, pc.ResidenceCountryID, ws.RNG)
+	}
 	foreignCCY := cc.Currency
 	if hasForeignCity {
 		if fcEnt := ws.Entities.Get(foreignCountryID); fcEnt != nil {
@@ -303,9 +315,12 @@ func (s *System) buildOpportunity(
 			}
 		}
 	}
-	canExpat := hasForeignCity && !pc.Retired && !enrolledUni && hasCareer && currentRung >= 2 &&
+	canExpat := hasForeignCity && ws.Clock.Tick >= pc.ExpatCooldownUntil && !pc.Retired && !enrolledUni && hasCareer && currentRung >= 2 &&
 		pc.AgeYears >= 23 && pc.AgeYears <= 60 && (edu >= 48 || rep >= 25 || hasHumanities || hasCrossBorder)
-	allowLife := canCommunity || canCultural || canExpat
+	branchCityID, hasBranchCity := pickDomesticBranchCity(ws, ctx.Components, pc.ResidenceCountryID, pc.ResidenceCityID, ws.RNG)
+	canBizTrip := hasBranchCity && !pc.Retired && !enrolledUni && hasCareer && currentRung >= 1 &&
+		pc.AgeYears >= 21 && pc.AgeYears <= 62
+	allowLife := canCommunity || canCultural || canExpat || canBizTrip
 
 	var allCats []string
 	if allowCareer {
@@ -483,6 +498,9 @@ func (s *System) buildOpportunity(
 		case canExpat && roll >= cultCutoff:
 			expatParams := map[string]kernel.ParamValue{"City": kernel.EntityParam(foreignCityID)}
 			return makeOpp(id, "expat_posting", modern.OppCatLife, modern.OppTierDream, foreignCityID, foreignCCY, 0, ws.Clock.Tick, expiry, expatParams), true
+		case canBizTrip && (!canCultural || roll >= (commCutoff+cultCutoff)*0.5) && roll < cultCutoff:
+			bizParams := map[string]kernel.ParamValue{"City": kernel.EntityParam(branchCityID)}
+			return makeOpp(id, "business_trip", modern.OppCatLife, modern.OppTierLikely, branchCityID, cc.Currency, 0, ws.Clock.Tick, expiry, bizParams), true
 		case canCultural:
 			if hasWHVAbroad {
 				whvParams := map[string]kernel.ParamValue{"City": kernel.EntityParam(whvCityID)}
@@ -507,6 +525,9 @@ func (s *System) buildOpportunity(
 		case canExpat:
 			expatParams := map[string]kernel.ParamValue{"City": kernel.EntityParam(foreignCityID)}
 			return makeOpp(id, "expat_posting", modern.OppCatLife, modern.OppTierDream, foreignCityID, foreignCCY, 0, ws.Clock.Tick, expiry, expatParams), true
+		case canBizTrip:
+			bizParams := map[string]kernel.ParamValue{"City": kernel.EntityParam(branchCityID)}
+			return makeOpp(id, "business_trip", modern.OppCatLife, modern.OppTierLikely, branchCityID, cc.Currency, 0, ws.Clock.Tick, expiry, bizParams), true
 		default:
 			return kernel.Opportunity{}, false
 		}
@@ -633,6 +654,73 @@ func pickWHVCulturalExchangeCity(
 	_ = homeCC
 	amt := scaledFraction(picked.wage, 0.25*tScale, 100)
 	return picked.cityID, picked.ccy, amt, true
+}
+
+func pickMNCExpatCity(
+	ws *kernel.WorldState,
+	reg *kernel.ComponentRegistry,
+	homeCountryID kernel.EntityID,
+	footprintISO3s []string,
+	rng *kernel.RNG,
+) (cityID, countryID kernel.EntityID, ok bool) {
+	want := make(map[string]bool, len(footprintISO3s))
+	for _, iso := range footprintISO3s {
+		if u := strings.ToUpper(strings.TrimSpace(iso)); u != "" {
+			want[u] = true
+		}
+	}
+	type cand struct{ cityID, countryID kernel.EntityID }
+	var pool []cand
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		ciEnt := ws.Entities.Get(cid)
+		if ciEnt == nil || !ciEnt.Alive {
+			continue
+		}
+		ci, okCi, _ := kernel.GetComponent[modern.CityComponent](ciEnt, reg, modern.CompCity)
+		if !okCi || ci.CountryID == 0 || ci.CountryID == homeCountryID {
+			continue
+		}
+		cEnt := ws.Entities.Get(ci.CountryID)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry)
+		if okCC && want[strings.ToUpper(cc.ISO3)] && cc.SanctionRisk < 0.75 {
+			pool = append(pool, cand{cityID: cid, countryID: ci.CountryID})
+		}
+	}
+	if len(pool) == 0 {
+		return 0, 0, false
+	}
+	picked := pool[rng.IntN(len(pool))]
+	return picked.cityID, picked.countryID, true
+}
+
+func pickDomesticBranchCity(
+	ws *kernel.WorldState,
+	reg *kernel.ComponentRegistry,
+	homeCountryID kernel.EntityID,
+	currentCityID kernel.EntityID,
+	rng *kernel.RNG,
+) (kernel.EntityID, bool) {
+	var others []kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		ciEnt := ws.Entities.Get(cid)
+		if ciEnt == nil || !ciEnt.Alive {
+			continue
+		}
+		ci, okCi, _ := kernel.GetComponent[modern.CityComponent](ciEnt, reg, modern.CompCity)
+		if okCi && ci.CountryID == homeCountryID && cid != currentCityID {
+			others = append(others, cid)
+		}
+	}
+	if len(others) > 0 {
+		return others[rng.IntN(len(others))], true
+	}
+	if currentCityID != 0 {
+		return currentCityID, true
+	}
+	return 0, false
 }
 
 func maxFloat(a, b float64) float64 {

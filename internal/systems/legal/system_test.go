@@ -128,4 +128,34 @@ func TestLegalComplianceRiskIndictmentAndIncarcerationRelease(t *testing.T) {
 	if len(ws.PendingInterrupts) != 0 {
 		t.Fatalf("expected 0 tax enforcement interrupts for age 16 minor, got %+v", ws.PendingInterrupts)
 	}
+
+	// Verify Permanent Establishment (+0.8/mo) applies only for non-GM foreign PlayerOwned business after >= 6m in non-territorial country.
+	fr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(fr, reg, modern.CompCountry, modern.CountryComponent{ISO3: "DEU", Currency: "usd"})
+	frCity := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(frCity, reg, modern.CompCity, modern.CityComponent{CountryID: fr.ID, MedianFormalWage: 400_000})
+	biz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = kernel.SetComponent(biz, reg, modern.CompFirm, modern.FirmComponent{CityID: frCity.ID, PlayerOwned: true, HasGM: false})
+
+	peOwner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(peOwner, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 34, ResidenceCountryID: cEnt.ID, ResidencyMonths: 8, ComplianceRisk: 10.0, LegalStatus: modern.LegalStatusClean,
+	})
+	ws.Graph.Add(kernel.Relation{From: peOwner.ID, To: biz.ID, Kind: kernel.RelOwns, CreatedAt: 1})
+	ws.ActiveActorID = peOwner.ID
+	ws.Clock.Tick++
+	_ = sys.Tick(&kernel.TickContext{State: ws, Bus: bus, Components: reg})
+	peAfter, _, _ := kernel.GetComponent[modern.PersonComponent](peOwner, reg, modern.CompPerson)
+	// Base clean decay (-0.85) + lobby (+0.35) + PE risk (+0.80) = +0.30 net drift -> ComplianceRisk ~10.30.
+	if peAfter.ComplianceRisk < 10.25 {
+		t.Fatalf("expected PE +0.8/mo risk offset (~10.30), got %.2f", peAfter.ComplianceRisk)
+	}
+	// Assigning HasGM=true clears PE risk -> -0.50 net drift (~9.80).
+	_ = kernel.SetComponent(biz, reg, modern.CompFirm, modern.FirmComponent{CityID: frCity.ID, PlayerOwned: true, HasGM: true})
+	ws.Clock.Tick++
+	_ = sys.Tick(&kernel.TickContext{State: ws, Bus: bus, Components: reg})
+	gmAfter, _, _ := kernel.GetComponent[modern.PersonComponent](peOwner, reg, modern.CompPerson)
+	if gmAfter.ComplianceRisk > peAfter.ComplianceRisk-0.45 {
+		t.Fatalf("expected HasGM=true to remove PE risk (drop ~0.50 from %.2f), got %.2f", peAfter.ComplianceRisk, gmAfter.ComplianceRisk)
+	}
 }
