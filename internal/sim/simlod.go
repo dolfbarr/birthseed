@@ -989,6 +989,7 @@ func (e *Engine) ensureCitySectorFirms(cityID kernel.EntityID) error {
 	}
 
 	existing := make(map[string]bool, 8)
+	usedCityMNCs := make(map[string]bool, 8)
 	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
 		fEnt := ws.Entities.Get(fid)
 		if fEnt == nil || !fEnt.Alive {
@@ -997,6 +998,9 @@ func (e *Engine) ensureCitySectorFirms(cityID kernel.EntityID) error {
 		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm)
 		if hasF && fc.CityID == cityID {
 			existing[fc.SectorID] = true
+			if fc.MNCGroupID != "" {
+				usedCityMNCs[fc.MNCGroupID] = true
+			}
 		}
 	}
 
@@ -1006,14 +1010,24 @@ func (e *Engine) ensureCitySectorFirms(cityID kernel.EntityID) error {
 		if existing[sec.ID] {
 			continue
 		}
+		nameRef := kernel.NewTextRef("modern.firm.name", map[string]kernel.ParamValue{
+			"Sector": kernel.RefParam(kernel.NewTextRef(sec.NameKey, nil)),
+			"Num":    kernel.IntParam(int64(100 + idx)),
+			"City":   kernel.EntityParam(cityID),
+		})
+		sponsorTier := modern.IsSponsorshipEligibleFirm(sec.ID, 12, false)
+		var mncGroupID string
+		var mncFootprint []string
+		if mnc, okMNC := assignMNCFirmMetadata(e.Bundle, cityEnt.DefID, cc.ISO3, sec.ID, usedCityMNCs); okMNC {
+			nameRef = kernel.NewTextRef(mnc.NameKey, nil)
+			mncGroupID = mnc.ID
+			mncFootprint = append([]string(nil), mnc.FootprintISO3s...)
+			sponsorTier = 2
+		}
 		firmEnt := ws.Entities.Add(kernel.Entity{
-			Kind:  kernel.KindFirm,
-			DefID: fmt.Sprintf("modern:firm:%s:%s", cc.ISO3, sec.ID),
-			NameRef: kernel.NewTextRef("modern.firm.name", map[string]kernel.ParamValue{
-				"Sector": kernel.RefParam(kernel.NewTextRef(sec.NameKey, nil)),
-				"Num":    kernel.IntParam(int64(100 + idx)),
-				"City":   kernel.EntityParam(cityID),
-			}),
+			Kind:      kernel.KindFirm,
+			DefID:     fmt.Sprintf("modern:firm:%s:%s", cc.ISO3, sec.ID),
+			NameRef:   nameRef,
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
@@ -1040,7 +1054,9 @@ func (e *Engine) ensureCitySectorFirms(cityID kernel.EntityID) error {
 			MonthlyPayroll:      payroll,
 			MonthlyRevenue:      rev,
 			Productivity:        1.0,
-			VisaSponsorshipTier: modern.IsSponsorshipEligibleFirm(sec.ID, 12, false),
+			VisaSponsorshipTier: sponsorTier,
+			MNCGroupID:          mncGroupID,
+			MNCFootprintISO3s:   mncFootprint,
 		}); err != nil {
 			return err
 		}

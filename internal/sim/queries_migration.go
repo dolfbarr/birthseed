@@ -26,6 +26,7 @@ type MobilityQuoteTarget struct {
 	MedianFormalWage kernel.Amount
 	CostOfLivingMult float64
 	RentIndex        float64
+	MonthlyDepthUSD  kernel.Amount
 }
 
 // CityMobilityQuote holds deterministic zero-RNG relocation, visa, exit-tax, COL, and language visibility.
@@ -104,6 +105,7 @@ func mobilityTargetFromEntity(state *kernel.WorldState, reg *kernel.ComponentReg
 		MedianFormalWage: ci.MedianFormalWage,
 		CostOfLivingMult: ci.CostOfLivingMult,
 		RentIndex:        ci.RentIndex,
+		MonthlyDepthUSD:  ci.MonthlyDepthUSD,
 	}, true
 }
 
@@ -166,6 +168,7 @@ func mobilityTargetFromSimLOD(state *kernel.WorldState, reg *kernel.ComponentReg
 		MedianFormalWage: baseWage,
 		CostOfLivingMult: city.CostOfLivingMult,
 		RentIndex:        city.RentIndex,
+		MonthlyDepthUSD:  city.MonthlyDepthUSD,
 	}
 }
 
@@ -267,10 +270,33 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 			}
 		}
 		liquidUSD := modern.ComputeLiquidUSD(state, actor.ID)
+		scaledTgtWage := modern.ScaledNominalAmount(baseWage, cpi, redenom)
+		tgtWageUSD := kernel.Amount(math.Round(float64(scaledTgtWage) / max(tgt.FXRate, 0.0001)))
+		dnvPol := modern.DigitalNomadPolicyForISO(tgt.TargetISO3, tgtWageUSD)
+		carMob, hasCarMob, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+		isMNCTransferHub := false
+		if hasCarMob && carMob.EmployerID != 0 && carMob.TenureMonths+carMob.CumulativeMNCMonths >= 18 && carMob.Rung >= 2 && carMob.Performance >= 68 {
+			if empEnt := state.Entities.Get(carMob.EmployerID); empEnt != nil {
+				if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, e.Components, modern.CompFirm); hasF && fc.MNCGroupID != "" && fc.DistressStreak == 0 {
+					for _, fp := range fc.MNCFootprintISO3s {
+						if strings.EqualFold(fp, tgt.TargetISO3) {
+							isMNCTransferHub = true
+							break
+						}
+					}
+				}
+			}
+		}
 		switch {
 		case eligAsylum && tgt.Stability >= 45 && tgt.SanctionRisk < 0.70:
 			q.BestVisaKind = modern.VisaAsylum
 			q.VisaFeeLocal = 0
+		case isMNCTransferHub:
+			q.BestVisaKind = modern.VisaICT
+			q.VisaFeeLocal = 0
+		case dnvPol.Eligible && hasCarMob && (carMob.RemoteTier == modern.RemoteGlobal || carMob.RemoteTier == modern.RemoteRegional):
+			q.BestVisaKind = modern.VisaDigitalNomad
+			q.VisaFeeLocal = modern.USDToLocalRounded(dnvPol.VisaFeeUSD, tgt.FXRate/redenom)
 		case mobProf.GoldenVisaMinUSD > 0 && liquidUSD >= mobProf.GoldenVisaMinUSD+mobProf.GoldenVisaFeeUSD:
 			q.BestVisaKind = modern.VisaInvestor
 			q.VisaFeeLocal = modern.USDToLocalRounded(mobProf.GoldenVisaFeeUSD, tgt.FXRate/redenom)
@@ -280,10 +306,22 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 		}
 	}
 
-	// Exit Tax if crossing borders above departing country's ExitTaxThreshold + Capital Control outflow levy.
+	// Exit Tax if crossing borders as current tax resident above ExitTaxThreshold (never on temporary student/WHV/short-stay hops) + Capital Control outflow levy.
 	q.EstExitTaxCcy = fromCC.Currency
 	if resISO != "" && tgt.TargetISO3 != resISO {
-		if fromCC.ExitTaxThreshold > 0 {
+		tempHop := false
+		if activeV != nil {
+			switch activeV.Kind {
+			case modern.VisaStudent, modern.VisaWorkingHoliday, modern.VisaShortStay:
+				tempHop = true
+			case modern.VisaDigitalNomad:
+				if modern.DigitalNomadPolicyForISO(tgt.TargetISO3, 0).TaxExemptDNV {
+					tempHop = true
+				}
+			}
+		}
+		isDepartingTaxResident := pc.TaxResidencyCountryID == 0 || pc.TaxResidencyCountryID == pc.ResidenceCountryID
+		if !tempHop && isDepartingTaxResident && fromCC.ExitTaxThreshold > 0 {
 			nwUSD := e.NetWorthUSD(actor.ID)
 			if nwUSD > fromCC.ExitTaxThreshold {
 				excessUSD := nwUSD - fromCC.ExitTaxThreshold
@@ -419,6 +457,12 @@ type MobilityOverviewDTO struct {
 	Currency             kernel.ResourceID
 	Passports            []string
 	TaxResidencyISO3     string
+	TaxRegime            string
+	TaxRegimeText        string
+	ExpatFlatTaxRate     float64
+	ExpatTaxMonthsLeft   int
+	NomadBurnoutActive   bool
+	MNCGroupName         string
 	PresenceInTarget     int
 	StayMonthsInTarget   int
 	PRReqMonths          int
@@ -459,6 +503,30 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 	resISO := resolveCountryISO3(ws, e.Components, pc.ResidenceCountryID)
 	out.Passports = modern.EffectiveCitizenships(pc, citISO)
 	out.TaxResidencyISO3 = resolveCountryISO3(ws, e.Components, pc.TaxResidencyCountryID)
+	out.NomadBurnoutActive = pc.NomadBurnoutActive
+	if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+		if empEnt := ws.Entities.Get(car.EmployerID); empEnt != nil {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, e.Components, modern.CompFirm); hasF && fc.MNCGroupID != "" {
+				out.MNCGroupName = e.RenderTextRef(lang, empEnt.NameRef)
+			}
+		}
+	}
+	taxRegime := modern.TaxRegimeWorldwide
+	if avTax := modern.FindActiveVisa(pc.ActiveVisas, out.TaxResidencyISO3, ws.Clock.Tick); avTax != nil && avTax.ExpatTaxActiveUntil > ws.Clock.Tick {
+		if strings.EqualFold(out.TaxResidencyISO3, "HRV") {
+			taxRegime = modern.TaxRegimeExemptDNV
+		} else {
+			taxRegime = modern.TaxRegimeSpecialExpat
+		}
+		out.ExpatFlatTaxRate = avTax.ExpatFlatTaxRate
+		out.ExpatTaxMonthsLeft = int(avTax.ExpatTaxActiveUntil - ws.Clock.Tick)
+	} else if modern.IsTerritorialTaxISO(out.TaxResidencyISO3) {
+		taxRegime = modern.TaxRegimeTerritorial
+	} else if modern.HasCitizenship(pc, citISO, "USA") {
+		taxRegime = modern.TaxRegimeCitizenship
+	}
+	out.TaxRegime = taxRegime
+	out.TaxRegimeText = e.RenderTextRef(lang, kernel.NewTextRef("ui.mob.tax_regime."+taxRegime, nil))
 
 	iso := strings.ToUpper(strings.TrimSpace(targetISO3))
 	if iso == "" {
@@ -603,10 +671,12 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 
 	av := modern.FindActiveVisa(pc.ActiveVisas, iso, ws.Clock.Tick)
 	_ = tSanc
+	dnvPol := modern.DigitalNomadPolicyForISO(iso, kernel.Amount(math.Round(tGDP/12.0*100.0)))
 	out.Pathways = []MobilityVisaPathwayDTO{
 		buildPath(CmdApplyVisa, modern.VisaSkilledWork, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.skilled_work", nil)), mobProf.SkilledVisaFeeUSD, 0, av != nil && av.Kind == modern.VisaSkilledWork, false),
 		buildPath(CmdApplyVisa, modern.VisaWorkingHoliday, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.working_holiday", nil)), 35_000, 0, av != nil && av.Kind == modern.VisaWorkingHoliday, false),
 		buildPath(CmdApplyVisa, modern.VisaSpouseFamily, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.spouse_family", nil)), 90_000, 0, av != nil && av.Kind == modern.VisaSpouseFamily, false),
+		buildPath(CmdApplyVisa, modern.VisaDigitalNomad, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.digital_nomad", nil)), dnvPol.VisaFeeUSD, dnvPol.MinSavingsUSD, av != nil && av.Kind == modern.VisaDigitalNomad, !dnvPol.Eligible),
 		buildPath(CmdApplyVisa, modern.VisaInvestor, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.investor", nil)), mobProf.GoldenVisaFeeUSD, mobProf.GoldenVisaMinUSD, av != nil && av.Kind == modern.VisaInvestor, mobProf.GoldenVisaMinUSD == 0),
 		buildPath(CmdApplyVisa, modern.VisaPermanentRes, e.RenderTextRef(lang, kernel.NewTextRef("modern.visa.permanent_res", nil)), mobProf.PRFeeUSD, 0, av != nil && av.Kind == modern.VisaPermanentRes, false),
 		buildPath(CmdApplyNaturalization, modern.VisaCitizen, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.apply_naturalization", nil)), mobProf.NaturalizationFeeUSD, 0, hasCit, false),

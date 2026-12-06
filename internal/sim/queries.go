@@ -600,6 +600,9 @@ type CityRow struct {
 	CanAffordUpfront  bool
 	EligibleNow       bool
 	BlockReason       string
+	IsMNCHub          bool
+	CanRequestICT     bool
+	ICTBlockReason    string
 }
 
 // WorldView projects Global Economies, Cities, and Global Macro Chronicle.
@@ -3902,9 +3905,29 @@ func (e *Engine) buildJobSearchFilterHint(
 func (e *Engine) QueryWorld(lang string) WorldView {
 	ws := e.State
 	var curCityID kernel.EntityID
+	var curCountryID kernel.EntityID
+	var actorMNCFootprint []string
 	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 			curCityID = pc.ResidenceCityID
+			curCountryID = pc.ResidenceCountryID
+		}
+		if car, okC, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okC && car.EmployerID != 0 {
+			if empEnt := ws.Entities.Get(car.EmployerID); empEnt != nil {
+				if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, e.Components, modern.CompFirm); hasF && fc.MNCGroupID != "" {
+					actorMNCFootprint = slices.Clone(fc.MNCFootprintISO3s)
+				}
+			}
+		}
+		if len(actorMNCFootprint) == 0 {
+			for _, ownEdge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+				if bEnt := ws.Entities.Get(ownEdge.To); bEnt != nil && bEnt.Alive && bEnt.Kind == kernel.KindBusiness {
+					if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, e.Components, modern.CompFirm); hasF && fc.MNCGroupID != "" {
+						actorMNCFootprint = slices.Clone(fc.MNCFootprintISO3s)
+						break
+					}
+				}
+			}
 		}
 	}
 
@@ -3984,11 +4007,30 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 		if q.BestVisaKind != "" {
 			bestVisaTxt = e.RenderTextRef(lang, kernel.NewTextRef("modern.visa."+q.BestVisaKind, nil))
 		}
+		cityISO := isoByCountry[ci.CountryID]
+		isMNCHub := false
+		if ci.CountryID != curCountryID && len(actorMNCFootprint) > 0 {
+			for _, fp := range actorMNCFootprint {
+				if strings.EqualFold(fp, cityISO) {
+					isMNCHub = true
+					break
+				}
+			}
+		}
+		var canReqICT bool
+		var ictBlockReason string
+		if ci.CountryID != curCountryID {
+			if rawICT, mErr := MarshalPayload(RequestICTPayload{TargetCityID: cityID}); mErr == nil {
+				prevICT := e.Preview(lang, kernel.CommandEnvelope{Type: CmdRequestICT, Payload: rawICT})
+				canReqICT = prevICT.Valid
+				ictBlockReason = prevICT.ErrorText
+			}
+		}
 		cities = append(cities, CityRow{
 			CityID:            cityID,
 			DefID:             ent.DefID,
 			Name:              e.RenderTextRef(lang, ent.NameRef),
-			CountryISO3:       isoByCountry[ci.CountryID],
+			CountryISO3:       cityISO,
 			Currency:          ccy,
 			Symbol:            e.currencySymbol(ccy),
 			Population:        ci.Population,
@@ -4021,6 +4063,9 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			CanAffordUpfront:  q.CanAffordUpfront,
 			EligibleNow:       q.EligibleNow,
 			BlockReason:       q.BlockReason,
+			IsMNCHub:          isMNCHub,
+			CanRequestICT:     canReqICT,
+			ICTBlockReason:    ictBlockReason,
 		})
 	}
 	worldChron := make([]ChronicleRow, 0, 24)
@@ -4313,9 +4358,15 @@ func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity) []Op
 		}
 	case "expat_posting":
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Accept Expat Posting", "Принять зарубежное назначение"), Summary: pick("+10 Reputation, +5 Education & 1.2x assignment stipend", "+10 к репутации, +5 к образованию и бонус 1.2x")},
+			{ID: "full", Label: pick("Accept Expat Posting", "Принять зарубежное назначение"), Summary: pick("Relocate abroad, +10 Rep, +5 Edu & 1.2x + 24m expat stipend", "Переезд за рубеж, +10 реп., +5 обр., бонус 1.2x и 24м стипендия")},
 			{ID: "light", Label: pick("Lead Remote Taskforce", "Возглавить удалённую группу"), Summary: pick("+5 Reputation & 0.4x bonus, stay home", "+5 к репутации и бонус 0.4x без переезда")},
 			{ID: "pass", Label: pick("Decline Posting", "Отказаться"), Summary: pick("Stay in current role", "Остаться на текущем месте")},
+		}
+	case "business_trip":
+		choices = []OpportunityChoiceRow{
+			{ID: "full", Label: pick("Go on Branch Business Trip", "Поехать в командировку"), Summary: pick("+4 Reputation, +3 Performance, 0.2x per-diem (no relocation)", "+4 к репутации, +3 эфф., суточные 0.2x (без переезда)")},
+			{ID: "light", Label: pick("Join Remotely", "Подключиться онлайн"), Summary: pick("+2 Reputation, no travel", "+2 к репутации без поездки")},
+			{ID: "pass", Label: pick("Decline Trip", "Отказаться"), Summary: pick("Stay in regular workflow", "Остаться на основном месте")},
 		}
 	case "discount_property":
 		fullLbl := pick("Buy Residence ("+costFull+")", "Купить жильё ("+costFull+")")

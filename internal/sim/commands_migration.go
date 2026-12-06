@@ -12,24 +12,42 @@ import (
 	"worldline/internal/sim/wire"
 )
 
-// v0.14.0 Global Mobility, Visa, Naturalization & Language Course command names.
+// v0.14.0 - v0.14.2 Global Mobility, Visa, Naturalization, Language & MNC command names.
 const (
-	CmdApplyVisa           = "apply_visa"
-	CmdTakeLanguageCourse  = "take_language_course"
-	CmdApplyNaturalization = "apply_naturalization"
+	CmdApplyVisa             = "apply_visa"
+	CmdTakeLanguageCourse    = "take_language_course"
+	CmdApplyNaturalization   = "apply_naturalization"
+	CmdRequestICT            = "request_ict"
+	CmdOpenForeignSubsidiary = "open_foreign_subsidiary"
 )
 
 func (e *Engine) registerMigrationCommands() {
 	e.RegisterCommand(CmdApplyVisa, &applyVisaHandler{eng: e})
 	e.RegisterCommand(CmdTakeLanguageCourse, &takeLanguageCourseHandler{eng: e})
 	e.RegisterCommand(CmdApplyNaturalization, &applyNaturalizationHandler{eng: e})
+	e.RegisterCommand(CmdRequestICT, &requestICTHandler{eng: e})
+	e.RegisterCommand(CmdOpenForeignSubsidiary, &openForeignSubsidiaryHandler{eng: e})
 }
 
-// ApplyVisaPayload parameterizes skilled work, working holiday, spouse, investor, PR, and asylum petitions.
+// ApplyVisaPayload parameterizes skilled work, working holiday, spouse, digital nomad, investor, PR, and asylum petitions.
 type ApplyVisaPayload struct {
 	TargetISO3      string `json:"target_iso3"`
 	Kind            string `json:"kind"`
 	AccompanyFamily bool   `json:"accompany_family,omitempty"`
+}
+
+// RequestICTPayload petitions for an MNC Intra-Company Transfer (L-1 / EU ICT) to a sister hub city.
+type RequestICTPayload struct {
+	TargetCityID    kernel.EntityID `json:"target_city_id,omitempty"`
+	GlobalCityID    string          `json:"global_city_id,omitempty"`
+	AccompanyFamily bool            `json:"accompany_family,omitempty"`
+}
+
+// OpenForeignSubsidiaryPayload expands a scaled player-owned business into a foreign market, unlocking MNC status.
+type OpenForeignSubsidiaryPayload struct {
+	BusinessID   kernel.EntityID `json:"business_id"`
+	TargetISO3   string          `json:"target_iso3,omitempty"`
+	TargetCityID kernel.EntityID `json:"target_city_id,omitempty"`
 }
 
 // TakeLanguageCoursePayload starts/switches (or stops when LanguageID=="") a monthly language course.
@@ -59,6 +77,7 @@ type targetCountrySnapshot struct {
 	TertiaryEnrollRate float64
 	Stability          float64
 	SanctionRisk       float64
+	TZOffset           int
 	TreasuryID         kernel.EntityID
 	HouseholdPoolID    kernel.EntityID
 	Promoted           bool
@@ -124,6 +143,7 @@ func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 str
 			TertiaryEnrollRate: cc.TertiaryEnrollRate,
 			Stability:          cEnt.BaseStats["modern:stat:stability"],
 			SanctionRisk:       cc.SanctionRisk,
+			TZOffset:           cc.TZOffset,
 			TreasuryID:         cc.TreasuryID,
 			HouseholdPoolID:    cc.HouseholdPoolID,
 			Promoted:           true,
@@ -188,6 +208,7 @@ func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 str
 					NeutralRate:        lc.PolicyRate,
 					TertiaryEnrollRate: lc.TertiaryEnrollRate,
 					Stability:          lc.Stability,
+					TZOffset:           lc.TZOffset,
 					Promoted:           false,
 				}, true
 			}
@@ -280,6 +301,8 @@ type applyVisaPlan struct {
 	AccompanyFamily  bool
 	WHVDurationMo    int
 	WHVIsStudentSWT  bool
+	DNVDurationMo    int
+	DNVRenewLeft     int
 	AsylumOriginISO3 string
 	AsylumTravelCost kernel.Amount
 }
@@ -326,7 +349,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	var oddsRes modern.LogOddsResult
 	var sectorID, origISO string
 	var sponsorSpouseID kernel.EntityID
-	var whvDurMo int
+	var whvDurMo, dnvDurMo, dnvRenewLeft int
 	var whvSWT bool
 	famMult := modern.FamilyFinancialMultiplier(p.AccompanyFamily)
 
@@ -551,6 +574,123 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 		oddsRes = modern.ComputeAsylumRecognitionOdds(finalStab, finalSanc, finalSog, finalBoost)
 
+	case modern.VisaDigitalNomad:
+		if hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), iso); hasBloc || (av != nil && (av.Kind == modern.VisaDigitalNomad || av.Kind == modern.VisaPermanentRes)) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Held", PrereqTextRU: "Оформлено", Detail: "digital nomad visa or residency already held"}
+		}
+		if pc.ICTCoolingOff != nil && pc.ICTCoolingOff[iso] > state.Clock.Tick {
+			left := int(pc.ICTCoolingOff[iso] - state.Clock.Tick)
+			return ActionPlan{}, &ActionBlockedError{
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: left,
+				PrereqTextEN:   fmt.Sprintf("Cooling-off (%dm)", left),
+				PrereqTextRU:   fmt.Sprintf("Пауза (%dм)", left),
+				Detail:         "ict_cooling_off_active",
+			}
+		}
+		scaledTgtWage := modern.ScaledNominalAmount(tgt.MedianFormalWage, tgt.CPIIndex, redenom)
+		tgtWageUSD := kernel.Amount(math.Round(float64(scaledTgtWage) / max(tgt.FXRate, 0.0001)))
+		dnvPol := modern.DigitalNomadPolicyForISO(iso, tgtWageUSD)
+		if !dnvPol.Eligible {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("digital_nomad_visa_unavailable %s", iso)}
+		}
+
+		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+		var hasRemoteJob, hasNomadBiz bool
+		var monthlyIncomeUSD kernel.Amount
+		if hasCar && car.EmployerID != 0 {
+			sectorID = car.SectorID
+			salUSD := modern.ConvertCurrencyFX(state, car.MonthlySalary, car.Currency, kernel.ReserveCurrency)
+			switch car.RemoteTier {
+			case modern.RemoteGlobal:
+				hasRemoteJob = true
+				monthlyIncomeUSD += salUSD
+			case modern.RemoteRegional:
+				var empTZ int
+				if empCEnt := state.Entities.Get(car.EmployerCountryID); empCEnt != nil {
+					if empCC, okE, _ := kernel.GetComponent[modern.CountryComponent](empCEnt, h.eng.Components, modern.CompCountry); okE {
+						empTZ = empCC.TZOffset
+					}
+				}
+				tzDiff := empTZ - tgt.TZOffset
+				if tzDiff < 0 {
+					tzDiff = -tzDiff
+				}
+				if tzDiff <= 6 {
+					hasRemoteJob = true
+					monthlyIncomeUSD += salUSD
+				}
+			}
+		}
+		for _, ownEdge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			bEnt := state.Entities.Get(ownEdge.To)
+			if bEnt == nil || !bEnt.Alive || bEnt.Kind != kernel.KindBusiness {
+				continue
+			}
+			if bFC, hasF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, h.eng.Components, modern.CompFirm); hasF {
+				if bFC.SectorID == "tech" || bFC.SectorID == "finance" || bFC.HasGM {
+					hasNomadBiz = true
+					if sectorID == "" {
+						sectorID = bFC.SectorID
+					}
+					if len(bFC.TrailingEBITDA) > 0 {
+						var sumEBITDA int64
+						win := bFC.TrailingEBITDA
+						if len(win) > 6 {
+							win = win[len(win)-6:]
+						}
+						for _, eVal := range win {
+							sumEBITDA += int64(eVal)
+						}
+						if avg := sumEBITDA / int64(len(win)); avg > 0 {
+							monthlyIncomeUSD += modern.ConvertCurrencyFX(state, kernel.Amount(avg), bFC.Currency, kernel.ReserveCurrency)
+						}
+					} else if bFC.MonthlyRevenue > bFC.MonthlyPayroll {
+						monthlyIncomeUSD += modern.ConvertCurrencyFX(state, bFC.MonthlyRevenue-bFC.MonthlyPayroll, bFC.Currency, kernel.ReserveCurrency)
+					}
+				}
+			}
+		}
+		if !hasRemoteJob && !hasNomadBiz && !dnvPol.RequiresSavingsOnly && iso != "HRV" {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Remote Job or Online Biz",
+				PrereqTextRU: "Удалёнка / IT-бизнес",
+				Detail:       "dnv_requires_remote_income",
+			}
+		}
+
+		liquidUSD := modern.ComputeLiquidUSD(state, actor.ID)
+		reqIncUSD := kernel.Amount(math.Round(float64(dnvPol.MinMonthlyIncomeUSD) * famMult))
+		reqSavUSD := kernel.Amount(math.Round(float64(dnvPol.MinSavingsUSD) * famMult))
+		meetsFin := false
+		incomeRatio := 1.0
+		switch {
+		case dnvPol.RequiresSavingsOnly:
+			meetsFin = liquidUSD >= reqSavUSD
+			if reqSavUSD > 0 {
+				incomeRatio = float64(liquidUSD) / float64(reqSavUSD)
+			}
+		case iso == "HRV" && reqSavUSD > 0 && liquidUSD >= reqSavUSD:
+			meetsFin = true
+			incomeRatio = float64(liquidUSD) / float64(reqSavUSD)
+		case reqIncUSD > 0 && monthlyIncomeUSD >= reqIncUSD && (reqSavUSD == 0 || liquidUSD >= reqSavUSD):
+			meetsFin = true
+			incomeRatio = float64(monthlyIncomeUSD) / float64(reqIncUSD)
+		}
+		if !meetsFin {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Remote Income/Savings",
+				PrereqTextRU: "Доход / Сбережения DNV",
+				Detail:       "dnv_income_or_savings_insufficient",
+			}
+		}
+		dnvDurMo = dnvPol.DurationMonths
+		dnvRenewLeft = dnvPol.RenewableLeft
+		feeLocal = modern.USDToLocalRounded(dnvPol.VisaFeeUSD, tgt.FXRate/redenom)
+		oddsRes = modern.ComputeDNVVisaOdds(modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk, incomeRatio)
+
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unsupported visa kind %q", ErrInvalidCommand, p.Kind)
 	}
@@ -631,6 +771,8 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			AccompanyFamily:  p.AccompanyFamily,
 			WHVDurationMo:    whvDurMo,
 			WHVIsStudentSWT:  whvSWT,
+			DNVDurationMo:    dnvDurMo,
+			DNVRenewLeft:     dnvRenewLeft,
 			AsylumOriginISO3: origISO,
 			AsylumTravelCost: travelLocal,
 		},
@@ -684,6 +826,7 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		pc.ResidenceCountryID = tgt.CountryID
 		pc.ResidenceCityID = targetCityID
 		pc.ResidencyMonths = 0
+		pc.SettledMonthsInCity = 0
 		modern.RecordRecentMove(&pc, ws.Clock.Tick)
 		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, targetCityID)
 		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
@@ -757,16 +900,52 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		if p.AccompanyFamily {
 			depIDs = collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)
 		}
+		edu := actor.BaseStats["core:stat:education"]
+		_, flatRate, taxDurMo, _ := modern.AutoExpatTaxRegimeForArrival(p.TargetISO3, p.SectorID, edu, modern.VisaSkilledWork)
+		var taxUntil kernel.Tick
+		if taxDurMo > 0 {
+			taxUntil = ws.Clock.Tick + kernel.Tick(taxDurMo)
+		}
 		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
-			CountryISO3:   p.TargetISO3,
-			CountryID:     tgt.CountryID,
-			Kind:          modern.VisaSkilledWork,
-			SponsorFirmID: sponsorID,
-			DependentIDs:  depIDs,
-			GrantedAtTick: ws.Clock.Tick,
-			ExpiresAtTick: ws.Clock.Tick + 36,
-			RenewableLeft: 2,
-			WorkRight:     modern.WorkRightEmployerBound,
+			CountryISO3:         p.TargetISO3,
+			CountryID:           tgt.CountryID,
+			Kind:                modern.VisaSkilledWork,
+			SponsorFirmID:       sponsorID,
+			DependentIDs:        depIDs,
+			GrantedAtTick:       ws.Clock.Tick,
+			ExpiresAtTick:       ws.Clock.Tick + 36,
+			RenewableLeft:       2,
+			WorkRight:           modern.WorkRightEmployerBound,
+			ExpatTaxActiveUntil: taxUntil,
+			ExpatFlatTaxRate:    flatRate,
+		})
+
+	case modern.VisaDigitalNomad:
+		durMo := p.DNVDurationMo
+		if durMo <= 0 {
+			durMo = 12
+		}
+		var depIDs []kernel.EntityID
+		if p.AccompanyFamily {
+			depIDs = collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)
+		}
+		edu := actor.BaseStats["core:stat:education"]
+		_, flatRate, taxDurMo, _ := modern.AutoExpatTaxRegimeForArrival(p.TargetISO3, p.SectorID, edu, modern.VisaDigitalNomad)
+		var taxUntil kernel.Tick
+		if taxDurMo > 0 {
+			taxUntil = ws.Clock.Tick + kernel.Tick(taxDurMo)
+		}
+		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+			CountryISO3:         p.TargetISO3,
+			CountryID:           tgt.CountryID,
+			Kind:                modern.VisaDigitalNomad,
+			DependentIDs:        depIDs,
+			GrantedAtTick:       ws.Clock.Tick,
+			ExpiresAtTick:       ws.Clock.Tick + kernel.Tick(durMo),
+			RenewableLeft:       p.DNVRenewLeft,
+			WorkRight:           modern.WorkRightRemoteOnly,
+			ExpatTaxActiveUntil: taxUntil,
+			ExpatFlatTaxRate:    flatRate,
 		})
 
 	case modern.VisaWorkingHoliday:
@@ -1312,6 +1491,7 @@ func (e *Engine) resolveImmigrationStatusExpiry(ctx *kernel.TickContext, _ kerne
 						pc.ResidenceCountryID = targetCit
 						pc.ResidenceCityID = cityID
 						pc.ResidencyMonths = 0
+						pc.SettledMonthsInCity = 0
 						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
 							"City":    kernel.EntityParam(cityID),
 							"Country": kernel.EntityParam(targetCit),
@@ -1406,6 +1586,7 @@ func (e *Engine) resolveImmigrationAsylumDenied(ctx *kernel.TickContext, _ kerne
 						pc.ResidenceCountryID = targetCit
 						pc.ResidenceCityID = cityID
 						pc.ResidencyMonths = 0
+						pc.SettledMonthsInCity = 0
 						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
 							"City":    kernel.EntityParam(cityID),
 							"Country": kernel.EntityParam(targetCit),
@@ -1595,4 +1776,721 @@ func moveAccompanyingFamily(
 		"Count": kernel.IntParam(int64(len(depIDs))),
 	}), nil)
 	return len(depIDs)
+}
+
+// --- v0.14.2 RequestICT (MNC Intra-Company Transfer) ---
+
+type requestICTPlan struct {
+	ActorID          kernel.EntityID
+	EmployerID       kernel.EntityID
+	EmployerCurrency kernel.ResourceID
+	FromCountryID    kernel.EntityID
+	FromCurrency     kernel.ResourceID
+	MNCGroupID       string
+	SectorID         string
+	CareerDefID      string
+	Rung             int
+	TrackID          string
+	Branch           string
+	GradeKey         string
+	FootprintISO3s   []string
+	IsFounderOwner   bool
+	TargetCityID     kernel.EntityID
+	GlobalCityID     string
+	NeedsPromote     bool
+	TargetISO3       string
+	TargetCurrency   kernel.ResourceID
+	NewSalary        kernel.Amount
+	StipendMonthly   kernel.Amount
+	MoveCostLocal    kernel.Amount
+	DepthUSD         kernel.Amount
+	FinalOdds        float64
+	AccompanyFamily  bool
+}
+
+type requestICTHandler struct{ eng *Engine }
+
+func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p RequestICTPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot request ICT while incarcerated"}
+	}
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+
+	var empEnt *kernel.Entity
+	var empFC modern.FirmComponent
+	var empID kernel.EntityID
+	var effTenure, effRung int
+	var effPerf float64
+	var isFounder bool
+
+	if hasCar && car.EmployerID != 0 {
+		if eEnt := state.Entities.Get(car.EmployerID); eEnt != nil && eEnt.Alive {
+			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](eEnt, h.eng.Components, modern.CompFirm); okF && fc.MNCGroupID != "" {
+				empEnt = eEnt
+				empFC = fc
+				empID = eEnt.ID
+				effTenure = car.TenureMonths + car.CumulativeMNCMonths
+				effRung = car.Rung
+				effPerf = car.Performance
+			}
+		}
+	}
+	if empEnt == nil {
+		for _, ownEdge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			bEnt := state.Entities.Get(ownEdge.To)
+			if bEnt == nil || !bEnt.Alive || bEnt.Kind != kernel.KindBusiness {
+				continue
+			}
+			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, h.eng.Components, modern.CompFirm); okF && fc.MNCGroupID != "" && len(fc.MNCFootprintISO3s) >= 2 {
+				empEnt = bEnt
+				empFC = fc
+				empID = bEnt.ID
+				effTenure = max(24, fc.PositiveEBITDAStreak)
+				effRung = 5
+				effPerf = 85.0
+				isFounder = true
+				break
+			}
+		}
+	}
+	if empEnt == nil {
+		if !hasCar || car.EmployerID == 0 {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "MNC Job", PrereqTextRU: "Работа в MNC", Detail: "not currently employed"}
+		}
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "MNC Employer", PrereqTextRU: "Работодатель MNC", Detail: "ict_requires_mnc_employer"}
+	}
+	if effTenure < 18 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: fmt.Sprintf("%d/18m Tenure", effTenure), PrereqTextRU: fmt.Sprintf("Стаж %d/18м", effTenure), Detail: "ict_requires_tenure"}
+	}
+	if effRung < 2 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Rung 2+", PrereqTextRU: "Уровень 2+", Detail: "ict_requires_rung"}
+	}
+	if effPerf < 68 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Perf 68+", PrereqTextRU: "Эфф. 68+", Detail: "ict_requires_performance"}
+	}
+	if empFC.DistressStreak > 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "ict_employer_distressed"}
+	}
+
+	var tgt MobilityQuoteTarget
+	var needsPromote bool
+	if p.TargetCityID != 0 {
+		qTgt, okT := mobilityTargetFromEntity(state, h.eng.Components, p.TargetCityID)
+		if !okT {
+			return ActionPlan{}, fmt.Errorf("%w: invalid target_city_id %d", ErrInvalidCommand, p.TargetCityID)
+		}
+		tgt = qTgt
+	} else if gID := strings.TrimSpace(p.GlobalCityID); gID != "" {
+		foundActive := false
+		for _, cid := range state.Entities.ByKind(kernel.KindCity) {
+			cEnt := state.Entities.Get(cid)
+			if cEnt != nil && cEnt.Alive && cEnt.DefID == gID {
+				if qTgt, okT := mobilityTargetFromEntity(state, h.eng.Components, cid); okT {
+					tgt = qTgt
+					foundActive = true
+					break
+				}
+			}
+		}
+		if !foundActive {
+			if poolEnt := h.eng.findSimLODPool(); poolEnt != nil {
+				if comp, hasC, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, h.eng.Components, modern.CompSimLOD); hasC {
+					for _, ci := range comp.Cities {
+						if ci.ID == gID {
+							for _, co := range comp.Countries {
+								if strings.EqualFold(co.ISO3, ci.CountryISO3) {
+									tgt = mobilityTargetFromSimLOD(state, h.eng.Components, ci, co)
+									needsPromote = !co.Promoted || co.EntityID == 0 || !ci.Promoted || ci.EntityID == 0
+									break
+								}
+							}
+							break
+						}
+					}
+				}
+			}
+		}
+		if tgt.TargetISO3 == "" {
+			return ActionPlan{}, fmt.Errorf("%w: unknown global_city_id %q", ErrInvalidCommand, p.GlobalCityID)
+		}
+	} else {
+		return ActionPlan{}, fmt.Errorf("%w: target_city_id or global_city_id required", ErrInvalidCommand)
+	}
+
+	empISO := ""
+	if empFC.CityID != 0 {
+		if ecEnt := state.Entities.Get(empFC.CityID); ecEnt != nil {
+			if eci, okC, _ := kernel.GetComponent[modern.CityComponent](ecEnt, h.eng.Components, modern.CompCity); okC {
+				empISO = resolveCountryISO3(state, h.eng.Components, eci.CountryID)
+			}
+		}
+	}
+	if strings.EqualFold(tgt.TargetISO3, resCC.ISO3) || (empISO != "" && strings.EqualFold(tgt.TargetISO3, empISO)) {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "ict_requires_foreign_hub"}
+	}
+
+	footprint := slices.Clone(empFC.MNCFootprintISO3s)
+	if len(footprint) == 0 && h.eng.Bundle != nil {
+		if mdef, okM := h.eng.Bundle.MNCs[empFC.MNCGroupID]; okM {
+			footprint = slices.Clone(mdef.FootprintISO3s)
+		}
+	}
+	inFootprint := false
+	for _, fp := range footprint {
+		if strings.EqualFold(fp, tgt.TargetISO3) {
+			inFootprint = true
+			break
+		}
+	}
+	if !inFootprint {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "ict_not_in_mnc_footprint"}
+	}
+	if pc.ICTCoolingOff != nil && pc.ICTCoolingOff[tgt.TargetISO3] > state.Clock.Tick {
+		left := int(pc.ICTCoolingOff[tgt.TargetISO3] - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: left, Detail: "ict_cooling_off_active"}
+	}
+	if tgt.TargetISO3 == "PRK" || tgt.SanctionRisk >= 0.85 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("visa_banned_or_sanctioned %s", tgt.TargetISO3)}
+	}
+
+	redenom := state.RedenomFactor[tgt.Currency]
+	if redenom <= 0 {
+		redenom = 1.0
+	}
+	scaledTgtMedian := modern.ScaledNominalAmount(tgt.MedianFormalWage, tgt.CPIIndex, redenom)
+	roleSal := scaledTgtMedian
+	if h.eng.Bundle != nil && car.CareerDefID != "" {
+		if cdef, okDef := h.eng.Bundle.Careers[car.CareerDefID]; okDef && cdef.WageMult > 0 {
+			if rs, rErr := kernel.MulDiv(scaledTgtMedian, int64(math.Round(cdef.WageMult*100)), 100); rErr == nil && rs > 0 {
+				roleSal = rs
+			}
+		}
+	}
+	oldSalCcy := empFC.Currency
+	oldSalAmt := car.BaseMonthlySalary
+	if oldSalAmt <= 0 {
+		oldSalAmt = car.MonthlySalary
+	}
+	if oldSalCcy == "" {
+		oldSalCcy = resCC.Currency
+	}
+	oldSalFX := modern.ConvertCurrencyFX(state, oldSalAmt, oldSalCcy, tgt.Currency)
+	newSalary, stipendMo := modern.ComputeExpatSalary(roleSal, oldSalFX, scaledTgtMedian)
+	if newSalary < 100 {
+		newSalary = 100
+	}
+
+	quote := h.eng.EstimateCityMobilityQuote(state, actor.ID, tgt)
+	moveCost := quote.MoveCostLocal
+	if p.AccompanyFamily && h.eng.HasAccompanyingEligibleFamily() {
+		moveCost = kernel.Amount(math.Round(float64(moveCost) * modern.FamilyFinancialMultiplier(true)))
+	}
+
+	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
+	oddsRes := modern.ComputeICTOdds(effPerf, effRung, rep, float64(pc.Innate.Normalized().Charisma), tgt.SanctionRisk, empFC.PositiveEBITDAStreak)
+
+	fromCityLabel := fmt.Sprintf("%d", pc.ResidenceCityID)
+	if rcEnt := state.Entities.Get(pc.ResidenceCityID); rcEnt != nil {
+		fromCityLabel = h.eng.RenderTextRef("en", rcEnt.NameRef)
+	}
+	targetLabel := tgt.TargetISO3
+	if tgt.TargetCityID != 0 {
+		if cEnt := state.Entities.Get(tgt.TargetCityID); cEnt != nil {
+			targetLabel = h.eng.RenderTextRef("en", cEnt.NameRef)
+		}
+	}
+	deltas := []PlanDelta{
+		{
+			Label:  kernel.NewTextRef("modern.delta.city", nil),
+			Before: fromCityLabel,
+			After:  targetLabel,
+			Delta:  "$0 (MNC paid)",
+		},
+		{
+			Label:  kernel.NewTextRef("modern.delta.salary", nil),
+			Before: h.eng.FormatDisplayMoney(oldSalAmt, oldSalCcy),
+			After:  h.eng.FormatDisplayMoney(newSalary+stipendMo, tgt.Currency),
+			Delta:  "+" + h.eng.FormatDisplayMoney(stipendMo, tgt.Currency) + "/mo",
+		},
+	}
+
+	depthUSD := tgt.MonthlyDepthUSD
+	if depthUSD <= 0 {
+		depthUSD = 1_000_000_000
+	}
+	return ActionPlan{
+		CommandType:      CmdRequestICT,
+		GuaranteedDeltas: deltas,
+		Odds:             oddsFromResult(h.eng, "en", oddsRes),
+		InternalData: requestICTPlan{
+			ActorID:          actor.ID,
+			EmployerID:       empID,
+			EmployerCurrency: oldSalCcy,
+			FromCountryID:    pc.ResidenceCountryID,
+			FromCurrency:     resCC.Currency,
+			MNCGroupID:       empFC.MNCGroupID,
+			SectorID:         empFC.SectorID,
+			CareerDefID:      car.CareerDefID,
+			Rung:             effRung,
+			TrackID:          car.TrackID,
+			Branch:           car.Branch,
+			GradeKey:         car.GradeKey,
+			FootprintISO3s:   footprint,
+			IsFounderOwner:   isFounder,
+			TargetCityID:     tgt.TargetCityID,
+			GlobalCityID:     tgt.TargetCityDefID,
+			NeedsPromote:     needsPromote,
+			TargetISO3:       tgt.TargetISO3,
+			TargetCurrency:   tgt.Currency,
+			NewSalary:        newSalary,
+			StipendMonthly:   stipendMo,
+			MoveCostLocal:    moveCost,
+			DepthUSD:         depthUSD,
+			FinalOdds:        oddsRes.FinalOdds,
+			AccompanyFamily:  p.AccompanyFamily,
+		},
+	}, nil
+}
+
+func (h *requestICTHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(requestICTPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid request_ict plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: active character not alive", ErrInvalidCommand)
+	}
+
+	rng := kernel.SplitRNG(ws.Seed, "request_ict", p.ActorID, ws.Clock.Tick)
+	if rng.Float64() >= p.FinalOdds {
+		tgtInfo, _ := h.eng.resolveTargetCountrySnapshot(ws, p.TargetISO3)
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.visa_denied", map[string]kernel.ParamValue{
+			"Visa":    kernel.RefParam(kernel.NewTextRef("modern.visa.ict", nil)),
+			"Country": kernel.EntityParam(tgtInfo.CountryID),
+		}), nil)
+		return nil
+	}
+
+	targetCityID := p.TargetCityID
+	var targetCountryID kernel.EntityID
+	if p.NeedsPromote && p.GlobalCityID != "" {
+		cID, cityID, err := h.eng.PromoteCityToActive(p.GlobalCityID)
+		if err != nil {
+			return err
+		}
+		targetCountryID = cID
+		targetCityID = cityID
+	} else if targetCityID == 0 && p.GlobalCityID != "" {
+		for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+			if cEnt := ws.Entities.Get(cid); cEnt != nil && cEnt.DefID == p.GlobalCityID {
+				targetCityID = cid
+				break
+			}
+		}
+	}
+	if targetCityID != 0 {
+		if cEnt := ws.Entities.Get(targetCityID); cEnt != nil {
+			if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); hasC {
+				targetCountryID = ci.CountryID
+			}
+		}
+	}
+	if targetCityID == 0 || targetCountryID == 0 {
+		return fmt.Errorf("%w: target city/country missing for ICT", ErrInvalidCommand)
+	}
+
+	var tgtCC modern.CountryComponent
+	if tCountryEnt := ws.Entities.Get(targetCountryID); tCountryEnt != nil {
+		tgtCC, _, _ = kernel.GetComponent[modern.CountryComponent](tCountryEnt, ctx.Components, modern.CompCountry)
+	}
+	if p.MoveCostLocal > 0 && tgtCC.HouseholdPoolID != 0 {
+		empBalInTarget := modern.ConvertCurrencyFX(ws, ws.Ledger.Balance(p.EmployerID, p.EmployerCurrency), p.EmployerCurrency, tgtCC.Currency)
+		if p.EmployerID != 0 && empBalInTarget >= p.MoveCostLocal {
+			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.EmployerID, tgtCC.HouseholdPoolID, tgtCC.Currency, p.EmployerCurrency, p.MoveCostLocal, p.DepthUSD, "ict:relocation"); err != nil {
+				return err
+			}
+		} else if h.eng.CapPoolID != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, h.eng.CapPoolID, tgtCC.HouseholdPoolID, tgtCC.Currency, kernel.ReserveCurrency, p.MoveCostLocal, p.DepthUSD, "ict:relocation")
+		}
+	}
+
+	// Find matching sister firm/business in targetCityID or materialize a live MNC sister branch.
+	var sisterID kernel.EntityID
+	var fallbackSister kernel.EntityID
+	for _, kind := range []kernel.EntityKind{kernel.KindBusiness, kernel.KindFirm} {
+		for _, fid := range ws.Entities.ByKind(kind) {
+			fEnt := ws.Entities.Get(fid)
+			if fEnt == nil || !fEnt.Alive {
+				continue
+			}
+			fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+			if !hasF || fc.CityID != targetCityID || fc.MNCGroupID != p.MNCGroupID {
+				continue
+			}
+			if fc.SectorID == p.SectorID {
+				sisterID = fid
+				break
+			}
+			if fallbackSister == 0 {
+				fallbackSister = fid
+			}
+		}
+		if sisterID != 0 {
+			break
+		}
+	}
+	if sisterID == 0 {
+		sisterID = fallbackSister
+	}
+	if sisterID == 0 {
+		empNameRef := kernel.NewTextRef("modern.firm.name", map[string]kernel.ParamValue{
+			"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+p.SectorID, nil)),
+			"Num":    kernel.IntParam(int64(ws.Clock.Tick + 1)),
+			"City":   kernel.EntityParam(targetCityID),
+		})
+		if empEnt := ws.Entities.Get(p.EmployerID); empEnt != nil {
+			empNameRef = empEnt.NameRef
+		}
+		sisEnt := ws.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindFirm,
+			DefID:     fmt.Sprintf("modern:firm:%s:%s", p.SectorID, p.TargetISO3),
+			NameRef:   empNameRef,
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		seedCap := max(p.NewSalary*12, 100_000)
+		if h.eng.CapPoolID != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, h.eng.CapPoolID, sisEnt.ID, tgtCC.Currency, kernel.ReserveCurrency, seedCap, p.DepthUSD, "ict:sister_seed")
+		}
+		ws.Graph.Add(kernel.Relation{From: sisEnt.ID, To: targetCityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+		_ = kernel.SetComponent(sisEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
+			CityID:              targetCityID,
+			SectorID:            p.SectorID,
+			Currency:            tgtCC.Currency,
+			Headcount:           25,
+			VisaSponsorshipTier: 2,
+			MNCGroupID:          p.MNCGroupID,
+			MNCFootprintISO3s:   slices.Clone(p.FootprintISO3s),
+		})
+		sisterID = sisEnt.ID
+	}
+
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	pc.ResidenceCountryID = targetCountryID
+	pc.ResidenceCityID = targetCityID
+	pc.ResidencyMonths = 0
+	pc.SettledMonthsInCity = 0
+	modern.RecordRecentMove(&pc, ws.Clock.Tick)
+	clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, targetCityID)
+
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+	if !p.IsFounderOwner || (hasCar && car.EmployerID == p.EmployerID) {
+		for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
+			ws.Graph.Remove(edge.ID)
+		}
+		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: sisterID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+		car.CumulativeMNCMonths += car.TenureMonths
+		car.TenureMonths = 0
+		car.EmployerID = sisterID
+		car.EmployerCityID = targetCityID
+		car.EmployerCountryID = targetCountryID
+		car.Currency = tgtCC.Currency
+		car.MonthlySalary = p.NewSalary
+		car.BaseMonthlySalary = p.NewSalary
+		car.ExpatStipendMonthly = p.StipendMonthly
+		car.ExpatStipendMonthsLeft = 24
+		if car.SectorID == "" {
+			car.SectorID = p.SectorID
+		}
+		if car.Rung < p.Rung {
+			car.Rung = p.Rung
+		}
+		if err := kernel.SetComponent(actor, ctx.Components, modern.CompCareer, car); err != nil {
+			return err
+		}
+	}
+
+	initMo, _, _ := modern.ICTDurationForISO(p.TargetISO3, p.Rung >= 4)
+	edu := actor.BaseStats["core:stat:education"]
+	_, flatRate, taxDurMo, _ := modern.AutoExpatTaxRegimeForArrival(p.TargetISO3, p.SectorID, edu, modern.VisaICT)
+	var taxUntil kernel.Tick
+	if taxDurMo > 0 {
+		taxUntil = ws.Clock.Tick + kernel.Tick(taxDurMo)
+	}
+	var depIDs []kernel.EntityID
+	if p.AccompanyFamily {
+		depIDs = collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)
+	}
+	modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+		CountryISO3:         p.TargetISO3,
+		CountryID:           targetCountryID,
+		Kind:                modern.VisaICT,
+		SponsorFirmID:       sisterID,
+		DependentIDs:        depIDs,
+		GrantedAtTick:       ws.Clock.Tick,
+		ExpiresAtTick:       ws.Clock.Tick + kernel.Tick(initMo),
+		RenewableLeft:       1,
+		WorkRight:           modern.WorkRightEmployerBound,
+		ExpatTaxActiveUntil: taxUntil,
+		ExpatFlatTaxRate:    flatRate,
+	})
+	if p.AccompanyFamily {
+		moveAccompanyingFamily(ctx, p.ActorID, &pc, p.TargetISO3, targetCountryID, targetCityID)
+	}
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	addSoftCapStatDelta(actor, pc, true, "core:stat:reputation", 6)
+
+	ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.ict_transferred", map[string]kernel.ParamValue{
+		"City":    kernel.EntityParam(targetCityID),
+		"Country": kernel.EntityParam(targetCountryID),
+		"Visa":    kernel.RefParam(kernel.NewTextRef("modern.visa.ict", nil)),
+	}), nil)
+	return nil
+}
+
+// --- v0.14.2 OpenForeignSubsidiary (Player-Founded MNC Expansion) ---
+
+type openForeignSubPlan struct {
+	ActorID        kernel.EntityID
+	BusinessID     kernel.EntityID
+	OriginISO3     string
+	FromCurrency   kernel.ResourceID
+	TargetCityID   kernel.EntityID
+	TargetISO3     string
+	NeedsPromote   bool
+	TargetCurrency kernel.ResourceID
+	CostLocal      kernel.Amount
+	DepthUSD       kernel.Amount
+}
+
+type openForeignSubsidiaryHandler struct{ eng *Engine }
+
+func (h *openForeignSubsidiaryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p OpenForeignSubsidiaryPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, resCC, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	rels := state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)
+	if len(rels) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
+	}
+	bizEnt := state.Entities.Get(p.BusinessID)
+	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
+		return ActionPlan{}, fmt.Errorf("%w: business %d not active", ErrInvalidCommand, p.BusinessID)
+	}
+	fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
+	if !okF || !fc.PlayerOwned {
+		return ActionPlan{}, fmt.Errorf("%w: requires player-owned business", ErrInvalidCommand)
+	}
+	if fc.Headcount < 50 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Headcount 50+", PrereqTextRU: "Штат 50+", Detail: "subsidiary_requires_headcount"}
+	}
+	if fc.Productivity < 1.4 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Productivity 1.4+", PrereqTextRU: "Прод. 1.4+", Detail: "subsidiary_requires_productivity"}
+	}
+	if fc.PositiveEBITDAStreak < 12 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "12m+ EBITDA", PrereqTextRU: "12м+ прибыль", Detail: "subsidiary_requires_ebitda_streak"}
+	}
+
+	originISO := ""
+	if bCityEnt := state.Entities.Get(fc.CityID); bCityEnt != nil {
+		if bci, hasC, _ := kernel.GetComponent[modern.CityComponent](bCityEnt, h.eng.Components, modern.CompCity); hasC {
+			originISO = resolveCountryISO3(state, h.eng.Components, bci.CountryID)
+		}
+	}
+
+	var tgt targetCountrySnapshot
+	var targetCityID kernel.EntityID
+	if p.TargetCityID != 0 {
+		cEnt := state.Entities.Get(p.TargetCityID)
+		ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity)
+		if !hasC {
+			return ActionPlan{}, fmt.Errorf("%w: invalid target_city_id %d", ErrInvalidCommand, p.TargetCityID)
+		}
+		targetCityID = p.TargetCityID
+		iso := resolveCountryISO3(state, h.eng.Components, ci.CountryID)
+		snap, okT := h.eng.resolveTargetCountrySnapshot(state, iso)
+		if !okT {
+			return ActionPlan{}, fmt.Errorf("%w: target country %s missing", ErrInvalidCommand, iso)
+		}
+		tgt = snap
+		tgt.CapitalCityID = targetCityID
+		tgt.MedianFormalWage = ci.MedianFormalWage
+	} else {
+		snap, okT := h.eng.resolveTargetCountrySnapshot(state, p.TargetISO3)
+		if !okT {
+			return ActionPlan{}, fmt.Errorf("%w: unknown target_iso3 %q", ErrInvalidCommand, p.TargetISO3)
+		}
+		tgt = snap
+		targetCityID = snap.CapitalCityID
+	}
+	if strings.EqualFold(tgt.ISO3, originISO) {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "subsidiary must target a foreign country"}
+	}
+
+	redenom := state.RedenomFactor[tgt.Currency]
+	if redenom <= 0 {
+		redenom = 1.0
+	}
+	scaledMedian := modern.ScaledNominalAmount(tgt.MedianFormalWage, tgt.CPIIndex, redenom)
+	costLocal, _ := kernel.MulDiv(scaledMedian, 24, 1)
+	minCost := modern.USDToLocalRounded(2_400_000, tgt.FXRate/redenom)
+	if costLocal < minCost {
+		costLocal = minCost
+	}
+	if !canAffordWithAutoFX(state, actor.ID, tgt.Currency, resCC.Currency, costLocal, tgt.FXRate) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: costLocal,
+			RequiredCcy:   tgt.Currency,
+			Detail:        "insufficient funds for foreign subsidiary",
+		}
+	}
+
+	balBefore := state.Ledger.Balance(actor.ID, resCC.Currency)
+	costInRes := modern.ConvertCurrencyFX(state, costLocal, tgt.Currency, resCC.Currency)
+	balAfter := max(balBefore-costInRes, 0)
+	return ActionPlan{
+		CommandType: CmdOpenForeignSubsidiary,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.capital_lock", nil),
+			Before: h.eng.FormatDisplayMoney(balBefore, resCC.Currency),
+			After:  h.eng.FormatDisplayMoney(balAfter, resCC.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(costLocal, tgt.Currency),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: openForeignSubPlan{
+			ActorID:        actor.ID,
+			BusinessID:     p.BusinessID,
+			OriginISO3:     originISO,
+			FromCurrency:   resCC.Currency,
+			TargetCityID:   targetCityID,
+			TargetISO3:     tgt.ISO3,
+			NeedsPromote:   !tgt.Promoted,
+			TargetCurrency: tgt.Currency,
+			CostLocal:      costLocal,
+			DepthUSD:       1_000_000_000,
+		},
+	}, nil
+}
+
+func (h *openForeignSubsidiaryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(openForeignSubPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid open_foreign_subsidiary plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	if p.NeedsPromote {
+		if _, err := h.eng.PromoteCountryToActive(p.TargetISO3); err != nil {
+			return err
+		}
+	}
+	tgt, okT := h.eng.resolveTargetCountrySnapshot(ws, p.TargetISO3)
+	if !okT || tgt.CountryID == 0 {
+		return fmt.Errorf("%w: target country %s missing", ErrInvalidCommand, p.TargetISO3)
+	}
+	targetCityID := p.TargetCityID
+	if targetCityID == 0 {
+		targetCityID = tgt.CapitalCityID
+	}
+	if targetCityID == 0 {
+		return fmt.Errorf("%w: target city missing for %s", ErrInvalidCommand, p.TargetISO3)
+	}
+
+	bizEnt := ws.Entities.Get(p.BusinessID)
+	if bizEnt == nil || !bizEnt.Alive {
+		return fmt.Errorf("%w: parent business %d not active", ErrInvalidCommand, p.BusinessID)
+	}
+	fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, ctx.Components, modern.CompFirm)
+	if !okF {
+		return fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
+	}
+
+	groupID := fc.MNCGroupID
+	if groupID == "" {
+		groupID = fmt.Sprintf("mnc:player:%d", p.BusinessID)
+	}
+	fpSet := make(map[string]bool, len(fc.MNCFootprintISO3s)+2)
+	for _, iso := range fc.MNCFootprintISO3s {
+		fpSet[strings.ToUpper(iso)] = true
+	}
+	if p.OriginISO3 != "" {
+		fpSet[strings.ToUpper(p.OriginISO3)] = true
+	}
+	fpSet[strings.ToUpper(p.TargetISO3)] = true
+	footprint := make([]string, 0, len(fpSet))
+	for iso := range fpSet {
+		footprint = append(footprint, iso)
+	}
+	slices.Sort(footprint)
+
+	fc.MNCGroupID = groupID
+	fc.MNCFootprintISO3s = footprint
+	fc.VisaSponsorshipTier = 2
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
+		return err
+	}
+
+	subEnt := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindBusiness,
+		DefID: "modern:business:" + fc.SectorID,
+		NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
+			"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+fc.SectorID, nil)),
+			"City":   kernel.EntityParam(targetCityID),
+		}),
+		CreatedAt: ws.Clock.Tick,
+		Alive:     true,
+	})
+	setupFee := p.CostLocal / 2
+	seedCap := p.CostLocal - setupFee
+	if setupFee > 0 && tgt.TreasuryID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, tgt.TreasuryID, tgt.Currency, p.FromCurrency, setupFee, p.DepthUSD, "mnc:subsidiary_fee"); err != nil {
+			return err
+		}
+	}
+	if seedCap > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, subEnt.ID, tgt.Currency, p.FromCurrency, seedCap, p.DepthUSD, "mnc:subsidiary_seed"); err != nil {
+			return err
+		}
+	}
+	if err := kernel.SetComponent(subEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
+		CityID:              targetCityID,
+		SectorID:            fc.SectorID,
+		Currency:            tgt.Currency,
+		Headcount:           15,
+		PlayerOwned:         true,
+		HasGM:               true,
+		SeedCapital:         seedCap,
+		Productivity:        1.15,
+		VisaSponsorshipTier: 2,
+		MNCGroupID:          groupID,
+		MNCFootprintISO3s:   slices.Clone(footprint),
+		ParentFirmID:        p.BusinessID,
+	}); err != nil {
+		return err
+	}
+	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: subEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	ws.Graph.Add(kernel.Relation{From: subEnt.ID, To: targetCityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+
+	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.foreign_subsidiary_opened", map[string]kernel.ParamValue{
+		"City":    kernel.EntityParam(targetCityID),
+		"Country": kernel.EntityParam(tgt.CountryID),
+	}), nil)
+	return nil
 }

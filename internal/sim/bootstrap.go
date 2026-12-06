@@ -339,23 +339,34 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 		}
 	}
 
-	// 5. Spawn 48 autonomous AI firms (1 per City x Sector = 8 x 6 = 48).
+	// 5. Spawn autonomous AI firms (1 per City x Sector) and deterministically link global MNCs.
 	firmNum := int64(1)
 	for _, cityID := range cityIDs {
 		cityEnt := ws.Entities.Get(cityID)
 		ci, _, _ := kernel.GetComponent[modern.CityComponent](cityEnt, eng.Components, modern.CompCity)
 		countryEnt := ws.Entities.Get(ci.CountryID)
 		cc, _, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, eng.Components, modern.CompCountry)
+		usedCityMNCs := make(map[string]bool, len(sectors))
 
 		for _, sec := range sectors {
+			nameRef := kernel.NewTextRef("modern.firm.name", map[string]kernel.ParamValue{
+				"Sector": kernel.RefParam(kernel.NewTextRef(sec.NameKey, nil)),
+				"Num":    kernel.IntParam(firmNum),
+				"City":   kernel.EntityParam(cityID),
+			})
+			sponsorTier := modern.IsSponsorshipEligibleFirm(sec.ID, 15, false)
+			var mncGroupID string
+			var mncFootprint []string
+			if mnc, okMNC := assignMNCFirmMetadata(bundle, cityEnt.DefID, cc.ISO3, sec.ID, usedCityMNCs); okMNC {
+				nameRef = kernel.NewTextRef(mnc.NameKey, nil)
+				mncGroupID = mnc.ID
+				mncFootprint = append([]string(nil), mnc.FootprintISO3s...)
+				sponsorTier = 2
+			}
 			fEnt := ws.Entities.Add(kernel.Entity{
-				Kind:  kernel.KindFirm,
-				DefID: fmt.Sprintf("modern:firm:%s:%s", sec.ID, cc.ISO3),
-				NameRef: kernel.NewTextRef("modern.firm.name", map[string]kernel.ParamValue{
-					"Sector": kernel.RefParam(kernel.NewTextRef(sec.NameKey, nil)),
-					"Num":    kernel.IntParam(firmNum),
-					"City":   kernel.EntityParam(cityID),
-				}),
+				Kind:      kernel.KindFirm,
+				DefID:     fmt.Sprintf("modern:firm:%s:%s", sec.ID, cc.ISO3),
+				NameRef:   nameRef,
 				CreatedAt: 0,
 				Alive:     true,
 			})
@@ -378,7 +389,9 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 				SectorID:            sec.ID,
 				Currency:            cc.Currency,
 				Headcount:           15,
-				VisaSponsorshipTier: modern.IsSponsorshipEligibleFirm(sec.ID, 15, false),
+				VisaSponsorshipTier: sponsorTier,
+				MNCGroupID:          mncGroupID,
+				MNCFootprintISO3s:   mncFootprint,
 			}); err != nil {
 				return nil, err
 			}
@@ -1700,10 +1713,29 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, birthRegion, iso3Over
 	return chosenCountry, matchingCities[cityTbl.Sample(rng)], nil
 }
 
-// NetWorthUSD computes total deterministic USD minor-unit net worth for actorID
-// (all liquid currencies + equity holdings + sovereign bonds + properties - active arrears).
 // NetWorthUSD computes total net worth across sorted cash balances, securities, properties,
 // owned businesses, and offshore custody less arrears.
 func (e *Engine) NetWorthUSD(actorID kernel.EntityID) kernel.Amount {
 	return modern.EstimateNetWorthUSD(e.State, e.Components, actorID)
+}
+
+func assignMNCFirmMetadata(bundle *packs.LoadedBundle, cityDefID, iso3, sectorID string, usedMNCs map[string]bool) (packs.MNCDef, bool) {
+	if bundle == nil {
+		return packs.MNCDef{}, false
+	}
+	for _, m := range bundle.MNCsForCity(cityDefID) {
+		if m.SectorID == sectorID && !usedMNCs[m.ID] {
+			usedMNCs[m.ID] = true
+			return m, true
+		}
+	}
+	if cityDefID != "" && !strings.HasPrefix(cityDefID, "modern:city:") {
+		for _, m := range bundle.MNCsForISO3(iso3) {
+			if m.SectorID == sectorID && !usedMNCs[m.ID] {
+				usedMNCs[m.ID] = true
+				return m, true
+			}
+		}
+	}
+	return packs.MNCDef{}, false
 }

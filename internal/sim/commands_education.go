@@ -1675,8 +1675,35 @@ func (h *runCampaignHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 		dreamParams := params
 		dreamCareerDef := ""
 		foreignCityID, foreignCountryID, hasForeign := modern.PickForeignExpatCity(ws, ctx.Components, pc.ResidenceCountryID, ws.RNG)
+		if hasCar && activeCar.EmployerID != 0 {
+			if empEnt := ws.Entities.Get(activeCar.EmployerID); empEnt != nil {
+				if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, ctx.Components, modern.CompFirm); hasF && fc.MNCGroupID != "" && len(fc.MNCFootprintISO3s) > 0 {
+					var mncPool [][2]kernel.EntityID
+					for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+						cEnt := ws.Entities.Get(cid)
+						if cEnt == nil || !cEnt.Alive {
+							continue
+						}
+						if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); hasC && ci.CountryID != 0 && ci.CountryID != pc.ResidenceCountryID {
+							cISO := resolveCountryISO3(ws, ctx.Components, ci.CountryID)
+							for _, fp := range fc.MNCFootprintISO3s {
+								if strings.EqualFold(fp, cISO) {
+									mncPool = append(mncPool, [2]kernel.EntityID{cid, ci.CountryID})
+									break
+								}
+							}
+						}
+					}
+					if len(mncPool) > 0 {
+						picked := mncPool[ws.RNG.IntN(len(mncPool))]
+						foreignCityID, foreignCountryID, hasForeign = picked[0], picked[1], true
+					}
+				}
+			}
+		}
 		canExpat := hasForeign && hasCar && activeCar.EmployerID != 0 && activeCar.Rung >= 2 &&
 			!enrolledUni && pc.AgeYears >= 23 && pc.AgeYears <= 60 &&
+			pc.ExpatCooldownUntil <= ws.Clock.Tick &&
 			(modern.HasTrait(pc.Traits, "gregarious") || modern.HasTrait(pc.CongenitalTraits, modern.CongCharming) || edu >= 65)
 		canAcademic := edu >= 60 || len(pc.EarnedDegrees) > 0 || len(pc.Degrees) > 0 || pc.PublicationsCount > 0
 		switch {

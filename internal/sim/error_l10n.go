@@ -712,8 +712,44 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Study Abroad admission requires B2 (60+) fluency in the host language or B2+ (70+) English on English-taught hubs.", "Поступление за рубеж требует уровня B2 (60+) по языку страны либо B2+ (70+) по английскому.")
 	case strings.Contains(lower, "study_abroad_subsistence_proof"):
 		return pick("Liquid funds are below the required tuition + 12-month living subsistence proof threshold.", "Ликвидных средств недостаточно для оплаты и подтверждения финансов на 12 мес. проживания.")
+	case strings.Contains(lower, "insufficient funds for foreign subsidiary"):
+		return pick("Insufficient liquid funds to capitalize the new foreign subsidiary (requires 24x target median wage).", "Недостаточно средств для открытия зарубежного филиала (требуется 24х медианной зарплаты цели).")
 	case strings.Contains(lower, "insufficient funds for visa"):
 		return pick("Insufficient liquid funds to cover visa fees or required investor capital.", "Недостаточно средств для уплаты визового сбора или инвестиционного капитала.")
+	case strings.Contains(lower, "digital_nomad_visa_unavailable"):
+		return pick("Digital Nomad Visa is not offered by this country.", "Виза цифрового кочевника недоступна в этой стране.")
+	case strings.Contains(lower, "dnv_requires_remote_income"):
+		return pick("Digital Nomad Visa requires a Global/Regional Remote job or an eligible online business.", "Для визы цифрового кочевника нужна удалённая работа или подходящий онлайн-бизнес.")
+	case strings.Contains(lower, "dnv_income_or_savings_insufficient"):
+		return pick("Remote income or liquid savings fall below this country's Digital Nomad Visa threshold.", "Удалённый доход или сбережения ниже порога визы цифрового кочевника для этой страны.")
+	case strings.Contains(lower, "nomad_visa_forbids_mortgage"):
+		return pick("Local mortgages are unavailable on temporary Digital Nomad or Short-Stay permits.", "Местная ипотека недоступна по визе цифрового кочевника или краткосрочному пребыванию.")
+	case strings.Contains(lower, "remote-only permit") || strings.Contains(lower, "prohibits local domestic employment"):
+		return pick("Digital Nomad / remote-only permit prohibits taking local domestic jobs in the host country.", "Виза цифрового кочевника запрещает локальный найм в стране пребывания.")
+	case strings.Contains(lower, "ict_requires_mnc_employer"):
+		return pick("Intra-Company Transfer requires working at a multinational corporation (MNC) or owning an expanded MNC business.", "Внутрикорпоративный перевод (ICT) доступен только сотрудникам MNC или владельцам зарубежного филиала.")
+	case strings.Contains(lower, "ict_requires_tenure"):
+		return pick("Intra-Company Transfer requires at least 18 months cumulative tenure with your MNC group.", "Для перевода в MNC требуется минимум 18 месяцев стажа в корпорации.")
+	case strings.Contains(lower, "ict_requires_rung"):
+		return pick("Intra-Company Transfer requires Rung 2+ specialist or management seniority.", "Для перевода в MNC требуется квалификация не ниже 2-го уровня.")
+	case strings.Contains(lower, "ict_requires_performance"):
+		return pick("Intra-Company Transfer requires Performance >= 68.", "Для внутрикорпоративного перевода требуется эффективность не ниже 68.")
+	case strings.Contains(lower, "ict_employer_distressed"):
+		return pick("Intra-Company Transfers are paused while your employer is in financial distress.", "Переводы внутри компании приостановлены из-за финансового кризиса работодателя.")
+	case strings.Contains(lower, "ict_requires_foreign_hub"):
+		return pick("Select a foreign city outside your current country of residence for an Intra-Company Transfer.", "Выберите зарубежный город для внутрикорпоративного перевода.")
+	case strings.Contains(lower, "ict_not_in_mnc_footprint"):
+		return pick("Your MNC does not operate a subsidiary hub in this country.", "Ваша корпорация (MNC) не представлена в этой стране.")
+	case strings.Contains(lower, "ict_cooling_off_active"):
+		return pick("Statutory post-permit cooling-off period is active for this country.", "Для этой страны действует обязательный период ожидания (cooling-off) после прошлой визы.")
+	case strings.Contains(lower, "subsidiary_requires_headcount"):
+		return pick("Opening a foreign subsidiary requires scaling headcount to 50+ employees.", "Открытие зарубежного филиала требует штата не менее 50 сотрудников.")
+	case strings.Contains(lower, "subsidiary_requires_productivity"):
+		return pick("Opening a foreign subsidiary requires firm productivity >= 1.40x.", "Открытие зарубежного филиала требует производительности бизнеса не ниже 1.40x.")
+	case strings.Contains(lower, "subsidiary_requires_ebitda_streak"):
+		return pick("Opening a foreign subsidiary requires a 12-month consecutive positive EBITDA streak.", "Открытие зарубежного филиала требует 12 месяцев подряд положительной EBITDA.")
+	case strings.Contains(lower, "subsidiary must target a foreign country"):
+		return pick("Select a foreign country to open a cross-border subsidiary.", "Выберите зарубежную страну для открытия филиала.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

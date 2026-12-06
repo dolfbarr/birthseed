@@ -759,8 +759,8 @@ func TestV0140MobilityErrorLocalizationAndOverviewEdgeCases(t *testing.T) {
 	if mobDefEN.TargetISO3 != "DEU" || len(mobDefEN.Languages) == 0 {
 		t.Fatalf("expected fallback TargetISO3=DEU with language rows, got %+v", mobDefEN)
 	}
-	if mobDefRU.TargetISO3 != "SRB" || len(mobDefRU.Pathways) != 7 {
-		t.Fatalf("expected RU overview for SRB with 7 pathways, got %+v", mobDefRU)
+	if mobDefRU.TargetISO3 != "SRB" || len(mobDefRU.Pathways) != 8 {
+		t.Fatalf("expected RU overview for SRB with 8 pathways, got %+v", mobDefRU)
 	}
 
 	// Bad JSON & validation guards on CmdApplyVisa / CmdTakeLanguageCourse / CmdApplyNaturalization.

@@ -585,16 +585,19 @@ type ExitBusinessPayload struct {
 }
 
 type exitBusinessPlan struct {
-	ActorID       kernel.EntityID
-	BusinessID    kernel.EntityID
-	RelID         kernel.RelationID
-	Currency      kernel.ResourceID
-	BusinessCash  kernel.Amount
-	SeedCapital   kernel.Amount
-	DebtPrincipal kernel.Amount
-	EquityProceed kernel.Amount
-	CapGainsTax   kernel.Amount
-	TreasuryID    kernel.EntityID
+	ActorID            kernel.EntityID
+	BusinessID         kernel.EntityID
+	RelID              kernel.RelationID
+	Currency           kernel.ResourceID
+	BusinessCash       kernel.Amount
+	SeedCapital        kernel.Amount
+	DebtPrincipal      kernel.Amount
+	EquityProceed      kernel.Amount
+	CapGainsTax        kernel.Amount
+	HostCapGainsTax    kernel.Amount
+	USCapGainsResidual kernel.Amount
+	TreasuryID         kernel.EntityID
+	USTreasuryID       kernel.EntityID
 }
 
 type exitBusinessHandler struct{ eng *Engine }
@@ -642,17 +645,22 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	founderProceed := eqProceed - invShare
 
-	var capTax kernel.Amount
-	var treasuryID kernel.EntityID
-	if taxEnt := state.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
-		if taxCC, okTax, _ := kernel.GetComponent[modern.CountryComponent](taxEnt, h.eng.Components, modern.CompCountry); okTax {
-			treasuryID = taxCC.TreasuryID
-			if founderProceed > fc.SeedCapital && taxCC.CapGainsTaxRate > 0 {
-				taxBps := int64(math.Round(taxCC.CapGainsTaxRate * 10_000))
-				if t, tErr := kernel.MulDiv(founderProceed-fc.SeedCapital, taxBps, 10_000); tErr == nil && t > 0 {
-					capTax = t
-				}
-			}
+	var capTax, hostCapTax, usResidual kernel.Amount
+	var treasuryID, usTreasuryID kernel.EntityID
+	var bizCountryID kernel.EntityID
+	if cEnt := state.Entities.Get(fc.CityID); cEnt != nil {
+		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
+			bizCountryID = ci.CountryID
+		}
+	}
+	if founderProceed > fc.SeedCapital {
+		gain := founderProceed - fc.SeedCapital
+		hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplit(state, h.eng.Components, pc, bizCountryID, gain)
+		capTax = hostCapTax + usResidual
+		if capTax > founderProceed {
+			capTax = founderProceed
+			hostCapTax = min(hostCapTax, capTax)
+			usResidual = capTax - hostCapTax
 		}
 	}
 	net := founderProceed - capTax
@@ -667,16 +675,19 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: exitBusinessPlan{
-			ActorID:       actor.ID,
-			BusinessID:    p.BusinessID,
-			RelID:         rels[0],
-			Currency:      fc.Currency,
-			BusinessCash:  bizCash,
-			SeedCapital:   fc.SeedCapital,
-			DebtPrincipal: fc.DebtPrincipal,
-			EquityProceed: founderProceed,
-			CapGainsTax:   capTax,
-			TreasuryID:    treasuryID,
+			ActorID:            actor.ID,
+			BusinessID:         p.BusinessID,
+			RelID:              rels[0],
+			Currency:           fc.Currency,
+			BusinessCash:       bizCash,
+			SeedCapital:        fc.SeedCapital,
+			DebtPrincipal:      fc.DebtPrincipal,
+			EquityProceed:      founderProceed,
+			CapGainsTax:        capTax,
+			HostCapGainsTax:    hostCapTax,
+			USCapGainsResidual: usResidual,
+			TreasuryID:         treasuryID,
+			USTreasuryID:       usTreasuryID,
 		},
 	}, nil
 }
@@ -698,8 +709,13 @@ func (h *exitBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			return err
 		}
 	}
-	if p.CapGainsTax > 0 && p.TreasuryID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.CapGainsTax, "tax:business_exit_cgt", false); err != nil {
+	if p.HostCapGainsTax > 0 && p.TreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.HostCapGainsTax, "tax:business_exit_cgt", false); err != nil {
+			return err
+		}
+	}
+	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
 			return err
 		}
 	}

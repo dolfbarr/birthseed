@@ -795,15 +795,18 @@ type SellAssetPayload struct {
 }
 
 type sellAssetPlan struct {
-	ActorID       kernel.EntityID
-	MarketID      kernel.EntityID
-	RelID         kernel.RelationID
-	Millis        int64
-	PrevMillis    int64
-	GrossProceeds kernel.Amount
-	CapGainsTax   kernel.Amount
-	Currency      kernel.ResourceID
-	TreasuryID    kernel.EntityID
+	ActorID            kernel.EntityID
+	MarketID           kernel.EntityID
+	RelID              kernel.RelationID
+	Millis             int64
+	PrevMillis         int64
+	GrossProceeds      kernel.Amount
+	CapGainsTax        kernel.Amount
+	HostCapGainsTax    kernel.Amount
+	USCapGainsResidual kernel.Amount
+	Currency           kernel.ResourceID
+	TreasuryID         kernel.EntityID
+	USTreasuryID       kernel.EntityID
 }
 
 type sellAssetHandler struct{ eng *Engine }
@@ -846,19 +849,18 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		return ActionPlan{}, fmt.Errorf("%w: proceeds too small", ErrInvalidCommand)
 	}
 
-	// Capital gains tax on realized profit transferred to tax-residency Treasury.
-	var capTax kernel.Amount
-	var treasuryID kernel.EntityID
+	// Capital gains tax on realized profit split across tax-residency Treasury and US CBT FTC residual.
+	var capTax, hostCapTax, usResidual kernel.Amount
+	var treasuryID, usTreasuryID kernel.EntityID
 	costBasisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(millis) / float64(ownedMillis))))
-	if taxCountryEnt := state.Entities.Get(pc.TaxResidencyCountryID); taxCountryEnt != nil {
-		if taxCC, hasTax, _ := kernel.GetComponent[modern.CountryComponent](taxCountryEnt, h.eng.Components, modern.CompCountry); hasTax {
-			treasuryID = taxCC.TreasuryID
-			if gross > costBasisPortion && taxCC.CapGainsTaxRate > 0 {
-				taxBps := int64(math.Round(taxCC.CapGainsTaxRate * 10_000))
-				if t, tErr := kernel.MulDiv(gross-costBasisPortion, taxBps, 10_000); tErr == nil && t > 0 {
-					capTax = t
-				}
-			}
+	if gross > costBasisPortion {
+		gain := gross - costBasisPortion
+		hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplit(state, h.eng.Components, pc, mc.CountryID, gain)
+		capTax = hostCapTax + usResidual
+		if capTax > gross {
+			capTax = gross
+			hostCapTax = min(hostCapTax, capTax)
+			usResidual = capTax - hostCapTax
 		}
 	}
 
@@ -874,15 +876,18 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellAssetPlan{
-			ActorID:       actor.ID,
-			MarketID:      p.MarketID,
-			RelID:         rels[0],
-			Millis:        millis,
-			PrevMillis:    ownedMillis,
-			GrossProceeds: gross,
-			CapGainsTax:   capTax,
-			Currency:      mc.Currency,
-			TreasuryID:    treasuryID,
+			ActorID:            actor.ID,
+			MarketID:           p.MarketID,
+			RelID:              rels[0],
+			Millis:             millis,
+			PrevMillis:         ownedMillis,
+			GrossProceeds:      gross,
+			CapGainsTax:        capTax,
+			HostCapGainsTax:    hostCapTax,
+			USCapGainsResidual: usResidual,
+			Currency:           mc.Currency,
+			TreasuryID:         treasuryID,
+			USTreasuryID:       usTreasuryID,
 		},
 	}, nil
 }
@@ -896,8 +901,13 @@ func (h *sellAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	if err := ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, p.ActorID, p.Currency, p.GrossProceeds, "market:sell", true); err != nil {
 		return err
 	}
-	if p.CapGainsTax > 0 && p.TreasuryID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.CapGainsTax, "tax:cap_gains", false); err != nil {
+	if p.HostCapGainsTax > 0 && p.TreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.HostCapGainsTax, "tax:cap_gains", false); err != nil {
+			return err
+		}
+	}
+	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
 			return err
 		}
 	}
@@ -2291,6 +2301,7 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	actor := ws.Entities.Get(p.ActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	pc.ResidenceCityID = p.TargetCityID
+	pc.SettledMonthsInCity = 0
 	if pc.ResidenceCountryID != p.TargetCountryID {
 		pc.ResidenceCountryID = p.TargetCountryID
 		pc.ResidencyMonths = 0 // resets consecutive stay streak while preserving cumulative CountryStayMonths
@@ -2428,8 +2439,9 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 // --- 8. AcceptOpportunity & PinOpportunity ---
 
 type OpportunityPayload struct {
-	OpportunityID string `json:"opportunity_id"`
-	ChoiceID      string `json:"choice_id,omitempty"` // "full" (default), "light", or "pass"
+	OpportunityID   string `json:"opportunity_id"`
+	ChoiceID        string `json:"choice_id,omitempty"` // "full" (default), "light", or "pass"
+	AccompanyFamily bool   `json:"accompany_family,omitempty"`
 }
 
 type acceptOppPlan struct {
@@ -2437,6 +2449,7 @@ type acceptOppPlan struct {
 	Index           int
 	Opp             kernel.Opportunity
 	ChoiceID        string
+	AccompanyFamily bool
 	EffectivePrice  kernel.Amount
 	ResCcy          kernel.ResourceID
 	TargetCountryID kernel.EntityID
@@ -2579,6 +2592,7 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 			Index:           idx,
 			Opp:             opp,
 			ChoiceID:        choiceID,
+			AccompanyFamily: p.AccompanyFamily,
 			EffectivePrice:  effectivePrice,
 			ResCcy:          tCC.Currency,
 			TargetCountryID: targetCountryID,
@@ -2604,15 +2618,19 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	// Remove consumed opportunity.
 	ws.Opportunities = append(ws.Opportunities[:p.Index], ws.Opportunities[p.Index+1:]...)
 
+	pcStat, hasPCStat, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	kindRef := kernel.RefParam(kernel.NewTextRef("modern.opp_kind."+p.Opp.Kind, nil))
 	if p.ChoiceID == "pass" {
+		if p.Opp.Kind == "expat_posting" && hasPCStat {
+			pcStat.ExpatCooldownUntil = ws.Clock.Tick + 24
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pcStat)
+		}
 		ctx.RecordChronicle("event", kernel.NewTextRef("modern.chron.opportunity_passed", map[string]kernel.ParamValue{
 			"Kind": kindRef,
 		}), nil)
 		return nil
 	}
 
-	pcStat, hasPCStat, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	isFullFranchiseBuyout := p.Opp.Kind == "franchise_buyout" && p.ChoiceID == "full"
 	if p.EffectivePrice > 0 && !isFullFranchiseBuyout {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Opp.Resource, p.ResCcy, p.EffectivePrice, depth, "opp:cost"); err != nil {
@@ -2821,6 +2839,146 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			if stipend, _ := kernel.MulDiv(p.MedianWage, int64(math.Round(120*humMult)), 100); stipend > 0 && p.HHPoolID != 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:expat_stipend", true)
 			}
+			if hasPCStat && p.Opp.TargetID != 0 && p.TargetCountryID != 0 && p.TargetCountryID != pcStat.ResidenceCountryID {
+				tgtISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+				citISO := resolveCountryISO3(ws, ctx.Components, pcStat.CitizenshipCountryID)
+				pcStat.ResidenceCountryID = p.TargetCountryID
+				pcStat.ResidenceCityID = p.Opp.TargetID
+				pcStat.ResidencyMonths = 0
+				pcStat.SettledMonthsInCity = 0
+				modern.RecordRecentMove(&pcStat, ws.Clock.Tick)
+				clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, p.Opp.TargetID)
+
+				vKind := modern.VisaSkilledWork
+				var sectorID string
+				var mncGroupID string
+				var sponsorFirmID kernel.EntityID
+				car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+				if hasCar && car.EmployerID != 0 {
+					sectorID = car.SectorID
+					if empEnt := ws.Entities.Get(car.EmployerID); empEnt != nil {
+						if empFC, okF, _ := kernel.GetComponent[modern.FirmComponent](empEnt, ctx.Components, modern.CompFirm); okF && empFC.MNCGroupID != "" {
+							vKind = modern.VisaICT
+							mncGroupID = empFC.MNCGroupID
+						}
+					}
+					var sisterFallback kernel.EntityID
+					for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+						fEnt := ws.Entities.Get(fid)
+						if fEnt == nil || !fEnt.Alive {
+							continue
+						}
+						fFC, okF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+						if !okF || fFC.CityID != p.Opp.TargetID {
+							continue
+						}
+						if mncGroupID != "" && fFC.MNCGroupID == mncGroupID {
+							sponsorFirmID = fid
+							break
+						}
+						if fFC.SectorID == car.SectorID && sponsorFirmID == 0 {
+							sponsorFirmID = fid
+						}
+						if sisterFallback == 0 {
+							sisterFallback = fid
+						}
+					}
+					if sponsorFirmID == 0 {
+						sponsorFirmID = sisterFallback
+					}
+					if sponsorFirmID != 0 {
+						for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
+							ws.Graph.Remove(edge.ID)
+						}
+						ws.Graph.Add(kernel.Relation{From: p.ActorID, To: sponsorFirmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+						oldFX := ws.Ledger.FXRates[car.Currency]
+						newCcy := p.ResCcy
+						if newCcy == "" {
+							newCcy = p.Opp.Resource
+						}
+						oldSalBase := car.BaseMonthlySalary
+						if oldSalBase <= 0 {
+							oldSalBase = car.MonthlySalary
+						}
+						var oldSalFX kernel.Amount
+						if oldFX > 0 {
+							oldSalFX = modern.ConvertCurrencyFX(ws, oldSalBase, car.Currency, newCcy)
+						}
+						roleSal := p.MedianWage
+						if cdef, okDef := h.eng.Bundle.Careers[car.CareerDefID]; okDef && cdef.WageMult > 0 {
+							roleSal, _ = kernel.MulDiv(p.MedianWage, int64(math.Round(cdef.WageMult*100)), 100)
+						}
+						newSal, moStipend := modern.ComputeExpatSalary(roleSal, oldSalFX, p.MedianWage)
+						if newSal < 100 {
+							newSal = 100
+						}
+						car.CumulativeMNCMonths += car.TenureMonths
+						car.TenureMonths = 0
+						car.EmployerID = sponsorFirmID
+						car.EmployerCityID = p.Opp.TargetID
+						car.EmployerCountryID = p.TargetCountryID
+						car.Currency = newCcy
+						car.MonthlySalary = newSal
+						car.BaseMonthlySalary = newSal
+						car.ExpatStipendMonthly = moStipend
+						car.ExpatStipendMonthsLeft = 24
+						_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, car)
+					}
+				}
+
+				if !modern.HasCitizenship(pcStat, citISO, tgtISO) {
+					hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pcStat, citISO), tgtISO)
+					if !hasBloc {
+						edu := actor.BaseStats["core:stat:education"]
+						_, flatRate, taxDurMo, _ := modern.AutoExpatTaxRegimeForArrival(tgtISO, sectorID, edu, vKind)
+						var taxUntil kernel.Tick
+						if taxDurMo > 0 {
+							taxUntil = ws.Clock.Tick + kernel.Tick(taxDurMo)
+						}
+						var depIDs []kernel.EntityID
+						if p.AccompanyFamily {
+							depIDs = collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)
+						}
+						modern.UpsertVisaRecord(&pcStat, modern.VisaRecord{
+							CountryISO3:         tgtISO,
+							CountryID:           p.TargetCountryID,
+							Kind:                vKind,
+							SponsorFirmID:       sponsorFirmID,
+							DependentIDs:        depIDs,
+							GrantedAtTick:       ws.Clock.Tick,
+							ExpiresAtTick:       ws.Clock.Tick + 36,
+							RenewableLeft:       1,
+							WorkRight:           modern.WorkRightEmployerBound,
+							ExpatTaxActiveUntil: taxUntil,
+							ExpatFlatTaxRate:    flatRate,
+						})
+					}
+				}
+				if p.AccompanyFamily {
+					moveAccompanyingFamily(ctx, p.ActorID, &pcStat, tgtISO, p.TargetCountryID, p.Opp.TargetID)
+				}
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pcStat)
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.expat_posting_relocated", map[string]kernel.ParamValue{
+					"City":    kernel.EntityParam(p.Opp.TargetID),
+					"Country": kernel.EntityParam(p.TargetCountryID),
+				}), nil)
+			}
+		}
+	case "business_trip":
+		if p.ChoiceID == "light" {
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 2)
+		} else {
+			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
+			if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+				car.Performance = clampFloat(car.Performance+3, 0, 100)
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, car)
+			}
+			if perDiem, _ := kernel.MulDiv(p.MedianWage, 20, 100); perDiem > 0 && p.HHPoolID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, perDiem, "opp:business_trip", true)
+			}
+			ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.business_trip_completed", map[string]kernel.ParamValue{
+				"City": kernel.EntityParam(p.Opp.TargetID),
+			}), nil)
 		}
 	case "cultural_exchange":
 		humMult := 1.0
@@ -2859,6 +3017,7 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				pcStat.ResidenceCountryID = p.TargetCountryID
 				pcStat.ResidenceCityID = p.Opp.TargetID
 				pcStat.ResidencyMonths = 0
+				pcStat.SettledMonthsInCity = 0
 				pcStat.WHVMonthsAbroad = 0
 				pcStat.WHVCurrentEmployerID = 0
 				pcStat.WHVCurrentEmployerMonths = 0
@@ -3143,6 +3302,19 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	cc, ok, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, h.eng.Components, modern.CompCountry)
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
+	}
+	citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
+	if !modern.HasCitizenship(pc, citISO, cc.ISO3) {
+		if hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), cc.ISO3); !hasBloc {
+			if av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, state.Clock.Tick); av != nil && (av.Kind == modern.VisaDigitalNomad || av.Kind == modern.VisaShortStay) {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:       wire.ActionStatusBlocked,
+					PrereqTextEN: "Long-Term Residency",
+					PrereqTextRU: "Долгосрочный ВНЖ",
+					Detail:       "nomad_visa_forbids_mortgage",
+				}
+			}
+		}
 	}
 
 	if p.PurchasePrice <= 0 || p.DownPayment <= 0 || p.DownPayment >= p.PurchasePrice {

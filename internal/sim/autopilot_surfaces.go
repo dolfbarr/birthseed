@@ -841,6 +841,9 @@ func (e *Engine) estimateOpportunityOutcome(prof modern.CharacterProfile, pc mod
 		if opp.Kind == "expat_posting" && pc.Autopilot.Preset == modern.AutopilotPresetAmbitious {
 			lift += 0.6
 		}
+		if opp.Kind == "business_trip" {
+			lift = 1.6
+		}
 		if prof.Employed && prof.TenureMonths < 6 {
 			lift -= 1.0 // Respect switch hurdle early in tenure
 		}
