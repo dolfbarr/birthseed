@@ -985,7 +985,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 			engagedName = c.Name
 			engagedHasPrenup = c.HasPrenup
 		}
-		if c.Relation == kernel.RelSpouse && spouseID == 0 && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
+		if (c.Relation == kernel.RelSpouse || c.Relation == kernel.RelCivilPartner) && spouseID == 0 && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
 			spouseID = c.PersonID
 			spouseName = c.Name
 			spouseStage = c.Stage
@@ -1199,6 +1199,58 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		IntentID: "social_circles",
 		MinAge:   18,
 	})
+
+	idOv := e.QueryIdentityOverview(lang)
+	idSub := idOv.BeliefSummary
+	if idOv.HeritageInline != "" {
+		idSub = idOv.HeritageInline + " · " + idSub
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "life:identity_beliefs",
+		Category: ActionCatPeople,
+		Order:    36,
+		Kind:     ActionKindIntent,
+		Title:    pick("Identity & Beliefs", "Идентичность и убеждения"),
+		Subtitle: idSub,
+		Keywords: "identity heritage religion belief faith transition discreet civil union идентичность наследие религия убеждения закон",
+		IntentID: "identity_beliefs",
+	})
+	if idOv.HostLaw.CanCivilUnion && idOv.HostLaw.CivilUnionTargetID != 0 {
+		specs = append(specs, ActionSpec{
+			ID:       "people:enter_civil_union",
+			Category: ActionCatPeople,
+			Order:    41,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.enter_civil_union", nil)),
+			Subtitle: idOv.HostLaw.CivilUnionTargetName,
+			Keywords: "civil union partnership гражданский союз партнёрство",
+			Command:  hubCmd(CmdEnterCivilUnion, EnterCivilUnionPayload{TargetID: idOv.HostLaw.CivilUnionTargetID}),
+		})
+	}
+	if idOv.HostLaw.CanDiscreetToggle && idOv.HostLaw.DiscreetTargetID != 0 {
+		specs = append(specs, ActionSpec{
+			ID:       "people:toggle_discreet_mode",
+			Category: ActionCatPeople,
+			Order:    42,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.toggle_discreet_mode", nil)),
+			Subtitle: idOv.HostLaw.DiscreetTargetName,
+			Keywords: "discreet privacy safety приватный режим",
+			Command:  hubCmd(CmdToggleDiscreetMode, ToggleDiscreetModePayload{TargetID: idOv.HostLaw.DiscreetTargetID}),
+		})
+	}
+	if idOv.CanChurchTaxOptOut {
+		specs = append(specs, ActionSpec{
+			ID:       "people:church_tax_opt_out",
+			Category: ActionCatPeople,
+			Order:    43,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.church_tax_opt_out", nil)),
+			Subtitle: idOv.ChurchTaxNotice,
+			Keywords: "church tax opt out kirchenaustritt церковный налог отказ",
+			Command:  hubCmd(CmdChurchTaxOptOut, struct{}{}),
+		})
+	}
 
 	if engagedID != 0 && !engagedHasPrenup {
 		specs = append(specs, ActionSpec{

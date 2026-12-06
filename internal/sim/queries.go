@@ -419,6 +419,19 @@ type SubscriptionsView struct {
 type CharacterView struct {
 	FullName                 string
 	Nationality              string
+	BioSexLabel              string
+	GenderLabel              string
+	OrientationLabel         string
+	TransitionLabel          string
+	HeritageInline           string
+	HeritageFull             string
+	ReligionLabel            string
+	ReligiosityLabel         string
+	UpbringingReligionLabel  string
+	BeliefSummary            string
+	CongregationSummary      string
+	ChurchTaxActive          bool
+	ChurchTaxNotice          string
 	BirthCityName            string
 	ResidenceCityName        string
 	ResidenceCountryName     string
@@ -688,6 +701,11 @@ type SocialContactRow struct {
 	RivalryScore        float64
 	FinancesText        string
 	ExactFinancesKnown  bool
+	HeritageInline      string
+	BeliefSummary       string
+	DiscreetActive      bool
+	IsCivilUnion        bool
+	HostLawChip         string
 }
 
 // SocialView projects living contacts, living cohort peers, online dating status, and deceased Memorial records.
@@ -1064,7 +1082,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			}
 		}
 		nwUSD := e.NetWorthUSD(otherID)
-		exactFin := modern.IsBloodRelativeKind(rel.Kind) || rel.Kind == kernel.RelSpouse ||
+		exactFin := modern.IsBloodRelativeKind(rel.Kind) || rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner ||
 			(rel.Kind == kernel.RelPartner && (modern.RelationStage(rel) == modern.StageCohabiting || modern.RelationStage(rel) == modern.StageCohabitingCommon || modern.RelationStage(rel) == modern.StageEngaged)) ||
 			rel.Strength >= 75
 		finText := ""
@@ -1151,7 +1169,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		}
 		isSameCity := actorPC.ResidenceCityID != 0 && pc.ResidenceCityID == actorPC.ResidenceCityID
 		isLDR := !isSameCity && pc.ResidenceCityID != 0 && actorPC.ResidenceCityID != 0 &&
-			(rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelPartner) &&
+			(rel.Kind == kernel.RelSpouse || rel.Kind == kernel.RelCivilPartner || rel.Kind == kernel.RelPartner) &&
 			stage != modern.StageDivorced && stage != modern.StageWidowed && stage != modern.StageBrokenUp
 
 		monthsStage := 0
@@ -1173,6 +1191,15 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		if hasDisp && disp.Topic != "" {
 			dispTopicText = e.RenderTextRef(lang, kernel.NewTextRef("modern.dispute.topic."+disp.Topic, nil))
 		}
+
+		cResISO := e.countryISO3For(ws, actorPC.ResidenceCountryID, actorPC.CitizenshipCountryID)
+		cCityDefID := ""
+		if cEnt := ws.Entities.Get(actorPC.ResidenceCityID); cEnt != nil {
+			cCityDefID = cEnt.DefID
+		}
+		herInline, _ := e.formatHeritageSummary(lang, pc.Heritage)
+		_, _, beliefSum := e.formatBeliefSummary(lang, pc.ReligionID, pc.Religiosity)
+		lawChip := partnerHostLawChip(e, lang, ws, actor, rel, actorPC, pc, cResISO, cCityDefID)
 
 		row := SocialContactRow{
 			PersonID:            otherID,
@@ -1242,6 +1269,11 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			RivalryScore:        rivScore,
 			FinancesText:        finText,
 			ExactFinancesKnown:  exactFin,
+			HeritageInline:      herInline,
+			BeliefSummary:       beliefSum,
+			DiscreetActive:      slices.Contains(rel.Tags, "discreet_mode"),
+			IsCivilUnion:        rel.Kind == kernel.RelCivilPartner,
+			HostLawChip:         lawChip,
 		}
 		if ent.Alive && !row.IsPeer {
 			row.AvailableActions = e.buildContactActionHints(lang, rel, actorPC, row)
@@ -1256,7 +1288,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 	}
 	for _, kind := range []string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
-		kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelExSpouse, kernel.RelExPartner,
+		kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelExSpouse, kernel.RelExPartner,
 		kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance,
 		kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor,
 		kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege,
@@ -1443,8 +1475,22 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 		if row.Stage != modern.StageEngaged && row.CanMarryDirect {
 			addHint("marry", CmdMarry, e.RenderTextRef(lang, kernel.NewTextRef("modern.rel.spouse", nil)), MarryPayload{TargetID: row.PersonID})
 		}
+		if row.CanMarryDirect && (row.Stage == modern.StageEngaged || row.Stage == modern.StageCohabiting || row.Stage == modern.StageExclusive) {
+			rawCU, _ := MarshalPayload(EnterCivilUnionPayload{TargetID: row.PersonID})
+			if prevCU := e.Preview(lang, kernel.CommandEnvelope{Type: CmdEnterCivilUnion, Payload: rawCU}); prevCU.Valid {
+				addHint("enter_civil_union", CmdEnterCivilUnion, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.enter_civil_union", nil)), EnterCivilUnionPayload{TargetID: row.PersonID})
+			}
+		}
+		rawDM, _ := MarshalPayload(ToggleDiscreetModePayload{TargetID: row.PersonID})
+		if prevDM := e.Preview(lang, kernel.CommandEnvelope{Type: CmdToggleDiscreetMode, Payload: rawDM}); prevDM.Valid {
+			addHint("toggle_discreet_mode", CmdToggleDiscreetMode, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.toggle_discreet_mode", nil)), ToggleDiscreetModePayload{TargetID: row.PersonID})
+		}
 		addHint("break_up", CmdRomanceAction, e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.break_up", nil)), RomanceActionPayload{TargetID: row.PersonID, Kind: "break_up"})
-	case kernel.RelSpouse:
+	case kernel.RelSpouse, kernel.RelCivilPartner:
+		rawDM2, _ := MarshalPayload(ToggleDiscreetModePayload{TargetID: row.PersonID})
+		if prevDM := e.Preview(lang, kernel.CommandEnvelope{Type: CmdToggleDiscreetMode, Payload: rawDM2}); prevDM.Valid {
+			addHint("toggle_discreet_mode", CmdToggleDiscreetMode, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.toggle_discreet_mode", nil)), ToggleDiscreetModePayload{TargetID: row.PersonID})
+		}
 		if row.HasActiveDispute {
 			addHint("resolve_dispute", CmdResolveDispute, e.RenderTextRef(lang, kernel.NewTextRef("ui.dispute.title", nil)), ResolveDisputePayload{PartnerID: row.PersonID, ActionKind: modern.DisputeActCompromise})
 		}
@@ -1804,7 +1850,8 @@ func chronicleTone(key string) string {
 		"modern.chron.youth_peer_distanced", "modern.chron.youth_night_school",
 		"modern.chron.hobby_started", "modern.chron.hobby_upgraded",
 		"modern.chron.hobby_publish_acclaimed", "modern.chron.hobby_publish_hit",
-		"modern.chron.hobby_publish_bestseller", "modern.chron.hobby_comp_win":
+		"modern.chron.hobby_publish_bestseller", "modern.chron.hobby_comp_win",
+		"modern.chron.civil_union_registered", "modern.chron.church_tax_opt_out":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
@@ -3141,6 +3188,20 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			if lang == "ru" && pc.NationalityRU != "" {
 				v.Nationality = pc.NationalityRU
 			}
+			idOv := e.QueryIdentityOverview(lang)
+			v.BioSexLabel = idOv.BioSexLabel
+			v.GenderLabel = idOv.GenderLabel
+			v.OrientationLabel = idOv.OrientationLabel
+			v.TransitionLabel = idOv.TransitionLabel
+			v.HeritageInline = idOv.HeritageInline
+			v.HeritageFull = idOv.HeritageFull
+			v.ReligionLabel = idOv.ReligionLabel
+			v.ReligiosityLabel = idOv.ReligiosityLabel
+			v.UpbringingReligionLabel = idOv.UpbringingReligionLabel
+			v.BeliefSummary = idOv.BeliefSummary
+			v.CongregationSummary = idOv.CongregationSummary
+			v.ChurchTaxActive = idOv.ChurchTaxActive
+			v.ChurchTaxNotice = idOv.ChurchTaxNotice
 			for _, tr := range pc.Traits {
 				v.TraitsText = append(v.TraitsText, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+tr, nil)))
 			}

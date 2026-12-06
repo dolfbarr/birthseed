@@ -649,6 +649,11 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		CreatedAt: ws.Clock.Tick, Alive: true,
 	})
 
+	var idLawPtr *modern.CountryIdentityFamilyLaw
+	if idLaw, okLaw := modern.IdentityFamilyLawFor(lc.ISO3); okLaw {
+		idLawCopy := idLaw
+		idLawPtr = &idLawCopy
+	}
 	targetInf := clampFloat(lc.Inflation*0.6+0.02*0.4, 0.02, 0.08)
 	if err := kernel.SetComponent(cEnt, e.Components, modern.CompCountry, modern.CountryComponent{
 		ISO3:                lc.ISO3,
@@ -684,6 +689,7 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		PaidSickTier:        lc.PaidSickTier,
 		TobaccoPrev:         lc.TobaccoPrev,
 		AUDPrev:             lc.AUDPrev,
+		IdentityFamilyLaw:   idLawPtr,
 	}); err != nil {
 		return 0, err
 	}

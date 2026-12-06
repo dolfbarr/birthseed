@@ -122,6 +122,11 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletRivalCreditTheft, modern.StoryletRivalPromotionRace, modern.StoryletRivalReconcile:
 		e.resolveV0130RivalStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletBeliefWorldviewCrossroads, modern.StoryletFamilyBeliefConversation,
+		modern.StoryletRomanceInterfaithMarriage, modern.StoryletIdentityExpressionCitation,
+		modern.StoryletIdentityPoliceInvestigationWarn:
+		e.resolveV0131IdentityStoryletChoice(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {

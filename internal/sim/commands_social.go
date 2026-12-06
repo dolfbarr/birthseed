@@ -35,6 +35,7 @@ func (e *Engine) registerSocialCommands() {
 	registerV0121ConflictCommands(e)
 	registerV0122ExpandedRelationshipCommands(e)
 	registerV0130NetworkingCommands(e)
+	registerV0131IdentityCommands(e)
 }
 
 // --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
@@ -274,9 +275,11 @@ type marryPlan struct {
 	CityID      kernel.EntityID
 	CtryID      kernel.EntityID
 	Currency    kernel.ResourceID
+	TreasuryID  kernel.EntityID
 	HHPoolID    kernel.EntityID
 	DepthUSD    kernel.Amount
 	PrenupFee   kernel.Amount
+	RegFee      kernel.Amount
 	ApplyPrenup bool
 }
 
@@ -336,6 +339,40 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 			Detail: "target orientation or gender does not match",
 		}
 	}
+	var regFee kernel.Amount
+	if modern.IsSameSexCouple(pc, tpc) {
+		canMarry, canCivil := modern.CanEnterSameSexUnion(cc.ISO3)
+		if !canMarry {
+			if cc.ISO3 == "ISR" {
+				scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+				regFee, _ = kernel.MulDiv(scaledWage, 15, 100)
+				if regFee < 100 {
+					regFee = 100
+				}
+			} else if canCivil {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:       wire.ActionStatusPrereq,
+					PrereqTextEN: "Civil Union",
+					PrereqTextRU: "Гражд. союз",
+					Detail:       "modern.err.use_civil_union",
+				}
+			} else {
+				cityDefID := ""
+				if cEnt := state.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+					cityDefID = cEnt.DefID
+				}
+				eff := modern.EffectiveUnionTierForCity(cc.ISO3, cityDefID)
+				errKey := "modern.err.samesex_union_not_recognized"
+				if eff == modern.UnionCriminalizedPrison || eff == modern.UnionCriminalizedCapital {
+					errKey = "modern.err.samesex_union_criminalized"
+				}
+				return ActionPlan{}, &ActionBlockedError{
+					Status: wire.ActionStatusBlocked,
+					Detail: errKey,
+				}
+			}
+		}
+	}
 	partnerIDs := state.Graph.FindBetween(actor.ID, target.ID, kernel.RelPartner)
 	if len(partnerIDs) == 0 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -369,13 +406,18 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	applyPrenup := p.Prenup && !modern.HasRelationTag(rel, "prenup")
 	if applyPrenup {
 		prenupFee = prenupDraftFee(state, city, cc)
-		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, prenupFee) {
-			return ActionPlan{}, &ActionBlockedError{
-				Status:        wire.ActionStatusNeedCash,
-				RequiredMinor: prenupFee,
-				RequiredCcy:   cc.Currency,
-				Detail:        "insufficient funds for prenuptial drafting",
-			}
+	}
+	totalCashOut := prenupFee + regFee
+	if totalCashOut > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, totalCashOut) {
+		detail := "insufficient funds for prenuptial drafting"
+		if regFee > 0 && prenupFee == 0 {
+			detail = "insufficient funds for foreign marriage registration"
+		}
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: totalCashOut,
+			RequiredCcy:   cc.Currency,
+			Detail:        detail,
 		}
 	}
 
@@ -385,13 +427,13 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		After:  "Married",
 		Delta:  "+Spouse",
 	}}
-	if prenupFee > 0 {
+	if totalCashOut > 0 {
 		balB := state.Ledger.Balance(actor.ID, cc.Currency)
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
 			Before: h.eng.FormatDisplayMoney(balB, cc.Currency),
-			After:  h.eng.FormatDisplayMoney(balB-prenupFee, cc.Currency),
-			Delta:  "-" + h.eng.FormatDisplayMoney(prenupFee, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(balB-totalCashOut, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(totalCashOut, cc.Currency),
 		})
 	}
 
@@ -406,9 +448,11 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 			CityID:      pc.ResidenceCityID,
 			CtryID:      pc.ResidenceCountryID,
 			Currency:    cc.Currency,
+			TreasuryID:  cc.TreasuryID,
 			HHPoolID:    cc.HouseholdPoolID,
 			DepthUSD:    city.MonthlyDepthUSD,
 			PrenupFee:   prenupFee,
+			RegFee:      regFee,
 			ApplyPrenup: applyPrenup,
 		},
 	}, nil
@@ -427,6 +471,15 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 			depth = 1_000_000_000
 		}
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.PrenupFee, depth, "legal:prenup"); err != nil {
+			return err
+		}
+	}
+	if p.RegFee > 0 && p.TreasuryID != 0 {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.Currency, p.RegFee, depth, "legal:foreign_marriage_reg"); err != nil {
 			return err
 		}
 	}
@@ -456,6 +509,12 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		if modern.HasRelationTag(rel, "prenup") || p.ApplyPrenup {
 			preservedTags = append(preservedTags, "prenup")
 		}
+		if modern.HasRelationTag(rel, "discreet_mode") {
+			preservedTags = append(preservedTags, "discreet_mode")
+		}
+		if modern.HasRelationTag(rel, "discreet_opt_out") {
+			preservedTags = append(preservedTags, "discreet_opt_out")
+		}
 		ws.Graph.Remove(p.PartnerRel)
 	}
 	if p.ApplyPrenup && oldStrength < 70 {
@@ -482,6 +541,39 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	if actor := ws.Entities.Get(p.ActorID); actor != nil {
 		if syncAutoPausedDatingProfile(ws, ctx.Components, actor) {
 			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dating_profile_paused", nil), nil)
+		}
+		if spEnt := ws.Entities.Get(spouseID); spEnt != nil {
+			apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+			spc, hasS, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson)
+			if hasA && hasS && apc.ReligionID != "" && spc.ReligionID != "" && apc.ReligionID != spc.ReligionID {
+				iso := ""
+				if cEnt := ws.Entities.Get(p.CtryID); cEnt != nil {
+					if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
+						iso = cc.ISO3
+					}
+				}
+				prof, _ := modern.CountryReligionProfileFor(iso)
+				highObs := apc.Religiosity == string(modern.ReligiosityObservant) || apc.Religiosity == string(modern.ReligiosityDevout) ||
+					spc.Religiosity == string(modern.ReligiosityObservant) || spc.Religiosity == string(modern.ReligiosityDevout)
+				if (highObs || prof.CivilInterfaithBar) && len(ws.PendingInterrupts) == 0 && ws.StoryletCooldowns[modern.StoryletRomanceInterfaithMarriage] <= ws.Clock.Tick {
+					ws.StoryletCooldowns[modern.StoryletRomanceInterfaithMarriage] = ws.Clock.Tick + 24
+					ws.EnqueueInterrupt(kernel.PendingInterrupt{
+						ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletRomanceInterfaithMarriage, ws.Clock.Tick),
+						StoryletID: modern.StoryletRomanceInterfaithMarriage,
+						Tick:       ws.Clock.Tick,
+						PhaseOrder: int(kernel.PhasePlayer),
+						EventSeq:   ws.NextEventSeq(),
+						TargetID:   spouseID,
+						Title:      kernel.NewTextRef("modern.story.interfaith_marriage.title", nil),
+						Body:       kernel.NewTextRef("modern.story.interfaith_marriage.body", nil),
+						Choices: []kernel.InterruptChoice{
+							{ID: "mutual_respect", Label: kernel.NewTextRef("modern.story.interfaith_marriage.choice_mutual", nil)},
+							{ID: "agree_upbringing", Label: kernel.NewTextRef("modern.story.interfaith_marriage.choice_upbringing", nil)},
+							{ID: "voluntary_conversion", Label: kernel.NewTextRef("modern.story.interfaith_marriage.choice_convert", nil)},
+						},
+					})
+				}
+			}
 		}
 	}
 	ctx.Bus.Emit(kernel.Event{
@@ -533,7 +625,9 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	edges := state.Graph.Outgoing(actor.ID, kernel.RelSpouse)
+	var edges []*kernel.Relation
+	edges = append(edges, state.Graph.Outgoing(actor.ID, kernel.RelSpouse)...)
+	edges = append(edges, state.Graph.Outgoing(actor.ID, kernel.RelCivilPartner)...)
 	if len(edges) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: no active spouse", ErrInvalidCommand)
 	}
@@ -568,7 +662,7 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if mode != "" && mode != "amicable" && mode != "contested" && mode != "annulment" {
 		return ActionPlan{}, fmt.Errorf("%w: unknown divorce mode %q", ErrInvalidCommand, p.Mode)
 	}
-	if law.DivorceAccess == modern.DivorceCivilBanned && !foreignSpouse {
+	if law.DivorceAccess == modern.DivorceCivilBanned && !foreignSpouse && !modern.HasPersonalStatusDivorceException(cc.ISO3, modern.ReligionID(pc.ReligionID)) {
 		if mode == "" {
 			mode = "annulment"
 		} else if mode != "annulment" {
@@ -898,25 +992,73 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 			childISO = cc.ISO3
 		}
 	}
-	chIdent := statsdb.GenerateIdentity(kernel.SplitRNG(ws.Seed, "child_name", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)), childISO)
 	var parentAInnate modern.InnateAttributes
 	var parentACong []string
+	var parentAPC modern.PersonComponent
 	if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
 		if apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); hasA {
 			parentAInnate = apc.Innate
 			parentACong = apc.CongenitalTraits
+			parentAPC = apc
 		}
 	}
 	parentBInnate := modern.DefaultInnateAttributes()
 	var parentBCong []string
-	if spouses := ws.Graph.Outgoing(p.ActorID, kernel.RelSpouse); len(spouses) > 0 {
-		if spEnt := ws.Entities.Get(spouses[0].OtherEnd(p.ActorID)); spEnt != nil {
-			if spc, hasB, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); hasB {
-				parentBInnate = spc.Innate
-				parentBCong = spc.CongenitalTraits
+	var parentBPC modern.PersonComponent
+	var hasPartner bool
+	for _, k := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		if spouses := ws.Graph.Outgoing(p.ActorID, k); len(spouses) > 0 {
+			if spEnt := ws.Entities.Get(spouses[0].OtherEnd(p.ActorID)); spEnt != nil {
+				if spc, hasB, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); hasB {
+					parentBInnate = spc.Innate
+					parentBCong = spc.CongenitalTraits
+					parentBPC = spc
+					hasPartner = true
+					break
+				}
 			}
 		}
 	}
+	chRNG := kernel.SplitRNG(ws.Seed, "child_name", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal))
+	chSex, chGender, chOrient := modern.SampleIdentity(chRNG)
+	chHer := modern.BlendParentHeritage(parentAPC.Heritage, parentBPC.Heritage)
+	chPool := parentAPC.CulturePoolID
+	chDecl := ""
+	if domEth := modern.PrimaryEthnicity(chHer); domEth != "" {
+		if spec, okSpec := statsdb.LookupEthnicity(domEth); okSpec {
+			if spec.NamingPoolID != "" {
+				chPool = spec.NamingPoolID
+			}
+			chDecl = spec.DeclensionClass
+		}
+	}
+	surEN := statsdb.ExtractSurname(parentAPC.FullNameEN)
+	surRU := statsdb.ExtractSurname(parentAPC.FullNameRU)
+	if hasPartner && modern.CountrySurnameNorm(childISO) != "matrilineal" &&
+		parentAPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
+		if sEN := statsdb.ExtractSurname(parentBPC.FullNameEN); sEN != "" {
+			surEN = sEN
+		}
+		if sRU := statsdb.ExtractSurname(parentBPC.FullNameRU); sRU != "" {
+			surRU = sRU
+		}
+	}
+	femaleCh := chSex == modern.BioSexFemale
+	var chIdent statsdb.GeneratedIdentity
+	if chPool != "" && surEN != "" {
+		chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surEN, surRU, chDecl, &femaleCh)
+	} else if chPool != "" {
+		chIdent = statsdb.GenerateIdentityForPool(chRNG, childISO, chPool, chSex, chDecl)
+	} else if surEN != "" {
+		chIdent = statsdb.GenerateRelativeIdentity(chRNG, childISO, surEN, surRU, &femaleCh)
+	} else {
+		chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
+	}
+	chRel, chObs := modern.InheritChildReligion(
+		kernel.SplitRNG(ws.Seed, "child_rel_hc", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)),
+		modern.ReligionID(parentAPC.ReligionID), modern.ReligionID(parentBPC.ReligionID),
+		modern.ReligiosityLevel(parentAPC.Religiosity), modern.ReligiosityLevel(parentBPC.Religiosity),
+	)
 	chApt := statsdb.InheritBirthAptitude(
 		kernel.SplitRNG(ws.Seed, "child_aptitude", p.ActorID, ws.Clock.Tick+kernel.Tick(p.ChildOrdinal)),
 		parentAInnate, parentBInnate, parentACong, parentBCong,
@@ -939,6 +1081,15 @@ func (h *haveChildHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		FullNameRU:            chIdent.FullNameRU,
 		NationalityEN:         chIdent.NationalityEN,
 		NationalityRU:         chIdent.NationalityRU,
+		BiologicalSex:         chSex,
+		GenderIdentity:        chGender,
+		RomanticOrientation:   chOrient,
+		TransitionState:       modern.TransitionNone,
+		Heritage:              chHer,
+		CulturePoolID:         chPool,
+		ReligionID:            string(chRel),
+		UpbringingReligionID:  string(chRel),
+		Religiosity:           string(chObs),
 		BirthCityID:           p.CityID,
 		BirthTick:             ws.Clock.Tick,
 		AgeYears:              0,

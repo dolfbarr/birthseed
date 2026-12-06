@@ -311,6 +311,12 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 	} {
 		msg = strings.TrimPrefix(msg, prefix)
 	}
+	if strings.HasPrefix(msg, "modern.err.") && e != nil && e.Bundle != nil {
+		rendered := e.RenderTextRef(lang, kernel.NewTextRef(msg, nil))
+		if rendered != "" && rendered != msg {
+			return rendered
+		}
+	}
 	lower := strings.ToLower(msg)
 
 	switch {

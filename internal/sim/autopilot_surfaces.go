@@ -540,6 +540,55 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "hold_grudge":
 			cand.Outcome = modern.OutcomeVector{StressDelta: 2, RiskExposure: 2.0}
 		}
+	case modern.StoryletBeliefWorldviewCrossroads:
+		switch ch.ID {
+		case "affirm_upbringing":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2, StressDelta: -2}
+		case "reflect_cultural":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 1}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 1}
+		}
+	case modern.StoryletFamilyBeliefConversation:
+		switch ch.ID {
+		case "explain_respectfully":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: 1}
+		case "find_common_values":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
+		}
+	case modern.StoryletRomanceInterfaithMarriage:
+		switch ch.ID {
+		case "agree_upbringing":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6}
+		case "mutual_respect":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 3, StressDelta: 1}
+		case "voluntary_conversion":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: -1}
+		}
+	case modern.StoryletIdentityExpressionCitation:
+		switch ch.ID {
+		case "deescalate_discreet":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
+		case "pay_fine_quietly":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 2.0}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 6.0}
+		}
+	case modern.StoryletIdentityPoliceInvestigationWarn:
+		switch ch.ID {
+		case "emergency_flight_asylum":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 8}
+		case "settle_return_discreet":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 12}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 16, RiskExposure: 25.0}
+		}
 	}
 	_ = pc
 	_ = cc
@@ -1997,6 +2046,13 @@ func (e *Engine) runProactiveSocialAndFamily(
 			if c.CanMarryDirect && prof.AgeYears >= 22 && prof.RunwayMonths >= 4.0 {
 				rawM, _ := MarshalPayload(MarryPayload{TargetID: c.PersonID})
 				envM := kernel.CommandEnvelope{Type: CmdMarry, Payload: rawM}
+				if !e.Preview("en", envM).Valid {
+					rawCU, _ := MarshalPayload(EnterCivilUnionPayload{TargetID: c.PersonID})
+					envCU := kernel.CommandEnvelope{Type: CmdEnterCivilUnion, Payload: rawCU}
+					if e.Preview("en", envCU).Valid {
+						envM = envCU
+					}
+				}
 				if e.Preview("en", envM).Valid {
 					ref := kernel.NewTextRef("modern.autopilot.action.marry", nil)
 					cands := []modern.ScoredCandidate{

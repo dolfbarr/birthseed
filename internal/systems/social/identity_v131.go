@@ -120,13 +120,14 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 		tpy = 12
 	}
 
-	// 1. Protagonist one-time worldview crossroads (Ages 18..22).
-	if actorPC.AgeYears >= 18 && actorPC.AgeYears <= 22 &&
+	// 1. Protagonist one-time worldview crossroads on Age 18..22 birthday tick (never tick 0 startup).
+	if ws.Clock.Tick > 0 &&
+		actorPC.AgeYears >= 18 && actorPC.AgeYears <= 22 &&
 		len(ws.PendingInterrupts) == 0 &&
 		!slices.Contains(actorPC.FiredOneShotStorylets, modern.StoryletBeliefWorldviewCrossroads) &&
 		ws.StoryletCooldowns[modern.StoryletBeliefWorldviewCrossroads] <= ws.Clock.Tick {
 		birthdayTick := ws.Clock.Tick > actorPC.BirthTick && (ws.Clock.Tick-actorPC.BirthTick)%kernel.Tick(tpy) == 0
-		if (actorPC.AgeYears == 18 && birthdayTick) || actorPC.AgeYears >= 19 {
+		if birthdayTick {
 			actorPC.FiredOneShotStorylets = append(actorPC.FiredOneShotStorylets, modern.StoryletBeliefWorldviewCrossroads)
 			ws.StoryletCooldowns[modern.StoryletBeliefWorldviewCrossroads] = ws.Clock.Tick + 1_000_000
 			pcModified = true
@@ -260,7 +261,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 		if !okNPC || (npcPC.AgeYears != 18 && npcPC.AgeYears != 25) {
 			continue
 		}
-		if ws.Clock.Tick <= npcPC.BirthTick || (ws.Clock.Tick-npcPC.BirthTick)%kernel.Tick(tpy) != 0 {
+		if ws.Clock.Tick <= 0 || ws.Clock.Tick <= npcPC.BirthTick || (ws.Clock.Tick-npcPC.BirthTick)%kernel.Tick(tpy) != 0 {
 			continue
 		}
 		_, npcCC, hasNPCGeo := s.personCountryCity(ctx, npcPC)
