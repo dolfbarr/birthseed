@@ -103,12 +103,22 @@ func AllCanonicalReligions() []ReligionID {
 	return out
 }
 
+func pctToBps(pct int) uint16 {
+	if pct <= 0 {
+		return 0
+	}
+	if pct >= 100 {
+		return 10_000
+	}
+	return uint16(pct) * 100
+}
+
 func rwPct(pairs ...any) []ReligionWeight {
 	out := make([]ReligionWeight, 0, len(pairs)/2)
 	for i := 0; i+1 < len(pairs); i += 2 {
 		out = append(out, ReligionWeight{
 			ID:  pairs[i].(ReligionID),
-			Bps: uint16(pairs[i+1].(int) * 100),
+			Bps: pctToBps(pairs[i+1].(int)),
 		})
 	}
 	return out
@@ -148,9 +158,9 @@ func rpCustom(iso3 string, aff []ReligionWeight, sec, cul, obs, dev int, intF, s
 	return CountryReligionProfile{
 		ISO3:               iso3,
 		Affiliations:       aff,
-		Religiosity:        ReligiosityDist{uint16(sec * 100), uint16(cul * 100), uint16(obs * 100), uint16(dev * 100)},
-		InterfaithRateBps:  uint16(intF * 100),
-		YouthSwitchBps:     uint16(sw * 100),
+		Religiosity:        ReligiosityDist{pctToBps(sec), pctToBps(cul), pctToBps(obs), pctToBps(dev)},
+		InterfaithRateBps:  pctToBps(intF),
+		YouthSwitchBps:     pctToBps(sw),
 		PluralPersonalLaw:  isPluralPersonalISO(iso3),
 		CivilInterfaithBar: isCivilInterfaithBarISO(iso3),
 		ChurchTax:          churchTaxRules[iso3],
@@ -759,6 +769,8 @@ func HabitAbstinenceLogOdds(habitKind string, rel ReligionID, obs ReligiosityLev
 	}
 	idx := 0
 	switch obs {
+	case ReligiositySecular:
+		return 0
 	case ReligiosityCultural:
 		idx = 1
 	case ReligiosityObservant:

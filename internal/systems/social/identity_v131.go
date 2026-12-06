@@ -110,10 +110,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 	}
 	cityDefID := cityDefIDForEntity(ws, actorPC.ResidenceCityID)
 
-	pcModified := false
-	if modern.EnsurePersonReligion(ws.Seed, actor.ID, &actorPC, iso, cityDefID) {
-		pcModified = true
-	}
+	pcModified := modern.EnsurePersonReligion(ws.Seed, actor.ID, &actorPC, iso, cityDefID)
 
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
@@ -203,7 +200,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 					continue
 				}
 				effRate := minFloat(0.85, annRate*repMult)
-				pTick := statsdb.AnnualToTickHazard(effRate, int64(tpy))
+				pTick := statsdb.AnnualToTickHazard(effRate, tpy)
 				expRNG := kernel.SplitRNG(ws.Seed, "identity_exposure_v131", other.ID, ws.Clock.Tick)
 				if expRNG.Float64() < pTick && len(ws.PendingInterrupts) == 0 {
 					if effUnion == modern.UnionCriminalizedPrison || effUnion == modern.UnionCriminalizedCapital {
@@ -287,6 +284,8 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 
 		var factors []statsdb.LogOddsFactor
 		switch modern.ReligiosityLevel(npcPC.Religiosity) {
+		case modern.ReligiositySecular, modern.ReligiosityObservant:
+			// Neutral baseline observability; no log-odds modifier.
 		case modern.ReligiosityCultural:
 			factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.cultural_obs", LogOddsDelta: 0.75})
 		case modern.ReligiosityDevout:

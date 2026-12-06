@@ -502,9 +502,10 @@ func EligibleForSOGIESCAsylum(originISO3, cityDefID, bioSex, genderID, orientati
 	if documentedPersecution {
 		logOddsBoost += 1.15
 	}
-	if law.SocialAcceptanceBand == 1 {
+	switch law.SocialAcceptanceBand {
+	case 1:
 		logOddsBoost += 0.45
-	} else if law.SocialAcceptanceBand == 2 {
+	case 2:
 		logOddsBoost += 0.15
 	}
 	return true, logOddsBoost

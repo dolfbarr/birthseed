@@ -106,19 +106,21 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 		m.IdentityModalNotice = ""
 		return m, nil
 	case "left", "h":
-		if m.IdentityModalCursor == 2 {
+		switch m.IdentityModalCursor {
+		case 2:
 			m.IdentityModalRelIdx = (m.IdentityModalRelIdx - 1 + len(identityReligionCycle)) % len(identityReligionCycle)
 			m.IdentityModalNotice = ""
-		} else if m.IdentityModalCursor == 5 {
+		case 5:
 			m.IdentityModalTransIdx = (m.IdentityModalTransIdx - 1 + len(identityTransitionCycle)) % len(identityTransitionCycle)
 			m.IdentityModalNotice = ""
 		}
 		return m, nil
 	case "right", "l":
-		if m.IdentityModalCursor == 2 {
+		switch m.IdentityModalCursor {
+		case 2:
 			m.IdentityModalRelIdx = (m.IdentityModalRelIdx + 1) % len(identityReligionCycle)
 			m.IdentityModalNotice = ""
-		} else if m.IdentityModalCursor == 5 {
+		case 5:
 			m.IdentityModalTransIdx = (m.IdentityModalTransIdx + 1) % len(identityTransitionCycle)
 			m.IdentityModalNotice = ""
 		}

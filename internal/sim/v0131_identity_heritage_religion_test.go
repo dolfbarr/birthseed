@@ -834,3 +834,286 @@ func TestV0131CommandValidationGuardsAndDTOEdgeCases(t *testing.T) {
 		t.Fatal("expected already_married completed block after civil union")
 	}
 }
+
+func TestV0131CommandsQueriesAndStoryletsEdgeBranches(t *testing.T) {
+	t.Parallel()
+
+	// Spawn in RUS (GenderMedBanned + GenderLGRRestricted + UnionUnrecognizedLegal) to cover restricted legal paths and mixed heritage DTO rendering.
+	eng, err := sim.NewPlayableModernEngine(91319, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         24,
+		CountryISO3:         "RUS",
+		StartingCashUSD:     2_000_000,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHetero,
+		ReligionOverride:    string(modern.ReligionOrthodox),
+		ReligiosityOverride: string(modern.ReligiosityObservant),
+	})
+	if err != nil {
+		t.Fatalf("spawn RUS: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.Heritage = []modern.HeritageShare{
+		{EthnicityID: "russian", WeightBPS: 5000},
+		{EthnicityID: "tatar", WeightBPS: 5000},
+	}
+	pc.FullNameEN = "Alexei Volkov"
+	pc.FullNameRU = "Алексей Волков"
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	// Exercise Observant / Devout / Secular / Unaffiliated + 3-way heritage + empty heritage QueryIdentityOverview rendering in EN and RU.
+	pc.Heritage = []modern.HeritageShare{
+		{EthnicityID: "russian", WeightBPS: 4000},
+		{EthnicityID: "tatar", WeightBPS: 3500},
+		{EthnicityID: "german", WeightBPS: 2500},
+	}
+	for _, lvl := range []modern.ReligiosityLevel{modern.ReligiosityObservant, modern.ReligiosityDevout, modern.ReligiositySecular} {
+		pc.Religiosity = string(lvl)
+		_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+		ovEN := eng.QueryIdentityOverview("en")
+		ovRU := eng.QueryIdentityOverview("ru")
+		if ovEN.HeritageInline == "" || ovEN.HeritageFull == "" || ovEN.HostLaw.UnionTierLabel == "" || ovRU.HostLaw.LGRLabel == "" {
+			t.Fatalf("unexpected overview in RUS (%s): en=%+v ru=%+v", lvl, ovEN, ovRU)
+		}
+	}
+	pc.Heritage = nil
+	pc.ReligionID = string(modern.ReligionUnaffiliated)
+	pc.Religiosity = string(modern.ReligiositySecular)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	_ = eng.QueryIdentityOverview("en")
+	pc.Heritage = []modern.HeritageShare{
+		{EthnicityID: "russian", WeightBPS: 5000},
+		{EthnicityID: "tatar", WeightBPS: 5000},
+	}
+	pc.ReligionID = string(modern.ReligionOrthodox)
+	pc.Religiosity = string(modern.ReligiosityObservant)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	// Blocked transition clinical/legal_marker in RUS + already-transitioned social step + invalid JSON guards.
+	for _, tc := range []struct {
+		cmd string
+		raw []byte
+	}{
+		{sim.CmdEnterCivilUnion, []byte("{")},
+		{sim.CmdToggleDiscreetMode, []byte("{")},
+		{sim.CmdTransitionStep, []byte("{")},
+		{sim.CmdChangeName, []byte("{")},
+		{sim.CmdChangeBelief, []byte("{")},
+	} {
+		if prev := eng.Preview("en", kernel.CommandEnvelope{Type: tc.cmd, Payload: tc.raw}); prev.Valid {
+			t.Fatalf("expected invalid JSON failure on %s", tc.cmd)
+		}
+	}
+	rawClin, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: "clinical_care"})
+	rawLGR, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: "legal_marker"})
+	if eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: rawClin}).Valid {
+		t.Fatal("expected GenderMedBanned block in RUS")
+	}
+	if eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: rawLGR}).Valid {
+		t.Fatal("expected GenderLGRRestricted block in RUS")
+	}
+
+	// Devout parent conversion triggers StoryletFamilyBeliefConversation + resolves remaining storylet branches.
+	devParent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(devParent, eng.Components, modern.CompPerson, modern.PersonComponent{
+		AgeYears:    52,
+		ReligionID:  string(modern.ReligionOrthodox),
+		Religiosity: string(modern.ReligiosityDevout),
+	})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: devParent.ID, Kind: kernel.RelParent, Strength: 75})
+	pc.ReligionID = string(modern.ReligionOrthodox)
+	pc.Religiosity = string(modern.ReligiosityObservant)
+	pc.UpbringingReligionID = string(modern.ReligionOrthodox)
+	pc.CommandCooldowns = nil
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	mustApply(t, eng, sim.CmdChangeBelief, sim.ChangeBeliefPayload{Mode: "convert", TargetReligion: string(modern.ReligionBuddhist)})
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != modern.StoryletFamilyBeliefConversation {
+		t.Fatalf("expected StoryletFamilyBeliefConversation on devout parent reaction, got %+v", ws.PendingInterrupts)
+	}
+	intr := ws.PendingInterrupts[0]
+	mustApply(t, eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: "explain_respectfully"})
+
+	// Exercise hetero couple CmdToggleDiscreetMode block and civil-union criminalized tier (ARE).
+	heteroPartner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(heteroPartner, eng.Components, modern.CompPerson, modern.PersonComponent{
+		AgeYears:            24,
+		BiologicalSex:       modern.BioSexFemale,
+		GenderIdentity:      modern.GenderWoman,
+		RomanticOrientation: modern.OrientHetero,
+		ReligionID:          string(modern.ReligionCatholic),
+	})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: heteroPartner.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 85, Tags: []string{modern.StageMarried}})
+	rawDiscreet, _ := sim.MarshalPayload(sim.ToggleDiscreetModePayload{TargetID: heteroPartner.ID})
+	if eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdToggleDiscreetMode, Payload: rawDiscreet}).Valid {
+		t.Fatal("expected not-same-sex couple guard on CmdToggleDiscreetMode")
+	}
+
+	cARE := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(cARE, eng.Components, modern.CompCountry, modern.CountryComponent{ISO3: "ARE", Currency: "usd", CPIIndex: 1.0, TreasuryID: 1, HouseholdPoolID: 2})
+	pc, _, _ = kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.ResidenceCountryID = cARE.ID
+	pc.ResidenceCityID = 0
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+	rawCU, _ := sim.MarshalPayload(sim.EnterCivilUnionPayload{TargetID: heteroPartner.ID})
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdEnterCivilUnion, Payload: rawCU}); prev.Valid {
+		t.Fatal("expected samesex_union_criminalized block in ARE")
+	}
+	_ = eng.QueryIdentityOverview("en")
+
+	// Resolve alternate storylet choices for full handler branch coverage.
+	for _, tc := range []struct {
+		sid    string
+		choice string
+		target kernel.EntityID
+	}{
+		{modern.StoryletBeliefWorldviewCrossroads, "affirm_upbringing", 0},
+		{modern.StoryletBeliefWorldviewCrossroads, "reflect_cultural", 0},
+		{modern.StoryletBeliefWorldviewCrossroads, "step_back_secular", 0},
+		{modern.StoryletFamilyBeliefConversation, "find_common_values", devParent.ID},
+		{modern.StoryletFamilyBeliefConversation, "firm_boundary", devParent.ID},
+		{modern.StoryletRomanceInterfaithMarriage, "voluntary_conversion", heteroPartner.ID},
+		{modern.StoryletRomanceInterfaithMarriage, "agree_upbringing", heteroPartner.ID},
+		{modern.StoryletRomanceInterfaithMarriage, "mutual_respect", heteroPartner.ID},
+		{modern.StoryletIdentityExpressionCitation, "pay_fine_quietly", 0},
+		{modern.StoryletIdentityExpressionCitation, "record_citation", 0},
+		{modern.StoryletIdentityPoliceInvestigationWarn, "settle_return_discreet", heteroPartner.ID},
+		{modern.StoryletIdentityPoliceInvestigationWarn, "contest_inquiry", 0},
+	} {
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID: "intr_cov_" + tc.sid + "_" + tc.choice, StoryletID: tc.sid, Tick: ws.Clock.Tick, PhaseOrder: int(kernel.PhasePlayer),
+			EventSeq: ws.NextEventSeq(), TargetID: tc.target,
+			Choices: []kernel.InterruptChoice{{ID: tc.choice}},
+		})
+		mustApply(t, eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{
+			InterruptID: "intr_cov_" + tc.sid + "_" + tc.choice, ChoiceID: tc.choice,
+		})
+	}
+
+	// Verify CmdTransitionStep clinical_care + MedGated legal_marker prereq/need-cash/complete & ChangeBelief/ChurchTax limits.
+	engDEU, err := sim.NewPlayableModernEngine(91321, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         26,
+		CountryISO3:         "DEU",
+		StartingCashUSD:     10_000_000,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHetero,
+		EthnicityOverride:   "german",
+		ReligionOverride:    string(modern.ReligionProtestant),
+		ReligiosityOverride: string(modern.ReligiosityObservant),
+	})
+	if err != nil {
+		t.Fatalf("spawn DEU: %v", err)
+	}
+	wsD := engDEU.State
+	actD := wsD.Entities.Get(wsD.ActiveActorID)
+	pcD, _, _ := kernel.GetComponent[modern.PersonComponent](actD, engDEU.Components, modern.CompPerson)
+	pcD.TransitionState = ""
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+
+	// Move to JPN (GenderLGRMedGated) to verify LGR requires clinical assessment before legal_marker.
+	cJPN := wsD.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(cJPN, engDEU.Components, modern.CompCountry, modern.CountryComponent{ISO3: "JPN", Currency: "usd", CPIIndex: 1.0, TreasuryID: 1, HouseholdPoolID: 2})
+	pcD.ResidenceCountryID = cJPN.ID
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+	if engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: rawLGR}).Valid {
+		t.Fatal("expected GenderLGRMedGated prereq block before clinical_care")
+	}
+	mustApply(t, engDEU, sim.CmdTransitionStep, sim.TransitionStepPayload{Step: "clinical_care", TargetGender: modern.GenderNonBinary})
+	mustApply(t, engDEU, sim.CmdTransitionStep, sim.TransitionStepPayload{Step: "legal_marker", TargetGender: modern.GenderWoman})
+
+	// Deepen to Devout -> hit already_max, then disaffiliate twice -> hit already_unaffiliated, then opt out of church tax twice in DEU.
+	deuCountryID := kernel.EntityID(0)
+	for _, cid := range wsD.Entities.ByKind(kernel.KindCountry) {
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](wsD.Entities.Get(cid), engDEU.Components, modern.CompCountry); ok && cc.ISO3 == "DEU" {
+			deuCountryID = cid
+			break
+		}
+	}
+	pcD, _, _ = kernel.GetComponent[modern.PersonComponent](actD, engDEU.Components, modern.CompPerson)
+	pcD.ResidenceCountryID = deuCountryID
+	pcD.TaxResidencyCountryID = deuCountryID
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+	mustApply(t, engDEU, sim.CmdChurchTaxOptOut, struct{}{})
+	if rawCT2, _ := sim.MarshalPayload(struct{}{}); engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdChurchTaxOptOut, Payload: rawCT2}).Valid {
+		t.Fatal("expected church tax opt-out already applied / not applicable on second call")
+	}
+	mustApply(t, engDEU, sim.CmdChangeBelief, sim.ChangeBeliefPayload{Mode: "deepen_practice"})
+	pcD, _, _ = kernel.GetComponent[modern.PersonComponent](actD, engDEU.Components, modern.CompPerson)
+	pcD.CommandCooldowns = nil
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+	if rawDeep, _ := sim.MarshalPayload(sim.ChangeBeliefPayload{Mode: "deepen_practice"}); engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdChangeBelief, Payload: rawDeep}).Valid {
+		t.Fatal("expected Devout deepen_practice max observance guard")
+	}
+	mustApply(t, engDEU, sim.CmdChangeBelief, sim.ChangeBeliefPayload{Mode: "disaffiliate"})
+	pcD, _, _ = kernel.GetComponent[modern.PersonComponent](actD, engDEU.Components, modern.CompPerson)
+	pcD.CommandCooldowns = nil
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+	if rawDis, _ := sim.MarshalPayload(sim.ChangeBeliefPayload{Mode: "disaffiliate"}); engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdChangeBelief, Payload: rawDis}).Valid {
+		t.Fatal("expected already unaffiliated guard")
+	}
+
+	// Same-sex partner toggle discreet ON then OFF + ISR mutual_respect civil registration note.
+	samePartner := wsD.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(samePartner, engDEU.Components, modern.CompPerson, modern.PersonComponent{
+		AgeYears:            26,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHomo,
+		ReligionID:          string(modern.ReligionJewish),
+	})
+	pcD, _, _ = kernel.GetComponent[modern.PersonComponent](actD, engDEU.Components, modern.CompPerson)
+	pcD.BiologicalSex = modern.BioSexMale
+	pcD.GenderIdentity = modern.GenderMan
+	pcD.RomanticOrientation = modern.OrientHomo
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+	wsD.Graph.Add(kernel.Relation{From: actD.ID, To: samePartner.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 85, Tags: []string{modern.StageEngaged}})
+	mustApply(t, engDEU, sim.CmdToggleDiscreetMode, sim.ToggleDiscreetModePayload{TargetID: samePartner.ID})
+	_ = engDEU.QueryIdentityOverview("en")
+	mustApply(t, engDEU, sim.CmdToggleDiscreetMode, sim.ToggleDiscreetModePayload{TargetID: samePartner.ID})
+
+	// Civil union guards: empty target, underage target, non-partner target, zero-cash civil union & zero-cash clinical_care.
+	cITA2 := wsD.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(cITA2, engDEU.Components, modern.CompCountry, modern.CountryComponent{ISO3: "ITA", Currency: "usd", CPIIndex: 1.0, TreasuryID: 1, HouseholdPoolID: 2})
+	pcD, _, _ = kernel.GetComponent[modern.PersonComponent](actD, engDEU.Components, modern.CompPerson)
+	pcD.ResidenceCountryID = cITA2.ID
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+	minorEnt := wsD.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(minorEnt, engDEU.Components, modern.CompPerson, modern.PersonComponent{AgeYears: 16})
+	acquaintEnt := wsD.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(acquaintEnt, engDEU.Components, modern.CompPerson, modern.PersonComponent{AgeYears: 25})
+	for _, tid := range []kernel.EntityID{0, minorEnt.ID, acquaintEnt.ID} {
+		rawBadCU, _ := sim.MarshalPayload(sim.EnterCivilUnionPayload{TargetID: tid})
+		if engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdEnterCivilUnion, Payload: rawBadCU}).Valid {
+			t.Fatalf("expected civil union block for target %d", tid)
+		}
+	}
+	for _, ccy := range []kernel.ResourceID{"usd", "eur"} {
+		if bal := wsD.Ledger.Balance(actD.ID, ccy); bal > 0 {
+			_ = wsD.Ledger.Transfer(wsD.Clock.Tick, actD.ID, 1, ccy, bal, "drain_for_test", false)
+		}
+	}
+	rawNeedCashCU, _ := sim.MarshalPayload(sim.EnterCivilUnionPayload{TargetID: samePartner.ID})
+	if engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdEnterCivilUnion, Payload: rawNeedCashCU}).Valid {
+		t.Fatal("expected insufficient cash block on civil union")
+	}
+	rawNeedCashClin, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: "clinical_care"})
+	if engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: rawNeedCashClin}).Valid {
+		t.Fatal("expected insufficient cash block on clinical_care")
+	}
+
+	// ISR mutual_respect storylet branch.
+	cISR := wsD.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(cISR, engDEU.Components, modern.CompCountry, modern.CountryComponent{ISO3: "ISR", Currency: "usd", CPIIndex: 1.0, TreasuryID: 1, HouseholdPoolID: 2})
+	pcD, _, _ = kernel.GetComponent[modern.PersonComponent](actD, engDEU.Components, modern.CompPerson)
+	pcD.ResidenceCountryID = cISR.ID
+	_ = kernel.SetComponent(actD, engDEU.Components, modern.CompPerson, pcD)
+	wsD.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID: "intr_isr_mutual", StoryletID: modern.StoryletRomanceInterfaithMarriage, Tick: wsD.Clock.Tick, PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq: wsD.NextEventSeq(), TargetID: samePartner.ID, Choices: []kernel.InterruptChoice{{ID: "mutual_respect"}},
+	})
+	mustApply(t, engDEU, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{InterruptID: "intr_isr_mutual", ChoiceID: "mutual_respect"})
+}

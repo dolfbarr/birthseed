@@ -84,9 +84,12 @@ func (h *enterCivilUnionHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if !canCivil {
 		eff := modern.EffectiveUnionTierForCity(cc.ISO3, cityDefID)
 		errKey := "modern.err.civil_union_not_available"
-		if eff == modern.UnionCriminalizedPrison || eff == modern.UnionCriminalizedCapital {
+		switch eff {
+		case modern.UnionMarriageEqual, modern.UnionCivilUnion:
+			// Unreachable when !canCivil; keep default detail key.
+		case modern.UnionCriminalizedPrison, modern.UnionCriminalizedCapital:
 			errKey = "modern.err.samesex_union_criminalized"
-		} else if eff == modern.UnionUnrecognizedLegal {
+		case modern.UnionUnrecognizedLegal:
 			errKey = "modern.err.samesex_union_not_recognized"
 		}
 		return ActionPlan{}, &ActionBlockedError{
@@ -165,7 +168,7 @@ func (h *enterCivilUnionHandler) Plan(state *kernel.WorldState, payload json.Raw
 	deltas := []PlanDelta{
 		{
 			Label:  kernel.NewTextRef("modern.delta.family", nil),
-			Before: string(st),
+			Before: st,
 			After:  "Civil Union",
 			Delta:  "+Civil Partner",
 		},
@@ -754,7 +757,7 @@ func (h *changeBeliefHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	curRel := modern.ReligionID(pc.ReligionID)
 	curObs := modern.ReligiosityLevel(pc.Religiosity)
 	nextRel := curRel
-	nextObs := curObs
+	var nextObs modern.ReligiosityLevel
 	checkParentFX := false
 
 	stepLevel := func(lvl modern.ReligiosityLevel, d int) (modern.ReligiosityLevel, bool) {
@@ -879,6 +882,8 @@ func (h *changeBeliefHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 				continue
 			}
 			switch modern.ReligiosityLevel(ppc.Religiosity) {
+			case modern.ReligiositySecular, modern.ReligiosityCultural:
+				// Minimal kinship friction on conversion.
 			case modern.ReligiosityObservant:
 				rel.Strength = clampFloat(rel.Strength-4, 0, 100)
 			case modern.ReligiosityDevout:
@@ -1155,7 +1160,6 @@ func (e *Engine) resolveV0131IdentityStoryletChoice(ctx *kernel.TickContext, int
 	case modern.StoryletIdentityExpressionCitation:
 		pc.DocumentedStatePersecution = true
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-		fineBps := int64(2500)
 		switch choiceID {
 		case "deescalate_discreet":
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+2, 0, 100)
@@ -1166,7 +1170,7 @@ func (e *Engine) resolveV0131IdentityStoryletChoice(ctx *kernel.TickContext, int
 		case "pay_fine_quietly":
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+4, 0, 100)
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]-4, -100, 100)
-			fineBps = 5000
+			fineBps := int64(5000)
 			if fine, err := kernel.MulDiv(scaledWage, fineBps, 10_000); err == nil && fine > 0 && cc.TreasuryID != 0 && ws.Ledger.Balance(actor.ID, cc.Currency) >= fine {
 				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.TreasuryID, cc.Currency, cc.Currency, fine, max(city.MonthlyDepthUSD, 1_000_000_000), "legal:expression_citation")
 			}
