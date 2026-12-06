@@ -164,7 +164,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Width:             120,
 		Height:            36,
 	})
-	for i := 0; i < 5; i++ {
+	drainInterrupts := func() {
 		for len(eng.State.PendingInterrupts) > 0 {
 			intr := eng.State.PendingInterrupts[0]
 			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
@@ -172,9 +172,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 		m.ShowInterrupt = false
 		m.ActiveOppID = ""
-		m.AdvanceTurn()
 	}
-	m.ActiveOppID = ""
+	drainInterrupts()
+	for i := 0; i < 5; i++ {
+		m.AdvanceTurn()
+		drainInterrupts()
+	}
 
 	// 2. Desk Command Center (en 120x36, ru 120x36, ru 100x30).
 	m.ActiveTab = tui.TabDesk
@@ -1516,6 +1519,96 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "45_v0130_people_networking_vip_ru_120x36", Title: "worldline — 45 Люди: нетворкинг, VIP и статусы финансов [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
+
+	// 46-47. v0.13.1 Identity, Heritage, Beliefs & Church Tax Modal + People Host Law & Heritage Detail [en + ru 120x36].
+	engID, err := sim.NewPlayableModernEngine(99131, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingAge:         27,
+		StartingCashUSD:     3_500_000,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHomo,
+		ReligionOverride:    string(modern.ReligionCatholic),
+		ReligiosityOverride: string(modern.ReligiosityObservant),
+	})
+	if err != nil {
+		return nil, err
+	}
+	wsID := engID.State
+	actorID := wsID.Entities.Get(wsID.ActiveActorID)
+	if pcID, okID, _ := kernel.GetComponent[modern.PersonComponent](actorID, engID.Components, modern.CompPerson); okID {
+		pcID.Heritage = []modern.HeritageShare{
+			{EthnicityID: "german_native", WeightBPS: 7500},
+			{EthnicityID: "turkish_german", WeightBPS: 2500},
+		}
+		_ = kernel.SetComponent(actorID, engID.Components, modern.CompPerson, pcID)
+
+		trID := wsID.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+		hhID := wsID.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		cITA := wsID.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+		_ = kernel.SetComponent(cITA, engID.Components, modern.CompCountry, modern.CountryComponent{ISO3: "ITA", Currency: "eur", CPIIndex: 1.0, TreasuryID: trID.ID, HouseholdPoolID: hhID.ID})
+		cityRM := wsID.Entities.Add(kernel.Entity{Kind: kernel.KindCity, DefID: "world:city:ita_rome", Alive: true})
+		_ = kernel.SetComponent(cityRM, engID.Components, modern.CompCity, modern.CityComponent{CountryID: cITA.ID, MedianFormalWage: 300_000, MonthlyDepthUSD: 1_000_000_000})
+
+		partnerShot := wsID.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Marco Conti"), "ru": kernel.StrParam("Марко Конти")}),
+		})
+		_ = kernel.SetComponent(partnerShot, engID.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Marco Conti", FullNameRU: "Марко Конти", NationalityEN: "Italian", NationalityRU: "Итальянец",
+			BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHomo,
+			Heritage:   []modern.HeritageShare{{EthnicityID: "italian_native", WeightBPS: 10_000}},
+			ReligionID: string(modern.ReligionCatholic), Religiosity: string(modern.ReligiosityCultural),
+			AgeYears: 28, ResidenceCountryID: pcID.ResidenceCountryID, ResidenceCityID: pcID.ResidenceCityID,
+		})
+		wsID.Graph.Add(kernel.Relation{
+			From: actorID.ID, To: partnerShot.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 86,
+			Tags: []string{modern.StageEngaged},
+			Meta: map[string]float64{modern.MetaRomance: 84, modern.MetaCompatibility: 79, modern.MetaInfluence: 0.72},
+		})
+
+		mID := tui.NewModel(engID, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+		mID.ShowLaunchFork = false
+		mID.OpenIdentityModal()
+		mID.IdentityModalCursor = 4 // highlight Church Tax opt-out in DEU Berlin
+		mID.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "46_v0131_identity_beliefs_modal_en_120x36", Title: "worldline — 46 Identity, Heritage, Beliefs & Host Law [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mID.RenderFrame(),
+		})
+		mID.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "46_v0131_identity_beliefs_modal_ru_120x36", Title: "worldline — 46 Идентичность, наследие, убеждения и закон [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mID.RenderFrame(),
+		})
+
+		// Shot 47: Move actor & partner to ITA (Civil Union CU host) and show People + Inspect Drawer!
+		mID.ShowIdentityModal = false
+		pcID.ResidenceCountryID = cITA.ID
+		pcID.ResidenceCityID = cityRM.ID
+		_ = kernel.SetComponent(actorID, engID.Components, modern.CompPerson, pcID)
+		mID.ActiveTab = tui.TabSocial
+		mID.ShowDrawer = true
+		for i, c := range engID.QuerySocial("en").Contacts {
+			if c.PersonID == partnerShot.ID {
+				mID.SocialCursor = i
+				break
+			}
+		}
+		mID.Lang = "en"
+		mID.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "47_v0131_people_heritage_law_en_120x36", Title: "worldline — 47 People Heritage, Beliefs & Civil Union Law [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: mID.RenderFrame(),
+		})
+		mID.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "47_v0131_people_heritage_law_ru_120x36", Title: "worldline — 47 Люди: наследие, убеждения и гражд. союз [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: mID.RenderFrame(),
+		})
+	}
 
 	return shots, nil
 }

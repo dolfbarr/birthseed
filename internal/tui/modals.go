@@ -978,6 +978,18 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Pitch Investor", "Питч инвестору")
 	case sim.CmdEnrollApprenticeship:
 		return pickLang(ru, "Trade Apprenticeship", "Профессиональная стажировка")
+	case sim.CmdEnterCivilUnion:
+		return pickLang(ru, "Register Civil Union", "Оформить гражданский союз")
+	case sim.CmdToggleDiscreetMode:
+		return pickLang(ru, "Toggle Discreet Mode", "Приватный режим пары")
+	case sim.CmdTransitionStep:
+		return pickLang(ru, "Gender Transition Step", "Шаг гендерной транзиции")
+	case sim.CmdChangeName:
+		return pickLang(ru, "Legal Name Change", "Смена имени")
+	case sim.CmdChangeBelief:
+		return pickLang(ru, "Update Belief & Worldview", "Изменение убеждений")
+	case sim.CmdChurchTaxOptOut:
+		return pickLang(ru, "Opt Out of Church Tax", "Отказ от церковного налога")
 	default:
 		return cmdType
 	}

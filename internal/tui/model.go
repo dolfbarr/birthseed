@@ -113,6 +113,7 @@ const (
 	MinimizedDispute
 	MinimizedContraception
 	MinimizedSocialCircles
+	MinimizedIdentity
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -146,6 +147,9 @@ type MinimizedModal struct {
 	ContraceptionEditStance string
 	SocialCirclesCursor     int
 	SocialCirclesEditPrio   string
+	IdentityCursor          int
+	IdentityRelIdx          int
+	IdentityTransIdx        int
 }
 
 // Options configures TUI Model construction.
@@ -314,6 +318,11 @@ type Model struct {
 	SocialCirclesCursor      int
 	SocialCirclesEditPrio    string
 	SocialCirclesNotice      string
+	ShowIdentityModal        bool
+	IdentityModalCursor      int
+	IdentityModalRelIdx      int
+	IdentityModalTransIdx    int
+	IdentityModalNotice      string
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -621,6 +630,17 @@ func (m *Model) MinimizeActiveModal() {
 			SocialCirclesEditPrio: m.SocialCirclesEditPrio,
 		})
 		m.ShowSocialCirclesModal = false
+	case m.ShowIdentityModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:             MinimizedIdentity,
+			RefID:            "identity_beliefs",
+			TitleEN:          "Identity & Beliefs",
+			TitleRU:          "Идентичность и убеждения",
+			IdentityCursor:   m.IdentityModalCursor,
+			IdentityRelIdx:   m.IdentityModalRelIdx,
+			IdentityTransIdx: m.IdentityModalTransIdx,
+		})
+		m.ShowIdentityModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -758,6 +778,12 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.SocialCirclesCursor = mm.SocialCirclesCursor
 		m.SocialCirclesEditPrio = mm.SocialCirclesEditPrio
 		m.SocialCirclesNotice = ""
+	case MinimizedIdentity:
+		m.ShowIdentityModal = true
+		m.IdentityModalCursor = mm.IdentityCursor
+		m.IdentityModalRelIdx = mm.IdentityRelIdx
+		m.IdentityModalTransIdx = mm.IdentityTransIdx
+		m.IdentityModalNotice = ""
 	}
 }
 
@@ -829,7 +855,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1091,6 +1117,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowSocialCirclesModal {
 		return m.handleSocialCirclesModalKey(key)
+	}
+	if m.ShowIdentityModal {
+		return m.handleIdentityModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2960,6 +2989,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowSocialCirclesModal {
 		return m.RenderSocialCirclesModal(w, h)
+	}
+	if m.ShowIdentityModal {
+		return m.RenderIdentityModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

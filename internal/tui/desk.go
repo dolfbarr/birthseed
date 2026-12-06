@@ -147,6 +147,15 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			var hits []PaneHit
 			b = append(b, WrapStyledLines(ch.FullName, w, m.Theme.CharName)...)
 			b = append(b, WrapStyledLines(fmt.Sprintf("%s · %s, %s", ch.Nationality, ch.ResidenceCityName, ch.ResidenceCountryName), w, m.Theme.Value)...)
+			if ch.HeritageInline != "" {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Heritage", "Наследие"), ch.HeritageInline, w, m.Theme.Label, m.Theme.Muted)...)
+			}
+			if ch.BeliefSummary != "" {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Belief", "Убеждения"), ch.BeliefSummary, w, m.Theme.Label, m.Theme.Muted)...)
+			}
+			if ch.ChurchTaxNotice != "" && ch.ChurchTaxActive {
+				b = append(b, WrapStyledLines(ch.ChurchTaxNotice, w, m.Theme.Warning)...)
+			}
 			b = append(b, WrapStyledLines(fmt.Sprintf("%s · %s %s", ch.BackgroundText, pickLang(ru, "Born in", "Родом из"), ch.BirthCityName), w, m.Theme.Muted)...)
 			b = append(b, WrapStyledLines(occupationText(), w, m.Theme.Positive)...)
 

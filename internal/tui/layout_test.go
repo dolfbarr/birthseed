@@ -4445,3 +4445,136 @@ func TestV0130SocialCirclesNetworkingUI(t *testing.T) {
 		}
 	}
 }
+
+func TestV0131IdentityModalPeopleHeritageLawAndCommandsUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(91319, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         26,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     4_000_000,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHomo,
+		ReligionOverride:    string(modern.ReligionCatholic),
+		ReligiosityOverride: string(modern.ReligiosityObservant),
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pc.Heritage = []modern.HeritageShare{
+		{EthnicityID: "german_native", WeightBPS: 7500},
+		{EthnicityID: "turkish_german", WeightBPS: 2500},
+	}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
+
+	partner := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true,
+		NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Lukas Weber"), "ru": kernel.StrParam("Лукас Вебер")}),
+	})
+	_ = kernel.SetComponent(partner, eng.Components, modern.CompPerson, modern.PersonComponent{
+		FullNameEN: "Lukas Weber", FullNameRU: "Лукас Вебер",
+		NationalityEN: "German", NationalityRU: "Немец",
+		BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHomo,
+		Heritage:   []modern.HeritageShare{{EthnicityID: "german_native", WeightBPS: 10_000}},
+		ReligionID: string(modern.ReligionProtestant), Religiosity: string(modern.ReligiosityCultural),
+		AgeYears: 27, ResidenceCountryID: pc.ResidenceCountryID, ResidenceCityID: pc.ResidenceCityID,
+	})
+	ws.Graph.Add(kernel.Relation{
+		From: actor.ID, To: partner.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 85,
+		Tags: []string{modern.StageEngaged, "discreet_mode"},
+	})
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+
+	// 1. Open Identity & Beliefs modal via OpenIdentityModal, cycle Convert & Transition rows, check EN/RU layout across viewports.
+	m.OpenIdentityModal()
+	if !m.ShowIdentityModal {
+		t.Fatal("expected ShowIdentityModal = true after OpenIdentityModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown, X: 40, Y: 14})
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0131_identity_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "BW ") {
+				t.Fatalf("v0131_identity_modal_%s leaked banned 'BW ' token:\n%s", lang, plain)
+			}
+			if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0131_identity_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+
+	// Minimize to dock and reopen cleanly.
+	m.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if m.ShowIdentityModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedIdentity {
+		t.Fatalf("expected MinimizedIdentity in dock, got %+v", m.MinimizedModals)
+	}
+	m.ReopenMinimizedModal(0)
+	if !m.ShowIdentityModal {
+		t.Fatal("expected ReopenMinimizedModal to reopen ShowIdentityModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// 2. Render People tab + Drawer for same-sex partner across EN/RU.
+	m.ActiveTab = tui.TabSocial
+	m.ShowDrawer = true
+	for i, c := range eng.QuerySocial("en").Contacts {
+		if c.PersonID == partner.ID {
+			m.SocialCursor = i
+			break
+		}
+	}
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		frame := m.View()
+		assertFrameGeometry(t, "v0131_people_heritage_"+lang, frame, 120, 36)
+		plain := ansi.Strip(frame)
+		if strings.Contains(plain, "ui.") || strings.Contains(plain, "modern.") {
+			t.Fatalf("v0131_people_heritage_%s leaked raw key:\n%s", lang, plain)
+		}
+	}
+
+	// 3. Verify friendly Preview command titles for all 6 v0.13.1 commands (zero raw IDs).
+	rawCU, _ := sim.MarshalPayload(sim.EnterCivilUnionPayload{TargetID: partner.ID})
+	rawDM, _ := sim.MarshalPayload(sim.ToggleDiscreetModePayload{TargetID: partner.ID})
+	rawTR, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: "social", TargetGender: modern.GenderNonBinary})
+	rawNM, _ := sim.MarshalPayload(sim.ChangeNamePayload{FullNameEN: "Max Weber", FullNameRU: "Макс Вебер"})
+	rawBL, _ := sim.MarshalPayload(sim.ChangeBeliefPayload{Mode: "step_back"})
+	rawCT, _ := sim.MarshalPayload(struct{}{})
+	for _, tc := range []struct {
+		cmdType string
+		payload []byte
+	}{
+		{sim.CmdEnterCivilUnion, rawCU},
+		{sim.CmdToggleDiscreetMode, rawDM},
+		{sim.CmdTransitionStep, rawTR},
+		{sim.CmdChangeName, rawNM},
+		{sim.CmdChangeBelief, rawBL},
+		{sim.CmdChurchTaxOptOut, rawCT},
+	} {
+		for _, lang := range []string{"en", "ru"} {
+			m.Lang = lang
+			m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: tc.cmdType, Payload: tc.payload})
+			plain := ansi.Strip(m.View())
+			if strings.Contains(plain, tc.cmdType) {
+				t.Fatalf("[%s] expected friendly preview title for %s, got raw command ID", lang, tc.cmdType)
+			}
+			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+		}
+	}
+}

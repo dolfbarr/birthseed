@@ -369,6 +369,15 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					kv("Gender", "Пол", p.GenderText)
 				}
 				kv("Nationality", "Гражданство", p.Nationality)
+				if p.HeritageInline != "" {
+					kv("Heritage", "Наследие", p.HeritageInline)
+				}
+				if p.BeliefSummary != "" {
+					kv("Belief", "Убеждения", p.BeliefSummary)
+				}
+				if p.HostLawChip != "" {
+					kv("Host Law", "Закон", p.HostLawChip)
+				}
 				kv("Status", "Статус", stateStr)
 				kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears))
 				kv("City", "Город", p.CityName)

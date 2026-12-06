@@ -931,6 +931,27 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					lines = append(lines, m.Theme.Muted.Render(wl))
 				}
 			}
+			if p.HeritageInline != "" || p.BeliefSummary != "" {
+				var hb []string
+				if p.HeritageInline != "" {
+					hb = append(hb, p.HeritageInline)
+				}
+				if p.BeliefSummary != "" {
+					hb = append(hb, p.BeliefSummary)
+				}
+				for _, wl := range WrapPlain(strings.Join(hb, " · "), contentW) {
+					lines = append(lines, m.Theme.Muted.Render(wl))
+				}
+			}
+			if p.HostLawChip != "" {
+				lawPrefix := pickLang(ru, "Host Law: ", "Закон: ") + p.HostLawChip
+				if p.DiscreetActive {
+					lawPrefix += pickLang(ru, " [Discreet]", " [Приватно]")
+				}
+				for _, wl := range WrapPlain(lawPrefix, contentW) {
+					lines = append(lines, m.Theme.Badge.Render(wl))
+				}
+			}
 
 			lines = append(lines, m.Theme.RuleLine(contentW))
 			barW := clampInt(contentW-22, 8, 22)
