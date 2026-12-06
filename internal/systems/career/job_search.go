@@ -213,6 +213,26 @@ func (s *System) tryAnnualPromotion(
 			}
 			degMatch := nextDef.RequiredDegree != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, nextDef.RequiredDegree, "", workISO3, hasMeister)
 			prob := modern.PromotionChance(career.Performance, career.TenureMonths, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			switch nextDef.ID {
+			case "pro_athlete_allstar":
+				hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				sportsSk := modern.HobbyMaxSkillInDomain(&hob, modern.HobbyDomainSports)
+				if sportsSk < 90 || (pc.Innate.Normalized().Physique < 14 && !modern.HasTrait(pc.CongenitalTraits, modern.CongSportsTalent)) {
+					return false
+				}
+			case "pro_athlete_legend":
+				hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				sportsSk := modern.HobbyMaxSkillInDomain(&hob, modern.HobbyDomainSports)
+				if sportsSk < 96 || ent.BaseStats[statReputation] < 70 {
+					return false
+				}
+				prob *= 0.25
+			case "cultural_icon":
+				hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				if hob.PublishedWorks < 4 || ent.BaseStats[statReputation] < 65 {
+					return false
+				}
+			}
 			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
 				prob = math.Min(prob+uniDelta, 0.90)
 			}
@@ -368,7 +388,19 @@ func (s *System) tickJobSearchAndInterviews(
 	activeTags := s.activeCredTags(ctx, ent, workISO3)
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
 
-	cand, ok := s.pickInterviewCandidate(ws, ent.ID, *pc, career, employed, curRung, edu, workISO3, activeTags, hasMeister)
+	hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+	var hobPtr *modern.HobbiesComponent
+	if hasHob {
+		hobPtr = &hob
+	}
+	hcMob, hasHCMob, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+	var hcMobPtr *modern.HealthComponent
+	if hasHCMob {
+		hcMobPtr = &hcMob
+	}
+	mobImpaired := modern.HasMobilityLimitation(pc.CongenitalTraits, hcMobPtr)
+
+	cand, ok := s.pickInterviewCandidate(ws, ent.ID, *pc, career, employed, curRung, edu, rep, workISO3, activeTags, hasMeister, hobPtr, mobImpaired)
 	if !ok {
 		return
 	}
@@ -433,17 +465,26 @@ func (s *System) pickInterviewCandidate(
 	career modern.CareerComponent,
 	employed bool,
 	curRung int,
-	edu float64,
+	edu, rep float64,
 	workISO3 string,
 	activeTags []string,
 	hasMeister bool,
+	hob *modern.HobbiesComponent,
+	mobImpaired bool,
 ) (modern.CareerDef, bool) {
-	lame := modern.HasTrait(pc.CongenitalTraits, modern.CongLame)
 	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, career, ws.Clock.Tick)
+	hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", workISO3, hasMeister)
+	coachMonths := modern.CoachingMonthsFromHistory(effHist)
+	cha := pc.Innate.Normalized().Charisma
 	var strict []modern.CareerDef
 	var broad []modern.CareerDef
 	for _, id := range s.careerIDs {
 		c := s.careers[id]
+		if modern.IsSpecialHobbyCareer(c.ID) {
+			if okGate, _ := modern.MeetsHobbyCareerGate(c.ID, pc.AgeYears, rep, cha, hasBach, mobImpaired, coachMonths, hob); !okGate {
+				continue
+			}
+		}
 		maxRung := modern.EffectiveMaxRungForRole(
 			c, effHist, career, pc.EarnedDegrees, pc.Degrees,
 			activeTags, workISO3, hasMeister, ws.Clock.Tick,
@@ -454,7 +495,7 @@ func (s *System) pickInterviewCandidate(
 		if employed && c.ID == career.CareerDefID && curRung > 0 {
 			continue
 		}
-		if lame && c.ID == "field_technician" {
+		if mobImpaired && c.ID == "field_technician" {
 			continue
 		}
 		if c.RequiredDegree != "" && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, c.RequiredDegree, "", workISO3, hasMeister) {

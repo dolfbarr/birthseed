@@ -1,6 +1,7 @@
 package social_test
 
 import (
+	"slices"
 	"testing"
 
 	"worldline/internal/domain/modern"
@@ -254,5 +255,24 @@ func TestSocialSystemMinorChildZeroReliefAndParentPolicyIncluded(t *testing.T) {
 	_ = sys.Tick(ctx)
 	if len(ws.Graph.Outgoing(parent.ID, kernel.RelEmployedBy)) == 0 {
 		t.Fatal("expected living RelParent to participate in autonomous family policy")
+	}
+
+	// Organic hobby peers spawned on quarter boundaries carry hobby_<domain> tags.
+	_ = kernel.SetComponent(player, reg, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{{Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports, Skill: 45, Active: true}},
+	})
+	hobbyFriendSeen := false
+	for q := 2; q <= 40 && !hobbyFriendSeen; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		_ = sys.Tick(ctx)
+		for _, edge := range ws.Graph.Outgoing(player.ID, kernel.RelFriend) {
+			if slices.Contains(edge.Tags, "hobby_sports") {
+				hobbyFriendSeen = true
+				break
+			}
+		}
+	}
+	if !hobbyFriendSeen {
+		t.Fatal("expected quarterly growOrganicFriends to generate hobby_sports tagged peer")
 	}
 }

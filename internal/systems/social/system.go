@@ -175,6 +175,25 @@ func (*System) growOrganicFriends(ctx *kernel.TickContext) error {
 			chance = 0.15
 		}
 	}
+	var hobbyTag string
+	if hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](actor, ctx.Components, modern.CompHobbies); hasHob {
+		bestSk := -1.0
+		for _, r := range hob.Hobbies {
+			if r.Active && r.Skill > bestSk {
+				bestSk = r.Skill
+				hobbyTag = "hobby_" + r.Domain
+			}
+		}
+	}
+	if hobbyTag != "" {
+		if contextKey == "" {
+			contextKey = hobbyTag
+			chance = 0.16
+		} else if kernel.SplitRNG(ws.Seed, "organic_friend_hobby", actor.ID, ws.Clock.Tick).Float64() < 0.35 {
+			contextKey = hobbyTag
+			chance += 0.10
+		}
+	}
 	if contextKey == "" {
 		return nil
 	}
@@ -244,11 +263,16 @@ func (*System) growOrganicFriends(ctx *kernel.TickContext) error {
 	}); err != nil {
 		return err
 	}
+	var friendTags []string
+	if hobbyTag != "" && contextKey == hobbyTag {
+		friendTags = []string{hobbyTag}
+	}
 	ws.Graph.Add(kernel.Relation{
 		From:      actor.ID,
 		To:        friend.ID,
 		Kind:      kernel.RelFriend,
 		Strength:  54 + float64(fRNG.IntN(15)),
+		Tags:      friendTags,
 		CreatedAt: ws.Clock.Tick,
 	})
 	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.new_friend", map[string]kernel.ParamValue{

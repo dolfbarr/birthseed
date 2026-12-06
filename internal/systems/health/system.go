@@ -240,21 +240,30 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if employed {
 		sectorID = car.SectorID
 	}
+	var sportsInjDelta, sportsNCDDelta float64
+	if hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); hasHob {
+		sportsInjDelta, sportsNCDDelta = modern.HobbySportsHealthModifiers(&hob)
+	}
+	if employed && modern.IsProAthleteCareer(car.CareerDefID) && sportsInjDelta < 0.65 {
+		sportsInjDelta = 0.65
+	}
 	outcome := stepMorbidityAndMortality(morbidityStepInput{
-		Seed:          ws.Seed,
-		Tick:          ws.Clock.Tick,
-		IsActiveActor: isActive,
-		Entity:        ent,
-		Person:        &pc,
-		Health:        &hc,
-		Country:       country,
-		Profile:       prof,
-		Employed:      employed,
-		SectorID:      sectorID,
-		InjuryLogOdds: agg.InjuryRiskLogOdds,
-		MedDiscount:   agg.MedicalCostDiscount,
-		OwnedPrimary:  ownedPrimary,
-		RollMorbidity: true,
+		Seed:             ws.Seed,
+		Tick:             ws.Clock.Tick,
+		IsActiveActor:    isActive,
+		Entity:           ent,
+		Person:           &pc,
+		Health:           &hc,
+		Country:          country,
+		Profile:          prof,
+		Employed:         employed,
+		SectorID:         sectorID,
+		InjuryLogOdds:    agg.InjuryRiskLogOdds,
+		SportsInjuryOdds: sportsInjDelta,
+		SportsNCDOdds:    sportsNCDDelta,
+		MedDiscount:      agg.MedicalCostDiscount,
+		OwnedPrimary:     ownedPrimary,
+		RollMorbidity:    true,
 	})
 	if outcome.HealthChanged {
 		hcChanged = true
@@ -337,23 +346,25 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 }
 
 type morbidityStepInput struct {
-	Seed          uint64
-	Tick          kernel.Tick
-	IsActiveActor bool
-	Entity        *kernel.Entity
-	Person        *modern.PersonComponent
-	Health        *modern.HealthComponent
-	Country       modern.CountryComponent
-	Profile       modern.CountryHealthProfile
-	Employed      bool
-	SectorID      string
-	InjuryLogOdds float64
-	MedDiscount   float64
-	OwnedPrimary  bool
-	RollMorbidity bool
-	RNG           *kernel.RNG
-	Lambda        float64
-	Alpha         float64
+	Seed             uint64
+	Tick             kernel.Tick
+	IsActiveActor    bool
+	Entity           *kernel.Entity
+	Person           *modern.PersonComponent
+	Health           *modern.HealthComponent
+	Country          modern.CountryComponent
+	Profile          modern.CountryHealthProfile
+	Employed         bool
+	SectorID         string
+	InjuryLogOdds    float64
+	SportsInjuryOdds float64
+	SportsNCDOdds    float64
+	MedDiscount      float64
+	OwnedPrimary     bool
+	RollMorbidity    bool
+	RNG              *kernel.RNG
+	Lambda           float64
+	Alpha            float64
 }
 
 type morbidityStepOutcome struct {
@@ -457,6 +468,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			if modern.HasTrait(pc.EarnedTraits, modern.EarnedReckless) {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.earned.reckless", LogOddsDelta: 0.20})
 			}
+			if in.SportsInjuryOdds > 0 {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.sports_injury", LogOddsDelta: in.SportsInjuryOdds})
+			}
 			pInj := statsdb.ComputeLogOddsProb(baseInj, factors, 0.003, 0.40)
 			qInj := statsdb.AnnualToTickHazard(pInj, 12)
 			if rng.Float64() < qInj {
@@ -499,6 +513,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			if modern.HasActiveHabitStage(hc, modern.HabitAlcohol, modern.HabitStageDependent) ||
 				modern.HasActiveHabitStage(hc, modern.HabitSubstance, modern.HabitStageDependent) {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.alcohol", LogOddsDelta: 0.45})
+			}
+			if in.SportsNCDOdds < 0 {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.sports_protective", LogOddsDelta: in.SportsNCDOdds})
 			}
 			pChron := statsdb.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.25)
 			qChron := statsdb.AnnualToTickHazard(pChron, 12)

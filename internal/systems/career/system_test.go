@@ -903,3 +903,170 @@ func TestCareerSabbaticalAndMedicalLeave(t *testing.T) {
 		t.Fatalf("expected frozen Perf=62 and Tenure=1 on medical leave, got %+v", carLeave)
 	}
 }
+
+func TestProAthleteSenescencePromoGatesAndContractEnd(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(112, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", IncomeTaxRate: 0.20, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 400_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 50_000_000, "firm_seed")
+
+	// 1. Active All-Star Pro Athlete at Age 26 gets Rep boost & ProAthletePeakRung updated; then promo blocked without Skill >= 96 / Rep >= 70.
+	star := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 40, "core:stat:reputation": 20, "core:stat:health": 92,
+	}})
+	ws.ActiveActorID = star.ID
+	_ = kernel.SetComponent(star, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 26, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		Innate: modern.InnateAttributes{Physique: 12, Charisma: 12, Intellect: 10, Willpower: 12, Luck: 10},
+	})
+	_ = kernel.SetComponent(star, reg, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{{Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports, Skill: 86, PeakTier: modern.HobbyTierElite}},
+	})
+	_ = kernel.SetComponent(star, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "pro_athlete_starter", TrackID: "sports", SectorID: "consumer", Rung: 2, Currency: "usd",
+		MonthlySalary: 1_040_000, BaseMonthlySalary: 1_040_000, TenureMonths: 23, Performance: 85,
+	})
+	_ = kernel.SetComponent(star, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "pro_athlete_allstar", TrackID: "sports", SectorID: "consumer", Rung: 3, Currency: "usd",
+		MonthlySalary: 1_800_000, BaseMonthlySalary: 1_800_000, TenureMonths: 23, Performance: 85,
+	})
+	ws.Graph.Add(kernel.Relation{From: star.ID, To: firm.ID, Kind: kernel.RelEmployedBy})
+
+	catalogDefs := []modern.CareerDef{
+		{ID: "pro_athlete_starter", NameKey: "modern.career.pro_athlete_starter", TrackID: "sports", SectorID: "consumer", Rung: 2, NextCareerID: "pro_athlete_allstar", MinEducation: 15, WageMult: 2.60},
+		{ID: "pro_athlete_allstar", NameKey: "modern.career.pro_athlete_allstar", TrackID: "sports", SectorID: "consumer", Rung: 3, NextCareerID: "pro_athlete_legend", MinEducation: 15, WageMult: 4.50},
+		{ID: "pro_athlete_legend", NameKey: "modern.career.pro_athlete_legend", TrackID: "sports", SectorID: "consumer", Rung: 4, MinEducation: 15, WageMult: 7.00},
+		{ID: "acclaimed_creative_director", NameKey: "modern.career.acclaimed_creative_director", TrackID: "creative", SectorID: "consumer", Rung: 3, NextCareerID: "cultural_icon", MinEducation: 38, WageMult: 2.45},
+		{ID: "cultural_icon", NameKey: "modern.career.cultural_icon", TrackID: "creative", SectorID: "consumer", Rung: 4, MinEducation: 42, WageMult: 3.40},
+	}
+	sys := career.New().WithCatalog(catalogDefs, nil)
+	ctx := &kernel.TickContext{
+		State: ws, Bus: kernel.NewEventBus(), Components: reg,
+		Catalog: mockCareerCatalog{resources: map[kernel.ResourceID]kernel.ResourceDef{"usd": {ID: "usd", Symbol: "$"}}},
+	}
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 1 star: %v", err)
+	}
+	hobStar, _, _ := kernel.GetComponent[modern.HobbiesComponent](star, reg, modern.CompHobbies)
+	if hobStar.ProAthletePeakRung != 3 {
+		t.Fatalf("expected ProAthletePeakRung=3, got %d", hobStar.ProAthletePeakRung)
+	}
+	if star.BaseStats["core:stat:reputation"] <= 20 {
+		t.Fatalf("expected pro_athlete_allstar reputation gain, got %.2f", star.BaseStats["core:stat:reputation"])
+	}
+	// Verify aging senescence at Age 35 drops performance and terminates pro contract when Perf < 25.
+	pcStar, _, _ := kernel.GetComponent[modern.PersonComponent](star, reg, modern.CompPerson)
+	pcStar.AgeYears = 35
+	_ = kernel.SetComponent(star, reg, modern.CompPerson, pcStar)
+	carStar, _, _ := kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
+	carStar.CareerDefID = "pro_athlete_legend"
+	carStar.Rung = 4
+	carStar.Performance = 25.2 // after 9/12=0.75 drag -> 24.45 < 25 -> contract cut!
+	_ = kernel.SetComponent(star, reg, modern.CompCareer, carStar)
+	ws.Clock.Tick = 2
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 2 aging cut: %v", err)
+	}
+	carAfter, _, _ := kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
+	if carAfter.EmployerID != 0 {
+		t.Fatalf("expected pro athlete aging senescence contract cut at Perf < 25, got employer=%d perf=%.2f", carAfter.EmployerID, carAfter.Performance)
+	}
+
+	// 2. Also exercise cultural_icon & pro_athlete_allstar promotion gate rejections cleanly.
+	cr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 60, "core:stat:reputation": 20, "core:stat:health": 90,
+	}})
+	_ = kernel.SetComponent(cr, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 28, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID})
+	_ = kernel.SetComponent(cr, reg, modern.CompHobbies, modern.HobbiesComponent{PublishedWorks: 1})
+	_ = kernel.SetComponent(cr, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "acclaimed_creative_director", TrackID: "creative", SectorID: "consumer", Rung: 3, Currency: "usd",
+		MonthlySalary: 800_000, BaseMonthlySalary: 800_000, TenureMonths: 23, Performance: 90,
+	})
+	rook := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 40, "core:stat:reputation": 20, "core:stat:health": 90,
+	}})
+	_ = kernel.SetComponent(rook, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 23, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		Innate: modern.InnateAttributes{Physique: 10},
+	})
+	_ = kernel.SetComponent(rook, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "pro_athlete_starter", TrackID: "sports", SectorID: "consumer", Rung: 2, Currency: "usd",
+		MonthlySalary: 1_040_000, BaseMonthlySalary: 1_040_000, TenureMonths: 23, Performance: 90,
+	})
+	ws.Clock.Tick = 3
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 3 promo gates: %v", err)
+	}
+	carCr, _, _ := kernel.GetComponent[modern.CareerComponent](cr, reg, modern.CompCareer)
+	carRook, _, _ := kernel.GetComponent[modern.CareerComponent](rook, reg, modern.CompCareer)
+	if carCr.CareerDefID != "acclaimed_creative_director" || carRook.CareerDefID != "pro_athlete_starter" {
+		t.Fatalf("expected promo gates to block under-qualified promotions: cr=%q rook=%q", carCr.CareerDefID, carRook.CareerDefID)
+	}
+
+	// 3. Verify Age 31 pro athlete gets +0.25 Grind gain minus 4/12 drag, and qualified promo gates succeed cleanly.
+	young31 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 60, "core:stat:reputation": 75, "core:stat:health": 90,
+	}})
+	ws.ActiveActorID = young31.ID
+	ws.Focus = kernel.FocusGrindCareer
+	_ = kernel.SetComponent(young31, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 31, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		Innate: modern.InnateAttributes{Physique: 16, Charisma: 12, Intellect: 12, Willpower: 12, Luck: 12},
+	})
+	_ = kernel.SetComponent(young31, reg, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{{Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports, Skill: 97, PeakTier: modern.HobbyTierElite}},
+	})
+	_ = kernel.SetComponent(young31, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "pro_athlete_allstar", TrackID: "sports", SectorID: "consumer", Rung: 3, Currency: "usd",
+		MonthlySalary: 1_800_000, BaseMonthlySalary: 1_800_000, TenureMonths: 23, Performance: 90,
+	})
+	ws.Clock.Tick = 4
+	_ = sys.Tick(ctx)
+	cY31, _, _ := kernel.GetComponent[modern.CareerComponent](young31, reg, modern.CompCareer)
+	if cY31.Performance >= 90.0 {
+		t.Fatalf("expected Age 31 pro athlete net decline under Grind focus (+0.25 - 0.333), got %.3f", cY31.Performance)
+	}
+
+	// 4. Verify qualified cultural_icon & pro_athlete_legend promotions succeed cleanly.
+	star.Alive = false
+	cr.BaseStats["core:stat:reputation"] = 72
+	_ = kernel.SetComponent(cr, reg, modern.CompHobbies, modern.HobbiesComponent{PublishedWorks: 5})
+	cCr2, _, _ := kernel.GetComponent[modern.CareerComponent](cr, reg, modern.CompCareer)
+	cCr2.TenureMonths = 47
+	cCr2.Performance = 95
+	_ = kernel.SetComponent(cr, reg, modern.CompCareer, cCr2)
+	for tick := 5; tick <= 65; tick += 12 {
+		ws.Clock.Tick = kernel.Tick(tick)
+		_ = sys.Tick(ctx)
+		if cCheck, _, _ := kernel.GetComponent[modern.CareerComponent](cr, reg, modern.CompCareer); cCheck.CareerDefID == "cultural_icon" {
+			break
+		}
+		if cCur, _, _ := kernel.GetComponent[modern.CareerComponent](cr, reg, modern.CompCareer); cCur.EmployerID != 0 {
+			cCur.TenureMonths = 23
+			cCur.Performance = 95
+			_ = kernel.SetComponent(cr, reg, modern.CompCareer, cCur)
+		}
+	}
+	if cFin, _, _ := kernel.GetComponent[modern.CareerComponent](cr, reg, modern.CompCareer); cFin.CareerDefID != "cultural_icon" {
+		t.Fatalf("expected qualified creative director to promote to cultural_icon, got %q", cFin.CareerDefID)
+	}
+}

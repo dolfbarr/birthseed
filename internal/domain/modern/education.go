@@ -654,6 +654,12 @@ type JobSearchBoardInput struct {
 	TargetTrack       string
 	TargetBranch      string
 	PublicationsCount int
+	Hobbies           *HobbiesComponent
+	AgeYears          int
+	Reputation        float64
+	Charisma          int
+	MobilityImpaired  bool
+	CoachMonths       int
 	RNG               *kernel.RNG
 }
 
@@ -670,6 +676,21 @@ func BuildJobSearchBoardCatalog(in JobSearchBoardInput) []string {
 	})
 	effHist := EffectiveCareerHistory(in.History, in.ActiveCareer, in.CurrentTick)
 	lame := HasTrait(in.Congenital, CongLame)
+	mobImpaired := lame || in.MobilityImpaired
+	hasBach := SatisfiesDegree(in.Earned, in.Legacy, DegreeBachelors, "", in.WorkISO3, in.HasMeister)
+	coachMonths := in.CoachMonths
+	if coachMonths == 0 {
+		coachMonths = CoachingMonthsFromHistory(effHist)
+	}
+	age := in.AgeYears
+	if age <= 0 {
+		age = 22
+	}
+	cha := in.Charisma
+	if cha <= 0 {
+		cha = 10
+	}
+	hasTechSynergy := HasTechHobbySynergy(in.Hobbies)
 
 	type scoredCandidate struct {
 		def        CareerDef
@@ -679,6 +700,11 @@ func BuildJobSearchBoardCatalog(in JobSearchBoardInput) []string {
 	var matching []scoredCandidate
 	var fallback []scoredCandidate
 	for _, c := range sorted {
+		if IsSpecialHobbyCareer(c.ID) {
+			if okGate, _ := MeetsHobbyCareerGate(c.ID, age, in.Reputation, cha, hasBach, mobImpaired, coachMonths, in.Hobbies); !okGate {
+				continue
+			}
+		}
 		maxRung := EffectiveMaxRungForRole(
 			c, effHist, in.ActiveCareer, in.Earned, in.Legacy,
 			in.ActiveCredTags, in.WorkISO3, in.HasMeister, in.CurrentTick,
@@ -686,10 +712,14 @@ func BuildJobSearchBoardCatalog(in JobSearchBoardInput) []string {
 		if c.Rung > maxRung {
 			continue
 		}
-		if lame && c.ID == "field_technician" {
+		if mobImpaired && c.ID == "field_technician" {
 			continue
 		}
-		if c.RequiredDegree != "" && !SatisfiesDegree(in.Earned, in.Legacy, c.RequiredDegree, "", in.WorkISO3, in.HasMeister) {
+		reqDeg := c.RequiredDegree
+		if hasTechSynergy && (c.ID == "it_support_tech" || c.ID == "junior_developer") {
+			reqDeg = ""
+		}
+		if reqDeg != "" && !SatisfiesDegree(in.Earned, in.Legacy, reqDeg, "", in.WorkISO3, in.HasMeister) {
 			continue
 		}
 		mm := EvaluateCareerMajorMatch(c, in.Earned, in.Legacy, in.WorkISO3, in.HasMeister)

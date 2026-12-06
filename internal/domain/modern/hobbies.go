@@ -393,6 +393,135 @@ func IsChessProCareer(careerDefID string) bool {
 		careerDefID == "world_chess_contender"
 }
 
+// IsSpecialHobbyCareer reports whether careerDefID requires dedicated hobby progression or pro transition.
+func IsSpecialHobbyCareer(careerDefID string) bool {
+	return IsProAthleteCareer(careerDefID) ||
+		IsCoachingCareer(careerDefID) ||
+		IsCreativeProCareer(careerDefID) ||
+		IsChessProCareer(careerDefID)
+}
+
+// CoachingMonthsFromHistory returns total accumulated career months in the coaching track.
+func CoachingMonthsFromHistory(effHist []TrackExperience) int {
+	for _, h := range effHist {
+		if h.TrackID == "coaching" {
+			return h.TotalMonths
+		}
+	}
+	return 0
+}
+
+// MeetsHobbyCareerGate checks whether an actor satisfies special entry prerequisites for pro sports, coaching,
+// creative arts, or competitive chess careers. Non-special roles always return true.
+func MeetsHobbyCareerGate(
+	careerDefID string,
+	ageYears int,
+	rep float64,
+	cha int,
+	hasBachelors, mobilityImpaired bool,
+	coachMonths int,
+	hc *HobbiesComponent,
+) (bool, string) {
+	if !IsSpecialHobbyCareer(careerDefID) {
+		return true, ""
+	}
+	if ageYears < 17 {
+		return false, "age < 17"
+	}
+	sportsSk := HobbyMaxSkillInDomain(hc, HobbyDomainSports)
+	artsSk := HobbyMaxSkillInDomain(hc, HobbyDomainArts)
+	chessSk := HobbySkill(hc, HobbyChess)
+	peakRung := 0
+	works := 0
+	medals := 0
+	if hc != nil {
+		peakRung = hc.ProAthletePeakRung
+		works = hc.PublishedWorks
+		medals = hc.CompetitionMedals
+	}
+
+	switch careerDefID {
+	case "pro_athlete_rookie":
+		if ageYears > 26 {
+			return false, "pro athlete rookie window closes at age 26"
+		}
+		if mobilityImpaired {
+			return false, "mobility impairment blocks active pro athlete career"
+		}
+		if sportsSk < 78 {
+			return false, "requires sports hobby skill >= 78"
+		}
+		return true, ""
+	case "pro_athlete_starter", "pro_athlete_allstar", "pro_athlete_legend":
+		wantPeak := 1
+		switch careerDefID {
+		case "pro_athlete_allstar":
+			wantPeak = 2
+		case "pro_athlete_legend":
+			wantPeak = 3
+		}
+		if ageYears >= 37 || mobilityImpaired || sportsSk < 78 || peakRung < wantPeak {
+			return false, "requires prior pro athlete standing, sports skill >= 78, and physical eligibility"
+		}
+		return true, ""
+	case "youth_coach":
+		if ageYears < 18 {
+			return false, "requires age 18+"
+		}
+		if peakRung >= 1 || (HasHobbyPeakTier(hc, HobbyDomainSports, HobbyTierElite) && hasBachelors) {
+			return true, ""
+		}
+		return false, "requires former pro athlete history or elite youth squad + Bachelor's degree"
+	case "club_head_coach":
+		if ageYears < 18 || (peakRung < 2 && coachMonths < 60) {
+			return false, "requires Pro Starter+ career or 5y coaching experience"
+		}
+		return true, ""
+	case "national_team_coach":
+		if ageYears < 18 || (peakRung < 2 && coachMonths < 60) || rep < 55 || cha < 12 {
+			return false, "requires senior coaching record, Reputation >= 55, and Charisma >= 12"
+		}
+		return true, ""
+	case "indie_creator":
+		if ageYears < 18 || artsSk < 72 {
+			return false, "requires age 18+ and arts hobby skill >= 72"
+		}
+		return true, ""
+	case "published_author_musician":
+		if ageYears < 18 || artsSk < 72 || works < 1 {
+			return false, "requires arts skill >= 72 and 1+ published work"
+		}
+		return true, ""
+	case "acclaimed_creative_director":
+		if ageYears < 18 || artsSk < 72 || works < 2 {
+			return false, "requires arts skill >= 72 and 2+ published works"
+		}
+		return true, ""
+	case "cultural_icon":
+		if ageYears < 18 || artsSk < 72 || works < 4 || rep < 65 {
+			return false, "requires arts skill >= 72, 4+ published works, and Reputation >= 65"
+		}
+		return true, ""
+	case "pro_chess_master":
+		if ageYears < 18 || chessSk < 78 {
+			return false, "requires age 18+ and chess skill >= 78"
+		}
+		return true, ""
+	case "chess_grandmaster":
+		if ageYears < 18 || chessSk < 86 {
+			return false, "requires chess skill >= 86"
+		}
+		return true, ""
+	case "world_chess_contender":
+		if ageYears < 18 || chessSk < 94 || medals < 1 {
+			return false, "requires chess skill >= 94 and competition medal"
+		}
+		return true, ""
+	default:
+		return true, ""
+	}
+}
+
 // UpsertHobby inserts or updates a hobby record and keeps the slice canonically sorted by Discipline.
 func UpsertHobby(hobbies []HobbyRecord, next HobbyRecord) []HobbyRecord {
 	out := make([]HobbyRecord, 0, len(hobbies)+1)

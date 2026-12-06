@@ -973,6 +973,9 @@ func PickCareerForOpportunity(
 		}
 	}
 	for _, c := range sorted {
+		if IsSpecialHobbyCareer(c.ID) && (targetTrack == "" || careerTrackOf(c) != targetTrack) {
+			continue
+		}
 		if lame && c.ID == "field_technician" {
 			continue
 		}

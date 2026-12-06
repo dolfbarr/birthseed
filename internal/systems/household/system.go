@@ -635,6 +635,10 @@ func (*System) buildStressContext(
 				used += 40
 			}
 		}
+		hobAct, hasHobAct, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+		if hasHobAct {
+			used += modern.ActiveHobbiesBandwidth(&hobAct)
+		}
 		if used < 0 {
 			used = 0
 		}
@@ -807,6 +811,13 @@ func (*System) buildStressContext(
 
 	socialAtten := math.Min(0.12, 0.03*float64(supportCount))
 	var therapyAtten, housingAtten, hobbyAtten, petAtten, traitAtten, mainSum float64
+	hobCtx, hasHobCtx, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+	if hasHobCtx {
+		hAtten, hMain, compPress := modern.HobbyPassiveStressContribution(&hobCtx, ent.BaseStats[statStress])
+		hobbyAtten = hAtten
+		mainSum += hMain
+		stressIn.HealthAmbientStressOffset += compPress
+	}
 	if pc.TherapyBufferUntilTick > ws.Clock.Tick {
 		therapyAtten = 0.12
 		mainSum += 0.30

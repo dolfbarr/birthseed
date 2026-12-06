@@ -311,6 +311,56 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if agg.WorkPerfMonthly > 0 {
 				career.Performance = clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
 			}
+			if modern.IsProAthleteCareer(career.CareerDefID) {
+				hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				if !hasHob || career.Rung > hob.ProAthletePeakRung {
+					hob.ProAthletePeakRung = career.Rung
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
+				}
+				if drag := modern.ProAthleteMonthlyPerfDrag(pc.AgeYears); drag > 0 {
+					career.Performance = clamp(career.Performance-drag, 0, 100)
+				}
+				if career.Rung >= 3 {
+					repGain := 0.60
+					if career.Rung >= 4 {
+						repGain = 1.00
+					}
+					curRep := ent.BaseStats[statReputation]
+					socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
+					delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
+					ent.BaseStats[statReputation] = clamp(curRep+delta, -100, 100)
+				}
+				var hcPtr *modern.HealthComponent
+				if hasHC {
+					hcPtr = &hc
+				}
+				if pc.AgeYears >= 37 || (pc.AgeYears >= 30 && career.Performance < 25) || modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
+					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
+					oldFirmID := career.EmployerID
+					forfeitEmployerRSUs(ws, pid, oldFirmID)
+					clearCareerFields(&career)
+					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
+						ws.Graph.Remove(edge.ID)
+					}
+					ctx.Bus.Emit(kernel.Event{
+						Type:     modern.EventJobLost,
+						Tick:     ws.Clock.Tick,
+						Seq:      ws.NextEventSeq(),
+						SourceID: pid,
+						Payload:  modern.JobLostPayload{PersonID: pid, FirmID: oldFirmID},
+					})
+					if pid == ws.ActiveActorID {
+						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.pro_athlete_aging_cut", nil), nil)
+					}
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+						return fmt.Errorf("save person career history: %w", err)
+					}
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
+						return fmt.Errorf("save career component: %w", err)
+					}
+					continue
+				}
+			}
 		}
 
 		// 3. Output efficiency modifier (burnout / max-stress -25% debuff).
@@ -564,7 +614,18 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 			return
 		}
 		if hasCareer && career.EmployerID != 0 {
-			career.Performance = clamp(career.Performance+3.0, 0, 100)
+			perfAdd := 3.0
+			if modern.IsProAthleteCareer(career.CareerDefID) {
+				switch {
+				case pc.AgeYears >= 34:
+					perfAdd = 0
+				case pc.AgeYears >= 30:
+					perfAdd = 0.25
+				}
+			}
+			if perfAdd > 0 {
+				career.Performance = clamp(career.Performance+perfAdd, 0, 100)
+			}
 		}
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.1, 0, 100)
 	case kernel.FocusUpskill:

@@ -1,0 +1,160 @@
+package hobbies
+
+import (
+	"math"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+const statHealth kernel.StatID = "core:stat:health"
+
+// System advances active hobbies, robotics hardware upkeep, sports injury pauses,
+// gentle physical wellness gains, athletic scholarship tracking, and quarterly creative royalty decay.
+type System struct{}
+
+// New returns a stateless Hobbies System ready for kernel registration (runs before household.System).
+func New() *System { return &System{} }
+
+func (*System) Name() string        { return "hobbies" }
+func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
+
+// Tick executes one atomic 1-month hobbies step across contracts and alive KindPerson entities.
+func (s *System) Tick(ctx *kernel.TickContext) error {
+	if ctx == nil || ctx.State == nil || ctx.State.Entities == nil {
+		return nil
+	}
+	ws := ctx.State
+
+	// 1. Quarterly 5% decay across active creative royalty inflow contracts (spec §4.3).
+	if ws.Contracts != nil {
+		for _, c := range ws.Contracts.ActiveInflows() {
+			if c.Kind != "creative_royalty" || c.Amount <= 0 || ws.Clock.Tick <= c.CreatedAt {
+				continue
+			}
+			if (ws.Clock.Tick-c.CreatedAt)%3 != 0 {
+				continue
+			}
+			next, err := kernel.MulDiv(c.Amount, 95, 100)
+			if err != nil || next < 100 {
+				c.Active = false
+			} else {
+				c.Amount = next
+			}
+		}
+	}
+
+	// 2. Advance active hobbies for each alive KindPerson in canonical entity-ID order.
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		hob, hasHob, err := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+		if err != nil || !hasHob || len(hob.Hobbies) == 0 {
+			continue
+		}
+		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if !hasPC || pc.LegalStatus == modern.LegalStatusIncarcerated {
+			continue
+		}
+		hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+		injuredSports := hasHC && hc.Injury != nil && hc.Injury.PausesSports
+
+		isActive := pid == ws.ActiveActorID
+		roboticsPaused := false
+		hasActiveRobotics := false
+		for _, r := range hob.Hobbies {
+			if r.Active && r.Discipline == modern.HobbyRobotics {
+				hasActiveRobotics = true
+				break
+			}
+		}
+		if hasActiveRobotics && pc.AgeYears >= 18 && pc.EnrolledDegree == "" {
+			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+				if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC && cc.Currency != "" && cc.HouseholdPoolID != 0 {
+					if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+						if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi {
+							scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+							upkeep, uErr := kernel.MulDiv(scaledWage, 300, 10_000)
+							if uErr == nil && upkeep > 0 {
+								if ws.Ledger.Balance(pid, cc.Currency) >= upkeep &&
+									ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, upkeep, "hobby:robotics_upkeep", false) == nil {
+									roboticsPaused = false
+								} else {
+									roboticsPaused = true
+									if isActive {
+										ctx.RecordChronicle("hobby", kernel.NewTextRef("modern.chron.hobby_robotics_paused", nil), nil)
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		changed := false
+		sportsHealthDelta := 0.0
+		for i := range hob.Hobbies {
+			r := &hob.Hobbies[i]
+			if !r.Active {
+				if r.InjuryPaused {
+					r.InjuryPaused = false
+					changed = true
+				}
+				continue
+			}
+			wantInjPause := r.Domain == modern.HobbyDomainSports && injuredSports
+			if r.InjuryPaused != wantInjPause {
+				r.InjuryPaused = wantInjPause
+				changed = true
+			}
+			if r.InjuryPaused || (r.Discipline == modern.HobbyRobotics && roboticsPaused) {
+				continue
+			}
+
+			r.MonthsActive++
+			baseGain := modern.HobbyTierMonthlySkillGain(r.Tier)
+			rateMult := modern.HobbySkillRateMult(r.Domain, pc.Innate, pc.CongenitalTraits)
+			softCap := modern.HobbySkillSoftCap(r.Domain, pc.Innate, pc.CongenitalTraits)
+			delta := modern.ApplySoftCapGain(r.Skill, baseGain, rateMult, softCap)
+			r.Skill = clamp(r.Skill+delta, 0, 100)
+			if sf := modern.HobbyRecordScholarshipFrac(*r); sf > r.ScholarshipFrac {
+				r.ScholarshipFrac = sf
+			}
+			if r.Domain == modern.HobbyDomainSports && pc.AgeYears >= 6 {
+				sportsHealthDelta = 0.20
+			}
+			changed = true
+		}
+
+		if sportsHealthDelta > 0 {
+			if curHP, ok := ent.BaseStats[statHealth]; ok && curHP < 92.0 {
+				nextHP := math.Min(92.0, curHP+sportsHealthDelta)
+				if nextHP > curHP {
+					ent.BaseStats[statHealth] = nextHP
+				}
+			}
+		}
+		if changed {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func clamp(v, lo, hi float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

@@ -157,8 +157,68 @@ func TestV0112HobbiesDomainFormulasCapsAndSerialization(t *testing.T) {
 		t.Fatal("unexpected ProAthleteMonthlyPerfDrag values")
 	}
 	if !modern.IsProAthleteCareer("pro_athlete_legend") || !modern.IsCoachingCareer("national_team_coach") ||
-		!modern.IsCreativeProCareer("cultural_icon") || !modern.IsChessProCareer("world_chess_contender") {
-		t.Fatal("expected career pathway classifiers to return true")
+		!modern.IsCreativeProCareer("cultural_icon") || !modern.IsChessProCareer("world_chess_contender") ||
+		!modern.IsSpecialHobbyCareer("indie_creator") || modern.IsSpecialHobbyCareer("software_engineer") {
+		t.Fatal("expected career pathway classifiers to return accurate results")
+	}
+	if ok, _ := modern.MeetsHobbyCareerGate("software_engineer", 22, 0, 10, false, false, 0, nil); !ok {
+		t.Fatal("non-special role should pass gate")
+	}
+	if ok, _ := modern.MeetsHobbyCareerGate("pro_athlete_rookie", 19, 10, 10, false, true, 0, &orig); ok {
+		t.Fatal("mobility impairment must block pro_athlete_rookie")
+	}
+	if ok, _ := modern.MeetsHobbyCareerGate("youth_coach", 36, 10, 10, false, true, 0, &orig); !ok {
+		t.Fatal("former pro athlete with AcquiredMobilityImpaired should unlock youth_coach")
+	}
+	if ok, _ := modern.MeetsHobbyCareerGate("national_team_coach", 40, 60, 13, false, false, 72, &orig); !ok {
+		t.Fatal("qualified veteran coach should unlock national_team_coach")
+	}
+	if ok, _ := modern.MeetsHobbyCareerGate("cultural_icon", 30, 70, 12, false, false, 0, &modern.HobbiesComponent{
+		Hobbies:        []modern.HobbyRecord{{Discipline: modern.HobbyWriting, Domain: modern.HobbyDomainArts, Skill: 75}},
+		PublishedWorks: 4,
+	}); !ok {
+		t.Fatal("qualified writer with 4 works and Rep 70 should unlock cultural_icon")
+	}
+	if ok, _ := modern.MeetsHobbyCareerGate("pro_chess_master", 20, 10, 10, false, false, 0, &chessComp); !ok {
+		t.Fatal("chess Skill 80 should unlock pro_chess_master")
+	}
+	if modern.CoachingMonthsFromHistory([]modern.TrackExperience{{TrackID: "coaching", TotalMonths: 60}}) != 60 {
+		t.Fatal("expected 60 coaching months from history")
+	}
+	for _, blockedCase := range []struct {
+		id  string
+		age int
+		hob *modern.HobbiesComponent
+	}{
+		{"pro_athlete_rookie", 15, &orig},
+		{"pro_athlete_rookie", 28, &orig},
+		{"pro_athlete_rookie", 20, nil},
+		{"pro_athlete_allstar", 38, &orig},
+		{"youth_coach", 24, nil},
+		{"club_head_coach", 25, nil},
+		{"national_team_coach", 35, &orig},
+		{"indie_creator", 20, nil},
+		{"published_author_musician", 25, nil},
+		{"acclaimed_creative_director", 25, nil},
+		{"cultural_icon", 25, nil},
+		{"pro_chess_master", 20, nil},
+		{"chess_grandmaster", 20, nil},
+		{"world_chess_contender", 20, nil},
+	} {
+		if ok, _ := modern.MeetsHobbyCareerGate(blockedCase.id, blockedCase.age, 10, 10, false, false, 0, blockedCase.hob); ok {
+			t.Fatalf("expected gate reject for %s (age=%d)", blockedCase.id, blockedCase.age)
+		}
+	}
+	board := modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+		Careers: []modern.CareerDef{
+			{ID: "pro_athlete_rookie", TrackID: "sports", SectorID: "consumer", Rung: 1, MinEducation: 15, WageMult: 1.4},
+			{ID: "junior_developer", TrackID: "tech", SectorID: "tech", Rung: 1, RequiredDegree: modern.DegreeVocational, MinEducation: 35, WageMult: 1.1},
+		},
+		Edu:     45,
+		Hobbies: &orig,
+	})
+	if len(board) != 1 || board[0] != "junior_developer" {
+		t.Fatalf("expected board with tech hobby synergy waiver on junior_developer only, got %v", board)
 	}
 
 	upserted := modern.UpsertHobby(nil, modern.HobbyRecord{Discipline: modern.HobbyWriting, Domain: modern.HobbyDomainArts, Skill: 10})
