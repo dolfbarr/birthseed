@@ -225,22 +225,20 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}))
 			}
 			if ch.Health.TherapyActive {
-				careParts = append(careParts, fmt.Sprintf("%s (%s)", m.tr("ui.health.therapy"), m.trParams("ui.health.therapy_active", map[string]kernel.ParamValue{
-					"Months": kernel.IntParam(int64(ch.Health.TherapyStreakMonths)),
-				})))
+				careParts = append(careParts, fmt.Sprintf("%s %d%s", m.tr("ui.health.therapy"), ch.Health.TherapyStreakMonths, durUnit))
 			}
 			if ch.Health.ScreeningDamperMonths > 0 {
-				careParts = append(careParts, fmt.Sprintf("%s (%d%s)", m.tr("ui.health.screening_active"), ch.Health.ScreeningDamperMonths, durUnit))
+				careParts = append(careParts, fmt.Sprintf("%s %d%s", pickLang(ru, "Shield", "Чек-ап"), ch.Health.ScreeningDamperMonths, durUnit))
 			}
 			if len(careParts) > 0 {
-				b = append(b, RenderWrappedKV(pickLang(ru, "Care & Leave", "Уход и отпуск"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(pickLang(ru, "Care", "Уход"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
 			}
 			if len(ch.Health.Pets) > 0 {
 				petParts := make([]string, 0, len(ch.Health.Pets))
 				for _, p := range ch.Health.Pets {
 					petParts = append(petParts, fmt.Sprintf("%s (%s, %.0f%%)", p.Name, p.SpeciesText, p.Health))
 				}
-				b = append(b, RenderWrappedKV(m.tr("ui.health.pets"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+				b = append(b, RenderWrappedKV(pickLang(ru, "Pets", "Питомцы"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
 			}
 
 			b = append(b, "")
@@ -712,9 +710,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	innerH := maxInt(bodyHeight-2, 6)
 
 	// Split left column into Character Profile + Focus (top box) and separate World News (bottom box).
-	charInnerH := 22
+	charInnerH := 24
 	if ch.AgeYears < 18 {
-		charInnerH = 17
+		charInnerH = 18
 	}
 	if charInnerH > innerH-5 {
 		charInnerH = maxInt(innerH-5, 10)

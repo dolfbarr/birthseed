@@ -990,6 +990,18 @@ func CaptureAllShots() ([]shotSpec, error) {
 
 	mHealth.ShowDrawer = false
 	mHealth.Lang = "en"
+	mHealth.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "32c_v0110_health_char_en_120x36", Title: "worldline — 32c Health, Leave & Pets Character Panel [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
+	})
+	mHealth.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "32c_v0110_health_char_ru_120x36", Title: "worldline — 32c Health, Leave & Pets Character Panel [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
+	})
+
+	mHealth.Lang = "en"
 	mHealth.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	shots = append(shots, shotSpec{
 		Name: "32b_v0110_health_desk_en_80x24", Title: "worldline — 32b Compact Health & Pets Desk [en 80x24]",
