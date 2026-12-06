@@ -36,6 +36,15 @@ const (
 	ReligiosityDevout    ReligiosityLevel = "devout"
 )
 
+// Storylet IDs for v0.13.1 identity, law exposure, and worldview crossroads.
+const (
+	StoryletBeliefWorldviewCrossroads       = "belief_worldview_crossroads"
+	StoryletFamilyBeliefConversation        = "family_belief_conversation"
+	StoryletRomanceInterfaithMarriage       = "romance_interfaith_marriage"
+	StoryletIdentityExpressionCitation      = "identity_expression_citation"
+	StoryletIdentityPoliceInvestigationWarn = "identity_police_investigation_warning"
+)
+
 // ChurchTaxBase classifies statutory public-law church tax assessment bases (§3.4A).
 type ChurchTaxBase uint8
 

@@ -421,7 +421,8 @@ func (s *System) spawnDatingAppMatch(
 		targetOrient = modern.OrientHetero
 	}
 
-	ident := statsdb.GenerateIdentityForSex(rng, targetISO, targetBioSex)
+	targetCityDefID := cityDefIDForEntity(ws, targetCityID)
+	ident, matchHer, matchPool, matchRel, matchObs := sampleContactHeritageAndBelief(rng, targetISO, targetCityDefID, targetBioSex, actorPC, true)
 	span := maxInt(1, cfg.MaxAge-cfg.MinAge+1)
 	candAge := maxInt(18, cfg.MinAge+rng.IntN(span))
 
@@ -495,6 +496,11 @@ func (s *System) spawnDatingAppMatch(
 		GenderIdentity:        targetGender,
 		RomanticOrientation:   targetOrient,
 		TransitionState:       modern.TransitionNone,
+		Heritage:              matchHer,
+		CulturePoolID:         matchPool,
+		ReligionID:            string(matchRel),
+		UpbringingReligionID:  string(matchRel),
+		Religiosity:           string(matchObs),
 		BirthCityID:           targetCityID,
 		BirthTick:             ws.Clock.Tick - kernel.Tick(candAge*int(tpy)),
 		AgeYears:              candAge,
@@ -766,7 +772,8 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		}
 		orient = pc.RomanticOrientation
 	}
-	ident := statsdb.GenerateIdentityForSex(fRNG, iso, bioSex)
+	contactCityDefID := cityDefIDForEntity(ws, pc.ResidenceCityID)
+	ident, contactHer, contactPool, contactRel, contactObs := sampleContactHeritageAndBelief(fRNG, iso, contactCityDefID, bioSex, pc, true)
 	span := maxInt(1, picked.ageDeltaHi-picked.ageDeltaLo+1)
 	contactAge := maxInt(18, pc.AgeYears+picked.ageDeltaLo+fRNG.IntN(span))
 	tpy := ws.Clock.Calendar.TicksPerYear
@@ -803,6 +810,11 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		GenderIdentity:        gender,
 		RomanticOrientation:   orient,
 		TransitionState:       modern.TransitionNone,
+		Heritage:              contactHer,
+		CulturePoolID:         contactPool,
+		ReligionID:            string(contactRel),
+		UpbringingReligionID:  string(contactRel),
+		Religiosity:           string(contactObs),
 		BirthCityID:           pc.ResidenceCityID,
 		BirthTick:             ws.Clock.Tick - kernel.Tick(contactAge*int(tpy)),
 		AgeYears:              contactAge,
@@ -900,7 +912,8 @@ func spawnMinorSchoolFriend(
 		}
 	}
 	bioSex, gender, orient := modern.SampleIdentity(fRNG)
-	ident := statsdb.GenerateIdentityForSex(fRNG, iso, bioSex)
+	friendCityDefID := cityDefIDForEntity(ws, pc.ResidenceCityID)
+	ident, friendHer, friendPool, friendRel, friendObs := sampleContactHeritageAndBelief(fRNG, iso, friendCityDefID, bioSex, pc, false)
 	friendAge := maxInt(6, pc.AgeYears+fRNG.IntN(3)-1)
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
@@ -932,6 +945,11 @@ func spawnMinorSchoolFriend(
 		GenderIdentity:        gender,
 		RomanticOrientation:   orient,
 		TransitionState:       modern.TransitionNone,
+		Heritage:              friendHer,
+		CulturePoolID:         friendPool,
+		ReligionID:            string(friendRel),
+		UpbringingReligionID:  string(friendRel),
+		Religiosity:           string(friendObs),
 		BirthCityID:           pc.ResidenceCityID,
 		BirthTick:             ws.Clock.Tick - kernel.Tick(friendAge*int(tpy)),
 		AgeYears:              friendAge,

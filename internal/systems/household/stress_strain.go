@@ -309,7 +309,7 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 	}
 
 	relKinds := []string{
-		kernel.RelChild, kernel.RelSpouse, kernel.RelParent, kernel.RelSibling,
+		kernel.RelChild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelParent, kernel.RelSibling,
 		kernel.RelGrandparent, kernel.RelFriend, kernel.RelMentor, kernel.RelAuntUncle,
 	}
 	var matchedKind string
@@ -332,13 +332,16 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 	if acute <= 0 {
 		return nil
 	}
+	cushion := v131BereavementCushionMult(pc)
+	acute *= cushion
+	tr.InitialLoad *= cushion
 
 	finalShock := modern.StressEventShock(acute, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
 	actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+finalShock, 0, 100)
 	pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, tr, ws.Clock.Tick)
 
 	isPrimaryKin := matchedKind == kernel.RelChild || matchedKind == kernel.RelSpouse ||
-		matchedKind == kernel.RelParent || matchedKind == kernel.RelSibling
+		matchedKind == kernel.RelCivilPartner || matchedKind == kernel.RelParent || matchedKind == kernel.RelSibling
 	if isPrimaryKin {
 		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
 	}

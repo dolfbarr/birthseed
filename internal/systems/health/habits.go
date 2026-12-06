@@ -80,11 +80,15 @@ func tickHabitsAndYouth(
 			if exists && cur.Stage != modern.HabitStageNone {
 				continue
 			}
-			pAnn := statsdb.ComputeLogOddsProb(c.baseAnn, []statsdb.LogOddsFactor{
+			factors := []statsdb.LogOddsFactor{
 				{LabelKey: "modern.factor.stress", LogOddsDelta: stressBias},
 				{LabelKey: "modern.factor.bad_company", LogOddsDelta: badBias},
 				{LabelKey: "modern.factor.anxious", LogOddsDelta: anxBias},
-			}, 0.002, 0.18)
+			}
+			if relBias := modern.HabitAbstinenceLogOdds(c.kind, modern.ReligionID(pc.ReligionID), modern.ReligiosityLevel(pc.Religiosity)); relBias != 0 {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.belief", LogOddsDelta: relBias})
+			}
+			pAnn := statsdb.ComputeLogOddsProb(c.baseAnn, factors, 0.002, 0.18)
 			if initRNG.Float64() < statsdb.AnnualToTickHazard(pAnn, 12) {
 				hc.Habits = modern.UpsertHabit(hc.Habits, modern.HabitTrackState{
 					Kind:  c.kind,
@@ -205,6 +209,11 @@ func tickHabitsAndYouth(
 
 			// Skip craving/relapse rolls while strictly inside an active inpatient rehab stay.
 			if !hc.RehabInpatient || hc.RehabUntilTick <= ws.Clock.Tick {
+				effSupport := supportCount
+				congBW, _, _ := modern.CongregationStressBuffer(modern.ReligionID(pc.ReligionID), modern.ReligiosityLevel(pc.Religiosity))
+				if congBW > 0 && pc.AgeYears >= 18 && !pc.ChronicBurnout && effSupport < 2 {
+					effSupport = 2
+				}
 				relIn := modern.RelapseFactorsInput{
 					Willpower:          wil,
 					Stress:             ent.BaseStats[statStress],
@@ -213,7 +222,7 @@ func tickHabitsAndYouth(
 					TherapyActive:      hc.TherapyActive,
 					RehabBoostActive:   h.RehabBoostUntilTick > ws.Clock.Tick,
 					MedAssistedActive:  h.MedAssistedUntilTick > ws.Clock.Tick,
-					SupportiveContacts: supportCount,
+					SupportiveContacts: effSupport,
 					BadCompanyLevel:    hc.YouthConduct.BadCompanyLevel,
 					QuitAttempts:       h.QuitAttempts,
 				}
@@ -320,7 +329,7 @@ func revertHabitToActive(h *modern.HabitTrackState, tick kernel.Tick) {
 
 func countSupportiveNonUsingContacts(ws *kernel.WorldState, pid kernel.EntityID) int {
 	kinds := []string{
-		kernel.RelParent, kernel.RelSibling, kernel.RelSpouse,
+		kernel.RelParent, kernel.RelSibling, kernel.RelSpouse, kernel.RelCivilPartner,
 		kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
 	}
 	count := 0

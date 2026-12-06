@@ -7,7 +7,6 @@ import (
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
 )
 
 func (s *System) tickNetworkingV130(ctx *kernel.TickContext) error {
@@ -43,7 +42,7 @@ func (s *System) tickNetworkingV130(ctx *kernel.TickContext) error {
 }
 
 func hasActivePartnerOrSpouse(ws *kernel.WorldState, pid kernel.EntityID) bool {
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelPartner} {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 		for _, e := range ws.Graph.Outgoing(pid, kind) {
 			st := modern.RelationStage(e)
 			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageBrokenUp {
@@ -75,7 +74,7 @@ func (s *System) tickSocialCirclesAndVIPs(
 	if pc.AgeYears >= 16 {
 		allKinds := []string{
 			kernel.RelParent, kernel.RelSibling, kernel.RelChild, kernel.RelGrandparent, kernel.RelAuntUncle,
-			kernel.RelSpouse, kernel.RelPartner, kernel.RelFriend, kernel.RelPeer,
+			kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFriend, kernel.RelPeer,
 			kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague,
 			kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
 		}
@@ -102,7 +101,7 @@ func (s *System) tickSocialCirclesAndVIPs(
 				switch pin {
 				case modern.PinHigh:
 					rel.Strength = clampVal(rel.Strength+2.0, 0, 100)
-					if kind == kernel.RelSpouse || kind == kernel.RelPartner {
+					if kind == kernel.RelSpouse || kind == kernel.RelCivilPartner || kind == kernel.RelPartner {
 						rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]+1.5, 0, 100)
 					}
 					if isQuarter {
@@ -263,7 +262,9 @@ func (s *System) tickLifeStageSpawningAndAlumni(
 			return
 		}
 		rng := kernel.SplitRNG(ws.Seed, tag, actor.ID, ws.Clock.Tick)
-		ident := statsdb.GenerateIdentity(rng, cc.ISO3)
+		npcSex, npcGender, npcOrient := modern.SampleIdentity(rng)
+		cityDefID := cityDefIDForEntity(ws, pc.ResidenceCityID)
+		ident, npcHer, npcPool, npcRel, npcObs := sampleContactHeritageAndBelief(rng, cc.ISO3, cityDefID, npcSex, pc, false)
 		npcAge := clampIntLocal(pc.AgeYears+ageOffsetMin+rng.IntN(max(ageOffsetMax-ageOffsetMin+1, 1)), 14, 74)
 		npcEnt := ws.Entities.Add(kernel.Entity{
 			Kind: kernel.KindPerson,
@@ -278,6 +279,10 @@ func (s *System) tickLifeStageSpawningAndAlumni(
 		_ = kernel.SetComponent(npcEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN: ident.FullNameEN, FullNameRU: ident.FullNameRU,
 			NationalityEN: ident.NationalityEN, NationalityRU: ident.NationalityRU,
+			BiologicalSex: npcSex, GenderIdentity: npcGender, RomanticOrientation: npcOrient,
+			TransitionState: modern.TransitionNone,
+			Heritage:        npcHer, CulturePoolID: npcPool,
+			ReligionID: string(npcRel), UpbringingReligionID: string(npcRel), Religiosity: string(npcObs),
 			AgeYears: npcAge, BirthTick: ws.Clock.Tick - kernel.Tick(npcAge*12),
 			ResidenceCountryID: pc.ResidenceCountryID, ResidenceCityID: pc.ResidenceCityID,
 			LifestyleTier: modern.LifestyleModest,

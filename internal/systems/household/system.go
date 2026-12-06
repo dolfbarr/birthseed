@@ -191,11 +191,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err := ApplyV0102StressTick(ctx, ent, &pc, stressIn, buf); err != nil {
 			return err
 		}
-		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelSpouse) {
-			if spEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); spEnt != nil && spEnt.Alive {
-				if load := modern.SeparationStressLoad(modern.RelationStage(edge)); load > 0 {
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+load, 0, 100)
-					break
+		for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+			for _, edge := range ws.Graph.Outgoing(ent.ID, kind) {
+				if spEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); spEnt != nil && spEnt.Alive {
+					if load := modern.SeparationStressLoad(modern.RelationStage(edge)); load > 0 {
+						ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+load, 0, 100)
+						break
+					}
 				}
 			}
 		}
@@ -701,31 +703,33 @@ func (s *System) buildStressContext(
 	var supportCount int
 	var partnerAtten float64
 	var partnerMain float64
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
-		spEnt := ws.Entities.Get(edge.OtherEnd(pid))
-		if spEnt == nil || !spEnt.Alive {
-			continue
-		}
-		stage := modern.RelationStage(edge)
-		if stage == modern.StageSeparated || stage == modern.StageDivorced || stage == modern.StageWidowed {
-			continue
-		}
-		if spc, ok, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); ok {
-			if spc.ResidenceCityID != pc.ResidenceCityID {
-				ldrActive = true
-			} else if edge.Strength >= 50 && partnerAtten == 0 {
-				a, m := modern.RomanticPassiveStressContribution(stage, edge.Meta[modern.MetaStrain])
-				if a > 0 {
-					partnerAtten = a
-					partnerMain = m
-				} else if stage == "" && edge.Meta[modern.MetaStrain] < 35 {
-					partnerAtten = 0.10
-					partnerMain = 0.40
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+			spEnt := ws.Entities.Get(edge.OtherEnd(pid))
+			if spEnt == nil || !spEnt.Alive {
+				continue
+			}
+			stage := modern.RelationStage(edge)
+			if stage == modern.StageSeparated || stage == modern.StageDivorced || stage == modern.StageWidowed {
+				continue
+			}
+			if spc, ok, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); ok {
+				if spc.ResidenceCityID != pc.ResidenceCityID {
+					ldrActive = true
+				} else if edge.Strength >= 50 && partnerAtten == 0 {
+					a, m := modern.RomanticPassiveStressContribution(stage, edge.Meta[modern.MetaStrain])
+					if a > 0 {
+						partnerAtten = a
+						partnerMain = m
+					} else if stage == "" && edge.Meta[modern.MetaStrain] < 35 {
+						partnerAtten = 0.10
+						partnerMain = 0.40
+					}
 				}
 			}
-		}
-		if edge.Strength >= 55 {
-			supportCount++
+			if edge.Strength >= 55 {
+				supportCount++
+			}
 		}
 	}
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
@@ -850,6 +854,7 @@ func (s *System) buildStressContext(
 	}
 	healthAmbOffset += s.v122ExpandedRelationshipStress(ws, *pc, pid, cc, hasGeo)
 	healthAmbOffset += s.v130RivalStress(ws, pid)
+	healthAmbOffset += s.v131IdentitySocialStress(ws, ctx, pid, *pc, cc, hasGeo)
 
 	stressIn = modern.OngoingStressInput{
 		AgeYears:                  pc.AgeYears,
@@ -943,6 +948,11 @@ func (s *System) buildStressContext(
 
 	out := modern.OngoingStressLoad(stressIn)
 	used += out.BusinessBW + out.ConcurrentSwitchBW + out.ChildBW + out.TraumaBWPenalty
+	if congBW, congMain, congAtten := congregationBufferIfFit(*pc, used); congBW > 0 {
+		used += congBW
+		buf.CongregationAtten = congAtten
+		buf.MainEffectSum += congMain
+	}
 	return used, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf, agg
 }
 
@@ -1121,6 +1131,7 @@ func (s *System) payMonthlyUpkeep(
 	}
 	s.applyActorV122ExpandedUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.payHighCircleUpkeep(ctx, ent, *pc, city, cc, depth)
+	s.payCongregationUpkeep(ctx, ent, *pc, city, cc, depth)
 
 	var carPtr *modern.CareerComponent
 	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {

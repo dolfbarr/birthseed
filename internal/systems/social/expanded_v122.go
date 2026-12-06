@@ -504,10 +504,14 @@ func (s *System) deliverNewbornV122(
 	}
 	parentBInnate := modern.DefaultInnateAttributes()
 	var parentBCong []string
+	var parentBPC modern.PersonComponent
+	var hasOtherP bool
 	if oEnt := ws.Entities.Get(otherParentID); oEnt != nil {
 		if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](oEnt, ctx.Components, modern.CompPerson); okO {
 			parentBInnate = opc.Innate
 			parentBCong = opc.CongenitalTraits
+			parentBPC = opc
+			hasOtherP = true
 		}
 	}
 
@@ -524,8 +528,49 @@ func (s *System) deliverNewbornV122(
 	jointCustody := edgeWithOther != nil && modern.HasRelationTag(edgeWithOther, "custody:joint")
 	pendingSupport := edgeWithOther != nil && modern.HasRelationTag(edgeWithOther, "pending_child_support")
 
+	chHeritage := modern.BlendParentHeritage(gPC.Heritage, parentBPC.Heritage)
+	chPool := gPC.CulturePoolID
+	chDecl := ""
+	if domEth := modern.PrimaryEthnicity(chHeritage); domEth != "" {
+		if spec, okSpec := statsdb.LookupEthnicity(domEth); okSpec {
+			if spec.NamingPoolID != "" {
+				chPool = spec.NamingPoolID
+			}
+			chDecl = spec.DeclensionClass
+		}
+	}
+	surnameEN := statsdb.ExtractSurname(gPC.FullNameEN)
+	surnameRU := statsdb.ExtractSurname(gPC.FullNameRU)
+	if hasOtherP && modern.CountrySurnameNorm(childISO) != "matrilineal" {
+		if gPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
+			if sEN := statsdb.ExtractSurname(parentBPC.FullNameEN); sEN != "" {
+				surnameEN = sEN
+			}
+			if sRU := statsdb.ExtractSurname(parentBPC.FullNameRU); sRU != "" {
+				surnameRU = sRU
+			}
+		}
+	}
+
 	for i := 0; i < count; i++ {
-		chIdent := statsdb.GenerateIdentity(kernel.SplitRNG(ws.Seed, "child_name_v122", gEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)), childISO)
+		chRNG := kernel.SplitRNG(ws.Seed, "child_name_v122", gEnt.ID, ws.Clock.Tick+kernel.Tick(i+1))
+		chSex, chGender, chOrient := modern.SampleIdentity(chRNG)
+		femaleChild := chSex == modern.BioSexFemale
+		var chIdent statsdb.GeneratedIdentity
+		if chPool != "" && surnameEN != "" {
+			chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surnameEN, surnameRU, chDecl, &femaleChild)
+		} else if chPool != "" {
+			chIdent = statsdb.GenerateIdentityForPool(chRNG, childISO, chPool, chSex, chDecl)
+		} else if surnameEN != "" {
+			chIdent = statsdb.GenerateRelativeIdentity(chRNG, childISO, surnameEN, surnameRU, &femaleChild)
+		} else {
+			chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
+		}
+		chRel, chObs := modern.InheritChildReligion(
+			kernel.SplitRNG(ws.Seed, "child_rel_v131", gEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)),
+			modern.ReligionID(gPC.ReligionID), modern.ReligionID(parentBPC.ReligionID),
+			modern.ReligiosityLevel(gPC.Religiosity), modern.ReligiosityLevel(parentBPC.Religiosity),
+		)
 		chApt := statsdb.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", gEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)), gPC.Innate, parentBInnate, gPC.CongenitalTraits, parentBCong)
 		child := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
@@ -541,6 +586,9 @@ func (s *System) deliverNewbornV122(
 		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU,
 			NationalityEN: chIdent.NationalityEN, NationalityRU: chIdent.NationalityRU,
+			BiologicalSex: chSex, GenderIdentity: chGender, RomanticOrientation: chOrient, TransitionState: modern.TransitionNone,
+			Heritage: chHeritage, CulturePoolID: chPool,
+			ReligionID: string(chRel), UpbringingReligionID: string(chRel), Religiosity: string(chObs),
 			BirthCityID: actorPC.ResidenceCityID, BirthTick: ws.Clock.Tick, AgeYears: 0,
 			CitizenshipCountryID: actorPC.ResidenceCountryID, ResidenceCountryID: actorPC.ResidenceCountryID,
 			ResidenceCityID: actorPC.ResidenceCityID, TaxResidencyCountryID: actorPC.ResidenceCountryID,

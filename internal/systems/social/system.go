@@ -57,6 +57,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return err
 	}
 
+	// 2e. v0.13.1 Identity discreet mode, law exposure, protagonist worldview & youth belief switching.
+	if err := s.tickIdentityBeliefAndDiscreetV131(ctx); err != nil {
+		return err
+	}
+
 	// 3. Range-crossing Age 25/40/60/75 milestone cards for active actor.
 	if err := s.checkMilestones(ctx); err != nil {
 		return err
@@ -96,6 +101,7 @@ func (*System) isFamilyOfActive(ws *kernel.WorldState, pid kernel.EntityID) bool
 	}
 	if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelChild)) > 0 ||
 		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0 ||
+		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelCivilPartner)) > 0 ||
 		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelParent)) > 0 {
 		return true
 	}
@@ -136,7 +142,7 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 	var pruneIDs []kernel.RelationID
 	allRelKinds := []string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
-		kernel.RelSpouse, kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
+		kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
 		kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance, kernel.RelPartner,
 		kernel.RelExPartner, kernel.RelExSpouse, kernel.RelAppMatch,
 	}
@@ -151,7 +157,8 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 				continue
 			}
 			if !other.Alive {
-				if kind == kernel.RelSpouse && modern.RelationStage(rel) == modern.StageMarried {
+				if (kind == kernel.RelSpouse && modern.RelationStage(rel) == modern.StageMarried) ||
+					(kind == kernel.RelCivilPartner && modern.RelationStage(rel) == modern.StageCivilUnion) {
 					modern.SetRelationStage(rel, modern.StageWidowed, ws.Clock.Tick)
 				}
 				continue

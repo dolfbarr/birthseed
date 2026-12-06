@@ -6,7 +6,7 @@ import (
 )
 
 func hasLivingPartnerForCircles(ws *kernel.WorldState, pid kernel.EntityID) bool {
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelPartner} {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 		for _, e := range ws.Graph.Outgoing(pid, kind) {
 			st := modern.RelationStage(e)
 			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageBrokenUp {

@@ -88,7 +88,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 
 	var partnerEdges []*kernel.Relation
 	activePartnerIDs := make(map[kernel.EntityID]bool)
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelPartner} {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 		for _, e := range slices.Clone(ws.Graph.Outgoing(actor.ID, kind)) {
 			if rel := ws.Graph.Get(e.ID); rel != nil {
 				partnerEdges = append(partnerEdges, rel)
@@ -127,6 +127,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 
 		counseling := actorCounseling || kernel.Tick(rel.Meta[modern.MetaCounselingUntil]) > ws.Clock.Tick
 		committed := (rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated) ||
+			(rel.Kind == kernel.RelCivilPartner && stage != modern.StageSeparated) ||
 			(rel.Kind == kernel.RelPartner && (stage == modern.StageExclusive || stage == modern.StageCohabiting || stage == modern.StageEngaged))
 
 		// 1. Active Counseling healing.
