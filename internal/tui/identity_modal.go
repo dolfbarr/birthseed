@@ -160,7 +160,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 	}
 
 	compact := height <= 25 || width < 96
-	boxW := minInt(width-4, 84)
+	boxW := minInt(width-4, 96)
 	padV, padX := 1, 2
 	if compact {
 		boxW = minInt(width-2, 76)
@@ -288,7 +288,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 	}
 
 	chromeH := len(lines) + 2 + 2*padV + 2
-	paneH := minInt(maxInt(height-chromeH-4, 6), 16)
+	paneH := minInt(maxInt(height-chromeH-4, 6), 19)
 	bodyLines, paneHits, rowLines := buildBody(innerW)
 	if len(bodyLines) > paneH && innerW >= 8 {
 		bodyLines, paneHits, rowLines = buildBody(innerW - 1)

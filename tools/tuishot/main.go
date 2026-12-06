@@ -1540,8 +1540,8 @@ func CaptureAllShots() ([]shotSpec, error) {
 	actorID := wsID.Entities.Get(wsID.ActiveActorID)
 	if pcID, okID, _ := kernel.GetComponent[modern.PersonComponent](actorID, engID.Components, modern.CompPerson); okID {
 		pcID.Heritage = []modern.HeritageShare{
-			{EthnicityID: "german_native", WeightBPS: 7500},
-			{EthnicityID: "turkish_german", WeightBPS: 2500},
+			{EthnicityID: "german", WeightBPS: 7500},
+			{EthnicityID: "turkish", WeightBPS: 2500},
 		}
 		_ = kernel.SetComponent(actorID, engID.Components, modern.CompPerson, pcID)
 
@@ -1549,7 +1549,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		hhID := wsID.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
 		cITA := wsID.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
 		_ = kernel.SetComponent(cITA, engID.Components, modern.CompCountry, modern.CountryComponent{ISO3: "ITA", Currency: "eur", CPIIndex: 1.0, TreasuryID: trID.ID, HouseholdPoolID: hhID.ID})
-		cityRM := wsID.Entities.Add(kernel.Entity{Kind: kernel.KindCity, DefID: "world:city:ita_rome", Alive: true})
+		cityRM := wsID.Entities.Add(kernel.Entity{
+			Kind:    kernel.KindCity,
+			DefID:   "world:city:ita_rome",
+			Alive:   true,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam("Rome"), "ru": kernel.StrParam("Рим")}),
+		})
 		_ = kernel.SetComponent(cityRM, engID.Components, modern.CompCity, modern.CityComponent{CountryID: cITA.ID, MedianFormalWage: 300_000, MonthlyDepthUSD: 1_000_000_000})
 
 		partnerShot := wsID.Entities.Add(kernel.Entity{
@@ -1559,7 +1564,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_ = kernel.SetComponent(partnerShot, engID.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN: "Marco Conti", FullNameRU: "Марко Конти", NationalityEN: "Italian", NationalityRU: "Итальянец",
 			BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHomo,
-			Heritage:   []modern.HeritageShare{{EthnicityID: "italian_native", WeightBPS: 10_000}},
+			Heritage:   []modern.HeritageShare{{EthnicityID: "italian", WeightBPS: 10_000}},
 			ReligionID: string(modern.ReligionCatholic), Religiosity: string(modern.ReligiosityCultural),
 			AgeYears: 28, ResidenceCountryID: pcID.ResidenceCountryID, ResidenceCityID: pcID.ResidenceCityID,
 		})
