@@ -1228,17 +1228,8 @@ storylets:
     min_age: 11
     max_age: 17
     require_enrolled_school: true
-    weight: 0.45
+    weight: 0.25
     choices:
-      - id: "skip_with_peers"
-        label_key: "modern.story.youth_skip_class.choice_skip"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: -5
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 1
-        credit_delta: 0
       - id: "stay_in_class"
         label_key: "modern.story.youth_skip_class.choice_stay"
         cost_usd: 0
@@ -1259,6 +1250,15 @@ storylets:
         education_delta: 1
         reputation_delta: 2
         credit_delta: 0
+      - id: "skip_with_peers"
+        label_key: "modern.story.youth_skip_class.choice_skip"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -5
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
   - id: "youth_peer_smoke_drink"
     title_key: "modern.story.youth_peer_smoke_drink.title"
     body_key: "modern.story.youth_peer_smoke_drink.body"
@@ -1267,17 +1267,8 @@ storylets:
     cooldown_ticks: 30
     min_age: 14
     max_age: 17
-    weight: 0.40
+    weight: 0.25
     choices:
-      - id: "try_with_peers"
-        label_key: "modern.story.youth_peer_smoke_drink.choice_try"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: -3
-        health_delta: -2
-        education_delta: 0
-        reputation_delta: 3
-        credit_delta: 0
       - id: "refuse_calmly"
         label_key: "modern.story.youth_peer_smoke_drink.choice_refuse"
         cost_usd: 0
@@ -1300,6 +1291,15 @@ storylets:
         credit_delta: 0
         grant_trait: "diligent"
         trait_grant_chance: 0.20
+      - id: "try_with_peers"
+        label_key: "modern.story.youth_peer_smoke_drink.choice_try"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: -2
+        education_delta: 0
+        reputation_delta: 3
+        credit_delta: 0
   - id: "youth_shoplift_dare"
     title_key: "modern.story.youth_shoplift_dare.title"
     body_key: "modern.story.youth_shoplift_dare.body"
@@ -1308,17 +1308,8 @@ storylets:
     cooldown_ticks: 36
     min_age: 13
     max_age: 17
-    weight: 0.35
+    weight: 0.22
     choices:
-      - id: "join_dare"
-        label_key: "modern.story.youth_shoplift_dare.choice_join"
-        cost_usd: 0
-        cash_delta_usd: 8000
-        stress_delta: 4
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: -3
-        credit_delta: 0
       - id: "walk_away"
         label_key: "modern.story.youth_shoplift_dare.choice_walk"
         cost_usd: 0
@@ -1339,3 +1330,12 @@ storylets:
         credit_delta: 0
         grant_trait: "cautious"
         trait_grant_chance: 0.35
+      - id: "join_dare"
+        label_key: "modern.story.youth_shoplift_dare.choice_join"
+        cost_usd: 0
+        cash_delta_usd: 8000
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -3
+        credit_delta: 0

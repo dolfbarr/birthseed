@@ -240,6 +240,23 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Pets", "Питомцы"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
 			}
+			if len(ch.Health.Habits) > 0 {
+				var habitParts []string
+				for _, hb := range ch.Health.Habits {
+					detail := hb.StageText
+					if hb.Stage == modern.HabitStageRemission {
+						detail = fmt.Sprintf("%s %d%s", hb.StageText, hb.MonthsSober, durUnit)
+					}
+					habitParts = append(habitParts, fmt.Sprintf("%s: %s", hb.KindText, detail))
+				}
+				b = append(b, RenderWrappedKV(m.tr("ui.habits.title"), strings.Join(habitParts, " · "), w, m.Theme.Label, m.Theme.Warning)...)
+			}
+			if ch.AgeYears < 18 && (ch.Health.YouthConduct.TruancyScore >= 20 || ch.Health.YouthConduct.BadCompanyLevel > 0) {
+				condVal := fmt.Sprintf("%s %.0f%% · %s %d",
+					m.tr("ui.habits.truancy"), ch.Health.YouthConduct.TruancyScore,
+					m.tr("ui.habits.bad_company"), ch.Health.YouthConduct.BadCompanyLevel)
+				b = append(b, RenderWrappedKV(m.tr("ui.habits.youth_conduct"), condVal, w, m.Theme.Label, m.Theme.Warning)...)
+			}
 
 			b = append(b, "")
 			if ch.AgeYears >= 18 {

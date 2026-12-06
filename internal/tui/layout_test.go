@@ -3469,3 +3469,108 @@ func TestV0110HealthWellnessPetsUI(t *testing.T) {
 		}
 	}
 }
+
+func TestV0111HabitsCravingAndYouthTruancyUI(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(98111, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       16,
+		StartingEducation: 52,
+		StartingCashUSD:   350_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompHealth, modern.HealthComponent{
+		TherapyActive: true,
+		Habits: []modern.HabitTrackState{
+			{Kind: modern.HabitSmoking, Stage: modern.HabitStageDependent, ExposureMonths: 14},
+			{Kind: modern.HabitAlcohol, Stage: modern.HabitStageRemission, MonthsSober: 3, WithdrawalLeft: 1, RehabBoostUntilTick: ws.Clock.Tick + 10},
+		},
+		YouthConduct: modern.YouthConductState{
+			TruancyScore:        42,
+			BadCompanyLevel:     1,
+			DisciplinaryStrikes: 1,
+		},
+	})
+
+	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.ShowLaunchFork = false
+	m.ActiveTab = tui.TabDesk
+	m.ShowDrawer = true
+
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0111_habits_drawer_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if strings.Contains(plain, "ui.habits.") || strings.Contains(plain, "ui.cmd.") || strings.Contains(plain, "modern.") {
+				t.Fatalf("v0111_habits_drawer_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+	m.ShowDrawer = false
+
+	// Verify Wellness Hub includes v0.11.1 quit/rehab/distance_peer entries cleanly across EN/RU.
+	m.OpenActionsHub()
+	m.HubCategoryIdx = 2
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0111_wellness_hub_"+lang, frame, vp[0], vp[1])
+		}
+	}
+	m.ShowActionsHub = false
+
+	// Verify friendly humanCommandTitle in Action Preview for CmdQuitHabit.
+	rawQuit, _ := sim.MarshalPayload(sim.QuitHabitPayload{Kind: modern.HabitSmoking, Mode: "cold_turkey"})
+	m.Lang = "en"
+	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdQuitHabit, Payload: rawQuit})
+	prevPlain := ansi.Strip(m.View())
+	if strings.Contains(prevPlain, sim.CmdQuitHabit) {
+		t.Fatalf("expected friendly preview title for CmdQuitHabit, got raw %q", sim.CmdQuitHabit)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	// Verify H2 Craving Temptation modal renders live ComputeLogOdds percentages cleanly in EN & RU.
+	ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
+		ID:         "test_v0111_craving_alc",
+		StoryletID: modern.StoryletHabitCravingAlcohol,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.habit_craving_alcohol.title", nil),
+		Body:       kernel.NewTextRef("modern.story.habit_craving_alcohol.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "resist_craving", Label: kernel.NewTextRef("modern.story.habit_craving_alcohol.choice_resist", nil)},
+			{ID: "lean_on_support", Label: kernel.NewTextRef("modern.story.habit_craving_alcohol.choice_support", nil)},
+			{ID: "give_in_lapse", Label: kernel.NewTextRef("modern.story.habit_craving_alcohol.choice_lapse", nil)},
+		},
+	})
+	m.ShowInterrupt = true
+	for _, lang := range []string{"en", "ru"} {
+		m.Lang = lang
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			frame := m.View()
+			assertFrameGeometry(t, "v0111_craving_modal_"+lang, frame, vp[0], vp[1])
+			plain := ansi.Strip(frame)
+			if !strings.Contains(plain, "%") {
+				t.Fatalf("expected live %% craving odds inside Craving Temptation modal (%s):\n%s", lang, plain)
+			}
+			if strings.Contains(plain, "modern.") || strings.Contains(plain, "ui.") {
+				t.Fatalf("v0111_craving_modal_%s leaked raw key:\n%s", lang, plain)
+			}
+		}
+	}
+}

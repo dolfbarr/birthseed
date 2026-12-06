@@ -922,6 +922,12 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Take Medical Leave", "Больничный отпуск")
 	case sim.CmdAdoptPet:
 		return pickLang(ru, "Adopt Companion Pet", "Завести питомца")
+	case sim.CmdQuitHabit:
+		return pickLang(ru, "Quit Habit / Detox", "Бросить привычку / Детокс")
+	case sim.CmdRehabProgram:
+		return pickLang(ru, "Clinical Rehab Program", "Клиническая реабилитация")
+	case sim.CmdDistancePeer:
+		return pickLang(ru, "Distance Bad-Influence Peers", "Отдалиться от плохой компании")
 	default:
 		return cmdType
 	}

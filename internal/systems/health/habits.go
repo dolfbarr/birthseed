@@ -148,7 +148,19 @@ func tickHabitsAndYouth(
 
 			sDelta, hDelta, repDelta, effPen := modern.HabitToleranceStressAndWear(*h)
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+sDelta, 0, 100)
-			ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]+hDelta, 0, 100)
+			if hDelta < 0 {
+				hpFloor := 50.0
+				if h.Stage == modern.HabitStageDependent {
+					hpFloor = 38.0
+				}
+				nextHP := ent.BaseStats[statHealth] + hDelta
+				if ent.BaseStats[statHealth] > hpFloor {
+					if nextHP < hpFloor {
+						nextHP = hpFloor
+					}
+					ent.BaseStats[statHealth] = clamp(nextHP, 0, 100)
+				}
+			}
 			if repDelta != 0 {
 				ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+repDelta, -100, 100)
 			}

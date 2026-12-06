@@ -1036,6 +1036,77 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
 	})
 
+	// 34 & 35. v0.11.1 H2 Interactive Craving Temptation Modal & Habits/Youth Conduct Drawer (120x36 en + ru).
+	engHab, err := sim.NewPlayableModernEngine(99111, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingAge:       17,
+		StartingEducation: 56,
+		StartingCashUSD:   400_000,
+		FamilyWealthClass: modern.FamilyClassMiddleClass,
+	})
+	if err != nil {
+		return nil, err
+	}
+	wsHab := engHab.State
+	actorHab := wsHab.Entities.Get(wsHab.ActiveActorID)
+	_ = kernel.SetComponent(actorHab, engHab.Components, modern.CompHealth, modern.HealthComponent{
+		TherapyActive: true,
+		Habits: []modern.HabitTrackState{
+			{Kind: modern.HabitSmoking, Stage: modern.HabitStageDependent, ExposureMonths: 14},
+			{Kind: modern.HabitAlcohol, Stage: modern.HabitStageRemission, MonthsSober: 3, WithdrawalLeft: 1, RehabBoostUntilTick: wsHab.Clock.Tick + 10},
+		},
+		YouthConduct: modern.YouthConductState{
+			TruancyScore:        42,
+			BadCompanyLevel:     1,
+			DisciplinaryStrikes: 1,
+		},
+	})
+	wsHab.PendingInterrupts = append(wsHab.PendingInterrupts, kernel.PendingInterrupt{
+		ID:         "shot_v0111_craving_alc",
+		StoryletID: modern.StoryletHabitCravingAlcohol,
+		Tick:       wsHab.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   wsHab.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.habit_craving_alcohol.title", nil),
+		Body:       kernel.NewTextRef("modern.story.habit_craving_alcohol.body", nil),
+		Choices: []kernel.InterruptChoice{
+			{ID: "resist_craving", Label: kernel.NewTextRef("modern.story.habit_craving_alcohol.choice_resist", nil)},
+			{ID: "lean_on_support", Label: kernel.NewTextRef("modern.story.habit_craving_alcohol.choice_support", nil)},
+			{ID: "give_in_lapse", Label: kernel.NewTextRef("modern.story.habit_craving_alcohol.choice_lapse", nil)},
+		},
+	})
+
+	mHab := tui.NewModel(engHab, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
+	mHab.ShowLaunchFork = false
+	mHab.ShowInterrupt = true
+	mHab.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	shots = append(shots, shotSpec{
+		Name: "34_v0111_craving_modal_en_120x36", Title: "worldline — 34 Craving Temptation Odds Modal [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
+	})
+	mHab.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "34_v0111_craving_modal_ru_120x36", Title: "worldline — 34 Craving Temptation Odds Modal [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
+	})
+
+	wsHab.PendingInterrupts = nil
+	mHab.ShowInterrupt = false
+	mHab.ActiveTab = tui.TabDesk
+	mHab.ShowDrawer = true
+	mHab.Lang = "en"
+	shots = append(shots, shotSpec{
+		Name: "35_v0111_habits_drawer_en_120x36", Title: "worldline — 35 Habits & Youth Conduct Drawer [en 120x36]",
+		Lang: "en", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
+	})
+	mHab.Lang = "ru"
+	shots = append(shots, shotSpec{
+		Name: "35_v0111_habits_drawer_ru_120x36", Title: "worldline — 35 Habits & Youth Conduct Drawer [ru 120x36]",
+		Lang: "ru", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
+	})
+
 	return shots, nil
 }
 

@@ -498,6 +498,46 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	}
 	lines = append(lines, RenderWrappedKV(m.tr("ui.health.pets")+":", petsVal, innerW, m.Theme.Label, petsStyle)...)
 
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.habits.header"), innerW, m.Theme.ASCII)))
+	yc := ch.Health.YouthConduct
+	if len(ch.Health.Habits) == 0 && (ch.AgeYears >= 18 && yc.TruancyScore == 0 && yc.BadCompanyLevel == 0 && yc.DelinquencyCount == 0) {
+		lines = append(lines, RenderWrappedKV(m.tr("ui.habits.title")+":", m.tr("ui.habits.clean"), innerW, m.Theme.Label, m.Theme.Muted)...)
+	} else {
+		if len(ch.Health.Habits) == 0 {
+			lines = append(lines, RenderWrappedKV(m.tr("ui.habits.title")+":", m.tr("ui.habits.clean"), innerW, m.Theme.Label, m.Theme.Muted)...)
+		} else {
+			for _, hb := range ch.Health.Habits {
+				val := hb.StageText
+				st := m.Theme.Warning
+				if hb.Stage == "in_remission" {
+					st = m.Theme.Positive
+					val = m.trParams("ui.habits.sober_months", map[string]kernel.ParamValue{
+						"Months": kernel.IntParam(int64(hb.MonthsSober)),
+					})
+					if hb.Withdrawal > 0 {
+						val += " · " + m.trParams("ui.habits.withdrawal", map[string]kernel.ParamValue{
+							"Months": kernel.IntParam(int64(hb.Withdrawal)),
+						})
+					}
+					if hb.RehabBoost {
+						val += " · " + m.tr("ui.habits.rehab_boost")
+					}
+				}
+				lines = append(lines, RenderWrappedKV(hb.KindText+":", val, innerW, m.Theme.Label, st)...)
+			}
+		}
+		if ch.Health.InRehab {
+			lines = append(lines, RenderWrappedKV(m.tr("ui.cmd.rehab_program")+":", fmt.Sprintf("%d%s", ch.Health.RehabMonthsLeft, durUnit), innerW, m.Theme.Label, m.Theme.Positive)...)
+		}
+		if ch.AgeYears < 18 || yc.TruancyScore > 0 || yc.BadCompanyLevel > 0 || yc.DelinquencyCount > 0 {
+			ycVal := fmt.Sprintf("%s %.0f%% · %s %d · %s %d",
+				m.tr("ui.habits.truancy"), yc.TruancyScore,
+				m.tr("ui.habits.bad_company"), yc.BadCompanyLevel,
+				m.tr("ui.habits.strikes"), yc.DisciplinaryStrikes)
+			lines = append(lines, RenderWrappedKV(m.tr("ui.habits.youth_conduct")+":", ycVal, innerW, m.Theme.Label, m.Theme.Warning)...)
+		}
+	}
+
 	stats := []struct {
 		id kernel.StatID
 		en string
