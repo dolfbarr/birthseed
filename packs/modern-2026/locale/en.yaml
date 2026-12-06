@@ -4066,3 +4066,95 @@ strings:
     text: "Older 8-13y Domestic (4-8m)"
   ui.family_plan.adopt_intl_infant:
     text: "Infant International (18-24m)"
+  modern.story.family_bereavement_estate.title:
+    text: "Parental Estate Settlement"
+  modern.story.family_bereavement_estate.body:
+    text: "With your last surviving parent gone, the probate executor asks how you wish to close family matters."
+  modern.story.family_bereavement_estate.choice_honor:
+    text: "Honor Every Family Wish (+Reputation, Grief Relief)"
+  modern.story.family_bereavement_estate.choice_liquidate:
+    text: "Expedite Clean Settlement (-Stress)"
+  modern.story.family_bereavement_estate.choice_quiet:
+    text: "Settle Privately Within Family (-Stress, +1 Rep)"
+  modern.story.family_business_handover.title:
+    text: "Family Business Succession"
+  modern.story.family_business_handover.body:
+    text: "Your designated adult child has stepped into operating control. Finalize equity handover or stay on as Chair?"
+  modern.story.family_business_handover.choice_complete:
+    text: "Complete Full Ownership Handover (Continuity Bonus)"
+  modern.story.family_business_handover.choice_advisor:
+    text: "Remain Non-Executive Advisor (Retain Ownership, -Stress)"
+  modern.cmd.set_will:
+    text: "Formal Will & Guardianship"
+  modern.cmd.assign_business_heir:
+    text: "Designate Business Heir"
+  modern.cmd.handover_business:
+    text: "Hand Over Family Business"
+  modern.cmd.manage_term_life:
+    text: "Term Life Insurance"
+  modern.delta.term_life:
+    text: "Term Life Coverage"
+  modern.delta.will_probate:
+    text: "Estate Probate & Settlement"
+  modern.delta.business_handover:
+    text: "Business Continuity"
+  modern.will.intestate:
+    text: "Intestate (5% Probate)"
+  modern.will.equal_family:
+    text: "Equal Family Will (2% Probate)"
+  modern.will.primary_heir:
+    text: "Primary Heir Will (2% Probate)"
+  modern.heirship.common_law_free:
+    text: "Common Law Freedom (0% reserve)"
+  modern.heirship.civil_law_forced:
+    text: "Civil Law Reserve (Pflichtteil 50-67%)"
+  modern.heirship.cis_dependent_reserve:
+    text: "CIS Dependent Reserve (Minor/Dep 50%)"
+  modern.heirship.islamic_faraid:
+    text: "Islamic Faraid (67% Fixed / 33% Wasiyyah)"
+  modern.custody.shared:
+    text: "Shared Custody"
+  modern.custody.primary_actor:
+    text: "Sole/Primary Custody"
+  modern.custody.primary_other:
+    text: "Non-Custodial Parent"
+  modern.chron.will_updated:
+    text: "Registered testamentary preset: {{.Preset}} (Probate {{.ProbatePct}}%)."
+  modern.chron.term_life_enrolled:
+    text: "Enrolled in {{.Tier}} Term Life Insurance ({{.Face}} coverage until age 65)."
+  modern.chron.term_life_cancelled:
+    text: "Cancelled Term Life policy with $0 surrender fee."
+  modern.chron.term_life_expired:
+    text: "Term Life policy expired cleanly upon reaching age 65."
+  modern.chron.term_life_payout:
+    text: "Tax-exempt Term Life lump sum of {{.Amount}} paid out (shielded from estate debts)."
+  modern.chron.business_heir_assigned:
+    text: "Designated {{.Heir}} as successor to family business."
+  modern.chron.business_handover_started:
+    text: "Transitioned management of {{.Business}} to heir {{.Heir}} (+10% continuity)."
+  modern.chron.business_handover_completed:
+    text: "Completed full dynastic equity handover of {{.Business}} to {{.Heir}}."
+  modern.chron.minor_guardian_assigned:
+    text: "Guardian {{.Guardian}} assumed care for minor heir {{.Heir}} (Trust locked until 18)."
+  modern.chron.parent_estate_settled:
+    text: "Settled parental estate of {{.Parent}}; your share: {{.Amount}}."
+  modern.chron.custody_sole_transferred:
+    text: "Co-parent passed away; sole child custody transferred cleanly to you."
+  modern.chron.divorce_custody_order:
+    text: "Family court finalized {{.Custody}} custody order."
+  modern.err.will_age_18:
+    text: "Registering a formal will requires age 18 or older."
+  modern.err.term_life_age_window:
+    text: "New Term Life policies open only between ages 18 and 60."
+  modern.err.term_life_not_active:
+    text: "No active Term Life policy contract to cancel."
+  modern.err.biz_heir_ineligible:
+    text: "Business heir must be a living adult child (18+, not incarcerated)."
+  modern.err.biz_no_heir_designated:
+    text: "Assign an eligible adult child as business heir before starting handover."
+  modern.err.civil_opt_out_restricted:
+    text: "Non-Muslim Civil Will Opt-Out applies only in supported Gulf jurisdictions (UAE/BHR/QAT)."
+  ui.actions.item.estate_wills:
+    text: "Wills, Estate & Term Life"
+  ui.actions.item.biz_handover:
+    text: "Assign Business Heir / Handover"

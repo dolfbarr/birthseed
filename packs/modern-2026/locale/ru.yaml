@@ -4068,3 +4068,95 @@ strings:
     text: "Ребёнок 8-13 л. дома (4-8м)"
   ui.family_plan.adopt_intl_infant:
     text: "Младенец за рубежом (18-24м)"
+  modern.story.family_bereavement_estate.title:
+    text: "Урегулирование родительского наследства"
+  modern.story.family_bereavement_estate.body:
+    text: "Ушёл из жизни последний родитель; душеприказчик уточняет порядок закрытия семейных дел."
+  modern.story.family_bereavement_estate.choice_honor:
+    text: "Исполнить всю волю семьи (+Репутация, снятие стресса)"
+  modern.story.family_bereavement_estate.choice_liquidate:
+    text: "Провести быстрое закрытие (-Стресс)"
+  modern.story.family_bereavement_estate.choice_quiet:
+    text: "Закрыть дела тихо в кругу семьи (-Стресс, +1 Реп.)"
+  modern.story.family_business_handover.title:
+    text: "Преемственность семейного бизнеса"
+  modern.story.family_business_handover.body:
+    text: "Взрослый ребёнок принял управление фирмой. Завершить передачу долей или остаться советником?"
+  modern.story.family_business_handover.choice_complete:
+    text: "Завершить полную передачу владения (Бонус преемственности)"
+  modern.story.family_business_handover.choice_advisor:
+    text: "Остаться почётным советником (сохранить долю, -Стресс)"
+  modern.cmd.set_will:
+    text: "Завещание и опекунство"
+  modern.cmd.assign_business_heir:
+    text: "Назначить преемника бизнеса"
+  modern.cmd.handover_business:
+    text: "Передать семейный бизнес"
+  modern.cmd.manage_term_life:
+    text: "Срочное страхование жизни"
+  modern.delta.term_life:
+    text: "Страхование жизни"
+  modern.delta.will_probate:
+    text: "Наследство и пошлина"
+  modern.delta.business_handover:
+    text: "Преемственность бизнеса"
+  modern.will.intestate:
+    text: "Без завещания (пошлина 5%)"
+  modern.will.equal_family:
+    text: "Поровну семье (пошлина 2%)"
+  modern.will.primary_heir:
+    text: "Основному наследнику (2%)"
+  modern.heirship.common_law_free:
+    text: "Свобода завещания (0% резерва)"
+  modern.heirship.civil_law_forced:
+    text: "Обязательная доля (50-67%)"
+  modern.heirship.cis_dependent_reserve:
+    text: "Иждивенцы/дети 50% (ст. 1149)"
+  modern.heirship.islamic_faraid:
+    text: "Фараид (67% родне / 33% Васият)"
+  modern.custody.shared:
+    text: "Совместная опека"
+  modern.custody.primary_actor:
+    text: "Основная опека"
+  modern.custody.primary_other:
+    text: "Второй родитель (опекун)"
+  modern.chron.will_updated:
+    text: "Зарегистрирован порядок наследования: {{.Preset}} (пошлина {{.ProbatePct}}%)."
+  modern.chron.term_life_enrolled:
+    text: "Оформлен полис срочного страхования {{.Tier}} (выплата {{.Face}} до 65 лет)."
+  modern.chron.term_life_cancelled:
+    text: "Полис срочного страхования отменён без комиссии за расторжение."
+  modern.chron.term_life_expired:
+    text: "Срок действия полиса страхования жизни завершился в 65 лет."
+  modern.chron.term_life_payout:
+    text: "Безналоговая выплата по страховке жизни {{.Amount}} (защищена от долгов)."
+  modern.chron.business_heir_assigned:
+    text: "Преемником семейного бизнеса назначен(а) {{.Heir}}."
+  modern.chron.business_handover_started:
+    text: "Управление {{.Business}} передано преемнику {{.Heir}} (+10% преемственность)."
+  modern.chron.business_handover_completed:
+    text: "Завершена полная передача прав на {{.Business}} преемнику {{.Heir}}."
+  modern.chron.minor_guardian_assigned:
+    text: "Опекун {{.Guardian}} принял заботу о {{.Heir}} (траст открыт до 18 лет)."
+  modern.chron.parent_estate_settled:
+    text: "Урегулировано наследство ({{.Parent}}); ваша доля: {{.Amount}}."
+  modern.chron.custody_sole_transferred:
+    text: "После ухода второго родителя полная опека над детьми перешла к вам."
+  modern.chron.divorce_custody_order:
+    text: "Суд утвердил порядок опеки при разводе ({{.Custody}})."
+  modern.err.will_age_18:
+    text: "Оформление завещания доступно с 18 лет."
+  modern.err.term_life_age_window:
+    text: "Оформление срочного полиса открыто в возрасте 18-60 лет."
+  modern.err.term_life_not_active:
+    text: "Нет активного полиса срочного страхования для отмены."
+  modern.err.biz_heir_ineligible:
+    text: "Преемником бизнеса может стать только живой взрослый ребёнок (18+, не в заключении)."
+  modern.err.biz_no_heir_designated:
+    text: "Сначала выберите взрослого ребёнка в преемники бизнеса."
+  modern.err.civil_opt_out_restricted:
+    text: "Гражданское завещание (opt-out) доступно только немусульманам в ОАЭ/Бахрейне/Катаре."
+  ui.actions.item.estate_wills:
+    text: "Завещание, наследство и страховка"
+  ui.actions.item.biz_handover:
+    text: "Преемник бизнеса / Передача"

@@ -2288,3 +2288,66 @@ storylets:
         education_delta: 0
         reputation_delta: -1
         credit_delta: 0
+  - id: "family_bereavement_estate"
+    title_key: "modern.story.family_bereavement_estate.title"
+    body_key: "modern.story.family_bereavement_estate.body"
+    category: "life"
+    manual_trigger: true
+    cooldown_ticks: 0
+    min_age: 0
+    weight: 0.10
+    choices:
+      - id: "honor_wishes"
+        label_key: "modern.story.family_bereavement_estate.choice_honor"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 3
+        credit_delta: 0
+      - id: "liquidate_assets"
+        label_key: "modern.story.family_bereavement_estate.choice_liquidate"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "settle_quietly"
+        label_key: "modern.story.family_bereavement_estate.choice_quiet"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+  - id: "family_business_handover"
+    title_key: "modern.story.family_business_handover.title"
+    body_key: "modern.story.family_business_handover.body"
+    category: "business"
+    manual_trigger: true
+    cooldown_ticks: 0
+    min_age: 18
+    weight: 0.10
+    choices:
+      - id: "complete_succession"
+        label_key: "modern.story.family_business_handover.choice_complete"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 4
+        credit_delta: 0
+      - id: "non_executive_advisor"
+        label_key: "modern.story.family_business_handover.choice_advisor"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 2
+        credit_delta: 0

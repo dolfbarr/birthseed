@@ -744,6 +744,5 @@ items:
     liquidity: 0.0
     required_min_age: 18
     max_age: 64
-    feature_gate: "v0.13.3"
     granted_tags: ["term_life_insured"]
     granted_modifiers: []
