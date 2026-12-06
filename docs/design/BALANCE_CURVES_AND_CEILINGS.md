@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `d987263c9d6ea2b9`
-- **Scope**: 6 countries, 8 cities, 82 careers, 8 sectors, 18 faculties, 20 durable items, 25 storylets
+- **Pack SimHash**: `296f69c617fcdc5b`
+- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 31 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -15,9 +15,9 @@ Cross-border `Global Remote` roles apply a `0.85x` geo-COLA adjustment and are t
 xychart-beta
     title "Monthly Gross Career Income by City (USD)"
     x-axis ["NYC", "Austin", "FRA", "SG", "Berlin", "Tokyo", "IST", "Lagos"]
-    y-axis "Monthly Gross USD" 0 --> 30000
-    bar [20060, 16520, 15712, 13649, 13147, 7473, 2697, 856]
-    line [27736, 22842, 21724, 18872, 18178, 10333, 3729, 1184]
+    y-axis "Monthly Gross USD" 0 --> 70000
+    bar [47600, 39200, 37283, 32388, 31196, 17733, 6400, 2032]
+    line [65815, 54201, 51549, 44782, 43133, 24519, 8849, 2810]
     line [10064, 8288, 7883, 6848, 6596, 3749, 1353, 430]
     line [4896, 4032, 3835, 3331, 3209, 1824, 658, 209]
 ```
@@ -28,34 +28,48 @@ xychart-beta
 
 | City | Country | Income Tax | Median Wage / mo | Entry Net / mo | Mid Net / mo | Max Hire Net / mo | 10y Peak Gross / yr | 10y Peak Net / yr | NYC Global Remote Net / mo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | USA | 28% | $6,800 | $3,525 | $7,246 | $14.4K | $332.8K | $239.6K | $14.4K |
-| Austin | USA | 28% | $5,600 | $2,903 | $5,967 | $11.9K | $274.1K | $197.4K | $11.9K |
-| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,045 | $10.1K | $260.7K | $166.8K | $10.9K |
-| Singapore | SGP | 14% | $4,627 | $2,865 | $5,889 | $11.7K | $226.5K | $194.8K | $14.7K |
-| Berlin | DEU | 36% | $4,457 | $2,054 | $4,221 | $8,414 | $218.1K | $139.6K | $10.9K |
-| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,625 | $5,231 | $124.0K | $86.8K | $11.9K |
-| Istanbul | TUR | 24% | $914 | $500 | $1,028 | $2,050 | $44.8K | $34.0K | $13.0K |
-| Lagos | NGA | 19% | $290 | $169 | $348 | $694 | $14.2K | $11.5K | $13.8K |
+| New York | USA | 28% | $6,800 | $3,525 | $7,246 | $34.3K | $789.8K | $568.6K | $34.3K |
+| Austin | USA | 28% | $5,600 | $2,903 | $5,967 | $28.2K | $650.4K | $468.3K | $28.2K |
+| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,045 | $23.9K | $618.6K | $395.9K | $25.9K |
+| Singapore | SGP | 14% | $4,627 | $2,865 | $5,889 | $27.9K | $537.4K | $462.1K | $34.8K |
+| Berlin | DEU | 36% | $4,457 | $2,054 | $4,221 | $20.0K | $517.6K | $331.3K | $25.9K |
+| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,625 | $12.4K | $294.2K | $206.0K | $28.3K |
+| Istanbul | TUR | 24% | $914 | $500 | $1,028 | $4,864 | $106.2K | $80.7K | $30.7K |
+| Lagos | NGA | 19% | $290 | $169 | $348 | $1,646 | $33.7K | $27.3K | $32.8K |
 
 ### Career Ladder Specifications (`packs/modern-2026/careers.yaml`)
 
 | Career | Track | Grade | Degree | Min Edu | Wage Mult | Bandwidth | Remote Tier | NYC Gross / mo | Berlin Gross / mo | Lagos Gross / mo |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| Pro Athlete (All-Star) | `sports` | IC · Senior | `-` | 15 | 4.50x | 56 | `onsite` | $30.6K | $20.1K | $1,306 |
+| Generational Sports Legend | `sports` | IC · Lead | `-` | 15 | 7.00x | 56 | `onsite` | $47.6K | $31.2K | $2,032 |
+| Pro Athlete (Rookie / League Trial) | `sports` | Entry | `-` | 15 | 1.40x | 52 | `onsite` | $9,520 | $6,239 | $406 |
+| Pro Athlete (Starter) | `sports` | Middle | `-` | 15 | 2.60x | 54 | `onsite` | $17.7K | $11.6K | $755 |
 | Retail Associate | `consumer` | Entry | `-` | 15 | 0.72x | 42 | `onsite` | $4,896 | $3,209 | $209 |
 | Retail Bank Specialist | `finance` | Entry | `-` | 22 | 0.82x | 42 | `onsite` | $5,576 | $3,654 | $238 |
+| Indie Creator / Artist | `creative` | Entry | `-` | 22 | 0.95x | 40 | `global` | $6,460 | $4,234 | $276 |
 | IT Support Technician | `tech` | Entry | `vocational` | 24 | 0.85x | 42 | `onsite` | $5,780 | $3,788 | $247 |
+| Youth & Academy Coach | `coaching` | Entry | `-` | 25 | 1.05x | 42 | `onsite` | $7,140 | $4,679 | $305 |
 | Energy Field Technician | `energy` | Entry | `vocational` | 28 | 1.05x | 45 | `onsite` | $7,140 | $4,679 | $305 |
+| National Chess Master | `strategy` | Entry | `-` | 30 | 1.15x | 42 | `global` | $7,820 | $5,125 | $334 |
+| Published Author / Touring Musician | `creative` | Middle | `-` | 30 | 1.65x | 44 | `global` | $11.2K | $7,353 | $479 |
 | Registered Clinical Nurse | `medicine` | Entry | `vocational` | 32 | 0.98x | 46 | `onsite` | $6,664 | $4,367 | $285 |
+| Club Head Coach | `coaching` | Mgmt · Middle | `-` | 32 | 1.75x | 48 | `onsite` | $11.9K | $7,799 | $508 |
 | Paralegal Specialist | `law` | Entry | `vocational` | 32 | 0.92x | 44 | `onsite` | $6,256 | $4,100 | $267 |
 | Store Manager | `consumer` | Mgmt · Middle | `-` | 32 | 1.15x | 46 | `onsite` | $7,820 | $5,125 | $334 |
 | Property Manager | `real_estate` | Middle | `-` | 35 | 1.18x | 40 | `onsite` | $8,024 | $5,259 | $343 |
 | Junior Educator | `education` | Entry | `bachelors` | 36 | 0.90x | 42 | `onsite` | $6,120 | $4,011 | $261 |
+| Acclaimed Creative Director | `creative` | IC · Senior | `-` | 38 | 2.45x | 48 | `global` | $16.7K | $10.9K | $711 |
 | Junior Software Developer | `tech` | Middle | `bachelors` | 38 | 1.15x | 44 | `domestic` | $7,820 | $5,125 | $334 |
+| National Team Head Coach | `coaching` | Mgmt · Senior | `-` | 38 | 2.50x | 52 | `domestic` | $17.0K | $11.1K | $726 |
+| Chess Grandmaster (GM) | `strategy` | IC · Middle | `-` | 40 | 1.85x | 46 | `global` | $12.6K | $8,245 | $537 |
 | Flight Cadet / Second Officer | `transport` | Middle | `vocational` | 40 | 1.15x | 46 | `onsite` | $7,820 | $5,125 | $334 |
 | Junior Financial Analyst | `finance` | Middle | `bachelors` | 40 | 1.22x | 48 | `domestic` | $8,296 | $5,437 | $354 |
 | Brand & Media Strategist | `consumer` | IC · Middle | `bachelors` | 40 | 1.22x | 44 | `regional` | $8,296 | $5,437 | $354 |
+| Cultural Icon | `creative` | IC · Lead | `-` | 42 | 3.40x | 46 | `global` | $23.1K | $15.2K | $987 |
 | Compliance & Legal Analyst | `law` | Middle | `bachelors` | 44 | 1.24x | 46 | `domestic` | $8,432 | $5,526 | $360 |
 | Research Assistant | `science` | Entry | `bachelors` | 44 | 0.95x | 44 | `onsite` | $6,460 | $4,234 | $276 |
+| World Chess Championship Contender | `strategy` | IC · Senior | `-` | 45 | 2.40x | 48 | `global` | $16.3K | $10.7K | $697 |
 | Junior Defense Systems Analyst | `defense` | Middle | `bachelors` | 46 | 1.28x | 46 | `domestic` | $8,704 | $5,704 | $372 |
 | Power Plant Engineer | `energy` | Middle | `bachelors` | 46 | 1.50x | 46 | `onsite` | $10.2K | $6,685 | $435 |
 | Public Policy Analyst | `policy` | Middle | `bachelors` | 46 | 1.25x | 44 | `domestic` | $8,500 | $5,571 | $363 |
@@ -142,14 +156,14 @@ xychart-beta
 
 | City | Frugal / mo | Modest / mo | Modest (Owner) / mo | Comfortable / mo | Luxury / mo | Entry Net - Frugal | Mid Net - Modest | Max Net - Luxury |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$596 | -$1,888 |
-| Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,322 | +$2,945 |
-| Frankfurt | $2,859 | $3,897 | $2,294 | $5,757 | $9,566 | -$404 | +$1,148 | +$490 |
-| Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,651 | +$1,331 |
-| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$74 | +$1,320 | +$1,292 |
-| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$41 | +$940 | +$1,098 |
-| Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$632 | +$1,076 |
-| Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$222 | +$384 |
+| New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$596 | +$17.9K |
+| Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,322 | +$19.3K |
+| Frankfurt | $2,859 | $3,897 | $2,294 | $5,757 | $9,566 | -$404 | +$1,148 | +$14.3K |
+| Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,651 | +$17.4K |
+| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$74 | +$1,320 | +$12.8K |
+| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$41 | +$940 | +$8,280 |
+| Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$632 | +$3,890 |
+| Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$222 | +$1,337 |
 
 ## 3. Business Cashflow & Equity Exit Ceilings (`4x TTM EBITDA`)
 
@@ -254,31 +268,47 @@ xychart-beta
 | INT=10 Baseline | 62.0 | 1.00x | 49.0 | 79.4 | 92.4 | 100.0 | Age 22y 1m |
 | INT=16 + Quick Learner | 81.2 | 1.29x | 63.2 | 100.0 | 100.0 | 100.0 | Age 19y 1m |
 
-### Durable Item & Credential Stacking Ceiling (`packs/modern-2026/items.yaml`)
+### Durable Item, Credential & Plan Matrix (`packs/modern-2026/items.yaml`)
 
-| Item | Category | Price (USD) | Monthly Upkeep | Stat Modifiers |
-| --- | --- | ---: | ---: | --- |
-| Driver's License | `credential` | $350 | $0 | +1 Rep |
-| Used Laptop | `gear` | $450 | $0 | +3 Edu |
-| State Teaching Certification | `credential` | $750 | $0 | +4 Rep |
-| Cloud & Security Cert | `credential` | $900 | $0 | +6 Edu |
-| Pharmacy / Dental / RN Board License | `credential` | $1,100 | $0 | +5 Rep |
-| Health Plan Plus | `health` | $1,200 | $350 | +8 Health |
-| Chartered / PE / Meister License | `credential` | $1,200 | $0 | +5 Rep |
-| Clinical Psychologist License | `credential` | $1,300 | $0 | +5 Rep |
-| Veterinary Board License (NAVLE) | `credential` | $1,300 | $0 | +5 Rep |
-| Registered Architect License (ARB / NCARB) | `credential` | $1,400 | $0 | +6 Rep |
-| Bar Admission / Legal License | `credential` | $1,500 | $0 | +6 Rep |
-| Medical Board License | `credential` | $1,800 | $0 | +6 Rep |
-| Solar Inverter Kit | `utility` | $1,800 | $30 | -6 Stress |
-| CFA / CPA Financial Charter | `credential` | $2,200 | $0 | +6 Edu, +6 Rep |
-| Tax & Legal Counsel Retainer | `legal` | $2,500 | $320 |  |
-| Pro Workstation | `gear` | $2,800 | $25 | +8 Edu, +4 Rep |
-| Commercial Pilot ATPL / Maritime License | `credential` | $3,800 | $0 | +6 Rep |
-| Executive Coaching | `credential` | $4,500 | $150 | +8 Rep, +3 Edu |
-| Luxury Watch | `luxury` | $12.0K | $50 | +8 Rep |
-| Commuter Car | `transport` | $16.0K | $280 | -4 Stress |
-| **All Items Stacked** | **Total (20)** | **$58.9K** | **$1,205** | **+26 Edu, +75 Rep, +8 Health, -10 Stress** |
+| Item | Surface | Pricing | Price (USD) | Monthly Upkeep | Functional Effects & Stat Modifiers |
+| --- | --- | --- | ---: | ---: | --- |
+| Basic Catastrophic Health Plan | `subscription` | `local_ppp` | $0 | $160 | -40% MedCost |
+| Executive Coaching | `subscription` | `local_ppp` | $0 | $650 | +4 Rep, +0.50/mo Perf |
+| Health Plan Plus | `subscription` | `local_ppp` | $0 | $380 | -70% MedCost |
+| Home & Contents Insurance | `subscription` | `local_ppp` | $0 | $45 | Tags: property_insured |
+| Tax & Legal Counsel Retainer | `subscription` | `local_ppp` | $0 | $320 | Tags: retained_counsel |
+| Term Life Insurance | `subscription` | `local_ppp` | $0 | $55 | Tags: term_life_insured |
+| City Commuter Bicycle | `store` | `global_hardware` | $350 | $5 | -2 BW Commute |
+| Cloud & Security Cert | `credential` | `exam_fee` | $350 | $0 | +2 Rep, +10% Freelance |
+| Driver's License | `credential` | `exam_fee` | $350 | $0 | +1 Rep |
+| State Teaching Certification | `credential` | `exam_fee` | $380 | $0 | +3 Rep |
+| Used Laptop | `store` | `global_hardware` | $380 | $0 | +6% Study, -1 BW Remote |
+| Commercial Trade & Safety Ticket | `credential` | `exam_fee` | $450 | $0 | +2 Rep, +15% Freelance |
+| Ergonomic Desk & Chair | `store` | `global_hardware` | $480 | $0 | -2 BW Remote, -1.5 AmbientStress |
+| Project Management Cert (PMP) | `credential` | `exam_fee` | $550 | $0 | +3 Rep |
+| Pharmacy / Dental / RN Board License | `credential` | `exam_fee` | $600 | $0 | +4 Rep |
+| Mid-Range Smartphone | `store` | `global_hardware` | $600 | $25 | Tags: connected_mobile |
+| Kitchen Appliance Set | `store` | `global_hardware` | $650 | $8 | Tags: home_cooking |
+| Clinical Psychologist License | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
+| Veterinary Board License (NAVLE) | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
+| Home Desktop PC | `store` | `global_hardware` | $950 | $5 | +9% Study, +0.30/mo Perf, +10% Freelance, -2 BW Remote |
+| Chartered / PE / Meister License | `credential` | `exam_fee` | $950 | $0 | +4 Rep |
+| Tailored Business Wardrobe | `store` | `local_ppp` | $1,100 | $25 | +2 Rep |
+| CPA / Chartered Accountant | `credential` | `exam_fee` | $1,200 | $0 | +4 Rep |
+| Bar Admission / Legal License | `credential` | `exam_fee` | $1,350 | $0 | +5 Rep |
+| Registered Architect License (ARB / NCARB) | `credential` | `exam_fee` | $1,600 | $0 | +5 Rep |
+| Clinical Board Sub-Specialty | `credential` | `exam_fee` | $1,800 | $0 | +5 Rep |
+| Solar Inverter Kit | `store` | `global_hardware` | $1,800 | $10 | -5% Util, -2.5 AmbientStress |
+| Medical Board License | `credential` | `exam_fee` | $2,200 | $0 | +5 Rep |
+| Smart HVAC Climate Kit | `store` | `global_hardware` | $2,200 | $20 | -1.0 AmbientStress |
+| Pro Workstation | `store` | `global_hardware` | $2,600 | $15 | +4 Rep, +12% Study, +0.60/mo Perf, +20% Freelance, -2 BW Remote |
+| CFA Investment Charter | `credential` | `exam_fee` | $3,400 | $0 | +5 Rep |
+| Commercial Pilot ATPL / Maritime License | `credential` | `exam_fee` | $4,200 | $0 | +5 Rep |
+| Used Economy Sedan | `store` | `global_hardware` | $7,500 | $210 | -3 BW Commute, -1.0 AmbientStress |
+| Luxury Watch | `store` | `global_hardware` | $11.5K | $25 | +4 Rep |
+| Commuter Car | `store` | `global_hardware` | $17.5K | $240 | -4 BW Commute, -1.5 AmbientStress |
+| Electric Crossover EV | `store` | `global_hardware` | $34.0K | $155 | +2 Rep, -4 BW Commute, -1.5 AmbientStress |
+| **All Items Stacked** | **Total (36)** | — | **$102.8K** | **$2,353** | **+0 Edu, +77 Rep, +0 Health, +0 Stress** |
 
 ## 5. Stress Accumulation, Recovery & Health Wear Curves
 
@@ -366,27 +396,40 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `200` seeds × `7` archetypes (`1400` total full lives) in `3m3.221s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `28.497s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 24.3 / 26.5 / 41.9 | $1,390 / $9,665 / $30.2K | $7,932 | 94.0% | 0.0% | 3.0 |
-| `balanced` | 43.3 / 81.9 / 91.5 | $5,099 / $40.9K / $201.0K | $13.9K | 49.0% | 0.0% | 3.0 |
-| `hedonist` | 84.4 / 94.8 / 102.5 | $564 / $6,501 / $75.6K | $1,182 | 0.0% | 0.0% | 2.0 |
-| `risk_founder` | 45.6 / 76.4 / 90.2 | $983 / $30.0K / $87.6K | $15.8K | 56.5% | 0.0% | 2.0 |
-| `frugal_investor` | 74.1 / 83.4 / 91.8 | $3,827 / $32.6K / $111.1K | $3,301 | 6.0% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 70.7 / 75.8 / 79.8 | $1,563 / $2,358 / $5,258 | $994 | 3.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 73.7 / 85.4 / 95.4 | $1,063 / $19.2K / $50.5K | $1,943 | 0.5% | 0.0% | 2.0 |
+| `grinder` | 23.6 / 24.8 / 31.7 | $732 / $9,269 / $23.3K | $7,526 | 97.5% | 0.0% | 2.0 |
+| `balanced` | 36.1 / 69.7 / 86.2 | $9,481 / $37.9K / $105.9K | $18.0K | 55.0% | 0.0% | 3.0 |
+| `hedonist` | 56.4 / 75.5 / 86.2 | $319 / $1,163 / $36.9K | $62 | 5.0% | 0.0% | 2.0 |
+| `risk_founder` | 46.9 / 66.2 / 80.6 | $1,792 / $30.8K / $73.4K | $23.5K | 35.0% | 0.0% | 2.0 |
+| `frugal_investor` | 41.3 / 74.6 / 85.2 | $4,516 / $38.7K / $102.5K | $11.2K | 25.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 31.2 / 55.8 / 75.1 | $1,662 / $2,592 / $4,933 | $812 | 7.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 40.9 / 61.8 / 84.4 | $812 / $13.9K / $54.4K | $366 | 5.0% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 6.5 / 13.0 / 35.9 | $317 / $730 / $1,713 |
-| Age 30 | 38.5 / 51.4 / 61.8 | $673 / $7,784 / $20.2K |
-| Age 45 | 37.8 / 44.1 / 59.5 | $551 / $8,906 / $29.1K |
-| Age 65 | 35.1 / 41.8 / 58.8 | $411 / $13.7K / $45.0K |
+| Age 18 | 6.5 / 29.1 / 37.4 | $337 / $846 / $1,691 |
+| Age 30 | 38.5 / 49.4 / 64.1 | $1,063 / $10.6K / $22.9K |
+| Age 45 | 36.3 / 40.0 / 53.2 | $1,728 / $13.8K / $26.8K |
+| Age 65 | 37.0 / 51.0 / 65.2 | $519 / $29.5K / $72.3K |
+
+
+## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
+
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `32.974s` (`workers=8`)
+- **SFC Conservation / NaN Errors**: `0` / `0`
+
+| Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `personality_driven` | 34.8 / 62.5 / 85.8 | $6,937 / $274.2K / $52.03M | 97.5% | 0.0% | 7.0 | 97.5% | 7.5% |
+| `cautious` | 31.1 / 62.9 / 76.7 | $200 / $28.8K / $8.46M | 52.5% | 0.0% | 6.0 | 70.0% | 0.0% |
+| `ambitious` | 31.1 / 62.8 / 77.0 | $2,501 / $3.04M / $37.51M | 100.0% | 0.0% | 7.0 | 100.0% | 5.0% |
+| `balanced` | 43.7 / 68.4 / 86.0 | $5,344 / $2.55M / $181.47M | 92.5% | 0.0% | 7.0 | 95.0% | 7.5% |
 
