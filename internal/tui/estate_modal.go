@@ -455,7 +455,7 @@ func (m *Model) RenderEstateModal(width, height int) string {
 		exTxt := m.formatMoney(ov.EstateExemptionUSD, kernel.ReserveCurrency)
 		estTaxTxt := m.formatMoney(ov.EstEstateTaxLocal, ov.Currency)
 		appendKV("Forced Heirship", "Обязат. доля", ov.HeirshipLabel, m.Theme.Value)
-		appendKV("Estate Tax", "Налог на насл.", fmt.Sprintf("%d%% (> %s) · Est: %s", taxPct, exTxt, estTaxTxt), m.Theme.Muted)
+		appendKV("Estate Tax", "Налог на насл.", fmt.Sprintf("%d%% (> %s) · %s %s", taxPct, exTxt, pickLang(ru, "Est:", "Оценка:"), estTaxTxt), m.Theme.Muted)
 		appendKV("Custody", "Опека детей", ov.CustodySummaryText, m.Theme.Badge)
 		if ov.TermLifeActive {
 			tlVal := fmt.Sprintf("%s -> %d", m.formatMoney(ov.TermLifeFaceLocal, ov.Currency), ov.TermLifeExpiresAge)

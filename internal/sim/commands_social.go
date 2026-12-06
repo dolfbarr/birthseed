@@ -605,26 +605,26 @@ type DivorcePayload struct {
 }
 
 type divorcePlan struct {
-	ActorID            kernel.EntityID
-	SpouseID           kernel.EntityID
-	RelID              kernel.RelationID
-	Mode               string
-	CustodyPref        string
-	CustodyOdds        float64
-	MinorChildIDs      []kernel.EntityID
-	YoungestBirthTick  kernel.Tick
-	ActorIncome        kernel.Amount
-	SpouseIncome       kernel.Amount
-	Currency           kernel.ResourceID
-	HHPoolID           kernel.EntityID
-	DepthUSD           kernel.Amount
-	LegalFee           kernel.Amount
-	SplitAmtLocal      kernel.Amount
-	AlimonyLocal       kernel.Amount
-	AlimonyMonths      int
-	ChildSupportLocal  kernel.Amount
-	ChildSupportPayer  kernel.EntityID
-	ChildSupportPayee  kernel.EntityID
+	ActorID           kernel.EntityID
+	SpouseID          kernel.EntityID
+	RelID             kernel.RelationID
+	Mode              string
+	CustodyPref       string
+	CustodyOdds       float64
+	MinorChildIDs     []kernel.EntityID
+	YoungestBirthTick kernel.Tick
+	ActorIncome       kernel.Amount
+	SpouseIncome      kernel.Amount
+	Currency          kernel.ResourceID
+	HHPoolID          kernel.EntityID
+	DepthUSD          kernel.Amount
+	LegalFee          kernel.Amount
+	SplitAmtLocal     kernel.Amount
+	AlimonyLocal      kernel.Amount
+	AlimonyMonths     int
+	ChildSupportLocal kernel.Amount
+	ChildSupportPayer kernel.EntityID
+	ChildSupportPayee kernel.EntityID
 }
 
 type divorceHandler struct{ eng *Engine }
