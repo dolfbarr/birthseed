@@ -650,6 +650,13 @@ type PersonComponent struct {
 	ActiveLanguageCourse  string                 `json:"active_language_course,omitempty"`
 	VisaBanUntil          map[string]kernel.Tick `json:"visa_ban_until,omitempty"`
 	IrregularOverstayISO3 string                 `json:"irregular_overstay_iso3,omitempty"`
+
+	// v0.14.1 Study Abroad, Work & Travel, and Accompanying Family state (omitempty for snapshot compat).
+	UsedWorkingHolidays      []string        `json:"used_working_holidays,omitempty"`
+	SpouseJobSearchMonths    int             `json:"spouse_job_search_months,omitempty"`
+	WHVMonthsAbroad          int             `json:"whv_months_abroad,omitempty"`
+	WHVCurrentEmployerID     kernel.EntityID `json:"whv_current_employer_id,omitempty"`
+	WHVCurrentEmployerMonths int             `json:"whv_current_employer_months,omitempty"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
@@ -689,6 +696,7 @@ const (
 
 	StoryletImmigrationStatusExpiry = "immigration_status_expiry"
 	StoryletImmigrationAsylumDenied = "immigration_asylum_denied"
+	StoryletWHVSponsorshipOffer     = "whv_sponsorship_offer"
 )
 
 // VisaRecord stores an immigration permit, sponsorship link, validity window, and tax modifier (v0.14.0).

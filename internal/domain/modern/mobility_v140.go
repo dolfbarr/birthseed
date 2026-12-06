@@ -489,9 +489,10 @@ type SkilledVisaOddsInput struct {
 	LegalStatus     string
 	ComplianceRisk  float64
 	SanctionRisk    float64
-	VisaCrimStrict  string
-	SectorID        string
-	PassportBoost   bool
+	VisaCrimStrict   string
+	SectorID         string
+	PassportBoost    bool
+	HasPostStudyWork bool
 }
 
 // ComputeSkilledWorkVisaOdds computes calibrated consular + lottery odds using ComputeLogOdds.
@@ -557,6 +558,9 @@ func ComputeSkilledWorkVisaOdds(in SkilledVisaOddsInput) LogOddsResult {
 	}
 	if in.PassportBoost {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.earned_traits", LogOddsDelta: 0.20})
+	}
+	if in.HasPostStudyWork {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.psw_bridge", LogOddsDelta: 0.25})
 	}
 
 	return ComputeLogOdds(baseRate, factors, 0.08, 0.97)
