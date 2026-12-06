@@ -207,7 +207,8 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	actor := ws.Entities.Get(p.ActorID)
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+p.StressDiff, 0, 100)
 	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+p.RepDelta, -100, 100)
-	if p.Kind == "deepen_bond" {
+	switch p.Kind {
+	case "deepen_bond":
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); ok {
 			if pc.CommandCooldowns == nil {
 				pc.CommandCooldowns = make(map[string]kernel.Tick)
@@ -218,7 +219,7 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			pc.MonthlyTotalReliefUsed += math.Abs(p.StressDiff)
 			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 		}
-	} else if p.Kind == "gift_support" {
+	case "gift_support":
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); ok {
 			if pc.CommandCooldowns == nil {
 				pc.CommandCooldowns = make(map[string]kernel.Tick)

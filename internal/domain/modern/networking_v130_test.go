@@ -17,8 +17,8 @@ func TestSocialCirclesBWPinsAndFocusSynergies(t *testing.T) {
 		t.Fatalf("expected 6 BW for default single adult, got %d/%d/%d", singleBW, vipBW, cnt)
 	}
 	partBW, _, _ := ComputeSocialCirclesBW(SocialProfileComponent{}, 24, true)
-	if partBW != 11 {
-		t.Fatalf("expected 11 BW for default partnered adult, got %d", partBW)
+	if partBW != 8 {
+		t.Fatalf("expected 8 BW for default partnered adult, got %d", partBW)
 	}
 
 	// VIP pin hard cap <= 3 -> max 9 BW even with 4 pin_high entries in map.

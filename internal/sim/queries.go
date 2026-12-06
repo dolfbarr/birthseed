@@ -1498,9 +1498,10 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 	switch rel.Kind {
 	case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor:
 		cat := modern.LetterCareer
-		if rel.Kind == kernel.RelTeacher || rel.Kind == kernel.RelCoach {
+		switch rel.Kind {
+		case kernel.RelTeacher, kernel.RelCoach:
 			cat = modern.LetterUndergrad
-		} else if rel.Kind == kernel.RelProfessor {
+		case kernel.RelProfessor:
 			cat = modern.LetterGradPhD
 		}
 		addHint("ask_recommendation", CmdAskRecommendation, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.ask_recommendation", nil)), AskRecommendationPayload{TargetID: row.PersonID, Category: cat})

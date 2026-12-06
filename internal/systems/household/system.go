@@ -603,7 +603,11 @@ func (s *System) buildStressContext(
 			used += 15
 		}
 	} else {
-		used += 9 // base life administration (9 + 6 single default Social Circles = 15 BW)
+		if hasLivingPartnerForCircles(ws, pid) {
+			used += 7 // shared domestic life administration (7 + 8 partnered default Social Circles = 15 BW)
+		} else {
+			used += 9 // base life administration (9 + 6 single default Social Circles = 15 BW)
+		}
 		if isStudent {
 			if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
 				used += spec.BandwidthCost

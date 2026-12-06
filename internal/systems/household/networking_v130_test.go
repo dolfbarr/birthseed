@@ -57,3 +57,37 @@ func TestSocialCirclesBWUpkeepAndRivalStressV130(t *testing.T) {
 		t.Fatalf("ledger conservation: %v", err)
 	}
 }
+
+func TestPartneredDefaultCirclesPreserve15BWParityV130(t *testing.T) {
+	t.Parallel()
+
+	// Single default: 9 base + 6 circles + 5 modest lifestyle = 20 BW.
+	wsSingle, regSingle, sysSingle, actorSingle, _, _, _ := setupHouseholdFinancesFixture(t, 89131)
+	wsSingle.Focus = ""
+	_ = wsSingle.Ledger.Mint(0, actorSingle.ID, "usd", 2_000_000, "actor_init")
+	wsSingle.Clock.Tick = 1
+	if err := sysSingle.Tick(&kernel.TickContext{State: wsSingle, Bus: kernel.NewEventBus(), Components: regSingle}); err != nil {
+		t.Fatalf("single tick: %v", err)
+	}
+	pcSingle, _, _ := kernel.GetComponent[modern.PersonComponent](actorSingle, regSingle, modern.CompPerson)
+
+	// Partnered default: 7 shared base + 8 circles + 5 modest lifestyle = 20 BW (15 BW parity).
+	wsPart, regPart, sysPart, actorPart, partner, _, _ := setupHouseholdFinancesFixture(t, 89132)
+	wsPart.Focus = ""
+	_ = wsPart.Ledger.Mint(0, actorPart.ID, "usd", 2_000_000, "actor_init")
+	_ = wsPart.Ledger.Mint(0, partner.ID, "usd", 2_000_000, "partner_init")
+	wsPart.Graph.Add(kernel.Relation{
+		From: actorPart.ID, To: partner.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 75,
+		Tags: []string{modern.StageMarried},
+		Meta: map[string]float64{modern.MetaRomance: 70, modern.MetaStrain: 10},
+	})
+	wsPart.Clock.Tick = 1
+	if err := sysPart.Tick(&kernel.TickContext{State: wsPart, Bus: kernel.NewEventBus(), Components: regPart}); err != nil {
+		t.Fatalf("partnered tick: %v", err)
+	}
+	pcPart, _, _ := kernel.GetComponent[modern.PersonComponent](actorPart, regPart, modern.CompPerson)
+
+	if pcSingle.BandwidthUsed != 20 || pcPart.BandwidthUsed != pcSingle.BandwidthUsed {
+		t.Fatalf("expected 15 BW parity (20 with modest lifestyle), got single=%d partnered=%d", pcSingle.BandwidthUsed, pcPart.BandwidthUsed)
+	}
+}

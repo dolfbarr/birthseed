@@ -837,13 +837,14 @@ func (h *requestIntroHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	cMinInf, cMaxInf := modern.InfluenceRangeForCityTier(p.CityTier)
 	targetInf := clampFloat(math.Max(p.BrokerInf*0.95, (cMinInf+cMaxInf)*0.55), 0.15, 0.96)
 	var tags []string
-	if p.TargetKind == kernel.RelInvestor {
+	switch p.TargetKind {
+	case kernel.RelInvestor:
 		if p.CityTier == modern.CityHubGlobal {
 			tags = []string{"tier:vc"}
 		} else {
 			tags = []string{"tier:angel"}
 		}
-	} else if p.TargetKind == kernel.RelClient {
+	case kernel.RelClient:
 		tags = []string{"role:key_client"}
 	}
 	ws.Graph.Add(kernel.Relation{

@@ -119,11 +119,11 @@ func NormalizePinLevel(p string) string {
 }
 
 // NormalizeCirclePriorities fills defaults preserving v0.10.2 BW balance envelopes.
-// Single default = 6 BW; partnered default = 11 BW (balanced by 15 -> 8 BW base life admin shift).
+// Single default = 6 BW (9 base + 6 = 15 BW); partnered default = 8 BW (7 shared base + 8 = 15 BW).
 func NormalizeCirclePriorities(in map[string]string, hasPartner bool) map[string]string {
 	partnerDef := PrioOff
 	if hasPartner {
-		partnerDef = PrioNorm
+		partnerDef = PrioLow
 	}
 	out := map[string]string{
 		CircleFamily:  PrioLow,
