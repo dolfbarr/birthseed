@@ -678,6 +678,16 @@ type SocialContactRow struct {
 	ChildSchoolPlan     string
 	ChildSchoolPlanText string
 	OccupationText      string
+	Circle              string
+	PinLevel            string
+	PinLevelText        string
+	ReachTierKey        string
+	ReachTierText       string
+	Influence           float64
+	FavorBalance        float64
+	RivalryScore        float64
+	FinancesText        string
+	ExactFinancesKnown  bool
 }
 
 // SocialView projects living contacts, living cohort peers, online dating status, and deceased Memorial records.
@@ -704,6 +714,15 @@ type SocialView struct {
 	ActorPregnancyFetuses    int
 	HasActiveAffair          bool
 	CommittedPartnerCount    int
+	CirclePriorities         map[string]string
+	CircleBW                 int
+	VIPPinBW                 int
+	VIPPinCount              int
+	CityHubTier              int
+	CityHubText              string
+	ActiveLetters            []modern.RecommendationLetter
+	ActiveInvestorOffer      *modern.InvestorTermVoucher
+	Apprenticeship           *modern.ApprenticeshipState
 }
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
@@ -1038,6 +1057,45 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			} else {
 				occupationText = tCar.CareerDefID
 			}
+		} else {
+			switch rel.Kind {
+			case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro:
+				occupationText = e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+rel.Kind, nil))
+			}
+		}
+		nwUSD := e.NetWorthUSD(otherID)
+		exactFin := modern.IsBloodRelativeKind(rel.Kind) || rel.Kind == kernel.RelSpouse ||
+			(rel.Kind == kernel.RelPartner && (modern.RelationStage(rel) == modern.StageCohabiting || modern.RelationStage(rel) == modern.StageCohabitingCommon || modern.RelationStage(rel) == modern.StageEngaged)) ||
+			rel.Strength >= 75
+		finText := ""
+		if exactFin {
+			finText = e.FormatDisplayMoney(nwUSD, kernel.ReserveCurrency)
+		} else {
+			tierKey := "ui.wealth_tier.modest"
+			switch {
+			case nwUSD >= 200_000_000:
+				tierKey = "ui.wealth_tier.hnwi"
+			case nwUSD >= 35_000_000:
+				tierKey = "ui.wealth_tier.affluent"
+			case nwUSD >= 5_000_000:
+				tierKey = "ui.wealth_tier.comfort"
+			}
+			finText = e.RenderTextRef(lang, kernel.NewTextRef(tierKey, nil))
+		}
+		pin := modern.PinNormal
+		if socProf.ContactPins != nil {
+			pin = modern.NormalizePinLevel(socProf.ContactPins[otherID])
+		}
+		inf := 0.45
+		if rel.Meta != nil && rel.Meta[modern.MetaInfluence] > 0 {
+			inf = rel.Meta[modern.MetaInfluence]
+		}
+		reachKey := modern.ReachTierKeyForInfluence(inf)
+		favor := 0.0
+		rivScore := 0.0
+		if rel.Meta != nil {
+			favor = rel.Meta[modern.MetaFavor]
+			rivScore = rel.Meta[modern.MetaRivalry]
 		}
 
 		cat := modern.ClassifyContactCategory(rel, ent.Alive)
@@ -1165,7 +1223,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			IsSecretAffair:      relMode == modern.RelModeAffairSecret,
 			IsPregnant:          pc.PregnancyMonthsLeft > 0,
 			PregnancyMonthsLeft: pc.PregnancyMonthsLeft,
-			NetWorthUSD:         e.NetWorthUSD(otherID),
+			NetWorthUSD:         nwUSD,
 			IsPeer:              pc.IsPeer || isPeer,
 			Alive:               ent.Alive,
 			Traits:              slices.Clone(pc.Traits),
@@ -1174,6 +1232,16 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			ChildSchoolPlan:     childPlan,
 			ChildSchoolPlanText: e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+childPlan, nil)),
 			OccupationText:      occupationText,
+			Circle:              modern.CircleForRelation(rel),
+			PinLevel:            pin,
+			PinLevelText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.pin."+pin, nil)),
+			ReachTierKey:        reachKey,
+			ReachTierText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.reach."+reachKey, nil)),
+			Influence:           inf,
+			FavorBalance:        favor,
+			RivalryScore:        rivScore,
+			FinancesText:        finText,
+			ExactFinancesKnown:  exactFin,
 		}
 		if ent.Alive && !row.IsPeer {
 			row.AvailableActions = e.buildContactActionHints(lang, rel, actorPC, row)
@@ -1189,7 +1257,11 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 	for _, kind := range []string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
 		kernel.RelSpouse, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelExSpouse, kernel.RelExPartner,
-		kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelGuardian, kernel.RelRival,
+		kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance,
+		kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor,
+		kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege,
+		kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
+		kernel.RelGuardian, kernel.RelRival,
 	} {
 		for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kind) {
 			addRel(edge, false)
@@ -1277,6 +1349,19 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		v.ActorPregnancyFetuses = pc.PregnancyFetusCount
 		v.HasActiveAffair = modern.HasActiveAffairEdge(ws, actor.ID)
 		v.CommittedPartnerCount = modern.CountCommittedPartners(ws, actor.ID)
+		hasPartner := hasLivingPartnerInState(ws, actor.ID)
+		v.CirclePriorities = modern.NormalizeCirclePriorities(socProf.CirclePriorities, hasPartner)
+		v.CircleBW, v.VIPPinBW, v.VIPPinCount = modern.ComputeSocialCirclesBW(socProf, pc.AgeYears, hasPartner)
+		fxRate := ws.Ledger.FXRates[cc.Currency]
+		if fxRate <= 0 {
+			fxRate = 1.0
+		}
+		_, hubTier := modern.ComputeCityHubScore(city, fxRate, false)
+		v.CityHubTier = hubTier
+		v.CityHubText = e.RenderTextRef(lang, kernel.NewTextRef(fmt.Sprintf("modern.city_hub.tier%d", hubTier), nil))
+		v.ActiveLetters = slices.Clone(socProf.ActiveLetters)
+		v.ActiveInvestorOffer = socProf.ActiveInvestorOffer
+		v.Apprenticeship = socProf.Apprenticeship
 	}
 	return v
 }
@@ -1395,6 +1480,37 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 				addHint("add_poly_partner", CmdAddPolyPartner, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.add_poly_partner", nil)), AddPolyPartnerPayload{TargetID: row.PersonID})
 			}
 		}
+	}
+
+	// v0.13.0 Reciprocal Networking, Letters, Warm Intros, & Investor Pitch hints.
+	if rel.Kind != kernel.RelRival && rel.Kind != kernel.RelAppMatch && rel.Kind != kernel.RelFling {
+		giveKind := modern.GiveHelpProject
+		switch rel.Kind {
+		case kernel.RelProtege:
+			giveKind = modern.GiveMentorGuidance
+		case kernel.RelClient, kernel.RelMentor, kernel.RelInvestor:
+			giveKind = modern.GiveOfferIntro
+		case kernel.RelFriend, kernel.RelCoach, kernel.RelServicePro:
+			giveKind = modern.GiveWriteReference
+		}
+		addHint("network_give", CmdNetworkGive, e.RenderTextRef(lang, kernel.NewTextRef("modern.give."+giveKind, nil)), NetworkGivePayload{TargetID: row.PersonID, Kind: giveKind})
+	}
+	switch rel.Kind {
+	case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor:
+		cat := modern.LetterCareer
+		if rel.Kind == kernel.RelTeacher || rel.Kind == kernel.RelCoach {
+			cat = modern.LetterUndergrad
+		} else if rel.Kind == kernel.RelProfessor {
+			cat = modern.LetterGradPhD
+		}
+		addHint("ask_recommendation", CmdAskRecommendation, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.ask_recommendation", nil)), AskRecommendationPayload{TargetID: row.PersonID, Category: cat})
+	}
+	switch rel.Kind {
+	case kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelColleague, kernel.RelInvestor, kernel.RelClient, kernel.RelFriend:
+		addHint("request_intro", CmdRequestIntro, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.request_intro", nil)), RequestIntroPayload{BrokerID: row.PersonID, TargetKind: kernel.RelMentor})
+	}
+	if rel.Kind == kernel.RelInvestor {
+		addHint("pitch_investor", CmdPitchInvestor, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.pitch_investor", nil)), PitchInvestorPayload{InvestorID: row.PersonID})
 	}
 	return hints
 }

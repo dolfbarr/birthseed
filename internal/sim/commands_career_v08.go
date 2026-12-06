@@ -515,6 +515,13 @@ func (e *Engine) hireActorIntoCareer(
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, oldCar, ws.Clock.Tick, 0)
 		if oldCar.EmployerID != firmID {
 			forfeitActiveRSUs(ws, actor.ID, oldCar.EmployerID)
+			for _, be := range ws.Graph.Outgoing(actor.ID, kernel.RelBoss) {
+				if be.Meta != nil && kernel.EntityID(be.Meta[modern.MetaEmployerID]) == oldCar.EmployerID {
+					if br := ws.Graph.Get(be.ID); br != nil {
+						modern.SetRelationTag(br, "former_boss")
+					}
+				}
+			}
 		}
 	}
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
@@ -544,6 +551,55 @@ func (e *Engine) hireActorIntoCareer(
 	_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, newCar)
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, newCar, ws.Clock.Tick, 0)
 	e.grantEmployerRSU(ws, actor.ID, firmID, targetCountryID, cdef, salary)
+	if firmID != 0 && modern.CountNonFamilyLivingContacts(ws, actor.ID) < modern.MaxNonFamilyLivingContacts {
+		hasNewBoss := false
+		for _, be := range ws.Graph.Outgoing(actor.ID, kernel.RelBoss) {
+			if be.Meta != nil && kernel.EntityID(be.Meta[modern.MetaEmployerID]) == firmID {
+				if bEnt := ws.Entities.Get(be.OtherEnd(actor.ID)); bEnt != nil && bEnt.Alive {
+					hasNewBoss = true
+					break
+				}
+			}
+		}
+		if !hasNewBoss {
+			bossISO := "USA"
+			if tcEnt := ws.Entities.Get(targetCountryID); tcEnt != nil {
+				if tcc, okTCC, _ := kernel.GetComponent[modern.CountryComponent](tcEnt, e.Components, modern.CompCountry); okTCC && tcc.ISO3 != "" {
+					bossISO = tcc.ISO3
+				}
+			}
+			rngB := kernel.SplitRNG(ws.Seed, "hire_boss", actor.ID, ws.Clock.Tick)
+			identB := statsdb.GenerateIdentity(rngB, bossISO)
+			bossAge := 34 + rngB.IntN(20)
+			bossEnt := ws.Entities.Add(kernel.Entity{
+				Kind: kernel.KindPerson,
+				NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+					"en": kernel.StrParam(identB.FullNameEN),
+					"ru": kernel.StrParam(identB.FullNameRU),
+				}),
+				BaseStats: map[kernel.StatID]float64{"core:stat:health": 86, "core:stat:stress": 20, "core:stat:education": 72},
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			_ = kernel.SetComponent(bossEnt, e.Components, modern.CompPerson, modern.PersonComponent{
+				FullNameEN: identB.FullNameEN, FullNameRU: identB.FullNameRU,
+				NationalityEN: identB.NationalityEN, NationalityRU: identB.NationalityRU,
+				AgeYears: bossAge, BirthTick: ws.Clock.Tick - kernel.Tick(bossAge*12),
+				ResidenceCountryID: targetCountryID, ResidenceCityID: targetCityID,
+				LifestyleTier: modern.LifestyleModest,
+			})
+			ws.Graph.Add(kernel.Relation{
+				From: actor.ID, To: bossEnt.ID, Kind: kernel.RelBoss,
+				Strength: 55, Tags: []string{"sector:" + cdef.SectorID},
+				Meta: map[string]float64{
+					modern.MetaInfluence:  0.58,
+					modern.MetaEmployerID: float64(firmID),
+					modern.MetaNpcRung:    float64(min(7, max(2, cdef.Rung+1))),
+				},
+				CreatedAt: ws.Clock.Tick,
+			})
+		}
+	}
 	// Clear layoff traumas and trigger positive re-employment shock if returning after unemployment/layoff.
 	if len(pc.ActiveTraumas) > 0 {
 		kept := make([]modern.StressTrauma, 0, len(pc.ActiveTraumas))
@@ -682,6 +738,9 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	if iv.RemoteTier != modern.RemoteOnsite {
 		extraCred += agg.RemoteInterviewAdd
 	}
+	if iv.ReferralLogDelta > 0 {
+		extraCred += clampFloat(iv.ReferralLogDelta*0.12, 0.02, 0.08)
+	}
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
@@ -712,6 +771,11 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	}
 
 	// Pass -> immediately enqueue Stage 3 Formal Offer on the same tick boundary!
+	if iv.OfferBumpPct > 0 {
+		if bumped, bErr := kernel.MulDiv(iv.EstSalary, 100+int64(iv.OfferBumpPct), 100); bErr == nil && bumped > iv.EstSalary {
+			iv.EstSalary = bumped
+		}
+	}
 	iv.Stage = "offer"
 	pc.ActiveInterview = &iv
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)

@@ -39,19 +39,22 @@ type StartBusinessPayload struct {
 }
 
 type startBusinessPlan struct {
-	ActorID      kernel.EntityID
-	CityID       kernel.EntityID
-	HHPoolID     kernel.EntityID
-	SectorID     string
-	SectorKey    string
-	Currency     kernel.ResourceID
-	ResCcy       kernel.ResourceID
-	SeedCapital  kernel.Amount
-	SunkLoss     kernel.Amount
-	DepthUSD     kernel.Amount
-	HireManager  bool
-	Productivity float64
-	FinalOdds    float64
+	ActorID           kernel.EntityID
+	CityID            kernel.EntityID
+	HHPoolID          kernel.EntityID
+	SectorID          string
+	SectorKey         string
+	Currency          kernel.ResourceID
+	ResCcy            kernel.ResourceID
+	SeedCapital       kernel.Amount
+	InvestorID        kernel.EntityID
+	InvestorEquityBps int64
+	InvestorCheck     kernel.Amount
+	SunkLoss          kernel.Amount
+	DepthUSD          kernel.Amount
+	HireManager       bool
+	Productivity      float64
+	FinalOdds         float64
 }
 
 type startBusinessHandler struct{ eng *Engine }
@@ -171,6 +174,23 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if modern.HasChessMasterSynergy(hobAct) {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.chess_master", Delta: 0.05})
 	}
+	var invID kernel.EntityID
+	var invEqBps int64
+	var invCheck kernel.Amount
+	socBiz, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
+	if off := socBiz.ActiveInvestorOffer; off != nil && off.ExpiresAt > state.Clock.Tick {
+		invID = off.InvestorID
+		invEqBps = off.EquityBps
+		if chk, cErr := kernel.MulDiv(p.SeedCapital, int64(math.Round(off.MatchMult*100)), 100); cErr == nil && chk > 0 {
+			if off.MaxCheckLocal > 0 && chk > off.MaxCheckLocal {
+				chk = off.MaxCheckLocal
+			}
+			invCheck = chk
+		}
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(off.LaunchLogDelta*0.25, 0.04, 0.15)})
+	} else if bizNet := modern.ComputeDomainNetworkScore(state, actor.ID, "business", p.SectorID, cityID); bizNet > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(bizNet*0.08, 0, 0.08)})
+	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.25, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -211,19 +231,22 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Delta:  "-" + h.eng.FormatDisplayMoney(sunkLoss, cc.Currency) + " (+4 Education)",
 		}},
 		InternalData: startBusinessPlan{
-			ActorID:      actor.ID,
-			CityID:       cityID,
-			HHPoolID:     cc.HouseholdPoolID,
-			SectorID:     p.SectorID,
-			SectorKey:    sec.NameKey,
-			Currency:     cc.Currency,
-			ResCcy:       resCC.Currency,
-			SeedCapital:  p.SeedCapital,
-			SunkLoss:     sunkLoss,
-			DepthUSD:     city.MonthlyDepthUSD,
-			HireManager:  p.HireManager,
-			Productivity: prod,
-			FinalOdds:    odds.FinalOdds,
+			ActorID:           actor.ID,
+			CityID:            cityID,
+			HHPoolID:          cc.HouseholdPoolID,
+			SectorID:          p.SectorID,
+			SectorKey:         sec.NameKey,
+			Currency:          cc.Currency,
+			ResCcy:            resCC.Currency,
+			SeedCapital:       p.SeedCapital,
+			InvestorID:        invID,
+			InvestorEquityBps: invEqBps,
+			InvestorCheck:     invCheck,
+			SunkLoss:          sunkLoss,
+			DepthUSD:          city.MonthlyDepthUSD,
+			HireManager:       p.HireManager,
+			Productivity:      prod,
+			FinalOdds:         odds.FinalOdds,
 		},
 	}, nil
 }
@@ -287,18 +310,35 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	if prod <= 0 {
 		prod = 1.0
 	}
+	var lockUntil kernel.Tick
+	if p.InvestorID != 0 {
+		lockUntil = ws.Clock.Tick + 18
+		if p.InvestorCheck > 0 && h.eng.CapPoolID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, bizEnt.ID, p.Currency, p.InvestorCheck, "business:investor_seed", true)
+		}
+	}
 	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
-		CityID:       p.CityID,
-		SectorID:     p.SectorID,
-		Currency:     p.Currency,
-		Headcount:    4,
-		PlayerOwned:  true,
-		HasGM:        p.HireManager,
-		SeedCapital:  p.SeedCapital,
-		Productivity: prod,
-		MarketShare:  0.05,
+		CityID:            p.CityID,
+		SectorID:          p.SectorID,
+		Currency:          p.Currency,
+		Headcount:         4,
+		PlayerOwned:       true,
+		HasGM:             p.HireManager,
+		SeedCapital:       p.SeedCapital,
+		Productivity:      prod,
+		MarketShare:       0.05,
+		InvestorID:        p.InvestorID,
+		InvestorEquityBps: p.InvestorEquityBps,
+		InvestorPrincipal: p.InvestorCheck,
+		InvestorLockUntil: lockUntil,
 	}); err != nil {
 		return err
+	}
+	if p.InvestorID != 0 {
+		if socBiz, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); hasSoc {
+			socBiz.ActiveInvestorOffer = nil
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, socBiz)
+		}
 	}
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
@@ -572,23 +612,42 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
 	}
+	if fc.InvestorID != 0 && state.Clock.Tick < fc.InvestorLockUntil {
+		left := int(fc.InvestorLockUntil - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: left,
+			PrereqTextEN:   fmt.Sprintf("18m lockup (%dm left)", left),
+			PrereqTextRU:   fmt.Sprintf("Локап (%d мес.)", left),
+			Detail:         "investor_lockup",
+		}
+	}
 	bizCash := state.Ledger.Balance(p.BusinessID, fc.Currency)
 	eqProceed := business.ComputeEquityValue(fc, bizCash)
+	var invShare kernel.Amount
+	if fc.InvestorID != 0 && eqProceed > 0 {
+		proRata, _ := kernel.MulDiv(eqProceed, fc.InvestorEquityBps, 10_000)
+		invShare = max(fc.InvestorPrincipal, proRata)
+		if invShare > eqProceed {
+			invShare = eqProceed
+		}
+	}
+	founderProceed := eqProceed - invShare
 
 	var capTax kernel.Amount
 	var treasuryID kernel.EntityID
 	if taxEnt := state.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
 		if taxCC, okTax, _ := kernel.GetComponent[modern.CountryComponent](taxEnt, h.eng.Components, modern.CompCountry); okTax {
 			treasuryID = taxCC.TreasuryID
-			if eqProceed > fc.SeedCapital && taxCC.CapGainsTaxRate > 0 {
+			if founderProceed > fc.SeedCapital && taxCC.CapGainsTaxRate > 0 {
 				taxBps := int64(math.Round(taxCC.CapGainsTaxRate * 10_000))
-				if t, tErr := kernel.MulDiv(eqProceed-fc.SeedCapital, taxBps, 10_000); tErr == nil && t > 0 {
+				if t, tErr := kernel.MulDiv(founderProceed-fc.SeedCapital, taxBps, 10_000); tErr == nil && t > 0 {
 					capTax = t
 				}
 			}
 		}
 	}
-	net := eqProceed - capTax
+	net := founderProceed - capTax
 	balBefore := state.Ledger.Balance(actor.ID, fc.Currency)
 	return ActionPlan{
 		CommandType: CmdExitBusiness,
@@ -607,7 +666,7 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			BusinessCash:  bizCash,
 			SeedCapital:   fc.SeedCapital,
 			DebtPrincipal: fc.DebtPrincipal,
-			EquityProceed: eqProceed,
+			EquityProceed: founderProceed,
 			CapGainsTax:   capTax,
 			TreasuryID:    treasuryID,
 		},

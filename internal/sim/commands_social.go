@@ -34,6 +34,7 @@ func (e *Engine) registerSocialCommands() {
 	registerRomanceCommands(e)
 	registerV0121ConflictCommands(e)
 	registerV0122ExpandedRelationshipCommands(e)
+	registerV0130NetworkingCommands(e)
 }
 
 // --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
@@ -92,6 +93,24 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 				Status: wire.ActionStatusAgeLocked,
 				MinAge: 18,
 				Detail: "available from age 18",
+			}
+		}
+		if rel := findAnyLivingOutgoingRel(state, actor.ID, p.TargetID); rel != nil && !modern.CanGiveGiftToRelation(rel) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Anti-bribery rule",
+				PrereqTextRU: "Антикоррупция",
+				Detail:       "bribery_blocked",
+			}
+		}
+		if pc.CommandCooldowns != nil {
+			if until := pc.CommandCooldowns[fmt.Sprintf("gift_support:%d", p.TargetID)]; state.Clock.Tick < until {
+				left := int(until - state.Clock.Tick)
+				return ActionPlan{}, &ActionBlockedError{
+					Status:         wire.ActionStatusCooldown,
+					CooldownMonths: left,
+					Detail:         fmt.Sprintf("gift_support cooldown active (%dm remaining)", left),
+				}
 			}
 		}
 		gift = h.eng.giftSupportCost(state, city, cc)
@@ -193,21 +212,25 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			if pc.CommandCooldowns == nil {
 				pc.CommandCooldowns = make(map[string]kernel.Tick)
 			}
-			pc.CommandCooldowns[fmt.Sprintf("deepen_bond:%d", p.TargetID)] = ws.Clock.Tick + 2
+			pc.CommandCooldowns[fmt.Sprintf("deepen_bond:%d", p.TargetID)] = ws.Clock.Tick + 3
 			pc.ReliefUsage, _ = modern.IncrementReliefUsage(pc.ReliefUsage, "deepen_bond")
 			pc.MonthlyRepeatableReliefUsed += math.Abs(p.StressDiff)
 			pc.MonthlyTotalReliefUsed += math.Abs(p.StressDiff)
 			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 		}
+	} else if p.Kind == "gift_support" {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); ok {
+			if pc.CommandCooldowns == nil {
+				pc.CommandCooldowns = make(map[string]kernel.Tick)
+			}
+			pc.CommandCooldowns[fmt.Sprintf("gift_support:%d", p.TargetID)] = ws.Clock.Tick + 6
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
 	}
 
-	// Boost existing outgoing relationship edge (including birth family & romantic/work edges) or create RelFriend.
+	// Boost existing outgoing relationship edge (including birth family, romantic, authority, & work edges) or create RelFriend.
 	updated := false
-	for _, kind := range []string{
-		kernel.RelSpouse, kernel.RelPartner, kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent,
-		kernel.RelAuntUncle, kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
-		kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance, kernel.RelExPartner, kernel.RelExSpouse, kernel.RelPeer,
-	} {
+	for _, kind := range v130AllOutgoingRelKinds {
 		if ids := ws.Graph.FindBetween(p.ActorID, p.TargetID, kind); len(ids) > 0 {
 			rel := ws.Graph.Get(ids[0])
 			rel.Strength = clampFloat(rel.Strength+p.TrustDelta, 0, 100)
@@ -215,6 +238,10 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 				rel.Meta = make(map[string]float64)
 			}
 			rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
+			rel.Meta[modern.MetaLastActionTick] = float64(ws.Clock.Tick)
+			if p.Kind == "gift_support" || p.Kind == "mentor_intro" {
+				rel.Meta[modern.MetaFavor] = clampFloat(rel.Meta[modern.MetaFavor]+0.5, -10, 10)
+			}
 			updated = true
 			break
 		}

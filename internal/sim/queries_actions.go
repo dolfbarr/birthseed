@@ -600,6 +600,28 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 		MinAge:   18,
 	})
 
+	// 7. Dual-System Trade Apprenticeship (Ages 16-20).
+	appSpec := ActionSpec{
+		ID:       "education:apprenticeship",
+		Category: ActionCatEducation,
+		Order:    70,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.enroll_apprenticeship", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.trade.elec_hvac", nil)) + " · " + pick("Ages 16-20 · Paid trade stipend", "16-20 лет · Оплачиваемое обучение"),
+		Keywords: "apprenticeship trade vocational elec hvac cnc стажировка ремесло профессия",
+		Command:  hubCmd(CmdEnrollApprenticeship, EnrollApprenticeshipPayload{TradeSpec: modern.TradeElecHVAC}),
+		MinAge:   16,
+	}
+	if ch.AgeYears > 20 {
+		appSpec.OverrideBlocked = &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 16,
+			MaxAge: 20,
+			Detail: "apprenticeship_ineligible",
+		}
+	}
+	specs = append(specs, appSpec)
+
 	return specs
 }
 
@@ -1164,6 +1186,20 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		MinAge:   18,
 	})
 
+	circlesTitle := e.RenderTextRef(lang, kernel.NewTextRef("ui.social_circles.title", nil))
+	specs = append(specs, ActionSpec{
+		ID:       "people:social_circles",
+		Category: ActionCatPeople,
+		Order:    35,
+		Kind:     ActionKindIntent,
+		Title:    circlesTitle,
+		Subtitle: fmt.Sprintf("%d BW · VIP %d/%d", soc.CircleBW+soc.VIPPinBW, soc.VIPPinCount, modern.MaxVIPPins),
+		Keywords: "social circles bandwidth vip pin priority круги общения приоритеты",
+		Shortcut: "[O]",
+		IntentID: "social_circles",
+		MinAge:   18,
+	})
+
 	if engagedID != 0 && !engagedHasPrenup {
 		specs = append(specs, ActionSpec{
 			ID:       "people:draft_prenup",
@@ -1620,6 +1656,36 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Keywords: "spinout deep tech patent startup venture спин-аут патент стартап",
 		Command:  hubCmd(CmdSpinoutDeepTech, SpinoutDeepTechPayload{}),
 	})
+
+	// 3b. Pitch Angel / VC Investor (v0.13.0)
+	var invID kernel.EntityID
+	socBizHub := e.QuerySocial(lang)
+	for _, c := range socBizHub.Contacts {
+		if c.Alive && c.Relation == kernel.RelInvestor {
+			invID = c.PersonID
+			break
+		}
+	}
+	pitchSpec := ActionSpec{
+		ID:       "business:pitch_investor",
+		Category: ActionCatBusinessMoney,
+		Order:    35,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.pitch_investor", nil)),
+		Subtitle: pick("6m equity matching term sheet for launches", "Инвестиционное предложение на 6 мес. для стартапа"),
+		Keywords: "pitch angel vc investor seed funding term sheet инвестор венчур стартап",
+		Command:  hubCmd(CmdPitchInvestor, PitchInvestorPayload{InvestorID: invID}),
+		MinAge:   18,
+	}
+	if invID == 0 {
+		pitchSpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Angel/VC contact",
+			PrereqTextRU: "Нужен инвестор",
+			Detail:       "not_eligible_broker",
+		}
+	}
+	specs = append(specs, pitchSpec)
 
 	// 4. Venture Pitch Campaign
 	ventureCampSpec := ActionSpec{

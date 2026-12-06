@@ -97,6 +97,9 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if hasEarnedFaculty(pc.EarnedDegrees, "public_policy_diplomacy") {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.policy_faculty", Delta: 0.15})
 	}
+	if civicNet := modern.ComputeDomainNetworkScore(state, actor.ID, "civic", "", pc.ResidenceCityID); civicNet > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(civicNet*0.12, 0, 0.12)})
+	}
 	oddsRes := statsdb.ComputeOdds(0.35, factors)
 	wireFactors := make([]wire.OddsFactorDTO, len(oddsRes.Factors))
 	for i, f := range oddsRes.Factors {

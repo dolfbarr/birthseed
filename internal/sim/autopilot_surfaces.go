@@ -510,6 +510,36 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "affirm_partnership":
 			cand.Outcome = modern.OutcomeVector{SocialDelta: 5}
 		}
+	case modern.StoryletRivalCreditTheft:
+		switch ch.ID {
+		case "document_to_boss":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 3, StressDelta: 2}
+		case "confront_privately":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: 4}
+		case "absorb_quietly":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 5, RiskExposure: 2.0}
+		}
+	case modern.StoryletRivalPromotionRace:
+		switch ch.ID {
+		case "joint_pitch_truce":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: -2}
+		case "call_in_sponsor":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 3}
+		case "outcompete_sprint":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2, StressDelta: 4}
+		}
+	case modern.StoryletRivalReconcile:
+		switch ch.ID {
+		case "bury_the_hatchet":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 8, StressDelta: -3}
+		case "keep_distance":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 1}
+		case "hold_grudge":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2, RiskExposure: 2.0}
+		}
 	}
 	_ = pc
 	_ = cc

@@ -281,6 +281,7 @@ type enrollEducationPlan struct {
 	ParentShares        []kernel.Amount
 	TreasuryID          kernel.EntityID
 	UsedVoucher         bool
+	ConsumedLetterID    string
 	UseLoan             bool
 	LoanAnnualRate      float64
 	ICLThresholdLocal   kernel.Amount
@@ -552,6 +553,20 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			usedVoucher = true
 			voucherPct = math.Min(pc.ScholarshipVoucherPct, 1.0)
 		}
+		var recLtr *modern.RecommendationLetter
+		socEdu, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
+		wantLtrCat := modern.LetterGradPhD
+		if spec.Tier == modern.DegreeBachelors || spec.Tier == modern.DegreeVocational {
+			wantLtrCat = modern.LetterUndergrad
+		}
+		for i := range socEdu.ActiveLetters {
+			if socEdu.ActiveLetters[i].Category == wantLtrCat && socEdu.ActiveLetters[i].ExpiresAt > state.Clock.Tick {
+				cp := socEdu.ActiveLetters[i]
+				recLtr = &cp
+				voucherPct = math.Min(voucherPct+cp.ScholarshipPt, 1.0)
+				break
+			}
+		}
 		fx := state.Ledger.FXRates[cc.Currency]
 		if fx <= 0 {
 			fx = 1.0
@@ -753,6 +768,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if usedVoucher {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.scholarship", Delta: 0.15})
 		}
+		if recLtr != nil {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(recLtr.OddsLogDelta*0.15, 0.03, 0.12)})
+		}
 		if overPen := modern.OverCapOddsPenalty(effMinEdu, modern.SoftCapFor(pc.Innate.Normalized().Intellect)); overPen < 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.over_cap", Delta: overPen})
 		}
@@ -865,16 +883,22 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				ParentShares:        parentShares,
 				TreasuryID:          cc.TreasuryID,
 				UsedVoucher:         usedVoucher,
-				UseLoan:             studentUseLoan,
-				LoanAnnualRate:      loanRate,
-				ICLThresholdLocal:   iclThresholdLocal,
-				ICLRepaymentRate:    profile.ICLRepaymentRate,
-				ICLWriteOffMonths:   profile.ICLWriteOffMonths,
-				Currency:            cc.Currency,
-				HHPoolID:            cc.HouseholdPoolID,
-				DepthUSD:            city.MonthlyDepthUSD,
-				FinalOdds:           odds.FinalOdds,
-				Deterministic:       false,
+				ConsumedLetterID: func() string {
+					if recLtr != nil {
+						return recLtr.ID
+					}
+					return ""
+				}(),
+				UseLoan:           studentUseLoan,
+				LoanAnnualRate:    loanRate,
+				ICLThresholdLocal: iclThresholdLocal,
+				ICLRepaymentRate:  profile.ICLRepaymentRate,
+				ICLWriteOffMonths: profile.ICLWriteOffMonths,
+				Currency:          cc.Currency,
+				HHPoolID:          cc.HouseholdPoolID,
+				DepthUSD:          city.MonthlyDepthUSD,
+				FinalOdds:         odds.FinalOdds,
+				Deterministic:     false,
 			},
 		}, nil
 
@@ -920,6 +944,18 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		return nil
 
 	case "degree":
+		if p.ConsumedLetterID != "" {
+			if socEdu, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); hasSoc && len(socEdu.ActiveLetters) > 0 {
+				kept := socEdu.ActiveLetters[:0]
+				for _, ltr := range socEdu.ActiveLetters {
+					if ltr.ID != p.ConsumedLetterID {
+						kept = append(kept, ltr)
+					}
+				}
+				socEdu.ActiveLetters = kept
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, socEdu)
+			}
+		}
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
 		degFullKey, _ := modern.DegreeLocaleKeys(p.CountryISO3, p.DegreeTier, p.MajorID)
 		if ws.RNG.Float64() >= p.FinalOdds {

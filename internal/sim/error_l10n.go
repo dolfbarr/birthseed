@@ -603,6 +603,22 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.close_rel_active_secondaries", nil))
 	case strings.Contains(lower, "insufficient funds for larc insertion"):
 		return pick("Insufficient funds to pay for LARC contraception insertion.", "Недостаточно средств для установки ВМС/импланта.")
+	case strings.Contains(lower, "vip_pin_cap"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.vip_pin_cap", nil))
+	case strings.Contains(lower, "favor_too_low"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.favor_too_low", nil))
+	case strings.Contains(lower, "letter_exists"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.letter_exists", nil))
+	case strings.Contains(lower, "bribery_blocked"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.bribery_blocked", nil))
+	case strings.Contains(lower, "investor_lockup"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.investor_lockup", nil))
+	case strings.Contains(lower, "apprenticeship_ineligible"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.apprenticeship_ineligible", nil))
+	case strings.Contains(lower, "not_eligible_broker"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.not_eligible_broker", nil))
+	case strings.Contains(lower, "contact_cap_reached"):
+		return pick("Active non-family contact cap (28) reached.", "Достигнут лимит активных несемейных контактов (28).")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

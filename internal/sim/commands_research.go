@@ -139,23 +139,25 @@ func findAlignedTechWave(state *kernel.WorldState, comps *kernel.ComponentRegist
 // --- 1. PublishPaper ---
 
 type PublishPaperPayload struct {
-	Topic string `json:"topic,omitempty"`
+	Topic     string          `json:"topic,omitempty"`
+	AdvisorID kernel.EntityID `json:"advisor_id,omitempty"`
 }
 
 type publishPaperPlan struct {
-	ActorID   kernel.EntityID
-	HHPoolID  kernel.EntityID
-	Currency  kernel.ResourceID
-	FeeLocal  kernel.Amount
-	DepthUSD  kernel.Amount
-	FinalOdds float64
+	ActorID      kernel.EntityID
+	HHPoolID     kernel.EntityID
+	AdvisorRelID kernel.RelationID
+	Currency     kernel.ResourceID
+	FeeLocal     kernel.Amount
+	DepthUSD     kernel.Amount
+	FinalOdds    float64
 }
 
 type publishPaperHandler struct{ eng *Engine }
 
 func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p PublishPaperPayload
 	if len(payload) > 0 {
-		var p PublishPaperPayload
 		if err := json.Unmarshal(payload, &p); err != nil {
 			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 		}
@@ -191,10 +193,23 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 	}
 
+	var advisorRel *kernel.Relation
+	for _, pe := range state.Graph.Outgoing(actor.ID, kernel.RelProfessor) {
+		if other := state.Entities.Get(pe.OtherEnd(actor.ID)); other == nil || !other.Alive {
+			continue
+		}
+		if pe.Strength >= 60 && (p.AdvisorID == 0 || pe.OtherEnd(actor.ID) == p.AdvisorID) {
+			advisorRel = state.Graph.Get(pe.ID)
+			break
+		}
+	}
 	var feeLocal kernel.Amount
 	if !inScienceJob && !enrolledGrad {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 		feeLocal, _ = kernel.MulDiv(scaledWage, 15, 100)
+		if advisorRel != nil {
+			feeLocal, _ = kernel.MulDiv(feeLocal, 50, 100)
+		}
 		if feeLocal < 10_000 {
 			feeLocal = 10_000
 		}
@@ -235,6 +250,15 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	if agg := h.eng.itemAggregateEffects(state, actor.ID); agg.ResearchOddsBonus > 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.ResearchOddsBonus})
+	}
+	var advisorRelID kernel.RelationID
+	if advisorRel != nil {
+		advisorRelID = advisorRel.ID
+		priorCo := 0
+		if advisorRel.Meta != nil {
+			priorCo = int(advisorRel.Meta[modern.MetaCoauthorCount])
+		}
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: 0.12 * modern.CoauthorTaper(priorCo)})
 	}
 	odds := statsdb.ComputeOdds(0.52, factors)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -284,12 +308,13 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Delta:  "Rejected (12m cooldown)",
 		}},
 		InternalData: publishPaperPlan{
-			ActorID:   actor.ID,
-			HHPoolID:  cc.HouseholdPoolID,
-			Currency:  cc.Currency,
-			FeeLocal:  feeLocal,
-			DepthUSD:  city.MonthlyDepthUSD,
-			FinalOdds: odds.FinalOdds,
+			ActorID:      actor.ID,
+			HHPoolID:     cc.HouseholdPoolID,
+			AdvisorRelID: advisorRelID,
+			Currency:     cc.Currency,
+			FeeLocal:     feeLocal,
+			DepthUSD:     city.MonthlyDepthUSD,
+			FinalOdds:    odds.FinalOdds,
 		},
 	}, nil
 }
@@ -320,6 +345,14 @@ func (h *publishPaperHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 
 	if ws.RNG.Float64() < p.FinalOdds {
 		pc.PublicationsCount++
+		if p.AdvisorRelID != 0 {
+			if aRel := ws.Graph.Get(p.AdvisorRelID); aRel != nil {
+				if aRel.Meta == nil {
+					aRel.Meta = make(map[string]float64)
+				}
+				aRel.Meta[modern.MetaCoauthorCount]++
+			}
+		}
 		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+5, -100, 100)
 		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+3, 0, 100)
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
@@ -354,6 +387,7 @@ type filePatentPlan struct {
 	TechWaveID     string
 	FeeLocal       kernel.Amount
 	MonthlyRoyalty kernel.Amount
+	LabAdvisorID   kernel.EntityID
 	DepthUSD       kernel.Amount
 	FinalOdds      float64
 }
@@ -417,6 +451,14 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	feeLocal, _ := kernel.MulDiv(scaledWage, 50, 100)
+	var labAdvisorID kernel.EntityID
+	for _, pe := range state.Graph.Outgoing(actor.ID, kernel.RelProfessor) {
+		if other := state.Entities.Get(pe.OtherEnd(actor.ID)); other != nil && other.Alive && pe.Strength >= 65 && modern.HasRelationTag(pe, "role:lab_pi") {
+			labAdvisorID = other.ID
+			feeLocal, _ = kernel.MulDiv(feeLocal, 75, 100)
+			break
+		}
+	}
 	if feeLocal < 50_000 {
 		feeLocal = 50_000
 	}
@@ -525,6 +567,7 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			TechWaveID:     waveID,
 			FeeLocal:       feeLocal,
 			MonthlyRoyalty: monthlyRoyalty,
+			LabAdvisorID:   labAdvisorID,
 			DepthUSD:       city.MonthlyDepthUSD,
 			FinalOdds:      odds.FinalOdds,
 		},
@@ -584,6 +627,7 @@ func (h *filePatentHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			FiledTick:         ws.Clock.Tick,
 			RoyaltyContractID: contractID,
 			SpinoutLaunched:   false,
+			LabAdvisorID:      p.LabAdvisorID,
 		})
 		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+8, -100, 100)
 		actor.BaseStats["core:stat:education"] = clampFloat(actor.BaseStats["core:stat:education"]+2, 0, 100)
@@ -616,20 +660,23 @@ type SpinoutDeepTechPayload struct {
 }
 
 type spinoutDeepTechPlan struct {
-	ActorID     kernel.EntityID
-	CityID      kernel.EntityID
-	HHPoolID    kernel.EntityID
-	PatentID    string
-	TitleKey    string
-	SectorID    string
-	SectorKey   string
-	Currency    kernel.ResourceID
-	ResCcy      kernel.ResourceID
-	SeedCapital kernel.Amount
-	SunkLoss    kernel.Amount
-	DepthUSD    kernel.Amount
-	HireManager bool
-	FinalOdds   float64
+	ActorID           kernel.EntityID
+	CityID            kernel.EntityID
+	HHPoolID          kernel.EntityID
+	PatentID          string
+	TitleKey          string
+	SectorID          string
+	SectorKey         string
+	Currency          kernel.ResourceID
+	ResCcy            kernel.ResourceID
+	SeedCapital       kernel.Amount
+	InvestorID        kernel.EntityID
+	InvestorEquityBps int64
+	InvestorCheck     kernel.Amount
+	SunkLoss          kernel.Amount
+	DepthUSD          kernel.Amount
+	HireManager       bool
+	FinalOdds         float64
 }
 
 type spinoutDeepTechHandler struct{ eng *Engine }
@@ -763,6 +810,23 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "business"); earnedBias != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
 	}
+	var invID kernel.EntityID
+	var invEqBps int64
+	var invCheck kernel.Amount
+	socSpin, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
+	if off := socSpin.ActiveInvestorOffer; off != nil && off.ExpiresAt > state.Clock.Tick {
+		invID = off.InvestorID
+		invEqBps = off.EquityBps
+		if chk, cErr := kernel.MulDiv(seedCap, int64(math.Round(off.MatchMult*100)), 100); cErr == nil && chk > 0 {
+			if off.MaxCheckLocal > 0 && chk > off.MaxCheckLocal {
+				chk = off.MaxCheckLocal
+			}
+			invCheck = chk
+		}
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(off.LaunchLogDelta*0.25, 0.04, 0.15)})
+	} else if bizNet := modern.ComputeDomainNetworkScore(state, actor.ID, "business", chosen.SectorID, cityID); bizNet > 0 {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(bizNet*0.08, 0, 0.08)})
+	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.30, 0.95)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -803,20 +867,23 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 			Delta:  "-" + h.eng.FormatDisplayMoney(sunkLoss, cc.Currency) + " (+4 Education)",
 		}},
 		InternalData: spinoutDeepTechPlan{
-			ActorID:     actor.ID,
-			CityID:      cityID,
-			HHPoolID:    cc.HouseholdPoolID,
-			PatentID:    chosen.ID,
-			TitleKey:    chosen.TitleKey,
-			SectorID:    chosen.SectorID,
-			SectorKey:   sec.NameKey,
-			Currency:    cc.Currency,
-			ResCcy:      resCC.Currency,
-			SeedCapital: seedCap,
-			SunkLoss:    sunkLoss,
-			DepthUSD:    city.MonthlyDepthUSD,
-			HireManager: p.HireManager,
-			FinalOdds:   odds.FinalOdds,
+			ActorID:           actor.ID,
+			CityID:            cityID,
+			HHPoolID:          cc.HouseholdPoolID,
+			PatentID:          chosen.ID,
+			TitleKey:          chosen.TitleKey,
+			SectorID:          chosen.SectorID,
+			SectorKey:         sec.NameKey,
+			Currency:          cc.Currency,
+			ResCcy:            resCC.Currency,
+			SeedCapital:       seedCap,
+			InvestorID:        invID,
+			InvestorEquityBps: invEqBps,
+			InvestorCheck:     invCheck,
+			SunkLoss:          sunkLoss,
+			DepthUSD:          city.MonthlyDepthUSD,
+			HireManager:       p.HireManager,
+			FinalOdds:         odds.FinalOdds,
 		},
 	}, nil
 }
@@ -863,18 +930,35 @@ func (h *spinoutDeepTechHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		bizEnt.Alive = false
 		return err
 	}
+	var lockUntil kernel.Tick
+	if p.InvestorID != 0 {
+		lockUntil = ws.Clock.Tick + 18
+		if p.InvestorCheck > 0 && h.eng.CapPoolID != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, bizEnt.ID, p.Currency, p.InvestorCheck, "business:investor_seed", true)
+		}
+	}
 	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
-		CityID:       p.CityID,
-		SectorID:     p.SectorID,
-		Currency:     p.Currency,
-		Headcount:    4,
-		PlayerOwned:  true,
-		HasGM:        p.HireManager,
-		SeedCapital:  p.SeedCapital,
-		Productivity: 1.35,
-		MarketShare:  0.07,
+		CityID:            p.CityID,
+		SectorID:          p.SectorID,
+		Currency:          p.Currency,
+		Headcount:         4,
+		PlayerOwned:       true,
+		HasGM:             p.HireManager,
+		SeedCapital:       p.SeedCapital,
+		Productivity:      1.35,
+		MarketShare:       0.07,
+		InvestorID:        p.InvestorID,
+		InvestorEquityBps: p.InvestorEquityBps,
+		InvestorPrincipal: p.InvestorCheck,
+		InvestorLockUntil: lockUntil,
 	}); err != nil {
 		return err
+	}
+	if p.InvestorID != 0 {
+		if socSpin, hasSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); hasSoc {
+			socSpin.ActiveInvestorOffer = nil
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, socSpin)
+		}
 	}
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
