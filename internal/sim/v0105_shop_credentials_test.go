@@ -470,4 +470,30 @@ func TestV0105SubscriptionCancelAutoLapseDomainGatesMedicalDiscountAndSnapshotMi
 	if err := relWS.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("conservation after legacy migration: %v", err)
 	}
+
+	// 4. Tax Legal Retainer cancelation strips retained_counsel + TaxRetainerActive, rejects invalid IDs, and InspectActorStat inspects modifiers.
+	mustApply(t, reloadedEng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "tax_legal_retainer"})
+	var retID kernel.EntityID
+	for _, pl := range reloadedEng.QuerySubscriptions("en").ActivePlans {
+		if pl.DefID == "tax_legal_retainer" {
+			retID = pl.EntityID
+			break
+		}
+	}
+	if retID == 0 {
+		t.Fatal("expected tax_legal_retainer enrolled")
+	}
+	mustApply(t, reloadedEng, sim.CmdCancelSubscription, sim.CancelSubscriptionPayload{ItemID: retID})
+	if relActor.Tags["retained_counsel"] {
+		t.Fatal("expected retained_counsel tag stripped on cancel_subscription")
+	}
+	rawBadCancel, _ := sim.MarshalPayload(sim.CancelSubscriptionPayload{ItemID: retID})
+	if prev := reloadedEng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdCancelSubscription, Payload: rawBadCancel}); prev.Valid {
+		t.Fatal("expected second cancel_subscription on inactive retainer to be blocked")
+	}
+	mustApply(t, reloadedEng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "tailored_wardrobe"})
+	insp := reloadedEng.InspectActorStat("en", "core:stat:reputation")
+	if insp.StatID != "core:stat:reputation" || len(insp.Modifiers) == 0 {
+		t.Fatalf("expected non-empty InspectActorStat for reputation, got %+v", insp)
+	}
 }

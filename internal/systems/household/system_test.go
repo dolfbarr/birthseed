@@ -771,3 +771,98 @@ func TestHouseholdWave2RedenomStressContextStipendAndChildUpkeep(t *testing.T) {
 			redAfter.EnrolledStipendMonthly, redAfter.PendingStudentLoans[0], redAfter.TrustFunds[0])
 	}
 }
+
+func TestLivingCostDiscountsAndItemSubscriptionLapse(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(77, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	cc := modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID, GDPPerCapitaUSD: 80_000,
+	}
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, cc)
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	cityComp := modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0}
+	_ = kernel.SetComponent(city, reg, modern.CompCity, cityComp)
+
+	minorPC := modern.PersonComponent{AgeYears: 14, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleModest}
+	if r, l, tot := household.EstimateMonthlyLivingCostWithItems(ws, cityComp, cc, minorPC, false, modern.ItemAggregateEffects{FoodLivingDiscount: 0.1}); r != 0 || l != 0 || tot != 0 {
+		t.Fatalf("expected 0 living costs for minor, got (%d, %d, %d)", r, l, tot)
+	}
+
+	adultPC := modern.PersonComponent{AgeYears: 26, BirthTick: -312, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, LifestyleTier: modern.LifestyleComfortable}
+	baseR, baseL, baseTot := household.EstimateMonthlyLivingCost(ws, cityComp, cc, adultPC, true)
+	discR, discL, discTot := household.EstimateMonthlyLivingCostWithItems(ws, cityComp, cc, adultPC, true, modern.ItemAggregateEffects{
+		FoodLivingDiscount: 0.10,
+		UtilLivingDiscount: 0.08,
+	})
+	if discR >= baseR || discL >= baseL || discTot >= baseTot {
+		t.Fatalf("expected discounted owner costs (%d,%d,%d) < base (%d,%d,%d)", discR, discL, discTot, baseR, baseL, baseTot)
+	}
+	rentR, rentL, rentTot := household.EstimateMonthlyLivingCostWithItems(ws, cityComp, cc, adultPC, false, modern.ItemAggregateEffects{
+		FoodLivingDiscount: 0.10,
+		UtilLivingDiscount: 0.08,
+	})
+	if rentR <= 0 || rentL <= 0 || rentTot != rentR+rentL {
+		t.Fatalf("unexpected renter discounted living costs (%d,%d,%d)", rentR, rentL, rentTot)
+	}
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10}})
+	ws.ActiveActorID = actor.ID
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, adultPC)
+
+	// Attach one recurring subscription + one physical upkeep item with zero actor cash -> test Month-1 grace, Month-2 auto-lapse, Month-3 recovery!
+	subEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "tax_legal_retainer", Alive: true, NameRef: kernel.NewTextRef("modern.item.tax_legal_retainer", nil)})
+	_ = kernel.SetComponent(subEnt, reg, modern.CompItem, modern.ItemComponent{
+		DefID: "tax_legal_retainer", Surface: string(kernel.SurfaceSubscription), Currency: "usd", UpkeepMonthly: 32_000, SubscriptionActive: true,
+	})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: subEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	gearEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "smartphone_mid", Alive: true})
+	_ = kernel.SetComponent(gearEnt, reg, modern.CompItem, modern.ItemComponent{
+		DefID: "smartphone_mid", Surface: string(kernel.SurfaceStore), Currency: "usd", UpkeepMonthly: 2_500,
+	})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: gearEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	sys := household.New()
+	bus := kernel.NewEventBus()
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	// Tick 1: shortfall -> grace for sub & lapsed flag on physical item.
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("Tick 1: %v", err)
+	}
+	subIC1, _, _ := kernel.GetComponent[modern.ItemComponent](subEnt, reg, modern.CompItem)
+	gearIC1, _, _ := kernel.GetComponent[modern.ItemComponent](gearEnt, reg, modern.CompItem)
+	if !subIC1.UpkeepLapsed || subIC1.MissedUpkeepMonths != 1 || !gearIC1.UpkeepLapsed || !subEnt.Alive {
+		t.Fatalf("expected Tick 1 grace state, sub=%+v gear=%+v alive=%v", subIC1, gearIC1, subEnt.Alive)
+	}
+
+	// Tick 2: still broke -> subscription auto-lapses & deactivates!
+	ws.Clock.Tick = 2
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("Tick 2: %v", err)
+	}
+	if subEnt.Alive {
+		t.Fatal("expected subscription deactivated on Tick 2 auto-lapse")
+	}
+
+	// Top-up actor cash -> Tick 3 clears gear UpkeepLapsed.
+	_ = ws.Ledger.Transfer(2, hh.ID, actor.ID, "usd", 5_000_000, "test:fund", true)
+	ws.Clock.Tick = 3
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("Tick 3: %v", err)
+	}
+	gearIC3, _, _ := kernel.GetComponent[modern.ItemComponent](gearEnt, reg, modern.CompItem)
+	if gearIC3.UpkeepLapsed || gearIC3.MissedUpkeepMonths != 0 {
+		t.Fatalf("expected physical item recovered after funding, got %+v", gearIC3)
+	}
+}

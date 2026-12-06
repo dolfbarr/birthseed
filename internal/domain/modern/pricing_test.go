@@ -220,3 +220,98 @@ func TestResaleDepreciationSlotDeduplicationAndTagRebuild(t *testing.T) {
 		t.Fatalf("expected sold item tags stripped while preserving sandbox: %+v", actor.Tags)
 	}
 }
+
+func TestCountryRegimesImportMultAndEstimateMonthlyUpkeep(t *testing.T) {
+	t.Parallel()
+
+	regimeCases := []struct {
+		iso  string
+		gdp  int64
+		want string
+	}{
+		{"USA", 80_000, modern.HealthcareRegimeMixedEmployer},
+		{"NGA", 2_000, modern.HealthcareRegimeOutOfPocket},
+		{"DEU", 55_000, modern.HealthcareRegimeUniversal},
+		{"ISL", 75_000, modern.HealthcareRegimeUniversal},
+		{"MYS", 12_000, modern.HealthcareRegimeMixedEmployer},
+		{"TZA", 1_200, modern.HealthcareRegimeOutOfPocket},
+	}
+	for _, tc := range regimeCases {
+		if got := modern.CountryHealthcareRegime(tc.iso, tc.gdp); got != tc.want {
+			t.Fatalf("CountryHealthcareRegime(%q, %d) = %q, want %q", tc.iso, tc.gdp, got, tc.want)
+		}
+	}
+
+	multCases := []struct {
+		iso  string
+		slot string
+		tags []string
+		gdp  int64
+		want float64
+	}{
+		{"USA", "computer", nil, 80_000, 1.08},
+		{"DEU", "computer", nil, 55_000, 1.19},
+		{"JPN", "computer", nil, 35_000, 1.10},
+		{"SGP", "transport", []string{"vehicle"}, 85_000, 2.40},
+		{"SGP", "computer", nil, 85_000, 1.09},
+		{"TUR", "transport", []string{"vehicle"}, 12_000, 1.55},
+		{"TUR", "computer", nil, 12_000, 1.24},
+		{"NGA", "utility", nil, 2_000, 1.12},
+		{"NGA", "computer", nil, 2_000, 1.18},
+		{"FRA", "computer", nil, 45_000, 1.21},
+		{"LUX", "computer", nil, 120_000, 1.10},
+		{"COL", "transport", []string{"vehicle"}, 8_000, 1.32},
+		{"COL", "computer", nil, 8_000, 1.18},
+		{"TZA", "computer", nil, 1_200, 1.20},
+	}
+	for _, tc := range multCases {
+		if got := modern.HardwareImportMult(tc.iso, tc.slot, tc.tags, tc.gdp); math.Abs(got-tc.want) > 1e-6 {
+			t.Fatalf("HardwareImportMult(%q, %q, %v, %d) = %.2f, want %.2f", tc.iso, tc.slot, tc.tags, tc.gdp, got, tc.want)
+		}
+	}
+
+	if got := modern.EstimateMonthlyItemUpkeep(nil, nil, nil, 0, nil, nil, nil, 0); got != 0 {
+		t.Fatalf("expected 0 upkeep on nil ws, got %d", got)
+	}
+	ws, reg, actorID, usaCC, nycCity := newPricingWorld()
+	cat := pricingCatalog{
+		"smartphone_mid": {
+			ID:             "smartphone_mid",
+			Surface:        kernel.SurfaceStore,
+			Slot:           "phone",
+			PricingModel:   kernel.PricingGlobalHardware,
+			BasePrice:      60_000,
+			UpkeepPerMonth: 2_500,
+		},
+		"health_plan_plus": {
+			ID:             "health_plan_plus",
+			Surface:        kernel.SurfaceSubscription,
+			Slot:           "health_plan",
+			PricingModel:   kernel.PricingLocalPPP,
+			UpkeepPerMonth: 38_000,
+		},
+	}
+	phoneEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "smartphone_mid", Alive: true})
+	_ = kernel.SetComponent(phoneEnt, reg, modern.CompItem, modern.ItemComponent{
+		DefID: "smartphone_mid", Surface: "store", Slot: "phone", Currency: "usd", UpkeepMonthly: 2_500,
+	})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: phoneEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	planEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "health_plan_plus", Alive: true})
+	_ = kernel.SetComponent(planEnt, reg, modern.CompItem, modern.ItemComponent{
+		DefID: "health_plan_plus", Surface: "subscription", SubscriptionActive: true, Currency: "usd", UpkeepMonthly: 38_000,
+	})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: planEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	lapsedEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "smartphone_mid", Alive: true})
+	_ = kernel.SetComponent(lapsedEnt, reg, modern.CompItem, modern.ItemComponent{
+		DefID: "smartphone_mid", Surface: "store", Currency: "usd", UpkeepMonthly: 2_500, UpkeepLapsed: true,
+	})
+	ws.Graph.Add(kernel.Relation{From: actorID, To: lapsedEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+	withCat := modern.EstimateMonthlyItemUpkeep(ws, reg, cat, actorID, nycCity, usaCC, nil, 0)
+	withoutCat := modern.EstimateMonthlyItemUpkeep(ws, reg, nil, actorID, nycCity, usaCC, nil, 0)
+	if withCat <= 0 || withoutCat != 40_500 {
+		t.Fatalf("unexpected EstimateMonthlyItemUpkeep results: withCat=%d withoutCat=%d", withCat, withoutCat)
+	}
+}
