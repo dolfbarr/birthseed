@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `bda42f62acf482bd`
-- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 46 storylets
+- **Pack SimHash**: `6c36a002718746d3`
+- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 51 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -396,40 +396,40 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `30.683s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `33.887s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.5 / 24.8 / 31.4 | $732 / $9,517 / $21.4K | $8,831 | 97.5% | 0.0% | 2.0 |
-| `balanced` | 35.8 / 64.4 / 86.2 | $6,673 / $21.8K / $100.7K | $8,006 | 60.0% | 0.0% | 3.0 |
-| `hedonist` | 56.4 / 76.0 / 86.2 | $319 / $1,196 / $46.9K | $93 | 5.0% | 0.0% | 2.0 |
-| `risk_founder` | 46.9 / 66.2 / 80.6 | $1,792 / $30.3K / $66.6K | $20.9K | 37.5% | 0.0% | 2.0 |
-| `frugal_investor` | 41.3 / 72.7 / 84.8 | $4,516 / $40.7K / $75.8K | $13.7K | 22.5% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 31.2 / 59.6 / 75.1 | $1,662 / $2,551 / $4,933 | $915 | 7.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 37.9 / 61.8 / 83.6 | $812 / $12.9K / $59.1K | $876 | 7.5% | 0.0% | 2.0 |
+| `grinder` | 23.7 / 24.9 / 31.2 | $705 / $8,247 / $21.4K | $6,953 | 97.5% | 0.0% | 3.0 |
+| `balanced` | 34.4 / 64.4 / 86.2 | $8,334 / $24.2K / $91.5K | $7,963 | 57.5% | 0.0% | 3.0 |
+| `hedonist` | 53.0 / 75.2 / 87.4 | $367 / $1,196 / $41.5K | $24 | 0.0% | 0.0% | 2.0 |
+| `risk_founder` | 41.8 / 66.2 / 80.9 | $1,404 / $31.5K / $71.1K | $20.7K | 40.0% | 0.0% | 2.0 |
+| `frugal_investor` | 37.2 / 76.5 / 86.8 | $6,247 / $35.7K / $92.2K | $6,777 | 30.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 31.2 / 63.2 / 76.8 | $1,671 / $2,664 / $7,162 | $1,138 | 0.0% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 44.2 / 67.4 / 84.4 | $816 / $13.2K / $55.4K | $287 | 7.5% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 6.5 / 29.1 / 37.4 | $337 / $846 / $1,691 |
-| Age 30 | 41.4 / 51.3 / 61.2 | $1,469 / $6,666 / $14.7K |
-| Age 45 | 35.9 / 42.1 / 56.3 | $1,125 / $7,808 / $26.6K |
-| Age 65 | 37.0 / 49.4 / 57.6 | $387 / $6,436 / $48.2K |
+| Age 18 | 6.5 / 29.1 / 38.2 | $442 / $797 / $1,527 |
+| Age 30 | 38.3 / 53.3 / 62.6 | $1,151 / $6,748 / $17.2K |
+| Age 45 | 35.6 / 42.1 / 59.3 | $542 / $6,907 / $26.2K |
+| Age 65 | 34.4 / 45.6 / 55.2 | $447 / $18.8K / $82.2K |
 
 
 ## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `45.725s` (`workers=8`)
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `51.343s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 33.6 / 67.6 / 87.9 | $4,404 / $149.4K / $36.11M | 97.5% | 0.0% | 7.0 | 97.5% | 5.0% |
-| `cautious` | 34.9 / 65.3 / 80.8 | $337 / $89.8K / $19.12M | 62.5% | 0.0% | 6.0 | 77.5% | 0.0% |
-| `ambitious` | 29.7 / 63.4 / 77.7 | $2,867 / $1.95M / $25.43M | 100.0% | 0.0% | 7.0 | 100.0% | 2.5% |
-| `balanced` | 42.9 / 67.0 / 85.1 | $5,538 / $2.40M / $198.96M | 95.0% | 0.0% | 7.0 | 97.5% | 5.0% |
+| `personality_driven` | 31.1 / 64.2 / 87.7 | $3,380 / $50.6K / $43.90M | 95.0% | 0.0% | 7.0 | 97.5% | 7.5% |
+| `cautious` | 35.7 / 66.0 / 80.8 | $111 / $35.0K / $20.53M | 45.0% | 0.0% | 6.0 | 70.0% | 0.0% |
+| `ambitious` | 36.2 / 62.8 / 79.2 | $3,805 / $2.68M / $43.85M | 100.0% | 0.0% | 7.0 | 100.0% | 7.5% |
+| `balanced` | 42.9 / 67.0 / 85.1 | $5,504 / $2.55M / $155.19M | 92.5% | 0.0% | 7.0 | 95.0% | 12.5% |
 
