@@ -57,7 +57,11 @@ type HealthComponent struct {
 	Acute                    *AcuteEpisode      `json:"acute,omitempty"`
 	Injury                   *InjuryCondition   `json:"injury,omitempty"`
 	Chronics                 []ChronicCondition `json:"chronics,omitempty"`
+	Habits                   []HabitTrackState  `json:"habits,omitempty"`
+	YouthConduct             YouthConductState  `json:"youth_conduct,omitempty"`
 	Pets                     []PetRecord        `json:"pets,omitempty"`
+	RehabUntilTick           kernel.Tick        `json:"rehab_until_tick,omitempty"`
+	RehabInpatient           bool               `json:"rehab_inpatient,omitempty"`
 	AcquiredMobilityImpaired bool               `json:"acquired_mobility_impaired,omitempty"`
 	HabitBioAgeYears         float64            `json:"habit_bio_age_years,omitempty"`
 	ChronicBioAgeYears       float64            `json:"chronic_bio_age_years,omitempty"`
@@ -344,6 +348,12 @@ func PickDeathCauseKey(ageYears int, effLifeExp, stress float64, burnout bool, h
 		}
 		if _, ok := HasChronic(hc, "copd"); ok {
 			return DeathCauseRespiratoryNCD
+		}
+		if HasActiveHabitStage(hc, HabitSubstance, HabitStageDependent) {
+			return DeathCauseSubstanceOverdose
+		}
+		if HasActiveHabitStage(hc, HabitAlcohol, HabitStageDependent) {
+			return DeathCauseLiverFailure
 		}
 	}
 	if burnout || stress >= 85 {

@@ -38,6 +38,8 @@ const (
 	EarnedUnhealthy  = "unhealthy"
 	EarnedAnxious    = "anxious"
 	EarnedReclusive  = "reclusive"
+	EarnedReckless   = "reckless"
+	EarnedAddicted   = "addicted"
 )
 
 // InnateAttributes stores the 5 hidden birth-seeded RPG core attributes (1..20 scale, mean 10).
@@ -359,27 +361,33 @@ func EffectiveChoiceStressDelta(baseDelta float64, actorTraits, affinity, confli
 // EarnedTraitInput supplies deterministic annual character metrics used to evaluate
 // dynamic earned personal traits (both positive and negative).
 type EarnedTraitInput struct {
-	AgeYears       int
-	Education      float64
-	Health         float64
-	Stress         float64
-	Reputation     float64
-	DegreesCount   int
-	CareerRung     int
-	TenureMonths   int
-	Employed       bool
-	ChronicBurnout bool
-	LivingFriends  int
-	HasInvestments bool
-	NetWorthUSD    kernel.Amount
-	Focus          kernel.FocusMode
-	SchoolStatus   string
+	AgeYears              int
+	Education             float64
+	Health                float64
+	Stress                float64
+	Reputation            float64
+	DegreesCount          int
+	CareerRung            int
+	TenureMonths          int
+	Employed              bool
+	ChronicBurnout        bool
+	LivingFriends         int
+	HasInvestments        bool
+	NetWorthUSD           kernel.Amount
+	Focus                 kernel.FocusMode
+	SchoolStatus          string
+	TruancyScore          float64
+	BadCompanyLevel       int
+	DelinquencyCount      int
+	ActiveDependentHabits int
+	CleanEmploymentMonths int
+	EnrolledUniversity    bool
 }
 
-// IsNegativeEarnedTrait reports whether trait is one of the 5 negative developmental traits.
+// IsNegativeEarnedTrait reports whether trait is one of the 7 negative developmental traits.
 func IsNegativeEarnedTrait(trait string) bool {
 	switch trait {
-	case EarnedLazy, EarnedUneducated, EarnedUnhealthy, EarnedAnxious, EarnedReclusive:
+	case EarnedLazy, EarnedUneducated, EarnedUnhealthy, EarnedAnxious, EarnedReclusive, EarnedReckless, EarnedAddicted:
 		return true
 	default:
 		return false
@@ -395,15 +403,16 @@ func EvaluateEarnedTraits(in EarnedTraitInput) []string {
 		if in.Education >= 65 || in.DegreesCount >= 1 {
 			out = append(out, EarnedScholar)
 		} else if (in.AgeYears >= 16 && in.Education < 25 && in.DegreesCount == 0) ||
-			(in.AgeYears >= 14 && in.SchoolStatus == SchoolStatusNotEnrolled && in.Education < 20) {
+			(in.AgeYears >= 14 && in.SchoolStatus == SchoolStatusNotEnrolled && in.Education < 20) ||
+			(in.TruancyScore >= 50 && in.Education < 55) {
 			out = append(out, EarnedUneducated)
 		}
 	}
 	// 2. Physical / Wellness axis (Age 10+).
 	if in.AgeYears >= 10 {
-		if in.Health >= 85 && in.Stress <= 35 && !in.ChronicBurnout {
+		if in.Health >= 85 && in.Stress <= 35 && !in.ChronicBurnout && in.ActiveDependentHabits == 0 {
 			out = append(out, EarnedAthletic)
-		} else if in.Health <= 48 {
+		} else if in.Health <= 48 || in.ActiveDependentHabits >= 1 {
 			out = append(out, EarnedUnhealthy)
 		}
 	}
@@ -415,21 +424,32 @@ func EvaluateEarnedTraits(in EarnedTraitInput) []string {
 			out = append(out, EarnedReclusive)
 		}
 	}
-	// 4. Work Ethic / Discipline axis (Age 18+).
+	// 4. Work Ethic / Discipline axis (Age 18+ or severe truancy).
 	if in.AgeYears >= 18 {
 		if (in.Employed && (in.CareerRung >= 2 || in.TenureMonths >= 24)) || in.DegreesCount >= 2 {
 			out = append(out, EarnedDisciplined)
-		} else if in.AgeYears >= 22 && !in.Employed && in.DegreesCount == 0 && !in.HasInvestments && in.Focus == kernel.FocusRecover {
+		} else if (in.AgeYears >= 22 && !in.Employed && in.DegreesCount == 0 && !in.HasInvestments && in.Focus == kernel.FocusRecover) ||
+			(in.TruancyScore >= 60 && !in.Employed && in.DegreesCount == 0) {
 			out = append(out, EarnedLazy)
 		}
+	} else if in.AgeYears >= 12 && in.TruancyScore >= 60 {
+		out = append(out, EarnedLazy)
 	}
 	// 5. Psychological Stress / Anxiety axis (Age 12+).
-	if in.AgeYears >= 12 && (in.ChronicBurnout || in.Stress >= 68) {
+	if in.AgeYears >= 12 && (in.ChronicBurnout || in.Stress >= 68 || in.ActiveDependentHabits >= 1) {
 		out = append(out, EarnedAnxious)
 	}
 	// 6. Financial / Investing axis (Age 18+).
 	if in.AgeYears >= 18 && in.HasInvestments && in.NetWorthUSD >= 2_500_000 {
 		out = append(out, EarnedInvestor)
+	}
+	// 7. Substance Dependence & Youth Recklessness axes (Age 12+, v0.11.1).
+	if in.AgeYears >= 12 && in.ActiveDependentHabits >= 1 {
+		out = append(out, EarnedAddicted)
+	}
+	if in.AgeYears >= 12 && (in.DelinquencyCount >= 2 || (in.BadCompanyLevel >= 2 && in.TruancyScore >= 40)) &&
+		!in.EnrolledUniversity && in.CleanEmploymentMonths < 24 {
+		out = append(out, EarnedReckless)
 	}
 	return out
 }
@@ -461,7 +481,13 @@ func EarnedTraitOddsBias(earned []string, domain string) float64 {
 		if HasTrait(earned, EarnedAnxious) {
 			bias -= 0.05
 		}
-		return clampApt(bias, -0.12, 0.10)
+		if HasTrait(earned, EarnedReckless) {
+			bias -= 0.04
+		}
+		if HasTrait(earned, EarnedAddicted) {
+			bias -= 0.06
+		}
+		return clampApt(bias, -0.18, 0.10)
 	case "education":
 		if HasTrait(earned, EarnedScholar) {
 			bias += 0.04
@@ -478,7 +504,10 @@ func EarnedTraitOddsBias(earned []string, domain string) float64 {
 		if HasTrait(earned, EarnedAnxious) {
 			bias -= 0.05
 		}
-		return clampApt(bias, -0.12, 0.08)
+		if HasTrait(earned, EarnedReckless) {
+			bias -= 0.04
+		}
+		return clampApt(bias, -0.15, 0.08)
 	case "business":
 		if HasTrait(earned, EarnedInvestor) {
 			bias += 0.04
@@ -498,7 +527,10 @@ func EarnedTraitOddsBias(earned []string, domain string) float64 {
 		if HasTrait(earned, EarnedReclusive) {
 			bias -= 0.05
 		}
-		return clampApt(bias, -0.12, 0.10)
+		if HasTrait(earned, EarnedAddicted) {
+			bias -= 0.06
+		}
+		return clampApt(bias, -0.18, 0.10)
 	default:
 		return 0
 	}
