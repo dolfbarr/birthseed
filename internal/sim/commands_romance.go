@@ -513,7 +513,7 @@ func (h *datingMessageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 
 type RomanceActionPayload struct {
 	TargetID kernel.EntityID `json:"target_id"`
-	Kind     string          `json:"kind"` // "ask_out" | "date_night" | "shared_trip" | "become_exclusive" | "cohabit" | "propose" | "break_up" | "rekindle"
+	Kind     string          `json:"kind"` // "ask_out" | "date_night" | "shared_trip" | "become_exclusive" | "cohabit" | "propose" | "break_up" | "rekindle" | "counseling" | "reconcile" | "toggle_ldr_travel"
 }
 
 type romanceActionPlan struct {
@@ -634,15 +634,6 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 
 	cost := romanceActionCostLocal(state, city, cc, p.Kind)
-	if cost > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, cost) {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: cost,
-			RequiredCcy:   cc.Currency,
-			Detail:        fmt.Sprintf("insufficient funds for %s (%s required)", p.Kind, h.eng.FormatDisplayMoney(cost, cc.Currency)),
-		}
-	}
-
 	chBias := modern.CharismaOddsBias(pc.Innate, pc.CongenitalTraits)
 	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
 	finalOdds := 1.0
@@ -791,8 +782,67 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		oddsDTO = oddsFromResult(h.eng, "en", res)
 		nextStageLabel = modern.StageDating
 
+	case "counseling":
+		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageDivorced && stage != modern.StageWidowed
+		if rel.Kind != kernel.RelPartner && !isActiveSpouse {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Partner", PrereqTextRU: "Партнёр", Detail: "counseling requires an active partner or spouse"}
+		}
+		if soc.ActionCooldowns != nil {
+			if until := soc.ActionCooldowns[fmt.Sprintf("counseling:%d", p.TargetID)]; state.Clock.Tick < until {
+				left := int(until - state.Clock.Tick)
+				return ActionPlan{}, &ActionBlockedError{
+					Status:         wire.ActionStatusCooldown,
+					CooldownMonths: left,
+					Detail:         fmt.Sprintf("counseling cooldown (%dm remaining)", left),
+				}
+			}
+		}
+		if errCD := checkCD(fmt.Sprintf("counseling:%d", p.TargetID)); errCD != nil {
+			return ActionPlan{}, errCD
+		}
+		cost = counselingMonthlyFee(state, city, cc)
+		nextStageLabel = stage
+
+	case "reconcile":
+		if rel.Kind != kernel.RelSpouse || stage != modern.StageSeparated {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Separated", PrereqTextRU: "В раздельном быту", Detail: "reconcile requires a separated spouse"}
+		}
+		if errCD := checkCD(fmt.Sprintf("romance_reconcile:%d", p.TargetID)); errCD != nil {
+			return ActionPlan{}, errCD
+		}
+		factors := []modern.LogOddsFactor{
+			{LabelKey: "modern.odds.trust", LogOddsDelta: (trust - 50.0) * 0.025},
+			{LabelKey: "modern.odds.strain", LogOddsDelta: -(rel.Meta[modern.MetaStrain] - 40.0) * 0.022},
+			{LabelKey: "modern.odds.charisma", LogOddsDelta: chBias * 3.5},
+		}
+		res := modern.ComputeLogOdds(0.55, factors, 0.15, 0.95)
+		finalOdds = res.FinalOdds
+		oddsDTO = oddsFromResult(h.eng, "en", res)
+		nextStageLabel = modern.StageMarried
+
+	case "toggle_ldr_travel":
+		isActiveSpouse := rel.Kind == kernel.RelSpouse && stage != modern.StageSeparated && stage != modern.StageDivorced && stage != modern.StageWidowed
+		isActivePartner := rel.Kind == kernel.RelPartner && stage != modern.StageBrokenUp
+		if (!isActiveSpouse && !isActivePartner) || (!modern.HasRelationTag(rel, "ldr") && rel.Meta[modern.MetaLDRTravelActive] <= 0 && tpc.ResidenceCityID == pc.ResidenceCityID) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Long-Distance", PrereqTextRU: "На расстоянии", Detail: "toggle_ldr_travel requires a long-distance partner or active LDR plan"}
+		}
+		if rel.Meta[modern.MetaLDRTravelActive] <= 0 {
+			cost = ldrTravelMonthlyFee(state, city, cc)
+		} else {
+			cost = 0
+		}
+		nextStageLabel = stage
+
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unknown romance_action kind %q", ErrInvalidCommand, p.Kind)
+	}
+	if cost > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, cost) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: cost,
+			RequiredCcy:   cc.Currency,
+			Detail:        fmt.Sprintf("insufficient funds for %s (%s required)", p.Kind, h.eng.FormatDisplayMoney(cost, cc.Currency)),
+		}
 	}
 
 	deltas := []PlanDelta{{
@@ -989,6 +1039,93 @@ func (h *romanceActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		}
 		promoteEdgeToPartner(ws, actor.ID, p.TargetID, rel, false, false)
 		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.romance_rekindled", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
+
+	case "counseling":
+		if rel.Meta == nil {
+			rel.Meta = make(map[string]float64)
+		}
+		setCD("counseling", 12)
+		if p.Cost > 0 && p.HHPoolID != 0 {
+			deactivateSocialContractKind(ws, actor.ID, "couples_counseling")
+			ws.Contracts.Add(kernel.Contract{
+				Kind:      "couples_counseling",
+				Direction: kernel.DirectionOutflow,
+				Priority:  kernel.PriorityDiscretionary,
+				Payer:     actor.ID,
+				Payee:     p.HHPoolID,
+				Resource:  p.Currency,
+				Amount:    p.Cost,
+				OnDefault: kernel.DefaultCancel,
+				Source:    kernel.NewTextRef("modern.romance_kind.counseling", nil),
+				CreatedAt: ws.Clock.Tick,
+				ExpiresAt: ws.Clock.Tick + 3,
+				Active:    true,
+			})
+		}
+		rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]-24, 0, 100)
+		rel.Strength = clampFloat(rel.Strength+8, 0, 100)
+		rel.Meta[modern.MetaCounselingUntil] = float64(ws.Clock.Tick + 3)
+		rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
+		soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial)
+		if soc.ActionCooldowns == nil {
+			soc.ActionCooldowns = make(map[string]kernel.Tick)
+		}
+		soc.CounselingUntilTick = ws.Clock.Tick + 3
+		soc.ActionCooldowns[fmt.Sprintf("counseling:%d", p.TargetID)] = ws.Clock.Tick + 12
+		soc.ActionCooldowns[fmt.Sprintf("dispute:%d", p.TargetID)] = ws.Clock.Tick + 12
+		soc.ActiveDisputes = modern.RemoveDispute(soc.ActiveDisputes, p.TargetID)
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc)
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.counseling_started", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
+
+	case "reconcile":
+		if rel.Meta == nil {
+			rel.Meta = make(map[string]float64)
+		}
+		setCD("romance_reconcile", 3)
+		if rng.Float64() >= p.Odds {
+			rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]+4, 0, 100)
+			rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.spouse_reconcile_declined", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
+			return nil
+		}
+		modern.SetRelationStage(rel, modern.StageMarried, ws.Clock.Tick)
+		rel.Strength = clampFloat(rel.Strength+8, 0, 100)
+		rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]-15, 0, 100)
+		rel.Meta[modern.MetaLastInteractTick] = float64(ws.Clock.Tick)
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.spouse_reconciled", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
+
+	case "toggle_ldr_travel":
+		if rel.Meta == nil {
+			rel.Meta = make(map[string]float64)
+		}
+		if rel.Meta[modern.MetaLDRTravelActive] > 0 {
+			rel.Meta[modern.MetaLDRTravelActive] = 0
+			deactivateSocialContractKind(ws, actor.ID, "ldr_travel")
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.ldr_travel_off", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.TargetID)}), nil)
+		} else {
+			rel.Meta[modern.MetaLDRTravelActive] = 1
+			rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]-6, 0, 100)
+			if p.Cost > 0 && p.HHPoolID != 0 {
+				deactivateSocialContractKind(ws, actor.ID, "ldr_travel")
+				ws.Contracts.Add(kernel.Contract{
+					Kind:      "ldr_travel",
+					Direction: kernel.DirectionOutflow,
+					Priority:  kernel.PriorityDiscretionary,
+					Payer:     actor.ID,
+					Payee:     p.HHPoolID,
+					Resource:  p.Currency,
+					Amount:    p.Cost,
+					OnDefault: kernel.DefaultCancel,
+					Source:    kernel.NewTextRef("modern.romance_kind.toggle_ldr_travel", nil),
+					CreatedAt: ws.Clock.Tick,
+					Active:    true,
+				})
+			}
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.ldr_travel_on", map[string]kernel.ParamValue{
+				"Target": kernel.EntityParam(p.TargetID),
+				"Fee":    kernel.MoneyValParam(p.Cost, p.Currency),
+			}), nil)
+		}
 	}
 	return nil
 }
@@ -1057,6 +1194,28 @@ func (e *Engine) romanceInterruptCostLocalForIntr(state *kernel.WorldState, intr
 			return amt, cc.Currency, cc.HouseholdPoolID
 		}
 	}
+	if intr.StoryletID == modern.StoryletRomanceWorkaholicNeglect && choiceID == "compensatory_getaway" {
+		fx := state.Ledger.FXRates[cc.Currency]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		scaled := modern.ScaledNominalAmount(60_000, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+		amt := kernel.Amount(math.Round(float64(scaled) * fx))
+		if amt > 0 {
+			return amt, cc.Currency, cc.HouseholdPoolID
+		}
+	}
+	if intr.StoryletID == modern.StoryletRomanceLDRCrossroads && choiceID == "ldr_travel_visits" {
+		fx := state.Ledger.FXRates[cc.Currency]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		scaled := modern.ScaledNominalAmount(30_000, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+		amt := kernel.Amount(math.Round(float64(scaled) * fx))
+		if amt > 0 {
+			return amt, cc.Currency, cc.HouseholdPoolID
+		}
+	}
 	return 0, "", 0
 }
 
@@ -1082,7 +1241,7 @@ func (e *Engine) resolveRomanceStoryletChoice(ctx *kernel.TickContext, intr kern
 	var rel *kernel.Relation
 	if targetID != 0 {
 		rel = findAnySocialEdge(ws, actor.ID, targetID, []string{
-			kernel.RelAppMatch, kernel.RelPartner, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelColleague, kernel.RelBoss,
+			kernel.RelSpouse, kernel.RelAppMatch, kernel.RelPartner, kernel.RelFriend, kernel.RelAcquaintance, kernel.RelColleague, kernel.RelBoss,
 		})
 	}
 
@@ -1169,5 +1328,9 @@ func (e *Engine) resolveRomanceStoryletChoice(ctx *kernel.TickContext, intr kern
 				rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]+8, 0, 100)
 			}
 		}
+
+	case modern.StoryletRomanceActiveDispute, modern.StoryletRomanceWorkaholicNeglect, modern.StoryletRomanceLDRCrossroads,
+		modern.StoryletRomanceFinancialStrain, modern.StoryletRomanceTemptation, modern.StoryletRomanceBetrayalDiscovered:
+		e.resolveV0121RomanceStoryletChoice(ctx, actor, targetID, rel, storyletID, choiceID, intr)
 	}
 }

@@ -32,6 +32,7 @@ func (e *Engine) registerSocialCommands() {
 	e.RegisterCommand(CmdSwitchActor, &switchActorHandler{eng: e})
 	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
 	registerRomanceCommands(e)
+	registerV0121ConflictCommands(e)
 }
 
 // --- 1. SocialAction (Give-side social graph actions: gift_support, mentor_intro, deepen_bond) ---
@@ -234,14 +235,20 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 
 type MarryPayload struct {
 	TargetID kernel.EntityID `json:"target_id"`
+	Prenup   bool            `json:"prenup,omitempty"`
 }
 
 type marryPlan struct {
-	ActorID    kernel.EntityID
-	TargetID   kernel.EntityID
-	PartnerRel kernel.RelationID
-	CityID     kernel.EntityID
-	CtryID     kernel.EntityID
+	ActorID     kernel.EntityID
+	TargetID    kernel.EntityID
+	PartnerRel  kernel.RelationID
+	CityID      kernel.EntityID
+	CtryID      kernel.EntityID
+	Currency    kernel.ResourceID
+	HHPoolID    kernel.EntityID
+	DepthUSD    kernel.Amount
+	PrenupFee   kernel.Amount
+	ApplyPrenup bool
 }
 
 type marryHandler struct{ eng *Engine }
@@ -251,7 +258,7 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -334,21 +341,51 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		}
 	}
 
+	var prenupFee kernel.Amount
+	applyPrenup := p.Prenup && !modern.HasRelationTag(rel, "prenup")
+	if applyPrenup {
+		prenupFee = prenupDraftFee(state, city, cc)
+		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, prenupFee) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: prenupFee,
+				RequiredCcy:   cc.Currency,
+				Detail:        "insufficient funds for prenuptial drafting",
+			}
+		}
+	}
+
+	deltas := []PlanDelta{{
+		Label:  kernel.NewTextRef("modern.delta.family", nil),
+		Before: "Engaged",
+		After:  "Married",
+		Delta:  "+Spouse",
+	}}
+	if prenupFee > 0 {
+		balB := state.Ledger.Balance(actor.ID, cc.Currency)
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
+			Before: h.eng.FormatDisplayMoney(balB, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(balB-prenupFee, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(prenupFee, cc.Currency),
+		})
+	}
+
 	return ActionPlan{
-		CommandType: CmdMarry,
-		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.family", nil),
-			Before: "Engaged",
-			After:  "Married",
-			Delta:  "+Spouse",
-		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		CommandType:      CmdMarry,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: marryPlan{
-			ActorID:    actor.ID,
-			TargetID:   p.TargetID,
-			PartnerRel: rel.ID,
-			CityID:     pc.ResidenceCityID,
-			CtryID:     pc.ResidenceCountryID,
+			ActorID:     actor.ID,
+			TargetID:    p.TargetID,
+			PartnerRel:  rel.ID,
+			CityID:      pc.ResidenceCityID,
+			CtryID:      pc.ResidenceCountryID,
+			Currency:    cc.Currency,
+			HHPoolID:    cc.HouseholdPoolID,
+			DepthUSD:    city.MonthlyDepthUSD,
+			PrenupFee:   prenupFee,
+			ApplyPrenup: applyPrenup,
 		},
 	}, nil
 }
@@ -360,6 +397,15 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	}
 	ws := ctx.State
 	spouseID := p.TargetID
+	if p.ApplyPrenup && p.PrenupFee > 0 && p.HHPoolID != 0 {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.PrenupFee, depth, "legal:prenup"); err != nil {
+			return err
+		}
+	}
 	oldStrength := 80.0
 	oldRom := 75.0
 	oldCompat := 0.0
@@ -383,9 +429,15 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		if modern.HasRelationTag(rel, "was_boss") {
 			preservedTags = append(preservedTags, "was_boss")
 		}
+		if modern.HasRelationTag(rel, "prenup") || p.ApplyPrenup {
+			preservedTags = append(preservedTags, "prenup")
+		}
 		ws.Graph.Remove(p.PartnerRel)
 	}
-	preservedTags = append(preservedTags, modern.StageMarried)
+	if p.ApplyPrenup && oldStrength < 70 {
+		oldStrength = clampFloat(oldStrength-6, 0, 100)
+	}
+	preservedTags = appendUniqueTag(preservedTags, modern.StageMarried)
 
 	startNW := modern.EstimateNetWorthUSD(ws, ctx.Components, p.ActorID) + modern.EstimateNetWorthUSD(ws, ctx.Components, spouseID)
 	meta := map[string]float64{
@@ -425,18 +477,25 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 	return nil
 }
 
-// --- 3. Divorce (50/50 Marital Co-Ownership Split) ---
+// --- 3. Divorce Overhaul (v0.12.1 Marital Property Law, Prenups, Alimony & Ex-Spouse Preservation) ---
 
 type DivorcePayload struct {
 	SpouseID kernel.EntityID `json:"spouse_id"`
+	Mode     string          `json:"mode,omitempty"` // "" | "amicable" | "contested" | "annulment"
 }
 
 type divorcePlan struct {
-	ActorID  kernel.EntityID
-	SpouseID kernel.EntityID
-	RelID    kernel.RelationID
-	Currency kernel.ResourceID
-	SplitAmt kernel.Amount
+	ActorID       kernel.EntityID
+	SpouseID      kernel.EntityID
+	RelID         kernel.RelationID
+	Mode          string
+	Currency      kernel.ResourceID
+	HHPoolID      kernel.EntityID
+	DepthUSD      kernel.Amount
+	LegalFee      kernel.Amount
+	SplitAmtLocal kernel.Amount
+	AlimonyLocal  kernel.Amount
+	AlimonyMonths int
 }
 
 type divorceHandler struct{ eng *Engine }
@@ -446,7 +505,7 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -456,12 +515,16 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	var chosen *kernel.Relation
 	for _, e := range edges {
+		st := modern.RelationStage(e)
+		if st == modern.StageDivorced || st == modern.StageWidowed {
+			continue
+		}
 		spEnt := state.Entities.Get(e.OtherEnd(actor.ID))
 		if spEnt == nil || !spEnt.Alive {
 			continue
 		}
 		if p.SpouseID == 0 || e.OtherEnd(actor.ID) == p.SpouseID {
-			chosen = e
+			chosen = state.Graph.Get(e.ID)
 			break
 		}
 	}
@@ -469,23 +532,139 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		return ActionPlan{}, fmt.Errorf("%w: no active spouse", ErrInvalidCommand)
 	}
 	spouseID := chosen.OtherEnd(actor.ID)
+	spouseEnt := state.Entities.Get(spouseID)
+	spc, _, _ := kernel.GetComponent[modern.PersonComponent](spouseEnt, h.eng.Components, modern.CompPerson)
+
+	law := modern.MaritalLawProfileForISO(cc.ISO3)
+	stage := modern.RelationStage(chosen)
+	hasBetrayalScar := kernel.Tick(chosen.Meta[modern.MetaBetrayalScarUntil]) > state.Clock.Tick
+	foreignSpouse := spc.CitizenshipCountryID != 0 && pc.CitizenshipCountryID != 0 && spc.CitizenshipCountryID != pc.CitizenshipCountryID
+
+	mode := p.Mode
+	if mode != "" && mode != "amicable" && mode != "contested" && mode != "annulment" {
+		return ActionPlan{}, fmt.Errorf("%w: unknown divorce mode %q", ErrInvalidCommand, p.Mode)
+	}
+	if law.DivorceAccess == modern.DivorceCivilBanned && !foreignSpouse {
+		if mode == "" {
+			mode = "annulment"
+		} else if mode != "annulment" {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Annulment Only",
+				PrereqTextRU: "Аннулирование",
+				Detail:       "divorce_phl_annulment",
+			}
+		}
+	}
+	if mode == "" {
+		if chosen.Strength >= 30 && !hasBetrayalScar && !(law.DivorceAccess == modern.DivorceFaultOrWait && stage != modern.StageSeparated && chosen.Strength < 60) {
+			mode = "amicable"
+		} else {
+			mode = "contested"
+		}
+	} else if mode == "amicable" {
+		if chosen.Strength < 30 || hasBetrayalScar {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Contested", PrereqTextRU: "Спорный развод", Detail: "divorce_wait_required"}
+		}
+		if law.DivorceAccess == modern.DivorceFaultOrWait && stage != modern.StageSeparated && chosen.Strength < 60 {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Separated/Contested", PrereqTextRU: "Пауза/Спорный", Detail: "divorce_wait_required"}
+		}
+	}
+
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	startNWUSD := kernel.Amount(chosen.Meta[modern.MetaMaritalStartNWUSD])
+	curActorNW := h.eng.NetWorthUSD(actor.ID)
+	curSpouseNW := h.eng.NetWorthUSD(spouseID)
+	maritalGainsUSD := (curActorNW + curSpouseNW) - startNWUSD
+	if maritalGainsUSD < 0 {
+		maritalGainsUSD = 0
+	}
+	fx := state.Ledger.FXRates[cc.Currency]
+	if fx <= 0 {
+		fx = 1.0
+	}
+	maritalGainsLocal := kernel.Amount(math.Round(float64(maritalGainsUSD) * fx))
+
+	legalFee := modern.ComputeDivorceLegalFee(mode, maritalGainsLocal, scaledWage, pc.LegalDefenseTier)
 	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
-	splitAmt := balBefore / 2
+	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, legalFee) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: legalFee,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for divorce legal fees",
+		}
+	}
+
+	hasPrenup := modern.HasRelationTag(chosen, "prenup")
+	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
+	idleDep := modern.NormalizeFinanceMode(soc.HouseholdFinanceMode) == modern.FinanceModePartnerSupported && soc.FinanceSupporterID == spouseID && pc.EnrolledDegree == ""
+	shareFrac := modern.ComputeDivorceAssetShareFrac(law, hasPrenup, idleDep)
+
+	splitAmtLocal, _ := kernel.MulDiv(maritalGainsLocal, int64(math.Round(shareFrac*1000)), 1000)
+	if splitAmtLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, legalFee+splitAmtLocal) {
+		lo, hi := kernel.Amount(0), splitAmtLocal
+		best := kernel.Amount(0)
+		for lo <= hi {
+			mid := lo + (hi-lo)/2
+			if canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, legalFee+mid) {
+				best = mid
+				lo = mid + 1
+			} else {
+				hi = mid - 1
+			}
+		}
+		splitAmtLocal = best
+	}
+
+	marriageMos := int(state.Clock.Tick - chosen.CreatedAt)
+	if marriageMos < 0 {
+		marriageMos = 0
+	}
+	var actorIncome, spouseIncome kernel.Amount
+	if aCar, okAC, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); okAC && aCar.EmployerID != 0 {
+		actorIncome = aCar.MonthlySalary
+	}
+	if sCar, okSC, _ := kernel.GetComponent[modern.CareerComponent](spouseEnt, h.eng.Components, modern.CompCareer); okSC && sCar.EmployerID != 0 {
+		spouseIncome = sCar.MonthlySalary
+	}
+	alimonyAmt, alimonyMos := modern.ComputeAlimonyMonthly(marriageMos, actorIncome, spouseIncome, false)
+
+	totalCashOut := legalFee + splitAmtLocal
+	afterBal := balBefore - totalCashOut
+	if afterBal < 0 {
+		afterBal = 0
+	}
+	deltas := []PlanDelta{{
+		Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
+		Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+		After:  h.eng.FormatDisplayMoney(afterBal, cc.Currency),
+		Delta:  "-" + h.eng.FormatDisplayMoney(totalCashOut, cc.Currency),
+	}}
+	if alimonyAmt > 0 {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.alimony", nil),
+			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency),
+			Delta:  fmt.Sprintf("%s (%dm)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), alimonyMos),
+		})
+	}
 	return ActionPlan{
-		CommandType: CmdDivorce,
-		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
-			Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
-			After:  h.eng.FormatDisplayMoney(balBefore-splitAmt, cc.Currency),
-			Delta:  "-" + h.eng.FormatDisplayMoney(splitAmt, cc.Currency),
-		}},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		CommandType:      CmdDivorce,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: divorcePlan{
-			ActorID:  actor.ID,
-			SpouseID: spouseID,
-			RelID:    chosen.ID,
-			Currency: cc.Currency,
-			SplitAmt: splitAmt,
+			ActorID:       actor.ID,
+			SpouseID:      spouseID,
+			RelID:         chosen.ID,
+			Mode:          mode,
+			Currency:      cc.Currency,
+			HHPoolID:      cc.HouseholdPoolID,
+			DepthUSD:      city.MonthlyDepthUSD,
+			LegalFee:      legalFee,
+			SplitAmtLocal: splitAmtLocal,
+			AlimonyLocal:  alimonyAmt,
+			AlimonyMonths: alimonyMos,
 		},
 	}, nil
 }
@@ -496,16 +675,88 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		return fmt.Errorf("%w: invalid divorce plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
-	if p.SplitAmt > 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.SpouseID, p.Currency, p.SplitAmt, "divorce:asset_split", false); err != nil {
+	depth := p.DepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
+	}
+	if p.LegalFee > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.LegalFee, depth, "divorce:legal_fee"); err != nil {
 			return err
 		}
 	}
-	ws.Graph.Remove(p.RelID)
+	if p.SplitAmtLocal > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.SpouseID, p.Currency, p.Currency, p.SplitAmtLocal, depth, "divorce:asset_split"); err != nil {
+			return err
+		}
+	}
+
+	var keptTags []string
+	var compat, chem float64
+	if rel := ws.Graph.Get(p.RelID); rel != nil {
+		if orig := modern.RelationOrigin(rel); orig != "" {
+			keptTags = append(keptTags, "origin:"+orig)
+		}
+		compat = rel.Meta[modern.MetaCompatibility]
+		chem = rel.Meta[modern.MetaChemistry]
+		ws.Graph.Remove(p.RelID)
+	}
+	keptTags = appendUniqueTag(keptTags, modern.StageDivorced)
+	exStrength := 35.0
+	baseShock := 12.0
+	if p.Mode == "contested" {
+		exStrength = 10.0
+		baseShock = 26.0
+	} else if p.Mode == "annulment" {
+		exStrength = 25.0
+		baseShock = 16.0
+	}
+	ws.Graph.Add(kernel.Relation{
+		From: p.ActorID, To: p.SpouseID, Kind: kernel.RelExSpouse, Symmetric: true,
+		Strength: exStrength, CreatedAt: ws.Clock.Tick, Tags: keptTags,
+		Meta: map[string]float64{
+			modern.MetaCompatibility:    compat,
+			modern.MetaChemistry:        chem,
+			modern.MetaStageSince:       float64(ws.Clock.Tick),
+			modern.MetaLastInteractTick: float64(ws.Clock.Tick),
+		},
+	})
+
+	if p.AlimonyLocal > 0 && p.AlimonyMonths > 0 {
+		ws.Contracts.Add(kernel.Contract{
+			Kind:      "alimony",
+			Direction: kernel.DirectionOutflow,
+			Priority:  kernel.PriorityEssential,
+			Payer:     p.ActorID,
+			Payee:     p.SpouseID,
+			Resource:  p.Currency,
+			Amount:    p.AlimonyLocal,
+			OnDefault: kernel.DefaultAccrueArrears,
+			Source:    kernel.NewTextRef("modern.delta.alimony", nil),
+			CreatedAt: ws.Clock.Tick,
+			ExpiresAt: ws.Clock.Tick + kernel.Tick(p.AlimonyMonths),
+			Active:    true,
+		})
+	}
+
 	actor := ws.Entities.Get(p.ActorID)
-	divShock := 18.0
+	if actor == nil {
+		return fmt.Errorf("%w: missing actor entity", ErrInvalidCommand)
+	}
+	deactivateSocialContractKind(ws, actor.ID, "couples_counseling")
+	deactivateSocialContractKind(ws, actor.ID, "ldr_travel")
+	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial)
+	soc.HouseholdFinanceMode = modern.FinanceModeSeparate
+	soc.FinanceSupporterID = 0
+	soc.ActiveDisputes = modern.RemoveDispute(soc.ActiveDisputes, p.SpouseID)
+	_ = kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc)
+
+	divShock := baseShock
 	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); ok {
-		divShock = modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+		divShock = modern.StressEventShock(baseShock, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+		bwPen := 2
+		if p.Mode == "contested" {
+			bwPen = 4
+		}
 		pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
 			ID:            fmt.Sprintf("divorce:%d", p.SpouseID),
 			Kind:          "divorce",
@@ -515,14 +766,16 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 			HalfLifeMo:    4.0,
 			StartTick:     ws.Clock.Tick,
 			ExpiresTick:   ws.Clock.Tick + 12,
-			BWPenalty:     4,
+			BWPenalty:     bwPen,
 			BWExpiresTick: ws.Clock.Tick + 2,
 		}, ws.Clock.Tick)
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	}
 	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+divShock, 0, 100)
-	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.divorced", map[string]kernel.ParamValue{
-		"Target": kernel.EntityParam(p.SpouseID),
+	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.divorced_settlement", map[string]kernel.ParamValue{
+		"Target":     kernel.EntityParam(p.SpouseID),
+		"Mode":       kernel.RefParam(kernel.NewTextRef("modern.divorce.mode."+p.Mode, nil)),
+		"Settlement": kernel.MoneyValParam(p.SplitAmtLocal, p.Currency),
 	}), nil)
 	return nil
 }

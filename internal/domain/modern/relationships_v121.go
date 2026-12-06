@@ -335,8 +335,8 @@ func ComputeDivorceAssetShareFrac(law MaritalLawProfile, hasPrenup, voluntaryIdl
 	}
 }
 
-// ComputeDivorceLegalFee calculates SFC divorce legal filing fees mitigated by LegalDefenseTier.
-func ComputeDivorceLegalFee(mode string, maritalNWUSD, scaledWage kernel.Amount, legalDefenseTier int) kernel.Amount {
+// ComputeDivorceLegalFee calculates SFC divorce legal filing fees in local currency mitigated by LegalDefenseTier.
+func ComputeDivorceLegalFee(mode string, maritalGainsLocal, scaledWage kernel.Amount, legalDefenseTier int) kernel.Amount {
 	if scaledWage < 500 {
 		scaledWage = 500
 	}
@@ -351,10 +351,10 @@ func ComputeDivorceLegalFee(mode string, maritalNWUSD, scaledWage kernel.Amount,
 	default: // "contested"
 		minFee, _ := kernel.MulDiv(scaledWage, 150, 100)
 		pctFee := kernel.Amount(0)
-		if maritalNWUSD > 0 {
-			pctFee, _ = kernel.MulDiv(maritalNWUSD, 5, 100)
+		if maritalGainsLocal > 0 {
+			pctFee, _ = kernel.MulDiv(maritalGainsLocal, 5, 100)
 		}
-		maxCap := kernel.Amount(15_000_000) // $150,000 cap
+		maxCap := scaledWage * 30 // 30x monthly formal wage cap (scales uniformly across currencies)
 		if maxCap < minFee {
 			maxCap = minFee
 		}

@@ -936,6 +936,10 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 
 	var marryTargetID kernel.EntityID
 	var marryTargetName string
+	var engagedID kernel.EntityID
+	var engagedName string
+	var engagedHasPrenup bool
+	var spouseStage string
 	var selRow *SocialContactRow
 	allLiving := make([]SocialContactRow, 0, len(soc.Contacts)+len(soc.Peers))
 	allLiving = append(allLiving, soc.Contacts...)
@@ -954,9 +958,15 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 			marryTargetID = c.PersonID
 			marryTargetName = c.Name
 		}
+		if c.Relation == kernel.RelPartner && c.Stage == modern.StageEngaged && engagedID == 0 {
+			engagedID = c.PersonID
+			engagedName = c.Name
+			engagedHasPrenup = c.HasPrenup
+		}
 		if c.Relation == kernel.RelSpouse && spouseID == 0 && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
 			spouseID = c.PersonID
 			spouseName = c.Name
+			spouseStage = c.Stage
 		}
 		if c.Relation == kernel.RelChild && c.AgeYears < 18 && minorChildID == 0 {
 			minorChildID = c.PersonID
@@ -1102,6 +1112,57 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	_ = romanceTargetID
 
+	// 3d. Household Finances [U] & Dispute Resolution [R].
+	finTitle := e.RenderTextRef(lang, kernel.NewTextRef("ui.finance.title", nil))
+	specs = append(specs, ActionSpec{
+		ID:       "people:household_finance",
+		Category: ActionCatPeople,
+		Order:    36,
+		Kind:     ActionKindIntent,
+		Title:    finTitle,
+		Subtitle: soc.HouseholdFinanceModeText,
+		Keywords: "household finance budget split joint pool dependent семейный бюджет",
+		Shortcut: "[U]",
+		IntentID: "household_finance",
+		MinAge:   18,
+	})
+
+	dispTitle := e.RenderTextRef(lang, kernel.NewTextRef("ui.dispute.title", nil))
+	dispSpec := ActionSpec{
+		ID:       "people:resolve_dispute",
+		Category: ActionCatPeople,
+		Order:    37,
+		Kind:     ActionKindIntent,
+		Title:    dispTitle,
+		Subtitle: pick("Resolve partner conflicts & counseling", "Урегулировать конфликт и психотерапия"),
+		Keywords: "dispute conflict reconcile counseling apology конфликт ссора перемирие",
+		Shortcut: "[R]",
+		IntentID: "resolve_dispute",
+		MinAge:   18,
+	}
+	if len(soc.ActiveDisputes) == 0 {
+		dispSpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "No active dispute",
+			PrereqTextRU: "Нет споров",
+			Detail:       "no_active_dispute",
+		}
+	}
+	specs = append(specs, dispSpec)
+
+	if engagedID != 0 && !engagedHasPrenup {
+		specs = append(specs, ActionSpec{
+			ID:       "people:draft_prenup",
+			Category: ActionCatPeople,
+			Order:    39,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.draft_prenup", nil)),
+			Subtitle: engagedName,
+			Keywords: "prenup prenuptial contract marriage брачный договор",
+			Command:  hubCmd(CmdDraftPrenup, DraftPrenupPayload{TargetID: engagedID}),
+		})
+	}
+
 	// 4. Marry [M] (Strictly requires engaged/long-term partner; never spawns stranger!)
 	marrySub := pick("Requires engaged or long-term close partner", "Нужна помолвка или близкий партнёр")
 	if marryTargetName != "" {
@@ -1129,8 +1190,24 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, marrySpec)
 
+	if spouseID != 0 && spouseStage != modern.StageSeparated {
+		specs = append(specs, ActionSpec{
+			ID:       "people:separate",
+			Category: ActionCatPeople,
+			Order:    48,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.romance_kind.separate", nil)),
+			Subtitle: spouseName,
+			Keywords: "separate separation spouse пауза расставание",
+			Command:  hubCmd(CmdSeparate, SeparatePayload{SpouseID: spouseID}),
+		})
+	}
+
 	// 5. Divorce
-	divSub := pick("50/50 liquid asset division", "Раздел ликвидных активов 50/50")
+	divSub := pick("Marital asset & alimony division", "Раздел совместных активов и алименты")
+	if soc.MaritalPropText != "" && soc.DivorceAccessText != "" {
+		divSub = soc.MaritalPropText + " · " + soc.DivorceAccessText
+	}
 	if spouseName != "" {
 		divSub = spouseName + " · " + divSub
 	}
@@ -1141,7 +1218,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Kind:     ActionKindCommand,
 		Title:    pick("File for Divorce", "Подать на развод"),
 		Subtitle: divSub,
-		Keywords: "divorce split spouse развод брак",
+		Keywords: "divorce split spouse annulment развод брак аннулирование",
 		Command:  hubCmd(CmdDivorce, DivorcePayload{SpouseID: spouseID}),
 	})
 

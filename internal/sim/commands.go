@@ -72,8 +72,19 @@ func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
 func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
 	var base int
 	switch env.Type {
-	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby:
+	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute:
 		base = 0
+	case CmdDivorce:
+		var dp DivorcePayload
+		_ = json.Unmarshal(env.Payload, &dp)
+		switch dp.Mode {
+		case "contested":
+			base = 4
+		case "annulment":
+			base = 6
+		default:
+			base = 2
+		}
 	case CmdRelocate, CmdPromoteAndRelocate, CmdStartBusiness, CmdSpinoutDeepTech, CmdTakeMortgage, CmdExitBusiness:
 		base = 2
 	default:

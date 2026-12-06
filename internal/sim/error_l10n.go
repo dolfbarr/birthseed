@@ -563,6 +563,32 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Outreach campaign is cooling down — try again in a few months.", "Кампания поиска на перезарядке — повторите через несколько месяцев.")
 	case strings.Contains(lower, "venture campaigns unavailable during bankruptcy"):
 		return pick("Venture campaigns are unavailable during bankruptcy.", "Венчурные кампании недоступны в период банкротства.")
+	case strings.Contains(lower, "finance_requires_partner"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.finance_requires_partner", nil))
+	case strings.Contains(lower, "partner_supported_trust"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.partner_supported_trust", nil))
+	case strings.Contains(lower, "supporter_insufficient"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.supporter_insufficient", nil))
+	case strings.Contains(lower, "finance_cooldown"):
+		return pick("Household finance scheme can be changed once every 6 months.", "Режим семейного бюджета можно менять раз в 6 месяцев.")
+	case strings.Contains(lower, "prenup_requires_engaged"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.prenup_requires_engaged", nil))
+	case strings.Contains(lower, "prenup_threshold"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.prenup_threshold", nil))
+	case strings.Contains(lower, "divorce_phl_annulment"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.divorce_phl_annulment", nil))
+	case strings.Contains(lower, "divorce_wait_required"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.divorce_wait_required", nil))
+	case strings.Contains(lower, "no_active_dispute"):
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.no_active_dispute", nil))
+	case strings.Contains(lower, "insufficient funds for divorce legal fees"):
+		return pick("Insufficient funds to cover divorce filing and legal fees.", "Недостаточно средств на госпошлину и судебные расходы развода.")
+	case strings.Contains(lower, "insufficient funds for counseling"):
+		return pick("Insufficient funds to cover couples counseling fees.", "Недостаточно средств для оплаты семейного психотерапевта.")
+	case strings.Contains(lower, "insufficient funds for prenuptial drafting"):
+		return pick("Insufficient funds for prenuptial legal drafting.", "Недостаточно средств для оформления брачного договора.")
+	case strings.Contains(lower, "trial separation requires spouse"):
+		return pick("Trial separation is only available between married spouses.", "Временное раздельное проживание доступно только в браке.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

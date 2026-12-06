@@ -80,13 +80,19 @@ func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {
 		t.Fatalf("expected stranger TargetID=0 marriage rejected in EN/RU, got EN=%q RU=%q", prevZeroEN.ErrorText, prevZeroRU.ErrorText)
 	}
 
-	// 2. Marriage via engaged partner + HaveChild + Divorce (50/50 split!).
+	// 2. Marriage via engaged partner + HaveChild + Divorce (v0.12.1 legal fee + marital-gain split).
 	_ = marryEligiblePartnerForTest(t, eng)
 	mustApply(t, eng, sim.CmdHaveChild, sim.HaveChildPayload{})
 	usdBeforeDivorce := ws.Ledger.Balance(origActorID, "usd")
 	mustApply(t, eng, sim.CmdDivorce, sim.DivorcePayload{SpouseID: 0})
-	if ws.Ledger.Balance(origActorID, "usd") != usdBeforeDivorce-usdBeforeDivorce/2 {
-		t.Fatalf("expected 50/50 divorce asset split, before=%d after=%d", usdBeforeDivorce, ws.Ledger.Balance(origActorID, "usd"))
+	if ws.Ledger.Balance(origActorID, "usd") >= usdBeforeDivorce {
+		t.Fatalf("expected divorce fee/settlement debit, before=%d after=%d", usdBeforeDivorce, ws.Ledger.Balance(origActorID, "usd"))
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("VerifyConservation after divorce: %v", err)
+	}
+	if len(ws.Graph.Outgoing(origActorID, kernel.RelExSpouse)) == 0 {
+		t.Fatalf("expected RelExSpouse edge preserved after divorce")
 	}
 
 	// 3. Advance 1 year so cohort peers autonomously get hired and start investing.

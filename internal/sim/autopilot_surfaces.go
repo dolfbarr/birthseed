@@ -391,6 +391,67 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "defend_routine":
 			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 1.5}
 		}
+	case modern.StoryletRomanceActiveDispute:
+		switch ch.ID {
+		case "compromise_repair":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 8, StressDelta: -2}
+		case "talk_apologize":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 5, StressDelta: -1}
+		case "separate_escalate":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 12, RiskExposure: 3.0}
+		}
+	case modern.StoryletRomanceWorkaholicNeglect:
+		switch ch.ID {
+		case "rebalance_hours":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: -4}
+		case "compensatory_getaway":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 10, StressDelta: -6, CashCostUSD: 60_000}
+		case "prioritize_career":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 2.0}
+		}
+	case modern.StoryletRomanceLDRCrossroads:
+		switch ch.ID {
+		case "plan_relocation":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6}
+		case "ldr_travel_visits":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 8, StressDelta: -2, CashCostUSD: 30_000}
+		case "end_amicably":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 2.5}
+		}
+	case modern.StoryletRomanceFinancialStrain:
+		switch ch.ID {
+		case "frugal_budget_together":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 8, StressDelta: -2}
+		case "draw_savings_cushion":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 3, StressDelta: -1}
+		case "argue_over_spending":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 2.5}
+		}
+	case modern.StoryletRomanceTemptation:
+		switch ch.ID {
+		case "stay_faithful":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: -1}
+		case "confess_counseling":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2, CashCostUSD: 30_000}
+		case "cross_the_line":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 20, RiskExposure: 9.0, IsIrreversible: true}
+		}
+	case modern.StoryletRomanceBetrayalDiscovered:
+		switch ch.ID {
+		case "counseling_repair":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: 2}
+		case "stay_for_stability":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 1.5}
+		case "file_divorce_end":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 14, RiskExposure: 3.0, IsIrreversible: true}
+		}
 	}
 	_ = pc
 	_ = cc
@@ -1775,6 +1836,38 @@ func (e *Engine) runProactiveSocialAndFamily(
 		return false, ""
 	}
 	soc := e.QuerySocial("en")
+
+	// 0. Proactive conflict resolution & couples counseling before stress spirals.
+	if len(soc.ActiveDisputes) > 0 && *executed < maxCmds {
+		disp := soc.ActiveDisputes[0]
+		for _, act := range []string{modern.DisputeActCompromise, modern.DisputeActTalkItOut, modern.DisputeActApologize, modern.DisputeActCounseling} {
+			rawD, _ := MarshalPayload(ResolveDisputePayload{PartnerID: disp.PartnerID, ActionKind: act})
+			envD := kernel.CommandEnvelope{Type: CmdResolveDispute, Payload: rawD}
+			if e.Preview("en", envD).Valid {
+				if _, err := e.Apply(envD); err == nil {
+					*executed++
+					return false, ""
+				}
+			}
+		}
+	}
+	if prof.AgeYears >= 18 && *executed < maxCmds && ws.Clock.Tick%2 == 0 {
+		for _, c := range soc.Contacts {
+			if !c.Alive || (c.Relation != kernel.RelSpouse && c.Relation != kernel.RelPartner) || c.InCounseling {
+				continue
+			}
+			if c.Strain >= 45 && prof.RunwayMonths >= 4.0 {
+				rawC, _ := MarshalPayload(RomanceActionPayload{TargetID: c.PersonID, Kind: "counseling"})
+				envC := kernel.CommandEnvelope{Type: CmdRomanceAction, Payload: rawC}
+				if e.Preview("en", envC).Valid {
+					if _, err := e.Apply(envC); err == nil {
+						*executed++
+						return false, ""
+					}
+				}
+			}
+		}
+	}
 
 	// 1. Online Dating, Structured Courtship, Marriage & Childbirth consideration (respecting milestone guardrails!).
 	if prof.AgeYears >= 20 && !prof.HasSpouse && soc.DatingProfile.Active && (pc.BandwidthUsed > pc.BandwidthCap-2 || prof.Stress >= 78) && *executed < maxCmds {

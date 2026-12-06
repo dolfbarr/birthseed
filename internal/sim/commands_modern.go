@@ -112,7 +112,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletYouthExpulsion:
 		e.resolveYouthExpulsion(ctx, choiceID)
 		return
-	case modern.StoryletRomanceFirstSpark, modern.StoryletRomanceDatingCatfish, modern.StoryletRomanceCohabitHabits:
+	case modern.StoryletRomanceFirstSpark, modern.StoryletRomanceDatingCatfish, modern.StoryletRomanceCohabitHabits,
+		modern.StoryletRomanceActiveDispute, modern.StoryletRomanceWorkaholicNeglect, modern.StoryletRomanceLDRCrossroads,
+		modern.StoryletRomanceFinancialStrain, modern.StoryletRomanceTemptation, modern.StoryletRomanceBetrayalDiscovered:
 		e.resolveRomanceStoryletChoice(ctx, intr, choiceID)
 		return
 	}
@@ -2046,6 +2048,7 @@ func (h *applyJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 
 type RelocatePayload struct {
 	TargetCityID kernel.EntityID `json:"target_city_id"`
+	PartnerPlan  string          `json:"partner_plan,omitempty"` // "" | "move_together" | "long_distance" | "split_up"
 }
 
 type relocatePlan struct {
@@ -2060,6 +2063,10 @@ type relocatePlan struct {
 	MovingCostLocal  kernel.Amount
 	ExitTaxFromLocal kernel.Amount
 	DepthUSD         kernel.Amount
+	PartnerPlan      string
+	PartnerID        kernel.EntityID
+	PartnerRelID     kernel.RelationID
+	PartnerMoveOdds  float64
 }
 
 type relocateHandler struct{ eng *Engine }
@@ -2166,10 +2173,41 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			Delta:  "-" + h.eng.FormatDisplayMoney(exitTaxFromLocal, fromCC.Currency),
 		})
 	}
+	pRel, pEnt := activeHouseholdPartnerRel(state, h.eng.Components, actor.ID)
+	partnerPlan := p.PartnerPlan
+	if partnerPlan != "" && partnerPlan != "move_together" && partnerPlan != "long_distance" && partnerPlan != "split_up" {
+		return ActionPlan{}, fmt.Errorf("%w: unknown relocate partner_plan %q", ErrInvalidCommand, p.PartnerPlan)
+	}
+	var pID kernel.EntityID
+	var pRelID kernel.RelationID
+	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
+	moveOdds := 1.0
+	if pRel != nil && pEnt != nil {
+		pID = pEnt.ID
+		pRelID = pRel.ID
+		if partnerPlan == "move_together" {
+			pPC, _, _ := kernel.GetComponent[modern.PersonComponent](pEnt, h.eng.Components, modern.CompPerson)
+			pCar, hasPCar, _ := kernel.GetComponent[modern.CareerComponent](pEnt, h.eng.Components, modern.CompCareer)
+			pRung := 0
+			if hasPCar && pCar.EmployerID != 0 {
+				pRung = pCar.Rung
+			}
+			wageRatio := 1.0
+			if fromCityEnt := state.Entities.Get(pc.ResidenceCityID); fromCityEnt != nil {
+				if fc, okF, _ := kernel.GetComponent[modern.CityComponent](fromCityEnt, h.eng.Components, modern.CompCity); okF && fc.MedianFormalWage > 0 {
+					wageRatio = float64(tCity.MedianFormalWage) / float64(fc.MedianFormalWage)
+				}
+			}
+			res := modern.ComputePartnerRelocateOdds(modern.RelationStage(pRel), pRel.Strength, wageRatio, pRung, pPC.Traits)
+			moveOdds = res.FinalOdds
+			oddsDTO = oddsFromResult(h.eng, "en", res)
+		}
+	}
+
 	return ActionPlan{
 		CommandType:      CmdRelocate,
 		GuaranteedDeltas: deltas,
-		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		Odds:             oddsDTO,
 		InternalData: relocatePlan{
 			ActorID:          actor.ID,
 			FromCountryID:    pc.ResidenceCountryID,
@@ -2182,6 +2220,10 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			MovingCostLocal:  movingCost,
 			ExitTaxFromLocal: exitTaxFromLocal,
 			DepthUSD:         tCity.MonthlyDepthUSD,
+			PartnerPlan:      partnerPlan,
+			PartnerID:        pID,
+			PartnerRelID:     pRelID,
+			PartnerMoveOdds:  moveOdds,
 		},
 	}, nil
 }
@@ -2240,6 +2282,69 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
+	}
+
+	if p.PartnerID != 0 {
+		if pRel := ws.Graph.Get(p.PartnerRelID); pRel != nil {
+			if pRel.Meta == nil {
+				pRel.Meta = make(map[string]float64)
+			}
+			pEnt := ws.Entities.Get(p.PartnerID)
+			switch p.PartnerPlan {
+			case "move_together":
+				rng := kernel.SplitRNG(ws.Seed, "relocate_partner", p.PartnerID, ws.Clock.Tick)
+				if pEnt != nil && pEnt.Alive && rng.Float64() < p.PartnerMoveOdds {
+					if pPC, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP {
+						oldPartnerCity := pPC.ResidenceCityID
+						pPC.ResidenceCityID = p.TargetCityID
+						pPC.ResidenceCountryID = p.TargetCountryID
+						_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompPerson, pPC)
+						if pCar, okC, _ := kernel.GetComponent[modern.CareerComponent](pEnt, ctx.Components, modern.CompCareer); okC && pCar.EmployerID != 0 && pCar.RemoteTier == modern.RemoteOnsite {
+							pPC.CareerHistory = modern.RecordCareerHistoryTick(pPC.CareerHistory, pCar, ws.Clock.Tick, 0)
+							for _, eEmp := range ws.Graph.Outgoing(pEnt.ID, kernel.RelEmployedBy) {
+								ws.Graph.Remove(eEmp.ID)
+							}
+							pCar.EmployerID = 0
+							pCar.MonthlySalary = 0
+							pCar.Rung = 0
+							_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompCareer, pCar)
+							_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompPerson, pPC)
+						}
+						// Relocate co-residing minor children atomically.
+						for _, ce := range ws.Graph.Outgoing(p.ActorID, kernel.RelChild) {
+							if ch := ws.Entities.Get(ce.To); ch != nil && ch.Alive {
+								if cPC, okCh, _ := kernel.GetComponent[modern.PersonComponent](ch, ctx.Components, modern.CompPerson); okCh && cPC.AgeYears < 18 && cPC.ResidenceCityID == oldPartnerCity {
+									cPC.ResidenceCityID = p.TargetCityID
+									cPC.ResidenceCountryID = p.TargetCountryID
+									_ = kernel.SetComponent(ch, ctx.Components, modern.CompPerson, cPC)
+								}
+							}
+						}
+					}
+					modern.RemoveRelationTag(pRel, "ldr")
+					pRel.Meta[modern.MetaLDRMonths] = 0
+					pRel.Meta[modern.MetaStrain] = clampFloat(pRel.Meta[modern.MetaStrain]+12, 0, 100)
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.partner_moved_together", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.PartnerID)}), nil)
+				} else {
+					modern.SetRelationTag(pRel, "ldr")
+					pRel.Meta[modern.MetaStrain] = clampFloat(pRel.Meta[modern.MetaStrain]+6, 0, 100)
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.partner_declined_move", map[string]kernel.ParamValue{"Target": kernel.EntityParam(p.PartnerID)}), nil)
+				}
+			case "split_up":
+				if pRel.Kind == kernel.RelSpouse {
+					modern.SetRelationStage(pRel, modern.StageSeparated, ws.Clock.Tick)
+				} else {
+					ws.Graph.Remove(pRel.ID)
+					ws.Graph.Add(kernel.Relation{From: p.ActorID, To: p.PartnerID, Kind: kernel.RelExPartner, Symmetric: true, Strength: 35, Tags: []string{modern.StageBrokenUp}, CreatedAt: ws.Clock.Tick})
+				}
+			default: // "" or "long_distance"
+				if pEnt != nil {
+					if pPC, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP && pPC.ResidenceCityID != p.TargetCityID {
+						modern.SetRelationTag(pRel, "ldr")
+					}
+				}
+			}
+		}
 	}
 
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
