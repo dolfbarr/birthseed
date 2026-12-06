@@ -90,6 +90,8 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 	if actor == nil || !actor.Alive {
 		return
 	}
+	agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, nil, nil, nil, nil)
+	friendDecay := 0.25 * (1.0 - agg.FriendDecayDiscount)
 	support := 0.0
 	// Close birth/chosen family relations provide steady emotional support with zero trust decay;
 	// non-family friends/mentors gently decay unless maintained.
@@ -113,7 +115,7 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 				}
 			}
 			if kind == kernel.RelFriend || kind == kernel.RelMentor {
-				rel.Strength = clampVal(rel.Strength-0.25, 0, 100)
+				rel.Strength = clampVal(rel.Strength-friendDecay, 0, 100)
 			}
 			if rel.Strength >= 60 {
 				support += 0.15

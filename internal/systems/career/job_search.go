@@ -391,8 +391,17 @@ func (s *System) tickJobSearchAndInterviews(
 		mm.InviteDelta, mm.SpecBonusDelta, expMatch.InviteDelta, rep, hasNetwork, remTier,
 		pc.ChronicBurnout, pc.JobSearchMonthsActive, luckBias,
 	)
-	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 {
-		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta))
+	var carPtr *modern.CareerComponent
+	if employed {
+		carPtr = &career
+	}
+	agg := s.itemEffects(ctx, ent, *pc, carPtr)
+	itemInviteDelta := agg.NetworkingBonus
+	if remTier != modern.RemoteOnsite {
+		itemInviteDelta += agg.RemoteInterviewAdd
+	}
+	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 {
+		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta))
 	}
 
 	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {
@@ -709,7 +718,7 @@ func (s *System) activeCredTags(ctx *kernel.TickContext, actor *kernel.Entity, w
 			continue
 		}
 		ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itemEnt, ctx.Components, modern.CompItem)
-		if !ok {
+		if !ok || !ic.IsActivePaid() {
 			continue
 		}
 		if ctx.Catalog != nil {

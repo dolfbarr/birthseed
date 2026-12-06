@@ -43,7 +43,7 @@ func actorHasTaxRetainerItem(ws *kernel.WorldState, comps *kernel.ComponentRegis
 		if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
 			continue
 		}
-		if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, comps, modern.CompItem); ok && ic.DefID == "tax_legal_retainer" {
+		if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, comps, modern.CompItem); ok && ic.DefID == "tax_legal_retainer" && ic.IsActivePaid() {
 			return true
 		}
 	}

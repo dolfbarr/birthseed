@@ -171,10 +171,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		city, country, hasGeo := s.personGeo(ctx, pc)
 
 		// 1. Compute v0.10.2 Bandwidth, OngoingStressLoad, OU homeostasis & 3-tier Stress Breaks.
-		bwUsed, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf := s.buildStressContext(ctx, ent, &pc, city, country, hasGeo)
+		bwUsed, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf, agg := s.buildStressContext(ctx, ent, &pc, city, country, hasGeo)
 		pc.BandwidthUsed = bwUsed
 		if err := ApplyV0102StressTick(ctx, ent, &pc, stressIn, buf); err != nil {
 			return err
+		}
+		if agg.HealthRegenMonthly > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+			curHP := ent.BaseStats[statHealth]
+			if curHP < 95 {
+				ent.BaseStats[statHealth] = clamp(curHP+agg.HealthRegenMonthly, 0, 95)
+			}
 		}
 
 		// 2. Childhood schooling, teen work attenuation, active university degrees, UniTier bonuses & stipends.
@@ -196,7 +202,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
 				curEdu,
-				baseEdu,
+				baseEdu*(1.0+agg.StudyRateBonus),
 				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 			)
@@ -205,7 +211,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
 				curEdu,
-				0.20,
+				0.20*(1.0+agg.StudyRateBonus),
 				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 			)
@@ -236,7 +242,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 
 				curEdu := ent.BaseStats["core:stat:education"]
-				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(pc.EnrolledUniTier)
+				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(pc.EnrolledUniTier) * (1.0 + agg.StudyRateBonus)
 				eduDelta := modern.ApplySoftCapGain(
 					curEdu,
 					monthlyGain,
@@ -386,7 +392,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			if pc.AgeYears >= 18 {
-				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo)
+				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, agg)
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
 				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
 			}
@@ -435,6 +441,7 @@ func (*System) buildStressContext(
 	minorChildAgesMo []int,
 	stressIn modern.OngoingStressInput,
 	buf modern.PassiveStressBuffer,
+	agg modern.ItemAggregateEffects,
 ) {
 	ws := ctx.State
 	pid := ent.ID
@@ -496,8 +503,16 @@ func (*System) buildStressContext(
 	var employed bool
 	var careerRung int
 	var careerBranch string
+	var carPtr *modern.CareerComponent
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	if hasGeo {
+		cityPtr = &city
+		ccPtr = &cc
+	}
 	if car, ok, err := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); err == nil && ok && car.EmployerID != 0 {
 		employed = true
+		carPtr = &car
 		careerRung = car.Rung
 		careerBranch = car.Branch
 		if pc.AgeYears >= 18 {
@@ -508,6 +523,7 @@ func (*System) buildStressContext(
 			}
 		}
 	}
+	agg = modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, cityPtr, ccPtr, pc, carPtr)
 
 	isStudent := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
 	if pc.AgeYears >= 18 && !pc.Retired && !isStudent && !employed && len(selfHeadcounts) == 0 && gmManagedCount == 0 {
@@ -573,6 +589,15 @@ func (*System) buildStressContext(
 			case kernel.FocusRecover:
 				used += 5
 			}
+		}
+		if employed && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
+			used -= agg.CommuteBWSave
+		}
+		if ((employed && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || isStudent) && agg.RemoteBWSave > 0 {
+			used -= agg.RemoteBWSave
+		}
+		if used < 0 {
+			used = 0
 		}
 	}
 
@@ -644,22 +669,39 @@ func (*System) buildStressContext(
 
 	var runway float64
 	if hasGeo && pc.AgeYears >= 18 && cc.Currency != "" {
-		_, _, baseUpkeep := EstimateMonthlyLivingCost(ws, city, cc, *pc, hasPrimary || spouseOwnsPrimary)
+		_, _, baseUpkeep := EstimateMonthlyLivingCostWithItems(ws, city, cc, *pc, hasPrimary || spouseOwnsPrimary, agg)
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		childUpkeep := modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
-		monthlyOutUSD := modern.ConvertCurrencyFX(ws, baseUpkeep+childUpkeep, cc.Currency, "usd")
+		nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, pid)
+		itemUpkeep := modern.EstimateMonthlyItemUpkeep(ws, ctx.Components, ctx.Catalog, pid, &city, &cc, carPtr, nwUSD)
+		monthlyOutUSD := modern.ConvertCurrencyFX(ws, baseUpkeep+childUpkeep+itemUpkeep, cc.Currency, "usd")
 		if monthlyOutUSD > 0 {
 			runway = float64(modern.ComputeLiquidUSD(ws, pid)) / float64(monthlyOutUSD)
 		}
 	}
 
+	ambientID := fmt.Sprintf("item:ambient:%d", pid)
+	if agg.AmbientStressOffset < -0.01 {
+		_ = ws.Modifiers.Add(kernel.Modifier{
+			ID:       ambientID,
+			EntityID: pid,
+			Stat:     statStress,
+			Op:       kernel.ModAdd,
+			Value:    agg.AmbientStressOffset,
+			Source:   kernel.NewTextRef("modern.delta.item", nil),
+		})
+	} else {
+		ws.Modifiers.RemoveByID(ambientID)
+	}
+
 	var itemStressOffset float64
 	_, breakdown := ws.Modifiers.InspectStat([]kernel.EntityID{pid}, statStress, 0, -100, 100, true)
 	for _, b := range breakdown {
-		if b.Op == kernel.ModAdd && strings.HasPrefix(b.ModifierID, "item:") {
+		if b.Op == kernel.ModAdd && strings.HasPrefix(b.ModifierID, "item:") && b.ModifierID != ambientID {
 			itemStressOffset += b.Value
 		}
 	}
+	itemStressOffset = clamp(itemStressOffset+agg.AmbientStressOffset, modern.MaxItemStressModifier, 0)
 
 	focus := kernel.FocusRecover
 	if pid == ws.ActiveActorID {
@@ -745,7 +787,7 @@ func (*System) buildStressContext(
 
 	out := modern.OngoingStressLoad(stressIn)
 	used += out.BusinessBW + out.ConcurrentSwitchBW + out.ChildBW + out.TraumaBWPenalty
-	return used, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf
+	return used, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, stressIn, buf, agg
 }
 
 func (*System) personGeo(ctx *kernel.TickContext, pc modern.PersonComponent) (modern.CityComponent, modern.CountryComponent, bool) {
@@ -815,6 +857,51 @@ func EstimateMonthlyLivingCost(
 	return rentLocal, livingLocal, totalLocal
 }
 
+// EstimateMonthlyLivingCostWithItems applies owned item food and utility living discounts on top of
+// EstimateMonthlyLivingCost while enforcing minimum baseline living/housing floors.
+func EstimateMonthlyLivingCostWithItems(
+	ws *kernel.WorldState,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	pc modern.PersonComponent,
+	ownsPrimary bool,
+	agg modern.ItemAggregateEffects,
+) (rentLocal, livingLocal, totalLocal kernel.Amount) {
+	rentLocal, livingLocal, _ = EstimateMonthlyLivingCost(ws, city, cc, pc, ownsPrimary)
+	if pc.AgeYears < 18 {
+		return 0, 0, 0
+	}
+	if agg.FoodLivingDiscount > 0 {
+		discBps := int64(math.Round(clamp(agg.FoodLivingDiscount, 0, 0.25) * 10_000))
+		if saved, err := kernel.MulDiv(livingLocal, discBps, 10_000); err == nil && saved > 0 {
+			livingLocal -= saved
+			if livingLocal < 50 {
+				livingLocal = 50
+			}
+		}
+	}
+	if agg.UtilLivingDiscount > 0 {
+		utilBps := int64(math.Round(clamp(agg.UtilLivingDiscount, 0, 0.25) * 10_000))
+		if ownsPrimary {
+			if saved, err := kernel.MulDiv(rentLocal, utilBps, 10_000); err == nil && saved > 0 {
+				rentLocal -= saved
+				if rentLocal < 50 {
+					rentLocal = 50
+				}
+			}
+		} else if utilBase, err := kernel.MulDiv(livingLocal, 2500, 10_000); err == nil && utilBase > 0 {
+			if saved, err := kernel.MulDiv(utilBase, utilBps, 10_000); err == nil && saved > 0 {
+				livingLocal -= saved
+				if livingLocal < 50 {
+					livingLocal = 50
+				}
+			}
+		}
+	}
+	totalLocal = rentLocal + livingLocal
+	return rentLocal, livingLocal, totalLocal
+}
+
 func (*System) payMonthlyUpkeep(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
@@ -823,12 +910,13 @@ func (*System) payMonthlyUpkeep(
 	cc modern.CountryComponent,
 	ownsPrimary bool,
 	minorChildAgesMo []int,
+	agg modern.ItemAggregateEffects,
 ) {
 	ws := ctx.State
 	if cc.HouseholdPoolID == 0 || pc.AgeYears < 18 {
 		return
 	}
-	_, _, upkeep := EstimateMonthlyLivingCost(ws, city, cc, *pc, ownsPrimary)
+	_, _, upkeep := EstimateMonthlyLivingCostWithItems(ws, city, cc, *pc, ownsPrimary, agg)
 	if len(minorChildAgesMo) > 0 {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
@@ -848,17 +936,120 @@ func (*System) payMonthlyUpkeep(
 		pc.UpkeepShortfallStreak = 0
 	}
 
-	// Owned item monthly upkeep.
-	for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelOwns) {
+	var carPtr *modern.CareerComponent
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+		carPtr = &car
+	}
+	nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
+	touchedItems := false
+	edges := slices.Clone(ws.Graph.Outgoing(ent.ID, kernel.RelOwns))
+	for _, edge := range edges {
 		itemEnt := ws.Entities.Get(edge.To)
 		if itemEnt == nil || !itemEnt.Alive || itemEnt.Kind != kernel.KindItem {
 			continue
 		}
 		ic, ok, err := kernel.GetComponent[modern.ItemComponent](itemEnt, ctx.Components, modern.CompItem)
-		if err != nil || !ok || ic.UpkeepMonthly <= 0 {
+		if err != nil || !ok {
 			continue
 		}
-		_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, ic.Currency, cc.Currency, ic.UpkeepMonthly, depth, "item:upkeep")
+		isSub := ic.Surface == string(kernel.SurfaceSubscription)
+		if isSub && !ic.SubscriptionActive {
+			continue
+		}
+		up := ic.UpkeepMonthly
+		ccy := ic.Currency
+		if ccy == "" {
+			ccy = cc.Currency
+		}
+		var hasDef bool
+		var def kernel.ItemDef
+		if ctx.Catalog != nil {
+			def, hasDef = ctx.Catalog.ItemDef(ic.DefID)
+			if hasDef {
+				_, dynUp := modern.ComputeItemPricing(ws, ctx.Components, &city, &cc, carPtr, def, nwUSD)
+				if dynUp > 0 || isSub {
+					up = dynUp
+					ccy = cc.Currency
+					ic.UpkeepMonthly = up
+					ic.Currency = ccy
+				}
+			}
+		}
+		if up <= 0 {
+			if isSub {
+				ic.SubscribedMonths++
+				_ = kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, ic)
+			}
+			continue
+		}
+		catTag := "item:upkeep"
+		if isSub {
+			catTag = "subscription:premium"
+		}
+		if payErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, ccy, cc.Currency, up, depth, catTag); payErr != nil {
+			ic.MissedUpkeepMonths++
+			wasLapsed := ic.UpkeepLapsed
+			ic.UpkeepLapsed = true
+			if !wasLapsed {
+				ws.Modifiers.RemoveBySourceTag(fmt.Sprintf("item:%d", itemEnt.ID))
+			}
+			if isSub {
+				nameRef := itemEnt.NameRef
+				if hasDef && def.NameKey != "" {
+					nameRef = kernel.NewTextRef(def.NameKey, nil)
+				}
+				if ic.MissedUpkeepMonths >= 2 {
+					ic.SubscriptionActive = false
+					itemEnt.Alive = false
+					ws.Graph.Remove(edge.ID)
+					if ic.DefID == "tax_legal_retainer" {
+						pc.TaxRetainerActive = false
+					}
+					if ent.ID == ws.ActiveActorID {
+						ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.policy_lapsed", map[string]kernel.ParamValue{
+							"Item": kernel.RefParam(nameRef),
+						}), nil)
+					}
+				} else if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.policy_grace", map[string]kernel.ParamValue{
+						"Item": kernel.RefParam(nameRef),
+					}), nil)
+				}
+			}
+			_ = kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, ic)
+			touchedItems = true
+			continue
+		}
+		wasLapsed := ic.UpkeepLapsed
+		ic.MissedUpkeepMonths = 0
+		ic.UpkeepLapsed = false
+		if isSub {
+			ic.SubscribedMonths++
+		}
+		if wasLapsed && hasDef {
+			tag := fmt.Sprintf("item:%d", itemEnt.ID)
+			for i, m := range def.GrantedModifiers {
+				if m.Stat == statStress && m.Value < 0 {
+					continue
+				}
+				_ = ws.Modifiers.Add(kernel.Modifier{
+					ID:        fmt.Sprintf("%s:%d", tag, i),
+					EntityID:  ent.ID,
+					Stat:      m.Stat,
+					Op:        m.Op,
+					Value:     m.Value,
+					Source:    kernel.NewTextRef(def.NameKey, nil),
+					SourceTag: tag,
+				})
+			}
+			touchedItems = true
+		}
+		if isSub || wasLapsed || hasDef {
+			_ = kernel.SetComponent(itemEnt, ctx.Components, modern.CompItem, ic)
+		}
+	}
+	if touchedItems && ctx.Catalog != nil {
+		modern.RebuildActorItemTags(ws, ctx.Components, ctx.Catalog, ent)
 	}
 }
 

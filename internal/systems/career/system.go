@@ -260,12 +260,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil {
 			return err
 		}
+		var carPtr *modern.CareerComponent
+		if hasCareer && career.EmployerID != 0 {
+			carPtr = &career
+		}
+		agg := s.itemEffects(ctx, ent, pc, carPtr)
 		if pid == ws.ActiveActorID {
-			s.applyFocus(ws.Focus, ent, &career, hasCareer, pc)
+			s.applyFocus(ws.Focus, ent, &career, hasCareer, pc, agg)
 			// 2b. Hybrid Active Job-Search & Stage 2 Interview progression.
 			s.tickJobSearchAndInterviews(ctx, ent, &pc, career, hasCareer)
 		}
-		s.processSideHustle(ctx, ent, &pc)
+		s.processSideHustle(ctx, ent, &pc, agg)
 		s.processRSUVesting(ctx, pid, pc, career, hasCareer)
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
@@ -286,6 +291,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		if pc.ActiveSideHustle != "" && pc.BandwidthUsed > pc.BandwidthCap {
 			career.Performance = clamp(career.Performance-1.0, 0, 100)
+		}
+		if agg.WorkPerfMonthly > 0 {
+			career.Performance = clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
 		}
 
 		// 3. Output efficiency modifier (burnout / max-stress -25% debuff).
@@ -474,7 +482,26 @@ func (s *System) paySeveranceInstallment(ctx *kernel.TickContext, pid kernel.Ent
 	}
 }
 
-func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *modern.CareerComponent, hasCareer bool, pc modern.PersonComponent) {
+func (s *System) itemEffects(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, car *modern.CareerComponent) modern.ItemAggregateEffects {
+	if ctx == nil || ent == nil || ctx.State == nil {
+		return modern.ItemAggregateEffects{}
+	}
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
+	if cityEnt := ctx.State.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+		if city, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); ok {
+			cityPtr = &city
+		}
+	}
+	if cEnt := ctx.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
+			ccPtr = &cc
+		}
+	}
+	return modern.AggregateActorItemEffects(ctx.State, ctx.Components, ctx.Catalog, ent.ID, cityPtr, ccPtr, &pc, car)
+}
+
+func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *modern.CareerComponent, hasCareer bool, pc modern.PersonComponent, agg modern.ItemAggregateEffects) {
 	eduMult := modern.EduRateMult(pc.Innate, pc.CongenitalTraits)
 	eduCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
 	socMult := modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)
@@ -484,7 +511,7 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 	case kernel.FocusGrindCareer:
 		if pc.AgeYears < 18 {
 			curEdu := ent.BaseStats[statEducation]
-			gain := modern.ApplySoftCapGain(curEdu, 0.10, eduMult, eduCap)
+			gain := modern.ApplySoftCapGain(curEdu, 0.10*(1.0+agg.StudyRateBonus), eduMult, eduCap)
 			ent.BaseStats[statEducation] = clamp(curEdu+gain, 0, 100)
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.9, 0, 100)
 			return
@@ -501,14 +528,15 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 			stressGain = 0.85
 		}
 		curEdu := ent.BaseStats[statEducation]
-		gain := modern.ApplySoftCapGain(curEdu, baseGain, eduMult, eduCap)
+		gain := modern.ApplySoftCapGain(curEdu, baseGain*(1.0+agg.StudyRateBonus), eduMult, eduCap)
 		ent.BaseStats[statEducation] = clamp(curEdu+gain, 0, 100)
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+stressGain, 0, 100)
 	case kernel.FocusNetwork:
 		curRep := ent.BaseStats[statReputation]
-		gain := 0.60 * socMult
+		baseNet := 0.60 * (1.0 + agg.NetworkingBonus)
+		gain := baseNet * socMult
 		if curRep >= 0 {
-			gain = modern.ApplySoftCapGain(curRep, 0.60, socMult, socCap)
+			gain = modern.ApplySoftCapGain(curRep, baseNet, socMult, socCap)
 		}
 		ent.BaseStats[statReputation] = clamp(curRep+gain, -100, 100)
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.6, 0, 100)
@@ -546,7 +574,7 @@ func forfeitEmployerRSUs(ws *kernel.WorldState, pid, employerID kernel.EntityID)
 	}
 }
 
-func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, agg modern.ItemAggregateEffects) {
 	if pc.ActiveSideHustle == "" {
 		return
 	}
@@ -574,6 +602,12 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	gross := modern.ComputeSideHustleMonthlyGross(spec, scaledWage, ent.BaseStats[statEducation])
+	if spec.AdultTaxed && agg.FreelanceYieldBonus > 0 && gross > 0 {
+		bonusBps := int64(math.Round((1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
+		if boosted, bErr := kernel.MulDiv(gross, bonusBps, 10_000); bErr == nil && boosted > gross {
+			gross = boosted
+		}
+	}
 	if gross <= 0 {
 		return
 	}

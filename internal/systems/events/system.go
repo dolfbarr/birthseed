@@ -60,6 +60,7 @@ type storyletEvalCtx struct {
 	married         bool
 	firedOneShots   []string
 	ownedItems      map[string]bool
+	actorTags       map[string]bool
 	activeCredTags  []string
 	congenital      []string
 }
@@ -215,7 +216,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		case kernel.KindBusiness, kernel.KindFirm:
 			isBizOwner = true
 		case kernel.KindItem:
-			if ic, hasIC, _ := kernel.GetComponent[modern.ItemComponent](target, ctx.Components, modern.CompItem); hasIC && ic.DefID != "" {
+			if ic, hasIC, _ := kernel.GetComponent[modern.ItemComponent](target, ctx.Components, modern.CompItem); hasIC && ic.DefID != "" && ic.IsActivePaid() {
 				ownedItems[ic.DefID] = true
 			}
 		default:
@@ -263,6 +264,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		married:         married,
 		firedOneShots:   pc.FiredOneShotStorylets,
 		ownedItems:      ownedItems,
+		actorTags:       actor.Tags,
 		activeCredTags:  modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
 		congenital:      pc.CongenitalTraits,
 	}
@@ -498,6 +500,12 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 			}
 		}
 		if !matchedItem {
+			return false
+		}
+	}
+	for _, reqTag := range st.RequiredTags {
+		hasTag := (c.actorTags != nil && c.actorTags[reqTag]) || slices.Contains(c.activeCredTags, reqTag)
+		if !hasTag {
 			return false
 		}
 	}

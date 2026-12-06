@@ -76,7 +76,7 @@ func activeTrackOf(car CareerComponent) string {
 // CareerCredentialBonus computes the additive interview/hiring bonus from owned professional certifications.
 func CareerCredentialBonus(cdef CareerDef, activeTags []string) float64 {
 	bonus := 0.0
-	if cdef.SectorID == "tech" && cdef.Branch != BranchManagement && slices.Contains(activeTags, "certified_tech") {
+	if (cdef.SectorID == "tech" || cdef.SectorID == "defense") && cdef.Branch != BranchManagement && slices.Contains(activeTags, "certified_tech") {
 		bonus += 0.10
 	}
 	if cdef.Branch == BranchManagement && slices.Contains(activeTags, "leadership") {
@@ -84,6 +84,21 @@ func CareerCredentialBonus(cdef CareerDef, activeTags []string) float64 {
 	}
 	if cdef.SectorID == "finance" && slices.Contains(activeTags, "finance_certified") {
 		bonus += 0.12
+	}
+	if (cdef.SectorID == "finance" || cdef.SectorID == "real_estate") && slices.Contains(activeTags, "cpa_certified") {
+		bonus += 0.10
+	}
+	if (cdef.Branch == BranchManagement || ((cdef.SectorID == "tech" || cdef.SectorID == "energy" || cdef.SectorID == "real_estate") && cdef.Rung >= 2 && cdef.Rung <= 4)) && slices.Contains(activeTags, "pmp_certified") {
+		bonus += 0.08
+	}
+	if (cdef.ID == "field_technician" || cdef.ID == "plant_engineer" || cdef.ID == "property_manager" || cdef.ID == "it_support_tech") && slices.Contains(activeTags, "trade_certified") {
+		bonus += 0.10
+	}
+	if cdef.SectorID == "healthcare" && cdef.Rung >= 4 && slices.Contains(activeTags, "board_specialist") {
+		bonus += 0.12
+	}
+	if (cdef.SectorID == "finance" || cdef.SectorID == "legal" || (cdef.Branch == BranchManagement && cdef.Rung >= 3)) && slices.Contains(activeTags, "executive_polish") {
+		bonus += 0.04
 	}
 	if (cdef.SectorID == "energy" || cdef.SectorID == "defense" || cdef.SectorID == "real_estate") && slices.Contains(activeTags, "licensed_engineer") {
 		bonus += 0.12
@@ -113,7 +128,7 @@ func ActiveCredTags(ws *kernel.WorldState, comps *kernel.ComponentRegistry, cata
 			continue
 		}
 		ic, ok, _ := kernel.GetComponent[ItemComponent](itEnt, comps, CompItem)
-		if !ok {
+		if !ok || !ic.IsActivePaid() {
 			continue
 		}
 		def, hasDef := catalog.ItemDef(ic.DefID)

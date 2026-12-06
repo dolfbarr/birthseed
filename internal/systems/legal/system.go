@@ -122,7 +122,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		if pc.LegalDefenseTier > 0 {
 			delta -= 0.55 * float64(pc.LegalDefenseTier)
 		}
-		if pc.TaxRetainerActive {
+		if pc.TaxRetainerActive || ent.Tags["retained_counsel"] {
 			delta -= 0.35
 		}
 		if pc.OffshoreBalanceUSD < offshoreWatchUSD && liquidUSD < highWealthThresholdUSD {
@@ -145,6 +145,13 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 
 		if pc.ComplianceRisk >= 65.0 && ws.StoryletCooldowns[StoryletTaxEnforcement] <= ws.Clock.Tick && !hasPendingEnforcement(ws) {
 			fineUSD := computeEnforcementFineUSD(liquidUSD, pc.OffshoreBalanceUSD)
+			agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, ent.ID, nil, nil, &pc, nil)
+			if agg.AuditPenaltyDiscount > 0 {
+				disc := clamp(agg.AuditPenaltyDiscount, 0, 0.60)
+				if scaledFine, fErr := kernel.MulDiv(fineUSD, int64(math.Round((1.0-disc)*10_000)), 10_000); fErr == nil && scaledFine > 0 {
+					fineUSD = scaledFine
+				}
+			}
 			pc.LegalStatus = modern.LegalStatusIndicted
 			pc.FineOwedUSD = fineUSD
 			ws.StoryletCooldowns[StoryletTaxEnforcement] = ws.Clock.Tick + 24
