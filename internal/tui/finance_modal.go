@@ -393,9 +393,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 		statusHint = livePrev.ErrorText
 		hintStyle = m.Theme.Warning
 	}
-	for _, wl := range WrapStyledLines(statusHint, innerW, hintStyle) {
-		detailLines = append(detailLines, wl)
-	}
+	detailLines = append(detailLines, WrapStyledLines(statusHint, innerW, hintStyle)...)
 	if len(detailLines) > 3 {
 		detailLines = detailLines[:3]
 	}

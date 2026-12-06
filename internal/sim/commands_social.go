@@ -556,13 +556,14 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			}
 		}
 	}
-	if mode == "" {
+	switch mode {
+	case "":
 		if chosen.Strength >= 30 && !hasBetrayalScar && !(law.DivorceAccess == modern.DivorceFaultOrWait && stage != modern.StageSeparated && chosen.Strength < 60) {
 			mode = "amicable"
 		} else {
 			mode = "contested"
 		}
-	} else if mode == "amicable" {
+	case "amicable":
 		if chosen.Strength < 30 || hasBetrayalScar {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Contested", PrereqTextRU: "Спорный развод", Detail: "divorce_wait_required"}
 		}
@@ -703,10 +704,11 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	keptTags = appendUniqueTag(keptTags, modern.StageDivorced)
 	exStrength := 35.0
 	baseShock := 12.0
-	if p.Mode == "contested" {
+	switch p.Mode {
+	case "contested":
 		exStrength = 10.0
 		baseShock = 26.0
-	} else if p.Mode == "annulment" {
+	case "annulment":
 		exStrength = 25.0
 		baseShock = 16.0
 	}

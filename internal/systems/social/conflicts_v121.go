@@ -81,7 +81,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 	}
 
 	sc := modern.StorytellerConfigFor(ws.StorytellerPreset)
-	tpy := int64(ws.Clock.Calendar.TicksPerYear)
+	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
 		tpy = 12
 	}
