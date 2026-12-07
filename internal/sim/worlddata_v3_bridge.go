@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -346,7 +347,7 @@ func buildCountryEduTuitionRow(iso3 string) storage.CountryEducationTuitionRow {
 		EduFamily:                modern.CountryEducationRegion(iso3),
 		LocaleProfileKey:         modern.CountryEducationProfileKey(iso3),
 		LoanRegime:               loanRegime,
-		BlocsMask:                int(modern.ReciprocityBlocsMaskForISO(iso3)),
+		BlocsMask:                reciprocityMaskInt(iso3),
 		TuitionRegime:            string(tp.Regime),
 		MaxUniTier:               string(tp.MaxUniTier),
 		UniQualityCeiling:        tp.UniQualityCeiling,
@@ -388,6 +389,14 @@ func buildCountryEduTuitionRow(iso3 string) storage.CountryEducationTuitionRow {
 		ICLWriteOffMonths:        tp.ICLWriteOffMonths,
 		ICLRealInterestRate:      tp.ICLRealInterestRate,
 	}
+}
+
+func reciprocityMaskInt(iso3 string) int {
+	m := modern.ReciprocityBlocsMaskForISO(iso3)
+	if m > math.MaxInt {
+		m = math.MaxInt
+	}
+	return int(m) // #nosec G115 -- bounded strictly <= math.MaxInt above (reciprocity flags fit bits 0..10)
 }
 
 // BuildPackSyncSnapshot projects WorldDataBundleV3 into packs.WorldDataSyncSnapshot for CheckWithWorldData.

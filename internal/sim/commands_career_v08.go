@@ -436,10 +436,6 @@ func (e *Engine) evaluateItemEligibility(
 	return res
 }
 
-func (e *Engine) computeCredentialExamOdds(state *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent, def kernel.ItemDef) statsdb.OddsResult {
-	return e.computeCredentialExamOddsWithRecert(state, actor, pc, def, itemEligibilityResult{})
-}
-
 func (e *Engine) computeCredentialExamOddsWithRecert(state *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent, def kernel.ItemDef, elig itemEligibilityResult) statsdb.OddsResult {
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	n := pc.Innate.Normalized()

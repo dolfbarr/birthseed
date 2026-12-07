@@ -1312,7 +1312,7 @@ func EvaluateTuitionQuote(in TuitionQuoteInput) TuitionQuote {
 
 	// Non-bloc international students pay host foreign rates (preventing Nordics/EU free-riding while preserving funded PhDs & DEU/FIN/CZE local-lang rules).
 	nonBlocIntl := in.IsInternational && !in.SameBlocParity
-	if nonBlocIntl && !(isPhD && !secondDegree && !isContractOrPrivate) {
+	if nonBlocIntl && (!isPhD || secondDegree || isContractOrPrivate) {
 		var intlAnnual float64
 		switch {
 		case in.HasLocalLangB2 && p.NonBlocLocalLangAnnualUSD > 0:
