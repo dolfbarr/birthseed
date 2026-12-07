@@ -1014,7 +1014,7 @@ func writeKnobsIndexSection(b *bytes.Buffer) {
 	b.WriteString("| --- | --- | --- | --- |\n")
 	b.WriteString("| City Wages & CoL | `packs/modern-2026/geography.yaml` | `median_formal_wage`, `cost_of_living_mult`, `rent_index`, `income_tax_rate`, `sector_bonuses` | NYC `$6,800` / Berlin `€4,100` / Lagos `₦450k` |\n")
 	b.WriteString("| Career Ladder | `packs/modern-2026/careers.yaml` | `min_education`, `wage_mult`, `bandwidth_cost`, `branch`, `grade_key`, `required_majors`, `major_gate_mode` | `15..88` Edu, `0.68x..3.20x` Wage, 55 roles across 8 sectors & dual IC/Mgmt ladders |\n")
-	b.WriteString("| Durable Items & Credentials | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers`, `exam_base_odds`, `jurisdiction_scoped` | 14 items (8 gear/lifestyle + 6 gated professional credentials) |\n")
+	b.WriteString("| Durable Items & Credentials | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers`, `exam_base_odds`, `jurisdiction_scoped` | 20 store items across 5 aisles + 16 gated credentials + 7 subscriptions |\n")
 	b.WriteString("| Merit Raises & Focus | `internal/systems/career/system.go` | Tapered raises `+5%`/`+3%`/`+2%` (`1.65x` role cap), `FocusUpskill` `+0.35/+0.75`, `FocusNetwork` `+0.60` | BLS/OECD calibrated |\n")
 	b.WriteString("| Living Costs & Stress | `internal/systems/household/system.go` | `0.34` rent / `0.28` food base, lifestyle tiers, `1.5 + 0.12*overload`, recovery rates, schooling `+0.30/mo` | `Frugal 0.72x..Luxury 2.50x`, `BWCap 100` |\n")
 	b.WriteString("| Business Scaling | `internal/systems/business/system.go` | `revMult` `[0.40, 3.20]`, GM `1.6x`, `headcount <= 250`, `Productivity [0.5, 2.5]`, `4x TTM EBITDA` | Corp tax `0.60 * income_tax` |\n")

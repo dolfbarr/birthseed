@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `22b69eee33d05b06`
-- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 36 durable items, 59 storylets
+- **Pack SimHash**: `019828f60d3bea23`
+- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 43 durable items, 67 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -278,37 +278,44 @@ xychart-beta
 | Home & Contents Insurance | `subscription` | `local_ppp` | $0 | $45 | Tags: property_insured |
 | Tax & Legal Counsel Retainer | `subscription` | `local_ppp` | $0 | $320 | Tags: retained_counsel |
 | Term Life Insurance | `subscription` | `local_ppp` | $0 | $55 | Tags: term_life_insured |
-| City Commuter Bicycle | `store` | `global_hardware` | $350 | $5 | -2 BW Commute |
+| Monthly City Transit Pass | `subscription` | `local_ppp` | $0 | $95 | -3 BW Commute, -1.0 AmbientStress |
+| Athletic Training Kit | `store` | `regional_indexed` | $220 | $8 | -1.0 AmbientStress |
+| City Commuter Bicycle | `store` | `regional_indexed` | $350 | $5 | -2 BW Commute |
 | Cloud & Security Cert | `credential` | `exam_fee` | $350 | $0 | +2 Rep, +10% Freelance |
 | Driver's License | `credential` | `exam_fee` | $350 | $0 | +1 Rep |
+| Robotics & Maker Kit | `store` | `global_hardware` | $360 | $10 | +4% Study |
 | State Teaching Certification | `credential` | `exam_fee` | $380 | $0 | +3 Rep |
 | Used Laptop | `store` | `global_hardware` | $380 | $0 | +6% Study, -1 BW Remote |
 | Commercial Trade & Safety Ticket | `credential` | `exam_fee` | $450 | $0 | +2 Rep, +15% Freelance |
-| Ergonomic Desk & Chair | `store` | `global_hardware` | $480 | $0 | -2 BW Remote, -1.5 AmbientStress |
+| Ergonomic Desk & Chair | `store` | `regional_indexed` | $480 | $0 | -2 BW Remote, -1.5 AmbientStress |
+| Studio Instrument & Audio Kit | `store` | `regional_indexed` | $480 | $6 | Tags: arts_gear |
 | Project Management Cert (PMP) | `credential` | `exam_fee` | $550 | $0 | +3 Rep |
 | Pharmacy / Dental / RN Board License | `credential` | `exam_fee` | $600 | $0 | +4 Rep |
 | Mid-Range Smartphone | `store` | `global_hardware` | $600 | $25 | Tags: connected_mobile |
-| Kitchen Appliance Set | `store` | `global_hardware` | $650 | $8 | Tags: home_cooking |
+| Kitchen Appliance Set | `store` | `regional_indexed` | $650 | $8 | Tags: home_cooking |
 | Clinical Psychologist License | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
 | Veterinary Board License (NAVLE) | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
 | Home Desktop PC | `store` | `global_hardware` | $950 | $5 | +9% Study, +0.30/mo Perf, +10% Freelance, -2 BW Remote |
 | Chartered / PE / Meister License | `credential` | `exam_fee` | $950 | $0 | +4 Rep |
 | Tailored Business Wardrobe | `store` | `local_ppp` | $1,100 | $25 | +2 Rep |
 | CPA / Chartered Accountant | `credential` | `exam_fee` | $1,200 | $0 | +4 Rep |
+| Flagship Smartphone Pro | `store` | `global_hardware` | $1,200 | $35 | +2 Rep |
 | Bar Admission / Legal License | `credential` | `exam_fee` | $1,350 | $0 | +5 Rep |
 | Registered Architect License (ARB / NCARB) | `credential` | `exam_fee` | $1,600 | $0 | +5 Rep |
 | Clinical Board Sub-Specialty | `credential` | `exam_fee` | $1,800 | $0 | +5 Rep |
 | Solar Inverter Kit | `store` | `global_hardware` | $1,800 | $10 | -5% Util, -2.5 AmbientStress |
 | Medical Board License | `credential` | `exam_fee` | $2,200 | $0 | +5 Rep |
-| Smart HVAC Climate Kit | `store` | `global_hardware` | $2,200 | $20 | -1.0 AmbientStress |
+| Smart HVAC Climate Kit | `store` | `regional_indexed` | $2,200 | $20 | -1.0 AmbientStress |
 | Pro Workstation | `store` | `global_hardware` | $2,600 | $15 | +4 Rep, +12% Study, +0.60/mo Perf, +20% Freelance, -2 BW Remote |
 | CFA Investment Charter | `credential` | `exam_fee` | $3,400 | $0 | +5 Rep |
 | Commercial Pilot ATPL / Maritime License | `credential` | `exam_fee` | $4,200 | $0 | +5 Rep |
-| Used Economy Sedan | `store` | `global_hardware` | $7,500 | $210 | -3 BW Commute, -1.0 AmbientStress |
-| Luxury Watch | `store` | `global_hardware` | $11.5K | $25 | +4 Rep |
+| Used Economy Sedan | `store` | `regional_indexed` | $7,500 | $210 | -3 BW Commute, -1.0 AmbientStress |
+| Luxury Watch | `store` | `asset_tier` | $11.5K | $25 | +4 Rep |
 | Commuter Car | `store` | `global_hardware` | $17.5K | $240 | -4 BW Commute, -1.5 AmbientStress |
 | Electric Crossover EV | `store` | `global_hardware` | $34.0K | $155 | +2 Rep, -4 BW Commute, -1.5 AmbientStress |
-| **All Items Stacked** | **Total (36)** | — | **$102.8K** | **$2,353** | **+0 Edu, +77 Rep, +0 Health, +0 Stress** |
+| Collector Contemporary Art Piece | `store` | `asset_tier` | $35.0K | $40 | +6 Rep |
+| Luxury Executive SUV | `store` | `asset_tier` | $68.0K | $360 | +4 Rep, -4 BW Commute, -1.5 AmbientStress |
+| **All Items Stacked** | **Total (43)** | — | **$208.1K** | **$2,907** | **+0 Edu, +89 Rep, +0 Health, +0 Stress** |
 
 ## 5. Stress Accumulation, Recovery & Health Wear Curves
 
@@ -361,7 +368,7 @@ Edit any file below and run `make balance` to regenerate all charts and tables:
 | --- | --- | --- | --- |
 | City Wages & CoL | `packs/modern-2026/geography.yaml` | `median_formal_wage`, `cost_of_living_mult`, `rent_index`, `income_tax_rate`, `sector_bonuses` | NYC `$6,800` / Berlin `€4,100` / Lagos `₦450k` |
 | Career Ladder | `packs/modern-2026/careers.yaml` | `min_education`, `wage_mult`, `bandwidth_cost`, `branch`, `grade_key`, `required_majors`, `major_gate_mode` | `15..88` Edu, `0.68x..3.20x` Wage, 55 roles across 8 sectors & dual IC/Mgmt ladders |
-| Durable Items & Credentials | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers`, `exam_base_odds`, `jurisdiction_scoped` | 14 items (8 gear/lifestyle + 6 gated professional credentials) |
+| Durable Items & Credentials | `packs/modern-2026/items.yaml` | `base_price`, `upkeep_per_month`, `granted_modifiers`, `exam_base_odds`, `jurisdiction_scoped` | 20 store items across 5 aisles + 16 gated credentials + 7 subscriptions |
 | Merit Raises & Focus | `internal/systems/career/system.go` | Tapered raises `+5%`/`+3%`/`+2%` (`1.65x` role cap), `FocusUpskill` `+0.35/+0.75`, `FocusNetwork` `+0.60` | BLS/OECD calibrated |
 | Living Costs & Stress | `internal/systems/household/system.go` | `0.34` rent / `0.28` food base, lifestyle tiers, `1.5 + 0.12*overload`, recovery rates, schooling `+0.30/mo` | `Frugal 0.72x..Luxury 2.50x`, `BWCap 100` |
 | Business Scaling | `internal/systems/business/system.go` | `revMult` `[0.40, 3.20]`, GM `1.6x`, `headcount <= 250`, `Productivity [0.5, 2.5]`, `4x TTM EBITDA` | Corp tax `0.60 * income_tax` |
@@ -396,40 +403,40 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `27.487s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `33.562s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.6 / 25.0 / 27.8 | $10.1K / $25.7K / $96.0K | $25.6K | 97.5% | 0.0% | 3.0 |
-| `balanced` | 50.2 / 72.0 / 86.8 | $25.1K / $113.6K / $1.04M | $78.8K | 10.0% | 0.0% | 3.0 |
-| `hedonist` | 56.4 / 75.5 / 87.4 | $9,255 / $80.3K / $256.9K | $25.0K | 10.0% | 0.0% | 1.0 |
-| `risk_founder` | 51.4 / 68.8 / 86.0 | $34.9K / $112.9K / $506.2K | $69.3K | 32.5% | 0.0% | 2.0 |
-| `frugal_investor` | 31.9 / 68.0 / 85.2 | $47.8K / $224.1K / $3.27M | $193.8K | 42.5% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 31.2 / 59.6 / 75.1 | $63.2K / $88.6K / $115.8K | $31.0K | 12.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 42.5 / 68.8 / 87.4 | $16.3K / $133.1K / $989.4K | $68.7K | 20.0% | 0.0% | 2.0 |
+| `grinder` | 23.8 / 24.9 / 28.4 | $7,468 / $21.4K / $75.2K | $21.4K | 97.5% | 0.0% | 3.0 |
+| `balanced` | 50.2 / 71.8 / 86.8 | $43.7K / $122.6K / $1.05M | $74.5K | 10.0% | 0.0% | 3.0 |
+| `hedonist` | 56.4 / 75.5 / 87.4 | $3,477 / $65.1K / $192.3K | $16.2K | 10.0% | 0.0% | 1.0 |
+| `risk_founder` | 48.2 / 68.8 / 81.8 | $30.8K / $99.6K / $464.4K | $61.7K | 30.0% | 0.0% | 2.0 |
+| `frugal_investor` | 31.7 / 68.0 / 85.2 | $38.2K / $180.0K / $3.92M | $149.3K | 42.5% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 31.2 / 59.6 / 74.1 | $54.0K / $71.1K / $106.9K | $37.0K | 12.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 34.5 / 68.8 / 87.4 | $13.1K / $134.1K / $796.1K | $55.8K | 22.5% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 5.2 / 28.4 / 38.4 | $649 / $1,198 / $2,451 |
-| Age 30 | 16.2 / 22.1 / 45.1 | $18.9K / $44.7K / $236.4K |
-| Age 45 | 25.3 / 42.7 / 47.2 | $25.1K / $76.0K / $421.9K |
-| Age 65 | 38.1 / 39.2 / 46.7 | $14.1K / $81.0K / $1.02M |
+| Age 18 | 4.5 / 28.4 / 38.2 | $646 / $1,159 / $2,456 |
+| Age 30 | 14.4 / 20.2 / 43.6 | $15.7K / $35.2K / $206.6K |
+| Age 45 | 22.4 / 42.1 / 47.5 | $28.1K / $74.6K / $588.6K |
+| Age 65 | 36.9 / 40.2 / 47.9 | $10.6K / $75.3K / $1.05M |
 
 
 ## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `41.785s` (`workers=8`)
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `52.289s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 31.8 / 65.8 / 86.2 | $7,226 / $2.33M / $64.57M | 95.0% | 0.0% | 7.0 | 97.5% | 2.5% |
-| `cautious` | 31.1 / 64.4 / 78.3 | $353 / $497.2K / $16.11M | 42.5% | 0.0% | 5.0 | 67.5% | 0.0% |
-| `ambitious` | 29.7 / 64.2 / 77.0 | $11.7K / $6.41M / $31.58M | 100.0% | 0.0% | 7.0 | 100.0% | 12.5% |
-| `balanced` | 40.7 / 69.0 / 85.1 | $71.0K / $2.92M / $99.94M | 90.0% | 0.0% | 7.0 | 95.0% | 2.5% |
+| `personality_driven` | 27.9 / 67.6 / 88.9 | $5,117 / $3.18M / $22.52M | 97.5% | 0.0% | 7.0 | 97.5% | 5.0% |
+| `cautious` | 31.1 / 64.9 / 86.1 | $768 / $180.5K / $12.21M | 47.5% | 0.0% | 4.0 | 75.0% | 0.0% |
+| `ambitious` | 32.0 / 67.7 / 82.1 | $21.6K / $4.86M / $43.00M | 100.0% | 0.0% | 7.0 | 100.0% | 10.0% |
+| `balanced` | 31.2 / 67.6 / 85.8 | $2,695 / $3.03M / $35.44M | 90.0% | 2.5% | 7.0 | 95.0% | 5.0% |
 
