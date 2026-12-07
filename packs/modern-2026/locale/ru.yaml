@@ -2748,7 +2748,7 @@ strings:
   modern.story.pet_vet_emergency.choice_rehome:
     text: "Передать в приют помощи"
   modern.story.pet_mourning_beat.title:
-    text: "Прощание с {{.Name}}"
+    text: "Прощание {{prep:с:.Name:ins}}"
   modern.story.pet_mourning_beat.body:
     text: "Потеря преданного друга оставила дома непривычную тишину."
   modern.story.pet_mourning_beat.choice_grieve:
@@ -3243,45 +3243,45 @@ strings:
   modern.chron.dating_match_new:
     text: "Новое совпадение в дейтинге: {{.Target}} ({{.Intent}})."
   modern.chron.dating_ghosted:
-    text: "Переписка с {{.Target}} оборвалась без ответа."
+    text: "Переписка {{prep:с:.Target:ins}} оборвалась без ответа."
   modern.chron.dating_msg:
-    text: "Дейтинг с {{.Target}}: {{.Kind}}."
+    text: "Дейтинг {{prep:с:.Target:ins}}: {{.Kind}}."
   modern.chron.romance_started:
-    text: "Начались свидания с {{.Target}}."
+    text: "Начались свидания {{prep:с:.Target:ins}}."
   modern.chron.romance_rejected:
-    text: "Приглашение на свидание для {{.Target}} пока не встретило взаимности."
+    text: "Приглашение на свидание для {{.Target:gen}} пока не встретило взаимности."
   modern.chron.romance_date_night:
-    text: "Провели романтический вечер с {{.Target}} (+Романтика, -Стресс)."
+    text: "Провели романтический вечер {{prep:с:.Target:ins}} (+Романтика, -Стресс)."
   modern.chron.romance_shared_trip:
-    text: "Съездили в совместное путешествие с {{.Target}} (+Романтика, +Доверие, -Стресс)."
+    text: "Съездили в совместное путешествие {{prep:с:.Target:ins}} (+Романтика, +Доверие, -Стресс)."
   modern.chron.romance_exclusive:
-    text: "Перешли к эксклюзивным отношениям с {{.Target}}."
+    text: "Перешли к эксклюзивным отношениям {{prep:с:.Target:ins}}."
   modern.chron.romance_exclusive_declined:
     text: "{{.Target}} считает, что для эксклюзивного статуса пока рано."
   modern.chron.romance_cohabit:
-    text: "Съехались с {{.Target}} (-35% расходов на аренду жилья)."
+    text: "Съехались {{prep:с:.Target:ins}} (-35% расходов на аренду жилья)."
   modern.chron.romance_engaged:
-    text: "Сделали предложение {{.Target}} — получен положительный ответ!"
+    text: "Сделали предложение {{.Target:dat}} — получен положительный ответ!"
   modern.chron.romance_proposal_declined:
     text: "Предложение руки и сердца: {{.Target}} просит не спешить с браком."
   modern.chron.romance_breakup:
-    text: "Романтические отношения с {{.Target}} завершены."
+    text: "Романтические отношения {{prep:с:.Target:ins}} завершены."
   modern.chron.romance_rekindled:
-    text: "Отношения с {{.Target}} возобновлены."
+    text: "Отношения {{prep:с:.Target:ins}} возобновлены."
   modern.chron.romance_rekindle_declined:
-    text: "Попытка восстановить связь с {{.Target}} осталась без ответа."
+    text: "Попытка восстановить связь {{prep:с:.Target:ins}} осталась без ответа."
   modern.chron.organic_contact:
     text: "Новое знакомство: {{.Target}} ({{.Origin}})."
   modern.chron.catfish_blocked:
-    text: "Жалоба отправлена: подозрительный профиль {{.Target}} заблокирован без потерь."
+    text: "Жалоба отправлена: подозрительный профиль {{.Target:gen}} заблокирован без потерь."
   modern.chron.catfish_scammed:
-    text: "Перевели {{.Amount}} мошеннику {{.Target}} до разрыва контакта (+8 Стресса)."
+    text: "Перевели {{.Amount}} мошеннику {{.Target:dat}} до разрыва контакта (+8 Стресса)."
   modern.chron.catfish_chance:
-    text: "Прояснили неточности в анкете с {{.Target}} и продолжили общение."
+    text: "Прояснили неточности в анкете {{prep:с:.Target:ins}} и продолжили общение."
   modern.story.romance_first_spark.title:
     text: "Искра взаимной симпатии"
   modern.story.romance_first_spark.body:
-    text: "Общение с {{.Target}} явно выходит за рамки дежурной вежливости. Как вы поступите?"
+    text: "Общение {{prep:с:.Target:ins}} явно выходит за рамки дежурной вежливости. Как вы поступите?"
   modern.story.romance_first_spark.choice_ask_date:
     text: "Пригласить на настоящее свидание"
   modern.story.romance_first_spark.choice_platonic:
@@ -3291,7 +3291,7 @@ strings:
   modern.story.romance_dating_catfish.title:
     text: "Нестыковки в анкете"
   modern.story.romance_dating_catfish.body:
-    text: "Перед встречей с {{.Target}} выясняется, что детали профиля не сходятся с реальной историей и фото."
+    text: "Перед встречей {{prep:с:.Target:ins}} выясняется, что детали профиля не сходятся с реальной историей и фото."
   modern.story.romance_dating_catfish.scam_title:
     text: "Подозрительный запрос о переводе"
   modern.story.romance_dating_catfish.scam_body:
@@ -3433,41 +3433,41 @@ strings:
   modern.err.no_active_dispute:
     text: "Нет активного конфликта с этим партнёром."
   modern.chron.finance_mode_set:
-    text: "Выбран режим бюджета с {{.Target}}: {{.Mode}}."
+    text: "Выбран режим бюджета {{prep:с:.Target:ins}}: {{.Mode}}."
   modern.chron.partner_support_shortfall:
     text: "Средств на содержание не хватило — бюджет возвращён в раздельный режим, возник спор о деньгах."
   modern.chron.prenup_drafted:
-    text: "Подписан брачный договор с {{.Target}} (доля нажитого при разводе ограничена 25%)."
+    text: "Подписан брачный договор {{prep:с:.Target:ins}} (доля нажитого при разводе ограничена 25%)."
   modern.chron.spouse_separated:
-    text: "Начато раздельное проживание с {{.Target}}."
+    text: "Начато раздельное проживание {{prep:с:.Target:ins}}."
   modern.chron.spouse_reconciled:
-    text: "Воссоединение с {{.Target}} после раздельного проживания (-Напряжение, +Доверие)."
+    text: "Воссоединение {{prep:с:.Target:ins}} после раздельного проживания (-Напряжение, +Доверие)."
   modern.chron.counseling_started:
-    text: "Начат 3-месячный курс семейной психотерапии с {{.Target}} (-Напряжение, +Доверие)."
+    text: "Начат 3-месячный курс семейной психотерапии {{prep:с:.Target:ins}} (-Напряжение, +Доверие)."
   modern.chron.ldr_travel_on:
-    text: "Подключены ежемесячные поездки к {{.Target}} ({{.Fee}}/мес., -55% напряжения от дистанции)."
+    text: "Подключены ежемесячные поездки к {{.Target:dat}} ({{.Fee}}/мес., -55% напряжения от дистанции)."
   modern.chron.ldr_travel_off:
-    text: "Регулярные поездки на расстоянии с {{.Target}} отключены."
+    text: "Регулярные поездки на расстоянии {{prep:с:.Target:ins}} отключены."
   modern.chron.dispute_opened:
-    text: "В отношениях с {{.Target}} назрел конфликт: {{.Topic}}."
+    text: "В отношениях {{prep:с:.Target:ins}} назрел конфликт: {{.Topic}}."
   modern.chron.dispute_escalated:
-    text: "Нерешённый спор с {{.Target}} обострился до уровня {{.Severity}}."
+    text: "Нерешённый спор {{prep:с:.Target:ins}} обострился до уровня {{.Severity}}."
   modern.chron.dispute_resolved:
-    text: "Конфликт с {{.Target}} урегулирован: {{.Action}}."
+    text: "Конфликт {{prep:с:.Target:ins}} урегулирован: {{.Action}}."
   modern.chron.divorced_settlement:
-    text: "Завершён {{.Mode}} с {{.Target}}; расчёт раздела активов: {{.Settlement}}."
+    text: "Завершён {{.Mode}} {{prep:с:.Target:ins}}; расчёт раздела активов: {{.Settlement}}."
   modern.chron.alimony_ended:
     text: "Выплаты супружеских алиментов завершены."
   modern.chron.partner_moved_together:
-    text: "Совместный переезд с {{.Target}} согласован."
+    text: "Совместный переезд {{prep:с:.Target:ins}} согласован."
   modern.chron.partner_declined_move:
     text: "{{.Target}} пока остаётся на месте — отношения перешли в формат на расстоянии."
   modern.chron.infidelity_scar:
-    text: "Подрыв доверия с {{.Target}} оставил след на 24 месяца (-Романтика, +Напряжение)."
+    text: "Подрыв доверия {{prep:с:.Target:ins}} оставил след на 24 месяца (-Романтика, +Напряжение)."
   modern.story.romance_active_dispute.title:
     text: "Острый конфликт в паре"
   modern.story.romance_active_dispute.body:
-    text: "Напряжение в отношениях с {{.Target}} переросло в открытый конфликт. Как вы поступите?"
+    text: "Напряжение в отношениях {{prep:с:.Target:ins}} переросло в открытый конфликт. Как вы поступите?"
   modern.story.romance_active_dispute.choice_compromise:
     text: "Пойти на взаимный компромисс (-Напряжение, +Доверие)"
   modern.story.romance_active_dispute.choice_talk:
@@ -3477,7 +3477,7 @@ strings:
   modern.story.romance_workaholic_neglect.title:
     text: "Трудоголизм и нехватка внимания"
   modern.story.romance_workaholic_neglect.body:
-    text: "Месяцы переработок и дефицита внимания заставили {{.Target}} чувствовать себя в стороне."
+    text: "Месяцы переработок и дефицита внимания заставили {{.Target:acc}} чувствовать себя в стороне."
   modern.story.romance_workaholic_neglect.choice_rebalance:
     text: "Пересмотреть приоритеты и сбавить темп (-Напряжение)"
   modern.story.romance_workaholic_neglect.choice_getaway:
@@ -3487,7 +3487,7 @@ strings:
   modern.story.romance_ldr_crossroads.title:
     text: "Развилка отношений на расстоянии"
   modern.story.romance_ldr_crossroads.body:
-    text: "Больше года жизни порознь с {{.Target}} истощили запас терпения. Что делать дальше?"
+    text: "Больше года жизни порознь {{prep:с:.Target:ins}} истощили запас терпения. Что делать дальше?"
   modern.story.romance_ldr_crossroads.choice_relocate:
     text: "Решить вопрос о скором воссоединении в одном городе"
   modern.story.romance_ldr_crossroads.choice_travel:
@@ -3497,7 +3497,7 @@ strings:
   modern.story.romance_financial_strain.title:
     text: "Финансовое давление в семье"
   modern.story.romance_financial_strain.body:
-    text: "Нехватка денег и долги резко усилили напряжение в паре с {{.Target}}."
+    text: "Нехватка денег и долги резко усилили напряжение в паре {{prep:с:.Target:ins}}."
   modern.story.romance_financial_strain.choice_frugal:
     text: "Согласовать строгий общий бюджет (-Напряжение)"
   modern.story.romance_financial_strain.choice_cushion:
@@ -3507,7 +3507,7 @@ strings:
   modern.story.romance_temptation.title:
     text: "Искушение на фоне кризиса"
   modern.story.romance_temptation.body:
-    text: "Длительная дистанция и ссоры с {{.Target}} создают риск серьёзного искушения на стороне."
+    text: "Длительная дистанция и ссоры {{prep:с:.Target:ins}} создают риск серьёзного искушения на стороне."
   modern.story.romance_temptation.choice_faithful:
     text: "Сохранить верность и отступить ($0, +Доверие, -Напряжение)"
   modern.story.romance_temptation.choice_counseling:
@@ -3517,7 +3517,7 @@ strings:
   modern.story.romance_betrayal_discovered.title:
     text: "Предательство раскрыто"
   modern.story.romance_betrayal_discovered.body:
-    text: "Нарушение верности в паре с {{.Target}} стало явным и подорвало доверие."
+    text: "Нарушение верности в паре {{prep:с:.Target:ins}} стало явным и подорвало доверие."
   modern.story.romance_betrayal_discovered.choice_end:
     text: "Завершить отношения / подать на развод"
   modern.story.romance_betrayal_discovered.choice_repair:
@@ -3591,41 +3591,41 @@ strings:
   modern.delta.child_support:
     text: "Алименты на ребёнка"
   modern.chron.affair_started:
-    text: "Начата тайная связь с {{.Target}} (+10 нагр., бремя двойной жизни)."
+    text: "Начата тайная связь {{prep:с:.Target:ins}} (+10 нагр., бремя двойной жизни)."
   modern.chron.affair_rejected:
-    text: "Предложили тайную связь {{.Target}}, но получили отказ."
+    text: "Предложили тайную связь {{.Target:dat}}, но получили отказ."
   modern.chron.affair_ended:
-    text: "Завершили тайную связь с {{.Target}}."
+    text: "Завершили тайную связь {{prep:с:.Target:ins}}."
   modern.chron.affair_confessed:
-    text: "Признались в связи с {{.Target}}; начато восстановление доверия с {{.Primary}}."
+    text: "Признались в связи {{prep:с:.Target:ins}}; начато восстановление доверия {{prep:с:.Primary:ins}}."
   modern.chron.affair_exposed_split:
-    text: "Раскрытая связь с {{.Target}} разрушила доверие в паре с {{.Primary}}."
+    text: "Раскрытая связь {{prep:с:.Target:ins}} разрушила доверие в паре {{prep:с:.Primary:ins}}."
   modern.chron.open_rel_agreed:
-    text: "Согласовали с {{.Target}} переход на формат: {{.Mode}}."
+    text: "Согласовали {{prep:с:.Target:ins}} переход на формат: {{.Mode}}."
   modern.chron.open_rel_declined:
-    text: "Предложили {{.Target}} формат «{{.Mode}}» — получен отказ (-Доверие, +Напряжение)."
+    text: "Предложили {{.Target:dat}} формат «{{.Mode}}» — получен отказ (-Доверие, +Напряжение)."
   modern.chron.poly_partner_added:
     text: "Вы и {{.Target}} теперь в постоянных отношениях по взаимному согласию."
   modern.chron.rel_closed_monogamy:
-    text: "Союз с {{.Target}} вернулся к моногамным правилам."
+    text: "Союз {{prep:с:.Target:ins}} вернулся к моногамным правилам."
   modern.chron.fling_encounter:
-    text: "Провели близкий вечер с {{.Target}}."
+    text: "Провели близкий вечер {{prep:с:.Target:ins}}."
   modern.chron.contraception_set:
     text: "Обновлён метод контрацепции: {{.Stance}}."
   modern.chron.pregnancy_conceived:
-    text: "Произошло зачатие в связи с {{.Target}} (подтверждение ожидается через месяц)."
+    text: "Произошло зачатие в связи {{prep:с:.Target:ins}} (подтверждение ожидается через месяц)."
   modern.chron.pregnancy_confirmed:
     text: "Подтверждена беременность (осталось {{.Months}} мес., малышей: {{.Count}})."
   modern.chron.child_born_v122:
-    text: "Родился ребёнок ({{.Count}}) от связи с {{.Target}}."
+    text: "Родился ребёнок ({{.Count}}) от связи {{prep:с:.Target:ins}}."
   modern.chron.child_support_started:
     text: "Оформлены ежемесячные алименты на ребёнка ({{.Amount}}/мес. на 18 лет)."
   modern.chron.fling_faded:
-    text: "Свободная связь с {{.Target}} сошла на нет после долгой паузы."
+    text: "Свободная связь {{prep:с:.Target:ins}} сошла на нет после долгой паузы."
   modern.story.affair_discovery.title:
     text: "Тайная связь раскрыта"
   modern.story.affair_discovery.body:
-    text: "Случайные улики вокруг {{.Lover}} привели к тяжёлому разговору с {{.Target}}."
+    text: "Случайные улики вокруг {{.Lover:gen}} привели к тяжёлому разговору {{prep:с:.Target:ins}}."
   modern.story.affair_discovery.choice_confess:
     text: "Признаться и просить шанса ($0, удар по доверию)"
   modern.story.affair_discovery.choice_deny:
@@ -3645,7 +3645,7 @@ strings:
   modern.story.casual_pregnancy.title:
     text: "Незапланированная беременность"
   modern.story.casual_pregnancy.body:
-    text: "Подтверждена беременность в связи с {{.Target}}. Как вы поступите?"
+    text: "Подтверждена беременность в связи {{prep:с:.Target:ins}}. Как вы поступите?"
   modern.story.casual_pregnancy.choice_propose:
     text: "Предложить брак и попытаться создать семью"
   modern.story.casual_pregnancy.choice_coparent:
@@ -3665,7 +3665,7 @@ strings:
   modern.story.early_marriage_friction.title:
     text: "Трения раннего брака"
   modern.story.early_marriage_friction.body:
-    text: "Быстрый брак с {{.Target}} на фоне беременности вызвал первые бытовые конфликты."
+    text: "Быстрый брак {{prep:с:.Target:ins}} на фоне беременности вызвал первые бытовые конфликты."
   modern.story.early_marriage_friction.choice_counsel:
     text: "Записаться на семейную терапию (-Напряжение)"
   modern.story.early_marriage_friction.choice_boundaries:
@@ -3675,7 +3675,7 @@ strings:
   modern.story.common_law_note.title:
     text: "Признанный гражданский брак"
   modern.story.common_law_note.body:
-    text: "Совместная жизнь с {{.Target}} дольше двух лет даёт фактический статус партнёрства."
+    text: "Совместная жизнь {{prep:с:.Target:ins}} дольше двух лет даёт фактический статус партнёрства."
   modern.story.common_law_note.choice_affirm:
     text: "Подтвердить общий союз (+Доверие, -Стресс)"
   modern.story.common_law_note.choice_agreement:
@@ -3815,23 +3815,23 @@ strings:
   modern.chron.network_give:
     text: "Вы поддержали {{.Target}} (+Взаимность)."
   modern.chron.letter_issued:
-    text: "Рекомендательное письмо от {{.Target}} получено."
+    text: "Рекомендательное письмо от {{.Target:gen}} получено."
   modern.chron.letter_declined:
-    text: "Просьба о рекомендации к {{.Target}} отклонена."
+    text: "Просьба о рекомендации к {{.Target:dat}} отклонена."
   modern.chron.warm_intro_success:
-    text: "Состоялось знакомство с {{.Contact}} при участии {{.Target}}."
+    text: "Состоялось знакомство {{prep:с:.Contact:ins}} при участии {{.Target:gen}}."
   modern.chron.warm_intro_declined:
-    text: "Знакомство через {{.Target}} сейчас не сложилось."
+    text: "Знакомство через {{.Target:acc}} сейчас не сложилось."
   modern.chron.investor_backed:
-    text: "Одобрен пре-сид / венчурный оффер на {{.Amount}} при участии {{.Target}}."
+    text: "Одобрен пре-сид / венчурный оффер на {{.Amount}} при участии {{.Target:gen}}."
   modern.chron.investor_declined:
-    text: "Инвестиционный питч не убедил {{.Target}} — в сделке отказано."
+    text: "Инвестиционный питч не убедил {{.Target:acc}} — в сделке отказано."
   modern.chron.apprenticeship_started:
     text: "Начато оплачиваемое ученичество ({{.Spec}})."
   modern.chron.apprenticeship_graduated:
     text: "Ученичество завершено; получена квалификация мастера."
   modern.chron.rival_resolved:
-    text: "Рабочее соперничество с {{.Target}} урегулировано."
+    text: "Рабочее соперничество {{prep:с:.Target:ins}} урегулировано."
   modern.story.rival_credit.title:
     text: "Спор об авторстве проекта"
   modern.story.rival_credit.body:
@@ -3855,7 +3855,7 @@ strings:
   modern.story.rival_reconcile.title:
     text: "Развилка соперничества"
   modern.story.rival_reconcile.body:
-    text: "Напряжение с {{.Target}} спало — можно пересмотреть ваши отношения."
+    text: "Напряжение {{prep:с:.Target:ins}} спало — можно пересмотреть ваши отношения."
   modern.story.rival_reconcile.choice_bury:
     text: "Закрыть конфликт -> деловой контакт (-Стресс)"
   modern.story.rival_reconcile.choice_distance:
@@ -4013,9 +4013,9 @@ strings:
   modern.compat.interfaith_gap:
     text: "Различия в вере"
   modern.chron.civil_union_registered:
-    text: "Зарегистрирован гражданский союз с {{.Partner}}."
+    text: "Зарегистрирован гражданский союз {{prep:с:.Partner:ins}}."
   modern.chron.discreet_toggled:
-    text: "Обновлён приватный режим с {{.Partner}} ({{.State}})."
+    text: "Обновлён приватный режим {{prep:с:.Partner:ins}} ({{.State}})."
   modern.chron.transition_updated:
     text: "Пройден этап перехода ({{.Step}})."
   modern.chron.name_changed:
@@ -4025,7 +4025,7 @@ strings:
   modern.chron.church_tax_opt_out:
     text: "Подан официальный выход из церковного реестра; сбор прекратится со следующего месяца."
   modern.chron.belief_switched_youth:
-    text: "Взрослое осмысление взглядов: {{.Name}} сменил мировоззренческий выбор."
+    text: "Взрослое осмысление взглядов: {{.Name}} {{g:Name:сменил|сменила|сменили}} мировоззренческий выбор."
   modern.story.belief_crossroads.title:
     text: "Осмысление мировоззрения"
   modern.story.belief_crossroads.body:
@@ -4155,7 +4155,7 @@ strings:
   modern.delta.parental_leave:
     text: "Декретный отпуск"
   modern.chron.ttc_conceived:
-    text: "Плановое зачатие состоялось с {{.Target}} (ранний срок)."
+    text: "Плановое зачатие состоялось {{prep:с:.Target:ins}} (ранний срок)."
   modern.chron.prenatal_prep:
     text: "Оформлена подготовка к родам ({{.Tier}})."
   modern.chron.fertility_preserved:
@@ -4458,6 +4458,26 @@ strings:
     text: "Скандинавский"
   modern.lang.local_national:
     text: "Государственный язык"
+  modern.lang.tag.rus_nc:
+    text: "Северокавказский"
+  modern.lang.tag.kur:
+    text: "Курдский"
+  modern.lang.tag.tam:
+    text: "Тамильский"
+  modern.lang.tag.ind_dr:
+    text: "Дравидийский"
+  modern.lang.tag.tib:
+    text: "Тибетский"
+  modern.lang.tag.hau:
+    text: "Хауса"
+  modern.lang.tag.yor:
+    text: "Йоруба"
+  modern.lang.tag.ibo:
+    text: "Игбо"
+  modern.lang.tag.zaf_zu:
+    text: "Зулусский"
+  modern.lang.tag.zaf_xh:
+    text: "Коса (ЮАР)"
   modern.delta.visa:
     text: "Виза / Статус"
   modern.delta.visa_fee:

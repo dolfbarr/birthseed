@@ -124,6 +124,24 @@ func rwPct(pairs ...any) []ReligionWeight {
 	return out
 }
 
+func rwBps(pairs ...any) []ReligionWeight {
+	out := make([]ReligionWeight, 0, len(pairs)/2)
+	for i := 0; i+1 < len(pairs); i += 2 {
+		v := pairs[i+1].(int)
+		if v < 0 {
+			v = 0
+		}
+		if v > 10_000 {
+			v = 10_000
+		}
+		out = append(out, ReligionWeight{
+			ID:  pairs[i].(ReligionID),
+			Bps: uint16(v),
+		})
+	}
+	return out
+}
+
 type relArchSpec struct {
 	dist       ReligiosityDist
 	interfaith uint16
@@ -242,18 +260,18 @@ const (
 var countryReligionProfiles = map[string]CountryReligionProfile{
 	// Core 6 + Top 35 Curated (41)
 	"USA": rpCustom("USA", rwPct(rPro, 42, rUna, 30, rCat, 20, rJew, 2, rOrt, 1, rSun, 1, rHin, 1, rBud, 1, rSik, 1, rInd, 1), 30, 32, 24, 14, 26, 24),
-	"DEU": rpCustom("DEU", rwPct(rUna, 48, rCat, 23, rPro, 21, rSun, 4, rOrt, 2, rShi, 1, rBud, 1), 48, 35, 12, 5, 28, 29),
+	"DEU": rpCustom("DEU", rwBps(rUna, 4770, rCat, 2300, rPro, 2100, rSun, 400, rOrt, 200, rShi, 100, rBud, 100, rJew, 30), 48, 35, 12, 5, 28, 29),
 	"JPN": rpCustom("JPN", rwPct(rUna, 58, rBud, 36, rShf, 4, rPro, 1, rCat, 1), 52, 38, 8, 2, 30, 23),
-	"SGP": rpCustom("SGP", rwPct(rBud, 31, rUna, 20, rSun, 16, rPro, 12, rShf, 9, rCat, 7, rHin, 5), 22, 36, 27, 15, 18, 17),
-	"TUR": rpCustom("TUR", rwPct(rSun, 85, rUna, 8, rShi, 6, rOrt, 1), 10, 34, 42, 14, 4, 9),
-	"NGA": rpCustom("NGA", rwPct(rSun, 50, rPro, 34, rCat, 12, rShi, 2, rInd, 2), 1, 7, 34, 58, 5, 2),
-	"RUS": rpCustom("RUS", rwPct(rOrt, 71, rUna, 17, rSun, 10, rPro, 1, rBud, 1), 25, 53, 16, 6, 16, 10),
+	"SGP": rpCustom("SGP", rwBps(rBud, 3100, rUna, 1960, rSun, 1600, rPro, 1200, rShf, 900, rCat, 700, rHin, 500, rSik, 40), 22, 36, 27, 15, 18, 17),
+	"TUR": rpCustom("TUR", rwBps(rSun, 8440, rUna, 800, rShi, 600, rOrt, 100, rJew, 30, rCat, 30), 10, 34, 42, 14, 4, 9),
+	"NGA": rpCustom("NGA", rwBps(rSun, 4970, rPro, 3400, rCat, 1200, rShi, 200, rInd, 200, rUna, 30), 1, 7, 34, 58, 5, 2),
+	"RUS": rpCustom("RUS", rwBps(rOrt, 7000, rUna, 1700, rSun, 1000, rPro, 100, rBud, 100, rCat, 50, rJew, 30, rInd, 20), 25, 53, 16, 6, 16, 10),
 	"IND": rpCustom("IND", rwPct(rHin, 79, rSun, 13, rPro, 2, rSik, 2, rShi, 2, rBud, 1, rCat, 1), 2, 18, 44, 36, 2, 1),
 	"CHN": rpCustom("CHN", rwPct(rUna, 52, rShf, 22, rBud, 18, rPro, 5, rSun, 2, rCat, 1), 60, 30, 8, 2, 25, 14),
 	"IDN": rpCustom("IDN", rwPct(rSun, 87, rPro, 7, rCat, 3, rHin, 2, rBud, 1), 1, 7, 36, 56, 2, 1),
 	"BRA": rpCustom("BRA", rwPct(rCat, 57, rPro, 27, rUna, 10, rInd, 6), 9, 33, 36, 22, 16, 18),
 	"PAK": rpCustom("PAK", rwPct(rSun, 85, rShi, 11, rHin, 2, rPro, 1, rCat, 1), 1, 6, 33, 60, 1, 1),
-	"BGD": rpCustom("BGD", rwPct(rSun, 90, rHin, 8, rShi, 1, rBud, 1), 1, 9, 38, 52, 1, 1),
+	"BGD": rpCustom("BGD", rwBps(rSun, 8970, rHin, 800, rShi, 100, rBud, 100, rCat, 20, rPro, 10), 1, 9, 38, 52, 1, 1),
 	"ETH": rpCustom("ETH", rwPct(rOrt, 44, rSun, 34, rPro, 19, rInd, 2, rCat, 1), 1, 7, 34, 58, 4, 3),
 	"COD": rpCustom("COD", rwPct(rCat, 48, rPro, 44, rInd, 5, rSun, 2, rUna, 1), 1, 9, 36, 54, 8, 3),
 	"MEX": rpCustom("MEX", rwPct(rCat, 78, rPro, 11, rUna, 10, rInd, 1), 10, 34, 38, 18, 12, 13),
@@ -271,10 +289,10 @@ var countryReligionProfiles = map[string]CountryReligionProfile{
 	"AUS": rpCustom("AUS", rwPct(rUna, 42, rCat, 22, rPro, 22, rSun, 3, rHin, 3, rBud, 3, rOrt, 3, rSik, 1, rJew, 1), 44, 35, 14, 7, 32, 27),
 	"ZAF": rpCustom("ZAF", rwPct(rPro, 78, rInd, 8, rCat, 7, rUna, 4, rSun, 2, rHin, 1), 6, 22, 42, 30, 12, 6),
 	"KEN": rpCustom("KEN", rwPct(rPro, 63, rCat, 21, rSun, 11, rUna, 2, rInd, 1, rOrt, 1, rHin, 1), 2, 10, 38, 50, 7, 3),
-	"MYS": rpCustom("MYS", rwPct(rSun, 64, rBud, 19, rHin, 6, rPro, 5, rCat, 4, rUna, 2), 4, 20, 40, 36, 5, 3),
+	"MYS": rpCustom("MYS", rwBps(rSun, 6350, rBud, 1850, rHin, 600, rPro, 500, rCat, 400, rUna, 200, rShf, 60, rInd, 40), 4, 20, 40, 36, 5, 3),
 	"KAZ": rpCustom("KAZ", rwPct(rSun, 76, rOrt, 19, rUna, 3, rCat, 1, rPro, 1), 18, 52, 22, 8, 12, 5),
 	"BEL": rpCustom("BEL", rwPct(rUna, 56, rCat, 34, rSun, 6, rPro, 2, rOrt, 1, rJew, 1), 56, 31, 9, 4, 30, 29),
-	"CHE": rpCustom("CHE", rwPct(rUna, 36, rCat, 31, rPro, 20, rSun, 6, rOrt, 5, rHin, 1, rBud, 1), 40, 40, 14, 6, 30, 26),
+	"CHE": rpCustom("CHE", rwBps(rUna, 3575, rCat, 3100, rPro, 2000, rSun, 600, rOrt, 500, rHin, 100, rBud, 100, rJew, 25), 40, 40, 14, 6, 30, 26),
 	"ISR": rpCustom("ISR", rwPct(rJew, 74, rSun, 18, rUna, 4, rShi, 2, rOrt, 1, rCat, 1), 36, 30, 21, 13, 2, 4),
 	"ARE": rpCustom("ARE", rwPct(rSun, 65, rShi, 10, rCat, 9, rHin, 7, rPro, 4, rBud, 3, rUna, 2), 5, 20, 42, 33, 6, 2),
 	"SAU": rpCustom("SAU", rwPct(rSun, 82, rShi, 12, rCat, 2, rHin, 2, rPro, 1, rBud, 1), 1, 8, 36, 55, 1, 1),
@@ -473,16 +491,42 @@ var heritageReligionConditional = map[string][]ReligionWeight{
 	"ARE:emirati_arab":            rwPct(rSun, 96, rShi, 4),
 	"SAU:saudi_arab":              rwPct(rSun, 88, rShi, 12),
 	"QAT:qatari_arab":             rwPct(rSun, 90, rShi, 10),
+	"KWT:kuwaiti_arab":            rwPct(rSun, 70, rShi, 30),
+	"BHR:bahraini_arab":           rwPct(rShi, 68, rSun, 32),
+	"OMN:omani_arab":              rwPct(rSun, 95, rShi, 5),
+	"BIH:bosniak":                 rwPct(rSun, 98, rUna, 2),
+	"BIH:serb":                    rwPct(rOrt, 96, rUna, 4),
+	"BIH:croat":                   rwPct(rCat, 96, rUna, 4),
+	"LBN:maronite_lebanese":       rwPct(rCat, 98, rUna, 2),
+	"LBN:sunni_lebanese":          rwPct(rSun, 98, rUna, 2),
+	"LBN:shia_lebanese":           rwPct(rShi, 98, rUna, 2),
+	"LBN:druze":                   rwPct(rShi, 100),
+	"RUS:chuvash":                 rwPct(rOrt, 82, rUna, 15, rInd, 3),
+	"RUS:other_peoples_russia":    rwPct(rOrt, 45, rBud, 20, rSun, 15, rUna, 12, rInd, 8),
+	"NGA:ijaw_niger_delta":        rwPct(rPro, 62, rCat, 28, rInd, 9, rUna, 1),
+	"EGY:coptic_egyptian":         rwPct(rOrt, 99, rUna, 1),
+	"IND:urdu_indian_muslim":      rwPct(rSun, 88, rShi, 12),
+	"PHL:moro_filipino":           rwPct(rSun, 98, rInd, 2),
+	"CHN:uyghur":                  rwPct(rSun, 98, rUna, 2),
+	"CHN:tibetan":                 rwPct(rBud, 98, rUna, 2),
+	"CHN:hui":                     rwPct(rSun, 96, rUna, 4),
+	"KAZ:kazakh":                  rwPct(rSun, 92, rUna, 8),
+	"KAZ:russian":                 rwPct(rOrt, 80, rUna, 18, rPro, 2),
 }
 
 var cityReligionConditional = map[string][]ReligionWeight{
-	"world:city:nga_kano":   rwPct(rSun, 95, rShi, 3, rPro, 2),
-	"world:city:nga_enugu":  rwPct(rCat, 66, rPro, 31, rInd, 3),
-	"modern:city:lagos":     rwPct(rSun, 45, rPro, 38, rCat, 14, rInd, 3),
-	"world:city:rus_kazan":  rwPct(rSun, 52, rOrt, 38, rUna, 10),
-	"modern:city:berlin":    rwPct(rUna, 66, rPro, 14, rCat, 10, rSun, 7, rOrt, 3),
-	"modern:city:frankfurt": rwPct(rUna, 42, rCat, 24, rPro, 18, rSun, 11, rOrt, 5),
-	"world:city:deu_munich": rwPct(rCat, 40, rUna, 36, rPro, 14, rSun, 6, rOrt, 4),
+	"world:city:nga_kano":          rwPct(rSun, 95, rShi, 3, rPro, 2),
+	"world:city:nga_enugu":         rwPct(rCat, 66, rPro, 31, rInd, 3),
+	"world:city:nga_ibadan":        rwPct(rSun, 52, rPro, 34, rCat, 12, rInd, 2),
+	"world:city:nga_abuja":         rwPct(rSun, 50, rPro, 35, rCat, 13, rInd, 2),
+	"modern:city:lagos":            rwPct(rSun, 45, rPro, 38, rCat, 14, rInd, 3),
+	"world:city:rus_kazan":         rwPct(rSun, 52, rOrt, 38, rUna, 10),
+	"modern:city:berlin":           rwPct(rUna, 66, rPro, 14, rCat, 10, rSun, 7, rOrt, 3),
+	"modern:city:frankfurt":        rwPct(rUna, 42, rCat, 24, rPro, 18, rSun, 11, rOrt, 5),
+	"world:city:deu_munich":        rwPct(rCat, 40, rUna, 36, rPro, 14, rSun, 6, rOrt, 4),
+	"world:city:deu_stuttgart":     rwPct(rUna, 42, rCat, 26, rPro, 22, rSun, 6, rOrt, 4),
+	"world:city:deu_cologne":       rwPct(rCat, 34, rUna, 40, rPro, 14, rSun, 9, rOrt, 3),
+	"world:city:idn_bali_denpasar": rwPct(rHin, 87, rSun, 10, rPro, 2, rCat, 1),
 }
 
 // CountryReligionProfileFor returns the exact 186-country affiliation and religiosity profile.
@@ -618,7 +662,11 @@ func SampleBirthReligion(rng *kernel.RNG, iso3, cityDefID, heritageID string) (R
 			unafShare += float64(w.Bps) / 10000.0
 		}
 	}
-	lvl := conditionalReligiosity(rng, rel, unafShare, prof.Religiosity)
+	relDist := prof.Religiosity
+	if code == "ISR" && heritageID == "israeli_jewish" {
+		relDist = ReligiosityDist{SecularBps: 4500, CulturalBps: 3300, ObservantBps: 1200, DevoutBps: 1000}
+	}
+	lvl := conditionalReligiosity(rng, rel, unafShare, relDist)
 	if rel == ReligionUnaffiliated && (lvl == ReligiosityObservant || lvl == ReligiosityDevout) {
 		lvl = ReligiosityCultural
 	}

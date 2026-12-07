@@ -271,4 +271,45 @@ func TestInflectPersonsSurnamesToponymsAndRoles(t *testing.T) {
 	if !slices.Equal([]string{m.AgreePrep("по", "городу", "", "")}, []string{"по городу"}) {
 		t.Fatal("AgreePrep default branch mismatch")
 	}
+
+	// 6. v0.19.2: Feminine -ая toponyms (Сурабая/Прая), 3-token female name, indecl Бангладеш, islands, hyphenated cities, foreign name genders.
+	if got := m.AgreePrep("в", m.Inflect("Сурабая", rumorph.CasePre, rumorph.GenderFem, rumorph.ClassCity, "", "", false), "", "Сурабая"); got != "в Сурабае" {
+		t.Errorf("Сурабая Pre = %q, want в Сурабае", got)
+	}
+	if got := m.AgreePrep("в", m.Inflect("Прая", rumorph.CasePre, rumorph.GenderFem, rumorph.ClassCity, "", "", false), "", "Прая"); got != "в Прае" {
+		t.Errorf("Прая Pre = %q, want в Прае", got)
+	}
+	if got := m.Inflect("Эмма Де Врис", rumorph.CaseGen, rumorph.GenderFem, rumorph.ClassPersonFull, "", "dutch_flemish", true); got != "Эммы Де Врис" {
+		t.Errorf("3-token female name Gen = %q, want Эммы Де Врис", got)
+	}
+	if got := m.AgreePrep("в", m.Inflect("Бангладеш", rumorph.CasePre, rumorph.GenderUnknown, rumorph.ClassCountry, "iso3:BGD", "", false), "iso3:BGD", "Бангладеш"); got != "в Бангладеш" {
+		t.Errorf("Бангладеш Pre = %q, want в Бангладеш", got)
+	}
+	for _, tc := range []struct{ text, iso, want string }{
+		{"Фиджи", "FJI", "на Фиджи"},
+		{"Тринидад и Тобаго", "TTO", "на Тринидаде и Тобаго"},
+		{"Антигуа и Барбуда", "ATG", "на Антигуа и Барбуде"},
+		{"Сент-Китс и Невис", "KNA", "на Сент-Китсе и Невисе"},
+		{"Тонга", "TON", "на Тонга"},
+	} {
+		inf := m.Inflect(tc.text, rumorph.CasePre, rumorph.GenderUnknown, rumorph.ClassCountry, "iso3:"+tc.iso, "", false)
+		if got := m.AgreePrep("в", inf, "iso3:"+tc.iso, tc.text); got != tc.want {
+			t.Errorf("island %s/%s = %q, want %q", tc.iso, tc.text, got, tc.want)
+		}
+	}
+	for _, tc := range []struct{ text, want string }{
+		{"Бахр-Дар", "в Бахр-Даре"},
+		{"Беэр-Шева", "в Беэр-Шеве"},
+		{"Ша-Тин", "в Ша-Тине"},
+		{"Дыре-Дауа", "в Дыре-Дауа"},
+		{"Ювяскюля", "в Ювяскюля"},
+	} {
+		inf := m.Inflect(tc.text, rumorph.CasePre, rumorph.GenderUnknown, rumorph.ClassCity, "", "", false)
+		if got := m.AgreePrep("в", inf, "", tc.text); got != tc.want {
+			t.Errorf("city %s = %q, want %q", tc.text, got, tc.want)
+		}
+	}
+	if m.GuessFirstNameGender("Айгуль") != rumorph.GenderFem || m.GuessFirstNameGender("Муса") != rumorph.GenderMasc {
+		t.Fatalf("unexpected v0.19.2 gender guess: Айгуль=%d Муса=%d", m.GuessFirstNameGender("Айгуль"), m.GuessFirstNameGender("Муса"))
+	}
 }

@@ -183,7 +183,7 @@ func inflectAlgorithmic(text string, caseCode, gender, class uint8, culture stri
 			return strings.Join(out, " ")
 		}
 		for i := 0; i < lastIdx; i++ {
-			if i == 0 && gender != GenderFem {
+			if i == 0 {
 				out[i] = inflectSingleToken(toks[i], caseCode, gender, ClassPersonFirst, culture, true)
 			} else {
 				out[i] = toks[i]
@@ -284,8 +284,10 @@ func inflectSingleToken(tok string, caseCode, gender, class uint8, culture strin
 	}
 
 	// Rule 2: Adjectival words & surnames (-ский/-цкий/-ой/-ый/-ий, -ская/-цкая/-ая).
-	if res, ok := inflectAdjectivalWord(low, rs, caseCode, gender, animate); ok {
-		return env.apply(res)
+	if class != ClassCity || (!strings.HasSuffix(low, "бая") && !strings.HasSuffix(low, "рая")) {
+		if res, ok := inflectAdjectivalWord(low, rs, caseCode, gender, animate); ok {
+			return env.apply(res)
+		}
 	}
 
 	// Rule 3: Patronymics (-ович/-евич/-ич, -овна/-евна/-ична).
@@ -745,12 +747,24 @@ var knownFemNames = map[string]bool{
 	"зейнеп": true, "селин": true, "астрид": true, "ингрид": true, "манон": true,
 	"беатрис": true, "нур": true, "ясмин": true, "линь": true, "мэй": true,
 	"юйсинь": true, "чжиын": true, "соён": true, "меган": true, "кармен": true,
+	"айгуль": true, "айгерим": true, "айшат": true, "алсу": true, "анук": true,
+	"гульназ": true, "дениз": true, "зайнаб": true, "индира": true, "лакшми": true,
+	"мишель": true, "надин": true, "патимат": true, "рахель": true, "софи": true,
+	"тамар": true, "флёр": true, "хыонг": true, "чулпан": true, "яэль": true,
+	"мирей": true, "кларисс": true, "шанталь": true, "алин": true, "адель": true,
+	"наят": true, "шочитль": true, "ишчель": true, "ади": true, "михаль": true,
+	"авигайль": true, "хафсат": true, "нгози": true, "эстель": true, "ширин": true,
+	"инес": true, "алис": true, "луиз": true, "беатриче": true, "мелис": true,
+	"аслы": true, "хуэй": true, "синьи": true, "мин": true, "ниамх": true,
 }
 
 var knownMascVowelNames = map[string]bool{
 	"илья": true, "никита": true, "данила": true, "лука": true, "никола": true,
 	"фома": true, "кузьма": true, "савва": true, "эмека": true, "арда": true,
 	"костя": true, "ваня": true, "саня": true, "миша": true, "лёша": true,
+	"муса": true, "адитья": true, "сурья": true, "кхамла": true, "ибрагима": true,
+	"мусса": true, "мандла": true, "кава": true, "чуквуэмека": true, "обинна": true,
+	"куаме": true, "реза": true, "дара": true, "бунми": true,
 }
 
 func guessFirstNameGender(firstRU string) uint8 {

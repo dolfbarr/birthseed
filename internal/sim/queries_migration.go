@@ -405,12 +405,18 @@ func (e *Engine) formatVisaStatusText(lang string, st, bloc string, active *mode
 
 func (e *Engine) formatLanguageName(lang, langID string) string {
 	base := modern.BaseMacroLanguageID(langID)
-	name := e.RenderTextRef(lang, kernel.NewTextRef("modern.lang."+base, nil))
 	if strings.HasPrefix(langID, modern.LangLocalNational+":") {
-		iso := strings.TrimPrefix(langID, modern.LangLocalNational+":")
-		return fmt.Sprintf("%s (%s)", name, iso)
+		suffix := strings.TrimPrefix(langID, modern.LangLocalNational+":")
+		tagKey := "modern.lang.tag." + strings.ToLower(strings.TrimSpace(suffix))
+		if e != nil && e.Bundle != nil && e.Bundle.Catalog != nil {
+			if _, ok := e.Bundle.Catalog.Bundles["en"][tagKey]; ok {
+				return e.RenderTextRef(lang, kernel.NewTextRef(tagKey, nil))
+			}
+		}
+		name := e.RenderTextRef(lang, kernel.NewTextRef("modern.lang."+base, nil))
+		return fmt.Sprintf("%s (%s)", name, suffix)
 	}
-	return name
+	return e.RenderTextRef(lang, kernel.NewTextRef("modern.lang."+base, nil))
 }
 
 // VisaStatusRow projects an active permit held by the player for the Mobility Modal and Inspect Drawer.

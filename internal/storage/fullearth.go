@@ -562,7 +562,7 @@ func curatedAnchorCountries() []seedCountry {
 func extendedSovereignISO3() []extCountry {
 	return []extCountry{
 		// Europe (16)
-		{"BGR", "Bulgaria", "Болгария", "Sofia", "София", "europe", "BGN", "лв", 1.80, 6.4, 8.8, 17500, 0.032, 0.043, 75.8, 0.39, 2, "parliamentary_republic", 42.7, 23.3},
+		{"BGR", "Bulgaria", "Болгария", "Sofia", "София", "europe", "EUR", "€", 0.92, 6.4, 8.8, 17500, 0.032, 0.043, 75.8, 0.39, 2, "parliamentary_republic", 42.7, 23.3},
 		{"ALB", "Albania", "Албания", "Tirana", "Тирана", "europe", "ALL", "L", 92.0, 2.8, 9.5, 9200, 0.026, 0.105, 78.8, 0.31, 1, "parliamentary_republic", 41.3, 19.8},
 		{"MNE", "Montenegro", "Черногория", "Podgorica", "Подгорица", "europe", "EUR", "€", 0.92, 0.62, 11.2, 12800, 0.036, 0.118, 77.2, 0.35, 1, "parliamentary_republic", 42.4, 19.3},
 		{"BIH", "Bosnia and Herzegovina", "Босния и Герцеговина", "Sarajevo", "Сараево", "europe", "BAM", "KM", 1.80, 3.2, 8.2, 8900, 0.028, 0.132, 77.5, 0.33, 1, "federal_republic", 43.9, 18.4},
@@ -619,7 +619,7 @@ func extendedSovereignISO3() []extCountry {
 		{"SLB", "Solomon Islands", "Соломоновы Острова", "Honiara", "Хониара", "latin_america_oceania", "SBD", "SI$", 8.45, 0.76, 28.8, 2300, 0.045, 0.018, 71.2, 0.37, 11, "parliamentary_democracy", -9.4, 159.9},
 		{"VUT", "Vanuatu", "Вануату", "Port Vila", "Порт-Вила", "latin_america_oceania", "VUV", "VT", 119.0, 0.34, 28.2, 3400, 0.048, 0.022, 71.0, 0.32, 11, "parliamentary_republic", -17.7, 168.3},
 		{"WSM", "Samoa", "Самоа", "Apia", "Апиа", "latin_america_oceania", "WST", "WS$", 2.75, 0.23, 26.8, 4400, 0.044, 0.055, 73.2, 0.39, 13, "parliamentary_republic", -13.8, -171.8},
-		{"TON", "Tonga", "Тонга", "Nukualofa", "Нукуалофа", "latin_america_oceania", "TOP", "T$", 2.38, 0.12, 22.8, 5200, 0.048, 0.032, 71.8, 0.33, 13, "constitutional_monarchy", -21.1, -175.2},
+		{"TON", "Tonga", "Тонга", "Nuku'alofa", "Нукуалофа", "latin_america_oceania", "TOP", "T$", 2.38, 0.12, 22.8, 5200, 0.048, 0.032, 71.8, 0.33, 13, "constitutional_monarchy", -21.1, -175.2},
 		{"MAC", "Macao", "Макао", "Macao", "Макао", "east_asia", "MOP", "MOP", 8.03, 0.71, 6.8, 72000, 0.018, 0.021, 85.2, 0.36, 8, "special_admin_region", 22.2, 113.5},
 		{"PRK", "North Korea", "КНДР", "Pyongyang", "Пхеньян", "east_asia", "KPW", "₩", 900.0, 26.2, 13.2, 1200, 0.080, 0.030, 73.5, 0.35, 9, "state_capitalist", 39.0, 125.8},
 
@@ -639,7 +639,7 @@ func extendedSovereignISO3() []extCountry {
 		{"NIC", "Nicaragua", "Никарагуа", "Managua", "Манагуа", "latin_america_oceania", "NIO", "C$", 36.8, 7.1, 19.5, 2800, 0.052, 0.038, 74.8, 0.46, -6, "presidential_republic", 12.1, -86.3},
 		{"BLZ", "Belize", "Белиз", "Belize City", "Белиз", "latin_america_oceania", "BZD", "BZ$", 2.0, 0.42, 17.6, 7900, 0.034, 0.048, 74.2, 0.44, -6, "parliamentary_democracy", 17.5, -88.2},
 		{"DOM", "Dominican Republic", "Доминиканская Республика", "Santo Domingo", "Санто-Доминго", "latin_america_oceania", "DOP", "RD$", 59.5, 11.4, 18.2, 11800, 0.038, 0.054, 74.8, 0.39, -4, "presidential_republic", 18.5, -69.9},
-		{"CUB", "Cuba", "Куба", "Havana", "Гавана", "latin_america_oceania", "CUP", "₱", 120.0, 11.0, 9.2, 8500, 0.240, 0.022, 78.2, 0.38, -5, "state_capitalist", 23.1, -82.4},
+		{"CUB", "Cuba", "Куба", "Havana", "Гавана", "latin_america_oceania", "CUP", "$", 120.0, 11.0, 9.2, 8500, 0.240, 0.022, 78.2, 0.38, -5, "state_capitalist", 23.1, -82.4},
 		{"HTI", "Haiti", "Гаити", "Port-au-Prince", "Порт-о-Пренс", "latin_america_oceania", "HTG", "G", 132.0, 11.8, 22.8, 1750, 0.210, 0.148, 64.2, 0.41, -5, "transitional_republic", 18.5, -72.3},
 		{"JAM", "Jamaica", "Ямайка", "Kingston", "Кингстон", "latin_america_oceania", "JMD", "J$", 156.0, 2.8, 11.6, 7200, 0.056, 0.045, 72.6, 0.40, -5, "parliamentary_democracy", 18.0, -76.8},
 		{"TTO", "Trinidad and Tobago", "Тринидад и Тобаго", "Port of Spain", "Порт-оф-Спейн", "latin_america_oceania", "TTD", "TT$", 6.78, 1.5, 11.2, 19800, 0.024, 0.044, 74.5, 0.40, -4, "parliamentary_republic", 10.7, -61.5},
@@ -648,7 +648,7 @@ func extendedSovereignISO3() []extCountry {
 		{"PRI", "Puerto Rico", "Пуэрто-Рико", "San Juan", "Сан-Хуан", "north_america", "USD", "$", 1.0, 3.2, 6.2, 37500, 0.026, 0.058, 80.2, 0.46, -4, "federal_republic", 18.5, -66.1},
 		{"LCA", "Saint Lucia", "Сент-Люсия", "Castries", "Кастри", "latin_america_oceania", "XCD", "EC$", 2.70, 0.18, 11.5, 14200, 0.028, 0.145, 73.2, 0.42, -4, "parliamentary_democracy", 14.0, -61.0},
 		{"GRD", "Grenada", "Гренада", "St. George", "Сент-Джорджес", "latin_america_oceania", "XCD", "EC$", 2.70, 0.13, 15.2, 11800, 0.026, 0.118, 75.2, 0.41, -4, "parliamentary_democracy", 12.1, -61.7},
-		{"ATG", "Antigua and Barbuda", "Антигуа и Барбуда", "St. Johns", "Сент-Джонс", "latin_america_oceania", "XCD", "EC$", 2.70, 0.12, 11.8, 22400, 0.034, 0.088, 79.2, 0.40, -4, "parliamentary_democracy", 17.1, -61.8},
+		{"ATG", "Antigua and Barbuda", "Антигуа и Барбуда", "St. John's", "Сент-Джонс", "latin_america_oceania", "XCD", "EC$", 2.70, 0.12, 11.8, 22400, 0.034, 0.088, 79.2, 0.40, -4, "parliamentary_democracy", 17.1, -61.8},
 		{"VCT", "Saint Vincent", "Сент-Винсент", "Kingstown", "Кингстаун", "latin_america_oceania", "XCD", "EC$", 2.70, 0.12, 12.6, 10400, 0.032, 0.180, 71.2, 0.40, -4, "parliamentary_democracy", 13.2, -61.2},
 		{"DMA", "Dominica", "Доминика", "Roseau", "Розо", "latin_america_oceania", "XCD", "EC$", 2.70, 0.12, 13.0, 9600, 0.028, 0.115, 73.5, 0.39, -4, "parliamentary_republic", 15.3, -61.4},
 		{"KNA", "Saint Kitts and Nevis", "Сент-Китс и Невис", "Basseterre", "Бастер", "latin_america_oceania", "XCD", "EC$", 2.70, 0.12, 11.5, 22800, 0.026, 0.055, 72.5, 0.39, -4, "parliamentary_democracy", 17.3, -62.7},
@@ -657,7 +657,7 @@ func extendedSovereignISO3() []extCountry {
 		{"TZA", "Tanzania", "Танзания", "Dar es Salaam", "Дар-эс-Салам", "sub_saharan_africa", "TZS", "TSh", 2650.0, 68.5, 35.8, 1320, 0.038, 0.028, 67.2, 0.41, 3, "presidential_republic", -6.8, 39.3},
 		{"UGA", "Uganda", "Уганда", "Kampala", "Кампала", "sub_saharan_africa", "UGX", "USh", 3750.0, 50.0, 36.2, 1180, 0.042, 0.034, 64.8, 0.43, 3, "presidential_republic", 0.3, 32.6},
 		{"AGO", "Angola", "Ангола", "Luanda", "Луанда", "sub_saharan_africa", "AOA", "Kz", 880.0, 37.8, 38.2, 2650, 0.195, 0.145, 62.8, 0.51, 1, "presidential_republic", -8.8, 13.2},
-		{"CIV", "Cote dIvoire", "Кот-д'Ивуар", "Abidjan", "Абиджан", "sub_saharan_africa", "XOF", "CFA", 605.0, 29.6, 33.4, 2950, 0.036, 0.026, 60.5, 0.37, 0, "presidential_republic", 5.3, -4.0},
+		{"CIV", "Cote d'Ivoire", "Кот-д'Ивуар", "Abidjan", "Абиджан", "sub_saharan_africa", "XOF", "CFA", 605.0, 29.6, 33.4, 2950, 0.036, 0.026, 60.5, 0.37, 0, "presidential_republic", 5.3, -4.0},
 		{"CMR", "Cameroon", "Камерун", "Douala", "Дуала", "sub_saharan_africa", "XAF", "CFA", 605.0, 29.2, 34.6, 1850, 0.054, 0.038, 62.2, 0.42, 1, "presidential_republic", 4.1, 9.7},
 		{"SEN", "Senegal", "Сенегал", "Dakar", "Дакар", "sub_saharan_africa", "XOF", "CFA", 605.0, 18.5, 32.2, 1980, 0.034, 0.035, 68.8, 0.38, 0, "presidential_republic", 14.7, -17.4},
 		{"RWA", "Rwanda", "Руанда", "Kigali", "Кигали", "sub_saharan_africa", "RWF", "FRw", 1320.0, 14.4, 29.5, 1150, 0.058, 0.145, 67.8, 0.44, 2, "presidential_republic", -1.9, 30.1},
@@ -675,7 +675,7 @@ func extendedSovereignISO3() []extCountry {
 		{"MLI", "Mali", "Мали", "Bamako", "Бамако", "sub_saharan_africa", "XOF", "CFA", 605.0, 24.0, 41.2, 950, 0.028, 0.032, 60.2, 0.36, 0, "transitional_republic", 12.6, -8.0},
 		{"BFA", "Burkina Faso", "Буркина-Фасо", "Ouagadougou", "Уагадугу", "sub_saharan_africa", "XOF", "CFA", 605.0, 23.8, 35.2, 920, 0.028, 0.052, 61.0, 0.43, 0, "transitional_republic", 12.4, -1.5},
 		{"NER", "Niger", "Нигер", "Niamey", "Ниамей", "sub_saharan_africa", "XOF", "CFA", 605.0, 28.0, 44.8, 680, 0.048, 0.015, 62.5, 0.37, 1, "transitional_republic", 13.5, 2.1},
-		{"TCD", "Chad", "Чад", "NDjamena", "Нджамена", "sub_saharan_africa", "XAF", "CFA", 605.0, 18.8, 43.2, 820, 0.045, 0.018, 54.5, 0.38, 1, "presidential_republic", 12.1, 15.0},
+		{"TCD", "Chad", "Чад", "N'Djamena", "Нджамена", "sub_saharan_africa", "XAF", "CFA", 605.0, 18.8, 43.2, 820, 0.045, 0.018, 54.5, 0.38, 1, "presidential_republic", 12.1, 15.0},
 		{"BEN", "Benin", "Бенин", "Cotonou", "Котону", "sub_saharan_africa", "XOF", "CFA", 605.0, 14.1, 35.6, 1550, 0.026, 0.022, 61.5, 0.38, 1, "presidential_republic", 6.4, 2.4},
 		{"TGO", "Togo", "Того", "Lome", "Ломе", "sub_saharan_africa", "XOF", "CFA", 605.0, 9.3, 31.8, 1080, 0.038, 0.025, 62.5, 0.42, 0, "presidential_republic", 6.1, 1.2},
 		{"GIN", "Guinea", "Гвинея", "Conakry", "Конакри", "sub_saharan_africa", "GNF", "FG", 8600.0, 14.5, 34.4, 1680, 0.088, 0.054, 60.2, 0.30, 0, "transitional_republic", 9.6, -13.6},

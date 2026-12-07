@@ -4456,6 +4456,26 @@ strings:
     text: "Nordic"
   modern.lang.local_national:
     text: "National Language"
+  modern.lang.tag.rus_nc:
+    text: "North Caucasian"
+  modern.lang.tag.kur:
+    text: "Kurdish"
+  modern.lang.tag.tam:
+    text: "Tamil"
+  modern.lang.tag.ind_dr:
+    text: "Dravidian (India)"
+  modern.lang.tag.tib:
+    text: "Tibetan"
+  modern.lang.tag.hau:
+    text: "Hausa"
+  modern.lang.tag.yor:
+    text: "Yoruba"
+  modern.lang.tag.ibo:
+    text: "Igbo"
+  modern.lang.tag.zaf_zu:
+    text: "isiZulu"
+  modern.lang.tag.zaf_xh:
+    text: "isiXhosa"
   modern.delta.visa:
     text: "Visa / Permit"
   modern.delta.visa_fee:

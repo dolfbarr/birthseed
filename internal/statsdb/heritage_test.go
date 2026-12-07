@@ -23,9 +23,6 @@ func TestEthnicity186CoverageCitiesPoolsAndInflectionV131(t *testing.T) {
 		sum := 0
 		for _, w := range weights {
 			sum += w.WeightBPS
-			if w.EthnicityID == "mixed_draw" {
-				continue
-			}
 			spec, has := statsdb.LookupEthnicity(w.EthnicityID)
 			if !has {
 				t.Fatalf("%s references unregistered ethnicity %q", iso, w.EthnicityID)
@@ -34,8 +31,8 @@ func TestEthnicity186CoverageCitiesPoolsAndInflectionV131(t *testing.T) {
 				t.Fatalf("%s ethnicity %q has incomplete metadata/pool: %+v", iso, w.EthnicityID, spec)
 			}
 			fn, ln := statsdb.CulturePoolCounts(spec.NamingPoolID)
-			if fn < 8 || ln < 8 {
-				t.Fatalf("pool %q for %s has insufficient names fn=%d ln=%d", spec.NamingPoolID, iso, fn, ln)
+			if fn < 16 || fn%2 != 0 || ln < 8 {
+				t.Fatalf("pool %q for %s has insufficient/unpaired names fn=%d ln=%d (want >=16 even, >=8 last)", spec.NamingPoolID, iso, fn, ln)
 			}
 		}
 		if sum != 10000 {
@@ -150,5 +147,43 @@ func TestEthnicity186CoverageCitiesPoolsAndInflectionV131(t *testing.T) {
 	}
 	if got := statsdb.ExtractSurname("Jan van der Meer"); got != "van der Meer" {
 		t.Fatalf("expected ExtractSurname 2-word particle preserved, got %q", got)
+	}
+
+	// v0.19.2: Bi-directional -ой<->-ая and Czech -ny/-ны inflections, fixed female demonyms, and 186 neutral origins.
+	if got := statsdb.InflectSurnameRU("Толстой", "slavic_adjectival", true); got != "Толстая" {
+		t.Fatalf("expected Толстая, got %q", got)
+	}
+	if got := statsdb.InflectSurnameRU("Толстая", "slavic_adjectival", false); got != "Толстой" {
+		t.Fatalf("expected Толстой de-inflected from Толстая, got %q", got)
+	}
+	if got := statsdb.InflectSurnameEN("Novotny", "slavic_adjectival", true); got != "Novotna" {
+		t.Fatalf("expected Novotna, got %q", got)
+	}
+	if got := statsdb.InflectSurnameEN("Novotna", "slavic_adjectival", false); got != "Novotny" {
+		t.Fatalf("expected Novotny, got %q", got)
+	}
+	if got := statsdb.InflectSurnameRU("Новотны", "slavic_adjectival", true); got != "Новотна" {
+		t.Fatalf("expected Новотна, got %q", got)
+	}
+	if got := statsdb.InflectSurnameRU("Новотна", "slavic_adjectival", false); got != "Новотны" {
+		t.Fatalf("expected Новотны, got %q", got)
+	}
+	for _, tc := range []struct{ iso, want string }{
+		{"KOR", "Южнокореянка"},
+		{"HUN", "Венгерка"},
+		{"BRA", "Бразильянка"},
+		{"LAO", "Лаотянка"},
+		{"NER", "Жительница Нигера"},
+		{"BRN", "Брунейка"},
+	} {
+		if _, got := statsdb.ResolveNationalityForSex(tc.iso, true); got != tc.want {
+			t.Fatalf("ResolveNationalityForSex(%s, true) = %q, want %q", tc.iso, got, tc.want)
+		}
+	}
+	for _, iso := range iso3s {
+		_, nb := statsdb.ResolveNationalityForGender(iso, "non_binary")
+		if nb == "" || (len(nb) >= 15 && nb[:15] == "Человек (") {
+			t.Fatalf("expected natural neutralOriginRU for %s, got %q", iso, nb)
+		}
 	}
 }

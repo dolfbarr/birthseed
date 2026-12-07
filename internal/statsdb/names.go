@@ -44,6 +44,10 @@ var culturePools = map[string]culturePool{
 			{"Emma", "Эмма"},
 			{"Niklas", "Никлас"},
 			{"Mia", "Мия"},
+			{"Paul", "Пауль"},
+			{"Anna", "Анна"},
+			{"Jan", "Ян"},
+			{"Laura", "Лаура"},
 		},
 		last: []biName{
 			{"Weber", "Вебер"},
@@ -74,6 +78,10 @@ var culturePools = map[string]culturePool{
 			{"Hannah", "Ханна"},
 			{"Caleb", "Калеб"},
 			{"Chloe", "Хлоя"},
+			{"Lucas", "Лукас"},
+			{"Grace", "Грейс"},
+			{"Samuel", "Сэмюэл"},
+			{"Emily", "Эмили"},
 		},
 		last: []biName{
 			{"Brooks", "Брукс"},
@@ -104,6 +112,10 @@ var culturePools = map[string]culturePool{
 			{"Mei", "Мэй"},
 			{"Daiki", "Дайки"},
 			{"Rina", "Рина"},
+			{"Takumi", "Такуми"},
+			{"Yuna", "Юна"},
+			{"Haruto", "Харуто"},
+			{"Ayaka", "Аяка"},
 		},
 		last: []biName{
 			{"Sato", "Сато"},
@@ -134,6 +146,10 @@ var culturePools = map[string]culturePool{
 			{"Adaeze", "Адаэзе"},
 			{"Babatunde", "Бабатунде"},
 			{"Chiamaka", "Чиамака"},
+			{"Obinna", "Обинна"},
+			{"Ifeoma", "Ифеома"},
+			{"Damilola", "Дамилола"},
+			{"Yewande", "Йеванде"},
 		},
 		last: []biName{
 			{"Okafor", "Окафор"},
@@ -164,6 +180,10 @@ var culturePools = map[string]culturePool{
 			{"Ece", "Эдже"},
 			{"Kaan", "Каан"},
 			{"Derya", "Дерья"},
+			{"Burak", "Бурак"},
+			{"Asli", "Аслы"},
+			{"Onur", "Онур"},
+			{"Melis", "Мелис"},
 		},
 		last: []biName{
 			{"Yilmaz", "Йылмаз"},
@@ -194,6 +214,10 @@ var culturePools = map[string]culturePool{
 			{"Linh", "Линь"},
 			{"Daniel", "Дэниел"},
 			{"Ananya", "Ананья"},
+			{"Farhan", "Фархан"},
+			{"Aisyah", "Айша"},
+			{"Bryan", "Брайан"},
+			{"Siew Ling", "Сю Лин"},
 		},
 		last: []biName{
 			{"Tan", "Тан"},
@@ -224,6 +248,10 @@ var culturePools = map[string]culturePool{
 			{"Polina", "Полина"},
 			{"Andrey", "Андрей"},
 			{"Anna", "Анна"},
+			{"Mikhail", "Михаил"},
+			{"Ekaterina", "Екатерина"},
+			{"Nikita", "Никита"},
+			{"Olga", "Ольга"},
 		},
 		last: []biName{
 			{"Sokolov", "Соколов"},
@@ -254,6 +282,10 @@ var culturePools = map[string]culturePool{
 			{"Maja", "Майя"},
 			{"Tomasz", "Томаш"},
 			{"Klara", "Клара"},
+			{"Stefanos", "Стефан"},
+			{"Elena", "Елена"},
+			{"Dragan", "Драган"},
+			{"Tijana", "Тияна"},
 		},
 		last: []biName{
 			{"Petrovic", "Петрович"},
@@ -280,6 +312,16 @@ var culturePools = map[string]culturePool{
 			{"Manon", "Манон"},
 			{"Arthur", "Артюр"},
 			{"Lea", "Леа"},
+			{"Gabriel", "Габриэль"},
+			{"Ines", "Инес"},
+			{"Theo", "Тео"},
+			{"Emma", "Эмма"},
+			{"Raphael", "Рафаэль"},
+			{"Alice", "Алис"},
+			{"Jules", "Жюль"},
+			{"Louise", "Луиз"},
+			{"Antoine", "Антуан"},
+			{"Claire", "Клэр"},
 		},
 		last: []biName{
 			{"Moreau", "Моро"},
@@ -302,6 +344,16 @@ var culturePools = map[string]culturePool{
 			{"Camila", "Камила"},
 			{"Santiago", "Сантьяго"},
 			{"Lucia", "Лусия"},
+			{"Alejandro", "Алехандро"},
+			{"Mariana", "Мариана"},
+			{"Carlos", "Карлос"},
+			{"Isabela", "Исабела"},
+			{"Javier", "Хавьер"},
+			{"Paula", "Паула"},
+			{"Andres", "Андрес"},
+			{"Daniela", "Даниэла"},
+			{"Miguel", "Мигель"},
+			{"Carmen", "Кармен"},
 		},
 		last: []biName{
 			{"Herrera", "Эррера"},
@@ -324,6 +376,16 @@ var culturePools = map[string]culturePool{
 			{"Mariana", "Мариана"},
 			{"Tiago", "Тьягу"},
 			{"Laura", "Лаура"},
+			{"Joao", "Жуан"},
+			{"Ines", "Инеш"},
+			{"Lucas", "Лукас"},
+			{"Sofia", "София"},
+			{"Diogo", "Диогу"},
+			{"Clara", "Клара"},
+			{"Matheus", "Матеус"},
+			{"Carolina", "Каролина"},
+			{"Bruno", "Бруну"},
+			{"Julia", "Жулия"},
 		},
 		last: []biName{
 			{"Silva", "Силва"},
@@ -346,6 +408,16 @@ var culturePools = map[string]culturePool{
 			{"Elena", "Элена"},
 			{"Alessandro", "Алессандро"},
 			{"Sara", "Сара"},
+			{"Leonardo", "Леонардо"},
+			{"Sofia", "София"},
+			{"Francesco", "Франческо"},
+			{"Alice", "Аличе"},
+			{"Andrea", "Андреа"},
+			{"Martina", "Мартина"},
+			{"Gabriele", "Габриэле"},
+			{"Beatrice", "Беатриче"},
+			{"Federico", "Федерико"},
+			{"Chiara", "Кьяра"},
 		},
 		last: []biName{
 			{"Conti", "Конти"},
@@ -368,6 +440,16 @@ var culturePools = map[string]culturePool{
 			{"Linnea", "Линнея"},
 			{"Henrik", "Хенрик"},
 			{"Ingrid", "Ингрид"},
+			{"Lars", "Ларс"},
+			{"Maja", "Майя"},
+			{"Soren", "Сёрен"},
+			{"Signe", "Сигне"},
+			{"Kasper", "Каспер"},
+			{"Ida", "Ида"},
+			{"Anders", "Андерс"},
+			{"Nora", "Нора"},
+			{"Jonas", "Йонас"},
+			{"Emma", "Эмма"},
 		},
 		last: []biName{
 			{"Lindqvist", "Линдквист"},
@@ -390,6 +472,16 @@ var culturePools = map[string]culturePool{
 			{"Jieun", "Чжиын"},
 			{"Hao", "Хао"},
 			{"Lin", "Линь"},
+			{"Wei", "Вэй"},
+			{"Xinyi", "Синьи"},
+			{"Junho", "Джунхо"},
+			{"Minji", "Минджи"},
+			{"Zihan", "Цзыхань"},
+			{"Yuna", "Юна"},
+			{"Batu", "Бату"},
+			{"Saruul", "Саруул"},
+			{"Chen", "Чэнь"},
+			{"Hana", "Хана"},
 		},
 		last: []biName{
 			{"Park", "Пак"},
@@ -412,6 +504,16 @@ var culturePools = map[string]culturePool{
 			{"Meera", "Мира"},
 			{"Kabir", "Кабир"},
 			{"Neha", "Неха"},
+			{"Arjun", "Арджун"},
+			{"Diya", "Дия"},
+			{"Aditya", "Адитья"},
+			{"Kavya", "Кавья"},
+			{"Siddharth", "Сиддхарт"},
+			{"Isha", "Иша"},
+			{"Vihaan", "Вихаан"},
+			{"Pooja", "Пуджа"},
+			{"Dev", "Дев"},
+			{"Nisha", "Ниша"},
 		},
 		last: []biName{
 			{"Sharma", "Шарма"},
@@ -434,6 +536,16 @@ var culturePools = map[string]culturePool{
 			{"Yasmin", "Ясмин"},
 			{"Zaid", "Зайд"},
 			{"Salma", "Сальма"},
+			{"Youssef", "Юссеф"},
+			{"Amina", "Амина"},
+			{"Hassan", "Хасан"},
+			{"Mariam", "Марьям"},
+			{"Ibrahim", "Ибрагим"},
+			{"Lina", "Лина"},
+			{"Tarek", "Тарек"},
+			{"Nadia", "Надя"},
+			{"Sami", "Сами"},
+			{"Rania", "Рания"},
 		},
 		last: []biName{
 			{"Haddad", "Хаддад"},
@@ -456,6 +568,16 @@ var culturePools = map[string]culturePool{
 			{"Amani", "Амани"},
 			{"Sipho", "Сифо"},
 			{"Wanjiku", "Ванджику"},
+			{"Baraka", "Барака"},
+			{"Asha", "Аша"},
+			{"Tendai", "Тендай"},
+			{"Rudo", "Рудо"},
+			{"Juma", "Джума"},
+			{"Neema", "Неема"},
+			{"Yonas", "Йонас"},
+			{"Mekdes", "Мекдес"},
+			{"Mandla", "Мандла"},
+			{"Nomsa", "Номса"},
 		},
 		last: []biName{
 			{"Mwangi", "Мванги"},
@@ -480,6 +602,14 @@ var culturePools = map[string]culturePool{
 			{"Clarisse", "Кларисс"},
 			{"Clement", "Клеман"},
 			{"Aline", "Алин"},
+			{"Cedric", "Седрик"},
+			{"Sandrine", "Сандрин"},
+			{"Jean-Luc", "Жан-Люк"},
+			{"Solange", "Соланж"},
+			{"Blaise", "Блез"},
+			{"Estelle", "Эстель"},
+			{"Thierry", "Тьерри"},
+			{"Beatrice", "Беатрис"},
 		},
 		last: []biName{
 			{"Mukendi", "Мукенди"},
@@ -506,6 +636,14 @@ var culturePools = map[string]culturePool{
 			{"Zainab", "Зайнаб"},
 			{"Usman", "Усман"},
 			{"Hina", "Хина"},
+			{"Zafar", "Зафар"},
+			{"Maryam", "Марьям"},
+			{"Kamran", "Камран"},
+			{"Nadia", "Надя"},
+			{"Salman", "Салман"},
+			{"Farah", "Фара"},
+			{"Saad", "Саад"},
+			{"Bushra", "Бушра"},
 		},
 		last: []biName{
 			{"Khan", "Хан"},
@@ -530,6 +668,14 @@ var culturePools = map[string]culturePool{
 			{"Narges", "Наргес"},
 			{"Rostam", "Ростам"},
 			{"Setareh", "Сетаре"},
+			{"Kaveh", "Каве"},
+			{"Shirin", "Ширин"},
+			{"Arman", "Арман"},
+			{"Azadeh", "Азаде"},
+			{"Sohrab", "Сохраб"},
+			{"Niloufar", "Нилуфар"},
+			{"Babak", "Бабак"},
+			{"Mahsa", "Махса"},
 		},
 		last: []biName{
 			{"Rahimi", "Рахими"},
@@ -552,6 +698,16 @@ var culturePools = map[string]culturePool{
 			{"Maria", "Мария"},
 			{"Georgios", "Георгиос"},
 			{"Eleni", "Элени"},
+			{"Yiannis", "Яннис"},
+			{"Katerina", "Катерина"},
+			{"Alexandros", "Александрос"},
+			{"Vasiliki", "Василики"},
+			{"Andreas", "Андреас"},
+			{"Despina", "Деспина"},
+			{"Petros", "Петрос"},
+			{"Ioanna", "Иоанна"},
+			{"Christos", "Христос"},
+			{"Niki", "Ники"},
 		},
 		last: []biName{
 			{"Papadopoulos", "Пападопулос"},
@@ -574,6 +730,16 @@ var culturePools = map[string]culturePool{
 			{"Ani", "Ани"},
 			{"Davit", "Давид"},
 			{"Mariam", "Мариам"},
+			{"Tornike", "Торнике"},
+			{"Salome", "Саломе"},
+			{"Tigran", "Тигран"},
+			{"Anahit", "Анаит"},
+			{"Nikoloz", "Николоз"},
+			{"Ketevan", "Кетеван"},
+			{"Hayk", "Айк"},
+			{"Lilit", "Лилит"},
+			{"Irakli", "Ираклий"},
+			{"Nana", "Нана"},
 		},
 		last: []biName{
 			{"Beridze", "Беридзе"},
@@ -596,6 +762,16 @@ var culturePools = map[string]culturePool{
 			{"Aroha", "Ароха"},
 			{"Kava", "Кава"},
 			{"Mele", "Меле"},
+			{"Sefa", "Сефа"},
+			{"Sina", "Сина"},
+			{"Pita", "Пита"},
+			{"Mere", "Мере"},
+			{"Viliami", "Вилиами"},
+			{"Langi", "Ланги"},
+			{"Tama", "Тама"},
+			{"Ana", "Ана"},
+			{"Ioane", "Иоане"},
+			{"Fetu", "Фету"},
 		},
 		last: []biName{
 			{"Tavita", "Тавита"},
@@ -611,28 +787,45 @@ var culturePools = map[string]culturePool{
 }
 
 var isoCultureMap = map[string]string{
-	"DEU": "germanic", "AUT": "germanic", "CHE": "germanic", "NLD": "germanic", "BEL": "germanic", "LUX": "germanic", "LIE": "germanic", "SUR": "germanic",
-	"USA": "anglo", "GBR": "anglo", "CAN": "anglo", "AUS": "anglo", "NZL": "anglo", "IRL": "anglo", "GUY": "anglo", "BLZ": "anglo", "JAM": "anglo", "TTO": "anglo", "BHS": "anglo", "BRB": "anglo", "LCA": "anglo", "GRD": "anglo", "ATG": "anglo", "VCT": "anglo", "DMA": "anglo", "KNA": "anglo",
+	"DEU": "germanic", "AUT": "germanic", "CHE": "germanic", "LUX": "germanic", "LIE": "germanic",
+	"NLD": "dutch_flemish", "BEL": "dutch_flemish", "SUR": "dutch_flemish",
+	"USA": "anglo", "GBR": "anglo", "CAN": "anglo", "AUS": "anglo", "NZL": "anglo", "GUY": "anglo", "BLZ": "anglo",
+	"IRL": "irish_celtic",
+	"JAM": "caribbean", "TTO": "caribbean", "BHS": "caribbean", "BRB": "caribbean", "LCA": "caribbean", "GRD": "caribbean", "ATG": "caribbean", "VCT": "caribbean", "DMA": "caribbean", "KNA": "caribbean",
 	"JPN": "japanese",
-	"NGA": "west_african", "GHA": "west_african", "SEN": "west_african", "CIV": "west_african", "CMR": "west_african", "BEN": "west_african", "TGO": "west_african", "MLI": "west_african", "BFA": "west_african", "NER": "west_african", "TCD": "west_african", "GIN": "west_african", "SLE": "west_african", "LBR": "west_african", "GMB": "west_african",
+	"NGA": "west_african", "GHA": "west_african", "SLE": "west_african", "LBR": "west_african", "GMB": "west_african",
+	"SEN": "west_african_francophone", "CIV": "west_african_francophone", "CMR": "west_african_francophone", "BEN": "west_african_francophone", "TGO": "west_african_francophone", "MLI": "west_african_francophone", "BFA": "west_african_francophone", "NER": "west_african_francophone", "TCD": "west_african_francophone", "GIN": "west_african_francophone",
 	"COD": "central_african", "COG": "central_african", "GAB": "central_african", "BDI": "central_african",
-	"TUR": "turkish", "AZE": "turkish", "KAZ": "turkish", "UZB": "turkish", "TKM": "turkish", "KGZ": "turkish",
-	"SGP": "southeast_asian", "MYS": "southeast_asian", "IDN": "southeast_asian", "THA": "southeast_asian", "VNM": "southeast_asian", "PHL": "southeast_asian", "KHM": "southeast_asian", "LAO": "southeast_asian", "MMR": "southeast_asian", "BRN": "southeast_asian",
-	"RUS": "east_slavic", "BLR": "east_slavic", "UKR": "east_slavic", "MDA": "east_slavic",
-	"SRB": "balkan_slavic", "HRV": "balkan_slavic", "BIH": "balkan_slavic", "MNE": "balkan_slavic", "BGR": "balkan_slavic", "MKD": "balkan_slavic", "SVN": "balkan_slavic", "POL": "balkan_slavic", "CZE": "balkan_slavic", "SVK": "balkan_slavic", "ALB": "balkan_slavic", "HUN": "balkan_slavic",
+	"TUR": "turkish", "AZE": "turkish",
+	"KAZ": "central_asian_turkic", "UZB": "central_asian_turkic", "TKM": "central_asian_turkic", "KGZ": "central_asian_turkic",
+	"SGP": "singaporean_chinese",
+	"MYS": "malay_indonesian", "IDN": "malay_indonesian", "BRN": "malay_indonesian",
+	"THA": "thai_khmer_lao", "KHM": "thai_khmer_lao", "LAO": "thai_khmer_lao", "MMR": "thai_khmer_lao",
+	"VNM": "vietnamese", "PHL": "filipino",
+	"RUS": "east_slavic", "BLR": "east_slavic", "UKR": "east_slavic",
+	"ROU": "romanian", "MDA": "romanian",
+	"SRB": "balkan_slavic", "HRV": "balkan_slavic", "BIH": "balkan_slavic", "MNE": "balkan_slavic", "BGR": "balkan_slavic", "MKD": "balkan_slavic", "SVN": "balkan_slavic",
+	"POL": "west_slavic", "CZE": "west_slavic", "SVK": "west_slavic",
+	"ALB": "albanian", "HUN": "hungarian",
 	"GRC": "greek", "CYP": "greek",
 	"GEO": "caucasus", "ARM": "caucasus",
 	"FRA": "french", "MCO": "french", "HTI": "french", "MUS": "french", "SYC": "french",
 	"ESP": "hispanic", "AND": "hispanic", "MEX": "hispanic", "ARG": "hispanic", "COL": "hispanic", "CHL": "hispanic", "PER": "hispanic", "VEN": "hispanic", "ECU": "hispanic", "URY": "hispanic", "PRY": "hispanic", "BOL": "hispanic", "CRI": "hispanic", "PAN": "hispanic", "CUB": "hispanic", "DOM": "hispanic", "GTM": "hispanic", "HND": "hispanic", "SLV": "hispanic", "NIC": "hispanic", "PRI": "hispanic",
 	"BRA": "lusophone", "PRT": "lusophone", "AGO": "lusophone", "MOZ": "lusophone", "CPV": "lusophone", "TLS": "lusophone",
-	"ITA": "italian", "SMR": "italian", "MLT": "italian", "ROU": "italian",
-	"SWE": "nordic", "NOR": "nordic", "DNK": "nordic", "FIN": "nordic", "ISL": "nordic", "EST": "nordic", "LVA": "nordic", "LTU": "nordic",
-	"CHN": "east_asian", "TWN": "east_asian", "HKG": "east_asian", "MAC": "east_asian", "KOR": "east_asian", "PRK": "east_asian", "MNG": "east_asian",
+	"ITA": "italian", "SMR": "italian", "MLT": "italian",
+	"SWE": "nordic", "NOR": "nordic", "DNK": "nordic", "FIN": "nordic", "ISL": "nordic",
+	"EST": "baltic", "LVA": "baltic", "LTU": "baltic",
+	"CHN": "chinese", "TWN": "chinese", "HKG": "chinese", "MAC": "chinese",
+	"KOR": "korean", "PRK": "korean",
+	"MNG": "mongolian",
 	"IND": "south_asian", "LKA": "south_asian", "NPL": "south_asian", "BTN": "south_asian",
 	"PAK": "south_asian_muslim", "BGD": "south_asian_muslim", "MDV": "south_asian_muslim",
 	"IRN": "persian", "AFG": "persian", "TJK": "persian",
-	"ARE": "mena", "SAU": "mena", "EGY": "mena", "MAR": "mena", "DZA": "mena", "TUN": "mena", "JOR": "mena", "LBN": "mena", "QAT": "mena", "KWT": "mena", "OMN": "mena", "BHR": "mena", "IRQ": "mena", "ISR": "mena", "LBY": "mena", "SYR": "mena", "YEM": "mena", "SDN": "mena", "MRT": "mena", "PSE": "mena", "SOM": "mena", "DJI": "mena",
-	"ZAF": "east_south_african", "KEN": "east_south_african", "ETH": "east_south_african", "TZA": "east_south_african", "UGA": "east_south_african", "RWA": "east_south_african", "ZMB": "east_south_african", "ZWE": "east_south_african", "BWA": "east_south_african", "NAM": "east_south_african", "MDG": "east_south_african", "MWI": "east_south_african", "SSD": "east_south_african", "SWZ": "east_south_african", "LSO": "east_south_african",
+	"ISR": "hebrew_israeli",
+	"ARE": "mena", "SAU": "mena", "EGY": "mena", "MAR": "mena", "DZA": "mena", "TUN": "mena", "JOR": "mena", "LBN": "mena", "QAT": "mena", "KWT": "mena", "OMN": "mena", "BHR": "mena", "IRQ": "mena", "LBY": "mena", "SYR": "mena", "YEM": "mena", "SDN": "mena", "MRT": "mena", "PSE": "mena",
+	"ETH": "horn_of_africa", "SOM": "horn_of_africa", "DJI": "horn_of_africa",
+	"ZAF": "southern_african", "ZMB": "southern_african", "ZWE": "southern_african", "BWA": "southern_african", "NAM": "southern_african", "MWI": "southern_african", "SWZ": "southern_african", "LSO": "southern_african",
+	"KEN": "east_south_african", "TZA": "east_south_african", "UGA": "east_south_african", "RWA": "east_south_african", "MDG": "east_south_african", "SSD": "east_south_african",
 	"PNG": "pacific", "FJI": "pacific", "SLB": "pacific", "VUT": "pacific", "WSM": "pacific", "TON": "pacific",
 }
 
@@ -998,32 +1191,55 @@ func CulturePoolCounts(poolID string) (int, int) {
 }
 
 var femRussianDemonymOverrides = map[string]string{
-	"Россиянин":  "Россиянка",
-	"Американец": "Американка",
-	"Немец":      "Немка",
-	"Француз":    "Француженка",
-	"Турок":      "Турчанка",
-	"Японец":     "Японка",
-	"Китаец":     "Китаянка",
-	"Кореец":     "Кореянка",
-	"Индиец":     "Индианка",
-	"Швед":       "Шведка",
-	"Поляк":      "Полька",
-	"Чех":        "Чешка",
-	"Грек":       "Гречанка",
-	"Серб":       "Сербка",
-	"Хорват":     "Хорватка",
-	"Монгол":     "Монголка",
-	"Финн":       "Финка",
-	"Узбек":      "Узбечка",
-	"Таджик":     "Таджичка",
-	"Туркмен":    "Туркменка",
-	"Белорус":    "Белоруска",
-	"Армянин":    "Армянка",
-	"Грузин":     "Грузинка",
-	"Румын":      "Румынка",
-	"Казах":      "Казашка",
-	"Киргиз":     "Киргизка",
+	"Россиянин":      "Россиянка",
+	"Американец":     "Американка",
+	"Немец":          "Немка",
+	"Француз":        "Француженка",
+	"Турок":          "Турчанка",
+	"Японец":         "Японка",
+	"Китаец":         "Китаянка",
+	"Южнокореец":     "Южнокореянка",
+	"Северокореец":   "Северокореянка",
+	"Индиец":         "Индианка",
+	"Швед":           "Шведка",
+	"Поляк":          "Полька",
+	"Чех":            "Чешка",
+	"Грек":           "Гречанка",
+	"Серб":           "Сербка",
+	"Хорват":         "Хорватка",
+	"Монгол":         "Монголка",
+	"Финн":           "Финка",
+	"Узбек":          "Узбечка",
+	"Таджик":         "Таджичка",
+	"Туркмен":        "Туркменка",
+	"Белорус":        "Белоруска",
+	"Армянин":        "Армянка",
+	"Грузин":         "Грузинка",
+	"Румын":          "Румынка",
+	"Казахстанец":    "Казахстанка",
+	"Кыргызстанец":   "Кыргызстанка",
+	"Венгр":          "Венгерка",
+	"Киприот":        "Киприотка",
+	"Словак":         "Словачка",
+	"Болгарин":       "Болгарка",
+	"Монегаск":       "Монегаска",
+	"Папуас":         "Папуаска",
+	"Эфиоп":          "Эфиопка",
+	"Бразилец":       "Бразильянка",
+	"Иракец":         "Жительница Ирака",
+	"Гонконгец":      "Жительница Гонконга",
+	"Мозамбикец":     "Мозамбичанка",
+	"Лаосец":         "Лаотянка",
+	"Нигерец":        "Жительница Нигера",
+	"Бангладешец":    "Бангладешчанка",
+	"Кувейтец":       "Жительница Кувейта",
+	"Чадец":          "Жительница Чада",
+	"Вануатец":       "Жительница Вануату",
+	"Лесотец":        "Жительница Лесото",
+	"Соломоновец":    "Жительница Соломоновых Островов",
+	"Сент-винсентец": "Жительница Сент-Винсента",
+	"Сент-китсец":    "Жительница Сент-Китса",
+	"Саудовец":       "Саудовка",
 }
 
 // ResolveNationalityForSex returns EN/RU bilingual demonyms with natural feminine Russian inflection when female=true.
@@ -1046,6 +1262,8 @@ func ResolveNationalityForSex(iso3 string, female bool) (string, string) {
 		return nat.en, strings.TrimSuffix(ru, "анин") + "анка"
 	case strings.HasSuffix(ru, "янин"):
 		return nat.en, strings.TrimSuffix(ru, "янин") + "янка"
+	case strings.HasSuffix(ru, "еец"):
+		return nat.en, strings.TrimSuffix(ru, "еец") + "ейка"
 	case strings.HasSuffix(ru, "иец"):
 		return nat.en, strings.TrimSuffix(ru, "иец") + "ийка"
 	case strings.HasSuffix(ru, "аец"):
@@ -1057,11 +1275,60 @@ func ResolveNationalityForSex(iso3 string, female bool) (string, string) {
 }
 
 var neutralOriginRU = map[string]string{
-	"USA": "Из США", "DEU": "Из Германии", "RUS": "Из России", "JPN": "Из Японии",
-	"GBR": "Из Великобритании", "FRA": "Из Франции", "CHN": "Из Китая", "TUR": "Из Турции",
-	"NGA": "Из Нигерии", "SGP": "Из Сингапура", "CAN": "Из Канады", "AUS": "Из Австралии",
-	"BRA": "Из Бразилии", "IND": "Из Индии", "KOR": "Из Южной Кореи", "ARE": "Из ОАЭ",
-	"CYP": "С Кипра", "PHL": "С Филиппин", "UKR": "Из Украины", "BLR": "Из Беларуси",
+	// Core 6
+	"USA": "Из США", "DEU": "Из Германии", "JPN": "Из Японии", "SGP": "Из Сингапура", "TUR": "Из Турции", "NGA": "Из Нигерии",
+	// Europe
+	"GBR": "Из Великобритании", "FRA": "Из Франции", "CHE": "Из Швейцарии", "NLD": "Из Нидерландов",
+	"SWE": "Из Швеции", "NOR": "Из Норвегии", "POL": "Из Польши", "ESP": "Из Испании",
+	"ITA": "Из Италии", "SRB": "Из Сербии", "UKR": "Из Украины", "ROU": "Из Румынии",
+	"CZE": "Из Чехии", "HUN": "Из Венгрии", "GRC": "Из Греции", "PRT": "Из Португалии",
+	"AUT": "Из Австрии", "BEL": "Из Бельгии", "IRL": "Из Ирландии", "FIN": "Из Финляндии",
+	"DNK": "Из Дании", "GEO": "Из Грузии", "ARM": "Из Армении", "CYP": "С Кипра",
+	"EST": "Из Эстонии", "LVA": "Из Латвии", "LTU": "Из Литвы", "HRV": "Из Хорватии",
+	"SVN": "Из Словении", "SVK": "Из Словакии", "BGR": "Из Болгарии", "ALB": "Из Албании",
+	"MNE": "Из Черногории", "BIH": "Из Боснии и Герцеговины", "MKD": "Из Северной Македонии", "MDA": "Из Молдовы",
+	"BLR": "Из Беларуси", "RUS": "Из России", "ISL": "Из Исландии", "LUX": "Из Люксембурга",
+	"MLT": "С Мальты", "AND": "Из Андорры", "LIE": "Из Лихтенштейна", "MCO": "Из Монако",
+	"SMR": "Из Сан-Марино", "AZE": "Из Азербайджана",
+	// Asia & Oceania
+	"CHN": "Из Китая", "IND": "Из Индии", "AUS": "Из Австралии", "KOR": "Из Южной Кореи",
+	"IDN": "Из Индонезии", "VNM": "Из Вьетнама", "THA": "Из Таиланда", "MYS": "Из Малайзии",
+	"PHL": "С Филиппин", "NZL": "Из Новой Зеландии", "TWN": "С Тайваня", "HKG": "Из Гонконга",
+	"KAZ": "Из Казахстана", "UZB": "Из Узбекистана", "PAK": "Из Пакистана", "BGD": "Из Бангладеш",
+	"LKA": "Со Шри-Ланки", "NPL": "Из Непала", "MMR": "Из Мьянмы", "KHM": "Из Камбоджи",
+	"LAO": "Из Лаоса", "MNG": "Из Монголии", "KGZ": "Из Кыргызстана", "TJK": "Из Таджикистана",
+	"TKM": "Из Туркменистана", "AFG": "Из Афганистана", "BRN": "Из Брунея", "BTN": "Из Бутана",
+	"MDV": "С Мальдив", "TLS": "Из Восточного Тимора", "PNG": "Из Папуа — Новой Гвинеи", "FJI": "С Фиджи",
+	"SLB": "С Соломоновых Островов", "VUT": "Из Вануату", "WSM": "С Самоа", "TON": "С Тонги",
+	"MAC": "Из Макао", "PRK": "Из КНДР",
+	// MENA
+	"ARE": "Из ОАЭ", "SAU": "Из Саудовской Аравии", "ISR": "Из Израиля", "EGY": "Из Египта",
+	"MAR": "Из Марокко", "QAT": "Из Катара", "KWT": "Из Кувейта", "OMN": "Из Омана",
+	"BHR": "Из Бахрейна", "JOR": "Из Иордании", "LBN": "Из Ливана", "IRQ": "Из Ирака",
+	"IRN": "Из Ирана", "TUN": "Из Туниса", "DZA": "Из Алжира", "LBY": "Из Ливии",
+	"SYR": "Из Сирии", "YEM": "Из Йемена", "SDN": "Из Судана", "MRT": "Из Мавритании",
+	"PSE": "Из Палестины",
+	// Americas & Caribbean
+	"BRA": "Из Бразилии", "CAN": "Из Канады", "MEX": "Из Мексики", "ARG": "Из Аргентины",
+	"CHL": "Из Чили", "COL": "Из Колумбии", "PER": "Из Перу", "VEN": "Из Венесуэлы",
+	"ECU": "Из Эквадора", "BOL": "Из Боливии", "PRY": "Из Парагвая", "URY": "Из Уругвая",
+	"GUY": "Из Гайаны", "SUR": "Из Суринама", "PAN": "Из Панамы", "CRI": "Из Коста-Рики",
+	"GTM": "Из Гватемалы", "HND": "Из Гондураса", "SLV": "Из Сальвадора", "NIC": "Из Никарагуа",
+	"BLZ": "Из Белиза", "DOM": "Из Доминиканской Республики", "CUB": "С Кубы", "HTI": "С Гаити",
+	"JAM": "С Ямайки", "TTO": "С Тринидада и Тобаго", "BHS": "С Багам", "BRB": "С Барбадоса",
+	"PRI": "Из Пуэрто-Рико", "LCA": "С Сент-Люсии", "GRD": "С Гренады", "ATG": "С Антигуа и Барбуды",
+	"VCT": "С Сент-Винсента", "DMA": "С Доминики", "KNA": "С Сент-Китса и Невиса",
+	// Sub-Saharan Africa
+	"ZAF": "Из ЮАР", "KEN": "Из Кении", "ETH": "Из Эфиопии", "GHA": "Из Ганы",
+	"TZA": "Из Танзании", "UGA": "Из Уганды", "AGO": "Из Анголы", "CIV": "Из Кот-д'Ивуара",
+	"CMR": "Из Камеруна", "SEN": "Из Сенегала", "RWA": "Из Руанды", "ZMB": "Из Замбии",
+	"ZWE": "Из Зимбабве", "MOZ": "Из Мозамбика", "COD": "Из ДР Конго", "COG": "Из Республики Конго",
+	"GAB": "Из Габона", "BWA": "Из Ботсваны", "NAM": "Из Намибии", "MUS": "С Маврикия",
+	"MDG": "С Мадагаскара", "MWI": "Из Малави", "MLI": "Из Мали", "BFA": "Из Буркина-Фасо",
+	"NER": "Из Нигера", "TCD": "Из Чада", "BEN": "Из Бенина", "TGO": "Из Того",
+	"GIN": "Из Гвинеи", "SLE": "Из Сьерра-Леоне", "LBR": "Из Либерии", "GMB": "Из Гамбии",
+	"CPV": "Из Кабо-Верде", "BDI": "Из Бурунди", "SOM": "Из Сомали", "SSD": "Из Южного Судана",
+	"DJI": "Из Джибути", "SWZ": "Из Эсватини", "LSO": "Из Лесото", "SYC": "С Сейшел",
 }
 
 // ResolveNationalityForGender resolves EN and RU demonyms honoring masculine, feminine, and non-binary identities.
@@ -1217,6 +1484,8 @@ func InflectSurnameEN(surname, declClass string, female bool) string {
 				return s[:len(s)-1] + "i"
 			case strings.HasSuffix(lower, "ska") && len(s) > 3:
 				return s[:len(s)-1] + "i"
+			case strings.HasSuffix(lower, "na") && len(s) > 3:
+				return s[:len(s)-1] + "y"
 			}
 		}
 		return s
@@ -1235,6 +1504,8 @@ func InflectSurnameEN(surname, declClass string, female bool) string {
 		case strings.HasSuffix(lower, "cki"):
 			return s[:len(s)-1] + "a"
 		case strings.HasSuffix(lower, "ski"):
+			return s[:len(s)-1] + "a"
+		case strings.HasSuffix(lower, "ny"):
 			return s[:len(s)-1] + "a"
 		}
 	}
@@ -1262,6 +1533,10 @@ func InflectSurnameRU(surname, declClass string, female bool) string {
 				return strings.TrimSuffix(s, "ая") + "ий"
 			case strings.HasSuffix(s, "цкая"):
 				return strings.TrimSuffix(s, "ая") + "ий"
+			case strings.HasSuffix(s, "ая") && len(s) > len("ая"):
+				return strings.TrimSuffix(s, "ая") + "ой"
+			case strings.HasSuffix(s, "на") && len(s) > len("на"):
+				return strings.TrimSuffix(s, "а") + "ы"
 			}
 		}
 		return s
@@ -1281,6 +1556,8 @@ func InflectSurnameRU(surname, declClass string, female bool) string {
 			return strings.TrimSuffix(s, "ий") + "ая"
 		case strings.HasSuffix(s, "ой"):
 			return strings.TrimSuffix(s, "ой") + "ая"
+		case strings.HasSuffix(s, "ны"):
+			return strings.TrimSuffix(s, "ы") + "а"
 		}
 	}
 	return s

@@ -13,7 +13,7 @@ func init() {
 	}
 }
 
-// 29 expanded sub-national & authentic naming pools (23 existing + 29 = 52 total pools, >= 8M + >= 8F + >= 8 last each).
+// 32 expanded sub-national & authentic naming pools (23 base + 32 expanded = 55 total pools, >= 8M + >= 8F + >= 8 last each).
 var expandedCulturePoolsV131 = map[string]culturePool{
 	"nigerian_hausa": {
 		first: []biName{
@@ -323,7 +323,7 @@ var expandedCulturePoolsV131 = map[string]culturePool{
 			{"Xochitl", "Шочитль"},
 			{"Tonatiuh", "Тонатиу"},
 			{"Citlali", "Ситлали"},
-			{"Itzel", "Итсель"},
+			{"Yaotl", "Яотль"},
 			{"Metztli", "Мецтли"},
 			{"Ehecatl", "Ээкатль"},
 			{"Nayat", "Наят"},
@@ -331,7 +331,7 @@ var expandedCulturePoolsV131 = map[string]culturePool{
 			{"Zazil", "Сасиль"},
 			{"Kukul", "Кукуль"},
 			{"Yatzil", "Ятсиль"},
-			{"Nahuatl", "Науатль"},
+			{"Cipactli", "Сипактли"},
 			{"Eréndira", "Эрендира"},
 		},
 		last: []biName{
@@ -353,7 +353,7 @@ var expandedCulturePoolsV131 = map[string]culturePool{
 			{"Maya", "Майя"},
 			{"Eitan", "Эйтан"},
 			{"Shira", "Шира"},
-			{"Yael", "Яэль"},
+			{"Yair", "Яир"},
 			{"Roni", "Рони"},
 			{"Omer", "Омер"},
 			{"Adi", "Ади"},
@@ -528,7 +528,7 @@ var expandedCulturePoolsV131 = map[string]culturePool{
 	"thai_khmer_lao": {
 		first: []biName{
 			{"Somchai", "Сомчай"},
-			{"Nattapong", "Наттапонг"},
+			{"Kanchana", "Канчана"},
 			{"Kittisak", "Киттисак"},
 			{"Pimchanok", "Пимчанок"},
 			{"Arthit", "Артит"},
@@ -885,6 +885,96 @@ var expandedCulturePoolsV131 = map[string]culturePool{
 			{"Yoon", "Юн"},
 		},
 	},
+	"baltic": {
+		first: []biName{
+			{"Lukas", "Лукас"},
+			{"Austeja", "Аустея"},
+			{"Janis", "Янис"},
+			{"Ieva", "Иева"},
+			{"Kaspar", "Каспар"},
+			{"Kadri", "Кадри"},
+			{"Matas", "Матас"},
+			{"Emilija", "Эмилия"},
+			{"Kristaps", "Кристапс"},
+			{"Anna", "Анна"},
+			{"Marek", "Марек"},
+			{"Laura", "Лаура"},
+			{"Tomas", "Томас"},
+			{"Gabija", "Габия"},
+			{"Rihards", "Рихардс"},
+			{"Katrina", "Катрина"},
+		},
+		last: []biName{
+			{"Kazlauskas", "Казлаускас"},
+			{"Jankauskas", "Янкаускас"},
+			{"Berzins", "Берзиньш"},
+			{"Kalnins", "Калниньш"},
+			{"Tamm", "Тамм"},
+			{"Kask", "Каск"},
+			{"Ozolins", "Озолиньш"},
+			{"Petrauskas", "Петраускас"},
+		},
+	},
+	"hungarian": {
+		first: []biName{
+			{"Bence", "Бенце"},
+			{"Anna", "Анна"},
+			{"Mate", "Мате"},
+			{"Hanna", "Ханна"},
+			{"Levente", "Левенте"},
+			{"Luca", "Луца"},
+			{"Dominik", "Доминик"},
+			{"Zsofia", "Жофия"},
+			{"Marcell", "Марцелль"},
+			{"Boglarka", "Богларка"},
+			{"Adam", "Адам"},
+			{"Eszter", "Эстер"},
+			{"Balazs", "Балаж"},
+			{"Nora", "Нора"},
+			{"Gergo", "Гергё"},
+			{"Reka", "Река"},
+		},
+		last: []biName{
+			{"Nagy", "Надь"},
+			{"Kovacs", "Ковач"},
+			{"Toth", "Тот"},
+			{"Szabo", "Сабо"},
+			{"Horvath", "Хорват"},
+			{"Varga", "Варга"},
+			{"Kiss", "Киш"},
+			{"Molnar", "Мольнар"},
+		},
+	},
+	"irish_celtic": {
+		first: []biName{
+			{"Conor", "Конор"},
+			{"Aoife", "Ифа"},
+			{"Liam", "Лиам"},
+			{"Saoirse", "Сирша"},
+			{"Sean", "Шон"},
+			{"Ciara", "Кира"},
+			{"Cian", "Киан"},
+			{"Niamh", "Нив"},
+			{"Oisin", "Ошин"},
+			{"Roisin", "Рошин"},
+			{"Fionn", "Финн"},
+			{"Maeve", "Мейв"},
+			{"Cormac", "Кормак"},
+			{"Orla", "Орла"},
+			{"Darragh", "Дарра"},
+			{"Aisling", "Эшлинг"},
+		},
+		last: []biName{
+			{"Murphy", "Мёрфи"},
+			{"Kelly", "Келли"},
+			{"O'Sullivan", "О'Салливан"},
+			{"Walsh", "Уолш"},
+			{"Byrne", "Бирн"},
+			{"Ryan", "Райан"},
+			{"O'Connor", "О'Коннор"},
+			{"Doyle", "Дойл"},
+		},
+	},
 }
 
 // EthnicitySpec defines an ethno-cultural group mapped onto a NamingPoolID, HeritageLangID, and DeclensionClass.
@@ -913,6 +1003,7 @@ func regEth(id, en, ru, pool, lang, decl string) {
 
 func init() {
 	// USA / Americas / Anglosphere / Western Europe
+	regEth("mixed_draw", "Multiracial / Mixed Heritage", "Смешанное происхождение", "anglo", "english", "consonant_foreign")
 	regEth("anglo_euro_american", "Anglo / Euro-American", "Англо-/Евро-американец", "anglo", "english", "consonant_foreign")
 	regEth("hispanic_latino", "Hispanic / Latino", "Латиноамериканец", "hispanic", "spanish", "vowel_a_declinable")
 	regEth("african_american", "African American", "Афроамериканец", "african_american", "english", "consonant_foreign")
@@ -920,7 +1011,7 @@ func init() {
 	regEth("se_asian_american", "SE Asian American", "Юго-Восточноазиат", "filipino", "local_national:PHL", "consonant_foreign")
 	regEth("south_asian_american", "South Asian American", "Южноазиат", "north_indian", "hindi_urdu", "vowel_a_declinable")
 	regEth("native_pacific_american", "Indigenous / Pacific", "Коренное / Тихоок.", "pacific", "english", "consonant_foreign")
-	regEth("anglo_euro_canadian", "Anglo-Canadian", "Англоканадцы", "anglo", "english", "consonant_foreign")
+	regEth("anglo_euro_canadian", "Anglo-Canadian", "Англоканадец", "anglo", "english", "consonant_foreign")
 	regEth("quebecois_french", "Québécois / French", "Франкоканадец", "french", "french", "indeclinable_all")
 	regEth("south_asian_canadian", "South Asian Canadian", "Индоканадец", "north_indian", "hindi_urdu", "vowel_a_declinable")
 	regEth("indigenous_canadian", "Indigenous Canadian", "Коренной канадец", "anglo", "english", "consonant_foreign")
@@ -1177,11 +1268,11 @@ func init() {
 	regEth("dutch_majority", "Dutch", "Голландец", "dutch_flemish", "dutch", "consonant_foreign")
 	regEth("austrian_germanic", "Austrian / Germanic", "Австриец / Немец", "germanic", "german", "consonant_foreign")
 	regEth("portuguese_lusophone", "Portuguese", "Португалец", "lusophone", "portuguese", "vowel_a_declinable")
-	regEth("irish_celtic", "Irish", "Ирландец", "anglo", "english", "consonant_foreign")
+	regEth("irish_celtic", "Irish", "Ирландец", "irish_celtic", "english", "consonant_foreign")
 	regEth("west_slavic_majority", "West Slavic", "Западнославянский", "west_slavic", "polish", "slavic_adjectival")
-	regEth("east_baltic_majority", "Baltic / Finno-Ugric", "Балтийский / Финно-угр.", "nordic", "local_national:EST", "consonant_foreign")
+	regEth("east_baltic_majority", "Baltic / Finno-Ugric", "Балтийский / Финно-угр.", "baltic", "local_national:EST", "consonant_foreign")
 	regEth("romanian_moldovan", "Romanian / Moldovan", "Румын / Молдаванин", "romanian", "local_national:ROU", "indeclinable_all")
-	regEth("hungarian_majority", "Hungarian", "Венгр", "west_slavic", "local_national:HUN", "consonant_foreign")
+	regEth("hungarian_majority", "Hungarian", "Венгр", "hungarian", "local_national:HUN", "consonant_foreign")
 	regEth("greek_majority", "Greek", "Грек", "greek", "local_national:GRC", "consonant_foreign")
 	regEth("balkan_slavic_majority", "South Slavic", "Южнославянский", "balkan_slavic", "local_national:SRB", "consonant_foreign")
 	regEth("georgian_caucasus", "Georgian / Caucasus", "Грузин / Кавказец", "caucasus", "local_national:GEO", "indeclinable_all")
@@ -1210,6 +1301,39 @@ func init() {
 	regEth("andean_indigenous", "Andean Indigenous", "Коренной (Анды)", "andean_indigenous", "spanish", "consonant_foreign")
 	regEth("north_caucasus", "North Caucasus Peoples", "Народы Сев. Кавказа", "north_caucasus", "local_national:RUS_NC", "slavic_possessive")
 	regEth("south_indian", "South Indian Diaspora", "Южноиндиец", "south_indian", "english", "consonant_foreign")
+	// Explicit v0.19.2 regional & national parity groups (eliminates cross-country ID leakage)
+	regEth("bosniak", "Bosniak", "Босняк", "balkan_slavic", "local_national:BIH", "consonant_foreign")
+	regEth("serb", "Serb", "Серб", "balkan_slavic", "local_national:SRB", "consonant_foreign")
+	regEth("croat", "Croat", "Хорват", "balkan_slavic", "local_national:HRV", "consonant_foreign")
+	regEth("slovenian", "Slovenian", "Словенец", "balkan_slavic", "local_national:SVN", "consonant_foreign")
+	regEth("macedonian", "Macedonian", "Македонец", "balkan_slavic", "local_national:MKD", "consonant_foreign")
+	regEth("montenegrin", "Montenegrin", "Черногорец", "balkan_slavic", "local_national:MNE", "consonant_foreign")
+	regEth("luxembourgish", "Luxembourgish", "Люксембуржец", "germanic", "german", "consonant_foreign")
+	regEth("maltese", "Maltese", "Мальтиец", "italian", "local_national:MLT", "indeclinable_all")
+	regEth("new_zealander_euro", "NZ European (Pākehā)", "Новозеландец (европ.)", "anglo", "english", "consonant_foreign")
+	regEth("asian_new_zealander", "Asian New Zealander", "Азиат (Нов. Зеландия)", "chinese", "mandarin", "indeclinable_all")
+	regEth("pacific_asian_diaspora", "Pacific Asian Diaspora", "Азиатск. диаспора (Океания)", "chinese", "english", "indeclinable_all")
+	regEth("south_asian_fijian", "Indo-Fijian", "Индо-фиджиец", "north_indian", "hindi_urdu", "vowel_a_declinable")
+	regEth("south_asian_mauritian", "Indo-Mauritian", "Индо-маврикиец", "north_indian", "hindi_urdu", "vowel_a_declinable")
+	regEth("creole_mauritian", "Mauritian Creole", "Маврикийский креол", "french", "french", "indeclinable_all")
+	regEth("latin_american_euro", "Euro-Latin American", "Евро-латиноамериканец", "hispanic", "spanish", "vowel_a_declinable")
+	regEth("latin_american_afro", "Afro-Latin American", "Афро-латиноамериканец", "hispanic", "spanish", "vowel_a_declinable")
+	regEth("caribbean_euro", "Euro-Caribbean", "Евро-карибец", "anglo", "english", "consonant_foreign")
+	regEth("maghrebi_resident", "Maghreb / Med Resident", "Резидент Магриба", "mena", "arabic", "consonant_foreign")
+	regEth("arab_resident_gcc", "Arab Resident (GCC)", "Араб-резидент (ССАГПЗ)", "mena", "arabic", "consonant_foreign")
+	regEth("mainland_sea_highland", "Mainland SEA Highland", "Горные народы ЮВА", "thai_khmer_lao", "thai", "consonant_foreign")
+	regEth("burmese_bamar", "Bamar (Myanmar)", "Бирманец (Бамар)", "thai_khmer_lao", "local_national:MMR", "consonant_foreign")
+	regEth("khmer", "Khmer", "Кхмер", "thai_khmer_lao", "local_national:KHM", "consonant_foreign")
+	regEth("lao_loum", "Lao Loum", "Лао", "thai_khmer_lao", "local_national:LAO", "consonant_foreign")
+	regEth("timorese_tetum", "Tetum (Timor-Leste)", "Тетум (Вост. Тимор)", "lusophone", "portuguese", "vowel_a_declinable")
+	regEth("timorese_highland", "Timorese Regional", "Народы Вост. Тимора", "malay_indonesian", "local_national:TLS", "consonant_foreign")
+	regEth("nepali_pahari", "Nepali / Pahari", "Непалец (Пахари)", "north_indian", "local_national:NPL", "vowel_a_declinable")
+	regEth("bhutanese_ngalop", "Ngalop / Bhutanese", "Нгалоп (Бутан)", "mongolian", "local_national:BTN", "consonant_foreign")
+	regEth("maldivian_dhivehi", "Maldivian (Dhivehi)", "Мальдивец (Дивехи)", "south_asian_muslim", "local_national:MDV", "consonant_foreign")
+	regEth("sri_lankan_moor", "Sri Lankan Moor", "Ланкийский мавр", "south_asian_muslim", "local_national:LKA", "consonant_foreign")
+	regEth("maronite_lebanese", "Maronite Christian (LBN)", "Маронит (Ливан)", "mena", "arabic", "consonant_foreign")
+	regEth("sunni_lebanese", "Sunni Arab (LBN)", "Суннит (Ливан)", "mena", "arabic", "consonant_foreign")
+	regEth("shia_lebanese", "Shia Arab (LBN)", "Шиит (Ливан)", "mena", "arabic", "consonant_foreign")
 }
 
 // LookupEthnicity retrieves the EthnicitySpec for id.
@@ -1376,10 +1500,12 @@ func typologyWeightsFor(iso3 string) ([]EthnicityWeight, bool) {
 			maj = "castilian_spanish"
 		case "MCO":
 			maj = "french_metropolitan"
-		case "SMR", "MLT":
+		case "SMR":
 			maj = "italian"
+		case "MLT":
+			maj = "maltese"
 		case "LUX":
-			return ew("german", 5300, "portuguese_lusophone", 1400, "french_metropolitan", 1500, "eu_west_south_diaspora", 1800), true
+			return ew("luxembourgish", 5300, "portuguese_lusophone", 1400, "french_metropolitan", 1500, "eu_west_south_diaspora", 1800), true
 		}
 		return ew(maj, 8200, "eu_west_south_diaspora", 800, "global_other_diaspora", 1000), true
 	case "euro_central_east_baltic":
@@ -1409,6 +1535,18 @@ func typologyWeightsFor(iso3 string) ([]EthnicityWeight, bool) {
 			return ew("armenian", 9810, "kurdish", 190), true
 		case "AZE":
 			return ew("azerbaijani", 9160, "north_caucasus", 340, "russian", 500), true
+		case "BIH":
+			return ew("bosniak", 5010, "serb", 3080, "croat", 1540, "balkan_slavic_majority", 370), true
+		case "SRB":
+			return ew("serb", 8060, "hungarian_majority", 280, "bosniak", 230, "balkan_slavic_majority", 1430), true
+		case "HRV":
+			return ew("croat", 9160, "serb", 320, "balkan_slavic_majority", 520), true
+		case "SVN":
+			return ew("slovenian", 8310, "serb", 390, "croat", 360, "balkan_slavic_majority", 940), true
+		case "MNE":
+			return ew("montenegrin", 4500, "serb", 3290, "bosniak", 950, "albanian", 490, "croat", 770), true
+		case "MKD":
+			return ew("macedonian", 5840, "albanian", 2430, "turkish", 390, "balkan_slavic_majority", 1340), true
 		default:
 			return ew("balkan_slavic_majority", 8200, "albanian", 1000, "turkish", 800), true
 		}
@@ -1429,19 +1567,46 @@ func typologyWeightsFor(iso3 string) ([]EthnicityWeight, bool) {
 		switch iso3 {
 		case "AFG":
 			return ew("afghan_pashtun_tajik", 7800, "central_asian_majority", 2200), true
-		case "LKA", "NPL", "BTN", "MDV":
-			return ew("sinhalese_south", 7500, "tamil_south_indian", 1500, "hindi_north_indian", 1000), true
+		case "LKA":
+			return ew("sinhalese_south", 7490, "tamil_south_indian", 1530, "sri_lankan_moor", 980), true
+		case "NPL":
+			return ew("nepali_pahari", 6800, "tibetan", 2200, "hindi_north_indian", 1000), true
+		case "BTN":
+			return ew("bhutanese_ngalop", 7200, "nepali_pahari", 2500, "tibetan", 300), true
+		case "MDV":
+			return ew("maldivian_dhivehi", 8900, "south_indian", 700, "bengali", 400), true
 		case "BRN":
 			return ew("malay", 6700, "han_chinese", 1000, "asian_global_other", 2300), true
+		case "MMR":
+			return ew("burmese_bamar", 6800, "mainland_sea_highland", 2700, "han_chinese", 500), true
+		case "KHM":
+			return ew("khmer", 9540, "mainland_sea_highland", 300, "han_chinese", 160), true
+		case "LAO":
+			return ew("lao_loum", 5320, "mainland_sea_highland", 4500, "han_chinese", 180), true
+		case "TLS":
+			return ew("timorese_tetum", 7600, "timorese_highland", 2200, "han_chinese", 200), true
 		default:
-			return ew("thai_southeast", 7800, "han_chinese", 1200, "other_vnm_highland", 1000), true
+			return ew("thai_southeast", 7800, "han_chinese", 1200, "mainland_sea_highland", 1000), true
 		}
 	case "gcc_monarchy_expat":
-		return ew(gccCitizenEthnicity(iso3), 3500, "indian_expat", 3800, "non_saudi_arab", 1700, "filipino_expat", 1000), true
+		switch iso3 {
+		case "KWT":
+			return ew("kuwaiti_arab", 3000, "arab_resident_gcc", 2800, "indian_expat", 2200, "filipino_expat", 1000, "bangladeshi_expat", 1000), true
+		case "BHR":
+			return ew("bahraini_arab", 4700, "indian_expat", 2500, "arab_resident_gcc", 1300, "pakistani_expat", 800, "filipino_expat", 700), true
+		default: // OMN
+			return ew("omani_arab", 5600, "indian_expat", 1900, "bangladeshi_expat", 1200, "arab_resident_gcc", 700, "pakistani_expat", 600), true
+		}
 	case "mena_levant_maghreb":
 		switch iso3 {
-		case "MAR", "DZA", "TUN", "LBY":
-			return ew("arab_majority", 7200, "amazigh_maghreb", 2600, "other_non_eu_bel", 200), true
+		case "MAR":
+			return ew("arab_majority", 6000, "amazigh_maghreb", 3800, "maghrebi_resident", 200), true
+		case "DZA":
+			return ew("arab_majority", 7300, "amazigh_maghreb", 2500, "maghrebi_resident", 200), true
+		case "TUN", "LBY":
+			return ew("arab_majority", 8500, "amazigh_maghreb", 1300, "maghrebi_resident", 200), true
+		case "LBN":
+			return ew("maronite_lebanese", 2100, "sunni_lebanese", 3100, "shia_lebanese", 3100, "levantine_arab", 1100, "druze", 600), true
 		case "IRQ", "SYR":
 			return ew("arab_majority", 7500, "kurdish", 1700, "turkmen_turkic", 800), true
 		default:
@@ -1450,7 +1615,7 @@ func typologyWeightsFor(iso3 string) ([]EthnicityWeight, bool) {
 	case "latam_southern_cone":
 		return ew("latam_southern_euro", 7200, "latam_mestizo_majority", 2400, "andean_indigenous", 400), true
 	case "latam_mestizo_multi":
-		return ew("latam_mestizo_majority", 6800, "euro_colombian", 1400, "andean_indigenous", 1000, "afro_colombian", 800), true
+		return ew("latam_mestizo_majority", 6800, "latin_american_euro", 1400, "andean_indigenous", 1000, "latin_american_afro", 800), true
 	case "caribbean_guianas":
 		switch iso3 {
 		case "GUY", "TTO", "SUR":
@@ -1458,16 +1623,16 @@ func typologyWeightsFor(iso3 string) ([]EthnicityWeight, bool) {
 		case "HTI":
 			return ew("franco_caribbean", 9500, "latam_mestizo_majority", 500), true
 		default:
-			return ew("afro_caribbean", 8200, "latam_mestizo_majority", 1500, "anglo_euro_american", 300), true
+			return ew("afro_caribbean", 8200, "latam_mestizo_majority", 1500, "caribbean_euro", 300), true
 		}
 	case "oceania_pacific":
 		switch iso3 {
 		case "NZL":
-			return ew("anglo_celtic_australian", 6050, "maori_pasifika", 2400, "chinese_australian", 1550), true
+			return ew("new_zealander_euro", 6050, "maori_pasifika", 2400, "asian_new_zealander", 1550), true
 		case "FJI":
-			return ew("melanesian_polynesian", 6250, "indo_caribbean", 3750), true
+			return ew("melanesian_polynesian", 6250, "south_asian_fijian", 3750), true
 		default:
-			return ew("melanesian_polynesian", 8500, "chinese_australian", 1500), true
+			return ew("melanesian_polynesian", 8500, "pacific_asian_diaspora", 1500), true
 		}
 	case "ssa_multi_ethnic":
 		switch iso3 {
@@ -1484,7 +1649,7 @@ func typologyWeightsFor(iso3 string) ([]EthnicityWeight, bool) {
 		case "ZMB", "ZWE", "MWI", "BWA", "NAM", "SWZ", "LSO":
 			return ew("southern_africa_majority", 9500, "anglo_south_african", 500), true
 		case "MUS":
-			return ew("indo_caribbean", 6700, "afro_caribbean", 2800, "han_chinese", 500), true
+			return ew("south_asian_mauritian", 6700, "creole_mauritian", 2800, "han_chinese", 500), true
 		default:
 			return ew("east_swahili_africa", 9500, "south_indian", 500), true
 		}

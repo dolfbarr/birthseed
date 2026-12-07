@@ -30,7 +30,7 @@ var displayCurrencyTable = []DisplayCurrencyInfo{
 	{Code: "eur", Label: "EUR", Symbol: "€", IssuerISO3: "DEU", BaselineFX: 0.92},
 	{Code: "gbp", Label: "GBP", Symbol: "£", IssuerISO3: "GBR", BaselineFX: 0.79},
 	{Code: "rub", Label: "RUB", Symbol: "₽", IssuerISO3: "RUS", BaselineFX: 92.0},
-	{Code: "jpy", Label: "JPY", Symbol: "¥", IssuerISO3: "JPN", BaselineFX: 152.0},
+	{Code: "jpy", Label: "JPY", Symbol: "¥", IssuerISO3: "JPN", BaselineFX: 150.0},
 	{Code: "chf", Label: "CHF", Symbol: "CHF ", IssuerISO3: "CHE", BaselineFX: 0.88},
 	{Code: "cny", Label: "CNY", Symbol: "CN¥", IssuerISO3: "CHN", BaselineFX: 7.22},
 }
@@ -267,6 +267,7 @@ var coreCityFallbackCoords = map[string][2]float64{
 	"modern:city:nyc":       {40.7128, -74.0060},
 	"modern:city:austin":    {30.2672, -97.7431},
 	"modern:city:berlin":    {52.5200, 13.4050},
+	"modern:city:frankfurt": {50.1109, 8.6821},
 	"modern:city:tokyo":     {35.6762, 139.6503},
 	"modern:city:singapore": {1.3521, 103.8198},
 	"modern:city:istanbul":  {41.0082, 28.9784},

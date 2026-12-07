@@ -425,4 +425,60 @@ func TestHeritageBlendingAndReligion186InvariantsV131(t *testing.T) {
 	_, _ = modern.InheritChildReligion(kernel.NewRNG(13192, 1), modern.ReligionCatholic, modern.ReligionUnaffiliated, modern.ReligiositySecular, modern.ReligiositySecular)
 	_, _ = modern.InheritChildReligion(kernel.NewRNG(13192, 2), modern.ReligionCatholic, modern.ReligionProtestant, modern.ReligiosityCultural, modern.ReligiosityCultural)
 	_, _ = modern.InheritChildReligion(kernel.NewRNG(13192, 3), modern.ReligionCatholic, modern.ReligionProtestant, modern.ReligiosityObservant, modern.ReligiositySecular)
+
+	// v0.19.2: Sub-1% BPS minorities, §2.4 heritage/city conditionals (BIH/LBN/Bali), and ISR Jewish Hiloni-Haredi split.
+	hasMinorBps := func(iso string, rel modern.ReligionID, want uint16) bool {
+		p, ok := modern.CountryReligionProfileFor(iso)
+		if !ok {
+			return false
+		}
+		for _, w := range p.Affiliations {
+			if w.ID == rel && w.Bps == want {
+				return true
+			}
+		}
+		return false
+	}
+	if !hasMinorBps("DEU", modern.ReligionJewish, 30) || !hasMinorBps("SGP", modern.ReligionSikh, 40) || !hasMinorBps("CHE", modern.ReligionJewish, 25) {
+		t.Fatal("expected sub-1% BPS minorities in DEU/SGP/CHE")
+	}
+	for _, hRow := range modern.AllHeritageReligionConditionals() {
+		sum := 0
+		for _, w := range hRow.Weights {
+			sum += int(w.Bps)
+		}
+		if sum != 10000 {
+			t.Fatalf("heritage conditional %s:%s sum=%d != 10000", hRow.ISO3, hRow.EthnicityID, sum)
+		}
+	}
+	baliHin := 0
+	for i := 0; i < 100; i++ {
+		rel, _ := modern.SampleBirthReligion(kernel.SplitRNG(19201, "bali", kernel.EntityID(i+1), 0), "IDN", "world:city:idn_bali_denpasar", "")
+		if rel == modern.ReligionHindu {
+			baliHin++
+		}
+	}
+	if baliHin < 70 {
+		t.Fatalf("expected Hindu majority in Denpasar Bali conditional, got %d/100", baliHin)
+	}
+	bihSun := 0
+	for i := 0; i < 50; i++ {
+		rel, _ := modern.SampleBirthReligion(kernel.SplitRNG(19202, "bih", kernel.EntityID(i+1), 0), "BIH", "", "bosniak")
+		if rel == modern.ReligionSunniIslam {
+			bihSun++
+		}
+	}
+	if bihSun < 45 {
+		t.Fatalf("expected Sunni majority for BIH:bosniak conditional, got %d/50", bihSun)
+	}
+	isrSec := 0
+	for i := 0; i < 500; i++ {
+		_, lvl := modern.SampleBirthReligion(kernel.SplitRNG(19203, "isr_jew", kernel.EntityID(i+1), 0), "ISR", "", "israeli_jewish")
+		if lvl == modern.ReligiositySecular {
+			isrSec++
+		}
+	}
+	if isrSec < 180 || isrSec > 270 {
+		t.Fatalf("expected ~45%% Hiloni secular share for ISR:israeli_jewish, got %d/500", isrSec)
+	}
 }
