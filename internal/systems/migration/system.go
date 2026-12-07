@@ -67,7 +67,7 @@ func (s *System) onJobLost(ctx *kernel.TickContext, ev kernel.Event) error {
 	changed := false
 	for i := range pc.ActiveVisas {
 		v := &pc.ActiveVisas[i]
-		if v.Kind != modern.VisaSkilledWork || v.WorkRight != modern.WorkRightEmployerBound || v.GraceUntilTick > 0 {
+		if (v.Kind != modern.VisaSkilledWork && v.Kind != modern.VisaICT) || v.WorkRight != modern.WorkRightEmployerBound || v.GraceUntilTick > 0 {
 			continue
 		}
 		if (v.SponsorFirmID != 0 && v.SponsorFirmID == payload.FirmID) ||
@@ -468,14 +468,33 @@ func (s *System) tickAsylumAndVisas(
 	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
 
 	if !isCit && !isBloc {
-		// Detect raw slice match if FindActiveVisa skipped an exact-tick expiry.
+		// Detect raw slice match if FindActiveVisa skipped an exact-tick expiry; consume RenewableLeft when eligible.
 		var expMatch *modern.VisaRecord
+		employed := false
+		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+			employed = true
+		}
 		for i := range pc.ActiveVisas {
 			v := &pc.ActiveVisas[i]
 			if !strings.EqualFold(v.CountryISO3, resCC.ISO3) {
 				continue
 			}
-			if (v.GraceUntilTick > 0 && ws.Clock.Tick >= v.GraceUntilTick) || (v.ExpiresAtTick > 0 && ws.Clock.Tick >= v.ExpiresAtTick) {
+			if v.GraceUntilTick > 0 && ws.Clock.Tick >= v.GraceUntilTick {
+				expMatch = v
+				break
+			}
+			if v.ExpiresAtTick > 0 && ws.Clock.Tick >= v.ExpiresAtTick {
+				canRenew := v.GraceUntilTick == 0 && v.RenewableLeft > 0 && (v.WorkRight != modern.WorkRightEmployerBound || employed)
+				if canRenew {
+					v.RenewableLeft--
+					ext := kernel.Tick(12)
+					if v.GrantedAtTick < v.ExpiresAtTick && v.ExpiresAtTick-v.GrantedAtTick > ext {
+						ext = v.ExpiresAtTick - v.GrantedAtTick
+					}
+					v.GrantedAtTick = ws.Clock.Tick
+					v.ExpiresAtTick = ws.Clock.Tick + ext
+					break
+				}
 				expMatch = v
 				break
 			}

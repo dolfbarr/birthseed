@@ -427,7 +427,8 @@ func tickSyndicateProfile(
 		haz := modern.ComputeTurfConflictHazard(activeSettled, arch.ViolenceMult, modern.HasActiveBribeRole(syn, modern.BribePoliceChief))
 		if kernel.SplitRNG(ws.Seed, "syndicate_turf", ent.ID, ws.Clock.Tick).Float64() < haz {
 			ws.StoryletCooldowns[modern.StoryletSyndicateTurfConflict] = ws.Clock.Tick + 18
-			feeLocal := kernel.Amount(math.Round(float64(maxAmt(city.MedianFormalWage, 100_000)) * 0.80))
+			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			feeLocal := modern.SyndicateTurfBribeCostLocal(scaledWage, fx)
 			feeUSD := kernel.Amount(math.Round(float64(feeLocal) / fx))
 			enforceOdds := modern.ComputeTurfEnforceOdds(modern.TurfEnforceInput{
 				Innate:               pc.Innate,
@@ -445,7 +446,9 @@ func tickSyndicateProfile(
 		ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletSyndicateInternalAudit] &&
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletSyndicateInternalAudit) {
 		ws.StoryletCooldowns[modern.StoryletSyndicateInternalAudit] = ws.Clock.Tick + 12
-		feeUSD := maxAmt(kernel.Amount(math.Round(float64(maxAmt(city.MedianFormalWage, 100_000))/fx)), 150_000)
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		feeLocal := modern.SyndicateAuditBuyoutCostLocal(scaledWage, fx)
+		feeUSD := maxAmt(kernel.Amount(math.Round(float64(feeLocal)/fx)), 150_000)
 		intr := modern.BuildInternalAuditInterrupt(ws.Clock.Tick, modern.FormatUSDDisplay(feeUSD))
 		intr.EventSeq = ws.NextEventSeq()
 		ws.EnqueueInterrupt(intr)

@@ -1105,23 +1105,23 @@ func (e *Engine) crimeInterruptCostLocal(ws *kernel.WorldState, actor *kernel.En
 		}
 	case modern.StoryletSyndicateTurfConflict:
 		if choiceID == "payoff_rival" {
-			var wageLocal kernel.Amount
+			var scaledWage kernel.Amount
 			if ci := ws.Entities.Get(pc.ResidenceCityID); ci != nil {
 				if cityC, okC, _ := kernel.GetComponent[modern.CityComponent](ci, e.Components, modern.CompCity); okC {
-					wageLocal = cityC.MedianFormalWage
+					scaledWage = modern.ScaledNominalAmount(cityC.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 				}
 			}
-			return maxAmountLocal(100_000, wageLocal*2), cc.Currency, cc.HouseholdPoolID
+			return modern.SyndicateTurfBribeCostLocal(scaledWage, fx), cc.Currency, cc.HouseholdPoolID
 		}
 	case modern.StoryletSyndicateInternalAudit:
 		if choiceID == "pay_tribute_fix" {
-			var wageLocal kernel.Amount
+			var scaledWage kernel.Amount
 			if ci := ws.Entities.Get(pc.ResidenceCityID); ci != nil {
 				if cityC, okC, _ := kernel.GetComponent[modern.CityComponent](ci, e.Components, modern.CompCity); okC {
-					wageLocal = cityC.MedianFormalWage
+					scaledWage = modern.ScaledNominalAmount(cityC.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 				}
 			}
-			return maxAmountLocal(150_000, wageLocal*3), cc.Currency, cc.HouseholdPoolID
+			return modern.SyndicateAuditBuyoutCostLocal(scaledWage, fx), cc.Currency, cc.HouseholdPoolID
 		}
 	case modern.StoryletRICOIndictment:
 		if choiceID == "rico_trial_bail" && pc.PendingCase != nil {
@@ -1264,6 +1264,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			return
 		}
 		payChoice()
+		pc.LegalStatus = modern.LegalStatusArrested
 		switch choiceID {
 		case "post_bail":
 			pc.PendingCase.BailEscrowUSD = pc.PendingCase.BailUSD
@@ -1441,11 +1442,19 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			pc.PrisonState.GoodBehavior = clampFloat(pc.PrisonState.GoodBehavior+10, 0, 100)
 		case "bribe_escape":
 			if kernel.SplitRNG(ws.Seed, "prison_escape", actor.ID, ws.Clock.Tick).Float64() < 0.45 {
-				pc.LegalStatus = modern.LegalStatusFugitive
-				pc.PendingCase = &modern.LegalCase{
-					CaseID: fmt.Sprintf("esc_%d", ws.Clock.Tick), OffenseID: modern.OffenseUndergroundRkt, Class: modern.OffenseClassFelOrganized, CountryISO3: cc.ISO3,
-					TrialMonths: maxIntSim(12, int(pc.IncarceratedUntilTick-ws.Clock.Tick)+12),
+				gov := modern.EffectiveCountryGovernance(cc)
+				_, priorFel := modern.CountActiveConvictions(pc.CriminalRecord)
+				rngEsc := kernel.SplitRNG(ws.Seed, "prison_escape_case", actor.ID, ws.Clock.Tick)
+				lc := modern.BuildLegalCase(rngEsc, ws.Clock.Tick, modern.OffenseUndergroundRkt, modern.OffenseClassFelOrganized, cc.ISO3, 2_500_000, priorFel, gov, false)
+				lc.CaseID = fmt.Sprintf("esc_%d", ws.Clock.Tick)
+				remMonths := int(pc.IncarceratedUntilTick - ws.Clock.Tick)
+				if remMonths < 0 {
+					remMonths = 0
 				}
+				lc.TrialMonths = maxIntSim(maxIntSim(lc.TrialMonths, 12), remMonths+12)
+				lc.PleaMonths = maxIntSim(12, (lc.TrialMonths*60)/100)
+				pc.LegalStatus = modern.LegalStatusFugitive
+				pc.PendingCase = &lc
 				pc.IncarceratedUntilTick = 0
 				pc.PrisonState = nil
 				pc.IllicitHeat = clampFloat(pc.IllicitHeat+25, 0, 100)
@@ -1672,7 +1681,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 				PredicateCount:      syn.Investigation.PredicateCount,
 				InformantTestifying: hasInf,
 				HasProsecutorBribe:  modern.HasActiveBribeRole(syn, modern.BribeProsecutorJudge),
-				RuleOfLaw:           gov.RuleOfLaw,
+				RuleOfLaw:           modern.CivicEffectiveRuleOfLaw(cc, ws.Clock.Tick),
 			})
 			synDirty = true
 			if kernel.SplitRNG(ws.Seed, "rico_verdict_"+lc.CaseID, actor.ID, ws.Clock.Tick).Float64() < rOdds.FinalOdds {
@@ -1682,7 +1691,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_acquitted", nil), nil)
 			} else {
 				forfUSD := forfeitTaintedFronts(100)
-				imposeCustodialSentence(lc, lc.TrialMonths, maxAmountLocal(lc.TrialFineUSD, forfUSD))
+				imposeCustodialSentence(lc, lc.TrialMonths, lc.TrialFineUSD)
 				syn.Investigation = modern.InvestigationState{}
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_convicted", map[string]kernel.ParamValue{
 					"Months":  kernel.IntParam(int64(lc.TrialMonths)),
@@ -1692,7 +1701,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 		case "rico_plea":
 			months := maxIntSim(12, lc.PleaMonths)
 			forfUSD := forfeitTaintedFronts(50)
-			imposeCustodialSentence(lc, months, maxAmountLocal(lc.PleaFineUSD, forfUSD))
+			imposeCustodialSentence(lc, months, lc.PleaFineUSD)
 			syn.Investigation = modern.InvestigationState{}
 			synDirty = true
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_convicted", map[string]kernel.ParamValue{

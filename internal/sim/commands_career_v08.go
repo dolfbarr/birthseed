@@ -1385,6 +1385,12 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot manage side hustle while incarcerated", ErrInvalidCommand)
 	}
+	if p.HustleID != "" && pc.Retired {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot start a side hustle while retired",
+		}
+	}
 	if pc.ActiveSideHustle == p.HustleID {
 		return ActionPlan{}, fmt.Errorf("%w: side hustle %q is already in that state", ErrInvalidCommand, p.HustleID)
 	}

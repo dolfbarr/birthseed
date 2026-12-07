@@ -7,6 +7,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/sim/wire"
 )
 
 func TestTechWavesAndBiotechLongevityIntegration(t *testing.T) {
@@ -44,7 +45,51 @@ func TestTechWavesAndBiotechLongevityIntegration(t *testing.T) {
 		t.Fatalf("expected distinct EN vs RU localized wave names, got %q", enWaves[0].Name)
 	}
 
-	// Preview & execute Biotech Longevity Therapy up to +20y cap (5 sessions x 4y).
+	// Before biotech_longevity wave unlocks (2036+ / Tick 120+), CmdBiotechTherapy must be gated by prereq.
+	if prePrev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy}); prePrev.Valid || prePrev.Status != wire.ActionStatusPrereq {
+		t.Fatalf("expected biotech therapy gated before biotech_longevity wave unlock, got %+v", prePrev)
+	}
+
+	// Verify insufficient funds rejects Plan cleanly once biotech wave has emerged.
+	poorEng, err := sim.NewPlayableModernEngine(1809, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		StartingAge:     18,
+		CountryISO3:     "USA",
+		CityDefID:       "modern:city:nyc",
+		StartingCashUSD: 50_000, // $500
+	})
+	if err != nil {
+		t.Fatalf("poor NewPlayableModernEngine: %v", err)
+	}
+	// Advance 180 ticks (15 years) on both engines so AI, Clean Energy, and Biotech Longevity waves progress cleanly.
+	for i := 0; i < 180; i++ {
+		for _, curEng := range []*sim.Engine{eng, poorEng} {
+			for len(curEng.State.PendingInterrupts) > 0 {
+				intr := curEng.State.PendingInterrupts[0]
+				r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				_, _ = curEng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+			}
+			if _, err := curEng.StepOneTick(); err != nil {
+				t.Fatalf("StepOneTick %d: %v", i, err)
+			}
+		}
+	}
+	if prev := poorEng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy}); prev.Valid {
+		t.Fatal("expected insufficient funds to fail biotech therapy Plan after wave unlock")
+	}
+
+	finalWaves, globalLongevity := eng.QueryTechWaves("en")
+	if globalLongevity <= 0 {
+		t.Fatalf("expected biotech longevity wave to unlock global longevity bonus after 15y, got %.2f (%+v)", globalLongevity, finalWaves)
+	}
+
+	// Fund any living-cost drift across 15y before running all 5 sessions (5 x 4y = +20y cap).
+	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		t.Fatalf("expected actor alive after 180 ticks")
+	}
+	_ = eng.State.Ledger.Transfer(eng.State.Clock.Tick, eng.CapPoolID, actor.ID, kernel.ReserveCurrency, 40_000_000, "test:fund_biotech", true)
+
 	for i := 0; i < 5; i++ {
 		prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy})
 		if !prev.Valid || len(prev.GuaranteedDeltas) != 2 {
@@ -60,7 +105,6 @@ func TestTechWavesAndBiotechLongevityIntegration(t *testing.T) {
 	}
 
 	// Verify ModifierStack provenance on core:stat:health.
-	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	if pc.BioAgeOffsetYears != 20.0 {
 		t.Fatalf("expected BioAgeOffsetYears == 20, got %.1f", pc.BioAgeOffsetYears)
@@ -77,37 +121,6 @@ func TestTechWavesAndBiotechLongevityIntegration(t *testing.T) {
 	}
 	if !foundMod {
 		t.Fatalf("expected modern.mod.biotech_longevity modifier on actor, got %+v", breakdown)
-	}
-
-	// Verify insufficient funds rejects Plan cleanly.
-	poorEng, err := sim.NewPlayableModernEngine(1809, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode:            modern.LaunchModeCustomBirth,
-		StartingAge:     18,
-		CountryISO3:     "USA",
-		CityDefID:       "modern:city:nyc",
-		StartingCashUSD: 50_000, // $500
-	})
-	if err != nil {
-		t.Fatalf("poor NewPlayableModernEngine: %v", err)
-	}
-	if prev := poorEng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy}); prev.Valid {
-		t.Fatal("expected insufficient funds to fail biotech therapy Plan")
-	}
-
-	// Advance 180 ticks (15 years) so AI, Clean Energy, and Biotech Longevity waves progress cleanly.
-	for i := 0; i < 180; i++ {
-		for len(eng.State.PendingInterrupts) > 0 {
-			intr := eng.State.PendingInterrupts[0]
-			r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
-			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
-		}
-		if _, err := eng.StepOneTick(); err != nil {
-			t.Fatalf("StepOneTick %d: %v", i, err)
-		}
-	}
-	finalWaves, globalLongevity := eng.QueryTechWaves("en")
-	if globalLongevity <= 0 {
-		t.Fatalf("expected biotech longevity wave to unlock global longevity bonus after 15y, got %.2f (%+v)", globalLongevity, finalWaves)
 	}
 	for _, entry := range eng.State.Chronicle {
 		for _, lang := range []string{"en", "ru"} {

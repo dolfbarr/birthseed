@@ -93,6 +93,12 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	var trustDelta, stressDiff, repDelta float64
 	switch p.Kind {
 	case "gift_support":
+		if pc.LegalStatus == modern.LegalStatusIncarcerated {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusBlocked,
+				Detail: "cannot send gifts while incarcerated",
+			}
+		}
 		if pc.AgeYears < 18 {
 			return ActionPlan{}, &ActionBlockedError{
 				Status: wire.ActionStatusAgeLocked,
@@ -130,6 +136,12 @@ func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		trustDelta = 15
 		repDelta = 3
 	case "mentor_intro":
+		if pc.LegalStatus == modern.LegalStatusIncarcerated {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusBlocked,
+				Detail: "cannot seek career introductions while incarcerated",
+			}
+		}
 		trustDelta = 12
 		stressDiff = 4
 		repDelta = 4
@@ -298,6 +310,12 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot marry while incarcerated",
+		}
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -1131,6 +1149,12 @@ func (h *haveChildHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 		return ActionPlan{}, err
 	}
 	modern.EnsurePersonIdentity(state.Seed, actor.ID, &pc)
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot initiate conception while incarcerated",
+		}
+	}
 	if pc.AgeYears < 18 || pc.AgeYears > 58 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusAgeLocked,
@@ -1625,7 +1649,8 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 
-	// Step 2: Limited-liability clearance of deceased's active contracts & arrears (capped at cash; zero debt passed to heirs).
+	// Step 2: Limited-liability clearance of deceased's active contracts, arrears & KindLoan debt,
+	// or living-succession reconciliation of contracts & RelOwes edges to heir.
 	if !p.FromAlive {
 		changedContracts := false
 		for _, c := range ws.Contracts.ActiveOutflows() {
@@ -1642,6 +1667,63 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			c.ArrearsAmount = 0
 			c.Active = false
 			changedContracts = true
+		}
+		for _, edge := range slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwes)) {
+			if loanEnt := ws.Entities.Get(edge.To); loanEnt != nil && loanEnt.Kind == kernel.KindLoan {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan); okL {
+					if lc.ContractID != 0 {
+						if c := ws.Contracts.Get(lc.ContractID); c != nil {
+							c.ArrearsAmount = 0
+							c.Active = false
+							changedContracts = true
+						}
+					}
+					lc.RemainingPrincipal = 0
+					_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc)
+				}
+				loanEnt.Alive = false
+			}
+			ws.Graph.Remove(edge.ID)
+		}
+		if changedContracts {
+			ws.Contracts.RebuildIndexes()
+		}
+	} else {
+		var fromLeaseID kernel.ContractID
+		if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+			if fromPC, hasFromPC, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); hasFromPC {
+				fromLeaseID = fromPC.PrimaryLeaseContractID
+				if fromLeaseID != 0 {
+					if fromPC.LeaseDepositHeld > 0 && p.HHPoolID != 0 && p.LocalCcy != "" {
+						_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.FromID, p.LocalCcy, fromPC.LeaseDepositHeld, "housing:deposit_refund", true)
+					}
+					fromPC.PrimaryLeaseContractID = 0
+					fromPC.LeaseDepositHeld = 0
+					fromPC.LeaseLockUntilTick = 0
+					_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fromPC)
+				}
+			}
+		}
+		changedContracts := false
+		for _, c := range ws.Contracts.ActiveOutflows() {
+			if c.Payer != p.FromID {
+				continue
+			}
+			if fromLeaseID != 0 && c.ID == fromLeaseID && c.Kind == "rent" {
+				c.ArrearsAmount = 0
+				c.Active = false
+				changedContracts = true
+				continue
+			}
+			c.Payer = p.HeirID
+			changedContracts = true
+		}
+		for _, edge := range slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwes)) {
+			targetLoanID := edge.To
+			ws.Graph.Remove(edge.ID)
+			if loanEnt := ws.Entities.Get(targetLoanID); loanEnt != nil && loanEnt.Alive {
+				ws.Graph.Add(kernel.Relation{From: p.HeirID, To: targetLoanID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
+			}
 		}
 		if changedContracts {
 			ws.Contracts.RebuildIndexes()
@@ -1683,6 +1765,27 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				fromPC.DirtyProceedsUSD -= seizeUSD
 				_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fromPC)
 			}
+		}
+	}
+
+	// Step 2d (Offshore Balance USD): Liquidate into estate USD on death, or transfer offshore custody to living heir.
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		if fromPC, hasFromPC, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); hasFromPC && fromPC.OffshoreBalanceUSD > 0 {
+			if !p.FromAlive {
+				capPoolID := modern.FindCapitalMarketsPoolID(ws)
+				if capPoolID != 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, p.FromID, kernel.ReserveCurrency, fromPC.OffshoreBalanceUSD, "estate:offshore_liquidate", true)
+				}
+			} else {
+				heirPC.OffshoreBalanceUSD += fromPC.OffshoreBalanceUSD
+				if heirPC.OffshoreJurisdiction == "" {
+					heirPC.OffshoreJurisdiction = fromPC.OffshoreJurisdiction
+				}
+				heirPCDirty = true
+			}
+			fromPC.OffshoreBalanceUSD = 0
+			fromPC.OffshoreJurisdiction = ""
+			_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fromPC)
 		}
 	}
 
@@ -1771,6 +1874,28 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			metaCopy[k] = v
 		}
 		ws.Graph.Remove(edge.ID)
+		if ent := ws.Entities.Get(targetID); ent != nil && ent.Kind == kernel.KindMarket {
+			if existing := ws.Graph.FindBetween(destOwnerID, targetID, kernel.RelOwns); len(existing) > 0 {
+				if dstRel := ws.Graph.Get(existing[0]); dstRel != nil {
+					if dstRel.Meta == nil {
+						dstRel.Meta = make(map[string]float64)
+					}
+					prevMillis := dstRel.Meta["qty_millis"]
+					if prevMillis <= 0 {
+						prevMillis = dstRel.Meta["qty"] * 1000
+					}
+					addMillis := metaCopy["qty_millis"]
+					if addMillis <= 0 {
+						addMillis = metaCopy["qty"] * 1000
+					}
+					nextMillis := prevMillis + addMillis
+					dstRel.Meta["qty_millis"] = nextMillis
+					dstRel.Meta["qty"] = math.Floor(nextMillis / 1000.0)
+					dstRel.Meta["cost_basis"] += metaCopy["cost_basis"]
+					continue
+				}
+			}
+		}
 		ws.Graph.Add(kernel.Relation{
 			From:      destOwnerID,
 			To:        targetID,
@@ -1815,6 +1940,31 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		if pc, has, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); has {
 			pc.Retired = true
 			if pc.CivicOffice != nil {
+				if pc.CivicOffice.CampaignWarChestLocal > 0 {
+					trID, hhID, ccy := p.TreasuryID, p.HHPoolID, pc.CivicOffice.Currency
+					if pc.CivicOffice.CountryID != 0 {
+						if oCEnt := ws.Entities.Get(pc.CivicOffice.CountryID); oCEnt != nil {
+							if occ, okO, _ := kernel.GetComponent[modern.CountryComponent](oCEnt, ctx.Components, modern.CompCountry); okO {
+								if occ.TreasuryID != 0 {
+									trID = occ.TreasuryID
+								}
+								if occ.HouseholdPoolID != 0 {
+									hhID = occ.HouseholdPoolID
+								}
+								if ccy == "" {
+									ccy = occ.Currency
+								}
+							}
+						}
+					}
+					if ccy == "" {
+						ccy = p.LocalCcy
+					}
+					if trID != 0 && hhID != 0 && ccy != "" {
+						_ = ws.Ledger.Transfer(ws.Clock.Tick, trID, hhID, ccy, pc.CivicOffice.CampaignWarChestLocal, "politics:campaign_refund_pool", true)
+					}
+					pc.CivicOffice.CampaignWarChestLocal = 0
+				}
 				pc.CivicOffice.Rung = 0
 				pc.CivicOffice.CampaignActive = false
 			}

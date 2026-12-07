@@ -52,6 +52,11 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if v, mErr := kernel.MulDiv(pc.MonthlyRent, 1, p.Factor); mErr == nil {
 			pc.MonthlyRent = v
 		}
+		if pc.TaxArrears > 0 {
+			if v, mErr := kernel.MulDiv(pc.TaxArrears, 1, p.Factor); mErr == nil {
+				pc.TaxArrears = v
+			}
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, pc); err != nil {
 			return err
 		}
@@ -91,6 +96,20 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				contract.Active = false
 				contract.ArrearsAmount = 0
 				ws.Contracts.RebuildIndexes()
+				if pc.LeaseDepositHeld > 0 {
+					refundPool := contract.Payee
+					if resCtry := ws.Entities.Get(pc.ResidenceCountryID); resCtry != nil {
+						if rcc, okRC, _ := kernel.GetComponent[modern.CountryComponent](resCtry, ctx.Components, modern.CompCountry); okRC && rcc.HouseholdPoolID != 0 {
+							refundPool = rcc.HouseholdPoolID
+						}
+					}
+					leaseCcy := contract.Resource
+					if leaseCcy != "" && refundPool != 0 {
+						_ = ws.Ledger.Transfer(ws.Clock.Tick, refundPool, pid, leaseCcy, pc.LeaseDepositHeld, "housing:deposit_refund", true)
+					}
+					pc.LeaseDepositHeld = 0
+				}
+				pc.LeaseLockUntilTick = 0
 				pc.PrimaryLeaseContractID = 0
 				changed = true
 			} else if contract.ExpiresAt > 0 && ws.Clock.Tick >= contract.ExpiresAt {
@@ -221,18 +240,29 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		}
 		ownerEnt := ws.Entities.Get(ownerID)
 
-		// 3. Monthly Property Tax & Building Insurance carry (settled once per property without double charging).
+		// 3. Monthly Property Tax (with TaxArrears tracking) & Building Insurance carry (settled once per property).
 		if ownerID != 0 && ownerEnt != nil && ownerEnt.Alive {
 			resCcy, depthUSD := payerFXContext(ctx, ownerID, prop.Currency)
+			if prop.TaxArrears > 0 && cc.TreasuryID != 0 {
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.TreasuryID, prop.Currency, resCcy, prop.TaxArrears, depthUSD, "property:tax_arrears"); err == nil {
+					prop.TaxArrears = 0
+				}
+			}
 			propTax, insCost := modern.ComputeMonthlyPropertyCarry(prop.CurrentValue, cc.IncomeTaxRate, prop.PropertyClass)
 			if propTax > 0 && cc.TreasuryID != 0 {
-				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.TreasuryID, prop.Currency, resCcy, propTax, depthUSD, "property:tax")
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.TreasuryID, prop.Currency, resCcy, propTax, depthUSD, "property:tax"); err != nil {
+					prop.TaxArrears += propTax
+				}
 			}
 			if insCost > 0 {
-				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, prop.Currency, resCcy, insCost, depthUSD, "property:insurance")
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, prop.Currency, resCcy, insCost, depthUSD, "property:insurance"); err != nil {
+					prop.InsuranceLapsed = true
+				} else {
+					prop.InsuranceLapsed = false
+				}
 			}
 
-			// 4. Rare emergency repair shock when Condition < 50; renter_home_insurance covers 80% deductible-free without cash payout.
+			// 4. Rare emergency repair shock when Condition < 50; renter_home_insurance covers 80% unless insurance lapsed.
 			if prop.Condition < 50.0 {
 				prob := 0.25 / 12.0
 				if ownerEnt != nil {
@@ -243,7 +273,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 				if kernel.SplitRNG(ws.Seed, "prop_repair", propID, ws.Clock.Tick).Float64() < prob {
 					rawCost := modern.ComputePropertyRepairCost(prop.CurrentValue, prop.Condition)
 					ownerPays := rawCost
-					if ownerEnt.Tags["property_insured"] {
+					if ownerEnt.Tags["property_insured"] && !prop.InsuranceLapsed {
 						covered, _ := kernel.MulDiv(rawCost, 80, 100)
 						ownerPays = rawCost - covered
 					}

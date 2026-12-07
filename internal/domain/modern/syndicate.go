@@ -799,6 +799,24 @@ func BuildWITSECRetaliationInterrupt(now kernel.Tick) kernel.PendingInterrupt {
 	}
 }
 
+// SyndicateTurfBribeCostLocal returns the canonical local-currency rival payoff fee for StoryletSyndicateTurfConflict.
+func SyndicateTurfBribeCostLocal(scaledWage kernel.Amount, fx float64) kernel.Amount {
+	if fx <= 0 {
+		fx = 1.0
+	}
+	floorLocal := USDToLocalRounded(100_000, fx)
+	return maxAmtLocal(floorLocal, kernel.Amount(math.Round(float64(scaledWage)*0.80)))
+}
+
+// SyndicateAuditBuyoutCostLocal returns the canonical local-currency internal audit tribute for StoryletSyndicateInternalAudit.
+func SyndicateAuditBuyoutCostLocal(scaledWage kernel.Amount, fx float64) kernel.Amount {
+	if fx <= 0 {
+		fx = 1.0
+	}
+	floorLocal := USDToLocalRounded(150_000, fx)
+	return maxAmtLocal(floorLocal, scaledWage*2)
+}
+
 func clampInt(v, lo, hi int) int {
 	if v < lo {
 		return lo

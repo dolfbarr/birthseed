@@ -80,10 +80,46 @@ type biotechTherapyPlan struct {
 
 type biotechTherapyHandler struct{ eng *Engine }
 
+func isBiotechLongevityWaveUnlocked(state *kernel.WorldState, comps *kernel.ComponentRegistry) bool {
+	if state == nil || comps == nil {
+		return false
+	}
+	for _, id := range state.Entities.ByKind(kernel.KindPool) {
+		ent := state.Entities.Get(id)
+		if ent == nil || !ent.Alive || ent.DefID != techwaves.PoolDefID {
+			continue
+		}
+		tw, ok, _ := kernel.GetComponent[modern.TechWavesComponent](ent, comps, modern.CompTechWaves)
+		if !ok {
+			continue
+		}
+		for _, w := range tw.Waves {
+			if (w.LongevityUnlock || w.ID == "biotech_longevity") && w.Phase != modern.WavePhaseDormant && w.Maturity > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (h *biotechTherapyHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot undergo cellular therapy while incarcerated",
+		}
+	}
+	if !isBiotechLongevityWaveUnlocked(state, h.eng.Components) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Biotech Wave (2036+)",
+			PrereqTextRU: "Волна биотех (2036+)",
+			Detail:       "biotech longevity wave has not emerged yet",
+		}
 	}
 	if pc.BioAgeOffsetYears >= maxBioAgeOffset {
 		return ActionPlan{}, &ActionBlockedError{

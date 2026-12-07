@@ -68,6 +68,12 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot launch a business while incarcerated",
+		}
+	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusAgeLocked,
@@ -387,9 +393,15 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pcLev, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pcLev.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot adjust business levers while incarcerated",
+		}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
@@ -491,9 +503,15 @@ func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: debt draw must be > 0", ErrInvalidCommand)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pcDebt, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pcDebt.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot draw business debt while incarcerated",
+		}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
@@ -615,6 +633,12 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot exit business while incarcerated",
+		}
 	}
 	rels := state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)
 	if len(rels) == 0 {
@@ -796,8 +820,12 @@ type TogglePropertyRentalPayload struct {
 }
 
 type togglePropertyRentalPlan struct {
-	ActorID kernel.EntityID
-	Payload TogglePropertyRentalPayload
+	ActorID          kernel.EntityID
+	Payload          TogglePropertyRentalPayload
+	OldLeaseID       kernel.ContractID
+	OldLeaseDeposit  kernel.Amount
+	OldLeaseCcy      kernel.ResourceID
+	OldLeaseHHPoolID kernel.EntityID
 }
 
 type togglePropertyRentalHandler struct{ eng *Engine }
@@ -807,9 +835,15 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot manage property occupancy while incarcerated",
+		}
 	}
 	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
@@ -841,6 +875,24 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if p.IsPrimary != prop.IsPrimary && state.Clock.Tick < prop.OccupancyLockUntil {
 		return ActionPlan{}, fmt.Errorf("%w: property occupancy locked until tick %d", ErrInvalidCommand, prop.OccupancyLockUntil)
 	}
+	var oldLeaseID kernel.ContractID
+	var oldLeaseDep kernel.Amount
+	var oldLeaseCcy kernel.ResourceID
+	var oldLeaseHH kernel.EntityID
+	if p.IsPrimary && pc.PrimaryLeaseContractID != 0 {
+		if lc := state.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+			oldLeaseID = lc.ID
+			oldLeaseDep = pc.LeaseDepositHeld
+			oldLeaseCcy = lc.Resource
+			if oldLeaseCcy == "" {
+				oldLeaseCcy = resCC.Currency
+			}
+			oldLeaseHH = resCC.HouseholdPoolID
+			if oldLeaseHH == 0 {
+				oldLeaseHH = lc.Payee
+			}
+		}
+	}
 	propMode := func(primary bool) string {
 		if primary {
 			return "Primary Home"
@@ -859,8 +911,15 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 			After:  propMode(p.IsPrimary),
 			Delta:  mgmt,
 		}},
-		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: togglePropertyRentalPlan{ActorID: actor.ID, Payload: p},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: togglePropertyRentalPlan{
+			ActorID:          actor.ID,
+			Payload:          p,
+			OldLeaseID:       oldLeaseID,
+			OldLeaseDeposit:  oldLeaseDep,
+			OldLeaseCcy:      oldLeaseCcy,
+			OldLeaseHHPoolID: oldLeaseHH,
+		},
 	}, nil
 }
 
@@ -882,10 +941,25 @@ func (h *togglePropertyRentalHandler) Execute(ctx *kernel.TickContext, plan Acti
 	}
 	if p.IsPrimary {
 		clearOtherPrimaryResidences(ctx.State, ctx.Components, tp.ActorID, p.PropertyID, prop.CityID)
+		if tp.OldLeaseID != 0 {
+			if c := ctx.State.Contracts.Get(tp.OldLeaseID); c != nil {
+				c.Active = false
+				c.ArrearsAmount = 0
+			}
+			ctx.State.Contracts.RebuildIndexes()
+		}
+		if tp.OldLeaseDeposit > 0 && tp.OldLeaseHHPoolID != 0 && tp.OldLeaseCcy != "" {
+			if err := ctx.State.Ledger.Transfer(ctx.State.Clock.Tick, tp.OldLeaseHHPoolID, tp.ActorID, tp.OldLeaseCcy, tp.OldLeaseDeposit, "housing:deposit_refund_on_purchase", true); err != nil {
+				return err
+			}
+		}
 	}
 	if actor := ctx.State.Entities.Get(tp.ActorID); actor != nil {
 		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okP {
 			if p.IsPrimary {
+				pc.PrimaryLeaseContractID = 0
+				pc.LeaseDepositHeld = 0
+				pc.LeaseLockUntilTick = 0
 				pc.HousingMode = modern.HousingOwnedPrimary
 				if prop.PropertyTier != "" {
 					pc.HousingTier = prop.PropertyTier

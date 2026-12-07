@@ -281,11 +281,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			// 2b. Hybrid Active Job-Search & Stage 2 Interview progression.
 			s.tickJobSearchAndInterviews(ctx, ent, &pc, career, hasCareer)
 		}
-		s.processSideHustle(ctx, ent, &pc, agg)
+		canWorkOrDues := !pc.Retired && pc.LegalStatus != modern.LegalStatusIncarcerated
+		if canWorkOrDues {
+			s.processSideHustle(ctx, ent, &pc, agg)
+		}
 		s.processRSUVesting(ctx, pid, pc, career, hasCareer)
 
 		// Trade Union / Professional Association monthly dues billing (employed & unemployed members >= 18).
-		if pc.UnionActive && pc.AgeYears >= 18 {
+		if canWorkOrDues && pc.UnionActive && pc.AgeYears >= 18 {
 			var unionCC modern.CountryComponent
 			var hasUnionCC bool
 			var scaledWage kernel.Amount

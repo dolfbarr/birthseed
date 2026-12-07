@@ -1298,6 +1298,23 @@ func (e *Engine) executeWitnessProtectionTransfer(ctx *kernel.TickContext, p wit
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	syn := loadSyndicate(actor, ctx.Components)
 	originCityID := pc.ResidenceCityID
+	originCountryID := pc.ResidenceCountryID
+	var origHHPool kernel.EntityID
+	origCcy := p.Currency
+	if cEnt := ws.Entities.Get(originCountryID); cEnt != nil {
+		if origCC, okOC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okOC {
+			origHHPool = origCC.HouseholdPoolID
+			if origCC.Currency != "" {
+				origCcy = origCC.Currency
+			}
+		}
+	}
+	var depth kernel.Amount = 1_000_000_000
+	if ciEnt := ws.Entities.Get(originCityID); ciEnt != nil {
+		if ciC, okCI, _ := kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); okCI && ciC.MonthlyDepthUSD > 0 {
+			depth = ciC.MonthlyDepthUSD
+		}
+	}
 
 	// 1. Forfeit dirty proceeds & liquidate tainted fronts at 65% distress valuation.
 	fx := ws.Ledger.FXRates[p.Currency]
@@ -1338,9 +1355,14 @@ func (e *Engine) executeWitnessProtectionTransfer(ctx *kernel.TickContext, p wit
 		}
 	}
 
-	// 2. Relocate actor (and consenting family) under new alias cleanly.
+	// 2. Relocate actor (and consenting family) under new alias cleanly, closing leases, demoting origin homes, and severing incompatible jobs.
 	if p.SafeCityID != 0 && p.SafeCityID != originCityID {
+		targetCountryID := p.CountryID
+		if targetCountryID == 0 {
+			targetCountryID = pc.ResidenceCountryID
+		}
 		pc.ResidenceCityID = p.SafeCityID
+		pc.SettledMonthsInCity = 0
 		if p.CountryID != 0 {
 			pc.ResidenceCountryID = p.CountryID
 			pc.TaxResidencyCountryID = p.CountryID
@@ -1349,6 +1371,10 @@ func (e *Engine) executeWitnessProtectionTransfer(ctx *kernel.TickContext, p wit
 			ws.Graph.Remove(le.ID)
 		}
 		ws.Graph.Add(kernel.Relation{From: actor.ID, To: p.SafeCityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+
+		oldLeaseID := pc.PrimaryLeaseContractID
+		leaseRefund := -pc.LeaseDepositHeld
+		cleanupActorCityRelocationHousingAndJob(ws, ctx.Components, e, actor, &pc, p.SafeCityID, targetCountryID, oldLeaseID, leaseRefund, origHHPool, origCcy, depth)
 
 		if p.IncludeFamily {
 			for _, k := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelChild} {
@@ -1377,15 +1403,32 @@ func (e *Engine) executeWitnessProtectionTransfer(ctx *kernel.TickContext, p wit
 		}
 	}
 
-	// 3. Issue alias, reset reputation/heat, sever prior underworld & non-family friend edges.
+	// 3. Issue alias, append IdentityHistory, reset reputation/heat/racket, sever prior underworld & non-family friend edges.
 	aliasEN := "Alex Mercer"
 	aliasRU := "Алексей Мерсер"
 	if pc.GenderIdentity == modern.GenderWoman {
 		aliasEN = "Claire Mercer"
 		aliasRU = "Елена Мерсер"
 	}
+	if len(pc.IdentityHistory) == 0 {
+		pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+			Tick:           0,
+			FullNameEN:     pc.FullNameEN,
+			FullNameRU:     pc.FullNameRU,
+			PatronymicRU:   pc.PatronymicRU,
+			GenderIdentity: pc.GenderIdentity,
+		})
+	}
 	pc.FullNameEN = aliasEN
 	pc.FullNameRU = aliasRU
+	pc.PatronymicRU = ""
+	pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+		Tick:           ws.Clock.Tick,
+		FullNameEN:     pc.FullNameEN,
+		FullNameRU:     pc.FullNameRU,
+		PatronymicRU:   "",
+		GenderIdentity: pc.GenderIdentity,
+	})
 	actor.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
 		"en": kernel.StrParam(aliasEN),
 		"ru": kernel.StrParam(aliasRU),
@@ -1393,6 +1436,7 @@ func (e *Engine) executeWitnessProtectionTransfer(ctx *kernel.TickContext, p wit
 	pc.UnderworldRep = 0
 	pc.IllicitHeat = 0
 	pc.RacketActive = false
+	pc.RacketCityID = 0
 	actor.BaseStats["core:stat:reputation"] = 0
 
 	for _, kind := range []string{kernel.RelSyndicateContact, kernel.RelFixer, kernel.RelCorruptOfficial, kernel.RelFriend, kernel.RelAcquaintance} {

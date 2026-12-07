@@ -147,13 +147,15 @@ func CountCommittedPartners(ws *kernel.WorldState, pid kernel.EntityID) int {
 		return 0
 	}
 	count := 0
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
-		st := RelationStage(edge)
-		if st == StageDivorced || st == StageWidowed {
-			continue
-		}
-		if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
-			count++
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+			st := RelationStage(edge)
+			if st == StageDivorced || st == StageWidowed {
+				continue
+			}
+			if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
+				count++
+			}
 		}
 	}
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
@@ -182,23 +184,25 @@ func CountActiveFlings(ws *kernel.WorldState, pid kernel.EntityID) int {
 	return count
 }
 
-// ValidateNoBigamyInvariant verifies at most 1 living legal marriage exists for actorID.
+// ValidateNoBigamyInvariant verifies at most 1 living legal marriage or civil union exists for actorID.
 func ValidateNoBigamyInvariant(ws *kernel.WorldState, actorID kernel.EntityID) error {
 	if ws == nil || actorID == 0 {
 		return nil
 	}
 	count := 0
-	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelSpouse) {
-		st := RelationStage(edge)
-		if st == StageDivorced || st == StageWidowed {
-			continue
-		}
-		if other := ws.Entities.Get(edge.OtherEnd(actorID)); other != nil && other.Alive {
-			count++
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
+			st := RelationStage(edge)
+			if st == StageDivorced || st == StageWidowed {
+				continue
+			}
+			if other := ws.Entities.Get(edge.OtherEnd(actorID)); other != nil && other.Alive {
+				count++
+			}
 		}
 	}
 	if count > 1 {
-		return fmt.Errorf("bigamy invariant violated for %d (%d active spouses)", actorID, count)
+		return fmt.Errorf("bigamy invariant violated for %d (%d active spouses/civil partners)", actorID, count)
 	}
 	return nil
 }
@@ -209,7 +213,7 @@ func ValidateSingleRomanticEdgePerPair(ws *kernel.WorldState, a, b kernel.Entity
 		return nil
 	}
 	count := 0
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelPartner, kernel.RelFling} {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling} {
 		for _, edge := range ws.Graph.Outgoing(a, kind) {
 			if edge.OtherEnd(a) == b {
 				count++
@@ -222,22 +226,12 @@ func ValidateSingleRomanticEdgePerPair(ws *kernel.WorldState, a, b kernel.Entity
 	return nil
 }
 
-// SocialAcceptanceBandForISO returns empirical GAI acceptance band (1=most restrictive .. 5=most open).
+// SocialAcceptanceBandForISO returns empirical GAI acceptance band (1=most restrictive .. 5=most open) across all 186 sovereigns.
 func SocialAcceptanceBandForISO(iso3 string) int {
-	switch iso3 {
-	case "SWE", "NOR", "DNK", "NLD", "CAN", "ESP", "FRA", "BEL", "NZL", "AUS":
-		return 5
-	case "USA", "GBR", "DEU", "CHE", "AUT", "ITA", "BRA", "ARG", "MEX", "CHL", "URY", "RUS":
-		return 4
-	case "POL", "GRC", "JPN", "KOR", "TWN", "THA", "IND", "PHL", "TUR", "UKR", "ZAF":
-		return 3
-	case "IDN", "MYS", "EGY", "MAR", "JOR", "PAK":
-		return 2
-	case "SAU", "IRN", "NGA", "AFG", "YEM":
-		return 1
-	default:
-		return 3
+	if law, ok := IdentityFamilyLawFor(strings.ToUpper(strings.TrimSpace(iso3))); ok && law.SocialAcceptanceBand >= 1 && law.SocialAcceptanceBand <= 5 {
+		return int(law.SocialAcceptanceBand)
 	}
+	return 3
 }
 
 // IsCommonLawRecognizedISO reports whether long-term >=24m cohabitation carries statutory property norms.
@@ -261,7 +255,8 @@ func CanConceive(gestPC, otherPC PersonComponent, gestAlive, otherAlive bool, cu
 	if gestPC.BiologicalSex != BioSexFemale || otherPC.BiologicalSex != BioSexMale {
 		return false, "biological_sex"
 	}
-	if gestPC.TransitionState == TransitionMedical || otherPC.TransitionState == TransitionMedical {
+	if gestPC.TransitionState == TransitionMedical || gestPC.HadMedicalTransition ||
+		otherPC.TransitionState == TransitionMedical || otherPC.HadMedicalTransition {
 		return false, "medical_transition"
 	}
 	if gestPC.AgeYears >= 49 {

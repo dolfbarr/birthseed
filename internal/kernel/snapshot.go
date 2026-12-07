@@ -8,7 +8,7 @@ import (
 	"fmt"
 )
 
-const SnapshotFormatVersion = 1
+const SnapshotFormatVersion = 2
 
 var (
 	ErrUnsupportedSnapshotVersion = errors.New("kernel: unsupported snapshot format version")

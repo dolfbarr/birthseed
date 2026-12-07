@@ -2545,13 +2545,13 @@ func (h *openForeignSubsidiaryHandler) Execute(ctx *kernel.TickContext, plan Act
 	}
 	slices.Sort(footprint)
 
-	fc.MNCGroupID = groupID
-	fc.MNCFootprintISO3s = footprint
-	fc.VisaSponsorshipTier = 2
-	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
-		return err
+	setupFee := p.CostLocal / 2
+	seedCap := p.CostLocal - setupFee
+	if setupFee > 0 && tgt.TreasuryID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, tgt.TreasuryID, tgt.Currency, p.FromCurrency, setupFee, p.DepthUSD, "mnc:subsidiary_fee"); err != nil {
+			return err
+		}
 	}
-
 	subEnt := ws.Entities.Add(kernel.Entity{
 		Kind:  kernel.KindBusiness,
 		DefID: "modern:business:" + fc.SectorID,
@@ -2562,17 +2562,20 @@ func (h *openForeignSubsidiaryHandler) Execute(ctx *kernel.TickContext, plan Act
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
-	setupFee := p.CostLocal / 2
-	seedCap := p.CostLocal - setupFee
-	if setupFee > 0 && tgt.TreasuryID != 0 {
-		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, tgt.TreasuryID, tgt.Currency, p.FromCurrency, setupFee, p.DepthUSD, "mnc:subsidiary_fee"); err != nil {
+	if seedCap > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, subEnt.ID, tgt.Currency, p.FromCurrency, seedCap, p.DepthUSD, "mnc:subsidiary_seed"); err != nil {
+			subEnt.Alive = false
+			if setupFee > 0 && tgt.TreasuryID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, tgt.TreasuryID, p.ActorID, tgt.Currency, setupFee, "mnc:subsidiary_fee_refund", true)
+			}
 			return err
 		}
 	}
-	if seedCap > 0 {
-		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, subEnt.ID, tgt.Currency, p.FromCurrency, seedCap, p.DepthUSD, "mnc:subsidiary_seed"); err != nil {
-			return err
-		}
+	fc.MNCGroupID = groupID
+	fc.MNCFootprintISO3s = footprint
+	fc.VisaSponsorshipTier = 2
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
+		return err
 	}
 	if err := kernel.SetComponent(subEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
 		CityID:              targetCityID,

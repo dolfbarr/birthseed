@@ -64,6 +64,12 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot lobby politicians while incarcerated",
+		}
+	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	budget := p.BudgetLocal
 	if budget <= 0 {

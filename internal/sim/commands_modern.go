@@ -878,6 +878,7 @@ type sellAssetPlan struct {
 	Millis             int64
 	PrevMillis         int64
 	GrossProceeds      kernel.Amount
+	FlowUSD            kernel.Amount
 	CapGainsTax        kernel.Amount
 	HostCapGainsTax    kernel.Amount
 	USCapGainsResidual kernel.Amount
@@ -941,6 +942,12 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 	}
 
+	fxSell := state.Ledger.FXRates[mc.Currency]
+	if fxSell <= 0 {
+		fxSell = 1.0
+	}
+	flowUSD := kernel.Amount(math.Round(float64(gross) / fxSell))
+
 	net := gross - capTax
 	balBefore := state.Ledger.Balance(actor.ID, mc.Currency)
 	return ActionPlan{
@@ -959,6 +966,7 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			Millis:             millis,
 			PrevMillis:         ownedMillis,
 			GrossProceeds:      gross,
+			FlowUSD:            flowUSD,
 			CapGainsTax:        capTax,
 			HostCapGainsTax:    hostCapTax,
 			USCapGainsResidual: usResidual,
@@ -986,6 +994,14 @@ func (h *sellAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
 			return err
+		}
+	}
+	if mEnt := ws.Entities.Get(p.MarketID); mEnt != nil {
+		if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM {
+			mc.TickSignedFlowUSD -= p.FlowUSD
+			if err := kernel.SetComponent(mEnt, ctx.Components, modern.CompMarket, mc); err != nil {
+				return err
+			}
 		}
 	}
 	rem := p.PrevMillis - p.Millis
@@ -2194,6 +2210,12 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
 	}
+	if pc.Retired {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot apply for employment while retired",
+		}
+	}
 	if modern.IsInFullTimeConscription(pc.Conscription) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusBlocked,
@@ -2753,68 +2775,8 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 			}
 		}
 	}
-	// Close origin city rental lease & settle deposit/break fee cleanly; reset destination HousingMode.
-	if p.OldLeaseID != 0 {
-		if lc := ws.Contracts.Get(p.OldLeaseID); lc != nil {
-			lc.Active = false
-			lc.ArrearsAmount = 0
-			ws.Contracts.RebuildIndexes()
-		}
-		if p.LeaseCloseNet > 0 && p.FromHHPool != 0 {
-			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.FromHHPool, p.FromCurrency, p.FromCurrency, p.LeaseCloseNet, depth, "housing:relocate_lease_break")
-		} else if p.LeaseCloseNet < 0 && p.FromHHPool != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromHHPool, p.ActorID, p.FromCurrency, -p.LeaseCloseNet, "housing:deposit_refund", true)
-		}
-		pc.PrimaryLeaseContractID = 0
-		pc.LeaseDepositHeld = 0
-		pc.LeaseLockUntilTick = 0
-	}
-	// Single active primary residence invariant: demote any primary home left in the old city.
-	clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, p.TargetCityID)
-	if h.eng.actorOwnsPrimaryHome(p.ActorID, p.TargetCityID) {
-		pc.HousingMode = modern.HousingOwnedPrimary
-	} else if actorHasLivingLocalParent(ws, ctx.Components, p.ActorID, p.TargetCityID) {
-		pc.HousingMode = modern.HousingParents
-	} else {
-		pc.HousingMode = modern.HousingRoommates
-	}
-
-	// Sever onsite/domestic/timezone-incompatible RemoteRegional jobs cleanly, snapshotting CareerHistory.
-	activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
-	if hasCar && activeCar.EmployerID != 0 {
-		severJob := (activeCar.RemoteTier == modern.RemoteOnsite && activeCar.EmployerCityID != p.TargetCityID) ||
-			(activeCar.RemoteTier == modern.RemoteDomestic && activeCar.EmployerCountryID != p.TargetCountryID)
-		if !severJob && activeCar.RemoteTier == modern.RemoteRegional && activeCar.EmployerCountryID != 0 && p.TargetCountryID != activeCar.EmployerCountryID {
-			if empEnt := ws.Entities.Get(activeCar.EmployerCountryID); empEnt != nil {
-				if tEnt := ws.Entities.Get(p.TargetCountryID); tEnt != nil {
-					empCC, okE, _ := kernel.GetComponent[modern.CountryComponent](empEnt, ctx.Components, modern.CompCountry)
-					tCC, okT, _ := kernel.GetComponent[modern.CountryComponent](tEnt, ctx.Components, modern.CompCountry)
-					if okE && okT {
-						tzDiff := tCC.TZOffset - empCC.TZOffset
-						if tzDiff < 0 {
-							tzDiff = -tzDiff
-						}
-						if tzDiff > 6 {
-							severJob = true
-						}
-					}
-				}
-			}
-		}
-		if severJob {
-			pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, activeCar, ws.Clock.Tick, 0)
-			for _, edge := range ws.Graph.Outgoing(p.ActorID, kernel.RelEmployedBy) {
-				ws.Graph.Remove(edge.ID)
-			}
-			activeCar.EmployerID = 0
-			activeCar.MonthlySalary = 0
-			activeCar.BaseMonthlySalary = 0
-			activeCar.BandwidthCost = 0
-			activeCar.TenureMonths = 0
-			activeCar.Rung = 0
-			_ = kernel.SetComponent(actor, ctx.Components, modern.CompCareer, activeCar)
-		}
-	}
+	cleanupActorCityRelocationHousingAndJob(ws, ctx.Components, h.eng, actor, &pc, p.TargetCityID, p.TargetCountryID, p.OldLeaseID, p.LeaseCloseNet, p.FromHHPool, p.FromCurrency, depth)
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
 	if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
 		h.eng.refreshJobBoard(ws, actor, &pc, activeCar, "job_search_relocate")
 	}
@@ -4135,6 +4097,83 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		"City": kernel.EntityParam(p.CityID),
 	}), nil)
 	return nil
+}
+
+// cleanupActorCityRelocationHousingAndJob closes prior rental leases, demotes foreign primary homes,
+// updates HousingMode for targetCityID, and severs city/country/timezone-incompatible jobs cleanly.
+func cleanupActorCityRelocationHousingAndJob(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	eng *Engine,
+	actor *kernel.Entity,
+	pc *modern.PersonComponent,
+	targetCityID, targetCountryID kernel.EntityID,
+	oldLeaseID kernel.ContractID,
+	leaseCloseNet kernel.Amount,
+	fromHHPool kernel.EntityID,
+	fromCcy kernel.ResourceID,
+	depth kernel.Amount,
+) {
+	if oldLeaseID != 0 {
+		if lc := ws.Contracts.Get(oldLeaseID); lc != nil {
+			lc.Active = false
+			lc.ArrearsAmount = 0
+			ws.Contracts.RebuildIndexes()
+		}
+		if leaseCloseNet > 0 && fromHHPool != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, fromHHPool, fromCcy, fromCcy, leaseCloseNet, depth, "housing:relocate_lease_break")
+		} else if leaseCloseNet < 0 && fromHHPool != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, fromHHPool, actor.ID, fromCcy, -leaseCloseNet, "housing:deposit_refund", true)
+		}
+		pc.PrimaryLeaseContractID = 0
+		pc.LeaseDepositHeld = 0
+		pc.LeaseLockUntilTick = 0
+	}
+	clearOtherPrimaryResidences(ws, comps, actor.ID, 0, targetCityID)
+	if eng.actorOwnsPrimaryHome(actor.ID, targetCityID) {
+		pc.HousingMode = modern.HousingOwnedPrimary
+	} else if actorHasLivingLocalParent(ws, comps, actor.ID, targetCityID) {
+		pc.HousingMode = modern.HousingParents
+	} else {
+		pc.HousingMode = modern.HousingRoommates
+	}
+
+	activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, comps, modern.CompCareer)
+	if !hasCar || activeCar.EmployerID == 0 {
+		return
+	}
+	severJob := (activeCar.RemoteTier == modern.RemoteOnsite && activeCar.EmployerCityID != targetCityID) ||
+		(activeCar.RemoteTier == modern.RemoteDomestic && activeCar.EmployerCountryID != targetCountryID)
+	if !severJob && activeCar.RemoteTier == modern.RemoteRegional && activeCar.EmployerCountryID != 0 && targetCountryID != activeCar.EmployerCountryID {
+		if empEnt := ws.Entities.Get(activeCar.EmployerCountryID); empEnt != nil {
+			if tEnt := ws.Entities.Get(targetCountryID); tEnt != nil {
+				empCC, okE, _ := kernel.GetComponent[modern.CountryComponent](empEnt, comps, modern.CompCountry)
+				tCC, okT, _ := kernel.GetComponent[modern.CountryComponent](tEnt, comps, modern.CompCountry)
+				if okE && okT {
+					tzDiff := tCC.TZOffset - empCC.TZOffset
+					if tzDiff < 0 {
+						tzDiff = -tzDiff
+					}
+					if tzDiff > 6 {
+						severJob = true
+					}
+				}
+			}
+		}
+	}
+	if severJob {
+		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, activeCar, ws.Clock.Tick, 0)
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
+			ws.Graph.Remove(edge.ID)
+		}
+		activeCar.EmployerID = 0
+		activeCar.MonthlySalary = 0
+		activeCar.BaseMonthlySalary = 0
+		activeCar.BandwidthCost = 0
+		activeCar.TenureMonths = 0
+		activeCar.Rung = 0
+		_ = kernel.SetComponent(actor, comps, modern.CompCareer, activeCar)
+	}
 }
 
 // clearOtherPrimaryResidences enforces the single active primary residence invariant deterministically.

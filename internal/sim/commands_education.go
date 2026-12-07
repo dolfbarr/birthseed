@@ -1904,6 +1904,12 @@ func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot search for jobs while incarcerated", ErrInvalidCommand)
 	}
+	if p.Active && pc.Retired {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot search for jobs while retired",
+		}
+	}
 	if p.TargetBranch != "" && p.TargetBranch != modern.BranchIC && p.TargetBranch != modern.BranchManagement {
 		return ActionPlan{}, fmt.Errorf("%w: invalid target_branch %q", ErrInvalidCommand, p.TargetBranch)
 	}

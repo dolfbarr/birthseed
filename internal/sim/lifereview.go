@@ -44,6 +44,12 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 			Detail: "character is already retired",
 		}
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot retire while incarcerated",
+		}
+	}
 	if pc.AgeYears < minRetirementAge {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusAgeLocked,
@@ -115,7 +121,9 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 		return fmt.Errorf("%w: retirement requires age >= %d", ErrInvalidCommand, minRetirementAge)
 	}
 
+	employed := false
 	if cc, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && cc.EmployerID != 0 {
+		employed = true
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, cc, ws.Clock.Tick, 0)
 		for _, rid := range ws.Graph.FindBetween(actor.ID, cc.EmployerID, kernel.RelEmployedBy) {
 			ws.Graph.Remove(rid)
@@ -123,6 +131,22 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 		pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed-cc.BandwidthCost, 0)
 		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompCareer, modern.CareerComponent{})
 	}
+	if pc.ActiveSideHustle != "" {
+		if spec, okH := modern.LookupSideHustle(pc.ActiveSideHustle); okH {
+			bw := spec.BWCost
+			if employed {
+				bw += 4
+			}
+			pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed-bw, 0)
+		}
+		pc.ActiveSideHustle = ""
+	}
+	pc.JobSearchActive = false
+	pc.NotSeekingJob = true
+	pc.ActiveInterview = nil
+	pc.JobBoardDefIDs = nil
+	pc.UnionActive = false
+	pc.UnionSectorID = ""
 	pc.Retired = true
 	pc.RetiredAtAge = pc.AgeYears
 	pc.PensionClaimAge = pc.AgeYears

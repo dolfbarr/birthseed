@@ -77,7 +77,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		switch status {
-		case modern.LegalStatusArrested:
+		case modern.LegalStatusArrested, modern.LegalStatusIndicted:
 			if tickPretrialArrested(ctx, ent, &pc) {
 				changed = true
 			}
@@ -100,13 +100,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		case modern.LegalStatusParole:
 			if tickParoleSupervision(ctx, ent, &pc) {
 				changed = true
-			}
-			if changed {
-				if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
-					return err
+				if pc.LegalStatus != "" {
+					status = pc.LegalStatus
+				} else {
+					status = modern.LegalStatusClean
 				}
 			}
-			continue
 		}
 
 		if witChanged, witErr := tickWitnessProtectionAndRICO(ctx, ent, &pc, status); witErr != nil {
@@ -116,6 +115,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		if status != modern.LegalStatusClean && status != modern.LegalStatusUnderAudit {
+			if changed {
+				if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+					return err
+				}
+			}
 			continue
 		}
 

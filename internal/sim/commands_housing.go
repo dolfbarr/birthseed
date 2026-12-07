@@ -513,6 +513,8 @@ type sellPropertyPlan struct {
 	GrossValue      kernel.Amount
 	ClosingFee      kernel.Amount
 	NetProceeds     kernel.Amount
+	TreasuryID      kernel.EntityID
+	TaxArrears      kernel.Amount
 	LoanEntityID    kernel.EntityID
 	LoanContractID  kernel.ContractID
 	LenderID        kernel.EntityID
@@ -545,6 +547,7 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: missing property component", ErrInvalidCommand)
 	}
 	hhPool := kernel.EntityID(0)
+	treasuryID := resCC.TreasuryID
 	depth := kernel.Amount(1_000_000_000)
 	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
 		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
@@ -554,6 +557,9 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
 				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC {
 					hhPool = pCC.HouseholdPoolID
+					if pCC.TreasuryID != 0 {
+						treasuryID = pCC.TreasuryID
+					}
 				}
 			}
 		}
@@ -600,7 +606,8 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		lenderID = hhPool
 	}
 
-	shortfall := loanPayoff - netProceeds
+	taxArrearsPayoff := prop.TaxArrears
+	shortfall := loanPayoff + taxArrearsPayoff - netProceeds
 	if shortfall > 0 && !canAffordWithAutoFX(state, actor.ID, prop.Currency, resCC.Currency, shortfall) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -610,7 +617,7 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 	}
 
-	netCash := netProceeds - loanPayoff
+	netCash := netProceeds - loanPayoff - taxArrearsPayoff
 	bal := state.Ledger.Balance(actor.ID, prop.Currency)
 	deltaStr := "+" + h.eng.FormatDisplayMoney(netCash, prop.Currency)
 	if netCash < 0 {
@@ -637,6 +644,8 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			GrossValue:      gross,
 			ClosingFee:      closingFee,
 			NetProceeds:     netProceeds,
+			TreasuryID:      treasuryID,
+			TaxArrears:      taxArrearsPayoff,
 			LoanEntityID:    loanEntID,
 			LoanContractID:  loanContractID,
 			LenderID:        lenderID,
@@ -659,6 +668,11 @@ func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	}
 	if p.NetProceeds > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, p.NetProceeds, "property:sale", true); err != nil {
+			return err
+		}
+	}
+	if p.TaxArrears > 0 && p.TreasuryID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.ResCcy, p.TaxArrears, depth, "property:tax_arrears_sale"); err != nil {
 			return err
 		}
 	}

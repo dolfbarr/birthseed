@@ -177,6 +177,9 @@ func (h *startAffairHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot start affair while incarcerated"}
+	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "requires age 18+"}
 	}
@@ -287,6 +290,9 @@ func (h *flingEncounterHandler) Plan(state *kernel.WorldState, payload json.RawM
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "requires age 18+"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot have casual encounters while incarcerated"}
 	}
 	target, _, err := v0122ValidateAdultRomanticTarget(state, h.eng.Components, actor, pc, p.TargetID)
 	if err != nil {
@@ -429,6 +435,9 @@ func (h *proposeOpenRelHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot negotiate relationship structure while incarcerated"}
+	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "requires age 18+"}
 	}
@@ -521,6 +530,9 @@ func (h *addPolyPartnerHandler) Plan(state *kernel.WorldState, payload json.RawM
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot add partners while incarcerated"}
 	}
 	if pc.AgeYears < 18 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "requires age 18+"}

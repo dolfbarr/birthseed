@@ -224,11 +224,17 @@ func TestAll186CountriesTuitionQualityEduReciprocityAndFiscalCoverage(t *testing
 	}
 
 	// Reciprocity bloc spot checks.
-	if res := modern.EvaluateLicenseReciprocity("DEU", "FRA", "med_license"); !res.AutomaticRecognition || res.FeeMult != 0 {
-		t.Fatalf("expected EU/EEA/CH 0%% reciprocity DEU<->FRA, got %+v", res)
+	if res := modern.EvaluateLicenseReciprocity("DEU", "FRA", "medical_board_license"); !res.AutomaticRecognition || res.FeeMult != 0 {
+		t.Fatalf("expected EU/EEA/CH 0%% medical reciprocity DEU<->FRA, got %+v", res)
 	}
-	if res := modern.EvaluateLicenseReciprocity("AUS", "NZL", "law_license"); !res.AutomaticRecognition || res.FeeMult != 0 {
-		t.Fatalf("expected TTMRA 0%% reciprocity AUS<->NZL, got %+v", res)
+	if res := modern.EvaluateLicenseReciprocity("AUS", "NZL", "medical_board_license"); !res.AutomaticRecognition || res.FeeMult != 0 {
+		t.Fatalf("expected TTMRA 0%% medical reciprocity AUS<->NZL, got %+v", res)
+	}
+	if res := modern.EvaluateLicenseReciprocity("AUS", "NZL", "bar_exam_license"); res.AutomaticRecognition || res.FeeMult != 0.05 || res.BlocKey != "ttmra" {
+		t.Fatalf("expected TTMRA 5%% bar filing AUS<->NZL, got %+v", res)
+	}
+	if res := modern.EvaluateLicenseReciprocity("BRA", "ARG", "medical_board_license"); res.BlocKey != "mercosur" || res.FeeMult != 0.15 {
+		t.Fatalf("expected Mercosur 15%% medical reciprocity BRA<->ARG, got %+v", res)
 	}
 	if mask := modern.ReciprocityBlocsMaskForISO("SGP"); mask == 0 {
 		t.Fatal("expected SGP non-zero reciprocity bloc mask")

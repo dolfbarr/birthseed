@@ -40,7 +40,7 @@ func (s *System) v122ExpandedRelationshipBW(ws *kernel.WorldState, pid kernel.En
 	}
 
 	hasOpen := false
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelPartner} {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 		for _, e := range ws.Graph.Outgoing(pid, kind) {
 			if modern.RelationMode(e) == modern.RelModeOpen {
 				hasOpen = true
@@ -78,7 +78,7 @@ func (s *System) v122ExpandedRelationshipStress(ws *kernel.WorldState, pc modern
 	}
 	isOpenOrPoly := false
 	isNonMaritalCohab := false
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelPartner} {
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 		for _, e := range ws.Graph.Outgoing(pid, kind) {
 			m := modern.RelationMode(e)
 			if m == modern.RelModeOpen || m == modern.RelModePolyPrimary || m == modern.RelModePolyPartner {

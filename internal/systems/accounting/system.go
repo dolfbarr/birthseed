@@ -148,6 +148,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	needRebuild := false
 	settledOnTime := make(map[kernel.EntityID]int)
 	for _, c := range ws.Contracts.ActiveOutflows() {
+		if payerEnt := ws.Entities.Get(c.Payer); payerEnt != nil && !payerEnt.Alive {
+			c.Active = false
+			c.ArrearsAmount = 0
+			needRebuild = true
+			continue
+		}
 		if c.Amount <= 0 {
 			continue
 		}

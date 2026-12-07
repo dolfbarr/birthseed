@@ -560,6 +560,10 @@ func runFullEarthV02Integration() ScenarioReport {
 		}
 	}
 
+	if pre := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBiotechTherapy}); pre.Valid {
+		return failReport(&rep, "expected biotech_therapy blocked before 2036 wave unlock")
+	}
+
 	rawPromo, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: matches[0].CityID})
 	rawOff, _ := sim.MarshalPayload(sim.OffshoreTransferPayload{Direction: sim.OffshoreDeposit, AmountUSD: 20_000_000, Jurisdiction: "CHE"})
 	rawDef, _ := sim.MarshalPayload(sim.LegalDefensePayload{Tier: 1})
@@ -567,7 +571,6 @@ func runFullEarthV02Integration() ScenarioReport {
 
 	cmds := []kernel.CommandEnvelope{
 		{Type: sim.CmdPromoteAndRelocate, Payload: rawPromo},
-		{Type: sim.CmdBiotechTherapy},
 		{Type: sim.CmdOffshoreTransfer, Payload: rawOff},
 		{Type: sim.CmdLegalDefense, Payload: rawDef},
 		{Type: sim.CmdLobbyPolicy, Payload: rawLobby},

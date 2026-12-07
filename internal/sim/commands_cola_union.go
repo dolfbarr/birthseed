@@ -466,6 +466,9 @@ func (h *manageUnionHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot join union while incarcerated"}
 	}
+	if pc.Retired {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot join union while retired"}
+	}
 	if pc.UnionActive {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "already an active trade union member"}
 	}

@@ -582,6 +582,7 @@ type PersonComponent struct {
 	IdentityHistory            []IdentityChangeRecord `json:"identity_history,omitempty"`
 	RomanticOrientation        string                 `json:"romantic_orientation,omitempty"`
 	TransitionState            string                 `json:"transition_state,omitempty"`
+	HadMedicalTransition       bool                   `json:"had_medical_transition,omitempty"`
 	BirthCityID                kernel.EntityID        `json:"birth_city_id,omitempty"`
 	BirthTick                  kernel.Tick            `json:"birth_tick"`
 	AgeYears                   int                    `json:"age_years"`
@@ -1063,6 +1064,8 @@ type PropertyComponent struct {
 	OccupiedByBusinessID  kernel.EntityID `json:"occupied_by_business_id,omitempty"`
 	CapacityHeadcount     int             `json:"capacity_headcount,omitempty"`
 	AcquiredTick          kernel.Tick     `json:"acquired_tick,omitempty"`
+	TaxArrears            kernel.Amount   `json:"tax_arrears,omitempty"`
+	InsuranceLapsed       bool            `json:"insurance_lapsed,omitempty"`
 }
 
 // LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0).

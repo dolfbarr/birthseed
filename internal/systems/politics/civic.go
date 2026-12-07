@@ -35,7 +35,10 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 
 	// 1. Vacate office/campaign cleanly if dead, emigrated, stripped of citizenship, or arrested/incarcerated.
 	hasCit := pc.CitizenshipCountryID == co.CountryID || (co.CountryISO3 != "" && slices.Contains(pc.CitizenshipISO3s, co.CountryISO3))
-	inCustody := pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested
+	inCustody := pc.LegalStatus == modern.LegalStatusIncarcerated ||
+		pc.LegalStatus == modern.LegalStatusArrested ||
+		pc.LegalStatus == modern.LegalStatusFugitive ||
+		pc.LegalStatus == modern.LegalStatusIndicted
 	if !actor.Alive || pc.ResidenceCountryID != co.CountryID || !hasCit || inCustody {
 		if err := refundCampaignWarChest(ws, cc, co); err != nil {
 			return err

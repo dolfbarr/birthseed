@@ -159,6 +159,17 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			Detail: fmt.Sprintf("family planning requires age 18+ (current age %d)", pc.AgeYears),
 		}
 	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated &&
+		((p.Kind == "toggle_ttc" && !pc.TryingToConceive) ||
+			p.Kind == "preserve_fertility" ||
+			p.Kind == "start_ivf" ||
+			p.Kind == "start_surrogacy" ||
+			p.Kind == "start_adoption") {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot initiate clinical family planning while incarcerated",
+		}
+	}
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	depth := max(city.MonthlyDepthUSD, 1_000_000_000)
@@ -320,7 +331,7 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		if pc.FertilityPreserved {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "modern.err.fertility_already_preserved"}
 		}
-		if pc.AgeYears > 48 || pc.TransitionState == modern.TransitionMedical {
+		if pc.AgeYears > 48 || pc.TransitionState == modern.TransitionMedical || pc.HadMedicalTransition {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "modern.err.fertility_not_eligible"}
 		}
 		rawFee, _ := kernel.MulDiv(scaledWage, 120, 100)

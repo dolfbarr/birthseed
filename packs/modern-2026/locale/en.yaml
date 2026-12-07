@@ -1832,6 +1832,8 @@ strings:
     text: "EAEU qualification agreement"
   modern.reciprocity.cames:
     text: "CAMES mutual recognition"
+  modern.reciprocity.mercosur:
+    text: "Mercosur academic recognition"
   modern.reciprocity.same_family:
     text: "Shared higher-ed system"
   modern.reciprocity.cross_system:

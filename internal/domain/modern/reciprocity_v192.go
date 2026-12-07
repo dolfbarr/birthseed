@@ -234,6 +234,16 @@ func EvaluateLicenseReciprocity(originISO, workISO, itemIDOrTag string) LicenseR
 		default: // pilot, drivers
 			return resReciprocity(false, 0.15, 0.15, "cames")
 		}
+
+	case shared&ReciprocityBlocMercosur != 0:
+		switch cls {
+		case "eu_annex_v", "engineering", "teaching_psych":
+			return resReciprocity(false, 0.15, 0.15, "mercosur")
+		case "law_bar":
+			return resReciprocity(false, 0.25, 0.05, "mercosur")
+		default: // pilot, drivers
+			return resReciprocity(false, 0.15, 0.12, "mercosur")
+		}
 	}
 
 	origFam := CountryEducationRegion(orig)

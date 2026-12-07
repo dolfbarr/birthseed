@@ -1832,6 +1832,8 @@ strings:
     text: "Соглашение ЕАЭС о квалификациях"
   modern.reciprocity.cames:
     text: "Взаимное признание КАМЕС"
+  modern.reciprocity.mercosur:
+    text: "Признание квалификаций МЕРКОСУР"
   modern.reciprocity.same_family:
     text: "Схожая система образования"
   modern.reciprocity.cross_system:

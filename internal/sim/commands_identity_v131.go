@@ -599,6 +599,9 @@ func (h *transitionStepHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	} else if p.TargetGender != "" {
 		pc.GenderIdentity = p.TargetGender
 	}
+	if p.NextState == modern.TransitionMedical || pc.TransitionState == modern.TransitionMedical {
+		pc.HadMedicalTransition = true
+	}
 	pc.TransitionState = p.NextState
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
