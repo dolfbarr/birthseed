@@ -1,0 +1,354 @@
+package macro
+
+import (
+	"fmt"
+	"math"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+// stepMacroRegime updates housing heat cycles, endogenous sovereign debt restructurings,
+// tariff edges, and global macro shock regimes deterministically on modern:pool:macro_regime.
+func stepMacroRegime(ctx *kernel.TickContext) error {
+	if ctx == nil || ctx.State == nil || ctx.Components == nil {
+		return nil
+	}
+	ws := ctx.State
+	ent, mr := modern.FindOrCreateMacroRegime(ws, ctx.Components)
+	if ent == nil {
+		return nil
+	}
+	if mr.HousingHeatByCty == nil {
+		mr.HousingHeatByCty = make(map[kernel.EntityID]float64)
+	}
+
+	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
+
+	// 1. Expire elapsed shocks and clean up shock-spawned bilateral tariff edges.
+	kept := make([]modern.ActiveMacroShock, 0, len(mr.ActiveShocks))
+	for _, sh := range mr.ActiveShocks {
+		if sh.EndTick <= ws.Clock.Tick {
+			if sh.Kind == modern.ShockTradeWar {
+				for _, cid := range countryIDs {
+					for _, edge := range ws.Graph.Incoming(cid, kernel.RelTariffs) {
+						if edge.CreatedAt == sh.StartTick {
+							ws.Graph.Remove(edge.ID)
+						}
+					}
+				}
+			}
+			if ctx.State.ActiveActorID != 0 {
+				ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock_ended", map[string]kernel.ParamValue{
+					"Shock": kernel.RefParam(kernel.NewTextRef("modern.macro_shock."+sh.Kind, nil)),
+				}), nil)
+			}
+			continue
+		}
+		kept = append(kept, sh)
+	}
+	mr.ActiveShocks = kept
+
+	// Check current credit crisis status across countries for housing bust triggers.
+	_, globalCreditCrisis := modern.HasActiveShock(mr, modern.ShockCreditCrisis, 0)
+
+	// 2. Update per-country housing heat, boom/bust cycles, and endogenous sovereign haircuts.
+	hotHousingCount := 0
+	for _, cid := range countryIDs {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		cc, hasCC, err := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+		if err != nil || !hasCC {
+			continue
+		}
+
+		gdp := cEnt.BaseStats[StatGDPGrowth]
+		cpi := cEnt.BaseStats[StatInflation]
+		rate := cEnt.BaseStats[StatPolicyRate]
+		stab := cEnt.BaseStats[StatStability]
+		realRate := rate - cpi
+
+		heat := clamp(mr.HousingHeatByCty[cid], -1.0, 1.0)
+		if realRate < 0.0 && gdp > cc.PotentialGDP {
+			heat = clamp(heat+0.035, -1.0, 1.0)
+		} else if realRate > 0.03 {
+			heat = clamp(heat-0.04, -1.0, 1.0)
+		} else {
+			heat *= 0.96
+		}
+		mr.HousingHeatByCty[cid] = heat
+		if heat > 0.65 {
+			hotHousingCount++
+		}
+
+		_, hasBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, cid)
+		_, hasBust := modern.HasActiveShock(mr, modern.ShockHousingBust, cid)
+		rngCty := kernel.SplitRNG(ws.Seed, "macro_cty_shock", cid, ws.Clock.Tick)
+
+		if ws.Clock.Tick >= 12 {
+			if heat > 0.65 && (realRate > 0.03 || globalCreditCrisis) && !hasBust {
+				mr.ActiveShocks = removeCountryShock(mr.ActiveShocks, modern.ShockHousingBoom, cid)
+				dur := kernel.Tick(18 + rngCty.IntN(7))
+				sh := modern.ActiveMacroShock{
+					ID:                fmt.Sprintf("bust_%d_%d", cid, ws.Clock.Tick),
+					Kind:              modern.ShockHousingBust,
+					Severity:          1.0,
+					StartTick:         ws.Clock.Tick,
+					EndTick:           ws.Clock.Tick + dur,
+					OriginCountryID:   cid,
+					AffectedCountries: []kernel.EntityID{cid},
+				}
+				mr.ActiveShocks = append(mr.ActiveShocks, sh)
+				mr.HousingHeatByCty[cid] = 0.20
+				emitMacroShockStart(ctx, sh, dur)
+			} else if !hasBoom && !hasBust && heat > 0.45 && realRate < 0.0 && rngCty.Float64() < 0.04 {
+				dur := kernel.Tick(24 + rngCty.IntN(25))
+				sh := modern.ActiveMacroShock{
+					ID:                fmt.Sprintf("boom_%d_%d", cid, ws.Clock.Tick),
+					Kind:              modern.ShockHousingBoom,
+					Severity:          1.0,
+					StartTick:         ws.Clock.Tick,
+					EndTick:           ws.Clock.Tick + dur,
+					OriginCountryID:   cid,
+					AffectedCountries: []kernel.EntityID{cid},
+				}
+				mr.ActiveShocks = append(mr.ActiveShocks, sh)
+				emitMacroShockStart(ctx, sh, dur)
+			}
+
+			// Endogenous Sovereign Debt Crisis & Haircut (Stability < 45 & Inflation > 22%).
+			_, hasHaircut := modern.HasActiveShock(mr, modern.ShockSovereignHaircut, cid)
+			haircutHazard := 0.08
+			if globalCreditCrisis {
+				haircutHazard = 0.14
+			}
+			if stab < 45.0 && cpi > 0.22 && !hasHaircut && rngCty.Float64() < haircutHazard {
+				haircutFrac := 0.20 + rngCty.Float64()*0.25
+				if err := ApplySovereignHaircut(ctx, cEnt, &cc, haircutFrac, 12); err != nil {
+					return err
+				}
+				if err := kernel.SetComponent(cEnt, ctx.Components, modern.CompCountry, cc); err != nil {
+					return err
+				}
+				sh := modern.ActiveMacroShock{
+					ID:                fmt.Sprintf("haircut_%d_%d", cid, ws.Clock.Tick),
+					Kind:              modern.ShockSovereignHaircut,
+					Severity:          haircutFrac / 0.30,
+					StartTick:         ws.Clock.Tick,
+					EndTick:           ws.Clock.Tick + 15,
+					OriginCountryID:   cid,
+					AffectedCountries: []kernel.EntityID{cid},
+				}
+				mr.ActiveShocks = append(mr.ActiveShocks, sh)
+			}
+		}
+	}
+
+	// 3. Roll synchronized global shock regimes (Calm / Balanced / Intense preset scaled).
+	hasAnyGlobal := false
+	for _, sh := range mr.ActiveShocks {
+		if sh.Kind == modern.ShockEnergy || sh.Kind == modern.ShockCreditCrisis || sh.Kind == modern.ShockTradeWar {
+			hasAnyGlobal = true
+			break
+		}
+	}
+	if !hasAnyGlobal && ws.Clock.Tick >= 12 && (mr.LastGlobalTick == 0 || ws.Clock.Tick-mr.LastGlobalTick >= 36) {
+		freqMult := modern.StorytellerConfigFor(ws.StorytellerPreset).MacroShockFreqMult
+		if freqMult <= 0 {
+			freqMult = 1.0
+		}
+		rngGlob := kernel.SplitRNG(ws.Seed, "macro_global_shock", 0, ws.Clock.Tick)
+		pEnergy := (0.030 / 12.0) * freqMult
+		pCredit := (0.022 / 12.0) * freqMult
+		if hotHousingCount >= 2 {
+			pCredit *= 1.5
+		}
+		pTrade := (0.035 / 12.0) * freqMult
+
+		u := rngGlob.Float64()
+		switch {
+		case u < pEnergy:
+			dur := kernel.Tick(12 + rngGlob.IntN(13))
+			sh := modern.ActiveMacroShock{
+				ID:        fmt.Sprintf("energy_%d", ws.Clock.Tick),
+				Kind:      modern.ShockEnergy,
+				Severity:  1.0,
+				StartTick: ws.Clock.Tick,
+				EndTick:   ws.Clock.Tick + dur,
+			}
+			mr.ActiveShocks = append(mr.ActiveShocks, sh)
+			mr.LastGlobalTick = ws.Clock.Tick
+			emitMacroShockStart(ctx, sh, dur)
+		case u < pEnergy+pCredit:
+			dur := kernel.Tick(18 + rngGlob.IntN(13))
+			sh := modern.ActiveMacroShock{
+				ID:        fmt.Sprintf("credit_%d", ws.Clock.Tick),
+				Kind:      modern.ShockCreditCrisis,
+				Severity:  1.0,
+				StartTick: ws.Clock.Tick,
+				EndTick:   ws.Clock.Tick + dur,
+			}
+			mr.ActiveShocks = append(mr.ActiveShocks, sh)
+			mr.LastGlobalTick = ws.Clock.Tick
+			emitMacroShockStart(ctx, sh, dur)
+		case u < pEnergy+pCredit+pTrade:
+			dur := kernel.Tick(18 + rngGlob.IntN(19))
+			sh := modern.ActiveMacroShock{
+				ID:        fmt.Sprintf("trade_%d", ws.Clock.Tick),
+				Kind:      modern.ShockTradeWar,
+				Severity:  1.0,
+				StartTick: ws.Clock.Tick,
+				EndTick:   ws.Clock.Tick + dur,
+			}
+			if len(countryIDs) >= 2 {
+				cA, cB := pickTradeWarPair(ws, ctx.Components, countryIDs)
+				ws.Graph.Add(kernel.Relation{
+					From:      cA,
+					To:        cB,
+					Kind:      kernel.RelTariffs,
+					Strength:  0.25,
+					CreatedAt: ws.Clock.Tick,
+				})
+				ws.Graph.Add(kernel.Relation{
+					From:      cB,
+					To:        cA,
+					Kind:      kernel.RelTariffs,
+					Strength:  0.25,
+					CreatedAt: ws.Clock.Tick,
+				})
+			}
+			mr.ActiveShocks = append(mr.ActiveShocks, sh)
+			mr.LastGlobalTick = ws.Clock.Tick
+			emitMacroShockStart(ctx, sh, dur)
+		}
+	}
+
+	if _, hasCC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, 0); hasCC {
+		mr.CreditSpreadAdd = 0.035
+	} else {
+		mr.CreditSpreadAdd = 0.0
+	}
+
+	return kernel.SetComponent(ent, ctx.Components, modern.CompMacroRegime, mr)
+}
+
+// ApplySovereignHaircut applies an atomically conserved debt write-down and coupon moratorium to all
+// alive Sovereign Bonds issued by countryEnt, raising capital controls and devaluing non-reserve FX.
+func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, cc *modern.CountryComponent, haircutFrac float64, moratoriumMonths int) error {
+	if ctx == nil || ctx.State == nil || countryEnt == nil || cc == nil {
+		return nil
+	}
+	ws := ctx.State
+	frac := clamp(haircutFrac, 0.20, 0.45)
+	if moratoriumMonths <= 0 {
+		moratoriumMonths = 12
+	}
+	cutBps := int64(math.Round(frac * 10_000.0))
+	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
+		it := ws.Entities.Get(itemID)
+		if it == nil || !it.Alive {
+			continue
+		}
+		bond, ok, err := kernel.GetComponent[modern.BondHoldingComponent](it, ctx.Components, modern.CompBond)
+		if err != nil || !ok || bond.CountryID != countryEnt.ID || bond.Principal <= 0 {
+			continue
+		}
+		cutAmt, mErr := kernel.MulDiv(bond.Principal, cutBps, 10_000)
+		if mErr == nil && cutAmt > 0 {
+			if cutAmt >= bond.Principal {
+				cutAmt = bond.Principal - 1
+			}
+			bond.Principal -= cutAmt
+		}
+		morUntil := ws.Clock.Tick + kernel.Tick(moratoriumMonths)
+		if morUntil > bond.MoratoriumUntilTick {
+			bond.MoratoriumUntilTick = morUntil
+		}
+		bond.HaircutCount++
+		if err := kernel.SetComponent(it, ctx.Components, modern.CompBond, bond); err != nil {
+			return err
+		}
+	}
+
+	if cc.CapitalControlRate < 0.20 {
+		cc.CapitalControlRate = 0.20
+	}
+	if cc.Currency != "" && cc.Currency != kernel.ReserveCurrency && ws.Ledger != nil {
+		if fx := ws.Ledger.FXRates[cc.Currency]; fx > 0 {
+			ws.Ledger.FXRates[cc.Currency] = fx * 1.20
+		}
+	}
+
+	pct := int64(math.Round(frac * 100.0))
+	ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.sovereign_haircut", map[string]kernel.ParamValue{
+		"Country": kernel.EntityParam(countryEnt.ID),
+		"Pct":     kernel.IntParam(pct),
+	}), nil)
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventSovereignHaircut,
+		Tick:     ws.Clock.Tick,
+		Seq:      ws.NextEventSeq(),
+		SourceID: countryEnt.ID,
+		Payload: modern.SovereignHaircutPayload{
+			CountryID:   countryEnt.ID,
+			HaircutFrac: frac,
+			Moratorium:  moratoriumMonths,
+		},
+	})
+	return nil
+}
+
+func pickTradeWarPair(ws *kernel.WorldState, comps *kernel.ComponentRegistry, countryIDs []kernel.EntityID) (kernel.EntityID, kernel.EntityID) {
+	var usaID, chnID kernel.EntityID
+	for _, cid := range countryIDs {
+		ent := ws.Entities.Get(cid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, comps, modern.CompCountry); ok {
+			switch cc.ISO3 {
+			case "USA":
+				usaID = cid
+			case "CHN":
+				chnID = cid
+			}
+		}
+	}
+	if usaID != 0 && chnID != 0 {
+		return usaID, chnID
+	}
+	return countryIDs[0], countryIDs[1]
+}
+
+func removeCountryShock(shocks []modern.ActiveMacroShock, kind string, cid kernel.EntityID) []modern.ActiveMacroShock {
+	out := shocks[:0]
+	for _, sh := range shocks {
+		if sh.Kind == kind && len(sh.AffectedCountries) == 1 && sh.AffectedCountries[0] == cid {
+			continue
+		}
+		out = append(out, sh)
+	}
+	return out
+}
+
+func emitMacroShockStart(ctx *kernel.TickContext, sh modern.ActiveMacroShock, dur kernel.Tick) {
+	ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock_started", map[string]kernel.ParamValue{
+		"Shock":  kernel.RefParam(kernel.NewTextRef("modern.macro_shock."+sh.Kind, nil)),
+		"Months": kernel.IntParam(int64(dur)),
+	}), nil)
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventMacroShockStarted,
+		Tick:     ctx.State.Clock.Tick,
+		Seq:      ctx.State.NextEventSeq(),
+		SourceID: sh.OriginCountryID,
+		Payload: modern.MacroShockStartedPayload{
+			ShockID:           sh.ID,
+			Kind:              sh.Kind,
+			Severity:          sh.Severity,
+			EndTick:           sh.EndTick,
+			AffectedCountries: append([]kernel.EntityID(nil), sh.AffectedCountries...),
+		},
+	})
+}

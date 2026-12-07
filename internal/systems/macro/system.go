@@ -29,7 +29,11 @@ func (*System) Name() string        { return "macro" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseWorldMacro }
 
 func (*System) Tick(ctx *kernel.TickContext) error {
+	if err := stepMacroRegime(ctx); err != nil {
+		return err
+	}
 	ws := ctx.State
+	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
 
 	// Locate US reserve benchmark CPI and policy rate for parity FX differentials.
@@ -77,10 +81,23 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		unemp := ws.Modifiers.EvalValue(scopes, StatUnemployment, ent.BaseStats[StatUnemployment], 0.015, 0.35, true)
 		stab := ws.Modifiers.EvalValue(scopes, StatStability, ent.BaseStats[StatStability], 0, 100, true)
 
-		// Sanctions drag from active RelationGraph edges.
-		var sanctionDrag float64
+		// Sanctions & tariffs drag from active RelationGraph edges.
+		var sanctionDrag, tariffDrag float64
 		for _, edge := range ws.Graph.Incoming(cid, kernel.RelSanctions) {
 			sanctionDrag += edge.Strength * 0.03
+		}
+		for _, edge := range ws.Graph.Incoming(cid, kernel.RelTariffs) {
+			tariffDrag += edge.Strength * 0.015
+		}
+
+		var shockGDP, shockCPI, shockUnemp float64
+		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, cid); hasE && !modern.IsEnergyExporterISO(cc.ISO3) {
+			shockGDP -= 0.0017
+			shockCPI += 0.0033
+		}
+		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, cid); hasC {
+			shockGDP -= 0.0035
+			shockUnemp += 0.0025
 		}
 
 		// Smooth business-cycle wave + mean reversion + real-rate drag + bounded noise.
@@ -90,7 +107,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		realRate := rate - cpi
 		realNeutral := cc.NeutralRate - cc.TargetInflation
 		gdpShock := clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
-		nextGDP := gdp + 0.16*(cc.PotentialGDP+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag + gdpShock
+		nextGDP := gdp + 0.16*(cc.PotentialGDP+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag - tariffDrag + shockGDP + gdpShock
 		nextGDP = clamp(nextGDP, -0.12, 0.15)
 
 		// CPI inflation with demand pressure and ZLB downward rigidity / QE stabilizer.
@@ -101,11 +118,11 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			// Fiscal/QE ZLB stabilizer engages before lagging rate inertia locks in deflation traps.
 			zlbFloorPush = 0.003 * clamp((0.008-cpi)/0.02, 0.25, 1.5)
 		}
-		nextCPI := cpi + 0.14*(cc.TargetInflation-cpi) + 0.12*demandGap + 0.35*sanctionDrag + zlbFloorPush + cpiShock
+		nextCPI := cpi + 0.14*(cc.TargetInflation-cpi) + 0.12*demandGap + 0.35*sanctionDrag + 0.60*tariffDrag + shockCPI + zlbFloorPush + cpiShock
 		nextCPI = clamp(nextCPI, -0.04, 0.45)
 
 		// Okun's law unemployment response.
-		nextUnemp := unemp + 0.10*(cc.NaturalUnemp-unemp) - 0.30*demandGap + clamp(ws.RNG.NormFloat64()*0.001, -0.004, 0.004)
+		nextUnemp := unemp + 0.10*(cc.NaturalUnemp-unemp) - 0.30*demandGap + shockUnemp + clamp(ws.RNG.NormFloat64()*0.001, -0.004, 0.004)
 		nextUnemp = clamp(nextUnemp, 0.015, 0.35)
 
 		// Update CPI Index safely; clamp runaway collapse and normalize ratio if CPI & Redenom grow huge.

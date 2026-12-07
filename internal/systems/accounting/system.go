@@ -65,6 +65,29 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			return err
 		}
 	}
+	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
+		ent := ws.Entities.Get(itemID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		bond, has, err := kernel.GetComponent[modern.BondHoldingComponent](ent, ctx.Components, modern.CompBond)
+		if err != nil || !has || bond.Currency != p.Currency {
+			continue
+		}
+		if bond.Principal > 0 {
+			if v, mErr := kernel.MulDiv(bond.Principal, 1, p.Factor); mErr == nil {
+				bond.Principal = maxAmount(v, 1)
+			}
+		}
+		if bond.PurchaseCost > 0 {
+			if v, mErr := kernel.MulDiv(bond.PurchaseCost, 1, p.Factor); mErr == nil {
+				bond.PurchaseCost = maxAmount(v, 1)
+			}
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompBond, bond); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -304,27 +327,77 @@ func (*System) settleSovereignBonds(ctx *kernel.TickContext) error {
 			continue
 		}
 		rate := countryEnt.BaseStats[statPolicyRate]
-		if rate < 0 {
-			rate = 0
+		stab := countryEnt.BaseStats["modern:stat:stability"]
+		cpi := countryEnt.BaseStats[statInflation]
+		tenor := modern.NormalizeBondTenor(bond.TenorMonths)
+		liveYield := modern.SovereignBondYield(rate, stab, cpi, tenor)
+		bond.YieldRate = liveYield
+		couponRate := bond.CouponRate
+		if couponRate <= 0 {
+			couponRate = liveYield
+			bond.CouponRate = couponRate
 		}
-		bond.YieldRate = rate
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompBond, bond); err != nil {
 			return err
 		}
-		// Monthly yield = Principal * rate / 12 via 128-bit MulDiv.
-		monthlyBps := int64(math.Round((rate / 12.0) * 100_000.0))
-		coupon, mErr := kernel.MulDiv(bond.Principal, monthlyBps, 100_000)
-		if mErr != nil || coupon <= 0 {
+
+		var ownerID kernel.EntityID
+		var ownEdgeID kernel.RelationID
+		for _, ownEdge := range ws.Graph.Incoming(itemID, kernel.RelOwns) {
+			ownerID = ownEdge.From
+			ownEdgeID = ownEdge.ID
+			break
+		}
+		if ownerID == 0 {
 			continue
 		}
-		for _, ownEdge := range ws.Graph.Incoming(itemID, kernel.RelOwns) {
-			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ownEdge.From, bond.Currency, coupon, "bond:coupon", true); err != nil {
+
+		// Under active coupon moratorium (post-haircut), suspend coupon & maturity redemptions.
+		if bond.MoratoriumUntilTick > ws.Clock.Tick {
+			continue
+		}
+
+		// Monthly fixed coupon = Principal * couponRate / 12 via 128-bit MulDiv.
+		monthlyBps := int64(math.Round((couponRate / 12.0) * 100_000.0))
+		coupon, mErr := kernel.MulDiv(bond.Principal, monthlyBps, 100_000)
+		if mErr == nil && coupon > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ownerID, bond.Currency, coupon, "bond:coupon", true); err != nil {
 				return err
 			}
-			break
+		}
+
+		// Auto-maturity principal redemption once MaturityTick is reached.
+		if bond.MaturityTick > 0 && ws.Clock.Tick >= bond.MaturityTick {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ownerID, bond.Currency, bond.Principal, "bond:maturity", true); err != nil {
+				return err
+			}
+			maturedPrincipal := bond.Principal
+			bond.Principal = 0
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompBond, bond)
+			ent.Alive = false
+			if ownEdgeID != 0 {
+				ws.Graph.Remove(ownEdgeID)
+			}
+			if ownerID == ws.ActiveActorID {
+				ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.bond_matured", map[string]kernel.ParamValue{
+					"Country":   kernel.EntityParam(bond.CountryID),
+					"Principal": kernel.StrParam(formatBondAmount(ws, bond.Currency, maturedPrincipal)),
+				}), nil)
+			}
 		}
 	}
 	return nil
+}
+
+func formatBondAmount(ws *kernel.WorldState, ccy kernel.ResourceID, amt kernel.Amount) string {
+	sym := string(ccy)
+	if ws != nil && ws.Ledger != nil {
+		if rd, ok := ws.Ledger.Defs[ccy]; ok && rd.Symbol != "" {
+			sym = rd.Symbol
+		}
+	}
+	major := amt / 100
+	return fmt.Sprintf("%s%d", sym, major)
 }
 
 func (*System) settleTrustFundYield(ctx *kernel.TickContext) error {
@@ -606,6 +679,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 
 func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
 	ws := ctx.State
+	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 	for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
 		ent := ws.Entities.Get(loanID)
 		if ent == nil || !ent.Alive {
@@ -618,13 +692,13 @@ func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
 		borrowerID := loanBorrowerID(ws, loanID)
 		policyRate := s.borrowerPolicyRate(ctx, borrowerID, lc.Currency)
 		if lc.LoanKind == modern.LoanKindCreditLine {
-			lc.AnnualRate = clampFloat(policyRate+lc.BaseSpread, 0.06, 0.58)
+			lc.AnnualRate = clampFloat(policyRate+lc.BaseSpread+mr.CreditSpreadAdd, 0.06, 0.58)
 			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
 			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
 				c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, s.payerScaledWage(ctx, borrowerID))
 			}
 		} else {
-			target := clampFloat(policyRate+lc.BaseSpread+lc.PMISpread, 0.02, 0.48)
+			target := clampFloat(policyRate+lc.BaseSpread+lc.PMISpread+mr.CreditSpreadAdd, 0.02, 0.48)
 			delta := clampFloat(target-lc.AnnualRate, -0.02, 0.02)
 			nextRate := lc.AnnualRate + delta
 			if lc.InitialRate > 0 && nextRate > lc.InitialRate+0.06 {

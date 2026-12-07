@@ -88,6 +88,15 @@ func (*System) onSanctions(ctx *kernel.TickContext, e kernel.Event) error {
 func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
 	isQuarter := ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick)
+	isYear := ws.Clock.Tick > 0 && ws.Clock.Tick%12 == 0
+	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
+
+	// Draw deterministic global and per-country equity factors once per tick (sorted order).
+	zGlobal := kernel.SplitRNG(ws.Seed, "mkt_glob", 0, ws.Clock.Tick).NormFloat64()
+	countryZ := make(map[kernel.EntityID]float64)
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		countryZ[cid] = kernel.SplitRNG(ws.Seed, "mkt_cty", cid, ws.Clock.Tick).NormFloat64()
+	}
 
 	// 1. Reprice sector equities & handle quarterly ex-dividend drop.
 	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
@@ -107,17 +116,63 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		cpi := countryEnt.BaseStats[statInflation]
 		rate := countryEnt.BaseStats[statPolicyRate]
 		prevRate := rate
+		var iso3 string
 		if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
+			iso3 = cc.ISO3
 			if cc.PrevPolicyRate > 0 {
 				prevRate = cc.PrevPolicyRate
 			}
 		}
 		deltaRate := rate - prevRate
 
-		// Fundamental return + rate sensitivity + inflation passthrough + bounded noise.
-		noise := clampFloat(ws.RNG.NormFloat64()*0.022, -0.07, 0.07)
-		ret := (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + noise
-		ret = clampFloat(ret, -0.18, 0.20)
+		defVol, defDiv := modern.DefaultSectorVolAndDiv(mc.SectorID)
+		vol := mc.Volatility
+		if vol <= 0 {
+			vol = defVol
+		}
+		divYieldBase := mc.DividendYieldBase
+		if divYieldBase <= 0 {
+			divYieldBase = defDiv
+		}
+
+		_, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, mc.CountryID)
+		_, hasCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, mc.CountryID)
+		_, hasTradeWar := modern.HasActiveShock(mr, modern.ShockTradeWar, mc.CountryID)
+
+		volMult := 1.0
+		if hasCredit {
+			volMult += 0.75
+		}
+		if hasEnergy {
+			volMult += 0.35
+		}
+		sigmaEff := vol * volMult
+
+		zIdio := kernel.SplitRNG(ws.Seed, "mkt_idio", mid, ws.Clock.Tick).NormFloat64()
+		noise := clampFloat(sigmaEff*(0.45*zGlobal+0.45*countryZ[mc.CountryID]+0.771*zIdio), -0.22, 0.22)
+
+		var shockDrift float64
+		if hasEnergy && mc.SectorID == "energy" && modern.IsEnergyExporterISO(iso3) {
+			shockDrift += 0.015
+		}
+		if hasCredit {
+			if mc.SectorID == "finance" {
+				shockDrift -= 0.018
+			} else {
+				shockDrift -= 0.012
+			}
+		}
+		if hasTradeWar {
+			if mc.SectorID == "defense" {
+				shockDrift += 0.008
+			} else if mc.SectorID == "consumer" {
+				shockDrift -= 0.004
+			}
+		}
+
+		// Two-factor macro return + sector shock drift + idiosyncratic vol.
+		ret := (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + shockDrift + noise
+		ret = clampFloat(ret, -0.28, 0.25)
 
 		mc.PrevPrice = mc.Price
 		scaledBps := int64(math.Round((1.0 + ret) * 10_000.0))
@@ -153,9 +208,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			mc.LastDividendTick = ws.Clock.Tick
 		}
 
-		// Keep quarterly dividend roughly aligned with price (nominal inflation tracking).
-		if mc.QuarterlyDividend <= 0 {
-			mc.QuarterlyDividend = maxAmount(mc.Price/200, 1)
+		// Re-anchor annual dividend yield (cut 40% during contraction or Credit Crisis).
+		if isYear || mc.QuarterlyDividend <= 0 {
+			divScale := divYieldBase / 4.0
+			if gdp < 0.0 || hasCredit {
+				divScale *= 0.60
+			}
+			divBps := int64(math.Round(divScale * 100_000.0))
+			if nextDiv, dErr := kernel.MulDiv(mc.Price, divBps, 100_000); dErr == nil {
+				mc.QuarterlyDividend = maxAmount(nextDiv, 1)
+			}
 		}
 
 		mc.History = append(mc.History, mc.Price)
@@ -169,7 +231,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// 2. Update city real estate & rent indices reacting to CPI and policy rate gap.
+	// 2. Update city real estate & rent indices reacting to CPI, policy rate gap, and Housing Boom/Bust regimes.
 	for _, cityID := range ws.Entities.ByKind(kernel.KindCity) {
 		cityEnt := ws.Entities.Get(cityID)
 		if cityEnt == nil || !cityEnt.Alive {
@@ -192,7 +254,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		rate := countryEnt.BaseStats[statPolicyRate]
 
 		propAnnual := gdp + 0.70*cpi - 2.5*(rate-cc.NeutralRate)
-		propMonthly := clampFloat(propAnnual/12.0, -0.025, 0.035)
+		var housingRegimeDrift float64
+		if _, hasBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, city.CountryID); hasBoom {
+			housingRegimeDrift = 0.008
+		}
+		if _, hasBust := modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID); hasBust {
+			housingRegimeDrift = -0.016
+		}
+		propMonthly := clampFloat(propAnnual/12.0+housingRegimeDrift, -0.035, 0.040)
 		city.PropertyIndex = clampFloat(city.PropertyIndex*(1.0+propMonthly), 0.25, 100.0)
 
 		rentMonthly := clampFloat((0.5*gdp+0.85*cpi)/12.0, -0.015, 0.035)

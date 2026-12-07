@@ -244,7 +244,22 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			warPenalty = 0.88
 		}
 		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.05, -0.15, 0.15)
-		revMult := clampVal((1.15+gdp*2.0+secBonus)*fc.Productivity*priceMult*mktBoost*warPenalty*noise-float64(fc.Headcount)*0.0005, 0.40, 3.20)
+		_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
+		shockRevMult := 1.0
+		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE && fc.SectorID == "energy" && modern.IsEnergyExporterISO(cc.ISO3) {
+			shockRevMult *= 1.15
+		}
+		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID); hasC {
+			shockRevMult *= 0.88
+		}
+		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW {
+			if fc.SectorID == "consumer" {
+				shockRevMult *= 0.95
+			} else if fc.SectorID == "defense" {
+				shockRevMult *= 1.08
+			}
+		}
+		revMult := clampVal((1.15+gdp*2.0+secBonus)*fc.Productivity*priceMult*mktBoost*warPenalty*noise*shockRevMult-float64(fc.Headcount)*0.0005, 0.40, 3.20)
 		if premisesRenovBonus {
 			revMult = clampVal(revMult*1.05, 0.40, 3.20)
 		}

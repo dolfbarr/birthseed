@@ -24,6 +24,7 @@ func (*System) Phase() kernel.Phase { return kernel.PhasePolicy }
 
 func (*System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
+	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
 		ent := ws.Entities.Get(cid)
 		if ent == nil || !ent.Alive {
@@ -39,9 +40,14 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		unemp := ws.Modifiers.EvalValue(scopes, statUnemployment, ent.BaseStats[statUnemployment], 0.015, 0.35, true)
 		prevRate := ent.BaseStats[statPolicyRate]
 
-		// Inertial Taylor Rule (0.85 inertia + 0.15 target) bounded to [0.00, 0.40].
+		// Inertial Taylor Rule (0.85 inertia + 0.15 target) bounded to [0.00, 0.40],
+		// accelerating rate cuts toward 0% during a global Credit Crisis.
 		target := cc.NeutralRate + 1.5*(cpi-cc.TargetInflation) - 0.5*(unemp-cc.NaturalUnemp)
 		nextRate := 0.85*prevRate + 0.15*target
+		if _, hasCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, cid); hasCredit {
+			crisisTarget := math.Min(target, 0.005)
+			nextRate = 0.65*prevRate + 0.35*crisisTarget
+		}
 		if math.IsNaN(nextRate) || nextRate < 0.0 {
 			nextRate = 0.0
 		}

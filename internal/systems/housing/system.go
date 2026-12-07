@@ -303,6 +303,14 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			if prop.PropertyClass == modern.PropClassRetail {
 				vacProb *= 1.35
 			}
+			if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
+				if _, hasBust := modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID); hasBust {
+					vacProb += 0.05
+				}
+				if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW && prop.PropertyClass == modern.PropClassWarehouse {
+					vacProb += 0.04
+				}
+			}
 			if rng.Float64() < clamp(vacProb, 0.015, 0.45) {
 				prop.VacantMonths = 2
 				if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {

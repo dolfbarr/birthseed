@@ -274,6 +274,7 @@ func (s *System) tryAnnualPromotion(
 				career.BaseMonthlySalary = career.MonthlySalary
 				career.TenureMonths = 0
 				career.Performance = 55
+				s.resetCareerCOLABaseline(ws, ctx.Components, career)
 				pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ws.Clock.Tick, 0)
 				ctx.Bus.Emit(kernel.Event{
 					Type:     modern.EventReliefShock,
@@ -331,6 +332,7 @@ func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.Entity
 	career.BaseMonthlySalary = career.MonthlySalary
 	career.TenureMonths = 0
 	career.Performance = 55
+	s.resetCareerCOLABaseline(ctx.State, ctx.Components, career)
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, *career, ctx.State.Clock.Tick, 0)
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventReliefShock,
@@ -347,6 +349,17 @@ func (s *System) applyDirectPromotion(ctx *kernel.TickContext, pid kernel.Entity
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.rung_promoted", map[string]kernel.ParamValue{
 			"Role": kernel.RefParam(kernel.NewTextRef(nextDef.NameKey, nil)),
 		}), nil)
+	}
+}
+
+func (s *System) resetCareerCOLABaseline(ws *kernel.WorldState, comps *kernel.ComponentRegistry, career *modern.CareerComponent) {
+	if ws == nil || comps == nil || career == nil || career.EmployerCountryID == 0 {
+		return
+	}
+	if empCtry := ws.Entities.Get(career.EmployerCountryID); empCtry != nil {
+		if empCC, ok, _ := kernel.GetComponent[modern.CountryComponent](empCtry, comps, modern.CompCountry); ok && empCC.CPIIndex > 0 {
+			career.LastCOLACPIIndex = empCC.CPIIndex
+		}
 	}
 }
 
@@ -460,8 +473,9 @@ func (s *System) tickJobSearchAndInterviews(
 	if remTier != modern.RemoteOnsite {
 		itemInviteDelta += agg.RemoteInterviewAdd
 	}
-	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 {
-		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta))
+	unionDelta := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cand.SectorID)
+	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 {
+		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta))
 	}
 
 	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {

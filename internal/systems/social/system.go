@@ -332,6 +332,7 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 				MonthlySalary:     sal,
 				BandwidthCost:     44,
 				Performance:       60,
+				LastCOLACPIIndex:  cc.CPIIndex,
 			}
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car); err != nil {
 				return err
@@ -410,11 +411,22 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 				CreatedAt: ws.Clock.Tick,
 				Alive:     true,
 			})
+			bondCoupon := modern.SovereignBondYield(
+				countryEnt.BaseStats["modern:stat:policy_rate"],
+				countryEnt.BaseStats["modern:stat:stability"],
+				countryEnt.BaseStats["modern:stat:inflation"],
+				60,
+			)
 			_ = kernel.SetComponent(bondEnt, ctx.Components, modern.CompBond, modern.BondHoldingComponent{
-				CountryID: pc.ResidenceCountryID,
-				Currency:  cc.Currency,
-				Principal: investAmt,
-				YieldRate: countryEnt.BaseStats["modern:stat:policy_rate"],
+				CountryID:    pc.ResidenceCountryID,
+				Currency:     cc.Currency,
+				Principal:    investAmt,
+				YieldRate:    bondCoupon,
+				TenorMonths:  60,
+				CouponRate:   bondCoupon,
+				IssuedTick:   ws.Clock.Tick,
+				MaturityTick: ws.Clock.Tick + 60,
+				PurchaseCost: investAmt,
 			})
 			ws.Graph.Add(kernel.Relation{From: ent.ID, To: bondEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		}

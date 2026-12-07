@@ -1217,6 +1217,17 @@ func (s *System) payMonthlyUpkeep(
 			upkeep = livingLocal
 		}
 	}
+	if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
+		if _, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, pc.ResidenceCountryID); hasEnergy && !modern.IsEnergyExporterISO(cc.ISO3) && livingLocal > 0 {
+			surgePct := int64(12)
+			if agg.HasGridResilient {
+				surgePct = 3
+			}
+			if add, errAdd := kernel.MulDiv(livingLocal, surgePct, 100); errAdd == nil && add > 0 {
+				upkeep += add
+			}
+		}
+	}
 	if len(minorChildAgesMo) > 0 || len(nonCustodialAgesMo) > 0 {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
@@ -1276,6 +1287,11 @@ func (s *System) payMonthlyUpkeep(
 					ccy = cc.Currency
 					ic.UpkeepMonthly = up
 					ic.Currency = ccy
+				}
+				if num, den := modern.EnergyShockVehicleUpkeepScale(ws, ctx.Components, pc.ResidenceCountryID, def.GrantedTags); num != den && up > 0 {
+					if adj, errAdj := kernel.MulDiv(up, num, den); errAdj == nil && adj > 0 {
+						up = adj
+					}
 				}
 			}
 		}
@@ -1706,7 +1722,8 @@ func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 				if fx <= 0 {
 					fx = 1.0
 				}
-				valUSD := kernel.Amount(math.Round(float64(bc.Principal) / fx))
+				mv := modern.EstimateBondMarketValue(ws, ctx.Components, bc)
+				valUSD := kernel.Amount(math.Round(float64(mv) / fx))
 				if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
 					netWorthUSD = sum
 				}

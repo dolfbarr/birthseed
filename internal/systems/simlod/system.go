@@ -33,6 +33,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err != nil || !ok || len(comp.Countries) == 0 {
 		return err
 	}
+	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
+	_, globEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, 0)
+	_, globCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, 0)
+	_, globTrade := modern.HasActiveShock(mr, modern.ShockTradeWar, 0)
 
 	// Build fast index of promoted active countries & country macro lookup by ISO3.
 	byISO := make(map[string]*modern.SimLODCountry, len(comp.Countries))
@@ -60,6 +64,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		rng := kernel.SplitRNG(ws.Seed, "simlod_macro", kernel.EntityID(i+1), ws.Clock.Tick) // #nosec G115 -- loop index non-negative
 		shockGDP := rng.NormFloat64() * 0.0045
 		shockCPI := rng.NormFloat64() * 0.0035
+		if globEnergy && !modern.IsEnergyExporterISO(c.ISO3) {
+			shockGDP -= 0.0015
+			shockCPI += 0.0028
+		}
+		if globCredit {
+			shockGDP -= 0.0032
+		}
+		if globTrade {
+			shockGDP -= 0.0012
+			shockCPI += 0.0015
+		}
 
 		c.GDPGrowth = clamp(c.GDPGrowth+0.12*(c.PotentialGDP-c.GDPGrowth)+shockGDP, -0.08, 0.12)
 		targetInf := clamp(c.Inflation*0.92+0.025*0.08, 0.015, 0.25)

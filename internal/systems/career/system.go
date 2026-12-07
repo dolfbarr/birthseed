@@ -282,6 +282,54 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		s.processSideHustle(ctx, ent, &pc, agg)
 		s.processRSUVesting(ctx, pid, pc, career, hasCareer)
 
+		// Trade Union / Professional Association monthly dues billing (employed & unemployed members >= 18).
+		if pc.UnionActive && pc.AgeYears >= 18 {
+			var unionCC modern.CountryComponent
+			var hasUnionCC bool
+			var scaledWage kernel.Amount
+			if resCtry := ws.Entities.Get(pc.ResidenceCountryID); resCtry != nil {
+				if rc, okRC, _ := kernel.GetComponent[modern.CountryComponent](resCtry, ctx.Components, modern.CompCountry); okRC {
+					unionCC = rc
+					hasUnionCC = true
+				}
+			}
+			if !hasUnionCC && hasCareer && career.EmployerCountryID != 0 {
+				if empCtry := ws.Entities.Get(career.EmployerCountryID); empCtry != nil {
+					if ec, okEC, _ := kernel.GetComponent[modern.CountryComponent](empCtry, ctx.Components, modern.CompCountry); okEC {
+						unionCC = ec
+						hasUnionCC = true
+					}
+				}
+			}
+			depth := kernel.Amount(1_000_000_000)
+			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+				if city, okC, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okC && hasUnionCC {
+					scaledWage = modern.ScaledNominalAmount(city.MedianFormalWage, unionCC.CPIIndex, ws.RedenomFactor[unionCC.Currency])
+					if city.MonthlyDepthUSD > depth {
+						depth = city.MonthlyDepthUSD
+					}
+				}
+			}
+			if hasUnionCC && unionCC.HouseholdPoolID != 0 {
+				var salary kernel.Amount
+				payCcy := unionCC.Currency
+				if hasCareer && career.EmployerID != 0 && career.MonthlySalary > 0 {
+					salary = career.MonthlySalary
+					if career.Currency != "" {
+						payCcy = career.Currency
+					}
+				}
+				dues := modern.ComputeUnionMonthlyDues(salary, scaledWage)
+				if pErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, pid, unionCC.HouseholdPoolID, payCcy, unionCC.Currency, dues, depth, "union:dues"); pErr != nil {
+					pc.UnionActive = false
+					pc.UnionSectorID = ""
+					if pid == ws.ActiveActorID {
+						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.union_lapsed", nil), nil)
+					}
+				}
+			}
+		}
+
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
@@ -482,8 +530,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		empUnemp := 0.0
+		var empCC modern.CountryComponent
+		var hasEmpCC bool
 		if empCtry := ws.Entities.Get(career.EmployerCountryID); empCtry != nil {
 			empUnemp = empCtry.BaseStats["modern:stat:unemployment"]
+			empCC, hasEmpCC, _ = kernel.GetComponent[modern.CountryComponent](empCtry, ctx.Components, modern.CompCountry)
+		}
+		if hasEmpCC && empCC.CPIIndex > 0 {
+			if career.LastCOLACPIIndex <= 0 || career.LastCOLACPIIndex > empCC.CPIIndex*100.0 {
+				career.LastCOLACPIIndex = empCC.CPIIndex
+			}
 		}
 
 		// 7a. Monthly restructuring layoff hazard (respects 6m new-hire grace & 12m post-layoff cooldown unless firm nears bankruptcy).
@@ -509,6 +565,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					hazard = clamp(hazard+0.04, 0, 0.95)
 				}
 			}
+			if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
+				if _, hasCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, career.EmployerCountryID); hasCredit {
+					hazard = clamp(hazard*1.5, 0, 0.95)
+				}
+			}
+			hazard = clamp(hazard*modern.UnionLayoffHazardMult(pc.UnionActive, pc.UnionSectorID, career.SectorID), 0, 0.95)
 			if hazard > 0 {
 				if kernel.SplitRNG(ws.Seed, "career_layoff", pid, ws.Clock.Tick).Float64() < hazard {
 					if pid == ws.ActiveActorID {
@@ -545,6 +607,28 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						return fmt.Errorf("save career component: %w", err)
 					}
 					continue
+				}
+			}
+		}
+
+		// 7a2. Annual partial employer inflation COLA (55%–80% healthy pass-through when lagging CPI >= 2%).
+		if career.TenureMonths > 0 && career.TenureMonths%12 == 0 && hasEmpCC && empCC.CPIIndex > 0 && career.LastCOLACPIIndex > 0 {
+			if infRatio := modern.ComputeCOLAGap(empCC.CPIIndex, career.LastCOLACPIIndex); infRatio >= 0.02 {
+				pt := modern.ComputeAnnualCOLAPassThrough(empUnemp, empCC.NaturalUnemp, career.Performance, firmDistress)
+				adj := clamp(infRatio*pt, 0, 0.35)
+				scaleBps := int64(math.Round((1.0 + adj) * 10_000.0))
+				if s1, e1 := kernel.MulDiv(career.MonthlySalary, scaleBps, 10_000); e1 == nil && s1 > career.MonthlySalary {
+					career.MonthlySalary = s1
+				}
+				if s2, e2 := kernel.MulDiv(career.BaseMonthlySalary, scaleBps, 10_000); e2 == nil && s2 > career.BaseMonthlySalary {
+					career.BaseMonthlySalary = s2
+				}
+				career.LastCOLACPIIndex *= (1.0 + adj)
+				if pid == ws.ActiveActorID {
+					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.cola_adjustment", map[string]kernel.ParamValue{
+						"RaisePct": kernel.StrParam(fmt.Sprintf("%.1f", adj*100.0)),
+						"InfPct":   kernel.StrParam(fmt.Sprintf("%.1f", infRatio*100.0)),
+					}), nil)
 				}
 			}
 		}

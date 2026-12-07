@@ -138,4 +138,21 @@ func TestV0160MacroShocksBondsCOLAAndUnionDomainMath(t *testing.T) {
 	if pWar <= pBase || math.Abs(float64(pWar)/float64(pBase)-1.18) > 0.02 {
 		t.Fatalf("expected ~+18%% Trade War hardware price surge: base=%d war=%d", pBase, pWar)
 	}
+
+	// Energy shock vehicle upkeep scale: baseline 1/1 -> ICE +35% -> EV +5%, non-vehicle 1/1.
+	if n, d := modern.EnergyShockVehicleUpkeepScale(ws, reg, ctry.ID, []string{"vehicle"}); n != 1 || d != 1 {
+		t.Fatalf("expected 1/1 without energy shock, got %d/%d", n, d)
+	}
+	mrEnt, mr := modern.FindOrCreateMacroRegime(ws, reg)
+	mr.ActiveShocks = []modern.ActiveMacroShock{{Kind: modern.ShockEnergy, StartTick: 1, EndTick: 12}}
+	_ = kernel.SetComponent(mrEnt, reg, modern.CompMacroRegime, mr)
+	if n, d := modern.EnergyShockVehicleUpkeepScale(ws, reg, ctry.ID, []string{"vehicle"}); n != 135 || d != 100 {
+		t.Fatalf("expected ICE vehicle +35%% energy shock scale (135/100), got %d/%d", n, d)
+	}
+	if n, d := modern.EnergyShockVehicleUpkeepScale(ws, reg, ctry.ID, []string{"vehicle", "ev_drivetrain"}); n != 105 || d != 100 {
+		t.Fatalf("expected EV vehicle +5%% energy shock scale (105/100), got %d/%d", n, d)
+	}
+	if n, d := modern.EnergyShockVehicleUpkeepScale(ws, reg, ctry.ID, []string{"remote_ready"}); n != 1 || d != 1 {
+		t.Fatalf("expected non-vehicle 1/1 scale during energy shock, got %d/%d", n, d)
+	}
 }

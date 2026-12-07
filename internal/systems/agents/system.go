@@ -129,7 +129,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			payroll = scaledWage
 		}
 		// Convex administrative overhead grows mildly with headcount; healthy sectors retain steady margin.
+		_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 		revMult := (1.12 + gdp*2.2 + bonus - float64(fc.Headcount)*0.0004) * noise
+		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE && fc.SectorID == "energy" && modern.IsEnergyExporterISO(cc.ISO3) {
+			revMult *= 1.15
+		}
+		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID); hasC {
+			revMult *= 0.88
+		}
+		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW {
+			if fc.SectorID == "consumer" {
+				revMult *= 0.95
+			} else if fc.SectorID == "defense" {
+				revMult *= 1.08
+			}
+		}
 		revBps := int64(math.Round(clampVal(revMult, 0.55, 1.85) * 10_000))
 		revenue, err := kernel.MulDiv(payroll, revBps, 10_000)
 		if err != nil {

@@ -634,6 +634,25 @@ func AggregateActorItemEffects(
 	return out
 }
 
+// EnergyShockVehicleUpkeepScale returns rational vehicle upkeep surge factors during an active
+// ShockEnergy regime (+35% ICE fuel shock, mitigated to +5% on ev_drivetrain vehicles).
+func EnergyShockVehicleUpkeepScale(ws *kernel.WorldState, comps *kernel.ComponentRegistry, countryID kernel.EntityID, grantedTags []string) (num, den int64) {
+	if !slices.Contains(grantedTags, "vehicle") {
+		return 1, 1
+	}
+	_, mr, ok := FindMacroRegime(ws, comps)
+	if !ok {
+		return 1, 1
+	}
+	if _, has := HasActiveShock(mr, ShockEnergy, countryID); !has {
+		return 1, 1
+	}
+	if slices.Contains(grantedTags, "ev_drivetrain") {
+		return 105, 100
+	}
+	return 135, 100
+}
+
 // EstimateMonthlyItemUpkeep computes total localized monthly upkeep across live paid owned items
 // and active subscriptions converted into cc.Currency minor units.
 func EstimateMonthlyItemUpkeep(
@@ -648,6 +667,15 @@ func EstimateMonthlyItemUpkeep(
 ) kernel.Amount {
 	if ws == nil || ws.Entities == nil || ws.Graph == nil || comps == nil {
 		return 0
+	}
+	var resCountryID kernel.EntityID
+	if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
+		if pc, okP, _ := kernel.GetComponent[PersonComponent](actorEnt, comps, CompPerson); okP && pc.ResidenceCountryID != 0 {
+			resCountryID = pc.ResidenceCountryID
+		}
+	}
+	if resCountryID == 0 && city != nil {
+		resCountryID = city.CountryID
 	}
 	targetCcy := kernel.ReserveCurrency
 	if cc != nil && cc.Currency != "" {
@@ -668,6 +696,11 @@ func EstimateMonthlyItemUpkeep(
 		if cat != nil {
 			if def, exists := cat.ItemDef(ic.DefID); exists {
 				_, up := ComputeItemPricing(ws, comps, city, cc, career, def, nwUSD)
+				if num, den := EnergyShockVehicleUpkeepScale(ws, comps, resCountryID, def.GrantedTags); num != den && up > 0 {
+					if adj, errAdj := kernel.MulDiv(up, num, den); errAdj == nil && adj > 0 {
+						up = adj
+					}
+				}
 				upkeep = up
 				ccy = targetCcy
 			}
