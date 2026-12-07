@@ -483,7 +483,7 @@ func ClassifyContactCategory(rel *kernel.Relation, alive bool) string {
 	}
 	if rel.Kind == kernel.RelMentor || rel.Kind == kernel.RelGuardian ||
 		rel.Kind == kernel.RelInvestor || rel.Kind == kernel.RelClient || rel.Kind == kernel.RelServicePro ||
-		rel.Kind == kernel.RelFixer || rel.Kind == kernel.RelSyndicateContact ||
+		rel.Kind == kernel.RelFixer || rel.Kind == kernel.RelSyndicateContact || rel.Kind == kernel.RelCorruptOfficial ||
 		RelationOrigin(rel) == OriginHobby {
 		return ContactCatUsefulHobby
 	}

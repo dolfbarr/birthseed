@@ -263,6 +263,8 @@ strings:
     text: "Острая интоксикация"
   modern.death_cause.liver_failure:
     text: "Хроническая печёночная недостаточность"
+  modern.death_cause.syndicate_retaliation:
+    text: "Покушение со стороны синдиката"
   modern.delta.cash:
     text: "Кэш ({{.Currency}})"
   modern.delta.shares:
@@ -5056,6 +5058,64 @@ strings:
     text: "Решала / Связной"
   modern.rel.syndicate_contact:
     text: "Контакт в синдикате"
+  modern.rel.corrupt_official:
+    text: "Коррумпированный чиновник"
+  modern.syndicate.arch.mafia_camorra:
+    text: "Традиционный преступный клан"
+  modern.syndicate.arch.cartel:
+    text: "Транснациональный картель"
+  modern.syndicate.arch.triad_yakuza:
+    text: "Восточноазиатский синдикат"
+  modern.syndicate.arch.bratva_eurasian:
+    text: "Евразийское преступное сообщество"
+  modern.syndicate.arch.cyber_syndicate:
+    text: "Трансграничный киберсиндикат"
+  modern.syndicate.arch.white_collar_ring:
+    text: "Беловоротничковый сговор"
+  modern.syndicate.rank.1:
+    text: "Приближённый"
+  modern.syndicate.rank.2:
+    text: "Боец"
+  modern.syndicate.rank.3:
+    text: "Капо"
+  modern.syndicate.rank.4:
+    text: "Андербосс"
+  modern.syndicate.rank.5:
+    text: "Босс"
+  modern.syndicate.stage.none:
+    text: "Нет"
+  modern.syndicate.stage.preliminary:
+    text: "Предварительная разработка"
+  modern.syndicate.stage.wiretap_warrant:
+    text: "Ордер на прослушку"
+  modern.syndicate.stage.grand_jury:
+    text: "Обвинительное жюри"
+  modern.racket.protection_extortion:
+    text: "Крышевание и вымогательство"
+  modern.racket.smuggling_corridor:
+    text: "Контрабандный коридор"
+  modern.racket.bid_rigging_waste:
+    text: "Подрядные схемы и откаты"
+  modern.racket.cyber_fraud_ops:
+    text: "Кибермошеннические операции"
+  modern.racket.illicit_finance_skim:
+    text: "Теневой финансовый вывод"
+  modern.bribe.police_chief:
+    text: "Начальник полиции"
+  modern.bribe.prosecutor_judge:
+    text: "Прокурор / Судья"
+  modern.bribe.customs_port:
+    text: "Таможенный инспектор"
+  modern.bribe.civic_politician:
+    text: "Муниципальный политик"
+  modern.crew_role.enforcer:
+    text: "Силовик"
+  modern.crew_role.smuggler:
+    text: "Контрабандист"
+  modern.crew_role.hacker:
+    text: "Киберспециалист"
+  modern.crew_role.accountant:
+    text: "Бухгалтер отмыва"
   modern.crime.offense.petty_theft:
     text: "Ур. 1: Мелкая кража"
   modern.crime.offense.petty_theft.desc:
@@ -5154,6 +5214,32 @@ strings:
     text: "Характеристика"
   modern.odds.tax_retainer:
     text: "Абонемент юриста"
+  modern.odds.prison_sponsor:
+    text: "Поручитель из колонии"
+  modern.odds.rule_of_law:
+    text: "Верховенство права"
+  modern.odds.heat_suspicion:
+    text: "Внутренние подозрения"
+  modern.odds.boss_trust:
+    text: "Доверие руководства"
+  modern.odds.wiretap_exposure:
+    text: "Уровень прослушки"
+  modern.odds.crew_strength:
+    text: "Численность группы"
+  modern.odds.crew_loyalty:
+    text: "Лояльность группы"
+  modern.odds.turf_violence:
+    text: "Криминальный фон"
+  modern.odds.corruption_climate:
+    text: "Уровень коррупции"
+  modern.odds.retainer_size:
+    text: "Размер подкупа"
+  modern.odds.predicate_count:
+    text: "Число эпизодов дела"
+  modern.odds.informant_witness:
+    text: "Показания информатора"
+  modern.odds.bribed_official:
+    text: "Связь в суде"
   modern.odds.good_behavior:
     text: "Примерное поведение"
   modern.odds.prison_edu:
@@ -5184,6 +5270,14 @@ strings:
     text: "Срок заключения"
   modern.delta.prison_routine:
     text: "Тюремный режим"
+  modern.delta.syndicate_rank:
+    text: "Ранг в синдикате"
+  modern.delta.wiretap_evidence:
+    text: "Уровень прослушки"
+  modern.delta.bribe_retainer:
+    text: "Ежемесячный откат"
+  modern.delta.crew_count:
+    text: "Состав группы"
   modern.action.crime_hub:
     text: "Теневые операции и правосудие"
   modern.action.crime_hub.desc:
@@ -5348,3 +5442,123 @@ strings:
     text: "Оплатить административный штраф"
   modern.story.public_expression_citation.contest:
     text: "Отказаться (риск задержания, $0)"
+  modern.chron.laundered_front:
+    text: "Отмыто {{.Amount}} через {{.Business}} (комиссия {{.FeePct}}%)"
+  modern.chron.syndicate_joined:
+    text: "Вступление в ряды сообщества: {{.Syndicate}}."
+  modern.chron.syndicate_crew_founded:
+    text: "Создана независимая группировка в формате «{{.Syndicate}}»."
+  modern.chron.syndicate_promoted:
+    text: "Повышение в иерархии синдиката до ранга «{{.Rank}}»."
+  modern.chron.syndicate_promotion_failed:
+    text: "Руководство отложило повышение до ранга «{{.Rank}}»."
+  modern.chron.syndicate_racket_updated:
+    text: "Обновлён статус схемы на базе бизнеса: {{.Racket}}."
+  modern.chron.bribe_established:
+    text: "Установлен коррупционный контакт: {{.Role}}."
+  modern.chron.bribe_stung:
+    text: "Спецоперация вскрыла связь с должностным лицом ({{.Role}}, +25 прослушки)."
+  modern.chron.political_scandal_hook:
+    text: "Утечка о подкупе вызвала политический скандал ({{.Role}})."
+  modern.chron.front_gm_leak:
+    text: "Управляющий компании {{.Business}} слил бухгалтерию следствию (+15 прослушки)."
+  modern.chron.tribute_missed:
+    text: "Пропущена обязательная выплата доли руководству (доверие -12)."
+  modern.chron.turf_negotiated:
+    text: "Заключено перемирие с конкурентами по территориям (-15% выручки)."
+  modern.chron.turf_paid:
+    text: "Выплачены отступные соперникам за сохранение районов."
+  modern.chron.turf_won:
+    text: "Территория удержана силой (+12% выручки, рост прослушки)."
+  modern.chron.turf_lost:
+    text: "Поражение в стычке за территорию — травма и потери в группе."
+  modern.chron.informant_cut_ties:
+    text: "Скомпрометированная схема свёрнута, утечка прослушки остановлена."
+  modern.chron.informant_neutralized:
+    text: "Контрнаблюдение вовремя изолировало источник утечки."
+  modern.chron.informant_botched:
+    text: "Провал проверки в группе ускорил сбор улик (+18 прослушки)."
+  modern.chron.informant_silenced:
+    text: "Подозреваемый устранён — федеральная прослушка резко возросла."
+  modern.chron.rico_convicted:
+    text: "Обвинительный приговор по делу ОПС — {{.Months}} мес. и конфискация {{.Forfeit}}."
+  modern.chron.rico_cooperated:
+    text: "Сделка со следствием и показания против синдиката (срок {{.Months}} мес., -50%)."
+  modern.chron.rico_acquitted:
+    text: "Оправдание по делу о преступном сообществе — залог возвращён."
+  modern.chron.witness_protection_active:
+    text: "Активирована защита свидетелей: новое имя {{.Alias}}, город {{.City}}."
+  modern.chron.witsec_protocol_breach:
+    text: "Нарушен протокол безопасности — программа защиты свидетелей аннулирована."
+  modern.chron.syndicate_buyout_done:
+    text: "Выкуп и выход из синдиката завершены, схемы отвязаны от бизнеса."
+  modern.chron.syndicate_retired:
+    text: "Выход из руководства синдиката (24 мес. остаточного наблюдения)."
+  modern.story.turf_conflict.title:
+    text: "Конфликт за территорию с конкурентами"
+  modern.story.turf_conflict.body:
+    text: "Конкурирующие группы оспаривают ваши районы. Переговоры за $0, откуп {{.Fee}} или силовой ответ ({{.Odds}}% успеха, рост прослушки)."
+  modern.story.turf_conflict.negotiate:
+    text: "Договориться о разделе долей ($0, -15% дохода на 12 мес.)"
+  modern.story.turf_conflict.payoff:
+    text: "Выплатить отступные конкурентам ({{.Fee}})"
+  modern.story.turf_conflict.enforce:
+    text: "Силовое подавление ({{.Odds}}% победы, риск травм и прослушки)"
+  modern.story.informant_suspicion.title:
+    text: "Подозрение на информатора в группе"
+  modern.story.informant_suspicion.body:
+    text: "Оперативная активность указывает на возможную утечку со стороны бойца: {{.Target}}."
+  modern.story.informant_suspicion.cut_ties:
+    text: "Свернуть точку и оборвать канал ($0, безопасно)"
+  modern.story.informant_suspicion.confront:
+    text: "Провести контрпроверку ($0, проверка интеллекта и харизмы)"
+  modern.story.informant_suspicion.silence:
+    text: "Жёстко нейтрализовать утечку (+22 прослушки и риск улик)"
+  modern.story.syndicate_audit.title:
+    text: "Внутренняя проверка синдиката"
+  modern.story.syndicate_audit.body:
+    text: "Рост подозрений среди руководства вызвал экстренную проверку вашей лояльности."
+  modern.story.syndicate_audit.omerta:
+    text: "Подтвердить верность кодексу молчания ($0)"
+  modern.story.syndicate_audit.tribute:
+    text: "Внести внеочередную компенсацию ({{.Fee}})"
+  modern.story.syndicate_audit.step_down:
+    text: "Отойти от дел синдиката ($0)"
+  modern.story.rico_indictment.title:
+    text: "Обвинение в создании преступного сообщества"
+  modern.story.rico_indictment.body:
+    text: "Прокуратура предъявила обвинение по совокупности эпизодов. Залог: {{.Bail}} · Шанс оправдания: {{.Odds}}% ({{.TrialMonths}} мес.) · Сделка: {{.PleaMonths}} мес."
+  modern.story.rico_indictment.choice_trial:
+    text: "Внести залог ({{.Bail}}) и пойти на суд ({{.Odds}}% оправдания)"
+  modern.story.rico_indictment.choice_plea:
+    text: "Принять сделку со следствием ({{.PleaMonths}} мес., -40% срока)"
+  modern.story.rico_indictment.choice_coop:
+    text: "Дать показания государству (-50% срока и защита свидетелей)"
+  modern.story.rico_indictment.choice_detained:
+    text: "Без залога — содержание под стражей до суда ($0)"
+  modern.story.witness_protection.title:
+    text: "Программа защиты свидетелей"
+  modern.story.witness_protection.body:
+    text: "Служба маршалов одобрила переезд в город {{.City}} под новым именем с пособием на 18 месяцев."
+  modern.story.witness_protection.enter_family:
+    text: "Переехать в {{.City}} по защите свидетелей с семьёй"
+  modern.story.witness_protection.enter_solo:
+    text: "Переехать в {{.City}} в одиночку и оборвать старые связи"
+  modern.story.witness_protection.decline:
+    text: "Отказаться от защиты ($0)"
+  modern.story.inherit_syndicate.title:
+    text: "Наследие теневой империи"
+  modern.story.inherit_syndicate.body:
+    text: "Наследованные компании привязаны к сообществу «{{.Syndicate}}». Закрыть схемы или принять руководство."
+  modern.story.inherit_syndicate.dismantle:
+    text: "Свернуть теневые схемы и сохранить чистый капитал ($0)"
+  modern.story.inherit_syndicate.claim:
+    text: "Принять мантию лидера и унаследовать группу"
+  modern.story.witsec_retaliation.title:
+    text: "Покушение со стороны синдиката"
+  modern.story.witsec_retaliation.body:
+    text: "Нарушение режима защиты раскрыло ваше местоположение бывшим сообщникам."
+  modern.story.witsec_retaliation.evade:
+    text: "Уйти от преследования по переулкам ($0)"
+  modern.story.witsec_retaliation.fight:
+    text: "Дать отпор нападающим ($0)"

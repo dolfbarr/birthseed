@@ -263,6 +263,8 @@ strings:
     text: "Acute substance toxicity"
   modern.death_cause.liver_failure:
     text: "Chronic liver failure"
+  modern.death_cause.syndicate_retaliation:
+    text: "Syndicate retaliation ambush"
   modern.delta.cash:
     text: "Cash ({{.Currency}})"
   modern.delta.shares:
@@ -5054,6 +5056,64 @@ strings:
     text: "Fixer / Inside Contact"
   modern.rel.syndicate_contact:
     text: "Syndicate Contact"
+  modern.rel.corrupt_official:
+    text: "Corrupt Public Official"
+  modern.syndicate.arch.mafia_camorra:
+    text: "Traditional Crime Family"
+  modern.syndicate.arch.cartel:
+    text: "Transnational Smuggling Cartel"
+  modern.syndicate.arch.triad_yakuza:
+    text: "East Asian Brotherhood Syndicate"
+  modern.syndicate.arch.bratva_eurasian:
+    text: "Eurasian Criminal Network"
+  modern.syndicate.arch.cyber_syndicate:
+    text: "Distributed Cybercrime Ring"
+  modern.syndicate.arch.white_collar_ring:
+    text: "Corporate & Financial Conspiracy"
+  modern.syndicate.rank.1:
+    text: "Associate"
+  modern.syndicate.rank.2:
+    text: "Soldier"
+  modern.syndicate.rank.3:
+    text: "Capo"
+  modern.syndicate.rank.4:
+    text: "Underboss"
+  modern.syndicate.rank.5:
+    text: "Boss"
+  modern.syndicate.stage.none:
+    text: "None"
+  modern.syndicate.stage.preliminary:
+    text: "Preliminary File"
+  modern.syndicate.stage.wiretap_warrant:
+    text: "Wiretap Warrant"
+  modern.syndicate.stage.grand_jury:
+    text: "Grand Jury / Indictment"
+  modern.racket.protection_extortion:
+    text: "Protection & Extortion Ring"
+  modern.racket.smuggling_corridor:
+    text: "Smuggling Logistics Corridor"
+  modern.racket.bid_rigging_waste:
+    text: "Municipal Bid-Rigging & Contracts"
+  modern.racket.cyber_fraud_ops:
+    text: "Cross-Border Cyber Fraud Ops"
+  modern.racket.illicit_finance_skim:
+    text: "Illicit Financial Skimming"
+  modern.bribe.police_chief:
+    text: "Police Chief / Precinct Lead"
+  modern.bribe.prosecutor_judge:
+    text: "Prosecutor / Judicial Insider"
+  modern.bribe.customs_port:
+    text: "Customs & Port Inspector"
+  modern.bribe.civic_politician:
+    text: "Municipal Civic Official"
+  modern.crew_role.enforcer:
+    text: "Enforcer"
+  modern.crew_role.smuggler:
+    text: "Smuggler"
+  modern.crew_role.hacker:
+    text: "Cyber Specialist"
+  modern.crew_role.accountant:
+    text: "Wash Accountant"
   modern.crime.offense.petty_theft:
     text: "T1: Petty Theft / Shoplifting"
   modern.crime.offense.petty_theft.desc:
@@ -5152,6 +5212,32 @@ strings:
     text: "Character Witness"
   modern.odds.tax_retainer:
     text: "Retained Counsel"
+  modern.odds.prison_sponsor:
+    text: "Prison Syndicate Sponsor"
+  modern.odds.rule_of_law:
+    text: "Rule of Law"
+  modern.odds.heat_suspicion:
+    text: "Internal Suspicion"
+  modern.odds.boss_trust:
+    text: "Boss Trust"
+  modern.odds.wiretap_exposure:
+    text: "Wiretap Exposure"
+  modern.odds.crew_strength:
+    text: "Crew Strength"
+  modern.odds.crew_loyalty:
+    text: "Crew Loyalty"
+  modern.odds.turf_violence:
+    text: "Regional Violence"
+  modern.odds.corruption_climate:
+    text: "Corruption Climate"
+  modern.odds.retainer_size:
+    text: "Retainer Scale"
+  modern.odds.predicate_count:
+    text: "RICO Predicates"
+  modern.odds.informant_witness:
+    text: "Cooperating Informant"
+  modern.odds.bribed_official:
+    text: "Bribed Court Insider"
   modern.odds.good_behavior:
     text: "Good Behavior"
   modern.odds.prison_edu:
@@ -5182,6 +5268,14 @@ strings:
     text: "Sentence Term"
   modern.delta.prison_routine:
     text: "Prison Routine"
+  modern.delta.syndicate_rank:
+    text: "Syndicate Rank"
+  modern.delta.wiretap_evidence:
+    text: "Wiretap Exposure"
+  modern.delta.bribe_retainer:
+    text: "Monthly Retainer"
+  modern.delta.crew_count:
+    text: "Crew Strength"
   modern.action.crime_hub:
     text: "Underworld Operations & Justice"
   modern.action.crime_hub.desc:
@@ -5346,3 +5440,123 @@ strings:
     text: "Pay administrative citation fine"
   modern.story.public_expression_citation.contest:
     text: "Refuse and risk criminal detention ($0)"
+  modern.chron.laundered_front:
+    text: "Laundered {{.Amount}} through {{.Business}} (after {{.FeePct}}% fee)"
+  modern.chron.syndicate_joined:
+    text: "Entered underworld ranks with {{.Syndicate}}."
+  modern.chron.syndicate_crew_founded:
+    text: "Founded an independent crew under {{.Syndicate}}."
+  modern.chron.syndicate_promoted:
+    text: "Promoted within the syndicate to {{.Rank}}."
+  modern.chron.syndicate_promotion_failed:
+    text: "Leadership deferred promotion to {{.Rank}}."
+  modern.chron.syndicate_racket_updated:
+    text: "Bound front racket updated: {{.Racket}}."
+  modern.chron.bribe_established:
+    text: "Secured corrupt retainer with {{.Role}}."
+  modern.chron.bribe_stung:
+    text: "Anti-corruption sting exposed your {{.Role}} connection (+25 wiretap)."
+  modern.chron.political_scandal_hook:
+    text: "Municipal bribery leak triggered a political scandal probe involving {{.Role}}."
+  modern.chron.front_gm_leak:
+    text: "Hired manager at {{.Business}} leaked front-firm ledgers (+15 wiretap)."
+  modern.chron.tribute_missed:
+    text: "Failed to settle scheduled upstream syndicate tribute (Boss Trust -12)."
+  modern.chron.turf_negotiated:
+    text: "Negotiated a peaceful territory split with rival operators (-15% yield)."
+  modern.chron.turf_paid:
+    text: "Paid off rival enforcers to hold contested district routes."
+  modern.chron.turf_won:
+    text: "Enforced turf boundaries by force (+12% yield, elevated wiretap risk)."
+  modern.chron.turf_lost:
+    text: "Lost a violent turf clash — suffered injury and crew attrition."
+  modern.chron.informant_cut_ties:
+    text: "Severed compromised operation and froze informant wiretap bleed."
+  modern.chron.informant_neutralized:
+    text: "Counter-surveillance cleanly isolated and neutralized the suspected leak."
+  modern.chron.informant_botched:
+    text: "Botched informant probe sped up wiretap escalation (+18 wiretap)."
+  modern.chron.informant_silenced:
+    text: "Silenced a suspected witness — severe federal wiretap heat triggered."
+  modern.chron.rico_convicted:
+    text: "Convicted on RICO conspiracy charges — {{.Months}}m sentence and {{.Forfeit}} forfeited."
+  modern.chron.rico_cooperated:
+    text: "Provided §5K1.1 substantial assistance (-50% sentence: {{.Months}}m) and flipped on syndicate."
+  modern.chron.rico_acquitted:
+    text: "Acquitted of RICO conspiracy charges — bail escrow released."
+  modern.chron.witness_protection_active:
+    text: "Entered Witness Protection under alias {{.Alias}} in {{.City}}."
+  modern.chron.witsec_protocol_breach:
+    text: "Broke Witness Protection safety protocol — active protection revoked."
+  modern.chron.syndicate_buyout_done:
+    text: "Completed quiet syndicate buyout and severed active racket bindings."
+  modern.chron.syndicate_retired:
+    text: "Stepped down cleanly from syndicate command (24m cold-case tail)."
+  modern.story.turf_conflict.title:
+    text: "Rival Syndicate Turf Escalation"
+  modern.story.turf_conflict.body:
+    text: "Rival crews challenge your bound districts. Negotiate at $0, settle for {{.Fee}}, or enforce directly ({{.Odds}}% success, adds wiretap)."
+  modern.story.turf_conflict.negotiate:
+    text: "Negotiate territory split ($0, -15% yield 12m)"
+  modern.story.turf_conflict.payoff:
+    text: "Pay off rival enforcers ({{.Fee}})"
+  modern.story.turf_conflict.enforce:
+    text: "Armed coercive enforcement ({{.Odds}}% win, wiretap/injury risk)"
+  modern.story.informant_suspicion.title:
+    text: "Suspected Informant Inside Crew"
+  modern.story.informant_suspicion.body:
+    text: "Unusual surveillance hits point toward {{.Target}} cooperating with investigators."
+  modern.story.informant_suspicion.cut_ties:
+    text: "Cut ties and pause exposed rackets ($0 safe)"
+  modern.story.informant_suspicion.confront:
+    text: "Run counter-surveillance and confront ($0, INT/CHA roll)"
+  modern.story.informant_suspicion.silence:
+    text: "Eliminate or force flight (+22 wiretap & severe exposure)"
+  modern.story.syndicate_audit.title:
+    text: "Syndicate Counter-Intelligence Review"
+  modern.story.syndicate_audit.body:
+    text: "Rising heat suspicion triggered a leadership sit-down questioning your loyalty."
+  modern.story.syndicate_audit.omerta:
+    text: "Reaffirm code of silence ($0)"
+  modern.story.syndicate_audit.tribute:
+    text: "Post compensatory tribute ({{.Fee}})"
+  modern.story.syndicate_audit.step_down:
+    text: "Step back from syndicate operations ($0)"
+  modern.story.rico_indictment.title:
+    text: "Federal / National Conspiracy Indictment (RICO)"
+  modern.story.rico_indictment.body:
+    text: "Prosecutors unsealed a multi-count RICO indictment. Bail: {{.Bail}} · Contest acquittal: {{.Odds}}% ({{.TrialMonths}}m) · Standard plea: {{.PleaMonths}}m."
+  modern.story.rico_indictment.choice_trial:
+    text: "Post bail ({{.Bail}}) & contest trial ({{.Odds}}% acquittal)"
+  modern.story.rico_indictment.choice_plea:
+    text: "Accept standard plea bargain ({{.PleaMonths}}m, -40% term)"
+  modern.story.rico_indictment.choice_coop:
+    text: "Cooperate & turn State's Witness (§5K1.1, -50% + WITSEC)"
+  modern.story.rico_indictment.choice_detained:
+    text: "Decline bail / remanded detention ($0 fallback)"
+  modern.story.witness_protection.title:
+    text: "Witness Security Relocation Offer"
+  modern.story.witness_protection.body:
+    text: "Marshals approved safe relocation to {{.City}} under a new identity with an 18-month resettlement stipend."
+  modern.story.witness_protection.enter_family:
+    text: "Enter Witness Protection in {{.City}} with consenting family"
+  modern.story.witness_protection.enter_solo:
+    text: "Relocate to {{.City}} solo and sever prior ties"
+  modern.story.witness_protection.decline:
+    text: "Decline protection and stay unprotected ($0)"
+  modern.story.inherit_syndicate.title:
+    text: "Underworld Legacy Crossroads"
+  modern.story.inherit_syndicate.body:
+    text: "Your predecessor left behind front firms tied to {{.Syndicate}}. Dismantle cleanly or claim the mantle."
+  modern.story.inherit_syndicate.dismantle:
+    text: "Dismantle rackets and preserve clean equity ($0)"
+  modern.story.inherit_syndicate.claim:
+    text: "Claim syndicate mantle and inherit crew"
+  modern.story.witsec_retaliation.title:
+    text: "Syndicate Retaliation Ambush"
+  modern.story.witsec_retaliation.body:
+    text: "Breaching protection protocols exposed your location to former associates."
+  modern.story.witsec_retaliation.evade:
+    text: "Scatter and evade through back alleys ($0)"
+  modern.story.witsec_retaliation.fight:
+    text: "Stand ground against hit squad ($0)"

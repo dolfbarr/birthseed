@@ -25,6 +25,7 @@ const (
 	CompHobbies     = "modern:hobbies"
 	CompSocial      = "modern:social"
 	CompMacroRegime = "modern:macro_regime"
+	CompSyndicate   = "modern:syndicate"
 
 	MacroRegimePoolDefID = "modern:pool:macro_regime"
 )
@@ -343,6 +344,10 @@ type FirmComponent struct {
 	// v0.15.0 Commercial real estate own-business premises linkage (omitempty for snapshot compat).
 	PremisesPropertyID  kernel.EntityID `json:"premises_property_id,omitempty"`
 	MonthlyPremisesCost kernel.Amount   `json:"monthly_premises_cost,omitempty"`
+
+	// v0.17.1 Organized crime business-front taint tracking (omitempty for snapshot compat).
+	IsSyndicateFront   bool          `json:"is_syndicate_front,omitempty"`
+	TaintedProceedsUSD kernel.Amount `json:"tainted_proceeds_usd,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -357,15 +362,16 @@ type JournalPoint struct {
 
 // Canonical cause-of-death keys stored in PersonComponent.DeathCauseKey and rendered via modern.death_cause.<key>.
 const (
-	DeathCauseOldAge            = "old_age"
-	DeathCauseChronicBurnout    = "chronic_burnout"
-	DeathCauseHealthFailure     = "health_failure"
-	DeathCauseCardiovascular    = "cardiovascular"
-	DeathCauseInfectiousDisease = "infectious_disease"
-	DeathCauseRespiratoryNCD    = "respiratory_ncd"
-	DeathCauseInjuryTrauma      = "injury_trauma"
-	DeathCauseSubstanceOverdose = "substance_overdose"
-	DeathCauseLiverFailure      = "liver_failure"
+	DeathCauseOldAge               = "old_age"
+	DeathCauseChronicBurnout       = "chronic_burnout"
+	DeathCauseHealthFailure        = "health_failure"
+	DeathCauseCardiovascular       = "cardiovascular"
+	DeathCauseInfectiousDisease    = "infectious_disease"
+	DeathCauseRespiratoryNCD       = "respiratory_ncd"
+	DeathCauseInjuryTrauma         = "injury_trauma"
+	DeathCauseSubstanceOverdose    = "substance_overdose"
+	DeathCauseLiverFailure         = "liver_failure"
+	DeathCauseSyndicateRetaliation = "syndicate_retaliation"
 )
 
 // Programmatic v0.11.0 health & pet interrupt IDs (pet IDs intentionally omit "adopt" to avoid Autopilot childbirth mismatch).
@@ -752,6 +758,7 @@ type PersonComponent struct {
 	ExpungementCooldownTick kernel.Tick            `json:"expungement_cooldown_tick,omitempty"`
 	LastPrisonNetTick       kernel.Tick            `json:"last_prison_net_tick,omitempty"`
 	PrisonNetCooldowns      map[string]kernel.Tick `json:"prison_net_cooldowns,omitempty"`
+	WantedFugitive          bool                   `json:"wanted_fugitive,omitempty"`
 }
 
 // RetirementAccount stores a country-scoped tax-advantaged retirement wrapper balance (EET or TEE).
@@ -1181,6 +1188,73 @@ type TechWavesComponent struct {
 	GlobalLongevityYears float64          `json:"global_longevity_years,omitempty"`
 }
 
+// CrewMemberRecord stores an O(1) compact underworld crew subordinate inside SyndicateProfileComponent.
+type CrewMemberRecord struct {
+	ID           string  `json:"id"`
+	NameEN       string  `json:"name_en"`
+	NameRU       string  `json:"name_ru"`
+	Role         string  `json:"role"`                    // enforcer, smuggler, hacker, accountant
+	Loyalty      float64 `json:"loyalty"`                 // 0..100
+	Competence   float64 `json:"competence"`              // 0.60..1.50
+	HeatExposure float64 `json:"heat_exposure,omitempty"` // 0..100
+	Arrested     bool    `json:"arrested,omitempty"`
+	SuspectedRat bool    `json:"suspected_rat,omitempty"`
+	IsInformant  bool    `json:"is_informant,omitempty"`
+}
+
+// ActiveRacket stores a recurring v0.17.1 racket strictly bound to an owned KindBusiness front.
+type ActiveRacket struct {
+	RacketID        string          `json:"racket_id"`
+	FrontFirmID     kernel.EntityID `json:"front_firm_id"`
+	StartedTick     kernel.Tick     `json:"started_tick"`
+	PausedUntilTick kernel.Tick     `json:"paused_until_tick,omitempty"`
+	TurfBonusMult   float64         `json:"turf_bonus_mult,omitempty"` // 0.85..1.20
+	Active          bool            `json:"active"`
+}
+
+// BribeHook stores an active corrupt public-official protection retainer.
+type BribeHook struct {
+	Role            string            `json:"role"` // police_chief, prosecutor_judge, customs_port, civic_politician
+	OfficialID      kernel.EntityID   `json:"official_id,omitempty"`
+	CountryISO3     string            `json:"country_iso3"`
+	Currency        kernel.ResourceID `json:"currency"`
+	MonthlyRetainer kernel.Amount     `json:"monthly_retainer"`
+	EstablishedTick kernel.Tick       `json:"established_tick"`
+	ExposureRisk    float64           `json:"exposure_risk,omitempty"`
+}
+
+// InvestigationState tracks cumulative federal/national RICO wiretap & predicate escalation.
+type InvestigationState struct {
+	WiretapEvidence     float64     `json:"wiretap_evidence,omitempty"` // 0..100
+	PredicateCount      int         `json:"predicate_count,omitempty"`
+	CaseStage           string      `json:"case_stage,omitempty"` // none, preliminary, wiretap_warrant, grand_jury
+	InformantTestifying bool        `json:"informant_testifying,omitempty"`
+	LegacyTailUntilTick kernel.Tick `json:"legacy_tail_until_tick,omitempty"`
+}
+
+// SyndicateProfileComponent persists organized crime syndicate rank, crew, bound rackets, bribes & WITSEC state.
+type SyndicateProfileComponent struct {
+	Archetype            string             `json:"archetype,omitempty"`
+	Rank                 int                `json:"rank,omitempty"` // 0..5
+	IsIndependentCrew    bool               `json:"is_independent_crew,omitempty"`
+	MonthsInRank         int                `json:"months_in_rank,omitempty"`
+	BossTrust            float64            `json:"boss_trust,omitempty"`   // 0..100
+	CrewLoyalty          float64            `json:"crew_loyalty,omitempty"` // 0..100
+	HeatSuspicion        float64            `json:"heat_suspicion,omitempty"`
+	MissedTributeStreak  int                `json:"missed_tribute_streak,omitempty"`
+	LaunderEffBonus      float64            `json:"launder_eff_bonus,omitempty"` // +0.15 prison blueprint
+	Rackets              []ActiveRacket     `json:"rackets,omitempty"`
+	Crew                 []CrewMemberRecord `json:"crew,omitempty"`   // capped <= 12
+	Bribes               []BribeHook        `json:"bribes,omitempty"` // capped <= 2
+	Investigation        InvestigationState `json:"investigation,omitempty"`
+	MarkedTraitor        bool               `json:"marked_traitor,omitempty"`
+	InWitnessProtection  bool               `json:"in_witness_protection,omitempty"`
+	ProtocolBroken       bool               `json:"protocol_broken,omitempty"`
+	WitnessOriginCityID  kernel.EntityID    `json:"witness_origin_city_id,omitempty"`
+	WitnessStipendUntil  kernel.Tick        `json:"witness_stipend_until,omitempty"`
+	SyndicateSuccessorID kernel.EntityID    `json:"syndicate_successor_id,omitempty"`
+}
+
 // RegisterAll registers all typed modern-pack component codecs in reg.
 func RegisterAll(reg *kernel.ComponentRegistry) error {
 	registrations := []struct {
@@ -1203,6 +1277,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompHobbies, func() error { return kernel.RegisterComponent[HobbiesComponent](reg, CompHobbies, 1, nil) }},
 		{CompSocial, func() error { return kernel.RegisterComponent[SocialProfileComponent](reg, CompSocial, 1, nil) }},
 		{CompMacroRegime, func() error { return kernel.RegisterComponent[MacroRegimeComponent](reg, CompMacroRegime, 1, nil) }},
+		{CompSyndicate, func() error { return kernel.RegisterComponent[SyndicateProfileComponent](reg, CompSyndicate, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

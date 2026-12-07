@@ -187,7 +187,7 @@ func CircleForRelation(rel *kernel.Relation) string {
 		return CirclePartner
 	case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege:
 		return CircleWork
-	case kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelGuardian, kernel.RelFixer, kernel.RelSyndicateContact:
+	case kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelGuardian, kernel.RelFixer, kernel.RelSyndicateContact, kernel.RelCorruptOfficial:
 		return CircleUseful
 	case kernel.RelRival:
 		return "" // Excluded from positive circle maintenance
@@ -571,7 +571,7 @@ func CountNonFamilyLivingContacts(ws *kernel.WorldState, pid kernel.EntityID) in
 		kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor,
 		kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege, kernel.RelRival,
 		kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
-		kernel.RelFixer, kernel.RelSyndicateContact,
+		kernel.RelFixer, kernel.RelSyndicateContact, kernel.RelCorruptOfficial,
 	}
 	seen := make(map[kernel.EntityID]bool)
 	for _, k := range kinds {
@@ -606,4 +606,18 @@ func CountUnderworldB6aContacts(ws *kernel.WorldState, pid kernel.EntityID) (tot
 		}
 	}
 	return len(seen), fixers, syndicate
+}
+
+// CountCorruptOfficials returns living outgoing RelCorruptOfficial edges for pid.
+func CountCorruptOfficials(ws *kernel.WorldState, pid kernel.EntityID) int {
+	if ws == nil || ws.Graph == nil || pid == 0 {
+		return 0
+	}
+	count := 0
+	for _, e := range ws.Graph.Outgoing(pid, kernel.RelCorruptOfficial) {
+		if other := ws.Entities.Get(e.OtherEnd(pid)); other != nil && other.Alive {
+			count++
+		}
+	}
+	return count
 }

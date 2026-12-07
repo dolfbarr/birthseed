@@ -179,8 +179,18 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 			"parent", "sibling", "grandparent", "aunt_uncle", "spouse", "civil_partner", "child",
 			"friend", "rival", "mentor", "parallel_peer", "peer", "app_match", "acquaintance",
 			"colleague", "boss", "partner", "fling", "ex_partner", "ex_spouse", "guardian",
-			"fixer", "syndicate_contact",
+			"fixer", "syndicate_contact", "corrupt_official",
 		},
+		"modern.syndicate.arch.": {
+			"mafia_camorra", "cartel", "triad_yakuza", "bratva_eurasian", "cyber_syndicate", "white_collar_ring",
+		},
+		"modern.syndicate.rank.":  {"1", "2", "3", "4", "5"},
+		"modern.syndicate.stage.": {"none", "preliminary", "wiretap_warrant", "grand_jury"},
+		"modern.racket.": {
+			"protection_extortion", "smuggling_corridor", "bid_rigging_waste", "cyber_fraud_ops", "illicit_finance_skim",
+		},
+		"modern.bribe.":     {"police_chief", "prosecutor_judge", "customs_port", "civic_politician"},
+		"modern.crew_role.": {"enforcer", "smuggler", "hacker", "accountant"},
 		"modern.legal.": {
 			"clean", "under_audit", "indicted", "incarcerated", "arrested", "parole", "fugitive",
 		},

@@ -45,6 +45,7 @@ const (
 	RelServicePro       = "service_pro"
 	RelFixer            = "fixer"
 	RelSyndicateContact = "syndicate_contact"
+	RelCorruptOfficial  = "corrupt_official"
 )
 
 // Relation is a typed, attributed edge between any two entities.

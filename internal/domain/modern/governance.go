@@ -227,3 +227,23 @@ func HydrateSimLODGovernance(c *SimLODCountry) {
 		c.SentencingTier = gov.SentencingTier
 	}
 }
+
+// BriberyEfficacyMult computes normalized bribery leverage from CorruptionIndex [0..100].
+func BriberyEfficacyMult(corruptionIndex float64) float64 {
+	return clampApt(1.45-0.011*corruptionIndex, 0.30, 1.40)
+}
+
+// BribeDetectionRisk computes baseline annual detection risk of an official bribe from RuleOfLaw [0..100].
+func BribeDetectionRisk(ruleOfLaw float64) float64 {
+	return clampApt(0.03+0.0025*ruleOfLaw, 0.04, 0.28)
+}
+
+// ProsecutionQualityMult computes prosecution/forensic multiplier from RuleOfLaw [0..100].
+func ProsecutionQualityMult(ruleOfLaw float64) float64 {
+	return clampApt(0.60+0.0060*ruleOfLaw, 0.65, 1.25)
+}
+
+// WiretapGrowthMult computes surveillance accumulation multiplier from RuleOfLaw [0..100].
+func WiretapGrowthMult(ruleOfLaw float64) float64 {
+	return clampApt(0.55+0.0075*ruleOfLaw, 0.60, 1.30)
+}

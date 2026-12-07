@@ -733,6 +733,22 @@ strings:
     text: "Выбор тюремного режима"
   ui.cmd.petition_expungement:
     text: "Снятие судимости"
+  ui.cmd.join_syndicate:
+    text: "Вступить в синдикат"
+  ui.cmd.found_syndicate_crew:
+    text: "Создать свою группировку"
+  ui.cmd.promote_syndicate_rank:
+    text: "Повышение в синдикате"
+  ui.cmd.recruit_crew:
+    text: "Управление группой"
+  ui.cmd.manage_syndicate_racket:
+    text: "Теневая точка синдиката"
+  ui.cmd.bribe_official:
+    text: "Подкуп должностного лица"
+  ui.cmd.syndicate_buyout:
+    text: "Выход из синдиката"
+  ui.cmd.witness_protection:
+    text: "Программа защиты свидетелей"
   ui.desk.legal_btn:
     text: "K: Право и риск"
   ui.desk.legal_summary:
@@ -791,3 +807,45 @@ strings:
     text: "Вверх/Вниз выбор · Enter расчёт · R точка · L отмыть · E снять · Esc закрыть"
   ui.crime.prison_hint:
     text: "1-4 выбор режима · Пробел/Точка ускоренно мотают срок · Esc закрыть"
+  ui.crime.tab_street:
+    text: "1: Улица и досье"
+  ui.crime.tab_syndicate:
+    text: "2: Синдикат и схемы"
+  ui.syndicate.title:
+    text: "Синдикат, иерархия и схемы прикрытия"
+  ui.syndicate.unaffiliated:
+    text: "Вне синдиката — наберите 30+ авторитета (или связь в колонии), чтобы войти в клан или создать свой."
+  ui.syndicate.witsec_active:
+    text: "ЗАЩИТА СВИДЕТЕЛЕЙ · Новое имя активно (0% риск при соблюдении правил)"
+  ui.syndicate.wiretap:
+    text: "Прослушка"
+  ui.syndicate.boss_trust:
+    text: "Доверие босса"
+  ui.syndicate.crew_loyalty:
+    text: "Лояльность"
+  ui.syndicate.suspicion:
+    text: "Подозрение"
+  ui.syndicate.crew_section:
+    text: "Бойцы группы и связи во власти"
+  ui.syndicate.rackets_section:
+    text: "Активные схемы через свой бизнес"
+  ui.syndicate.no_rackets:
+    text: "Нет активных схем (требуется свой бизнес и ранг Боец+)."
+  ui.syndicate.btn_join:
+    text: "J: Войти"
+  ui.syndicate.btn_found:
+    text: "F: Свой клан"
+  ui.syndicate.btn_promote:
+    text: "P: Повышение"
+  ui.syndicate.btn_racket:
+    text: "R: Схема"
+  ui.syndicate.btn_crew:
+    text: "C: Кадры"
+  ui.syndicate.btn_bribe:
+    text: "B: Подкуп"
+  ui.syndicate.btn_buyout:
+    text: "O: Выход"
+  ui.syndicate.btn_witsec:
+    text: "W: Защита"
+  ui.syndicate.hint:
+    text: "S вкладка · J/F вход/клан · P ранг · R схема · C люди · B подкуп · O выход · Esc закрыть"

@@ -731,6 +731,22 @@ strings:
     text: "Set Prison Routine"
   ui.cmd.petition_expungement:
     text: "Petition Expungement"
+  ui.cmd.join_syndicate:
+    text: "Join Criminal Syndicate"
+  ui.cmd.found_syndicate_crew:
+    text: "Found Independent Crew"
+  ui.cmd.promote_syndicate_rank:
+    text: "Syndicate Promotion"
+  ui.cmd.recruit_crew:
+    text: "Manage Crew Roster"
+  ui.cmd.manage_syndicate_racket:
+    text: "Syndicate Front Racket"
+  ui.cmd.bribe_official:
+    text: "Bribe Public Official"
+  ui.cmd.syndicate_buyout:
+    text: "Buy Out Clean"
+  ui.cmd.witness_protection:
+    text: "Witness Protection"
   ui.desk.legal_btn:
     text: "K: Justice & Risk"
   ui.desk.legal_summary:
@@ -789,3 +805,45 @@ strings:
     text: "Up/Down select · Enter preview · R racket · L launder · E expunge · Esc close"
   ui.crime.prison_hint:
     text: "1-4 choose routine · Space/Dot fast-forwards sentence · Esc close"
+  ui.crime.tab_street:
+    text: "1: Street & Record"
+  ui.crime.tab_syndicate:
+    text: "2: Syndicate & Fronts"
+  ui.syndicate.title:
+    text: "Syndicate Hierarchy & Front Operations"
+  ui.syndicate.unaffiliated:
+    text: "Unaffiliated — Earn Rep >= 30 (or prison sponsor) to join a syndicate or found your own crew."
+  ui.syndicate.witsec_active:
+    text: "WITSEC PROTECTED · Alias Active (0% breach hazard while compliant)"
+  ui.syndicate.wiretap:
+    text: "Wiretap"
+  ui.syndicate.boss_trust:
+    text: "Boss Trust"
+  ui.syndicate.crew_loyalty:
+    text: "Crew Loyalty"
+  ui.syndicate.suspicion:
+    text: "Suspicion"
+  ui.syndicate.crew_section:
+    text: "Active Crew & Corrupt Officials"
+  ui.syndicate.rackets_section:
+    text: "Bound Front Rackets"
+  ui.syndicate.no_rackets:
+    text: "No front-bound rackets active (own a KindBusiness front at Soldier+ rank)."
+  ui.syndicate.btn_join:
+    text: "J: Join"
+  ui.syndicate.btn_found:
+    text: "F: Found Crew"
+  ui.syndicate.btn_promote:
+    text: "P: Promote"
+  ui.syndicate.btn_racket:
+    text: "R: Racket"
+  ui.syndicate.btn_crew:
+    text: "C: Crew"
+  ui.syndicate.btn_bribe:
+    text: "B: Bribe"
+  ui.syndicate.btn_buyout:
+    text: "O: Buy Out"
+  ui.syndicate.btn_witsec:
+    text: "W: WITSEC"
+  ui.syndicate.hint:
+    text: "S toggle tab · J/F join/found · P promote · R racket · C crew · B bribe · O buyout · Esc close"
