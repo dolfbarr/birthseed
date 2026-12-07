@@ -522,15 +522,30 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		if compact {
 			storyTitle := m.tr("ui.life.journal")
 			newsBtn := "[" + m.tr("ui.life.world_news") + "]"
+			bookBtn := m.tr("ui.life.book_compact_hint")
+			if m.ShowBookMode && !m.CompactShowNews {
+				storyTitle = m.tr("ui.life.book")
+			}
 			if m.CompactShowNews {
 				storyTitle = m.tr("ui.life.world_news")
 				newsBtn = "[" + m.tr("ui.life.journal") + "]"
 			}
-			rightTools := m.Theme.Muted.Render(newsBtn) + " " + m.Theme.Badge.Render(graphHint)
+			rightTools := m.Theme.Badge.Render(bookBtn) + " " + m.Theme.Muted.Render(newsBtn) + " " + m.Theme.Badge.Render(graphHint)
 			hdr = joinLeftRightOpt(m.Theme.PanelTitle.Render(storyTitle), rightTools, innerW, m.Theme.ASCII)
 			gw := ansi.StringWidth(graphHint)
 			nw := ansi.StringWidth(newsBtn)
+			bw := ansi.StringWidth(bookBtn)
 			rightHits = append(rightHits,
+				rightHitRect{
+					relY:   0,
+					xStart: maxInt(innerW-gw-1-nw-1-bw, 0),
+					xEnd:   maxInt(innerW-gw-1-nw-2, 0),
+					action: func(mod *Model) tea.Cmd {
+						mod.CompactShowNews = false
+						mod.ToggleBookMode()
+						return nil
+					},
+				},
 				rightHitRect{
 					relY:   0,
 					xStart: maxInt(innerW-gw-nw-1, 0),
@@ -553,21 +568,42 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				},
 			)
 		} else {
+			storyTitle := m.tr("ui.life.journal")
+			if m.ShowBookMode {
+				storyTitle = m.tr("ui.life.book")
+			}
+			bookBtn := m.tr("ui.life.book_hint")
+			rightTools := m.Theme.Badge.Render(bookBtn) + " " + m.Theme.Badge.Render(graphHint)
 			hdr = joinLeftRightOpt(
-				m.Theme.PanelTitle.Render(m.tr("ui.life.journal")),
-				m.Theme.Badge.Render(graphHint),
+				m.Theme.PanelTitle.Render(storyTitle),
+				rightTools,
 				innerW,
 				m.Theme.ASCII,
 			)
-			rightHits = append(rightHits, rightHitRect{
-				relY:   0,
-				xStart: 0,
-				xEnd:   innerW - 1,
-				action: func(mod *Model) tea.Cmd {
-					mod.OpenJournalGraph()
-					return nil
+			gw := ansi.StringWidth(graphHint)
+			bw := ansi.StringWidth(bookBtn)
+			bookStart := maxInt(innerW-gw-1-bw, 0)
+			bookEnd := maxInt(innerW-gw-2, bookStart)
+			rightHits = append(rightHits,
+				rightHitRect{
+					relY:   0,
+					xStart: bookStart,
+					xEnd:   bookEnd,
+					action: func(mod *Model) tea.Cmd {
+						mod.ToggleBookMode()
+						return nil
+					},
 				},
-			})
+				rightHitRect{
+					relY:   0,
+					xStart: maxInt(innerW-gw, 0),
+					xEnd:   innerW - 1,
+					action: func(mod *Model) tea.Cmd {
+						mod.OpenJournalGraph()
+						return nil
+					},
+				},
+			)
 		}
 
 		// Build unified Opportunities Dock: Minimized Modals first, then non-duplicate active Opportunities.
@@ -615,6 +651,37 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 
 		feedBudget := maxInt(innerH-len(lines)-oppReserve-queueReserve, 3)
 		buildFeed := func(w int) []string {
+			if m.ShowBookMode && (!compact || !m.CompactShowNews) {
+				book := m.Engine.QueryLifeBook(m.Lang)
+				if len(book.Chapters) == 0 {
+					return WrapStyledLines(m.tr("ui.book.empty"), w, m.Theme.Muted)
+				}
+				m.BookChapterIdx = clampInt(m.BookChapterIdx, 0, len(book.Chapters)-1)
+				ch := book.Chapters[m.BookChapterIdx]
+				var bLines []string
+				chHdr := fmt.Sprintf("%s %d/%d · %s (%d–%d)", pickLang(ru, "Chapter", "Глава"), ch.Number, len(book.Chapters), ch.Title, ch.StartYear, ch.EndYear)
+				bLines = append(bLines, WrapStyledLines(chHdr, w, m.Theme.SectionHeader)...)
+				bLines = append(bLines, "")
+				for _, p := range ch.Paragraphs {
+					style := m.Theme.Value
+					switch {
+					case p.IsBridge:
+						style = m.Theme.Muted
+					case p.Tone == "good":
+						style = m.Theme.Positive
+					case p.Tone == "bad":
+						style = m.Theme.Negative
+					}
+					bLines = append(bLines, WrapStyledLines(p.Text, w, style)...)
+					bLines = append(bLines, "")
+				}
+				if m.BookChapterIdx == len(book.Chapters)-1 && book.Epilogue != "" {
+					bLines = append(bLines, WrapStyledLines(book.Epilogue, w, m.Theme.Muted)...)
+					bLines = append(bLines, "")
+				}
+				bLines = append(bLines, WrapStyledLines(m.tr("ui.book.desk_footer"), w, m.Theme.Footer)...)
+				return bLines
+			}
 			if len(feedItems) == 0 {
 				return WrapStyledLines(emptyMsg, w, m.Theme.Muted)
 			}

@@ -161,6 +161,8 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"CreditModal", func() { m.OpenCreditModal() }, func() { m.ShowCreditModal = false }},
 			{"GlobalSearchModal", func() { m.OpenGlobalSearch() }, func() { m.ShowGlobalSearch = false }},
 			{"LifeReviewModal", func() { m.OpenLifeReview() }, func() { m.ShowLifeReview = false }},
+			{"MemoirReaderModal", func() { m.OpenMemoirReader() }, func() { m.ShowMemoirReader = false }},
+			{"Desk/BookMode", func() { m.ActiveTab = TabDesk; m.ShowBookMode = true }, func() { m.ShowBookMode = false }},
 			{"JournalGraph", func() { m.OpenJournalGraph() }, func() { m.ShowJournalGraph = false }},
 			{"AutopilotModal", func() { m.OpenAutopilotModal() }, func() { m.ShowAutopilotModal = false }},
 			{"RetirementModal", func() { m.OpenRetirementModal() }, func() { m.ShowRetirementModal = false }},

@@ -2542,6 +2542,17 @@ func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSp
 			IntentID: "open_life_review",
 		},
 		{
+			ID:       "sys:memoir_reader",
+			Category: ActionCatSystem,
+			Order:    55,
+			Kind:     ActionKindIntent,
+			Title:    pick("Open Life Book & Memoirs", "Открыть книгу жизни (мемуары)"),
+			Subtitle: pick("Read generated book chapters & save Markdown biography", "Читать литературные главы и сохранить биографию в файл"),
+			Keywords: "book memoir chronicle biography книга мемуары хроника биография",
+			Shortcut: "[B]",
+			IntentID: "open_memoir_reader",
+		},
+		{
 			ID:       "sys:inspector",
 			Category: ActionCatSystem,
 			Order:    60,

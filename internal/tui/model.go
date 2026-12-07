@@ -437,6 +437,11 @@ type Model struct {
 	DiffBranchB              string
 	ShowLifeReview           bool
 	LifeReviewScroll         int
+	ShowBookMode             bool
+	BookChapterIdx           int
+	ShowMemoirReader         bool
+	MemoirScroll             int
+	BookSaveDir              string
 
 	MinimizedModals []MinimizedModal
 
@@ -1095,7 +1100,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
 		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
-		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview ||
+		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview || m.ShowMemoirReader ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
 	}
@@ -1409,6 +1414,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowLaunchFork {
 		return m.handleLaunchForkKey(key)
+	}
+	if m.ShowMemoirReader {
+		return m.handleMemoirReaderKey(key)
 	}
 	if m.ShowLifeReview {
 		return m.handleLifeReviewModalKey(key)
@@ -2303,6 +2311,36 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw}); err != nil {
 					m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 				}
+			}
+		case "b":
+			m.ToggleBookMode()
+			return m, nil
+		case "left":
+			if m.ShowBookMode && m.Engine != nil {
+				if n := len(m.Engine.QueryLifeBook(m.Lang).Chapters); n > 0 {
+					if m.BookChapterIdx > 0 {
+						m.BookChapterIdx--
+					} else {
+						m.BookChapterIdx = n - 1
+					}
+					m.JournalScroll = 0
+					m.setPaneOffset("desk_story", 0)
+				}
+				return m, nil
+			}
+		case "right":
+			if m.ShowBookMode && m.Engine != nil {
+				if n := len(m.Engine.QueryLifeBook(m.Lang).Chapters); n > 0 {
+					m.BookChapterIdx = (m.BookChapterIdx + 1) % n
+					m.JournalScroll = 0
+					m.setPaneOffset("desk_story", 0)
+				}
+				return m, nil
+			}
+		case "tab":
+			if m.ShowBookMode {
+				m.OpenMemoirReader()
+				return m, nil
 			}
 		case "k":
 			if !hasIntr {
@@ -3554,6 +3592,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowDiff {
 		return m.RenderTimelineDiffModal(w, h)
+	}
+	if m.ShowMemoirReader {
+		return m.RenderMemoirReaderModal(w, h)
 	}
 	if m.ShowLifeReview {
 		return m.RenderLifeReviewModal(w, h)

@@ -1,0 +1,390 @@
+package tui
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+
+	"worldline/internal/sim/wire"
+)
+
+// ToggleBookMode switches the Desk Life Story pane between chronological Log and Book chapters.
+func (m *Model) ToggleBookMode() {
+	m.ShowBookMode = !m.ShowBookMode
+	m.JournalScroll = 0
+	m.setPaneOffset("desk_story", 0)
+	if m.ShowBookMode && m.Engine != nil {
+		book := m.Engine.QueryLifeBook(m.Lang)
+		if len(book.Chapters) > 0 {
+			m.BookChapterIdx = len(book.Chapters) - 1
+		} else {
+			m.BookChapterIdx = 0
+		}
+	}
+}
+
+// OpenMemoirReader opens the full-screen Book-Style Memoir Reader modal overlay.
+func (m *Model) OpenMemoirReader() {
+	m.ShowMemoirReader = true
+	m.MemoirScroll = 0
+	m.setPaneOffset("memoir_body", 0)
+	if m.Engine != nil {
+		book := m.Engine.QueryLifeBook(m.Lang)
+		if len(book.Chapters) == 0 {
+			m.BookChapterIdx = 0
+		} else if m.BookChapterIdx < 0 || m.BookChapterIdx >= len(book.Chapters) {
+			m.BookChapterIdx = len(book.Chapters) - 1
+		}
+	}
+}
+
+func (m *Model) resolveBiographySaveDir() string {
+	if custom := strings.TrimSpace(m.BookSaveDir); custom != "" {
+		return custom
+	}
+	if xdg := strings.TrimSpace(os.Getenv("XDG_DATA_HOME")); xdg != "" {
+		return filepath.Join(xdg, "worldline", "biographies")
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return filepath.Join(home, ".local", "share", "worldline", "biographies")
+	}
+	return filepath.Join(".", "biographies")
+}
+
+// SaveBiographyToDisk atomically writes the active character's Markdown memoir under XDG biographies.
+func (m *Model) SaveBiographyToDisk() (string, error) {
+	if m.Engine == nil {
+		return "", fmt.Errorf("missing engine")
+	}
+	data, fname, err := m.Engine.ExportBiography(m.Lang, "md")
+	if err != nil {
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": err.Error()})
+		return "", err
+	}
+	dir := m.resolveBiographySaveDir()
+	if mkErr := os.MkdirAll(dir, 0o750); mkErr != nil {
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": mkErr.Error()})
+		return "", mkErr
+	}
+	dest := filepath.Join(dir, fname)
+	tmp, tmpErr := os.CreateTemp(dir, ".bio-*.tmp")
+	if tmpErr != nil {
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": tmpErr.Error()})
+		return "", tmpErr
+	}
+	tmpName := tmp.Name()
+	cleanup := func() { _ = os.Remove(tmpName) }
+	if _, wErr := tmp.Write(data); wErr != nil {
+		_ = tmp.Close()
+		cleanup()
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": wErr.Error()})
+		return "", wErr
+	}
+	if cErr := tmp.Close(); cErr != nil {
+		cleanup()
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": cErr.Error()})
+		return "", cErr
+	}
+	if chErr := os.Chmod(tmpName, 0o600); chErr != nil {
+		cleanup()
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": chErr.Error()})
+		return "", chErr
+	}
+	if rErr := os.Rename(tmpName, dest); rErr != nil {
+		cleanup()
+		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": rErr.Error()})
+		return "", rErr
+	}
+	m.StatusMsg = m.renderCatalogStr("ui.book.saved", map[string]string{"Path": dest})
+	return dest, nil
+}
+
+func (m *Model) renderCatalogStr(key string, params map[string]string) string {
+	if m.Engine != nil && m.Engine.Bundle != nil && m.Engine.Bundle.Catalog != nil {
+		return m.Engine.Bundle.Catalog.Render(m.Lang, key, params, nil)
+	}
+	return key
+}
+
+func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
+	book := m.Engine.QueryLifeBook(m.Lang)
+	totalChapters := len(book.Chapters)
+	switch key {
+	case "esc", "q":
+		m.ShowMemoirReader = false
+	case "l":
+		m.ToggleLang()
+	case "s":
+		_, _ = m.SaveBiographyToDisk()
+	case "up":
+		m.scrollPane("memoir_body", -1, m.maxOffsetForPane("memoir_body"))
+		m.MemoirScroll = m.PaneScroll["memoir_body"]
+	case "down":
+		m.scrollPane("memoir_body", 1, m.maxOffsetForPane("memoir_body"))
+		m.MemoirScroll = m.PaneScroll["memoir_body"]
+	case "pgup":
+		m.scrollPane("memoir_body", -8, m.maxOffsetForPane("memoir_body"))
+		m.MemoirScroll = m.PaneScroll["memoir_body"]
+	case "pgdn":
+		m.scrollPane("memoir_body", 8, m.maxOffsetForPane("memoir_body"))
+		m.MemoirScroll = m.PaneScroll["memoir_body"]
+	case "left", "shift+tab":
+		if totalChapters > 0 {
+			if m.BookChapterIdx > 0 {
+				m.BookChapterIdx--
+			} else {
+				m.BookChapterIdx = totalChapters - 1
+			}
+			m.MemoirScroll = 0
+			m.setPaneOffset("memoir_body", 0)
+		}
+	case "right", "tab":
+		if totalChapters > 0 {
+			m.BookChapterIdx = (m.BookChapterIdx + 1) % totalChapters
+			m.MemoirScroll = 0
+			m.setPaneOffset("memoir_body", 0)
+		}
+	}
+	return m, nil
+}
+
+// RenderMemoirReaderModal renders the full-screen Book-Style Memoir Reader overlay with
+// chapter TOC (on >=96w desktops), literary prose paragraphs, epilogue, and Save Biography action.
+func (m *Model) RenderMemoirReaderModal(width, height int) string {
+	m.clearHits()
+	ru := m.Lang == "ru"
+	boxW := clampInt(width-4, 52, 114)
+	boxH := clampInt(height-2, 18, 42)
+	compact := width < 96 || height < 28
+	padX, padY := 2, 1
+	if width < 88 || height < 26 {
+		padX, padY = 1, 0
+	}
+	innerW := maxInt(boxW-2-2*padX, 42)
+	rule := m.Theme.RuleLine(innerW)
+
+	book := wire.LifeBookDTO{}
+	if m.Engine != nil {
+		book = m.Engine.QueryLifeBook(m.Lang)
+	}
+
+	saveBtn := m.tr("ui.book.btn_save")
+	hdrLeft := m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(TruncateTail(book.Title, maxInt(innerW-28, 18), m.Theme.ASCII))
+	if book.Title == "" {
+		hdrLeft = m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.book.title"))
+	}
+	hdrLine := joinLeftRightOpt(hdrLeft, m.Theme.Positive.Render(saveBtn), innerW, m.Theme.ASCII)
+	subLine := m.Theme.Muted.Render(TruncateTail(book.Subtitle, innerW, m.Theme.ASCII))
+
+	totalChap := len(book.Chapters)
+	var bodyBlock string
+	var tocPaneH, bodyPaneH, tocMaxOff, bodyMaxOff int
+	var tocRelHits []clickRegion
+	var tocW, rightW int
+	var prevArrowW, nextArrowW int
+	var hasHeaderNav bool
+
+	availH := maxInt(boxH-2-2*padY-6, 6)
+	if totalChap == 0 {
+		emptyLines := WrapStyledLines(m.tr("ui.book.empty"), innerW, m.Theme.Muted)
+		bodyBlock = strings.Join(emptyLines, "\n")
+	} else {
+		m.BookChapterIdx = clampInt(m.BookChapterIdx, 0, totalChap-1)
+		sel := book.Chapters[m.BookChapterIdx]
+
+		buildChapterBody := func(w int) []string {
+			var lines []string
+			chapHdr := fmt.Sprintf("%s %d/%d · %s", pickLang(ru, "Chapter", "Глава"), sel.Number, totalChap, sel.Title)
+			lines = append(lines, ClampLine(m.Theme.PanelTitle.Render(TruncateTail(chapHdr, w, m.Theme.ASCII)), w))
+			metaTxt := fmt.Sprintf("%d–%d · %s %d–%d", sel.StartYear, sel.EndYear, pickLang(ru, "Ages", "Возраст"), sel.StartAge, sel.EndAge)
+			if sel.City != "" {
+				metaTxt += " · " + sel.City
+			}
+			lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(metaTxt, w, m.Theme.ASCII)), w), "")
+			for _, p := range sel.Paragraphs {
+				style := m.Theme.Value
+				switch {
+				case p.IsBridge:
+					style = m.Theme.Muted
+				case p.Tone == "good":
+					style = m.Theme.Positive
+				case p.Tone == "bad":
+					style = m.Theme.Negative
+				}
+				lines = append(lines, WrapStyledLines(p.Text, w, style)...)
+				lines = append(lines, "")
+			}
+			if m.BookChapterIdx == totalChap-1 && book.Epilogue != "" {
+				lines = append(lines, m.Theme.RuleLine(minInt(w, 32)))
+				epHdr := pickLang(ru, "Epilogue", "Эпилог")
+				lines = append(lines, ClampLine(m.Theme.SectionHeader.Render(epHdr), w))
+				lines = append(lines, WrapStyledLines(book.Epilogue, w, m.Theme.Muted)...)
+			}
+			return lines
+		}
+
+		if compact {
+			hasHeaderNav = true
+			prevArrow := "[<]"
+			nextArrow := "[>]"
+			prevArrowW = ansi.StringWidth(prevArrow)
+			nextArrowW = ansi.StringWidth(nextArrow)
+			navMid := fmt.Sprintf(" %s %d/%d ", pickLang(ru, "Chapter", "Глава"), m.BookChapterIdx+1, totalChap)
+			navLine := joinLeftRightOpt(
+				m.Theme.Badge.Render(prevArrow)+m.Theme.Muted.Render(navMid),
+				m.Theme.Badge.Render(nextArrow),
+				innerW,
+				m.Theme.ASCII,
+			)
+			bodyPaneH = maxInt(availH-2, 4)
+			proseLines := buildChapterBody(innerW - 1)
+			var actOff int
+			bodyRendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+				ID:       "memoir_body",
+				Width:    innerW,
+				Height:   bodyPaneH,
+				Lines:    proseLines,
+				Offset:   m.MemoirScroll,
+				ShowRail: true,
+			}, m.Theme)
+			m.MemoirScroll = actOff
+			m.setPaneOffset("memoir_body", actOff)
+			bodyMaxOff = maxOff
+			bodyBlock = navLine + "\n" + bodyRendered
+		} else {
+			tocW = minInt(maxInt(innerW*34/100, 26), 38)
+			rightW = maxInt(innerW-tocW-3, 28)
+			tocPaneH = maxInt(availH-1, 6)
+			bodyPaneH = availH
+
+			var tocLines []string
+			var tocHits []PaneHit
+			tocInnerW := maxInt(tocW-1, 14)
+			for i, ch := range book.Chapters {
+				prefix := "  "
+				style := m.Theme.Value
+				if i == m.BookChapterIdx {
+					prefix = "> "
+					style = m.Theme.Selected
+				}
+				label := fmt.Sprintf("%s%d. %s", prefix, ch.Number, ch.Title)
+				years := fmt.Sprintf("(%d–%d)", ch.StartYear, ch.EndYear)
+				row := FitWidth(joinLeftRightOpt(label, years, tocInnerW, m.Theme.ASCII), tocInnerW)
+				idxCopy := i
+				tocHits = append(tocHits, PaneHit{
+					LineIdx: len(tocLines),
+					X1:      0,
+					X2:      maxInt(tocInnerW-1, 0),
+					Target: func(mod *Model) tea.Cmd {
+						mod.BookChapterIdx = idxCopy
+						mod.MemoirScroll = 0
+						mod.setPaneOffset("memoir_body", 0)
+						return nil
+					},
+				})
+				tocLines = append(tocLines, style.Render(row))
+			}
+
+			var tocActOff int
+			var tocRendered string
+			tocRendered, tocRelHits, tocMaxOff, tocActOff = RenderScrollablePane(ScrollablePane{
+				ID:       "memoir_toc",
+				Width:    tocW,
+				Height:   tocPaneH,
+				Lines:    tocLines,
+				Hits:     tocHits,
+				Offset:   m.PaneScroll["memoir_toc"],
+				ShowRail: true,
+			}, m.Theme)
+			m.setPaneOffset("memoir_toc", tocActOff)
+
+			tocHeader := ClampLine(m.Theme.SectionHeader.Render(m.tr("ui.book.toc")), tocW)
+			leftCol := lipgloss.NewStyle().Width(tocW).Render(tocHeader + "\n" + tocRendered)
+
+			proseLines := buildChapterBody(maxInt(rightW-1, 18))
+			var bodyActOff int
+			var bodyRendered string
+			bodyRendered, _, bodyMaxOff, bodyActOff = RenderScrollablePane(ScrollablePane{
+				ID:       "memoir_body",
+				Width:    rightW,
+				Height:   bodyPaneH,
+				Lines:    proseLines,
+				Offset:   m.MemoirScroll,
+				ShowRail: true,
+			}, m.Theme)
+			m.MemoirScroll = bodyActOff
+			m.setPaneOffset("memoir_body", bodyActOff)
+
+			rightCol := lipgloss.NewStyle().Width(rightW).Render(bodyRendered)
+			bodyBlock = lipgloss.JoinHorizontal(lipgloss.Top, leftCol, " │ ", rightCol)
+		}
+	}
+
+	footerLine := m.Theme.Footer.Render(TruncateTail(m.tr("ui.book.footer"), innerW, m.Theme.ASCII))
+	allLines := []string{
+		ClampLine(hdrLine, innerW),
+		subLine,
+		rule,
+		bodyBlock,
+		rule,
+		footerLine,
+	}
+	if m.StatusMsg != "" {
+		allLines = append(allLines, m.Theme.Positive.Render(TruncateTail(m.StatusMsg, innerW, m.Theme.ASCII)))
+	}
+
+	modal := m.Theme.ModalBox.Padding(padY, padX).Width(boxW).Render(strings.Join(allLines, "\n"))
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+
+	modalW := lipgloss.Width(modal)
+	modalH := lipgloss.Height(modal)
+	startX := maxInt((width-modalW)/2, 0)
+	startY := maxInt((height-modalH)/2, 0)
+	contentX := startX + 1 + padX
+	hdrY := startY + 1 + padY
+
+	// Save Biography button hit rect in header top-right.
+	saveW := ansi.StringWidth(saveBtn)
+	m.addHit(contentX+maxInt(innerW-saveW, 0), hdrY, contentX+innerW-1, hdrY, func(mod *Model) tea.Cmd {
+		_, _ = mod.SaveBiographyToDisk()
+		return nil
+	})
+
+	bodyStartY := hdrY + 3
+	if totalChap > 0 {
+		if compact {
+			if hasHeaderNav {
+				m.addHit(contentX, bodyStartY, contentX+maxInt(prevArrowW-1, 0), bodyStartY, func(mod *Model) tea.Cmd {
+					if mod.BookChapterIdx > 0 {
+						mod.BookChapterIdx--
+					} else {
+						mod.BookChapterIdx = totalChap - 1
+					}
+					mod.MemoirScroll = 0
+					mod.setPaneOffset("memoir_body", 0)
+					return nil
+				})
+				m.addHit(contentX+maxInt(innerW-nextArrowW, 0), bodyStartY, contentX+innerW-1, bodyStartY, func(mod *Model) tea.Cmd {
+					mod.BookChapterIdx = (mod.BookChapterIdx + 1) % totalChap
+					mod.MemoirScroll = 0
+					mod.setPaneOffset("memoir_body", 0)
+					return nil
+				})
+			}
+			m.registerPaneRect("memoir_body", contentX, bodyStartY+1, contentX+innerW-1, bodyStartY+maxInt(bodyPaneH, 1), bodyMaxOff)
+		} else {
+			tocY := bodyStartY + 1
+			m.registerPaneHits(contentX, tocY, tocRelHits)
+			m.registerPaneRect("memoir_toc", contentX, tocY, contentX+maxInt(tocW-1, 0), tocY+maxInt(tocPaneH-1, 0), tocMaxOff)
+			rx := contentX + tocW + 3
+			m.registerPaneRect("memoir_body", rx, bodyStartY, rx+maxInt(rightW-1, 0), bodyStartY+maxInt(bodyPaneH-1, 0), bodyMaxOff)
+		}
+	}
+
+	return ClampFrame(placed, width, height)
+}

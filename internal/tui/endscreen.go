@@ -30,6 +30,8 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "n":
 		m.RestartNewLife()
+	case "b":
+		m.OpenMemoirReader()
 	case "e":
 		m.ShowLifeReview = true
 		m.LifeReviewScroll = 0
@@ -89,6 +91,10 @@ func (m *Model) RestartNewLife() {
 	m.Playing = false
 	m.ShowEndScreen = false
 	m.ShowLifeReview = false
+	m.ShowBookMode = false
+	m.BookChapterIdx = 0
+	m.ShowMemoirReader = false
+	m.MemoirScroll = 0
 	m.ShowJournalGraph = false
 	m.ActiveOppID = ""
 	m.PendingCmd = nil
@@ -377,13 +383,24 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	}
 	contBtn := pickLang(ru, "[Enter: Continue as Heir]", "[Enter: Продолжить за наследника]")
 	newBtn := "[N: " + m.tr("ui.end.new_life") + "]"
+	bookBtn := "[B: " + m.tr("ui.end.book") + "]"
 	dosBtn := "[E: " + m.tr("ui.end.dossier") + "]"
 	if compact {
 		contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
 		newBtn = pickLang(ru, "[N: New Life]", "[N: Новая]")
+		bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
 		dosBtn = pickLang(ru, "[E: Dossier]", "[E: Досье]")
+	} else {
+		rowW := ansi.StringWidth(newBtn) + 2 + ansi.StringWidth(bookBtn) + 2 + ansi.StringWidth(dosBtn)
+		if hasEligible {
+			rowW += ansi.StringWidth(contBtn) + 2
+		}
+		if rowW > innerW {
+			contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
+			bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
+		}
 	}
-	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(dosBtn)
+	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(bookBtn) + "  " + m.Theme.Badge.Render(dosBtn)
 	if hasEligible {
 		btnRow = m.Theme.Selected.Render(contBtn) + "  " + btnRow
 	}
@@ -437,6 +454,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		return nil
 	})
 	cx += nw + 2
+	bw := ansi.StringWidth(bookBtn)
+	m.addHit(cx, btnY, cx+maxInt(bw-1, 0), btnY, func(mod *Model) tea.Cmd {
+		mod.OpenMemoirReader()
+		return nil
+	})
+	cx += bw + 2
 	dw := ansi.StringWidth(dosBtn)
 	m.addHit(cx, btnY, cx+maxInt(dw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		mod.ShowLifeReview = true

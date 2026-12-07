@@ -2916,6 +2916,70 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// 86 & 87. v0.18.1 Book-Style Life Chronicle (Desk Book Mode & Memoir Reader Overlay, en/ru 120x36).
+	if eng181, err181 := sim.NewPlayableModernEngine(18186, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 62, BiologicalSex: modern.BioSexFemale,
+		GenderIdentity: modern.GenderWoman, CountryISO3: "RUS", CityDefID: "modern:city:moscow",
+		StartingCashUSD: 14_000_000, StartingEducation: 90,
+	}); err181 == nil {
+		ws181 := eng181.State
+		act181 := ws181.Entities.Get(ws181.ActiveActorID)
+		act181.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam("Anna Sokolova"),
+			"ru": kernel.StrParam("Анна Соколова"),
+		})
+		pc181, _, _ := kernel.GetComponent[modern.PersonComponent](act181, eng181.Components, modern.CompPerson)
+		pc181.FullNameEN = "Anna Sokolova"
+		pc181.FullNameRU = "Анна Соколова"
+		pc181.CulturePoolID = "east_slavic"
+		_ = kernel.SetComponent(act181, eng181.Components, modern.CompPerson, pc181)
+
+		biParam := func(enVal, ruVal string) kernel.ParamValue {
+			return kernel.RefParam(kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(enVal),
+				"ru": kernel.StrParam(ruVal),
+			}))
+		}
+		ws181.Chronicle = append(ws181.Chronicle,
+			kernel.ChronicleEntry{Tick: 0, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.born", map[string]kernel.ParamValue{"City": biParam("Moscow", "Москва"), "Country": biParam("Russia", "Россия")})},
+			kernel.ChronicleEntry{Tick: 72, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.started_school", map[string]kernel.ParamValue{"City": biParam("Moscow", "Москва")})},
+			kernel.ChronicleEntry{Tick: 216, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.came_of_age", map[string]kernel.ParamValue{"Age": kernel.IntParam(18)})},
+			kernel.ChronicleEntry{Tick: 264, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{"Degree": biParam("MSc Computer Science", "магистра информатики")})},
+			kernel.ChronicleEntry{Tick: 288, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "career", Text: kernel.NewTextRef("modern.chron.hired", map[string]kernel.ParamValue{"Role": biParam("Systems Architect", "системный архитектор"), "Remote": biParam("hybrid", "гибрид")})},
+			kernel.ChronicleEntry{Tick: 348, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{"City": biParam("Frankfurt", "Франкфурт"), "Country": biParam("Germany", "Германия")})},
+			kernel.ChronicleEntry{Tick: 408, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "social", Text: kernel.NewTextRef("modern.chron.married", map[string]kernel.ParamValue{"Target": biParam("Svetlana Ivanova", "Светлана Иванова")})},
+			kernel.ChronicleEntry{Tick: 432, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "social", Text: kernel.NewTextRef("modern.chron.child_born", map[string]kernel.ParamValue{"Child": biParam("Daria Sokolova", "Дарья Соколова")})},
+			kernel.ChronicleEntry{Tick: 744, Seq: ws181.NextChronicleSeq(), ActorID: act181.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.retired", map[string]kernel.ParamValue{"Age": kernel.IntParam(62)})},
+		)
+		ws181.Clock.Tick = 744
+
+		m181 := tui.NewModel(eng181, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m181.ShowLaunchFork = false
+		m181.ActiveTab = tui.TabDesk
+		m181.ToggleBookMode()
+		shots = append(shots, shotSpec{
+			Name: "86_v0181_book_desk_en_120x36", Title: "worldline — 86 Book-Style Life Chronicle (Desk Book Mode) [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m181.RenderFrame(),
+		})
+		m181.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "86_v0181_book_desk_ru_120x36", Title: "worldline — 86 Книга жизни (Режим книги) [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m181.RenderFrame(),
+		})
+
+		m181.OpenMemoirReader()
+		m181.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "87_v0181_memoir_reader_en_120x36", Title: "worldline — 87 Book-Style Memoir Reader Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m181.RenderFrame(),
+		})
+		m181.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "87_v0181_memoir_reader_ru_120x36", Title: "worldline — 87 Читалка мемуаров и хроники жизни [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m181.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

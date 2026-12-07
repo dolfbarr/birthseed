@@ -257,7 +257,7 @@ func seasonName(c kernel.Clock, tick kernel.Tick) string {
 func startsWithTemporalClause(s, lang string) bool {
 	low := strings.ToLower(strings.TrimSpace(s))
 	if lang == "ru" {
-		for _, p := range []string{"весной", "летом", "осенью", "зимой", "в возрасте", "к ", "с наступлением", "достигнув", "прош", "следующ", "целый", "размерен"} {
+		for _, p := range []string{"весной", "летом", "осенью", "зимой", "в ", "к ", "с наступлением", "достигнув", "прош", "следующ", "целый", "размерен"} {
 			if strings.HasPrefix(low, p) {
 				return true
 			}

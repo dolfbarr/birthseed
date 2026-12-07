@@ -467,6 +467,8 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenJournalGraph()
 	case "open_life_review":
 		m.OpenLifeReview()
+	case "open_memoir_reader":
+		m.OpenMemoirReader()
 	case "toggle_inspector":
 		m.ShowDrawer = !m.ShowDrawer
 	case "toggle_lang":
