@@ -315,9 +315,9 @@ func (s *TimelineStore) RecordTurn(ctx context.Context, timelineID string, batch
 			causeVal = sql.NullString{String: string(cJSON), Valid: true}
 		}
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO chronicle_archive(timeline_id, tick, entry_seq, category, text_json, cause_json)
-			 VALUES (?, ?, ?, ?, ?, ?);`,
-			timelineID, int64(entry.Tick), int64(entry.Seq), entry.Category, string(textJSON), causeVal, // #nosec G115 -- seq fits int64
+			`INSERT INTO chronicle_archive(timeline_id, tick, entry_seq, actor_id, category, text_json, cause_json)
+			 VALUES (?, ?, ?, ?, ?, ?, ?);`,
+			timelineID, int64(entry.Tick), int64(entry.Seq), int64(entry.ActorID), entry.Category, string(textJSON), causeVal, // #nosec G115 -- seq and actor id fit int64
 		); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("insert chronicle seq %d: %w", entry.Seq, err)
@@ -532,7 +532,23 @@ ORDER BY cl.seq_no ASC;`
 // using (min_chron_seq, max_chron_seq) intervals so post-fork parent mutations at fork_tick never leak into children.
 // If limit > 0, returns the latest limit entries in ascending chronological order.
 func (s *TimelineStore) QueryChronicle(ctx context.Context, timelineID string, limit int) ([]kernel.ChronicleEntry, error) {
-	const query = `
+	return s.queryChronicle(ctx, timelineID, nil, limit)
+}
+
+// QueryActorChronicle returns exact non-leaking personal/filtered chronicle history for actorID
+// along the full recursive lineage in chronological order. If limit > 0, returns the most recent limit entries.
+func (s *TimelineStore) QueryActorChronicle(ctx context.Context, timelineID string, actorID kernel.EntityID, limit int) ([]kernel.ChronicleEntry, error) {
+	return s.queryChronicle(ctx, timelineID, &actorID, limit)
+}
+
+func (s *TimelineStore) queryChronicle(ctx context.Context, timelineID string, actorID *kernel.EntityID, limit int) ([]kernel.ChronicleEntry, error) {
+	actorClause := ""
+	args := []any{timelineID}
+	if actorID != nil {
+		actorClause = "\n  AND (ca.actor_id = ? OR ca.actor_id = 0)"
+		args = append(args, int64(*actorID)) // #nosec G115 -- entity id fits int64
+	}
+	query := `
 WITH RECURSIVE lineage(id, min_cseq, max_cseq) AS (
 	SELECT id, fork_chron_seq, head_chron_seq FROM timelines WHERE id = ?
 	UNION ALL
@@ -541,13 +557,13 @@ WITH RECURSIVE lineage(id, min_cseq, max_cseq) AS (
 	JOIN lineage l ON c.id = l.id
 	JOIN timelines p ON p.id = c.parent_id
 )
-SELECT ca.tick, ca.entry_seq, ca.category, ca.text_json, ca.cause_json
+SELECT ca.tick, ca.entry_seq, ca.actor_id, ca.category, ca.text_json, ca.cause_json
 FROM chronicle_archive ca
 JOIN lineage l ON ca.timeline_id = l.id
-WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq
+WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + actorClause + `
 ORDER BY ca.entry_seq ASC;`
 
-	rows, err := s.reader.QueryContext(ctx, query, timelineID)
+	rows, err := s.reader.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -556,32 +572,33 @@ ORDER BY ca.entry_seq ASC;`
 	var out []kernel.ChronicleEntry
 	for rows.Next() {
 		var (
-			tickVal, seqVal int64
-			category        string
-			textJSON        string
-			causeJSON       sql.NullString
+			tickVal, seqVal, actorVal int64
+			category                  string
+			textJSON                  string
+			causeJSON                 sql.NullString
 		)
-		if err := rows.Scan(&tickVal, &seqVal, &category, &textJSON, &causeJSON); err != nil {
+		if err := rows.Scan(&tickVal, &seqVal, &actorVal, &category, &textJSON, &causeJSON); err != nil {
 			return nil, err
 		}
 		var textRef kernel.TextRef
 		if err := json.Unmarshal([]byte(textJSON), &textRef); err != nil {
-			return nil, fmt.Errorf("unmarshal chronicle text: %w", err)
+			return nil, fmt.Errorf("decode chronicle text: %w", err)
 		}
-		var causeRef *kernel.TextRef
+		var causePtr *kernel.TextRef
 		if causeJSON.Valid && causeJSON.String != "" {
-			var cr kernel.TextRef
-			if err := json.Unmarshal([]byte(causeJSON.String), &cr); err != nil {
-				return nil, fmt.Errorf("unmarshal chronicle cause: %w", err)
+			var cRef kernel.TextRef
+			if err := json.Unmarshal([]byte(causeJSON.String), &cRef); err != nil {
+				return nil, fmt.Errorf("decode chronicle cause: %w", err)
 			}
-			causeRef = &cr
+			causePtr = &cRef
 		}
 		out = append(out, kernel.ChronicleEntry{
 			Tick:     kernel.Tick(tickVal),
-			Seq:      uint64(seqVal), // #nosec G115 -- non-negative seq
+			Seq:      uint64(seqVal),            // #nosec G115 -- non-negative sequence
+			ActorID:  kernel.EntityID(actorVal), // #nosec G115 -- non-negative entity id
 			Category: category,
 			Text:     textRef,
-			Cause:    causeRef,
+			Cause:    causePtr,
 		})
 	}
 	if err := rows.Err(); err != nil {

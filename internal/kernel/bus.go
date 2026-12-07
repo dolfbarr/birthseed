@@ -114,7 +114,19 @@ func (b *EventBus) Drain(ctx *TickContext) error {
 type ChronicleEntry struct {
 	Tick     Tick     `json:"tick"`
 	Seq      uint64   `json:"seq"`
+	ActorID  EntityID `json:"actor_id,omitempty"`
 	Category string   `json:"category"` // "macro", "market", "career", "family", "event", "fx"
 	Text     TextRef  `json:"text"`
 	Cause    *TextRef `json:"cause,omitempty"`
+}
+
+// IsWorldNewsChronicle reports whether a chronicle category represents a global/macro
+// world ticker entry subject to bounded retention (personal history is retained unbounded).
+func IsWorldNewsChronicle(category string) bool {
+	switch category {
+	case "macro", "market", "fx", "world", "tech":
+		return true
+	default:
+		return false
+	}
 }

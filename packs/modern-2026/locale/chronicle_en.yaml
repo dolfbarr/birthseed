@@ -1,0 +1,247 @@
+strings:
+  # Season anchors
+  chron.book.season.spring:
+    text: "In the spring of {{.Year}}"
+  chron.book.season.summer:
+    text: "That summer in {{.Year}}"
+  chron.book.season.autumn:
+    text: "By the autumn of {{.Year}}"
+  chron.book.season.winter:
+    text: "Through the winter of {{.Year}}"
+
+  # Chapter Archetype Title Pools (3 variants each)
+  chron.book.chap.prologue.v0:
+    text: "Prologue: First Light"
+  chron.book.chap.childhood.v0:
+    text: "The Early Years"
+  chron.book.chap.childhood.v1:
+    text: "Childhood in {{.City}}"
+  chron.book.chap.childhood.v2:
+    text: "Roots & First Steps"
+  chron.book.chap.youth_education.v0:
+    text: "Years of Study"
+  chron.book.chap.youth_education.v1:
+    text: "Lecture Halls & Crossroads"
+  chron.book.chap.youth_education.v2:
+    text: "Coming of Age"
+  chron.book.chap.early_career.v0:
+    text: "First Rungs on the Ladder"
+  chron.book.chap.early_career.v1:
+    text: "Finding a Calling"
+  chron.book.chap.early_career.v2:
+    text: "Learning the Trade"
+  chron.book.chap.career_ascent.v0:
+    text: "Years of Ascent"
+  chron.book.chap.career_ascent.v1:
+    text: "Momentum & Craft"
+  chron.book.chap.career_ascent.v2:
+    text: "High Tide of Ambition"
+  chron.book.chap.love_family.v0:
+    text: "Hearts & Shared Roofs"
+  chron.book.chap.love_family.v1:
+    text: "Kinship & Commitments"
+  chron.book.chap.love_family.v2:
+    text: "A Family Hearth"
+  chron.book.chap.venture_wealth.v0:
+    text: "Ventures & Balance Sheets"
+  chron.book.chap.venture_wealth.v1:
+    text: "Building an Enterprise"
+  chron.book.chap.venture_wealth.v2:
+    text: "Capital & Enterprise"
+  chron.book.chap.migration.v0:
+    text: "Distant Shores"
+  chron.book.chap.migration.v1:
+    text: "Under a New Skyline"
+  chron.book.chap.migration.v2:
+    text: "Crossing Borders"
+  chron.book.chap.crisis_trial.v0:
+    text: "Trials & Storms"
+  chron.book.chap.crisis_trial.v1:
+    text: "Through Narrow Straits"
+  chron.book.chap.crisis_trial.v2:
+    text: "Seasons of Reckoning"
+  chron.book.chap.civic_power.v0:
+    text: "The Public Arena"
+  chron.book.chap.civic_power.v1:
+    text: "Corridors of Mandate"
+  chron.book.chap.civic_power.v2:
+    text: "Civic Stewardship"
+  chron.book.chap.autumn_wisdom.v0:
+    text: "Autumn Harvest"
+  chron.book.chap.autumn_wisdom.v1:
+    text: "Quiet Anchors"
+  chron.book.chap.autumn_wisdom.v2:
+    text: "The Long Horizon"
+  chron.book.chap.epilogue.v0:
+    text: "The Measure of a Life"
+  chron.book.chap.epilogue.v1:
+    text: "What Remains"
+  chron.book.chap.epilogue.v2:
+    text: "Epilogue"
+
+  # Prologue & Epilogue Beats
+  chron.book.prologue.born.v0:
+    text: "{{.Actor}} was born in {{.City}}, {{.Country}}, stepping into a world already in motion."
+  chron.book.prologue.born.v1:
+    text: "Life began in {{.City}} ({{.Country}}), where {{.Actor}} took a first breath amid ordinary streets and distant horizons."
+  chron.book.prologue.start.v0:
+    text: "By age {{.Age}}, {{.Actor}} stood in {{.City}}, {{.Country}}, ready to trace an unbroken path forward."
+  chron.book.epilogue.death.v0:
+    text: "At {{.Age}} years old in {{.City}}, {{.Actor}} reached the quiet end of the road, leaving behind every choice etched into the years."
+  chron.book.epilogue.retire.v0:
+    text: "At age {{.Age}} in {{.City}}, {{.Actor}} stepped back from daily striving to gather the harvest of a full career."
+  chron.book.epilogue.ongoing.v0:
+    text: "At age {{.Age}}, {{.Actor}} remains active in {{.City}} ({{.Role}}), with the next chapters still unwritten."
+
+  # Quiet-Years Bridges
+  chron.book.bridge.quiet.v0:
+    forms:
+      one: "{{.Years}} quiet year passed without upheaval, carrying the story to age {{.Age}}."
+      other: "{{.Years}} quiet years passed without upheaval, carrying the story to age {{.Age}}."
+  chron.book.bridge.quiet.v1:
+    forms:
+      one: "For {{.Years}} unhurried year, daily routines held steady while age {{.Age}} approached."
+      other: "For {{.Years}} unhurried years, daily routines held steady while age {{.Age}} approached."
+  chron.book.bridge.steady.v0:
+    forms:
+      one: "{{.Years}} measured year unfolded in {{.City}}, laying quiet groundwork before age {{.Age}}."
+      other: "{{.Years}} measured years unfolded in {{.City}}, laying quiet groundwork before age {{.Age}}."
+
+  # Tier-1 Routine Aggregators
+  chron.book.agg.study.v0:
+    forms:
+      one: "{{.Actor}} logged {{.Count}} steady academic milestone along the way."
+      other: "{{.Actor}} strung together {{.Count}} steady academic milestones through patient study."
+  chron.book.agg.career.v0:
+    forms:
+      one: "{{.Actor}} notched {{.Count}} practical career step during this stretch."
+      other: "{{.Actor}} built momentum across {{.Count}} practical career steps during this stretch."
+  chron.book.agg.finance.v0:
+    forms:
+      one: "{{.Actor}} made {{.Count}} quiet adjustment to household finances."
+      other: "{{.Actor}} made {{.Count}} disciplined adjustments to loans and household accounts."
+  chron.book.agg.social.v0:
+    forms:
+      one: "{{.Actor}} tended to {{.Count}} everyday family and social tie."
+      other: "{{.Actor}} nurtured {{.Count}} everyday family and community ties."
+
+  # High-Impact Literary Event Pools (v0..v2)
+  chron.book.born.v0:
+    text: "{{.Actor}} came into the world in {{.City}}, {{.Country}}."
+  chron.book.born.v1:
+    text: "The story opened in {{.City}} ({{.Country}}), where {{.Actor}} entered life."
+  chron.book.born.v2:
+    text: "Born under the skies of {{.City}}, {{.Country}}, {{.Actor}} began the long journey."
+
+  chron.book.started_school.v0:
+    text: "{{.Actor}} crossed the threshold of primary school in {{.City}}, trading endless play for the first classroom rows."
+  chron.book.started_school.v1:
+    text: "In {{.City}}, early mornings soon belonged to primary school as {{.Actor}} learned to read the wider world."
+
+  chron.book.graduated_secondary.v0:
+    text: "{{.Actor}} finished secondary school in {{.City}}, standing at the edge of adulthood."
+  chron.book.graduated_secondary.v1:
+    text: "With final exams behind in {{.City}}, secondary school closed and a broader road opened ahead."
+
+  chron.book.came_of_age.v0:
+    text: "Turning {{.Age}}, {{.Actor}} stepped across the legal threshold of adulthood."
+  chron.book.came_of_age.v1:
+    text: "At {{.Age}}, childhood receded for good; every choice ahead now carried adult weight."
+
+  chron.book.degree_graduated.v0:
+    text: "After years of seminars and midnight drafts, {{.Actor}} earned a {{.Degree}}."
+  chron.book.degree_graduated.v1:
+    text: "The long discipline paid off: {{.Actor}} graduated with a {{.Degree}}."
+
+  chron.book.hired.v0:
+    text: "{{.Actor}} stepped into a new position as {{.Role}} ({{.Remote}}), eager to prove what steady work could build."
+  chron.book.hired.v1:
+    text: "A fresh contract arrived: {{.Actor}} took up duties as {{.Role}} ({{.Remote}})."
+  chron.book.hired.v2:
+    text: "{{.Actor}} joined a new team as {{.Role}} ({{.Remote}}), opening a distinct chapter of working life."
+
+  chron.book.promoted.v0:
+    text: "Sustained execution earned recognition — {{.Actor}} secured a +{{.Pct}}% raise and wider trust."
+  chron.book.promoted.v1:
+    text: "Month after month of delivery paid off with a +{{.Pct}}% boost in compensation."
+  chron.book.promoted.v2:
+    text: "Standing higher on the ladder, {{.Actor}} saw salary rise by +{{.Pct}}%."
+
+  chron.book.layoff_severance.v0:
+    text: "{{.Actor}} parted ways with the {{.Role}} seat on {{.Months}}m severance, facing an abrupt pause in routine."
+  chron.book.layoff_severance.v1:
+    text: "A restructuring closed the {{.Role}} chapter with {{.Months}}m severance, returning {{.Actor}} to the open market."
+
+  chron.book.relocated.v0:
+    text: "{{.Actor}} packed up a life and moved to {{.City}}, {{.Country}}, testing ambition against unfamiliar streets."
+  chron.book.relocated.v1:
+    text: "Crossing into {{.Country}}, {{.Actor}} settled in {{.City}} and began rewriting daily habits from scratch."
+  chron.book.relocated.v2:
+    text: "A one-way ticket carried {{.Actor}} to {{.City}} ({{.Country}}), opening a foreign horizon."
+
+  chron.book.married.v0:
+    text: "{{.Actor}} and {{.Target}} exchanged vows and wove two separate households into one shared life."
+  chron.book.married.v1:
+    text: "With {{.Target}} beside, {{.Actor}} entered marriage, anchoring the years ahead in shared trust."
+  chron.book.married.v2:
+    text: "{{.Actor}} married {{.Target}}, turning a private promise into a lasting partnership."
+
+  chron.book.divorced.v0:
+    text: "The marriage with {{.Target}} unraveled, ending in divorce and divided accounts."
+  chron.book.divorced.v1:
+    text: "Unable to bridge growing distance, {{.Actor}} and {{.Target}} formally parted ways."
+
+  chron.book.child_born.v0:
+    text: "The household grew warmer with the arrival of {{.Child}}, shifting every priority overnight."
+  chron.book.child_born.v1:
+    text: "{{.Actor}} welcomed {{.Child}} into the family, marking the start of a generation's watch."
+
+  chron.book.child_born_solo.v0:
+    text: "{{.Actor}} welcomed {{.Count}} newborn child, taking on the quiet courage of raising a family solo."
+  chron.book.child_born_marital.v0:
+    text: "{{.Actor}} and {{.Target}} welcomed {{.Count}} newborn child, filling their home with new laughter and sleepless nights."
+
+  chron.book.business_started.v0:
+    text: "{{.Actor}} incorporated {{.Business}}, staking savings and pride on an independent venture."
+  chron.book.business_started.v1:
+    text: "Stepping beyond payroll security, {{.Actor}} launched {{.Business}}."
+
+  chron.book.business_exit.v0:
+    text: "Years of risk crystallized as {{.Actor}} sold {{.Business}}, turning equity into liquid freedom."
+  chron.book.business_exit.v1:
+    text: "Closing the founder's ledger, {{.Actor}} exited {{.Business}} with realized proceeds."
+
+  chron.book.business_failed.v0:
+    text: "The attempt to launch a {{.Sector}} venture in {{.City}} fell short, leaving bruises and hard-won lessons."
+
+  chron.book.mortgage.v0:
+    text: "{{.Actor}} signed mortgage papers in {{.City}}, trading years of installments for a key of their own."
+  chron.book.loan_paid_off.v0:
+    text: "The final ledger balance hit zero: {{.Actor}} paid off {{.Kind}} in full."
+  chron.book.bankruptcy_filed.v0:
+    text: "Crushing liabilities forced bankruptcy ({{.Discharged}} discharged), wiping the slate clean at steep cost to credit."
+
+  chron.book.civic_elected.v0:
+    text: "Voters in {{.Country}} delivered a mandate, sweeping {{.Actor}} into office as {{.Title}}."
+  chron.book.civic_elected.v1:
+    text: "After a hard campaign, {{.Actor}} won election in {{.Country}} and stepped into the role of {{.Title}}."
+
+  chron.book.incarcerated.v0:
+    text: "The gavel fell hard: {{.Actor}} was sentenced to {{.Months}} months in custody, watching the outside world lock shut."
+  chron.book.released_prison.v0:
+    text: "Stepping back past the gate after custody, {{.Actor}} faced the slow work of rebuilding legal standing."
+
+  chron.book.relative_died.v0:
+    text: "Grief settled over the household when {{.Name}} passed away at age {{.Age}}."
+  chron.book.relative_died.v1:
+    text: "Loss left a quiet chair at the table: {{.Name}} died at {{.Age}}, leaving memories behind."
+
+  chron.book.retired.v0:
+    text: "At {{.Age}}, {{.Actor}} closed the working ledger and stepped into retirement."
+  chron.book.retired.v1:
+    text: "Reaching age {{.Age}}, {{.Actor}} traded deadlines and commutes for unhurried mornings."
+
+  chron.book.death.v0:
+    text: "At age {{.Age}}, the long chronicle closed as {{.Actor}} passed peacefully into memory."
+  chron.book.death.v1:
+    text: "After {{.Age}} years of striving, wandering, and endurance, the journey of {{.Actor}} came to its final rest."

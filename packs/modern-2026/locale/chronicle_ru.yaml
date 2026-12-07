@@ -1,0 +1,261 @@
+strings:
+  # Season anchors
+  chron.book.season.spring:
+    text: "Весной {{.Year}} года"
+  chron.book.season.summer:
+    text: "Летом {{.Year}} года"
+  chron.book.season.autumn:
+    text: "Осенью {{.Year}} года"
+  chron.book.season.winter:
+    text: "Зимой {{.Year}} года"
+
+  # Chapter Archetype Title Pools (3 variants each)
+  chron.book.chap.prologue.v0:
+    text: "Пролог: Первый горизонт"
+  chron.book.chap.childhood.v0:
+    text: "Ранние годы"
+  chron.book.chap.childhood.v1:
+    text: "Детство {{prep:в:.City:pre}}"
+  chron.book.chap.childhood.v2:
+    text: "Истоки и первые шаги"
+  chron.book.chap.youth_education.v0:
+    text: "Годы учёбы"
+  chron.book.chap.youth_education.v1:
+    text: "Аудитории и экзамены"
+  chron.book.chap.youth_education.v2:
+    text: "Время становления"
+  chron.book.chap.early_career.v0:
+    text: "Первые ступени"
+  chron.book.chap.early_career.v1:
+    text: "Поиск призвания"
+  chron.book.chap.early_career.v2:
+    text: "Начало пути"
+  chron.book.chap.career_ascent.v0:
+    text: "Годы подъёма"
+  chron.book.chap.career_ascent.v1:
+    text: "Мастерство и размах"
+  chron.book.chap.career_ascent.v2:
+    text: "Время свершений"
+  chron.book.chap.love_family.v0:
+    text: "Очаг и близкие"
+  chron.book.chap.love_family.v1:
+    text: "Семейная глава"
+  chron.book.chap.love_family.v2:
+    text: "Общий дом"
+  chron.book.chap.venture_wealth.v0:
+    text: "Дело и капитал"
+  chron.book.chap.venture_wealth.v1:
+    text: "Собственное предприятие"
+  chron.book.chap.venture_wealth.v2:
+    text: "Большая ставка"
+  chron.book.chap.migration.v0:
+    text: "Далёкие берега"
+  chron.book.chap.migration.v1:
+    text: "Под новым небом"
+  chron.book.chap.migration.v2:
+    text: "За горизонтом"
+  chron.book.chap.crisis_trial.v0:
+    text: "Полоса испытаний"
+  chron.book.chap.crisis_trial.v1:
+    text: "Сквозь шторм"
+  chron.book.chap.crisis_trial.v2:
+    text: "Время расплаты"
+  chron.book.chap.civic_power.v0:
+    text: "На общественной арене"
+  chron.book.chap.civic_power.v1:
+    text: "Коридоры власти"
+  chron.book.chap.civic_power.v2:
+    text: "Мандат и ответственность"
+  chron.book.chap.autumn_wisdom.v0:
+    text: "Осенний урожай"
+  chron.book.chap.autumn_wisdom.v1:
+    text: "Тихая пристань"
+  chron.book.chap.autumn_wisdom.v2:
+    text: "Зрелые годы"
+  chron.book.chap.epilogue.v0:
+    text: "Мера прожитой жизни"
+  chron.book.chap.epilogue.v1:
+    text: "То, что остаётся"
+  chron.book.chap.epilogue.v2:
+    text: "Эпилог"
+
+  # Prologue & Epilogue Beats
+  chron.book.prologue.born.v0:
+    text: "{{.Actor}} {{g:родился|родилась|родились}} {{prep:в:.City:pre}} ({{.Country}}) — в мире, который уже спешил вперёд."
+  chron.book.prologue.born.v1:
+    text: "История началась {{prep:в:.City:pre}} ({{.Country}}), где {{.Actor}} {{g:сделал|сделала|сделали}} первый вдох среди привычных улиц."
+  chron.book.prologue.start.v0:
+    text: "К {{.Age}} годам {{.Actor}} {{g:оказался|оказалась|оказались}} {{prep:в:.City:pre}} ({{.Country}}) с открытой дорогой впереди."
+  chron.book.epilogue.death.v0:
+    text: "В возрасте {{.Age}} лет {{prep:в:.City:pre}} {{.Actor}} {{g:завершил|завершила|завершили}} жизненный путь, оставив после себя след каждого выбора."
+  chron.book.epilogue.retire.v0:
+    text: "В {{.Age}} лет {{prep:в:.City:pre}} {{.Actor}} {{g:отошёл|отошла|отошли}} от суеты дел, чтобы спокойно оглянуться на пройденную дорогу."
+  chron.book.epilogue.ongoing.v0:
+    text: "Сегодня в возрасте {{.Age}} лет {{.Actor}} продолжает жизнь {{prep:в:.City:pre}} ({{.Role}}), и следующие страницы ещё не дописаны."
+
+  # Quiet-Years Bridges
+  chron.book.bridge.quiet.v0:
+    forms:
+      one: "Прошёл {{.Years}} спокойный год без потрясений, приблизив возраст {{.Age}}."
+      few: "Прошло {{.Years}} спокойных года без потрясений, приблизив возраст {{.Age}}."
+      many: "Прошло {{.Years}} спокойных лет без потрясений, приблизив возраст {{.Age}}."
+      other: "Прошло {{.Years}} спокойных лет без потрясений, приблизив возраст {{.Age}}."
+  chron.book.bridge.quiet.v1:
+    forms:
+      one: "Целый {{.Years}} год будни шли ровной чередой, незаметно ведя к рубежу {{.Age}} лет."
+      few: "Следующие {{.Years}} года будни шли ровной чередой, незаметно ведя к рубежу {{.Age}} лет."
+      many: "Следующие {{.Years}} лет будни шли ровной чередой, незаметно ведя к рубежу {{.Age}} лет."
+      other: "Следующие {{.Years}} лет будни шли ровной чередой, незаметно ведя к рубежу {{.Age}} лет."
+  chron.book.bridge.steady.v0:
+    forms:
+      one: "Размеренный {{.Years}} год {{prep:в:.City:pre}} заложил прочную основу к {{.Age}} годам."
+      few: "Размеренные {{.Years}} года {{prep:в:.City:pre}} заложили прочную основу к {{.Age}} годам."
+      many: "Размеренные {{.Years}} лет {{prep:в:.City:pre}} заложили прочную основу к {{.Age}} годам."
+      other: "Размеренные {{.Years}} лет {{prep:в:.City:pre}} заложили прочную основу к {{.Age}} годам."
+
+  # Tier-1 Routine Aggregators
+  chron.book.agg.study.v0:
+    forms:
+      one: "{{.Actor}} {{g:отметился|отметилась|отметились}} {{.Count}} заметным учебным шагом."
+      few: "{{.Actor}} {{g:сложил|сложила|сложили}} {{.Count}} упорных учебных этапа в общую копилку знаний."
+      many: "{{.Actor}} {{g:преодолел|преодолела|преодолели}} {{.Count}} учебных рубежей подряд, шаг за шагом оттачивая подготовку."
+      other: "{{.Actor}} {{g:преодолел|преодолела|преодолели}} {{.Count}} учебных рубежей подряд, шаг за шагом оттачивая подготовку."
+  chron.book.agg.career.v0:
+    forms:
+      one: "{{.Actor}} {{g:сделал|сделала|сделали}} {{.Count}} практический шаг в профессии."
+      few: "{{.Actor}} {{g:укрепил|укрепила|укрепили}} позиции через {{.Count}} последовательных рабочих шага."
+      many: "{{.Actor}} {{g:выстроил|выстроила|выстроили}} прочную репутацию за {{.Count}} профессиональных шагов подряд."
+      other: "{{.Actor}} {{g:выстроил|выстроила|выстроили}} прочную репутацию за {{.Count}} профессиональных шагов подряд."
+  chron.book.agg.finance.v0:
+    forms:
+      one: "{{.Actor}} {{g:внёс|внесла|внесли}} {{.Count}} спокойную правку в личные счета."
+      few: "{{.Actor}} {{g:провёл|провела|провели}} {{.Count}} взвешенные финансовые операции по счетам и кредитам."
+      many: "{{.Actor}} {{g:упорядочил|упорядочила|упорядочили}} личный бюджет за {{.Count}} последовательных финансовых шагов."
+      other: "{{.Actor}} {{g:упорядочил|упорядочила|упорядочили}} личный бюджет за {{.Count}} последовательных финансовых шагов."
+  chron.book.agg.social.v0:
+    forms:
+      one: "{{.Actor}} {{g:уделил|уделила|уделили}} внимание {{.Count}} домашней заботе."
+      few: "{{.Actor}} {{g:укрепил|укрепила|укрепили}} семейный круг через {{.Count}} тёплых события."
+      many: "{{.Actor}} бережно {{g:поддерживал|поддерживала|поддерживали}} семейный уклад на протяжении {{.Count}} бытовых событий."
+      other: "{{.Actor}} бережно {{g:поддерживал|поддерживала|поддерживали}} семейный уклад на протяжении {{.Count}} бытовых событий."
+
+  # High-Impact Literary Event Pools (v0..v2)
+  chron.book.born.v0:
+    text: "{{.Actor}} {{g:появился|появилась|появились}} на свет {{prep:в:.City:pre}} ({{.Country}})."
+  chron.book.born.v1:
+    text: "Эта история началась {{prep:в:.City:pre}} ({{.Country}}), где {{.Actor}} {{g:сделал|сделала|сделали}} первый вдох."
+  chron.book.born.v2:
+    text: "{{.Actor}} {{g:родился|родилась|родились}} под небом {{.City:gen}} ({{.Country}}), начиная свой долгий путь."
+
+  chron.book.started_school.v0:
+    text: "{{.Actor}} {{g:пошёл|пошла|пошли}} в начальную школу {{prep:в:.City:pre}}, сменив беззаботные игры на первые тетради."
+  chron.book.started_school.v1:
+    text: "Утренние дороги {{prep:в:.City:pre}} теперь вели в класс — {{.Actor}} {{g:начал|начала|начали}} учёбу в школе."
+
+  chron.book.graduated_secondary.v0:
+    text: "{{.Actor}} {{g:окончил|окончила|окончили}} среднюю школу {{prep:в:.City:pre}}, оказавшись на пороге самостоятельности."
+  chron.book.graduated_secondary.v1:
+    text: "Школьный звонок {{prep:в:.City:pre}} стих в последний раз — впереди открывалась взрослая жизнь."
+
+  chron.book.came_of_age.v0:
+    text: "В возрасте {{.Age}} лет {{.Actor}} {{g:достиг|достигла|достигли}} совершеннолетия и права самому отвечать за судьбу."
+  chron.book.came_of_age.v1:
+    text: "С наступлением {{.Age}} лет детство осталось позади; каждое дальнейшее решение ложилось на собственные плечи."
+
+  chron.book.degree_graduated.v0:
+    text: "Позади остались зачёты и бессонные ночи: {{.Actor}} {{g:получил|получила|получили}} диплом {{.Degree}}."
+  chron.book.degree_graduated.v1:
+    text: "Многолетний труд увенчался выпуском — {{.Actor}} {{g:получил|получила|получили}} степень {{.Degree}}."
+
+  chron.book.hired.v0:
+    text: "{{.Actor}} {{g:вышел|вышла|вышли}} на новую работу на позицию {{.Role:gen}} ({{.Remote}}), рассчитывая показать себя делом."
+  chron.book.hired.v1:
+    text: "Подписанный контракт открыл новую страницу: {{.Actor}} {{g:вступил|вступила|вступили}} в должность {{.Role:gen}} ({{.Remote}})."
+  chron.book.hired.v2:
+    text: "{{.Actor}} {{g:заступил|заступила|заступили}} на место {{.Role:gen}} ({{.Remote}}), задав новый ритм будням."
+
+  chron.book.promoted.v0:
+    text: "Упорство принесло плоды — {{.Actor}} {{g:добился|добилась|добились}} повышения и прибавки +{{.Pct}}% к доходу."
+  chron.book.promoted.v1:
+    text: "Месяцы точной работы принесли повышение и прибавку к жалованью на +{{.Pct}}%."
+  chron.book.promoted.v2:
+    text: "{{.Actor}} {{g:поднялся|поднялась|поднялись}} на ступень выше, получив рост оплаты на +{{.Pct}}%."
+
+  chron.book.layoff_severance.v0:
+    text: "{{.Actor}} {{g:расстался|рассталась|расстались}} с местом {{.Role:gen}} с выплатой на {{.Months}} мес. и неожиданной паузой."
+  chron.book.layoff_severance.v1:
+    text: "Сокращение закрыло главу на посту {{.Role:gen}}, и {{.Actor}} {{g:получил|получила|получили}} компенсацию на {{.Months}} мес. на время нового поиска."
+
+  chron.book.relocated.v0:
+    text: "{{.Actor}} {{g:собрал|собрала|собрали}} вещи и {{g:переехал|переехала|переехали}} {{prep:в:.City:acc}} ({{.Country}}), решившись проверить себя в незнакомом городе."
+  chron.book.relocated.v1:
+    text: "Пересекая границу ({{.Country}}), {{.Actor}} {{g:обосновался|обосновалась|обосновались}} {{prep:в:.City:pre}}, заново выстраивая быт."
+  chron.book.relocated.v2:
+    text: "Дальняя дорога привела, и {{.Actor}} {{g:приехал|приехала|приехали}} {{prep:в:.City:acc}} ({{.Country}}), открыв новый горизонт."
+
+  chron.book.married.v0:
+    text: "{{.Actor}} {{g:связал|связала|связали}} судьбу {{prep:с:.Target:ins}}, соединив две отдельные жизни под одной крышей."
+  chron.book.married.v1:
+    text: "Заключив брак {{prep:с:.Target:ins}}, {{.Actor}} {{g:обрёл|обрела|обрели}} точку опоры на долгие годы вперёд."
+  chron.book.married.v2:
+    text: "{{.Actor}} и {{.Target}} вступили в брак, открыв общую семейную историю."
+
+  chron.book.divorced.v0:
+    text: "Брак {{prep:с:.Target:ins}} исчерпал себя и завершился разводом и разделом имущества."
+  chron.book.divorced.v1:
+    text: "Не сумев преодолеть трещину, {{.Actor}} и {{.Target}} официально разошлись."
+
+  chron.book.child_born.v0:
+    text: "В доме стало теплее и теснее забот: на свет {{g:появился|появилась|появились}} {{.Child}}."
+  chron.book.child_born.v1:
+    text: "{{.Actor}} {{g:принял|приняла|приняли}} на руки нового члена семьи — в жизни появилось имя {{.Child}}."
+
+  chron.book.child_born_solo.v0:
+    text: "{{.Actor}} {{g:встретил|встретила|встретили}} рождение ребёнка ({{.Count}}) и в одиночку {{g:взял|взяла|взяли}} на себя заботу о новом поколении."
+  chron.book.child_born_marital.v0:
+    text: "У пары ({{.Actor}} и {{.Target}}) появился малыш ({{.Count}}), мгновенно перевернув привычный уклад дома."
+
+  chron.book.business_started.v0:
+    text: "{{.Actor}} {{g:основал|основала|основали}} компанию «{{.Business}}», поставив накопления и время на собственное дело."
+  chron.book.business_started.v1:
+    text: "Оставив прежние рамки позади, {{.Actor}} {{g:запустил|запустила|запустили}} проект «{{.Business}}»."
+
+  chron.book.business_exit.v0:
+    text: "Годы риска окупились: {{.Actor}} {{g:продал|продала|продали}} «{{.Business}}», превратив долю в свободный капитал."
+  chron.book.business_exit.v1:
+    text: "Закрыв книгу основателя, {{.Actor}} {{g:вышел|вышла|вышли}} из «{{.Business}}» с вырученной прибылью."
+
+  chron.book.business_failed.v0:
+    text: "Попытка запустить проект «{{.Sector}}» {{prep:в:.City:pre}} не выдержала первых месяцев, оставив тяжёлый, но ценный урок."
+
+  chron.book.mortgage.v0:
+    text: "{{.Actor}} {{g:оформил|оформила|оформили}} ипотеку {{prep:в:.City:pre}}, обменяв долгие годы выплат на собственные стены."
+  chron.book.loan_paid_off.v0:
+    text: "Последний платёж закрыл счёт под ноль: {{.Actor}} полностью {{g:закрыл|закрыла|закрыли}} обязательство ({{.Kind}})."
+  chron.book.bankruptcy_filed.v0:
+    text: "Груз обязательств привёл к банкротству (списано {{.Discharged}}), обнулив прежний рейтинг ради передышки."
+
+  chron.book.civic_elected.v0:
+    text: "Избиратели {{.Country:gen}} вручили мандат: {{.Actor}} {{g:занял|заняла|заняли}} пост «{{.Title}}»."
+  chron.book.civic_elected.v1:
+    text: "Напряжённая кампания {{prep:в:.Country:pre}} завершилась победой: {{.Actor}} {{g:занял|заняла|заняли}} должность «{{.Title}}»."
+
+  chron.book.incarcerated.v0:
+    text: "Приговор суда оказался суровым: {{.Actor}} {{g:получил|получила|получили}} {{.Months}} мес. заключения за тюремными воротами."
+  chron.book.released_prison.v0:
+    text: "Выйдя на свободу по окончании срока, {{.Actor}} {{g:приступил|приступила|приступили}} к медленному возвращению к обычной жизни."
+
+  chron.book.relative_died.v0:
+    text: "В дом вошла утрата: в возрасте {{.Age}} лет скончался близкий человек — {{.Name}}."
+  chron.book.relative_died.v1:
+    text: "Смерть в возрасте {{.Age}} лет унесла {{.Name:acc}}, оставив за столом пустое место и долгую память."
+
+  chron.book.retired.v0:
+    text: "В {{.Age}} лет {{.Actor}} {{g:завершил|завершила|завершили}} трудовой стаж и {{g:вышел|вышла|вышли}} на заслуженный отдых."
+  chron.book.retired.v1:
+    text: "Достигнув {{.Age}} лет, {{.Actor}} {{g:оставил|оставила|оставили}} рабочую гонку ради спокойных рассветов."
+
+  chron.book.death.v0:
+    text: "В возрасте {{.Age}} лет долгая хроника оборвалась — {{.Actor}} {{g:ушёл|ушла|ушли}} из жизни."
+  chron.book.death.v1:
+    text: "После {{.Age}} лет поисков, перемен и трудов {{.Actor}} {{g:завершил|завершила|завершили}} земной путь."

@@ -91,6 +91,7 @@ func (ctx *TickContext) RecordChronicle(category string, text TextRef, cause *Te
 	entry := ChronicleEntry{
 		Tick:     ctx.State.Clock.Tick,
 		Seq:      ctx.State.NextChronicleSeq(),
+		ActorID:  ctx.State.ActiveActorID,
 		Category: category,
 		Text:     text,
 		Cause:    cause,
@@ -120,6 +121,7 @@ type WorldState struct {
 	RedenomFactor     map[ResourceID]float64 `json:"redenom_factor,omitempty"`
 	Chronicle         []ChronicleEntry       `json:"chronicle,omitempty"`
 	MaxChronicle      int                    `json:"max_chronicle"`
+	MaxWorldNews      int                    `json:"max_world_news,omitempty"`
 	EventSeqCounter   uint64                 `json:"event_seq_counter"`
 	ChronSeqCounter   uint64                 `json:"chron_seq_counter"`
 }
@@ -139,7 +141,8 @@ func NewWorldState(seed uint64, cal CalendarDef, resources []ResourceDef, fxPool
 		StoryletCooldowns: make(map[string]Tick),
 		CurrencyEpoch:     make(map[ResourceID]int),
 		RedenomFactor:     make(map[ResourceID]float64),
-		MaxChronicle:      500,
+		MaxChronicle:      0,
+		MaxWorldNews:      200,
 	}
 	for _, r := range resources {
 		ws.CurrencyEpoch[r.ID] = 0
@@ -163,13 +166,36 @@ func (ws *WorldState) NextChronicleSeq() uint64 {
 // AppendChronicle adds an entry to the bounded in-memory UI cache ring buffer.
 func (ws *WorldState) AppendChronicle(e ChronicleEntry) {
 	ws.Chronicle = append(ws.Chronicle, e)
-	limit := ws.MaxChronicle
+	if ws.MaxWorldNews == 0 && ws.MaxChronicle > 0 {
+		if len(ws.Chronicle) > ws.MaxChronicle {
+			ws.Chronicle = ws.Chronicle[len(ws.Chronicle)-ws.MaxChronicle:]
+		}
+		return
+	}
+	limit := ws.MaxWorldNews
 	if limit <= 0 {
-		limit = 500
+		limit = 200
 	}
-	if len(ws.Chronicle) > limit {
-		ws.Chronicle = ws.Chronicle[len(ws.Chronicle)-limit:]
+	worldCount := 0
+	for _, entry := range ws.Chronicle {
+		if IsWorldNewsChronicle(entry.Category) {
+			worldCount++
+		}
 	}
+	if worldCount <= limit {
+		return
+	}
+	toDrop := worldCount - limit
+	dst := 0
+	for _, entry := range ws.Chronicle {
+		if toDrop > 0 && IsWorldNewsChronicle(entry.Category) {
+			toDrop--
+			continue
+		}
+		ws.Chronicle[dst] = entry
+		dst++
+	}
+	ws.Chronicle = ws.Chronicle[:dst]
 }
 
 // EnqueueInterrupt appends a PendingInterrupt and keeps the FIFO queue canonically sorted.

@@ -41,6 +41,27 @@ linters:
               desc: "internal/i18n must have zero internal package dependencies"
             - pkg: "worldline/packs"
               desc: "internal/i18n must not import packs"
+        chronicle_isolation:
+          files:
+            - "**/internal/chronicle/**"
+            - "!**/*_test.go"
+          deny:
+            - pkg: "worldline/internal/sim"
+              desc: "internal/chronicle must not import sim"
+            - pkg: "worldline/internal/systems"
+              desc: "internal/chronicle must not import systems"
+            - pkg: "worldline/internal/storage"
+              desc: "internal/chronicle must not import storage"
+            - pkg: "worldline/internal/config"
+              desc: "internal/chronicle must not import config"
+            - pkg: "worldline/internal/tui"
+              desc: "internal/chronicle must not import tui"
+            - pkg: "worldline/internal/domain"
+              desc: "internal/chronicle must not import domain"
+            - pkg: "worldline/internal/statsdb"
+              desc: "internal/chronicle must not import statsdb"
+            - pkg: "worldline/packs"
+              desc: "internal/chronicle must not import packs"
         config_isolation:
           files:
             - "**/internal/config/**"

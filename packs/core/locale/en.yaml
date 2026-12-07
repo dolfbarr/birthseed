@@ -251,6 +251,30 @@ strings:
     text: "Current Focus"
   ui.life.journal:
     text: "Life Story"
+  ui.life.book:
+    text: "Life Book"
+  ui.life.book_hint:
+    text: "[Log | Book · B]"
+  ui.life.book_compact_hint:
+    text: "[B: Book]"
+  ui.book.title:
+    text: "Memoirs & Life Chronicle"
+  ui.book.toc:
+    text: "Chapters"
+  ui.book.empty:
+    text: "Your story is just beginning. Step through time to compose chapters."
+  ui.book.footer:
+    text: "[←/→ / Click] Chapter · [↑/↓] Scroll · [S] Save Biography · [L] EN/RU · [Esc] Close"
+  ui.book.desk_footer:
+    text: "[←/→] Chapter · [Tab] Full Memoir · [B] Log · [J] Graph"
+  ui.book.saved:
+    text: "Biography saved to {{.Path}}"
+  ui.book.save_failed:
+    text: "Could not save biography: {{.Err}}"
+  ui.book.btn_memoir:
+    text: "[Tab: Full Memoir]"
+  ui.book.btn_save:
+    text: "[S: Save]"
   ui.life.world_news:
     text: "World News"
   ui.life.opps:
@@ -279,8 +303,10 @@ strings:
     text: "Start a New Life"
   ui.end.dossier:
     text: "Read Full Dossier"
+  ui.end.book:
+    text: "Read Life Book"
   ui.end.footer:
-    text: "[↑/↓ / Click] Select Heir · [Enter] Continue as Heir · [N] New Life · [E] Dossier · [Q] Quit"
+    text: "[↑/↓ / Click] Select Heir · [Enter] Continue as Heir · [N] New Life · [B] Book · [E] Dossier · [Q] Quit"
   ui.sandbox_only:
     text: "Timeline branching is available in Sandbox mode only."
   ui.sub.jobs:

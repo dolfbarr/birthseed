@@ -253,6 +253,30 @@ strings:
     text: "Главное занятие"
   ui.life.journal:
     text: "История жизни"
+  ui.life.book:
+    text: "Книга жизни"
+  ui.life.book_hint:
+    text: "[Журнал | Книга · B]"
+  ui.life.book_compact_hint:
+    text: "[B: Книга]"
+  ui.book.title:
+    text: "Мемуары и хроника жизни"
+  ui.book.toc:
+    text: "Главы"
+  ui.book.empty:
+    text: "История только начинается. Сделайте первые шаги, чтобы появились главы."
+  ui.book.footer:
+    text: "[←/→ / Клик] Глава · [↑/↓] Прокрутка · [S] Сохранить · [L] EN/RU · [Esc] Закрыть"
+  ui.book.desk_footer:
+    text: "[←/→] Глава · [Tab] Читать книгу · [B] Журнал · [J] Граф"
+  ui.book.saved:
+    text: "Биография сохранена: {{.Path}}"
+  ui.book.save_failed:
+    text: "Не удалось сохранить биографию: {{.Err}}"
+  ui.book.btn_memoir:
+    text: "[Tab: Вся книга]"
+  ui.book.btn_save:
+    text: "[S: Сохранить]"
   ui.life.world_news:
     text: "Мировые новости"
   ui.life.opps:
@@ -281,8 +305,10 @@ strings:
     text: "Начать новую жизнь"
   ui.end.dossier:
     text: "Полное досье"
+  ui.end.book:
+    text: "Книга жизни"
   ui.end.footer:
-    text: "[↑/↓ / Клик] Наследник · [Enter] Продолжить · [N/Т] Новая жизнь · [E/У] Досье · [Q/Й] Выход"
+    text: "[↑/↓ / Клик] Наследник · [Enter] Продолжить · [N/Т] Новая жизнь · [B/И] Книга · [E/У] Досье · [Q/Й] Выход"
   ui.sandbox_only:
     text: "Ветвление таймлайнов доступно только в режиме Песочницы."
   ui.sub.jobs:

@@ -3,11 +3,14 @@ package storage_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	_ "modernc.org/sqlite"
 
 	"worldline/internal/kernel"
 	"worldline/internal/storage"
@@ -325,5 +328,85 @@ func TestTimelineStoreMultiGenLCAErrorAndSchemaVersionGuards(t *testing.T) {
 	_ = os.WriteFile(badFile, []byte("x"), 0o600)
 	if _, err := storage.OpenTimelineStore(ctx, badFile); err == nil {
 		t.Fatal("expected error opening store over regular file path")
+	}
+}
+
+func TestTimelineStoreSchemaV2ActorFilterAndV1Upgrade(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	dir := t.TempDir()
+	store, err := storage.OpenTimelineStore(ctx, dir)
+	if err != nil {
+		t.Fatalf("OpenTimelineStore: %v", err)
+	}
+	if err := store.CreateTimeline(ctx, storage.TimelineMeta{
+		ID:          "root",
+		Name:        "Dynasty",
+		Seed:        7,
+		PackSimHash: "h1",
+		Packs:       []string{"core"},
+	}, []byte(`{}`)); err != nil {
+		t.Fatalf("CreateTimeline: %v", err)
+	}
+	if err := store.RecordTurn(ctx, "root", storage.TurnBatch{
+		HeadTick:     10,
+		HeadSeq:      1,
+		HeadChronSeq: 3,
+		NewChronicle: []kernel.ChronicleEntry{
+			{Tick: 1, Seq: 1, ActorID: 10, Category: "life", Text: kernel.NewTextRef("a10.1", nil)},
+			{Tick: 2, Seq: 2, ActorID: 20, Category: "life", Text: kernel.NewTextRef("a20.1", nil)},
+			{Tick: 3, Seq: 3, ActorID: 10, Category: "career", Text: kernel.NewTextRef("a10.2", nil)},
+		},
+	}); err != nil {
+		t.Fatalf("RecordTurn: %v", err)
+	}
+	got10, err := store.QueryActorChronicle(ctx, "root", 10, 0)
+	if err != nil || len(got10) != 2 || got10[0].ActorID != 10 || got10[1].Text.Key != "a10.2" {
+		t.Fatalf("QueryActorChronicle(10) unexpected: %+v err=%v", got10, err)
+	}
+	got20Lim, err := store.QueryActorChronicle(ctx, "root", 20, 1)
+	if err != nil || len(got20Lim) != 1 || got20Lim[0].Text.Key != "a20.1" {
+		t.Fatalf("QueryActorChronicle(20, limit=1) unexpected: %+v err=%v", got20Lim, err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatalf("Close before downgrade: %v", err)
+	}
+
+	// Simulate an existing v1 SQLite database (no actor_id column, schema_meta version=1) and upgrade to v2.
+	rawDB, err := sql.Open("sqlite", store.DBPath())
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+	for _, stmt := range []string{
+		`DROP INDEX IF EXISTS idx_chronicle_tl_actor_seq;`,
+		`ALTER TABLE chronicle_archive DROP COLUMN actor_id;`,
+		`DELETE FROM schema_meta WHERE version > 1;`,
+	} {
+		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {
+			_ = rawDB.Close()
+			t.Fatalf("downgrade stmt %q: %v", stmt, err)
+		}
+	}
+	_ = rawDB.Close()
+
+	upgraded, err := storage.OpenTimelineStore(ctx, dir)
+	if err != nil {
+		t.Fatalf("OpenTimelineStore v1->v2 upgrade: %v", err)
+	}
+	defer func() { _ = upgraded.Close() }()
+
+	if ver, err := upgraded.SchemaVersion(ctx); err != nil || ver != 2 {
+		t.Fatalf("expected upgraded SchemaVersion=2, got %d (err=%v)", ver, err)
+	}
+	// Pre-upgrade rows receive default actor_id=0 and remain visible via QueryActorChronicle compatibility filter.
+	migratedRows, err := upgraded.QueryActorChronicle(ctx, "root", 99, 0)
+	if err != nil || len(migratedRows) != 3 {
+		t.Fatalf("expected 3 legacy rows with default actor_id=0 after v1->v2 upgrade, got %d (err=%v)", len(migratedRows), err)
+	}
+	for _, r := range migratedRows {
+		if r.ActorID != 0 {
+			t.Fatalf("expected default ActorID=0 on migrated v1 row, got %+v", r)
+		}
 	}
 }

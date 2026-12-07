@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 1
+const CurrentSchemaVersion = 2
 
 type migration struct {
 	version int
@@ -71,6 +71,13 @@ var migrations = []migration{
 			);`,
 			`CREATE INDEX IF NOT EXISTS idx_chronicle_tl_seq ON chronicle_archive(timeline_id, entry_seq);`,
 			`CREATE INDEX IF NOT EXISTS idx_telemetry_tl_metric ON telemetry_monthly(timeline_id, entity_id, metric, tick);`,
+		},
+	},
+	{
+		version: 2,
+		stmts: []string{
+			`ALTER TABLE chronicle_archive ADD COLUMN actor_id INTEGER NOT NULL DEFAULT 0;`,
+			`CREATE INDEX IF NOT EXISTS idx_chronicle_tl_actor_seq ON chronicle_archive(timeline_id, actor_id, entry_seq);`,
 		},
 	},
 }

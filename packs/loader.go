@@ -469,26 +469,28 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 			return nil, fmt.Errorf("pack %s mncs: duplicate mnc id %q", id, dupMNC)
 		}
 		for _, lang := range []string{"en", "ru"} {
-			if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", lang+".yaml"), func(lf *localeFile) {
-				entries := make(map[string]i18n.Entry, len(lf.Strings))
-				for k, v := range lf.Strings {
-					e := i18n.Entry{
-						Text:   v.Text,
-						Gender: v.Gender,
-						Prep:   v.Prep,
-						Cases:  v.Cases,
-					}
-					if len(v.Forms) > 0 {
-						e.Forms = make(map[i18n.PluralCategory]string, len(v.Forms))
-						for fk, fv := range v.Forms {
-							e.Forms[i18n.PluralCategory(fk)] = fv
+			for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml"} {
+				if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", fname), func(lf *localeFile) {
+					entries := make(map[string]i18n.Entry, len(lf.Strings))
+					for k, v := range lf.Strings {
+						e := i18n.Entry{
+							Text:   v.Text,
+							Gender: v.Gender,
+							Prep:   v.Prep,
+							Cases:  v.Cases,
 						}
+						if len(v.Forms) > 0 {
+							e.Forms = make(map[i18n.PluralCategory]string, len(v.Forms))
+							for fk, fv := range v.Forms {
+								e.Forms[i18n.PluralCategory(fk)] = fv
+							}
+						}
+						entries[k] = e
 					}
-					entries[k] = e
+					bundle.Catalog.Merge(lang, entries)
+				}); err != nil {
+					return nil, fmt.Errorf("pack %s locale %s (%s): %w", id, lang, fname, err)
 				}
-				bundle.Catalog.Merge(lang, entries)
-			}); err != nil {
-				return nil, fmt.Errorf("pack %s locale %s: %w", id, lang, err)
 			}
 		}
 	}
