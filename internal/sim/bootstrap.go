@@ -766,7 +766,8 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if startAge == 0 {
 		ws.Chronicle = append(ws.Chronicle, kernel.ChronicleEntry{
 			Tick:     ws.Clock.Tick,
-			Seq:      ws.NextEventSeq(),
+			Seq:      ws.NextChronicleSeq(),
+			ActorID:  person.ID,
 			Category: "life",
 			Text: kernel.NewTextRef("modern.chron.born", map[string]kernel.ParamValue{
 				"City":    kernel.EntityParam(cityID),

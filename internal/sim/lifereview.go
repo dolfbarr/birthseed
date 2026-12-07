@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
 )
@@ -501,13 +502,28 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		status = "Retired"
 	}
 	if ru {
+		g := e.personGenderAtTick("ru", pc, ws.Clock.Tick)
 		switch status {
 		case "Deceased":
-			status = "Умер"
+			switch g {
+			case i18n.GenderFem:
+				status = "Умерла"
+			case i18n.GenderPlural:
+				status = "Умерли"
+			default:
+				status = "Умер"
+			}
 		case "Retired":
 			status = "На пенсии"
 		default:
-			status = "Активен"
+			switch g {
+			case i18n.GenderFem:
+				status = "Активна"
+			case i18n.GenderPlural:
+				status = "Активны"
+			default:
+				status = "Активен"
+			}
 		}
 	}
 

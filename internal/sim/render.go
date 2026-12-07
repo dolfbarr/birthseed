@@ -45,107 +45,119 @@ func (e *Engine) renderTextRefDepth(lang string, ref kernel.TextRef, atTick kern
 	}
 
 	if len(ref.Params) > 0 {
-		params := make(map[string]i18n.Param, len(ref.Params))
-		for k, pv := range ref.Params {
-			switch pv.Kind {
-			case kernel.ParamString:
-				cls, animate := inferParamClassByName(k)
-				p := i18n.Param{
-					Text:    pv.Str,
-					Class:   cls,
-					Animate: animate,
-				}
-				if isCountLikeParamName(k) {
-					if parsed, err := strconv.ParseInt(strings.TrimSpace(pv.Str), 10, 64); err == nil {
-						p.IntVal = parsed
-						p.HasInt = true
-					}
-				}
-				if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil && (cls == i18n.ClassPersonFull || cls == i18n.ClassCountry || cls == i18n.ClassCity) {
-					p.Gender = e.Bundle.Catalog.GuessGender(lang, pv.Str, cls, "")
-				}
-				params[k] = p
-			case kernel.ParamInt64:
-				params[k] = i18n.Param{
-					Text:   strconv.FormatInt(pv.Int, 10),
-					IntVal: pv.Int,
-					HasInt: true,
-				}
-				if k == "Count" || k == "count" {
-					v := pv.Int
-					rctx.PluralN = &v
-				}
-			case kernel.ParamFloat64:
-				params[k] = i18n.Param{Text: fmt.Sprintf("%.2f", pv.Float)}
-			case kernel.ParamMoney:
-				if pv.Money != nil {
-					params[k] = i18n.Param{Text: e.FormatDisplayMoney(pv.Money.Amount, pv.Money.Resource)}
-				}
-			case kernel.ParamTextRef:
-				if pv.Ref != nil {
-					txt := e.renderTextRefDepth(lang, *pv.Ref, atTick, depth+1)
-					cls, animate := inferParamClassByName(k)
-					if keyCls, okK := inferClassFromTextKey(pv.Ref.Key); okK {
-						cls = keyCls
-					}
-					var g i18n.Gender
-					if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil && (cls == i18n.ClassPersonFull || cls == i18n.ClassCountry || cls == i18n.ClassCity) {
-						g = e.Bundle.Catalog.GuessGender(lang, txt, cls, pv.Ref.Key)
-					}
-					params[k] = i18n.Param{
-						Text:      txt,
-						Gender:    g,
-						Class:     cls,
-						LexemeKey: pv.Ref.Key,
-						Animate:   animate || cls == i18n.ClassPersonFull,
-					}
-				}
-			case kernel.ParamEntityRef:
-				if ent := e.State.Entities.Get(pv.EntityID); ent != nil {
-					nameText := e.renderTextRefDepth(lang, ent.NameRef, atTick, depth+1)
-					p := i18n.Param{
-						Text:      nameText,
-						LexemeKey: ent.DefID,
-					}
-					switch ent.Kind {
-					case kernel.KindPerson:
-						p.Class = i18n.ClassPersonFull
-						p.Animate = true
-						if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](ent, e.Components, modern.CompPerson); okPC {
-							p.Gender = e.personGenderAtTick(lang, pc, atTick)
-							p.Culture = pc.CulturePoolID
-						} else if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil {
-							p.Gender = e.Bundle.Catalog.GuessGender(lang, nameText, i18n.ClassPersonFull, "")
-						}
-					case kernel.KindCity:
-						p.Class = i18n.ClassCity
-						if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil {
-							p.Gender = e.Bundle.Catalog.GuessGender(lang, nameText, i18n.ClassCity, ent.DefID)
-						}
-					case kernel.KindCountry:
-						p.Class = i18n.ClassCountry
-						if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry); okCC && cc.ISO3 != "" {
-							p.LexemeKey = "iso3:" + strings.ToUpper(cc.ISO3)
-						}
-						if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil {
-							p.Gender = e.Bundle.Catalog.GuessGender(lang, nameText, i18n.ClassCountry, p.LexemeKey)
-						}
-					case kernel.KindFirm, kernel.KindBusiness, kernel.KindBank, kernel.KindMarket:
-						p.Class = i18n.ClassOrg
-					case kernel.KindItem:
-						p.Class = i18n.ClassItem
-					case kernel.KindWorld, kernel.KindBloc, kernel.KindTreasury, kernel.KindPool, kernel.KindProperty, kernel.KindLoan:
-						p.Class = i18n.ClassGeneric
-					}
-					params[k] = p
-				} else {
-					params[k] = i18n.Param{Text: fmt.Sprintf("#%d", pv.EntityID)}
-				}
-			}
-		}
+		params, pluralN := e.ResolveTextRefParamsAtTick(lang, ref, atTick, depth)
 		rctx.Params = params
+		rctx.PluralN = pluralN
 	}
 	return e.Bundle.Catalog.RenderCtx(lang, ref.Key, rctx)
+}
+
+// ResolveTextRefParamsAtTick converts kernel.TextRef parameters into localized i18n.Params
+// with grammatical class/gender metadata resolved at atTick.
+func (e *Engine) ResolveTextRefParamsAtTick(lang string, ref kernel.TextRef, atTick kernel.Tick, depth int) (map[string]i18n.Param, *int64) {
+	if len(ref.Params) == 0 {
+		return nil, nil
+	}
+	params := make(map[string]i18n.Param, len(ref.Params))
+	var pluralN *int64
+	for k, pv := range ref.Params {
+		switch pv.Kind {
+		case kernel.ParamString:
+			cls, animate := inferParamClassByName(k)
+			p := i18n.Param{
+				Text:    pv.Str,
+				Class:   cls,
+				Animate: animate,
+			}
+			if isCountLikeParamName(k) {
+				if parsed, err := strconv.ParseInt(strings.TrimSpace(pv.Str), 10, 64); err == nil {
+					p.IntVal = parsed
+					p.HasInt = true
+				}
+			}
+			if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil && (cls == i18n.ClassPersonFull || cls == i18n.ClassCountry || cls == i18n.ClassCity) {
+				p.Gender = e.Bundle.Catalog.GuessGender(lang, pv.Str, cls, "")
+			}
+			params[k] = p
+		case kernel.ParamInt64:
+			params[k] = i18n.Param{
+				Text:   strconv.FormatInt(pv.Int, 10),
+				IntVal: pv.Int,
+				HasInt: true,
+			}
+			if k == "Count" || k == "count" {
+				v := pv.Int
+				pluralN = &v
+			}
+		case kernel.ParamFloat64:
+			params[k] = i18n.Param{Text: fmt.Sprintf("%.2f", pv.Float)}
+		case kernel.ParamMoney:
+			if pv.Money != nil {
+				params[k] = i18n.Param{Text: e.FormatDisplayMoney(pv.Money.Amount, pv.Money.Resource)}
+			}
+		case kernel.ParamTextRef:
+			if pv.Ref != nil {
+				txt := e.renderTextRefDepth(lang, *pv.Ref, atTick, depth+1)
+				cls, animate := inferParamClassByName(k)
+				if keyCls, okK := inferClassFromTextKey(pv.Ref.Key); okK {
+					cls = keyCls
+				}
+				var g i18n.Gender
+				if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil && (cls == i18n.ClassPersonFull || cls == i18n.ClassCountry || cls == i18n.ClassCity) {
+					g = e.Bundle.Catalog.GuessGender(lang, txt, cls, pv.Ref.Key)
+				}
+				params[k] = i18n.Param{
+					Text:      txt,
+					Gender:    g,
+					Class:     cls,
+					LexemeKey: pv.Ref.Key,
+					Animate:   animate || cls == i18n.ClassPersonFull,
+				}
+			}
+		case kernel.ParamEntityRef:
+			if ent := e.State.Entities.Get(pv.EntityID); ent != nil {
+				nameText := e.renderTextRefDepth(lang, ent.NameRef, atTick, depth+1)
+				p := i18n.Param{
+					Text:      nameText,
+					LexemeKey: ent.DefID,
+				}
+				switch ent.Kind {
+				case kernel.KindPerson:
+					p.Class = i18n.ClassPersonFull
+					p.Animate = true
+					if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](ent, e.Components, modern.CompPerson); okPC {
+						p.Gender = e.personGenderAtTick(lang, pc, atTick)
+						p.Culture = pc.CulturePoolID
+					} else if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil {
+						p.Gender = e.Bundle.Catalog.GuessGender(lang, nameText, i18n.ClassPersonFull, "")
+					}
+				case kernel.KindCity:
+					p.Class = i18n.ClassCity
+					if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil {
+						p.Gender = e.Bundle.Catalog.GuessGender(lang, nameText, i18n.ClassCity, ent.DefID)
+					}
+				case kernel.KindCountry:
+					p.Class = i18n.ClassCountry
+					if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry); okCC && cc.ISO3 != "" {
+						p.LexemeKey = "iso3:" + strings.ToUpper(cc.ISO3)
+					}
+					if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil {
+						p.Gender = e.Bundle.Catalog.GuessGender(lang, nameText, i18n.ClassCountry, p.LexemeKey)
+					}
+				case kernel.KindFirm, kernel.KindBusiness, kernel.KindBank, kernel.KindMarket:
+					p.Class = i18n.ClassOrg
+				case kernel.KindItem:
+					p.Class = i18n.ClassItem
+				case kernel.KindWorld, kernel.KindBloc, kernel.KindTreasury, kernel.KindPool, kernel.KindProperty, kernel.KindLoan:
+					p.Class = i18n.ClassGeneric
+				}
+				params[k] = p
+			} else {
+				params[k] = i18n.Param{Text: fmt.Sprintf("#%d", pv.EntityID)}
+			}
+		}
+	}
+	return params, pluralN
 }
 
 func (e *Engine) personGenderAtTick(lang string, pc modern.PersonComponent, atTick kernel.Tick) i18n.Gender {

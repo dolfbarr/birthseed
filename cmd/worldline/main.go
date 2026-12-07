@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -40,6 +41,8 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	headlessTicks := fs.Int64("headless-sim", 0, "run headless simulation for N atomic ticks and print summary")
 	simBatch := fs.Int("sim-batch", 0, "run multi-seed batch simulation across N seeds")
 	batchTicks := fs.Int64("ticks", 120, "ticks per seed when --sim-batch is set")
+	exportBio := fs.String("export-bio", "", "export literary biography file path or directory after --headless-sim (use 'auto' for current dir)")
+	exportBioFmt := fs.String("export-bio-format", "md", "biography export format (md, html, json)")
 
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -123,11 +126,19 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	}
 	cfg = cfg.Normalized()
 
+	bioFmt := strings.ToLower(strings.TrimSpace(*exportBioFmt))
+	switch bioFmt {
+	case "", "md", "markdown", "html", "json":
+	default:
+		_, _ = fmt.Fprintf(out, "invalid --export-bio-format %q (use md, html, or json)\n", *exportBioFmt)
+		return 2
+	}
+
 	if *simBatch > 0 {
 		return runBatch(*seed, *simBatch, *batchTicks, cadence, out)
 	}
 	if *headlessTicks > 0 {
-		return runHeadless(*seed, *headlessTicks, cadence, cfg.Language, out)
+		return runHeadless(*seed, *headlessTicks, cadence, cfg.Language, *exportBio, bioFmt, out)
 	}
 
 	effectiveSeed := *seed
@@ -219,8 +230,16 @@ func runBubbleTea(m *tui.Model) error {
 	return err
 }
 
-func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang string, out io.Writer) int {
-	eng, err := sim.NewModernEngine(seed, cadence)
+func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang, exportBioPath, exportBioFmt string, out io.Writer) int {
+	var (
+		eng *sim.Engine
+		err error
+	)
+	if exportBioPath != "" {
+		eng, err = sim.NewPlayableModernEngine(seed, cadence, sim.DefaultLaunchOptions())
+	} else {
+		eng, err = sim.NewModernEngine(seed, cadence)
+	}
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
 		return 1
@@ -236,7 +255,61 @@ func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang stri
 		len(eng.State.Entities.ByKind(kernel.KindCountry)),
 		len(eng.State.Entities.ByKind(kernel.KindFirm)),
 		eng.Bundle.SimPackHash()[:12])
+
+	if exportBioPath != "" {
+		data, defName, bErr := eng.ExportBiography(lang, exportBioFmt)
+		if bErr != nil {
+			_, _ = fmt.Fprintf(out, "biography export error: %v\n", bErr)
+			return 1
+		}
+		targetPath, wErr := writeBiographyAtomic(exportBioPath, defName, data)
+		if wErr != nil {
+			_, _ = fmt.Fprintf(out, "biography write error: %v\n", wErr)
+			return 1
+		}
+		_, _ = fmt.Fprintf(out, "biography exported: %s\n", targetPath)
+	}
 	return 0
+}
+
+func writeBiographyAtomic(target, defName string, data []byte) (string, error) {
+	resolved := strings.TrimSpace(target)
+	if resolved == "auto" {
+		resolved = "."
+	}
+	if info, err := os.Stat(resolved); err == nil && info.IsDir() {
+		resolved = filepath.Join(resolved, defName)
+	} else if strings.HasSuffix(resolved, string(filepath.Separator)) {
+		resolved = filepath.Join(resolved, defName)
+	}
+	dir := filepath.Dir(resolved)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return "", fmt.Errorf("create biography dir: %w", err)
+	}
+	tmp, err := os.CreateTemp(dir, ".bio-*.tmp")
+	if err != nil {
+		return "", fmt.Errorf("create temp biography file: %w", err)
+	}
+	tmpName := tmp.Name()
+	cleanup := func() { _ = os.Remove(tmpName) }
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return "", fmt.Errorf("write temp biography: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		cleanup()
+		return "", fmt.Errorf("close temp biography: %w", err)
+	}
+	if err := os.Chmod(tmpName, 0o600); err != nil {
+		cleanup()
+		return "", fmt.Errorf("chmod temp biography: %w", err)
+	}
+	if err := os.Rename(tmpName, resolved); err != nil {
+		cleanup()
+		return "", fmt.Errorf("rename biography file: %w", err)
+	}
+	return resolved, nil
 }
 
 func runBatch(baseSeed uint64, count int, ticks int64, cadence kernel.TurnCadence, out io.Writer) int {

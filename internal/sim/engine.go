@@ -11,10 +11,11 @@ import (
 	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
+	"worldline/internal/storage"
 	"worldline/packs"
 )
 
-const SimVersion = "0.18.0"
+const SimVersion = "0.18.1"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -69,6 +70,17 @@ type Engine struct {
 	displayCurrency  string // non-serialized presentation currency ("local", "usd", "eur", ...)
 	measurementUnits string // non-serialized measurement system ("metric", "imperial")
 	pendingNotice    *kernel.TextRef
+	timelineStore    *storage.TimelineStore
+	timelineID       string
+}
+
+// AttachTimelineStore links a persistent SQLite archive and active timeline ID for deep history queries.
+func (e *Engine) AttachTimelineStore(store *storage.TimelineStore, timelineID string) {
+	if e == nil {
+		return
+	}
+	e.timelineStore = store
+	e.timelineID = timelineID
 }
 
 // SetNotice queues a non-serialized feedback banner for UI consumers after command resolution.
@@ -277,38 +289,38 @@ func (e *Engine) Advance(requestedTicks int64) (AdvanceResult, error) {
 		}
 		preSnap := e.captureMilestoneSnap()
 		tickChronCount := 0
-		preChronStart := len(e.State.Chronicle)
+		lastChronSeq := e.State.ChronSeqCounter
 
 		if len(e.State.PendingInterrupts) > 0 {
 			paused, rKey := e.resolveAutopilotInterrupts(8, &tickChronCount)
-			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
-			preChronStart = len(e.State.Chronicle)
+			res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 			if paused {
 				pauseStop(rKey)
 				break
 			}
 		}
 		if len(e.State.PendingInterrupts) > 0 {
-			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
+			res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 			res.PausedByInterrupt = true
 			break
 		}
 
 		pausedOpp, rKeyOpp := e.evaluateAutopilotOpportunities(&tickChronCount)
 		if pausedOpp {
-			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
+			res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 			pauseStop(rKeyOpp)
 			break
 		}
 		e.optimizeFocusAndLifestyle(&tickChronCount)
 		pausedPro, rKeyPro := e.executeAutopilotProactive(2, &tickChronCount)
-		res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[preChronStart:]...)
+		res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 		if pausedPro {
 			pauseStop(rKeyPro)
 			break
 		}
 		if len(e.State.PendingInterrupts) > 0 {
 			paused, rKey := e.resolveAutopilotInterrupts(8, &tickChronCount)
+			res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 			if paused {
 				pauseStop(rKey)
 				break
@@ -321,18 +333,20 @@ func (e *Engine) Advance(requestedTicks int64) (AdvanceResult, error) {
 		}
 		res.TicksExecuted++
 		res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
+		if e.State.ChronSeqCounter > lastChronSeq {
+			lastChronSeq = e.State.ChronSeqCounter
+		}
 
 		e.syncAutopilotHireTick(preSnap)
 
-		postChronStart := len(e.State.Chronicle)
 		if pausedPost, rKeyPost := e.checkPostTickMilestones(preSnap); pausedPost {
-			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[postChronStart:]...)
+			res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 			pauseStop(rKeyPost)
 			break
 		}
 		if tr.TriggeredInterrupt || len(e.State.PendingInterrupts) > 0 {
 			pausedAfter, rKeyAfter := e.resolveAutopilotInterrupts(8, &tickChronCount)
-			res.NewChronicle = append(res.NewChronicle, e.State.Chronicle[postChronStart:]...)
+			res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 			if pausedAfter {
 				pauseStop(rKeyAfter)
 				break
@@ -412,6 +426,10 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 		return env, err
 	}
 	e.State = ws
+	if e.State.MaxWorldNews <= 0 && (e.State.MaxChronicle == 0 || e.State.MaxChronicle == 500) {
+		e.State.MaxWorldNews = 200
+		e.State.MaxChronicle = 0
+	}
 	e.reconcileOwnedItemsOnLoad(env.SimVersion)
 	e.reconcileCountriesForHealthOnLoad(env.SimVersion)
 	e.reconcileIdentityLawAndBeliefOnLoad(env.SimVersion)
@@ -455,4 +473,18 @@ func MarshalPayload(v any) (json.RawMessage, error) {
 		return nil, fmt.Errorf("marshal command payload: %w", err)
 	}
 	return b, nil
+}
+
+func appendChronicleSince(dst []kernel.ChronicleEntry, entries []kernel.ChronicleEntry, sinceSeq *uint64) []kernel.ChronicleEntry {
+	maxSeq := *sinceSeq
+	for _, entry := range entries {
+		if entry.Seq > *sinceSeq {
+			dst = append(dst, entry)
+			if entry.Seq > maxSeq {
+				maxSeq = entry.Seq
+			}
+		}
+	}
+	*sinceSeq = maxSeq
+	return dst
 }

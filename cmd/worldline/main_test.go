@@ -21,8 +21,8 @@ func TestRunVersionFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("expected exit code 0, got %d", code)
 	}
-	if !strings.Contains(buf.String(), "worldline 0.18.0") {
-		t.Fatalf("expected version 0.18.0 banner, got %q", buf.String())
+	if !strings.Contains(buf.String(), "worldline 0.18.1") {
+		t.Fatalf("expected version 0.18.1 banner, got %q", buf.String())
 	}
 }
 
@@ -253,5 +253,52 @@ func TestRunDefaultRunLoggerCreatesLatestLogOnNilLauncher(t *testing.T) {
 	content := string(raw)
 	if !strings.Contains(content, "[START]") || !strings.Contains(content, "seed=99") {
 		t.Fatalf("expected [START] seed=99 banner in latest.log, got:\n%s", content)
+	}
+}
+
+func TestRunHeadlessExportBiographyFormatsAndErrors(t *testing.T) {
+	t.Parallel()
+
+	tmp := t.TempDir()
+	var buf bytes.Buffer
+
+	// Invalid format -> exit code 2
+	if code := run([]string{"--no-config", "--export-bio-format", "docx"}, &buf, nil); code != 2 {
+		t.Fatalf("expected exit 2 for unsupported bio format, got %d out=%q", code, buf.String())
+	}
+
+	// Explicit Markdown file path
+	mdPath := filepath.Join(tmp, "custom_bio.md")
+	buf.Reset()
+	if code := run([]string{"--headless-sim", "24", "--seed", "77", "--lang", "en", "--export-bio", mdPath, "--export-bio-format", "md"}, &buf, nil); code != 0 {
+		t.Fatalf("headless --export-bio md failed: code=%d out=%q", code, buf.String())
+	}
+	mdBytes, err := os.ReadFile(mdPath)
+	if err != nil || !strings.Contains(string(mdBytes), "## Chapter") {
+		t.Fatalf("unexpected exported MD bio: err=%v len=%d", err, len(mdBytes))
+	}
+
+	// Directory destination + HTML + RU
+	htmlDir := filepath.Join(tmp, "bios_html")
+	if err := os.MkdirAll(htmlDir, 0o750); err != nil {
+		t.Fatalf("mkdir htmlDir: %v", err)
+	}
+	buf.Reset()
+	if code := run([]string{"--headless-sim", "24", "--seed", "77", "--lang", "ru", "--export-bio", htmlDir, "--export-bio-format", "html"}, &buf, nil); code != 0 {
+		t.Fatalf("headless --export-bio html dir failed: code=%d out=%q", code, buf.String())
+	}
+	if !strings.Contains(buf.String(), "biography exported:") || !strings.Contains(buf.String(), "_ru.html") {
+		t.Fatalf("expected SafeBiographyFilename HTML path in output: %q", buf.String())
+	}
+
+	// Trailing-separator directory + JSON
+	jsonDir := filepath.Join(tmp, "bios_json") + string(filepath.Separator)
+	buf.Reset()
+	if code := run([]string{"--headless-sim", "24", "--seed", "77", "--lang", "en", "--export-bio", jsonDir, "--export-bio-format", "json"}, &buf, nil); code != 0 {
+		t.Fatalf("headless --export-bio json failed: code=%d out=%q", code, buf.String())
+	}
+	entries, err := os.ReadDir(filepath.Join(tmp, "bios_json"))
+	if err != nil || len(entries) != 1 || !strings.HasSuffix(entries[0].Name(), ".json") {
+		t.Fatalf("expected 1 json export file, got entries=%+v err=%v", entries, err)
 	}
 }

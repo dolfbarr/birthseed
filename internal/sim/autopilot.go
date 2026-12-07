@@ -275,6 +275,7 @@ func appendAutopilotChronicle(ws *kernel.WorldState, text kernel.TextRef) {
 	ws.AppendChronicle(kernel.ChronicleEntry{
 		Tick:     ws.Clock.Tick,
 		Seq:      ws.NextChronicleSeq(),
+		ActorID:  ws.ActiveActorID,
 		Category: "autopilot",
 		Text:     text,
 	})
