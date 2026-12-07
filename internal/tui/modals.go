@@ -981,6 +981,14 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Negotiate Inflation COLA Raise", "Индексация зарплаты (COLA)")
 	case sim.CmdManageUnion:
 		return pickLang(ru, "Trade Union Membership", "Членство в профсоюзе")
+	case sim.CmdFileBankruptcy:
+		return pickLang(ru, "File Personal Bankruptcy", "Личное банкротство")
+	case sim.CmdApplyWelfare:
+		return pickLang(ru, "Apply for Public Welfare", "Оформить государственное пособие")
+	case sim.CmdDayLabor:
+		return pickLang(ru, "Temporary Day Labor Shift", "Разовая подённая подработка")
+	case sim.CmdRequestFamilyShelter:
+		return pickLang(ru, "Request Family Emergency Shelter", "Кризисный переезд к родителям")
 	case sim.CmdPublishPaper:
 		return pickLang(ru, "Publish Academic Paper", "Публикация научной статьи")
 	case sim.CmdFilePatent:

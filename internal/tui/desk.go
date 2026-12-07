@@ -337,12 +337,23 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				if ch.MonthlyPassiveIncomeLocal > 0 {
 					b = append(b, RenderWrappedKV(pickLang(ru, "Passive", "Пассив."), m.formatMoney(ch.MonthlyPassiveIncomeLocal, hud.CashCurrency)+perMo, w, m.Theme.Label, m.Theme.Positive)...)
 				}
+				if ch.WelfareProgramText != "" && ch.WelfareMonthsLeft > 0 {
+					wVal := fmt.Sprintf("%s · %s (%d %s)", ch.WelfareProgramText, ch.WelfareMonthlyText, ch.WelfareMonthsLeft, pickLang(ru, "mo", "мес."))
+					b = append(b, RenderWrappedKV(m.tr("ui.career.welfare"), wVal, w, m.Theme.Label, m.Theme.Positive)...)
+				}
 				if ch.HousingModeText != "" {
 					hVal := ch.HousingModeText
-					if ch.HousingTierText != "" && ch.HousingMode != modern.HousingParents && ch.HousingMode != modern.HousingRoommates {
+					hStyle := m.Theme.Badge
+					if ch.HousingMode == modern.HousingEmergency {
+						hVal = fmt.Sprintf("%s (%d %s)", ch.HousingModeText, ch.EmergencyHousingMonths, pickLang(ru, "mo", "мес."))
+						hStyle = m.Theme.Critical
+					} else if ch.HousingTierText != "" && ch.HousingMode != modern.HousingParents && ch.HousingMode != modern.HousingRoommates {
 						hVal += " · " + ch.HousingTierText
 					}
-					b = append(b, RenderWrappedKV(pickLang(ru, "Housing", "Жильё"), hVal, w, m.Theme.Label, m.Theme.Badge)...)
+					b = append(b, RenderWrappedKV(pickLang(ru, "Housing", "Жильё"), hVal, w, m.Theme.Label, hStyle)...)
+				}
+				if ch.WelfareTierText != "" && (ch.HousingMode == modern.HousingEmergency || ch.BankruptMonthsLeft > 0 || ch.WelfareMonthsLeft > 0) {
+					b = append(b, RenderWrappedKV(pickLang(ru, "Safety Net", "Тип защиты"), ch.WelfareTierText, w, m.Theme.Label, m.Theme.Badge)...)
 				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Rent & Food", "Жильё/быт"), liveTxt, w, m.Theme.Label, m.Theme.Value)...)
 				netStyle := m.Theme.Positive

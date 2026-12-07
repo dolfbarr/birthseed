@@ -141,6 +141,28 @@ func (m *Model) handleHousingModalKey(key string) (tea.Model, tea.Cmd) {
 		m.ShowHousingModal = false
 		m.HousingNotice = ""
 		return m, m.queuePreview(env)
+	case "s":
+		raw, _ := sim.MarshalPayload(sim.RequestFamilyShelterPayload{})
+		env := kernel.CommandEnvelope{Type: sim.CmdRequestFamilyShelter, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.HousingNotice = prev.ErrorText
+			return m, nil
+		}
+		m.ShowHousingModal = false
+		m.HousingNotice = ""
+		return m, m.queuePreview(env)
+	case "w":
+		raw, _ := sim.MarshalPayload(sim.ApplyWelfarePayload{Program: modern.WelfareProgramBasicAid})
+		env := kernel.CommandEnvelope{Type: sim.CmdApplyWelfare, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.HousingNotice = prev.ErrorText
+			return m, nil
+		}
+		m.ShowHousingModal = false
+		m.HousingNotice = ""
+		return m, m.queuePreview(env)
 	}
 	return m, nil
 }
@@ -180,13 +202,28 @@ func (m *Model) RenderHousingModal(width, height int) string {
 		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
 	})
 
-	curSummary := fmt.Sprintf("%s: %s (%s) · %s: %s",
-		pickLang(ru, "Current", "Текущее"), hs.ModeText, hs.TierText,
+	tierLbl := hs.TierText
+	if hs.Mode == modern.HousingEmergency || hs.Mode == modern.HousingParents || hs.Mode == modern.HousingRoommates {
+		tierLbl = hs.ModeText
+	}
+	curSummary := fmt.Sprintf("%s: %s · %s: %s",
+		pickLang(ru, "Current", "Текущее"), tierLbl,
 		pickLang(ru, "Rent", "Аренда"), hs.CurrentRentText)
+	if hs.Mode == modern.HousingRent && hs.TierText != "" {
+		curSummary = fmt.Sprintf("%s: %s (%s) · %s: %s",
+			pickLang(ru, "Current", "Текущее"), hs.ModeText, hs.TierText,
+			pickLang(ru, "Rent", "Аренда"), hs.CurrentRentText)
+	}
 	if hs.ActiveLease {
 		curSummary += fmt.Sprintf(" · %s: %s", pickLang(ru, "Deposit", "Депозит"), hs.DepositHeldText)
 	}
+	if hs.WelfareTierText != "" {
+		curSummary += fmt.Sprintf(" · %s: %s", pickLang(ru, "Safety Net", "Соцзащита"), hs.WelfareTierText)
+	}
 	lines = append(lines, m.Theme.Value.Render(FitWidth(curSummary, innerW)))
+	if hs.Mode == modern.HousingEmergency {
+		lines = append(lines, m.Theme.Critical.Render(FitWidth(m.tr("ui.housing.emergency_banner"), innerW)))
+	}
 	if hs.LeaseLockMonthsLeft > 0 {
 		lockTxt := fmt.Sprintf("%s: %d %s (%s: %s)",
 			pickLang(ru, "Lease lock remaining", "До конца договора"), hs.LeaseLockMonthsLeft, pickLang(ru, "mo", "мес."),
@@ -264,12 +301,37 @@ func (m *Model) RenderHousingModal(width, height int) string {
 		confirmSt = m.Theme.Locked
 	}
 	btnY := len(lines)
-	lines = append(lines, joinLeftRight(confirmSt.Render(confirmBtn), m.Theme.Muted.Render(closeBtn), innerW))
-	cw := ansi.StringWidth(confirmBtn)
-	hits = append(hits, hitSpec{
-		relX: 0, relY: btnY, w: cw,
-		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleHousingModalKey("enter"); return cmd },
-	})
+	var barParts []string
+	bx := 0
+	addBarBtn := func(lbl string, st lipgloss.Style, k string) {
+		barParts = append(barParts, st.Render(lbl))
+		w := ansi.StringWidth(lbl)
+		keyCopy := k
+		if bx < innerW {
+			hits = append(hits, hitSpec{
+				relX: bx, relY: btnY, w: minInt(w, innerW-bx),
+				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleHousingModalKey(keyCopy); return cmd },
+			})
+		}
+		bx += w + 1
+	}
+	addBarBtn(confirmBtn, confirmSt, "enter")
+	if hs.CanFamilyShelter {
+		shBtn := pickLang(ru, "[S: Family Shelter]", "[S: К родителям]")
+		if compact {
+			shBtn = pickLang(ru, "[S:Parents]", "[S:Семья]")
+		}
+		addBarBtn(shBtn, m.Theme.Badge, "s")
+	}
+	if hs.CanApplyBasicAid {
+		aidBtn := pickLang(ru, "[W: Social Aid]", "[W: Пособие]")
+		if compact {
+			aidBtn = pickLang(ru, "[W:Aid]", "[W:Пособ.]")
+		}
+		addBarBtn(aidBtn, m.Theme.Positive, "w")
+	}
+	leftBar := strings.Join(barParts, " ")
+	lines = append(lines, FitWidth(joinLeftRight(leftBar, m.Theme.Muted.Render(closeBtn), innerW), innerW))
 	xw := ansi.StringWidth(closeBtn)
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,

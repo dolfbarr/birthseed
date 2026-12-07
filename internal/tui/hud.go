@@ -278,6 +278,28 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			hasStyle: true,
 		})
 	}
+	if hud.EmergencyHousing {
+		t := m.tr("ui.status.emergency")
+		pills = append(pills, pillSpec{
+			rendered: m.Theme.Critical.Render(t),
+			rawW:     ansi.StringWidth(t),
+			priority: 3,
+			compact:  pickLang(ru, "EMRG", "ЧП"),
+			style:    m.Theme.Critical,
+			hasStyle: true,
+		})
+	}
+	if hud.WelfareActive {
+		t := m.tr("ui.career.welfare")
+		pills = append(pills, pillSpec{
+			rendered: m.Theme.Positive.Render(t),
+			rawW:     ansi.StringWidth(t),
+			priority: 1,
+			compact:  pickLang(ru, "WLFR", "ПОС."),
+			style:    m.Theme.Positive,
+			hasStyle: true,
+		})
+	}
 	if hud.Bankrupt {
 		t := m.tr("ui.status.bankrupt")
 		pills = append(pills, pillSpec{

@@ -101,6 +101,13 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	case "d":
+		if ch.BankruptMonthsLeft > 0 {
+			raw, _ := sim.MarshalPayload(sim.DrawCreditLinePayload{Amount: 10_000})
+			env := kernel.CommandEnvelope{Type: sim.CmdDrawCreditLine, Payload: raw}
+			prev := m.Engine.Preview(m.Lang, env)
+			m.CreditNotice = prev.ErrorText
+			return m, nil
+		}
 		headroom := ch.CreditLineLimitLocal - ch.CreditLineUsedLocal
 		if headroom <= 0 {
 			m.CreditNotice = pickLang(ru, "Credit line limit reached — repay before drawing more.", "Лимит кредитной линии исчерпан — сначала погасите долг.")
@@ -138,6 +145,17 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.RepayCreditLinePayload{LoanID: clRow.LoanID, Amount: repAmt})
 		env := kernel.CommandEnvelope{Type: sim.CmdRepayCreditLine, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.CreditNotice = prev.ErrorText
+			return m, nil
+		}
+		m.ShowCreditModal = false
+		m.CreditNotice = ""
+		return m, m.queuePreview(env)
+	case "b":
+		raw, _ := sim.MarshalPayload(sim.FileBankruptcyPayload{})
+		env := kernel.CommandEnvelope{Type: sim.CmdFileBankruptcy, Payload: raw}
 		prev := m.Engine.Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
@@ -193,6 +211,10 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		pickLang(ru, "Credit Line", "Кред. линия"), ch.CreditLineUsedText, ch.CreditLineLimitText,
 		pickLang(ru, "Cash", "Кэш"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
 	lines = append(lines, m.Theme.Value.Render(FitWidth(headSummary, innerW)))
+	if ch.BankruptMonthsLeft > 0 {
+		bnkTxt := fmt.Sprintf("%s (%d %s)", m.tr("ui.credit.bankruptcy_banner"), ch.BankruptMonthsLeft, pickLang(ru, "mo", "мес."))
+		lines = append(lines, m.Theme.Critical.Render(FitWidth(bnkTxt, innerW)))
+	}
 	if !compact {
 		lines = append(lines, "")
 	}
@@ -300,7 +322,7 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	} else {
 		addAct(preBtn, m.Theme.Locked, "p")
 	}
-	if ch.CreditLineLimitLocal > ch.CreditLineUsedLocal {
+	if ch.CreditLineLimitLocal > ch.CreditLineUsedLocal && ch.BankruptMonthsLeft == 0 {
 		addAct(drawBtn, m.Theme.Badge, "d")
 	} else {
 		addAct(drawBtn, m.Theme.Locked, "d")
@@ -309,6 +331,13 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		addAct(repBtn, m.Theme.Warning, "y")
 	} else {
 		addAct(repBtn, m.Theme.Locked, "y")
+	}
+	if ch.CanFileBankruptcy {
+		bkBtn := pickLang(ru, "[B: Bankrupt]", "[B: Банкротство]")
+		if compact {
+			bkBtn = pickLang(ru, "[B:Bankr]", "[B:Банкр]")
+		}
+		addAct(bkBtn, m.Theme.Warning, "b")
 	}
 	leftBar := strings.Join(barStrs, btnSep)
 	lines = append(lines, FitWidth(joinLeftRight(leftBar, m.Theme.Muted.Render(closeBtn), innerW), innerW))

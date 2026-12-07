@@ -2473,6 +2473,82 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// --- v0.16.1 Shots (5-Tier Welfare, Emergency Housing & Deep Bankruptcy Modal) ---
+	if eng161, err161 := sim.NewPlayableModernEngine(16180, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 31, BiologicalSex: modern.BioSexMale,
+		GenderIdentity: modern.GenderMan, CountryISO3: "SWE", CityDefID: "modern:city:stockholm",
+		StartingCashUSD: 0, StartingEducation: 78,
+	}); err161 == nil {
+		ws161 := eng161.State
+		act161 := ws161.Entities.Get(ws161.ActiveActorID)
+		pc161, _, _ := kernel.GetComponent[modern.PersonComponent](act161, eng161.Components, modern.CompPerson)
+		cty161 := ws161.Entities.Get(pc161.ResidenceCountryID)
+		cc161, _, _ := kernel.GetComponent[modern.CountryComponent](cty161, eng161.Components, modern.CompCountry)
+		if bal := ws161.Ledger.Balance(act161.ID, cc161.Currency); bal > 0 {
+			_ = ws161.Ledger.Transfer(ws161.Clock.Tick, act161.ID, cc161.HouseholdPoolID, cc161.Currency, bal, "shot_drain", true)
+		}
+		pc161.HousingMode = modern.HousingEmergency
+		pc161.EmergencyHousingMonths = 2
+		pc161.LastLayoffTick = ws161.Clock.Tick
+		pc161.LastLayoffSalaryLocal = 480_000
+		pc161.LastLayoffInvoluntary = true
+		pc161.CitizenshipISO3s = []string{"SWE"}
+		_ = kernel.SetComponent(act161, eng161.Components, modern.CompPerson, pc161)
+
+		uiRaw161, _ := sim.MarshalPayload(sim.ApplyWelfarePayload{Program: modern.WelfareProgramUnemployment})
+		_, _ = eng161.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyWelfare, Payload: uiRaw161})
+
+		// 71. v0.16.1 Emergency Housing + 5-Tier Welfare Desk (en/ru 120x36).
+		m161 := tui.NewModel(eng161, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m161.ActiveTab = tui.TabDesk
+		shots = append(shots, shotSpec{
+			Name: "71_v0161_emergency_housing_welfare_desk_en_120x36", Title: "worldline — 71 Emergency Housing & 5-Tier Welfare Safety Net [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m161.RenderFrame(),
+		})
+		m161.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "71_v0161_emergency_housing_welfare_desk_ru_120x36", Title: "worldline — 71 Кризисное жильё и государственная соцзащита [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m161.RenderFrame(),
+		})
+
+		// 72. v0.16.1 Active Bankruptcy Credit Modal with non-dischargeable student loan & garnishment notice (en/ru 120x36).
+		ws161.Contracts.Add(kernel.Contract{
+			Kind: "student_loan_standard", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt,
+			Payer: act161.ID, Payee: cc161.TreasuryID, Resource: cc161.Currency, Amount: 35_000, Active: true,
+		})
+		clLoan161 := ws161.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, Alive: true})
+		clCon161 := ws161.Contracts.Add(kernel.Contract{
+			Kind: "credit_line", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt,
+			Payer: act161.ID, Payee: cc161.HouseholdPoolID, Resource: cc161.Currency, Amount: 200_000, ArrearsAmount: 5_000_000, Active: true,
+		})
+		_ = kernel.SetComponent(clLoan161, eng161.Components, modern.CompLoan, modern.LoanComponent{
+			LoanKind: modern.LoanKindCreditLine, Currency: cc161.Currency, ContractID: clCon161.ID, RemainingPrincipal: 60_000_000, CreditLimit: 70_000_000,
+		})
+		ws161.Graph.Add(kernel.Relation{From: act161.ID, To: clLoan161.ID, Kind: kernel.RelOwes})
+		ws161.Contracts.RebuildIndexes()
+		bkRaw161, _ := sim.MarshalPayload(sim.FileBankruptcyPayload{})
+		_, _ = eng161.Apply(kernel.CommandEnvelope{Type: sim.CmdFileBankruptcy, Payload: bkRaw161})
+		// Add surviving student loan contract entity so CreditModal shows active surviving obligation too.
+		slLoan161 := ws161.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, Alive: true})
+		_ = kernel.SetComponent(slLoan161, eng161.Components, modern.CompLoan, modern.LoanComponent{
+			LoanKind: modern.LoanKindMortgage, Currency: cc161.Currency, RemainingPrincipal: 4_500_000, AnnualRate: 0.045, TermMonths: 180, RemainingMonths: 150,
+		})
+		ws161.Graph.Add(kernel.Relation{From: act161.ID, To: slLoan161.ID, Kind: kernel.RelOwes})
+
+		m161.Lang = "en"
+		m161.OpenCreditModal()
+		shots = append(shots, shotSpec{
+			Name: "72_v0161_bankruptcy_credit_modal_en_120x36", Title: "worldline — 72 Personal Bankruptcy Credit Modal & Subsistence Floor [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m161.RenderFrame(),
+		})
+		m161.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "72_v0161_bankruptcy_credit_modal_ru_120x36", Title: "worldline — 72 Кредитный профиль при личном банкротстве [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m161.RenderFrame(),
+		})
+		m161.ShowCreditModal = false
+	}
+
 	return shots, nil
 }
 
