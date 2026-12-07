@@ -732,7 +732,8 @@ func buildLifeTableQXJSON(le float64) string {
 	// 19 UN WPP standard abridged nqx bands (0, 1-4, 5-9, ..., 85+) calibrated monotonically to LE.
 	ageStart := [19]float64{0, 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85}
 	baseScale := math.Exp((76.0 - le) * 0.055)
-	qx := make([]float64, 19)
+	var qx [19]float64
+	prevAdult := 0.0
 	for i, a := range ageStart {
 		var val float64
 		switch {
@@ -745,10 +746,14 @@ func buildLifeTableQXJSON(le float64) string {
 		default:
 			val = 0.0022 * baseScale * math.Exp(0.082*(a-20.0))
 		}
-		if i > 1 && val < qx[i-1] && a >= 15 {
-			val = qx[i-1]
+		if a >= 15 && val < prevAdult {
+			val = prevAdult
 		}
-		qx[i] = math.Round(clampF(val, 0.0005, 0.99)*100000) / 100000
+		rounded := math.Round(clampF(val, 0.0005, 0.99)*100000) / 100000
+		qx[i] = rounded
+		if a >= 15 {
+			prevAdult = rounded
+		}
 	}
 	b, _ := json.Marshal(qx)
 	return string(b)
