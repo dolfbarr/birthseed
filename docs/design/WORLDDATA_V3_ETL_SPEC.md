@@ -1,6 +1,6 @@
 # Worldline `v0.19.0` Technical Design Specification: `worlddata.sqlite` Schema v3 ETL, Zero-Drift Sync Guard & City Hazard Readiness
 
-- **Status:** Spec Ready (Empirically Grounded & License-Audited)
+- **Status:** Shipped (`v0.19.0`) — Empirically Grounded & License-Audited
 - **Target Releases:** `v0.19.0` (Schema v3 ETL + `packcheck` Zero-Drift Guard), `v0.19.1` (Empirical Calibration CI Gate), `v0.19.2` (186-Country I18n Tables), Post-`v1.0.0` (City Multi-Hazard & Social Reality Events, Deferred Backlog #4)
 - **Scope:** `internal/storage/`, `tools/ingest/`, `packs/`, `internal/domain/modern/`, `internal/sim/`
 
