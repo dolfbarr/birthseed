@@ -1192,6 +1192,27 @@ func (e *Engine) spawnBirthFamily(
 		})
 	}
 
+	var fatherFirstRU string
+	if fatherID != 0 && (lineage.ChildPool == "east_slavic" || lineage.FatherPool == "east_slavic") {
+		if fEnt := ws.Entities.Get(fatherID); fEnt != nil {
+			if fPC, okF, _ := kernel.GetComponent[modern.PersonComponent](fEnt, e.Components, modern.CompPerson); okF {
+				if fields := strings.Fields(fPC.FullNameRU); len(fields) > 0 {
+					fatherFirstRU = fields[0]
+				}
+			}
+		}
+	}
+	if fatherFirstRU != "" && lineage.ChildPool == "east_slavic" {
+		if pEnt := ws.Entities.Get(playerID); pEnt != nil {
+			if pPC, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, e.Components, modern.CompPerson); okP {
+				pPC.PatronymicRU = statsdb.PatronymicFromFather(fatherFirstRU, pPC.BiologicalSex == modern.BioSexFemale)
+				if err := kernel.SetComponent(pEnt, e.Components, modern.CompPerson, pPC); err != nil {
+					return err
+				}
+			}
+		}
+	}
+
 	if err := e.fundBirthParents(playerID, motherID, fatherID, motherAge, fatherAge, cc, city, homeCityID, homeCountryID, famWealth, famRNG); err != nil {
 		return err
 	}
@@ -1204,8 +1225,19 @@ func (e *Engine) spawnBirthFamily(
 			sibAge = 0
 		}
 		sibRel, sibObs := modern.InheritChildReligion(famRNG, lineage.MotherRel, lineage.FatherRel, lineage.MotherObs, lineage.FatherObs)
-		if _, err := spawnRelative(fmt.Sprintf("sibling_%d", i+1), kernel.RelSibling, nil, true, nil, sibAge, 75, []string{"loyal"}, lineage.ChildHer, lineage.ChildPool, lineage.ChildDecl, sibRel, sibObs); err != nil {
+		sibID, err := spawnRelative(fmt.Sprintf("sibling_%d", i+1), kernel.RelSibling, nil, true, nil, sibAge, 75, []string{"loyal"}, lineage.ChildHer, lineage.ChildPool, lineage.ChildDecl, sibRel, sibObs)
+		if err != nil {
 			return err
+		}
+		if sibID != 0 && fatherFirstRU != "" && lineage.ChildPool == "east_slavic" {
+			if sEnt := ws.Entities.Get(sibID); sEnt != nil {
+				if sPC, okS, _ := kernel.GetComponent[modern.PersonComponent](sEnt, e.Components, modern.CompPerson); okS {
+					sPC.PatronymicRU = statsdb.PatronymicFromFather(fatherFirstRU, sPC.BiologicalSex == modern.BioSexFemale)
+					if err := kernel.SetComponent(sEnt, e.Components, modern.CompPerson, sPC); err != nil {
+						return err
+					}
+				}
+			}
 		}
 	}
 

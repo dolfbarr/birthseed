@@ -7,11 +7,14 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
+	"worldline/internal/statsdb"
 	"worldline/internal/systems/household"
 )
 
@@ -560,6 +563,7 @@ type CharacterView struct {
 	ChurchTaxActive            bool
 	ChurchTaxNotice            string
 	BirthCityName              string
+	BirthOriginText            string
 	ResidenceCityName          string
 	ResidenceCountryName       string
 	BackgroundText             string
@@ -1025,6 +1029,7 @@ type LifeSummaryView struct {
 	AgeYears         int
 	Alive            bool
 	Retired          bool
+	MemorialSubtitle string
 	DeathCauseKey    string
 	DeathCauseText   string
 	FinalNetWorthUSD kernel.Amount
@@ -1062,12 +1067,12 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			v.DeathCauseKey = causeKey
 			v.DeathCauseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+causeKey, nil))
 		}
-		v.Nationality = pc.NationalityEN
-		if lang == "ru" && pc.NationalityRU != "" {
-			v.Nationality = pc.NationalityRU
-		}
+		v.Nationality = e.resolveDisplayNationality(lang, ws, pc)
 		if bEnt := ws.Entities.Get(pc.BirthCityID); bEnt != nil {
 			v.BirthCityName = e.RenderTextRef(lang, bEnt.NameRef)
+		}
+		if v.FullName != "" {
+			v.MemorialSubtitle = e.formatMemorialSubtitle(lang, actor, pc, v.FullName, v.AgeYears, actor.Alive)
 		}
 		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
 			v.FinalCityName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -1107,10 +1112,7 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			if cEnt := ws.Entities.Get(hpc.ResidenceCityID); cEnt != nil {
 				cityName = e.RenderTextRef(lang, cEnt.NameRef)
 			}
-			nat := hpc.NationalityEN
-			if lang == "ru" && hpc.NationalityRU != "" {
-				nat = hpc.NationalityRU
-			}
+			nat := e.resolveDisplayNationality(lang, ws, hpc)
 			relKey := kind
 			if hpc.IsPeer && kind == kernel.RelPeer {
 				relKey = "peer"
@@ -1149,7 +1151,7 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			Tick:     entry.Tick,
 			Date:     ws.Clock.Format(entry.Tick),
 			Category: entry.Category,
-			Text:     e.RenderTextRef(lang, entry.Text),
+			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
 		})
 	}
 	return v
@@ -1263,10 +1265,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
 			cityName = e.RenderTextRef(lang, cEnt.NameRef)
 		}
-		nat := pc.NationalityEN
-		if lang == "ru" && pc.NationalityRU != "" {
-			nat = pc.NationalityRU
-		}
+		nat := e.resolveDisplayNationality(lang, ws, pc)
 		traitsText := make([]string, 0, len(pc.Traits))
 		for _, tr := range pc.Traits {
 			traitsText = append(traitsText, e.RenderTextRef(lang, kernel.NewTextRef("modern.trait."+tr, nil)))
@@ -1929,10 +1928,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
 	if hasPC {
 		v.FullName = e.RenderTextRef(lang, actor.NameRef)
-		v.Nationality = pc.NationalityEN
-		if lang == "ru" && pc.NationalityRU != "" {
-			v.Nationality = pc.NationalityRU
-		}
+		v.Nationality = e.resolveDisplayNationality(lang, ws, pc)
 		v.AgeYears = pc.AgeYears
 		v.LifeStage = lifeStageKey(pc.AgeYears)
 		v.LifeStageText = e.RenderTextRef(lang, kernel.NewTextRef("modern.stage."+v.LifeStage, nil))
@@ -2111,14 +2107,14 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 		}
 		cause := ""
 		if entry.Cause != nil {
-			cause = e.RenderTextRef(lang, *entry.Cause)
+			cause = e.RenderTextRefAtTick(lang, *entry.Cause, entry.Tick)
 		}
 		row := ChronicleRow{
 			Tick:     entry.Tick,
 			Date:     ws.Clock.Format(entry.Tick),
 			Category: entry.Category,
 			Tone:     chronicleTone(entry.Text.Key),
-			Text:     e.RenderTextRef(lang, entry.Text),
+			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
 			Cause:    cause,
 		}
 		if isWorld {
@@ -3757,10 +3753,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.AgeYears = pc.AgeYears
 			v.LifeStage = lifeStageKey(pc.AgeYears)
 			v.LifeStageText = e.RenderTextRef(lang, kernel.NewTextRef("modern.stage."+v.LifeStage, nil))
-			v.Nationality = pc.NationalityEN
-			if lang == "ru" && pc.NationalityRU != "" {
-				v.Nationality = pc.NationalityRU
-			}
+			v.Nationality = e.resolveDisplayNationality(lang, ws, pc)
 			idOv := e.QueryIdentityOverview(lang)
 			v.BioSexLabel = idOv.BioSexLabel
 			v.GenderLabel = idOv.GenderLabel
@@ -3914,6 +3907,18 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.TaxRetainerActive = pc.TaxRetainerActive || actorHasTaxRetainerItem(ws, e.Components, actor.ID)
 			if bEnt := ws.Entities.Get(pc.BirthCityID); bEnt != nil {
 				v.BirthCityName = e.RenderTextRef(lang, bEnt.NameRef)
+				if v.BirthCityName != "" {
+					if lang == "ru" {
+						if e.Bundle != nil && e.Bundle.Catalog != nil {
+							genCity := e.Bundle.Catalog.InflectText("ru", v.BirthCityName, i18n.CaseGen, i18n.GenderUnknown, i18n.ClassCity, bEnt.DefID, "", false)
+							v.BirthOriginText = "Родом " + e.Bundle.Catalog.AgreePreposition("ru", "из", genCity, bEnt.DefID, v.BirthCityName)
+						} else {
+							v.BirthOriginText = "Родом из " + v.BirthCityName
+						}
+					} else {
+						v.BirthOriginText = "Born in " + v.BirthCityName
+					}
+				}
 			}
 			if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
 				v.ResidenceCityName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -4743,13 +4748,13 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 		}
 		cause := ""
 		if entry.Cause != nil {
-			cause = e.RenderTextRef(lang, *entry.Cause)
+			cause = e.RenderTextRefAtTick(lang, *entry.Cause, entry.Tick)
 		}
 		worldChron = append(worldChron, ChronicleRow{
 			Tick:     entry.Tick,
 			Date:     ws.Clock.Format(entry.Tick),
 			Category: entry.Category,
-			Text:     e.RenderTextRef(lang, entry.Text),
+			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
 			Cause:    cause,
 		})
 	}
@@ -4872,9 +4877,9 @@ func FormatHumanDuration(months int, lang string) string {
 		case y > 0 && m > 0:
 			return fmt.Sprintf("%d г. %d мес.", y, m)
 		case y > 0:
-			return fmt.Sprintf("%d г.", y)
+			return fmt.Sprintf("%d %s", y, i18n.FormatAgeRU(y, false))
 		default:
-			return fmt.Sprintf("%d мес.", m)
+			return fmt.Sprintf("%d %s", m, i18n.PluralizeRU(int64(m), "месяц", "месяца", "месяцев"))
 		}
 	}
 	switch {
@@ -5945,4 +5950,73 @@ func rateTypeLabel(lang, rt string) string {
 		return pickLangLocal(lang, "ARM (Variable)", "Плавающая (ARM)")
 	}
 	return pickLangLocal(lang, "Fixed Rate", "Фиксированная")
+}
+
+func capitalizeFirstRune(s string) string {
+	if s == "" {
+		return s
+	}
+	r, size := utf8.DecodeRuneInString(s)
+	if r == utf8.RuneError && size == 0 {
+		return s
+	}
+	return string(unicode.ToUpper(r)) + s[size:]
+}
+
+func (e *Engine) resolveDisplayNationality(lang string, ws *kernel.WorldState, pc modern.PersonComponent) string {
+	nat := pc.NationalityEN
+	if lang != "ru" {
+		return nat
+	}
+	if pc.NationalityRU != "" {
+		nat = pc.NationalityRU
+	}
+	if pc.GenderIdentity == modern.GenderNonBinary {
+		citISO := e.countryISO3For(ws, pc.CitizenshipCountryID, pc.ResidenceCountryID)
+		if citISO != "" {
+			_, ruNB := statsdb.ResolveNationalityForGender(citISO, pc.GenderIdentity)
+			if !strings.HasPrefix(ruNB, "Человек (") && ruNB != "Житель" {
+				return ruNB
+			}
+			cID := pc.CitizenshipCountryID
+			if cID == 0 {
+				cID = pc.ResidenceCountryID
+			}
+			if cEnt := ws.Entities.Get(cID); cEnt != nil && e.Bundle != nil && e.Bundle.Catalog != nil {
+				ctName := e.RenderTextRef("ru", cEnt.NameRef)
+				if ctName != "" {
+					lexKey := "iso3:" + strings.ToUpper(citISO)
+					genCt := e.Bundle.Catalog.InflectText("ru", ctName, i18n.CaseGen, i18n.GenderUnknown, i18n.ClassCountry, lexKey, "", false)
+					prep := e.Bundle.Catalog.AgreePreposition("ru", "из", genCt, lexKey, ctName)
+					return capitalizeFirstRune(prep)
+				}
+			}
+			if ruNB != "" {
+				return ruNB
+			}
+		}
+	}
+	return nat
+}
+
+func (e *Engine) formatMemorialSubtitle(lang string, actor *kernel.Entity, pc modern.PersonComponent, fullName string, ageYears int, alive bool) string {
+	if lang == "ru" {
+		if !alive {
+			nameGen := fullName
+			if e.Bundle != nil && e.Bundle.Catalog != nil {
+				g := e.personGenderAtTick(lang, pc, e.State.Clock.Tick)
+				nameGen = e.Bundle.Catalog.InflectText("ru", fullName, i18n.CaseGen, g, i18n.ClassPersonFull, actor.DefID, pc.CulturePoolID, true)
+			}
+			return fmt.Sprintf("Памяти %s — прожито %d %s", nameGen, ageYears, i18n.FormatAgeRU(ageYears, false))
+		}
+		return fmt.Sprintf("%s на пенсии в %d %s — выберите наследие", fullName, ageYears, i18n.FormatAgeRU(ageYears, false))
+	}
+	if !alive {
+		unit := "years"
+		if ageYears == 1 {
+			unit = "year"
+		}
+		return fmt.Sprintf("In memory of %s — lived %d %s", fullName, ageYears, unit)
+	}
+	return fmt.Sprintf("%s retired at age %d — choose your legacy", fullName, ageYears)
 }

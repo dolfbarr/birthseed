@@ -578,7 +578,25 @@ func (h *transitionStepHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	if !hasPC {
 		return fmt.Errorf("%w: missing PersonComponent", ErrInvalidCommand)
 	}
-	if p.TargetGender != "" {
+	if p.TargetGender != "" && p.TargetGender != pc.GenderIdentity {
+		if len(pc.IdentityHistory) == 0 {
+			pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+				Tick:           0,
+				FullNameEN:     pc.FullNameEN,
+				FullNameRU:     pc.FullNameRU,
+				PatronymicRU:   pc.PatronymicRU,
+				GenderIdentity: pc.GenderIdentity,
+			})
+		}
+		pc.GenderIdentity = p.TargetGender
+		pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+			Tick:           ws.Clock.Tick,
+			FullNameEN:     pc.FullNameEN,
+			FullNameRU:     pc.FullNameRU,
+			PatronymicRU:   pc.PatronymicRU,
+			GenderIdentity: pc.GenderIdentity,
+		})
+	} else if p.TargetGender != "" {
 		pc.GenderIdentity = p.TargetGender
 	}
 	pc.TransitionState = p.NextState
@@ -702,8 +720,29 @@ func (h *changeNameHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	if !hasPC {
 		return fmt.Errorf("%w: missing PersonComponent", ErrInvalidCommand)
 	}
-	pc.FullNameEN = p.FullNameEN
-	pc.FullNameRU = p.FullNameRU
+	if p.FullNameEN != pc.FullNameEN || p.FullNameRU != pc.FullNameRU {
+		if len(pc.IdentityHistory) == 0 {
+			pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+				Tick:           0,
+				FullNameEN:     pc.FullNameEN,
+				FullNameRU:     pc.FullNameRU,
+				PatronymicRU:   pc.PatronymicRU,
+				GenderIdentity: pc.GenderIdentity,
+			})
+		}
+		pc.FullNameEN = p.FullNameEN
+		pc.FullNameRU = p.FullNameRU
+		pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+			Tick:           ws.Clock.Tick,
+			FullNameEN:     pc.FullNameEN,
+			FullNameRU:     pc.FullNameRU,
+			PatronymicRU:   pc.PatronymicRU,
+			GenderIdentity: pc.GenderIdentity,
+		})
+	} else {
+		pc.FullNameEN = p.FullNameEN
+		pc.FullNameRU = p.FullNameRU
+	}
 	actor.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
 		"en": kernel.StrParam(p.FullNameEN),
 		"ru": kernel.StrParam(p.FullNameRU),

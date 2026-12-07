@@ -3,6 +3,7 @@ package social
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -411,8 +412,24 @@ func (s *System) spawnDeliveredChildren(
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
+		var patronymicRU string
+		if chPool == "east_slavic" {
+			var fatherFirstRU string
+			if parentAPC.BiologicalSex == modern.BioSexMale {
+				if fields := strings.Fields(parentAPC.FullNameRU); len(fields) > 0 {
+					fatherFirstRU = fields[0]
+				}
+			} else if hasOtherP && parentBPC.BiologicalSex == modern.BioSexMale {
+				if fields := strings.Fields(parentBPC.FullNameRU); len(fields) > 0 {
+					fatherFirstRU = fields[0]
+				}
+			}
+			if fatherFirstRU != "" {
+				patronymicRU = statsdb.PatronymicFromFather(fatherFirstRU, femaleChild)
+			}
+		}
 		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
-			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU,
+			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU, PatronymicRU: patronymicRU,
 			NationalityEN: chIdent.NationalityEN, NationalityRU: chIdent.NationalityRU,
 			BiologicalSex: chSex, GenderIdentity: chGender, RomanticOrientation: chOrient, TransitionState: modern.TransitionNone,
 			Heritage: chHeritage, CulturePoolID: chPool,
