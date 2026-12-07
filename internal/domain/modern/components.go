@@ -535,6 +535,15 @@ type InvestorTermVoucher struct {
 	ExpiresAt      kernel.Tick     `json:"expires_at"`
 }
 
+// IdentityChangeRecord captures an affirmed name/pronoun/gender transition snapshot at a specific tick (v0.18.0).
+type IdentityChangeRecord struct {
+	Tick           kernel.Tick `json:"tick"`
+	FullNameEN     string      `json:"full_name_en,omitempty"`
+	FullNameRU     string      `json:"full_name_ru,omitempty"`
+	PatronymicRU   string      `json:"patronymic_ru,omitempty"`
+	GenderIdentity string      `json:"gender_identity,omitempty"`
+}
+
 // PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
 type PersonComponent struct {
 	FullNameEN                 string                 `json:"full_name_en,omitempty"`
@@ -543,6 +552,9 @@ type PersonComponent struct {
 	NationalityRU              string                 `json:"nationality_ru,omitempty"`
 	BiologicalSex              string                 `json:"biological_sex,omitempty"`
 	GenderIdentity             string                 `json:"gender_identity,omitempty"`
+	PronounPolicy              string                 `json:"pronoun_policy,omitempty"` // "current" (default) | "historical"
+	PatronymicRU               string                 `json:"patronymic_ru,omitempty"`
+	IdentityHistory            []IdentityChangeRecord `json:"identity_history,omitempty"`
 	RomanticOrientation        string                 `json:"romantic_orientation,omitempty"`
 	TransitionState            string                 `json:"transition_state,omitempty"`
 	BirthCityID                kernel.EntityID        `json:"birth_city_id,omitempty"`

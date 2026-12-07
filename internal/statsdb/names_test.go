@@ -93,3 +93,77 @@ func TestGenerateIdentityDeterminismAndCulturalCoverage(t *testing.T) {
 		t.Fatalf("unexpected ZZZ female fallback: %+v", fallbackSex)
 	}
 }
+
+func TestResolveNationalityForGender(t *testing.T) {
+	t.Parallel()
+
+	enM, ruM := statsdb.ResolveNationalityForGender("DEU", "man")
+	enF, ruF := statsdb.ResolveNationalityForGender("DEU", "woman")
+	enNB, ruNB := statsdb.ResolveNationalityForGender("DEU", "non_binary")
+	if enM != "German" || ruM != "Немец" {
+		t.Fatalf("man DEU mismatch: %q / %q", enM, ruM)
+	}
+	if enF != "German" || ruF != "Немка" {
+		t.Fatalf("woman DEU mismatch: %q / %q", enF, ruF)
+	}
+	if enNB != "German" || ruNB != "Из Германии" {
+		t.Fatalf("non_binary DEU mismatch: %q / %q", enNB, ruNB)
+	}
+
+	_, cypNB := statsdb.ResolveNationalityForGender("CYP", "nb")
+	if cypNB != "С Кипра" {
+		t.Fatalf("non_binary CYP mismatch: got %q, want %q", cypNB, "С Кипра")
+	}
+
+	// Country using "Житель X" template should yield "Из X" for non_binary.
+	_, geoNB := statsdb.ResolveNationalityForGender("LUX", "non_binary")
+	if geoNB == "" {
+		t.Fatal("expected non-empty LUX non_binary origin")
+	}
+
+	// Generic ZZZ fallback for non_binary avoids gendered Гражданин/Гражданка.
+	enZZZ, ruZZZ := statsdb.ResolveNationalityForGender("ZZZ", "non_binary")
+	if strings.Contains(enZZZ, "ZZZ") || ruZZZ != "Житель" {
+		t.Fatalf("non_binary ZZZ mismatch: %q / %q", enZZZ, ruZZZ)
+	}
+}
+
+func TestPatronymicFromFather(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		father string
+		female bool
+		want   string
+	}{
+		{"Иван", false, "Иванович"},
+		{"Иван", true, "Ивановна"},
+		{"Сергей", false, "Сергеевич"},
+		{"Сергей", true, "Сергеевна"},
+		{"Дмитрий", false, "Дмитриевич"},
+		{"Дмитрий", true, "Дмитриевна"},
+		{"Василий", false, "Васильевич"},
+		{"Василий", true, "Васильевна"},
+		{"Игорь", false, "Игоревич"},
+		{"Игорь", true, "Игоревна"},
+		{"Илья", false, "Ильич"},
+		{"Илья", true, "Ильинична"},
+		{"Никита", false, "Никитич"},
+		{"Никита", true, "Никитична"},
+		{"Пётр", false, "Петрович"},
+		{"Пётр", true, "Петровна"},
+		{"Лев", false, "Львович"},
+		{"Лев", true, "Львовна"},
+		{"Павел", false, "Павлович"},
+		{"Павел", true, "Павловна"},
+		{"Михаил", false, "Михайлович"},
+		{"Михаил", true, "Михайловна"},
+		{"John", false, ""},
+		{"", true, ""},
+	}
+	for _, tc := range cases {
+		if got := statsdb.PatronymicFromFather(tc.father, tc.female); got != tc.want {
+			t.Errorf("PatronymicFromFather(%q, female=%v) = %q, want %q", tc.father, tc.female, got, tc.want)
+		}
+	}
+}

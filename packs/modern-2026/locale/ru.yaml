@@ -66,7 +66,7 @@ strings:
   modern.cause.distress:
     text: "Убытки более 4 месяцев подряд"
   modern.chron.contract_default:
-    text: "Просрочка платежа ({{.Kind}}): {{.Streak}} мес."
+    text: "Просрочка платежа ({{.Kind}}): {{.Streak}} {{pl:Streak:месяц|месяца|месяцев}}"
   modern.cause.insufficient_funds:
     text: "Недостаточно свободных средств"
   modern.item.used_laptop:
@@ -204,7 +204,7 @@ strings:
   modern.chron.storylet:
     text: "{{.Title}}"
   modern.chron.relocated:
-    text: "Переезд в {{.City}} ({{.Country}}) — началась новая глава жизни."
+    text: "{{g:Переехал|Переехала|Переехали}} {{prep:в:.City:acc}} ({{.Country}}) — началась новая глава жизни."
   modern.chron.exit_tax:
     text: "Уплачен налог при смене налогового резидентства ({{.Country}})."
   modern.chron.bond_bought:
@@ -216,7 +216,7 @@ strings:
   modern.chron.item_trade:
     text: "Сделка с имуществом: {{.Item}}."
   modern.chron.mortgage:
-    text: "Куплено жильё в ипотеку в городе {{.City}}."
+    text: "Куплено жильё в ипотеку {{prep:в:.City:pre}}."
   modern.chron.loan_paid_off:
     text: "Погашен долг ({{.Kind}})."
   modern.chron.property_repair:
@@ -224,7 +224,7 @@ strings:
   modern.chron.property_renovated:
     text: "Проведена реновация объекта «{{.Property}}»."
   modern.chron.property_sold:
-    text: "Продана недвижимость в городе {{.City}}."
+    text: "Продана недвижимость {{prep:в:.City:pre}}."
   modern.chron.loan_refinanced:
     text: "Рефинансирован кредит под {{.Rate}} годовых."
   modern.chron.credit_line_drawn:
@@ -242,7 +242,7 @@ strings:
   modern.chron.hired:
     text: "Вы вышли на новую работу: {{.Role}} ({{.Remote}})."
   modern.chron.death:
-    text: "Жизненный путь завершился в возрасте {{.Age}} лет."
+    text: "Жизненный путь завершился в возрасте {{.Age}} {{pl:Age:года|лет|лет}}."
   modern.death_cause.old_age:
     text: "Естественные причины в преклонном возрасте"
   modern.death_cause.chronic_burnout:
@@ -370,7 +370,7 @@ strings:
   modern.cause.market_dominance:
     text: "Доля локального рынка превысила 20%"
   modern.chron.rival_reaction:
-    text: "Ответ конкурентов для {{.Business}}: {{.Reaction}}"
+    text: "Ответ конкурентов для {{.Business:gen}}: {{.Reaction}}"
   modern.chron.business_started:
     text: "Открыто собственное дело: {{.Business}}."
   modern.chron.business_levers:
@@ -396,15 +396,15 @@ strings:
   modern.person.child:
     text: "Наследник #{{.Num}}"
   modern.chron.milestone_peers:
-    text: "Исполнилось {{.Age}} лет — встреча и сравнение пути с {{.Peers}} сверстниками"
+    text: "Исполнилось {{.Age}} {{pl:Age:год|года|лет}} — встреча и сравнение пути с {{.Peers}} {{pl:Peers:сверстником|сверстниками|сверстниками}}"
   modern.chron.social_action:
-    text: "Вы укрепили отношения с {{.Target}} ({{.Kind}})."
+    text: "Вы укрепили отношения {{prep:с:.Target:ins}} ({{.Kind}})."
   modern.chron.married:
-    text: "Вы вступили в брак с {{.Target}} и создали семью."
+    text: "Вы вступили в брак {{prep:с:.Target:ins}} и создали семью."
   modern.chron.divorced:
-    text: "Вы разошлись с {{.Target}} и разделили общее имущество."
+    text: "Вы разошлись {{prep:с:.Target:ins}} и разделили общее имущество."
   modern.chron.child_born:
-    text: "В семье родился ребёнок — {{.Child}}."
+    text: "В семье {{g:Child:родился|родилась|родилось|родились}} ребёнок — {{.Child}}."
   modern.chron.switched_actor:
     text: "Вы переключились на жизненный путь: {{.Target}}."
   modern.chron.passed_to_heir:
@@ -420,7 +420,7 @@ strings:
   modern.delta.status:
     text: "Статус"
   modern.chron.retired:
-    text: "Выход на пенсию в {{.Age}} лет — начало спокойной главы"
+    text: "{{g:Вышел|Вышла|Вышли}} на пенсию в {{.Age}} {{pl:Age:год|года|лет}} — начало спокойной главы"
   modern.pool.simlod:
     text: "Регионы мира"
   modern.chron.country_promoted:
@@ -436,17 +436,17 @@ strings:
   modern.coalition.state_capitalist:
     text: "Госкапитализм"
   modern.chron.election:
-    text: "Выборы в {{.Country}}: к власти пришла коалиция «{{.Coalition}}»"
+    text: "Выборы {{prep:в:.Country:pre}}: к власти пришла коалиция «{{.Coalition}}»"
   modern.cause.election_cycle:
     text: "Плановый 4-летний избирательный цикл"
   modern.chron.capital_controls:
-    text: "{{.Country}} усилила валютный контроль до {{.Rate}}%"
+    text: "{{.Country}} {{g:Country:усилил|усилила|усилило|усилили}} валютный контроль до {{.Rate}}%"
   modern.cause.currency_stress:
     text: "Высокая инфляция и давление на курс валюты"
   modern.chron.lobby_success:
-    text: "Лоббистская кампания в {{.Country}} увенчалась успехом ({{.Target}})"
+    text: "Лоббистская кампания {{prep:в:.Country:pre}} увенчалась успехом ({{.Target}})"
   modern.chron.lobby_failed:
-    text: "Лоббистская кампания в {{.Country}} не прошла"
+    text: "Лоббистская кампания {{prep:в:.Country:pre}} не прошла"
   modern.delta.lobby_budget:
     text: "Бюджет лоббизма"
   modern.delta.politics:
@@ -476,7 +476,7 @@ strings:
   modern.chron.tech_wave_phase:
     text: "Волна «{{.Wave}}» перешла в фазу «{{.Phase}}»"
   modern.chron.biotech_therapy:
-    text: "Пройден курс терапии долголетия (биологический возраст снижен на {{.Years}} л.)"
+    text: "Пройден курс терапии долголетия (биологический возраст снижен на {{.Years}} {{pl:Years:год|года|лет}})"
   modern.delta.longevity:
     text: "Биодолголетие"
   modern.delta.health:
@@ -520,7 +520,7 @@ strings:
   modern.chron.trial_acquitted:
     text: "Оправдательный приговор суда — дело прекращено"
   modern.chron.incarcerated:
-    text: "Обвинительный приговор суда — заключение на {{.Months}} мес."
+    text: "Обвинительный приговор суда — заключение на {{.Months}} {{pl:Months:месяц|месяца|месяцев}}."
   modern.chron.released_prison:
     text: "Срок заключения завершён, правовой статус восстановлен"
   modern.delta.offshore:
@@ -530,21 +530,21 @@ strings:
   modern.delta.legal_defense:
     text: "Юридическая защита"
   modern.chron.born:
-    text: "Рождение в городе {{.City}} ({{.Country}})"
+    text: "Рождение {{prep:в:.City:pre}} ({{.Country}})"
   modern.chron.started_school:
-    text: "Начало учёбы в школе ({{.City}})"
+    text: "Начало учёбы в школе {{prep:в:.City:pre}}"
   modern.chron.came_of_age:
-    text: "Исполнилось 18 лет ({{.City}}) — открыты карьера, финансы и взрослая жизнь"
+    text: "Исполнилось 18 лет {{prep:в:.City:pre}} — открыты карьера, финансы и взрослая жизнь"
   modern.chron.world_inflation_hit:
-    text: "Инфляция в {{.Country}} ({{.Pct}}%) повысила стоимость жизни в городе {{.City}}"
+    text: "Инфляция {{prep:в:.Country:pre}} ({{.Pct}}%) повысила стоимость жизни {{prep:в:.City:pre}}"
   modern.chron.world_boom_hit:
-    text: "Экономический подъём в {{.Country}} открыл новые возможности в {{.City}}"
+    text: "Экономический подъём {{prep:в:.Country:pre}} открыл новые возможности {{prep:в:.City:pre}}"
   modern.chron.world_recession_hit:
-    text: "Спад экономики в {{.Country}} усложнил ситуацию в {{.City}}"
+    text: "Спад экономики {{prep:в:.Country:pre}} усложнил ситуацию {{prep:в:.City:pre}}"
   modern.chron.world_tech_tailwind:
-    text: "Бум «{{.Wave}}» усилил спрос в вашей сфере ({{.Sector}}) в {{.City}}"
+    text: "Бум «{{.Wave}}» усилил спрос в вашей сфере ({{.Sector}}) {{prep:в:.City:pre}}"
   modern.chron.world_tech_disrupt:
-    text: "Волна «{{.Wave}}» меняет вашу сферу ({{.Sector}}) в {{.City}} (освоены новые навыки)"
+    text: "Волна «{{.Wave}}» меняет вашу сферу ({{.Sector}}) {{prep:в:.City:pre}} (освоены новые навыки)"
   modern.story.child_curiosity.title:
     text: "Первое любопытство"
   modern.story.child_curiosity.body:
@@ -1008,13 +1008,13 @@ strings:
   modern.chron.degree_graduated:
     text: "Получен диплом: {{.Degree}}."
   modern.chron.child_school_enrolled:
-    text: "Ваш ребёнок {{.Child}} поступил в школу ({{.City}})."
+    text: "Ваш ребёнок {{.Child}} {{g:Child:поступил|поступила|поступило|поступили}} в школу {{prep:в:.City:pre}}."
   modern.chron.child_school_missed:
-    text: "Ваш ребёнок {{.Child}} не получил место в школе ({{.City}}) из-за ограниченного доступа."
+    text: "Ваш ребёнок {{.Child}} не {{g:Child:получил|получила|получило|получили}} место в школе {{prep:в:.City:pre}} из-за ограниченного доступа."
   modern.chron.child_uni_admitted:
-    text: "Ваш ребёнок {{.Child}} поступил в университет."
+    text: "Ваш ребёнок {{.Child}} {{g:Child:поступил|поступила|поступило|поступили}} в университет."
   modern.chron.child_school_plan:
-    text: "План обучения для {{.Child}} изменён: {{.Plan}}."
+    text: "План обучения для {{.Child:gen}} изменён: {{.Plan}}."
   modern.chron.rung_promoted:
     text: "Карьерное повышение на следующую ступень: {{.Role}}."
   modern.chron.laid_off:
@@ -1084,7 +1084,7 @@ strings:
   modern.friend_ctx.community:
     text: "вашем городе"
   modern.chron.new_friend:
-    text: "Новое знакомство ({{.Context}}): дружба с {{.Target}}."
+    text: "Новое знакомство ({{.Context}}): дружба {{prep:с:.Target:ins}}."
   modern.earned.scholar:
     text: "Умный"
   modern.earned.athletic:
@@ -1632,7 +1632,7 @@ strings:
   modern.story.interview_screen.title:
     text: "Звонок рекрутера: {{.Role}}"
   modern.story.interview_screen.body:
-    text: "Рекрутер приглашает на позицию {{.Badge}} {{.Role}} в {{.City}} ({{.Remote}}), ориентир {{.Salary}}/мес. Как подготовиться к основному интервью?"
+    text: "Рекрутер приглашает на позицию «{{.Badge}} {{.Role}}» {{prep:в:.City:pre}} ({{.Remote}}), ориентир {{.Salary}}/мес. Как подготовиться к основному интервью?"
   modern.story.interview_screen.choice_prepare:
     text: "Усиленно подготовиться (+12% шанс на интервью, +6 стресс)"
   modern.story.interview_screen.choice_wing:
@@ -1642,7 +1642,7 @@ strings:
   modern.story.interview_panel.title:
     text: "Основное интервью: {{.Role}}"
   modern.story.interview_panel.body:
-    text: "Вы на собеседовании на позицию {{.Badge}} {{.Role}} в {{.City}} ({{.Salary}}/мес.). Выберите стратегию:"
+    text: "Вы на собеседовании на позицию «{{.Badge}} {{.Role}}» {{prep:в:.City:pre}} ({{.Salary}}/мес.). Выберите стратегию:"
   modern.story.interview_panel.choice_deep_dive:
     text: "Глубокий технический разбор (+8% Спец./ИНТ, +5 стресс)"
   modern.story.interview_panel.choice_leadership:
@@ -1652,7 +1652,7 @@ strings:
   modern.story.interview_offer.title:
     text: "Оффер: {{.Role}}"
   modern.story.interview_offer.body:
-    text: "Собеседование пройдено! Предложение на {{.Badge}} {{.Role}} в {{.City}} ({{.Remote}}) — {{.Salary}}/мес."
+    text: "Собеседование пройдено! Предложение на позицию «{{.Badge}} {{.Role}}» {{prep:в:.City:pre}} ({{.Remote}}) — {{.Salary}}/мес."
   modern.story.interview_offer.choice_accept:
     text: "Принять оффер ({{.Salary}}/мес.)"
   modern.story.interview_offer.choice_negotiate:
@@ -1672,9 +1672,9 @@ strings:
   modern.story.layoff_notice.title:
     text: "Уведомление о сокращении"
   modern.story.layoff_notice.body:
-    text: "Работодатель сокращает вашу позицию ({{.Role}}). Положенный пакет: {{.Months}} мес. по {{.Monthly}}/мес."
+    text: "Работодатель сокращает вашу должность {{.Role:gen}}. Положенный пакет: {{.Months}} {{pl:Months:месяц|месяца|месяцев}} по {{.Monthly}}/мес."
   modern.story.layoff_notice.body_bankrupt:
-    text: "Работодатель обанкротился, ваша позиция ({{.Role}}) закрыта. Пособие: {{.Months}} мес. по {{.Monthly}}/мес. ({{.Pct}}% от оклада {{.Salary}}/мес.)."
+    text: "Работодатель обанкротился, ваша должность {{.Role:gen}} закрыта. Пособие: {{.Months}} {{pl:Months:месяц|месяца|месяцев}} по {{.Monthly}}/мес. ({{.Pct}}% от оклада {{.Salary}}/мес.)."
   modern.story.layoff_notice.choice_severance:
     text: "Принять выходной пакет и включить поиск работы (+8 стресс)"
   modern.story.layoff_notice.choice_lump_sum:
@@ -1689,35 +1689,35 @@ strings:
   modern.chron.job_search_off:
     text: "Активный поиск работы приостановлен."
   modern.chron.interview_passed:
-    text: "Собеседование на {{.Role}} пройдено — получен официальный оффер!"
+    text: "Собеседование на должность {{.Role:gen}} пройдено — получен официальный оффер!"
   modern.chron.interview_failed:
-    text: "Не удалось пройти интервью на {{.Role}} (+1 Образование; поиск продолжается)."
+    text: "Не удалось пройти интервью на должность {{.Role:gen}} (+1 Образование; поиск продолжается)."
   modern.chron.interview_declined:
-    text: "Вы отказались от интервью на позицию {{.Role}}."
+    text: "Вы отказались от интервью на должность {{.Role:gen}}."
   modern.chron.offer_negotiated_win:
     text: "Успешный торг (+12% к окладу)! Подписан контракт: {{.Role}} ({{.Remote}})."
   modern.chron.offer_negotiated_hold:
     text: "Работодатель оставил базовую ставку; подписан контракт: {{.Role}} ({{.Remote}})."
   modern.chron.offer_rescinded:
-    text: "Переговоры сорвались — оффер на {{.Role}} отозван."
+    text: "Переговоры сорвались — оффер на должность {{.Role:gen}} отозван."
   modern.chron.promo_fork_stay:
     text: "Вы остались на текущей позиции с прибавкой +7%."
   modern.chron.layoff_severance:
-    text: "Уход с позиции {{.Role}} с выплатой на {{.Months}} мес.; включён поиск работы."
+    text: "Уход с должности {{.Role:gen}} с выплатой на {{.Months}} {{pl:Months:месяц|месяца|месяцев}}; включён поиск работы."
   modern.chron.layoff_lump_sum:
-    text: "Получена единовременная компенсация при уходе с {{.Role}}; включён поиск работы."
+    text: "Получена единовременная компенсация при уходе с должности {{.Role:gen}}; включён поиск работы."
   modern.chron.layoff_transfer_saved:
     text: "Удалось договориться о внутреннем переводе (-10% к окладу), позиция {{.Role}} сохранена."
   modern.chron.layoff_transfer_extra:
     text: "Перевод не состоялся, но удалось выбить +2 доп. месяца выходного пособия."
   modern.chron.layoff_recovery:
-    text: "Уход с {{.Role}} с пособием на {{.Months}} мес. на отдых и восстановление."
+    text: "Уход с должности {{.Role:gen}} с пособием на {{.Months}} {{pl:Months:месяц|месяца|месяцев}} на отдых и восстановление."
   modern.chron.license_passed:
     text: "Экзамен сдан успешно — получено: {{.Item}}!"
   modern.chron.license_failed:
     text: "Экзамен на {{.Item}} не сдан (+2 Образование, +6 Стресс; пересдача через 3 мес.)."
   modern.chron.license_recertified:
-    text: "Пройдена локальная переаттестация {{.Item}} в стране {{.Country}}."
+    text: "Пройдена локальная переаттестация ({{.Item}}) {{prep:в:.Country:pre}}."
   modern.chron.student_loan_started:
     text: "Началось погашение образовательного кредита ({{.Degree}}): {{.Monthly}}/мес. на 10 лет."
   modern.odds.major_match:
@@ -2072,11 +2072,11 @@ strings:
   modern.chron.paper_rejected:
     text: "Рукопись не прошла рецензирование (+1 Образование; повторная подача через 12 мес.)."
   modern.chron.patent_granted:
-    text: "Выдан патент ({{.Patent}})! Пассивные роялти {{.Royalty}}/мес. на {{.Years}} лет."
+    text: "Выдан патент ({{.Patent}})! Пассивные роялти {{.Royalty}}/мес. на {{.Years}} {{pl:Years:год|года|лет}}."
   modern.chron.patent_rejected:
     text: "Патентное ведомство отклонило заявку (+1 Образование)."
   modern.chron.spinout_launched:
-    text: "Запущен наукоёмкий спин-аут на базе {{.Patent}} в городе {{.City}} (продуктивность 1.35x)!"
+    text: "Запущен наукоёмкий спин-аут на базе {{.Patent:gen}} {{prep:в:.City:pre}} (продуктивность 1.35x)!"
   modern.odds.scholarship:
     text: "Университетский грант"
   modern.chron.scholarship_awarded:
@@ -2084,9 +2084,9 @@ strings:
   modern.chron.scholarship_stipend:
     text: "Получена стипендия по университетскому гранту: {{.Amount}} (+6 Образование, +3 Репутация)."
   modern.chron.enrolled_university:
-    text: "Зачисление на программу {{.Degree}} ({{.Faculty}} · {{.Spec}}) в {{.City}} на {{.Duration}}!"
+    text: "Зачисление на программу {{.Degree}} ({{.Faculty}} · {{.Spec}}) {{prep:в:.City:pre}} ({{.Duration}})!"
   modern.chron.enrolled_university_basic:
-    text: "Зачисление на программу {{.Degree}} ({{.Faculty}}) в {{.City}} на {{.Duration}}!"
+    text: "Зачисление на программу {{.Degree}} ({{.Faculty}}) {{prep:в:.City:pre}} ({{.Duration}})!"
   modern.item.tax_legal_retainer:
     text: "Абонемент налогового юриста"
   modern.story.family_poverty_work_pressure.title:
@@ -2102,7 +2102,7 @@ strings:
   modern.story.bereavement.title:
     text: "Утрата: {{.Name}}"
   modern.story.bereavement.body:
-    text: "Ушёл из жизни близкий человек — {{.Name}} ({{.Relation}}, {{.Age}} л.). Выберите, как вы и ваша семья проживёте эти дни."
+    text: "{{g:Name:Ушёл|Ушла|Ушло|Ушли}} из жизни близкий человек — {{.Name}} ({{.Relation}}, {{.Age}} {{pl:Age:год|года|лет}}). Выберите, как вы и ваша семья проживёте эти дни."
   modern.story.bereavement.choice_leave:
     text: "Взять отпуск по утрате и сделать паузу"
   modern.story.bereavement.choice_family:
@@ -2206,13 +2206,13 @@ strings:
   modern.childcare.nanny:
     text: "Личная няня"
   modern.chron.relative_died:
-    text: "{{.Name}} ушёл из жизни в возрасте {{.Age}} лет."
+    text: "{{.Name}} {{g:Name:ушёл|ушла|ушло|ушли}} из жизни в возрасте {{.Age}} {{pl:Age:года|лет|лет}}."
   modern.chron.trust_revealed:
-    text: "Открыта информация о семейном траст-фонде на {{.Amount}} (разблокировка в {{.Age}} лет)."
+    text: "Открыта информация о семейном траст-фонде на {{.Amount}} (разблокировка в {{.Age}} {{pl:Age:год|года|лет}})."
   modern.chron.trust_unlocked:
     text: "Семейный траст-фонд разблокирован: на счёт зачислено {{.Amount}}."
   modern.chron.trust_stipulation_pending:
-    text: "Траст-фонд достиг {{.Age}} лет и ожидает выполнения условия выдачи."
+    text: "Траст-фонд достиг порога {{.Age}} {{pl:Age:года|лет|лет}} и ожидает выполнения условия выдачи."
   modern.chron.trust_partial_forfeit:
     text: "В 30 лет закрыт траст с невыполненным условием: выплачено {{.Amount}}."
   modern.chron.degree_parent_funded:
@@ -2534,11 +2534,11 @@ strings:
   modern.chron.vacation:
     text: "Проведён восстановительный отпуск ({{.Mode}}, {{.Cost}})."
   modern.chron.sabbatical_started:
-    text: "Начат неоплачиваемый карьерный саббатикал на {{.Months}} мес."
+    text: "Начат неоплачиваемый карьерный саббатикал на {{.Months}} {{pl:Months:месяц|месяца|месяцев}}."
   modern.chron.sabbatical_ended:
     text: "Саббатикал завершён; вы вернулись к обычной профессиональной нагрузке."
   modern.chron.medical_leave_started:
-    text: "Оформлен больничный отпуск ({{.Months}} мес., {{.PayPct}}% от оклада)."
+    text: "Оформлен больничный отпуск ({{.Months}} {{pl:Months:месяц|месяца|месяцев}}, {{.PayPct}}% от оклада)."
   modern.chron.medical_leave_ended:
     text: "Больничный завершён; вы вернулись к полному графику."
   modern.chron.acute_onset:
@@ -2558,7 +2558,7 @@ strings:
   modern.chron.pet_rehomed:
     text: "Не хватило средств на уход; питомец {{.Name}} передан в новую семью."
   modern.chron.pet_died:
-    text: "Тяжёлая утрата: ваш верный питомец {{.Name}} ушёл из жизни через {{.Years}} лет вместе."
+    text: "Тяжёлая утрата: ваш верный питомец {{.Name}} ушёл из жизни через {{.Years}} {{pl:Years:год|года|лет}} вместе."
   modern.delta.screening:
     text: "Проф. защита"
   modern.delta.therapy:
@@ -4377,31 +4377,31 @@ strings:
   modern.odds.residency_tenure:
     text: "Стаж / Квалификация"
   modern.chron.visa_granted:
-    text: "Одобрена категория «{{.Visa}}» для {{.Country}}."
+    text: "Одобрена категория «{{.Visa}}» для {{.Country:gen}}."
   modern.chron.visa_denied:
-    text: "Отказано в выдаче «{{.Visa}}» ({{.Country}})."
+    text: "Отказано в выдаче «{{.Visa}}» {{prep:в:.Country:pre}}."
   modern.chron.visa_grace_started:
-    text: "Начался {{.Months}}-месячный льготный период после потери работы в {{.Country}}."
+    text: "Начался льготный период на {{.Months}} {{pl:Months:месяц|месяца|месяцев}} после потери работы {{prep:в:.Country:pre}}."
   modern.chron.visa_revoked_asset:
-    text: "Продажа инвестиционного актива аннулирует визу в {{.Country}} (срок {{.Months}} мес.)."
+    text: "Продажа инвестиционного актива аннулирует визу {{prep:в:.Country:pre}} (срок {{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.visa_deported:
-    text: "Задержание за нелегальное пребывание и депортация из {{.Country}} (запрет на въезд 5 лет)."
+    text: "Задержание за нелегальное пребывание и депортация {{prep:из:.Country:gen}} (запрет на въезд 5 лет)."
   modern.chron.visa_forfeited_origin:
-    text: "Возвращение в страну исхода ({{.Country}}) аннулировало статус беженца."
+    text: "Возвращение {{prep:в:.Country:acc}} аннулировало статус беженца."
   modern.chron.asylum_pending:
-    text: "Подано прошение об убежище в {{.Country}}; рассмотрение займёт ~{{.Months}} мес."
+    text: "Подано прошение об убежище {{prep:в:.Country:pre}}; рассмотрение займёт ~{{.Months}} {{pl:Months:месяц|месяца|месяцев}}."
   modern.chron.asylum_granted:
-    text: "Предоставлено убежище в {{.Country}} с полным правом на работу."
+    text: "Предоставлено убежище {{prep:в:.Country:pre}} с полным правом на работу."
   modern.chron.asylum_denied:
-    text: "Первичное прошение об убежище в {{.Country}} отклонено."
+    text: "Первичное прошение об убежище {{prep:в:.Country:pre}} отклонено."
   modern.chron.asylum_appeal_filed:
-    text: "Подана 3-месячная апелляция по убежищу в {{.Country}}."
+    text: "Подана 3-месячная апелляция по убежищу {{prep:в:.Country:pre}}."
   modern.chron.pr_granted:
-    text: "Получен статус ПМЖ в {{.Country}}."
+    text: "Получен статус ПМЖ {{prep:в:.Country:pre}}."
   modern.chron.naturalized:
-    text: "Получено гражданство {{.Country}} путём натурализации."
+    text: "Получено гражданство {{.Country:gen}} путём натурализации."
   modern.chron.citizenship_renounced:
-    text: "Оформлен выход из гражданства {{.Country}} по требованиям принимающей страны."
+    text: "Оформлен выход из гражданства {{.Country:gen}} по требованиям принимающей страны."
   modern.chron.lang_course_started:
     text: "Запись на интенсивный языковой курс «{{.Language}}» (6 ЕВ/мес.)."
   modern.chron.lang_course_stopped:
@@ -4409,9 +4409,9 @@ strings:
   modern.chron.lang_milestone:
     text: "Достигнут уровень {{.CEFR}} по языку «{{.Language}}»."
   modern.chron.residency_pr_eligible:
-    text: "Накоплен необходимый срок проживания для ПМЖ в {{.Country}}."
+    text: "Накоплен необходимый срок проживания для ПМЖ {{prep:в:.Country:pre}}."
   modern.chron.residency_nat_eligible:
-    text: "Выполнен ценз оседлости для подачи на гражданство {{.Country}}."
+    text: "Выполнен ценз оседлости для подачи на гражданство {{.Country:gen}}."
   modern.story.immigration_status_expiry.title:
     text: "Истечение миграционного статуса"
   modern.story.immigration_status_expiry.body:
@@ -4457,23 +4457,23 @@ strings:
   modern.story.whv_sponsorship_offer.choice_decline:
     text: "Отказаться и завершить программу"
   modern.chron.study_abroad_enrolled:
-    text: "Зачисление на программу «{{.Degree}}» за рубежом ({{.Country}}) со студенческой визой."
+    text: "Зачисление на программу «{{.Degree}}» {{prep:в:.Country:pre}} со студенческой визой."
   modern.chron.post_study_work_granted:
-    text: "Выпуск за рубежом: получена виза выпускника в {{.Country}} на {{.Months}} мес."
+    text: "Выпуск за рубежом: получена виза выпускника {{prep:в:.Country:pre}} на {{.Months}} {{pl:Months:месяц|месяца|месяцев}}."
   modern.chron.whv_cosmopolitan_earned:
-    text: "Полгода жизни и работы в {{.Country}} открыли черту «Космополит»."
+    text: "Полгода жизни и работы {{prep:в:.Country:pre}} открыли черту «Космополит»."
   modern.chron.whv_employer_cap_reached:
     text: "Истёк 6-месячный лимит работы на одного работодателя ({{.Firm}}) по визе WHV."
   modern.chron.whv_sponsorship_accepted:
-    text: "Работодатель «{{.Firm}}» оформил перевод на рабочую визу в {{.Country}}."
+    text: "Работодатель «{{.Firm}}» оформил перевод на рабочую визу {{prep:в:.Country:pre}}."
   modern.chron.spouse_visa_divorce_review:
-    text: "Развод в первые 24 месяца перевёл супружескую визу в {{.Country}} в {{.Months}}-месячный режим пересмотра."
+    text: "Развод в первые 24 месяца перевёл супружескую визу {{prep:в:.Country:pre}} в режим пересмотра ({{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.family_relocated_together:
-    text: "Семья переехала вместе в г. {{.City}} (учтено иждивенцев: {{.Count}})."
+    text: "Семья переехала вместе {{prep:в:.City:acc}} (учтено иждивенцев: {{.Count}})."
   modern.chron.spouse_host_job_found:
-    text: "Партнёр ({{.Target}}) нашёл работу в принимающей стране ({{.Country}})."
+    text: "Партнёр ({{.Target}}) {{g:Target:нашёл|нашла|нашло|нашли}} работу в принимающей стране ({{.Country}})."
   modern.chron.cultural_exchange_abroad:
-    text: "Выезд в г. {{.City}} на {{.Months}}-месячную программу рабочего обмена."
+    text: "Выезд {{prep:в:.City:acc}} на программу рабочего обмена ({{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.cultural_exchange_local:
     text: "Участие в локальном международном воркшопе (+3 к репутации, +4 к языку)."
   ui.edu.study_country:
@@ -4571,15 +4571,15 @@ strings:
   modern.odds.dnv_income:
     text: "Запас удалённого дохода"
   modern.chron.ict_transferred:
-    text: "Завершён внутрикорпоративный перевод (MNC) в г. {{.City}} ({{.Country}}) по визе {{.Visa}}."
+    text: "Завершён внутрикорпоративный перевод (MNC) {{prep:в:.City:acc}} ({{.Country}}) по визе {{.Visa}}."
   modern.chron.expat_posting_relocated:
-    text: "Переезд в г. {{.City}} ({{.Country}}) на зарубежное назначение (стипендия на жильё)."
+    text: "Переезд {{prep:в:.City:acc}} ({{.Country}}) на зарубежное назначение (стипендия на жильё)."
   modern.chron.business_trip_completed:
-    text: "Завершена командировка в филиал в г. {{.City}} (премия к доходу, без смены ВНЖ)."
+    text: "Завершена командировка в филиал {{prep:в:.City:pre}} (премия к доходу, без смены ВНЖ)."
   modern.chron.foreign_subsidiary_opened:
-    text: "Бизнес открыл зарубежный филиал в г. {{.City}} ({{.Country}})."
+    text: "Бизнес открыл зарубежный филиал {{prep:в:.City:pre}} ({{.Country}})."
   modern.chron.expat_tax_applied:
-    text: "Автоматически применён легальный экспат-режим налогообложения в {{.Country}} ({{.Regime}})."
+    text: "Автоматически применён легальный экспат-режим налогообложения {{prep:в:.Country:pre}} ({{.Regime}})."
   modern.chron.nomad_burnout_started:
     text: "Частые переезды вызвали выгорание кочевника (+6 нагр., +1.0 стресса/мес)."
   modern.chron.nomad_burnout_cleared:
@@ -4627,31 +4627,31 @@ strings:
   modern.story.conscription_evasion_arrest.choice_contest_indictment:
     text: "Оспорить обвинение в суде (риск срока)"
   modern.chron.conscription_tier3_registered:
-    text: "Пройдена плановая постановка на воинский учёт в {{.Country}} (без мирного призыва)."
+    text: "Пройдена плановая постановка на воинский учёт {{prep:в:.Country:pre}} (без мирного призыва)."
   modern.chron.conscription_exempt_medical:
-    text: "Получено освобождение от призыва в {{.Country}} по медицинским показаниям."
+    text: "Получено освобождение от призыва {{prep:в:.Country:pre}} по медицинским показаниям."
   modern.chron.conscription_exempt_quota:
-    text: "Освобождение от призыва в {{.Country}} по итогам лотереи / квоты."
+    text: "Освобождение от призыва {{prep:в:.Country:pre}} по итогам лотереи / квоты."
   modern.chron.conscription_started:
-    text: "Начата обязательная военная служба в {{.Country}} ({{.Months}} мес.)."
+    text: "Начата обязательная военная служба {{prep:в:.Country:pre}} ({{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.conscription_civilian_started:
-    text: "Начата альтернативная гражданская служба в {{.Country}} ({{.Months}} мес.)."
+    text: "Начата альтернативная гражданская служба {{prep:в:.Country:pre}} ({{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.conscription_deferred:
-    text: "Оформлена учебная отсрочка от призыва в {{.Country}}."
+    text: "Оформлена учебная отсрочка от призыва {{prep:в:.Country:pre}}."
   modern.chron.conscription_buyout_completed:
-    text: "Оплачен официальный военный сбор в {{.Country}} (сокращённый срок {{.Months}} мес.)."
+    text: "Оплачен официальный военный сбор {{prep:в:.Country:pre}} (сокращённый срок {{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.conscription_buyout_deferred:
-    text: "Оплачен сбор за 12-месячную отсрочку от призыва в {{.Country}}."
+    text: "Оплачен сбор за 12-месячную отсрочку от призыва {{prep:в:.Country:pre}}."
   modern.chron.conscription_completed:
-    text: "Обязательная служба в {{.Country}} завершена; работа, учёба и выезд восстановлены."
+    text: "Обязательная служба {{prep:в:.Country:pre}} завершена; работа, учёба и выезд восстановлены."
   modern.chron.conscription_evaded:
-    text: "Вы уклонились от призыва в {{.Country}}; при возвращении грозит задержание."
+    text: "Вы уклонились от призыва {{prep:в:.Country:pre}}; при возвращении грозит задержание."
   modern.chron.conscription_arrest_border:
-    text: "Задержание на границе ({{.Country}}) по активному ордеру за уклонение от призыва."
+    text: "Задержание на границе {{.Country:gen}} по активному ордеру за уклонение от призыва."
   modern.chron.conscription_arrest_domestic:
-    text: "Задержание полицией в {{.Country}} по ордеру за уклонение от призыва."
+    text: "Задержание полицией {{prep:в:.Country:pre}} по ордеру за уклонение от призыва."
   modern.chron.conscription_exemption_tax:
-    text: "Уплачен ежегодный военный сбор 3% ({{.Amount}}) в {{.Country}}."
+    text: "Уплачен ежегодный военный сбор 3% ({{.Amount}}) {{prep:в:.Country:pre}}."
   modern.odds.veteran_service:
     text: "Срочная служба (ветеран)"
   modern.conscription.status.active:
@@ -4713,17 +4713,17 @@ strings:
   modern.relief.trust_unlocked:
     text: "Разморозка траста"
   modern.chron.spouse_reconcile_declined:
-    text: "{{.Target}} пока не готов к примирению."
+    text: "{{.Target}} пока не {{g:Target:готов|готова|готово|готовы}} к примирению."
   modern.chron.child_born_solo:
-    text: "В вашей семье появился новорождённый ({{.Count}})."
+    text: "В вашей семье {{pl:Count:родился|родились|родились}} {{.Count}} {{pl:Count:малыш|малыша|малышей}}."
   modern.chron.child_born_marital:
-    text: "У вас с {{.Target}} родился ребёнок ({{.Count}})."
+    text: "У вас {{prep:с:.Target:ins}} {{pl:Count:родился|родились|родились}} {{.Count}} {{pl:Count:малыш|малыша|малышей}}."
   modern.chron.ttc_started:
     text: "Начато естественное планирование зачатия."
   modern.chron.ttc_paused:
     text: "Естественное планирование зачатия поставлено на паузу."
   modern.chron.adoption_prep:
-    text: "Запрошены ещё {{.Months}} мес. на подготовку жилья и бюджета к усыновлению."
+    text: "Запрошены ещё {{.Months}} {{pl:Months:месяц|месяца|месяцев}} на подготовку жилья и бюджета к усыновлению."
   modern.chron.conscription_buyout_full:
     text: "Оплачен полный официальный откуп от воинской службы ({{.Country}})."
   modern.campaign.job_hunt:
@@ -5481,9 +5481,9 @@ strings:
   modern.chron.informant_silenced:
     text: "Подозреваемый устранён — федеральная прослушка резко возросла."
   modern.chron.rico_convicted:
-    text: "Обвинительный приговор по делу ОПС — {{.Months}} мес. и конфискация {{.Forfeit}}."
+    text: "Обвинительный приговор по делу ОПС — {{.Months}} {{pl:Months:месяц|месяца|месяцев}} и конфискация {{.Forfeit}}."
   modern.chron.rico_cooperated:
-    text: "Сделка со следствием и показания против синдиката (срок {{.Months}} мес., -50%)."
+    text: "Сделка со следствием и показания против синдиката (срок {{.Months}} {{pl:Months:месяц|месяца|месяцев}}, -50%)."
   modern.chron.rico_acquitted:
     text: "Оправдание по делу о преступном сообществе — залог возвращён."
   modern.chron.witness_protection_active:
@@ -5539,11 +5539,11 @@ strings:
   modern.story.witness_protection.title:
     text: "Программа защиты свидетелей"
   modern.story.witness_protection.body:
-    text: "Служба маршалов одобрила переезд в город {{.City}} под новым именем с пособием на 18 месяцев."
+    text: "Служба маршалов одобрила переезд {{prep:в:.City:acc}} под новым именем с пособием на 18 месяцев."
   modern.story.witness_protection.enter_family:
-    text: "Переехать в {{.City}} по защите свидетелей с семьёй"
+    text: "Переехать {{prep:в:.City:acc}} по защите свидетелей с семьёй"
   modern.story.witness_protection.enter_solo:
-    text: "Переехать в {{.City}} в одиночку и оборвать старые связи"
+    text: "Переехать {{prep:в:.City:acc}} в одиночку и оборвать старые связи"
   modern.story.witness_protection.decline:
     text: "Отказаться от защиты ($0)"
   modern.story.inherit_syndicate.title:
@@ -5677,15 +5677,15 @@ strings:
   modern.action.civic_hub.desc:
     text: "Баллотироваться, назначения, бюджет кампании, законы"
   modern.chron.civic_campaign_declared:
-    text: "Выдвинута кандидатура на пост «{{.Title}}» ({{.Country}}, {{.Months}} мес. до голосования)."
+    text: "Выдвинута кандидатура на пост «{{.Title}}» ({{.Country}}, {{.Months}} {{pl:Months:месяц|месяца|месяцев}} до голосования)."
   modern.chron.civic_appointed_applied:
     text: "Подана заявка на конкурс госслужбы: {{.Title}} ({{.Country}})."
   modern.chron.civic_elected:
-    text: "Победа на выборах и вступление в должность: {{.Title}} ({{.Country}})!"
+    text: "Победа на выборах и вступление в должность: {{.Title}} {{prep:в:.Country:pre}}!"
   modern.chron.civic_appointed:
-    text: "Согласовано назначение на должность: {{.Title}} ({{.Country}})."
+    text: "Согласовано назначение на должность: {{.Title}} {{prep:в:.Country:pre}}."
   modern.chron.civic_election_lost:
-    text: "Поражение в борьбе за пост «{{.Title}}» ({{.Country}})."
+    text: "Поражение в борьбе за пост «{{.Title}}» {{prep:в:.Country:pre}}."
   modern.chron.civic_term_limited:
     text: "Завершён предельный конституционный срок на посту «{{.Title}}» с почётом."
   modern.chron.civic_term_ended:

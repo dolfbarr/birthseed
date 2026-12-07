@@ -182,6 +182,10 @@ func TestInflectPersonsSurnamesToponymsAndRoles(t *testing.T) {
 		{"Управляющий недвижимостью", rumorph.CaseGen, "Управляющего недвижимостью"},
 		{"Вице-президент по финансам", rumorph.CaseIns, "Вице-президентом по финансам"},
 		{"Инженер-программист", rumorph.CaseGen, "Инженера-программиста"},
+		{"Старший инженер-программист", rumorph.CaseGen, "Старшего инженера-программиста"},
+		{"Старший инженер-программист", rumorph.CaseDat, "Старшему инженеру-программисту"},
+		{"Старший инженер-программист", rumorph.CasePre, "Старшем инженере-программисте"},
+		{"Младший аналитик", rumorph.CaseGen, "Младшего аналитика"},
 		{"Старший инженер по данным", rumorph.CaseIns, "Старшим инженером по данным"},
 		{"Старший разработчик (R4)", rumorph.CaseIns, "Старшим разработчиком (R4)"},
 		{"Директор по развитию", rumorph.CaseDat, "Директору по развитию"},
@@ -195,6 +199,12 @@ func TestInflectPersonsSurnamesToponymsAndRoles(t *testing.T) {
 		if got := m.Inflect(tc.text, tc.c, rumorph.GenderMasc, cl, "", "", true); got != tc.want {
 			t.Errorf("role/compound(%q, case=%d) = %q, want %q", tc.text, tc.c, got, tc.want)
 		}
+	}
+	if got := m.Inflect("Старшая", rumorph.CaseGen, rumorph.GenderFem, rumorph.ClassGeneric, "", "", false); got != "Старшей" {
+		t.Errorf("fem Старшая Gen = %q, want %q", got, "Старшей")
+	}
+	if got := m.Inflect("Старшая", rumorph.CaseAcc, rumorph.GenderFem, rumorph.ClassGeneric, "", "", false); got != "Старшую" {
+		t.Errorf("fem Старшая Acc = %q, want %q", got, "Старшую")
 	}
 	for _, c := range []uint8{rumorph.CaseGen, rumorph.CaseDat, rumorph.CaseAcc, rumorph.CaseIns, rumorph.CasePre} {
 		if got := m.Inflect("Павел", c, rumorph.GenderMasc, rumorph.ClassPersonFirst, "", "", true); got == "" {

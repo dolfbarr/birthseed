@@ -17,6 +17,7 @@ import (
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
+	"worldline/internal/i18n/rumorph"
 	"worldline/internal/kernel"
 )
 
@@ -153,8 +154,11 @@ type mncsFile struct {
 }
 
 type localeEntryYAML struct {
-	Text  string            `yaml:"text"`
-	Forms map[string]string `yaml:"forms"`
+	Text   string            `yaml:"text"`
+	Forms  map[string]string `yaml:"forms"`
+	Gender string            `yaml:"gender,omitempty"`
+	Prep   string            `yaml:"prep,omitempty"`
+	Cases  map[string]string `yaml:"cases,omitempty"`
 }
 
 type localeFile struct {
@@ -381,7 +385,7 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		Careers:   make(map[string]modern.CareerDef),
 		Storylets: make(map[string]modern.StoryletDef),
 		MNCs:      make(map[string]MNCDef),
-		Catalog:   i18n.NewCatalog(),
+		Catalog:   func() *i18n.Catalog { c := i18n.NewCatalog(); c.Morph = rumorph.New(); return c }(),
 	}
 
 	for _, id := range order {
@@ -468,7 +472,12 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 			if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", lang+".yaml"), func(lf *localeFile) {
 				entries := make(map[string]i18n.Entry, len(lf.Strings))
 				for k, v := range lf.Strings {
-					e := i18n.Entry{Text: v.Text}
+					e := i18n.Entry{
+						Text:   v.Text,
+						Gender: v.Gender,
+						Prep:   v.Prep,
+						Cases:  v.Cases,
+					}
 					if len(v.Forms) > 0 {
 						e.Forms = make(map[i18n.PluralCategory]string, len(v.Forms))
 						for fk, fv := range v.Forms {

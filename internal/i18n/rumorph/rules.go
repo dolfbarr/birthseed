@@ -420,6 +420,7 @@ func inflectAdjectivalWord(low string, rs []rune, caseCode, gender uint8, animat
 	if gender == GenderFem && (strings.HasSuffix(low, "ская") || strings.HasSuffix(low, "цкая") || strings.HasSuffix(low, "ая") || strings.HasSuffix(low, "яя")) {
 		stem := trimLastRunes(low, 2)
 		soft := strings.HasSuffix(low, "яя")
+		sibilantStem := strings.HasSuffix(low, "ая") && isFiveLetterSibilant(lastRune(stem))
 		switch caseCode {
 		case CaseAcc:
 			if soft {
@@ -427,7 +428,7 @@ func inflectAdjectivalWord(low string, rs []rune, caseCode, gender uint8, animat
 			}
 			return stem + "ую", true
 		default:
-			if soft {
+			if soft || sibilantStem {
 				return stem + "ей", true
 			}
 			return stem + "ой", true
@@ -448,20 +449,22 @@ func inflectAdjectivalWord(low string, rs []rune, caseCode, gender uint8, animat
 			stem := trimLastRunes(low, 2)
 			sRunes := []rune(stem)
 			stemLast := sRunes[len(sRunes)-1]
+			softAdj := strings.HasSuffix(low, "ний") ||
+				(suf == "ий" && (stemLast == 'ж' || stemLast == 'ч' || stemLast == 'ш' || stemLast == 'щ'))
 			switch caseCode {
 			case CaseGen:
-				if strings.HasSuffix(low, "ний") {
+				if softAdj {
 					return stem + "его", true
 				}
 				return stem + "ого", true
 			case CaseDat:
-				if strings.HasSuffix(low, "ний") {
+				if softAdj {
 					return stem + "ему", true
 				}
 				return stem + "ому", true
 			case CaseAcc:
 				if animate {
-					if strings.HasSuffix(low, "ний") {
+					if softAdj {
 						return stem + "его", true
 					}
 					return stem + "ого", true
@@ -473,7 +476,7 @@ func inflectAdjectivalWord(low string, rs []rune, caseCode, gender uint8, animat
 				}
 				return stem + "ым", true
 			case CasePre:
-				if strings.HasSuffix(low, "ний") {
+				if softAdj {
 					return stem + "ем", true
 				}
 				return stem + "ом", true

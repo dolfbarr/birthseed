@@ -501,7 +501,15 @@ func checkLocales(cat *i18n.Catalog) []string {
 			errs = append(errs, checkPluralEntry("en", k, enEntry)...)
 			errs = append(errs, checkPluralEntry("ru", k, ruEntry)...)
 			enPH := i18n.Placeholders(enEntry.Forms[i18n.PluralOther])
+			for catName, txt := range enEntry.Forms {
+				for _, ve := range i18n.ValidateTemplate("en", txt) {
+					errs = append(errs, fmt.Sprintf("locale key %q en.%s template error: %s", k, catName, ve))
+				}
+			}
 			for catName, txt := range ruEntry.Forms {
+				for _, ve := range i18n.ValidateTemplate("ru", txt) {
+					errs = append(errs, fmt.Sprintf("locale key %q ru.%s template error: %s", k, catName, ve))
+				}
 				ruPH := i18n.Placeholders(txt)
 				if !slices.Equal(enPH, ruPH) {
 					errs = append(errs, fmt.Sprintf("locale key %q ru.%s placeholders %v != en %v", k, catName, ruPH, enPH))
@@ -509,6 +517,23 @@ func checkLocales(cat *i18n.Catalog) []string {
 				errs = append(errs, checkRUUntranslatedASCII(k+"."+string(catName), txt)...)
 			}
 		} else {
+			for _, ve := range i18n.ValidateTemplate("en", enEntry.Text) {
+				errs = append(errs, fmt.Sprintf("locale key %q en template error: %s", k, ve))
+			}
+			for _, ve := range i18n.ValidateTemplate("ru", ruEntry.Text) {
+				errs = append(errs, fmt.Sprintf("locale key %q ru template error: %s", k, ve))
+			}
+			if ruEntry.Gender != "" && i18n.ParseGender(ruEntry.Gender) == i18n.GenderUnknown {
+				errs = append(errs, fmt.Sprintf("locale key %q ru invalid gender %q", k, ruEntry.Gender))
+			}
+			if ruEntry.Prep != "" && ruEntry.Prep != "в" && ruEntry.Prep != "на" {
+				errs = append(errs, fmt.Sprintf("locale key %q ru invalid prep %q", k, ruEntry.Prep))
+			}
+			for ck := range ruEntry.Cases {
+				if _, okC := i18n.ParseCase(ck); !okC {
+					errs = append(errs, fmt.Sprintf("locale key %q ru invalid case override %q", k, ck))
+				}
+			}
 			enPH := i18n.Placeholders(enEntry.Text)
 			ruPH := i18n.Placeholders(ruEntry.Text)
 			if !slices.Equal(enPH, ruPH) {

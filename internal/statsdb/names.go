@@ -1056,6 +1056,116 @@ func ResolveNationalityForSex(iso3 string, female bool) (string, string) {
 	return nat.en, ru
 }
 
+var neutralOriginRU = map[string]string{
+	"USA": "Из США", "DEU": "Из Германии", "RUS": "Из России", "JPN": "Из Японии",
+	"GBR": "Из Великобритании", "FRA": "Из Франции", "CHN": "Из Китая", "TUR": "Из Турции",
+	"NGA": "Из Нигерии", "SGP": "Из Сингапура", "CAN": "Из Канады", "AUS": "Из Австралии",
+	"BRA": "Из Бразилии", "IND": "Из Индии", "KOR": "Из Южной Кореи", "ARE": "Из ОАЭ",
+	"CYP": "С Кипра", "PHL": "С Филиппин", "UKR": "Из Украины", "BLR": "Из Беларуси",
+}
+
+// ResolveNationalityForGender resolves EN and RU demonyms honoring masculine, feminine, and non-binary identities.
+func ResolveNationalityForGender(iso3, genderIdentity string) (string, string) {
+	code := strings.ToUpper(strings.TrimSpace(iso3))
+	switch strings.ToLower(strings.TrimSpace(genderIdentity)) {
+	case "woman", "fem", "female":
+		return ResolveNationalityForSex(code, true)
+	case "non_binary", "nb", "plural":
+		nat := resolveNationality(code)
+		if ov, ok := neutralOriginRU[code]; ok {
+			return nat.en, ov
+		}
+		if strings.HasPrefix(nat.ru, "Житель ") {
+			return nat.en, "Из " + strings.TrimPrefix(nat.ru, "Житель ")
+		}
+		if nat.ru == "" || strings.HasPrefix(nat.ru, "Гражданин") {
+			return nat.en, "Житель"
+		}
+		return nat.en, "Человек (" + nat.ru + ")"
+	default:
+		return ResolveNationalityForSex(code, false)
+	}
+}
+
+// PatronymicFromFather derives the authentic Russian patronymic from an East Slavic father's nominative given name.
+func PatronymicFromFather(fatherFirstRU string, female bool) string {
+	name := strings.TrimSpace(fatherFirstRU)
+	if name == "" {
+		return ""
+	}
+	low := strings.ToLower(name)
+	type patPair struct{ m, f string }
+	irregular := map[string]patPair{
+		"илья": {"Ильич", "Ильинична"}, "никита": {"Никитич", "Никитична"},
+		"фома": {"Фомич", "Фоминична"}, "лука": {"Лукич", "Лукинична"},
+		"кузьма": {"Кузьмич", "Кузьминична"}, "яков": {"Яковлевич", "Яковлевна"},
+		"павел": {"Павлович", "Павловна"}, "пётр": {"Петрович", "Петровна"},
+		"петр": {"Петрович", "Петровна"}, "лев": {"Львович", "Львовна"},
+		"данила": {"Данилович", "Даниловна"}, "михаил": {"Михайлович", "Михайловна"},
+	}
+	if p, ok := irregular[low]; ok {
+		if female {
+			return p.f
+		}
+		return p.m
+	}
+	rs := []rune(low)
+	if len(rs) < 2 {
+		return ""
+	}
+	// Reject non-Cyrillic father names cleanly.
+	for _, r := range rs {
+		if r < 'а' || r > 'я' {
+			if r != 'ё' {
+				return ""
+			}
+		}
+	}
+	last := rs[len(rs)-1]
+	title := func(s string) string {
+		r := []rune(s)
+		if len(r) == 0 {
+			return s
+		}
+		// Uppercase first Cyrillic rune matching А..Я / Ё.
+		if r[0] >= 'а' && r[0] <= 'я' {
+			r[0] -= 'а' - 'А'
+		} else if r[0] == 'ё' {
+			r[0] = 'Ё'
+		}
+		return string(r)
+	}
+	var mForm, fForm string
+	switch {
+	case strings.HasSuffix(low, "ий"):
+		stem := string(rs[:len(rs)-2])
+		if low == "георгий" || low == "юрий" || low == "дмитрий" || low == "аркадий" || low == "геннадий" || low == "евгений" || low == "виталий" {
+			mForm, fForm = stem+"иевич", stem+"иевна"
+		} else {
+			mForm, fForm = stem+"ьевич", stem+"ьевна"
+		}
+	case last == 'й' || last == 'ь':
+		stem := string(rs[:len(rs)-1])
+		mForm, fForm = stem+"евич", stem+"евна"
+	case last == 'а' || last == 'я':
+		stem := string(rs[:len(rs)-1])
+		sLast := rs[len(rs)-2]
+		if sLast == 'ж' || sLast == 'ч' || sLast == 'ш' || sLast == 'щ' || sLast == 'ц' {
+			mForm, fForm = stem+"евич", stem+"евна"
+		} else {
+			mForm, fForm = stem+"ович", stem+"овна"
+		}
+	case last == 'ж' || last == 'ч' || last == 'ш' || last == 'щ':
+		mForm, fForm = low+"евич", low+"евна"
+	default:
+		mForm, fForm = low+"ович", low+"овна"
+	}
+	if female {
+		return title(fForm)
+	}
+	return title(mForm)
+}
+
 func inferSlavicDeclensionClass(lastEN, lastRU, culture string) string {
 	lowerEN := strings.ToLower(lastEN)
 	for _, suf := range []string{"ский", "цкий", "ская", "цкая"} {
