@@ -49,6 +49,11 @@ type HUDView struct {
 	MonthlyTaxLocal           kernel.Amount
 	MonthlyRentLocal          kernel.Amount
 	MonthlyLivingLocal        kernel.Amount
+	HousingMode               string
+	HousingModeText           string
+	HousingTier               string
+	HousingTierText           string
+	OvercrowdedSlots          int
 	PendingInterrupts         int
 	ActiveTimelineName        string
 	Mode                      string
@@ -317,13 +322,85 @@ type OwnedItemRow struct {
 
 // PropertyRow projects an owned residential or rental property for the My Stuff & Shop tab.
 type PropertyRow struct {
-	EntityID        kernel.EntityID
-	Name            string
-	CityName        string
-	ValueText       string
-	FloorAreaText   string
-	IsPrimary       bool
-	ManagedByAgency bool
+	EntityID             kernel.EntityID
+	Name                 string
+	CityName             string
+	ValueText            string
+	FloorAreaText        string
+	IsPrimary            bool
+	ManagedByAgency      bool
+	PropertyClass        string
+	PropertyClassText    string
+	PropertyTier         string
+	PropertyTierText     string
+	IsCommercial         bool
+	Condition            float64
+	RenovationLevel      int
+	RentAskMult          float64
+	VacantMonths         int
+	OccupiedByBusinessID kernel.EntityID
+	OccupiedByBizName    string
+	LoanEntityID         kernel.EntityID
+	LoanRemainingLocal   kernel.Amount
+	LoanRemainingText    string
+	CapacityHeadcount    int
+	Currency             kernel.ResourceID
+}
+
+// LoanRow projects an active KindLoan obligation or reusable credit line.
+type LoanRow struct {
+	LoanID              kernel.EntityID
+	ContractID          kernel.ContractID
+	LoanKind            string
+	LoanKindText        string
+	RateType            string
+	RateTypeText        string
+	CollateralEntityID  kernel.EntityID
+	CollateralName      string
+	Currency            kernel.ResourceID
+	OriginalPrincipal   kernel.Amount
+	RemainingPrincipal  kernel.Amount
+	RemainingText       string
+	CreditLimit         kernel.Amount
+	CreditLimitText     string
+	MonthlyPaymentLocal kernel.Amount
+	MonthlyPaymentText  string
+	AnnualRate          float64
+	PMISpread           float64
+	RemainingMonths     int
+	CanRefinance        bool
+	RefiBlockReason     string
+}
+
+// HousingTierOption describes one selectable residential rental tier for HousingModal.
+type HousingTierOption struct {
+	Tier             string
+	TierText         string
+	MonthlyRentLocal kernel.Amount
+	MonthlyRentText  string
+	DepositLocal     kernel.Amount
+	DepositText      string
+	AdultCap         int
+	ChildCap         int
+	AreaSqm          int
+}
+
+// HousingSummaryView projects current housing status, lease lock, credit limit context, and switch tiers.
+type HousingSummaryView struct {
+	Mode                 string
+	ModeText             string
+	Tier                 string
+	TierText             string
+	HasLivingLocalParent bool
+	HasOwnedLocalHome    bool
+	ActiveLease          bool
+	LeaseLockMonthsLeft  int
+	EarlyBreakFeeText    string
+	DepositHeldText      string
+	CurrentRentText      string
+	OvercrowdedSlots     int
+	Currency             kernel.ResourceID
+	Options              []HousingTierOption
 }
 
 // MortgagePresetRow projects one on-demand residential mortgage down-payment tier (20%/30%/50%).
@@ -336,7 +413,7 @@ type MortgagePresetRow struct {
 	Preview             wire.ActionPreviewDTO
 }
 
-// HomeMortgageQuoteView projects deterministic on-demand market home purchase terms for the residence city.
+// HomeMortgageQuoteView projects deterministic on-demand market home or CRE purchase terms.
 type HomeMortgageQuoteView struct {
 	CityID             kernel.EntityID
 	CityName           string
@@ -349,6 +426,11 @@ type HomeMortgageQuoteView struct {
 	TermMonths         int
 	DefaultIsPrimary   bool
 	CreditScore        float64
+	PropertyClass      string
+	PropertyTier       string
+	RateType           string
+	PMISpread          float64
+	CashPurchaseText   string
 	Presets            []MortgagePresetRow
 }
 
@@ -377,6 +459,7 @@ type CatalogItemRow struct {
 	ValidInCurrentISO    bool
 	NonResellable        bool
 	SubscriptionActive   bool
+	CanAutoFinance       bool
 }
 
 // ItemsView projects Surface 1 (Consumer Store & Owned Gear) plus Real Estate and active Plans summary.
@@ -530,6 +613,17 @@ type CharacterView struct {
 	MonthlyTaxLocal           kernel.Amount
 	MonthlyRentLocal          kernel.Amount
 	MonthlyLivingLocal        kernel.Amount
+	HousingMode               string
+	HousingModeText           string
+	HousingTier               string
+	HousingTierText           string
+	LeaseLockMonths           int
+	OvercrowdedSlots          int
+	CreditLineLimitLocal      kernel.Amount
+	CreditLineUsedLocal       kernel.Amount
+	CreditLineLimitText       string
+	CreditLineUsedText        string
+	ActiveLoans               []LoanRow
 	Employed                  bool
 	Retired                   bool
 	Incarcerated              bool
@@ -789,27 +883,31 @@ type SocialView struct {
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
 type BusinessRow struct {
-	BusinessID         kernel.EntityID
-	Name               string
-	SectorID           string
-	CityName           string
-	Currency           kernel.ResourceID
-	Symbol             string
-	Headcount          int
-	HasGM              bool
-	PricingLever       float64
-	MarketingLever     float64
-	ReinvestLever      float64
-	Productivity       float64
-	MarketShare        float64
-	MonthlyRevenue     kernel.Amount
-	MonthlyPayroll     kernel.Amount
-	DebtPrincipal      kernel.Amount
-	RivalReaction      string
-	RivalReactionText  string
-	RivalReactionUntil kernel.Tick
-	HeirGMID           kernel.EntityID
-	HeirGMName         string
+	BusinessID          kernel.EntityID
+	Name                string
+	SectorID            string
+	CityName            string
+	Currency            kernel.ResourceID
+	Symbol              string
+	Headcount           int
+	HasGM               bool
+	PricingLever        float64
+	MarketingLever      float64
+	ReinvestLever       float64
+	Productivity        float64
+	MarketShare         float64
+	MonthlyRevenue      kernel.Amount
+	MonthlyPayroll      kernel.Amount
+	DebtPrincipal       kernel.Amount
+	RivalReaction       string
+	RivalReactionText   string
+	RivalReactionUntil  kernel.Tick
+	HeirGMID            kernel.EntityID
+	HeirGMName          string
+	MonthlyPremisesCost kernel.Amount
+	PremisesPropertyID  kernel.EntityID
+	PremisesName        string
+	UsingOwnCRE         bool
 }
 
 // SuccessionHeirRow projects a potential heir or successor for the End-of-Life & Succession screen.
@@ -1669,28 +1767,38 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 				heirGMName = e.RenderTextRef(lang, hEnt.NameRef)
 			}
 		}
+		premisesName := ""
+		if fc.PremisesPropertyID != 0 {
+			if pEnt := ws.Entities.Get(fc.PremisesPropertyID); pEnt != nil {
+				premisesName = e.RenderTextRef(lang, pEnt.NameRef)
+			}
+		}
 		out = append(out, BusinessRow{
-			BusinessID:         ent.ID,
-			Name:               e.RenderTextRef(lang, ent.NameRef),
-			SectorID:           fc.SectorID,
-			CityName:           cityName,
-			Currency:           fc.Currency,
-			Symbol:             e.currencySymbol(fc.Currency),
-			Headcount:          fc.Headcount,
-			HasGM:              fc.HasGM,
-			PricingLever:       fc.PricingLever,
-			MarketingLever:     fc.MarketingLever,
-			ReinvestLever:      fc.ReinvestLever,
-			Productivity:       fc.Productivity,
-			MarketShare:        fc.MarketShare,
-			MonthlyRevenue:     fc.MonthlyRevenue,
-			MonthlyPayroll:     fc.MonthlyPayroll,
-			DebtPrincipal:      fc.DebtPrincipal,
-			RivalReaction:      fc.RivalReaction,
-			RivalReactionText:  rivalText,
-			RivalReactionUntil: fc.RivalReactionUntil,
-			HeirGMID:           fc.HeirGMID,
-			HeirGMName:         heirGMName,
+			BusinessID:          ent.ID,
+			Name:                e.RenderTextRef(lang, ent.NameRef),
+			SectorID:            fc.SectorID,
+			CityName:            cityName,
+			Currency:            fc.Currency,
+			Symbol:              e.currencySymbol(fc.Currency),
+			Headcount:           fc.Headcount,
+			HasGM:               fc.HasGM,
+			PricingLever:        fc.PricingLever,
+			MarketingLever:      fc.MarketingLever,
+			ReinvestLever:       fc.ReinvestLever,
+			Productivity:        fc.Productivity,
+			MarketShare:         fc.MarketShare,
+			MonthlyRevenue:      fc.MonthlyRevenue,
+			MonthlyPayroll:      fc.MonthlyPayroll,
+			DebtPrincipal:       fc.DebtPrincipal,
+			RivalReaction:       fc.RivalReaction,
+			RivalReactionText:   rivalText,
+			RivalReactionUntil:  fc.RivalReactionUntil,
+			HeirGMID:            fc.HeirGMID,
+			HeirGMName:          heirGMName,
+			MonthlyPremisesCost: fc.MonthlyPremisesCost,
+			PremisesPropertyID:  fc.PremisesPropertyID,
+			PremisesName:        premisesName,
+			UsingOwnCRE:         fc.PremisesPropertyID != 0,
 		})
 	}
 	return out
@@ -1780,9 +1888,21 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 					sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 					agg := e.itemAggregateEffects(ws, actor.ID)
 					rentL, livL, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, pc, ownsPrimary, sharedHousing, agg)
+					if pc.PrimaryLeaseContractID != 0 {
+						if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+							rentL = modern.ConvertCurrencyFX(ws, lc.Amount, lc.Resource, cc.Currency)
+						}
+					}
 					v.MonthlyRentLocal = rentL
 					v.MonthlyLivingLocal = livL
 				}
+				v.HousingMode = pc.HousingMode
+				v.HousingTier = pc.HousingTier
+				if v.HousingMode != "" {
+					v.HousingModeText = housingModeLabel(lang, v.HousingMode)
+					v.HousingTierText = housingTierLabel(lang, v.HousingTier)
+				}
+				v.OvercrowdedSlots = modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, countMinorChildrenInCity(ws, e.Components, actor.ID, pc.ResidenceCityID))
 				if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 					v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
 				}
@@ -2406,14 +2526,62 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				}
 			}
 			areaSqm := estimateCityUnitFloorAreaSqm(propIdx)
+			modern.NormalizePropertyDefaults(&prop, propIdx)
+			isCRE := modern.IsCommercialPropertyClass(prop.PropertyClass)
+			if !isCRE {
+				rs := modern.LookupResidentialTier(prop.PropertyTier)
+				areaSqm = math.Round(rs.BaseAreaSqm * clampFloat(propIdx, 0.8, 1.3))
+			} else {
+				cs := modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier)
+				areaSqm = float64(cs.FloorAreaSqm)
+			}
+			var loanRem kernel.Amount
+			loanID := prop.LoanEntityID
+			if loanID != 0 {
+				if lEnt := ws.Entities.Get(loanID); lEnt != nil && lEnt.Alive {
+					if lc, hasL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, e.Components, modern.CompLoan); hasL {
+						loanRem = lc.RemainingPrincipal
+					}
+				}
+			}
+			loanRemTxt := ""
+			if loanRem > 0 {
+				loanRemTxt = e.FormatDisplayMoney(loanRem, prop.Currency)
+			}
+			bizName := ""
+			if prop.OccupiedByBusinessID != 0 {
+				if bEnt := ws.Entities.Get(prop.OccupiedByBusinessID); bEnt != nil {
+					bizName = e.RenderTextRef(lang, bEnt.NameRef)
+				}
+			}
+			tierLabel := housingTierLabel(lang, prop.PropertyTier)
+			if isCRE {
+				tierLabel = commGradeLabel(lang, prop.PropertyTier)
+			}
 			v.OwnedProperties = append(v.OwnedProperties, PropertyRow{
-				EntityID:        ent.ID,
-				Name:            e.RenderTextRef(lang, ent.NameRef),
-				CityName:        cityName,
-				ValueText:       e.FormatDisplayMoney(prop.CurrentValue, prop.Currency),
-				FloorAreaText:   i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
-				IsPrimary:       prop.IsPrimary,
-				ManagedByAgency: prop.ManagedByAgency,
+				EntityID:             ent.ID,
+				Name:                 e.RenderTextRef(lang, ent.NameRef),
+				CityName:             cityName,
+				ValueText:            e.FormatDisplayMoney(prop.CurrentValue, prop.Currency),
+				FloorAreaText:        i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
+				IsPrimary:            prop.IsPrimary,
+				ManagedByAgency:      prop.ManagedByAgency,
+				PropertyClass:        prop.PropertyClass,
+				PropertyClassText:    propertyClassLabel(lang, prop.PropertyClass),
+				PropertyTier:         prop.PropertyTier,
+				PropertyTierText:     tierLabel,
+				IsCommercial:         isCRE,
+				Condition:            prop.Condition,
+				RenovationLevel:      prop.RenovationLevel,
+				RentAskMult:          prop.RentAskMult,
+				VacantMonths:         prop.VacantMonths,
+				OccupiedByBusinessID: prop.OccupiedByBusinessID,
+				OccupiedByBizName:    bizName,
+				LoanEntityID:         loanID,
+				LoanRemainingLocal:   loanRem,
+				LoanRemainingText:    loanRemTxt,
+				CapacityHeadcount:    prop.CapacityHeadcount,
+				Currency:             prop.Currency,
 			})
 		default:
 		}
@@ -2483,6 +2651,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				EligibilityReason:    reason,
 				CooldownMonths:       elig.CooldownMonths,
 				NonResellable:        def.Liquidity <= 0,
+				CanAutoFinance:       slices.Contains(def.GrantedTags, "vehicle") && def.EffectiveSurface() == kernel.SurfaceStore,
 			})
 		}
 	}
@@ -3554,11 +3723,35 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 						sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 						agg := e.itemAggregateEffects(ws, actor.ID)
 						rentL, livL, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, curCity, curCC, pc, ownsPrimary, sharedHousing, agg)
+						if pc.PrimaryLeaseContractID != 0 {
+							if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+								rentL = modern.ConvertCurrencyFX(ws, lc.Amount, lc.Resource, curCC.Currency)
+							}
+						}
 						v.MonthlyRentLocal = rentL
 						v.MonthlyLivingLocal = livL
 					}
+					v.ActiveLoans = e.QueryLoans(lang)
+					scaledW := modern.ScaledNominalAmount(curCity.MedianFormalWage, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
+					qualI := e.qualifyingMonthlyIncomeLocal(ws, actor, pc, curCC)
+					v.CreditLineLimitLocal = modern.ComputeCreditLineLimit(scaledW, actor.BaseStats["core:stat:credit_score"], qualI)
+					for _, ln := range v.ActiveLoans {
+						if ln.LoanKind == modern.LoanKindCreditLine {
+							v.CreditLineUsedLocal += modern.ConvertCurrencyFX(ws, ln.RemainingPrincipal, ln.Currency, curCC.Currency)
+						}
+					}
+					v.CreditLineLimitText = e.FormatDisplayMoney(v.CreditLineLimitLocal, curCC.Currency)
+					v.CreditLineUsedText = e.FormatDisplayMoney(v.CreditLineUsedLocal, curCC.Currency)
 				}
 			}
+			v.HousingMode = pc.HousingMode
+			v.HousingTier = pc.HousingTier
+			v.HousingModeText = housingModeLabel(lang, pc.HousingMode)
+			v.HousingTierText = housingTierLabel(lang, pc.HousingTier)
+			if pc.PrimaryLeaseContractID != 0 && ws.Clock.Tick < pc.LeaseLockUntilTick {
+				v.LeaseLockMonths = int(pc.LeaseLockUntilTick - ws.Clock.Tick)
+			}
+			v.OvercrowdedSlots = modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, countMinorChildrenInCity(ws, e.Components, actor.ID, pc.ResidenceCityID))
 			v.LifestyleTier = pc.LifestyleTier
 			v.LifestyleText = e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+pc.LifestyleTier, nil))
 			v.ResidencyMonths = pc.ResidencyMonths
@@ -4390,26 +4583,16 @@ func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.
 		switch ent.Kind {
 		case kernel.KindProperty:
 			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
-			if !ok || prop.IsPrimary || prop.VacantMonths > 0 {
+			if !ok || prop.IsPrimary || prop.OccupiedByBusinessID != 0 || prop.VacantMonths > 0 {
 				continue
 			}
-			rent := prop.MonthlyRent
-			if rent <= 0 {
-				rentIdx := 1.0
-				if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
-					if city, hasCity, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasCity && city.RentIndex > 0 {
-						rentIdx = city.RentIndex
-					}
+			rentIdx := 1.0
+			if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+				if city, hasCity, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasCity && city.RentIndex > 0 {
+					rentIdx = city.RentIndex
 				}
-				bps := int64(math.Round(45.0 * clampFloat(rentIdx, 0.4, 5.0)))
-				rent, _ = kernel.MulDiv(prop.PurchasePrice, bps, 10_000)
 			}
-			if prop.ManagedByAgency && rent > 0 {
-				rent, _ = kernel.MulDiv(rent, 90, 100)
-			}
-			if rent > 0 {
-				total += modern.ConvertCurrencyFX(ws, rent, prop.Currency, targetCcy)
-			}
+			total += e.estimatePropertyNetRentLocal(ws, prop, rentIdx, targetCcy)
 		case kernel.KindMarket:
 			qty := int64(edge.Meta["qty"])
 			if qty <= 0 {
@@ -4457,6 +4640,16 @@ func debtKindLabel(lang, kind string) string {
 			return "Ипотека"
 		}
 		return "Mortgage"
+	case kind == "auto_loan":
+		if ru {
+			return "Автокредит"
+		}
+		return "Auto Loan"
+	case kind == "credit_line":
+		if ru {
+			return "Кредитная линия"
+		}
+		return "Credit Line"
 	case strings.HasPrefix(kind, "student_loan"):
 		if ru {
 			return "Студ. кредит"
@@ -5031,4 +5224,255 @@ func (e *Engine) buildHobbiesSummary(lang string, actor *kernel.Entity, curCC mo
 		}
 	}
 	return v
+}
+
+// QueryLoans returns all active debt obligations and reusable credit lines owed by the active actor.
+func (e *Engine) QueryLoans(lang string) []LoanRow {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return nil
+	}
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return nil
+	}
+	cs := actor.BaseStats["core:stat:credit_score"]
+	var out []LoanRow
+	for _, lid := range modern.SortedLoanIDsForActor(ws, actor.ID) {
+		lEnt := ws.Entities.Get(lid)
+		if lEnt == nil || !lEnt.Alive {
+			continue
+		}
+		lc, ok, _ := kernel.GetComponent[modern.LoanComponent](lEnt, e.Components, modern.CompLoan)
+		if !ok {
+			continue
+		}
+		var colName string
+		var colVal kernel.Amount
+		if lc.CollateralEntityID != 0 {
+			if cEnt := ws.Entities.Get(lc.CollateralEntityID); cEnt != nil {
+				colName = e.RenderTextRef(lang, cEnt.NameRef)
+				if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](cEnt, e.Components, modern.CompProperty); okP {
+					colVal = prop.CurrentValue
+				}
+			}
+		}
+		var mPay kernel.Amount
+		if lc.ContractID != 0 {
+			if mc := ws.Contracts.Get(lc.ContractID); mc != nil && mc.Active {
+				mPay = mc.Amount
+			}
+		}
+		canRefi := false
+		refiReason := ""
+		if lc.LoanKind == modern.LoanKindMortgage && lc.RemainingPrincipal > 0 {
+			canRefi = true
+			lastTouch := lEnt.CreatedAt
+			if lc.LastRefiTick > lastTouch {
+				lastTouch = lc.LastRefiTick
+			}
+			switch {
+			case cs < 620:
+				canRefi = false
+				refiReason = pickLangLocal(lang, "Requires 620+ Credit Score", "Нужен рейтинг 620+")
+			case ws.Clock.Tick < lastTouch+12:
+				canRefi = false
+				refiReason = pickLangLocal(lang, fmt.Sprintf("12m lock (%dm left)", (lastTouch+12)-ws.Clock.Tick), fmt.Sprintf("Ожидание (%d мес.)", (lastTouch+12)-ws.Clock.Tick))
+			case colVal <= 0 || float64(lc.RemainingPrincipal)/float64(colVal) > 0.8501:
+				canRefi = false
+				refiReason = pickLangLocal(lang, "LTV exceeds 85%", "LTV выше 85%")
+			}
+		}
+		out = append(out, LoanRow{
+			LoanID:              lid,
+			ContractID:          lc.ContractID,
+			LoanKind:            lc.LoanKind,
+			LoanKindText:        loanKindLabel(lang, lc.LoanKind),
+			RateType:            lc.RateType,
+			RateTypeText:        rateTypeLabel(lang, lc.RateType),
+			CollateralEntityID:  lc.CollateralEntityID,
+			CollateralName:      colName,
+			Currency:            lc.Currency,
+			OriginalPrincipal:   lc.OriginalPrincipal,
+			RemainingPrincipal:  lc.RemainingPrincipal,
+			RemainingText:       e.FormatDisplayMoney(lc.RemainingPrincipal, lc.Currency),
+			CreditLimit:         lc.CreditLimit,
+			CreditLimitText:     e.FormatDisplayMoney(lc.CreditLimit, lc.Currency),
+			MonthlyPaymentLocal: mPay,
+			MonthlyPaymentText:  e.FormatDisplayMoney(mPay, lc.Currency),
+			AnnualRate:          lc.AnnualRate,
+			PMISpread:           lc.PMISpread,
+			RemainingMonths:     lc.RemainingMonths,
+			CanRefinance:        canRefi,
+			RefiBlockReason:     refiReason,
+		})
+	}
+	return out
+}
+
+// QueryHousingSummary returns current primary housing configuration, lease lock details, and 5 rental tiers.
+func (e *Engine) QueryHousingSummary(lang string) HousingSummaryView {
+	v := HousingSummaryView{Currency: kernel.ReserveCurrency}
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return v
+	}
+	ws := e.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return v
+	}
+	v.Currency = cc.Currency
+	v.Mode = pc.HousingMode
+	if v.Mode == "" {
+		v.Mode = modern.HousingRoommates
+	}
+	v.Tier = pc.HousingTier
+	if v.Tier == "" {
+		v.Tier = modern.Tier1BR
+	}
+	v.ModeText = housingModeLabel(lang, v.Mode)
+	v.TierText = housingTierLabel(lang, v.Tier)
+	v.HasLivingLocalParent = actorHasLivingLocalParent(ws, e.Components, actor.ID, pc.ResidenceCityID)
+	for _, eid := range e.sortedOwnedPropertyIDs(actor.ID) {
+		if pEnt := ws.Entities.Get(eid); pEnt != nil && pEnt.Alive {
+			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, e.Components, modern.CompProperty); okP &&
+				prop.CityID == pc.ResidenceCityID && !modern.IsCommercialPropertyClass(prop.PropertyClass) && prop.OccupiedByBusinessID == 0 {
+				v.HasOwnedLocalHome = true
+				break
+			}
+		}
+	}
+	v.OvercrowdedSlots = modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, countMinorChildrenInCity(ws, e.Components, actor.ID, pc.ResidenceCityID))
+
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	shortStay := modern.IsShortStayNomadRent(pc, ws.Clock.Tick)
+	curRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
+	if shortStay && (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && curRent > 0 {
+		if adj, errAdj := kernel.MulDiv(curRent, 118, 100); errAdj == nil && adj > 0 {
+			curRent = adj
+		}
+	}
+	if pc.PrimaryLeaseContractID != 0 {
+		if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+			v.ActiveLease = true
+			curRent = modern.ConvertCurrencyFX(ws, lc.Amount, lc.Resource, cc.Currency)
+			if ws.Clock.Tick < pc.LeaseLockUntilTick {
+				v.LeaseLockMonthsLeft = int(pc.LeaseLockUntilTick - ws.Clock.Tick)
+				v.EarlyBreakFeeText = e.FormatDisplayMoney(lc.Amount*2, lc.Resource)
+			}
+		}
+	}
+	v.DepositHeldText = e.FormatDisplayMoney(pc.LeaseDepositHeld, cc.Currency)
+	v.CurrentRentText = e.FormatDisplayMoney(curRent, cc.Currency)
+
+	for _, t := range modern.AllResidentialTiers() {
+		spec := modern.LookupResidentialTier(t)
+		r := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, modern.HousingRent, t, false, false)
+		if shortStay && r > 0 {
+			if adj, errAdj := kernel.MulDiv(r, 118, 100); errAdj == nil && adj > 0 {
+				r = adj
+			}
+		}
+		dep, _ := kernel.MulDiv(r, 15, 10)
+		v.Options = append(v.Options, HousingTierOption{
+			Tier:             t,
+			TierText:         housingTierLabel(lang, t),
+			MonthlyRentLocal: r,
+			MonthlyRentText:  e.FormatDisplayMoney(r, cc.Currency),
+			DepositLocal:     dep,
+			DepositText:      e.FormatDisplayMoney(dep, cc.Currency),
+			AdultCap:         spec.AdultCap,
+			ChildCap:         spec.ChildCap,
+			AreaSqm:          int(math.Round(spec.BaseAreaSqm)),
+		})
+	}
+	return v
+}
+
+func countMinorChildrenInCity(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) int {
+	n := 0
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelChild) {
+		ch := ws.Entities.Get(edge.To)
+		if ch == nil || !ch.Alive {
+			continue
+		}
+		if cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](ch, reg, modern.CompPerson); ok && cpc.AgeYears < 18 && cpc.ResidenceCityID == cityID {
+			n++
+		}
+	}
+	return n
+}
+
+func housingModeLabel(lang, mode string) string {
+	switch mode {
+	case modern.HousingParents:
+		return pickLangLocal(lang, "With Parents", "С родителями")
+	case modern.HousingRoommates:
+		return pickLangLocal(lang, "Roommates", "Соседи (комната)")
+	case modern.HousingRent:
+		return pickLangLocal(lang, "Renting", "Аренда")
+	case modern.HousingOwnedPrimary:
+		return pickLangLocal(lang, "Owned Home", "Своё жильё")
+	default:
+		return pickLangLocal(lang, "Standard", "Стандарт")
+	}
+}
+
+func housingTierLabel(lang, tier string) string {
+	switch tier {
+	case modern.TierStudio:
+		return pickLangLocal(lang, "Studio", "Студия")
+	case modern.Tier1BR:
+		return pickLangLocal(lang, "1-BR Apartment", "1-комн. квартира")
+	case modern.TierFamily:
+		return pickLangLocal(lang, "Family Home", "Семейный дом")
+	case modern.TierSuburban:
+		return pickLangLocal(lang, "Suburban Villa", "Загородный дом")
+	case modern.TierPenthouse:
+		return pickLangLocal(lang, "Luxury Penthouse", "Пентхаус")
+	default:
+		return pickLangLocal(lang, "1-BR Apartment", "1-комн. квартира")
+	}
+}
+
+func propertyClassLabel(lang, cls string) string {
+	switch modern.NormalizePropertyClass(cls) {
+	case modern.PropClassRetail:
+		return pickLangLocal(lang, "Commercial Retail", "Торговая площадь")
+	case modern.PropClassOffice:
+		return pickLangLocal(lang, "Commercial Office", "Офисный блок")
+	case modern.PropClassWarehouse:
+		return pickLangLocal(lang, "Commercial Warehouse", "Складской терминал")
+	default:
+		return pickLangLocal(lang, "Residential", "Жилая недвижимость")
+	}
+}
+
+func commGradeLabel(lang, grade string) string {
+	switch grade {
+	case modern.CommGradeSmall:
+		return pickLangLocal(lang, "Small Suite", "Малый блок")
+	case modern.CommGradePrime:
+		return pickLangLocal(lang, "Prime Flagship", "Премиум-блок")
+	default:
+		return pickLangLocal(lang, "Mid-Size Floor", "Средний блок")
+	}
+}
+
+func loanKindLabel(lang, kind string) string {
+	switch kind {
+	case modern.LoanKindAuto:
+		return pickLangLocal(lang, "Auto Loan", "Автокредит")
+	case modern.LoanKindCreditLine:
+		return pickLangLocal(lang, "Credit Line", "Кредитная линия")
+	default:
+		return pickLangLocal(lang, "Mortgage", "Ипотека")
+	}
+}
+
+func rateTypeLabel(lang, rt string) string {
+	if rt == modern.RateTypeVariable {
+		return pickLangLocal(lang, "ARM (Variable)", "Плавающая (ARM)")
+	}
+	return pickLangLocal(lang, "Fixed Rate", "Фиксированная")
 }

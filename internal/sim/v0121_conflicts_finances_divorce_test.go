@@ -141,7 +141,7 @@ func TestV0121HouseholdFinancesPrenupAndDisputeResolution(t *testing.T) {
 	if prevPrenNo := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdDraftPrenup}); prevPrenNo.Valid {
 		t.Fatal("expected prenup_requires_engaged error")
 	}
-	partnerID := v0121CreateEngagedPartner(t, eng, 600_000, 1_000_000, []string{modern.TraitEmpathetic, modern.TraitLoyal}, "")
+	partnerID := v0121CreateEngagedPartner(t, eng, 250_000, 1_000_000, []string{modern.TraitEmpathetic, modern.TraitLoyal}, "")
 	snapBeforePreview, _ := eng.EncodeSnapshot()
 	rawPrenup, _ := sim.MarshalPayload(sim.DraftPrenupPayload{TargetID: partnerID})
 	prevPrenup := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDraftPrenup, Payload: rawPrenup})

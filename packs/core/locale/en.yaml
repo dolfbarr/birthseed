@@ -291,6 +291,8 @@ strings:
     text: "Markets & Bonds"
   ui.sub.items:
     text: "My Stuff & Shop"
+  ui.sub.cashflow:
+    text: "Cashflow"
   ui.sub.people:
     text: "People & Family"
   ui.sub.world:

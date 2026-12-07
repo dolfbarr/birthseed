@@ -293,6 +293,8 @@ strings:
     text: "Рынки и облигации"
   ui.sub.items:
     text: "Вещи и жильё"
+  ui.sub.cashflow:
+    text: "Поток"
   ui.sub.people:
     text: "Люди и семья"
   ui.sub.world:

@@ -1,0 +1,1155 @@
+package sim
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim/wire"
+)
+
+const (
+	CmdChangeHousing          = "change_housing"
+	CmdSellProperty           = "sell_property"
+	CmdSetPropertyRent        = "set_property_rent"
+	CmdRepairProperty         = "repair_property"
+	CmdRenovateProperty       = "renovate_property"
+	CmdAssignBusinessPremises = "assign_business_premises"
+)
+
+func (e *Engine) registerHousingCommands() {
+	e.RegisterCommand(CmdChangeHousing, &changeHousingHandler{eng: e})
+	e.RegisterCommand(CmdSellProperty, &sellPropertyHandler{eng: e})
+	e.RegisterCommand(CmdSetPropertyRent, &setPropertyRentHandler{eng: e})
+	e.RegisterCommand(CmdRepairProperty, &repairPropertyHandler{eng: e})
+	e.RegisterCommand(CmdRenovateProperty, &renovatePropertyHandler{eng: e})
+	e.RegisterCommand(CmdAssignBusinessPremises, &assignBusinessPremisesHandler{eng: e})
+}
+
+func shouldReconcilePreV0150(ver string) bool {
+	ver = strings.TrimPrefix(strings.TrimSpace(ver), "v")
+	if ver == "" {
+		return true
+	}
+	parts := strings.Split(ver, ".")
+	if len(parts) < 2 {
+		return true
+	}
+	maj, errMaj := strconv.Atoi(parts[0])
+	min, errMin := strconv.Atoi(parts[1])
+	if errMaj != nil || errMin != nil {
+		return true
+	}
+	return maj == 0 && min < 15
+}
+
+// reconcileHousingAndLoansOnLoad migrates legacy snapshots onto v0.15.0 housing/property/KindLoan invariants.
+func (e *Engine) reconcileHousingAndLoansOnLoad(simVersion string) {
+	if e == nil || e.State == nil || !shouldReconcilePreV0150(simVersion) {
+		return
+	}
+	ws := e.State
+
+	for _, propID := range ws.Entities.ByKind(kernel.KindProperty) {
+		ent := ws.Entities.Get(propID)
+		if ent == nil {
+			continue
+		}
+		prop, ok, err := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
+		if err != nil || !ok {
+			continue
+		}
+		cityPropIdx := 1.0
+		if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+			if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasC && ci.PropertyIndex > 0 {
+				cityPropIdx = ci.PropertyIndex
+			}
+		}
+		orig := prop
+		modern.NormalizePropertyDefaults(&prop, cityPropIdx)
+		if prop != orig {
+			_ = kernel.SetComponent(ent, e.Components, modern.CompProperty, prop)
+		}
+	}
+
+	// Synthesize KindLoan + RelOwes for legacy mortgage contracts that predate KindLoan tracking.
+	existingLoanByContract := make(map[kernel.ContractID]kernel.EntityID)
+	for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+		ent := ws.Entities.Get(loanID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		if lc, has, _ := kernel.GetComponent[modern.LoanComponent](ent, e.Components, modern.CompLoan); has && lc.ContractID != 0 {
+			existingLoanByContract[lc.ContractID] = loanID
+		}
+	}
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Kind != "mortgage" || existingLoanByContract[c.ID] != 0 {
+			continue
+		}
+		remMo := int(c.ExpiresAt - ws.Clock.Tick)
+		if remMo <= 0 {
+			remMo = 180
+		}
+		rate := 0.065
+		var countryID kernel.EntityID
+		var maxCap kernel.Amount
+		if pEnt := ws.Entities.Get(c.Payer); pEnt != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, e.Components, modern.CompPerson); ok {
+				countryID = pc.ResidenceCountryID
+				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+					rate = clampFloat(cEnt.BaseStats["modern:stat:policy_rate"]+0.025, 0.02, 0.45)
+				}
+			}
+		}
+		if c.CollateralEntityID != 0 {
+			if propEnt := ws.Entities.Get(c.CollateralEntityID); propEnt != nil {
+				if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, e.Components, modern.CompProperty); ok {
+					maxCap = prop.PurchasePrice
+				}
+			}
+		}
+		estPrincipal := c.Amount * kernel.Amount(remMo)
+		if rate > 0 {
+			r := rate / 12.0
+			pvFactor := (1.0 - math.Pow(1.0+r, float64(-remMo))) / r
+			if pvFactor > 0 {
+				estPrincipal = kernel.Amount(math.Round(float64(c.Amount) * pvFactor))
+			}
+		}
+		if maxCap > 0 && estPrincipal > maxCap {
+			estPrincipal = maxCap
+		}
+		if estPrincipal < c.Amount {
+			estPrincipal = c.Amount
+		}
+		loanEnt := ws.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindLoan,
+			DefID:     "modern:loan:mortgage",
+			NameRef:   kernel.NewTextRef("modern.loan_kind.mortgage", nil),
+			CreatedAt: c.CreatedAt,
+			Alive:     true,
+		})
+		_ = kernel.SetComponent(loanEnt, e.Components, modern.CompLoan, modern.LoanComponent{
+			LoanKind:           modern.LoanKindMortgage,
+			RateType:           modern.RateTypeFixed,
+			CountryID:          countryID,
+			Currency:           c.Resource,
+			LenderID:           c.Payee,
+			CollateralEntityID: c.CollateralEntityID,
+			ContractID:         c.ID,
+			OriginalPrincipal:  estPrincipal,
+			RemainingPrincipal: estPrincipal,
+			AnnualRate:         rate,
+			BaseSpread:         0.025,
+			InitialRate:        rate,
+			TermMonths:         240,
+			RemainingMonths:    remMo,
+		})
+		ws.Graph.Add(kernel.Relation{From: c.Payer, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: c.CreatedAt})
+		if c.CollateralEntityID != 0 {
+			if propEnt := ws.Entities.Get(c.CollateralEntityID); propEnt != nil {
+				if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, e.Components, modern.CompProperty); ok && prop.LoanEntityID == 0 {
+					prop.LoanEntityID = loanEnt.ID
+					_ = kernel.SetComponent(propEnt, e.Components, modern.CompProperty, prop)
+				}
+			}
+		}
+	}
+
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, e.Components, modern.CompPerson)
+		if err != nil || !ok {
+			continue
+		}
+		changed := false
+		if pc.HousingMode == "" {
+			if e.actorOwnsPrimaryHome(pid, pc.ResidenceCityID) {
+				pc.HousingMode = modern.HousingOwnedPrimary
+			} else if pc.PrimaryLeaseContractID != 0 {
+				if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+					pc.HousingMode = modern.HousingRent
+				}
+			}
+			if pc.HousingMode == "" {
+				if pc.AgeYears < 18 || actorHasLivingLocalParent(ws, e.Components, pid, pc.ResidenceCityID) {
+					pc.HousingMode = modern.HousingParents
+				} else {
+					pc.HousingMode = modern.HousingRoommates
+				}
+			}
+			changed = true
+		}
+		if pc.HousingTier == "" {
+			pc.HousingTier = modern.Tier1BR
+			changed = true
+		}
+		if changed {
+			_ = kernel.SetComponent(ent, e.Components, modern.CompPerson, pc)
+		}
+	}
+}
+
+func actorHasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
+		par := ws.Entities.Get(edge.To)
+		if par == nil || !par.Alive {
+			continue
+		}
+		if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](par, reg, modern.CompPerson); ok && ppc.ResidenceCityID == cityID && edge.Strength >= 45 {
+			return true
+		}
+	}
+	return false
+}
+
+// --- 1. ChangeHousing ---
+
+type ChangeHousingPayload struct {
+	Mode string `json:"mode"`           // parents, roommates, rent, owned_primary
+	Tier string `json:"tier,omitempty"` // studio, apartment_1br, family_home, suburban_house, luxury_penthouse
+}
+
+type changeHousingPlan struct {
+	ActorID             kernel.EntityID
+	Mode                string
+	Tier                string
+	Currency            kernel.ResourceID
+	HHPoolID            kernel.EntityID
+	DepthUSD            kernel.Amount
+	OldLeaseID          kernel.ContractID
+	OldDepositHeld      kernel.Amount
+	EarlyBreakFee       kernel.Amount
+	NewMonthlyRent      kernel.Amount
+	NewDeposit          kernel.Amount
+	NetCashDue          kernel.Amount // >0 Actor->HHPool, <0 HHPool->Actor refund
+	RentIndex           float64
+	PrimaryPropertyID   kernel.EntityID
+	PrimaryPropertyTier string
+	PrevRentMonthly     kernel.Amount
+}
+
+type changeHousingHandler struct{ eng *Engine }
+
+func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p ChangeHousingPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot change housing while incarcerated"}
+	}
+
+	mode := p.Mode
+	if mode != modern.HousingParents && mode != modern.HousingRoommates && mode != modern.HousingRent && mode != modern.HousingOwnedPrimary {
+		return ActionPlan{}, fmt.Errorf("%w: invalid housing mode %q", ErrInvalidCommand, p.Mode)
+	}
+	tier := p.Tier
+	if tier == "" {
+		tier = pc.HousingTier
+		if tier == "" {
+			tier = modern.Tier1BR
+		}
+	}
+
+	var primaryPropID kernel.EntityID
+	if mode == modern.HousingParents {
+		if !actorHasLivingLocalParent(state, h.eng.Components, actor.ID, pc.ResidenceCityID) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Living local parent",
+				PrereqTextRU: "Родитель рядом",
+				Detail:       "no living local parent for co-residence",
+			}
+		}
+	} else if mode == modern.HousingOwnedPrimary {
+		for _, eid := range h.eng.sortedOwnedPropertyIDs(actor.ID) {
+			ent := state.Entities.Get(eid)
+			if ent == nil || !ent.Alive {
+				continue
+			}
+			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, h.eng.Components, modern.CompProperty)
+			if !ok || prop.CityID != pc.ResidenceCityID || modern.IsCommercialPropertyClass(prop.PropertyClass) || prop.OccupiedByBusinessID != 0 {
+				continue
+			}
+			primaryPropID = eid
+			if prop.PropertyTier != "" {
+				tier = prop.PropertyTier
+			}
+			break
+		}
+		if primaryPropID == 0 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Owned local home",
+				PrereqTextRU: "Своё жильё в городе",
+				Detail:       "no owned local residential property available",
+			}
+		}
+	}
+
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	shortStay := modern.IsShortStayNomadRent(pc, state.Clock.Tick)
+	newRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, mode, tier, false, false)
+	if shortStay && (mode == modern.HousingRent || mode == modern.HousingRoommates) && newRent > 0 {
+		if adj, errAdj := kernel.MulDiv(newRent, 118, 100); errAdj == nil && adj > 0 {
+			newRent = adj
+		}
+	}
+	var newDeposit kernel.Amount
+	if mode == modern.HousingRent {
+		newDeposit, _ = kernel.MulDiv(newRent, 15, 10)
+	}
+
+	var oldLeaseID kernel.ContractID
+	var oldArrears, prevRent, earlyBreakFee kernel.Amount
+	if pc.PrimaryLeaseContractID != 0 {
+		if c := state.Contracts.Get(pc.PrimaryLeaseContractID); c != nil && c.Active && c.Kind == "rent" {
+			oldLeaseID = c.ID
+			prevRent = c.Amount
+			oldArrears = c.ArrearsAmount
+			if state.Clock.Tick < pc.LeaseLockUntilTick && (mode != modern.HousingRent || tier != pc.HousingTier) {
+				earlyBreakFee = c.Amount * 2
+			}
+		}
+	}
+	if prevRent == 0 {
+		prevRent = modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
+		if shortStay && (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && prevRent > 0 {
+			if adj, errAdj := kernel.MulDiv(prevRent, 118, 100); errAdj == nil && adj > 0 {
+				prevRent = adj
+			}
+		}
+	}
+
+	netCashDue := newDeposit + earlyBreakFee + oldArrears - pc.LeaseDepositHeld
+	if netCashDue > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, netCashDue) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: netCashDue,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient funds for housing deposit or lease break fee",
+		}
+	}
+
+	cashDeltaStr := h.eng.FormatDisplayMoney(0, cc.Currency)
+	if netCashDue > 0 {
+		cashDeltaStr = "-" + h.eng.FormatDisplayMoney(netCashDue, cc.Currency)
+	} else if netCashDue < 0 {
+		cashDeltaStr = "+" + h.eng.FormatDisplayMoney(-netCashDue, cc.Currency)
+	}
+	bal := state.Ledger.Balance(actor.ID, cc.Currency)
+
+	return ActionPlan{
+		CommandType: CmdChangeHousing,
+		GuaranteedDeltas: []PlanDelta{
+			{
+				Label:  kernel.NewTextRef("modern.delta.housing_rent", nil),
+				Before: h.eng.FormatDisplayMoney(prevRent, cc.Currency),
+				After:  h.eng.FormatDisplayMoney(newRent, cc.Currency),
+				Delta:  fmt.Sprintf("%s -> %s", h.eng.FormatDisplayMoney(prevRent, cc.Currency), h.eng.FormatDisplayMoney(newRent, cc.Currency)),
+			},
+			{
+				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
+				Before: h.eng.FormatDisplayMoney(bal, cc.Currency),
+				After:  h.eng.FormatDisplayMoney(bal-netCashDue, cc.Currency),
+				Delta:  cashDeltaStr,
+			},
+		},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: changeHousingPlan{
+			ActorID:             actor.ID,
+			Mode:                mode,
+			Tier:                tier,
+			Currency:            cc.Currency,
+			HHPoolID:            cc.HouseholdPoolID,
+			DepthUSD:            city.MonthlyDepthUSD,
+			OldLeaseID:          oldLeaseID,
+			OldDepositHeld:      pc.LeaseDepositHeld,
+			EarlyBreakFee:       earlyBreakFee,
+			NewMonthlyRent:      newRent,
+			NewDeposit:          newDeposit,
+			NetCashDue:          netCashDue,
+			RentIndex:           city.RentIndex,
+			PrimaryPropertyID:   primaryPropID,
+			PrimaryPropertyTier: tier,
+			PrevRentMonthly:     prevRent,
+		},
+	}, nil
+}
+
+func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(changeHousingPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid change_housing plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	depth := p.DepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
+	}
+	if p.NetCashDue > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.NetCashDue, depth, "housing:deposit_or_break"); err != nil {
+			return err
+		}
+	} else if p.NetCashDue < 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, -p.NetCashDue, "housing:deposit_refund", true); err != nil {
+			return err
+		}
+	}
+
+	actor := ws.Entities.Get(p.ActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+
+	if p.OldLeaseID != 0 {
+		if c := ws.Contracts.Get(p.OldLeaseID); c != nil {
+			c.Active = false
+			c.ArrearsAmount = 0
+		}
+		pc.PrimaryLeaseContractID = 0
+		pc.LeaseDepositHeld = 0
+		pc.LeaseLockUntilTick = 0
+	}
+
+	if p.Mode == modern.HousingRent {
+		lease := ws.Contracts.Add(kernel.Contract{
+			Kind:       "rent",
+			Direction:  kernel.DirectionOutflow,
+			Priority:   kernel.PriorityEssential,
+			Payer:      p.ActorID,
+			Payee:      p.HHPoolID,
+			Resource:   p.Currency,
+			Amount:     p.NewMonthlyRent,
+			OnDefault:  kernel.DefaultGracePeriod,
+			GraceLimit: 2,
+			Source:     kernel.NewTextRef("modern.housing_mode.rent", nil),
+			CreatedAt:  ws.Clock.Tick,
+			ExpiresAt:  ws.Clock.Tick + 12,
+			Active:     true,
+		})
+		pc.PrimaryLeaseContractID = lease.ID
+		pc.LeaseDepositHeld = p.NewDeposit
+		pc.LeaseLockUntilTick = ws.Clock.Tick + 12
+		pc.LeaseSignedRentIndex = p.RentIndex
+	} else {
+		pc.PrimaryLeaseContractID = 0
+		pc.LeaseDepositHeld = 0
+		pc.LeaseLockUntilTick = 0
+	}
+	ws.Contracts.RebuildIndexes()
+
+	if p.Mode == modern.HousingOwnedPrimary && p.PrimaryPropertyID != 0 {
+		if propEnt := ws.Entities.Get(p.PrimaryPropertyID); propEnt != nil && propEnt.Alive {
+			if prop, okProp, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); okProp {
+				prop.IsPrimary = true
+				prop.ManagedByAgency = false
+				prop.VacantMonths = 0
+				prop.LeaseMonthsLeft = 0
+				_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
+			}
+		}
+		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, p.PrimaryPropertyID, pc.ResidenceCityID)
+	} else {
+		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, 0)
+	}
+
+	pc.HousingMode = p.Mode
+	pc.HousingTier = p.Tier
+	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.housing_changed", map[string]kernel.ParamValue{
+		"Mode": kernel.RefParam(kernel.NewTextRef("modern.housing_mode."+p.Mode, nil)),
+	}), nil)
+	return nil
+}
+
+// --- 2. SellProperty ---
+
+type SellPropertyPayload struct {
+	PropertyID kernel.EntityID `json:"property_id"`
+}
+
+type sellPropertyPlan struct {
+	ActorID         kernel.EntityID
+	PropertyID      kernel.EntityID
+	RelID           kernel.RelationID
+	CityID          kernel.EntityID
+	Currency        kernel.ResourceID
+	ResCcy          kernel.ResourceID
+	HHPoolID        kernel.EntityID
+	DepthUSD        kernel.Amount
+	GrossValue      kernel.Amount
+	ClosingFee      kernel.Amount
+	NetProceeds     kernel.Amount
+	LoanEntityID    kernel.EntityID
+	LoanContractID  kernel.ContractID
+	LenderID        kernel.EntityID
+	LoanPayoff      kernel.Amount
+	WasPrimary      bool
+	OccupiedByBizID kernel.EntityID
+}
+
+type sellPropertyHandler struct{ eng *Engine }
+
+func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SellPropertyPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, resCC, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	rels := state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)
+	if len(rels) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
+	}
+	propEnt := state.Entities.Get(p.PropertyID)
+	if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {
+		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
+	}
+	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: missing property component", ErrInvalidCommand)
+	}
+	hhPool := kernel.EntityID(0)
+	depth := kernel.Amount(1_000_000_000)
+	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
+		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
+			if ci.MonthlyDepthUSD > 0 {
+				depth = ci.MonthlyDepthUSD
+			}
+			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
+				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC {
+					hhPool = pCC.HouseholdPoolID
+				}
+			}
+		}
+	}
+
+	gross := prop.CurrentValue
+	if gross <= 0 {
+		gross = prop.PurchasePrice
+	}
+	closingFee, _ := kernel.MulDiv(gross, 6, 100)
+	netProceeds := gross - closingFee
+
+	var loanEntID kernel.EntityID
+	var loanContractID kernel.ContractID
+	var lenderID kernel.EntityID
+	var loanPayoff kernel.Amount
+	if prop.LoanEntityID != 0 {
+		loanEntID = prop.LoanEntityID
+	} else {
+		for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
+			if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.CollateralEntityID == p.PropertyID {
+					loanEntID = lid
+					break
+				}
+			}
+		}
+	}
+	if loanEntID != 0 {
+		if lEnt := state.Entities.Get(loanEntID); lEnt != nil && lEnt.Alive {
+			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL {
+				loanContractID = lc.ContractID
+				lenderID = lc.LenderID
+				loanPayoff = lc.RemainingPrincipal
+				if lc.ContractID != 0 {
+					if mc := state.Contracts.Get(lc.ContractID); mc != nil && mc.ArrearsAmount > 0 {
+						loanPayoff += mc.ArrearsAmount
+					}
+				}
+			}
+		}
+	}
+	if lenderID == 0 {
+		lenderID = hhPool
+	}
+
+	shortfall := loanPayoff - netProceeds
+	if shortfall > 0 && !canAffordWithAutoFX(state, actor.ID, prop.Currency, resCC.Currency, shortfall) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: shortfall,
+			RequiredCcy:   prop.Currency,
+			Detail:        "insufficient funds to cover underwater mortgage payoff",
+		}
+	}
+
+	netCash := netProceeds - loanPayoff
+	bal := state.Ledger.Balance(actor.ID, prop.Currency)
+	deltaStr := "+" + h.eng.FormatDisplayMoney(netCash, prop.Currency)
+	if netCash < 0 {
+		deltaStr = "-" + h.eng.FormatDisplayMoney(-netCash, prop.Currency)
+	}
+	return ActionPlan{
+		CommandType: CmdSellProperty,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.property_sale", nil),
+			Before: h.eng.FormatDisplayMoney(bal, prop.Currency),
+			After:  h.eng.FormatDisplayMoney(bal+netCash, prop.Currency),
+			Delta:  deltaStr,
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: sellPropertyPlan{
+			ActorID:         actor.ID,
+			PropertyID:      p.PropertyID,
+			RelID:           rels[0],
+			CityID:          prop.CityID,
+			Currency:        prop.Currency,
+			ResCcy:          resCC.Currency,
+			HHPoolID:        hhPool,
+			DepthUSD:        depth,
+			GrossValue:      gross,
+			ClosingFee:      closingFee,
+			NetProceeds:     netProceeds,
+			LoanEntityID:    loanEntID,
+			LoanContractID:  loanContractID,
+			LenderID:        lenderID,
+			LoanPayoff:      loanPayoff,
+			WasPrimary:      prop.IsPrimary,
+			OccupiedByBizID: prop.OccupiedByBusinessID,
+		},
+	}, nil
+}
+
+func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(sellPropertyPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid sell_property plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	depth := p.DepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
+	}
+	if p.NetProceeds > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, p.NetProceeds, "property:sale", true); err != nil {
+			return err
+		}
+	}
+	if p.LoanPayoff > 0 && p.LenderID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.LoanPayoff, depth, "loan:property_sale_payoff"); err != nil {
+			return err
+		}
+	}
+	if p.LoanEntityID != 0 {
+		if lEnt := ws.Entities.Get(p.LoanEntityID); lEnt != nil {
+			lEnt.Alive = false
+		}
+	}
+	if p.LoanContractID != 0 {
+		if c := ws.Contracts.Get(p.LoanContractID); c != nil {
+			c.Active = false
+			c.ArrearsAmount = 0
+			ws.Contracts.RebuildIndexes()
+		}
+	}
+	if p.OccupiedByBizID != 0 {
+		if bEnt := ws.Entities.Get(p.OccupiedByBizID); bEnt != nil && bEnt.Alive {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, ctx.Components, modern.CompFirm); hasF && fc.PremisesPropertyID == p.PropertyID {
+				fc.PremisesPropertyID = 0
+				_ = kernel.SetComponent(bEnt, ctx.Components, modern.CompFirm, fc)
+			}
+		}
+	}
+	ws.Graph.Remove(p.RelID)
+	if pEnt := ws.Entities.Get(p.PropertyID); pEnt != nil {
+		pEnt.Alive = false
+	}
+
+	if actor := ws.Entities.Get(p.ActorID); actor != nil {
+		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okP && p.WasPrimary {
+			if !h.eng.actorOwnsPrimaryHome(p.ActorID, pc.ResidenceCityID) && pc.HousingMode == modern.HousingOwnedPrimary {
+				if actorHasLivingLocalParent(ws, ctx.Components, p.ActorID, pc.ResidenceCityID) {
+					pc.HousingMode = modern.HousingParents
+				} else {
+					pc.HousingMode = modern.HousingRoommates
+				}
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			}
+		}
+	}
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_sold", map[string]kernel.ParamValue{
+		"City": kernel.EntityParam(p.CityID),
+	}), nil)
+	return nil
+}
+
+// --- 3. SetPropertyRent ---
+
+type SetPropertyRentPayload struct {
+	PropertyID  kernel.EntityID `json:"property_id"`
+	RentAskMult float64         `json:"rent_ask_mult"` // 0.85..1.15
+}
+
+type setPropertyRentPlan struct {
+	ActorID    kernel.EntityID
+	PropertyID kernel.EntityID
+	PrevMult   float64
+	NextMult   float64
+}
+
+type setPropertyRentHandler struct{ eng *Engine }
+
+func (h *setPropertyRentHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SetPropertyRentPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
+	}
+	propEnt := state.Entities.Get(p.PropertyID)
+	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
+	if !ok || !propEnt.Alive {
+		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
+	}
+	if prop.IsPrimary || prop.OccupiedByBusinessID != 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Rental property",
+			PrereqTextRU: "Арендный объект",
+			Detail:       "cannot set external rent ask on primary or self-occupied CRE property",
+		}
+	}
+	nextMult := clampFloat(p.RentAskMult, 0.85, 1.15)
+	prevMult := prop.RentAskMult
+	if prevMult <= 0 {
+		prevMult = 1.0
+	}
+	return ActionPlan{
+		CommandType: CmdSetPropertyRent,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.rent_ask", nil),
+			Before: fmt.Sprintf("%.0f%%", prevMult*100),
+			After:  fmt.Sprintf("%.0f%%", nextMult*100),
+			Delta:  fmt.Sprintf("%+.0f%%", (nextMult-prevMult)*100),
+		}},
+		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: setPropertyRentPlan{ActorID: actor.ID, PropertyID: p.PropertyID, PrevMult: prevMult, NextMult: nextMult},
+	}, nil
+}
+
+func (h *setPropertyRentHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(setPropertyRentPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid set_property_rent plan", ErrInvalidCommand)
+	}
+	ent := ctx.State.Entities.Get(p.PropertyID)
+	prop, _, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
+	prop.RentAskMult = p.NextMult
+	return kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop)
+}
+
+// --- 4. RepairProperty ---
+
+type RepairPropertyPayload struct {
+	PropertyID kernel.EntityID `json:"property_id"`
+}
+
+type repairPropertyPlan struct {
+	ActorID    kernel.EntityID
+	PropertyID kernel.EntityID
+	Currency   kernel.ResourceID
+	ResCcy     kernel.ResourceID
+	HHPoolID   kernel.EntityID
+	DepthUSD   kernel.Amount
+	Cost       kernel.Amount
+	PropIndex  float64
+}
+
+type repairPropertyHandler struct{ eng *Engine }
+
+func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p RepairPropertyPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, resCC, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
+	}
+	propEnt := state.Entities.Get(p.PropertyID)
+	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
+	if !ok || !propEnt.Alive {
+		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
+	}
+	cond := prop.Condition
+	if cond <= 0 {
+		cond = 100
+	}
+	if cond >= 99.5 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "property already in mint condition"}
+	}
+	cost := modern.ComputePropertyRepairCost(prop.CurrentValue, cond)
+	hhPool := resCC.HouseholdPoolID
+	depth := kernel.Amount(1_000_000_000)
+	propIdx := 1.0
+	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
+		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
+			if ci.PropertyIndex > 0 {
+				propIdx = ci.PropertyIndex
+			}
+			if ci.MonthlyDepthUSD > 0 {
+				depth = ci.MonthlyDepthUSD
+			}
+			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
+				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC && pCC.HouseholdPoolID != 0 {
+					hhPool = pCC.HouseholdPoolID
+				}
+			}
+		}
+	}
+	if !canAffordWithAutoFX(state, actor.ID, prop.Currency, resCC.Currency, cost) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: cost,
+			RequiredCcy:   prop.Currency,
+			Detail:        "insufficient funds for property repair",
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdRepairProperty,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.property_repair", nil),
+			Before: fmt.Sprintf("%.0f%%", cond),
+			After:  "100%",
+			Delta:  "-" + h.eng.FormatDisplayMoney(cost, prop.Currency),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: repairPropertyPlan{
+			ActorID: actor.ID, PropertyID: p.PropertyID, Currency: prop.Currency, ResCcy: resCC.Currency,
+			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx,
+		},
+	}, nil
+}
+
+func (h *repairPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(repairPropertyPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid repair_property plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	if p.Cost > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, p.Cost, p.DepthUSD, "property:repair"); err != nil {
+			return err
+		}
+	}
+	ent := ws.Entities.Get(p.PropertyID)
+	prop, _, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
+	prop.Condition = 100.0
+	prop.CurrentValue = modern.ComputePropertyCurrentValue(prop, p.PropIndex)
+	if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_repair", map[string]kernel.ParamValue{
+		"Property": kernel.EntityParam(p.PropertyID),
+		"Amount":   kernel.MoneyValParam(p.Cost, p.Currency),
+	}), nil)
+	return nil
+}
+
+// --- 5. RenovateProperty ---
+
+type RenovatePropertyPayload struct {
+	PropertyID  kernel.EntityID `json:"property_id"`
+	TargetLevel int             `json:"target_level"` // 1 or 2
+}
+
+type renovatePropertyPlan struct {
+	ActorID     kernel.EntityID
+	PropertyID  kernel.EntityID
+	TargetLevel int
+	Currency    kernel.ResourceID
+	ResCcy      kernel.ResourceID
+	HHPoolID    kernel.EntityID
+	DepthUSD    kernel.Amount
+	Cost        kernel.Amount
+	PropIndex   float64
+}
+
+type renovatePropertyHandler struct{ eng *Engine }
+
+func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p RenovatePropertyPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, resCC, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
+	}
+	propEnt := state.Entities.Get(p.PropertyID)
+	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
+	if !ok || !propEnt.Alive {
+		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
+	}
+	target := p.TargetLevel
+	if target == 0 {
+		target = prop.RenovationLevel + 1
+	}
+	if target < 1 || target > 2 || target <= prop.RenovationLevel {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "already at requested or max renovation tier"}
+	}
+	var cost kernel.Amount
+	for lvl := prop.RenovationLevel; lvl < target; lvl++ {
+		cost += modern.ComputePropertyRenovationCost(prop.CurrentValue, lvl)
+	}
+	hhPool := resCC.HouseholdPoolID
+	depth := kernel.Amount(1_000_000_000)
+	propIdx := 1.0
+	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
+		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
+			if ci.PropertyIndex > 0 {
+				propIdx = ci.PropertyIndex
+			}
+			if ci.MonthlyDepthUSD > 0 {
+				depth = ci.MonthlyDepthUSD
+			}
+			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
+				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC && pCC.HouseholdPoolID != 0 {
+					hhPool = pCC.HouseholdPoolID
+				}
+			}
+		}
+	}
+	if !canAffordWithAutoFX(state, actor.ID, prop.Currency, resCC.Currency, cost) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: cost,
+			RequiredCcy:   prop.Currency,
+			Detail:        "insufficient funds for property renovation",
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdRenovateProperty,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.property_renovate", nil),
+			Before: fmt.Sprintf("L%d", prop.RenovationLevel),
+			After:  fmt.Sprintf("L%d", target),
+			Delta:  "-" + h.eng.FormatDisplayMoney(cost, prop.Currency),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: renovatePropertyPlan{
+			ActorID: actor.ID, PropertyID: p.PropertyID, TargetLevel: target, Currency: prop.Currency, ResCcy: resCC.Currency,
+			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx,
+		},
+	}, nil
+}
+
+func (h *renovatePropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(renovatePropertyPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid renovate_property plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	if p.Cost > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, p.Cost, p.DepthUSD, "property:renovate"); err != nil {
+			return err
+		}
+	}
+	ent := ws.Entities.Get(p.PropertyID)
+	prop, _, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
+	prop.RenovationLevel = p.TargetLevel
+	prop.RenovationAgeMonths = 0
+	if prop.Condition < 85 {
+		prop.Condition = 85
+	}
+	prop.CurrentValue = modern.ComputePropertyCurrentValue(prop, p.PropIndex)
+	if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_renovated", map[string]kernel.ParamValue{
+		"Property": kernel.EntityParam(p.PropertyID),
+	}), nil)
+	return nil
+}
+
+// --- 6. AssignBusinessPremises ---
+
+type AssignBusinessPremisesPayload struct {
+	BusinessID kernel.EntityID `json:"business_id"`
+	PropertyID kernel.EntityID `json:"property_id"` // 0 unassigns current own-CRE premises
+}
+
+type assignBusinessPremisesPlan struct {
+	ActorID       kernel.EntityID
+	BusinessID    kernel.EntityID
+	PropertyID    kernel.EntityID
+	OldPropertyID kernel.EntityID
+}
+
+type assignBusinessPremisesHandler struct{ eng *Engine }
+
+func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p AssignBusinessPremisesPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, _, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
+	}
+	bizEnt := state.Entities.Get(p.BusinessID)
+	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
+		return ActionPlan{}, fmt.Errorf("%w: invalid business", ErrInvalidCommand)
+	}
+	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
+	}
+
+	if p.PropertyID != 0 {
+		if len(state.Graph.FindBetween(actor.ID, p.PropertyID, kernel.RelOwns)) == 0 {
+			return ActionPlan{}, fmt.Errorf("%w: property %d not owned", ErrInvalidCommand, p.PropertyID)
+		}
+		propEnt := state.Entities.Get(p.PropertyID)
+		prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
+		if !okP || !propEnt.Alive || !modern.IsCommercialPropertyClass(prop.PropertyClass) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Commercial property",
+				PrereqTextRU: "Коммерческий объект",
+				Detail:       "must assign a commercial real estate property",
+			}
+		}
+		if prop.CityID != fc.CityID {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Same city",
+				PrereqTextRU: "Тот же город",
+				Detail:       "commercial premises must be in business city",
+			}
+		}
+		if !modern.IsSectorCompatibleWithCRE(fc.SectorID, prop.PropertyClass) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Sector fit",
+				PrereqTextRU: "Совместимый профиль",
+				Detail:       "commercial property class incompatible with business sector",
+			}
+		}
+		if prop.OccupiedByBusinessID != 0 && prop.OccupiedByBusinessID != p.BusinessID {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "commercial property already occupied by another business"}
+		}
+		modern.NormalizePropertyDefaults(&prop, 1.0)
+		if fc.Headcount > prop.CapacityHeadcount {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: fmt.Sprintf("Cap %d+", fc.Headcount),
+				PrereqTextRU: fmt.Sprintf("Вместимость %d+", fc.Headcount),
+				Detail:       "commercial property capacity smaller than business headcount",
+			}
+		}
+	}
+
+	beforeStrEN, beforeStrRU := "Market Lease", "Рыночная аренда"
+	if fc.PremisesPropertyID != 0 {
+		beforeStrEN, beforeStrRU = "Own CRE", "Своё помещение"
+	}
+	afterStrEN, afterStrRU := "Market Lease", "Рыночная аренда"
+	if p.PropertyID != 0 {
+		afterStrEN, afterStrRU = "Own CRE (35% Carry)", "Своё помещение (35%)"
+	}
+
+	return ActionPlan{
+		CommandType: CmdAssignBusinessPremises,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:     kernel.NewTextRef("modern.delta.premises", nil),
+			Before:    beforeStrEN,
+			BeforeRef: bilingualRef(beforeStrEN, beforeStrRU),
+			After:     afterStrEN,
+			AfterRef:  bilingualRef(afterStrEN, afterStrRU),
+			Delta:     "CRE",
+			DeltaRef:  bilingualRef("CRE", "Помещение"),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: assignBusinessPremisesPlan{
+			ActorID: actor.ID, BusinessID: p.BusinessID, PropertyID: p.PropertyID, OldPropertyID: fc.PremisesPropertyID,
+		},
+	}, nil
+}
+
+func (h *assignBusinessPremisesHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(assignBusinessPremisesPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid assign_business_premises plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	if p.OldPropertyID != 0 && p.OldPropertyID != p.PropertyID {
+		if oldEnt := ws.Entities.Get(p.OldPropertyID); oldEnt != nil && oldEnt.Alive {
+			if oldProp, okO, _ := kernel.GetComponent[modern.PropertyComponent](oldEnt, ctx.Components, modern.CompProperty); okO && oldProp.OccupiedByBusinessID == p.BusinessID {
+				oldProp.OccupiedByBusinessID = 0
+				oldProp.VacantMonths = 2
+				_ = kernel.SetComponent(oldEnt, ctx.Components, modern.CompProperty, oldProp)
+			}
+		}
+	}
+	bizEnt := ws.Entities.Get(p.BusinessID)
+	fc, _, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, ctx.Components, modern.CompFirm)
+	fc.PremisesPropertyID = p.PropertyID
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
+		return err
+	}
+	if p.PropertyID != 0 {
+		if propEnt := ws.Entities.Get(p.PropertyID); propEnt != nil && propEnt.Alive {
+			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); okP {
+				prop.OccupiedByBusinessID = p.BusinessID
+				prop.VacantMonths = 0
+				prop.LeaseMonthsLeft = 0
+				prop.ManagedByAgency = false
+				if err := kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.premises_updated", map[string]kernel.ParamValue{
+		"Business": kernel.EntityParam(p.BusinessID),
+	}), nil)
+	return nil
+}
+
+func (e *Engine) sortedOwnedPropertyIDs(actorID kernel.EntityID) []kernel.EntityID {
+	var ids []kernel.EntityID
+	for _, edge := range e.State.Graph.Outgoing(actorID, kernel.RelOwns) {
+		if ent := e.State.Entities.Get(edge.To); ent != nil && ent.Alive && ent.Kind == kernel.KindProperty {
+			ids = append(ids, ent.ID)
+		}
+	}
+	slices.Sort(ids)
+	return ids
+}

@@ -598,6 +598,7 @@ type exitBusinessPlan struct {
 	USCapGainsResidual kernel.Amount
 	TreasuryID         kernel.EntityID
 	USTreasuryID       kernel.EntityID
+	PremisesPropertyID kernel.EntityID
 }
 
 type exitBusinessHandler struct{ eng *Engine }
@@ -688,6 +689,7 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			USCapGainsResidual: usResidual,
 			TreasuryID:         treasuryID,
 			USTreasuryID:       usTreasuryID,
+			PremisesPropertyID: fc.PremisesPropertyID,
 		},
 	}, nil
 }
@@ -726,6 +728,17 @@ func (h *exitBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		}
 	}
 	ws.Contracts.RebuildIndexes()
+	if p.PremisesPropertyID != 0 {
+		if propEnt := ws.Entities.Get(p.PremisesPropertyID); propEnt != nil && propEnt.Alive {
+			if prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasP && prop.OccupiedByBusinessID == p.BusinessID {
+				prop.OccupiedByBusinessID = 0
+				if prop.VacantMonths < 2 {
+					prop.VacantMonths = 2
+				}
+				_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
+			}
+		}
+	}
 	ws.Graph.Remove(p.RelID)
 	if ent := ws.Entities.Get(p.BusinessID); ent != nil {
 		ent.Alive = false
@@ -781,6 +794,22 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if !ok || !propEnt.Alive {
 		return ActionPlan{}, fmt.Errorf("%w: invalid property", ErrInvalidCommand)
 	}
+	if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Residential home",
+			PrereqTextRU: "Жилая недвижимость",
+			Detail:       "cannot set commercial real estate as primary residence",
+		}
+	}
+	if prop.OccupiedByBusinessID != 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Vacant premises",
+			PrereqTextRU: "Свободный объект",
+			Detail:       "property is occupied by an active business",
+		}
+	}
 	if p.IsPrimary && prop.CityID != pc.ResidenceCityID {
 		return ActionPlan{}, fmt.Errorf("%w: primary residence must be in current residence city", ErrInvalidCommand)
 	}
@@ -828,6 +857,24 @@ func (h *togglePropertyRentalHandler) Execute(ctx *kernel.TickContext, plan Acti
 	}
 	if p.IsPrimary {
 		clearOtherPrimaryResidences(ctx.State, ctx.Components, tp.ActorID, p.PropertyID, prop.CityID)
+	}
+	if actor := ctx.State.Entities.Get(tp.ActorID); actor != nil {
+		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okP {
+			if p.IsPrimary {
+				pc.HousingMode = modern.HousingOwnedPrimary
+				if prop.PropertyTier != "" {
+					pc.HousingTier = prop.PropertyTier
+				}
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			} else if pc.HousingMode == modern.HousingOwnedPrimary && !h.eng.actorOwnsPrimaryHome(tp.ActorID, pc.ResidenceCityID) {
+				if actorHasLivingLocalParent(ctx.State, ctx.Components, tp.ActorID, pc.ResidenceCityID) {
+					pc.HousingMode = modern.HousingParents
+				} else {
+					pc.HousingMode = modern.HousingRoommates
+				}
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			}
+		}
 	}
 	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_rental", map[string]kernel.ParamValue{
 		"Property": kernel.EntityParam(p.PropertyID),

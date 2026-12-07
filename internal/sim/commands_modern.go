@@ -1126,21 +1126,32 @@ func (h *sellBondHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 // --- 4. BuyItem / SellItem ---
 
 type BuyItemPayload struct {
-	ItemDefID string `json:"item_def_id"`
+	ItemDefID       string  `json:"item_def_id"`
+	FinanceAutoLoan bool    `json:"finance_auto_loan,omitempty"`
+	DownPaymentPct  float64 `json:"down_payment_pct,omitempty"`
+	TermMonths      int     `json:"term_months,omitempty"` // 36, 48, 60
 }
 
 type buyItemPlan struct {
-	ActorID       kernel.EntityID
-	ItemDef       kernel.ItemDef
-	PriceLocal    kernel.Amount
-	UpkeepLocal   kernel.Amount
-	Currency      kernel.ResourceID
-	CountryISO3   string
-	HouseholdPool kernel.EntityID
-	DepthUSD      kernel.Amount
-	IsExam        bool
-	NeedsRecert   bool
-	FinalOdds     float64
+	ActorID         kernel.EntityID
+	CountryID       kernel.EntityID
+	ItemDef         kernel.ItemDef
+	PriceLocal      kernel.Amount
+	UpkeepLocal     kernel.Amount
+	Currency        kernel.ResourceID
+	CountryISO3     string
+	HouseholdPool   kernel.EntityID
+	DepthUSD        kernel.Amount
+	IsExam          bool
+	NeedsRecert     bool
+	FinalOdds       float64
+	FinanceAutoLoan bool
+	DownPayment     kernel.Amount
+	LoanPrincipal   kernel.Amount
+	LoanRate        float64
+	LoanSpread      float64
+	LoanTermMonths  int
+	LoanMonthlyPmt  kernel.Amount
 }
 
 type buyItemHandler struct{ eng *Engine }
@@ -1202,6 +1213,95 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			priceLocal = 100
 		}
 	}
+	isExam := def.EffectiveSurface() == kernel.SurfaceCredential && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
+	if p.FinanceAutoLoan {
+		if !slices.Contains(def.GrantedTags, "vehicle") || def.EffectiveSurface() != kernel.SurfaceStore || isExam || elig.NeedsRecert {
+			return ActionPlan{}, fmt.Errorf("%w: auto loan financing only available on qualifying vehicles", ErrInvalidCommand)
+		}
+		if pc.AgeYears < 18 {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
+		}
+		if pc.LegalStatus == modern.LegalStatusIncarcerated {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot finance vehicle while incarcerated"}
+		}
+		cs := actor.BaseStats["core:stat:credit_score"]
+		if cs < 580 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusPrereq, PrereqTextEN: "Credit 580+", PrereqTextRU: "Рейтинг 580+",
+				Detail: "credit score below minimum 580 for auto loan",
+			}
+		}
+		pct := clampFloat(p.DownPaymentPct, 0.15, 0.80)
+		if p.DownPaymentPct <= 0 {
+			pct = 0.20
+		}
+		term := p.TermMonths
+		if term != 36 && term != 48 && term != 60 {
+			term = 48
+		}
+		downAmt, _ := kernel.MulDiv(priceLocal, int64(math.Round(pct*10_000)), 10_000)
+		if downAmt < 100 {
+			downAmt = 100
+		}
+		if downAmt >= priceLocal {
+			downAmt = priceLocal - 1
+		}
+		loanPrincipal := priceLocal - downAmt
+		policyRate := 0.04
+		if cEnt := state.Entities.Get(city.CountryID); cEnt != nil {
+			policyRate = cEnt.BaseStats["modern:stat:policy_rate"]
+		}
+		apr, baseSpread := modern.ComputeAutoLoanAnnualRate(policyRate, cs, 0)
+		monthlyPmt := modern.AmortizedMonthlyPayment(loanPrincipal, apr, term)
+
+		qualIncome := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
+		if carPtr != nil {
+			gross := modern.ConvertCurrencyFX(state, carPtr.MonthlySalary, carPtr.Currency, cc.Currency)
+			if gross > qualIncome {
+				qualIncome = gross
+			}
+		}
+		existingDebt := h.eng.activeMonthlyDebtLocal(state, actor.ID, cc.Currency)
+		maxDebt, _ := kernel.MulDiv(qualIncome, 45, 100)
+		if monthlyPmt+existingDebt > maxDebt {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusPrereq, PrereqTextEN: "Income/DTI", PrereqTextRU: "Доход/DTI",
+				Detail: "auto loan fails 45% DTI underwriting",
+			}
+		}
+		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, downAmt) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusNeedCash, RequiredMinor: downAmt, RequiredCcy: cc.Currency,
+				Detail: "insufficient funds for auto loan down payment",
+			}
+		}
+		itemName := h.eng.RenderTextRef("en", kernel.NewTextRef(def.NameKey, nil))
+		nameRef := kernel.NewTextRef(def.NameKey, nil)
+		return ActionPlan{
+			CommandType: CmdBuyItem,
+			GuaranteedDeltas: []PlanDelta{
+				{
+					Label: kernel.NewTextRef("modern.delta.item", nil), Before: "—", After: itemName, AfterRef: &nameRef,
+					Delta: "-" + h.eng.FormatDisplayMoney(downAmt, cc.Currency),
+				},
+				{
+					Label:    kernel.NewTextRef("modern.delta.auto_loan", nil),
+					Before:   h.eng.FormatDisplayMoney(existingDebt, cc.Currency),
+					After:    h.eng.FormatDisplayMoney(existingDebt+monthlyPmt, cc.Currency),
+					Delta:    fmt.Sprintf("+%s/mo (%dm)", h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency), term),
+					DeltaRef: bilingualRef(fmt.Sprintf("+%s/mo (%dm)", h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency), term), fmt.Sprintf("+%s/мес. (%d мес.)", h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency), term)),
+				},
+			},
+			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+			InternalData: buyItemPlan{
+				ActorID: actor.ID, CountryID: city.CountryID, ItemDef: def, PriceLocal: priceLocal, UpkeepLocal: upkeepLocal,
+				Currency: cc.Currency, CountryISO3: cc.ISO3, HouseholdPool: cc.HouseholdPoolID, DepthUSD: city.MonthlyDepthUSD,
+				FinalOdds: 1.0, FinanceAutoLoan: true, DownPayment: downAmt, LoanPrincipal: loanPrincipal,
+				LoanRate: apr, LoanSpread: baseSpread, LoanTermMonths: term, LoanMonthlyPmt: monthlyPmt,
+			},
+		}, nil
+	}
+
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, priceLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -1213,7 +1313,6 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	itemNameRef := kernel.NewTextRef(def.NameKey, nil)
 	itemName := h.eng.RenderTextRef("en", itemNameRef)
 
-	isExam := def.EffectiveSurface() == kernel.SurfaceCredential && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
 	if isExam {
 		odds := h.eng.computeCredentialExamOdds(state, actor, pc, def)
 		dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -1317,10 +1416,16 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		depth = 1_000_000_000
 	}
 	catTag := "item:buy"
-	if p.ItemDef.EffectiveSurface() == kernel.SurfaceSubscription {
+	if p.FinanceAutoLoan {
+		catTag = "item:auto_down_payment"
+	} else if p.ItemDef.EffectiveSurface() == kernel.SurfaceSubscription {
 		catTag = "subscription:enroll"
 	}
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HouseholdPool, p.Currency, p.Currency, p.PriceLocal, depth, catTag); err != nil {
+	upfront := p.PriceLocal
+	if p.FinanceAutoLoan {
+		upfront = p.DownPayment
+	}
+	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HouseholdPool, p.Currency, p.Currency, upfront, depth, catTag); err != nil {
 		return err
 	}
 	if p.IsExam && ws.RNG.Float64() >= p.FinalOdds {
@@ -1434,6 +1539,28 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	}
 	modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, actor)
 
+	if p.FinanceAutoLoan && p.LoanPrincipal > 0 && itemEnt != nil {
+		loanEnt := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindLoan, DefID: "modern:loan:auto",
+			NameRef: kernel.NewTextRef("modern.loan_kind.auto", nil), CreatedAt: ws.Clock.Tick, Alive: true,
+		})
+		contract := ws.Contracts.Add(kernel.Contract{
+			Kind: "auto_loan", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt,
+			Payer: p.ActorID, Payee: p.HouseholdPool, Resource: p.Currency, Amount: p.LoanMonthlyPmt,
+			CollateralEntityID: itemEnt.ID, OnDefault: kernel.DefaultGracePeriod, GraceLimit: 2,
+			Source: kernel.NewTextRef(p.ItemDef.NameKey, nil), CreatedAt: ws.Clock.Tick,
+			ExpiresAt: ws.Clock.Tick + kernel.Tick(p.LoanTermMonths), Active: true,
+		})
+		_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, modern.LoanComponent{
+			LoanKind: modern.LoanKindAuto, RateType: modern.RateTypeFixed, CountryID: p.CountryID,
+			Currency: p.Currency, LenderID: p.HouseholdPool, CollateralEntityID: itemEnt.ID, ContractID: contract.ID,
+			OriginalPrincipal: p.LoanPrincipal, RemainingPrincipal: p.LoanPrincipal,
+			AnnualRate: p.LoanRate, BaseSpread: p.LoanSpread, InitialRate: p.LoanRate,
+			TermMonths: p.LoanTermMonths, RemainingMonths: p.LoanTermMonths,
+		})
+		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
+	}
+
 	switch {
 	case p.IsExam:
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.license_passed", map[string]kernel.ParamValue{
@@ -1475,15 +1602,21 @@ type SellItemPayload struct {
 }
 
 type sellItemPlan struct {
-	ActorID       kernel.EntityID
-	ItemID        kernel.EntityID
-	DefID         string
-	RelID         kernel.RelationID
-	ResalePrice   kernel.Amount
-	Currency      kernel.ResourceID
-	HouseholdPool kernel.EntityID
-	NameRef       kernel.TextRef
-	IsCancelSub   bool
+	ActorID        kernel.EntityID
+	ItemID         kernel.EntityID
+	DefID          string
+	RelID          kernel.RelationID
+	ResalePrice    kernel.Amount
+	Currency       kernel.ResourceID
+	ResCcy         kernel.ResourceID
+	HouseholdPool  kernel.EntityID
+	DepthUSD       kernel.Amount
+	NameRef        kernel.TextRef
+	IsCancelSub    bool
+	LoanEntityID   kernel.EntityID
+	LoanContractID kernel.ContractID
+	LenderID       kernel.EntityID
+	LoanPayoff     kernel.Amount
 }
 
 type sellItemHandler struct{ eng *Engine }
@@ -1543,25 +1676,78 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 	ic.Surface = surface
 	resale := modern.EstimateItemResaleValue(ic, state.Clock.Tick)
+
+	var loanEntID kernel.EntityID
+	var loanCID kernel.ContractID
+	var lenderID kernel.EntityID
+	var loanPayoff kernel.Amount
+	var depth kernel.Amount = 1_000_000_000
+	if cEnt := state.Entities.Get(actor.ID); cEnt != nil {
+		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](cEnt, h.eng.Components, modern.CompPerson); okP {
+			if ciEnt := state.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
+				if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, h.eng.Components, modern.CompCity); hasC && ci.MonthlyDepthUSD > 0 {
+					depth = ci.MonthlyDepthUSD
+				}
+			}
+		}
+	}
+	for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
+		if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.CollateralEntityID == itemEnt.ID {
+				loanEntID = lid
+				loanCID = lc.ContractID
+				lenderID = lc.LenderID
+				loanPayoff = lc.RemainingPrincipal
+				if lc.ContractID != 0 {
+					if mc := state.Contracts.Get(lc.ContractID); mc != nil && mc.ArrearsAmount > 0 {
+						loanPayoff += mc.ArrearsAmount
+					}
+				}
+				break
+			}
+		}
+	}
+	if lenderID == 0 {
+		lenderID = cc.HouseholdPoolID
+	}
+	shortfall := loanPayoff - resale
+	if shortfall > 0 && !canAffordWithAutoFX(state, actor.ID, ic.Currency, cc.Currency, shortfall) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusNeedCash, RequiredMinor: shortfall, RequiredCcy: ic.Currency,
+			Detail: "insufficient funds to cover underwater auto loan payoff",
+		}
+	}
+
+	netCash := resale - loanPayoff
 	balBefore := state.Ledger.Balance(actor.ID, ic.Currency)
+	deltaStr := "+" + h.eng.FormatDisplayMoney(netCash, ic.Currency)
+	if netCash < 0 {
+		deltaStr = "-" + h.eng.FormatDisplayMoney(-netCash, ic.Currency)
+	}
 	return ActionPlan{
 		CommandType: CmdSellItem,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(ic.Currency))}),
 			Before: h.eng.FormatDisplayMoney(balBefore, ic.Currency),
-			After:  h.eng.FormatDisplayMoney(balBefore+resale, ic.Currency),
-			Delta:  "+" + h.eng.FormatDisplayMoney(resale, ic.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore+netCash, ic.Currency),
+			Delta:  deltaStr,
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellItemPlan{
-			ActorID:       actor.ID,
-			ItemID:        itemEnt.ID,
-			DefID:         ic.DefID,
-			RelID:         rels[0],
-			ResalePrice:   resale,
-			Currency:      ic.Currency,
-			HouseholdPool: cc.HouseholdPoolID,
-			NameRef:       itemEnt.NameRef,
+			ActorID:        actor.ID,
+			ItemID:         itemEnt.ID,
+			DefID:          ic.DefID,
+			RelID:          rels[0],
+			ResalePrice:    resale,
+			Currency:       ic.Currency,
+			ResCcy:         cc.Currency,
+			HouseholdPool:  cc.HouseholdPoolID,
+			DepthUSD:       depth,
+			NameRef:        itemEnt.NameRef,
+			LoanEntityID:   loanEntID,
+			LoanContractID: loanCID,
+			LenderID:       lenderID,
+			LoanPayoff:     loanPayoff,
 		},
 	}, nil
 }
@@ -1579,6 +1765,27 @@ func (h *sellItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	if p.ResalePrice > 0 && p.HouseholdPool != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HouseholdPool, p.ActorID, p.Currency, p.ResalePrice, "item:sell", true); err != nil {
 			return err
+		}
+	}
+	if p.LoanPayoff > 0 && p.LenderID != 0 {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.LoanPayoff, depth, "loan:auto_sale_payoff"); err != nil {
+			return err
+		}
+	}
+	if p.LoanEntityID != 0 {
+		if lEnt := ws.Entities.Get(p.LoanEntityID); lEnt != nil {
+			lEnt.Alive = false
+		}
+	}
+	if p.LoanContractID != 0 {
+		if c := ws.Contracts.Get(p.LoanContractID); c != nil {
+			c.Active = false
+			c.ArrearsAmount = 0
+			ws.Contracts.RebuildIndexes()
 		}
 	}
 	ws.Modifiers.RemoveBySourceTag(fmt.Sprintf("item:%d", p.ItemID))
@@ -2149,6 +2356,7 @@ type relocatePlan struct {
 	ActorID          kernel.EntityID
 	FromCountryID    kernel.EntityID
 	FromTreasuryID   kernel.EntityID
+	FromHHPool       kernel.EntityID
 	FromCurrency     kernel.ResourceID
 	TargetCityID     kernel.EntityID
 	TargetCountryID  kernel.EntityID
@@ -2162,6 +2370,8 @@ type relocatePlan struct {
 	PartnerID        kernel.EntityID
 	PartnerRelID     kernel.RelationID
 	PartnerMoveOdds  float64
+	OldLeaseID       kernel.ContractID
+	LeaseCloseNet    kernel.Amount // >0 Actor pays break/arrears, <0 FromHHPool refunds deposit
 }
 
 type relocateHandler struct{ eng *Engine }
@@ -2232,6 +2442,19 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 	exitTaxFromLocal := quote.EstExitTaxLocal
 
+	var oldLeaseID kernel.ContractID
+	var leaseCloseNet kernel.Amount
+	if pc.PrimaryLeaseContractID != 0 {
+		if lc := state.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+			oldLeaseID = lc.ID
+			var breakFee kernel.Amount
+			if state.Clock.Tick < pc.LeaseLockUntilTick {
+				breakFee = lc.Amount * 2
+			}
+			leaseCloseNet = breakFee + lc.ArrearsAmount - pc.LeaseDepositHeld
+		}
+	}
+
 	if !canAffordWithAutoFX(state, actor.ID, tCC.Currency, fromCC.Currency, movingCost) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -2296,6 +2519,7 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			ActorID:          actor.ID,
 			FromCountryID:    pc.ResidenceCountryID,
 			FromTreasuryID:   fromCC.TreasuryID,
+			FromHHPool:       fromCC.HouseholdPoolID,
 			FromCurrency:     fromCC.Currency,
 			TargetCityID:     p.TargetCityID,
 			TargetCountryID:  tCity.CountryID,
@@ -2309,6 +2533,8 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			PartnerID:        pID,
 			PartnerRelID:     pRelID,
 			PartnerMoveOdds:  moveOdds,
+			OldLeaseID:       oldLeaseID,
+			LeaseCloseNet:    leaseCloseNet,
 		},
 	}, nil
 }
@@ -2352,8 +2578,31 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 			}
 		}
 	}
+	// Close origin city rental lease & settle deposit/break fee cleanly; reset destination HousingMode.
+	if p.OldLeaseID != 0 {
+		if lc := ws.Contracts.Get(p.OldLeaseID); lc != nil {
+			lc.Active = false
+			lc.ArrearsAmount = 0
+			ws.Contracts.RebuildIndexes()
+		}
+		if p.LeaseCloseNet > 0 && p.FromHHPool != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.FromHHPool, p.FromCurrency, p.FromCurrency, p.LeaseCloseNet, depth, "housing:relocate_lease_break")
+		} else if p.LeaseCloseNet < 0 && p.FromHHPool != 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromHHPool, p.ActorID, p.FromCurrency, -p.LeaseCloseNet, "housing:deposit_refund", true)
+		}
+		pc.PrimaryLeaseContractID = 0
+		pc.LeaseDepositHeld = 0
+		pc.LeaseLockUntilTick = 0
+	}
 	// Single active primary residence invariant: demote any primary home left in the old city.
 	clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, p.TargetCityID)
+	if h.eng.actorOwnsPrimaryHome(p.ActorID, p.TargetCityID) {
+		pc.HousingMode = modern.HousingOwnedPrimary
+	} else if actorHasLivingLocalParent(ws, ctx.Components, p.ActorID, p.TargetCityID) {
+		pc.HousingMode = modern.HousingParents
+	} else {
+		pc.HousingMode = modern.HousingRoommates
+	}
 
 	// Sever onsite/domestic/timezone-incompatible RemoteRegional jobs cleanly, snapshotting CareerHistory.
 	activeCar, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
@@ -3259,11 +3508,17 @@ type TakeMortgagePayload struct {
 	PurchasePrice kernel.Amount   `json:"purchase_price"`
 	DownPayment   kernel.Amount   `json:"down_payment"`
 	IsPrimary     bool            `json:"is_primary"`
+	PropertyClass string          `json:"property_class,omitempty"` // residential | commercial_retail | commercial_office | commercial_warehouse
+	PropertyTier  string          `json:"property_tier,omitempty"`  // studio..luxury_penthouse | small..prime
+	RateType      string          `json:"rate_type,omitempty"`      // fixed | variable
+	TermMonths    int             `json:"term_months,omitempty"`    // 180 | 240 | 360
+	CashPurchase  bool            `json:"cash_purchase,omitempty"`  // 100% cash (zero LoanEntity)
 }
 
 type takeMortgagePlan struct {
 	ActorID        kernel.EntityID
 	CityID         kernel.EntityID
+	CountryID      kernel.EntityID
 	Currency       kernel.ResourceID
 	ResCcy         kernel.ResourceID
 	HHPoolID       kernel.EntityID
@@ -3272,7 +3527,16 @@ type takeMortgagePlan struct {
 	DownPayment    kernel.Amount
 	MonthlyPayment kernel.Amount
 	AnnualRate     float64
+	BaseSpread     float64
+	PMISpread      float64
+	RateType       string
+	TermMonths     int
 	IsPrimary      bool
+	CashPurchase   bool
+	PropertyClass  string
+	PropertyTier   string
+	PropIndex      float64
+	CapacityHC     int
 	DepthUSD       kernel.Amount
 }
 
@@ -3300,29 +3564,52 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Detail: "cannot take mortgage while incarcerated",
 		}
 	}
-	if state.Clock.Tick < pc.MortgageLockUntilTick || state.Clock.Tick < pc.BankruptUntilTick {
-		lockUntil := pc.MortgageLockUntilTick
-		if pc.BankruptUntilTick > lockUntil {
-			lockUntil = pc.BankruptUntilTick
-		}
-		rem := int(lockUntil - state.Clock.Tick)
-		if rem < 1 {
-			rem = 1
-		}
+	propClass := modern.NormalizePropertyClass(p.PropertyClass)
+	isCRE := modern.IsCommercialPropertyClass(propClass)
+	if isCRE && p.IsPrimary {
 		return ActionPlan{}, &ActionBlockedError{
-			Status:         wire.ActionStatusCooldown,
-			CooldownMonths: rem,
-			Detail:         "mortgage locked due to prior foreclosure or bankruptcy",
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Residential home",
+			PrereqTextRU: "Жилая недвижимость",
+			Detail:       "commercial real estate cannot be primary residence",
 		}
 	}
-	if actor.BaseStats["core:stat:credit_score"] < 580 {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusPrereq,
-			PrereqTextEN: "Credit 580+",
-			PrereqTextRU: "Рейтинг 580+",
-			Detail:       "credit score below minimum 580",
+	propTier := p.PropertyTier
+	if propTier == "" {
+		if isCRE {
+			propTier = modern.CommGradeMid
+		} else {
+			propTier = modern.Tier1BR
 		}
 	}
+
+	cs := actor.BaseStats["core:stat:credit_score"]
+	if !p.CashPurchase {
+		if state.Clock.Tick < pc.MortgageLockUntilTick || state.Clock.Tick < pc.BankruptUntilTick {
+			lockUntil := pc.MortgageLockUntilTick
+			if pc.BankruptUntilTick > lockUntil {
+				lockUntil = pc.BankruptUntilTick
+			}
+			rem := int(lockUntil - state.Clock.Tick)
+			if rem < 1 {
+				rem = 1
+			}
+			return ActionPlan{}, &ActionBlockedError{
+				Status:         wire.ActionStatusCooldown,
+				CooldownMonths: rem,
+				Detail:         "mortgage locked due to prior foreclosure or bankruptcy",
+			}
+		}
+		if cs < 580 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Credit 580+",
+				PrereqTextRU: "Рейтинг 580+",
+				Detail:       "credit score below minimum 580",
+			}
+		}
+	}
+
 	cityID := p.CityID
 	if cityID == 0 {
 		cityID = pc.ResidenceCityID
@@ -3359,12 +3646,38 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 	}
 
-	if p.PurchasePrice <= 0 || p.DownPayment <= 0 || p.DownPayment >= p.PurchasePrice {
+	if p.CashPurchase {
+		p.DownPayment = p.PurchasePrice
+	}
+	if p.PurchasePrice <= 0 || p.DownPayment <= 0 || p.DownPayment > p.PurchasePrice {
 		return ActionPlan{}, fmt.Errorf("%w: invalid mortgage price/down payment", ErrInvalidCommand)
 	}
-	minDown, _ := kernel.MulDiv(p.PurchasePrice, 20, 100)
-	if p.DownPayment < minDown {
-		return ActionPlan{}, fmt.Errorf("%w: minimum 20%% down payment required (%d)", ErrInvalidCommand, minDown)
+	if !p.CashPurchase && p.DownPayment >= p.PurchasePrice {
+		return ActionPlan{}, fmt.Errorf("%w: invalid mortgage price/down payment", ErrInvalidCommand)
+	}
+
+	rateType := p.RateType
+	if rateType != modern.RateTypeVariable {
+		rateType = modern.RateTypeFixed
+	}
+	termMonths := p.TermMonths
+	if termMonths != 180 && termMonths != 240 && termMonths != 360 {
+		termMonths = 240
+	}
+
+	var monthlyPayment kernel.Amount
+	var annualRate, baseSpread, pmiSpread float64
+	if !p.CashPurchase {
+		minPct := int64(20)
+		if isCRE {
+			minPct = 25
+		} else if p.PropertyTier != "" && p.IsPrimary && cs >= 700 {
+			minPct = 10
+		}
+		minDown, _ := kernel.MulDiv(p.PurchasePrice, minPct, 100)
+		if p.DownPayment < minDown {
+			return ActionPlan{}, fmt.Errorf("%w: minimum %d%% down payment required (%d)", ErrInvalidCommand, minPct, minDown)
+		}
 	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.DownPayment) {
 		return ActionPlan{}, &ActionBlockedError{
@@ -3375,36 +3688,52 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 	}
 
-	loanPrincipal := p.PurchasePrice - p.DownPayment
-	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
-	annualRate := clampFloat(policyRate+0.025, 0.02, 0.45)
-	monthlyPayment := computeMortgageMonthlyPayment(loanPrincipal, annualRate, 240)
+	existingDebtLocal := h.eng.activeMonthlyDebtLocal(state, actor.ID, cc.Currency)
+	if !p.CashPurchase {
+		loanPrincipal := p.PurchasePrice - p.DownPayment
+		ltv := float64(loanPrincipal) / float64(p.PurchasePrice)
+		policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
+		annualRate, baseSpread, pmiSpread = modern.ComputeMortgageAnnualRate(policyRate, cs, propClass, p.IsPrimary, rateType, termMonths, ltv, 0)
+		monthlyPayment = modern.AmortizedMonthlyPayment(loanPrincipal, annualRate, termMonths)
 
-	// Hardened DTI <= 45% check against active employment salary (converted to local currency via FX).
-	var monthlyIncomeLocal kernel.Amount
-	if careerComp, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && careerComp.MonthlySalary > 0 {
-		empFX := state.Ledger.FXRates[careerComp.Currency]
-		locFX := state.Ledger.FXRates[cc.Currency]
-		if empFX > 0 && locFX > 0 {
-			monthlyIncomeLocal = kernel.Amount(math.Round(float64(careerComp.MonthlySalary) * (locFX / empFX)))
+		// Hardened DTI <= 45% check against active salary + passive income (converted via FX).
+		monthlyIncomeLocal := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
+		if careerComp, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && careerComp.MonthlySalary > 0 {
+			gross := modern.ConvertCurrencyFX(state, careerComp.MonthlySalary, careerComp.Currency, cc.Currency)
+			if gross+h.eng.monthlyPassiveIncomeLocal(state, actor, cc) > monthlyIncomeLocal {
+				monthlyIncomeLocal = gross + h.eng.monthlyPassiveIncomeLocal(state, actor, cc)
+			}
+		}
+		maxAllowedDebt, _ := kernel.MulDiv(monthlyIncomeLocal, 45, 100)
+		if monthlyPayment+existingDebtLocal > maxAllowedDebt {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Income/DTI",
+				PrereqTextRU: "Доход/DTI",
+				Detail: fmt.Sprintf("mortgage fails 45%% DTI underwriting (payment %s > allowed %s)",
+					h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, cc.Currency),
+					h.eng.FormatDisplayMoney(maxAllowedDebt, cc.Currency)),
+			}
 		}
 	}
-	var existingDebtLocal kernel.Amount
-	for _, c := range state.Contracts.ActiveOutflows() {
-		if c.Payer == actor.ID && (c.Priority == kernel.PrioritySecuredDebt || c.Priority == kernel.PriorityUnsecuredDebt) {
-			existingDebtLocal += modern.ConvertCurrencyFX(state, c.Amount, c.Resource, cc.Currency)
-		}
+
+	var capHC int
+	if isCRE {
+		capHC = modern.LookupCommercialSpec(propClass, propTier).CapacityHeadcount
+	} else {
+		rs := modern.LookupResidentialTier(propTier)
+		capHC = rs.AdultCap + rs.ChildCap
 	}
-	maxAllowedDebt, _ := kernel.MulDiv(monthlyIncomeLocal, 45, 100)
-	if monthlyPayment+existingDebtLocal > maxAllowedDebt {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusPrereq,
-			PrereqTextEN: "Income/DTI",
-			PrereqTextRU: "Доход/DTI",
-			Detail: fmt.Sprintf("mortgage fails 45%% DTI underwriting (payment %s > allowed %s)",
-				h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, cc.Currency),
-				h.eng.FormatDisplayMoney(maxAllowedDebt, cc.Currency)),
-		}
+	propIdx := city.PropertyIndex
+	if propIdx <= 0 {
+		propIdx = 1.0
+	}
+
+	mortDeltaEN := "100% Cash"
+	mortDeltaRU := "100% Наличными"
+	if !p.CashPurchase {
+		mortDeltaEN = "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/mo"
+		mortDeltaRU = "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/мес."
 	}
 
 	return ActionPlan{
@@ -3420,14 +3749,15 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 				Label:    kernel.NewTextRef("modern.delta.mortgage", nil),
 				Before:   h.eng.FormatDisplayMoney(existingDebtLocal, cc.Currency),
 				After:    h.eng.FormatDisplayMoney(existingDebtLocal+monthlyPayment, cc.Currency),
-				Delta:    "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/month",
-				DeltaRef: bilingualRef("+"+h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency)+"/mo", "+"+h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency)+"/мес."),
+				Delta:    mortDeltaEN,
+				DeltaRef: bilingualRef(mortDeltaEN, mortDeltaRU),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: takeMortgagePlan{
 			ActorID:        actor.ID,
 			CityID:         cityID,
+			CountryID:      city.CountryID,
 			Currency:       cc.Currency,
 			ResCcy:         resCC.Currency,
 			HHPoolID:       cc.HouseholdPoolID,
@@ -3436,7 +3766,16 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			DownPayment:    p.DownPayment,
 			MonthlyPayment: monthlyPayment,
 			AnnualRate:     annualRate,
+			BaseSpread:     baseSpread,
+			PMISpread:      pmiSpread,
+			RateType:       rateType,
+			TermMonths:     termMonths,
 			IsPrimary:      p.IsPrimary,
+			CashPurchase:   p.CashPurchase,
+			PropertyClass:  propClass,
+			PropertyTier:   propTier,
+			PropIndex:      propIdx,
+			CapacityHC:     capHC,
 			DepthUSD:       city.MonthlyDepthUSD,
 		},
 	}, nil
@@ -3452,50 +3791,114 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, p.DownPayment, depth, "mortgage:down_payment"); err != nil {
+	payReason := "mortgage:down_payment"
+	if p.CashPurchase {
+		payReason = "property:cash_purchase"
+	}
+	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, p.DownPayment, depth, payReason); err != nil {
 		return err
+	}
+	defID := "modern:property:residential"
+	nameKey := "modern.property.name"
+	if modern.IsCommercialPropertyClass(p.PropertyClass) {
+		defID = "modern:property:" + p.PropertyClass
+		nameKey = "modern.property.cre_name"
 	}
 	propEnt := ws.Entities.Add(kernel.Entity{
 		Kind:      kernel.KindProperty,
-		DefID:     "modern:property:residential",
-		NameRef:   kernel.NewTextRef("modern.property.name", map[string]kernel.ParamValue{"City": kernel.EntityParam(p.CityID)}),
+		DefID:     defID,
+		NameRef:   kernel.NewTextRef(nameKey, map[string]kernel.ParamValue{"City": kernel.EntityParam(p.CityID)}),
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
-	if err := kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
-		CityID:             p.CityID,
-		Currency:           p.Currency,
-		PurchasePrice:      p.PurchasePrice,
-		CurrentValue:       p.PurchasePrice,
-		IsPrimary:          p.IsPrimary,
-		OccupancyLockUntil: ws.Clock.Tick + 12,
-	}); err != nil {
+	propComp := modern.PropertyComponent{
+		CityID:                p.CityID,
+		Currency:              p.Currency,
+		PurchasePrice:         p.PurchasePrice,
+		CurrentValue:          p.PurchasePrice,
+		IsPrimary:             p.IsPrimary,
+		OccupancyLockUntil:    ws.Clock.Tick + 12,
+		PropertyClass:         p.PropertyClass,
+		PropertyTier:          p.PropertyTier,
+		BaselinePropertyIndex: p.PropIndex,
+		Condition:             100.0,
+		RentAskMult:           1.0,
+		CapacityHeadcount:     p.CapacityHC,
+		AcquiredTick:          ws.Clock.Tick,
+	}
+
+	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	if !p.CashPurchase && p.PurchasePrice > p.DownPayment {
+		loanPrincipal := p.PurchasePrice - p.DownPayment
+		lender := p.LenderID
+		if lender == 0 {
+			lender = p.HHPoolID
+		}
+		loanEnt := ws.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindLoan,
+			DefID:     "modern:loan:mortgage",
+			NameRef:   kernel.NewTextRef("modern.loan_kind.mortgage", nil),
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		contract := ws.Contracts.Add(kernel.Contract{
+			Kind:               "mortgage",
+			Direction:          kernel.DirectionOutflow,
+			Priority:           kernel.PrioritySecuredDebt,
+			Payer:              p.ActorID,
+			Payee:              lender,
+			Resource:           p.Currency,
+			Amount:             p.MonthlyPayment,
+			CollateralEntityID: propEnt.ID,
+			OnDefault:          kernel.DefaultGracePeriod,
+			GraceLimit:         3,
+			Source:             kernel.NewTextRef(nameKey, map[string]kernel.ParamValue{"City": kernel.EntityParam(p.CityID)}),
+			CreatedAt:          ws.Clock.Tick,
+			ExpiresAt:          ws.Clock.Tick + kernel.Tick(p.TermMonths),
+			Active:             true,
+		})
+		resetCadence := 0
+		var nextReset kernel.Tick
+		if p.RateType == modern.RateTypeVariable {
+			resetCadence = 12
+			nextReset = ws.Clock.Tick + 12
+		}
+		_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, modern.LoanComponent{
+			LoanKind:           modern.LoanKindMortgage,
+			RateType:           p.RateType,
+			CountryID:          p.CountryID,
+			Currency:           p.Currency,
+			LenderID:           lender,
+			CollateralEntityID: propEnt.ID,
+			ContractID:         contract.ID,
+			OriginalPrincipal:  loanPrincipal,
+			RemainingPrincipal: loanPrincipal,
+			AnnualRate:         p.AnnualRate,
+			BaseSpread:         p.BaseSpread,
+			InitialRate:        p.AnnualRate,
+			TermMonths:         p.TermMonths,
+			RemainingMonths:    p.TermMonths,
+			ResetCadenceTicks:  resetCadence,
+			NextResetTick:      nextReset,
+			PMISpread:          p.PMISpread,
+		})
+		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
+		propComp.LoanEntityID = loanEnt.ID
+	}
+
+	if err := kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, propComp); err != nil {
 		return err
 	}
-	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 	if p.IsPrimary {
 		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, propEnt.ID, p.CityID)
+		if actor := ws.Entities.Get(p.ActorID); actor != nil {
+			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okP {
+				pc.HousingMode = modern.HousingOwnedPrimary
+				pc.HousingTier = p.PropertyTier
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			}
+		}
 	}
-	lender := p.LenderID
-	if lender == 0 {
-		lender = p.HHPoolID
-	}
-	ws.Contracts.Add(kernel.Contract{
-		Kind:               "mortgage",
-		Direction:          kernel.DirectionOutflow,
-		Priority:           kernel.PrioritySecuredDebt,
-		Payer:              p.ActorID,
-		Payee:              lender,
-		Resource:           p.Currency,
-		Amount:             p.MonthlyPayment,
-		CollateralEntityID: propEnt.ID,
-		OnDefault:          kernel.DefaultGracePeriod,
-		GraceLimit:         3,
-		Source:             kernel.NewTextRef("modern.property.name", map[string]kernel.ParamValue{"City": kernel.EntityParam(p.CityID)}),
-		CreatedAt:          ws.Clock.Tick,
-		ExpiresAt:          ws.Clock.Tick + 240,
-		Active:             true,
-	})
 	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.mortgage", map[string]kernel.ParamValue{
 		"City": kernel.EntityParam(p.CityID),
 	}), nil)
@@ -3533,27 +3936,6 @@ func clearOtherPrimaryResidences(ws *kernel.WorldState, comps *kernel.ComponentR
 	}
 }
 
-func computeMortgageMonthlyPayment(loanPrincipal kernel.Amount, annualRate float64, termMonths int) kernel.Amount {
-	if loanPrincipal <= 0 || termMonths <= 0 {
-		return 0
-	}
-	monthlyRate := annualRate / 12.0
-	if monthlyRate <= 0 {
-		pmt := loanPrincipal / kernel.Amount(termMonths)
-		if pmt < 100 {
-			return 100
-		}
-		return pmt
-	}
-	n := float64(termMonths)
-	factor := (monthlyRate * math.Pow(1+monthlyRate, n)) / (math.Pow(1+monthlyRate, n) - 1)
-	pmt := kernel.Amount(math.Round(float64(loanPrincipal) * factor))
-	if pmt < 100 {
-		pmt = 100
-	}
-	return pmt
-}
-
 // EstimateCityHomeQuote computes the deterministic on-demand market residential home quote and live
 // 20%/30%/50% mortgage underwriting previews for the active character's residence city (zero RNG).
 func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
@@ -3578,9 +3960,10 @@ func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
 	}
 	areaSqm := estimateCityUnitFloorAreaSqm(city.PropertyIndex)
 	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
-	annualRate := clampFloat(policyRate+0.025, 0.02, 0.45)
+	cs := actor.BaseStats["core:stat:credit_score"]
 	defaultPrimary := !e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
 	const termMonths = 240
+	annualRate, _, _ := modern.ComputeMortgageAnnualRate(policyRate, cs, modern.PropClassResidential, defaultPrimary, modern.RateTypeFixed, termMonths, 0.80, 0)
 
 	presets := make([]MortgagePresetRow, 0, 3)
 	for _, pct := range []int{20, 30, 50} {
@@ -3589,7 +3972,7 @@ func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
 			downAmt = 100
 		}
 		loanAmt := purchasePrice - downAmt
-		monthlyPmt := computeMortgageMonthlyPayment(loanAmt, annualRate, termMonths)
+		monthlyPmt := modern.AmortizedMonthlyPayment(loanAmt, annualRate, termMonths)
 		raw, _ := MarshalPayload(TakeMortgagePayload{
 			CityID:        pc.ResidenceCityID,
 			PurchasePrice: purchasePrice,
@@ -3621,9 +4004,124 @@ func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
 		AnnualRate:         annualRate,
 		TermMonths:         termMonths,
 		DefaultIsPrimary:   defaultPrimary,
-		CreditScore:        actor.BaseStats["core:stat:credit_score"],
+		CreditScore:        cs,
+		PropertyClass:      modern.PropClassResidential,
+		PropertyTier:       modern.Tier1BR,
+		RateType:           modern.RateTypeFixed,
+		CashPurchaseText:   e.FormatDisplayMoney(purchasePrice, cc.Currency),
 		Presets:            presets,
 	}
+}
+
+// EstimatePropertyQuote computes deterministic purchase quotes for any residential tier or commercial class/grade.
+func (e *Engine) EstimatePropertyQuote(lang, propClass, propTier, rateType string, termMonths int, isPrimary bool) *HomeMortgageQuoteView {
+	if e == nil || e.State == nil {
+		return nil
+	}
+	ws := e.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return nil
+	}
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cityEnt == nil || countryEnt == nil {
+		return nil
+	}
+	cls := modern.NormalizePropertyClass(propClass)
+	isCRE := modern.IsCommercialPropertyClass(cls)
+	if isCRE {
+		isPrimary = false
+	}
+	if propTier == "" {
+		if isCRE {
+			propTier = modern.CommGradeMid
+		} else {
+			propTier = modern.Tier1BR
+		}
+	}
+	if rateType != modern.RateTypeVariable {
+		rateType = modern.RateTypeFixed
+	}
+	if termMonths != 180 && termMonths != 240 && termMonths != 360 {
+		termMonths = 240
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	purchasePrice, _, floorSqm, _ := modern.EstimatePropertyMarketQuote(scaledWage, city.RentIndex, city.PropertyIndex, cls, propTier)
+	areaSqm := float64(floorSqm)
+	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
+	cs := actor.BaseStats["core:stat:credit_score"]
+	annualRate, _, pmiSpread := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, 0.80, 0)
+
+	pcts := []int{20, 30, 50, 100}
+	if isCRE {
+		pcts = []int{25, 35, 50, 100}
+	} else if isPrimary && cs >= 700 {
+		pcts = []int{10, 20, 35, 100}
+	}
+	presets := make([]MortgagePresetRow, 0, len(pcts))
+	for _, pct := range pcts {
+		cashPurchase := pct == 100
+		downAmt := purchasePrice
+		var monthlyPmt kernel.Amount
+		if !cashPurchase {
+			downAmt, _ = kernel.MulDiv(purchasePrice, int64(pct), 100)
+			loanAmt := purchasePrice - downAmt
+			ltv := float64(loanAmt) / float64(purchasePrice)
+			tierRate, _, _ := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, ltv, 0)
+			monthlyPmt = modern.AmortizedMonthlyPayment(loanAmt, tierRate, termMonths)
+		}
+		raw, _ := MarshalPayload(TakeMortgagePayload{
+			CityID:        pc.ResidenceCityID,
+			PurchasePrice: purchasePrice,
+			DownPayment:   downAmt,
+			IsPrimary:     isPrimary,
+			PropertyClass: cls,
+			PropertyTier:  propTier,
+			RateType:      rateType,
+			TermMonths:    termMonths,
+			CashPurchase:  cashPurchase,
+		})
+		prev := e.Preview(lang, kernel.CommandEnvelope{Type: CmdTakeMortgage, Payload: raw})
+		pmtTxt := e.FormatDisplayMoney(monthlyPmt, cc.Currency)
+		if cashPurchase {
+			pmtTxt = pickLangLocal(lang, "100% Cash", "100% Нал.")
+		}
+		presets = append(presets, MortgagePresetRow{
+			DownPct:             pct,
+			DownPaymentLocal:    downAmt,
+			MonthlyPaymentLocal: monthlyPmt,
+			DownPaymentText:     e.FormatDisplayMoney(downAmt, cc.Currency),
+			MonthlyPaymentText:  pmtTxt,
+			Preview:             prev,
+		})
+	}
+	return &HomeMortgageQuoteView{
+		CityID:             pc.ResidenceCityID,
+		CityName:           e.RenderTextRef(lang, cityEnt.NameRef),
+		Currency:           cc.Currency,
+		PurchasePriceLocal: purchasePrice,
+		PurchasePriceText:  e.FormatDisplayMoney(purchasePrice, cc.Currency),
+		FloorAreaSqm:       areaSqm,
+		FloorAreaText:      i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
+		AnnualRate:         annualRate,
+		TermMonths:         termMonths,
+		DefaultIsPrimary:   isPrimary,
+		CreditScore:        cs,
+		PropertyClass:      cls,
+		PropertyTier:       propTier,
+		RateType:           rateType,
+		PMISpread:          pmiSpread,
+		CashPurchaseText:   e.FormatDisplayMoney(purchasePrice, cc.Currency),
+		Presets:            presets,
+	}
+}
+
+func pickLangLocal(lang, en, ru string) string {
+	if lang == "ru" {
+		return ru
+	}
+	return en
 }
 
 func canAffordWithAutoFX(ws *kernel.WorldState, actorID kernel.EntityID, reqCcy, _ kernel.ResourceID, amt kernel.Amount, fallbackReqFX ...float64) bool {

@@ -41,6 +41,8 @@ var (
 		"BestVisaKind": true, "UnionTier": true, "BaseHeirship": true, "EffectiveHeirship": true,
 		"LangID": true, "ActiveCourseLangID": true, "HostLangID": true,
 		"CountryMaxTier": true, "TuitionRegime": true, "LaunchMode": true, "RelationTag": true,
+		"PropertyClass": true, "PropertyTier": true, "HousingMode": true, "HousingTier": true,
+		"LoanKind": true, "RateType": true, "Class": true, "Tier": true,
 	}
 )
 
@@ -189,6 +191,9 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 		walkValue(lang, "QueryMobilityOverview", reflect.ValueOf(eng.QueryMobilityOverview(lang, "USA")), seen)
 		walkValue(lang, "QueryFamilyPlanOverview", reflect.ValueOf(eng.QueryFamilyPlanOverview(lang)), seen)
 		walkValue(lang, "QueryEducationCatalog", reflect.ValueOf(eng.QueryEducationCatalog(lang)), seen)
+		walkValue(lang, "QueryCashflow", reflect.ValueOf(eng.QueryCashflow(lang)), seen)
+		walkValue(lang, "QueryLoans", reflect.ValueOf(eng.QueryLoans(lang)), seen)
+		walkValue(lang, "QueryHousingSummary", reflect.ValueOf(eng.QueryHousingSummary(lang)), seen)
 
 		if lrv, lErr := eng.BuildLifeReviewView(lang); lErr == nil {
 			walkValue(lang, "BuildLifeReviewView", reflect.ValueOf(lrv), seen)
@@ -224,6 +229,8 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 			"entry restricted or re-entry ban active for DEU",
 			"requires valid visa or free-movement rights for DEU",
 			"modern.err.icl_unavailable", "insufficient mental bandwidth",
+			"no living local parent for co-residence", "commercial real estate cannot be primary residence",
+			"ltv above 85% blocks refinancing", "exceeds available revolving credit limit",
 		} {
 			rendered := eng.FormatCommandErrorText(lang, errCode)
 			checkString(lang, "FormatCommandErrorText("+errCode+")", rendered)

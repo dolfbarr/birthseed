@@ -217,6 +217,22 @@ strings:
     text: "Completed a purchase or sale: {{.Item}}."
   modern.chron.mortgage:
     text: "Bought a home in {{.City}} with a mortgage."
+  modern.chron.loan_paid_off:
+    text: "Paid off {{.Kind}} in full."
+  modern.chron.property_repair:
+    text: "Repaired {{.Property}} for {{.Amount}}."
+  modern.chron.property_renovated:
+    text: "Renovated {{.Property}}."
+  modern.chron.property_sold:
+    text: "Sold real estate in {{.City}}."
+  modern.chron.loan_refinanced:
+    text: "Refinanced loan to {{.Rate}} APR."
+  modern.chron.credit_line_drawn:
+    text: "Drew {{.Amount}} from credit line."
+  modern.chron.housing_changed:
+    text: "Updated living arrangement: {{.Mode}}."
+  modern.chron.premises_updated:
+    text: "Updated premises for {{.Business}}."
   modern.chron.opportunity:
     text: "Pursued an opportunity: {{.Kind}}."
   modern.chron.opportunity_passed:
@@ -265,6 +281,28 @@ strings:
     text: "Property"
   modern.delta.mortgage:
     text: "Monthly Mortgage"
+  modern.delta.mortgage_rate:
+    text: "Mortgage Rate"
+  modern.delta.loan_balance:
+    text: "Loan Balance"
+  modern.delta.credit_line:
+    text: "Credit Line"
+  modern.delta.min_payment:
+    text: "Min. Payment"
+  modern.delta.housing_rent:
+    text: "Monthly Rent"
+  modern.delta.property_sale:
+    text: "Sale Proceeds"
+  modern.delta.rent_ask:
+    text: "Asking Rent"
+  modern.delta.property_repair:
+    text: "Property Condition"
+  modern.delta.property_renovate:
+    text: "Renovation Tier"
+  modern.delta.premises:
+    text: "Business Premises"
+  modern.delta.auto_loan:
+    text: "Auto Loan/mo"
   modern.delta.education:
     text: "Education"
   modern.delta.stress:
@@ -303,6 +341,22 @@ strings:
     text: "Sovereign Bond ({{.Country}})"
   modern.property.name:
     text: "Residence ({{.City}})"
+  modern.property.cre_name:
+    text: "Commercial Property ({{.City}})"
+  modern.loan_kind.mortgage:
+    text: "Mortgage"
+  modern.loan_kind.auto:
+    text: "Auto Loan"
+  modern.loan_kind.credit_line:
+    text: "Credit Line"
+  modern.housing_mode.parents:
+    text: "With Parents"
+  modern.housing_mode.roommates:
+    text: "Shared Apartment"
+  modern.housing_mode.rent:
+    text: "Rented Housing"
+  modern.housing_mode.owned_primary:
+    text: "Owned Residence"
   modern.business.name:
     text: "{{.Sector}} Venture ({{.City}})"
   modern.rival.price_war:

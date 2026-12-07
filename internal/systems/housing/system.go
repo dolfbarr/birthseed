@@ -107,9 +107,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 				if hasGeo && cc.Currency == contract.Resource {
 					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-					sharedHousing := modern.HasSharedHousingPartner(ws, ctx.Components, pid, pc.ResidenceCityID)
 					shortStay := modern.IsShortStayNomadRent(pc, ws.Clock.Tick)
-					marketRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, sharedHousing, shortStay)
+					marketRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
+					if shortStay && (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && marketRent > 0 {
+						if adj, errAdj := kernel.MulDiv(marketRent, 118, 100); errAdj == nil && adj > 0 {
+							marketRent = adj
+						}
+					}
 					if cc.RulingCoalition == modern.CoalitionPopulist || cc.RulingCoalition == modern.CoalitionStateCap {
 						cpiRate := 0.02
 						if ctryEnt != nil {

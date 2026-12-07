@@ -728,7 +728,6 @@ items:
     depreciation_per_month: 0.0
     liquidity: 0.0
     required_min_age: 18
-    feature_gate: "v0.15.1"
     granted_tags: ["property_insured"]
     granted_modifiers: []
 

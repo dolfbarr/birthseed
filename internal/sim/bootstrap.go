@@ -18,6 +18,7 @@ import (
 	"worldline/internal/systems/health"
 	"worldline/internal/systems/hobbies"
 	"worldline/internal/systems/household"
+	"worldline/internal/systems/housing"
 	"worldline/internal/systems/legal"
 	"worldline/internal/systems/macro"
 	"worldline/internal/systems/markets"
@@ -411,6 +412,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	careerSys.Subscribe(eng.Bus)
 	bizSys := business.New(capPool.ID)
 	bizSys.Subscribe(eng.Bus)
+	housingSys := housing.New()
+	housingSys.Subscribe(eng.Bus)
 	socialSys := social.New(capPool.ID)
 	householdSys := household.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	householdSys.Subscribe(eng.Bus)
@@ -418,6 +421,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	oppSys := opportunities.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	eventSys := events.New(bundle.StoryletList())
 	acctSys := accounting.New()
+	acctSys.Subscribe(eng.Bus)
 
 	eng.RegisterSystem(macroSys)
 	eng.RegisterSystem(simlod.New())
@@ -429,6 +433,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(migSys)
 	eng.RegisterSystem(careerSys)
 	eng.RegisterSystem(bizSys)
+	eng.RegisterSystem(housingSys)
 	eng.RegisterSystem(socialSys)
 	eng.RegisterSystem(hobbies.New())
 	eng.RegisterSystem(householdSys)
@@ -441,6 +446,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	// 7. Register all modern two-phase player commands and initialize 180-country / 1,080-city SimLOD cohort pool.
 	eng.registerModernCommands()
 	eng.registerBusinessCommands()
+	eng.registerHousingCommands()
+	eng.registerCreditCommands()
 	eng.registerSocialCommands()
 	eng.registerEducationCommands()
 	eng.registerSimLODCommands()
@@ -751,6 +758,26 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	}
 	if err := e.spawnBirthFamily(person.ID, ident, cc, city, cityID, countryID, startAge, famWealth, lineage); err != nil {
 		return 0, err
+	}
+	if pComp, okP, _ := kernel.GetComponent[modern.PersonComponent](person, e.Components, modern.CompPerson); okP && pComp.HousingMode == "" {
+		hasLocalParent := false
+		for _, edge := range ws.Graph.Outgoing(person.ID, kernel.RelParent) {
+			if par := ws.Entities.Get(edge.To); par != nil && par.Alive && edge.Strength >= 45 {
+				if ppc, okPar, _ := kernel.GetComponent[modern.PersonComponent](par, e.Components, modern.CompPerson); okPar && ppc.ResidenceCityID == cityID {
+					hasLocalParent = true
+					break
+				}
+			}
+		}
+		if startAge < 18 || (hasLocalParent && startAge < 22) {
+			pComp.HousingMode = modern.HousingParents
+		} else {
+			pComp.HousingMode = modern.HousingRoommates
+		}
+		pComp.HousingTier = modern.Tier1BR
+		if err := kernel.SetComponent(person, e.Components, modern.CompPerson, pComp); err != nil {
+			return 0, err
+		}
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		return 0, err

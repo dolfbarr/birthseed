@@ -518,8 +518,8 @@ func TestAge0LifecycleStressHomeostasisAndReactiveWorldEvents(t *testing.T) {
 	if !strings.Contains(hud20.FullName, " ") || hud20.Nationality == "" {
 		t.Fatalf("expected real generated full name and nationality, got name=%q nat=%q", hud20.FullName, hud20.Nationality)
 	}
-	if hud20.MonthlyRentLocal <= 0 || hud20.MonthlyLivingLocal <= 0 {
-		t.Fatalf("expected realistic adult living expenses > 0, got rent=%d living=%d", hud20.MonthlyRentLocal, hud20.MonthlyLivingLocal)
+	if hud20.MonthlyLivingLocal <= 0 || (hud20.HousingMode != modern.HousingParents && hud20.MonthlyRentLocal <= 0) {
+		t.Fatalf("expected realistic adult living expenses > 0, got mode=%q rent=%d living=%d", hud20.HousingMode, hud20.MonthlyRentLocal, hud20.MonthlyLivingLocal)
 	}
 	if maxStress > 75 {
 		t.Fatalf("stress homeostasis broken: peak stress during Age 0->20 continuous study reached %.1f (expected <= 75)", maxStress)

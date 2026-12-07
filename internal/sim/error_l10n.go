@@ -132,6 +132,46 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 				return fmt.Sprintf("Недостаточно средств для переезда к партнёру (нужно %s).", amt)
 			}
 			return fmt.Sprintf("Not enough cash to move in together (need %s).", amt)
+		case strings.Contains(lower, "underwater mortgage payoff"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для закрытия отрицательной разницы по ипотеке при продаже (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to cover underwater mortgage payoff (need %s).", amt)
+		case strings.Contains(lower, "underwater auto loan payoff"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для закрытия остатка по автокредиту при продаже (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to cover underwater auto loan payoff (need %s).", amt)
+		case strings.Contains(lower, "housing deposit"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для залога или досрочного расторжения аренды (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for security deposit or lease break fee (need %s).", amt)
+		case strings.Contains(lower, "property repair"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на ремонт объекта (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for property repairs (need %s).", amt)
+		case strings.Contains(lower, "property renovation"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на реновацию объекта (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for property renovation (need %s).", amt)
+		case strings.Contains(lower, "refinance closing fee"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для комиссии за рефинансирование (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for refinance closing fee (need %s).", amt)
+		case strings.Contains(lower, "repay credit line"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для погашения кредитной линии (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to repay credit line (need %s).", amt)
+		case strings.Contains(lower, "auto loan down payment"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для первого взноса по автокредиту (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for auto loan down payment (need %s).", amt)
 		}
 		if ru {
 			return fmt.Sprintf("Недостаточно средств для этого действия (нужно %s).", amt)
@@ -581,6 +621,42 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Monthly debt service would exceed 45% of your income.", "Ежемесячные платежи по долгам превысят 45% дохода.")
 	case strings.Contains(lower, "minimum 20% down payment"):
 		return pick("A minimum 20% down payment is required.", "Требуется первоначальный взнос не менее 20%.")
+	case strings.Contains(lower, "minimum 25% down payment"):
+		return pick("Commercial real estate requires at least 25% down payment.", "Для коммерческой недвижимости нужен взнос не менее 25%.")
+	case strings.Contains(lower, "minimum 10% down payment"):
+		return pick("A minimum 10% down payment is required.", "Требуется первоначальный взнос не менее 10%.")
+	case strings.Contains(lower, "no living local parent for co-residence"):
+		return pick("Requires a living parent residing in your current city.", "Нужен родитель, проживающий в вашем текущем городе.")
+	case strings.Contains(lower, "no owned local residential property available"):
+		return pick("You do not own a vacant residential property in this city.", "У вас нет свободного жилого объекта в этом городе.")
+	case strings.Contains(lower, "commercial real estate cannot be primary residence"):
+		return pick("Commercial properties cannot be used as a primary home.", "Коммерческий объект нельзя выбрать основным жильём.")
+	case strings.Contains(lower, "occupied by an active business") || strings.Contains(lower, "occupied by another business"):
+		return pick("Property is currently occupied by an active business.", "Объект сейчас занят действующим бизнесом.")
+	case strings.Contains(lower, "already in mint condition"):
+		return pick("Property is already in mint condition.", "Объект уже в идеальном состоянии.")
+	case strings.Contains(lower, "already at requested or max renovation"):
+		return pick("Property has already reached this renovation tier.", "Объект уже обновлён до этого уровня ремонта.")
+	case strings.Contains(lower, "incompatible with business sector"):
+		return pick("Commercial property class is incompatible with this business sector.", "Класс помещения несовместим с отраслью вашего бизнеса.")
+	case strings.Contains(lower, "capacity smaller than business headcount"):
+		return pick("Commercial premises capacity is smaller than current business headcount.", "Вместимость помещения меньше текущего штата бизнеса.")
+	case strings.Contains(lower, "commercial premises must be in business city"):
+		return pick("Commercial premises must be in the same city as the business.", "Помещение должно находиться в том же городе, что и бизнес.")
+	case strings.Contains(lower, "620 refinance minimum"):
+		return pick("Refinancing requires a credit score of at least 620.", "Для рефинансирования нужен кредитный рейтинг 620+.")
+	case strings.Contains(lower, "ltv above 85% blocks refinancing"):
+		return pick("Loan-to-value (LTV) above 85% blocks mortgage refinancing.", "Отношение долга к стоимости выше 85% блокирует рефинансирование.")
+	case strings.Contains(lower, "12m seasoning cooldown"):
+		return pick("Mortgage refinancing has a 12-month seasoning cooldown.", "Рефинансировать ипотеку можно раз в 12 месяцев.")
+	case strings.Contains(lower, "required for credit line"):
+		return pick("Credit score of 560+ is required for a personal credit line.", "Для кредитной линии нужен рейтинг 560+.")
+	case strings.Contains(lower, "qualifying income too low"):
+		return pick("Qualifying monthly income is too low for a credit line limit.", "Подтверждённый доход слишком низок для кредитного лимита.")
+	case strings.Contains(lower, "exceeds available revolving credit limit"):
+		return pick("Requested draw exceeds your available revolving credit limit.", "Запрошенная сумма превышает доступный лимит кредитной линии.")
+	case strings.Contains(lower, "no active credit line balance to repay"):
+		return pick("You have no active credit line balance to repay.", "Нет активной задолженности по кредитной линии.")
 	case strings.Contains(lower, "corporate debt covenant exceeded"):
 		return pick("Business credit limit reached for current revenue.", "Достигнут лимит кредитной линии для текущей выручки бизнеса.")
 	case strings.Contains(lower, "property occupancy locked"):

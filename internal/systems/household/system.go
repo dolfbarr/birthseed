@@ -1066,7 +1066,12 @@ func EstimateMonthlyLivingCost(
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		livingLocal = modern.ComputeBaseLivingCost(scaledWage, city.CostOfLivingMult, pc.LifestyleTier)
 		if !ownsPrimary && pc.HousingMode != modern.HousingOwnedPrimary {
-			rentLocal = modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, modern.IsShortStayNomadRent(pc, ws.Clock.Tick))
+			rentLocal = modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
+			if (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && modern.IsShortStayNomadRent(pc, ws.Clock.Tick) && rentLocal > 0 {
+				if adj, errAdj := kernel.MulDiv(rentLocal, 118, 100); errAdj == nil && adj > 0 {
+					rentLocal = adj
+				}
+			}
 		}
 		if livingLocal < 50 {
 			livingLocal = 50

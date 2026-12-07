@@ -217,6 +217,22 @@ strings:
     text: "Сделка с имуществом: {{.Item}}."
   modern.chron.mortgage:
     text: "Куплено жильё в ипотеку в городе {{.City}}."
+  modern.chron.loan_paid_off:
+    text: "Погашен долг ({{.Kind}})."
+  modern.chron.property_repair:
+    text: "Выполнен ремонт объекта «{{.Property}}» на сумму {{.Amount}}."
+  modern.chron.property_renovated:
+    text: "Проведена реновация объекта «{{.Property}}»."
+  modern.chron.property_sold:
+    text: "Продана недвижимость в городе {{.City}}."
+  modern.chron.loan_refinanced:
+    text: "Рефинансирован кредит под {{.Rate}} годовых."
+  modern.chron.credit_line_drawn:
+    text: "Снято {{.Amount}} с кредитной линии."
+  modern.chron.housing_changed:
+    text: "Изменён формат жилья: {{.Mode}}."
+  modern.chron.premises_updated:
+    text: "Обновлено помещение для бизнеса «{{.Business}}»."
   modern.chron.opportunity:
     text: "Вы воспользовались возможностью: {{.Kind}}."
   modern.chron.opportunity_passed:
@@ -265,6 +281,28 @@ strings:
     text: "Недвижимость"
   modern.delta.mortgage:
     text: "Ипотека/мес"
+  modern.delta.mortgage_rate:
+    text: "Ставка ипотеки"
+  modern.delta.loan_balance:
+    text: "Остаток долга"
+  modern.delta.credit_line:
+    text: "Кредитная линия"
+  modern.delta.min_payment:
+    text: "Мин. платёж"
+  modern.delta.housing_rent:
+    text: "Аренда/мес"
+  modern.delta.property_sale:
+    text: "Выручка от продажи"
+  modern.delta.rent_ask:
+    text: "Запрос аренды"
+  modern.delta.property_repair:
+    text: "Состояние объекта"
+  modern.delta.property_renovate:
+    text: "Класс ремонта"
+  modern.delta.premises:
+    text: "Помещение бизнеса"
+  modern.delta.auto_loan:
+    text: "Автокредит/мес"
   modern.delta.education:
     text: "Образование"
   modern.delta.stress:
@@ -303,6 +341,22 @@ strings:
     text: "Гособлигации ({{.Country}})"
   modern.property.name:
     text: "Жильё ({{.City}})"
+  modern.property.cre_name:
+    text: "Коммерческая недвижимость ({{.City}})"
+  modern.loan_kind.mortgage:
+    text: "Ипотека"
+  modern.loan_kind.auto:
+    text: "Автокредит"
+  modern.loan_kind.credit_line:
+    text: "Кредитная линия"
+  modern.housing_mode.parents:
+    text: "С родителями"
+  modern.housing_mode.roommates:
+    text: "С соседями"
+  modern.housing_mode.rent:
+    text: "Аренда жилья"
+  modern.housing_mode.owned_primary:
+    text: "Собственное жильё"
   modern.business.name:
     text: "Предприятие: {{.Sector}} ({{.City}})"
   modern.rival.price_war:

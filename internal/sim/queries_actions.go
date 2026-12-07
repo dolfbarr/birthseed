@@ -1527,7 +1527,42 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	specs = append(specs, mortSpec)
 
-	// 2. Configure Home Mortgage Modal (20%/30%/50%, Primary/Rental).
+	// 1b. Change Housing / Lease & Tier Modal ([H]).
+	ch := e.QueryCharacter(lang)
+	specs = append(specs, ActionSpec{
+		ID:       "housing:open_housing_modal",
+		Category: ActionCatHousingCredit,
+		Order:    12,
+		Kind:     ActionKindIntent,
+		Title:    pick("Change Housing & Residential Lease", "Сменить жильё или аренду (5 классов)"),
+		Subtitle: fmt.Sprintf("%s · %s", ch.HousingModeText, ch.HousingTierText),
+		Keywords: "housing rent studio apartment penthouse roommates parents жильё аренда съём квартира",
+		Shortcut: "[H]",
+		IntentID: "open_housing_modal",
+		MinAge:   18,
+	})
+
+	// 1c. Credit Line, Auto Loans & Mortgage Refinancing Modal ([C]).
+	clSub := pick("Draw credit line, prepay loans or refinance mortgages", "Кредитная линия, досрочное погашение и рефинансирование")
+	if ch.CreditLineLimitLocal > 0 {
+		clSub = fmt.Sprintf("%s: %s / %s", pick("Credit Line", "Кредитная линия"),
+			e.FormatDisplayMoney(ch.CreditLineUsedLocal, items.CashCurrency),
+			e.FormatDisplayMoney(ch.CreditLineLimitLocal, items.CashCurrency))
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "housing:open_credit_modal",
+		Category: ActionCatHousingCredit,
+		Order:    15,
+		Kind:     ActionKindIntent,
+		Title:    pick("Credit Line, Refinancing & Active Loans", "Кредитная линия, рефинансирование и долги"),
+		Subtitle: clSub,
+		Keywords: "credit line refinance prepay loan auto debt кредит линия рефинансирование долг",
+		Shortcut: "[C]",
+		IntentID: "open_credit_modal",
+		MinAge:   18,
+	})
+
+	// 2. Configure Home & Commercial Mortgage Modal (Residential 5 tiers / CRE / Cash / Fixed vs ARM).
 	cfgSub := pick("Compare 20% / 30% / 50% down & Primary vs Rental", "Выбор взноса 20% / 30% / 50% и типа владения")
 	if quote != nil {
 		cfgSub = fmt.Sprintf("%s · %s · %.1f%% %s", quote.CityName, quote.PurchasePriceText, quote.AnnualRate*100, pick("APR", "годовых"))

@@ -1,0 +1,372 @@
+package sim
+
+import (
+	"math"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/systems/household"
+)
+
+// CashflowLine projects one normalized itemized monthly inflow/outflow row in residence currency.
+type CashflowLine struct {
+	Key         string        `json:"key"`
+	Label       string        `json:"label"`
+	AmountLocal kernel.Amount `json:"amount_local"`
+	Category    string        `json:"category"` // active_inflow, passive_inflow, tax, living, debt
+}
+
+// CashflowBreakdownView projects full monthly cashflow & passive financial-independence KPIs (v0.15.0).
+type CashflowBreakdownView struct {
+	Currency           kernel.ResourceID `json:"currency"`
+	Symbol             string            `json:"symbol"`
+	ActiveIncome       []CashflowLine    `json:"active_income"`
+	PassiveIncome      []CashflowLine    `json:"passive_income"`
+	TotalGrossInflow   kernel.Amount     `json:"total_gross_inflow"`
+	TotalPassiveInflow kernel.Amount     `json:"total_passive_inflow"`
+	TaxAndStatutory    []CashflowLine    `json:"tax_and_statutory"`
+	HousingAndLiving   []CashflowLine    `json:"housing_and_living"`
+	DebtService        []CashflowLine    `json:"debt_service"`
+	TotalOutflow       kernel.Amount     `json:"total_outflow"`
+	TotalDebtService   kernel.Amount     `json:"total_debt_service"`
+	NetMonthlySurplus  kernel.Amount     `json:"net_monthly_surplus"`
+	SavingsRatePct     float64           `json:"savings_rate_pct"`
+	PassiveCoveragePct float64           `json:"passive_coverage_pct"`
+	DTIPct             float64           `json:"dti_pct"`
+	CashRunwayMonths   int               `json:"cash_runway_months"`
+}
+
+// QueryCashflow aggregates all active monthly inflows, passive asset/business streams, statutory taxes,
+// housing/living/item carry, and scheduled debt service normalized into the actor's residence currency.
+func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	v := CashflowBreakdownView{
+		Currency:         kernel.ReserveCurrency,
+		Symbol:           "$",
+		CashRunwayMonths: -1,
+	}
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return v
+	}
+	ws := e.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return v
+	}
+	v.Currency = cc.Currency
+	v.Symbol = e.currencySymbol(cc.Currency)
+
+	// 1. Active Income & Payroll Tax
+	var grossSalary, incomeTax kernel.Amount
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+		grossSal := modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, cc.Currency)
+		grossSalary, incomeTax = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
+		if grossSal > 0 {
+			v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+				Key:         "salary",
+				Label:       pick("Primary Salary (Gross)", "Основная зарплата (до налогов)"),
+				AmountLocal: grossSal,
+				Category:    "active_inflow",
+			})
+			v.TotalGrossInflow += grossSal
+		}
+		if incomeTax > 0 {
+			v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
+				Key:         "income_tax",
+				Label:       pick("Income & Payroll Tax", "Подоходный налог и взносы"),
+				AmountLocal: incomeTax,
+				Category:    "tax",
+			})
+			v.TotalOutflow += incomeTax
+		}
+	}
+
+	// Scheduled monthly inflows (IP royalties, allowances, severance, transfers).
+	var royaltyInflow, otherInflow kernel.Amount
+	for _, c := range ws.Contracts.ActiveInflows() {
+		if c.Payee != actor.ID || c.Amount <= 0 || c.Kind == "payroll" {
+			continue
+		}
+		amt := modern.ConvertCurrencyFX(ws, c.Amount, c.Resource, cc.Currency)
+		if c.Kind == "ip_royalty" {
+			royaltyInflow += amt
+		} else {
+			otherInflow += amt
+		}
+	}
+	if otherInflow > 0 {
+		v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+			Key:         "scheduled_inflows",
+			Label:       pick("Stipends, Severance & Transfers", "Стипендии, пособия и переводы"),
+			AmountLocal: otherInflow,
+			Category:    "active_inflow",
+		})
+		v.TotalGrossInflow += otherInflow
+	}
+
+	// 2. Passive Income (Residential Rent, Commercial Rent, Business Dividends, Equities, Bonds, IP Royalties)
+	var resRentIn, creRentIn, bizDivIn, eqDivIn, bondIn kernel.Amount
+	var propTaxSum, propInsSum, bizPremisesSavings kernel.Amount
+
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		ent := ws.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		switch ent.Kind {
+		case kernel.KindProperty:
+			prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
+			if !okP {
+				continue
+			}
+			cTaxRate := cc.IncomeTaxRate
+			rentIdx := 1.0
+			if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+				if pCi, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasC {
+					if pCi.RentIndex > 0 {
+						rentIdx = pCi.RentIndex
+					}
+					if pCt := ws.Entities.Get(pCi.CountryID); pCt != nil {
+						if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](pCt, e.Components, modern.CompCountry); hasCC {
+							cTaxRate = pCC.IncomeTaxRate
+						}
+					}
+				}
+			}
+			pt, ins := modern.ComputeMonthlyPropertyCarry(prop.CurrentValue, cTaxRate, prop.PropertyClass)
+			propTaxSum += modern.ConvertCurrencyFX(ws, pt, prop.Currency, cc.Currency)
+			propInsSum += modern.ConvertCurrencyFX(ws, ins, prop.Currency, cc.Currency)
+
+			if !prop.IsPrimary && prop.OccupiedByBusinessID == 0 && prop.VacantMonths == 0 {
+				eff := e.estimatePropertyNetRentLocal(ws, prop, rentIdx, cc.Currency)
+				if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+					creRentIn += eff
+				} else {
+					resRentIn += eff
+				}
+			}
+		case kernel.KindBusiness:
+			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](ent, e.Components, modern.CompFirm); okF {
+				if len(fc.TrailingEBITDA) > 0 {
+					last := fc.TrailingEBITDA[len(fc.TrailingEBITDA)-1]
+					if last > 0 {
+						taxable := last - kernel.Amount(math.Round(float64(last)*clampFloat(fc.ReinvestLever, 0, 0.50)))
+						div := taxable - kernel.Amount(math.Round(float64(taxable)*clampFloat(cc.IncomeTaxRate*0.60, 0, 0.45)))
+						if div > 0 {
+							bizDivIn += modern.ConvertCurrencyFX(ws, div, fc.Currency, cc.Currency)
+						}
+					}
+				}
+				if fc.PremisesPropertyID != 0 && fc.MonthlyPremisesCost > 0 {
+					// Savings vs market lease = 65% of market = MonthlyPremisesCost * (65/35).
+					sav, _ := kernel.MulDiv(fc.MonthlyPremisesCost, 65, 35)
+					bizPremisesSavings += modern.ConvertCurrencyFX(ws, sav, fc.Currency, cc.Currency)
+				}
+			}
+		case kernel.KindMarket:
+			qty := int64(edge.Meta["qty"])
+			if qty <= 0 {
+				continue
+			}
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket); okM && mc.QuarterlyDividend > 0 {
+				div := mc.QuarterlyDividend
+				if mc.Price > 0 && div > mc.Price/10 {
+					div = mc.Price / 10
+				}
+				if qPay, mErr := kernel.MulDiv(div, qty, 3); mErr == nil && qPay > 0 {
+					eqDivIn += modern.ConvertCurrencyFX(ws, qPay, mc.Currency, cc.Currency)
+				}
+			}
+		case kernel.KindItem:
+			if bond, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond); okB && bond.Principal > 0 {
+				rate := bond.YieldRate
+				if cEnt := ws.Entities.Get(bond.CountryID); cEnt != nil {
+					if r := cEnt.BaseStats["modern:stat:policy_rate"]; r > 0 {
+						rate = r
+					}
+				}
+				if rate > 0 {
+					bps := int64(math.Round((rate / 12.0) * 100_000.0))
+					if cpn, mErr := kernel.MulDiv(bond.Principal, bps, 100_000); mErr == nil && cpn > 0 {
+						bondIn += modern.ConvertCurrencyFX(ws, cpn, bond.Currency, cc.Currency)
+					}
+				}
+			}
+		}
+	}
+
+	addPassive := func(key, en, r string, amt kernel.Amount) {
+		if amt <= 0 {
+			return
+		}
+		v.PassiveIncome = append(v.PassiveIncome, CashflowLine{Key: key, Label: pick(en, r), AmountLocal: amt, Category: "passive_inflow"})
+		v.TotalPassiveInflow += amt
+		v.TotalGrossInflow += amt
+	}
+	addPassive("res_rent", "Net Residential Rent", "Аренда жилой недвижимости", resRentIn)
+	addPassive("cre_rent", "Net Commercial Rent (CRE)", "Аренда коммерческой недвижимости", creRentIn)
+	addPassive("biz_dividends", "Business Dividends", "Дивиденды бизнеса", bizDivIn)
+	addPassive("equity_dividends", "Equity Dividends (Monthly)", "Дивиденды акций (в мес.)", eqDivIn)
+	addPassive("bond_coupons", "Sovereign Bond Coupons", "Купоны гособлигаций", bondIn)
+	addPassive("ip_royalty", "IP Royalties", "Роялти по патентам", royaltyInflow)
+
+	if propTaxSum > 0 {
+		v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
+			Key: "property_tax", Label: pick("Property Taxes", "Налог на недвижимость"), AmountLocal: propTaxSum, Category: "tax",
+		})
+		v.TotalOutflow += propTaxSum
+	}
+
+	// 3. Housing & Living Outflows
+	ownsPrimary := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
+	sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
+	agg := e.itemAggregateEffects(ws, actor.ID)
+	rentEst, livingEst, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, pc, ownsPrimary, sharedHousing, agg)
+	var leaseContractRent kernel.Amount
+	if pc.PrimaryLeaseContractID != 0 {
+		if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+			leaseContractRent = modern.ConvertCurrencyFX(ws, lc.Amount, lc.Resource, cc.Currency)
+		}
+	}
+	housingLineAmt := rentEst
+	if leaseContractRent > 0 {
+		housingLineAmt = leaseContractRent
+	}
+	if housingLineAmt > 0 {
+		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
+			Key: "housing_rent", Label: pick("Primary Housing & Rent", "Основное жильё и аренда"), AmountLocal: housingLineAmt, Category: "living",
+		})
+		v.TotalOutflow += housingLineAmt
+	}
+	if livingEst > 0 {
+		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
+			Key: "food_living", Label: pick("Living, Utilities & Lifestyle", "Питание, быт и образ жизни"), AmountLocal: livingEst, Category: "living",
+		})
+		v.TotalOutflow += livingEst
+	}
+	if propInsSum > 0 {
+		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
+			Key: "property_ins", Label: pick("Building & Hazard Insurance", "Страхование недвижимости"), AmountLocal: propInsSum, Category: "living",
+		})
+		v.TotalOutflow += propInsSum
+	}
+
+	nwUSD := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
+	var carPtr *modern.CareerComponent
+	if car, hasC, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasC {
+		carPtr = &car
+	}
+	itemUpkeep := modern.EstimateMonthlyItemUpkeep(ws, e.Components, e.Bundle, actor.ID, &city, &cc, carPtr, nwUSD)
+	if itemUpkeep > 0 {
+		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
+			Key: "item_upkeep", Label: pick("Subscriptions & Gear Upkeep", "Подписки и обслуживание вещей"), AmountLocal: itemUpkeep, Category: "living",
+		})
+		v.TotalOutflow += itemUpkeep
+	}
+	if bizPremisesSavings > 0 {
+		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
+			Key:         "cre_synergy_info",
+			Label:       pick("CRE Own-Premises Rent Saved", "Экономия на аренде (свой офис/склад)"),
+			AmountLocal: bizPremisesSavings,
+			Category:    "info",
+		})
+	}
+
+	// 4. Scheduled Debt Service
+	var mortAmt, autoAmt, clAmt, otherDebtAmt, taxOutContractAmt kernel.Amount
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Payer != actor.ID {
+			continue
+		}
+		amt := modern.ConvertCurrencyFX(ws, c.Amount, c.Resource, cc.Currency)
+		switch c.Kind {
+		case "mortgage":
+			mortAmt += amt
+		case "auto_loan":
+			autoAmt += amt
+		case "credit_line":
+			clAmt += amt
+		case "tax":
+			taxOutContractAmt += amt
+		case "rent":
+			if pc.PrimaryLeaseContractID != c.ID {
+				v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
+					Key: "other_rent", Label: pick("Secondary Lease", "Прочая аренда"), AmountLocal: amt, Category: "living",
+				})
+				v.TotalOutflow += amt
+			}
+		default:
+			if c.Priority == kernel.PrioritySecuredDebt || c.Priority == kernel.PriorityUnsecuredDebt {
+				otherDebtAmt += amt
+			}
+		}
+	}
+	if taxOutContractAmt > 0 {
+		v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
+			Key: "other_tax", Label: pick("Statutory Tax Contracts", "Налоговые обязательства"), AmountLocal: taxOutContractAmt, Category: "tax",
+		})
+		v.TotalOutflow += taxOutContractAmt
+	}
+	addDebt := func(key, en, r string, amt kernel.Amount) {
+		if amt <= 0 {
+			return
+		}
+		v.DebtService = append(v.DebtService, CashflowLine{Key: key, Label: pick(en, r), AmountLocal: amt, Category: "debt"})
+		v.TotalDebtService += amt
+		v.TotalOutflow += amt
+	}
+	addDebt("mortgage", "Mortgage Service", "Выплаты по ипотеке", mortAmt)
+	addDebt("auto_loan", "Auto Loans", "Автокредиты", autoAmt)
+	addDebt("credit_line", "Credit Line Min Payment", "Кредитная линия (мин. платёж)", clAmt)
+	addDebt("other_debt", "Student & Unsecured Debt", "Образовательный и прочие кредиты", otherDebtAmt)
+
+	// 5. KPIs
+	v.NetMonthlySurplus = v.TotalGrossInflow - v.TotalOutflow
+	netIncome := v.TotalGrossInflow - incomeTax
+	if netIncome > 0 {
+		v.SavingsRatePct = (float64(v.NetMonthlySurplus) / float64(netIncome)) * 100.0
+	}
+	essentialOutflow := v.TotalOutflow - incomeTax
+	if essentialOutflow > 0 {
+		v.PassiveCoveragePct = (float64(v.TotalPassiveInflow) / float64(essentialOutflow)) * 100.0
+	} else if v.TotalPassiveInflow > 0 {
+		v.PassiveCoveragePct = 100.0
+	}
+	qualIncome := grossSalary - incomeTax + v.TotalPassiveInflow
+	if qualIncome > 0 {
+		v.DTIPct = (float64(v.TotalDebtService) / float64(qualIncome)) * 100.0
+	}
+	if v.NetMonthlySurplus < 0 {
+		liqLocal := ws.Ledger.Balance(actor.ID, cc.Currency)
+		burn := -v.NetMonthlySurplus
+		v.CashRunwayMonths = int(liqLocal / burn)
+	}
+	return v
+}
+
+func (e *Engine) estimatePropertyNetRentLocal(ws *kernel.WorldState, prop modern.PropertyComponent, rentIdx float64, targetCcy kernel.ResourceID) kernel.Amount {
+	baseRent := prop.MonthlyRent
+	if baseRent <= 0 {
+		bps := int64(math.Round(45.0 * clampFloat(rentIdx, 0.4, 5.0)))
+		baseRent, _ = kernel.MulDiv(prop.PurchasePrice, bps, 10_000)
+	}
+	askMult := prop.RentAskMult
+	if askMult <= 0 {
+		askMult = 1.0
+	}
+	adjMult := clampFloat(askMult, 0.85, 1.15) * modern.PropertyRenovationRentMult(prop.Condition, prop.RenovationLevel, prop.RenovationAgeMonths)
+	effRent, _ := kernel.MulDiv(baseRent, int64(math.Round(adjMult*10_000)), 10_000)
+	if prop.ManagedByAgency && effRent > 0 {
+		effRent, _ = kernel.MulDiv(effRent, 90, 100)
+	}
+	if effRent <= 0 {
+		return 0
+	}
+	return modern.ConvertCurrencyFX(ws, effRent, prop.Currency, targetCcy)
+}
