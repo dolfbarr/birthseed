@@ -371,6 +371,8 @@ strings:
     text: "[Авто:Амб]"
   ui.hud.auto_bal:
     text: "[Авто:Бал]"
+  ui.hud.auto_underworld:
+    text: "[Авто:Тен]"
   ui.autopilot.title:
     text: "Характер автопилота и паузы на вехах"
   ui.autopilot.enabled:

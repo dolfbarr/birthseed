@@ -415,6 +415,8 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "retirement":
 		m.ActiveTab = TabCashflow
 		m.OpenRetirementModal()
+	case "open_crime_modal":
+		m.OpenCrimeModal()
 	case "open_items_shop":
 		m.ActiveTab = TabItems
 	case "open_credentials_modal", "open_items_licenses":

@@ -5114,6 +5114,14 @@ strings:
     text: "Спорт и физподготовка"
   modern.prison.routine.prison_hustle:
     text: "Тюремное подполье"
+  modern.prison.routine.prison_ged_study.desc:
+    text: "Учёба +0.8, режим +1.5, стресс -1/мес (аттестат 12м)"
+  modern.prison.routine.prison_workshop.desc:
+    text: "Режим +2/мес, ставка $120/мес, стресс +0.5/мес"
+  modern.prison.routine.prison_yard_pt.desc:
+    text: "Здоровье +0.65, стресс -2, режим +0.5/мес"
+  modern.prison.routine.prison_hustle.desc:
+    text: "Авторитет +3, розыск +1.5, режим -1.5, $80/мес (риск 8%)"
   modern.odds.physique:
     text: "Телосложение"
   modern.odds.high_stress:

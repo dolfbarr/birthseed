@@ -204,6 +204,8 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 				autoRaw = m.tr("ui.hud.auto_amb")
 			case modern.AutopilotPresetBalanced:
 				autoRaw = m.tr("ui.hud.auto_bal")
+			case modern.AutopilotPresetUnderworld:
+				autoRaw = m.tr("ui.hud.auto_underworld")
 			}
 		}
 		pills = append(pills, pillSpec{
@@ -311,18 +313,34 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			hasStyle: true,
 		})
 	}
+	openCrime := func(mod *Model) tea.Cmd { mod.OpenCrimeModal(); return nil }
 	switch hud.LegalStatus {
 	case modern.LegalStatusIncarcerated:
 		t := m.tr("ui.status.incarcerated")
 		rend := m.Theme.Critical.Render(t)
-		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3})
+		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
+	case modern.LegalStatusArrested:
+		t := m.tr("modern.legal.arrested")
+		rend := m.Theme.Critical.Render(t)
+		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
+	case modern.LegalStatusFugitive:
+		t := m.tr("modern.legal.fugitive")
+		rend := m.Theme.Critical.Render(t)
+		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
+	case modern.LegalStatusParole:
+		t := fmt.Sprintf("%s %d%s", m.tr("modern.legal.parole"), maxInt(hud.ParoleMonthsLeft, 0), pickLang(ru, "m", "м"))
+		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(t), rawW: ansi.StringWidth(t), priority: 2, onClick: openCrime})
 	case modern.LegalStatusIndicted:
 		t := m.tr("ui.status.indicted")
 		rend := m.Theme.Critical.Render(t)
-		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3})
+		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
 	case modern.LegalStatusUnderAudit:
 		t := m.tr("ui.status.audit")
-		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(t), rawW: ansi.StringWidth(t), priority: 2})
+		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(t), rawW: ansi.StringWidth(t), priority: 2, onClick: openCrime})
+	}
+	if hud.IllicitHeat >= 35 {
+		ht := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Heat", "Розыск"), hud.IllicitHeat)
+		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(ht), rawW: ansi.StringWidth(ht), priority: 1, onClick: openCrime})
 	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))

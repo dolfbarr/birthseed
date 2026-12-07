@@ -184,6 +184,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				pickLang(ru, "Education", "Образование"), sum.Education,
 				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW, m.Theme.Value)...,
 		)
+		if cv := m.Engine.QueryCrimeLegal(m.Lang); len(cv.Convictions) > 0 || cv.UnderworldRep > 0 {
+			recNote := fmt.Sprintf("%s: %d · %s: %.0f",
+				pickLang(ru, "Convictions", "Судимости"), len(cv.Convictions),
+				m.tr("ui.crime.underworld_rep"), cv.UnderworldRep)
+			lines = append(lines, WrapStyledLines(recNote, colW, m.Theme.Warning)...)
+		}
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))
 			for i, pt := range sum.JournalHistory {

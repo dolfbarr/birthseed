@@ -380,11 +380,15 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 				Delta:  "+" + avgPayStr,
 			},
 		)
+		cleanRef := kernel.NewTextRef("modern.legal.clean", nil)
+		arrRef := kernel.NewTextRef("modern.legal.arrested", nil)
 		onFail = append(onFail, PlanDelta{
-			Label:  kernel.NewTextRef("modern.delta.criminal_record", nil),
-			Before: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.legal.clean", nil)),
-			After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.legal.arrested", nil)),
-			Delta:  fmt.Sprintf("%.0f%%", riskRes.FinalOdds*100),
+			Label:     kernel.NewTextRef("modern.delta.criminal_record", nil),
+			Before:    h.eng.RenderTextRef("en", cleanRef),
+			BeforeRef: &cleanRef,
+			After:     h.eng.RenderTextRef("en", arrRef),
+			AfterRef:  &arrRef,
+			Delta:     fmt.Sprintf("%.0f%%", riskRes.FinalOdds*100),
 		})
 	}
 

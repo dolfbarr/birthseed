@@ -2620,6 +2620,75 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// 75–77. v0.17.0 Criminal Paths, Dual-Odds Preview & Active Prison Loop [en + ru at 120x36].
+	if eng170, err170 := sim.NewPlayableModernEngine(17005, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 28, BiologicalSex: modern.BioSexMale,
+		GenderIdentity: modern.GenderMan, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 8_000_000, StartingEducation: 76,
+	}); err170 == nil {
+		ws170 := eng170.State
+		act170 := ws170.Entities.Get(ws170.ActiveActorID)
+		pc170, _, _ := kernel.GetComponent[modern.PersonComponent](act170, eng170.Components, modern.CompPerson)
+		pc170.IllicitHeat = 38
+		pc170.DirtyProceedsUSD = 4_200_000
+		pc170.UnderworldRep = 24
+		pc170.CriminalRecord = []modern.ConvictionRecord{
+			{ID: "s_c1", OffenseID: modern.OffensePettyTheft, Class: modern.OffenseClassMisdemeanor, CountryISO3: "USA", SentenceMonths: 6, CompletedTick: 1},
+		}
+		_ = kernel.SetComponent(act170, eng170.Components, modern.CompPerson, pc170)
+
+		m170 := tui.NewModel(eng170, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m170.CrimeCursor = 1 // Burglary
+		m170.OpenCrimeModal()
+		shots = append(shots, shotSpec{
+			Name: "75_v0170_crime_modal_en_120x36", Title: "worldline — 75 Underworld Operations, Laundering & Criminal Record Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m170.RenderFrame(),
+		})
+		m170.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "75_v0170_crime_modal_ru_120x36", Title: "worldline — 75 Модальное окно теневых операций и правосудия [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
+		})
+		m170.ShowCrimeModal = false
+
+		// 76. Dual-Odds Action Preview (Success Odds + Detection / Arrest Risk).
+		rawBurgShot, _ := sim.MarshalPayload(sim.CommitOffensePayload{OffenseID: modern.OffenseBurglary})
+		m170.Lang = "en"
+		m170.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdCommitOffense, Payload: rawBurgShot})
+		shots = append(shots, shotSpec{
+			Name: "76_v0170_crime_preview_dual_odds_en_120x36", Title: "worldline — 76 Dual-Odds Criminal Operation Preview (Success & Arrest Risk) [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m170.RenderFrame(),
+		})
+		m170.Lang = "ru"
+		m170.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdCommitOffense, Payload: rawBurgShot})
+		shots = append(shots, shotSpec{
+			Name: "76_v0170_crime_preview_dual_odds_ru_120x36", Title: "worldline — 76 Предпросмотр операции: шанс успеха и риск ареста [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
+		})
+		m170.ActivePreview = nil
+		m170.PendingCmd = nil
+
+		// 77. Active Incarceration Loop & Prison Routine Modal.
+		pc170, _, _ = kernel.GetComponent[modern.PersonComponent](act170, eng170.Components, modern.CompPerson)
+		pc170.LegalStatus = modern.LegalStatusIncarcerated
+		pc170.IncarceratedUntilTick = ws170.Clock.Tick + 18
+		pc170.PrisonState = &modern.PrisonState{Routine: modern.PrisonRoutineGEDStudy, StartTick: ws170.Clock.Tick, OrigSentenceMonths: 24, ServedMonths: 6, GoodBehavior: 74, StudyMonths: 6}
+		_ = kernel.SetComponent(act170, eng170.Components, modern.CompPerson, pc170)
+		m170.CrimeCursor = 0
+		m170.OpenCrimeModal()
+		m170.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "77_v0170_prison_loop_desk_en_120x36", Title: "worldline — 77 Active Prison Loop, Standing Routines & Custody Telemetry [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m170.RenderFrame(),
+		})
+		m170.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "77_v0170_prison_loop_desk_ru_120x36", Title: "worldline — 77 Исправительное учреждение и режимы срока [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
+		})
+		m170.ShowCrimeModal = false
+	}
+
 	return shots, nil
 }
 

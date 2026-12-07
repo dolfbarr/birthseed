@@ -657,6 +657,35 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 				}
 			}
 		}
+		if prev.RiskOdds != nil && !prev.RiskOdds.Deterministic {
+			riskPct := prev.RiskOdds.FinalOdds
+			rTone := "positive"
+			rStyle := m.Theme.Positive
+			switch {
+			case riskPct >= 0.35:
+				rTone = "negative"
+				rStyle = m.Theme.Negative
+			case riskPct >= 0.15:
+				rTone = "warning"
+				rStyle = m.Theme.Warning
+			}
+			rMeterW := clampInt(contentW/3, 10, 20)
+			rMeter := RenderMeter(riskPct, rMeterW, m.Theme, rTone)
+			rLine := fmt.Sprintf("%s: %.0f%%", m.tr("ui.preview.risk_odds"), riskPct*100)
+			rBase := fmt.Sprintf("(%s %.0f%%)", pickLang(ru, "base", "база"), prev.RiskOdds.BaseRate*100)
+			b = append(b, "", ClampLine(rStyle.Render(rLine)+"  "+rMeter+"  "+m.Theme.Muted.Render(rBase), contentW))
+			for _, rf := range prev.RiskOdds.Factors {
+				if math.Abs(rf.Delta) < 0.005 {
+					continue
+				}
+				fStyle := m.Theme.Positive
+				if rf.Delta > 0 {
+					fStyle = m.Theme.Negative
+				}
+				bul := fmt.Sprintf("%+.0f%% ", rf.Delta*100)
+				b = append(b, RenderWrappedBullet(bul, rf.Source.Text, contentW, fStyle, m.Theme.Value)...)
+			}
+		}
 
 		// Zone 4: Success / Failure Outcomes
 		if len(prev.OnSuccess) > 0 {
@@ -1101,6 +1130,14 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Contribute to Retirement", "Пополнить пенсионный счёт")
 	case sim.CmdWithdrawRetirement:
 		return pickLang(ru, "Withdraw Retirement Funds", "Снять с пенсионного счёта")
+	case sim.CmdCommitOffense:
+		return pickLang(ru, "Criminal Operation", "Криминальная операция")
+	case sim.CmdSetPrisonRoutine:
+		return pickLang(ru, "Set Prison Routine", "Выбор тюремного режима")
+	case sim.CmdLaunderProceeds:
+		return pickLang(ru, "Launder Proceeds", "Легализация доходов")
+	case sim.CmdExpungeRecord:
+		return pickLang(ru, "Petition Record Expungement", "Снятие судимости")
 	default:
 		return cmdType
 	}

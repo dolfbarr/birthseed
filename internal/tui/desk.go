@@ -385,6 +385,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					},
 				})
 				b = append(b, lifeLine)
+				if ch.LegalStatus != modern.LegalStatusClean || ch.IllicitHeat > 0 || ch.DirtyProceedsUSD > 0 || ch.ActiveConvictions > 0 {
+					legLine := m.trParams("ui.desk.legal_summary", map[string]kernel.ParamValue{
+						"Heat":    kernel.IntParam(int64(ch.IllicitHeat + 0.5)),
+						"Dirty":   kernel.StrParam(modern.FormatUSDDisplay(ch.DirtyProceedsUSD)),
+						"Records": kernel.IntParam(int64(ch.ActiveConvictions)),
+					})
+					b = append(b, RenderWrappedKV(pickLang(ru, "Justice", "Право"), legLine, w, m.Theme.Label, m.Theme.Warning)...)
+				}
 			} else {
 				b = append(b, WrapStyledLines(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), w, m.Theme.Muted)...)
 			}
@@ -410,6 +418,16 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					},
 				})
 				b = append(b, style.Render(FitWidth(mark+lbl, w)))
+			}
+			if ch.AgeYears >= 18 {
+				b = append(b, "")
+				legIdx := len(b)
+				legBtn := ClampLine(m.Theme.Badge.Render("["+m.tr("ui.desk.legal_btn")+"]"), w)
+				hits = append(hits, PaneHit{
+					LineIdx: legIdx, X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd { mod.OpenCrimeModal(); return nil },
+				})
+				b = append(b, legBtn)
 			}
 			return b, hits
 		}

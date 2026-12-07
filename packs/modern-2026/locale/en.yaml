@@ -5112,6 +5112,14 @@ strings:
     text: "Yard PT & Fitness"
   modern.prison.routine.prison_hustle:
     text: "Cellblock Hustle"
+  modern.prison.routine.prison_ged_study.desc:
+    text: "Education +0.8, Behavior +1.5, Stress -1/mo (GED at 12m)"
+  modern.prison.routine.prison_workshop.desc:
+    text: "Behavior +2/mo, $120/mo stipend, Stress +0.5/mo"
+  modern.prison.routine.prison_yard_pt.desc:
+    text: "Health +0.65, Stress -2, Behavior +0.5/mo"
+  modern.prison.routine.prison_hustle.desc:
+    text: "Rep +3, Heat +1.5, Behavior -1.5, $80/mo (8% bust)"
   modern.odds.physique:
     text: "Physique"
   modern.odds.high_stress:

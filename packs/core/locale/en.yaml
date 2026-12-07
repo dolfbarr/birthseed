@@ -369,6 +369,8 @@ strings:
     text: "[Auto:Amb]"
   ui.hud.auto_bal:
     text: "[Auto:Bal]"
+  ui.hud.auto_underworld:
+    text: "[Auto:Und]"
   ui.autopilot.title:
     text: "Autopilot Temperament & Milestone Guardrails"
   ui.autopilot.enabled:

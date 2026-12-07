@@ -164,6 +164,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"JournalGraph", func() { m.OpenJournalGraph() }, func() { m.ShowJournalGraph = false }},
 			{"AutopilotModal", func() { m.OpenAutopilotModal() }, func() { m.ShowAutopilotModal = false }},
 			{"RetirementModal", func() { m.OpenRetirementModal() }, func() { m.ShowRetirementModal = false }},
+			{"CrimeModal", func() { m.OpenCrimeModal() }, func() { m.ShowCrimeModal = false }},
 		}
 		for _, op := range openers {
 			op.open()
