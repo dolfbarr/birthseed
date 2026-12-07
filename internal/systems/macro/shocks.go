@@ -3,6 +3,7 @@ package macro
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -246,6 +247,7 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 		moratoriumMonths = 12
 	}
 	cutBps := int64(math.Round(frac * 10_000.0))
+	affectedOwners := make(map[kernel.EntityID]bool)
 	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
 		it := ws.Entities.Get(itemID)
 		if it == nil || !it.Alive {
@@ -254,6 +256,11 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 		bond, ok, err := kernel.GetComponent[modern.BondHoldingComponent](it, ctx.Components, modern.CompBond)
 		if err != nil || !ok || bond.CountryID != countryEnt.ID || bond.Principal <= 0 {
 			continue
+		}
+		for _, own := range ws.Graph.Incoming(itemID, kernel.RelOwns) {
+			if own.From != 0 {
+				affectedOwners[own.From] = true
+			}
 		}
 		cutAmt, mErr := kernel.MulDiv(bond.Principal, cutBps, 10_000)
 		if mErr == nil && cutAmt > 0 {
@@ -269,6 +276,23 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 		bond.HaircutCount++
 		if err := kernel.SetComponent(it, ctx.Components, modern.CompBond, bond); err != nil {
 			return err
+		}
+	}
+	if len(affectedOwners) > 0 {
+		ownerIDs := make([]kernel.EntityID, 0, len(affectedOwners))
+		for oid := range affectedOwners {
+			ownerIDs = append(ownerIDs, oid)
+		}
+		slices.Sort(ownerIDs)
+		for _, oid := range ownerIDs {
+			oEnt := ws.Entities.Get(oid)
+			if oEnt == nil || !oEnt.Alive || oEnt.Kind != kernel.KindPerson {
+				continue
+			}
+			if opc, ok, _ := kernel.GetComponent[modern.PersonComponent](oEnt, ctx.Components, modern.CompPerson); ok {
+				opc.CrisisAdaptation = modern.BumpCrisisAdaptation(opc.CrisisAdaptation, 0.30)
+				_ = kernel.SetComponent(oEnt, ctx.Components, modern.CompPerson, opc)
+			}
 		}
 	}
 

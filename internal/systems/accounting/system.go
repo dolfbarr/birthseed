@@ -505,11 +505,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 					if pc, ok, err := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson); err == nil && ok {
 						pc.LeaseDepositHeld = 0
 						pc.PrimaryLeaseContractID = 0
-						if hasLivingLocalParent(ws, ctx.Components, payer.ID, pc.ResidenceCityID) {
-							pc.HousingMode = modern.HousingParents
-						} else {
-							pc.HousingMode = modern.HousingRoommates
-						}
+						s.assignEvictionFallbackHousing(ctx, ws, payer, &pc, c.Resource)
 						_ = kernel.SetComponent(payer, ctx.Components, modern.CompPerson, pc)
 					}
 				}
@@ -544,11 +540,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 						if c.CollateralEntityID != 0 {
 							if propEnt := ws.Entities.Get(c.CollateralEntityID); propEnt != nil {
 								if prop, hasProp, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasProp && prop.IsPrimary {
-									if hasLivingLocalParent(ws, ctx.Components, payer.ID, pc.ResidenceCityID) {
-										pc.HousingMode = modern.HousingParents
-									} else {
-										pc.HousingMode = modern.HousingRoommates
-									}
+									s.assignEvictionFallbackHousing(ctx, ws, payer, &pc, c.Resource)
 								}
 							}
 						}
@@ -638,7 +630,11 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 					BWPenalty:     8,
 					BWExpiresTick: ws.Clock.Tick + 2,
 				}, ws.Clock.Tick)
-				pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
+				adaptDelta := 0.50
+				if c.Kind == "rent" {
+					adaptDelta = 0.45
+				}
+				pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, adaptDelta)
 				_ = kernel.SetComponent(payer, ctx.Components, modern.CompPerson, pc)
 			}
 			payer.BaseStats[statStress] = clampFloat(payer.BaseStats[statStress]+rawShock, 0, 100)
@@ -799,17 +795,47 @@ func deactivateLoanEntity(ws *kernel.WorldState, loanID kernel.EntityID) {
 	}
 }
 
-func hasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
-		pEnt := ws.Entities.Get(edge.To)
-		if pEnt == nil || !pEnt.Alive {
-			continue
-		}
-		if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, reg, modern.CompPerson); ok && ppc.ResidenceCityID == cityID && edge.Strength >= 45 {
-			return true
+func (s *System) assignEvictionFallbackHousing(
+	ctx *kernel.TickContext,
+	ws *kernel.WorldState,
+	payer *kernel.Entity,
+	pc *modern.PersonComponent,
+	fallbackCcy kernel.ResourceID,
+) {
+	if hasLivingLocalParent(ws, ctx.Components, payer.ID, pc.ResidenceCityID) {
+		pc.HousingMode = modern.HousingParents
+		return
+	}
+	scaledWage := s.payerScaledWage(ctx, payer.ID)
+	rentIdx := 1.0
+	localCcy := fallbackCcy
+	if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+		if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi && city.RentIndex > 0 {
+			rentIdx = city.RentIndex
 		}
 	}
-	return false
+	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC && cc.Currency != "" {
+			localCcy = cc.Currency
+		}
+	}
+	roommateRent := modern.ComputeHousingMonthlyRent(scaledWage, rentIdx, modern.HousingRoommates, "", false, false)
+	minMoveInCash, _ := kernel.MulDiv(roommateRent, 3, 2)
+	if roommateRent == 0 || (localCcy != "" && ws.Ledger.Balance(payer.ID, localCcy) >= minMoveInCash) {
+		pc.HousingMode = modern.HousingRoommates
+		return
+	}
+	pc.HousingMode = modern.HousingEmergency
+	pc.HousingTier = ""
+	pc.EmergencyHousingMonths = 0
+	pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.55)
+	if payer.ID == ws.ActiveActorID {
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.entered_emergency_housing", nil), nil)
+	}
+}
+
+func hasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
+	return modern.HasLivingLocalParent(ws, reg, pid, cityID, 45)
 }
 
 func (*System) borrowerPolicyRate(ctx *kernel.TickContext, borrowerID kernel.EntityID, ccy kernel.ResourceID) float64 {

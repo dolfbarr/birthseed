@@ -102,6 +102,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		liquidUSD := modern.ComputeLiquidUSD(ws, ent.ID)
+		totalNWUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
 		var lobbyInfluence float64
 		var resISO string
 		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
@@ -115,8 +116,13 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		if pc.OffshoreBalanceUSD >= offshoreWatchUSD {
 			delta += 1.2 + clamp(float64(pc.OffshoreBalanceUSD)/50_000_000.0, 0, 4.0)
 		}
-		if liquidUSD >= highWealthThresholdUSD {
-			delta += 0.45
+		switch {
+		case totalNWUSD >= 2_000_000_000: // >= $20M
+			delta += 0.85
+		case totalNWUSD >= 500_000_000: // >= $5M
+			delta += 0.50
+		case totalNWUSD >= highWealthThresholdUSD: // >= $2M
+			delta += 0.25
 		}
 		if lobbyInfluence >= 0.25 {
 			delta += 0.35
@@ -145,7 +151,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		if pc.TaxRetainerActive || ent.Tags["retained_counsel"] {
 			delta -= 0.35
 		}
-		if pc.OffshoreBalanceUSD < offshoreWatchUSD && liquidUSD < highWealthThresholdUSD {
+		if pc.OffshoreBalanceUSD < offshoreWatchUSD && totalNWUSD < highWealthThresholdUSD {
 			delta -= 0.85
 		}
 
@@ -164,7 +170,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		if pc.ComplianceRisk >= 65.0 && ws.StoryletCooldowns[StoryletTaxEnforcement] <= ws.Clock.Tick && !hasPendingEnforcement(ws) {
-			fineUSD := computeEnforcementFineUSD(liquidUSD, pc.OffshoreBalanceUSD)
+			fineUSD := computeEnforcementFineUSD(liquidUSD, totalNWUSD, pc.OffshoreBalanceUSD)
 			agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, ent.ID, nil, nil, &pc, nil)
 			if agg.AuditPenaltyDiscount > 0 {
 				disc := clamp(agg.AuditPenaltyDiscount, 0, 0.60)
@@ -175,8 +181,9 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			pc.LegalStatus = modern.LegalStatusIndicted
 			pc.FineOwedUSD = fineUSD
 			ws.StoryletCooldowns[StoryletTaxEnforcement] = ws.Clock.Tick + 24
-			indictShock := modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+			indictShock := modern.StressEventShockWithEarned(18.0, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+indictShock, 0, 100)
+			pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.20)
 			ws.EnqueueInterrupt(kernel.PendingInterrupt{
 				ID:         fmt.Sprintf("intr_%s_%d", StoryletTaxEnforcement, ws.Clock.Tick),
 				StoryletID: StoryletTaxEnforcement,
@@ -217,14 +224,22 @@ func ComputeTrialAcquittalOddsWithRetainer(defenseTier int, reputation float64, 
 	return clamp(odds, 0.10, 0.90)
 }
 
-func computeEnforcementFineUSD(liquidUSD, offshoreUSD kernel.Amount) kernel.Amount {
+func computeEnforcementFineUSD(liquidUSD, totalNWUSD, offshoreUSD kernel.Amount) kernel.Amount {
 	offPortion, _ := kernel.MulDiv(offshoreUSD, 12, 100)
-	liqPortion, _ := kernel.MulDiv(liquidUSD, 15, 1000)
-	fine := offPortion + liqPortion
+	nonOffNW := totalNWUSD - offshoreUSD
+	if nonOffNW < 0 {
+		nonOffNW = 0
+	}
+	nwPortion, _ := kernel.MulDiv(nonOffNW, 15, 1000)
+	fine := offPortion + nwPortion
 	if fine < minEnforcementFineUSD {
 		fine = minEnforcementFineUSD
 	}
-	capAmt, _ := kernel.MulDiv(liquidUSD+offshoreUSD, 35, 100)
+	capBase := liquidUSD + offshoreUSD
+	if thirdNW := totalNWUSD / 3; thirdNW > capBase {
+		capBase = thirdNW
+	}
+	capAmt, _ := kernel.MulDiv(capBase, 30, 100)
 	if capAmt > minEnforcementFineUSD && fine > capAmt {
 		fine = capAmt
 	}

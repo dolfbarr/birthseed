@@ -485,7 +485,7 @@ func TestAccountingLoansARMResetPMIDropCreditScoreAndDifferentiatedDefaults(t *t
 	}
 
 	renterPC, _, _ := kernel.GetComponent[modern.PersonComponent](renter, reg, modern.CompPerson)
-	if renter.BaseStats["core:stat:credit_score"] != 645 || renterPC.MortgageLockUntilTick != 0 || renterPC.HousingMode != modern.HousingRoommates || renterPC.LeaseDepositHeld != 0 {
+	if renter.BaseStats["core:stat:credit_score"] != 645 || renterPC.MortgageLockUntilTick != 0 || renterPC.HousingMode != modern.HousingEmergency || renterPC.LeaseDepositHeld != 0 {
 		t.Fatalf("unexpected eviction penalty: cs=%.1f pc=%+v", renter.BaseStats["core:stat:credit_score"], renterPC)
 	}
 	if driver.BaseStats["core:stat:credit_score"] != 615 || car.Alive || autoLoan.Alive {

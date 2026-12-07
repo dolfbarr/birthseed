@@ -150,7 +150,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 	default:
-		if len(ws.Opportunities) < 2 && ws.RNG.Float64() < sc.OppNormalSpawnChance {
+		spawnChance := sc.OppNormalSpawnChance
+		if pc.HousingMode == modern.HousingEmergency || ws.Clock.Tick < pc.BankruptUntilTick {
+			spawnChance = math.Min(0.60, spawnChance*modern.CrisisRecoveryMultiplier(pc.CrisisAdaptation))
+		}
+		if len(ws.Opportunities) < 2 && ws.RNG.Float64() < spawnChance {
 			targetCount = 1
 		}
 	}

@@ -474,8 +474,12 @@ func (s *System) tickJobSearchAndInterviews(
 		itemInviteDelta += agg.RemoteInterviewAdd
 	}
 	unionDelta := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cand.SectorID)
-	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 {
-		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta))
+	housingDelta := 0.0
+	if pc.HousingMode == modern.HousingEmergency {
+		housingDelta = -0.12 + math.Min(0.08, (modern.CrisisRecoveryMultiplier(pc.CrisisAdaptation)-1.0)*0.06)
+	}
+	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 {
+		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta+housingDelta))
 	}
 
 	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {

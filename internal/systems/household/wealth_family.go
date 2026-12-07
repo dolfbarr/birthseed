@@ -65,7 +65,7 @@ func CheckPovertyWorkPressure(
 	if isExt {
 		classBase = 0.28
 	}
-	shield := ComputeWelfareShield(cc.GDPPerCapitaUSD, cc.WealthGini)
+	shield := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc)).FamilyPovertyShield
 	pAnnual := clamp((classBase+1.60*cc.ChildLabourRate)*(1.0-0.70*shield), 0.015, 0.580)
 	pTick := 1.0 - math.Pow(1.0-pAnnual, 1.0/12.0)
 	rng := kernel.SplitRNG(ws.Seed, "poverty_work_pressure", ent.ID, ws.Clock.Tick)

@@ -42,6 +42,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	byISO := make(map[string]*modern.SimLODCountry, len(comp.Countries))
 	for i := range comp.Countries {
 		c := &comp.Countries[i]
+		if !modern.IsValidWelfareTier(c.WelfareTier) {
+			c.WelfareTier = modern.WelfareTierForISO(c.ISO3, c.GDPPerCapitaUSD)
+		}
 		byISO[c.ISO3] = c
 		if c.Promoted && c.EntityID != 0 {
 			if ent := ws.Entities.Get(c.EntityID); ent != nil && ent.Alive {

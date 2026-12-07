@@ -378,3 +378,72 @@ func TestV0161BankruptcyHomesteadRentParentsAndHelpers(t *testing.T) {
 		t.Fatalf("VerifyConservation: %v", err)
 	}
 }
+
+func TestV0161BankruptcyForeignSweepRedenomAndTinyArrears(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	if err := modern.RegisterAll(reg); err != nil {
+		t.Fatalf("RegisterAll: %v", err)
+	}
+	cal := kernel.CalendarDef{StartYear: 2026, TicksPerYear: 12}
+	ws := kernel.NewWorldState(1613, cal, []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		{ID: "eur", Symbol: "E", BaseFX: 0.90},
+	}, 1, 2, 3)
+	ws.RedenomFactor["usd"] = 10
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	capP := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true, DefID: "modern:pool:capital_markets"})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "init")
+	_ = ws.Ledger.Mint(0, hh.ID, "eur", 50_000_000, "init")
+	_ = ws.Ledger.Mint(0, capP.ID, "usd", 50_000_000, "init")
+
+	cty := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(cty, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	// MedianFormalWage 500_000 / RedenomFactor 10 = 50_000 scaled nominal wage.
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: cty.ID, MedianFormalWage: 500_000})
+
+	// 1. Two tiny bills ($10 each on $5k city median wage -> scaled wage 50_000) must NOT trigger involuntary bankruptcy.
+	small := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(small, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: cty.ID, ResidenceCityID: city.ID})
+	ws.Contracts.Add(kernel.Contract{Kind: "credit_line", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt, Payer: small.ID, Payee: hh.ID, Resource: "usd", Amount: 500, ArrearsAmount: 1_000, Active: true})
+	ws.Contracts.Add(kernel.Contract{Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential, Payer: small.ID, Payee: hh.ID, Resource: "usd", Amount: 500, ArrearsAmount: 1_000, Active: true})
+	ws.Contracts.RebuildIndexes()
+	mSmall := modern.ComputeInsolvencyMetrics(ws, reg, small.ID, 50_000, "usd")
+	if mSmall.MeetsInvoluntary {
+		t.Fatalf("tiny 2-bill arrears must not trigger involuntary bankruptcy: %+v", mSmall)
+	}
+
+	// 2. RedenomFactor scaling + foreign-currency balance sweep after local cash floor exhausted.
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: cty.ID, ResidenceCityID: city.ID})
+	// Exempt local cash floor = 0.50 * (500_000 / 10) = 25_000. Give 30_000 USD (5_000 swept) + 100_000 EUR (~111_111 USD swept).
+	_ = ws.Ledger.Mint(0, actor.ID, "usd", 30_000, "local")
+	_ = ws.Ledger.Mint(0, actor.ID, "eur", 100_000, "fx")
+	ws.Contracts.Add(kernel.Contract{
+		Kind: "credit_line", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt,
+		Payer: actor.ID, Payee: hh.ID, Resource: "usd", Amount: 5_000, ArrearsAmount: 200_000, Active: true,
+	})
+	ws.Contracts.RebuildIndexes()
+
+	res, err := modern.ExecuteDeepBankruptcy(ws, reg, nil, nil, actor.ID, capP.ID, true)
+	if err != nil {
+		t.Fatalf("ExecuteDeepBankruptcy foreign sweep: %v", err)
+	}
+	if got := ws.Ledger.Balance(actor.ID, "usd"); got != 25_000 {
+		t.Fatalf("expected redenominated 0.50x exempt local floor 25_000 usd, got %d", got)
+	}
+	if gotEUR := ws.Ledger.Balance(actor.ID, "eur"); gotEUR != 0 {
+		t.Fatalf("expected foreign EUR swept toward 200_000 discharge, remaining=%d", gotEUR)
+	}
+	if res.SweptToCreditors <= 5_000 {
+		t.Fatalf("expected SweptToCreditors > 5_000 with FX sweep, got %d", res.SweptToCreditors)
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("VerifyConservation: %v", err)
+	}
+}

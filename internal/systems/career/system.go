@@ -88,6 +88,8 @@ func (s *System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
 			forfeitEmployerRSUs(ws, pid, p.FirmID)
 			if pid == ws.ActiveActorID {
 				pc.LastLayoffTick = ws.Clock.Tick
+				pc.LastLayoffSalaryLocal = oldCareer.MonthlySalary
+				pc.LastLayoffInvoluntary = true
 				shock := modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
 				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
 				pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
@@ -100,7 +102,7 @@ func (s *System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
 					StartTick:   ws.Clock.Tick,
 					ExpiresTick: ws.Clock.Tick + 9,
 				}, ws.Clock.Tick)
-				pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.15)
+				pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.35)
 				if pc.PendingLayoff == nil {
 					s.enqueueLayoffNotice(ctx, ent, &pc, oldCareer, p.FirmID, 4, true)
 				}
@@ -476,11 +478,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			career.ExpatStipendMonthsLeft--
 		}
 
-		// 6. Playable 3-year bankruptcy wage garnishment (20% of net pay to household pool).
+		// 6. Playable 3-year bankruptcy wage garnishment (20% above 0.55x median formal wage floor).
 		if netSalary > 0 && ws.Clock.Tick < pc.BankruptUntilTick {
 			if resCountry := ws.Entities.Get(pc.ResidenceCountryID); resCountry != nil {
 				if resCC, ok, _ := kernel.GetComponent[modern.CountryComponent](resCountry, ctx.Components, modern.CompCountry); ok && resCC.HouseholdPoolID != 0 {
-					if garnish, gErr := kernel.MulDiv(netSalary, 2_000, 10_000); gErr == nil && garnish > 0 {
+					var scaledMedWage kernel.Amount
+					if resCity := ws.Entities.Get(pc.ResidenceCityID); resCity != nil {
+						if cityComp, hasCity, _ := kernel.GetComponent[modern.CityComponent](resCity, ctx.Components, modern.CompCity); hasCity {
+							scaledMedWage = modern.ScaledNominalAmount(cityComp.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[resCC.Currency])
+						}
+					}
+					if garnish := modern.ComputeGarnishedBankruptcyAmount(netSalary, scaledMedWage); garnish > 0 {
 						_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, resCC.HouseholdPoolID, career.Currency, garnish, "bankruptcy:garnish", false)
 					}
 				}
@@ -565,17 +573,29 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					hazard = clamp(hazard+0.04, 0, 0.95)
 				}
 			}
+			macroShock := false
 			if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
 				if _, hasCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, career.EmployerCountryID); hasCredit {
 					hazard = clamp(hazard*1.5, 0, 0.95)
+					macroShock = true
+				}
+				if _, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, career.EmployerCountryID); hasEnergy {
+					macroShock = true
 				}
 			}
-			hazard = clamp(hazard*modern.UnionLayoffHazardMult(pc.UnionActive, pc.UnionSectorID, career.SectorID), 0, 0.95)
+			hazard = clamp(hazard*modern.UnionLayoffHazardMult(pc.UnionActive, pc.UnionSectorID, career.SectorID)*modern.CrisisHazardMultiplier(pc.CrisisAdaptation), 0, 0.95)
 			if hazard > 0 {
 				if kernel.SplitRNG(ws.Seed, "career_layoff", pid, ws.Clock.Tick).Float64() < hazard {
 					if pid == ws.ActiveActorID {
 						// Blocking interactive layoff event with Garden Leave / Severance / Transfer options!
 						pc.LastLayoffTick = ws.Clock.Tick
+						pc.LastLayoffSalaryLocal = career.MonthlySalary
+						pc.LastLayoffInvoluntary = true
+						adaptBump := 0.20
+						if macroShock {
+							adaptBump = 0.35
+						}
+						pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, adaptBump)
 						s.enqueueLayoffNotice(ctx, ent, &pc, career, career.EmployerID, firmDistress, false)
 						if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 							return fmt.Errorf("save person layoff context: %w", err)

@@ -254,6 +254,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if agg.HasClimateControlled && ((ws.Clock.Tick%12 >= 5 && ws.Clock.Tick%12 <= 7) || (hasGeo && country.GDPPerCapitaUSD < 15_000)) {
 		acuteHazardMult *= 0.88
 	}
+	acuteHazardMult *= modern.CrisisHazardMultiplier(pc.CrisisAdaptation)
 	chronicHazardMult := 1.0
 	if agg.HasActiveCommute || agg.HasFitnessGear {
 		chronicHazardMult = 0.92

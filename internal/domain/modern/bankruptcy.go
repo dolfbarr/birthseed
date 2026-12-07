@@ -2,7 +2,7 @@ package modern
 
 import (
 	"fmt"
-	"math"
+	"slices"
 	"strings"
 
 	"worldline/internal/kernel"
@@ -133,7 +133,8 @@ func ComputeInsolvencyMetrics(
 	if hasPC {
 		distressStreak = pc.DebtDistressStreak
 	}
-	if m.LiquidUSD <= 0 && (m.TotalArrearsLocal >= scaledMedianWage*3 || m.ArrearsContractCount >= 2 || distressStreak >= 3) {
+	if (m.TotalDebtPrincipalLocal > 0 || m.TotalArrearsLocal > 0) && m.LiquidUSD <= 0 &&
+		(m.TotalArrearsLocal >= scaledMedianWage*3 || (m.ArrearsContractCount >= 2 && m.TotalArrearsLocal >= scaledMedianWage) || distressStreak >= 3) {
 		m.MeetsInvoluntary = true
 	}
 	return m
@@ -209,11 +210,7 @@ func ExecuteDeepBankruptcy(
 	var medianWage kernel.Amount = 300_000
 	if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
 		if ci, okC, _ := kernel.GetComponent[CityComponent](ciEnt, comps, CompCity); okC && ci.MedianFormalWage > 0 {
-			cpi := resCC.CPIIndex
-			if cpi <= 0 {
-				cpi = 1.0
-			}
-			medianWage = kernel.Amount(math.Round(float64(ci.MedianFormalWage) * cpi))
+			medianWage = ScaledNominalAmount(ci.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[localCcy])
 		}
 	}
 
@@ -394,8 +391,14 @@ func ExecuteDeepBankruptcy(
 	// 2. Discharge unsecured debt, credit lines, recourse deficiencies, and defaulted rent arrears.
 	var dischargedLocal kernel.Amount
 	if ws.Contracts != nil {
-		for _, c := range ws.Contracts.Items {
-			if !c.Active && c.ArrearsAmount <= 0 {
+		contractIDs := make([]kernel.ContractID, 0, len(ws.Contracts.Items))
+		for cid := range ws.Contracts.Items {
+			contractIDs = append(contractIDs, cid)
+		}
+		slices.Sort(contractIDs)
+		for _, cid := range contractIDs {
+			c := ws.Contracts.Items[cid]
+			if c == nil || (!c.Active && c.ArrearsAmount <= 0) {
 				continue
 			}
 			if c.Payer != actorID || c.Direction != kernel.DirectionOutflow {
@@ -443,7 +446,8 @@ func ExecuteDeepBankruptcy(
 	}
 	res.DischargedLocal = dischargedLocal
 
-	// 3. Creditor sweep keeping 0.50x median wage survival cash floor in local currency.
+	// 3. Creditor sweep keeping 0.50x median wage survival cash floor in local currency,
+	// then sweeping remaining excess from non-local FX accounts up to dischargedLocal.
 	if hhPoolID != 0 && dischargedLocal > 0 {
 		exemptCash, _ := kernel.MulDiv(medianWage, 50, 100)
 		bal := ws.Ledger.Balance(actorID, localCcy)
@@ -455,6 +459,45 @@ func ExecuteDeepBankruptcy(
 			if sweep > 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, actorID, hhPoolID, localCcy, sweep, "bankruptcy:liquidation", false)
 				res.SweptToCreditors = sweep
+			}
+		}
+		if remainingLocal := dischargedLocal - res.SweptToCreditors; remainingLocal > 0 && len(ws.Ledger.FXRates) > 0 {
+			ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
+			for ccy := range ws.Ledger.FXRates {
+				if ccy != localCcy {
+					ccys = append(ccys, ccy)
+				}
+			}
+			slices.Sort(ccys)
+			for _, ccy := range ccys {
+				if remainingLocal <= 0 {
+					break
+				}
+				fBal := ws.Ledger.Balance(actorID, ccy)
+				if fBal <= 0 {
+					continue
+				}
+				maxForeign := ConvertCurrencyFX(ws, remainingLocal, localCcy, ccy)
+				if maxForeign <= 0 {
+					continue
+				}
+				sweepForeign := fBal
+				if sweepForeign > maxForeign {
+					sweepForeign = maxForeign
+				}
+				if sweepForeign <= 0 {
+					continue
+				}
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, actorID, hhPoolID, ccy, sweepForeign, "bankruptcy:liquidation", false)
+				sweptEq := ConvertCurrencyFX(ws, sweepForeign, ccy, localCcy)
+				if sweptEq <= 0 {
+					sweptEq = 1
+				}
+				if sweptEq > remainingLocal {
+					sweptEq = remainingLocal
+				}
+				res.SweptToCreditors += sweptEq
+				remainingLocal -= sweptEq
 			}
 		}
 	}

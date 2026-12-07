@@ -235,6 +235,11 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			// 4. Rare emergency repair shock when Condition < 50; renter_home_insurance covers 80% deductible-free without cash payout.
 			if prop.Condition < 50.0 {
 				prob := 0.25 / 12.0
+				if ownerEnt != nil {
+					if opc, hasOPC, _ := kernel.GetComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); hasOPC {
+						prob *= modern.CrisisHazardMultiplier(opc.CrisisAdaptation)
+					}
+				}
 				if kernel.SplitRNG(ws.Seed, "prop_repair", propID, ws.Clock.Tick).Float64() < prob {
 					rawCost := modern.ComputePropertyRepairCost(prop.CurrentValue, prop.Condition)
 					ownerPays := rawCost
@@ -368,16 +373,7 @@ func payerFXContext(ctx *kernel.TickContext, payerID kernel.EntityID, fallback k
 }
 
 func hasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
-		pEnt := ws.Entities.Get(edge.To)
-		if pEnt == nil || !pEnt.Alive {
-			continue
-		}
-		if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, reg, modern.CompPerson); ok && ppc.ResidenceCityID == cityID && edge.Strength >= 45 {
-			return true
-		}
-	}
-	return false
+	return modern.HasLivingLocalParent(ws, reg, pid, cityID, 45)
 }
 
 func clamp(v, lo, hi float64) float64 {

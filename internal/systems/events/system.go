@@ -136,6 +136,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if st.ManualTrigger {
 			continue
 		}
+		if st.ID == "tax_audit_notice" && (pc.TaxRetainerActive || actor.Tags["retained_counsel"]) {
+			continue
+		}
 		if ws.StoryletCooldowns[st.ID] > ws.Clock.Tick {
 			continue
 		}

@@ -128,6 +128,20 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				}
 			}
 		}
+		if pc.WelfareMonthlyLocal > 0 && pc.WelfareCurrency == p.Currency {
+			if v, mErr := kernel.MulDiv(pc.WelfareMonthlyLocal, 1, p.Factor); mErr == nil {
+				pc.WelfareMonthlyLocal = maxAmount(v, 1)
+				changed = true
+			}
+		}
+		if pc.LastLayoffSalaryLocal > 0 {
+			if _, cc, okGeo := s.personGeo(ctx, pc); okGeo && cc.Currency == p.Currency {
+				if v, mErr := kernel.MulDiv(pc.LastLayoffSalaryLocal, 1, p.Factor); mErr == nil {
+					pc.LastLayoffSalaryLocal = maxAmount(v, 1)
+					changed = true
+				}
+			}
+		}
 		if changed {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 				return err
@@ -468,9 +482,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			if pc.AgeYears >= 18 {
+				s.tickWelfare(ctx, ent, &pc, city, country)
 				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, agg)
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
 				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
+				s.tickPeakNetWorthCrashShock(ctx, ent, &pc)
 			}
 		}
 
@@ -957,6 +973,7 @@ func (s *System) buildStressContext(
 		UpkeepShortfall:           pc.UpkeepShortfallStreak > 0,
 		HasArrears:                hasArrears,
 		LegalStatus:               pc.LegalStatus,
+		EmergencyHousing:          pc.HousingMode == modern.HousingEmergency,
 		Conscripted:               conscriptedActive,
 		LDRActive:                 ldrActive,
 		SocialSupportContacts:     supportCount,
@@ -1028,6 +1045,9 @@ func (s *System) buildStressContext(
 
 	out := modern.OngoingStressLoad(stressIn)
 	used += out.BusinessBW + out.ConcurrentSwitchBW + out.ChildBW + out.TraumaBWPenalty
+	if pc.HousingMode == modern.HousingEmergency && pc.AgeYears >= 18 {
+		used += 6
+	}
 	if congBW, congMain, congAtten := congregationBufferIfFit(*pc, used); congBW > 0 {
 		used += congBW
 		buf.CongregationAtten = congAtten
@@ -1060,7 +1080,7 @@ func EstimateMonthlyLivingCost(
 	pc modern.PersonComponent,
 	ownsPrimary bool,
 ) (rentLocal, livingLocal, totalLocal kernel.Amount) {
-	if pc.AgeYears < 18 {
+	if pc.AgeYears < 18 || pc.HousingMode == modern.HousingEmergency {
 		return 0, 0, 0
 	}
 	if pc.HousingMode != "" {
@@ -1133,7 +1153,7 @@ func EstimateMonthlyLivingCostWithItems(
 	agg modern.ItemAggregateEffects,
 ) (rentLocal, livingLocal, totalLocal kernel.Amount) {
 	rentLocal, livingLocal, _ = EstimateMonthlyLivingCost(ws, city, cc, pc, ownsPrimary)
-	if pc.AgeYears < 18 {
+	if pc.AgeYears < 18 || pc.HousingMode == modern.HousingEmergency {
 		return 0, 0, 0
 	}
 	if agg.FoodLivingDiscount > 0 {
@@ -1179,7 +1199,7 @@ func EstimateMonthlyLivingCostWithHousehold(
 	agg modern.ItemAggregateEffects,
 ) (rentLocal, livingLocal, totalLocal kernel.Amount) {
 	rentLocal, livingLocal, _ = EstimateMonthlyLivingCostWithItems(ws, city, cc, pc, ownsPrimary, agg)
-	if pc.AgeYears < 18 {
+	if pc.AgeYears < 18 || pc.HousingMode == modern.HousingEmergency {
 		return 0, 0, 0
 	}
 	if !ownsPrimary && sharedHousing && rentLocal > 50 {
@@ -1242,10 +1262,26 @@ func (s *System) payMonthlyUpkeep(
 		// Shortfall on living expenses triggers streak and lifestyle auto-downgrade on simulated actors.
 		if ent.ID == ws.ActiveActorID || pc.IsPeer {
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
-			ApplyLifestyleShortfallAutoDowngrade(pc)
+			if !ApplyLifestyleShortfallAutoDowngrade(pc) && ent.ID == ws.ActiveActorID &&
+				(pc.HousingMode == modern.HousingRoommates || (pc.HousingMode == modern.HousingRent && pc.PrimaryLeaseContractID == 0)) &&
+				modern.ComputeLiquidUSD(ws, ent.ID) <= 0 {
+				policy := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc))
+				grace := max(2, policy.EvictionGraceMonths)
+				if pc.UpkeepShortfallStreak >= grace {
+					pc.UpkeepShortfallStreak = 0
+					if modern.HasLivingLocalParent(ws, ctx.Components, ent.ID, pc.ResidenceCityID, 45) {
+						pc.HousingMode = modern.HousingParents
+					} else {
+						enterEmergencyHousing(ctx, ent, pc)
+					}
+				}
+			}
 		}
 	} else {
 		pc.UpkeepShortfallStreak = 0
+	}
+	if pc.HousingMode == modern.HousingEmergency && ent.ID == ws.ActiveActorID {
+		s.tickEmergencyHousingConsequences(ctx, ent, pc, cc)
 	}
 	s.applyActorV122ExpandedUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.payHighCircleUpkeep(ctx, ent, *pc, city, cc, depth)
@@ -1375,53 +1411,196 @@ func (s *System) payMonthlyUpkeep(
 
 func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent) {
 	ws := ctx.State
-	if ws.Clock.Tick < pc.BankruptUntilTick {
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	ins := modern.ComputeInsolvencyMetrics(ws, ctx.Components, ent.ID, scaledWage, cc.Currency)
+	overloaded := false
+	if ins.LiquidUSD <= 0 && ins.MonthlyDebtServiceLocal > 0 {
+		if ins.MonthlyIncomeLocal <= 0 || ins.MonthlyDebtServiceLocal > (ins.MonthlyIncomeLocal*85)/100 {
+			overloaded = true
+		}
+	}
+	if overloaded {
+		pc.DebtDistressStreak++
+	} else {
+		pc.DebtDistressStreak = 0
+	}
+	if ws.Clock.Tick < pc.BankruptUntilTick || ins.LiquidUSD > 0 {
 		return
 	}
-	if modern.ComputeLiquidUSD(ws, ent.ID) > 0 {
+	if !ins.MeetsInvoluntary && pc.DebtDistressStreak < 3 {
 		return
 	}
-	arrearsCount := 0
-	var totalArrears kernel.Amount
-	for _, c := range ws.Contracts.ActiveOutflows() {
-		if c.Payer == ent.ID && c.ArrearsAmount > 0 {
-			arrearsCount++
-			if sum, err := kernel.SafeAdd(totalArrears, c.ArrearsAmount); err == nil {
-				totalArrears = sum
+	if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, *pc); err != nil {
+		return
+	}
+	bRes, err := modern.ExecuteDeepBankruptcy(ws, ctx.Components, ctx.Catalog, ctx.Bus, ent.ID, 0, false)
+	if err != nil {
+		return
+	}
+	if updatedPC, okU, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); okU {
+		*pc = updatedPC
+	}
+	if ent.ID == ws.ActiveActorID {
+		cause := kernel.NewTextRef("modern.cause.insolvency", nil)
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.bankruptcy_filed", map[string]kernel.ParamValue{
+			"Discharged": kernel.MoneyValParam(bRes.DischargedLocal, cc.Currency),
+		}), &cause)
+		if bRes.MovedToEmergency {
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.entered_emergency_housing", nil), nil)
+		}
+	}
+}
+
+func enterEmergencyHousing(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	ws := ctx.State
+	pc.HousingMode = modern.HousingEmergency
+	pc.EmergencyHousingMonths = 0
+	pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.55)
+	shock := modern.StressEventShockWithEarned(16.0, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
+	ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
+	if ent.ID == ws.ActiveActorID {
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.entered_emergency_housing", nil), nil)
+	}
+}
+
+func (*System) tickEmergencyHousingConsequences(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, cc modern.CountryComponent) {
+	ws := ctx.State
+	pc.EmergencyHousingMonths++
+	policy := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc))
+	wear := 0.8 * (1.0 - policy.HealthDecayCushion)
+	hp := ent.BaseStats[statHealth]
+	if hp <= 25.0 {
+		wear *= 0.5
+	}
+	if hp > 12.0 {
+		ent.BaseStats[statHealth] = math.Max(12.0, hp-wear)
+	}
+	ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]-0.8, -100, 100)
+	if ent.BaseStats[statHealth] <= 20.0 && ws.StoryletCooldowns != nil && ws.StoryletCooldowns["emergency_outreach_rescue"] <= ws.Clock.Tick {
+		hasPending := false
+		for _, intr := range ws.PendingInterrupts {
+			if intr.StoryletID == "emergency_outreach_rescue" {
+				hasPending = true
+				break
+			}
+		}
+		if !hasPending {
+			ws.StoryletCooldowns["emergency_outreach_rescue"] = ws.Clock.Tick + 12
+			ws.EnqueueInterrupt(kernel.PendingInterrupt{
+				ID:         fmt.Sprintf("intr_emergency_outreach_rescue_%d", ws.Clock.Tick),
+				StoryletID: "emergency_outreach_rescue",
+				Tick:       ws.Clock.Tick,
+				PhaseOrder: int(kernel.PhasePlayer),
+				EventSeq:   ws.NextEventSeq(),
+				Title:      kernel.NewTextRef("modern.story.emergency_outreach.title", nil),
+				Body:       kernel.NewTextRef("modern.story.emergency_outreach.body", nil),
+				Choices: []kernel.InterruptChoice{
+					{ID: "accept_clinic_aid", Label: kernel.NewTextRef("modern.story.emergency_outreach.choice_clinic", nil)},
+					{ID: "accept_caseworker_plan", Label: kernel.NewTextRef("modern.story.emergency_outreach.choice_voucher", nil)},
+					{ID: "decline_aid", Label: kernel.NewTextRef("modern.story.emergency_outreach.choice_decline", nil)},
+				},
+			})
+		}
+	}
+}
+
+func (*System) tickWelfare(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent) {
+	ws := ctx.State
+	if pc.WelfareProgram == "" || pc.WelfareMonthsLeft <= 0 {
+		pc.WelfareProgram = ""
+		pc.WelfareMonthsLeft = 0
+		pc.WelfareMonthlyLocal = 0
+		return
+	}
+	var car modern.CareerComponent
+	employed := false
+	if cComp, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okC && cComp.EmployerID != 0 {
+		car = cComp
+		employed = true
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	clearWelfare := func() {
+		prog := pc.WelfareProgram
+		pc.WelfareProgram = ""
+		pc.WelfareMonthsLeft = 0
+		pc.WelfareMonthlyLocal = 0
+		pc.WelfareCurrency = ""
+		pc.WelfareCountryID = 0
+		if ent.ID == ws.ActiveActorID && prog != "" {
+			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.welfare_ended", map[string]kernel.ParamValue{
+				"Program": kernel.RefParam(kernel.NewTextRef("modern.welfare.program."+prog, nil)),
+			}), nil)
+		}
+	}
+	if pc.WelfareCountryID != 0 && pc.WelfareCountryID != pc.ResidenceCountryID {
+		clearWelfare()
+		return
+	}
+	if pc.WelfareProgram == modern.WelfareProgramUnemployment && employed {
+		clearWelfare()
+		return
+	}
+	payCcy := pc.WelfareCurrency
+	if payCcy == "" {
+		payCcy = cc.Currency
+	}
+	if pc.WelfareProgram == modern.WelfareProgramBasicAid && scaledWage > 0 {
+		phaseOut, _ := kernel.MulDiv(scaledWage, 250, 100)
+		salaryPhaseOut, _ := kernel.MulDiv(scaledWage, 85, 100)
+		if ws.Ledger.Balance(ent.ID, cc.Currency) >= phaseOut || (employed && car.MonthlySalary >= salaryPhaseOut) {
+			clearWelfare()
+			return
+		}
+	}
+	treasuryID := cc.TreasuryID
+	if pc.WelfareCountryID != 0 {
+		if wCty := ws.Entities.Get(pc.WelfareCountryID); wCty != nil {
+			if wCC, okW, _ := kernel.GetComponent[modern.CountryComponent](wCty, ctx.Components, modern.CompCountry); okW && wCC.TreasuryID != 0 {
+				treasuryID = wCC.TreasuryID
 			}
 		}
 	}
-	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-	threshold, _ := kernel.MulDiv(scaledWage, 3, 1)
-	if arrearsCount < 2 || totalArrears <= threshold {
+	if treasuryID != 0 && pc.WelfareMonthlyLocal > 0 && payCcy != "" {
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, treasuryID, ent.ID, payCcy, pc.WelfareMonthlyLocal, "welfare:"+pc.WelfareProgram, true)
+	}
+	pc.WelfareMonthsLeft--
+	if pc.WelfareMonthsLeft <= 0 {
+		clearWelfare()
+	}
+}
+
+func (*System) tickPeakNetWorthCrashShock(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	ws := ctx.State
+	if ent.ID != ws.ActiveActorID {
 		return
 	}
-
-	// Trigger playable 3-year bankruptcy restructuring.
-	pc.BankruptUntilTick = ws.Clock.Tick + bankruptcyTermTicks
-	pc.MortgageLockUntilTick = ws.Clock.Tick + bankruptcyTermTicks
-	ent.BaseStats[statCreditScore] = 350
-
-	// Discharge unsecured arrears contracts so the character can rebuild cleanly.
-	for _, c := range ws.Contracts.ActiveOutflows() {
-		if c.Payer == ent.ID && c.Priority >= kernel.PriorityUnsecuredDebt {
-			c.Active = false
-			c.ArrearsAmount = 0
+	nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
+	if nwUSD > pc.PeakNetWorth6mUSD {
+		pc.PeakNetWorth6mUSD = nwUSD
+		return
+	}
+	decayedPeak := kernel.Amount(math.Round(float64(pc.PeakNetWorth6mUSD) * 0.965))
+	if decayedPeak > nwUSD {
+		pc.PeakNetWorth6mUSD = decayedPeak
+	} else {
+		pc.PeakNetWorth6mUSD = nwUSD
+	}
+	if pc.PeakNetWorth6mUSD < 5_000_000 { // >= $50k USD peak before tracking portfolio drawdowns
+		return
+	}
+	thresh, _ := kernel.MulDiv(pc.PeakNetWorth6mUSD, 70, 100)
+	if nwUSD <= thresh && (pc.LastNWCrashShockTick == 0 || ws.Clock.Tick >= pc.LastNWCrashShockTick+12) {
+		baseShock := 8.0
+		if half, _ := kernel.MulDiv(pc.PeakNetWorth6mUSD, 50, 100); nwUSD <= half {
+			baseShock = 14.0
 		}
+		shock := modern.StressEventShockWithEarned(baseShock, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
+		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
+		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.20)
+		pc.LastNWCrashShockTick = ws.Clock.Tick
+		pc.PeakNetWorth6mUSD = maxAmount(nwUSD, 0)
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.nw_crash_shock", nil), nil)
 	}
-	ws.Contracts.RebuildIndexes()
-
-	if ent.ID == ws.ActiveActorID {
-		cause := kernel.NewTextRef("modern.cause.insolvency", nil)
-		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.bankruptcy", nil), &cause)
-	}
-	ctx.Bus.Emit(kernel.Event{
-		Type:     modern.EventEntityBankrupt,
-		Tick:     ws.Clock.Tick,
-		Seq:      ws.NextEventSeq(),
-		SourceID: ent.ID,
-		Payload:  modern.EntityBankruptPayload{PersonID: ent.ID, UntilTick: pc.BankruptUntilTick},
-	})
 }
 
 func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, hasGeo bool) {
@@ -1674,23 +1853,7 @@ func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 		tenureMonths = car.TenureMonths
 	}
 	hasInvestments := false
-	var netWorthUSD kernel.Amount
-	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
-	for ccy := range ws.Ledger.FXRates {
-		ccys = append(ccys, ccy)
-	}
-	slices.Sort(ccys)
-	for _, ccy := range ccys {
-		fx := ws.Ledger.FXRates[ccy]
-		bal := ws.Ledger.Balance(ent.ID, ccy)
-		if bal <= 0 || fx <= 0 {
-			continue
-		}
-		usdAmt := kernel.Amount(math.Round(float64(bal) / fx))
-		if sum, err := kernel.SafeAdd(netWorthUSD, usdAmt); err == nil {
-			netWorthUSD = sum
-		}
-	}
+	netWorthUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
 	for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelOwns) {
 		owned := ws.Entities.Get(edge.To)
 		if owned == nil || !owned.Alive {
@@ -1704,65 +1867,20 @@ func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 			}
 			if mQty > 0 {
 				hasInvestments = true
-				if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](owned, ctx.Components, modern.CompMarket); ok && mc.Price > 0 {
-					fx := ws.Ledger.FXRates[mc.Currency]
-					if fx <= 0 {
-						fx = 1.0
-					}
-					valUSD := kernel.Amount(math.Round((float64(mQty) * float64(mc.Price) / 1000.0) / fx))
-					if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
-						netWorthUSD = sum
-					}
-				}
 			}
 		case kernel.KindItem:
 			if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](owned, ctx.Components, modern.CompBond); ok && bc.Principal > 0 {
 				hasInvestments = true
-				fx := ws.Ledger.FXRates[bc.Currency]
-				if fx <= 0 {
-					fx = 1.0
-				}
-				mv := modern.EstimateBondMarketValue(ws, ctx.Components, bc)
-				valUSD := kernel.Amount(math.Round(float64(mv) / fx))
-				if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
-					netWorthUSD = sum
-				}
 			}
 		case kernel.KindFirm, kernel.KindBusiness:
 			hasInvestments = true
-			if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](owned, ctx.Components, modern.CompFirm); ok {
-				fx := ws.Ledger.FXRates[fc.Currency]
-				if fx <= 0 {
-					fx = 1.0
-				}
-				valLocal := fc.SeedCapital
-				if rev := fc.MonthlyRevenue * 12; rev > valLocal {
-					valLocal = rev
-				}
-				if valLocal > 0 {
-					valUSD := kernel.Amount(math.Round(float64(valLocal) / fx))
-					if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
-						netWorthUSD = sum
-					}
-				}
-			}
 		case kernel.KindProperty:
-			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](owned, ctx.Components, modern.CompProperty); ok {
-				if !prop.IsPrimary {
-					hasInvestments = true
-				}
-				if prop.CurrentValue > 0 {
-					fx := ws.Ledger.FXRates[prop.Currency]
-					if fx <= 0 {
-						fx = 1.0
-					}
-					valUSD := kernel.Amount(math.Round(float64(prop.CurrentValue) / fx))
-					if sum, err := kernel.SafeAdd(netWorthUSD, valUSD); err == nil {
-						netWorthUSD = sum
-					}
-				}
+			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](owned, ctx.Components, modern.CompProperty); ok && !prop.IsPrimary {
+				hasInvestments = true
 			}
-		default:
+		}
+		if hasInvestments {
+			break
 		}
 	}
 	var focus kernel.FocusMode

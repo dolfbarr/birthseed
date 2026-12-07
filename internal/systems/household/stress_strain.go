@@ -30,7 +30,9 @@ func ApplyV0102StressTick(
 	var afterglowNet float64
 	pc.ActiveAfterglows, afterglowNet = modern.DecayAfterglows(pc.ActiveAfterglows, ws.Clock.Tick)
 	pc.ReliefUsage = modern.DecayReliefUsage(pc.ReliefUsage, 0.80)
-	pc.CrisisAdaptation = math.Max(0.0, pc.CrisisAdaptation-0.035)
+	if !in.EmergencyHousing && !in.HasArrears {
+		pc.CrisisAdaptation = math.Max(0.0, pc.CrisisAdaptation-0.04)
+	}
 
 	// Sync capped afterglow & durable-item stress modifiers onto ModifierStack.
 	syncStressModifiers(ws, ent.ID, afterglowNet)
@@ -45,7 +47,7 @@ func ApplyV0102StressTick(
 
 	out := modern.OngoingStressLoad(in)
 	recMult := modern.EffectiveStressRecoverMult(pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CopingTraits)
-	gainMult := modern.StressGainMult(pc.Innate, pc.CongenitalTraits) * buf.BufferMult()
+	gainMult := modern.StressGainMultWithEarned(pc.Innate, pc.CongenitalTraits, pc.EarnedTraits) * buf.BufferMult()
 
 	if pc.BandwidthUsed > pc.BandwidthCap {
 		pc.StrainLevel++
@@ -219,7 +221,7 @@ func evaluateStressBreaks(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 	case effStress >= 95.0 && (!hasFiredBefore || pc.LastStressBreakTier < 3 || sinceLast >= 18):
 		pc.LastStressBreakTick = ws.Clock.Tick
 		pc.LastStressBreakTier = 3
-		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.35)
+		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.35)
 		pc.JobSearchActive = false
 		ws.Focus = kernel.FocusRecover
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-30.0, 0, 100)
@@ -251,7 +253,7 @@ func evaluateStressBreaks(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 	case effStress >= 78.0 && (!hasFiredBefore || pc.LastStressBreakTier < 2 || sinceLast >= 15):
 		pc.LastStressBreakTick = ws.Clock.Tick
 		pc.LastStressBreakTier = 2
-		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
+		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.25)
 		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.stress_break", map[string]kernel.ParamValue{
 			"Tier": kernel.IntParam(2),
 		}), nil)
@@ -272,7 +274,7 @@ func evaluateStressBreaks(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 	case effStress >= 55.0 && (!hasFiredBefore || sinceLast >= 12):
 		pc.LastStressBreakTick = ws.Clock.Tick
 		pc.LastStressBreakTier = 1
-		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.15)
+		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.15)
 		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.stress_break", map[string]kernel.ParamValue{
 			"Tier": kernel.IntParam(1),
 		}), nil)
@@ -342,14 +344,14 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 	acute *= cushion
 	tr.InitialLoad *= cushion
 
-	finalShock := modern.StressEventShock(acute, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
+	finalShock := modern.StressEventShockWithEarned(acute, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
 	actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+finalShock, 0, 100)
 	pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, tr, ws.Clock.Tick)
 
 	isPrimaryKin := matchedKind == kernel.RelChild || matchedKind == kernel.RelSpouse ||
 		matchedKind == kernel.RelCivilPartner || matchedKind == kernel.RelParent || matchedKind == kernel.RelSibling
 	if isPrimaryKin {
-		pc.CrisisAdaptation = math.Min(0.60, pc.CrisisAdaptation+0.25)
+		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.25)
 	}
 	if matchedKind == kernel.RelParent {
 		handleLastSurvivingParentEstate(ctx, actor, &pc, p.PersonID)
@@ -690,16 +692,18 @@ func ApplyLifestyleShortfallAutoDowngrade(pc *modern.PersonComponent) bool {
 	if pc.UpkeepShortfallStreak < 2 {
 		return false
 	}
-	pc.UpkeepShortfallStreak = 0
 	switch pc.LifestyleTier {
 	case modern.LifestyleLuxury:
 		pc.LifestyleTier = modern.LifestyleComfortable
+		pc.UpkeepShortfallStreak = 0
 		return true
 	case modern.LifestyleComfortable:
 		pc.LifestyleTier = modern.LifestyleModest
+		pc.UpkeepShortfallStreak = 0
 		return true
 	case modern.LifestyleModest:
 		pc.LifestyleTier = modern.LifestyleFrugal
+		pc.UpkeepShortfallStreak = 0
 		return true
 	default:
 		return false
