@@ -196,6 +196,7 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 			Promoted:            entID != 0,
 			EntityID:            entID,
 		})
+		modern.HydrateSimLODPension(&lodCountries[len(lodCountries)-1])
 	}
 
 	lodCities := make([]modern.SimLODCity, 0, len(cities))
@@ -695,7 +696,7 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 	langProf := modern.CountryLanguageProfileForISO(lc.ISO3)
 	mobProf := modern.CountryMobilityProfileForISO(lc.ISO3, lc.GDPPerCapitaUSD)
 	targetInf := clampFloat(lc.Inflation*0.6+0.02*0.4, 0.02, 0.08)
-	if err := kernel.SetComponent(cEnt, e.Components, modern.CompCountry, modern.CountryComponent{
+	promCC := modern.CountryComponent{
 		ISO3:                lc.ISO3,
 		Currency:            resID,
 		PotentialGDP:        lc.PotentialGDP,
@@ -745,7 +746,9 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		GoldenVisaMinUSD:          mobProf.GoldenVisaMinUSD,
 		GoldenVisaAllowRealEstate: mobProf.GoldenVisaAllowRealEstate,
 		VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
-	}); err != nil {
+	}
+	modern.HydrateCountryPension(&promCC)
+	if err := kernel.SetComponent(cEnt, e.Components, modern.CompCountry, promCC); err != nil {
 		return 0, err
 	}
 

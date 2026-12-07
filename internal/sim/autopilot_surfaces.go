@@ -1380,8 +1380,22 @@ func (e *Engine) runProactiveCareerBusiness(
 		}
 	}
 
-	// 4. Retirement at 65+ when liquid runway & net worth comfortably cover lifestyle.
-	if !prof.Retired && prof.AgeYears >= 65 && (prof.NetWorthUSD >= prof.MonthlyOutflowUSD*120 || prof.RunwayMonths >= 24.0) && prof.Preset != modern.AutopilotPresetAmbitious {
+	// 4. Retirement at country statutory age (or 65+) when pension, net worth, or runway comfortably covers lifestyle.
+	statRetAge := 65
+	var projPenUSD kernel.Amount
+	if pc.ResidenceCountryID != 0 {
+		if rEnt := ws.Entities.Get(pc.ResidenceCountryID); rEnt != nil {
+			if rCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](rEnt, e.Components, modern.CompCountry); hasCC {
+				if rCC.StatRetireAge > 0 {
+					statRetAge = rCC.StatRetireAge
+				}
+				_, _, _, projPenLocal := modern.EstimateMonthlyStatePensionBreakdown(ws, e.Components, actor.ID, *pc, pc.AgeYears)
+				projPenUSD = modern.ConvertCurrencyFX(ws, projPenLocal, rCC.Currency, kernel.ReserveCurrency)
+			}
+		}
+	}
+	pensionCovers := prof.MonthlyOutflowUSD > 0 && projPenUSD >= (prof.MonthlyOutflowUSD*85)/100
+	if !prof.Retired && prof.AgeYears >= statRetAge && (pensionCovers || prof.NetWorthUSD >= prof.MonthlyOutflowUSD*120 || prof.RunwayMonths >= 24.0) && prof.Preset != modern.AutopilotPresetAmbitious {
 		env := kernel.CommandEnvelope{Type: CmdRetire}
 		if e.Preview("en", env).Valid {
 			cands := []modern.ScoredCandidate{
@@ -1805,6 +1819,55 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		return
 	}
 
+	// 0a. Retiree tax-advantaged drawdown when runway falls below 6 months.
+	if *executed < maxCmds && prof.Retired && prof.RunwayMonths < 6.0 && len(pc.RetirementAccounts) > 0 {
+		for _, acct := range pc.RetirementAccounts {
+			if acct.Balance <= 0 || (pc.AgeYears < acct.UnlockAge && prof.RunwayMonths >= 1.5) {
+				continue
+			}
+			pol := modern.PensionPolicyForISO(acct.CountryISO3, 0)
+			if pol.WrapperArch == modern.WrapperMandatoryProvident && pc.AgeYears >= acct.UnlockAge {
+				continue // mandatory provident accounts already auto-annuitize monthly
+			}
+			drawAmt := min(acct.Balance, max(acct.Balance/12, 50_000))
+			if drawAmt <= 0 {
+				continue
+			}
+			raw, _ := MarshalPayload(WithdrawRetirementPayload{CountryISO3: acct.CountryISO3, Amount: drawAmt})
+			env := kernel.CommandEnvelope{Type: CmdWithdrawRetirement, Payload: raw}
+			if e.Preview("en", env).Valid {
+				drawUSD := modern.ConvertCurrencyFX(ws, drawAmt, acct.Currency, kernel.ReserveCurrency)
+				drawBoost := 0.70
+				if prof.RunwayMonths < 2.0 {
+					drawBoost = 1.80
+				}
+				cands := []modern.ScoredCandidate{
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.15, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+					modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID:         "draw",
+						Label:      kernel.NewTextRef("modern.autopilot.action.retirement", nil),
+						Hysteresis: drawBoost,
+						Outcome: modern.OutcomeVector{
+							StressDelta:        -8.0,
+							HealthDelta:        2.0,
+							MonthlyIncomeDelta: float64(drawUSD),
+						},
+					}),
+				}
+				if tryExec("autopilot:pro:ret_drawdown", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+					return env, kernel.NewTextRef("modern.autopilot.action.retirement", nil), id == "draw"
+				}) {
+					if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+						if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+							*pc = pNow
+						}
+					}
+					return
+				}
+			}
+		}
+	}
+
 	// 0. Emergency Housing, Welfare & Survival Cash Recovery (runs even while bankrupt).
 	if *executed < maxCmds && prof.AgeYears >= 18 {
 		syncAutopilotPerson := func() {
@@ -2168,115 +2231,147 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		if investBudgetUSD > 2_500_000 {
 			investBudgetUSD = 2_500_000 // Cap per-tick ticket to prevent single-month slippage spikes
 		}
-		if prof.LiquidCashUSD-investBudgetUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
-			return
-		}
-
-		// Target bond weight per AUTOPILOT_SPEC §4 Slot C.
-		var targetBondShare float64
-		switch prof.Preset {
-		case modern.AutopilotPresetCautious:
-			targetBondShare = 0.75
-		case modern.AutopilotPresetAmbitious:
-			targetBondShare = 0.15
-		case modern.AutopilotPresetBalanced:
-			targetBondShare = 0.40
-		default:
-			highInf := 0.0
-			if prof.Inflation >= 0.06 {
-				highInf = 1.0
+		if prof.LiquidCashUSD-investBudgetUSD >= maxAmount(prof.ReserveTargetUSD, 100_000) {
+			// Target bond weight per AUTOPILOT_SPEC §4 Slot C.
+			var targetBondShare float64
+			switch prof.Preset {
+			case modern.AutopilotPresetCautious:
+				targetBondShare = 0.75
+			case modern.AutopilotPresetAmbitious:
+				targetBondShare = 0.15
+			case modern.AutopilotPresetBalanced:
+				targetBondShare = 0.40
+			default:
+				highInf := 0.0
+				if prof.Inflation >= 0.06 {
+					highInf = 1.0
+				}
+				targetBondShare = clampFloat(0.45-0.25*prof.AxRisk-0.15*highInf, 0.10, 0.85)
 			}
-			targetBondShare = clampFloat(0.45-0.25*prof.AxRisk-0.15*highInf, 0.10, 0.85)
-		}
 
-		mkts := e.QueryMarkets("en", 0, 36)
-		finEnvs := make(map[string]kernel.CommandEnvelope)
-		finRefs := make(map[string]kernel.TextRef)
-		holdFin := modern.ScoreCandidate(prof, modern.DecisionCandidate{
-			ID: "hold", Hysteresis: 0.25, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
-		})
-		var finOpts []modern.ScoredCandidate
+			mkts := e.QueryMarkets("en", 0, 36)
+			finEnvs := make(map[string]kernel.CommandEnvelope)
+			finRefs := make(map[string]kernel.TextRef)
+			holdFin := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID: "hold", Hysteresis: 0.25, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil),
+			})
+			var finOpts []modern.ScoredCandidate
 
-		// Bond candidate in home country.
-		if pc.ResidenceCountryID != 0 {
-			principalLocal := modern.ConvertCurrencyFX(ws, investBudgetUSD, kernel.ReserveCurrency, cc.Currency)
-			if principalLocal >= 100_000 {
-				raw, _ := MarshalPayload(BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: principalLocal})
-				env := kernel.CommandEnvelope{Type: CmdBuyBond, Payload: raw}
-				if e.Preview("en", env).Valid {
-					ref := kernel.NewTextRef("modern.autopilot.action.buy_bond", nil)
-					finEnvs["bond"] = env
-					finRefs["bond"] = ref
-					rebalBoost := math.Max(0, targetBondShare-prof.BondShare) * 2.0
-					finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
-						ID:                  "bond",
-						IsRateSensitiveSafe: true,
-						IsNominalCashDrag:   true,
-						Label:               ref,
-						Hysteresis:          rebalBoost,
-						Outcome: modern.OutcomeVector{
-							NetWorthDeltaUSD:   float64(investBudgetUSD) * (0.04 + prof.PolicyRate),
-							MonthlyIncomeDelta: float64(investBudgetUSD) * (0.03 + prof.PolicyRate) / 12.0,
-							CashCostUSD:        investBudgetUSD,
-							RiskExposure:       0.15,
-						},
-					}))
+			// Tax-advantaged retirement wrapper contribution prioritized while annual cap headroom remains.
+			if !prof.Retired && pc.AgeYears >= 18 {
+				retView := e.QueryRetirement("en")
+				if retView.HasWrapper && retView.RemainingCapLocal >= 10_000 {
+					contribLocal := min(modern.ConvertCurrencyFX(ws, (prof.ExcessLiquidityUSD*50)/100, kernel.ReserveCurrency, cc.Currency), retView.RemainingCapLocal)
+					contribUSD := modern.ConvertCurrencyFX(ws, contribLocal, cc.Currency, kernel.ReserveCurrency)
+					if contribLocal >= 10_000 && contribUSD >= 10_000 && ws.Ledger.Balance(actor.ID, cc.Currency) >= contribLocal {
+						raw, _ := MarshalPayload(ContributeRetirementPayload{Amount: contribLocal})
+						env := kernel.CommandEnvelope{Type: CmdContributeRetirement, Payload: raw}
+						if e.Preview("en", env).Valid {
+							ref := kernel.NewTextRef("modern.autopilot.action.retirement", nil)
+							finEnvs["retirement"] = env
+							finRefs["retirement"] = ref
+							taxBonus := 0.08
+							if retView.TaxTreatment == modern.RetirementTaxEET {
+								taxBonus += cc.IncomeTaxRate * 0.25
+							}
+							matchBonus := retView.MatchRatePct / 100.0
+							finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+								ID:         "retirement",
+								Label:      ref,
+								Hysteresis: 0.35 + matchBonus,
+								Outcome: modern.OutcomeVector{
+									NetWorthDeltaUSD:   float64(contribUSD) * (0.07 + taxBonus + matchBonus),
+									MonthlyIncomeDelta: float64(contribUSD) * 0.05 / 12.0,
+									CashCostUSD:        contribUSD,
+									RiskExposure:       0.12,
+								},
+							}))
+						}
+					}
 				}
 			}
-		}
 
-		// Top domestic equity candidate (if price within budget).
-		for _, eq := range mkts.Equities {
-			if eq.Price <= 0 {
-				continue
+			// Bond candidate in home country.
+			if pc.ResidenceCountryID != 0 {
+				principalLocal := modern.ConvertCurrencyFX(ws, investBudgetUSD, kernel.ReserveCurrency, cc.Currency)
+				if principalLocal >= 100_000 {
+					raw, _ := MarshalPayload(BuyBondPayload{CountryID: pc.ResidenceCountryID, Principal: principalLocal})
+					env := kernel.CommandEnvelope{Type: CmdBuyBond, Payload: raw}
+					if e.Preview("en", env).Valid {
+						ref := kernel.NewTextRef("modern.autopilot.action.buy_bond", nil)
+						finEnvs["bond"] = env
+						finRefs["bond"] = ref
+						rebalBoost := math.Max(0, targetBondShare-prof.BondShare) * 2.0
+						finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+							ID:                  "bond",
+							IsRateSensitiveSafe: true,
+							IsNominalCashDrag:   true,
+							Label:               ref,
+							Hysteresis:          rebalBoost,
+							Outcome: modern.OutcomeVector{
+								NetWorthDeltaUSD:   float64(investBudgetUSD) * (0.04 + prof.PolicyRate),
+								MonthlyIncomeDelta: float64(investBudgetUSD) * (0.03 + prof.PolicyRate) / 12.0,
+								CashCostUSD:        investBudgetUSD,
+								RiskExposure:       0.15,
+							},
+						}))
+					}
+				}
 			}
-			priceUSD := modern.ConvertCurrencyFX(ws, eq.Price, eq.Currency, kernel.ReserveCurrency)
-			if priceUSD <= 0 || priceUSD > prof.ExcessLiquidityUSD {
-				continue
-			}
-			shares := int64(investBudgetUSD / priceUSD)
-			if shares < 1 {
-				shares = 1
-			}
-			costUSD := kernel.Amount(shares) * priceUSD
-			if prof.LiquidCashUSD-costUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
-				continue
-			}
-			raw, _ := MarshalPayload(BuyAssetPayload{MarketID: eq.MarketID, Qty: shares})
-			env := kernel.CommandEnvelope{Type: CmdBuyAsset, Payload: raw}
-			if !e.Preview("en", env).Valid {
-				continue
-			}
-			cid := fmt.Sprintf("eq:%d", eq.MarketID)
-			ref := kernel.NewTextRef("modern.autopilot.action.buy_equity", map[string]kernel.ParamValue{
-				"Market": kernel.StrParam(eq.Name),
-			})
-			finEnvs[cid] = env
-			finRefs[cid] = ref
-			rebalBoost := math.Max(0, (1.0-targetBondShare)-prof.EquityShare) * 2.0
-			finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
-				ID:               cid,
-				IsInflationHedge: true,
-				Label:            ref,
-				Hysteresis:       rebalBoost,
-				Outcome: modern.OutcomeVector{
-					NetWorthDeltaUSD:   float64(costUSD) * 0.08,
-					MonthlyIncomeDelta: float64(costUSD) * 0.03 / 12.0,
-					CashCostUSD:        costUSD,
-					RiskExposure:       0.65 * math.Max(eq.Beta, 0.8),
-					AffinityTraits:     []string{"investor", "risk_taker"},
-				},
-			}))
-			if len(finEnvs) >= 4 {
-				break
-			}
-		}
 
-		if len(finOpts) > 0 {
-			tryExec("autopilot:pro:invest", topTwoWithHold(holdFin, finOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
-				env, ok := finEnvs[id]
-				return env, finRefs[id], ok
-			})
+			// Top domestic equity candidate (if price within budget).
+			for _, eq := range mkts.Equities {
+				if eq.Price <= 0 {
+					continue
+				}
+				priceUSD := modern.ConvertCurrencyFX(ws, eq.Price, eq.Currency, kernel.ReserveCurrency)
+				if priceUSD <= 0 || priceUSD > prof.ExcessLiquidityUSD {
+					continue
+				}
+				shares := int64(investBudgetUSD / priceUSD)
+				if shares < 1 {
+					shares = 1
+				}
+				costUSD := kernel.Amount(shares) * priceUSD
+				if prof.LiquidCashUSD-costUSD < maxAmount(prof.ReserveTargetUSD, 100_000) {
+					continue
+				}
+				raw, _ := MarshalPayload(BuyAssetPayload{MarketID: eq.MarketID, Qty: shares})
+				env := kernel.CommandEnvelope{Type: CmdBuyAsset, Payload: raw}
+				if !e.Preview("en", env).Valid {
+					continue
+				}
+				cid := fmt.Sprintf("eq:%d", eq.MarketID)
+				ref := kernel.NewTextRef("modern.autopilot.action.buy_equity", map[string]kernel.ParamValue{
+					"Market": kernel.StrParam(eq.Name),
+				})
+				finEnvs[cid] = env
+				finRefs[cid] = ref
+				rebalBoost := math.Max(0, (1.0-targetBondShare)-prof.EquityShare) * 2.0
+				finOpts = append(finOpts, modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:               cid,
+					IsInflationHedge: true,
+					Label:            ref,
+					Hysteresis:       rebalBoost,
+					Outcome: modern.OutcomeVector{
+						NetWorthDeltaUSD:   float64(costUSD) * 0.08,
+						MonthlyIncomeDelta: float64(costUSD) * 0.03 / 12.0,
+						CashCostUSD:        costUSD,
+						RiskExposure:       0.65 * math.Max(eq.Beta, 0.8),
+						AffinityTraits:     []string{"investor", "risk_taker"},
+					},
+				}))
+				if len(finEnvs) >= 4 {
+					break
+				}
+			}
+
+			if len(finOpts) > 0 {
+				tryExec("autopilot:pro:invest", topTwoWithHold(holdFin, finOpts), func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+					env, ok := finEnvs[id]
+					return env, finRefs[id], ok
+				})
+			}
 		}
 	}
 }

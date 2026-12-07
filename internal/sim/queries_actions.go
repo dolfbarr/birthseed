@@ -2176,6 +2176,25 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		})
 	}
 
+	// 16. State Pension & Tax-Advantaged Retirement Hub (v0.16.2)
+	retSummary := e.QueryRetirement(lang)
+	retSub = e.RenderTextRef(lang, kernel.NewTextRef("modern.action.retirement_hub.desc", nil))
+	if retSummary.HasWrapper && retSummary.TotalRetBalanceUSD > 0 {
+		retSub = fmt.Sprintf("%s · %s", retSummary.WrapperName, retSummary.TotalRetBalanceText)
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "money:retirement",
+		Category: ActionCatBusinessMoney,
+		Order:    145,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.retirement_hub", nil)),
+		Subtitle: retSub,
+		Keywords: "pension retirement 401k ira isa cpf riester superannuation пенсия госпенсия иис пдс",
+		Shortcut: "[P]",
+		IntentID: "retirement",
+		MinAge:   18,
+	})
+
 	return specs
 }
 

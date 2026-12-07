@@ -977,6 +977,22 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Emergency family shelter is only needed during housing distress or emergency housing.", "Кризисный переезд к родителям доступен при острой жилищной нужде.")
 	case strings.Contains(lower, "no living local parent available for emergency shelter"):
 		return pick("No living local parent in this city is available to offer shelter.", "В этом городе нет проживающих рядом родителей, способных принять вас.")
+	case strings.Contains(lower, "retirement contributions require age"):
+		return pick("Retirement contributions require age 18 or older.", "Пополнение пенсионных счетов доступно с 18 лет.")
+	case strings.Contains(lower, "no tax-advantaged retirement wrapper available"):
+		return pick("No tax-advantaged retirement wrapper is available in your current country.", "В текущей стране нет льготного пенсионного счёта.")
+	case strings.Contains(lower, "contribution amount must be positive"):
+		return pick("Contribution amount must be positive.", "Сумма взноса должна быть положительной.")
+	case strings.Contains(lower, "contribution exceeds remaining annual retirement limit"):
+		return pick("Contribution exceeds your remaining annual retirement allowance.", "Сумма взноса превышает остаток годового пенсионного лимита.")
+	case strings.Contains(lower, "insufficient cash for retirement contribution"):
+		return pick("Not enough cash on hand for that retirement contribution.", "Недостаточно наличных средств для пополнения пенсионного счёта.")
+	case strings.Contains(lower, "no positive retirement account balance to withdraw"):
+		return pick("No positive retirement account balance is available to withdraw.", "Нет средств на пенсионных счетах для снятия.")
+	case strings.Contains(lower, "withdrawal amount must be positive"):
+		return pick("Withdrawal amount must be positive.", "Сумма снятия должна быть положительной.")
+	case strings.Contains(lower, "withdrawal exceeds retirement account balance"):
+		return pick("Withdrawal amount exceeds the account balance.", "Сумма снятия превышает баланс пенсионного счёта.")
 	case strings.HasPrefix(lower, "entry restricted or re-entry ban active for "):
 		iso := strings.TrimSpace(msg[len("entry restricted or re-entry ban active for "):])
 		cName := e.countryDisplayNameByISO3(lang, iso)

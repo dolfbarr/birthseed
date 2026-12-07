@@ -1648,6 +1648,20 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 
+	// Step 2b (Retirement Wrappers): Liquidate predecessor tax-advantaged retirement accounts into estate cash before probate.
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		if fromPC, hasFromPC, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); hasFromPC && len(fromPC.RetirementAccounts) > 0 {
+			capPoolID := modern.FindCapitalMarketsPoolID(ws)
+			for _, acct := range fromPC.RetirementAccounts {
+				if acct.Balance > 0 && capPoolID != 0 && acct.Currency != "" {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, p.FromID, acct.Currency, acct.Balance, "estate:retirement_liquidate", true)
+				}
+			}
+			fromPC.RetirementAccounts = nil
+			_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fromPC)
+		}
+	}
+
 	// Step 3 & Step 4 (Cash): Estate tax above exemption + 2%/5% probate + Forced Heirship distribution in sorted currency order.
 	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
 	for ccy := range ws.Ledger.FXRates {

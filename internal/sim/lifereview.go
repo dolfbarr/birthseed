@@ -33,7 +33,7 @@ type retireHandler struct {
 }
 
 func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -61,6 +61,21 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 			Delta:     "Life Review Unlocked",
 			DeltaRef:  bilingualRef("Life Review Unlocked", "Открыт Итог жизни"),
 		},
+	}
+	_, _, _, estMonthlyPension := modern.EstimateMonthlyStatePensionBreakdown(state, h.eng.Components, actor.ID, pc, pc.AgeYears)
+	if cc.Currency != "" {
+		pol := modern.EffectiveCountryPensionPolicy(cc)
+		actMult := modern.PensionActuarialMultiplier(pc.AgeYears, pol.StatRetireAge)
+		penMoney := h.eng.FormatDisplayMoney(estMonthlyPension, cc.Currency)
+		if actMult != 1.0 {
+			penMoney = fmt.Sprintf("%s (%.0f%%)", penMoney, actMult*100)
+		}
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.state_pension", nil),
+			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:  penMoney,
+			Delta:  "+" + h.eng.FormatDisplayMoney(estMonthlyPension, cc.Currency),
+		})
 	}
 	if cc, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); ok && cc.EmployerID != 0 {
 		deltas = append(deltas, PlanDelta{
@@ -108,6 +123,15 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompCareer, modern.CareerComponent{})
 	}
 	pc.Retired = true
+	pc.RetiredAtAge = pc.AgeYears
+	pc.PensionClaimAge = pc.AgeYears
+	if pc.WelfareProgram == modern.WelfareProgramUnemployment || pc.WelfareProgram == modern.WelfareProgramBasicAid {
+		pc.WelfareProgram = ""
+		pc.WelfareMonthsLeft = 0
+		pc.WelfareMonthlyLocal = 0
+		pc.WelfareCurrency = ""
+		pc.WelfareCountryID = 0
+	}
 	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
@@ -189,49 +213,51 @@ type LifeReviewChronicleRow struct {
 
 // LifeReviewView is the structured, zero-Markdown projection consumed by the native Lipgloss Life Dossier modal.
 type LifeReviewView struct {
-	ActorName           string
-	Status              string
-	StatusKey           string // "active", "retired", "deceased"
-	IsFinal             bool
-	DeathCauseText      string
-	Date                string
-	Tick                kernel.Tick
-	AgeYears            int
-	CityName            string
-	CountryISO3         string
-	BirthCityName       string
-	Nationality         string
-	TaxResidencyCountry string
-	ResidencyMonths     int
-	LaunchMode          string
-	Health              float64
-	Stress              float64
-	Education           float64
-	Reputation          float64
-	CreditScore         float64
-	NetWorthText        string
-	CashText            string
-	MonthlyDebtText     string
-	Employed            bool
-	RoleName            string
-	EmployerName        string
-	RemoteTierText      string
-	SalaryText          string
-	TenureMonths        int
-	RoleBadge           string
-	OccupationLine      string
-	LifestyleText       string
-	Degrees             []string
-	Resume              []ResumeTrackRow
-	PublicationsCount   int
-	PatentsCount        int
-	MonthlyRoyaltyText  string
-	Businesses          []LifeReviewBusinessRow
-	Properties          []LifeReviewPropertyRow
-	Holdings            []LifeReviewHoldingRow
-	Contacts            []LifeReviewPersonRow
-	Peers               []LifeReviewPersonRow
-	Highlights          []LifeReviewChronicleRow
+	ActorName             string
+	Status                string
+	StatusKey             string // "active", "retired", "deceased"
+	IsFinal               bool
+	DeathCauseText        string
+	Date                  string
+	Tick                  kernel.Tick
+	AgeYears              int
+	CityName              string
+	CountryISO3           string
+	BirthCityName         string
+	Nationality           string
+	TaxResidencyCountry   string
+	ResidencyMonths       int
+	LaunchMode            string
+	Health                float64
+	Stress                float64
+	Education             float64
+	Reputation            float64
+	CreditScore           float64
+	NetWorthText          string
+	CashText              string
+	MonthlyDebtText       string
+	Employed              bool
+	RoleName              string
+	EmployerName          string
+	RemoteTierText        string
+	SalaryText            string
+	TenureMonths          int
+	RoleBadge             string
+	OccupationLine        string
+	LifestyleText         string
+	Degrees               []string
+	Resume                []ResumeTrackRow
+	PublicationsCount     int
+	PatentsCount          int
+	MonthlyRoyaltyText    string
+	StatePensionText      string
+	RetirementBalanceText string
+	Businesses            []LifeReviewBusinessRow
+	Properties            []LifeReviewPropertyRow
+	Holdings              []LifeReviewHoldingRow
+	Contacts              []LifeReviewPersonRow
+	Peers                 []LifeReviewPersonRow
+	Highlights            []LifeReviewChronicleRow
 }
 
 // BuildLifeReviewView constructs the deterministic structured Life Dossier projection localized in lang
@@ -303,44 +329,48 @@ func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
 	}
 
 	v := LifeReviewView{
-		ActorName:           e.RenderTextRef(lang, actor.NameRef),
-		Status:              status,
-		StatusKey:           statusKey,
-		IsFinal:             !actor.Alive || pc.Retired,
-		DeathCauseText:      deathCauseText,
-		Date:                hud.Date,
-		Tick:                hud.Tick,
-		AgeYears:            hud.AgeYears,
-		CityName:            hud.CityName,
-		CountryISO3:         hud.CountryISO3,
-		BirthCityName:       ch.BirthCityName,
-		Nationality:         ch.Nationality,
-		TaxResidencyCountry: ch.TaxResidencyCountry,
-		ResidencyMonths:     ch.ResidencyMonths,
-		LaunchMode:          pc.Mode,
-		Health:              hud.Health,
-		Stress:              hud.Stress,
-		Education:           ch.Education,
-		Reputation:          ch.Reputation,
-		CreditScore:         ch.CreditScore,
-		NetWorthText:        e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency),
-		CashText:            e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency),
-		MonthlyDebtText:     e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency),
-		Employed:            ch.Employed,
-		RoleName:            ch.RoleName,
-		EmployerName:        ch.EmployerName,
-		RemoteTierText:      ch.RemoteTierText,
-		SalaryText:          ch.SalaryText,
-		TenureMonths:        ch.TenureMonths,
-		RoleBadge:           ch.RoleBadge,
-		OccupationLine:      occLine,
-		LifestyleText:       ch.LifestyleText,
-		Degrees:             slices.Clone(ch.DegreesText),
-		Resume:              slices.Clone(ch.Resume),
-		PublicationsCount:   ch.PublicationsCount,
-		PatentsCount:        ch.PatentsCount,
-		MonthlyRoyaltyText:  ch.MonthlyRoyaltyText,
+		ActorName:             e.RenderTextRef(lang, actor.NameRef),
+		Status:                status,
+		StatusKey:             statusKey,
+		IsFinal:               !actor.Alive || pc.Retired,
+		DeathCauseText:        deathCauseText,
+		Date:                  hud.Date,
+		Tick:                  hud.Tick,
+		AgeYears:              hud.AgeYears,
+		CityName:              hud.CityName,
+		CountryISO3:           hud.CountryISO3,
+		BirthCityName:         ch.BirthCityName,
+		Nationality:           ch.Nationality,
+		TaxResidencyCountry:   ch.TaxResidencyCountry,
+		ResidencyMonths:       ch.ResidencyMonths,
+		LaunchMode:            pc.Mode,
+		Health:                hud.Health,
+		Stress:                hud.Stress,
+		Education:             ch.Education,
+		Reputation:            ch.Reputation,
+		CreditScore:           ch.CreditScore,
+		NetWorthText:          e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency),
+		CashText:              e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency),
+		MonthlyDebtText:       e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency),
+		Employed:              ch.Employed,
+		RoleName:              ch.RoleName,
+		EmployerName:          ch.EmployerName,
+		RemoteTierText:        ch.RemoteTierText,
+		SalaryText:            ch.SalaryText,
+		TenureMonths:          ch.TenureMonths,
+		RoleBadge:             ch.RoleBadge,
+		OccupationLine:        occLine,
+		LifestyleText:         ch.LifestyleText,
+		Degrees:               slices.Clone(ch.DegreesText),
+		Resume:                slices.Clone(ch.Resume),
+		PublicationsCount:     ch.PublicationsCount,
+		PatentsCount:          ch.PatentsCount,
+		MonthlyRoyaltyText:    ch.MonthlyRoyaltyText,
+		StatePensionText:      ch.StatePensionText,
+		RetirementBalanceText: ch.RetirementBalanceText,
+		Businesses:            make([]LifeReviewBusinessRow, 0, len(bizList)),
 	}
+	v.Businesses = v.Businesses[:0]
 
 	for _, bz := range bizList {
 		v.Businesses = append(v.Businesses, LifeReviewBusinessRow{
@@ -557,7 +587,14 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 			}
 			b.WriteString(ipLine + "\n")
 		}
-		fmt.Fprintf(&b, "- **Уровень жизни:** %s\n\n", ch.LifestyleText)
+		fmt.Fprintf(&b, "- **Уровень жизни:** %s\n", ch.LifestyleText)
+		if ch.StatePensionText != "" {
+			fmt.Fprintf(&b, "- **Госпенсия:** %s/мес.\n", ch.StatePensionText)
+		}
+		if ch.RetirementBalanceText != "" {
+			fmt.Fprintf(&b, "- **Пенсионные счета:** %s\n", ch.RetirementBalanceText)
+		}
+		b.WriteString("\n")
 	} else {
 		b.WriteString("## Career & Lifestyle\n\n")
 		if ch.Employed {
@@ -588,7 +625,14 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 			}
 			b.WriteString(ipLine + "\n")
 		}
-		fmt.Fprintf(&b, "- **Lifestyle Tier:** %s\n\n", ch.LifestyleText)
+		fmt.Fprintf(&b, "- **Lifestyle Tier:** %s\n", ch.LifestyleText)
+		if ch.StatePensionText != "" {
+			fmt.Fprintf(&b, "- **State Pension:** %s/mo\n", ch.StatePensionText)
+		}
+		if ch.RetirementBalanceText != "" {
+			fmt.Fprintf(&b, "- **Retirement Accounts:** %s\n", ch.RetirementBalanceText)
+		}
+		b.WriteString("\n")
 	}
 
 	// Owned Businesses & Real Estate.

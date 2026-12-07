@@ -172,7 +172,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 		}
 		langProf := modern.CountryLanguageProfileForISO(cdef.ISO3)
 		mobProf := modern.CountryMobilityProfileForISO(cdef.ISO3, cdef.GDPPerCapitaUSD)
-		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, modern.CountryComponent{
+		countryComp := modern.CountryComponent{
 			ISO3:                cdef.ISO3,
 			Currency:            cdef.Currency,
 			PotentialGDP:        cdef.PotentialGDP,
@@ -222,7 +222,9 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			GoldenVisaMinUSD:          mobProf.GoldenVisaMinUSD,
 			GoldenVisaAllowRealEstate: mobProf.GoldenVisaAllowRealEstate,
 			VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
-		}); err != nil {
+		}
+		modern.HydrateCountryPension(&countryComp)
+		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, countryComp); err != nil {
 			return nil, err
 		}
 
@@ -456,6 +458,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerHousingCommands()
 	eng.registerCreditCommands()
 	eng.registerSurvivalCommands()
+	eng.registerRetirementCommands()
 	eng.registerSocialCommands()
 	eng.registerEducationCommands()
 	eng.registerSimLODCommands()

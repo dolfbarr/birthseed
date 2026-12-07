@@ -85,6 +85,15 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			})
 			v.TotalOutflow += incomeTax
 		}
+		if pensionContrib := e.monthlyPayrollPensionLocal(ws, pc, car, cc); pensionContrib > 0 {
+			v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
+				Key:         "pension_contrib",
+				Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.pension_contrib", nil)),
+				AmountLocal: pensionContrib,
+				Category:    "tax",
+			})
+			v.TotalOutflow += pensionContrib
+		}
 		if ws.Clock.Tick < pc.BankruptUntilTick {
 			netSal := grossSalary - incomeTax
 			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
@@ -265,6 +274,11 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	addPassive("equity_dividends", "Equity Dividends (Monthly)", "Дивиденды акций (в мес.)", eqDivIn)
 	addPassive("bond_coupons", "Sovereign Bond Coupons", "Купоны гособлигаций", bondIn)
 	addPassive("ip_royalty", "IP Royalties", "Роялти по патентам", royaltyInflow)
+	var statePensionIn kernel.Amount
+	if pc.Retired {
+		_, _, _, statePensionIn = modern.EstimateMonthlyStatePensionBreakdown(ws, e.Components, actor.ID, pc, pc.PensionClaimAge)
+	}
+	addPassive("state_pension", "State Pension & Annuity", "Госпенсия и аннуитет", statePensionIn)
 
 	if propTaxSum > 0 {
 		v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{

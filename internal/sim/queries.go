@@ -17,59 +17,63 @@ import (
 
 // HUDView is the top-bar projection consumed by TUI/Web/Godot clients.
 type HUDView struct {
-	FullName                  string
-	Nationality               string
-	LifeStage                 string
-	LifeStageText             string
-	Date                      string
-	Tick                      kernel.Tick
-	AgeYears                  int
-	CityName                  string
-	CountryISO3               string
-	CountryName               string
-	Cadence                   string
-	FocusKey                  string
-	FocusText                 string
-	Health                    float64
-	Stress                    float64
-	Education                 float64
-	Reputation                float64
-	BandwidthUsed             int
-	BandwidthCap              int
-	ChronicBurnout            bool
-	Bankrupt                  bool
-	EmergencyHousing          bool
-	WelfareActive             bool
-	WelfareProgramText        string
-	Alive                     bool
-	CashLocal                 kernel.Amount
-	CashSymbol                string
-	CashCurrency              kernel.ResourceID
-	NetWorthUSD               kernel.Amount
-	MonthlyDebtUSD            kernel.Amount
-	MonthlyIncomeLocal        kernel.Amount
-	MonthlyPassiveIncomeLocal kernel.Amount
-	MonthlyTaxLocal           kernel.Amount
-	MonthlyRentLocal          kernel.Amount
-	MonthlyLivingLocal        kernel.Amount
-	HousingMode               string
-	HousingModeText           string
-	HousingTier               string
-	HousingTierText           string
-	OvercrowdedSlots          int
-	PendingInterrupts         int
-	ActiveTimelineName        string
-	Mode                      string
-	LegalStatus               string
-	ComplianceRisk            float64
-	OffshoreBalanceUSD        kernel.Amount
-	IncarceratedUntilTick     kernel.Tick
-	BioAgeOffsetYears         float64
-	AutopilotEnabled          bool
-	AutopilotPreset           string
-	AutopilotMilestones       modern.MilestoneGuardrails
-	AutopilotPausedReasonKey  string
-	AutopilotPausedNote       string
+	FullName                   string
+	Nationality                string
+	LifeStage                  string
+	LifeStageText              string
+	Date                       string
+	Tick                       kernel.Tick
+	AgeYears                   int
+	CityName                   string
+	CountryISO3                string
+	CountryName                string
+	Cadence                    string
+	FocusKey                   string
+	FocusText                  string
+	Health                     float64
+	Stress                     float64
+	Education                  float64
+	Reputation                 float64
+	BandwidthUsed              int
+	BandwidthCap               int
+	ChronicBurnout             bool
+	Bankrupt                   bool
+	EmergencyHousing           bool
+	WelfareActive              bool
+	WelfareProgramText         string
+	Alive                      bool
+	CashLocal                  kernel.Amount
+	CashSymbol                 string
+	CashCurrency               kernel.ResourceID
+	NetWorthUSD                kernel.Amount
+	MonthlyDebtUSD             kernel.Amount
+	MonthlyIncomeLocal         kernel.Amount
+	MonthlyPassiveIncomeLocal  kernel.Amount
+	MonthlyTaxLocal            kernel.Amount
+	MonthlyPensionContribLocal kernel.Amount
+	StatePensionText           string
+	RetirementBalanceText      string
+	HasRetirementInfo          bool
+	MonthlyRentLocal           kernel.Amount
+	MonthlyLivingLocal         kernel.Amount
+	HousingMode                string
+	HousingModeText            string
+	HousingTier                string
+	HousingTierText            string
+	OvercrowdedSlots           int
+	PendingInterrupts          int
+	ActiveTimelineName         string
+	Mode                       string
+	LegalStatus                string
+	ComplianceRisk             float64
+	OffshoreBalanceUSD         kernel.Amount
+	IncarceratedUntilTick      kernel.Tick
+	BioAgeOffsetYears          float64
+	AutopilotEnabled           bool
+	AutopilotPreset            string
+	AutopilotMilestones        modern.MilestoneGuardrails
+	AutopilotPausedReasonKey   string
+	AutopilotPausedNote        string
 }
 
 // OpportunityChoiceRow describes one selectable choice inside the multi-option Opportunity Dialog.
@@ -525,162 +529,166 @@ type SubscriptionsView struct {
 
 // CharacterView projects the Character Profile Frame, Budget, Career, Journal History, and Items.
 type CharacterView struct {
-	FullName                  string
-	Nationality               string
-	BioSexLabel               string
-	GenderLabel               string
-	OrientationLabel          string
-	TransitionLabel           string
-	HeritageInline            string
-	HeritageFull              string
-	ReligionLabel             string
-	ReligiosityLabel          string
-	UpbringingReligionLabel   string
-	BeliefSummary             string
-	CongregationSummary       string
-	ChurchTaxActive           bool
-	ChurchTaxNotice           string
-	BirthCityName             string
-	ResidenceCityName         string
-	ResidenceCountryName      string
-	BackgroundText            string
-	FamilyWealthClass         string
-	FamilyWealthClassText     string
-	TrustFundLockedUSD        kernel.Amount
-	TrustFundUnlockAge        int
-	TrustFundRevealed         bool
-	ActiveSideHustle          string
-	ActiveSideHustleText      string
-	ChildCareTier             string
-	ChildCareTierText         string
-	TaxRetainerActive         bool
-	LifeStage                 string
-	LifeStageText             string
-	AgeYears                  int
-	TraitsText                []string
-	EarnedTraits              []string
-	EarnedTraitsText          []string
-	RevealedCongenitalText    []string
-	EduSoftCap                float64
-	AboveEduSoftCap           bool
-	SocialSoftCap             float64
-	AboveSocialSoftCap        bool
-	Innate                    modern.InnateAttributes
-	IsSandbox                 bool
-	SchoolStatus              string
-	SchoolStatusText          string
-	SecondaryTrackText        string
-	EnrolledDegree            string
-	EnrolledDegreeText        string
-	EnrolledMajorText         string
-	EnrolledSpecText          string
-	EnrolledMinorText         string
-	DegreeMonthsLeft          int
-	PublicationsCount         int
-	PatentsCount              int
-	UnlaunchedPatentID        string
-	MonthlyRoyaltyLocal       kernel.Amount
-	MonthlyRoyaltyText        string
-	HasScholarshipVoucher     bool
-	Degrees                   []string
-	DegreesText               []string
-	ResidenceCountryISO3      string
-	CurrentRung               int
-	RoleBranch                string
-	RoleBranchText            string
-	RoleGradeText             string
-	RoleBadge                 string
-	JobSearchActive           bool
-	NotSeekingJob             bool
-	JobSearchTargetTrack      string
-	JobSearchTargetTrackText  string
-	JobSearchTargetBranch     string
-	JobSearchFilterHint       string
-	CandidateTracks           []string
-	ActiveInterviewStage      string
-	ActiveInterviewRole       string
-	SeveranceMonthsLeft       int
-	SeveranceMonthlyText      string
-	OwnedBusinessCount        int
-	Resume                    []ResumeTrackRow
-	TotalWorkMonths           int
-	Education                 float64
-	Reputation                float64
-	CreditScore               float64
-	LifestyleTier             string
-	LifestyleText             string
-	ResidencyMonths           int
-	ResidencyText             string
-	TaxResidencyCountry       string
-	BankruptUntilTick         kernel.Tick
-	BankruptMonthsLeft        int
-	BankruptcyCount           int
-	CanFileBankruptcy         bool
-	EmergencyHousingMonths    int
-	WelfareTierText           string
-	WelfareProgramText        string
-	WelfareMonthsLeft         int
-	WelfareMonthlyText        string
-	CanApplyUI                bool
-	CanApplyBasicAid          bool
-	CanDayLabor               bool
-	CanFamilyShelter          bool
-	LegalStatus               string
-	LegalStatusText           string
-	ComplianceRisk            float64
-	OffshoreBalanceUSD        kernel.Amount
-	OffshoreJurisdiction      string
-	LegalDefenseTier          int
-	IncarceratedUntilTick     kernel.Tick
-	BioAgeOffsetYears         float64
-	ConscriptionStatus        string
-	ConscriptionStatusText    string
-	ConscriptionBadge         string
-	ConscriptionMonthsLeft    int
-	VeteranBadge              string
-	CashLocal                 kernel.Amount
-	CashSymbol                string
-	MonthlyIncomeLocal        kernel.Amount
-	MonthlyPassiveIncomeLocal kernel.Amount
-	MonthlyTaxLocal           kernel.Amount
-	MonthlyRentLocal          kernel.Amount
-	MonthlyLivingLocal        kernel.Amount
-	HousingMode               string
-	HousingModeText           string
-	HousingTier               string
-	HousingTierText           string
-	LeaseLockMonths           int
-	OvercrowdedSlots          int
-	CreditLineLimitLocal      kernel.Amount
-	CreditLineUsedLocal       kernel.Amount
-	CreditLineLimitText       string
-	CreditLineUsedText        string
-	ActiveLoans               []LoanRow
-	Employed                  bool
-	Retired                   bool
-	Incarcerated              bool
-	FinanciallyIndependent    bool
-	FinancialHardship         bool
-	CampaignCooldownMonths    int
-	EmployerName              string
-	RoleName                  string
-	RemoteTierText            string
-	SalaryText                string
-	TenureMonths              int
-	TenureText                string
-	UnionActive               bool
-	UnionSectorID             string
-	UnionSectorLabel          string
-	UnionDuesLocal            kernel.Amount
-	UnionDuesText             string
-	COLAGapPct                float64
-	COLACooldownMonths        int
-	COLAAvailable             bool
-	Careers                   []CareerOptionRow
-	OwnedItems                []OwnedItemRow
-	JournalHistory            []modern.JournalPoint
-	Health                    HealthSummaryView
-	Hobbies                   HobbiesSummaryView
+	FullName                   string
+	Nationality                string
+	BioSexLabel                string
+	GenderLabel                string
+	OrientationLabel           string
+	TransitionLabel            string
+	HeritageInline             string
+	HeritageFull               string
+	ReligionLabel              string
+	ReligiosityLabel           string
+	UpbringingReligionLabel    string
+	BeliefSummary              string
+	CongregationSummary        string
+	ChurchTaxActive            bool
+	ChurchTaxNotice            string
+	BirthCityName              string
+	ResidenceCityName          string
+	ResidenceCountryName       string
+	BackgroundText             string
+	FamilyWealthClass          string
+	FamilyWealthClassText      string
+	TrustFundLockedUSD         kernel.Amount
+	TrustFundUnlockAge         int
+	TrustFundRevealed          bool
+	ActiveSideHustle           string
+	ActiveSideHustleText       string
+	ChildCareTier              string
+	ChildCareTierText          string
+	TaxRetainerActive          bool
+	LifeStage                  string
+	LifeStageText              string
+	AgeYears                   int
+	TraitsText                 []string
+	EarnedTraits               []string
+	EarnedTraitsText           []string
+	RevealedCongenitalText     []string
+	EduSoftCap                 float64
+	AboveEduSoftCap            bool
+	SocialSoftCap              float64
+	AboveSocialSoftCap         bool
+	Innate                     modern.InnateAttributes
+	IsSandbox                  bool
+	SchoolStatus               string
+	SchoolStatusText           string
+	SecondaryTrackText         string
+	EnrolledDegree             string
+	EnrolledDegreeText         string
+	EnrolledMajorText          string
+	EnrolledSpecText           string
+	EnrolledMinorText          string
+	DegreeMonthsLeft           int
+	PublicationsCount          int
+	PatentsCount               int
+	UnlaunchedPatentID         string
+	MonthlyRoyaltyLocal        kernel.Amount
+	MonthlyRoyaltyText         string
+	HasScholarshipVoucher      bool
+	Degrees                    []string
+	DegreesText                []string
+	ResidenceCountryISO3       string
+	CurrentRung                int
+	RoleBranch                 string
+	RoleBranchText             string
+	RoleGradeText              string
+	RoleBadge                  string
+	JobSearchActive            bool
+	NotSeekingJob              bool
+	JobSearchTargetTrack       string
+	JobSearchTargetTrackText   string
+	JobSearchTargetBranch      string
+	JobSearchFilterHint        string
+	CandidateTracks            []string
+	ActiveInterviewStage       string
+	ActiveInterviewRole        string
+	SeveranceMonthsLeft        int
+	SeveranceMonthlyText       string
+	OwnedBusinessCount         int
+	Resume                     []ResumeTrackRow
+	TotalWorkMonths            int
+	Education                  float64
+	Reputation                 float64
+	CreditScore                float64
+	LifestyleTier              string
+	LifestyleText              string
+	ResidencyMonths            int
+	ResidencyText              string
+	TaxResidencyCountry        string
+	BankruptUntilTick          kernel.Tick
+	BankruptMonthsLeft         int
+	BankruptcyCount            int
+	CanFileBankruptcy          bool
+	EmergencyHousingMonths     int
+	WelfareTierText            string
+	WelfareProgramText         string
+	WelfareMonthsLeft          int
+	WelfareMonthlyText         string
+	CanApplyUI                 bool
+	CanApplyBasicAid           bool
+	CanDayLabor                bool
+	CanFamilyShelter           bool
+	LegalStatus                string
+	LegalStatusText            string
+	ComplianceRisk             float64
+	OffshoreBalanceUSD         kernel.Amount
+	OffshoreJurisdiction       string
+	LegalDefenseTier           int
+	IncarceratedUntilTick      kernel.Tick
+	BioAgeOffsetYears          float64
+	ConscriptionStatus         string
+	ConscriptionStatusText     string
+	ConscriptionBadge          string
+	ConscriptionMonthsLeft     int
+	VeteranBadge               string
+	CashLocal                  kernel.Amount
+	CashSymbol                 string
+	MonthlyIncomeLocal         kernel.Amount
+	MonthlyPassiveIncomeLocal  kernel.Amount
+	MonthlyTaxLocal            kernel.Amount
+	MonthlyPensionContribLocal kernel.Amount
+	StatePensionText           string
+	RetirementBalanceText      string
+	HasRetirementInfo          bool
+	MonthlyRentLocal           kernel.Amount
+	MonthlyLivingLocal         kernel.Amount
+	HousingMode                string
+	HousingModeText            string
+	HousingTier                string
+	HousingTierText            string
+	LeaseLockMonths            int
+	OvercrowdedSlots           int
+	CreditLineLimitLocal       kernel.Amount
+	CreditLineUsedLocal        kernel.Amount
+	CreditLineLimitText        string
+	CreditLineUsedText         string
+	ActiveLoans                []LoanRow
+	Employed                   bool
+	Retired                    bool
+	Incarcerated               bool
+	FinanciallyIndependent     bool
+	FinancialHardship          bool
+	CampaignCooldownMonths     int
+	EmployerName               string
+	RoleName                   string
+	RemoteTierText             string
+	SalaryText                 string
+	TenureMonths               int
+	TenureText                 string
+	UnionActive                bool
+	UnionSectorID              string
+	UnionSectorLabel           string
+	UnionDuesLocal             kernel.Amount
+	UnionDuesText              string
+	COLAGapPct                 float64
+	COLACooldownMonths         int
+	COLAAvailable              bool
+	Careers                    []CareerOptionRow
+	OwnedItems                 []OwnedItemRow
+	JournalHistory             []modern.JournalPoint
+	Health                     HealthSummaryView
+	Hobbies                    HobbiesSummaryView
 }
 
 // CountryRow projects one macro economy row for Tab 6 (World).
@@ -1962,6 +1970,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 				v.OvercrowdedSlots = modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, countMinorChildrenInCity(ws, e.Components, actor.ID, pc.ResidenceCityID))
 				if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 					v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
+					v.MonthlyTaxLocal += e.monthlyPayrollPensionLocal(ws, pc, car, cc)
 				}
 				v.MonthlyPassiveIncomeLocal = e.monthlyPassiveIncomeLocal(ws, actor, cc)
 			}
@@ -4074,12 +4083,25 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.COLAAvailable = colaGap >= 0.03 && v.COLACooldownMonths == 0
 			if hasCurGeo {
 				v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, curCC)
+				v.MonthlyPensionContribLocal = e.monthlyPayrollPensionLocal(ws, pc, car, curCC)
+				v.MonthlyTaxLocal += v.MonthlyPensionContribLocal
 			} else {
 				v.MonthlyIncomeLocal = car.MonthlySalary
 			}
 		}
 		if hasCurGeo {
 			v.MonthlyPassiveIncomeLocal = e.monthlyPassiveIncomeLocal(ws, actor, curCC)
+		}
+		if retUSD := modern.EstimateTotalRetirementBalanceUSD(ws, pc); retUSD > 0 {
+			v.RetirementBalanceText = e.FormatDisplayMoney(retUSD, kernel.ReserveCurrency)
+			v.HasRetirementInfo = true
+		}
+		if pc.Retired && hasCurGeo {
+			_, _, _, penMonthly := modern.EstimateMonthlyStatePensionBreakdown(ws, e.Components, actor.ID, pc, pc.PensionClaimAge)
+			if penMonthly > 0 {
+				v.StatePensionText = e.FormatDisplayMoney(penMonthly, curCC.Currency)
+				v.HasRetirementInfo = true
+			}
 		}
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 			itEnt := ws.Entities.Get(edge.To)
@@ -4360,6 +4382,37 @@ func (e *Engine) monthlyIncomeAndTaxLocal(
 	taxBps := int64(math.Round(taxRate * 10_000))
 	taxLocal, _ = kernel.MulDiv(incomeLocal, taxBps, 10_000)
 	return incomeLocal, taxLocal
+}
+
+func (e *Engine) monthlyPayrollPensionLocal(
+	ws *kernel.WorldState,
+	pc modern.PersonComponent,
+	car modern.CareerComponent,
+	residenceCC modern.CountryComponent,
+) kernel.Amount {
+	if ws == nil || car.EmployerID == 0 || car.MonthlySalary <= 0 {
+		return 0
+	}
+	taxCC := residenceCC
+	taxCtyID := pc.ResidenceCountryID
+	if pc.TaxResidencyCountryID != 0 {
+		if taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](taxEnt, e.Components, modern.CompCountry); ok {
+				taxCC = cc
+				taxCtyID = pc.TaxResidencyCountryID
+			}
+		}
+	}
+	if !modern.HasHydratedPension(taxCC) || taxCC.PensionEmpRate <= 0 {
+		return 0
+	}
+	contribBase := modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, taxCC.Currency)
+	if med := modern.CountryCityScaledMedianWage(ws, e.Components, taxCtyID, taxCC); med > 0 && contribBase > med*3 {
+		contribBase = med * 3
+	}
+	bps := int64(math.Round(taxCC.PensionEmpRate * 10_000))
+	amtTaxCcy, _ := kernel.MulDiv(contribBase, bps, 10_000)
+	return modern.ConvertCurrencyFX(ws, amtTaxCcy, taxCC.Currency, residenceCC.Currency)
 }
 
 func (e *Engine) buildJobSearchFilterHint(
@@ -4854,6 +4907,12 @@ func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.
 			if coupon, err := kernel.MulDiv(bond.Principal, monthlyBps, 100_000); err == nil && coupon > 0 {
 				total += modern.ConvertCurrencyFX(ws, coupon, bond.Currency, targetCcy)
 			}
+		}
+	}
+	if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC && pc.Retired {
+		_, _, _, penMonthly := modern.EstimateMonthlyStatePensionBreakdown(ws, e.Components, actor.ID, pc, pc.PensionClaimAge)
+		if penMonthly > 0 {
+			total += penMonthly
 		}
 	}
 	return total
