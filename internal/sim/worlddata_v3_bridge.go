@@ -581,6 +581,10 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 			cc.InformalEmpRate = wd.InformalEmpRate
 			dirty = true
 		}
+		if cc.LayoffEPLMult <= 0 && wd.LayoffEPLMult > 0 {
+			cc.LayoffEPLMult = wd.LayoffEPLMult
+			dirty = true
+		}
 		if cc.HomicideRatePer100K <= 0 && wd.HomicideRatePer100K > 0 {
 			cc.HomicideRatePer100K = wd.HomicideRatePer100K
 			dirty = true
@@ -642,6 +646,7 @@ func (e *Engine) reconcileSimLODWorldDataV3(
 			}
 			if lc.InformalEmpRate <= 0 {
 				lc.InformalEmpRate = wd.InformalEmpRate
+				lc.LayoffEPLMult = wd.LayoffEPLMult
 				lc.HomicideRatePer100K = wd.HomicideRatePer100K
 				lc.UpperSecCompletionRate = wd.UpperSecCompletionRate
 				lc.TargetInflation = wd.TargetInflation

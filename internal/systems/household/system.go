@@ -312,17 +312,46 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				)
 				ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
 				pc.DegreeMonthsLeft--
-				// Annual university final exams add genuine academic stress!
+				// Annual university final exams and NCES/CGS-calibrated academic standing review.
+				droppedOut := false
 				if pc.DegreeMonthsLeft > 0 && pc.DegreeMonthsLeft%12 == 0 {
-					examStress := 12.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+examStress, 0, 100)
-					if ent.ID == ws.ActiveActorID {
-						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.uni_exam_passed", map[string]kernel.ParamValue{
-							"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
-						}), nil)
+					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, country.CPIIndex, ws.RedenomFactor[country.Currency])
+					car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+					fullTimeEmployed := hasGeo && hasCar && car.EmployerID != 0 && scaledWage > 0 && car.MonthlySalary >= (scaledWage*55)/100
+					studyFocused := ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusUpskill
+					annHaz := modern.AnnualDegreeDropoutHazard(spec.Tier, ent.BaseStats["core:stat:education"], ent.BaseStats[statStress], pc.Innate, pc.CongenitalTraits, fullTimeEmployed, pc.EnrolledUniTier, studyFocused)
+					totalYears := spec.DurationMonths / 12
+					pCheck := annHaz
+					if totalYears >= 2 {
+						pCheck = clamp(1.0-math.Pow(1.0-annHaz, float64(totalYears)/float64(totalYears-1)), 0.01, 0.65)
+					}
+					if kernel.SplitRNG(ws.Seed, "uni_academic_review", ent.ID, ws.Clock.Tick).Float64() < pCheck {
+						droppedOut = true
+						activatePendingStudentLoans(ctx, ent, &pc, spec.Tier)
+						clearEnrolledDegree(&pc)
+						dropStress := 8.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
+						ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+dropStress, 0, 100)
+						if ent.ID == ws.ActiveActorID {
+							ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.uni_dropped_out", map[string]kernel.ParamValue{
+								"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
+							}), nil)
+						} else if isChildOfActiveActor(ws, ent.ID) {
+							ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_uni_dropped_out", map[string]kernel.ParamValue{
+								"Child":  kernel.EntityParam(ent.ID),
+								"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
+							}), nil)
+						}
+					} else {
+						examStress := 12.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
+						ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+examStress, 0, 100)
+						if ent.ID == ws.ActiveActorID {
+							ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.uni_exam_passed", map[string]kernel.ParamValue{
+								"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
+							}), nil)
+						}
 					}
 				}
-				if pc.DegreeMonthsLeft <= 0 {
+				if !droppedOut && pc.DegreeMonthsLeft <= 0 {
 					if !modern.HasDegree(pc.Degrees, spec.Tier) {
 						pc.Degrees = append(pc.Degrees, spec.Tier)
 					}
@@ -353,43 +382,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					ApplyReliefShock(ctx, ent, &pc, modern.ReliefShockDegreeGraduated(spec.Tier))
 
 					// Activate any deferred student loan contracts tied to this graduation (120-month repayment).
-					if len(pc.PendingStudentLoans) > 0 {
-						keptLoans := pc.PendingStudentLoans[:0]
-						for _, loan := range pc.PendingStudentLoans {
-							if loan.DegreeTier == spec.Tier || loan.DegreeTier == "" {
-								term := loan.TermMonths
-								if term <= 0 {
-									term = 120
-								}
-								monthlyPmt := modern.ComputeMonthlyLoanPayment(loan.Principal, loan.AnnualRate, term)
-								if monthlyPmt > 0 && loan.PayeeID != 0 {
-									ws.Contracts.Add(kernel.Contract{
-										Kind:      "student_loan:" + spec.Tier,
-										Direction: kernel.DirectionOutflow,
-										Priority:  kernel.PriorityUnsecuredDebt,
-										Payer:     ent.ID,
-										Payee:     loan.PayeeID,
-										Resource:  loan.Currency,
-										Amount:    monthlyPmt,
-										OnDefault: kernel.DefaultAccrueArrears,
-										Source:    kernel.NewTextRef("modern.delta.student_loan", nil),
-										CreatedAt: ws.Clock.Tick,
-										ExpiresAt: ws.Clock.Tick + kernel.Tick(term),
-										Active:    true,
-									})
-									if ent.ID == ws.ActiveActorID {
-										ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.student_loan_started", map[string]kernel.ParamValue{
-											"Degree":  kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
-											"Monthly": kernel.MoneyValParam(monthlyPmt, loan.Currency),
-										}), nil)
-									}
-								}
-							} else {
-								keptLoans = append(keptLoans, loan)
-							}
-						}
-						pc.PendingStudentLoans = keptLoans
-					}
+					activatePendingStudentLoans(ctx, ent, &pc, spec.Tier)
 
 					// v0.14.1: Study Abroad graduation -> automatic Post-Study Work permit + language & reputation boost.
 					if awardISO != "" {
@@ -424,17 +417,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						}
 					}
 
-					pc.EnrolledDegree = ""
-					pc.EnrolledMajor = ""
-					pc.EnrolledSpecialization = ""
-					pc.EnrolledMinorMajor = ""
-					pc.EnrolledCountryISO3 = ""
-					pc.EnrolledUniTier = ""
-					pc.EnrolledSeatTrack = ""
-					pc.EnrolledLanguageTrack = ""
-					pc.EnrolledFellowshipID = ""
-					pc.EnrolledStipendMonthly = 0
-					pc.DegreeMonthsLeft = 0
+					clearEnrolledDegree(&pc)
 					if ent.ID == ws.ActiveActorID {
 						degFullKey, _ := modern.DegreeLocaleKeys(awardISO, spec.Tier, majorID)
 						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{
@@ -2148,4 +2131,68 @@ func expireTermLifeIfAgedOut(ctx *kernel.TickContext, ent *kernel.Entity, pc *mo
 	if (contractDeactivated || profileHadTerm) && ent.ID == ws.ActiveActorID {
 		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.term_life_expired", nil), nil)
 	}
+}
+
+func isChildOfActiveActor(ws *kernel.WorldState, entID kernel.EntityID) bool {
+	return ws != nil && ws.ActiveActorID != 0 && entID != ws.ActiveActorID &&
+		len(ws.Graph.FindBetween(ws.ActiveActorID, entID, kernel.RelChild)) > 0
+}
+
+func clearEnrolledDegree(pc *modern.PersonComponent) {
+	if pc == nil {
+		return
+	}
+	pc.EnrolledDegree = ""
+	pc.EnrolledMajor = ""
+	pc.EnrolledSpecialization = ""
+	pc.EnrolledMinorMajor = ""
+	pc.EnrolledCountryISO3 = ""
+	pc.EnrolledUniTier = ""
+	pc.EnrolledSeatTrack = ""
+	pc.EnrolledLanguageTrack = ""
+	pc.EnrolledFellowshipID = ""
+	pc.EnrolledStipendMonthly = 0
+	pc.DegreeMonthsLeft = 0
+}
+
+func activatePendingStudentLoans(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, tier string) {
+	if ctx == nil || ent == nil || pc == nil || len(pc.PendingStudentLoans) == 0 {
+		return
+	}
+	ws := ctx.State
+	keptLoans := pc.PendingStudentLoans[:0]
+	for _, loan := range pc.PendingStudentLoans {
+		if loan.DegreeTier == tier || loan.DegreeTier == "" {
+			term := loan.TermMonths
+			if term <= 0 {
+				term = 120
+			}
+			monthlyPmt := modern.ComputeMonthlyLoanPayment(loan.Principal, loan.AnnualRate, term)
+			if monthlyPmt > 0 && loan.PayeeID != 0 {
+				ws.Contracts.Add(kernel.Contract{
+					Kind:      "student_loan:" + tier,
+					Direction: kernel.DirectionOutflow,
+					Priority:  kernel.PriorityUnsecuredDebt,
+					Payer:     ent.ID,
+					Payee:     loan.PayeeID,
+					Resource:  loan.Currency,
+					Amount:    monthlyPmt,
+					OnDefault: kernel.DefaultAccrueArrears,
+					Source:    kernel.NewTextRef("modern.delta.student_loan", nil),
+					CreatedAt: ws.Clock.Tick,
+					ExpiresAt: ws.Clock.Tick + kernel.Tick(term),
+					Active:    true,
+				})
+				if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.student_loan_started", map[string]kernel.ParamValue{
+						"Degree":  kernel.RefParam(kernel.NewTextRef("modern.degree."+tier, nil)),
+						"Monthly": kernel.MoneyValParam(monthlyPmt, loan.Currency),
+					}), nil)
+				}
+			}
+		} else {
+			keptLoans = append(keptLoans, loan)
+		}
+	}
+	pc.PendingStudentLoans = keptLoans
 }

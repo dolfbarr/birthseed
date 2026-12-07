@@ -176,3 +176,65 @@ func TestStudyAbroadGraduationConvertsStudentVisaToPostStudyWork(t *testing.T) {
 		t.Fatalf("expected graduation +4 international reputation boost, got %.1f", hero.BaseStats["core:stat:reputation"])
 	}
 }
+
+func TestUniversityAnnualAcademicDropoutAndLoanActivation(t *testing.T) {
+	t.Parallel()
+
+	droppedSeed := false
+	for seed := uint64(1); seed <= 40 && !droppedSeed; seed++ {
+		reg := kernel.NewComponentRegistry()
+		_ = modern.RegisterAll(reg)
+		ws := kernel.NewWorldState(seed, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+			{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		}, 1, 2, 3)
+		hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+		_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "init")
+
+		usa := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+		_ = kernel.SetComponent(usa, reg, modern.CompCountry, modern.CountryComponent{
+			ISO3: "USA", Currency: "usd", CPIIndex: 1.0, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+		})
+		nyc := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+		_ = kernel.SetComponent(nyc, reg, modern.CompCity, modern.CityComponent{
+			CountryID: usa.ID, MedianFormalWage: 500_000, RentIndex: 1.0, CostOfLivingMult: 1.0,
+		})
+		student := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 80, "core:stat:stress": 88, "core:stat:education": 30},
+		})
+		ws.ActiveActorID = student.ID
+		_ = kernel.SetComponent(student, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 19, CitizenshipCountryID: usa.ID, ResidenceCountryID: usa.ID, ResidenceCityID: nyc.ID,
+			LifestyleTier: modern.LifestyleModest, EnrolledDegree: modern.DegreeBachelors,
+			EnrolledMajor: "cs_ict", EnrolledCountryISO3: "USA", EnrolledUniTier: modern.UniTier4OpenUnderresourced,
+			DegreeMonthsLeft: 37,
+			Innate:           modern.InnateAttributes{Intellect: 7, Willpower: 7, Charisma: 10, Physique: 10, Luck: 10},
+			CongenitalTraits: []string{modern.CongSlowLearner},
+			PendingStudentLoans: []modern.DeferredStudentLoan{{
+				DegreeTier: modern.DegreeBachelors, Principal: 1_200_000, AnnualRate: 0.05,
+				TermMonths: 120, PayeeID: hh.ID, Currency: "usd",
+			}},
+		})
+
+		sys := household.New()
+		ws.Clock.Tick = 1
+		if err := sys.Tick(&kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}); err != nil {
+			t.Fatalf("dropout tick: %v", err)
+		}
+		pc, _, _ := kernel.GetComponent[modern.PersonComponent](student, reg, modern.CompPerson)
+		if pc.EnrolledDegree == "" && pc.DegreeMonthsLeft == 0 {
+			if modern.HasDegree(pc.Degrees, modern.DegreeBachelors) {
+				t.Fatal("dropout must not award degree")
+			}
+			if len(pc.PendingStudentLoans) != 0 || len(ws.Contracts.ActiveOutflows()) == 0 {
+				t.Fatalf("expected dropout to activate pending student loan contract: pending=%v active=%d",
+					pc.PendingStudentLoans, len(ws.Contracts.ActiveOutflows()))
+			}
+			droppedSeed = true
+		}
+	}
+	if !droppedSeed {
+		t.Fatal("expected stressed underprepared open-uni student to trigger annual academic dropout across 40 seeds")
+	}
+}

@@ -387,3 +387,78 @@ func TestGMOverheadReducesEBITDAHybridDragMilestoneAndInsolvency(t *testing.T) {
 		t.Fatalf("expected bankruptcy to unlink CRE premises & set 2m vacancy, got %+v", creAfterInsolv)
 	}
 }
+
+func TestBusinessViabilityShockAndStartupFailureLiquidation(t *testing.T) {
+	t.Parallel()
+
+	sawDistressBump := false
+	sawLiquidation := false
+	for seed := uint64(1); seed <= 120 && (!sawDistressBump || !sawLiquidation); seed++ {
+		reg := kernel.NewComponentRegistry()
+		_ = modern.RegisterAll(reg)
+		ws := kernel.NewWorldState(seed, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+			{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		}, 1, 2, 3)
+
+		capPool := ws.Entities.Add(kernel.Entity{ID: 4, Kind: kernel.KindPool, Alive: true})
+		hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+		_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+		_ = ws.Ledger.Mint(0, capPool.ID, "usd", 500_000_000, "init")
+
+		country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+			"modern:stat:gdp_growth":   -0.06,
+			"modern:stat:unemployment": 0.12,
+		}})
+		_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+			ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.25, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+		})
+		city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+		_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+			CountryID: country.ID, MedianFormalWage: 500_000, RentIndex: 1.0,
+		})
+		owner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+			"core:stat:education": 35, "core:stat:stress": 20, "core:stat:reputation": 10,
+		}})
+		ws.ActiveActorID = owner.ID
+		_ = kernel.SetComponent(owner, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 28, BandwidthCap: 100})
+
+		// Firm 1: deep cash cushion (>3x payroll) suffers viability shock (DistressStreak += 2).
+		cushioned := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true, CreatedAt: 0})
+		_ = ws.Ledger.Mint(0, cushioned.ID, "usd", 50_000_000, "seed")
+		_ = kernel.SetComponent(cushioned, reg, modern.CompFirm, modern.FirmComponent{
+			CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 2, PlayerOwned: true, Productivity: 0.85,
+		})
+		ws.Graph.Add(kernel.Relation{From: owner.ID, To: cushioned.ID, Kind: kernel.RelOwns})
+
+		// Firm 2: thin cash (<1x payroll) under distress liquidates directly.
+		thin := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true, CreatedAt: 0})
+		_ = ws.Ledger.Mint(0, thin.ID, "usd", 200_000, "seed")
+		_ = kernel.SetComponent(thin, reg, modern.CompFirm, modern.FirmComponent{
+			CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 4, PlayerOwned: true, Productivity: 0.80, DistressStreak: 2,
+		})
+		ws.Graph.Add(kernel.Relation{From: owner.ID, To: thin.ID, Kind: kernel.RelOwns})
+
+		sys := business.New(capPool.ID)
+		bus := kernel.NewEventBus()
+		ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+		ws.Clock.Tick = 5
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("viability tick: %v", err)
+		}
+		_ = bus.Drain(ctx)
+		if err := ws.Ledger.VerifyConservation(); err != nil {
+			t.Fatalf("conservation: %v", err)
+		}
+		cAfter, _, _ := kernel.GetComponent[modern.FirmComponent](cushioned, reg, modern.CompFirm)
+		if cAfter.DistressStreak >= 2 {
+			sawDistressBump = true
+		}
+		if !thin.Alive {
+			sawLiquidation = true
+		}
+	}
+	if !sawDistressBump || !sawLiquidation {
+		t.Fatalf("expected both cushioned viability shock (%v) and thin startup liquidation (%v)", sawDistressBump, sawLiquidation)
+	}
+}

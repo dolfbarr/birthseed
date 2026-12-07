@@ -1052,7 +1052,7 @@ strings:
   modern.chron.uni_dropped_out:
     text: "Отчисление с программы «{{.Degree}}» по итогам годовой аттестации."
   modern.chron.child_uni_dropped_out:
-    text: "{{.Child}} покинул программу «{{.Degree}}» после годовой аттестации."
+    text: "Ваш ребёнок {{.Child}} {{g:Child:покинул|покинула|покинуло|покинули}} программу «{{.Degree}}» после годовой аттестации."
   modern.story.health_scare.choice_ignore:
     text: "Игнорировать симптомы и жить как раньше"
   modern.story.tax_audit.choice_delay:

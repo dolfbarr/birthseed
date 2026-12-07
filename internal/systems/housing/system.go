@@ -297,26 +297,13 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		if prop.LeaseMonthsLeft > 0 {
 			prop.LeaseMonthsLeft--
 		} else {
-			// Lease renewal turnover / vacancy exposure weighted by RentAskMult & Condition & CRE sector exposure.
-			vacProb := 0.03 + unemp*0.35 + math.Max(0, prop.RentAskMult-1.0)*0.40
-			if prop.RentAskMult < 1.0 {
-				vacProb = math.Max(0.015, vacProb-(1.0-prop.RentAskMult)*0.15)
-			}
-			if prop.Condition < 50.0 {
-				vacProb *= 1.8
-			}
-			if prop.PropertyClass == modern.PropClassRetail {
-				vacProb *= 1.35
-			}
+			var hasBust, hasTW bool
 			if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
-				if _, hasBust := modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID); hasBust {
-					vacProb += 0.05
-				}
-				if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW && prop.PropertyClass == modern.PropClassWarehouse {
-					vacProb += 0.04
-				}
+				_, hasBust = modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID)
+				_, hasTW = modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID)
 			}
-			if rng.Float64() < clamp(vacProb, 0.015, 0.45) {
+			vacProb := modern.ComputeLeaseTurnoverProb(unemp, prop.RentAskMult, prop.Condition, prop.PropertyClass, hasBust, hasTW)
+			if rng.Float64() < clamp(vacProb, 0.08, 0.85) {
 				prop.VacantMonths = 2
 				if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 					return err

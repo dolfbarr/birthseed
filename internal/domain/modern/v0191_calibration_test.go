@@ -87,21 +87,23 @@ func TestV0191CareerEPLLayoffsAndPromotionRungDecay(t *testing.T) {
 		t.Fatal("expected 0 promo chance below perf threshold")
 	}
 
-	// BLS JOLTS US healthy baseline (~8%-16%/yr) & OECD EPL strict ordering (JPN < DEU < USA).
-	usMonth := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 1.0, 68, inn, nil)
+	// BLS JOLTS US healthy baseline (~8%-16%/yr) & OECD EPL inverse strictness hazard ordering (DEU < JPN < GBR < USA).
+	usMonth := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 0.45, 68, inn, nil)
 	usAnnual := 1.0 - math.Pow(1.0-usMonth, 12)
 	if usAnnual < 0.08 || usAnnual > 0.16 {
 		t.Fatalf("US healthy annual layoff %.3f outside [0.08, 0.16]", usAnnual)
 	}
-	deuMonth := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 0.35, 68, inn, nil)
-	jpnMonth := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 0.25, 68, inn, nil)
-	if !(jpnMonth < deuMonth && deuMonth < usMonth) {
-		t.Fatalf("expected OECD EPL ordering JPN < DEU < USA: %.5f < %.5f < %.5f", jpnMonth, deuMonth, usMonth)
+	gbrMonth := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 0.75, 68, inn, nil)
+	jpnMonth := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 1.35, 68, inn, nil)
+	deuMonth := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 1.45, 68, inn, nil)
+	if !(deuMonth < jpnMonth && jpnMonth < gbrMonth && gbrMonth < usMonth) {
+		t.Fatalf("expected OECD EPL hazard ordering DEU < JPN < GBR < USA: %.5f < %.5f < %.5f < %.5f",
+			deuMonth, jpnMonth, gbrMonth, usMonth)
 	}
 
 	lowPerf := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 0.0, 40, inn, nil)
-	highPerf := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 1.0, 88, inn, nil)
-	distressedSenior := modern.LayoffHazardWithRoleAndEPL(0.16, 3, 5, 0.045, 1.0, 68, inn, nil)
+	highPerf := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 0.45, 88, inn, nil)
+	distressedSenior := modern.LayoffHazardWithRoleAndEPL(0.16, 3, 5, 0.045, 0.45, 68, inn, nil)
 	if !(highPerf < usMonth && lowPerf > usMonth && distressedSenior > lowPerf) {
 		t.Fatalf("unexpected EPL layoff sensitivity: highPerf=%.5f base=%.5f lowPerf=%.5f distressed=%.5f",
 			highPerf, usMonth, lowPerf, distressedSenior)

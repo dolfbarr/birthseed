@@ -210,6 +210,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			UpperSecCompletionRate: wdC.UpperSecCompletionRate,
 			ChildLabourRate:        cdef.ChildLabourRate,
 			InformalEmpRate:        wdC.InformalEmpRate,
+			LayoffEPLMult:          wdC.LayoffEPLMult,
 			HomicideRatePer100K:    wdC.HomicideRatePer100K,
 			GDPPerCapitaUSD:        cdef.GDPPerCapitaUSD,
 			WealthParetoAlpha: func() float64 {
@@ -349,6 +350,9 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 				Alive:     true,
 			})
 			defVol, defDiv := modern.DefaultSectorVolAndDiv(sec.ID)
+			if sec.Volatility > 0 {
+				defVol = sec.Volatility
+			}
 			if sec.DividendYield > 0 {
 				defDiv = sec.DividendYield
 			}

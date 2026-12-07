@@ -2,7 +2,6 @@ package modern
 
 import (
 	"cmp"
-	"math"
 	"slices"
 
 	"worldline/internal/kernel"
@@ -490,21 +489,22 @@ func LayoffHazardWithRole(unemp float64, firmDistress, rung int, roleLayoffRisk 
 	return clampApt(h, 0.0, 0.14)
 }
 
-// LayoffHazardWithRoleAndEPL models BLS JOLTS baseline separations + OECD EPL country stringency
+// LayoffHazardWithRoleAndEPL models BLS JOLTS baseline separations + OECD EPL protection strictness
+// (higher LayoffEPLMult = stronger dismissal protection = lower hazard, benchmarked to USA = 0.45)
 // plus firm distress and macro unemployment shocks.
-func LayoffHazardWithRoleAndEPL(unemp float64, firmDistress, rung int, roleLayoffRisk, layoffEPLMult, perf float64, inn InnateAttributes, cong []string) float64 {
-	epl := layoffEPLMult
-	if epl <= 0 {
-		epl = 1.0
+func LayoffHazardWithRoleAndEPL(unemp float64, firmDistress, rung int, roleLayoffRisk, layoffEPLStrictness, perf float64, inn InnateAttributes, cong []string) float64 {
+	eplStrict := layoffEPLStrictness
+	if eplStrict <= 0 {
+		eplStrict = 0.45 // US at-will baseline when unset in synthetic fixtures
 	}
-	epl = clampApt(epl, 0.20, 1.50)
+	eplHazardMult := clampApt(0.45/clampApt(eplStrict, 0.35, 1.80), 0.25, 1.25)
 
 	roleMult := 1.0
 	if roleLayoffRisk > 0 {
 		roleMult = clampApt(roleLayoffRisk/0.03, 0.50, 1.50)
 	}
 
-	annualBase := 0.115 * epl * roleMult
+	annualBase := 0.115 * eplHazardMult * roleMult
 	if perf > 0 && perf < 55 {
 		annualBase *= 1.50
 	} else if perf >= 80 {
@@ -513,7 +513,7 @@ func LayoffHazardWithRoleAndEPL(unemp float64, firmDistress, rung int, roleLayof
 	h := AnnualToTickHazard(clampApt(annualBase, 0.005, 0.50), 12)
 
 	if firmDistress >= 2 {
-		h += 0.025 * float64(firmDistress-1) * roleMult * math.Max(epl, 0.60)
+		h += 0.025 * float64(firmDistress-1) * roleMult * clampApt(eplHazardMult, 0.55, 1.15)
 	}
 	if unemp >= 0.12 {
 		h += (unemp - 0.11) * 0.20 * roleMult

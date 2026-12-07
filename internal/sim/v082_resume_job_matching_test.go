@@ -112,6 +112,11 @@ func TestV082ResumeLifecycleResignEligibilityAndOddsParity(t *testing.T) {
 		curCar.BaseMonthlySalary = 1_200_000
 		curCar.BandwidthCost = 48
 		_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, curCar)
+		if pcReseat, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson); okP && pcReseat.SeveranceMonthsLeft > 0 {
+			pcReseat.SeveranceMonthsLeft = 0
+			pcReseat.SeveranceMonthlyAmt = 0
+			_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcReseat)
+		}
 	}
 
 	// 1. Verify CmdResignJob Preview() is strictly read-only & Plan.GuaranteedDeltas == Execute!

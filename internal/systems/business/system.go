@@ -344,6 +344,40 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		fc.MarketShare = clampVal(fc.MarketShare+shareDelta, 0.01, 0.85)
 
+		ageMonths := int(ws.Clock.Tick - ent.CreatedAt)
+		if ageMonths < 0 {
+			ageMonths = 0
+		}
+		if ageMonths >= 3 {
+			ownerEdu := 50.0
+			ownerInnate := modern.DefaultInnateAttributes()
+			var ownerCong []string
+			if ownerEnt != nil {
+				if ed, okEdu := ownerEnt.BaseStats["core:stat:education"]; okEdu {
+					ownerEdu = ed
+				}
+			}
+			if hasOwnerPC {
+				ownerInnate = ownerPC.Innate
+				ownerCong = ownerPC.CongenitalTraits
+			}
+			cashRunway := float64(ws.Ledger.Balance(bid, fc.Currency)) / float64(maxAmount(operatingPayroll, 1))
+			_, hasCreditShock := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
+			failHaz := modern.MonthlyBusinessFailureHazard(ageMonths, fc.SectorID, gdp, fc.HasGM, fc.Productivity, ownerEdu, ownerInnate, ownerCong, fc.DistressStreak, hasCreditShock, cashRunway)
+			if kernel.SplitRNG(ws.Seed, "biz_viability", bid, ws.Clock.Tick).Float64() < failHaz {
+				if cashRunway >= 3.0 && fc.DistressStreak < 2 {
+					fc.DistressStreak += 2
+					fc.Productivity = clampVal(fc.Productivity-0.08, 0.55, 2.5)
+				} else {
+					s.liquidatePlayerBusiness(ctx, ws, bid, ent, &fc, cc, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
+						return err
+					}
+					continue
+				}
+			}
+		}
+
 		// Reinvestment improves productivity; remaining positive EBITDA pays tax + owner dividend; persistent distress liquidates firm.
 		if ebitda > 0 {
 			fc.DistressStreak = 0
@@ -389,77 +423,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		} else {
 			fc.DistressStreak++
 			if fc.DistressStreak >= 4 && ws.Ledger.Balance(bid, fc.Currency) < operatingPayroll/2 {
-				sweepPool := s.CapitalMarketsPoolID
-				if sweepPool == 0 {
-					sweepPool = cc.HouseholdPoolID
-				}
-				remCash := ws.Ledger.Balance(bid, fc.Currency)
-				if remCash > 0 && sweepPool != 0 {
-					_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, sweepPool, fc.Currency, remCash, "business:insolvency_sweep", false)
-				}
-				for _, c := range ws.Contracts.ActiveOutflows() {
-					if c.Payer == bid {
-						c.Active = false
-					}
-				}
-				ws.Contracts.RebuildIndexes()
-				if fc.PremisesPropertyID != 0 {
-					if pEnt := ws.Entities.Get(fc.PremisesPropertyID); pEnt != nil && pEnt.Alive {
-						if prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); hasP && prop.OccupiedByBusinessID == bid {
-							prop.OccupiedByBusinessID = 0
-							if prop.VacantMonths < 2 {
-								prop.VacantMonths = 2
-							}
-							_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompProperty, prop)
-						}
-					}
-					fc.PremisesPropertyID = 0
-				}
-				ent.Alive = false
-				ctx.Bus.Emit(kernel.Event{
-					Type:     modern.EventFirmBankrupt,
-					Tick:     ws.Clock.Tick,
-					Seq:      ws.NextEventSeq(),
-					SourceID: bid,
-					Payload: modern.FirmBankruptPayload{
-						FirmID:   bid,
-						CityID:   fc.CityID,
-						SectorID: fc.SectorID,
-					},
-				})
-				if ownerEnt != nil && ownerEnt.Alive {
-					ownerEnt.BaseStats["core:stat:reputation"] = clampVal(ownerEnt.BaseStats["core:stat:reputation"]-8.0, -100, 100)
-					rawShock := 14.0
-					if !fc.HasGM {
-						rawShock = 22.0
-					}
-					if hasOwnerPC {
-						shock := modern.StressEventShock(rawShock, ownerPC.Innate, ownerPC.CongenitalTraits, ownerPC.CrisisAdaptation)
-						ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+shock, 0, 100)
-						ownerPC.ActiveTraumas = modern.UpsertTrauma(ownerPC.ActiveTraumas, modern.StressTrauma{
-							ID:            fmt.Sprintf("biz_insolvency:%d", bid),
-							Kind:          "business",
-							SourceKey:     "modern.chron.firm_bankrupt",
-							TargetID:      bid,
-							InitialLoad:   14.0,
-							HalfLifeMo:    5.0,
-							StartTick:     ws.Clock.Tick,
-							ExpiresTick:   ws.Clock.Tick + 12,
-							BWPenalty:     6,
-							BWExpiresTick: ws.Clock.Tick + 2,
-						}, ws.Clock.Tick)
-						ownerPC.CrisisAdaptation = math.Min(0.60, ownerPC.CrisisAdaptation+0.25)
-						_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, ownerPC)
-					} else {
-						ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+rawShock, 0, 100)
-					}
-					if ownerID == ws.ActiveActorID {
-						cause := kernel.NewTextRef("modern.cause.distress", nil)
-						ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.firm_bankrupt", map[string]kernel.ParamValue{
-							"Firm": kernel.EntityParam(bid),
-						}), &cause)
-					}
-				}
+				s.liquidatePlayerBusiness(ctx, ws, bid, ent, &fc, cc, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
 			}
 		}
 
@@ -468,6 +432,91 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
+}
+
+func (s *System) liquidatePlayerBusiness(
+	ctx *kernel.TickContext,
+	ws *kernel.WorldState,
+	bid kernel.EntityID,
+	ent *kernel.Entity,
+	fc *modern.FirmComponent,
+	cc modern.CountryComponent,
+	ownerID kernel.EntityID,
+	ownerEnt *kernel.Entity,
+	ownerPC *modern.PersonComponent,
+	hasOwnerPC bool,
+) {
+	sweepPool := s.CapitalMarketsPoolID
+	if sweepPool == 0 {
+		sweepPool = cc.HouseholdPoolID
+	}
+	remCash := ws.Ledger.Balance(bid, fc.Currency)
+	if remCash > 0 && sweepPool != 0 {
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, sweepPool, fc.Currency, remCash, "business:insolvency_sweep", false)
+	}
+	for _, c := range ws.Contracts.ActiveOutflows() {
+		if c.Payer == bid {
+			c.Active = false
+		}
+	}
+	ws.Contracts.RebuildIndexes()
+	if fc.PremisesPropertyID != 0 {
+		if pEnt := ws.Entities.Get(fc.PremisesPropertyID); pEnt != nil && pEnt.Alive {
+			if prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); hasP && prop.OccupiedByBusinessID == bid {
+				prop.OccupiedByBusinessID = 0
+				if prop.VacantMonths < 2 {
+					prop.VacantMonths = 2
+				}
+				_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompProperty, prop)
+			}
+		}
+		fc.PremisesPropertyID = 0
+	}
+	ent.Alive = false
+	ctx.Bus.Emit(kernel.Event{
+		Type:     modern.EventFirmBankrupt,
+		Tick:     ws.Clock.Tick,
+		Seq:      ws.NextEventSeq(),
+		SourceID: bid,
+		Payload: modern.FirmBankruptPayload{
+			FirmID:   bid,
+			CityID:   fc.CityID,
+			SectorID: fc.SectorID,
+		},
+	})
+	if ownerEnt != nil && ownerEnt.Alive {
+		ownerEnt.BaseStats["core:stat:reputation"] = clampVal(ownerEnt.BaseStats["core:stat:reputation"]-8.0, -100, 100)
+		rawShock := 14.0
+		if !fc.HasGM {
+			rawShock = 22.0
+		}
+		if hasOwnerPC {
+			shock := modern.StressEventShock(rawShock, ownerPC.Innate, ownerPC.CongenitalTraits, ownerPC.CrisisAdaptation)
+			ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+shock, 0, 100)
+			ownerPC.ActiveTraumas = modern.UpsertTrauma(ownerPC.ActiveTraumas, modern.StressTrauma{
+				ID:            fmt.Sprintf("biz_insolvency:%d", bid),
+				Kind:          "business",
+				SourceKey:     "modern.chron.firm_bankrupt",
+				TargetID:      bid,
+				InitialLoad:   14.0,
+				HalfLifeMo:    5.0,
+				StartTick:     ws.Clock.Tick,
+				ExpiresTick:   ws.Clock.Tick + 12,
+				BWPenalty:     6,
+				BWExpiresTick: ws.Clock.Tick + 2,
+			}, ws.Clock.Tick)
+			ownerPC.CrisisAdaptation = math.Min(0.60, ownerPC.CrisisAdaptation+0.25)
+			_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, *ownerPC)
+		} else {
+			ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+rawShock, 0, 100)
+		}
+		if ownerID == ws.ActiveActorID {
+			cause := kernel.NewTextRef("modern.cause.distress", nil)
+			ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.firm_bankrupt", map[string]kernel.ParamValue{
+				"Firm": kernel.EntityParam(bid),
+			}), &cause)
+		}
+	}
 }
 
 func clampVal(v, lo, hi float64) float64 {
@@ -485,6 +534,13 @@ func clampVal(v, lo, hi float64) float64 {
 
 func minAmount(a, b kernel.Amount) kernel.Amount {
 	if a < b {
+		return a
+	}
+	return b
+}
+
+func maxAmount(a, b kernel.Amount) kernel.Amount {
+	if a > b {
 		return a
 	}
 	return b

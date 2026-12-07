@@ -1231,3 +1231,76 @@ func TestCareerParentalLeavePayrollAndThirdTrimesterOnsitePenalty(t *testing.T) 
 		t.Fatalf("expected 450_000 net salary + stipend, got %d", ws.Ledger.Balance(nomad.ID, "usd"))
 	}
 }
+
+func TestCareerEPLLayoffOrderingAndRungDecayPromotion(t *testing.T) {
+	t.Parallel()
+
+	countCountryLayoffs := func(epl float64) int {
+		reg := kernel.NewComponentRegistry()
+		_ = modern.RegisterAll(reg)
+		ws := kernel.NewWorldState(404, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+			{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		}, 1, 2, 3)
+		tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+		hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+		cty := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{"modern:stat:unemployment": 0.04}})
+		_ = kernel.SetComponent(cty, reg, modern.CompCountry, modern.CountryComponent{
+			ISO3: "TST", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.20, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+			LayoffEPLMult: epl,
+		})
+		city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+		_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: cty.ID, MedianFormalWage: 400_000})
+		firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+		_ = ws.Ledger.Mint(0, firm.ID, "usd", 500_000_000, "firm")
+		_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd"})
+
+		npcs := make([]*kernel.Entity, 0, 25)
+		for range 25 {
+			npc := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 80, "core:stat:stress": 20, "core:stat:education": 60}})
+			_ = kernel.SetComponent(npc, reg, modern.CompPerson, modern.PersonComponent{
+				AgeYears: 30, CitizenshipCountryID: cty.ID, ResidenceCountryID: cty.ID, TaxResidencyCountryID: cty.ID,
+				IsPeer: true, Innate: modern.DefaultInnateAttributes(),
+			})
+			_ = kernel.SetComponent(npc, reg, modern.CompCareer, modern.CareerComponent{
+				EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: cty.ID,
+				CareerDefID: "junior_developer", SectorID: "tech", Rung: 2, Currency: "usd",
+				MonthlySalary: 400_000, BaseMonthlySalary: 400_000, Performance: 68, TenureMonths: 12,
+			})
+			npcs = append(npcs, npc)
+		}
+		sys := career.New()
+		ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+		lost := 0
+		for m := 1; m <= 60; m++ {
+			ws.Clock.Tick = kernel.Tick(m)
+			if err := sys.Tick(ctx); err != nil {
+				t.Fatalf("career tick %d: %v", m, err)
+			}
+			for _, npc := range npcs {
+				cNow, _, _ := kernel.GetComponent[modern.CareerComponent](npc, reg, modern.CompCareer)
+				if cNow.EmployerID == 0 {
+					lost++
+					_ = kernel.SetComponent(npc, reg, modern.CompCareer, modern.CareerComponent{
+						EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: cty.ID,
+						CareerDefID: "junior_developer", SectorID: "tech", Rung: 2, Currency: "usd",
+						MonthlySalary: 400_000, BaseMonthlySalary: 400_000, Performance: 68, TenureMonths: 12,
+					})
+				}
+			}
+		}
+		return lost
+	}
+
+	deuLost := countCountryLayoffs(1.45)
+	usaLost := countCountryLayoffs(0.45)
+	if deuLost >= usaLost || usaLost < 5 {
+		t.Fatalf("expected strict OECD EPL layoff protection DEU < USA over 1500 person-months: deu=%d usa=%d", deuLost, usaLost)
+	}
+
+	pL1 := modern.PromotionChanceForRung(1, 84, 36, modern.DefaultInnateAttributes(), nil, 0, true)
+	pL4 := modern.PromotionChanceForRung(4, 84, 36, modern.DefaultInnateAttributes(), nil, 0, true)
+	if pL4 >= pL1 {
+		t.Fatalf("expected rung decay promotion L4 < L1: pL1=%.4f pL4=%.4f", pL1, pL4)
+	}
+}

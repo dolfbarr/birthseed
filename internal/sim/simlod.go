@@ -193,6 +193,7 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 			UpperSecCompletionRate: c.UpperSecCompletionRate,
 			ChildLabourRate:        c.ChildLabourRate,
 			InformalEmpRate:        c.InformalEmpRate,
+			LayoffEPLMult:          c.LayoffEPLMult,
 			HomicideRatePer100K:    c.HomicideRatePer100K,
 			IllnessRiskMult:        hp.IllnessRiskMult,
 			HealthcareRegime:       hp.Regime,
@@ -763,6 +764,7 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		UpperSecCompletionRate: lc.UpperSecCompletionRate,
 		ChildLabourRate:        lc.ChildLabourRate,
 		InformalEmpRate:        lc.InformalEmpRate,
+		LayoffEPLMult:          lc.LayoffEPLMult,
 		HomicideRatePer100K:    lc.HomicideRatePer100K,
 		GDPPerCapitaUSD:        lc.GDPPerCapitaUSD,
 		WealthParetoAlpha:      paretoAlpha,
@@ -885,6 +887,9 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 			Alive:     true,
 		})
 		defVol, defDiv := modern.DefaultSectorVolAndDiv(sec.ID)
+		if sec.Volatility > 0 {
+			defVol = sec.Volatility
+		}
 		if sec.DividendYield > 0 {
 			defDiv = sec.DividendYield
 		}

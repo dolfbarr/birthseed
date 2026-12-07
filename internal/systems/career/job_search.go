@@ -128,7 +128,7 @@ func (s *System) tryAnnualPromotion(
 				}
 				degMatch := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, icDef.RequiredDegree, "", workISO3, hasMeister) ||
 					modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, mgmtDef.RequiredDegree, "", workISO3, hasMeister)
-				prob := modern.PromotionChance(career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+				prob := modern.PromotionChanceForRung(career.Rung, career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 				if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
 					prob = math.Min(prob+uniDelta, 0.90)
 				}
@@ -215,7 +215,7 @@ func (s *System) tryAnnualPromotion(
 				}
 			}
 			degMatch := nextDef.RequiredDegree != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, nextDef.RequiredDegree, "", workISO3, hasMeister)
-			prob := modern.PromotionChance(career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			prob := modern.PromotionChanceForRung(career.Rung, career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 			switch nextDef.ID {
 			case "pro_athlete_allstar":
 				hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
@@ -258,7 +258,7 @@ func (s *System) tryAnnualPromotion(
 	if step, hasNext := modern.NextCareerRung(career.CareerDefID); hasNext {
 		if edu >= step.MinEducation-8 {
 			degMatch := step.PreferredDeg != "" && modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, step.PreferredDeg, "", workISO3, hasMeister)
-			prob := modern.PromotionChance(career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
+			prob := modern.PromotionChanceForRung(career.Rung, career.Performance, effTenure, pc.Innate, pc.CongenitalTraits, firmDistress, degMatch)
 			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
 				prob = math.Min(prob+uniDelta, 0.90)
 			}

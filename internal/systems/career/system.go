@@ -553,15 +553,20 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 7a. Monthly restructuring layoff hazard (respects 6m new-hire grace & 12m post-layoff cooldown unless firm nears bankruptcy).
+		// 7a. Monthly restructuring layoff hazard (respects 12m healthy grace for all hires, 6m distressed active grace & 12m post-layoff cooldown unless firm nears bankruptcy).
 		cooldownOK := pid != ws.ActiveActorID || pc.LastLayoffTick == 0 || ws.Clock.Tick-pc.LastLayoffTick >= 12
-		tenureGraceOK := pid != ws.ActiveActorID || career.TenureMonths >= 6
+		healthyBaseline := firmDistress < 2 && empUnemp < 0.12
+		minGrace := 6
+		if healthyBaseline {
+			minGrace = 12
+		}
+		tenureGraceOK := (!healthyBaseline && pid != ws.ActiveActorID) || career.TenureMonths >= minGrace
 		if pc.PendingLayoff == nil && (firmDistress >= 5 || (tenureGraceOK && cooldownOK)) {
 			roleRisk := 0.03
 			if def, okDef := s.careers[career.CareerDefID]; okDef && def.LayoffRisk > 0 {
 				roleRisk = def.LayoffRisk
 			}
-			hazard := modern.LayoffHazardWithRole(empUnemp, firmDistress, career.Rung, roleRisk, pc.Innate, pc.CongenitalTraits)
+			hazard := modern.LayoffHazardWithRoleAndEPL(empUnemp, firmDistress, career.Rung, roleRisk, empCC.LayoffEPLMult, career.Performance, pc.Innate, pc.CongenitalTraits)
 			if tzLayoffFriction > 0 {
 				hazard = clamp(hazard+tzLayoffFriction, 0, 0.95)
 			}
