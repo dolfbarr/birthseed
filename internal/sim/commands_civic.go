@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -267,7 +268,7 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 				DeltaRef:  bilingualRef(fmt.Sprintf("%dm campaign", resolveTick-state.Clock.Tick), fmt.Sprintf("Кампания %d мес.", resolveTick-state.Clock.Tick)),
 			},
 			{
-				Label:  kernel.NewTextRef("modern.delta.cash", nil),
+				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
 				Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
 				After:  h.eng.FormatDisplayMoney(balBefore-totalCost, cc.Currency),
 				Delta:  "-" + h.eng.FormatDisplayMoney(totalCost, cc.Currency),
@@ -452,7 +453,7 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 				DeltaRef: bilingualRef("4m selection review", "Конкурс 4 мес."),
 			},
 			{
-				Label:  kernel.NewTextRef("modern.delta.cash", nil),
+				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
 				Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
 				After:  h.eng.FormatDisplayMoney(balBefore-fee, cc.Currency),
 				Delta:  "-" + h.eng.FormatDisplayMoney(fee, cc.Currency),
@@ -616,7 +617,7 @@ func (h *campaignActionHandler) Plan(state *kernel.WorldState, payload json.RawM
 	} else if cashCost > 0 {
 		bal := state.Ledger.Balance(actor.ID, cc.Currency)
 		deltas = append(deltas, PlanDelta{
-			Label:  kernel.NewTextRef("modern.delta.cash", nil),
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
 			Before: h.eng.FormatDisplayMoney(bal, cc.Currency),
 			After:  h.eng.FormatDisplayMoney(bal-cashCost, cc.Currency),
 			Delta:  "-" + h.eng.FormatDisplayMoney(cashCost, cc.Currency),
