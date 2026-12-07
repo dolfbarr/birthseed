@@ -25,7 +25,7 @@ type seedCountry struct {
 
 // DefaultAttributions returns mandatory open-data license attributions for worlddata.sqlite.
 func DefaultAttributions() []DataAttribution {
-	return []DataAttribution{
+	attrs := []DataAttribution{
 		{
 			SourceID: "bis_opendata",
 			Name:     "Bank for International Settlements (BIS) Open Data",
@@ -41,6 +41,13 @@ func DefaultAttributions() []DataAttribution {
 			Citation: "Occupational Employment and Wage Statistics percentile bands (10th/50th/90th) for career ceiling calibration.",
 		},
 		{
+			SourceID: "gdacs",
+			Name:     "Global Disaster Alert and Coordination System (GDACS)",
+			License:  "CC BY 4.0",
+			URL:      "https://www.gdacs.org/",
+			Citation: "Global cyclone, flood, and earthquake event hazard exposure layers.",
+		},
+		{
 			SourceID: "geonames",
 			Name:     "GeoNames & Natural Earth",
 			License:  "CC BY 4.0 / Public Domain",
@@ -52,7 +59,14 @@ func DefaultAttributions() []DataAttribution {
 			Name:     "International Labour Organization (ILOSTAT)",
 			License:  "CC BY 4.0",
 			URL:      "https://ilostat.ilo.org/data/bulk/",
-			Citation: "ILOSTAT COND / SDG 8.5.1 ISCO-08 occupation earnings and child labour indicators.",
+			Citation: "ILOSTAT COND / SDG 8.5.1 ISCO-08 occupation earnings, informal employment, and child labour indicators.",
+		},
+		{
+			SourceID: "oecd_sdmx",
+			Name:     "OECD SDMX Open Data",
+			License:  "CC BY 4.0",
+			URL:      "https://sdmx.oecd.org/",
+			Citation: "OECD Taxing Wages, Pensions at a Glance, SOCX, EPL, Housing Overburden, and Insurance Statistics.",
 		},
 		{
 			SourceID: "owid_maddison",
@@ -62,41 +76,64 @@ func DefaultAttributions() []DataAttribution {
 			Citation: "Bolt & van Zanden, Maddison Project Database via Our World in Data.",
 		},
 		{
+			SourceID: "ti_cpi",
+			Name:     "Transparency International Corruption Perceptions Index",
+			License:  "CC BY 4.0",
+			URL:      "https://www.transparency.org/en/cpi",
+			Citation: "National public-sector corruption perception scores (CPI 0..100).",
+		},
+		{
 			SourceID: "unesco_uis",
 			Name:     "UNESCO Institute for Statistics (UIS) & OECD PISA",
 			License:  "CC BY 4.0",
 			URL:      "https://uis.unesco.org/",
-			Citation: "ISCED primary/secondary/tertiary enrollment rates and international learning dispersion benchmarks.",
+			Citation: "ISCED primary/secondary/tertiary enrollment, upper-secondary completion, and learning dispersion benchmarks.",
 		},
 		{
 			SourceID: "unodc",
 			Name:     "UN Office on Drugs and Crime (UNODC)",
 			License:  "UN Open Access Terms",
 			URL:      "https://dataunodc.un.org/",
-			Citation: "National violent crime and justice sentencing baseline indicators.",
+			Citation: "National intentional homicide rates, victimization, and justice sentencing baseline indicators.",
 		},
 		{
 			SourceID: "usgs_noaa",
-			Name:     "USGS Earthquake Hazards & NOAA NCEI Tsunami Database",
+			Name:     "USGS Earthquake Hazards & NOAA IBTrACS / NCEI Tsunami",
 			License:  "Public Domain",
 			URL:      "https://earthquake.usgs.gov/",
-			Citation: "Historical seismic frequency (M>=6.0) and coastal tsunami hazard zone calibration.",
+			Citation: "Historical seismic frequency (M>=5.5), tropical cyclone tracks (IBTrACS), and coastal tsunami run-up zones.",
+		},
+		{
+			SourceID: "wb_wgi_findex",
+			Name:     "World Bank WGI & Global Findex",
+			License:  "CC BY 4.0",
+			URL:      "https://www.worldbank.org/en/publication/globalfindex",
+			Citation: "Worldwide Governance Indicators (Rule of Law) and Global Findex financial account ownership.",
 		},
 		{
 			SourceID: "who_gho",
 			Name:     "World Health Organization Global Health Observatory (GHO)",
 			License:  "CC BY 4.0",
 			URL:      "https://ghoapi.azureedge.net/api",
-			Citation: "WHO GHO life tables, Global Health Estimates mortality causes, and regional morbidity risk.",
+			Citation: "WHO GHO life tables, Global Health Estimates CMNN/NCD mortality causes, and behavioural risk prevalence.",
 		},
 		{
 			SourceID: "worldbank_v2",
 			Name:     "World Bank Open Data API v2 & UN WPP 2024",
 			License:  "CC BY 4.0",
 			URL:      "https://api.worldbank.org/v2/",
-			Citation: "World Development Indicators (GDP, CPI, Unemployment, Life Expectancy, Gini) & UN World Population Prospects 2024 (2026 medium-variant annual births).",
+			Citation: "World Development Indicators (GDP, CPI, Unemployment, Life Expectancy, Gini) & UN World Population Prospects 2024 (2026 medium-variant annual births, ASFR, and abridged life tables).",
+		},
+		{
+			SourceID: "wri_aqueduct",
+			Name:     "World Resources Institute (WRI) Aqueduct Floods",
+			License:  "CC BY 4.0",
+			URL:      "https://www.wri.org/aqueduct",
+			Citation: "City-level fluvial, pluvial, and coastal flood inundation return-period exceedance curves.",
 		},
 	}
+	sortAttributionsCanonical(attrs)
+	return attrs
 }
 
 // DefaultFullEarthDataset generates the calibrated 186-country, 1,116-city deterministic offline dataset
@@ -158,12 +195,15 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 			WealthGini:         clampF(a.wGini, 0.45, 0.90),
 			IncomeTaxRate:      clampF(a.incTax, 0.0, 0.50),
 			CapGainsTaxRate:    clampF(a.cgt, 0.0, 0.40),
-			InheritanceTaxRate: clampF(a.cgt*0.5, 0.0, 0.35),
+			InheritanceTaxRate: resolveInheritanceTaxRate(a.iso3, a.cgt),
 			TZOffset:           a.tz,
-			RegimeType:         a.regime,
+			RegimeType:         normalizeRegimeType(a.iso3, a.regime),
 			Tier:               tier,
 		}
 		applyEmpiricalCountryBaselines(&rec)
+		if tier == "active" {
+			pinCore6CountryOverrides(&rec)
+		}
 		countries = append(countries, rec)
 
 		// Emit 6 calibrated cities per country (named metros + regional hubs).
@@ -186,13 +226,13 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 			}
 			scale := 1.0 / (1.0 + float64(idx)*0.45)
 			cityPop := int64(math.Max(65_000, float64(pop)*0.11*scale))
-			wageLocal := int64(math.Round(baseMonthlyUSD * (1.12 - float64(idx)*0.07) * a.fx * 100.0))
+			wageLocal := int64(math.Round(baseMonthlyUSD * (1.12 - float64(idx)*0.07) * rec.BaseFX * 100.0))
 			if wageLocal < 10_000 {
 				wageLocal = 10_000
 			}
 			col := clampF(baseCOL*(1.12-float64(idx)*0.07), 0.28, 1.75)
 			depth := int64(math.Max(25_000_000, float64(cityPop)*a.gdpPC*0.008))
-			addCity(WorldCityRecord{
+			ci := WorldCityRecord{
 				ID:               id,
 				CountryISO3:      a.iso3,
 				NameEN:           nameEN,
@@ -207,7 +247,10 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 				RentIndex:        clampF(col*1.02, 0.28, 1.95),
 				MonthlyDepthUSD:  depth,
 				IsCapital:        idx == 0,
-			})
+			}
+			pinCore8CityOverrides(&ci)
+			applyCityHazardsV3(&ci, rec)
+			addCity(ci)
 		}
 
 		// Historical OWID/Maddison benchmark snapshots (1900, 1950, 1990, 2026).
@@ -256,9 +299,9 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 			WealthGini:         clampF(e.gini+0.34, 0.52, 0.88),
 			IncomeTaxRate:      clampF(0.12+e.gdpPC/250000.0, 0.05, 0.38),
 			CapGainsTaxRate:    clampF(0.08+e.gdpPC/350000.0, 0.0, 0.28),
-			InheritanceTaxRate: 0.05,
+			InheritanceTaxRate: resolveInheritanceTaxRate(e.iso3, clampF(0.08+e.gdpPC/350000.0, 0.0, 0.28)),
 			TZOffset:           e.tz,
-			RegimeType:         e.regime,
+			RegimeType:         normalizeRegimeType(e.iso3, e.regime),
 			Tier:               "cohort",
 		}
 		applyEmpiricalCountryBaselines(&rec)
@@ -294,7 +337,7 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 			if useNamed {
 				cityID = "world:city:" + strings.ToLower(e.iso3) + "_" + slugify(hubLabels[cIdx][0])
 			}
-			addCity(WorldCityRecord{
+			ci := WorldCityRecord{
 				ID:               cityID,
 				CountryISO3:      e.iso3,
 				NameEN:           hubLabels[cIdx][0],
@@ -309,13 +352,17 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 				RentIndex:        clampF(col*1.00, 0.25, 1.75),
 				MonthlyDepthUSD:  depth,
 				IsCapital:        cIdx == 0,
-			})
+			}
+			pinCore8CityOverrides(&ci)
+			applyCityHazardsV3(&ci, rec)
+			addCity(ci)
 		}
 	}
 
 	slices.SortFunc(countries, func(a, b WorldCountryRecord) int {
 		return strings.Compare(a.ISO3, b.ISO3)
 	})
+	sortCitiesCanonical(cities)
 	return countries, cities, hist, DefaultAttributions()
 }
 
@@ -362,56 +409,9 @@ func clampF(v, lo, hi float64) float64 {
 	return v
 }
 
-// applyEmpiricalCountryBaselines populates UNESCO UIS enrollment rates, ILO child-labour prevalence,
-// WHO GHO morbidity risk, USGS/NOAA seismic hazard, and UNODC violent crime baselines for every country.
+// applyEmpiricalCountryBaselines populates Schema v3 open-data empirical baselines for every country.
 func applyEmpiricalCountryBaselines(c *WorldCountryRecord) {
-	gdp := c.GDPPerCapitaUSD
-	le := c.LifeExpectancy
-
-	// Smooth empirical regressions across 186 nations (clamped to realistic global envelopes).
-	logGDP := math.Log10(math.Max(gdp, 400.0))
-	c.PrimaryEnrollRate = clampF(0.45+0.25*(logGDP-2.5), 0.55, 0.995)
-	c.SecondaryEnrollRate = clampF(0.22+0.34*(logGDP-2.5), 0.25, 0.985)
-	c.TertiaryEnrollRate = clampF(0.05+0.36*(logGDP-2.7), 0.05, 0.90)
-	c.ChildLabourRate = clampF(0.36-0.16*(logGDP-2.6), 0.004, 0.42)
-	c.IllnessRiskMult = clampF(1.0+(76.0-le)*0.045, 0.65, 2.30)
-
-	// Regional seismic & crime defaults before per-country empirical anchors.
-	switch c.Region {
-	case "east_asia", "south_southeast_asia", "latin_america_oceania":
-		c.SeismicHazard = 0.45
-	case "mena":
-		c.SeismicHazard = 0.35
-	case "north_america":
-		c.SeismicHazard = 0.30
-	default:
-		c.SeismicHazard = 0.12
-	}
-	c.CrimeRatePer100K = clampF(16.0-5.5*(logGDP-2.6)+c.IncomeGini*12.0, 0.4, 48.0)
-
-	// Authoritative empirical anchors for the 6 core active economies & high-hazard zones.
-	switch c.ISO3 {
-	case "USA":
-		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate = 0.985, 0.950, 0.850
-		c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K = 0.005, 0.92, 0.35, 6.2
-	case "DEU":
-		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate = 0.992, 0.970, 0.740
-		c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K = 0.004, 0.78, 0.08, 0.9
-	case "JPN":
-		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate = 0.995, 0.985, 0.650
-		c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K = 0.003, 0.68, 0.92, 0.3
-	case "SGP":
-		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate = 0.995, 0.990, 0.900
-		c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K = 0.002, 0.70, 0.10, 0.2
-	case "TUR":
-		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate = 0.955, 0.860, 0.780
-		c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K = 0.045, 0.98, 0.85, 2.7
-	case "NGA":
-		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate = 0.680, 0.460, 0.120
-		c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K = 0.310, 1.85, 0.05, 19.5
-	case "CHL", "IDN", "PHL", "MEX", "PER", "NZL", "GRC", "ITA", "IRN", "NPL":
-		c.SeismicHazard = 0.80
-	}
+	applyEmpiricalCountryBaselinesV3(c)
 }
 
 type extCountry struct {
@@ -427,10 +427,10 @@ func curatedAnchorCountries() []seedCountry {
 		// 6 Core Active Economies (modern-2026; UN WPP 2024 2026 medium-variant / SG ICA actuals)
 		{"USA", "United States", "США", "north_america", "USD", "$", 1.0, 341, 3673, 82000, 0.028, 0.045, 0.041, 79.1, 0.41, 0.85, 0.28, 0.20, -5, "federal_republic", "active", [][2]string{{"New York", "Нью-Йорк"}, {"Austin", "Остин"}, {"San Francisco", "Сан-Франциско"}, {"Chicago", "Чикаго"}, {"Seattle", "Сиэтл"}, {"Miami", "Майами"}}, 40.7, -74.0},
 		{"DEU", "Germany", "Германия", "europe", "EUR", "€", 0.92, 84, 690, 54000, 0.024, 0.032, 0.058, 81.4, 0.31, 0.77, 0.34, 0.26, 1, "parliamentary_democracy", "active", [][2]string{{"Berlin", "Берлин"}, {"Frankfurt", "Франкфурт"}, {"Munich", "Мюнхен"}, {"Hamburg", "Гамбург"}, {"Cologne", "Кёльн"}, {"Stuttgart", "Штутгарт"}}, 52.5, 13.4},
-		{"JPN", "Japan", "Япония", "east_asia", "JPY", "¥", 152.0, 123, 746, 35500, 0.022, 0.008, 0.026, 84.8, 0.33, 0.65, 0.30, 0.20, 9, "parliamentary_democracy", "active", [][2]string{{"Tokyo", "Токио"}, {"Osaka", "Осака"}, {"Yokohama", "Йокогама"}, {"Nagoya", "Нагоя"}, {"Fukuoka", "Фукуока"}, {"Sapporo", "Саппоро"}}, 35.7, 139.7},
+		{"JPN", "Japan", "Япония", "east_asia", "JPY", "¥", 150.0, 123, 746, 35500, 0.022, 0.008, 0.026, 84.8, 0.33, 0.65, 0.30, 0.20, 9, "parliamentary_democracy", "active", [][2]string{{"Tokyo", "Токио"}, {"Osaka", "Осака"}, {"Yokohama", "Йокогама"}, {"Nagoya", "Нагоя"}, {"Fukuoka", "Фукуока"}, {"Sapporo", "Саппоро"}}, 35.7, 139.7},
 		{"SGP", "Singapore", "Сингапур", "south_southeast_asia", "SGD", "S$", 1.34, 6.0, 34, 88000, 0.025, 0.034, 0.021, 84.1, 0.37, 0.78, 0.14, 0.00, 8, "city_state_republic", "active", [][2]string{{"Singapore", "Сингапур"}, {"Jurong East", "Джуронг"}, {"Woodlands", "Вудлендс"}, {"Tampines", "Тампинес"}, {"Changi Hub", "Чанги"}, {"Marina District", "Марина"}}, 1.35, 103.8},
-		{"TUR", "Turkey", "Турция", "mena", "TRY", "₺", 35.5, 86, 1046, 13200, 0.320, 0.360, 0.092, 78.2, 0.43, 0.81, 0.24, 0.15, 3, "presidential_republic", "active", [][2]string{{"Istanbul", "Стамбул"}, {"Ankara", "Анкара"}, {"Izmir", "Измир"}, {"Antalya", "Анталья"}, {"Bursa", "Бурса"}, {"Adana", "Адана"}}, 41.0, 29.0},
-		{"NGA", "Nigeria", "Нигерия", "sub_saharan_africa", "NGN", "₦", 1580.0, 229, 7712, 2100, 0.210, 0.240, 0.055, 55.4, 0.38, 0.82, 0.16, 0.10, 1, "federal_republic", "active", [][2]string{{"Lagos", "Лагос"}, {"Abuja", "Абуджа"}, {"Kano", "Кано"}, {"Port Harcourt", "Порт-Харкорт"}, {"Ibadan", "Ибадан"}, {"Enugu", "Энугу"}}, 6.5, 3.4},
+		{"TUR", "Turkey", "Турция", "mena", "TRY", "₺", 35.0, 86, 1046, 13200, 0.320, 0.360, 0.092, 78.2, 0.43, 0.81, 0.24, 0.15, 3, "presidential_republic", "active", [][2]string{{"Istanbul", "Стамбул"}, {"Ankara", "Анкара"}, {"Izmir", "Измир"}, {"Antalya", "Анталья"}, {"Bursa", "Бурса"}, {"Adana", "Адана"}}, 41.0, 29.0},
+		{"NGA", "Nigeria", "Нигерия", "sub_saharan_africa", "NGN", "₦", 1550.0, 229, 7712, 2100, 0.210, 0.240, 0.055, 55.4, 0.38, 0.82, 0.16, 0.10, 1, "federal_republic", "active", [][2]string{{"Lagos", "Лагос"}, {"Abuja", "Абуджа"}, {"Kano", "Кано"}, {"Port Harcourt", "Порт-Харкорт"}, {"Ibadan", "Ибадан"}, {"Enugu", "Энугу"}}, 6.5, 3.4},
 
 		// 60 Major Global Cohort Economies
 		{"GBR", "United Kingdom", "Великобритания", "europe", "GBP", "£", 0.79, 68, 670, 51000, 0.026, 0.042, 0.044, 81.7, 0.35, 0.74, 0.32, 0.20, 0, "parliamentary_democracy", "cohort", [][2]string{{"London", "Лондон"}, {"Manchester", "Манчестер"}, {"Edinburgh", "Эдинбург"}, {"Birmingham", "Бирмингем"}, {"Bristol", "Бристоль"}, {"Leeds", "Лидс"}}, 51.5, -0.1},

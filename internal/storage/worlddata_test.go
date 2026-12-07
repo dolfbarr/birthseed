@@ -123,7 +123,7 @@ func TestDefaultFullEarthDatasetRoundTrip(t *testing.T) {
 
 	ctx := context.Background()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
-	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 10 {
+	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 15 {
 		t.Fatalf("unexpected dataset sizes: countries=%d cities=%d hist=%d attrs=%d",
 			len(countries), len(cities), len(hist), len(attrs))
 	}
@@ -132,10 +132,12 @@ func TestDefaultFullEarthDatasetRoundTrip(t *testing.T) {
 			c.SecondaryEnrollRate < 0.20 || c.SecondaryEnrollRate > 1.0 ||
 			c.TertiaryEnrollRate < 0.03 || c.TertiaryEnrollRate > 1.0 ||
 			c.ChildLabourRate < 0 || c.ChildLabourRate > 0.50 ||
+			c.InformalEmpRate < 0.05 || c.InformalEmpRate > 0.95 ||
 			c.IllnessRiskMult < 0.50 || c.IllnessRiskMult > 2.50 ||
-			c.SeismicHazard < 0 || c.SeismicHazard > 1.0 ||
+			c.SeismicHazard != 0.0 ||
+			c.HomicideRatePer100K <= 0 ||
 			c.CrimeRatePer100K <= 0 {
-			t.Fatalf("country %s empirical v0.4c calibration out of bounds: %+v", c.ISO3, c)
+			t.Fatalf("country %s empirical v3 calibration out of bounds: %+v", c.ISO3, c)
 		}
 	}
 
@@ -235,21 +237,31 @@ func TestV081UNWPPBirthCalibrationRegionClassifierAndTop15Cities(t *testing.T) {
 		}
 	}
 
-	// Verify fixed applyEmpiricalCountryBaselines regional seismic defaults.
-	if byISO["VNM"].SeismicHazard != 0.45 {
-		t.Fatalf("expected VNM (south_southeast_asia) seismic hazard 0.45, got %v", byISO["VNM"].SeismicHazard)
+	// Verify Schema v3 empirical calibration fixes (no flat 0.45 country seismic, no Asian crime overstatement, ILO child labour vs informal, zero-estate sovereigns).
+	cityByID := make(map[string]storage.WorldCityRecord, len(cities))
+	for _, ci := range cities {
+		cityByID[ci.ID] = ci
 	}
-	if byISO["BRA"].SeismicHazard != 0.45 {
-		t.Fatalf("expected BRA (latin_america_oceania) seismic hazard 0.45, got %v", byISO["BRA"].SeismicHazard)
+	if byISO["VNM"].SeismicHazard != 0 || byISO["BRA"].SeismicHazard != 0 || byISO["KOR"].SeismicHazard != 0 {
+		t.Fatalf("expected deprecated country SeismicHazard==0 in v3, got VNM=%v BRA=%v KOR=%v",
+			byISO["VNM"].SeismicHazard, byISO["BRA"].SeismicHazard, byISO["KOR"].SeismicHazard)
 	}
-	if byISO["KOR"].SeismicHazard != 0.45 {
-		t.Fatalf("expected KOR (east_asia) seismic hazard 0.45, got %v", byISO["KOR"].SeismicHazard)
+	if cityByID["modern:city:tokyo"].SeismicAnnualProb <= cityByID["modern:city:nyc"].SeismicAnnualProb ||
+		cityByID["world:city:usa_san_francisco"].SeismicAnnualProb <= cityByID["modern:city:nyc"].SeismicAnnualProb {
+		t.Fatalf("expected Ring-of-Fire city seismic exposure > NYC: tokyo=%v sf=%v nyc=%v",
+			cityByID["modern:city:tokyo"].SeismicAnnualProb, cityByID["world:city:usa_san_francisco"].SeismicAnnualProb, cityByID["modern:city:nyc"].SeismicAnnualProb)
 	}
-	if byISO["EGY"].SeismicHazard != 0.35 {
-		t.Fatalf("expected EGY (mena) seismic hazard 0.35, got %v", byISO["EGY"].SeismicHazard)
+	if byISO["IDN"].HomicideRatePer100K > 1.0 || byISO["CHN"].HomicideRatePer100K > 1.0 || byISO["ZAF"].HomicideRatePer100K < 30.0 {
+		t.Fatalf("unexpected UNODC v3 homicide rates: IDN=%v CHN=%v ZAF=%v",
+			byISO["IDN"].HomicideRatePer100K, byISO["CHN"].HomicideRatePer100K, byISO["ZAF"].HomicideRatePer100K)
 	}
-	if byISO["CAN"].SeismicHazard != 0.30 {
-		t.Fatalf("expected CAN (north_america) seismic hazard 0.30, got %v", byISO["CAN"].SeismicHazard)
+	if byISO["IND"].ChildLabourRate > 0.06 || byISO["IND"].InformalEmpRate < 0.70 {
+		t.Fatalf("expected IND child labour <=0.06 and informal >=0.70, got child=%v informal=%v",
+			byISO["IND"].ChildLabourRate, byISO["IND"].InformalEmpRate)
+	}
+	if byISO["SGP"].InheritanceTaxRate != 0 || byISO["SWE"].InheritanceTaxRate != 0 || byISO["CAN"].InheritanceTaxRate != 0 || byISO["RUS"].InheritanceTaxRate != 0 {
+		t.Fatalf("expected statutory 0%% inheritance tax on SGP/SWE/CAN/RUS, got %v/%v/%v/%v",
+			byISO["SGP"].InheritanceTaxRate, byISO["SWE"].InheritanceTaxRate, byISO["CAN"].InheritanceTaxRate, byISO["RUS"].InheritanceTaxRate)
 	}
 
 	// Verify deterministic 7-group Launch Screen region classifier across all 186 nations.

@@ -117,7 +117,7 @@ countries:
     child_labour_rate: 0.01
     gdp_per_capita_usd: 88000
     wealth_pareto_alpha: 1.52
-    region: "southeast_asia"
+    region: "south_southeast_asia"
     illness_risk_mult: 0.70
   - id: "modern:country:tur"
     iso3: TUR

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	_ "modernc.org/sqlite" // Pure-Go SQLite driver
@@ -17,10 +16,14 @@ var (
 	ErrWorldDataSchema      = errors.New("storage: invalid worlddata schema")
 )
 
-const worldDataSchemaVersion = 2
+// WorldDataSchemaVersion is the current immutable worlddata.sqlite schema version.
+const WorldDataSchemaVersion = 3
+
+const worldDataSchemaVersion = WorldDataSchemaVersion
 
 // WorldCountryRecord stores one calibrated sovereign economy row inside immutable worlddata.sqlite.
 type WorldCountryRecord struct {
+	// v2 positional fields preserved for backward readability and snapshot migration.
 	ISO3                string  `json:"iso3"`
 	NameEN              string  `json:"name_en"`
 	NameRU              string  `json:"name_ru"`
@@ -51,12 +54,99 @@ type WorldCountryRecord struct {
 	TertiaryEnrollRate  float64 `json:"tertiary_enroll_rate"`
 	ChildLabourRate     float64 `json:"child_labour_rate"`
 	IllnessRiskMult     float64 `json:"illness_risk_mult"`
-	SeismicHazard       float64 `json:"seismic_hazard"`
+	SeismicHazard       float64 `json:"seismic_hazard"` // deprecated in v3 (0.0); use per-city SeismicAnnualProb
 	CrimeRatePer100K    float64 `json:"crime_rate_per_100k"`
+
+	// v3 Core Macro & Wealth Parity.
+	TargetInflation   float64 `json:"target_inflation"`
+	NaturalUnemp      float64 `json:"natural_unemp"`
+	NeutralRate       float64 `json:"neutral_rate"`
+	WealthParetoAlpha float64 `json:"wealth_pareto_alpha"`
+
+	// v3 WB / ILO / OECD / Findex Labor & Social.
+	InformalEmpRate       float64 `json:"informal_emp_rate"`
+	LayoffEPLMult         float64 `json:"layoff_epl_mult"`
+	AccountOwnershipRate  float64 `json:"account_ownership_rate"`
+	PovertyHeadcountRate  float64 `json:"poverty_headcount_rate"`
+	StrikeDaysPer1K       float64 `json:"strike_days_per_1k"`
+	HousingOverburdenRate float64 `json:"housing_overburden_rate"`
+	InsurancePenetration  float64 `json:"insurance_penetration"`
+
+	// v3 UNODC / TI / WGI Crime & Governance.
+	HomicideRatePer100K       float64 `json:"homicide_rate_per_100k"`
+	ViolentVictimizationRate  float64 `json:"violent_victimization_rate"`
+	PropertyVictimizationRate float64 `json:"property_victimization_rate"`
+	EnforcementClearanceMult  float64 `json:"enforcement_clearance_mult"`
+	CorruptionIndex           float64 `json:"corruption_index"`
+	RuleOfLaw                 float64 `json:"rule_of_law"`
+
+	// v3 Education Completion.
+	UpperSecCompletionRate float64 `json:"upper_sec_completion_rate"`
+
+	// v3 WHO / UN WPP Epidemiology & Demographics.
+	CMNNHazardMult    float64 `json:"cmnn_hazard_mult"`
+	NCDHazardMult     float64 `json:"ncd_hazard_mult"`
+	TobaccoPrev       float64 `json:"tobacco_prev"`
+	AUDPrev           float64 `json:"aud_prev"`
+	TFR               float64 `json:"tfr"`
+	CrudeMarriageRate float64 `json:"crude_marriage_rate"`
+	CrudeDivorceRate  float64 `json:"crude_divorce_rate"`
+	ASFRCurveJSON     string  `json:"asfr_curve_json"`
+	LifeTableQXJSON   string  `json:"life_table_qx_json"`
+
+	// v3 Tax, Pension, Welfare & Heirship (22 cols).
+	TaxRegime           string  `json:"tax_regime"`
+	ExpatRegime         string  `json:"expat_regime"`
+	RemittanceTaxed     bool    `json:"remittance_taxed"`
+	FEIEThresholdUSD    int64   `json:"feie_threshold_usd"`
+	ExitTaxThresholdUSD int64   `json:"exit_tax_threshold_usd"`
+	EstateExemptionUSD  int64   `json:"estate_exemption_usd"`
+	PropCGTExemptMonths int     `json:"prop_cgt_exempt_months"`
+	EqCGTExemptMonths   int     `json:"eq_cgt_exempt_months"`
+	ForcedHeirship      string  `json:"forced_heirship"`
+	CivilWillOptOut     bool    `json:"civil_will_opt_out"`
+	StatRetireAge       int     `json:"stat_retire_age"`
+	PensionEmpRate      float64 `json:"pension_emp_rate"`
+	PensionErRate       float64 `json:"pension_er_rate"`
+	PensionVestYears    int     `json:"pension_vest_years"`
+	PensionFullYears    int     `json:"pension_full_years"`
+	PensionNetReplRate  float64 `json:"pension_net_repl_rate"`
+	PensionSocialFloor  float64 `json:"pension_social_floor"`
+	WrapperArch         string  `json:"wrapper_arch"`
+	WrapperKey          string  `json:"wrapper_key"`
+	WrapperAnnualCapUSD int64   `json:"wrapper_annual_cap_usd"`
+	WrapperMatchRate    float64 `json:"wrapper_match_rate"`
+	WelfareTier         string  `json:"welfare_tier"`
+
+	// v3 Legal, Health, Civic & Identity/Family Law (23 cols).
+	HealthRegime               string  `json:"health_regime"`
+	HealthOOP                  float64 `json:"health_oop"`
+	PaidSickTier               string  `json:"paid_sick_tier"`
+	EducationFundingMult       float64 `json:"education_funding_mult"`
+	PrimaryLangsCSV            string  `json:"primary_langs_csv"`
+	EnglishTier                string  `json:"english_tier"`
+	CivicTrack                 string  `json:"civic_track"`
+	SemiConstMonarchy          bool    `json:"semi_const_monarchy"`
+	ElectionCycleMos           int     `json:"election_cycle_mos"`
+	ExecTermLimit              int     `json:"exec_term_limit"`
+	GenderLGRTier              string  `json:"gender_lgr_tier"`
+	GenderMedTier              string  `json:"gender_med_tier"`
+	MaritalProp                string  `json:"marital_prop"`
+	DivorceAccess              string  `json:"divorce_access"`
+	SentencingTier             string  `json:"sentencing_tier"`
+	VisaCrimStrict             string  `json:"visa_crim_strict"`
+	SameSexUnionTier           string  `json:"same_sex_union_tier"`
+	PublicExpressionRestricted bool    `json:"public_expression_restricted"`
+	ForeignUnionRec            string  `json:"foreign_union_rec"`
+	SameSexParentingTier       string  `json:"same_sex_parenting_tier"`
+	SurrogacyRegime            string  `json:"surrogacy_regime"`
+	ExtraterritorialSurrBan    bool    `json:"extraterritorial_surr_ban"`
+	SocialAcceptanceBand       int     `json:"social_acceptance_band"`
 }
 
 // WorldCityRecord stores one calibrated urban hub inside immutable worlddata.sqlite.
 type WorldCityRecord struct {
+	// v2 positional fields.
 	ID               string  `json:"id"`
 	CountryISO3      string  `json:"country_iso3"`
 	NameEN           string  `json:"name_en"`
@@ -71,6 +161,17 @@ type WorldCityRecord struct {
 	RentIndex        float64 `json:"rent_index"`
 	MonthlyDepthUSD  int64   `json:"monthly_depth_usd"`
 	IsCapital        bool    `json:"is_capital"`
+
+	// v3 multi-hazard vector + zero-drift Core parity & sub-national overrides (9 cols).
+	SeismicAnnualProb      float64 `json:"seismic_annual_prob"`
+	CycloneAnnualProb      float64 `json:"cyclone_annual_prob"`
+	FloodAnnualProb        float64 `json:"flood_annual_prob"`
+	DroughtHeatAnnualProb  float64 `json:"drought_heat_annual_prob"`
+	CoastalTsunamiRisk     bool    `json:"coastal_tsunami_risk"`
+	BuildingCodeResilience float64 `json:"building_code_resilience"`
+	Tier                   string  `json:"tier"` // "active" or "cohort"
+	SectorBonusesJSON      string  `json:"sector_bonuses_json"`
+	UnionTierOverride      string  `json:"union_tier_override"`
 }
 
 // HistoricalSeriesPoint stores an OWID/Maddison multi-century benchmark point.
@@ -97,7 +198,14 @@ type WorldDataStore struct {
 	db     *sql.DB
 }
 
-// WriteWorldDataSQLite builds a clean, compacted, read-only-ready worlddata.sqlite file atomically.
+func boolToInt(v bool) int {
+	if v {
+		return 1
+	}
+	return 0
+}
+
+// WriteWorldDataSQLite builds a clean, compacted, read-only-ready Schema v3 worlddata.sqlite file atomically.
 func WriteWorldDataSQLite(
 	ctx context.Context,
 	dbPath string,
@@ -106,167 +214,58 @@ func WriteWorldDataSQLite(
 	historical []HistoricalSeriesPoint,
 	attributions []DataAttribution,
 ) error {
-	if dbPath == "" {
-		return fmt.Errorf("worlddata path must not be empty")
-	}
-	if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
-		return fmt.Errorf("create worlddata dir: %w", err)
-	}
-	tmpPath := dbPath + ".tmp"
-	_ = os.Remove(tmpPath)
-
-	dsn := fmt.Sprintf("file:%s?_pragma=journal_mode(DELETE)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)", tmpPath)
-	db, err := sql.Open("sqlite", dsn)
-	if err != nil {
-		return fmt.Errorf("open temp worlddata sqlite: %w", err)
-	}
-	cleanup := func() {
-		_ = db.Close()
-		_ = os.Remove(tmpPath)
-	}
-
-	const ddl = `
-CREATE TABLE worlddata_meta (
-	version INTEGER NOT NULL,
-	country_count INTEGER NOT NULL,
-	city_count INTEGER NOT NULL
-);
-CREATE TABLE countries (
-	iso3 TEXT PRIMARY KEY,
-	name_en TEXT NOT NULL,
-	name_ru TEXT NOT NULL,
-	region TEXT NOT NULL,
-	currency_code TEXT NOT NULL,
-	currency_symbol TEXT NOT NULL,
-	base_fx REAL NOT NULL,
-	population INTEGER NOT NULL,
-	annual_births INTEGER NOT NULL,
-	gdp_per_capita_usd REAL NOT NULL,
-	potential_gdp REAL NOT NULL,
-	init_gdp_growth REAL NOT NULL,
-	init_inflation REAL NOT NULL,
-	init_policy_rate REAL NOT NULL,
-	init_unemployment REAL NOT NULL,
-	init_stability REAL NOT NULL,
-	life_expectancy REAL NOT NULL,
-	income_gini REAL NOT NULL,
-	wealth_gini REAL NOT NULL,
-	income_tax_rate REAL NOT NULL,
-	cap_gains_tax_rate REAL NOT NULL,
-	inheritance_tax_rate REAL NOT NULL,
-	tz_offset INTEGER NOT NULL,
-	regime_type TEXT NOT NULL,
-	tier TEXT NOT NULL,
-	primary_enroll_rate REAL NOT NULL,
-	secondary_enroll_rate REAL NOT NULL,
-	tertiary_enroll_rate REAL NOT NULL,
-	child_labour_rate REAL NOT NULL,
-	illness_risk_mult REAL NOT NULL,
-	seismic_hazard REAL NOT NULL,
-	crime_rate_per_100k REAL NOT NULL
-);
-CREATE TABLE cities (
-	id TEXT PRIMARY KEY,
-	country_iso3 TEXT NOT NULL REFERENCES countries(iso3),
-	name_en TEXT NOT NULL,
-	name_ru TEXT NOT NULL,
-	population INTEGER NOT NULL,
-	latitude REAL NOT NULL,
-	longitude REAL NOT NULL,
-	tz_offset INTEGER NOT NULL,
-	median_formal_wage INTEGER NOT NULL,
-	cost_of_living_mult REAL NOT NULL,
-	property_index REAL NOT NULL,
-	rent_index REAL NOT NULL,
-	monthly_depth_usd INTEGER NOT NULL,
-	is_capital INTEGER NOT NULL
-);
-CREATE TABLE historical_series (
-	country_iso3 TEXT NOT NULL REFERENCES countries(iso3),
-	year INTEGER NOT NULL,
-	gdp_per_capita_usd REAL NOT NULL,
-	life_expectancy REAL NOT NULL,
-	energy_clean_share REAL NOT NULL,
-	PRIMARY KEY (country_iso3, year)
-);
-CREATE TABLE data_attributions (
-	source_id TEXT PRIMARY KEY,
-	name TEXT NOT NULL,
-	license TEXT NOT NULL,
-	url TEXT NOT NULL,
-	citation TEXT NOT NULL
-);
-CREATE INDEX idx_countries_region ON countries(region);
-CREATE INDEX idx_cities_country ON cities(country_iso3, population DESC);
-CREATE INDEX idx_cities_pop ON cities(population DESC, id ASC);
-CREATE INDEX idx_cities_name_en ON cities(name_en);
-CREATE INDEX idx_cities_name_ru ON cities(name_ru);
-`
-	if _, err := db.ExecContext(ctx, ddl); err != nil {
-		cleanup()
-		return fmt.Errorf("create worlddata schema: %w", err)
-	}
-
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		cleanup()
-		return err
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			_ = tx.Rollback()
-			cleanup()
-		}
-	}()
-
-	if err := insertWorldCountries(ctx, tx, countries); err != nil {
-		return err
-	}
-	if err := insertWorldCities(ctx, tx, cities); err != nil {
-		return err
-	}
-	if err := insertWorldHistorical(ctx, tx, historical); err != nil {
-		return err
-	}
-	if err := insertWorldAttributions(ctx, tx, attributions); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO worlddata_meta(version, country_count, city_count) VALUES (?,?,?);`,
-		worldDataSchemaVersion, len(countries), len(cities)); err != nil {
-		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit worlddata tx: %w", err)
-	}
-	committed = true
-	if _, err := db.ExecContext(ctx, `VACUUM;`); err != nil {
-		cleanup()
-		return fmt.Errorf("vacuum worlddata: %w", err)
-	}
-	if err := db.Close(); err != nil {
-		_ = os.Remove(tmpPath)
-		return fmt.Errorf("close temp worlddata: %w", err)
-	}
-	if err := os.Rename(tmpPath, dbPath); err != nil {
-		_ = os.Remove(tmpPath)
-		return fmt.Errorf("atomic rename worlddata: %w", err)
-	}
-	return nil
+	return WriteWorldDataSQLiteV3(ctx, dbPath, WorldDataBundleV3{
+		Countries:    countries,
+		Cities:       cities,
+		Historical:   historical,
+		Attributions: attributions,
+	})
 }
 
+const countrySelectColumns = `iso3, name_en, name_ru, region, currency_code, currency_symbol, base_fx,
+	population, annual_births, gdp_per_capita_usd, potential_gdp, init_gdp_growth,
+	init_inflation, init_policy_rate, init_unemployment, init_stability, life_expectancy,
+	income_gini, wealth_gini, income_tax_rate, cap_gains_tax_rate, inheritance_tax_rate,
+	tz_offset, regime_type, tier,
+	primary_enroll_rate, secondary_enroll_rate, tertiary_enroll_rate,
+	child_labour_rate, illness_risk_mult, seismic_hazard, crime_rate_per_100k,
+	target_inflation, natural_unemp, neutral_rate, wealth_pareto_alpha,
+	informal_emp_rate, layoff_epl_mult, account_ownership_rate, poverty_headcount_rate,
+	strike_days_per_1k, housing_overburden_rate, insurance_penetration,
+	homicide_rate_per_100k, violent_victimization_rate, property_victimization_rate,
+	enforcement_clearance_mult, corruption_index, rule_of_law, upper_sec_completion_rate,
+	cmnn_hazard_mult, ncd_hazard_mult, tobacco_prev, aud_prev, tfr,
+	crude_marriage_rate, crude_divorce_rate, asfr_curve_json, life_table_qx_json,
+	tax_regime, expat_regime, remittance_taxed, feie_threshold_usd, exit_tax_threshold_usd,
+	estate_exemption_usd, prop_cgt_exempt_months, eq_cgt_exempt_months, forced_heirship,
+	civil_will_opt_out, stat_retire_age, pension_emp_rate, pension_er_rate,
+	pension_vest_years, pension_full_years, pension_net_repl_rate, pension_social_floor,
+	wrapper_arch, wrapper_key, wrapper_annual_cap_usd, wrapper_match_rate, welfare_tier,
+	health_regime, health_oop, paid_sick_tier, education_funding_mult, primary_langs_csv,
+	english_tier, civic_track, semi_const_monarchy, election_cycle_mos, exec_term_limit,
+	gender_lgr_tier, gender_med_tier, marital_prop, divorce_access, sentencing_tier,
+	visa_crim_strict, same_sex_union_tier, public_expression_restricted, foreign_union_rec,
+	same_sex_parenting_tier, surrogacy_regime, extraterritorial_surr_ban, social_acceptance_band`
+
+const citySelectColumns = `id, country_iso3, name_en, name_ru, population, latitude, longitude, tz_offset,
+	median_formal_wage, cost_of_living_mult, property_index, rent_index, monthly_depth_usd, is_capital,
+	seismic_annual_prob, cyclone_annual_prob, flood_annual_prob, drought_heat_annual_prob,
+	coastal_tsunami_risk, building_code_resilience, tier, sector_bonuses_json, union_tier_override`
+
 func insertWorldCountries(ctx context.Context, tx *sql.Tx, countries []WorldCountryRecord) error {
+	const insertSQL = `INSERT INTO countries(` + countrySelectColumns + `) VALUES (` +
+		`?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,` +
+		`?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,` +
+		`?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,` +
+		`?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`
+	stmt, err := tx.PrepareContext(ctx, insertSQL)
+	if err != nil {
+		return fmt.Errorf("prepare insert countries: %w", err)
+	}
+	defer func() { _ = stmt.Close() }()
+
 	for _, c := range countries {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO countries(
-			iso3, name_en, name_ru, region, currency_code, currency_symbol, base_fx,
-			population, annual_births, gdp_per_capita_usd, potential_gdp, init_gdp_growth,
-			init_inflation, init_policy_rate, init_unemployment, init_stability, life_expectancy,
-			income_gini, wealth_gini, income_tax_rate, cap_gains_tax_rate, inheritance_tax_rate,
-			tz_offset, regime_type, tier,
-			primary_enroll_rate, secondary_enroll_rate, tertiary_enroll_rate,
-			child_labour_rate, illness_risk_mult, seismic_hazard, crime_rate_per_100k
-		) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
+		if _, err := stmt.ExecContext(ctx,
 			c.ISO3, c.NameEN, c.NameRU, c.Region, c.CurrencyCode, c.CurrencySymbol, c.BaseFX,
 			c.Population, c.AnnualBirths, c.GDPPerCapitaUSD, c.PotentialGDP, c.InitGDPGrowth,
 			c.InitInflation, c.InitPolicyRate, c.InitUnemployment, c.InitStability, c.LifeExpectancy,
@@ -274,6 +273,23 @@ func insertWorldCountries(ctx context.Context, tx *sql.Tx, countries []WorldCoun
 			c.TZOffset, c.RegimeType, c.Tier,
 			c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate,
 			c.ChildLabourRate, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K,
+			c.TargetInflation, c.NaturalUnemp, c.NeutralRate, c.WealthParetoAlpha,
+			c.InformalEmpRate, c.LayoffEPLMult, c.AccountOwnershipRate, c.PovertyHeadcountRate,
+			c.StrikeDaysPer1K, c.HousingOverburdenRate, c.InsurancePenetration,
+			c.HomicideRatePer100K, c.ViolentVictimizationRate, c.PropertyVictimizationRate,
+			c.EnforcementClearanceMult, c.CorruptionIndex, c.RuleOfLaw, c.UpperSecCompletionRate,
+			c.CMNNHazardMult, c.NCDHazardMult, c.TobaccoPrev, c.AUDPrev, c.TFR,
+			c.CrudeMarriageRate, c.CrudeDivorceRate, c.ASFRCurveJSON, c.LifeTableQXJSON,
+			c.TaxRegime, c.ExpatRegime, boolToInt(c.RemittanceTaxed), c.FEIEThresholdUSD, c.ExitTaxThresholdUSD,
+			c.EstateExemptionUSD, c.PropCGTExemptMonths, c.EqCGTExemptMonths, c.ForcedHeirship,
+			boolToInt(c.CivilWillOptOut), c.StatRetireAge, c.PensionEmpRate, c.PensionErRate,
+			c.PensionVestYears, c.PensionFullYears, c.PensionNetReplRate, c.PensionSocialFloor,
+			c.WrapperArch, c.WrapperKey, c.WrapperAnnualCapUSD, c.WrapperMatchRate, c.WelfareTier,
+			c.HealthRegime, c.HealthOOP, c.PaidSickTier, c.EducationFundingMult, c.PrimaryLangsCSV,
+			c.EnglishTier, c.CivicTrack, boolToInt(c.SemiConstMonarchy), c.ElectionCycleMos, c.ExecTermLimit,
+			c.GenderLGRTier, c.GenderMedTier, c.MaritalProp, c.DivorceAccess, c.SentencingTier,
+			c.VisaCrimStrict, c.SameSexUnionTier, boolToInt(c.PublicExpressionRestricted), c.ForeignUnionRec,
+			c.SameSexParentingTier, c.SurrogacyRegime, boolToInt(c.ExtraterritorialSurrBan), c.SocialAcceptanceBand,
 		); err != nil {
 			return fmt.Errorf("insert country %s: %w", c.ISO3, err)
 		}
@@ -282,17 +298,28 @@ func insertWorldCountries(ctx context.Context, tx *sql.Tx, countries []WorldCoun
 }
 
 func insertWorldCities(ctx context.Context, tx *sql.Tx, cities []WorldCityRecord) error {
+	const insertSQL = `INSERT INTO cities(` + citySelectColumns + `) VALUES (` +
+		`?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`
+	stmt, err := tx.PrepareContext(ctx, insertSQL)
+	if err != nil {
+		return fmt.Errorf("prepare insert cities: %w", err)
+	}
+	defer func() { _ = stmt.Close() }()
+
 	for _, ci := range cities {
-		capInt := 0
-		if ci.IsCapital {
-			capInt = 1
+		tier := ci.Tier
+		if tier == "" {
+			tier = "cohort"
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO cities(
-			id, country_iso3, name_en, name_ru, population, latitude, longitude, tz_offset,
-			median_formal_wage, cost_of_living_mult, property_index, rent_index, monthly_depth_usd, is_capital
-		) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
+		bonuses := ci.SectorBonusesJSON
+		if bonuses == "" {
+			bonuses = "{}"
+		}
+		if _, err := stmt.ExecContext(ctx,
 			ci.ID, ci.CountryISO3, ci.NameEN, ci.NameRU, ci.Population, ci.Latitude, ci.Longitude, ci.TZOffset,
-			ci.MedianFormalWage, ci.CostOfLivingMult, ci.PropertyIndex, ci.RentIndex, ci.MonthlyDepthUSD, capInt,
+			ci.MedianFormalWage, ci.CostOfLivingMult, ci.PropertyIndex, ci.RentIndex, ci.MonthlyDepthUSD, boolToInt(ci.IsCapital),
+			ci.SeismicAnnualProb, ci.CycloneAnnualProb, ci.FloodAnnualProb, ci.DroughtHeatAnnualProb,
+			boolToInt(ci.CoastalTsunamiRisk), ci.BuildingCodeResilience, tier, bonuses, ci.UnionTierOverride,
 		); err != nil {
 			return fmt.Errorf("insert city %s: %w", ci.ID, err)
 		}
@@ -361,17 +388,52 @@ func (w *WorldDataStore) Counts(ctx context.Context) (countries, cities int, err
 	return countries, cities, err
 }
 
+type countryScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanCountryRow(sc countryScanner) (WorldCountryRecord, error) {
+	var c WorldCountryRecord
+	var remitTax, civilOpt, semiConst, pubExpr, extSurr int
+	if err := sc.Scan(
+		&c.ISO3, &c.NameEN, &c.NameRU, &c.Region, &c.CurrencyCode, &c.CurrencySymbol, &c.BaseFX,
+		&c.Population, &c.AnnualBirths, &c.GDPPerCapitaUSD, &c.PotentialGDP, &c.InitGDPGrowth,
+		&c.InitInflation, &c.InitPolicyRate, &c.InitUnemployment, &c.InitStability, &c.LifeExpectancy,
+		&c.IncomeGini, &c.WealthGini, &c.IncomeTaxRate, &c.CapGainsTaxRate, &c.InheritanceTaxRate,
+		&c.TZOffset, &c.RegimeType, &c.Tier,
+		&c.PrimaryEnrollRate, &c.SecondaryEnrollRate, &c.TertiaryEnrollRate,
+		&c.ChildLabourRate, &c.IllnessRiskMult, &c.SeismicHazard, &c.CrimeRatePer100K,
+		&c.TargetInflation, &c.NaturalUnemp, &c.NeutralRate, &c.WealthParetoAlpha,
+		&c.InformalEmpRate, &c.LayoffEPLMult, &c.AccountOwnershipRate, &c.PovertyHeadcountRate,
+		&c.StrikeDaysPer1K, &c.HousingOverburdenRate, &c.InsurancePenetration,
+		&c.HomicideRatePer100K, &c.ViolentVictimizationRate, &c.PropertyVictimizationRate,
+		&c.EnforcementClearanceMult, &c.CorruptionIndex, &c.RuleOfLaw, &c.UpperSecCompletionRate,
+		&c.CMNNHazardMult, &c.NCDHazardMult, &c.TobaccoPrev, &c.AUDPrev, &c.TFR,
+		&c.CrudeMarriageRate, &c.CrudeDivorceRate, &c.ASFRCurveJSON, &c.LifeTableQXJSON,
+		&c.TaxRegime, &c.ExpatRegime, &remitTax, &c.FEIEThresholdUSD, &c.ExitTaxThresholdUSD,
+		&c.EstateExemptionUSD, &c.PropCGTExemptMonths, &c.EqCGTExemptMonths, &c.ForcedHeirship,
+		&civilOpt, &c.StatRetireAge, &c.PensionEmpRate, &c.PensionErRate,
+		&c.PensionVestYears, &c.PensionFullYears, &c.PensionNetReplRate, &c.PensionSocialFloor,
+		&c.WrapperArch, &c.WrapperKey, &c.WrapperAnnualCapUSD, &c.WrapperMatchRate, &c.WelfareTier,
+		&c.HealthRegime, &c.HealthOOP, &c.PaidSickTier, &c.EducationFundingMult, &c.PrimaryLangsCSV,
+		&c.EnglishTier, &c.CivicTrack, &semiConst, &c.ElectionCycleMos, &c.ExecTermLimit,
+		&c.GenderLGRTier, &c.GenderMedTier, &c.MaritalProp, &c.DivorceAccess, &c.SentencingTier,
+		&c.VisaCrimStrict, &c.SameSexUnionTier, &pubExpr, &c.ForeignUnionRec,
+		&c.SameSexParentingTier, &c.SurrogacyRegime, &extSurr, &c.SocialAcceptanceBand,
+	); err != nil {
+		return WorldCountryRecord{}, err
+	}
+	c.RemittanceTaxed = remitTax != 0
+	c.CivilWillOptOut = civilOpt != 0
+	c.SemiConstMonarchy = semiConst != 0
+	c.PublicExpressionRestricted = pubExpr != 0
+	c.ExtraterritorialSurrBan = extSurr != 0
+	return c, nil
+}
+
 // ListCountries returns all countries ordered deterministically by ISO3 ASC.
 func (w *WorldDataStore) ListCountries(ctx context.Context) ([]WorldCountryRecord, error) {
-	rows, err := w.db.QueryContext(ctx, `SELECT
-		iso3, name_en, name_ru, region, currency_code, currency_symbol, base_fx,
-		population, annual_births, gdp_per_capita_usd, potential_gdp, init_gdp_growth,
-		init_inflation, init_policy_rate, init_unemployment, init_stability, life_expectancy,
-		income_gini, wealth_gini, income_tax_rate, cap_gains_tax_rate, inheritance_tax_rate,
-		tz_offset, regime_type, tier,
-		primary_enroll_rate, secondary_enroll_rate, tertiary_enroll_rate,
-		child_labour_rate, illness_risk_mult, seismic_hazard, crime_rate_per_100k
-		FROM countries ORDER BY iso3 ASC;`)
+	rows, err := w.db.QueryContext(ctx, `SELECT `+countrySelectColumns+` FROM countries ORDER BY iso3 ASC;`)
 	if err != nil {
 		return nil, err
 	}
@@ -379,16 +441,8 @@ func (w *WorldDataStore) ListCountries(ctx context.Context) ([]WorldCountryRecor
 
 	var out []WorldCountryRecord
 	for rows.Next() {
-		var c WorldCountryRecord
-		if err := rows.Scan(
-			&c.ISO3, &c.NameEN, &c.NameRU, &c.Region, &c.CurrencyCode, &c.CurrencySymbol, &c.BaseFX,
-			&c.Population, &c.AnnualBirths, &c.GDPPerCapitaUSD, &c.PotentialGDP, &c.InitGDPGrowth,
-			&c.InitInflation, &c.InitPolicyRate, &c.InitUnemployment, &c.InitStability, &c.LifeExpectancy,
-			&c.IncomeGini, &c.WealthGini, &c.IncomeTaxRate, &c.CapGainsTaxRate, &c.InheritanceTaxRate,
-			&c.TZOffset, &c.RegimeType, &c.Tier,
-			&c.PrimaryEnrollRate, &c.SecondaryEnrollRate, &c.TertiaryEnrollRate,
-			&c.ChildLabourRate, &c.IllnessRiskMult, &c.SeismicHazard, &c.CrimeRatePer100K,
-		); err != nil {
+		c, err := scanCountryRow(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -398,25 +452,8 @@ func (w *WorldDataStore) ListCountries(ctx context.Context) ([]WorldCountryRecor
 
 // CountryByISO3 fetches a single country row by 3-letter ISO3 code.
 func (w *WorldDataStore) CountryByISO3(ctx context.Context, iso3 string) (WorldCountryRecord, error) {
-	var c WorldCountryRecord
-	err := w.db.QueryRowContext(ctx, `SELECT
-		iso3, name_en, name_ru, region, currency_code, currency_symbol, base_fx,
-		population, annual_births, gdp_per_capita_usd, potential_gdp, init_gdp_growth,
-		init_inflation, init_policy_rate, init_unemployment, init_stability, life_expectancy,
-		income_gini, wealth_gini, income_tax_rate, cap_gains_tax_rate, inheritance_tax_rate,
-		tz_offset, regime_type, tier,
-		primary_enroll_rate, secondary_enroll_rate, tertiary_enroll_rate,
-		child_labour_rate, illness_risk_mult, seismic_hazard, crime_rate_per_100k
-		FROM countries WHERE iso3 = ?;`, strings.ToUpper(strings.TrimSpace(iso3)),
-	).Scan(
-		&c.ISO3, &c.NameEN, &c.NameRU, &c.Region, &c.CurrencyCode, &c.CurrencySymbol, &c.BaseFX,
-		&c.Population, &c.AnnualBirths, &c.GDPPerCapitaUSD, &c.PotentialGDP, &c.InitGDPGrowth,
-		&c.InitInflation, &c.InitPolicyRate, &c.InitUnemployment, &c.InitStability, &c.LifeExpectancy,
-		&c.IncomeGini, &c.WealthGini, &c.IncomeTaxRate, &c.CapGainsTaxRate, &c.InheritanceTaxRate,
-		&c.TZOffset, &c.RegimeType, &c.Tier,
-		&c.PrimaryEnrollRate, &c.SecondaryEnrollRate, &c.TertiaryEnrollRate,
-		&c.ChildLabourRate, &c.IllnessRiskMult, &c.SeismicHazard, &c.CrimeRatePer100K,
-	)
+	row := w.db.QueryRowContext(ctx, `SELECT `+countrySelectColumns+` FROM countries WHERE iso3 = ?;`, strings.ToUpper(strings.TrimSpace(iso3)))
+	c, err := scanCountryRow(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return WorldCountryRecord{}, fmt.Errorf("%w: %s", ErrWorldCountryNotFound, iso3)
 	}
@@ -425,9 +462,7 @@ func (w *WorldDataStore) CountryByISO3(ctx context.Context, iso3 string) (WorldC
 
 // ListCities returns all cities ordered deterministically by population DESC, id ASC.
 func (w *WorldDataStore) ListCities(ctx context.Context, limit int) ([]WorldCityRecord, error) {
-	query := `SELECT id, country_iso3, name_en, name_ru, population, latitude, longitude, tz_offset,
-		median_formal_wage, cost_of_living_mult, property_index, rent_index, monthly_depth_usd, is_capital
-		FROM cities ORDER BY population DESC, id ASC`
+	query := `SELECT ` + citySelectColumns + ` FROM cities ORDER BY population DESC, id ASC`
 	var rows *sql.Rows
 	var err error
 	if limit > 0 {
@@ -444,9 +479,7 @@ func (w *WorldDataStore) ListCities(ctx context.Context, limit int) ([]WorldCity
 
 // ListCitiesByCountry returns all cities inside countryISO3 ordered by population DESC, id ASC.
 func (w *WorldDataStore) ListCitiesByCountry(ctx context.Context, countryISO3 string) ([]WorldCityRecord, error) {
-	rows, err := w.db.QueryContext(ctx, `SELECT id, country_iso3, name_en, name_ru, population, latitude, longitude, tz_offset,
-		median_formal_wage, cost_of_living_mult, property_index, rent_index, monthly_depth_usd, is_capital
-		FROM cities WHERE country_iso3 = ? ORDER BY population DESC, id ASC;`, strings.ToUpper(strings.TrimSpace(countryISO3)))
+	rows, err := w.db.QueryContext(ctx, `SELECT `+citySelectColumns+` FROM cities WHERE country_iso3 = ? ORDER BY population DESC, id ASC;`, strings.ToUpper(strings.TrimSpace(countryISO3)))
 	if err != nil {
 		return nil, err
 	}
@@ -525,15 +558,18 @@ func scanWorldCities(rows *sql.Rows) ([]WorldCityRecord, error) {
 	var out []WorldCityRecord
 	for rows.Next() {
 		var ci WorldCityRecord
-		var capInt int
+		var capInt, tsunamiInt int
 		if err := rows.Scan(
 			&ci.ID, &ci.CountryISO3, &ci.NameEN, &ci.NameRU, &ci.Population, &ci.Latitude, &ci.Longitude,
 			&ci.TZOffset, &ci.MedianFormalWage, &ci.CostOfLivingMult, &ci.PropertyIndex, &ci.RentIndex,
 			&ci.MonthlyDepthUSD, &capInt,
+			&ci.SeismicAnnualProb, &ci.CycloneAnnualProb, &ci.FloodAnnualProb, &ci.DroughtHeatAnnualProb,
+			&tsunamiInt, &ci.BuildingCodeResilience, &ci.Tier, &ci.SectorBonusesJSON, &ci.UnionTierOverride,
 		); err != nil {
 			return nil, err
 		}
 		ci.IsCapital = capInt != 0
+		ci.CoastalTsunamiRisk = tsunamiInt != 0
 		out = append(out, ci)
 	}
 	return out, rows.Err()
