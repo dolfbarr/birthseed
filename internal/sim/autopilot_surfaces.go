@@ -704,6 +704,112 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default: // contest_indictment
 			cand.Outcome = modern.OutcomeVector{StressDelta: 12, RiskExposure: 50.0, LegalHazard: true}
 		}
+	case modern.StoryletCriminalArrestBooking:
+		switch ch.ID {
+		case "post_bail":
+			var bailUSD kernel.Amount = 800_000
+			if pc.PendingCase != nil && pc.PendingCase.BailUSD > 0 {
+				bailUSD = pc.PendingCase.BailUSD
+			}
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: bailUSD, StressDelta: -2}
+		case "use_bondsman":
+			var feeUSD kernel.Amount = 80_000
+			if pc.PendingCase != nil && pc.PendingCase.BailUSD > 0 {
+				feeUSD = maxAmount(15_000, pc.PendingCase.BailUSD/10)
+			}
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: feeUSD, RiskExposure: 10}
+		default: // wait_detained
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6}
+		}
+	case modern.StoryletCriminalCourtHearing:
+		switch ch.ID {
+		case "accept_plea":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 15}
+		default: // contest_trial
+			cand.Outcome = modern.OutcomeVector{StressDelta: 10, RiskExposure: 45, LegalHazard: prof.Preset != modern.AutopilotPresetUnderworld && pc.LegalDefenseTier == 0}
+		}
+	case modern.StoryletPrisonParoleHearing:
+		switch ch.ID {
+		case "retain_counsel":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 150_000, CareerLiftScore: 4, StressDelta: -4}
+		default:
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 2, StressDelta: -2}
+		}
+	case modern.StoryletPrisonYardConflict:
+		switch ch.ID {
+		case "pay_tribute":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 25_000, StressDelta: 1}
+		case "report_guards":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2, SocialDelta: -2}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 5}
+		}
+	case modern.StoryletPrisonLegalClinic:
+		cand.IsEssential = true
+		cand.Outcome = modern.OutcomeVector{EducationDelta: 2, StressDelta: -2}
+	case modern.StoryletPrisonInfirmaryCheck:
+		switch ch.ID {
+		case "specialist_care":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 150_000, HealthDelta: 18, StressDelta: -6}
+		case "clinic_care":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 8}
+		default:
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -4}
+		}
+	case modern.StoryletGuardContrabandProp:
+		switch ch.ID {
+		case "smuggle_channel":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 120_000, LegalHazard: true, RiskExposure: 35}
+		case "trade_rumors":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2}
+		default:
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -1}
+		}
+	case modern.StoryletGuardParolePull:
+		switch ch.ID {
+		case "bribe_escape":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 2_500_000, LegalHazard: true, RiskExposure: 65}
+		case "scrub_writeups":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 250_000, LegalHazard: true, RiskExposure: 25}
+		default:
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{CareerLiftScore: 2}
+		}
+	case modern.StoryletInmateWhiteCollarCell:
+		switch ch.ID {
+		case "shell_blueprints":
+			cand.Outcome = modern.OutcomeVector{LegalHazard: true, NetWorthDeltaUSD: 200_000}
+		default:
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{EducationDelta: 4}
+		}
+	case modern.StoryletInmateSyndicateLt:
+		switch ch.ID {
+		case "syndicate_sponsor":
+			cand.Outcome = modern.OutcomeVector{LegalHazard: true, NetWorthDeltaUSD: 300_000}
+		default:
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{EducationDelta: 1}
+		}
+	case modern.StoryletPublicExpressionCitation:
+		switch ch.ID {
+		case "go_discreet":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4}
+		case "pay_fine":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 50_000, StressDelta: 3}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 10, RiskExposure: 20}
+		}
 	}
 	_ = pc
 	_ = cc
@@ -1934,25 +2040,108 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		}
 	}
 
-	// 1. Emergency Legal Defense if UnderAudit or Indicted and no defense retained.
-	if (prof.LegalStatus == modern.LegalStatusUnderAudit || prof.LegalStatus == modern.LegalStatusIndicted) &&
-		pc.LegalDefenseTier == 0 && *executed < maxCmds && prof.LiquidCashUSD >= boutiqueDefenseUSD {
+	// 0. Custody Routine & Underworld Operations / Laundering.
+	if prof.LegalStatus == modern.LegalStatusIncarcerated && pc.PrisonState != nil && *executed < maxCmds {
+		wantRoutine := modern.PrisonRoutineWorkshop
+		if prof.Preset == modern.AutopilotPresetUnderworld {
+			wantRoutine = modern.PrisonRoutineHustle
+		} else if !pc.PrisonState.PrisonEduCompleted && !actor.Tags["prison_ged"] {
+			wantRoutine = modern.PrisonRoutineGEDStudy
+		}
+		if modern.NormalizePrisonRoutine(pc.PrisonState.Routine) != wantRoutine {
+			rawR, _ := MarshalPayload(SetPrisonRoutinePayload{Routine: wantRoutine})
+			envR := kernel.CommandEnvelope{Type: CmdSetPrisonRoutine, Payload: rawR}
+			if e.Preview("en", envR).Valid {
+				refR := kernel.NewTextRef("modern.prison.routine."+wantRoutine, nil)
+				scR := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID: "prison_routine", IsEssential: true, Label: refR,
+					Outcome: modern.OutcomeVector{EducationDelta: 3},
+				})
+				if applyScoredEnvelope(e, actor.ID, envR, refR, scR, chronCount) {
+					*executed++
+					return
+				}
+			}
+		}
+	}
+
+	// 1. Emergency Legal Defense if UnderAudit, Indicted, or Arrested and no defense retained.
+	if (prof.LegalStatus == modern.LegalStatusUnderAudit || prof.LegalStatus == modern.LegalStatusIndicted || prof.LegalStatus == modern.LegalStatusArrested) &&
+		pc.LegalDefenseTier == 0 && *executed < maxCmds {
 		tier := 1
 		if prof.ExcessLiquidityUSD >= eliteDefenseUSD {
 			tier = 2
 		}
-		raw, _ := MarshalPayload(LegalDefensePayload{Tier: tier})
-		env := kernel.CommandEnvelope{Type: CmdLegalDefense, Payload: raw}
-		if e.Preview("en", env).Valid {
-			ref := kernel.NewTextRef("modern.autopilot.action.legal_defense", nil)
-			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
-				ID:                "legal_defense",
-				IsEssential:       true,
-				IsLegalCompliance: true,
-				Label:             ref,
-				Outcome:           modern.OutcomeVector{RiskExposure: -2.0, CashCostUSD: boutiqueDefenseUSD},
-			})
-			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+		defCostUSD := modern.ScaledLegalDefenseCostUSD(tier, pc.PendingCase)
+		if prof.LiquidCashUSD >= defCostUSD && defCostUSD > 0 {
+			raw, _ := MarshalPayload(LegalDefensePayload{Tier: tier})
+			env := kernel.CommandEnvelope{Type: CmdLegalDefense, Payload: raw}
+			if e.Preview("en", env).Valid {
+				ref := kernel.NewTextRef("modern.autopilot.action.legal_defense", nil)
+				sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:                "legal_defense",
+					IsEssential:       true,
+					IsLegalCompliance: true,
+					Label:             ref,
+					Outcome:           modern.OutcomeVector{RiskExposure: -2.0, CashCostUSD: defCostUSD},
+				})
+				if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+					*executed++
+					return
+				}
+			}
+		}
+	}
+
+	// 1b. AutopilotPresetUnderworld operations & proceeds laundering when free.
+	if prof.Preset == modern.AutopilotPresetUnderworld && (prof.LegalStatus == modern.LegalStatusClean || prof.LegalStatus == "") && *executed < maxCmds {
+		if pc.DirtyProceedsUSD >= 2_500_000 {
+			for _, mode := range []string{LaunderModeBusinessFront, LaunderModeOffshore} {
+				rawL, _ := MarshalPayload(LaunderProceedsPayload{Mode: mode})
+				envL := kernel.CommandEnvelope{Type: CmdLaunderProceeds, Payload: rawL}
+				if e.Preview("en", envL).Valid {
+					refL := kernel.NewTextRef("ui.cmd.launder_proceeds", nil)
+					scL := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+						ID: "launder_" + mode, IsEssential: true, Label: refL,
+						Outcome: modern.OutcomeVector{NetWorthDeltaUSD: float64(pc.DirtyProceedsUSD) * 0.2},
+					})
+					if applyScoredEnvelope(e, actor.ID, envL, refL, scL, chronCount) {
+						*executed++
+						return
+					}
+				}
+			}
+		}
+		if pc.IllicitHeat < 60 && ws.Clock.Tick%3 == 0 {
+			var bestSc modern.ScoredCandidate
+			var bestEnv kernel.CommandEnvelope
+			var bestOK bool
+			for _, opID := range []string{modern.OffenseFenceGoods, modern.OffenseAutoTheft, modern.OffenseBurglary, modern.OffensePettyTheft} {
+				rawOp, _ := MarshalPayload(CommitOffensePayload{OffenseID: opID})
+				envOp := kernel.CommandEnvelope{Type: CmdCommitOffense, Payload: rawOp}
+				prevOp := e.Preview("en", envOp)
+				if !prevOp.Valid {
+					continue
+				}
+				refOp := kernel.NewTextRef("modern.crime.offense."+opID, nil)
+				candOp := modern.DecisionCandidate{
+					ID: "crime_" + opID, Label: refOp,
+					Outcome: modern.OutcomeVector{
+						NetWorthDeltaUSD: 400_000,
+						LegalHazard:      true,
+						RiskExposure:     18.0,
+					},
+				}
+				if !modern.IsHardExcludedCandidate(prof, candOp) {
+					sc := modern.ScoreCandidate(prof, candOp)
+					if !bestOK || sc.Score > bestSc.Score {
+						bestSc = sc
+						bestEnv = envOp
+						bestOK = true
+					}
+				}
+			}
+			if bestOK && applyScoredEnvelope(e, actor.ID, bestEnv, bestSc.Candidate.Label, bestSc, chronCount) {
 				*executed++
 				return
 			}

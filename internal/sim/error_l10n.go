@@ -1007,6 +1007,44 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 			return fmt.Sprintf("Требуется действующая виза или право свободного въезда (%s).", cName)
 		}
 		return fmt.Sprintf("Requires valid visa or free-movement rights for %s.", cName)
+	case strings.Contains(lower, "crime_blocked_in_custody"):
+		return pick("Action unavailable while detained or incarcerated.", "Действие недоступно под стражей или в заключении.")
+	case strings.Contains(lower, "crime_requires_min_age"):
+		return pick("Too young for this criminal operation.", "Возраст недостаточен для этой операции.")
+	case strings.Contains(lower, "offense cooldown active"):
+		return pick("This operation is still on cooldown.", "Эта операция ещё на перезарядке.")
+	case strings.Contains(lower, "insufficient bandwidth for offense"):
+		return pick("Not enough free bandwidth for this operation.", "Недостаточно свободного ресурса времени для операции.")
+	case strings.Contains(lower, "embezzlement_requires_position"):
+		return pick("Requires career Rung 2+ or an owned business.", "Требуется должность уровня 2+ или собственный бизнес.")
+	case strings.Contains(lower, "tax_fraud_requires_assets"):
+		return pick("Requires an owned business or $100K+ net worth.", "Требуется собственный бизнес или капитал от $100K.")
+	case strings.Contains(lower, "insufficient cash for operation stake"):
+		return pick("Not enough liquid cash for the operation stake.", "Недостаточно наличных для ставки по операции.")
+	case strings.Contains(lower, "prison_routine_requires_incarceration"):
+		return pick("Prison routines are only available while incarcerated.", "Режим заключения доступен только во время отбывания срока.")
+	case strings.Contains(lower, "no_dirty_proceeds_to_launder"):
+		return pick("No illicit proceeds require laundering.", "Нет нелегальных доходов для легализации.")
+	case strings.Contains(lower, "launder_business_requires_owned_firm"):
+		return pick("Owning an active business front is required for this channel.", "Для этого канала требуется действующий собственный бизнес.")
+	case strings.Contains(lower, "launder_offshore_requires_50k"):
+		return pick("Offshore laundering requires at least $50,000 in offshore custody.", "Для офшорной схемы требуется минимум $50,000 в офшоре.")
+	case strings.Contains(lower, "insufficient cash for laundering structuring cost"):
+		return pick("Not enough cash to cover structuring fees and corporate tax.", "Недостаточно наличных на оплату комиссии и корпоративного налога.")
+	case strings.Contains(lower, "expungement_requires_clean_status"):
+		return pick("Expungement requires Clean legal standing.", "Для снятия судимости требуется чистый правовой статус.")
+	case strings.Contains(lower, "expungement cooldown active"):
+		return pick("Expungement filing is on cooldown after a prior denial.", "Повторная подача на снятие судимости на перезарядке.")
+	case strings.Contains(lower, "no_unexpunged_conviction"):
+		return pick("No eligible conviction requires expungement.", "Нет непогашенных судимостей для снятия.")
+	case strings.Contains(lower, "expungement_statutory_wait_active"):
+		return pick("Statutory clean waiting period has not elapsed yet.", "Законный срок ожидания без нарушений ещё не истёк.")
+	case strings.Contains(lower, "insufficient cash for expungement filing"):
+		return pick("Not enough cash for court expungement filing fees.", "Недостаточно средств на госпошлину за снятие судимости.")
+	case strings.Contains(lower, "criminal_record_sector_blocked"):
+		return pick("An unexpunged criminal conviction bars entry into this sector.", "Непогашенная судимость закрывает доступ к этой отрасли.")
+	case strings.Contains(lower, "visa_criminal_inadmissible"):
+		return pick("Inadmissible under target country's criminal-record visa law.", "Запрет на въезд по визовому закону целевой страны из-за судимости.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

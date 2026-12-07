@@ -14,6 +14,7 @@ import (
 	"worldline/internal/systems/agents"
 	"worldline/internal/systems/business"
 	"worldline/internal/systems/career"
+	"worldline/internal/systems/crime"
 	"worldline/internal/systems/events"
 	"worldline/internal/systems/health"
 	"worldline/internal/systems/hobbies"
@@ -224,6 +225,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
 		}
 		modern.HydrateCountryPension(&countryComp)
+		modern.HydrateCountryGovernance(&countryComp)
 		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, countryComp); err != nil {
 			return nil, err
 		}
@@ -421,6 +423,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	careerSys.Subscribe(eng.Bus)
 	bizSys := business.New(capPool.ID)
 	bizSys.Subscribe(eng.Bus)
+	crimeSys := crime.New(capPool.ID)
+	crimeSys.Subscribe(eng.Bus)
 	housingSys := housing.New()
 	housingSys.Subscribe(eng.Bus)
 	socialSys := social.New(capPool.ID)
@@ -442,6 +446,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(migSys)
 	eng.RegisterSystem(careerSys)
 	eng.RegisterSystem(bizSys)
+	eng.RegisterSystem(crimeSys)
 	eng.RegisterSystem(housingSys)
 	eng.RegisterSystem(socialSys)
 	eng.RegisterSystem(hobbies.New())
@@ -465,6 +470,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerPoliticsCommands()
 	eng.registerTechWaveCommands()
 	eng.registerLegalCommands()
+	eng.registerCrimeCommands()
 	eng.registerMigrationCommands()
 	eng.registerResearchCommands()
 	eng.registerHealthCommands()

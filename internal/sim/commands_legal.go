@@ -269,10 +269,7 @@ func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 	}
 
-	baseUSD := boutiqueDefenseUSD
-	if p.Tier == 2 {
-		baseUSD = eliteDefenseUSD
-	}
+	baseUSD := modern.ScaledLegalDefenseCostUSD(p.Tier, pc.PendingCase)
 	fx := state.Ledger.FXRates[cc.Currency]
 	if fx <= 0 {
 		fx = 1.0

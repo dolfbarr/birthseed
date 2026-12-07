@@ -71,6 +71,7 @@ type ActionPlan struct {
 	CommandType      string
 	GuaranteedDeltas []PlanDelta
 	Odds             *wire.OddsBreakdownDTO
+	RiskOdds         *wire.OddsBreakdownDTO
 	OnSuccess        []PlanDelta
 	OnFailure        []PlanDelta
 	InternalData     any // typed execution payload validated during Plan
@@ -107,7 +108,7 @@ func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
 func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
 	var base int
 	switch env.Type {
-	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdApplyJob, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdEndParentalLeaveEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute, CmdCloseRelationship, CmdSetContraception, CmdSetSocialPriority, CmdSetContactPin, CmdToggleDiscreetMode, CmdChangeBelief, CmdFamilyPlan, CmdSetWill, CmdAssignBusinessHeir, CmdHandoverBusiness, CmdManageTermLife, CmdTakeLanguageCourse, CmdNegotiateCOLARaise, CmdManageUnion, CmdContributeRetirement, CmdWithdrawRetirement:
+	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdApplyJob, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdEndSabbaticalEarly, CmdEndParentalLeaveEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute, CmdCloseRelationship, CmdSetContraception, CmdSetSocialPriority, CmdSetContactPin, CmdToggleDiscreetMode, CmdChangeBelief, CmdFamilyPlan, CmdSetWill, CmdAssignBusinessHeir, CmdHandoverBusiness, CmdManageTermLife, CmdTakeLanguageCourse, CmdNegotiateCOLARaise, CmdManageUnion, CmdContributeRetirement, CmdWithdrawRetirement, CmdCommitOffense, CmdSetPrisonRoutine, CmdLaunderProceeds, CmdExpungeRecord:
 		base = 0
 	case CmdApplyVisa:
 		var vp ApplyVisaPayload
@@ -174,12 +175,14 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 			ErrorText:      e.FormatCommandError(lang, err),
 		}
 	}
-	var odds *wire.OddsBreakdownDTO
-	if plan.Odds != nil {
-		cp := *plan.Odds
-		if len(plan.Odds.Factors) > 0 {
-			cp.Factors = make([]wire.OddsFactorDTO, len(plan.Odds.Factors))
-			for i, f := range plan.Odds.Factors {
+	localizeOdds := func(in *wire.OddsBreakdownDTO) *wire.OddsBreakdownDTO {
+		if in == nil {
+			return nil
+		}
+		cp := *in
+		if len(in.Factors) > 0 {
+			cp.Factors = make([]wire.OddsFactorDTO, len(in.Factors))
+			for i, f := range in.Factors {
 				cp.Factors[i] = wire.OddsFactorDTO{
 					Source: wire.LocalizedText{
 						Key:  f.Source.Key,
@@ -189,8 +192,10 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 				}
 			}
 		}
-		odds = &cp
+		return &cp
 	}
+	odds := localizeOdds(plan.Odds)
+	riskOdds := localizeOdds(plan.RiskOdds)
 	deltas := e.renderPlanDeltas(lang, plan.GuaranteedDeltas)
 	costTxt := extractPreviewCostText(deltas)
 	readyBadge := "[Ready]"
@@ -206,6 +211,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 		DurationMonths:   e.CommandDurationMonths(env),
 		GuaranteedDeltas: deltas,
 		Odds:             odds,
+		RiskOdds:         riskOdds,
 		OnSuccess:        e.renderPlanDeltas(lang, plan.OnSuccess),
 		OnFailure:        e.renderPlanDeltas(lang, plan.OnFailure),
 	}

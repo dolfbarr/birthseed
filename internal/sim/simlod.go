@@ -197,6 +197,7 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 			EntityID:            entID,
 		})
 		modern.HydrateSimLODPension(&lodCountries[len(lodCountries)-1])
+		modern.HydrateSimLODGovernance(&lodCountries[len(lodCountries)-1])
 	}
 
 	lodCities := make([]modern.SimLODCity, 0, len(cities))
@@ -748,6 +749,7 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
 	}
 	modern.HydrateCountryPension(&promCC)
+	modern.HydrateCountryGovernance(&promCC)
 	if err := kernel.SetComponent(cEnt, e.Components, modern.CompCountry, promCC); err != nil {
 		return 0, err
 	}

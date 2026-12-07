@@ -68,6 +68,12 @@ type HUDView struct {
 	ComplianceRisk             float64
 	OffshoreBalanceUSD         kernel.Amount
 	IncarceratedUntilTick      kernel.Tick
+	IllicitHeat                float64
+	DirtyProceedsUSD           kernel.Amount
+	UnderworldRep              float64
+	ParoleMonthsLeft           int
+	ActiveConvictions          int
+	RacketActive               bool
 	BioAgeOffsetYears          float64
 	AutopilotEnabled           bool
 	AutopilotPreset            string
@@ -636,6 +642,12 @@ type CharacterView struct {
 	OffshoreJurisdiction       string
 	LegalDefenseTier           int
 	IncarceratedUntilTick      kernel.Tick
+	IllicitHeat                float64
+	DirtyProceedsUSD           kernel.Amount
+	UnderworldRep              float64
+	ParoleMonthsLeft           int
+	ActiveConvictions          int
+	RacketActive               bool
 	BioAgeOffsetYears          float64
 	ConscriptionStatus         string
 	ConscriptionStatusText     string
@@ -1276,7 +1288,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			occupationText = e.resolveCareerRoleLabel(lang, tCar.CareerDefID, tCar.SectorID)
 		} else {
 			switch rel.Kind {
-			case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro:
+			case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelFixer, kernel.RelSyndicateContact:
 				occupationText = e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+rel.Kind, nil))
 			}
 		}
@@ -1513,6 +1525,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor,
 		kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege,
 		kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
+		kernel.RelFixer, kernel.RelSyndicateContact,
 		kernel.RelGuardian, kernel.RelRival,
 	} {
 		for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kind) {
@@ -1922,6 +1935,13 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		v.ComplianceRisk = pc.ComplianceRisk
 		v.OffshoreBalanceUSD = pc.OffshoreBalanceUSD
 		v.IncarceratedUntilTick = pc.IncarceratedUntilTick
+		v.IllicitHeat = pc.IllicitHeat
+		v.DirtyProceedsUSD = pc.DirtyProceedsUSD
+		v.UnderworldRep = pc.UnderworldRep
+		v.ParoleMonthsLeft = pc.ParoleMonthsRemaining
+		actConv, _ := modern.CountActiveConvictions(pc.CriminalRecord)
+		v.ActiveConvictions = actConv
+		v.RacketActive = pc.RacketActive
 		v.BioAgeOffsetYears = pc.BioAgeOffsetYears
 		v.AutopilotEnabled = pc.Autopilot.Enabled
 		if pc.Autopilot.Preset != "" {
@@ -3983,6 +4003,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.OffshoreJurisdiction = pc.OffshoreJurisdiction
 			v.LegalDefenseTier = pc.LegalDefenseTier
 			v.IncarceratedUntilTick = pc.IncarceratedUntilTick
+			v.IllicitHeat = pc.IllicitHeat
+			v.DirtyProceedsUSD = pc.DirtyProceedsUSD
+			v.UnderworldRep = pc.UnderworldRep
+			v.ParoleMonthsLeft = pc.ParoleMonthsRemaining
+			actConv, _ := modern.CountActiveConvictions(pc.CriminalRecord)
+			v.ActiveConvictions = actConv
+			v.RacketActive = pc.RacketActive
 			v.BioAgeOffsetYears = pc.BioAgeOffsetYears
 			v.JournalHistory = slices.Clone(pc.JournalHistory)
 			if taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
@@ -5297,6 +5324,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	if costLocal, ccy, poolID := e.conscriptionInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
+	if costLocal, ccy, poolID := e.crimeInterruptCostLocal(e.State, e.State.Entities.Get(e.State.ActiveActorID), storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	st, ok := e.Bundle.Storylets[storyletID]

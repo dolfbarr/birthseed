@@ -2399,6 +2399,19 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		Command:  hubCmd(CmdLegalDefense, LegalDefensePayload{Tier: 2}),
 	})
 
+	// 8. Crime, Prison & Legal Desk Hub
+	specs = append(specs, ActionSpec{
+		ID:       "world:open_crime_modal",
+		Category: ActionCatWorldCivic,
+		Order:    75,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.crime_hub", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.crime_hub.desc", nil)),
+		Keywords: "crime underworld launder prison parole expunge криминал тень тюрьма удо судимость",
+		Shortcut: "[K]",
+		IntentID: "open_crime_modal",
+	})
+
 	return specs
 }
 

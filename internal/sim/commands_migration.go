@@ -339,6 +339,16 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	}
 	mobProf := modern.CountryMobilityProfileForISO(iso, tgt.GDPPerCapitaUSD)
 	langProf := modern.CountryLanguageProfileForISO(iso)
+	if p.Kind != modern.VisaAsylum && len(pc.CriminalRecord) > 0 {
+		if crimBar, _ := modern.EvaluateCriminalVisaImpact(pc.CriminalRecord, langProf.VisaCriminalStrictness, state.Clock.Tick); crimBar {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Criminal Bar",
+				PrereqTextRU: "Судимость",
+				Detail:       "visa_criminal_inadmissible",
+			}
+		}
+	}
 	redenom := state.RedenomFactor[tgt.Currency]
 	if redenom <= 0 {
 		redenom = 1.0
@@ -393,6 +403,8 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			SectorID:         sectorID,
 			PassportBoost:    passBoost,
 			HasPostStudyWork: av != nil && av.Kind == modern.VisaPostStudyWork,
+			CriminalRecord:   pc.CriminalRecord,
+			NowTick:          state.Clock.Tick,
 		})
 
 	case modern.VisaWorkingHoliday:

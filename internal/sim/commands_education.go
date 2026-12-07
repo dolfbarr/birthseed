@@ -954,6 +954,8 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				ComplianceRisk: pc.ComplianceRisk,
 				SanctionRisk:   cc.SanctionRisk,
 				HasFullFunding: usedVoucher || quote.MonthlyStipendLocal > 0,
+				CriminalRecord: pc.CriminalRecord,
+				NowTick:        state.Clock.Tick,
 			})
 			odds.FinalOdds = clampFloat(odds.FinalOdds*vOdds.FinalOdds, 0.05, 0.96)
 		}

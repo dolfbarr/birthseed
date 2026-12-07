@@ -44,6 +44,7 @@ var (
 		"PropertyClass": true, "PropertyTier": true, "HousingMode": true, "HousingTier": true,
 		"LoanKind": true, "RateType": true, "Class": true, "Tier": true, "UnionSectorID": true,
 		"WrapperArch": true, "WrapperKey": true, "TaxTreatment": true,
+		"OffenseID": true, "ActiveRoutine": true,
 	}
 )
 

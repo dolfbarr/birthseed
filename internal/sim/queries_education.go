@@ -249,6 +249,8 @@ func (e *Engine) QueryStudyAbroadDestinations(lang string) []StudyAbroadDestRow 
 				LegalStatus:    pc.LegalStatus,
 				ComplianceRisk: pc.ComplianceRisk,
 				SanctionRisk:   resCC.SanctionRisk,
+				CriminalRecord: pc.CriminalRecord,
+				NowTick:        ws.Clock.Tick,
 			})
 			visaOdds = int(math.Round(vRes.FinalOdds * 100))
 		}
