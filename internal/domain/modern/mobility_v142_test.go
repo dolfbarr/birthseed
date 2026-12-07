@@ -214,3 +214,88 @@ func TestV142ExpatTaxAutoRegimesAndUSCitizenshipFEIEFTC(t *testing.T) {
 		t.Fatalf("expected 130000 ESP domestic CG and 0 US FTC residual, got host=%d us=%d", hostDomCG, usDomCG)
 	}
 }
+
+func TestV192ExpatRegimesZeroPITAndFEIE(t *testing.T) {
+	t.Parallel()
+
+	for _, iso := range []string{"ARE", "ATG", "BHR", "BHS", "BRN", "KNA", "KWT", "MCO", "OMN", "QAT", "SAU", "VUT"} {
+		if !modern.IsZeroPITISO(iso) {
+			t.Fatalf("expected IsZeroPITISO(%s)=true", iso)
+		}
+	}
+	if modern.IsZeroPITISO("USA") {
+		t.Fatal("expected IsZeroPITISO(USA)=false")
+	}
+	for _, iso := range []string{"CYP", "MLT", "THA"} {
+		if !modern.IsRemittanceTaxedISO(iso) {
+			t.Fatalf("expected IsRemittanceTaxedISO(%s)=true", iso)
+		}
+	}
+	if modern.IsRemittanceTaxedISO("SGP") {
+		t.Fatal("expected IsRemittanceTaxedISO(SGP)=false")
+	}
+
+	for _, tc := range []struct {
+		iso, key string
+	}{
+		{"ESP", "beckham"},
+		{"PRT", "ifici"},
+		{"NLD", "thirty_pct"},
+		{"ITA", "impatriati"},
+		{"HRV", "dnv_exempt"},
+		{"GRC", "nondom_7pct"},
+		{"GBR", "fig_4yr"},
+		{"CHE", "forfait_fiscal"},
+		{"CYP", "nondom_50pct"},
+		{"MLT", "remittance_non_dom"},
+		{"URY", "tax_holiday_11yr"},
+		{"PRI", "act60_resident"},
+		{"THA", "ltr_exempt"},
+		{"DEU", ""},
+	} {
+		if got := modern.ExpatRegimeKeyForISO(tc.iso); got != tc.key {
+			t.Fatalf("ExpatRegimeKeyForISO(%s) = %q, want %q", tc.iso, got, tc.key)
+		}
+	}
+
+	for _, tc := range []struct {
+		iso, sec string
+		edu      float64
+		visa     string
+		wantReg  string
+	}{
+		{"PRT", "tech", 70, modern.VisaSkilledWork, modern.TaxRegimeSpecialExpat},
+		{"NLD", "finance", 65, modern.VisaICT, modern.TaxRegimeSpecialExpat},
+		{"ITA", "finance", 65, modern.VisaSkilledWork, modern.TaxRegimeSpecialExpat},
+		{"HRV", "tech", 60, modern.VisaDigitalNomad, modern.TaxRegimeExemptDNV},
+		{"GRC", "tech", 60, modern.VisaSkilledWork, modern.TaxRegimeSpecialExpat},
+		{"GRC", "finance", 50, modern.VisaInvestor, modern.TaxRegimeSpecialExpat},
+		{"GBR", "finance", 65, modern.VisaSkilledWork, modern.TaxRegimeSpecialExpat},
+		{"CHE", "finance", 65, modern.VisaInvestor, modern.TaxRegimeSpecialExpat},
+		{"CYP", "tech", 65, modern.VisaSkilledWork, modern.TaxRegimeSpecialExpat},
+		{"MLT", "tech", 65, modern.VisaInvestor, modern.TaxRegimeSpecialExpat},
+		{"PRI", "finance", 65, modern.VisaDigitalNomad, modern.TaxRegimeSpecialExpat},
+		{"THA", "tech", 65, modern.VisaDigitalNomad, modern.TaxRegimeSpecialExpat},
+		{"URY", "tech", 65, modern.VisaSkilledWork, modern.TaxRegimeTerritorial},
+		{"SGP", "finance", 65, modern.VisaSkilledWork, modern.TaxRegimeTerritorial},
+		{"DEU", "tech", 65, modern.VisaSkilledWork, modern.TaxRegimeWorldwide},
+	} {
+		reg, _, _, _ := modern.AutoExpatTaxRegimeForArrival(tc.iso, tc.sec, tc.edu, tc.visa)
+		if reg != tc.wantReg {
+			t.Fatalf("AutoExpatTaxRegimeForArrival(%s,%s,%s) = %q, want %q", tc.iso, tc.sec, tc.visa, reg, tc.wantReg)
+		}
+	}
+
+	// Physical presence (>=11/12 ticks abroad) satisfies QualifiesForUSFEIE.
+	var presence []string
+	for i := 0; i < 11; i++ {
+		presence = append(presence, "ESP")
+	}
+	presence = append(presence, "USA")
+	if !modern.QualifiesForUSFEIE(modern.PersonComponent{PresenceWindow: presence}, 99) {
+		t.Fatal("expected 11/12 presence ticks abroad to qualify for FEIE")
+	}
+	if modern.QualifiesForUSFEIE(modern.PersonComponent{PresenceWindow: []string{"USA"}}, 99) {
+		t.Fatal("expected 1 USA tick not to qualify for FEIE")
+	}
+}

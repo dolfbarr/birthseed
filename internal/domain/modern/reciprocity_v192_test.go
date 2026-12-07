@@ -66,4 +66,55 @@ func TestLicenseReciprocityMatrixAndBlocsMask(t *testing.T) {
 	if modern.ReciprocityBlocsMaskForISO("AUS")&modern.ReciprocityBlocTTMRA == 0 {
 		t.Fatal("expected AUS to have ReciprocityBlocTTMRA bit")
 	}
+
+	// 5. Additional blocs & license classes to cover full reciprocity matrix.
+	for _, tc := range []struct {
+		orig, work, item string
+		wantAuto         bool
+		wantFee          float64
+		wantBloc         string
+	}{
+		{"", "DEU", "medical_board_license", true, 0.0, "same_country"},
+		{"DEU", "DEU", "unknown_item_id", true, 0.0, "same_country"},
+		{"DEU", "FRA", "unknown_item_id", true, 0.0, "same_country"},
+		{"DEU", "FRA", "clinical_psych_license", false, 0.15, "eu_eea_ch"},
+		{"AUS", "NZL", "atpl_pilot_license", true, 0.0, "ttmra"},
+		{"USA", "PRI", "bar_exam_license", false, 0.15, "us_territory"},
+		{"USA", "CAN", "drivers_license", true, 0.0, "us_ca"},
+		{"USA", "CAN", "medical_board_license", false, 0.15, "us_ca"},
+		{"USA", "CAN", "atpl_pilot_license", false, 0.10, "us_ca"},
+		{"USA", "CAN", "bar_exam_license", false, 0.25, "us_ca"},
+		{"USA", "CAN", "teaching_license", false, 0.20, "us_ca"},
+		{"SAU", "ARE", "bar_exam_license", false, 0.25, "gcc"},
+		{"SAU", "ARE", "teaching_license", false, 0.15, "gcc"},
+		{"SAU", "ARE", "atpl_pilot_license", false, 0.10, "gcc"},
+		{"SGP", "MYS", "medical_board_license", false, 0.15, "asean_mra"},
+		{"THA", "MYS", "pe_engineering_license", false, 0.15, "asean_mra"},
+		{"SGP", "MYS", "bar_exam_license", false, 0.35, "asean_mra"},
+		{"SGP", "MYS", "teaching_license", false, 0.25, "asean_mra"},
+		{"RUS", "KAZ", "pe_engineering_license", false, 0.10, "eaeu"},
+		{"RUS", "KAZ", "bar_exam_license", false, 0.25, "eaeu"},
+		{"RUS", "KAZ", "atpl_pilot_license", false, 0.10, "eaeu"},
+		{"SEN", "CIV", "atpl_pilot_license", false, 0.15, "cames"},
+		{"DEU", "GBR", "medical_board_license", false, 0.25, "same_family"},
+		{"DEU", "GBR", "bar_exam_license", false, 0.35, "same_family"},
+		{"DEU", "GBR", "atpl_pilot_license", false, 0.15, "same_family"},
+		{"DEU", "GBR", "drivers_license", false, 0.25, "same_family"},
+		{"JPN", "BRA", "medical_board_license", false, 0.50, "cross_system"},
+		{"JPN", "BRA", "pe_engineering_license", false, 0.40, "cross_system"},
+		{"JPN", "BRA", "atpl_pilot_license", false, 0.15, "cross_system"},
+		{"JPN", "BRA", "drivers_license", false, 0.35, "cross_system"},
+	} {
+		got := modern.EvaluateLicenseReciprocity(tc.orig, tc.work, tc.item)
+		if got.AutomaticRecognition != tc.wantAuto || got.FeeMult != tc.wantFee || got.BlocKey != tc.wantBloc {
+			t.Fatalf("EvaluateLicenseReciprocity(%s,%s,%s) = %+v, want auto=%v fee=%.2f bloc=%s",
+				tc.orig, tc.work, tc.item, got, tc.wantAuto, tc.wantFee, tc.wantBloc)
+		}
+	}
+	if modern.ReciprocityBlocsMaskForISO("") != 0 {
+		t.Fatal("expected empty ISO reciprocity mask = 0")
+	}
+	if modern.ReciprocityBlocsMaskForISO("BRA")&modern.ReciprocityBlocMercosur == 0 {
+		t.Fatal("expected BRA to carry ReciprocityBlocMercosur")
+	}
 }

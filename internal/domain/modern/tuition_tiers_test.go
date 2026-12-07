@@ -325,3 +325,90 @@ func TestV0192Global186TuitionParityAndIntlAntiExploit(t *testing.T) {
 		t.Fatalf("expected USA T1 -> DEU zero discount (+0.12), got %.4f", d)
 	}
 }
+
+func TestTuitionParityClassInferenceAndUniTierSignals(t *testing.T) {
+	t.Parallel()
+
+	// 1. SameTuitionParity across every bloc and fallback paths.
+	if !modern.SameTuitionParity("", modern.CountryTuitionProfileFor("USA"), nil, false) {
+		t.Fatal("expected empty studyISO to return true")
+	}
+	for _, tc := range []struct {
+		studyISO string
+		cits     []string
+		hasPR    bool
+		want     bool
+	}{
+		{"AUS", []string{"NZL"}, false, true},
+		{"PRI", []string{"USA"}, false, true},
+		{"RUS", []string{"KAZ"}, false, true},
+		{"SAU", []string{"ARE"}, false, true},
+		{"ARG", []string{"BRA"}, false, true},
+		{"ZAF", []string{"BWA"}, false, true},
+		{"SEN", []string{"CIV"}, false, true},
+		{"GBR", []string{"IRL"}, false, true},
+		{"HKG", []string{"CHN"}, false, true},
+		{"DEU", []string{"", "USA"}, true, true},
+		{"JPN", []string{"BRA"}, false, false},
+	} {
+		p := modern.CountryTuitionProfileFor(tc.studyISO)
+		if got := modern.SameTuitionParity(tc.studyISO, p, tc.cits, tc.hasPR); got != tc.want {
+			t.Fatalf("SameTuitionParity(%s, %v, pr=%v) = %v, want %v", tc.studyISO, tc.cits, tc.hasPR, got, tc.want)
+		}
+	}
+
+	// 2. InferClassFromNetWorthUSD across all 5 tiers.
+	if c := modern.InferClassFromNetWorthUSD(50_000); c != modern.FamilyClassExtremePoverty {
+		t.Fatalf("expected extreme poverty, got %s", c)
+	}
+	if c := modern.InferClassFromNetWorthUSD(500_000); c != modern.FamilyClassWorkingClass {
+		t.Fatalf("expected working class, got %s", c)
+	}
+	if c := modern.InferClassFromNetWorthUSD(5_000_000); c != modern.FamilyClassMiddleClass {
+		t.Fatalf("expected middle class, got %s", c)
+	}
+	if c := modern.InferClassFromNetWorthUSD(50_000_000); c != modern.FamilyClassAffluent {
+		t.Fatalf("expected affluent, got %s", c)
+	}
+	if c := modern.InferClassFromNetWorthUSD(150_000_000); c != modern.FamilyClassUltraWealthy {
+		t.Fatalf("expected ultra wealthy, got %s", c)
+	}
+
+	// 3. InstitutionQualityFor, EduGainMult, GradBonuses, HiringDelta, StartingSalaryMult, PromotionDelta, ResearchDelta across all 4 tiers.
+	usP := modern.CountryTuitionProfileFor("USA")
+	for _, tier := range []modern.InstitutionTier{
+		modern.UniTier1GlobalElite,
+		modern.UniTier2NationalFlagship,
+		modern.UniTier3StandardRegional,
+		modern.UniTier4OpenUnderresourced,
+		modern.InstitutionTier("custom_unknown"),
+	} {
+		_ = modern.InstitutionQualityFor(tier, usP)
+		if m := modern.UniTierEduGainMult(tier); m <= 0 {
+			t.Fatalf("invalid EduGainMult for %s: %v", tier, m)
+		}
+		eduM, _ := modern.UniTierGradBonuses(tier)
+		if eduM <= 0 {
+			t.Fatalf("invalid GradBonuses eduM for %s: %v", tier, eduM)
+		}
+		degs := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "FRA", InstitutionTier: tier}}
+		_ = modern.UniTierHiringDelta(degs, 2)
+		_ = modern.UniTierHiringDeltaForWorkISO(degs, 2, "DEU")
+		_ = modern.UniTierHiringDeltaForWorkISO(degs, 2, "USA")
+		_ = modern.UniTierStartingSalaryMult(degs, 2, 12)
+		_ = modern.UniTierPromotionDelta(degs)
+		_ = modern.UniTierResearchDelta(degs, tier)
+	}
+	if d := modern.UniTierHiringDelta(nil, 2); d != 0 {
+		t.Fatalf("empty earned hiring delta = %v", d)
+	}
+	if s := modern.UniTierStartingSalaryMult(nil, 2, 0); s != 1.0 {
+		t.Fatalf("empty earned salary mult = %v", s)
+	}
+	if modern.HasSameOrHigherEarnedDegree(nil, nil, "unknown_tier") {
+		t.Fatal("unknown degree tier should return false")
+	}
+	if !modern.HasSameOrHigherEarnedDegree([]modern.EarnedDegree{{Tier: modern.DegreePhD}}, nil, modern.DegreeMasters) {
+		t.Fatal("expected PhD to satisfy Masters rank check")
+	}
+}
