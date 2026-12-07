@@ -9,11 +9,14 @@ import (
 
 // National education region profiles for SimLOD fallbacks (v0.8.0 ISCED 2011).
 const (
-	EduRegionBolognaEU    = "bologna_eu"
-	EduRegionCIS          = "cis"
-	EduRegionCommonwealth = "commonwealth"
-	EduRegionNorthAmerica = "north_america"
-	EduRegionGlobal       = "global"
+	EduRegionBolognaEU     = "bologna_eu"
+	EduRegionCIS           = "cis"
+	EduRegionCommonwealth  = "commonwealth"
+	EduRegionNorthAmerica  = "north_america"
+	EduRegionEastSEAsia    = "east_se_asia"
+	EduRegionLatinAmerica  = "latin_american"
+	EduRegionMENAFrancoLMD = "mena_francophone_lmd"
+	EduRegionGlobal        = "global" // fallback for unknown/custom ISO3 only
 )
 
 // Layoff labor-protection tiers (v0.8.0 §4.5).
@@ -32,20 +35,33 @@ const (
 	StoryletCareerLayoffNotice = "career_layoff_notice"
 )
 
-// CountryEducationRegion maps any ISO3 code to its regional education fallback group.
+// CountryEducationRegion maps all 186 canonical ISO3 codes to their higher-education family.
 func CountryEducationRegion(iso3 string) string {
 	switch iso3 {
-	case "USA", "CAN":
+	case "USA", "CAN", "PRI":
 		return EduRegionNorthAmerica
-	case "DEU", "FRA", "ITA", "ESP", "NLD", "BEL", "AUT", "CHE", "SWE", "NOR", "DNK", "FIN",
-		"POL", "CZE", "HUN", "PRT", "GRC", "ROU", "BGR", "HRV", "SVK", "SVN", "EST", "LVA",
-		"LTU", "LUX", "ISL", "SRB", "UKR", "BIH", "MKD", "ALB", "MNE", "MDA", "GEO", "ARM":
+	case "AUT", "CZE", "DEU", "DNK", "EST", "FIN", "GRC", "ISL", "LUX", "NOR", "POL", "SVK", "SVN", "SWE", "TUR",
+		"ALB", "AND", "BEL", "BIH", "BGR", "CHE", "FRA", "GEO", "HRV", "HUN", "ISR", "ITA", "LIE", "LTU", "LVA",
+		"MCO", "MDA", "MKD", "MNE", "NLD", "PRT", "ROU", "SMR", "SRB", "ESP":
 		return EduRegionBolognaEU
-	case "RUS", "BLR", "KAZ", "UZB", "KGZ", "TJK", "TKM", "AZE":
+	case "RUS", "BLR", "UKR", "KAZ", "UZB", "KGZ", "TJK", "TKM", "AZE", "ARM":
 		return EduRegionCIS
-	case "GBR", "IRL", "AUS", "NZL", "SGP", "IND", "PAK", "BGD", "LKA", "MYS", "ZAF", "NGA",
-		"KEN", "GHA", "TZA", "UGA", "ZMB", "ZWE", "BWA", "JAM", "TTO", "MLT", "CYP":
+	case "GBR", "AUS", "NZL", "IRL", "MLT", "CYP", "SGP", "BRN", "BTN", "MDV", "MUS", "BHS", "BRB", "TTO", "SYC", "LKA",
+		"IND", "PAK", "BGD", "NPL", "MYS", "NGA", "GHA", "KEN", "TZA", "UGA", "RWA", "ZAF", "ZMB", "ZWE", "BWA", "NAM",
+		"MWI", "SLE", "LBR", "GMB", "SSD", "SWZ", "LSO", "JAM", "BLZ", "GUY", "LCA", "GRD", "ATG", "VCT", "DMA", "KNA",
+		"PNG", "FJI", "SLB", "VUT", "WSM", "TON":
 		return EduRegionCommonwealth
+	case "JPN", "KOR", "CHN", "TWN", "HKG", "MAC", "PRK", "MNG", "IDN", "VNM", "THA", "PHL", "MMR", "KHM", "LAO", "TLS":
+		return EduRegionEastSEAsia
+	case "ARG", "BRA", "MEX", "URY", "ECU", "VEN", "CUB", "CRI", "PAN", "BOL", "PRY", "NIC", "HND", "GTM", "SLV", "DOM",
+		"HTI", "SUR", "CHL", "COL", "PER":
+		return EduRegionLatinAmerica
+	case "SAU", "ARE", "QAT", "KWT", "OMN", "BHR",
+		"MAR", "DZA", "TUN", "MRT", "CIV", "CMR", "SEN", "MLI", "BFA", "NER", "TCD", "BEN", "TGO", "GIN", "COG", "COD",
+		"GAB", "MDG", "BDI", "DJI",
+		"EGY", "IRN", "JOR", "LBN", "IRQ", "LBY", "SYR", "YEM", "SDN", "PSE", "AFG",
+		"AGO", "MOZ", "CPV", "ETH", "SOM":
+		return EduRegionMENAFrancoLMD
 	default:
 		return EduRegionGlobal
 	}
@@ -116,6 +132,21 @@ func CountryTuitionMultiplier(iso3, tier string) float64 {
 		return 0.65
 	case EduRegionNorthAmerica:
 		return 1.15
+	case EduRegionEastSEAsia:
+		if isMBA {
+			return 0.75
+		}
+		return 0.35
+	case EduRegionLatinAmerica:
+		if isMBA {
+			return 0.65
+		}
+		return 0.20
+	case EduRegionMENAFrancoLMD:
+		if isMBA {
+			return 0.55
+		}
+		return 0.18
 	default:
 		return 0.45
 	}
@@ -126,21 +157,30 @@ func CountryDegreeDurationMonths(iso3, tier, majorID string) int {
 	switch tier {
 	case DegreeVocational:
 		switch iso3 {
-		case "DEU", "SGP":
+		case "DEU", "SGP", "AUT", "CHE":
 			return 30
 		default:
 			return 24
 		}
 	case DegreeBachelors:
-		if iso3 == "DEU" || CountryEducationRegion(iso3) == EduRegionBolognaEU {
+		switch iso3 {
+		case "TUR", "GEO", "SGP", "NGA", "LBR":
+			return 48
+		case "MAR", "DZA", "TUN", "MRT", "CIV", "CMR", "SEN", "MLI", "BFA", "NER",
+			"TCD", "BEN", "TGO", "GIN", "COG", "COD", "GAB", "MDG", "BDI", "DJI", "CPV":
 			return 36
 		}
-		return 48
+		switch CountryEducationRegion(iso3) {
+		case EduRegionBolognaEU, EduRegionCommonwealth:
+			return 36
+		default:
+			return 48
+		}
 	case DegreeMasters, DegreeMBA:
 		return 24
 	case DegreeProfessional:
 		switch iso3 {
-		case "USA":
+		case "USA", "CAN", "PRI":
 			if majorID == "law_jurisprudence" {
 				return 36
 			}
@@ -155,7 +195,7 @@ func CountryDegreeDurationMonths(iso3, tier, majorID string) int {
 				return 72
 			}
 			return 60
-		case "JPN":
+		case "JPN", "KOR":
 			if majorID == "law_jurisprudence" {
 				return 36
 			}
@@ -163,6 +203,8 @@ func CountryDegreeDurationMonths(iso3, tier, majorID string) int {
 				return 72
 			}
 			return 60
+		case "PHL":
+			return 48
 		case "SGP":
 			if majorID == "law_jurisprudence" {
 				return 48
@@ -201,7 +243,7 @@ func CountryDegreeDurationMonths(iso3, tier, majorID string) int {
 			}
 		}
 	case DegreePhD:
-		if iso3 == "JPN" {
+		if iso3 == "JPN" || iso3 == "GBR" || iso3 == "AUS" || iso3 == "NZL" || iso3 == "SGP" || CountryEducationRegion(iso3) == EduRegionCIS {
 			return 36
 		}
 		return 48
@@ -213,10 +255,12 @@ func CountryDegreeDurationMonths(iso3, tier, majorID string) int {
 // ProfessionalRequiresBachelors reports whether enrolling in a professional degree requires a prior Bachelor's.
 func ProfessionalRequiresBachelors(iso3, majorID string) bool {
 	switch iso3 {
-	case "USA":
+	case "USA", "CAN", "PRI":
 		return true
-	case "JPN":
+	case "JPN", "KOR":
 		return majorID == "law_jurisprudence"
+	case "PHL":
+		return majorID == "law_jurisprudence" || majorID == "medicine_clinical"
 	case "DEU", "RUS", "SGP", "TUR", "NGA":
 		return false
 	default:
@@ -234,8 +278,11 @@ func PhDAllowsDirectBachelors(iso3 string) bool {
 
 // DirectLLBJurisdiction reports whether a Bachelor's in law_jurisprudence satisfies entry legal practice.
 func DirectLLBJurisdiction(iso3 string) bool {
+	if CountryEducationRegion(iso3) == EduRegionCommonwealth {
+		return true
+	}
 	switch iso3 {
-	case "SGP", "TUR", "NGA", "GBR", "IRL", "AUS", "NZL", "IND", "MYS", "ZAF":
+	case "TUR", "ISR", "CHN", "TWN", "HKG", "MAC", "VNM", "THA", "IDN":
 		return true
 	default:
 		return false
@@ -254,13 +301,7 @@ func DegreeLocaleKeys(iso3, tier, majorID string) (fullKey, shortKey string) {
 			} else {
 				suffix = "prof_med"
 			}
-		case "jpn":
-			if majorID == "law_jurisprudence" {
-				suffix = "prof_law"
-			} else {
-				suffix = "prof_med"
-			}
-		case "sgp", "tur", "nga", "commonwealth":
+		case "jpn", "sgp", "tur", "nga", "commonwealth", EduRegionEastSEAsia, EduRegionLatinAmerica, EduRegionMENAFrancoLMD:
 			if majorID == "law_jurisprudence" {
 				suffix = "prof_law"
 			} else {
@@ -503,7 +544,7 @@ func CountryProtectionTier(iso3 string) string {
 	switch CountryEducationRegion(iso3) {
 	case EduRegionBolognaEU:
 		return ProtectionHigh
-	case EduRegionCIS:
+	case EduRegionCIS, EduRegionEastSEAsia:
 		return ProtectionModerate
 	default:
 		return ProtectionAtWill

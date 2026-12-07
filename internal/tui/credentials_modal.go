@@ -215,7 +215,11 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 				case c.CooldownMonths > 0:
 					statusMark = fmt.Sprintf(pickLang(ru, " [Cooldown %dm]", " [Пауза %dм]"), c.CooldownMonths)
 				case c.NeedsRecert:
-					statusMark = pickLang(ru, " [Recert 35%]", " [Переатт. 35%]")
+					pct := c.RecertFeePct
+					if pct <= 0 {
+						pct = 35
+					}
+					statusMark = fmt.Sprintf(pickLang(ru, " [Recert %d%%]", " [Переатт. %d%%]"), pct)
 				case c.EligibilityBlocked:
 					statusMark = " " + m.tr("ui.badge.locked")
 				case cv.CashLocal < c.PriceLocal:

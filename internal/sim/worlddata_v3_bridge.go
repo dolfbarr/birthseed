@@ -229,7 +229,7 @@ func hydrateCountryRecordV3(c *storage.WorldCountryRecord) {
 	}
 	c.TobaccoPrev = hp.TobaccoPrev
 	c.AUDPrev = hp.AUDPrev
-	c.EducationFundingMult = modern.CountryTuitionMultiplier(c.ISO3, modern.DegreeBachelors)
+	c.EducationFundingMult = 1.0
 
 	lp := modern.CountryLanguageProfileForISO(c.ISO3)
 	c.PrimaryLangsCSV = strings.Join(lp.PrimaryLangs, ",")
@@ -346,7 +346,7 @@ func buildCountryEduTuitionRow(iso3 string) storage.CountryEducationTuitionRow {
 		EduFamily:                modern.CountryEducationRegion(iso3),
 		LocaleProfileKey:         modern.CountryEducationProfileKey(iso3),
 		LoanRegime:               loanRegime,
-		BlocsMask:                1,
+		BlocsMask:                int(modern.ReciprocityBlocsMaskForISO(iso3)),
 		TuitionRegime:            string(tp.Regime),
 		MaxUniTier:               string(tp.MaxUniTier),
 		UniQualityCeiling:        tp.UniQualityCeiling,

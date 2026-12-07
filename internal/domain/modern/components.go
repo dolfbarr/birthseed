@@ -432,6 +432,21 @@ type DeferredStudentLoan struct {
 	WriteOffMonths          int               `json:"write_off_months,omitempty"`
 }
 
+// ActiveICLLoan tracks a graduated income-contingent student loan with threshold-based withholding & statutory write-off.
+type ActiveICLLoan struct {
+	RemainingPrincipal      kernel.Amount     `json:"remaining_principal"`
+	Currency                kernel.ResourceID `json:"currency"`
+	AnnualRate              float64           `json:"annual_rate"`
+	PayeeID                 kernel.EntityID   `json:"payee_id"`
+	DegreeTier              string            `json:"degree_tier"`
+	RepaymentThresholdLocal kernel.Amount     `json:"repayment_threshold_local"`
+	RepaymentRate           float64           `json:"repayment_rate"`
+	WriteOffMonthsLeft      int               `json:"write_off_months_left,omitempty"`
+	HasWriteOff             bool              `json:"has_write_off,omitempty"`
+	MonthsElapsed           int               `json:"months_elapsed,omitempty"`
+	ActivatedTick           kernel.Tick       `json:"activated_tick,omitempty"`
+}
+
 // InterviewState tracks an active multi-stage job interview loop (screen -> panel -> offer).
 type InterviewState struct {
 	Stage            string            `json:"stage"` // "screen" | "panel_queued" | "panel" | "offer"
@@ -618,6 +633,7 @@ type PersonComponent struct {
 	Degrees                    []string               `json:"degrees,omitempty"`
 	EarnedDegrees              []EarnedDegree         `json:"earned_degrees,omitempty"`
 	PendingStudentLoans        []DeferredStudentLoan  `json:"pending_student_loans,omitempty"`
+	ActiveICLLoans             []ActiveICLLoan        `json:"active_icl_loans,omitempty"`
 	LicenseRetakeCooldown      map[string]kernel.Tick `json:"license_retake_cooldown,omitempty"`
 	ChildSchoolPlan            string                 `json:"child_school_plan,omitempty"` // public, tutored, private
 	JobBoardDefIDs             []string               `json:"job_board_def_ids,omitempty"` // active searched vacancies shown on Career tab

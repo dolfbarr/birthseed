@@ -481,7 +481,7 @@ func (s *System) tickJobSearchAndInterviews(
 	}
 	_, crimLogDelta := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, cand.SectorID, cand.Rung, prisonEdu)
 	crimInviteDelta := crimLogDelta * 0.25
-	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 || crimInviteDelta != 0 {
+	if uniDelta := modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cand.Rung, tCC.ISO3); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 || crimInviteDelta != 0 {
 		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta+housingDelta+crimInviteDelta))
 	}
 
@@ -831,37 +831,10 @@ func (s *System) enqueuePanelInterrupt(ctx *kernel.TickContext, pid kernel.Entit
 }
 
 func (s *System) activeCredTags(ctx *kernel.TickContext, actor *kernel.Entity, workISO3 string) []string {
-	ws := ctx.State
-	tags := make([]string, 0, len(actor.Tags))
-	for t, active := range actor.Tags {
-		if active {
-			tags = append(tags, t)
-		}
+	if ctx == nil {
+		return nil
 	}
-	slices.Sort(tags)
-	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
-		itemEnt := ws.Entities.Get(edge.To)
-		if itemEnt == nil || !itemEnt.Alive || itemEnt.Kind != kernel.KindItem {
-			continue
-		}
-		ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itemEnt, ctx.Components, modern.CompItem)
-		if !ok || !ic.IsActivePaid() {
-			continue
-		}
-		if ctx.Catalog != nil {
-			if def, hasDef := ctx.Catalog.ItemDef(ic.DefID); hasDef {
-				if def.JurisdictionScoped && ic.JurisdictionISO3 != "" && workISO3 != "" && ic.JurisdictionISO3 != workISO3 {
-					continue
-				}
-				for _, t := range def.GrantedTags {
-					if !slices.Contains(tags, t) {
-						tags = append(tags, t)
-					}
-				}
-			}
-		}
-	}
-	return tags
+	return modern.ActiveCredTags(ctx.State, ctx.Components, ctx.Catalog, actor, workISO3)
 }
 
 func promoNetworkAdjustment(ws *kernel.WorldState, pid kernel.EntityID) float64 {

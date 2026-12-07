@@ -145,6 +145,7 @@ func TestStudyAbroadGraduationConvertsStudentVisaToPostStudyWork(t *testing.T) {
 		BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10, "core:stat:education": 65, "core:stat:reputation": 10},
 	})
 	ws.ActiveActorID = hero.ID
+	_ = ws.Ledger.Mint(0, hero.ID, "gbp", 500_000, "hero_cash")
 	_ = kernel.SetComponent(hero, reg, modern.CompPerson, modern.PersonComponent{
 		AgeYears: 24, BirthTick: -288, CitizenshipCountryID: usa.ID,
 		ResidenceCountryID: deu.ID, ResidenceCityID: berlin.ID,
@@ -236,5 +237,93 @@ func TestUniversityAnnualAcademicDropoutAndLoanActivation(t *testing.T) {
 	}
 	if !droppedSeed {
 		t.Fatal("expected stressed underprepared open-uni student to trigger annual academic dropout across 40 seeds")
+	}
+}
+
+func TestV0192LiveICLActivationRepaymentAndWriteOff(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(19201, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "gbp", Symbol: "£", BaseFX: 0.79},
+	}, 1, 2, 3)
+	uk := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, DefID: "modern:country:gbr", Alive: true})
+	trUK := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hhUK := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hhUK.ID, "gbp", 50_000_000, "init")
+	lon := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, DefID: "world:city:gbr_london", Alive: true})
+	_ = kernel.SetComponent(uk, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "GBR", Currency: "gbp", CPIIndex: 1.0, NeutralRate: 0.03,
+		TreasuryID: trUK.ID, HouseholdPoolID: hhUK.ID, EducationFundingMult: 1.0,
+	})
+	_ = kernel.SetComponent(lon, reg, modern.CompCity, modern.CityComponent{
+		CountryID: uk.ID, MedianFormalWage: 300_000, CostOfLivingMult: 1.0, MonthlyDepthUSD: 1_000_000_000,
+	})
+	hero := ws.Entities.Add(kernel.Entity{
+		Kind: kernel.KindPerson, Alive: true,
+		BaseStats: map[kernel.StatID]float64{
+			"core:stat:health": 88, "core:stat:stress": 15,
+			"core:stat:education": 55, "core:stat:reputation": 10, "core:stat:credit": 700,
+		},
+	})
+	ws.ActiveActorID = hero.ID
+	_ = ws.Ledger.Mint(0, hero.ID, "gbp", 500_000, "test_seed")
+	_ = kernel.SetComponent(hero, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 21, BirthTick: -252, CitizenshipCountryID: uk.ID, ResidenceCountryID: uk.ID, ResidenceCityID: lon.ID,
+		LifestyleTier: modern.LifestyleModest, EnrolledDegree: modern.DegreeBachelors,
+		EnrolledMajor: "cs_ict", EnrolledCountryISO3: "GBR", EnrolledUniTier: modern.UniTier1GlobalElite,
+		DegreeMonthsLeft: 1,
+		Innate:           modern.InnateAttributes{Intellect: 12, Physique: 12, Charisma: 10, Willpower: 12, Luck: 10},
+		PendingStudentLoans: []modern.DeferredStudentLoan{{
+			DegreeTier: modern.DegreeBachelors, Principal: 500_000, AnnualRate: 0,
+			PayeeID: hhUK.ID, Currency: "gbp", IncomeContingent: true,
+			RepaymentThresholdLocal: 2_400_000, // 200_000/mo threshold
+			RepaymentRate:           0.09,
+			WriteOffMonths:          3,
+		}},
+	})
+
+	sys := household.New()
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
+
+	// Tick 1 (graduation): ICL moves from PendingStudentLoans -> ActiveICLLoans, unpaid while unemployed (0 salary <= 200k threshold).
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("grad tick: %v", err)
+	}
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](hero, reg, modern.CompPerson)
+	if len(pc.PendingStudentLoans) != 0 || len(pc.ActiveICLLoans) != 1 {
+		t.Fatalf("expected ICL promoted to ActiveICLLoans, pending=%+v active=%+v", pc.PendingStudentLoans, pc.ActiveICLLoans)
+	}
+	if pc.ActiveICLLoans[0].RemainingPrincipal != 500_000 {
+		t.Fatalf("expected 0 repayment below threshold/unemployed, got %+v", pc.ActiveICLLoans[0])
+	}
+
+	// Employ hero above monthly threshold (500_000/mo - 200_000/mo = 300_000 * 9% = 27_000 payment).
+	_ = kernel.SetComponent(hero, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: 99, Currency: "gbp", MonthlySalary: 500_000,
+	})
+	ws.Clock.Tick = 2
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("repay tick 1: %v", err)
+	}
+	pc, _, _ = kernel.GetComponent[modern.PersonComponent](hero, reg, modern.CompPerson)
+	if len(pc.ActiveICLLoans) != 1 || pc.ActiveICLLoans[0].RemainingPrincipal != 473_000 {
+		t.Fatalf("expected 27_000 ICL repayment leaving 473_000, got %+v", pc.ActiveICLLoans)
+	}
+
+	// Remaining two post-graduation months (3 total) complete and trigger statutory write-off.
+	ws.Clock.Tick = 3
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("repay tick 2: %v", err)
+	}
+	ws.Clock.Tick = 4
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("writeoff tick 3: %v", err)
+	}
+	pc, _, _ = kernel.GetComponent[modern.PersonComponent](hero, reg, modern.CompPerson)
+	if len(pc.ActiveICLLoans) != 0 {
+		t.Fatalf("expected statutory ICL write-off after 3 months, still active: %+v", pc.ActiveICLLoans)
 	}
 }

@@ -27,9 +27,8 @@ func (e *Engine) resolveConscriptionCallup(ctx *kernel.TickContext, intr kernel.
 	policy := modern.CountryConscriptionPolicyFor(citISO)
 	pc.Conscription.PendingNoticeCountryISO3 = ""
 
-	hasBach := modern.HasDegree(pc.Degrees, modern.DegreeBachelors) ||
-		modern.HasDegree(pc.Degrees, modern.DegreeMasters) ||
-		modern.HasDegree(pc.Degrees, modern.DegreePhD)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, e.actorActiveCredTags(ws, actor, citISO), citISO)
+	hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", citISO, hasMeister)
 	employed := e.actorHasActiveJob(ws, actor.ID)
 
 	_, resCC, _ := e.actorResidenceGeo(ws, pc)
@@ -183,9 +182,8 @@ func (e *Engine) resolveConscriptionEvasionArrest(ctx *kernel.TickContext, intr 
 		targetID, targetCC = e.findCountryEntityByISO3(ws, targetISO)
 	}
 	policy := modern.CountryConscriptionPolicyFor(targetISO)
-	hasBach := modern.HasDegree(pc.Degrees, modern.DegreeBachelors) ||
-		modern.HasDegree(pc.Degrees, modern.DegreeMasters) ||
-		modern.HasDegree(pc.Degrees, modern.DegreePhD)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, e.actorActiveCredTags(ws, actor, targetISO), targetISO)
+	hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", targetISO, hasMeister)
 	months := modern.EffectiveConscriptionMonths(policy, pc.BiologicalSex, hasBach)
 	employed := e.actorHasActiveJob(ws, actor.ID)
 	_, resCC, _ := e.actorResidenceGeo(ws, pc)
@@ -375,9 +373,8 @@ func (e *Engine) formatConscriptionInterruptEffects(lang, storyletID, choiceID s
 	}
 	cID, cc, iso := e.conscriptionInterruptCountry(ws, pc, headIntr)
 	pol := modern.CountryConscriptionPolicyFor(iso)
-	hasBach := modern.HasDegree(pc.Degrees, modern.DegreeBachelors) ||
-		modern.HasDegree(pc.Degrees, modern.DegreeMasters) ||
-		modern.HasDegree(pc.Degrees, modern.DegreePhD)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, e.actorActiveCredTags(ws, actor, iso), iso)
+	hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", iso, hasMeister)
 	months := modern.EffectiveConscriptionMonths(pol, pc.BiologicalSex, hasBach)
 
 	if storyletID == modern.StoryletConscriptionCallup {

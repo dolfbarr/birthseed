@@ -497,6 +497,7 @@ type CatalogItemRow struct {
 	ExamOdds             float64
 	CooldownMonths       int
 	NeedsRecert          bool
+	RecertFeePct         int
 	RecertFeeText        string
 	ValidInCurrentISO    bool
 	NonResellable        bool
@@ -2970,8 +2971,14 @@ func (e *Engine) QueryCredentials(lang string, showAll bool) CredentialsView {
 		}
 		priceLoc, _ := modern.ComputeItemPricingWithShock(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD, credTradeWar)
 		recertTxt := ""
+		recertPct := 0
 		if elig.NeedsRecert {
-			priceLoc = kernel.Amount(math.Round(float64(priceLoc) * 0.35))
+			feeMult := elig.RecertFeeMult
+			if feeMult <= 0 {
+				feeMult = 0.35
+			}
+			recertPct = int(math.Round(feeMult * 100))
+			priceLoc = kernel.Amount(math.Round(float64(priceLoc) * feeMult))
 			if priceLoc < 100 {
 				priceLoc = 100
 			}
@@ -2979,13 +2986,13 @@ func (e *Engine) QueryCredentials(lang string, showAll bool) CredentialsView {
 		}
 		examOdds := 0.0
 		if hasPC && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0 {
-			examOdds = e.computeCredentialExamOdds(ws, actor, pc, def).FinalOdds
+			examOdds = e.computeCredentialExamOddsWithRecert(ws, actor, pc, def, elig).FinalOdds
 		}
 		reason := elig.ReasonEN
 		if ru {
 			reason = elig.ReasonRU
 		}
-		validLocal := hasOwned && !elig.NeedsRecert && (!def.JurisdictionScoped || ownedIC.JurisdictionISO3 == "" || ownedIC.JurisdictionISO3 == cc.ISO3)
+		validLocal := hasOwned && !elig.NeedsRecert && (!def.JurisdictionScoped || ownedIC.JurisdictionISO3 == "" || cc.ISO3 == "" || modern.EvaluateLicenseReciprocity(ownedIC.JurisdictionISO3, cc.ISO3, def.ID).AutomaticRecognition)
 		row := CatalogItemRow{
 			DefID:              def.ID,
 			Name:               e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
@@ -3001,6 +3008,7 @@ func (e *Engine) QueryCredentials(lang string, showAll bool) CredentialsView {
 			ExamOdds:           examOdds,
 			CooldownMonths:     elig.CooldownMonths,
 			NeedsRecert:        elig.NeedsRecert,
+			RecertFeePct:       recertPct,
 			RecertFeeText:      recertTxt,
 			ValidInCurrentISO:  validLocal,
 			NonResellable:      true,
@@ -4538,7 +4546,7 @@ func (e *Engine) buildJobSearchFilterHint(
 			if slices.Contains(it.GrantedTags, missingLicTag) {
 				licName = e.RenderTextRef(lang, kernel.NewTextRef(it.NameKey, nil))
 				if actor != nil && e.State != nil && it.JurisdictionScoped {
-					if _, ic, has := e.findOwnedItemByDef(e.State, actor.ID, id); has && ic.JurisdictionISO3 != workISO3 {
+					if _, ic, has := e.findOwnedItemByDef(e.State, actor.ID, id); has && ic.JurisdictionISO3 != "" && !modern.EvaluateLicenseReciprocity(ic.JurisdictionISO3, workISO3, id).AutomaticRecognition {
 						needsRecert = true
 					}
 				}

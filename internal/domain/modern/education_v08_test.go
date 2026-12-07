@@ -20,7 +20,10 @@ func TestV08NationalDegreeProfilesDurationsTuitionAndLocaleKeys(t *testing.T) {
 		"GBR": modern.EduRegionCommonwealth,
 		"SGP": modern.EduRegionCommonwealth,
 		"NGA": modern.EduRegionCommonwealth,
-		"BRA": modern.EduRegionGlobal,
+		"BRA": modern.EduRegionLatinAmerica,
+		"CHN": modern.EduRegionEastSEAsia,
+		"SAU": modern.EduRegionMENAFrancoLMD,
+		"PRI": modern.EduRegionNorthAmerica,
 	}
 	for iso, want := range regions {
 		if got := modern.CountryEducationRegion(iso); got != want {
@@ -32,7 +35,8 @@ func TestV08NationalDegreeProfilesDurationsTuitionAndLocaleKeys(t *testing.T) {
 		"USA": "usa", "DEU": "deu", "RUS": "rus", "JPN": "jpn",
 		"SGP": "sgp", "TUR": "tur", "NGA": "nga",
 		"FRA": modern.EduRegionBolognaEU, "KAZ": modern.EduRegionCIS,
-		"GBR": modern.EduRegionCommonwealth, "CAN": modern.EduRegionNorthAmerica, "BRA": modern.EduRegionGlobal,
+		"GBR": modern.EduRegionCommonwealth, "CAN": modern.EduRegionNorthAmerica,
+		"BRA": modern.EduRegionLatinAmerica, "KOR": modern.EduRegionEastSEAsia, "MAR": modern.EduRegionMENAFrancoLMD,
 	}
 	for iso, want := range profiles {
 		if got := modern.CountryEducationProfileKey(iso); got != want {
@@ -67,19 +71,43 @@ func TestV08NationalDegreeProfilesDurationsTuitionAndLocaleKeys(t *testing.T) {
 	}
 	if !modern.ProfessionalRequiresBachelors("USA", "medicine_clinical") ||
 		!modern.ProfessionalRequiresBachelors("CAN", "law_jurisprudence") ||
+		!modern.ProfessionalRequiresBachelors("PRI", "medicine_clinical") ||
 		!modern.ProfessionalRequiresBachelors("JPN", "law_jurisprudence") ||
+		!modern.ProfessionalRequiresBachelors("KOR", "law_jurisprudence") ||
+		!modern.ProfessionalRequiresBachelors("PHL", "law_jurisprudence") ||
+		!modern.ProfessionalRequiresBachelors("PHL", "medicine_clinical") ||
 		modern.ProfessionalRequiresBachelors("JPN", "medicine_clinical") ||
+		modern.ProfessionalRequiresBachelors("KOR", "medicine_clinical") ||
 		modern.ProfessionalRequiresBachelors("DEU", "medicine_clinical") ||
 		modern.ProfessionalRequiresBachelors("RUS", "law_jurisprudence") {
 		t.Fatal("unexpected ProfessionalRequiresBachelors result")
 	}
 	if !modern.PhDAllowsDirectBachelors("USA") || !modern.PhDAllowsDirectBachelors("SGP") ||
-		!modern.PhDAllowsDirectBachelors("CAN") || modern.PhDAllowsDirectBachelors("DEU") {
+		!modern.PhDAllowsDirectBachelors("CAN") || !modern.PhDAllowsDirectBachelors("PRI") || modern.PhDAllowsDirectBachelors("DEU") {
 		t.Fatal("unexpected PhDAllowsDirectBachelors result")
 	}
 	if !modern.DirectLLBJurisdiction("SGP") || !modern.DirectLLBJurisdiction("TUR") ||
-		!modern.DirectLLBJurisdiction("NGA") || modern.DirectLLBJurisdiction("USA") {
+		!modern.DirectLLBJurisdiction("NGA") || !modern.DirectLLBJurisdiction("KEN") ||
+		!modern.DirectLLBJurisdiction("HKG") || modern.DirectLLBJurisdiction("USA") ||
+		modern.DirectLLBJurisdiction("KOR") || modern.DirectLLBJurisdiction("PHL") {
 		t.Fatal("unexpected DirectLLBJurisdiction result")
+	}
+	familyCounts := map[string]int{}
+	for iso := range modern.All186MaxUniTierMap() {
+		reg := modern.CountryEducationRegion(iso)
+		if reg == modern.EduRegionGlobal {
+			t.Fatalf("unexpected fallback EduRegionGlobal for canonical ISO3 %s", iso)
+		}
+		familyCounts[reg]++
+	}
+	if familyCounts[modern.EduRegionBolognaEU] != 40 ||
+		familyCounts[modern.EduRegionNorthAmerica] != 3 ||
+		familyCounts[modern.EduRegionCommonwealth] != 54 ||
+		familyCounts[modern.EduRegionCIS] != 10 ||
+		familyCounts[modern.EduRegionEastSEAsia] != 16 ||
+		familyCounts[modern.EduRegionLatinAmerica] != 21 ||
+		familyCounts[modern.EduRegionMENAFrancoLMD] != 42 {
+		t.Fatalf("unexpected 186 edu family counts: %+v", familyCounts)
 	}
 }
 

@@ -1532,6 +1532,90 @@ strings:
     text: "Докторантура (PhD)"
   modern.natdeg.global.phd.short:
     text: "PhD"
+  modern.natdeg.east_se_asia.vocational:
+    text: "Проф. колледж (Азия)"
+  modern.natdeg.east_se_asia.vocational.short:
+    text: "Колледж"
+  modern.natdeg.east_se_asia.bachelors:
+    text: "Бакалавриат (Азия, 4 г.)"
+  modern.natdeg.east_se_asia.bachelors.short:
+    text: "Бакалавр"
+  modern.natdeg.east_se_asia.masters:
+    text: "Магистратура (Азия)"
+  modern.natdeg.east_se_asia.masters.short:
+    text: "Магистр"
+  modern.natdeg.east_se_asia.mba:
+    text: "MBA"
+  modern.natdeg.east_se_asia.mba.short:
+    text: "MBA"
+  modern.natdeg.east_se_asia.prof_med:
+    text: "Врач-специалист (6 лет)"
+  modern.natdeg.east_se_asia.prof_med.short:
+    text: "Мед. диплом"
+  modern.natdeg.east_se_asia.prof_law:
+    text: "Высшее юр. образование"
+  modern.natdeg.east_se_asia.prof_law.short:
+    text: "Юр. диплом"
+  modern.natdeg.east_se_asia.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.east_se_asia.phd.short:
+    text: "PhD"
+  modern.natdeg.latin_american.vocational:
+    text: "Высший тех. диплом"
+  modern.natdeg.latin_american.vocational.short:
+    text: "Тех. диплом"
+  modern.natdeg.latin_american.bachelors:
+    text: "Лиценциатура / Бакалавр"
+  modern.natdeg.latin_american.bachelors.short:
+    text: "Лиценциатура"
+  modern.natdeg.latin_american.masters:
+    text: "Магистратура (Маэстрия)"
+  modern.natdeg.latin_american.masters.short:
+    text: "Магистр"
+  modern.natdeg.latin_american.mba:
+    text: "MBA"
+  modern.natdeg.latin_american.mba.short:
+    text: "MBA"
+  modern.natdeg.latin_american.prof_med:
+    text: "Врач-хирург (специалитет)"
+  modern.natdeg.latin_american.prof_med.short:
+    text: "Врач-хирург"
+  modern.natdeg.latin_american.prof_law:
+    text: "Адвокат / Проф. юрист"
+  modern.natdeg.latin_american.prof_law.short:
+    text: "Проф. юрист"
+  modern.natdeg.latin_american.phd:
+    text: "Докторантура"
+  modern.natdeg.latin_american.phd.short:
+    text: "Докторат"
+  modern.natdeg.mena_francophone_lmd.vocational:
+    text: "Высший тех. диплом"
+  modern.natdeg.mena_francophone_lmd.vocational.short:
+    text: "Тех. диплом"
+  modern.natdeg.mena_francophone_lmd.bachelors:
+    text: "Лисанс (Бакалавр 3 г.)"
+  modern.natdeg.mena_francophone_lmd.bachelors.short:
+    text: "Лисанс"
+  modern.natdeg.mena_francophone_lmd.masters:
+    text: "Мастер / Магистр"
+  modern.natdeg.mena_francophone_lmd.masters.short:
+    text: "Мастер"
+  modern.natdeg.mena_francophone_lmd.mba:
+    text: "MBA"
+  modern.natdeg.mena_francophone_lmd.mba.short:
+    text: "MBA"
+  modern.natdeg.mena_francophone_lmd.prof_med:
+    text: "Доктор медицины (6–7 л.)"
+  modern.natdeg.mena_francophone_lmd.prof_med.short:
+    text: "Врач (Докт.)"
+  modern.natdeg.mena_francophone_lmd.prof_law:
+    text: "Магистр / Диплом права"
+  modern.natdeg.mena_francophone_lmd.prof_law.short:
+    text: "Юр. диплом"
+  modern.natdeg.mena_francophone_lmd.phd:
+    text: "Докторантура (PhD)"
+  modern.natdeg.mena_francophone_lmd.phd.short:
+    text: "Докторантура"
   # Ветви карьеры и грейды
   modern.branch.core:
     text: "База"
@@ -1724,6 +1808,34 @@ strings:
     text: "Пройдена локальная переаттестация ({{.Item}}) {{prep:в:.Country:pre}}."
   modern.chron.student_loan_started:
     text: "Началось погашение образовательного кредита ({{.Degree}}): {{.Monthly}}/мес. на 10 лет."
+  modern.chron.icl_activated:
+    text: "Активирован доходно-зависимый займ ({{.Degree}}): выплаты начнутся при доходе выше {{.Threshold}}/год."
+  modern.chron.icl_written_off:
+    text: "Остаток ({{.Amount}}) доходно-зависимого займа ({{.Degree}}) списан по истечении срока давности."
+  modern.reciprocity.same_country:
+    text: "Национальный допуск"
+  modern.reciprocity.eu_eea_ch:
+    text: "Взаимное признание ЕС / ЕЭЗ"
+  modern.reciprocity.ttmra:
+    text: "Транс-Тасманское соглашение"
+  modern.reciprocity.us_territory:
+    text: "Соглашение США и территорий"
+  modern.reciprocity.us_ca:
+    text: "Соглашение США и Канады"
+  modern.reciprocity.washington_accord:
+    text: "Вашингтонское инженерное соглашение"
+  modern.reciprocity.gcc:
+    text: "Единый стандарт стран Залива"
+  modern.reciprocity.asean_mra:
+    text: "Соглашение АСЕАН о признании"
+  modern.reciprocity.eaeu:
+    text: "Соглашение ЕАЭС о квалификациях"
+  modern.reciprocity.cames:
+    text: "Взаимное признание КАМЕС"
+  modern.reciprocity.same_family:
+    text: "Схожая система образования"
+  modern.reciprocity.cross_system:
+    text: "Переаттестация другой юрисдикции"
   modern.odds.major_match:
     text: "Совпадение факультета"
   modern.odds.minor_match:

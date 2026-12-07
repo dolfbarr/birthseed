@@ -413,7 +413,7 @@ func AggregateActorItemEffects(
 		if !hasDef {
 			continue
 		}
-		if def.JurisdictionScoped && cc != nil && cc.ISO3 != "" && ic.JurisdictionISO3 != "" && ic.JurisdictionISO3 != cc.ISO3 {
+		if def.JurisdictionScoped && cc != nil && cc.ISO3 != "" && ic.JurisdictionISO3 != "" && !EvaluateLicenseReciprocity(ic.JurisdictionISO3, cc.ISO3, def.ID).AutomaticRecognition {
 			continue
 		}
 		if def.EffectiveSurface() == kernel.SurfaceStore && workISO3 != "" && len(def.RequiredCredTags) > 0 {

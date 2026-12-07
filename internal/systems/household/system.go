@@ -108,6 +108,20 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				changed = true
 			}
 		}
+		for i := range pc.ActiveICLLoans {
+			icl := &pc.ActiveICLLoans[i]
+			if icl.Currency != p.Currency {
+				continue
+			}
+			if v, mErr := kernel.MulDiv(icl.RemainingPrincipal, 1, p.Factor); mErr == nil && icl.RemainingPrincipal > 0 {
+				icl.RemainingPrincipal = maxAmount(v, 1)
+				changed = true
+			}
+			if v, mErr := kernel.MulDiv(icl.RepaymentThresholdLocal, 1, p.Factor); mErr == nil && icl.RepaymentThresholdLocal > 0 {
+				icl.RepaymentThresholdLocal = maxAmount(v, 1)
+				changed = true
+			}
+		}
 		for i := range pc.TrustFunds {
 			tf := &pc.TrustFunds[i]
 			if tf.Currency != p.Currency || tf.InitialPrincipal <= 0 {
@@ -363,6 +377,19 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					if majorID == "" {
 						majorID = "general"
 					}
+					citISO := ""
+					if pc.CitizenshipCountryID != 0 {
+						if cEnt := ws.Entities.Get(pc.CitizenshipCountryID); cEnt != nil {
+							if cCC, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okC {
+								citISO = cCC.ISO3
+							}
+						}
+					}
+					hasStudentVisa := awardISO != "" && func() bool {
+						av := modern.FindActiveVisa(pc.ActiveVisas, awardISO, ws.Clock.Tick)
+						return av != nil && av.Kind == modern.VisaStudent
+					}()
+					studyAbroad := hasStudentVisa || (citISO != "" && awardISO != "" && !strings.EqualFold(citISO, awardISO) && !modern.HasCitizenship(pc, citISO, awardISO))
 					pc.EarnedDegrees = append(pc.EarnedDegrees, modern.EarnedDegree{
 						Tier:               spec.Tier,
 						MajorID:            majorID,
@@ -373,6 +400,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						InstitutionTier:    pc.EnrolledUniTier,
 						InstitutionQuality: modern.InstitutionQualityFor(pc.EnrolledUniTier, modern.CountryTuitionProfileFor(awardISO)),
 						SeatTrack:          pc.EnrolledSeatTrack,
+						StudyAbroad:        studyAbroad,
 					})
 					softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
 					gradMult := math.Max(modern.SoftCapGainMultiplier(ent.BaseStats["core:stat:education"], softCap), 0.35)
@@ -489,6 +517,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if pc.AgeYears >= 18 {
 				s.tickWelfare(ctx, ent, &pc, city, country)
 				s.tickPensionsAndRetirement(ctx, ent, &pc, city, country)
+				s.tickActiveICLLoans(ctx, ent, &pc, country)
 				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, agg)
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
 				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
@@ -2163,6 +2192,33 @@ func activatePendingStudentLoans(ctx *kernel.TickContext, ent *kernel.Entity, pc
 	keptLoans := pc.PendingStudentLoans[:0]
 	for _, loan := range pc.PendingStudentLoans {
 		if loan.DegreeTier == tier || loan.DegreeTier == "" {
+			if loan.IncomeContingent {
+				if loan.Principal > 0 && loan.PayeeID != 0 {
+					degTier := loan.DegreeTier
+					if degTier == "" {
+						degTier = tier
+					}
+					pc.ActiveICLLoans = append(pc.ActiveICLLoans, modern.ActiveICLLoan{
+						RemainingPrincipal:      loan.Principal,
+						Currency:                loan.Currency,
+						AnnualRate:              loan.AnnualRate,
+						PayeeID:                 loan.PayeeID,
+						DegreeTier:              degTier,
+						RepaymentThresholdLocal: loan.RepaymentThresholdLocal,
+						RepaymentRate:           loan.RepaymentRate,
+						WriteOffMonthsLeft:      loan.WriteOffMonths,
+						HasWriteOff:             loan.WriteOffMonths > 0,
+						ActivatedTick:           ws.Clock.Tick,
+					})
+					if ent.ID == ws.ActiveActorID {
+						ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.icl_activated", map[string]kernel.ParamValue{
+							"Degree":    kernel.RefParam(kernel.NewTextRef("modern.degree."+degTier, nil)),
+							"Threshold": kernel.MoneyValParam(loan.RepaymentThresholdLocal, loan.Currency),
+						}), nil)
+					}
+				}
+				continue
+			}
 			term := loan.TermMonths
 			if term <= 0 {
 				term = 120
@@ -2195,4 +2251,95 @@ func activatePendingStudentLoans(ctx *kernel.TickContext, ent *kernel.Entity, pc
 		}
 	}
 	pc.PendingStudentLoans = keptLoans
+}
+
+func (s *System) tickActiveICLLoans(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, cc modern.CountryComponent) {
+	if ctx == nil || ctx.State == nil || ctx.State.Ledger == nil || ent == nil || pc == nil || len(pc.ActiveICLLoans) == 0 {
+		return
+	}
+	ws := ctx.State
+	resCcy := cc.Currency
+	var grossLocalMonthly kernel.Amount
+	var grossLocalCcy kernel.ResourceID
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 && car.MonthlySalary > 0 {
+		grossLocalMonthly = car.MonthlySalary
+		grossLocalCcy = car.Currency
+	}
+	kept := pc.ActiveICLLoans[:0]
+	for i := range pc.ActiveICLLoans {
+		icl := pc.ActiveICLLoans[i]
+		if icl.RemainingPrincipal <= 0 {
+			continue
+		}
+		if icl.ActivatedTick == ws.Clock.Tick {
+			kept = append(kept, icl)
+			continue
+		}
+		if icl.AnnualRate > 0 {
+			addInterest := kernel.Amount(math.Round(float64(icl.RemainingPrincipal) * (icl.AnnualRate / 12.0)))
+			if addInterest > 0 {
+				icl.RemainingPrincipal += addInterest
+			}
+		}
+		monthlyThreshold := icl.RepaymentThresholdLocal / 12
+		incomeInLoanCcy := kernel.Amount(0)
+		if grossLocalMonthly > 0 {
+			inCcy := grossLocalCcy
+			if inCcy == "" {
+				inCcy = icl.Currency
+			}
+			incomeInLoanCcy = modern.ConvertCurrencyFX(ws, grossLocalMonthly, inCcy, icl.Currency)
+		}
+		if incomeInLoanCcy > monthlyThreshold && icl.RepaymentRate > 0 && icl.PayeeID != 0 {
+			excess := incomeInLoanCcy - monthlyThreshold
+			due := kernel.Amount(math.Floor(float64(excess) * icl.RepaymentRate))
+			if due > icl.RemainingPrincipal {
+				due = icl.RemainingPrincipal
+			}
+			if due > 0 {
+				payCcy := resCcy
+				if payCcy == "" {
+					payCcy = icl.Currency
+				}
+				availInPayCcy := ws.Ledger.Balance(ent.ID, payCcy)
+				maxPay := modern.ConvertCurrencyFX(ws, availInPayCcy, payCcy, icl.Currency)
+				payAmt := due
+				if payAmt > maxPay {
+					payAmt = maxPay
+				}
+				if payAmt > 0 {
+					if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, icl.PayeeID, icl.Currency, payCcy, payAmt, 1_000_000_000, "edu:icl_repayment"); err == nil {
+						icl.RemainingPrincipal -= payAmt
+					}
+				}
+			}
+		}
+		if icl.RemainingPrincipal <= 0 {
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.loan_paid_off", map[string]kernel.ParamValue{
+					"Kind": kernel.RefParam(kernel.NewTextRef("modern.delta.student_loan", nil)),
+				}), nil)
+			}
+			continue
+		}
+		icl.MonthsElapsed++
+		if icl.HasWriteOff && icl.WriteOffMonthsLeft > 0 {
+			icl.WriteOffMonthsLeft--
+		}
+		if icl.HasWriteOff && icl.WriteOffMonthsLeft <= 0 {
+			if ent.ID == ws.ActiveActorID {
+				degTier := icl.DegreeTier
+				if degTier == "" {
+					degTier = modern.DegreeBachelors
+				}
+				ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.icl_written_off", map[string]kernel.ParamValue{
+					"Amount": kernel.MoneyValParam(icl.RemainingPrincipal, icl.Currency),
+					"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+degTier, nil)),
+				}), nil)
+			}
+			continue
+		}
+		kept = append(kept, icl)
+	}
+	pc.ActiveICLLoans = kept
 }

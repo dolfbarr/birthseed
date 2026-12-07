@@ -1532,6 +1532,90 @@ strings:
     text: "Doctorate (PhD)"
   modern.natdeg.global.phd.short:
     text: "PhD"
+  modern.natdeg.east_se_asia.vocational:
+    text: "Junior College / Higher VET"
+  modern.natdeg.east_se_asia.vocational.short:
+    text: "Adv. Diploma"
+  modern.natdeg.east_se_asia.bachelors:
+    text: "Bachelor's Degree (4-Yr)"
+  modern.natdeg.east_se_asia.bachelors.short:
+    text: "Bachelor's"
+  modern.natdeg.east_se_asia.masters:
+    text: "Master's Degree"
+  modern.natdeg.east_se_asia.masters.short:
+    text: "Master's"
+  modern.natdeg.east_se_asia.mba:
+    text: "MBA"
+  modern.natdeg.east_se_asia.mba.short:
+    text: "MBA"
+  modern.natdeg.east_se_asia.prof_med:
+    text: "Medical Degree (6-Yr)"
+  modern.natdeg.east_se_asia.prof_med.short:
+    text: "Medical Deg."
+  modern.natdeg.east_se_asia.prof_law:
+    text: "Professional Law Degree"
+  modern.natdeg.east_se_asia.prof_law.short:
+    text: "Law Degree"
+  modern.natdeg.east_se_asia.phd:
+    text: "Doctorate (PhD)"
+  modern.natdeg.east_se_asia.phd.short:
+    text: "PhD"
+  modern.natdeg.latin_american.vocational:
+    text: "Técnico Superior Diploma"
+  modern.natdeg.latin_american.vocational.short:
+    text: "Técnico Sup."
+  modern.natdeg.latin_american.bachelors:
+    text: "Licenciatura / Bacharelado"
+  modern.natdeg.latin_american.bachelors.short:
+    text: "Licenciatura"
+  modern.natdeg.latin_american.masters:
+    text: "Maestría / Mestrado"
+  modern.natdeg.latin_american.masters.short:
+    text: "Maestría"
+  modern.natdeg.latin_american.mba:
+    text: "MBA"
+  modern.natdeg.latin_american.mba.short:
+    text: "MBA"
+  modern.natdeg.latin_american.prof_med:
+    text: "Médico Cirujano"
+  modern.natdeg.latin_american.prof_med.short:
+    text: "Médico Cir."
+  modern.natdeg.latin_american.prof_law:
+    text: "Abogado / Bacharel em Direito"
+  modern.natdeg.latin_american.prof_law.short:
+    text: "Abogado"
+  modern.natdeg.latin_american.phd:
+    text: "Doctorado / Doutorado"
+  modern.natdeg.latin_american.phd.short:
+    text: "Doctorado"
+  modern.natdeg.mena_francophone_lmd.vocational:
+    text: "Higher Technical Diploma (DUT/BTS)"
+  modern.natdeg.mena_francophone_lmd.vocational.short:
+    text: "DUT / BTS"
+  modern.natdeg.mena_francophone_lmd.bachelors:
+    text: "Licence / National Bachelor"
+  modern.natdeg.mena_francophone_lmd.bachelors.short:
+    text: "Licence"
+  modern.natdeg.mena_francophone_lmd.masters:
+    text: "Master / Magister"
+  modern.natdeg.mena_francophone_lmd.masters.short:
+    text: "Master"
+  modern.natdeg.mena_francophone_lmd.mba:
+    text: "MBA"
+  modern.natdeg.mena_francophone_lmd.mba.short:
+    text: "MBA"
+  modern.natdeg.mena_francophone_lmd.prof_med:
+    text: "Doctorat en Médecine"
+  modern.natdeg.mena_francophone_lmd.prof_med.short:
+    text: "Doct. Méd."
+  modern.natdeg.mena_francophone_lmd.prof_law:
+    text: "Master en Droit / Sharia"
+  modern.natdeg.mena_francophone_lmd.prof_law.short:
+    text: "Master Droit"
+  modern.natdeg.mena_francophone_lmd.phd:
+    text: "Doctorat / PhD"
+  modern.natdeg.mena_francophone_lmd.phd.short:
+    text: "Doctorat"
   # Career Branches & Seniority Grades
   modern.branch.core:
     text: "Core"
@@ -1724,6 +1808,34 @@ strings:
     text: "Completed local recertification for {{.Item}} in {{.Country}}."
   modern.chron.student_loan_started:
     text: "Student loan repayment for {{.Degree}} begins ({{.Monthly}}/mo for 10 years)."
+  modern.chron.icl_activated:
+    text: "Income-contingent loan tracking for {{.Degree}} begins (repayment starts above {{.Threshold}}/yr)."
+  modern.chron.icl_written_off:
+    text: "Remaining balance ({{.Amount}}) of income-contingent {{.Degree}} loan was statutorily written off."
+  modern.reciprocity.same_country:
+    text: "Domestic license parity"
+  modern.reciprocity.eu_eea_ch:
+    text: "EU/EEA Directive reciprocity"
+  modern.reciprocity.ttmra:
+    text: "Trans-Tasman mutual recognition"
+  modern.reciprocity.us_territory:
+    text: "US interstate / territory reciprocity"
+  modern.reciprocity.us_ca:
+    text: "US-Canada mutual agreement"
+  modern.reciprocity.washington_accord:
+    text: "Washington Accord signatory"
+  modern.reciprocity.gcc:
+    text: "GCC unified licensing parity"
+  modern.reciprocity.asean_mra:
+    text: "ASEAN MRA reciprocity"
+  modern.reciprocity.eaeu:
+    text: "EAEU qualification agreement"
+  modern.reciprocity.cames:
+    text: "CAMES mutual recognition"
+  modern.reciprocity.same_family:
+    text: "Shared higher-ed system"
+  modern.reciprocity.cross_system:
+    text: "Foreign cross-system re-qualification"
   modern.odds.major_match:
     text: "Academic faculty match"
   modern.odds.minor_match:

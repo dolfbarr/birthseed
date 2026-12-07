@@ -239,3 +239,89 @@ func TestUniTierCareerSalaryDecayPromotionAndResearchHelpers(t *testing.T) {
 	}
 	_ = kernel.Amount(0)
 }
+
+func TestV0192Global186TuitionParityAndIntlAntiExploit(t *testing.T) {
+	t.Parallel()
+
+	// 1. Every one of the 186 partitioned countries has non-zero NonBlocEnglishAnnualUSD.
+	for iso := range modern.All186MaxUniTierMap() {
+		tp := modern.CountryTuitionProfileFor(iso)
+		if tp.NonBlocEnglishAnnualUSD <= 0 {
+			t.Fatalf("%s missing NonBlocEnglishAnnualUSD (got %.0f)", iso, tp.NonBlocEnglishAnnualUSD)
+		}
+	}
+
+	// 2. Nordics anti-exploit: USA non-bloc student in NOR pays >0 and gets 0 stipend,
+	// whereas DEU EU/EEA student in NOR pays 0 tuition.
+	nor := modern.CountryTuitionProfileFor("NOR")
+	if modern.SameTuitionParity("NOR", nor, []string{"USA"}, false) {
+		t.Fatal("expected USA citizen NOT to have bloc parity in NOR")
+	}
+	if !modern.SameTuitionParity("NOR", nor, []string{"DEU"}, false) {
+		t.Fatal("expected DEU EU/EEA citizen to have bloc parity in NOR")
+	}
+	usaInNor := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: nor, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicFree,
+		EffectiveClass: modern.FamilyClassExtremePoverty,
+		FXRate:         10.5, Scale: 1.0, AgeYears: 20, IsInternational: true, SameBlocParity: false, HasLocalLangB2: false,
+	})
+	if usaInNor.TuitionTotalLocal <= 0 || usaInNor.MonthlyStipendLocal != 0 {
+		t.Fatalf("expected USA non-bloc in NOR to pay tuition and receive 0 stipend, got %+v", usaInNor)
+	}
+	deuInNor := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: nor, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicFree,
+		EffectiveClass: modern.FamilyClassMiddleClass,
+		FXRate:         10.5, Scale: 1.0, AgeYears: 20, IsInternational: true, SameBlocParity: true, HasLocalLangB2: false,
+	})
+	if deuInNor.TuitionTotalLocal != 0 {
+		t.Fatalf("expected DEU bloc student in NOR to pay 0 tuition, got %+v", deuInNor)
+	}
+
+	// 3. FIN local-language B2 free vs English paid; PhD stays $0 globally.
+	fin := modern.CountryTuitionProfileFor("FIN")
+	finLocal := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: fin, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicFree,
+		FXRate: 0.92, Scale: 1.0, AgeYears: 20, IsInternational: true, SameBlocParity: false, HasLocalLangB2: true,
+	})
+	finEng := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: fin, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicFree,
+		FXRate: 0.92, Scale: 1.0, AgeYears: 20, IsInternational: true, SameBlocParity: false, HasLocalLangB2: false,
+	})
+	finPhD := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: fin, DegreeTier: modern.DegreePhD, DurationMonths: 48,
+		UniTier: modern.UniTier2NationalFlagship, Seat: modern.SeatPublicFree,
+		FXRate: 0.92, Scale: 1.0, AgeYears: 25, IsInternational: true, SameBlocParity: false, HasLocalLangB2: false,
+	})
+	if finLocal.TuitionTotalLocal != 0 || finEng.TuitionTotalLocal <= 0 || finPhD.TuitionTotalLocal != 0 {
+		t.Fatalf("unexpected FIN intl quotes: local=%d eng=%d phd=%d", finLocal.TuitionTotalLocal, finEng.TuitionTotalLocal, finPhD.TuitionTotalLocal)
+	}
+
+	// 4. GCC citizen-only exclusion for non-citizen PRs; GBR ICL blocked for non-bloc internationals.
+	sau := modern.CountryTuitionProfileFor("SAU")
+	if modern.SameTuitionParity("SAU", sau, []string{"IND"}, true) {
+		t.Fatal("expected GCC citizen-stipend regime NOT to grant domestic parity to non-citizen PR")
+	}
+	gbr := modern.CountryTuitionProfileFor("GBR")
+	gbrIntl := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
+		Profile: gbr, DegreeTier: modern.DegreeBachelors, DurationMonths: 36,
+		UniTier: modern.UniTier1GlobalElite, Seat: modern.SeatPublicStandard,
+		FXRate: 0.79, Scale: 1.0, AgeYears: 19, IsInternational: true, SameBlocParity: false,
+	})
+	if gbrIntl.ICLEligible {
+		t.Fatal("expected GBR non-bloc international student NOT ICL eligible")
+	}
+
+	// 5. Cross-border UniTierHiringDeltaForWorkISO signals.
+	t4ZMB := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "ZMB", InstitutionTier: modern.UniTier4OpenUnderresourced}}
+	if d := modern.UniTierHiringDeltaForWorkISO(t4ZMB, 2, "USA"); math.Abs(d-(-0.10)) > 1e-9 {
+		t.Fatalf("expected ZMB T4 -> USA delta -0.10, got %.4f", d)
+	}
+	t1USA := []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "USA", InstitutionTier: modern.UniTier1GlobalElite}}
+	if d := modern.UniTierHiringDeltaForWorkISO(t1USA, 2, "DEU"); math.Abs(d-0.12) > 1e-9 {
+		t.Fatalf("expected USA T1 -> DEU zero discount (+0.12), got %.4f", d)
+	}
+}

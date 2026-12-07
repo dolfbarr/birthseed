@@ -351,10 +351,7 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 	effClass := e.eduEffectiveClass(ws, actor, pc)
 	isFullTime := e.eduIsFullTimeEmployed(actor, scaledWage)
 	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
-	intlMult := 1.0
-	if isAbroad {
-		intlMult = modern.IntlTuitionMultForISO(cc.ISO3, citISO)
-	}
+	sameBlocParity, hasLocalLangB2 := computeStudyParityAndLang(ws, pc, citISO, cc.ISO3, profile, isAbroad)
 	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	loanRate := cc.NeutralRate + 0.02
 	if loanRate < 0.02 {
@@ -444,11 +441,12 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 			AgeYears:                  pc.AgeYears,
 			LifetimeStipendMonthsUsed: pc.LifetimeStipendMonthsUsed,
 			IsEmployedFullTime:        isFullTime,
+			IsInternational:           isAbroad,
+			SameBlocParity:            sameBlocParity,
+			HasLocalLangB2:            hasLocalLangB2,
 		})
+		applyCivicEduFundingMult(&q, cc, defSeat)
 		tuition := q.TotalLocal
-		if isAbroad && !v.HasScholarshipVoucher && q.TuitionTotalLocal > 0 && intlMult > 1.0 {
-			tuition = kernel.Amount(math.Round(float64(q.TuitionTotalLocal)*intlMult)) + q.AdminTotalLocal
-		}
 		pmt := modern.ComputeMonthlyLoanPayment(tuition, loanRate, 120)
 		tTxt := e.FormatDisplayMoney(tuition, cc.Currency)
 		if tuition == 0 {
@@ -592,10 +590,7 @@ func (e *Engine) QueryUniOptionsForCountry(lang, targetISO3, degreeTier, majorID
 	effClass := e.eduEffectiveClass(ws, actor, pc)
 	isFullTime := e.eduIsFullTimeEmployed(actor, scaledWage)
 	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
-	intlMult := 1.0
-	if isAbroad {
-		intlMult = modern.IntlTuitionMultForISO(cc.ISO3, citISO)
-	}
+	sameBlocParity, hasLocalLangB2 := computeStudyParityAndLang(ws, pc, citISO, cc.ISO3, profile, isAbroad)
 	edu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	loanRate := cc.NeutralRate + 0.02
 	if loanRate < 0.02 {
@@ -666,12 +661,11 @@ func (e *Engine) QueryUniOptionsForCountry(lang, targetISO3, degreeTier, majorID
 			AgeYears:                  pc.AgeYears,
 			LifetimeStipendMonthsUsed: pc.LifetimeStipendMonthsUsed,
 			IsEmployedFullTime:        isFullTime,
+			IsInternational:           isAbroad,
+			SameBlocParity:            sameBlocParity,
+			HasLocalLangB2:            hasLocalLangB2,
 		})
-		if isAbroad && !usedVoucher && q.TuitionTotalLocal > 0 && intlMult > 1.0 {
-			q.TuitionAnnualLocal = kernel.Amount(math.Round(float64(q.TuitionAnnualLocal) * intlMult))
-			q.TuitionTotalLocal = kernel.Amount(math.Round(float64(q.TuitionTotalLocal) * intlMult))
-			q.TotalLocal = q.TuitionTotalLocal + q.AdminTotalLocal
-		}
+		applyCivicEduFundingMult(&q, cc, opt.Seat)
 
 		baseRate, eduD, aptD, tertD, luckD := modern.DegreeAdmissionOdds(effSpec, edu, pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
 		factors := []statsdb.OddsFactor{

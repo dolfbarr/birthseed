@@ -676,6 +676,8 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		isFullTime := hasCar && activeCar.EmployerID != 0 && scaledWage > 0 && activeCar.MonthlySalary >= (scaledWage*55)/100
 		hasSameOrHigher := modern.HasSameOrHigherEarnedDegree(pc.EarnedDegrees, pc.Degrees, spec.Tier)
 
+		sameBlocParity, hasLocalLangB2 := computeStudyParityAndLang(state, pc, citISO, studyCC.ISO3, profile, isAbroad)
+
 		quote := modern.EvaluateTuitionQuote(modern.TuitionQuoteInput{
 			Profile:                   profile,
 			DegreeTier:                spec.Tier,
@@ -696,22 +698,11 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			AgeYears:                  pc.AgeYears,
 			LifetimeStipendMonthsUsed: pc.LifetimeStipendMonthsUsed,
 			IsEmployedFullTime:        isFullTime,
+			IsInternational:           isAbroad,
+			SameBlocParity:            sameBlocParity,
+			HasLocalLangB2:            hasLocalLangB2,
 		})
-		if studyCC.EducationFundingMult > 0 && math.Abs(studyCC.EducationFundingMult-1.0) > 1e-6 &&
-			quote.TuitionTotalLocal > 0 && uniOpt.Seat != modern.SeatPrivateStandard && uniOpt.Seat != modern.SeatElitePrivate {
-			fundMult := clampFloat(studyCC.EducationFundingMult, 0.75, 1.30)
-			quote.TuitionAnnualLocal = kernel.Amount(math.Round(float64(quote.TuitionAnnualLocal) / fundMult))
-			quote.TuitionTotalLocal = kernel.Amount(math.Round(float64(quote.TuitionTotalLocal) / fundMult))
-			quote.TotalLocal = quote.TuitionTotalLocal + quote.AdminTotalLocal
-		}
-		if isAbroad && !usedVoucher && quote.TuitionTotalLocal > 0 {
-			intlMult := modern.IntlTuitionMultForISO(studyCC.ISO3, citISO)
-			if intlMult > 1.0 {
-				quote.TuitionAnnualLocal = kernel.Amount(math.Round(float64(quote.TuitionAnnualLocal) * intlMult))
-				quote.TuitionTotalLocal = kernel.Amount(math.Round(float64(quote.TuitionTotalLocal) * intlMult))
-				quote.TotalLocal = quote.TuitionTotalLocal + quote.AdminTotalLocal
-			}
-		}
+		applyCivicEduFundingMult(&quote, studyCC, uniOpt.Seat)
 
 		var visaFeeLocal, subsistenceLocal kernel.Amount
 		if isAbroad && needsStudentVisa {
@@ -1278,7 +1269,9 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 						DegreeTier: p.DegreeTier,
 					}
 					if p.PaymentMode == modern.EduPayICLLoan {
-						loan.AnnualRate = 0
+						profStudy := modern.CountryTuitionProfileFor(p.CountryISO3)
+						loan.AnnualRate = profStudy.ICLRealInterestRate
+						loan.TermMonths = p.ICLWriteOffMonths
 						loan.IncomeContingent = true
 						loan.RepaymentThresholdLocal = p.ICLThresholdLocal
 						loan.RepaymentRate = p.ICLRepaymentRate
@@ -1999,4 +1992,31 @@ func (h *toggleJobSearchHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	}
 	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.job_search_on", nil), nil)
 	return nil
+}
+
+func computeStudyParityAndLang(state *kernel.WorldState, pc modern.PersonComponent, citISO, studyISO string, profile modern.CountryTuitionProfile, isAbroad bool) (sameBlocParity, hasLocalLangB2 bool) {
+	if !isAbroad {
+		sameBlocParity = true
+	} else {
+		av := modern.FindActiveVisa(pc.ActiveVisas, studyISO, state.Clock.Tick)
+		hasPR := av != nil && av.Kind == modern.VisaPermanentRes
+		cits := modern.EffectiveCitizenships(pc, citISO)
+		sameBlocParity = modern.SameTuitionParity(studyISO, profile, cits, hasPR)
+	}
+	_, hostScore := modern.HostLanguageFluency(pc.LanguageFluencies, studyISO)
+	hasLocalLangB2 = hostScore >= 60.0
+	return sameBlocParity, hasLocalLangB2
+}
+
+func applyCivicEduFundingMult(quote *modern.TuitionQuote, studyCC modern.CountryComponent, seat modern.SeatTrack) {
+	if quote == nil {
+		return
+	}
+	if studyCC.EducationFundingMult > 0 && math.Abs(studyCC.EducationFundingMult-1.0) > 1e-6 &&
+		quote.TuitionTotalLocal > 0 && seat != modern.SeatPrivateStandard && seat != modern.SeatElitePrivate {
+		fundMult := clampFloat(studyCC.EducationFundingMult, 0.75, 1.30)
+		quote.TuitionAnnualLocal = kernel.Amount(math.Round(float64(quote.TuitionAnnualLocal) / fundMult))
+		quote.TuitionTotalLocal = kernel.Amount(math.Round(float64(quote.TuitionTotalLocal) / fundMult))
+		quote.TotalLocal = quote.TuitionTotalLocal + quote.AdminTotalLocal
+	}
 }

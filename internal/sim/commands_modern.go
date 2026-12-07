@@ -1343,7 +1343,11 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if def.EffectiveSurface() == kernel.SurfaceSubscription {
 		priceLocal = upkeepLocal
 	} else if elig.NeedsRecert {
-		priceLocal = kernel.Amount(math.Round(float64(priceLocal) * 0.35))
+		feeMult := elig.RecertFeeMult
+		if feeMult <= 0 {
+			feeMult = 0.35
+		}
+		priceLocal = kernel.Amount(math.Round(float64(priceLocal) * feeMult))
 		if priceLocal < 100 {
 			priceLocal = 100
 		}
@@ -1457,7 +1461,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	itemName := h.eng.RenderTextRef("en", itemNameRef)
 
 	if isExam {
-		odds := h.eng.computeCredentialExamOdds(state, actor, pc, def)
+		odds := h.eng.computeCredentialExamOddsWithRecert(state, actor, pc, def, elig)
 		dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 		for _, f := range odds.Factors {
 			dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
@@ -2381,7 +2385,7 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		ExpMatch:           expMatch,
 		CredBonus:          h.eng.careerCredentialBonus(cdef, activeTags) + extraCred,
 		PublicationsCount:  pc.PublicationsCount,
-		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
+		UniTierHiringDelta: modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cdef.Rung, tCC.ISO3),
 		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, tCC.ISO3, jobTrack),
 		PrepBonus:          0,
 		PitchDelta:         0,

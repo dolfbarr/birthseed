@@ -147,7 +147,7 @@ func ActiveCredTags(ws *kernel.WorldState, comps *kernel.ComponentRegistry, cata
 		if !hasDef {
 			continue
 		}
-		if def.JurisdictionScoped && ic.JurisdictionISO3 != "" && workISO3 != "" && ic.JurisdictionISO3 != workISO3 {
+		if def.JurisdictionScoped && ic.JurisdictionISO3 != "" && workISO3 != "" && !EvaluateLicenseReciprocity(ic.JurisdictionISO3, workISO3, def.ID).AutomaticRecognition {
 			continue
 		}
 		for _, t := range def.GrantedTags {

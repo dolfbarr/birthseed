@@ -212,7 +212,7 @@ func applyEmpiricalCountryBaselinesV3(c *WorldCountryRecord) {
 		c.HealthOOP = clampF(0.55-0.38*gdpNorm, 0.06, 0.76)
 	}
 	if c.EducationFundingMult <= 0 {
-		c.EducationFundingMult = clampF(0.75+0.45*gdpNorm, 0.65, 1.35)
+		c.EducationFundingMult = 1.0
 	}
 	if c.SocialAcceptanceBand <= 0 {
 		c.SocialAcceptanceBand = 3

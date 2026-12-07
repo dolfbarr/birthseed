@@ -3,6 +3,7 @@ package modern
 import (
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/kernel"
 )
@@ -42,6 +43,8 @@ type CountryTuitionProfile struct {
 	BlocParityGroup           string  `json:"bloc_parity_group,omitempty"`
 	NonBlocLocalLangAnnualUSD float64 `json:"non_bloc_local_usd"`
 	NonBlocEnglishAnnualUSD   float64 `json:"non_bloc_english_usd"`
+	NonBlocLocalWageFrac      float64 `json:"non_bloc_local_wage_frac,omitempty"`
+	NonBlocEnglishWageFrac    float64 `json:"non_bloc_english_wage_frac,omitempty"`
 	EnglishTrackSelectivity   float64 `json:"english_track_selectivity,omitempty"`
 	BlockedAccountMonths      int     `json:"blocked_account_months"`
 	ServiceBondMonths         int     `json:"service_bond_months,omitempty"`
@@ -506,6 +509,7 @@ func curatedCountryTuitionProfile(iso3 string, p CountryTuitionProfile) (Country
 		p.ContractSelectivityDelta = 0.10
 		p.FreeWaiverMaxClass = FamilyClassWorkingClass // ProUni
 		p.BlocParityGroup = "mercosur"
+		p.NonBlocEnglishAnnualUSD = 4500
 		return p, true
 	case "ARG":
 		p.Regime = TuitionStatutoryFree
@@ -529,6 +533,7 @@ func curatedCountryTuitionProfile(iso3 string, p CountryTuitionProfile) (Country
 		p.BudgetSelectivityDelta = -0.14
 		p.ContractSelectivityDelta = 0.08
 		p.NonBlocLocalLangAnnualUSD = 1200
+		p.NonBlocEnglishAnnualUSD = 2500
 		return p, true
 	case "CHL":
 		p.Regime = TuitionIncomeWaiverTier
@@ -548,6 +553,8 @@ func curatedCountryTuitionProfile(iso3 string, p CountryTuitionProfile) (Country
 		p.ContractAnnualUSD = 1600
 		p.BudgetSelectivityDelta = -0.10 // JAMB UTME
 		p.ContractSelectivityDelta = 0.08
+		p.NonBlocLocalLangAnnualUSD = 1800
+		p.NonBlocEnglishAnnualUSD = 2200
 		return p, true
 	case "ZAF":
 		p.Regime = TuitionIncomeWaiverTier
@@ -583,6 +590,7 @@ func curatedCountryTuitionProfile(iso3 string, p CountryTuitionProfile) (Country
 		p.ElitePrivateAnnualUSD = 24000
 		p.DomesticStipendWageFrac = 0.12
 		p.BlocParityGroup = "gcc"
+		p.NonBlocLocalLangAnnualUSD = 15000
 		p.NonBlocEnglishAnnualUSD = 18000
 		return p, true
 	case "SAU":
@@ -602,11 +610,40 @@ func curatedCountryTuitionProfile(iso3 string, p CountryTuitionProfile) (Country
 		p.ElitePrivateAnnualUSD = 48000
 		p.DomesticStipendWageFrac = 0.12
 		p.BlocParityGroup = "gcc"
+		p.NonBlocLocalLangAnnualUSD = 7500
 		p.NonBlocEnglishAnnualUSD = 8500
 		return p, true
 	}
 	return CountryTuitionProfile{}, false
 }
+
+var (
+	sadcTuitionISO3List = []string{
+		"AGO", "BWA", "COM", "COD", "SWZ", "LSO", "MDG", "MWI", "MUS", "MOZ",
+		"NAM", "SYC", "ZAF", "TZA", "ZMB", "ZWE",
+	}
+	ltmFreeLatAmList = []string{
+		"URY", "ECU", "VEN", "CUB", "CRI", "PAN", "BOL", "PRY", "NIC", "HND",
+		"GTM", "SLV", "DOM", "HTI", "SUR", "COL", "PER",
+	}
+	menaMashreqMaghrebList = []string{
+		"MAR", "DZA", "TUN", "MRT", "LBN", "JOR", "IRQ", "SYR", "YEM", "SDN",
+		"LBY", "PSE", "AFG",
+	}
+	eastSEAsiaDerivedList = []string{
+		"PHL", "PRK", "MNG", "IDN", "VNM", "THA", "MMR", "KHM", "LAO", "TLS",
+	}
+	cwDevelopingDerivedList = []string{
+		"PAK", "BGD", "NPL", "MYS", "GHA", "KEN", "TZA", "UGA", "RWA", "ZMB",
+		"ZWE", "BWA", "NAM", "MWI", "SLE", "LBR", "GMB", "SSD", "SWZ", "LSO",
+		"JAM", "BLZ", "GUY", "LCA", "GRD", "ATG", "VCT", "DMA", "KNA", "PNG",
+		"FJI", "SLB", "VUT", "WSM", "TON",
+	}
+	francoAfricanHornDerivedList = []string{
+		"CIV", "CMR", "SEN", "MLI", "BFA", "NER", "TCD", "BEN", "TGO", "GIN",
+		"COG", "COD", "GAB", "MDG", "BDI", "DJI", "AGO", "MOZ", "CPV", "ETH", "SOM",
+	}
+)
 
 func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) CountryTuitionProfile {
 	switch iso3 {
@@ -616,6 +653,10 @@ func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) Country
 		p.DomesticStipendWageFrac = 0.06
 		p.StipendLowIncomeOnly = true
 		p.BlocParityGroup = "eu_eea_ch"
+		p.NonBlocLocalLangAnnualUSD = 1200
+		p.NonBlocEnglishAnnualUSD = 4500
+		p.NonBlocLocalWageFrac = 0.03
+		p.NonBlocEnglishWageFrac = 0.20
 		p.BlockedAccountMonths = 12
 		return p
 	case "HUN", "ROU", "HRV", "SRB":
@@ -630,6 +671,10 @@ func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) Country
 		if iso3 != "SRB" {
 			p.BlocParityGroup = "eu_eea_ch"
 		}
+		p.NonBlocLocalLangAnnualUSD = 3200
+		p.NonBlocEnglishAnnualUSD = 5800
+		p.NonBlocLocalWageFrac = 0.22
+		p.NonBlocEnglishWageFrac = 0.35
 		p.BlockedAccountMonths = 12
 		return p
 	case "ALB", "AND", "BEL", "BIH", "BGR", "GEO", "IRL", "ISR", "LIE", "LTU", "LVA", "MCO", "MDA", "MKD", "MNE", "PRT", "SMR":
@@ -644,6 +689,10 @@ func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) Country
 		if slices.Contains([]string{"BEL", "BGR", "IRL", "LIE", "LTU", "LVA", "PRT"}, iso3) {
 			p.BlocParityGroup = "eu_eea_ch"
 		}
+		p.NonBlocLocalLangAnnualUSD = 3600
+		p.NonBlocEnglishAnnualUSD = 6200
+		p.NonBlocLocalWageFrac = 0.22
+		p.NonBlocEnglishWageFrac = 0.38
 		p.BlockedAccountMonths = 12
 		return p
 	case "PRI":
@@ -656,6 +705,11 @@ func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) Country
 		p.PartialWaiverClass = FamilyClassWorkingClass
 		p.PartialWaiverPct = 0.65
 		p.EliteNeedAidMaxDiscount = 0.85
+		p.BlocParityGroup = "us_territory"
+		p.NonBlocLocalLangAnnualUSD = 8500
+		p.NonBlocEnglishAnnualUSD = 9500
+		p.NonBlocLocalWageFrac = 0.32
+		p.NonBlocEnglishWageFrac = 0.35
 		return p
 	case "BRN", "BTN", "CYP", "LKA", "MDV", "MLT", "MUS", "SYC", "TTO", "BHS", "BRB":
 		p.Regime = TuitionStatutoryFree
@@ -665,6 +719,10 @@ func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) Country
 		if iso3 == "CYP" || iso3 == "MLT" {
 			p.BlocParityGroup = "eu_eea_ch"
 		}
+		p.NonBlocLocalLangAnnualUSD = 4500
+		p.NonBlocEnglishAnnualUSD = 5500
+		p.NonBlocLocalWageFrac = 0.28
+		p.NonBlocEnglishWageFrac = 0.34
 		return p
 	case "BLR", "UKR", "KAZ", "UZB", "KGZ", "TJK", "TKM", "AZE", "ARM":
 		p.Regime = TuitionMeritBudgetSplit
@@ -676,11 +734,19 @@ func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) Country
 		if iso3 == "BLR" || iso3 == "KAZ" || iso3 == "KGZ" || iso3 == "ARM" {
 			p.BlocParityGroup = "eaeu"
 		}
+		p.NonBlocLocalLangAnnualUSD = 2400
+		p.NonBlocEnglishAnnualUSD = 3600
+		p.NonBlocLocalWageFrac = 0.28
+		p.NonBlocEnglishWageFrac = 0.42
 		return p
 	case "KWT", "OMN", "BHR":
 		p.Regime = TuitionCitizenStipend
 		p.DomesticStipendWageFrac = 0.12
 		p.BlocParityGroup = "gcc"
+		p.NonBlocLocalLangAnnualUSD = 8000
+		p.NonBlocEnglishAnnualUSD = 9500
+		p.NonBlocLocalWageFrac = 0.32
+		p.NonBlocEnglishWageFrac = 0.40
 		return p
 	case "IRN":
 		p.Regime = TuitionMeritBudgetSplit
@@ -689,23 +755,181 @@ func derivedRegionalTuitionProfile(iso3 string, p CountryTuitionProfile) Country
 		p.AdminFeeWageFrac = 0.005
 		p.BudgetSelectivityDelta = -0.14
 		p.ContractSelectivityDelta = 0.08
+		p.NonBlocLocalLangAnnualUSD = 3200
+		p.NonBlocEnglishAnnualUSD = 4200
+		p.NonBlocLocalWageFrac = 0.35
+		p.NonBlocEnglishWageFrac = 0.45
 		return p
-	case "PHL", "PRK", "URY", "ECU", "VEN", "CUB", "CRI", "PAN", "BOL", "PRY", "NIC", "HND", "GTM", "SLV", "DOM", "HTI", "SUR", "COL", "PER", "MAR", "DZA", "TUN", "LBN", "JOR", "IRQ", "SYR", "YEM", "SDN", "LBY", "PSE":
+	case "TWN", "HKG", "MAC":
+		p.Regime = TuitionIncomeWaiverTier
+		p.FacultyDiffAppliesPublic = true
+		p.DomesticPublicWageFrac = 0.11
+		p.AdminFeeWageFrac = 0.008
+		p.FreeWaiverMaxClass = FamilyClassExtremePoverty
+		p.PartialWaiverClass = FamilyClassWorkingClass
+		p.PartialWaiverPct = 0.55
+		p.NonBlocLocalLangAnnualUSD = 7500
+		p.NonBlocEnglishAnnualUSD = 14500
+		p.NonBlocLocalWageFrac = 0.32
+		p.NonBlocEnglishWageFrac = 0.55
+		return p
+	}
+	switch {
+	case slices.Contains(ltmFreeLatAmList, iso3):
 		p.Regime = TuitionStatutoryFree
-		p.AdminFeeWageFrac = 0.006
-		p.DomesticPublicWageFrac = 0.28 // contract / private comparator
+		p.AdminFeeWageFrac = 0.005
+		p.DomesticPublicWageFrac = 0.28
 		p.BudgetSelectivityDelta = -0.10
 		p.ContractSelectivityDelta = 0.08
+		p.FreeWaiverMaxClass = FamilyClassWorkingClass
+		if iso3 == "URY" || iso3 == "PRY" || iso3 == "BOL" {
+			p.BlocParityGroup = "mercosur"
+		}
+		p.NonBlocLocalLangAnnualUSD = 2800
+		p.NonBlocEnglishAnnualUSD = 3800
+		p.NonBlocLocalWageFrac = 0.22
+		p.NonBlocEnglishWageFrac = 0.35
+		return p
+	case slices.Contains(menaMashreqMaghrebList, iso3):
+		p.Regime = TuitionStatutoryFree
+		p.AdminFeeWageFrac = 0.008
+		p.DomesticPublicWageFrac = 0.25
+		p.BudgetSelectivityDelta = -0.10
+		p.ContractSelectivityDelta = 0.08
+		p.FreeWaiverMaxClass = FamilyClassWorkingClass
+		p.NonBlocLocalLangAnnualUSD = 3200
+		p.NonBlocEnglishAnnualUSD = 4500
+		p.NonBlocLocalWageFrac = 0.28
+		p.NonBlocEnglishWageFrac = 0.40
+		return p
+	case slices.Contains(eastSEAsiaDerivedList, iso3):
+		if iso3 == "PHL" || iso3 == "PRK" {
+			p.Regime = TuitionStatutoryFree
+			p.AdminFeeWageFrac = 0.006
+			p.DomesticPublicWageFrac = 0.26
+			p.BudgetSelectivityDelta = -0.10
+			p.ContractSelectivityDelta = 0.08
+			p.NonBlocLocalLangAnnualUSD = 2600
+			p.NonBlocEnglishAnnualUSD = 3600
+			p.NonBlocLocalWageFrac = 0.30
+			p.NonBlocEnglishWageFrac = 0.45
+			return p
+		}
+		p.Regime = TuitionIncomeWaiverTier
+		p.DomesticPublicWageFrac = 0.09
+		p.AdminFeeWageFrac = 0.008
+		p.FreeWaiverMaxClass = FamilyClassExtremePoverty
+		p.PartialWaiverClass = FamilyClassWorkingClass
+		p.PartialWaiverPct = 0.65
+		p.NonBlocLocalLangAnnualUSD = 2800
+		p.NonBlocEnglishAnnualUSD = 4200
+		p.NonBlocLocalWageFrac = 0.35
+		p.NonBlocEnglishWageFrac = 0.50
+		return p
+	case slices.Contains(cwDevelopingDerivedList, iso3):
+		p.Regime = TuitionIncomeWaiverTier
+		p.DomesticPublicWageFrac = 0.08
+		p.AdminFeeWageFrac = 0.015
+		p.FreeWaiverMaxClass = FamilyClassExtremePoverty
+		p.PartialWaiverClass = FamilyClassWorkingClass
+		p.PartialWaiverPct = 0.60
+		if slices.Contains(sadcTuitionISO3List, iso3) {
+			p.BlocParityGroup = "sadc"
+		}
+		p.NonBlocLocalLangAnnualUSD = 3000
+		p.NonBlocEnglishAnnualUSD = 3600
+		p.NonBlocLocalWageFrac = 0.45
+		p.NonBlocEnglishWageFrac = 0.55
+		return p
+	case slices.Contains(francoAfricanHornDerivedList, iso3):
+		p.Regime = TuitionIncomeWaiverTier
+		p.DomesticPublicWageFrac = 0.05
+		p.AdminFeeWageFrac = 0.008
+		p.FreeWaiverMaxClass = FamilyClassWorkingClass
+		p.PartialWaiverClass = FamilyClassMiddleClass
+		p.PartialWaiverPct = 0.50
+		if slices.Contains(blocCAMESList, iso3) {
+			p.BlocParityGroup = "cames"
+		} else if iso3 == "AGO" || iso3 == "MOZ" {
+			p.BlocParityGroup = "sadc"
+		}
+		p.NonBlocLocalLangAnnualUSD = 1800
+		p.NonBlocEnglishAnnualUSD = 2800
+		p.NonBlocLocalWageFrac = 0.30
+		p.NonBlocEnglishWageFrac = 0.45
 		return p
 	default:
-		// Remaining East/SE Asia (TWN/HKG/MAC/IDN/VNM/THA/MYS...), Commonwealth developing (PAK/BGD/KEN/GHA...), CAMES/African systems.
 		p.Regime = TuitionIncomeWaiverTier
 		p.DomesticPublicWageFrac = 0.08
 		p.AdminFeeWageFrac = 0.012
 		p.FreeWaiverMaxClass = FamilyClassExtremePoverty
 		p.PartialWaiverClass = FamilyClassWorkingClass
 		p.PartialWaiverPct = 0.55
+		p.NonBlocLocalLangAnnualUSD = 2500
+		p.NonBlocEnglishAnnualUSD = 3500
+		p.NonBlocLocalWageFrac = 0.30
+		p.NonBlocEnglishWageFrac = 0.45
 		return p
+	}
+}
+
+func containsAnyISO(cits []string, group []string) bool {
+	for _, c := range cits {
+		if slices.Contains(group, c) {
+			return true
+		}
+	}
+	return false
+}
+
+// SameTuitionParity reports whether a student with citizenships cits (or permanent residence hasPR)
+// qualifies for domestic/bloc tuition parity in studyISO / studyProf.
+func SameTuitionParity(studyISO string, studyProf CountryTuitionProfile, cits []string, hasPR bool) bool {
+	target := strings.ToUpper(strings.TrimSpace(studyISO))
+	if target == "" {
+		return true
+	}
+	normCits := make([]string, 0, len(cits))
+	for _, c := range cits {
+		cu := strings.ToUpper(strings.TrimSpace(c))
+		if cu == "" {
+			continue
+		}
+		if cu == target {
+			return true
+		}
+		normCits = append(normCits, cu)
+	}
+	// GCC citizen-stipend regimes exclude non-citizen permanent residents.
+	if hasPR && studyProf.Regime != TuitionCitizenStipend {
+		return true
+	}
+	switch studyProf.BlocParityGroup {
+	case "eu_eea_ch":
+		return slices.Contains(blocEU_EEA_CHList, target) && containsAnyISO(normCits, blocEU_EEA_CHList)
+	case "ttmra":
+		return (target == "AUS" || target == "NZL") && (slices.Contains(normCits, "AUS") || slices.Contains(normCits, "NZL"))
+	case "us_territory":
+		return (target == "USA" || target == "PRI") && (slices.Contains(normCits, "USA") || slices.Contains(normCits, "PRI"))
+	case "eaeu":
+		return slices.Contains(blocEAEUList, target) && containsAnyISO(normCits, blocEAEUList)
+	case "gcc":
+		return slices.Contains(blocGCCList, target) && containsAnyISO(normCits, blocGCCList)
+	case "mercosur":
+		return slices.Contains(blocMercosurList, target) && containsAnyISO(normCits, blocMercosurList)
+	case "sadc":
+		return slices.Contains(sadcTuitionISO3List, target) && containsAnyISO(normCits, sadcTuitionISO3List)
+	case "cames":
+		return slices.Contains(blocCAMESList, target) && containsAnyISO(normCits, blocCAMESList)
+	default:
+		if (target == "GBR" || target == "IRL") && (slices.Contains(normCits, "GBR") || slices.Contains(normCits, "IRL")) {
+			return true
+		}
+		if (target == "CHN" || target == "HKG" || target == "MAC" || target == "TWN") &&
+			(slices.Contains(normCits, "CHN") || slices.Contains(normCits, "HKG") || slices.Contains(normCits, "MAC")) {
+			return true
+		}
+		return false
 	}
 }
 
@@ -945,6 +1169,9 @@ type TuitionQuoteInput struct {
 	AgeYears                  int
 	LifetimeStipendMonthsUsed int
 	IsEmployedFullTime        bool
+	IsInternational           bool
+	SameBlocParity            bool
+	HasLocalLangB2            bool
 }
 
 // TuitionQuote is the deterministic local-currency tuition, admin fee, waiver, and stipend projection.
@@ -1083,6 +1310,37 @@ func EvaluateTuitionQuote(in TuitionQuoteInput) TuitionQuote {
 		baseAnnualLocal = 0
 	}
 
+	// Non-bloc international students pay host foreign rates (preventing Nordics/EU free-riding while preserving funded PhDs & DEU/FIN/CZE local-lang rules).
+	nonBlocIntl := in.IsInternational && !in.SameBlocParity
+	if nonBlocIntl && !(isPhD && !secondDegree && !isContractOrPrivate) {
+		var intlAnnual float64
+		switch {
+		case in.HasLocalLangB2 && p.NonBlocLocalLangAnnualUSD > 0:
+			intlAnnual = p.NonBlocLocalLangAnnualUSD * usdToMinor * fx * scale
+		case in.HasLocalLangB2 && p.NonBlocLocalWageFrac > 0:
+			intlAnnual = annualWageLocal * p.NonBlocLocalWageFrac
+		case in.HasLocalLangB2:
+			if p.NonBlocEnglishAnnualUSD == 0 && p.NonBlocEnglishWageFrac == 0 {
+				intlAnnual = baseAnnualLocal
+			} else {
+				intlAnnual = 0
+			}
+		case p.NonBlocEnglishAnnualUSD > 0:
+			intlAnnual = p.NonBlocEnglishAnnualUSD * usdToMinor * fx * scale
+		case p.NonBlocEnglishWageFrac > 0:
+			intlAnnual = annualWageLocal * p.NonBlocEnglishWageFrac
+		default:
+			intlAnnual = math.Max(baseAnnualLocal, annualWageLocal*0.25)
+		}
+		if isContractOrPrivate {
+			if intlAnnual > baseAnnualLocal {
+				baseAnnualLocal = intlAnnual
+			}
+		} else {
+			baseAnnualLocal = intlAnnual
+		}
+	}
+
 	// Faculty tuition multiplier applies ONLY when tuition > 0 AND (public diff applies OR non-public seat).
 	effFacMult := 1.0
 	facApplied := false
@@ -1103,7 +1361,7 @@ func EvaluateTuitionQuote(in TuitionQuoteInput) TuitionQuote {
 	var incomeWaiver float64
 	var waiverTag string
 
-	if !secondDegree && baseAnnualLocal > 0 {
+	if !secondDegree && !nonBlocIntl && baseAnnualLocal > 0 {
 		switch {
 		case in.Seat == SeatElitePrivate && p.EliteNeedAidMaxDiscount > 0:
 			if clsRank == 0 {
@@ -1191,7 +1449,7 @@ func EvaluateTuitionQuote(in TuitionQuoteInput) TuitionQuote {
 
 	// 4. Domestic Monthly State Stipend (DNK SU, DEU BAföG, GCC, RUS Budget, etc.).
 	var stipendMonthly kernel.Amount
-	if !secondDegree && p.DomesticStipendWageFrac > 0 && !isContractOrPrivate &&
+	if !secondDegree && !nonBlocIntl && p.DomesticStipendWageFrac > 0 && !isContractOrPrivate &&
 		!in.IsEmployedFullTime && in.LifetimeStipendMonthsUsed < 72 && (isPhD || in.AgeYears <= 30) {
 		stipEligible := true
 		if p.StipendLowIncomeOnly && clsRank > familyClassRank(FamilyClassWorkingClass) {
@@ -1214,7 +1472,7 @@ func EvaluateTuitionQuote(in TuitionQuoteInput) TuitionQuote {
 		}
 	}
 
-	iclOK := p.Regime == TuitionICLDeferred && !isContractOrPrivate && totalAmt > 0
+	iclOK := p.Regime == TuitionICLDeferred && !isContractOrPrivate && totalAmt > 0 && !nonBlocIntl
 
 	if waiverTag == "" && tuitionTotalAmt == 0 {
 		switch {
@@ -1375,6 +1633,58 @@ func UniTierHiringDelta(earned []EarnedDegree, rung int) float64 {
 		return -0.02
 	default:
 		return 0.0
+	}
+}
+
+// UniTierHiringDeltaForWorkISO adds cross-border employer signaling for workISO3 per §3.3.
+func UniTierHiringDeltaForWorkISO(earned []EarnedDegree, rung int, workISO3 string) float64 {
+	base := UniTierHiringDelta(earned, rung)
+	if workISO3 == "" || len(earned) == 0 {
+		return base
+	}
+	work := strings.ToUpper(strings.TrimSpace(workISO3))
+	bestTier := UniTier4OpenUnderresourced
+	bestRank := -1
+	bestISO := ""
+	hasHostPostgrad := false
+	for _, d := range earned {
+		dISO := strings.ToUpper(strings.TrimSpace(d.CountryISO3))
+		if dISO == work && (d.Tier == DegreeMasters || d.Tier == DegreeMBA || d.Tier == DegreeProfessional || d.Tier == DegreePhD) {
+			hasHostPostgrad = true
+		}
+		t := NormalizeInstitutionTier(d.InstitutionTier)
+		r := institutionTierRank(t)
+		if r > bestRank || (r == bestRank && dISO == work) {
+			bestRank = r
+			bestTier = t
+			bestISO = dISO
+		}
+	}
+	if bestRank < 0 || bestISO == "" || bestISO == work || hasHostPostgrad {
+		return base
+	}
+	sameBloc, _ := SharesMobilityBloc([]string{bestISO}, work)
+	sameFam := CountryEducationRegion(bestISO) != EduRegionGlobal && CountryEducationRegion(bestISO) == CountryEducationRegion(work)
+	switch bestTier {
+	case UniTier1GlobalElite:
+		return base
+	case UniTier2NationalFlagship:
+		if sameBloc || sameFam {
+			return base + 0.02
+		}
+		return base - 0.02
+	case UniTier3StandardRegional:
+		if sameBloc || sameFam {
+			return base
+		}
+		return base - 0.04
+	case UniTier4OpenUnderresourced:
+		if sameBloc || sameFam {
+			return base - 0.04
+		}
+		return base - 0.08
+	default:
+		return base
 	}
 }
 

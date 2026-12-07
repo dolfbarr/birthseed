@@ -51,15 +51,18 @@ func (e *Engine) actorOwnsBusiness(state *kernel.WorldState, actorID kernel.Enti
 }
 
 type itemEligibilityResult struct {
-	Eligible       bool
-	AlreadyOwned   bool
-	NeedsRecert    bool
-	MinAge         int
-	MaxAge         int
-	CooldownMonths int
-	ReasonEN       string
-	ReasonRU       string
-	RawErr         string
+	Eligible        bool
+	AlreadyOwned    bool
+	NeedsRecert     bool
+	MinAge          int
+	MaxAge          int
+	CooldownMonths  int
+	ReasonEN        string
+	ReasonRU        string
+	RawErr          string
+	RecertFeeMult   float64
+	RecertOddsDelta float64
+	RecertLabelKey  string
 }
 
 // evaluateItemEligibility checks ownership, jurisdiction recertification, retake cooldown,
@@ -116,9 +119,15 @@ func (e *Engine) evaluateItemEligibility(
 			}
 			// Cancelled or lapsed subscription can be re-activated below.
 		} else {
-			if def.JurisdictionScoped && ownedIC.JurisdictionISO3 != "" && cc.ISO3 != "" && ownedIC.JurisdictionISO3 != cc.ISO3 {
-				res.NeedsRecert = true
-				return res
+			if def.JurisdictionScoped && ownedIC.JurisdictionISO3 != "" && cc.ISO3 != "" {
+				rec := modern.EvaluateLicenseReciprocity(ownedIC.JurisdictionISO3, cc.ISO3, def.ID)
+				if !rec.AutomaticRecognition {
+					res.NeedsRecert = true
+					res.RecertFeeMult = rec.FeeMult
+					res.RecertOddsDelta = rec.OddsDelta
+					res.RecertLabelKey = rec.LabelKey
+					return res
+				}
 			}
 			res.Eligible = false
 			res.AlreadyOwned = true
@@ -428,6 +437,10 @@ func (e *Engine) evaluateItemEligibility(
 }
 
 func (e *Engine) computeCredentialExamOdds(state *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent, def kernel.ItemDef) statsdb.OddsResult {
+	return e.computeCredentialExamOddsWithRecert(state, actor, pc, def, itemEligibilityResult{})
+}
+
+func (e *Engine) computeCredentialExamOddsWithRecert(state *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent, def kernel.ItemDef, elig itemEligibilityResult) statsdb.OddsResult {
 	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	n := pc.Innate.Normalized()
 	factors := []statsdb.OddsFactor{
@@ -442,6 +455,9 @@ func (e *Engine) computeCredentialExamOdds(state *kernel.WorldState, actor *kern
 	}
 	if earned := modern.EarnedTraitOddsBias(pc.EarnedTraits, "education"); earned != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earned})
+	}
+	if elig.NeedsRecert && elig.RecertOddsDelta != 0 && elig.RecertLabelKey != "" {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: elig.RecertLabelKey, Delta: elig.RecertOddsDelta})
 	}
 	return statsdb.ComputeOdds(def.ExamBaseOdds, factors)
 }
@@ -786,7 +802,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 		ExpMatch:           expMatch,
 		CredBonus:          e.careerCredentialBonus(cdef, activeTags) + extraCred,
 		PublicationsCount:  pc.PublicationsCount,
-		UniTierHiringDelta: modern.UniTierHiringDelta(pc.EarnedDegrees, cdef.Rung),
+		UniTierHiringDelta: modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cdef.Rung, workISO3),
 		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, workISO3, ivTrack),
 		PrepBonus:          iv.PrepBonus,
 		PitchDelta:         pitchDelta,
