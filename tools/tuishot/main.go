@@ -2343,6 +2343,136 @@ func CaptureAllShots() ([]shotSpec, error) {
 		eng150.State.PendingInterrupts = nil
 	}
 
+	// --- v0.16.0 Shots (Global Macro Shock Regimes, Duration Bonds/Equity Vol & COLA/Trade Unions) ---
+	if eng160, err160 := sim.NewPlayableModernEngine(16080, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 29, BiologicalSex: modern.BioSexMale,
+		GenderIdentity: modern.GenderMan, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 15_000_000, StartingEducation: 88,
+	}); err160 == nil {
+		ws160 := eng160.State
+		act160 := ws160.Entities.Get(ws160.ActiveActorID)
+		pc160, _, _ := kernel.GetComponent[modern.PersonComponent](act160, eng160.Components, modern.CompPerson)
+		var firmID kernel.EntityID
+		for _, fid := range ws160.Entities.ByKind(kernel.KindFirm) {
+			if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](ws160.Entities.Get(fid), eng160.Components, modern.CompFirm); ok && fc.CityID == pc160.ResidenceCityID && fc.SectorID == "tech" {
+				firmID = fid
+				break
+			}
+		}
+		if firmID == 0 {
+			firmID = 88
+		}
+		_ = kernel.SetComponent(act160, eng160.Components, modern.CompCareer, modern.CareerComponent{
+			EmployerID: firmID, EmployerCityID: pc160.ResidenceCityID, EmployerCountryID: pc160.ResidenceCountryID,
+			CareerDefID: "software_engineer", SectorID: "tech", Rung: 2, Currency: "usd",
+			MonthlySalary: 750_000, BaseMonthlySalary: 750_000, LastCOLACPIIndex: 1.0,
+		})
+		ws160.Graph.Add(kernel.Relation{From: act160.ID, To: firmID, Kind: kernel.RelEmployedBy})
+		joinRaw, _ := sim.MarshalPayload(sim.ManageUnionPayload{Join: true})
+		_, _ = eng160.Apply(kernel.CommandEnvelope{Type: sim.CmdManageUnion, Payload: joinRaw})
+
+		usEnt160 := ws160.Entities.Get(pc160.ResidenceCountryID)
+		if usCC160, ok, _ := kernel.GetComponent[modern.CountryComponent](usEnt160, eng160.Components, modern.CompCountry); ok {
+			usCC160.CPIIndex = 1.18
+			_ = kernel.SetComponent(usEnt160, eng160.Components, modern.CompCountry, usCC160)
+		}
+
+		buyBond160, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: pc160.ResidenceCountryID, Principal: 500_000, TenorMonths: 120})
+		_, _ = eng160.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: buyBond160})
+
+		mrEnt160, mr160 := modern.FindOrCreateMacroRegime(ws160, eng160.Components)
+		mr160.ActiveShocks = []modern.ActiveMacroShock{
+			{ID: "shot_sh_energy", Kind: modern.ShockEnergy, Severity: 1.0, StartTick: 0, EndTick: 24},
+			{ID: "shot_sh_credit", Kind: modern.ShockCreditCrisis, Severity: 1.0, StartTick: 0, EndTick: 30},
+		}
+		mr160.CreditSpreadAdd = 0.035
+		_ = kernel.SetComponent(mrEnt160, eng160.Components, modern.CompMacroRegime, mr160)
+
+		for st := 0; st < 6; st++ {
+			eng160.State.PendingInterrupts = nil
+			_, _ = eng160.StepOneTick()
+		}
+		eng160.State.PendingInterrupts = nil
+
+		mrEnt160, mr160 = modern.FindOrCreateMacroRegime(ws160, eng160.Components)
+		mr160.ActiveShocks = []modern.ActiveMacroShock{
+			{ID: "shot_sh_energy", Kind: modern.ShockEnergy, Severity: 1.0, StartTick: 0, EndTick: 24},
+			{ID: "shot_sh_credit", Kind: modern.ShockCreditCrisis, Severity: 1.0, StartTick: 0, EndTick: 30},
+		}
+		mr160.CreditSpreadAdd = 0.035
+		_ = kernel.SetComponent(mrEnt160, eng160.Components, modern.CompMacroRegime, mr160)
+
+		usCC160, _, _ := kernel.GetComponent[modern.CountryComponent](usEnt160, eng160.Components, modern.CompCountry)
+		usCC160.CPIIndex = 1.18
+		_ = kernel.SetComponent(usEnt160, eng160.Components, modern.CompCountry, usCC160)
+
+		m160 := tui.NewModel(eng160, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
+		m160.ShowLaunchFork = false
+		m160.BondTenorMonths = 120
+		m160.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+		mkts160 := eng160.QueryMarkets("en", 0, 36)
+		usEqIdx, usBondIdx := 0, 0
+		for i, eq := range mkts160.Equities {
+			if eq.CountryISO3 == "USA" {
+				usEqIdx = i
+				break
+			}
+		}
+		for i, bd := range mkts160.Bonds {
+			if bd.CountryID == pc160.ResidenceCountryID {
+				usBondIdx = i
+				break
+			}
+		}
+
+		// 68. v0.16.0 Active Global Macro Shock Regimes & Credit Spread in [3] People & World -> World & Cities.
+		m160.ActiveTab = tui.TabWorld
+		m160.ShowDrawer = false
+		m160.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "68_v0160_macro_shocks_world_en_120x36", Title: "worldline — 68 Global Macro Shocks & Credit Spread [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m160.RenderFrame(),
+		})
+		m160.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "68_v0160_macro_shocks_world_ru_120x36", Title: "worldline — 68 Мировые макрошоки и кредитный спред [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m160.RenderFrame(),
+		})
+
+		// 69. v0.16.0 Pro Markets: 10Y Duration Sovereign Bonds (MtM) + Equity Vol/Beta/Div Inspect Drawer.
+		m160.ActiveTab = tui.TabMarkets
+		m160.ProMarketsMode = true
+		m160.ShowDrawer = true
+		m160.MarketCursor = usEqIdx
+		m160.BondCursor = usBondIdx
+		m160.BondTenorMonths = 120
+		m160.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "69_v0160_duration_bonds_markets_en_120x36", Title: "worldline — 69 Duration Sovereign Bonds & Equity Volatility [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m160.RenderFrame(),
+		})
+		m160.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "69_v0160_duration_bonds_markets_ru_120x36", Title: "worldline — 69 Дюрация гособлигаций и волатильность акций [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m160.RenderFrame(),
+		})
+		m160.ShowDrawer = false
+
+		// 70. v0.16.0 Career Tab: Inflation COLA Gap & Active Trade Union Membership.
+		m160.ActiveTab = tui.TabCareer
+		m160.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "70_v0160_cola_union_career_en_120x36", Title: "worldline — 70 Inflation COLA Negotiation & Trade Union [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m160.RenderFrame(),
+		})
+		m160.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "70_v0160_cola_union_career_ru_120x36", Title: "worldline — 70 Индексация инфляции (COLA) и профсоюз [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m160.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

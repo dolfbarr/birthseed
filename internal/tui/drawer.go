@@ -202,8 +202,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct)), deltaSt)
 				kv("2-Yr Range", "За 2 года", m.formatMoney(minP, eq.Currency)+".."+m.formatMoney(maxP, eq.Currency))
-				kv("Dividend", "Дивиденд", m.formatMoney(eq.QuarterlyDividend, eq.Currency))
-				kv("Volatility", "Волатильн.", fmt.Sprintf("%.2f", eq.Beta))
+				kv("Dividend", "Дивиденд", fmt.Sprintf("%s (%.1f%%)", m.formatMoney(eq.QuarterlyDividend, eq.Currency), eq.DividendYieldPct))
+				volFmt := "σ %.1f%% · β %.2f"
+				kv("Vol · β", "Риск · β", fmt.Sprintf(volFmt, eq.Volatility*100.0, eq.Beta))
 				kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, m.formatMoney(ownedVal, eq.Currency)))
 				body = append(body, m.Theme.Value.Render(TruncateTail(RenderSparkline(eq.History, minInt(contentW, 20), m.Theme.ASCII), contentW, m.Theme.ASCII)))
 				break

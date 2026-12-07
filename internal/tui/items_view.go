@@ -1000,7 +1000,7 @@ func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budge
 		if principal <= 0 {
 			return kernel.CommandEnvelope{}, false
 		}
-		raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: b.CountryID, Principal: principal})
+		raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: b.CountryID, Principal: principal, TenorMonths: m.selectedBondTenor()})
 		return kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw}, true
 	case 1, 2: // Index / Tech Growth Funds with currency & price fallback
 		cands := orderedEquities(idx == 2)

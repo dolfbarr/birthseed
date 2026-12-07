@@ -106,27 +106,63 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		return m.renderEasyMarketsTab(mkts, width, bodyHeight, compact, topY, ru)
 	}
 
-	easyBtn := pickLang(ru, "[M: Easy Mode]", "[M: Простой режим]")
-	buyBtn := pickLang(ru, "[B: Buy 1 Share]", "[B: Купить 1]")
-	sellBtn := pickLang(ru, "[S: Sell 1 Share]", "[S: Продать 1]")
-	bondBtn := pickLang(ru, "[O: Buy Bond]", "[O: Облигация]")
+	tenor := m.selectedBondTenor()
+	tenorLbl := formatBondTenorLabel(tenor, ru)
+	var hasOwnedBond bool
+	for _, bd := range mkts.Bonds {
+		if bd.BondEntityID != 0 {
+			hasOwnedBond = true
+			break
+		}
+	}
+	var easyBtn, buyBtn, sellBtn, bondBtn, tenorBtn, sellBondBtn string
+	sep := "  "
+	if compact {
+		sep = " "
+		easyBtn = pickLang(ru, "[M: Easy]", "[M: Прост.]")
+		buyBtn = pickLang(ru, "[B: Buy]", "[B: Куп.]")
+		sellBtn = pickLang(ru, "[S: Sell]", "[S: Прод.]")
+		bondBtn = pickLang(ru, "[O: Bond]", "[O: Обл.]")
+		tenorBtn = fmt.Sprintf("[T: %s]", tenorLbl)
+		sellBondBtn = pickLang(ru, "[X: SellB]", "[X: Пр.обл]")
+	} else {
+		easyBtn = pickLang(ru, "[M: Easy Mode]", "[M: Простой режим]")
+		buyBtn = pickLang(ru, "[B: Buy 1]", "[B: Купить 1]")
+		sellBtn = pickLang(ru, "[S: Sell 1]", "[S: Продать 1]")
+		bondBtn = pickLang(ru, "[O: Buy Bond]", "[O: Купить обл.]")
+		tenorBtn = fmt.Sprintf("[T: %s]", tenorLbl)
+		sellBondBtn = pickLang(ru, "[X: Sell Bond]", "[X: Прод. обл.]")
+	}
 	canSellSelected := m.MarketCursor < len(mkts.Equities) && mkts.Equities[m.MarketCursor].OwnedMillis > 0
 	sellStyle := m.Theme.Locked
 	if canSellSelected {
 		sellStyle = m.Theme.Warning
 	}
-	hint := ClampLine(m.Theme.Badge.Render(easyBtn)+"  "+m.Theme.Positive.Render(buyBtn)+"  "+sellStyle.Render(sellBtn)+"  "+m.Theme.Badge.Render(bondBtn), width)
+	sellBondStyle := m.Theme.Locked
+	if hasOwnedBond {
+		sellBondStyle = m.Theme.Warning
+	}
+	hint := ClampLine(
+		m.Theme.Badge.Render(easyBtn)+sep+
+			m.Theme.Positive.Render(buyBtn)+sep+
+			sellStyle.Render(sellBtn)+sep+
+			m.Theme.Badge.Render(bondBtn)+sep+
+			m.Theme.Positive.Render(tenorBtn)+sep+
+			sellBondStyle.Render(sellBondBtn),
+		width,
+	)
 
+	sepW := ansi.StringWidth(sep)
 	bx := 0
 	ew := ansi.StringWidth(easyBtn)
 	m.addHit(bx, topY, bx+ew-1, topY, func(mod *Model) tea.Cmd { mod.ProMarketsMode = false; return nil })
-	bx += ew + 2
+	bx += ew + sepW
 	bw := ansi.StringWidth(buyBtn)
 	m.addHit(bx, topY, bx+bw-1, topY, func(mod *Model) tea.Cmd {
 		_, cmd := mod.handleMarketsKey("b")
 		return cmd
 	})
-	bx += bw + 2
+	bx += bw + sepW
 	sw := ansi.StringWidth(sellBtn)
 	if canSellSelected {
 		m.addHit(bx, topY, bx+sw-1, topY, func(mod *Model) tea.Cmd {
@@ -134,12 +170,26 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			return cmd
 		})
 	}
-	bx += sw + 2
+	bx += sw + sepW
 	ow := ansi.StringWidth(bondBtn)
 	m.addHit(bx, topY, bx+ow-1, topY, func(mod *Model) tea.Cmd {
 		_, cmd := mod.handleMarketsKey("o")
 		return cmd
 	})
+	bx += ow + sepW
+	tw := ansi.StringWidth(tenorBtn)
+	m.addHit(bx, topY, minInt(bx+tw-1, width-1), topY, func(mod *Model) tea.Cmd {
+		_, cmd := mod.handleMarketsKey("t")
+		return cmd
+	})
+	bx += tw + sepW
+	sbw := ansi.StringWidth(sellBondBtn)
+	if hasOwnedBond && bx < width {
+		m.addHit(bx, topY, minInt(bx+sbw-1, width-1), topY, func(mod *Model) tea.Cmd {
+			_, cmd := mod.handleMarketsKey("x")
+			return cmd
+		})
+	}
 
 	panelH := maxInt(bodyHeight-1, 8)
 	buildEquities := func(innerW, innerH int) ([]string, []clickRegion, int) {
@@ -252,14 +302,17 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		} else {
 			m.BondCursor = 0
 		}
+		prevBondCur, hadBondCur := m.paneMaxOffsets["__cur_bond"]
+		bondCursorChanged := !hadBondCur || prevBondCur != m.BondCursor
+		var detailLineIdx int = -1
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
 			var hits []PaneHit
 			if len(mkts.Bonds) > 0 {
 				headers := []string{
 					pickLang(ru, "Country", "Страна"),
-					pickLang(ru, "Rate", "Ставка"),
-					pickLang(ru, "Held", "Объём"),
+					fmt.Sprintf("%s %s", pickLang(ru, "Yield", "Дох."), tenorLbl),
+					pickLang(ru, "MtM Val", "Оценка"),
 				}
 				rows := make([][]string, len(mkts.Bonds))
 				for i, bd := range mkts.Bonds {
@@ -267,10 +320,28 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 					if i == m.BondCursor {
 						mark = "> "
 					}
+					yShow := bd.LiveYield5Y
+					switch tenor {
+					case 12:
+						if bd.LiveYield1Y > 0 {
+							yShow = bd.LiveYield1Y
+						}
+					case 120:
+						if bd.LiveYield10Y > 0 {
+							yShow = bd.LiveYield10Y
+						}
+					}
+					if yShow <= 0 {
+						yShow = bd.PolicyRate
+					}
+					valShow := bd.OwnedMarketValue
+					if valShow <= 0 {
+						valShow = bd.OwnedPrincipal
+					}
 					rows[i] = []string{
-						TruncateTail(mark+bd.CountryName, maxInt(w-18, 10), m.Theme.ASCII),
-						fmt.Sprintf("%.1f%%", bd.PolicyRate*100.0),
-						m.formatMoney(bd.OwnedPrincipal, bd.Currency),
+						TruncateTail(mark+bd.CountryName, maxInt(w-20, 10), m.Theme.ASCII),
+						fmt.Sprintf("%.1f%%", yShow*100.0),
+						m.formatMoney(valShow, bd.Currency),
 					}
 				}
 				tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 2: true}, func(row, _ int) lipgloss.Style {
@@ -293,6 +364,34 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 							})
 						}
 					}
+				}
+				if m.BondCursor < len(mkts.Bonds) && mkts.Bonds[m.BondCursor].OwnedPrincipal > 0 {
+					sb := mkts.Bonds[m.BondCursor]
+					var nowTick kernel.Tick
+					if m.Engine != nil && m.Engine.State != nil {
+						nowTick = m.Engine.State.Clock.Tick
+					}
+					remMo := 0
+					if sb.MaturityTick > nowTick {
+						remMo = int(sb.MaturityTick - nowTick)
+					}
+					detail := fmt.Sprintf("%s · %s %.1f%% · %s %s",
+						formatBondTenorLabel(sb.TenorMonths, ru),
+						pickLang(ru, "Cpn", "Купон"), sb.CouponRate*100.0,
+						pickLang(ru, "Face", "Ном."), m.formatMoney(sb.OwnedPrincipal, sb.Currency))
+					if remMo > 0 {
+						detail += " · " + sim.FormatHumanDuration(remMo, m.Lang)
+					}
+					st := m.Theme.Muted
+					if sb.MoratoriumUntilTick > nowTick {
+						detail += pickLang(ru, " · MORATORIUM", " · МОРАТОРИЙ")
+						st = m.Theme.Negative
+					} else if sb.HaircutCount > 0 {
+						detail += fmt.Sprintf(pickLang(ru, " · Haircut x%d", " · Списание x%d"), sb.HaircutCount)
+						st = m.Theme.Warning
+					}
+					detailLineIdx = len(b)
+					b = append(b, RenderWrappedKV(m.tr("ui.markets.tenor"), detail, w, m.Theme.Label, st)...)
 				}
 			}
 
@@ -320,13 +419,30 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		if len(body) > bodyH && innerW >= 8 {
 			body, hits = buildBody(innerW - 1)
 		}
+		bondOff := m.paneOffset("markets_bonds")
+		if bondCursorChanged && len(mkts.Bonds) > 0 && bodyH > 2 {
+			rowTop := 2 + m.BondCursor
+			rowBot := rowTop
+			if detailLineIdx >= rowBot && detailLineIdx-rowTop+1 <= bodyH {
+				rowBot = detailLineIdx
+			}
+			if rowTop < bondOff {
+				bondOff = rowTop
+			} else if rowBot >= bondOff+bodyH {
+				bondOff = maxInt(rowBot-bodyH+1, 0)
+			}
+		}
+		if m.paneMaxOffsets == nil {
+			m.paneMaxOffsets = make(map[string]int)
+		}
+		m.paneMaxOffsets["__cur_bond"] = m.BondCursor
 		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 			ID:       "markets_bonds",
 			Width:    innerW,
 			Height:   bodyH,
 			Lines:    body,
 			Hits:     hits,
-			Offset:   m.paneOffset("markets_bonds"),
+			Offset:   bondOff,
 			ShowRail: true,
 		}, m.Theme)
 		m.setPaneOffset("markets_bonds", actOff)
@@ -375,7 +491,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	canEnroll := ch.EnrolledDegree == ""
 	canRetire := ch.AgeYears >= 55
 
-	var jobsBtn, degBtn, licBtn, lifeBtn, resignBtn, retBtn string
+	var jobsBtn, degBtn, licBtn, lifeBtn, colaBtn, unionBtn, resignBtn, retBtn string
 	sep := "  "
 	if compact {
 		sep = " "
@@ -389,6 +505,12 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		}
 		licBtn = pickLang(ru, "[L: Certs]", "[L: Лиц.]")
 		lifeBtn = pickLang(ru, "[S: Life]", "[S: Быт]")
+		if ch.Employed {
+			colaBtn = pickLang(ru, "[N: COLA]", "[N: Индекс.]")
+		}
+		if ch.AgeYears >= 18 {
+			unionBtn = pickLang(ru, "[G: Union]", "[G: Союз]")
+		}
 		if ch.Employed {
 			resignBtn = pickLang(ru, "[R: Quit]", "[R: Уйти]")
 		}
@@ -406,6 +528,16 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		}
 		licBtn = m.tr("ui.career.licenses_btn")
 		lifeBtn = pickLang(ru, "[S: Lifestyle]", "[S: Уровень жизни]")
+		if ch.Employed {
+			colaBtn = pickLang(ru, "[N: COLA Raise]", "[N: Индексация]")
+		}
+		if ch.AgeYears >= 18 {
+			if ch.UnionActive {
+				unionBtn = pickLang(ru, "[G: Union*]", "[G: Профсоюз*]")
+			} else {
+				unionBtn = pickLang(ru, "[G: Union]", "[G: Профсоюз]")
+			}
+		}
 		if ch.Employed {
 			resignBtn = pickLang(ru, "[R: Resign]", "[R: Уволиться]")
 		}
@@ -428,6 +560,14 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	if canRetire {
 		retStyle = m.Theme.Warning
 	}
+	colaStyle := m.Theme.Muted
+	if ch.COLAAvailable {
+		colaStyle = m.Theme.Positive
+	}
+	unionStyle := m.Theme.Badge
+	if ch.UnionActive {
+		unionStyle = m.Theme.Positive
+	}
 
 	type actionBtn struct {
 		text    string
@@ -441,11 +581,54 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		{licBtn, "l", m.Theme.Badge, true},
 		{lifeBtn, "s", m.Theme.Badge, true},
 	}
+	if colaBtn != "" {
+		btns = append(btns, actionBtn{colaBtn, "n", colaStyle, true})
+	}
+	if unionBtn != "" {
+		btns = append(btns, actionBtn{unionBtn, "g", unionStyle, true})
+	}
 	if resignBtn != "" {
 		btns = append(btns, actionBtn{resignBtn, "r", m.Theme.Warning, true})
 	}
 	if retBtn != "" {
 		btns = append(btns, actionBtn{retBtn, "x", retStyle, canRetire})
+	}
+	rowWidth := func(sepLen int) int {
+		if len(btns) == 0 {
+			return 0
+		}
+		total := (len(btns) - 1) * sepLen
+		for _, b := range btns {
+			total += ansi.StringWidth(b.text)
+		}
+		return total
+	}
+	if !compact && rowWidth(ansi.StringWidth(sep)) > width {
+		sep = " "
+		if rowWidth(1) > width {
+			for idx := range btns {
+				switch btns[idx].key {
+				case "l":
+					btns[idx].text = pickLang(ru, "[L: Licenses]", "[L: Лицензии]")
+				case "s":
+					btns[idx].text = pickLang(ru, "[S: Life]", "[S: Быт]")
+				}
+			}
+		}
+		if rowWidth(1) > width {
+			for idx := range btns {
+				switch btns[idx].key {
+				case "n":
+					btns[idx].text = pickLang(ru, "[N: COLA]", "[N: Индекс.]")
+				case "g":
+					if ch.UnionActive {
+						btns[idx].text = pickLang(ru, "[G: Union*]", "[G: Союз*]")
+					} else {
+						btns[idx].text = pickLang(ru, "[G: Union]", "[G: Союз]")
+					}
+				}
+			}
+		}
 	}
 	sepW := ansi.StringWidth(sep)
 	renderedBtns := make([]string, 0, len(btns))
@@ -522,6 +705,17 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					[]string{fmt.Sprintf("%s%s · %s · %s", ch.SalaryText, perMo, ch.RemoteTierText, ch.TenureText)},
 					w, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII,
 				)...)
+				colaSt := m.Theme.Muted
+				colaVal := fmt.Sprintf("%+.1f%%", ch.COLAGapPct)
+				if ch.COLACooldownMonths > 0 {
+					colaVal += fmt.Sprintf(" (%s)", sim.FormatHumanDuration(ch.COLACooldownMonths, m.Lang))
+				} else if ch.COLAAvailable {
+					colaSt = m.Theme.Positive
+					colaVal += pickLang(ru, " · Ready [N]", " · Готово [N]")
+				} else {
+					colaVal += pickLang(ru, " (<3%)", " (<3%)")
+				}
+				b = append(b, RenderWrappedKV(m.tr("ui.career.cola"), colaVal, w, m.Theme.Label, colaSt)...)
 			} else if ch.OwnedBusinessCount > 0 {
 				ownerTxt := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{
 					"Count": kernel.IntParam(int64(ch.OwnedBusinessCount)),
@@ -552,6 +746,18 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					pickLang(ru, "Interview", "Интервью"),
 					fmt.Sprintf("%s (%s)", ch.ActiveInterviewRole, formatInterviewStageLabel(ch.ActiveInterviewStage, ru)),
 					w, m.Theme.Label, m.Theme.Warning)...)
+			}
+			if ch.AgeYears >= 18 {
+				uSt := m.Theme.Muted
+				uVal := pickLang(ru, "None", "Нет")
+				if ch.UnionActive {
+					uSt = m.Theme.Positive
+					uVal = fmt.Sprintf("%s · %s", pickLang(ru, "Active", "Состоит"), ch.UnionSectorLabel)
+				}
+				if ch.UnionDuesText != "" {
+					uVal += fmt.Sprintf(" (%s%s) [G]", ch.UnionDuesText, perMo)
+				}
+				b = append(b, RenderWrappedKV(m.tr("ui.career.union"), uVal, w, m.Theme.Label, uSt)...)
 			}
 			return b
 		}
@@ -784,6 +990,28 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				}
 			})
 			lines = append(lines, strings.Split(tbl, "\n")...)
+		}
+
+		if len(world.ActiveShocks) > 0 {
+			lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.world.macro_shocks"), contentW, m.Theme.ASCII)))
+			mark := "● "
+			if m.Theme.ASCII {
+				mark = "* "
+			}
+			for _, sh := range world.ActiveShocks {
+				scope := pickLang(ru, "Global", "Мировой")
+				if !sh.Global && sh.CountryISO3 != "" {
+					scope = sh.CountryISO3
+				}
+				txt := fmt.Sprintf("%s (%s · %s)", sh.Title, scope, sim.FormatHumanDuration(sh.RemainingMonths, m.Lang))
+				lines = append(lines, RenderWrappedBullet(mark, txt, contentW, m.Theme.Warning, m.Theme.Value)...)
+			}
+			if world.CreditSpreadAdd > 0 {
+				lines = append(lines, RenderWrappedKV(
+					pickLang(ru, "Credit Spread", "Кред. спред"),
+					fmt.Sprintf("+%.1f%%", world.CreditSpreadAdd*100.0),
+					contentW, m.Theme.Label, m.Theme.Negative)...)
+			}
 		}
 
 		waves, _ := m.Engine.QueryTechWaves(m.Lang)

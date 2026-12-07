@@ -258,6 +258,7 @@ type Model struct {
 	JournalScroll     int
 	MarketCursor      int
 	BondCursor        int
+	BondTenorMonths   int
 	ProMarketsMode    bool
 	EasyMarketCursor  int
 	AutoInvestMode    int
@@ -2387,6 +2388,12 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdResignJob})
+	case "n":
+		raw, _ := sim.MarshalPayload(sim.NegotiateCOLARaisePayload{})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdNegotiateCOLARaise, Payload: raw})
+	case "g":
+		raw, _ := sim.MarshalPayload(sim.ManageUnionPayload{Join: !ch.UnionActive})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdManageUnion, Payload: raw})
 	case "x":
 		if ch.AgeYears < 55 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Retirement is available from age 55.", "Выход на пенсию доступен с 55 лет.")
@@ -2395,6 +2402,30 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRetire})
 	}
 	return m, nil
+}
+
+func (m *Model) selectedBondTenor() int {
+	return modern.NormalizeBondTenor(m.BondTenorMonths)
+}
+
+func formatBondTenorLabel(tenor int, ru bool) string {
+	switch modern.NormalizeBondTenor(tenor) {
+	case 12:
+		if ru {
+			return "1г"
+		}
+		return "1Y"
+	case 120:
+		if ru {
+			return "10л"
+		}
+		return "10Y"
+	default:
+		if ru {
+			return "5л"
+		}
+		return "5Y"
+	}
 }
 
 func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
@@ -2455,11 +2486,44 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 			raw, _ := sim.MarshalPayload(sim.SellAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw})
 		}
+	case "t":
+		next := 120
+		switch m.selectedBondTenor() {
+		case 120:
+			next = 12
+		case 12:
+			next = 60
+		}
+		m.BondTenorMonths = next
+		m.StatusMsg = fmt.Sprintf(pickLang(m.Lang == "ru", "Bond tenor: %s", "Срок облигаций: %s"), formatBondTenorLabel(next, m.Lang == "ru"))
+		return m, nil
 	case "o":
 		if m.BondCursor < len(mkts.Bonds) {
-			raw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: mkts.Bonds[m.BondCursor].CountryID, Principal: 100_000})
+			raw, _ := sim.MarshalPayload(sim.BuyBondPayload{
+				CountryID:   mkts.Bonds[m.BondCursor].CountryID,
+				Principal:   100_000,
+				TenorMonths: m.selectedBondTenor(),
+			})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
 		}
+	case "x":
+		var bondID kernel.EntityID
+		if m.BondCursor < len(mkts.Bonds) && mkts.Bonds[m.BondCursor].BondEntityID != 0 {
+			bondID = mkts.Bonds[m.BondCursor].BondEntityID
+		} else {
+			for _, b := range mkts.Bonds {
+				if b.BondEntityID != 0 {
+					bondID = b.BondEntityID
+					break
+				}
+			}
+		}
+		if bondID == 0 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "You hold no sovereign bonds to sell.", "У вас нет государственных облигаций для продажи.")
+			return m, nil
+		}
+		raw, _ := sim.MarshalPayload(sim.SellBondPayload{BondID: bondID})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellBond, Payload: raw})
 	}
 	return m, nil
 }
