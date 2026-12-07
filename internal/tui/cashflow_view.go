@@ -25,6 +25,9 @@ func (m *Model) handleCashflowKey(key string) (tea.Model, tea.Cmd) {
 	case "p":
 		m.OpenPlansModal()
 		return m, nil
+	case "r":
+		m.OpenRetirementModal()
+		return m, nil
 	case "up":
 		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")-1, 0))
 		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")-1, 0))
@@ -46,13 +49,23 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	cBtn := pickLang(ru, "[C: Credit & Loans]", "[C: Кредиты и долг]")
 	mBtn := pickLang(ru, "[M: Buy Property]", "[M: Недвижимость]")
 	pBtn := m.tr("ui.items.plans_btn")
+	rBtn := "[" + m.tr("ui.cashflow.pension_btn") + "]"
 	sep := "  "
 	if compact {
 		hBtn = pickLang(ru, "[H:Housing]", "[H:Жильё]")
 		cBtn = pickLang(ru, "[C:Credit]", "[C:Кредиты]")
 		mBtn = pickLang(ru, "[M:Property]", "[M:Ипотека]")
 		pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
+		rBtn = pickLang(ru, "[R:Pen]", "[R:Пен]")
 		sep = " "
+	} else {
+		totalW := ansi.StringWidth(hBtn) + ansi.StringWidth(cBtn) + ansi.StringWidth(mBtn) + ansi.StringWidth(pBtn) + ansi.StringWidth(rBtn) + 8
+		if totalW > width {
+			sep = " "
+			if ansi.StringWidth(hBtn)+ansi.StringWidth(cBtn)+ansi.StringWidth(mBtn)+ansi.StringWidth(pBtn)+ansi.StringWidth(rBtn)+4 > width {
+				pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
+			}
+		}
 	}
 	sepW := ansi.StringWidth(sep)
 	var barParts []string
@@ -69,6 +82,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	addBar(cBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenCreditModal(); return nil })
 	addBar(mBtn, m.Theme.Positive, func(mod *Model) tea.Cmd { mod.OpenMortgageModal(); return nil })
 	addBar(pBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenPlansModal(); return nil })
+	addBar(rBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenRetirementModal(); return nil })
 	hint := ClampLine(strings.Join(barParts, sep), width)
 
 	// KPI strip line.

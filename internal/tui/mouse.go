@@ -110,6 +110,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.CreditCursor = clampInt(m.CreditCursor+delta, 0, maxInt(len(loans)-1, 0))
 		return m, nil
 	}
+	if m.ShowRetirementModal {
+		rv := m.Engine.QueryRetirement(m.Lang)
+		m.RetirementCursor = clampInt(m.RetirementCursor+delta, 0, maxInt(len(rv.Accounts)-1, 0))
+		return m, nil
+	}
 	if m.ShowJobSearchModal {
 		ch := m.Engine.QueryCharacter(m.Lang)
 		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))

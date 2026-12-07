@@ -2549,6 +2549,77 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m161.ShowCreditModal = false
 	}
 
+	// --- v0.16.2 Shots (National State Pensions & Tax-Advantaged Retirement) ---
+	if eng162, err162 := sim.NewPlayableModernEngine(16210, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 45, BiologicalSex: modern.BioSexFemale,
+		GenderIdentity: modern.GenderWoman, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 8_000_000, StartingEducation: 82,
+	}); err162 == nil {
+		ws162 := eng162.State
+		act162 := ws162.Entities.Get(ws162.ActiveActorID)
+		pc162, _, _ := kernel.GetComponent[modern.PersonComponent](act162, eng162.Components, modern.CompPerson)
+		pc162.PensionContribMonthsByISO = map[string]int{"USA": 180, "DEU": 36}
+		pc162.PensionAvgRealWageByISO = map[string]kernel.Amount{"USA": 720_000, "DEU": 540_000}
+		capPool162 := modern.FindCapitalMarketsPoolID(ws162)
+		if capPool162 != 0 {
+			_ = ws162.Ledger.Mint(ws162.Clock.Tick, capPool162, "eur", 1_850_000, "shot_deu_ret_seed")
+		}
+		pc162.RetirementAccounts = []modern.RetirementAccount{
+			{CountryISO3: "DEU", WrapperKey: "modern.ret.deu_riester", Currency: "eur", TaxTreatment: modern.RetirementTaxEET, Balance: 1_850_000, CostBasis: 1_400_000, UnlockAge: 62, EarlyPenaltyRate: 0.10},
+		}
+		_ = kernel.SetComponent(act162, eng162.Components, modern.CompPerson, pc162)
+		cRaw162, _ := sim.MarshalPayload(sim.ContributeRetirementPayload{Amount: 1_000_000})
+		_, _ = eng162.Apply(kernel.CommandEnvelope{Type: sim.CmdContributeRetirement, Payload: cRaw162})
+
+		m162 := tui.NewModel(eng162, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m162.OpenRetirementModal()
+		shots = append(shots, shotSpec{
+			Name: "73_v0162_retirement_modal_en_120x36", Title: "worldline — 73 State Pension & Tax-Advantaged Retirement Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m162.RenderFrame(),
+		})
+		m162.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "73_v0162_retirement_modal_ru_120x36", Title: "worldline — 73 Модальное окно госпенсии и пенсионных счетов [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m162.RenderFrame(),
+		})
+		m162.ShowRetirementModal = false
+	}
+
+	if eng162r, err162r := sim.NewPlayableModernEngine(16211, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 68, BiologicalSex: modern.BioSexMale,
+		GenderIdentity: modern.GenderMan, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 4_000_000, StartingEducation: 80,
+	}); err162r == nil {
+		ws162r := eng162r.State
+		act162r := ws162r.Entities.Get(ws162r.ActiveActorID)
+		pc162r, _, _ := kernel.GetComponent[modern.PersonComponent](act162r, eng162r.Components, modern.CompPerson)
+		pc162r.PensionContribMonthsByISO = map[string]int{"DEU": 360}
+		pc162r.PensionAvgRealWageByISO = map[string]kernel.Amount{"DEU": 620_000}
+		capPool162r := modern.FindCapitalMarketsPoolID(ws162r)
+		if capPool162r != 0 {
+			_ = ws162r.Ledger.Mint(ws162r.Clock.Tick, capPool162r, "eur", 6_500_000, "shot_deu_ret_seed2")
+		}
+		pc162r.RetirementAccounts = []modern.RetirementAccount{
+			{CountryISO3: "DEU", WrapperKey: "modern.ret.deu_riester", Currency: "eur", TaxTreatment: modern.RetirementTaxEET, Balance: 6_500_000, CostBasis: 4_800_000, UnlockAge: 62, EarlyPenaltyRate: 0.10},
+		}
+		_ = kernel.SetComponent(act162r, eng162r.Components, modern.CompPerson, pc162r)
+		_, _ = eng162r.Apply(kernel.CommandEnvelope{Type: sim.CmdRetire})
+		_, _ = eng162r.StepOneTick()
+		ws162r.PendingInterrupts = nil
+
+		m162r := tui.NewModel(eng162r, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m162r.ActiveTab = tui.TabDesk
+		shots = append(shots, shotSpec{
+			Name: "74_v0162_retired_pension_desk_en_120x36", Title: "worldline — 74 Retired Desk State Pension & Retirement Balance [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m162r.RenderFrame(),
+		})
+		m162r.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "74_v0162_retired_pension_desk_ru_120x36", Title: "worldline — 74 Пенсия и пенсионный счёт на главной панели [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m162r.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

@@ -341,6 +341,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					wVal := fmt.Sprintf("%s · %s (%d %s)", ch.WelfareProgramText, ch.WelfareMonthlyText, ch.WelfareMonthsLeft, pickLang(ru, "mo", "мес."))
 					b = append(b, RenderWrappedKV(m.tr("ui.career.welfare"), wVal, w, m.Theme.Label, m.Theme.Positive)...)
 				}
+				if ch.HasRetirementInfo {
+					if ch.StatePensionText != "" {
+						b = append(b, RenderWrappedKV(m.tr("ui.desk.pension"), ch.StatePensionText+perMo, w, m.Theme.Label, m.Theme.Positive)...)
+					}
+					if ch.RetirementBalanceText != "" {
+						b = append(b, RenderWrappedKV(m.tr("ui.desk.retirement"), ch.RetirementBalanceText, w, m.Theme.Label, m.Theme.Value)...)
+					}
+				}
 				if ch.HousingModeText != "" {
 					hVal := ch.HousingModeText
 					hStyle := m.Theme.Badge

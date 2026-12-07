@@ -1097,6 +1097,10 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Draw Credit Line", "Снятие с кредитной линии")
 	case sim.CmdRepayCreditLine:
 		return pickLang(ru, "Repay Credit Line", "Погашение кредитной линии")
+	case sim.CmdContributeRetirement:
+		return pickLang(ru, "Contribute to Retirement", "Пополнить пенсионный счёт")
+	case sim.CmdWithdrawRetirement:
+		return pickLang(ru, "Withdraw Retirement Funds", "Снять с пенсионного счёта")
 	default:
 		return cmdType
 	}

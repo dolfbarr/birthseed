@@ -97,6 +97,7 @@ func (m *Model) RestartNewLife() {
 	m.ShowMortgageModal = false
 	m.ShowHousingModal = false
 	m.ShowCreditModal = false
+	m.ShowRetirementModal = false
 	m.ShowJobSearchModal = false
 	m.ShowEducationModal = false
 	m.ShowFamilyPlanModal = false

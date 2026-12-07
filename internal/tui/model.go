@@ -122,6 +122,7 @@ const (
 	MinimizedFamilyPlan
 	MinimizedEstateWills
 	MinimizedMobility
+	MinimizedRetirement
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -148,6 +149,7 @@ type MinimizedModal struct {
 	MortTermMonths          int
 	HousingCursor           int
 	CreditCursor            int
+	RetirementCursor        int
 	CareerCursor            int
 	CredCursor              int
 	CredShowAll             bool
@@ -323,6 +325,9 @@ type Model struct {
 	ShowCreditModal          bool
 	CreditCursor             int
 	CreditNotice             string
+	ShowRetirementModal      bool
+	RetirementCursor         int
+	RetirementNotice         string
 	ItemFinanceAuto          bool
 	ShowJobSearchModal       bool
 	JobModalNotice           string
@@ -650,6 +655,15 @@ func (m *Model) MinimizeActiveModal() {
 			CreditCursor: m.CreditCursor,
 		})
 		m.ShowCreditModal = false
+	case m.ShowRetirementModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:             MinimizedRetirement,
+			RefID:            "retirement",
+			TitleEN:          "Pension & Retirement",
+			TitleRU:          "Пенсия и накопления",
+			RetirementCursor: m.RetirementCursor,
+		})
+		m.ShowRetirementModal = false
 	case m.ShowJobSearchModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:         MinimizedJobSearch,
@@ -892,6 +906,10 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowCreditModal = true
 		m.CreditCursor = mm.CreditCursor
 		m.CreditNotice = ""
+	case MinimizedRetirement:
+		m.ShowRetirementModal = true
+		m.RetirementCursor = mm.RetirementCursor
+		m.RetirementNotice = ""
 	case MinimizedJobSearch:
 		m.ShowJobSearchModal = true
 		m.CareerCursor = mm.CareerCursor
@@ -1018,7 +1036,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
 			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
-			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowJobSearchModal &&
+			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowRetirementModal && !m.ShowJobSearchModal &&
 			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
 			return m.handleLaunchSandboxKey(msg)
 		}
@@ -1029,7 +1047,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *Model) isModalBlockingClock() bool {
 	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
-		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowJobSearchModal ||
+		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowRetirementModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
 		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
@@ -1281,6 +1299,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowCreditModal {
 		return m.handleCreditModalKey(key)
+	}
+	if m.ShowRetirementModal {
+		return m.handleRetirementModalKey(key)
 	}
 	if m.ShowJobSearchModal {
 		return m.handleJobSearchModalKey(key)
@@ -2400,6 +2421,9 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRetire})
+	case "p":
+		m.OpenRetirementModal()
+		return m, nil
 	}
 	return m, nil
 }
@@ -2524,6 +2548,9 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.SellBondPayload{BondID: bondID})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellBond, Payload: raw})
+	case "p":
+		m.OpenRetirementModal()
+		return m, nil
 	}
 	return m, nil
 }
@@ -3487,6 +3514,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowCreditModal {
 		return m.RenderCreditModal(w, h)
+	}
+	if m.ShowRetirementModal {
+		return m.RenderRetirementModal(w, h)
 	}
 	if m.ShowJobSearchModal {
 		return m.RenderJobSearchModal(w, h)

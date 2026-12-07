@@ -163,6 +163,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"LifeReviewModal", func() { m.OpenLifeReview() }, func() { m.ShowLifeReview = false }},
 			{"JournalGraph", func() { m.OpenJournalGraph() }, func() { m.ShowJournalGraph = false }},
 			{"AutopilotModal", func() { m.OpenAutopilotModal() }, func() { m.ShowAutopilotModal = false }},
+			{"RetirementModal", func() { m.OpenRetirementModal() }, func() { m.ShowRetirementModal = false }},
 		}
 		for _, op := range openers {
 			op.open()
