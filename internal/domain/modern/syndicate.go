@@ -738,6 +738,15 @@ func BuildRICOIndictmentInterrupt(now kernel.Tick, lc LegalCase, acquittalOdds f
 
 // BuildWitnessProtectionInterrupt builds the USMS WITSEC relocation vs refusal offer interrupt.
 func BuildWitnessProtectionInterrupt(now kernel.Tick, safeCityName string) kernel.PendingInterrupt {
+	return BuildWitnessProtectionInterruptForCity(now, 0, safeCityName)
+}
+
+// BuildWitnessProtectionInterruptForCity builds the localized USMS WITSEC relocation vs refusal offer interrupt.
+func BuildWitnessProtectionInterruptForCity(now kernel.Tick, safeCityID kernel.EntityID, fallbackName string) kernel.PendingInterrupt {
+	cityParam := kernel.StrParam(fallbackName)
+	if safeCityID != 0 {
+		cityParam = kernel.EntityParam(safeCityID)
+	}
 	return kernel.PendingInterrupt{
 		ID:         fmt.Sprintf("intr_%s_%d", StoryletWitnessProtectionOffer, now),
 		StoryletID: StoryletWitnessProtectionOffer,
@@ -745,11 +754,11 @@ func BuildWitnessProtectionInterrupt(now kernel.Tick, safeCityName string) kerne
 		PhaseOrder: int(kernel.PhaseEvents),
 		Title:      kernel.NewTextRef("modern.story.witness_protection.title", nil),
 		Body: kernel.NewTextRef("modern.story.witness_protection.body", map[string]kernel.ParamValue{
-			"City": kernel.StrParam(safeCityName),
+			"City": cityParam,
 		}),
 		Choices: []kernel.InterruptChoice{
-			{ID: "enter_witsec_family", Label: kernel.NewTextRef("modern.story.witness_protection.enter_family", map[string]kernel.ParamValue{"City": kernel.StrParam(safeCityName)})},
-			{ID: "enter_witsec_solo", Label: kernel.NewTextRef("modern.story.witness_protection.enter_solo", map[string]kernel.ParamValue{"City": kernel.StrParam(safeCityName)})},
+			{ID: "enter_witsec_family", Label: kernel.NewTextRef("modern.story.witness_protection.enter_family", map[string]kernel.ParamValue{"City": cityParam})},
+			{ID: "enter_witsec_solo", Label: kernel.NewTextRef("modern.story.witness_protection.enter_solo", map[string]kernel.ParamValue{"City": cityParam})},
 			{ID: "decline_witsec", Label: kernel.NewTextRef("modern.story.witness_protection.decline", nil)},
 		},
 	}

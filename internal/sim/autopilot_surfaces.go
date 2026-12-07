@@ -810,6 +810,73 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default:
 			cand.Outcome = modern.OutcomeVector{StressDelta: 10, RiskExposure: 20}
 		}
+	case modern.StoryletSyndicateTurfConflict:
+		switch ch.ID {
+		case "payoff_rival":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 250_000, StressDelta: -2}
+		case "enforce_turf":
+			cand.Outcome = modern.OutcomeVector{LegalHazard: true, RiskExposure: 45, NetWorthDeltaUSD: 200_000}
+		default: // negotiate_split ($0 safe)
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
+		}
+	case modern.StoryletSyndicateInformant:
+		switch ch.ID {
+		case "silence_leak":
+			cand.Outcome = modern.OutcomeVector{LegalHazard: true, RiskExposure: 60}
+		case "counter_surveil":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 25}
+		default: // cut_ties ($0 safe)
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
+		}
+	case modern.StoryletSyndicateInternalAudit:
+		switch ch.ID {
+		case "pay_tribute_fix":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: 350_000, StressDelta: -4}
+		case "step_down":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -6}
+		default: // pledge_omerta ($0 safe)
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 3}
+		}
+	case modern.StoryletRICOIndictment:
+		switch ch.ID {
+		case "rico_trial_bail":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: head.Amount, LegalHazard: prof.Preset != modern.AutopilotPresetUnderworld, RiskExposure: 55}
+		case "rico_plea":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6}
+		case "rico_cooperate_5k1":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 15}
+		default: // rico_detained ($0 safe fallback)
+			cand.Outcome = modern.OutcomeVector{StressDelta: 12, RiskExposure: 60}
+		}
+	case modern.StoryletWitnessProtectionOffer:
+		switch ch.ID {
+		case "enter_witsec_family", "enter_witsec_solo":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -8, HealthDelta: 4}
+		default:
+			cand.Outcome = modern.OutcomeVector{RiskExposure: 75, LegalHazard: true}
+		}
+	case modern.StoryletInheritSyndicate:
+		switch ch.ID {
+		case "claim_mantle":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: 400_000, RiskExposure: 35, LegalHazard: prof.Preset != modern.AutopilotPresetUnderworld}
+		default: // dismantle_clean
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4}
+		}
+	case modern.StoryletWITSECRetaliation:
+		switch ch.ID {
+		case "stand_ground":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -25, StressDelta: 25, RiskExposure: 75}
+		default: // evade_ambush
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: -18, StressDelta: 20, RiskExposure: 45}
+		}
 	}
 	_ = pc
 	_ = cc

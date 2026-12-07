@@ -74,6 +74,10 @@ type HUDView struct {
 	ParoleMonthsLeft           int
 	ActiveConvictions          int
 	RacketActive               bool
+	SyndicateRank              int
+	SyndicateRankText          string
+	InWitnessProtection        bool
+	WiretapPct                 int
 	BioAgeOffsetYears          float64
 	AutopilotEnabled           bool
 	AutopilotPreset            string
@@ -648,6 +652,10 @@ type CharacterView struct {
 	ParoleMonthsLeft           int
 	ActiveConvictions          int
 	RacketActive               bool
+	SyndicateRank              int
+	SyndicateRankText          string
+	InWitnessProtection        bool
+	WiretapPct                 int
 	BioAgeOffsetYears          float64
 	ConscriptionStatus         string
 	ConscriptionStatusText     string
@@ -1288,7 +1296,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			occupationText = e.resolveCareerRoleLabel(lang, tCar.CareerDefID, tCar.SectorID)
 		} else {
 			switch rel.Kind {
-			case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelFixer, kernel.RelSyndicateContact:
+			case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelFixer, kernel.RelSyndicateContact, kernel.RelCorruptOfficial:
 				occupationText = e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+rel.Kind, nil))
 			}
 		}
@@ -1525,7 +1533,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor,
 		kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege,
 		kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
-		kernel.RelFixer, kernel.RelSyndicateContact,
+		kernel.RelFixer, kernel.RelSyndicateContact, kernel.RelCorruptOfficial,
 		kernel.RelGuardian, kernel.RelRival,
 	} {
 		for _, edge := range ws.Graph.Outgoing(ws.ActiveActorID, kind) {
@@ -1942,6 +1950,13 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		actConv, _ := modern.CountActiveConvictions(pc.CriminalRecord)
 		v.ActiveConvictions = actConv
 		v.RacketActive = pc.RacketActive
+		hudSyn := loadSyndicate(actor, e.Components)
+		v.SyndicateRank = hudSyn.Rank
+		if hudSyn.Rank > modern.SyndRankNone {
+			v.SyndicateRankText = e.RenderTextRef(lang, kernel.NewTextRef(fmt.Sprintf("modern.syndicate.rank.%d", hudSyn.Rank), nil))
+		}
+		v.InWitnessProtection = hudSyn.InWitnessProtection
+		v.WiretapPct = int(hudSyn.Investigation.WiretapEvidence + 0.5)
 		v.BioAgeOffsetYears = pc.BioAgeOffsetYears
 		v.AutopilotEnabled = pc.Autopilot.Enabled
 		if pc.Autopilot.Preset != "" {
@@ -4010,6 +4025,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			actConv, _ := modern.CountActiveConvictions(pc.CriminalRecord)
 			v.ActiveConvictions = actConv
 			v.RacketActive = pc.RacketActive
+			chSyn := loadSyndicate(actor, e.Components)
+			v.SyndicateRank = chSyn.Rank
+			if chSyn.Rank > modern.SyndRankNone {
+				v.SyndicateRankText = e.RenderTextRef(lang, kernel.NewTextRef(fmt.Sprintf("modern.syndicate.rank.%d", chSyn.Rank), nil))
+			}
+			v.InWitnessProtection = chSyn.InWitnessProtection
+			v.WiretapPct = int(chSyn.Investigation.WiretapEvidence + 0.5)
 			v.BioAgeOffsetYears = pc.BioAgeOffsetYears
 			v.JournalHistory = slices.Clone(pc.JournalHistory)
 			if taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {

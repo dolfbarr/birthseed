@@ -67,7 +67,11 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		modern.StoryletPrisonLegalClinic, modern.StoryletPrisonInfirmaryCheck,
 		modern.StoryletGuardContrabandProp, modern.StoryletGuardParolePull,
 		modern.StoryletInmateWhiteCollarCell, modern.StoryletInmateSyndicateLt,
-		modern.StoryletPublicExpressionCitation:
+		modern.StoryletPublicExpressionCitation,
+		modern.StoryletSyndicateTurfConflict, modern.StoryletSyndicateInformant,
+		modern.StoryletSyndicateInternalAudit, modern.StoryletRICOIndictment,
+		modern.StoryletWitnessProtectionOffer, modern.StoryletInheritSyndicate,
+		modern.StoryletWITSECRetaliation:
 		e.resolveCrimeStoryletChoice(ctx, intr, choiceID)
 		return
 	case modern.StoryletJobInterviewScreen:

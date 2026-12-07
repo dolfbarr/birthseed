@@ -828,7 +828,7 @@ strings:
   ui.syndicate.rackets_section:
     text: "Bound Front Rackets"
   ui.syndicate.no_rackets:
-    text: "No front-bound rackets active (own a KindBusiness front at Soldier+ rank)."
+    text: "No front-bound rackets active (own an active business at Soldier+ rank)."
   ui.syndicate.btn_join:
     text: "J: Join"
   ui.syndicate.btn_found:

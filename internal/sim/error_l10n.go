@@ -1045,6 +1045,64 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("An unexpunged criminal conviction bars entry into this sector.", "Непогашенная судимость закрывает доступ к этой отрасли.")
 	case strings.Contains(lower, "visa_criminal_inadmissible"):
 		return pick("Inadmissible under target country's criminal-record visa law.", "Запрет на въезд по визовому закону целевой страны из-за судимости.")
+	case strings.Contains(lower, "syndicate_witsec_barred"):
+		return pick("Underworld entry is barred while cooperating or under witness protection.", "Вход в синдикат запрещён при сотрудничестве или под защитой свидетелей.")
+	case strings.Contains(lower, "syndicate_already_member"):
+		return pick("Already an active member of an organized crime syndicate.", "Вы уже состоите в организованном синдикате.")
+	case strings.Contains(lower, "syndicate_requires_rep_30"):
+		return pick("Syndicate entry requires 30+ Underworld Rep, prison sponsorship, or corporate white-collar rank.", "Для входа требуется авторитет 30+, рекомендация из колонии или руководящий пост в финансах/праве.")
+	case strings.Contains(lower, "syndicate_found_requires_age_23"):
+		return pick("Founding an independent crew requires age 23 or older.", "Создание независимого клана доступно с 23 лет.")
+	case strings.Contains(lower, "syndicate_found_requires_rep_50"):
+		return pick("Founding a syndicate crew requires 50+ Underworld Rep.", "Для создания собственного клана требуется 50+ авторитета.")
+	case strings.Contains(lower, "syndicate_found_requires_front_or_contacts"):
+		return pick("Requires an owned active business front or 2+ trusted underworld contacts.", "Требуется собственный активный бизнес прикрытия или от 2 доверенных контактов в подполье.")
+	case strings.Contains(lower, "insufficient cash for syndicate startup escrow"):
+		return pick("Not enough liquid cash for independent crew startup escrow.", "Недостаточно наличных для стартового фонда независимого клана.")
+	case strings.Contains(lower, "syndicate_requires_membership"):
+		return pick("Requires active syndicate membership.", "Требуется членство в синдикате.")
+	case strings.Contains(lower, "syndicate_already_max_rank"):
+		return pick("Already at the top syndicate rank (Boss).", "Достигнут высший ранг синдиката (Босс).")
+	case strings.Contains(lower, "syndicate_promotion_gates_unmet"):
+		return pick("Promotion tenure, Boss Trust, Underworld Rep, or Crew Loyalty requirements not yet met.", "Не выполнены требования по стажу, доверию босса, авторитету или лояльности группы.")
+	case strings.Contains(lower, "syndicate_crew_requires_capo"):
+		return pick("Crew roster management requires Capo rank or higher.", "Управление бойцами доступно с ранга Капо и выше.")
+	case strings.Contains(lower, "syndicate_crew_at_cap"):
+		return pick("Syndicate crew roster is already at your current rank capacity.", "Штат бойцов синдиката уже заполнен на вашем текущем ранге.")
+	case strings.Contains(lower, "syndicate_crew_member_not_found"):
+		return pick("No active crew member found for that action.", "Активный боец группы для этого действия не найден.")
+	case strings.Contains(lower, "insufficient cash for crew bonus"):
+		return pick("Not enough cash on hand to pay crew loyalty bonuses.", "Недостаточно наличных для выплаты премии группе.")
+	case strings.Contains(lower, "syndicate_racket_requires_soldier"):
+		return pick("Requires Soldier rank or higher to manage front-bound rackets.", "Для управления схемами через бизнес требуется ранг Боец или выше.")
+	case strings.Contains(lower, "syndicate_racket_requires_edu_50"):
+		return pick("Cross-border cyber fraud operations require Education 50+.", "Кибермошенничество требует образования 50+.")
+	case strings.Contains(lower, "syndicate_racket_requires_owned_firm"):
+		return pick("Requires owning an active legitimate business front to bind this racket.", "Требуется действующий собственный бизнес для запуска этой схемы.")
+	case strings.Contains(lower, "syndicate_racket_sector_incompatible"):
+		return pick("Selected business sector cannot host this racket.", "Отрасль выбранного бизнеса не подходит для данной схемы.")
+	case strings.Contains(lower, "syndicate_bribe_not_active"):
+		return pick("No active bribe retainer is held for this official role.", "По данной должности нет активного подкупа.")
+	case strings.Contains(lower, "syndicate_bribe_requires_soldier"):
+		return pick("Establishing official retainers requires Soldier+ rank or 35+ Underworld Rep.", "Подкуп должностных лиц доступен с ранга Боец или при 35+ авторитета.")
+	case strings.Contains(lower, "syndicate_bribe_role_already_active"):
+		return pick("A corrupt retainer is already active for this role.", "Связь по этой должности уже установлена.")
+	case strings.Contains(lower, "syndicate_bribe_at_cap"):
+		return pick("Maximum limit of 2 active corrupt official retainers reached.", "Достигнут лимит в 2 активные связи во власти.")
+	case strings.Contains(lower, "insufficient cash for bribe retainer"):
+		return pick("Not enough cash for the monthly official retainer payment.", "Недостаточно наличных на оплату содержания продажного чиновника.")
+	case strings.Contains(lower, "syndicate_buyout_requires_capo"):
+		return pick("Clean syndicate buyout or retirement requires Capo rank or higher.", "Чистый выход из синдиката доступен с ранга Капо и выше.")
+	case strings.Contains(lower, "syndicate_buyout_requires_clean_case"):
+		return pick("Cannot execute a clean buyout while wiretap evidence is 30%+ or a conspiracy probe is active.", "Чистый выход невозможен при прослушке от 30% или активном расследовании ОПС.")
+	case strings.Contains(lower, "syndicate_buyout_requires_zero_dirty"):
+		return pick("Launder all dirty proceeds to $0 before requesting a clean exit.", "Отмойте всю теневую выручку до $0 перед чистым выходом.")
+	case strings.Contains(lower, "insufficient cash for buyout severance"):
+		return pick("Not enough cash on hand for syndicate buyout severance.", "Недостаточно наличных на откупные для чистого выхода.")
+	case strings.Contains(lower, "witsec_requires_cooperation"):
+		return pick("Witness protection is available only after §5K1.1 state's-witness cooperation.", "Программа защиты свидетелей открывается только после сделки со следствием.")
+	case strings.Contains(lower, "launder_exceeds_front_cap"):
+		return pick("Laundering amount exceeds the owned business front's legitimate monthly sector capacity.", "Сумма отмывания превышает допустимый легальный оборот вашего бизнеса прикрытия.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

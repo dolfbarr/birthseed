@@ -39,8 +39,9 @@ type SetPrisonRoutinePayload struct {
 
 // LaunderProceedsPayload converts dirty criminal proceeds into clean usable capital with structuring haircut/tax.
 type LaunderProceedsPayload struct {
-	Mode      string        `json:"mode"` // "business_front" | "offshore"
-	AmountUSD kernel.Amount `json:"amount_usd,omitempty"`
+	Mode        string          `json:"mode"` // "business_front" | "offshore"
+	AmountUSD   kernel.Amount   `json:"amount_usd,omitempty"`
+	FrontFirmID kernel.EntityID `json:"front_firm_id,omitempty"`
 }
 
 // ExpungeRecordPayload files an expungement/pardon petition for an eligible completed conviction.
@@ -53,6 +54,7 @@ func (e *Engine) registerCrimeCommands() {
 	e.RegisterCommand(CmdSetPrisonRoutine, &setPrisonRoutineHandler{eng: e})
 	e.RegisterCommand(CmdLaunderProceeds, &launderProceedsHandler{eng: e})
 	e.RegisterCommand(CmdExpungeRecord, &expungeRecordHandler{eng: e})
+	e.registerSyndicateCommands()
 }
 
 // reconcileCrimeGovernanceOnLoad hydrates 186-country governance fields on legacy saves deterministically.
@@ -322,6 +324,15 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		LegalDefenseTier:  pc.LegalDefenseTier,
 		OffshoreCustodyOK: pc.OffshoreBalanceUSD >= 5_000_000,
 	})
+	syn := loadSyndicate(actor, h.eng.Components)
+	if modern.HasActiveBribeRole(syn, modern.BribePoliceChief) {
+		prev := riskRes.FinalOdds
+		riskRes.FinalOdds = clampFloat(riskRes.FinalOdds*0.60, 0.02, 0.95)
+		riskRes.Factors = append(riskRes.Factors, modern.LogOddsContribution{
+			LabelKey: "modern.odds.bribed_official",
+			Delta:    riskRes.FinalOdds - prev,
+		})
+	}
 
 	var guaranteed []PlanDelta
 	if def.IsToggleRacket {
@@ -518,6 +529,13 @@ func (h *commitOffenseHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		}), nil)
 	}
 
+	if syn := loadSyndicate(actor, ctx.Components); syn.InWitnessProtection {
+		syn.ProtocolBroken = true
+		syn.InWitnessProtection = false
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompSyndicate, syn)
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.witsec_protocol_breach", nil), nil)
+	}
+
 	return kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 }
 
@@ -589,6 +607,8 @@ type launderProceedsPlan struct {
 	Currency     kernel.ResourceID
 	DepthUSD     kernel.Amount
 	Mode         string
+	FrontFirmID  kernel.EntityID
+	FeePct       int
 	GrossUSD     kernel.Amount
 	HaircutLocal kernel.Amount
 	TaxLocal     kernel.Amount
@@ -626,11 +646,14 @@ func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.Raw
 		}
 	}
 
-	hasFront, maxRevUSD := actorActiveBusinessFront(state, h.eng.Components, actor.ID)
+	hasFront, _ := actorActiveBusinessFront(state, h.eng.Components, actor.ID)
+	var frontID kernel.EntityID
+	var frontSector string
 	var capUSD kernel.Amount
 	var haircutRate, corpTaxRate, compDelta float64
 	if mode == LaunderModeBusinessFront {
-		if !hasFront {
+		firms := ownedFirmIDs(state, h.eng.Components, actor.ID)
+		if len(firms) == 0 {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
 				PrereqTextEN: "Owned Business",
@@ -638,8 +661,52 @@ func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.Raw
 				Detail:       "launder_business_requires_owned_firm",
 			}
 		}
-		capUSD = maxAmountLocal(2_500_000, (maxRevUSD*40)/100)
-		haircutRate = clampFloat(0.22-pc.LaunderEffBonus, 0.08, 0.30)
+		if p.FrontFirmID != 0 {
+			if !slices.Contains(firms, p.FrontFirmID) {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:       wire.ActionStatusPrereq,
+					PrereqTextEN: "Owned Business",
+					PrereqTextRU: "Свой бизнес",
+					Detail:       "launder_business_requires_owned_firm",
+				}
+			}
+			fEnt := state.Entities.Get(p.FrontFirmID)
+			fc, _, _ := kernel.GetComponent[modern.FirmComponent](fEnt, h.eng.Components, modern.CompFirm)
+			revUSD := modern.ConvertCurrencyFX(state, fc.MonthlyRevenue, fc.Currency, kernel.ReserveCurrency)
+			capUSD = kernel.Amount(math.Round(float64(revUSD) * modern.SectorWashRatio(fc.SectorID)))
+			frontID = p.FrontFirmID
+			frontSector = fc.SectorID
+		} else {
+			bestCap := kernel.Amount(-1)
+			for _, fid := range firms {
+				fEnt := state.Entities.Get(fid)
+				fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, h.eng.Components, modern.CompFirm)
+				if !hasF {
+					continue
+				}
+				revUSD := modern.ConvertCurrencyFX(state, fc.MonthlyRevenue, fc.Currency, kernel.ReserveCurrency)
+				c := kernel.Amount(math.Round(float64(revUSD) * modern.SectorWashRatio(fc.SectorID)))
+				if c > bestCap {
+					bestCap = c
+					frontID = fid
+					frontSector = fc.SectorID
+				}
+			}
+			if bestCap < 0 {
+				bestCap = 0
+			}
+			capUSD = bestCap
+		}
+		if capUSD <= 0 || (p.AmountUSD > 0 && p.AmountUSD > capUSD) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Front Cap",
+				PrereqTextRU: "Лимит фирмы",
+				Detail:       "launder_exceeds_front_cap",
+			}
+		}
+		syn := loadSyndicate(actor, h.eng.Components)
+		haircutRate = modern.LaunderHaircutRate(frontSector, syn.Archetype, pc.LaunderEffBonus)
 		corpTaxRate = 0.15
 	} else {
 		if pc.OffshoreBalanceUSD < 5_000_000 {
@@ -681,6 +748,7 @@ func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.Raw
 		}
 	}
 
+	feePct := int(math.Round((haircutRate + corpTaxRate) * 100))
 	nextDirty := pc.DirtyProceedsUSD - grossUSD
 	nextHeat := clampFloat(pc.IllicitHeat-3.0, 0, 100)
 	return ActionPlan{
@@ -707,6 +775,8 @@ func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.Raw
 			Currency:     cc.Currency,
 			DepthUSD:     city.MonthlyDepthUSD,
 			Mode:         mode,
+			FrontFirmID:  frontID,
+			FeePct:       feePct,
 			GrossUSD:     grossUSD,
 			HaircutLocal: haircutLocal,
 			TaxLocal:     taxLocal,
@@ -745,11 +815,30 @@ func (h *launderProceedsHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+p.CompDelta, 0, 100)
 	}
 
-	totalFeeStr := h.eng.FormatDisplayMoney(p.HaircutLocal+p.TaxLocal, p.Currency)
-	ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.proceeds_laundered", map[string]kernel.ParamValue{
-		"Gross": kernel.StrParam(modern.FormatUSDDisplay(p.GrossUSD)),
-		"Fee":   kernel.StrParam(totalFeeStr),
-	}), nil)
+	if p.Mode == LaunderModeBusinessFront && p.FrontFirmID != 0 {
+		bizParam := kernel.EntityParam(p.FrontFirmID)
+		if fEnt := ws.Entities.Get(p.FrontFirmID); fEnt != nil && fEnt.Alive {
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasF {
+				fc.TaintedProceedsUSD += p.GrossUSD
+				fc.IsSyndicateFront = true
+				_ = kernel.SetComponent(fEnt, ctx.Components, modern.CompFirm, fc)
+				if fEnt.NameRef.Key == "" {
+					bizParam = kernel.RefParam(kernel.NewTextRef("modern.sector."+fc.SectorID, nil))
+				}
+			}
+		}
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.laundered_front", map[string]kernel.ParamValue{
+			"Amount":   kernel.StrParam(modern.FormatUSDDisplay(p.GrossUSD)),
+			"Business": bizParam,
+			"FeePct":   kernel.IntParam(int64(p.FeePct)),
+		}), nil)
+	} else {
+		totalFeeStr := h.eng.FormatDisplayMoney(p.HaircutLocal+p.TaxLocal, p.Currency)
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.proceeds_laundered", map[string]kernel.ParamValue{
+			"Gross": kernel.StrParam(modern.FormatUSDDisplay(p.GrossUSD)),
+			"Fee":   kernel.StrParam(totalFeeStr),
+		}), nil)
+	}
 
 	if p.GrossUSD >= 5_000_000 && !p.HasFront {
 		if kernel.SplitRNG(ws.Seed, "aml_sar_check", p.ActorID, ws.Clock.Tick).Float64() < 0.05 && pc.PendingCase == nil {
@@ -858,6 +947,19 @@ func (h *expungeRecordHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	employed := hasCar && car.EmployerID != 0
 	hasEdu := actor.Tags["prison_ged"] || len(pc.EarnedDegrees) > 0
 	expOdds := modern.ComputeExpungementOdds(*target, pc.LegalDefenseTier, rep, employed, hasEdu, unexpCount)
+	gov := modern.EffectiveCountryGovernance(cc)
+	if modern.HasActiveBribeRole(loadSyndicate(actor, h.eng.Components), modern.BribeProsecutorJudge) {
+		delta := 0.25
+		if gov.RuleOfLaw < 50 {
+			delta = 0.35
+		}
+		prev := expOdds.FinalOdds
+		expOdds.FinalOdds = clampFloat(expOdds.FinalOdds+delta, 0.05, 0.95)
+		expOdds.Factors = append(expOdds.Factors, modern.LogOddsContribution{
+			LabelKey: "modern.odds.bribed_official",
+			Delta:    expOdds.FinalOdds - prev,
+		})
+	}
 
 	cashBal := state.Ledger.Balance(actor.ID, cc.Currency)
 	afterCash := cashBal - feeLocal
@@ -984,6 +1086,30 @@ func (e *Engine) crimeInterruptCostLocal(ws *kernel.WorldState, actor *kernel.En
 		if choiceID == "pay_fine" {
 			return modern.USDToLocalRounded(modern.ScaledNominalAmount(50_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.TreasuryID
 		}
+	case modern.StoryletSyndicateTurfConflict:
+		if choiceID == "payoff_rival" {
+			var wageLocal kernel.Amount
+			if ci := ws.Entities.Get(pc.ResidenceCityID); ci != nil {
+				if cityC, okC, _ := kernel.GetComponent[modern.CityComponent](ci, e.Components, modern.CompCity); okC {
+					wageLocal = cityC.MedianFormalWage
+				}
+			}
+			return maxAmountLocal(100_000, wageLocal*2), cc.Currency, cc.HouseholdPoolID
+		}
+	case modern.StoryletSyndicateInternalAudit:
+		if choiceID == "pay_tribute_fix" {
+			var wageLocal kernel.Amount
+			if ci := ws.Entities.Get(pc.ResidenceCityID); ci != nil {
+				if cityC, okC, _ := kernel.GetComponent[modern.CityComponent](ci, e.Components, modern.CompCity); okC {
+					wageLocal = cityC.MedianFormalWage
+				}
+			}
+			return maxAmountLocal(150_000, wageLocal*3), cc.Currency, cc.HouseholdPoolID
+		}
+	case modern.StoryletRICOIndictment:
+		if choiceID == "rico_trial_bail" && pc.PendingCase != nil {
+			return modern.USDToLocalRounded(pc.PendingCase.BailUSD, fx), cc.Currency, cc.TreasuryID
+		}
 	}
 	return 0, "", 0
 }
@@ -1014,6 +1140,105 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 		if cost, ccy, pool := e.crimeInterruptCostLocal(ws, actor, intr.StoryletID, choiceID); cost > 0 && pool != 0 {
 			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, pool, ccy, ccy, cost, depth, "crime:"+intr.StoryletID+":"+choiceID)
 		}
+	}
+
+	imposeCustodialSentence := func(lc modern.LegalCase, months int, fineUSD kernel.Amount) {
+		if months <= 0 {
+			months = 0
+		}
+		fineLocal := modern.USDToLocalRounded(fineUSD, fx)
+		bal := ws.Ledger.Balance(actor.ID, cc.Currency)
+		paidLocal := minAmt(bal, fineLocal)
+		if paidLocal > 0 && cc.TreasuryID != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.TreasuryID, cc.Currency, cc.Currency, paidLocal, depth, "legal:criminal_fine")
+		}
+		paidUSD := kernel.Amount(math.Round(float64(paidLocal) / fx))
+		if fineUSD > paidUSD {
+			pc.FineOwedUSD += fineUSD - paidUSD
+		}
+
+		rec := modern.ConvictionRecord{
+			ID:             fmt.Sprintf("conv_%s_%d", lc.OffenseID, ws.Clock.Tick),
+			OffenseID:      lc.OffenseID,
+			Class:          lc.Class,
+			CountryISO3:    lc.CountryISO3,
+			ConvictedTick:  ws.Clock.Tick,
+			SentenceMonths: months,
+			FineUSD:        fineUSD,
+		}
+		if months == 0 {
+			rec.CompletedTick = ws.Clock.Tick
+			pc.CriminalRecord = append(pc.CriminalRecord, rec)
+			pc.LegalStatus = modern.LegalStatusClean
+			pc.PendingCase = nil
+			pc.PrisonState = nil
+			return
+		}
+		pc.CriminalRecord = append(pc.CriminalRecord, rec)
+		pc.LegalStatus = modern.LegalStatusIncarcerated
+		pc.IncarceratedUntilTick = ws.Clock.Tick + kernel.Tick(months)
+		pc.PendingCase = nil
+		var nextParole kernel.Tick
+		if months >= 12 {
+			nextParole = ws.Clock.Tick + kernel.Tick(maxIntSim(6, months/2))
+		}
+		pc.PrisonState = &modern.PrisonState{
+			Routine:            modern.PrisonRoutineYardPT,
+			StartTick:          ws.Clock.Tick,
+			OrigSentenceMonths: months,
+			GoodBehavior:       55,
+			NextParoleTick:     nextParole,
+		}
+	}
+
+	syn := loadSyndicate(actor, ctx.Components)
+	synDirty := false
+
+	forfeitTaintedFronts := func(pct int) kernel.Amount {
+		var forfeitedUSD kernel.Amount
+		if pc.DirtyProceedsUSD > 0 {
+			forfUSD := (pc.DirtyProceedsUSD * kernel.Amount(pct)) / 100
+			forfLocal := modern.USDToLocalRounded(forfUSD, fx)
+			paid := minAmt(ws.Ledger.Balance(actor.ID, cc.Currency), forfLocal)
+			if paid > 0 && cc.TreasuryID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, cc.TreasuryID, cc.Currency, paid, "legal:rico_forfeiture", false)
+			}
+			pc.DirtyProceedsUSD = maxAmountLocal(0, pc.DirtyProceedsUSD-forfUSD)
+			forfeitedUSD += forfUSD
+		}
+		for _, fid := range ownedFirmIDs(ws, ctx.Components, actor.ID) {
+			fEnt := ws.Entities.Get(fid)
+			fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+			if !hasF || (!fc.IsSyndicateFront && fc.TaintedProceedsUSD <= 0 && !modern.IsFirmSyndicateFrontBound(syn, fid)) {
+				continue
+			}
+			fCash := ws.Ledger.Balance(fid, fc.Currency)
+			sweep := (fCash * kernel.Amount(pct)) / 100
+			if sweep > 0 && e.CapPoolID != 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, fid, e.CapPoolID, fc.Currency, sweep, "crime:rico_front_forfeit", false)
+				fFX := ws.Ledger.FXRates[fc.Currency]
+				if fFX <= 0 {
+					fFX = 1.0
+				}
+				forfeitedUSD += kernel.Amount(math.Round(float64(sweep) / fFX))
+			}
+			if pct >= 100 {
+				fEnt.Alive = false
+				for _, rid := range slices.Clone(ws.Graph.FindBetween(actor.ID, fid, kernel.RelOwns)) {
+					ws.Graph.Remove(rid)
+				}
+				for i := range syn.Rackets {
+					if syn.Rackets[i].FrontFirmID == fid {
+						syn.Rackets[i].Active = false
+						synDirty = true
+					}
+				}
+			} else {
+				fc.TaintedProceedsUSD = (fc.TaintedProceedsUSD * kernel.Amount(100-pct)) / 100
+				_ = kernel.SetComponent(fEnt, ctx.Components, modern.CompFirm, fc)
+			}
+		}
+		return forfeitedUSD
 	}
 
 	switch intr.StoryletID {
@@ -1053,53 +1278,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			}
 		}
 		imposeSentence := func(months int, fineUSD kernel.Amount) {
-			if months <= 0 {
-				months = 0
-			}
-			// Deduct affordable portion of fine immediately; remaining goes to FineOwedUSD.
-			fineLocal := modern.USDToLocalRounded(fineUSD, fx)
-			bal := ws.Ledger.Balance(actor.ID, cc.Currency)
-			paidLocal := minAmt(bal, fineLocal)
-			if paidLocal > 0 && cc.TreasuryID != 0 {
-				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.TreasuryID, cc.Currency, cc.Currency, paidLocal, depth, "legal:criminal_fine")
-			}
-			paidUSD := kernel.Amount(math.Round(float64(paidLocal) / fx))
-			if fineUSD > paidUSD {
-				pc.FineOwedUSD += fineUSD - paidUSD
-			}
-
-			rec := modern.ConvictionRecord{
-				ID:             fmt.Sprintf("conv_%s_%d", lc.OffenseID, ws.Clock.Tick),
-				OffenseID:      lc.OffenseID,
-				Class:          lc.Class,
-				CountryISO3:    lc.CountryISO3,
-				ConvictedTick:  ws.Clock.Tick,
-				SentenceMonths: months,
-				FineUSD:        fineUSD,
-			}
-			if months == 0 {
-				rec.CompletedTick = ws.Clock.Tick
-				pc.CriminalRecord = append(pc.CriminalRecord, rec)
-				pc.LegalStatus = modern.LegalStatusClean
-				pc.PendingCase = nil
-				pc.PrisonState = nil
-				return
-			}
-			pc.CriminalRecord = append(pc.CriminalRecord, rec)
-			pc.LegalStatus = modern.LegalStatusIncarcerated
-			pc.IncarceratedUntilTick = ws.Clock.Tick + kernel.Tick(months)
-			pc.PendingCase = nil
-			var nextParole kernel.Tick
-			if months >= 12 {
-				nextParole = ws.Clock.Tick + kernel.Tick(maxIntSim(6, months/2))
-			}
-			pc.PrisonState = &modern.PrisonState{
-				Routine:            modern.PrisonRoutineYardPT,
-				StartTick:          ws.Clock.Tick,
-				OrigSentenceMonths: months,
-				GoodBehavior:       55,
-				NextParoleTick:     nextParole,
-			}
+			imposeCustodialSentence(lc, months, fineUSD)
 		}
 
 		if choiceID == "accept_plea" {
@@ -1114,6 +1293,9 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			_, priorFel := modern.CountActiveConvictions(pc.CriminalRecord)
 			hasRet := pc.TaxRetainerActive || actor.Tags["retained_counsel"]
 			tOdds := modern.ComputeCriminalTrialOdds(pc.LegalDefenseTier, lc.EvidenceStrength, priorFel, actor.BaseStats["core:stat:reputation"], pc.Innate.Normalized().Charisma, hasRet)
+			if modern.HasActiveBribeRole(syn, modern.BribeProsecutorJudge) {
+				tOdds.FinalOdds = clampFloat(tOdds.FinalOdds+0.12, 0.05, 0.90)
+			}
 			refundBail()
 			if kernel.SplitRNG(ws.Seed, "court_verdict_"+lc.CaseID, actor.ID, ws.Clock.Tick).Float64() < tOdds.FinalOdds {
 				pc.PendingCase = nil
@@ -1327,6 +1509,321 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+10, 0, 100)
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]-3, -100, 100)
 		}
+
+	case modern.StoryletSyndicateTurfConflict:
+		payChoice()
+		synDirty = true
+		switch choiceID {
+		case "negotiate_split":
+			for i := range syn.Rackets {
+				if syn.Rackets[i].Active {
+					syn.Rackets[i].TurfBonusMult = 0.85
+				}
+			}
+			syn.CrewLoyalty = clampFloat(syn.CrewLoyalty-4, 0, 100)
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.turf_negotiated", nil), nil)
+		case "payoff_rival":
+			syn.BossTrust = clampFloat(syn.BossTrust+3, 0, 100)
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.turf_paid", nil), nil)
+		case "enforce_turf":
+			arch, _ := modern.SyndicateArchetypeByID(syn.Archetype)
+			odds := modern.ComputeTurfEnforceOdds(modern.TurfEnforceInput{
+				Innate:               pc.Innate,
+				CrewCount:            len(syn.Crew),
+				CrewLoyalty:          syn.CrewLoyalty,
+				RegionalViolenceMult: arch.ViolenceMult,
+			})
+			if kernel.SplitRNG(ws.Seed, "turf_enforce", actor.ID, ws.Clock.Tick).Float64() < odds.FinalOdds {
+				for i := range syn.Rackets {
+					if syn.Rackets[i].Active {
+						syn.Rackets[i].TurfBonusMult = 1.12
+					}
+				}
+				syn.Investigation.WiretapEvidence = clampFloat(syn.Investigation.WiretapEvidence+14, 0, 100)
+				syn.Investigation.PredicateCount++
+				pc.IllicitHeat = clampFloat(pc.IllicitHeat+12, 0, 100)
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.turf_won", nil), nil)
+			} else {
+				actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-14, 5, 100)
+				actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+12, 0, 100)
+				if len(syn.Crew) > 0 {
+					syn.Crew = syn.Crew[:len(syn.Crew)-1]
+				}
+				syn.Investigation.WiretapEvidence = clampFloat(syn.Investigation.WiretapEvidence+10, 0, 100)
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.turf_lost", nil), nil)
+			}
+		}
+
+	case modern.StoryletSyndicateInformant:
+		synDirty = true
+		removeOneInformant := func() {
+			kept := make([]modern.CrewMemberRecord, 0, len(syn.Crew))
+			removed := false
+			for _, cm := range syn.Crew {
+				if !removed && (cm.IsInformant || cm.SuspectedRat) {
+					removed = true
+					continue
+				}
+				kept = append(kept, cm)
+			}
+			syn.Crew = kept
+			syn.Investigation.InformantTestifying = false
+			for _, cm := range syn.Crew {
+				if cm.IsInformant {
+					syn.Investigation.InformantTestifying = true
+					break
+				}
+			}
+		}
+		switch choiceID {
+		case "cut_ties":
+			for i := range syn.Rackets {
+				if syn.Rackets[i].Active {
+					syn.Rackets[i].PausedUntilTick = ws.Clock.Tick + 3
+				}
+			}
+			removeOneInformant()
+			syn.HeatSuspicion = clampFloat(syn.HeatSuspicion-15, 0, 100)
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.informant_cut_ties", nil), nil)
+		case "counter_surveil":
+			inn := pc.Innate.Normalized()
+			pWin := clampFloat(0.45+float64(inn.Intellect+inn.Charisma-20)*0.03, 0.20, 0.85)
+			if kernel.SplitRNG(ws.Seed, "counter_surveil", actor.ID, ws.Clock.Tick).Float64() < pWin {
+				removeOneInformant()
+				syn.Investigation.WiretapEvidence = clampFloat(syn.Investigation.WiretapEvidence-8, 0, 100)
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.informant_neutralized", nil), nil)
+			} else {
+				syn.Investigation.WiretapEvidence = clampFloat(syn.Investigation.WiretapEvidence+18, 0, 100)
+				syn.Investigation.PredicateCount++
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.informant_botched", nil), nil)
+			}
+		case "silence_leak":
+			removeOneInformant()
+			syn.Investigation.WiretapEvidence = clampFloat(syn.Investigation.WiretapEvidence+22, 0, 100)
+			syn.Investigation.PredicateCount++
+			pc.IllicitHeat = clampFloat(pc.IllicitHeat+20, 0, 100)
+			syn.HeatSuspicion = clampFloat(syn.HeatSuspicion+15, 0, 100)
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.informant_silenced", nil), nil)
+		}
+
+	case modern.StoryletSyndicateInternalAudit:
+		payChoice()
+		synDirty = true
+		switch choiceID {
+		case "pledge_omerta":
+			syn.HeatSuspicion = clampFloat(syn.HeatSuspicion-20, 0, 100)
+			syn.BossTrust = clampFloat(syn.BossTrust-6, 0, 100)
+		case "pay_tribute_fix":
+			syn.HeatSuspicion = clampFloat(syn.HeatSuspicion-35, 0, 100)
+			syn.BossTrust = clampFloat(syn.BossTrust+10, 0, 100)
+		case "step_down":
+			syn.Rank = modern.SyndRankNone
+			syn.Archetype = ""
+			syn.Rackets = nil
+			syn.Crew = nil
+			syn.Bribes = nil
+			syn.Investigation.LegacyTailUntilTick = ws.Clock.Tick + 24
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.syndicate_retired", nil), nil)
+		}
+
+	case modern.StoryletRICOIndictment:
+		gov := modern.EffectiveCountryGovernance(cc)
+		var lc modern.LegalCase
+		if pc.PendingCase != nil {
+			lc = *pc.PendingCase
+		} else {
+			tMo := modern.ComputeRICOSentenceMonths(syn.Rank, syn.Investigation.PredicateCount, gov.SentencingMult, nil)
+			pMo := maxIntSim(12, int(math.Round(float64(tMo)*0.60)))
+			lc = modern.LegalCase{
+				CaseID: fmt.Sprintf("rico_%d", ws.Clock.Tick), OffenseID: modern.OffenseUndergroundRkt, Class: modern.OffenseClassFelOrganized,
+				CountryISO3: cc.ISO3, BailUSD: maxAmountLocal(5_000_000, pc.DirtyProceedsUSD/2),
+				PleaMonths: pMo, TrialMonths: tMo, TrialFineUSD: maxAmountLocal(5_000_000, pc.DirtyProceedsUSD),
+			}
+		}
+		switch choiceID {
+		case "rico_trial_bail":
+			payChoice()
+			hasInf := syn.Investigation.InformantTestifying
+			for _, cm := range syn.Crew {
+				if cm.IsInformant {
+					hasInf = true
+					break
+				}
+			}
+			rOdds := modern.ComputeRICOTrialAcquittalOdds(modern.RICOTrialInput{
+				LegalDefenseTier:    pc.LegalDefenseTier,
+				PredicateCount:      syn.Investigation.PredicateCount,
+				InformantTestifying: hasInf,
+				HasProsecutorBribe:  modern.HasActiveBribeRole(syn, modern.BribeProsecutorJudge),
+				RuleOfLaw:           gov.RuleOfLaw,
+			})
+			synDirty = true
+			if kernel.SplitRNG(ws.Seed, "rico_verdict_"+lc.CaseID, actor.ID, ws.Clock.Tick).Float64() < rOdds.FinalOdds {
+				pc.PendingCase = nil
+				pc.LegalStatus = modern.LegalStatusClean
+				syn.Investigation = modern.InvestigationState{}
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_acquitted", nil), nil)
+			} else {
+				forfUSD := forfeitTaintedFronts(100)
+				imposeCustodialSentence(lc, lc.TrialMonths, maxAmountLocal(lc.TrialFineUSD, forfUSD))
+				syn.Investigation = modern.InvestigationState{}
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_convicted", map[string]kernel.ParamValue{
+					"Months":  kernel.IntParam(int64(lc.TrialMonths)),
+					"Forfeit": kernel.StrParam(modern.FormatUSDDisplay(forfUSD)),
+				}), nil)
+			}
+		case "rico_plea":
+			months := maxIntSim(12, lc.PleaMonths)
+			forfUSD := forfeitTaintedFronts(50)
+			imposeCustodialSentence(lc, months, maxAmountLocal(lc.PleaFineUSD, forfUSD))
+			syn.Investigation = modern.InvestigationState{}
+			synDirty = true
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_convicted", map[string]kernel.ParamValue{
+				"Months":  kernel.IntParam(int64(months)),
+				"Forfeit": kernel.StrParam(modern.FormatUSDDisplay(forfUSD)),
+			}), nil)
+		case "rico_cooperate_5k1":
+			months := maxIntSim(6, lc.TrialMonths/2)
+			forfUSD := forfeitTaintedFronts(100)
+			syn.MarkedTraitor = true
+			syn.Rank = modern.SyndRankNone
+			syn.IsIndependentCrew = false
+			syn.Rackets = nil
+			syn.Crew = nil
+			syn.Bribes = nil
+			syn.Investigation = modern.InvestigationState{}
+			synDirty = true
+			pc.PendingCase = nil
+			pc.LegalStatus = modern.LegalStatusParole
+			pc.ParoleMonthsRemaining = months
+			pc.ParoleUntilTick = ws.Clock.Tick + kernel.Tick(months)
+			pc.CriminalRecord = append(pc.CriminalRecord, modern.ConvictionRecord{
+				ID:             fmt.Sprintf("conv_rico_5k1_%d", ws.Clock.Tick),
+				OffenseID:      lc.OffenseID,
+				Class:          modern.OffenseClassFelOrganized,
+				CountryISO3:    lc.CountryISO3,
+				ConvictedTick:  ws.Clock.Tick,
+				SentenceMonths: months,
+				FineUSD:        forfUSD,
+			})
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_cooperated", map[string]kernel.ParamValue{
+				"Months": kernel.IntParam(int64(months)),
+			}), nil)
+			if !modern.HasPendingInterruptStorylet(ws, modern.StoryletWitnessProtectionOffer) {
+				safeCityID, _, safeCityName := e.pickWitnessSafeCity(ws, pc.ResidenceCountryID, pc.ResidenceCityID, 0)
+				wIntr := modern.BuildWitnessProtectionInterruptForCity(ws.Clock.Tick, safeCityID, safeCityName)
+				wIntr.EventSeq = ws.NextEventSeq()
+				ws.EnqueueInterrupt(wIntr)
+			}
+		default: // rico_detained ($0 fallback)
+			if pc.PendingCase == nil {
+				pc.PendingCase = &lc
+			}
+			pc.PendingCase.DetainedPretrial = true
+			if pc.PendingCase.TrialTick <= ws.Clock.Tick {
+				pc.PendingCase.TrialTick = ws.Clock.Tick + 1
+			}
+			pc.LegalStatus = modern.LegalStatusArrested
+		}
+
+	case modern.StoryletWitnessProtectionOffer:
+		if choiceID == "enter_witsec_family" || choiceID == "enter_witsec_solo" {
+			safeCityID, safeCountryID, safeCityName := e.pickWitnessSafeCity(ws, pc.ResidenceCountryID, pc.ResidenceCityID, 0)
+			_ = e.executeWitnessProtectionTransfer(ctx, witnessProtectionPlan{
+				ActorID:       actor.ID,
+				CountryID:     safeCountryID,
+				SafeCityID:    safeCityID,
+				SafeCityName:  safeCityName,
+				TreasuryID:    cc.TreasuryID,
+				Currency:      cc.Currency,
+				IncludeFamily: choiceID == "enter_witsec_family",
+			})
+			return
+		}
+		syn.InWitnessProtection = false
+		syn.ProtocolBroken = true
+		synDirty = true
+
+	case modern.StoryletInheritSyndicate:
+		synDirty = true
+		switch choiceID {
+		case "dismantle_clean":
+			syn.Rank = modern.SyndRankNone
+			syn.Archetype = ""
+			syn.Rackets = nil
+			syn.Crew = nil
+			syn.Bribes = nil
+			for _, fid := range ownedFirmIDs(ws, ctx.Components, actor.ID) {
+				fEnt := ws.Entities.Get(fid)
+				if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasF && fc.TaintedProceedsUSD == 0 && fc.IsSyndicateFront {
+					fc.IsSyndicateFront = false
+					_ = kernel.SetComponent(fEnt, ctx.Components, modern.CompFirm, fc)
+				}
+			}
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.syndicate_retired", nil), nil)
+		case "claim_mantle":
+			if syn.Rank < modern.SyndRankCapo {
+				syn.Rank = modern.SyndRankCapo
+			}
+			syn.CrewLoyalty = 60
+			syn.BossTrust = 65
+			pc.UnderworldRep = maxFloat(pc.UnderworldRep, 45)
+			archRef := kernel.NewTextRef("modern.syndicate.arch."+syn.Archetype, nil)
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.syndicate_joined", map[string]kernel.ParamValue{
+				"Syndicate": kernel.RefParam(archRef),
+			}), nil)
+		}
+
+	case modern.StoryletWITSECRetaliation:
+		fatal := false
+		switch choiceID {
+		case "evade_ambush":
+			if actor.BaseStats["core:stat:health"] <= 25 {
+				fatal = true
+			} else {
+				actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-18, 0, 100)
+				actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+20, 0, 100)
+				if actor.BaseStats["core:stat:health"] <= 0 {
+					fatal = true
+				}
+			}
+		case "stand_ground":
+			pSurv := clampFloat(0.35+float64(pc.Innate.Normalized().Physique-10)*0.05, 0.15, 0.70)
+			win := kernel.SplitRNG(ws.Seed, "witsec_ambush", actor.ID, ws.Clock.Tick).Float64() < pSurv
+			if !win || actor.BaseStats["core:stat:health"] <= 25 {
+				fatal = true
+			} else {
+				actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]-25, 0, 100)
+				actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+25, 0, 100)
+				if actor.BaseStats["core:stat:health"] <= 0 {
+					fatal = true
+				}
+			}
+		}
+		if fatal {
+			actor.Alive = false
+			pc.DeathCauseKey = modern.DeathCauseSyndicateRetaliation
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			cause := kernel.NewTextRef("modern.death_cause."+modern.DeathCauseSyndicateRetaliation, nil)
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{
+				"Age": kernel.IntParam(int64(pc.AgeYears)),
+			}), &cause)
+			ctx.Bus.Emit(kernel.Event{
+				Type:     modern.EventPersonDied,
+				Tick:     ws.Clock.Tick,
+				Seq:      ws.NextEventSeq(),
+				SourceID: actor.ID,
+				Payload: modern.PersonDiedPayload{
+					PersonID:      actor.ID,
+					AgeYears:      pc.AgeYears,
+					DeathCauseKey: modern.DeathCauseSyndicateRetaliation,
+				},
+			})
+			return
+		}
+	}
+	if synDirty {
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompSyndicate, syn)
 	}
 	_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 }

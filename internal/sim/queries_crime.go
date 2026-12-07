@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"math"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -52,6 +53,87 @@ type PrisonRoutineRowView struct {
 	Active bool
 }
 
+// SyndicateRacketRow projects one recurring front-bound racket slot.
+type SyndicateRacketRow struct {
+	RacketID      string
+	Title         string
+	FrontFirmID   kernel.EntityID
+	FrontFirmName string
+	Active        bool
+	PausedMonths  int
+	CanBind       bool
+	BlockedReason string
+}
+
+// SyndicateCrewRow projects one O(1) compact syndicate subordinate.
+type SyndicateCrewRow struct {
+	ID         string
+	Name       string
+	Role       string
+	RoleText   string
+	Loyalty    float64
+	Competence float64
+	Suspected  bool
+	Arrested   bool
+}
+
+// SyndicateBribeRow projects one corrupt public-official protection retainer.
+type SyndicateBribeRow struct {
+	Role           string
+	RoleText       string
+	OfficialID     kernel.EntityID
+	MonthlyFeeText string
+	Active         bool
+	CanEstablish   bool
+	BlockedReason  string
+}
+
+// EligibleFrontRow projects one actor-owned firm eligible for front rackets or capped laundering.
+type EligibleFrontRow struct {
+	FirmID         kernel.EntityID
+	Name           string
+	SectorText     string
+	MonthlyRevText string
+	WashCapUSD     kernel.Amount
+	WashCapText    string
+	TaintedUSD     kernel.Amount
+	TaintedText    string
+}
+
+// SyndicateView projects full organized crime hierarchy, rackets, crew, bribery, RICO evidence & WITSEC status.
+type SyndicateView struct {
+	Archetype           string
+	ArchetypeText       string
+	Rank                int
+	RankText            string
+	IsIndependentCrew   bool
+	BossTrust           float64
+	CrewLoyalty         float64
+	HeatSuspicion       float64
+	WiretapEvidence     float64
+	PredicateCount      int
+	CaseStage           string
+	CaseStageText       string
+	MarkedTraitor       bool
+	InWitnessProtection bool
+	ProtocolBroken      bool
+	BandwidthCost       int
+	CrewCap             int
+	CanJoin             bool
+	JoinReason          string
+	CanFound            bool
+	FoundReason         string
+	CanPromote          bool
+	PromoteReason       string
+	CanBuyout           bool
+	BuyoutReason        string
+	CanWITSEC           bool
+	Rackets             []SyndicateRacketRow
+	Crew                []SyndicateCrewRow
+	Bribes              []SyndicateBribeRow
+	EligibleFronts      []EligibleFrontRow
+}
+
 // CrimeLegalView projects full criminal standing, operations catalog, prison loop, laundering, and record history.
 type CrimeLegalView struct {
 	LegalStatus        string
@@ -81,6 +163,7 @@ type CrimeLegalView struct {
 	Offenses           []OffenseRowView
 	Routines           []PrisonRoutineRowView
 	Convictions        []ConvictionRowView
+	Syndicate          SyndicateView
 }
 
 // QueryCrimeLegal builds the localized Crime, Justice & Prison overview for the active character.
@@ -254,6 +337,170 @@ func (e *Engine) QueryCrimeLegal(lang string) CrimeLegalView {
 		})
 	}
 
-	_ = fmt.Sprintf // keep fmt available if extended
+	v.Syndicate = e.buildSyndicateView(lang, ws, actor, pc, status)
+
 	return v
+}
+
+func (e *Engine) buildSyndicateView(lang string, ws *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent, status string) SyndicateView {
+	syn := loadSyndicate(actor, e.Components)
+	stage := syn.Investigation.CaseStage
+	if stage == "" {
+		stage = modern.CaseStageNone
+	}
+	spec := modern.GetSyndicateRankSpec(syn.Rank)
+	sv := SyndicateView{
+		Archetype:           syn.Archetype,
+		Rank:                syn.Rank,
+		IsIndependentCrew:   syn.IsIndependentCrew,
+		BossTrust:           syn.BossTrust,
+		CrewLoyalty:         syn.CrewLoyalty,
+		HeatSuspicion:       syn.HeatSuspicion,
+		WiretapEvidence:     syn.Investigation.WiretapEvidence,
+		PredicateCount:      syn.Investigation.PredicateCount,
+		CaseStage:           stage,
+		CaseStageText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.syndicate.stage."+stage, nil)),
+		MarkedTraitor:       syn.MarkedTraitor,
+		InWitnessProtection: syn.InWitnessProtection,
+		ProtocolBroken:      syn.ProtocolBroken,
+		BandwidthCost:       modern.SyndicateBandwidthCost(syn, status),
+		CrewCap:             spec.CrewCap,
+		CanWITSEC:           syn.MarkedTraitor && !syn.InWitnessProtection,
+	}
+	if syn.Archetype != "" {
+		sv.ArchetypeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.syndicate.arch."+syn.Archetype, nil))
+	}
+	if syn.Rank > modern.SyndRankNone {
+		sv.RankText = e.RenderTextRef(lang, kernel.NewTextRef(fmt.Sprintf("modern.syndicate.rank.%d", syn.Rank), nil))
+	}
+
+	rawJoin, _ := MarshalPayload(JoinSyndicatePayload{})
+	pJoin := e.Preview(lang, kernel.CommandEnvelope{Type: CmdJoinSyndicate, Payload: rawJoin})
+	sv.CanJoin, sv.JoinReason = pJoin.Valid, pJoin.ErrorText
+
+	rawFound, _ := MarshalPayload(FoundSyndicateCrewPayload{})
+	pFound := e.Preview(lang, kernel.CommandEnvelope{Type: CmdFoundSyndicateCrew, Payload: rawFound})
+	sv.CanFound, sv.FoundReason = pFound.Valid, pFound.ErrorText
+
+	pProm := e.Preview(lang, kernel.CommandEnvelope{Type: CmdPromoteSyndicateRank})
+	sv.CanPromote, sv.PromoteReason = pProm.Valid, pProm.ErrorText
+
+	pBuy := e.Preview(lang, kernel.CommandEnvelope{Type: CmdSyndicateBuyoutClean})
+	sv.CanBuyout, sv.BuyoutReason = pBuy.Valid, pBuy.ErrorText
+
+	firmLabel := func(fid kernel.EntityID) (string, string) {
+		fEnt := ws.Entities.Get(fid)
+		if fEnt == nil {
+			return "", ""
+		}
+		fc, _, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm)
+		secText := e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+fc.SectorID, nil))
+		name := ""
+		if fEnt.NameRef.Key != "" {
+			name = e.RenderTextRef(lang, fEnt.NameRef)
+		}
+		if name == "" {
+			name = secText
+		}
+		return name, secText
+	}
+
+	for _, fid := range ownedFirmIDs(ws, e.Components, actor.ID) {
+		fEnt := ws.Entities.Get(fid)
+		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm)
+		if !hasF {
+			continue
+		}
+		revUSD := modern.ConvertCurrencyFX(ws, fc.MonthlyRevenue, fc.Currency, kernel.ReserveCurrency)
+		capUSD := kernel.Amount(math.Round(float64(revUSD) * modern.SectorWashRatio(fc.SectorID)))
+		name, secText := firmLabel(fid)
+		sv.EligibleFronts = append(sv.EligibleFronts, EligibleFrontRow{
+			FirmID:         fid,
+			Name:           name,
+			SectorText:     secText,
+			MonthlyRevText: e.FormatDisplayMoney(fc.MonthlyRevenue, fc.Currency),
+			WashCapUSD:     capUSD,
+			WashCapText:    modern.FormatUSDDisplay(capUSD),
+			TaintedUSD:     fc.TaintedProceedsUSD,
+			TaintedText:    modern.FormatUSDDisplay(fc.TaintedProceedsUSD),
+		})
+	}
+
+	for _, rDef := range modern.AllSyndicateRackets() {
+		var bound *modern.ActiveRacket
+		for i := range syn.Rackets {
+			if syn.Rackets[i].RacketID == rDef.ID && syn.Rackets[i].Active {
+				bound = &syn.Rackets[i]
+				break
+			}
+		}
+		var fid kernel.EntityID
+		var fName string
+		var pausedMo int
+		active := false
+		if bound != nil {
+			active = true
+			fid = bound.FrontFirmID
+			fName, _ = firmLabel(fid)
+			if bound.PausedUntilTick > ws.Clock.Tick {
+				pausedMo = int(bound.PausedUntilTick - ws.Clock.Tick)
+			}
+		}
+		rawR, _ := MarshalPayload(ManageSyndicateRacketPayload{RacketID: rDef.ID})
+		pR := e.Preview(lang, kernel.CommandEnvelope{Type: CmdManageSyndicateRacket, Payload: rawR})
+		sv.Rackets = append(sv.Rackets, SyndicateRacketRow{
+			RacketID:      rDef.ID,
+			Title:         e.RenderTextRef(lang, kernel.NewTextRef("modern.racket."+rDef.ID, nil)),
+			FrontFirmID:   fid,
+			FrontFirmName: fName,
+			Active:        active,
+			PausedMonths:  pausedMo,
+			CanBind:       pR.Valid,
+			BlockedReason: pR.ErrorText,
+		})
+	}
+
+	for _, cm := range syn.Crew {
+		name := cm.NameEN
+		if lang == "ru" && cm.NameRU != "" {
+			name = cm.NameRU
+		}
+		sv.Crew = append(sv.Crew, SyndicateCrewRow{
+			ID:         cm.ID,
+			Name:       name,
+			Role:       cm.Role,
+			RoleText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.crew_role."+cm.Role, nil)),
+			Loyalty:    cm.Loyalty,
+			Competence: cm.Competence,
+			Suspected:  cm.SuspectedRat || cm.IsInformant,
+			Arrested:   cm.Arrested,
+		})
+	}
+
+	for _, bDef := range modern.AllBribeRoles() {
+		var found *modern.BribeHook
+		for i := range syn.Bribes {
+			if syn.Bribes[i].Role == bDef.ID {
+				found = &syn.Bribes[i]
+				break
+			}
+		}
+		row := SyndicateBribeRow{
+			Role:     bDef.ID,
+			RoleText: e.RenderTextRef(lang, kernel.NewTextRef("modern.bribe."+bDef.ID, nil)),
+		}
+		if found != nil {
+			row.Active = true
+			row.OfficialID = found.OfficialID
+			row.MonthlyFeeText = e.FormatDisplayMoney(found.MonthlyRetainer, found.Currency)
+		} else {
+			rawB, _ := MarshalPayload(BribeOfficialPayload{Role: bDef.ID})
+			pB := e.Preview(lang, kernel.CommandEnvelope{Type: CmdBribeOfficial, Payload: rawB})
+			row.CanEstablish = pB.Valid
+			row.BlockedReason = pB.ErrorText
+		}
+		sv.Bribes = append(sv.Bribes, row)
+	}
+	_ = pc
+	return sv
 }

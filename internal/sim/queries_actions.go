@@ -2407,7 +2407,7 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		Kind:     ActionKindIntent,
 		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.crime_hub", nil)),
 		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.crime_hub.desc", nil)),
-		Keywords: "crime underworld launder prison parole expunge криминал тень тюрьма удо судимость",
+		Keywords: "crime underworld launder prison parole expunge syndicate mafia racket bribe rico witsec криминал тень тюрьма удо судимость синдикат мафия рэкет взятка опс защита свидетелей",
 		Shortcut: "[K]",
 		IntentID: "open_crime_modal",
 	})

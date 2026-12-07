@@ -45,6 +45,7 @@ var (
 		"LoanKind": true, "RateType": true, "Class": true, "Tier": true, "UnionSectorID": true,
 		"WrapperArch": true, "WrapperKey": true, "TaxTreatment": true,
 		"OffenseID": true, "ActiveRoutine": true,
+		"Archetype": true, "RacketID": true, "Role": true, "CaseStage": true,
 	}
 )
 
@@ -197,6 +198,7 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 		walkValue(lang, "QueryLoans", reflect.ValueOf(eng.QueryLoans(lang)), seen)
 		walkValue(lang, "QueryHousingSummary", reflect.ValueOf(eng.QueryHousingSummary(lang)), seen)
 		walkValue(lang, "QueryRetirement", reflect.ValueOf(eng.QueryRetirement(lang)), seen)
+		walkValue(lang, "QueryCrimeLegal", reflect.ValueOf(eng.QueryCrimeLegal(lang)), seen)
 
 		if lrv, lErr := eng.BuildLifeReviewView(lang); lErr == nil {
 			walkValue(lang, "BuildLifeReviewView", reflect.ValueOf(lrv), seen)

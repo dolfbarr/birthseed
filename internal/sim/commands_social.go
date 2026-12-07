@@ -1662,6 +1662,30 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 
+	// Step 2c (Syndicate Forfeiture): If predecessor faces elevated wiretap (>=40%), seize 50% dirty proceeds before estate distribution.
+	var fromSyn modern.SyndicateProfileComponent
+	var hasFromSyn bool
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		fromSyn, hasFromSyn, _ = kernel.GetComponent[modern.SyndicateProfileComponent](fromEnt, ctx.Components, modern.CompSyndicate)
+		if hasFromSyn && fromSyn.Investigation.WiretapEvidence >= 40 && p.TreasuryID != 0 {
+			if fromPC, hasFromPC, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); hasFromPC && fromPC.DirtyProceedsUSD > 0 {
+				seizeUSD := fromPC.DirtyProceedsUSD / 2
+				fx := ws.Ledger.FXRates[p.LocalCcy]
+				if fx <= 0 {
+					fx = 1.0
+				}
+				seizeLocal := modern.USDToLocalRounded(seizeUSD, fx)
+				bal := ws.Ledger.Balance(p.FromID, p.LocalCcy)
+				paid := min(bal, seizeLocal)
+				if paid > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.TreasuryID, p.LocalCcy, paid, "legal:estate_dirty_forfeiture", false)
+				}
+				fromPC.DirtyProceedsUSD -= seizeUSD
+				_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fromPC)
+			}
+		}
+	}
+
 	// Step 3 & Step 4 (Cash): Estate tax above exemption + 2%/5% probate + Forced Heirship distribution in sorted currency order.
 	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
 	for ccy := range ws.Ledger.FXRates {
@@ -1794,6 +1818,38 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 	ws.ActiveActorID = p.HeirID
+
+	// Step 5 (Syndicate Legacy): Never transfer CompSyndicate to minors; adult heirs of Capo+ face dismantling vs mantle crossroads.
+	if hasFromSyn && fromSyn.Rank >= modern.SyndRankCapo {
+		if p.HeirIsMinor || heirPC.AgeYears < 18 {
+			for _, edge := range ws.Graph.Outgoing(p.HeirID, kernel.RelOwns) {
+				if fEnt := ws.Entities.Get(edge.To); fEnt != nil && fEnt.Alive {
+					if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF && (fc.IsSyndicateFront || fc.TaintedProceedsUSD > 0) {
+						fc.IsSyndicateFront = false
+						fc.TaintedProceedsUSD = 0
+						_ = kernel.SetComponent(fEnt, ctx.Components, modern.CompFirm, fc)
+					}
+				}
+			}
+		} else {
+			staged := modern.SyndicateProfileComponent{
+				Archetype: fromSyn.Archetype,
+				Rank:      modern.SyndRankNone,
+				Crew:      slices.Clone(fromSyn.Crew),
+				Investigation: modern.InvestigationState{
+					WiretapEvidence:     fromSyn.Investigation.WiretapEvidence * 0.5,
+					LegacyTailUntilTick: ws.Clock.Tick + 24,
+				},
+			}
+			_ = kernel.SetComponent(heirEnt, ctx.Components, modern.CompSyndicate, staged)
+			if !modern.HasPendingInterruptStorylet(ws, modern.StoryletInheritSyndicate) {
+				intr := modern.BuildInheritSyndicateInterrupt(ws.Clock.Tick, fromSyn.Archetype)
+				intr.EventSeq = ws.NextEventSeq()
+				ws.EnqueueInterrupt(intr)
+			}
+		}
+	}
+
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.passed_to_heir", map[string]kernel.ParamValue{
 		"Heir": kernel.EntityParam(p.HeirID),
 	}), nil)

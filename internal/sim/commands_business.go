@@ -602,6 +602,7 @@ type exitBusinessPlan struct {
 	TreasuryID         kernel.EntityID
 	USTreasuryID       kernel.EntityID
 	PremisesPropertyID kernel.EntityID
+	HasTaintedProceeds bool
 }
 
 type exitBusinessHandler struct{ eng *Engine }
@@ -693,6 +694,7 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			TreasuryID:         treasuryID,
 			USTreasuryID:       usTreasuryID,
 			PremisesPropertyID: fc.PremisesPropertyID,
+			HasTaintedProceeds: fc.TaintedProceedsUSD > 0 || fc.IsSyndicateFront,
 		},
 	}, nil
 }
@@ -745,6 +747,26 @@ func (h *exitBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	ws.Graph.Remove(p.RelID)
 	if ent := ws.Entities.Get(p.BusinessID); ent != nil {
 		ent.Alive = false
+	}
+	if actor := ws.Entities.Get(p.ActorID); actor != nil && actor.Alive {
+		if syn, hasSyn, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actor, ctx.Components, modern.CompSyndicate); hasSyn && len(syn.Rackets) > 0 {
+			synChanged := false
+			for i := range syn.Rackets {
+				if syn.Rackets[i].FrontFirmID == p.BusinessID && syn.Rackets[i].Active {
+					syn.Rackets[i].Active = false
+					synChanged = true
+				}
+			}
+			if synChanged {
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompSyndicate, syn)
+			}
+		}
+		if p.HasTaintedProceeds {
+			if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {
+				pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+15, 0, 100)
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			}
+		}
 	}
 	if p.SeedCapital > 0 && p.EquityProceed >= (p.SeedCapital*3)/2 {
 		ctx.Bus.Emit(kernel.Event{
