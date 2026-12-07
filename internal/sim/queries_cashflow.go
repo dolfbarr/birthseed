@@ -198,6 +198,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 					}
 				}
 			}
+		default: // non-property/business/market/bond entities have no recurring cashflow here
 		}
 	}
 

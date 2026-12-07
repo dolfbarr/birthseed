@@ -1676,6 +1676,8 @@ func (m *Model) scrollActiveTabPane(delta int) {
 		}
 	case TabItems:
 		id = "items_owned"
+	case TabCashflow:
+		id = "cashflow_in"
 	case TabSocial:
 		id = "social_contacts"
 	case TabWorld:
@@ -2586,7 +2588,7 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		}
 		if propIdx < len(items.OwnedProperties) {
 			prop := items.OwnedProperties[propIdx]
-			nextMult := 1.00
+			var nextMult float64
 			switch {
 			case prop.RentAskMult < 0.95:
 				nextMult = 1.00

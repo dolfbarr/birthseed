@@ -2525,7 +2525,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 					propIdx = ciComp.PropertyIndex
 				}
 			}
-			areaSqm := estimateCityUnitFloorAreaSqm(propIdx)
+			var areaSqm float64
 			modern.NormalizePropertyDefaults(&prop, propIdx)
 			isCRE := modern.IsCommercialPropertyClass(prop.PropertyClass)
 			if !isCRE {
