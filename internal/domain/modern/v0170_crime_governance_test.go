@@ -252,4 +252,34 @@ func TestV0170GovernanceAndCrimeFormulas(t *testing.T) {
 		modern.CircleForRelation(&kernel.Relation{Kind: kernel.RelSyndicateContact}) != modern.CircleUseful {
 		t.Fatal("expected B6a relations to map to CircleUseful")
 	}
+
+	// 8. Pure booking/court/parole builders & exposure checks.
+	if modern.FormatUSDDisplay(150_000) != "$1,500" || modern.FormatUSDDisplay(-2_500_000) != "-$25,000" {
+		t.Fatalf("unexpected FormatUSDDisplay output: %q / %q", modern.FormatUSDDisplay(150_000), modern.FormatUSDDisplay(-2_500_000))
+	}
+	rng := kernel.NewRNG(170, 2)
+	lc := modern.BuildLegalCase(rng, 10, modern.OffenseBurglary, modern.OffenseClassFelProperty, "USA", 1_200_000, 0, deu, false)
+	if lc.BailUSD <= 0 || lc.TrialMonths <= 0 || lc.TrialTick != 12 {
+		t.Fatalf("unexpected LegalCase: %+v", lc)
+	}
+	arrIntr := modern.BuildArrestBookingInterrupt(10, lc)
+	crtIntr := modern.BuildCriminalCourtInterrupt(12, lc, 0.25)
+	parIntr := modern.BuildPrisonParoleInterrupt(24, 12, 0.55)
+	if len(arrIntr.Choices) != 3 || len(crtIntr.Choices) != 2 || len(parIntr.Choices) != 2 {
+		t.Fatal("unexpected interrupt choice counts")
+	}
+	if !modern.IsPublicExpressionExposed("IRN", "", modern.BioSexMale, modern.GenderMan, modern.OrientHomo, false) {
+		t.Fatal("expected exposed public expression in restrictive jurisdiction when not discreet")
+	}
+	if modern.IsPublicExpressionExposed("IRN", "", modern.BioSexMale, modern.GenderMan, modern.OrientHomo, true) {
+		t.Fatal("expected DiscreetMode to suppress public expression exposure")
+	}
+	totC, felC := modern.CountActiveConvictions([]modern.ConvictionRecord{
+		{Class: modern.OffenseClassMisdemeanor},
+		{Class: modern.OffenseClassFelProperty, Expunged: true},
+		{Class: modern.OffenseClassFelOrganized},
+	})
+	if totC != 2 || felC != 1 {
+		t.Fatalf("CountActiveConvictions = (%d,%d), want (2,1)", totC, felC)
+	}
 }

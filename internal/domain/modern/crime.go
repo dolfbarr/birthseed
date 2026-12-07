@@ -1,6 +1,7 @@
 package modern
 
 import (
+	"fmt"
 	"math"
 	"strings"
 
@@ -607,4 +608,262 @@ func PrisonDailyWear(ruleOfLaw float64) float64 {
 		return -0.45
 	}
 	return -0.80
+}
+
+// IsPublicExpressionExposed reports whether an adult's visible non-cis/non-hetero identity triggers public morality enforcement in iso3.
+func IsPublicExpressionExposed(iso3, cityDefID, bioSex, genderID, orientation string, discreetMode bool) bool {
+	if discreetMode {
+		return false
+	}
+	law, ok := IdentityFamilyLawFor(iso3)
+	if !ok {
+		return false
+	}
+	effTier := EffectiveUnionTierForCity(iso3, cityDefID)
+	restricted := law.PublicExpressionRestricted || effTier == UnionCriminalizedPrison || effTier == UnionCriminalizedCapital
+	if !restricted {
+		return false
+	}
+	defGender := GenderMan
+	if bioSex == BioSexFemale {
+		defGender = GenderWoman
+	}
+	transOrNB := genderID != "" && genderID != defGender
+	nonHetero := orientation == OrientHomo || orientation == OrientBi
+	return transOrNB || nonHetero
+}
+
+// CountActiveConvictions returns counts of unexpunged total convictions and unexpunged felonies.
+func CountActiveConvictions(record []ConvictionRecord) (total, felonies int) {
+	for _, r := range record {
+		if r.Expunged {
+			continue
+		}
+		total++
+		if r.Class != OffenseClassMisdemeanor {
+			felonies++
+		}
+	}
+	return total, felonies
+}
+
+// HasPendingInterruptStorylet reports whether ws already queues a PendingInterrupt matching storyletID.
+func HasPendingInterruptStorylet(ws *kernel.WorldState, storyletID string) bool {
+	if ws == nil || storyletID == "" {
+		return false
+	}
+	for _, intr := range ws.PendingInterrupts {
+		if intr.StoryletID == storyletID {
+			return true
+		}
+	}
+	return false
+}
+
+// FormatUSDDisplay renders integer USD minor units as a readable USD currency string without external imports.
+func FormatUSDDisplay(minor kernel.Amount) string {
+	neg := minor < 0
+	abs := minor
+	if neg {
+		abs = -abs
+	}
+	dollars := int64(abs) / 100
+	s := fmt.Sprintf("%d", dollars)
+	n := len(s)
+	if n > 3 {
+		var parts []string
+		for n > 3 {
+			parts = append(parts, s[n-3:n])
+			n -= 3
+		}
+		parts = append(parts, s[:n])
+		for i, j := 0, len(parts)-1; i < j; i, j = i+1, j-1 {
+			parts[i], parts[j] = parts[j], parts[i]
+		}
+		s = strings.Join(parts, ",")
+	}
+	if neg {
+		return "-$" + s
+	}
+	return "$" + s
+}
+
+// BuildLegalCase constructs a country- and prior-record-calibrated pretrial criminal case.
+func BuildLegalCase(
+	rng *kernel.RNG,
+	now kernel.Tick,
+	offenseID, class, iso3 string,
+	illicitUSD kernel.Amount,
+	priorFelonies int,
+	gov CountryGovernanceProfile,
+	victimInjured bool,
+) LegalCase {
+	if class == "" {
+		class = OffenseClassFelProperty
+	}
+	if illicitUSD < 0 {
+		illicitUSD = 0
+	}
+	trialMo, pleaMo := ComputeSentencingMonths(class, illicitUSD, priorFelonies, gov.SentencingMult, victimInjured)
+
+	ev := EvidenceModerate
+	if rng != nil {
+		roll := rng.Float64()
+		strongThresh := clampApt(0.28*gov.EnforcementClearanceMult, 0.15, 0.55)
+		if roll < strongThresh {
+			ev = EvidenceStrong
+		} else if roll > 0.72 {
+			ev = EvidenceWeak
+		}
+	}
+
+	var bailUSD kernel.Amount
+	switch class {
+	case OffenseClassMisdemeanor:
+		bailUSD = 150_000 // $1,500
+	case OffenseClassFelProperty:
+		bailUSD = maxAmtLocal(800_000, illicitUSD/3)
+		if bailUSD > 10_000_000 {
+			bailUSD = 10_000_000
+		}
+	case OffenseClassFelViolent, OffenseClassFelOrganized:
+		bailUSD = maxAmtLocal(2_500_000, illicitUSD/2)
+		if bailUSD > 25_000_000 {
+			bailUSD = 25_000_000
+		}
+	default: // OffenseClassFelWhiteCol
+		bailUSD = maxAmtLocal(1_500_000, illicitUSD/3)
+		if bailUSD > 50_000_000 {
+			bailUSD = 50_000_000
+		}
+	}
+
+	pleaFine := maxAmtLocal(100_000, illicitUSD/2)
+	trialFine := maxAmtLocal(250_000, illicitUSD+illicitUSD/2)
+	if class == OffenseClassMisdemeanor && illicitUSD < 200_000 {
+		pleaFine = 50_000
+		trialFine = 150_000
+	}
+
+	return LegalCase{
+		CaseID:           fmt.Sprintf("case_%s_%d", offenseID, now),
+		OffenseID:        offenseID,
+		Class:            class,
+		CountryISO3:      strings.ToUpper(strings.TrimSpace(iso3)),
+		IllicitUSD:       illicitUSD,
+		EvidenceStrength: ev,
+		BailUSD:          bailUSD,
+		PleaMonths:       pleaMo,
+		PleaFineUSD:      pleaFine,
+		TrialMonths:      trialMo,
+		TrialFineUSD:     trialFine,
+		ArrestedTick:     now,
+		TrialTick:        now + 2,
+		VictimInjured:    victimInjured,
+	}
+}
+
+func maxAmtLocal(a, b kernel.Amount) kernel.Amount {
+	if a >= b {
+		return a
+	}
+	return b
+}
+
+// BuildArrestBookingInterrupt creates the blocking arrest & bail pretrial interrupt.
+func BuildArrestBookingInterrupt(now kernel.Tick, lc LegalCase) kernel.PendingInterrupt {
+	bailStr := FormatUSDDisplay(lc.BailUSD)
+	bondFee := maxAmtLocal(15_000, lc.BailUSD/10)
+	bondStr := FormatUSDDisplay(bondFee)
+	opRef := kernel.NewTextRef("modern.crime.offense."+lc.OffenseID, nil)
+	return kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d", StoryletCriminalArrestBooking, now),
+		StoryletID: StoryletCriminalArrestBooking,
+		Tick:       now,
+		PhaseOrder: int(kernel.PhasePlayer),
+		Title:      kernel.NewTextRef("modern.story.criminal_arrest_booking.title", nil),
+		Body: kernel.NewTextRef("modern.story.criminal_arrest_booking.body", map[string]kernel.ParamValue{
+			"Op":   kernel.RefParam(opRef),
+			"Bail": kernel.StrParam(bailStr),
+		}),
+		Amount: lc.BailUSD,
+		Choices: []kernel.InterruptChoice{
+			{
+				ID: "post_bail",
+				Label: kernel.NewTextRef("modern.story.criminal_arrest_booking.bail", map[string]kernel.ParamValue{
+					"Bail": kernel.StrParam(bailStr),
+				}),
+			},
+			{
+				ID: "use_bondsman",
+				Label: kernel.NewTextRef("modern.story.criminal_arrest_booking.bondsman", map[string]kernel.ParamValue{
+					"BondFee": kernel.StrParam(bondStr),
+				}),
+			},
+			{
+				ID:    "wait_detained",
+				Label: kernel.NewTextRef("modern.story.criminal_arrest_booking.detained", nil),
+			},
+		},
+	}
+}
+
+// BuildCriminalCourtInterrupt creates the blocking court arraignment & trial interrupt.
+func BuildCriminalCourtInterrupt(now kernel.Tick, lc LegalCase, trialAcquittalOdds float64) kernel.PendingInterrupt {
+	pleaFineStr := FormatUSDDisplay(lc.PleaFineUSD)
+	oddsPct := int(math.Round(clampApt(trialAcquittalOdds, 0.01, 0.99) * 100))
+	return kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d", StoryletCriminalCourtHearing, now),
+		StoryletID: StoryletCriminalCourtHearing,
+		Tick:       now,
+		PhaseOrder: int(kernel.PhasePlayer),
+		Title:      kernel.NewTextRef("modern.story.criminal_court_hearing.title", nil),
+		Body: kernel.NewTextRef("modern.story.criminal_court_hearing.body", map[string]kernel.ParamValue{
+			"PleaMonths":  kernel.IntParam(int64(lc.PleaMonths)),
+			"PleaFine":    kernel.StrParam(pleaFineStr),
+			"TrialOdds":   kernel.IntParam(int64(oddsPct)),
+			"TrialMonths": kernel.IntParam(int64(lc.TrialMonths)),
+		}),
+		Choices: []kernel.InterruptChoice{
+			{
+				ID: "accept_plea",
+				Label: kernel.NewTextRef("modern.story.criminal_court_hearing.plea", map[string]kernel.ParamValue{
+					"PleaMonths": kernel.IntParam(int64(lc.PleaMonths)),
+				}),
+			},
+			{
+				ID: "contest_trial",
+				Label: kernel.NewTextRef("modern.story.criminal_court_hearing.trial", map[string]kernel.ParamValue{
+					"TrialOdds":   kernel.IntParam(int64(oddsPct)),
+					"TrialMonths": kernel.IntParam(int64(lc.TrialMonths)),
+				}),
+			},
+		},
+	}
+}
+
+// BuildPrisonParoleInterrupt creates the blocking parole review interrupt.
+func BuildPrisonParoleInterrupt(now kernel.Tick, servedMonths int, paroleOdds float64) kernel.PendingInterrupt {
+	oddsPct := int(math.Round(clampApt(paroleOdds, 0.01, 0.99) * 100))
+	return kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d", StoryletPrisonParoleHearing, now),
+		StoryletID: StoryletPrisonParoleHearing,
+		Tick:       now,
+		PhaseOrder: int(kernel.PhaseEvents),
+		Title:      kernel.NewTextRef("modern.story.prison_parole_hearing.title", nil),
+		Body: kernel.NewTextRef("modern.story.prison_parole_hearing.body", map[string]kernel.ParamValue{
+			"Served": kernel.IntParam(int64(servedMonths)),
+			"Odds":   kernel.IntParam(int64(oddsPct)),
+		}),
+		Choices: []kernel.InterruptChoice{
+			{
+				ID:    "argue_rehab",
+				Label: kernel.NewTextRef("modern.story.prison_parole_hearing.argue", nil),
+			},
+			{
+				ID:    "retain_counsel",
+				Label: kernel.NewTextRef("modern.story.prison_parole_hearing.counsel", nil),
+			},
+		},
+	}
 }

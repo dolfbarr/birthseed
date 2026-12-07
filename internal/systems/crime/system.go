@@ -1,0 +1,360 @@
+package crime
+
+import (
+	"fmt"
+	"math"
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+)
+
+// System handles illicit heat decay, solo underground rackets, delayed T2/T3 investigations,
+// high-heat enforcement stings, and restrictive public-expression enforcement citations.
+type System struct {
+	capPoolID kernel.EntityID
+}
+
+// New constructs the criminal operations & enforcement tick system.
+func New(capPoolID kernel.EntityID) *System {
+	return &System{capPoolID: capPoolID}
+}
+
+func (*System) Name() string        { return "modern:crime" }
+func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
+
+// Subscribe attaches currency redenomination and firm bankruptcy listeners.
+func (s *System) Subscribe(bus *kernel.EventBus) {
+	if bus == nil {
+		return
+	}
+	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
+	bus.Subscribe(modern.EventFirmBankrupt, s.onFirmBankrupt)
+}
+
+func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
+	p, ok := e.Payload.(modern.CurrencyRedenominatedPayload)
+	if !ok || p.Factor <= 1 || p.Currency != "usd" {
+		return nil
+	}
+	ws := ctx.State
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil {
+			continue
+		}
+		pc, has, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !has || pc.DirtyProceedsUSD <= 0 {
+			continue
+		}
+		if scaled, mErr := kernel.MulDiv(pc.DirtyProceedsUSD, 1, p.Factor); mErr == nil {
+			pc.DirtyProceedsUSD = maxAmt(scaled, 100)
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+		}
+	}
+	return nil
+}
+
+func (*System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
+	_, ok := e.Payload.(modern.FirmBankruptPayload)
+	if !ok || ctx == nil || ctx.State == nil {
+		return nil
+	}
+	return nil
+}
+
+// Tick runs monthly crime heat decay, active racket cashflows/exposure, delayed tails, and public-expression citations.
+func (s *System) Tick(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	if ws == nil {
+		return nil
+	}
+
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !hasPC || pc.AgeYears < 16 {
+			continue
+		}
+		changed := false
+
+		// 1. Monthly IllicitHeat decay for all persons with nonzero heat.
+		if pc.IllicitHeat > 0 {
+			decay := 1.5
+			switch {
+			case pc.LegalStatus == modern.LegalStatusIncarcerated:
+				decay = 3.0
+			case pc.RacketActive:
+				decay = 0.5
+			}
+			pc.IllicitHeat = clamp(pc.IllicitHeat-decay, 0, 100)
+			changed = true
+		}
+
+		// 2. Player-specific active criminal paths, delayed investigations, stings & citations.
+		if ent.ID != ws.ActiveActorID {
+			if changed {
+				if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+
+		cc, city, hasGeo := actorGeoContext(ws, ctx.Components, pc)
+		gov := modern.EffectiveCountryGovernance(cc)
+		fx := 1.0
+		if hasGeo && ws.Ledger != nil && ws.Ledger.FXRates[cc.Currency] > 0 {
+			fx = ws.Ledger.FXRates[cc.Currency]
+		}
+		hasFront := hasActiveBusinessFront(ws, ent.ID)
+		_, priorFelonies := modern.CountActiveConvictions(pc.CriminalRecord)
+		offshoreOK := pc.OffshoreBalanceUSD >= 5_000_000
+
+		// 2a. Solo Underground Racket recurring loop.
+		if pc.RacketActive {
+			changed = true
+			if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
+				pc.RacketActive = false
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.racket_toggled", nil), nil)
+			} else if hasGeo && cc.HouseholdPoolID != 0 {
+				rngPay := kernel.SplitRNG(ws.Seed, "racket_payout", ent.ID, ws.Clock.Tick)
+				mult := 1.20 + rngPay.Float64()*1.30
+				baseWageLocal := city.MedianFormalWage
+				if baseWageLocal <= 0 {
+					baseWageLocal = kernel.Amount(math.Round(350_000 * fx))
+				}
+				payoutLocal := kernel.Amount(math.Round(float64(baseWageLocal) * mult))
+				if payoutLocal < 50_000 {
+					payoutLocal = 50_000
+				}
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, payoutLocal, "crime:racket_income", true); err != nil {
+					return err
+				}
+				payoutUSD := kernel.Amount(math.Round(float64(payoutLocal) / fx))
+				if payoutUSD < 10_000 {
+					payoutUSD = 10_000
+				}
+				pc.DirtyProceedsUSD += payoutUSD
+				pc.IllicitHeat = clamp(pc.IllicitHeat+5.0, 0, 100)
+				pc.UnderworldRep = clamp(pc.UnderworldRep+2.0, 0, 100)
+
+				rktDef, _ := modern.OffenseDefByID(modern.OffenseUndergroundRkt)
+				_, activeConv := modern.CountActiveConvictions(pc.CriminalRecord)
+				detOdds := modern.ComputeOffenseDetectionOdds(modern.OffenseDetectionInput{
+					Def:               rktDef,
+					Innate:            pc.Innate,
+					ClearanceMult:     gov.EnforcementClearanceMult,
+					IllicitHeat:       pc.IllicitHeat,
+					ActiveConvictions: activeConv,
+					StakeUSD:          payoutUSD,
+					HasBizFront:       hasFront,
+					LegalDefenseTier:  pc.LegalDefenseTier,
+					OffshoreCustodyOK: offshoreOK,
+				})
+				rngBust := kernel.SplitRNG(ws.Seed, "racket_bust", ent.ID, ws.Clock.Tick)
+				if rngBust.Float64() < detOdds.FinalOdds && pc.PendingCase == nil && !modern.HasPendingInterruptStorylet(ws, modern.StoryletCriminalArrestBooking) {
+					illicitUSD := maxAmt(payoutUSD*2, 500_000)
+					pc.RacketActive = false
+					pc.LegalStatus = modern.LegalStatusArrested
+					lc := modern.BuildLegalCase(rngBust, ws.Clock.Tick, modern.OffenseUndergroundRkt, modern.OffenseClassFelOrganized, cc.ISO3, illicitUSD, priorFelonies, gov, false)
+					pc.PendingCase = &lc
+					intr := modern.BuildArrestBookingInterrupt(ws.Clock.Tick, lc)
+					intr.EventSeq = ws.NextEventSeq()
+					ws.EnqueueInterrupt(intr)
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_arrested", map[string]kernel.ParamValue{
+						"Op": kernel.RefParam(kernel.NewTextRef("modern.crime.offense."+modern.OffenseUndergroundRkt, nil)),
+					}), nil)
+				}
+			}
+		}
+
+		// 2b. Delayed T2/T3 white-collar / fencing investigation tails.
+		if len(pc.DelayedInvestigations) > 0 {
+			kept := pc.DelayedInvestigations[:0]
+			triggered := false
+			for i, inv := range pc.DelayedInvestigations {
+				if ws.Clock.Tick > inv.ExpiresTick {
+					changed = true
+					continue
+				}
+				if !triggered && pc.PendingCase == nil &&
+					pc.LegalStatus != modern.LegalStatusIncarcerated &&
+					pc.LegalStatus != modern.LegalStatusArrested &&
+					!modern.HasPendingInterruptStorylet(ws, modern.StoryletCriminalArrestBooking) {
+					clr := gov.EnforcementClearanceMult
+					if clr <= 0 {
+						clr = 1.0
+					}
+					pTick := modern.AnnualToTickHazard(inv.AnnualHazard, 12) * clr
+					if pc.LegalDefenseTier >= 2 {
+						pTick *= 0.75
+					}
+					pTick = clamp(pTick, 0.002, 0.45)
+					rngInv := kernel.SplitRNG(ws.Seed, fmt.Sprintf("crime_tail_%d_%s", i, inv.OffenseID), ent.ID, ws.Clock.Tick)
+					if rngInv.Float64() < pTick {
+						triggered = true
+						changed = true
+						pc.LegalStatus = modern.LegalStatusArrested
+						lc := modern.BuildLegalCase(rngInv, ws.Clock.Tick, inv.OffenseID, inv.Class, cc.ISO3, inv.IllicitUSD, priorFelonies, gov, false)
+						pc.PendingCase = &lc
+						intr := modern.BuildArrestBookingInterrupt(ws.Clock.Tick, lc)
+						intr.EventSeq = ws.NextEventSeq()
+						ws.EnqueueInterrupt(intr)
+						ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_arrested", map[string]kernel.ParamValue{
+							"Op": kernel.RefParam(kernel.NewTextRef("modern.crime.offense."+inv.OffenseID, nil)),
+						}), nil)
+						continue
+					}
+				}
+				kept = append(kept, inv)
+			}
+			pc.DelayedInvestigations = kept
+		}
+
+		// 2c. Proactive high-heat sting (IllicitHeat >= 65).
+		if pc.IllicitHeat >= 65 && pc.PendingCase == nil &&
+			pc.LegalStatus != modern.LegalStatusIncarcerated &&
+			pc.LegalStatus != modern.LegalStatusArrested &&
+			!modern.HasPendingInterruptStorylet(ws, modern.StoryletCriminalArrestBooking) {
+			clr := gov.EnforcementClearanceMult
+			if clr <= 0 {
+				clr = 1.0
+			}
+			stingP := clamp((pc.IllicitHeat-60.0)*0.0025*clr, 0.01, 0.12)
+			rngSting := kernel.SplitRNG(ws.Seed, "crime_heat_sting", ent.ID, ws.Clock.Tick)
+			if rngSting.Float64() < stingP {
+				illicitUSD := maxAmt(500_000, pc.DirtyProceedsUSD/2)
+				pc.LegalStatus = modern.LegalStatusArrested
+				lc := modern.BuildLegalCase(rngSting, ws.Clock.Tick, modern.OffenseFenceGoods, modern.OffenseClassFelProperty, cc.ISO3, illicitUSD, priorFelonies, gov, false)
+				pc.PendingCase = &lc
+				intr := modern.BuildArrestBookingInterrupt(ws.Clock.Tick, lc)
+				intr.EventSeq = ws.NextEventSeq()
+				ws.EnqueueInterrupt(intr)
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_arrested", map[string]kernel.ParamValue{
+					"Op": kernel.RefParam(kernel.NewTextRef("modern.crime.offense."+modern.OffenseFenceGoods, nil)),
+				}), nil)
+				changed = true
+			}
+		}
+
+		// 2d. v0.13.1 non-discreet identity public-expression citation in restrictive jurisdictions.
+		if pc.AgeYears >= 18 && hasGeo && pc.LegalStatus == modern.LegalStatusClean && pc.PendingCase == nil &&
+			ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] <= ws.Clock.Tick &&
+			!modern.HasPendingInterruptStorylet(ws, modern.StoryletPublicExpressionCitation) {
+			cityDefID := ""
+			if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
+				cityDefID = cEnt.DefID
+			}
+			discreet, openlyVisible := isActorDiscreetAndOptedIn(ws, ent, pc)
+			if openlyVisible && modern.IsPublicExpressionExposed(cc.ISO3, cityDefID, pc.BiologicalSex, pc.GenderIdentity, pc.RomanticOrientation, discreet) {
+				rngPub := kernel.SplitRNG(ws.Seed, "public_expr_cite", ent.ID, ws.Clock.Tick)
+				if rngPub.Float64() < modern.AnnualToTickHazard(0.18, 12) {
+					ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] = ws.Clock.Tick + 12
+					ws.EnqueueInterrupt(kernel.PendingInterrupt{
+						ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletPublicExpressionCitation, ws.Clock.Tick),
+						StoryletID: modern.StoryletPublicExpressionCitation,
+						Tick:       ws.Clock.Tick,
+						PhaseOrder: int(kernel.PhasePlayer),
+						EventSeq:   ws.NextEventSeq(),
+						Title:      kernel.NewTextRef("modern.story.public_expression_citation.title", nil),
+						Body:       kernel.NewTextRef("modern.story.public_expression_citation.body", nil),
+						Choices: []kernel.InterruptChoice{
+							{ID: "go_discreet", Label: kernel.NewTextRef("modern.story.public_expression_citation.discreet", nil)},
+							{ID: "pay_fine", Label: kernel.NewTextRef("modern.story.public_expression_citation.fine", nil)},
+							{ID: "contest_charge", Label: kernel.NewTextRef("modern.story.public_expression_citation.contest", nil)},
+						},
+					})
+					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.public_expression_cited", nil), nil)
+					changed = true
+				}
+			}
+		}
+
+		if changed {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func actorGeoContext(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pc modern.PersonComponent) (modern.CountryComponent, modern.CityComponent, bool) {
+	cEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cEnt == nil {
+		return modern.CountryComponent{}, modern.CityComponent{}, false
+	}
+	cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, reg, modern.CompCountry)
+	if !okC {
+		return modern.CountryComponent{}, modern.CityComponent{}, false
+	}
+	var city modern.CityComponent
+	if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
+		city, _, _ = kernel.GetComponent[modern.CityComponent](ciEnt, reg, modern.CompCity)
+	}
+	return cc, city, true
+}
+
+func hasActiveBusinessFront(ws *kernel.WorldState, actorID kernel.EntityID) bool {
+	if ws == nil || ws.Graph == nil || actorID == 0 {
+		return false
+	}
+	for _, e := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+		bEnt := ws.Entities.Get(e.To)
+		if bEnt != nil && bEnt.Alive && (bEnt.Kind == kernel.KindBusiness || bEnt.Kind == kernel.KindFirm) {
+			return true
+		}
+	}
+	return false
+}
+
+func isActorDiscreetAndOptedIn(ws *kernel.WorldState, actor *kernel.Entity, pc modern.PersonComponent) (discreet, openlyVisible bool) {
+	if actor == nil {
+		return false, false
+	}
+	if actor.Tags["discreet_mode"] {
+		return true, false
+	}
+	optOut := actor.Tags["discreet_opt_out"] || (pc.TransitionState != "" && pc.TransitionState != modern.TransitionNone)
+	if ws != nil && ws.Graph != nil {
+		for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+			for _, e := range ws.Graph.Outgoing(actor.ID, kind) {
+				st := modern.RelationStage(e)
+				if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageBrokenUp {
+					continue
+				}
+				if slices.Contains(e.Tags, "discreet_mode") {
+					return true, false
+				}
+				if slices.Contains(e.Tags, "discreet_opt_out") {
+					optOut = true
+				}
+			}
+		}
+	}
+	return false, optOut
+}
+
+func maxAmt(a, b kernel.Amount) kernel.Amount {
+	if a >= b {
+		return a
+	}
+	return b
+}
+
+func clamp(v, lo, hi float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

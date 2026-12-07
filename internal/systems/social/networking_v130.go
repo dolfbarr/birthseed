@@ -77,6 +77,7 @@ func (s *System) tickSocialCirclesAndVIPs(
 			kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFriend, kernel.RelPeer,
 			kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague,
 			kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
+			kernel.RelFixer, kernel.RelSyndicateContact,
 		}
 		for _, kind := range allKinds {
 			for _, e := range ws.Graph.Outgoing(actor.ID, kind) {
@@ -152,6 +153,14 @@ func (s *System) tickSocialCirclesAndVIPs(
 					if rel.Meta[modern.MetaFavor] < 3.0 {
 						rel.Meta[modern.MetaFavor] = clampVal(math.Min(3.0, rel.Meta[modern.MetaFavor]+0.25), -10, 10)
 					}
+				}
+				if isQuarter && (kind == kernel.RelFixer || kind == kernel.RelSyndicateContact) &&
+					pc.LegalStatus != modern.LegalStatusIncarcerated &&
+					pin != modern.PinHigh &&
+					slices.Contains(rel.Tags, "origin:prison") &&
+					rel.Strength < 25 &&
+					int64(ws.Clock.Tick)-int64(rel.Meta[modern.MetaLastActionTick]) >= 24 {
+					ws.Graph.Remove(rel.ID)
 				}
 			}
 		}

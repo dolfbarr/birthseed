@@ -46,6 +46,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			c.WelfareTier = modern.WelfareTierForISO(c.ISO3, c.GDPPerCapitaUSD)
 		}
 		modern.HydrateSimLODPension(c)
+		modern.HydrateSimLODGovernance(c)
 		byISO[c.ISO3] = c
 		if c.Promoted && c.EntityID != 0 {
 			if ent := ws.Entities.Get(c.EntityID); ent != nil && ent.Alive {

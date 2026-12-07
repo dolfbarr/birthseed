@@ -439,8 +439,9 @@ func (s *System) tickJobSearchAndInterviews(
 		hcMobPtr = &hcMob
 	}
 	mobImpaired := modern.HasMobilityLimitation(pc.CongenitalTraits, hcMobPtr)
+	prisonEdu := ent.Tags["prison_ged"] || (pc.PrisonState != nil && pc.PrisonState.PrisonEduCompleted)
 
-	cand, ok := s.pickInterviewCandidate(ws, ent.ID, *pc, career, employed, curRung, edu, rep, workISO3, activeTags, hasMeister, hobPtr, mobImpaired)
+	cand, ok := s.pickInterviewCandidate(ws, ent.ID, *pc, career, employed, curRung, edu, rep, workISO3, activeTags, hasMeister, hobPtr, mobImpaired, prisonEdu)
 	if !ok {
 		return
 	}
@@ -478,8 +479,10 @@ func (s *System) tickJobSearchAndInterviews(
 	if pc.HousingMode == modern.HousingEmergency {
 		housingDelta = -0.12 + math.Min(0.08, (modern.CrisisRecoveryMultiplier(pc.CrisisAdaptation)-1.0)*0.06)
 	}
-	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 {
-		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta+housingDelta))
+	_, crimLogDelta := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, cand.SectorID, cand.Rung, prisonEdu)
+	crimInviteDelta := crimLogDelta * 0.25
+	if uniDelta := modern.UniTierHiringDelta(pc.EarnedDegrees, cand.Rung); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 || crimInviteDelta != 0 {
+		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta+housingDelta+crimInviteDelta))
 	}
 
 	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {
@@ -535,6 +538,7 @@ func (s *System) pickInterviewCandidate(
 	hasMeister bool,
 	hob *modern.HobbiesComponent,
 	mobImpaired bool,
+	prisonEdu bool,
 ) (modern.CareerDef, bool) {
 	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, career, ws.Clock.Tick)
 	hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", workISO3, hasMeister)
@@ -573,6 +577,9 @@ func (s *System) pickInterviewCandidate(
 			continue
 		}
 		if c.MinEducation > edu+18 {
+			continue
+		}
+		if crimBlocked, _ := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, c.SectorID, c.Rung, prisonEdu); crimBlocked {
 			continue
 		}
 		broad = append(broad, c)
