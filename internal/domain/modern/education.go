@@ -570,6 +570,10 @@ func AnnualDegreeDropoutHazard(tier string, edu, stress float64, inn InnateAttri
 		factors = append(factors, LogOddsFactor{LabelKey: "uni_tier_2", LogOddsDelta: -0.18})
 	case UniTier4OpenUnderresourced:
 		factors = append(factors, LogOddsFactor{LabelKey: "uni_tier_4", LogOddsDelta: 0.35})
+	case UniTier3StandardRegional:
+		// Regional standard tier is the reference baseline (0 log-odds offset).
+	default:
+		// Empty or custom institution tier uses baseline odds.
 	}
 	if HasTrait(cong, CongProdigy) {
 		factors = append(factors, LogOddsFactor{LabelKey: "prodigy", LogOddsDelta: -0.45})

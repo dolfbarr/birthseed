@@ -68,7 +68,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		inn := modern.DefaultInnateAttributes()
 		c1, c5 := 0, 0
 		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_001, "emp_biz_surv", kernel.EntityID(i+1), 0)
+			rng := kernel.SplitRNG(910_001, "emp_biz_surv", seedEntity(i), 0)
 			alive := true
 			for m := 0; m < 60 && alive; m++ {
 				h := modern.MonthlyBusinessFailureHazard(m, "consumer", 0.02, false, 1.0, 50, inn, nil, 0, false, 2.5)
@@ -94,7 +94,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		inn := modern.DefaultInnateAttributes()
 		cnt := 0
 		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_002, "emp_us_layoff", kernel.EntityID(i+1), 0)
+			rng := kernel.SplitRNG(910_002, "emp_us_layoff", seedEntity(i), 0)
 			for m := 0; m < 12; m++ {
 				h := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, 0.45, 68, inn, nil)
 				if rng.Float64() < h {
@@ -123,7 +123,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 			inn := modern.DefaultInnateAttributes()
 			total := 0
 			for i := lo; i < hi; i++ {
-				rng := kernel.SplitRNG(910_003+uint64(idx), "emp_epl", kernel.EntityID(i+1), 0)
+				rng := kernel.SplitRNG(910_003+seedOffset(idx), "emp_epl", seedEntity(i), 0)
 				h := modern.LayoffHazardWithRoleAndEPL(0.04, 0, 2, 0.03, es.epl, 68, inn, nil)
 				for m := 0; m < 240; m++ {
 					if rng.Float64() < h {
@@ -141,7 +141,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	bsCompCnt := parallelIntReduce(n, workers, func(lo, hi int) int {
 		cnt := 0
 		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_010, "emp_bs_comp", kernel.EntityID(i+1), 0)
+			rng := kernel.SplitRNG(910_010, "emp_bs_comp", seedEntity(i), 0)
 			inn := modern.InnateAttributes{
 				Intellect: 8 + rng.IntN(5),
 				Willpower: 8 + rng.IntN(5),
@@ -175,7 +175,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	phdCompCnt := parallelIntReduce(n, workers, func(lo, hi int) int {
 		cnt := 0
 		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_011, "emp_phd_comp", kernel.EntityID(i+1), 0)
+			rng := kernel.SplitRNG(910_011, "emp_phd_comp", seedEntity(i), 0)
 			inn := modern.InnateAttributes{
 				Intellect: 9 + rng.IntN(5),
 				Willpower: 9 + rng.IntN(5),
@@ -212,7 +212,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		promoCnt := parallelIntReduce(n, workers, func(lo, hi int) int {
 			cnt := 0
 			for i := lo; i < hi; i++ {
-				rng := kernel.SplitRNG(910_020+uint64(rIdx), "emp_promo", kernel.EntityID(i+1), 0)
+				rng := kernel.SplitRNG(910_020+seedOffset(rIdx), "emp_promo", seedEntity(i), 0)
 				perf := clampFloat(78.0+rng.NormFloat64()*6.0, 72.0, 98.0)
 				tenure := 24 + rng.IntN(48)
 				inn := modern.InnateAttributes{
@@ -241,7 +241,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		for i := lo; i < hi; i++ {
 			iso := oecdISOs[i%len(oecdISOs)]
 			primRate, chLabour := lookupSchoolCountry(bundle, wdByISO, iso)
-			rng := kernel.SplitRNG(910_030, "emp_oecd_prim", kernel.EntityID(i+1), 0)
+			rng := kernel.SplitRNG(910_030, "emp_oecd_prim", seedEntity(i), 0)
 			if rng.Float64() < modern.PrimaryEnrollChance(primRate, modern.FamilyClassExtremePoverty, chLabour, modern.ChildSchoolPublic) {
 				cnt++
 			}
@@ -257,7 +257,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		pAff := modern.PrimaryEnrollChance(ngaPrimRate, modern.FamilyClassAffluent, ngaChildLab, modern.ChildSchoolPublic)
 		ce, ca := 0, 0
 		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_031, "emp_nga_prim", kernel.EntityID(i+1), 0)
+			rng := kernel.SplitRNG(910_031, "emp_nga_prim", seedEntity(i), 0)
 			if rng.Float64() < pExt {
 				ce++
 			}
@@ -314,7 +314,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 				defer wg.Done()
 				for sr := range ch {
 					for i := sr.lo; i < sr.hi; i++ {
-						ages[i] = health.SimulateWHOCohortLifespanYears(cc, lambda, alpha, 910_100+uint64(cIdx)*100_000+uint64(i), kernel.EntityID(i+1))
+						ages[i] = health.SimulateWHOCohortLifespanYears(cc, lambda, alpha, 910_100+seedOffset(cIdx)*100_000+seedOffset(i), seedEntity(i))
 					}
 				}
 			}()
@@ -339,7 +339,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		fillHazard := clampFloat(0.85-unemp*0.8, 0.20, 0.96)
 		vacantTotal, obsTotal := 0, 0
 		for i := lo; i < hi; i++ {
-			rng := kernel.SplitRNG(910_040, "emp_hvs_vac", kernel.EntityID(i+1), 0)
+			rng := kernel.SplitRNG(910_040, "emp_hvs_vac", seedEntity(i), 0)
 			leaseLeft := (i % 12) + 1
 			vacantLeft := 0
 			for m := 0; m < 120; m++ {
@@ -395,7 +395,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		cnt := parallelIntReduce(n, workers, func(lo, hi int) int {
 			audited := 0
 			for i := lo; i < hi; i++ {
-				rng := kernel.SplitRNG(910_050+uint64(idx), "emp_irs_audit", kernel.EntityID(i+1), 0)
+				rng := kernel.SplitRNG(910_050+seedOffset(idx), "emp_irs_audit", seedEntity(i), 0)
 				for m := 0; m < 12; m++ {
 					if rng.Float64() < monthlyH {
 						audited++
@@ -651,6 +651,17 @@ func wdEPL(wdByISO map[string]storage.WorldCountryRecord, iso string, fallback f
 		return wd.LayoffEPLMult
 	}
 	return fallback
+}
+
+func seedOffset(i int) uint64 {
+	if i <= 0 {
+		return 0
+	}
+	return uint64(i) // #nosec G115 -- guarded strictly non-negative above
+}
+
+func seedEntity(i int) kernel.EntityID {
+	return kernel.EntityID(seedOffset(i + 1)) // #nosec G115 -- bounded non-negative worker index + 1
 }
 
 func sortedMomentNames(s EmpiricalCISummary) []string {
