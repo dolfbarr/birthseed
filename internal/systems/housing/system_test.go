@@ -282,6 +282,17 @@ func TestHousingRentalTurnoverCRELeaseAndEdgeCases(t *testing.T) {
 	})
 	ws.Graph.Add(kernel.Relation{From: landlord.ID, To: resRental.ID, Kind: kernel.RelOwns})
 
+	ownerWithStaleLease := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = ws.Ledger.Mint(0, ownerWithStaleLease.ID, "usd", 100_000_000, "cash")
+	activeStaleLeaseID := ws.Contracts.Add(kernel.Contract{
+		Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: ownerWithStaleLease.ID, Payee: hh.ID, Resource: "usd", Amount: 120_000, ArrearsAmount: 5_000, Active: true,
+	}).ID
+	_ = kernel.SetComponent(ownerWithStaleLease, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 30, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		HousingMode: modern.HousingOwnedPrimary, PrimaryLeaseContractID: activeStaleLeaseID,
+	})
+
 	bus := kernel.NewEventBus()
 	sys := housing.New()
 	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
@@ -298,6 +309,13 @@ func TestHousingRentalTurnoverCRELeaseAndEdgeCases(t *testing.T) {
 	}
 	if landlordAfter.PrimaryLeaseContractID != 0 {
 		t.Fatalf("expected inactive stale lease ID cleared, got %d", landlordAfter.PrimaryLeaseContractID)
+	}
+	ownerAfter, _, _ := kernel.GetComponent[modern.PersonComponent](ownerWithStaleLease, reg, modern.CompPerson)
+	if ownerAfter.PrimaryLeaseContractID != 0 {
+		t.Fatalf("expected stale active rent lease cleared for non-renter, got %d", ownerAfter.PrimaryLeaseContractID)
+	}
+	if staleC := ws.Contracts.Get(activeStaleLeaseID); staleC == nil || staleC.Active || staleC.ArrearsAmount != 0 {
+		t.Fatalf("expected active stale rent contract deactivated and arrears zeroed, got %+v", staleC)
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("conservation: %v", err)

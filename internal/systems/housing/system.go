@@ -87,6 +87,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if contract == nil || !contract.Active {
 				pc.PrimaryLeaseContractID = 0
 				changed = true
+			} else if pc.HousingMode != modern.HousingRent && contract.Kind == "rent" {
+				contract.Active = false
+				contract.ArrearsAmount = 0
+				ws.Contracts.RebuildIndexes()
+				pc.PrimaryLeaseContractID = 0
+				changed = true
 			} else if contract.ExpiresAt > 0 && ws.Clock.Tick >= contract.ExpiresAt {
 				cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 				var ctryEnt *kernel.Entity

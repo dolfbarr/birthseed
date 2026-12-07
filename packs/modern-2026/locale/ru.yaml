@@ -2351,6 +2351,8 @@ strings:
     text: "Инвестиция: {{.Market}}"
   modern.autopilot.action.mortgage:
     text: "Покупка собственного жилья"
+  modern.autopilot.action.housing:
+    text: "Смена формата жилья"
   modern.autopilot.action.start_business:
     text: "Запуск бизнеса ({{.Sector}})"
   modern.autopilot.action.tune_business:

@@ -1885,11 +1885,138 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		}
 	}
 
-	// 3. Primary Home Mortgage when settled, creditworthy, rates < 8.5%, DTI_after <= 0.32, and reserve intact.
-	if *executed < maxCmds && !prof.OwnsPrimaryHome && prof.AgeYears >= 24 && prof.Employed && prof.TenureMonths >= 12 &&
+	overcrowded := modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, prof.MinorChildrenCount)
+
+	// 2b. Proactive Housing Management via CmdChangeHousing when overcrowded, in roommates/parents, or upgrading/downgrading.
+	if *executed < maxCmds && prof.AgeYears >= 18 && !prof.Bankrupt && !prof.OwnsPrimaryHome &&
+		(overcrowded > 0 || pc.HousingMode == modern.HousingRoommates || ws.Clock.Tick%3 == 0) {
+		if pc.HousingMode == modern.HousingRent && prof.RunwayMonths < 2.0 && ws.Clock.Tick >= pc.LeaseLockUntilTick {
+			raw, _ := MarshalPayload(ChangeHousingPayload{Mode: modern.HousingRoommates})
+			env := kernel.CommandEnvelope{Type: CmdChangeHousing, Payload: raw}
+			if e.Preview("en", env).Valid {
+				ref := kernel.NewTextRef("modern.autopilot.action.housing", nil)
+				sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+					ID:          "housing:roommates",
+					IsEssential: true,
+					Label:       ref,
+					Outcome:     modern.OutcomeVector{NetWorthDeltaUSD: 50_000},
+				})
+				if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+					if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+						if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+							*pc = pNow
+						}
+					}
+					*executed++
+					return
+				}
+			}
+		} else if pc.PrimaryLeaseContractID == 0 || ws.Clock.Tick >= pc.LeaseLockUntilTick || overcrowded > 0 {
+			var candidateTiers []string
+			if prof.ExcessLiquidityUSD >= 40_000_000 && prof.Stress >= 40 {
+				if prof.MinorChildrenCount > 0 {
+					candidateTiers = []string{modern.TierPenthouse, modern.TierFamily}
+				} else {
+					candidateTiers = []string{modern.TierPenthouse, modern.TierFamily, modern.Tier1BR}
+				}
+			} else if prof.MinorChildrenCount > 0 {
+				candidateTiers = []string{modern.TierFamily}
+			} else if pc.HousingMode == modern.HousingRoommates || (pc.HousingMode == modern.HousingParents && prof.AgeYears >= 25) {
+				if prof.ExcessLiquidityUSD >= 10_000_000 || prof.Stress >= 55 {
+					candidateTiers = []string{modern.TierFamily, modern.Tier1BR, modern.TierStudio}
+				} else if prof.Employed && prof.RunwayMonths >= 3.0 {
+					candidateTiers = []string{modern.Tier1BR, modern.TierStudio}
+				}
+			} else if pc.HousingMode == modern.HousingRent && (pc.HousingTier == modern.TierStudio || pc.HousingTier == modern.Tier1BR) &&
+				prof.Stress >= 50 && prof.ExcessLiquidityUSD >= 12_000_000 {
+				candidateTiers = []string{modern.TierFamily}
+			}
+
+			if len(candidateTiers) > 0 {
+				if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+					if city, okCity, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); okCity && city.MedianFormalWage > 0 {
+						scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+						shortStay := modern.IsShortStayNomadRent(*pc, ws.Clock.Tick)
+						for _, tier := range candidateTiers {
+							if pc.HousingMode == modern.HousingRent && pc.HousingTier == tier {
+								continue
+							}
+							newRentLocal := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, modern.HousingRent, tier, false, false)
+							if shortStay && newRentLocal > 0 {
+								if adj, errAdj := kernel.MulDiv(newRentLocal, 118, 100); errAdj == nil && adj > 0 {
+									newRentLocal = adj
+								}
+							}
+							newRentUSD := modern.ConvertCurrencyFX(ws, newRentLocal, cc.Currency, kernel.ReserveCurrency)
+							capUSD := maxAmount((prof.MonthlySalaryUSD*45)/100, prof.ExcessLiquidityUSD/36)
+							if overcrowded > 0 {
+								capUSD = maxAmount((prof.MonthlySalaryUSD*60)/100, prof.ExcessLiquidityUSD/24)
+							}
+							if newRentUSD > capUSD {
+								continue
+							}
+							raw, _ := MarshalPayload(ChangeHousingPayload{Mode: modern.HousingRent, Tier: tier})
+							env := kernel.CommandEnvelope{Type: CmdChangeHousing, Payload: raw}
+							if e.Preview("en", env).Valid {
+								ref := kernel.NewTextRef("modern.autopilot.action.housing", nil)
+								sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+									ID:          "housing:" + tier,
+									IsEssential: overcrowded > 0 || pc.HousingMode == modern.HousingRoommates,
+									Label:       ref,
+									Outcome: modern.OutcomeVector{
+										CashCostUSD: newRentUSD,
+										StressDelta: -2.5,
+									},
+								})
+								if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+									if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+										if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+											*pc = pNow
+										}
+									}
+									*executed++
+									return
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// 3. Primary Home Mortgage (or tier upgrade) when settled, creditworthy, rates < 8.5%, DTI_after <= 0.32, and reserve intact.
+	if *executed < maxCmds && (!prof.OwnsPrimaryHome || overcrowded > 0 || (pc.HousingTier != modern.TierPenthouse && prof.Stress >= 50 && prof.ExcessLiquidityUSD >= 60_000_000)) &&
+		prof.AgeYears >= 24 && prof.Employed && prof.TenureMonths >= 12 &&
 		prof.CreditScore >= 640 && prof.PolicyRate < 0.085 && prof.DTI < 0.22 && !prof.Bankrupt {
-		if q := e.EstimateCityHomeQuote("en"); q != nil && len(q.Presets) > 0 {
-			// Prefer 20% or 30% preset if down payment stays inside ExcessLiquidityUSD.
+		var candidateTiers []string
+		if prof.ExcessLiquidityUSD >= 60_000_000 && prof.Stress >= 45 {
+			candidateTiers = []string{modern.TierPenthouse, modern.TierFamily}
+			if !prof.OwnsPrimaryHome && prof.MinorChildrenCount == 0 {
+				candidateTiers = append(candidateTiers, modern.Tier1BR)
+			}
+		} else if prof.MinorChildrenCount > 0 || prof.HasSpouse || prof.ExcessLiquidityUSD >= 15_000_000 {
+			candidateTiers = []string{modern.TierFamily}
+			if !prof.OwnsPrimaryHome && prof.MinorChildrenCount == 0 {
+				candidateTiers = append(candidateTiers, modern.Tier1BR)
+			}
+		} else if !prof.OwnsPrimaryHome {
+			candidateTiers = []string{modern.Tier1BR}
+		}
+
+		offered := false
+		for _, tier := range candidateTiers {
+			if offered {
+				break
+			}
+			if prof.OwnsPrimaryHome && pc.HousingTier == tier {
+				continue
+			}
+			q := e.EstimatePropertyQuote("en", modern.PropClassResidential, tier, modern.RateTypeFixed, 240, true)
+			if q == nil || len(q.Presets) == 0 {
+				continue
+			}
+			// Prefer first valid financed/down-payment preset if down payment stays inside ExcessLiquidityUSD.
 			for _, pr := range q.Presets {
 				if !pr.Preview.Valid {
 					continue
@@ -1909,9 +2036,15 @@ func (e *Engine) runProactiveFinanceAndLegal(
 					PurchasePrice: q.PurchasePriceLocal,
 					DownPayment:   pr.DownPaymentLocal,
 					IsPrimary:     true,
+					PropertyClass: modern.PropClassResidential,
+					PropertyTier:  tier,
+					RateType:      modern.RateTypeFixed,
+					TermMonths:    240,
+					CashPurchase:  pr.DownPct == 100,
 				})
 				env := kernel.CommandEnvelope{Type: CmdTakeMortgage, Payload: raw}
 				if e.Preview("en", env).Valid {
+					offered = true
 					ref := kernel.NewTextRef("modern.autopilot.action.mortgage", nil)
 					cands := []modern.ScoredCandidate{
 						modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.70, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
@@ -1932,10 +2065,15 @@ func (e *Engine) runProactiveFinanceAndLegal(
 					if tryExec("autopilot:pro:mortgage", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
 						return env, ref, id == "mortgage"
 					}) {
+						if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+							if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+								*pc = pNow
+							}
+						}
 						return
 					}
+					break
 				}
-				break
 			}
 		}
 	}

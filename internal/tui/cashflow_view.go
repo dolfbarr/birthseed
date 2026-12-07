@@ -89,6 +89,15 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 		cf.DTIPct,
 		pickLang(ru, "Runway", "Запас"), runwayTxt,
 	)
+	if compact {
+		kpiTxt = fmt.Sprintf("%s:%s%s · %s:%.0f%% · %s:%.0f%% · DTI:%.0f%% · %s:%s",
+			pickLang(ru, "Net", "Итог"), surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency),
+			pickLang(ru, "Sav", "Сбер."), cf.SavingsRatePct,
+			pickLang(ru, "Pass", "Пасс."), cf.PassiveCoveragePct,
+			cf.DTIPct,
+			pickLang(ru, "Run", "Запас"), runwayTxt,
+		)
+	}
 	kpiLine := ClampLine(surplusStyle.Render(kpiTxt), width)
 
 	panelH := maxInt(bodyHeight-2, 6)

@@ -605,3 +605,76 @@ func TestV0150EdgeCasesBlockedErrorsRunwayAndCREClasses(t *testing.T) {
 		}
 	}
 }
+
+func TestTakeMortgagePrimaryClosesActiveRentalLeaseAndRefundsDeposit(t *testing.T) {
+	t.Parallel()
+
+	eng, err := sim.NewPlayableModernEngine(1509, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       28,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   100_000_000, // $1,000,000 cash
+		StartingEducation: 85,
+		BiologicalSex:     modern.BioSexMale,
+		GenderIdentity:    modern.GenderMan,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine: %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	actor.BaseStats["core:stat:credit_score"] = 750
+	pc0, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: 99, EmployerCityID: pc0.ResidenceCityID, EmployerCountryID: pc0.ResidenceCountryID,
+		CareerDefID: "software_engineer", SectorID: "tech", Rung: 4, RemoteTier: modern.RemoteOnsite,
+		Currency: "usd", MonthlySalary: 3_000_000, BaseMonthlySalary: 3_000_000,
+	})
+
+	// 1. Rent a 1BR apartment first (establishes active lease contract & deposit).
+	mustApplyOK(t, eng, sim.CmdChangeHousing, sim.ChangeHousingPayload{Mode: modern.HousingRent, Tier: modern.Tier1BR})
+	pcRent, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if pcRent.PrimaryLeaseContractID == 0 || pcRent.LeaseDepositHeld <= 0 {
+		t.Fatalf("expected active rental lease & deposit after CmdChangeHousing, got %+v", pcRent)
+	}
+	oldLeaseID := pcRent.PrimaryLeaseContractID
+	depositHeld := pcRent.LeaseDepositHeld
+	balBeforePurchase := ws.Ledger.Balance(actor.ID, "usd")
+
+	// 2. Buy a primary Family Home via CmdTakeMortgage.
+	q := eng.EstimatePropertyQuote("en", modern.PropClassResidential, modern.TierFamily, modern.RateTypeFixed, 240, true)
+	if q == nil {
+		t.Fatal("expected valid property quote")
+	}
+	down20, _ := kernel.MulDiv(q.PurchasePriceLocal, 20, 100)
+	mustApplyOK(t, eng, sim.CmdTakeMortgage, sim.TakeMortgagePayload{
+		CityID:        pcRent.ResidenceCityID,
+		PurchasePrice: q.PurchasePriceLocal,
+		DownPayment:   down20,
+		IsPrimary:     true,
+		PropertyClass: modern.PropClassResidential,
+		PropertyTier:  modern.TierFamily,
+		RateType:      modern.RateTypeFixed,
+		TermMonths:    240,
+	})
+
+	oldC := ws.Contracts.Get(oldLeaseID)
+	if oldC == nil || oldC.Active {
+		t.Fatalf("expected old rental lease %d deactivated on primary home purchase, got %+v", oldLeaseID, oldC)
+	}
+	pcAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	if pcAfter.PrimaryLeaseContractID != 0 || pcAfter.LeaseDepositHeld != 0 || pcAfter.LeaseLockUntilTick != 0 {
+		t.Fatalf("expected lease fields cleared on PersonComponent, got %+v", pcAfter)
+	}
+	if pcAfter.HousingMode != modern.HousingOwnedPrimary || pcAfter.HousingTier != modern.TierFamily {
+		t.Fatalf("expected owned_primary + family_home, got mode=%q tier=%q", pcAfter.HousingMode, pcAfter.HousingTier)
+	}
+	expectedBal := balBeforePurchase - down20 + depositHeld
+	if gotBal := ws.Ledger.Balance(actor.ID, "usd"); gotBal != expectedBal {
+		t.Fatalf("expected balance %d after down payment %d + deposit refund %d, got %d", expectedBal, down20, depositHeld, gotBal)
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("ledger conservation failed: %v", err)
+	}
+}

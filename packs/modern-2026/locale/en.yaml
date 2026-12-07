@@ -2349,6 +2349,8 @@ strings:
     text: "Invest in {{.Market}}"
   modern.autopilot.action.mortgage:
     text: "Purchase Primary Home"
+  modern.autopilot.action.housing:
+    text: "Adjust Housing Arrangement"
   modern.autopilot.action.start_business:
     text: "Launch {{.Sector}} Venture"
   modern.autopilot.action.tune_business:

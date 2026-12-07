@@ -3516,28 +3516,32 @@ type TakeMortgagePayload struct {
 }
 
 type takeMortgagePlan struct {
-	ActorID        kernel.EntityID
-	CityID         kernel.EntityID
-	CountryID      kernel.EntityID
-	Currency       kernel.ResourceID
-	ResCcy         kernel.ResourceID
-	HHPoolID       kernel.EntityID
-	LenderID       kernel.EntityID
-	PurchasePrice  kernel.Amount
-	DownPayment    kernel.Amount
-	MonthlyPayment kernel.Amount
-	AnnualRate     float64
-	BaseSpread     float64
-	PMISpread      float64
-	RateType       string
-	TermMonths     int
-	IsPrimary      bool
-	CashPurchase   bool
-	PropertyClass  string
-	PropertyTier   string
-	PropIndex      float64
-	CapacityHC     int
-	DepthUSD       kernel.Amount
+	ActorID          kernel.EntityID
+	CityID           kernel.EntityID
+	CountryID        kernel.EntityID
+	Currency         kernel.ResourceID
+	ResCcy           kernel.ResourceID
+	HHPoolID         kernel.EntityID
+	LenderID         kernel.EntityID
+	PurchasePrice    kernel.Amount
+	DownPayment      kernel.Amount
+	MonthlyPayment   kernel.Amount
+	AnnualRate       float64
+	BaseSpread       float64
+	PMISpread        float64
+	RateType         string
+	TermMonths       int
+	IsPrimary        bool
+	CashPurchase     bool
+	PropertyClass    string
+	PropertyTier     string
+	PropIndex        float64
+	CapacityHC       int
+	DepthUSD         kernel.Amount
+	OldLeaseID       kernel.ContractID
+	OldLeaseDeposit  kernel.Amount
+	OldLeaseCcy      kernel.ResourceID
+	OldLeaseHHPoolID kernel.EntityID
 }
 
 type takeMortgageHandler struct{ eng *Engine }
@@ -3729,6 +3733,19 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		propIdx = 1.0
 	}
 
+	var oldLeaseID kernel.ContractID
+	var oldLeaseDeposit kernel.Amount
+	var oldLeaseCcy kernel.ResourceID
+	var oldLeaseHHPoolID kernel.EntityID
+	if p.IsPrimary && pc.PrimaryLeaseContractID != 0 {
+		if oldC := state.Contracts.Get(pc.PrimaryLeaseContractID); oldC != nil && oldC.Active && oldC.Kind == "rent" {
+			oldLeaseID = oldC.ID
+			oldLeaseDeposit = pc.LeaseDepositHeld
+			oldLeaseCcy = resCC.Currency
+			oldLeaseHHPoolID = resCC.HouseholdPoolID
+		}
+	}
+
 	mortDeltaEN := "100% Cash"
 	mortDeltaRU := "100% Наличными"
 	if !p.CashPurchase {
@@ -3755,28 +3772,32 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: takeMortgagePlan{
-			ActorID:        actor.ID,
-			CityID:         cityID,
-			CountryID:      city.CountryID,
-			Currency:       cc.Currency,
-			ResCcy:         resCC.Currency,
-			HHPoolID:       cc.HouseholdPoolID,
-			LenderID:       cc.CentralBankID,
-			PurchasePrice:  p.PurchasePrice,
-			DownPayment:    p.DownPayment,
-			MonthlyPayment: monthlyPayment,
-			AnnualRate:     annualRate,
-			BaseSpread:     baseSpread,
-			PMISpread:      pmiSpread,
-			RateType:       rateType,
-			TermMonths:     termMonths,
-			IsPrimary:      p.IsPrimary,
-			CashPurchase:   p.CashPurchase,
-			PropertyClass:  propClass,
-			PropertyTier:   propTier,
-			PropIndex:      propIdx,
-			CapacityHC:     capHC,
-			DepthUSD:       city.MonthlyDepthUSD,
+			ActorID:          actor.ID,
+			CityID:           cityID,
+			CountryID:        city.CountryID,
+			Currency:         cc.Currency,
+			ResCcy:           resCC.Currency,
+			HHPoolID:         cc.HouseholdPoolID,
+			LenderID:         cc.CentralBankID,
+			PurchasePrice:    p.PurchasePrice,
+			DownPayment:      p.DownPayment,
+			MonthlyPayment:   monthlyPayment,
+			AnnualRate:       annualRate,
+			BaseSpread:       baseSpread,
+			PMISpread:        pmiSpread,
+			RateType:         rateType,
+			TermMonths:       termMonths,
+			IsPrimary:        p.IsPrimary,
+			CashPurchase:     p.CashPurchase,
+			PropertyClass:    propClass,
+			PropertyTier:     propTier,
+			PropIndex:        propIdx,
+			CapacityHC:       capHC,
+			DepthUSD:         city.MonthlyDepthUSD,
+			OldLeaseID:       oldLeaseID,
+			OldLeaseDeposit:  oldLeaseDeposit,
+			OldLeaseCcy:      oldLeaseCcy,
+			OldLeaseHHPoolID: oldLeaseHHPoolID,
 		},
 	}, nil
 }
@@ -3891,8 +3912,23 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	}
 	if p.IsPrimary {
 		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, propEnt.ID, p.CityID)
+		if p.OldLeaseID != 0 {
+			if c := ws.Contracts.Get(p.OldLeaseID); c != nil {
+				c.Active = false
+				c.ArrearsAmount = 0
+			}
+			ws.Contracts.RebuildIndexes()
+		}
+		if p.OldLeaseDeposit > 0 && p.OldLeaseHHPoolID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, p.OldLeaseHHPoolID, p.ActorID, p.OldLeaseCcy, p.OldLeaseDeposit, "housing:deposit_refund_on_purchase", true); err != nil {
+				return err
+			}
+		}
 		if actor := ws.Entities.Get(p.ActorID); actor != nil {
 			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okP {
+				pc.PrimaryLeaseContractID = 0
+				pc.LeaseDepositHeld = 0
+				pc.LeaseLockUntilTick = 0
 				pc.HousingMode = modern.HousingOwnedPrimary
 				pc.HousingTier = p.PropertyTier
 				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)

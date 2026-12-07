@@ -162,7 +162,7 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		m.CreditCursor = clampInt(m.CreditCursor, 0, len(loans)-1)
 	}
 
-	boxW := minInt(width-4, 88)
+	boxW := minInt(width-4, 106)
 	padV, padX := 1, 2
 	if compact {
 		boxW = minInt(width-2, 76)
@@ -188,10 +188,10 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
 	})
 
-	headSummary := fmt.Sprintf("%s: %.0f / 850 · %s: %s / %s · %s: %s",
-		pickLang(ru, "Credit Score", "Кредитный рейтинг"), ch.CreditScore,
-		pickLang(ru, "Credit Line", "Кредитная линия"), ch.CreditLineUsedText, ch.CreditLineLimitText,
-		pickLang(ru, "Cash", "Деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
+	headSummary := fmt.Sprintf("%s: %.0f/850 · %s: %s / %s · %s: %s",
+		pickLang(ru, "Credit Score", "Рейтинг"), ch.CreditScore,
+		pickLang(ru, "Credit Line", "Кред. линия"), ch.CreditLineUsedText, ch.CreditLineLimitText,
+		pickLang(ru, "Cash", "Кэш"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
 	lines = append(lines, m.Theme.Value.Render(FitWidth(headSummary, innerW)))
 	if !compact {
 		lines = append(lines, "")
@@ -226,9 +226,15 @@ func (m *Model) RenderCreditModal(width, height int) string {
 			if ln.PMISpread > 0 {
 				pmiPart = fmt.Sprintf(" (+%.2f%% PMI)", ln.PMISpread*100)
 			}
+			rateLabel := ln.RateTypeText
+			if ln.LoanKind == modern.LoanKindCreditLine {
+				rateLabel = pickLang(ru, "Variable", "Плавающая")
+			} else if ln.RateType == modern.RateTypeVariable {
+				rateLabel = pickLang(ru, "ARM", "Плав. ARM")
+			}
 			rowTxt := fmt.Sprintf("%s%s (%s)%s · %s: %s · %s%s · %.2f%%%s · %d%s",
-				prefix, ln.LoanKindText, ln.RateTypeText, colPart,
-				pickLang(ru, "Bal", "Остаток"), ln.RemainingText,
+				prefix, ln.LoanKindText, rateLabel, colPart,
+				pickLang(ru, "Bal", "Ост."), ln.RemainingText,
 				ln.MonthlyPaymentText, perMo, ln.AnnualRate*100, pmiPart,
 				ln.RemainingMonths, pickLang(ru, "m", "м."))
 			st := m.Theme.Value

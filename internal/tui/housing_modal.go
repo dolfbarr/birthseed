@@ -65,7 +65,7 @@ func buildHousingChoices(hs sim.HousingSummaryView, ru bool) []housingChoiceRow 
 		rows = append(rows, housingChoiceRow{
 			mode:      modern.HousingOwnedPrimary,
 			label:     pickLang(ru, "Move into Owned Residence ★", "Переехать в своё жильё ★"),
-			detail:    pickLang(ru, "0 rent · owner carry tax & insurance", "0 аренды · налог и страховка владельца"),
+			detail:    pickLang(ru, "0 rent · tax & ins only", "0 аренды · налог и страховка"),
 			isCurrent: hs.Mode == modern.HousingOwnedPrimary,
 			available: true,
 		})
@@ -154,7 +154,7 @@ func (m *Model) RenderHousingModal(width, height int) string {
 	rows := buildHousingChoices(hs, ru)
 	m.HousingCursor = clampInt(m.HousingCursor, 0, maxInt(len(rows)-1, 0))
 
-	boxW := minInt(width-4, 86)
+	boxW := minInt(width-4, 92)
 	padV, padX := 1, 2
 	if compact {
 		boxW = minInt(width-2, 76)
