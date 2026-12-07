@@ -187,21 +187,32 @@ func resolveElectionCoalition(rng *kernel.RNG, gdp, inflation, unemp, stability,
 }
 
 func applyCoalitionPolicy(cc *modern.CountryComponent, inflation float64) {
+	isZeroPIT := cc.IncomeTaxRate <= 0 || modern.IsZeroPITISO(cc.ISO3)
+	minPIT := 0.05
+	if isZeroPIT {
+		minPIT = 0.00
+	}
 	switch cc.RulingCoalition {
 	case modern.CoalitionProMarket:
-		cc.IncomeTaxRate = clamp(cc.IncomeTaxRate-0.02, 0.05, 0.48)
+		cc.IncomeTaxRate = clamp(cc.IncomeTaxRate-0.02, minPIT, 0.48)
 		cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate-0.02, 0.00, 0.35)
 		cc.CapitalControlRate = clamp(cc.CapitalControlRate-0.04, 0.00, 0.25)
 		cc.SanctionRisk = clamp(cc.SanctionRisk-0.05, 0.00, 1.00)
 	case modern.CoalitionPopulist:
-		cc.IncomeTaxRate = clamp(cc.IncomeTaxRate+0.025, 0.05, 0.48)
-		cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate+0.03, 0.00, 0.35)
-		cc.InheritanceTaxRate = clamp(cc.InheritanceTaxRate+0.02, 0.00, 0.35)
+		if !isZeroPIT {
+			cc.IncomeTaxRate = clamp(cc.IncomeTaxRate+0.025, 0.05, 0.48)
+			cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate+0.03, 0.00, 0.35)
+		}
+		if cc.InheritanceTaxRate > 0 {
+			cc.InheritanceTaxRate = clamp(cc.InheritanceTaxRate+0.02, 0.00, 0.35)
+		}
 		if inflation > 0.08 {
 			cc.CapitalControlRate = clamp(cc.CapitalControlRate+0.04, 0.00, 0.25)
 		}
 	case modern.CoalitionStateCap:
-		cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate+0.02, 0.00, 0.35)
+		if !isZeroPIT {
+			cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate+0.02, 0.00, 0.35)
+		}
 		cc.CapitalControlRate = clamp(cc.CapitalControlRate+0.05, 0.00, 0.25)
 		cc.SanctionRisk = clamp(cc.SanctionRisk+0.08, 0.00, 1.00)
 	default: // Centrist moderates extremes gently.

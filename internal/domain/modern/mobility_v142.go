@@ -21,11 +21,32 @@ type DigitalNomadPolicy struct {
 	RequiresSavingsOnly bool
 }
 
+var zeroPITISO3 = map[string]bool{
+	"ARE": true, "ATG": true, "BHR": true, "BHS": true, "BRN": true, "KNA": true,
+	"KWT": true, "MCO": true, "OMN": true, "QAT": true, "SAU": true, "VUT": true,
+}
+
+// IsZeroPITISO reports whether iso3 levies 0% statutory personal income tax on earned income.
+func IsZeroPITISO(iso3 string) bool {
+	return zeroPITISO3[strings.ToUpper(strings.TrimSpace(iso3))]
+}
+
 var territorialTaxISOs = map[string]bool{
-	"ARE": true, "BHR": true, "BHS": true, "BMU": true, "CRI": true,
-	"CYM": true, "GEO": true, "HKG": true, "KWT": true, "MCO": true,
-	"MYS": true, "OMN": true, "PAN": true, "QAT": true, "SAU": true,
-	"SGP": true, "THA": true,
+	"ARE": true, "BHR": true, "BHS": true, "BLZ": true, "CRI": true,
+	"CYP": true, "DOM": true, "GEO": true, "GTM": true, "HKG": true,
+	"HND": true, "KWT": true, "LBN": true, "MAC": true, "MCO": true,
+	"MLT": true, "MYS": true, "NIC": true, "OMN": true, "PAN": true,
+	"PRY": true, "QAT": true, "SAU": true, "SGP": true, "SLV": true,
+	"SYC": true, "THA": true, "URY": true,
+}
+
+var remittanceTaxedISOs = map[string]bool{
+	"CYP": true, "MLT": true, "THA": true,
+}
+
+// IsRemittanceTaxedISO reports whether a territorial/non-dom jurisdiction taxes remitted foreign income.
+func IsRemittanceTaxedISO(iso3 string) bool {
+	return remittanceTaxedISOs[strings.ToUpper(strings.TrimSpace(iso3))]
 }
 
 var regionalDNVHubs = map[string]bool{
@@ -186,6 +207,41 @@ func AutoExpatTaxRegimeForArrival(iso3, sectorID string, edu float64, visaKind s
 		if visaKind == VisaDigitalNomad {
 			return TaxRegimeExemptDNV, 0.00, 18, true
 		}
+	case "GRC":
+		if isWorkArrival && edu >= 55 {
+			return TaxRegimeSpecialExpat, 0.15, 84, true
+		}
+		if visaKind == VisaInvestor {
+			return TaxRegimeSpecialExpat, 0.07, 180, true
+		}
+	case "GBR":
+		if isWorkArrival || visaKind == VisaInvestor {
+			return TaxRegimeSpecialExpat, 0.28, 48, true
+		}
+	case "CHE":
+		if visaKind == VisaInvestor {
+			return TaxRegimeSpecialExpat, 0.16, 120, true
+		}
+	case "CYP":
+		if isWorkArrival && edu >= 55 {
+			return TaxRegimeSpecialExpat, 0.15, 120, true
+		}
+	case "MLT":
+		if visaKind == VisaInvestor || visaKind == VisaDigitalNomad {
+			return TaxRegimeSpecialExpat, 0.15, 120, true
+		}
+	case "PRI":
+		if isDNVOrWork || visaKind == VisaInvestor {
+			return TaxRegimeSpecialExpat, 0.04, 120, true
+		}
+	case "THA":
+		if visaKind == VisaDigitalNomad || visaKind == VisaInvestor {
+			return TaxRegimeSpecialExpat, 0.17, 120, true
+		}
+	case "URY":
+		if isDNVOrWork || visaKind == VisaInvestor {
+			return TaxRegimeTerritorial, 0.12, 132, true
+		}
 	}
 	if IsTerritorialTaxISO(u) {
 		return TaxRegimeTerritorial, 0.00, 0, true
@@ -193,12 +249,46 @@ func AutoExpatTaxRegimeForArrival(iso3, sectorID string, edu float64, visaKind s
 	return TaxRegimeWorldwide, 0, 0, false
 }
 
-// FEIEAnnualCapUSD returns the CPI-indexed Foreign Earned Income Exclusion cap ($130,000/yr in 2026 USD cents).
+// ExpatRegimeKeyForISO returns the statutory named inbound expat tax regime key for iso3, if any.
+func ExpatRegimeKeyForISO(iso3 string) string {
+	switch strings.ToUpper(strings.TrimSpace(iso3)) {
+	case "ESP":
+		return "beckham"
+	case "PRT":
+		return "ifici"
+	case "NLD":
+		return "thirty_pct"
+	case "ITA":
+		return "impatriati"
+	case "HRV":
+		return "dnv_exempt"
+	case "GRC":
+		return "nondom_7pct"
+	case "GBR":
+		return "fig_4yr"
+	case "CHE":
+		return "forfait_fiscal"
+	case "CYP":
+		return "nondom_50pct"
+	case "MLT":
+		return "remittance_non_dom"
+	case "URY":
+		return "tax_holiday_11yr"
+	case "PRI":
+		return "act60_resident"
+	case "THA":
+		return "ltr_exempt"
+	default:
+		return ""
+	}
+}
+
+// FEIEAnnualCapUSD returns the CPI-indexed Foreign Earned Income Exclusion cap ($132,900/yr in 2026 USD cents).
 func FEIEAnnualCapUSD(usCPI float64) kernel.Amount {
 	if usCPI < 1.0 {
 		usCPI = 1.0
 	}
-	return kernel.Amount(math.Round(13_000_000.0 * usCPI))
+	return kernel.Amount(math.Round(13_290_000.0 * usCPI))
 }
 
 // QualifiesForUSFEIE reports whether a US citizen satisfies Physical Presence (>= 11/12 ticks abroad)
@@ -250,7 +340,7 @@ func ComputeCapitalGainsTaxSplit(
 				exemptForeign = true
 			} else if av := FindActiveVisa(pc.ActiveVisas, taxCC.ISO3, ws.Clock.Tick); av != nil && av.ExpatTaxActiveUntil > ws.Clock.Tick {
 				switch taxCC.ISO3 {
-				case "ESP", "PRT", "HRV":
+				case "ESP", "PRT", "HRV", "GRC", "GBR", "CHE", "CYP", "MLT", "URY", "PRI", "THA":
 					exemptForeign = true
 				}
 			}

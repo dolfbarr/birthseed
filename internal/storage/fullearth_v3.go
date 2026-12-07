@@ -11,45 +11,53 @@ import (
 
 func zeroEstateTaxSet() map[string]bool {
 	return map[string]bool{
-		// Zero statutory estate/inheritance tax sovereigns (61+ verified jurisdictions)
-		"ARE": true, "ARG": true, "ARM": true, "ATG": true, "AUS": true, "AUT": true,
-		"AZE": true, "BGD": true, "BHR": true, "BHS": true, "BLR": true, "BLZ": true,
-		"BRB": true, "BRN": true, "BTN": true, "BWA": true, "CAN": true, "CHN": true,
-		"COL": true, "CPV": true, "CRI": true, "CYP": true, "CZE": true, "DMA": true,
-		"DOM": true, "DZA": true, "EGY": true, "EST": true, "ETH": true, "FJI": true,
-		"GEO": true, "GHA": true, "GRD": true, "GUY": true, "HKG": true, "HND": true,
-		"IDN": true, "IND": true, "IRQ": true, "ISR": true, "JOR": true, "KAZ": true,
-		"KEN": true, "KGZ": true, "KHM": true, "KNA": true, "KWT": true, "LAO": true,
-		"LCA": true, "LKA": true, "LVA": true, "MAC": true, "MAR": true, "MDG": true,
-		"MDV": true, "MEX": true, "MLT": true, "MMR": true, "MNG": true, "MOZ": true,
-		"MUS": true, "MYS": true, "NAM": true, "NIC": true, "NOR": true, "NPL": true,
-		"NZL": true, "OMN": true, "PAK": true, "PAN": true, "PER": true, "PNG": true,
-		"PRI": true, "PRT": true, "PRY": true, "QAT": true, "ROU": true, "RUS": true,
-		"RWA": true, "SAU": true, "SGP": true, "SLB": true, "SLV": true, "SRB": true,
-		"SUR": true, "SVK": true, "SWE": true, "SWZ": true, "SYC": true, "TJK": true,
-		"TKM": true, "TLS": true, "TON": true, "TTO": true, "TZA": true, "UGA": true,
-		"UKR": true, "URY": true, "UZB": true, "VCT": true, "VNM": true, "VUT": true,
-		"WSM": true,
+		// Zero statutory estate/inheritance tax sovereigns (including direct-heir zero-estate jurisdictions).
+		"AND": true, "ARE": true, "ARG": true, "ARM": true, "ATG": true, "AUS": true,
+		"AUT": true, "AZE": true, "BGD": true, "BGR": true, "BHR": true, "BHS": true,
+		"BLR": true, "BLZ": true, "BRB": true, "BRN": true, "BTN": true, "BWA": true,
+		"CAN": true, "CHE": true, "CHN": true, "COL": true, "CPV": true, "CRI": true,
+		"CYP": true, "CZE": true, "DMA": true, "DOM": true, "DZA": true, "EGY": true,
+		"EST": true, "ETH": true, "FJI": true, "GEO": true, "GHA": true, "GRD": true,
+		"GUY": true, "HKG": true, "HND": true, "HRV": true, "HUN": true, "IDN": true,
+		"IND": true, "IRQ": true, "ISR": true, "JOR": true, "KAZ": true, "KEN": true,
+		"KGZ": true, "KHM": true, "KNA": true, "KWT": true, "LAO": true, "LCA": true,
+		"LKA": true, "LTU": true, "LUX": true, "LVA": true, "MAC": true, "MAR": true,
+		"MCO": true, "MDG": true, "MDV": true, "MEX": true, "MLT": true, "MMR": true,
+		"MNG": true, "MOZ": true, "MUS": true, "MYS": true, "NAM": true, "NIC": true,
+		"NOR": true, "NPL": true, "NZL": true, "OMN": true, "PAK": true, "PAN": true,
+		"PER": true, "PNG": true, "POL": true, "PRI": true, "PRT": true, "PRY": true,
+		"QAT": true, "ROU": true, "RUS": true, "RWA": true, "SAU": true, "SGP": true,
+		"SLB": true, "SLV": true, "SMR": true, "SRB": true, "SUR": true, "SVK": true,
+		"SVN": true, "SWE": true, "SWZ": true, "SYC": true, "TJK": true, "TKM": true,
+		"TLS": true, "TON": true, "TTO": true, "TZA": true, "UGA": true, "UKR": true,
+		"URY": true, "UZB": true, "VCT": true, "VNM": true, "VUT": true, "WSM": true,
 	}
 }
 
 var zeroEstateTaxISO3 = zeroEstateTaxSet()
 
 var zeroPITISO3 = map[string]bool{
-	"ARE": true, "SAU": true, "QAT": true, "KWT": true, "OMN": true,
-	"BHR": true, "BRN": true, "BHS": true, "MCO": true, "VUT": true,
+	"ARE": true, "ATG": true, "BHR": true, "BHS": true, "BRN": true, "KNA": true,
+	"KWT": true, "MCO": true, "OMN": true, "QAT": true, "SAU": true, "VUT": true,
+}
+
+var zeroCGTEquityISO3 = map[string]bool{
+	"ARE": true, "ATG": true, "BHR": true, "BHS": true, "BRN": true, "BWA": true,
+	"CHE": true, "CRI": true, "CYP": true, "CZE": true, "GEO": true, "HKG": true,
+	"KNA": true, "KWT": true, "LUX": true, "MAC": true, "MCO": true, "MLT": true,
+	"MUS": true, "MYS": true, "NZL": true, "OMN": true, "PAN": true, "PRY": true,
+	"QAT": true, "SAU": true, "SGP": true, "SVK": true, "SYC": true, "URY": true,
+	"VUT": true,
 }
 
 var curatedInheritanceRates = map[string]float64{
-	"BEL": 0.22, "BGR": 0.05, "BRA": 0.06, "CHE": 0.04, "CHL": 0.08,
-	"DEU": 0.15, "DNK": 0.15, "ECU": 0.10, "ESP": 0.16, "FIN": 0.14,
-	"FRA": 0.25, "GBR": 0.20, "GRC": 0.08, "HRV": 0.04, "HUN": 0.09,
-	"IRL": 0.20, "IRN": 0.12, "ISL": 0.10, "ITA": 0.04, "JPN": 0.25,
-	"KOR": 0.28, "LBN": 0.12, "LTU": 0.08, "LUX": 0.05, "MDA": 0.05,
-	"MKD": 0.04, "MNE": 0.03, "NGA": 0.05, "NLD": 0.12, "PHL": 0.06,
-	"POL": 0.05, "SEN": 0.08, "SGP": 0.00, "SVN": 0.08, "THA": 0.05,
-	"TUN": 0.05, "TUR": 0.10, "TWN": 0.10, "USA": 0.18, "VEN": 0.12,
-	"ZAF": 0.12, "ZWE": 0.05,
+	"BEL": 0.22, "BRA": 0.06, "CHL": 0.08, "DEU": 0.15, "DNK": 0.15,
+	"ECU": 0.10, "ESP": 0.16, "FIN": 0.14, "FRA": 0.25, "GBR": 0.20,
+	"GRC": 0.08, "IRL": 0.20, "IRN": 0.12, "ISL": 0.10, "ITA": 0.04,
+	"JPN": 0.25, "KOR": 0.28, "LBN": 0.12, "MDA": 0.05, "MKD": 0.04,
+	"MNE": 0.03, "NGA": 0.05, "NLD": 0.12, "PHL": 0.06, "SEN": 0.08,
+	"SGP": 0.00, "THA": 0.05, "TUN": 0.05, "TUR": 0.10, "TWN": 0.10,
+	"USA": 0.18, "VEN": 0.12, "ZAF": 0.12, "ZWE": 0.05,
 }
 
 func resolveInheritanceTaxRate(iso3 string, cgt float64) float64 {
@@ -116,13 +124,35 @@ func applyEmpiricalCountryBaselinesV3(c *WorldCountryRecord) {
 	// Deprecated country-wide scalar must be 0.0 in Schema v3 (city hazards carry real spatial risk).
 	c.SeismicHazard = 0.0
 
-	// Zero statutory PIT sovereigns (when not overridden by Core-6 active pack).
-	if zeroPITISO3[c.ISO3] && c.Tier != "active" {
-		c.IncomeTaxRate = 0.0
-	}
-	// Replace phantom cgt*0.5 estate taxes on cohort nations.
+	// Zero statutory PIT/CGT/estate sovereigns and 2026 CGT schedules (when not overridden by Core-6 active pack).
 	if c.Tier != "active" {
-		c.InheritanceTaxRate = resolveInheritanceTaxRate(c.ISO3, c.CapGainsTaxRate)
+		if c.ISO3 == "ROU" {
+			c.IncomeTaxRate = 0.10
+		}
+		if zeroPITISO3[c.ISO3] {
+			c.IncomeTaxRate = 0.0
+			c.CapGainsTaxRate = 0.0
+			c.InheritanceTaxRate = 0.0
+			c.TaxRegime = "zero_pit"
+		} else {
+			if zeroCGTEquityISO3[c.ISO3] {
+				c.CapGainsTaxRate = 0.0
+			} else {
+				switch c.ISO3 {
+				case "BEL":
+					c.CapGainsTaxRate = 0.10
+				case "GBR":
+					c.CapGainsTaxRate = 0.22
+				case "CAN":
+					c.CapGainsTaxRate = 0.24
+				case "IND":
+					c.CapGainsTaxRate = 0.13
+				case "ITA":
+					c.CapGainsTaxRate = 0.26
+				}
+			}
+			c.InheritanceTaxRate = resolveInheritanceTaxRate(c.ISO3, c.CapGainsTaxRate)
+		}
 	}
 
 	// UNESCO UIS regional+income schooling baselines + UpperSecCompletionRate separation.
@@ -175,7 +205,6 @@ func applyEmpiricalCountryBaselinesV3(c *WorldCountryRecord) {
 	c.ASFRCurveJSON = buildASFRCurveJSON(c.TFR, gdpNorm)
 	c.LifeTableQXJSON = buildLifeTableQXJSON(le)
 
-	// Sovereign defaults for schema v3 non-null tax/pension/civic/legal columns (hydrated completely by sim v3 bridge).
 	if c.TaxRegime == "" {
 		c.TaxRegime = defaultTaxRegime(c.ISO3)
 	}
@@ -338,7 +367,7 @@ func pinCore6CountryOverrides(c *WorldCountryRecord) {
 		c.CurrencyCode, c.CurrencySymbol, c.BaseFX = "JPY", "¥", 150.0
 		c.PotentialGDP, c.TargetInflation, c.NaturalUnemp, c.NeutralRate = 0.010, 0.02, 0.026, 0.015
 		c.InitGDPGrowth, c.InitInflation, c.InitPolicyRate, c.InitUnemployment, c.InitStability = 0.009, 0.021, 0.005, 0.025, 90
-		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.30, 0.20, 0.25, 100_000_000
+		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.30, 0.20, 0.25, 66_000_000
 		c.LifeExpectancy, c.IncomeGini, c.WealthGini, c.AnnualBirths, c.TZOffset = 84.8, 0.33, 0.65, 746_000, 9
 		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate, c.ChildLabourRate = 0.995, 0.99, 0.65, 0.01
 		c.GDPPerCapitaUSD, c.WealthParetoAlpha, c.Region, c.IllnessRiskMult = 35500, 1.95, "east_asia", 0.68
@@ -347,7 +376,7 @@ func pinCore6CountryOverrides(c *WorldCountryRecord) {
 		c.CurrencyCode, c.CurrencySymbol, c.BaseFX = "SGD", "S$", 1.34
 		c.PotentialGDP, c.TargetInflation, c.NaturalUnemp, c.NeutralRate = 0.030, 0.02, 0.022, 0.028
 		c.InitGDPGrowth, c.InitInflation, c.InitPolicyRate, c.InitUnemployment, c.InitStability = 0.031, 0.026, 0.032, 0.021, 93
-		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.14, 0.00, 0.00, 500_000_000
+		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.14, 0.00, 0.00, 0
 		c.LifeExpectancy, c.IncomeGini, c.WealthGini, c.AnnualBirths, c.TZOffset = 84.1, 0.39, 0.78, 34_000, 8
 		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate, c.ChildLabourRate = 0.995, 0.99, 0.88, 0.01
 		c.GDPPerCapitaUSD, c.WealthParetoAlpha, c.Region, c.IllnessRiskMult = 88000, 1.52, "south_southeast_asia", 0.70
@@ -356,7 +385,7 @@ func pinCore6CountryOverrides(c *WorldCountryRecord) {
 		c.CurrencyCode, c.CurrencySymbol, c.BaseFX = "TRY", "₺", 35.0
 		c.PotentialGDP, c.TargetInflation, c.NaturalUnemp, c.NeutralRate = 0.036, 0.05, 0.095, 0.08
 		c.InitGDPGrowth, c.InitInflation, c.InitPolicyRate, c.InitUnemployment, c.InitStability = 0.034, 0.34, 0.36, 0.092, 58
-		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.24, 0.15, 0.10, 50_000_000
+		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.24, 0.15, 0.10, 0
 		c.LifeExpectancy, c.IncomeGini, c.WealthGini, c.AnnualBirths, c.TZOffset = 78.2, 0.42, 0.81, 1_046_000, 3
 		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate, c.ChildLabourRate = 0.95, 0.88, 0.56, 0.05
 		c.GDPPerCapitaUSD, c.WealthParetoAlpha, c.Region, c.IllnessRiskMult = 13200, 1.46, "mena", 0.98
@@ -365,7 +394,7 @@ func pinCore6CountryOverrides(c *WorldCountryRecord) {
 		c.CurrencyCode, c.CurrencySymbol, c.BaseFX = "NGN", "₦", 1550.0
 		c.PotentialGDP, c.TargetInflation, c.NaturalUnemp, c.NeutralRate = 0.042, 0.08, 0.12, 0.11
 		c.InitGDPGrowth, c.InitInflation, c.InitPolicyRate, c.InitUnemployment, c.InitStability = 0.035, 0.24, 0.24, 0.13, 48
-		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.19, 0.10, 0.05, 30_000_000
+		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.19, 0.10, 0.05, 0
 		c.LifeExpectancy, c.IncomeGini, c.WealthGini, c.AnnualBirths, c.TZOffset = 55.4, 0.38, 0.86, 7_712_000, 1
 		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate, c.ChildLabourRate = 0.68, 0.54, 0.14, 0.31
 		c.GDPPerCapitaUSD, c.WealthParetoAlpha, c.Region, c.IllnessRiskMult = 2100, 1.42, "sub_saharan_africa", 1.85
@@ -584,22 +613,22 @@ func applyCityHazardsV3(ci *WorldCityRecord, rec WorldCountryRecord) {
 	ci.BuildingCodeResilience = clampF(math.Round(resil*100)/100, 0.25, 0.95)
 }
 
-func deriveDefaultExitTaxUSD(iso3 string, gdp float64) int64 {
+func deriveDefaultExitTaxUSD(iso3 string, _ float64) int64 {
 	switch iso3 {
 	case "USA":
 		return 200_000_000
-	case "DEU", "JPN", "FRA", "GBR", "CAN", "AUS":
+	case "DEU", "NLD", "NOR", "DNK", "SWE", "AUT":
 		return 100_000_000
-	case "SGP", "ARE", "CHE":
-		return 500_000_000
+	case "FRA":
+		return 87_000_000
+	case "JPN":
+		return 66_000_000
+	case "ESP":
+		return 435_000_000
+	case "CAN", "AUS", "ZAF":
+		return 25_000_000
 	default:
-		if gdp < 5000 {
-			return 30_000_000
-		}
-		if gdp < 20000 {
-			return 50_000_000
-		}
-		return 100_000_000
+		return 0
 	}
 }
 
@@ -760,18 +789,24 @@ func buildLifeTableQXJSON(le float64) string {
 }
 
 func defaultTaxRegime(iso3 string) string {
-	if iso3 == "USA" {
-		return "citizenship_based"
-	}
 	switch iso3 {
-	case "ARE", "BHR", "BHS", "CRI", "GEO", "HKG", "KWT", "MCO", "MYS", "OMN", "PAN", "QAT", "SAU", "SGP", "THA":
+	case "USA":
+		return "citizenship_based"
+	case "ARE", "SAU", "QAT", "KWT", "BHR", "OMN", "BHS", "BRN", "MCO", "VUT", "KNA", "ATG":
+		return "zero_pit"
+	case "SGP", "HKG", "MAC", "MYS", "PAN", "CRI", "PRY", "GEO", "GTM", "HND", "SLV", "NIC",
+		"BLZ", "URY", "DOM", "SYC", "LBN", "THA", "MLT", "CYP":
 		return "territorial"
-	case "ESP", "PRT", "NLD", "ITA":
-		return "special_expat_flat"
-	case "HRV":
-		return "dnv_exempt"
+	case "BGR", "ROU", "HUN", "EST", "UKR", "BIH", "MKD", "MDA", "ARM", "UZB", "KGZ", "TJK",
+		"TKM", "BOL", "AND", "KAZ", "SRB", "MNE":
+		return "flat_tax"
+	case "DEU", "GBR", "FRA", "JPN", "CAN", "AUS", "NZL", "KOR", "CHE", "NLD", "SWE", "NOR",
+		"DNK", "FIN", "ISL", "AUT", "BEL", "LUX", "IRL", "ESP", "ITA", "PRT", "GRC", "POL",
+		"CZE", "SVK", "SVN", "HRV", "LVA", "LTU", "ISR", "TWN", "CHL", "COL", "MEX", "TUR",
+		"LIE", "SMR", "PRI":
+		return "progressive_oecd"
 	default:
-		return "worldwide_standard"
+		return "progressive_developing"
 	}
 }
 

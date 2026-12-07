@@ -75,7 +75,7 @@ countries:
     income_tax_rate: 0.30
     cap_gains_tax_rate: 0.20
     inheritance_tax_rate: 0.25
-    exit_tax_threshold: 100000000
+    exit_tax_threshold: 66000000
     life_expectancy: 84.8
     income_gini: 0.33
     wealth_gini: 0.65
@@ -105,7 +105,7 @@ countries:
     income_tax_rate: 0.14
     cap_gains_tax_rate: 0.00
     inheritance_tax_rate: 0.00
-    exit_tax_threshold: 500000000
+    exit_tax_threshold: 0
     life_expectancy: 84.1
     income_gini: 0.39
     wealth_gini: 0.78
@@ -135,7 +135,7 @@ countries:
     income_tax_rate: 0.24
     cap_gains_tax_rate: 0.15
     inheritance_tax_rate: 0.10
-    exit_tax_threshold: 50000000
+    exit_tax_threshold: 0
     life_expectancy: 78.2
     income_gini: 0.42
     wealth_gini: 0.81
@@ -165,7 +165,7 @@ countries:
     income_tax_rate: 0.19
     cap_gains_tax_rate: 0.10
     inheritance_tax_rate: 0.05
-    exit_tax_threshold: 30000000
+    exit_tax_threshold: 0
     life_expectancy: 55.4
     income_gini: 0.38
     wealth_gini: 0.86

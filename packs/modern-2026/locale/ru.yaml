@@ -4606,6 +4606,40 @@ strings:
     text: "По гражданству"
   ui.mob.tax_regime.dnv_exempt:
     text: "Освобождение DNV"
+  ui.mob.tax_regime.zero_pit:
+    text: "Нулевой НДФЛ (0%)"
+  ui.mob.tax_regime.flat_tax:
+    text: "Плоский НДФЛ"
+  ui.mob.tax_regime.progressive_oecd:
+    text: "Прогрессивный (ОЭСР)"
+  ui.mob.tax_regime.progressive_developing:
+    text: "Прогрессивный"
+  ui.mob.expat_regime.beckham:
+    text: "Режим Бекхэма (24%)"
+  ui.mob.expat_regime.ifici:
+    text: "Льгота для специалистов (20%)"
+  ui.mob.expat_regime.thirty_pct:
+    text: "Правило 30% (Нидерланды)"
+  ui.mob.expat_regime.impatriati:
+    text: "Льгота репатриантов (50%)"
+  ui.mob.expat_regime.dnv_exempt:
+    text: "Освобождение для кочевников"
+  ui.mob.expat_regime.nondom_7pct:
+    text: "Греция: льготный 7% / 50%"
+  ui.mob.expat_regime.fig_4yr:
+    text: "Британия: 4 года без зарубеж. налога"
+  ui.mob.expat_regime.forfait_fiscal:
+    text: "Швейцария: аккордный налог"
+  ui.mob.expat_regime.nondom_50pct:
+    text: "Кипр: льгота нон-дом (50%)"
+  ui.mob.expat_regime.remittance_non_dom:
+    text: "Мальта: налог только на переводы"
+  ui.mob.expat_regime.tax_holiday_11yr:
+    text: "Уругвай: налоговые каникулы 11 л."
+  ui.mob.expat_regime.act60_resident:
+    text: "Пуэрто-Рико: Закон 60 (4%)"
+  ui.mob.expat_regime.ltr_exempt:
+    text: "Таиланд: долгосрочная виза (17%)"
   modern.story.conscription_callup_notice.title:
     text: "Повестка на срочную военную службу"
   modern.story.conscription_callup_notice.body:

@@ -90,7 +90,7 @@ func TestV0190ZeroDriftSyncGuardAndSQLiteV3RoundTrip(t *testing.T) {
 			break
 		}
 	}
-	if !foundBRA || braCC.InformalEmpRate < 0.30 || braCC.HomicideRatePer100K < 15.0 || braCC.ExitTaxThreshold <= 0 {
+	if !foundBRA || braCC.InformalEmpRate < 0.30 || braCC.HomicideRatePer100K < 15.0 || braCC.ExitTaxThreshold != 0 || braCC.UpperSecCompletionRate <= 0 {
 		t.Fatalf("promoted BRA missing v3 fields: found=%v %+v", foundBRA, braCC)
 	}
 

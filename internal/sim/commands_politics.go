@@ -183,7 +183,11 @@ func (h *lobbyPolicyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 	if rng.Float64() < p.FinalOdds {
 		switch p.Target {
 		case LobbyTargetTaxRelief:
-			cc.IncomeTaxRate = clampFloat(cc.IncomeTaxRate-0.015, 0.05, 0.48)
+			minPIT := 0.05
+			if cc.IncomeTaxRate <= 0 || modern.IsZeroPITISO(cc.ISO3) {
+				minPIT = 0.00
+			}
+			cc.IncomeTaxRate = clampFloat(cc.IncomeTaxRate-0.015, minPIT, 0.48)
 			cc.CapGainsTaxRate = clampFloat(cc.CapGainsTaxRate-0.015, 0.00, 0.35)
 			cc.LobbyInfluence = clampFloat(cc.LobbyInfluence+0.20, -1.0, 1.0)
 		case LobbyTargetEaseControls:

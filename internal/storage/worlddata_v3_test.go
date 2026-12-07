@@ -15,8 +15,8 @@ func TestWorldDataV3SchemaRefTablesDigestAndLicenseAudit(t *testing.T) {
 	ctx := context.Background()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
 
-	if len(attrs) != 15 {
-		t.Fatalf("expected 15 license-clean attributions, got %d", len(attrs))
+	if len(attrs) != 24 {
+		t.Fatalf("expected 24 license-clean attributions, got %d", len(attrs))
 	}
 	for _, a := range attrs {
 		low := strings.ToLower(a.SourceID + " " + a.Name + " " + a.Citation)

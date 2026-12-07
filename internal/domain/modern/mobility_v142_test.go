@@ -134,7 +134,7 @@ func TestV142ExpatTaxAutoRegimesAndUSCitizenshipFEIEFTC(t *testing.T) {
 	if reg, _, _, exempt := modern.AutoExpatTaxRegimeForArrival("ARE", "tech", 80, modern.VisaDigitalNomad); reg != modern.TaxRegimeTerritorial || !exempt {
 		t.Fatalf("unexpected ARE territorial regime: %s exempt=%v", reg, exempt)
 	}
-	if capUSD := modern.FEIEAnnualCapUSD(1.10); capUSD != 14_300_000 {
+	if capUSD := modern.FEIEAnnualCapUSD(1.10); capUSD != 14_619_000 {
 		t.Fatalf("expected CPI-indexed FEIE 14300000, got %d", capUSD)
 	}
 

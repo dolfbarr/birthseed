@@ -148,6 +148,11 @@ var countryWelfareTierMap = map[string]string{
 	"TTO": WelfareEmergingContributory, "BRB": WelfareEmergingContributory, "FJI": WelfareEmergingContributory,
 	"CPV": WelfareEmergingContributory, "GAB": WelfareEmergingContributory, "LBN": WelfareEmergingContributory,
 	"IRQ": WelfareEmergingContributory, "LBY": WelfareEmergingContributory, "CUB": WelfareEmergingContributory,
+	"ATG": WelfareEmergingContributory, "BLZ": WelfareEmergingContributory, "BTN": WelfareEmergingContributory,
+	"DMA": WelfareEmergingContributory, "GRD": WelfareEmergingContributory, "GUY": WelfareEmergingContributory,
+	"KNA": WelfareEmergingContributory, "LCA": WelfareEmergingContributory, "MDV": WelfareEmergingContributory,
+	"PRI": WelfareEmergingContributory, "SUR": WelfareEmergingContributory, "SWZ": WelfareEmergingContributory,
+	"TON": WelfareEmergingContributory, "VCT": WelfareEmergingContributory,
 
 	// Minimal / Informal Safety Nets
 	"NGA": WelfareMinimalInformal, "KEN": WelfareMinimalInformal, "ETH": WelfareMinimalInformal,
@@ -165,10 +170,11 @@ var countryWelfareTierMap = map[string]string{
 	"SEN": WelfareMinimalInformal, "CIV": WelfareMinimalInformal, "GIN": WelfareMinimalInformal,
 	"RWA": WelfareMinimalInformal, "BDI": WelfareMinimalInformal, "TGO": WelfareMinimalInformal,
 	"BEN": WelfareMinimalInformal, "SLE": WelfareMinimalInformal, "LBR": WelfareMinimalInformal,
-	"CAF": WelfareMinimalInformal, "COG": WelfareMinimalInformal, "AGO": WelfareMinimalInformal,
-	"MRT": WelfareMinimalInformal, "ERI": WelfareMinimalInformal, "DJI": WelfareMinimalInformal,
-	"KGZ": WelfareMinimalInformal, "TJK": WelfareMinimalInformal, "TKM": WelfareMinimalInformal,
-	"PRK": WelfareMinimalInformal, "TLS": WelfareMinimalInformal,
+	"COG": WelfareMinimalInformal, "AGO": WelfareMinimalInformal, "MRT": WelfareMinimalInformal,
+	"DJI": WelfareMinimalInformal, "GMB": WelfareMinimalInformal, "LSO": WelfareMinimalInformal,
+	"PSE": WelfareMinimalInformal, "SLB": WelfareMinimalInformal, "VUT": WelfareMinimalInformal,
+	"WSM": WelfareMinimalInformal, "KGZ": WelfareMinimalInformal, "TJK": WelfareMinimalInformal,
+	"TKM": WelfareMinimalInformal, "PRK": WelfareMinimalInformal, "TLS": WelfareMinimalInformal,
 }
 
 // IsValidWelfareTier reports whether tier is one of the 5 canonical welfare tiers.

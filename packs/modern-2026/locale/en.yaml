@@ -4604,6 +4604,40 @@ strings:
     text: "Citizenship-Based"
   ui.mob.tax_regime.dnv_exempt:
     text: "DNV Tax-Exempt"
+  ui.mob.tax_regime.zero_pit:
+    text: "Zero PIT (0%)"
+  ui.mob.tax_regime.flat_tax:
+    text: "Flat Income Tax"
+  ui.mob.tax_regime.progressive_oecd:
+    text: "Progressive OECD"
+  ui.mob.tax_regime.progressive_developing:
+    text: "Progressive"
+  ui.mob.expat_regime.beckham:
+    text: "Ley Beckham (24%)"
+  ui.mob.expat_regime.ifici:
+    text: "IFICI / NHR 2.0 (20%)"
+  ui.mob.expat_regime.thirty_pct:
+    text: "Dutch 30% Ruling"
+  ui.mob.expat_regime.impatriati:
+    text: "Impatriati (50% Relief)"
+  ui.mob.expat_regime.dnv_exempt:
+    text: "DNV Tax-Exempt"
+  ui.mob.expat_regime.nondom_7pct:
+    text: "Greek Non-Dom / 7% Foreign"
+  ui.mob.expat_regime.fig_4yr:
+    text: "UK 4-Year FIG"
+  ui.mob.expat_regime.forfait_fiscal:
+    text: "Swiss Forfait Fiscal"
+  ui.mob.expat_regime.nondom_50pct:
+    text: "Cyprus Non-Dom (50% Cut)"
+  ui.mob.expat_regime.remittance_non_dom:
+    text: "Malta Remittance Non-Dom"
+  ui.mob.expat_regime.tax_holiday_11yr:
+    text: "Uruguay 11y Tax Holiday"
+  ui.mob.expat_regime.act60_resident:
+    text: "Puerto Rico Act 60"
+  ui.mob.expat_regime.ltr_exempt:
+    text: "Thailand LTR Visa (17%)"
   modern.story.conscription_callup_notice.title:
     text: "Compulsory Military Call-Up Notice"
   modern.story.conscription_callup_notice.body:

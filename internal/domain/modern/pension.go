@@ -135,7 +135,7 @@ var countryWrapperArchMap = map[string]string{
 	"SDN": WrapperInformalFamilySupport, "SYR": WrapperInformalFamilySupport, "MRT": WrapperInformalFamilySupport,
 	"PSE": WrapperInformalFamilySupport, "HTI": WrapperInformalFamilySupport, "GTM": WrapperInformalFamilySupport,
 	"HND": WrapperInformalFamilySupport, "SLV": WrapperInformalFamilySupport, "NIC": WrapperInformalFamilySupport,
-	"PRK": WrapperInformalFamilySupport, "CAF": WrapperInformalFamilySupport, "ERI": WrapperInformalFamilySupport,
+	"PRK": WrapperInformalFamilySupport,
 }
 
 var totalizationBlocISOs = map[string]bool{

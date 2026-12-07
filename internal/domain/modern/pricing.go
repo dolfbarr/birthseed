@@ -3,6 +3,7 @@ package modern
 import (
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/kernel"
 )
@@ -68,25 +69,10 @@ func (e ItemAggregateEffects) HobbySpeedMultiplier(domain, discipline string) fl
 }
 
 // CountryHealthcareRegime classifies national healthcare financing into universal,
-// mixed employer-linked, or primarily out-of-pocket regimes.
+// mixed employer-linked, or primarily out-of-pocket regimes via the canonical WHO-GHED table.
 func CountryHealthcareRegime(iso3 string, gdpPerCapitaUSD int64) string {
-	switch iso3 {
-	case "USA", "TUR", "BRA", "ZAF", "MEX", "THA", "CHL", "COL", "ARG":
-		return HealthcareRegimeMixedEmployer
-	case "NGA", "IND", "IDN", "PAK", "BGD", "EGY", "PHL", "VNM", "KEN", "ETH":
-		return HealthcareRegimeOutOfPocket
-	case "DEU", "JPN", "SGP", "GBR", "FRA", "CAN", "AUS", "NOR", "SWE", "DNK",
-		"FIN", "CHE", "NLD", "BEL", "AUT", "ITA", "ESP", "PRT", "KOR", "TWN",
-		"NZL", "IRL", "ISR", "POL", "CZE", "ARE", "SAU", "QAT":
-		return HealthcareRegimeUniversal
-	}
-	if gdpPerCapitaUSD >= 22_000 {
-		return HealthcareRegimeUniversal
-	}
-	if gdpPerCapitaUSD >= 7_500 {
-		return HealthcareRegimeMixedEmployer
-	}
-	return HealthcareRegimeOutOfPocket
+	prof := HealthProfileForISO(strings.ToUpper(strings.TrimSpace(iso3)), "", float64(gdpPerCapitaUSD), 75)
+	return HealthRegimePricingTier(prof.Regime)
 }
 
 // HardwareImportMult returns VAT/sales-tax/import-tariff price multipliers for globally

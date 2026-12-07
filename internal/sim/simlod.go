@@ -730,9 +730,6 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		neutralRate = clampFloat(targetInf+0.025, 0.02, 0.12)
 	}
 	exitThresh := lc.ExitTaxThreshold
-	if exitThresh <= 0 {
-		exitThresh = 200_000_000
-	}
 	paretoAlpha := lc.WealthParetoAlpha
 	if paretoAlpha <= 0 {
 		paretoAlpha = statsdb.DeriveWealthParetoAlpha(lc.ISO3, lc.WealthGini)

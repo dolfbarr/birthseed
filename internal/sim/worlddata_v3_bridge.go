@@ -186,28 +186,19 @@ func hydrateCountryRecordV3(c *storage.WorldCountryRecord) {
 		c.WealthParetoAlpha = statsdb.DeriveWealthParetoAlpha(c.ISO3, c.WealthGini)
 	}
 	if c.ISO3 == "USA" {
-		c.FEIEThresholdUSD = 13_000_000
+		c.FEIEThresholdUSD = 13_290_000
 	}
-	switch c.ISO3 {
-	case "ESP":
-		c.TaxRegime, c.ExpatRegime = modern.TaxRegimeWorldwide, "beckham"
-	case "PRT":
-		c.TaxRegime, c.ExpatRegime = modern.TaxRegimeWorldwide, "ifici"
-	case "NLD":
-		c.TaxRegime, c.ExpatRegime = modern.TaxRegimeWorldwide, "thirty_pct"
-	case "ITA":
-		c.TaxRegime, c.ExpatRegime = modern.TaxRegimeWorldwide, "impatriati"
-	case "HRV":
-		c.TaxRegime, c.ExpatRegime = modern.TaxRegimeWorldwide, "dnv_exempt"
-	default:
-		if c.ISO3 == "USA" {
-			c.TaxRegime = modern.TaxRegimeCitizenship
-		} else if modern.IsTerritorialTaxISO(c.ISO3) {
-			c.TaxRegime = modern.TaxRegimeTerritorial
-			c.RemittanceTaxed = true
-		} else if c.TaxRegime == "" {
-			c.TaxRegime = modern.TaxRegimeWorldwide
-		}
+	c.ExpatRegime = modern.ExpatRegimeKeyForISO(c.ISO3)
+	c.RemittanceTaxed = modern.IsRemittanceTaxedISO(c.ISO3)
+	switch {
+	case c.ISO3 == "USA":
+		c.TaxRegime = modern.TaxRegimeCitizenship
+	case modern.IsZeroPITISO(c.ISO3):
+		c.TaxRegime = "zero_pit"
+	case modern.IsTerritorialTaxISO(c.ISO3):
+		c.TaxRegime = modern.TaxRegimeTerritorial
+	case c.TaxRegime == "" || c.TaxRegime == modern.TaxRegimeWorldwide || c.TaxRegime == modern.TaxRegimeSpecialExpat || c.TaxRegime == modern.TaxRegimeExemptDNV:
+		c.TaxRegime = "progressive_developing"
 	}
 	if fh, ok := modern.ForcedHeirshipForISO(c.ISO3); ok {
 		c.ForcedHeirship = fh

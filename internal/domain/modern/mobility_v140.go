@@ -112,7 +112,7 @@ var tier4Passports = map[string]bool{
 	"SSD": true, "LBY": true, "PRK": true, "MMR": true, "HTI": true,
 	"IRQ": true, "PAK": true, "BGD": true, "NPL": true, "ETH": true,
 	"NGA": true, "COD": true, "TCD": true, "MLI": true, "BFA": true,
-	"NER": true, "PSE": true, "CAF": true,
+	"NER": true, "PSE": true,
 }
 
 type goldenVisaSpec struct {
