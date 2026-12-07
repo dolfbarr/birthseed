@@ -406,6 +406,12 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenEducationModal()
 	case "open_mortgage_modal":
 		m.OpenMortgageModal()
+	case "open_housing_modal":
+		m.ActiveTab = TabCashflow
+		m.OpenHousingModal()
+	case "open_credit_modal":
+		m.ActiveTab = TabCashflow
+		m.OpenCreditModal()
 	case "open_items_shop":
 		m.ActiveTab = TabItems
 	case "open_credentials_modal", "open_items_licenses":

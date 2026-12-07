@@ -1065,6 +1065,26 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Update Belief & Worldview", "Изменение убеждений")
 	case sim.CmdChurchTaxOptOut:
 		return pickLang(ru, "Opt Out of Church Tax", "Отказ от церковного налога")
+	case sim.CmdChangeHousing:
+		return pickLang(ru, "Change Housing & Lease", "Смена жилья и аренды")
+	case sim.CmdSellProperty:
+		return pickLang(ru, "Sell Real Estate", "Продажа недвижимости")
+	case sim.CmdSetPropertyRent:
+		return pickLang(ru, "Adjust Property Rent Ask", "Изменение ставки аренды")
+	case sim.CmdRepairProperty:
+		return pickLang(ru, "Repair Property", "Ремонт недвижимости")
+	case sim.CmdRenovateProperty:
+		return pickLang(ru, "Renovate Property", "Реновация недвижимости")
+	case sim.CmdAssignBusinessPremises:
+		return pickLang(ru, "Assign Business Premises", "Помещение для бизнеса")
+	case sim.CmdRefinanceLoan:
+		return pickLang(ru, "Refinance Loan", "Рефинансирование кредита")
+	case sim.CmdPrepayLoan:
+		return pickLang(ru, "Prepay Loan Principal", "Досрочное погашение долга")
+	case sim.CmdDrawCreditLine:
+		return pickLang(ru, "Draw Credit Line", "Снятие с кредитной линии")
+	case sim.CmdRepayCreditLine:
+		return pickLang(ru, "Repay Credit Line", "Погашение кредитной линии")
 	default:
 		return cmdType
 	}

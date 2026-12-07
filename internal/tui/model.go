@@ -31,6 +31,7 @@ const (
 	TabSocial
 	TabWorld
 	TabItems
+	TabCashflow
 )
 
 type topView int
@@ -46,6 +47,7 @@ const (
 	moneySubBusiness = 1
 	moneySubMarkets  = 2
 	moneySubItems    = 3
+	moneySubCashflow = 4
 
 	worldSubPeople = 0
 	worldSubWorld  = 1
@@ -106,6 +108,8 @@ const (
 	MinimizedPreview
 	MinimizedEducation
 	MinimizedMortgage
+	MinimizedHousing
+	MinimizedCredit
 	MinimizedJobSearch
 	MinimizedCredentials
 	MinimizedPlans
@@ -138,6 +142,12 @@ type MinimizedModal struct {
 	EduUseLoan              bool
 	MortPresetCursor        int
 	MortIsPrimary           bool
+	MortPropClass           string
+	MortPropTier            string
+	MortRateType            string
+	MortTermMonths          int
+	HousingCursor           int
+	CreditCursor            int
 	CareerCursor            int
 	CredCursor              int
 	CredShowAll             bool
@@ -301,7 +311,18 @@ type Model struct {
 	ShowMortgageModal        bool
 	MortPresetCursor         int
 	MortIsPrimary            bool
+	MortPropClass            string
+	MortPropTier             string
+	MortRateType             string
+	MortTermMonths           int
 	MortNotice               string
+	ShowHousingModal         bool
+	HousingCursor            int
+	HousingNotice            string
+	ShowCreditModal          bool
+	CreditCursor             int
+	CreditNotice             string
+	ItemFinanceAuto          bool
 	ShowJobSearchModal       bool
 	JobModalNotice           string
 	ShowCredentialsModal     bool
@@ -581,22 +602,53 @@ func (m *Model) MinimizeActiveModal() {
 		m.PendingCmd = nil
 		m.ActivePreview = nil
 	case m.ShowMortgageModal:
+		cls := modern.NormalizePropertyClass(m.MortPropClass)
+		term := m.MortTermMonths
+		if term == 0 {
+			term = 240
+		}
+		rt := m.MortRateType
+		if rt == "" {
+			rt = modern.RateTypeFixed
+		}
 		cityNameEN, cityNameRU := "", ""
-		if q := m.Engine.EstimateCityHomeQuote("en"); q != nil {
+		if q := m.Engine.EstimatePropertyQuote("en", cls, m.MortPropTier, rt, term, m.MortIsPrimary); q != nil {
 			cityNameEN = q.CityName
 		}
-		if q := m.Engine.EstimateCityHomeQuote("ru"); q != nil {
+		if q := m.Engine.EstimatePropertyQuote("ru", cls, m.MortPropTier, rt, term, m.MortIsPrimary); q != nil {
 			cityNameRU = q.CityName
 		}
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedMortgage,
 			RefID:            "mortgage",
-			TitleEN:          "Buy Home (" + cityNameEN + ")",
-			TitleRU:          "Ипотека (" + cityNameRU + ")",
+			TitleEN:          "Buy Property (" + cityNameEN + ")",
+			TitleRU:          "Недвижимость (" + cityNameRU + ")",
 			MortPresetCursor: m.MortPresetCursor,
 			MortIsPrimary:    m.MortIsPrimary,
+			MortPropClass:    m.MortPropClass,
+			MortPropTier:     m.MortPropTier,
+			MortRateType:     m.MortRateType,
+			MortTermMonths:   m.MortTermMonths,
 		})
 		m.ShowMortgageModal = false
+	case m.ShowHousingModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:          MinimizedHousing,
+			RefID:         "housing",
+			TitleEN:       "Housing & Lease",
+			TitleRU:       "Жильё и аренда",
+			HousingCursor: m.HousingCursor,
+		})
+		m.ShowHousingModal = false
+	case m.ShowCreditModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:         MinimizedCredit,
+			RefID:        "credit",
+			TitleEN:      "Credit & Loans",
+			TitleRU:      "Кредиты и долг",
+			CreditCursor: m.CreditCursor,
+		})
+		m.ShowCreditModal = false
 	case m.ShowJobSearchModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:         MinimizedJobSearch,
@@ -826,7 +878,19 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowMortgageModal = true
 		m.MortPresetCursor = mm.MortPresetCursor
 		m.MortIsPrimary = mm.MortIsPrimary
+		m.MortPropClass = mm.MortPropClass
+		m.MortPropTier = mm.MortPropTier
+		m.MortRateType = mm.MortRateType
+		m.MortTermMonths = mm.MortTermMonths
 		m.MortNotice = ""
+	case MinimizedHousing:
+		m.ShowHousingModal = true
+		m.HousingCursor = mm.HousingCursor
+		m.HousingNotice = ""
+	case MinimizedCredit:
+		m.ShowCreditModal = true
+		m.CreditCursor = mm.CreditCursor
+		m.CreditNotice = ""
 	case MinimizedJobSearch:
 		m.ShowJobSearchModal = true
 		m.CareerCursor = mm.CareerCursor
@@ -953,7 +1017,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
 			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
-			!m.ShowMortgageModal && !m.ShowJobSearchModal &&
+			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowJobSearchModal &&
 			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
 			return m.handleLaunchSandboxKey(msg)
 		}
@@ -964,7 +1028,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *Model) isModalBlockingClock() bool {
 	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
-		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowJobSearchModal ||
+		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
 		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
@@ -1138,6 +1202,9 @@ func (m *Model) normalizedView() topView {
 	case TabItems:
 		m.MoneySubTab = moneySubItems
 		return viewCareerMoney
+	case TabCashflow:
+		m.MoneySubTab = moneySubCashflow
+		return viewCareerMoney
 	case TabSocial:
 		m.WorldSubTab = worldSubPeople
 		return viewPeopleWorld
@@ -1161,6 +1228,8 @@ func (m *Model) switchTopView(v topView) {
 			m.ActiveTab = TabMarkets
 		case moneySubItems:
 			m.ActiveTab = TabItems
+		case moneySubCashflow:
+			m.ActiveTab = TabCashflow
 		default:
 			m.ActiveTab = TabCareer
 		}
@@ -1205,6 +1274,12 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowMortgageModal {
 		return m.handleMortgageModalKey(key)
+	}
+	if m.ShowHousingModal {
+		return m.handleHousingModalKey(key)
+	}
+	if m.ShowCreditModal {
+		return m.handleCreditModalKey(key)
 	}
 	if m.ShowJobSearchModal {
 		return m.handleJobSearchModalKey(key)
@@ -1422,9 +1497,15 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.ActiveTab = TabWorld
 		return m, nil
 	case "c":
+		if m.ActiveTab == TabCashflow || m.ActiveTab == TabItems {
+			return m.handlePaneKey(key, hasIntr)
+		}
 		m.cycleCadence()
 		return m, nil
 	case "f":
+		if m.ActiveTab == TabItems {
+			return m.handlePaneKey(key, hasIntr)
+		}
 		m.cycleFocus()
 		return m, nil
 	}
@@ -2160,6 +2241,8 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				m.ActiveTab = TabMarkets
 			case TabMarkets:
 				m.ActiveTab = TabItems
+			case TabItems:
+				m.ActiveTab = TabCashflow
 			default:
 				m.ActiveTab = TabCareer
 			}
@@ -2168,6 +2251,8 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 		if key == "shift+tab" {
 			switch m.ActiveTab {
 			case TabCareer:
+				m.ActiveTab = TabCashflow
+			case TabCashflow:
 				m.ActiveTab = TabItems
 			case TabItems:
 				m.ActiveTab = TabMarkets
@@ -2185,6 +2270,8 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			return m.handleMarketsKey(key)
 		case TabItems:
 			return m.handleItemsKey(key)
+		case TabCashflow:
+			return m.handleCashflowKey(key)
 		default:
 			return m.handleJobsKey(key)
 		}
@@ -2411,6 +2498,15 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		} else if m.ItemOwnedCursor+1 < totalOwned {
 			m.ItemOwnedCursor++
 		}
+	case "h":
+		m.OpenHousingModal()
+		return m, nil
+	case "c":
+		m.OpenCreditModal()
+		return m, nil
+	case "f":
+		m.ItemFinanceAuto = !m.ItemFinanceAuto
+		return m, nil
 	case "enter", "b":
 		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
 		if m.ItemCatalogCursor < len(catalog) {
@@ -2427,24 +2523,80 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 				}
 				return m, nil
 			}
-			if items.CashLocal < sel.PriceLocal {
+			financeLoan := sel.CanAutoFinance && m.ItemFinanceAuto
+			reqCash := sel.PriceLocal
+			if financeLoan {
+				reqCash, _ = kernel.MulDiv(sel.PriceLocal, 20, 100)
+			}
+			if items.CashLocal < reqCash {
+				reqTxt := m.formatMoney(reqCash, items.CashCurrency)
 				if m.Lang == "ru" {
-					m.StatusMsg = fmt.Sprintf("Недостаточно средств для «%s» (нужно %s).", sel.Name, sel.PriceText)
+					m.StatusMsg = fmt.Sprintf("Недостаточно средств для «%s» (нужно %s).", sel.Name, reqTxt)
 				} else {
-					m.StatusMsg = fmt.Sprintf("Not enough cash for %s (need %s).", sel.Name, sel.PriceText)
+					m.StatusMsg = fmt.Sprintf("Not enough cash for %s (need %s).", sel.Name, reqTxt)
 				}
 				return m, nil
 			}
-			raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: sel.DefID})
+			pl := sim.BuyItemPayload{ItemDefID: sel.DefID}
+			if financeLoan {
+				pl.FinanceAutoLoan = true
+				pl.DownPaymentPct = 0.20
+				pl.TermMonths = 48
+			}
+			raw, _ := sim.MarshalPayload(pl)
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
 		}
 	case "m":
 		m.OpenMortgageModal()
 		return m, nil
 	case "s":
-		if m.ItemOwnedCursor < len(items.OwnedItems) {
+		if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= len(items.OwnedItems) {
+			propIdx := m.ItemOwnedCursor - len(items.OwnedItems)
+			if propIdx >= 0 && propIdx < len(items.OwnedProperties) {
+				raw, _ := sim.MarshalPayload(sim.SellPropertyPayload{PropertyID: items.OwnedProperties[propIdx].EntityID})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellProperty, Payload: raw})
+			}
+		} else if m.ItemOwnedCursor < len(items.OwnedItems) {
 			raw, _ := sim.MarshalPayload(sim.SellItemPayload{ItemID: items.OwnedItems[m.ItemOwnedCursor].EntityID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellItem, Payload: raw})
+		}
+	case "x":
+		propIdx := m.ItemOwnedCursor - len(items.OwnedItems)
+		if propIdx < 0 {
+			propIdx = 0
+		}
+		if propIdx < len(items.OwnedProperties) {
+			raw, _ := sim.MarshalPayload(sim.RepairPropertyPayload{PropertyID: items.OwnedProperties[propIdx].EntityID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRepairProperty, Payload: raw})
+		}
+	case "u":
+		propIdx := m.ItemOwnedCursor - len(items.OwnedItems)
+		if propIdx < 0 {
+			propIdx = 0
+		}
+		if propIdx < len(items.OwnedProperties) {
+			prop := items.OwnedProperties[propIdx]
+			raw, _ := sim.MarshalPayload(sim.RenovatePropertyPayload{PropertyID: prop.EntityID, TargetLevel: minInt(prop.RenovationLevel+1, 2)})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRenovateProperty, Payload: raw})
+		}
+	case "k":
+		propIdx := m.ItemOwnedCursor - len(items.OwnedItems)
+		if propIdx < 0 {
+			propIdx = 0
+		}
+		if propIdx < len(items.OwnedProperties) {
+			prop := items.OwnedProperties[propIdx]
+			nextMult := 1.00
+			switch {
+			case prop.RentAskMult < 0.95:
+				nextMult = 1.00
+			case prop.RentAskMult < 1.10:
+				nextMult = 1.15
+			default:
+				nextMult = 0.85
+			}
+			raw, _ := sim.MarshalPayload(sim.SetPropertyRentPayload{PropertyID: prop.EntityID, RentAskMult: nextMult})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetPropertyRent, Payload: raw})
 		}
 	case "r":
 		propIdx := m.ItemOwnedCursor - len(items.OwnedItems)
@@ -2554,6 +2706,34 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			bz := bizList[m.BizCursor]
 			raw, _ := sim.MarshalPayload(sim.TakeBusinessDebtPayload{BusinessID: bz.BusinessID, Amount: 500_000})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTakeBusinessDebt, Payload: raw})
+		}
+	case "p":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			items := m.Engine.QueryItems(m.Lang)
+			var cands []kernel.EntityID
+			for _, pr := range items.OwnedProperties {
+				if pr.IsCommercial && pr.CityName == bz.CityName && modern.IsSectorCompatibleWithCRE(bz.SectorID, pr.PropertyClass) {
+					if pr.OccupiedByBusinessID == 0 || pr.OccupiedByBusinessID == bz.BusinessID {
+						cands = append(cands, pr.EntityID)
+					}
+				}
+			}
+			nextPropID := kernel.EntityID(0)
+			if bz.PremisesPropertyID == 0 {
+				if len(cands) > 0 {
+					nextPropID = cands[0]
+				}
+			} else {
+				for idx, cid := range cands {
+					if cid == bz.PremisesPropertyID && idx+1 < len(cands) {
+						nextPropID = cands[idx+1]
+						break
+					}
+				}
+			}
+			raw, _ := sim.MarshalPayload(sim.AssignBusinessPremisesPayload{BusinessID: bz.BusinessID, PropertyID: nextPropID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdAssignBusinessPremises, Payload: raw})
 		}
 	case "x":
 		if m.BizCursor < len(bizList) {
@@ -3235,6 +3415,12 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowMortgageModal {
 		return m.RenderMortgageModal(w, h)
+	}
+	if m.ShowHousingModal {
+		return m.RenderHousingModal(w, h)
+	}
+	if m.ShowCreditModal {
+		return m.RenderCreditModal(w, h)
 	}
 	if m.ShowJobSearchModal {
 		return m.RenderJobSearchModal(w, h)

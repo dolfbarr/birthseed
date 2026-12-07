@@ -70,15 +70,24 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 		}
 	case TabItems:
 		items := m.Engine.QueryItems(m.Lang)
-		if !m.ItemsFocusCatalog && len(items.OwnedItems) > 0 && m.ItemOwnedCursor >= 0 && m.ItemOwnedCursor < len(items.OwnedItems) {
+		if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= 0 && m.ItemOwnedCursor < len(items.OwnedItems) {
 			it := items.OwnedItems[m.ItemOwnedCursor]
 			return InspectTarget{Kind: InspectItem, EntityID: it.EntityID, RefID: it.DefID, Title: it.Name}
+		}
+		if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= len(items.OwnedItems) {
+			pIdx := m.ItemOwnedCursor - len(items.OwnedItems)
+			if pIdx >= 0 && pIdx < len(items.OwnedProperties) {
+				pr := items.OwnedProperties[pIdx]
+				return InspectTarget{Kind: InspectItem, EntityID: pr.EntityID, RefID: "property", Title: pr.Name}
+			}
 		}
 		catalog := m.filteredStoreCatalog(items)
 		if len(catalog) > 0 {
 			c := catalog[clampInt(m.ItemCatalogCursor, 0, len(catalog)-1)]
 			return InspectTarget{Kind: InspectItem, RefID: c.DefID, Title: c.Name}
 		}
+	case TabCashflow:
+		return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: pickLang(m.Lang == "ru", "Monthly Cashflow", "Денежный поток")}
 	case TabBusiness:
 		bizList := m.Engine.QueryBusinesses(m.Lang)
 		if m.BizCursor >= 0 && m.BizCursor < len(bizList) {
@@ -261,7 +270,26 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 
 	case InspectItem:
 		items := m.Engine.QueryItems(m.Lang)
-		if target.EntityID != 0 {
+		if target.RefID == "property" && target.EntityID != 0 {
+			for _, pr := range items.OwnedProperties {
+				if pr.EntityID == target.EntityID {
+					kv("Class", "Класс", pr.PropertyClassText)
+					if pr.PropertyTierText != "" {
+						kv("Tier", "Уровень", pr.PropertyTierText)
+					}
+					kv("City", "Город", pr.CityName)
+					kv("Valuation", "Оценка", pr.ValueText)
+					if pr.FloorAreaText != "" {
+						kv("Area", "Площадь", pr.FloorAreaText)
+					}
+					kv("Condition", "Состояние", fmt.Sprintf("%.0f%% (L%d)", pr.Condition, pr.RenovationLevel))
+					if pr.LoanRemainingText != "" {
+						kv("Debt", "Ипотека", pr.LoanRemainingText)
+					}
+					break
+				}
+			}
+		} else if target.EntityID != 0 {
 			for _, it := range items.OwnedItems {
 				if it.EntityID == target.EntityID {
 					if it.StoreAisle != "" {

@@ -32,11 +32,25 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 		return lipgloss.Place(width, bodyHeight, lipgloss.Center, lipgloss.Center, box)
 	}
 
+	lblJobs := m.tr("ui.sub.jobs")
+	lblBiz := m.tr("ui.sub.business")
+	lblMkts := m.tr("ui.sub.markets")
+	lblItems := m.tr("ui.sub.items")
+	lblCash := m.tr("ui.sub.cashflow")
+	if width < 92 {
+		lblJobs = pickLang(ru, "Jobs", "Работа")
+		lblBiz = pickLang(ru, "Biz", "Бизнес")
+		lblMkts = pickLang(ru, "Markets", "Рынки")
+		lblItems = pickLang(ru, "Stuff", "Вещи")
+		lblCash = pickLang(ru, "Cashflow", "Поток")
+	}
+
 	subBar := m.renderSubTabs(3, width, []subTabItem{
-		{label: m.tr("ui.sub.jobs"), active: m.ActiveTab == TabCareer, onClick: func(mod *Model) { mod.ActiveTab = TabCareer }},
-		{label: m.tr("ui.sub.business"), active: m.ActiveTab == TabBusiness, onClick: func(mod *Model) { mod.ActiveTab = TabBusiness }},
-		{label: m.tr("ui.sub.markets"), active: m.ActiveTab == TabMarkets, onClick: func(mod *Model) { mod.ActiveTab = TabMarkets }},
-		{label: m.tr("ui.sub.items"), active: m.ActiveTab == TabItems, onClick: func(mod *Model) { mod.ActiveTab = TabItems }},
+		{label: lblJobs, active: m.ActiveTab == TabCareer, onClick: func(mod *Model) { mod.ActiveTab = TabCareer }},
+		{label: lblBiz, active: m.ActiveTab == TabBusiness, onClick: func(mod *Model) { mod.ActiveTab = TabBusiness }},
+		{label: lblMkts, active: m.ActiveTab == TabMarkets, onClick: func(mod *Model) { mod.ActiveTab = TabMarkets }},
+		{label: lblItems, active: m.ActiveTab == TabItems, onClick: func(mod *Model) { mod.ActiveTab = TabItems }},
+		{label: lblCash, active: m.ActiveTab == TabCashflow, onClick: func(mod *Model) { mod.ActiveTab = TabCashflow }},
 	})
 	subBodyH := maxInt(bodyHeight-1, 8)
 	var content string
@@ -47,6 +61,8 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 		content = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, 36), width, subBodyH, compact)
 	case TabItems:
 		content = m.RenderItemsTab(m.Engine.QueryItems(m.Lang), width, subBodyH, compact)
+	case TabCashflow:
+		content = m.RenderCashflowTab(m.Engine.QueryCashflow(m.Lang), width, subBodyH, compact)
 	default:
 		content = m.RenderCareerTab(m.Engine.QueryCharacter(m.Lang), width, subBodyH, compact)
 	}

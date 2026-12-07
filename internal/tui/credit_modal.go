@@ -1,0 +1,328 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/sim"
+)
+
+// OpenCreditModal opens the Credit Score, Active Loans & Credit Line overlay ([C]).
+func (m *Model) OpenCreditModal() {
+	m.Playing = false
+	m.ShowCreditModal = true
+	m.CreditNotice = ""
+	if m.Engine != nil {
+		loans := m.Engine.QueryLoans(m.Lang)
+		m.CreditCursor = clampInt(m.CreditCursor, 0, maxInt(len(loans)-1, 0))
+	}
+}
+
+func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
+	if m.Engine == nil {
+		m.ShowCreditModal = false
+		return m, nil
+	}
+	loans := m.Engine.QueryLoans(m.Lang)
+	ch := m.Engine.QueryCharacter(m.Lang)
+	ru := m.Lang == "ru"
+	if len(loans) > 0 {
+		m.CreditCursor = clampInt(m.CreditCursor, 0, len(loans)-1)
+	} else {
+		m.CreditCursor = 0
+	}
+
+	switch key {
+	case "tab":
+		m.MinimizeActiveModal()
+		return m, nil
+	case "esc":
+		m.ShowCreditModal = false
+		m.CreditNotice = ""
+		return m, m.maybeResumeAutoPlay()
+	case "up":
+		if m.CreditCursor > 0 {
+			m.CreditCursor--
+			m.CreditNotice = ""
+		}
+		return m, nil
+	case "down":
+		if m.CreditCursor+1 < len(loans) {
+			m.CreditCursor++
+			m.CreditNotice = ""
+		}
+		return m, nil
+	case "r":
+		if len(loans) == 0 {
+			m.CreditNotice = pickLang(ru, "No active loan selected.", "Активный займ не выбран.")
+			return m, nil
+		}
+		sel := loans[m.CreditCursor]
+		nextType := modern.RateTypeFixed
+		if sel.RateType == modern.RateTypeFixed {
+			nextType = modern.RateTypeVariable
+		}
+		raw, _ := sim.MarshalPayload(sim.RefinanceLoanPayload{
+			LoanID: sel.LoanID, RateType: nextType, TermMonths: 240,
+		})
+		env := kernel.CommandEnvelope{Type: sim.CmdRefinanceLoan, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.CreditNotice = prev.ErrorText
+			return m, nil
+		}
+		m.ShowCreditModal = false
+		m.CreditNotice = ""
+		return m, m.queuePreview(env)
+	case "p":
+		if len(loans) == 0 {
+			m.CreditNotice = pickLang(ru, "No active loan to prepay.", "Нет активного займа для досрочного погашения.")
+			return m, nil
+		}
+		sel := loans[m.CreditCursor]
+		pay := sel.RemainingPrincipal / 10
+		if pay < 10_000 {
+			pay = sel.RemainingPrincipal
+		}
+		raw, _ := sim.MarshalPayload(sim.PrepayLoanPayload{LoanID: sel.LoanID, Amount: pay})
+		env := kernel.CommandEnvelope{Type: sim.CmdPrepayLoan, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.CreditNotice = prev.ErrorText
+			return m, nil
+		}
+		m.ShowCreditModal = false
+		m.CreditNotice = ""
+		return m, m.queuePreview(env)
+	case "d":
+		headroom := ch.CreditLineLimitLocal - ch.CreditLineUsedLocal
+		if headroom <= 0 {
+			m.CreditNotice = pickLang(ru, "Credit line limit reached — repay before drawing more.", "Лимит кредитной линии исчерпан — сначала погасите долг.")
+			return m, nil
+		}
+		drawAmt := headroom / 4
+		if drawAmt < 10_000 {
+			drawAmt = headroom
+		}
+		raw, _ := sim.MarshalPayload(sim.DrawCreditLinePayload{Amount: drawAmt})
+		env := kernel.CommandEnvelope{Type: sim.CmdDrawCreditLine, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.CreditNotice = prev.ErrorText
+			return m, nil
+		}
+		m.ShowCreditModal = false
+		m.CreditNotice = ""
+		return m, m.queuePreview(env)
+	case "y":
+		var clRow *sim.LoanRow
+		for i := range loans {
+			if loans[i].LoanKind == modern.LoanKindCreditLine && loans[i].RemainingPrincipal > 0 {
+				clRow = &loans[i]
+				break
+			}
+		}
+		if clRow == nil {
+			m.CreditNotice = pickLang(ru, "No drawn credit line balance to repay.", "Задолженность по кредитной линии отсутствует.")
+			return m, nil
+		}
+		repAmt := clRow.RemainingPrincipal / 2
+		if repAmt < 10_000 {
+			repAmt = clRow.RemainingPrincipal
+		}
+		raw, _ := sim.MarshalPayload(sim.RepayCreditLinePayload{LoanID: clRow.LoanID, Amount: repAmt})
+		env := kernel.CommandEnvelope{Type: sim.CmdRepayCreditLine, Payload: raw}
+		prev := m.Engine.Preview(m.Lang, env)
+		if !prev.Valid {
+			m.CreditNotice = prev.ErrorText
+			return m, nil
+		}
+		m.ShowCreditModal = false
+		m.CreditNotice = ""
+		return m, m.queuePreview(env)
+	}
+	return m, nil
+}
+
+// RenderCreditModal renders the Active Loans, Credit Score & Credit Line modal.
+func (m *Model) RenderCreditModal(width, height int) string {
+	m.clearHits()
+	ru := m.Lang == "ru"
+	compact := height <= 25 || width < 90
+	loans := m.Engine.QueryLoans(m.Lang)
+	ch := m.Engine.QueryCharacter(m.Lang)
+	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	if len(loans) > 0 {
+		m.CreditCursor = clampInt(m.CreditCursor, 0, len(loans)-1)
+	}
+
+	boxW := minInt(width-4, 88)
+	padV, padX := 1, 2
+	if compact {
+		boxW = minInt(width-2, 76)
+		padV, padX = 0, 1
+	}
+	innerW := maxInt(boxW-2-2*padX, 40)
+
+	minBtn := m.tr("ui.dock.minimize_btn")
+	title := pickLang(ru, "Credit Profile, Loans & Credit Line", "Кредитный профиль и займы")
+	type hitSpec struct {
+		relX, relY, w int
+		cb            func(*Model) tea.Cmd
+	}
+	var hits []hitSpec
+
+	lines := []string{
+		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.RuleLine(innerW),
+	}
+	minW := ansi.StringWidth(minBtn)
+	hits = append(hits, hitSpec{
+		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
+		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
+	})
+
+	headSummary := fmt.Sprintf("%s: %.0f / 850 · %s: %s / %s · %s: %s",
+		pickLang(ru, "Credit Score", "Кредитный рейтинг"), ch.CreditScore,
+		pickLang(ru, "Credit Line", "Кредитная линия"), ch.CreditLineUsedText, ch.CreditLineLimitText,
+		pickLang(ru, "Cash", "Деньги"), m.formatMoney(hud.CashLocal, hud.CashCurrency))
+	lines = append(lines, m.Theme.Value.Render(FitWidth(headSummary, innerW)))
+	if !compact {
+		lines = append(lines, "")
+	}
+
+	if len(loans) == 0 {
+		lines = append(lines, m.Theme.Muted.Render(FitWidth(
+			pickLang(ru, "You currently have zero active loans. Use [D] to draw from your personal credit line.",
+				"Активных займов нет. Нажмите [D], чтобы воспользоваться кредитной линией."), innerW)))
+	} else {
+		perMo := pickLang(ru, "/mo", "/мес.")
+		maxVisible := len(loans)
+		if compact && maxVisible > 5 {
+			maxVisible = 5
+		}
+		startIdx := 0
+		if len(loans) > maxVisible {
+			startIdx = clampInt(m.CreditCursor-maxVisible/2, 0, len(loans)-maxVisible)
+		}
+		endIdx := minInt(startIdx+maxVisible, len(loans))
+		for i := startIdx; i < endIdx; i++ {
+			ln := loans[i]
+			prefix := "  "
+			if i == m.CreditCursor {
+				prefix = "> "
+			}
+			colPart := ""
+			if ln.CollateralName != "" {
+				colPart = " · " + ln.CollateralName
+			}
+			pmiPart := ""
+			if ln.PMISpread > 0 {
+				pmiPart = fmt.Sprintf(" (+%.2f%% PMI)", ln.PMISpread*100)
+			}
+			rowTxt := fmt.Sprintf("%s%s (%s)%s · %s: %s · %s%s · %.2f%%%s · %d%s",
+				prefix, ln.LoanKindText, ln.RateTypeText, colPart,
+				pickLang(ru, "Bal", "Остаток"), ln.RemainingText,
+				ln.MonthlyPaymentText, perMo, ln.AnnualRate*100, pmiPart,
+				ln.RemainingMonths, pickLang(ru, "m", "м."))
+			st := m.Theme.Value
+			if i == m.CreditCursor {
+				st = m.Theme.Selected
+			}
+			relY := len(lines)
+			lines = append(lines, st.Render(FitWidth(rowTxt, innerW)))
+			idxCopy := i
+			hits = append(hits, hitSpec{
+				relX: 0, relY: relY, w: innerW,
+				cb: func(mod *Model) tea.Cmd { mod.CreditCursor = idxCopy; mod.CreditNotice = ""; return nil },
+			})
+			if i == m.CreditCursor && ln.LoanKind == modern.LoanKindMortgage && !ln.CanRefinance && ln.RefiBlockReason != "" {
+				lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+pickLang(ru, "Refi note: ", "Рефинанс.: ")+ln.RefiBlockReason, innerW)))
+			}
+		}
+	}
+
+	lines = append(lines, m.Theme.RuleLine(innerW))
+	if m.CreditNotice != "" {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.CreditNotice, innerW)))
+	} else {
+		lines = append(lines, m.Theme.Positive.Render(FitWidth(
+			pickLang(ru, "Choose an action below to preview & confirm.", "Выберите действие ниже для предпросмотра."), innerW)))
+	}
+
+	refiBtn := pickLang(ru, "[R: Refinance]", "[R: Рефинанс.]")
+	preBtn := pickLang(ru, "[P: Prepay 10%]", "[P: Погасить 10%]")
+	drawBtn := pickLang(ru, "[D: Draw Line]", "[D: Взять с линии]")
+	repBtn := pickLang(ru, "[Y: Repay Line]", "[Y: Погасить линию]")
+	closeBtn := pickLang(ru, "[Esc]", "[Esc]")
+	if compact {
+		refiBtn = pickLang(ru, "[R:Refi]", "[R:Реф.]")
+		preBtn = pickLang(ru, "[P:Prepay]", "[P:Погас.]")
+		drawBtn = pickLang(ru, "[D:Draw]", "[D:Снять]")
+		repBtn = pickLang(ru, "[Y:Repay]", "[Y:Линия]")
+	}
+	btnRelY := len(lines)
+	btnSep := " "
+	var barStrs []string
+	bx := 0
+	addAct := func(lbl string, st lipgloss.Style, k string) {
+		barStrs = append(barStrs, st.Render(lbl))
+		w := ansi.StringWidth(lbl)
+		keyCopy := k
+		if bx < innerW {
+			hits = append(hits, hitSpec{
+				relX: bx, relY: btnRelY, w: minInt(w, innerW-bx),
+				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey(keyCopy); return cmd },
+			})
+		}
+		bx += w + 1
+	}
+	canRefi := len(loans) > 0 && loans[m.CreditCursor].CanRefinance
+	if canRefi {
+		addAct(refiBtn, m.Theme.Positive, "r")
+	} else {
+		addAct(refiBtn, m.Theme.Locked, "r")
+	}
+	if len(loans) > 0 {
+		addAct(preBtn, m.Theme.Badge, "p")
+	} else {
+		addAct(preBtn, m.Theme.Locked, "p")
+	}
+	if ch.CreditLineLimitLocal > ch.CreditLineUsedLocal {
+		addAct(drawBtn, m.Theme.Badge, "d")
+	} else {
+		addAct(drawBtn, m.Theme.Locked, "d")
+	}
+	if ch.CreditLineUsedLocal > 0 {
+		addAct(repBtn, m.Theme.Warning, "y")
+	} else {
+		addAct(repBtn, m.Theme.Locked, "y")
+	}
+	leftBar := strings.Join(barStrs, btnSep)
+	lines = append(lines, FitWidth(joinLeftRight(leftBar, m.Theme.Muted.Render(closeBtn), innerW), innerW))
+	cw := ansi.StringWidth(closeBtn)
+	hits = append(hits, hitSpec{
+		relX: maxInt(innerW-cw, 0), relY: btnRelY, w: cw,
+		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey("esc"); return cmd },
+	})
+
+	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(lines, "\n"))
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+	modalH := strings.Count(modal, "\n") + 1
+	modalW := lipgloss.Width(modal)
+	startX := maxInt((width-modalW)/2, 0) + 1 + padX
+	startY := maxInt((height-modalH)/2, 0) + 1 + padV
+	for _, h := range hits {
+		y := startY + h.relY
+		x1 := startX + h.relX
+		x2 := minInt(x1+h.w-1, width-1)
+		m.addHit(x1, y, x2, y, h.cb)
+	}
+	return ClampFrame(placed, width, height)
+}

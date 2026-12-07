@@ -51,6 +51,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	startBtn := pickLang(ru, "[Enter: Start Venture]", "[Enter: Открыть бизнес]")
 	mgrStartBtn := pickLang(ru, "[M: Start w/ Manager]", "[M: С директором]")
 	gmBtn := pickLang(ru, "[G: Manager]", "[G: Директор]")
+	premBtn := pickLang(ru, "[P: Premises]", "[P: Помещение]")
 	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
 	sellBtn := pickLang(ru, "[X: Sell]", "[X: Продать]")
 	startStyle := m.Theme.Positive
@@ -63,7 +64,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	}
 	bar := startStyle.Render(startBtn) + "  " + mgrStyle.Render(mgrStartBtn)
 	if len(bizList) > 0 {
-		bar += "  " + m.Theme.Badge.Render(gmBtn) + "  " + m.Theme.Badge.Render(loanBtn) + "  " + m.Theme.Warning.Render(sellBtn)
+		bar += "  " + m.Theme.Badge.Render(gmBtn) + "  " + m.Theme.Badge.Render(premBtn) + "  " + m.Theme.Badge.Render(loanBtn) + "  " + m.Theme.Warning.Render(sellBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -82,6 +83,9 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		gw := ansi.StringWidth(gmBtn)
 		m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
 		ax += gw + 2
+		pw := ansi.StringWidth(premBtn)
+		m.addHit(ax, topY, ax+pw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("p"); return cmd })
+		ax += pw + 2
 		lw := ansi.StringWidth(loanBtn)
 		m.addHit(ax, topY, ax+lw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("t"); return cmd })
 		ax += lw + 2
@@ -137,6 +141,15 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 						pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
 						pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
 						pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
+				}
+				if bz.UsingOwnCRE {
+					cardBody = append(cardBody, fmt.Sprintf("%s: %s (35%% CRE) · %s%s",
+						pickLang(ru, "Premises", "Помещение"), bz.PremisesName,
+						m.formatMoney(bz.MonthlyPremisesCost, bz.Currency), perMo))
+				} else if bz.MonthlyPremisesCost > 0 {
+					cardBody = append(cardBody, fmt.Sprintf("%s: %s · %s%s",
+						pickLang(ru, "Premises", "Помещение"), pickLang(ru, "Market Lease", "Рыночная аренда"),
+						m.formatMoney(bz.MonthlyPremisesCost, bz.Currency), perMo))
 				}
 				if bz.RivalReaction != "" {
 					cardBody = append(cardBody, fmt.Sprintf("! %s: %s", pickLang(ru, "Competitor", "Конкурент"), bz.RivalReactionText))

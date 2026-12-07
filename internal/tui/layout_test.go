@@ -100,8 +100,8 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			m.ShowInterrupt = false
 			m.Engine.State.PendingInterrupts = nil
 
-			// 2. Render all 7 logical views across Wide (120x36), Mid (100x30), and Compact (80x24) viewports!
-			tabsToCheck := []tui.Tab{tui.TabDesk, tui.TabMarkets, tui.TabCareer, tui.TabBusiness, tui.TabItems, tui.TabSocial, tui.TabWorld}
+			// 2. Render all 8 logical views across Wide (120x36), Mid (100x30), and Compact (80x24) viewports!
+			tabsToCheck := []tui.Tab{tui.TabDesk, tui.TabMarkets, tui.TabCareer, tui.TabBusiness, tui.TabItems, tui.TabCashflow, tui.TabSocial, tui.TabWorld}
 			for _, vp := range viewports[:3] {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
 				for tabIdx, tab := range tabsToCheck {

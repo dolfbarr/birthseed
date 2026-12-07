@@ -97,7 +97,17 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.ShowMortgageModal {
-		m.MortPresetCursor = clampInt(m.MortPresetCursor+delta, 0, 2)
+		m.MortPresetCursor = clampInt(m.MortPresetCursor+delta, 0, 3)
+		return m, nil
+	}
+	if m.ShowHousingModal {
+		rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.Lang == "ru")
+		m.HousingCursor = clampInt(m.HousingCursor+delta, 0, maxInt(len(rows)-1, 0))
+		return m, nil
+	}
+	if m.ShowCreditModal {
+		loans := m.Engine.QueryLoans(m.Lang)
+		m.CreditCursor = clampInt(m.CreditCursor+delta, 0, maxInt(len(loans)-1, 0))
 		return m, nil
 	}
 	if m.ShowJobSearchModal {
@@ -249,6 +259,9 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		} else {
 			m.ItemOwnedCursor = clampInt(m.ItemOwnedCursor+delta, 0, maxInt(len(items.OwnedItems)+len(items.OwnedProperties)-1, 0))
 		}
+	case TabCashflow:
+		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")+delta, 0))
+		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")+delta, 0))
 	case TabSocial:
 		soc := m.Engine.QuerySocial(m.Lang)
 		total := len(soc.Contacts) + len(soc.Peers) + len(soc.Memorial)

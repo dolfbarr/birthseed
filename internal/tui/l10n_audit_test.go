@@ -60,6 +60,8 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"legal_complete", "clinical_care", "legal_marker", "legal_lgr",
 			"peer_role", "screen_queued", "panel_queued", "tech_office",
 			"luxury_watch", "health_plan", "property_ins", "life_ins",
+			"owned_primary", "apartment_1br", "family_home", "suburban_house",
+			"credit_line", "commercial_office", "commercial_retail", "commercial_warehouse", "auto_loan",
 			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",
 		} {
 			if strings.Contains(plain, badTok) {
@@ -97,10 +99,10 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			checkFrame(lang, "TabDesk+Drawer/"+tag, m.View())
 			m.ShowDrawer = false
 
-			m.ActiveTab = TabCareer
-			for sub := 0; sub < 4; sub++ {
-				m.MoneySubTab = sub
-				checkFrame(lang, fmt.Sprintf("TabCareer.sub%d/%s", sub, tag), m.View())
+			for subIdx, subTab := range []Tab{TabCareer, TabBusiness, TabMarkets, TabItems, TabCashflow} {
+				m.ActiveTab = subTab
+				m.MoneySubTab = subIdx
+				checkFrame(lang, fmt.Sprintf("TabCareer.sub%d/%s", subIdx, tag), m.View())
 			}
 
 			m.ActiveTab = TabSocial
@@ -154,6 +156,8 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"DisputeModal", func() { m.OpenDisputeModal() }, func() { m.ShowDisputeModal = false }},
 			{"SocialCirclesModal", func() { m.OpenSocialCirclesModal() }, func() { m.ShowSocialCirclesModal = false }},
 			{"MortgageModal", func() { m.OpenMortgageModal() }, func() { m.ShowMortgageModal = false }},
+			{"HousingModal", func() { m.OpenHousingModal() }, func() { m.ShowHousingModal = false }},
+			{"CreditModal", func() { m.OpenCreditModal() }, func() { m.ShowCreditModal = false }},
 			{"GlobalSearchModal", func() { m.OpenGlobalSearch() }, func() { m.ShowGlobalSearch = false }},
 			{"LifeReviewModal", func() { m.OpenLifeReview() }, func() { m.ShowLifeReview = false }},
 			{"JournalGraph", func() { m.OpenJournalGraph() }, func() { m.ShowJournalGraph = false }},

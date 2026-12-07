@@ -8,20 +8,127 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
 )
 
-// OpenMortgageModal opens the on-demand Home Purchase & Residential Mortgage configurator modal.
+func (m *Model) mortgageConfig() (propClass, propTier, rateType string, termMonths int) {
+	propClass = modern.NormalizePropertyClass(m.MortPropClass)
+	isCRE := modern.IsCommercialPropertyClass(propClass)
+	propTier = m.MortPropTier
+	if propTier == "" {
+		if isCRE {
+			propTier = modern.CommGradeSmall
+		} else {
+			propTier = modern.Tier1BR
+		}
+	}
+	rateType = m.MortRateType
+	if rateType != modern.RateTypeVariable {
+		rateType = modern.RateTypeFixed
+	}
+	termMonths = m.MortTermMonths
+	if termMonths != 180 && termMonths != 240 && termMonths != 360 {
+		termMonths = 240
+	}
+	return propClass, propTier, rateType, termMonths
+}
+
+func mortClassLabel(cls string, ru bool) string {
+	switch cls {
+	case modern.PropClassRetail:
+		return pickLang(ru, "Commercial Retail", "Торговая площадь")
+	case modern.PropClassOffice:
+		return pickLang(ru, "Commercial Office", "Офисная недв.")
+	case modern.PropClassWarehouse:
+		return pickLang(ru, "Warehouse / Logistics", "Склад / Логистика")
+	default:
+		return pickLang(ru, "Residential Home", "Жилая недвижимость")
+	}
+}
+
+func mortTierLabel(cls, tier string, ru bool) string {
+	if modern.IsCommercialPropertyClass(cls) {
+		switch tier {
+		case modern.CommGradePrime:
+			return pickLang(ru, "Class A Prime", "Класс A (Премиум)")
+		case modern.CommGradeMid:
+			return pickLang(ru, "Mid-Tier Space", "Средний формат")
+		default:
+			return pickLang(ru, "Small Starter", "Малый формат")
+		}
+	}
+	switch tier {
+	case modern.TierStudio:
+		return pickLang(ru, "Studio", "Студия")
+	case modern.TierFamily:
+		return pickLang(ru, "Family (2-3BR)", "Семейная (2-3 к.)")
+	case modern.TierSuburban:
+		return pickLang(ru, "Suburban House", "Загородный дом")
+	case modern.TierPenthouse:
+		return pickLang(ru, "Penthouse", "Пентхаус")
+	default:
+		return pickLang(ru, "1BR Apartment", "1-комн. квартира")
+	}
+}
+
+func (m *Model) cycleMortClass() {
+	order := []string{modern.PropClassResidential, modern.PropClassRetail, modern.PropClassOffice, modern.PropClassWarehouse}
+	cur := modern.NormalizePropertyClass(m.MortPropClass)
+	next := order[0]
+	for i, c := range order {
+		if c == cur {
+			next = order[(i+1)%len(order)]
+			break
+		}
+	}
+	m.MortPropClass = next
+	if modern.IsCommercialPropertyClass(next) {
+		m.MortPropTier = modern.CommGradeSmall
+		m.MortIsPrimary = false
+	} else {
+		m.MortPropTier = modern.Tier1BR
+	}
+	m.MortNotice = ""
+}
+
+func (m *Model) cycleMortTier(delta int) {
+	cls := modern.NormalizePropertyClass(m.MortPropClass)
+	opts := modern.AllResidentialTiers()
+	if modern.IsCommercialPropertyClass(cls) {
+		opts = modern.AllCommercialGrades()
+	}
+	idx := 0
+	for i, t := range opts {
+		if t == m.MortPropTier {
+			idx = i
+			break
+		}
+	}
+	next := (idx + delta) % len(opts)
+	if next < 0 {
+		next += len(opts)
+	}
+	m.MortPropTier = opts[next]
+	m.MortNotice = ""
+}
+
+// OpenMortgageModal opens the on-demand Residential & Commercial Property Purchase & Mortgage configurator modal.
 func (m *Model) OpenMortgageModal() {
 	m.Playing = false
 	m.ShowMortgageModal = true
 	m.MortPresetCursor = 0
 	m.MortIsPrimary = true
+	m.MortPropClass = modern.PropClassResidential
+	m.MortPropTier = modern.Tier1BR
+	m.MortRateType = modern.RateTypeFixed
+	m.MortTermMonths = 240
 	m.MortNotice = ""
 	if m.Engine != nil {
-		if q := m.Engine.EstimateCityHomeQuote(m.Lang); q != nil {
+		cls, tier, rt, term := m.mortgageConfig()
+		if q := m.Engine.EstimatePropertyQuote(m.Lang, cls, tier, rt, term, m.MortIsPrimary); q != nil {
 			m.MortIsPrimary = q.DefaultIsPrimary
 			for i, p := range q.Presets {
 				if p.Preview.Valid {
@@ -39,11 +146,18 @@ func (m *Model) mortgagePresetCommand(q *sim.HomeMortgageQuoteView, presetIdx in
 	}
 	idx := clampInt(presetIdx, 0, len(q.Presets)-1)
 	pr := q.Presets[idx]
+	cls, tier, rt, term := m.mortgageConfig()
+	occPrimary := isPrimary && !modern.IsCommercialPropertyClass(cls)
 	raw, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
 		CityID:        q.CityID,
 		PurchasePrice: q.PurchasePriceLocal,
 		DownPayment:   pr.DownPaymentLocal,
-		IsPrimary:     isPrimary,
+		IsPrimary:     occPrimary,
+		PropertyClass: cls,
+		PropertyTier:  tier,
+		RateType:      rt,
+		TermMonths:    term,
+		CashPurchase:  pr.DownPct == 100,
 	})
 	env := kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: raw}
 	prev := m.Engine.Preview(m.Lang, env)
@@ -51,7 +165,8 @@ func (m *Model) mortgagePresetCommand(q *sim.HomeMortgageQuoteView, presetIdx in
 }
 
 func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
-	quote := m.Engine.EstimateCityHomeQuote(m.Lang)
+	cls, tier, rt, term := m.mortgageConfig()
+	quote := m.Engine.EstimatePropertyQuote(m.Lang, cls, tier, rt, term, m.MortIsPrimary)
 	if quote == nil || len(quote.Presets) == 0 {
 		m.ShowMortgageModal = false
 		return m, m.maybeResumeAutoPlay()
@@ -78,9 +193,39 @@ func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 			m.MortNotice = ""
 		}
 		return m, nil
-	case "t":
-		m.MortIsPrimary = !m.MortIsPrimary
+	case "c":
+		m.cycleMortClass()
+		return m, nil
+	case "g", "right":
+		m.cycleMortTier(1)
+		return m, nil
+	case "left":
+		m.cycleMortTier(-1)
+		return m, nil
+	case "v":
+		if m.MortRateType == modern.RateTypeVariable {
+			m.MortRateType = modern.RateTypeFixed
+		} else {
+			m.MortRateType = modern.RateTypeVariable
+		}
 		m.MortNotice = ""
+		return m, nil
+	case "l":
+		switch m.MortTermMonths {
+		case 180:
+			m.MortTermMonths = 240
+		case 240:
+			m.MortTermMonths = 360
+		default:
+			m.MortTermMonths = 180
+		}
+		m.MortNotice = ""
+		return m, nil
+	case "t":
+		if !modern.IsCommercialPropertyClass(cls) {
+			m.MortIsPrimary = !m.MortIsPrimary
+			m.MortNotice = ""
+		}
 		return m, nil
 	case "enter":
 		env, prev := m.mortgagePresetCommand(quote, m.MortPresetCursor, m.MortIsPrimary)
@@ -97,15 +242,16 @@ func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 }
 
-// RenderMortgageModal renders the on-demand residential mortgage configurator (20%/30%/50% presets, Primary/Rental toggle).
+// RenderMortgageModal renders the on-demand residential & CRE property configurator.
 func (m *Model) RenderMortgageModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
-	quote := m.Engine.EstimateCityHomeQuote(m.Lang)
+	cls, tier, rt, term := m.mortgageConfig()
+	quote := m.Engine.EstimatePropertyQuote(m.Lang, cls, tier, rt, term, m.MortIsPrimary)
 	items := m.Engine.QueryItems(m.Lang)
 
-	boxW := minInt(width-4, 84)
+	boxW := minInt(width-4, 88)
 	padV, padX := 1, 2
 	if compact {
 		boxW = minInt(width-2, 76)
@@ -148,16 +294,31 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		perMo := pickLang(ru, "/mo", "/мес.")
 		cashTxt := m.formatMoney(items.CashLocal, items.CashCurrency)
 
-		summary1 := fmt.Sprintf("%s: %s · %s: ~%s · %.1f%% %s (%d%s / %d%s)",
+		rateTxt := pickLang(ru, "Fixed", "Фикс.")
+		if rt == modern.RateTypeVariable {
+			rateTxt = pickLang(ru, "5/1 ARM Variable", "Плавающая (5/1 ARM)")
+		}
+		cfgLine := fmt.Sprintf("[C: %s] · [G: %s] · [V: %s] · [L: %d%s]",
+			mortClassLabel(cls, ru), mortTierLabel(cls, tier, ru), rateTxt, term/12, pickLang(ru, "y", " л."))
+		cfgRelY := len(lines)
+		lines = append(lines, m.Theme.Badge.Render(FitWidth(cfgLine, innerW)))
+		hits = append(hits, hitSpec{
+			relX: 0, relY: cfgRelY, w: innerW,
+			cb: func(mod *Model) tea.Cmd { mod.cycleMortTier(1); return nil },
+		})
+
+		pmiBadge := ""
+		if quote.PMISpread > 0 {
+			pmiBadge = fmt.Sprintf(" (+%.2f%% PMI)", quote.PMISpread*100)
+		}
+		summary1 := fmt.Sprintf("%s: %s · %s: ~%s · %.2f%% %s%s (%d%s)",
 			pickLang(ru, "Market Price", "Рыночная цена"), quote.PurchasePriceText,
 			pickLang(ru, "Area", "Площадь"), quote.FloorAreaText,
-			quote.AnnualRate*100, pickLang(ru, "APR", "год."),
-			quote.TermMonths/12, pickLang(ru, "y", " л."),
+			quote.AnnualRate*100, pickLang(ru, "APR", "год."), pmiBadge,
 			quote.TermMonths, pickLang(ru, "m", " м."))
-		summary2 := fmt.Sprintf("%s: %s · %s: %.0f (%s 580) · %s: 45%%",
+		summary2 := fmt.Sprintf("%s: %s · %s: %.0f · %s: 45%%",
 			pickLang(ru, "Your Cash", "Ваши средства"), cashTxt,
 			pickLang(ru, "Credit", "Рейтинг"), quote.CreditScore,
-			pickLang(ru, "min", "мин."),
 			pickLang(ru, "Max DTI", "Макс. DTI"))
 		lines = append(lines,
 			m.Theme.Value.Render(FitWidth(summary1, innerW)),
@@ -166,7 +327,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		if !compact {
 			lines = append(lines, "")
 		}
-		lines = append(lines, m.Theme.Label.Render(FitWidth(pickLang(ru, "Choose Down Payment:", "Выберите первоначальный взнос:"), innerW)))
+		lines = append(lines, m.Theme.Label.Render(FitWidth(pickLang(ru, "Choose Financing / Down Payment:", "Выберите финансирование / взнос:"), innerW)))
 
 		var selPrev wire.ActionPreviewDTO
 		for i, pr := range quote.Presets {
@@ -182,6 +343,10 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 				prefix, pr.DownPct,
 				pickLang(ru, "down", "взнос"), pr.DownPaymentText,
 				pickLang(ru, "Monthly", "Платёж"), pr.MonthlyPaymentText, perMo)
+			if pr.DownPct == 100 {
+				left = fmt.Sprintf("%s100%% %s (%s)",
+					prefix, pickLang(ru, "Cash Purchase", "Покупка наличными"), pr.DownPaymentText)
+			}
 			badge := prev.BadgeText
 			badgeW := ansi.StringWidth(badge)
 			leftFit := FitWidth(left, maxInt(innerW-badgeW-1, 20))
@@ -209,26 +374,31 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		if !compact {
 			lines = append(lines, "")
 		}
-		occLabel := m.tr("ui.mortgage.primary")
-		occNote := pickLang(ru, "Cuts monthly rent (-75% housing cost)", "Снижает расходы на проживание (-75%)")
-		if !quote.DefaultIsPrimary && m.MortIsPrimary {
-			occNote = pickLang(ru, "Replaces current ★ Primary (prior home -> Rental)", "Заменит текущее ★ Основное (прошлое -> Аренда)")
+		if modern.IsCommercialPropertyClass(cls) {
+			creNote := pickLang(ru, "Commercial Leasehold / Own-Business Premises [C: Class]", "Арендаторам или под свой бизнес [C: Класс]")
+			lines = append(lines, FitWidth(m.Theme.Badge.Render("[C / G / V / L]  ")+m.Theme.Muted.Render(creNote), innerW))
+		} else {
+			occLabel := m.tr("ui.mortgage.primary")
+			occNote := pickLang(ru, "Cuts monthly rent (-75% housing cost)", "Собственное жильё без аренды")
+			if !quote.DefaultIsPrimary && m.MortIsPrimary {
+				occNote = pickLang(ru, "Replaces current ★ Primary (prior home -> Rental)", "Заменит текущее ★ Основное (прошлое -> Аренда)")
+			}
+			if !m.MortIsPrimary {
+				occLabel = m.tr("ui.mortgage.rental")
+				occNote = pickLang(ru, "Generates agency-managed rental yield", "Приносит доход от сдачи через агентство")
+			}
+			occBtn := fmt.Sprintf("[T: %s]", occLabel)
+			occRelY := len(lines)
+			lines = append(lines, FitWidth(m.Theme.Badge.Render(occBtn)+"  "+m.Theme.Muted.Render(occNote), innerW))
+			hits = append(hits, hitSpec{
+				relX: 0, relY: occRelY, w: innerW,
+				cb: func(mod *Model) tea.Cmd {
+					mod.MortIsPrimary = !mod.MortIsPrimary
+					mod.MortNotice = ""
+					return nil
+				},
+			})
 		}
-		if !m.MortIsPrimary {
-			occLabel = m.tr("ui.mortgage.rental")
-			occNote = pickLang(ru, "Generates agency-managed rental yield", "Приносит доход от сдачи через агентство")
-		}
-		occBtn := fmt.Sprintf("[T: %s]", occLabel)
-		occRelY := len(lines)
-		lines = append(lines, FitWidth(m.Theme.Badge.Render(occBtn)+"  "+m.Theme.Muted.Render(occNote), innerW))
-		hits = append(hits, hitSpec{
-			relX: 0, relY: occRelY, w: innerW,
-			cb: func(mod *Model) tea.Cmd {
-				mod.MortIsPrimary = !mod.MortIsPrimary
-				mod.MortNotice = ""
-				return nil
-			},
-		})
 
 		lines = append(lines, m.Theme.RuleLine(innerW))
 

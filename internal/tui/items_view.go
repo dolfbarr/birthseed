@@ -89,24 +89,39 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	catalog := m.filteredStoreCatalog(items)
 	m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
 	selectedCanBuy := false
+	selectedCanLoan := false
 	if m.ItemCatalogCursor < len(catalog) {
 		sel := catalog[m.ItemCatalogCursor]
-		selectedCanBuy = !sel.AlreadyOwned && !sel.EligibilityBlocked && items.CashLocal >= sel.PriceLocal
+		selectedCanLoan = sel.CanAutoFinance
+		req := sel.PriceLocal
+		if sel.CanAutoFinance && m.ItemFinanceAuto {
+			req, _ = kernel.MulDiv(sel.PriceLocal, 20, 100)
+		}
+		selectedCanBuy = !sel.AlreadyOwned && !sel.EligibilityBlocked && items.CashLocal >= req
 	}
 	aisleLabel := m.storeAisleLabel(m.ItemAisleFilter)
 	buyBtn := pickLang(ru, "[Enter: Buy]", "[Enter: Купить]")
 	aisleBtn := fmt.Sprintf("[A: %s]", aisleLabel)
-	mortBtn := pickLang(ru, "[M: Buy Home]", "[M: Купить жильё]")
+	loanBtn := pickLang(ru, "[F: Loan Off]", "[F: Кредит Выкл]")
+	if m.ItemFinanceAuto {
+		loanBtn = pickLang(ru, "[F: Auto Loan]", "[F: Автокредит]")
+	}
+	mortBtn := pickLang(ru, "[M: Property]", "[M: Объект]")
+	houseBtn := pickLang(ru, "[H: Housing]", "[H: Жильё]")
+	credBtn := pickLang(ru, "[C: Credit]", "[C: Займы]")
 	plansBtn := m.tr("ui.items.plans_btn")
 	sellBtn := pickLang(ru, "[S: Sell]", "[S: Продать]")
-	rentBtn := pickLang(ru, "[R: Toggle Rent]", "[R: Сдать/жить]")
+	rentBtn := pickLang(ru, "[R: Rent/Own]", "[R: Сдать/дом]")
 	if compact {
 		buyBtn = pickLang(ru, "[Enter:Buy]", "[Enter:Куп.]")
-		aisleBtn = fmt.Sprintf("[A:%s]", TruncateTail(aisleLabel, 10, m.Theme.ASCII))
-		mortBtn = pickLang(ru, "[M:Home]", "[M:Жильё]")
+		aisleBtn = fmt.Sprintf("[A:%s]", TruncateTail(aisleLabel, 8, m.Theme.ASCII))
+		loanBtn = pickLang(ru, "[F:Loan]", "[F:Кред.]")
+		mortBtn = pickLang(ru, "[M:Prop]", "[M:Жильё]")
+		houseBtn = pickLang(ru, "[H:Rent]", "[H:Аренда]")
+		credBtn = pickLang(ru, "[C:Debt]", "[C:Долг]")
 		plansBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
 		sellBtn = pickLang(ru, "[S:Sell]", "[S:Прод.]")
-		rentBtn = pickLang(ru, "[R:Rent]", "[R:Аренда]")
+		rentBtn = pickLang(ru, "[R:Use]", "[R:Статус]")
 	}
 	anyMortgageReady := false
 	if items.HomeQuote != nil {
@@ -146,11 +161,20 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		addBtn(buyBtn, m.Theme.Locked, nil)
 	}
 	addBtn(aisleBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("a"); return cmd })
+	if selectedCanLoan || m.ItemFinanceAuto {
+		st := m.Theme.Badge
+		if m.ItemFinanceAuto {
+			st = m.Theme.Positive
+		}
+		addBtn(loanBtn, st, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("f"); return cmd })
+	}
 	if items.HomeQuote != nil {
 		addBtn(mortBtn, mortStyle, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("m"); return cmd })
 	}
+	addBtn(houseBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenHousingModal(); return nil })
+	addBtn(credBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenCreditModal(); return nil })
 	addBtn(plansBtn, plansStyle, func(mod *Model) tea.Cmd { mod.OpenPlansModal(); return nil })
-	if len(items.OwnedItems) > 0 {
+	if len(items.OwnedItems) > 0 || len(items.OwnedProperties) > 0 {
 		addBtn(sellBtn, m.Theme.Warning, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("s"); return cmd })
 	}
 	if len(items.OwnedProperties) > 0 {
@@ -244,17 +268,31 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					prefix = "> "
 				}
 				mode := star + pickLang(ru, "Home", "Наш дом")
-				if !prop.IsPrimary {
-					mode = pickLang(ru, "Rented Out", "Сдаётся в аренду")
+				if prop.OccupiedByBizName != "" {
+					mode = fmt.Sprintf("%s (%s)", pickLang(ru, "CRE Biz", "Под бизнес"), prop.OccupiedByBizName)
+				} else if !prop.IsPrimary {
+					if prop.VacantMonths > 0 {
+						mode = fmt.Sprintf("%s (%s %dm)", pickLang(ru, "Vacant", "Простой"), pickLang(ru, "vac.", "мес."), prop.VacantMonths)
+					} else {
+						mode = pickLang(ru, "Rented Out", "Сдаётся в аренду")
+					}
 				}
 				nameWithCity := prop.Name
 				if prop.CityName != "" && !strings.Contains(prop.Name, prop.CityName) {
 					nameWithCity = fmt.Sprintf("%s (%s)", prop.Name, prop.CityName)
 				}
-				areaPart := ""
+				metaParts := []string{prop.ValueText}
 				if prop.FloorAreaText != "" {
-					areaPart = " · " + prop.FloorAreaText
+					metaParts = append(metaParts, prop.FloorAreaText)
 				}
+				if prop.PropertyTierText != "" {
+					metaParts = append(metaParts, prop.PropertyTierText)
+				}
+				metaParts = append(metaParts, fmt.Sprintf("%.0f%% L%d", prop.Condition, prop.RenovationLevel))
+				if prop.LoanRemainingText != "" {
+					metaParts = append(metaParts, fmt.Sprintf("%s %s", pickLang(ru, "Debt", "Долг"), prop.LoanRemainingText))
+				}
+				metaParts = append(metaParts, mode)
 				st := m.Theme.Value
 				if !m.ItemsFocusCatalog && idx == m.ItemOwnedCursor {
 					st = m.Theme.Selected
@@ -262,7 +300,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					st = m.Theme.Positive
 				}
 				y1 := len(b)
-				for _, wl := range WrapPlain(fmt.Sprintf("%s%s · %s%s · %s", prefix, nameWithCity, prop.ValueText, areaPart, mode), w) {
+				for _, wl := range WrapPlain(fmt.Sprintf("%s%s · %s", prefix, nameWithCity, strings.Join(metaParts, " · ")), w) {
 					b = append(b, st.Render(wl))
 				}
 				y2 := len(b) - 1
@@ -277,6 +315,10 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 						},
 					})
 				}
+			}
+			if len(items.OwnedProperties) > 0 {
+				propOps := pickLang(ru, "[X: Repair] [U: Renovate] [K: Rent Ask]", "[X: Ремонт] [U: Реновация] [K: Аренда %]")
+				b = append(b, m.Theme.Muted.Render(TruncateTail("  "+propOps, w, m.Theme.ASCII)))
 			}
 			if items.HomeQuote != nil && len(items.HomeQuote.Presets) > 0 {
 				q := items.HomeQuote
@@ -412,6 +454,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			if sel.UpkeepText != "" {
 				info += " · " + m.tr("ui.items.upkeep_label") + " " + sel.UpkeepText
 			}
+			if sel.CanAutoFinance {
+				info += pickLang(ru, " · [F: 20% Loan]", " · [F: Кредит 20%]")
+			}
 			meta = append(meta, info)
 			if sel.EligibilityBlocked && sel.EligibilityReason != "" {
 				meta = append(meta, sel.EligibilityReason)
@@ -420,7 +465,11 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 			railSt := m.Theme.RailPositive
 			titleSt := m.Theme.PanelTitle
-			if sel.EligibilityBlocked || items.CashLocal < sel.PriceLocal {
+			req := sel.PriceLocal
+			if sel.CanAutoFinance && m.ItemFinanceAuto {
+				req, _ = kernel.MulDiv(sel.PriceLocal, 20, 100)
+			}
+			if sel.EligibilityBlocked || items.CashLocal < req {
 				railSt = m.Theme.RailWarning
 				titleSt = m.Theme.Warning
 			}
@@ -453,13 +502,17 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				prefix = "> "
 			}
 			statusMark := ""
-			canBuy := !c.AlreadyOwned && !c.EligibilityBlocked && items.CashLocal >= c.PriceLocal
+			reqCash := c.PriceLocal
+			if c.CanAutoFinance && m.ItemFinanceAuto {
+				reqCash, _ = kernel.MulDiv(c.PriceLocal, 20, 100)
+			}
+			canBuy := !c.AlreadyOwned && !c.EligibilityBlocked && items.CashLocal >= reqCash
 			switch {
 			case c.AlreadyOwned:
 				statusMark = " " + m.tr("ui.badge.owned")
 			case c.EligibilityBlocked:
 				statusMark = " " + m.tr("ui.badge.locked")
-			case items.CashLocal < c.PriceLocal:
+			case items.CashLocal < reqCash:
 				statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
 			}
 			left := fmt.Sprintf("%s%s", prefix, c.Name)
