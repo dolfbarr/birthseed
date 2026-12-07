@@ -3,7 +3,7 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `9c91277c9e256fd9`
+- **Pack SimHash**: `a863934bde4246a5`
 - **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 43 durable items, 68 storylets
 
 ## 1. Career Income Ceilings by City (USD)
@@ -377,53 +377,53 @@ Edit any file below and run `make balance` to regenerate all charts and tables:
 | Hidden RPG & Soft Caps | `internal/domain/modern/aptitude.go`, `internal/statsdb/aptitude.go` | `SoftCapFor`, `SoftCapGainMultiplier`, `EduRateMult`, `LuckOddsBias`, `PersonalBandwidthCap`, `TraitStressDelta` | `INT/PHY/CHA/WIL/LCK 1..20`, SoftCap `35..94`, floor `0.08` |
 | Education, Faculties & Ladders | `internal/domain/modern/education_v08.go`, `packs/modern-2026/faculties.yaml`, `packs/modern-2026/careers.yaml` | `NationalDegreeSystemFor`, `SatisfiesDegree`, `EvaluateCareerMajorMatch`, `ComputeLayoffPackage`, 55-role dual IC/Mgmt ladders | ISCED 2011 6 degree tiers, 8 core faculties (24 specs), 3-stage interview loop & Garden Leave |
 
-## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v2)
+## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v3)
 
-Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO (morbidity/life expectancy), USGS/NOAA (seismic hazard), and UNODC (violent crime) via `make ingest` (`tools/ingest`):
+Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informal employment), WHO GHO (morbidity/life expectancy), USGS/NOAA/WRI (multi-hazard), and UNODC (intentional homicide) via `make ingest` (`tools/ingest`):
 
-| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | WHO Illness Risk | USGS Seismic | UNODC Crime / 100k |
+| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | Informal Emp | WHO Illness Risk | UNODC Homicide / 100k |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| United States | USA | 98.5% | 95.0% | 85.0% | 0.5% | 0.92x | 0.35 | 6.2 |
-| Germany | DEU | 99.2% | 97.0% | 74.0% | 0.4% | 0.78x | 0.08 | 0.9 |
-| Japan | JPN | 99.5% | 98.5% | 65.0% | 0.3% | 0.68x | 0.92 | 0.3 |
-| Singapore | SGP | 99.5% | 99.0% | 90.0% | 0.2% | 0.70x | 0.10 | 0.2 |
-| Turkey | TUR | 95.5% | 86.0% | 78.0% | 4.5% | 0.98x | 0.85 | 2.7 |
-| Nigeria | NGA | 68.0% | 46.0% | 12.0% | 31.0% | 1.85x | 0.05 | 19.5 |
+| United States | USA | 99.0% | 97.0% | 78.0% | 1.0% | 10.0% | 0.92x | 5.80 |
+| Germany | DEU | 99.0% | 98.0% | 72.0% | 1.0% | 10.0% | 0.78x | 0.80 |
+| Japan | JPN | 99.5% | 99.0% | 65.0% | 1.0% | 8.0% | 0.68x | 0.23 |
+| Singapore | SGP | 99.5% | 99.0% | 88.0% | 1.0% | 9.0% | 0.70x | 0.12 |
+| Turkey | TUR | 95.0% | 88.0% | 56.0% | 5.0% | 28.0% | 0.98x | 2.60 |
+| Nigeria | NGA | 68.0% | 54.0% | 14.0% | 31.0% | 88.0% | 1.85x | 17.50 |
 
 ### Per-Country School Attendance Odds by Household Wealth (`PrimaryEnrollChance` / `SecondaryEnrollChance`)
 
 | Country | Primary (Low-Income) | Primary (Middle) | Primary (Affluent) | Secondary (Low-Income) | Secondary (Middle) | Secondary (Private Plan) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| United States | 78.3% | 99.5% | 99.5% | 74.8% | 99.0% | 98.8% |
-| Germany | 79.0% | 99.5% | 99.5% | 76.8% | 99.0% | 99.0% |
-| Japan | 79.4% | 99.5% | 99.5% | 78.4% | 99.0% | 99.0% |
-| Singapore | 79.4% | 99.5% | 99.5% | 78.9% | 99.0% | 99.0% |
-| Turkey | 73.5% | 99.5% | 99.5% | 64.0% | 90.0% | 88.0% |
-| Nigeria | 34.1% | 72.0% | 84.0% | 15.0% | 50.0% | 36.0% |
+| United States | 78.6% | 99.5% | 99.5% | 76.6% | 99.0% | 99.0% |
+| Germany | 78.6% | 99.5% | 99.5% | 77.6% | 99.0% | 99.0% |
+| Japan | 79.0% | 99.5% | 99.5% | 78.6% | 99.0% | 99.0% |
+| Singapore | 79.0% | 99.5% | 99.5% | 78.6% | 99.0% | 99.0% |
+| Turkey | 72.8% | 99.0% | 99.5% | 65.8% | 92.0% | 89.8% |
+| Nigeria | 34.1% | 72.0% | 84.0% | 20.1% | 58.0% | 44.0% |
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `1m0.41s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `35.213s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.3 / 24.8 / 27.8 | $7,157 / $23.8K / $104.1K | $23.8K | 97.5% | 0.0% | 3.0 |
-| `balanced` | 50.2 / 72.0 / 87.0 | $84.6K / $536.3K / $5.28M | $516.1K | 10.0% | 0.0% | 3.0 |
-| `hedonist` | 56.4 / 75.5 / 87.4 | $3,572 / $117.6K / $1.08M | $108.3K | 12.5% | 0.0% | 1.0 |
-| `risk_founder` | 48.5 / 67.8 / 81.8 | $35.6K / $232.8K / $995.0K | $229.7K | 32.5% | 0.0% | 2.0 |
-| `frugal_investor` | 31.8 / 74.8 / 86.8 | $24.9K / $325.7K / $3.81M | $256.1K | 42.5% | 0.0% | 3.0 |
+| `grinder` | 23.4 / 24.9 / 27.6 | $7,317 / $18.5K / $62.3K | $18.5K | 97.5% | 0.0% | 3.0 |
+| `balanced` | 50.2 / 71.8 / 87.0 | $24.4K / $211.3K / $2.03M | $207.9K | 10.0% | 0.0% | 3.0 |
+| `hedonist` | 56.4 / 75.5 / 87.4 | $9,356 / $95.5K / $374.8K | $71.0K | 12.5% | 0.0% | 1.0 |
+| `risk_founder` | 51.8 / 70.2 / 84.9 | $25.2K / $161.1K / $681.9K | $127.3K | 25.0% | 0.0% | 2.0 |
+| `frugal_investor` | 32.0 / 74.8 / 86.8 | $24.5K / $155.7K / $3.58M | $155.1K | 42.5% | 0.0% | 3.0 |
 | `disadvantaged_birth` | 31.2 / 59.6 / 75.1 | $104.7K / $254.3K / $480.1K | $254.0K | 12.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 34.5 / 67.4 / 87.4 | $10.0K / $140.0K / $637.1K | $36.5K | 22.5% | 0.0% | 2.0 |
+| `adversarial_exploit_bot` | 28.8 / 68.4 / 87.5 | $7,645 / $74.3K / $439.5K | $37.4K | 17.5% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 5.2 / 28.4 / 37.5 | $618 / $1,211 / $2,405 |
-| Age 30 | 12.7 / 19.3 / 41.7 | $17.9K / $52.9K / $301.5K |
-| Age 45 | 21.9 / 42.4 / 47.2 | $46.4K / $159.3K / $976.0K |
-| Age 65 | 37.7 / 39.5 / 49.5 | $69.8K / $426.5K / $3.79M |
+| Age 18 | 4.5 / 29.9 / 37.9 | $512 / $972 / $2,271 |
+| Age 30 | 12.7 / 20.1 / 40.6 | $16.6K / $41.9K / $191.5K |
+| Age 45 | 17.6 / 42.4 / 46.4 | $32.2K / $107.5K / $669.3K |
+| Age 65 | 38.2 / 42.7 / 46.6 | $43.3K / $266.6K / $2.18M |
 
