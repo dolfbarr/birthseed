@@ -1138,6 +1138,22 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Launder Proceeds", "Легализация доходов")
 	case sim.CmdExpungeRecord:
 		return pickLang(ru, "Petition Record Expungement", "Снятие судимости")
+	case sim.CmdJoinSyndicate:
+		return pickLang(ru, "Join Crime Syndicate", "Вступить в синдикат")
+	case sim.CmdFoundSyndicateCrew:
+		return pickLang(ru, "Found Independent Crew", "Основать свой клан")
+	case sim.CmdPromoteSyndicateRank:
+		return pickLang(ru, "Promote Syndicate Rank", "Повышение в синдикате")
+	case sim.CmdRecruitCrew:
+		return pickLang(ru, "Manage Syndicate Crew", "Управление кадрами клана")
+	case sim.CmdManageSyndicateRacket:
+		return pickLang(ru, "Manage Front Racket", "Схема через свой бизнес")
+	case sim.CmdBribeOfficial:
+		return pickLang(ru, "Official Protection Retainer", "Подкуп должностного лица")
+	case sim.CmdSyndicateBuyoutClean:
+		return pickLang(ru, "Clean Syndicate Buyout", "Чистый выход из синдиката")
+	case sim.CmdAcceptWitnessProtection:
+		return pickLang(ru, "Enter Witness Protection", "Программа защиты свидетелей")
 	default:
 		return cmdType
 	}

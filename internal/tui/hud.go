@@ -342,6 +342,13 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		ht := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Heat", "Розыск"), hud.IllicitHeat)
 		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(ht), rawW: ansi.StringWidth(ht), priority: 1, onClick: openCrime})
 	}
+	if hud.InWitnessProtection {
+		wt := pickLang(ru, "WITSEC", "Защита")
+		pills = append(pills, pillSpec{rendered: m.Theme.Positive.Render(wt), rawW: ansi.StringWidth(wt), priority: 2, onClick: openCrime})
+	} else if hud.WiretapPct >= 50 {
+		wt := fmt.Sprintf("%s %d%%", pickLang(ru, "Wire", "Прослушка"), hud.WiretapPct)
+		pills = append(pills, pillSpec{rendered: m.Theme.Critical.Render(wt), rawW: ansi.StringWidth(wt), priority: 2, onClick: openCrime})
+	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))
 		for i, p := range pills {

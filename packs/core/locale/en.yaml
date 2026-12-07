@@ -846,4 +846,4 @@ strings:
   ui.syndicate.btn_witsec:
     text: "W: WITSEC"
   ui.syndicate.hint:
-    text: "S toggle tab · J/F join/found · P promote · R racket · C crew · B bribe · O buyout · Esc close"
+    text: "S tab · J/F join/found · P promote · R racket · C crew · B bribe · O buyout · Esc close"

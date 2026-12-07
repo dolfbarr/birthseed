@@ -393,6 +393,12 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					})
 					b = append(b, RenderWrappedKV(pickLang(ru, "Justice", "Право"), legLine, w, m.Theme.Label, m.Theme.Warning)...)
 				}
+				if ch.InWitnessProtection {
+					b = append(b, RenderWrappedKV(pickLang(ru, "WITSEC", "Защита"), pickLang(ru, "Protected Alias Active", "Новое имя под защитой"), w, m.Theme.Label, m.Theme.Positive)...)
+				} else if ch.SyndicateRank > 0 {
+					synText := fmt.Sprintf("%s · %s %d%%", ch.SyndicateRankText, pickLang(ru, "Wire", "Прослушка"), ch.WiretapPct)
+					b = append(b, RenderWrappedKV(pickLang(ru, "Syndicate", "Синдикат"), synText, w, m.Theme.Label, m.Theme.Warning)...)
+				}
 			} else {
 				b = append(b, WrapStyledLines(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), w, m.Theme.Muted)...)
 			}

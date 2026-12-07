@@ -152,6 +152,7 @@ type MinimizedModal struct {
 	CreditCursor            int
 	RetirementCursor        int
 	CrimeCursor             int
+	CrimeTab                int
 	CareerCursor            int
 	CredCursor              int
 	CredShowAll             bool
@@ -332,6 +333,7 @@ type Model struct {
 	RetirementNotice         string
 	ShowCrimeModal           bool
 	CrimeCursor              int
+	CrimeTab                 int
 	CrimeNotice              string
 	ItemFinanceAuto          bool
 	ShowJobSearchModal       bool
@@ -676,6 +678,7 @@ func (m *Model) MinimizeActiveModal() {
 			TitleEN:     "Justice & Operations",
 			TitleRU:     "Правосудие и операции",
 			CrimeCursor: m.CrimeCursor,
+			CrimeTab:    m.CrimeTab,
 		})
 		m.ShowCrimeModal = false
 	case m.ShowJobSearchModal:
@@ -927,6 +930,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 	case MinimizedCrime:
 		m.ShowCrimeModal = true
 		m.CrimeCursor = mm.CrimeCursor
+		m.CrimeTab = mm.CrimeTab
 		m.CrimeNotice = ""
 	case MinimizedJobSearch:
 		m.ShowJobSearchModal = true

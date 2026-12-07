@@ -103,6 +103,8 @@ func (m *Model) RestartNewLife() {
 	m.ShowFamilyPlanModal = false
 	m.ShowEstateModal = false
 	m.ShowMobilityModal = false
+	m.ShowCrimeModal = false
+	m.CrimeTab = 0
 	m.ShowActionsHub = false
 	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {
@@ -184,11 +186,19 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				pickLang(ru, "Education", "Образование"), sum.Education,
 				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW, m.Theme.Value)...,
 		)
-		if cv := m.Engine.QueryCrimeLegal(m.Lang); len(cv.Convictions) > 0 || cv.UnderworldRep > 0 {
-			recNote := fmt.Sprintf("%s: %d · %s: %.0f",
-				pickLang(ru, "Convictions", "Судимости"), len(cv.Convictions),
-				m.tr("ui.crime.underworld_rep"), cv.UnderworldRep)
-			lines = append(lines, WrapStyledLines(recNote, colW, m.Theme.Warning)...)
+		if cv := m.Engine.QueryCrimeLegal(m.Lang); len(cv.Convictions) > 0 || cv.UnderworldRep > 0 || cv.Syndicate.Rank > 0 || cv.Syndicate.InWitnessProtection {
+			if len(cv.Convictions) > 0 || cv.UnderworldRep > 0 {
+				recNote := fmt.Sprintf("%s: %d · %s: %.0f",
+					pickLang(ru, "Convictions", "Судимости"), len(cv.Convictions),
+					m.tr("ui.crime.underworld_rep"), cv.UnderworldRep)
+				lines = append(lines, WrapStyledLines(recNote, colW, m.Theme.Warning)...)
+			}
+			if cv.Syndicate.InWitnessProtection {
+				lines = append(lines, WrapStyledLines(m.tr("ui.syndicate.witsec_active"), colW, m.Theme.Positive)...)
+			} else if cv.Syndicate.Rank > 0 {
+				synBio := fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Syndicate", "Синдикат"), cv.Syndicate.RankText, cv.Syndicate.ArchetypeText)
+				lines = append(lines, WrapStyledLines(synBio, colW, m.Theme.Warning)...)
+			}
 		}
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))

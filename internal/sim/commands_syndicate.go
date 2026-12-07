@@ -754,7 +754,7 @@ func (h *manageSyndicateRacketHandler) Plan(state *kernel.WorldState, payload js
 	frontID := resolveEligibleRacketFront(state, h.eng.Components, actor.ID, p.FrontFirmID, rDef)
 	if frontID == 0 {
 		fronts, _, _, _ := countOwnedActiveBusinessFronts(state, h.eng.Components, actor.ID)
-		if fronts == 0 || p.FrontFirmID == 0 {
+		if fronts == 0 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "syndicate_racket_requires_owned_firm"}
 		}
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "syndicate_racket_sector_incompatible"}

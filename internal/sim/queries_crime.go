@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -394,12 +395,16 @@ func (e *Engine) buildSyndicateView(lang string, ws *kernel.WorldState, actor *k
 			return "", ""
 		}
 		fc, _, _ := kernel.GetComponent[modern.FirmComponent](fEnt, e.Components, modern.CompFirm)
-		secText := e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+fc.SectorID, nil))
+		secKey := fc.SectorID
+		if secKey == "retail" || secKey == "" {
+			secKey = "consumer"
+		}
+		secText := e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+secKey, nil))
 		name := ""
 		if fEnt.NameRef.Key != "" {
 			name = e.RenderTextRef(lang, fEnt.NameRef)
 		}
-		if name == "" {
+		if name == "" || strings.HasPrefix(name, "[missing:") {
 			name = secText
 		}
 		return name, secText

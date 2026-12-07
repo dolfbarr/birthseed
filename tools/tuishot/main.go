@@ -2689,6 +2689,103 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m170.ShowCrimeModal = false
 	}
 
+	// 78–80. v0.17.1 Organized Crime Syndicate Tab, RICO Indictment Modal & Post-WITSEC Relocation Desk [en + ru at 120x36].
+	if eng171, err171 := sim.NewPlayableModernEngine(17105, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 34, BiologicalSex: modern.BioSexMale,
+		GenderIdentity: modern.GenderMan, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 45_000_000, StartingEducation: 82,
+	}); err171 == nil {
+		ws171 := eng171.State
+		act171 := ws171.Entities.Get(ws171.ActiveActorID)
+		pc171, _, _ := kernel.GetComponent[modern.PersonComponent](act171, eng171.Components, modern.CompPerson)
+		pc171.UnderworldRep = 76
+		pc171.IllicitHeat = 42
+		pc171.DirtyProceedsUSD = 5_800_000
+		_ = kernel.SetComponent(act171, eng171.Components, modern.CompPerson, pc171)
+
+		front171 := ws171.Entities.Add(kernel.Entity{
+			Kind: kernel.KindBusiness, Alive: true, NameRef: kernel.NewTextRef("modern.sector.consumer", nil),
+		})
+		_ = kernel.SetComponent(front171, eng171.Components, modern.CompFirm, modern.FirmComponent{
+			CityID: pc171.ResidenceCityID, SectorID: "consumer", Currency: kernel.ReserveCurrency,
+			PlayerOwned: true, SeedCapital: 6_500_000, MonthlyRevenue: 14_000_000, Headcount: 16,
+		})
+		ws171.Graph.Add(kernel.Relation{From: act171.ID, To: front171.ID, Kind: kernel.RelOwns, CreatedAt: ws171.Clock.Tick})
+
+		_ = kernel.SetComponent(act171, eng171.Components, modern.CompSyndicate, modern.SyndicateProfileComponent{
+			Archetype: modern.SyndicateMafiaCamorra, Rank: modern.SyndRankCapo, IsIndependentCrew: true,
+			BossTrust: 84, CrewLoyalty: 78, HeatSuspicion: 28,
+			Rackets: []modern.ActiveRacket{
+				{RacketID: modern.RacketProtectionExtortion, FrontFirmID: front171.ID, Active: true, TurfBonusMult: 1.0},
+			},
+			Crew: []modern.CrewMemberRecord{
+				{ID: "c1", NameEN: "Marco V.", NameRU: "Марко В.", Role: modern.CrewRoleEnforcer, Loyalty: 76, Competence: 1.08},
+				{ID: "c2", NameEN: "Daria S.", NameRU: "Дарья С.", Role: modern.CrewRoleAccountant, Loyalty: 74, Competence: 1.12},
+				{ID: "c3", NameEN: "Tarek R.", NameRU: "Тарек Р.", Role: modern.CrewRoleSmuggler, Loyalty: 69, Competence: 1.04},
+			},
+			Bribes: []modern.BribeHook{
+				{Role: modern.BribePoliceChief, CountryISO3: "USA", Currency: kernel.ReserveCurrency, MonthlyRetainer: 420_000},
+			},
+			Investigation: modern.InvestigationState{
+				WiretapEvidence: 64, PredicateCount: 2, CaseStage: modern.CaseStageWiretapWarrant,
+			},
+		})
+
+		m171 := tui.NewModel(eng171, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m171.CrimeTab = 1
+		m171.OpenCrimeModal()
+		shots = append(shots, shotSpec{
+			Name: "78_v0171_syndicate_modal_en_120x36", Title: "worldline — 78 Syndicate Hierarchy, Front Rackets & Bribery Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m171.RenderFrame(),
+		})
+		m171.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "78_v0171_syndicate_modal_ru_120x36", Title: "worldline — 78 Синдикат, схемы через бизнес и подкуп властей [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m171.RenderFrame(),
+		})
+		m171.ShowCrimeModal = false
+		m171.CrimeTab = 0
+
+		// 79. 4-Choice RICO Conspiracy Indictment Interrupt Modal [en + ru at 120x36].
+		ricoCase := modern.LegalCase{
+			CaseID: "shot_rico_1", OffenseID: modern.OffenseUndergroundRkt, Class: modern.OffenseClassFelOrganized,
+			CountryISO3: "USA", BailUSD: 8_500_000, PleaMonths: 54, TrialMonths: 96,
+		}
+		ricoIntr := modern.BuildRICOIndictmentInterrupt(ws171.Clock.Tick, ricoCase, 0.22)
+		ricoIntr.EventSeq = ws171.NextEventSeq()
+		ws171.PendingInterrupts = []kernel.PendingInterrupt{ricoIntr}
+		m171.ShowInterrupt = true
+		m171.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "79_v0171_rico_indictment_modal_en_120x36", Title: "worldline — 79 Federal RICO Conspiracy Indictment Decision Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m171.RenderFrame(),
+		})
+		m171.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "79_v0171_rico_indictment_modal_ru_120x36", Title: "worldline — 79 Федеральное обвинение по делу ОПС (РИКО) [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m171.RenderFrame(),
+		})
+
+		// 80. Cooperate §5K1.1 -> Enter WITSEC relocation -> Relocated Life Desk [en + ru at 120x36].
+		rawCoop, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: ricoIntr.ID, ChoiceID: "rico_cooperate_5k1"})
+		if _, rErr := eng171.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawCoop}); rErr == nil && len(ws171.PendingInterrupts) > 0 {
+			wIntr := ws171.PendingInterrupts[0]
+			rawW, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: wIntr.ID, ChoiceID: "enter_witsec_family"})
+			_, _ = eng171.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawW})
+		}
+		m171W := tui.NewModel(eng171, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m171W.ActiveTab = tui.TabDesk
+		shots = append(shots, shotSpec{
+			Name: "80_v0171_witsec_relocated_desk_en_120x36", Title: "worldline — 80 Post-WITSEC Relocated Alias Life Desk & HUD Pill [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m171W.RenderFrame(),
+		})
+		m171W.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "80_v0171_witsec_relocated_desk_ru_120x36", Title: "worldline — 80 Жизнь под программой защиты свидетелей [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m171W.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

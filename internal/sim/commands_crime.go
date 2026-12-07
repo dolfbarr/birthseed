@@ -823,7 +823,11 @@ func (h *launderProceedsHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 				fc.IsSyndicateFront = true
 				_ = kernel.SetComponent(fEnt, ctx.Components, modern.CompFirm, fc)
 				if fEnt.NameRef.Key == "" {
-					bizParam = kernel.RefParam(kernel.NewTextRef("modern.sector."+fc.SectorID, nil))
+					secKey := fc.SectorID
+					if secKey == "retail" || secKey == "" {
+						secKey = "consumer"
+					}
+					bizParam = kernel.RefParam(kernel.NewTextRef("modern.sector."+secKey, nil))
 				}
 			}
 		}

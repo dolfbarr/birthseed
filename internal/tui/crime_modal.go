@@ -13,7 +13,7 @@ import (
 	"worldline/internal/sim"
 )
 
-// OpenCrimeModal opens the Underworld Operations, Laundering, Record Expungement & Prison Routine modal.
+// OpenCrimeModal opens the Underworld Operations, Laundering, Record Expungement, Syndicate & Prison Routine modal.
 func (m *Model) OpenCrimeModal() {
 	m.CrimeNotice = ""
 	if m.Engine != nil {
@@ -21,6 +21,8 @@ func (m *Model) OpenCrimeModal() {
 		limit := len(cv.Offenses) - 1
 		if cv.Incarcerated {
 			limit = len(cv.Routines) - 1
+		} else if m.CrimeTab == 1 {
+			limit = len(cv.Syndicate.Rackets) - 1
 		}
 		m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxInt(limit, 0))
 	} else {
@@ -72,6 +74,17 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m, nil
+	}
+
+	switch key {
+	case "s", "left", "right":
+		m.CrimeTab = 1 - m.CrimeTab
+		m.CrimeCursor = 0
+		m.CrimeNotice = ""
+		return m, nil
+	}
+	if m.CrimeTab == 1 {
+		return m.handleSyndicateModalKey(key, cv)
 	}
 
 	switch key {
@@ -180,6 +193,8 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 	titleKey := "ui.crime.title"
 	if cv.Incarcerated {
 		titleKey = "ui.crime.prison_title"
+	} else if m.CrimeTab == 1 {
+		titleKey = "ui.syndicate.title"
 	}
 	titleMax := maxInt(innerW-ansi.StringWidth(minBtn)-2, 20)
 	title := TruncateTail(m.tr(titleKey), titleMax, m.Theme.ASCII)
@@ -196,6 +211,41 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 		relX: maxInt(innerW-minW, 0), relY: 0, w: minW,
 		cb: func(mod *Model) tea.Cmd { mod.MinimizeActiveModal(); return nil },
 	})
+
+	if !cv.Incarcerated {
+		tab0Lbl := "[" + m.tr("ui.crime.tab_street") + "]"
+		tab1Lbl := "[" + m.tr("ui.crime.tab_syndicate") + "]"
+		tab0St, tab1St := m.Theme.Muted, m.Theme.Muted
+		if m.CrimeTab == 0 {
+			tab0St = m.Theme.Selected
+		} else {
+			tab1St = m.Theme.Selected
+		}
+		tabY := len(lines)
+		lines = append(lines, FitWidth(tab0St.Render(tab0Lbl)+"  "+tab1St.Render(tab1Lbl), innerW))
+		w0 := ansi.StringWidth(tab0Lbl)
+		w1 := ansi.StringWidth(tab1Lbl)
+		hits = append(hits,
+			hitSpec{
+				relX: 0, relY: tabY, w: minInt(w0, innerW),
+				cb: func(mod *Model) tea.Cmd {
+					mod.CrimeTab = 0
+					mod.CrimeCursor = 0
+					mod.CrimeNotice = ""
+					return nil
+				},
+			},
+			hitSpec{
+				relX: minInt(w0+2, innerW), relY: tabY, w: minInt(w1, maxInt(innerW-w0-2, 0)),
+				cb: func(mod *Model) tea.Cmd {
+					mod.CrimeTab = 1
+					mod.CrimeCursor = 0
+					mod.CrimeNotice = ""
+					return nil
+				},
+			},
+		)
+	}
 
 	moUnit := pickLang(ru, "mo", "мес.")
 
@@ -285,6 +335,10 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 		return m.finalizeModalPlacement(lines, hits, boxW, padV, padX, width, height)
 	}
 
+	if m.CrimeTab == 1 {
+		return m.renderSyndicateModalTab(cv, lines, hits, boxW, innerW, padV, padX, width, height, compact)
+	}
+
 	// Non-incarcerated: Operations, Laundering/Counsel & Criminal Record.
 	m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxInt(len(cv.Offenses)-1, 0))
 	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.crime.status_section"), innerW, m.Theme.ASCII)))
@@ -319,7 +373,7 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 
 	maxOps := 6
 	if compact {
-		maxOps = 4
+		maxOps = 3
 	}
 	startIdx := 0
 	if len(cv.Offenses) > maxOps {
@@ -442,6 +496,267 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 	lines = append(lines, FitWidth(joinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
 	xw := ansi.StringWidth(btnEsc)
 	hits = append(hits, hitSpec{
+		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,
+		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCrimeModalKey("esc"); return cmd },
+	})
+
+	return m.finalizeModalPlacement(lines, hits, boxW, padV, padX, width, height)
+}
+
+func (m *Model) handleSyndicateModalKey(key string, cv sim.CrimeLegalView) (tea.Model, tea.Cmd) {
+	sv := cv.Syndicate
+	switch key {
+	case "esc", "q":
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.maybeResumeAutoPlay()
+	case "tab":
+		m.MinimizeActiveModal()
+		return m, nil
+	case "v":
+		m.CycleIconMode()
+		return m, nil
+	case "up":
+		if m.CrimeCursor > 0 {
+			m.CrimeCursor--
+		}
+		m.CrimeNotice = ""
+		return m, nil
+	case "down":
+		if m.CrimeCursor+1 < len(sv.Rackets) {
+			m.CrimeCursor++
+		}
+		m.CrimeNotice = ""
+		return m, nil
+	case "j":
+		raw, _ := sim.MarshalPayload(sim.JoinSyndicatePayload{})
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdJoinSyndicate, Payload: raw})
+	case "f":
+		raw, _ := sim.MarshalPayload(sim.FoundSyndicateCrewPayload{})
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdFoundSyndicateCrew, Payload: raw})
+	case "p":
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPromoteSyndicateRank})
+	case "r", "enter":
+		rID := modern.RacketProtectionExtortion
+		var frontID kernel.EntityID
+		stop := false
+		if len(sv.Rackets) > 0 {
+			idx := clampInt(m.CrimeCursor, 0, len(sv.Rackets)-1)
+			chosen := sv.Rackets[idx]
+			if !chosen.Active && !chosen.CanBind {
+				for _, r := range sv.Rackets {
+					if r.CanBind {
+						chosen = r
+						break
+					}
+				}
+			}
+			rID = chosen.RacketID
+			frontID = chosen.FrontFirmID
+			stop = chosen.Active
+		}
+		raw, _ := sim.MarshalPayload(sim.ManageSyndicateRacketPayload{RacketID: rID, FrontFirmID: frontID, Stop: stop})
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdManageSyndicateRacket, Payload: raw})
+	case "c":
+		roles := modern.AllCrewRoles()
+		role := roles[len(sv.Crew)%len(roles)]
+		raw, _ := sim.MarshalPayload(sim.RecruitCrewPayload{Action: sim.CrewActionRecruit, Role: role})
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRecruitCrew, Payload: raw})
+	case "b":
+		role := modern.BribePoliceChief
+		for _, b := range sv.Bribes {
+			if !b.Active && b.CanEstablish {
+				role = b.Role
+				break
+			}
+		}
+		raw, _ := sim.MarshalPayload(sim.BribeOfficialPayload{Role: role})
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBribeOfficial, Payload: raw})
+	case "o":
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSyndicateBuyoutClean})
+	case "w":
+		raw, _ := sim.MarshalPayload(sim.AcceptWitnessProtectionPayload{IncludeFamily: true})
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdAcceptWitnessProtection, Payload: raw})
+	}
+	return m, nil
+}
+
+func (m *Model) renderSyndicateModalTab(
+	cv sim.CrimeLegalView,
+	lines []string,
+	hits []crimeHitSpec,
+	boxW, innerW, padV, padX, width, height int,
+	compact bool,
+) string {
+	ru := m.Lang == "ru"
+	sv := cv.Syndicate
+	m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxInt(len(sv.Rackets)-1, 0))
+
+	if sv.InWitnessProtection {
+		lines = append(lines, m.Theme.Positive.Render(FitWidth(m.tr("ui.syndicate.witsec_active"), innerW)))
+	} else if sv.Rank == 0 {
+		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.syndicate.unaffiliated"), innerW)))
+	} else {
+		statLine := fmt.Sprintf("%s · %s · %s: %.0f%% (%s)",
+			sv.RankText, sv.ArchetypeText,
+			m.tr("ui.syndicate.wiretap"), sv.WiretapEvidence, sv.CaseStageText)
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(statLine, innerW)))
+		metricsLine := fmt.Sprintf("%s: %.0f · %s: %.0f · %s: %.0f%% · %s: %d/%d",
+			m.tr("ui.syndicate.boss_trust"), sv.BossTrust,
+			m.tr("ui.syndicate.crew_loyalty"), sv.CrewLoyalty,
+			m.tr("ui.syndicate.suspicion"), sv.HeatSuspicion,
+			pickLang(ru, "Crew", "Кадры"), len(sv.Crew), sv.CrewCap)
+		lines = append(lines, m.Theme.Value.Render(FitWidth(metricsLine, innerW)))
+	}
+
+	if !compact {
+		lines = append(lines, "")
+	}
+	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.syndicate.rackets_section"), innerW, m.Theme.ASCII)))
+	if sv.Rank == 0 || len(sv.Rackets) == 0 {
+		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.syndicate.no_rackets"), innerW)))
+	} else {
+		maxRkts := 5
+		if compact {
+			maxRkts = 3
+		}
+		endIdx := minInt(maxRkts, len(sv.Rackets))
+		for i := 0; i < endIdx; i++ {
+			r := sv.Rackets[i]
+			prefix := "  "
+			rTitleW := 34
+			if ru {
+				rTitleW = 30
+			}
+			if compact {
+				rTitleW = 22
+			}
+			maxStatusW := maxInt(innerW-rTitleW-4, 20)
+			st := m.Theme.Muted
+			statusTxt := TruncateTail(r.BlockedReason, maxStatusW, m.Theme.ASCII)
+			if r.Active {
+				st = m.Theme.Positive
+				statusTxt = fmt.Sprintf("[%s · %s]", pickLang(ru, "ACTIVE", "АКТИВНА"), TruncateTail(r.FrontFirmName, maxInt(maxStatusW-12, 12), m.Theme.ASCII))
+			} else if r.CanBind {
+				st = m.Theme.Value
+				statusTxt = pickLang(ru, "[Ready]", "[Доступна]")
+			}
+			if i == m.CrimeCursor {
+				prefix = "> "
+				st = m.Theme.Selected
+			}
+			line := fmt.Sprintf("%s%s %s", prefix, FitWidth(TruncateTail(r.Title, rTitleW, m.Theme.ASCII), rTitleW), statusTxt)
+			relY := len(lines)
+			lines = append(lines, st.Render(FitWidth(line, innerW)))
+			idxCopy := i
+			hits = append(hits, crimeHitSpec{
+				relX: 0, relY: relY, w: innerW,
+				cb: func(mod *Model) tea.Cmd {
+					mod.CrimeCursor = idxCopy
+					_, cmd := mod.handleCrimeModalKey("r")
+					return cmd
+				},
+			})
+		}
+	}
+
+	if !compact {
+		lines = append(lines, "")
+	}
+	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.syndicate.crew_section"), innerW, m.Theme.ASCII)))
+
+	var crewParts []string
+	for i, cm := range sv.Crew {
+		if i >= 3 {
+			crewParts = append(crewParts, fmt.Sprintf("+%d", len(sv.Crew)-3))
+			break
+		}
+		crewParts = append(crewParts, fmt.Sprintf("%s (%s)", cm.Name, cm.RoleText))
+	}
+	crewStr := pickLang(ru, "No crew yet", "Бойцы не наняты")
+	if len(crewParts) > 0 {
+		crewStr = strings.Join(crewParts, ", ")
+	}
+	var bribeParts []string
+	for _, b := range sv.Bribes {
+		if b.Active {
+			bribeParts = append(bribeParts, fmt.Sprintf("%s (%s)", b.RoleText, b.MonthlyFeeText))
+		}
+	}
+	bribeStr := pickLang(ru, "None", "Нет")
+	if len(bribeParts) > 0 {
+		bribeStr = strings.Join(bribeParts, ", ")
+	}
+	if compact {
+		comb := fmt.Sprintf("%s: %d/%d · %s: %s", pickLang(ru, "Crew", "Кадры"), len(sv.Crew), sv.CrewCap, pickLang(ru, "Bribes", "Связи"), bribeStr)
+		lines = append(lines, m.Theme.Value.Render(FitWidth(comb, innerW)))
+	} else {
+		lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s (%d/%d): %s", pickLang(ru, "Crew", "Кадры"), len(sv.Crew), sv.CrewCap, crewStr), innerW)))
+		lines = append(lines, m.Theme.Value.Render(FitWidth(fmt.Sprintf("%s: %s", pickLang(ru, "Officials", "Связи"), bribeStr), innerW)))
+	}
+
+	lines = append(lines, m.Theme.RuleLine(innerW))
+	if m.CrimeNotice != "" {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.CrimeNotice, innerW)))
+	} else {
+		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.syndicate.hint"), innerW)))
+	}
+
+	btnY := len(lines)
+	var barParts []string
+	bx := 0
+	addSynBtn := func(lbl string, st lipgloss.Style, k string) {
+		barParts = append(barParts, st.Render(lbl))
+		bw := ansi.StringWidth(lbl)
+		kCopy := k
+		if bx < innerW {
+			hits = append(hits, crimeHitSpec{
+				relX: bx, relY: btnY, w: minInt(bw, innerW-bx),
+				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCrimeModalKey(kCopy); return cmd },
+			})
+		}
+		bx += bw + 1
+	}
+	styleIf := func(ok bool) lipgloss.Style {
+		if ok {
+			return m.Theme.Positive
+		}
+		return m.Theme.Locked
+	}
+	if sv.Rank == 0 {
+		addSynBtn("["+m.tr("ui.syndicate.btn_join")+"]", styleIf(sv.CanJoin), "j")
+		addSynBtn("["+m.tr("ui.syndicate.btn_found")+"]", styleIf(sv.CanFound), "f")
+	} else {
+		addSynBtn("["+m.tr("ui.syndicate.btn_promote")+"]", styleIf(sv.CanPromote), "p")
+		addSynBtn("["+m.tr("ui.syndicate.btn_racket")+"]", m.Theme.Badge, "r")
+		addSynBtn("["+m.tr("ui.syndicate.btn_crew")+"]", styleIf(sv.Rank >= modern.SyndRankCapo && len(sv.Crew) < sv.CrewCap), "c")
+		addSynBtn("["+m.tr("ui.syndicate.btn_bribe")+"]", m.Theme.Badge, "b")
+		addSynBtn("["+m.tr("ui.syndicate.btn_buyout")+"]", styleIf(sv.CanBuyout), "o")
+	}
+	if sv.CanWITSEC {
+		addSynBtn("["+m.tr("ui.syndicate.btn_witsec")+"]", m.Theme.Positive, "w")
+	}
+
+	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	lines = append(lines, FitWidth(joinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
+	xw := ansi.StringWidth(btnEsc)
+	hits = append(hits, crimeHitSpec{
 		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,
 		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCrimeModalKey("esc"); return cmd },
 	})
