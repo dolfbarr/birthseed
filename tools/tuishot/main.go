@@ -2786,6 +2786,79 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// 81–83. v0.17.2 Civic Office Modal (Ladder & Campaign/Policy tabs) & Political Scandal Interrupt [en + ru at 120x36].
+	if eng172, err172 := sim.NewPlayableModernEngine(17205, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 39, BiologicalSex: modern.BioSexFemale,
+		GenderIdentity: modern.GenderWoman, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 32_000_000, StartingEducation: 90,
+	}); err172 == nil {
+		ws172 := eng172.State
+		act172 := ws172.Entities.Get(ws172.ActiveActorID)
+		act172.BaseStats["core:stat:reputation"] = 86
+		pc172, _, _ := kernel.GetComponent[modern.PersonComponent](act172, eng172.Components, modern.CompPerson)
+		pc172.EarnedDegrees = append(pc172.EarnedDegrees, modern.EarnedDegree{
+			Tier: modern.DegreeMasters, MajorID: "public_policy_diplomacy", CountryISO3: "USA",
+		})
+		pc172.CivicOffice = &modern.CivicOfficeState{
+			CountryID: pc172.ResidenceCountryID, CountryISO3: "USA", CityID: pc172.ResidenceCityID,
+			Currency: kernel.ReserveCurrency, Track: modern.CivicModeElectoral, Rung: 2,
+			TitleKey: "modern.civic.title.mayor", TermEndTick: ws172.Clock.Tick + 32,
+			ApprovalRating: 68, PeakRung: 2, CampaignActive: true, CampaignTargetRung: 3,
+			CampaignResolveTick: ws172.Clock.Tick + 6, CampaignWarChestLocal: 1_800_000,
+			CampaignBoostLogOdds: 0.25, IllicitFundsTaken: 1, ScandalHeat: 42,
+		}
+		_ = kernel.SetComponent(act172, eng172.Components, modern.CompPerson, pc172)
+
+		cEnt172 := ws172.Entities.Get(pc172.ResidenceCountryID)
+		cc172, _, _ := kernel.GetComponent[modern.CountryComponent](cEnt172, eng172.Components, modern.CompCountry)
+		cc172.AntiCorruptionUntilTick = ws172.Clock.Tick + 10
+		_ = kernel.SetComponent(cEnt172, eng172.Components, modern.CompCountry, cc172)
+
+		m172 := tui.NewModel(eng172, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m172.CivicTab = 0
+		m172.CivicCursor = 2
+		m172.OpenCivicModal()
+		shots = append(shots, shotSpec{
+			Name: "81_v0172_civic_modal_en_120x36", Title: "worldline — 81 Civic Office Ladder & Electoral Campaign Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m172.RenderFrame(),
+		})
+		m172.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "81_v0172_civic_modal_ru_120x36", Title: "worldline — 81 Политическая лестница и избирательная кампания [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m172.RenderFrame(),
+		})
+
+		m172.Lang = "en"
+		m172.CivicTab = 1
+		m172.CivicCursor = 0
+		m172.OpenCivicModal()
+		shots = append(shots, shotSpec{
+			Name: "82_v0172_civic_policy_modal_en_120x36", Title: "worldline — 82 Campaign Operations & National Policy Levers Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m172.RenderFrame(),
+		})
+		m172.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "82_v0172_civic_policy_modal_ru_120x36", Title: "worldline — 82 Штаб кампании и законодательные рычаги [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m172.RenderFrame(),
+		})
+
+		m172.ShowCivicModal = false
+		scandalIntr := modern.BuildPoliticalScandalInterrupt(ws172.Clock.Tick, modern.CivicTrackCPRES, 0.58, "$35,000")
+		scandalIntr.EventSeq = ws172.NextEventSeq()
+		ws172.PendingInterrupts = []kernel.PendingInterrupt{scandalIntr}
+		m172.ShowInterrupt = true
+		m172.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "83_v0172_scandal_hearing_en_120x36", Title: "worldline — 83 Ethics Inquiry & Political Scandal Interrupt Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m172.RenderFrame(),
+		})
+		m172.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "83_v0172_scandal_hearing_ru_120x36", Title: "worldline — 83 Парламентское расследование и политический скандал [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m172.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

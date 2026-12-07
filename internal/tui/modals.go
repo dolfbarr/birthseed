@@ -1154,6 +1154,18 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Clean Syndicate Buyout", "Чистый выход из синдиката")
 	case sim.CmdAcceptWitnessProtection:
 		return pickLang(ru, "Enter Witness Protection", "Программа защиты свидетелей")
+	case sim.CmdDeclareCandidacy:
+		return pickLang(ru, "Declare Political Candidacy", "Выдвинуть кандидатуру на выборы")
+	case sim.CmdApplyCivicAppointment:
+		return pickLang(ru, "Apply for Civic Appointment", "Заявка на госдолжность")
+	case sim.CmdCampaignAction:
+		return pickLang(ru, "Run Campaign Operation", "Провести акцию кампании")
+	case sim.CmdEnactCivicPolicy:
+		return pickLang(ru, "Enact Civic Policy / Bill", "Принять закон / указ")
+	case sim.CmdAcceptIllicitCampaignFunds:
+		return pickLang(ru, "Accept Covert Campaign Funds", "Принять теневое финансирование")
+	case sim.CmdResignCivicOffice:
+		return pickLang(ru, "Resign from Civic Office", "Уйти в отставку с поста")
 	default:
 		return cmdType
 	}

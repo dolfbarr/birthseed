@@ -124,6 +124,7 @@ const (
 	MinimizedMobility
 	MinimizedRetirement
 	MinimizedCrime
+	MinimizedCivic
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -153,6 +154,8 @@ type MinimizedModal struct {
 	RetirementCursor        int
 	CrimeCursor             int
 	CrimeTab                int
+	CivicCursor             int
+	CivicTab                int
 	CareerCursor            int
 	CredCursor              int
 	CredShowAll             bool
@@ -335,6 +338,10 @@ type Model struct {
 	CrimeCursor              int
 	CrimeTab                 int
 	CrimeNotice              string
+	ShowCivicModal           bool
+	CivicCursor              int
+	CivicTab                 int
+	CivicNotice              string
 	ItemFinanceAuto          bool
 	ShowJobSearchModal       bool
 	JobModalNotice           string
@@ -681,6 +688,16 @@ func (m *Model) MinimizeActiveModal() {
 			CrimeTab:    m.CrimeTab,
 		})
 		m.ShowCrimeModal = false
+	case m.ShowCivicModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:        MinimizedCivic,
+			RefID:       "civic",
+			TitleEN:     "Civic Office & Elections",
+			TitleRU:     "Выборы и госслужба",
+			CivicCursor: m.CivicCursor,
+			CivicTab:    m.CivicTab,
+		})
+		m.ShowCivicModal = false
 	case m.ShowJobSearchModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:         MinimizedJobSearch,
@@ -932,6 +949,11 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.CrimeCursor = mm.CrimeCursor
 		m.CrimeTab = mm.CrimeTab
 		m.CrimeNotice = ""
+	case MinimizedCivic:
+		m.ShowCivicModal = true
+		m.CivicCursor = mm.CivicCursor
+		m.CivicTab = mm.CivicTab
+		m.CivicNotice = ""
 	case MinimizedJobSearch:
 		m.ShowJobSearchModal = true
 		m.CareerCursor = mm.CareerCursor
@@ -1058,7 +1080,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
 			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
-			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowRetirementModal && !m.ShowCrimeModal && !m.ShowJobSearchModal &&
+			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowRetirementModal && !m.ShowCrimeModal && !m.ShowCivicModal && !m.ShowJobSearchModal &&
 			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
 			return m.handleLaunchSandboxKey(msg)
 		}
@@ -1069,7 +1091,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *Model) isModalBlockingClock() bool {
 	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
-		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowRetirementModal || m.ShowCrimeModal || m.ShowJobSearchModal ||
+		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowRetirementModal || m.ShowCrimeModal || m.ShowCivicModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
 		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
@@ -1327,6 +1349,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowCrimeModal {
 		return m.handleCrimeModalKey(key)
+	}
+	if m.ShowCivicModal {
+		return m.handleCivicModalKey(key)
 	}
 	if m.ShowJobSearchModal {
 		return m.handleJobSearchModalKey(key)
@@ -3147,6 +3172,9 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "k":
 		m.ForkTimeline()
+	case "o":
+		m.Playing = false
+		m.OpenCivicModal()
 	case "b":
 		m.SwitchNextTimeline()
 	case "d":
@@ -3550,6 +3578,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowCrimeModal {
 		return m.RenderCrimeModal(w, h)
+	}
+	if m.ShowCivicModal {
+		return m.RenderCivicModal(w, h)
 	}
 	if m.ShowJobSearchModal {
 		return m.RenderJobSearchModal(w, h)

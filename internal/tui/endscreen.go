@@ -105,6 +105,8 @@ func (m *Model) RestartNewLife() {
 	m.ShowMobilityModal = false
 	m.ShowCrimeModal = false
 	m.CrimeTab = 0
+	m.ShowCivicModal = false
+	m.CivicTab = 0
 	m.ShowActionsHub = false
 	m.Seed = nextEntropySeed(m.Seed)
 	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {
@@ -199,6 +201,14 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				synBio := fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Syndicate", "Синдикат"), cv.Syndicate.RankText, cv.Syndicate.ArchetypeText)
 				lines = append(lines, WrapStyledLines(synBio, colW, m.Theme.Warning)...)
 			}
+		}
+		if civ := m.Engine.QueryCivicOffice(m.Lang); civ.InOffice || civ.PeakRung > 0 {
+			civLbl := civ.TitleText
+			if civLbl == "" {
+				civLbl = m.tr(fmt.Sprintf("modern.civic.track.%s", civ.CivicTrack))
+			}
+			civBio := fmt.Sprintf("%s: R%d · %s", pickLang(ru, "Civic Office", "Госслужба"), maxInt(civ.Rung, civ.PeakRung), civLbl)
+			lines = append(lines, WrapStyledLines(civBio, colW, m.Theme.Positive)...)
 		}
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))

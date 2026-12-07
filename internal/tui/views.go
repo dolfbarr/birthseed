@@ -887,11 +887,12 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	searchBtn := pickLang(ru, "[G: Search 1,116 Cities]", "[G: Поиск 1 116 городов]")
-	moveBtn := pickLang(ru, "[R: Move to Selected]", "[R: Переехать]")
+	searchBtn := pickLang(ru, "[G: 1,116 Cities]", "[G: 1 116 городов]")
+	moveBtn := pickLang(ru, "[R: Move Here]", "[R: Переехать]")
 	visasBtn := m.tr("ui.world.visas_btn")
 	ictBtn := m.tr("ui.world.btn_ict")
-	forkBtn := pickLang(ru, "[K: Fork Timeline]", "[K: Новая ветка]")
+	civicBtn := m.tr("ui.world.btn_civic")
+	forkBtn := pickLang(ru, "[K: Fork]", "[K: Ветка]")
 	diffBtn := pickLang(ru, "[D: Compare]", "[D: Сравнить]")
 	m.CityCursor = clampInt(m.CityCursor, 0, maxInt(len(world.Cities)-1, 0))
 	canRelocateSelected := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent && world.Cities[m.CityCursor].EligibleNow
@@ -910,9 +911,9 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	}
 	var bar string
 	if m.IsSandboxMode() {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn) + "  " + m.Theme.Badge.Render(civicBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
 	} else {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn) + "  " + m.Theme.Badge.Render(civicBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -931,8 +932,11 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	ax += vw + 2
 	tw := ansi.StringWidth(ictBtn)
 	m.addHit(ax, topY, ax+tw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("t"); return cmd })
+	ax += tw + 2
+	cw := ansi.StringWidth(civicBtn)
+	m.addHit(ax, topY, ax+cw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("o"); return cmd })
 	if m.IsSandboxMode() {
-		ax += tw + 2
+		ax += cw + 2
 		fw := ansi.StringWidth(forkBtn)
 		m.addHit(ax, topY, ax+fw-1, topY, func(mod *Model) tea.Cmd { mod.ForkTimeline(); return nil })
 		ax += fw + 2

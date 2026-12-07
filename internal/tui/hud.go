@@ -349,6 +349,14 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		wt := fmt.Sprintf("%s %d%%", pickLang(ru, "Wire", "Прослушка"), hud.WiretapPct)
 		pills = append(pills, pillSpec{rendered: m.Theme.Critical.Render(wt), rawW: ansi.StringWidth(wt), priority: 2, onClick: openCrime})
 	}
+	openCivic := func(mod *Model) tea.Cmd { mod.OpenCivicModal(); return nil }
+	if hud.CivicRung > 0 && hud.CivicTitleText != "" {
+		cPill := fmt.Sprintf("%s %.0f%%", hud.CivicTitleText, hud.CivicApproval)
+		pills = append(pills, pillSpec{rendered: m.Theme.Positive.Render(cPill), rawW: ansi.StringWidth(cPill), priority: 1, compact: fmt.Sprintf("R%d", hud.CivicRung), style: m.Theme.Positive, hasStyle: true, onClick: openCivic})
+	} else if hud.CivicCampaignActive {
+		cPill := pickLang(ru, "Running", "Выборы")
+		pills = append(pills, pillSpec{rendered: m.Theme.Badge.Render(cPill), rawW: ansi.StringWidth(cPill), priority: 1, onClick: openCivic})
+	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))
 		for i, p := range pills {
