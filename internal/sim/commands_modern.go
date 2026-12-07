@@ -2611,7 +2611,7 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if p.AccompanyFamily && partnerPlan == "" {
 		partnerPlan = "move_together"
 	}
-	if tCity.CountryID != pc.ResidenceCountryID && accompanyFamily && h.eng.HasAccompanyingEligibleFamily() {
+	if tCity.CountryID != pc.ResidenceCountryID && accompanyFamily && len(collectAccompanyingFamilyIDsForISO(state, h.eng.Components, actor.ID, tCC.ISO3)) > 0 {
 		movingCost = kernel.Amount(math.Round(float64(movingCost) * modern.FamilyFinancialMultiplier(true)))
 	}
 	exitTaxFromLocal := quote.EstExitTaxLocal
@@ -2743,6 +2743,7 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		pc.ResidencyMonths = 0 // resets consecutive stay streak while preserving cumulative CountryStayMonths
 		modern.RecordRecentMove(&pc, ws.Clock.Tick)
 		tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+		syncForeignUnionTagsOnCountryMove(ws, ctx.Components, p.ActorID, tISO)
 		for _, v := range append([]modern.VisaRecord(nil), pc.ActiveVisas...) {
 			if v.Kind == modern.VisaAsylum && v.AsylumOriginISO3 != "" && strings.EqualFold(v.AsylumOriginISO3, tISO) {
 				modern.RemoveVisaRecord(&pc, v.CountryISO3, modern.VisaAsylum)
@@ -2824,8 +2825,7 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	if p.TargetCountryID != p.FromCountryID {
 		h.eng.checkBorderDraftEvasionArrest(ctx, actor, &pc, p.TargetCountryID)
 	}
-	if p.TargetCountryID != p.FromCountryID && p.AccompanyFamily && len(collectAccompanyingFamilyIDs(ws, ctx.Components, p.ActorID)) > 0 {
-		tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+	if tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID); p.TargetCountryID != p.FromCountryID && p.AccompanyFamily && len(collectAccompanyingFamilyIDsForISO(ws, ctx.Components, p.ActorID, tISO)) > 0 {
 		moveAccompanyingFamily(ctx, p.ActorID, &pc, tISO, p.TargetCountryID, p.TargetCityID)
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	} else if p.PartnerID != 0 {
@@ -2836,8 +2836,21 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 			pEnt := ws.Entities.Get(p.PartnerID)
 			switch p.PartnerPlan {
 			case "move_together":
+				partnerCanMove := true
+				if p.TargetCountryID != p.FromCountryID && pEnt != nil && (pRel.Kind == kernel.RelSpouse || pRel.Kind == kernel.RelCivilPartner) {
+					if pPC, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP && modern.IsSameSexCouple(pc, pPC) {
+						tISO := resolveCountryISO3(ws, ctx.Components, p.TargetCountryID)
+						if _, visaElig := modern.EvaluateForeignUnionOnRelocation(tISO, true, pRel.Kind == kernel.RelSpouse); !visaElig {
+							pCit := resolveCountryISO3(ws, ctx.Components, pPC.CitizenshipCountryID)
+							pAV := modern.FindActiveVisa(pPC.ActiveVisas, tISO, ws.Clock.Tick)
+							if !modern.HasCitizenship(pPC, pCit, tISO) && pAV == nil {
+								partnerCanMove = false
+							}
+						}
+					}
+				}
 				rng := kernel.SplitRNG(ws.Seed, "relocate_partner", p.PartnerID, ws.Clock.Tick)
-				if pEnt != nil && pEnt.Alive && rng.Float64() < p.PartnerMoveOdds {
+				if partnerCanMove && pEnt != nil && pEnt.Alive && rng.Float64() < p.PartnerMoveOdds {
 					if pPC, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP {
 						oldPartnerCity := pPC.ResidenceCityID
 						pPC.ResidenceCityID = p.TargetCityID

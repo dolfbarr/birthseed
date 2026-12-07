@@ -220,6 +220,39 @@ func TestV0132SurrogacyAdoptionMatchAndNeedCashErrors(t *testing.T) {
 	if sv := eng.QuerySocial("en"); sv.ActiveSurrogacyMonthsLeft <= 0 {
 		t.Fatalf("expected ActiveSurrogacyMonthsLeft > 0, got %d", sv.ActiveSurrogacyMonthsLeft)
 	}
+	if socDEU, okS, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, eng.Components, modern.CompSocial); !okS || socDEU.ActiveSurrogacy == nil || socDEU.ActiveSurrogacy.ExtraterritorialRisk {
+		t.Fatalf("expected DEU cross-border surrogacy NOT to set ExtraterritorialRisk, got %+v", socDEU.ActiveSurrogacy)
+	}
+	// Verify ITA (only country with ExtraterritorialSurrBan=true) sets ExtraterritorialRisk=true.
+	itaID, err := eng.PromoteCountryToActive("ITA")
+	if err != nil {
+		t.Fatalf("PromoteCountryToActive ITA: %v", err)
+	}
+	var romeID kernel.EntityID
+	for _, cid := range eng.State.Entities.ByKind(kernel.KindCity) {
+		if ci, okC, _ := kernel.GetComponent[modern.CityComponent](eng.State.Entities.Get(cid), eng.Components, modern.CompCity); okC && ci.CountryID == itaID {
+			romeID = cid
+			break
+		}
+	}
+	origPC, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	socITAPre, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, eng.Components, modern.CompSocial)
+	origSurr := socITAPre.ActiveSurrogacy
+	socITAPre.ActiveSurrogacy = nil
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompSocial, socITAPre)
+	pcITA := origPC
+	pcITA.ResidenceCountryID = itaID
+	pcITA.ResidenceCityID = romeID
+	pcITA.CitizenshipCountryID = itaID
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcITA)
+	mustApply(t, eng, sim.CmdFamilyPlan, sim.FamilyPlanPayload{Kind: "start_surrogacy", PartnerID: partnerID, CrossBorder: true})
+	if socITAPost, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, eng.Components, modern.CompSocial); socITAPost.ActiveSurrogacy == nil || !socITAPost.ActiveSurrogacy.ExtraterritorialRisk {
+		t.Fatalf("expected ITA cross-border surrogacy to set ExtraterritorialRisk=true, got %+v", socITAPost.ActiveSurrogacy)
+	} else {
+		socITAPost.ActiveSurrogacy = origSurr
+		_ = kernel.SetComponent(actor, eng.Components, modern.CompSocial, socITAPost)
+	}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, origPC)
 
 	// 2. Legal/financial adoption gates & request_prep_time / withdraw_match / welcome_child_home.
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)

@@ -752,6 +752,11 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		WealthGini:             lc.WealthGini,
 		AnnualBirths:           lc.AnnualBirths,
 		TZOffset:               lc.TZOffset,
+		RegimeType:             lc.RegimeType,
+		CivicTrack:             lc.CivicTrack,
+		SemiConstMonarchy:      lc.SemiConstMonarchy,
+		ElectionCycleTicks:     lc.ElectionCycleTicks,
+		ExecTermLimit:          lc.ExecTermLimit,
 		CentralBankID:          cbEnt.ID,
 		TreasuryID:             trEnt.ID,
 		HouseholdPoolID:        hhEnt.ID,
@@ -788,6 +793,10 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		GoldenVisaMinUSD:          mobProf.GoldenVisaMinUSD,
 		GoldenVisaAllowRealEstate: mobProf.GoldenVisaAllowRealEstate,
 		VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
+		CorruptionIndex:           lc.CorruptionIndex,
+		RuleOfLaw:                 lc.RuleOfLaw,
+		EnforcementClearanceMult:  lc.EnforcementClearanceMult,
+		SentencingTier:            lc.SentencingTier,
 	}
 	modern.HydrateCountryPension(&promCC)
 	modern.HydrateCountryGovernance(&promCC)
@@ -1012,13 +1021,20 @@ func (e *Engine) PromoteCityToActive(cityDefID string) (kernel.EntityID, kernel.
 		Alive:     true,
 	})
 	if err := kernel.SetComponent(cityEnt, e.Components, modern.CompCity, modern.CityComponent{
-		CountryID:        countryEntID,
-		Population:       ci.Population,
-		CostOfLivingMult: ci.CostOfLivingMult,
-		MedianFormalWage: ci.MedianFormalWage,
-		PropertyIndex:    ci.PropertyIndex,
-		RentIndex:        ci.RentIndex,
-		MonthlyDepthUSD:  ci.MonthlyDepthUSD,
+		CountryID:              countryEntID,
+		Population:             ci.Population,
+		CostOfLivingMult:       ci.CostOfLivingMult,
+		MedianFormalWage:       ci.MedianFormalWage,
+		PropertyIndex:          ci.PropertyIndex,
+		RentIndex:              ci.RentIndex,
+		MonthlyDepthUSD:        ci.MonthlyDepthUSD,
+		SectorBonuses:          ci.SectorBonuses,
+		SeismicAnnualProb:      ci.SeismicAnnualProb,
+		CycloneAnnualProb:      ci.CycloneAnnualProb,
+		FloodAnnualProb:        ci.FloodAnnualProb,
+		DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
+		CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
+		BuildingCodeResilience: ci.BuildingCodeResilience,
 	}); err != nil {
 		return 0, 0, err
 	}

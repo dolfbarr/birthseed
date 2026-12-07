@@ -283,28 +283,29 @@ func inferVisaQualAndSector(pc modern.PersonComponent, car modern.CareerComponen
 }
 
 type applyVisaPlan struct {
-	ActorID          kernel.EntityID
-	FromCountryID    kernel.EntityID
-	FromCurrency     kernel.ResourceID
-	TargetISO3       string
-	Kind             string
-	NeedsPromote     bool
-	CapitalDefID     string
-	Currency         kernel.ResourceID
-	FeeLocal         kernel.Amount
-	LockLocal        kernel.Amount
-	FundsProofLocal  kernel.Amount
-	DepthUSD         kernel.Amount
-	FinalOdds        float64
-	SectorID         string
-	SponsorSpouseID  kernel.EntityID
-	AccompanyFamily  bool
-	WHVDurationMo    int
-	WHVIsStudentSWT  bool
-	DNVDurationMo    int
-	DNVRenewLeft     int
-	AsylumOriginISO3 string
-	AsylumTravelCost kernel.Amount
+	ActorID               kernel.EntityID
+	FromCountryID         kernel.EntityID
+	FromCurrency          kernel.ResourceID
+	TargetISO3            string
+	Kind                  string
+	NeedsPromote          bool
+	CapitalDefID          string
+	Currency              kernel.ResourceID
+	FeeLocal              kernel.Amount
+	LockLocal             kernel.Amount
+	FundsProofLocal       kernel.Amount
+	DepthUSD              kernel.Amount
+	FinalOdds             float64
+	SectorID              string
+	SponsorSpouseID       kernel.EntityID
+	AccompanyFamily       bool
+	WHVDurationMo         int
+	WHVIsStudentSWT       bool
+	DNVDurationMo         int
+	DNVRenewLeft          int
+	AsylumOriginISO3      string
+	AsylumOriginCityDefID string
+	AsylumTravelCost      kernel.Amount
 }
 
 type applyVisaHandler struct{ eng *Engine }
@@ -357,7 +358,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 
 	var feeLocal, lockLocal, travelLocal, fundsProofLocal kernel.Amount
 	var oddsRes modern.LogOddsResult
-	var sectorID, origISO string
+	var sectorID, origISO, origCityDef string
 	var sponsorSpouseID kernel.EntityID
 	var whvDurMo, dnvDurMo, dnvRenewLeft int
 	var whvSWT bool
@@ -450,6 +451,15 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 				PrereqTextEN: "Citizen/PR Spouse",
 				PrereqTextRU: "Брак с гр./ПМЖ",
 				Detail:       "spouse_visa_requires_partner",
+			}
+		}
+		pPC, _, _ := kernel.GetComponent[modern.PersonComponent](partnerEnt, h.eng.Components, modern.CompPerson)
+		if modern.IsSameSexCouple(pc, pPC) {
+			if _, visaEligible := modern.EvaluateForeignUnionOnRelocation(iso, true, partnerRel.Kind == kernel.RelSpouse); !visaEligible {
+				return ActionPlan{}, &ActionBlockedError{
+					Status: wire.ActionStatusBlocked,
+					Detail: "modern.err.samesex_union_not_recognized",
+				}
 			}
 		}
 		sponsorSpouseID = partnerEnt.ID
@@ -546,6 +556,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 		eligRes, sogRes, boostRes := modern.EligibleForAsylumPathway(resCC.ISO3, resCityDef, resStab, resCC.SanctionRisk, pc)
 		origISO = resCC.ISO3
+		origCityDef = resCityDef
 		finalSog, finalBoost, finalStab, finalSanc := sogRes, boostRes, resStab, resCC.SanctionRisk
 		if !eligRes && citISO != "" && !strings.EqualFold(citISO, resCC.ISO3) {
 			citStab := 70.0
@@ -556,6 +567,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			if eligCit {
 				eligRes = true
 				origISO = citISO
+				origCityDef = ""
 				finalSog, finalBoost, finalStab, finalSanc = sogCit, boostCit, citStab, 0
 			}
 		}
@@ -567,7 +579,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 		if finalSog {
 			tier := modern.EffectiveUnionTierForCity(iso, tgt.CapitalDefID)
-			if tier == modern.UnionCriminalizedPrison || tier == modern.UnionCriminalizedCapital {
+			if tier != modern.UnionMarriageEqual && tier != modern.UnionCivilUnion {
 				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "asylum_destination_unsafe"}
 			}
 		}
@@ -577,12 +589,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			travelLocal = 100
 		}
 		if !canAffordWithAutoFX(state, actor.ID, resCC.Currency, resCC.Currency, travelLocal) {
-			return ActionPlan{}, &ActionBlockedError{
-				Status:        wire.ActionStatusNeedCash,
-				RequiredMinor: travelLocal,
-				RequiredCcy:   resCC.Currency,
-				Detail:        "insufficient funds for asylum emergency travel",
-			}
+			travelLocal = 0
 		}
 		oddsRes = modern.ComputeAsylumRecognitionOdds(finalStab, finalSanc, finalSog, finalBoost)
 
@@ -765,28 +772,29 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		GuaranteedDeltas: deltas,
 		Odds:             oddsFromResult(h.eng, "en", oddsRes),
 		InternalData: applyVisaPlan{
-			ActorID:          actor.ID,
-			FromCountryID:    pc.ResidenceCountryID,
-			FromCurrency:     resCC.Currency,
-			TargetISO3:       iso,
-			Kind:             p.Kind,
-			NeedsPromote:     !tgt.Promoted,
-			CapitalDefID:     tgt.CapitalDefID,
-			Currency:         tgt.Currency,
-			FeeLocal:         feeLocal,
-			LockLocal:        lockLocal,
-			FundsProofLocal:  fundsProofLocal,
-			DepthUSD:         1_000_000_000,
-			FinalOdds:        oddsRes.FinalOdds,
-			SectorID:         sectorID,
-			SponsorSpouseID:  sponsorSpouseID,
-			AccompanyFamily:  p.AccompanyFamily,
-			WHVDurationMo:    whvDurMo,
-			WHVIsStudentSWT:  whvSWT,
-			DNVDurationMo:    dnvDurMo,
-			DNVRenewLeft:     dnvRenewLeft,
-			AsylumOriginISO3: origISO,
-			AsylumTravelCost: travelLocal,
+			ActorID:               actor.ID,
+			FromCountryID:         pc.ResidenceCountryID,
+			FromCurrency:          resCC.Currency,
+			TargetISO3:            iso,
+			Kind:                  p.Kind,
+			NeedsPromote:          !tgt.Promoted,
+			CapitalDefID:          tgt.CapitalDefID,
+			Currency:              tgt.Currency,
+			FeeLocal:              feeLocal,
+			LockLocal:             lockLocal,
+			FundsProofLocal:       fundsProofLocal,
+			DepthUSD:              1_000_000_000,
+			FinalOdds:             oddsRes.FinalOdds,
+			SectorID:              sectorID,
+			SponsorSpouseID:       sponsorSpouseID,
+			AccompanyFamily:       p.AccompanyFamily,
+			WHVDurationMo:         whvDurMo,
+			WHVIsStudentSWT:       whvSWT,
+			DNVDurationMo:         dnvDurMo,
+			DNVRenewLeft:          dnvRenewLeft,
+			AsylumOriginISO3:      origISO,
+			AsylumOriginCityDefID: origCityDef,
+			AsylumTravelCost:      travelLocal,
 		},
 	}, nil
 }
@@ -840,6 +848,7 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		pc.ResidencyMonths = 0
 		pc.SettledMonthsInCity = 0
 		modern.RecordRecentMove(&pc, ws.Clock.Tick)
+		syncForeignUnionTagsOnCountryMove(ws, ctx.Components, p.ActorID, p.TargetISO3)
 		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, targetCityID)
 		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 			if car.RemoteTier == modern.RemoteOnsite || car.RemoteTier == modern.RemoteDomestic {
@@ -851,14 +860,15 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 			}
 		}
 		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
-			CountryISO3:         p.TargetISO3,
-			CountryID:           tgt.CountryID,
-			Kind:                modern.VisaAsylum,
-			GrantedAtTick:       ws.Clock.Tick,
-			WorkRight:           modern.WorkRightNone,
-			PendingAdjudication: true,
-			AdjudicationTick:    ws.Clock.Tick + 4,
-			AsylumOriginISO3:    p.AsylumOriginISO3,
+			CountryISO3:           p.TargetISO3,
+			CountryID:             tgt.CountryID,
+			Kind:                  modern.VisaAsylum,
+			GrantedAtTick:         ws.Clock.Tick,
+			WorkRight:             modern.WorkRightNone,
+			PendingAdjudication:   true,
+			AdjudicationTick:      ws.Clock.Tick + 4,
+			AsylumOriginISO3:      p.AsylumOriginISO3,
+			AsylumOriginCityDefID: p.AsylumOriginCityDefID,
 		})
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
@@ -1675,8 +1685,19 @@ func (e *Engine) HasAccompanyingEligibleFamily() bool {
 }
 
 func collectAccompanyingFamilyIDs(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID kernel.EntityID) []kernel.EntityID {
+	return collectAccompanyingFamilyIDsForISO(ws, comps, actorID, "")
+}
+
+func collectAccompanyingFamilyIDsForISO(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID kernel.EntityID, destISO string) []kernel.EntityID {
 	var ids []kernel.EntityID
 	seen := make(map[kernel.EntityID]bool, 4)
+	var actorPC modern.PersonComponent
+	hasActorPC := false
+	if destISO != "" {
+		if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
+			actorPC, hasActorPC, _ = kernel.GetComponent[modern.PersonComponent](actorEnt, comps, modern.CompPerson)
+		}
+	}
 	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelChild} {
 		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
 			if kind == kernel.RelSpouse || kind == kernel.RelCivilPartner {
@@ -1689,6 +1710,13 @@ func collectAccompanyingFamilyIDs(ws *kernel.WorldState, comps *kernel.Component
 			if other == nil || !other.Alive || seen[other.ID] {
 				continue
 			}
+			if (kind == kernel.RelSpouse || kind == kernel.RelCivilPartner) && destISO != "" && hasActorPC {
+				if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, comps, modern.CompPerson); okO && modern.IsSameSexCouple(actorPC, opc) {
+					if _, visaEligible := modern.EvaluateForeignUnionOnRelocation(destISO, true, kind == kernel.RelSpouse); !visaEligible {
+						continue
+					}
+				}
+			}
 			if kind == kernel.RelChild {
 				if cPC, ok, _ := kernel.GetComponent[modern.PersonComponent](other, comps, modern.CompPerson); !ok || cPC.AgeYears >= 18 {
 					continue
@@ -1700,6 +1728,38 @@ func collectAccompanyingFamilyIDs(ws *kernel.WorldState, comps *kernel.Component
 	}
 	slices.Sort(ids)
 	return ids
+}
+
+func syncForeignUnionTagsOnCountryMove(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID kernel.EntityID, destISO string) {
+	if ws == nil || comps == nil || actorID == 0 || destISO == "" {
+		return
+	}
+	actor := ws.Entities.Get(actorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	actorPC, okA, _ := kernel.GetComponent[modern.PersonComponent](actor, comps, modern.CompPerson)
+	if !okA {
+		return
+	}
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
+			st := modern.RelationStage(edge)
+			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+				continue
+			}
+			other := ws.Entities.Get(edge.OtherEnd(actorID))
+			if other == nil || !other.Alive {
+				continue
+			}
+			opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, comps, modern.CompPerson)
+			if !okO || !modern.IsSameSexCouple(actorPC, opc) {
+				continue
+			}
+			localStatus, _ := modern.EvaluateForeignUnionOnRelocation(destISO, true, kind == kernel.RelSpouse)
+			modern.ReplaceTagPrefix(edge, "foreign_union:", "foreign_union:"+localStatus)
+		}
+	}
 }
 
 func findSponsorSpouseInISO(
@@ -1754,7 +1814,7 @@ func moveAccompanyingFamily(
 	targetCityID kernel.EntityID,
 ) int {
 	ws := ctx.State
-	depIDs := collectAccompanyingFamilyIDs(ws, ctx.Components, actorID)
+	depIDs := collectAccompanyingFamilyIDsForISO(ws, ctx.Components, actorID, targetISO)
 	if len(depIDs) == 0 {
 		return 0
 	}
@@ -1789,6 +1849,9 @@ func moveAccompanyingFamily(
 	}
 	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
 		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
+			if !slices.Contains(depIDs, edge.OtherEnd(actorID)) {
+				continue
+			}
 			modern.RemoveRelationTag(edge, "ldr")
 			if edge.Meta != nil {
 				edge.Meta[modern.MetaLDRMonths] = 0

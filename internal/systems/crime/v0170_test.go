@@ -291,4 +291,37 @@ func TestCrimeSystemHeatDecayRacketDelayedInvestigationsAndPublicCitation(t *tes
 	if err := sys6.Tick(ctx6); err != nil {
 		t.Fatalf("discreet tag tick: %v", err)
 	}
+
+	// 7. Partnered same-sex non-discreet actor in IRN does not double-fire in crime system, and shared identity cooldown suppresses StoryletPublicExpressionCitation.
+	ws7, reg7, pool7, actor7 := newCrimeTestWorld(t, "IRN")
+	sys7 := crime.New(pool7)
+	p7 := ws7.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(p7, reg7, modern.CompPerson, modern.PersonComponent{AgeYears: 25, BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan, RomanticOrientation: modern.OrientHomo})
+	ws7.Graph.Add(kernel.Relation{From: actor7.ID, To: p7.ID, Kind: kernel.RelPartner, Tags: []string{"discreet_opt_out"}})
+	pc7, _, _ := kernel.GetComponent[modern.PersonComponent](actor7, reg7, modern.CompPerson)
+	pc7.RomanticOrientation = modern.OrientHomo
+	actor7.Tags = map[string]bool{"discreet_opt_out": true}
+	_ = kernel.SetComponent(actor7, reg7, modern.CompPerson, pc7)
+	ctx7 := &kernel.TickContext{State: ws7, Bus: kernel.NewEventBus(), Components: reg7}
+	for tick := kernel.Tick(1); tick <= 60; tick++ {
+		ws7.Clock.Tick = tick
+		ws7.PendingInterrupts = nil
+		if err := sys7.Tick(ctx7); err != nil {
+			t.Fatalf("partnered tick %d: %v", tick, err)
+		}
+		if modern.HasPendingInterruptStorylet(ws7, modern.StoryletPublicExpressionCitation) {
+			t.Fatal("expected partnered non-discreet actor not to double-fire crime StoryletPublicExpressionCitation")
+		}
+	}
+	// Verify StoryletIdentityExpressionCitation cooldown suppresses solo StoryletPublicExpressionCitation.
+	ws2.PendingInterrupts = nil
+	ws2.StoryletCooldowns[modern.StoryletPublicExpressionCitation] = 0
+	ws2.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] = ws2.Clock.Tick + 100
+	ws2.Clock.Tick++
+	if err := sys2.Tick(ctx2); err != nil {
+		t.Fatalf("cooldown sync tick: %v", err)
+	}
+	if modern.HasPendingInterruptStorylet(ws2, modern.StoryletPublicExpressionCitation) {
+		t.Fatal("expected active identity expression cooldown to suppress duplicate crime expression citation")
+	}
 }

@@ -196,7 +196,7 @@ func isStrictMarriedARTISO(iso3 string) bool {
 func CanAccessIVF(iso3 string, isSameSexCouple, isSingleWoman, isMarried bool) (bool, string) {
 	law, ok := IdentityFamilyLawFor(iso3)
 	if isSameSexCouple {
-		if !ok || law.ParentingTier != ParentingJointAdoptionART {
+		if !ok || (law.ParentingTier != ParentingJointAdoptionART && !(law.ParentingTier == ParentingStepchildLimited && law.UnionTier == UnionMarriageEqual)) {
 			return false, "modern.err.ivf_same_sex_barred"
 		}
 		return true, ""

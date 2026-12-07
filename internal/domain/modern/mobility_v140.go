@@ -643,7 +643,7 @@ func ComputeAsylumRecognitionOdds(originStability, originSanctionRisk float64, s
 	if sogiescEligible && sogiescBoost > 0 {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.sogiesc_persecution", LogOddsDelta: sogiescBoost})
 	}
-	return ComputeLogOdds(0.06, factors, 0.03, 0.87)
+	return ComputeLogOdds(0.28, factors, 0.03, 0.90)
 }
 
 // EligibleForAsylumPathway determines whether origin crisis or v0.13.1 SOGIESC persecution unlocks humanitarian asylum.

@@ -83,6 +83,12 @@ func TestV0140LanguagesFluencyFamilyAndModifers(t *testing.T) {
 	if _, sc := HostLanguageFluency(map[string]float64{"local_national:HRV": 85}, "SRB"); sc != 85 {
 		t.Fatalf("expected SRB<->HRV mutual intelligibility match 85, got %.1f", sc)
 	}
+	if _, sc := HostLanguageFluency(map[string]float64{"local_national:THA": 82}, "LAO"); sc != 82 {
+		t.Fatalf("expected THA<->LAO mutual intelligibility match 82, got %.1f", sc)
+	}
+	if _, sc := HostLanguageFluency(map[string]float64{"local_national:LAO": 79}, "THA"); sc != 79 {
+		t.Fatalf("expected LAO<->THA mutual intelligibility match 79, got %.1f", sc)
+	}
 
 	// Same-family 35% faster learning (Spanish fluent -> Portuguese vs Japanese).
 	esKnown := map[string]float64{LangSpanish: 100}
@@ -202,6 +208,10 @@ func TestV0140BlocsEntryAuthorizationWorkAndOdds(t *testing.T) {
 	eligSogiesc, sogFlag, boost := EligibleForAsylumPathway("UGA", "", 65, 0.1, PersonComponent{BiologicalSex: BioSexMale, GenderIdentity: GenderMan, RomanticOrientation: OrientHomo, DocumentedStatePersecution: true})
 	if !eligSogiesc || !sogFlag || boost <= 0 {
 		t.Fatalf("expected v0.13.1 SOGIESC asylum eligibility in UGA, got %v/%v/%.2f", eligSogiesc, sogFlag, boost)
+	}
+	eligKano, sogKano, boostKano := EligibleForAsylumPathway("NGA", "world:city:nga_kano", 65, 0.0, PersonComponent{BiologicalSex: BioSexMale, GenderIdentity: GenderMan, RomanticOrientation: OrientHomo})
+	if !eligKano || !sogKano || boostKano <= 0 {
+		t.Fatalf("expected city-level SOGIESC asylum eligibility in NGA Kano CC override, got %v/%v/%.2f", eligKano, sogKano, boostKano)
 	}
 	oAsyLow := ComputeAsylumRecognitionOdds(34, 0.0, false, 0)
 	oAsyHigh := ComputeAsylumRecognitionOdds(12, 0.90, true, boost)

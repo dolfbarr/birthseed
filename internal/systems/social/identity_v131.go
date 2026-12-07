@@ -202,10 +202,13 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 				effRate := minFloat(0.85, annRate*repMult)
 				pTick := statsdb.AnnualToTickHazard(effRate, tpy)
 				expRNG := kernel.SplitRNG(ws.Seed, "identity_exposure_v131", other.ID, ws.Clock.Tick)
-				if expRNG.Float64() < pTick && len(ws.PendingInterrupts) == 0 {
+				if expRNG.Float64() < pTick && len(ws.PendingInterrupts) == 0 &&
+					ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] <= ws.Clock.Tick &&
+					!modern.HasPendingInterruptStorylet(ws, modern.StoryletPublicExpressionCitation) {
 					if effUnion == modern.UnionCriminalizedPrison || effUnion == modern.UnionCriminalizedCapital {
 						if ws.StoryletCooldowns[modern.StoryletIdentityPoliceInvestigationWarn] <= ws.Clock.Tick {
 							ws.StoryletCooldowns[modern.StoryletIdentityPoliceInvestigationWarn] = ws.Clock.Tick + 24
+							ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] = ws.Clock.Tick + 24
 							ws.EnqueueInterrupt(kernel.PendingInterrupt{
 								ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletIdentityPoliceInvestigationWarn, ws.Clock.Tick),
 								StoryletID: modern.StoryletIdentityPoliceInvestigationWarn,
@@ -224,6 +227,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 						}
 					} else if ws.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] <= ws.Clock.Tick {
 						ws.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] = ws.Clock.Tick + 18
+						ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] = ws.Clock.Tick + 18
 						ws.EnqueueInterrupt(kernel.PendingInterrupt{
 							ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletIdentityExpressionCitation, ws.Clock.Tick),
 							StoryletID: modern.StoryletIdentityExpressionCitation,

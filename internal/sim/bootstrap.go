@@ -201,6 +201,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			WealthGini:             cdef.WealthGini,
 			AnnualBirths:           cdef.AnnualBirths,
 			TZOffset:               cdef.TZOffset,
+			RegimeType:             wdC.RegimeType,
 			CentralBankID:          cbEnt.ID,
 			TreasuryID:             trEnt.ID,
 			HouseholdPoolID:        hhEnt.ID,

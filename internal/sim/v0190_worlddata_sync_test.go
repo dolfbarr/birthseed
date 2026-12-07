@@ -93,6 +93,18 @@ func TestV0190ZeroDriftSyncGuardAndSQLiteV3RoundTrip(t *testing.T) {
 	if !foundBRA || braCC.InformalEmpRate < 0.30 || braCC.HomicideRatePer100K < 15.0 || braCC.ExitTaxThreshold != 0 || braCC.UpperSecCompletionRate <= 0 {
 		t.Fatalf("promoted BRA missing v3 fields: found=%v %+v", foundBRA, braCC)
 	}
+	if braCC.RegimeType == "" || braCC.CivicTrack == "" || braCC.SentencingTier == "" || braCC.CorruptionIndex <= 0 {
+		t.Fatalf("promoted BRA missing governance/regime fields: %+v", braCC)
+	}
+	// Promote secondary city inside active country and verify all 7 v3 city hazard/sector fields hydrate cleanly.
+	_, munichID, err := engStore.PromoteCityToActive("world:city:deu_munich")
+	if err != nil || munichID == 0 {
+		t.Fatalf("PromoteCityToActive deu_munich: id=%d err=%v", munichID, err)
+	}
+	munCity, okMun, _ := kernel.GetComponent[modern.CityComponent](engStore.State.Entities.Get(munichID), engStore.Components, modern.CompCity)
+	if !okMun || munCity.BuildingCodeResilience <= 0 || munCity.FloodAnnualProb <= 0 || munCity.SeismicAnnualProb <= 0 {
+		t.Fatalf("promoted deu_munich missing v3 hazard/resilience fields: %+v", munCity)
+	}
 
 	// Snapshot WorldDataHash populated on EncodeSnapshot & legacy backfill on LoadSnapshot.
 	rawSnap, err := engStore.EncodeSnapshot()

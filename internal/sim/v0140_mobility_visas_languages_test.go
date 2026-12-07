@@ -899,3 +899,143 @@ func TestV0140MobilityErrorLocalizationAndOverviewEdgeCases(t *testing.T) {
 		t.Fatalf("emergency_return failed: %v", err)
 	}
 }
+
+func TestV0192KanoAsylumSafeHarborDestituteFlightAndForeignUnionRelocation(t *testing.T) {
+	t.Parallel()
+
+	// 1. Kano city-level SOGIESC asylum: UL (POL) rejected, destitute ($0) flight to ME (DEU) allowed, origin city preserved.
+	eng, err := sim.NewPlayableModernEngine(19203, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         24,
+		CountryISO3:         "NGA",
+		CityDefID:           "world:city:nga_kano",
+		StartingCashUSD:     0,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHomo,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine NGA Kano: %v", err)
+	}
+	act, pc := v0140ActorPC(t, eng)
+	if bal := eng.State.Ledger.Balance(act.ID, "ngn"); bal > 0 {
+		_ = eng.State.Ledger.Transfer(eng.State.Clock.Tick, act.ID, 1, "ngn", bal, "drain_for_asylum_test", false)
+	}
+	pc.DocumentedStatePersecution = false // Kano city CC tier itself qualifies without prior paperwork!
+	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
+
+	rawPOL, _ := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "POL", Kind: modern.VisaAsylum})
+	if prevPOL := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawPOL}); prevPOL.Valid {
+		t.Fatalf("expected UL POL rejected as SOGIESC asylum safe harbor, got valid preview")
+	}
+	rawDEU, _ := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "DEU", Kind: modern.VisaAsylum})
+	if prevDEU := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawDEU}); !prevDEU.Valid {
+		t.Fatalf("expected destitute ($0) Kano SOGIESC asylum to DEU valid, got %+v", prevDEU)
+	}
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawDEU}); err != nil {
+		t.Fatalf("Apply destitute Kano asylum to DEU: %v", err)
+	}
+	_, pc = v0140ActorPC(t, eng)
+	av := modern.FindActiveVisa(pc.ActiveVisas, "DEU", eng.State.Clock.Tick)
+	if av == nil || av.AsylumOriginISO3 != "NGA" || av.AsylumOriginCityDefID != "world:city:nga_kano" {
+		t.Fatalf("expected AsylumOriginCityDefID=world:city:nga_kano, got %+v", av)
+	}
+
+	// 2. Same-sex foreign spouse visa blocked in UN (RUS) + foreign_union tag sync & spouse exclusion on relocate.
+	engRel, err := sim.NewPlayableModernEngine(19204, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:                modern.LaunchModeCustomBirth,
+		StartingAge:         27,
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
+		StartingCashUSD:     10_000_000,
+		BiologicalSex:       modern.BioSexMale,
+		GenderIdentity:      modern.GenderMan,
+		RomanticOrientation: modern.OrientHomo,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine DEU: %v", err)
+	}
+	rusID, err := engRel.PromoteCountryToActive("RUS")
+	if err != nil {
+		t.Fatalf("Promote RUS: %v", err)
+	}
+	itaID, err := engRel.PromoteCountryToActive("ITA")
+	if err != nil {
+		t.Fatalf("Promote ITA: %v", err)
+	}
+	var moscowID, romeID kernel.EntityID
+	for _, cid := range engRel.State.Entities.ByKind(kernel.KindCity) {
+		if ci, okC, _ := kernel.GetComponent[modern.CityComponent](engRel.State.Entities.Get(cid), engRel.Components, modern.CompCity); okC {
+			if ci.CountryID == rusID && moscowID == 0 {
+				moscowID = cid
+			}
+			if ci.CountryID == itaID && romeID == 0 {
+				romeID = cid
+			}
+		}
+	}
+	actR, pcR := v0140ActorPC(t, engRel)
+	deuID, deuCityID := pcR.ResidenceCountryID, pcR.ResidenceCityID
+	spouse := engRel.State.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(spouse, engRel.Components, modern.CompPerson, modern.PersonComponent{
+		AgeYears:             27,
+		BiologicalSex:        modern.BioSexMale,
+		GenderIdentity:       modern.GenderMan,
+		RomanticOrientation:  modern.OrientHomo,
+		CitizenshipCountryID: rusID,
+		CitizenshipISO3s:     []string{"RUS"},
+		ResidenceCountryID:   deuID,
+		ResidenceCityID:      deuCityID,
+	})
+	engRel.State.Clock.Tick += 24
+	relSpouse := engRel.State.Graph.Add(kernel.Relation{
+		From:      actR.ID,
+		To:        spouse.ID,
+		Kind:      kernel.RelSpouse,
+		Symmetric: true,
+		Strength:  90,
+		CreatedAt: engRel.State.Clock.Tick - 12,
+		Tags:      []string{modern.StageMarried},
+		Meta:      map[string]float64{modern.MetaStageSince: float64(engRel.State.Clock.Tick - 12)},
+	})
+
+	rawSpouseRUS, _ := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "RUS", Kind: modern.VisaSpouseFamily})
+	if prevSp := engRel.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawSpouseRUS}); prevSp.Valid {
+		t.Fatal("expected same-sex foreign spouse visa blocked in UN RUS")
+	}
+
+	// Switch spouse to non-RUS citizenship before relocating via ITA -> RUS so spouse requires dependent/family recognition in RUS.
+	spPC, _, _ := kernel.GetComponent[modern.PersonComponent](spouse, engRel.Components, modern.CompPerson)
+	spPC.CitizenshipCountryID = deuID
+	spPC.CitizenshipISO3s = []string{"DEU"}
+	_ = kernel.SetComponent(spouse, engRel.Components, modern.CompPerson, spPC)
+
+	// Relocate to ITA (CU conversion): edge receives foreign_union:civil_union tag and spouse accompanies.
+	grantTestWorkVisas(t, engRel, "ITA", "RUS")
+	rawRelITA, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: romeID, AccompanyFamily: true})
+	if _, err := engRel.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawRelITA}); err != nil {
+		t.Fatalf("Relocate to ITA failed: %v", err)
+	}
+	edgeITA := engRel.State.Graph.Get(relSpouse.ID)
+	if !slices.Contains(edgeITA.Tags, "foreign_union:civil_union") {
+		t.Fatalf("expected foreign_union:civil_union tag on ITA relocate, got %v", edgeITA.Tags)
+	}
+	spAfterITA, _, _ := kernel.GetComponent[modern.PersonComponent](spouse, engRel.Components, modern.CompPerson)
+	if spAfterITA.ResidenceCountryID != itaID {
+		t.Fatalf("expected same-sex spouse to accompany to ITA, got country %d", spAfterITA.ResidenceCountryID)
+	}
+
+	// Relocate to RUS (UN): edge receives foreign_union:unrecognized and spouse does NOT accompany.
+	rawRelRUS, _ := sim.MarshalPayload(sim.RelocatePayload{TargetCityID: moscowID, AccompanyFamily: true})
+	if _, err := engRel.Apply(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawRelRUS}); err != nil {
+		t.Fatalf("Relocate to RUS failed: %v", err)
+	}
+	edgeRUS := engRel.State.Graph.Get(relSpouse.ID)
+	if !slices.Contains(edgeRUS.Tags, "foreign_union:unrecognized") {
+		t.Fatalf("expected foreign_union:unrecognized tag on RUS relocate, got %v", edgeRUS.Tags)
+	}
+	spAfterRUS, _, _ := kernel.GetComponent[modern.PersonComponent](spouse, engRel.Components, modern.CompPerson)
+	if spAfterRUS.ResidenceCountryID == rusID {
+		t.Fatalf("expected non-recognized same-sex spouse NOT to accompany under spousal sponsorship to RUS")
+	}
+}

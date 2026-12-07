@@ -257,10 +257,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 2d. v0.13.1 non-discreet identity public-expression citation in restrictive jurisdictions.
+		// 2d. v0.13.1 non-discreet identity public-expression citation in restrictive jurisdictions
+		// (partnered same-sex citations are coordinated in social/identity_v131; share cooldowns).
 		if pc.AgeYears >= 18 && hasGeo && pc.LegalStatus == modern.LegalStatusClean && pc.PendingCase == nil &&
 			ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] <= ws.Clock.Tick &&
-			!modern.HasPendingInterruptStorylet(ws, modern.StoryletPublicExpressionCitation) {
+			ws.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] <= ws.Clock.Tick &&
+			ws.StoryletCooldowns[modern.StoryletIdentityPoliceInvestigationWarn] <= ws.Clock.Tick &&
+			!modern.HasPendingInterruptStorylet(ws, modern.StoryletPublicExpressionCitation) &&
+			!modern.HasPendingInterruptStorylet(ws, modern.StoryletIdentityExpressionCitation) &&
+			!modern.HasPendingInterruptStorylet(ws, modern.StoryletIdentityPoliceInvestigationWarn) &&
+			!hasActiveSameSexPartner(ws, ctx.Components, ent, pc) {
 			cityDefID := ""
 			if cEnt := ws.Entities.Get(pc.ResidenceCityID); cEnt != nil {
 				cityDefID = cEnt.DefID
@@ -270,6 +276,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				rngPub := kernel.SplitRNG(ws.Seed, "public_expr_cite", ent.ID, ws.Clock.Tick)
 				if rngPub.Float64() < modern.AnnualToTickHazard(0.18, 12) {
 					ws.StoryletCooldowns[modern.StoryletPublicExpressionCitation] = ws.Clock.Tick + 12
+					ws.StoryletCooldowns[modern.StoryletIdentityExpressionCitation] = ws.Clock.Tick + 12
 					ws.EnqueueInterrupt(kernel.PendingInterrupt{
 						ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletPublicExpressionCitation, ws.Clock.Tick),
 						StoryletID: modern.StoryletPublicExpressionCitation,
@@ -331,6 +338,28 @@ func hasActiveBusinessFront(ws *kernel.WorldState, actorID kernel.EntityID) bool
 		bEnt := ws.Entities.Get(e.To)
 		if bEnt != nil && bEnt.Alive && (bEnt.Kind == kernel.KindBusiness || bEnt.Kind == kernel.KindFirm) {
 			return true
+		}
+	}
+	return false
+}
+
+func hasActiveSameSexPartner(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actor *kernel.Entity, pc modern.PersonComponent) bool {
+	if ws == nil || ws.Graph == nil || reg == nil || actor == nil {
+		return false
+	}
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+		for _, rel := range ws.Graph.Outgoing(actor.ID, kind) {
+			st := modern.RelationStage(rel)
+			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageBrokenUp {
+				continue
+			}
+			other := ws.Entities.Get(rel.OtherEnd(actor.ID))
+			if other == nil || !other.Alive {
+				continue
+			}
+			if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, reg, modern.CompPerson); okO && modern.IsSameSexCouple(pc, opc) {
+				return true
+			}
 		}
 	}
 	return false

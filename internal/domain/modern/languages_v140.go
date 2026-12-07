@@ -363,6 +363,12 @@ func LanguagesMatch(a, b string) bool {
 	if a == b {
 		return true
 	}
+	isThaiLao := func(s string) bool {
+		return s == LangThai || s == LangLocalNational+":LAO" || s == LangLocalNational+":THA"
+	}
+	if isThaiLao(a) && isThaiLao(b) {
+		return true
+	}
 	if !strings.HasPrefix(a, LangLocalNational+":") || !strings.HasPrefix(b, LangLocalNational+":") {
 		return false
 	}

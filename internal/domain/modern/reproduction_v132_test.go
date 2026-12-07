@@ -98,6 +98,12 @@ func TestV132CanCarryIVFAndLawGatesAllCountries(t *testing.T) {
 	if ok, key := modern.CanAccessIVF("ITA", true, false, false); ok || key != "modern.err.ivf_same_sex_barred" {
 		t.Fatalf("expected ITA same-sex IVF barred, got ok=%v key=%s", ok, key)
 	}
+	if ok, key := modern.CanAccessIVF("ECU", true, false, true); !ok {
+		t.Fatalf("expected ECU equal-marriage SL IVF permitted, got ok=%v key=%s", ok, key)
+	}
+	if ok, key := modern.CanAccessIVF("NPL", true, false, true); !ok {
+		t.Fatalf("expected NPL equal-marriage SL IVF permitted, got ok=%v key=%s", ok, key)
+	}
 	if ok, key := modern.CanAccessIVF("JPN", false, true, false); ok || key != "modern.err.ivf_married_required" {
 		t.Fatalf("expected JPN single ART barred, got ok=%v key=%s", ok, key)
 	}

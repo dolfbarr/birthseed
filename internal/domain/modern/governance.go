@@ -101,6 +101,65 @@ var curatedGovernanceByISO = map[string]curatedGovAnchor{
 	"UKR": {36, 44, 0.82, SentencingStandard},
 }
 
+var sentencingTierByISO = map[string]string{
+	// 6.1 North America (4)
+	"CAN": SentencingRehabilitative, "MEX": SentencingStandard, "PRI": SentencingPunitive, "USA": SentencingPunitive,
+	// 6.2 Europe (47)
+	"ALB": SentencingStandard, "AND": SentencingRehabilitative, "ARM": SentencingStandard, "AUT": SentencingRehabilitative,
+	"AZE": SentencingPunitive, "BEL": SentencingRehabilitative, "BGR": SentencingStandard, "BIH": SentencingStandard,
+	"BLR": SentencingPunitive, "CHE": SentencingRehabilitative, "CYP": SentencingRehabilitative, "CZE": SentencingStandard,
+	"DEU": SentencingRehabilitative, "DNK": SentencingRehabilitative, "ESP": SentencingRehabilitative, "EST": SentencingStandard,
+	"FIN": SentencingRehabilitative, "FRA": SentencingRehabilitative, "GBR": SentencingStandard, "GEO": SentencingPunitive,
+	"GRC": SentencingRehabilitative, "HRV": SentencingRehabilitative, "HUN": SentencingStandard, "IRL": SentencingRehabilitative,
+	"ISL": SentencingRehabilitative, "ITA": SentencingRehabilitative, "LIE": SentencingRehabilitative, "LTU": SentencingStandard,
+	"LUX": SentencingRehabilitative, "LVA": SentencingStandard, "MCO": SentencingRehabilitative, "MDA": SentencingStandard,
+	"MKD": SentencingStandard, "MLT": SentencingRehabilitative, "MNE": SentencingStandard, "NLD": SentencingRehabilitative,
+	"NOR": SentencingRehabilitative, "POL": SentencingStandard, "PRT": SentencingRehabilitative, "ROU": SentencingStandard,
+	"RUS": SentencingPunitive, "SMR": SentencingRehabilitative, "SRB": SentencingStandard, "SVK": SentencingStandard,
+	"SVN": SentencingRehabilitative, "SWE": SentencingRehabilitative, "UKR": SentencingStandard,
+	// 6.3 East & Central Asia (13)
+	"CHN": SentencingPunitive, "HKG": SentencingStandard, "JPN": SentencingRehabilitative, "KAZ": SentencingStandard,
+	"KGZ": SentencingStandard, "KOR": SentencingRehabilitative, "MAC": SentencingStandard, "MNG": SentencingStandard,
+	"PRK": SentencingPunitive, "TJK": SentencingStandard, "TKM": SentencingPunitive, "TWN": SentencingStandard,
+	"UZB": SentencingStandard,
+	// 6.4 South & Southeast Asia (19)
+	"AFG": SentencingPunitive, "BGD": SentencingStandard, "BRN": SentencingPunitive, "BTN": SentencingStandard,
+	"IDN": SentencingStandard, "IND": SentencingStandard, "KHM": SentencingStandard, "LAO": SentencingStandard,
+	"LKA": SentencingStandard, "MDV": SentencingPunitive, "MMR": SentencingPunitive, "MYS": SentencingStandard,
+	"NPL": SentencingStandard, "PAK": SentencingStandard, "PHL": SentencingStandard, "SGP": SentencingPunitive,
+	"THA": SentencingPunitive, "TLS": SentencingStandard, "VNM": SentencingStandard,
+	// 6.5 Middle East & North Africa (22)
+	"ARE": SentencingPunitive, "BHR": SentencingPunitive, "DZA": SentencingStandard, "EGY": SentencingPunitive,
+	"IRN": SentencingPunitive, "IRQ": SentencingStandard, "ISR": SentencingStandard, "JOR": SentencingStandard,
+	"KWT": SentencingPunitive, "LBN": SentencingStandard, "LBY": SentencingPunitive, "MAR": SentencingStandard,
+	"MRT": SentencingStandard, "OMN": SentencingPunitive, "PSE": SentencingStandard, "QAT": SentencingPunitive,
+	"SAU": SentencingPunitive, "SDN": SentencingPunitive, "SYR": SentencingPunitive, "TUN": SentencingStandard,
+	"TUR": SentencingPunitive, "YEM": SentencingPunitive,
+	// 6.6 Latin America, Caribbean & Oceania (40)
+	"ARG": SentencingStandard, "ATG": SentencingPunitive, "AUS": SentencingStandard, "BHS": SentencingPunitive,
+	"BLZ": SentencingPunitive, "BOL": SentencingStandard, "BRA": SentencingPunitive, "BRB": SentencingPunitive,
+	"CHL": SentencingStandard, "COL": SentencingStandard, "CRI": SentencingStandard, "CUB": SentencingPunitive,
+	"DMA": SentencingPunitive, "DOM": SentencingStandard, "ECU": SentencingStandard, "FJI": SentencingStandard,
+	"GRD": SentencingPunitive, "GTM": SentencingStandard, "GUY": SentencingStandard, "HND": SentencingStandard,
+	"HTI": SentencingStandard, "JAM": SentencingStandard, "KNA": SentencingPunitive, "LCA": SentencingPunitive,
+	"NIC": SentencingPunitive, "NZL": SentencingRehabilitative, "PAN": SentencingPunitive, "PER": SentencingStandard,
+	"PNG": SentencingStandard, "PRY": SentencingStandard, "SLB": SentencingStandard, "SLV": SentencingPunitive,
+	"SUR": SentencingStandard, "TON": SentencingStandard, "TTO": SentencingStandard, "URY": SentencingPunitive,
+	"VCT": SentencingPunitive, "VEN": SentencingPunitive, "VUT": SentencingStandard, "WSM": SentencingStandard,
+	// 6.7 Sub-Saharan Africa (41)
+	"AGO": SentencingStandard, "BDI": SentencingStandard, "BEN": SentencingStandard, "BFA": SentencingStandard,
+	"BWA": SentencingStandard, "CIV": SentencingStandard, "CMR": SentencingStandard, "COD": SentencingStandard,
+	"COG": SentencingStandard, "CPV": SentencingStandard, "DJI": SentencingStandard, "ETH": SentencingPunitive,
+	"GAB": SentencingStandard, "GHA": SentencingStandard, "GIN": SentencingStandard, "GMB": SentencingStandard,
+	"KEN": SentencingStandard, "LBR": SentencingStandard, "LSO": SentencingStandard, "MDG": SentencingStandard,
+	"MLI": SentencingStandard, "MOZ": SentencingStandard, "MUS": SentencingStandard, "MWI": SentencingStandard,
+	"NAM": SentencingStandard, "NER": SentencingStandard, "NGA": SentencingStandard, "RWA": SentencingPunitive,
+	"SEN": SentencingStandard, "SLE": SentencingStandard, "SOM": SentencingPunitive, "SSD": SentencingStandard,
+	"SWZ": SentencingPunitive, "SYC": SentencingPunitive, "TCD": SentencingStandard, "TGO": SentencingStandard,
+	"TZA": SentencingStandard, "UGA": SentencingPunitive, "ZAF": SentencingStandard, "ZMB": SentencingStandard,
+	"ZWE": SentencingPunitive,
+}
+
 var rehabilitativeRegionISO = map[string]bool{
 	"LUX": true, "GRC": true, "HRV": true, "SVN": true, "MLT": true, "CYP": true,
 	"AND": true, "LIE": true, "MCO": true, "SMR": true,
@@ -147,7 +206,9 @@ func DeriveCountryGovernance(iso, region, regimeType string, gdpPerCapUSD, stabi
 	clearance := clampApt(0.55+0.55*gdpNorm+0.25*stabNorm, 0.55, 1.45)
 
 	tier := SentencingStandard
-	if rehabilitativeRegionISO[u] || (strings.EqualFold(region, "europe") && cpi >= 55) {
+	if explicit, okExplicit := sentencingTierByISO[u]; okExplicit {
+		tier = explicit
+	} else if rehabilitativeRegionISO[u] || (strings.EqualFold(region, "europe") && cpi >= 55) {
 		tier = SentencingRehabilitative
 	} else if regimeType == "absolute_monarchy" || regimeType == "federated_monarchy" ||
 		regimeType == "state_capitalist" || regimeType == "one_party" || regimeType == "theocratic_republic" ||
@@ -214,7 +275,11 @@ func HydrateSimLODGovernance(c *SimLODCountry) {
 	if c == nil {
 		return
 	}
-	gov := DeriveCountryGovernance(c.ISO3, c.Region, c.RegimeType, c.GDPPerCapitaUSD, c.Stability)
+	stabNorm := c.Stability
+	if stabNorm > 1.0 {
+		stabNorm /= 100.0
+	}
+	gov := DeriveCountryGovernance(c.ISO3, c.Region, c.RegimeType, c.GDPPerCapitaUSD, stabNorm)
 	if c.CorruptionIndex <= 0 {
 		c.CorruptionIndex = gov.CorruptionIndex
 	}

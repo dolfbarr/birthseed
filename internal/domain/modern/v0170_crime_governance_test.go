@@ -26,9 +26,13 @@ func TestV0170GovernanceAndCrimeFormulas(t *testing.T) {
 	if lux.SentencingTier != modern.SentencingRehabilitative || modern.SentencingMultiplierForTier(lux.SentencingTier) != 0.65 {
 		t.Fatalf("expected LUX rehabilitative 0.65x, got %+v", lux)
 	}
-	juntaGov := modern.DeriveCountryGovernance("MLI", "sub_saharan_africa", "military_junta", 900, 0.25)
+	juntaGov := modern.DeriveCountryGovernance("ZZJ", "sub_saharan_africa", "military_junta", 900, 0.25)
 	if juntaGov.SentencingTier != modern.SentencingPunitive || modern.SentencingMultiplierForTier(juntaGov.SentencingTier) != 1.60 {
 		t.Fatalf("expected punitive junta gov, got %+v", juntaGov)
+	}
+	mliGov := modern.DeriveCountryGovernance("MLI", "sub_saharan_africa", "transitional_republic", 900, 0.25)
+	if mliGov.SentencingTier != modern.SentencingStandard {
+		t.Fatalf("expected MLI explicit standard sentencing tier, got %+v", mliGov)
 	}
 	stdGov := modern.DeriveCountryGovernance("", "south_asia", "parliamentary_republic", 4_000, 0.0)
 	if stdGov.ISO3 != "USA" || stdGov.SentencingMult != 1.60 {
@@ -55,6 +59,18 @@ func TestV0170GovernanceAndCrimeFormulas(t *testing.T) {
 	modern.HydrateSimLODGovernance(&lod)
 	if lod.SentencingTier != modern.SentencingRehabilitative || lod.EnforcementClearanceMult <= 1.2 {
 		t.Fatalf("HydrateSimLODGovernance failed: %+v", lod)
+	}
+	// [0..100] stability scale must normalize cleanly and all 186 ISO3s have explicit SentencingTier.
+	lodPct := modern.SimLODCountry{ISO3: "ZZF", Region: "europe", GDPPerCapitaUSD: 45_000, Stability: 88.0}
+	modern.HydrateSimLODGovernance(&lodPct)
+	if lodPct.SentencingTier != modern.SentencingRehabilitative || lodPct.CorruptionIndex < 12.0 || lodPct.CorruptionIndex > 95.0 {
+		t.Fatalf("HydrateSimLODGovernance [0..100] normalization failed: %+v", lodPct)
+	}
+	for _, iso := range modern.AllIdentityFamilyLawISO3s() {
+		g := modern.DeriveCountryGovernance(iso, "europe", "parliamentary_republic", 20_000, 0.70)
+		if g.SentencingTier == "" {
+			t.Fatalf("empty SentencingTier for %s", iso)
+		}
 	}
 
 	// 2. Dual-odds bounds across T1, T2, T3, toggle racket & unknown lookup.

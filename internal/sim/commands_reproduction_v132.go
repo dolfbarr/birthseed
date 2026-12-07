@@ -431,7 +431,7 @@ func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		var exRisk bool
 		if p.CrossBorder {
 			law, okLaw := modern.IdentityFamilyLawFor(cc.ISO3)
-			exRisk = !okLaw || law.Surrogacy == modern.SurrogacyBanned
+			exRisk = okLaw && law.ExtraterritorialSurrBan
 		}
 		months, multBps := modern.SurrogacyTerms(cc.ISO3, p.CrossBorder)
 		cost, _ := kernel.MulDiv(scaledWage, multBps, 10_000)

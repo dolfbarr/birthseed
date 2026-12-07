@@ -428,7 +428,7 @@ func (s *System) tickAsylumAndVisas(
 			odds := 0.20
 			if !v.AsylumAppealUsed {
 				origStab, origSanc := s.originCrisisMetrics(ws, v.AsylumOriginISO3, countryByID)
-				_, sogElig, sogBoost := modern.EligibleForAsylumPathway(v.AsylumOriginISO3, "", origStab, origSanc, *pc)
+				_, sogElig, sogBoost := modern.EligibleForAsylumPathway(v.AsylumOriginISO3, v.AsylumOriginCityDefID, origStab, origSanc, *pc)
 				odds = modern.ComputeAsylumRecognitionOdds(origStab, origSanc, sogElig, sogBoost).FinalOdds
 			}
 			rng := kernel.SplitRNG(ws.Seed, "asylum_adjudicate", pid, ws.Clock.Tick)

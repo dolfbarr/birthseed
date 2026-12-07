@@ -960,24 +960,25 @@ const (
 
 // VisaRecord stores an immigration permit, sponsorship link, validity window, and tax modifier (v0.14.0).
 type VisaRecord struct {
-	CountryISO3         string            `json:"country_iso3"`
-	CountryID           kernel.EntityID   `json:"country_id,omitempty"`
-	Kind                string            `json:"kind"`
-	SponsorFirmID       kernel.EntityID   `json:"sponsor_firm_id,omitempty"`
-	SponsorSpouseID     kernel.EntityID   `json:"sponsor_spouse_id,omitempty"`
-	DependentIDs        []kernel.EntityID `json:"dependent_ids,omitempty"`
-	LockedAssetID       kernel.EntityID   `json:"locked_asset_id,omitempty"`
-	GrantedAtTick       kernel.Tick       `json:"granted_at_tick"`
-	ExpiresAtTick       kernel.Tick       `json:"expires_at_tick"`
-	GraceUntilTick      kernel.Tick       `json:"grace_until_tick,omitempty"`
-	RenewableLeft       int               `json:"renewable_left,omitempty"`
-	WorkRight           string            `json:"work_right"`
-	PendingAdjudication bool              `json:"pending_adjudication,omitempty"`
-	AdjudicationTick    kernel.Tick       `json:"adjudication_tick,omitempty"`
-	AsylumOriginISO3    string            `json:"asylum_origin_iso3,omitempty"`
-	AsylumAppealUsed    bool              `json:"asylum_appeal_used,omitempty"`
-	ExpatTaxActiveUntil kernel.Tick       `json:"expat_tax_until,omitempty"`
-	ExpatFlatTaxRate    float64           `json:"expat_flat_tax_rate,omitempty"`
+	CountryISO3           string            `json:"country_iso3"`
+	CountryID             kernel.EntityID   `json:"country_id,omitempty"`
+	Kind                  string            `json:"kind"`
+	SponsorFirmID         kernel.EntityID   `json:"sponsor_firm_id,omitempty"`
+	SponsorSpouseID       kernel.EntityID   `json:"sponsor_spouse_id,omitempty"`
+	DependentIDs          []kernel.EntityID `json:"dependent_ids,omitempty"`
+	LockedAssetID         kernel.EntityID   `json:"locked_asset_id,omitempty"`
+	GrantedAtTick         kernel.Tick       `json:"granted_at_tick"`
+	ExpiresAtTick         kernel.Tick       `json:"expires_at_tick"`
+	GraceUntilTick        kernel.Tick       `json:"grace_until_tick,omitempty"`
+	RenewableLeft         int               `json:"renewable_left,omitempty"`
+	WorkRight             string            `json:"work_right"`
+	PendingAdjudication   bool              `json:"pending_adjudication,omitempty"`
+	AdjudicationTick      kernel.Tick       `json:"adjudication_tick,omitempty"`
+	AsylumOriginISO3      string            `json:"asylum_origin_iso3,omitempty"`
+	AsylumOriginCityDefID string            `json:"asylum_origin_city_def_id,omitempty"`
+	AsylumAppealUsed      bool              `json:"asylum_appeal_used,omitempty"`
+	ExpatTaxActiveUntil   kernel.Tick       `json:"expat_tax_until,omitempty"`
+	ExpatFlatTaxRate      float64           `json:"expat_flat_tax_rate,omitempty"`
 }
 
 // CareerComponent tracks a person's active employment, remote tier, ladder rung, branch, grade, salary, and tenure.

@@ -23,6 +23,27 @@ func TestMaritalLawProfileForISO(t *testing.T) {
 	if deu.MaritalProp != MaritalPropCommunity || deu.DivorceAccess != DivorceNoFault {
 		t.Fatalf("expected DEU community + no_fault, got %+v", deu)
 	}
+	for _, tc := range []struct {
+		iso  string
+		prop string
+		div  string
+	}{
+		{"ZAF", MaritalPropCommunity, DivorceNoFault},
+		{"MYS", MaritalPropEquitable, DivorceFaultOrWait},
+		{"IDN", MaritalPropCommunity, DivorceFaultOrWait},
+		{"TUR", MaritalPropCommunity, DivorceNoFault},
+	} {
+		got := MaritalLawProfileForISO(tc.iso)
+		if got.MaritalProp != tc.prop || got.DivorceAccess != tc.div {
+			t.Fatalf("MaritalLawProfileForISO(%s) = %+v, want (%s,%s)", tc.iso, got, tc.prop, tc.div)
+		}
+	}
+	for _, iso := range AllIdentityFamilyLawISO3s() {
+		prof := MaritalLawProfileForISO(iso)
+		if prof.MaritalProp == "" || prof.DivorceAccess == "" {
+			t.Fatalf("empty marital law regime for %s: %+v", iso, prof)
+		}
+	}
 }
 
 func TestDisputeStateAndResolutionOdds(t *testing.T) {
