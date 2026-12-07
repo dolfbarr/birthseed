@@ -589,6 +589,78 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 	return out
 }
 
+// SimulateWHOCohortLifespanYears simulates one deterministic Age 0 -> death lifecycle using
+// the live WHO morbidity, post-45 aging wear, and Gompertz-Makeham mortality pipeline.
+func SimulateWHOCohortLifespanYears(cc modern.CountryComponent, lambda, alpha float64, seed uint64, entityID kernel.EntityID) float64 {
+	prof := modern.HealthProfileFor(cc)
+	if lambda <= 0 || alpha <= 0 {
+		lambda, alpha = modern.SolveGompertzParams(cc.LifeExpectancy, prof.IllnessRiskMult)
+	}
+	ent := kernel.Entity{
+		ID:    entityID,
+		Kind:  kernel.KindPerson,
+		Alive: true,
+		BaseStats: map[kernel.StatID]float64{
+			statHealth: 88.0,
+			statStress: 14.0,
+		},
+	}
+	pc := modern.PersonComponent{
+		AgeYears:     0,
+		Innate:       modern.DefaultInnateAttributes(),
+		IsPeer:       true,
+		SchoolStatus: modern.SchoolStatusCompleted,
+	}
+	hc := modern.HealthComponent{}
+	cohortRNG := kernel.SplitRNG(seed, "health_cohort", ent.ID, 0)
+	ageMonths := 0
+	for tick := kernel.Tick(1); tick <= 120*12 && ent.Alive; tick++ {
+		pc.AgeYears = ageMonths / 12
+		if hc.Acute != nil {
+			if hc.Acute.TreatedTier == "none" && prof.Regime != modern.HealthRegimeHOP {
+				hc.Acute.TreatedTier = "public"
+			}
+			hpDelta := -0.2
+			if hc.Acute.Severity == "severe" {
+				hpDelta = -0.8
+			}
+			if hc.Acute.TreatedTier == "public" {
+				hpDelta += 0.6
+			}
+			ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]+hpDelta, 0, 100)
+			hc.Acute.MonthsLeft--
+			if hc.Acute.MonthsLeft <= 0 {
+				hc.Acute = nil
+			}
+		}
+		if hc.Injury != nil {
+			hc.Injury.MonthsLeft--
+			if hc.Injury.MonthsLeft <= 0 {
+				hc.Injury = nil
+			}
+		}
+		out := stepMorbidityAndMortality(morbidityStepInput{
+			Seed:          seed,
+			Tick:          tick,
+			Entity:        &ent,
+			Person:        &pc,
+			Health:        &hc,
+			Country:       cc,
+			Profile:       prof,
+			RollMorbidity: true,
+			RNG:           cohortRNG,
+			Lambda:        lambda,
+			Alpha:         alpha,
+		})
+		if out.Died {
+			ent.Alive = false
+			break
+		}
+		ageMonths++
+	}
+	return float64(ageMonths) / 12.0
+}
+
 func tickPets(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,

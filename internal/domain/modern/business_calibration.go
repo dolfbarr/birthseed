@@ -79,7 +79,7 @@ func MonthlyBusinessFailureHazard(
 // ComputeLeaseTurnoverProb computes US Census HVS calibrated lease-expiration turnover hazard
 // targeting ~6.6%-7.6% steady-state rental vacancy under healthy US baseline conditions.
 func ComputeLeaseTurnoverProb(unemp, rentAskMult, condition float64, propClass string, hasHousingBust, hasTradeWar bool) float64 {
-	vacProb := 0.34 + clampApt(unemp, 0, 0.35)*1.20 + math.Max(0, rentAskMult-1.0)*0.80
+	vacProb := 0.23 + clampApt(unemp, 0, 0.35)*1.20 + math.Max(0, rentAskMult-1.0)*0.80
 	if rentAskMult < 1.0 {
 		vacProb = math.Max(0.10, vacProb-(1.0-rentAskMult)*0.40)
 	}

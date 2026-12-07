@@ -67,6 +67,8 @@ func run(args []string, out io.Writer) int {
 	outPath := fs.String("out", "docs/design/BALANCE_CURVES_AND_CEILINGS.md", "output Markdown path for generated balance charts and tables")
 	mcFlag := fs.Bool("mc", false, "run parallel 7-archetype Monte Carlo calibration verification")
 	apMcFlag := fs.Bool("autopilot-mc", false, "run parallel 4-preset Autopilot Monte Carlo verification")
+	calCIFlag := fs.Bool("calibrate-ci", false, "run N-sample empirical population-moment calibration CI gate")
+	nFlag := fs.Int("n", 10000, "cohort sample size per check in -calibrate-ci mode")
 	seedsFlag := fs.Int("seeds", 200, "seeds per archetype in -mc mode")
 	workersFlag := fs.Int("workers", 8, "parallel workers in -mc mode")
 	strictFlag := fs.Bool("strict", false, "exit 1 if any Monte Carlo strict calibration invariant fails")
@@ -112,6 +114,23 @@ func run(args []string, out io.Writer) int {
 		}
 		if *strictFlag {
 			strictViolations = append(strictViolations, EvaluateAutopilotStrict(apSum)...)
+		}
+	}
+	if *calCIFlag {
+		empSum := RunEmpiricalCalibrationCI(bundle, *nFlag, *workersFlag)
+		md += "\n" + FormatEmpiricalCIMarkdown(empSum)
+		_, _ = fmt.Fprintf(out, "Empirical CI (N=%d x %d moments, elapsed %s):\n",
+			empSum.SampleSize, len(empSum.Moments), empSum.Elapsed.Round(1_000_000))
+		for _, m := range empSum.Moments {
+			status := "PASS"
+			if !m.Passed {
+				status = "FAIL"
+			}
+			_, _ = fmt.Fprintf(out, "  %-28s [%-4s] measured=%7.2f%s (%s)\n",
+				m.Name, status, m.Measured, m.Unit, m.Detail)
+		}
+		if *strictFlag {
+			strictViolations = append(strictViolations, EvaluateEmpiricalCIStrict(empSum)...)
 		}
 	}
 
