@@ -138,7 +138,7 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 			"Choice": kernel.RefParam(ch.Label),
 		}),
 	}
-	if stDef != nil {
+	if stDef != nil && head.StoryletID != "emergency_outreach_rescue" {
 		for _, defC := range stDef.Choices {
 			if defC.ID == ch.ID {
 				netStress := modern.EffectiveChoiceStressDelta(defC.StressDelta, prof.Traits, defC.TraitAffinity, defC.TraitConflict)
@@ -261,6 +261,20 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 			cand.Outcome = modern.OutcomeVector{StressDelta: -7, SocialDelta: 8}
 		case "work":
 			cand.Outcome = modern.OutcomeVector{StressDelta: 5, HealthDelta: -2, CareerLiftScore: 0.4}
+		}
+	case "emergency_outreach_rescue":
+		switch ch.ID {
+		case "accept_caseworker_plan":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{
+				HealthDelta: 8, StressDelta: -4, SocialDelta: 2,
+				CareerLiftScore: 0.9, NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.25,
+			}
+		case "accept_clinic_aid":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 14, StressDelta: -6}
+		case "decline_aid":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 2}
 		}
 	case modern.StoryletStressBreakTier1, modern.StoryletStressBreakTier2, modern.StoryletStressBreakTier3:
 		switch ch.ID {
@@ -1789,6 +1803,72 @@ func (e *Engine) runProactiveFinanceAndLegal(
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	if actor == nil {
 		return
+	}
+
+	// 0. Emergency Housing, Welfare & Survival Cash Recovery (runs even while bankrupt).
+	if *executed < maxCmds && prof.AgeYears >= 18 {
+		syncAutopilotPerson := func() {
+			if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+				if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+					*pc = pNow
+				}
+			}
+		}
+		trySurvival := func(id, cmdType string, payload any, outcome modern.OutcomeVector, essen bool) bool {
+			raw, _ := MarshalPayload(payload)
+			env := kernel.CommandEnvelope{Type: cmdType, Payload: raw}
+			if !e.Preview("en", env).Valid {
+				return false
+			}
+			ref := kernel.NewTextRef("modern.autopilot.action.survival", nil)
+			sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: id, IsEssential: essen, Label: ref, Outcome: outcome})
+			if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+				syncAutopilotPerson()
+				*executed++
+				return true
+			}
+			return false
+		}
+		if !prof.Employed && pc.LastLayoffInvoluntary && ws.Clock.Tick <= pc.LastLayoffTick+3 {
+			if trySurvival("welfare:ui", CmdApplyWelfare, ApplyWelfarePayload{Program: modern.WelfareProgramUnemployment},
+				modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.5, StressDelta: -3}, true) {
+				return
+			}
+		}
+		if pc.HousingMode == modern.HousingEmergency || (!prof.Employed && prof.RunwayMonths < 1.5 && prof.LiquidCashUSD < prof.MedianWageUSD) {
+			if trySurvival("welfare:basic_aid", CmdApplyWelfare, ApplyWelfarePayload{Program: modern.WelfareProgramBasicAid},
+				modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.25, StressDelta: -2}, true) {
+				return
+			}
+		}
+		if pc.HousingMode == modern.HousingEmergency {
+			if trySurvival("housing:family_shelter", CmdRequestFamilyShelter, RequestFamilyShelterPayload{},
+				modern.OutcomeVector{HealthDelta: 5, StressDelta: -6, SocialDelta: 2}, true) {
+				return
+			}
+			if trySurvival("survival:day_labor", CmdDayLabor, DayLaborPayload{},
+				modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.22, StressDelta: 3, HealthDelta: -2}, true) {
+				return
+			}
+			// Exit emergency housing into roommates as soon as 1.5x roommate rent cash buffer is saved (even during bankruptcy).
+			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+				if city, okCity, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); okCity && city.MedianFormalWage > 0 {
+					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+					roomRent := modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, modern.HousingRoommates, "", false, false)
+					if cashLocal := ws.Ledger.Balance(actor.ID, cc.Currency); cashLocal >= (roomRent*3)/2 {
+						if trySurvival("housing:exit_emergency", CmdChangeHousing, ChangeHousingPayload{Mode: modern.HousingRoommates},
+							modern.OutcomeVector{HealthDelta: 8, StressDelta: -8}, true) {
+							return
+						}
+					}
+				}
+			}
+		} else if !prof.Employed && prof.RunwayMonths < 1.0 && prof.Health >= 35 {
+			if trySurvival("survival:day_labor", CmdDayLabor, DayLaborPayload{},
+				modern.OutcomeVector{NetWorthDeltaUSD: float64(prof.MedianWageUSD) * 0.22, StressDelta: 3, HealthDelta: -2}, true) {
+				return
+			}
+		}
 	}
 
 	// 1. Emergency Legal Defense if UnderAudit or Indicted and no defense retained.

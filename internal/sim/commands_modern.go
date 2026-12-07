@@ -152,6 +152,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletConscriptionEvasionArrest:
 		e.resolveConscriptionEvasionArrest(ctx, intr, choiceID)
 		return
+	case "emergency_outreach_rescue":
+		e.resolveEmergencyOutreachRescue(ctx, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -1339,6 +1342,14 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}
 		if pc.LegalStatus == modern.LegalStatusIncarcerated {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot finance vehicle while incarcerated"}
+		}
+		if state.Clock.Tick < pc.BankruptUntilTick {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Post-bankruptcy lock",
+				PrereqTextRU: "Ограничение банкротства",
+				Detail:       "auto loan unavailable during bankruptcy",
+			}
 		}
 		cs := actor.BaseStats["core:stat:credit_score"]
 		if cs < 580 {
@@ -4388,7 +4399,9 @@ func (e *Engine) resolveFamilyPovertyWorkPressure(ctx *kernel.TickContext, choic
 		adjustRelKindStrength(ws, actor.ID, kernel.RelParent, -4)
 	case "seek_aid_stipend":
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-		grant := scaledWage / 4
+		shield := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc)).FamilyPovertyShield
+		multBps := int64(math.Round((0.50 + shield) * 1000))
+		grant, _ := kernel.MulDiv(scaledWage/4, multBps, 1000)
 		if grant < 25_000 {
 			grant = 25_000
 		}
@@ -4401,6 +4414,49 @@ func (e *Engine) resolveFamilyPovertyWorkPressure(ctx *kernel.TickContext, choic
 		}
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
 		addSoftCapStatDelta(actor, pc, true, "core:stat:education", 1)
+	}
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+}
+
+func (e *Engine) resolveEmergencyOutreachRescue(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return
+	}
+	switch choiceID {
+	case "accept_clinic_aid":
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+14, 0, 100)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-6, 0, 100)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.emergency_outreach_rescue", nil), nil)
+	case "accept_caseworker_plan":
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+6, 0, 100)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
+		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+2, -100, 100)
+		pc.JobSearchActive = true
+		pc.NotSeekingJob = false
+		if pc.WelfareProgram == "" || pc.WelfareMonthsLeft <= 0 {
+			pol := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc))
+			citOrPR := modern.IsCitizenOrPermanentResident(pc, cc.ISO3, ws.Clock.Tick)
+			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			if monthly := modern.ComputeSocialAssistMonthly(pol, scaledWage, citOrPR); monthly > 0 {
+				payer := cc.TreasuryID
+				if payer == 0 {
+					payer = cc.HouseholdPoolID
+				}
+				if payer != 0 && cc.Currency != "" {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, payer, actor.ID, cc.Currency, monthly, "welfare:"+modern.WelfareProgramBasicAid, true)
+				}
+				pc.WelfareProgram = modern.WelfareProgramBasicAid
+				pc.WelfareMonthsLeft = 5
+				pc.WelfareMonthlyLocal = monthly
+				pc.WelfareCurrency = cc.Currency
+				pc.WelfareCountryID = pc.ResidenceCountryID
+			}
+		}
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.emergency_outreach_rescue", nil), nil)
+	default: // decline_aid
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+2, 0, 100)
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 }

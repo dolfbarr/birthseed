@@ -200,16 +200,7 @@ func (e *Engine) reconcileHousingAndLoansOnLoad(simVersion string) {
 }
 
 func actorHasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
-		par := ws.Entities.Get(edge.To)
-		if par == nil || !par.Alive {
-			continue
-		}
-		if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](par, reg, modern.CompPerson); ok && ppc.ResidenceCityID == cityID && edge.Strength >= 45 {
-			return true
-		}
-	}
-	return false
+	return modern.HasLivingLocalParent(ws, reg, pid, cityID, 45)
 }
 
 // --- 1. ChangeHousing ---
@@ -236,6 +227,7 @@ type changeHousingPlan struct {
 	PrimaryPropertyID   kernel.EntityID
 	PrimaryPropertyTier string
 	PrevRentMonthly     kernel.Amount
+	GraceLimit          int
 }
 
 type changeHousingHandler struct{ eng *Engine }
@@ -265,6 +257,14 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		tier = pc.HousingTier
 		if tier == "" {
 			tier = modern.Tier1BR
+		}
+	}
+	if mode == modern.HousingRent && (tier == modern.TierPenthouse || tier == modern.TierSuburban) && state.Clock.Tick < pc.BankruptUntilTick {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Post-bankruptcy lock",
+			PrereqTextRU: "Ограничение банкротства",
+			Detail:       "luxury lease unavailable during bankruptcy",
 		}
 	}
 
@@ -355,6 +355,7 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		cashDeltaStr = "+" + h.eng.FormatDisplayMoney(-netCashDue, cc.Currency)
 	}
 	bal := state.Ledger.Balance(actor.ID, cc.Currency)
+	graceLimit := max(2, modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc)).EvictionGraceMonths)
 
 	return ActionPlan{
 		CommandType: CmdChangeHousing,
@@ -390,6 +391,7 @@ func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			PrimaryPropertyID:   primaryPropID,
 			PrimaryPropertyTier: tier,
 			PrevRentMonthly:     prevRent,
+			GraceLimit:          graceLimit,
 		},
 	}, nil
 }
@@ -428,6 +430,10 @@ func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	}
 
 	if p.Mode == modern.HousingRent {
+		grace := p.GraceLimit
+		if grace < 2 {
+			grace = 2
+		}
 		lease := ws.Contracts.Add(kernel.Contract{
 			Kind:       "rent",
 			Direction:  kernel.DirectionOutflow,
@@ -437,7 +443,7 @@ func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 			Resource:   p.Currency,
 			Amount:     p.NewMonthlyRent,
 			OnDefault:  kernel.DefaultGracePeriod,
-			GraceLimit: 2,
+			GraceLimit: grace,
 			Source:     kernel.NewTextRef("modern.housing_mode.rent", nil),
 			CreatedAt:  ws.Clock.Tick,
 			ExpiresAt:  ws.Clock.Tick + 12,
@@ -469,14 +475,23 @@ func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		clearOtherPrimaryResidences(ws, ctx.Components, p.ActorID, 0, 0)
 	}
 
+	wasEmergency := pc.HousingMode == modern.HousingEmergency && p.Mode != modern.HousingEmergency
 	pc.HousingMode = p.Mode
 	pc.HousingTier = p.Tier
+	if wasEmergency {
+		pc.EmergencyHousingMonths = 0
+		modern.GrantEarnedTrait(&pc, modern.EarnedResilientSurvivor)
+	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
-	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.housing_changed", map[string]kernel.ParamValue{
-		"Mode": kernel.RefParam(kernel.NewTextRef("modern.housing_mode."+p.Mode, nil)),
-	}), nil)
+	if wasEmergency {
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exited_emergency_housing", nil), nil)
+	} else {
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.housing_changed", map[string]kernel.ParamValue{
+			"Mode": kernel.RefParam(kernel.NewTextRef("modern.housing_mode."+p.Mode, nil)),
+		}), nil)
+	}
 	return nil
 }
 

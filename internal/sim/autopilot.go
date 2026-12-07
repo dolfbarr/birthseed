@@ -591,6 +591,7 @@ func (e *Engine) buildAutopilotProfile() (modern.CharacterProfile, *kernel.Entit
 
 	prof := modern.BuildCharacterProfile(modern.CharacterProfileInput{
 		Person:                   pc,
+		CurrentTick:              ws.Clock.Tick,
 		Health:                   hp,
 		Stress:                   st,
 		Education:                edu,

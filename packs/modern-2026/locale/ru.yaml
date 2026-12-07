@@ -4918,3 +4918,9 @@ strings:
     text: "Обратиться к соцработнику за помощью с жильём и работой"
   modern.story.emergency_outreach.choice_decline:
     text: "Отказаться от помощи"
+  modern.delta.credit_score:
+    text: "Кредитный рейтинг"
+  modern.delta.bankruptcy:
+    text: "Списание долгов"
+  modern.autopilot.action.survival:
+    text: "Выживание и пособия"

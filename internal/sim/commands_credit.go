@@ -404,6 +404,14 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot draw credit while incarcerated"}
 	}
+	if state.Clock.Tick < pc.BankruptUntilTick {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Post-bankruptcy lock",
+			PrereqTextRU: "Ограничение банкротства",
+			Detail:       "credit line unavailable during bankruptcy",
+		}
+	}
 	cs := actor.BaseStats["core:stat:credit_score"]
 	if cs < 560 {
 		return ActionPlan{}, &ActionBlockedError{

@@ -38,6 +38,9 @@ type HUDView struct {
 	BandwidthCap              int
 	ChronicBurnout            bool
 	Bankrupt                  bool
+	EmergencyHousing          bool
+	WelfareActive             bool
+	WelfareProgramText        string
 	Alive                     bool
 	CashLocal                 kernel.Amount
 	CashSymbol                string
@@ -398,20 +401,26 @@ type HousingTierOption struct {
 
 // HousingSummaryView projects current housing status, lease lock, credit limit context, and switch tiers.
 type HousingSummaryView struct {
-	Mode                 string
-	ModeText             string
-	Tier                 string
-	TierText             string
-	HasLivingLocalParent bool
-	HasOwnedLocalHome    bool
-	ActiveLease          bool
-	LeaseLockMonthsLeft  int
-	EarlyBreakFeeText    string
-	DepositHeldText      string
-	CurrentRentText      string
-	OvercrowdedSlots     int
-	Currency             kernel.ResourceID
-	Options              []HousingTierOption
+	Mode                   string
+	ModeText               string
+	Tier                   string
+	TierText               string
+	HasLivingLocalParent   bool
+	HasOwnedLocalHome      bool
+	ActiveLease            bool
+	LeaseLockMonthsLeft    int
+	EarlyBreakFeeText      string
+	DepositHeldText        string
+	CurrentRentText        string
+	OvercrowdedSlots       int
+	EmergencyHousingMonths int
+	WelfareTierText        string
+	WelfareProgramText     string
+	WelfareMonthsLeft      int
+	CanApplyBasicAid       bool
+	CanFamilyShelter       bool
+	Currency               kernel.ResourceID
+	Options                []HousingTierOption
 }
 
 // MortgagePresetRow projects one on-demand residential mortgage down-payment tier (20%/30%/50%).
@@ -604,6 +613,18 @@ type CharacterView struct {
 	ResidencyText             string
 	TaxResidencyCountry       string
 	BankruptUntilTick         kernel.Tick
+	BankruptMonthsLeft        int
+	BankruptcyCount           int
+	CanFileBankruptcy         bool
+	EmergencyHousingMonths    int
+	WelfareTierText           string
+	WelfareProgramText        string
+	WelfareMonthsLeft         int
+	WelfareMonthlyText        string
+	CanApplyUI                bool
+	CanApplyBasicAid          bool
+	CanDayLabor               bool
+	CanFamilyShelter          bool
 	LegalStatus               string
 	LegalStatusText           string
 	ComplianceRisk            float64
@@ -1880,6 +1901,11 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		}
 		v.ChronicBurnout = pc.ChronicBurnout
 		v.Bankrupt = ws.Clock.Tick < pc.BankruptUntilTick
+		v.EmergencyHousing = pc.HousingMode == modern.HousingEmergency
+		v.WelfareActive = pc.WelfareProgram != "" && pc.WelfareMonthsLeft > 0
+		if v.WelfareActive {
+			v.WelfareProgramText = e.RenderTextRef(lang, kernel.NewTextRef("modern.welfare.program."+pc.WelfareProgram, nil))
+		}
 		v.Mode = pc.Mode
 		v.LegalStatus = pc.LegalStatus
 		if v.LegalStatus == "" {
@@ -2088,9 +2114,13 @@ func chronicleTone(key string) string {
 		"modern.chron.hobby_started", "modern.chron.hobby_upgraded",
 		"modern.chron.hobby_publish_acclaimed", "modern.chron.hobby_publish_hit",
 		"modern.chron.hobby_publish_bestseller", "modern.chron.hobby_comp_win",
-		"modern.chron.civil_union_registered", "modern.chron.church_tax_opt_out":
+		"modern.chron.civil_union_registered", "modern.chron.church_tax_opt_out",
+		"modern.chron.exited_emergency_housing", "modern.chron.welfare_enrolled",
+		"modern.chron.day_labor_paid", "modern.chron.emergency_outreach_rescue":
 		return "good"
-	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.job_lost", "modern.chron.laid_off",
+	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.bankruptcy_filed",
+		"modern.chron.entered_emergency_housing", "modern.chron.nw_crash_shock",
+		"modern.chron.job_lost", "modern.chron.laid_off",
 		"modern.chron.job_rejected", "modern.chron.business_failed", "modern.chron.tax_audit",
 		"modern.chron.exam_struggled",
 		"modern.chron.school_missed_primary", "modern.chron.school_missed_secondary",
@@ -3883,6 +3913,21 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.ResidencyMonths = pc.ResidencyMonths
 			v.ResidencyText = FormatHumanDuration(pc.ResidencyMonths, lang)
 			v.BankruptUntilTick = pc.BankruptUntilTick
+			v.BankruptcyCount = pc.BankruptcyCount
+			v.EmergencyHousingMonths = pc.EmergencyHousingMonths
+			if hasCurGeo {
+				st := e.computeSurvivalStatus(lang, ws, actor, pc, curCity, curCC)
+				v.BankruptMonthsLeft = st.BankruptMonthsLeft
+				v.CanFileBankruptcy = st.CanFileBankruptcy
+				v.WelfareTierText = st.WelfareTierText
+				v.WelfareProgramText = st.WelfareProgramText
+				v.WelfareMonthsLeft = pc.WelfareMonthsLeft
+				v.WelfareMonthlyText = st.WelfareMonthlyText
+				v.CanApplyUI = st.CanApplyUI
+				v.CanApplyBasicAid = st.CanApplyBasicAid
+				v.CanDayLabor = st.CanDayLabor
+				v.CanFamilyShelter = st.CanFamilyShelter
+			}
 			v.Retired = pc.Retired
 			if ws.Clock.Tick < pc.CampaignCooldownUntil {
 				v.CampaignCooldownMonths = int(pc.CampaignCooldownUntil - ws.Clock.Tick)
@@ -5557,6 +5602,13 @@ func (e *Engine) QueryHousingSummary(lang string) HousingSummaryView {
 	}
 	v.DepositHeldText = e.FormatDisplayMoney(pc.LeaseDepositHeld, cc.Currency)
 	v.CurrentRentText = e.FormatDisplayMoney(curRent, cc.Currency)
+	st := e.computeSurvivalStatus(lang, ws, actor, pc, city, cc)
+	v.EmergencyHousingMonths = pc.EmergencyHousingMonths
+	v.WelfareTierText = st.WelfareTierText
+	v.WelfareProgramText = st.WelfareProgramText
+	v.WelfareMonthsLeft = pc.WelfareMonthsLeft
+	v.CanApplyBasicAid = st.CanApplyBasicAid
+	v.CanFamilyShelter = st.CanFamilyShelter
 
 	for _, t := range modern.AllResidentialTiers() {
 		spec := modern.LookupResidentialTier(t)
@@ -5606,9 +5658,90 @@ func housingModeLabel(lang, mode string) string {
 		return pickLangLocal(lang, "Renting", "Аренда")
 	case modern.HousingOwnedPrimary:
 		return pickLangLocal(lang, "Owned Home", "Своё жильё")
+	case modern.HousingEmergency:
+		return pickLangLocal(lang, "Emergency Housing", "Кризисное жильё")
 	default:
 		return pickLangLocal(lang, "Standard", "Стандарт")
 	}
+}
+
+type survivalStatusSummary struct {
+	BankruptMonthsLeft int
+	CanFileBankruptcy  bool
+	WelfareTier        string
+	WelfareTierText    string
+	WelfareProgramText string
+	WelfareMonthlyText string
+	CanApplyUI         bool
+	CanApplyBasicAid   bool
+	CanDayLabor        bool
+	CanFamilyShelter   bool
+}
+
+func (e *Engine) computeSurvivalStatus(
+	lang string,
+	ws *kernel.WorldState,
+	actor *kernel.Entity,
+	pc modern.PersonComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+) survivalStatusSummary {
+	var out survivalStatusSummary
+	if ws.Clock.Tick < pc.BankruptUntilTick {
+		out.BankruptMonthsLeft = int(pc.BankruptUntilTick - ws.Clock.Tick)
+	}
+	tier := modern.EffectiveWelfareTier(cc)
+	out.WelfareTier = tier
+	out.WelfareTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.welfare.tier."+tier, nil))
+	if pc.WelfareProgram != "" && pc.WelfareMonthsLeft > 0 {
+		out.WelfareProgramText = e.RenderTextRef(lang, kernel.NewTextRef("modern.welfare.program."+pc.WelfareProgram, nil))
+		payCcy := pc.WelfareCurrency
+		if payCcy == "" {
+			payCcy = cc.Currency
+		}
+		out.WelfareMonthlyText = e.FormatDisplayMoney(pc.WelfareMonthlyLocal, payCcy)
+	}
+	if pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return out
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	cash := ws.Ledger.Balance(actor.ID, cc.Currency)
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+	employed := hasCar && car.EmployerID != 0
+	pol := modern.WelfarePolicyFor(tier)
+	citOrPR := modern.IsCitizenOrPermanentResident(pc, cc.ISO3, ws.Clock.Tick)
+
+	if ws.Clock.Tick >= pc.BankruptUntilTick {
+		ins := modern.ComputeInsolvencyMetrics(ws, e.Components, actor.ID, scaledWage, cc.Currency)
+		out.CanFileBankruptcy = ins.CanFileVoluntary || ins.MeetsInvoluntary
+	}
+	if !employed && pc.WelfareProgram != modern.WelfareProgramUnemployment && pol.UIMaxMonths > 0 &&
+		pc.LastLayoffInvoluntary && pc.LastLayoffSalaryLocal > 0 && ws.Clock.Tick <= pc.LastLayoffTick+3 {
+		if mAmt, mLen := modern.ComputeUIBenefitMonthly(pol, pc.LastLayoffSalaryLocal, scaledWage, citOrPR); mAmt > 0 && mLen > 0 {
+			out.CanApplyUI = true
+		}
+	}
+	if pc.WelfareProgram != modern.WelfareProgramBasicAid {
+		if mAmt := modern.ComputeSocialAssistMonthly(pol, scaledWage, citOrPR); mAmt > 0 {
+			phaseOut, _ := kernel.MulDiv(scaledWage, 250, 100)
+			salCap, _ := kernel.MulDiv(scaledWage, 85, 100)
+			if (scaledWage <= 0 || cash < phaseOut) && (!employed || scaledWage <= 0 || car.MonthlySalary < salCap) {
+				out.CanApplyBasicAid = true
+			}
+		}
+	}
+	if ws.StoryletCooldowns == nil || ws.StoryletCooldowns["day_labor"] <= ws.Clock.Tick {
+		lowCashCap, _ := kernel.MulDiv(scaledWage, 150, 100)
+		if !employed || pc.HousingMode == modern.HousingEmergency || (scaledWage > 0 && cash < lowCashCap) {
+			out.CanDayLabor = true
+		}
+	}
+	if pc.HousingMode != modern.HousingParents &&
+		(pc.HousingMode == modern.HousingEmergency || (pc.HousingMode == modern.HousingRoommates && (scaledWage <= 0 || cash < scaledWage))) &&
+		modern.HasLivingLocalParent(ws, e.Components, actor.ID, pc.ResidenceCityID, 30) {
+		out.CanFamilyShelter = true
+	}
+	return out
 }
 
 func housingTierLabel(lang, tier string) string {

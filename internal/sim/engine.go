@@ -14,7 +14,7 @@ import (
 	"worldline/packs"
 )
 
-const SimVersion = "0.16.0"
+const SimVersion = "0.16.1"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -417,6 +417,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcileIdentityLawAndBeliefOnLoad(env.SimVersion)
 	e.reconcileHousingAndLoansOnLoad(env.SimVersion)
 	e.reconcileMacroAndBondsOnLoad(env.SimVersion)
+	e.reconcileWelfareAndBankruptcyOnLoad(env.SimVersion)
 	return env, nil
 }
 

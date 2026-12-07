@@ -211,6 +211,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			PaidSickTier:              sickTier,
 			TobaccoPrev:               tobPrev,
 			AUDPrev:                   audPrev,
+			WelfareTier:               modern.WelfareTierForISO(cdef.ISO3, cdef.GDPPerCapitaUSD),
 			IdentityFamilyLaw:         idLawPtr,
 			PrimaryLangs:              langProf.PrimaryLangs,
 			EnglishProficiencyTier:    langProf.EnglishTier,
@@ -454,6 +455,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerBusinessCommands()
 	eng.registerHousingCommands()
 	eng.registerCreditCommands()
+	eng.registerSurvivalCommands()
 	eng.registerSocialCommands()
 	eng.registerEducationCommands()
 	eng.registerSimLODCommands()

@@ -4916,3 +4916,9 @@ strings:
     text: "Enroll with Caseworker for Housing & Job Prep"
   modern.story.emergency_outreach.choice_decline:
     text: "Decline Outreach Assistance"
+  modern.delta.credit_score:
+    text: "Credit Score"
+  modern.delta.bankruptcy:
+    text: "Bankruptcy Discharge"
+  modern.autopilot.action.survival:
+    text: "Survival & Welfare"

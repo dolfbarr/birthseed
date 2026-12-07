@@ -644,12 +644,19 @@ func (e *Engine) hireActorIntoCareer(
 		})
 	}
 	pc.UnemployedMonths = 0
-	// Anti-Double-Dip: signing any new employment contract immediately ends Garden Leave / Severance.
+	// Anti-Double-Dip: signing any new employment contract immediately ends Garden Leave / Severance and UI benefits.
 	pc.SeveranceMonthsLeft = 0
 	pc.SeveranceMonthlyAmt = 0
 	pc.SeverancePayerID = 0
 	pc.SeveranceEmployerCountryID = 0
 	pc.SeveranceCurrency = ""
+	if pc.WelfareProgram == modern.WelfareProgramUnemployment {
+		pc.WelfareProgram = ""
+		pc.WelfareMonthsLeft = 0
+		pc.WelfareMonthlyLocal = 0
+		pc.WelfareCurrency = ""
+		pc.WelfareCountryID = 0
+	}
 	pc.JobSearchActive = false
 	pc.NotSeekingJob = false
 	pc.JobSearchMonthsActive = 0

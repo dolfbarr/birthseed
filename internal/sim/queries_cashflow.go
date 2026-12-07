@@ -85,6 +85,47 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			})
 			v.TotalOutflow += incomeTax
 		}
+		if ws.Clock.Tick < pc.BankruptUntilTick {
+			netSal := grossSalary - incomeTax
+			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			if garnish := modern.ComputeGarnishedBankruptcyAmount(netSal, scaledWage); garnish > 0 {
+				v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
+					Key:         "bankruptcy_garnishment",
+					Label:       pick("Bankruptcy Wage Garnishment", "Удержание по банкротству"),
+					AmountLocal: garnish,
+					Category:    "tax",
+				})
+				v.TotalOutflow += garnish
+			}
+		}
+	}
+	if pc.SeveranceMonthsLeft > 0 && pc.SeveranceMonthlyAmt > 0 {
+		sevLocal := modern.ConvertCurrencyFX(ws, pc.SeveranceMonthlyAmt, pc.SeveranceCurrency, cc.Currency)
+		if sevLocal > 0 {
+			v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+				Key:         "severance",
+				Label:       pick("Severance / Garden Leave", "Выходное пособие"),
+				AmountLocal: sevLocal,
+				Category:    "active_inflow",
+			})
+			v.TotalGrossInflow += sevLocal
+		}
+	}
+	if pc.WelfareMonthsLeft > 0 && pc.WelfareMonthlyLocal > 0 {
+		wCcy := pc.WelfareCurrency
+		if wCcy == "" {
+			wCcy = cc.Currency
+		}
+		welLocal := modern.ConvertCurrencyFX(ws, pc.WelfareMonthlyLocal, wCcy, cc.Currency)
+		if welLocal > 0 {
+			v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+				Key:         "welfare_benefit",
+				Label:       pick("Welfare & Safety Net", "Социальное пособие"),
+				AmountLocal: welLocal,
+				Category:    "active_inflow",
+			})
+			v.TotalGrossInflow += welLocal
+		}
 	}
 
 	// Scheduled monthly inflows (IP royalties, allowances, severance, transfers).
@@ -103,7 +144,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	if otherInflow > 0 {
 		v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
 			Key:         "scheduled_inflows",
-			Label:       pick("Stipends, Severance & Transfers", "Стипендии, пособия и переводы"),
+			Label:       pick("Stipends & Transfers", "Стипендии и переводы"),
 			AmountLocal: otherInflow,
 			Category:    "active_inflow",
 		})

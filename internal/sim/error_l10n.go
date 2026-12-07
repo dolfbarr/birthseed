@@ -943,6 +943,40 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Voluntary retirement requires reaching minimum retirement age.", "Добровольный выход на пенсию доступен с пенсионного возраста.")
 	case strings.Contains(lower, "income-contingent loan unavailable"):
 		return pick("Income-contingent student loan is unavailable in this jurisdiction or track.", "Студенческий кредит с привязкой к доходу недоступен для этой программы.")
+	case strings.Contains(lower, "luxury lease unavailable during bankruptcy"):
+		return pick("Luxury leases are unavailable while bankruptcy restructuring is active.", "Элитная аренда недоступна во время процедуры банкротства.")
+	case strings.Contains(lower, "credit line unavailable during bankruptcy"):
+		return pick("Credit lines cannot be drawn while bankruptcy restructuring is active.", "Кредитная линия заблокирована во время процедуры банкротства.")
+	case strings.Contains(lower, "auto loan unavailable during bankruptcy"):
+		return pick("Auto loans are unavailable while bankruptcy restructuring is active.", "Автокредиты недоступны во время процедуры банкротства.")
+	case strings.Contains(lower, "action unavailable while incarcerated"):
+		return pick("This action is unavailable while incarcerated.", "Это действие недоступно во время заключения.")
+	case strings.Contains(lower, "already in active bankruptcy restructuring"):
+		return pick("You are already in active bankruptcy restructuring.", "Процедура личного банкротства уже активна.")
+	case strings.Contains(lower, "debt load or arrears insufficient for voluntary bankruptcy"):
+		return pick("Debt load or arrears do not yet meet voluntary bankruptcy thresholds.", "Долговая нагрузка и просрочки недостаточны для добровольного банкротства.")
+	case strings.Contains(lower, "already enrolled in this welfare program"):
+		return pick("You are already enrolled in this welfare program.", "Вы уже получаете это социальное пособие.")
+	case strings.Contains(lower, "unemployment insurance requires unemployment"):
+		return pick("Unemployment insurance is only available while unemployed.", "Пособие по безработице доступно только при отсутствии работы.")
+	case strings.Contains(lower, "unemployment insurance requires recent involuntary layoff"):
+		return pick("Unemployment insurance requires a recent involuntary layoff.", "Пособие по безработице требует недавнего вынужденного увольнения.")
+	case strings.Contains(lower, "unemployment insurance unavailable in current welfare tier or residency"):
+		return pick("Unemployment insurance is unavailable under this country's safety net or residency rules.", "Пособие по безработице недоступно при текущем статусе или системе соцзащиты.")
+	case strings.Contains(lower, "social assistance unavailable for current citizenship or tier"):
+		return pick("Social assistance is unavailable under your current residency status or welfare tier.", "Социальная помощь недоступна при текущем статусе или уровне соцзащиты страны.")
+	case strings.Contains(lower, "income or savings exceed social assistance threshold"):
+		return pick("Income or cash savings exceed the social assistance means-test ceiling.", "Доход или сбережения превышают порог для получения социальной помощи.")
+	case strings.Contains(lower, "day labor available once per month"):
+		return pick("Temporary day labor is on a 1-month cooldown.", "Временная подработка доступна раз в месяц.")
+	case strings.Contains(lower, "day labor reserved for unemployed, homeless, or low-cash households"):
+		return pick("Day labor is reserved for unemployed, homeless, or low-cash households.", "Подённая подработка доступна безработным, в ЧП-жилье или при нехватке средств.")
+	case strings.Contains(lower, "already living with parents"):
+		return pick("You are already living in parental housing.", "Вы уже проживаете с родителями.")
+	case strings.Contains(lower, "family shelter reserved for housing distress"):
+		return pick("Emergency family shelter is only needed during housing distress or emergency housing.", "Кризисный переезд к родителям доступен при острой жилищной нужде.")
+	case strings.Contains(lower, "no living local parent available for emergency shelter"):
+		return pick("No living local parent in this city is available to offer shelter.", "В этом городе нет проживающих рядом родителей, способных принять вас.")
 	case strings.HasPrefix(lower, "entry restricted or re-entry ban active for "):
 		iso := strings.TrimSpace(msg[len("entry restricted or re-entry ban active for "):])
 		cName := e.countryDisplayNameByISO3(lang, iso)

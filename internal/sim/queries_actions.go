@@ -1745,6 +1745,65 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	specs = append(specs, sellSpec)
 
+	// 5. Survival, Welfare & Bankruptcy actions (instant, 0 BW).
+	specs = append(specs,
+		ActionSpec{
+			ID:       "survival:apply_welfare_ui",
+			Category: ActionCatHousingCredit,
+			Order:    70,
+			Kind:     ActionKindCommand,
+			Title:    pick("Claim Unemployment Insurance", "Подать на пособие по безработице"),
+			Subtitle: pick("Statutory income replacement after recent involuntary layoff", "Компенсация дохода после вынужденного увольнения"),
+			Keywords: "welfare unemployment benefit ui пособие безработица выплата",
+			MinAge:   18,
+			Command:  hubCmd(CmdApplyWelfare, ApplyWelfarePayload{Program: modern.WelfareProgramUnemployment}),
+		},
+		ActionSpec{
+			ID:       "survival:apply_welfare_aid",
+			Category: ActionCatHousingCredit,
+			Order:    72,
+			Kind:     ActionKindCommand,
+			Title:    pick("Apply for Social Assistance", "Оформить социальную помощь"),
+			Subtitle: pick("Means-tested public subsistence stipend", "Базовое адресное пособие при низком доходе"),
+			Keywords: "welfare social aid assistance subsistence соцпомощь пособие проживание",
+			MinAge:   18,
+			Command:  hubCmd(CmdApplyWelfare, ApplyWelfarePayload{Program: modern.WelfareProgramBasicAid}),
+		},
+		ActionSpec{
+			ID:       "survival:day_labor",
+			Category: ActionCatHousingCredit,
+			Order:    74,
+			Kind:     ActionKindCommand,
+			Title:    pick("Work Temporary Day Labor Shift", "Выйти на подработку (подёнщина)"),
+			Subtitle: pick("Immediate cash shift (+cash, +stress, slight health wear)", "Быстрая смена за наличные (+доход, +стресс, -здоровье)"),
+			Keywords: "day labor gig survival emergency cash подработка смена наличные выживание",
+			MinAge:   18,
+			Command:  hubCmd(CmdDayLabor, DayLaborPayload{}),
+		},
+		ActionSpec{
+			ID:       "survival:request_family_shelter",
+			Category: ActionCatHousingCredit,
+			Order:    76,
+			Kind:     ActionKindCommand,
+			Title:    pick("Request Emergency Shelter with Parents", "Переехать к родителям в кризис"),
+			Subtitle: pick("Exit emergency shelter to local parental household", "Выход из ЧП-жилья к проживающим рядом родителям"),
+			Keywords: "family shelter parents emergency housing родители приют жильё",
+			MinAge:   18,
+			Command:  hubCmd(CmdRequestFamilyShelter, RequestFamilyShelterPayload{}),
+		},
+		ActionSpec{
+			ID:       "survival:file_bankruptcy",
+			Category: ActionCatHousingCredit,
+			Order:    78,
+			Kind:     ActionKindCommand,
+			Title:    pick("File Personal Bankruptcy", "Объявить личное банкротство"),
+			Subtitle: pick("Liquidate non-exempt assets & discharge unsecured debt/arrears", "Ликвидация активов и списание необеспеченных долгов"),
+			Keywords: "bankruptcy insolvency debt discharge банкротство долг списание",
+			MinAge:   18,
+			Command:  hubCmd(CmdFileBankruptcy, FileBankruptcyPayload{}),
+		},
+	)
+
 	return specs
 }
 
