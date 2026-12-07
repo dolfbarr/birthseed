@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `019828f60d3bea23`
-- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 43 durable items, 67 storylets
+- **Pack SimHash**: `9c91277c9e256fd9`
+- **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 43 durable items, 68 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -403,40 +403,40 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `29.769s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `25.786s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.4 / 24.9 / 27.8 | $7,411 / $23.9K / $105.1K | $23.5K | 97.5% | 0.0% | 3.0 |
+| `grinder` | 23.4 / 24.8 / 27.8 | $7,411 / $23.9K / $105.1K | $23.5K | 97.5% | 0.0% | 3.0 |
 | `balanced` | 50.2 / 72.0 / 87.0 | $46.7K / $248.4K / $2.30M | $236.6K | 10.0% | 0.0% | 3.0 |
 | `hedonist` | 56.4 / 75.5 / 87.4 | $4,478 / $87.6K / $411.6K | $63.0K | 12.5% | 0.0% | 1.0 |
-| `risk_founder` | 48.2 / 67.8 / 81.8 | $14.2K / $149.3K / $762.4K | $122.0K | 32.5% | 0.0% | 2.0 |
+| `risk_founder` | 48.2 / 67.8 / 81.8 | $14.2K / $149.3K / $762.4K | $121.2K | 32.5% | 0.0% | 2.0 |
 | `frugal_investor` | 31.8 / 74.8 / 86.8 | $32.3K / $216.1K / $3.01M | $113.6K | 42.5% | 0.0% | 3.0 |
 | `disadvantaged_birth` | 31.2 / 59.6 / 75.1 | $86.8K / $132.1K / $186.1K | $128.3K | 10.0% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 34.5 / 67.4 / 87.5 | $9,491 / $89.2K / $672.1K | $41.7K | 22.5% | 0.0% | 2.0 |
+| `adversarial_exploit_bot` | 34.0 / 67.4 / 87.4 | $9,775 / $89.2K / $672.1K | $36.8K | 22.5% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 5.2 / 28.4 / 37.5 | $618 / $1,153 / $2,903 |
+| Age 18 | 5.2 / 28.4 / 37.5 | $618 / $1,211 / $2,903 |
 | Age 30 | 13.8 / 20.1 / 44.3 | $20.5K / $43.7K / $251.8K |
 | Age 45 | 15.3 / 42.8 / 46.0 | $32.3K / $111.9K / $694.4K |
-| Age 65 | 38.8 / 41.8 / 47.7 | $47.0K / $203.5K / $3.73M |
+| Age 65 | 38.8 / 41.8 / 47.6 | $47.0K / $203.5K / $3.73M |
 
 
 ## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `44.773s` (`workers=8`)
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `41.671s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 30.1 / 69.4 / 87.9 | $12.1K / $725.5K / $10.89M | 92.5% | 0.0% | 7.0 | 97.5% | 2.5% |
-| `cautious` | 37.9 / 66.7 / 79.8 | $1,101 / $206.0K / $7.03M | 40.0% | 0.0% | 6.0 | 75.0% | 0.0% |
-| `ambitious` | 32.6 / 66.1 / 83.8 | $11.5K / $1.26M / $16.67M | 97.5% | 0.0% | 7.0 | 100.0% | 10.0% |
-| `balanced` | 42.9 / 72.2 / 90.3 | $18.6K / $964.8K / $10.30M | 95.0% | 0.0% | 6.0 | 95.0% | 0.0% |
+| `personality_driven` | 28.2 / 67.6 / 87.9 | $5,593 / $463.7K / $16.31M | 95.0% | 0.0% | 7.0 | 97.5% | 0.0% |
+| `cautious` | 36.3 / 66.2 / 78.0 | $1,709 / $505.4K / $8.27M | 62.5% | 0.0% | 6.0 | 82.5% | 0.0% |
+| `ambitious` | 29.6 / 59.3 / 79.3 | $12.4K / $525.1K / $5.87M | 100.0% | 0.0% | 7.0 | 100.0% | 7.5% |
+| `balanced` | 37.3 / 68.8 / 85.8 | $4,536 / $1.42M / $17.43M | 95.0% | 0.0% | 6.0 | 95.0% | 0.0% |
 

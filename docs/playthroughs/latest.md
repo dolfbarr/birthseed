@@ -27,5 +27,5 @@
 - Promoted Белград (SRB) via RU SimLOD search (Serbian course + SRB visa=approved); 7/186 active SFC countries; 4 tech waves & politics/legal loop conserved.
 
 ### 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession
-- Born Yasmin Al-Rashid (Saudi) at Age 0 -> Age 25 (peak stress 55.0, 102 journal points, 15 multi-choice opps), then passed dynasty cleanly to Omar Khoury.
+- Born Yasmin Al-Rashid (Saudi) at Age 0 -> Age 25 (peak stress 55.5, 102 journal points, 15 multi-choice opps), then passed dynasty cleanly to Omar Khoury.
 
