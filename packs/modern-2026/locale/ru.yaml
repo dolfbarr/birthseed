@@ -4724,3 +4724,97 @@ strings:
     text: "Приватно"
   ui.discreet.off:
     text: "Открыто"
+  modern.item.flagship_phone:
+    text: "Флагманский смартфон Про"
+  modern.item.luxury_suv:
+    text: "Премиальный внедорожник"
+  modern.item.collector_art_piece:
+    text: "Картина из частной коллекции"
+  modern.item.athletic_training_kit:
+    text: "Спортивный тренировочный комплект"
+  modern.item.studio_instrument_kit:
+    text: "Студийный набор и инструмент"
+  modern.item.robotics_maker_kit:
+    text: "Набор электроники и робототехники"
+  modern.item.transit_pass:
+    text: "Месячный проездной по городу"
+  modern.story.desire_adopt_pet.title:
+    text: "Тишина в прихожей"
+  modern.story.desire_adopt_pet.body:
+    text: "Возвращаясь вечером в тихую квартиру, вы всё чаще задумываетесь о том, чтобы завести верного питомца."
+  modern.story.desire_adopt_pet.choice_dog:
+    text: "Взять собаку из приюта"
+  modern.story.desire_adopt_pet.choice_cat:
+    text: "Завести кошку"
+  modern.story.desire_adopt_pet.choice_pass:
+    text: "Пока не брать животных"
+  modern.story.desire_pick_hobby.title:
+    text: "Свободные вечера"
+  modern.story.desire_pick_hobby.body:
+    text: "Повседневная рутина затягивает, а занятия для души так и не появилось. Самое время выбрать увлечение по вкусу."
+  modern.story.desire_pick_hobby.choice_basketball:
+    text: "Записаться в баскетбольную секцию"
+  modern.story.desire_pick_hobby.choice_music:
+    text: "Заняться музыкой"
+  modern.story.desire_pick_hobby.choice_skip:
+    text: "Оставить вечера свободными"
+  modern.story.desire_try_dating.title:
+    text: "Хочется разделить выходные"
+  modern.story.desire_try_dating.body:
+    text: "Пары на улицах напоминают, что близкие отношения редко складываются сами собой — пора выйти навстречу новым знакомствам."
+  modern.story.desire_try_dating.choice_app:
+    text: "Завести анкету для знакомств"
+  modern.story.desire_try_dating.choice_organic:
+    text: "Почаще общаться через друзей и кружки"
+  modern.story.desire_try_dating.choice_solo:
+    text: "Сосредоточиться на себе"
+  modern.story.desire_move_out.title:
+    text: "Своя тишина и ключи"
+  modern.story.desire_move_out.body:
+    text: "Совместный быт помог встать на ноги, но желание иметь собственный угол и личное пространство становится всё сильнее."
+  modern.story.desire_move_out.choice_studio:
+    text: "Снять компактную студию"
+  modern.story.desire_move_out.choice_1br:
+    text: "Снять однокомнатную квартиру"
+  modern.story.desire_move_out.choice_save:
+    text: "Продолжать копить в прежнем жилье"
+  modern.story.desire_commute_upgrade.title:
+    text: "Утомительная дорога"
+  modern.story.desire_commute_upgrade.body:
+    text: "Долгие поездки отнимают утренние силы и время. Удобный транспорт вернёт вам несколько часов каждую неделю."
+  modern.story.desire_commute_upgrade.choice_transit:
+    text: "Оформить городской проездной"
+  modern.story.desire_commute_upgrade.choice_bicycle:
+    text: "Купить городской велосипед"
+  modern.story.desire_commute_upgrade.choice_walk:
+    text: "Пока ходить пешком"
+  modern.story.desire_fitness_kick.title:
+    text: "Время размяться"
+  modern.story.desire_fitness_kick.body:
+    text: "Усталость в плечах и тяжёлые вечера подсказывают, что организму не хватает регулярной физической нагрузки."
+  modern.story.desire_fitness_kick.choice_kit:
+    text: "Купить спортивный комплект"
+  modern.story.desire_fitness_kick.choice_swim:
+    text: "Начать ходить в бассейн"
+  modern.story.desire_fitness_kick.choice_skip:
+    text: "Отложить тренировки на потом"
+  modern.story.desire_creative_spark.title:
+    text: "Творческий порыв"
+  modern.story.desire_creative_spark.body:
+    text: "В голове всё чаще крутятся мелодии и сюжеты — возможно, стоит дать творческой стороне нормальные инструменты."
+  modern.story.desire_creative_spark.choice_studio:
+    text: "Купить студийный набор и инструмент"
+  modern.story.desire_creative_spark.choice_writing:
+    text: "Начать писать тексты"
+  modern.story.desire_creative_spark.choice_skip:
+    text: "Не менять привычный распорядок"
+  modern.story.desire_side_venture_itch.title:
+    text: "Желание мастерить"
+  modern.story.desire_side_venture_itch.body:
+    text: "Вечерняя сборка прототипов и собственные задумки манят всё сильнее — маленькое хобби может перерасти в своё дело."
+  modern.story.desire_side_venture_itch.choice_kit:
+    text: "Заказать набор электроники и робототехники"
+  modern.story.desire_side_venture_itch.choice_research:
+    text: "Изучить идеи и рынок"
+  modern.story.desire_side_venture_itch.choice_stay:
+    text: "Сосредоточиться на текущей работе"

@@ -114,48 +114,60 @@ type StoryletChoiceDef struct {
 	SetChronicBurnout      bool          `yaml:"set_chronic_burnout,omitempty" json:"set_chronic_burnout,omitempty"`
 	HealthNeglectMonths    int           `yaml:"health_neglect_months,omitempty" json:"health_neglect_months,omitempty"`
 	SpawnFriend            bool          `yaml:"spawn_friend,omitempty" json:"spawn_friend,omitempty"`
+	AdoptPetSpecies        string        `yaml:"adopt_pet_species,omitempty" json:"adopt_pet_species,omitempty"`
+	StartHobbyDiscipline   string        `yaml:"start_hobby_discipline,omitempty" json:"start_hobby_discipline,omitempty"`
+	ActivateDatingApp      bool          `yaml:"activate_dating_app,omitempty" json:"activate_dating_app,omitempty"`
+	UpgradeHousingRentTier string        `yaml:"upgrade_housing_rent_tier,omitempty" json:"upgrade_housing_rent_tier,omitempty"`
+	EnrollSubscriptionID   string        `yaml:"enroll_subscription_id,omitempty" json:"enroll_subscription_id,omitempty"`
+	BuyItemDefID           string        `yaml:"buy_item_def_id,omitempty" json:"buy_item_def_id,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.
 type StoryletDef struct {
-	ID                     string              `yaml:"id" json:"id"`
-	TitleKey               string              `yaml:"title_key" json:"title_key"`
-	BodyKey                string              `yaml:"body_key" json:"body_key"`
-	Category               string              `yaml:"category" json:"category"`
-	Critical               bool                `yaml:"critical" json:"critical"`
-	ManualTrigger          bool                `yaml:"manual_trigger,omitempty" json:"manual_trigger,omitempty"`
-	OneShot                bool                `yaml:"one_shot,omitempty" json:"one_shot,omitempty"`
-	CooldownTicks          kernel.Tick         `yaml:"cooldown_ticks" json:"cooldown_ticks"`
-	MinAge                 int                 `yaml:"min_age" json:"min_age"`
-	MaxAge                 int                 `yaml:"max_age" json:"max_age"` // 0 means unconstrained (supports biotech longevity)
-	MinStress              float64             `yaml:"min_stress" json:"min_stress"`
-	MaxHealth              float64             `yaml:"max_health" json:"max_health"` // 0 means unconstrained
-	MinEducation           float64             `yaml:"min_education,omitempty" json:"min_education,omitempty"`
-	MaxEducation           float64             `yaml:"max_education,omitempty" json:"max_education,omitempty"` // 0 means unconstrained
-	MinReputation          float64             `yaml:"min_reputation,omitempty" json:"min_reputation,omitempty"`
-	MinResidencyMonths     int                 `yaml:"min_residency_months,omitempty" json:"min_residency_months,omitempty"`
-	MinNetWorthUSD         kernel.Amount       `yaml:"min_net_worth_usd" json:"min_net_worth_usd"`
-	RequireBankrupt        bool                `yaml:"require_bankrupt" json:"require_bankrupt"`
-	RequireNotBankrupt     bool                `yaml:"require_not_bankrupt,omitempty" json:"require_not_bankrupt,omitempty"`
-	RequireEmployed        bool                `yaml:"require_employed" json:"require_employed,omitempty"`
-	MinCareerRung          int                 `yaml:"min_career_rung,omitempty" json:"min_career_rung,omitempty"`
-	MaxCareerRung          int                 `yaml:"max_career_rung,omitempty" json:"max_career_rung,omitempty"`
-	RequireNotStudent      bool                `yaml:"require_not_student,omitempty" json:"require_not_student,omitempty"`
-	RequireEnrolledSchool  bool                `yaml:"require_enrolled_school,omitempty" json:"require_enrolled_school,omitempty"`
-	RequireEnrolledDegree  bool                `yaml:"require_enrolled_degree,omitempty" json:"require_enrolled_degree,omitempty"`
-	RequireBusinessOwner   bool                `yaml:"require_business_owner,omitempty" json:"require_business_owner,omitempty"`
-	AllowRetired           bool                `yaml:"allow_retired,omitempty" json:"allow_retired,omitempty"`
-	AllowIncarcerated      bool                `yaml:"allow_incarcerated,omitempty" json:"allow_incarcerated,omitempty"`
-	RequireMaritalStatus   string              `yaml:"require_marital_status,omitempty" json:"require_marital_status,omitempty"` // "" | "single" | "married"
-	RequirePartnerStage    string              `yaml:"require_partner_stage,omitempty" json:"require_partner_stage,omitempty"`
-	MinRelStrain           float64             `yaml:"min_rel_strain,omitempty" json:"min_rel_strain,omitempty"`
-	RequireLDR             bool                `yaml:"require_ldr,omitempty" json:"require_ldr,omitempty"`
-	TargetRole             string              `yaml:"target_role,omitempty" json:"target_role,omitempty"`
-	RequiredOwnedItems     []string            `yaml:"required_owned_items,omitempty" json:"required_owned_items,omitempty"`
-	RequiredTags           []string            `yaml:"required_tags,omitempty" json:"required_tags,omitempty"`
-	BlocksCongenitalTraits []string            `yaml:"blocks_congenital_traits,omitempty" json:"blocks_congenital_traits,omitempty"`
-	Weight                 float64             `yaml:"weight" json:"weight"`
-	Choices                []StoryletChoiceDef `yaml:"choices" json:"choices"`
+	ID                        string              `yaml:"id" json:"id"`
+	TitleKey                  string              `yaml:"title_key" json:"title_key"`
+	BodyKey                   string              `yaml:"body_key" json:"body_key"`
+	Category                  string              `yaml:"category" json:"category"`
+	Critical                  bool                `yaml:"critical" json:"critical"`
+	ManualTrigger             bool                `yaml:"manual_trigger,omitempty" json:"manual_trigger,omitempty"`
+	OneShot                   bool                `yaml:"one_shot,omitempty" json:"one_shot,omitempty"`
+	CooldownTicks             kernel.Tick         `yaml:"cooldown_ticks" json:"cooldown_ticks"`
+	MinAge                    int                 `yaml:"min_age" json:"min_age"`
+	MaxAge                    int                 `yaml:"max_age" json:"max_age"` // 0 means unconstrained (supports biotech longevity)
+	MinStress                 float64             `yaml:"min_stress" json:"min_stress"`
+	MaxHealth                 float64             `yaml:"max_health" json:"max_health"` // 0 means unconstrained
+	MinEducation              float64             `yaml:"min_education,omitempty" json:"min_education,omitempty"`
+	MaxEducation              float64             `yaml:"max_education,omitempty" json:"max_education,omitempty"` // 0 means unconstrained
+	MinReputation             float64             `yaml:"min_reputation,omitempty" json:"min_reputation,omitempty"`
+	MinResidencyMonths        int                 `yaml:"min_residency_months,omitempty" json:"min_residency_months,omitempty"`
+	MinNetWorthUSD            kernel.Amount       `yaml:"min_net_worth_usd" json:"min_net_worth_usd"`
+	RequireBankrupt           bool                `yaml:"require_bankrupt" json:"require_bankrupt"`
+	RequireNotBankrupt        bool                `yaml:"require_not_bankrupt,omitempty" json:"require_not_bankrupt,omitempty"`
+	RequireNoPets             bool                `yaml:"require_no_pets,omitempty" json:"require_no_pets,omitempty"`
+	RequireNoHobbies          bool                `yaml:"require_no_hobbies,omitempty" json:"require_no_hobbies,omitempty"`
+	RequireNoPartner          bool                `yaml:"require_no_partner,omitempty" json:"require_no_partner,omitempty"`
+	RequireNotOwnsPrimaryHome bool                `yaml:"require_not_owns_primary_home,omitempty" json:"require_not_owns_primary_home,omitempty"`
+	RequireNoVehicle          bool                `yaml:"require_no_vehicle,omitempty" json:"require_no_vehicle,omitempty"`
+	RequireHousingModes       []string            `yaml:"require_housing_modes,omitempty" json:"require_housing_modes,omitempty"`
+	RequireEmployed           bool                `yaml:"require_employed" json:"require_employed,omitempty"`
+	MinCareerRung             int                 `yaml:"min_career_rung,omitempty" json:"min_career_rung,omitempty"`
+	MaxCareerRung             int                 `yaml:"max_career_rung,omitempty" json:"max_career_rung,omitempty"`
+	RequireNotStudent         bool                `yaml:"require_not_student,omitempty" json:"require_not_student,omitempty"`
+	RequireEnrolledSchool     bool                `yaml:"require_enrolled_school,omitempty" json:"require_enrolled_school,omitempty"`
+	RequireEnrolledDegree     bool                `yaml:"require_enrolled_degree,omitempty" json:"require_enrolled_degree,omitempty"`
+	RequireBusinessOwner      bool                `yaml:"require_business_owner,omitempty" json:"require_business_owner,omitempty"`
+	AllowRetired              bool                `yaml:"allow_retired,omitempty" json:"allow_retired,omitempty"`
+	AllowIncarcerated         bool                `yaml:"allow_incarcerated,omitempty" json:"allow_incarcerated,omitempty"`
+	RequireMaritalStatus      string              `yaml:"require_marital_status,omitempty" json:"require_marital_status,omitempty"` // "" | "single" | "married"
+	RequirePartnerStage       string              `yaml:"require_partner_stage,omitempty" json:"require_partner_stage,omitempty"`
+	MinRelStrain              float64             `yaml:"min_rel_strain,omitempty" json:"min_rel_strain,omitempty"`
+	RequireLDR                bool                `yaml:"require_ldr,omitempty" json:"require_ldr,omitempty"`
+	TargetRole                string              `yaml:"target_role,omitempty" json:"target_role,omitempty"`
+	RequiredOwnedItems        []string            `yaml:"required_owned_items,omitempty" json:"required_owned_items,omitempty"`
+	RequiredTags              []string            `yaml:"required_tags,omitempty" json:"required_tags,omitempty"`
+	BlocksCongenitalTraits    []string            `yaml:"blocks_congenital_traits,omitempty" json:"blocks_congenital_traits,omitempty"`
+	Weight                    float64             `yaml:"weight" json:"weight"`
+	Choices                   []StoryletChoiceDef `yaml:"choices" json:"choices"`
 }
 
 // DefaultStoryletTraitGrantChance is used when a choice sets GrantTrait with no explicit probability.

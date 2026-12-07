@@ -39,9 +39,11 @@ type PricingModel string
 
 // Canonical empirical pricing regimes for items, services, and exam fees.
 const (
-	PricingGlobalHardware PricingModel = "global_hardware"
-	PricingLocalPPP       PricingModel = "local_ppp"
-	PricingExamFee        PricingModel = "exam_fee"
+	PricingGlobalHardware  PricingModel = "global_hardware"
+	PricingLocalPPP        PricingModel = "local_ppp"
+	PricingExamFee         PricingModel = "exam_fee"
+	PricingRegionalIndexed PricingModel = "regional_indexed"
+	PricingAssetTier       PricingModel = "asset_tier"
 )
 
 // ItemSurface separates physical durable goods, career credentials, and recurring plans.

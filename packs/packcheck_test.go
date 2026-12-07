@@ -105,8 +105,19 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 			subCnt++
 		}
 	}
-	if storeCnt != 14 || credCnt != 16 || subCnt != 6 {
-		t.Fatalf("expected 14 store / 16 credential / 6 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
+	if storeCnt != 20 || credCnt != 16 || subCnt != 7 {
+		t.Fatalf("expected 20 store / 16 credential / 7 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
+	}
+	if bike := modern.Items["city_bicycle"]; bike.Slot != "micro_mobility" {
+		t.Fatalf("expected city_bicycle slot=micro_mobility, got %q", bike.Slot)
+	}
+	for _, wantDesire := range []string{
+		"desire_adopt_pet", "desire_pick_hobby", "desire_try_dating", "desire_move_out",
+		"desire_commute_upgrade", "desire_fitness_kick", "desire_creative_spark", "desire_side_venture_itch",
+	} {
+		if st, okSt := modern.Storylets[wantDesire]; !okSt || !st.OneShot || st.ManualTrigger {
+			t.Fatalf("expected active one_shot desire storylet %q, got ok=%v st=%+v", wantDesire, okSt, st)
+		}
 	}
 	for _, ch := range pov.Choices {
 		if ch.CostUSD != 0 {

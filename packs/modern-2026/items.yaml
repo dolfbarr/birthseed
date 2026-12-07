@@ -1,6 +1,6 @@
 items:
   # ============================================================================
-  # Surface 1: Consumer Store (physical durable goods, 4 active aisles)
+  # Surface 1: Consumer Store (physical durable goods, 5 active aisles, 20 items)
   # ============================================================================
 
   # --- Aisle 1: tech_office ---
@@ -81,7 +81,7 @@ items:
     surface: "store"
     store_aisle: "tech_office"
     slot: "furniture"
-    pricing_model: "global_hardware"
+    pricing_model: "regional_indexed"
     base_price: 48000
     upkeep_per_month: 0
     depreciation_per_month: 0.006
@@ -112,14 +112,35 @@ items:
       friend_decay_discount: 0.20
       networking_bonus: 0.02
 
+  - id: "flagship_phone"
+    name_key: "modern.item.flagship_phone"
+    category: "gear"
+    surface: "store"
+    store_aisle: "tech_office"
+    slot: "phone"
+    pricing_model: "global_hardware"
+    base_price: 120000
+    upkeep_per_month: 3500
+    depreciation_per_month: 0.024
+    liquidity: 0.58
+    required_min_age: 16
+    granted_tags: ["connected_mobile", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 2
+    effects:
+      friend_decay_discount: 0.28
+      networking_bonus: 0.04
+
   # --- Aisle 2: mobility ---
   - id: "city_bicycle"
     name_key: "modern.item.city_bicycle"
     category: "transport"
     surface: "store"
     store_aisle: "mobility"
-    slot: "transport"
-    pricing_model: "global_hardware"
+    slot: "micro_mobility"
+    pricing_model: "regional_indexed"
     base_price: 35000
     upkeep_per_month: 500
     depreciation_per_month: 0.012
@@ -139,7 +160,7 @@ items:
     surface: "store"
     store_aisle: "mobility"
     slot: "transport"
-    pricing_model: "global_hardware"
+    pricing_model: "regional_indexed"
     base_price: 750000
     upkeep_per_month: 21000
     depreciation_per_month: 0.016
@@ -198,6 +219,31 @@ items:
       ambient_stress_cond: "onsite_job"
       injury_risk_log_odds: -0.35
 
+  - id: "luxury_suv"
+    name_key: "modern.item.luxury_suv"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "asset_tier"
+    base_price: 6800000
+    upkeep_per_month: 36000
+    depreciation_per_month: 0.011
+    liquidity: 0.72
+    required_min_age: 18
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["vehicle", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+    effects:
+      commute_bw_save: 4
+      ambient_stress_offset: -1.5
+      ambient_stress_cond: "onsite_job"
+      injury_risk_log_odds: -0.45
+      networking_bonus: 0.03
+
   # --- Aisle 3: home_appliances ---
   - id: "kitchen_appliance_set"
     name_key: "modern.item.kitchen_appliance_set"
@@ -205,7 +251,7 @@ items:
     surface: "store"
     store_aisle: "home_appliances"
     slot: "appliance"
-    pricing_model: "global_hardware"
+    pricing_model: "regional_indexed"
     base_price: 65000
     upkeep_per_month: 800
     depreciation_per_month: 0.010
@@ -242,7 +288,7 @@ items:
     surface: "store"
     store_aisle: "home_appliances"
     slot: "climate"
-    pricing_model: "global_hardware"
+    pricing_model: "regional_indexed"
     base_price: 220000
     upkeep_per_month: 2000
     depreciation_per_month: 0.008
@@ -282,7 +328,7 @@ items:
     surface: "store"
     store_aisle: "personal_luxury"
     slot: "luxury_watch"
-    pricing_model: "global_hardware"
+    pricing_model: "asset_tier"
     base_price: 1150000
     upkeep_per_month: 2500
     depreciation_per_month: 0.002
@@ -295,6 +341,86 @@ items:
         value: 4
     effects:
       networking_bonus: 0.04
+
+  - id: "collector_art_piece"
+    name_key: "modern.item.collector_art_piece"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "personal_luxury"
+    slot: "art_collection"
+    pricing_model: "asset_tier"
+    base_price: 3500000
+    upkeep_per_month: 4000
+    depreciation_per_month: 0.0005
+    liquidity: 0.82
+    required_min_age: 18
+    granted_tags: ["status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 6
+    effects:
+      networking_bonus: 0.05
+
+  # --- Aisle 5: hobby_fitness ---
+  - id: "athletic_training_kit"
+    name_key: "modern.item.athletic_training_kit"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "fitness_gear"
+    pricing_model: "regional_indexed"
+    base_price: 22000
+    upkeep_per_month: 800
+    depreciation_per_month: 0.014
+    liquidity: 0.45
+    required_min_age: 12
+    blocks_mobility_impaired: true
+    granted_tags: ["fitness_gear"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.15
+      hobby_speed_bonus: 0.12
+      hobby_domains: ["sports"]
+      ambient_stress_offset: -1.0
+      ambient_stress_cond: "active_sports_hobby"
+
+  - id: "studio_instrument_kit"
+    name_key: "modern.item.studio_instrument_kit"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "arts_gear"
+    pricing_model: "regional_indexed"
+    base_price: 48000
+    upkeep_per_month: 600
+    depreciation_per_month: 0.008
+    liquidity: 0.55
+    required_min_age: 12
+    granted_tags: ["arts_gear"]
+    granted_modifiers: []
+    effects:
+      hobby_speed_bonus: 0.12
+      hobby_domains: ["arts", "music", "design", "writing"]
+
+  - id: "robotics_maker_kit"
+    name_key: "modern.item.robotics_maker_kit"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "maker_gear"
+    pricing_model: "global_hardware"
+    base_price: 36000
+    upkeep_per_month: 1000
+    depreciation_per_month: 0.015
+    liquidity: 0.50
+    required_min_age: 12
+    granted_tags: ["maker_gear"]
+    granted_modifiers: []
+    effects:
+      study_rate_bonus: 0.04
+      hobby_speed_bonus: 0.14
+      hobby_domains: ["tech", "robotics", "coding"]
 
   # ============================================================================
   # Surface 2: Professional Licenses & Industry Certifications
@@ -745,3 +871,21 @@ items:
     max_age: 64
     granted_tags: ["term_life_insured"]
     granted_modifiers: []
+
+  - id: "transit_pass"
+    name_key: "modern.item.transit_pass"
+    category: "transport"
+    surface: "subscription"
+    slot: "transit_pass"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 9500
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 14
+    granted_tags: ["transit_pass"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 3
+      ambient_stress_offset: -1.0
+      ambient_stress_cond: "onsite_job"

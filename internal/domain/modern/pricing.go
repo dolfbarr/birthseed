@@ -34,9 +34,37 @@ type ItemAggregateEffects struct {
 	StartupCostDiscount  float64
 	AuditPenaltyDiscount float64
 	HobbySpeedBonus      float64
+	HobbySpeedByDomain   map[string]float64
 	InjuryRiskLogOdds    float64
 	HasRemoteReady       bool
 	HasVehicle           bool
+	HasProGear           bool
+	HasActiveCommute     bool
+	HasErgonomicSetup    bool
+	HasConnectedMobile   bool
+	HasEVDrivetrain      bool
+	HasHomeCooking       bool
+	HasGridResilient     bool
+	HasClimateControlled bool
+	HasStatus            bool
+	HasTransitPass       bool
+	HasFitnessGear       bool
+	HasArtsGear          bool
+	HasMakerGear         bool
+}
+
+// HobbySpeedMultiplier returns the clamped skill-gain multiplier (1.0..1.35) for a hobby domain and discipline.
+func (e ItemAggregateEffects) HobbySpeedMultiplier(domain, discipline string) float64 {
+	bonus := 0.0
+	if len(e.HobbySpeedByDomain) > 0 {
+		if domain != "" {
+			bonus += e.HobbySpeedByDomain[domain]
+		}
+		if discipline != "" && discipline != domain {
+			bonus += e.HobbySpeedByDomain[discipline]
+		}
+	}
+	return 1.0 + clampApt(bonus, 0.0, 0.35)
 }
 
 // CountryHealthcareRegime classifies national healthcare financing into universal,
@@ -249,17 +277,46 @@ func ComputeItemPricing(
 		}
 		upkeepLocal = 0
 
+	case kernel.PricingRegionalIndexed:
+		hwMult := HardwareImportMult(iso3, def.Slot, def.GrantedTags, gdpPC)
+		regScale := 0.55*ppp + 0.45*hwMult
+		if surface != kernel.SurfaceSubscription && def.BasePrice > 0 {
+			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * regScale)
+		}
+		if def.UpkeepPerMonth > 0 {
+			if def.Slot == "transport" || def.Slot == "micro_mobility" {
+				upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * (0.50*ppp + 0.50*hwMult))
+			} else {
+				upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * ppp)
+			}
+		}
+
+	case kernel.PricingAssetTier:
+		hwMult := HardwareImportMult(iso3, def.Slot, def.GrantedTags, gdpPC)
+		if surface != kernel.SurfaceSubscription && def.BasePrice > 0 {
+			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * hwMult)
+		}
+		if def.UpkeepPerMonth > 0 {
+			upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * (0.45*ppp + 0.55*hwMult))
+		}
+
 	default: // PricingGlobalHardware
 		hwMult := HardwareImportMult(iso3, def.Slot, def.GrantedTags, gdpPC)
 		if surface != kernel.SurfaceSubscription && def.BasePrice > 0 {
 			priceLocal = roundNonZeroAmount(float64(def.BasePrice) * usCPI * fx * hwMult)
 		}
 		if def.UpkeepPerMonth > 0 {
-			if def.Slot == "transport" {
+			if def.Slot == "transport" || def.Slot == "micro_mobility" {
 				upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * (0.50*ppp + 0.50*hwMult))
 			} else {
 				upkeepLocal = roundNonZeroAmount(float64(def.UpkeepPerMonth) * usCPI * fx * ppp)
 			}
+		}
+	}
+
+	if upkeepLocal > 0 && slices.Contains(def.GrantedTags, "ev_drivetrain") && cc != nil && cc.CPIIndex > 1.25 {
+		if shielded, err := kernel.MulDiv(upkeepLocal, 85, 100); err == nil && shielded > 0 {
+			upkeepLocal = shielded
 		}
 	}
 
@@ -322,6 +379,12 @@ func AggregateActorItemEffects(
 		return out
 	}
 
+	workISO3 := ""
+	if cc != nil {
+		workISO3 = cc.ISO3
+	}
+	activeCreds := ActiveCredTags(ws, comps, cat, ws.Entities.Get(actorID), workISO3)
+
 	type activeItem struct {
 		entID kernel.EntityID
 		ic    ItemComponent
@@ -345,6 +408,18 @@ func AggregateActorItemEffects(
 		}
 		if def.JurisdictionScoped && cc != nil && cc.ISO3 != "" && ic.JurisdictionISO3 != "" && ic.JurisdictionISO3 != cc.ISO3 {
 			continue
+		}
+		if def.EffectiveSurface() == kernel.SurfaceStore && workISO3 != "" && len(def.RequiredCredTags) > 0 {
+			credOK := true
+			for _, reqTag := range def.RequiredCredTags {
+				if !slices.Contains(activeCreds, reqTag) {
+					credOK = false
+					break
+				}
+			}
+			if !credOK {
+				continue
+			}
 		}
 		cand := activeItem{entID: ent.ID, ic: ic, def: def}
 		if def.Slot != "" {
@@ -392,6 +467,17 @@ func AggregateActorItemEffects(
 	highOutageGrid := cc != nil && (countryStability < 62 || cc.GDPPerCapitaUSD < 10_000)
 	denseTransitHub := city != nil && city.Population >= 5_000_000 && cc != nil && cc.GDPPerCapitaUSD >= 30_000
 	extremeClimate := (cc != nil && cc.GDPPerCapitaUSD < 15_000) || (ws.Clock.Tick%12 >= 5 && ws.Clock.Tick%12 <= 7)
+	hasActiveSportsHobby := false
+	if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
+		if hob, okH, _ := kernel.GetComponent[HobbiesComponent](actorEnt, comps, CompHobbies); okH {
+			for _, hr := range hob.Hobbies {
+				if hr.Active && !hr.InjuryPaused && hr.Domain == HobbyDomainSports {
+					hasActiveSportsHobby = true
+					break
+				}
+			}
+		}
+	}
 
 	for _, item := range selected {
 		def := item.def
@@ -409,6 +495,29 @@ func AggregateActorItemEffects(
 		out.StartupCostDiscount += ef.StartupCostDiscount
 		out.AuditPenaltyDiscount += ef.AuditPenaltyDiscount
 		out.HobbySpeedBonus += ef.HobbySpeedBonus
+		if ef.HobbySpeedBonus > 0 {
+			if out.HobbySpeedByDomain == nil {
+				out.HobbySpeedByDomain = make(map[string]float64)
+			}
+			if len(ef.HobbyDomains) == 0 {
+				for _, d := range []string{HobbyDomainSports, HobbyDomainArts, HobbyDomainTech} {
+					out.HobbySpeedByDomain[d] += ef.HobbySpeedBonus
+				}
+			} else {
+				hasDom := make(map[string]bool)
+				for _, k := range ef.HobbyDomains {
+					if k == HobbyDomainSports || k == HobbyDomainArts || k == HobbyDomainTech {
+						hasDom[k] = true
+					}
+				}
+				for _, k := range ef.HobbyDomains {
+					if sp, okSp := HobbySpecFor(k); okSp && hasDom[sp.Domain] {
+						continue
+					}
+					out.HobbySpeedByDomain[k] += ef.HobbySpeedBonus
+				}
+			}
+		}
 		out.InjuryRiskLogOdds += ef.InjuryRiskLogOdds
 
 		if ef.MedicalCostDiscount > out.MedicalCostDiscount {
@@ -447,18 +556,52 @@ func AggregateActorItemEffects(
 				active = highOutageGrid
 			case "extreme_climate":
 				active = extremeClimate
+			case "active_sports_hobby":
+				active = hasActiveSportsHobby
 			}
 			if active {
 				out.AmbientStressOffset += ef.AmbientStressOffset
 			}
 		}
 
-		if slices.Contains(def.GrantedTags, "remote_ready") {
-			out.HasRemoteReady = true
+		for _, tg := range def.GrantedTags {
+			switch tg {
+			case "remote_ready":
+				out.HasRemoteReady = true
+			case "vehicle":
+				out.HasVehicle = true
+			case "pro_gear":
+				out.HasProGear = true
+			case "active_commute":
+				out.HasActiveCommute = true
+			case "ergonomic_setup":
+				out.HasErgonomicSetup = true
+			case "connected_mobile":
+				out.HasConnectedMobile = true
+			case "ev_drivetrain":
+				out.HasEVDrivetrain = true
+			case "home_cooking":
+				out.HasHomeCooking = true
+			case "grid_resilient":
+				out.HasGridResilient = true
+			case "climate_controlled":
+				out.HasClimateControlled = true
+			case "status":
+				out.HasStatus = true
+			case "transit_pass":
+				out.HasTransitPass = true
+			case "fitness_gear":
+				out.HasFitnessGear = true
+			case "arts_gear":
+				out.HasArtsGear = true
+			case "maker_gear":
+				out.HasMakerGear = true
+			}
 		}
-		if slices.Contains(def.GrantedTags, "vehicle") {
-			out.HasVehicle = true
-		}
+	}
+
+	if out.CommuteBWSave > 5 {
+		out.CommuteBWSave = 5
 	}
 
 	out.AmbientStressOffset = clampApt(out.AmbientStressOffset, MaxItemStressModifier, 0.0)
@@ -541,6 +684,10 @@ var knownNonJurisdictionItemTags = []string{
 	"pmp_certified",
 	"trade_certified",
 	"board_specialist",
+	"fitness_gear",
+	"arts_gear",
+	"maker_gear",
+	"transit_pass",
 }
 
 // RebuildActorItemTags recomputes all non-jurisdictional item/subscription/cert tags on actor.Tags

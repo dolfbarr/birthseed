@@ -483,6 +483,8 @@ strings:
     text: "Home"
   ui.items.aisle.personal_luxury:
     text: "Luxury"
+  ui.items.aisle.hobby_fitness:
+    text: "Hobby & Fitness"
   ui.items.plans_btn:
     text: "[P: Plans & Insurance]"
   ui.items.plans_strip:

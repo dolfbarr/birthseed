@@ -4722,3 +4722,97 @@ strings:
     text: "Discreet"
   ui.discreet.off:
     text: "Open"
+  modern.item.flagship_phone:
+    text: "Flagship Smartphone Pro"
+  modern.item.luxury_suv:
+    text: "Luxury Executive SUV"
+  modern.item.collector_art_piece:
+    text: "Collector Contemporary Art Piece"
+  modern.item.athletic_training_kit:
+    text: "Athletic Training Kit"
+  modern.item.studio_instrument_kit:
+    text: "Studio Instrument & Audio Kit"
+  modern.item.robotics_maker_kit:
+    text: "Robotics & Maker Kit"
+  modern.item.transit_pass:
+    text: "Monthly City Transit Pass"
+  modern.story.desire_adopt_pet.title:
+    text: "Quiet Apartment, Empty Doorway"
+  modern.story.desire_adopt_pet.body:
+    text: "Stepping into a quiet home night after night has you wondering whether a four-legged companion might brighten your daily routine."
+  modern.story.desire_adopt_pet.choice_dog:
+    text: "Adopt a Dog from the Shelter"
+  modern.story.desire_adopt_pet.choice_cat:
+    text: "Adopt a Cat"
+  modern.story.desire_adopt_pet.choice_pass:
+    text: "Keep Life Uncomplicated"
+  modern.story.desire_pick_hobby.title:
+    text: "Restless Evenings"
+  modern.story.desire_pick_hobby.body:
+    text: "Work and errands keep piling up without an outlet that belongs purely to you. You feel drawn toward picking up a real hobby."
+  modern.story.desire_pick_hobby.choice_basketball:
+    text: "Join Pickup Basketball"
+  modern.story.desire_pick_hobby.choice_music:
+    text: "Take Up Music Practice"
+  modern.story.desire_pick_hobby.choice_skip:
+    text: "Keep Evenings Open"
+  modern.story.desire_try_dating.title:
+    text: "Someone to Share the Weekends With"
+  modern.story.desire_try_dating.body:
+    text: "Seeing couples around town reminds you that meeting someone takes deliberate effort rather than pure luck."
+  modern.story.desire_try_dating.choice_app:
+    text: "Set Up a Dating Profile"
+  modern.story.desire_try_dating.choice_organic:
+    text: "Meet People Through Friends & Hobbies"
+  modern.story.desire_try_dating.choice_solo:
+    text: "Stay Focused on Yourself"
+  modern.story.desire_move_out.title:
+    text: "A Key of Your Own"
+  modern.story.desire_move_out.body:
+    text: "Sharing space helped you get started, yet the urge for privacy and quiet mornings in your own rental is growing stronger."
+  modern.story.desire_move_out.choice_studio:
+    text: "Lease a Modest Studio Apartment"
+  modern.story.desire_move_out.choice_1br:
+    text: "Lease a One-Bedroom Apartment"
+  modern.story.desire_move_out.choice_save:
+    text: "Keep Saving Where You Are"
+  modern.story.desire_commute_upgrade.title:
+    text: "Tiring Daily Commutes"
+  modern.story.desire_commute_upgrade.body:
+    text: "Crowded mornings and slow crossings are draining your focus. Better transit options could win back hours each week."
+  modern.story.desire_commute_upgrade.choice_transit:
+    text: "Subscribe to a City Transit Pass"
+  modern.story.desire_commute_upgrade.choice_bicycle:
+    text: "Buy a City Commuter Bicycle"
+  modern.story.desire_commute_upgrade.choice_walk:
+    text: "Stick to Walking for Now"
+  modern.story.desire_fitness_kick.title:
+    text: "Need to Move Again"
+  modern.story.desire_fitness_kick.body:
+    text: "Stiff shoulders and sluggish afternoons signal that your body misses regular movement and structured training."
+  modern.story.desire_fitness_kick.choice_kit:
+    text: "Pick Up an Athletic Training Kit"
+  modern.story.desire_fitness_kick.choice_swim:
+    text: "Start Lap Swimming"
+  modern.story.desire_fitness_kick.choice_skip:
+    text: "Postpone the Routine"
+  modern.story.desire_creative_spark.title:
+    text: "Creative Restlessness"
+  modern.story.desire_creative_spark.body:
+    text: "Half-formed melodies and notebook fragments keep surfacing on your commute—it may be time to give your creative side real tools."
+  modern.story.desire_creative_spark.choice_studio:
+    text: "Buy a Studio Instrument & Audio Kit"
+  modern.story.desire_creative_spark.choice_writing:
+    text: "Start a Creative Writing Habit"
+  modern.story.desire_creative_spark.choice_skip:
+    text: "Stick to Your Routine"
+  modern.story.desire_side_venture_itch.title:
+    text: "Builder's Itch"
+  modern.story.desire_side_venture_itch.body:
+    text: "Tinkering with tools and small side projects feels increasingly tempting—perhaps an evening build could become a future venture."
+  modern.story.desire_side_venture_itch.choice_kit:
+    text: "Order a Robotics & Maker Kit"
+  modern.story.desire_side_venture_itch.choice_research:
+    text: "Study Market & Tech Ideas"
+  modern.story.desire_side_venture_itch.choice_stay:
+    text: "Keep Your Head Down at Work"

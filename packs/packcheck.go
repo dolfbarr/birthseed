@@ -113,7 +113,7 @@ func checkItemDef(id string, it kernel.ItemDef, b *LoadedBundle) []string {
 		errs = append(errs, fmt.Sprintf("item %q has invalid surface %q", id, it.Surface))
 	}
 	switch it.PricingModel {
-	case "", kernel.PricingGlobalHardware, kernel.PricingLocalPPP, kernel.PricingExamFee:
+	case "", kernel.PricingGlobalHardware, kernel.PricingLocalPPP, kernel.PricingExamFee, kernel.PricingRegionalIndexed, kernel.PricingAssetTier:
 	default:
 		errs = append(errs, fmt.Sprintf("item %q has invalid pricing_model %q", id, it.PricingModel))
 	}
@@ -431,6 +431,21 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 			}
 			if ch.GrantTrait != "" {
 				errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_grant_trait", st.ID+"."+ch.ID, "modern.trait."+ch.GrantTrait)...)
+			}
+			if ch.BuyItemDefID != "" {
+				if _, ok := b.Items[ch.BuyItemDefID]; !ok {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q references unknown buy_item_def_id %q", st.ID, ch.ID, ch.BuyItemDefID))
+				}
+			}
+			if ch.EnrollSubscriptionID != "" {
+				if _, ok := b.Items[ch.EnrollSubscriptionID]; !ok {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q references unknown enroll_subscription_id %q", st.ID, ch.ID, ch.EnrollSubscriptionID))
+				}
+			}
+			if ch.StartHobbyDiscipline != "" {
+				if _, ok := modern.HobbySpecFor(ch.StartHobbyDiscipline); !ok {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q references unknown start_hobby_discipline %q", st.ID, ch.ID, ch.StartHobbyDiscipline))
+				}
 			}
 			if ch.CostUSD <= 0 && len(ch.BlocksCongenitalTraits) == 0 {
 				hasSafeChoice = true

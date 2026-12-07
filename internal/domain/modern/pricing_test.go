@@ -315,3 +315,133 @@ func TestCountryRegimesImportMultAndEstimateMonthlyUpkeep(t *testing.T) {
 		t.Fatalf("unexpected EstimateMonthlyItemUpkeep results: withCat=%d withoutCat=%d", withCat, withoutCat)
 	}
 }
+
+func TestV0151RegionalAssetTierPricingHobbyCapAndLocalDriverGate(t *testing.T) {
+	t.Parallel()
+
+	ws, reg, actorID, usaCC, nycCity := newPricingWorld()
+	ngaCC := &modern.CountryComponent{ISO3: "NGA", Currency: "ngn", CPIIndex: 1.0, GDPPerCapitaUSD: 2_200}
+	lagosCity := &modern.CityComponent{Population: 16_000_000, CostOfLivingMult: 0.42, MedianFormalWage: 45_000_000}
+
+	kitDef := kernel.ItemDef{
+		ID: "athletic_training_kit", Surface: kernel.SurfaceStore, StoreAisle: "hobby_fitness",
+		Slot: "fitness_gear", PricingModel: kernel.PricingRegionalIndexed, BasePrice: 22_000, UpkeepPerMonth: 800,
+		GrantedTags: []string{"fitness_gear"},
+		Effects: kernel.ItemFunctionalEffects{
+			HobbySpeedBonus: 0.12, HobbyDomains: []string{"sports"},
+			AmbientStressOffset: -1.0, AmbientStressCond: "active_sports_hobby",
+		},
+	}
+	artDef := kernel.ItemDef{
+		ID: "collector_art_piece", Surface: kernel.SurfaceStore, StoreAisle: "personal_luxury",
+		Slot: "art_collection", PricingModel: kernel.PricingAssetTier, BasePrice: 3_500_000, UpkeepPerMonth: 4_000,
+		GrantedTags: []string{"status"},
+	}
+	evDef := kernel.ItemDef{
+		ID: "ev_crossover", Surface: kernel.SurfaceStore, StoreAisle: "mobility",
+		Slot: "transport", PricingModel: kernel.PricingGlobalHardware, BasePrice: 3_400_000, UpkeepPerMonth: 15_500,
+		RequiredCredTags: []string{"drivers_license"},
+		GrantedTags:      []string{"vehicle", "ev_drivetrain"},
+		Effects:          kernel.ItemFunctionalEffects{CommuteBWSave: 4},
+	}
+	dlDef := kernel.ItemDef{
+		ID: "drivers_license", Category: "credential", Surface: kernel.SurfaceCredential,
+		JurisdictionScoped: true, GrantedTags: []string{"drivers_license"},
+	}
+	bikeDef := kernel.ItemDef{
+		ID: "city_bicycle", Surface: kernel.SurfaceStore, StoreAisle: "mobility",
+		Slot: "micro_mobility", PricingModel: kernel.PricingRegionalIndexed, BasePrice: 35_000, UpkeepPerMonth: 500,
+		GrantedTags: []string{"active_commute"},
+		Effects:     kernel.ItemFunctionalEffects{CommuteBWSave: 2},
+	}
+	makerDef := kernel.ItemDef{
+		ID: "robotics_maker_kit", Surface: kernel.SurfaceStore, StoreAisle: "hobby_fitness",
+		Slot: "maker_gear", PricingModel: kernel.PricingGlobalHardware, BasePrice: 36_000,
+		GrantedTags: []string{"maker_gear"},
+		Effects:     kernel.ItemFunctionalEffects{HobbySpeedBonus: 0.14, HobbyDomains: []string{"tech", "robotics", "coding"}},
+	}
+
+	kitNYC, _ := modern.ComputeItemPricing(ws, reg, nycCity, usaCC, nil, kitDef, 0)
+	kitLagos, _ := modern.ComputeItemPricing(ws, reg, lagosCity, ngaCC, nil, kitDef, 0)
+	kitLagosUSD := float64(kitLagos) / ws.Ledger.FXRates["ngn"]
+	if kitNYC <= 20_000 || kitLagosUSD >= float64(kitNYC) {
+		t.Fatalf("expected regional_indexed lagos USD %.0f < nyc %d", kitLagosUSD, kitNYC)
+	}
+
+	artNYC, artUpNYC := modern.ComputeItemPricing(ws, reg, nycCity, usaCC, nil, artDef, 0)
+	artLagos, _ := modern.ComputeItemPricing(ws, reg, lagosCity, ngaCC, nil, artDef, 0)
+	artLagosUSD := float64(artLagos) / ws.Ledger.FXRates["ngn"]
+	if artUpNYC <= 0 || artLagosUSD < float64(artDef.BasePrice)*1.10 {
+		t.Fatalf("expected asset_tier art anchored internationally: nyc=%d up=%d lagosUSD=%.0f", artNYC, artUpNYC, artLagosUSD)
+	}
+
+	_, evBaseUp := modern.ComputeItemPricing(ws, reg, nycCity, usaCC, nil, evDef, 0)
+	highCPICC := *usaCC
+	highCPICC.CPIIndex = 1.60
+	_, evHighCPIUp := modern.ComputeItemPricing(ws, reg, nycCity, &highCPICC, nil, evDef, 0)
+	expectedUnshielded := math.Round(float64(evBaseUp) * 1.60)
+	if float64(evHighCPIUp) >= expectedUnshielded*0.90 {
+		t.Fatalf("expected ev_drivetrain -15%% high-CPI upkeep shield: base=%d got=%d unshielded=%.0f", evBaseUp, evHighCPIUp, expectedUnshielded)
+	}
+
+	cat := pricingCatalog{
+		"athletic_training_kit": kitDef,
+		"ev_crossover":          evDef,
+		"drivers_license":       dlDef,
+		"city_bicycle":          bikeDef,
+		"robotics_maker_kit":    makerDef,
+	}
+	addItem := func(id, iso string) {
+		it := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: id, Alive: true})
+		_ = kernel.SetComponent(it, reg, modern.CompItem, modern.ItemComponent{
+			DefID: id, Surface: string(cat[id].EffectiveSurface()), Slot: cat[id].Slot, JurisdictionISO3: iso,
+		})
+		ws.Graph.Add(kernel.Relation{From: actorID, To: it.ID, Kind: kernel.RelOwns, Strength: 100})
+	}
+	addItem("athletic_training_kit", "USA")
+	addItem("city_bicycle", "USA")
+	addItem("ev_crossover", "USA")
+	addItem("drivers_license", "USA")
+	addItem("robotics_maker_kit", "USA")
+
+	actor := ws.Entities.Get(actorID)
+	_ = kernel.SetComponent(actor, reg, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{{Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports, Active: true}},
+	})
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+
+	aggUS := modern.AggregateActorItemEffects(ws, reg, cat, actorID, nycCity, usaCC, &pc, nil)
+	if !aggUS.HasVehicle || !aggUS.HasEVDrivetrain || !aggUS.HasActiveCommute || !aggUS.HasFitnessGear || !aggUS.HasMakerGear {
+		t.Fatalf("expected active US vehicle + bike + fitness + maker flags, got %+v", aggUS)
+	}
+	// In dense transit hub (NYC >= 5M & >= $30K), ev_crossover 4 -> 2 BW, plus city_bicycle 2 BW = 4 BW.
+	if aggUS.CommuteBWSave != 4 {
+		t.Fatalf("expected CommuteBWSave=4 in NYC transit hub, got %d", aggUS.CommuteBWSave)
+	}
+	// In non-hub city (<5M pop), ev_crossover 4 + city_bicycle 2 = 6 -> capped at 5.
+	austinCity := &modern.CityComponent{Population: 2_000_000, CostOfLivingMult: 1.05, MedianFormalWage: 560_000}
+	aggNonHub := modern.AggregateActorItemEffects(ws, reg, cat, actorID, austinCity, usaCC, &pc, nil)
+	if aggNonHub.CommuteBWSave != 5 {
+		t.Fatalf("expected CommuteBWSave capped at 5 (4+2->5), got %d", aggNonHub.CommuteBWSave)
+	}
+	if math.Abs(aggUS.AmbientStressOffset-(-1.0)) > 1e-6 {
+		t.Fatalf("expected active_sports_hobby stress -1.0, got %.2f", aggUS.AmbientStressOffset)
+	}
+	if got := aggUS.HobbySpeedMultiplier(modern.HobbyDomainSports, modern.HobbyBasketball); math.Abs(got-1.12) > 1e-6 {
+		t.Fatalf("expected sports multiplier 1.12, got %.3f", got)
+	}
+	// Deduplicated domain+discipline check: robotics_maker_kit defines ["tech", "robotics", "coding"] -> 1.14 once (not 1.28).
+	if got := aggUS.HobbySpeedMultiplier(modern.HobbyDomainTech, modern.HobbyRobotics); math.Abs(got-1.14) > 1e-6 {
+		t.Fatalf("expected non-doubled robotics multiplier 1.14, got %.3f", got)
+	}
+
+	// Emigrate to DEU without local drivers_license: car effects MUST disable while bicycle & gear stay active.
+	deuCC := &modern.CountryComponent{ISO3: "DEU", Currency: "eur", CPIIndex: 1.0, GDPPerCapitaUSD: 55_000}
+	aggDE := modern.AggregateActorItemEffects(ws, reg, cat, actorID, nycCity, deuCC, &pc, nil)
+	if aggDE.HasVehicle || aggDE.HasEVDrivetrain {
+		t.Fatalf("expected US drivers_license gated car disabled in DEU without local license, got %+v", aggDE)
+	}
+	if !aggDE.HasActiveCommute || aggDE.CommuteBWSave != 2 {
+		t.Fatalf("expected unlicensed city_bicycle (+2 BW commute) active in DEU, got %+v", aggDE)
+	}
+}
