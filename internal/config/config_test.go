@@ -169,7 +169,7 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	}
 	if len(config.MeasurementUnitOptions()) != 2 || len(config.CadenceOptions()) != 3 ||
 		len(config.StorytellerOptions()) != 3 || len(config.BirthRegionOptions()) != 7 ||
-		len(config.AutoInvestOptions()) != 4 || len(config.AutopilotPresetOptions()) != 4 ||
+		len(config.AutoInvestOptions()) != 4 || len(config.AutopilotPresetOptions()) != 5 ||
 		len(config.AutopilotMilestoneModeOptions()) != 5 {
 		t.Fatal("unexpected option list lengths")
 	}

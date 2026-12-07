@@ -719,3 +719,71 @@ strings:
     text: "W: Withdraw 25%"
   ui.retirement.hint:
     text: "Up/Down select account · 1/2 contribute · W withdraw · Esc close"
+  ui.cmd.commit_offense:
+    text: "Criminal Operation"
+  ui.cmd.toggle_racket:
+    text: "Underground Racket"
+  ui.cmd.launder_proceeds:
+    text: "Launder Proceeds"
+  ui.cmd.prison_routine:
+    text: "Set Prison Routine"
+  ui.cmd.petition_expungement:
+    text: "Petition Expungement"
+  ui.desk.legal_btn:
+    text: "K: Justice & Risk"
+  ui.desk.legal_summary:
+    text: "Heat {{.Heat}}% · Dirty {{.Dirty}} · Records {{.Records}}"
+  ui.preview.risk_odds:
+    text: "Detection / Arrest Risk"
+  ui.crime.title:
+    text: "Underworld Operations & Criminal Justice"
+  ui.crime.prison_title:
+    text: "Custodial Facility & Prison Routine"
+  ui.crime.status_section:
+    text: "Legal Standing & Exposure"
+  ui.crime.heat:
+    text: "Police Heat"
+  ui.crime.underworld_rep:
+    text: "Underworld Rep"
+  ui.crime.dirty_cash:
+    text: "Dirty Proceeds"
+  ui.crime.launder_eff:
+    text: "Wash Efficiency"
+  ui.crime.pending_case:
+    text: "Pending Case"
+  ui.crime.ops_section:
+    text: "Criminal Operations"
+  ui.crime.records_section:
+    text: "Criminal Record"
+  ui.crime.no_records:
+    text: "Clean criminal record — zero unexpunged convictions."
+  ui.crime.prison_progress:
+    text: "Sentence Served"
+  ui.crime.good_behavior:
+    text: "Good Behavior"
+  ui.crime.parole_est:
+    text: "Next Parole Odds"
+  ui.crime.routine_section:
+    text: "Standing Prison Routine"
+  ui.crime.prison_contacts:
+    text: "Facility Contacts"
+  ui.crime.btn_run:
+    text: "Enter: Preview Op"
+  ui.crime.btn_racket:
+    text: "R: Racket"
+  ui.crime.btn_launder:
+    text: "L: Launder"
+  ui.crime.btn_expunge:
+    text: "E: Expunge"
+  ui.crime.btn_ged:
+    text: "1: GED / Cert Study"
+  ui.crime.btn_work:
+    text: "2: Workshop"
+  ui.crime.btn_pt:
+    text: "3: Yard PT"
+  ui.crime.btn_hustle:
+    text: "4: Hustle"
+  ui.crime.hint:
+    text: "Up/Down select · Enter preview · R racket · L launder · E expunge · Esc close"
+  ui.crime.prison_hint:
+    text: "1-4 choose routine · Space/Dot fast-forwards sentence · Esc close"

@@ -179,6 +179,23 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 			"parent", "sibling", "grandparent", "aunt_uncle", "spouse", "civil_partner", "child",
 			"friend", "rival", "mentor", "parallel_peer", "peer", "app_match", "acquaintance",
 			"colleague", "boss", "partner", "fling", "ex_partner", "ex_spouse", "guardian",
+			"fixer", "syndicate_contact",
+		},
+		"modern.legal.": {
+			"clean", "under_audit", "indicted", "incarcerated", "arrested", "parole", "fugitive",
+		},
+		"modern.autopilot.preset.": {
+			"personality_driven", "cautious", "ambitious", "balanced", "underworld",
+		},
+		"modern.crime.offense.": {
+			"petty_theft", "burglary", "auto_theft", "street_robbery", "fence_goods",
+			"smuggling_run", "underground_racket", "corporate_embezzlement", "insider_trading", "shell_tax_fraud",
+		},
+		"modern.crime.class.": {
+			"misdemeanor", "felony_property", "felony_violent", "felony_organized", "felony_white_collar",
+		},
+		"modern.prison.routine.": {
+			"prison_ged_study", "prison_workshop", "prison_yard_pt", "prison_hustle",
 		},
 		"core.focus.":         {"grind_career", "upskill", "network", "scout_deals", "recover"},
 		"modern.macro_shock.": {"energy_shock", "credit_crisis", "trade_war", "sovereign_haircut", "housing_boom", "housing_bust"},

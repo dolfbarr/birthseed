@@ -77,6 +77,7 @@ type ActionPreviewDTO struct {
 	ErrorText        string                   `json:"error_text,omitempty"`
 	GuaranteedDeltas []DeltaLineDTO           `json:"guaranteed_deltas,omitempty"`
 	Odds             *OddsBreakdownDTO        `json:"odds,omitempty"`
+	RiskOdds         *OddsBreakdownDTO        `json:"risk_odds,omitempty"`
 	OnSuccess        []DeltaLineDTO           `json:"on_success,omitempty"`
 	OnFailure        []DeltaLineDTO           `json:"on_failure,omitempty"`
 }

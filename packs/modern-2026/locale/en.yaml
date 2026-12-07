@@ -489,6 +489,12 @@ strings:
     text: "Indicted"
   modern.legal.incarcerated:
     text: "Incarcerated"
+  modern.legal.arrested:
+    text: "Arrested"
+  modern.legal.parole:
+    text: "On Parole"
+  modern.legal.fugitive:
+    text: "Wanted Fugitive"
   modern.story.tax_enforcement.title:
     text: "Tax & Compliance Enforcement Hearing"
   modern.story.tax_enforcement.body:
@@ -2247,6 +2253,8 @@ strings:
     text: "Ambitious"
   modern.autopilot.preset.balanced:
     text: "Balanced"
+  modern.autopilot.preset.underworld:
+    text: "Underworld Hustler"
   modern.autopilot.pause.marriage:
     text: "Marriage / proposal opportunity"
   modern.autopilot.pause.child:
@@ -2271,6 +2279,8 @@ strings:
     text: "ambitious temperament"
   modern.autopilot.driver.balanced_preset:
     text: "balanced temperament"
+  modern.autopilot.driver.underworld_preset:
+    text: "underworld ambition"
   modern.autopilot.driver.trait_cautious:
     text: "cautious trait"
   modern.autopilot.driver.trait_risk_taker:
@@ -5036,3 +5046,295 @@ strings:
     text: "View pension vesting, projected payouts, and contribute to tax-advantaged retirement."
   modern.autopilot.action.retirement:
     text: "Retirement Saving"
+  modern.autopilot.action.crime:
+    text: "Underworld Operation"
+  modern.autopilot.action.prison_routine:
+    text: "Prison Routine"
+  modern.rel.fixer:
+    text: "Fixer / Inside Contact"
+  modern.rel.syndicate_contact:
+    text: "Syndicate Contact"
+  modern.crime.offense.petty_theft:
+    text: "T1: Petty Theft / Shoplifting"
+  modern.crime.offense.petty_theft.desc:
+    text: "Low-stakes retail theft (Misdemeanor, 3m cooldown, 10 BW)."
+  modern.crime.offense.burglary:
+    text: "T1: Residential / Commercial Burglary"
+  modern.crime.offense.burglary.desc:
+    text: "Targeted break-in (Property Felony, 3m cooldown, 14 BW)."
+  modern.crime.offense.auto_theft:
+    text: "T1: Motor Vehicle Theft"
+  modern.crime.offense.auto_theft.desc:
+    text: "Steal and strip parked vehicles (Property Felony, 4m cooldown, 16 BW)."
+  modern.crime.offense.street_robbery:
+    text: "T1: Street Robbery"
+  modern.crime.offense.street_robbery.desc:
+    text: "High-risk street mugging with injury hazard (Violent Felony, 4m cooldown, 14 BW)."
+  modern.crime.offense.fence_goods:
+    text: "T2: Fence Stolen Goods"
+  modern.crime.offense.fence_goods.desc:
+    text: "Flip hot inventory for 35-60% margin (+6m tail detection risk, 20 BW)."
+  modern.crime.offense.smuggling_run:
+    text: "T2: Cross-Border Smuggling Run"
+  modern.crime.offense.smuggling_run.desc:
+    text: "Move contraband past customs (stake at risk, scales with capital controls, 24 BW)."
+  modern.crime.offense.underground_racket:
+    text: "T2: Solo Underground Racket"
+  modern.crime.offense.underground_racket.desc:
+    text: "Ongoing monthly racket income (+5 Heat/mo, 22%/yr bust hazard, 22 BW)."
+  modern.crime.offense.corporate_embezzlement:
+    text: "T3: Corporate Embezzlement"
+  modern.crime.offense.corporate_embezzlement.desc:
+    text: "Skim payroll or vendor invoices (+50%/yr delayed ACFE audit risk, 12 BW)."
+  modern.crime.offense.insider_trading:
+    text: "T3: Insider Trading"
+  modern.crime.offense.insider_trading.desc:
+    text: "Front-run sector catalysts (+24%/yr 24m regulatory lookback, 10 BW)."
+  modern.crime.offense.shell_tax_fraud:
+    text: "T3: Shell Invoice Tax Fraud"
+  modern.crime.offense.shell_tax_fraud.desc:
+    text: "Divert corporate or offshore income tax (+28%/yr 24m audit lookback, 14 BW)."
+  modern.crime.class.misdemeanor:
+    text: "Misdemeanor"
+  modern.crime.class.felony_property:
+    text: "Property Felony"
+  modern.crime.class.felony_violent:
+    text: "Violent Felony"
+  modern.crime.class.felony_organized:
+    text: "Organized Crime Felony"
+  modern.crime.class.felony_white_collar:
+    text: "White-Collar Felony"
+  modern.prison.routine.prison_ged_study:
+    text: "GED / Vocational Study"
+  modern.prison.routine.prison_workshop:
+    text: "Prison Workshop"
+  modern.prison.routine.prison_yard_pt:
+    text: "Yard PT & Fitness"
+  modern.prison.routine.prison_hustle:
+    text: "Cellblock Hustle"
+  modern.odds.physique:
+    text: "Physique"
+  modern.odds.high_stress:
+    text: "High Stress"
+  modern.odds.target_hardening:
+    text: "Target Security"
+  modern.odds.underworld_rep:
+    text: "Underworld Rep"
+  modern.odds.biz_front:
+    text: "Business Front"
+  modern.odds.seniority:
+    text: "Corporate Seniority"
+  modern.odds.compliance_scrutiny:
+    text: "Compliance Scrutiny"
+  modern.odds.illicit_heat:
+    text: "Police Heat"
+  modern.odds.prior_convictions:
+    text: "Prior Convictions"
+  modern.odds.stake_exposure:
+    text: "Stake Visibility"
+  modern.odds.opsec:
+    text: "OpSec Planning"
+  modern.odds.cover_shield:
+    text: "Cover & Counsel"
+  modern.odds.evidence_weak:
+    text: "Weak Evidence"
+  modern.odds.evidence_strong:
+    text: "Strong Evidence"
+  modern.odds.char_witness:
+    text: "Character Witness"
+  modern.odds.tax_retainer:
+    text: "Retained Counsel"
+  modern.odds.good_behavior:
+    text: "Good Behavior"
+  modern.odds.prison_edu:
+    text: "Prison Education"
+  modern.odds.first_offender:
+    text: "First Offender"
+  modern.odds.legal_counsel:
+    text: "Defense Counsel"
+  modern.odds.infractions:
+    text: "Disciplinary Infractions"
+  modern.odds.guard_pull:
+    text: "Staff Certification / Pull"
+  modern.odds.steady_employment:
+    text: "Steady Employment"
+  modern.odds.criminal_record:
+    text: "Criminal Record"
+  modern.delta.dirty_proceeds:
+    text: "Dirty Proceeds"
+  modern.delta.illicit_heat:
+    text: "Police Heat"
+  modern.delta.underworld_rep:
+    text: "Underworld Rep"
+  modern.delta.bail_escrow:
+    text: "Bail Escrow"
+  modern.delta.criminal_record:
+    text: "Criminal Record"
+  modern.delta.custody_term:
+    text: "Sentence Term"
+  modern.delta.prison_routine:
+    text: "Prison Routine"
+  modern.action.crime_hub:
+    text: "Underworld Operations & Justice"
+  modern.action.crime_hub.desc:
+    text: "Run T1-T3 operations, launder proceeds, manage prison routine, or expunge records."
+  modern.action.prison_routine:
+    text: "Custodial Prison Routine"
+  modern.action.prison_routine.desc:
+    text: "Select GED study, workshop labor, yard fitness, or cellblock hustle while incarcerated."
+  modern.action.expungement:
+    text: "Petition Record Expungement"
+  modern.action.expungement.desc:
+    text: "Seal an eligible past conviction after waiting out the statutory clean period."
+  modern.chron.crime_success:
+    text: "Executed {{.Op}} — cleared {{.Amount}} in dirty proceeds."
+  modern.chron.crime_botched:
+    text: "Aborted {{.Op}} under pressure — escaped without payout ({{.Heat}} heat)."
+  modern.chron.crime_arrested:
+    text: "Arrested during {{.Op}} — booked pending court arraignment."
+  modern.chron.bail_posted:
+    text: "Posted {{.Amount}} bail escrow — released pending court trial."
+  modern.chron.bail_bondsman:
+    text: "Paid {{.Amount}} non-refundable bail bondsman fee (Credit -15)."
+  modern.chron.pretrial_detained:
+    text: "Remanded in pretrial detention pending court hearing (1:1 sentence credit)."
+  modern.chron.plea_accepted:
+    text: "Entered guilty plea — {{.Months}}m sentence and {{.Fine}} fine."
+  modern.chron.trial_convicted_case:
+    text: "Convicted at trial — sentenced to {{.Months}}m custody with {{.Forfeit}} seized."
+  modern.chron.trial_acquitted_case:
+    text: "Acquitted at criminal trial — charges dismissed and bail refunded."
+  modern.chron.parole_granted:
+    text: "Parole board approved early release ({{.Months}}m supervision)."
+  modern.chron.parole_denied:
+    text: "Parole board denied early release — next review in 12 months."
+  modern.chron.parole_completed:
+    text: "Completed statutory parole supervision with a clean status."
+  modern.chron.racket_toggled:
+    text: "Underground racket status updated."
+  modern.chron.proceeds_laundered:
+    text: "Laundered {{.Gross}} through channels ({{.Fee}} structuring cost)."
+  modern.chron.launder_flagged:
+    text: "AML Suspicious Activity Report flagged laundering flow — arrested for structuring."
+  modern.chron.expunged:
+    text: "Court granted expungement petition — criminal record sealed."
+  modern.chron.expungement_denied:
+    text: "Expungement petition denied (next filing available in {{.Wait}}m)."
+  modern.chron.prison_study_done:
+    text: "Completed accredited {{.Cert}} study program while incarcerated."
+  modern.chron.prison_infraction:
+    text: "Caught running a cellblock hustle (+3m sentence, solitary stress)."
+  modern.chron.prison_escape_success:
+    text: "Slipped custody with corrupt guard aid — now wanted as a fugitive."
+  modern.chron.prison_escape_failed:
+    text: "Escape attempt thwarted (+24m added to sentence)."
+  modern.chron.prison_syndicate_intro:
+    text: "Prison ally {{.Target}} opened a warm introduction into the local syndicate."
+  modern.chron.public_expression_cited:
+    text: "Cited under restrictive public-expression ordinance."
+  modern.chron.guard_bribe_busted:
+    text: "OIG contraband sting uncovered your illicit prison channel (+9m term)."
+  modern.story.criminal_arrest_booking.title:
+    text: "Arrest & Pretrial Booking"
+  modern.story.criminal_arrest_booking.body:
+    text: "Detectives booked you for {{.Op}} (Bail set at {{.Bail}}). Choose bail release, a 10% bail bondsman, or $0 pretrial detention."
+  modern.story.criminal_arrest_booking.bail:
+    text: "Post full bail escrow ({{.Bail}}, refunded at court)"
+  modern.story.criminal_arrest_booking.bondsman:
+    text: "Pay 10% bail bondsman fee ({{.BondFee}}, Credit -15)"
+  modern.story.criminal_arrest_booking.detained:
+    text: "Wait in pretrial custody ($0, credited 1:1 to sentence)"
+  modern.story.criminal_court_hearing.title:
+    text: "Criminal Court Arraignment & Trial"
+  modern.story.criminal_court_hearing.body:
+    text: "Prosecutors offered a plea bargain ({{.PleaMonths}}m custody, {{.PleaFine}} fine) versus contesting trial ({{.TrialOdds}}% acquittal odds, {{.TrialMonths}}m guideline)."
+  modern.story.criminal_court_hearing.plea:
+    text: "Accept plea bargain ({{.PleaMonths}}m, reduced fine)"
+  modern.story.criminal_court_hearing.trial:
+    text: "Contest charges at trial ({{.TrialOdds}}% win, full {{.TrialMonths}}m risk)"
+  modern.story.prison_parole_hearing.title:
+    text: "Parole Board Release Hearing"
+  modern.story.prison_parole_hearing.body:
+    text: "With {{.Served}} months served, the parole panel reviews your conduct, education progress, and post-release plan ({{.Odds}}% approval odds)."
+  modern.story.prison_parole_hearing.argue:
+    text: "Present rehabilitation record & re-entry plan ($0)"
+  modern.story.prison_parole_hearing.counsel:
+    text: "Retain parole counsel to argue release"
+  modern.story.prison_yard_conflict.title:
+    text: "Prison Yard Extortion"
+  modern.story.prison_yard_conflict.body:
+    text: "A block crew corners you after recreation demanding commissary tribute."
+  modern.story.prison_yard_conflict.stand:
+    text: "Stand your ground ($0, Physique/Willpower check)"
+  modern.story.prison_yard_conflict.pay:
+    text: "Pay commissary tribute to keep peace"
+  modern.story.prison_yard_conflict.guards:
+    text: "Report threat to custodial guards ($0, +Good Behavior)"
+  modern.story.prison_legal_clinic.title:
+    text: "Prison Law Library Clinic"
+  modern.story.prison_legal_clinic.body:
+    text: "Volunteer attorneys are holding an afternoon legal clinic in the facility library."
+  modern.story.prison_legal_clinic.appeal:
+    text: "File procedural sentence appeal ($0)"
+  modern.story.prison_legal_clinic.tutor:
+    text: "Tutor fellow inmates in the library ($0, +Behavior)"
+  modern.story.prison_infirmary_check.title:
+    text: "Custodial Infirmary Check"
+  modern.story.prison_infirmary_check.body:
+    text: "Sustained confinement has worn down your health — medical staff offer triage options."
+  modern.story.prison_infirmary_check.free:
+    text: "Use standard facility clinic care ($0)"
+  modern.story.prison_infirmary_check.private:
+    text: "Petition paid specialist care transfer"
+  modern.story.prison_infirmary_check.tough:
+    text: "Decline treatment and return to block ($0)"
+  modern.story.prison_guard_contraband.title:
+    text: "Quiet Offer From Guard {{.Target}}"
+  modern.story.prison_guard_contraband.body:
+    text: "Correctional officer {{.Target}} hints at off-the-books access to phones and outside channels."
+  modern.story.prison_guard_contraband.choice_clean:
+    text: "Decline politely and stay clean ($0)"
+  modern.story.prison_guard_contraband.choice_info:
+    text: "Trade harmless yard rumors for goodwill ($0)"
+  modern.story.prison_guard_contraband.choice_smuggle:
+    text: "Pay for contraband phone & pipeline"
+  modern.story.prison_guard_parole.title:
+    text: "File Adjustment With {{.Target}}"
+  modern.story.prison_guard_parole.body:
+    text: "With parole review approaching, {{.Target}} offers varying degrees of influence over your custodial dossier."
+  modern.story.prison_guard_parole.choice_certify:
+    text: "Request formal conduct & study certification ($0)"
+  modern.story.prison_guard_parole.choice_scrub:
+    text: "Have minor write-ups scrubbed from your file"
+  modern.story.prison_guard_parole.choice_escape:
+    text: "Bribe for a staged medical-transport escape"
+  modern.story.prison_inmate_wc.title:
+    text: "Cellblock Connection: {{.Target}}"
+  modern.story.prison_inmate_wc.body:
+    text: "Former financier {{.Target}} splits time between the prison law library and mapping offshore compliance loopholes."
+  modern.story.prison_inmate_wc.choice_study:
+    text: "Form a legitimate law & accounting study circle ($0)"
+  modern.story.prison_inmate_wc.choice_budget:
+    text: "Collaborate on commissary budgets & appeal notes ($0)"
+  modern.story.prison_inmate_wc.choice_shell:
+    text: "Learn shell-front laundering blueprints ($0)"
+  modern.story.prison_inmate_lt.title:
+    text: "Veteran Shot-Caller: {{.Target}}"
+  modern.story.prison_inmate_lt.body:
+    text: "Syndicate lieutenant {{.Target}} watches the yard closely and tests who can be trusted after release."
+  modern.story.prison_inmate_lt.choice_distance:
+    text: "Keep respectful distance and focus on trade certs ($0)"
+  modern.story.prison_inmate_lt.choice_solidarity:
+    text: "Train together and honor block silence ($0)"
+  modern.story.prison_inmate_lt.choice_sponsor:
+    text: "Run cellblock errands for formal syndicate sponsorship ($0)"
+  modern.story.public_expression_citation.title:
+    text: "Public Morality Enforcement Notice"
+  modern.story.public_expression_citation.body:
+    text: "Local authorities issued a citation under public-expression statutes. Switch to discreet mode or face escalated sanctions."
+  modern.story.public_expression_citation.discreet:
+    text: "Adopt discreet household profile ($0)"
+  modern.story.public_expression_citation.fine:
+    text: "Pay administrative citation fine"
+  modern.story.public_expression_citation.contest:
+    text: "Refuse and risk criminal detention ($0)"

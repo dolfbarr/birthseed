@@ -18,6 +18,7 @@ const (
 	AutopilotPresetCautious    AutopilotPreset = "cautious"
 	AutopilotPresetAmbitious   AutopilotPreset = "ambitious"
 	AutopilotPresetBalanced    AutopilotPreset = "balanced"
+	AutopilotPresetUnderworld  AutopilotPreset = "underworld"
 )
 
 // Milestone mode identifiers shared across domain logic and config defaults.
@@ -69,6 +70,7 @@ func AllAutopilotPresets() []AutopilotPreset {
 		AutopilotPresetCautious,
 		AutopilotPresetAmbitious,
 		AutopilotPresetBalanced,
+		AutopilotPresetUnderworld,
 	}
 }
 
@@ -81,6 +83,8 @@ func NormalizeAutopilotPreset(s string) AutopilotPreset {
 		return AutopilotPresetAmbitious
 	case AutopilotPresetBalanced:
 		return AutopilotPresetBalanced
+	case AutopilotPresetUnderworld:
+		return AutopilotPresetUnderworld
 	default:
 		return AutopilotPresetPersonality
 	}
@@ -289,6 +293,8 @@ func PresetParams(preset AutopilotPreset, axRisk float64, axCur float64, axDil f
 		return 2.0, 0.40, 72.0, 4
 	case AutopilotPresetBalanced:
 		return 3.5, 0.35, 62.0, 0
+	case AutopilotPresetUnderworld:
+		return 2.0, 0.38, 72.0, 4
 	default: // AutopilotPresetPersonality
 		dep := 0.0
 		if hasDependents {
@@ -524,6 +530,9 @@ func OverloadPenalty(prof CharacterProfile, deltaBW int) float64 {
 // IsHardExcludedCandidate enforces AUTOPILOT_SPEC.md §5.2 criminal/fatal risk gates.
 func IsHardExcludedCandidate(prof CharacterProfile, cand DecisionCandidate) bool {
 	o := cand.Outcome
+	if prof.Preset == AutopilotPresetUnderworld {
+		return o.MortalityHazard > 0.15
+	}
 	risky := o.LegalHazard || o.MortalityHazard > 0.02 || o.HealthDelta <= -15.0
 	if !risky {
 		return false
@@ -577,6 +586,10 @@ func ScoreCandidate(prof CharacterProfile, cand DecisionCandidate) ScoredCandida
 		dwHealth = 0.20
 		dwEdu = 0.20
 		dwWealth = 0.15
+	case AutopilotPresetUnderworld:
+		dwWealth = 0.70
+		dwRisk = -0.60
+		dwCareer = -0.20
 	}
 
 	hasInv := HasTrait(prof.EarnedTraits, EarnedInvestor)
@@ -700,6 +713,8 @@ func ScoreCandidate(prof CharacterProfile, cand DecisionCandidate) ScoredCandida
 		addDriver("preset", 0.45+0.25*math.Max(uCareer, uWealth), "modern.autopilot.driver.ambitious_preset", nil)
 	case AutopilotPresetBalanced:
 		addDriver("preset", 0.30, "modern.autopilot.driver.balanced_preset", nil)
+	case AutopilotPresetUnderworld:
+		addDriver("preset", 0.45+0.25*uWealth, "modern.autopilot.driver.underworld_preset", nil)
 	}
 
 	if matchedTrait != "" && isKnownDriverTrait(matchedTrait) {

@@ -221,6 +221,8 @@ type StudentVisaOddsInput struct {
 	ComplianceRisk float64
 	SanctionRisk   float64
 	HasFullFunding bool
+	CriminalRecord []ConvictionRecord
+	NowTick        kernel.Tick
 }
 
 // ComputeStudentVisaOdds computes F-1 / Student Route visa odds anchored at p0 = 0.72.
@@ -248,6 +250,12 @@ func ComputeStudentVisaOdds(in StudentVisaOddsInput) LogOddsResult {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_strict", LogOddsDelta: -1.40})
 	} else if in.ComplianceRisk >= 50 {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_strict", LogOddsDelta: -0.45})
+	}
+	if len(in.CriminalRecord) > 0 {
+		visaStrict := CountryLanguageProfileForISO(in.TargetISO3).VisaCriminalStrictness
+		if _, recDelta := EvaluateCriminalVisaImpact(in.CriminalRecord, visaStrict, in.NowTick); recDelta < 0 {
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_record", LogOddsDelta: recDelta})
+		}
 	}
 	if in.SanctionRisk > 0.20 {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.origin_crisis", LogOddsDelta: -in.SanctionRisk * 1.1})

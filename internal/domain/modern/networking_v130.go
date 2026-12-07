@@ -27,7 +27,10 @@ const (
 
 	MaxVIPPins                 = 3
 	VIPPinBWCost               = 3
-	MaxNonFamilyLivingContacts = 28
+	MaxNonFamilyLivingContacts = 32
+	MaxUnderworldB6aContacts   = 4
+	MaxFixerContacts           = 2
+	MaxSyndicateContacts       = 2
 
 	CityHubGlobal     = 1
 	CityHubMajorMetro = 2
@@ -184,7 +187,7 @@ func CircleForRelation(rel *kernel.Relation) string {
 		return CirclePartner
 	case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege:
 		return CircleWork
-	case kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelGuardian:
+	case kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelGuardian, kernel.RelFixer, kernel.RelSyndicateContact:
 		return CircleUseful
 	case kernel.RelRival:
 		return "" // Excluded from positive circle maintenance
@@ -568,6 +571,7 @@ func CountNonFamilyLivingContacts(ws *kernel.WorldState, pid kernel.EntityID) in
 		kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor,
 		kernel.RelBoss, kernel.RelColleague, kernel.RelMentor, kernel.RelProtege, kernel.RelRival,
 		kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
+		kernel.RelFixer, kernel.RelSyndicateContact,
 	}
 	seen := make(map[kernel.EntityID]bool)
 	for _, k := range kinds {
@@ -579,4 +583,27 @@ func CountNonFamilyLivingContacts(ws *kernel.WorldState, pid kernel.EntityID) in
 		}
 	}
 	return len(seen)
+}
+
+// CountUnderworldB6aContacts counts living underworld B6a contacts (fixers + syndicate contacts).
+func CountUnderworldB6aContacts(ws *kernel.WorldState, pid kernel.EntityID) (total, fixers, syndicate int) {
+	if ws == nil || pid == 0 {
+		return 0, 0, 0
+	}
+	seen := make(map[kernel.EntityID]bool)
+	for _, e := range ws.Graph.Outgoing(pid, kernel.RelFixer) {
+		oid := e.OtherEnd(pid)
+		if other := ws.Entities.Get(oid); other != nil && other.Alive {
+			fixers++
+			seen[oid] = true
+		}
+	}
+	for _, e := range ws.Graph.Outgoing(pid, kernel.RelSyndicateContact) {
+		oid := e.OtherEnd(pid)
+		if other := ws.Entities.Get(oid); other != nil && other.Alive {
+			syndicate++
+			seen[oid] = true
+		}
+	}
+	return len(seen), fixers, syndicate
 }

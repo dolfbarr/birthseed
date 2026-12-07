@@ -43,6 +43,9 @@ const (
 	LegalStatusUnderAudit   = "under_audit"
 	LegalStatusIndicted     = "indicted"
 	LegalStatusIncarcerated = "incarcerated"
+	LegalStatusArrested     = "arrested"
+	LegalStatusParole       = "parole"
+	LegalStatusFugitive     = "fugitive"
 )
 
 // Birth family socioeconomic class tiers (v0.10.2).
@@ -264,6 +267,11 @@ type CountryComponent struct {
 	WrapperKey                string                    `json:"wrapper_key,omitempty"`
 	WrapperAnnualCapUSD       kernel.Amount             `json:"wrapper_annual_cap_usd,omitempty"`
 	WrapperMatchRate          float64                   `json:"wrapper_match_rate,omitempty"`
+	RegimeType                string                    `json:"regime_type,omitempty"`
+	CorruptionIndex           float64                   `json:"corruption_index,omitempty"`
+	RuleOfLaw                 float64                   `json:"rule_of_law,omitempty"`
+	EnforcementClearanceMult  float64                   `json:"enforcement_clearance_mult,omitempty"`
+	SentencingTier            string                    `json:"sentencing_tier,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -726,6 +734,24 @@ type PersonComponent struct {
 	PensionContribMonthsByISO map[string]int           `json:"pension_contrib_months_by_iso,omitempty"`
 	PensionAvgRealWageByISO   map[string]kernel.Amount `json:"pension_avg_real_wage_by_iso,omitempty"`
 	RetirementAccounts        []RetirementAccount      `json:"retirement_accounts,omitempty"`
+
+	// v0.17.0 Criminal Paths, Pretrial/Prison Loop & Criminal Record (omitempty for snapshot compat).
+	IllicitHeat             float64                `json:"illicit_heat,omitempty"`
+	DirtyProceedsUSD        kernel.Amount          `json:"dirty_proceeds_usd,omitempty"`
+	UnderworldRep           float64                `json:"underworld_rep,omitempty"`
+	LaunderEffBonus         float64                `json:"launder_eff_bonus,omitempty"`
+	RacketActive            bool                   `json:"racket_active,omitempty"`
+	RacketCityID            kernel.EntityID        `json:"racket_city_id,omitempty"`
+	PendingCase             *LegalCase             `json:"pending_case,omitempty"`
+	PrisonState             *PrisonState           `json:"prison_state,omitempty"`
+	ParoleUntilTick         kernel.Tick            `json:"parole_until_tick,omitempty"`
+	ParoleMonthsRemaining   int                    `json:"parole_months_remaining,omitempty"`
+	CriminalRecord          []ConvictionRecord     `json:"criminal_record,omitempty"`
+	DelayedInvestigations   []DelayedInvestigation `json:"delayed_investigations,omitempty"`
+	OffenseCooldowns        map[string]kernel.Tick `json:"offense_cooldowns,omitempty"`
+	ExpungementCooldownTick kernel.Tick            `json:"expungement_cooldown_tick,omitempty"`
+	LastPrisonNetTick       kernel.Tick            `json:"last_prison_net_tick,omitempty"`
+	PrisonNetCooldowns      map[string]kernel.Tick `json:"prison_net_cooldowns,omitempty"`
 }
 
 // RetirementAccount stores a country-scoped tax-advantaged retirement wrapper balance (EET or TEE).
@@ -740,6 +766,69 @@ type RetirementAccount struct {
 	YTDResetYear     int               `json:"ytd_reset_year,omitempty"`
 	UnlockAge        int               `json:"unlock_age"`
 	EarlyPenaltyRate float64           `json:"early_penalty_rate"`
+}
+
+// ConvictionRecord stores one historical criminal adjudication on PersonComponent.
+type ConvictionRecord struct {
+	ID             string        `json:"id"`
+	OffenseID      string        `json:"offense_id"`
+	Class          string        `json:"class"` // misdemeanor, felony_property, felony_violent, felony_organized, felony_white_collar
+	CountryISO3    string        `json:"country_iso3"`
+	ConvictedTick  kernel.Tick   `json:"convicted_tick"`
+	CompletedTick  kernel.Tick   `json:"completed_tick,omitempty"`
+	SentenceMonths int           `json:"sentence_months"`
+	FineUSD        kernel.Amount `json:"fine_usd,omitempty"`
+	Expunged       bool          `json:"expunged,omitempty"`
+	ExpungedTick   kernel.Tick   `json:"expunged_tick,omitempty"`
+}
+
+// LegalCase tracks an active criminal prosecution between booking and sentencing.
+type LegalCase struct {
+	CaseID           string        `json:"case_id"`
+	OffenseID        string        `json:"offense_id"`
+	Class            string        `json:"class"`
+	CountryISO3      string        `json:"country_iso3"`
+	IllicitUSD       kernel.Amount `json:"illicit_usd"`
+	EvidenceStrength string        `json:"evidence_strength"` // weak, moderate, strong
+	BailUSD          kernel.Amount `json:"bail_usd"`
+	BailEscrowUSD    kernel.Amount `json:"bail_escrow_usd,omitempty"`
+	DetainedPretrial bool          `json:"detained_pretrial,omitempty"`
+	PleaMonths       int           `json:"plea_months"`
+	PleaFineUSD      kernel.Amount `json:"plea_fine_usd"`
+	TrialMonths      int           `json:"trial_months"`
+	TrialFineUSD     kernel.Amount `json:"trial_fine_usd"`
+	ArrestedTick     kernel.Tick   `json:"arrested_tick"`
+	TrialTick        kernel.Tick   `json:"trial_tick"`
+	VictimInjured    bool          `json:"victim_injured,omitempty"`
+}
+
+// PrisonState persists standing routine, good behavior, study progress, and custodial bridge tags during incarceration.
+type PrisonState struct {
+	Routine                   string          `json:"routine"` // prison_ged_study, prison_workshop, prison_yard_pt, prison_hustle
+	StartTick                 kernel.Tick     `json:"start_tick"`
+	OrigSentenceMonths        int             `json:"orig_sentence_months"`
+	ServedMonths              int             `json:"served_months"`
+	GoodBehavior              float64         `json:"good_behavior"`
+	Infractions               int             `json:"infractions,omitempty"`
+	StudyMonths               int             `json:"study_months,omitempty"`
+	PrisonEduCompleted        bool            `json:"prison_edu_completed,omitempty"`
+	NextParoleTick            kernel.Tick     `json:"next_parole_tick,omitempty"`
+	SnitchFlag                bool            `json:"snitch_flag,omitempty"`
+	HasContrabandChannel      bool            `json:"has_contraband_channel,omitempty"`
+	ContrabandGuardID         kernel.EntityID `json:"contraband_guard_id,omitempty"`
+	SyndicateSponsorArchetype string          `json:"syndicate_sponsor_archetype,omitempty"`
+	PrisonNetCount            int             `json:"prison_net_count,omitempty"`
+}
+
+// DelayedInvestigation tracks a tail audit/investigation lookback from T2/T3 white-collar operations.
+type DelayedInvestigation struct {
+	ID           string        `json:"id"`
+	OffenseID    string        `json:"offense_id"`
+	Class        string        `json:"class"`
+	CountryISO3  string        `json:"country_iso3"`
+	IllicitUSD   kernel.Amount `json:"illicit_usd"`
+	AnnualHazard float64       `json:"annual_hazard"`
+	ExpiresTick  kernel.Tick   `json:"expires_tick"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
@@ -984,56 +1073,60 @@ func upcastItemV1ToV2(fromVersion int, raw json.RawMessage) (int, json.RawMessag
 
 // SimLODCountry stores lightweight statistical cohort state for one of 180+ global economies.
 type SimLODCountry struct {
-	ISO3                string          `json:"iso3"`
-	NameEN              string          `json:"name_en"`
-	NameRU              string          `json:"name_ru"`
-	Region              string          `json:"region"`
-	CurrencyCode        string          `json:"currency_code"`
-	CurrencySymbol      string          `json:"currency_symbol"`
-	BaseFX              float64         `json:"base_fx"`
-	FXRate              float64         `json:"fx_rate"`
-	Population          int64           `json:"population"`
-	AnnualBirths        int64           `json:"annual_births"`
-	GDPPerCapitaUSD     float64         `json:"gdp_per_capita_usd"`
-	PotentialGDP        float64         `json:"potential_gdp"`
-	GDPGrowth           float64         `json:"gdp_growth"`
-	Inflation           float64         `json:"inflation"`
-	PolicyRate          float64         `json:"policy_rate"`
-	Unemployment        float64         `json:"unemployment"`
-	Stability           float64         `json:"stability"`
-	CPIIndex            float64         `json:"cpi_index"`
-	LifeExpectancy      float64         `json:"life_expectancy"`
-	IncomeGini          float64         `json:"income_gini"`
-	WealthGini          float64         `json:"wealth_gini"`
-	IncomeTaxRate       float64         `json:"income_tax_rate"`
-	CapGainsTaxRate     float64         `json:"cap_gains_tax_rate"`
-	InheritanceTaxRate  float64         `json:"inheritance_tax_rate"`
-	TZOffset            int             `json:"tz_offset"`
-	RegimeType          string          `json:"regime_type"`
-	PrimaryEnrollRate   float64         `json:"primary_enroll_rate,omitempty"`
-	SecondaryEnrollRate float64         `json:"secondary_enroll_rate,omitempty"`
-	TertiaryEnrollRate  float64         `json:"tertiary_enroll_rate,omitempty"`
-	ChildLabourRate     float64         `json:"child_labour_rate,omitempty"`
-	IllnessRiskMult     float64         `json:"illness_risk_mult,omitempty"`
-	HealthcareRegime    string          `json:"healthcare_regime,omitempty"`
-	HealthcareOOPShare  float64         `json:"healthcare_oop_share,omitempty"`
-	PaidSickTier        string          `json:"paid_sick_tier,omitempty"`
-	TobaccoPrev         float64         `json:"tobacco_prev,omitempty"`
-	AUDPrev             float64         `json:"aud_prev,omitempty"`
-	WelfareTier         string          `json:"welfare_tier,omitempty"`
-	StatRetireAge       int             `json:"stat_retire_age,omitempty"`
-	PensionEmpRate      float64         `json:"pension_emp_rate,omitempty"`
-	PensionErRate       float64         `json:"pension_er_rate,omitempty"`
-	PensionVestYears    int             `json:"pension_vest_years,omitempty"`
-	PensionFullYears    int             `json:"pension_full_years,omitempty"`
-	PensionNetReplRate  float64         `json:"pension_net_repl_rate,omitempty"`
-	PensionSocialFloor  float64         `json:"pension_social_floor,omitempty"`
-	WrapperArch         string          `json:"wrapper_arch,omitempty"`
-	WrapperKey          string          `json:"wrapper_key,omitempty"`
-	WrapperAnnualCapUSD kernel.Amount   `json:"wrapper_annual_cap_usd,omitempty"`
-	WrapperMatchRate    float64         `json:"wrapper_match_rate,omitempty"`
-	Promoted            bool            `json:"promoted,omitempty"`
-	EntityID            kernel.EntityID `json:"entity_id,omitempty"`
+	ISO3                     string          `json:"iso3"`
+	NameEN                   string          `json:"name_en"`
+	NameRU                   string          `json:"name_ru"`
+	Region                   string          `json:"region"`
+	CurrencyCode             string          `json:"currency_code"`
+	CurrencySymbol           string          `json:"currency_symbol"`
+	BaseFX                   float64         `json:"base_fx"`
+	FXRate                   float64         `json:"fx_rate"`
+	Population               int64           `json:"population"`
+	AnnualBirths             int64           `json:"annual_births"`
+	GDPPerCapitaUSD          float64         `json:"gdp_per_capita_usd"`
+	PotentialGDP             float64         `json:"potential_gdp"`
+	GDPGrowth                float64         `json:"gdp_growth"`
+	Inflation                float64         `json:"inflation"`
+	PolicyRate               float64         `json:"policy_rate"`
+	Unemployment             float64         `json:"unemployment"`
+	Stability                float64         `json:"stability"`
+	CPIIndex                 float64         `json:"cpi_index"`
+	LifeExpectancy           float64         `json:"life_expectancy"`
+	IncomeGini               float64         `json:"income_gini"`
+	WealthGini               float64         `json:"wealth_gini"`
+	IncomeTaxRate            float64         `json:"income_tax_rate"`
+	CapGainsTaxRate          float64         `json:"cap_gains_tax_rate"`
+	InheritanceTaxRate       float64         `json:"inheritance_tax_rate"`
+	TZOffset                 int             `json:"tz_offset"`
+	RegimeType               string          `json:"regime_type"`
+	PrimaryEnrollRate        float64         `json:"primary_enroll_rate,omitempty"`
+	SecondaryEnrollRate      float64         `json:"secondary_enroll_rate,omitempty"`
+	TertiaryEnrollRate       float64         `json:"tertiary_enroll_rate,omitempty"`
+	ChildLabourRate          float64         `json:"child_labour_rate,omitempty"`
+	IllnessRiskMult          float64         `json:"illness_risk_mult,omitempty"`
+	HealthcareRegime         string          `json:"healthcare_regime,omitempty"`
+	HealthcareOOPShare       float64         `json:"healthcare_oop_share,omitempty"`
+	PaidSickTier             string          `json:"paid_sick_tier,omitempty"`
+	TobaccoPrev              float64         `json:"tobacco_prev,omitempty"`
+	AUDPrev                  float64         `json:"aud_prev,omitempty"`
+	WelfareTier              string          `json:"welfare_tier,omitempty"`
+	StatRetireAge            int             `json:"stat_retire_age,omitempty"`
+	PensionEmpRate           float64         `json:"pension_emp_rate,omitempty"`
+	PensionErRate            float64         `json:"pension_er_rate,omitempty"`
+	PensionVestYears         int             `json:"pension_vest_years,omitempty"`
+	PensionFullYears         int             `json:"pension_full_years,omitempty"`
+	PensionNetReplRate       float64         `json:"pension_net_repl_rate,omitempty"`
+	PensionSocialFloor       float64         `json:"pension_social_floor,omitempty"`
+	WrapperArch              string          `json:"wrapper_arch,omitempty"`
+	WrapperKey               string          `json:"wrapper_key,omitempty"`
+	WrapperAnnualCapUSD      kernel.Amount   `json:"wrapper_annual_cap_usd,omitempty"`
+	WrapperMatchRate         float64         `json:"wrapper_match_rate,omitempty"`
+	CorruptionIndex          float64         `json:"corruption_index,omitempty"`
+	RuleOfLaw                float64         `json:"rule_of_law,omitempty"`
+	EnforcementClearanceMult float64         `json:"enforcement_clearance_mult,omitempty"`
+	SentencingTier           string          `json:"sentencing_tier,omitempty"`
+	Promoted                 bool            `json:"promoted,omitempty"`
+	EntityID                 kernel.EntityID `json:"entity_id,omitempty"`
 }
 
 // SimLODCity stores lightweight statistical cohort state for one of 1,080+ global cities.

@@ -12,8 +12,11 @@ func TestAutopilotPresetAndMilestoneModes(t *testing.T) {
 	t.Parallel()
 
 	presets := modern.AllAutopilotPresets()
-	if len(presets) != 4 {
-		t.Fatalf("expected 4 autopilot presets, got %d", len(presets))
+	if len(presets) != 5 {
+		t.Fatalf("expected 5 autopilot presets, got %d", len(presets))
+	}
+	if modern.NormalizeAutopilotPreset("UNDERWORLD") != modern.AutopilotPresetUnderworld {
+		t.Fatal("NormalizeAutopilotPreset underworld failed")
 	}
 	if modern.NormalizeAutopilotPreset("CAUTIOUS") != modern.AutopilotPresetCautious {
 		t.Fatal("NormalizeAutopilotPreset cautious failed")

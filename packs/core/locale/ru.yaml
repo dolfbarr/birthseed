@@ -721,3 +721,71 @@ strings:
     text: "W: Снять 25%"
   ui.retirement.hint:
     text: "Вверх/Вниз счёт · 1/2 пополнить · W снять · Esc закрыть"
+  ui.cmd.commit_offense:
+    text: "Криминальная операция"
+  ui.cmd.toggle_racket:
+    text: "Подпольная точка"
+  ui.cmd.launder_proceeds:
+    text: "Отмывание доходов"
+  ui.cmd.prison_routine:
+    text: "Выбор тюремного режима"
+  ui.cmd.petition_expungement:
+    text: "Снятие судимости"
+  ui.desk.legal_btn:
+    text: "K: Право и риск"
+  ui.desk.legal_summary:
+    text: "Розыск {{.Heat}}% · Тенев. {{.Dirty}} · Судим. {{.Records}}"
+  ui.preview.risk_odds:
+    text: "Риск поимки / ареста"
+  ui.crime.title:
+    text: "Теневые операции и правосудие"
+  ui.crime.prison_title:
+    text: "Исправительное учреждение и режим"
+  ui.crime.status_section:
+    text: "Правовой статус и риски"
+  ui.crime.heat:
+    text: "Уровень розыска"
+  ui.crime.underworld_rep:
+    text: "Авторитет"
+  ui.crime.dirty_cash:
+    text: "Теневые доходы"
+  ui.crime.launder_eff:
+    text: "Доля отмыва"
+  ui.crime.pending_case:
+    text: "Текущее дело"
+  ui.crime.ops_section:
+    text: "Доступные операции"
+  ui.crime.records_section:
+    text: "Судимости"
+  ui.crime.no_records:
+    text: "Судимостей нет — анкета чиста."
+  ui.crime.prison_progress:
+    text: "Отбыто срока"
+  ui.crime.good_behavior:
+    text: "Режим / Поведение"
+  ui.crime.parole_est:
+    text: "Шанс на УДО"
+  ui.crime.routine_section:
+    text: "Текущий режим дня"
+  ui.crime.prison_contacts:
+    text: "Тюремные контакты"
+  ui.crime.btn_run:
+    text: "Enter: Расчёт"
+  ui.crime.btn_racket:
+    text: "R: Точка"
+  ui.crime.btn_launder:
+    text: "L: Отмыть"
+  ui.crime.btn_expunge:
+    text: "E: Снять суд."
+  ui.crime.btn_ged:
+    text: "1: Аттестат / Курсы"
+  ui.crime.btn_work:
+    text: "2: Промзона"
+  ui.crime.btn_pt:
+    text: "3: Спорт и режим"
+  ui.crime.btn_hustle:
+    text: "4: Подполье"
+  ui.crime.hint:
+    text: "Вверх/Вниз выбор · Enter расчёт · R точка · L отмыть · E снять · Esc закрыть"
+  ui.crime.prison_hint:
+    text: "1-4 выбор режима · Пробел/Точка ускоренно мотают срок · Esc закрыть"

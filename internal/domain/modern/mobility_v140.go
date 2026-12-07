@@ -490,6 +490,8 @@ type SkilledVisaOddsInput struct {
 	ComplianceRisk   float64
 	SanctionRisk     float64
 	VisaCrimStrict   string
+	CriminalRecord   []ConvictionRecord
+	NowTick          kernel.Tick
 	SectorID         string
 	PassportBoost    bool
 	HasPostStudyWork bool
@@ -551,6 +553,11 @@ func ComputeSkilledWorkVisaOdds(in SkilledVisaOddsInput) LogOddsResult {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_strict", LogOddsDelta: pen})
 	} else if in.ComplianceRisk >= 50 && in.VisaCrimStrict == VisaCrimStrict {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_strict", LogOddsDelta: -0.60})
+	}
+	if len(in.CriminalRecord) > 0 {
+		if _, recDelta := EvaluateCriminalVisaImpact(in.CriminalRecord, in.VisaCrimStrict, in.NowTick); recDelta < 0 {
+			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.criminal_record", LogOddsDelta: recDelta})
+		}
 	}
 
 	if in.SanctionRisk > 0.20 {

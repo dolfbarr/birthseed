@@ -52,7 +52,7 @@ type Config struct {
 	AutoInvestMode         string              `yaml:"auto_invest_mode"`         // "off" | "bonds" | "index" | "tech"
 	LogFileMode            string              `yaml:"log_file_mode"`            // "default" | "off" (or explicit custom path)
 	AutopilotDefault       bool                `yaml:"autopilot_default"`        // arm whole-character Autopilot on new life start
-	AutopilotPreset        string              `yaml:"autopilot_preset"`         // "personality_driven" | "cautious" | "ambitious" | "balanced"
+	AutopilotPreset        string              `yaml:"autopilot_preset"`         // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
 	AutopilotMilestoneMode string              `yaml:"autopilot_milestone_mode"` // "all" | "standard" | "minimal" | "off" | "custom"
 	AutopilotMilestones    AutopilotMilestones `yaml:"autopilot_milestones"`
 }
@@ -165,7 +165,7 @@ func AutoInvestOptions() []string {
 
 // AutopilotPresetOptions returns canonical AutopilotPreset values in UI cycle order.
 func AutopilotPresetOptions() []string {
-	return []string{"personality_driven", "cautious", "ambitious", "balanced"}
+	return []string{"personality_driven", "cautious", "ambitious", "balanced", "underworld"}
 }
 
 // AutopilotMilestoneModeOptions returns canonical AutopilotMilestoneMode values in UI cycle order.
@@ -242,7 +242,7 @@ func (c Config) Normalized() Config {
 	}
 
 	switch strings.ToLower(strings.TrimSpace(out.AutopilotPreset)) {
-	case "cautious", "ambitious", "balanced":
+	case "cautious", "ambitious", "balanced", "underworld":
 		out.AutopilotPreset = strings.ToLower(strings.TrimSpace(out.AutopilotPreset))
 	default:
 		out.AutopilotPreset = "personality_driven"

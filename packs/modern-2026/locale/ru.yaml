@@ -489,6 +489,12 @@ strings:
     text: "Под следствием"
   modern.legal.incarcerated:
     text: "В заключении"
+  modern.legal.arrested:
+    text: "Задержан"
+  modern.legal.parole:
+    text: "На УДО"
+  modern.legal.fugitive:
+    text: "В розыске"
   modern.story.tax_enforcement.title:
     text: "Слушание по налоговому комплаенсу"
   modern.story.tax_enforcement.body:
@@ -2249,6 +2255,8 @@ strings:
     text: "Амбициозный"
   modern.autopilot.preset.balanced:
     text: "Сбалансированный"
+  modern.autopilot.preset.underworld:
+    text: "Теневой игрок"
   modern.autopilot.pause.marriage:
     text: "брак или предложение"
   modern.autopilot.pause.child:
@@ -2273,6 +2281,8 @@ strings:
     text: "амбициозный профиль"
   modern.autopilot.driver.balanced_preset:
     text: "сбалансированный профиль"
+  modern.autopilot.driver.underworld_preset:
+    text: "теневой профиль"
   modern.autopilot.driver.trait_cautious:
     text: "осторожность"
   modern.autopilot.driver.trait_risk_taker:
@@ -5038,3 +5048,295 @@ strings:
     text: "Просмотр стажа госпенсии, прогноза выплат и пополнение пенсионных счетов."
   modern.autopilot.action.retirement:
     text: "Пенсионные накопления"
+  modern.autopilot.action.crime:
+    text: "Теневая операция"
+  modern.autopilot.action.prison_routine:
+    text: "Режим заключения"
+  modern.rel.fixer:
+    text: "Решала / Связной"
+  modern.rel.syndicate_contact:
+    text: "Контакт в синдикате"
+  modern.crime.offense.petty_theft:
+    text: "Ур. 1: Мелкая кража"
+  modern.crime.offense.petty_theft.desc:
+    text: "Небольшая кража (проступок, откат 3 мес., 10 сил)."
+  modern.crime.offense.burglary:
+    text: "Ур. 1: Взлом и кража"
+  modern.crime.offense.burglary.desc:
+    text: "Проникновение со взломом (тяжкое имущ., 3 мес., 14 сил)."
+  modern.crime.offense.auto_theft:
+    text: "Ур. 1: Угон транспорта"
+  modern.crime.offense.auto_theft.desc:
+    text: "Угон и сбыт автомобиля (имущ. статья, 4 мес., 16 сил)."
+  modern.crime.offense.street_robbery:
+    text: "Ур. 1: Уличный грабёж"
+  modern.crime.offense.street_robbery.desc:
+    text: "Высокий риск ареста и травм (насильственная статья, 4 мес., 14 сил)."
+  modern.crime.offense.fence_goods:
+    text: "Ур. 2: Скупка и сбыт краденого"
+  modern.crime.offense.fence_goods.desc:
+    text: "Оборот с маржой 35-60% (+хвост проверки на 6 мес., 20 сил)."
+  modern.crime.offense.smuggling_run:
+    text: "Ур. 2: Контрабандный рейс"
+  modern.crime.offense.smuggling_run.desc:
+    text: "Провоз через границу (ставка под риском конфискации, 24 силы)."
+  modern.crime.offense.underground_racket:
+    text: "Ур. 2: Подпольная точка"
+  modern.crime.offense.underground_racket.desc:
+    text: "Ежемесячный теневой доход (+5 розыск/мес., риск облавы 22%/год, 22 силы)."
+  modern.crime.offense.corporate_embezzlement:
+    text: "Ур. 3: Корпоративная растрата"
+  modern.crime.offense.corporate_embezzlement.desc:
+    text: "Вывод средств с фирмы (+риск внутреннего аудита 50%/год, 12 сил)."
+  modern.crime.offense.insider_trading:
+    text: "Ур. 3: Инсайдерская торговля"
+  modern.crime.offense.insider_trading.desc:
+    text: "Опережение рыночных новостей (+риск ретроспективной проверки 24%/год, 10 сил)."
+  modern.crime.offense.shell_tax_fraud:
+    text: "Ур. 3: Налоговая схема через пустышку"
+  modern.crime.offense.shell_tax_fraud.desc:
+    text: "Сокрытие налогов бизнеса или офшора (+риск аудита 28%/год, 14 сил)."
+  modern.crime.class.misdemeanor:
+    text: "Проступок"
+  modern.crime.class.felony_property:
+    text: "Имущественное преступление"
+  modern.crime.class.felony_violent:
+    text: "Насильственное преступление"
+  modern.crime.class.felony_organized:
+    text: "Организованная преступность"
+  modern.crime.class.felony_white_collar:
+    text: "Экономическое преступление"
+  modern.prison.routine.prison_ged_study:
+    text: "Аттестат / Профобучение"
+  modern.prison.routine.prison_workshop:
+    text: "Тюремная мастерская"
+  modern.prison.routine.prison_yard_pt:
+    text: "Спорт и физподготовка"
+  modern.prison.routine.prison_hustle:
+    text: "Тюремное подполье"
+  modern.odds.physique:
+    text: "Телосложение"
+  modern.odds.high_stress:
+    text: "Высокий стресс"
+  modern.odds.target_hardening:
+    text: "Охрана объекта"
+  modern.odds.underworld_rep:
+    text: "Теневой авторитет"
+  modern.odds.biz_front:
+    text: "Прикрытие бизнесом"
+  modern.odds.seniority:
+    text: "Должностной уровень"
+  modern.odds.compliance_scrutiny:
+    text: "Надзор регулятора"
+  modern.odds.illicit_heat:
+    text: "Уровень розыска"
+  modern.odds.prior_convictions:
+    text: "Прошлые судимости"
+  modern.odds.stake_exposure:
+    text: "Масштаб суммы"
+  modern.odds.opsec:
+    text: "Конспирация"
+  modern.odds.cover_shield:
+    text: "Юридическое прикрытие"
+  modern.odds.evidence_weak:
+    text: "Слабые улики"
+  modern.odds.evidence_strong:
+    text: "Веские улики"
+  modern.odds.char_witness:
+    text: "Характеристика"
+  modern.odds.tax_retainer:
+    text: "Абонемент юриста"
+  modern.odds.good_behavior:
+    text: "Примерное поведение"
+  modern.odds.prison_edu:
+    text: "Тюремное образование"
+  modern.odds.first_offender:
+    text: "Первая судимость"
+  modern.odds.legal_counsel:
+    text: "Защита адвоката"
+  modern.odds.infractions:
+    text: "Нарушения режима"
+  modern.odds.guard_pull:
+    text: "Отметка охраны"
+  modern.odds.steady_employment:
+    text: "Постоянная работа"
+  modern.odds.criminal_record:
+    text: "Судимость"
+  modern.delta.dirty_proceeds:
+    text: "Теневые доходы"
+  modern.delta.illicit_heat:
+    text: "Розыск"
+  modern.delta.underworld_rep:
+    text: "Авторитет"
+  modern.delta.bail_escrow:
+    text: "Залог суда"
+  modern.delta.criminal_record:
+    text: "Судимость"
+  modern.delta.custody_term:
+    text: "Срок заключения"
+  modern.delta.prison_routine:
+    text: "Тюремный режим"
+  modern.action.crime_hub:
+    text: "Теневые операции и правосудие"
+  modern.action.crime_hub.desc:
+    text: "Криминальные дела, отмывание, режим в колонии или снятие судимости."
+  modern.action.prison_routine:
+    text: "Режим отбывания срока"
+  modern.action.prison_routine.desc:
+    text: "Выбор учёбы, промзоны, спорта или подполья в заключении."
+  modern.action.expungement:
+    text: "Ходатайство о снятии судимости"
+  modern.action.expungement.desc:
+    text: "Погашение или снятие старой судимости после срока ожидания."
+  modern.chron.crime_success:
+    text: "Операция «{{.Op}}» завершена — получено {{.Amount}} теневыми средствами."
+  modern.chron.crime_botched:
+    text: "Срыв операции «{{.Op}}» — удалось скрыться без добычи (розыск {{.Heat}})."
+  modern.chron.crime_arrested:
+    text: "Задержание при операции «{{.Op}}» — оформление под стражу."
+  modern.chron.bail_posted:
+    text: "Внесён залог {{.Amount}} — освобождение под подписку до суда."
+  modern.chron.bail_bondsman:
+    text: "Оплачены услуги поручителя {{.Amount}} (Кредит -15)."
+  modern.chron.pretrial_detained:
+    text: "Содержание под стражей до суда (срок зачитывается 1 к 1)."
+  modern.chron.plea_accepted:
+    text: "Признание вины по сделке со следствием — срок {{.Months}} мес. и штраф {{.Fine}}."
+  modern.chron.trial_convicted_case:
+    text: "Обвинительный приговор суда — {{.Months}} мес. заключения и конфискация {{.Forfeit}}."
+  modern.chron.trial_acquitted_case:
+    text: "Оправдательный приговор суда — обвинения сняты, залог возвращён."
+  modern.chron.parole_granted:
+    text: "Комиссия одобрила УДО (надзор {{.Months}} мес.)."
+  modern.chron.parole_denied:
+    text: "В УДО отказано — следующее рассмотрение через 12 мес."
+  modern.chron.parole_completed:
+    text: "Срок УДО успешно завершён, правовой статус чист."
+  modern.chron.racket_toggled:
+    text: "Статус подпольной точки обновлён."
+  modern.chron.proceeds_laundered:
+    text: "Отмыто {{.Gross}} через легальные каналы (комиссия {{.Fee}})."
+  modern.chron.launder_flagged:
+    text: "Финансовый мониторинг заблокировал отмыв средств — задержание."
+  modern.chron.expunged:
+    text: "Суд удовлетворил ходатайство — судимость снята."
+  modern.chron.expungement_denied:
+    text: "В снятии судимости отказано (повторно через {{.Wait}} мес.)."
+  modern.chron.prison_study_done:
+    text: "В заключении успешно получено: {{.Cert}}."
+  modern.chron.prison_infraction:
+    text: "Нарушение режима в камере (+3 мес. к сроку, карцер)."
+  modern.chron.prison_escape_success:
+    text: "Побег при содействии охраны — теперь вы в федеральном розыске."
+  modern.chron.prison_escape_failed:
+    text: "Попытка побега сорвалась (+24 мес. к сроку)."
+  modern.chron.prison_syndicate_intro:
+    text: "Тюремный союзник {{.Target}} дал рекомендацию в местный синдикат."
+  modern.chron.public_expression_cited:
+    text: "Выписан протокол по местным правилам публичного поведения."
+  modern.chron.guard_bribe_busted:
+    text: "Внутренняя проверка вскрыла нелегальный телефон (+9 мес. к сроку)."
+  modern.story.criminal_arrest_booking.title:
+    text: "Задержание и мера пресечения"
+  modern.story.criminal_arrest_booking.body:
+    text: "Вас задержали по делу «{{.Op}}» (залог {{.Bail}}). Выберите полный залог, поручителя за 10% или ожидание в СИЗО за $0."
+  modern.story.criminal_arrest_booking.bail:
+    text: "Внести полный залог ({{.Bail}}, вернётся в суде)"
+  modern.story.criminal_arrest_booking.bondsman:
+    text: "Поручитель 10% ({{.BondFee}}, Кредит -15)"
+  modern.story.criminal_arrest_booking.detained:
+    text: "Остаться в СИЗО до суда ($0, зачёт срока 1 к 1)"
+  modern.story.criminal_court_hearing.title:
+    text: "Судебное заседание и приговор"
+  modern.story.criminal_court_hearing.body:
+    text: "Обвинение предлагает сделку ({{.PleaMonths}} мес., штраф {{.PleaFine}}) вместо суда (шанс оправдания {{.TrialOdds}}%, срок {{.TrialMonths}} мес.)."
+  modern.story.criminal_court_hearing.plea:
+    text: "Согласиться на сделку ({{.PleaMonths}} мес., мягче штраф)"
+  modern.story.criminal_court_hearing.trial:
+    text: "Оспорить в суде (шанс {{.TrialOdds}}%, риск {{.TrialMonths}} мес.)"
+  modern.story.prison_parole_hearing.title:
+    text: "Комиссия по УДО"
+  modern.story.prison_parole_hearing.body:
+    text: "Вы отбыли {{.Served}} мес. Комиссия оценивает поведение, учёбу и характеристики (шанс УДО {{.Odds}}%)."
+  modern.story.prison_parole_hearing.argue:
+    text: "Представить положительные характеристики ($0)"
+  modern.story.prison_parole_hearing.counsel:
+    text: "Нанять адвоката на заседание по УДО"
+  modern.story.prison_yard_conflict.title:
+    text: "Конфликт в тюремном дворе"
+  modern.story.prison_yard_conflict.body:
+    text: "Местная группировка требует долю из тюремного ларька после прогулки."
+  modern.story.prison_yard_conflict.stand:
+    text: "Дать отпор ($0, проверка силы и воли)"
+  modern.story.prison_yard_conflict.pay:
+    text: "Откупиться передачей из ларька"
+  modern.story.prison_yard_conflict.guards:
+    text: "Сообщить дежурным по корпусу ($0, +поведение)"
+  modern.story.prison_legal_clinic.title:
+    text: "Юридическая консультация в колонии"
+  modern.story.prison_legal_clinic.body:
+    text: "Адвокаты проводят приём в тюремной библиотеке по жалобам и апелляциям."
+  modern.story.prison_legal_clinic.appeal:
+    text: "Подать процессуальную апелляцию ($0)"
+  modern.story.prison_legal_clinic.tutor:
+    text: "Помогать заключённым с документами ($0, +поведение)"
+  modern.story.prison_infirmary_check.title:
+    text: "Осмотр в тюремной санчасти"
+  modern.story.prison_infirmary_check.body:
+    text: "Долгое заключение подорвало здоровье — доступны варианты медицинской помощи."
+  modern.story.prison_infirmary_check.free:
+    text: "Лечение в стандартной санчасти ($0)"
+  modern.story.prison_infirmary_check.private:
+    text: "Ходатайство о платном профильном лечении"
+  modern.story.prison_infirmary_check.tough:
+    text: "Отказаться и вернуться в отряд ($0)"
+  modern.story.prison_guard_contraband.title:
+    text: "Тихое предложение от надзирателя ({{.Target}})"
+  modern.story.prison_guard_contraband.body:
+    text: "Сотрудник охраны {{.Target}} намекает на нелегальный канал связи и передач с волей."
+  modern.story.prison_guard_contraband.choice_clean:
+    text: "Вежливо отказаться и не нарушать режим ($0)"
+  modern.story.prison_guard_contraband.choice_info:
+    text: "Обменяться безопасными слухами ради лояльности ($0)"
+  modern.story.prison_guard_contraband.choice_smuggle:
+    text: "Оплатить нелегальный телефон и канал связи"
+  modern.story.prison_guard_parole.title:
+    text: "Корректировка дела через {{.Target}}"
+  modern.story.prison_guard_parole.body:
+    text: "Приближается комиссия по УДО; {{.Target}} предлагает разные способы повлиять на ваше личное дело."
+  modern.story.prison_guard_parole.choice_certify:
+    text: "Запросить официальную характеристику по учёбе ($0)"
+  modern.story.prison_guard_parole.choice_scrub:
+    text: "Убрать мелкие взыскания из досье"
+  modern.story.prison_guard_parole.choice_escape:
+    text: "Подкупить конвой для побега при этапировании"
+  modern.story.prison_inmate_wc.title:
+    text: "Знакомство в камере: {{.Target}}"
+  modern.story.prison_inmate_wc.body:
+    text: "Бывший финансист {{.Target}} проводит дни между тюремной библиотекой и разбором офшорных схем."
+  modern.story.prison_inmate_wc.choice_study:
+    text: "Создать учебный кружок по праву и учёту ($0)"
+  modern.story.prison_inmate_wc.choice_budget:
+    text: "Помогать с расчётами и апелляциями ($0)"
+  modern.story.prison_inmate_wc.choice_shell:
+    text: "Изучить схемы отмывания через фиктивные фирмы ($0)"
+  modern.story.prison_inmate_lt.title:
+    text: "Авторитетный сиделец: {{.Target}}"
+  modern.story.prison_inmate_lt.body:
+    text: "Ветеран синдиката {{.Target}} присматривается к новичкам и оценивает, на кого можно опереться после выхода."
+  modern.story.prison_inmate_lt.choice_distance:
+    text: "Держать уважительную дистанцию и учиться ($0)"
+  modern.story.prison_inmate_lt.choice_solidarity:
+    text: "Тренироваться вместе и соблюдать кодекс ($0)"
+  modern.story.prison_inmate_lt.choice_sponsor:
+    text: "Взять поручения ради рекомендации в синдикат ($0)"
+  modern.story.public_expression_citation.title:
+    text: "Уведомление о публичном порядке"
+  modern.story.public_expression_citation.body:
+    text: "Местные власти вынесли предупреждение о публичном поведении. Перейдите в приватный режим или рискуйте арестом."
+  modern.story.public_expression_citation.discreet:
+    text: "Включить приватный режим пары ($0)"
+  modern.story.public_expression_citation.fine:
+    text: "Оплатить административный штраф"
+  modern.story.public_expression_citation.contest:
+    text: "Отказаться (риск задержания, $0)"
