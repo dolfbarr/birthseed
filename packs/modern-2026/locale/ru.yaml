@@ -2888,6 +2888,10 @@ strings:
     text: "Приз / медаль"
   modern.odds.hobby_skill:
     text: "Мастерство в хобби"
+  modern.odds.pro_gear:
+    text: "Проф. рабочая станция"
+  modern.odds.status:
+    text: "Статус и престиж"
   modern.odds.tech_hobby:
     text: "Медаль IT/робототехники"
   modern.odds.chess_master:

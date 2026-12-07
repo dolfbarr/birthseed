@@ -132,10 +132,9 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Max 2 Active", PrereqTextRU: "Макс. 2 хобби", Detail: "maximum 2 active hobbies reached"}
 	}
 	if spec.Discipline == modern.HobbyCoding && pc.AgeYears >= 18 {
-		_, _, hasUsed := h.eng.findOwnedItemByDef(state, actor.ID, "used_laptop")
-		_, _, hasPro := h.eng.findOwnedItemByDef(state, actor.ID, "workstation_pro")
-		if !hasUsed && !hasPro {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Need Laptop", PrereqTextRU: "Нужен ноутбук", Detail: "adult coding requires a laptop"}
+		agg := h.eng.itemAggregateEffects(state, actor.ID)
+		if !agg.HasRemoteReady {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Need Computer", PrereqTextRU: "Нужен компьютер", Detail: "adult coding requires a remote-ready computer"}
 		}
 	}
 
@@ -454,6 +453,10 @@ func (h *publishWorkHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); luckBias != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luckBias})
 	}
+	agg := h.eng.itemAggregateEffects(state, actor.ID)
+	if agg.HasProGear {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: 0.08})
+	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.15, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -472,6 +475,14 @@ func (h *publishWorkHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	bestRoy, _ := kernel.MulDiv(scaledWage, 8_500, 10_000)
 	if bestRoy < 500 {
 		bestRoy = 500
+	}
+	if agg.HasProGear {
+		if boosted, bErr := kernel.MulDiv(hitRoy, 115, 100); bErr == nil && boosted > hitRoy {
+			hitRoy = boosted
+		}
+		if boosted, bErr := kernel.MulDiv(bestRoy, 115, 100); bErr == nil && boosted > bestRoy {
+			bestRoy = boosted
+		}
 	}
 
 	pubWorks := 0

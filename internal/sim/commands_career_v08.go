@@ -1407,6 +1407,17 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 					Detail:       fmt.Sprintf("requires education >= %.0f", spec.MinEdu),
 				}
 			}
+			if spec.ID == modern.SideHustleFreelanceConsulting || spec.ID == modern.SideHustleDigitalMicroshop {
+				agg := h.eng.itemAggregateEffects(state, actor.ID)
+				if !agg.HasRemoteReady {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:       wire.ActionStatusPrereq,
+						PrereqTextEN: "Need Computer",
+						PrereqTextRU: "Нужен компьютер",
+						Detail:       "digital side hustle requires a remote-ready computer",
+					}
+				}
+			}
 		}
 	}
 

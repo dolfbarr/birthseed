@@ -173,6 +173,9 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if agg.NetworkingBonus > 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.NetworkingBonus})
 	}
+	if agg.HasStatus {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.status", Delta: 0.04})
+	}
 	hobAct := h.eng.actorHobbies(state, actor)
 	prod := 1.0
 	if modern.HasTechHobbySynergy(hobAct) && p.SectorID == "tech" {

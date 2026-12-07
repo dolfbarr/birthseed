@@ -627,6 +627,10 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("A minimum 10% down payment is required.", "Требуется первоначальный взнос не менее 10%.")
 	case strings.Contains(lower, "no living local parent for co-residence"):
 		return pick("Requires a living parent residing in your current city.", "Нужен родитель, проживающий в вашем текущем городе.")
+	case strings.Contains(lower, "adult coding requires a remote-ready computer"):
+		return pick("Adult coding hobby requires owning a laptop, PC, or workstation.", "Для хобби «Программирование» взрослым нужен ноутбук или компьютер.")
+	case strings.Contains(lower, "digital side hustle requires a remote-ready computer"):
+		return pick("Online consulting and digital microshops require a laptop or computer.", "Для онлайн-консалтинга и цифрового микромагазина нужен ноутбук или компьютер.")
 	case strings.Contains(lower, "no owned local residential property available"):
 		return pick("You do not own a vacant residential property in this city.", "У вас нет свободного жилого объекта в этом городе.")
 	case strings.Contains(lower, "commercial real estate cannot be primary residence"):

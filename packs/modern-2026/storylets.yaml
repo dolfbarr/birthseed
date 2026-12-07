@@ -2460,6 +2460,15 @@ storylets:
     require_not_bankrupt: true
     weight: 0.10
     choices:
+      - id: "pass_pet"
+        label_key: "modern.story.desire_adopt_pet.choice_pass"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "adopt_dog"
         label_key: "modern.story.desire_adopt_pet.choice_dog"
         cost_usd: 25000
@@ -2480,15 +2489,6 @@ storylets:
         reputation_delta: 0
         credit_delta: 0
         adopt_pet_species: "cat"
-      - id: "pass_pet"
-        label_key: "modern.story.desire_adopt_pet.choice_pass"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
-        credit_delta: 0
   - id: "desire_pick_hobby"
     title_key: "modern.story.desire_pick_hobby.title"
     body_key: "modern.story.desire_pick_hobby.body"
@@ -2502,6 +2502,15 @@ storylets:
     require_not_bankrupt: true
     weight: 0.11
     choices:
+      - id: "skip_hobby"
+        label_key: "modern.story.desire_pick_hobby.choice_skip"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "start_basketball"
         label_key: "modern.story.desire_pick_hobby.choice_basketball"
         cost_usd: 0
@@ -2522,15 +2531,6 @@ storylets:
         reputation_delta: 0
         credit_delta: 0
         start_hobby_discipline: "music"
-      - id: "skip_hobby"
-        label_key: "modern.story.desire_pick_hobby.choice_skip"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
-        credit_delta: 0
   - id: "desire_try_dating"
     title_key: "modern.story.desire_try_dating.title"
     body_key: "modern.story.desire_try_dating.body"
@@ -2544,6 +2544,15 @@ storylets:
     require_not_bankrupt: true
     weight: 0.10
     choices:
+      - id: "stay_solo"
+        label_key: "modern.story.desire_try_dating.choice_solo"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "activate_dating"
         label_key: "modern.story.desire_try_dating.choice_app"
         cost_usd: 0
@@ -2564,15 +2573,6 @@ storylets:
         reputation_delta: 0
         credit_delta: 0
         spawn_friend: true
-      - id: "stay_solo"
-        label_key: "modern.story.desire_try_dating.choice_solo"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
-        credit_delta: 0
   - id: "desire_move_out"
     title_key: "modern.story.desire_move_out.title"
     body_key: "modern.story.desire_move_out.body"
@@ -2588,6 +2588,15 @@ storylets:
     require_housing_modes: ["parents", "roommates"]
     weight: 0.10
     choices:
+      - id: "keep_saving_home"
+        label_key: "modern.story.desire_move_out.choice_save"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "lease_studio"
         label_key: "modern.story.desire_move_out.choice_studio"
         cost_usd: 0
@@ -2608,15 +2617,6 @@ storylets:
         reputation_delta: 0
         credit_delta: 0
         upgrade_housing_rent_tier: "apartment_1br"
-      - id: "keep_saving_home"
-        label_key: "modern.story.desire_move_out.choice_save"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
-        credit_delta: 0
   - id: "desire_commute_upgrade"
     title_key: "modern.story.desire_commute_upgrade.title"
     body_key: "modern.story.desire_commute_upgrade.body"
@@ -2631,6 +2631,15 @@ storylets:
     require_not_bankrupt: true
     weight: 0.09
     choices:
+      - id: "keep_walking"
+        label_key: "modern.story.desire_commute_upgrade.choice_walk"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "enroll_transit_pass"
         label_key: "modern.story.desire_commute_upgrade.choice_transit"
         cost_usd: 0
@@ -2651,15 +2660,6 @@ storylets:
         reputation_delta: 0
         credit_delta: 0
         buy_item_def_id: "city_bicycle"
-      - id: "keep_walking"
-        label_key: "modern.story.desire_commute_upgrade.choice_walk"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
-        credit_delta: 0
   - id: "desire_fitness_kick"
     title_key: "modern.story.desire_fitness_kick.title"
     body_key: "modern.story.desire_fitness_kick.body"
@@ -2673,6 +2673,15 @@ storylets:
     blocks_congenital_traits: ["mobility_impaired"]
     weight: 0.08
     choices:
+      - id: "skip_fitness"
+        label_key: "modern.story.desire_fitness_kick.choice_skip"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "buy_fitness_kit"
         label_key: "modern.story.desire_fitness_kick.choice_kit"
         cost_usd: 22000
@@ -2693,15 +2702,6 @@ storylets:
         reputation_delta: 0
         credit_delta: 0
         start_hobby_discipline: "swimming"
-      - id: "skip_fitness"
-        label_key: "modern.story.desire_fitness_kick.choice_skip"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
-        credit_delta: 0
   - id: "desire_creative_spark"
     title_key: "modern.story.desire_creative_spark.title"
     body_key: "modern.story.desire_creative_spark.body"
@@ -2715,6 +2715,15 @@ storylets:
     require_not_bankrupt: true
     weight: 0.08
     choices:
+      - id: "stick_routine"
+        label_key: "modern.story.desire_creative_spark.choice_skip"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "buy_studio_kit"
         label_key: "modern.story.desire_creative_spark.choice_studio"
         cost_usd: 48000
@@ -2735,15 +2744,6 @@ storylets:
         reputation_delta: 0
         credit_delta: 0
         start_hobby_discipline: "writing"
-      - id: "stick_routine"
-        label_key: "modern.story.desire_creative_spark.choice_skip"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
-        credit_delta: 0
   - id: "desire_side_venture_itch"
     title_key: "modern.story.desire_side_venture_itch.title"
     body_key: "modern.story.desire_side_venture_itch.body"
@@ -2758,6 +2758,15 @@ storylets:
     require_not_bankrupt: true
     weight: 0.08
     choices:
+      - id: "stay_course"
+        label_key: "modern.story.desire_side_venture_itch.choice_stay"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 0
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
       - id: "buy_maker_kit"
         label_key: "modern.story.desire_side_venture_itch.choice_kit"
         cost_usd: 36000
@@ -2776,13 +2785,4 @@ storylets:
         health_delta: 0
         education_delta: 1.5
         reputation_delta: 1
-        credit_delta: 0
-      - id: "stay_course"
-        label_key: "modern.story.desire_side_venture_itch.choice_stay"
-        cost_usd: 0
-        cash_delta_usd: 0
-        stress_delta: 0
-        health_delta: 0
-        education_delta: 0
-        reputation_delta: 0
         credit_delta: 0

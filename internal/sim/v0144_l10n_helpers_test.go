@@ -49,7 +49,7 @@ func TestV0144SimL10nHelpersAndCoverageBranches(t *testing.T) {
 		"insured", "retained_counsel", "home_cooking", "grid_resilient",
 		"climate_controlled", "ergonomic_setup", "connected_mobile", "active_commute",
 		"remote_ready", "pro_gear", "vehicle", "ev_drivetrain", "executive_polish",
-		"status", "leadership", "custom_tag",
+		"status", "leadership", "fitness_gear", "arts_gear", "maker_gear", "transit_pass", "custom_tag",
 	}
 	for _, tag := range itemTags {
 		if got := formatItemTagLabel(tag, false); got == "" {
@@ -70,7 +70,7 @@ func TestV0144SimL10nHelpersAndCoverageBranches(t *testing.T) {
 	}
 
 	// Cover store aisle order and life stage keys.
-	for i, aisle := range []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "other"} {
+	for i, aisle := range []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", "other"} {
 		if got := storeAisleOrder(aisle); got != i {
 			t.Fatalf("storeAisleOrder(%q) = %d, want %d", aisle, got, i)
 		}

@@ -2200,6 +2200,9 @@ func formatItemBonusesText(def kernel.ItemDef, ru bool) string {
 	if ef.FriendDecayDiscount > 0 {
 		addPct(ef.FriendDecayDiscount, "-%.0f%% Social Decay", "-%.0f%% Спад связей")
 	}
+	if ef.HobbySpeedBonus > 0 {
+		addPct(ef.HobbySpeedBonus, "+%.0f%% Hobby Skill", "+%.0f%% Навык хобби")
+	}
 	if ef.ResearchOddsBonus > 0 {
 		addPct(ef.ResearchOddsBonus, "+%.0f%% Research", "+%.0f%% Наука")
 	}
@@ -2355,6 +2358,26 @@ func formatItemTagLabel(tag string, ru bool) string {
 			return "Лидерство"
 		}
 		return "Executive leadership"
+	case "fitness_gear":
+		if ru {
+			return "Спортивный инвентарь"
+		}
+		return "Fitness & training gear"
+	case "arts_gear":
+		if ru {
+			return "Творческое оборудование"
+		}
+		return "Creative & studio gear"
+	case "maker_gear":
+		if ru {
+			return "Мастерская и робототехника"
+		}
+		return "Electronics & maker lab"
+	case "transit_pass":
+		if ru {
+			return "Месячный проездной"
+		}
+		return "Monthly transit pass"
 	default:
 		return strings.ReplaceAll(tag, "_", " ")
 	}
@@ -2370,8 +2393,10 @@ func storeAisleOrder(aisle string) int {
 		return 2
 	case "personal_luxury":
 		return 3
-	default:
+	case "hobby_fitness":
 		return 4
+	default:
+		return 5
 	}
 }
 
@@ -5026,6 +5051,17 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	}
 	if chosen == nil {
 		return true
+	}
+	if env, hasCmd, shouldRun := e.desireChoiceCommand(e.State, chosen); hasCmd {
+		if !shouldRun {
+			return true
+		}
+		h, ok := e.handlers[env.Type]
+		if !ok || h == nil {
+			return false
+		}
+		_, err := h.Plan(e.State, env.Payload)
+		return err == nil
 	}
 	upfrontUSD := chosen.CostUSD
 	if chosen.CashDeltaUSD < 0 && -chosen.CashDeltaUSD > upfrontUSD {

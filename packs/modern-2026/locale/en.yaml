@@ -2886,6 +2886,10 @@ strings:
     text: "Prize / Medal"
   modern.odds.hobby_skill:
     text: "Hobby mastery"
+  modern.odds.pro_gear:
+    text: "Pro workstation"
+  modern.odds.status:
+    text: "Status & credibility"
   modern.odds.tech_hobby:
     text: "Coding/Robotics medal"
   modern.odds.chess_master:

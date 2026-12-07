@@ -230,6 +230,13 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		spawnStoryletFriend(ctx, ws, actor, pc)
 	}
 	e.applyYouthStoryletHabitEffects(ctx, storyletID, choiceID)
+	if env, hasCmd, shouldRun := e.desireChoiceCommand(ws, chosen); hasCmd && shouldRun {
+		if h, ok := e.handlers[env.Type]; ok && h != nil {
+			if plan, err := h.Plan(ws, env.Payload); err == nil {
+				_ = h.Execute(ctx, plan)
+			}
+		}
+	}
 
 	if chosen.CashDeltaUSD != 0 && hasPC {
 		if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
@@ -259,6 +266,47 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 			}
 		}
 	}
+}
+
+func (e *Engine) desireChoiceCommand(state *kernel.WorldState, chosen *modern.StoryletChoiceDef) (kernel.CommandEnvelope, bool, bool) {
+	if state == nil || chosen == nil {
+		return kernel.CommandEnvelope{}, false, false
+	}
+	var cmdType string
+	var payload any
+	switch {
+	case chosen.AdoptPetSpecies != "":
+		cmdType = CmdAdoptPet
+		payload = AdoptPetPayload{Species: chosen.AdoptPetSpecies}
+	case chosen.StartHobbyDiscipline != "":
+		cmdType = CmdStartHobby
+		payload = StartHobbyPayload{Discipline: chosen.StartHobbyDiscipline}
+	case chosen.ActivateDatingApp:
+		actor := state.Entities.Get(state.ActiveActorID)
+		if actor != nil {
+			if soc, ok, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, e.Components, modern.CompSocial); ok && soc.DatingProfile.Active {
+				return kernel.CommandEnvelope{}, true, false
+			}
+		}
+		cmdType = CmdManageDatingProfile
+		payload = ManageDatingProfilePayload{Action: "toggle"}
+	case chosen.UpgradeHousingRentTier != "":
+		cmdType = CmdChangeHousing
+		payload = ChangeHousingPayload{Mode: modern.HousingRent, Tier: chosen.UpgradeHousingRentTier}
+	case chosen.EnrollSubscriptionID != "":
+		cmdType = CmdBuyItem
+		payload = BuyItemPayload{ItemDefID: chosen.EnrollSubscriptionID}
+	case chosen.BuyItemDefID != "":
+		cmdType = CmdBuyItem
+		payload = BuyItemPayload{ItemDefID: chosen.BuyItemDefID}
+	default:
+		return kernel.CommandEnvelope{}, false, false
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return kernel.CommandEnvelope{}, true, false
+	}
+	return kernel.CommandEnvelope{Type: cmdType, Payload: raw}, true, true
 }
 
 func (e *Engine) itemAggregateEffects(state *kernel.WorldState, actorID kernel.EntityID) modern.ItemAggregateEffects {
