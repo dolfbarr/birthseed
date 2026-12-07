@@ -2,7 +2,7 @@
 
 - **Status:** Active Master Plan (modern-world simulation depth & TUI craft; multi-client Web/Godot, historical, and Sci-Fi packs remain out of scope until modern-world depth completes)
 - **Versioning Policy:** Strictly atomic dotted SemVer (`v0.8.0`, `v0.8.1`, `v0.8.2`, `v0.9.0`, `v0.10.0`, `v0.10.1`, ... — zero `a/b/c` letter suffixes). Minor releases (`v0.X.0`) introduce a domain foundation; dotted sub-releases (`v0.X.1`, `v0.X.2`) deliver independently playable, independently testable feature layers sized strictly to `S/M` (`~10–18` files, `1–2` systems) for rapid incremental playtesting.
-- **Current Baseline:** `v0.18.1` shipped on `main` (`SimVersion = "0.18.1"`); next planned release: `v0.19.0` (`worlddata.sqlite` Schema v3 ETL & Zero-Drift Sync Guard).
+- **Current Baseline:** `v0.19.1` shipped on `main` (`SimVersion = "0.19.1"`); next planned release: `v0.19.2` (Full 186-Country Global Internationalization Final Pass).
 - **Persistence Policy:** All roadmap updates and verified design specs are committed directly to `main` immediately so zero decisions are lost; feature code stays strictly isolated in `.worktrees/<branch>`.
 - **Design Principle:** Zero kernel rewrites. Every release preserves 100% bit-exact determinism (`TestDeterminism -count=5`), SFC ledger conservation (`VerifyConservation()`), bilingual `en`/`ru` `packcheck` parity, per-package coverage gates (`>=90%` kernel, `>=85%` systems/sim/storage/statsdb/i18n/packs, `>=75%` tui), and locked balance envelopes ([`BALANCE_METHODOLOGY_RESEARCH.md`](../design/BALANCE_METHODOLOGY_RESEARCH.md)).
 
@@ -52,7 +52,7 @@
 | **`v0.18.0`** | **Russian 6-Case Morphology (`rumorph`) & Feminine Slavic Surnames** | Done | M | Shipped (`rumorph`) | `rumorph` 6-case inflection (`nom`/`gen`/`dat`/`acc`/`ins`/`pre`), template DSL (`{{prep:...}}`/`{{g:...}}`/`{{pl:...}}`), gender verb/adjective agreement (`Жив`/`Жива`/`Живы`, `Умер`/`Умерла`/`Умерли`), Slavic pluralization, feminine Slavic surnames & East Slavic patronymics (`PatronymicRU`), `IdentityHistory` + `PronounPolicy`, `BirthOriginText`/`MemorialSubtitle`, `'ю'->'.'` hotkey, `locale/ru.yaml` migration & `packcheck` DSL gates |
 | **`v0.18.1`** | **Book-Style Chaptered Literary Life Chronicle & Memoir Export** | Done | S/M | Shipped | Unbounded personal history (`MaxWorldNews=200`), `chronicle_archive` v2 (`actor_id`), isolated `internal/chronicle` chapter/prose synthesizer + `chronicle_{en,ru}.yaml`, `wire.LifeBookDTO`, MD/HTML/JSON & `--export-bio`, TUI `[Log \| Book · B]` + Memoir Reader + atomic Save Biography |
 | **`v0.19.0`** | **`worlddata.sqlite` Schema v3 ETL & Zero-Drift Sync Guard** | Done | M | Shipped (`ETL v3`) | [`WORLDDATA_V3_ETL_SPEC.md`](../design/WORLDDATA_V3_ETL_SPEC.md): Schema v3 ETL (Africa/East-South-SE Asia/LatAm baselines, 10+ country demographic/health/crime/ILO indicators, 9 normalized v3 reference tables, city-level Poisson seismic/cyclone/flood/heat rates), `packs.CheckWithWorldData` zero-drift sync guard eliminating `geography.yaml` vs `worlddata.sqlite` drift |
-| **`v0.19.1`** | **Final Empirical Calibration & Balance Lock (`N = 10,000` CI Gate)** *(Balance Checkpoint #5)* | Planned | M/L | Spec Ready | `ComputeLogOdds`, `AnnualToTickHazard`, full 37+ mechanic empirical calibration pass ([`PROBABILITY_CALIBRATION.md`](../engineering/PROBABILITY_CALIBRATION.md)), `N = 10,000` population-moment CI gate & final interactive balance tuning with user |
+| **`v0.19.1`** | **Final Empirical Calibration & Balance Lock (`N = 10,000` CI Gate)** *(Balance Checkpoint #5)* | Done | M/L | Shipped (`Calib #5`) | `ComputeLogOdds`, `AnnualToTickHazard`, full 37+ mechanic empirical calibration pass ([`PROBABILITY_CALIBRATION.md`](../engineering/PROBABILITY_CALIBRATION.md)), `N = 10,000` population-moment CI gate (`make calibrate-ci`), gap-scaled K–12, EPL layoffs, rung-decay promotions, degree attrition, BLS BED startup survival, HVS rental vacancy & YAML sector vol |
 | **`v0.19.2`** | **Full 186-Country Global Internationalization Final Pass (Pre-`v1.0.0`)** | Planned | M | 7 Specs Ready | Comprehensive audit & full-Earth rollout across **all 186 countries** for every supported subsystem: national tax/capital-gains/inheritance regimes (`GLOBAL_186_TAX_PENSION_SPEC.md`), state pensions & 35 named retirement wrappers, 7 higher-education/tuition/10-bloc licensing reciprocity families (`GLOBAL_186_EDU_CONSCRIPTION_SPEC.md`), 4-tier healthcare & sick-leave regimes, 4-tier conscription tables, 5 V-Dem civic tracks, family/legal/LGR/sentencing tiers, 22 macro-languages + EF EPI English tiers, **186-country census ethnic/nationality weights (`ETHNICITY_HERITAGE_SPEC.md`)**, **186-country Pew/WVS religion & religiosity weights (`RELIGION_BELIEF_SPEC.md`)**, **186-country higher-ed tuition & university prestige tiers (`GLOBAL_TUITION_AND_UNI_TIERS_SPEC.md`)**, **186-country identity, same-sex partnership & parenting law (`GLOBAL_186_IDENTITY_FAMILY_LAW_SPEC.md`)** & 37-pool cultural naming parity (`GLOBAL_186_LEGAL_CIVIC_LANG_SPEC.md`) |
 
 ```mermaid
@@ -89,11 +89,12 @@ flowchart LR
     V130 --> V180["v0.18.0 Done"]
     V180 --> V181["v0.18.1 Done"]
     V181 --> V190["v0.19.0 Done"]
-    V081 --> V190["v0.19.0-1 Done/Calib #5"]
+    V081 --> V190
     V162 --> V190
     V172 --> V190
+    V190 --> V191["v0.19.1 Done/Calib #5"]
     V181 --> V192["v0.19.2 186-Country I18n"]
-    V190 --> V192
+    V191 --> V192
 ```
 
 ---
