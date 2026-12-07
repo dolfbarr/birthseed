@@ -109,6 +109,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
+		if witChanged, witErr := tickWitnessProtectionAndRICO(ctx, ent, &pc, status); witErr != nil {
+			return witErr
+		} else if witChanged {
+			changed = true
+		}
+
 		if status != modern.LegalStatusClean && status != modern.LegalStatusUnderAudit {
 			continue
 		}
@@ -835,4 +841,125 @@ func clamp(v, lo, hi float64) float64 {
 		return hi
 	}
 	return v
+}
+
+func tickWitnessProtectionAndRICO(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, status string) (bool, error) {
+	ws := ctx.State
+	syn, hasSyn, err := kernel.GetComponent[modern.SyndicateProfileComponent](ent, ctx.Components, modern.CompSyndicate)
+	if err != nil || !hasSyn {
+		return false, err
+	}
+	cc, hasCC := actorCountry(ws, ctx.Components, pc.ResidenceCountryID)
+	gov := modern.EffectiveCountryGovernance(cc)
+	fx := 1.0
+	if hasCC && ws.Ledger != nil && ws.Ledger.FXRates[cc.Currency] > 0 {
+		fx = ws.Ledger.FXRates[cc.Currency]
+	}
+
+	pcChanged := false
+	synChanged := false
+
+	// 1. USMS WITSEC stipend, compliance check & protocol-breach ambush hazard.
+	if syn.InWitnessProtection {
+		if syn.WitnessOriginCityID != 0 && pc.ResidenceCityID == syn.WitnessOriginCityID {
+			syn.ProtocolBroken = true
+			syn.InWitnessProtection = false
+			synChanged = true
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.witsec_protocol_breach", nil), nil)
+		} else if ws.Clock.Tick < syn.WitnessStipendUntil && hasCC && cc.TreasuryID != 0 {
+			var cityWage kernel.Amount
+			if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
+				if city, okC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); okC {
+					cityWage = city.MedianFormalWage
+				}
+			}
+			if cityWage <= 0 {
+				cityWage = kernel.Amount(math.Round(300_000 * fx))
+			}
+			stipend := cityWage / 2
+			if stipend < 50_000 {
+				stipend = 50_000
+			}
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ent.ID, cc.Currency, stipend, "crime:witsec_stipend", true); err != nil {
+				return pcChanged, err
+			}
+		}
+	}
+
+	if syn.ProtocolBroken &&
+		ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletWITSECRetaliation] &&
+		!modern.HasPendingInterruptStorylet(ws, modern.StoryletWITSECRetaliation) {
+		if kernel.SplitRNG(ws.Seed, "witsec_ambush", ent.ID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(0.18, 12) {
+			ws.StoryletCooldowns[modern.StoryletWITSECRetaliation] = ws.Clock.Tick + 12
+			intr := modern.BuildWITSECRetaliationInterrupt(ws.Clock.Tick)
+			intr.EventSeq = ws.NextEventSeq()
+			ws.EnqueueInterrupt(intr)
+		}
+	}
+
+	// 2. RICO Conspiracy Indictment trigger when wiretaps & predicates reach threshold.
+	if syn.Rank > modern.SyndRankNone && !syn.InWitnessProtection && pc.PendingCase == nil &&
+		(status == modern.LegalStatusClean || status == modern.LegalStatusUnderAudit) &&
+		((syn.Investigation.WiretapEvidence >= 75 && syn.Investigation.PredicateCount >= 2) || syn.Investigation.WiretapEvidence >= 90) &&
+		!modern.HasPendingInterruptStorylet(ws, modern.StoryletRICOIndictment) {
+		rngR := kernel.SplitRNG(ws.Seed, "rico_indictment", ent.ID, ws.Clock.Tick)
+		illicitUSD := pc.DirtyProceedsUSD
+		if illicitUSD < 5_000_000 {
+			illicitUSD = 5_000_000
+		}
+		bailUSD := illicitUSD / 4
+		if bailUSD > 50_000_000 {
+			bailUSD = 50_000_000
+		}
+		if bailUSD < 1_000_000 {
+			bailUSD = 1_000_000
+		}
+		trialMo := modern.ComputeRICOSentenceMonths(syn.Rank, syn.Investigation.PredicateCount, gov.SentencingMult, rngR)
+		pleaMo := (trialMo * 60) / 100
+		if pleaMo < 24 {
+			pleaMo = 24
+		}
+		lc := modern.LegalCase{
+			CaseID:           fmt.Sprintf("rico_%d_%d", ent.ID, ws.Clock.Tick),
+			OffenseID:        modern.OffenseUndergroundRkt,
+			Class:            modern.OffenseClassFelOrganized,
+			CountryISO3:      cc.ISO3,
+			IllicitUSD:       illicitUSD,
+			EvidenceStrength: modern.EvidenceStrong,
+			BailUSD:          bailUSD,
+			PleaMonths:       pleaMo,
+			PleaFineUSD:      bailUSD,
+			TrialMonths:      trialMo,
+			TrialFineUSD:     minAmt(illicitUSD, 100_000_000),
+			ArrestedTick:     ws.Clock.Tick,
+			TrialTick:        ws.Clock.Tick + 2,
+		}
+		acqOdds := modern.ComputeRICOTrialAcquittalOdds(modern.RICOTrialInput{
+			LegalDefenseTier:    pc.LegalDefenseTier,
+			PredicateCount:      syn.Investigation.PredicateCount,
+			InformantTestifying: syn.Investigation.InformantTestifying,
+			HasProsecutorBribe:  modern.HasActiveBribeRole(syn, modern.BribeProsecutorJudge),
+			RuleOfLaw:           gov.RuleOfLaw,
+		})
+		pc.LegalStatus = modern.LegalStatusArrested
+		pc.PendingCase = &lc
+		pcChanged = true
+		intr := modern.BuildRICOIndictmentInterrupt(ws.Clock.Tick, lc, acqOdds.FinalOdds)
+		intr.EventSeq = ws.NextEventSeq()
+		ws.EnqueueInterrupt(intr)
+	}
+
+	if synChanged {
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompSyndicate, syn); err != nil {
+			return pcChanged, err
+		}
+	}
+	return pcChanged, nil
+}
+
+func minAmt(a, b kernel.Amount) kernel.Amount {
+	if a <= b {
+		return a
+	}
+	return b
 }

@@ -34,10 +34,15 @@ func (s *System) Subscribe(bus *kernel.EventBus) {
 
 func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 	p, ok := e.Payload.(modern.CurrencyRedenominatedPayload)
-	if !ok || p.Factor <= 1 || p.Currency != "usd" {
+	if !ok || p.Factor <= 1 || ctx == nil || ctx.State == nil {
 		return nil
 	}
 	ws := ctx.State
+	scaleSyndicateBribesOnRedenom(ws, ctx.Components, p.Currency, p.Factor)
+	if p.Currency != "usd" {
+		return nil
+	}
+	scaleTaintedFirmsOnRedenom(ws, ctx.Components, p.Factor)
 	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
 		ent := ws.Entities.Get(pid)
 		if ent == nil {
@@ -56,10 +61,11 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 }
 
 func (*System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
-	_, ok := e.Payload.(modern.FirmBankruptPayload)
+	p, ok := e.Payload.(modern.FirmBankruptPayload)
 	if !ok || ctx == nil || ctx.State == nil {
 		return nil
 	}
+	deactivateFirmSyndicateRackets(ctx.State, ctx.Components, p.FirmID)
 	return nil
 }
 
@@ -272,6 +278,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					changed = true
 				}
 			}
+		}
+
+		synChangedPC, errSyn := tickSyndicateProfile(ctx, ws, ent, &pc, cc, city, gov, hasGeo, fx)
+		if errSyn != nil {
+			return errSyn
+		}
+		if synChangedPC {
+			changed = true
 		}
 
 		if changed {

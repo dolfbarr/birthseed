@@ -77,7 +77,7 @@ func (s *System) tickSocialCirclesAndVIPs(
 			kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFriend, kernel.RelPeer,
 			kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague,
 			kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
-			kernel.RelFixer, kernel.RelSyndicateContact,
+			kernel.RelFixer, kernel.RelSyndicateContact, kernel.RelCorruptOfficial,
 		}
 		for _, kind := range allKinds {
 			for _, e := range ws.Graph.Outgoing(actor.ID, kind) {

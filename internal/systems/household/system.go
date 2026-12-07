@@ -781,6 +781,9 @@ func (s *System) buildStressContext(
 		}
 		used += s.v130SocialCirclesAndApprenticeBW(ws, pid, *pc, socAct, hasSocAct)
 		used += s.v122ExpandedRelationshipBW(ws, pid, *pc)
+		if syn, hasSyn, _ := kernel.GetComponent[modern.SyndicateProfileComponent](ent, ctx.Components, modern.CompSyndicate); hasSyn {
+			used += modern.SyndicateBandwidthCost(syn, pc.LegalStatus)
+		}
 		if used < 0 {
 			used = 0
 		}
