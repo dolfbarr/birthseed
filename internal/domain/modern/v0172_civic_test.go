@@ -7,15 +7,14 @@ import (
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
-	"worldline/internal/storage"
 )
 
 func TestCivic186CountryMatrixAndHydration(t *testing.T) {
 	t.Parallel()
 
-	countries, _, _, _ := storage.DefaultFullEarthDataset()
-	if len(countries) != 186 {
-		t.Fatalf("expected 186 countries in dataset, got %d", len(countries))
+	langISOs := modern.AllLanguageProfileISO3s()
+	if len(langISOs) != 186 {
+		t.Fatalf("expected 186 countries in language matrix, got %d", len(langISOs))
 	}
 
 	isoList := modern.AllCivicProfileISO3s()
@@ -23,13 +22,13 @@ func TestCivic186CountryMatrixAndHydration(t *testing.T) {
 		t.Fatalf("expected 186 ISO3 codes in civic matrix, got %d", len(isoList))
 	}
 
-	for _, c := range countries {
-		if !slices.Contains(isoList, c.ISO3) {
-			t.Fatalf("dataset ISO3 %q missing from civicProfileByISO", c.ISO3)
+	for _, iso := range langISOs {
+		if !slices.Contains(isoList, iso) {
+			t.Fatalf("ISO3 %q missing from civicProfileByISO", iso)
 		}
-		p := modern.CivicProfileForISO(c.ISO3)
+		p := modern.CivicProfileForISO(iso)
 		if p.CivicTrack == "" || p.ElectionCycleTicks <= 0 {
-			t.Fatalf("invalid civic profile for %s: %+v", c.ISO3, p)
+			t.Fatalf("invalid civic profile for %s: %+v", iso, p)
 		}
 	}
 

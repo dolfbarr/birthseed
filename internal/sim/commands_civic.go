@@ -188,7 +188,7 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if pc.CivicOffice != nil && pc.CivicOffice.CampaignActive {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "civic_campaign_already_active"}
 	}
-	if !modern.CivicIsElectoralCountry(prof.CivicTrack, prof.SemiConstMonarchy, p.TargetRung) && !(prof.CivicTrack == modern.CivicTrackMDP && p.Opposition) {
+	if !modern.CivicIsElectoralCountry(prof.CivicTrack, prof.SemiConstMonarchy, p.TargetRung) && (prof.CivicTrack != modern.CivicTrackMDP || !p.Opposition) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_country_not_electoral"}
 	}
 	if prof.CivicTrack == modern.CivicTrackCPRES && p.TargetRung == 4 && prof.ExecTermLimit > 0 && pc.CivicOffice != nil && pc.CivicOffice.ExecTermsServed >= prof.ExecTermLimit {

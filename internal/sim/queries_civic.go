@@ -192,7 +192,7 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		bw := modern.CivicOfficeBandwidthCost(&modern.CivicOfficeState{Rung: rung}, prof.CivicTrack, modern.LegalStatusClean)
 
 		var cmd kernel.CommandEnvelope
-		mode := "electoral"
+		var mode string
 		switch {
 		case modern.CivicIsElectoralCountry(prof.CivicTrack, prof.SemiConstMonarchy, rung):
 			raw, _ := MarshalPayload(DeclareCandidacyPayload{TargetRung: rung})
