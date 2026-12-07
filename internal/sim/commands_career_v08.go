@@ -543,6 +543,12 @@ func (e *Engine) hireActorIntoCareer(
 			bwCost = scaledBW
 		}
 	}
+	colaCPI := 1.0
+	if empCtry := ws.Entities.Get(targetCountryID); empCtry != nil {
+		if ecc, okEC, _ := kernel.GetComponent[modern.CountryComponent](empCtry, e.Components, modern.CompCountry); okEC && ecc.CPIIndex > 0 {
+			colaCPI = ecc.CPIIndex
+		}
+	}
 	newCar := modern.CareerComponent{
 		EmployerID:        firmID,
 		EmployerCityID:    targetCityID,
@@ -560,6 +566,7 @@ func (e *Engine) hireActorIntoCareer(
 		BandwidthCost:     bwCost,
 		TenureMonths:      0,
 		Performance:       55,
+		LastCOLACPIIndex:  colaCPI,
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, newCar)
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, newCar, ws.Clock.Tick, 0)
@@ -941,6 +948,11 @@ func (e *Engine) resolveCareerPromoFork(ctx *kernel.TickContext, choiceID string
 		car.BaseMonthlySalary = car.MonthlySalary
 		car.TenureMonths = 0
 		car.Performance = 55
+		if empCtry := ws.Entities.Get(car.EmployerCountryID); empCtry != nil {
+			if ecc, okEC, _ := kernel.GetComponent[modern.CountryComponent](empCtry, e.Components, modern.CompCountry); okEC && ecc.CPIIndex > 0 {
+				car.LastCOLACPIIndex = ecc.CPIIndex
+			}
+		}
 		_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, car)
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
 		if cdef.Rung >= 3 {

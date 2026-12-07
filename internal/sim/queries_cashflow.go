@@ -185,10 +185,18 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			}
 		case kernel.KindItem:
 			if bond, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond); okB && bond.Principal > 0 {
-				rate := bond.YieldRate
-				if cEnt := ws.Entities.Get(bond.CountryID); cEnt != nil {
-					if r := cEnt.BaseStats["modern:stat:policy_rate"]; r > 0 {
-						rate = r
+				if bond.MoratoriumUntilTick > ws.Clock.Tick {
+					continue
+				}
+				rate := bond.CouponRate
+				if rate <= 0 {
+					rate = bond.YieldRate
+				}
+				if rate <= 0 {
+					if cEnt := ws.Entities.Get(bond.CountryID); cEnt != nil {
+						if r := cEnt.BaseStats["modern:stat:policy_rate"]; r > 0 {
+							rate = r
+						}
 					}
 				}
 				if rate > 0 {
@@ -269,6 +277,19 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			Key: "item_upkeep", Label: pick("Subscriptions & Gear Upkeep", "Подписки и обслуживание вещей"), AmountLocal: itemUpkeep, Category: "living",
 		})
 		v.TotalOutflow += itemUpkeep
+	}
+	if pc.UnionActive && pc.AgeYears >= 18 {
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		var empSalLocal kernel.Amount
+		if carPtr != nil && carPtr.EmployerID != 0 && carPtr.MonthlySalary > 0 {
+			empSalLocal = modern.ConvertCurrencyFX(ws, carPtr.MonthlySalary, carPtr.Currency, cc.Currency)
+		}
+		if dues := modern.ComputeUnionMonthlyDues(empSalLocal, scaledWage); dues > 0 {
+			v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{
+				Key: "union_dues", Label: pick("Trade Union Dues", "Профсоюзный взнос"), AmountLocal: dues, Category: "living",
+			})
+			v.TotalOutflow += dues
+		}
 	}
 	if bizPremisesSavings > 0 {
 		v.HousingAndLiving = append(v.HousingAndLiving, CashflowLine{

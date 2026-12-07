@@ -199,7 +199,9 @@ func TestV0102Wave2InterruptResolversEventsAndActionsHub(t *testing.T) {
 		t.Fatalf("expected StoryletBereavementMourning enqueued on parent death, interrupts=%+v", wsAdult.PendingInterrupts)
 	}
 	for _, cid := range []string{"leave", "family", "work"} {
-		if len(wsAdult.PendingInterrupts) == 0 {
+		hasMourning := len(wsAdult.PendingInterrupts) > 0 && wsAdult.PendingInterrupts[0].StoryletID == modern.StoryletBereavementMourning
+		if !hasMourning {
+			wsAdult.PendingInterrupts = nil
 			wsAdult.EnqueueInterrupt(kernel.PendingInterrupt{
 				ID: "intr_mourn_" + cid, StoryletID: modern.StoryletBereavementMourning, Tick: wsAdult.Clock.Tick,
 				PhaseOrder: int(kernel.PhasePlayer), EventSeq: wsAdult.NextEventSeq(),

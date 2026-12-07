@@ -31,6 +31,8 @@ const (
 	CmdAcceptOpportunity  = "accept_opportunity"
 	CmdPinOpportunity     = "pin_opportunity"
 	CmdTakeMortgage       = "take_mortgage"
+	CmdNegotiateCOLARaise = "negotiate_cola_raise"
+	CmdManageUnion        = "manage_union"
 )
 
 func (e *Engine) registerModernCommands() {
@@ -47,6 +49,8 @@ func (e *Engine) registerModernCommands() {
 	e.RegisterCommand(CmdAcceptOpportunity, &acceptOpportunityHandler{eng: e})
 	e.RegisterCommand(CmdPinOpportunity, &pinOpportunityHandler{eng: e})
 	e.RegisterCommand(CmdTakeMortgage, &takeMortgageHandler{eng: e})
+	e.RegisterCommand(CmdNegotiateCOLARaise, &negotiateCOLARaiseHandler{eng: e})
+	e.RegisterCommand(CmdManageUnion, &manageUnionHandler{eng: e})
 	e.RegisterCommand(CmdRetire, &retireHandler{eng: e})
 	e.RegisterCommand(CmdResignJob, &resignJobHandler{eng: e})
 	e.RegisterCommand(CmdToggleSideHustle, &toggleSideHustleHandler{eng: e})
@@ -985,19 +989,21 @@ func (h *sellAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 // --- 3. BuyBond / SellBond (Sovereign Bonds yielding local policy_rate) ---
 
 type BuyBondPayload struct {
-	CountryID kernel.EntityID `json:"country_id"`
-	Principal kernel.Amount   `json:"principal"`
+	CountryID   kernel.EntityID `json:"country_id"`
+	Principal   kernel.Amount   `json:"principal"`
+	TenorMonths int             `json:"tenor_months,omitempty"` // 24, 60 (default), or 120
 }
 
 type buyBondPlan struct {
-	ActorID    kernel.EntityID
-	CountryID  kernel.EntityID
-	TreasuryID kernel.EntityID
-	Currency   kernel.ResourceID
-	ResCcy     kernel.ResourceID
-	Principal  kernel.Amount
-	YieldRate  float64
-	DepthUSD   kernel.Amount
+	ActorID     kernel.EntityID
+	CountryID   kernel.EntityID
+	TreasuryID  kernel.EntityID
+	Currency    kernel.ResourceID
+	ResCcy      kernel.ResourceID
+	Principal   kernel.Amount
+	TenorMonths int
+	YieldRate   float64
+	DepthUSD    kernel.Amount
 }
 
 type buyBondHandler struct{ eng *Engine }
@@ -1030,6 +1036,13 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			Detail:        "insufficient funds for sovereign bond",
 		}
 	}
+	tenor := modern.NormalizeBondTenor(p.TenorMonths)
+	couponRate := modern.SovereignBondYield(
+		cEnt.BaseStats["modern:stat:policy_rate"],
+		cEnt.BaseStats["modern:stat:stability"],
+		cEnt.BaseStats["modern:stat:inflation"],
+		tenor,
+	)
 	return ActionPlan{
 		CommandType: CmdBuyBond,
 		GuaranteedDeltas: []PlanDelta{{
@@ -1040,14 +1053,15 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyBondPlan{
-			ActorID:    actor.ID,
-			CountryID:  cEnt.ID,
-			TreasuryID: cc.TreasuryID,
-			Currency:   cc.Currency,
-			ResCcy:     resCC.Currency,
-			Principal:  p.Principal,
-			YieldRate:  cEnt.BaseStats["modern:stat:policy_rate"],
-			DepthUSD:   city.MonthlyDepthUSD,
+			ActorID:     actor.ID,
+			CountryID:   cEnt.ID,
+			TreasuryID:  cc.TreasuryID,
+			Currency:    cc.Currency,
+			ResCcy:      resCC.Currency,
+			Principal:   p.Principal,
+			TenorMonths: tenor,
+			YieldRate:   couponRate,
+			DepthUSD:    city.MonthlyDepthUSD,
 		},
 	}, nil
 }
@@ -1065,6 +1079,7 @@ func (h *buyBondHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.ResCcy, p.Principal, depth, "bond:buy"); err != nil {
 		return err
 	}
+	tenor := modern.NormalizeBondTenor(p.TenorMonths)
 	bondEnt := ws.Entities.Add(kernel.Entity{
 		Kind:      kernel.KindItem,
 		DefID:     "modern:bond:sovereign",
@@ -1073,10 +1088,15 @@ func (h *buyBondHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		Alive:     true,
 	})
 	if err := kernel.SetComponent(bondEnt, ctx.Components, modern.CompBond, modern.BondHoldingComponent{
-		CountryID: p.CountryID,
-		Currency:  p.Currency,
-		Principal: p.Principal,
-		YieldRate: p.YieldRate,
+		CountryID:    p.CountryID,
+		Currency:     p.Currency,
+		Principal:    p.Principal,
+		YieldRate:    p.YieldRate,
+		CouponRate:   p.YieldRate,
+		TenorMonths:  tenor,
+		IssuedTick:   ws.Clock.Tick,
+		MaturityTick: ws.Clock.Tick + kernel.Tick(tenor),
+		PurchaseCost: p.Principal,
 	}); err != nil {
 		return err
 	}
@@ -1092,13 +1112,18 @@ type SellBondPayload struct {
 }
 
 type sellBondPlan struct {
-	ActorID    kernel.EntityID
-	BondID     kernel.EntityID
-	CountryID  kernel.EntityID
-	TreasuryID kernel.EntityID
-	Currency   kernel.ResourceID
-	Principal  kernel.Amount
-	RelID      kernel.RelationID
+	ActorID            kernel.EntityID
+	BondID             kernel.EntityID
+	CountryID          kernel.EntityID
+	TreasuryID         kernel.EntityID
+	Currency           kernel.ResourceID
+	Principal          kernel.Amount
+	GrossProceeds      kernel.Amount
+	HostCapGainsTax    kernel.Amount
+	USCapGainsResidual kernel.Amount
+	TaxTreasuryID      kernel.EntityID
+	USTreasuryID       kernel.EntityID
+	RelID              kernel.RelationID
 }
 
 type sellBondHandler struct{ eng *Engine }
@@ -1108,7 +1133,7 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -1129,24 +1154,56 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !ok || cc.TreasuryID == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: missing issuer treasury", ErrInvalidCommand)
 	}
+	liveYield := modern.SovereignBondYield(
+		cEnt.BaseStats["modern:stat:policy_rate"],
+		cEnt.BaseStats["modern:stat:stability"],
+		cEnt.BaseStats["modern:stat:inflation"],
+		modern.NormalizeBondTenor(bc.TenorMonths),
+	)
+	gross := modern.ComputeBondMarketValue(bc, liveYield, state.Clock.Tick)
+	if gross <= 0 {
+		gross = bc.Principal
+	}
+	costBasis := bc.PurchaseCost
+	if costBasis <= 0 {
+		costBasis = bc.Principal
+	}
+	var capTax, hostCapTax, usResidual kernel.Amount
+	var taxTreasuryID, usTreasuryID kernel.EntityID
+	if gross > costBasis {
+		gain := gross - costBasis
+		hostCapTax, taxTreasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplit(state, h.eng.Components, pc, bc.CountryID, gain)
+		capTax = hostCapTax + usResidual
+		if capTax > gross {
+			capTax = gross
+			hostCapTax = min(hostCapTax, capTax)
+			usResidual = capTax - hostCapTax
+		}
+	}
+	net := gross - capTax
 	balBefore := state.Ledger.Balance(actor.ID, bc.Currency)
 	return ActionPlan{
 		CommandType: CmdSellBond,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(bc.Currency))}),
 			Before: h.eng.FormatDisplayMoney(balBefore, bc.Currency),
-			After:  h.eng.FormatDisplayMoney(balBefore+bc.Principal, bc.Currency),
-			Delta:  "+" + h.eng.FormatDisplayMoney(bc.Principal, bc.Currency),
+			After:  h.eng.FormatDisplayMoney(balBefore+net, bc.Currency),
+			Delta:  "+" + h.eng.FormatDisplayMoney(net, bc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellBondPlan{
-			ActorID:    actor.ID,
-			BondID:     p.BondID,
-			CountryID:  bc.CountryID,
-			TreasuryID: cc.TreasuryID,
-			Currency:   bc.Currency,
-			Principal:  bc.Principal,
-			RelID:      rels[0],
+			ActorID:            actor.ID,
+			BondID:             p.BondID,
+			CountryID:          bc.CountryID,
+			TreasuryID:         cc.TreasuryID,
+			Currency:           bc.Currency,
+			Principal:          gross,
+			GrossProceeds:      gross,
+			HostCapGainsTax:    hostCapTax,
+			USCapGainsResidual: usResidual,
+			TaxTreasuryID:      taxTreasuryID,
+			USTreasuryID:       usTreasuryID,
+			RelID:              rels[0],
 		},
 	}, nil
 }
@@ -1157,8 +1214,18 @@ func (h *sellBondHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		return fmt.Errorf("%w: invalid sell_bond plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
-	if err := ws.Ledger.Transfer(ws.Clock.Tick, p.TreasuryID, p.ActorID, p.Currency, p.Principal, "bond:redeem", true); err != nil {
+	if err := ws.Ledger.Transfer(ws.Clock.Tick, p.TreasuryID, p.ActorID, p.Currency, p.GrossProceeds, "bond:redeem", true); err != nil {
 		return err
+	}
+	if p.HostCapGainsTax > 0 && p.TaxTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TaxTreasuryID, p.Currency, p.HostCapGainsTax, "tax:cap_gains", false); err != nil {
+			return err
+		}
+	}
+	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
+			return err
+		}
 	}
 	ws.Graph.Remove(p.RelID)
 	if ent := ws.Entities.Get(p.BondID); ent != nil {
@@ -1252,7 +1319,8 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		carPtr = &car
 	}
 	nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
-	priceLocal, upkeepLocal := modern.ComputeItemPricing(state, h.eng.Components, &city, &cc, carPtr, def, nwUSD)
+	spreadAdd, _, tradeWar := macroCreditHooks(state, h.eng.Components, city.CountryID)
+	priceLocal, upkeepLocal := modern.ComputeItemPricingWithShock(state, h.eng.Components, &city, &cc, carPtr, def, nwUSD, tradeWar)
 	if def.EffectiveSurface() == kernel.SurfaceSubscription {
 		priceLocal = upkeepLocal
 	} else if elig.NeedsRecert {
@@ -1299,7 +1367,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		if cEnt := state.Entities.Get(city.CountryID); cEnt != nil {
 			policyRate = cEnt.BaseStats["modern:stat:policy_rate"]
 		}
-		apr, baseSpread := modern.ComputeAutoLoanAnnualRate(policyRate, cs, 0)
+		apr, baseSpread := modern.ComputeAutoLoanAnnualRate(policyRate, cs, spreadAdd)
 		monthlyPmt := modern.AmortizedMonthlyPayment(loanPrincipal, apr, term)
 
 		qualIncome := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
@@ -2308,6 +2376,14 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
 			Source: wire.LocalizedText{Key: "modern.odds.lang_barrier", Text: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.odds.lang_barrier", nil))},
 			Delta:  dProb,
+		})
+	}
+	if unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID); unionBonus > 0 {
+		pPrev := odds.FinalOdds
+		odds.FinalOdds = clampFloat(odds.FinalOdds+unionBonus, 0.03, 0.95)
+		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
+			Source: wire.LocalizedText{Key: "modern.odds.union_member", Text: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.odds.union_member", nil))},
+			Delta:  odds.FinalOdds - pPrev,
 		})
 	}
 
@@ -3717,12 +3793,16 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		termMonths = 240
 	}
 
+	spreadAdd, creditCrisis, _ := macroCreditHooks(state, h.eng.Components, city.CountryID)
 	var monthlyPayment kernel.Amount
 	var annualRate, baseSpread, pmiSpread float64
 	if !p.CashPurchase {
 		minPct := int64(20)
 		if isCRE {
 			minPct = 25
+			if creditCrisis {
+				minPct = 35
+			}
 		} else if p.PropertyTier != "" && p.IsPrimary && cs >= 700 {
 			minPct = 10
 		}
@@ -3745,10 +3825,10 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		loanPrincipal := p.PurchasePrice - p.DownPayment
 		ltv := float64(loanPrincipal) / float64(p.PurchasePrice)
 		policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
-		annualRate, baseSpread, pmiSpread = modern.ComputeMortgageAnnualRate(policyRate, cs, propClass, p.IsPrimary, rateType, termMonths, ltv, 0)
+		annualRate, baseSpread, pmiSpread = modern.ComputeMortgageAnnualRate(policyRate, cs, propClass, p.IsPrimary, rateType, termMonths, ltv, spreadAdd)
 		monthlyPayment = modern.AmortizedMonthlyPayment(loanPrincipal, annualRate, termMonths)
 
-		// Hardened DTI <= 45% check against active salary + passive income (converted via FX).
+		// Hardened DTI <= 45% check (tightens to 36% during active Credit Crisis).
 		monthlyIncomeLocal := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
 		if careerComp, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && careerComp.MonthlySalary > 0 {
 			gross := modern.ConvertCurrencyFX(state, careerComp.MonthlySalary, careerComp.Currency, cc.Currency)
@@ -3756,13 +3836,18 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 				monthlyIncomeLocal = gross + h.eng.monthlyPassiveIncomeLocal(state, actor, cc)
 			}
 		}
-		maxAllowedDebt, _ := kernel.MulDiv(monthlyIncomeLocal, 45, 100)
+		dtiCapPct := int64(45)
+		if creditCrisis {
+			dtiCapPct = 36
+		}
+		maxAllowedDebt, _ := kernel.MulDiv(monthlyIncomeLocal, dtiCapPct, 100)
 		if monthlyPayment+existingDebtLocal > maxAllowedDebt {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
 				PrereqTextEN: "Income/DTI",
 				PrereqTextRU: "Доход/DTI",
-				Detail: fmt.Sprintf("mortgage fails 45%% DTI underwriting (payment %s > allowed %s)",
+				Detail: fmt.Sprintf("mortgage fails %d%% DTI underwriting (payment %s > allowed %s)",
+					dtiCapPct,
 					h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, cc.Currency),
 					h.eng.FormatDisplayMoney(maxAllowedDebt, cc.Currency)),
 			}
@@ -4047,7 +4132,8 @@ func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
 	cs := actor.BaseStats["core:stat:credit_score"]
 	defaultPrimary := !e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
 	const termMonths = 240
-	annualRate, _, _ := modern.ComputeMortgageAnnualRate(policyRate, cs, modern.PropClassResidential, defaultPrimary, modern.RateTypeFixed, termMonths, 0.80, 0)
+	spreadAdd, _, _ := macroCreditHooks(ws, e.Components, city.CountryID)
+	annualRate, _, _ := modern.ComputeMortgageAnnualRate(policyRate, cs, modern.PropClassResidential, defaultPrimary, modern.RateTypeFixed, termMonths, 0.80, spreadAdd)
 
 	presets := make([]MortgagePresetRow, 0, 3)
 	for _, pct := range []int{20, 30, 50} {
@@ -4135,11 +4221,16 @@ func (e *Engine) EstimatePropertyQuote(lang, propClass, propTier, rateType strin
 	areaSqm := float64(floorSqm)
 	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
 	cs := actor.BaseStats["core:stat:credit_score"]
-	annualRate, _, pmiSpread := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, 0.80, 0)
+	spreadAdd, creditCrisis, _ := macroCreditHooks(ws, e.Components, city.CountryID)
+	annualRate, _, pmiSpread := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, 0.80, spreadAdd)
 
 	pcts := []int{20, 30, 50, 100}
 	if isCRE {
-		pcts = []int{25, 35, 50, 100}
+		if creditCrisis {
+			pcts = []int{35, 50, 100}
+		} else {
+			pcts = []int{25, 35, 50, 100}
+		}
 	} else if isPrimary && cs >= 700 {
 		pcts = []int{10, 20, 35, 100}
 	}
@@ -4152,7 +4243,7 @@ func (e *Engine) EstimatePropertyQuote(lang, propClass, propTier, rateType strin
 			downAmt, _ = kernel.MulDiv(purchasePrice, int64(pct), 100)
 			loanAmt := purchasePrice - downAmt
 			ltv := float64(loanAmt) / float64(purchasePrice)
-			tierRate, _, _ := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, ltv, 0)
+			tierRate, _, _ := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, ltv, spreadAdd)
 			monthlyPmt = modern.AmortizedMonthlyPayment(loanAmt, tierRate, termMonths)
 		}
 		raw, _ := MarshalPayload(TakeMortgagePayload{

@@ -1002,11 +1002,27 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
+		bRate, bStab, bCPI := targetCC.PrevPolicyRate, 80.0, 0.02
+		if tCtryEnt := ws.Entities.Get(tgt.CountryID); tCtryEnt != nil {
+			if pr := tCtryEnt.BaseStats["modern:stat:policy_rate"]; pr > 0 {
+				bRate = pr
+			}
+			if st := tCtryEnt.BaseStats["modern:stat:stability"]; st > 0 {
+				bStab = st
+			}
+			bCPI = tCtryEnt.BaseStats["modern:stat:inflation"]
+		}
+		gvYield := modern.SovereignBondYield(bRate, bStab, bCPI, 60)
 		_ = kernel.SetComponent(bondEnt, ctx.Components, modern.CompBond, modern.BondHoldingComponent{
-			CountryID: tgt.CountryID,
-			Currency:  tgt.Currency,
-			Principal: p.LockLocal,
-			YieldRate: targetCC.PrevPolicyRate,
+			CountryID:    tgt.CountryID,
+			Currency:     tgt.Currency,
+			Principal:    p.LockLocal,
+			YieldRate:    gvYield,
+			TenorMonths:  60,
+			CouponRate:   gvYield,
+			IssuedTick:   ws.Clock.Tick,
+			MaturityTick: ws.Clock.Tick + 60,
+			PurchaseCost: p.LockLocal,
 		})
 		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bondEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		vKind := modern.VisaInvestor
@@ -2217,6 +2233,9 @@ func (h *requestICTHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		car.Currency = tgtCC.Currency
 		car.MonthlySalary = p.NewSalary
 		car.BaseMonthlySalary = p.NewSalary
+		if tgtCC.CPIIndex > 0 {
+			car.LastCOLACPIIndex = tgtCC.CPIIndex
+		}
 		car.ExpatStipendMonthly = p.StipendMonthly
 		car.ExpatStipendMonthsLeft = 24
 		if car.SectorID == "" {

@@ -151,7 +151,8 @@ func (h *refinanceLoanHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Detail: "insufficient funds for refinance closing fee",
 		}
 	}
-	newRate, baseSpread, pmiSpread := modern.ComputeMortgageAnnualRate(policyRate, cs, propClass, isPrimary, rateType, term, ltv, 0)
+	spreadAdd, _, _ := macroCreditHooks(state, h.eng.Components, lc.CountryID)
+	newRate, baseSpread, pmiSpread := modern.ComputeMortgageAnnualRate(policyRate, cs, propClass, isPrimary, rateType, term, ltv, spreadAdd)
 	newPmt := modern.AmortizedMonthlyPayment(lc.RemainingPrincipal, newRate, term)
 
 	var oldPmt kernel.Amount
@@ -411,9 +412,13 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 		}
 	}
 
+	spreadAdd, creditCrisis, _ := macroCreditHooks(state, h.eng.Components, pc.ResidenceCountryID)
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	qualInc := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
 	limit := modern.ComputeCreditLineLimit(scaledWage, cs, qualInc)
+	if creditCrisis && limit > 0 {
+		limit = (limit * 50) / 100
+	}
 	if limit <= 0 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusPrereq, PrereqTextEN: "Qualifying income", PrereqTextRU: "Подтверждённый доход",
@@ -442,7 +447,7 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if ct := state.Entities.Get(pc.ResidenceCountryID); ct != nil {
 		policyRate = ct.BaseStats["modern:stat:policy_rate"]
 	}
-	apr, spread := modern.ComputeCreditLineAnnualRate(policyRate, cs, 0)
+	apr, spread := modern.ComputeCreditLineAnnualRate(policyRate, cs, spreadAdd)
 	nextBal := currentDrawn + p.Amount
 	minPay := modern.ComputeCreditLineMinPayment(nextBal, apr, scaledWage)
 

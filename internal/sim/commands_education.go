@@ -1222,7 +1222,13 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 							if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HomeTreasuryID, pid, p.FromCurrency, take, "bond:parent_tuition_redeem", true); err != nil {
 								return err
 							}
+							oldPrincipal := bond.Principal
 							bond.Principal -= take
+							if bond.PurchaseCost > 0 && oldPrincipal > 0 {
+								if nextCost, errC := kernel.MulDiv(bond.PurchaseCost, int64(bond.Principal), int64(oldPrincipal)); errC == nil {
+									bond.PurchaseCost = nextCost
+								}
+							}
 							_ = kernel.SetComponent(bEnt, ctx.Components, modern.CompBond, bond)
 							need -= take
 						}

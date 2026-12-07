@@ -220,20 +220,31 @@ type EquityRow struct {
 	OwnedMillis       int64
 	QuarterlyDividend kernel.Amount
 	Beta              float64
+	Volatility        float64
+	DividendYieldPct  float64
 	RateSensitivity   float64
 	MarketDepthUSD    kernel.Amount
 }
 
 // BondRow projects one sovereign bond issuer and current actor holding.
 type BondRow struct {
-	CountryID      kernel.EntityID
-	CountryName    string
-	ISO3           string
-	Currency       kernel.ResourceID
-	Symbol         string
-	PolicyRate     float64
-	OwnedPrincipal kernel.Amount
-	BondEntityID   kernel.EntityID
+	CountryID           kernel.EntityID
+	CountryName         string
+	ISO3                string
+	Currency            kernel.ResourceID
+	Symbol              string
+	PolicyRate          float64
+	LiveYield1Y         float64
+	LiveYield5Y         float64
+	LiveYield10Y        float64
+	OwnedPrincipal      kernel.Amount
+	OwnedMarketValue    kernel.Amount
+	CouponRate          float64
+	TenorMonths         int
+	MaturityTick        kernel.Tick
+	MoratoriumUntilTick kernel.Tick
+	HaircutCount        int
+	BondEntityID        kernel.EntityID
 }
 
 // DebtRow projects one active recurring debt outflow contract.
@@ -636,6 +647,14 @@ type CharacterView struct {
 	SalaryText                string
 	TenureMonths              int
 	TenureText                string
+	UnionActive               bool
+	UnionSectorID             string
+	UnionSectorLabel          string
+	UnionDuesLocal            kernel.Amount
+	UnionDuesText             string
+	COLAGapPct                float64
+	COLACooldownMonths        int
+	COLAAvailable             bool
 	Careers                   []CareerOptionRow
 	OwnedItems                []OwnedItemRow
 	JournalHistory            []modern.JournalPoint
@@ -707,11 +726,23 @@ type CityRow struct {
 	ICTBlockReason    string
 }
 
+// ActiveShockRow projects one live macro shock regime on Tab 6 (World).
+type ActiveShockRow struct {
+	Kind            string
+	Title           string
+	RemainingMonths int
+	Severity        float64
+	Global          bool
+	CountryISO3     string
+}
+
 // WorldView projects Global Economies, Cities, and Global Macro Chronicle.
 type WorldView struct {
-	Countries      []CountryRow
-	Cities         []CityRow
-	WorldChronicle []ChronicleRow
+	Countries       []CountryRow
+	Cities          []CityRow
+	WorldChronicle  []ChronicleRow
+	ActiveShocks    []ActiveShockRow
+	CreditSpreadAdd float64
 }
 
 // CompatFactorView projects one itemized compatibility contribution.
@@ -1231,11 +1262,11 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			tierKey := "ui.wealth_tier.modest"
 			switch {
 			case nwUSD >= 200_000_000:
-				tierKey = "ui.wealth_tier.hnwi"
+				tierKey = "ui.wealth_tier.wealthy"
 			case nwUSD >= 35_000_000:
 				tierKey = "ui.wealth_tier.affluent"
 			case nwUSD >= 5_000_000:
-				tierKey = "ui.wealth_tier.comfort"
+				tierKey = "ui.wealth_tier.comfortable"
 			}
 			finText = e.RenderTextRef(lang, kernel.NewTextRef(tierKey, nil))
 		}
@@ -2640,6 +2671,13 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			}
 			return strings.Compare(a, b)
 		})
+		var storeCtyID kernel.EntityID
+		if cityPtr != nil {
+			storeCtyID = cityPtr.CountryID
+		} else if hasPC {
+			storeCtyID = pc.ResidenceCountryID
+		}
+		_, _, tradeWar := macroCreditHooks(ws, e.Components, storeCtyID)
 		for _, id := range ids {
 			def := e.Bundle.Items[id]
 			elig := itemEligibilityResult{Eligible: true}
@@ -2648,7 +2686,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			}
 			alreadyOwned := ownedDefSet[def.ID]
 			eligibilityBlocked := !elig.Eligible && !elig.AlreadyOwned
-			priceLoc, upkeepLoc := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+			priceLoc, upkeepLoc := modern.ComputeItemPricingWithShock(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD, tradeWar)
 			upkeepTxt := ""
 			if upkeepLoc > 0 {
 				upkeepTxt = e.FormatDisplayMoney(upkeepLoc, v.CashCurrency) + perMo
@@ -2818,6 +2856,13 @@ func (e *Engine) QueryCredentials(lang string, showAll bool) CredentialsView {
 		return strings.Compare(a, b)
 	})
 
+	var credCtyID kernel.EntityID
+	if cityPtr != nil {
+		credCtyID = cityPtr.CountryID
+	} else if hasPC {
+		credCtyID = pc.ResidenceCountryID
+	}
+	_, _, credTradeWar := macroCreditHooks(ws, e.Components, credCtyID)
 	for _, id := range ids {
 		def := e.Bundle.Items[id]
 		elig := itemEligibilityResult{Eligible: true}
@@ -2832,7 +2877,7 @@ func (e *Engine) QueryCredentials(lang string, showAll bool) CredentialsView {
 			v.HiddenCount++
 			continue
 		}
-		priceLoc, _ := modern.ComputeItemPricing(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD)
+		priceLoc, _ := modern.ComputeItemPricingWithShock(ws, e.Components, cityPtr, ccPtr, carPtr, def, nwUSD, credTradeWar)
 		recertTxt := ""
 		if elig.NeedsRecert {
 			priceLoc = kernel.Amount(math.Round(float64(priceLoc) * 0.35))
@@ -3476,6 +3521,15 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 				ownedMillis += m
 			}
 		}
+		defVol, defDiv := modern.DefaultSectorVolAndDiv(mc.SectorID)
+		vol := mc.Volatility
+		if vol <= 0 {
+			vol = defVol
+		}
+		divYieldPct := defDiv * 100.0
+		if mc.Price > 0 && mc.QuarterlyDividend > 0 {
+			divYieldPct = (float64(mc.QuarterlyDividend*4) / float64(mc.Price)) * 100.0
+		}
 		equities = append(equities, EquityRow{
 			MarketID:          mid,
 			Name:              e.RenderTextRef(lang, ent.NameRef),
@@ -3490,16 +3544,25 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			OwnedMillis:       ownedMillis,
 			QuarterlyDividend: mc.QuarterlyDividend,
 			Beta:              mc.Beta,
+			Volatility:        vol,
+			DividendYieldPct:  divYieldPct,
 			RateSensitivity:   mc.RateSensitivity,
 			MarketDepthUSD:    mc.MarketDepthUSD,
 		})
 	}
 
-	// Sovereign bonds by country + actor holdings.
-	bondByCountry := make(map[kernel.EntityID]struct {
-		id        kernel.EntityID
-		principal kernel.Amount
-	})
+	// Sovereign bonds by country + actor holdings (duration PV, term yields, moratorium & haircut state).
+	type aggBondHold struct {
+		id         kernel.EntityID
+		principal  kernel.Amount
+		mv         kernel.Amount
+		couponRate float64
+		tenorMo    int
+		matTick    kernel.Tick
+		morUntil   kernel.Tick
+		haircuts   int
+	}
+	bondByCountry := make(map[kernel.EntityID]aggBondHold)
 	if actorID != 0 {
 		for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
 			itEnt := ws.Entities.Get(edge.To)
@@ -3510,6 +3573,18 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 				cur := bondByCountry[bc.CountryID]
 				cur.id = itEnt.ID
 				cur.principal += bc.Principal
+				cur.mv += modern.EstimateBondMarketValue(ws, e.Components, bc)
+				if bc.CouponRate > 0 {
+					cur.couponRate = bc.CouponRate
+				} else if cur.couponRate <= 0 && bc.YieldRate > 0 {
+					cur.couponRate = bc.YieldRate
+				}
+				cur.tenorMo = modern.NormalizeBondTenor(bc.TenorMonths)
+				cur.matTick = bc.MaturityTick
+				if bc.MoratoriumUntilTick > cur.morUntil {
+					cur.morUntil = bc.MoratoriumUntilTick
+				}
+				cur.haircuts += bc.HaircutCount
 				bondByCountry[bc.CountryID] = cur
 			}
 		}
@@ -3521,16 +3596,28 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		if !ok {
 			continue
 		}
+		pRate := cEnt.BaseStats["modern:stat:policy_rate"]
+		stab := cEnt.BaseStats["modern:stat:stability"]
+		inf := cEnt.BaseStats["modern:stat:inflation"]
 		held := bondByCountry[cid]
 		bonds = append(bonds, BondRow{
-			CountryID:      cid,
-			CountryName:    e.RenderTextRef(lang, cEnt.NameRef),
-			ISO3:           cc.ISO3,
-			Currency:       cc.Currency,
-			Symbol:         e.currencySymbol(cc.Currency),
-			PolicyRate:     cEnt.BaseStats["modern:stat:policy_rate"],
-			OwnedPrincipal: held.principal,
-			BondEntityID:   held.id,
+			CountryID:           cid,
+			CountryName:         e.RenderTextRef(lang, cEnt.NameRef),
+			ISO3:                cc.ISO3,
+			Currency:            cc.Currency,
+			Symbol:              e.currencySymbol(cc.Currency),
+			PolicyRate:          pRate,
+			LiveYield1Y:         modern.SovereignBondYield(pRate, stab, inf, 12),
+			LiveYield5Y:         modern.SovereignBondYield(pRate, stab, inf, 60),
+			LiveYield10Y:        modern.SovereignBondYield(pRate, stab, inf, 120),
+			OwnedPrincipal:      held.principal,
+			OwnedMarketValue:    held.mv,
+			CouponRate:          held.couponRate,
+			TenorMonths:         held.tenorMo,
+			MaturityTick:        held.matTick,
+			MoratoriumUntilTick: held.morUntil,
+			HaircutCount:        held.haircuts,
+			BondEntityID:        held.id,
 		})
 	}
 
@@ -3760,6 +3847,20 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 					scaledW := modern.ScaledNominalAmount(curCity.MedianFormalWage, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
 					qualI := e.qualifyingMonthlyIncomeLocal(ws, actor, pc, curCC)
 					v.CreditLineLimitLocal = modern.ComputeCreditLineLimit(scaledW, actor.BaseStats["core:stat:credit_score"], qualI)
+					if _, creditCrisis, _ := macroCreditHooks(ws, e.Components, pc.ResidenceCountryID); creditCrisis && v.CreditLineLimitLocal > 0 {
+						v.CreditLineLimitLocal = (v.CreditLineLimitLocal * 50) / 100
+					}
+					v.UnionActive = pc.UnionActive
+					v.UnionSectorID = pc.UnionSectorID
+					if pc.UnionSectorID != "" {
+						v.UnionSectorLabel = e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+pc.UnionSectorID, nil))
+					}
+					var unionSalLocal kernel.Amount
+					if carTmp, okCT, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCT && carTmp.EmployerID != 0 && carTmp.MonthlySalary > 0 {
+						unionSalLocal = modern.ConvertCurrencyFX(ws, carTmp.MonthlySalary, carTmp.Currency, curCC.Currency)
+					}
+					v.UnionDuesLocal = modern.ComputeUnionMonthlyDues(unionSalLocal, scaledW)
+					v.UnionDuesText = e.FormatDisplayMoney(v.UnionDuesLocal, curCC.Currency)
 					for _, ln := range v.ActiveLoans {
 						if ln.LoanKind == modern.LoanKindCreditLine {
 							v.CreditLineUsedLocal += modern.ConvertCurrencyFX(ws, ln.RemainingPrincipal, ln.Currency, curCC.Currency)
@@ -3903,6 +4004,29 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.SalaryText = e.FormatDisplayMoney(car.MonthlySalary, car.Currency)
 			v.TenureMonths = car.TenureMonths
 			v.TenureText = FormatHumanDuration(car.TenureMonths, lang)
+			empCPI, baseCPI := curCC.CPIIndex, car.LastCOLACPIIndex
+			if empCtry := ws.Entities.Get(car.EmployerCountryID); empCtry != nil {
+				if ecc, hasEC, _ := kernel.GetComponent[modern.CountryComponent](empCtry, e.Components, modern.CompCountry); hasEC && ecc.CPIIndex > 0 {
+					empCPI = ecc.CPIIndex
+				}
+			}
+			if empCPI <= 0 {
+				empCPI = 1.0
+			}
+			if baseCPI <= 0 {
+				baseCPI = 1.0
+			}
+			colaGap := modern.ComputeCOLAGap(empCPI, baseCPI)
+			v.COLAGapPct = colaGap * 100.0
+			if pCur, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okP && pCur.CommandCooldowns != nil {
+				if until := pCur.CommandCooldowns[CmdNegotiateCOLARaise]; until > ws.Clock.Tick {
+					v.COLACooldownMonths = int(until - ws.Clock.Tick)
+				}
+			}
+			if v.COLACooldownMonths == 0 && car.LastCOLANegotiateTick > 0 && ws.Clock.Tick-car.LastCOLANegotiateTick < 12 {
+				v.COLACooldownMonths = int(12 - (ws.Clock.Tick - car.LastCOLANegotiateTick))
+			}
+			v.COLAAvailable = colaGap >= 0.03 && v.COLACooldownMonths == 0
 			if hasCurGeo {
 				v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, curCC)
 			} else {
@@ -4449,7 +4573,35 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			Cause:    cause,
 		})
 	}
-	return WorldView{Countries: countries, Cities: cities, WorldChronicle: worldChron}
+	var activeShocks []ActiveShockRow
+	var creditSpreadAdd float64
+	if _, mr, okMR := modern.FindMacroRegime(ws, e.Components); okMR {
+		creditSpreadAdd = mr.CreditSpreadAdd
+		for _, sh := range mr.ActiveShocks {
+			if sh.EndTick <= ws.Clock.Tick {
+				continue
+			}
+			rem := int(sh.EndTick - ws.Clock.Tick)
+			if rem < 1 {
+				rem = 1
+			}
+			activeShocks = append(activeShocks, ActiveShockRow{
+				Kind:            sh.Kind,
+				Title:           e.RenderTextRef(lang, kernel.NewTextRef("modern.macro_shock."+sh.Kind, nil)),
+				RemainingMonths: rem,
+				Severity:        sh.Severity,
+				Global:          len(sh.AffectedCountries) == 0,
+				CountryISO3:     isoByCountry[sh.OriginCountryID],
+			})
+		}
+	}
+	return WorldView{
+		Countries:       countries,
+		Cities:          cities,
+		WorldChronicle:  worldChron,
+		ActiveShocks:    activeShocks,
+		CreditSpreadAdd: creditSpreadAdd,
+	}
 }
 
 func (e *Engine) currencySymbol(r kernel.ResourceID) string {
@@ -4636,13 +4788,18 @@ func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.
 			}
 		default:
 			bond, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond)
-			if !ok || bond.Principal <= 0 {
+			if !ok || bond.Principal <= 0 || bond.MoratoriumUntilTick > ws.Clock.Tick {
 				continue
 			}
-			rate := bond.YieldRate
-			if cEnt := ws.Entities.Get(bond.CountryID); cEnt != nil {
-				if r := cEnt.BaseStats["modern:stat:policy_rate"]; r > 0 {
-					rate = r
+			rate := bond.CouponRate
+			if rate <= 0 {
+				rate = bond.YieldRate
+			}
+			if rate <= 0 {
+				if cEnt := ws.Entities.Get(bond.CountryID); cEnt != nil {
+					if r := cEnt.BaseStats["modern:stat:policy_rate"]; r > 0 {
+						rate = r
+					}
 				}
 			}
 			if rate <= 0 {

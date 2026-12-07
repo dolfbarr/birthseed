@@ -822,6 +822,10 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
+		defVol, defDiv := modern.DefaultSectorVolAndDiv(sec.ID)
+		if sec.DividendYield > 0 {
+			defDiv = sec.DividendYield
+		}
 		if err := kernel.SetComponent(mEnt, e.Components, modern.CompMarket, modern.MarketComponent{
 			SectorID:             sec.ID,
 			CountryID:            cEnt.ID,
@@ -834,6 +838,8 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 			RateSensitivity:      sec.RateSensitivity,
 			InflationPassthrough: sec.InflationPassthrough,
 			Beta:                 sec.Beta,
+			Volatility:           defVol,
+			DividendYieldBase:    defDiv,
 		}); err != nil {
 			return 0, err
 		}

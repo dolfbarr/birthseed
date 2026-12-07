@@ -554,7 +554,8 @@ func (e *Engine) buildAutopilotProfile() (modern.CharacterProfile, *kernel.Entit
 			}
 		case kernel.KindItem:
 			if bond, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](target, e.Components, modern.CompBond); okB && bond.Principal > 0 {
-				bondUSD += modern.ConvertCurrencyFX(ws, bond.Principal, bond.Currency, kernel.ReserveCurrency)
+				mv := modern.EstimateBondMarketValue(ws, e.Components, bond)
+				bondUSD += modern.ConvertCurrencyFX(ws, mv, bond.Currency, kernel.ReserveCurrency)
 			}
 		case kernel.KindBusiness:
 			bizCount++

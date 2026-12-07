@@ -322,6 +322,10 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 				CreatedAt: 0,
 				Alive:     true,
 			})
+			defVol, defDiv := modern.DefaultSectorVolAndDiv(sec.ID)
+			if sec.DividendYield > 0 {
+				defDiv = sec.DividendYield
+			}
 			if err := kernel.SetComponent(mEnt, eng.Components, modern.CompMarket, modern.MarketComponent{
 				SectorID:             sec.ID,
 				CountryID:            countryID,
@@ -334,6 +338,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 				RateSensitivity:      sec.RateSensitivity,
 				InflationPassthrough: sec.InflationPassthrough,
 				Beta:                 sec.Beta,
+				Volatility:           defVol,
+				DividendYieldBase:    defDiv,
 			}); err != nil {
 				return nil, err
 			}
@@ -479,6 +485,7 @@ func NewPlayableModernEngine(seed uint64, cadence kernel.TurnCadence, opts Launc
 	if _, err := eng.SpawnCharacter(opts); err != nil {
 		return nil, err
 	}
+	modern.FindOrCreateMacroRegime(eng.State, eng.Components)
 	return eng, nil
 }
 
@@ -1384,11 +1391,18 @@ func (e *Engine) fundBirthParents(
 		}
 	}
 	policyRate := 0.03
+	bondStab := 80.0
+	bondCPI := 0.02
 	if cEnt := ws.Entities.Get(homeCountryID); cEnt != nil {
 		if r := cEnt.BaseStats[macro.StatPolicyRate]; r > 0 {
 			policyRate = r
 		}
+		if s := cEnt.BaseStats[macro.StatStability]; s > 0 {
+			bondStab = s
+		}
+		bondCPI = cEnt.BaseStats[macro.StatInflation]
 	}
+	parentBondYield := modern.SovereignBondYield(policyRate, bondStab, bondCPI, 60)
 
 	for _, pid := range parentIDs {
 		curBal := ws.Ledger.Balance(pid, cc.Currency)
@@ -1410,10 +1424,15 @@ func (e *Engine) fundBirthParents(
 					Alive:     true,
 				})
 				_ = kernel.SetComponent(bEnt, e.Components, modern.CompBond, modern.BondHoldingComponent{
-					CountryID: homeCountryID,
-					Currency:  cc.Currency,
-					Principal: bondAmt,
-					YieldRate: policyRate,
+					CountryID:    homeCountryID,
+					Currency:     cc.Currency,
+					Principal:    bondAmt,
+					YieldRate:    parentBondYield,
+					TenorMonths:  60,
+					CouponRate:   parentBondYield,
+					IssuedTick:   ws.Clock.Tick,
+					MaturityTick: ws.Clock.Tick + 60,
+					PurchaseCost: bondAmt,
 				})
 				ws.Graph.Add(kernel.Relation{From: pid, To: bEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 			}

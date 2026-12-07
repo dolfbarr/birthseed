@@ -141,6 +141,7 @@ func TestRunLoggerRecordsCommandsRedenomAndDeath(t *testing.T) {
 	eng.State.RedenomFactor["ngn"] = 1000
 	eng.State.Clock.Tick = 11
 	_, _ = eng.StepOneTick()
+	eng.State.PendingInterrupts = nil
 	eng.State.CurrencyEpoch["ngn"] = 2
 	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
 	actor.Alive = false

@@ -484,6 +484,49 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Command:  hubCmd(CmdToggleSideHustle, ToggleSideHustlePayload{HustleID: nextHustle}),
 	})
 
+	// 5b. Negotiate Inflation COLA Raise.
+	colaSub := pick("Requires CPI lag >=3% while employed", "Требуется отставание ИПЦ >=3% на работе")
+	if ch.Employed {
+		if ch.COLACooldownMonths > 0 {
+			colaSub = pick(fmt.Sprintf("Cooldown: %dm left", ch.COLACooldownMonths), fmt.Sprintf("Пауза: ещё %dм", ch.COLACooldownMonths))
+		} else if ch.COLAGapPct >= 3.0 {
+			colaSub = pick(fmt.Sprintf("CPI lag +%.1f%%", ch.COLAGapPct), fmt.Sprintf("Отставание ИПЦ +%.1f%%", ch.COLAGapPct))
+		} else {
+			colaSub = pick(fmt.Sprintf("CPI lag %.1f%% (<3%%)", ch.COLAGapPct), fmt.Sprintf("Инфл. лаг %.1f%% (<3%%)", ch.COLAGapPct))
+		}
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:negotiate_cola",
+		Category: ActionCatCareer,
+		Order:    56,
+		Kind:     ActionKindCommand,
+		Title:    pick("Negotiate Inflation COLA Raise", "Добиться индексации зарплаты (COLA)"),
+		Subtitle: colaSub,
+		Keywords: "cola inflation raise salary negotiate wage индексация инфляция зарплата прибавка",
+		Command:  hubCmd(CmdNegotiateCOLARaise, NegotiateCOLARaisePayload{}),
+	})
+
+	// 5c. Trade Union / Professional Association Membership.
+	unionTitle := pick("Join Trade Union", "Вступить в профсоюз")
+	unionSub := pick("-30% layoff risk, +15% COLA & +4% interview", "-30% риск увольнения, +15% COLA и +4% найм")
+	if ch.UnionActive {
+		unionTitle = pick("Leave Trade Union ("+ch.UnionSectorLabel+")", "Выйти из профсоюза ("+ch.UnionSectorLabel+")")
+		unionSub = pick("Active dues: ", "Взнос: ") + ch.UnionDuesText + pick("/mo", "/мес.")
+	} else if ch.UnionDuesText != "" {
+		unionSub += pick(" · Dues ", " · Взнос ") + ch.UnionDuesText + pick("/mo", "/мес.")
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:manage_union",
+		Category: ActionCatCareer,
+		Order:    57,
+		Kind:     ActionKindCommand,
+		Title:    unionTitle,
+		Subtitle: unionSub,
+		Keywords: "trade union association dues layoff bargaining профсоюз взнос увольнение",
+		MinAge:   18,
+		Command:  hubCmd(CmdManageUnion, ManageUnionPayload{Join: !ch.UnionActive}),
+	})
+
 	// 6. Voluntary Retirement (55+).
 	specs = append(specs, ActionSpec{
 		ID:       "career:retire",
@@ -1979,10 +2022,10 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 			Category: ActionCatBusinessMoney,
 			Order:    100,
 			Kind:     ActionKindCommand,
-			Title:    pick("Buy Sovereign Bond ("+selBond.CountryName+")", "Купить гособлигации ("+selBond.CountryName+")"),
-			Subtitle: fmt.Sprintf("%s @ %.1f%%", e.FormatDisplayMoney(bondAmt, selBond.Currency), selBond.PolicyRate*100),
-			Keywords: "buy sovereign bond treasury yield купить облигации доходность",
-			Command:  hubCmd(CmdBuyBond, BuyBondPayload{CountryID: selBond.CountryID, Principal: bondAmt}),
+			Title:    pick("Buy Sovereign Bond ("+selBond.CountryName+" · 5Y)", "Купить гособлигации ("+selBond.CountryName+" · 5л)"),
+			Subtitle: fmt.Sprintf("%s @ %.1f%%", e.FormatDisplayMoney(bondAmt, selBond.Currency), selBond.LiveYield5Y*100),
+			Keywords: "buy sovereign bond treasury yield duration купить облигации доходность",
+			Command:  hubCmd(CmdBuyBond, BuyBondPayload{CountryID: selBond.CountryID, Principal: bondAmt, TenorMonths: 60}),
 		})
 	}
 
@@ -1996,7 +2039,11 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Keywords: "sell redeem sovereign bond продать облигации",
 	}
 	if ownedBond != nil && ownedBond.BondEntityID != 0 {
-		sellBondSpec.Subtitle = fmt.Sprintf("%s · %s", ownedBond.CountryName, e.FormatDisplayMoney(ownedBond.OwnedPrincipal, ownedBond.Currency))
+		dispVal := ownedBond.OwnedPrincipal
+		if ownedBond.OwnedMarketValue > 0 {
+			dispVal = ownedBond.OwnedMarketValue
+		}
+		sellBondSpec.Subtitle = fmt.Sprintf("%s · %s", ownedBond.CountryName, e.FormatDisplayMoney(dispVal, ownedBond.Currency))
 		sellBondSpec.Command = hubCmd(CmdSellBond, SellBondPayload{BondID: ownedBond.BondEntityID})
 	} else {
 		sellBondSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Bond", PrereqTextRU: "Облигация", Detail: "no bond holding to sell"}

@@ -42,7 +42,7 @@ var (
 		"LangID": true, "ActiveCourseLangID": true, "HostLangID": true,
 		"CountryMaxTier": true, "TuitionRegime": true, "LaunchMode": true, "RelationTag": true,
 		"PropertyClass": true, "PropertyTier": true, "HousingMode": true, "HousingTier": true,
-		"LoanKind": true, "RateType": true, "Class": true, "Tier": true,
+		"LoanKind": true, "RateType": true, "Class": true, "Tier": true, "UnionSectorID": true,
 	}
 )
 

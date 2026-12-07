@@ -333,7 +333,7 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCompleted})
 	case strings.Contains(lower, "credit score below") || strings.Contains(lower, "requires credit score"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Credit", PrereqTextRU: "Рейтинг"})
-	case strings.Contains(lower, "45% dti"):
+	case strings.Contains(lower, "dti underwriting"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Income/DTI", PrereqTextRU: "Доход/DTI"})
 	case strings.Contains(lower, "requires degree") || strings.Contains(lower, "prerequisite degree"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Degree", PrereqTextRU: "Диплом"})
@@ -434,6 +434,20 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Not enough cash to buy government bonds.", "Недостаточно средств для покупки гособлигаций.")
 	case strings.Contains(lower, "insufficient funds for relocation"):
 		return pick("Not enough cash to cover relocation expenses.", "Недостаточно средств для оплаты переезда.")
+	case strings.Contains(lower, "insufficient funds for trade union dues"):
+		return pick("Not enough cash to cover first month trade union dues.", "Недостаточно средств для оплаты первого профсоюзного взноса.")
+	case strings.Contains(lower, "inflation lag below 3% cola threshold"):
+		return pick("Requires at least a 3% cumulative CPI inflation lag before negotiating a COLA raise.", "Для переговоров об индексации требуется отставание зарплаты от инфляции не менее 3%.")
+	case strings.Contains(lower, "cola raise negotiation"):
+		return pick("Inflation COLA raise negotiation is on a 12-month cooldown.", "Переговоры об индексации доступны раз в 12 месяцев.")
+	case strings.Contains(lower, "not currently employed for cola negotiation"):
+		return pick("Requires an active formal job to negotiate a COLA raise.", "Для переговоров об индексации нужна активная работа.")
+	case strings.Contains(lower, "not an active trade union member"):
+		return pick("You are not currently a member of any trade union.", "Вы сейчас не состоите ни в одном профсоюзе.")
+	case strings.Contains(lower, "already an active trade union member"):
+		return pick("You are already an active trade union member.", "Вы уже состоите в профсоюзе.")
+	case strings.Contains(lower, "cannot join union while incarcerated"):
+		return pick("Cannot join a trade union while incarcerated.", "Нельзя вступить в профсоюз во время заключения.")
 	case strings.Contains(lower, "insufficient funds for opportunity"):
 		return pick("Not enough cash for this opportunity.", "Недостаточно средств для этой возможности.")
 	case strings.Contains(lower, "insufficient funds for down payment"):
@@ -617,10 +631,14 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Credit score is below the 580 minimum required.", "Кредитный рейтинг ниже минимальных 580.")
 	case strings.Contains(lower, "prior foreclosure or bankruptcy"):
 		return pick("Mortgages are unavailable during post-bankruptcy cooldown.", "Ипотека временно недоступна после банкротства.")
+	case strings.Contains(lower, "36% dti"):
+		return pick("During a credit crisis, monthly debt service cannot exceed 36% of your income.", "Во время кредитного кризиса платежи по долгам не могут превышать 36% дохода.")
 	case strings.Contains(lower, "45% dti"):
 		return pick("Monthly debt service would exceed 45% of your income.", "Ежемесячные платежи по долгам превысят 45% дохода.")
 	case strings.Contains(lower, "minimum 20% down payment"):
 		return pick("A minimum 20% down payment is required.", "Требуется первоначальный взнос не менее 20%.")
+	case strings.Contains(lower, "minimum 35% down payment"):
+		return pick("During credit tightening, commercial real estate requires at least 35% down payment.", "При ужесточении кредитования для коммерческой недвижимости нужен взнос не менее 35%.")
 	case strings.Contains(lower, "minimum 25% down payment"):
 		return pick("Commercial real estate requires at least 25% down payment.", "Для коммерческой недвижимости нужен взнос не менее 25%.")
 	case strings.Contains(lower, "minimum 10% down payment"):
@@ -903,6 +921,20 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("This subscription plan is not currently active.", "Эта подписка сейчас не активна.")
 	case strings.Contains(lower, "insufficient funds for relocation"):
 		return pick("Not enough cash to cover relocation expenses.", "Недостаточно средств для оплаты переезда.")
+	case strings.Contains(lower, "insufficient funds for trade union dues"):
+		return pick("Not enough cash to cover first month trade union dues.", "Недостаточно средств для оплаты первого профсоюзного взноса.")
+	case strings.Contains(lower, "inflation lag below 3% cola threshold"):
+		return pick("Requires at least a 3% cumulative CPI inflation lag before negotiating a COLA raise.", "Для переговоров об индексации требуется отставание зарплаты от инфляции не менее 3%.")
+	case strings.Contains(lower, "cola raise negotiation"):
+		return pick("Inflation COLA raise negotiation is on a 12-month cooldown.", "Переговоры об индексации доступны раз в 12 месяцев.")
+	case strings.Contains(lower, "not currently employed for cola negotiation"):
+		return pick("Requires an active formal job to negotiate a COLA raise.", "Для переговоров об индексации нужна активная работа.")
+	case strings.Contains(lower, "not an active trade union member"):
+		return pick("You are not currently a member of any trade union.", "Вы сейчас не состоите ни в одном профсоюзе.")
+	case strings.Contains(lower, "already an active trade union member"):
+		return pick("You are already an active trade union member.", "Вы уже состоите в профсоюзе.")
+	case strings.Contains(lower, "cannot join union while incarcerated"):
+		return pick("Cannot join a trade union while incarcerated.", "Нельзя вступить в профсоюз во время заключения.")
 	case strings.Contains(lower, "cannot relocate while incarcerated"):
 		return pick("Cannot relocate while incarcerated.", "Нельзя переехать во время заключения.")
 	case strings.Contains(lower, "cannot relocate during compulsory military service"):
