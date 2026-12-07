@@ -346,3 +346,283 @@ func TestAccountingDebtPayoffTrustYieldAndForeclosureStress(t *testing.T) {
 		t.Fatalf("VerifyConservation: %v", err)
 	}
 }
+
+func TestAccountingLoansARMResetPMIDropCreditScoreAndDifferentiatedDefaults(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(153, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	ws.RedenomFactor["usd"] = 1.0
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, tr.ID, "usd", 500_000_000, "init")
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"modern:stat:policy_rate": 0.04,
+		"modern:stat:inflation":   0.02,
+	}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, MonthlyDepthUSD: 50_000_000,
+	})
+
+	// 1. Prime ARM + PMI borrower: pays on time -> principal amortizes, LTV <= 80% drops PMI, ARM resets capped at +/-2%, credit score rises.
+	prime := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:credit_score": 710,
+		"core:stat:stress":       10,
+	}})
+	ws.ActiveActorID = prime.ID
+	_ = ws.Ledger.Mint(0, prime.ID, "usd", 50_000_000, "prime_cash")
+	_ = kernel.SetComponent(prime, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 32, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, HousingMode: modern.HousingOwnedPrimary,
+	})
+	prop := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(prop, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PurchasePrice: 10_000_000, CurrentValue: 10_000_000, IsPrimary: true,
+	})
+	ws.Graph.Add(kernel.Relation{From: prime.ID, To: prop.ID, Kind: kernel.RelOwns})
+
+	armPmt := modern.AmortizedMonthlyPayment(8_050_000, 0.065, 24)
+	mortContractID := ws.Contracts.Add(kernel.Contract{
+		Kind: "mortgage", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt,
+		Payer: prime.ID, Payee: tr.ID, Resource: "usd", Amount: armPmt, CollateralEntityID: prop.ID,
+		OnDefault: kernel.DefaultGracePeriod, GraceLimit: 3, Active: true,
+	}).ID
+	armLoan := ws.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, Alive: true})
+	_ = kernel.SetComponent(armLoan, reg, modern.CompLoan, modern.LoanComponent{
+		LoanKind: modern.LoanKindMortgage, Currency: "usd", LenderID: tr.ID, CollateralEntityID: prop.ID,
+		ContractID: mortContractID, OriginalPrincipal: 8_050_000, RemainingPrincipal: 8_050_000,
+		RateType: modern.RateTypeVariable, AnnualRate: 0.065, InitialRate: 0.065, BaseSpread: 0.02, PMISpread: 0.005,
+		TermMonths: 24, RemainingMonths: 24, ResetCadenceTicks: 12, NextResetTick: 12,
+	})
+	ws.Graph.Add(kernel.Relation{From: prime.ID, To: armLoan.ID, Kind: kernel.RelOwes})
+	pComp, _, _ := kernel.GetComponent[modern.PersonComponent](prime, reg, modern.CompPerson)
+	// Also attach property LoanEntityID and a high-utilization credit line on a second borrower to test utilization penalty & arrears penalty.
+	propVal, _, _ := kernel.GetComponent[modern.PropertyComponent](prop, reg, modern.CompProperty)
+	propVal.LoanEntityID = armLoan.ID
+	_ = kernel.SetComponent(prop, reg, modern.CompProperty, propVal)
+	_ = kernel.SetComponent(prime, reg, modern.CompPerson, pComp)
+
+	// 2. Differentiated default actor: rent (-35 CS, no MortgageLockUntilTick) vs auto_loan (-65 CS + vehicle repo, no lock) vs credit_line (-25 CS arrears).
+	renter := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 680}})
+	rentLeaseID := ws.Contracts.Add(kernel.Contract{
+		Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: renter.ID, Payee: hh.ID, Resource: "usd", Amount: 200_000, OnDefault: kernel.DefaultGracePeriod, GraceLimit: 2, Active: true,
+	}).ID
+	_ = kernel.SetComponent(renter, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 25, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		HousingMode: modern.HousingRent, LeaseDepositHeld: 300_000, PrimaryLeaseContractID: rentLeaseID,
+	})
+
+	driver := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, Tags: map[string]bool{"vehicle": true}, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 680}})
+	car := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, Alive: true})
+	_ = kernel.SetComponent(car, reg, modern.CompItem, modern.ItemComponent{DefID: "commuter_car", Currency: "usd", PurchasePrice: 1_600_000})
+	ws.Graph.Add(kernel.Relation{From: driver.ID, To: car.ID, Kind: kernel.RelOwns})
+	_ = ws.Modifiers.Add(kernel.Modifier{ID: "car_mod", EntityID: driver.ID, Stat: "core:stat:stress", Op: kernel.ModAdd, Value: -4, SourceTag: "item:5"})
+	autoCID := ws.Contracts.Add(kernel.Contract{
+		Kind: "auto_loan", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt,
+		Payer: driver.ID, Payee: tr.ID, Resource: "usd", Amount: 50_000, CollateralEntityID: car.ID,
+		OnDefault: kernel.DefaultGracePeriod, GraceLimit: 2, Active: true,
+	}).ID
+	autoLoan := ws.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, Alive: true})
+	_ = kernel.SetComponent(autoLoan, reg, modern.CompLoan, modern.LoanComponent{
+		LoanKind: modern.LoanKindAuto, Currency: "usd", LenderID: tr.ID, CollateralEntityID: car.ID,
+		ContractID: autoCID, OriginalPrincipal: 1_200_000, RemainingPrincipal: 1_200_000,
+		RateType: modern.RateTypeFixed, AnnualRate: 0.08, InitialRate: 0.08, TermMonths: 36, RemainingMonths: 36,
+	})
+	ws.Graph.Add(kernel.Relation{From: driver.ID, To: autoLoan.ID, Kind: kernel.RelOwes})
+
+	clBroke := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 680}})
+	clCID := ws.Contracts.Add(kernel.Contract{
+		Kind: "credit_line", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt,
+		Payer: clBroke.ID, Payee: hh.ID, Resource: "usd", Amount: 25_000, OnDefault: kernel.DefaultAccrueArrears, Active: true,
+	}).ID
+	clLoan := ws.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, Alive: true})
+	_ = kernel.SetComponent(clLoan, reg, modern.CompLoan, modern.LoanComponent{
+		LoanKind: modern.LoanKindCreditLine, Currency: "usd", LenderID: hh.ID,
+		ContractID: clCID, OriginalPrincipal: 900_000, RemainingPrincipal: 900_000, CreditLimit: 1_000_000,
+		RateType: modern.RateTypeVariable, AnnualRate: 0.14, InitialRate: 0.14, BaseSpread: 0.10, ResetCadenceTicks: 1, NextResetTick: 1,
+	})
+	ws.Graph.Add(kernel.Relation{From: clBroke.ID, To: clLoan.ID, Kind: kernel.RelOwes})
+
+	bus := kernel.NewEventBus()
+	sys := accounting.New()
+	sys.Subscribe(bus)
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	// Spike policy_rate at tick 11 so ARM reset at tick 12 tests +/-2% single-reset cap!
+	for tick := kernel.Tick(1); tick <= 12; tick++ {
+		if tick == 11 {
+			country.BaseStats["modern:stat:policy_rate"] = 0.20
+		}
+		ws.Clock.Tick = tick
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+		_ = bus.Drain(ctx)
+	}
+
+	armAfter, _, _ := kernel.GetComponent[modern.LoanComponent](armLoan, reg, modern.CompLoan)
+	if armAfter.RemainingPrincipal >= 8_050_000 {
+		t.Fatalf("expected prime ARM principal amortized below 8,050,000, got %d", armAfter.RemainingPrincipal)
+	}
+	if armAfter.PMISpread != 0 {
+		t.Fatalf("expected PMI dropped automatically once LTV <= 80%%, got %.4f", armAfter.PMISpread)
+	}
+	if armAfter.AnnualRate > 0.086 {
+		t.Fatalf("expected ARM reset capped by +2%% per reset, got %.4f", armAfter.AnnualRate)
+	}
+	if prime.BaseStats["core:stat:credit_score"] <= 710 {
+		t.Fatalf("expected quarterly credit score seasoning > 710, got %.1f", prime.BaseStats["core:stat:credit_score"])
+	}
+
+	renterPC, _, _ := kernel.GetComponent[modern.PersonComponent](renter, reg, modern.CompPerson)
+	if renter.BaseStats["core:stat:credit_score"] != 645 || renterPC.MortgageLockUntilTick != 0 || renterPC.HousingMode != modern.HousingRoommates || renterPC.LeaseDepositHeld != 0 {
+		t.Fatalf("unexpected eviction penalty: cs=%.1f pc=%+v", renter.BaseStats["core:stat:credit_score"], renterPC)
+	}
+	if driver.BaseStats["core:stat:credit_score"] != 615 || car.Alive || autoLoan.Alive {
+		t.Fatalf("expected auto repo -65 CS, dead car & inactive loan: cs=%.1f carAlive=%v loanAlive=%v", driver.BaseStats["core:stat:credit_score"], car.Alive, autoLoan.Alive)
+	}
+	if clBroke.BaseStats["core:stat:credit_score"] >= 655 {
+		t.Fatalf("expected credit line arrears & high utilization credit hit (<655), got %.1f", clBroke.BaseStats["core:stat:credit_score"])
+	}
+
+	// Verify WorldState.RedenominateAll + EventCurrencyRedenominated rescales both Contracts AND KindLoan once cleanly (no double scaling).
+	ws.Ledger.FXRates["usd"] = 1.0
+	amtBefore := ws.Contracts.Get(mortContractID).Amount
+	prinBefore := armAfter.RemainingPrincipal
+	if err := ws.RedenominateAll("usd", 1000); err != nil {
+		t.Fatalf("RedenominateAll: %v", err)
+	}
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: "ignored"})
+	_ = bus.Drain(ctx)
+	amtAfter := ws.Contracts.Get(mortContractID).Amount
+	armRedenom, _, _ := kernel.GetComponent[modern.LoanComponent](armLoan, reg, modern.CompLoan)
+	if amtAfter < amtBefore/1100 || amtAfter > amtBefore/900 {
+		t.Fatalf("expected contract scaled once by ~1000x (%d -> %d)", amtBefore, amtAfter)
+	}
+	if armRedenom.RemainingPrincipal < prinBefore/1100 || armRedenom.RemainingPrincipal > prinBefore/900 {
+		t.Fatalf("expected KindLoan RemainingPrincipal scaled once by ~1000x (%d -> %d)", prinBefore, armRedenom.RemainingPrincipal)
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("VerifyConservation: %v", err)
+	}
+}
+
+func TestAccountingPayoffCreditLineReuseCreditCapAndMortgagePremisesUnlink(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(154, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, tr.ID, "usd", 100_000_000, "init")
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 100_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{"modern:stat:policy_rate": 0.05}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID, MedianFormalWage: 500_000})
+
+	// 1. Fixed mortgage paying off completely on tick 3 + reusable credit line paying down to 0 + 850 credit score seasoning.
+	payer := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 848}})
+	ws.ActiveActorID = payer.ID
+	_ = ws.Ledger.Mint(0, payer.ID, "usd", 20_000_000, "cash")
+	_ = kernel.SetComponent(payer, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 36, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, HousingMode: modern.HousingOwnedPrimary,
+	})
+	home := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	mortCID := ws.Contracts.Add(kernel.Contract{
+		Kind: "mortgage", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt,
+		Payer: payer.ID, Payee: tr.ID, Resource: "usd", Amount: 200_000, CollateralEntityID: home.ID, Active: true,
+	}).ID
+	mortLoan := ws.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, CreatedAt: 0, Alive: true})
+	_ = kernel.SetComponent(mortLoan, reg, modern.CompLoan, modern.LoanComponent{
+		LoanKind: modern.LoanKindMortgage, RateType: modern.RateTypeFixed, Currency: "usd", LenderID: tr.ID,
+		CollateralEntityID: home.ID, ContractID: mortCID, OriginalPrincipal: 200_000, RemainingPrincipal: 180_000,
+		AnnualRate: 0.04, TermMonths: 1, RemainingMonths: 1,
+	})
+	_ = kernel.SetComponent(home, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PurchasePrice: 10_000_000, CurrentValue: 10_000_000, IsPrimary: true, LoanEntityID: mortLoan.ID,
+	})
+	ws.Graph.Add(kernel.Relation{From: payer.ID, To: home.ID, Kind: kernel.RelOwns})
+	ws.Graph.Add(kernel.Relation{From: payer.ID, To: mortLoan.ID, Kind: kernel.RelOwes})
+
+	clCID := ws.Contracts.Add(kernel.Contract{
+		Kind: "credit_line", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityUnsecuredDebt,
+		Payer: payer.ID, Payee: hh.ID, Resource: "usd", Amount: 30_000, Active: true,
+	}).ID
+	clLoan := ws.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, CreatedAt: 0, Alive: true})
+	_ = kernel.SetComponent(clLoan, reg, modern.CompLoan, modern.LoanComponent{
+		LoanKind: modern.LoanKindCreditLine, RateType: modern.RateTypeVariable, Currency: "usd", LenderID: hh.ID,
+		ContractID: clCID, OriginalPrincipal: 2_000, RemainingPrincipal: 2_000, CreditLimit: 1_000_000,
+		AnnualRate: 0.14, BaseSpread: 0.10, ResetCadenceTicks: 1, NextResetTick: 24,
+	})
+	ws.Graph.Add(kernel.Relation{From: payer.ID, To: clLoan.ID, Kind: kernel.RelOwes})
+
+	// 2. Mortgage default on CRE premises + primary home with local parent downgrades HousingMode & unlinks firm.
+	parent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(parent, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 62, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	defaulter := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 660}})
+	_ = kernel.SetComponent(defaulter, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 31, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, HousingMode: modern.HousingOwnedPrimary,
+	})
+	ws.Graph.Add(kernel.Relation{From: defaulter.ID, To: parent.ID, Kind: kernel.RelParent, Strength: 75})
+	biz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	cre := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	creLoan := ws.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, Alive: true})
+	_ = kernel.SetComponent(biz, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, PremisesPropertyID: cre.ID})
+	_ = kernel.SetComponent(cre, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", IsPrimary: true, OccupiedByBusinessID: biz.ID, LoanEntityID: creLoan.ID,
+	})
+	ws.Graph.Add(kernel.Relation{From: defaulter.ID, To: cre.ID, Kind: kernel.RelOwns})
+	defCID := ws.Contracts.Add(kernel.Contract{
+		Kind: "mortgage", Direction: kernel.DirectionOutflow, Priority: kernel.PrioritySecuredDebt,
+		Payer: defaulter.ID, Payee: tr.ID, Resource: "usd", Amount: 250_000, CollateralEntityID: cre.ID,
+		OnDefault: kernel.DefaultGracePeriod, GraceLimit: 1, Active: true,
+	}).ID
+	_ = kernel.SetComponent(creLoan, reg, modern.CompLoan, modern.LoanComponent{
+		LoanKind: modern.LoanKindMortgage, RateType: modern.RateTypeFixed, Currency: "usd", LenderID: tr.ID,
+		CollateralEntityID: cre.ID, ContractID: defCID, OriginalPrincipal: 5_000_000, RemainingPrincipal: 5_000_000,
+	})
+	ws.Graph.Add(kernel.Relation{From: defaulter.ID, To: creLoan.ID, Kind: kernel.RelOwes})
+
+	bus := kernel.NewEventBus()
+	sys := accounting.New()
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	ws.Clock.Tick = 24
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 24: %v", err)
+	}
+	homeAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](home, reg, modern.CompProperty)
+	if mortLoan.Alive || homeAfter.LoanEntityID != 0 {
+		t.Fatalf("expected paid-off mortgage dead and Property LoanEntityID cleared, got alive=%v loanID=%d", mortLoan.Alive, homeAfter.LoanEntityID)
+	}
+	if !clLoan.Alive || ws.Contracts.Get(clCID).Active {
+		t.Fatalf("expected paid credit line contract closed while Loan entity stays alive reusable, got loanAlive=%v cActive=%v", clLoan.Alive, ws.Contracts.Get(clCID).Active)
+	}
+	if payer.BaseStats["core:stat:credit_score"] != 850 {
+		t.Fatalf("expected 24m credit age + on-time payments to reach 850 cap, got %.1f", payer.BaseStats["core:stat:credit_score"])
+	}
+	defPC, _, _ := kernel.GetComponent[modern.PersonComponent](defaulter, reg, modern.CompPerson)
+	bizAfter, _, _ := kernel.GetComponent[modern.FirmComponent](biz, reg, modern.CompFirm)
+	if defPC.HousingMode != modern.HousingParents || bizAfter.PremisesPropertyID != 0 || creLoan.Alive {
+		t.Fatalf("expected mortgage foreclosure to fallback parents & unlink CRE firm: pc=%+v biz=%+v loanAlive=%v", defPC, bizAfter, creLoan.Alive)
+	}
+}

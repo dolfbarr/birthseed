@@ -330,4 +330,60 @@ func TestGMOverheadReducesEBITDAHybridDragMilestoneAndInsolvency(t *testing.T) {
 	if fcHandover.MonthlyPayroll >= fcPlainGM.MonthlyPayroll {
 		t.Fatalf("expected 50%% GM overhead discount during handover (%d vs %d)", fcHandover.MonthlyPayroll, fcPlainGM.MonthlyPayroll)
 	}
+
+	// 5. Own-CRE Premises 35% carry savings, +5% productivity boost when Condition>=75 & Renovation>=1, and insolvency cleanup.
+	creProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(creProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassOffice, PropertyTier: modern.CommGradeMid,
+		PurchasePrice: 40_000_000, CurrentValue: 40_000_000, Condition: 90, RenovationLevel: 1, CapacityHeadcount: 15,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: creProp.ID, Kind: kernel.RelOwns})
+
+	rentingBiz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	ownCREBiz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = ws.Ledger.Mint(0, rentingBiz.ID, "usd", 5_000_000, "seed")
+	_ = ws.Ledger.Mint(0, ownCREBiz.ID, "usd", 5_000_000, "seed")
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: rentingBiz.ID, Kind: kernel.RelOwns})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: ownCREBiz.ID, Kind: kernel.RelOwns})
+	_ = kernel.SetComponent(rentingBiz, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 6, PlayerOwned: true, HasGM: true, Productivity: 1.0,
+	})
+	_ = kernel.SetComponent(ownCREBiz, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 6, PlayerOwned: true, HasGM: true, Productivity: 1.0, PremisesPropertyID: creProp.ID,
+	})
+	crePropVal, _, _ := kernel.GetComponent[modern.PropertyComponent](creProp, reg, modern.CompProperty)
+	crePropVal.OccupiedByBusinessID = ownCREBiz.ID
+	_ = kernel.SetComponent(creProp, reg, modern.CompProperty, crePropVal)
+
+	ws.Clock.Tick = 13
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("cre premises tick: %v", err)
+	}
+	fcRenting, _, _ := kernel.GetComponent[modern.FirmComponent](rentingBiz, reg, modern.CompFirm)
+	fcOwnCRE, _, _ := kernel.GetComponent[modern.FirmComponent](ownCREBiz, reg, modern.CompFirm)
+	if fcOwnCRE.MonthlyPremisesCost >= fcRenting.MonthlyPremisesCost {
+		t.Fatalf("expected own-CRE 35%% carry < market premises rent (%d vs %d)", fcOwnCRE.MonthlyPremisesCost, fcRenting.MonthlyPremisesCost)
+	}
+	if fcOwnCRE.MonthlyRevenue <= fcRenting.MonthlyRevenue {
+		t.Fatalf("expected +5%% renovated own-CRE revenue boost (%d vs %d)", fcOwnCRE.MonthlyRevenue, fcRenting.MonthlyRevenue)
+	}
+
+	// Insolvent CRE-occupying business cleanly unlinks OccupiedByBusinessID -> 0 and VacantMonths -> 2.
+	insolventCRE := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true})
+	_ = kernel.SetComponent(insolventCRE, reg, modern.CompFirm, modern.FirmComponent{
+		CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 5, PlayerOwned: true, HasGM: true,
+		Productivity: 0.4, DistressStreak: 3, PricingLever: -0.20, PremisesPropertyID: creProp.ID,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: insolventCRE.ID, Kind: kernel.RelOwns})
+	crePropVal.OccupiedByBusinessID = insolventCRE.ID
+	_ = kernel.SetComponent(creProp, reg, modern.CompProperty, crePropVal)
+	country.BaseStats["modern:stat:gdp_growth"] = -0.35
+	ws.Clock.Tick = 14
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("insolvent cre tick: %v", err)
+	}
+	creAfterInsolv, _, _ := kernel.GetComponent[modern.PropertyComponent](creProp, reg, modern.CompProperty)
+	if creAfterInsolv.OccupiedByBusinessID != 0 || creAfterInsolv.VacantMonths != 2 {
+		t.Fatalf("expected bankruptcy to unlink CRE premises & set 2m vacancy, got %+v", creAfterInsolv)
+	}
 }

@@ -406,8 +406,8 @@ func ComputeBusinessPremisesRent(scaledMedianWage kernel.Amount, rentIndex float
 	case "energy", "defense":
 		sectorMult = 0.90
 	}
-	// Calibrated so solo founder pays ~0.40x Base1BR and scales linearly with staff headcount.
-	rent := float64(base1BR) * (0.35 + 0.045*float64(hc)) * sectorMult
+	// Calibrated so solo founder pays ~0.145x Base1BR and scales linearly without bankrupting early micro-firms.
+	rent := float64(base1BR) * (0.12 + 0.025*float64(hc)) * sectorMult
 	amt := kernel.Amount(math.Round(rent))
 	if amt < 100 {
 		amt = 100

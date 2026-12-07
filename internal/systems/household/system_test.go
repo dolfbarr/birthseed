@@ -129,13 +129,13 @@ func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
 		t.Fatal("expected at least one capital visibility audit for $10M net worth over 600 monthly checks")
 	}
 
-	// Test redenomination rescaling of property and item.
+	// Test redenomination rescaling of items (properties are rescaled solely by housing.System).
 	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
 	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: "bad"})
 	_ = bus.Drain(ctx)
-	propAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](p1, reg, modern.CompProperty)
-	if propAfter.CurrentValue >= 100_000 {
-		t.Fatalf("expected property value rescaled /1000, got %d", propAfter.CurrentValue)
+	itemAfter, _, _ := kernel.GetComponent[modern.ItemComponent](item, reg, modern.CompItem)
+	if itemAfter.PurchasePrice != 1_000 {
+		t.Fatalf("expected item purchase price rescaled /1000 (1M -> 1k), got %d", itemAfter.PurchasePrice)
 	}
 }
 
@@ -967,5 +967,108 @@ func TestHouseholdParentalLeaveExpirationBWAndStress(t *testing.T) {
 	}
 	if actor.BaseStats["core:stat:stress"] <= stressBefore {
 		t.Fatalf("expected stress increase on NomadBurnoutActive: before=%.2f after=%.2f", stressBefore, actor.BaseStats["core:stat:stress"])
+	}
+}
+
+func TestHouseholdDecoupledLivingLeaseDedupCREBandwidthOvercrowdingAndAge18Housing(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(218, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "init")
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID, GDPPerCapitaUSD: 80_000,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0,
+	})
+
+	// 1. Active lease avoids double rent deduction in household upkeep (only livingLocal deducted).
+	tenant := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 20}})
+	_ = ws.Ledger.Mint(0, tenant.ID, "usd", 5_000_000, "tenant_cash")
+	leaseID := ws.Contracts.Add(kernel.Contract{
+		Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: tenant.ID, Payee: hh.ID, Resource: "usd", Amount: 180_000, Active: true,
+	}).ID
+	tenantPC := modern.PersonComponent{
+		AgeYears: 27, BirthTick: -324, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		LifestyleTier: modern.LifestyleModest, HousingMode: modern.HousingRent, HousingTier: modern.Tier1BR,
+		PrimaryLeaseContractID: leaseID, LeaseDepositHeld: 270_000,
+	}
+	_ = kernel.SetComponent(tenant, reg, modern.CompPerson, tenantPC)
+
+	// 2. Luxury lifestyle + studio apartment still only pays studio rent (decoupled housing & consumption!).
+	rentStudioLux, livingLux, _ := household.EstimateMonthlyLivingCost(ws, modern.CityComponent{MedianFormalWage: 500_000, RentIndex: 1.0, CostOfLivingMult: 1.0}, modern.CountryComponent{Currency: "usd", CPIIndex: 1.0}, modern.PersonComponent{
+		AgeYears: 27, LifestyleTier: modern.LifestyleLuxury, HousingMode: modern.HousingRent, HousingTier: modern.TierStudio,
+	}, false)
+	rentStudioFrugal, livingFrugal, _ := household.EstimateMonthlyLivingCost(ws, modern.CityComponent{MedianFormalWage: 500_000, RentIndex: 1.0, CostOfLivingMult: 1.0}, modern.CountryComponent{Currency: "usd", CPIIndex: 1.0}, modern.PersonComponent{
+		AgeYears: 27, LifestyleTier: modern.LifestyleFrugal, HousingMode: modern.HousingRent, HousingTier: modern.TierStudio,
+	}, false)
+	if rentStudioLux != rentStudioFrugal || livingLux <= livingFrugal {
+		t.Fatalf("expected studio rent identical regardless of lifestyle (%d vs %d) while living differs (%d vs %d)", rentStudioLux, rentStudioFrugal, livingLux, livingFrugal)
+	}
+
+	// 3. Unmanaged CRE costs 15 BW vs 0 when occupied by business; primary owner pays 0 rent & gets utility discount cleanly.
+	creOwner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10}})
+	_ = ws.Ledger.Mint(0, creOwner.ID, "usd", 5_000_000, "cash")
+	_ = kernel.SetComponent(creOwner, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 34, BirthTick: -408, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		HousingMode: modern.HousingOwnedPrimary, HousingTier: modern.TierStudio,
+	})
+	cre := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(cre, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassOffice, PropertyTier: modern.CommGradeSmall, PurchasePrice: 20_000_000,
+	})
+	ws.Graph.Add(kernel.Relation{From: creOwner.ID, To: cre.ID, Kind: kernel.RelOwns})
+	// Add 2 minor children to a studio dweller -> triggers overcrowding stress delta vs solo!
+	for i := 0; i < 2; i++ {
+		ch := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+		_ = kernel.SetComponent(ch, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 6, BirthTick: -72, ResidenceCityID: city.ID, ResidenceCountryID: country.ID})
+		ws.Graph.Add(kernel.Relation{From: creOwner.ID, To: ch.ID, Kind: kernel.RelParent, Strength: 90})
+	}
+
+	// 4. Child crossing Age 17 -> 18 initializes HousingMode to HousingParents when living local parent exists.
+	parent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(parent, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 45, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	teen := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 90, "core:stat:stress": 10}})
+	_ = kernel.SetComponent(teen, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 17, BirthTick: -216, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+	ws.Graph.Add(kernel.Relation{From: teen.ID, To: parent.ID, Kind: kernel.RelParent, Strength: 85})
+
+	bus := kernel.NewEventBus()
+	sys := household.New()
+	sys.Subscribe(bus)
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("household tick: %v", err)
+	}
+
+	_, expectLiving, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, modern.CityComponent{MedianFormalWage: 500_000, CostOfLivingMult: 1.0, RentIndex: 1.0}, modern.CountryComponent{Currency: "usd", CPIIndex: 1.0}, tenantPC, false, false, modern.ItemAggregateEffects{})
+	spent := 5_000_000 - ws.Ledger.Balance(tenant.ID, "usd")
+	if spent != expectLiving {
+		t.Fatalf("expected active rent contract to prevent double-charging rent in household upkeep: spent=%d living=%d", spent, expectLiving)
+	}
+	creOwnerAfter, _, _ := kernel.GetComponent[modern.PersonComponent](creOwner, reg, modern.CompPerson)
+	if creOwnerAfter.BandwidthUsed < 15 {
+		t.Fatalf("expected unmanaged CRE property to consume 15 BW, got %d", creOwnerAfter.BandwidthUsed)
+	}
+	teenAfter, _, _ := kernel.GetComponent[modern.PersonComponent](teen, reg, modern.CompPerson)
+	if teenAfter.AgeYears != 18 || teenAfter.HousingMode != modern.HousingParents {
+		t.Fatalf("expected Age 18 transition with local parent to set HousingParents, got %+v", teenAfter)
+	}
+
+	// LeaseDepositHeld redenomination via EventCurrencyRedenominated.
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	_ = bus.Drain(ctx)
+	tenantRedenom, _, _ := kernel.GetComponent[modern.PersonComponent](tenant, reg, modern.CompPerson)
+	if tenantRedenom.LeaseDepositHeld != 270 {
+		t.Fatalf("expected LeaseDepositHeld redenominated 270k -> 270, got %d", tenantRedenom.LeaseDepositHeld)
 	}
 }

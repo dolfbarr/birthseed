@@ -1,0 +1,305 @@
+package housing_test
+
+import (
+	"testing"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/systems/housing"
+)
+
+func TestHousingValuationSyncLeaseRenewalInsuranceClaimAndConservation(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(151, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"modern:stat:unemployment": 0.05,
+		"modern:stat:inflation":    0.03,
+	}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.22,
+		RulingCoalition: modern.CoalitionPopulist, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, RentIndex: 1.0, PropertyIndex: 1.0,
+	})
+
+	owner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, Tags: map[string]bool{"property_insured": true}})
+	ws.ActiveActorID = owner.ID
+	_ = ws.Ledger.Mint(0, owner.ID, "usd", 50_000_000, "actor_seed")
+	leaseID := ws.Contracts.Add(kernel.Contract{
+		Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: owner.ID, Payee: hh.ID, Resource: "usd", Amount: 150_000, ExpiresAt: 1, Active: true,
+	}).ID
+	_ = kernel.SetComponent(owner, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 29, ResidenceCityID: city.ID, ResidenceCountryID: country.ID,
+		HousingMode: modern.HousingRent, HousingTier: modern.Tier1BR, PrimaryLeaseContractID: leaseID,
+	})
+
+	// Investment rental property (high condition -> rent income).
+	rental := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(rental, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PurchasePrice: 30_000_000, CurrentValue: 30_000_000,
+		MonthlyRent: 180_000, ManagedByAgency: true, Condition: 100, RenovationLevel: 1, BaselinePropertyIndex: 1.0,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: rental.ID, Kind: kernel.RelOwns})
+
+	// Degraded property (< 50 condition) with uninsured -> trigger repair path deterministically.
+	wornProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(wornProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PurchasePrice: 25_000_000, CurrentValue: 25_000_000,
+		IsPrimary: true, Condition: 35, BaselinePropertyIndex: 1.0,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: wornProp.ID, Kind: kernel.RelOwns})
+
+	// Dead-business CRE premises must clear OccupiedByBusinessID & enter 2m vacancy.
+	deadBiz := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: false})
+	cre := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(cre, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassOffice, PropertyTier: modern.CommGradeMid,
+		PurchasePrice: 40_000_000, CurrentValue: 40_000_000, OccupiedByBusinessID: deadBiz.ID, Condition: 90,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: cre.ID, Kind: kernel.RelOwns})
+
+	bus := kernel.NewEventBus()
+	sys := housing.New()
+	sys.Subscribe(bus)
+	if sys.Name() != "housing" || sys.Phase() != kernel.PhasePlayer || sys.String() == "" {
+		t.Fatal("unexpected housing metadata")
+	}
+
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	// Simulate rising city PropertyIndex and RentIndex (populist coalition caps annual lease hike!).
+	ci, _, _ := kernel.GetComponent[modern.CityComponent](city, reg, modern.CompCity)
+	ci.PropertyIndex = 1.25
+	ci.RentIndex = 2.00
+	_ = kernel.SetComponent(city, reg, modern.CompCity, ci)
+
+	for tick := kernel.Tick(1); tick <= 36; tick++ {
+		ws.Clock.Tick = tick
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("housing tick %d: %v", tick, err)
+		}
+		_ = bus.Drain(ctx)
+	}
+
+	rentalAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](rental, reg, modern.CompProperty)
+	if rentalAfter.CurrentValue <= 30_000_000 {
+		t.Fatalf("expected live PropertyIndex appreciation on CurrentValue, got %d", rentalAfter.CurrentValue)
+	}
+	creAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](cre, reg, modern.CompProperty)
+	if creAfter.OccupiedByBusinessID != 0 {
+		t.Fatalf("expected stale OccupiedByBusinessID cleared, got %d", creAfter.OccupiedByBusinessID)
+	}
+	renewedLease := ws.Contracts.Get(leaseID)
+	if renewedLease == nil || renewedLease.Amount > 180_000 {
+		t.Fatalf("expected populist rent control cap at 3x CPI+2%% (~173643 vs uncapped ~360000), got %+v", renewedLease)
+	}
+
+	// Verify adult HousingParents falls back cleanly to HousingRoommates without living local parents.
+	parentless := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(parentless, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 20, ResidenceCityID: city.ID, ResidenceCountryID: country.ID, HousingMode: modern.HousingParents,
+	})
+	ws.Clock.Tick++
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	pAfter, _, _ := kernel.GetComponent[modern.PersonComponent](parentless, reg, modern.CompPerson)
+	if pAfter.HousingMode != modern.HousingRoommates {
+		t.Fatalf("expected orphan/parentless adult to transition from parents -> roommates, got %q", pAfter.HousingMode)
+	}
+
+	// Redenomination rescales PropertyComponent deterministically.
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: "ignored"})
+	_ = bus.Drain(ctx)
+	rentalRedenom, _, _ := kernel.GetComponent[modern.PropertyComponent](rental, reg, modern.CompProperty)
+	if rentalRedenom.PurchasePrice != 30_000 {
+		t.Fatalf("expected PurchasePrice redenominated 30M -> 30k, got %d", rentalRedenom.PurchasePrice)
+	}
+
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("SFC conservation failed: %v", err)
+	}
+}
+
+func TestHousingInsuredRepairNeverPrintsCashAndCrossCurrencyCarry(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(215, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		{ID: "eur", Symbol: "€", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	fxPool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, fxPool.ID, "usd", 50_000_000, "fx_usd")
+	_ = ws.Ledger.Mint(0, fxPool.ID, "eur", 50_000_000, "fx_eur")
+
+	trUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hhUS := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	trEU := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hhEU := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hhUS.ID, "usd", 50_000_000, "init")
+	_ = ws.Ledger.Mint(0, hhEU.ID, "eur", 50_000_000, "init")
+
+	usCtry := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(usCtry, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.22, TreasuryID: trUS.ID, HouseholdPoolID: hhUS.ID,
+	})
+	usCity := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(usCity, reg, modern.CompCity, modern.CityComponent{
+		CountryID: usCtry.ID, MedianFormalWage: 500_000, RentIndex: 1.0, PropertyIndex: 1.0, MonthlyDepthUSD: 50_000_000,
+	})
+
+	euCtry := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(euCtry, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "DEU", Currency: "eur", CPIIndex: 1.0, IncomeTaxRate: 0.25, TreasuryID: trEU.ID, HouseholdPoolID: hhEU.ID,
+	})
+	euCity := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(euCity, reg, modern.CompCity, modern.CityComponent{
+		CountryID: euCtry.ID, MedianFormalWage: 400_000, RentIndex: 1.0, PropertyIndex: 1.0, MonthlyDepthUSD: 50_000_000,
+	})
+
+	// Insured broke owner in USA holding worn primary property: cash MUST never increase from insurance!
+	brokeInsured := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, Tags: map[string]bool{"property_insured": true}})
+	ws.ActiveActorID = brokeInsured.ID
+	_ = kernel.SetComponent(brokeInsured, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 35, ResidenceCountryID: usCtry.ID, ResidenceCityID: usCity.ID, HousingMode: modern.HousingOwnedPrimary,
+	})
+	wornProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(wornProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: usCity.ID, Currency: "usd", PurchasePrice: 20_000_000, CurrentValue: 20_000_000,
+		IsPrimary: true, Condition: 35, BaselinePropertyIndex: 1.0,
+	})
+	ws.Graph.Add(kernel.Relation{From: brokeInsured.ID, To: wornProp.ID, Kind: kernel.RelOwns})
+
+	// Resident of Germany owning US property with zero USD but healthy EUR reserves -> cross-currency auto-FX pays USD carry.
+	crossFXOwner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, Tags: map[string]bool{"property_insured": true}})
+	_ = ws.Ledger.Mint(0, crossFXOwner.ID, "eur", 10_000_000, "eur_seed")
+	_ = kernel.SetComponent(crossFXOwner, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 38, ResidenceCountryID: euCtry.ID, ResidenceCityID: euCity.ID, HousingMode: modern.HousingRent,
+	})
+	usRental := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(usRental, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: usCity.ID, Currency: "usd", PurchasePrice: 25_000_000, CurrentValue: 25_000_000,
+		IsPrimary: false, Condition: 35, VacantMonths: 100, BaselinePropertyIndex: 1.0,
+	})
+	ws.Graph.Add(kernel.Relation{From: crossFXOwner.ID, To: usRental.ID, Kind: kernel.RelOwns})
+
+	bus := kernel.NewEventBus()
+	sys := housing.New()
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	for tick := kernel.Tick(1); tick <= 60; tick++ {
+		ws.Clock.Tick = tick
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+		if bal := ws.Ledger.Balance(brokeInsured.ID, "usd"); bal > 0 {
+			t.Fatalf("broke insured owner must never gain cash from insurance repair payout, got %d on tick %d", bal, tick)
+		}
+	}
+	if ws.Ledger.Balance(crossFXOwner.ID, "eur") >= 10_000_000 {
+		t.Fatal("expected cross-currency carry/repair deducted from residence EUR balance via auto-FX")
+	}
+	if ws.Ledger.Balance(trUS.ID, "usd") <= 0 {
+		t.Fatal("expected US treasury to collect property tax settled via owner's EUR auto-FX")
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation: %v", err)
+	}
+}
+
+func TestHousingRentalTurnoverCRELeaseAndEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(315, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{"modern:stat:unemployment": 0.06}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.28, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, RentIndex: 1.0, PropertyIndex: 1.0, MonthlyDepthUSD: 50_000_000,
+	})
+
+	parent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(parent, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 55, ResidenceCountryID: country.ID, ResidenceCityID: city.ID})
+
+	landlord := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = ws.Ledger.Mint(0, landlord.ID, "usd", 200_000_000, "cash")
+	staleLeaseID := ws.Contracts.Add(kernel.Contract{
+		Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: landlord.ID, Payee: hh.ID, Resource: "usd", Amount: 100_000, Active: false,
+	}).ID
+	_ = kernel.SetComponent(landlord, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 24, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
+		HousingMode: modern.HousingParents, PrimaryLeaseContractID: staleLeaseID,
+	})
+	ws.Graph.Add(kernel.Relation{From: landlord.ID, To: parent.ID, Kind: kernel.RelParent, Strength: 75})
+
+	// Retail CRE (worn, discounted ask, vacant) + Warehouse CRE (self-managed, active lease, 0 MonthlyRent fallback).
+	retail := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(retail, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassRetail, PropertyTier: modern.CommGradeSmall,
+		PurchasePrice: 20_000_000, CurrentValue: 20_000_000, Condition: 45, RentAskMult: 0.90, VacantMonths: 1,
+	})
+	ws.Graph.Add(kernel.Relation{From: landlord.ID, To: retail.ID, Kind: kernel.RelOwns})
+
+	warehouse := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(warehouse, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassWarehouse, PropertyTier: modern.CommGradeMid,
+		PurchasePrice: 40_000_000, CurrentValue: 40_000_000, Condition: 85, LeaseMonthsLeft: 1,
+	})
+	ws.Graph.Add(kernel.Relation{From: landlord.ID, To: warehouse.ID, Kind: kernel.RelOwns})
+
+	resRental := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(resRental, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.Tier1BR,
+		PurchasePrice: 15_000_000, CurrentValue: 15_000_000, Condition: 80, RentAskMult: 1.05, VacantMonths: 2,
+	})
+	ws.Graph.Add(kernel.Relation{From: landlord.ID, To: resRental.ID, Kind: kernel.RelOwns})
+
+	bus := kernel.NewEventBus()
+	sys := housing.New()
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	for tick := kernel.Tick(1); tick <= 36; tick++ {
+		ws.Clock.Tick = tick
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+	}
+	landlordAfter, _, _ := kernel.GetComponent[modern.PersonComponent](landlord, reg, modern.CompPerson)
+	if landlordAfter.HousingMode != modern.HousingParents {
+		t.Fatalf("expected adult with living local parent to keep HousingParents, got %q", landlordAfter.HousingMode)
+	}
+	if landlordAfter.PrimaryLeaseContractID != 0 {
+		t.Fatalf("expected inactive stale lease ID cleared, got %d", landlordAfter.PrimaryLeaseContractID)
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation: %v", err)
+	}
+}

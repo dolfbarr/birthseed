@@ -56,6 +56,9 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if v, mErr := kernel.MulDiv(fc.MonthlyPayroll, 1, p.Factor); mErr == nil {
 			fc.MonthlyPayroll = v
 		}
+		if v, mErr := kernel.MulDiv(fc.MonthlyPremisesCost, 1, p.Factor); mErr == nil {
+			fc.MonthlyPremisesCost = v
+		}
 		if v, mErr := kernel.MulDiv(fc.DebtPrincipal, 1, p.Factor); mErr == nil {
 			fc.DebtPrincipal = v
 		}
@@ -81,10 +84,7 @@ func ComputeEquityValue(fc modern.FirmComponent, cashBalance kernel.Amount) kern
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
-	if err := s.tickBusinesses(ctx); err != nil {
-		return err
-	}
-	return s.tickRentalProperties(ctx)
+	return s.tickBusinesses(ctx)
 }
 
 func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
@@ -216,6 +216,24 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
+		usingOwnPremises := false
+		premisesRenovBonus := false
+		if fc.PremisesPropertyID != 0 {
+			if pEnt := ws.Entities.Get(fc.PremisesPropertyID); pEnt != nil && pEnt.Alive {
+				if prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); hasP &&
+					prop.OccupiedByBusinessID == bid && fc.Headcount <= prop.CapacityHeadcount &&
+					(ownerID == 0 || len(ws.Graph.FindBetween(ownerID, fc.PremisesPropertyID, kernel.RelOwns)) > 0) {
+					usingOwnPremises = true
+					if prop.Condition >= 75.0 && prop.RenovationLevel >= 1 {
+						premisesRenovBonus = true
+					}
+				}
+			}
+			if !usingOwnPremises {
+				fc.PremisesPropertyID = 0
+			}
+		}
+
 		// Revenue driven solely by operatingPayroll, owner efficiency/hybrid drag when self-managed, and macro/marketing levers.
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		secBonus := city.SectorBonuses[fc.SectorID]
@@ -227,6 +245,9 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.05, -0.15, 0.15)
 		revMult := clampVal((1.15+gdp*2.0+secBonus)*fc.Productivity*priceMult*mktBoost*warPenalty*noise-float64(fc.Headcount)*0.0005, 0.40, 3.20)
+		if premisesRenovBonus {
+			revMult = clampVal(revMult*1.05, 0.40, 3.20)
+		}
 		if heirHandoverContinuity {
 			revMult = clampVal(revMult*1.10, 0.40, 3.20)
 		}
@@ -280,9 +301,21 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, payOut, "business:payroll", false)
 		}
 
+		marketPremises := modern.ComputeBusinessPremisesRent(scaledWage, city.RentIndex, fc.Headcount, fc.SectorID)
+		premisesCost := marketPremises
+		premisesReason := "business:premises_rent"
+		if usingOwnPremises {
+			premisesCost, _ = kernel.MulDiv(marketPremises, 35, 100)
+			premisesReason = "business:premises_carry"
+		}
+		if premisesCost > 0 && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(bid, fc.Currency) >= premisesCost {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, premisesCost, premisesReason, false)
+		}
+
 		fc.MonthlyRevenue = revenue
 		fc.MonthlyPayroll = totalPayroll
-		ebitda := revenue - totalPayroll - mktCost - lobbyFee
+		fc.MonthlyPremisesCost = premisesCost
+		ebitda := revenue - totalPayroll - mktCost - lobbyFee - premisesCost
 		fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
 		if len(fc.TrailingEBITDA) > 24 {
 			fc.TrailingEBITDA = fc.TrailingEBITDA[len(fc.TrailingEBITDA)-24:]
@@ -354,6 +387,18 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 					}
 				}
 				ws.Contracts.RebuildIndexes()
+				if fc.PremisesPropertyID != 0 {
+					if pEnt := ws.Entities.Get(fc.PremisesPropertyID); pEnt != nil && pEnt.Alive {
+						if prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); hasP && prop.OccupiedByBusinessID == bid {
+							prop.OccupiedByBusinessID = 0
+							if prop.VacantMonths < 2 {
+								prop.VacantMonths = 2
+							}
+							_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompProperty, prop)
+						}
+					}
+					fc.PremisesPropertyID = 0
+				}
 				ent.Alive = false
 				ctx.Bus.Emit(kernel.Event{
 					Type:     modern.EventFirmBankrupt,
@@ -403,73 +448,6 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (*System) tickRentalProperties(ctx *kernel.TickContext) error {
-	ws := ctx.State
-	for _, propID := range ws.Entities.ByKind(kernel.KindProperty) {
-		ent := ws.Entities.Get(propID)
-		if ent == nil || !ent.Alive {
-			continue
-		}
-		prop, has, err := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
-		if err != nil || !has || prop.IsPrimary {
-			continue
-		}
-		cityEnt := ws.Entities.Get(prop.CityID)
-		if cityEnt == nil {
-			continue
-		}
-		city, hasCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
-		if !hasCi {
-			continue
-		}
-		countryEnt := ws.Entities.Get(city.CountryID)
-		if countryEnt == nil {
-			continue
-		}
-		cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
-		if !hasCC || cc.HouseholdPoolID == 0 {
-			continue
-		}
-
-		// Sync property valuation with city PropertyIndex and check vacancy shock.
-		if prop.VacantMonths > 0 {
-			prop.VacantMonths--
-			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
-				return err
-			}
-			continue
-		}
-		unemp := countryEnt.BaseStats[statUnemployment]
-		if ws.RNG.Float64() < clampVal(0.03+unemp*0.35, 0.02, 0.25) {
-			prop.VacantMonths = 2
-			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
-				return err
-			}
-			continue
-		}
-
-		// Pay monthly rental income (0.45% of purchase price * RentIndex, minus 10% agency fee if managed).
-		rent := prop.MonthlyRent
-		if rent <= 0 {
-			bps := int64(math.Round(45.0 * clampVal(city.RentIndex, 0.4, 5.0)))
-			rent, _ = kernel.MulDiv(prop.PurchasePrice, bps, 10_000)
-		}
-		if prop.ManagedByAgency && rent > 0 {
-			rent, _ = kernel.MulDiv(rent, 90, 100)
-		}
-		if rent > 0 {
-			for _, own := range ws.Graph.Incoming(propID, kernel.RelOwns) {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, own.From, prop.Currency, rent, "property:rent", true)
-				break
-			}
-		}
-		if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 			return err
 		}
 	}

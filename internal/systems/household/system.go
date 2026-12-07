@@ -59,28 +59,6 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		return nil
 	}
 	ws := ctx.State
-	for _, propID := range ws.Entities.ByKind(kernel.KindProperty) {
-		ent := ws.Entities.Get(propID)
-		if ent == nil {
-			continue
-		}
-		pc, has, err := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
-		if err != nil || !has || pc.Currency != p.Currency {
-			continue
-		}
-		if v, mErr := kernel.MulDiv(pc.PurchasePrice, 1, p.Factor); mErr == nil {
-			pc.PurchasePrice = maxAmount(v, 100)
-		}
-		if v, mErr := kernel.MulDiv(pc.CurrentValue, 1, p.Factor); mErr == nil {
-			pc.CurrentValue = maxAmount(v, 100)
-		}
-		if v, mErr := kernel.MulDiv(pc.MonthlyRent, 1, p.Factor); mErr == nil {
-			pc.MonthlyRent = v
-		}
-		if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, pc); err != nil {
-			return err
-		}
-	}
 	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
 		ent := ws.Entities.Get(itemID)
 		if ent == nil {
@@ -140,6 +118,14 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			if v, mErr := kernel.MulDiv(tf.InitialPrincipal, 1, p.Factor); mErr == nil {
 				tf.InitialPrincipal = maxAmount(v, 1)
 				changed = true
+			}
+		}
+		if pc.LeaseDepositHeld > 0 {
+			if _, cc, okGeo := s.personGeo(ctx, pc); okGeo && cc.Currency == p.Currency {
+				if v, mErr := kernel.MulDiv(pc.LeaseDepositHeld, 1, p.Factor); mErr == nil {
+					pc.LeaseDepositHeld = maxAmount(v, 1)
+					changed = true
+				}
 			}
 		}
 		if changed {
@@ -574,8 +560,12 @@ func (s *System) buildStressContext(
 						vacantRentalCount++
 					}
 				}
-				if pc.AgeYears >= 18 && !prop.ManagedByAgency {
-					used += 10
+				if pc.AgeYears >= 18 && !prop.ManagedByAgency && prop.OccupiedByBusinessID == 0 {
+					if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+						used += 15
+					} else {
+						used += 10
+					}
 				}
 			}
 		case kernel.KindFirm, kernel.KindBusiness:
@@ -982,6 +972,9 @@ func (s *System) buildStressContext(
 		ConscriptionCivilian:      pc.Conscription.Status == modern.ConscriptionStatusCivilian,
 		ConscriptionWeekend:       pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription),
 		HealthAmbientStressOffset: healthAmbOffset,
+		HousingMode:               pc.HousingMode,
+		HousingTier:               pc.HousingTier,
+		OvercrowdedSlots:          modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, len(minorChildAgesMo)),
 	}
 
 	socialAtten := math.Min(0.12, 0.03*float64(supportCount))
@@ -1069,6 +1062,18 @@ func EstimateMonthlyLivingCost(
 	if pc.AgeYears < 18 {
 		return 0, 0, 0
 	}
+	if pc.HousingMode != "" {
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		livingLocal = modern.ComputeBaseLivingCost(scaledWage, city.CostOfLivingMult, pc.LifestyleTier)
+		if !ownsPrimary && pc.HousingMode != modern.HousingOwnedPrimary {
+			rentLocal = modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, modern.IsShortStayNomadRent(pc, ws.Clock.Tick))
+		}
+		if livingLocal < 50 {
+			livingLocal = 50
+		}
+		return rentLocal, livingLocal, rentLocal + livingLocal
+	}
+
 	redenom := ws.RedenomFactor[cc.Currency]
 	if redenom <= 0 {
 		redenom = 1.0
@@ -1136,7 +1141,7 @@ func EstimateMonthlyLivingCostWithItems(
 	}
 	if agg.UtilLivingDiscount > 0 {
 		utilBps := int64(math.Round(clamp(agg.UtilLivingDiscount, 0, 0.25) * 10_000))
-		if ownsPrimary {
+		if ownsPrimary && rentLocal > 0 {
 			if saved, err := kernel.MulDiv(rentLocal, utilBps, 10_000); err == nil && saved > 0 {
 				rentLocal -= saved
 				if rentLocal < 50 {
@@ -1199,7 +1204,13 @@ func (s *System) payMonthlyUpkeep(
 		return
 	}
 	sharedHousing := modern.HasSharedHousingPartner(ws, ctx.Components, ent.ID, pc.ResidenceCityID)
-	_, _, upkeep := EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, ownsPrimary, sharedHousing, agg)
+	_, livingLocal, upkeep := EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, ownsPrimary, sharedHousing, agg)
+	if pc.PrimaryLeaseContractID != 0 {
+		if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+			// Primary rent is settled via the priority-1 ContractStore lease contract; avoid double charging.
+			upkeep = livingLocal
+		}
+	}
 	if len(minorChildAgesMo) > 0 || len(nonCustodialAgesMo) > 0 {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
@@ -1551,6 +1562,22 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 						"Child": kernel.EntityParam(ent.ID),
 					}), nil)
 				}
+			}
+		}
+		if pc.HousingMode == "" {
+			hasLocalParent := false
+			for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+				if pEnt := ws.Entities.Get(edge.To); pEnt != nil && pEnt.Alive && edge.Strength >= 45 {
+					if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP && ppc.ResidenceCityID == pc.ResidenceCityID {
+						hasLocalParent = true
+						break
+					}
+				}
+			}
+			if hasLocalParent {
+				pc.HousingMode = modern.HousingParents
+			} else {
+				pc.HousingMode = modern.HousingRoommates
 			}
 		}
 		if hasGeo && !pc.ComingOfAgeGiftPaid && city.MedianFormalWage > 0 {

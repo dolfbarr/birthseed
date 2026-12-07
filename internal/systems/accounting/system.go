@@ -17,13 +17,56 @@ const (
 )
 
 // System pays Sovereign Bond yields, executes Inflow-First / Priority-Outflow contract settlement
-// with atomic PayWithAutoFX, handles non-crashing defaults & foreclosure, and verifies ledger conservation.
+// with atomic PayWithAutoFX, handles loan resets/amortization/PMI/credit-score seasoning, handles defaults & foreclosure, and verifies ledger conservation.
 type System struct{}
 
 func New() *System { return &System{} }
 
 func (*System) Name() string        { return "accounting" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseAccounting }
+
+// Subscribe wires currency redenomination rescaling for all KindLoan debt entities.
+// ContractStore amounts are already rescaled by kernel WorldState.RedenominateAll prior to event publication.
+func (s *System) Subscribe(bus *kernel.EventBus) {
+	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
+}
+
+func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
+	p, ok := e.Payload.(modern.CurrencyRedenominatedPayload)
+	if !ok || p.Factor <= 1 {
+		return nil
+	}
+	ws := ctx.State
+	for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+		ent := ws.Entities.Get(loanID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		lc, has, err := kernel.GetComponent[modern.LoanComponent](ent, ctx.Components, modern.CompLoan)
+		if err != nil || !has || lc.Currency != p.Currency {
+			continue
+		}
+		if lc.OriginalPrincipal > 0 {
+			if v, mErr := kernel.MulDiv(lc.OriginalPrincipal, 1, p.Factor); mErr == nil {
+				lc.OriginalPrincipal = maxAmount(v, 1)
+			}
+		}
+		if lc.RemainingPrincipal > 0 {
+			if v, mErr := kernel.MulDiv(lc.RemainingPrincipal, 1, p.Factor); mErr == nil {
+				lc.RemainingPrincipal = maxAmount(v, 1)
+			}
+		}
+		if lc.CreditLimit > 0 {
+			if v, mErr := kernel.MulDiv(lc.CreditLimit, 1, p.Factor); mErr == nil {
+				lc.CreditLimit = maxAmount(v, 1)
+			}
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompLoan, lc); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
@@ -61,13 +104,50 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
+	// 2b. Reset variable-rate loans (ARMs every 12m capped +/-2% & +6% life cap; credit lines monthly).
+	if err := s.processVariableLoanResets(ctx); err != nil {
+		return err
+	}
+
+	// Map ContractID -> KindLoan entity deterministically via sorted ByKind iteration.
+	loanByContract := make(map[kernel.ContractID]kernel.EntityID)
+	for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+		ent := ws.Entities.Get(loanID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		if lc, has, err := kernel.GetComponent[modern.LoanComponent](ent, ctx.Components, modern.CompLoan); err == nil && has && lc.ContractID != 0 {
+			loanByContract[lc.ContractID] = loanID
+		}
+	}
+
 	// 3. Priority Outflows in strict (Priority ASC, CreatedAt ASC, ContractID ASC) order with atomic PayWithAutoFX.
+	needRebuild := false
+	settledOnTime := make(map[kernel.EntityID]int)
 	for _, c := range ws.Contracts.ActiveOutflows() {
 		if c.Amount <= 0 {
 			continue
 		}
 		resCcy, depthUSD := s.payerFXContext(ctx, c.Payer, c.Resource)
-		err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, c.Payer, c.Payee, c.Resource, resCcy, c.Amount, depthUSD, "contract:"+c.Kind)
+		loanEntID, hasLoan := loanByContract[c.ID]
+		var loanEnt *kernel.Entity
+		var lc modern.LoanComponent
+		var hasLC bool
+		dueAmount := c.Amount
+		if hasLoan {
+			loanEnt = ws.Entities.Get(loanEntID)
+			if loanEnt != nil && loanEnt.Alive {
+				lc, hasLC, _ = kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan)
+				if hasLC && lc.RemainingPrincipal > 0 {
+					maxDue := lc.RemainingPrincipal + modern.MonthlyLoanInterest(lc.RemainingPrincipal, lc.AnnualRate)
+					if maxDue > 0 && dueAmount > maxDue {
+						dueAmount = maxDue
+					}
+				}
+			}
+		}
+
+		err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, c.Payer, c.Payee, c.Resource, resCcy, dueAmount, depthUSD, "contract:"+c.Kind)
 		if err == nil {
 			c.MissedStreak = 0
 			if c.ArrearsAmount > 0 {
@@ -85,10 +165,88 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 				}
 			}
+			if c.ArrearsAmount == 0 && (c.Kind == "rent" || c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || strings.HasPrefix(c.Kind, "student_loan")) {
+				settledOnTime[c.Payer]++
+			}
+			if hasLC && loanEnt != nil {
+				interest := modern.MonthlyLoanInterest(lc.RemainingPrincipal, lc.AnnualRate)
+				principalPaid := dueAmount - interest
+				if principalPaid < 0 {
+					principalPaid = 0
+				}
+				if principalPaid > lc.RemainingPrincipal {
+					principalPaid = lc.RemainingPrincipal
+				}
+				lc.RemainingPrincipal -= principalPaid
+				if lc.RemainingMonths > 0 {
+					lc.RemainingMonths--
+				}
+				if lc.LoanKind == modern.LoanKindMortgage && lc.PMISpread > 0 && lc.CollateralEntityID != 0 && lc.RemainingPrincipal > 0 {
+					if propEnt := ws.Entities.Get(lc.CollateralEntityID); propEnt != nil && propEnt.Alive {
+						if prop, hasProp, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasProp && prop.CurrentValue > 0 {
+							if float64(lc.RemainingPrincipal)/float64(prop.CurrentValue) <= 0.8001 {
+								oldPMI := lc.PMISpread
+								lc.PMISpread = 0
+								lc.AnnualRate = clampFloat(lc.AnnualRate-oldPMI, 0.02, 0.48)
+								remMo := lc.RemainingMonths
+								if remMo < 1 {
+									remMo = 1
+								}
+								c.Amount = modern.AmortizedMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate, remMo)
+							}
+						}
+					}
+				}
+				if lc.RemainingPrincipal <= 0 && c.ArrearsAmount == 0 {
+					lc.RemainingPrincipal = 0
+					lc.RemainingMonths = 0
+					c.Active = false
+					needRebuild = true
+					if lc.LoanKind == modern.LoanKindCreditLine {
+						c.Amount = 0
+					} else {
+						loanEnt.Alive = false
+						if lc.CollateralEntityID != 0 {
+							if propEnt := ws.Entities.Get(lc.CollateralEntityID); propEnt != nil && propEnt.Alive {
+								if prop, hasProp, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasProp && prop.LoanEntityID == loanEnt.ID {
+									prop.LoanEntityID = 0
+									_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
+								}
+							}
+						}
+						ctx.Bus.Emit(kernel.Event{
+							Type:     modern.EventContractPaidOff,
+							Tick:     ws.Clock.Tick,
+							Seq:      ws.NextEventSeq(),
+							SourceID: c.Payer,
+							Payload: modern.ContractPaidOffPayload{
+								ContractID: c.ID,
+								PayerID:    c.Payer,
+								PayeeID:    c.Payee,
+								Kind:       c.Kind,
+								Resource:   c.Resource,
+							},
+						})
+						if c.Payer == ws.ActiveActorID {
+							ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.loan_paid_off", map[string]kernel.ParamValue{
+								"Kind": kernel.RefParam(kernel.NewTextRef("modern.loan_kind."+lc.LoanKind, nil)),
+							}), nil)
+						}
+					}
+				} else if lc.LoanKind == modern.LoanKindCreditLine && lc.RemainingPrincipal > 0 {
+					// Adjust revolving minimum payment dynamically after principal draw/repay.
+					c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, s.payerScaledWage(ctx, c.Payer))
+				}
+				if err := kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc); err != nil {
+					return err
+				}
+				continue
+			}
+
 			if c.ExpiresAt > 0 && c.ExpiresAt <= ws.Clock.Tick+1 && c.MissedStreak == 0 && c.ArrearsAmount == 0 &&
 				(c.Kind == "mortgage" || strings.HasPrefix(c.Kind, "student_loan")) {
 				c.Active = false
-				ws.Contracts.RebuildIndexes()
+				needRebuild = true
 				ctx.Bus.Emit(kernel.Event{
 					Type:     modern.EventContractPaidOff,
 					Tick:     ws.Clock.Tick,
@@ -110,9 +268,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 			continue
 		}
-		if defErr := s.handleDefault(ctx, c); defErr != nil {
+		if defErr := s.handleDefault(ctx, c, loanByContract); defErr != nil {
 			return defErr
 		}
+	}
+	if needRebuild {
+		ws.Contracts.RebuildIndexes()
+	}
+
+	// 4. Quarterly credit score seasoning & credit-line utilization updates (strictly Tick > 0 && Tick%3 == 0).
+	if ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 {
+		s.processQuarterlyCreditScore(ctx, settledOnTime)
 	}
 
 	return ws.Ledger.VerifyConservation()
@@ -238,7 +404,7 @@ func (*System) payerFXContext(ctx *kernel.TickContext, payerID kernel.EntityID, 
 	return fallback, 1_000_000_000
 }
 
-func (*System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract) error {
+func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loanByContract map[kernel.ContractID]kernel.EntityID) error {
 	ws := ctx.State
 	c.MissedStreak++
 	foreclosed := false
@@ -258,28 +424,93 @@ func (*System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract) error 
 		if c.MissedStreak >= limit {
 			foreclosed = true
 			c.Active = false
-			if payer := ws.Entities.Get(c.Payer); payer != nil {
-				cs := payer.BaseStats[statCreditScore] - 80
-				if cs < 300 {
-					cs = 300
+			payer := ws.Entities.Get(c.Payer)
+			switch c.Kind {
+			case "rent":
+				if payer != nil {
+					payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-35, 300, 850)
+					if pc, ok, err := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson); err == nil && ok {
+						pc.LeaseDepositHeld = 0
+						pc.PrimaryLeaseContractID = 0
+						if hasLivingLocalParent(ws, ctx.Components, payer.ID, pc.ResidenceCityID) {
+							pc.HousingMode = modern.HousingParents
+						} else {
+							pc.HousingMode = modern.HousingRoommates
+						}
+						_ = kernel.SetComponent(payer, ctx.Components, modern.CompPerson, pc)
+					}
 				}
-				payer.BaseStats[statCreditScore] = cs
-				if pc, ok, err := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson); err == nil && ok {
-					pc.MortgageLockUntilTick = ws.Clock.Tick + 36
-					_ = kernel.SetComponent(payer, ctx.Components, modern.CompPerson, pc)
+			case "auto_loan":
+				if payer != nil {
+					payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-65, 300, 850)
 				}
-			}
-			// Seize collateral entity if attached and convert remaining unpaid arrears to recourse Priority-4 debt.
-			if c.CollateralEntityID != 0 {
-				for _, own := range ws.Graph.FindBetween(c.Payer, c.CollateralEntityID, kernel.RelOwns) {
-					ws.Graph.Remove(own)
+				if c.CollateralEntityID != 0 {
+					for _, own := range ws.Graph.FindBetween(c.Payer, c.CollateralEntityID, kernel.RelOwns) {
+						ws.Graph.Remove(own)
+					}
+					ws.Graph.Add(kernel.Relation{
+						From:      c.Payee,
+						To:        c.CollateralEntityID,
+						Kind:      kernel.RelOwns,
+						CreatedAt: ws.Clock.Tick,
+					})
+					if vEnt := ws.Entities.Get(c.CollateralEntityID); vEnt != nil {
+						vEnt.Alive = false
+					}
+					ws.Modifiers.RemoveBySourceTag(fmt.Sprintf("item:%d", c.CollateralEntityID))
+					if payer != nil && ctx.Catalog != nil {
+						modern.RebuildActorItemTags(ws, ctx.Components, ctx.Catalog, payer)
+					}
 				}
-				ws.Graph.Add(kernel.Relation{
-					From:      c.Payee,
-					To:        c.CollateralEntityID,
-					Kind:      kernel.RelOwns,
-					CreatedAt: ws.Clock.Tick,
-				})
+				deactivateLoanEntity(ws, loanByContract[c.ID])
+			default: // "mortgage" and other secured property defaults
+				if payer != nil {
+					payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-80, 300, 850)
+					if pc, ok, err := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson); err == nil && ok {
+						pc.MortgageLockUntilTick = ws.Clock.Tick + 36
+						if c.CollateralEntityID != 0 {
+							if propEnt := ws.Entities.Get(c.CollateralEntityID); propEnt != nil {
+								if prop, hasProp, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasProp && prop.IsPrimary {
+									if hasLivingLocalParent(ws, ctx.Components, payer.ID, pc.ResidenceCityID) {
+										pc.HousingMode = modern.HousingParents
+									} else {
+										pc.HousingMode = modern.HousingRoommates
+									}
+								}
+							}
+						}
+						_ = kernel.SetComponent(payer, ctx.Components, modern.CompPerson, pc)
+					}
+				}
+				// Seize collateral property entity if attached and unlink active business premises / loan link cleanly.
+				if c.CollateralEntityID != 0 {
+					for _, own := range ws.Graph.FindBetween(c.Payer, c.CollateralEntityID, kernel.RelOwns) {
+						ws.Graph.Remove(own)
+					}
+					ws.Graph.Add(kernel.Relation{
+						From:      c.Payee,
+						To:        c.CollateralEntityID,
+						Kind:      kernel.RelOwns,
+						CreatedAt: ws.Clock.Tick,
+					})
+					if propEnt := ws.Entities.Get(c.CollateralEntityID); propEnt != nil {
+						if prop, hasProp, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasProp {
+							if prop.OccupiedByBusinessID != 0 {
+								if bizEnt := ws.Entities.Get(prop.OccupiedByBusinessID); bizEnt != nil && bizEnt.Alive {
+									if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, ctx.Components, modern.CompFirm); hasF && fc.PremisesPropertyID == propEnt.ID {
+										fc.PremisesPropertyID = 0
+										_ = kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc)
+									}
+								}
+								prop.OccupiedByBusinessID = 0
+							}
+							prop.IsPrimary = false
+							prop.LoanEntityID = 0
+							_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
+						}
+					}
+				}
+				deactivateLoanEntity(ws, loanByContract[c.ID])
 			}
 			if c.ArrearsAmount > 0 {
 				installment := c.ArrearsAmount / 24
@@ -307,10 +538,15 @@ func (*System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract) error 
 		if nextArr, err := kernel.SafeAdd(c.ArrearsAmount, c.Amount); err == nil {
 			c.ArrearsAmount = nextArr
 		}
+		if c.Kind == "credit_line" {
+			if payer := ws.Entities.Get(c.Payer); payer != nil {
+				payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-25, 300, 850)
+			}
+		}
 	}
 
 	ws.Contracts.RebuildIndexes()
-	isDebt := c.Kind == "mortgage" || strings.HasPrefix(c.Kind, "student_loan")
+	isDebt := c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || strings.HasPrefix(c.Kind, "student_loan")
 	if payer := ws.Entities.Get(c.Payer); payer != nil && payer.Alive && payer.Kind == kernel.KindPerson && (foreclosed || isDebt) {
 		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson)
 		if foreclosed {
@@ -366,6 +602,193 @@ func (*System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract) error 
 		},
 	})
 	return nil
+}
+
+func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+		ent := ws.Entities.Get(loanID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		lc, has, err := kernel.GetComponent[modern.LoanComponent](ent, ctx.Components, modern.CompLoan)
+		if err != nil || !has || lc.RateType != modern.RateTypeVariable || lc.ResetCadenceTicks <= 0 || ws.Clock.Tick < lc.NextResetTick {
+			continue
+		}
+		borrowerID := loanBorrowerID(ws, loanID)
+		policyRate := s.borrowerPolicyRate(ctx, borrowerID, lc.Currency)
+		if lc.LoanKind == modern.LoanKindCreditLine {
+			lc.AnnualRate = clampFloat(policyRate+lc.BaseSpread, 0.06, 0.58)
+			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
+			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
+				c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, s.payerScaledWage(ctx, borrowerID))
+			}
+		} else {
+			target := clampFloat(policyRate+lc.BaseSpread+lc.PMISpread, 0.02, 0.48)
+			delta := clampFloat(target-lc.AnnualRate, -0.02, 0.02)
+			nextRate := lc.AnnualRate + delta
+			if lc.InitialRate > 0 && nextRate > lc.InitialRate+0.06 {
+				nextRate = lc.InitialRate + 0.06
+			}
+			lc.AnnualRate = clampFloat(nextRate, 0.02, 0.48)
+			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
+			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
+				remMo := lc.RemainingMonths
+				if remMo < 1 {
+					remMo = 1
+				}
+				c.Amount = modern.AmortizedMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate, remMo)
+			}
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompLoan, lc); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (*System) processQuarterlyCreditScore(ctx *kernel.TickContext, onTimeByPayer map[kernel.EntityID]int) {
+	ws := ctx.State
+	oldestAgeByPayer := make(map[kernel.EntityID]kernel.Tick)
+	clBalByPayer := make(map[kernel.EntityID]kernel.Amount)
+	clLimByPayer := make(map[kernel.EntityID]kernel.Amount)
+	for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+		ent := ws.Entities.Get(loanID)
+		if ent == nil {
+			continue
+		}
+		lc, has, _ := kernel.GetComponent[modern.LoanComponent](ent, ctx.Components, modern.CompLoan)
+		if !has {
+			continue
+		}
+		pid := loanBorrowerID(ws, loanID)
+		if pid == 0 {
+			continue
+		}
+		age := ws.Clock.Tick - ent.CreatedAt
+		if age > oldestAgeByPayer[pid] {
+			oldestAgeByPayer[pid] = age
+		}
+		if ent.Alive && lc.LoanKind == modern.LoanKindCreditLine && lc.CreditLimit > 0 {
+			clBalByPayer[pid] += lc.RemainingPrincipal
+			clLimByPayer[pid] += lc.CreditLimit
+		}
+	}
+
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		cs, hasCS := ent.BaseStats[statCreditScore]
+		if !hasCS {
+			continue
+		}
+		onTime := onTimeByPayer[pid]
+		if onTime > 0 {
+			capScore := 760.0
+			if oldestAgeByPayer[pid] >= 24 {
+				capScore = 850.0
+			}
+			if cs < capScore {
+				gain := math.Min(6.0, float64(onTime)*2.0)
+				cs = math.Min(capScore, cs+gain)
+			}
+		}
+		if lim := clLimByPayer[pid]; lim > 0 {
+			util := float64(clBalByPayer[pid]) / float64(lim)
+			if util > 0.80 {
+				cs -= 5.0
+			} else if util > 0.50 {
+				cs -= 2.0
+			}
+		}
+		ent.BaseStats[statCreditScore] = clampFloat(cs, 300, 850)
+	}
+}
+
+func loanBorrowerID(ws *kernel.WorldState, loanID kernel.EntityID) kernel.EntityID {
+	for _, edge := range ws.Graph.Incoming(loanID, kernel.RelOwes) {
+		if ent := ws.Entities.Get(edge.From); ent != nil && ent.Alive {
+			return edge.From
+		}
+	}
+	return 0
+}
+
+func deactivateLoanEntity(ws *kernel.WorldState, loanID kernel.EntityID) {
+	if loanID == 0 {
+		return
+	}
+	if ent := ws.Entities.Get(loanID); ent != nil {
+		ent.Alive = false
+	}
+}
+
+func hasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
+		pEnt := ws.Entities.Get(edge.To)
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, reg, modern.CompPerson); ok && ppc.ResidenceCityID == cityID && edge.Strength >= 45 {
+			return true
+		}
+	}
+	return false
+}
+
+func (*System) borrowerPolicyRate(ctx *kernel.TickContext, borrowerID kernel.EntityID, ccy kernel.ResourceID) float64 {
+	ws := ctx.State
+	if borrowerID != 0 {
+		if pEnt := ws.Entities.Get(borrowerID); pEnt != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); ok && pc.ResidenceCountryID != 0 {
+				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+					if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC && cc.Currency == ccy {
+						return cEnt.BaseStats[statPolicyRate]
+					}
+				}
+			}
+		}
+	}
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		if cEnt := ws.Entities.Get(cid); cEnt != nil && cEnt.Alive {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC && cc.Currency == ccy {
+				return cEnt.BaseStats[statPolicyRate]
+			}
+		}
+	}
+	return 0.04
+}
+
+func (*System) payerScaledWage(ctx *kernel.TickContext, payerID kernel.EntityID) kernel.Amount {
+	ws := ctx.State
+	ent := ws.Entities.Get(payerID)
+	if ent == nil {
+		return 0
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+	if !ok {
+		return 0
+	}
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	cEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cityEnt == nil || cEnt == nil {
+		return 0
+	}
+	city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+	cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+	if !okCi || !okCC {
+		return 0
+	}
+	return modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+}
+
+func maxAmount(a, b kernel.Amount) kernel.Amount {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 func clampFloat(v, lo, hi float64) float64 {
