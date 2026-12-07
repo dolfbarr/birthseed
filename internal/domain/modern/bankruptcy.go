@@ -382,6 +382,8 @@ func ExecuteDeepBankruptcy(
 			ws.Graph.Remove(edge.ID)
 			target.Alive = false
 			res.PropertiesLiquidated++
+		default:
+			// Remaining entity kinds (e.g. active firms/businesses) stay outside liquidation sweep.
 		}
 	}
 	if res.ItemsLiquidated > 0 && cat != nil {

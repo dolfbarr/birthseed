@@ -16,8 +16,6 @@ const (
 	statStress      kernel.StatID = "core:stat:stress"
 	statCreditScore kernel.StatID = "core:stat:credit_score"
 	statEfficiency  kernel.StatID = "modern:stat:efficiency"
-
-	bankruptcyTermTicks kernel.Tick = 36
 )
 
 // System manages the 2-layer 100-slot Bandwidth + Strain engine, Chronic Burnout and max-stress debuffs,
@@ -1878,6 +1876,8 @@ func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](owned, ctx.Components, modern.CompProperty); ok && !prop.IsPrimary {
 				hasInvestments = true
 			}
+		default:
+			// Non-investment entity kinds do not count toward financial portfolio presence.
 		}
 		if hasInvestments {
 			break
