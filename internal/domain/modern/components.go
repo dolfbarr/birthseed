@@ -269,6 +269,12 @@ type CountryComponent struct {
 	WrapperAnnualCapUSD       kernel.Amount             `json:"wrapper_annual_cap_usd,omitempty"`
 	WrapperMatchRate          float64                   `json:"wrapper_match_rate,omitempty"`
 	RegimeType                string                    `json:"regime_type,omitempty"`
+	CivicTrack                string                    `json:"civic_track,omitempty"`
+	SemiConstMonarchy         bool                      `json:"semi_const_monarchy,omitempty"`
+	ElectionCycleTicks        kernel.Tick               `json:"election_cycle_ticks,omitempty"`
+	ExecTermLimit             int                       `json:"exec_term_limit,omitempty"`
+	EducationFundingMult      float64                   `json:"education_funding_mult,omitempty"`
+	AntiCorruptionUntilTick   kernel.Tick               `json:"anti_corruption_until_tick,omitempty"`
 	CorruptionIndex           float64                   `json:"corruption_index,omitempty"`
 	RuleOfLaw                 float64                   `json:"rule_of_law,omitempty"`
 	EnforcementClearanceMult  float64                   `json:"enforcement_clearance_mult,omitempty"`
@@ -277,14 +283,16 @@ type CountryComponent struct {
 
 // CityComponent stores local urban market parameters for a KindCity entity.
 type CityComponent struct {
-	CountryID        kernel.EntityID    `json:"country_id"`
-	Population       int64              `json:"population"`
-	CostOfLivingMult float64            `json:"cost_of_living_mult"`
-	MedianFormalWage kernel.Amount      `json:"median_formal_wage"` // 2026 real monthly minor units in country ccy
-	PropertyIndex    float64            `json:"property_index"`
-	RentIndex        float64            `json:"rent_index"`
-	MonthlyDepthUSD  kernel.Amount      `json:"monthly_depth_usd"`
-	SectorBonuses    map[string]float64 `json:"sector_bonuses,omitempty"`
+	CountryID               kernel.EntityID    `json:"country_id"`
+	Population              int64              `json:"population"`
+	CostOfLivingMult        float64            `json:"cost_of_living_mult"`
+	MedianFormalWage        kernel.Amount      `json:"median_formal_wage"` // 2026 real monthly minor units in country ccy
+	PropertyIndex           float64            `json:"property_index"`
+	RentIndex               float64            `json:"rent_index"`
+	MonthlyDepthUSD         kernel.Amount      `json:"monthly_depth_usd"`
+	SectorBonuses           map[string]float64 `json:"sector_bonuses,omitempty"`
+	LocalPolicingBonusUntil kernel.Tick        `json:"local_policing_bonus_until,omitempty"`
+	LocalEduBonus           float64            `json:"local_edu_bonus,omitempty"`
 }
 
 // MarketComponent stores sector equity pricing, flow slippage state, and 24-tick price history.
@@ -759,6 +767,39 @@ type PersonComponent struct {
 	LastPrisonNetTick       kernel.Tick            `json:"last_prison_net_tick,omitempty"`
 	PrisonNetCooldowns      map[string]kernel.Tick `json:"prison_net_cooldowns,omitempty"`
 	WantedFugitive          bool                   `json:"wanted_fugitive,omitempty"`
+
+	// v0.17.2 Civic Office, Campaigns & Electoral Politics state (omitempty for snapshot compat).
+	CivicOffice *CivicOfficeState `json:"civic_office,omitempty"`
+}
+
+// CivicOfficeState persists personal elected/appointed civic office, active electoral campaign & scandal state.
+type CivicOfficeState struct {
+	CountryID             kernel.EntityID   `json:"country_id"`
+	CountryISO3           string            `json:"country_iso3"`
+	CityID                kernel.EntityID   `json:"city_id,omitempty"`
+	Currency              kernel.ResourceID `json:"currency,omitempty"`
+	Track                 string            `json:"track"` // electoral | bureaucratic | appointive | opposition
+	Rung                  int               `json:"rung"`  // 0=candidate only, 1..4=held office
+	TitleKey              string            `json:"title_key,omitempty"`
+	TermStartTick         kernel.Tick       `json:"term_start_tick,omitempty"`
+	TermEndTick           kernel.Tick       `json:"term_end_tick,omitempty"`
+	ExecTermsServed       int               `json:"exec_terms_served,omitempty"`
+	PeakRung              int               `json:"peak_rung,omitempty"`
+	ApprovalRating        float64           `json:"approval_rating,omitempty"`
+	CampaignActive        bool              `json:"campaign_active,omitempty"`
+	CampaignTargetRung    int               `json:"campaign_target_rung,omitempty"`
+	CampaignResolveTick   kernel.Tick       `json:"campaign_resolve_tick,omitempty"`
+	CampaignOpposition    bool              `json:"campaign_opposition,omitempty"`
+	CampaignWarChestLocal kernel.Amount     `json:"campaign_war_chest_local,omitempty"`
+	CampaignActionsUsed   int               `json:"campaign_actions_used,omitempty"`
+	CampaignBoostLogOdds  float64           `json:"campaign_boost_log_odds,omitempty"`
+	LastCampaignActTick   kernel.Tick       `json:"last_campaign_act_tick,omitempty"`
+	LastPolicyTick        kernel.Tick       `json:"last_policy_tick,omitempty"`
+	LastTaskforceTick     kernel.Tick       `json:"last_taskforce_tick,omitempty"`
+	LastIllicitFundsTick  kernel.Tick       `json:"last_illicit_funds_tick,omitempty"`
+	IllicitFundsTaken     int               `json:"illicit_funds_taken,omitempty"`
+	IllicitFundsUSD       kernel.Amount     `json:"illicit_funds_usd,omitempty"`
+	ScandalHeat           float64           `json:"scandal_heat,omitempty"`
 }
 
 // RetirementAccount stores a country-scoped tax-advantaged retirement wrapper balance (EET or TEE).
@@ -1106,6 +1147,10 @@ type SimLODCountry struct {
 	InheritanceTaxRate       float64         `json:"inheritance_tax_rate"`
 	TZOffset                 int             `json:"tz_offset"`
 	RegimeType               string          `json:"regime_type"`
+	CivicTrack               string          `json:"civic_track,omitempty"`
+	SemiConstMonarchy        bool            `json:"semi_const_monarchy,omitempty"`
+	ElectionCycleTicks       kernel.Tick     `json:"election_cycle_ticks,omitempty"`
+	ExecTermLimit            int             `json:"exec_term_limit,omitempty"`
 	PrimaryEnrollRate        float64         `json:"primary_enroll_rate,omitempty"`
 	SecondaryEnrollRate      float64         `json:"secondary_enroll_rate,omitempty"`
 	TertiaryEnrollRate       float64         `json:"tertiary_enroll_rate,omitempty"`

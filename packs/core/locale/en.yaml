@@ -847,3 +847,49 @@ strings:
     text: "W: WITSEC"
   ui.syndicate.hint:
     text: "S tab · J/F join/found · P promote · R racket · C crew · B bribe · O buyout · Esc close"
+  ui.world.btn_civic:
+    text: "[O: Civic Office]"
+  ui.civic.title:
+    text: "Civic Office & Electoral Politics"
+  ui.civic.tab_ladder:
+    text: "1: Office & Ladder"
+  ui.civic.tab_policy:
+    text: "2: Campaign & Policy"
+  ui.civic.country_system:
+    text: "Regime System"
+  ui.civic.next_election:
+    text: "Next Cycle"
+  ui.civic.term_limit:
+    text: "Exec Term Cap"
+  ui.civic.term_none:
+    text: "No fixed cap"
+  ui.civic.term_non_elected:
+    text: "Non-elected Head of State"
+  ui.civic.current_office:
+    text: "Current Office"
+  ui.civic.out_of_office:
+    text: "Private citizen — declare candidacy or apply for public service below."
+  ui.civic.approval:
+    text: "Approval"
+  ui.civic.scandal_heat:
+    text: "Scandal Heat"
+  ui.civic.war_chest:
+    text: "War Chest"
+  ui.civic.salary:
+    text: "Public Salary"
+  ui.civic.campaign_active:
+    text: "Active Campaign"
+  ui.civic.ladder_section:
+    text: "Civic Hierarchy (R1-R4)"
+  ui.civic.actions_section:
+    text: "Campaign & Cadre Operations"
+  ui.civic.policies_section:
+    text: "Executive & Legislative Policy Levers"
+  ui.civic.btn_apply:
+    text: "Enter: Preview"
+  ui.civic.btn_resign:
+    text: "X: Resign"
+  ui.civic.btn_illicit:
+    text: "I: Dark Money"
+  ui.civic.hint:
+    text: "Up/Down select · Enter preview · Tab minimize · I dark money · X resign · Esc close"

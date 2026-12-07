@@ -5562,3 +5562,207 @@ strings:
     text: "Уйти от преследования по переулкам ($0)"
   modern.story.witsec_retaliation.fight:
     text: "Дать отпор нападающим ($0)"
+  modern.civic.track.competitive_parliamentary:
+    text: "Конкурентный парламентаризм"
+  modern.civic.track.competitive_presidential:
+    text: "Конкурентный президенциализм"
+  modern.civic.track.managed_dominant_party:
+    text: "Управляемая доминантная система"
+  modern.civic.track.one_party_bureaucratic:
+    text: "Однопартийный кадровый аппарат"
+  modern.civic.track.monarchy_or_junta_appointive:
+    text: "Назначаемая или монархическая вертикаль"
+  modern.civic.title.candidate:
+    text: "Кандидат на пост"
+  modern.civic.title.city_councilor:
+    text: "Депутат горсовета"
+  modern.civic.title.mayor:
+    text: "Мэр города"
+  modern.civic.title.mp:
+    text: "Член парламента"
+  modern.civic.title.prime_minister:
+    text: "Премьер-министр"
+  modern.civic.title.senator_governor:
+    text: "Сенатор / Губернатор"
+  modern.civic.title.president:
+    text: "Президент"
+  modern.civic.title.dept_director:
+    text: "Глава городского отдела"
+  modern.civic.title.district_secretary:
+    text: "Секретарь округа"
+  modern.civic.title.provincial_governor:
+    text: "Губернатор провинции"
+  modern.civic.title.cabinet_minister:
+    text: "Министр кабинета"
+  modern.civic.title.municipal_director:
+    text: "Муниципальный директор"
+  modern.civic.title.regional_deputy:
+    text: "Региональный депутат"
+  modern.civic.title.deputy_minister:
+    text: "Заместитель министра"
+  modern.civic.title.undersecretary:
+    text: "Замминистра ведомства"
+  modern.civic.title.agency_head:
+    text: "Глава ведомства"
+  modern.civic.title.elected_mp:
+    text: "Избранный депутат"
+  modern.civic.camp.fundraise:
+    text: "Сбор средств в избирательный фонд"
+  modern.civic.camp.media_blitz:
+    text: "Медиа-кампания и эфиры"
+  modern.civic.camp.town_hall:
+    text: "Встречи с избирателями"
+  modern.civic.camp.policy_brief:
+    text: "Отчёт об эффективности работы"
+  modern.civic.camp.patronage_networking:
+    text: "Аппаратные связи и поддержка блока"
+  modern.civic.policy.local_policing:
+    text: "Бюджет полиции и правопорядка города"
+  modern.civic.policy.local_cost_relief:
+    text: "Муниципальные субсидии цен (-3%)"
+  modern.civic.policy.tax_cut:
+    text: "Снижение подоходного налога (-1%/-2%)"
+  modern.civic.policy.tax_hike:
+    text: "Повышение фискальной ставки (+1%/+2%)"
+  modern.civic.policy.ease_controls:
+    text: "Смягчение валютного контроля (-2%/-4%)"
+  modern.civic.policy.education_funding:
+    text: "Гранты высшего образования (+5%/+8%)"
+  modern.civic.policy.healthcare_subsidy:
+    text: "Снижение доплат в медицине (-3%)"
+  modern.civic.policy.anti_corruption_taskforce:
+    text: "Антикоррупционная группа (+8 право, -20% рэкета)"
+  modern.delta.civic_campaign:
+    text: "Избирательная кампания"
+  modern.delta.civic_war_chest:
+    text: "Фонд кампании"
+  modern.delta.civic_office:
+    text: "Госдолжность"
+  modern.delta.civic_salary:
+    text: "Госоклад"
+  modern.delta.civic_policy:
+    text: "Принятие закона"
+  modern.delta.civic_taskforce:
+    text: "Антикоррупционный мандат"
+  modern.delta.civic_illicit:
+    text: "Теневое финансирование"
+  modern.odds.civic_war_chest:
+    text: "Бюджет кампании"
+  modern.odds.civic_campaign_effort:
+    text: "Активность кампании"
+  modern.odds.civic_incumbent_macro:
+    text: "Экономические итоги срока"
+  modern.odds.civic_macro_mood:
+    text: "Настроения избирателей"
+  modern.odds.civic_policy_degree:
+    text: "Диплом госуправления / права"
+  modern.odds.civic_endorsement:
+    text: "Влияние и поддержка элит"
+  modern.odds.civic_dark_money:
+    text: "Теневая поддержка кампании"
+  modern.odds.civic_scandal:
+    text: "Риск этического скандала"
+  modern.odds.civic_opposition_bar:
+    text: "Административный барьер оппозиции"
+  modern.odds.civic_merit_exam:
+    text: "Конкурсный экзамен госслужбы"
+  modern.odds.civic_seniority:
+    text: "Опыт на предыдущем посту"
+  modern.odds.civic_macro_kpi:
+    text: "Рост экономики и стабильность"
+  modern.odds.civic_approval:
+    text: "Рейтинг одобрения"
+  modern.action.civic_hub:
+    text: "Выборы и госслужба"
+  modern.action.civic_hub.desc:
+    text: "Баллотироваться, назначения, бюджет кампании, законы"
+  modern.chron.civic_campaign_declared:
+    text: "Выдвинута кандидатура на пост «{{.Title}}» ({{.Country}}, {{.Months}} мес. до голосования)."
+  modern.chron.civic_appointed_applied:
+    text: "Подана заявка на конкурс госслужбы: {{.Title}} ({{.Country}})."
+  modern.chron.civic_elected:
+    text: "Победа на выборах и вступление в должность: {{.Title}} ({{.Country}})!"
+  modern.chron.civic_appointed:
+    text: "Согласовано назначение на должность: {{.Title}} ({{.Country}})."
+  modern.chron.civic_election_lost:
+    text: "Поражение в борьбе за пост «{{.Title}}» ({{.Country}})."
+  modern.chron.civic_term_limited:
+    text: "Завершён предельный конституционный срок на посту «{{.Title}}» с почётом."
+  modern.chron.civic_term_ended:
+    text: "Истёк срок полномочий на посту «{{.Title}}» ({{.Country}})."
+  modern.chron.civic_vacated:
+    text: "Полномочия ({{.Title}}) прекращены из-за переезда или правового запрета."
+  modern.chron.civic_resigned:
+    text: "Добровольная отставка с поста «{{.Title}}» ({{.Country}})."
+  modern.chron.civic_policy_enacted:
+    text: "Принят нормативный акт: {{.Policy}} ({{.Country}})."
+  modern.chron.civic_policy_rejected:
+    text: "Коалиция отклонила законопроект: {{.Policy}}."
+  modern.chron.civic_taskforce_launched:
+    text: "Запущена 12-месячная антикоррупционная программа (+8 верховенства права, -20% доходов схем)."
+  modern.chron.civic_illicit_taken:
+    text: "Теневые средства синдиката направлены в фонд кампании (+18 розыска, 1.8x проверок)."
+  modern.chron.civic_scandal_resigned:
+    text: "Отставка с поста «{{.Title}}» на фоне расследования, чтобы избежать обвинения."
+  modern.chron.civic_scandal_survived:
+    text: "Комиссия по этике сняла претензии — должность «{{.Title}}» сохранена."
+  modern.chron.civic_scandal_impeached:
+    text: "Отстранение от поста «{{.Title}}» и предъявление обвинения по итогам проверки."
+  modern.chron.civic_kickback_refused:
+    text: "Отказ от отката по госзакупкам и уведомление аудиторов (+4 репутации)."
+  modern.chron.civic_kickback_legal:
+    text: "Предложение подрядчика переведено в официальный открытый конкурс."
+  modern.chron.civic_kickback_taken:
+    text: "Принят скрытый откат по муниципальному контракту (+25 розыска, риск аудита)."
+  modern.chron.civic_debate_won:
+    text: "Уверенное выступление на теледебатах (+6 одобрения и рост рейтинга)."
+  modern.chron.civic_debate_populist:
+    text: "Яркие популистские лозунги на дебатах (+10 одобрения, -3 репутации)."
+  modern.chron.civic_reshuffle_purged:
+    text: "Отставка в ходе внеочередной перетряски кабинета на фоне кризиса."
+  modern.chron.civic_reshuffle_retained:
+    text: "Должность сохранена после экстренной перестройки правительства."
+  modern.story.political_scandal.title:
+    text: "Парламентское расследование по этике"
+  modern.story.political_scandal.body:
+    text: "Следствие запросило декларации по вашей кампании и связям. Шанс оправдаться на слушаниях: {{.Odds}}%; досудебный взнос: {{.Fee}}."
+  modern.story.political_scandal.title_purge:
+    text: "Антикоррупционная ведомственная проверка"
+  modern.story.political_scandal.body_purge:
+    text: "Контрольное управление начало проверку доходов и теневых контактов. Шанс сохранить пост: {{.Odds}}%; компенсация: {{.Fee}}."
+  modern.story.political_scandal.choice_resign:
+    text: "Подать в отставку немедленно без суда ($0, реп. -35)"
+  modern.story.political_scandal.choice_fight:
+    text: "Защищаться перед комиссией (шанс {{.Odds}}%, $0)"
+  modern.story.political_scandal.choice_settle:
+    text: "Внести штраф и закрыть спор ({{.Fee}}, пост сохранён)"
+  modern.story.civic_kickback.title:
+    text: "Предложение отката по госконтракту"
+  modern.story.civic_kickback.body:
+    text: "Подрядчики предложили {{.Amount}} наличными в обход отчётности за приоритет на муниципальном тендере."
+  modern.story.civic_kickback.choice_refuse:
+    text: "Отказать и сообщить в аудит ($0, +4 реп.)"
+  modern.story.civic_kickback.choice_legal:
+    text: "Назначить открытый тендер по закону ($0)"
+  modern.story.civic_kickback.choice_take:
+    text: "Взять скрытый откат ({{.Amount}}, +25 розыска и риск скандала)"
+  modern.story.civic_debate.title:
+    text: "Прямой эфир предвыборных дебатов"
+  modern.story.civic_debate.body:
+    text: "Оппоненты атакуют ваши экономические показатели в прямом эфире. Сильная аргументация даст {{.Odds}}% шанса переломить гонку."
+  modern.story.civic_debate.choice_policy:
+    text: "Опереться на цифры и бюджетные факты (шанс {{.Odds}}%, $0)"
+  modern.story.civic_debate.choice_populist:
+    text: "Сыграть на громких популистских обещаниях (+рейтинг, -3 реп., $0)"
+  modern.story.civic_debate.choice_safe:
+    text: "Придерживаться осторожной нейтральной линии ($0)"
+  modern.story.civic_reshuffle.title:
+    text: "Экстренная перестановка в кабинете"
+  modern.story.civic_reshuffle.body:
+    text: "Падение стабильности запустило перетряску ведомств и постов. Шанс сохранить должность: {{.Odds}}%."
+  modern.story.civic_reshuffle.choice_retire:
+    text: "Уйти в частный сектор по собственному желанию ($0, безопасно)"
+  modern.story.civic_reshuffle.choice_loyal:
+    text: "Подтвердить лояльность и удержать пост (шанс {{.Odds}}%, $0)"
+  modern.story.civic_reshuffle.choice_hedge:
+    text: "Предложить технократический компромисс ($0)"

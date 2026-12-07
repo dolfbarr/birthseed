@@ -5560,3 +5560,207 @@ strings:
     text: "Scatter and evade through back alleys ($0)"
   modern.story.witsec_retaliation.fight:
     text: "Stand ground against hit squad ($0)"
+  modern.civic.track.competitive_parliamentary:
+    text: "Competitive Parliamentary"
+  modern.civic.track.competitive_presidential:
+    text: "Competitive Presidential"
+  modern.civic.track.managed_dominant_party:
+    text: "Managed Dominant-Party"
+  modern.civic.track.one_party_bureaucratic:
+    text: "One-Party Bureaucratic Cadre"
+  modern.civic.track.monarchy_or_junta_appointive:
+    text: "Appointive Technocratic / Royal"
+  modern.civic.title.candidate:
+    text: "Declared Candidate"
+  modern.civic.title.city_councilor:
+    text: "City Councilor"
+  modern.civic.title.mayor:
+    text: "Mayor"
+  modern.civic.title.mp:
+    text: "Member of Parliament"
+  modern.civic.title.prime_minister:
+    text: "Prime Minister"
+  modern.civic.title.senator_governor:
+    text: "Senator / Governor"
+  modern.civic.title.president:
+    text: "President"
+  modern.civic.title.dept_director:
+    text: "Municipal Dept Director"
+  modern.civic.title.district_secretary:
+    text: "District Secretary"
+  modern.civic.title.provincial_governor:
+    text: "Provincial Governor"
+  modern.civic.title.cabinet_minister:
+    text: "Cabinet Minister"
+  modern.civic.title.municipal_director:
+    text: "Municipal Director"
+  modern.civic.title.regional_deputy:
+    text: "Regional Deputy"
+  modern.civic.title.deputy_minister:
+    text: "Deputy Minister"
+  modern.civic.title.undersecretary:
+    text: "Undersecretary"
+  modern.civic.title.agency_head:
+    text: "Agency Head"
+  modern.civic.title.elected_mp:
+    text: "Elected MP"
+  modern.civic.camp.fundraise:
+    text: "Fundraise Campaign Escrow"
+  modern.civic.camp.media_blitz:
+    text: "Media Blitz & Ad Push"
+  modern.civic.camp.town_hall:
+    text: "District Town Hall Tour"
+  modern.civic.camp.policy_brief:
+    text: "Policy Performance Brief"
+  modern.civic.camp.patronage_networking:
+    text: "Patronage & Bloc Networking"
+  modern.civic.policy.local_policing:
+    text: "Urban Policing & Anticrime Budget"
+  modern.civic.policy.local_cost_relief:
+    text: "Municipal Cost-of-Living Relief"
+  modern.civic.policy.tax_cut:
+    text: "Income Tax Relief Bill (-1%/-2%)"
+  modern.civic.policy.tax_hike:
+    text: "Fiscal Revenue Levy (+1%/+2%)"
+  modern.civic.policy.ease_controls:
+    text: "Ease Capital Controls (-2%/-4%)"
+  modern.civic.policy.education_funding:
+    text: "Public Higher-Ed Funding Boost (+5%/+8%)"
+  modern.civic.policy.healthcare_subsidy:
+    text: "Public Healthcare Copay Cut (-3% OOP)"
+  modern.civic.policy.anti_corruption_taskforce:
+    text: "Anti-Corruption Taskforce (+8 RoL, -20% Rackets)"
+  modern.delta.civic_campaign:
+    text: "Civic Campaign"
+  modern.delta.civic_war_chest:
+    text: "Campaign Escrow"
+  modern.delta.civic_office:
+    text: "Public Office"
+  modern.delta.civic_salary:
+    text: "Public Salary"
+  modern.delta.civic_policy:
+    text: "Policy Enactment"
+  modern.delta.civic_taskforce:
+    text: "Taskforce Mandate"
+  modern.delta.civic_illicit:
+    text: "Illicit Campaign Funds"
+  modern.odds.civic_war_chest:
+    text: "Campaign War Chest"
+  modern.odds.civic_campaign_effort:
+    text: "Active Campaigning"
+  modern.odds.civic_incumbent_macro:
+    text: "Incumbent Macro Record"
+  modern.odds.civic_macro_mood:
+    text: "Voter Economic Mood"
+  modern.odds.civic_policy_degree:
+    text: "Public Policy / Law Degree"
+  modern.odds.civic_endorsement:
+    text: "Institutional Clout & Ties"
+  modern.odds.civic_dark_money:
+    text: "Off-Ledger Backing"
+  modern.odds.civic_scandal:
+    text: "Ethics & Scandal Exposure"
+  modern.odds.civic_opposition_bar:
+    text: "Unendorsed Challenger Friction"
+  modern.odds.civic_merit_exam:
+    text: "Civil-Service Exam Score"
+  modern.odds.civic_seniority:
+    text: "Seniority in Rank"
+  modern.odds.civic_macro_kpi:
+    text: "Regional Growth & Stability"
+  modern.odds.civic_approval:
+    text: "Public Approval"
+  modern.action.civic_hub:
+    text: "Civic Office & Elections"
+  modern.action.civic_hub.desc:
+    text: "Run for office, appointive service, campaign finance, policy levers"
+  modern.chron.civic_campaign_declared:
+    text: "Declared candidacy for {{.Title}} in {{.Country}} ({{.Months}}m until vote)."
+  modern.chron.civic_appointed_applied:
+    text: "Entered civil-service review for {{.Title}} in {{.Country}}."
+  modern.chron.civic_elected:
+    text: "Won ballot race and took office as {{.Title}} in {{.Country}}!"
+  modern.chron.civic_appointed:
+    text: "Appointed to public office as {{.Title}} in {{.Country}}."
+  modern.chron.civic_election_lost:
+    text: "Fell short in the race for {{.Title}} in {{.Country}}."
+  modern.chron.civic_term_limited:
+    text: "Completed constitutional executive term limit as {{.Title}} with public honors."
+  modern.chron.civic_term_ended:
+    text: "Concluded statutory term as {{.Title}} in {{.Country}}."
+  modern.chron.civic_vacated:
+    text: "Vacated public office ({{.Title}}) due to residency or legal disqualification."
+  modern.chron.civic_resigned:
+    text: "Stepped down cleanly from {{.Title}} in {{.Country}}."
+  modern.chron.civic_policy_enacted:
+    text: "Enacted civic policy: {{.Policy}} in {{.Country}}."
+  modern.chron.civic_policy_rejected:
+    text: "Coalition floor vote rejected sponsored bill: {{.Policy}}."
+  modern.chron.civic_taskforce_launched:
+    text: "Authorized 12-month Anti-Corruption Taskforce (+8 Rule of Law, -20% racket yield)."
+  modern.chron.civic_illicit_taken:
+    text: "Routed covert syndicate financing into campaign war chest (+18 Heat, 1.8x scrutiny)."
+  modern.chron.civic_scandal_resigned:
+    text: "Resigned from {{.Title}} amid ethics hearings to avoid formal prosecution."
+  modern.chron.civic_scandal_survived:
+    text: "Cleared in parliamentary ethics committee and retained {{.Title}}."
+  modern.chron.civic_scandal_impeached:
+    text: "Removed from {{.Title}} and formally indicted following ethics investigation."
+  modern.chron.civic_kickback_refused:
+    text: "Rejected illicit procurement kickback and notified compliance auditors (+4 Rep)."
+  modern.chron.civic_kickback_legal:
+    text: "Redirected corporate proposal into transparent registered lobbying channels."
+  modern.chron.civic_kickback_taken:
+    text: "Pocketed municipal kickback from contractor (+25 Heat, audit exposure)."
+  modern.chron.civic_debate_won:
+    text: "Commanded televised debate on policy detail (+6 Approval, strong polling boost)."
+  modern.chron.civic_debate_populist:
+    text: "Scored viral populist soundbites on debate stage (+10 Approval, -3 Rep)."
+  modern.chron.civic_reshuffle_purged:
+    text: "Dismissed during cabinet reshuffle amid national instability."
+  modern.chron.civic_reshuffle_retained:
+    text: "Confirmed in office following emergency cabinet realignment."
+  modern.story.political_scandal.title:
+    text: "Ethics & Anti-Corruption Hearing"
+  modern.story.political_scandal.body:
+    text: "Investigators subpoenaed financial disclosures tied to your office. Fighting inquiry carries {{.Odds}}% survival odds; legal settlement costs {{.Fee}}."
+  modern.story.political_scandal.title_purge:
+    text: "State Disciplinary & Anti-Corruption Probe"
+  modern.story.political_scandal.body_purge:
+    text: "Central inspectors opened a disciplinary audit into irregular funds and ties. Contested defense odds: {{.Odds}}%; restitution fee: {{.Fee}}."
+  modern.story.political_scandal.choice_resign:
+    text: "Resign office immediately to halt indictment ($0, Rep -35)"
+  modern.story.political_scandal.choice_fight:
+    text: "Contest inquiry before committee ({{.Odds}}% acquittal odds, $0)"
+  modern.story.political_scandal.choice_settle:
+    text: "Pay restitution & legal settlement ({{.Fee}}, retain seat with strain)"
+  modern.story.civic_kickback.title:
+    text: "Public Procurement Kickback Offer"
+  modern.story.civic_kickback.body:
+    text: "Contractors seeking municipal permits quietly offered {{.Amount}} off the books in exchange for favorable zoning and tender awards."
+  modern.story.civic_kickback.choice_refuse:
+    text: "Refuse and report to ethics board ($0, +4 Rep)"
+  modern.story.civic_kickback.choice_legal:
+    text: "Require transparent public bidding instead ($0)"
+  modern.story.civic_kickback.choice_take:
+    text: "Accept covert kickback ({{.Amount}}, +25 Heat & scandal risk)"
+  modern.story.civic_debate.title:
+    text: "Televised Election Debate"
+  modern.story.civic_debate.body:
+    text: "Rivals press your economic record live on prime-time broadcast. Sharp policy mastery yields {{.Odds}}% breakthrough odds."
+  modern.story.civic_debate.choice_policy:
+    text: "Lead with fiscal specifics & policy record ({{.Odds}}% breakaway, $0)"
+  modern.story.civic_debate.choice_populist:
+    text: "Deliver bold populist promises (+campaign bump, -3 Rep, $0)"
+  modern.story.civic_debate.choice_safe:
+    text: "Play cautious consensus talking points ($0)"
+  modern.story.civic_reshuffle.title:
+    text: "Cabinet Realignment & Reshuffle"
+  modern.story.civic_reshuffle.body:
+    text: "Low national stability triggered an abrupt leadership reshuffle. Holding your seat odds: {{.Odds}}%."
+  modern.story.civic_reshuffle.choice_retire:
+    text: "Step aside gracefully into private sector ($0, safe)"
+  modern.story.civic_reshuffle.choice_loyal:
+    text: "Pledge loyalty and lobby leadership ({{.Odds}}% retain, $0)"
+  modern.story.civic_reshuffle.choice_hedge:
+    text: "Broker technocratic compromise ($0)"

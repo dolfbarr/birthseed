@@ -849,3 +849,49 @@ strings:
     text: "W: Защита"
   ui.syndicate.hint:
     text: "S вкладка · J/F вход/клан · P ранг · R схема · C люди · B подкуп · O выход · Esc закрыть"
+  ui.world.btn_civic:
+    text: "[O: Госслужба]"
+  ui.civic.title:
+    text: "Выборы, власть и государственная служба"
+  ui.civic.tab_ladder:
+    text: "1: Пост и иерархия"
+  ui.civic.tab_policy:
+    text: "2: Кампания и указы"
+  ui.civic.country_system:
+    text: "Политический строй"
+  ui.civic.next_election:
+    text: "Ближайший цикл"
+  ui.civic.term_limit:
+    text: "Лимит постов главы"
+  ui.civic.term_none:
+    text: "Без жёсткого лимита"
+  ui.civic.term_non_elected:
+    text: "Назначаемый или наследственный глава"
+  ui.civic.current_office:
+    text: "Текущая должность"
+  ui.civic.out_of_office:
+    text: "Частное лицо — выдвиньте кандидатуру или подайте заявку на госслужбу ниже."
+  ui.civic.approval:
+    text: "Одобрение"
+  ui.civic.scandal_heat:
+    text: "Риск скандала"
+  ui.civic.war_chest:
+    text: "Фонд кампании"
+  ui.civic.salary:
+    text: "Оклад службы"
+  ui.civic.campaign_active:
+    text: "Активная кампания"
+  ui.civic.ladder_section:
+    text: "Карьерная лестница власти (1-4)"
+  ui.civic.actions_section:
+    text: "Штаб кампании и аппаратная работа"
+  ui.civic.policies_section:
+    text: "Законодательные и исполнительные рычаги"
+  ui.civic.btn_apply:
+    text: "Enter: Расчёт"
+  ui.civic.btn_resign:
+    text: "X: Отставка"
+  ui.civic.btn_illicit:
+    text: "I: Теневой фонд"
+  ui.civic.hint:
+    text: "Вверх/Вниз выбор · Enter расчёт · Tab свернуть · I теневые · X уйти · Esc закрыть"
