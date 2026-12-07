@@ -649,3 +649,13 @@ strings:
     text: "FX Conversion Pool"
   core.pool.redenom:
     text: "Currency Rounding Pool"
+  core.pool.macro_regime:
+    text: "Macro Regime Monitor"
+  ui.world.macro_shocks:
+    text: "Global Macro Shocks"
+  ui.markets.tenor:
+    text: "Tenor"
+  ui.career.union:
+    text: "Union"
+  ui.career.cola:
+    text: "Inflation Gap"

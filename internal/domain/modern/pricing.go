@@ -200,6 +200,21 @@ func ComputeItemPricing(
 	def kernel.ItemDef,
 	nwUSD kernel.Amount,
 ) (priceLocal, upkeepLocal kernel.Amount) {
+	return ComputeItemPricingWithShock(ws, comps, city, cc, career, def, nwUSD, false)
+}
+
+// ComputeItemPricingWithShock computes localized pricing including optional Trade War tariff surcharge
+// (+18% on PricingGlobalHardware and PricingRegionalIndexed durables).
+func ComputeItemPricingWithShock(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	city *CityComponent,
+	cc *CountryComponent,
+	career *CareerComponent,
+	def kernel.ItemDef,
+	nwUSD kernel.Amount,
+	tradeWarActive bool,
+) (priceLocal, upkeepLocal kernel.Amount) {
 	usCPI := usCPIIndexFromState(ws, comps)
 	fx := 1.0
 	redenom := 1.0
@@ -317,6 +332,12 @@ func ComputeItemPricing(
 	if upkeepLocal > 0 && slices.Contains(def.GrantedTags, "ev_drivetrain") && cc != nil && cc.CPIIndex > 1.25 {
 		if shielded, err := kernel.MulDiv(upkeepLocal, 85, 100); err == nil && shielded > 0 {
 			upkeepLocal = shielded
+		}
+	}
+
+	if tradeWarActive && priceLocal > 0 && (model == kernel.PricingGlobalHardware || model == kernel.PricingRegionalIndexed) {
+		if tariffed, err := kernel.MulDiv(priceLocal, 118, 100); err == nil && tariffed > 0 {
+			priceLocal = tariffed
 		}
 	}
 

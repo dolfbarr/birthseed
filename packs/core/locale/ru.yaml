@@ -651,3 +651,13 @@ strings:
     text: "Пул валютных спредов"
   core.pool.redenom:
     text: "Резерв округления валюты"
+  core.pool.macro_regime:
+    text: "Монитор макрорежимов"
+  ui.world.macro_shocks:
+    text: "Глобальные макрошоки"
+  ui.markets.tenor:
+    text: "Срок"
+  ui.career.union:
+    text: "Профсоюз"
+  ui.career.cola:
+    text: "Разрыв инфляции"

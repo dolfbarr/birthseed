@@ -16,7 +16,23 @@ const (
 	EventPersonDied            = "modern:person_died"
 	EventContractPaidOff       = "modern:contract_paid_off"
 	EventReliefShock           = "modern:relief_shock"
+	EventMacroShockStarted     = "modern:macro_shock_started"
+	EventSovereignHaircut      = "modern:sovereign_haircut"
 )
+
+type MacroShockStartedPayload struct {
+	ShockID           string            `json:"shock_id"`
+	Kind              string            `json:"kind"`
+	Severity          float64           `json:"severity"`
+	EndTick           kernel.Tick       `json:"end_tick"`
+	AffectedCountries []kernel.EntityID `json:"affected_countries,omitempty"`
+}
+
+type SovereignHaircutPayload struct {
+	CountryID   kernel.EntityID `json:"country_id"`
+	HaircutFrac float64         `json:"haircut_frac"`
+	Moratorium  int             `json:"moratorium_months"`
+}
 
 type PolicyRateChangedPayload struct {
 	CountryID kernel.EntityID `json:"country_id"`

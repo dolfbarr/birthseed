@@ -25,6 +25,7 @@ type StorytellerConfig struct {
 	OppScoutSpawnChance  float64
 	OppScoutSecondChance float64
 	OppYouthSpawnChance  float64
+	MacroShockFreqMult   float64
 }
 
 // StorytellerConfigFor maps config StorytellerPreset values ("calm" | "balanced" | "intense") to
@@ -41,6 +42,7 @@ func StorytellerConfigFor(preset string) StorytellerConfig {
 			OppScoutSpawnChance:  0.45,
 			OppScoutSecondChance: 0.10,
 			OppYouthSpawnChance:  0.12,
+			MacroShockFreqMult:   0.65,
 		}
 	case PresetIntense:
 		return StorytellerConfig{
@@ -52,6 +54,7 @@ func StorytellerConfigFor(preset string) StorytellerConfig {
 			OppScoutSpawnChance:  0.85,
 			OppScoutSecondChance: 0.35,
 			OppYouthSpawnChance:  0.28,
+			MacroShockFreqMult:   1.45,
 		}
 	default:
 		return StorytellerConfig{
@@ -63,6 +66,7 @@ func StorytellerConfigFor(preset string) StorytellerConfig {
 			OppScoutSpawnChance:  0.65,
 			OppScoutSecondChance: 0.20,
 			OppYouthSpawnChance:  0.18,
+			MacroShockFreqMult:   1.0,
 		}
 	}
 }
@@ -203,7 +207,8 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 				}
 			case kernel.KindItem:
 				if bond, ok, _ := kernel.GetComponent[BondHoldingComponent](target, reg, CompBond); ok && bond.Principal > 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(bond.Principal, bond.Currency)); err == nil {
+					mktVal := EstimateBondMarketValue(ws, reg, bond)
+					if s, err := kernel.SafeAdd(total, toUSD(mktVal, bond.Currency)); err == nil {
 						total = s
 					}
 				} else if item, ok, _ := kernel.GetComponent[ItemComponent](target, reg, CompItem); ok && item.PurchasePrice > 0 {

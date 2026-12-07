@@ -4822,3 +4822,49 @@ strings:
     text: "Изучить идеи и рынок"
   modern.story.desire_side_venture_itch.choice_stay:
     text: "Сосредоточиться на текущей работе"
+  modern.macro_shock.energy_shock:
+    text: "Энергетический и сырьевой шок"
+  modern.macro_shock.credit_crisis:
+    text: "Глобальный кредитный кризис"
+  modern.macro_shock.trade_war:
+    text: "Торговая война и тарифы"
+  modern.macro_shock.sovereign_haircut:
+    text: "Списание госдолга"
+  modern.macro_shock.housing_boom:
+    text: "Бум на рынке жилья"
+  modern.macro_shock.housing_bust:
+    text: "Спад на рынке жилья"
+  modern.chron.macro_shock_started:
+    text: "Начался макроэкономический шок: {{.Shock}} (примерно {{.Months}} мес.)."
+  modern.chron.macro_shock_ended:
+    text: "Макроэкономический шок завершился: {{.Shock}}."
+  modern.chron.sovereign_haircut:
+    text: "Реструктуризация госдолга ({{.Country}}): списание {{.Pct}}% номинала облигаций и заморозка купонов на 12 мес."
+  modern.chron.bond_matured:
+    text: "Погашена суверенная облигация ({{.Country}}): возвращён номинал {{.Principal}}."
+  modern.chron.cola_adjustment:
+    text: "Ежегодная индексация зарплаты: +{{.RaisePct}}% при инфляции {{.InfPct}}%."
+  modern.chron.cola_raise_won:
+    text: "Удалось договориться об индексации зарплаты на +{{.RaisePct}}%."
+  modern.chron.cola_raise_denied:
+    text: "Руководство отклонило запрос на индексацию зарплаты."
+  modern.chron.union_joined:
+    text: "Вы вступили в отраслевой профсоюз / ассоциацию ({{.Sector}})."
+  modern.chron.union_left:
+    text: "Вы вышли из отраслевого профсоюза."
+  modern.chron.union_lapsed:
+    text: "Членство в профсоюзе приостановлено из-за нехватки средств на ежемесячный взнос."
+  modern.odds.labor_tightness:
+    text: "Дефицит кадров на рынке"
+  modern.odds.firm_distress:
+    text: "Финансовые трудности компании"
+  modern.odds.credit_crisis:
+    text: "Кредитный кризис"
+  modern.odds.union_backing:
+    text: "Поддержка профсоюза"
+  modern.odds.union_member:
+    text: "Членство в профсоюзе"
+  modern.delta.union_membership:
+    text: "Профсоюз"
+  modern.delta.cola_salary:
+    text: "Зарплата (индексация)"

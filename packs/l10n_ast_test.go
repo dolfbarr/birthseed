@@ -177,7 +177,8 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 			"friend", "rival", "mentor", "parallel_peer", "peer", "app_match", "acquaintance",
 			"colleague", "boss", "partner", "fling", "ex_partner", "ex_spouse", "guardian",
 		},
-		"core.focus.": {"grind_career", "upskill", "network", "scout_deals", "recover"},
+		"core.focus.":         {"grind_career", "upskill", "network", "scout_deals", "recover"},
+		"modern.macro_shock.": {"energy_shock", "credit_crisis", "trade_war", "sovereign_haircut", "housing_boom", "housing_bust"},
 	}
 	var dynIssues []string
 	for prefix, suffixes := range dynamicSets {

@@ -9,21 +9,24 @@ import (
 
 // Component IDs for strongly typed domain payloads stored in Entity.Components.
 const (
-	CompCountry   = "modern:country"
-	CompCity      = "modern:city"
-	CompMarket    = "modern:market"
-	CompFirm      = "modern:firm"
-	CompPerson    = "modern:person"
-	CompCareer    = "modern:career"
-	CompProperty  = "modern:property"
-	CompLoan      = "modern:loan"
-	CompBond      = "modern:bond"
-	CompItem      = "modern:item"
-	CompSimLOD    = "modern:simlod"
-	CompTechWaves = "modern:techwaves"
-	CompHealth    = "modern:health"
-	CompHobbies   = "modern:hobbies"
-	CompSocial    = "modern:social"
+	CompCountry     = "modern:country"
+	CompCity        = "modern:city"
+	CompMarket      = "modern:market"
+	CompFirm        = "modern:firm"
+	CompPerson      = "modern:person"
+	CompCareer      = "modern:career"
+	CompProperty    = "modern:property"
+	CompLoan        = "modern:loan"
+	CompBond        = "modern:bond"
+	CompItem        = "modern:item"
+	CompSimLOD      = "modern:simlod"
+	CompTechWaves   = "modern:techwaves"
+	CompHealth      = "modern:health"
+	CompHobbies     = "modern:hobbies"
+	CompSocial      = "modern:social"
+	CompMacroRegime = "modern:macro_regime"
+
+	MacroRegimePoolDefID = "modern:pool:macro_regime"
 )
 
 // Political coalition regimes driving elections, tax policy, and capital controls.
@@ -277,6 +280,8 @@ type MarketComponent struct {
 	RateSensitivity      float64           `json:"rate_sensitivity"`
 	InflationPassthrough float64           `json:"inflation_passthrough"`
 	Beta                 float64           `json:"beta"`
+	Volatility           float64           `json:"volatility,omitempty"`
+	DividendYieldBase    float64           `json:"dividend_yield_base,omitempty"`
 	LastDividendTick     kernel.Tick       `json:"last_dividend_tick"`
 }
 
@@ -684,6 +689,11 @@ type PersonComponent struct {
 	LeaseDepositHeld       kernel.Amount     `json:"lease_deposit_held,omitempty"`
 	LeaseLockUntilTick     kernel.Tick       `json:"lease_lock_until_tick,omitempty"`
 	LeaseSignedRentIndex   float64           `json:"lease_signed_rent_index,omitempty"`
+
+	// v0.16.0 Trade Union & Professional Association membership (omitempty for snapshot compat).
+	UnionActive     bool        `json:"union_active,omitempty"`
+	UnionSectorID   string      `json:"union_sector_id,omitempty"`
+	UnionJoinedTick kernel.Tick `json:"union_joined_tick,omitempty"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
@@ -771,6 +781,8 @@ type CareerComponent struct {
 	ExpatStipendMonthly    kernel.Amount     `json:"expat_stipend_monthly,omitempty"`
 	ExpatStipendMonthsLeft int               `json:"expat_stipend_months_left,omitempty"`
 	ExpatMonthsAbroad      int               `json:"expat_months_abroad,omitempty"`
+	LastCOLACPIIndex       float64           `json:"last_cola_cpi_index,omitempty"`
+	LastCOLANegotiateTick  kernel.Tick       `json:"last_cola_negotiate_tick,omitempty"`
 }
 
 // Housing arrangements, 5 residential tiers, commercial RE classes/grades, and loan constants (v0.15.0).
@@ -853,12 +865,38 @@ type LoanComponent struct {
 	PMISpread          float64           `json:"pmi_spread,omitempty"`
 }
 
-// BondHoldingComponent represents sovereign bond / money-market deposits yielding local policy_rate.
+// BondHoldingComponent represents sovereign bond holdings with tenor, fixed coupon, duration PV, and haircut support (v0.16.0).
 type BondHoldingComponent struct {
-	CountryID kernel.EntityID   `json:"country_id"`
-	Currency  kernel.ResourceID `json:"currency"`
-	Principal kernel.Amount     `json:"principal"`
-	YieldRate float64           `json:"yield_rate"`
+	CountryID           kernel.EntityID   `json:"country_id"`
+	Currency            kernel.ResourceID `json:"currency"`
+	Principal           kernel.Amount     `json:"principal"`
+	YieldRate           float64           `json:"yield_rate"`
+	TenorMonths         int               `json:"tenor_months,omitempty"`
+	CouponRate          float64           `json:"coupon_rate,omitempty"`
+	IssuedTick          kernel.Tick       `json:"issued_tick,omitempty"`
+	MaturityTick        kernel.Tick       `json:"maturity_tick,omitempty"`
+	PurchaseCost        kernel.Amount     `json:"purchase_cost,omitempty"`
+	MoratoriumUntilTick kernel.Tick       `json:"moratorium_until_tick,omitempty"`
+	HaircutCount        int               `json:"haircut_count,omitempty"`
+}
+
+// ActiveMacroShock stores an active global, regional, or sovereign macroeconomic shock regime (v0.16.0).
+type ActiveMacroShock struct {
+	ID                string            `json:"id"`
+	Kind              string            `json:"kind"` // "energy_shock", "credit_crisis", "trade_war", "sovereign_haircut", "housing_boom", "housing_bust"
+	Severity          float64           `json:"severity"`
+	StartTick         kernel.Tick       `json:"start_tick"`
+	EndTick           kernel.Tick       `json:"end_tick"`
+	OriginCountryID   kernel.EntityID   `json:"origin_country_id,omitempty"`
+	AffectedCountries []kernel.EntityID `json:"affected_countries,omitempty"` // empty = global
+}
+
+// MacroRegimeComponent persists global and per-country macro shock regimes on modern:pool:macro_regime (v0.16.0).
+type MacroRegimeComponent struct {
+	ActiveShocks     []ActiveMacroShock          `json:"active_shocks,omitempty"`
+	LastGlobalTick   kernel.Tick                 `json:"last_global_tick,omitempty"`
+	CreditSpreadAdd  float64                     `json:"credit_spread_add,omitempty"`
+	HousingHeatByCty map[kernel.EntityID]float64 `json:"housing_heat_by_cty,omitempty"`
 }
 
 // ItemComponent tracks an instantiated owned durable item, credential, or recurring subscription (v2).
@@ -1012,6 +1050,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompHealth, func() error { return kernel.RegisterComponent[HealthComponent](reg, CompHealth, 1, nil) }},
 		{CompHobbies, func() error { return kernel.RegisterComponent[HobbiesComponent](reg, CompHobbies, 1, nil) }},
 		{CompSocial, func() error { return kernel.RegisterComponent[SocialProfileComponent](reg, CompSocial, 1, nil) }},
+		{CompMacroRegime, func() error { return kernel.RegisterComponent[MacroRegimeComponent](reg, CompMacroRegime, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {
