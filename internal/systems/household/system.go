@@ -784,6 +784,17 @@ func (s *System) buildStressContext(
 		if syn, hasSyn, _ := kernel.GetComponent[modern.SyndicateProfileComponent](ent, ctx.Components, modern.CompSyndicate); hasSyn {
 			used += modern.SyndicateBandwidthCost(syn, pc.LegalStatus)
 		}
+		if pc.CivicOffice != nil {
+			var civicCountryTrack string
+			if pc.ResidenceCountryID != 0 {
+				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+					if ccCivic, okCivic, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCivic {
+						civicCountryTrack = modern.EffectiveCountryCivic(ccCivic).CivicTrack
+					}
+				}
+			}
+			used += modern.CivicOfficeBandwidthCost(pc.CivicOffice, civicCountryTrack, pc.LegalStatus)
+		}
 		if used < 0 {
 			used = 0
 		}

@@ -678,6 +678,11 @@ func tickTaxCompliance(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 	if pc.OffshoreBalanceUSD < offshoreWatchUSD && totalNWUSD < highWealthThresholdUSD {
 		delta -= 0.85
 	}
+	// v0.17.2 Media Scrutiny: active public officeholders holding offshore accounts or illicit proceeds draw 1.8x ComplianceRisk accrual.
+	if delta > 0 && pc.CivicOffice != nil && pc.CivicOffice.Rung >= 1 &&
+		(pc.OffshoreBalanceUSD > 0 || pc.DirtyProceedsUSD > 0 || pc.CivicOffice.IllicitFundsTaken > 0) {
+		delta *= 1.8
+	}
 
 	minRiskFloor := 0.0
 	if hasUnexpungedWhiteCollar(pc.CriminalRecord) {
@@ -939,7 +944,7 @@ func tickWitnessProtectionAndRICO(ctx *kernel.TickContext, ent *kernel.Entity, p
 			PredicateCount:      syn.Investigation.PredicateCount,
 			InformantTestifying: syn.Investigation.InformantTestifying,
 			HasProsecutorBribe:  modern.HasActiveBribeRole(syn, modern.BribeProsecutorJudge),
-			RuleOfLaw:           gov.RuleOfLaw,
+			RuleOfLaw:           modern.CivicEffectiveRuleOfLaw(cc, ws.Clock.Tick),
 		})
 		pc.LegalStatus = modern.LegalStatusArrested
 		pc.PendingCase = &lc

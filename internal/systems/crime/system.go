@@ -128,7 +128,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.racket_toggled", nil), nil)
 			} else if hasGeo && cc.HouseholdPoolID != 0 {
 				rngPay := kernel.SplitRNG(ws.Seed, "racket_payout", ent.ID, ws.Clock.Tick)
-				mult := 1.20 + rngPay.Float64()*1.30
+				mult := (1.20 + rngPay.Float64()*1.30) * modern.CivicTaskforceRacketMult(cc, ws.Clock.Tick)
+				if city.LocalPolicingBonusUntil > ws.Clock.Tick {
+					mult *= 0.90
+				}
 				baseWageLocal := city.MedianFormalWage
 				if baseWageLocal <= 0 {
 					baseWageLocal = kernel.Amount(math.Round(350_000 * fx))
@@ -150,10 +153,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 				rktDef, _ := modern.OffenseDefByID(modern.OffenseUndergroundRkt)
 				_, activeConv := modern.CountActiveConvictions(pc.CriminalRecord)
+				effClear := gov.EnforcementClearanceMult
+				if cc.AntiCorruptionUntilTick > ws.Clock.Tick {
+					effClear += 0.10
+				}
+				if city.LocalPolicingBonusUntil > ws.Clock.Tick {
+					effClear += 0.08
+				}
 				detOdds := modern.ComputeOffenseDetectionOdds(modern.OffenseDetectionInput{
 					Def:               rktDef,
 					Innate:            pc.Innate,
-					ClearanceMult:     gov.EnforcementClearanceMult,
+					ClearanceMult:     effClear,
 					IllicitHeat:       pc.IllicitHeat,
 					ActiveConvictions: activeConv,
 					StakeUSD:          payoutUSD,

@@ -215,7 +215,9 @@ func tickSyndicateProfile(
 		hasProsecutorBribe := modern.HasActiveBribeRole(syn, modern.BribeProsecutorJudge)
 		hasCustomsBribe := modern.HasActiveBribeRole(syn, modern.BribeCustomsPort)
 		hasCivicBribe := modern.HasActiveBribeRole(syn, modern.BribeCivicPolitician)
-		wgMult := modern.WiretapGrowthMult(gov.RuleOfLaw)
+		effRoL := modern.CivicEffectiveRuleOfLaw(cc, ws.Clock.Tick)
+		wgMult := modern.WiretapGrowthMult(effRoL)
+		taskMult := modern.CivicTaskforceRacketMult(cc, ws.Clock.Tick)
 
 		for i := range syn.Rackets {
 			r := &syn.Rackets[i]
@@ -268,6 +270,10 @@ func tickSyndicateProfile(
 			}
 			if r.TurfBonusMult > 0 {
 				mult *= r.TurfBonusMult
+			}
+			mult *= taskMult
+			if city.LocalPolicingBonusUntil > ws.Clock.Tick {
+				mult *= 0.90
 			}
 			payoutLocal := kernel.Amount(math.Round(float64(wageLocal) * mult))
 			if payoutLocal < 50_000 {
@@ -356,7 +362,7 @@ func tickSyndicateProfile(
 				}
 			}
 			if !cm.IsInformant && activeSettled > 0 && syn.Investigation.WiretapEvidence >= 25 {
-				flipP := modern.ComputeInformantFlipHazard(syn.Investigation.WiretapEvidence, minFloat(cm.Loyalty, syn.CrewLoyalty), gov.RuleOfLaw, cm.Arrested)
+				flipP := modern.ComputeInformantFlipHazard(syn.Investigation.WiretapEvidence, minFloat(cm.Loyalty, syn.CrewLoyalty), modern.CivicEffectiveRuleOfLaw(cc, ws.Clock.Tick), cm.Arrested)
 				if kernel.SplitRNG(ws.Seed, fmt.Sprintf("informant_flip_%s", cm.ID), ent.ID, ws.Clock.Tick).Float64() < flipP {
 					cm.IsInformant = true
 					cm.SuspectedRat = true
@@ -393,14 +399,15 @@ func tickSyndicateProfile(
 	}
 
 	// Triad/Yakuza high-RuleOfLaw Capo+ anti-gang banking compliance floor.
-	if syn.Archetype == modern.SyndicateTriadYakuza && syn.Rank >= modern.SyndRankCapo && gov.RuleOfLaw >= 75 && pc.ComplianceRisk < 10 {
+	effRoLNow := modern.CivicEffectiveRuleOfLaw(cc, ws.Clock.Tick)
+	if syn.Archetype == modern.SyndicateTriadYakuza && syn.Rank >= modern.SyndRankCapo && effRoLNow >= 75 && pc.ComplianceRisk < 10 {
 		pc.ComplianceRisk = 10
 		pcChanged = true
 	}
 
 	// Wiretap heat escalation vs paused decay & CaseStage sync.
 	if activeSettled > 0 && pc.IllicitHeat >= 65 {
-		syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+2.0*modern.WiretapGrowthMult(gov.RuleOfLaw), 0, 100)
+		syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+2.0*modern.WiretapGrowthMult(effRoLNow), 0, 100)
 		synChanged = true
 	} else if activeSettled == 0 && syn.Investigation.WiretapEvidence > 0 {
 		syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence-2.0, 0, 100)

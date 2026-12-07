@@ -6,12 +6,12 @@ import (
 )
 
 const (
-	// ElectionCycleTicks is the standard 4-year (48-month) democratic election cadence.
+	// ElectionCycleTicks is the default 4-year (48-month) democratic election cadence.
 	ElectionCycleTicks kernel.Tick = 48
 )
 
-// System simulates staggered national election cycles, dynamic tax regime shifts,
-// emergency capital controls under acute inflation, and lobbying decay.
+// System simulates V-Dem calibrated national election/congress cycles, personal civic offices,
+// campaign resolutions, dynamic tax regime shifts, emergency capital controls, and lobbying decay.
 type System struct{}
 
 // New constructs the stateless politics system.
@@ -20,7 +20,42 @@ func New() *System { return &System{} }
 func (*System) Name() string        { return "modern:politics" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseWorldMacro }
 
-func (*System) Tick(ctx *kernel.TickContext) error {
+// Subscribe attaches currency redenomination listeners to rescale open campaign war chests.
+func (s *System) Subscribe(bus *kernel.EventBus) {
+	if bus == nil {
+		return
+	}
+	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
+}
+
+func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
+	p, ok := e.Payload.(modern.CurrencyRedenominatedPayload)
+	if !ok || p.Factor <= 1 || ctx == nil || ctx.State == nil {
+		return nil
+	}
+	ws := ctx.State
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil {
+			continue
+		}
+		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if !hasPC || pc.CivicOffice == nil || pc.CivicOffice.Currency != p.Currency || pc.CivicOffice.CampaignWarChestLocal <= 0 {
+			continue
+		}
+		if scaled, err := kernel.MulDiv(pc.CivicOffice.CampaignWarChestLocal, 1, p.Factor); err == nil {
+			if scaled < 100 {
+				scaled = 100
+			}
+			pc.CivicOffice.CampaignWarChestLocal = scaled
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+		}
+	}
+	return nil
+}
+
+// Tick runs national political cycles and active actor civic-office salary, approval, campaign, and scandal loops.
+func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
 
@@ -35,9 +70,22 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 		dirty := false
 
+		if cc.CivicTrack == "" || cc.ElectionCycleTicks <= 0 || cc.EducationFundingMult <= 0 {
+			modern.HydrateCountryCivic(&cc)
+			dirty = true
+		}
+		cyc := cc.ElectionCycleTicks
+		if cyc <= 0 {
+			cyc = ElectionCycleTicks
+		}
+
 		// Lazy initialization for legacy snapshots or freshly promoted countries.
 		if cc.RulingCoalition == "" {
-			cc.RulingCoalition = modern.CoalitionCentrist
+			if cc.CivicTrack == modern.CivicTrackOPB {
+				cc.RulingCoalition = modern.CoalitionStateCap
+			} else {
+				cc.RulingCoalition = modern.CoalitionCentrist
+			}
 			dirty = true
 		}
 		if cc.NextElectionTick <= 0 {
@@ -70,13 +118,34 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			dirty = true
 		}
 
-		// Scheduled national election cycle.
+		// Scheduled national election / congress / royal-reshuffle cycle respecting V-Dem CivicTrack.
 		if ws.Clock.Tick >= cc.NextElectionTick {
 			rng := kernel.SplitRNG(ws.Seed, "politics_election", cid, ws.Clock.Tick)
-			nextCoalition := resolveElectionCoalition(rng, gdp, inflation, unemp, stability, cc.LobbyInfluence)
+			var nextCoalition string
+			switch cc.CivicTrack {
+			case modern.CivicTrackOPB:
+				// One-party Party Congress / Plenum: zero multi-party coalition flips.
+				nextCoalition = modern.CoalitionStateCap
+			case modern.CivicTrackMDP:
+				// Managed dominant-party ratification cycle unless severe instability (< 30).
+				nextCoalition = cc.RulingCoalition
+				if stability > 0 && stability < 30 {
+					nextCoalition = resolveElectionCoalition(rng, gdp, inflation, unemp, stability, cc.LobbyInfluence)
+				}
+			case modern.CivicTrackMJA:
+				// Royal cabinet reshuffle / junta junta alignment without western party elections.
+				nextCoalition = cc.RulingCoalition
+				if nextCoalition == "" {
+					nextCoalition = modern.CoalitionCentrist
+				}
+			default: // CPARM / CPRES competitive elections
+				nextCoalition = resolveElectionCoalition(rng, gdp, inflation, unemp, stability, cc.LobbyInfluence)
+			}
 			cc.RulingCoalition = nextCoalition
-			cc.NextElectionTick = ws.Clock.Tick + ElectionCycleTicks
-			applyCoalitionPolicy(&cc, inflation)
+			cc.NextElectionTick = ws.Clock.Tick + cyc
+			if cc.CivicTrack == "" || cc.CivicTrack == modern.CivicTrackCPARM || cc.CivicTrack == modern.CivicTrackCPRES {
+				applyCoalitionPolicy(&cc, inflation)
+			}
 			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.election", map[string]kernel.ParamValue{
 				"Country":   kernel.EntityParam(cid),
 				"Coalition": kernel.RefParam(kernel.NewTextRef("modern.coalition."+nextCoalition, nil)),
@@ -90,7 +159,8 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 	}
-	return nil
+
+	return s.tickActorCivicOffice(ctx)
 }
 
 func resolveElectionCoalition(rng *kernel.RNG, gdp, inflation, unemp, stability, lobby float64) string {
