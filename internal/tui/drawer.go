@@ -376,9 +376,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 		for _, p := range all {
 			if p.PersonID == target.EntityID {
-				stateStr := pickLang(ru, "Living", "Жив")
+				stateStr := pickLang(ru, "Living", livingStatusRU(p.Gender, true))
 				if !p.Alive {
-					stateStr = pickLang(ru, "Deceased", "Умер")
+					stateStr = pickLang(ru, "Deceased", livingStatusRU(p.Gender, false))
 				}
 				traits := "-"
 				if len(p.TraitsText) > 0 {
@@ -846,5 +846,25 @@ func formatItemSlotLabel(slot string, ru bool) string {
 		return pickLang(ru, "Term Life Policy", "Страх. жизни")
 	default:
 		return slot
+	}
+}
+
+func livingStatusRU(gender string, alive bool) string {
+	switch gender {
+	case "woman":
+		if alive {
+			return "Жива"
+		}
+		return "Умерла"
+	case "non_binary":
+		if alive {
+			return "Живы"
+		}
+		return "Умерли"
+	default:
+		if alive {
+			return "Жив"
+		}
+		return "Умер"
 	}
 }

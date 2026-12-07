@@ -165,7 +165,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if ch.ChurchTaxNotice != "" && ch.ChurchTaxActive {
 				b = append(b, WrapStyledLines(ch.ChurchTaxNotice, w, m.Theme.Warning)...)
 			}
-			b = append(b, WrapStyledLines(fmt.Sprintf("%s · %s %s", ch.BackgroundText, pickLang(ru, "Born in", "Родом из"), ch.BirthCityName), w, m.Theme.Muted)...)
+			birthOrigin := fmt.Sprintf("%s %s", pickLang(ru, "Born in", "Родом из"), ch.BirthCityName)
+			if ch.BirthOriginText != "" {
+				birthOrigin = ch.BirthOriginText
+			}
+			b = append(b, WrapStyledLines(fmt.Sprintf("%s · %s", ch.BackgroundText, birthOrigin), w, m.Theme.Muted)...)
 			b = append(b, WrapStyledLines(occupationText(), w, m.Theme.Positive)...)
 
 			if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 && ch.EnrolledMajorText != "" {
@@ -927,6 +931,8 @@ func humanCategoryLabel(cat string, ru bool) string {
 		return pickLang(ru, "Legal", "Право")
 	case "politics":
 		return pickLang(ru, "Politics", "Политика")
+	case "autopilot":
+		return pickLang(ru, "Autopilot", "Автопилот")
 	case "item":
 		return pickLang(ru, "Purchase", "Покупка")
 	default:

@@ -837,10 +837,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 						prefix = "> "
 						st = m.Theme.Locked
 					}
+					deceasedTag := "(Deceased)"
+					if ru {
+						deceasedTag = fmt.Sprintf("(%s)", livingStatusRU(mem.Gender, false))
+					}
 					rowRaw := fmt.Sprintf("%s%s%s · %s · %s %d %s",
 						prefix, mark, mem.Name, mem.RelationText,
 						pickLang(ru, "Age", "Возраст"), mem.AgeYears,
-						pickLang(ru, "(Deceased)", "(Умер)"))
+						deceasedTag)
 					hdrLines := WrapPlain(rowRaw, leafW)
 					var styledItem []string
 					for _, hl := range hdrLines {

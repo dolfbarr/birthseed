@@ -2859,6 +2859,63 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// 84 & 85. v0.18.0 Russian 6-Case Morphology (rumorph) Desk & Memorial EndScreen captures (120x36 ru).
+	if eng180, err180 := sim.NewPlayableModernEngine(18084, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 62, BiologicalSex: modern.BioSexFemale,
+		GenderIdentity: modern.GenderWoman, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 14_000_000, StartingEducation: 88,
+	}); err180 == nil {
+		ws180 := eng180.State
+		act180 := ws180.Entities.Get(ws180.ActiveActorID)
+		act180.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam("Anna Sokolova"),
+			"ru": kernel.StrParam("Анна Соколова"),
+		})
+		pc180, _, _ := kernel.GetComponent[modern.PersonComponent](act180, eng180.Components, modern.CompPerson)
+		pc180.FullNameEN = "Anna Sokolova"
+		pc180.FullNameRU = "Анна Соколова"
+		pc180.CulturePoolID = "east_slavic"
+		_ = kernel.SetComponent(act180, eng180.Components, modern.CompPerson, pc180)
+
+		ws180.Chronicle = append(ws180.Chronicle,
+			kernel.ChronicleEntry{
+				Tick: 1, Seq: ws180.NextEventSeq(), Category: "life",
+				Text: kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{
+					"City":    kernel.StrParam("Франкфурт"),
+					"Country": kernel.StrParam("Германия"),
+				}),
+			},
+			kernel.ChronicleEntry{
+				Tick: 2, Seq: ws180.NextEventSeq(), Category: "social",
+				Text: kernel.NewTextRef("modern.chron.married", map[string]kernel.ParamValue{
+					"Target": kernel.StrParam("Светлана Иванова"),
+				}),
+			},
+			kernel.ChronicleEntry{
+				Tick: 3, Seq: ws180.NextEventSeq(), Category: "autopilot",
+				Text: kernel.NewTextRef("modern.chron.retired", map[string]kernel.ParamValue{
+					"Age": kernel.IntParam(62),
+				}),
+			},
+		)
+
+		m180 := tui.NewModel(eng180, tui.Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "84_v0180_rumorph_desk_ru_120x36", Title: "worldline — 84 Русская 6-падежная морфология (Пульт жизни) [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m180.RenderFrame(),
+		})
+
+		act180.Alive = false
+		pc180.AgeYears = 82
+		pc180.DeathCauseKey = "old_age"
+		_ = kernel.SetComponent(act180, eng180.Components, modern.CompPerson, pc180)
+		m180.ShowEndScreen = true
+		shots = append(shots, shotSpec{
+			Name: "85_v0180_rumorph_memorial_ru_120x36", Title: "worldline — 85 Русская морфология: памятный экран [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m180.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

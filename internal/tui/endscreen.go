@@ -164,6 +164,9 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			subtitle = fmt.Sprintf("%s на пенсии в возрасте %d — выберите наследие", sum.FullName, sum.AgeYears)
 		}
 	}
+	if sum.MemorialSubtitle != "" {
+		subtitle = sum.MemorialSubtitle
+	}
 
 	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
 
