@@ -96,6 +96,15 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.CapPoolID = capPool.ID
 
 	// 1. Spawn countries + SFC per-country clearing entities (Central Bank, Treasury, HouseholdPool).
+	wdCountries, wdCities, _, _ := storage.DefaultFullEarthDataset()
+	wdCountryByISO := make(map[string]storage.WorldCountryRecord, len(wdCountries))
+	for _, rec := range wdCountries {
+		wdCountryByISO[rec.ISO3] = rec
+	}
+	wdCityByID := make(map[string]storage.WorldCityRecord, len(wdCities))
+	for _, rec := range wdCities {
+		wdCityByID[rec.ID] = rec
+	}
 	countryIDByDef := make(map[string]kernel.EntityID, len(bundle.Countries))
 	for _, cdef := range bundle.CountryList() {
 		cEnt := ws.Entities.Add(kernel.Entity{
@@ -173,32 +182,36 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 		}
 		langProf := modern.CountryLanguageProfileForISO(cdef.ISO3)
 		mobProf := modern.CountryMobilityProfileForISO(cdef.ISO3, cdef.GDPPerCapitaUSD)
+		wdC := wdCountryByISO[cdef.ISO3]
 		countryComp := modern.CountryComponent{
-			ISO3:                cdef.ISO3,
-			Currency:            cdef.Currency,
-			PotentialGDP:        cdef.PotentialGDP,
-			TargetInflation:     cdef.TargetInflation,
-			NaturalUnemp:        cdef.NaturalUnemp,
-			NeutralRate:         cdef.NeutralRate,
-			PrevPolicyRate:      cdef.InitPolicyRate,
-			CPIIndex:            1.0,
-			IncomeTaxRate:       cdef.IncomeTaxRate,
-			CapGainsTaxRate:     cdef.CapGainsTaxRate,
-			InheritanceTaxRate:  cdef.InheritanceTaxRate,
-			ExitTaxThreshold:    cdef.ExitTaxThreshold,
-			LifeExpectancy:      cdef.LifeExpectancy,
-			IncomeGini:          cdef.IncomeGini,
-			WealthGini:          cdef.WealthGini,
-			AnnualBirths:        cdef.AnnualBirths,
-			TZOffset:            cdef.TZOffset,
-			CentralBankID:       cbEnt.ID,
-			TreasuryID:          trEnt.ID,
-			HouseholdPoolID:     hhEnt.ID,
-			PrimaryEnrollRate:   cdef.PrimaryEnrollRate,
-			SecondaryEnrollRate: cdef.SecondaryEnrollRate,
-			TertiaryEnrollRate:  cdef.TertiaryEnrollRate,
-			ChildLabourRate:     cdef.ChildLabourRate,
-			GDPPerCapitaUSD:     cdef.GDPPerCapitaUSD,
+			ISO3:                   cdef.ISO3,
+			Currency:               cdef.Currency,
+			PotentialGDP:           cdef.PotentialGDP,
+			TargetInflation:        cdef.TargetInflation,
+			NaturalUnemp:           cdef.NaturalUnemp,
+			NeutralRate:            cdef.NeutralRate,
+			PrevPolicyRate:         cdef.InitPolicyRate,
+			CPIIndex:               1.0,
+			IncomeTaxRate:          cdef.IncomeTaxRate,
+			CapGainsTaxRate:        cdef.CapGainsTaxRate,
+			InheritanceTaxRate:     cdef.InheritanceTaxRate,
+			ExitTaxThreshold:       cdef.ExitTaxThreshold,
+			LifeExpectancy:         cdef.LifeExpectancy,
+			IncomeGini:             cdef.IncomeGini,
+			WealthGini:             cdef.WealthGini,
+			AnnualBirths:           cdef.AnnualBirths,
+			TZOffset:               cdef.TZOffset,
+			CentralBankID:          cbEnt.ID,
+			TreasuryID:             trEnt.ID,
+			HouseholdPoolID:        hhEnt.ID,
+			PrimaryEnrollRate:      cdef.PrimaryEnrollRate,
+			SecondaryEnrollRate:    cdef.SecondaryEnrollRate,
+			TertiaryEnrollRate:     cdef.TertiaryEnrollRate,
+			UpperSecCompletionRate: wdC.UpperSecCompletionRate,
+			ChildLabourRate:        cdef.ChildLabourRate,
+			InformalEmpRate:        wdC.InformalEmpRate,
+			HomicideRatePer100K:    wdC.HomicideRatePer100K,
+			GDPPerCapitaUSD:        cdef.GDPPerCapitaUSD,
 			WealthParetoAlpha: func() float64 {
 				if cdef.WealthParetoAlpha > 0 {
 					return cdef.WealthParetoAlpha
@@ -279,15 +292,22 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			CreatedAt: 0,
 			Alive:     true,
 		})
+		wdCi := wdCityByID[cidef.ID]
 		if err := kernel.SetComponent(cityEnt, eng.Components, modern.CompCity, modern.CityComponent{
-			CountryID:        countryID,
-			Population:       cidef.Population,
-			CostOfLivingMult: cidef.CostOfLivingMult,
-			MedianFormalWage: cidef.MedianFormalWage,
-			PropertyIndex:    cidef.PropertyIndex,
-			RentIndex:        cidef.RentIndex,
-			MonthlyDepthUSD:  cidef.MonthlyDepthUSD,
-			SectorBonuses:    cidef.SectorBonuses,
+			CountryID:              countryID,
+			Population:             cidef.Population,
+			CostOfLivingMult:       cidef.CostOfLivingMult,
+			MedianFormalWage:       cidef.MedianFormalWage,
+			PropertyIndex:          cidef.PropertyIndex,
+			RentIndex:              cidef.RentIndex,
+			MonthlyDepthUSD:        cidef.MonthlyDepthUSD,
+			SectorBonuses:          cidef.SectorBonuses,
+			SeismicAnnualProb:      wdCi.SeismicAnnualProb,
+			CycloneAnnualProb:      wdCi.CycloneAnnualProb,
+			FloodAnnualProb:        wdCi.FloodAnnualProb,
+			DroughtHeatAnnualProb:  wdCi.DroughtHeatAnnualProb,
+			CoastalTsunamiRisk:     wdCi.CoastalTsunamiRisk,
+			BuildingCodeResilience: wdCi.BuildingCodeResilience,
 		}); err != nil {
 			return nil, err
 		}

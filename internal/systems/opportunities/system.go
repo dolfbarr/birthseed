@@ -463,6 +463,14 @@ func (s *System) buildOpportunity(
 		if microProb > 0.38 {
 			microProb = 0.38
 		}
+		if cc.InformalEmpRate > 0 {
+			microProb = 0.10 + cc.InformalEmpRate*0.25
+			if microProb < 0.08 {
+				microProb = 0.08
+			} else if microProb > 0.42 {
+				microProb = 0.42
+			}
+		}
 		switch {
 		case canMicro && roll < microProb:
 			return makeOpp(id, "micro_venture", modern.OppCatBusiness, modern.OppTierLikely, cityID, cc.Currency, microCost, ws.Clock.Tick, expiry, params), true

@@ -502,6 +502,36 @@ func AllReligionProfileISO3s() []string {
 	return out
 }
 
+// HeritageReligionConditionalRow represents one heritage-conditioned religion table entry.
+type HeritageReligionConditionalRow struct {
+	ISO3        string
+	EthnicityID string
+	Weights     []ReligionWeight
+}
+
+// AllHeritageReligionConditionals returns all heritage_religion_conditionals sorted by (ISO3, EthnicityID).
+func AllHeritageReligionConditionals() []HeritageReligionConditionalRow {
+	out := make([]HeritageReligionConditionalRow, 0, len(heritageReligionConditional))
+	for k, w := range heritageReligionConditional {
+		iso, eth, ok := strings.Cut(k, ":")
+		if !ok {
+			continue
+		}
+		out = append(out, HeritageReligionConditionalRow{
+			ISO3:        iso,
+			EthnicityID: eth,
+			Weights:     slices.Clone(w),
+		})
+	}
+	slices.SortFunc(out, func(a, b HeritageReligionConditionalRow) int {
+		if c := strings.Compare(a.ISO3, b.ISO3); c != 0 {
+			return c
+		}
+		return strings.Compare(a.EthnicityID, b.EthnicityID)
+	})
+	return out
+}
+
 func drawReligionWeight(rng *kernel.RNG, weights []ReligionWeight) ReligionID {
 	if len(weights) == 0 {
 		return ReligionUnaffiliated

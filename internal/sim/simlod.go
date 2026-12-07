@@ -156,45 +156,53 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 		entID := activeCountryByISO[c.ISO3]
 		hp := modern.HealthProfileForISO(c.ISO3, c.Region, c.GDPPerCapitaUSD, c.LifeExpectancy)
 		lodCountries = append(lodCountries, modern.SimLODCountry{
-			ISO3:                c.ISO3,
-			NameEN:              c.NameEN,
-			NameRU:              c.NameRU,
-			Region:              c.Region,
-			CurrencyCode:        c.CurrencyCode,
-			CurrencySymbol:      c.CurrencySymbol,
-			BaseFX:              c.BaseFX,
-			FXRate:              c.BaseFX,
-			Population:          c.Population,
-			AnnualBirths:        c.AnnualBirths,
-			GDPPerCapitaUSD:     c.GDPPerCapitaUSD,
-			PotentialGDP:        c.PotentialGDP,
-			GDPGrowth:           c.InitGDPGrowth,
-			Inflation:           c.InitInflation,
-			PolicyRate:          c.InitPolicyRate,
-			Unemployment:        c.InitUnemployment,
-			Stability:           c.InitStability,
-			CPIIndex:            1.0,
-			LifeExpectancy:      c.LifeExpectancy,
-			IncomeGini:          c.IncomeGini,
-			WealthGini:          c.WealthGini,
-			IncomeTaxRate:       c.IncomeTaxRate,
-			CapGainsTaxRate:     c.CapGainsTaxRate,
-			InheritanceTaxRate:  c.InheritanceTaxRate,
-			TZOffset:            c.TZOffset,
-			RegimeType:          c.RegimeType,
-			PrimaryEnrollRate:   c.PrimaryEnrollRate,
-			SecondaryEnrollRate: c.SecondaryEnrollRate,
-			TertiaryEnrollRate:  c.TertiaryEnrollRate,
-			ChildLabourRate:     c.ChildLabourRate,
-			IllnessRiskMult:     hp.IllnessRiskMult,
-			HealthcareRegime:    hp.Regime,
-			HealthcareOOPShare:  hp.OOPShare,
-			PaidSickTier:        hp.PaidSickTier,
-			TobaccoPrev:         hp.TobaccoPrev,
-			AUDPrev:             hp.AUDPrev,
-			WelfareTier:         modern.WelfareTierForISO(c.ISO3, c.GDPPerCapitaUSD),
-			Promoted:            entID != 0,
-			EntityID:            entID,
+			ISO3:                   c.ISO3,
+			NameEN:                 c.NameEN,
+			NameRU:                 c.NameRU,
+			Region:                 c.Region,
+			CurrencyCode:           c.CurrencyCode,
+			CurrencySymbol:         c.CurrencySymbol,
+			BaseFX:                 c.BaseFX,
+			FXRate:                 c.BaseFX,
+			Population:             c.Population,
+			AnnualBirths:           c.AnnualBirths,
+			GDPPerCapitaUSD:        c.GDPPerCapitaUSD,
+			PotentialGDP:           c.PotentialGDP,
+			TargetInflation:        c.TargetInflation,
+			NaturalUnemp:           c.NaturalUnemp,
+			NeutralRate:            c.NeutralRate,
+			GDPGrowth:              c.InitGDPGrowth,
+			Inflation:              c.InitInflation,
+			PolicyRate:             c.InitPolicyRate,
+			Unemployment:           c.InitUnemployment,
+			Stability:              c.InitStability,
+			CPIIndex:               1.0,
+			LifeExpectancy:         c.LifeExpectancy,
+			IncomeGini:             c.IncomeGini,
+			WealthGini:             c.WealthGini,
+			WealthParetoAlpha:      c.WealthParetoAlpha,
+			IncomeTaxRate:          c.IncomeTaxRate,
+			CapGainsTaxRate:        c.CapGainsTaxRate,
+			InheritanceTaxRate:     c.InheritanceTaxRate,
+			ExitTaxThreshold:       kernel.Amount(c.ExitTaxThresholdUSD),
+			TZOffset:               c.TZOffset,
+			RegimeType:             c.RegimeType,
+			PrimaryEnrollRate:      c.PrimaryEnrollRate,
+			SecondaryEnrollRate:    c.SecondaryEnrollRate,
+			TertiaryEnrollRate:     c.TertiaryEnrollRate,
+			UpperSecCompletionRate: c.UpperSecCompletionRate,
+			ChildLabourRate:        c.ChildLabourRate,
+			InformalEmpRate:        c.InformalEmpRate,
+			HomicideRatePer100K:    c.HomicideRatePer100K,
+			IllnessRiskMult:        hp.IllnessRiskMult,
+			HealthcareRegime:       hp.Regime,
+			HealthcareOOPShare:     hp.OOPShare,
+			PaidSickTier:           hp.PaidSickTier,
+			TobaccoPrev:            hp.TobaccoPrev,
+			AUDPrev:                hp.AUDPrev,
+			WelfareTier:            modern.WelfareTierForISO(c.ISO3, c.GDPPerCapitaUSD),
+			Promoted:               entID != 0,
+			EntityID:               entID,
 		})
 		modern.HydrateSimLODPension(&lodCountries[len(lodCountries)-1])
 		modern.HydrateSimLODGovernance(&lodCountries[len(lodCountries)-1])
@@ -204,23 +212,34 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 	lodCities := make([]modern.SimLODCity, 0, len(cities))
 	for _, ci := range cities {
 		entID := activeCityByDef[ci.ID]
+		var bonuses map[string]float64
+		if ci.SectorBonusesJSON != "" && ci.SectorBonusesJSON != "{}" {
+			_ = json.Unmarshal([]byte(ci.SectorBonusesJSON), &bonuses)
+		}
 		lodCities = append(lodCities, modern.SimLODCity{
-			ID:               ci.ID,
-			CountryISO3:      ci.CountryISO3,
-			NameEN:           ci.NameEN,
-			NameRU:           ci.NameRU,
-			Population:       ci.Population,
-			Latitude:         ci.Latitude,
-			Longitude:        ci.Longitude,
-			TZOffset:         ci.TZOffset,
-			MedianFormalWage: kernel.Amount(ci.MedianFormalWage),
-			CostOfLivingMult: ci.CostOfLivingMult,
-			PropertyIndex:    ci.PropertyIndex,
-			RentIndex:        ci.RentIndex,
-			MonthlyDepthUSD:  kernel.Amount(ci.MonthlyDepthUSD),
-			IsCapital:        ci.IsCapital,
-			Promoted:         entID != 0,
-			EntityID:         entID,
+			ID:                     ci.ID,
+			CountryISO3:            ci.CountryISO3,
+			NameEN:                 ci.NameEN,
+			NameRU:                 ci.NameRU,
+			Population:             ci.Population,
+			Latitude:               ci.Latitude,
+			Longitude:              ci.Longitude,
+			TZOffset:               ci.TZOffset,
+			MedianFormalWage:       kernel.Amount(ci.MedianFormalWage),
+			CostOfLivingMult:       ci.CostOfLivingMult,
+			PropertyIndex:          ci.PropertyIndex,
+			RentIndex:              ci.RentIndex,
+			MonthlyDepthUSD:        kernel.Amount(ci.MonthlyDepthUSD),
+			IsCapital:              ci.IsCapital,
+			SeismicAnnualProb:      ci.SeismicAnnualProb,
+			CycloneAnnualProb:      ci.CycloneAnnualProb,
+			FloodAnnualProb:        ci.FloodAnnualProb,
+			DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
+			CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
+			BuildingCodeResilience: ci.BuildingCodeResilience,
+			SectorBonuses:          bonuses,
+			Promoted:               entID != 0,
+			EntityID:               entID,
 		})
 	}
 
@@ -697,41 +716,63 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 	}
 	langProf := modern.CountryLanguageProfileForISO(lc.ISO3)
 	mobProf := modern.CountryMobilityProfileForISO(lc.ISO3, lc.GDPPerCapitaUSD)
-	targetInf := clampFloat(lc.Inflation*0.6+0.02*0.4, 0.02, 0.08)
+	targetInf := lc.TargetInflation
+	if targetInf <= 0 {
+		targetInf = clampFloat(lc.Inflation*0.6+0.02*0.4, 0.02, 0.08)
+	}
+	natUnemp := lc.NaturalUnemp
+	if natUnemp <= 0 {
+		natUnemp = clampFloat(lc.Unemployment, 0.03, 0.14)
+	}
+	neutralRate := lc.NeutralRate
+	if neutralRate <= 0 {
+		neutralRate = clampFloat(targetInf+0.025, 0.02, 0.12)
+	}
+	exitThresh := lc.ExitTaxThreshold
+	if exitThresh <= 0 {
+		exitThresh = 200_000_000
+	}
+	paretoAlpha := lc.WealthParetoAlpha
+	if paretoAlpha <= 0 {
+		paretoAlpha = statsdb.DeriveWealthParetoAlpha(lc.ISO3, lc.WealthGini)
+	}
 	promCC := modern.CountryComponent{
-		ISO3:                lc.ISO3,
-		Currency:            resID,
-		PotentialGDP:        lc.PotentialGDP,
-		TargetInflation:     targetInf,
-		NaturalUnemp:        clampFloat(lc.Unemployment, 0.03, 0.14),
-		NeutralRate:         clampFloat(targetInf+0.025, 0.02, 0.12),
-		PrevPolicyRate:      lc.PolicyRate,
-		CPIIndex:            math.Max(lc.CPIIndex, 1.0),
-		IncomeTaxRate:       lc.IncomeTaxRate,
-		CapGainsTaxRate:     lc.CapGainsTaxRate,
-		InheritanceTaxRate:  lc.InheritanceTaxRate,
-		ExitTaxThreshold:    200_000_000,
-		LifeExpectancy:      lc.LifeExpectancy,
-		IncomeGini:          lc.IncomeGini,
-		WealthGini:          lc.WealthGini,
-		AnnualBirths:        lc.AnnualBirths,
-		TZOffset:            lc.TZOffset,
-		CentralBankID:       cbEnt.ID,
-		TreasuryID:          trEnt.ID,
-		HouseholdPoolID:     hhEnt.ID,
-		PrimaryEnrollRate:   lc.PrimaryEnrollRate,
-		SecondaryEnrollRate: lc.SecondaryEnrollRate,
-		TertiaryEnrollRate:  lc.TertiaryEnrollRate,
-		ChildLabourRate:     lc.ChildLabourRate,
-		GDPPerCapitaUSD:     lc.GDPPerCapitaUSD,
-		WealthParetoAlpha:   statsdb.DeriveWealthParetoAlpha(lc.ISO3, lc.WealthGini),
-		Region:              lc.Region,
-		IllnessRiskMult:     lc.IllnessRiskMult,
-		HealthcareRegime:    lc.HealthcareRegime,
-		HealthcareOOPShare:  lc.HealthcareOOPShare,
-		PaidSickTier:        lc.PaidSickTier,
-		TobaccoPrev:         lc.TobaccoPrev,
-		AUDPrev:             lc.AUDPrev,
+		ISO3:                   lc.ISO3,
+		Currency:               resID,
+		PotentialGDP:           lc.PotentialGDP,
+		TargetInflation:        targetInf,
+		NaturalUnemp:           natUnemp,
+		NeutralRate:            neutralRate,
+		PrevPolicyRate:         lc.PolicyRate,
+		CPIIndex:               math.Max(lc.CPIIndex, 1.0),
+		IncomeTaxRate:          lc.IncomeTaxRate,
+		CapGainsTaxRate:        lc.CapGainsTaxRate,
+		InheritanceTaxRate:     lc.InheritanceTaxRate,
+		ExitTaxThreshold:       exitThresh,
+		LifeExpectancy:         lc.LifeExpectancy,
+		IncomeGini:             lc.IncomeGini,
+		WealthGini:             lc.WealthGini,
+		AnnualBirths:           lc.AnnualBirths,
+		TZOffset:               lc.TZOffset,
+		CentralBankID:          cbEnt.ID,
+		TreasuryID:             trEnt.ID,
+		HouseholdPoolID:        hhEnt.ID,
+		PrimaryEnrollRate:      lc.PrimaryEnrollRate,
+		SecondaryEnrollRate:    lc.SecondaryEnrollRate,
+		TertiaryEnrollRate:     lc.TertiaryEnrollRate,
+		UpperSecCompletionRate: lc.UpperSecCompletionRate,
+		ChildLabourRate:        lc.ChildLabourRate,
+		InformalEmpRate:        lc.InformalEmpRate,
+		HomicideRatePer100K:    lc.HomicideRatePer100K,
+		GDPPerCapitaUSD:        lc.GDPPerCapitaUSD,
+		WealthParetoAlpha:      paretoAlpha,
+		Region:                 lc.Region,
+		IllnessRiskMult:        lc.IllnessRiskMult,
+		HealthcareRegime:       lc.HealthcareRegime,
+		HealthcareOOPShare:     lc.HealthcareOOPShare,
+		PaidSickTier:           lc.PaidSickTier,
+		TobaccoPrev:            lc.TobaccoPrev,
+		AUDPrev:                lc.AUDPrev,
 		WelfareTier: func() string {
 			if modern.IsValidWelfareTier(lc.WelfareTier) {
 				return lc.WelfareTier
@@ -802,13 +843,20 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 			Alive:     true,
 		})
 		if err := kernel.SetComponent(cityEnt, e.Components, modern.CompCity, modern.CityComponent{
-			CountryID:        cEnt.ID,
-			Population:       ci.Population,
-			CostOfLivingMult: ci.CostOfLivingMult,
-			MedianFormalWage: ci.MedianFormalWage,
-			PropertyIndex:    ci.PropertyIndex,
-			RentIndex:        ci.RentIndex,
-			MonthlyDepthUSD:  ci.MonthlyDepthUSD,
+			CountryID:              cEnt.ID,
+			Population:             ci.Population,
+			CostOfLivingMult:       ci.CostOfLivingMult,
+			MedianFormalWage:       ci.MedianFormalWage,
+			PropertyIndex:          ci.PropertyIndex,
+			RentIndex:              ci.RentIndex,
+			MonthlyDepthUSD:        ci.MonthlyDepthUSD,
+			SectorBonuses:          ci.SectorBonuses,
+			SeismicAnnualProb:      ci.SeismicAnnualProb,
+			CycloneAnnualProb:      ci.CycloneAnnualProb,
+			FloodAnnualProb:        ci.FloodAnnualProb,
+			DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
+			CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
+			BuildingCodeResilience: ci.BuildingCodeResilience,
 		}); err != nil {
 			return 0, err
 		}

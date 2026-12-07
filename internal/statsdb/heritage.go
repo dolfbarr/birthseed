@@ -1543,6 +1543,16 @@ func CityEthnicityWeights(cityDefID string) ([]EthnicityWeight, bool) {
 	return w, ok
 }
 
+// AllCityEthnicityOverrideIDs returns all city DefIDs in cityEthnicityOverrides in sorted order.
+func AllCityEthnicityOverrideIDs() []string {
+	out := make([]string, 0, len(cityEthnicityOverrides))
+	for id := range cityEthnicityOverrides {
+		out = append(out, id)
+	}
+	slices.Sort(out)
+	return out
+}
+
 func drawWeightAlias(rng *kernel.RNG, table []EthnicityWeight) string {
 	if len(table) == 0 {
 		return ""

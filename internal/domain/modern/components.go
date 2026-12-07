@@ -236,7 +236,10 @@ type CountryComponent struct {
 	PrimaryEnrollRate         float64                   `json:"primary_enroll_rate,omitempty"`
 	SecondaryEnrollRate       float64                   `json:"secondary_enroll_rate,omitempty"`
 	TertiaryEnrollRate        float64                   `json:"tertiary_enroll_rate,omitempty"`
+	UpperSecCompletionRate    float64                   `json:"upper_sec_completion_rate,omitempty"`
 	ChildLabourRate           float64                   `json:"child_labour_rate,omitempty"`
+	InformalEmpRate           float64                   `json:"informal_emp_rate,omitempty"`
+	HomicideRatePer100K       float64                   `json:"homicide_rate_per_100k,omitempty"`
 	GDPPerCapitaUSD           float64                   `json:"gdp_per_capita_usd,omitempty"`
 	WealthParetoAlpha         float64                   `json:"wealth_pareto_alpha,omitempty"`
 	Region                    string                    `json:"region,omitempty"`
@@ -291,6 +294,12 @@ type CityComponent struct {
 	RentIndex               float64            `json:"rent_index"`
 	MonthlyDepthUSD         kernel.Amount      `json:"monthly_depth_usd"`
 	SectorBonuses           map[string]float64 `json:"sector_bonuses,omitempty"`
+	SeismicAnnualProb       float64            `json:"seismic_annual_prob,omitempty"`
+	CycloneAnnualProb       float64            `json:"cyclone_annual_prob,omitempty"`
+	FloodAnnualProb         float64            `json:"flood_annual_prob,omitempty"`
+	DroughtHeatAnnualProb   float64            `json:"drought_heat_annual_prob,omitempty"`
+	CoastalTsunamiRisk      bool               `json:"coastal_tsunami_risk,omitempty"`
+	BuildingCodeResilience  float64            `json:"building_code_resilience,omitempty"`
 	LocalPolicingBonusUntil kernel.Tick        `json:"local_policing_bonus_until,omitempty"`
 	LocalEduBonus           float64            `json:"local_edu_bonus,omitempty"`
 }
@@ -1145,6 +1154,9 @@ type SimLODCountry struct {
 	AnnualBirths             int64           `json:"annual_births"`
 	GDPPerCapitaUSD          float64         `json:"gdp_per_capita_usd"`
 	PotentialGDP             float64         `json:"potential_gdp"`
+	TargetInflation          float64         `json:"target_inflation,omitempty"`
+	NaturalUnemp             float64         `json:"natural_unemp,omitempty"`
+	NeutralRate              float64         `json:"neutral_rate,omitempty"`
 	GDPGrowth                float64         `json:"gdp_growth"`
 	Inflation                float64         `json:"inflation"`
 	PolicyRate               float64         `json:"policy_rate"`
@@ -1154,9 +1166,11 @@ type SimLODCountry struct {
 	LifeExpectancy           float64         `json:"life_expectancy"`
 	IncomeGini               float64         `json:"income_gini"`
 	WealthGini               float64         `json:"wealth_gini"`
+	WealthParetoAlpha        float64         `json:"wealth_pareto_alpha,omitempty"`
 	IncomeTaxRate            float64         `json:"income_tax_rate"`
 	CapGainsTaxRate          float64         `json:"cap_gains_tax_rate"`
 	InheritanceTaxRate       float64         `json:"inheritance_tax_rate"`
+	ExitTaxThreshold         kernel.Amount   `json:"exit_tax_threshold,omitempty"`
 	TZOffset                 int             `json:"tz_offset"`
 	RegimeType               string          `json:"regime_type"`
 	CivicTrack               string          `json:"civic_track,omitempty"`
@@ -1166,7 +1180,10 @@ type SimLODCountry struct {
 	PrimaryEnrollRate        float64         `json:"primary_enroll_rate,omitempty"`
 	SecondaryEnrollRate      float64         `json:"secondary_enroll_rate,omitempty"`
 	TertiaryEnrollRate       float64         `json:"tertiary_enroll_rate,omitempty"`
+	UpperSecCompletionRate   float64         `json:"upper_sec_completion_rate,omitempty"`
 	ChildLabourRate          float64         `json:"child_labour_rate,omitempty"`
+	InformalEmpRate          float64         `json:"informal_emp_rate,omitempty"`
+	HomicideRatePer100K      float64         `json:"homicide_rate_per_100k,omitempty"`
 	IllnessRiskMult          float64         `json:"illness_risk_mult,omitempty"`
 	HealthcareRegime         string          `json:"healthcare_regime,omitempty"`
 	HealthcareOOPShare       float64         `json:"healthcare_oop_share,omitempty"`
@@ -1195,22 +1212,29 @@ type SimLODCountry struct {
 
 // SimLODCity stores lightweight statistical cohort state for one of 1,080+ global cities.
 type SimLODCity struct {
-	ID               string          `json:"id"`
-	CountryISO3      string          `json:"country_iso3"`
-	NameEN           string          `json:"name_en"`
-	NameRU           string          `json:"name_ru"`
-	Population       int64           `json:"population"`
-	Latitude         float64         `json:"latitude,omitempty"`
-	Longitude        float64         `json:"longitude,omitempty"`
-	TZOffset         int             `json:"tz_offset"`
-	MedianFormalWage kernel.Amount   `json:"median_formal_wage"`
-	CostOfLivingMult float64         `json:"cost_of_living_mult"`
-	PropertyIndex    float64         `json:"property_index"`
-	RentIndex        float64         `json:"rent_index"`
-	MonthlyDepthUSD  kernel.Amount   `json:"monthly_depth_usd"`
-	IsCapital        bool            `json:"is_capital,omitempty"`
-	Promoted         bool            `json:"promoted,omitempty"`
-	EntityID         kernel.EntityID `json:"entity_id,omitempty"`
+	ID                     string             `json:"id"`
+	CountryISO3            string             `json:"country_iso3"`
+	NameEN                 string             `json:"name_en"`
+	NameRU                 string             `json:"name_ru"`
+	Population             int64              `json:"population"`
+	Latitude               float64            `json:"latitude,omitempty"`
+	Longitude              float64            `json:"longitude,omitempty"`
+	TZOffset               int                `json:"tz_offset"`
+	MedianFormalWage       kernel.Amount      `json:"median_formal_wage"`
+	CostOfLivingMult       float64            `json:"cost_of_living_mult"`
+	PropertyIndex          float64            `json:"property_index"`
+	RentIndex              float64            `json:"rent_index"`
+	MonthlyDepthUSD        kernel.Amount      `json:"monthly_depth_usd"`
+	IsCapital              bool               `json:"is_capital,omitempty"`
+	SeismicAnnualProb      float64            `json:"seismic_annual_prob,omitempty"`
+	CycloneAnnualProb      float64            `json:"cyclone_annual_prob,omitempty"`
+	FloodAnnualProb        float64            `json:"flood_annual_prob,omitempty"`
+	DroughtHeatAnnualProb  float64            `json:"drought_heat_annual_prob,omitempty"`
+	CoastalTsunamiRisk     bool               `json:"coastal_tsunami_risk,omitempty"`
+	BuildingCodeResilience float64            `json:"building_code_resilience,omitempty"`
+	SectorBonuses          map[string]float64 `json:"sector_bonuses,omitempty"`
+	Promoted               bool               `json:"promoted,omitempty"`
+	EntityID               kernel.EntityID    `json:"entity_id,omitempty"`
 }
 
 // SimLODComponent holds the full-Earth 2-tier statistical cohort catalog on the canonical SimLOD pool entity.

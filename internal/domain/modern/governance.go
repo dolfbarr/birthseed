@@ -150,7 +150,8 @@ func DeriveCountryGovernance(iso, region, regimeType string, gdpPerCapUSD, stabi
 	if rehabilitativeRegionISO[u] || (strings.EqualFold(region, "europe") && cpi >= 55) {
 		tier = SentencingRehabilitative
 	} else if regimeType == "absolute_monarchy" || regimeType == "federated_monarchy" ||
-		regimeType == "state_capitalist" || strings.Contains(regimeType, "junta") ||
+		regimeType == "state_capitalist" || regimeType == "one_party" || regimeType == "theocratic_republic" ||
+		strings.Contains(regimeType, "junta") ||
 		stabNorm < 0.35 {
 		tier = SentencingPunitive
 	}

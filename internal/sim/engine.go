@@ -15,7 +15,7 @@ import (
 	"worldline/packs"
 )
 
-const SimVersion = "0.18.1"
+const SimVersion = "0.19.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -414,8 +414,9 @@ func (e *Engine) AdvanceTurn(lang string) (wire.TickDeltaDTO, error) {
 // EncodeSnapshot wraps WorldState into a verified SnapshotEnvelope.
 func (e *Engine) EncodeSnapshot() ([]byte, error) {
 	return kernel.EncodeSnapshot(e.State, kernel.SnapshotMeta{
-		SimVersion:  SimVersion,
-		PackSimHash: e.Bundle.SimPackHash(),
+		SimVersion:    SimVersion,
+		PackSimHash:   e.Bundle.SimPackHash(),
+		WorldDataHash: storage.DefaultWorldDataDigest(),
 	}, e.Components)
 }
 
@@ -438,6 +439,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcileWelfareAndBankruptcyOnLoad(env.SimVersion)
 	e.reconcilePensionsOnLoad(env.SimVersion)
 	e.reconcileCrimeGovernanceOnLoad(env.SimVersion)
+	e.reconcileWorldDataV3OnLoad(env.SimVersion)
 	return env, nil
 }
 
