@@ -697,6 +697,13 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			LifetimeStipendMonthsUsed: pc.LifetimeStipendMonthsUsed,
 			IsEmployedFullTime:        isFullTime,
 		})
+		if studyCC.EducationFundingMult > 0 && math.Abs(studyCC.EducationFundingMult-1.0) > 1e-6 &&
+			quote.TuitionTotalLocal > 0 && uniOpt.Seat != modern.SeatPrivateStandard && uniOpt.Seat != modern.SeatElitePrivate {
+			fundMult := clampFloat(studyCC.EducationFundingMult, 0.75, 1.30)
+			quote.TuitionAnnualLocal = kernel.Amount(math.Round(float64(quote.TuitionAnnualLocal) / fundMult))
+			quote.TuitionTotalLocal = kernel.Amount(math.Round(float64(quote.TuitionTotalLocal) / fundMult))
+			quote.TotalLocal = quote.TuitionTotalLocal + quote.AdminTotalLocal
+		}
 		if isAbroad && !usedVoucher && quote.TuitionTotalLocal > 0 {
 			intlMult := modern.IntlTuitionMultForISO(studyCC.ISO3, citISO)
 			if intlMult > 1.0 {

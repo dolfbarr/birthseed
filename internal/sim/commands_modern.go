@@ -74,6 +74,10 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		modern.StoryletWITSECRetaliation:
 		e.resolveCrimeStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletPoliticalScandal, modern.StoryletCivicKickback,
+		modern.StoryletCivicMediaDebate, modern.StoryletCivicCoupReshuffle:
+		e.resolveCivicStoryletChoice(ctx, intr, choiceID)
+		return
 	case modern.StoryletJobInterviewScreen:
 		e.resolveJobInterviewScreen(ctx, choiceID)
 		return

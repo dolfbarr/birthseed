@@ -5733,7 +5733,7 @@ strings:
   modern.story.political_scandal.choice_fight:
     text: "Contest inquiry before committee ({{.Odds}}% acquittal odds, $0)"
   modern.story.political_scandal.choice_settle:
-    text: "Pay restitution & legal settlement ({{.Fee}}, retain seat with strain)"
+    text: "Pay legal settlement ({{.Fee}}, keep seat under strain)"
   modern.story.civic_kickback.title:
     text: "Public Procurement Kickback Offer"
   modern.story.civic_kickback.body:

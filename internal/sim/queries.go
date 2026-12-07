@@ -78,6 +78,11 @@ type HUDView struct {
 	SyndicateRankText          string
 	InWitnessProtection        bool
 	WiretapPct                 int
+	CivicRung                  int
+	CivicTitleText             string
+	CivicApproval              float64
+	CivicCampaignActive        bool
+	CivicSalaryLocal           kernel.Amount
 	BioAgeOffsetYears          float64
 	AutopilotEnabled           bool
 	AutopilotPreset            string
@@ -656,6 +661,11 @@ type CharacterView struct {
 	SyndicateRankText          string
 	InWitnessProtection        bool
 	WiretapPct                 int
+	CivicRung                  int
+	CivicTitleText             string
+	CivicApproval              float64
+	CivicCampaignActive        bool
+	CivicSalaryLocal           kernel.Amount
 	BioAgeOffsetYears          float64
 	ConscriptionStatus         string
 	ConscriptionStatusText     string
@@ -726,6 +736,8 @@ type CountryRow struct {
 	Epoch              int
 	RulingCoalition    string
 	CoalitionText      string
+	CivicTrack         string
+	CivicTrackText     string
 	NextElectionTick   kernel.Tick
 	CapitalControlRate float64
 	IncomeTaxRate      float64
@@ -2007,6 +2019,15 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 					v.MonthlyIncomeLocal, v.MonthlyTaxLocal = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
 					v.MonthlyTaxLocal += e.monthlyPayrollPensionLocal(ws, pc, car, cc)
 				}
+				cRung, cTitleKey, cSal, cCamp, cAppr := e.actorCivicSalaryLocal(ws, actor, pc, cc)
+				v.CivicRung = cRung
+				v.CivicApproval = cAppr
+				v.CivicCampaignActive = cCamp
+				v.CivicSalaryLocal = cSal
+				if cTitleKey != "" {
+					v.CivicTitleText = e.RenderTextRef(lang, kernel.NewTextRef(cTitleKey, nil))
+				}
+				v.MonthlyIncomeLocal += cSal
 				v.MonthlyPassiveIncomeLocal = e.monthlyPassiveIncomeLocal(ws, actor, cc)
 			}
 		}
@@ -4140,6 +4161,15 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		}
 		if hasCurGeo {
 			v.MonthlyPassiveIncomeLocal = e.monthlyPassiveIncomeLocal(ws, actor, curCC)
+			cRung, cTitleKey, cSal, cCamp, cAppr := e.actorCivicSalaryLocal(ws, actor, pc, curCC)
+			v.CivicRung = cRung
+			v.CivicApproval = cAppr
+			v.CivicCampaignActive = cCamp
+			v.CivicSalaryLocal = cSal
+			if cTitleKey != "" {
+				v.CivicTitleText = e.RenderTextRef(lang, kernel.NewTextRef(cTitleKey, nil))
+			}
+			v.MonthlyIncomeLocal += cSal
 		}
 		if retUSD := modern.EstimateTotalRetirementBalanceUSD(ws, pc); retUSD > 0 {
 			v.RetirementBalanceText = e.FormatDisplayMoney(retUSD, kernel.ReserveCurrency)
@@ -4580,6 +4610,7 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 		if coalition == "" {
 			coalition = modern.CoalitionCentrist
 		}
+		cProf := modern.EffectiveCountryCivic(cc)
 		countries = append(countries, CountryRow{
 			CountryID:          cid,
 			ISO3:               cc.ISO3,
@@ -4594,6 +4625,8 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			Epoch:              ws.CurrencyEpoch[cc.Currency],
 			RulingCoalition:    coalition,
 			CoalitionText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.coalition."+coalition, nil)),
+			CivicTrack:         cProf.CivicTrack,
+			CivicTrackText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.track."+cProf.CivicTrack, nil)),
 			NextElectionTick:   cc.NextElectionTick,
 			CapitalControlRate: cc.CapitalControlRate,
 			IncomeTaxRate:      cc.IncomeTaxRate,

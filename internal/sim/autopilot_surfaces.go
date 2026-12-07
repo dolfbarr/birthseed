@@ -877,6 +877,47 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 			cand.IsEssential = true
 			cand.Outcome = modern.OutcomeVector{HealthDelta: -18, StressDelta: 20, RiskExposure: 45}
 		}
+	case modern.StoryletPoliticalScandal:
+		switch ch.ID {
+		case "resign_office":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -5, SocialDelta: -10}
+		case "settle_discredit":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: head.Amount, StressDelta: 6, RiskExposure: 15}
+		default: // fight_inquiry
+			cand.Outcome = modern.OutcomeVector{StressDelta: 12, RiskExposure: 55, LegalHazard: prof.Preset != modern.AutopilotPresetUnderworld}
+		}
+	case modern.StoryletCivicKickback:
+		switch ch.ID {
+		case "refuse_report":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4}
+		case "take_kickback":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(head.Amount), RiskExposure: 65, LegalHazard: prof.Preset != modern.AutopilotPresetUnderworld}
+		default: // accept_lobby_legal
+			cand.IsEssential = true
+		}
+	case modern.StoryletCivicMediaDebate:
+		switch ch.ID {
+		case "debate_policy":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: 2}
+		case "debate_populist":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: -2}
+		default: // debate_safe
+			cand.IsEssential = true
+		}
+	case modern.StoryletCivicCoupReshuffle:
+		switch ch.ID {
+		case "step_aside_quietly":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4}
+		case "back_coalition":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 15}
+		default: // pledge_loyalist
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 25}
+		}
 	}
 	_ = pc
 	_ = cc

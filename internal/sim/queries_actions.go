@@ -2412,6 +2412,19 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		IntentID: "open_crime_modal",
 	})
 
+	// 9. Civic Office & Electoral Politics Modal
+	specs = append(specs, ActionSpec{
+		ID:       "world:open_civic_modal",
+		Category: ActionCatWorldCivic,
+		Order:    78,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.civic_hub", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.civic_hub.desc", nil)),
+		Keywords: "politics civic election vote mayor senator president minister parliament campaign policy taskforce выборы политика мэр сенатор президент министр кампания закон",
+		Shortcut: "[O]",
+		IntentID: "open_civic_modal",
+	})
+
 	return specs
 }
 

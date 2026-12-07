@@ -172,6 +172,31 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 				return fmt.Sprintf("Недостаточно средств для первого взноса по автокредиту (нужно %s).", amt)
 			}
 			return fmt.Sprintf("Not enough cash for auto loan down payment (need %s).", amt)
+		case strings.Contains(lower, "civic candidacy"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для избирательного залога и фонда (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for civic candidacy filing & war chest (need %s).", amt)
+		case strings.Contains(lower, "civil service"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на подачу заявки на госслужбу (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for civil service application fees (need %s).", amt)
+		case strings.Contains(lower, "civic media blitz"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на медиа-кампанию (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for a media campaign blitz (need %s).", amt)
+		case strings.Contains(lower, "civic town hall"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств для проведения встреч с избирателями (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash to host town hall events (need %s).", amt)
+		case strings.Contains(lower, "civic patronage"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на аппаратное взаимодействие (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough cash for institutional patronage networking (need %s).", amt)
 		}
 		if ru {
 			return fmt.Sprintf("Недостаточно средств для этого действия (нужно %s).", amt)
@@ -1103,6 +1128,54 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Witness protection is available only after §5K1.1 state's-witness cooperation.", "Программа защиты свидетелей открывается только после сделки со следствием.")
 	case strings.Contains(lower, "launder_exceeds_front_cap"):
 		return pick("Laundering amount exceeds the owned business front's legitimate monthly sector capacity.", "Сумма отмывания превышает допустимый легальный оборот вашего бизнеса прикрытия.")
+	case strings.Contains(lower, "civic_witsec_barred"):
+		return pick("Public office is unavailable while under Witness Protection.", "Государственная служба недоступна под программой защиты свидетелей.")
+	case strings.Contains(lower, "civic_requires_citizenship"):
+		return pick("Citizenship in your residence country is required to hold public office.", "Для занятия госдолжности требуется гражданство страны проживания.")
+	case strings.Contains(lower, "civic_requires_min_age_"):
+		return pick("Minimum constitutional age requirement for this office rung is not yet met.", "Возраст ещё не соответствует минимальному цензу для этого поста.")
+	case strings.Contains(lower, "civic_felony_barred"):
+		return pick("An active felony conviction bars candidacy or public appointment.", "Непогашенная тяжкая судимость закрывает доступ к госдолжностям.")
+	case strings.Contains(lower, "civic_campaign_already_active"):
+		return pick("An electoral or appointment campaign is already underway.", "Избирательная кампания или конкурс на должность уже запущены.")
+	case strings.Contains(lower, "civic_country_not_electoral"):
+		return pick("This political regime fills offices via appointment or cadre track rather than open elections.", "В этой системе власти посты замещаются через назначения, а не открытые выборы.")
+	case strings.Contains(lower, "civic_term_limit_reached"):
+		return pick("Constitutional executive term limit has been reached in this country.", "Исчерпан конституционный предел сроков на высшем посту.")
+	case strings.Contains(lower, "civic_appointment_unsupported"):
+		return pick("This office tier is filled by democratic ballot rather than appointment.", "В этой системе данная должность избирается на выборах, а не назначается.")
+	case strings.Contains(lower, "civic_cadre_requires_degree"):
+		return pick("An earned university degree is required for civil-service / senior appointive posts.", "Для кадрового или министерского назначения требуется высшее образование.")
+	case strings.Contains(lower, "civic_cabinet_requires_rep_55"):
+		return pick("Senior cabinet appointment requires Reputation 55+.", "Для назначения на министерский пост требуется репутация 55+.")
+	case strings.Contains(lower, "civic_no_active_campaign"):
+		return pick("Declare candidacy or start an appointment review before running campaign actions.", "Сначала выдвиньте кандидатуру или подайте заявку на назначение.")
+	case strings.Contains(lower, "civic_campaign_action_cooldown"):
+		return pick("Campaign operations require a 3-month cooldown between actions.", "Между акциями кампании требуется перерыв 3 месяца.")
+	case strings.Contains(lower, "civic_action_unavailable_in_track"):
+		return pick("External fundraising is unavailable inside one-party cadre tracks.", "Внешний сбор средств недоступен в однопартийной кадровой системе.")
+	case strings.Contains(lower, "civic_policy_requires_rung_2"):
+		return pick("Unlocks at Municipal / Mayor rank (Rung 2+).", "Доступно со 2-го уровня (мэр и выше).")
+	case strings.Contains(lower, "civic_policy_requires_rung_3"):
+		return pick("Requires MP / Senator rank (Rung 3+).", "Требуется 3-й уровень (депутат / сенатор).")
+	case strings.Contains(lower, "civic_policy_requires_rung_4"):
+		return pick("Requires Cabinet / Executive rank (Rung 4).", "Требуется 4-й уровень (министр / глава).")
+	case strings.Contains(lower, "civic_policy_cooldown"):
+		return pick("Policy enactment has a 12-month cooldown.", "Перезарядка законов и указов — 12 мес.")
+	case strings.Contains(lower, "civic_taskforce_requires_mayor_or_exec"):
+		return pick("Restricted to Mayor (Rung 2) or Executive (Rung 4).", "Доступно только мэру (R2) или главе (R4).")
+	case strings.Contains(lower, "civic_taskforce_requires_clean_officeholder"):
+		return pick("Requires clean record (no syndicate or illicit funds).", "Только для чистых (без ОПГ и теневых денег).")
+	case strings.Contains(lower, "civic_taskforce_cooldown"):
+		return pick("Anti-Corruption Taskforce has a 24-month cooldown between mandates.", "Повторный запуск антикоррупционной программы возможен через 24 месяца.")
+	case strings.Contains(lower, "civic_requires_office_or_campaign"):
+		return pick("Must hold public office or run an active campaign first.", "Требуется занимать госдолжность или вести активную кампанию.")
+	case strings.Contains(lower, "civic_illicit_requires_underworld_tie"):
+		return pick("Illicit campaign financing requires an underworld syndicate, bribe, or 35+ Rep.", "Теневое финансирование доступно при связях с синдикатом, взятках или 35+ крим. авторитета.")
+	case strings.Contains(lower, "civic_illicit_funds_cooldown"):
+		return pick("Covert campaign fund transfers have a 12-month cooldown.", "Теневые переводы в фонд кампании возможны раз в 12 месяцев.")
+	case strings.Contains(lower, "civic_not_in_office"):
+		return pick("You do not currently hold a civic office or active campaign.", "Вы сейчас не занимаете госдолжность и не ведёте кампанию.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

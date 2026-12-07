@@ -68,10 +68,19 @@ func (e *Engine) reconcileCrimeGovernanceOnLoad(_ string) {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry); ok &&
-			cc.CorruptionIndex <= 0 && cc.RuleOfLaw <= 0 {
-			modern.HydrateCountryGovernance(&cc)
-			_ = kernel.SetComponent(ent, e.Components, modern.CompCountry, cc)
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry); ok {
+			dirty := false
+			if cc.CorruptionIndex <= 0 && cc.RuleOfLaw <= 0 {
+				modern.HydrateCountryGovernance(&cc)
+				dirty = true
+			}
+			if cc.CivicTrack == "" || cc.ElectionCycleTicks <= 0 || cc.EducationFundingMult <= 0 {
+				modern.HydrateCountryCivic(&cc)
+				dirty = true
+			}
+			if dirty {
+				_ = kernel.SetComponent(ent, e.Components, modern.CompCountry, cc)
+			}
 		}
 	}
 	for _, pid := range ws.Entities.ByKind(kernel.KindPool) {
@@ -88,6 +97,10 @@ func (e *Engine) reconcileCrimeGovernanceOnLoad(_ string) {
 			c := &comp.Countries[i]
 			if c.CorruptionIndex <= 0 && c.RuleOfLaw <= 0 {
 				modern.HydrateSimLODGovernance(c)
+				changed = true
+			}
+			if c.CivicTrack == "" || c.ElectionCycleTicks <= 0 {
+				modern.HydrateSimLODCivic(c)
 				changed = true
 			}
 		}

@@ -1814,6 +1814,10 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
 		if pc, has, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); has {
 			pc.Retired = true
+			if pc.CivicOffice != nil {
+				pc.CivicOffice.Rung = 0
+				pc.CivicOffice.CampaignActive = false
+			}
 			_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, pc)
 		}
 	}

@@ -39,6 +39,7 @@ type lobbyPolicyPlan struct {
 
 func (e *Engine) registerPoliticsCommands() {
 	e.RegisterCommand(CmdLobbyPolicy, &lobbyPolicyHandler{eng: e})
+	e.registerCivicCommands()
 }
 
 type lobbyPolicyHandler struct{ eng *Engine }

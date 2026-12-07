@@ -226,6 +226,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 		}
 		modern.HydrateCountryPension(&countryComp)
 		modern.HydrateCountryGovernance(&countryComp)
+		modern.HydrateCountryCivic(&countryComp)
 		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, countryComp); err != nil {
 			return nil, err
 		}
@@ -440,7 +441,9 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.RegisterSystem(simlod.New())
 	eng.RegisterSystem(techwaves.New())
 	eng.RegisterSystem(policySys)
-	eng.RegisterSystem(politics.New())
+	polSys := politics.New()
+	polSys.Subscribe(eng.Bus)
+	eng.RegisterSystem(polSys)
 	eng.RegisterSystem(marketSys)
 	eng.RegisterSystem(agentSys)
 	eng.RegisterSystem(migSys)

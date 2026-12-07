@@ -14,8 +14,8 @@ import (
 func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 	t.Parallel()
 
-	if sim.SimVersion != "0.17.1" {
-		t.Fatalf("expected SimVersion 0.17.1, got %q", sim.SimVersion)
+	if sim.SimVersion != "0.17.2" {
+		t.Fatalf("expected SimVersion 0.17.2, got %q", sim.SimVersion)
 	}
 
 	eng, err := sim.NewPlayableModernEngine(9001, kernel.CadenceMonthly, sim.LaunchOptions{

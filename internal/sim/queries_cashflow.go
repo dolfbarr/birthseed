@@ -108,6 +108,15 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			}
 		}
 	}
+	if _, _, civicSal, _, _ := e.actorCivicSalaryLocal(ws, actor, pc, cc); civicSal > 0 {
+		v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+			Key:         "civic_salary",
+			Label:       pick("Public Office Salary", "Государственный оклад"),
+			AmountLocal: civicSal,
+			Category:    "active_inflow",
+		})
+		v.TotalGrossInflow += civicSal
+	}
 	if pc.SeveranceMonthsLeft > 0 && pc.SeveranceMonthlyAmt > 0 {
 		sevLocal := modern.ConvertCurrencyFX(ws, pc.SeveranceMonthlyAmt, pc.SeveranceCurrency, cc.Currency)
 		if sevLocal > 0 {
