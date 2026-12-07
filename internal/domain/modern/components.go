@@ -252,6 +252,7 @@ type CountryComponent struct {
 	GoldenVisaMinUSD          kernel.Amount             `json:"golden_visa_min_usd,omitempty"`
 	GoldenVisaAllowRealEstate bool                      `json:"golden_visa_allow_real_estate,omitempty"`
 	VisaCriminalStrictness    string                    `json:"visa_criminal_strictness,omitempty"`
+	WelfareTier               string                    `json:"welfare_tier,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -694,6 +695,19 @@ type PersonComponent struct {
 	UnionActive     bool        `json:"union_active,omitempty"`
 	UnionSectorID   string      `json:"union_sector_id,omitempty"`
 	UnionJoinedTick kernel.Tick `json:"union_joined_tick,omitempty"`
+
+	// v0.16.1 Deep Bankruptcy, 5-Tier Welfare & Emergency Housing state (omitempty for snapshot compat).
+	BankruptcyCount        int               `json:"bankruptcy_count,omitempty"`
+	DebtDistressStreak     int               `json:"debt_distress_streak,omitempty"`
+	EmergencyHousingMonths int               `json:"emergency_housing_months,omitempty"`
+	WelfareProgram         string            `json:"welfare_program,omitempty"`
+	WelfareMonthsLeft      int               `json:"welfare_months_left,omitempty"`
+	WelfareMonthlyLocal    kernel.Amount     `json:"welfare_monthly_local,omitempty"`
+	WelfareCurrency        kernel.ResourceID `json:"welfare_currency,omitempty"`
+	WelfareCountryID       kernel.EntityID   `json:"welfare_country_id,omitempty"`
+	LastLayoffSalaryLocal  kernel.Amount     `json:"last_layoff_salary_local,omitempty"`
+	LastLayoffInvoluntary  bool              `json:"last_layoff_involuntary,omitempty"`
+	LastNWCrashShockTick   kernel.Tick       `json:"last_nw_crash_shock_tick,omitempty"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
@@ -785,12 +799,13 @@ type CareerComponent struct {
 	LastCOLANegotiateTick  kernel.Tick       `json:"last_cola_negotiate_tick,omitempty"`
 }
 
-// Housing arrangements, 5 residential tiers, commercial RE classes/grades, and loan constants (v0.15.0).
+// Housing arrangements, 5 residential tiers, commercial RE classes/grades, and loan constants (v0.15.0 / v0.16.1).
 const (
 	HousingParents      = "parents"
 	HousingRoommates    = "roommates"
 	HousingRent         = "rent"
 	HousingOwnedPrimary = "owned_primary"
+	HousingEmergency    = "emergency"
 
 	TierStudio    = "studio"
 	Tier1BR       = "apartment_1br"
@@ -973,6 +988,7 @@ type SimLODCountry struct {
 	PaidSickTier        string          `json:"paid_sick_tier,omitempty"`
 	TobaccoPrev         float64         `json:"tobacco_prev,omitempty"`
 	AUDPrev             float64         `json:"aud_prev,omitempty"`
+	WelfareTier         string          `json:"welfare_tier,omitempty"`
 	Promoted            bool            `json:"promoted,omitempty"`
 	EntityID            kernel.EntityID `json:"entity_id,omitempty"`
 }

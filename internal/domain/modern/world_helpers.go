@@ -368,6 +368,23 @@ func ResolveCountryByISO(ws *kernel.WorldState, comps *kernel.ComponentRegistry,
 	return 0, CountryComponent{}, false
 }
 
+// HasLivingLocalParent reports whether pid has at least one living RelParent in cityID meeting minStrength.
+func HasLivingLocalParent(ws *kernel.WorldState, comps *kernel.ComponentRegistry, pid, cityID kernel.EntityID, minStrength float64) bool {
+	if ws == nil || ws.Graph == nil || ws.Entities == nil || comps == nil || pid == 0 {
+		return false
+	}
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
+		pEnt := ws.Entities.Get(edge.To)
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		if ppc, ok, _ := kernel.GetComponent[PersonComponent](pEnt, comps, CompPerson); ok && ppc.ResidenceCityID == cityID && edge.Strength >= minStrength {
+			return true
+		}
+	}
+	return false
+}
+
 // WithholdIncomeTax deducts personal income tax (respecting special expat flat regimes,
 // territorial exemptions, and US citizenship FEIE/FTC residual) into the appropriate treasuries
 // and returns the remaining net minor units.

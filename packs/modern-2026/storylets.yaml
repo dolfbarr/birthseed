@@ -274,6 +274,45 @@ storylets:
         compliance_risk_delta: 18
         trait_affinity: ["risk_taker", "calculating"]
         trait_conflict: ["cautious"]
+  - id: "emergency_outreach_rescue"
+    title_key: "modern.story.emergency_outreach.title"
+    body_key: "modern.story.emergency_outreach.body"
+    category: "finance"
+    critical: true
+    manual_trigger: true
+    cooldown_ticks: 12
+    min_age: 18
+    max_age: 0
+    min_stress: 0
+    max_health: 0
+    min_net_worth_usd: 0
+    allow_retired: true
+    weight: 1.0
+    choices:
+      - id: "accept_clinic_aid"
+        label_key: "modern.story.emergency_outreach.choice_clinic"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -6
+        health_delta: 14
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "accept_caseworker_plan"
+        label_key: "modern.story.emergency_outreach.choice_voucher"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 6
+        reputation_delta: 2
+        credit_delta: 0
+      - id: "decline_aid"
+        label_key: "modern.story.emergency_outreach.choice_decline"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
   - id: "mentor_referral"
     title_key: "modern.story.mentor.title"
     body_key: "modern.story.mentor.body"

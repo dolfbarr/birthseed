@@ -4866,3 +4866,53 @@ strings:
     text: "Union Membership"
   modern.delta.cola_salary:
     text: "Inflation COLA Salary"
+  modern.housing.mode.emergency:
+    text: "Emergency Housing"
+  modern.welfare.tier.strong_nordic_eu:
+    text: "Nordic / EU Strong"
+  modern.welfare.tier.moderate_oecd:
+    text: "Moderate OECD"
+  modern.welfare.tier.provident_city_state:
+    text: "Provident City-State"
+  modern.welfare.tier.emerging_contributory:
+    text: "Emerging Contributory"
+  modern.welfare.tier.minimal_informal:
+    text: "Minimal / Informal"
+  modern.welfare.program.unemployment:
+    text: "Unemployment Insurance"
+  modern.welfare.program.basic_aid:
+    text: "Social Assistance"
+  modern.earned.resilient_survivor:
+    text: "Resilient Survivor"
+  modern.chron.bankruptcy_filed:
+    text: "Bankruptcy finalized: {{.Discharged}} unsecured debt discharged; credit reset to 350 for 36 months."
+  modern.chron.entered_emergency_housing:
+    text: "Lost stable shelter and entered Distressed / Emergency Housing."
+  modern.chron.exited_emergency_housing:
+    text: "Secured stable housing and recovered from emergency shelter."
+  modern.chron.welfare_enrolled:
+    text: "Enrolled in {{.Program}} ({{.Monthly}}/mo for up to {{.Months}} months)."
+  modern.chron.welfare_ended:
+    text: "Public welfare support ({{.Program}}) ended."
+  modern.chron.day_labor_paid:
+    text: "Completed temporary day labor shifts and earned {{.Pay}}."
+  modern.chron.nw_crash_shock:
+    text: "Severe portfolio and net worth drawdown triggered acute financial stress."
+  modern.chron.emergency_outreach_rescue:
+    text: "Social outreach workers assisted with clinic treatment and temporary stabilization."
+  modern.delta.welfare:
+    text: "Welfare Benefit"
+  modern.delta.day_labor:
+    text: "Day Labor Earnings"
+  modern.delta.bankruptcy_garnish:
+    text: "Bankruptcy Garnishment"
+  modern.story.emergency_outreach.title:
+    text: "Outreach Clinic & Crisis Relief"
+  modern.story.emergency_outreach.body:
+    text: "Street medicine volunteers and a municipal caseworker offer urgent clinic care and a hot meal after prolonged exposure in emergency housing."
+  modern.story.emergency_outreach.choice_clinic:
+    text: "Accept Urgent Clinic Care & Meal (+Health)"
+  modern.story.emergency_outreach.choice_voucher:
+    text: "Enroll with Caseworker for Housing & Job Prep"
+  modern.story.emergency_outreach.choice_decline:
+    text: "Decline Outreach Assistance"

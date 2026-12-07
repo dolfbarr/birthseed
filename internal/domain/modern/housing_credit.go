@@ -79,7 +79,7 @@ func NormalizePropertyClass(propClass string) string {
 // NormalizeHousingMode returns a valid HousingMode, defaulting unknown strings to rent.
 func NormalizeHousingMode(mode string) string {
 	switch mode {
-	case HousingParents, HousingRoommates, HousingRent, HousingOwnedPrimary:
+	case HousingParents, HousingRoommates, HousingRent, HousingOwnedPrimary, HousingEmergency:
 		return mode
 	default:
 		return HousingRent
@@ -200,7 +200,7 @@ func ComputeBase1BRRent(scaledMedianWage kernel.Amount, rentIndex float64) kerne
 func ComputeHousingMonthlyRent(scaledMedianWage kernel.Amount, rentIndex float64, mode, tier string, employed, isLowIncome bool) kernel.Amount {
 	base1BR := ComputeBase1BRRent(scaledMedianWage, rentIndex)
 	switch mode {
-	case HousingOwnedPrimary:
+	case HousingOwnedPrimary, HousingEmergency:
 		return 0
 	case HousingParents:
 		if employed && isLowIncome {
@@ -228,7 +228,7 @@ func ComputeOvercrowdedSlots(mode, tier string, minorChildCount int) int {
 	}
 	var childCap int
 	switch mode {
-	case HousingParents, HousingRoommates:
+	case HousingParents, HousingRoommates, HousingEmergency:
 		childCap = 0
 	default:
 		childCap = LookupResidentialTier(tier).ChildCap

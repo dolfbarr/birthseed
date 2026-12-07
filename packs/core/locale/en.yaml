@@ -659,3 +659,11 @@ strings:
     text: "Union"
   ui.career.cola:
     text: "Inflation Gap"
+  ui.status.emergency:
+    text: "EMERGENCY"
+  ui.career.welfare:
+    text: "Welfare"
+  ui.housing.emergency_banner:
+    text: "Distressed / Emergency Housing — $0 rent & soup kitchen; recover via Welfare, Day Labor, or Family"
+  ui.credit.bankruptcy_banner:
+    text: "Bankruptcy Active — 20% garnishment applies only above 55% median subsistence floor"

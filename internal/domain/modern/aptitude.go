@@ -27,11 +27,12 @@ const (
 // Canonical dynamic earned personal traits (v0.7): positive & negative traits
 // earned or lost organically based on sustained character development, health, and habits.
 const (
-	EarnedScholar     = "scholar"
-	EarnedAthletic    = "athletic"
-	EarnedSociable    = "sociable"
-	EarnedDisciplined = "disciplined"
-	EarnedInvestor    = "investor"
+	EarnedScholar           = "scholar"
+	EarnedAthletic          = "athletic"
+	EarnedSociable          = "sociable"
+	EarnedDisciplined       = "disciplined"
+	EarnedInvestor          = "investor"
+	EarnedResilientSurvivor = "resilient_survivor"
 
 	EarnedLazy       = "lazy"
 	EarnedUneducated = "uneducated"
@@ -161,6 +162,15 @@ func StressGainMult(a InnateAttributes, congenital []string) float64 {
 		m += 0.18
 	}
 	return clampApt(m, 0.70, 1.35)
+}
+
+// StressGainMultWithEarned scales monthly stress gain including EarnedResilientSurvivor resilience (-10%).
+func StressGainMultWithEarned(a InnateAttributes, congenital, earned []string) float64 {
+	m := StressGainMult(a, congenital)
+	if HasTrait(earned, EarnedResilientSurvivor) {
+		m *= 0.90
+	}
+	return clampApt(m, 0.63, 1.35)
 }
 
 // StressRecoverMult scales monthly stress recovery speed in [0.75, 1.35].
@@ -302,6 +312,15 @@ func OpposingTrait(trait string) string {
 // HasTrait reports whether target is present in traits.
 func HasTrait(traits []string, target string) bool {
 	return slices.Contains(traits, target)
+}
+
+// GrantEarnedTrait appends trait if not already present and reports whether it was newly added.
+func GrantEarnedTrait(pc *PersonComponent, trait string) bool {
+	if pc == nil || trait == "" || HasTrait(pc.EarnedTraits, trait) {
+		return false
+	}
+	pc.EarnedTraits = append(pc.EarnedTraits, trait)
+	return true
 }
 
 // AddPersonalityTrait appends trait to a copy of traits while enforcing opposing-axis mutual exclusion

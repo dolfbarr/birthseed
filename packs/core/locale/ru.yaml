@@ -661,3 +661,11 @@ strings:
     text: "Профсоюз"
   ui.career.cola:
     text: "Разрыв инфляции"
+  ui.status.emergency:
+    text: "ЧП ЖИЛЬЁ"
+  ui.career.welfare:
+    text: "Соцзащита"
+  ui.housing.emergency_banner:
+    text: "Экстренное жильё — ноль аренды и базовое питание; выход через пособия, подработки или семью"
+  ui.credit.bankruptcy_banner:
+    text: "Банкротство активно — удержание 20% лишь с дохода сверх порога 55% медианы"

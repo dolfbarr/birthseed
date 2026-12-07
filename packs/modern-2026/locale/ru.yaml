@@ -4868,3 +4868,53 @@ strings:
     text: "Профсоюз"
   modern.delta.cola_salary:
     text: "Зарплата (индексация)"
+  modern.housing.mode.emergency:
+    text: "Временное жильё"
+  modern.welfare.tier.strong_nordic_eu:
+    text: "Северная / ЕС (сильная)"
+  modern.welfare.tier.moderate_oecd:
+    text: "ОЭСР (умеренная)"
+  modern.welfare.tier.provident_city_state:
+    text: "Накопительный полис"
+  modern.welfare.tier.emerging_contributory:
+    text: "Страховая (развив.)"
+  modern.welfare.tier.minimal_informal:
+    text: "Минимальная"
+  modern.welfare.program.unemployment:
+    text: "Пособие по безработице"
+  modern.welfare.program.basic_aid:
+    text: "Социальная помощь"
+  modern.earned.resilient_survivor:
+    text: "Стойкий"
+  modern.chron.bankruptcy_filed:
+    text: "Оформлено банкротство: списано {{.Discharged}} необеспеченного долга; рейтинг снижен до 350 на 36 мес."
+  modern.chron.entered_emergency_housing:
+    text: "Утрата постоянного жилья: переход во временный экстренный приют."
+  modern.chron.exited_emergency_housing:
+    text: "Удалось вернуться в постоянное жильё и выйти из кризисного режима."
+  modern.chron.welfare_enrolled:
+    text: "Назначена госвыплата «{{.Program}}» ({{.Monthly}}/мес. до {{.Months}} мес.)."
+  modern.chron.welfare_ended:
+    text: "Выплаты по программе «{{.Program}}» завершились."
+  modern.chron.day_labor_paid:
+    text: "Подённая подработка принесла {{.Pay}} наличными."
+  modern.chron.nw_crash_shock:
+    text: "Резкая просадка капитала вызвала сильный финансовый стресс."
+  modern.chron.emergency_outreach_rescue:
+    text: "Волонтёры и соцработники помогли с медицинской помощью и поддержкой."
+  modern.delta.welfare:
+    text: "Госпособие"
+  modern.delta.day_labor:
+    text: "Подённая подработка"
+  modern.delta.bankruptcy_garnish:
+    text: "Удержание при банкротстве"
+  modern.story.emergency_outreach.title:
+    text: "Социальная помощь и клиника"
+  modern.story.emergency_outreach.body:
+    text: "После тяжёлого периода во временном жилье социальный работник и мобильная клиника предлагают срочное обследование и горячее питание."
+  modern.story.emergency_outreach.choice_clinic:
+    text: "Принять медицинскую помощь и питание (+Здоровье)"
+  modern.story.emergency_outreach.choice_voucher:
+    text: "Обратиться к соцработнику за помощью с жильём и работой"
+  modern.story.emergency_outreach.choice_decline:
+    text: "Отказаться от помощи"

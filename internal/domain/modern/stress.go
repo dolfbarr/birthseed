@@ -74,8 +74,17 @@ func StressEventShock(baseShock float64, inn InnateAttributes, cong []string, cr
 	if baseShock <= 0 {
 		return baseShock
 	}
-	damp := 1.0 - clampApt(crisisAdaptation, 0.0, 0.60)
+	damp := 1.0 - clampApt(crisisAdaptation, 0.0, 0.65)
 	return baseShock * StressGainMult(inn, cong) * damp
+}
+
+// StressEventShockWithEarned scales an acute stress shock including earned survivor resilience (-10%).
+func StressEventShockWithEarned(baseShock float64, inn InnateAttributes, cong, earned []string, crisisAdaptation float64) float64 {
+	out := StressEventShock(baseShock, inn, cong, crisisAdaptation)
+	if out > 0 && HasTrait(earned, EarnedResilientSurvivor) {
+		out *= 0.90
+	}
+	return out
 }
 
 // BandwidthOverloadStress computes monthly stress accumulation along the WHO/ILO-calibrated convex curve.
@@ -88,7 +97,7 @@ func BandwidthOverloadStress(bwUsed, bwCap int, inn InnateAttributes, cong []str
 	if raw > 14.5 {
 		raw = 14.5
 	}
-	damp := 1.0 - 0.50*clampApt(crisisAdaptation, 0.0, 0.60)
+	damp := 1.0 - 0.50*clampApt(crisisAdaptation, 0.0, 1.0)
 	return raw * damp
 }
 
@@ -297,7 +306,7 @@ type OngoingStressInput struct {
 	UpkeepShortfall           bool
 	HasArrears                bool
 	LegalStatus               string
-	HomelessTier              int
+	EmergencyHousing          bool
 	Conscripted               bool
 	LDRActive                 bool
 	SocialSupportContacts     int
@@ -339,13 +348,8 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 	} else {
 		out.NonSuppressibleFloor = effTrauma
 	}
-	switch in.HomelessTier {
-	case 1:
+	if in.EmergencyHousing {
 		out.NonSuppressibleFloor += 9.0
-	case 2:
-		out.NonSuppressibleFloor += 15.0
-	case 3:
-		out.NonSuppressibleFloor += 22.0
 	}
 
 	if in.AgeYears < 18 {

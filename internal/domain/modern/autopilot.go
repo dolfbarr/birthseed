@@ -134,7 +134,9 @@ func InferMilestoneMode(g MilestoneGuardrails) string {
 
 // CharacterProfileInput supplies strictly read-only simulation inputs for BuildCharacterProfile.
 type CharacterProfileInput struct {
+	CurrentTick              kernel.Tick
 	Person                   PersonComponent
+	WelfareEligible          bool
 	Health                   float64
 	Stress                   float64
 	Education                float64
@@ -243,6 +245,8 @@ type CharacterProfile struct {
 	DTI                      float64
 	CreditScore              float64
 	Bankrupt                 bool
+	EmergencyHousing         bool
+	WelfareEligible          bool
 	OwnsPrimaryHome          bool
 	BusinessCount            int
 	SelfManagedBusinessCount int
@@ -429,7 +433,9 @@ func BuildCharacterProfile(in CharacterProfileInput) CharacterProfile {
 		ArrearsUSD:               in.ArrearsUSD,
 		DTI:                      dti,
 		CreditScore:              credit,
-		Bankrupt:                 in.Person.BankruptUntilTick > 0,
+		Bankrupt:                 in.CurrentTick < in.Person.BankruptUntilTick,
+		EmergencyHousing:         pc.HousingMode == HousingEmergency,
+		WelfareEligible:          in.WelfareEligible,
 		OwnsPrimaryHome:          in.OwnsPrimaryHome,
 		BusinessCount:            in.BusinessCount,
 		SelfManagedBusinessCount: in.SelfManagedBusinessCount,
