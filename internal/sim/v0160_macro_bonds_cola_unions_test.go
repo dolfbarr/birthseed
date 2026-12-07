@@ -47,9 +47,10 @@ func TestV0160DurationBondsYieldCurveMtMCGTAndMoratorium(t *testing.T) {
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 		it := ws.Entities.Get(edge.To)
 		if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](it, eng.Components, modern.CompBond); ok {
-			if bc.TenorMonths == 12 {
+			switch bc.TenorMonths {
+			case 12:
 				bond1YID, coupon1Y = it.ID, bc.CouponRate
-			} else if bc.TenorMonths == 120 {
+			case 120:
 				bond10YID, coupon10Y = it.ID, bc.CouponRate
 			}
 		}

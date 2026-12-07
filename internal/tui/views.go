@@ -304,7 +304,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		}
 		prevBondCur, hadBondCur := m.paneMaxOffsets["__cur_bond"]
 		bondCursorChanged := !hadBondCur || prevBondCur != m.BondCursor
-		var detailLineIdx int = -1
+		detailLineIdx := -1
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
 			var hits []PaneHit

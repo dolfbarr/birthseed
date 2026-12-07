@@ -253,9 +253,10 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			shockRevMult *= 0.88
 		}
 		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW {
-			if fc.SectorID == "consumer" {
+			switch fc.SectorID {
+			case "consumer":
 				shockRevMult *= 0.95
-			} else if fc.SectorID == "defense" {
+			case "defense":
 				shockRevMult *= 1.08
 			}
 		}

@@ -90,7 +90,7 @@ func (e *Engine) reconcileMacroAndBondsOnLoad(simVersion string) {
 			bc.TenorMonths = 60
 			changed = true
 		}
-		var rate, stab, cpi float64 = 0.03, 80.0, 0.02
+		rate, stab, cpi := 0.03, 80.0, 0.02
 		if cEnt := ws.Entities.Get(bc.CountryID); cEnt != nil {
 			rate = cEnt.BaseStats["modern:stat:policy_rate"]
 			if s := cEnt.BaseStats["modern:stat:stability"]; s > 0 {

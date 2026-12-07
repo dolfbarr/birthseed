@@ -138,9 +138,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			revMult *= 0.88
 		}
 		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW {
-			if fc.SectorID == "consumer" {
+			switch fc.SectorID {
+			case "consumer":
 				revMult *= 0.95
-			} else if fc.SectorID == "defense" {
+			case "defense":
 				revMult *= 1.08
 			}
 		}

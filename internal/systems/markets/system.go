@@ -163,9 +163,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 		if hasTradeWar {
-			if mc.SectorID == "defense" {
+			switch mc.SectorID {
+			case "defense":
 				shockDrift += 0.008
-			} else if mc.SectorID == "consumer" {
+			case "consumer":
 				shockDrift -= 0.004
 			}
 		}
