@@ -1072,3 +1072,71 @@ func TestHouseholdDecoupledLivingLeaseDedupCREBandwidthOvercrowdingAndAge18Housi
 		t.Fatalf("expected LeaseDepositHeld redenominated 270k -> 270, got %d", tenantRedenom.LeaseDepositHeld)
 	}
 }
+
+type hhErgonomicCatalog map[string]kernel.ItemDef
+
+func (c hhErgonomicCatalog) StatDef(kernel.StatID) (kernel.StatDef, bool) {
+	return kernel.StatDef{}, false
+}
+
+func (c hhErgonomicCatalog) ItemDef(id string) (kernel.ItemDef, bool) { v, ok := c[id]; return v, ok }
+
+func (c hhErgonomicCatalog) ResourceDef(kernel.ResourceID) (kernel.ResourceDef, bool) {
+	return kernel.ResourceDef{}, false
+}
+func (c hhErgonomicCatalog) SimPackHash() string { return "hh-ergonomic-test" }
+
+func TestHouseholdErgonomicSetupReducesOverloadStress(t *testing.T) {
+	t.Parallel()
+
+	cat := hhErgonomicCatalog{
+		"ergonomic_desk": {
+			ID: "ergonomic_desk", Surface: kernel.SurfaceStore, Slot: "furniture",
+			GrantedTags: []string{"ergonomic_setup"},
+		},
+	}
+
+	runOverload := func(withDesk bool) float64 {
+		reg := kernel.NewComponentRegistry()
+		_ = modern.RegisterAll(reg)
+		ws := kernel.NewWorldState(511, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+			{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		}, 1, 2, 3)
+		hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		_ = ws.Ledger.Mint(0, hh.ID, "usd", 100_000_000, "init")
+		ctry := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+		_ = kernel.SetComponent(ctry, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, HouseholdPoolID: hh.ID})
+		city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+		_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: ctry.ID, MedianFormalWage: 500_000, RentIndex: 1.0})
+		firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+		actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:stress": 20, "core:stat:health": 90}})
+		_ = ws.Ledger.Mint(0, actor.ID, "usd", 10_000_000, "cash")
+		_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 27, ResidenceCountryID: ctry.ID, ResidenceCityID: city.ID,
+			BandwidthCap: 100, HousingMode: modern.HousingRent, HousingTier: modern.Tier1BR, LifestyleTier: modern.LifestyleModest,
+		})
+		_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{
+			EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: ctry.ID, BandwidthCost: 75,
+		})
+		ws.ActiveActorID = actor.ID
+		ws.Focus = kernel.FocusGrindCareer // pushes BandwidthUsed well above 100 BWCap
+		if withDesk {
+			it := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "ergonomic_desk", Alive: true})
+			_ = kernel.SetComponent(it, reg, modern.CompItem, modern.ItemComponent{DefID: "ergonomic_desk", Surface: "store", Slot: "furniture"})
+			ws.Graph.Add(kernel.Relation{From: actor.ID, To: it.ID, Kind: kernel.RelOwns, Strength: 100})
+		}
+		sys := household.New()
+		ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg, Catalog: cat}
+		ws.Clock.Tick = 1
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick: %v", err)
+		}
+		return actor.BaseStats["core:stat:stress"]
+	}
+
+	sBase := runOverload(false)
+	sDesk := runOverload(true)
+	if sDesk >= sBase {
+		t.Fatalf("expected ergonomic_desk OverloadRelief to reduce overload stress (%v < %v)", sDesk, sBase)
+	}
+}

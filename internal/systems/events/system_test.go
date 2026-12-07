@@ -504,3 +504,127 @@ func TestManualTriggerStoryletSkippedByDirector(t *testing.T) {
 		t.Fatalf("expected zero chronicle entries from ManualTrigger storylet, got %+v", ws.Chronicle)
 	}
 }
+
+type eventsDesireCatalog map[string]kernel.ItemDef
+
+func (c eventsDesireCatalog) StatDef(kernel.StatID) (kernel.StatDef, bool) {
+	return kernel.StatDef{}, false
+}
+
+func (c eventsDesireCatalog) ItemDef(id string) (kernel.ItemDef, bool) { v, ok := c[id]; return v, ok }
+
+func (c eventsDesireCatalog) ResourceDef(kernel.ResourceID) (kernel.ResourceDef, bool) {
+	return kernel.ResourceDef{}, false
+}
+func (c eventsDesireCatalog) SimPackHash() string { return "events-desire-test" }
+
+func TestEventsDesirePredicatesAndWaveCooldownGating(t *testing.T) {
+	t.Parallel()
+
+	cat := eventsDesireCatalog{
+		"commuter_car": {ID: "commuter_car", Surface: kernel.SurfaceStore, Slot: "transport", GrantedTags: []string{"vehicle"}},
+	}
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(411, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{{ID: "usd", Symbol: "$", BaseFX: 1.0}}, 1, 2, 3)
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd"})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:health": 85, "core:stat:stress": 20, "core:stat:education": 55, "core:stat:reputation": 15,
+	}})
+	_ = ws.Ledger.Mint(0, actor.ID, "usd", 500_000, "cash") // >= $3k MinNetWorthUSD for desire_move_out
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 19, ResidenceCountryID: country.ID, HousingMode: modern.HousingRoommates,
+	})
+	_ = kernel.SetComponent(actor, reg, modern.CompHealth, modern.HealthComponent{})
+	_ = kernel.SetComponent(actor, reg, modern.CompHobbies, modern.HobbiesComponent{})
+	ws.ActiveActorID = actor.ID
+
+	sys := events.New([]modern.StoryletDef{
+		{
+			ID: "desire_adopt_pet", TitleKey: "t2", BodyKey: "b2", Category: "life", Critical: true, OneShot: true, CooldownTicks: 96,
+			MinAge: 18, RequireNoPets: true, RequireNoHobbies: true, RequireNoPartner: true, RequireNoVehicle: true,
+			Weight: 1.0, Choices: []modern.StoryletChoiceDef{{ID: "a", LabelKey: "c2"}},
+		},
+		{
+			ID: "desire_move_out", TitleKey: "t1", BodyKey: "b1", Category: "life", Critical: true, OneShot: true, CooldownTicks: 96,
+			MinAge: 20, MinNetWorthUSD: 300_000, RequireHousingModes: []string{modern.HousingParents, modern.HousingRoommates},
+			RequireNotOwnsPrimaryHome: true, Weight: 1.0, Choices: []modern.StoryletChoiceDef{{ID: "a", LabelKey: "c1"}},
+		},
+	})
+	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg, Catalog: cat}
+
+	// Tick 1 (Age 19): desire_adopt_pet fires and sets 12m globalNarrativeCooldownKey.
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 1: %v", err)
+	}
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "desire_adopt_pet" {
+		t.Fatalf("expected desire_adopt_pet at tick 1, got %+v", ws.PendingInterrupts)
+	}
+
+	// Tick 5 (Age 21): desire_move_out has MinNetWorthUSD > 0, yet MUST still be suppressed by global narrative pacing gap!
+	pcAge, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcAge.AgeYears = 21
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcAge)
+	ws.PendingInterrupts = nil
+	ws.Clock.Tick = 5
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected desire_move_out suppressed by wave gap until tick 13, got %+v", ws.PendingInterrupts)
+	}
+
+	// After wave gap clears (tick 15), desire_move_out fires, then home ownership blocks desire_move_out cleanly.
+	ws.Clock.Tick = 15
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "desire_move_out" {
+		t.Fatalf("expected desire_move_out after gap at tick 15, got %+v", ws.PendingInterrupts)
+	}
+
+	// Verify negative predicates block another non-fired desire beat with Cooldowns reset.
+	ws.PendingInterrupts = nil
+	pcAge2, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcAge2.FiredOneShotStorylets = nil
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcAge2)
+	ws.StoryletCooldowns = make(map[string]kernel.Tick)
+
+	_ = kernel.SetComponent(actor, reg, modern.CompHealth, modern.HealthComponent{Pets: []modern.PetRecord{{ID: "p1"}}})
+	homeEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(homeEnt, reg, modern.CompProperty, modern.PropertyComponent{IsPrimary: true})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: homeEnt.ID, Kind: kernel.RelOwns})
+	ws.Clock.Tick = 20
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected RequireNoPets + RequireNotOwnsPrimaryHome to block both beats, got %+v", ws.PendingInterrupts)
+	}
+	homeEnt.Alive = false
+	_ = kernel.SetComponent(actor, reg, modern.CompHealth, modern.HealthComponent{})
+	_ = kernel.SetComponent(actor, reg, modern.CompSocial, modern.SocialProfileComponent{DatingProfile: modern.DatingProfileConfig{Active: true}})
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "desire_move_out" {
+		t.Fatalf("expected RequireNoPartner to block desire_adopt_pet while desire_move_out triggers, got %+v", ws.PendingInterrupts)
+	}
+	// Reset and verify hobby + vehicle block desire_adopt_pet while primary property stays owned to block desire_move_out.
+	ws.PendingInterrupts = nil
+	ws.StoryletCooldowns = make(map[string]kernel.Tick)
+	homeEnt.Alive = true
+	pcAge3, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	pcAge3.FiredOneShotStorylets = nil
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, pcAge3)
+	_ = kernel.SetComponent(actor, reg, modern.CompSocial, modern.SocialProfileComponent{})
+	_ = kernel.SetComponent(actor, reg, modern.CompHobbies, modern.HobbiesComponent{Hobbies: []modern.HobbyRecord{{Discipline: "coding", Active: true}}})
+	ws.Clock.Tick = 40
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected RequireNoHobbies to block desire_adopt_pet, got %+v", ws.PendingInterrupts)
+	}
+	_ = kernel.SetComponent(actor, reg, modern.CompHobbies, modern.HobbiesComponent{})
+	carEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "commuter_car", Alive: true})
+	_ = kernel.SetComponent(carEnt, reg, modern.CompItem, modern.ItemComponent{DefID: "commuter_car", Surface: "store", Slot: "transport"})
+	ws.Graph.Add(kernel.Relation{From: actor.ID, To: carEnt.ID, Kind: kernel.RelOwns, Strength: 100})
+	_ = sys.Tick(ctx)
+	if len(ws.PendingInterrupts) != 0 {
+		t.Fatalf("expected RequireNoVehicle to block desire_adopt_pet, got %+v", ws.PendingInterrupts)
+	}
+}

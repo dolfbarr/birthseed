@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -41,33 +42,39 @@ func (*System) Name() string        { return "events" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseEvents }
 
 type storyletEvalCtx struct {
-	age             int
-	stress          float64
-	health          float64
-	education       float64
-	reputation      float64
-	residencyMonths int
-	nwUSD           kernel.Amount
-	isBankrupt      bool
-	isEmployed      bool
-	careerRung      int
-	isBusinessOwner bool
-	isStudent       bool
-	enrolledSchool  bool
-	enrolledDegree  bool
-	retired         bool
-	incarcerated    bool
-	married         bool
-	firedOneShots   []string
-	ownedItems      map[string]bool
-	actorTags       map[string]bool
-	activeCredTags  []string
-	congenital      []string
-	badCompanyLevel int
-	truancyScore    float64
-	partnerStages   map[string]bool
-	maxRelStrain    float64
-	hasLDR          bool
+	age                 int
+	stress              float64
+	health              float64
+	education           float64
+	reputation          float64
+	residencyMonths     int
+	nwUSD               kernel.Amount
+	isBankrupt          bool
+	isEmployed          bool
+	careerRung          int
+	isBusinessOwner     bool
+	isStudent           bool
+	enrolledSchool      bool
+	enrolledDegree      bool
+	retired             bool
+	incarcerated        bool
+	married             bool
+	firedOneShots       []string
+	ownedItems          map[string]bool
+	actorTags           map[string]bool
+	activeCredTags      []string
+	congenital          []string
+	badCompanyLevel     int
+	truancyScore        float64
+	partnerStages       map[string]bool
+	maxRelStrain        float64
+	hasLDR              bool
+	petCount            int
+	activeHobbyCount    int
+	hasPartnerOrDating  bool
+	ownsPrimaryHome     bool
+	hasVehicleOrTransit bool
+	housingMode         string
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -214,6 +221,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.PersonComponent, stress, health float64, nwUSD kernel.Amount) storyletEvalCtx {
 	ws := ctx.State
 	isBizOwner := false
+	ownsPrimaryHome := false
 	ownedItems := make(map[string]bool)
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 		target := ws.Entities.Get(edge.To)
@@ -223,6 +231,10 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		switch target.Kind {
 		case kernel.KindBusiness, kernel.KindFirm:
 			isBizOwner = true
+		case kernel.KindProperty:
+			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](target, ctx.Components, modern.CompProperty); okP && prop.IsPrimary {
+				ownsPrimaryHome = true
+			}
 		case kernel.KindItem:
 			if ic, hasIC, _ := kernel.GetComponent[modern.ItemComponent](target, ctx.Components, modern.CompItem); hasIC && ic.DefID != "" && ic.IsActivePaid() {
 				ownedItems[ic.DefID] = true
@@ -232,22 +244,28 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	}
 	hasCareer := false
 	careerRung := 0
+	var carPtr *modern.CareerComponent
 	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
 		hasCareer = true
 		careerRung = car.Rung
+		carPtr = &car
 	}
 	married := false
+	hasPartnerOrDating := false
 	partnerStages := make(map[string]bool)
 	maxStrain := 0.0
 	hasLDR := false
-	for _, k := range []string{kernel.RelSpouse, kernel.RelPartner} {
+	for _, k := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 		for _, edge := range ws.Graph.Outgoing(actor.ID, k) {
 			if sp := ws.Entities.Get(edge.OtherEnd(actor.ID)); sp != nil && sp.Alive {
 				st := modern.RelationStage(edge)
 				if st != "" {
 					partnerStages[st] = true
 				}
-				if k == kernel.RelSpouse && st != modern.StageDivorced && st != modern.StageWidowed {
+				if st != modern.StageDivorced && st != modern.StageWidowed && st != modern.StageBrokenUp {
+					hasPartnerOrDating = true
+				}
+				if (k == kernel.RelSpouse || k == kernel.RelCivilPartner) && st != modern.StageDivorced && st != modern.StageWidowed {
 					married = true
 				}
 				if edge.Meta[modern.MetaStrain] > maxStrain {
@@ -259,49 +277,76 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 			}
 		}
 	}
+	if socProf, okSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); okSoc && socProf.DatingProfile.Active {
+		hasPartnerOrDating = true
+	}
 	enrolledSchool := pc.AgeYears >= 6 && pc.AgeYears < 18 &&
 		(pc.SchoolStatus == modern.SchoolStatusEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool)
 	enrolledDegree := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
 	var iso3 string
+	var cityPtr *modern.CityComponent
+	var ccPtr *modern.CountryComponent
 	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
 			iso3 = cc.ISO3
+			ccPtr = &cc
 		}
 	}
-	var badCo int
+	if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+		if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi {
+			cityPtr = &ci
+		}
+	}
+	agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, cityPtr, ccPtr, &pc, carPtr)
+	var badCo, petCount int
 	var truancy float64
 	if hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth); hasHC {
 		badCo = hc.YouthConduct.BadCompanyLevel
 		truancy = hc.YouthConduct.TruancyScore
+		petCount = len(hc.Pets)
+	}
+	activeHobbyCount := 0
+	if hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](actor, ctx.Components, modern.CompHobbies); hasHob {
+		for _, hr := range hob.Hobbies {
+			if hr.Active {
+				activeHobbyCount++
+			}
+		}
 	}
 	return storyletEvalCtx{
-		age:             pc.AgeYears,
-		stress:          stress,
-		health:          health,
-		education:       actor.BaseStats[statEducation],
-		reputation:      actor.BaseStats[statReputation],
-		residencyMonths: pc.ResidencyMonths,
-		nwUSD:           nwUSD,
-		isBankrupt:      ws.Clock.Tick < pc.BankruptUntilTick,
-		isEmployed:      hasCareer || isBizOwner,
-		careerRung:      careerRung,
-		isBusinessOwner: isBizOwner,
-		enrolledSchool:  enrolledSchool,
-		enrolledDegree:  enrolledDegree,
-		isStudent:       enrolledSchool || enrolledDegree,
-		retired:         pc.Retired,
-		incarcerated:    pc.LegalStatus == modern.LegalStatusIncarcerated,
-		married:         married,
-		firedOneShots:   pc.FiredOneShotStorylets,
-		ownedItems:      ownedItems,
-		actorTags:       actor.Tags,
-		activeCredTags:  modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
-		congenital:      pc.CongenitalTraits,
-		badCompanyLevel: badCo,
-		truancyScore:    truancy,
-		partnerStages:   partnerStages,
-		maxRelStrain:    maxStrain,
-		hasLDR:          hasLDR,
+		age:                 pc.AgeYears,
+		stress:              stress,
+		health:              health,
+		education:           actor.BaseStats[statEducation],
+		reputation:          actor.BaseStats[statReputation],
+		residencyMonths:     pc.ResidencyMonths,
+		nwUSD:               nwUSD,
+		isBankrupt:          ws.Clock.Tick < pc.BankruptUntilTick,
+		isEmployed:          hasCareer || isBizOwner,
+		careerRung:          careerRung,
+		isBusinessOwner:     isBizOwner,
+		enrolledSchool:      enrolledSchool,
+		enrolledDegree:      enrolledDegree,
+		isStudent:           enrolledSchool || enrolledDegree,
+		retired:             pc.Retired,
+		incarcerated:        pc.LegalStatus == modern.LegalStatusIncarcerated,
+		married:             married,
+		firedOneShots:       pc.FiredOneShotStorylets,
+		ownedItems:          ownedItems,
+		actorTags:           actor.Tags,
+		activeCredTags:      modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
+		congenital:          pc.CongenitalTraits,
+		badCompanyLevel:     badCo,
+		truancyScore:        truancy,
+		partnerStages:       partnerStages,
+		maxRelStrain:        maxStrain,
+		hasLDR:              hasLDR,
+		petCount:            petCount,
+		activeHobbyCount:    activeHobbyCount,
+		hasPartnerOrDating:  hasPartnerOrDating,
+		ownsPrimaryHome:     ownsPrimaryHome,
+		hasVehicleOrTransit: agg.HasVehicle || agg.HasActiveCommute || agg.HasTransitPass,
+		housingMode:         pc.HousingMode,
 	}
 }
 
@@ -428,6 +473,9 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 }
 
 func isCrisisOrHealthStorylet(st modern.StoryletDef) bool {
+	if strings.HasPrefix(st.ID, "desire_") {
+		return false
+	}
 	return st.Category == "health" || st.RequireBankrupt || st.MinStress > 0 || st.MaxHealth > 0 || st.MinNetWorthUSD > 0
 }
 
@@ -491,6 +539,24 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if st.RequireNotBankrupt && c.isBankrupt {
+		return false
+	}
+	if st.RequireNoPets && c.petCount > 0 {
+		return false
+	}
+	if st.RequireNoHobbies && c.activeHobbyCount > 0 {
+		return false
+	}
+	if st.RequireNoPartner && c.hasPartnerOrDating {
+		return false
+	}
+	if st.RequireNotOwnsPrimaryHome && c.ownsPrimaryHome {
+		return false
+	}
+	if st.RequireNoVehicle && c.hasVehicleOrTransit {
+		return false
+	}
+	if len(st.RequireHousingModes) > 0 && !slices.Contains(st.RequireHousingModes, c.housingMode) {
 		return false
 	}
 	if st.RequireEmployed && !c.isEmployed {

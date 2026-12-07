@@ -50,6 +50,9 @@ func ApplyV0102StressTick(
 	if pc.BandwidthUsed > pc.BandwidthCap {
 		pc.StrainLevel++
 		overload := modern.BandwidthOverloadStress(pc.BandwidthUsed, pc.BandwidthCap, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation) * buf.BufferMult()
+		if in.ErgonomicOverloadRelief {
+			overload *= 0.90
+		}
 		stress += overload
 		if pc.StrainLevel >= 3 {
 			// WHO/ILO sustained long-hours cardiovascular wear even before Stress hits 70.

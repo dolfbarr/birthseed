@@ -62,6 +62,23 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		injuredSports := hasHC && hc.Injury != nil && hc.Injury.PausesSports
 
 		isActive := pid == ws.ActiveActorID
+		var cityPtr *modern.CityComponent
+		var ccPtr *modern.CountryComponent
+		var carPtr *modern.CareerComponent
+		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+			if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
+				ccPtr = &cc
+			}
+		}
+		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+			if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi {
+				cityPtr = &city
+			}
+		}
+		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+			carPtr = &car
+		}
+		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, cityPtr, ccPtr, &pc, carPtr)
 		roboticsPaused := false
 		hasActiveRobotics := false
 		for _, r := range hob.Hobbies {
@@ -70,25 +87,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				break
 			}
 		}
-		if hasActiveRobotics && pc.AgeYears >= 18 && pc.EnrolledDegree == "" {
-			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-				if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC && cc.Currency != "" && cc.HouseholdPoolID != 0 {
-					if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
-						if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi {
-							scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-							upkeep, uErr := kernel.MulDiv(scaledWage, 300, 10_000)
-							if uErr == nil && upkeep > 0 {
-								if ws.Ledger.Balance(pid, cc.Currency) >= upkeep &&
-									ws.Ledger.Transfer(ws.Clock.Tick, pid, cc.HouseholdPoolID, cc.Currency, upkeep, "hobby:robotics_upkeep", false) == nil {
-									roboticsPaused = false
-								} else {
-									roboticsPaused = true
-									if isActive {
-										ctx.RecordChronicle("hobby", kernel.NewTextRef("modern.chron.hobby_robotics_paused", nil), nil)
-									}
-								}
-							}
-						}
+		if hasActiveRobotics && pc.AgeYears >= 18 && pc.EnrolledDegree == "" && ccPtr != nil && ccPtr.Currency != "" && ccPtr.HouseholdPoolID != 0 && cityPtr != nil {
+			scaledWage := modern.ScaledNominalAmount(cityPtr.MedianFormalWage, ccPtr.CPIIndex, ws.RedenomFactor[ccPtr.Currency])
+			upkeep, uErr := kernel.MulDiv(scaledWage, 300, 10_000)
+			if uErr == nil && upkeep > 0 {
+				if ws.Ledger.Balance(pid, ccPtr.Currency) >= upkeep &&
+					ws.Ledger.Transfer(ws.Clock.Tick, pid, ccPtr.HouseholdPoolID, ccPtr.Currency, upkeep, "hobby:robotics_upkeep", false) == nil {
+					roboticsPaused = false
+				} else {
+					roboticsPaused = true
+					if isActive {
+						ctx.RecordChronicle("hobby", kernel.NewTextRef("modern.chron.hobby_robotics_paused", nil), nil)
 					}
 				}
 			}
@@ -116,7 +125,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 			r.MonthsActive++
 			baseGain := modern.HobbyTierMonthlySkillGain(r.Tier)
-			rateMult := modern.HobbySkillRateMult(r.Domain, pc.Innate, pc.CongenitalTraits)
+			rateMult := modern.HobbySkillRateMult(r.Domain, pc.Innate, pc.CongenitalTraits) * agg.HobbySpeedMultiplier(r.Domain, r.Discipline)
 			softCap := modern.HobbySkillSoftCap(r.Domain, pc.Innate, pc.CongenitalTraits)
 			delta := modern.ApplySoftCapGain(r.Skill, baseGain, rateMult, softCap)
 			r.Skill = clamp(r.Skill+delta, 0, 100)

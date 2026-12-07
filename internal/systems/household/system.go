@@ -961,6 +961,7 @@ func (s *System) buildStressContext(
 		LDRActive:                 ldrActive,
 		SocialSupportContacts:     supportCount,
 		ItemStressOffset:          itemStressOffset,
+		ErgonomicOverloadRelief:   agg.HasErgonomicSetup && (employed || isStudent),
 		ActiveTraumas:             pc.ActiveTraumas,
 		Focus:                     focus,
 		Tick:                      ws.Clock.Tick,

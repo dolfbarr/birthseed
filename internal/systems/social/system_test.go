@@ -522,6 +522,75 @@ func TestSocialSystemV0120OnlineDatingFunnelsCatfishAndPruning(t *testing.T) {
 	}
 }
 
+type socialItemCatalog map[string]kernel.ItemDef
+
+func (c socialItemCatalog) StatDef(kernel.StatID) (kernel.StatDef, bool) {
+	return kernel.StatDef{}, false
+}
+
+func (c socialItemCatalog) ItemDef(id string) (kernel.ItemDef, bool) { v, ok := c[id]; return v, ok }
+
+func (c socialItemCatalog) ResourceDef(kernel.ResourceID) (kernel.ResourceDef, bool) {
+	return kernel.ResourceDef{}, false
+}
+func (c socialItemCatalog) SimPackHash() string { return "social-item-test" }
+
+func TestSocialDatingPhoneAndStatusHooks(t *testing.T) {
+	t.Parallel()
+
+	cat := socialItemCatalog{
+		"flagship_phone": {
+			ID: "flagship_phone", Surface: kernel.SurfaceStore, Slot: "phone",
+			GrantedTags: []string{"connected_mobile", "status"},
+		},
+	}
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+
+	runDating := func(withPhone bool) int {
+		ws := kernel.NewWorldState(712, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{{ID: "usd", Symbol: "$", BaseFX: 1.0}}, 1, 2, 3)
+		pool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		ctry := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+		_ = kernel.SetComponent(ctry, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd"})
+		city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+		_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: ctry.ID, MedianFormalWage: 500_000, Population: 2_000_000})
+		actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+		_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 25, BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan,
+			RomanticOrientation: modern.OrientHetero, ResidenceCountryID: ctry.ID, ResidenceCityID: city.ID,
+			LifestyleTier: modern.LifestyleModest,
+		})
+		_ = kernel.SetComponent(actor, reg, modern.CompSocial, modern.SocialProfileComponent{
+			DatingProfile: modern.DatingProfileConfig{Active: true, PlatformStyle: modern.DatingPlatformCasual, Intent: modern.DatingIntentLongTerm},
+		})
+		ws.ActiveActorID = actor.ID
+		if withPhone {
+			it := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "flagship_phone", Alive: true})
+			_ = kernel.SetComponent(it, reg, modern.CompItem, modern.ItemComponent{DefID: "flagship_phone", Surface: "store", Slot: "phone"})
+			ws.Graph.Add(kernel.Relation{From: actor.ID, To: it.ID, Kind: kernel.RelOwns, Strength: 100})
+		}
+		sys := social.New(pool.ID)
+		ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg, Catalog: cat}
+		matches := 0
+		for tick := kernel.Tick(1); tick <= 30; tick++ {
+			ws.Clock.Tick = tick
+			// Clear old RelAppMatch before ticking so MaxDatingQueue doesn't cap early.
+			for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelAppMatch) {
+				matches++
+				ws.Graph.Remove(edge.ID)
+			}
+			_ = sys.Tick(ctx)
+		}
+		return matches + len(ws.Graph.Outgoing(actor.ID, kernel.RelAppMatch))
+	}
+
+	mBase := runDating(false)
+	mPhone := runDating(true)
+	if mPhone < mBase || mPhone == 0 {
+		t.Fatalf("expected connected_mobile+status dating matches >= base (%d >= %d, >0)", mPhone, mBase)
+	}
+}
+
 func actorOr(ws *kernel.WorldState) *kernel.Entity {
 	return ws.Entities.Get(ws.ActiveActorID)
 }

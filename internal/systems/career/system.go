@@ -316,6 +316,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if agg.WorkPerfMonthly > 0 {
 				career.Performance = clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
 			}
+			if !agg.HasGridResilient && (career.RemoteTier != modern.RemoteOnsite || career.SectorID == "tech" || career.SectorID == "finance" || career.SectorID == "science" || career.SectorID == "legal") {
+				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil && cEnt.BaseStats != nil {
+					if stab, hasStab := cEnt.BaseStats["modern:stat:stability"]; hasStab && stab < 62 {
+						career.Performance = clamp(career.Performance-0.25, 0, 100)
+					}
+				}
+			}
 			if modern.IsProAthleteCareer(career.CareerDefID) {
 				hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
 				if !hasHob || career.Rung > hob.ProAthletePeakRung {
@@ -789,10 +796,27 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	gross := modern.ComputeSideHustleMonthlyGross(spec, scaledWage, ent.BaseStats[statEducation])
-	if spec.AdultTaxed && agg.FreelanceYieldBonus > 0 && gross > 0 {
-		bonusBps := int64(math.Round((1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
-		if boosted, bErr := kernel.MulDiv(gross, bonusBps, 10_000); bErr == nil && boosted > gross {
-			gross = boosted
+	if spec.AdultTaxed && gross > 0 {
+		switch pc.ActiveSideHustle {
+		case modern.SideHustleFreelanceConsulting, modern.SideHustleDigitalMicroshop:
+			if agg.FreelanceYieldBonus > 0 {
+				bonusBps := int64(math.Round((1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
+				if boosted, bErr := kernel.MulDiv(gross, bonusBps, 10_000); bErr == nil && boosted > gross {
+					gross = boosted
+				}
+			}
+		case modern.SideHustleGigDelivery:
+			gigBps := int64(10_000)
+			if agg.HasVehicle {
+				gigBps = 12_500
+			} else if agg.HasActiveCommute {
+				gigBps = 11_200
+			}
+			if gigBps > 10_000 {
+				if boosted, bErr := kernel.MulDiv(gross, gigBps, 10_000); bErr == nil && boosted > gross {
+					gross = boosted
+				}
+			}
 		}
 	}
 	if gross <= 0 {

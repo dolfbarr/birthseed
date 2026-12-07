@@ -115,3 +115,90 @@ func TestHobbiesSystemProgressionInjuryRoboticsAndRoyaltyDecay(t *testing.T) {
 		t.Fatalf("expected hobby_robotics_paused chronicle, got %+v", ctx.NewChronicle)
 	}
 }
+
+type hobbiesTestCatalog map[string]kernel.ItemDef
+
+func (c hobbiesTestCatalog) StatDef(kernel.StatID) (kernel.StatDef, bool) {
+	return kernel.StatDef{}, false
+}
+
+func (c hobbiesTestCatalog) ItemDef(id string) (kernel.ItemDef, bool) { v, ok := c[id]; return v, ok }
+
+func (c hobbiesTestCatalog) ResourceDef(kernel.ResourceID) (kernel.ResourceDef, bool) {
+	return kernel.ResourceDef{}, false
+}
+func (c hobbiesTestCatalog) SimPackHash() string { return "hobbies-test" }
+
+func TestHobbiesGearSpeedMultiplierScoping(t *testing.T) {
+	t.Parallel()
+
+	cat := hobbiesTestCatalog{
+		"athletic_training_kit": {
+			ID: "athletic_training_kit", Surface: kernel.SurfaceStore, Slot: "fitness_gear",
+			GrantedTags: []string{"fitness_gear"},
+			Effects:     kernel.ItemFunctionalEffects{HobbySpeedBonus: 0.12, HobbyDomains: []string{"sports"}},
+		},
+		"studio_instrument_kit": {
+			ID: "studio_instrument_kit", Surface: kernel.SurfaceStore, Slot: "arts_gear",
+			GrantedTags: []string{"arts_gear"},
+			Effects:     kernel.ItemFunctionalEffects{HobbySpeedBonus: 0.12, HobbyDomains: []string{"arts", "music", "design", "writing"}},
+		},
+		"robotics_maker_kit": {
+			ID: "robotics_maker_kit", Surface: kernel.SurfaceStore, Slot: "maker_gear",
+			GrantedTags: []string{"maker_gear"},
+			Effects:     kernel.ItemFunctionalEffects{HobbySpeedBonus: 0.14, HobbyDomains: []string{"tech", "robotics", "coding"}},
+		},
+	}
+
+	runActor := func(gearID string, records []modern.HobbyRecord) []modern.HobbyRecord {
+		ws, reg, _, countryID, cityID := setupHobbiesTestWorld(305)
+		actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{statHealth: 85}})
+		_ = ws.Ledger.Mint(0, actor.ID, "usd", 500_000, "cash")
+		_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 24, ResidenceCountryID: countryID, ResidenceCityID: cityID,
+		})
+		_ = kernel.SetComponent(actor, reg, modern.CompHobbies, modern.HobbiesComponent{Hobbies: records})
+		if gearID != "" {
+			it := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: gearID, Alive: true})
+			_ = kernel.SetComponent(it, reg, modern.CompItem, modern.ItemComponent{DefID: gearID, Surface: "store", Slot: cat[gearID].Slot})
+			ws.Graph.Add(kernel.Relation{From: actor.ID, To: it.ID, Kind: kernel.RelOwns, Strength: 100})
+		}
+		sys := New()
+		ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg, Catalog: cat}
+		for tick := kernel.Tick(1); tick <= 6; tick++ {
+			ws.Clock.Tick = tick
+			if err := sys.Tick(ctx); err != nil {
+				t.Fatalf("tick %d: %v", tick, err)
+			}
+		}
+		hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](actor, reg, modern.CompHobbies)
+		return hob.Hobbies
+	}
+
+	baseRecs := func() []modern.HobbyRecord {
+		return []modern.HobbyRecord{
+			{Discipline: modern.HobbyBasketball, Domain: modern.HobbyDomainSports, Tier: modern.HobbyTierCasual, Skill: 20, Active: true},
+			{Discipline: modern.HobbyMusic, Domain: modern.HobbyDomainArts, Tier: modern.HobbyTierCasual, Skill: 20, Active: true},
+		}
+	}
+	base := runActor("", baseRecs())
+	sportsBoost := runActor("athletic_training_kit", baseRecs())
+	if sportsBoost[0].Skill <= base[0].Skill || sportsBoost[1].Skill != base[1].Skill {
+		t.Fatalf("expected athletic_training_kit to boost ONLY basketball (%v > %v) and keep music equal (%v == %v)",
+			sportsBoost[0].Skill, base[0].Skill, sportsBoost[1].Skill, base[1].Skill)
+	}
+	artsBoost := runActor("studio_instrument_kit", baseRecs())
+	if artsBoost[1].Skill <= base[1].Skill || artsBoost[0].Skill != base[0].Skill {
+		t.Fatalf("expected studio_instrument_kit to boost ONLY music (%v > %v) and keep basketball equal (%v == %v)",
+			artsBoost[1].Skill, base[1].Skill, artsBoost[0].Skill, base[0].Skill)
+	}
+	robBase := runActor("", []modern.HobbyRecord{
+		{Discipline: modern.HobbyRobotics, Domain: modern.HobbyDomainTech, Tier: modern.HobbyTierCasual, Skill: 10, Active: true},
+	})
+	robBoost := runActor("robotics_maker_kit", []modern.HobbyRecord{
+		{Discipline: modern.HobbyRobotics, Domain: modern.HobbyDomainTech, Tier: modern.HobbyTierCasual, Skill: 10, Active: true},
+	})
+	if robBoost[0].Skill <= robBase[0].Skill {
+		t.Fatalf("expected robotics_maker_kit to boost robotics (%v > %v)", robBoost[0].Skill, robBase[0].Skill)
+	}
+}

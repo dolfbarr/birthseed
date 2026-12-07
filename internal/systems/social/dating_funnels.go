@@ -165,6 +165,29 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 			spawnOdds *= 1.15
 		}
 		spawnOdds *= whvSocialMult(ctx, pc)
+		var cityPtr *modern.CityComponent
+		var ccPtr *modern.CountryComponent
+		var carPtr *modern.CareerComponent
+		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+			if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi {
+				cityPtr = &ci
+			}
+		}
+		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+			if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
+				ccPtr = &cc
+			}
+		}
+		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+			carPtr = &car
+		}
+		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, cityPtr, ccPtr, &pc, carPtr)
+		if agg.HasConnectedMobile {
+			spawnOdds *= 1.12
+		}
+		if agg.HasStatus {
+			spawnOdds *= 1.10
+		}
 		spawnOdds = clampVal(spawnOdds, 0.08, 0.70)
 		dRNG := kernel.SplitRNG(ws.Seed, "dating_match", actor.ID, ws.Clock.Tick)
 		if dRNG.Float64() < spawnOdds {

@@ -219,3 +219,123 @@ func TestV0102CareerFocusPenaltyDragsSideHustlesAndRSUVesting(t *testing.T) {
 		t.Fatalf("conservation violation: %v", err)
 	}
 }
+
+type careerHookCatalog map[string]kernel.ItemDef
+
+func (c careerHookCatalog) StatDef(kernel.StatID) (kernel.StatDef, bool) {
+	return kernel.StatDef{}, false
+}
+
+func (c careerHookCatalog) ItemDef(id string) (kernel.ItemDef, bool) { v, ok := c[id]; return v, ok }
+
+func (c careerHookCatalog) ResourceDef(kernel.ResourceID) (kernel.ResourceDef, bool) {
+	return kernel.ResourceDef{}, false
+}
+func (c careerHookCatalog) SimPackHash() string { return "career-hook-test" }
+
+func TestCareerV0151HustleVehicleBikeAndGridResilientHooks(t *testing.T) {
+	t.Parallel()
+
+	cat := careerHookCatalog{
+		"home_pc": {
+			ID: "home_pc", Surface: kernel.SurfaceStore, Slot: "computer",
+			GrantedTags: []string{"remote_ready"},
+			Effects:     kernel.ItemFunctionalEffects{FreelanceYieldBonus: 0.20},
+		},
+		"city_bicycle": {
+			ID: "city_bicycle", Surface: kernel.SurfaceStore, Slot: "micro_mobility",
+			GrantedTags: []string{"active_commute"},
+		},
+		"commuter_car": {
+			ID: "commuter_car", Surface: kernel.SurfaceStore, Slot: "transport",
+			GrantedTags: []string{"vehicle"},
+		},
+		"solar_backup": {
+			ID: "solar_backup", Surface: kernel.SurfaceStore, Slot: "utility",
+			GrantedTags: []string{"grid_resilient"},
+		},
+	}
+
+	runTick := func(hustle string, itemIDs []string, stability float64) (kernel.Amount, float64) {
+		reg := kernel.NewComponentRegistry()
+		_ = modern.RegisterAll(reg)
+		ws := kernel.NewWorldState(919, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+			{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		}, 1, 2, 3)
+		hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+		_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "seed")
+		ctry := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindCountry, Alive: true,
+			BaseStats: map[kernel.StatID]float64{"modern:stat:stability": stability},
+		})
+		_ = kernel.SetComponent(ctry, reg, modern.CompCountry, modern.CountryComponent{
+			ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.20, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+		})
+		city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+		_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: ctry.ID, MedianFormalWage: 500_000})
+		firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+		_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd", Headcount: 10})
+		_ = ws.Ledger.Mint(0, firm.ID, "usd", 50_000_000, "pay")
+
+		actor := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: true,
+			BaseStats: map[kernel.StatID]float64{"core:stat:education": 60, "core:stat:health": 90, "core:stat:stress": 20},
+		})
+		ws.ActiveActorID = actor.ID
+		_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 26, ResidenceCountryID: ctry.ID, TaxResidencyCountryID: ctry.ID, ResidenceCityID: city.ID,
+			ActiveSideHustle: hustle,
+		})
+		if stability < 62 {
+			_ = kernel.SetComponent(actor, reg, modern.CompCareer, modern.CareerComponent{
+				EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: ctry.ID,
+				CareerDefID: "software_engineer", SectorID: "tech", TrackID: "tech",
+				Rung: 3, RemoteTier: modern.RemoteGlobal, Currency: "usd", MonthlySalary: 500_000, Performance: 60.0,
+			})
+			ws.Graph.Add(kernel.Relation{From: actor.ID, To: firm.ID, Kind: kernel.RelEmployedBy})
+		}
+		for _, id := range itemIDs {
+			it := ws.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: id, Alive: true})
+			_ = kernel.SetComponent(it, reg, modern.CompItem, modern.ItemComponent{DefID: id, Surface: "store", Slot: cat[id].Slot})
+			ws.Graph.Add(kernel.Relation{From: actor.ID, To: it.ID, Kind: kernel.RelOwns, Strength: 100})
+		}
+		sys := career.New()
+		ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg, Catalog: cat}
+		ws.Clock.Tick = 1
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("career tick: %v", err)
+		}
+		var perf float64
+		if c, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, reg, modern.CompCareer); ok {
+			perf = c.Performance
+		}
+		return ws.Ledger.Balance(actor.ID, "usd"), perf
+	}
+
+	// 1. FreelanceYieldBonus applies to digital freelance, NOT gig_delivery.
+	gigPC, _ := runTick(modern.SideHustleGigDelivery, []string{"home_pc"}, 80)
+	gigBase, _ := runTick(modern.SideHustleGigDelivery, nil, 80)
+	if gigPC != gigBase {
+		t.Fatalf("expected FreelanceYieldBonus on home_pc NOT applied to gig_delivery: pc=%d base=%d", gigPC, gigBase)
+	}
+	digBase, _ := runTick(modern.SideHustleDigitalMicroshop, nil, 80)
+	digPC, _ := runTick(modern.SideHustleDigitalMicroshop, []string{"home_pc"}, 80)
+	if digPC <= digBase {
+		t.Fatalf("expected FreelanceYieldBonus (+20%%) on digital_microshop with home_pc: pc=%d base=%d", digPC, digBase)
+	}
+
+	// 2. Gig delivery scales +12% with bike (HasActiveCommute) and +25% with car (HasVehicle).
+	gigBike, _ := runTick(modern.SideHustleGigDelivery, []string{"city_bicycle"}, 80)
+	gigCar, _ := runTick(modern.SideHustleGigDelivery, []string{"commuter_car"}, 80)
+	if gigBike <= gigBase || gigCar <= gigBike {
+		t.Fatalf("expected gig_delivery base (%d) < bike (%d) < car (%d)", gigBase, gigBike, gigCar)
+	}
+
+	// 3. Low-stability outage drag (-0.25 perf/mo) is shielded by solar_backup (HasGridResilient).
+	_, perfUnshielded := runTick("", nil, 45)
+	_, perfSolar := runTick("", []string{"solar_backup"}, 45)
+	if perfSolar <= perfUnshielded || math.Abs((perfSolar-perfUnshielded)-0.25) > 1e-6 {
+		t.Fatalf("expected +0.25 perf shield from grid_resilient solar_backup: unshielded=%.2f solar=%.2f", perfUnshielded, perfSolar)
+	}
+}

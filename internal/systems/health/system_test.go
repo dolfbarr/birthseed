@@ -394,3 +394,77 @@ func TestHealthSystemMorbiditySevereInterruptsTherapyRemissionAndDeterminism(t *
 		t.Fatalf("expected 5 distinct health/pet interrupts enqueued, got %d", len(wsInt.PendingInterrupts))
 	}
 }
+
+type healthHookCatalog map[string]kernel.ItemDef
+
+func (c healthHookCatalog) StatDef(kernel.StatID) (kernel.StatDef, bool) {
+	return kernel.StatDef{}, false
+}
+
+func (c healthHookCatalog) ItemDef(id string) (kernel.ItemDef, bool) { v, ok := c[id]; return v, ok }
+
+func (c healthHookCatalog) ResourceDef(kernel.ResourceID) (kernel.ResourceDef, bool) {
+	return kernel.ResourceDef{}, false
+}
+func (c healthHookCatalog) SimPackHash() string { return "health-hook-test" }
+
+func TestHealthHomeCookingClimateAndActiveCommuteHazardReduction(t *testing.T) {
+	t.Parallel()
+
+	cat := healthHookCatalog{
+		"kitchen_appliance_set": {ID: "kitchen_appliance_set", Surface: kernel.SurfaceStore, Slot: "appliance", GrantedTags: []string{"home_cooking"}},
+		"smart_hvac_kit":        {ID: "smart_hvac_kit", Surface: kernel.SurfaceStore, Slot: "climate", GrantedTags: []string{"climate_controlled"}},
+		"athletic_training_kit": {ID: "athletic_training_kit", Surface: kernel.SurfaceStore, Slot: "fitness_gear", GrantedTags: []string{"fitness_gear"}},
+	}
+
+	acuteCount, chronicCount := 0, 0
+	acuteWithGear, chronicWithGear := 0, 0
+	for seed := uint64(1); seed <= 600; seed++ {
+		setupHighRisk := func(s uint64, withGear bool) (bool, bool) {
+			wsX, regX, _, ctryX, cityX := setupHealthTestWorld(s)
+			ctryEnt := wsX.Entities.Get(ctryX)
+			_ = kernel.SetComponent(ctryEnt, regX, modern.CompCountry, modern.CountryComponent{
+				ISO3: "NGA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 62.0,
+				HouseholdPoolID: ctryX, Region: "sub_saharan_africa", IllnessRiskMult: 1.85, GDPPerCapitaUSD: 2_200,
+			})
+			pX := wsX.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{statHealth: 35, statStress: 85}})
+			_ = kernel.SetComponent(pX, regX, modern.CompPerson, modern.PersonComponent{
+				AgeYears: 62, ResidenceCountryID: ctryX, ResidenceCityID: cityX, ChronicBurnout: true, UpkeepShortfallStreak: 1,
+			})
+			_ = kernel.SetComponent(pX, regX, modern.CompHealth, modern.HealthComponent{
+				Habits: []modern.HabitTrackState{{Kind: modern.HabitSmoking, Stage: modern.HabitStageDependent}},
+			})
+			if withGear {
+				for _, id := range []string{"kitchen_appliance_set", "smart_hvac_kit", "athletic_training_kit"} {
+					it := wsX.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: id, Alive: true})
+					_ = kernel.SetComponent(it, regX, modern.CompItem, modern.ItemComponent{DefID: id, Surface: "store", Slot: cat[id].Slot})
+					wsX.Graph.Add(kernel.Relation{From: pX.ID, To: it.ID, Kind: kernel.RelOwns, Strength: 100})
+				}
+			}
+			wsX.Clock.Tick = 6 // summer tick (tick%12 in 5..7)
+			_ = New().Tick(&kernel.TickContext{State: wsX, Bus: kernel.NewEventBus(), Components: regX, Catalog: cat})
+			hcX, _, _ := kernel.GetComponent[modern.HealthComponent](pX, regX, modern.CompHealth)
+			return hcX.Acute != nil, len(hcX.Chronics) > 0
+		}
+		aBase, cBase := setupHighRisk(seed, false)
+		if aBase {
+			acuteCount++
+		}
+		if cBase {
+			chronicCount++
+		}
+		aGear, cGear := setupHighRisk(seed, true)
+		if aGear {
+			acuteWithGear++
+		}
+		if cGear {
+			chronicWithGear++
+		}
+	}
+	if acuteCount == 0 || acuteWithGear >= acuteCount {
+		t.Fatalf("expected home_cooking + smart_hvac_kit to strictly lower acute onsets (base=%d gear=%d)", acuteCount, acuteWithGear)
+	}
+	if chronicCount == 0 || chronicWithGear > chronicCount {
+		t.Fatalf("expected athletic_training_kit to lower or bound chronic onsets (base=%d gear=%d)", chronicCount, chronicWithGear)
+	}
+}

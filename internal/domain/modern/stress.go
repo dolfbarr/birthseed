@@ -302,6 +302,7 @@ type OngoingStressInput struct {
 	LDRActive                 bool
 	SocialSupportContacts     int
 	ItemStressOffset          float64
+	ErgonomicOverloadRelief   bool
 	ActiveTraumas             []StressTrauma
 	Focus                     kernel.FocusMode
 	Tick                      kernel.Tick

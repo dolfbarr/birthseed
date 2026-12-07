@@ -247,23 +247,36 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if employed && modern.IsProAthleteCareer(car.CareerDefID) && sportsInjDelta < 0.65 {
 		sportsInjDelta = 0.65
 	}
+	acuteHazardMult := 1.0
+	if agg.HasHomeCooking {
+		acuteHazardMult *= 0.90
+	}
+	if agg.HasClimateControlled && ((ws.Clock.Tick%12 >= 5 && ws.Clock.Tick%12 <= 7) || (hasGeo && country.GDPPerCapitaUSD < 15_000)) {
+		acuteHazardMult *= 0.88
+	}
+	chronicHazardMult := 1.0
+	if agg.HasActiveCommute || agg.HasFitnessGear {
+		chronicHazardMult = 0.92
+	}
 	outcome := stepMorbidityAndMortality(morbidityStepInput{
-		Seed:             ws.Seed,
-		Tick:             ws.Clock.Tick,
-		IsActiveActor:    isActive,
-		Entity:           ent,
-		Person:           &pc,
-		Health:           &hc,
-		Country:          country,
-		Profile:          prof,
-		Employed:         employed,
-		SectorID:         sectorID,
-		InjuryLogOdds:    agg.InjuryRiskLogOdds,
-		SportsInjuryOdds: sportsInjDelta,
-		SportsNCDOdds:    sportsNCDDelta,
-		MedDiscount:      agg.MedicalCostDiscount,
-		OwnedPrimary:     ownedPrimary,
-		RollMorbidity:    true,
+		Seed:              ws.Seed,
+		Tick:              ws.Clock.Tick,
+		IsActiveActor:     isActive,
+		Entity:            ent,
+		Person:            &pc,
+		Health:            &hc,
+		Country:           country,
+		Profile:           prof,
+		Employed:          employed,
+		SectorID:          sectorID,
+		InjuryLogOdds:     agg.InjuryRiskLogOdds,
+		SportsInjuryOdds:  sportsInjDelta,
+		SportsNCDOdds:     sportsNCDDelta,
+		AcuteHazardMult:   acuteHazardMult,
+		ChronicHazardMult: chronicHazardMult,
+		MedDiscount:       agg.MedicalCostDiscount,
+		OwnedPrimary:      ownedPrimary,
+		RollMorbidity:     true,
 	})
 	if outcome.HealthChanged {
 		hcChanged = true
@@ -346,25 +359,27 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 }
 
 type morbidityStepInput struct {
-	Seed             uint64
-	Tick             kernel.Tick
-	IsActiveActor    bool
-	Entity           *kernel.Entity
-	Person           *modern.PersonComponent
-	Health           *modern.HealthComponent
-	Country          modern.CountryComponent
-	Profile          modern.CountryHealthProfile
-	Employed         bool
-	SectorID         string
-	InjuryLogOdds    float64
-	SportsInjuryOdds float64
-	SportsNCDOdds    float64
-	MedDiscount      float64
-	OwnedPrimary     bool
-	RollMorbidity    bool
-	RNG              *kernel.RNG
-	Lambda           float64
-	Alpha            float64
+	Seed              uint64
+	Tick              kernel.Tick
+	IsActiveActor     bool
+	Entity            *kernel.Entity
+	Person            *modern.PersonComponent
+	Health            *modern.HealthComponent
+	Country           modern.CountryComponent
+	Profile           modern.CountryHealthProfile
+	Employed          bool
+	SectorID          string
+	InjuryLogOdds     float64
+	SportsInjuryOdds  float64
+	SportsNCDOdds     float64
+	AcuteHazardMult   float64
+	ChronicHazardMult float64
+	MedDiscount       float64
+	OwnedPrimary      bool
+	RollMorbidity     bool
+	RNG               *kernel.RNG
+	Lambda            float64
+	Alpha             float64
 }
 
 type morbidityStepOutcome struct {
@@ -425,6 +440,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.30})
 			}
 			pAcute := statsdb.ComputeLogOddsProb(baseCMNN, factors, 0.005, 0.65)
+			if in.AcuteHazardMult > 0 && in.AcuteHazardMult != 1.0 {
+				pAcute = clamp(pAcute*in.AcuteHazardMult, 0.004, 0.65)
+			}
 			qAcute := statsdb.AnnualToTickHazard(pAcute, 12)
 			if rng.Float64() < qAcute {
 				kind, vector, sev, months := pickAcuteEpisode(rng, pc.AgeYears, in.Profile.Region, pc.ChronicBurnout, stress)
@@ -518,6 +536,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.sports_protective", LogOddsDelta: in.SportsNCDOdds})
 			}
 			pChron := statsdb.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.25)
+			if in.ChronicHazardMult > 0 && in.ChronicHazardMult != 1.0 {
+				pChron = clamp(pChron*in.ChronicHazardMult, 0.0008, 0.25)
+			}
 			qChron := statsdb.AnnualToTickHazard(pChron, 12)
 			if rng.Float64() < qChron {
 				kind := pickChronicKind(rng, effAge, stress, pc.ChronicBurnout)
