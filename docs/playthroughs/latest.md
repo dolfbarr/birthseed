@@ -6,8 +6,8 @@
 | 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $230250 | 78 | 0 | 23 | 0 |
 | 3. Istanbul High-Inflation & Redenomination (5y) | PASS | 60 | 22 | $40000 | $147 | 24 | 0 | 7 | 0 |
 | 4. Fork & Divergence + Retroactive EN/RU Parity (6y) | PASS | 72 | 23 | $250000 | $146501 | 9 | 0 | 7 | 0 |
-| 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $635983 | 10 | 0 | 7 | 0 |
-| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $147352 | 57 | 8 | 19 | 0 |
+| 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $666732 | 10 | 0 | 7 | 0 |
+| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $147352 | 50 | 8 | 19 | 0 |
 
 ## Scenario Notes
 
@@ -27,5 +27,5 @@
 - Promoted Белград (SRB) via RU SimLOD search (Serbian course + SRB visa=approved); 7/186 active SFC countries; 4 tech waves & politics/legal loop conserved.
 
 ### 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession
-- Born Yasmin Al-Rashid (Saudi) at Age 0 -> Age 25 (peak stress 57.3, 102 journal points, 8 multi-choice opps), then passed dynasty cleanly to Omar Khoury.
+- Born Rania Al-Rashid (Saudi) at Age 0 -> Age 25 (peak stress 49.6, 102 journal points, 8 multi-choice opps), then passed dynasty cleanly to Tariq Khoury.
 
