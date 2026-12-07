@@ -2,7 +2,7 @@
 
 - **Status:** Active Master Plan (modern-world simulation depth & TUI craft; multi-client Web/Godot, historical, and Sci-Fi packs remain out of scope until modern-world depth completes)
 - **Versioning Policy:** Strictly atomic dotted SemVer (`v0.8.0`, `v0.8.1`, `v0.8.2`, `v0.9.0`, `v0.10.0`, `v0.10.1`, ... — zero `a/b/c` letter suffixes). Minor releases (`v0.X.0`) introduce a domain foundation; dotted sub-releases (`v0.X.1`, `v0.X.2`) deliver independently playable, independently testable feature layers sized strictly to `S/M` (`~10–18` files, `1–2` systems) for rapid incremental playtesting.
-- **Current Baseline:** `v0.17.2` shipped on `main` (`SimVersion = "0.17.2"`); next planned release: `v0.18.0` (`Russian 6-Case Morphology (rumorph) & Feminine Slavic Surnames`).
+- **Current Baseline:** `v0.18.0` shipped on `main` (`SimVersion = "0.18.0"`); next planned release: `v0.18.1` (`Book-Style Chaptered Literary Life Chronicle & Memoir Export`).
 - **Persistence Policy:** All roadmap updates and verified design specs are committed directly to `main` immediately so zero decisions are lost; feature code stays strictly isolated in `.worktrees/<branch>`.
 - **Design Principle:** Zero kernel rewrites. Every release preserves 100% bit-exact determinism (`TestDeterminism -count=5`), SFC ledger conservation (`VerifyConservation()`), bilingual `en`/`ru` `packcheck` parity, per-package coverage gates (`>=90%` kernel, `>=85%` systems/sim/storage/statsdb/i18n/packs, `>=75%` tui), and locked balance envelopes ([`BALANCE_METHODOLOGY_RESEARCH.md`](../design/BALANCE_METHODOLOGY_RESEARCH.md)).
 
@@ -49,7 +49,7 @@
 | **`v0.17.0`** | **Criminal Paths (`T1–T3`), Plea/Trial/Prison Loop, Prison Networking & Criminal Record** | Done | M | Shipped (`Triage A4/A5`) | New `internal/systems/crime`: **full `T1–T3` criminal paths** (`street_robbery`/street, property/smuggling/cyber, white-collar/corporate/fronts) with dual-odds `Preview()` (Success + Arrest Risk), `IllicitHeat` & laundering, BJS-calibrated Trial/Plea/Sentencing, **Standing Routine + Auto-Fast-Forward Prison Loop + custom prison networking events (prison guards & fellow inmates feeding into `v0.17.1`)**, Criminal Record impact on jobs + domestic expungement (**`VisaCriminalStrictness = S` strict visa regimes retain major felony checks**), plus `v0.13.1` `discreet_mode` / public-expression citations |
 | **`v0.17.1`** | **Organized Crime Syndicates, Cartels, Mafias & Underground Operations** | Done | M | Shipped (`OrgCrime`) | Dedicated organized crime progression ([`ORGANIZED_CRIME_SPEC.md`](../design/ORGANIZED_CRIME_SPEC.md)) seeded by `v0.17.0` prison/underworld contacts (`Associate -> Soldier -> Capo -> Underboss -> Boss`) + crew founding; regional syndicate archetypes (`Mafia` / `Cartel` / `Triad` / `Bratva` / `Cyber Syndicate` / `White-Collar Ring`); territorial/smuggling/cyber rackets & `KindBusiness` revenue-capped money-laundering fronts; `O(1)` crew & corrupt official bribery hooks, turf rivalry, informant/RICO investigations, `CmdSyndicateBuyoutClean` & USMS Witness Protection relocation |
 | **`v0.17.2`** | **Civic Office & Electoral Politics (Mayor / MP / Senator)** | Done | S/M | Shipped (`186-Civic`) | 186-country V-Dem-calibrated civic tracks (`competitive_parliamentary`, `competitive_presidential`, `managed_dominant_party`, `one_party_bureaucratic`, `monarchy_or_junta_appointive`); run for elected office or pursue appointive/cadre tracks aligned to `NextElectionTick`; SFC-conserved campaign escrow, public salary, tax/budget policy leverage, media scrutiny & scandal hooks connecting `v0.9.0` `public_policy` + `v0.17.0` crime |
-| **`v0.18.0`** | **Russian 6-Case Morphology (`rumorph`) & Feminine Slavic Surnames** | Planned | M | Spec Ready | `rumorph` 6-case inflection (`nom`/`gen`/`dat`/`acc`/`ins`/`pre`), gender verb/adjective agreement (`окончил`/`окончила`, `Умер`/`Умерла`), Slavic pluralization, feminine Slavic surname declension (`Иванов -> Иванова`), `locale/ru.yaml` migration |
+| **`v0.18.0`** | **Russian 6-Case Morphology (`rumorph`) & Feminine Slavic Surnames** | Done | M | Shipped (`rumorph`) | `rumorph` 6-case inflection (`nom`/`gen`/`dat`/`acc`/`ins`/`pre`), template DSL (`{{prep:...}}`/`{{g:...}}`/`{{pl:...}}`), gender verb/adjective agreement (`Жив`/`Жива`/`Живы`, `Умер`/`Умерла`/`Умерли`), Slavic pluralization, feminine Slavic surnames & East Slavic patronymics (`PatronymicRU`), `IdentityHistory` + `PronounPolicy`, `BirthOriginText`/`MemorialSubtitle`, `'ю'->'.'` hotkey, `locale/ru.yaml` migration & `packcheck` DSL gates |
 | **`v0.18.1`** | **Book-Style Chaptered Literary Life Chronicle & Memoir Export** | Planned | S/M | Spec Ready | Chaptered literary Life Memoir prose engine, dual Chronicle Log / Book Reader TUI view & bilingual Markdown Memoir export |
 | **`v0.19.0`** | **`worlddata.sqlite` Schema v3 ETL & Zero-Drift Sync Guard** | Planned | M | Spec Ready (`ETL v3`) | [`WORLDDATA_V3_ETL_SPEC.md`](../design/WORLDDATA_V3_ETL_SPEC.md): Schema v3 ETL (Africa/East-South-SE Asia/LatAm baselines, 10+ country demographic/health/crime/ILO indicators, city-level Poisson seismic/cyclone/flood/heat rates), `packcheck` sync guard eliminating `geography.yaml` vs `worlddata.sqlite` drift |
 | **`v0.19.1`** | **Final Empirical Calibration & Balance Lock (`N = 10,000` CI Gate)** *(Balance Checkpoint #5)* | Planned | M/L | Spec Ready | `ComputeLogOdds`, `AnnualToTickHazard`, full 37+ mechanic empirical calibration pass ([`PROBABILITY_CALIBRATION.md`](../engineering/PROBABILITY_CALIBRATION.md)), `N = 10,000` population-moment CI gate & final interactive balance tuning with user |
@@ -86,11 +86,12 @@ flowchart LR
     V140 --> V170["v0.17.0 Done"]
     V170 --> V171["v0.17.1 Done"]
     V171 --> V172["v0.17.2 Done"]
-    V130 --> V180["v0.18.0-1 RU Grammar/Book"]
+    V130 --> V180["v0.18.0 Done"]
+    V180 --> V181["v0.18.1 Book Chronicle"]
     V081 --> V190["v0.19.0-1 v3 ETL/Calibration #5"]
     V162 --> V190
     V172 --> V190
-    V180 --> V192["v0.19.2 186-Country I18n"]
+    V181 --> V192["v0.19.2 186-Country I18n"]
     V190 --> V192
 ```
 
