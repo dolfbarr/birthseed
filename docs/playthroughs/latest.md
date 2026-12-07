@@ -2,12 +2,12 @@
 
 | Scenario | Status | Ticks | Final Age | Start NW (USD) | Final NW (USD) | Peak Stress | Opps | Interrupts | Unresolved i18n |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1. Lagos Bootstrap Survival (10y) | PASS | 120 | 27 | $250 | $16845 | 57 | 3 | 17 | 0 |
-| 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $904453 | 91 | 0 | 22 | 0 |
+| 1. Lagos Bootstrap Survival (10y) | PASS | 120 | 27 | $250 | $20746 | 57 | 3 | 17 | 0 |
+| 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $818935 | 91 | 0 | 22 | 0 |
 | 3. Istanbul High-Inflation & Redenomination (5y) | PASS | 60 | 22 | $40000 | $147 | 24 | 0 | 7 | 0 |
 | 4. Fork & Divergence + Retroactive EN/RU Parity (6y) | PASS | 72 | 23 | $250000 | $146501 | 9 | 0 | 7 | 0 |
 | 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $666618 | 10 | 0 | 7 | 0 |
-| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $198096 | 55 | 15 | 14 | 0 |
+| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $172058 | 55 | 15 | 14 | 0 |
 
 ## Scenario Notes
 
