@@ -239,6 +239,7 @@ type CountryComponent struct {
 	UpperSecCompletionRate    float64                   `json:"upper_sec_completion_rate,omitempty"`
 	ChildLabourRate           float64                   `json:"child_labour_rate,omitempty"`
 	InformalEmpRate           float64                   `json:"informal_emp_rate,omitempty"`
+	LayoffEPLMult             float64                   `json:"layoff_epl_mult,omitempty"`
 	HomicideRatePer100K       float64                   `json:"homicide_rate_per_100k,omitempty"`
 	GDPPerCapitaUSD           float64                   `json:"gdp_per_capita_usd,omitempty"`
 	WealthParetoAlpha         float64                   `json:"wealth_pareto_alpha,omitempty"`
@@ -1183,6 +1184,7 @@ type SimLODCountry struct {
 	UpperSecCompletionRate   float64         `json:"upper_sec_completion_rate,omitempty"`
 	ChildLabourRate          float64         `json:"child_labour_rate,omitempty"`
 	InformalEmpRate          float64         `json:"informal_emp_rate,omitempty"`
+	LayoffEPLMult            float64         `json:"layoff_epl_mult,omitempty"`
 	HomicideRatePer100K      float64         `json:"homicide_rate_per_100k,omitempty"`
 	IllnessRiskMult          float64         `json:"illness_risk_mult,omitempty"`
 	HealthcareRegime         string          `json:"healthcare_regime,omitempty"`

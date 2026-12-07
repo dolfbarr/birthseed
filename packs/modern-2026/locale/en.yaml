@@ -1049,6 +1049,10 @@ strings:
     text: "Struggled through {{.Exam}} under heavy pressure."
   modern.chron.uni_exam_passed:
     text: "Completed annual {{.Degree}} final exams (intense exam stress)."
+  modern.chron.uni_dropped_out:
+    text: "Left the {{.Degree}} program after failing annual academic standing."
+  modern.chron.child_uni_dropped_out:
+    text: "{{.Child}} withdrew from the {{.Degree}} program after academic review."
   modern.story.health_scare.choice_ignore:
     text: "Ignore the symptoms and push through"
   modern.story.tax_audit.choice_delay:

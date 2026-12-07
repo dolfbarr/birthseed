@@ -196,7 +196,7 @@ storylets:
     min_net_worth_usd: 200000000
     require_bankrupt: false
     allow_retired: true
-    weight: 0.6
+    weight: 0.005
     choices:
       - id: "self_file"
         label_key: "modern.story.tax_audit.choice_self"

@@ -2,6 +2,7 @@ package modern
 
 import (
 	"cmp"
+	"math"
 	"slices"
 
 	"worldline/internal/kernel"
@@ -200,34 +201,39 @@ func ChildSchoolPlanEduBonus(plan string) float64 {
 	}
 }
 
-// PrimaryEnrollChance computes the UNESCO-calibrated probability of enrolling in primary school at Age 6,
-// shifted by household wealth decile, regional child-labour pressure, and parent schooling investment.
+func schoolGapWealthMultiplier(wealthTier string, childLabourRate float64, schoolPlan string) float64 {
+	clampedLabour := clampApt(childLabourRate, 0, 0.50)
+	wMult := 1.0
+	switch wealthTier {
+	case FamilyClassUltraWealthy:
+		wMult = 0.15
+	case FamilyClassAffluent, "top":
+		wMult = 0.28
+	case FamilyClassMiddleClass, "middle", "custom":
+		wMult = 0.75
+	case FamilyClassWorkingClass:
+		wMult = 1.35 + 0.80*clampedLabour
+	case FamilyClassExtremePoverty, "bottom":
+		wMult = 1.85 + 1.40*clampedLabour
+	}
+	switch schoolPlan {
+	case ChildSchoolPrivate:
+		wMult *= 0.25
+	case ChildSchoolTutored:
+		wMult *= 0.50
+	}
+	return wMult
+}
+
+// PrimaryEnrollChance computes the UNESCO-calibrated probability of enrolling in primary school at Age 6
+// using non-enrollment gap scaling (1 - (1 - p_country) * wMult) so OECD low-wealth attendance stays >= 95%.
 func PrimaryEnrollChance(countryRate float64, wealthTier string, childLabourRate float64, schoolPlan string) float64 {
 	if countryRate <= 0 {
 		countryRate = 0.92
 	}
-	p := countryRate
-	switch wealthTier {
-	case FamilyClassUltraWealthy:
-		p += 0.20
-	case FamilyClassAffluent, "top":
-		p += 0.16
-	case FamilyClassMiddleClass, "middle", "custom":
-		p += 0.04
-	case FamilyClassWorkingClass:
-		p -= 0.08
-		p -= 0.25 * clampApt(childLabourRate, 0, 0.50)
-	case FamilyClassExtremePoverty, "bottom":
-		p -= 0.20
-		p -= 0.45 * clampApt(childLabourRate, 0, 0.50)
-	}
-	switch schoolPlan {
-	case ChildSchoolPrivate:
-		p += 0.25
-	case ChildSchoolTutored:
-		p += 0.12
-	}
-	return clampApt(p, 0.25, 0.995)
+	gap := clampApt(1.0-countryRate, 0.005, 0.85)
+	wMult := schoolGapWealthMultiplier(wealthTier, childLabourRate, schoolPlan)
+	return clampApt(1.0-gap*wMult, 0.25, 0.995)
 }
 
 // SecondaryEnrollChance computes the UNESCO-calibrated probability of entering secondary school at Age 12.
@@ -235,29 +241,11 @@ func SecondaryEnrollChance(countryRate float64, wealthTier string, childLabourRa
 	if countryRate <= 0 {
 		countryRate = 0.85
 	}
-	p := countryRate
+	gap := clampApt(1.0-countryRate, 0.005, 0.85)
+	wMult := schoolGapWealthMultiplier(wealthTier, childLabourRate, schoolPlan)
+	p := 1.0 - gap*wMult
 	if !completedPrimary {
-		p -= 0.30
-	}
-	switch wealthTier {
-	case FamilyClassUltraWealthy:
-		p += 0.20
-	case FamilyClassAffluent, "top":
-		p += 0.16
-	case FamilyClassMiddleClass, "middle", "custom":
-		p += 0.04
-	case FamilyClassWorkingClass:
-		p -= 0.08
-		p -= 0.25 * clampApt(childLabourRate, 0, 0.50)
-	case FamilyClassExtremePoverty, "bottom":
-		p -= 0.20
-		p -= 0.45 * clampApt(childLabourRate, 0, 0.50)
-	}
-	switch schoolPlan {
-	case ChildSchoolPrivate:
-		p += 0.24
-	case ChildSchoolTutored:
-		p += 0.12
+		p *= 0.62
 	}
 	return clampApt(p, 0.15, 0.99)
 }
@@ -435,26 +423,45 @@ func NextCareerRung(careerDefID string) (CareerRungStep, bool) {
 }
 
 // PromotionChance computes the annual rung-promotion probability weighted by performance, tenure,
-// Charisma/Intellect, employer health, degree match, and LuckBias.
+// Charisma/Intellect, employer health, degree match, and LuckBias (baseline Rung 1 entry curve).
 func PromotionChance(perf float64, tenureMonths int, inn InnateAttributes, cong []string, firmDistress int, degreeMatch bool) float64 {
+	return PromotionChanceForRung(1, perf, tenureMonths, inn, cong, firmDistress, degreeMatch)
+}
+
+// PromotionChanceForRung computes annual promotion odds in log-odds space with monotonic rung decay (L1 -> L5).
+func PromotionChanceForRung(currentRung int, perf float64, tenureMonths int, inn InnateAttributes, cong []string, firmDistress int, degreeMatch bool) float64 {
 	if perf < 72 || tenureMonths < 24 {
 		return 0
 	}
+	var base float64
+	switch {
+	case currentRung <= 1:
+		base = 0.24
+	case currentRung == 2:
+		base = 0.16
+	case currentRung == 3:
+		base = 0.10
+	default:
+		base = 0.045
+	}
 	n := inn.Normalized()
-	p := 0.22 + (perf-72)*0.012 + float64(tenureMonths-24)*0.004
-	p += float64(n.Charisma-10)*0.010 + float64(n.Intellect-10)*0.008
-	p += LuckOddsBias(inn, cong)
+	factors := []LogOddsFactor{
+		{LabelKey: "perf", LogOddsDelta: 0.055 * clampApt(perf-72, 0, 28)},
+		{LabelKey: "tenure", LogOddsDelta: 0.015 * clampApt(float64(tenureMonths-24), 0, 60)},
+		{LabelKey: "aptitude", LogOddsDelta: 0.05*float64(n.Charisma-10) + 0.04*float64(n.Intellect-10)},
+		{LabelKey: "luck", LogOddsDelta: LuckOddsBias(inn, cong) * 2.5},
+	}
 	if degreeMatch {
-		p += 0.12
+		factors = append(factors, LogOddsFactor{LabelKey: "degree_match", LogOddsDelta: 0.55})
 	}
 	if firmDistress > 0 {
-		p -= float64(firmDistress) * 0.10
+		factors = append(factors, LogOddsFactor{LabelKey: "distress", LogOddsDelta: -0.55 * float64(firmDistress)})
 	}
-	return clampApt(p, 0.05, 0.90)
+	return ComputeLogOddsProb(base, factors, 0.02, 0.90)
 }
 
 // LayoffHazard computes the monthly restructuring/layoff probability when an employer is distressed
-// or national unemployment spikes (0 when employer is healthy and unemployment < 10%).
+// or national unemployment spikes (0 when employer is healthy and unemployment < 12%).
 func LayoffHazard(unemp float64, firmDistress int, rung int, inn InnateAttributes, cong []string) float64 {
 	return LayoffHazardWithRole(unemp, firmDistress, rung, 0.03, inn, cong)
 }
@@ -481,6 +488,96 @@ func LayoffHazardWithRole(unemp float64, firmDistress, rung int, roleLayoffRisk 
 	}
 	h -= LuckOddsBias(inn, cong) * 0.20
 	return clampApt(h, 0.0, 0.14)
+}
+
+// LayoffHazardWithRoleAndEPL models BLS JOLTS baseline separations + OECD EPL country stringency
+// plus firm distress and macro unemployment shocks.
+func LayoffHazardWithRoleAndEPL(unemp float64, firmDistress, rung int, roleLayoffRisk, layoffEPLMult, perf float64, inn InnateAttributes, cong []string) float64 {
+	epl := layoffEPLMult
+	if epl <= 0 {
+		epl = 1.0
+	}
+	epl = clampApt(epl, 0.20, 1.50)
+
+	roleMult := 1.0
+	if roleLayoffRisk > 0 {
+		roleMult = clampApt(roleLayoffRisk/0.03, 0.50, 1.50)
+	}
+
+	annualBase := 0.115 * epl * roleMult
+	if perf > 0 && perf < 55 {
+		annualBase *= 1.50
+	} else if perf >= 80 {
+		annualBase *= 0.65
+	}
+	h := AnnualToTickHazard(clampApt(annualBase, 0.005, 0.50), 12)
+
+	if firmDistress >= 2 {
+		h += 0.025 * float64(firmDistress-1) * roleMult * math.Max(epl, 0.60)
+	}
+	if unemp >= 0.12 {
+		h += (unemp - 0.11) * 0.20 * roleMult
+	}
+	if rung >= 4 {
+		h *= 0.80
+	}
+	h -= LuckOddsBias(inn, cong) * 0.04
+	return clampApt(h, 0.0005, 0.14)
+}
+
+// AnnualDegreeDropoutHazard computes NCES/CGS-calibrated annual university attrition odds in log-odds space.
+func AnnualDegreeDropoutHazard(tier string, edu, stress float64, inn InnateAttributes, cong []string, fullTimeEmployed bool, uniTier InstitutionTier, studyFocused bool) float64 {
+	var base float64
+	switch tier {
+	case DegreeBachelors:
+		base = 0.098
+	case DegreePhD:
+		base = 0.125
+	case DegreeVocational:
+		base = 0.145
+	case DegreeMasters:
+		base = 0.095
+	case DegreeMBA:
+		base = 0.070
+	case DegreeProfessional:
+		base = 0.045
+	default:
+		base = 0.10
+	}
+	minEdu := 40.0
+	if spec, ok := DegreeSpecFor(tier); ok {
+		minEdu = spec.MinEducation
+	}
+	n := inn.Normalized()
+	factors := []LogOddsFactor{
+		{LabelKey: "intellect", LogOddsDelta: -0.08 * float64(n.Intellect-10)},
+		{LabelKey: "willpower", LogOddsDelta: -0.09 * float64(n.Willpower-10)},
+		{LabelKey: "edu_margin", LogOddsDelta: -0.025 * clampApt(edu-minEdu, -20, 25)},
+	}
+	if stress >= 65 {
+		factors = append(factors, LogOddsFactor{LabelKey: "stress", LogOddsDelta: 0.035 * (stress - 65)})
+	}
+	if fullTimeEmployed {
+		factors = append(factors, LogOddsFactor{LabelKey: "full_time_work", LogOddsDelta: 0.45})
+	}
+	if studyFocused {
+		factors = append(factors, LogOddsFactor{LabelKey: "study_focus", LogOddsDelta: -0.50})
+	}
+	switch uniTier {
+	case UniTier1GlobalElite:
+		factors = append(factors, LogOddsFactor{LabelKey: "uni_tier_1", LogOddsDelta: -0.45})
+	case UniTier2NationalFlagship:
+		factors = append(factors, LogOddsFactor{LabelKey: "uni_tier_2", LogOddsDelta: -0.18})
+	case UniTier4OpenUnderresourced:
+		factors = append(factors, LogOddsFactor{LabelKey: "uni_tier_4", LogOddsDelta: 0.35})
+	}
+	if HasTrait(cong, CongProdigy) {
+		factors = append(factors, LogOddsFactor{LabelKey: "prodigy", LogOddsDelta: -0.45})
+	}
+	if HasTrait(cong, CongSlowLearner) {
+		factors = append(factors, LogOddsFactor{LabelKey: "slow_learner", LogOddsDelta: 0.35})
+	}
+	return ComputeLogOddsProb(base, factors, 0.01, 0.55)
 }
 
 // DefaultCareerIDForSector returns a canonical Rung 1-2 pack CareerDef ID for NPCs/peers employed in sectorID.
