@@ -69,7 +69,7 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("ingest CLI exited %d:\n%s", code, buf.String())
 	}
-	if !strings.Contains(buf.String(), "worlddata built:") {
+	if !strings.Contains(buf.String(), "worlddata v3 built:") {
 		t.Fatalf("unexpected CLI output: %s", buf.String())
 	}
 
@@ -116,8 +116,8 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 		t.Fatalf("expected merged OWID 1850 row for DEU, got %+v err=%v", hist, err)
 	}
 	attrs, err := store.Attributions(ctx)
-	if err != nil || len(attrs) != 10 {
-		t.Fatalf("expected 10 open-data attributions, got %d err=%v", len(attrs), err)
+	if err != nil || len(attrs) != 15 {
+		t.Fatalf("expected 15 open-data attributions, got %d err=%v", len(attrs), err)
 	}
 
 	// Error handling paths.

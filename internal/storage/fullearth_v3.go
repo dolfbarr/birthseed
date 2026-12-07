@@ -425,6 +425,14 @@ func pinCore8CityOverrides(ci *WorldCityRecord) {
 		ci.PropertyIndex, ci.RentIndex, ci.MonthlyDepthUSD = 0.55, 0.50, 2_500_000_000
 		ci.Latitude, ci.Longitude = 6.5244, 3.3792
 		ci.SectorBonusesJSON = `{"energy":0.18,"finance":0.1}`
+	case "world:city:usa_san_francisco":
+		ci.Latitude, ci.Longitude = 37.7749, -122.4194
+	case "world:city:usa_chicago":
+		ci.Latitude, ci.Longitude = 41.8781, -87.6298
+	case "world:city:usa_seattle":
+		ci.Latitude, ci.Longitude = 47.6062, -122.3321
+	case "world:city:usa_miami":
+		ci.Latitude, ci.Longitude = 25.7617, -80.1918
 	}
 	if ci.ID == "world:city:nga_kano" {
 		ci.UnionTierOverride = "CC"

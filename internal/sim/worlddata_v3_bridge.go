@@ -276,15 +276,16 @@ func hydrateCountryRecordV3(c *storage.WorldCountryRecord) {
 
 func buildReligionProfileRow(iso3 string, rp modern.CountryReligionProfile) storage.CountryReligionProfileRow {
 	row := storage.CountryReligionProfileRow{
-		CountryISO3:        iso3,
-		SecularBps:         int(rp.Religiosity.SecularBps),
-		CulturalBps:        int(rp.Religiosity.CulturalBps),
-		ObservantBps:       int(rp.Religiosity.ObservantBps),
-		DevoutBps:          int(rp.Religiosity.DevoutBps),
-		InterfaithRateBps:  int(rp.InterfaithRateBps),
-		YouthSwitchBps:     int(rp.YouthSwitchBps),
-		PluralPersonalLaw:  rp.PluralPersonalLaw,
-		CivilInterfaithBar: rp.CivilInterfaithBar,
+		CountryISO3:            iso3,
+		SecularBps:             int(rp.Religiosity.SecularBps),
+		CulturalBps:            int(rp.Religiosity.CulturalBps),
+		ObservantBps:           int(rp.Religiosity.ObservantBps),
+		DevoutBps:              int(rp.Religiosity.DevoutBps),
+		InterfaithRateBps:      int(rp.InterfaithRateBps),
+		YouthSwitchBps:         int(rp.YouthSwitchBps),
+		PluralPersonalLaw:      rp.PluralPersonalLaw,
+		CivilInterfaithBar:     rp.CivilInterfaithBar,
+		ChurchTaxAltCitiesJSON: "[]",
 	}
 	if rp.ChurchTax != nil {
 		row.ChurchTaxBase = int(rp.ChurchTax.Base)
@@ -292,10 +293,12 @@ func buildReligionProfileRow(iso3 string, rp modern.CountryReligionProfile) stor
 		row.ChurchTaxAltBps = int(rp.ChurchTax.AltRateBps)
 		row.ChurchExitFeeUSD = int64(rp.ChurchTax.ExitFeeUSD)
 		row.ChurchTaxLocaleKey = rp.ChurchTax.LocaleNameKey
-		altCities := slices.Clone(rp.ChurchTax.AltCitySlugs)
-		slices.Sort(altCities)
-		bAlt, _ := json.Marshal(altCities)
-		row.ChurchTaxAltCitiesJSON = string(bAlt)
+		if len(rp.ChurchTax.AltCitySlugs) > 0 {
+			altCities := slices.Clone(rp.ChurchTax.AltCitySlugs)
+			slices.Sort(altCities)
+			bAlt, _ := json.Marshal(altCities)
+			row.ChurchTaxAltCitiesJSON = string(bAlt)
+		}
 		taxed := make([]string, 0, len(rp.ChurchTax.TaxedReligions))
 		for _, tr := range rp.ChurchTax.TaxedReligions {
 			taxed = append(taxed, string(tr))

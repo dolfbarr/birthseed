@@ -496,10 +496,26 @@ func ComputeWorldDataDigest(b WorldDataBundleV3) string {
 
 func canonicalizeBundleForDigest(b WorldDataBundleV3) WorldDataBundleV3 {
 	countries := slices.Clone(b.Countries)
+	for i := range countries {
+		if countries[i].ASFRCurveJSON == "" {
+			countries[i].ASFRCurveJSON = "[]"
+		}
+		if countries[i].LifeTableQXJSON == "" {
+			countries[i].LifeTableQXJSON = "[]"
+		}
+	}
 	slices.SortFunc(countries, func(x, y WorldCountryRecord) int {
 		return cmp.Compare(x.ISO3, y.ISO3)
 	})
 	cities := slices.Clone(b.Cities)
+	for i := range cities {
+		if cities[i].Tier == "" {
+			cities[i].Tier = "cohort"
+		}
+		if cities[i].SectorBonusesJSON == "" {
+			cities[i].SectorBonusesJSON = "{}"
+		}
+	}
 	slices.SortFunc(cities, func(x, y WorldCityRecord) int {
 		if c := cmp.Compare(x.ID, y.ID); c != 0 {
 			return c
@@ -528,6 +544,11 @@ func canonicalizeBundleForDigest(b WorldDataBundleV3) WorldDataBundleV3 {
 		CountryEducationTuition:      slices.Clone(b.Refs.CountryEducationTuition),
 		CountryConscription:          slices.Clone(b.Refs.CountryConscription),
 		CountryMobility:              slices.Clone(b.Refs.CountryMobility),
+	}
+	for i := range refs.CountryReligionProfiles {
+		if refs.CountryReligionProfiles[i].ChurchTaxAltCitiesJSON == "" {
+			refs.CountryReligionProfiles[i].ChurchTaxAltCitiesJSON = "[]"
+		}
 	}
 	slices.SortFunc(refs.CountryEthnicities, func(x, y CountryEthnicityRow) int {
 		if c := cmp.Compare(x.CountryISO3, y.CountryISO3); c != 0 {

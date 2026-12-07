@@ -280,21 +280,51 @@ func MergeCountryOverrides(
 }
 
 func iso2ToISO3(code string) string {
+	code = strings.ToUpper(strings.TrimSpace(code))
 	if len(code) == 3 {
 		return code
 	}
-	m := map[string]string{
-		"US": "USA", "DE": "DEU", "JP": "JPN", "SG": "SGP", "TR": "TUR", "NG": "NGA",
-		"GB": "GBR", "FR": "FRA", "CN": "CHN", "IN": "IND", "BR": "BRA", "CA": "CAN",
-		"AU": "AUS", "KR": "KOR", "CH": "CHE", "NL": "NLD", "SE": "SWE", "NO": "NOR",
-		"PL": "POL", "ES": "ESP", "IT": "ITA", "MX": "MEX", "ID": "IDN", "VN": "VNM",
-		"TH": "THA", "MY": "MYS", "PH": "PHL", "AE": "ARE", "SA": "SAU", "IL": "ISR",
-		"EG": "EGY", "ZA": "ZAF", "KE": "KEN", "RS": "SRB", "UA": "UKR", "RO": "ROU",
-		"CZ": "CZE", "HU": "HUN", "GR": "GRC", "PT": "PRT", "AT": "AUT", "BE": "BEL",
-		"IE": "IRL", "FI": "FIN", "DK": "DNK", "NZ": "NZL", "TW": "TWN", "HK": "HKG",
-		"AR": "ARG", "CL": "CHL", "CO": "COL", "PE": "PER", "KZ": "KAZ", "GE": "GEO",
+	if iso3, ok := iso2ToISO3Table[code]; ok {
+		return iso3
 	}
-	return m[code]
+	return ""
+}
+
+// iso2ToISO3Table covers 100% of the 186 Worldline sovereigns plus standard ISO-3166-1 alpha-2 aliases.
+var iso2ToISO3Table = map[string]string{
+	"AD": "AND", "AE": "ARE", "AF": "AFG", "AG": "ATG", "AL": "ALB", "AM": "ARM",
+	"AO": "AGO", "AR": "ARG", "AT": "AUT", "AU": "AUS", "AZ": "AZE", "BA": "BIH",
+	"BB": "BRB", "BD": "BGD", "BE": "BEL", "BF": "BFA", "BG": "BGR", "BH": "BHR",
+	"BI": "BDI", "BJ": "BEN", "BN": "BRN", "BO": "BOL", "BR": "BRA", "BS": "BHS",
+	"BT": "BTN", "BW": "BWA", "BY": "BLR", "BZ": "BLZ", "CA": "CAN", "CD": "COD",
+	"CF": "CAF", "CG": "COG", "CH": "CHE", "CI": "CIV", "CL": "CHL", "CM": "CMR",
+	"CN": "CHN", "CO": "COL", "CR": "CRI", "CU": "CUB", "CV": "CPV", "CY": "CYP",
+	"CZ": "CZE", "DE": "DEU", "DJ": "DJI", "DK": "DNK", "DM": "DMA", "DO": "DOM",
+	"DZ": "DZA", "EC": "ECU", "EE": "EST", "EG": "EGY", "ER": "ERI", "ES": "ESP",
+	"ET": "ETH", "FI": "FIN", "FJ": "FJI", "FR": "FRA", "GA": "GAB", "GB": "GBR",
+	"GD": "GRD", "GE": "GEO", "GH": "GHA", "GM": "GMB", "GN": "GIN", "GQ": "GNQ",
+	"GR": "GRC", "GT": "GTM", "GW": "GNB", "GY": "GUY", "HK": "HKG", "HN": "HND",
+	"HR": "HRV", "HT": "HTI", "HU": "HUN", "ID": "IDN", "IE": "IRL", "IL": "ISR",
+	"IN": "IND", "IQ": "IRQ", "IR": "IRN", "IS": "ISL", "IT": "ITA", "JM": "JAM",
+	"JO": "JOR", "JP": "JPN", "KE": "KEN", "KG": "KGZ", "KH": "KHM", "KI": "KIR",
+	"KM": "COM", "KN": "KNA", "KP": "PRK", "KR": "KOR", "KW": "KWT", "KZ": "KAZ",
+	"LA": "LAO", "LB": "LBN", "LC": "LCA", "LI": "LIE", "LK": "LKA", "LR": "LBR",
+	"LS": "LSO", "LT": "LTU", "LU": "LUX", "LV": "LVA", "LY": "LBY", "MA": "MAR",
+	"MC": "MCO", "MD": "MDA", "ME": "MNE", "MG": "MDG", "MH": "MHL", "MK": "MKD",
+	"ML": "MLI", "MM": "MMR", "MN": "MNG", "MO": "MAC", "MR": "MRT", "MT": "MLT",
+	"MU": "MUS", "MV": "MDV", "MW": "MWI", "MX": "MEX", "MY": "MYS", "MZ": "MOZ",
+	"NA": "NAM", "NE": "NER", "NG": "NGA", "NI": "NIC", "NL": "NLD", "NO": "NOR",
+	"NP": "NPL", "NZ": "NZL", "OM": "OMN", "PA": "PAN", "PE": "PER", "PG": "PNG",
+	"PH": "PHL", "PK": "PAK", "PL": "POL", "PR": "PRI", "PS": "PSE", "PT": "PRT",
+	"PY": "PRY", "QA": "QAT", "RO": "ROU", "RS": "SRB", "RU": "RUS", "RW": "RWA",
+	"SA": "SAU", "SB": "SLB", "SC": "SYC", "SD": "SDN", "SE": "SWE", "SG": "SGP",
+	"SI": "SVN", "SK": "SVK", "SL": "SLE", "SM": "SMR", "SN": "SEN", "SO": "SOM",
+	"SR": "SUR", "SS": "SSD", "ST": "STP", "SV": "SLV", "SY": "SYR", "SZ": "SWZ",
+	"TD": "TCD", "TG": "TGO", "TH": "THA", "TJ": "TJK", "TL": "TLS", "TM": "TKM",
+	"TN": "TUN", "TO": "TON", "TR": "TUR", "TT": "TTO", "TW": "TWN", "TZ": "TZA",
+	"UA": "UKR", "UG": "UGA", "UK": "GBR", "US": "USA", "UY": "URY", "UZ": "UZB",
+	"VC": "VCT", "VE": "VEN", "VN": "VNM", "VU": "VUT", "WS": "WSM", "YE": "YEM",
+	"ZA": "ZAF", "ZM": "ZMB", "ZW": "ZWE",
 }
 
 func clampVal(v, lo, hi float64) float64 {

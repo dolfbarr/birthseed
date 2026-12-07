@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
+	"worldline/internal/sim"
 	"worldline/internal/storage"
+	"worldline/packs"
 )
 
 func run(args []string, out io.Writer) int {
@@ -25,13 +28,30 @@ func run(args []string, out io.Writer) int {
 	unescoTerPath := fs.String("unesco-tertiary", "", "optional UNESCO UIS JSON file for tertiary enrollment")
 	whoLEPath := fs.String("who-le", "", "optional WHO GHO OData JSON file for life expectancy")
 	iloChildPath := fs.String("ilostat-child-labour", "", "optional ILOSTAT CSV file for child labour prevalence")
-	usgsPath := fs.String("usgs-quakes", "", "optional USGS earthquake catalog CSV file for seismic hazard")
-	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert bounds")
+	usgsPath := fs.String("usgs-quakes", "", "optional legacy iso3/mag USGS earthquake CSV file")
+	usgsCatalogPath := fs.String("usgs-catalog", "", "optional spatial USGS FDSN earthquake CSV (latitude,longitude,mag)")
+	unodcPath := fs.String("unodc-homicide", "", "optional UNODC intentional homicide CSV file")
+	iloInformalPath := fs.String("ilostat-informal", "", "optional ILOSTAT informal employment CSV file")
+	wriFloodPath := fs.String("wri-flood", "", "optional WRI Aqueduct flood exceedance CSV file")
+	noaaCyclonePath := fs.String("noaa-ibtracs", "", "optional NOAA IBTrACS tropical cyclone track CSV file")
+	tiCPIPath := fs.String("ti-cpi", "", "optional Transparency International CPI CSV file")
+	packsDir := fs.String("packs-dir", "", "optional packs directory for strict zero-drift sync check")
+	strictSync := fs.Bool("strict-sync", true, "enforce packs.CheckWithWorldData zero-drift guard when no overrides supplied")
+	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3 invariants")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 
-	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
+	bundle := sim.BuildFullWorldDataBundleV3()
+	countries := bundle.Countries
+	cities := bundle.Cities
+	hist := bundle.Historical
+
+	hasOverrides := *wbGDPPath != "" || *wbCPIPath != "" || *wbUnempPath != "" || *bisRatesPath != "" ||
+		*owidPath != "" || *geoNamesPath != "" || *unescoPriPath != "" || *unescoSecPath != "" ||
+		*unescoTerPath != "" || *whoLEPath != "" || *iloChildPath != "" || *usgsPath != "" ||
+		*usgsCatalogPath != "" || *unodcPath != "" || *iloInformalPath != "" || *wriFloodPath != "" ||
+		*noaaCyclonePath != "" || *tiCPIPath != ""
 
 	var wbGDP, wbCPI, wbUnemp, bisRates map[string]float64
 	var err error
@@ -100,6 +120,46 @@ func run(args []string, out io.Writer) int {
 	}
 	merged += MergeV04Overrides(countries, uPri, uSec, uTer, whoLE, iloChild, usgsSeis)
 
+	var unodcHom, iloInformal, tiCPI, wriFlood map[string]float64
+	var usgsCat, noaaCyclones []GeoHazardEvent
+	if *unodcPath != "" {
+		if unodcHom, err = parseFile(*unodcPath, ParseUNODCHomicideCSV); err != nil {
+			_, _ = fmt.Fprintf(out, "unodc-homicide error: %v\n", err)
+			return 1
+		}
+	}
+	if *iloInformalPath != "" {
+		if iloInformal, err = parseFile(*iloInformalPath, ParseILOSTATInformalCSV); err != nil {
+			_, _ = fmt.Fprintf(out, "ilostat-informal error: %v\n", err)
+			return 1
+		}
+	}
+	if *tiCPIPath != "" {
+		if tiCPI, err = parseFile(*tiCPIPath, ParseTICPICSV); err != nil {
+			_, _ = fmt.Fprintf(out, "ti-cpi error: %v\n", err)
+			return 1
+		}
+	}
+	if *wriFloodPath != "" {
+		if wriFlood, err = parseFile(*wriFloodPath, ParseWRIFloodCSV); err != nil {
+			_, _ = fmt.Fprintf(out, "wri-flood error: %v\n", err)
+			return 1
+		}
+	}
+	if *usgsCatalogPath != "" {
+		if usgsCat, err = parseFile(*usgsCatalogPath, ParseUSGSEarthquakeCatalog); err != nil {
+			_, _ = fmt.Fprintf(out, "usgs-catalog error: %v\n", err)
+			return 1
+		}
+	}
+	if *noaaCyclonePath != "" {
+		if noaaCyclones, err = parseFile(*noaaCyclonePath, ParseNOAAIBTrACSCSV); err != nil {
+			_, _ = fmt.Fprintf(out, "noaa-ibtracs error: %v\n", err)
+			return 1
+		}
+	}
+	merged += MergeV3Overrides(countries, cities, unodcHom, iloInformal, tiCPI, wriFlood, usgsCat, noaaCyclones)
+
 	if *owidPath != "" {
 		extraHist, err := parseFile(*owidPath, ParseOWIDHistoricalCSV)
 		if err != nil {
@@ -147,32 +207,113 @@ func run(args []string, out io.Writer) int {
 		}
 	}
 
+	bundle.Countries = countries
+	bundle.Cities = cities
+	bundle.Historical = hist
+	bundle.SchemaDigest = storage.ComputeWorldDataDigest(bundle)
+
 	ctx := context.Background()
-	if err := storage.WriteWorldDataSQLite(ctx, *outPath, countries, cities, hist, attrs); err != nil {
-		_, _ = fmt.Fprintf(out, "write worlddata error: %v\n", err)
+	if err := storage.WriteWorldDataSQLiteV3(ctx, *outPath, bundle); err != nil {
+		_, _ = fmt.Fprintf(out, "write worlddata v3 error: %v\n", err)
 		return 1
 	}
 
 	if *verify {
-		store, err := storage.OpenWorldDataStore(ctx, *outPath)
-		if err != nil {
-			_, _ = fmt.Fprintf(out, "verify open error: %v\n", err)
+		if err := verifyWorldDataArtifact(ctx, *outPath, *packsDir, *strictSync && !hasOverrides); err != nil {
+			_, _ = fmt.Fprintf(out, "verify failed: %v\n", err)
 			return 1
 		}
-		defer func() { _ = store.Close() }()
-		cCnt, cityCnt, err := store.Counts(ctx)
-		if err != nil {
-			_, _ = fmt.Fprintf(out, "verify counts error: %v\n", err)
-			return 1
-		}
-		if cCnt < 170 || cityCnt < 1000 {
-			_, _ = fmt.Fprintf(out, "verify failed: expected >=170 countries & >=1000 cities, got %d / %d\n", cCnt, cityCnt)
-			return 1
-		}
-		_, _ = fmt.Fprintf(out, "worlddata built: %s (countries=%d cities=%d historical=%d merged_overrides=%d)\n",
-			*outPath, cCnt, cityCnt, len(hist), merged)
+		_, _ = fmt.Fprintf(out, "worlddata v3 built: %s (countries=%d cities=%d historical=%d merged_overrides=%d digest=%s)\n",
+			*outPath, len(bundle.Countries), len(bundle.Cities), len(hist), merged, bundle.SchemaDigest[:16])
 	}
 	return 0
+}
+
+func verifyWorldDataArtifact(ctx context.Context, dbPath, packsDir string, checkPackSync bool) error {
+	store, err := storage.OpenWorldDataStore(ctx, dbPath)
+	if err != nil {
+		return fmt.Errorf("open error: %w", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	cCnt, cityCnt, err := store.Counts(ctx)
+	if err != nil {
+		return fmt.Errorf("counts error: %w", err)
+	}
+	if cCnt < 186 || cityCnt < 1116 {
+		return fmt.Errorf("expected >=186 countries & >=1116 cities, got %d / %d", cCnt, cityCnt)
+	}
+
+	refCounts, err := store.ReadV3RefCounts(ctx)
+	if err != nil {
+		return fmt.Errorf("ref counts error: %w", err)
+	}
+	for tbl, cnt := range refCounts {
+		if cnt <= 0 {
+			return fmt.Errorf("v3 ref table %s is empty", tbl)
+		}
+	}
+
+	metaDigest, err := store.SchemaDigest(ctx)
+	if err != nil {
+		return fmt.Errorf("schema_digest read error: %w", err)
+	}
+	readCountries, err := store.ListCountries(ctx)
+	if err != nil {
+		return err
+	}
+	readCities, err := store.ListCities(ctx, 0)
+	if err != nil {
+		return err
+	}
+	readHist, err := store.ListAllHistorical(ctx)
+	if err != nil {
+		return err
+	}
+	readAttrs, err := store.Attributions(ctx)
+	if err != nil {
+		return err
+	}
+	readRefs, err := store.ReadV3RefTables(ctx)
+	if err != nil {
+		return err
+	}
+	readBundle := storage.WorldDataBundleV3{
+		Countries:    readCountries,
+		Cities:       readCities,
+		Historical:   readHist,
+		Attributions: readAttrs,
+		Refs:         readRefs,
+	}
+	recomputed := storage.ComputeWorldDataDigest(readBundle)
+	if recomputed != metaDigest || metaDigest == "" {
+		return fmt.Errorf("schema_digest mismatch: meta=%q vs recomputed=%q", metaDigest, recomputed)
+	}
+	readBundle.SchemaDigest = metaDigest
+
+	if checkPackSync {
+		packBundle, err := loadPackBundleForVerify(packsDir)
+		if err != nil {
+			return fmt.Errorf("load packs error: %w", err)
+		}
+		snap := sim.BuildPackSyncSnapshot(readBundle, metaDigest)
+		if err := packs.CheckWithWorldData(packBundle, snap); err != nil {
+			return fmt.Errorf("zero-drift sync guard: %w", err)
+		}
+	}
+	return nil
+}
+
+func loadPackBundleForVerify(packsDir string) (*packs.LoadedBundle, error) {
+	if packsDir != "" {
+		return packs.LoadFromDir(packsDir, []string{"core", "modern-2026"})
+	}
+	for _, cand := range []string{"packs", filepath.Join("..", "..", "packs")} {
+		if st, err := os.Stat(cand); err == nil && st.IsDir() {
+			return packs.LoadFromDir(cand, []string{"core", "modern-2026"})
+		}
+	}
+	return packs.LoadEmbeddedModern()
 }
 
 func parseFile[T any](path string, fn func(io.Reader) (T, error)) (T, error) {

@@ -1025,9 +1025,9 @@ func writeKnobsIndexSection(b *bytes.Buffer) {
 }
 
 func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {
-	b.WriteString("\n## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v2)\n\n")
-	b.WriteString("Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour), WHO GHO (morbidity/life expectancy), USGS/NOAA (seismic hazard), and UNODC (violent crime) via `make ingest` (`tools/ingest`):\n\n")
-	b.WriteString("| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | WHO Illness Risk | USGS Seismic | UNODC Crime / 100k |\n")
+	b.WriteString("\n## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v3)\n\n")
+	b.WriteString("Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informal employment), WHO GHO (morbidity/life expectancy), USGS/NOAA/WRI (multi-hazard), and UNODC (intentional homicide) via `make ingest` (`tools/ingest`):\n\n")
+	b.WriteString("| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | Informal Emp | WHO Illness Risk | UNODC Homicide / 100k |\n")
 	b.WriteString("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
 	countries, _, _, _ := storage.DefaultFullEarthDataset()
 	coreOrder := map[string]int{"USA": 1, "DEU": 2, "JPN": 3, "SGP": 4, "TUR": 5, "NGA": 6}
@@ -1041,10 +1041,10 @@ func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {
 		return cmp.Compare(coreOrder[a.ISO3], coreOrder[b.ISO3])
 	})
 	for _, c := range core {
-		_, _ = fmt.Fprintf(b, "| %s | %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %.2fx | %.2f | %.1f |\n",
+		_, _ = fmt.Fprintf(b, "| %s | %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %.2fx | %.2f |\n",
 			c.NameEN, c.ISO3,
 			c.PrimaryEnrollRate*100, c.SecondaryEnrollRate*100, c.TertiaryEnrollRate*100,
-			c.ChildLabourRate*100, c.IllnessRiskMult, c.SeismicHazard, c.CrimeRatePer100K)
+			c.ChildLabourRate*100, c.InformalEmpRate*100, c.IllnessRiskMult, c.HomicideRatePer100K)
 	}
 	b.WriteString("\n### Per-Country School Attendance Odds by Household Wealth (`PrimaryEnrollChance` / `SecondaryEnrollChance`)\n\n")
 	b.WriteString("| Country | Primary (Low-Income) | Primary (Middle) | Primary (Affluent) | Secondary (Low-Income) | Secondary (Middle) | Secondary (Private Plan) |\n")

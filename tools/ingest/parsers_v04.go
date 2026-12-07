@@ -321,3 +321,98 @@ func parseDollarNumber(raw string) (float64, error) {
 	cleaned = strings.TrimPrefix(cleaned, "$")
 	return strconv.ParseFloat(cleaned, 64)
 }
+
+// GeoHazardEvent represents one spatially localized earthquake or tropical cyclone track point.
+type GeoHazardEvent struct {
+	Lat       float64
+	Lon       float64
+	Intensity float64 // Richter Mag for USGS earthquakes; Max sustained wind (kt) for NOAA IBTrACS
+}
+
+func haversineKm(lat1, lon1, lat2, lon2 float64) float64 {
+	const earthRadiusKm = 6371.0
+	dLat := (lat2 - lat1) * math.Pi / 180.0
+	dLon := (lon2 - lon1) * math.Pi / 180.0
+	rLat1 := lat1 * math.Pi / 180.0
+	rLat2 := lat2 * math.Pi / 180.0
+	a := math.Sin(dLat/2)*math.Sin(dLat/2) +
+		math.Cos(rLat1)*math.Cos(rLat2)*math.Sin(dLon/2)*math.Sin(dLon/2)
+	c := 2 * math.Atan2(math.Sqrt(a), math.Sqrt(math.Max(0, 1.0-a)))
+	return earthRadiusKm * c
+}
+
+// ParseUSGSEarthquakeCatalog parses standard raw USGS FDSN CSV catalogs (`latitude`, `longitude`, `mag`)
+// extracting M>=5.5 spatial events for Haversine city-level Poisson seismic estimation.
+func ParseUSGSEarthquakeCatalog(r io.Reader) ([]GeoHazardEvent, error) {
+	cr := csv.NewReader(r)
+	cr.FieldsPerRecord = -1
+	header, err := cr.Read()
+	if err != nil {
+		return nil, fmt.Errorf("read usgs catalog header: %w", err)
+	}
+	latIdx, lonIdx, magIdx := -1, -1, -1
+	for i, h := range header {
+		col := strings.ToLower(strings.TrimSpace(h))
+		switch col {
+		case "latitude", "lat":
+			latIdx = i
+		case "longitude", "lon", "lng":
+			lonIdx = i
+		case "mag", "magnitude":
+			magIdx = i
+		}
+	}
+	if latIdx < 0 || lonIdx < 0 || magIdx < 0 {
+		return nil, fmt.Errorf("usgs catalog missing latitude, longitude, or mag column")
+	}
+
+	var events []GeoHazardEvent
+	for {
+		rec, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read usgs catalog row: %w", err)
+		}
+		if latIdx >= len(rec) || lonIdx >= len(rec) || magIdx >= len(rec) {
+			continue
+		}
+		lat, err1 := strconv.ParseFloat(strings.TrimSpace(rec[latIdx]), 64)
+		lon, err2 := strconv.ParseFloat(strings.TrimSpace(rec[lonIdx]), 64)
+		mag, err3 := strconv.ParseFloat(strings.TrimSpace(rec[magIdx]), 64)
+		if err1 != nil || err2 != nil || err3 != nil || mag < 5.5 ||
+			lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+			continue
+		}
+		events = append(events, GeoHazardEvent{Lat: lat, Lon: lon, Intensity: mag})
+	}
+	return events, nil
+}
+
+// ApplyCitySeismicCatalog projects spatially matched M>=5.5 USGS earthquakes onto cities within 250 km
+// using exponential distance decay over yearsSpan to compute Poisson annualized SeismicAnnualProb.
+func ApplyCitySeismicCatalog(cities []storage.WorldCityRecord, events []GeoHazardEvent, yearsSpan float64) int {
+	if len(events) == 0 {
+		return 0
+	}
+	if yearsSpan <= 0 {
+		yearsSpan = 30.0
+	}
+	updated := 0
+	for i := range cities {
+		score := 0.0
+		for _, ev := range events {
+			d := haversineKm(cities[i].Latitude, cities[i].Longitude, ev.Lat, ev.Lon)
+			if d <= 250.0 {
+				score += math.Pow(2.0, ev.Intensity-5.5) * math.Exp(-d/120.0)
+			}
+		}
+		if score > 0 {
+			annualRate := (score * 0.18) / yearsSpan
+			cities[i].SeismicAnnualProb = math.Round(clampVal(1.0-math.Exp(-annualRate), 0.001, 0.25)*10000) / 10000
+			updated++
+		}
+	}
+	return updated
+}
