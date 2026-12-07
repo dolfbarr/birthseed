@@ -291,6 +291,9 @@ type OngoingStressInput struct {
 	GrandparentSupport        bool
 	ChildCareTier             string
 	LifestyleTier             string
+	HousingMode               string
+	HousingTier               string
+	OvercrowdedSlots          int
 	UpkeepShortfall           bool
 	HasArrears                bool
 	LegalStatus               string
@@ -490,6 +493,31 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		if !in.UpkeepShortfall {
 			workAmb -= 3.5
 		}
+	}
+
+	switch in.HousingMode {
+	case HousingParents:
+		if in.AgeYears >= 25 {
+			workAmb += 0.8
+		}
+	case HousingRoommates:
+		workAmb += 2.5
+	case HousingRent, HousingOwnedPrimary:
+		switch in.HousingTier {
+		case TierFamily, TierSuburban:
+			workAmb -= 1.0
+		case TierPenthouse:
+			workAmb -= 3.0
+		}
+	}
+	if in.OvercrowdedSlots > 0 {
+		overRate := 2.0
+		if in.HousingMode == HousingRoommates {
+			overRate = 4.0
+		} else if in.HousingTier == TierStudio {
+			overRate = 3.0
+		}
+		workAmb += overRate * float64(in.OvercrowdedSlots)
 	}
 
 	switch in.Focus {

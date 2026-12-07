@@ -50,6 +50,7 @@ const (
 	KindItem     EntityKind = "item"
 	KindProperty EntityKind = "property"
 	KindBusiness EntityKind = "business"
+	KindLoan     EntityKind = "loan"
 )
 
 // TurnCadence defines how many atomic ticks advance on a single player turn.

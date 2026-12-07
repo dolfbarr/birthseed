@@ -1,0 +1,607 @@
+package modern
+
+import (
+	"cmp"
+	"math"
+	"slices"
+
+	"worldline/internal/kernel"
+)
+
+// ResidentialTierSpec defines shelter cost, physical size, household capacity, and credit requirements per residential tier.
+type ResidentialTierSpec struct {
+	Tier          string
+	RentMult      float64
+	BaseAreaSqm   float64
+	AdultCap      int
+	ChildCap      int
+	MinCredit     int
+	DepositMonths float64
+}
+
+// CommercialSpec defines pricing, cap-rate yield, lease length, and headcount capacity for Commercial RE classes & grades.
+type CommercialSpec struct {
+	PropertyClass     string
+	Grade             string
+	PriceMultVs1BR    float64
+	AnnualCapRate     float64
+	LeaseMonths       int
+	FloorAreaSqm      int
+	CapacityHeadcount int
+}
+
+var residentialTierTable = []ResidentialTierSpec{
+	{Tier: TierStudio, RentMult: 0.78, BaseAreaSqm: 32, AdultCap: 2, ChildCap: 0, MinCredit: 520, DepositMonths: 1.0},
+	{Tier: Tier1BR, RentMult: 1.00, BaseAreaSqm: 58, AdultCap: 2, ChildCap: 0, MinCredit: 560, DepositMonths: 1.0},
+	{Tier: TierFamily, RentMult: 1.55, BaseAreaSqm: 105, AdultCap: 2, ChildCap: 4, MinCredit: 600, DepositMonths: 1.5},
+	{Tier: TierSuburban, RentMult: 2.15, BaseAreaSqm: 155, AdultCap: 2, ChildCap: 5, MinCredit: 640, DepositMonths: 1.5},
+	{Tier: TierPenthouse, RentMult: 2.80, BaseAreaSqm: 210, AdultCap: 2, ChildCap: 4, MinCredit: 680, DepositMonths: 2.0},
+}
+
+// AllResidentialTiers returns the canonical ordered 5 residential property tiers (PT-008).
+func AllResidentialTiers() []string {
+	return []string{TierStudio, Tier1BR, TierFamily, TierSuburban, TierPenthouse}
+}
+
+// LookupResidentialTier resolves tier metadata, defaulting unknown tiers cleanly to apartment_1br.
+func LookupResidentialTier(tier string) ResidentialTierSpec {
+	for _, spec := range residentialTierTable {
+		if spec.Tier == tier {
+			return spec
+		}
+	}
+	return residentialTierTable[1] // apartment_1br
+}
+
+// AllCommercialClasses returns canonical ordered Commercial RE classes.
+func AllCommercialClasses() []string {
+	return []string{PropClassRetail, PropClassOffice, PropClassWarehouse}
+}
+
+// AllCommercialGrades returns canonical ordered Commercial RE grades.
+func AllCommercialGrades() []string {
+	return []string{CommGradeSmall, CommGradeMid, CommGradePrime}
+}
+
+// IsCommercialPropertyClass reports whether propClass represents commercial real estate.
+func IsCommercialPropertyClass(propClass string) bool {
+	return propClass == PropClassRetail || propClass == PropClassOffice || propClass == PropClassWarehouse
+}
+
+// NormalizePropertyClass returns a valid PropertyClass, defaulting empty legacy strings to residential.
+func NormalizePropertyClass(propClass string) string {
+	if IsCommercialPropertyClass(propClass) {
+		return propClass
+	}
+	return PropClassResidential
+}
+
+// NormalizeHousingMode returns a valid HousingMode, defaulting unknown strings to rent.
+func NormalizeHousingMode(mode string) string {
+	switch mode {
+	case HousingParents, HousingRoommates, HousingRent, HousingOwnedPrimary:
+		return mode
+	default:
+		return HousingRent
+	}
+}
+
+// LookupCommercialSpec resolves pricing multiplier, cap rate, lease term, floor area, and staff capacity for class+grade.
+func LookupCommercialSpec(propClass, grade string) CommercialSpec {
+	var baseMult, capRate float64
+	var leaseMo, midArea, midCap int
+	switch propClass {
+	case PropClassOffice:
+		baseMult = 3.2
+		capRate = 0.070
+		leaseMo = 36
+		midArea = 380
+		midCap = 60
+	case PropClassWarehouse:
+		baseMult = 4.5
+		capRate = 0.082
+		leaseMo = 36
+		midArea = 950
+		midCap = 120
+	default:
+		propClass = PropClassRetail
+		baseMult = 1.8
+		capRate = 0.075
+		leaseMo = 24
+		midArea = 160
+		midCap = 20
+	}
+
+	gradeScale := 1.0
+	switch grade {
+	case CommGradeSmall:
+		gradeScale = 0.55
+	case CommGradePrime:
+		gradeScale = 1.85
+	default:
+		grade = CommGradeMid
+	}
+
+	area := int(math.Round(float64(midArea) * gradeScale))
+	capHC := int(math.Round(float64(midCap) * gradeScale))
+	if area < 40 {
+		area = 40
+	}
+	if capHC < 8 {
+		capHC = 8
+	}
+	return CommercialSpec{
+		PropertyClass:     propClass,
+		Grade:             grade,
+		PriceMultVs1BR:    baseMult * gradeScale,
+		AnnualCapRate:     capRate,
+		LeaseMonths:       leaseMo,
+		FloorAreaSqm:      area,
+		CapacityHeadcount: capHC,
+	}
+}
+
+// IsSectorCompatibleWithCRE checks whether sectorID can operate out of propClass owned premises.
+func IsSectorCompatibleWithCRE(sectorID, propClass string) bool {
+	switch propClass {
+	case PropClassRetail:
+		return sectorID == "consumer" || sectorID == "real_estate" || sectorID == "healthcare"
+	case PropClassOffice:
+		return sectorID == "tech" || sectorID == "finance" || sectorID == "defense" || sectorID == "real_estate" || sectorID == "legal"
+	case PropClassWarehouse:
+		return sectorID == "energy" || sectorID == "consumer" || sectorID == "defense"
+	default:
+		return false
+	}
+}
+
+// LifestyleLivingMult returns food/clothing/leisure spending factor for consumption LifestyleTier.
+func LifestyleLivingMult(tier string) float64 {
+	switch tier {
+	case LifestyleFrugal:
+		return 0.55
+	case LifestyleComfortable:
+		return 1.55
+	case LifestyleLuxury:
+		return 2.65
+	default:
+		return 1.00
+	}
+}
+
+// ComputeBaseLivingCost computes non-shelter consumption cost (BaseLiving * LifestyleMult).
+func ComputeBaseLivingCost(scaledMedianWage kernel.Amount, colMult float64, lifestyleTier string) kernel.Amount {
+	if scaledMedianWage <= 0 {
+		return 0
+	}
+	col := clampApt(colMult, 0.55, 2.20)
+	base := float64(scaledMedianWage) * 0.24 * col
+	amt := kernel.Amount(math.Round(base * LifestyleLivingMult(lifestyleTier)))
+	if amt < 0 {
+		return 0
+	}
+	return amt
+}
+
+// ComputeBase1BRRent computes the benchmark monthly 1BR market rent for a city.
+func ComputeBase1BRRent(scaledMedianWage kernel.Amount, rentIndex float64) kernel.Amount {
+	if scaledMedianWage <= 0 {
+		return 0
+	}
+	ri := clampApt(rentIndex, 0.50, 2.50)
+	amt := kernel.Amount(math.Round(float64(scaledMedianWage) * 0.30 * ri))
+	if amt < 100 {
+		amt = 100
+	}
+	return amt
+}
+
+// ComputeHousingMonthlyRent computes monthly shelter rent or utility share for mode/tier (0 for owned primary).
+func ComputeHousingMonthlyRent(scaledMedianWage kernel.Amount, rentIndex float64, mode, tier string, employed, isLowIncome bool) kernel.Amount {
+	base1BR := ComputeBase1BRRent(scaledMedianWage, rentIndex)
+	switch mode {
+	case HousingOwnedPrimary:
+		return 0
+	case HousingParents:
+		if employed && isLowIncome {
+			r, _ := kernel.MulDiv(base1BR, 8, 100)
+			return r
+		}
+		return 0
+	case HousingRoommates:
+		multBps := int64(50)
+		if rentIndex > 1.40 {
+			multBps = 55
+		}
+		r, _ := kernel.MulDiv(base1BR, multBps, 100)
+		return r
+	default: // HousingRent
+		spec := LookupResidentialTier(tier)
+		return kernel.Amount(math.Round(float64(base1BR) * spec.RentMult))
+	}
+}
+
+// ComputeOvercrowdedSlots returns how many dependent minors exceed the shelter's child capacity.
+func ComputeOvercrowdedSlots(mode, tier string, minorChildCount int) int {
+	if minorChildCount <= 0 {
+		return 0
+	}
+	var childCap int
+	switch mode {
+	case HousingParents, HousingRoommates:
+		childCap = 0
+	default:
+		childCap = LookupResidentialTier(tier).ChildCap
+	}
+	if minorChildCount > childCap {
+		return minorChildCount - childCap
+	}
+	return 0
+}
+
+// EstimatePropertyMarketQuote computes market price, estimated gross monthly rent, floor area (sqm), and staff capacity.
+func EstimatePropertyMarketQuote(scaledMedianWage kernel.Amount, rentIndex, propIndex float64, propClass, tierOrGrade string) (price, estMonthlyRent kernel.Amount, floorSqm, capHeadcount int) {
+	propClass = NormalizePropertyClass(propClass)
+	base1BRRent := ComputeBase1BRRent(scaledMedianWage, rentIndex)
+	ri := math.Max(clampApt(rentIndex, 0.50, 2.50), 0.25)
+	pi := clampApt(propIndex, 0.45, 3.50)
+
+	base1BRPrice := float64(base1BRRent) * 12.0 * 18.5 * (pi / ri)
+	if IsCommercialPropertyClass(propClass) {
+		cs := LookupCommercialSpec(propClass, tierOrGrade)
+		price = kernel.Amount(math.Round(base1BRPrice * cs.PriceMultVs1BR))
+		if price < 1_000_000 {
+			price = 1_000_000
+		}
+		grossAnnual := float64(price) * cs.AnnualCapRate
+		estMonthlyRent = kernel.Amount(math.Round(grossAnnual / 12.0))
+		if estMonthlyRent < 100 {
+			estMonthlyRent = 100
+		}
+		return price, estMonthlyRent, cs.FloorAreaSqm, cs.CapacityHeadcount
+	}
+
+	rs := LookupResidentialTier(tierOrGrade)
+	estMonthlyRent = kernel.Amount(math.Round(float64(base1BRRent) * rs.RentMult))
+	price = kernel.Amount(math.Round(float64(estMonthlyRent) * 12.0 * 18.5 * (pi / ri)))
+	if price < 300_000 {
+		price = 300_000
+	}
+	areaMult := clampApt(1.30-0.12*pi, 0.85, 1.30)
+	floorSqm = int(math.Round(rs.BaseAreaSqm * areaMult))
+	if floorSqm < 24 {
+		floorSqm = 24
+	}
+	return price, estMonthlyRent, floorSqm, rs.AdultCap + rs.ChildCap
+}
+
+// ComputePropertyCurrentValue computes live Condition- and Renovation-adjusted value from BaselinePropertyIndex -> cityPropIndex.
+func ComputePropertyCurrentValue(prop PropertyComponent, cityPropIndex float64) kernel.Amount {
+	if prop.PurchasePrice <= 0 {
+		return prop.CurrentValue
+	}
+	baseIdx := prop.BaselinePropertyIndex
+	if baseIdx <= 0 {
+		baseIdx = cityPropIndex
+	}
+	if baseIdx <= 0 {
+		baseIdx = 1.0
+	}
+	curIdx := cityPropIndex
+	if curIdx <= 0 {
+		curIdx = baseIdx
+	}
+	ratio := clampApt(curIdx/baseIdx, 0.35, 4.0)
+
+	cond := prop.Condition
+	if cond <= 0 {
+		cond = 100.0
+	}
+	condMult := 0.70 + 0.30*(clampApt(cond, 0, 100)/100.0)
+
+	renoBonus := 0.0
+	switch prop.RenovationLevel {
+	case 1:
+		renoBonus = 0.11
+	case 2:
+		renoBonus = 0.20
+	}
+	if renoBonus > 0 && prop.RenovationAgeMonths > 0 {
+		fade := clampApt(1.0-float64(prop.RenovationAgeMonths)/180.0, 0.0, 1.0)
+		renoBonus *= fade
+	}
+
+	val := kernel.Amount(math.Round(float64(prop.PurchasePrice) * ratio * condMult * (1.0 + renoBonus)))
+	if val < 100_000 {
+		val = 100_000
+	}
+	return val
+}
+
+// PropertyRenovationRentMult returns rental yield factor combining Condition penalty (<50) and Renovation premium.
+func PropertyRenovationRentMult(condition float64, renoLevel, renoAgeMonths int) float64 {
+	cond := condition
+	if cond <= 0 {
+		cond = 100.0
+	}
+	condFactor := 1.0
+	if cond < 50 {
+		// Linearly 0.85 at Cond=50 down to 0.65 at Cond=0.
+		condFactor = 0.65 + 0.20*(clampApt(cond, 0, 50)/50.0)
+	}
+	renoMult := 0.0
+	switch renoLevel {
+	case 1:
+		renoMult = 0.12
+	case 2:
+		renoMult = 0.22
+	}
+	if renoMult > 0 && renoAgeMonths > 0 {
+		renoMult *= clampApt(1.0-float64(renoAgeMonths)/180.0, 0.0, 1.0)
+	}
+	return condFactor * (1.0 + renoMult)
+}
+
+// ComputePropertyRepairCost returns restoration fee to bring Condition from prop.Condition -> 100.
+func ComputePropertyRepairCost(currentValue kernel.Amount, condition float64) kernel.Amount {
+	if currentValue <= 0 {
+		return 0
+	}
+	cond := clampApt(condition, 0, 100)
+	if cond >= 100 {
+		return 0
+	}
+	frac := ((100.0 - cond) / 100.0) * 0.06
+	cost := kernel.Amount(math.Round(float64(currentValue) * frac))
+	if cost < 100 {
+		cost = 100
+	}
+	return cost
+}
+
+// ComputePropertyRenovationCost returns capital cost to upgrade RenovationLevel (0->1: 8%, 1->2: 15%).
+func ComputePropertyRenovationCost(currentValue kernel.Amount, currentLevel int) kernel.Amount {
+	if currentValue <= 0 || currentLevel >= 2 {
+		return 0
+	}
+	bps := int64(8)
+	if currentLevel == 1 {
+		bps = 15
+	}
+	amt, _ := kernel.MulDiv(currentValue, bps, 100)
+	return amt
+}
+
+// ComputeMonthlyPropertyCarry returns monthly PropertyTax + BuildingInsurance outflow for a property.
+func ComputeMonthlyPropertyCarry(currentValue kernel.Amount, taxRate float64, propClass string) (propTax, insCost kernel.Amount) {
+	if currentValue <= 0 {
+		return 0, 0
+	}
+	taxBps := int64(11) // ~0.11%/mo (~1.32%/yr)
+	if taxRate > 0.25 {
+		taxBps = 14
+	}
+	if IsCommercialPropertyClass(propClass) {
+		taxBps += 4
+	}
+	propTax, _ = kernel.MulDiv(currentValue, taxBps, 10_000)
+	insCost, _ = kernel.MulDiv(currentValue, 4, 10_000)
+	return propTax, insCost
+}
+
+// ComputeBusinessPremisesRent computes market commercial premises rent for a business entity.
+func ComputeBusinessPremisesRent(scaledMedianWage kernel.Amount, rentIndex float64, headcount int, sectorID string) kernel.Amount {
+	if scaledMedianWage <= 0 {
+		return 0
+	}
+	base1BR := ComputeBase1BRRent(scaledMedianWage, rentIndex)
+	hc := headcount
+	if hc < 1 {
+		hc = 1
+	}
+	sectorMult := 1.00
+	switch sectorID {
+	case "consumer", "real_estate":
+		sectorMult = 1.15
+	case "energy", "defense":
+		sectorMult = 0.90
+	}
+	// Calibrated so solo founder pays ~0.40x Base1BR and scales linearly with staff headcount.
+	rent := float64(base1BR) * (0.35 + 0.045*float64(hc)) * sectorMult
+	amt := kernel.Amount(math.Round(rent))
+	if amt < 100 {
+		amt = 100
+	}
+	return amt
+}
+
+// CreditScoreRateSpread maps credit score 300..850 to borrower risk spread (annual decimal).
+func CreditScoreRateSpread(creditScore float64) float64 {
+	switch {
+	case creditScore >= 760:
+		return 0.0000
+	case creditScore >= 700:
+		return 0.0045
+	case creditScore >= 640:
+		return 0.0125
+	case creditScore >= 580:
+		return 0.0260
+	default:
+		return 0.0380
+	}
+}
+
+// ComputeMortgageAnnualRate calculates initial AnnualRate, BaseSpread above PolicyRate, and PMISpread.
+func ComputeMortgageAnnualRate(policyRate, creditScore float64, propClass string, isPrimary bool, rateType string, termMonths int, ltv, macroCreditSpread float64) (annualRate, baseSpread, pmiSpread float64) {
+	productSpread := 0.024 // 20y fixed
+	if rateType == RateTypeVariable {
+		productSpread = 0.013
+	} else {
+		switch termMonths {
+		case 180:
+			productSpread = 0.021
+		case 360:
+			productSpread = 0.027
+		}
+	}
+	purposePremium := 0.0
+	if IsCommercialPropertyClass(propClass) {
+		purposePremium = 0.0125
+	} else if !isPrimary {
+		purposePremium = 0.0075
+	}
+	if isPrimary && !IsCommercialPropertyClass(propClass) && ltv > 0.8001 {
+		pmiSpread = 0.005
+	}
+	baseSpread = productSpread + CreditScoreRateSpread(creditScore) + purposePremium + macroCreditSpread
+	annualRate = clampApt(policyRate+baseSpread+pmiSpread, 0.02, 0.48)
+	return annualRate, baseSpread, pmiSpread
+}
+
+// ComputeAutoLoanAnnualRate computes APR for secured auto loans.
+func ComputeAutoLoanAnnualRate(policyRate, creditScore, macroCreditSpread float64) (annualRate, baseSpread float64) {
+	baseSpread = 0.030 + CreditScoreRateSpread(creditScore) + macroCreditSpread
+	annualRate = clampApt(policyRate+baseSpread, 0.03, 0.52)
+	return annualRate, baseSpread
+}
+
+// ComputeCreditLineAnnualRate computes APR for revolving unsecured personal credit lines.
+func ComputeCreditLineAnnualRate(policyRate, creditScore, macroCreditSpread float64) (annualRate, baseSpread float64) {
+	baseSpread = 0.095 + CreditScoreRateSpread(creditScore) + macroCreditSpread
+	annualRate = clampApt(policyRate+baseSpread, 0.06, 0.58)
+	return annualRate, baseSpread
+}
+
+// ComputeCreditLineLimit computes revolving credit limit from qualifying income and credit tier.
+func ComputeCreditLineLimit(scaledMedianWage kernel.Amount, creditScore float64, monthlyQualifyingIncome kernel.Amount) kernel.Amount {
+	if creditScore < 560 {
+		return 0
+	}
+	tierMult := 2.0
+	switch {
+	case creditScore >= 760:
+		tierMult = 6.0
+	case creditScore >= 700:
+		tierMult = 4.5
+	case creditScore >= 640:
+		tierMult = 3.0
+	}
+	capByCS := kernel.Amount(math.Round(float64(scaledMedianWage) * tierMult))
+	capByInc := kernel.Amount(math.Round(float64(monthlyQualifyingIncome) * 4.0))
+	limit := min(capByCS, capByInc)
+	if limit < 0 {
+		return 0
+	}
+	return limit
+}
+
+// ComputeCreditLineMinPayment computes minimum monthly payment on balance (max(interest + 3% balance, minFloor)).
+func ComputeCreditLineMinPayment(balance kernel.Amount, annualRate float64, scaledMedianWage kernel.Amount) kernel.Amount {
+	if balance <= 0 {
+		return 0
+	}
+	interest := MonthlyLoanInterest(balance, annualRate)
+	principalPay, _ := kernel.MulDiv(balance, 3, 100)
+	if principalPay < 100 && balance >= 100 {
+		principalPay = 100
+	}
+	minFloor := kernel.Amount(2500)
+	if scaledMedianWage > 0 {
+		if fl := scaledMedianWage / 160; fl > 0 && fl < minFloor {
+			minFloor = fl
+		}
+	}
+	pmt := interest + principalPay
+	if pmt < minFloor {
+		pmt = minFloor
+	}
+	if pmt > balance+interest {
+		pmt = balance + interest
+	}
+	return pmt
+}
+
+// AmortizedMonthlyPayment computes exact deterministic level monthly payment over termMonths at annualRate.
+func AmortizedMonthlyPayment(principal kernel.Amount, annualRate float64, termMonths int) kernel.Amount {
+	if principal <= 0 || termMonths <= 0 {
+		return 0
+	}
+	r := clampApt(annualRate, 0.0, 0.80) / 12.0
+	if r <= 1e-7 {
+		return (principal + kernel.Amount(termMonths-1)) / kernel.Amount(termMonths)
+	}
+	pow := math.Pow(1.0+r, float64(termMonths))
+	if pow <= 1.0 || math.IsInf(pow, 0) || math.IsNaN(pow) {
+		return principal / kernel.Amount(termMonths)
+	}
+	pmt := kernel.Amount(math.Round(float64(principal) * (r * pow) / (pow - 1.0)))
+	if pmt < 1 {
+		pmt = 1
+	}
+	return pmt
+}
+
+// MonthlyLoanInterest computes single-month accrued interest using 128-bit MulDiv.
+func MonthlyLoanInterest(remainingPrincipal kernel.Amount, annualRate float64) kernel.Amount {
+	if remainingPrincipal <= 0 || annualRate <= 0 {
+		return 0
+	}
+	rateMicros := int64(math.Round(clampApt(annualRate, 0, 1.0) / 12.0 * 1_000_000.0))
+	interest, err := kernel.MulDiv(remainingPrincipal, rateMicros, 1_000_000)
+	if err != nil {
+		return 0
+	}
+	return interest
+}
+
+// NormalizePropertyDefaults fills v0.15.0 zero-values safely for legacy or newly initialized PropertyComponents.
+func NormalizePropertyDefaults(prop *PropertyComponent, cityPropIndex float64) {
+	if prop == nil {
+		return
+	}
+	prop.PropertyClass = NormalizePropertyClass(prop.PropertyClass)
+	if prop.PropertyTier == "" {
+		if IsCommercialPropertyClass(prop.PropertyClass) {
+			prop.PropertyTier = CommGradeMid
+		} else {
+			prop.PropertyTier = Tier1BR
+		}
+	}
+	if prop.BaselinePropertyIndex <= 0 {
+		if cityPropIndex > 0 {
+			prop.BaselinePropertyIndex = cityPropIndex
+		} else {
+			prop.BaselinePropertyIndex = 1.0
+		}
+	}
+	if prop.Condition <= 0 {
+		prop.Condition = 100.0
+	}
+	if prop.RentAskMult <= 0 {
+		prop.RentAskMult = 1.0
+	}
+	if prop.CapacityHeadcount <= 0 {
+		if IsCommercialPropertyClass(prop.PropertyClass) {
+			prop.CapacityHeadcount = LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).CapacityHeadcount
+		} else {
+			rs := LookupResidentialTier(prop.PropertyTier)
+			prop.CapacityHeadcount = rs.AdultCap + rs.ChildCap
+		}
+	}
+}
+
+// SortedLoanIDsForActor returns canonically sorted alive KindLoan EntityIDs owed by actorID.
+func SortedLoanIDsForActor(ws *kernel.WorldState, actorID kernel.EntityID) []kernel.EntityID {
+	if ws == nil || ws.Graph == nil || actorID == 0 {
+		return nil
+	}
+	var ids []kernel.EntityID
+	for _, e := range ws.Graph.Outgoing(actorID, kernel.RelOwes) {
+		ent := ws.Entities.Get(e.To)
+		if ent != nil && ent.Alive && ent.Kind == kernel.KindLoan {
+			ids = append(ids, ent.ID)
+		}
+	}
+	slices.SortFunc(ids, cmp.Compare)
+	return ids
+}

@@ -16,6 +16,7 @@ const (
 	CompPerson    = "modern:person"
 	CompCareer    = "modern:career"
 	CompProperty  = "modern:property"
+	CompLoan      = "modern:loan"
 	CompBond      = "modern:bond"
 	CompItem      = "modern:item"
 	CompSimLOD    = "modern:simlod"
@@ -313,6 +314,10 @@ type FirmComponent struct {
 	MNCFootprintISO3s          []string          `json:"mnc_footprint_iso3s,omitempty"`
 	PositiveEBITDAStreak       int               `json:"positive_ebitda_streak,omitempty"`
 	ParentFirmID               kernel.EntityID   `json:"parent_firm_id,omitempty"`
+
+	// v0.15.0 Commercial real estate own-business premises linkage (omitempty for snapshot compat).
+	PremisesPropertyID  kernel.EntityID `json:"premises_property_id,omitempty"`
+	MonthlyPremisesCost kernel.Amount   `json:"monthly_premises_cost,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -671,6 +676,14 @@ type PersonComponent struct {
 
 	// v0.14.3 Compulsory Military Service / Conscription state (omitempty for snapshot compat).
 	Conscription ConscriptionState `json:"conscription,omitempty"`
+
+	// v0.15.0 Decoupled housing arrangement & primary lease state (omitempty for snapshot compat).
+	HousingMode            string            `json:"housing_mode,omitempty"`
+	HousingTier            string            `json:"housing_tier,omitempty"`
+	PrimaryLeaseContractID kernel.ContractID `json:"primary_lease_contract_id,omitempty"`
+	LeaseDepositHeld       kernel.Amount     `json:"lease_deposit_held,omitempty"`
+	LeaseLockUntilTick     kernel.Tick       `json:"lease_lock_until_tick,omitempty"`
+	LeaseSignedRentIndex   float64           `json:"lease_signed_rent_index,omitempty"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
@@ -760,7 +773,37 @@ type CareerComponent struct {
 	ExpatMonthsAbroad      int               `json:"expat_months_abroad,omitempty"`
 }
 
-// PropertyComponent stores owned real estate state with occupancy lock and vacancy tracking.
+// Housing arrangements, 5 residential tiers, commercial RE classes/grades, and loan constants (v0.15.0).
+const (
+	HousingParents      = "parents"
+	HousingRoommates    = "roommates"
+	HousingRent         = "rent"
+	HousingOwnedPrimary = "owned_primary"
+
+	TierStudio    = "studio"
+	Tier1BR       = "apartment_1br"
+	TierFamily    = "family_home"
+	TierSuburban  = "suburban_house"
+	TierPenthouse = "luxury_penthouse"
+
+	PropClassResidential = "residential"
+	PropClassRetail      = "commercial_retail"
+	PropClassOffice      = "commercial_office"
+	PropClassWarehouse   = "commercial_warehouse"
+
+	CommGradeSmall = "small"
+	CommGradeMid   = "mid"
+	CommGradePrime = "prime"
+
+	LoanKindMortgage   = "mortgage"
+	LoanKindAuto       = "auto"
+	LoanKindCreditLine = "credit_line"
+
+	RateTypeFixed    = "fixed"
+	RateTypeVariable = "variable"
+)
+
+// PropertyComponent stores owned real estate state with occupancy lock, valuation sync, wear, and CRE premises link.
 type PropertyComponent struct {
 	CityID             kernel.EntityID   `json:"city_id"`
 	Currency           kernel.ResourceID `json:"currency"`
@@ -771,6 +814,43 @@ type PropertyComponent struct {
 	OccupancyLockUntil kernel.Tick       `json:"occupancy_lock_until"`
 	VacantMonths       int               `json:"vacant_months"`
 	ManagedByAgency    bool              `json:"managed_by_agency"`
+
+	// v0.15.0 residential/commercial tiers, live index valuation, physical condition, renovation, and premises linkage.
+	PropertyClass         string          `json:"property_class,omitempty"`
+	PropertyTier          string          `json:"property_tier,omitempty"`
+	LoanEntityID          kernel.EntityID `json:"loan_entity_id,omitempty"`
+	BaselinePropertyIndex float64         `json:"baseline_property_index,omitempty"`
+	Condition             float64         `json:"condition,omitempty"`
+	RenovationLevel       int             `json:"renovation_level,omitempty"`
+	RenovationAgeMonths   int             `json:"renovation_age_months,omitempty"`
+	RentAskMult           float64         `json:"rent_ask_mult,omitempty"`
+	LeaseMonthsLeft       int             `json:"lease_months_left,omitempty"`
+	OccupiedByBusinessID  kernel.EntityID `json:"occupied_by_business_id,omitempty"`
+	CapacityHeadcount     int             `json:"capacity_headcount,omitempty"`
+	AcquiredTick          kernel.Tick     `json:"acquired_tick,omitempty"`
+}
+
+// LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0).
+type LoanComponent struct {
+	LoanKind           string            `json:"loan_kind"` // mortgage, auto, credit_line
+	RateType           string            `json:"rate_type"` // fixed, variable
+	CountryID          kernel.EntityID   `json:"country_id"`
+	Currency           kernel.ResourceID `json:"currency"`
+	LenderID           kernel.EntityID   `json:"lender_id"`
+	CollateralEntityID kernel.EntityID   `json:"collateral_entity_id,omitempty"`
+	ContractID         kernel.ContractID `json:"contract_id"`
+	OriginalPrincipal  kernel.Amount     `json:"original_principal"`
+	RemainingPrincipal kernel.Amount     `json:"remaining_principal"`
+	CreditLimit        kernel.Amount     `json:"credit_limit,omitempty"`
+	AnnualRate         float64           `json:"annual_rate"`
+	BaseSpread         float64           `json:"base_spread"`
+	InitialRate        float64           `json:"initial_rate"`
+	TermMonths         int               `json:"term_months"`
+	RemainingMonths    int               `json:"remaining_months"`
+	ResetCadenceTicks  int               `json:"reset_cadence_ticks,omitempty"`
+	NextResetTick      kernel.Tick       `json:"next_reset_tick,omitempty"`
+	LastRefiTick       kernel.Tick       `json:"last_refi_tick,omitempty"`
+	PMISpread          float64           `json:"pmi_spread,omitempty"`
 }
 
 // BondHoldingComponent represents sovereign bond / money-market deposits yielding local policy_rate.
@@ -924,6 +1004,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompPerson, func() error { return kernel.RegisterComponent[PersonComponent](reg, CompPerson, 1, nil) }},
 		{CompCareer, func() error { return kernel.RegisterComponent[CareerComponent](reg, CompCareer, 1, nil) }},
 		{CompProperty, func() error { return kernel.RegisterComponent[PropertyComponent](reg, CompProperty, 1, nil) }},
+		{CompLoan, func() error { return kernel.RegisterComponent[LoanComponent](reg, CompLoan, 1, nil) }},
 		{CompBond, func() error { return kernel.RegisterComponent[BondHoldingComponent](reg, CompBond, 1, nil) }},
 		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 2, upcastItemV1ToV2) }},
 		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 1, nil) }},

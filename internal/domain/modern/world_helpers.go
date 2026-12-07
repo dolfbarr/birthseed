@@ -230,6 +230,17 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 			default:
 			}
 		}
+		for _, debtEdge := range ws.Graph.Outgoing(actorID, kernel.RelOwes) {
+			loanEnt := ws.Entities.Get(debtEdge.To)
+			if loanEnt == nil || !loanEnt.Alive || loanEnt.Kind != kernel.KindLoan {
+				continue
+			}
+			if lc, ok, _ := kernel.GetComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 {
+				if s, err := kernel.SafeSub(total, toUSD(lc.RemainingPrincipal, lc.Currency)); err == nil {
+					total = s
+				}
+			}
+		}
 	}
 	if ws.Contracts != nil {
 		for _, c := range ws.Contracts.ActiveOutflows() {
