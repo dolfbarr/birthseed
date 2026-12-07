@@ -447,6 +447,12 @@ func BuildPackSyncSnapshot(b storage.WorldDataBundleV3, expectedDigest string) p
 			MaxUniTier:          eduByISO[c.ISO3],
 			ConscriptionTier:    conscrTier,
 			HasConscriptionTier: hasConscr,
+			EduFamily:           modern.CountryEducationRegion(c.ISO3),
+			SentencingTier:      c.SentencingTier,
+			MaritalProp:         c.MaritalProp,
+			DivorceAccess:       c.DivorceAccess,
+			HealthcareRegime:    c.HealthRegime,
+			WelfareTier:         c.WelfareTier,
 		})
 	}
 

@@ -172,9 +172,9 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 		}
 	}
 
-	attrs := make([]string, 15)
-	for i := range attrs {
-		attrs[i] = fmt.Sprintf("open_src_%02d", i)
+	attrs := []string{"pew_grl", "wvs_wave7", "who_gisah"}
+	for len(attrs) < 15 {
+		attrs = append(attrs, fmt.Sprintf("open_src_%02d", len(attrs)))
 	}
 	return packs.WorldDataSyncSnapshot{
 		SchemaVersion:        3,
@@ -271,6 +271,16 @@ func TestCheckWithWorldDataPassesAndCatchesAllDrift(t *testing.T) {
 		{"invalid weight group sum", func(s *packs.WorldDataSyncSnapshot) { s.WeightGroups[0].SumBPS = 9900 }},
 		{"too few & prohibited attributions", func(s *packs.WorldDataSyncSnapshot) {
 			s.AttributionSourceIDs = []string{"emdat_cred"}
+		}},
+		{"missing mandatory open attribution", func(s *packs.WorldDataSyncSnapshot) {
+			s.AttributionSourceIDs[0] = "other_src"
+		}},
+		{"v0.19.2 186 field violations", func(s *packs.WorldDataSyncSnapshot) {
+			s.Countries[0].EduFamily = modern.EduRegionGlobal
+			s.Countries[0].SentencingTier = "bogus"
+			s.Countries[0].DivorceAccess = modern.DivorceCivilBanned // USA != PHL
+			s.Countries[0].HealthcareRegime = "utf"
+			s.Countries[0].WelfareTier = "bogus"
 		}},
 		{"country cardinality drift", func(s *packs.WorldDataSyncSnapshot) { s.Countries = s.Countries[:180] }},
 	}

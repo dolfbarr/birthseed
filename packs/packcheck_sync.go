@@ -62,6 +62,12 @@ type WorldDataSyncCountry struct {
 	MaxUniTier          string
 	ConscriptionTier    int
 	HasConscriptionTier bool
+	EduFamily           string
+	SentencingTier      string
+	MaritalProp         string
+	DivorceAccess       string
+	HealthcareRegime    string
+	WelfareTier         string
 }
 
 // WorldDataSyncCity is the DAG-safe projection of one worlddata.sqlite Schema v3 city row.
@@ -401,11 +407,23 @@ func checkSyncV3Invariants(snap WorldDataSyncSnapshot) []string {
 	if len(snap.AttributionSourceIDs) < 15 {
 		errs = append(errs, fmt.Sprintf("expected >= 15 license-clean data_attributions, got %d", len(snap.AttributionSourceIDs)))
 	}
+	hasPew, hasWVS, hasWHO := false, false, false
 	for _, src := range snap.AttributionSourceIDs {
 		low := strings.ToLower(src)
 		if strings.Contains(low, "emdat") || strings.Contains(low, "em-dat") || strings.Contains(low, "swiss") {
 			errs = append(errs, fmt.Sprintf("prohibited non-commercial/proprietary attribution source_id %q", src))
 		}
+		switch low {
+		case "pew_grl":
+			hasPew = true
+		case "wvs_wave7":
+			hasWVS = true
+		case "who_gisah":
+			hasWHO = true
+		}
+	}
+	if !hasPew || !hasWVS || !hasWHO {
+		errs = append(errs, fmt.Sprintf("missing mandatory open-data attributions pew_grl=%v wvs_wave7=%v who_gisah=%v", hasPew, hasWVS, hasWHO))
 	}
 	return errs
 }
@@ -484,6 +502,57 @@ func checkSyncPartitionCounts(countries []WorldDataSyncCountry) []string {
 			conscrCounts[int(modern.ConscriptionTierVolunteerOrNone)] != 99 {
 			errs = append(errs, fmt.Sprintf("conscription tier partition mismatch: total=%d counts=%v (want 40/21/26/99)", hasConscr, conscrCounts))
 		}
+	}
+	hasEdu, hasSent, hasMar, hasHealth, hasWelfare := 0, 0, 0, 0, 0
+	phlDivBanned := false
+	for _, c := range countries {
+		if c.EduFamily != "" {
+			hasEdu++
+			if c.EduFamily == modern.EduRegionGlobal {
+				errs = append(errs, fmt.Sprintf("country %s fell back to EduRegionGlobal", c.ISO3))
+			}
+		}
+		if c.SentencingTier != "" {
+			hasSent++
+			switch c.SentencingTier {
+			case modern.SentencingRehabilitative, modern.SentencingStandard, modern.SentencingPunitive:
+			default:
+				errs = append(errs, fmt.Sprintf("country %s invalid sentencing_tier %q", c.ISO3, c.SentencingTier))
+			}
+		}
+		if c.MaritalProp != "" || c.DivorceAccess != "" {
+			hasMar++
+			if c.DivorceAccess == modern.DivorceCivilBanned {
+				phlDivBanned = phlDivBanned || c.ISO3 == "PHL"
+				if c.ISO3 != "PHL" {
+					errs = append(errs, fmt.Sprintf("unexpected civil_banned divorce country %s", c.ISO3))
+				}
+			}
+		}
+		if c.HealthcareRegime != "" {
+			hasHealth++
+		}
+		if c.WelfareTier != "" {
+			hasWelfare++
+			if !modern.IsValidWelfareTier(c.WelfareTier) {
+				errs = append(errs, fmt.Sprintf("country %s invalid welfare_tier %q", c.ISO3, c.WelfareTier))
+			}
+		}
+	}
+	if hasEdu > 0 && hasEdu != ExpectedWorldDataCountries {
+		errs = append(errs, fmt.Sprintf("edu_family count=%d != %d", hasEdu, ExpectedWorldDataCountries))
+	}
+	if hasSent > 0 && hasSent != ExpectedWorldDataCountries {
+		errs = append(errs, fmt.Sprintf("sentencing_tier count=%d != %d", hasSent, ExpectedWorldDataCountries))
+	}
+	if hasMar > 0 && (hasMar != ExpectedWorldDataCountries || !phlDivBanned) {
+		errs = append(errs, fmt.Sprintf("marital law count=%d phl_civil_banned=%v", hasMar, phlDivBanned))
+	}
+	if hasHealth > 0 && hasHealth != ExpectedWorldDataCountries {
+		errs = append(errs, fmt.Sprintf("healthcare_regime count=%d != %d", hasHealth, ExpectedWorldDataCountries))
+	}
+	if hasWelfare > 0 && hasWelfare != ExpectedWorldDataCountries {
+		errs = append(errs, fmt.Sprintf("welfare_tier count=%d != %d", hasWelfare, ExpectedWorldDataCountries))
 	}
 	return errs
 }
