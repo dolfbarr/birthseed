@@ -88,6 +88,18 @@ func ComputeInsolvencyMetrics(
 	if hasPC && pc.WelfareMonthsLeft > 0 && pc.WelfareMonthlyLocal > 0 {
 		monthlyInc += ConvertCurrencyFX(ws, pc.WelfareMonthlyLocal, pc.WelfareCurrency, localCcy)
 	}
+	if hasPC && pc.Retired {
+		_, _, _, penMonthly := EstimateMonthlyStatePensionBreakdown(ws, comps, actorID, pc, pc.PensionClaimAge)
+		if penMonthly > 0 {
+			resCcy := localCcy
+			if resEnt := ws.Entities.Get(pc.ResidenceCountryID); resEnt != nil {
+				if resCC, okR, _ := kernel.GetComponent[CountryComponent](resEnt, comps, CompCountry); okR && resCC.Currency != "" {
+					resCcy = resCC.Currency
+				}
+			}
+			monthlyInc += ConvertCurrencyFX(ws, penMonthly, resCcy, localCcy)
+		}
+	}
 	if ws.Contracts != nil {
 		for _, c := range ws.Contracts.ActiveInflows() {
 			if c.Payee == actorID && c.Amount > 0 {

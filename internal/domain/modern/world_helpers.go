@@ -171,9 +171,16 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 
 	var total kernel.Amount
 	if actor := ws.Entities.Get(actorID); actor != nil && reg != nil {
-		if pc, ok, _ := kernel.GetComponent[PersonComponent](actor, reg, CompPerson); ok && pc.OffshoreBalanceUSD > 0 {
-			if s, err := kernel.SafeAdd(total, pc.OffshoreBalanceUSD); err == nil {
-				total = s
+		if pc, ok, _ := kernel.GetComponent[PersonComponent](actor, reg, CompPerson); ok {
+			if pc.OffshoreBalanceUSD > 0 {
+				if s, err := kernel.SafeAdd(total, pc.OffshoreBalanceUSD); err == nil {
+					total = s
+				}
+			}
+			if retUSD := EstimateTotalRetirementBalanceUSD(ws, pc); retUSD > 0 {
+				if s, err := kernel.SafeAdd(total, retUSD); err == nil {
+					total = s
+				}
 			}
 		}
 	}

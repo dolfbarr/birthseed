@@ -11,6 +11,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
+
+	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
 	"worldline/packs"
 )
@@ -179,6 +182,20 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 		},
 		"core.focus.":         {"grind_career", "upskill", "network", "scout_deals", "recover"},
 		"modern.macro_shock.": {"energy_shock", "credit_crisis", "trade_war", "sovereign_haircut", "housing_boom", "housing_bust"},
+		"modern.wrapper_arch.": {
+			"mandatory_provident", "voluntary_tax_deferred", "payg_state_only", "informal_family_support",
+		},
+		"modern.ret.tax.": {"eet", "tee"},
+		"modern.ret.": {
+			"usa_401k_ira", "deu_riester", "jpn_ideco_nisa", "sgp_cpf", "tur_bes",
+			"nga_pencom", "gbr_isa_sipp", "fra_per", "can_rrsp_tfsa", "aus_super",
+			"che_bvg_3a", "nld_aow_fund", "swe_isk", "nor_otp_ips", "rus_pds_iis3",
+			"chn_personal", "ind_epf_nps", "mys_epf", "mex_afore", "bra_pgbl_vgbl",
+			"kor_irp_isa", "zaf_twopot", "are_dews", "est_pillar", "hun_nyesz",
+			"bgr_upf", "rou_pilon", "kaz_enpf", "esp_plan", "ita_fondo",
+			"prt_ppr", "grc_teka", "nzl_kiwisaver", "hkg_mpf", "chl_afp",
+			"arch_provident", "arch_voluntary", "arch_payg", "arch_informal",
+		},
 	}
 	var dynIssues []string
 	for prefix, suffixes := range dynamicSets {
@@ -199,5 +216,24 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 	}
 	if len(dynIssues) > 0 {
 		t.Fatalf("Gate 1 Dynamic / RU Narrative Check failed (%d issue(s)):\n- %s", len(dynIssues), strings.Join(dynIssues, "\n- "))
+	}
+}
+
+func TestV0162WrapperKeysWidthAndParity(t *testing.T) {
+	t.Parallel()
+	bundle, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		t.Fatalf("LoadEmbeddedModern: %v", err)
+	}
+	for _, key := range modern.AllWrapperKeys() {
+		for _, lang := range []string{"en", "ru"} {
+			if !bundle.Catalog.HasKey(lang, key) {
+				t.Fatalf("missing wrapper key %s in %s", key, lang)
+			}
+			txt := bundle.Catalog.Bundles[lang][key].Text
+			if w := ansi.StringWidth(txt); w == 0 || w > 18 {
+				t.Fatalf("wrapper key %s (%s) width %d out of [1,18]: %q", key, lang, w, txt)
+			}
+		}
 	}
 }

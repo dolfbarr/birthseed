@@ -4922,3 +4922,117 @@ strings:
     text: "Bankruptcy Discharge"
   modern.autopilot.action.survival:
     text: "Survival & Welfare"
+  modern.ret.usa_401k_ira:
+    text: "401(k) / IRA"
+  modern.ret.deu_riester:
+    text: "Riester / bAV"
+  modern.ret.jpn_ideco_nisa:
+    text: "iDeCo / NISA"
+  modern.ret.sgp_cpf:
+    text: "CPF (OA/SA/MA)"
+  modern.ret.tur_bes:
+    text: "BES Pension"
+  modern.ret.nga_pencom:
+    text: "PenCom RSA"
+  modern.ret.gbr_isa_sipp:
+    text: "ISA / SIPP"
+  modern.ret.fra_per:
+    text: "PER Plan"
+  modern.ret.can_rrsp_tfsa:
+    text: "RRSP / TFSA"
+  modern.ret.aus_super:
+    text: "Superannuation"
+  modern.ret.che_bvg_3a:
+    text: "BVG / Pillar 3a"
+  modern.ret.nld_aow_fund:
+    text: "AOW / Pension"
+  modern.ret.swe_isk:
+    text: "Premiepension"
+  modern.ret.nor_otp_ips:
+    text: "OTP / IPS"
+  modern.ret.rus_pds_iis3:
+    text: "PDS / IIS-3"
+  modern.ret.chn_personal:
+    text: "Personal Pension"
+  modern.ret.ind_epf_nps:
+    text: "EPF / NPS"
+  modern.ret.mys_epf:
+    text: "EPF (KWSP)"
+  modern.ret.mex_afore:
+    text: "AFORE"
+  modern.ret.bra_pgbl_vgbl:
+    text: "PGBL / VGBL"
+  modern.ret.kor_irp_isa:
+    text: "IRP / ISA"
+  modern.ret.zaf_twopot:
+    text: "Two-Pot RA"
+  modern.ret.are_dews:
+    text: "DEWS / EOSB"
+  modern.ret.est_pillar:
+    text: "Pillar II / III"
+  modern.ret.hun_nyesz:
+    text: "NYESZ / ONYP"
+  modern.ret.bgr_upf:
+    text: "UPF / VPF"
+  modern.ret.rou_pilon:
+    text: "Pilon II / III"
+  modern.ret.kaz_enpf:
+    text: "ENPF Pension"
+  modern.ret.esp_plan:
+    text: "Plan Pensiones"
+  modern.ret.ita_fondo:
+    text: "Fondo Pensione"
+  modern.ret.prt_ppr:
+    text: "PPR Plan"
+  modern.ret.grc_teka:
+    text: "TEKA Auxiliary"
+  modern.ret.nzl_kiwisaver:
+    text: "KiwiSaver"
+  modern.ret.hkg_mpf:
+    text: "MPF / TVC"
+  modern.ret.chl_afp:
+    text: "AFP / APV"
+  modern.ret.arch_provident:
+    text: "Provident Fund"
+  modern.ret.arch_voluntary:
+    text: "Retirement Acct"
+  modern.ret.arch_payg:
+    text: "State PAYG Only"
+  modern.ret.arch_informal:
+    text: "Family / Informal"
+  modern.wrapper_arch.mandatory_provident:
+    text: "Mandatory Provident Fund"
+  modern.wrapper_arch.voluntary_tax_deferred:
+    text: "Tax-Advantaged Retirement"
+  modern.wrapper_arch.payg_state_only:
+    text: "State PAYG Pension Only"
+  modern.wrapper_arch.informal_family_support:
+    text: "Family / Informal Support"
+  modern.ret.tax.eet:
+    text: "Tax-Deferred"
+  modern.ret.tax.tee:
+    text: "Tax-Free Growth"
+  modern.chron.retirement_contrib:
+    text: "Contributed {{.Amount}} to {{.Wrapper}} (match: {{.Match}})."
+  modern.chron.retirement_withdraw:
+    text: "Withdrew {{.Net}} from {{.Wrapper}} (tax {{.Tax}}, early penalty {{.Penalty}})."
+  modern.chron.state_pension_started:
+    text: "Started monthly national state pension payments ({{.Monthly}}/mo)."
+  modern.delta.state_pension:
+    text: "Monthly State Pension"
+  modern.delta.retirement_balance:
+    text: "Retirement Balance"
+  modern.delta.tax_rebate:
+    text: "Tax Rebate"
+  modern.delta.retirement_match:
+    text: "Employer / State Match"
+  modern.delta.early_penalty:
+    text: "Early Withdrawal Penalty"
+  modern.delta.withdraw_tax:
+    text: "Withdrawal Income Tax"
+  modern.action.retirement_hub:
+    text: "State Pension & Retirement Accounts"
+  modern.action.retirement_hub.desc:
+    text: "View pension vesting, projected payouts, and contribute to tax-advantaged retirement."
+  modern.autopilot.action.retirement:
+    text: "Retirement Saving"

@@ -667,3 +667,55 @@ strings:
     text: "Distressed / Emergency Housing — $0 rent & soup kitchen; recover via Welfare, Day Labor, or Family"
   ui.credit.bankruptcy_banner:
     text: "Bankruptcy Active — 20% garnishment applies only above 55% median subsistence floor"
+  ui.cmd.contribute_retirement:
+    text: "Contribute to Retirement"
+  ui.cmd.withdraw_retirement:
+    text: "Withdraw Retirement Funds"
+  ui.cashflow.pension_contrib:
+    text: "Pension Contrib"
+  ui.cashflow.state_pension:
+    text: "State Pension"
+  ui.career.pension_btn:
+    text: "P: Pension"
+  ui.cashflow.pension_btn:
+    text: "R: Pension"
+  ui.desk.pension:
+    text: "State Pension"
+  ui.desk.retirement:
+    text: "Retirement"
+  ui.retirement.title:
+    text: "State Pension & Tax-Advantaged Retirement"
+  ui.retirement.state_section:
+    text: "National State Pension"
+  ui.retirement.wrapper_section:
+    text: "Tax-Advantaged Account"
+  ui.retirement.stat_age:
+    text: "Statutory Retire Age"
+  ui.retirement.claim_curves:
+    text: "Projected Monthly"
+  ui.retirement.vesting:
+    text: "Vesting / Full Career"
+  ui.retirement.totalized:
+    text: "EU/OECD Totalized"
+  ui.retirement.arch:
+    text: "System"
+  ui.retirement.rates:
+    text: "Payroll Rates (Emp/Er)"
+  ui.retirement.match_rate:
+    text: "Employer/State Match"
+  ui.retirement.cap_ytd:
+    text: "YTD / Annual Cap"
+  ui.retirement.unlock:
+    text: "Penalty-Free Age"
+  ui.retirement.none_wrapper:
+    text: "No private tax-advantaged wrapper available in this country."
+  ui.retirement.no_contrib:
+    text: "No pension credits accrued yet. Formal employment builds monthly vesting credits."
+  ui.retirement.btn_contrib_10:
+    text: "1: +10% Cash"
+  ui.retirement.btn_contrib_max:
+    text: "2: Fill Cap"
+  ui.retirement.btn_withdraw:
+    text: "W: Withdraw 25%"
+  ui.retirement.hint:
+    text: "Up/Down select account · 1/2 contribute · W withdraw · Esc close"

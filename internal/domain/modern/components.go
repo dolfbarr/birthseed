@@ -253,6 +253,17 @@ type CountryComponent struct {
 	GoldenVisaAllowRealEstate bool                      `json:"golden_visa_allow_real_estate,omitempty"`
 	VisaCriminalStrictness    string                    `json:"visa_criminal_strictness,omitempty"`
 	WelfareTier               string                    `json:"welfare_tier,omitempty"`
+	StatRetireAge             int                       `json:"stat_retire_age,omitempty"`
+	PensionEmpRate            float64                   `json:"pension_emp_rate,omitempty"`
+	PensionErRate             float64                   `json:"pension_er_rate,omitempty"`
+	PensionVestYears          int                       `json:"pension_vest_years,omitempty"`
+	PensionFullYears          int                       `json:"pension_full_years,omitempty"`
+	PensionNetReplRate        float64                   `json:"pension_net_repl_rate,omitempty"`
+	PensionSocialFloor        float64                   `json:"pension_social_floor,omitempty"`
+	WrapperArch               string                    `json:"wrapper_arch,omitempty"`
+	WrapperKey                string                    `json:"wrapper_key,omitempty"`
+	WrapperAnnualCapUSD       kernel.Amount             `json:"wrapper_annual_cap_usd,omitempty"`
+	WrapperMatchRate          float64                   `json:"wrapper_match_rate,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -708,6 +719,27 @@ type PersonComponent struct {
 	LastLayoffSalaryLocal  kernel.Amount     `json:"last_layoff_salary_local,omitempty"`
 	LastLayoffInvoluntary  bool              `json:"last_layoff_involuntary,omitempty"`
 	LastNWCrashShockTick   kernel.Tick       `json:"last_nw_crash_shock_tick,omitempty"`
+
+	// v0.16.2 National State Pensions & Tax-Advantaged Retirement Accounts (omitempty for snapshot compat).
+	RetiredAtAge              int                      `json:"retired_at_age,omitempty"`
+	PensionClaimAge           int                      `json:"pension_claim_age,omitempty"`
+	PensionContribMonthsByISO map[string]int           `json:"pension_contrib_months_by_iso,omitempty"`
+	PensionAvgRealWageByISO   map[string]kernel.Amount `json:"pension_avg_real_wage_by_iso,omitempty"`
+	RetirementAccounts        []RetirementAccount      `json:"retirement_accounts,omitempty"`
+}
+
+// RetirementAccount stores a country-scoped tax-advantaged retirement wrapper balance (EET or TEE).
+type RetirementAccount struct {
+	CountryISO3      string            `json:"country_iso3"`
+	WrapperKey       string            `json:"wrapper_key"`
+	Currency         kernel.ResourceID `json:"currency"`
+	TaxTreatment     string            `json:"tax_treatment"` // "eet" | "tee"
+	Balance          kernel.Amount     `json:"balance"`
+	CostBasis        kernel.Amount     `json:"cost_basis"`
+	YTDContrib       kernel.Amount     `json:"ytd_contrib"`
+	YTDResetYear     int               `json:"ytd_reset_year,omitempty"`
+	UnlockAge        int               `json:"unlock_age"`
+	EarlyPenaltyRate float64           `json:"early_penalty_rate"`
 }
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
@@ -989,6 +1021,17 @@ type SimLODCountry struct {
 	TobaccoPrev         float64         `json:"tobacco_prev,omitempty"`
 	AUDPrev             float64         `json:"aud_prev,omitempty"`
 	WelfareTier         string          `json:"welfare_tier,omitempty"`
+	StatRetireAge       int             `json:"stat_retire_age,omitempty"`
+	PensionEmpRate      float64         `json:"pension_emp_rate,omitempty"`
+	PensionErRate       float64         `json:"pension_er_rate,omitempty"`
+	PensionVestYears    int             `json:"pension_vest_years,omitempty"`
+	PensionFullYears    int             `json:"pension_full_years,omitempty"`
+	PensionNetReplRate  float64         `json:"pension_net_repl_rate,omitempty"`
+	PensionSocialFloor  float64         `json:"pension_social_floor,omitempty"`
+	WrapperArch         string          `json:"wrapper_arch,omitempty"`
+	WrapperKey          string          `json:"wrapper_key,omitempty"`
+	WrapperAnnualCapUSD kernel.Amount   `json:"wrapper_annual_cap_usd,omitempty"`
+	WrapperMatchRate    float64         `json:"wrapper_match_rate,omitempty"`
 	Promoted            bool            `json:"promoted,omitempty"`
 	EntityID            kernel.EntityID `json:"entity_id,omitempty"`
 }

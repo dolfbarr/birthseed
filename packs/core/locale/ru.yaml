@@ -669,3 +669,55 @@ strings:
     text: "Экстренное жильё — ноль аренды и базовое питание; выход через пособия, подработки или семью"
   ui.credit.bankruptcy_banner:
     text: "Банкротство активно — удержание 20% лишь с дохода сверх порога 55% медианы"
+  ui.cmd.contribute_retirement:
+    text: "Пополнить пенсионный счёт"
+  ui.cmd.withdraw_retirement:
+    text: "Снять с пенсионного счёта"
+  ui.cashflow.pension_contrib:
+    text: "Пенсионный взнос"
+  ui.cashflow.state_pension:
+    text: "Госпенсия"
+  ui.career.pension_btn:
+    text: "P: Пенсия"
+  ui.cashflow.pension_btn:
+    text: "R: Пенсия"
+  ui.desk.pension:
+    text: "Госпенсия"
+  ui.desk.retirement:
+    text: "Пенс. счёт"
+  ui.retirement.title:
+    text: "Госпенсия и пенсионные счета"
+  ui.retirement.state_section:
+    text: "Государственная пенсия"
+  ui.retirement.wrapper_section:
+    text: "Льготный пенсионный счёт"
+  ui.retirement.stat_age:
+    text: "Пенсионный возраст"
+  ui.retirement.claim_curves:
+    text: "Прогноз в месяц"
+  ui.retirement.vesting:
+    text: "Стаж / Полный стаж"
+  ui.retirement.totalized:
+    text: "Суммарный стаж ОЭСР"
+  ui.retirement.arch:
+    text: "Модель"
+  ui.retirement.rates:
+    text: "Ставки (Раб / Работ.)"
+  ui.retirement.match_rate:
+    text: "Софинансирование"
+  ui.retirement.cap_ytd:
+    text: "Внесено / Лимит за год"
+  ui.retirement.unlock:
+    text: "Возраст без штрафа"
+  ui.retirement.none_wrapper:
+    text: "В этой стране нет отдельного льготного пенсионного счёта."
+  ui.retirement.no_contrib:
+    text: "Стаж ещё не накоплен. Официальная работа начисляет месяцы пенсионного стажа."
+  ui.retirement.btn_contrib_10:
+    text: "1: +10% нал."
+  ui.retirement.btn_contrib_max:
+    text: "2: До лимита"
+  ui.retirement.btn_withdraw:
+    text: "W: Снять 25%"
+  ui.retirement.hint:
+    text: "Вверх/Вниз счёт · 1/2 пополнить · W снять · Esc закрыть"

@@ -4924,3 +4924,117 @@ strings:
     text: "Списание долгов"
   modern.autopilot.action.survival:
     text: "Выживание и пособия"
+  modern.ret.usa_401k_ira:
+    text: "Счёт 401к / ИРА"
+  modern.ret.deu_riester:
+    text: "Ристер / Рюруп"
+  modern.ret.jpn_ideco_nisa:
+    text: "ИДЭКО / НИСА"
+  modern.ret.sgp_cpf:
+    text: "ЦПФ (Сингапур)"
+  modern.ret.tur_bes:
+    text: "БЭС (частн. план)"
+  modern.ret.nga_pencom:
+    text: "ПенКом РСА"
+  modern.ret.gbr_isa_sipp:
+    text: "ИСА / СИПП"
+  modern.ret.fra_per:
+    text: "Пенс. план ПЭР"
+  modern.ret.can_rrsp_tfsa:
+    text: "РРСП / ТФСА"
+  modern.ret.aus_super:
+    text: "Супераннуация"
+  modern.ret.che_bvg_3a:
+    text: "Столп 3а / БВГ"
+  modern.ret.nld_aow_fund:
+    text: "Фонд АОВ"
+  modern.ret.swe_isk:
+    text: "ИСК / Премье"
+  modern.ret.nor_otp_ips:
+    text: "ОТП / ИПС"
+  modern.ret.rus_pds_iis3:
+    text: "ПДС / ИИС-3"
+  modern.ret.chn_personal:
+    text: "Личная пенсия КНР"
+  modern.ret.ind_epf_nps:
+    text: "ЕПФ / НПС"
+  modern.ret.mys_epf:
+    text: "ЕПФ (КВСП)"
+  modern.ret.mex_afore:
+    text: "АФОРЕ"
+  modern.ret.bra_pgbl_vgbl:
+    text: "ПГБЛ / ВГБЛ"
+  modern.ret.kor_irp_isa:
+    text: "ИРП / ИСА"
+  modern.ret.zaf_twopot:
+    text: "Двухкорз. счёт"
+  modern.ret.are_dews:
+    text: "ДЭВС / Выход.пос"
+  modern.ret.est_pillar:
+    text: "Ступень 2 и 3"
+  modern.ret.hun_nyesz:
+    text: "НЬЕС / ОНИП"
+  modern.ret.bgr_upf:
+    text: "УПФ / ДПФ"
+  modern.ret.rou_pilon:
+    text: "Ступень 2 / 3"
+  modern.ret.kaz_enpf:
+    text: "ЕНПФ"
+  modern.ret.esp_plan:
+    text: "Пенсионный план"
+  modern.ret.ita_fondo:
+    text: "Пенс. фонд / ТФР"
+  modern.ret.prt_ppr:
+    text: "Пенс. план ППР"
+  modern.ret.grc_teka:
+    text: "ТЕКА / Частный"
+  modern.ret.nzl_kiwisaver:
+    text: "КивиСэйвер"
+  modern.ret.hkg_mpf:
+    text: "МПФ / ТВЦ"
+  modern.ret.chl_afp:
+    text: "АФП / АПВ"
+  modern.ret.arch_provident:
+    text: "Накоп. пенс. фонд"
+  modern.ret.arch_voluntary:
+    text: "Пенсионный счёт"
+  modern.ret.arch_payg:
+    text: "Только госпенсия"
+  modern.ret.arch_informal:
+    text: "Семья / Неформ."
+  modern.wrapper_arch.mandatory_provident:
+    text: "Обязательный накопительный"
+  modern.wrapper_arch.voluntary_tax_deferred:
+    text: "Льготный пенсионный счёт"
+  modern.wrapper_arch.payg_state_only:
+    text: "Только распределит. пенсия"
+  modern.wrapper_arch.informal_family_support:
+    text: "Семейная / неформ. опора"
+  modern.ret.tax.eet:
+    text: "Налог при выводе"
+  modern.ret.tax.tee:
+    text: "Без налога на рост"
+  modern.chron.retirement_contrib:
+    text: "Внесено {{.Amount}} на счёт «{{.Wrapper}}» (софинанс.: {{.Match}})."
+  modern.chron.retirement_withdraw:
+    text: "Снято {{.Net}} со счёта «{{.Wrapper}}» (налог {{.Tax}}, штраф {{.Penalty}})."
+  modern.chron.state_pension_started:
+    text: "Начаты ежемесячные выплаты государственной пенсии ({{.Monthly}}/мес.)."
+  modern.delta.state_pension:
+    text: "Госпенсия / мес."
+  modern.delta.retirement_balance:
+    text: "Пенсионный счёт"
+  modern.delta.tax_rebate:
+    text: "Налоговый вычет"
+  modern.delta.retirement_match:
+    text: "Софинансирование"
+  modern.delta.early_penalty:
+    text: "Штраф за ранний вывод"
+  modern.delta.withdraw_tax:
+    text: "Налог при выводе"
+  modern.action.retirement_hub:
+    text: "Госпенсия и пенсионные счета"
+  modern.action.retirement_hub.desc:
+    text: "Просмотр стажа госпенсии, прогноза выплат и пополнение пенсионных счетов."
+  modern.autopilot.action.retirement:
+    text: "Пенсионные накопления"
