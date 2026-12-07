@@ -2188,6 +2188,115 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 	}
 
+	// --- v0.15.0 Shots (Cashflow Tab, Housing Modal, Credit & Loans Modal w/ CRE & Auto Loan) ---
+	if eng150, err150 := sim.NewPlayableModernEngine(15080, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 29, BiologicalSex: modern.BioSexMale,
+		GenderIdentity: modern.GenderMan, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 250_000_000, StartingEducation: 90,
+	}); err150 == nil {
+		act150 := eng150.State.Entities.Get(eng150.State.ActiveActorID)
+		act150.BaseStats["core:stat:credit_score"] = 765
+		pc150, _, _ := kernel.GetComponent[modern.PersonComponent](act150, eng150.Components, modern.CompPerson)
+		_ = kernel.SetComponent(act150, eng150.Components, modern.CompCareer, modern.CareerComponent{
+			EmployerID: 88, EmployerCityID: pc150.ResidenceCityID, EmployerCountryID: pc150.ResidenceCountryID,
+			CareerDefID: "senior_software_engineer", SectorID: "tech", Rung: 4, RemoteTier: modern.RemoteOnsite,
+			Currency: "usd", MonthlySalary: 2_200_000, BaseMonthlySalary: 2_200_000,
+		})
+		buyLic, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "drivers_license"})
+		_, _ = eng150.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: buyLic})
+		buyCar, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "commuter_car", FinanceAutoLoan: true, DownPaymentPct: 0.20, TermMonths: 48})
+		_, _ = eng150.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: buyCar})
+		drawCL, _ := sim.MarshalPayload(sim.DrawCreditLinePayload{Amount: 180_000})
+		_, _ = eng150.Apply(kernel.CommandEnvelope{Type: sim.CmdDrawCreditLine, Payload: drawCL})
+
+		homeQ := eng150.EstimatePropertyQuote("en", modern.PropClassResidential, modern.TierFamily, modern.RateTypeVariable, 240, true)
+		down20, _ := kernel.MulDiv(homeQ.PurchasePriceLocal, 20, 100)
+		buyHome, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
+			CityID: pc150.ResidenceCityID, PurchasePrice: homeQ.PurchasePriceLocal, DownPayment: down20,
+			IsPrimary: true, PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierFamily,
+			RateType: modern.RateTypeVariable, TermMonths: 240,
+		})
+		_, _ = eng150.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: buyHome})
+
+		creQ := eng150.EstimatePropertyQuote("en", modern.PropClassOffice, modern.CommGradeSmall, modern.RateTypeFixed, 240, false)
+		buyCRE, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
+			CityID: pc150.ResidenceCityID, PurchasePrice: creQ.PurchasePriceLocal,
+			IsPrimary: false, PropertyClass: modern.PropClassOffice, PropertyTier: modern.CommGradeSmall,
+			CashPurchase: true,
+		})
+		_, _ = eng150.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: buyCRE})
+		startBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{
+			CityID: pc150.ResidenceCityID, SectorID: "tech", SeedCapital: 20_000_000, HireManager: false,
+		})
+		_, _ = eng150.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: startBiz})
+		var creID, bizID kernel.EntityID
+		for _, pr := range eng150.QueryItems("en").OwnedProperties {
+			if pr.IsCommercial {
+				creID = pr.EntityID
+			}
+		}
+		if bzs := eng150.QueryBusinesses("en"); len(bzs) > 0 {
+			bizID = bzs[0].BusinessID
+		}
+		if creID != 0 && bizID != 0 {
+			asg, _ := sim.MarshalPayload(sim.AssignBusinessPremisesPayload{BusinessID: bizID, PropertyID: creID})
+			_, _ = eng150.Apply(kernel.CommandEnvelope{Type: sim.CmdAssignBusinessPremises, Payload: asg})
+		}
+
+		m150 := tui.NewModel(eng150, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
+		m150.ShowLaunchFork = false
+		m150.ActiveTab = tui.TabCashflow
+		m150.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name: "63_v0150_cashflow_tab_en_120x36", Title: "worldline — 63 Monthly Cashflow & Passive Coverage Tab [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "63_v0150_cashflow_tab_ru_120x36", Title: "worldline — 63 Вкладка ежемесячного денежного потока [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+
+		m150.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		m150.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "63b_v0150_cashflow_tab_en_80x24", Title: "worldline — 63b Monthly Cashflow Compact (5 Sub-Tabs Fit) [en 80x24]",
+			Lang: "en", Width: 80, Height: 24, Frame: m150.RenderFrame(),
+		})
+		m150.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "63b_v0150_cashflow_tab_ru_80x24", Title: "worldline — 63b Денежный поток (компактный режим 80x24) [ru 80x24]",
+			Lang: "ru", Width: 80, Height: 24, Frame: m150.RenderFrame(),
+		})
+
+		m150.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		m150.OpenHousingModal()
+		m150.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "64_v0150_housing_modal_en_120x36", Title: "worldline — 64 Housing & Residential Lease Selector [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "64_v0150_housing_modal_ru_120x36", Title: "worldline — 64 Выбор жилья и аренды [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.ShowHousingModal = false
+
+		m150.OpenCreditModal()
+		m150.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "65_v0150_credit_loans_modal_en_120x36", Title: "worldline — 65 Credit Profile, Active Loans & Credit Line [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "65_v0150_credit_loans_modal_ru_120x36", Title: "worldline — 65 Кредитный профиль, займы и кредитная линия [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.ShowCreditModal = false
+	}
+
 	return shots, nil
 }
 

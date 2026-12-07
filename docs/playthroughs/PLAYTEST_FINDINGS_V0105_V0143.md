@@ -1,7 +1,7 @@
 # Worldline Pre-`v0.15.0` Playtest Findings (`v0.10.5`–`v0.14.3`)
 
 - **Branch:** `feat/v0144-playtest-hotfixes-i18n-narrative` *(post-merge of `playtest/v0105-v0143` at `9347637`)*
-- **Version:** `worldline 0.14.4` (resolved `v0.14.4` batch; `PT-007` Desire Deck & `PT-008` scheduled for `v0.15.0`/`v0.15.1`)
+- **Version:** `worldline 0.15.0` (resolved `v0.14.4` batch & `PT-008` real-estate/insurance slice in `v0.15.0`; `PT-007` Desire Deck & `PT-008(b)` store catalog overhaul scheduled for `v0.15.1`)
 - **Worktree:** `/home/dolf/Projects/dolfbarr/worldline/.worktrees/feat-v0144-playtest-hotfixes-i18n-narrative`
 - **Status Legend:** `[Open]` | `[Triaged]` | `[Scheduled]` | `[Partial]` | `[Fixed]`
 
@@ -225,7 +225,7 @@
 
 ---
 
-### PT-008 [Scheduled v0.15.0 / v0.15.1] — Single-tier home purchase UI (`MortgageModal`) & odd `v0.10.5` consumer store catalog (no catalog rework on `ROADMAP.md`)
+### PT-008 [Partial: Real Estate / Insurance Fixed in v0.15.0; Store Catalog Scheduled v0.15.1] — Single-tier home purchase UI (`MortgageModal`) & odd `v0.10.5` consumer store catalog (no catalog rework on `ROADMAP.md`)
 - **Category:** UI / Economy / Roadmap (`mortgage_modal`, `items_view`, `commands_modern`, `items.yaml`, `ROADMAP.md`, `HOUSING_CREDIT_MACRO_SPEC.md`)
 - **Reported:**
   - (a) Home purchase exists, but the player cannot choose *which* specific property or housing tier/size to buy in `[5] Items` / `MortgageModal`.

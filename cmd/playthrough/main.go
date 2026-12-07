@@ -639,6 +639,13 @@ func runAge0LifecycleAndSuccession() ScenarioReport {
 	if rep.PeakStress > 65 {
 		return failReport(&rep, fmt.Sprintf("stress homeostasis exceeded limit: peak=%.1f", rep.PeakStress))
 	}
+	if hud25.HousingMode == modern.HousingParents {
+		// Verify transitioning out of free parental shelter via CmdChangeHousing establishes real local market rent.
+		if chgRaw, errM := sim.MarshalPayload(sim.ChangeHousingPayload{Mode: modern.HousingRoommates}); errM == nil {
+			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdChangeHousing, Payload: chgRaw})
+			hud25 = eng.QueryHUD("en", "main")
+		}
+	}
 	if hud25.MonthlyRentLocal <= 0 || hud25.MonthlyLivingLocal <= 0 || len(ch25.JournalHistory) < 60 {
 		return failReport(&rep, fmt.Sprintf("missing adult living costs or journal history: rent=%d living=%d hist=%d", hud25.MonthlyRentLocal, hud25.MonthlyLivingLocal, len(ch25.JournalHistory)))
 	}
