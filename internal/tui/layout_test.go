@@ -245,8 +245,13 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	// Advance 1 month so the scheduled equity purchase settles before testing Sell ('ы').
 	m.StepOneMonth()
-	m.ShowInterrupt = false
 	m.ActiveOppID = ""
+	for len(eng.State.PendingInterrupts) > 0 {
+		m.ShowInterrupt = true
+		m.InterruptCursor = 0
+		m.Update(keyRune('1'))
+	}
+	m.ShowInterrupt = false
 
 	// Markets view: Cyrillic 'ы' -> 's' opens Sell Asset preview, confirm with Enter; 'щ' -> 'o' opens Buy Bond preview.
 	m.Update(keyRune('ы'))
@@ -3279,7 +3284,7 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 	}
 	m.ActiveTab = tui.TabItems
 	m.ItemsFocusCatalog = true
-	expectedAisles := []string{"tech_office", "mobility", "home_appliances", "personal_luxury", ""}
+	expectedAisles := []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", ""}
 	for _, wantAisle := range expectedAisles {
 		m.Update(keyRune('a'))
 		if m.ItemAisleFilter != wantAisle {
@@ -3408,8 +3413,13 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 		t.Fatalf("expected CmdBuyItem queued in DecisionQueue, got %+v", m.DecisionQueue)
 	}
 	m.StepOneMonth()
-	m.ShowInterrupt = false
 	m.ActiveOppID = ""
+	for len(eng.State.PendingInterrupts) > 0 {
+		m.ShowInterrupt = true
+		m.InterruptCursor = 0
+		m.Update(keyRune('1'))
+	}
+	m.ShowInterrupt = false
 	svAfter := eng.QuerySubscriptions("en")
 	if len(svAfter.ActivePlans) != 1 {
 		t.Fatalf("expected 1 active plan after 1-month PlansModal enroll, got %d", len(svAfter.ActivePlans))

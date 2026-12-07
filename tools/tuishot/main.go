@@ -2295,6 +2295,52 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.ShowCreditModal = false
+
+		// 66. v0.15.1 5th Store Aisle ("Hobby & Fitness") & expanded catalog (en + ru at 120x36).
+		m150.ActiveTab = tui.TabItems
+		m150.ItemsFocusCatalog = true
+		m150.ItemAisleFilter = "hobby_fitness"
+		m150.ItemCatalogCursor = 0
+		m150.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		m150.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "66_v0151_store_hobby_aisle_en_120x36", Title: "worldline — 66 Hobby & Fitness Store Aisle & Pills [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "66_v0151_store_hobby_aisle_ru_120x36", Title: "worldline — 66 Отдел «Хобби и спорт» и фильтры [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.ItemAisleFilter = ""
+
+		// 67. v0.15.1 Organic Desire Storylet Modal (desire_adopt_pet, en + ru at 120x36).
+		m150.ActiveTab = tui.TabDesk
+		eng150.State.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         "shot_desire_pet",
+			StoryletID: "desire_adopt_pet",
+			Tick:       eng150.State.Clock.Tick,
+			Title:      kernel.NewTextRef("modern.story.desire_adopt_pet.title", nil),
+			Body:       kernel.NewTextRef("modern.story.desire_adopt_pet.body", nil),
+			Choices: []kernel.InterruptChoice{
+				{ID: "pass_pet", Label: kernel.NewTextRef("modern.story.desire_adopt_pet.choice_pass", nil)},
+				{ID: "adopt_dog", Label: kernel.NewTextRef("modern.story.desire_adopt_pet.choice_dog", nil)},
+				{ID: "adopt_cat", Label: kernel.NewTextRef("modern.story.desire_adopt_pet.choice_cat", nil)},
+			},
+		})
+		m150.ShowInterrupt = true
+		m150.Lang = "en"
+		shots = append(shots, shotSpec{
+			Name: "67_v0151_desire_storylet_en_120x36", Title: "worldline — 67 Organic Desire Storylet Modal [en 120x36]",
+			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.Lang = "ru"
+		shots = append(shots, shotSpec{
+			Name: "67_v0151_desire_storylet_ru_120x36", Title: "worldline — 67 Сюжетное событие желания персонажа [ru 120x36]",
+			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
+		})
+		m150.ShowInterrupt = false
+		eng150.State.PendingInterrupts = nil
 	}
 
 	return shots, nil

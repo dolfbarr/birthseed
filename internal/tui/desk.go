@@ -280,6 +280,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					petParts = append(petParts, fmt.Sprintf("%s (%s, %.0f%%)", p.Name, p.SpeciesText, p.Health))
 				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Pets", "Питомцы"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+			} else if ch.AgeYears >= 16 {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Pets", "Питомцы"), pickLang(ru, "None · [/] Adopt Dog/Cat", "Нет · [/] Завести питомца"), w, m.Theme.Label, m.Theme.Muted)...)
 			}
 			if len(ch.Health.Habits) > 0 {
 				var habitParts []string
@@ -801,7 +803,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	innerH := maxInt(bodyHeight-2, 6)
 
 	// Split left column into Character Profile + Focus (top box) and separate World News (bottom box).
-	charInnerH := 24
+	charInnerH := 25
 	if ch.AgeYears < 18 {
 		charInnerH = 18
 	}

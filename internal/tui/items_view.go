@@ -19,6 +19,7 @@ var storeAisleCycle = []string{
 	"mobility",
 	"home_appliances",
 	"personal_luxury",
+	"hobby_fitness",
 }
 
 func (m *Model) filteredStoreCatalog(items sim.ItemsView) []sim.CatalogItemRow {
@@ -36,10 +37,30 @@ func (m *Model) filteredStoreCatalog(items sim.ItemsView) []sim.CatalogItemRow {
 
 func (m *Model) storeAisleLabel(aisle string) string {
 	switch aisle {
-	case "tech_office", "mobility", "home_appliances", "personal_luxury":
+	case "tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness":
 		return m.tr("ui.items.aisle." + aisle)
 	default:
 		return m.tr("ui.items.aisle.all")
+	}
+}
+
+func (m *Model) storeAislePillLabel(aisle string, compact, ru bool) string {
+	if !compact {
+		return m.storeAisleLabel(aisle)
+	}
+	switch aisle {
+	case "tech_office":
+		return pickLang(ru, "Tech", "Техн.")
+	case "mobility":
+		return pickLang(ru, "Mob.", "Авто")
+	case "home_appliances":
+		return pickLang(ru, "Home", "Дом")
+	case "personal_luxury":
+		return pickLang(ru, "Lux", "Люкс")
+	case "hobby_fitness":
+		return pickLang(ru, "Hobby", "Хобби")
+	default:
+		return pickLang(ru, "All", "Все")
 	}
 }
 
@@ -51,6 +72,8 @@ func localizedItemSlot(slot string, ru bool) string {
 		return pickLang(ru, "Workspace", "Рабочее место")
 	case "phone":
 		return pickLang(ru, "Phone", "Смартфон")
+	case "micro_mobility":
+		return pickLang(ru, "Micro-mobility", "Микромобильность")
 	case "transport":
 		return pickLang(ru, "Transport", "Транспорт")
 	case "appliance":
@@ -63,6 +86,26 @@ func localizedItemSlot(slot string, ru bool) string {
 		return pickLang(ru, "Wardrobe", "Гардероб")
 	case "luxury_watch":
 		return pickLang(ru, "Watch", "Часы")
+	case "art_collection":
+		return pickLang(ru, "Fine Art", "Искусство")
+	case "fitness_gear":
+		return pickLang(ru, "Fitness Gear", "Спортивный инвентарь")
+	case "arts_gear":
+		return pickLang(ru, "Arts & Studio", "Творчество и студия")
+	case "maker_gear":
+		return pickLang(ru, "Maker Lab", "Мастерская")
+	case "transit_pass":
+		return pickLang(ru, "Transit Pass", "Проездной")
+	case "health_plan":
+		return pickLang(ru, "Health Plan", "Медстраховка")
+	case "coaching":
+		return pickLang(ru, "Coaching", "Коучинг")
+	case "legal_retainer":
+		return pickLang(ru, "Legal Counsel", "Юр. защита")
+	case "property_ins":
+		return pickLang(ru, "Home Insurance", "Страховка жилья")
+	case "life_ins":
+		return pickLang(ru, "Life Insurance", "Страхование жизни")
 	default:
 		return slot
 	}
@@ -414,18 +457,20 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				m.formatMoney(items.CashLocal, items.CashCurrency)), innerW, m.Theme.ASCII)),
 		}
 
-		// Clickable aisle pill bar inside Store panel.
+		// Clickable aisle pill bar inside Store panel (concise labels on standard widths, wrap instead of dropping).
 		var pills []string
 		px := 0
 		for _, a := range storeAisleCycle {
-			lbl := m.storeAisleLabel(a)
+			lbl := m.storeAislePillLabel(a, innerW < 86, ru)
 			tag := "[" + lbl + "]"
 			if innerW < 42 {
-				tag = "[" + TruncateTail(lbl, 9, m.Theme.ASCII) + "]"
+				tag = "[" + TruncateTail(lbl, 8, m.Theme.ASCII) + "]"
 			}
 			tw := ansi.StringWidth(tag)
 			if px > 0 && px+1+tw > innerW {
-				break
+				lines = append(lines, ClampLine(strings.Join(pills, " "), innerW))
+				pills = pills[:0]
+				px = 0
 			}
 			st := m.Theme.PillMuted
 			if a == m.ItemAisleFilter {
@@ -438,7 +483,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			})
 			px += tw + 1
 		}
-		lines = append(lines, ClampLine(strings.Join(pills, " "), innerW))
+		if len(pills) > 0 {
+			lines = append(lines, ClampLine(strings.Join(pills, " "), innerW))
+		}
 
 		detailLines := []string{}
 		if innerH >= 10 && m.ItemCatalogCursor < len(catalog) {
