@@ -116,8 +116,8 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 		t.Fatalf("expected merged OWID 1850 row for DEU, got %+v err=%v", hist, err)
 	}
 	attrs, err := store.Attributions(ctx)
-	if err != nil || len(attrs) != 15 {
-		t.Fatalf("expected 15 open-data attributions, got %d err=%v", len(attrs), err)
+	if err != nil || len(attrs) != 24 {
+		t.Fatalf("expected 24 open-data attributions, got %d err=%v", len(attrs), err)
 	}
 
 	// Error handling paths.

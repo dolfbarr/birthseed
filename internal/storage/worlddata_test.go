@@ -123,7 +123,7 @@ func TestDefaultFullEarthDatasetRoundTrip(t *testing.T) {
 
 	ctx := context.Background()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
-	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 15 {
+	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 24 {
 		t.Fatalf("unexpected dataset sizes: countries=%d cities=%d hist=%d attrs=%d",
 			len(countries), len(cities), len(hist), len(attrs))
 	}

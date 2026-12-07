@@ -219,8 +219,23 @@ func TestV090SixExpandedSafetyCriticalLicensesAndJobGating(t *testing.T) {
 		if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawJob}); prev.Valid {
 			t.Fatalf("%s: expected USA license inactive in DEU before recertification", tc.licID)
 		}
-		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLic}); err != nil {
-			t.Fatalf("%s: recertify in DEU: %v", tc.licID, err)
+		recertPassed := false
+		for attempt := 0; attempt < 25; attempt++ {
+			if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLic}); err != nil {
+				t.Fatalf("%s: recertify in DEU: %v", tc.licID, err)
+			}
+			tags := modern.ActiveCredTags(ws, eng.Components, eng.Bundle, actor, "DEU")
+			if containsStr(tags, tc.credTag) {
+				recertPassed = true
+				break
+			}
+			for k := 0; k < 3; k++ {
+				resolveAllInterrupts(eng)
+				_, _ = eng.StepOneTick()
+			}
+		}
+		if !recertPassed {
+			t.Fatalf("%s: expected DEU recertification to pass within 25 attempts", tc.licID)
 		}
 		if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawJob}); !prev.Valid {
 			t.Fatalf("%s: expected career %q unlocked in DEU after recertification, got err=%q", tc.licID, tc.gatedCareer, prev.ErrorText)
