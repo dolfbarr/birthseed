@@ -1,8 +1,6 @@
 package i18n
 
 import (
-	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 )
@@ -52,10 +50,14 @@ func PluralCategoryFor(lang string, n int64) PluralCategory {
 	}
 }
 
-// Entry represents either a flat localized string or a CLDR pluralized form map.
+// Entry represents either a flat localized string or a CLDR pluralized form map,
+// with optional Russian grammatical gender, preposition preference, and case overrides.
 type Entry struct {
-	Text  string                    `json:"text,omitempty"`
-	Forms map[PluralCategory]string `json:"forms,omitempty"`
+	Text   string                    `json:"text,omitempty"`
+	Forms  map[PluralCategory]string `json:"forms,omitempty"`
+	Gender string                    `json:"gender,omitempty"`
+	Prep   string                    `json:"prep,omitempty"`
+	Cases  map[string]string         `json:"cases,omitempty"`
 }
 
 // IsPlural reports whether entry uses CLDR plural forms.
@@ -63,17 +65,11 @@ func (e Entry) IsPlural() bool {
 	return len(e.Forms) > 0
 }
 
-var placeholderRe = regexp.MustCompile(`\{\{\.([A-Za-z0-9_]+)\}\}`)
-
-// Placeholders extracts the sorted, deduplicated placeholder names (`{{.Name}}`) from tmpl.
+// Placeholders extracts sorted, deduplicated parameter names referenced across all template directives.
 func Placeholders(tmpl string) []string {
-	matches := placeholderRe.FindAllStringSubmatch(tmpl, -1)
-	if len(matches) == 0 {
+	names := extractDirectiveParams(tmpl)
+	if len(names) == 0 {
 		return nil
-	}
-	names := make([]string, 0, len(matches))
-	for _, m := range matches {
-		names = append(names, m[1])
 	}
 	slices.Sort(names)
 	return slices.Compact(names)
@@ -83,6 +79,7 @@ func Placeholders(tmpl string) []string {
 type Catalog struct {
 	Fallback string
 	Bundles  map[string]map[string]Entry
+	Morph    MorphEngine
 }
 
 // NewCatalog creates a Catalog with "en" as default fallback language.
@@ -120,39 +117,19 @@ func (c *Catalog) Lookup(lang, key string) (Entry, string, bool) {
 	return Entry{}, "", false
 }
 
-// Render resolves (lang, key) with optional plural count and interpolates {{.Name}} placeholders.
+// Render resolves (lang, key) with optional plural count and interpolates {{.Name}} / extended DSL tokens.
 // Unknown keys return "[missing:<key>]" without panicking so UI/tests can flag unresolved keys loudly.
 func (c *Catalog) Render(lang, key string, params map[string]string, pluralN *int64) string {
-	entry, resolvedLang, ok := c.Lookup(lang, key)
-	if !ok {
-		return fmt.Sprintf("[missing:%s]", key)
+	var pMap map[string]Param
+	if len(params) > 0 {
+		pMap = make(map[string]Param, len(params))
+		for k, v := range params {
+			pMap[k] = Param{Text: v}
+		}
 	}
-	var tmpl string
-	if entry.IsPlural() {
-		cat := PluralOther
-		if pluralN != nil {
-			cat = PluralCategoryFor(resolvedLang, *pluralN)
-		}
-		if f, exists := entry.Forms[cat]; exists {
-			tmpl = f
-		} else if f, exists := entry.Forms[PluralOther]; exists {
-			tmpl = f
-		} else {
-			return fmt.Sprintf("[missing-plural:%s:%s]", key, cat)
-		}
-	} else {
-		tmpl = entry.Text
-	}
-
-	return placeholderRe.ReplaceAllStringFunc(tmpl, func(match string) string {
-		sub := placeholderRe.FindStringSubmatch(match)
-		if len(sub) < 2 {
-			return match
-		}
-		if val, exists := params[sub[1]]; exists {
-			return val
-		}
-		return match
+	return c.RenderCtx(lang, key, RenderContext{
+		Params:  pMap,
+		PluralN: pluralN,
 	})
 }
 
@@ -177,7 +154,7 @@ func (c *Catalog) Keys(lang string) []string {
 	return keys
 }
 
-// StripMissingPrefix reports whether rendered output contains unresolved missing markers or raw placeholders.
+// HasUnresolvedMarkers reports whether rendered output contains unresolved missing markers or raw placeholders.
 func HasUnresolvedMarkers(s string) bool {
-	return strings.Contains(s, "[missing:") || strings.Contains(s, "[missing-plural:") || strings.Contains(s, "{{.")
+	return strings.Contains(s, "[missing:") || strings.Contains(s, "[missing-plural:") || strings.Contains(s, "{{") || strings.Contains(s, "}}")
 }
