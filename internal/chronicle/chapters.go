@@ -1,0 +1,569 @@
+package chronicle
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
+
+	"worldline/internal/i18n"
+	"worldline/internal/kernel"
+)
+
+type narrativeUnit struct {
+	tick      kernel.Tick
+	seq       uint64
+	age       int
+	tier      BeatTier
+	slug      string
+	arch      ChapterArchetype
+	tone      string
+	entry     kernel.ChronicleEntry
+	isAgg     bool
+	aggGroup  string
+	aggCount  int
+	cityParam string
+}
+
+// Build deterministically synthesizes a multi-chapter literary LifeBook from chronological entries.
+func Build(input BuildInput) LifeBook {
+	lang := normalizeLang(input.Lang)
+	voice := ParseVoiceMode(string(input.Voice))
+	input.Lang = lang
+	input.Voice = voice
+
+	r := newProseRenderer(input)
+	units, filteredCount := prepareNarrativeUnits(input)
+
+	chaptersRaw := segmentNarrativeUnits(units)
+	if len(chaptersRaw) == 0 {
+		prologueTick := input.Actor.BirthTick
+		prologueAge := ageAtTick(input, prologueTick)
+		prologueUnit := narrativeUnit{
+			tick: prologueTick,
+			age:  prologueAge,
+			tier: Tier3TurningPoint,
+			slug: "prologue_fallback",
+			arch: ArchPrologue,
+		}
+		chaptersRaw = [][]narrativeUnit{{prologueUnit}}
+	}
+
+	chapters := make([]Chapter, 0, len(chaptersRaw))
+	usedArchCount := make(map[ChapterArchetype]int)
+	activeCity := strings.TrimSpace(input.Actor.BirthCity)
+	if activeCity == "" {
+		activeCity = strings.TrimSpace(input.Actor.CurrentCity)
+	}
+
+	var prevRenderTick kernel.Tick
+	hasPrevRenderTick := false
+
+	for idx, rawUnits := range chaptersRaw {
+		arch := pickChapterArchetype(rawUnits, idx)
+		for _, u := range rawUnits {
+			if u.cityParam != "" {
+				activeCity = u.cityParam
+			}
+		}
+
+		var paras []Paragraph
+		for i := 0; i < len(rawUnits); {
+			u := rawUnits[i]
+			if hasPrevRenderTick && u.tick-prevRenderTick >= 36 {
+				paras = append(paras, r.renderBridge(prevRenderTick, u.tick, u.age, activeCity))
+			}
+
+			if u.slug == "prologue_fallback" {
+				paras = append(paras, Paragraph{
+					Tick:     u.tick,
+					Date:     input.Clock.Format(u.tick),
+					AgeYears: u.age,
+					Text:     renderPrologueSentence(r, input, u.tick, u.age),
+				})
+				prevRenderTick = u.tick
+				hasPrevRenderTick = true
+				i++
+				continue
+			}
+
+			// Stitch up to 2 close consecutive sentences within 6 ticks inside the same paragraph.
+			groupStart := i
+			var sentences []string
+			tone := u.tone
+			for j := i; j < len(rawUnits) && j < groupStart+2; j++ {
+				cur := rawUnits[j]
+				if j > groupStart && cur.tick-rawUnits[j-1].tick > 6 {
+					break
+				}
+				sentenceIdx := j - groupStart
+				var sent string
+				if cur.isAgg {
+					sent = r.renderAggregated(cur.aggGroup, cur.aggCount, cur.tick, cur.age, sentenceIdx, idx)
+				} else {
+					sent = r.renderCatalogOrFallback("chron.book."+cur.slug, cur.entry.Text, cur.tick, sentenceIdx, idx, cur.age)
+				}
+				if j == groupStart && len(paras) == 0 {
+					sent = r.maybeWithSeasonLead(sent, cur.tick, true)
+				} else if j == groupStart && hasPrevRenderTick && cur.tick-prevRenderTick >= 18 {
+					sent = r.maybeWithSeasonLead(sent, cur.tick, false)
+				}
+				sentences = append(sentences, ensurePeriod(sent))
+				if tone == "" {
+					tone = cur.tone
+				}
+				i = j + 1
+			}
+
+			lastU := rawUnits[i-1]
+			paras = append(paras, Paragraph{
+				Tick:     u.tick,
+				Date:     input.Clock.Format(u.tick),
+				AgeYears: u.age,
+				Text:     strings.Join(sentences, " "),
+				Tone:     tone,
+			})
+			prevRenderTick = lastU.tick
+			hasPrevRenderTick = true
+		}
+
+		startTick := rawUnits[0].tick
+		endTick := rawUnits[len(rawUnits)-1].tick
+		if idx == len(chaptersRaw)-1 && input.Actor.CurrentTick > endTick {
+			endTick = input.Actor.CurrentTick
+		}
+		startAge := rawUnits[0].age
+		endAge := rawUnits[len(rawUnits)-1].age
+		if idx == len(chaptersRaw)-1 && input.Actor.CurrentAge > endAge {
+			endAge = input.Actor.CurrentAge
+		}
+
+		variantShift := usedArchCount[arch]
+		usedArchCount[arch] = variantShift + 1
+		title := renderChapterTitle(r, input, arch, activeCity, startTick, variantShift)
+
+		highlights := buildChapterHighlights(lang, startAge, endAge, activeCity, len(paras))
+		chapters = append(chapters, Chapter{
+			Number:     idx + 1,
+			Title:      title,
+			Archetype:  arch,
+			StartTick:  startTick,
+			EndTick:    endTick,
+			StartYear:  input.Clock.Year(startTick),
+			EndYear:    input.Clock.Year(endTick),
+			StartAge:   startAge,
+			EndAge:     endAge,
+			City:       activeCity,
+			Paragraphs: paras,
+			Highlights: highlights,
+		})
+	}
+
+	epilogue := renderEpilogueSentence(r, input)
+	title, subtitle := buildBookTitleAndSubtitle(input, lang, chapters[0].StartYear, chapters[len(chapters)-1].EndYear)
+	return LifeBook{
+		Title:       title,
+		Subtitle:    subtitle,
+		AuthorName:  strings.TrimSpace(input.Actor.FullName),
+		Lang:        lang,
+		Voice:       voice,
+		StartYear:   chapters[0].StartYear,
+		EndYear:     chapters[len(chapters)-1].EndYear,
+		FinalAge:    input.Actor.CurrentAge,
+		Alive:       input.Actor.Alive,
+		Retired:     input.Actor.Retired,
+		Chapters:    chapters,
+		Epilogue:    epilogue,
+		TotalEvents: filteredCount,
+	}
+}
+
+func prepareNarrativeUnits(input BuildInput) ([]narrativeUnit, int) {
+	filtered := make([]kernel.ChronicleEntry, 0, len(input.Entries))
+	for _, entry := range input.Entries {
+		if input.Actor.ID != 0 && entry.ActorID != 0 && entry.ActorID != input.Actor.ID {
+			continue
+		}
+		b := classifyBeat(entry, ageAtTick(input, entry.Tick))
+		if b.tier == Tier0Noise {
+			continue
+		}
+		filtered = append(filtered, entry)
+	}
+
+	slices.SortStableFunc(filtered, func(a, b kernel.ChronicleEntry) int {
+		if c := cmp.Compare(a.Tick, b.Tick); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Seq, b.Seq)
+	})
+
+	units := make([]narrativeUnit, 0, len(filtered))
+	for i := 0; i < len(filtered); {
+		cur := classifyBeat(filtered[i], ageAtTick(input, filtered[i].Tick))
+		if cur.tier == Tier1Routine && cur.aggGroup != "" {
+			end := i + 1
+			for end < len(filtered) {
+				nxt := classifyBeat(filtered[end], ageAtTick(input, filtered[end].Tick))
+				if nxt.tier != Tier1Routine || nxt.aggGroup != cur.aggGroup || nxt.entry.Tick-filtered[end-1].Tick > 24 {
+					break
+				}
+				end++
+			}
+			if end-i >= 2 {
+				units = append(units, narrativeUnit{
+					tick:     cur.entry.Tick,
+					seq:      cur.entry.Seq,
+					age:      cur.age,
+					tier:     Tier1Routine,
+					arch:     cur.arch,
+					tone:     cur.tone,
+					entry:    cur.entry,
+					isAgg:    true,
+					aggGroup: cur.aggGroup,
+					aggCount: end - i,
+				})
+				i = end
+				continue
+			}
+		}
+
+		cityParam := extractCityParam(input, cur.entry)
+		units = append(units, narrativeUnit{
+			tick:      cur.entry.Tick,
+			seq:       cur.entry.Seq,
+			age:       cur.age,
+			tier:      cur.tier,
+			slug:      cur.slug,
+			arch:      cur.arch,
+			tone:      cur.tone,
+			entry:     cur.entry,
+			cityParam: cityParam,
+		})
+		i++
+	}
+	return units, len(filtered)
+}
+
+func extractCityParam(input BuildInput, entry kernel.ChronicleEntry) string {
+	if input.ResolveParams != nil {
+		params := input.ResolveParams(entry.Text, entry.Tick)
+		if p, ok := params["City"]; ok && strings.TrimSpace(p.Text) != "" {
+			return strings.TrimSpace(p.Text)
+		}
+	}
+	if pv, ok := entry.Text.Params["City"]; ok && strings.TrimSpace(pv.Str) != "" {
+		return strings.TrimSpace(pv.Str)
+	}
+	return ""
+}
+
+func segmentNarrativeUnits(units []narrativeUnit) [][]narrativeUnit {
+	if len(units) == 0 {
+		return nil
+	}
+	var chapters [][]narrativeUnit
+	var cur []narrativeUnit
+	for _, u := range units {
+		if len(cur) > 0 && shouldStartNewChapter(cur, u) {
+			chapters = append(chapters, cur)
+			cur = nil
+		}
+		cur = append(cur, u)
+	}
+	if len(cur) > 0 {
+		if len(chapters) > 0 && len(cur) == 1 && cur[0].tier < Tier3TurningPoint {
+			chapters[len(chapters)-1] = append(chapters[len(chapters)-1], cur...)
+		} else {
+			chapters = append(chapters, cur)
+		}
+	}
+	return chapters
+}
+
+func shouldStartNewChapter(cur []narrativeUnit, next narrativeUnit) bool {
+	first := cur[0]
+	prev := cur[len(cur)-1]
+	// Age stage boundaries.
+	if first.age < 15 && next.age >= 15 && len(cur) >= 1 {
+		return true
+	}
+	if first.age < 23 && next.age >= 23 && len(cur) >= 2 && next.tier >= Tier2Milestone {
+		return true
+	}
+	if len(cur) < 2 {
+		return false
+	}
+	if next.tier == Tier3TurningPoint {
+		switch next.slug {
+		case "relocated", "business_started", "business_exit", "bankruptcy_filed",
+			"incarcerated", "civic_elected", "retired", "death":
+			return true
+		case "married", "child_born", "child_born_solo", "child_born_marital":
+			return dominantArchetype(cur) != ArchLoveFamily
+		}
+	}
+	return len(cur) >= 4 && next.tick-first.tick >= 120 && next.tick-prev.tick >= 12
+}
+
+func dominantArchetype(units []narrativeUnit) ChapterArchetype {
+	if len(units) == 0 {
+		return ArchChildhood
+	}
+	scores := make(map[ChapterArchetype]int)
+	for _, u := range units {
+		if u.arch == "" || u.arch == ArchPrologue || u.arch == ArchEpilogue {
+			continue
+		}
+		weight := 1
+		switch u.tier {
+		case Tier3TurningPoint:
+			weight = 3
+		case Tier2Milestone:
+			weight = 2
+		case Tier0Noise, Tier1Routine:
+		}
+		scores[u.arch] += weight
+	}
+	order := []ChapterArchetype{
+		ArchMigration,
+		ArchVentureWealth,
+		ArchCivicPower,
+		ArchCrisisTrial,
+		ArchLoveFamily,
+		ArchCareerAscent,
+		ArchEarlyCareer,
+		ArchYouthEducation,
+		ArchChildhood,
+		ArchAutumnWisdom,
+	}
+	best := ArchEarlyCareer
+	bestScore := -1
+	for _, arch := range order {
+		if s := scores[arch]; s > bestScore {
+			bestScore = s
+			best = arch
+		}
+	}
+	if bestScore <= 0 {
+		return ArchEarlyCareer
+	}
+	return best
+}
+
+func pickChapterArchetype(units []narrativeUnit, idx int) ChapterArchetype {
+	if len(units) == 1 && units[0].arch == ArchPrologue {
+		return ArchPrologue
+	}
+	if idx == 0 && units[0].age < 15 {
+		for _, u := range units {
+			if u.slug == "relocated" {
+				return ArchMigration
+			}
+		}
+		return ArchChildhood
+	}
+	return dominantArchetype(units)
+}
+
+func renderChapterTitle(r *proseRenderer, input BuildInput, arch ChapterArchetype, city string, tick kernel.Tick, shift int) string {
+	if input.Catalog != nil {
+		domain := "chron.book.chap." + string(arch)
+		var keys []string
+		for v := 0; v < 8; v++ {
+			k := fmt.Sprintf("%s.v%d", domain, v)
+			if !input.Catalog.HasKey(r.lang, k) {
+				break
+			}
+			keys = append(keys, k)
+		}
+		if len(keys) > 0 {
+			rng := kernel.SplitRNG(input.Seed, domain, input.Actor.ID, tick)
+			key := keys[(rng.IntN(len(keys))+shift)%len(keys)]
+			params := map[string]i18n.Param{}
+			if city != "" {
+				params["City"] = i18n.Param{Text: city, Class: i18n.ClassCity}
+			}
+			rendered := input.Catalog.RenderCtx(r.lang, key, i18n.RenderContext{
+				ActorGender: r.genderAt(tick),
+				Params:      params,
+			})
+			if rendered != "" && !i18n.HasUnresolvedMarkers(rendered) {
+				return rendered
+			}
+		}
+	}
+	return fallbackChapterTitle(r.lang, arch)
+}
+
+func fallbackChapterTitle(lang string, arch ChapterArchetype) string {
+	ru := lang == "ru"
+	switch arch {
+	case ArchPrologue:
+		return pickText(ru, "Prologue", "Пролог")
+	case ArchChildhood:
+		return pickText(ru, "Early Years", "Ранние годы")
+	case ArchYouthEducation:
+		return pickText(ru, "Years of Study", "Годы учёбы")
+	case ArchEarlyCareer:
+		return pickText(ru, "First Steps", "Начало пути")
+	case ArchCareerAscent:
+		return pickText(ru, "Years of Ascent", "Годы подъёма")
+	case ArchLoveFamily:
+		return pickText(ru, "Home & Kinship", "Очаг и близкие")
+	case ArchVentureWealth:
+		return pickText(ru, "Ventures & Capital", "Дело и капитал")
+	case ArchMigration:
+		return pickText(ru, "Distant Shores", "Далёкие берега")
+	case ArchCrisisTrial:
+		return pickText(ru, "Trials & Reckoning", "Полоса испытаний")
+	case ArchCivicPower:
+		return pickText(ru, "Public Arena", "Общественная арена")
+	case ArchAutumnWisdom:
+		return pickText(ru, "Autumn Years", "Зрелые годы")
+	case ArchEpilogue:
+		return pickText(ru, "Epilogue", "Эпилог")
+	}
+	return pickText(ru, "Chapter", "Глава")
+}
+
+func renderPrologueSentence(r *proseRenderer, input BuildInput, tick kernel.Tick, age int) string {
+	pool := "chron.book.prologue.start"
+	if age == 0 {
+		pool = "chron.book.prologue.born"
+	}
+	ref := kernel.NewTextRef(pool, nil)
+	if input.Catalog != nil {
+		if key := r.pickVariantKey(pool, tick); key != "" {
+			params := r.baseParams(tick, 0, 0, age)
+			if input.Actor.BirthCity != "" {
+				params["City"] = i18n.Param{Text: input.Actor.BirthCity, Class: i18n.ClassCity}
+			}
+			if input.Actor.BirthCountry != "" {
+				params["Country"] = i18n.Param{Text: input.Actor.BirthCountry, Class: i18n.ClassCountry}
+			}
+			out := input.Catalog.RenderCtx(r.lang, key, i18n.RenderContext{
+				ActorGender: r.genderAt(tick),
+				Params:      params,
+			})
+			if out != "" && !i18n.HasUnresolvedMarkers(out) {
+				return capitalizeFirstRune(strings.TrimSpace(out))
+			}
+		}
+	}
+	_ = ref
+	if r.lang == "ru" {
+		return fmt.Sprintf("%s: начало жизненного пути (%s).", r.actorSubject(tick, 0, 0), input.Actor.CurrentCity)
+	}
+	return fmt.Sprintf("%s stood in %s, ready to trace the road ahead.", r.actorSubject(tick, 0, 0), input.Actor.CurrentCity)
+}
+
+func renderEpilogueSentence(r *proseRenderer, input BuildInput) string {
+	pool := "chron.book.epilogue.ongoing"
+	switch {
+	case !input.Actor.Alive:
+		pool = "chron.book.epilogue.death"
+	case input.Actor.Retired:
+		pool = "chron.book.epilogue.retire"
+	}
+	tick := input.Actor.CurrentTick
+	if input.Catalog != nil {
+		if key := r.pickVariantKey(pool, tick); key != "" {
+			params := r.baseParams(tick, 0, 99, input.Actor.CurrentAge)
+			if params["Role"].Text == "" {
+				params["Role"] = i18n.Param{
+					Text:  pickText(r.lang == "ru", "private citizen", "частное лицо"),
+					Class: i18n.ClassRole,
+				}
+			}
+			out := input.Catalog.RenderCtx(r.lang, key, i18n.RenderContext{
+				ActorGender: r.genderAt(tick),
+				Params:      params,
+			})
+			if out != "" && !i18n.HasUnresolvedMarkers(out) {
+				return capitalizeFirstRune(strings.TrimSpace(out))
+			}
+		}
+	}
+	if r.lang == "ru" {
+		return fmt.Sprintf("К %d годам %s подошёл к текущему рубежу истории.", input.Actor.CurrentAge, input.Actor.FullName)
+	}
+	return fmt.Sprintf("By age %d, %s stood at the latest horizon of an unfinished story.", input.Actor.CurrentAge, input.Actor.FullName)
+}
+
+func buildChapterHighlights(lang string, startAge, endAge int, city string, paraCount int) []StatDelta {
+	ru := lang == "ru"
+	out := []StatDelta{
+		{
+			Label: pickText(ru, "Ages", "Возраст"),
+			Value: fmt.Sprintf("%d–%d", startAge, endAge),
+		},
+	}
+	if city != "" {
+		out = append(out, StatDelta{
+			Label: pickText(ru, "Setting", "Город"),
+			Value: city,
+		})
+	}
+	out = append(out, StatDelta{
+		Label: pickText(ru, "Passages", "Фрагменты"),
+		Value: fmt.Sprintf("%d", paraCount),
+	})
+	return out
+}
+
+func buildBookTitleAndSubtitle(input BuildInput, lang string, startYear, endYear int) (string, string) {
+	name := strings.TrimSpace(input.Actor.FullName)
+	if name == "" {
+		name = pickText(lang == "ru", "Unnamed Protagonist", "Без имени")
+	}
+	city := strings.TrimSpace(input.Actor.BirthCity)
+	if city == "" {
+		city = strings.TrimSpace(input.Actor.CurrentCity)
+	}
+	country := strings.TrimSpace(input.Actor.BirthCountry)
+	if country == "" {
+		country = strings.TrimSpace(input.Actor.CurrentCountry)
+	}
+	var originParts []string
+	if city != "" {
+		originParts = append(originParts, city)
+	}
+	if country != "" {
+		originParts = append(originParts, country)
+	}
+	origin := strings.Join(originParts, ", ")
+	if lang == "ru" {
+		title := fmt.Sprintf("Хроника жизни: %s", name)
+		sub := fmt.Sprintf("%d–%d", startYear, endYear)
+		if origin != "" {
+			sub = fmt.Sprintf("%s · %s", origin, sub)
+		}
+		return title, sub
+	}
+	title := fmt.Sprintf("The Life of %s", name)
+	sub := fmt.Sprintf("%d–%d", startYear, endYear)
+	if origin != "" {
+		sub = fmt.Sprintf("%s · %s", origin, sub)
+	}
+	return title, sub
+}
+
+func ensurePeriod(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return s
+	}
+	last := s[len(s)-1]
+	if last == '.' || last == '!' || last == '?' {
+		return s
+	}
+	return s + "."
+}
+
+func pickText(ru bool, enVal, ruVal string) string {
+	if ru {
+		return ruVal
+	}
+	return enVal
+}

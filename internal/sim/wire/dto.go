@@ -108,3 +108,52 @@ type LocaleCatalogDTO struct {
 	LocaleHash string            `json:"locale_hash"`
 	Strings    map[string]string `json:"strings"`
 }
+
+// LifeBookStatDeltaDTO pairs a chapter summary label with a formatted value.
+type LifeBookStatDeltaDTO struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+// LifeBookParagraphDTO represents a synthesized literary paragraph or quiet-years bridge inside a chapter.
+type LifeBookParagraphDTO struct {
+	Tick     kernel.Tick `json:"tick"`
+	Date     string      `json:"date"`
+	AgeYears int         `json:"age_years"`
+	Text     string      `json:"text"`
+	Tone     string      `json:"tone,omitempty"`
+	IsBridge bool        `json:"is_bridge,omitempty"`
+}
+
+// LifeBookChapterDTO represents one titled chronological chapter of a character's Life Book.
+type LifeBookChapterDTO struct {
+	Number     int                    `json:"number"`
+	Title      string                 `json:"title"`
+	Archetype  string                 `json:"archetype"`
+	StartTick  kernel.Tick            `json:"start_tick"`
+	EndTick    kernel.Tick            `json:"end_tick"`
+	StartYear  int                    `json:"start_year"`
+	EndYear    int                    `json:"end_year"`
+	StartAge   int                    `json:"start_age"`
+	EndAge     int                    `json:"end_age"`
+	City       string                 `json:"city,omitempty"`
+	Paragraphs []LifeBookParagraphDTO `json:"paragraphs,omitempty"`
+	Highlights []LifeBookStatDeltaDTO `json:"highlights,omitempty"`
+}
+
+// LifeBookDTO is the transport-safe structured memoir payload served by sim to TUI/Web/Godot clients.
+type LifeBookDTO struct {
+	Title       string               `json:"title"`
+	Subtitle    string               `json:"subtitle"`
+	AuthorName  string               `json:"author_name"`
+	Lang        string               `json:"lang"`
+	Voice       string               `json:"voice"`
+	StartYear   int                  `json:"start_year"`
+	EndYear     int                  `json:"end_year"`
+	FinalAge    int                  `json:"final_age"`
+	Alive       bool                 `json:"alive"`
+	Retired     bool                 `json:"retired"`
+	Chapters    []LifeBookChapterDTO `json:"chapters,omitempty"`
+	Epilogue    string               `json:"epilogue,omitempty"`
+	TotalEvents int                  `json:"total_events"`
+}

@@ -1,0 +1,177 @@
+package chronicle
+
+import (
+	"strings"
+
+	"worldline/internal/i18n"
+	"worldline/internal/kernel"
+)
+
+// VoiceMode controls grammatical person used when synthesizing memoir prose.
+type VoiceMode string
+
+const (
+	VoiceThirdPerson  VoiceMode = "third_person"
+	VoiceFirstPerson  VoiceMode = "first_person"
+	VoiceSecondPerson VoiceMode = "second_person"
+)
+
+// ParseVoiceMode parses a caller voice string, defaulting to VoiceThirdPerson.
+func ParseVoiceMode(raw string) VoiceMode {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "first", "first_person", "1p":
+		return VoiceFirstPerson
+	case "second", "second_person", "2p":
+		return VoiceSecondPerson
+	default:
+		return VoiceThirdPerson
+	}
+}
+
+// ChapterArchetype identifies the thematic arc of a biographical chapter.
+type ChapterArchetype string
+
+const (
+	ArchPrologue       ChapterArchetype = "prologue"
+	ArchChildhood      ChapterArchetype = "childhood"
+	ArchYouthEducation ChapterArchetype = "youth_education"
+	ArchEarlyCareer    ChapterArchetype = "early_career"
+	ArchCareerAscent   ChapterArchetype = "career_ascent"
+	ArchLoveFamily     ChapterArchetype = "love_family"
+	ArchVentureWealth  ChapterArchetype = "venture_wealth"
+	ArchMigration      ChapterArchetype = "migration"
+	ArchCrisisTrial    ChapterArchetype = "crisis_trial"
+	ArchCivicPower     ChapterArchetype = "civic_power"
+	ArchAutumnWisdom   ChapterArchetype = "autumn_wisdom"
+	ArchEpilogue       ChapterArchetype = "epilogue"
+)
+
+// BeatTier classifies narrative significance of a raw ChronicleEntry for Book synthesis.
+type BeatTier uint8
+
+const (
+	Tier0Noise        BeatTier = iota // Global/autopilot/maintenance chatter excluded from Life Book.
+	Tier1Routine                      // Repeated minor beats collapsible into aggregated summary prose.
+	Tier2Milestone                    // Meaningful personal beat rendered standalone or stitched.
+	Tier3TurningPoint                 // Pivotal milestone that can anchor chapter boundaries.
+)
+
+// ActorProfile provides biographical context for the focal character.
+type ActorProfile struct {
+	ID             kernel.EntityID
+	FullName       string
+	FirstName      string
+	BirthCity      string
+	BirthCountry   string
+	CurrentCity    string
+	CurrentCountry string
+	CurrentRole    string
+	BirthTick      kernel.Tick
+	CurrentTick    kernel.Tick
+	CurrentAge     int
+	Alive          bool
+	Retired        bool
+	GenderAtTick   func(kernel.Tick) i18n.Gender
+}
+
+// BuildInput holds all immutable inputs required to deterministically synthesize a LifeBook.
+type BuildInput struct {
+	Seed           uint64
+	Lang           string
+	Voice          VoiceMode
+	Clock          kernel.Clock
+	Actor          ActorProfile
+	Entries        []kernel.ChronicleEntry
+	Catalog        *i18n.Catalog
+	ResolveParams  func(ref kernel.TextRef, atTick kernel.Tick) map[string]i18n.Param
+	RenderFallback func(ref kernel.TextRef, atTick kernel.Tick) string
+}
+
+// StatDelta summarizes one highlight metric or marker in a chapter.
+type StatDelta struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+// Paragraph is one cohesive literary paragraph or quiet-years bridge inside a chapter.
+type Paragraph struct {
+	Tick     kernel.Tick `json:"tick"`
+	Date     string      `json:"date"`
+	AgeYears int         `json:"age_years"`
+	Text     string      `json:"text"`
+	Tone     string      `json:"tone,omitempty"`
+	IsBridge bool        `json:"is_bridge,omitempty"`
+}
+
+// Chapter groups temporally and thematically related narrative paragraphs.
+type Chapter struct {
+	Number     int              `json:"number"`
+	Title      string           `json:"title"`
+	Archetype  ChapterArchetype `json:"archetype"`
+	StartTick  kernel.Tick      `json:"start_tick"`
+	EndTick    kernel.Tick      `json:"end_tick"`
+	StartYear  int              `json:"start_year"`
+	EndYear    int              `json:"end_year"`
+	StartAge   int              `json:"start_age"`
+	EndAge     int              `json:"end_age"`
+	City       string           `json:"city,omitempty"`
+	Paragraphs []Paragraph      `json:"paragraphs,omitempty"`
+	Highlights []StatDelta      `json:"highlights,omitempty"`
+}
+
+// LifeBook is the complete chaptered literary biography ready for display and export.
+type LifeBook struct {
+	Title       string    `json:"title"`
+	Subtitle    string    `json:"subtitle"`
+	AuthorName  string    `json:"author_name"`
+	Lang        string    `json:"lang"`
+	Voice       VoiceMode `json:"voice"`
+	StartYear   int       `json:"start_year"`
+	EndYear     int       `json:"end_year"`
+	FinalAge    int       `json:"final_age"`
+	Alive       bool      `json:"alive"`
+	Retired     bool      `json:"retired"`
+	Chapters    []Chapter `json:"chapters,omitempty"`
+	Epilogue    string    `json:"epilogue,omitempty"`
+	TotalEvents int       `json:"total_events"`
+}
+
+func ticksPerYear(c kernel.Clock) int64 {
+	if c.Calendar.TicksPerYear > 0 {
+		return c.Calendar.TicksPerYear
+	}
+	return 12
+}
+
+func ageAtTick(input BuildInput, tick kernel.Tick) int {
+	tpy := ticksPerYear(input.Clock)
+	if input.Actor.BirthTick > 0 || input.Actor.CurrentAge == 0 {
+		if delta := int64(tick - input.Actor.BirthTick); delta >= 0 {
+			return int(delta / tpy)
+		}
+	}
+	diffYears := int((int64(input.Actor.CurrentTick) - int64(tick)) / tpy)
+	age := input.Actor.CurrentAge - diffYears
+	if age < 0 {
+		return 0
+	}
+	return age
+}
+
+func normalizeLang(lang string) string {
+	if lang == "ru" {
+		return "ru"
+	}
+	return "en"
+}
+
+func actorDisplayFirstName(a ActorProfile) string {
+	if s := strings.TrimSpace(a.FirstName); s != "" {
+		return s
+	}
+	fields := strings.Fields(strings.TrimSpace(a.FullName))
+	if len(fields) > 0 {
+		return fields[0]
+	}
+	return strings.TrimSpace(a.FullName)
+}
