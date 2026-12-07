@@ -140,6 +140,30 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				}
 			}
 		}
+		for i := range pc.RetirementAccounts {
+			acct := &pc.RetirementAccounts[i]
+			if acct.Currency != p.Currency {
+				continue
+			}
+			if acct.Balance > 0 {
+				if v, mErr := kernel.MulDiv(acct.Balance, 1, p.Factor); mErr == nil {
+					acct.Balance = maxAmount(v, 1)
+					changed = true
+				}
+			}
+			if acct.CostBasis > 0 {
+				if v, mErr := kernel.MulDiv(acct.CostBasis, 1, p.Factor); mErr == nil {
+					acct.CostBasis = maxAmount(v, 1)
+					changed = true
+				}
+			}
+			if acct.YTDContrib > 0 {
+				if v, mErr := kernel.MulDiv(acct.YTDContrib, 1, p.Factor); mErr == nil {
+					acct.YTDContrib = v
+					changed = true
+				}
+			}
+		}
 		if changed {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 				return err
@@ -481,6 +505,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 			if pc.AgeYears >= 18 {
 				s.tickWelfare(ctx, ent, &pc, city, country)
+				s.tickPensionsAndRetirement(ctx, ent, &pc, city, country)
 				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, agg)
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
 				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
@@ -1564,6 +1589,100 @@ func (*System) tickWelfare(ctx *kernel.TickContext, ent *kernel.Entity, pc *mode
 	pc.WelfareMonthsLeft--
 	if pc.WelfareMonthsLeft <= 0 {
 		clearWelfare()
+	}
+}
+
+func (s *System) tickPensionsAndRetirement(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, _ modern.CityComponent, cc modern.CountryComponent) {
+	ws := ctx.State
+	if ws == nil || ws.Ledger == nil || ent == nil || !ent.Alive {
+		return
+	}
+	curYear := int(ws.Clock.Tick / 12)
+	for i := range pc.RetirementAccounts {
+		acct := &pc.RetirementAccounts[i]
+		if acct.YTDResetYear != curYear {
+			acct.YTDContrib = 0
+			acct.YTDResetYear = curYear
+		}
+		if acct.Balance > 0 {
+			rate := modern.ComputeRetirementMonthlyReturnRate(ws, ctx.Components, *acct)
+			gain := kernel.Amount(math.Round(float64(acct.Balance) * rate))
+			if gain > 0 {
+				acct.Balance += gain
+			}
+		}
+	}
+
+	if !pc.Retired {
+		return
+	}
+	hasLegacyContract := false
+	if ws.Contracts != nil {
+		for _, c := range ws.Contracts.ActiveInflows() {
+			if c.Payee == ent.ID && c.Kind == "pension" {
+				hasLegacyContract = true
+				break
+			}
+		}
+	}
+	if hasLegacyContract {
+		return
+	}
+
+	claimAge := pc.PensionClaimAge
+	if claimAge <= 0 {
+		claimAge = pc.RetiredAtAge
+	}
+	if claimAge <= 0 {
+		claimAge = pc.AgeYears
+	}
+	entries, socialFloorLocal, _, _ := modern.EstimateMonthlyStatePensionBreakdown(ws, ctx.Components, ent.ID, *pc, claimAge)
+	for _, entry := range entries {
+		if entry.IsProvident || entry.NominalLocal <= 0 || entry.PayerTreasuryID == 0 {
+			continue
+		}
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, entry.PayerTreasuryID, ent.ID, entry.Currency, entry.NominalLocal, "pension:state_payout", true)
+	}
+	if modern.HasHydratedPension(cc) && socialFloorLocal > 0 && cc.TreasuryID != 0 && cc.Currency != "" {
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ent.ID, cc.Currency, socialFloorLocal, "pension:social_floor", true)
+	}
+
+	capPoolID := modern.FindCapitalMarketsPoolID(ws)
+	if capPoolID == 0 {
+		return
+	}
+	for i := range pc.RetirementAccounts {
+		acct := &pc.RetirementAccounts[i]
+		if acct.Balance <= 0 || pc.AgeYears < acct.UnlockAge {
+			continue
+		}
+		pol := modern.PensionPolicyForISO(acct.CountryISO3, 0)
+		if pol.WrapperArch != modern.WrapperMandatoryProvident {
+			continue
+		}
+		draw := acct.Balance / 200
+		if ctyID, ctyCC, ok := modern.ResolveCountryByISO(ws, ctx.Components, acct.CountryISO3); ok {
+			if med := modern.CountryCityScaledMedianWage(ws, ctx.Components, ctyID, ctyCC); med > 0 {
+				if minDraw := med * 15 / 100; draw < minDraw {
+					draw = minDraw
+				}
+			}
+		}
+		if draw > acct.Balance {
+			draw = acct.Balance
+		}
+		if draw <= 0 {
+			continue
+		}
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, ent.ID, acct.Currency, draw, "retirement:annuity", true); err == nil {
+			oldBal := acct.Balance
+			acct.Balance -= draw
+			if acct.CostBasis > 0 && oldBal > 0 {
+				if basisDec, bErr := kernel.MulDiv(acct.CostBasis, int64(draw), int64(oldBal)); bErr == nil {
+					acct.CostBasis = maxAmount(acct.CostBasis-basisDec, 0)
+				}
+			}
+		}
 	}
 }
 

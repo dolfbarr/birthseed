@@ -467,8 +467,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 
-			// 5. Tax Residency Personal Income Tax Withholding.
+			// 5. Tax Residency Personal Income Tax Withholding & Mandatory Payroll Pension Contributions.
 			netSalary = s.withholdIncomeTax(ctx, pid, pc, career.Currency, grossSalary)
+			if !onSabbatical && !onMedicalLeave {
+				netSalary = s.applyPayrollPensionContribution(ctx, pid, &pc, career.Currency, career.EmployerID, career.EmployerCountryID, grossSalary, netSalary)
+			}
 		}
 		if !onSabbatical && !onMedicalLeave && !onParentalLeave && career.ExpatStipendMonthsLeft > 0 && career.ExpatStipendMonthly > 0 {
 			stPayer, stOD := resolveFirmOrPoolPayer(ctx, career.EmployerID, career.EmployerCountryID, pc.ResidenceCountryID, career.Currency, career.ExpatStipendMonthly)
@@ -716,6 +719,146 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 func (s *System) withholdIncomeTax(ctx *kernel.TickContext, pid kernel.EntityID, pc modern.PersonComponent, ccy kernel.ResourceID, gross kernel.Amount) kernel.Amount {
 	return modern.WithholdIncomeTax(ctx.State, ctx.Components, pid, pc, ccy, gross)
+}
+
+func (s *System) applyPayrollPensionContribution(
+	ctx *kernel.TickContext,
+	pid kernel.EntityID,
+	pc *modern.PersonComponent,
+	salaryCcy kernel.ResourceID,
+	employerID, empCountryID kernel.EntityID,
+	grossSalary, netSalary kernel.Amount,
+) kernel.Amount {
+	ws := ctx.State
+	if ws == nil || ws.Ledger == nil || pc == nil || grossSalary <= 0 {
+		return netSalary
+	}
+	taxCountryID := pc.TaxResidencyCountryID
+	if taxCountryID == 0 {
+		taxCountryID = pc.ResidenceCountryID
+	}
+	if taxCountryID == 0 {
+		return netSalary
+	}
+	taxCtyEnt := ws.Entities.Get(taxCountryID)
+	if taxCtyEnt == nil {
+		return netSalary
+	}
+	taxCC, ok, _ := kernel.GetComponent[modern.CountryComponent](taxCtyEnt, ctx.Components, modern.CompCountry)
+	if !ok || !modern.HasHydratedPension(taxCC) {
+		return netSalary
+	}
+
+	scaledTaxMedian := modern.CountryCityScaledMedianWage(ws, ctx.Components, taxCountryID, taxCC)
+	contribBase := grossSalary
+	if scaledTaxMedian > 0 {
+		capTaxCcy := scaledTaxMedian * 3
+		capSalCcy := modern.ConvertCurrencyFX(ws, capTaxCcy, taxCC.Currency, salaryCcy)
+		if capSalCcy > 0 && contribBase > capSalCcy {
+			contribBase = capSalCcy
+		}
+	}
+
+	empBps := int64(math.Round(taxCC.PensionEmpRate * 10_000))
+	erBps := int64(math.Round(taxCC.PensionErRate * 10_000))
+	var empAmt, erAmt kernel.Amount
+	if empBps > 0 && netSalary > 0 {
+		if v, err := kernel.MulDiv(contribBase, empBps, 10_000); err == nil && v > 0 {
+			empAmt = v
+			if empAmt > netSalary {
+				empAmt = netSalary
+			}
+		}
+	}
+	if erBps > 0 {
+		if v, err := kernel.MulDiv(contribBase, erBps, 10_000); err == nil && v > 0 {
+			erAmt = v
+		}
+	}
+
+	isProvident := taxCC.WrapperArch == modern.WrapperMandatoryProvident
+	destPool := taxCC.TreasuryID
+	if isProvident {
+		if cp := modern.FindCapitalMarketsPoolID(ws); cp != 0 {
+			destPool = cp
+		}
+	}
+	var creditedSalaryCcy kernel.Amount
+	if destPool != 0 {
+		if empAmt > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, destPool, salaryCcy, empAmt, "career:pension_contrib", false); err == nil {
+				netSalary -= empAmt
+				if netSalary < 0 {
+					netSalary = 0
+				}
+				creditedSalaryCcy += empAmt
+			}
+		}
+		if erAmt > 0 {
+			erPayer, erOD := resolveFirmOrPoolPayer(ctx, employerID, empCountryID, pc.ResidenceCountryID, salaryCcy, erAmt)
+			if erPayer != 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, erPayer, destPool, salaryCcy, erAmt, "pension:employer_contrib", erOD); err == nil {
+					creditedSalaryCcy += erAmt
+				}
+			}
+		}
+	}
+
+	if isProvident && creditedSalaryCcy > 0 {
+		pol := modern.EffectiveCountryPensionPolicy(taxCC)
+		creditedLocal := modern.ConvertCurrencyFX(ws, creditedSalaryCcy, salaryCcy, taxCC.Currency)
+		if creditedLocal > 0 {
+			curYear := int(ws.Clock.Tick / 12)
+			foundIdx := -1
+			for i := range pc.RetirementAccounts {
+				if pc.RetirementAccounts[i].CountryISO3 == taxCC.ISO3 {
+					foundIdx = i
+					break
+				}
+			}
+			if foundIdx < 0 {
+				pc.RetirementAccounts = append(pc.RetirementAccounts, modern.RetirementAccount{
+					CountryISO3:      taxCC.ISO3,
+					WrapperKey:       pol.WrapperKey,
+					Currency:         taxCC.Currency,
+					TaxTreatment:     modern.RetirementTaxTEE,
+					UnlockAge:        pol.UnlockAge,
+					EarlyPenaltyRate: pol.EarlyPenaltyRate,
+					YTDResetYear:     curYear,
+				})
+				foundIdx = len(pc.RetirementAccounts) - 1
+			}
+			acct := &pc.RetirementAccounts[foundIdx]
+			acct.Balance += creditedLocal
+			acct.CostBasis += creditedLocal
+		}
+	}
+
+	if taxCC.ISO3 != "" {
+		if pc.PensionContribMonthsByISO == nil {
+			pc.PensionContribMonthsByISO = make(map[string]int)
+		}
+		if pc.PensionAvgRealWageByISO == nil {
+			pc.PensionAvgRealWageByISO = make(map[string]kernel.Amount)
+		}
+		nomTaxWage := modern.ConvertCurrencyFX(ws, contribBase, salaryCcy, taxCC.Currency)
+		scale := taxCC.CPIIndex
+		if scale <= 0 {
+			scale = 1.0
+		}
+		if ws.RedenomFactor != nil && ws.RedenomFactor[taxCC.Currency] > 0 {
+			scale /= ws.RedenomFactor[taxCC.Currency]
+		}
+		realWage := kernel.Amount(math.Round(float64(nomTaxWage) / scale))
+		if realWage > 0 {
+			n := pc.PensionContribMonthsByISO[taxCC.ISO3]
+			prev := pc.PensionAvgRealWageByISO[taxCC.ISO3]
+			newAvg := (prev*kernel.Amount(n) + realWage) / kernel.Amount(n+1)
+			pc.PensionContribMonthsByISO[taxCC.ISO3] = n + 1
+			pc.PensionAvgRealWageByISO[taxCC.ISO3] = newAvg
+		}
+	}
+	return netSalary
 }
 
 func (s *System) paySeveranceInstallment(ctx *kernel.TickContext, pid kernel.EntityID, pc *modern.PersonComponent) {
