@@ -136,8 +136,12 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 						ent.BaseStats["core:stat:reputation"] = modern.ApplySoftCapGain(ent.BaseStats["core:stat:reputation"], 4.0, 1.0, 95.0)
 					}
 					if pid == ws.ActiveActorID {
+						dealRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+							"en": kernel.StrParam(inv.DealNameEN),
+							"ru": kernel.StrParam(inv.DealNameRU),
+						})
 						ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.angel_exit_win", map[string]kernel.ParamValue{
-							"Deal":   kernel.StrParam(inv.DealNameEN),
+							"Deal":   kernel.RefParam(dealRef),
 							"Amount": kernel.MoneyValParam(payout, inv.Currency),
 							"Mult":   kernel.StrParam(formatMultiple1D(mult)),
 						}), nil)
@@ -146,8 +150,12 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 				}
 			}
 			if pid == ws.ActiveActorID {
+				dealRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+					"en": kernel.StrParam(inv.DealNameEN),
+					"ru": kernel.StrParam(inv.DealNameRU),
+				})
 				ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.angel_writeoff", map[string]kernel.ParamValue{
-					"Deal": kernel.StrParam(inv.DealNameEN),
+					"Deal": kernel.RefParam(dealRef),
 				}), nil)
 			}
 		}
@@ -169,16 +177,24 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 						lp.CalledLocal += callAmt
 						lp.CurrentNAVLocal += callAmt
 						if pid == ws.ActiveActorID {
+							fundRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+								"en": kernel.StrParam(lp.FundNameEN),
+								"ru": kernel.StrParam(lp.FundNameRU),
+							})
 							ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.lp_call_paid", map[string]kernel.ParamValue{
-								"Fund":   kernel.StrParam(lp.FundNameEN),
+								"Fund":   kernel.RefParam(fundRef),
 								"Amount": kernel.MoneyValParam(callAmt, lp.Currency),
 							}), nil)
 						}
 					} else {
 						lp.DilutionPenaltyBps += modern.LPCallShortfallDilution
 						if pid == ws.ActiveActorID {
+							fundRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+								"en": kernel.StrParam(lp.FundNameEN),
+								"ru": kernel.StrParam(lp.FundNameRU),
+							})
 							ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.lp_call_shortfall", map[string]kernel.ParamValue{
-								"Fund": kernel.StrParam(lp.FundNameEN),
+								"Fund": kernel.RefParam(fundRef),
 							}), nil)
 						}
 					}
@@ -221,8 +237,12 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 						}
 					}
 					if pid == ws.ActiveActorID {
+						fundRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+							"en": kernel.StrParam(lp.FundNameEN),
+							"ru": kernel.StrParam(lp.FundNameRU),
+						})
 						ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.lp_matured", map[string]kernel.ParamValue{
-							"Fund":   kernel.StrParam(lp.FundNameEN),
+							"Fund":   kernel.RefParam(fundRef),
 							"Amount": kernel.MoneyValParam(finalPayout, lp.Currency),
 						}), nil)
 					}

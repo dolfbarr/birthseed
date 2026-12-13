@@ -38,41 +38,71 @@ type EstateSharePreviewDTO struct {
 	Currency      kernel.ResourceID
 }
 
-// EstateOverviewDTO projects full v0.13.3 jurisdiction heirship, formal will, term life, custody, and handover state.
+// ChildTrustCandidateDTO summarizes one living child eligible for a TrustKindChildTrust (v0.20.5).
+type ChildTrustCandidateDTO struct {
+	ChildID          kernel.EntityID
+	ChildName        string
+	AgeYears         int
+	ActiveTrustCount int
+	TotalEscrowLocal kernel.Amount
+	TotalEscrowText  string
+	Currency         kernel.ResourceID
+}
+
+// EstateOverviewDTO projects full v0.13.3/v0.20.5 jurisdiction heirship, formal will, philanthropy, trusts, term life, and handover state.
 type EstateOverviewDTO struct {
-	ISO3                    string
-	Currency                kernel.ResourceID
-	BaseHeirship            string
-	EffectiveHeirship       string
-	HeirshipLabel           string
-	SupportsCivilWillOptOut bool
-	CanUseCivilWillOptOut   bool
-	CivilWillOptOut         bool
-	WillPreset              string
-	WillPresetLabel         string
-	ProbatePct              int64
-	PrimaryHeirID           kernel.EntityID
-	PrimaryHeirName         string
-	GuardianID              kernel.EntityID
-	GuardianName            string
-	InheritanceTaxRate      float64
-	EstateExemptionUSD      kernel.Amount
-	NetWorthUSD             kernel.Amount
-	EstEstateTaxLocal       kernel.Amount
-	EstProbateFeeLocal      kernel.Amount
-	TermLifeActive          bool
-	TermLifeSource          string
-	TermLifeTier            string
-	TermLifeFaceLocal       kernel.Amount
-	TermLifeMonthlyLocal    kernel.Amount
-	TermLifeExpiresAge      int
-	CanEnrollTermLife       bool
-	MinorChildrenCount      int
-	CustodySummaryText      string
-	HeirCandidates          []EstateCandidateDTO
-	GuardianCandidates      []EstateCandidateDTO
-	BusinessHandoverRows    []BusinessHandoverDTO
-	PreviewShares           []EstateSharePreviewDTO
+	ISO3                     string
+	Currency                 kernel.ResourceID
+	BaseHeirship             string
+	EffectiveHeirship        string
+	HeirshipLabel            string
+	SupportsCivilWillOptOut  bool
+	CanUseCivilWillOptOut    bool
+	CivilWillOptOut          bool
+	WillPreset               string
+	WillPresetLabel          string
+	CharitySharePct          int64
+	ProbatePct               int64
+	PrimaryHeirID            kernel.EntityID
+	PrimaryHeirName          string
+	GuardianID               kernel.EntityID
+	GuardianName             string
+	InheritanceTaxRate       float64
+	EstateExemptionUSD       kernel.Amount
+	NetWorthUSD              kernel.Amount
+	EstEstateTaxLocal        kernel.Amount
+	EstProbateFeeLocal       kernel.Amount
+	TermLifeActive           bool
+	TermLifeSource           string
+	TermLifeTier             string
+	TermLifeFaceLocal        kernel.Amount
+	TermLifeMonthlyLocal     kernel.Amount
+	TermLifeExpiresAge       int
+	CanEnrollTermLife        bool
+	MinorChildrenCount       int
+	CustodySummaryText       string
+	HeirCandidates           []EstateCandidateDTO
+	GuardianCandidates       []EstateCandidateDTO
+	BusinessHandoverRows     []BusinessHandoverDTO
+	PreviewShares            []EstateSharePreviewDTO
+	ChildTrusts              []ChildTrustCandidateDTO
+	ChildTrustCooldownMonths int
+	ChildTrustMinLocal       kernel.Amount
+	ChildTrustMinText        string
+	FoundationActive         bool
+	FoundationFocus          string
+	FoundationFocusText      string
+	FoundationCorpusLocal    kernel.Amount
+	FoundationCorpusText     string
+	FoundationGrantsPaidText string
+	FoundationMinLocal       kernel.Amount
+	FoundationMinText        string
+	TotalCharityDonatedUSD   kernel.Amount
+	TotalCharityDonatedText  string
+	YTDCharityHeadroomText   string
+	CharityRebateRatePct     float64
+	SuggestedDonationLocal   kernel.Amount
+	SuggestedDonationText    string
 }
 
 // QueryEstateOverview builds the complete v0.13.3 estate, will, custody, term life, and business handover projection.
@@ -124,6 +154,7 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 
 	ov.WillPreset = modern.NormalizeWillPreset(soc.Will.Preset)
 	ov.WillPresetLabel = e.RenderTextRef(lang, kernel.NewTextRef("modern.will."+ov.WillPreset, nil))
+	ov.CharitySharePct = modern.ComputeEstateCharityShareBps(soc.Will) / 100
 	ov.ProbatePct = modern.ProbateRateBps(ov.WillPreset) / 100
 	ov.PrimaryHeirID = soc.Will.PrimaryHeirID
 	if ov.PrimaryHeirID != 0 {
@@ -146,13 +177,66 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 	if fx <= 0 {
 		fx = 1.0
 	}
-	ov.EstEstateTaxLocal = modern.ComputeEstateTaxLocal(localBal, cc.InheritanceTaxRate, cc.ISO3, fx)
-	afterTax := max(localBal-ov.EstEstateTaxLocal, 0)
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+
+	charityPoolForPreview := cc.HouseholdPoolID
+	if pc.Foundation != nil && pc.Foundation.EscrowEntityID != 0 {
+		charityPoolForPreview = pc.Foundation.EscrowEntityID
+		ov.FoundationActive = true
+		ov.FoundationFocus = modern.NormalizeFoundationFocus(pc.Foundation.Focus)
+		ov.FoundationFocusText = e.RenderTextRef(lang, kernel.NewTextRef("modern.foundation.focus."+ov.FoundationFocus, nil))
+		ov.FoundationCorpusLocal = ws.Ledger.Balance(pc.Foundation.EscrowEntityID, pc.Foundation.Currency)
+		ov.FoundationCorpusText = e.FormatDisplayMoney(ov.FoundationCorpusLocal, pc.Foundation.Currency)
+		ov.FoundationGrantsPaidText = e.FormatDisplayMoney(pc.Foundation.TotalGrantsPaid, pc.Foundation.Currency)
+	}
+	ov.FoundationMinLocal = max(modern.ConvertCurrencyFX(ws, modern.FoundationMinCorpusUSD, kernel.ReserveCurrency, cc.Currency), 10_000)
+	ov.FoundationMinText = e.FormatDisplayMoney(ov.FoundationMinLocal, cc.Currency)
+	ov.TotalCharityDonatedUSD = pc.TotalCharityDonatedUSD
+	ov.TotalCharityDonatedText = e.FormatDisplayMoney(pc.TotalCharityDonatedUSD, kernel.ReserveCurrency)
+
+	effTaxRate, _ := modern.ComputeEffectiveTaxRateForCharity(ws, e.Components, pc)
+	ov.CharityRebateRatePct = effTaxRate * 100.0
+	curYear := int(ws.Clock.Tick / 12)
+	ytdChar := pc.YTDCharitableGivingLocal
+	if pc.YTDCharityResetYear != curYear {
+		ytdChar = 0
+	}
+	annInc := modern.EstimateAnnualTaxableIncomeLocal(ws, e.Components, actor.ID, cc.Currency)
+	annCap, _ := kernel.MulDiv(annInc, modern.CharityMaxDeductibleIncomeBps, 10_000)
+	headroom := max(annCap-ytdChar, 0)
+	ov.YTDCharityHeadroomText = e.FormatDisplayMoney(headroom, cc.Currency)
+	ov.SuggestedDonationLocal = max(scaledWage/4, 10_000)
+	ov.SuggestedDonationText = e.FormatDisplayMoney(ov.SuggestedDonationLocal, cc.Currency)
+	ov.ChildTrustMinLocal = max(scaledWage, 10_000)
+	ov.ChildTrustMinText = e.FormatDisplayMoney(ov.ChildTrustMinLocal, cc.Currency)
+	ov.ChildTrustCooldownMonths = childTrustCooldownRemaining(ws, e.Components, actor.ID, pc)
+
+	spouseID, children := collectLivingEstateFamily(ws, e.Components, actor.ID)
+	taxBaseForPreview := localBal
+	var taxExemptCharityAmt kernel.Amount
+	if ov.WillPreset == modern.WillPresetCharityLegacy && localBal > 0 && charityPoolForPreview != 0 {
+		preShares := modern.ComputeEstateDistribution(modern.EstateDistInput{
+			NetDistributable: localBal,
+			ISO3:             cc.ISO3,
+			Tradition:        ov.EffectiveHeirship,
+			Will:             soc.Will,
+			SpouseID:         spouseID,
+			Children:         children,
+			FallbackHeirID:   ov.PrimaryHeirID,
+			CharityPoolID:    charityPoolForPreview,
+		})
+		for _, sh := range preShares {
+			if sh.Role == "charity" {
+				taxExemptCharityAmt += sh.Amount
+			}
+		}
+		taxBaseForPreview = max(localBal-taxExemptCharityAmt, 0)
+	}
+	ov.EstEstateTaxLocal = modern.ComputeEstateTaxLocal(taxBaseForPreview, cc.InheritanceTaxRate, cc.ISO3, fx)
+	afterTax := max(taxBaseForPreview-ov.EstEstateTaxLocal, 0)
 	if prob, pErr := kernel.MulDiv(afterTax, modern.ProbateRateBps(ov.WillPreset), 10_000); pErr == nil {
 		ov.EstProbateFeeLocal = prob
 	}
-
-	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	face, tCcy, src := activeTermLifeCoverage(ws, e.Components, actor.ID, scaledWage, cc.Currency)
 	ov.TermLifeFaceLocal = face
 	ov.TermLifeSource = src
@@ -180,15 +264,36 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 		if cEnt == nil || !cEnt.Alive {
 			continue
 		}
-		if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, e.Components, modern.CompPerson); okC && cpc.AgeYears < 18 {
-			ov.MinorChildrenCount++
-			switch modern.RelationCustody(edge) {
-			case modern.CustodyPrimaryActor:
-				hasPrimaryActor = true
-			case modern.CustodyPrimaryOther:
-				hasPrimaryOther = true
-			default:
-				hasShared = true
+		if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, e.Components, modern.CompPerson); okC {
+			activeTrusts := 0
+			var escrowSum kernel.Amount
+			for _, tf := range cpc.TrustFunds {
+				if tf.Kind == modern.TrustKindChildTrust && (tf.Status == modern.TrustStatusLocked || tf.Status == modern.TrustStatusStipulationPending) {
+					activeTrusts++
+					if tf.EscrowEntityID != 0 {
+						escrowSum += modern.ConvertCurrencyFX(ws, ws.Ledger.Balance(tf.EscrowEntityID, tf.Currency), tf.Currency, cc.Currency)
+					}
+				}
+			}
+			ov.ChildTrusts = append(ov.ChildTrusts, ChildTrustCandidateDTO{
+				ChildID:          cEnt.ID,
+				ChildName:        e.RenderTextRef(lang, cEnt.NameRef),
+				AgeYears:         cpc.AgeYears,
+				ActiveTrustCount: activeTrusts,
+				TotalEscrowLocal: escrowSum,
+				TotalEscrowText:  e.FormatDisplayMoney(escrowSum, cc.Currency),
+				Currency:         cc.Currency,
+			})
+			if cpc.AgeYears < 18 {
+				ov.MinorChildrenCount++
+				switch modern.RelationCustody(edge) {
+				case modern.CustodyPrimaryActor:
+					hasPrimaryActor = true
+				case modern.CustodyPrimaryOther:
+					hasPrimaryOther = true
+				default:
+					hasShared = true
+				}
 			}
 		}
 	}
@@ -277,26 +382,44 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 		return cmp.Compare(a.BusinessID, b.BusinessID)
 	})
 
-	// Preview estate shares on remaining net local cash.
+	// Preview estate shares on remaining net local cash (honoring tax-exempt charity bequest).
+	slices.SortFunc(ov.ChildTrusts, func(a, b ChildTrustCandidateDTO) int {
+		return cmp.Compare(a.ChildID, b.ChildID)
+	})
 	netDist := max(afterTax-ov.EstProbateFeeLocal, 0)
-	if netDist > 0 {
-		spouseID, children := collectLivingEstateFamily(ws, e.Components, actor.ID)
+	if netDist > 0 || taxExemptCharityAmt > 0 {
 		fallback := ov.PrimaryHeirID
 		if fallback == 0 && len(ov.HeirCandidates) > 0 {
 			fallback = ov.HeirCandidates[0].PersonID
 		}
-		shares := modern.ComputeEstateDistribution(modern.EstateDistInput{
-			NetDistributable: netDist,
-			ISO3:             cc.ISO3,
-			Tradition:        ov.EffectiveHeirship,
-			Will:             soc.Will,
-			SpouseID:         spouseID,
-			Children:         children,
-			FallbackHeirID:   fallback,
-		})
+		distWill := soc.Will
+		if distWill.Preset == modern.WillPresetCharityLegacy {
+			distWill.Preset = modern.WillPresetEqualFamily
+		}
+		var shares []modern.EstateShare
+		if netDist > 0 {
+			shares = modern.ComputeEstateDistribution(modern.EstateDistInput{
+				NetDistributable: netDist,
+				ISO3:             cc.ISO3,
+				Tradition:        ov.EffectiveHeirship,
+				Will:             distWill,
+				SpouseID:         spouseID,
+				Children:         children,
+				FallbackHeirID:   fallback,
+			})
+		}
+		if taxExemptCharityAmt > 0 {
+			shares = append(shares, modern.EstateShare{RecipientID: charityPoolForPreview, Amount: taxExemptCharityAmt, Role: "charity"})
+		}
 		for _, s := range shares {
 			rName := fmt.Sprintf("#%d", s.RecipientID)
-			if rEnt := ws.Entities.Get(s.RecipientID); rEnt != nil {
+			if s.Role == "charity" {
+				if ov.FoundationActive {
+					rName = pickLangLocal(lang, "Private Family Foundation", "Частный семейный фонд")
+				} else {
+					rName = pickLangLocal(lang, "Charitable Organizations", "Благотворительные организации")
+				}
+			} else if rEnt := ws.Entities.Get(s.RecipientID); rEnt != nil {
 				rName = e.RenderTextRef(lang, rEnt.NameRef)
 			}
 			ov.PreviewShares = append(ov.PreviewShares, EstateSharePreviewDTO{

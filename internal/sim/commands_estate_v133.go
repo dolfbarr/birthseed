@@ -34,6 +34,7 @@ type SetWillPayload struct {
 	PrimaryHeirID   kernel.EntityID `json:"primary_heir_id,omitempty"`
 	GuardianID      kernel.EntityID `json:"guardian_id,omitempty"`
 	CivilWillOptOut bool            `json:"civil_will_opt_out,omitempty"`
+	CharityShareBps int64           `json:"charity_share_bps,omitempty"`
 }
 
 type setWillPlan struct {
@@ -42,6 +43,7 @@ type setWillPlan struct {
 	PrimaryHeirID   kernel.EntityID
 	GuardianID      kernel.EntityID
 	CivilWillOptOut bool
+	CharityShareBps int64
 	NotaryFee       kernel.Amount
 	Currency        kernel.ResourceID
 	HHPoolID        kernel.EntityID
@@ -68,7 +70,8 @@ func (h *setWillHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if trimmedPreset != "" &&
 		trimmedPreset != modern.WillPresetIntestate &&
 		trimmedPreset != modern.WillPresetEqualFamily &&
-		trimmedPreset != modern.WillPresetPrimaryHeir {
+		trimmedPreset != modern.WillPresetPrimaryHeir &&
+		trimmedPreset != modern.WillPresetCharityLegacy {
 		return ActionPlan{}, fmt.Errorf("%w: unknown will preset %q", ErrInvalidCommand, p.Preset)
 	}
 	preset := modern.NormalizeWillPreset(trimmedPreset)
@@ -96,6 +99,14 @@ func (h *setWillHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
 	curPreset := modern.NormalizeWillPreset(soc.Will.Preset)
+	var charityShareBps int64
+	if preset == modern.WillPresetCharityLegacy {
+		inBps := p.CharityShareBps
+		if inBps <= 0 {
+			inBps = soc.Will.CharityShareBps
+		}
+		charityShareBps = modern.ComputeEstateCharityShareBps(modern.WillConfig{CharityShareBps: inBps})
+	}
 	var notaryFee kernel.Amount
 	if curPreset == modern.WillPresetIntestate && preset != modern.WillPresetIntestate {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
@@ -144,6 +155,7 @@ func (h *setWillHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			PrimaryHeirID:   p.PrimaryHeirID,
 			GuardianID:      p.GuardianID,
 			CivilWillOptOut: p.CivilWillOptOut,
+			CharityShareBps: charityShareBps,
 			NotaryFee:       notaryFee,
 			Currency:        cc.Currency,
 			HHPoolID:        cc.HouseholdPoolID,
@@ -174,6 +186,7 @@ func (h *setWillHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		PrimaryHeirID:   p.PrimaryHeirID,
 		GuardianID:      p.GuardianID,
 		CivilWillOptOut: p.CivilWillOptOut,
+		CharityShareBps: p.CharityShareBps,
 	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc); err != nil {
 		return err

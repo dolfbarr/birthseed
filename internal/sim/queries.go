@@ -313,6 +313,75 @@ type DebtRow struct {
 	MissedStreak int
 }
 
+// AngelOfferDTO projects one quarterly rotating startup angel investment offer.
+type AngelOfferDTO struct {
+	Slot           int
+	DealName       string
+	SectorID       string
+	SectorText     string
+	MaturityMonths int
+	MinTicketLocal kernel.Amount
+	MinTicketText  string
+	MaxTicketLocal kernel.Amount
+	MaxTicketText  string
+	MinTicketUSD   kernel.Amount
+	TechWaveBonus  float64
+	InvestorEdge   float64
+}
+
+// LPFundOfferDTO projects one semi-annual institutional VC growth or PE buyout fund offering.
+type LPFundOfferDTO struct {
+	Slot           int
+	FundName       string
+	Strategy       string
+	StrategyText   string
+	SectorID       string
+	SectorText     string
+	LockupMonths   int
+	MinCommitLocal kernel.Amount
+	MinCommitText  string
+	MaxCommitLocal kernel.Amount
+	MaxCommitText  string
+	MinCommitUSD   kernel.Amount
+	InitialCallPct int
+	TechWaveBonus  float64
+}
+
+// AngelHoldingDTO projects an active or settled angel startup position.
+type AngelHoldingDTO struct {
+	ID            string
+	DealName      string
+	SectorID      string
+	SectorText    string
+	Currency      kernel.ResourceID
+	InvestedLocal kernel.Amount
+	InvestedText  string
+	PayoutText    string
+	Status        string
+	StatusText    string
+	MonthsLeft    int
+	ExitMultiple  float64
+}
+
+// LPFundHoldingDTO projects an active or matured VC/PE LP commitment.
+type LPFundHoldingDTO struct {
+	ID                 string
+	FundName           string
+	Strategy           string
+	StrategyText       string
+	SectorID           string
+	Currency           kernel.ResourceID
+	CommittedText      string
+	CalledText         string
+	NAVText            string
+	DistributedText    string
+	Status             string
+	StatusText         string
+	MonthsLeft         int
+	RemainingCalls     int
+	DilutionPenaltyPct float64
+}
+
 // MarketsView projects Tab 2 (Markets & Assets/Debt).
 type MarketsView struct {
 	Equities                    []EquityRow
@@ -323,6 +392,13 @@ type MarketsView struct {
 	OffshoreBalanceUSD          kernel.Amount
 	OffshoreAnnualRate          float64
 	OffshorePrivateBankEligible bool
+	AngelOffers                 []AngelOfferDTO
+	LPOffers                    []LPFundOfferDTO
+	ActiveAngels                []AngelHoldingDTO
+	ActiveLPs                   []LPFundHoldingDTO
+	AngelAccredited             bool
+	LPQualified                 bool
+	InvestorContactCount        int
 }
 
 // CareerOptionRow projects a pack career role for the Career tab with human-readable grade, branch, salary, and gating.
@@ -459,6 +535,7 @@ type LoanRow struct {
 	RemainingMonths     int
 	CanRefinance        bool
 	RefiBlockReason     string
+	MarginCallCount     int
 }
 
 // HousingTierOption describes one selectable residential rental tier for HousingModal.
@@ -789,6 +866,26 @@ type CharacterView struct {
 	CreditLineUsedLocal        kernel.Amount
 	CreditLineLimitText        string
 	CreditLineUsedText         string
+	SBLOCLoanID                kernel.EntityID
+	SBLOCCollateralLocal       kernel.Amount
+	SBLOCCollateralText        string
+	SBLOCLimitLocal            kernel.Amount
+	SBLOCLimitText             string
+	SBLOCUsedLocal             kernel.Amount
+	SBLOCUsedText              string
+	SBLOCLTVPct                float64
+	SBLOCAnnualRate            float64
+	SBLOCMarginCallCount       int
+	FoundationActive           bool
+	FoundationFocus            string
+	FoundationFocusLabel       string
+	FoundationCorpusLocal      kernel.Amount
+	FoundationCorpusText       string
+	FoundationGrantsPaidText   string
+	TotalCharityDonatedText    string
+	ActiveAngelCount           int
+	ActiveLPCount              int
+	HasPhilanthropistTrait     bool
 	ActiveLoans                []LoanRow
 	Employed                   bool
 	Retired                    bool
@@ -4220,6 +4317,12 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 	var offshoreUSD kernel.Amount
 	var offshoreRate float64
 	var offshoreEligible bool
+	var angelOffers []AngelOfferDTO
+	var lpOffers []LPFundOfferDTO
+	var activeAngels []AngelHoldingDTO
+	var activeLPs []LPFundHoldingDTO
+	var angelAccredited, lpQualified bool
+	var investorContacts int
 	if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson); okPC {
 			var resCity *modern.CityComponent
@@ -4230,10 +4333,14 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			}
 			var resCC *modern.CountryComponent
 			policyRate := 0.04
+			localCcy := kernel.ReserveCurrency
 			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 				policyRate = cEnt.BaseStats["modern:stat:policy_rate"]
 				if rcc, okRC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); okRC {
 					resCC = &rcc
+					if rcc.Currency != "" {
+						localCcy = rcc.Currency
+					}
 				}
 			}
 			var carPtr *modern.CareerComponent
@@ -4251,6 +4358,103 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			offshoreUSD = pc.OffshoreBalanceUSD
 			offshoreEligible = pc.OffshoreBalanceUSD >= modern.OffshorePrivateBankMinUSD
 			offshoreRate = modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
+
+			_, hasAngel, hasVC, invCnt := modern.ComputeInvestorEdge(ws, actorID)
+			investorContacts = invCnt
+			nwUSD := e.NetWorthUSD(actorID)
+			angelAccredited = nwUSD >= modern.AngelMinNetWorthUSD || hasAngel
+			lpQualified = nwUSD >= modern.LPMinNetWorthUSD || hasVC
+			for _, o := range modern.GenerateDeterministicAngelOffers(ws, e.Components, actorID, ws.Clock.Tick) {
+				minLoc := modern.ConvertCurrencyFX(ws, o.MinTicketUSD, kernel.ReserveCurrency, localCcy)
+				maxLoc := modern.ConvertCurrencyFX(ws, o.MaxTicketUSD, kernel.ReserveCurrency, localCcy)
+				angelOffers = append(angelOffers, AngelOfferDTO{
+					Slot:           o.Slot,
+					DealName:       pickLangLocal(lang, o.DealNameEN, o.DealNameRU),
+					SectorID:       o.SectorID,
+					SectorText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+o.SectorID, nil)),
+					MaturityMonths: o.MaturityMonths,
+					MinTicketLocal: minLoc,
+					MinTicketText:  e.FormatDisplayMoney(minLoc, localCcy),
+					MaxTicketLocal: maxLoc,
+					MaxTicketText:  e.FormatDisplayMoney(maxLoc, localCcy),
+					MinTicketUSD:   o.MinTicketUSD,
+					TechWaveBonus:  o.TechWaveBonus,
+					InvestorEdge:   o.InvestorEdge,
+				})
+			}
+			for _, o := range modern.GenerateDeterministicLPOffers(ws, e.Components, actorID, ws.Clock.Tick) {
+				minLoc := modern.ConvertCurrencyFX(ws, o.MinCommitUSD, kernel.ReserveCurrency, localCcy)
+				maxLoc := modern.ConvertCurrencyFX(ws, o.MaxCommitUSD, kernel.ReserveCurrency, localCcy)
+				lpOffers = append(lpOffers, LPFundOfferDTO{
+					Slot:           o.Slot,
+					FundName:       pickLangLocal(lang, o.FundNameEN, o.FundNameRU),
+					Strategy:       o.Strategy,
+					StrategyText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.lp.strategy."+o.Strategy, nil)),
+					SectorID:       o.SectorID,
+					SectorText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+o.SectorID, nil)),
+					LockupMonths:   o.LockupMonths,
+					MinCommitLocal: minLoc,
+					MinCommitText:  e.FormatDisplayMoney(minLoc, localCcy),
+					MaxCommitLocal: maxLoc,
+					MaxCommitText:  e.FormatDisplayMoney(maxLoc, localCcy),
+					MinCommitUSD:   o.MinCommitUSD,
+					InitialCallPct: int(modern.LPInitialCallBps / 100),
+					TechWaveBonus:  o.TechWaveBonus,
+				})
+			}
+			for _, a := range pc.AngelInvestments {
+				mLeft := 0
+				if a.Status == modern.PrivateWealthStatusActive && a.MaturityTick > ws.Clock.Tick {
+					mLeft = int(a.MaturityTick - ws.Clock.Tick)
+				}
+				stText := pickLangLocal(lang, "Locked", "В работе")
+				if a.Status == modern.PrivateWealthStatusExited {
+					stText = pickLangLocal(lang, "Exited", "Выход")
+				} else if a.Status == modern.PrivateWealthStatusWrittenOff {
+					stText = pickLangLocal(lang, "Written off", "Списано")
+				}
+				activeAngels = append(activeAngels, AngelHoldingDTO{
+					ID:            a.ID,
+					DealName:      pickLangLocal(lang, a.DealNameEN, a.DealNameRU),
+					SectorID:      a.SectorID,
+					SectorText:    e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+a.SectorID, nil)),
+					Currency:      a.Currency,
+					InvestedLocal: a.InvestedLocal,
+					InvestedText:  e.FormatDisplayMoney(a.InvestedLocal, a.Currency),
+					PayoutText:    e.FormatDisplayMoney(a.ExitPayoutLocal, a.Currency),
+					Status:        a.Status,
+					StatusText:    stText,
+					MonthsLeft:    mLeft,
+					ExitMultiple:  a.ExitMultiple,
+				})
+			}
+			for _, lp := range pc.LPFundCommitments {
+				mLeft := 0
+				if lp.Status == modern.PrivateWealthStatusActive && lp.MaturityTick > ws.Clock.Tick {
+					mLeft = int(lp.MaturityTick - ws.Clock.Tick)
+				}
+				stText := pickLangLocal(lang, "Active", "Активен")
+				if lp.Status == modern.PrivateWealthStatusMatured {
+					stText = pickLangLocal(lang, "Matured", "Погашен")
+				}
+				activeLPs = append(activeLPs, LPFundHoldingDTO{
+					ID:                 lp.ID,
+					FundName:           pickLangLocal(lang, lp.FundNameEN, lp.FundNameRU),
+					Strategy:           lp.Strategy,
+					StrategyText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.lp.strategy."+lp.Strategy, nil)),
+					SectorID:           lp.SectorID,
+					Currency:           lp.Currency,
+					CommittedText:      e.FormatDisplayMoney(lp.CommittedLocal, lp.Currency),
+					CalledText:         e.FormatDisplayMoney(lp.CalledLocal, lp.Currency),
+					NAVText:            e.FormatDisplayMoney(lp.CurrentNAVLocal, lp.Currency),
+					DistributedText:    e.FormatDisplayMoney(lp.DistributedLocal, lp.Currency),
+					Status:             lp.Status,
+					StatusText:         stText,
+					MonthsLeft:         mLeft,
+					RemainingCalls:     lp.RemainingCalls,
+					DilutionPenaltyPct: float64(lp.DilutionPenaltyBps) / 100.0,
+				})
+			}
 		}
 	}
 
@@ -4263,6 +4467,13 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		OffshoreBalanceUSD:          offshoreUSD,
 		OffshoreAnnualRate:          offshoreRate,
 		OffshorePrivateBankEligible: offshoreEligible,
+		AngelOffers:                 angelOffers,
+		LPOffers:                    lpOffers,
+		ActiveAngels:                activeAngels,
+		ActiveLPs:                   activeLPs,
+		AngelAccredited:             angelAccredited,
+		LPQualified:                 lpQualified,
+		InvestorContactCount:        investorContacts,
 	}
 }
 
@@ -4498,12 +4709,44 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 					v.UnionDuesLocal = modern.ComputeUnionMonthlyDues(unionSalLocal, scaledW)
 					v.UnionDuesText = e.FormatDisplayMoney(v.UnionDuesLocal, curCC.Currency)
 					for _, ln := range v.ActiveLoans {
-						if ln.LoanKind == modern.LoanKindCreditLine {
+						switch ln.LoanKind {
+						case modern.LoanKindCreditLine:
 							v.CreditLineUsedLocal += modern.ConvertCurrencyFX(ws, ln.RemainingPrincipal, ln.Currency, curCC.Currency)
+						case modern.LoanKindSBLOC:
+							v.SBLOCLoanID = ln.LoanID
+							v.SBLOCUsedLocal += modern.ConvertCurrencyFX(ws, ln.RemainingPrincipal, ln.Currency, curCC.Currency)
+							v.SBLOCMarginCallCount += ln.MarginCallCount
 						}
 					}
 					v.CreditLineLimitText = e.FormatDisplayMoney(v.CreditLineLimitLocal, curCC.Currency)
 					v.CreditLineUsedText = e.FormatDisplayMoney(v.CreditLineUsedLocal, curCC.Currency)
+
+					collatLocal, _, _ := modern.ComputeEligibleSBLOCCollateral(ws, e.Components, actor.ID, curCC.Currency)
+					v.SBLOCCollateralLocal = collatLocal
+					v.SBLOCCollateralText = e.FormatDisplayMoney(collatLocal, curCC.Currency)
+					v.SBLOCLimitLocal = modern.ComputeSBLOCMaxLimit(collatLocal)
+					v.SBLOCLimitText = e.FormatDisplayMoney(v.SBLOCLimitLocal, curCC.Currency)
+					v.SBLOCUsedText = e.FormatDisplayMoney(v.SBLOCUsedLocal, curCC.Currency)
+					v.SBLOCLTVPct = modern.ComputeSBLOCLTV(v.SBLOCUsedLocal, collatLocal) * 100.0
+					spreadAdd, _, _ := macroCreditHooks(ws, e.Components, pc.ResidenceCountryID)
+					pRate := 0.04
+					if ct := ws.Entities.Get(pc.ResidenceCountryID); ct != nil {
+						pRate = ct.BaseStats["modern:stat:policy_rate"]
+					}
+					v.SBLOCAnnualRate, _ = modern.ComputeSBLOCAnnualRate(pRate, spreadAdd)
+					v.TotalCharityDonatedText = e.FormatDisplayMoney(pc.TotalCharityDonatedUSD, kernel.ReserveCurrency)
+					v.HasPhilanthropistTrait = modern.HasTrait(pc.EarnedTraits, modern.EarnedPhilanthropist)
+					v.ActiveAngelCount, v.ActiveLPCount = modern.SortedActiveAngelAndLPCounts(pc)
+					if pc.Foundation != nil {
+						v.FoundationActive = true
+						v.FoundationFocus = modern.NormalizeFoundationFocus(pc.Foundation.Focus)
+						v.FoundationFocusLabel = e.RenderTextRef(lang, kernel.NewTextRef("modern.foundation.focus."+v.FoundationFocus, nil))
+						if pc.Foundation.EscrowEntityID != 0 {
+							v.FoundationCorpusLocal = ws.Ledger.Balance(pc.Foundation.EscrowEntityID, pc.Foundation.Currency)
+							v.FoundationCorpusText = e.FormatDisplayMoney(v.FoundationCorpusLocal, pc.Foundation.Currency)
+						}
+						v.FoundationGrantsPaidText = e.FormatDisplayMoney(pc.Foundation.TotalGrantsPaid, pc.Foundation.Currency)
+					}
 				}
 			}
 			v.HousingMode = pc.HousingMode
@@ -6281,6 +6524,7 @@ func (e *Engine) QueryLoans(lang string) []LoanRow {
 			RemainingMonths:     lc.RemainingMonths,
 			CanRefinance:        canRefi,
 			RefiBlockReason:     refiReason,
+			MarginCallCount:     lc.MarginCallCount,
 		})
 	}
 	return out
@@ -6748,6 +6992,8 @@ func loanKindLabel(lang, kind string) string {
 		return pickLangLocal(lang, "Auto Loan", "Автокредит")
 	case modern.LoanKindCreditLine:
 		return pickLangLocal(lang, "Credit Line", "Кредитная линия")
+	case modern.LoanKindSBLOC:
+		return pickLangLocal(lang, "SBLOC", "Кредит под портфель")
 	default:
 		return pickLangLocal(lang, "Mortgage", "Ипотека")
 	}

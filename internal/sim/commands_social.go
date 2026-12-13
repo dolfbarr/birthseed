@@ -1928,6 +1928,19 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		for _, edge := range slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwes)) {
 			if loanEnt := ws.Entities.Get(edge.To); loanEnt != nil && loanEnt.Kind == kernel.KindLoan {
 				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan); okL {
+					if lc.LoanKind == modern.LoanKindSBLOC && lc.RemainingPrincipal > 0 {
+						lender := lc.LenderID
+						if lender == 0 {
+							lender = p.HHPoolID
+						}
+						if lender != 0 {
+							avail := ws.Ledger.Balance(p.FromID, lc.Currency)
+							payAmt := min(avail, lc.RemainingPrincipal)
+							if payAmt > 0 {
+								_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, lender, lc.Currency, payAmt, "estate:sbloc_payoff", false)
+							}
+						}
+					}
 					if lc.ContractID != 0 {
 						if c := ws.Contracts.Get(lc.ContractID); c != nil {
 							c.ArrearsAmount = 0
@@ -2057,7 +2070,114 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 
-	// Step 3 & Step 4 (Cash): Estate tax above exemption + 2%/5% probate + Forced Heirship distribution in sorted currency order.
+	// Step 2e (v0.20.5 Child Trust 36-month deathbed clawback, Foundation stewardship, & Angel/LP transfers).
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		if fromPC, hasFromPC, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); hasFromPC {
+			fromDirty := false
+			if !p.FromAlive && p.InheritanceTaxRate > 0 && p.TreasuryID != 0 {
+				var clawbackTaxTotal kernel.Amount
+				for _, ce := range ws.Graph.Outgoing(p.FromID, kernel.RelChild) {
+					cEnt := ws.Entities.Get(ce.To)
+					if cEnt == nil || !cEnt.Alive {
+						continue
+					}
+					childPC, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson)
+					if !okC {
+						continue
+					}
+					for _, tf := range childPC.TrustFunds {
+						if tf.Kind != modern.TrustKindChildTrust || tf.GrantorID != p.FromID || tf.EscrowEntityID == 0 {
+							continue
+						}
+						if ws.Clock.Tick-tf.CreatedTick > modern.ChildTrustClawbackTicks {
+							continue
+						}
+						if tf.Status != modern.TrustStatusLocked && tf.Status != modern.TrustStatusStipulationPending {
+							continue
+						}
+						clawBal := ws.Ledger.Balance(tf.EscrowEntityID, tf.Currency)
+						if clawBal <= 0 {
+							continue
+						}
+						fx := ws.Ledger.FXRates[tf.Currency]
+						if fx <= 0 {
+							fx = 1.0
+						}
+						estBal := ws.Ledger.Balance(p.FromID, tf.Currency)
+						taxWith := modern.ComputeEstateTaxLocal(estBal+clawBal, p.InheritanceTaxRate, p.ISO3, fx)
+						taxBase := modern.ComputeEstateTaxLocal(estBal, p.InheritanceTaxRate, p.ISO3, fx)
+						marginal := max(taxWith-taxBase, 0)
+						if marginal <= 0 {
+							continue
+						}
+						paidFromEstate := min(estBal, marginal)
+						if paidFromEstate > 0 && ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.TreasuryID, tf.Currency, paidFromEstate, "estate:trust_clawback_tax", false) == nil {
+							clawbackTaxTotal += paidFromEstate
+							marginal -= paidFromEstate
+						}
+						if marginal > 0 {
+							remFromTrust := min(clawBal, marginal)
+							if remFromTrust > 0 && ws.Ledger.Transfer(ws.Clock.Tick, tf.EscrowEntityID, p.TreasuryID, tf.Currency, remFromTrust, "estate:trust_clawback_tax", false) == nil {
+								clawbackTaxTotal += remFromTrust
+							}
+						}
+					}
+				}
+				if clawbackTaxTotal > 0 {
+					ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.child_trust_clawback", map[string]kernel.ParamValue{
+						"Amount": kernel.MoneyValParam(clawbackTaxTotal, p.LocalCcy),
+					}), nil)
+				}
+			}
+
+			if fromPC.Foundation != nil {
+				if heirPC.Foundation == nil {
+					cp := *fromPC.Foundation
+					heirPC.Foundation = &cp
+				} else if fromPC.Foundation.EscrowEntityID != 0 && heirPC.Foundation.EscrowEntityID != 0 {
+					balF := ws.Ledger.Balance(fromPC.Foundation.EscrowEntityID, fromPC.Foundation.Currency)
+					if balF > 0 && fromPC.Foundation.Currency == heirPC.Foundation.Currency {
+						if ws.Ledger.Transfer(ws.Clock.Tick, fromPC.Foundation.EscrowEntityID, heirPC.Foundation.EscrowEntityID, fromPC.Foundation.Currency, balF, "foundation:merge", false) == nil {
+							heirPC.Foundation.InitialCorpus += balF
+						}
+					} else if balF > 0 && p.HHPoolID != 0 {
+						conv := modern.ConvertCurrencyFX(ws, balF, fromPC.Foundation.Currency, heirPC.Foundation.Currency)
+						_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, fromPC.Foundation.EscrowEntityID, heirPC.Foundation.EscrowEntityID, heirPC.Foundation.Currency, fromPC.Foundation.Currency, conv, 10_000_000_000, "foundation:merge")
+						heirPC.Foundation.InitialCorpus += conv
+					}
+					heirPC.Foundation.TotalGrantsPaid += fromPC.Foundation.TotalGrantsPaid
+				}
+				fromPC.Foundation = nil
+				heirPCDirty = true
+				fromDirty = true
+			}
+			for _, a := range fromPC.AngelInvestments {
+				if a.Status == modern.PrivateWealthStatusActive {
+					heirPC.AngelInvestments = append(heirPC.AngelInvestments, a)
+					heirPCDirty = true
+				}
+			}
+			if len(fromPC.AngelInvestments) > 0 {
+				fromPC.AngelInvestments = nil
+				fromDirty = true
+			}
+			for _, lp := range fromPC.LPFundCommitments {
+				if lp.Status == modern.PrivateWealthStatusActive {
+					heirPC.LPFundCommitments = append(heirPC.LPFundCommitments, lp)
+					heirPCDirty = true
+				}
+			}
+			if len(fromPC.LPFundCommitments) > 0 {
+				fromPC.LPFundCommitments = nil
+				fromDirty = true
+			}
+			if fromDirty {
+				_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fromPC)
+			}
+		}
+	}
+
+	// Step 3 & Step 4 (Cash): Tax-exempt Charity Legacy bequest + Estate tax above exemption + 2%/5% probate + Forced Heirship distribution in sorted currency order.
 	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
 	for ccy := range ws.Ledger.FXRates {
 		ccys = append(ccys, ccy)
@@ -2075,8 +2195,54 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		if bal <= 0 {
 			continue
 		}
+		if p.FromAlive {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HeirID, ccy, bal, "estate:transfer", false)
+			continue
+		}
+
+		if willForSplit.Preset == modern.WillPresetCharityLegacy {
+			charityDest := p.HHPoolID
+			useFoundation := heirPC.Foundation != nil && heirPC.Foundation.EscrowEntityID != 0 && heirPC.Foundation.Currency == ccy
+			if useFoundation {
+				charityDest = heirPC.Foundation.EscrowEntityID
+			}
+			if charityDest != 0 {
+				preShares := modern.ComputeEstateDistribution(modern.EstateDistInput{
+					NetDistributable: bal,
+					ISO3:             p.ISO3,
+					Tradition:        p.EffectiveHeirship,
+					Will:             willForSplit,
+					SpouseID:         spouseID,
+					Children:         children,
+					FallbackHeirID:   p.HeirID,
+					CharityPoolID:    charityDest,
+				})
+				var charityPaid kernel.Amount
+				for _, sh := range preShares {
+					if sh.Role == "charity" && sh.Amount > 0 {
+						if ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, sh.RecipientID, ccy, sh.Amount, "estate:charity_bequest", false) == nil {
+							charityPaid += sh.Amount
+							if useFoundation {
+								heirPC.Foundation.InitialCorpus += sh.Amount
+								heirPCDirty = true
+							}
+						}
+					}
+				}
+				if charityPaid > 0 {
+					ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.charity_legacy_bequest", map[string]kernel.ParamValue{
+						"Amount": kernel.MoneyValParam(charityPaid, ccy),
+					}), nil)
+				}
+			}
+		}
+
+		taxableBal := ws.Ledger.Balance(p.FromID, ccy)
+		if taxableBal <= 0 {
+			continue
+		}
 		fx := ws.Ledger.FXRates[ccy]
-		taxAmt := modern.ComputeEstateTaxLocal(bal, p.InheritanceTaxRate, p.ISO3, fx)
+		taxAmt := modern.ComputeEstateTaxLocal(taxableBal, p.InheritanceTaxRate, p.ISO3, fx)
 		if taxAmt > 0 && p.TreasuryID != 0 {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.TreasuryID, ccy, taxAmt, "estate:inheritance_tax", false)
 		}
@@ -2092,15 +2258,15 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		if rem <= 0 {
 			continue
 		}
-		if p.FromAlive {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HeirID, ccy, rem, "estate:transfer", false)
-			continue
+		distWill := willForSplit
+		if distWill.Preset == modern.WillPresetCharityLegacy {
+			distWill.Preset = modern.WillPresetEqualFamily
 		}
 		shares := modern.ComputeEstateDistribution(modern.EstateDistInput{
 			NetDistributable: rem,
 			ISO3:             p.ISO3,
 			Tradition:        p.EffectiveHeirship,
-			Will:             willForSplit,
+			Will:             distWill,
 			SpouseID:         spouseID,
 			Children:         children,
 			FallbackHeirID:   p.HeirID,

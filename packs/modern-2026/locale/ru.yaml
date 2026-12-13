@@ -4427,6 +4427,8 @@ strings:
     text: "Поровну семье"
   modern.will.primary_heir:
     text: "Основному наследнику"
+  modern.will.charity_legacy:
+    text: "Завещание на благотворительность"
   modern.heirship.common_law_free:
     text: "Свобода завещания (0% резерва)"
   modern.heirship.civil_law_forced:
@@ -6317,3 +6319,73 @@ strings:
     text: "Нанять юриста по землепользованию (70% на рост +25%)"
   modern.story.re_municipal_rezoning_vote.choice_decline:
     text: "Отказаться от перевода и не тратить силы (-2 стресса)"
+  modern.earned.philanthropist:
+    text: "Филантроп"
+  modern.loan_kind.sbloc:
+    text: "Кредит под портфель ценных бумаг"
+  modern.trust_kind.child_trust:
+    text: "Детский семейный траст"
+  modern.pool.foundation:
+    text: "Эндаумент частного фонда"
+  modern.foundation.focus.education:
+    text: "Образование и стипендии"
+  modern.foundation.focus.health:
+    text: "Здравоохранение и медицина"
+  modern.foundation.focus.climate:
+    text: "Чистая энергия и климат"
+  modern.foundation.focus.arts:
+    text: "Культура и искусство"
+  modern.lp.strategy.vc_growth:
+    text: "Венчурный фонд роста"
+  modern.lp.strategy.pe_buyout:
+    text: "Фонд прямых инвестиций"
+  modern.delta.charity_gift:
+    text: "Благотворительность"
+  modern.delta.foundation_corpus:
+    text: "Капитал частного фонда"
+  modern.delta.child_trust:
+    text: "Эскроу детского траста"
+  modern.delta.angel_invest:
+    text: "Ангельская доля"
+  modern.delta.lp_commit:
+    text: "Внесённый капитал фонда"
+  modern.delta.sbloc_balance:
+    text: "Долг под портфель"
+  modern.delta.sbloc_ltv:
+    text: "Доля залога портфеля"
+  modern.chron.charity_donated:
+    text: "Направлено {{.Amount}} на благотворительность (налоговый вычет {{.Rebate}})."
+  modern.chron.philanthropist_earned:
+    text: "Системная благотворительность принесла репутацию и статус филантропа."
+  modern.chron.foundation_established:
+    text: "Учреждён частный благотворительный фонд ({{.Focus}}) с капиталом {{.Amount}}."
+  modern.chron.foundation_endowed:
+    text: "Внесён дополнительный взнос {{.Amount}} в частный фонд ({{.Focus}})."
+  modern.chron.foundation_grant_annual:
+    text: "Частный фонд распределил ежегодный грант 5% на сумму {{.Amount}} ({{.Focus}})."
+  modern.chron.child_trust_created:
+    text: "Открыт детский траст на сумму {{.Amount}} для {{.Child:gen}} с раскрытием в {{.Age}} лет."
+  modern.chron.child_trust_clawback:
+    text: "Правило 36 месяцев доначислило {{.Amount}} налога на недавние детские трасты."
+  modern.chron.charity_legacy_bequest:
+    text: "По завещанию передано {{.Amount}} на благотворительность без налога на наследство."
+  modern.chron.angel_invested:
+    text: "Вложен ангельский чек {{.Amount}} в проект «{{.Deal}}»."
+  modern.chron.angel_exit_win:
+    text: "Ангельская сделка «{{.Deal}}» вышла с результатом {{.Mult}}, вернув {{.Amount}}."
+  modern.chron.angel_writeoff:
+    text: "Стартап «{{.Deal}}» закрылся (списание ангельской доли в ноль)."
+  modern.chron.lp_committed:
+    text: "Оформлено участие в фонде «{{.Fund}}» на {{.Commitment}} (первый транш 25%: {{.Called}})."
+  modern.chron.lp_call_paid:
+    text: "Оплачен плановый транш {{.Amount}} по обязательству в фонде «{{.Fund}}»."
+  modern.chron.lp_call_shortfall:
+    text: "Пропущен транш в фонд «{{.Fund}}» — сработало размытие доли на 15%."
+  modern.chron.lp_matured:
+    text: "Фонд «{{.Fund}}» завершил распределение капитала, выплатив {{.Amount}}."
+  modern.chron.sbloc_drawn:
+    text: "Привлечено {{.Amount}} по кредитной линии под залог портфеля."
+  modern.chron.sbloc_repaid:
+    text: "Погашено {{.Amount}} долга по кредитной линии под залог портфеля."
+  modern.chron.sbloc_margin_call:
+    text: "Просадка портфеля превысила порог 70%: автопродажа снизила заём до {{.Balance}}."

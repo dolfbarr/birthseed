@@ -320,7 +320,7 @@ func (h *prepayLoanHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	if lc.RemainingPrincipal <= 0 {
 		lc.RemainingPrincipal = 0
 		lc.RemainingMonths = 0
-		if lc.LoanKind != modern.LoanKindCreditLine {
+		if lc.LoanKind != modern.LoanKindCreditLine && lc.LoanKind != modern.LoanKindSBLOC {
 			loanEnt.Alive = false
 		}
 		if c := ws.Contracts.Get(p.ContractID); c != nil {
@@ -337,7 +337,7 @@ func (h *prepayLoanHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				}
 			}
 		}
-		if lc.LoanKind != modern.LoanKindCreditLine {
+		if lc.LoanKind != modern.LoanKindCreditLine && lc.LoanKind != modern.LoanKindSBLOC {
 			ctx.Bus.Emit(kernel.Event{
 				Type: modern.EventContractPaidOff, Tick: ws.Clock.Tick, Seq: ws.NextEventSeq(), SourceID: p.ActorID,
 				Payload: modern.ContractPaidOffPayload{ContractID: p.ContractID, PayerID: p.ActorID, PayeeID: p.LenderID, Kind: lc.LoanKind, Resource: p.Currency},

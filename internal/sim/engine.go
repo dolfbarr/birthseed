@@ -473,6 +473,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcileCrimeGovernanceOnLoad(env.SimVersion)
 	e.reconcileWorldDataV3OnLoad(env.SimVersion)
 	e.reconcileV0204RealEstateOnLoad()
+	e.reconcileV0205WealthOnLoad()
 	_ = ensureGlobalBenchmarkMarkets(e.State, e.Components)
 	return env, nil
 }

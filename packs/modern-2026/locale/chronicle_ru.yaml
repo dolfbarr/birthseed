@@ -479,3 +479,37 @@ strings:
     text: "{{.Actor}} {{g:завершил|завершила|завершили}} спор с неплательщиком по объекту «{{.Property}}» {{prep:в:.City:pre}}."
   chron.book.divorce_property_split.v0:
     text: "При разводе {{prep:с:.Target:ins}} {{.Actor}} {{g:урегулировал|урегулировала|урегулировали}} долю в объекте «{{.Property}}» на {{.Amount}}."
+  chron.book.charity_donated.v0:
+    text: "{{.Actor}} {{g:передал|передала|передали}} {{.Amount}} на благотворительность (налоговый вычет {{.Rebate}})."
+  chron.book.philanthropist_earned.v0:
+    text: "Регулярная благотворительность принесла {{.Actor:dat}} репутацию филантропа."
+  chron.book.foundation_established.v0:
+    text: "{{.Actor}} {{g:учредил|учредила|учредили}} частный семейный фонд ({{.Focus}}) с капиталом {{.Amount}}."
+  chron.book.foundation_endowed.v0:
+    text: "{{.Actor}} {{g:пополнил|пополнила|пополнили}} капитал семейного фонда на {{.Amount}}."
+  chron.book.child_trust_created.v0:
+    text: "{{.Actor}} {{g:открыл|открыла|открыли}} детский траст на {{.Amount}} для {{.Child:gen}} с раскрытием в {{.Age}} лет."
+  chron.book.child_trust_clawback.v0:
+    text: "Правило 36 месяцев удержало {{.Amount}} наследственного налога с недавних детских трастов."
+  chron.book.charity_legacy_bequest.v0:
+    text: "По завещанию на благотворительность направлено {{.Amount}} без удержания налога."
+  chron.book.angel_invested.v0:
+    text: "{{.Actor}} {{g:инвестировал|инвестировала|инвестировали}} {{.Amount}} в проект «{{.Deal}}»."
+  chron.book.angel_exit_win.v0:
+    text: "Ангельская ставка на «{{.Deal}}» принесла выход {{.Mult}} и выплату {{.Amount}}."
+  chron.book.angel_writeoff.v0:
+    text: "Стартап «{{.Deal}}» закрылся со списанием вложений."
+  chron.book.lp_committed.v0:
+    text: "{{.Actor}} {{g:вошёл|вошла|вошли}} в фонд «{{.Fund}}» на {{.Commitment}}, оплатив первый транш {{.Called}}."
+  chron.book.lp_call_paid.v0:
+    text: "{{.Actor}} {{g:оплатил|оплатила|оплатили}} транш {{.Amount}} в капитал фонда «{{.Fund}}»."
+  chron.book.lp_call_shortfall.v0:
+    text: "Пропуск взноса в фонд «{{.Fund}}» принёс {{.Actor:dat}} штрафное размытие доли на 15%."
+  chron.book.lp_matured.v0:
+    text: "Завершив инвестиционный цикл, фонд «{{.Fund}}» выплатил {{.Actor:dat}} {{.Amount}}."
+  chron.book.sbloc_drawn.v0:
+    text: "{{.Actor}} {{g:взял|взяла|взяли}} {{.Amount}} под залог портфеля вместо продажи активов."
+  chron.book.sbloc_repaid.v0:
+    text: "{{.Actor}} {{g:погасил|погасила|погасили}} {{.Amount}} по залоговому кредиту под портфель."
+  chron.book.sbloc_margin_call.v0:
+    text: "Просадка портфеля превысила порог 70%: автопродажа бумаг сократила долг до {{.Balance}}."

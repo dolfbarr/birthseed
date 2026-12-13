@@ -952,6 +952,9 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	if err != nil || gross <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: proceeds too small", ErrInvalidCommand)
 	}
+	if err := checkSBLOCCollateralSellGuard(state, h.eng.Components, actor.ID, gross, mc.Currency); err != nil {
+		return ActionPlan{}, err
+	}
 
 	// Capital gains tax on realized profit honoring tax-residency EqCGTExemptMonths holding exemptions + US CBT FTC residual.
 	var capTax, hostCapTax, usResidual kernel.Amount
@@ -1229,6 +1232,11 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	gross := modern.ComputeBondMarketValue(bc, liveYield, state.Clock.Tick)
 	if gross <= 0 {
 		gross = bc.Principal
+	}
+	if bc.MoratoriumUntilTick <= state.Clock.Tick {
+		if err := checkSBLOCCollateralSellGuard(state, h.eng.Components, actor.ID, gross, bc.Currency); err != nil {
+			return ActionPlan{}, err
+		}
 	}
 	costBasis := bc.PurchaseCost
 	if costBasis <= 0 {

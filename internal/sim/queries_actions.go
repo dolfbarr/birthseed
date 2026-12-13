@@ -2548,6 +2548,95 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		MinAge:   18,
 	})
 
+	// 17. Philanthropy, Private Foundations, Angel/VC LP & SBLOC (v0.20.5)
+	estWealth := e.QueryEstateOverview(lang)
+	donAmt := max(estWealth.SuggestedDonationLocal, 10_000)
+	specs = append(specs, ActionSpec{
+		ID:       "money:donate_charity",
+		Category: ActionCatBusinessMoney,
+		Order:    150,
+		Kind:     ActionKindCommand,
+		Title:    pick("Donate to Charity (Tax Deduction)", "Пожертвовать на благотворительность"),
+		Subtitle: pick("Tax rebate ", "Вычет ") + fmt.Sprintf("%.0f%%", estWealth.CharityRebateRatePct) + pick(" · builds reputation", " · повышает репутацию"),
+		Keywords: "charity donate philanthropy tax deduction благотворительность пожертвование филантроп",
+		Command:  hubCmd(CmdDonateCharity, DonateCharityPayload{Amount: donAmt, Cause: modern.FoundationFocusEducation}),
+	})
+	specs = append(specs, ActionSpec{
+		ID:       "money:create_foundation",
+		Category: ActionCatBusinessMoney,
+		Order:    152,
+		Kind:     ActionKindCommand,
+		Title:    pick("Endow Private Family Foundation", "Учредить частный семейный фонд"),
+		Subtitle: estWealth.FoundationMinText + pick(" min · 5%/yr grants", " мин. · гранты 5%/год"),
+		Keywords: "foundation endowment charity legacy grants частный фонд эндаумент гранты",
+		Command:  hubCmd(CmdCreateFoundation, CreateFoundationPayload{Amount: estWealth.FoundationMinLocal, Focus: modern.FoundationFocusEducation}),
+	})
+	if len(estWealth.ChildTrusts) > 0 {
+		ch0 := estWealth.ChildTrusts[0]
+		specs = append(specs, ActionSpec{
+			ID:       "money:create_child_trust",
+			Category: ActionCatBusinessMoney,
+			Order:    154,
+			Kind:     ActionKindCommand,
+			Title:    pick("Create Child Family Trust", "Открыть детский семейный траст"),
+			Subtitle: fmt.Sprintf("%s · %s", ch0.ChildName, estWealth.ChildTrustMinText),
+			Keywords: "child trust escrow inheritance clawback детский траст наследство",
+			Command:  hubCmd(CmdCreateChildTrust, CreateChildTrustPayload{ChildID: ch0.ChildID, Amount: estWealth.ChildTrustMinLocal, UnlockAge: 21, Stipulation: modern.TrustStipNone}),
+		})
+	}
+	if len(mkts.AngelOffers) > 0 {
+		ang0 := mkts.AngelOffers[0]
+		specs = append(specs, ActionSpec{
+			ID:       "money:invest_angel",
+			Category: ActionCatBusinessMoney,
+			Order:    156,
+			Kind:     ActionKindCommand,
+			Title:    pick("Invest Angel Deal: ", "Ангельская сделка: ") + ang0.DealName,
+			Subtitle: fmt.Sprintf("%s · %dm", ang0.MinTicketText, ang0.MaturityMonths),
+			Keywords: "angel startup venture seed deal ангел стартап венчур",
+			Command:  hubCmd(CmdInvestAngel, InvestAngelPayload{OfferSlot: ang0.Slot, TicketUSD: ang0.MinTicketUSD}),
+		})
+	}
+	if len(mkts.LPOffers) > 0 {
+		lp0 := mkts.LPOffers[0]
+		specs = append(specs, ActionSpec{
+			ID:       "money:commit_lp_fund",
+			Category: ActionCatBusinessMoney,
+			Order:    158,
+			Kind:     ActionKindCommand,
+			Title:    pick("Commit VC/PE Fund: ", "Войти в фонд: ") + lp0.FundName,
+			Subtitle: fmt.Sprintf("%s (%d%% call) · %dm", lp0.MinCommitText, lp0.InitialCallPct, lp0.LockupMonths),
+			Keywords: "vc pe fund private equity capital call венчурный фонд частный капитал",
+			Command:  hubCmd(CmdCommitLPFund, CommitLPFundPayload{OfferSlot: lp0.Slot, CommitmentUSD: lp0.MinCommitUSD}),
+		})
+	}
+	if chBiz.SBLOCLimitLocal > chBiz.SBLOCUsedLocal {
+		drawS := max((chBiz.SBLOCLimitLocal-chBiz.SBLOCUsedLocal)/4, 10_000)
+		specs = append(specs, ActionSpec{
+			ID:       "money:draw_sbloc",
+			Category: ActionCatBusinessMoney,
+			Order:    160,
+			Kind:     ActionKindCommand,
+			Title:    pick("Draw Portfolio Credit (SBLOC 50% LTV)", "Взять кредит под портфель (до 50%)"),
+			Subtitle: fmt.Sprintf("%s @ %.2f%%", e.FormatDisplayMoney(drawS, estWealth.Currency), chBiz.SBLOCAnnualRate*100),
+			Keywords: "sbloc margin securities backed loan кредит портфель залог",
+			Command:  hubCmd(CmdDrawSBLOC, DrawSBLOCPayload{Amount: drawS}),
+		})
+	}
+	if chBiz.SBLOCUsedLocal > 0 && chBiz.SBLOCLoanID != 0 {
+		repS := max(chBiz.SBLOCUsedLocal/2, min(chBiz.SBLOCUsedLocal, 10_000))
+		specs = append(specs, ActionSpec{
+			ID:       "money:repay_sbloc",
+			Category: ActionCatBusinessMoney,
+			Order:    162,
+			Kind:     ActionKindCommand,
+			Title:    pick("Repay SBLOC Portfolio Credit", "Погасить кредит под портфель"),
+			Subtitle: chBiz.SBLOCUsedText,
+			Keywords: "repay sbloc margin portfolio loan погасить кредит портфель",
+			Command:  hubCmd(CmdRepaySBLOC, RepaySBLOCPayload{LoanID: chBiz.SBLOCLoanID, Amount: repS}),
+		})
+	}
+
 	return specs
 }
 

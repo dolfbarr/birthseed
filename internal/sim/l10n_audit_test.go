@@ -49,6 +49,7 @@ var (
 		"Archetype": true, "LicenseTag": true, "ActiveSideHustle": true, "RacketID": true, "Role": true, "CaseStage": true,
 		"CivicTrack": true, "PolicyID": true, "ActionKind": true, "TitleKey": true, "TrackMode": true,
 		"FundingStage": true, "NextRoundStage": true, "Ticker": true, "AssetClass": true, "IPOBlockReason": true,
+		"Strategy": true, "FoundationFocus": true, "Stipulation": true,
 	}
 )
 
@@ -246,6 +247,9 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 			"ipo_lockup", "ipo_prereqs_unmet", "funding_cooldown", "funding_prereqs_unmet",
 			"funding_founder_floor", "max_cofounders", "no_eligible_cofounder",
 			"cannot_acquire_own_employer", "no_eligible_target_firm", "lbo_covenant_exceeded",
+			"sbloc_collateral_locked", "sbloc_min_collateral_unmet", "sbloc_ltv_50_exceeded",
+			"philanthropy_arrears_or_bankruptcy", "foundation_min_corpus", "child_trust_cooldown",
+			"angel_accredited_required", "lp_qualified_required",
 		} {
 			rendered := eng.FormatCommandErrorText(lang, errCode)
 			checkString(lang, "FormatCommandErrorText("+errCode+")", rendered)

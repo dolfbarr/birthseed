@@ -1261,6 +1261,42 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Proposed leveraged buyout debt exceeds corporate leverage covenants.", "Кредитная нагрузка при выкупе с плечом превышает допустимый банковский ковенант.")
 	case strings.Contains(lower, "need cash for m&a acquisition"):
 		return pick("Not enough liquid cash on hand for the M&A acquisition equity check.", "Недостаточно наличных средств для внесения собственной доли по сделке поглощения.")
+	case strings.Contains(lower, "sbloc_collateral_locked"):
+		return pick("Cannot sell pledged securities that would raise your SBLOC portfolio LTV above the 50% limit; repay SBLOC first.", "Нельзя продать ценные бумаги под залогом: это поднимет долговую нагрузку свыше 50%; сначала погасите кредит под портфель.")
+	case strings.Contains(lower, "sbloc_min_collateral_unmet"):
+		return pick("Requires at least $10,000 in unlocked stocks, ETFs, commodities, or sovereign bonds to open an SBLOC.", "Требуется от $10 000 в незаблокированных акциях, облигациях или фондах для открытия кредита под портфель.")
+	case strings.Contains(lower, "sbloc_ltv_50_exceeded"):
+		return pick("Requested draw exceeds the 50% SBLOC loan-to-value collateral ceiling.", "Запрошенная сумма превышает лимит залога 50% по кредитной линии под портфель.")
+	case strings.Contains(lower, "no active sbloc balance to repay"):
+		return pick("No active portfolio-backed credit balance to repay.", "Нет активной задолженности по кредиту под портфель.")
+	case strings.Contains(lower, "insufficient funds to repay sbloc"):
+		return pick("Not enough liquid funds to repay the requested SBLOC amount.", "Недостаточно средств для погашения указанной суммы по кредиту под портфель.")
+	case strings.Contains(lower, "philanthropy_arrears_or_bankruptcy"):
+		return pick("Charitable endowments and child trusts are unavailable while bankrupt or carrying overdue debt arrears.", "Пожертвования, частные фонды и детские трасты недоступны при банкротстве или просроченных долгах.")
+	case strings.Contains(lower, "foundation_min_corpus"):
+		return pick("Endowing a new Private Family Foundation requires at least $100,000 initial corpus.", "Учреждение нового частного семейного фонда требует начального капитала от $100 000.")
+	case strings.Contains(lower, "child_trust_cooldown"):
+		return pick("Creating another child trust has a 12-month cooldown.", "Перезарядка создания детского траста — 12 месяцев.")
+	case strings.Contains(lower, "child_trust_requires_living_child"):
+		return pick("Requires a living child below the selected trust unlock age.", "Требуется живой ребёнок младше выбранного возраста раскрытия траста.")
+	case strings.Contains(lower, "child_trust_age_reached"):
+		return pick("Selected child has already reached or exceeded this trust unlock age.", "Выбранный ребёнок уже достиг указанного возраста раскрытия траста.")
+	case strings.Contains(lower, "child_trust_max_per_child"):
+		return pick("Limit of 2 active child trusts per child reached.", "Достигнут лимит в 2 активных детских траста на одного ребёнка.")
+	case strings.Contains(lower, "child_trust_min_principal"):
+		return pick("Child trust principal must equal at least 1 month of local median formal wage.", "Начальный капитал детского траста должен составлять не менее 1 медианной зарплаты.")
+	case strings.Contains(lower, "angel_accredited_required"):
+		return pick("Angel deals require accredited wealth ($250K+ Net Worth) or an Investor network contact.", "Ангельские сделки доступны при капитале от $250 000 или наличии контакта-инвестора.")
+	case strings.Contains(lower, "lp_qualified_required"):
+		return pick("Private VC/PE LP funds require Qualified Purchaser wealth ($1M+ Net Worth) or a VC network contact.", "Венчурные фонды и фонды выкупа доступны при капитале от $1 млн или связи с венчурным фондом.")
+	case strings.Contains(lower, "angel_max_positions"):
+		return pick("Maximum limit of 6 concurrent active angel deals reached.", "Достигнут предел в 6 одновременных ангельских сделок.")
+	case strings.Contains(lower, "lp_max_positions"):
+		return pick("Maximum limit of 4 concurrent active LP fund commitments reached.", "Достигнут предел в 4 одновременных обязательства в частных фондах.")
+	case strings.Contains(lower, "private_markets_restricted"):
+		return pick("Private market investments are unavailable while incarcerated or bankrupt.", "Частные инвестиции недоступны в заключении или в статусе банкрота.")
+	case strings.Contains(lower, "insufficient funds for charitable gift"), strings.Contains(lower, "insufficient funds to endow foundation"), strings.Contains(lower, "insufficient funds for child trust"), strings.Contains(lower, "insufficient cash for angel ticket"), strings.Contains(lower, "insufficient cash for initial lp capital call"):
+		return pick("Not enough liquid cash on hand for this wealth allocation.", "Недостаточно свободных средств для проведения этой операции.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

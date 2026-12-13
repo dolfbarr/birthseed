@@ -465,3 +465,37 @@ strings:
     text: "{{.Actor}} resolved a non-paying tenant dispute on {{.Property}} in {{.City}}, clearing the unit for new leasing."
   chron.book.divorce_property_split.v0:
     text: "Following divorce from {{.Target}}, {{.Actor}} settled co-owned equity in {{.Property}} for {{.Amount}}."
+  chron.book.charity_donated.v0:
+    text: "{{.Actor}} directed {{.Amount}} to charitable causes, earning a {{.Rebate}} tax rebate."
+  chron.book.philanthropist_earned.v0:
+    text: "Through sustained giving, {{.Actor}} became recognized as a dedicated philanthropist."
+  chron.book.foundation_established.v0:
+    text: "{{.Actor}} founded a perpetual private family foundation focused on {{.Focus}} with {{.Amount}}."
+  chron.book.foundation_endowed.v0:
+    text: "{{.Actor}} expanded the family foundation endowment by {{.Amount}}."
+  chron.book.child_trust_created.v0:
+    text: "{{.Actor}} established a dedicated child trust of {{.Amount}} for {{.Child}} unlocking at age {{.Age}}."
+  chron.book.child_trust_clawback.v0:
+    text: "Estate auditors applied the 36-month lookback rule, collecting {{.Amount}} on recent child trusts."
+  chron.book.charity_legacy_bequest.v0:
+    text: "Executing final testamentary wishes, the estate directed a tax-exempt bequest of {{.Amount}} to charity."
+  chron.book.angel_invested.v0:
+    text: "{{.Actor}} wrote an angel check of {{.Amount}} into {{.Deal}}."
+  chron.book.angel_exit_win.v0:
+    text: "An early angel bet in {{.Deal}} realized a {{.Mult}} exit, paying {{.Amount}}."
+  chron.book.angel_writeoff.v0:
+    text: "Venture bet {{.Deal}} folded, leaving a total write-off."
+  chron.book.lp_committed.v0:
+    text: "{{.Actor}} committed {{.Commitment}} to private fund {{.Fund}}, funding an initial {{.Called}} call."
+  chron.book.lp_call_paid.v0:
+    text: "{{.Actor}} met a {{.Amount}} capital call into {{.Fund}}."
+  chron.book.lp_call_shortfall.v0:
+    text: "Missing a scheduled call in {{.Fund}} forced a 15% dilution penalty on {{.Actor}}'s stake."
+  chron.book.lp_matured.v0:
+    text: "Closing out its multi-year cycle, {{.Fund}} returned {{.Amount}} to {{.Actor}}."
+  chron.book.sbloc_drawn.v0:
+    text: "{{.Actor}} drew {{.Amount}} against liquid securities rather than selling assets."
+  chron.book.sbloc_repaid.v0:
+    text: "{{.Actor}} paid down {{.Amount}} on the portfolio credit line."
+  chron.book.sbloc_margin_call.v0:
+    text: "A market drawdown crossed the 70% LTV margin line, automatically trimming collateral to reduce debt to {{.Balance}}."

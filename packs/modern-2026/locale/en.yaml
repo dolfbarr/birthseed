@@ -4425,6 +4425,8 @@ strings:
     text: "Equal Family Will"
   modern.will.primary_heir:
     text: "Primary Heir Will"
+  modern.will.charity_legacy:
+    text: "Charity Legacy Will"
   modern.heirship.common_law_free:
     text: "Common Law Freedom (0% reserve)"
   modern.heirship.civil_law_forced:
@@ -6315,3 +6317,73 @@ strings:
     text: "Hire land-use counsel for zoning filing (70% +25% value lift)"
   modern.story.re_municipal_rezoning_vote.choice_decline:
     text: "Leave zoning unchanged & avoid the hearing (-2 stress)"
+  modern.earned.philanthropist:
+    text: "Philanthropist"
+  modern.loan_kind.sbloc:
+    text: "Securities-Backed Credit Line (SBLOC)"
+  modern.trust_kind.child_trust:
+    text: "Child Family Trust"
+  modern.pool.foundation:
+    text: "Private Foundation Endowment"
+  modern.foundation.focus.education:
+    text: "Education & Scholarships"
+  modern.foundation.focus.health:
+    text: "Global Health & Medical Research"
+  modern.foundation.focus.climate:
+    text: "Clean Energy & Climate"
+  modern.foundation.focus.arts:
+    text: "Arts & Cultural Heritage"
+  modern.lp.strategy.vc_growth:
+    text: "Venture Growth Fund"
+  modern.lp.strategy.pe_buyout:
+    text: "Buyout Private Equity LP"
+  modern.delta.charity_gift:
+    text: "Charitable Giving"
+  modern.delta.foundation_corpus:
+    text: "Foundation Endowment"
+  modern.delta.child_trust:
+    text: "Child Trust Escrow"
+  modern.delta.angel_invest:
+    text: "Angel Stake"
+  modern.delta.lp_commit:
+    text: "LP Fund Capital Called"
+  modern.delta.sbloc_balance:
+    text: "SBLOC Credit Balance"
+  modern.delta.sbloc_ltv:
+    text: "Portfolio LTV"
+  modern.chron.charity_donated:
+    text: "Donated {{.Amount}} to charity (tax rebate {{.Rebate}})."
+  modern.chron.philanthropist_earned:
+    text: "Sustained philanthropic giving earned the Philanthropist distinction."
+  modern.chron.foundation_established:
+    text: "Established an endowed Private Foundation ({{.Focus}}) with {{.Amount}}."
+  modern.chron.foundation_endowed:
+    text: "Contributed {{.Amount}} to endow the Private Foundation ({{.Focus}})."
+  modern.chron.foundation_grant_annual:
+    text: "Private Foundation disbursed {{.Amount}} in annual 5% grants ({{.Focus}})."
+  modern.chron.child_trust_created:
+    text: "Established an escrowed child trust of {{.Amount}} for {{.Child}} unlocking at age {{.Age}}."
+  modern.chron.child_trust_clawback:
+    text: "36-month lookback clawed back {{.Amount}} in marginal estate tax on recent child trusts."
+  modern.chron.charity_legacy_bequest:
+    text: "Formal will directed a tax-exempt charitable legacy bequest of {{.Amount}}."
+  modern.chron.angel_invested:
+    text: "Invested {{.Amount}} as an angel check into {{.Deal}}."
+  modern.chron.angel_exit_win:
+    text: "Angel investment in {{.Deal}} exited at {{.Mult}}, returning {{.Amount}}."
+  modern.chron.angel_writeoff:
+    text: "Angel investment in {{.Deal}} shut down (written off at 0x)."
+  modern.chron.lp_committed:
+    text: "Committed {{.Commitment}} to {{.Fund}} (initial 25% call {{.Called}})."
+  modern.chron.lp_call_paid:
+    text: "Funded scheduled LP capital call of {{.Amount}} into {{.Fund}}."
+  modern.chron.lp_call_shortfall:
+    text: "Missed LP capital call on {{.Fund}}, triggering 15% ownership dilution."
+  modern.chron.lp_matured:
+    text: "Private fund {{.Fund}} completed liquidation, distributing {{.Amount}} final DPI."
+  modern.chron.sbloc_drawn:
+    text: "Drew {{.Amount}} from your Securities-Backed Credit Line (SBLOC)."
+  modern.chron.sbloc_repaid:
+    text: "Repaid {{.Amount}} toward your SBLOC portfolio credit balance."
+  modern.chron.sbloc_margin_call:
+    text: "Portfolio drawdown crossed 70% LTV margin call; automated liquidation trimmed SBLOC balance to {{.Balance}}."
