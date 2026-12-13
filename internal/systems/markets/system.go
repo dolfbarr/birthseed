@@ -1,6 +1,7 @@
 package markets
 
 import (
+	"fmt"
 	"math"
 
 	"worldline/internal/domain/modern"
@@ -218,6 +219,32 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			divBps := int64(math.Round(divScale * 100_000.0))
 			if nextDiv, dErr := kernel.MulDiv(mc.Price, divBps, 100_000); dErr == nil {
 				mc.QuarterlyDividend = maxAmount(nextDiv, 1)
+			}
+		}
+
+		// Quarterly corporate earnings surprise for listed IPO company stocks.
+		if isQuarter && mc.IsCompanyListing && mc.LastEarningsTick < ws.Clock.Tick {
+			zEarn := kernel.SplitRNG(ws.Seed, "ipo_earnings", mid, ws.Clock.Tick).NormFloat64()
+			rawBps := math.Round((gdp*4.0 + zEarn*0.055) * 10_000.0)
+			if hasCredit {
+				rawBps -= 250
+			}
+			surpriseBps := int64(clampFloat(rawBps, -1200, 1400))
+			if nextP, pErr := kernel.MulDiv(mc.Price, 10_000+surpriseBps, 10_000); pErr == nil {
+				mc.Price = maxAmount(nextP, minEquityPrice)
+			}
+			mc.LastEarningsTick = ws.Clock.Tick
+			mc.LastEarningsSurpriseBps = surpriseBps
+			if ws.ActiveActorID != 0 && len(ws.Graph.FindBetween(ws.ActiveActorID, mid, kernel.RelOwns)) > 0 {
+				sign := "+"
+				if surpriseBps < 0 {
+					sign = ""
+				}
+				ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.ipo_quarterly_earnings", map[string]kernel.ParamValue{
+					"Ticker":   kernel.StrParam(mc.Ticker),
+					"Surprise": kernel.StrParam(fmt.Sprintf("%s%.1f%%", sign, float64(surpriseBps)/100.0)),
+					"Price":    kernel.MoneyValParam(mc.Price, mc.Currency),
+				}), nil)
 			}
 		}
 

@@ -315,21 +315,28 @@ type CityComponent struct {
 
 // MarketComponent stores sector equity pricing, flow slippage state, and 24-tick price history.
 type MarketComponent struct {
-	SectorID             string            `json:"sector_id"`
-	CountryID            kernel.EntityID   `json:"country_id"`
-	Currency             kernel.ResourceID `json:"currency"`
-	Price                kernel.Amount     `json:"price"`
-	PrevPrice            kernel.Amount     `json:"prev_price"`
-	QuarterlyDividend    kernel.Amount     `json:"quarterly_dividend"`
-	MarketDepthUSD       kernel.Amount     `json:"market_depth_usd"`
-	TickSignedFlowUSD    kernel.Amount     `json:"tick_signed_flow_usd"`
-	History              []kernel.Amount   `json:"history,omitempty"` // up to 24 ticks
-	RateSensitivity      float64           `json:"rate_sensitivity"`
-	InflationPassthrough float64           `json:"inflation_passthrough"`
-	Beta                 float64           `json:"beta"`
-	Volatility           float64           `json:"volatility,omitempty"`
-	DividendYieldBase    float64           `json:"dividend_yield_base,omitempty"`
-	LastDividendTick     kernel.Tick       `json:"last_dividend_tick"`
+	SectorID                string            `json:"sector_id"`
+	CountryID               kernel.EntityID   `json:"country_id"`
+	Currency                kernel.ResourceID `json:"currency"`
+	Price                   kernel.Amount     `json:"price"`
+	PrevPrice               kernel.Amount     `json:"prev_price"`
+	QuarterlyDividend       kernel.Amount     `json:"quarterly_dividend"`
+	MarketDepthUSD          kernel.Amount     `json:"market_depth_usd"`
+	TickSignedFlowUSD       kernel.Amount     `json:"tick_signed_flow_usd"`
+	History                 []kernel.Amount   `json:"history,omitempty"` // up to 24 ticks
+	RateSensitivity         float64           `json:"rate_sensitivity"`
+	InflationPassthrough    float64           `json:"inflation_passthrough"`
+	Beta                    float64           `json:"beta"`
+	Volatility              float64           `json:"volatility,omitempty"`
+	DividendYieldBase       float64           `json:"dividend_yield_base,omitempty"`
+	LastDividendTick        kernel.Tick       `json:"last_dividend_tick"`
+	IsCompanyListing        bool              `json:"is_company_listing,omitempty"`
+	IssuerBusinessID        kernel.EntityID   `json:"issuer_business_id,omitempty"`
+	Ticker                  string            `json:"ticker,omitempty"`
+	FounderID               kernel.EntityID   `json:"founder_id,omitempty"`
+	FounderLockupUntil      kernel.Tick       `json:"founder_lockup_until,omitempty"`
+	LastEarningsTick        kernel.Tick       `json:"last_earnings_tick,omitempty"`
+	LastEarningsSurpriseBps int64             `json:"last_earnings_surprise_bps,omitempty"`
 }
 
 // FirmComponent stores state for autonomous AI firms and player-owned companies.
@@ -381,6 +388,19 @@ type FirmComponent struct {
 	FranchiseRoyaltyBps    int64  `json:"franchise_royalty_bps,omitempty"`
 	FranchiseNetworkActive bool   `json:"franchise_network_active,omitempty"`
 	FranchiseNetworkUnits  int    `json:"franchise_network_units,omitempty"`
+
+	// v0.20.2 Co-founders, institutional CapTable, venture rounds, M&A and IPO state (omitempty for snapshot compat).
+	CapTable                      []EquityHolder  `json:"cap_table,omitempty"`
+	FundingStage                  string          `json:"funding_stage,omitempty"`
+	LastValuation                 kernel.Amount   `json:"last_valuation,omitempty"`
+	LastRoundTick                 kernel.Tick     `json:"last_round_tick,omitempty"`
+	BoardPressure                 float64         `json:"board_pressure,omitempty"`
+	StrategicOfferCooldownUntil   kernel.Tick     `json:"strategic_offer_cooldown_until,omitempty"`
+	CofounderDisputeCooldownUntil kernel.Tick     `json:"cofounder_dispute_cooldown_until,omitempty"`
+	BoardPressureCooldownUntil    kernel.Tick     `json:"board_pressure_cooldown_until,omitempty"`
+	PublicMarketID                kernel.EntityID `json:"public_market_id,omitempty"`
+	Ticker                        string          `json:"ticker,omitempty"`
+	IPOLockupUntil                kernel.Tick     `json:"ipo_lockup_until,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.

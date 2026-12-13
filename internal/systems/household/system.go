@@ -587,6 +587,7 @@ func (s *System) buildStressContext(
 	conscriptedActive := ent.Tags[modern.TagConscripted] || modern.IsInAnyActiveConscription(pc.Conscription)
 
 	var selfHeadcounts []int
+	var selfCofRelief []float64
 	var gmManagedCount, bizDistressCount, bizRivalCount, bizDebtCount int
 	var selfRentalCount, vacantRentalCount, agencyRentalCount int
 
@@ -629,6 +630,11 @@ func (s *System) buildStressContext(
 						hc = 1
 					}
 					selfHeadcounts = append(selfHeadcounts, hc)
+					if len(modern.ActiveCofounderIDs(ws, fc)) > 0 {
+						selfCofRelief = append(selfCofRelief, 0.35)
+					} else {
+						selfCofRelief = append(selfCofRelief, 0.0)
+					}
 				}
 				if fc.DistressStreak > 0 {
 					bizDistressCount++
@@ -995,56 +1001,57 @@ func (s *System) buildStressContext(
 	healthAmbOffset += s.v131IdentitySocialStress(ws, ctx, pid, *pc, cc, hasGeo)
 
 	stressIn = modern.OngoingStressInput{
-		AgeYears:                  pc.AgeYears,
-		Retired:                   pc.Retired,
-		SchoolStatus:              pc.SchoolStatus,
-		EnrolledDegree:            enrolledForStress,
-		HasMinor:                  pc.EnrolledMinorMajor != "",
-		Employed:                  employed,
-		CareerRung:                careerRung,
-		CareerBranch:              careerBranch,
-		JobSearchActive:           pc.JobSearchActive,
-		UnemployedMonths:          pc.UnemployedMonths,
-		LiquidRunwayMonths:        runway,
-		SelfManagedBizCount:       len(selfHeadcounts),
-		SelfManagedHeadcounts:     selfHeadcounts,
-		GMManagedBizCount:         gmManagedCount,
-		BizDistressCount:          bizDistressCount,
-		BizRivalReactionCount:     bizRivalCount,
-		BizDebtCount:              bizDebtCount,
-		ActiveSideHustle:          pc.ActiveSideHustle != "",
-		SideHustleAmbientStress:   sideHustleAmbientStress,
-		SelfRentalCount:           selfRentalCount,
-		VacantRentalCount:         vacantRentalCount,
-		AgencyRentalCount:         agencyRentalCount,
-		MinorChildAgesMonths:      minorChildAgesMo,
-		SingleParent:              singleParent,
-		GrandparentSupport:        grandparentSupport,
-		ChildCareTier:             pc.ChildCareTier,
-		LifestyleTier:             pc.LifestyleTier,
-		UpkeepShortfall:           pc.UpkeepShortfallStreak > 0,
-		HasArrears:                hasArrears,
-		LegalStatus:               pc.LegalStatus,
-		EmergencyHousing:          pc.HousingMode == modern.HousingEmergency,
-		Conscripted:               conscriptedActive,
-		LDRActive:                 ldrActive,
-		SocialSupportContacts:     supportCount,
-		ItemStressOffset:          itemStressOffset,
-		ErgonomicOverloadRelief:   agg.HasErgonomicSetup && (employed || isStudent),
-		ActiveTraumas:             pc.ActiveTraumas,
-		Focus:                     focus,
-		Tick:                      ws.Clock.Tick,
-		OnSabbatical:              onSabbatical,
-		OnMedicalLeave:            onMedicalLeave,
-		OnParentalLeave:           onParentalLeave,
-		OnServicePause:            onServicePause,
-		ConscriptionHarshness:     modern.CountryConscriptionPolicyFor(pc.Conscription.CountryISO3).HarshnessMult,
-		ConscriptionCivilian:      pc.Conscription.Status == modern.ConscriptionStatusCivilian,
-		ConscriptionWeekend:       pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription),
-		HealthAmbientStressOffset: healthAmbOffset,
-		HousingMode:               pc.HousingMode,
-		HousingTier:               pc.HousingTier,
-		OvercrowdedSlots:          modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, len(minorChildAgesMo)),
+		AgeYears:                   pc.AgeYears,
+		Retired:                    pc.Retired,
+		SchoolStatus:               pc.SchoolStatus,
+		EnrolledDegree:             enrolledForStress,
+		HasMinor:                   pc.EnrolledMinorMajor != "",
+		Employed:                   employed,
+		CareerRung:                 careerRung,
+		CareerBranch:               careerBranch,
+		JobSearchActive:            pc.JobSearchActive,
+		UnemployedMonths:           pc.UnemployedMonths,
+		LiquidRunwayMonths:         runway,
+		SelfManagedBizCount:        len(selfHeadcounts),
+		SelfManagedHeadcounts:      selfHeadcounts,
+		SelfManagedCofounderRelief: selfCofRelief,
+		GMManagedBizCount:          gmManagedCount,
+		BizDistressCount:           bizDistressCount,
+		BizRivalReactionCount:      bizRivalCount,
+		BizDebtCount:               bizDebtCount,
+		ActiveSideHustle:           pc.ActiveSideHustle != "",
+		SideHustleAmbientStress:    sideHustleAmbientStress,
+		SelfRentalCount:            selfRentalCount,
+		VacantRentalCount:          vacantRentalCount,
+		AgencyRentalCount:          agencyRentalCount,
+		MinorChildAgesMonths:       minorChildAgesMo,
+		SingleParent:               singleParent,
+		GrandparentSupport:         grandparentSupport,
+		ChildCareTier:              pc.ChildCareTier,
+		LifestyleTier:              pc.LifestyleTier,
+		UpkeepShortfall:            pc.UpkeepShortfallStreak > 0,
+		HasArrears:                 hasArrears,
+		LegalStatus:                pc.LegalStatus,
+		EmergencyHousing:           pc.HousingMode == modern.HousingEmergency,
+		Conscripted:                conscriptedActive,
+		LDRActive:                  ldrActive,
+		SocialSupportContacts:      supportCount,
+		ItemStressOffset:           itemStressOffset,
+		ErgonomicOverloadRelief:    agg.HasErgonomicSetup && (employed || isStudent),
+		ActiveTraumas:              pc.ActiveTraumas,
+		Focus:                      focus,
+		Tick:                       ws.Clock.Tick,
+		OnSabbatical:               onSabbatical,
+		OnMedicalLeave:             onMedicalLeave,
+		OnParentalLeave:            onParentalLeave,
+		OnServicePause:             onServicePause,
+		ConscriptionHarshness:      modern.CountryConscriptionPolicyFor(pc.Conscription.CountryISO3).HarshnessMult,
+		ConscriptionCivilian:       pc.Conscription.Status == modern.ConscriptionStatusCivilian,
+		ConscriptionWeekend:        pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription),
+		HealthAmbientStressOffset:  healthAmbOffset,
+		HousingMode:                pc.HousingMode,
+		HousingTier:                pc.HousingTier,
+		OvercrowdedSlots:           modern.ComputeOvercrowdedSlots(pc.HousingMode, pc.HousingTier, len(minorChildAgesMo)),
 	}
 
 	socialAtten := math.Min(0.12, 0.03*float64(supportCount))

@@ -66,6 +66,17 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if v, mErr := kernel.MulDiv(fc.SeedCapital, 1, p.Factor); mErr == nil {
 			fc.SeedCapital = v
 		}
+		if v, mErr := kernel.MulDiv(fc.InvestorPrincipal, 1, p.Factor); mErr == nil {
+			fc.InvestorPrincipal = v
+		}
+		if v, mErr := kernel.MulDiv(fc.LastValuation, 1, p.Factor); mErr == nil {
+			fc.LastValuation = v
+		}
+		for i := range fc.CapTable {
+			if v, mErr := kernel.MulDiv(fc.CapTable[i].InvestedPrincipal, 1, p.Factor); mErr == nil {
+				fc.CapTable[i].InvestedPrincipal = v
+			}
+		}
 		for i := range fc.TrailingEBITDA {
 			if v, mErr := kernel.MulDiv(fc.TrailingEBITDA[i], 1, p.Factor); mErr == nil {
 				fc.TrailingEBITDA[i] = v
@@ -405,6 +416,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if ageMonths < 0 {
 			ageMonths = 0
 		}
+		cofounderIDs := modern.ActiveCofounderIDs(ws, fc)
 		if ageMonths >= 3 {
 			ownerInnate := modern.DefaultInnateAttributes()
 			var ownerCong []string
@@ -415,6 +427,9 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			cashRunway := float64(ws.Ledger.Balance(bid, fc.Currency)) / float64(maxAmount(operatingPayroll, 1))
 			_, hasCreditShock := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
 			failHaz := modern.MonthlyBusinessFailureHazardForArchetype(fc.Archetype, ageMonths, fc.SectorID, gdp, fc.HasGM, fc.Productivity, ownerEdu, ownerInnate, ownerCong, fc.DistressStreak, hasCreditShock, cashRunway)
+			if len(cofounderIDs) > 0 {
+				failHaz = clampVal(failHaz*0.85, 0.0005, 0.25)
+			}
 			if kernel.SplitRNG(ws.Seed, "biz_viability", bid, ws.Clock.Tick).Float64() < failHaz {
 				if cashRunway >= 3.0 && fc.DistressStreak < 2 {
 					fc.DistressStreak += 2
@@ -460,12 +475,10 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 			divAmt := taxable - taxAmt
 			if divAmt > 0 && ws.Ledger.Balance(bid, fc.Currency) >= divAmt && ownerID != 0 {
-				if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, divAmt, "business:dividend", false); err == nil && cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
-					divTaxBps := int64(math.Round(clampVal(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
-					if divTax, tErr := kernel.MulDiv(divAmt, divTaxBps, 10_000); tErr == nil && divTax > 0 {
-						_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.TreasuryID, fc.Currency, divTax, "tax:dividend", false)
-					}
-				}
+				s.distributeBusinessDividend(ws, bid, &fc, cc, ownerID, divAmt)
+			}
+			if modern.HasBoardSeat(fc) && fc.PositiveEBITDAStreak >= 3 {
+				fc.BoardPressure = clampVal(fc.BoardPressure-4.0, 0, 100)
 			}
 			if !fc.ProfitMilestoneAwarded && len(fc.TrailingEBITDA) >= 3 {
 				n := len(fc.TrailingEBITDA)
@@ -494,9 +507,15 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		} else {
 			fc.DistressStreak++
 			fc.PositiveEBITDAStreak = 0
+			if modern.HasBoardSeat(fc) {
+				fc.BoardPressure = clampVal(fc.BoardPressure+6.0, 0, 100)
+			}
 			if fc.DistressStreak >= 4 && ws.Ledger.Balance(bid, fc.Currency) < operatingPayroll/2 {
 				s.liquidatePlayerBusiness(ctx, ws, bid, ent, &fc, cc, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
 			}
+		}
+		if ent.Alive {
+			s.maybeEnqueueBusinessInterrupts(ws, bid, &fc, cc, scaledWage, ageMonths, ownerID, cofounderIDs)
 		}
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
@@ -762,6 +781,223 @@ func maybeTriggerPracticeMalpractice(
 		ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.practice_malpractice_claim", map[string]kernel.ParamValue{
 			"Firm": kernel.EntityParam(bid),
 		}), nil)
+	}
+}
+
+func (s *System) distributeBusinessDividend(
+	ws *kernel.WorldState,
+	bid kernel.EntityID,
+	fc *modern.FirmComponent,
+	cc modern.CountryComponent,
+	ownerID kernel.EntityID,
+	divAmt kernel.Amount,
+) {
+	if divAmt <= 0 || ownerID == 0 {
+		return
+	}
+	hasCapSplit := len(fc.CapTable) > 0 || fc.InvestorID != 0 || fc.InvestorEquityBps > 0 || fc.InvestorPrincipal > 0
+	if !hasCapSplit {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, divAmt, "business:dividend", false); err == nil && cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
+			divTaxBps := int64(math.Round(clampVal(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
+			if divTax, tErr := kernel.MulDiv(divAmt, divTaxBps, 10_000); tErr == nil && divTax > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.TreasuryID, fc.Currency, divTax, "tax:dividend", false)
+			}
+		}
+		return
+	}
+
+	modern.NormalizeCapTable(fc, ownerID)
+	founderBps := modern.FounderEquityBps(*fc, ownerID)
+	founderDiv, _ := kernel.MulDiv(divAmt, founderBps, 10_000)
+	founderDiv = minAmount(founderDiv, ws.Ledger.Balance(bid, fc.Currency))
+	if founderDiv > 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, founderDiv, "business:dividend", false); err == nil && cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
+			divTaxBps := int64(math.Round(clampVal(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
+			if divTax, tErr := kernel.MulDiv(founderDiv, divTaxBps, 10_000); tErr == nil && divTax > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.TreasuryID, fc.Currency, divTax, "tax:dividend", false)
+			}
+		}
+	}
+
+	cofIndices := make([]int, 0, len(fc.CapTable))
+	for i, h := range fc.CapTable {
+		if h.Active && h.Role == modern.EquityRoleCofounder && h.HolderID != 0 && h.HolderID != ownerID && h.EquityBps > 0 {
+			cofIndices = append(cofIndices, i)
+		}
+	}
+	slices.SortFunc(cofIndices, func(a, b int) int {
+		if fc.CapTable[a].HolderID < fc.CapTable[b].HolderID {
+			return -1
+		}
+		if fc.CapTable[a].HolderID > fc.CapTable[b].HolderID {
+			return 1
+		}
+		return a - b
+	})
+
+	paidOut := founderDiv
+	for _, idx := range cofIndices {
+		h := fc.CapTable[idx]
+		cEnt := ws.Entities.Get(h.HolderID)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		cofDiv, _ := kernel.MulDiv(divAmt, h.EquityBps, 10_000)
+		cofDiv = minAmount(cofDiv, ws.Ledger.Balance(bid, fc.Currency))
+		if cofDiv > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, h.HolderID, fc.Currency, cofDiv, "business:cofounder_dividend", false); err == nil {
+				paidOut += cofDiv
+			}
+		}
+	}
+
+	outsidePool := s.CapitalMarketsPoolID
+	if outsidePool == 0 {
+		outsidePool = cc.HouseholdPoolID
+	}
+	if outsidePool != 0 && divAmt > paidOut {
+		invRem := minAmount(divAmt-paidOut, ws.Ledger.Balance(bid, fc.Currency))
+		if invRem > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, outsidePool, fc.Currency, invRem, "business:investor_dividend", false)
+		}
+	}
+}
+
+func (s *System) maybeEnqueueBusinessInterrupts(
+	ws *kernel.WorldState,
+	bid kernel.EntityID,
+	fc *modern.FirmComponent,
+	cc modern.CountryComponent,
+	scaledWage kernel.Amount,
+	ageMonths int,
+	ownerID kernel.EntityID,
+	cofounderIDs []kernel.EntityID,
+) {
+	if ws == nil || ownerID == 0 || ownerID != ws.ActiveActorID || len(ws.PendingInterrupts) > 0 || fc.PublicMarketID != 0 {
+		return
+	}
+
+	// 1. Institutional VC Board Pressure Interrupt (Choices[0] strictly free/unblocked for MC safety).
+	if modern.HasBoardSeat(*fc) && fc.BoardPressure >= 75.0 && ws.Clock.Tick >= fc.BoardPressureCooldownUntil {
+		fc.BoardPressureCooldownUntil = ws.Clock.Tick + 24
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("biz_board:%d:%d", bid, ws.Clock.Tick),
+			StoryletID: "biz_board_pressure",
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: 40,
+			EventSeq:   ws.NextEventSeq(),
+			TargetID:   bid,
+			Title: kernel.NewTextRef("modern.story.biz_board_pressure.title", map[string]kernel.ParamValue{
+				"Firm": kernel.EntityParam(bid),
+			}),
+			Body: kernel.NewTextRef("modern.story.biz_board_pressure.body", map[string]kernel.ParamValue{
+				"Firm": kernel.EntityParam(bid),
+			}),
+			Choices: []kernel.InterruptChoice{
+				{ID: "growth_plan", Label: kernel.NewTextRef("modern.story.biz_board_pressure.choice.growth_plan", nil)},
+				{ID: "install_gm", Label: kernel.NewTextRef("modern.story.biz_board_pressure.choice.install_gm", nil)},
+				{ID: "bridge_dilution", Label: kernel.NewTextRef("modern.story.biz_board_pressure.choice.bridge_dilution", nil)},
+			},
+		})
+		return
+	}
+
+	// 2. Persistent Co-Founder Dispute Interrupt (Choices[0] compromise strictly free/unblocked).
+	if len(cofounderIDs) > 0 && ageMonths >= 12 && ws.Clock.Tick >= fc.CofounderDisputeCooldownUntil {
+		cofID := cofounderIDs[0]
+		minRel := 100.0
+		for _, kind := range []string{kernel.RelColleague, kernel.RelFriend, kernel.RelMentor, kernel.RelSpouse} {
+			for _, rid := range ws.Graph.FindBetween(ownerID, cofID, kind) {
+				if r := ws.Graph.Get(rid); r != nil && r.Strength < minRel {
+					minRel = r.Strength
+				}
+			}
+		}
+		inTension := fc.DistressStreak >= 1 || fc.BoardPressure >= 45.0 || minRel < 50.0
+		if inTension && kernel.SplitRNG(ws.Seed, "biz:cof_dispute", bid, ws.Clock.Tick).Float64() < 0.08 {
+			var cofBps int64 = 2000
+			for _, h := range fc.CapTable {
+				if h.Active && h.Role == modern.EquityRoleCofounder && h.HolderID == cofID {
+					cofBps = h.EquityBps
+					break
+				}
+			}
+			ev := modern.ComputeFirmEquityValue(*fc, ws.Ledger.Balance(bid, fc.Currency))
+			buyoutCost, _ := kernel.MulDiv(maxAmount(ev, fc.SeedCapital), cofBps, 10_000)
+			if floor := scaledWage * 6; buyoutCost < floor {
+				buyoutCost = floor
+			}
+			fc.CofounderDisputeCooldownUntil = ws.Clock.Tick + 36
+			ws.EnqueueInterrupt(kernel.PendingInterrupt{
+				ID:                fmt.Sprintf("biz_cof_dispute:%d:%d", bid, ws.Clock.Tick),
+				StoryletID:        "biz_cofounder_dispute",
+				Tick:              ws.Clock.Tick,
+				PhaseOrder:        41,
+				EventSeq:          ws.NextEventSeq(),
+				TargetID:          bid,
+				SecondaryTargetID: cofID,
+				Resource:          fc.Currency,
+				Amount:            buyoutCost,
+				Title: kernel.NewTextRef("modern.story.biz_cofounder_dispute.title", map[string]kernel.ParamValue{
+					"Firm":      kernel.EntityParam(bid),
+					"Cofounder": kernel.EntityParam(cofID),
+				}),
+				Body: kernel.NewTextRef("modern.story.biz_cofounder_dispute.body", map[string]kernel.ParamValue{
+					"Firm":      kernel.EntityParam(bid),
+					"Cofounder": kernel.EntityParam(cofID),
+					"Amount":    kernel.MoneyValParam(buyoutCost, fc.Currency),
+				}),
+				Choices: []kernel.InterruptChoice{
+					{ID: "compromise", Label: kernel.NewTextRef("modern.story.biz_cofounder_dispute.choice.compromise", nil)},
+					{ID: "buyout", Label: kernel.NewTextRef("modern.story.biz_cofounder_dispute.choice.buyout", map[string]kernel.ParamValue{
+						"Amount": kernel.MoneyValParam(buyoutCost, fc.Currency),
+					})},
+					{ID: "part_ways", Label: kernel.NewTextRef("modern.story.biz_cofounder_dispute.choice.part_ways", nil)},
+				},
+			})
+			return
+		}
+	}
+
+	// 3. Inbound 5x-9x EBITDA Strategic Buyout Offer when MarketShare >= 25% (Choices[0] decline free/unblocked).
+	locked, _ := modern.HasActiveLockup(*fc, ws.Clock.Tick)
+	if !locked && fc.MarketShare >= 0.25 && fc.DistressStreak == 0 && len(fc.TrailingEBITDA) >= 6 &&
+		ws.Clock.Tick >= fc.StrategicOfferCooldownUntil &&
+		kernel.SplitRNG(ws.Seed, "biz:buyout_offer", bid, ws.Clock.Tick).Float64() < 0.12 {
+		bizCash := ws.Ledger.Balance(bid, fc.Currency)
+		baseEV := modern.ComputeFirmEquityValue(*fc, bizCash)
+		if baseEV > 0 {
+			premBps := int64(13_500 + kernel.SplitRNG(ws.Seed, "biz:buyout_mult", bid, ws.Clock.Tick).IntN(6_500)) // 1.35x-2.00x base multiple (~5.4x-9.0x EBITDA)
+			offerAmt, err := kernel.MulDiv(baseEV, premBps, 10_000)
+			if err == nil && offerAmt > baseEV {
+				_ = cc
+				fc.StrategicOfferCooldownUntil = ws.Clock.Tick + 36
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("biz_buyout:%d:%d", bid, ws.Clock.Tick),
+					StoryletID: "biz_strategic_buyout_offer",
+					Tick:       ws.Clock.Tick,
+					PhaseOrder: 42,
+					EventSeq:   ws.NextEventSeq(),
+					TargetID:   bid,
+					Resource:   fc.Currency,
+					Amount:     offerAmt,
+					Title: kernel.NewTextRef("modern.story.biz_strategic_buyout.title", map[string]kernel.ParamValue{
+						"Firm":   kernel.EntityParam(bid),
+						"Amount": kernel.MoneyValParam(offerAmt, fc.Currency),
+					}),
+					Body: kernel.NewTextRef("modern.story.biz_strategic_buyout.body", map[string]kernel.ParamValue{
+						"Firm":   kernel.EntityParam(bid),
+						"Amount": kernel.MoneyValParam(offerAmt, fc.Currency),
+					}),
+					Choices: []kernel.InterruptChoice{
+						{ID: "decline", Label: kernel.NewTextRef("modern.story.biz_strategic_buyout.choice.decline", nil)},
+						{ID: "accept", Label: kernel.NewTextRef("modern.story.biz_strategic_buyout.choice.accept", map[string]kernel.ParamValue{
+							"Amount": kernel.MoneyValParam(offerAmt, fc.Currency),
+						})},
+					},
+				})
+			}
+		}
 	}
 }
 

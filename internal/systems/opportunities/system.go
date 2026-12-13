@@ -465,7 +465,11 @@ func (s *System) buildOpportunity(
 		case canMicro && roll < microProb:
 			return makeOpp(id, "micro_venture", modern.OppCatBusiness, modern.OppTierLikely, cityID, cc.Currency, microCost, ws.Clock.Tick, expiry, params), true
 		case canCofounder && roll < minFloat(0.85, microProb+0.34+bizNet*0.10):
-			return makeOpp(id, "cofounder_pitch", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, cofounderCost, ws.Clock.Tick, expiry, params), true
+			opp := makeOpp(id, "cofounder_pitch", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, cofounderCost, ws.Clock.Tick, expiry, params)
+			if cofID := findEligibleCofounderContact(ws, ctx.Components, ws.ActiveActorID); cofID != 0 {
+				opp.TargetID = cofID
+			}
+			return opp, true
 		case canFranchise && roll < 0.78:
 			return makeOpp(id, "franchise_buyout", modern.OppCatBusiness, modern.OppTierDream, cityID, cc.Currency, franchiseCost, ws.Clock.Tick, expiry, params), true
 		case canProperty:
@@ -473,7 +477,11 @@ func (s *System) buildOpportunity(
 		case canFranchise:
 			return makeOpp(id, "franchise_buyout", modern.OppCatBusiness, modern.OppTierDream, cityID, cc.Currency, franchiseCost, ws.Clock.Tick, expiry, params), true
 		case canCofounder:
-			return makeOpp(id, "cofounder_pitch", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, cofounderCost, ws.Clock.Tick, expiry, params), true
+			opp := makeOpp(id, "cofounder_pitch", modern.OppCatBusiness, modern.OppTierStretch, cityID, cc.Currency, cofounderCost, ws.Clock.Tick, expiry, params)
+			if cofID := findEligibleCofounderContact(ws, ctx.Components, ws.ActiveActorID); cofID != 0 {
+				opp.TargetID = cofID
+			}
+			return opp, true
 		case canMicro:
 			return makeOpp(id, "micro_venture", modern.OppCatBusiness, modern.OppTierLikely, cityID, cc.Currency, microCost, ws.Clock.Tick, expiry, params), true
 		default:
@@ -737,4 +745,35 @@ func minFloat(a, b float64) float64 {
 		return a
 	}
 	return b
+}
+
+func findEligibleCofounderContact(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.EntityID {
+	if ws == nil || actorID == 0 {
+		return 0
+	}
+	var bestID kernel.EntityID
+	bestStrength := -1.0
+	kinds := []string{kernel.RelColleague, kernel.RelFriend, kernel.RelMentor, kernel.RelSpouse}
+	for _, kind := range kinds {
+		for _, edge := range ws.Graph.Outgoing(actorID, kind) {
+			otherID := edge.OtherEnd(actorID)
+			if otherID == 0 || otherID == actorID || edge.Strength < 35 {
+				continue
+			}
+			ent := ws.Entities.Get(otherID)
+			if ent == nil || !ent.Alive || ent.Kind != kernel.KindPerson {
+				continue
+			}
+			if reg != nil {
+				if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](ent, reg, modern.CompPerson); ok && pc.AgeYears < 18 {
+					continue
+				}
+			}
+			if edge.Strength > bestStrength || (edge.Strength == bestStrength && (bestID == 0 || otherID < bestID)) {
+				bestID = otherID
+				bestStrength = edge.Strength
+			}
+		}
+	}
+	return bestID
 }

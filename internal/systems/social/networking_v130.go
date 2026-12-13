@@ -438,6 +438,9 @@ func (s *System) tickLifeStageSpawningAndAlumni(
 				if soc.ContactPins != nil && soc.ContactPins[oid] == modern.PinHigh {
 					continue
 				}
+				if modern.HasRelationTag(e, "cofounder") {
+					continue
+				}
 				if other := ws.Entities.Get(oid); other != nil && other.Alive {
 					cands = append(cands, pruneCand{rel: ws.Graph.Get(e.ID), oid: oid})
 				}

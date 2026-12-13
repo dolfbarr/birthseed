@@ -274,56 +274,57 @@ func ComputeChildUpkeepMonthly(scaledMedianWage kernel.Amount, agesMonths []int,
 
 // OngoingStressInput captures deterministic monthly stressor inputs evaluated in OngoingStressLoad.
 type OngoingStressInput struct {
-	AgeYears                  int
-	Retired                   bool
-	SchoolStatus              string
-	EnrolledDegree            string
-	HasMinor                  bool
-	Employed                  bool
-	CareerRung                int
-	CareerBranch              string
-	JobSearchActive           bool
-	UnemployedMonths          int
-	LiquidRunwayMonths        float64
-	SelfManagedBizCount       int
-	SelfManagedHeadcounts     []int
-	GMManagedBizCount         int
-	BizDistressCount          int
-	BizRivalReactionCount     int
-	BizDebtCount              int
-	ActiveSideHustle          bool
-	SideHustleAmbientStress   float64
-	SelfRentalCount           int
-	VacantRentalCount         int
-	AgencyRentalCount         int
-	MinorChildAgesMonths      []int
-	SingleParent              bool
-	GrandparentSupport        bool
-	ChildCareTier             string
-	LifestyleTier             string
-	HousingMode               string
-	HousingTier               string
-	OvercrowdedSlots          int
-	UpkeepShortfall           bool
-	HasArrears                bool
-	LegalStatus               string
-	EmergencyHousing          bool
-	Conscripted               bool
-	LDRActive                 bool
-	SocialSupportContacts     int
-	ItemStressOffset          float64
-	ErgonomicOverloadRelief   bool
-	ActiveTraumas             []StressTrauma
-	Focus                     kernel.FocusMode
-	Tick                      kernel.Tick
-	OnSabbatical              bool
-	OnMedicalLeave            bool
-	OnParentalLeave           bool
-	OnServicePause            bool
-	ConscriptionHarshness     float64
-	ConscriptionCivilian      bool
-	ConscriptionWeekend       bool
-	HealthAmbientStressOffset float64
+	AgeYears                   int
+	Retired                    bool
+	SchoolStatus               string
+	EnrolledDegree             string
+	HasMinor                   bool
+	Employed                   bool
+	CareerRung                 int
+	CareerBranch               string
+	JobSearchActive            bool
+	UnemployedMonths           int
+	LiquidRunwayMonths         float64
+	SelfManagedBizCount        int
+	SelfManagedHeadcounts      []int
+	SelfManagedCofounderRelief []float64
+	GMManagedBizCount          int
+	BizDistressCount           int
+	BizRivalReactionCount      int
+	BizDebtCount               int
+	ActiveSideHustle           bool
+	SideHustleAmbientStress    float64
+	SelfRentalCount            int
+	VacantRentalCount          int
+	AgencyRentalCount          int
+	MinorChildAgesMonths       []int
+	SingleParent               bool
+	GrandparentSupport         bool
+	ChildCareTier              string
+	LifestyleTier              string
+	HousingMode                string
+	HousingTier                string
+	OvercrowdedSlots           int
+	UpkeepShortfall            bool
+	HasArrears                 bool
+	LegalStatus                string
+	EmergencyHousing           bool
+	Conscripted                bool
+	LDRActive                  bool
+	SocialSupportContacts      int
+	ItemStressOffset           float64
+	ErgonomicOverloadRelief    bool
+	ActiveTraumas              []StressTrauma
+	Focus                      kernel.FocusMode
+	Tick                       kernel.Tick
+	OnSabbatical               bool
+	OnMedicalLeave             bool
+	OnParentalLeave            bool
+	OnServicePause             bool
+	ConscriptionHarshness      float64
+	ConscriptionCivilian       bool
+	ConscriptionWeekend        bool
+	HealthAmbientStressOffset  float64
 }
 
 // OngoingStressOutput separates suppressible work/life ambient stress, non-suppressible trauma floors, and auxiliary BW.
@@ -411,8 +412,20 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		if k-1 < len(in.SelfManagedHeadcounts) && in.SelfManagedHeadcounts[k-1] > 0 {
 			hc = in.SelfManagedHeadcounts[k-1]
 		}
-		out.BusinessBW += SelfManagedBusinessBW(hc, k)
-		workAmb += 16.0 * (1.0 + 0.50*float64(k-1))
+		bw := SelfManagedBusinessBW(hc, k)
+		amb := 16.0 * (1.0 + 0.50*float64(k-1))
+		if k-1 < len(in.SelfManagedCofounderRelief) && in.SelfManagedCofounderRelief[k-1] > 0 {
+			rel := clampApt(in.SelfManagedCofounderRelief[k-1], 0.0, 0.50)
+			reducedBW := int(math.Round(float64(bw) * (1.0 - rel)))
+			floorBW := GMManagedBusinessBW(k)
+			if reducedBW < floorBW {
+				reducedBW = floorBW
+			}
+			bw = reducedBW
+			amb *= 1.0 - 0.70*rel
+		}
+		out.BusinessBW += bw
+		workAmb += amb
 	}
 	for j := 1; j <= in.GMManagedBizCount; j++ {
 		out.BusinessBW += GMManagedBusinessBW(j)

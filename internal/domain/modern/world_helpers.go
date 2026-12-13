@@ -233,7 +233,7 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 				}
 			case kernel.KindBusiness:
 				if fc, ok, _ := kernel.GetComponent[FirmComponent](target, reg, CompFirm); ok {
-					eq := ComputeFirmEquityValue(fc, ws.Ledger.Balance(target.ID, fc.Currency))
+					eq := ComputeOwnerFirmEquityValue(fc, ws.Ledger.Balance(target.ID, fc.Currency), actorID, ws.Clock.Tick)
 					if eq > 0 {
 						if s, err := kernel.SafeAdd(total, toUSD(eq, fc.Currency)); err == nil {
 							total = s
