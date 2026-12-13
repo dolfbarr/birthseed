@@ -36,6 +36,7 @@ type AdvanceResult struct {
 	TicksExecuted            int64
 	PausedByInterrupt        bool
 	PausedByMilestone        bool
+	PausedReason             string
 	AutopilotPausedReasonKey string
 	AutopilotPausedNote      string
 	NewChronicle             []kernel.ChronicleEntry
@@ -246,18 +247,48 @@ func (e *Engine) Advance(requestedTicks int64) (AdvanceResult, error) {
 	if !e.isAutopilotArmedAlive() {
 		if len(e.State.PendingInterrupts) > 0 {
 			res.PausedByInterrupt = true
+			res.PausedReason = "interrupt"
 			return res, ErrPendingInterrupt
 		}
 		for i := int64(0); i < requestedTicks; i++ {
+			preAlive, preAgeYears := e.activeActorSnapshot()
+			preOpps := make(map[string]struct{}, len(e.State.Opportunities))
+			for _, o := range e.State.Opportunities {
+				preOpps[o.ID] = struct{}{}
+			}
 			tr, err := e.StepOneTick()
 			if err != nil {
 				return res, err
 			}
 			res.TicksExecuted++
 			res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
+			postAlive, postAgeYears := e.activeActorSnapshot()
+			if preAlive && !postAlive {
+				res.PausedByInterrupt = tr.TriggeredInterrupt
+				res.PausedReason = "death"
+				break
+			}
 			if tr.TriggeredInterrupt {
 				res.PausedByInterrupt = true
+				res.PausedReason = "interrupt"
 				break
+			}
+			if preAgeYears < 18 && postAgeYears >= 18 {
+				res.PausedReason = "coming_of_age"
+				break
+			}
+			if postAgeYears >= 18 {
+				hasNewOpp := false
+				for _, o := range e.State.Opportunities {
+					if _, existed := preOpps[o.ID]; !existed {
+						hasNewOpp = true
+						break
+					}
+				}
+				if hasNewOpp {
+					res.PausedReason = "opportunity"
+					break
+				}
 			}
 		}
 		return res, nil
@@ -311,7 +342,6 @@ func (e *Engine) Advance(requestedTicks int64) (AdvanceResult, error) {
 			pauseStop(rKeyOpp)
 			break
 		}
-		e.optimizeFocusAndLifestyle(&tickChronCount)
 		pausedPro, rKeyPro := e.executeAutopilotProactive(2, &tickChronCount)
 		res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 		if pausedPro {
@@ -326,6 +356,8 @@ func (e *Engine) Advance(requestedTicks int64) (AdvanceResult, error) {
 				break
 			}
 		}
+		e.optimizeFocusAndLifestyle(&tickChronCount)
+		res.NewChronicle = appendChronicleSince(res.NewChronicle, e.State.Chronicle, &lastChronSeq)
 
 		tr, err := e.StepOneTick()
 		if err != nil {
@@ -489,4 +521,19 @@ func appendChronicleSince(dst []kernel.ChronicleEntry, entries []kernel.Chronicl
 	}
 	*sinceSeq = maxSeq
 	return dst
+}
+
+func (e *Engine) activeActorSnapshot() (alive bool, ageYears int) {
+	if e.State == nil {
+		return false, 0
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil {
+		return false, 0
+	}
+	alive = actor.Alive
+	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+		ageYears = pc.AgeYears
+	}
+	return alive, ageYears
 }

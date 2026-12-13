@@ -1011,7 +1011,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			gDeltas = append(gDeltas, PlanDelta{
 				Label:  kernel.NewTextRef("modern.delta.visa_fee", nil),
 				Before: h.eng.FormatDisplayMoney(visaFeeLocal, studyCC.Currency),
-				After:  "$0",
+				After:  h.eng.FormatDisplayMoney(0, studyCC.Currency),
 				Delta:  "-" + h.eng.FormatDisplayMoney(visaFeeLocal, studyCC.Currency),
 			})
 		}

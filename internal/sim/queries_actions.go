@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -643,27 +644,34 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 		MinAge:   18,
 	})
 
-	// 7. Dual-System Trade Apprenticeship (Ages 16-20).
-	appSpec := ActionSpec{
-		ID:       "education:apprenticeship",
-		Category: ActionCatEducation,
-		Order:    70,
-		Kind:     ActionKindCommand,
-		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.enroll_apprenticeship", nil)),
-		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.trade.elec_hvac", nil)) + " · " + pick("Ages 16-20 · Paid trade stipend", "16-20 лет · Оплачиваемое обучение"),
-		Keywords: "apprenticeship trade vocational elec hvac cnc стажировка ремесло профессия",
-		Command:  hubCmd(CmdEnrollApprenticeship, EnrollApprenticeshipPayload{TradeSpec: modern.TradeElecHVAC}),
-		MinAge:   16,
-	}
-	if ch.AgeYears > 20 {
-		appSpec.OverrideBlocked = &ActionBlockedError{
-			Status: wire.ActionStatusAgeLocked,
-			MinAge: 16,
-			MaxAge: 20,
-			Detail: "apprenticeship_ineligible",
+	// 7. Dual-System Trade Apprenticeships (Ages 16-20, all 3 tracks).
+	for idx, tradeID := range []string{modern.TradeElecHVAC, modern.TradeIndustrialCNC, modern.TradeITFieldOps} {
+		specID := "education:apprenticeship"
+		if idx > 0 {
+			specID = "education:apprenticeship_" + tradeID
 		}
+		tradeName := e.RenderTextRef(lang, kernel.NewTextRef("modern.trade."+tradeID, nil))
+		appSpec := ActionSpec{
+			ID:       specID,
+			Category: ActionCatEducation,
+			Order:    70 + idx,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.enroll_apprenticeship", nil)) + ": " + tradeName,
+			Subtitle: tradeName + " · " + pick("Ages 16-20 · Paid trade stipend", "16-20 лет · Оплачиваемое обучение"),
+			Keywords: "apprenticeship trade vocational elec hvac cnc it field ops стажировка ремесло профессия " + tradeName,
+			Command:  hubCmd(CmdEnrollApprenticeship, EnrollApprenticeshipPayload{TradeSpec: tradeID}),
+			MinAge:   16,
+		}
+		if ch.AgeYears > 20 {
+			appSpec.OverrideBlocked = &ActionBlockedError{
+				Status: wire.ActionStatusAgeLocked,
+				MinAge: 16,
+				MaxAge: 20,
+				Detail: "apprenticeship_ineligible",
+			}
+		}
+		specs = append(specs, appSpec)
 	}
-	specs = append(specs, appSpec)
 
 	return specs
 }
@@ -796,7 +804,7 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Order:    80,
 			Kind:     ActionKindCommand,
 			Title:    pick("Start 3-Month Career Sabbatical", "Оформить саббатикал на 3 мес."),
-			Subtitle: pick("$0 salary · Waives job stress/BW & protects job", "$0 оклад · Снимает рабочую нагрузку, бронь места"),
+			Subtitle: pick(e.FormatDisplayMoney(0, hud.CashCurrency)+" salary · Waives job stress/BW & protects job", e.FormatDisplayMoney(0, hud.CashCurrency)+" оклад · Снимает рабочую нагрузку, бронь места"),
 			Keywords: "sabbatical unpaid leave burnout саббатикал отпуск работа",
 			Command:  hubCmd(CmdStartSabbatical, SabbaticalPayload{Months: 3}),
 			MinAge:   18,
@@ -865,7 +873,7 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Order:    130,
 			Kind:     ActionKindCommand,
 			Title:    pick("Quit Alcohol (Cold Turkey)", "Бросить алкоголь (без препаратов)"),
-			Subtitle: pick("$0 transition to sobriety (3m cooldown)", "Переход к трезвости за $0 (перерыв 3 мес.)"),
+			Subtitle: pick(e.FormatDisplayMoney(0, hud.CashCurrency)+" transition to sobriety (3m cooldown)", "Переход к трезвости за "+e.FormatDisplayMoney(0, hud.CashCurrency)+" (перерыв 3 мес.)"),
 			Keywords: "quit alcohol drink habit алкоголь бросить",
 			Command:  hubCmd(CmdQuitHabit, QuitHabitPayload{Kind: modern.HabitAlcohol, Mode: "cold_turkey"}),
 		})
@@ -917,50 +925,6 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			MinAge:   12,
 		},
 		{
-			ID:       "wellness:hobby_basketball",
-			Category: ActionCatWellness,
-			Order:    170,
-			Kind:     ActionKindCommand,
-			Title:    pick("Start Hobby: Basketball (Sports)", "Начать хобби: Баскетбол (Спорт)"),
-			Subtitle: pick("6 BW/mo · builds sports skill toward Athletic Scholarship & Pro", "6 BW/мес. · качает спорт к стипендии и про-карьере"),
-			Keywords: "hobby basketball sports athlete стипендия хобби баскетбол спорт",
-			Command:  hubCmd(CmdStartHobby, StartHobbyPayload{Discipline: modern.HobbyBasketball}),
-			MinAge:   6,
-		},
-		{
-			ID:       "wellness:hobby_writing",
-			Category: ActionCatWellness,
-			Order:    180,
-			Kind:     ActionKindCommand,
-			Title:    pick("Start Hobby: Writing (Arts)", "Начать хобби: Писательство (Творчество)"),
-			Subtitle: pick("6 BW/mo · unlocks book publishing, royalties & Creative careers", "6 BW/мес. · открывает публикации, роялти и творческую карьеру"),
-			Keywords: "hobby writing arts creative royalties хобби писательство творчество роялти",
-			Command:  hubCmd(CmdStartHobby, StartHobbyPayload{Discipline: modern.HobbyWriting}),
-			MinAge:   6,
-		},
-		{
-			ID:       "wellness:hobby_coding",
-			Category: ActionCatWellness,
-			Order:    190,
-			Kind:     ActionKindCommand,
-			Title:    pick("Start Hobby: Coding (Tech)", "Начать хобби: Кодинг (Тех)"),
-			Subtitle: pick("6 BW/mo · STEM olympiad scholarships, tech waiver & +15% startup prod", "6 BW/мес. · STEM-олимпиады, доступ к IT и +15% прод. стартапа"),
-			Keywords: "hobby coding programming tech startup хобби кодинг программирование тех",
-			Command:  hubCmd(CmdStartHobby, StartHobbyPayload{Discipline: modern.HobbyCoding}),
-			MinAge:   6,
-		},
-		{
-			ID:       "wellness:hobby_chess",
-			Category: ActionCatWellness,
-			Order:    200,
-			Kind:     ActionKindCommand,
-			Title:    pick("Start Hobby: Chess (Strategy)", "Начать хобби: Шахматы (Стратегия)"),
-			Subtitle: pick("6 BW/mo · unlocks Grandmaster career ladder & +5% Quant/Finance odds", "6 BW/мес. · путь гроссмейстера и +5% к финансам/теху"),
-			Keywords: "hobby chess strategy grandmaster хобби шахматы стратегия гроссмейстер",
-			Command:  hubCmd(CmdStartHobby, StartHobbyPayload{Discipline: modern.HobbyChess}),
-			MinAge:   6,
-		},
-		{
 			ID:       "wellness:hobby_upgrade",
 			Category: ActionCatWellness,
 			Order:    210,
@@ -1005,6 +969,38 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			MinAge:   10,
 		},
 	}...)
+	for i, disc := range modern.AllHobbyDisciplines() {
+		spec, _ := modern.HobbySpecFor(disc)
+		discName := e.RenderTextRef(lang, kernel.NewTextRef("modern.hobby.discipline."+disc, nil))
+		domName := e.RenderTextRef(lang, kernel.NewTextRef("modern.hobby.domain."+spec.Domain, nil))
+		subEN := "6 BW/mo · builds skill toward mastery & career/scholarship hooks"
+		subRU := "6 BW/мес. · развивает навык, стипендии и карьерные бонусы"
+		switch disc {
+		case modern.HobbyBasketball, modern.HobbyFootball, modern.HobbyTennis, modern.HobbySwimming:
+			subEN = "6 BW/mo · builds sports skill toward Athletic Scholarship & Pro"
+			subRU = "6 BW/мес. · качает спорт к стипендии и про-карьере"
+		case modern.HobbyWriting, modern.HobbyMusic, modern.HobbyDesign:
+			subEN = "6 BW/mo · unlocks published works, royalties & Creative careers"
+			subRU = "6 BW/мес. · открывает публикации, роялти и творческую карьеру"
+		case modern.HobbyCoding, modern.HobbyRobotics:
+			subEN = "6 BW/mo · STEM olympiad scholarships, tech waiver & +15% startup prod"
+			subRU = "6 BW/мес. · STEM-олимпиады, доступ к IT и +15% прод. стартапа"
+		case modern.HobbyChess:
+			subEN = "6 BW/mo · unlocks Grandmaster career ladder & +5% Quant/Finance odds"
+			subRU = "6 BW/мес. · путь гроссмейстера и +5% к финансам/теху"
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:hobby_" + disc,
+			Category: ActionCatWellness,
+			Order:    170 + i,
+			Kind:     ActionKindCommand,
+			Title:    pick(fmt.Sprintf("Start Hobby: %s (%s)", discName, domName), fmt.Sprintf("Начать хобби: %s (%s)", discName, domName)),
+			Subtitle: pick(subEN, subRU),
+			Keywords: "hobby хобби " + disc + " " + discName + " " + domName,
+			Command:  hubCmd(CmdStartHobby, StartHobbyPayload{Discipline: disc}),
+			MinAge:   6,
+		})
+	}
 	return specs
 }
 
@@ -1286,6 +1282,21 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Subtitle: idSub,
 		Keywords: "identity heritage religion belief faith transition discreet civil union gender sex orientation гендер пол ориентация транс переход идентичность наследие религия убеждения закон",
 		IntentID: "identity_beliefs",
+	})
+	nameSub := idOv.FullNameEN
+	if ru && idOv.FullNameRU != "" {
+		nameSub = idOv.FullNameRU
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "life:change_name",
+		Category: ActionCatPeople,
+		Order:    36,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.change_name", nil)),
+		Subtitle: nameSub,
+		Keywords: "rename change legal name identity имя сменить переименовать фио паспорт",
+		IntentID: "change_name",
+		MinAge:   18,
 	})
 
 	fpOv := e.QueryFamilyPlanOverview(lang)
@@ -1671,7 +1682,6 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 		Subtitle: pick(fmt.Sprintf("%d catalog items · %d properties", len(items.Catalog), len(items.OwnedProperties)),
 			fmt.Sprintf("Товаров: %d · объектов жилья: %d", len(items.Catalog), len(items.OwnedProperties))),
 		Keywords: "shop store items gear buy real estate магазин вещи покупки недвижимость",
-		Shortcut: "[5]",
 		IntentID: "open_items_shop",
 	})
 
@@ -1989,6 +1999,118 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	specs = append(specs, gmSpec)
 
+	// 5b. Owned Business Levers (Headcount, Marketing/Reinvest, Pricing) & Foreign Subsidiary (MNC).
+	hcSpec := ActionSpec{
+		ID:       "biz:levers_expand",
+		Category: ActionCatBusinessMoney,
+		Order:    52,
+		Kind:     ActionKindCommand,
+		Title:    pick("Scale Business Staff (+1 Headcount)", "Увеличить штат бизнеса (+1 сотр.)"),
+		Keywords: "business headcount hire staff scale бизнес штат найм масштаб",
+	}
+	mktSpec := ActionSpec{
+		ID:       "biz:levers_growth",
+		Category: ActionCatBusinessMoney,
+		Order:    53,
+		Kind:     ActionKindCommand,
+		Title:    pick("Boost Business Marketing & Reinvestment (+5%)", "Усилить маркетинг и реинвест бизнеса (+5%)"),
+		Keywords: "business marketing reinvest growth lever бизнес маркетинг реинвестирование",
+	}
+	prcSpec := ActionSpec{
+		ID:       "biz:levers_pricing",
+		Category: ActionCatBusinessMoney,
+		Order:    54,
+		Kind:     ActionKindCommand,
+		Title:    pick("Raise Business Pricing Margin (+5%)", "Повысить ценовую маржу бизнеса (+5%)"),
+		Keywords: "business pricing margin lever цена маржа бизнес",
+	}
+	subSpec := ActionSpec{
+		ID:       "biz:open_foreign_subsidiary",
+		Category: ActionCatBusinessMoney,
+		Order:    56,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.open_foreign_subsidiary", nil)),
+		Keywords: "mnc foreign subsidiary expand global филиал экспансия зарубежный бизнес",
+		MinAge:   18,
+	}
+	if selBiz != nil {
+		nextHC := min(250, selBiz.Headcount+1)
+		hcSpec.Subtitle = fmt.Sprintf("%s · %d -> %d", selBiz.Name, selBiz.Headcount, nextHC)
+		hcSpec.Command = hubCmd(CmdSetBusinessLevers, SetBusinessLeversPayload{
+			BusinessID:     selBiz.BusinessID,
+			Headcount:      nextHC,
+			PricingLever:   selBiz.PricingLever,
+			MarketingLever: selBiz.MarketingLever,
+			ReinvestLever:  selBiz.ReinvestLever,
+			HasGM:          selBiz.HasGM,
+		})
+		nextMkt := math.Min(0.30, selBiz.MarketingLever+0.05)
+		nextReinv := math.Min(0.50, selBiz.ReinvestLever+0.05)
+		mktSpec.Subtitle = fmt.Sprintf("%s · Mkt %.0f%% · Reinv %.0f%%", selBiz.Name, nextMkt*100, nextReinv*100)
+		mktSpec.Command = hubCmd(CmdSetBusinessLevers, SetBusinessLeversPayload{
+			BusinessID:     selBiz.BusinessID,
+			Headcount:      selBiz.Headcount,
+			PricingLever:   selBiz.PricingLever,
+			MarketingLever: nextMkt,
+			ReinvestLever:  nextReinv,
+			HasGM:          selBiz.HasGM,
+		})
+		nextPrice := math.Min(0.25, selBiz.PricingLever+0.05)
+		prcSpec.Subtitle = fmt.Sprintf("%s · Price %+.0f%%", selBiz.Name, nextPrice*100)
+		prcSpec.Command = hubCmd(CmdSetBusinessLevers, SetBusinessLeversPayload{
+			BusinessID:     selBiz.BusinessID,
+			Headcount:      selBiz.Headcount,
+			PricingLever:   nextPrice,
+			MarketingLever: selBiz.MarketingLever,
+			ReinvestLever:  selBiz.ReinvestLever,
+			HasGM:          selBiz.HasGM,
+		})
+
+		originISO := ""
+		if bEnt := ws.Entities.Get(selBiz.BusinessID); bEnt != nil {
+			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, e.Components, modern.CompFirm); okF {
+				if cEnt := ws.Entities.Get(fc.CityID); cEnt != nil {
+					if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okC {
+						originISO = resolveCountryISO3(ws, e.Components, ci.CountryID)
+					}
+				}
+			}
+		}
+		worldCities := e.QueryWorld(lang).Cities
+		var tgtCity CityRow
+		for _, wc := range worldCities {
+			if ctx.SelectedCityID != 0 && wc.CityID == ctx.SelectedCityID && !strings.EqualFold(wc.CountryISO3, originISO) {
+				tgtCity = wc
+				break
+			}
+		}
+		if tgtCity.CityID == 0 {
+			for _, wc := range worldCities {
+				if wc.CityID != 0 && !strings.EqualFold(wc.CountryISO3, originISO) {
+					tgtCity = wc
+					break
+				}
+			}
+		}
+		if tgtCity.CityID != 0 {
+			subSpec.Subtitle = fmt.Sprintf("%s -> %s (%s)", selBiz.Name, tgtCity.Name, tgtCity.CountryISO3)
+			subSpec.Command = hubCmd(CmdOpenForeignSubsidiary, OpenForeignSubsidiaryPayload{
+				BusinessID:   selBiz.BusinessID,
+				TargetCityID: tgtCity.CityID,
+				TargetISO3:   tgtCity.CountryISO3,
+			})
+		} else {
+			subSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Foreign Market", PrereqTextRU: "Иностранный рынок", Detail: "no foreign market"}
+		}
+	} else {
+		noBiz := &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+		hcSpec.OverrideBlocked = noBiz
+		mktSpec.OverrideBlocked = noBiz
+		prcSpec.OverrideBlocked = noBiz
+		subSpec.OverrideBlocked = noBiz
+	}
+	specs = append(specs, hcSpec, mktSpec, prcSpec, subSpec)
+
 	// 6. Business Credit Line
 	debtSpec := ActionSpec{
 		ID:       "biz:take_debt",
@@ -2067,7 +2189,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	specs = append(specs, sellEqSpec)
 
-	// 10. Buy Sovereign Bond
+	// 10. Buy Sovereign Bonds (1Y / 5Y / 10Y)
 	if selBond != nil {
 		bondAmt := kernel.Amount(500_000)
 		if fx, _ := e.LiveFXRatePerUSD(selBond.Currency); fx > 0 {
@@ -2076,16 +2198,29 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		if bondAmt < 10_000 {
 			bondAmt = 10_000
 		}
-		specs = append(specs, ActionSpec{
-			ID:       "biz:buy_bond",
-			Category: ActionCatBusinessMoney,
-			Order:    100,
-			Kind:     ActionKindCommand,
-			Title:    pick("Buy Sovereign Bond ("+selBond.CountryName+" · 5Y)", "Купить гособлигации ("+selBond.CountryName+" · 5л)"),
-			Subtitle: fmt.Sprintf("%s @ %.1f%%", e.FormatDisplayMoney(bondAmt, selBond.Currency), selBond.LiveYield5Y*100),
-			Keywords: "buy sovereign bond treasury yield duration купить облигации доходность",
-			Command:  hubCmd(CmdBuyBond, BuyBondPayload{CountryID: selBond.CountryID, Principal: bondAmt, TenorMonths: 60}),
-		})
+		for _, bt := range []struct {
+			id    string
+			order int
+			tenor int
+			tagEN string
+			tagRU string
+			yld   float64
+		}{
+			{"biz:buy_bond_1y", 100, 12, "1Y", "1г", selBond.LiveYield1Y},
+			{"biz:buy_bond", 101, 60, "5Y", "5л", selBond.LiveYield5Y},
+			{"biz:buy_bond_10y", 102, 120, "10Y", "10л", selBond.LiveYield10Y},
+		} {
+			specs = append(specs, ActionSpec{
+				ID:       bt.id,
+				Category: ActionCatBusinessMoney,
+				Order:    bt.order,
+				Kind:     ActionKindCommand,
+				Title:    pick(fmt.Sprintf("Buy Sovereign Bond (%s · %s)", selBond.CountryName, bt.tagEN), fmt.Sprintf("Купить гособлигации (%s · %s)", selBond.CountryName, bt.tagRU)),
+				Subtitle: fmt.Sprintf("%s @ %.1f%%", e.FormatDisplayMoney(bondAmt, selBond.Currency), bt.yld*100),
+				Keywords: fmt.Sprintf("buy sovereign bond treasury yield duration %s %s купить облигации доходность", bt.tagEN, bt.tagRU),
+				Command:  hubCmd(CmdBuyBond, BuyBondPayload{CountryID: selBond.CountryID, Principal: bondAmt, TenorMonths: bt.tenor}),
+			})
+		}
 	}
 
 	// 11. Sell Sovereign Bond

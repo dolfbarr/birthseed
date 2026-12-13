@@ -947,7 +947,7 @@ func countryTuitionNoteText(p modern.CountryTuitionProfile, lang string) string 
 		if ru {
 			return "Бюджетная модель: государственные вузы без платы за обучение (+ фиксированный взнос)."
 		}
-		return "Public system: statutory €0/$0 tuition with fixed semester admin fee."
+		return "Public system: statutory tuition-free public university with fixed semester admin fee."
 	case modern.TuitionIncomeWaiverTier:
 		if ru {
 			return "Шкала по доходу: малоимущие и рабочие семьи получают 100% льготу или стипендию."

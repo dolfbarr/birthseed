@@ -429,7 +429,7 @@ func (h *setTaxRetainerHandler) Plan(state *kernel.WorldState, payload json.RawM
 
 	beforeStr, afterStr, deltaStr := "Inactive", "Active", "-"+h.eng.FormatDisplayMoney(monthlyLocal, cc.Currency)
 	if !p.Enable {
-		beforeStr, afterStr, deltaStr = "Active", "Inactive", "$0"
+		beforeStr, afterStr, deltaStr = "Active", "Inactive", h.eng.FormatDisplayMoney(0, cc.Currency)
 	}
 	return ActionPlan{
 		CommandType: CmdSetTaxRetainer,

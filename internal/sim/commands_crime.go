@@ -390,7 +390,7 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 
 	var onSucc, onFail []PlanDelta
 	if !toggleOff {
-		avgPayStr := modern.FormatUSDDisplay((minPayUSD + maxPayUSD) / 2)
+		avgPayStr := h.eng.FormatDisplayMoney((minPayUSD+maxPayUSD)/2, kernel.ReserveCurrency)
 		onSucc = append(onSucc,
 			PlanDelta{
 				Label:  kernel.NewTextRef("modern.delta.illicit_heat", nil),
@@ -400,7 +400,7 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			},
 			PlanDelta{
 				Label:  kernel.NewTextRef("modern.delta.dirty_proceeds", nil),
-				Before: modern.FormatUSDDisplay(pc.DirtyProceedsUSD),
+				Before: h.eng.FormatDisplayMoney(pc.DirtyProceedsUSD, kernel.ReserveCurrency),
 				After:  "~" + avgPayStr,
 				Delta:  "+" + avgPayStr,
 			},
@@ -770,9 +770,9 @@ func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.Raw
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.dirty_proceeds", nil),
-				Before: modern.FormatUSDDisplay(pc.DirtyProceedsUSD),
-				After:  modern.FormatUSDDisplay(nextDirty),
-				Delta:  "-" + modern.FormatUSDDisplay(grossUSD),
+				Before: h.eng.FormatDisplayMoney(pc.DirtyProceedsUSD, kernel.ReserveCurrency),
+				After:  h.eng.FormatDisplayMoney(nextDirty, kernel.ReserveCurrency),
+				Delta:  "-" + h.eng.FormatDisplayMoney(grossUSD, kernel.ReserveCurrency),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.illicit_heat", nil),
@@ -846,15 +846,14 @@ func (h *launderProceedsHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			}
 		}
 		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.laundered_front", map[string]kernel.ParamValue{
-			"Amount":   kernel.StrParam(modern.FormatUSDDisplay(p.GrossUSD)),
+			"Amount":   kernel.MoneyValParam(p.GrossUSD, kernel.ReserveCurrency),
 			"Business": bizParam,
 			"FeePct":   kernel.IntParam(int64(p.FeePct)),
 		}), nil)
 	} else {
-		totalFeeStr := h.eng.FormatDisplayMoney(p.HaircutLocal+p.TaxLocal, p.Currency)
 		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.proceeds_laundered", map[string]kernel.ParamValue{
-			"Gross": kernel.StrParam(modern.FormatUSDDisplay(p.GrossUSD)),
-			"Fee":   kernel.StrParam(totalFeeStr),
+			"Gross": kernel.MoneyValParam(p.GrossUSD, kernel.ReserveCurrency),
+			"Fee":   kernel.MoneyValParam(p.HaircutLocal+p.TaxLocal, p.Currency),
 		}), nil)
 	}
 
@@ -1270,14 +1269,14 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			pc.PendingCase.BailEscrowUSD = pc.PendingCase.BailUSD
 			pc.PendingCase.DetainedPretrial = false
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.bail_posted", map[string]kernel.ParamValue{
-				"Amount": kernel.StrParam(modern.FormatUSDDisplay(pc.PendingCase.BailUSD)),
+				"Amount": kernel.MoneyValParam(pc.PendingCase.BailUSD, kernel.ReserveCurrency),
 			}), nil)
 		case "use_bondsman":
 			feeUSD := maxAmountLocal(15_000, pc.PendingCase.BailUSD/10)
 			pc.PendingCase.DetainedPretrial = false
 			actor.BaseStats["core:stat:credit_score"] = clampFloat(actor.BaseStats["core:stat:credit_score"]-15, 300, 850)
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.bail_bondsman", map[string]kernel.ParamValue{
-				"Amount": kernel.StrParam(modern.FormatUSDDisplay(feeUSD)),
+				"Amount": kernel.MoneyValParam(feeUSD, kernel.ReserveCurrency),
 			}), nil)
 		default: // wait_detained
 			pc.PendingCase.DetainedPretrial = true
@@ -1305,7 +1304,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			imposeSentence(months, lc.PleaFineUSD)
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.plea_accepted", map[string]kernel.ParamValue{
 				"Months": kernel.IntParam(int64(months)),
-				"Fine":   kernel.StrParam(modern.FormatUSDDisplay(lc.PleaFineUSD)),
+				"Fine":   kernel.MoneyValParam(lc.PleaFineUSD, kernel.ReserveCurrency),
 			}), nil)
 		} else { // contest_trial
 			_, priorFel := modern.CountActiveConvictions(pc.CriminalRecord)
@@ -1323,7 +1322,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 				imposeSentence(lc.TrialMonths, lc.TrialFineUSD)
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.trial_convicted_case", map[string]kernel.ParamValue{
 					"Months":  kernel.IntParam(int64(lc.TrialMonths)),
-					"Forfeit": kernel.StrParam(modern.FormatUSDDisplay(lc.TrialFineUSD)),
+					"Forfeit": kernel.MoneyValParam(lc.TrialFineUSD, kernel.ReserveCurrency),
 				}), nil)
 			}
 		}
@@ -1695,7 +1694,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 				syn.Investigation = modern.InvestigationState{}
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_convicted", map[string]kernel.ParamValue{
 					"Months":  kernel.IntParam(int64(lc.TrialMonths)),
-					"Forfeit": kernel.StrParam(modern.FormatUSDDisplay(forfUSD)),
+					"Forfeit": kernel.MoneyValParam(forfUSD, kernel.ReserveCurrency),
 				}), nil)
 			}
 		case "rico_plea":
@@ -1706,7 +1705,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			synDirty = true
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.rico_convicted", map[string]kernel.ParamValue{
 				"Months":  kernel.IntParam(int64(months)),
-				"Forfeit": kernel.StrParam(modern.FormatUSDDisplay(forfUSD)),
+				"Forfeit": kernel.MoneyValParam(forfUSD, kernel.ReserveCurrency),
 			}), nil)
 		case "rico_cooperate_5k1":
 			months := maxIntSim(6, lc.TrialMonths/2)

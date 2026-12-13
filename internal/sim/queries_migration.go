@@ -485,12 +485,6 @@ type MobilityOverviewDTO struct {
 // QueryMobilityOverview builds the complete v0.14.0 Visas, Languages, Residency & Citizenship projection for [V] modal.
 func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverviewDTO {
 	ru := lang == "ru"
-	pick := func(en, r string) string {
-		if ru {
-			return r
-		}
-		return en
-	}
 	out := MobilityOverviewDTO{}
 	ws := e.State
 	if ws == nil || ws.ActiveActorID == 0 {
@@ -636,7 +630,7 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 			CommandType: cmdType,
 			Kind:        kind,
 			Name:        name,
-			FeeText:     pick("$0", "$0"),
+			FeeText:     e.FormatDisplayMoney(0, tCurrency),
 			AlreadyHeld: alreadyHeld,
 			IsClosed:    closed,
 		}

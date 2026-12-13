@@ -420,16 +420,17 @@ func (h *manageTermLifeHandler) Plan(state *kernel.WorldState, payload json.RawM
 				Status: wire.ActionStatusPrereq, PrereqTextEN: "Active Policy", PrereqTextRU: "Активный полис", Detail: "term_life_not_active",
 			}
 		}
+		zeroTxt := h.eng.FormatDisplayMoney(0, cc.Currency)
 		return ActionPlan{
 			CommandType: CmdManageTermLife,
 			GuaranteedDeltas: []PlanDelta{{
 				Label:     kernel.NewTextRef("modern.delta.term_life", nil),
 				Before:    soc.TermLifeTier,
 				BeforeRef: termLifeTierRefPtr(soc.TermLifeTier),
-				After:     "Off ($0 surrender)",
-				AfterRef:  bilingualRef("Off ($0 surrender)", "Откл. (возврат $0)"),
-				Delta:     "$0 fee",
-				DeltaRef:  bilingualRef("$0 fee", "Комиссия $0"),
+				After:     fmt.Sprintf("Off (%s surrender)", zeroTxt),
+				AfterRef:  bilingualRef(fmt.Sprintf("Off (%s surrender)", zeroTxt), fmt.Sprintf("Откл. (возврат %s)", zeroTxt)),
+				Delta:     zeroTxt + " fee",
+				DeltaRef:  bilingualRef(zeroTxt+" fee", "Комиссия "+zeroTxt),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: manageTermLifePlan{

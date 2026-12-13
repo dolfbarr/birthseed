@@ -206,7 +206,7 @@ func (e *Engine) QueryCrimeLegal(lang string) CrimeLegalView {
 	v.CountryISO3 = cc.ISO3
 	v.IllicitHeat = pc.IllicitHeat
 	v.DirtyProceedsUSD = pc.DirtyProceedsUSD
-	v.DirtyProceedsText = modern.FormatUSDDisplay(pc.DirtyProceedsUSD)
+	v.DirtyProceedsText = e.FormatDisplayMoney(pc.DirtyProceedsUSD, kernel.ReserveCurrency)
 	v.UnderworldRep = pc.UnderworldRep
 	v.RacketActive = pc.RacketActive
 	v.HasBizFront = hasFront
@@ -219,7 +219,7 @@ func (e *Engine) QueryCrimeLegal(lang string) CrimeLegalView {
 
 	if pc.PendingCase != nil {
 		v.PendingOffenseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.crime.offense."+pc.PendingCase.OffenseID, nil))
-		v.BailText = modern.FormatUSDDisplay(pc.PendingCase.BailUSD)
+		v.BailText = e.FormatDisplayMoney(pc.PendingCase.BailUSD, kernel.ReserveCurrency)
 		v.DetainedPretrial = pc.PendingCase.DetainedPretrial
 	}
 	if status == modern.LegalStatusIncarcerated {
@@ -297,8 +297,8 @@ func (e *Engine) QueryCrimeLegal(lang string) CrimeLegalView {
 			CooldownLeft:     cdLeft,
 			IsToggleRacket:   def.IsToggleRacket,
 			ToggleActive:     def.IsToggleRacket && pc.RacketActive,
-			MinPayText:       modern.FormatUSDDisplay(minPay),
-			MaxPayText:       modern.FormatUSDDisplay(maxPay),
+			MinPayText:       e.FormatDisplayMoney(minPay, kernel.ReserveCurrency),
+			MaxPayText:       e.FormatDisplayMoney(maxPay, kernel.ReserveCurrency),
 			DefaultStakeUSD:  stakeUSD,
 			SuccessOddsPct:   int(succ.FinalOdds*100 + 0.5),
 			DetectionOddsPct: int(det.FinalOdds*100 + 0.5),
@@ -426,9 +426,9 @@ func (e *Engine) buildSyndicateView(lang string, ws *kernel.WorldState, actor *k
 			SectorText:     secText,
 			MonthlyRevText: e.FormatDisplayMoney(fc.MonthlyRevenue, fc.Currency),
 			WashCapUSD:     capUSD,
-			WashCapText:    modern.FormatUSDDisplay(capUSD),
+			WashCapText:    e.FormatDisplayMoney(capUSD, kernel.ReserveCurrency),
 			TaintedUSD:     fc.TaintedProceedsUSD,
-			TaintedText:    modern.FormatUSDDisplay(fc.TaintedProceedsUSD),
+			TaintedText:    e.FormatDisplayMoney(fc.TaintedProceedsUSD, kernel.ReserveCurrency),
 		})
 	}
 

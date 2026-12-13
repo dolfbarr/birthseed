@@ -741,7 +741,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.visa_fee", nil),
 			Before: h.eng.FormatDisplayMoney(feeLocal, tgt.Currency),
-			After:  "$0",
+			After:  h.eng.FormatDisplayMoney(0, tgt.Currency),
 			Delta:  "-" + h.eng.FormatDisplayMoney(feeLocal, tgt.Currency),
 		})
 	}
@@ -2115,7 +2115,7 @@ func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			Label:  kernel.NewTextRef("modern.delta.city", nil),
 			Before: fromCityLabel,
 			After:  targetLabel,
-			Delta:  "$0 (MNC)",
+			Delta:  h.eng.FormatDisplayMoney(0, tgt.Currency) + " (MNC)",
 		},
 		{
 			Label:    kernel.NewTextRef("modern.delta.job", nil),

@@ -1728,6 +1728,7 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 		}
 		if row.RelMode == modern.RelModeMonogamous && !row.IsSecretAffair && row.Stage != modern.StageDating && row.Stage != modern.StageCasual {
 			addHint("propose_open_rel", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_open_rel", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModeOpen})
+			addHint("propose_poly_primary", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_poly_primary", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModePolyPrimary})
 		} else if row.RelMode == modern.RelModeOpen || row.RelMode == modern.RelModePolyPrimary {
 			addHint("close_relationship", CmdCloseRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.close_relationship", nil)), CloseRelationshipPayload{TargetID: row.PersonID})
 		}
@@ -1777,6 +1778,7 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 			switch row.RelMode {
 			case modern.RelModeMonogamous:
 				addHint("propose_open_rel", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_open_rel", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModeOpen})
+				addHint("propose_poly_primary", CmdProposeOpenRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.propose_poly_primary", nil)), ProposeOpenRelPayload{TargetID: row.PersonID, TargetMode: modern.RelModePolyPrimary})
 			case modern.RelModeOpen, modern.RelModePolyPrimary:
 				addHint("close_relationship", CmdCloseRelationship, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.close_relationship", nil)), CloseRelationshipPayload{TargetID: row.PersonID})
 			}

@@ -3568,6 +3568,10 @@ strings:
     text: "Близкая встреча"
   modern.cmd.propose_open_rel:
     text: "Открытые отношения"
+  modern.cmd.propose_poly_primary:
+    text: "Полиамория (сохранить партнёра)"
+  modern.cmd.open_foreign_subsidiary:
+    text: "Открыть зарубежный филиал (МНК)"
   modern.cmd.add_poly_partner:
     text: "Добавить поли-партнёра"
   modern.cmd.close_relationship:

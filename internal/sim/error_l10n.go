@@ -1121,7 +1121,7 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 	case strings.Contains(lower, "syndicate_buyout_requires_clean_case"):
 		return pick("Cannot execute a clean buyout while wiretap evidence is 30%+ or a conspiracy probe is active.", "Чистый выход невозможен при прослушке от 30% или активном расследовании ОПС.")
 	case strings.Contains(lower, "syndicate_buyout_requires_zero_dirty"):
-		return pick("Launder all dirty proceeds to $0 before requesting a clean exit.", "Отмойте всю теневую выручку до $0 перед чистым выходом.")
+		return pick("Launder all dirty proceeds to zero before requesting a clean exit.", "Полностью отмойте всю теневую выручку до нуля перед чистым выходом.")
 	case strings.Contains(lower, "insufficient cash for buyout severance"):
 		return pick("Not enough cash on hand for syndicate buyout severance.", "Недостаточно наличных на откупные для чистого выхода.")
 	case strings.Contains(lower, "witsec_requires_cooperation"):

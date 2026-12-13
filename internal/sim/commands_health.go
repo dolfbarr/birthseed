@@ -589,7 +589,7 @@ func (h *startSabbaticalHandler) Plan(state *kernel.WorldState, payload json.Raw
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.sabbatical", nil),
 			Before: "Working",
-			After:  fmt.Sprintf("%dm ($0 pay, perf frozen)", months),
+			After:  fmt.Sprintf("%dm (%s pay, perf frozen)", months, h.eng.FormatDisplayMoney(0, cc.Currency)),
 			Delta:  fmt.Sprintf("%dm unpaid leave", months),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

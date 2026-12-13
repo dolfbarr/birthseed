@@ -1828,7 +1828,7 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 				BeforeRef: bilingualRef("Active", "Активна"),
 				After:     "Canceled",
 				AfterRef:  bilingualRef("Canceled", "Отменена"),
-				Delta:     "$0",
+				Delta:     h.eng.FormatDisplayMoney(0, cc.Currency),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: sellItemPlan{
@@ -1994,7 +1994,7 @@ func (h *cancelSubscriptionHandler) Plan(state *kernel.WorldState, payload json.
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, _, _, err := h.eng.activeActorContext(state)
+	actor, _, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -2043,7 +2043,7 @@ func (h *cancelSubscriptionHandler) Plan(state *kernel.WorldState, payload json.
 			BeforeRef: &targetEnt.NameRef,
 			After:     "Canceled",
 			AfterRef:  bilingualRef("Canceled", "Отменена"),
-			Delta:     "$0",
+			Delta:     h.eng.FormatDisplayMoney(0, cc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: cancelSubscriptionPlan{

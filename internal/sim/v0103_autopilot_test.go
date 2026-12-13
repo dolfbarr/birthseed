@@ -684,3 +684,144 @@ func TestAutopilotEdgePathsPauseClearGraduationAndPruning(t *testing.T) {
 		t.Fatalf("expected crisis milestone pause on health <= 30, got %+v", res)
 	}
 }
+
+func TestV0194AutopilotBurnoutChildCareGMUnderworldAndPrison(t *testing.T) {
+	// 1. Incarcerated Autopilot applies CmdSetPrisonRoutine during Advance (no longer unreachable dead code).
+	engPrison, err := sim.NewPlayableModernEngine(19401, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 28, CountryISO3: "USA",
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine prison: %v", err)
+	}
+	enableAutopilotForTest(t, engPrison, modern.AutopilotPresetUnderworld, modern.MilestoneGuardrailsForMode(modern.MilestoneModeOff))
+	actP := engPrison.State.Entities.Get(engPrison.State.ActiveActorID)
+	pcP, _, _ := kernel.GetComponent[modern.PersonComponent](actP, engPrison.Components, modern.CompPerson)
+	pcP.LegalStatus = modern.LegalStatusIncarcerated
+	pcP.IncarceratedUntilTick = engPrison.State.Clock.Tick + 12
+	pcP.PrisonState = &modern.PrisonState{Routine: modern.PrisonRoutineYardPT, ServedMonths: 1, OrigSentenceMonths: 12}
+	_ = kernel.SetComponent(actP, engPrison.Components, modern.CompPerson, pcP)
+	if _, err := engPrison.Advance(1); err != nil {
+		t.Fatalf("Advance prison: %v", err)
+	}
+	pcPAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actP, engPrison.Components, modern.CompPerson)
+	if pcPAfter.PrisonState == nil || pcPAfter.PrisonState.Routine != modern.PrisonRoutineHustle {
+		t.Fatalf("expected underworld prisoner routine switched to prison_hustle, got %+v", pcPAfter.PrisonState)
+	}
+
+	// 2. Overworked Balanced owner delegates profitable business via HasGM=true and switches Focus to Recover.
+	engBiz, err := sim.NewPlayableModernEngine(19402, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 32, CountryISO3: "USA", StartingCashUSD: 2_500_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine biz: %v", err)
+	}
+	enableAutopilotForTest(t, engBiz, modern.AutopilotPresetBalanced, modern.MilestoneGuardrailsForMode(modern.MilestoneModeOff))
+	actB := engBiz.State.Entities.Get(engBiz.State.ActiveActorID)
+	pcB, _, _ := kernel.GetComponent[modern.PersonComponent](actB, engBiz.Components, modern.CompPerson)
+	pcB.BandwidthUsed = 104
+	pcB.BandwidthCap = 100
+	pcB.StrainLevel = 2
+	_ = kernel.SetComponent(actB, engBiz.Components, modern.CompPerson, pcB)
+	actB.BaseStats["core:stat:stress"] = 74
+	engBiz.State.Focus = kernel.FocusGrindCareer
+	bizEnt := engBiz.State.Entities.Add(kernel.Entity{
+		Kind: kernel.KindBusiness, Alive: true,
+		NameRef: kernel.NewTextRef("modern.sector.tech", nil),
+	})
+	_ = kernel.SetComponent(bizEnt, engBiz.Components, modern.CompFirm, modern.FirmComponent{
+		CityID:         pcB.ResidenceCityID,
+		SectorID:       "tech",
+		Currency:       "usd",
+		Headcount:      3,
+		MonthlyRevenue: 2_000_000,
+		MonthlyPayroll: 400_000,
+		PlayerOwned:    true,
+		HasGM:          false,
+	})
+	engBiz.State.Graph.Add(kernel.Relation{From: actB.ID, To: bizEnt.ID, Kind: kernel.RelOwns})
+	if _, err := engBiz.Advance(1); err != nil {
+		t.Fatalf("Advance biz GM: %v", err)
+	}
+	fcAfter, _, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, engBiz.Components, modern.CompFirm)
+	if !fcAfter.HasGM {
+		t.Fatalf("expected stressed/overloaded Balanced owner to delegate HasGM=true")
+	}
+	if engBiz.State.Focus != kernel.FocusRecover {
+		t.Fatalf("expected overloaded Balanced actor to recover focus, got %q", engBiz.State.Focus)
+	}
+
+	// 3. Overworked parent proactively switches from Family childcare to Daycare/Nanny, and enrolled student avoids full-time job.
+	engStu, err := sim.NewPlayableModernEngine(19403, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 21, CountryISO3: "USA", StartingCashUSD: 6_000_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine student: %v", err)
+	}
+	enableAutopilotForTest(t, engStu, modern.AutopilotPresetBalanced, modern.MilestoneGuardrailsForMode(modern.MilestoneModeOff))
+	actS := engStu.State.Entities.Get(engStu.State.ActiveActorID)
+	pcS, _, _ := kernel.GetComponent[modern.PersonComponent](actS, engStu.Components, modern.CompPerson)
+	pcS.EnrolledDegree = modern.DegreeBachelors
+	pcS.EnrolledMajor = "cs_ict"
+	pcS.DegreeMonthsLeft = 24
+	_ = kernel.SetComponent(actS, engStu.Components, modern.CompPerson, pcS)
+	if _, err := engStu.Advance(3); err != nil {
+		t.Fatalf("Advance student: %v", err)
+	}
+	if carS, hasC, _ := kernel.GetComponent[modern.CareerComponent](actS, engStu.Components, modern.CompCareer); hasC && carS.EmployerID != 0 {
+		t.Fatalf("expected solvent enrolled Balanced student not to stack a full-time job, got %+v", carS)
+	}
+
+	// 4. Parent with minor child + employed + high BW/Stress offloads Family childcare -> Daycare or Nanny.
+	engCare, err := sim.NewPlayableModernEngine(19404, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 28, CountryISO3: "USA", StartingCashUSD: 6_000_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine care: %v", err)
+	}
+	enableAutopilotForTest(t, engCare, modern.AutopilotPresetBalanced, modern.MilestoneGuardrailsForMode(modern.MilestoneModeOff))
+	actC := engCare.State.Entities.Get(engCare.State.ActiveActorID)
+	pcC, _, _ := kernel.GetComponent[modern.PersonComponent](actC, engCare.Components, modern.CompPerson)
+	childEnt := engCare.State.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(childEnt, engCare.Components, modern.CompPerson, modern.PersonComponent{AgeYears: 2, ResidenceCountryID: pcC.ResidenceCountryID, ResidenceCityID: pcC.ResidenceCityID})
+	engCare.State.Graph.Add(kernel.Relation{From: actC.ID, To: childEnt.ID, Kind: kernel.RelChild})
+	_ = kernel.SetComponent(actC, engCare.Components, modern.CompCareer, modern.CareerComponent{
+		EmployerID: 99999, CareerDefID: "junior_developer", Rung: 2, MonthlySalary: 500_000, BandwidthCost: 44,
+	})
+	pcC.BandwidthUsed = 92
+	pcC.BandwidthCap = 100
+	pcC.ChildCareTier = modern.ChildCareFamily
+	_ = kernel.SetComponent(actC, engCare.Components, modern.CompPerson, pcC)
+	actC.BaseStats["core:stat:stress"] = 62
+	if _, err := engCare.Advance(1); err != nil {
+		t.Fatalf("Advance care: %v", err)
+	}
+	pcCAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actC, engCare.Components, modern.CompPerson)
+	if pcCAfter.ChildCareTier != modern.ChildCareDaycare && pcCAfter.ChildCareTier != modern.ChildCareNanny {
+		t.Fatalf("expected overworked employed parent to offload childcare, got %q", pcCAfter.ChildCareTier)
+	}
+
+	// 5. Underworld preset joins a syndicate when eligible on free Slot C.
+	engUnd, err := sim.NewPlayableModernEngine(19405, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 26, CountryISO3: "USA", StartingCashUSD: 1_000_000,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine underworld: %v", err)
+	}
+	enableAutopilotForTest(t, engUnd, modern.AutopilotPresetUnderworld, modern.MilestoneGuardrailsForMode(modern.MilestoneModeOff))
+	actU := engUnd.State.Entities.Get(engUnd.State.ActiveActorID)
+	pcU, _, _ := kernel.GetComponent[modern.PersonComponent](actU, engUnd.Components, modern.CompPerson)
+	pcU.UnderworldRep = 45
+	_ = kernel.SetComponent(actU, engUnd.Components, modern.CompPerson, pcU)
+	for i := 0; i < 6; i++ {
+		if _, err := engUnd.Advance(1); err != nil {
+			t.Fatalf("Advance underworld %d: %v", i, err)
+		}
+		if synU, okU, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actU, engUnd.Components, modern.CompSyndicate); okU && synU.Rank > modern.SyndRankNone {
+			break
+		}
+	}
+	synU, okU, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actU, engUnd.Components, modern.CompSyndicate)
+	if !okU || synU.Rank == modern.SyndRankNone {
+		t.Fatalf("expected AutopilotPresetUnderworld to join syndicate on Slot C, got ok=%v rank=%d", okU, synU.Rank)
+	}
+}

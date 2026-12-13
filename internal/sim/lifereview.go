@@ -236,6 +236,25 @@ type LifeReviewChronicleRow struct {
 	Text     string
 }
 
+// LifeReviewCrimeSummary projects criminal record, prison time, syndicate standing & WITSEC status for the Life Dossier.
+type LifeReviewCrimeSummary struct {
+	LegalStatusText   string
+	ConvictionsCount  int
+	TotalPrisonMonths int
+	SyndicateRankText string
+	SyndicateArchText string
+	InWITSEC          bool
+}
+
+// LifeReviewCivicSummary projects civic officeholding, career peak, terms served & regime track for the Life Dossier.
+type LifeReviewCivicSummary struct {
+	CountryISO3      string
+	TrackText        string
+	CurrentTitleText string
+	PeakRung         int
+	ExecTermsServed  int
+}
+
 // LifeReviewView is the structured, zero-Markdown projection consumed by the native Lipgloss Life Dossier modal.
 type LifeReviewView struct {
 	ActorName             string
@@ -277,6 +296,8 @@ type LifeReviewView struct {
 	MonthlyRoyaltyText    string
 	StatePensionText      string
 	RetirementBalanceText string
+	Crime                 LifeReviewCrimeSummary
+	Civic                 LifeReviewCivicSummary
 	Businesses            []LifeReviewBusinessRow
 	Properties            []LifeReviewPropertyRow
 	Holdings              []LifeReviewHoldingRow
@@ -393,6 +414,8 @@ func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
 		MonthlyRoyaltyText:    ch.MonthlyRoyaltyText,
 		StatePensionText:      ch.StatePensionText,
 		RetirementBalanceText: ch.RetirementBalanceText,
+		Crime:                 e.buildLifeReviewCrimeSummary(lang, actor, pc),
+		Civic:                 e.buildLifeReviewCivicSummary(lang, pc),
 		Businesses:            make([]LifeReviewBusinessRow, 0, len(bizList)),
 	}
 	v.Businesses = v.Businesses[:0]
@@ -675,6 +698,67 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		b.WriteString("\n")
 	}
 
+	crimeSum := e.buildLifeReviewCrimeSummary(lang, actor, pc)
+	civicSum := e.buildLifeReviewCivicSummary(lang, pc)
+	if crimeSum.ConvictionsCount > 0 || crimeSum.TotalPrisonMonths > 0 || crimeSum.SyndicateRankText != "" || crimeSum.InWITSEC || crimeSum.LegalStatusText != "" {
+		if ru {
+			b.WriteString("## Право, судимости и подполье\n\n")
+			fmt.Fprintf(&b, "- **Правовой статус:** %s\n", crimeSum.LegalStatusText)
+			if crimeSum.ConvictionsCount > 0 || crimeSum.TotalPrisonMonths > 0 {
+				fmt.Fprintf(&b, "- **Судимости / срок:** %d · %s\n", crimeSum.ConvictionsCount, FormatHumanDuration(crimeSum.TotalPrisonMonths, lang))
+			}
+			if crimeSum.SyndicateRankText != "" {
+				fmt.Fprintf(&b, "- **Синдикат:** %s (%s)\n", crimeSum.SyndicateRankText, crimeSum.SyndicateArchText)
+			}
+			if crimeSum.InWITSEC {
+				b.WriteString("- **Программа защиты свидетелей (WITSEC):** Активна\n")
+			}
+		} else {
+			b.WriteString("## Law, Justice & Underworld\n\n")
+			fmt.Fprintf(&b, "- **Legal Status:** %s\n", crimeSum.LegalStatusText)
+			if crimeSum.ConvictionsCount > 0 || crimeSum.TotalPrisonMonths > 0 {
+				fmt.Fprintf(&b, "- **Convictions / Custody:** %d · %s\n", crimeSum.ConvictionsCount, FormatHumanDuration(crimeSum.TotalPrisonMonths, lang))
+			}
+			if crimeSum.SyndicateRankText != "" {
+				fmt.Fprintf(&b, "- **Syndicate Standing:** %s (%s)\n", crimeSum.SyndicateRankText, crimeSum.SyndicateArchText)
+			}
+			if crimeSum.InWITSEC {
+				b.WriteString("- **Witness Protection (WITSEC):** Active\n")
+			}
+		}
+		b.WriteString("\n")
+	}
+	if civicSum.PeakRung > 0 || civicSum.CurrentTitleText != "" {
+		if ru {
+			b.WriteString("## Государственная служба и политика\n\n")
+			fmt.Fprintf(&b, "- **Должность / пик:** %s (уровень %d", civicSum.CurrentTitleText, civicSum.PeakRung)
+			if civicSum.CountryISO3 != "" {
+				fmt.Fprintf(&b, ", %s", civicSum.CountryISO3)
+			}
+			b.WriteString(")\n")
+			if civicSum.TrackText != "" {
+				fmt.Fprintf(&b, "- **Политическая система:** %s\n", civicSum.TrackText)
+			}
+			if civicSum.ExecTermsServed > 0 {
+				fmt.Fprintf(&b, "- **Исполнительных сроков:** %d\n", civicSum.ExecTermsServed)
+			}
+		} else {
+			b.WriteString("## Civic Office & Politics\n\n")
+			fmt.Fprintf(&b, "- **Office / Peak Title:** %s (Rung %d", civicSum.CurrentTitleText, civicSum.PeakRung)
+			if civicSum.CountryISO3 != "" {
+				fmt.Fprintf(&b, ", %s", civicSum.CountryISO3)
+			}
+			b.WriteString(")\n")
+			if civicSum.TrackText != "" {
+				fmt.Fprintf(&b, "- **Political Track:** %s\n", civicSum.TrackText)
+			}
+			if civicSum.ExecTermsServed > 0 {
+				fmt.Fprintf(&b, "- **Executive Terms Served:** %d\n", civicSum.ExecTermsServed)
+			}
+		}
+		b.WriteString("\n")
+	}
+
 	// Owned Businesses & Real Estate.
 	if ru {
 		b.WriteString("## Бизнес и недвижимость\n\n")
@@ -822,4 +906,73 @@ func maxIntSim(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func (e *Engine) buildLifeReviewCrimeSummary(lang string, actor *kernel.Entity, pc modern.PersonComponent) LifeReviewCrimeSummary {
+	status := pc.LegalStatus
+	if status == "" {
+		status = modern.LegalStatusClean
+	}
+	out := LifeReviewCrimeSummary{
+		LegalStatusText: e.RenderTextRef(lang, kernel.NewTextRef("modern.legal."+status, nil)),
+	}
+	for _, rec := range pc.CriminalRecord {
+		if !rec.Expunged {
+			out.ConvictionsCount++
+		}
+		if rec.CompletedTick > 0 {
+			out.TotalPrisonMonths += rec.SentenceMonths
+		}
+	}
+	if pc.PrisonState != nil {
+		out.TotalPrisonMonths += pc.PrisonState.ServedMonths
+	}
+	if actor != nil {
+		syn := loadSyndicate(actor, e.Components)
+		if syn.Rank > modern.SyndRankNone {
+			out.SyndicateRankText = e.RenderTextRef(lang, kernel.NewTextRef(fmt.Sprintf("modern.syndicate.rank.%d", syn.Rank), nil))
+		}
+		if syn.Archetype != "" {
+			out.SyndicateArchText = e.RenderTextRef(lang, kernel.NewTextRef("modern.syndicate.arch."+syn.Archetype, nil))
+		}
+		out.InWITSEC = syn.InWitnessProtection
+	}
+	return out
+}
+
+func (e *Engine) buildLifeReviewCivicSummary(lang string, pc modern.PersonComponent) LifeReviewCivicSummary {
+	co := pc.CivicOffice
+	if co == nil {
+		return LifeReviewCivicSummary{}
+	}
+	out := LifeReviewCivicSummary{
+		CountryISO3:     co.CountryISO3,
+		PeakRung:        co.PeakRung,
+		ExecTermsServed: co.ExecTermsServed,
+	}
+	ws := e.State
+	cID := co.CountryID
+	if cID == 0 {
+		cID = pc.ResidenceCountryID
+	}
+	var prof modern.CountryCivicProfile
+	var hasProf bool
+	if ws != nil && cID != 0 {
+		if cc, okC := getCountryComp(ws, e.Components, cID); okC {
+			prof = modern.EffectiveCountryCivic(cc)
+			hasProf = true
+			if out.CountryISO3 == "" {
+				out.CountryISO3 = cc.ISO3
+			}
+			out.TrackText = e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.track."+prof.CivicTrack, nil))
+		}
+	}
+	tKey := co.TitleKey
+	if tKey == "" && co.PeakRung > 0 && hasProf {
+		tKey = modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, co.PeakRung)
+	}
+	if tKey != "" {
+		out.CurrentTitleText = e.RenderTextRef(lang, kernel.NewTextRef(tKey, nil))
+	}
+	return out
 }

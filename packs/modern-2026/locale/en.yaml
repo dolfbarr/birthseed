@@ -3566,6 +3566,10 @@ strings:
     text: "Meet Intimately"
   modern.cmd.propose_open_rel:
     text: "Propose Open / Poly"
+  modern.cmd.propose_poly_primary:
+    text: "Propose Polyamorous (Keep Primary)"
+  modern.cmd.open_foreign_subsidiary:
+    text: "Open Foreign Subsidiary (MNC)"
   modern.cmd.add_poly_partner:
     text: "Add Poly Partner"
   modern.cmd.close_relationship:
