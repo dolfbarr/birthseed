@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.20.3] - 2026-12-13
+
+### Added
+- **Expanded Consumer Store, Collectibles & 6th `ultra_luxury` Aisle** (`packs/modern-2026`, `packs/packcheck.go`, `internal/domain/modern`, `internal/sim`, `internal/tui`): Added `20` store items across mobility (`e_bike`, `commuter_scooter_moto`, `sports_coupe`, `chauffeur_limo`, `hypercar`), home/medical (`home_gym_studio`, `water_air_filtration`, `smart_home_security_suite`, `biometric_sleep_recovery`, `home_medical_monitor`, `ev_home_charger_battery`), and the new 6th `ultra_luxury` aisle (`tourbillon_watch`, `fine_wine_cellar`, `blue_chip_art_collection`, `classic_collector_car`, `cabin_cruiser`, `motor_yacht`, `superyacht`, `light_aircraft`, `private_jet`) -> `40` store / `16` credential / `13` subscription items (`69` total). Implemented appreciating collectibles (`AppreciationPerMonth`, `4.0x` resale cap, Capital Gains Tax on resale gains), `atpl_pilot` license gating for `light_aircraft`, and `-30%` `private_jet` crew upkeep discount plus LDR/nomad stress exemption.
+- **6 UHNW Subscriptions & `LifestyleUltra` Tier** (`packs/modern-2026`, `internal/domain/modern`, `internal/systems/{household,health,legal,accounting}`, `internal/sim`): Added `gym_recovery_club`, `personal_trainer_nutritionist`, `private_chef_housekeeper` (`+6` domestic bandwidth relief), `concierge_medicine`, `private_security_detail` (`-70%` violent crime/ambush hazard), and `private_wealth_manager` (`+150 bps` CD and offshore yield boost), plus the 5th **`LifestyleUltra`** living tier (`CmdSetLifestyle` & HUD cycling).
+- **8 Global Market Benchmarks, Fixed-Term CDs & Offshore Private Banking** (`internal/sim`, `internal/systems/{markets,accounting,social}`, `internal/chronicle`): Added `8` global `KindMarket` benchmarks (`WRLD`, `US500`, `EURX`, `APAC`, `EMKT`, `XAU`, `CMDT`, `CRYP`) with `AssetClass` classification, `0` dividends on gold/commodities/crypto, fractional `qty_millis` dividend payouts, and automatic `LoadSnapshot` backfill for legacy saves. Added **`CmdOpenCD`** / **`CmdRedeemCD`** (`3m`/`12m`/`36m` fixed-term deposits via `DepositComponent`, monthly interest crediting, early redemption penalties, auto-maturity, and currency redenomination) plus UHNW offshore private-banking yield (`>= $500K` USD threshold).
+- **TUI & Screenshot Verification** (`internal/tui`, `tools/tuishot`): Added the `ultra_luxury` aisle pill, `16` localized EN/RU item slots, appreciation badges in Store & Inspect Drawer, dynamic market counts and diversified `AssetClassIndexETF` + fractional `[S]` selling in Easy Investing, Pro Markets `[K]`/`[D]`/`[R]` CD hotkeys and Offshore Banking panel, language/width scroll-preservation on `TabSocial`, EN/RU `humanCommandTitle` & `error_l10n.go` parity, and `12` visually verified `93_v0203_*.png` screenshots (`259` total PNGs, `SimVersion = "0.20.3"`).
+
+### Fixed
+- **ATPL Error Shadowing & CD Double-Count Guards** (`internal/sim/error_l10n.go`, `internal/domain/modern/{world_helpers,bankruptcy}.go`): Reordered `"requires license tag \"atpl_pilot\""` above the generic `"requires license "` matcher so locked aviation items display the dedicated ATPL prerequisite message, and ensured net worth / bankruptcy liquidation count CD `Principal` without double-counting monthly credited interest.
+
 ## [0.20.2] - 2026-12-13
 
 ### Added

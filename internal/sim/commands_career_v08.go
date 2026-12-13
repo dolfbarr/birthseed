@@ -233,13 +233,14 @@ func (e *Engine) evaluateItemEligibility(
 	for _, reqTag := range def.RequiredCredTags {
 		if !slices.Contains(activeTags, reqTag) {
 			res.Eligible = false
-			if reqTag == "drivers_license" {
+			switch reqTag {
+			case "drivers_license":
 				res.ReasonEN = "Needs Driver's License"
 				res.ReasonRU = "Нужны водительские права"
-			} else if reqTag == "atpl_pilot" {
+			case "atpl_pilot":
 				res.ReasonEN = "Needs Pilot License (ATPL)"
 				res.ReasonRU = "Нужна лицензия пилота (ATPL)"
-			} else {
+			default:
 				res.ReasonEN = "Needs required license"
 				res.ReasonRU = "Требуется лицензия"
 			}

@@ -2,7 +2,6 @@ package sim_test
 
 import (
 	"bytes"
-	"math"
 	"strings"
 	"testing"
 
@@ -108,9 +107,10 @@ func TestV0203CollectiblesAppreciationAndCGTSell(t *testing.T) {
 	var watchRow, artRow *sim.OwnedItemRow
 	for i := range itemsAged.OwnedItems {
 		r := &itemsAged.OwnedItems[i]
-		if r.EntityID == watchID {
+		switch r.EntityID {
+		case watchID:
 			watchRow = r
-		} else if r.EntityID == artID {
+		case artID:
 			artRow = r
 		}
 	}
@@ -537,7 +537,7 @@ func TestV0203CertificatesOfDepositAndOffshorePrivateBanking(t *testing.T) {
 	}
 	advanceMonthsResolveInterrupts(t, eng, 1)
 	pcHighAfter, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
-	if pcHighAfter.OffshoreBalanceUSD <= 100_000_000 || math.IsNaN(float64(pcHighAfter.OffshoreBalanceUSD)) {
+	if pcHighAfter.OffshoreBalanceUSD <= 100_000_000 {
 		t.Fatalf("expected $1M offshore balance to compound monthly yield, got %d", pcHighAfter.OffshoreBalanceUSD)
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
