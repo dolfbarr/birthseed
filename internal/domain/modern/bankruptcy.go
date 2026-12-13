@@ -115,7 +115,7 @@ func ComputeInsolvencyMetrics(
 				m.TotalArrearsLocal += ConvertCurrencyFX(ws, c.ArrearsAmount, c.Resource, localCcy)
 			}
 			if c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" ||
-				c.Kind == "recourse_deficiency" || strings.HasPrefix(c.Kind, "student_loan") {
+				c.Kind == "sbloc" || c.Kind == "recourse_deficiency" || strings.HasPrefix(c.Kind, "student_loan") {
 				m.MonthlyDebtServiceLocal += ConvertCurrencyFX(ws, c.Amount, c.Resource, localCcy)
 			}
 		}
@@ -463,9 +463,17 @@ func ExecuteDeepBankruptcy(
 				}
 				continue
 			}
-			isCreditLineOrDef := c.Kind == "credit_line" || c.Kind == "recourse_deficiency"
+			isCreditLineOrDef := c.Kind == "credit_line" || c.Kind == "sbloc" || c.Kind == "recourse_deficiency"
 			isUnsecuredDischargeable := c.Priority >= kernel.PriorityUnsecuredDebt && !IsNonDischargeableContractKind(c.Kind)
 			if !isCreditLineOrDef && !isUnsecuredDischargeable {
+				continue
+			}
+			if c.Kind == "sbloc" {
+				if c.ArrearsAmount > 0 {
+					dischargedLocal += ConvertCurrencyFX(ws, c.ArrearsAmount, c.Resource, localCcy)
+				}
+				c.Active = false
+				c.ArrearsAmount = 0
 				continue
 			}
 			if c.ArrearsAmount > 0 {
@@ -480,8 +488,30 @@ func ExecuteDeepBankruptcy(
 		if lEnt == nil || !lEnt.Alive {
 			continue
 		}
-		if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL && lc.LoanKind == LoanKindCreditLine {
-			dischargedLocal += ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, localCcy)
+		if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL && (lc.LoanKind == LoanKindCreditLine || lc.LoanKind == LoanKindSBLOC) {
+			if lc.LoanKind == LoanKindSBLOC && lc.RemainingPrincipal > 0 {
+				lender := lc.LenderID
+				if lender == 0 {
+					lender = hhPoolID
+				}
+				rem := lc.RemainingPrincipal
+				unpaid := rem
+				if lender != 0 {
+					if payErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actorID, lender, lc.Currency, localCcy, rem, 10_000_000_000, "bankruptcy:sbloc_payoff"); payErr == nil {
+						unpaid = 0
+					} else if bal := ws.Ledger.Balance(actorID, lc.Currency); bal > 0 {
+						paidPartial := min(bal, rem)
+						if trErr := ws.Ledger.Transfer(ws.Clock.Tick, actorID, lender, lc.Currency, paidPartial, "bankruptcy:sbloc_payoff", false); trErr == nil {
+							unpaid = rem - paidPartial
+						}
+					}
+				}
+				if unpaid > 0 {
+					dischargedLocal += ConvertCurrencyFX(ws, unpaid, lc.Currency, localCcy)
+				}
+			} else {
+				dischargedLocal += ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, localCcy)
+			}
 			lc.RemainingPrincipal = 0
 			_ = kernel.SetComponent(lEnt, comps, CompLoan, lc)
 			lEnt.Alive = false

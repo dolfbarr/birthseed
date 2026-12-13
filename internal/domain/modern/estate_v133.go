@@ -11,9 +11,10 @@ import (
 
 // Canonical v0.13.3 will presets, forced heirship regimes, custody tags, term-life constants, and storylet IDs.
 const (
-	WillPresetIntestate   = "intestate"
-	WillPresetEqualFamily = "equal_family"
-	WillPresetPrimaryHeir = "primary_heir"
+	WillPresetIntestate     = "intestate"
+	WillPresetEqualFamily   = "equal_family"
+	WillPresetPrimaryHeir   = "primary_heir"
+	WillPresetCharityLegacy = "charity_legacy"
 
 	HeirshipCommonLawFree       = "common_law_free"
 	HeirshipCivilLawForced      = "civil_law_forced"
@@ -46,24 +47,41 @@ type WillConfig struct {
 	PrimaryHeirID   kernel.EntityID `json:"primary_heir_id,omitempty"`
 	GuardianID      kernel.EntityID `json:"guardian_id,omitempty"`
 	CivilWillOptOut bool            `json:"civil_will_opt_out,omitempty"`
+	CharityShareBps int64           `json:"charity_share_bps,omitempty"`
 }
 
-// NormalizeWillPreset canonicalizes will preset values to one of intestate/equal_family/primary_heir.
+// NormalizeWillPreset canonicalizes will preset values to one of intestate/equal_family/primary_heir/charity_legacy.
 func NormalizeWillPreset(preset string) string {
 	switch strings.ToLower(strings.TrimSpace(preset)) {
 	case WillPresetEqualFamily:
 		return WillPresetEqualFamily
 	case WillPresetPrimaryHeir:
 		return WillPresetPrimaryHeir
+	case WillPresetCharityLegacy:
+		return WillPresetCharityLegacy
 	default:
 		return WillPresetIntestate
 	}
 }
 
+// ComputeEstateCharityShareBps returns normalized charitable bequest share in [2500, 10000] bps (default 5000 = 50%).
+func ComputeEstateCharityShareBps(w WillConfig) int64 {
+	if w.CharityShareBps <= 0 {
+		return 5_000
+	}
+	if w.CharityShareBps < 2_500 {
+		return 2_500
+	}
+	if w.CharityShareBps > 10_000 {
+		return 10_000
+	}
+	return w.CharityShareBps
+}
+
 // ProbateRateBps returns probate administrative friction in basis points (2% with formal will, 5% intestate).
 func ProbateRateBps(preset string) int64 {
 	switch NormalizeWillPreset(preset) {
-	case WillPresetEqualFamily, WillPresetPrimaryHeir:
+	case WillPresetEqualFamily, WillPresetPrimaryHeir, WillPresetCharityLegacy:
 		return 200
 	default:
 		return 500
@@ -254,13 +272,14 @@ type EstateDistInput struct {
 	SpouseID         kernel.EntityID
 	Children         []EstateChildInfo
 	FallbackHeirID   kernel.EntityID
+	CharityPoolID    kernel.EntityID
 }
 
 // EstateShare represents one conserved payout tranche produced by ComputeEstateDistribution.
 type EstateShare struct {
 	RecipientID kernel.EntityID
 	Amount      kernel.Amount
-	Role        string // "spouse" | "child" | "reserved" | "designated" | "fallback"
+	Role        string // "spouse" | "child" | "reserved" | "designated" | "charity" | "fallback"
 }
 
 // ComputeEstateDistribution computes deterministic forced-heirship + formal will splits summing strictly to NetDistributable.
@@ -289,6 +308,33 @@ func ComputeEstateDistribution(in EstateDistInput) []EstateShare {
 	}
 
 	if !hasSpouse && nChildren == 0 {
+		if NormalizeWillPreset(in.Will.Preset) == WillPresetCharityLegacy && in.CharityPoolID != 0 {
+			shareBps := ComputeEstateCharityShareBps(in.Will)
+			charityAmt, err := kernel.MulDiv(total, shareBps, 10_000)
+			if err != nil {
+				charityAmt = total
+			}
+			var out []EstateShare
+			if charityAmt > 0 {
+				out = append(out, EstateShare{RecipientID: in.CharityPoolID, Amount: charityAmt, Role: "charity"})
+			}
+			rem := total - charityAmt
+			if rem > 0 {
+				dest := fallback
+				if dest == 0 {
+					dest = in.CharityPoolID
+				}
+				if len(out) > 0 && out[0].RecipientID == dest {
+					out[0].Amount += rem
+				} else {
+					out = append(out, EstateShare{RecipientID: dest, Amount: rem, Role: "fallback"})
+				}
+			}
+			slices.SortFunc(out, func(a, b EstateShare) int {
+				return cmp.Compare(a.RecipientID, b.RecipientID)
+			})
+			return out
+		}
 		if fallback == 0 {
 			return nil
 		}
@@ -432,6 +478,69 @@ func ComputeEstateDistribution(in EstateDistInput) []EstateShare {
 
 		default:
 			distributeFamilyPool(total, 5_000, "")
+		}
+
+	case WillPresetCharityLegacy:
+		var reservedPool kernel.Amount
+		switch tradition {
+		case HeirshipCommonLawFree:
+			reservedPool = 0
+		case HeirshipCivilLawForced:
+			reserveBps := int64(5_000)
+			if NapoleonicTwoChildReserve(in.ISO3) && nChildren >= 2 {
+				reserveBps = 6_700
+			}
+			var err error
+			reservedPool, err = kernel.MulDiv(total, reserveBps, 10_000)
+			if err != nil {
+				reservedPool = total / 2
+			}
+			distributeFamilyPool(reservedPool, 5_000, "reserved")
+		case HeirshipCISDependentReserve:
+			totalHeirs := nChildren
+			if hasSpouse {
+				totalHeirs++
+			}
+			if totalHeirs > 0 {
+				intestatePerHeir := total / kernel.Amount(totalHeirs)
+				depReserveEach := intestatePerHeir / 2
+				for _, c := range children {
+					if c.IsMinor || c.IsDependent {
+						add(c.ID, depReserveEach, "reserved")
+						reservedPool += depReserveEach
+					}
+				}
+			}
+		case HeirshipIslamicFaraid:
+			var err error
+			reservedPool, err = kernel.MulDiv(total, 6_700, 10_000)
+			if err != nil {
+				reservedPool = (total * 2) / 3
+			}
+			distributeFamilyPool(reservedPool, 1_250, "reserved")
+		default:
+			reservedPool = 0
+		}
+		freePool := total - reservedPool
+		if freePool > 0 {
+			shareBps := ComputeEstateCharityShareBps(in.Will)
+			var charityAmt kernel.Amount
+			if in.CharityPoolID != 0 {
+				var err error
+				charityAmt, err = kernel.MulDiv(freePool, shareBps, 10_000)
+				if err != nil {
+					charityAmt = freePool
+				}
+				if charityAmt > freePool {
+					charityAmt = freePool
+				}
+				if charityAmt > 0 {
+					add(in.CharityPoolID, charityAmt, "charity")
+				}
+			}
+			if remFree := freePool - charityAmt; remFree > 0 {
+				distributeFamilyPool(remFree, 5_000, "")
+			}
 		}
 	}
 

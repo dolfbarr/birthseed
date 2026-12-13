@@ -178,6 +178,76 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				}
 			}
 		}
+		if pc.YTDCharitableGivingLocal > 0 {
+			if _, cc, okGeo := s.personGeo(ctx, pc); okGeo && cc.Currency == p.Currency {
+				if v, mErr := kernel.MulDiv(pc.YTDCharitableGivingLocal, 1, p.Factor); mErr == nil {
+					pc.YTDCharitableGivingLocal = v
+					changed = true
+				}
+			}
+		}
+		if pc.Foundation != nil && pc.Foundation.Currency == p.Currency {
+			if pc.Foundation.InitialCorpus > 0 {
+				if v, mErr := kernel.MulDiv(pc.Foundation.InitialCorpus, 1, p.Factor); mErr == nil {
+					pc.Foundation.InitialCorpus = maxAmount(v, 1)
+					changed = true
+				}
+			}
+			if pc.Foundation.TotalGrantsPaid > 0 {
+				if v, mErr := kernel.MulDiv(pc.Foundation.TotalGrantsPaid, 1, p.Factor); mErr == nil {
+					pc.Foundation.TotalGrantsPaid = v
+					changed = true
+				}
+			}
+		}
+		for i := range pc.AngelInvestments {
+			inv := &pc.AngelInvestments[i]
+			if inv.Currency != p.Currency {
+				continue
+			}
+			if inv.InvestedLocal > 0 {
+				if v, mErr := kernel.MulDiv(inv.InvestedLocal, 1, p.Factor); mErr == nil {
+					inv.InvestedLocal = maxAmount(v, 1)
+					changed = true
+				}
+			}
+			if inv.ExitPayoutLocal > 0 {
+				if v, mErr := kernel.MulDiv(inv.ExitPayoutLocal, 1, p.Factor); mErr == nil {
+					inv.ExitPayoutLocal = v
+					changed = true
+				}
+			}
+		}
+		for i := range pc.LPFundCommitments {
+			lp := &pc.LPFundCommitments[i]
+			if lp.Currency != p.Currency {
+				continue
+			}
+			if lp.CommittedLocal > 0 {
+				if v, mErr := kernel.MulDiv(lp.CommittedLocal, 1, p.Factor); mErr == nil {
+					lp.CommittedLocal = maxAmount(v, 1)
+					changed = true
+				}
+			}
+			if lp.CalledLocal > 0 {
+				if v, mErr := kernel.MulDiv(lp.CalledLocal, 1, p.Factor); mErr == nil {
+					lp.CalledLocal = maxAmount(v, 1)
+					changed = true
+				}
+			}
+			if lp.DistributedLocal > 0 {
+				if v, mErr := kernel.MulDiv(lp.DistributedLocal, 1, p.Factor); mErr == nil {
+					lp.DistributedLocal = v
+					changed = true
+				}
+			}
+			if lp.CurrentNAVLocal > 0 {
+				if v, mErr := kernel.MulDiv(lp.CurrentNAVLocal, 1, p.Factor); mErr == nil {
+					lp.CurrentNAVLocal = v
+					changed = true
+				}
+			}
+		}
 		if changed {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 				return err
@@ -2146,6 +2216,11 @@ func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 		CleanEmploymentMonths: tenureMonths,
 		EnrolledUniversity:    pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0,
 	})
+	for _, tr := range pc.EarnedTraits {
+		if modern.IsPermanentEarnedTrait(tr) && !slices.Contains(next, tr) {
+			next = append(next, tr)
+		}
+	}
 	if ent.ID == ws.ActiveActorID {
 		for _, tr := range next {
 			if !modern.HasTrait(pc.EarnedTraits, tr) {

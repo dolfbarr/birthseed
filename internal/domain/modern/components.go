@@ -63,6 +63,7 @@ const (
 const (
 	TrustKindFamilyEndowment   = "family_endowment"
 	TrustKindMinorGuardianship = "minor_guardianship"
+	TrustKindChildTrust        = "child_trust"
 
 	TrustStipNone            = "none"
 	TrustStipBachelorsDegree = "bachelors_degree"
@@ -849,6 +850,16 @@ type PersonComponent struct {
 
 	// v0.17.2 Civic Office, Campaigns & Electoral Politics state (omitempty for snapshot compat).
 	CivicOffice *CivicOfficeState `json:"civic_office,omitempty"`
+
+	// v0.20.5 Philanthropy, Endowed Private Foundations, Child Trusts & Private Markets (omitempty for snapshot compat).
+	TotalCharityDonatedUSD   kernel.Amount             `json:"total_charity_donated_usd,omitempty"`
+	CharityDonationCount     int                       `json:"charity_donation_count,omitempty"`
+	YTDCharitableGivingLocal kernel.Amount             `json:"ytd_charitable_giving_local,omitempty"`
+	YTDCharityResetYear      int                       `json:"ytd_charity_reset_year,omitempty"`
+	LastChildTrustTick       kernel.Tick               `json:"last_child_trust_tick,omitempty"`
+	Foundation               *PrivateFoundationAccount `json:"foundation,omitempty"`
+	AngelInvestments         []AngelInvestment         `json:"angel_investments,omitempty"`
+	LPFundCommitments        []LPFundCommitment        `json:"lp_fund_commitments,omitempty"`
 }
 
 // CivicOfficeState persists personal elected/appointed civic office, active electoral campaign & scandal state.
@@ -1098,6 +1109,7 @@ const (
 	LoanKindMortgage   = "mortgage"
 	LoanKindAuto       = "auto"
 	LoanKindCreditLine = "credit_line"
+	LoanKindSBLOC      = "sbloc"
 
 	RateTypeFixed    = "fixed"
 	RateTypeVariable = "variable"
@@ -1177,6 +1189,7 @@ type LoanComponent struct {
 	PMISpread          float64           `json:"pmi_spread,omitempty"`
 	CoBorrowerID       kernel.EntityID   `json:"co_borrower_id,omitempty"`
 	CoBorrowerShareBps int64             `json:"co_borrower_share_bps,omitempty"`
+	MarginCallCount    int               `json:"margin_call_count,omitempty"`
 }
 
 // BondHoldingComponent represents sovereign bond holdings with tenor, fixed coupon, duration PV, and haircut support (v0.16.0).

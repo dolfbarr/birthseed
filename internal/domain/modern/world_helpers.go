@@ -183,6 +183,11 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 					total = s
 				}
 			}
+			if pwUSD := ComputePrivateWealthPortfolioUSD(ws, pc); pwUSD > 0 {
+				if s, err := kernel.SafeAdd(total, pwUSD); err == nil {
+					total = s
+				}
+			}
 		}
 	}
 	for _, ccy := range ccys {

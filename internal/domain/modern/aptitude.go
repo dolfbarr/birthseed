@@ -33,6 +33,7 @@ const (
 	EarnedDisciplined       = "disciplined"
 	EarnedInvestor          = "investor"
 	EarnedResilientSurvivor = "resilient_survivor"
+	EarnedPhilanthropist    = "philanthropist"
 
 	EarnedLazy       = "lazy"
 	EarnedUneducated = "uneducated"
@@ -321,6 +322,17 @@ func GrantEarnedTrait(pc *PersonComponent, trait string) bool {
 	}
 	pc.EarnedTraits = append(pc.EarnedTraits, trait)
 	return true
+}
+
+// IsPermanentEarnedTrait reports whether trait is a permanent achievement/milestone earned trait
+// preserved across annual birthday earned-trait recalculation.
+func IsPermanentEarnedTrait(trait string) bool {
+	switch trait {
+	case EarnedPhilanthropist, EarnedResilient, EarnedResilientSurvivor, "global_operator":
+		return true
+	default:
+		return false
+	}
 }
 
 // AddPersonalityTrait appends trait to a copy of traits while enforcing opposing-axis mutual exclusion

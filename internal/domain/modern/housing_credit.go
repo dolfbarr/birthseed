@@ -851,6 +851,57 @@ func ComputeCreditLineAnnualRate(policyRate, creditScore, macroCreditSpread floa
 	return annualRate, baseSpread
 }
 
+// Securities-Backed Line of Credit (SBLOC) collateral LTV and pricing parameters (v0.20.5).
+const (
+	SBLOCMaxDrawLTV    = 0.50
+	SBLOCMarginCallLTV = 0.70
+	SBLOCBaseSpread    = 0.015
+	// SBLOCMinCollateralUSD is $10,000 in USD minor units required to open an SBLOC facility.
+	SBLOCMinCollateralUSD kernel.Amount = 1_000_000
+)
+
+// ComputeSBLOCAnnualRate calculates variable SBLOC APR (policy rate + 1.5% prime wealth spread + macro credit spread).
+func ComputeSBLOCAnnualRate(policyRate, macroCreditSpread float64) (annualRate, baseSpread float64) {
+	baseSpread = SBLOCBaseSpread + math.Max(0, macroCreditSpread)
+	annualRate = clampApt(policyRate+baseSpread, 0.025, 0.30)
+	return annualRate, baseSpread
+}
+
+// ComputeSBLOCMonthlyPayment computes the interest-only monthly servicing obligation on an active SBLOC draw.
+func ComputeSBLOCMonthlyPayment(balance kernel.Amount, annualRate float64) kernel.Amount {
+	if balance <= 0 {
+		return 0
+	}
+	interest := MonthlyLoanInterest(balance, annualRate)
+	if interest < 1 {
+		return 1
+	}
+	return interest
+}
+
+// ComputeSBLOCMaxLimit returns the 50% LTV borrowing capacity on eligible unlocked portfolio collateral.
+func ComputeSBLOCMaxLimit(eligibleCollateralLocal kernel.Amount) kernel.Amount {
+	if eligibleCollateralLocal <= 0 {
+		return 0
+	}
+	lim, err := kernel.MulDiv(eligibleCollateralLocal, 5_000, 10_000)
+	if err != nil || lim < 0 {
+		return 0
+	}
+	return lim
+}
+
+// ComputeSBLOCLTV returns current principal / eligible collateral LTV ratio in [0, +Inf).
+func ComputeSBLOCLTV(remainingPrincipal, eligibleCollateralLocal kernel.Amount) float64 {
+	if remainingPrincipal <= 0 {
+		return 0
+	}
+	if eligibleCollateralLocal <= 0 {
+		return 1.0
+	}
+	return float64(remainingPrincipal) / float64(eligibleCollateralLocal)
+}
+
 // ComputeCreditLineLimit computes revolving credit limit from qualifying income and credit tier.
 func ComputeCreditLineLimit(scaledMedianWage kernel.Amount, creditScore float64, monthlyQualifyingIncome kernel.Amount) kernel.Amount {
 	if creditScore < 560 {

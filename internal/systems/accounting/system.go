@@ -133,6 +133,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err := s.settleOffshorePrivateBankYield(ctx); err != nil {
 		return err
 	}
+	// 1d. Endowed Private Foundations (conservative 4%-5.5% yield & 5% annual grant legacy).
+	if err := s.settlePrivateFoundations(ctx); err != nil {
+		return err
+	}
+	// 1e. Private Markets (Angel exits & VC/PE LP capital calls, J-curve NAV, and DPI distributions).
+	if err := s.settleAngelAndLPFunds(ctx); err != nil {
+		return err
+	}
 
 	// 2. Scheduled Inflows FIRST (payroll, dividends, IP royalties, transfers) in ascending ContractID order.
 	for _, c := range ws.Contracts.ActiveInflows() {
@@ -233,7 +241,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 				}
 			}
-			if c.ArrearsAmount == 0 && (c.Kind == "rent" || c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || strings.HasPrefix(c.Kind, "student_loan")) {
+			if c.ArrearsAmount == 0 && (c.Kind == "rent" || c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || c.Kind == "sbloc" || strings.HasPrefix(c.Kind, "student_loan")) {
 				settledOnTime[c.Payer]++
 			}
 			if hasLC && loanEnt != nil {
@@ -270,7 +278,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					lc.RemainingMonths = 0
 					c.Active = false
 					needRebuild = true
-					if lc.LoanKind == modern.LoanKindCreditLine {
+					if lc.LoanKind == modern.LoanKindCreditLine || lc.LoanKind == modern.LoanKindSBLOC {
 						c.Amount = 0
 					} else {
 						loanEnt.Alive = false
@@ -304,6 +312,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				} else if lc.LoanKind == modern.LoanKindCreditLine && lc.RemainingPrincipal > 0 {
 					// Adjust revolving minimum payment dynamically after principal draw/repay.
 					c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, s.payerScaledWage(ctx, c.Payer))
+				} else if lc.LoanKind == modern.LoanKindSBLOC && lc.RemainingPrincipal > 0 {
+					c.Amount = modern.ComputeSBLOCMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate)
 				}
 				if err := kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc); err != nil {
 					return err
@@ -347,6 +357,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	// 4. Quarterly credit score seasoning & credit-line utilization updates (strictly Tick > 0 && Tick%3 == 0).
 	if ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 {
 		s.processQuarterlyCreditScore(ctx, settledOnTime)
+	}
+
+	// 5. Securities-Backed Credit Line (SBLOC) live collateral mark-to-market & >70% LTV margin call liquidation.
+	if err := s.enforceSBLOCMarginCalls(ctx); err != nil {
+		return err
 	}
 
 	return ws.Ledger.VerifyConservation()
@@ -776,7 +791,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 		if nextArr, err := kernel.SafeAdd(c.ArrearsAmount, c.Amount); err == nil {
 			c.ArrearsAmount = nextArr
 		}
-		if c.Kind == "credit_line" {
+		if c.Kind == "credit_line" || c.Kind == "sbloc" {
 			if payer := ws.Entities.Get(c.Payer); payer != nil {
 				payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-25, 300, 850)
 			}
@@ -784,7 +799,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 	}
 
 	ws.Contracts.RebuildIndexes()
-	isDebt := c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || strings.HasPrefix(c.Kind, "student_loan")
+	isDebt := c.Kind == "mortgage" || c.Kind == "auto_loan" || c.Kind == "credit_line" || c.Kind == "sbloc" || strings.HasPrefix(c.Kind, "student_loan")
 	if payer := ws.Entities.Get(c.Payer); payer != nil && payer.Alive && payer.Kind == kernel.KindPerson && (foreclosed || isDebt) {
 		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson)
 		if foreclosed {
@@ -865,6 +880,12 @@ func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
 			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
 			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
 				c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, s.payerScaledWage(ctx, borrowerID))
+			}
+		} else if lc.LoanKind == modern.LoanKindSBLOC {
+			lc.AnnualRate, _ = modern.ComputeSBLOCAnnualRate(policyRate, mr.CreditSpreadAdd)
+			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
+			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
+				c.Amount = modern.ComputeSBLOCMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate)
 			}
 		} else {
 			target := clampFloat(policyRate+lc.BaseSpread+lc.PMISpread+mr.CreditSpreadAdd, 0.02, 0.48)

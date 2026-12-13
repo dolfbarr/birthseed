@@ -387,7 +387,8 @@ func (s *System) tickLifeStageSpawningAndAlumni(
 			}
 		}
 	}
-	if pc.AgeYears >= 21 && (hasBizOrPatent || car.Rung >= 5 || modern.InstTierRank(pc.EnrolledUniTier) == 1) && countKindOut(ws, actor.ID, kernel.RelInvestor) < 1 {
+	wealthInvestorQualified := pc.Foundation != nil || modern.EstimateNetWorthUSD(ws, ctx.Components, actor.ID) >= modern.AngelMinNetWorthUSD
+	if pc.AgeYears >= 21 && (hasBizOrPatent || car.Rung >= 5 || modern.InstTierRank(pc.EnrolledUniTier) == 1 || wealthInvestorQualified) && countKindOut(ws, actor.ID, kernel.RelInvestor) < 1 {
 		if cityTier <= modern.CityHubMajorMetro && kernel.SplitRNG(ws.Seed, "spawn_inv", actor.ID, ws.Clock.Tick).Float64() < 0.10 {
 			tierTag := "tier:angel"
 			if cityTier == modern.CityHubGlobal {
