@@ -13,7 +13,7 @@ import (
 	"worldline/internal/sim"
 )
 
-const estateModalRowCount = 7
+const estateModalRowCount = 10
 
 var estatePresetCycle = []struct {
 	id, en, ru string
@@ -21,6 +21,63 @@ var estatePresetCycle = []struct {
 	{modern.WillPresetIntestate, "Intestate (5% Probate)", "Без завещания (5%)"},
 	{modern.WillPresetEqualFamily, "Equal Family Will (2%)", "Поровну семье (2%)"},
 	{modern.WillPresetPrimaryHeir, "Primary Heir Will (2%)", "Основному наследнику (2%)"},
+	{modern.WillPresetCharityLegacy, "Charity Legacy Will (2%)", "Благотворит. завещание (2%)"},
+}
+
+var estateCauseCycle = []struct {
+	id, en, ru string
+}{
+	{"education", "Education", "Образование"},
+	{"health", "Medical & Health", "Медицина"},
+	{"climate", "Climate & Science", "Экология"},
+	{"arts", "Arts & Culture", "Культура"},
+	{"poverty_relief", "Poverty Relief", "Помощь семьям"},
+}
+
+var estateChildTrustPresetCycle = []struct {
+	unlockAge int
+	stip      string
+	en, ru    string
+}{
+	{18, modern.TrustStipNone, "18 · Standard", "18 · Обычный"},
+	{21, modern.TrustStipCleanRecord, "21 · Clean Record", "21 · Без судим."},
+	{25, modern.TrustStipBachelorsDegree, "25 · Bachelor's", "25 · Диплом"},
+}
+
+type estateChildTrustChoice struct {
+	ChildID         kernel.EntityID
+	ChildName       string
+	AgeYears        int
+	ActiveTrusts    int
+	TotalEscrowText string
+	UnlockAge       int
+	Stipulation     string
+	PresetEN        string
+	PresetRU        string
+}
+
+func buildEstateChildTrustChoices(ov sim.EstateOverviewDTO) []estateChildTrustChoice {
+	var out []estateChildTrustChoice
+	for _, c := range ov.ChildTrusts {
+		for _, p := range estateChildTrustPresetCycle {
+			if c.AgeYears >= p.unlockAge {
+				continue
+			}
+			out = append(out, estateChildTrustChoice{
+				ChildID: c.ChildID, ChildName: c.ChildName, AgeYears: c.AgeYears,
+				ActiveTrusts: c.ActiveTrustCount, TotalEscrowText: c.TotalEscrowText,
+				UnlockAge: p.unlockAge, Stipulation: p.stip, PresetEN: p.en, PresetRU: p.ru,
+			})
+		}
+	}
+	return out
+}
+
+func charityShareForPreset(preset string) int64 {
+	if preset == modern.WillPresetCharityLegacy {
+		return 5000
+	}
+	return 0
 }
 
 var estateTermLifeCycle = []struct {
@@ -126,6 +183,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 			Preset:          presetOpt.id,
 			PrimaryHeirID:   primaryHeirID,
 			GuardianID:      guardianID,
+			CharityShareBps: charityShareForPreset(presetOpt.id),
 			CivilWillOptOut: ov.CivilWillOptOut,
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw}, true
@@ -138,6 +196,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 			Preset:          nextPreset,
 			PrimaryHeirID:   primaryHeirID,
 			GuardianID:      guardianID,
+			CharityShareBps: charityShareForPreset(nextPreset),
 			CivilWillOptOut: ov.CivilWillOptOut,
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw}, true
@@ -150,6 +209,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 			Preset:          nextPreset,
 			PrimaryHeirID:   primaryHeirID,
 			GuardianID:      guardianID,
+			CharityShareBps: charityShareForPreset(nextPreset),
 			CivilWillOptOut: ov.CivilWillOptOut,
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw}, true
@@ -163,6 +223,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 			Preset:          nextPreset,
 			PrimaryHeirID:   primaryHeirID,
 			GuardianID:      guardianID,
+			CharityShareBps: charityShareForPreset(nextPreset),
 			CivilWillOptOut: nextOpt,
 		})
 		return kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw}, true
@@ -195,6 +256,36 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		}
 		raw, _ := sim.MarshalPayload(sim.HandoverBusinessPayload{BusinessID: bizID})
 		return kernel.CommandEnvelope{Type: sim.CmdHandoverBusiness, Payload: raw}, true
+	case 7:
+		amt := max(ov.ChildTrustMinLocal, 10_000)
+		choices := buildEstateChildTrustChoices(ov)
+		if len(choices) == 0 {
+			raw, _ := sim.MarshalPayload(sim.CreateChildTrustPayload{ChildID: 0, Amount: amt, UnlockAge: 21, Stipulation: modern.TrustStipCleanRecord})
+			return kernel.CommandEnvelope{Type: sim.CmdCreateChildTrust, Payload: raw}, true
+		}
+		sel := choices[clampInt(m.EstateChildTrustIdx, 0, len(choices)-1)]
+		raw, _ := sim.MarshalPayload(sim.CreateChildTrustPayload{
+			ChildID:     sel.ChildID,
+			Amount:      amt,
+			UnlockAge:   sel.UnlockAge,
+			Stipulation: sel.Stipulation,
+		})
+		return kernel.CommandEnvelope{Type: sim.CmdCreateChildTrust, Payload: raw}, true
+	case 8:
+		cause := estateCauseCycle[clampInt(m.EstateCharityCauseIdx, 0, len(estateCauseCycle)-1)]
+		amt := max(ov.SuggestedDonationLocal, 10_000)
+		raw, _ := sim.MarshalPayload(sim.DonateCharityPayload{Amount: amt, Cause: cause.id})
+		return kernel.CommandEnvelope{Type: sim.CmdDonateCharity, Payload: raw}, true
+	case 9:
+		focus := estateCauseCycle[clampInt(m.EstateFoundationFocusIdx, 0, len(estateCauseCycle)-1)]
+		amt := ov.FoundationMinLocal
+		if ov.FoundationActive {
+			amt = max(ov.SuggestedDonationLocal, 10_000)
+		} else if amt < 10_000 {
+			amt = 10_000
+		}
+		raw, _ := sim.MarshalPayload(sim.CreateFoundationPayload{Amount: amt, Focus: focus.id})
+		return kernel.CommandEnvelope{Type: sim.CmdCreateFoundation, Payload: raw}, true
 	default:
 		return kernel.CommandEnvelope{}, false
 	}
@@ -230,6 +321,18 @@ func (m *Model) cycleEstateOption(delta int) {
 			n := len(ov.BusinessHandoverRows)
 			m.EstateBizIdx = (m.EstateBizIdx + delta + n) % n
 		}
+	case 7:
+		choices := buildEstateChildTrustChoices(ov)
+		if len(choices) > 0 {
+			n := len(choices)
+			m.EstateChildTrustIdx = (m.EstateChildTrustIdx + delta + n) % n
+		}
+	case 8:
+		n := len(estateCauseCycle)
+		m.EstateCharityCauseIdx = (m.EstateCharityCauseIdx + delta + n) % n
+	case 9:
+		n := len(estateCauseCycle)
+		m.EstateFoundationFocusIdx = (m.EstateFoundationFocusIdx + delta + n) % n
 	}
 }
 
@@ -396,6 +499,32 @@ func (m *Model) RenderEstateModal(width, height int) string {
 		bizHeirNow = "—"
 	}
 
+	trustChoices := buildEstateChildTrustChoices(ov)
+	trustEN, trustRU := "No minor child", "Нет несоверш. детей"
+	trustBadgeEN, trustBadgeRU := ov.ChildTrustMinText, ov.ChildTrustMinText
+	if len(trustChoices) > 0 {
+		selT := trustChoices[clampInt(m.EstateChildTrustIdx, 0, len(trustChoices)-1)]
+		trustEN = fmt.Sprintf("%s (%s)", selT.ChildName, selT.PresetEN)
+		trustRU = fmt.Sprintf("%s (%s)", selT.ChildName, selT.PresetRU)
+		if ov.ChildTrustCooldownMonths > 0 {
+			trustBadgeEN = fmt.Sprintf("%dm CD", ov.ChildTrustCooldownMonths)
+			trustBadgeRU = fmt.Sprintf("%dм КД", ov.ChildTrustCooldownMonths)
+		} else {
+			trustBadgeEN = fmt.Sprintf("%d/2 · %s", selT.ActiveTrusts, selT.TotalEscrowText)
+			trustBadgeRU = trustBadgeEN
+		}
+	}
+	causeOpt := estateCauseCycle[clampInt(m.EstateCharityCauseIdx, 0, len(estateCauseCycle)-1)]
+	charityBadgeEN := fmt.Sprintf("%.0f%% tax · %s", ov.CharityRebateRatePct, ov.YTDCharityHeadroomText)
+	charityBadgeRU := fmt.Sprintf("%.0f%% вычет · %s", ov.CharityRebateRatePct, ov.YTDCharityHeadroomText)
+	focusOpt := estateCauseCycle[clampInt(m.EstateFoundationFocusIdx, 0, len(estateCauseCycle)-1)]
+	foundActEN, foundActRU := "Establish", "Учредить"
+	foundBadge := ov.FoundationMinText
+	if ov.FoundationActive {
+		foundActEN, foundActRU = "Endow", "Пополнить"
+		foundBadge = ov.FoundationCorpusText
+	}
+
 	rows := []struct {
 		en, ru  string
 		avail   bool
@@ -437,6 +566,21 @@ func (m *Model) RenderEstateModal(width, height int) string {
 			fmt.Sprintf("Передать бизнес преемнику (%s)", bizRowsName),
 			bizCount > 0 && hasHandoverReady, "+10% Ops", "+10% оп.",
 		},
+		{
+			fmt.Sprintf("Child Trust Fund -> < %s >", trustEN),
+			fmt.Sprintf("Детский траст -> < %s >", trustRU),
+			len(trustChoices) > 0 && ov.ChildTrustCooldownMonths == 0, trustBadgeEN, trustBadgeRU,
+		},
+		{
+			fmt.Sprintf("Direct Charity Gift (%s) -> < %s >", ov.SuggestedDonationText, causeOpt.en),
+			fmt.Sprintf("Пожертвование (%s) -> < %s >", ov.SuggestedDonationText, causeOpt.ru),
+			true, charityBadgeEN, charityBadgeRU,
+		},
+		{
+			fmt.Sprintf("%s Family Foundation -> < %s >", foundActEN, focusOpt.en),
+			fmt.Sprintf("%s личный фонд -> < %s >", foundActRU, focusOpt.ru),
+			true, foundBadge, foundBadge,
+		},
 	}
 
 	buildBody := func(w int) ([]string, []PaneHit, []int) {
@@ -465,6 +609,10 @@ func (m *Model) RenderEstateModal(width, height int) string {
 				tlVal = fmt.Sprintf("%s · %s%s -> %d", m.formatMoney(ov.TermLifeFaceLocal, ov.Currency), premTxt, durMo, ov.TermLifeExpiresAge)
 			}
 			appendKV("Term Life", "Страх. жизни", tlVal, m.Theme.Positive)
+		}
+		if ov.FoundationActive {
+			fVal := fmt.Sprintf("%s · %s (%s)", ov.FoundationCorpusText, ov.FoundationFocusText, pickLang(ru, "5%/yr", "5%/год"))
+			appendKV("Foundation", "Личный фонд", fVal, m.Theme.Positive)
 		}
 		if len(ov.PreviewShares) > 0 {
 			var parts []string

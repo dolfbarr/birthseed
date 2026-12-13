@@ -76,6 +76,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"luxury_villa_estate", "private_compound_island", "residential_multifamily", "land_agri_timber",
 			"mf_4plex", "mf_12unit", "mf_40unit", "land_small_plot", "land_cropland", "land_timberland",
 			"credit_line", "commercial_office", "commercial_retail", "commercial_warehouse", "auto_loan",
+			"child_trust", "charity_legacy", "philanthropist", "vc_growth", "pe_buyout", "sbloc_collateral_locked",
 			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",
 		} {
 			if strings.Contains(plain, badTok) {
@@ -88,6 +89,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 				"Identity:", "Gender:", "Host Law:", "Co-parent:", "  Log: ",
 				"Screen Scheduled", "Final Panel", "[Veteran]", "(Pending)",
 				"Max DTI", "5/1 ARM",
+				"SBLOC", "Max LTV", "Call 70%",
 				"ACOG", "Крио=true", "Крио=false",
 			} {
 				if strings.Contains(plain, enLeak) {

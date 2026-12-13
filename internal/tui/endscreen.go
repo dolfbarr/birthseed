@@ -135,6 +135,10 @@ func (m *Model) RestartNewLife() {
 	m.ShowEducationModal = false
 	m.ShowFamilyPlanModal = false
 	m.ShowEstateModal = false
+	m.EstateChildTrustIdx = 0
+	m.EstateCharityCauseIdx = 0
+	m.EstateFoundationFocusIdx = 0
+	m.PrivateDealCursor = 0
 	m.ShowMobilityModal = false
 	m.ShowCrimeModal = false
 	m.CrimeTab = 0
@@ -249,6 +253,13 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			}
 			civBio := fmt.Sprintf("%s: R%d · %s", pickLang(ru, "Civic Office", "Госслужба"), maxInt(civ.Rung, civ.PeakRung), civLbl)
 			lines = append(lines, WrapStyledLines(civBio, colW, m.Theme.Positive)...)
+		}
+		if chBio := m.Engine.QueryCharacter(m.Lang); chBio.FoundationActive || chBio.HasPhilanthropistTrait {
+			phTxt := pickLang(ru, "Philanthropist", "Меценат")
+			if chBio.FoundationActive {
+				phTxt = fmt.Sprintf("%s (%s)", chBio.FoundationCorpusText, chBio.FoundationFocusLabel)
+			}
+			lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Foundation & Legacy", "Фонд и наследие"), phTxt), colW, m.Theme.Positive)...)
 		}
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))

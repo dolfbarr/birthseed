@@ -1184,6 +1184,20 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Accept Covert Campaign Funds", "Принять теневое финансирование")
 	case sim.CmdResignCivicOffice:
 		return pickLang(ru, "Resign from Civic Office", "Уйти в отставку с поста")
+	case sim.CmdDonateCharity:
+		return pickLang(ru, "Direct Charitable Gift", "Благотворительное пожертвование")
+	case sim.CmdCreateFoundation:
+		return pickLang(ru, "Endow Family Foundation", "Учредить личный фонд")
+	case sim.CmdCreateChildTrust:
+		return pickLang(ru, "Establish Child Trust", "Трастовый счёт ребёнка")
+	case sim.CmdInvestAngel:
+		return pickLang(ru, "Angel Startup Investment", "Ангельская инвестиция в стартап")
+	case sim.CmdCommitLPFund:
+		return pickLang(ru, "Venture / Private Equity Fund", "Взнос в венчурный / частный фонд")
+	case sim.CmdDrawSBLOC:
+		return pickLang(ru, "Draw Portfolio Credit Line (SBLOC)", "Займ под залог портфеля")
+	case sim.CmdRepaySBLOC:
+		return pickLang(ru, "Repay Portfolio Credit Line (SBLOC)", "Погасить займ под портфель")
 	default:
 		return cmdType
 	}

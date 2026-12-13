@@ -129,72 +129,75 @@ const (
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
 type MinimizedModal struct {
-	Kind                    MinimizedModalKind
-	RefID                   string
-	TitleEN                 string
-	TitleRU                 string
-	Cmd                     *kernel.CommandEnvelope
-	InterruptCursor         int
-	OppChoiceCursor         int
-	EduStep                 int
-	EduTargetISO            string
-	EduTierCursor           int
-	EduFacultyCursor        int
-	EduSpecCursor           int
-	EduMinorCursor          int
-	EduUseLoan              bool
-	MortPresetCursor        int
-	MortIsPrimary           bool
-	MortPropClass           string
-	MortPropTier            string
-	MortRateType            string
-	MortTermMonths          int
-	MortCityID              kernel.EntityID
-	MortCityDefID           string
-	MortCityCursor          int
-	MortUseMode             string
-	MortJointSpouse         bool
-	MortDistressed          bool
-	HousingCursor           int
-	CreditCursor            int
-	RetirementCursor        int
-	CrimeCursor             int
-	CrimeTab                int
-	CivicCursor             int
-	CivicTab                int
-	CareerCursor            int
-	CredCursor              int
-	CredShowAll             bool
-	PlansCursor             int
-	DatingCursor            int
-	FinanceCursor           int
-	FinanceEditMode         string
-	FinanceEditSupporterID  kernel.EntityID
-	FinanceEditAllowancePct int
-	DisputeCursor           int
-	ContraceptionCursor     int
-	ContraceptionEditStance string
-	SocialCirclesCursor     int
-	SocialCirclesEditPrio   string
-	IdentityCursor          int
-	IdentityRelIdx          int
-	IdentityTransIdx        int
-	IdentityGenderIdx       int
-	FamilyPlanCursor        int
-	FamilyPlanPrepIdx       int
-	FamilyPlanIVFIdx        int
-	FamilyPlanSurrIdx       int
-	FamilyPlanAdoptIdx      int
-	EstateCursor            int
-	EstatePresetIdx         int
-	EstateHeirIdx           int
-	EstateGuardIdx          int
-	EstateTermTierIdx       int
-	EstateBizIdx            int
-	EstateBizHeirIdx        int
-	MobilityTargetISO       string
-	MobilitySection         int
-	MobilityCursor          int
+	Kind                     MinimizedModalKind
+	RefID                    string
+	TitleEN                  string
+	TitleRU                  string
+	Cmd                      *kernel.CommandEnvelope
+	InterruptCursor          int
+	OppChoiceCursor          int
+	EduStep                  int
+	EduTargetISO             string
+	EduTierCursor            int
+	EduFacultyCursor         int
+	EduSpecCursor            int
+	EduMinorCursor           int
+	EduUseLoan               bool
+	MortPresetCursor         int
+	MortIsPrimary            bool
+	MortPropClass            string
+	MortPropTier             string
+	MortRateType             string
+	MortTermMonths           int
+	MortCityID               kernel.EntityID
+	MortCityDefID            string
+	MortCityCursor           int
+	MortUseMode              string
+	MortJointSpouse          bool
+	MortDistressed           bool
+	HousingCursor            int
+	CreditCursor             int
+	RetirementCursor         int
+	CrimeCursor              int
+	CrimeTab                 int
+	CivicCursor              int
+	CivicTab                 int
+	CareerCursor             int
+	CredCursor               int
+	CredShowAll              bool
+	PlansCursor              int
+	DatingCursor             int
+	FinanceCursor            int
+	FinanceEditMode          string
+	FinanceEditSupporterID   kernel.EntityID
+	FinanceEditAllowancePct  int
+	DisputeCursor            int
+	ContraceptionCursor      int
+	ContraceptionEditStance  string
+	SocialCirclesCursor      int
+	SocialCirclesEditPrio    string
+	IdentityCursor           int
+	IdentityRelIdx           int
+	IdentityTransIdx         int
+	IdentityGenderIdx        int
+	FamilyPlanCursor         int
+	FamilyPlanPrepIdx        int
+	FamilyPlanIVFIdx         int
+	FamilyPlanSurrIdx        int
+	FamilyPlanAdoptIdx       int
+	EstateCursor             int
+	EstatePresetIdx          int
+	EstateHeirIdx            int
+	EstateGuardIdx           int
+	EstateTermTierIdx        int
+	EstateBizIdx             int
+	EstateBizHeirIdx         int
+	EstateChildTrustIdx      int
+	EstateCharityCauseIdx    int
+	EstateFoundationFocusIdx int
+	MobilityTargetISO        string
+	MobilitySection          int
+	MobilityCursor           int
 }
 
 // Options configures TUI Model construction.
@@ -273,6 +276,7 @@ type Model struct {
 	JournalScroll      int
 	MarketCursor       int
 	BondCursor         int
+	PrivateDealCursor  int
 	MarketsFocusBonds  bool
 	BondTenorMonths    int
 	CDTenorMonths      int
@@ -426,6 +430,9 @@ type Model struct {
 	EstateTermTierIdx        int
 	EstateBizIdx             int
 	EstateBizHeirIdx         int
+	EstateChildTrustIdx      int
+	EstateCharityCauseIdx    int
+	EstateFoundationFocusIdx int
 	EstateNotice             string
 	ShowMobilityModal        bool
 	MobilityTargetISO        string
@@ -842,17 +849,20 @@ func (m *Model) MinimizeActiveModal() {
 		m.ShowFamilyPlanModal = false
 	case m.ShowEstateModal:
 		m.pushMinimized(MinimizedModal{
-			Kind:              MinimizedEstateWills,
-			RefID:             "estate_wills",
-			TitleEN:           "Wills, Estate & Term Life",
-			TitleRU:           "Завещание, наследство и страховка",
-			EstateCursor:      m.EstateModalCursor,
-			EstatePresetIdx:   m.EstatePresetIdx,
-			EstateHeirIdx:     m.EstateHeirIdx,
-			EstateGuardIdx:    m.EstateGuardIdx,
-			EstateTermTierIdx: m.EstateTermTierIdx,
-			EstateBizIdx:      m.EstateBizIdx,
-			EstateBizHeirIdx:  m.EstateBizHeirIdx,
+			Kind:                     MinimizedEstateWills,
+			RefID:                    "estate_wills",
+			TitleEN:                  "Wills, Estate & Term Life",
+			TitleRU:                  "Завещание, наследство и страховка",
+			EstateCursor:             m.EstateModalCursor,
+			EstatePresetIdx:          m.EstatePresetIdx,
+			EstateHeirIdx:            m.EstateHeirIdx,
+			EstateGuardIdx:           m.EstateGuardIdx,
+			EstateTermTierIdx:        m.EstateTermTierIdx,
+			EstateBizIdx:             m.EstateBizIdx,
+			EstateBizHeirIdx:         m.EstateBizHeirIdx,
+			EstateChildTrustIdx:      m.EstateChildTrustIdx,
+			EstateCharityCauseIdx:    m.EstateCharityCauseIdx,
+			EstateFoundationFocusIdx: m.EstateFoundationFocusIdx,
 		})
 		m.ShowEstateModal = false
 	case m.ShowMobilityModal:
@@ -1061,6 +1071,9 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.EstateTermTierIdx = mm.EstateTermTierIdx
 		m.EstateBizIdx = mm.EstateBizIdx
 		m.EstateBizHeirIdx = mm.EstateBizHeirIdx
+		m.EstateChildTrustIdx = mm.EstateChildTrustIdx
+		m.EstateCharityCauseIdx = mm.EstateCharityCauseIdx
+		m.EstateFoundationFocusIdx = mm.EstateFoundationFocusIdx
 		m.EstateNotice = ""
 	case MinimizedMobility:
 		m.ShowMobilityModal = true
@@ -2822,6 +2835,40 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 	case "p":
 		m.OpenRetirementModal()
 		return m, nil
+	case "n":
+		total := maxInt(len(mkts.AngelOffers), len(mkts.LPOffers))
+		if total <= 0 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "No open private deals available.", "Открытых частных сделок пока нет.")
+			return m, nil
+		}
+		m.PrivateDealCursor = (m.PrivateDealCursor + 1) % total
+		var parts []string
+		if len(mkts.AngelOffers) > 0 {
+			a := mkts.AngelOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
+			parts = append(parts, fmt.Sprintf("%s: %s (%s)", pickLang(m.Lang == "ru", "Angel", "Ангел"), a.DealName, m.formatMoney(a.MinTicketUSD, kernel.ReserveCurrency)))
+		}
+		if len(mkts.LPOffers) > 0 {
+			lp := mkts.LPOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.LPOffers)-1)]
+			parts = append(parts, fmt.Sprintf("%s: %s (%s)", pickLang(m.Lang == "ru", "Fund", "Фонд"), lp.FundName, m.formatMoney(lp.MinCommitUSD, kernel.ReserveCurrency)))
+		}
+		m.StatusMsg = strings.Join(parts, " · ")
+		return m, nil
+	case "u":
+		if len(mkts.AngelOffers) == 0 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "No open angel startup rounds.", "Нет доступных ангельских раундов.")
+			return m, nil
+		}
+		off := mkts.AngelOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
+		raw, _ := sim.MarshalPayload(sim.InvestAngelPayload{OfferSlot: off.Slot, TicketUSD: off.MinTicketUSD})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdInvestAngel, Payload: raw})
+	case "g":
+		if len(mkts.LPOffers) == 0 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "No open venture/PE funds.", "Нет открытых венчурных фондов.")
+			return m, nil
+		}
+		lp := mkts.LPOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.LPOffers)-1)]
+		raw, _ := sim.MarshalPayload(sim.CommitLPFundPayload{OfferSlot: lp.Slot, CommitmentUSD: lp.MinCommitUSD})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdCommitLPFund, Payload: raw})
 	}
 	return m, nil
 }

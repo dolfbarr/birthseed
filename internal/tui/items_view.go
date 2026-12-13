@@ -930,6 +930,18 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 				}))
 				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s · %.1f%% · %s (%s)", cdName, dep.AnnualRate*100.0, m.formatMoney(dep.Principal, dep.Currency), rem), w, m.Theme.Badge, m.Theme.Value)...)
 			}
+			for _, ag := range mkts.ActiveAngels {
+				hasHoldings = true
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s (%s · %s)", ag.DealName, ag.InvestedText, ag.StatusText), w, m.Theme.Badge, m.Theme.Positive)...)
+			}
+			for _, lp := range mkts.ActiveLPs {
+				hasHoldings = true
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s · %s %s", lp.FundName, pickLang(ru, "NAV", "Ст-ть"), lp.NAVText), w, m.Theme.Badge, m.Theme.Positive)...)
+			}
+			if ch := m.Engine.QueryCharacter(m.Lang); ch.FoundationActive {
+				hasHoldings = true
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Foundation", "Личный фонд"), ch.FoundationCorpusText, ch.FoundationFocusLabel), w, m.Theme.Badge, m.Theme.Value)...)
+			}
 			if !hasHoldings {
 				b = append(b, WrapStyledLines(pickLang(ru, "No investments yet. Pick a fund on the left or turn on Auto-Invest [A].", "Инвестиций пока нет. Выберите фонд слева или включите Автоинвест [A]."), w, m.Theme.Muted)...)
 			}

@@ -490,6 +490,101 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				b = append(b, RenderWrappedKV(pickLang(ru, "Private Bank", "Частный банк"), offVal, w, m.Theme.Label, offSt)...)
 			}
 
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Private Markets (Angel & VC)", "Частные рынки (Ангел и венчур)"), w, m.Theme.ASCII)))
+			accTxt := pickLang(ru, "Locked (<$250K)", "Нужно $250 тыс.")
+			if mkts.AngelAccredited {
+				accTxt = pickLang(ru, "Accredited", "Доступен")
+			}
+			qualTxt := pickLang(ru, "Locked (<$1M)", "Нужно $1 млн")
+			if mkts.LPQualified {
+				qualTxt = pickLang(ru, "Qualified", "Доступен")
+			}
+			gateLine := fmt.Sprintf(pickLang(ru,
+				"Angel: %s · VC/PE LP: %s · Investor Net: %d",
+				"Ангел: %s · Фонды: %s · Инвест. связи: %d"),
+				accTxt, qualTxt, mkts.InvestorContactCount)
+			b = append(b, WrapStyledLines(gateLine, w, m.Theme.Muted)...)
+
+			pmNextBtn := pickLang(ru, "[N: Next Deal]", "[N: Сделка]")
+			pmAngBtn := pickLang(ru, "[U: Angel]", "[U: Ангел]")
+			pmLPBtn := pickLang(ru, "[G: VC LP]", "[G: В фонд]")
+			if w < 38 {
+				pmNextBtn = pickLang(ru, "[N:Deal]", "[N:След.]")
+				pmAngBtn = pickLang(ru, "[U:Ang]", "[U:Анг.]")
+				pmLPBtn = pickLang(ru, "[G:LP]", "[G:Фонд]")
+			}
+			pmSep := " "
+			pmHintIdx := len(b)
+			angSt := m.Theme.Locked
+			if mkts.AngelAccredited && len(mkts.AngelOffers) > 0 {
+				angSt = m.Theme.Positive
+			}
+			lpSt := m.Theme.Locked
+			if mkts.LPQualified && len(mkts.LPOffers) > 0 {
+				lpSt = m.Theme.Badge
+			}
+			b = append(b, ClampLine(m.Theme.Badge.Render(pmNextBtn)+pmSep+angSt.Render(pmAngBtn)+pmSep+lpSt.Render(pmLPBtn), w))
+			pmSepW := ansi.StringWidth(pmSep)
+			px := 0
+			pnw := ansi.StringWidth(pmNextBtn)
+			if px < w {
+				hits = append(hits, PaneHit{
+					LineIdx: pmHintIdx, X1: px, X2: minInt(px+pnw-1, w-1),
+					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("n"); return cmd },
+				})
+			}
+			px += pnw + pmSepW
+			paw := ansi.StringWidth(pmAngBtn)
+			if px < w {
+				hits = append(hits, PaneHit{
+					LineIdx: pmHintIdx, X1: px, X2: minInt(px+paw-1, w-1),
+					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("u"); return cmd },
+				})
+			}
+			px += paw + pmSepW
+			plw := ansi.StringWidth(pmLPBtn)
+			if px < w {
+				hits = append(hits, PaneHit{
+					LineIdx: pmHintIdx, X1: px, X2: minInt(px+plw-1, w-1),
+					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("g"); return cmd },
+				})
+			}
+			if len(mkts.AngelOffers) > 0 {
+				off := mkts.AngelOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.AngelOffers)-1)]
+				aVal := fmt.Sprintf("%s (%s) · Min %s · %dm", off.DealName, off.SectorText, off.MinTicketText, off.MaturityMonths)
+				if ru {
+					aVal = fmt.Sprintf("%s (%s) · Мин %s · %dм", off.DealName, off.SectorText, off.MinTicketText, off.MaturityMonths)
+				}
+				if off.InvestorEdge > 0 {
+					aVal += fmt.Sprintf(" (+%.0f%%)", off.InvestorEdge*100)
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Angel Deal", "Ангел-сделка"), aVal, w, m.Theme.Label, angSt)...)
+			}
+			if len(mkts.LPOffers) > 0 {
+				lp := mkts.LPOffers[clampInt(m.PrivateDealCursor, 0, len(mkts.LPOffers)-1)]
+				lpVal := fmt.Sprintf("%s · %s · Min %s · %dy", lp.FundName, lp.StrategyText, lp.MinCommitText, lp.LockupMonths/12)
+				if ru {
+					lpVal = fmt.Sprintf("%s · %s · Мин %s · %dг", lp.FundName, lp.StrategyText, lp.MinCommitText, lp.LockupMonths/12)
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Fund Offer", "Фонд инв."), lpVal, w, m.Theme.Label, lpSt)...)
+			}
+			for _, ag := range mkts.ActiveAngels {
+				remTxt := ag.StatusText
+				if ag.MonthsLeft > 0 {
+					remTxt = fmt.Sprintf("%s (%s)", ag.StatusText, sim.FormatHumanDuration(ag.MonthsLeft, m.Lang))
+				}
+				b = append(b, RenderWrappedKV(ag.DealName, fmt.Sprintf("%s · %s", ag.InvestedText, remTxt), w, m.Theme.Label, m.Theme.Positive)...)
+			}
+			for _, lp := range mkts.ActiveLPs {
+				lpLine := fmt.Sprintf("%s: %s · %s %s",
+					pickLang(ru, "NAV", "Чист. ст-ть"), lp.NAVText,
+					pickLang(ru, "Dist", "Выпл."), lp.DistributedText)
+				if lp.MonthsLeft > 0 {
+					lpLine += fmt.Sprintf(" (%s)", sim.FormatHumanDuration(lp.MonthsLeft, m.Lang))
+				}
+				b = append(b, RenderWrappedKV(lp.FundName, lpLine, w, m.Theme.Label, m.Theme.Positive)...)
+			}
+
 			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("hud.debt"), w, m.Theme.ASCII)))
 			if len(mkts.Debts) == 0 {
 				b = append(b, WrapStyledLines(pickLang(ru, "No active debts.", "Нет активных долгов."), w, m.Theme.Muted)...)

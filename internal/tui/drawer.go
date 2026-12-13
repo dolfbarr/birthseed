@@ -740,12 +740,18 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	if fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang); fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
 		lines = append(lines, RenderWrappedKV(m.tr("ui.family_plan.status")+":", fpOv.StatusSummaryText, innerW, m.Theme.Label, m.Theme.Badge)...)
 	}
-	if estOv := m.Engine.QueryEstateOverview(m.Lang); estOv.ProbatePct == 2 || estOv.TermLifeActive || len(estOv.BusinessHandoverRows) > 0 {
+	if estOv := m.Engine.QueryEstateOverview(m.Lang); estOv.ProbatePct == 2 || estOv.TermLifeActive || len(estOv.BusinessHandoverRows) > 0 || ch.FoundationActive || ch.SBLOCUsedLocal > 0 {
 		estTxt := estOv.WillPresetLabel
 		if estOv.TermLifeActive {
 			estTxt += " · " + m.formatMoney(estOv.TermLifeFaceLocal, estOv.Currency)
 		}
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Wills & Life", "Завещание")+":", estTxt, innerW, m.Theme.Label, m.Theme.Badge)...)
+		if ch.FoundationActive {
+			lines = append(lines, RenderWrappedKV(pickLang(ru, "Foundation", "Личный фонд")+":", fmt.Sprintf("%s · %s", ch.FoundationCorpusText, ch.FoundationFocusLabel), innerW, m.Theme.Label, m.Theme.Positive)...)
+		}
+		if ch.SBLOCUsedLocal > 0 {
+			lines = append(lines, RenderWrappedKV(pickLang(ru, "Portfolio Line", "Залог портфеля")+":", fmt.Sprintf("%s (%.1f%%)", ch.SBLOCUsedText, ch.SBLOCLTVPct), innerW, m.Theme.Label, m.Theme.Warning)...)
+		}
 	}
 	petsVal := m.tr("ui.health.none")
 	petsStyle := m.Theme.Muted
