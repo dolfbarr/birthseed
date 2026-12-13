@@ -1,4 +1,4 @@
-.PHONY: all build build-all run playtest fmt fmt-check vet lint test determinism cover soak bench playthrough shots balance calibrate-ci ingest check clean
+.PHONY: all build build-all run playtest fmt fmt-check vet lint test determinism cover soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -89,7 +89,10 @@ balance:
 	$(GO) run ./tools/balance --out docs/design/BALANCE_CURVES_AND_CEILINGS.md
 
 calibrate-ci:
-	$(GO) run ./tools/balance -calibrate-ci -n 10000 -strict
+	$(GO) run ./tools/balance -calibrate-ci -n 10000 -workers 8 -strict
+
+balance-strict:
+	$(GO) run ./tools/balance -calibrate-ci -n 10000 -mc -seeds 40 -autopilot-mc -workers 8 -strict
 
 ingest:
 	$(GO) run ./tools/ingest --out worlddata.sqlite --verify

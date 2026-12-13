@@ -106,3 +106,20 @@ jobs:
         with:
           name: worldline-binaries
           path: dist/*
+
+  balance-and-playthrough:
+    name: Strict Calibration, Monte Carlo & Playthrough Gates
+    runs-on: ubuntu-latest
+    needs: [test-and-coverage]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Verify WorldData Schema v3 zero-drift sync
+        run: go run ./tools/ingest --out /tmp/ci_worlddata.sqlite --verify --strict-sync
+      - name: Enforce N=10000 empirical calibration, 7-archetype + stratified MC & 5-preset autopilot MC
+        run: go run ./tools/balance -calibrate-ci -n 10000 -mc -seeds 40 -autopilot-mc -workers 8 -strict -out /tmp/ci_balance.md
+      - name: Verify all scripted end-to-end playthrough scenarios
+        run: make playthrough

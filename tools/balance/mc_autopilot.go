@@ -11,12 +11,13 @@ import (
 	"worldline/internal/sim"
 )
 
-// AllAutopilotPresetsMC enumerates all 4 Autopilot temperament presets benchmarked in Monte Carlo.
+// AllAutopilotPresetsMC enumerates all 5 Autopilot temperament presets benchmarked in Monte Carlo.
 var AllAutopilotPresetsMC = []modern.AutopilotPreset{
 	modern.AutopilotPresetPersonality,
 	modern.AutopilotPresetCautious,
 	modern.AutopilotPresetAmbitious,
 	modern.AutopilotPresetBalanced,
+	modern.AutopilotPresetUnderworld,
 }
 
 // AutopilotRunResult captures single-seed lifecycle telemetry for an Autopilot preset run.
@@ -160,7 +161,7 @@ func runSingleAutopilotLife(preset modern.AutopilotPreset, seed uint64) Autopilo
 	return res
 }
 
-// RunAutopilotMonteCarlo runs parallel full-life Autopilot simulations across all 4 presets.
+// RunAutopilotMonteCarlo runs parallel full-life Autopilot simulations across all 5 presets.
 func RunAutopilotMonteCarlo(cfg MonteCarloConfig) AutopilotMCSummary {
 	seeds := cfg.Seeds
 	if seeds < 1 {
@@ -280,8 +281,12 @@ func EvaluateAutopilotStrict(s AutopilotMCSummary) []string {
 			failures = append(failures, fmt.Sprintf("missing autopilot preset %s results", preset))
 			continue
 		}
-		if r.LifespanP50 < 55.0 || r.LifespanP50 > 105.0 {
-			failures = append(failures, fmt.Sprintf("autopilot preset %s Lifespan P50 %.1fy outside [55, 105] window", preset, r.LifespanP50))
+		minP50 := 55.0
+		if preset == modern.AutopilotPresetUnderworld {
+			minP50 = 45.0
+		}
+		if r.LifespanP50 < minP50 || r.LifespanP50 > 105.0 {
+			failures = append(failures, fmt.Sprintf("autopilot preset %s Lifespan P50 %.1fy outside [%.0f, 105] window", preset, r.LifespanP50, minP50))
 		}
 		if r.LifespanP90 > 105.5 {
 			failures = append(failures, fmt.Sprintf("autopilot preset %s Lifespan P90 %.1fy exceeds 105.5y mortality ceiling", preset, r.LifespanP90))
@@ -289,6 +294,22 @@ func EvaluateAutopilotStrict(s AutopilotMCSummary) []string {
 	}
 	caut := s.Presets[modern.AutopilotPresetCautious]
 	amb := s.Presets[modern.AutopilotPresetAmbitious]
+	pers := s.Presets[modern.AutopilotPresetPersonality]
+	bal := s.Presets[modern.AutopilotPresetBalanced]
+	if s.Config.Seeds >= 20 {
+		if pers.Seeds > 0 && pers.BurnoutPct > 50.0 {
+			failures = append(failures, fmt.Sprintf("autopilot personality burnout (%.1f%%) exceeds 50.0%% ceiling", pers.BurnoutPct))
+		}
+		if caut.Seeds > 0 && caut.BurnoutPct > 55.0 {
+			failures = append(failures, fmt.Sprintf("autopilot cautious burnout (%.1f%%) exceeds 55.0%% ceiling", caut.BurnoutPct))
+		}
+		if bal.Seeds > 0 && bal.BurnoutPct > 75.0 {
+			failures = append(failures, fmt.Sprintf("autopilot balanced burnout (%.1f%%) exceeds 75.0%% ceiling", bal.BurnoutPct))
+		}
+		if amb.Seeds > 0 && amb.BusinessPct < 10.0 {
+			failures = append(failures, fmt.Sprintf("autopilot ambitious business launch rate (%.1f%%) fell below 10.0%% floor", amb.BusinessPct))
+		}
+	}
 	if caut.Seeds > 0 && amb.Seeds > 0 {
 		if caut.BurnoutPct >= amb.BurnoutPct {
 			failures = append(failures, fmt.Sprintf("autopilot cautious burnout (%.1f%%) expected < ambitious (%.1f%%)", caut.BurnoutPct, amb.BurnoutPct))
@@ -310,10 +331,10 @@ func EvaluateAutopilotStrict(s AutopilotMCSummary) []string {
 	return failures
 }
 
-// FormatAutopilotMCMarkdown renders the 4-preset Autopilot Monte Carlo summary to Markdown.
+// FormatAutopilotMCMarkdown renders the 5-preset Autopilot Monte Carlo summary to Markdown.
 func FormatAutopilotMCMarkdown(s AutopilotMCSummary) string {
 	var b bytes.Buffer
-	b.WriteString("## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary\n\n")
+	b.WriteString("## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary\n\n")
 	_, _ = fmt.Fprintf(&b, "- **Sample Size**: `%d` seeds × `%d` presets (`%d` total full lives) in `%s` (`workers=%d`)\n",
 		s.Config.Seeds, len(AllAutopilotPresetsMC), s.Config.Seeds*len(AllAutopilotPresetsMC), s.Elapsed.Round(time.Millisecond), s.Config.Workers)
 	_, _ = fmt.Fprintf(&b, "- **SFC Conservation / NaN Errors**: `%d` / `%d`\n\n", s.ConservationErrors, s.NaNOrPanicErrors)

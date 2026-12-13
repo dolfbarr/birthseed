@@ -58,8 +58,6 @@ type ArchetypeRunResult struct {
 }
 
 func runSingleArchetypeLife(arch ArchetypeID, seed uint64) ArchetypeRunResult {
-	res := ArchetypeRunResult{Archetype: arch, Seed: seed}
-
 	opts := sim.DefaultLaunchOptions()
 	opts.Mode = modern.LaunchModeRandomBirth
 	opts.StartingAge = 0
@@ -69,6 +67,11 @@ func runSingleArchetypeLife(arch ArchetypeID, seed uint64) ArchetypeRunResult {
 		opts.CityDefID = "modern:city:lagos"
 		opts.FamilyWealthClass = modern.FamilyClassExtremePoverty
 	}
+	return runSingleArchetypeLifeWithOpts(arch, seed, opts)
+}
+
+func runSingleArchetypeLifeWithOpts(arch ArchetypeID, seed uint64, opts sim.LaunchOptions) ArchetypeRunResult {
+	res := ArchetypeRunResult{Archetype: arch, Seed: seed}
 
 	eng, err := sim.NewPlayableModernEngine(seed, kernel.CadenceMonthly, opts)
 	if err != nil {
@@ -291,11 +294,15 @@ func mcRunArchetypePolicy(
 	// Adult decisions.
 	countryISO3 := "USA"
 	var resCcy kernel.ResourceID = "usd"
+	resCPI := 1.0
 	var medianWage kernel.Amount = 400_000
 	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry); ok {
 			countryISO3 = cc.ISO3
 			resCcy = cc.Currency
+			if cc.CPIIndex > 0 {
+				resCPI = cc.CPIIndex
+			}
 		}
 	}
 	if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
@@ -311,7 +318,7 @@ func mcRunArchetypePolicy(
 		_ = mcApply(eng, sim.CmdEnrollEducation, sim.EnrollEducationPayload{
 			Kind:       "degree",
 			DegreeTier: modern.DegreeBachelors,
-			MajorID:    "tech",
+			MajorID:    "cs_ict",
 			SeatTrack:  modern.SeatPublicStandard,
 			UseLoan:    true,
 		})
@@ -324,6 +331,13 @@ func mcRunArchetypePolicy(
 		if arch != ArchHedonist || localBal < medianWage {
 			effEdu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 			if cid := mcPickCareerID(sortedCareers, pc, effEdu, countryISO3, preferHigh); cid != "" {
+				_ = mcApply(eng, sim.CmdApplyJob, sim.ApplyJobPayload{CareerDefID: cid, TargetCityID: pc.ResidenceCityID})
+			}
+		}
+	} else if employed && car.TenureMonths >= 12 && !pc.Retired && !waitingForDegree && arch != ArchHedonist && pc.ActiveInterview == nil {
+		effEdu := ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+		if cid := mcPickCareerID(sortedCareers, pc, effEdu, countryISO3, true); cid != "" {
+			if cdef, ok := eng.Bundle.Careers[cid]; ok && cdef.Rung > car.Rung {
 				_ = mcApply(eng, sim.CmdApplyJob, sim.ApplyJobPayload{CareerDefID: cid, TargetCityID: pc.ResidenceCityID})
 			}
 		}
@@ -394,9 +408,11 @@ func mcRunArchetypePolicy(
 				}
 			}
 		}
-		if ownedBiz == 0 && localBal >= medianWage*3 {
+		seedCap := modern.ScaleLocalReal2026(medianWage*2, resCPI, ws.RedenomFactor[resCcy])
+		minCash := modern.ScaleLocalReal2026(medianWage*3, resCPI, ws.RedenomFactor[resCcy])
+		if ownedBiz == 0 && localBal >= minCash {
 			_ = mcApply(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
-				CityID: pc.ResidenceCityID, SectorID: "tech", SeedCapital: medianWage * 2, HireManager: false,
+				CityID: pc.ResidenceCityID, SectorID: "tech", SeedCapital: seedCap, HireManager: false,
 			})
 		}
 	case ArchFrugalInvestor:
@@ -422,7 +438,7 @@ func mcRunArchetypePolicy(
 		}
 	case ArchAdversarialExpl:
 		// Attempt duplicate gear purchase + self-managed firm exploit + repeated spend time.
-		_ = mcApply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "smartphone"})
+		_ = mcApply(eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "smartphone_mid"})
 		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelFriend) {
 			_ = mcApply(eng, sim.CmdSocialAction, sim.SocialActionPayload{TargetID: edge.OtherEnd(actor.ID), Kind: "deepen_bond"})
 			break
@@ -475,7 +491,7 @@ func mcResolveInterrupts(eng *sim.Engine, arch ArchetypeID) error {
 		case modern.StoryletCareerPromoFork:
 			if arch == ArchGrinder {
 				for _, c := range intr.Choices {
-					if c.ID == "management" || c.ID == "ic" {
+					if c.ID == "choose_mgmt" || c.ID == "choose_ic" {
 						choiceID = c.ID
 						break
 					}

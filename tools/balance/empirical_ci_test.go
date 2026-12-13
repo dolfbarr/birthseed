@@ -30,7 +30,7 @@ func TestEmpiricalCalibrationCIPassesAndDetectsFailures(t *testing.T) {
 
 	md := FormatEmpiricalCIMarkdown(sum)
 	for _, needle := range []string{
-		"## 10. Empirical Population-Moment Calibration Gate",
+		"## 11. Empirical Population-Moment Calibration Gate",
 		"`startup_survival_1y`",
 		"`us_healthy_annual_layoffs`",
 		"`oecd_epl_layoff_ordering`",
@@ -70,7 +70,7 @@ func TestEmpiricalCalibrationCIPassesAndDetectsFailures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read CLI output: %v", err)
 	}
-	if !strings.Contains(string(raw), "## 10. Empirical Population-Moment Calibration Gate") {
-		t.Fatal("CLI report missing section 10")
+	if !strings.Contains(string(raw), "## 11. Empirical Population-Moment Calibration Gate") {
+		t.Fatal("CLI report missing section 11")
 	}
 }

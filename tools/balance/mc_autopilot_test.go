@@ -25,9 +25,10 @@ func TestAutopilotMonteCarloSmokeAndStrictEvaluation(t *testing.T) {
 		}
 	}
 	md := FormatAutopilotMCMarkdown(sum)
-	if !strings.Contains(md, "Whole-Character Autopilot 4-Preset Monte Carlo Summary") ||
+	if !strings.Contains(md, "Whole-Character Autopilot 5-Preset Monte Carlo Summary") ||
 		!strings.Contains(md, "personality_driven") ||
-		!strings.Contains(md, "ambitious") {
+		!strings.Contains(md, "ambitious") ||
+		!strings.Contains(md, "underworld") {
 		t.Fatalf("unexpected autopilot MC markdown:\n%s", md)
 	}
 
@@ -47,15 +48,19 @@ func TestEvaluateAutopilotStrictFailureBranches(t *testing.T) {
 	t.Parallel()
 
 	bad := AutopilotMCSummary{
+		Config:             MonteCarloConfig{Seeds: 40, Workers: 8},
 		ConservationErrors: 1,
 		NaNOrPanicErrors:   1,
 		Presets: map[modern.AutopilotPreset]AutopilotPresetSummary{
-			modern.AutopilotPresetCautious:  {Preset: modern.AutopilotPresetCautious, Seeds: 10, LifespanP50: 40, MaxRungP50: 2},
-			modern.AutopilotPresetAmbitious: {Preset: modern.AutopilotPresetAmbitious, Seeds: 10, LifespanP50: 40, MaxRungP50: 2},
+			modern.AutopilotPresetPersonality: {Preset: modern.AutopilotPresetPersonality, Seeds: 40, LifespanP50: 68, BurnoutPct: 80},
+			modern.AutopilotPresetCautious:    {Preset: modern.AutopilotPresetCautious, Seeds: 40, LifespanP50: 40, BurnoutPct: 75, MaxRungP50: 2},
+			modern.AutopilotPresetAmbitious:   {Preset: modern.AutopilotPresetAmbitious, Seeds: 40, LifespanP50: 40, BusinessPct: 0, MaxRungP50: 2},
+			modern.AutopilotPresetBalanced:    {Preset: modern.AutopilotPresetBalanced, Seeds: 40, LifespanP50: 68, BurnoutPct: 90},
+			modern.AutopilotPresetUnderworld:  {Preset: modern.AutopilotPresetUnderworld, Seeds: 40, LifespanP50: 35},
 		},
 	}
 	fails := EvaluateAutopilotStrict(bad)
-	if len(fails) < 5 {
-		t.Fatalf("expected multiple strict failure reasons, got %v", fails)
+	if len(fails) < 9 {
+		t.Fatalf("expected >= 9 strict failure reasons including 5-preset burnout/underworld checks, got %v", fails)
 	}
 }

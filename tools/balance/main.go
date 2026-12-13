@@ -66,7 +66,7 @@ func run(args []string, out io.Writer) int {
 	fs.SetOutput(out)
 	outPath := fs.String("out", "docs/design/BALANCE_CURVES_AND_CEILINGS.md", "output Markdown path for generated balance charts and tables")
 	mcFlag := fs.Bool("mc", false, "run parallel 7-archetype Monte Carlo calibration verification")
-	apMcFlag := fs.Bool("autopilot-mc", false, "run parallel 4-preset Autopilot Monte Carlo verification")
+	apMcFlag := fs.Bool("autopilot-mc", false, "run parallel 5-preset Autopilot Monte Carlo verification")
 	calCIFlag := fs.Bool("calibrate-ci", false, "run N-sample empirical population-moment calibration CI gate")
 	nFlag := fs.Int("n", 10000, "cohort sample size per check in -calibrate-ci mode")
 	seedsFlag := fs.Int("seeds", 200, "seeds per archetype in -mc mode")
@@ -84,6 +84,7 @@ func run(args []string, out io.Writer) int {
 
 	md := BuildReport(bundle)
 	var strictViolations []string
+	var stratSum *StratifiedMCSummary
 	if *mcFlag {
 		mcSum := RunMonteCarlo(MonteCarloConfig{Seeds: *seedsFlag, Workers: *workersFlag})
 		md += "\n" + FormatMonteCarloMarkdown(mcSum)
@@ -98,6 +99,21 @@ func run(args []string, out io.Writer) int {
 		}
 		if *strictFlag {
 			strictViolations = append(strictViolations, EvaluateMonteCarloStrict(mcSum)...)
+		}
+
+		ss := RunStratifiedMonteCarlo(MonteCarloConfig{Seeds: *seedsFlag, Workers: *workersFlag})
+		stratSum = &ss
+		_, _ = fmt.Fprintf(out, "Stratified Non-Core-6 MC (%d seeds x %d tiers, elapsed %s): conservationErr=%d nanErr=%d\n",
+			ss.Config.Seeds, len(AllIncomeTiers), ss.Elapsed.Round(1_000_000), ss.ConservationErrors, ss.NaNOrPanicErrors)
+		for _, tier := range AllIncomeTiers {
+			r := ss.Tiers[tier]
+			_, _ = fmt.Fprintf(out, "  %-24s cty=%d life=%.1f/%.1f/%.1f peakNW=%s/%s/%s burnout=%.1f%% bankrupt=%.1f%%\n",
+				tier, r.CountriesSampled, r.LifespanP10, r.LifespanP50, r.LifespanP90,
+				fmtUSD(r.PeakNWP10USD), fmtUSD(r.PeakNWP50USD), fmtUSD(r.PeakNWP90USD),
+				r.BurnoutPct, r.BankruptcyPct)
+		}
+		if *strictFlag {
+			strictViolations = append(strictViolations, EvaluateStratifiedStrict(ss)...)
 		}
 	}
 	if *apMcFlag {
@@ -132,6 +148,9 @@ func run(args []string, out io.Writer) int {
 		if *strictFlag {
 			strictViolations = append(strictViolations, EvaluateEmpiricalCIStrict(empSum)...)
 		}
+	}
+	if stratSum != nil {
+		md += "\n" + FormatStratifiedMCMarkdown(*stratSum)
 	}
 
 	dir := filepath.Dir(*outPath)

@@ -514,10 +514,10 @@ func EvaluateEmpiricalCIStrict(s EmpiricalCISummary) []string {
 	return failures
 }
 
-// FormatEmpiricalCIMarkdown renders Section 10 of BALANCE_CURVES_AND_CEILINGS.md.
+// FormatEmpiricalCIMarkdown renders Section 11 of BALANCE_CURVES_AND_CEILINGS.md.
 func FormatEmpiricalCIMarkdown(s EmpiricalCISummary) string {
 	var b bytes.Buffer
-	b.WriteString("## 10. Empirical Population-Moment Calibration Gate (N = 10,000)\n\n")
+	b.WriteString("## 11. Empirical Population-Moment Calibration Gate (N = 10,000)\n\n")
 	_, _ = fmt.Fprintf(&b, "- **Sample Size**: `N = %d` cohorts/workers per check in `%s` (`workers=%d`)\n\n",
 		s.SampleSize, s.Elapsed.Round(time.Millisecond), s.Workers)
 	b.WriteString("| Moment | Primary Source | Measured | Target Band | Status | Detail |\n")
