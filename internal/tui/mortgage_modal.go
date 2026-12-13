@@ -673,33 +673,53 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 
 		if quote.IsForeignBuyer || quote.GoldenVisaREEligible {
 			var regParts []string
-			if quote.IsForeignBuyer {
-				regParts = append(regParts, m.trParams("ui.mortgage.foreign_ltv", map[string]kernel.ParamValue{
-					"Pct": kernel.IntParam(int64(quote.NonResidentMaxLTVPct)),
-				}))
-				if quote.StampDutyLocal > 0 {
-					pctStr := fmt.Sprintf("%.0f", float64(quote.StampDutyBps)/100.0)
-					if quote.StampDutyBps%100 != 0 {
-						pctStr = fmt.Sprintf("%.1f", float64(quote.StampDutyBps)/100.0)
+			if compact {
+				if quote.IsForeignBuyer {
+					regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Max LTV %d%%", "Займ ≤%d%%"), quote.NonResidentMaxLTVPct))
+					if quote.StampDutyLocal > 0 {
+						pctStr := fmt.Sprintf("%.0f", float64(quote.StampDutyBps)/100.0)
+						if quote.StampDutyBps%100 != 0 {
+							pctStr = fmt.Sprintf("%.1f", float64(quote.StampDutyBps)/100.0)
+						}
+						regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Duty %s%% (%s)", "Сбор %s%% (%s)"), pctStr, quote.StampDutyText))
 					}
-					regParts = append(regParts, m.trParams("ui.mortgage.stamp_duty", map[string]kernel.ParamValue{
-						"Pct":    kernel.StrParam(pctStr),
-						"Amount": kernel.StrParam(quote.StampDutyText),
+				}
+				if quote.GoldenVisaREEligible && quote.GoldenVisaMinText != "" {
+					regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Golden Visa %s+", "Зол. виза %s+"), quote.GoldenVisaMinText))
+				}
+			} else {
+				if quote.IsForeignBuyer {
+					regParts = append(regParts, m.trParams("ui.mortgage.foreign_ltv", map[string]kernel.ParamValue{
+						"Pct": kernel.IntParam(int64(quote.NonResidentMaxLTVPct)),
+					}))
+					if quote.StampDutyLocal > 0 {
+						pctStr := fmt.Sprintf("%.0f", float64(quote.StampDutyBps)/100.0)
+						if quote.StampDutyBps%100 != 0 {
+							pctStr = fmt.Sprintf("%.1f", float64(quote.StampDutyBps)/100.0)
+						}
+						regParts = append(regParts, m.trParams("ui.mortgage.stamp_duty", map[string]kernel.ParamValue{
+							"Pct":    kernel.StrParam(pctStr),
+							"Amount": kernel.StrParam(quote.StampDutyText),
+						}))
+					}
+				}
+				if quote.GoldenVisaREEligible && quote.GoldenVisaMinText != "" {
+					regParts = append(regParts, m.trParams("ui.mortgage.golden_visa_re_badge", map[string]kernel.ParamValue{
+						"Amount": kernel.StrParam(quote.GoldenVisaMinText),
 					}))
 				}
 			}
-			if quote.GoldenVisaREEligible && quote.GoldenVisaMinText != "" {
-				regParts = append(regParts, m.trParams("ui.mortgage.golden_visa_re_badge", map[string]kernel.ParamValue{
-					"Amount": kernel.StrParam(quote.GoldenVisaMinText),
-				}))
-			}
 			if len(regParts) > 0 {
-				badgeLine := TruncateTail(strings.Join(regParts, " · "), innerW, m.Theme.ASCII)
 				style := m.Theme.Warning
 				if !quote.IsForeignBuyer || quote.GoldenVisaREEligible {
 					style = m.Theme.Positive
 				}
-				lines = append(lines, style.Render(FitWidth(badgeLine, innerW)))
+				regJoined := strings.Join(regParts, " · ")
+				if compact {
+					lines = append(lines, style.Render(FitWidth(TruncateTail(regJoined, innerW, m.Theme.ASCII), innerW)))
+				} else {
+					lines = append(lines, WrapStyledLines(regJoined, innerW, style)...)
+				}
 			}
 		}
 

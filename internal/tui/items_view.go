@@ -192,15 +192,15 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	sellBtn := pickLang(ru, "[S: Sell]", "[S: Продать]")
 	rentBtn := pickLang(ru, "[R: Rent/Own]", "[R: Сдать/дом]")
 	if compact {
-		buyBtn = pickLang(ru, "[Enter:Buy]", "[Enter:Куп.]")
+		buyBtn = pickLang(ru, "[Enter:Buy]", "[Ent:Куп.]")
 		aisleBtn = fmt.Sprintf("[A:%s]", TruncateTail(aisleLabel, 8, m.Theme.ASCII))
 		loanBtn = pickLang(ru, "[F:Loan]", "[F:Кред.]")
 		mortBtn = pickLang(ru, "[M:Prop]", "[M:Жильё]")
 		houseBtn = pickLang(ru, "[H:Rent]", "[H:Аренда]")
 		credBtn = pickLang(ru, "[C:Debt]", "[C:Долг]")
-		plansBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
+		plansBtn = pickLang(ru, "[P:Plans]", "[P:План]")
 		sellBtn = pickLang(ru, "[S:Sell]", "[S:Прод.]")
-		rentBtn = pickLang(ru, "[R:Use]", "[R:Статус]")
+		rentBtn = pickLang(ru, "[R:Use]", "[R:Реж.]")
 	}
 	anyMortgageReady := false
 	if items.HomeQuote != nil {

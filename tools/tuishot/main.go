@@ -3837,6 +3837,199 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 	}
 
+	// --- v0.20.4 Shots (Global Cross-Border RE, Golden Visa RE, Vacation/Multifamily & Fixer Flipping) ---
+	if eng204, err204 := sim.NewPlayableModernEngine(20494, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       36,
+		BiologicalSex:     modern.BioSexMale,
+		GenderIdentity:    modern.GenderMan,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   5_000_000_000, // $50M
+		StartingEducation: 90,
+	}); err204 == nil {
+		ws204 := eng204.State
+		act204 := ws204.Entities.Get(ws204.ActiveActorID)
+		pc204, _, _ := kernel.GetComponent[modern.PersonComponent](act204, eng204.Components, modern.CompPerson)
+		_, _ = eng204.PromoteCountryToActive("GRC")
+		_, _ = eng204.PromoteCountryToActive("SGP")
+		ccEnt204 := ws204.Entities.Get(pc204.ResidenceCountryID)
+		cc204, _, _ := kernel.GetComponent[modern.CountryComponent](ccEnt204, eng204.Components, modern.CompCountry)
+
+		// Attach high-income spouse for joint co-ownership & combined DTI display.
+		sp204 := ws204.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam("Sofia Chen"),
+				"ru": kernel.StrParam("София Чен"),
+			}),
+			Alive: true,
+			BaseStats: map[kernel.StatID]float64{
+				"core:stat:health":       92,
+				"core:stat:credit_score": 785,
+			},
+		})
+		_ = kernel.SetComponent(sp204, eng204.Components, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 34, BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman,
+			CitizenshipCountryID: pc204.CitizenshipCountryID, ResidenceCountryID: pc204.ResidenceCountryID, ResidenceCityID: pc204.ResidenceCityID,
+		})
+		_ = kernel.SetComponent(sp204, eng204.Components, modern.CompCareer, modern.CareerComponent{
+			EmployerCityID: pc204.ResidenceCityID, EmployerCountryID: pc204.ResidenceCountryID,
+			SectorID: "tech", Rung: 4, MonthlySalary: 2_500_000, Currency: cc204.Currency,
+		})
+		if cc204.HouseholdPoolID != 0 {
+			_ = ws204.Ledger.Transfer(ws204.Clock.Tick, cc204.HouseholdPoolID, sp204.ID, cc204.Currency, 500_000_000, "tuishot:spouse_seed", false)
+		}
+		rel204 := kernel.Relation{From: act204.ID, To: sp204.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 94, CreatedAt: 1}
+		modern.SetRelationStage(&rel204, modern.StageMarried, 1)
+		ws204.Graph.Add(rel204)
+
+		clearIntr204 := func() {
+			for guard := 0; guard < 12 && len(ws204.PendingInterrupts) > 0; guard++ {
+				intr := ws204.PendingInterrupts[0]
+				if len(intr.Choices) == 0 {
+					break
+				}
+				rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				_, _ = eng204.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+			}
+		}
+
+		// Buy solo Athens Luxury Villa (100% equity > GoldenVisaMinUSD) -> obtain GRC Investor Visa backed by real estate!
+		if qGRC := eng204.EstimatePropertyQuoteForCity("en", 0, "world:city:grc_athens", modern.PropClassResidential, modern.TierLuxuryVilla, modern.RateTypeFixed, 240, modern.PropUseVacation, false, false); qGRC != nil {
+			if raw, mErr := sim.MarshalPayload(sim.TakeMortgagePayload{
+				CityID: qGRC.CityID, TargetCityDefID: qGRC.TargetCityDefID,
+				PurchasePrice: qGRC.PurchasePriceLocal, DownPayment: qGRC.PurchasePriceLocal,
+				UseMode: modern.PropUseVacation, PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierLuxuryVilla,
+				CashPurchase: true, JointWithSpouse: false,
+			}); mErr == nil {
+				_, _ = eng204.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: raw})
+			}
+		}
+		if rawGV, mErr := sim.MarshalPayload(sim.ApplyVisaPayload{TargetISO3: "GRC", Kind: modern.VisaInvestor}); mErr == nil {
+			for i := 0; i < 6; i++ {
+				_, _ = eng204.Apply(kernel.CommandEnvelope{Type: sim.CmdApplyVisa, Payload: rawGV})
+				pCur, _, _ := kernel.GetComponent[modern.PersonComponent](ws204.Entities.Get(ws204.ActiveActorID), eng204.Components, modern.CompPerson)
+				if modern.FindActiveVisa(pCur.ActiveVisas, "GRC", ws204.Clock.Tick) != nil {
+					break
+				}
+				clearIntr204()
+				_, _ = eng204.Advance(1)
+			}
+		}
+
+		// Buy NYC Penthouse co-owned 50/50 with spouse Sofia Chen.
+		if qNYC := eng204.EstimatePropertyQuoteForCity("en", 0, "", modern.PropClassResidential, modern.TierPenthouse, modern.RateTypeFixed, 240, modern.PropUsePrimary, true, false); qNYC != nil {
+			if raw, mErr := sim.MarshalPayload(sim.TakeMortgagePayload{
+				CityID: qNYC.CityID, PurchasePrice: qNYC.PurchasePriceLocal, DownPayment: qNYC.PurchasePriceLocal,
+				UseMode: modern.PropUsePrimary, IsPrimary: true, PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierPenthouse,
+				CashPurchase: true, JointWithSpouse: true,
+			}); mErr == nil {
+				_, _ = eng204.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: raw})
+			}
+		}
+
+		// Buy distressed NYC fixer-upper + start timed renovation lock & buy local 4-plex multifamily.
+		if qFix := eng204.EstimatePropertyQuoteForCity("en", 0, "", modern.PropClassResidential, modern.TierFamily, modern.RateTypeFixed, 240, modern.PropUseRental, false, true); qFix != nil {
+			if raw, mErr := sim.MarshalPayload(sim.TakeMortgagePayload{
+				CityID: qFix.CityID, PurchasePrice: qFix.PurchasePriceLocal, DownPayment: qFix.PurchasePriceLocal,
+				UseMode: modern.PropUseRental, PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierFamily,
+				CashPurchase: true, Distressed: true,
+			}); mErr == nil {
+				_, _ = eng204.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: raw})
+			}
+		}
+		props204 := eng204.QueryItems("en").OwnedProperties
+		if len(props204) > 0 {
+			fixID := props204[len(props204)-1].EntityID
+			if rawRen, mErr := sim.MarshalPayload(sim.RenovatePropertyPayload{PropertyID: fixID, TargetLevel: 1}); mErr == nil {
+				_, _ = eng204.Apply(kernel.CommandEnvelope{Type: sim.CmdRenovateProperty, Payload: rawRen})
+			}
+		}
+		if qMF := eng204.EstimatePropertyQuoteForCity("en", 0, "", modern.PropClassMultifamily, modern.MFGrade4Plex, modern.RateTypeFixed, 240, modern.PropUseRental, false, false); qMF != nil {
+			if raw, mErr := sim.MarshalPayload(sim.TakeMortgagePayload{
+				CityID: qMF.CityID, PurchasePrice: qMF.PurchasePriceLocal, DownPayment: qMF.PurchasePriceLocal,
+				UseMode: modern.PropUseRental, PropertyClass: modern.PropClassMultifamily, PropertyTier: modern.MFGrade4Plex,
+				CashPurchase: true,
+			}); mErr == nil {
+				_, _ = eng204.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: raw})
+			}
+		}
+		clearIntr204()
+
+		m204 := tui.NewModel(eng204, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m204.ShowLaunchFork = false
+
+		// 94a. 4 shots: Global Foreign Mortgage Configurator targeting Dubai (ARE, Golden Visa RE, Joint Spouse, Fixer -25%) across EN/RU and 120x36 / 80x24.
+		m204.OpenMortgageModalForCity(0, "world:city:are_dubai", modern.PropUseVacation)
+		m204.MortPropTier = modern.TierLuxuryVilla
+		m204.MortJointSpouse = true
+		m204.MortDistressed = true
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m204.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m204.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("94_v0204_foreign_mortgage_modal_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 94 v0.20.4 Global Foreign RE Configurator [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m204.RenderFrame(),
+				})
+			}
+		}
+		m204.ShowMortgageModal = false
+
+		// 94b. 4 shots: TabItems portfolio (Golden Visa Athens villa, renovating fixer flip, 4-plex multifamily) & Inspector Drawer across EN/RU and 120x36 / 80x24.
+		m204.ActiveTab = tui.TabItems
+		m204.MoneySubTab = 3
+		m204.ItemsFocusCatalog = false
+		items204 := eng204.QueryItems("en")
+		m204.ItemOwnedCursor = len(items204.OwnedItems) // Golden Visa co-owned Athens vacation villa
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m204.ShowDrawer = vp[0] == 120
+			m204.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m204.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("94_v0204_portfolio_vacation_flip_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 94 v0.20.4 Vacation Home, Multifamily & Flipping [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m204.RenderFrame(),
+				})
+			}
+		}
+
+		// 94c. 4 shots: TabWorld with [M: Buy RE] action bar & Foreign RE / Golden Visa InspectCity drawer across EN/RU and 120x36 / 100x30.
+		m204.ActiveTab = tui.TabWorld
+		m204.WorldSubTab = 1
+		m204.ShowDrawer = true
+		world204 := eng204.QueryWorld("en")
+		for idx, c := range world204.Cities {
+			if c.CountryISO3 == "GRC" {
+				m204.CityCursor = idx
+				break
+			}
+		}
+		for _, vp := range [][2]int{{120, 36}, {100, 30}} {
+			m204.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m204.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("94_v0204_world_foreign_re_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 94 v0.20.4 World Tab Buy RE & City Foreign RE Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m204.RenderFrame(),
+				})
+			}
+		}
+	}
+
 	return shots, nil
 }
 
