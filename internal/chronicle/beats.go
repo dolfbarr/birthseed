@@ -159,6 +159,7 @@ var beatRules = map[string]beatRule{
 	"modern.chron.habit_overdose_survived":     {tier: Tier2Milestone, slug: "habit_overdose_survived", arch: ArchCrisisTrial},
 	"modern.chron.hobby_publish_bestseller":    {tier: Tier2Milestone, slug: "hobby_publish_bestseller", arch: ArchCareerAscent, tone: "good"},
 	"modern.chron.hobby_comp_win":              {tier: Tier2Milestone, slug: "hobby_comp_win", arch: ArchCareerAscent, tone: "good"},
+	"modern.chron.esports_aging_cut":           {tier: Tier2Milestone, slug: "esports_aging_cut", arch: ArchCrisisTrial, tone: "bad"},
 
 	// Tier 1: routine beats collapsible into literary streak aggregators when clustered.
 	"modern.chron.uni_exam_passed":         {tier: Tier1Routine, slug: "uni_exam_passed", aggGroup: "study", arch: ArchYouthEducation},

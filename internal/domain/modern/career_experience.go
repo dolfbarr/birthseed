@@ -8,7 +8,7 @@ import (
 	"worldline/internal/kernel"
 )
 
-// CanonicalCareerTracks returns the 16 canonical modern-2026 career tracks in deterministic display order.
+// CanonicalCareerTracks returns the 23 canonical modern-2026 career tracks in deterministic display order.
 func CanonicalCareerTracks() []string {
 	return []string{
 		"tech",
@@ -23,10 +23,17 @@ func CanonicalCareerTracks() []string {
 		"education",
 		"transport",
 		"policy",
+		"hospitality",
+		"trades",
+		"media",
+		"public_safety",
+		"military",
+		"agritech",
 		"sports",
 		"coaching",
 		"creative",
 		"strategy",
+		"esports",
 	}
 }
 
@@ -35,37 +42,51 @@ func CanonicalCareerTracks() []string {
 func AdjacentTracks(trackID string) []string {
 	switch trackID {
 	case "tech":
-		return []string{"defense", "energy", "science", "strategy"}
+		return []string{"defense", "energy", "esports", "science", "strategy", "trades"}
 	case "energy":
-		return []string{"defense", "real_estate", "tech", "transport"}
+		return []string{"agritech", "defense", "real_estate", "tech", "trades", "transport"}
 	case "finance":
 		return []string{"consumer", "law", "policy", "real_estate"}
 	case "law":
-		return []string{"finance", "policy", "real_estate"}
+		return []string{"finance", "policy", "public_safety", "real_estate"}
 	case "medicine":
-		return []string{"science"}
+		return []string{"public_safety", "science"}
 	case "science":
-		return []string{"education", "medicine", "tech"}
+		return []string{"agritech", "education", "medicine", "tech"}
 	case "defense":
-		return []string{"energy", "policy", "tech", "transport"}
+		return []string{"energy", "military", "policy", "public_safety", "tech", "transport"}
 	case "real_estate":
-		return []string{"energy", "finance", "law"}
+		return []string{"energy", "finance", "hospitality", "law", "trades"}
 	case "consumer":
-		return []string{"creative", "education", "finance", "transport"}
+		return []string{"agritech", "creative", "education", "finance", "hospitality", "media", "transport"}
 	case "education":
 		return []string{"coaching", "consumer", "policy", "science"}
 	case "transport":
-		return []string{"consumer", "defense", "energy"}
+		return []string{"consumer", "defense", "energy", "military"}
 	case "policy":
-		return []string{"defense", "education", "finance", "law"}
+		return []string{"defense", "education", "finance", "law", "media", "military", "public_safety"}
+	case "hospitality":
+		return []string{"consumer", "media", "real_estate"}
+	case "trades":
+		return []string{"agritech", "energy", "real_estate", "tech"}
+	case "media":
+		return []string{"consumer", "creative", "hospitality", "policy"}
+	case "public_safety":
+		return []string{"defense", "law", "medicine", "military", "policy"}
+	case "military":
+		return []string{"defense", "policy", "public_safety", "transport"}
+	case "agritech":
+		return []string{"consumer", "energy", "science", "trades"}
 	case "sports":
 		return []string{"coaching"}
 	case "coaching":
-		return []string{"education", "sports"}
+		return []string{"education", "esports", "sports"}
 	case "creative":
-		return []string{"consumer"}
+		return []string{"consumer", "esports", "media"}
 	case "strategy":
-		return []string{"tech"}
+		return []string{"esports", "tech"}
+	case "esports":
+		return []string{"coaching", "creative", "strategy", "tech"}
 	default:
 		return nil
 	}
@@ -103,7 +124,7 @@ func CareerCredentialBonus(cdef CareerDef, activeTags []string) float64 {
 	if (cdef.Branch == BranchManagement || ((cdef.SectorID == "tech" || cdef.SectorID == "energy" || cdef.SectorID == "real_estate") && cdef.Rung >= 2 && cdef.Rung <= 4)) && slices.Contains(activeTags, "pmp_certified") {
 		bonus += 0.08
 	}
-	if (cdef.ID == "field_technician" || cdef.ID == "plant_engineer" || cdef.ID == "property_manager" || cdef.ID == "it_support_tech") && slices.Contains(activeTags, "trade_certified") {
+	if (cdef.TrackID == "trades" || cdef.ID == "field_technician" || cdef.ID == "plant_engineer" || cdef.ID == "property_manager" || cdef.ID == "it_support_tech") && slices.Contains(activeTags, "trade_certified") {
 		bonus += 0.10
 	}
 	if cdef.SectorID == "healthcare" && cdef.Rung >= 4 && slices.Contains(activeTags, "board_specialist") {
@@ -1151,16 +1172,18 @@ func ComputeSideHustleMonthlyGross(spec SideHustleSpec, scaledMedianWage kernel.
 
 // IsEquityEligibleRole reports whether a salaried career definition qualifies for RSU grants.
 func IsEquityEligibleRole(cdef CareerDef) bool {
-	if cdef.Rung < 3 {
+	if cdef.Rung < 3 || IsSpecialHobbyCareer(cdef.ID) {
 		return false
 	}
-	if cdef.SectorID == "policy" || cdef.SectorID == "education" {
+	track := careerTrackOf(cdef)
+	switch track {
+	case "policy", "education", "public_safety", "military":
 		return false
+	case "medicine":
+		return cdef.Rung >= 5
+	default:
+		return true
 	}
-	if cdef.SectorID == "medicine" && cdef.Rung < 5 {
-		return false
-	}
-	return true
 }
 
 // ComputeRSUGrantMillis computes initial 4-year RSU grant units in milli-shares using 128-bit arithmetic.

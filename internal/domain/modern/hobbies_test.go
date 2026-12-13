@@ -37,8 +37,8 @@ func TestV0112HobbiesDomainFormulasCapsAndSerialization(t *testing.T) {
 	}
 
 	// 2. Specs, canonical disciplines, bandwidths, skill gains, aptitude soft caps.
-	if all := modern.AllHobbyDisciplines(); len(all) != 10 {
-		t.Fatalf("expected 10 canonical hobbies, got %d", len(all))
+	if all := modern.AllHobbyDisciplines(); len(all) != 13 {
+		t.Fatalf("expected 13 canonical hobbies, got %d", len(all))
 	}
 	if sp, ok := modern.HobbySpecFor(modern.HobbyChess); !ok || sp.Domain != modern.HobbyDomainTech {
 		t.Fatalf("unexpected chess spec: %+v ok=%v", sp, ok)

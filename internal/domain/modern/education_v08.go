@@ -461,7 +461,11 @@ func EvaluateCareerMajorMatch(
 	for _, d := range degs {
 		if len(cdef.RequiredMajors) > 0 && slices.Contains(cdef.RequiredMajors, d.MajorID) {
 			hasExactMajor = true
-			if d.SpecializationID != "" {
+			if len(cdef.PreferredSpecs) > 0 {
+				if d.SpecializationID != "" && slices.Contains(cdef.PreferredSpecs, d.SpecializationID) {
+					hasSpecMatch = true
+				}
+			} else if d.SpecializationID != "" {
 				hasSpecMatch = true
 			}
 		}

@@ -988,6 +988,15 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 		case modern.HobbyChess:
 			subEN = "6 BW/mo · unlocks Grandmaster career ladder & +5% Quant/Finance odds"
 			subRU = "6 нагр./мес. · путь гроссмейстера и +5% к финансам/теху"
+		case modern.HobbyEsports:
+			subEN = "6 BW/mo · reflexes + intellect toward Pro Esports roster (Age 16+)"
+			subRU = "6 нагр./мес. · реакция и интеллект к про-ростеру киберспорта (16+)"
+		case modern.HobbyFilmmaking:
+			subEN = "6 BW/mo · unlocks published reels, Creative roles & +8% Media hiring"
+			subRU = "6 нагр./мес. · публикации, творческий путь и +8% к найму в медиа"
+		case modern.HobbyCulinary:
+			subEN = "6 BW/mo · culinary craft, works & +10% Hospitality Chef/GM hiring"
+			subRU = "6 нагр./мес. · кулинария, публикации и +10% к найму в гостеприимстве"
 		}
 		specs = append(specs, ActionSpec{
 			ID:       "wellness:hobby_" + disc,

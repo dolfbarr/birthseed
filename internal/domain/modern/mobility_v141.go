@@ -337,7 +337,7 @@ func CanWorkOnSeasonalWHV(sectorID, trackID string, rung int) bool {
 		return true
 	}
 	switch trackID {
-	case "transport", "education", "sports", "coaching", "creative":
+	case "transport", "education", "sports", "coaching", "creative", "hospitality", "agritech":
 		return true
 	}
 	return false

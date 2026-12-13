@@ -29,6 +29,9 @@ const (
 	HobbyCoding     = "coding"
 	HobbyChess      = "chess"
 	HobbyRobotics   = "robotics"
+	HobbyEsports    = "esports"
+	HobbyFilmmaking = "filmmaking_streaming"
+	HobbyCulinary   = "culinary"
 
 	MaxActiveHobbies          = 2
 	HobbyCmdCooldownMonths    = 3
@@ -36,7 +39,7 @@ const (
 	CompetitionCooldownMonths = 6
 )
 
-// HobbySpec defines static metadata for one of the 10 canonical childhood-to-adult hobby disciplines.
+// HobbySpec defines static metadata for one of the 13 canonical childhood-to-adult hobby disciplines.
 type HobbySpec struct {
 	Discipline string
 	Domain     string
@@ -50,9 +53,12 @@ var canonicalHobbies = []HobbySpec{
 	{Discipline: HobbyDesign, Domain: HobbyDomainArts},
 	{Discipline: HobbyMusic, Domain: HobbyDomainArts},
 	{Discipline: HobbyWriting, Domain: HobbyDomainArts},
+	{Discipline: HobbyFilmmaking, Domain: HobbyDomainArts},
+	{Discipline: HobbyCulinary, Domain: HobbyDomainArts},
 	{Discipline: HobbyChess, Domain: HobbyDomainTech},
 	{Discipline: HobbyCoding, Domain: HobbyDomainTech},
 	{Discipline: HobbyRobotics, Domain: HobbyDomainTech},
+	{Discipline: HobbyEsports, Domain: HobbyDomainTech},
 }
 
 // HobbyRecord tracks progression, tier commitments, awards, and injury pauses for a single discipline.
@@ -79,6 +85,7 @@ type HobbiesComponent struct {
 	CompetitionMedals   int           `json:"competition_medals,omitempty"`
 	STEMScholarshipFrac float64       `json:"stem_scholarship_frac,omitempty"`
 	ProAthletePeakRung  int           `json:"pro_athlete_peak_rung,omitempty"`
+	ProEsportsPeakRung  int           `json:"pro_esports_peak_rung,omitempty"`
 	LastHobbyCmdTick    kernel.Tick   `json:"last_hobby_cmd_tick,omitempty"`
 	LastPublishTick     kernel.Tick   `json:"last_publish_tick,omitempty"`
 	LastCompetitionTick kernel.Tick   `json:"last_competition_tick,omitempty"`
@@ -94,7 +101,7 @@ func HobbySpecFor(discipline string) (HobbySpec, bool) {
 	return HobbySpec{}, false
 }
 
-// AllHobbyDisciplines returns the canonically ordered list of all 10 supported hobby disciplines.
+// AllHobbyDisciplines returns the canonically ordered list of all 13 supported hobby disciplines.
 func AllHobbyDisciplines() []string {
 	out := make([]string, len(canonicalHobbies))
 	for i, s := range canonicalHobbies {
@@ -175,6 +182,27 @@ func HobbySkillRateMult(domain string, inn InnateAttributes, cong []string) floa
 	default:
 		return 1.0
 	}
+}
+
+// HobbyDisciplineSoftCap returns the aptitude-driven soft cap for a specific hobby discipline.
+func HobbyDisciplineSoftCap(discipline, domain string, inn InnateAttributes, cong []string) float64 {
+	if discipline == HobbyEsports {
+		n := inn.Normalized()
+		capVal := SoftCapFor((n.Intellect + n.Physique) / 2)
+		if HasTrait(cong, CongSportsTalent) {
+			capVal += 3.0
+		}
+		return clampApt(capVal, 35.0, 100.0)
+	}
+	return HobbySkillSoftCap(domain, inn, cong)
+}
+
+// HobbyDisciplineRateMult returns the aptitude training velocity multiplier for a specific hobby discipline.
+func HobbyDisciplineRateMult(discipline, domain string, inn InnateAttributes, cong []string) float64 {
+	if discipline == HobbyEsports {
+		return 0.5*EduRateMult(inn, cong) + 0.5*PhysRateMult(inn, cong)
+	}
+	return HobbySkillRateMult(domain, inn, cong)
 }
 
 // ActiveHobbiesBandwidth computes total ongoing monthly bandwidth committed to non-paused active hobbies.
@@ -356,6 +384,38 @@ func HasChessMasterSynergy(hc *HobbiesComponent) bool {
 	return HobbySkill(hc, HobbyChess) >= 78
 }
 
+// HasCulinaryHobbySynergy returns true when culinary skill reaches >= 65.
+func HasCulinaryHobbySynergy(hc *HobbiesComponent) bool {
+	return HobbySkill(hc, HobbyCulinary) >= 65
+}
+
+// HasFilmmakingHobbySynergy returns true when filmmaking/streaming skill reaches >= 65.
+func HasFilmmakingHobbySynergy(hc *HobbiesComponent) bool {
+	return HobbySkill(hc, HobbyFilmmaking) >= 65
+}
+
+// HobbyCareerExtraCredBonus returns additive hiring/interview odds bonus from hobby synergies for role cdef.
+func HobbyCareerExtraCredBonus(hc *HobbiesComponent, cdef CareerDef) float64 {
+	if hc == nil {
+		return 0
+	}
+	track := careerTrackOf(cdef)
+	bonus := 0.0
+	if HasTechHobbySynergy(hc) && (track == "tech" || track == "science") {
+		bonus += 0.12
+	}
+	if HasChessMasterSynergy(hc) && (track == "finance" || track == "tech") {
+		bonus += 0.05
+	}
+	if HasCulinaryHobbySynergy(hc) && track == "hospitality" {
+		bonus += 0.10
+	}
+	if HasFilmmakingHobbySynergy(hc) && track == "media" {
+		bonus += 0.08
+	}
+	return bonus
+}
+
 // ProAthleteMonthlyPerfDrag returns post-Age-30 physical senescence performance drag (-4/yr 30-33, -9/yr 34+).
 func ProAthleteMonthlyPerfDrag(ageYears int) float64 {
 	switch {
@@ -368,9 +428,26 @@ func ProAthleteMonthlyPerfDrag(ageYears int) float64 {
 	}
 }
 
+// EsportsMonthlyPerfDrag returns post-Age-24 reflex senescence performance drag (-4.5/yr 24-26, -10/yr 27+).
+func EsportsMonthlyPerfDrag(ageYears int) float64 {
+	switch {
+	case ageYears >= 27:
+		return 10.0 / 12.0
+	case ageYears >= 24:
+		return 4.5 / 12.0
+	default:
+		return 0
+	}
+}
+
 // IsProAthleteCareer reports whether careerDefID belongs to the active pro athlete ladder.
 func IsProAthleteCareer(careerDefID string) bool {
 	return strings.HasPrefix(careerDefID, "pro_athlete_")
+}
+
+// IsEsportsProCareer reports whether careerDefID belongs to the pro esports ladder.
+func IsEsportsProCareer(careerDefID string) bool {
+	return strings.HasPrefix(careerDefID, "esports_")
 }
 
 // IsCoachingCareer reports whether careerDefID belongs to the pro coaching ladder.
@@ -393,12 +470,21 @@ func IsChessProCareer(careerDefID string) bool {
 		careerDefID == "world_chess_contender"
 }
 
+// IsTechProHobbyCareer reports whether careerDefID belongs to the pro tech-hobby ladder.
+func IsTechProHobbyCareer(careerDefID string) bool {
+	return careerDefID == "open_source_maintainer" ||
+		careerDefID == "bug_bounty_specialist" ||
+		careerDefID == "indie_tech_fellow"
+}
+
 // IsSpecialHobbyCareer reports whether careerDefID requires dedicated hobby progression or pro transition.
 func IsSpecialHobbyCareer(careerDefID string) bool {
 	return IsProAthleteCareer(careerDefID) ||
+		IsEsportsProCareer(careerDefID) ||
 		IsCoachingCareer(careerDefID) ||
 		IsCreativeProCareer(careerDefID) ||
-		IsChessProCareer(careerDefID)
+		IsChessProCareer(careerDefID) ||
+		IsTechProHobbyCareer(careerDefID)
 }
 
 // CoachingMonthsFromHistory returns total accumulated career months in the coaching track.
@@ -425,23 +511,32 @@ func MeetsHobbyCareerGate(
 	if !IsSpecialHobbyCareer(careerDefID) {
 		return true, ""
 	}
-	if ageYears < 17 {
-		return false, "age < 17"
+	if ageYears < 16 {
+		return false, "age < 16"
 	}
 	sportsSk := HobbyMaxSkillInDomain(hc, HobbyDomainSports)
 	artsSk := HobbyMaxSkillInDomain(hc, HobbyDomainArts)
 	chessSk := HobbySkill(hc, HobbyChess)
+	esportsSk := HobbySkill(hc, HobbyEsports)
+	codingSk := HobbySkill(hc, HobbyCoding)
+	roboticsSk := HobbySkill(hc, HobbyRobotics)
+	techCraftSk := math.Max(codingSk, roboticsSk)
 	peakRung := 0
+	esportsPeak := 0
 	works := 0
 	medals := 0
 	if hc != nil {
 		peakRung = hc.ProAthletePeakRung
+		esportsPeak = hc.ProEsportsPeakRung
 		works = hc.PublishedWorks
 		medals = hc.CompetitionMedals
 	}
 
 	switch careerDefID {
 	case "pro_athlete_rookie":
+		if ageYears < 17 {
+			return false, "age < 17"
+		}
 		if ageYears > 26 {
 			return false, "pro athlete rookie window closes at age 26"
 		}
@@ -453,6 +548,9 @@ func MeetsHobbyCareerGate(
 		}
 		return true, ""
 	case "pro_athlete_starter", "pro_athlete_allstar", "pro_athlete_legend":
+		if ageYears < 17 {
+			return false, "age < 17"
+		}
 		wantPeak := 1
 		switch careerDefID {
 		case "pro_athlete_allstar":
@@ -515,6 +613,44 @@ func MeetsHobbyCareerGate(
 	case "world_chess_contender":
 		if ageYears < 18 || chessSk < 94 || medals < 1 {
 			return false, "requires chess skill >= 94 and competition medal"
+		}
+		return true, ""
+	case "esports_rookie":
+		if ageYears > 24 {
+			return false, "pro esports rookie window is ages 16-24"
+		}
+		if esportsSk < 76 {
+			return false, "requires esports hobby skill >= 76"
+		}
+		return true, ""
+	case "esports_pro_starter":
+		if ageYears >= 29 || esportsSk < 80 || (esportsPeak < 1 && (esportsSk < 84 || medals < 1)) {
+			return false, "requires prior pro esports standing or medal and esports >= 80"
+		}
+		return true, ""
+	case "esports_world_finalist":
+		if ageYears >= 29 || esportsSk < 88 || medals < 1 {
+			return false, "requires age < 29, esports skill >= 88, and 1+ medal"
+		}
+		return true, ""
+	case "esports_hall_of_famer":
+		if ageYears >= 30 || esportsSk < 94 || medals < 2 || rep < 55 {
+			return false, "requires age < 30, esports skill >= 94, 2+ medals, and Reputation >= 55"
+		}
+		return true, ""
+	case "open_source_maintainer":
+		if ageYears < 18 || techCraftSk < 74 || (medals < 1 && works < 1) {
+			return false, "requires coding/robotics skill >= 74 and 1+ medal or published work"
+		}
+		return true, ""
+	case "bug_bounty_specialist":
+		if ageYears < 18 || codingSk < 82 || medals < 1 {
+			return false, "requires coding skill >= 82 and 1+ competition medal"
+		}
+		return true, ""
+	case "indie_tech_fellow":
+		if ageYears < 18 || techCraftSk < 90 || medals < 2 || rep < 45 {
+			return false, "requires coding/robotics skill >= 90, 2+ medals, and Reputation >= 45"
 		}
 		return true, ""
 	default:

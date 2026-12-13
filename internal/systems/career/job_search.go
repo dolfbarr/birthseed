@@ -235,6 +235,17 @@ func (s *System) tryAnnualPromotion(
 				if hob.PublishedWorks < 4 || ent.BaseStats[statReputation] < 65 {
 					return false
 				}
+			case "esports_world_finalist":
+				hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				if modern.HobbySkill(&hob, modern.HobbyEsports) < 88 || hob.CompetitionMedals < 1 || pc.AgeYears >= 29 {
+					return false
+				}
+			case "esports_hall_of_famer":
+				hob, _, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				if modern.HobbySkill(&hob, modern.HobbyEsports) < 94 || hob.CompetitionMedals < 2 || ent.BaseStats[statReputation] < 55 || pc.AgeYears >= 30 {
+					return false
+				}
+				prob *= 0.25
 			}
 			if uniDelta := modern.UniTierPromotionDelta(pc.EarnedDegrees); uniDelta > 0 {
 				prob = math.Min(prob+uniDelta, 0.90)

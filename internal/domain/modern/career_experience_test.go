@@ -352,8 +352,8 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 
 	// Symmetry check for AdjacentTracks & CanonicalCareerTracks.
 	tracks := modern.CanonicalCareerTracks()
-	if len(tracks) != 16 {
-		t.Fatalf("expected 16 canonical tracks, got %d", len(tracks))
+	if len(tracks) != 23 {
+		t.Fatalf("expected 23 canonical tracks, got %d", len(tracks))
 	}
 	for _, tr := range tracks {
 		for _, adj := range modern.AdjacentTracks(tr) {
@@ -532,16 +532,21 @@ func TestSideHustlesAndRSUVestingHelpers(t *testing.T) {
 	}
 
 	// Equity eligibility and RSU grant / vesting checks.
-	if modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "tech", Rung: 2}) {
+	if modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "tech", TrackID: "tech", Rung: 2}) {
 		t.Fatal("expected R2 tech role ineligible for RSU grant")
 	}
-	if modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "policy", Rung: 5}) ||
-		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "education", Rung: 5}) ||
-		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "medicine", Rung: 4}) {
-		t.Fatal("expected policy, education, and R4 medicine roles ineligible for RSU grants")
+	if modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "legal", TrackID: "policy", Rung: 5}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "consumer", TrackID: "education", Rung: 5}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "defense", TrackID: "military", Rung: 4}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "defense", TrackID: "public_safety", Rung: 4}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{ID: "esports_hall_of_famer", SectorID: "consumer", TrackID: "esports", Rung: 4}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{ID: "open_source_maintainer", SectorID: "tech", TrackID: "tech", Rung: 3}) ||
+		modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "healthcare", TrackID: "medicine", Rung: 4}) {
+		t.Fatal("expected policy, education, military, public_safety, special-hobby, and R4 medicine roles ineligible for RSU grants")
 	}
-	if !modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "medicine", Rung: 5}) {
-		t.Fatal("expected R5+ medicine role eligible for RSU grants")
+	if !modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "healthcare", TrackID: "medicine", Rung: 5}) ||
+		!modern.IsEquityEligibleRole(modern.CareerDef{SectorID: "consumer", TrackID: "hospitality", Rung: 4}) {
+		t.Fatal("expected R5+ medicine and R4 hospitality roles eligible for RSU grants")
 	}
 
 	r3Grant := modern.ComputeRSUGrantMillis(modern.CareerDef{SectorID: "tech", Rung: 3}, 1_000_000, 10_000)

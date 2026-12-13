@@ -2209,7 +2209,8 @@ func chronicleTone(key string) string {
 		"modern.chron.habit_started", "modern.chron.habit_escalated",
 		"modern.chron.habit_relapsed", "modern.chron.habit_auto_lapse",
 		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled",
-		"modern.chron.hobby_robotics_paused", "modern.chron.pro_athlete_aging_cut":
+		"modern.chron.hobby_robotics_paused", "modern.chron.pro_athlete_aging_cut",
+		"modern.chron.esports_aging_cut":
 		return "bad"
 	default:
 		return ""
@@ -5045,6 +5046,8 @@ func debtKindLabel(lang, kind string) string {
 func localizeHobbyCareerGateReason(reason string, ru bool) string {
 	if !ru {
 		switch reason {
+		case "age < 16":
+			return "Requires age 16+"
 		case "age < 17":
 			return "Requires age 17+"
 		case "requires age 18+":
@@ -5057,6 +5060,8 @@ func localizeHobbyCareerGateReason(reason string, ru bool) string {
 		}
 	}
 	switch reason {
+	case "age < 16":
+		return "Доступно с 16 лет"
 	case "age < 17":
 		return "Доступно с 17 лет"
 	case "pro athlete rookie window closes at age 26":
@@ -5089,6 +5094,22 @@ func localizeHobbyCareerGateReason(reason string, ru bool) string {
 		return "Нужны шахматы >= 86"
 	case "requires chess skill >= 94 and competition medal":
 		return "Нужны шахматы >= 94 и медаль"
+	case "pro esports rookie window is ages 16-24":
+		return "Окно новичка в киберспорте — 16–24 года"
+	case "requires esports hobby skill >= 76":
+		return "Нужен киберспорт >= 76"
+	case "requires prior pro esports standing or medal and esports >= 80":
+		return "Нужен про-статус киберспорта или медаль и навык >= 80"
+	case "requires age < 29, esports skill >= 88, and 1+ medal":
+		return "Нужен возраст < 29, киберспорт >= 88 и 1+ медаль"
+	case "requires age < 30, esports skill >= 94, 2+ medals, and Reputation >= 55":
+		return "Возраст < 30, киберспорт >= 94, 2+ медали, реп. >= 55"
+	case "requires coding/robotics skill >= 74 and 1+ medal or published work":
+		return "Код/робототехника >= 74 и 1+ медаль или работа"
+	case "requires coding skill >= 82 and 1+ competition medal":
+		return "Программирование >= 82 и 1+ медаль турнира"
+	case "requires coding/robotics skill >= 90, 2+ medals, and Reputation >= 45":
+		return "Код/робототехника >= 90, 2+ медали, реп. >= 45"
 	default:
 		return "Требования пути"
 	}

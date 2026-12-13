@@ -67,7 +67,7 @@ func defaultPatentSector(pc modern.PersonComponent, car modern.CareerComponent, 
 			return "finance"
 		case "law_jurisprudence", "public_policy_diplomacy":
 			return "legal"
-		case "business_management", "arts_media_journalism", "education_pedagogy", "humanities_languages":
+		case "business_management", "arts_media_journalism", "education_pedagogy", "humanities_languages", "hospitality_culinary":
 			return "consumer"
 		case "cs_ict", "natural_sciences", "applied_trades":
 			return "tech"

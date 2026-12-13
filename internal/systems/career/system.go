@@ -439,6 +439,52 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					continue
 				}
 			}
+			if modern.IsEsportsProCareer(career.CareerDefID) {
+				hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				if !hasHob || career.Rung > hob.ProEsportsPeakRung {
+					hob.ProEsportsPeakRung = career.Rung
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
+				}
+				if drag := modern.EsportsMonthlyPerfDrag(pc.AgeYears); drag > 0 {
+					career.Performance = clamp(career.Performance-drag, 0, 100)
+				}
+				if career.Rung >= 3 {
+					repGain := 0.50
+					if career.Rung >= 4 {
+						repGain = 0.85
+					}
+					curRep := ent.BaseStats[statReputation]
+					socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
+					delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
+					ent.BaseStats[statReputation] = clamp(curRep+delta, -100, 100)
+				}
+				if pc.AgeYears >= 29 || (pc.AgeYears >= 25 && career.Performance < 25) {
+					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
+					oldFirmID := career.EmployerID
+					forfeitEmployerRSUs(ws, pid, oldFirmID)
+					clearCareerFields(&career)
+					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
+						ws.Graph.Remove(edge.ID)
+					}
+					ctx.Bus.Emit(kernel.Event{
+						Type:     modern.EventJobLost,
+						Tick:     ws.Clock.Tick,
+						Seq:      ws.NextEventSeq(),
+						SourceID: pid,
+						Payload:  modern.JobLostPayload{PersonID: pid, FirmID: oldFirmID},
+					})
+					if pid == ws.ActiveActorID {
+						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.esports_aging_cut", nil), nil)
+					}
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+						return fmt.Errorf("save person career history: %w", err)
+					}
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
+						return fmt.Errorf("save career component: %w", err)
+					}
+					continue
+				}
+			}
 		}
 
 		// 3. Output efficiency modifier (burnout / max-stress -25% debuff, T3 onsite -5% fatigue).
@@ -545,6 +591,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 1)
+		if career.TrackID == "military" && career.TenureMonths >= 12 {
+			if ent.Tags == nil {
+				ent.Tags = make(map[string]bool)
+			}
+			ent.Tags[modern.TagVeteranService] = true
+		}
 
 		if onMedicalLeave || onParentalLeave {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
@@ -943,6 +995,14 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 					perfAdd = 0
 				case pc.AgeYears >= 30:
 					perfAdd = 0.25
+				}
+			}
+			if modern.IsEsportsProCareer(career.CareerDefID) {
+				switch {
+				case pc.AgeYears >= 27:
+					perfAdd = 0
+				case pc.AgeYears >= 24:
+					perfAdd = 0.30
 				}
 			}
 			if perfAdd > 0 {

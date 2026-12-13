@@ -410,10 +410,17 @@ func ConscriptionEvasionSentenceMonths(harshness float64) int {
 	return m
 }
 
-// VeteranInterviewBonus returns +5% hiring boost in prestige-veteran countries for defense/public/logistics/management tracks.
+// VeteranInterviewBonus returns universal veteran preference on military/public_safety tracks and
+// +5% hiring boost in prestige-veteran countries for defense/public/logistics/management tracks.
 func VeteranInterviewBonus(entTags map[string]bool, countryISO3, careerTrack string) float64 {
 	if len(entTags) == 0 || !entTags[TagVeteranService] {
 		return 0
+	}
+	switch careerTrack {
+	case "military":
+		return 0.10
+	case "public_safety":
+		return 0.06
 	}
 	if !CountryConscriptionPolicyFor(countryISO3).PrestigeVeteranTag {
 		return 0

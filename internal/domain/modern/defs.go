@@ -82,6 +82,7 @@ type CareerDef struct {
 	NextMgmtCareerID string   `yaml:"next_mgmt_career_id,omitempty" json:"next_mgmt_career_id,omitempty"`
 	RequiredDegree   string   `yaml:"required_degree,omitempty" json:"required_degree,omitempty"`
 	RequiredMajors   []string `yaml:"required_majors,omitempty" json:"required_majors,omitempty"`
+	PreferredSpecs   []string `yaml:"preferred_specs,omitempty" json:"preferred_specs,omitempty"`
 	MajorGateMode    string   `yaml:"major_gate_mode,omitempty" json:"major_gate_mode,omitempty"`     // hard | soft | ""
 	RequiredCredTag  string   `yaml:"required_cred_tag,omitempty" json:"required_cred_tag,omitempty"` // licensed_md, bar_admitted, etc.
 	NameKey          string   `yaml:"name_key" json:"name_key"`

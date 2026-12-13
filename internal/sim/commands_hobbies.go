@@ -131,10 +131,10 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if countActiveHobbies(hob) >= modern.MaxActiveHobbies {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Max 2 Active", PrereqTextRU: "Макс. 2 хобби", Detail: "maximum 2 active hobbies reached"}
 	}
-	if spec.Discipline == modern.HobbyCoding && pc.AgeYears >= 18 {
+	if (spec.Discipline == modern.HobbyCoding || spec.Discipline == modern.HobbyEsports) && pc.AgeYears >= 18 {
 		agg := h.eng.itemAggregateEffects(state, actor.ID)
 		if !agg.HasRemoteReady {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Need Computer", PrereqTextRU: "Нужен компьютер", Detail: "adult coding requires a remote-ready computer"}
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Need Computer", PrereqTextRU: "Нужен компьютер", Detail: "adult coding or esports requires a remote-ready computer"}
 		}
 	}
 
@@ -689,7 +689,7 @@ func (h *enterCompetitionHandler) Plan(state *kernel.WorldState, payload json.Ra
 	}
 
 	baseRate := 0.42
-	rateMult := modern.HobbySkillRateMult(chosen.Domain, pc.Innate, pc.CongenitalTraits)
+	rateMult := modern.HobbyDisciplineRateMult(chosen.Discipline, chosen.Domain, pc.Innate, pc.CongenitalTraits)
 	factors := []statsdb.OddsFactor{
 		{LabelKey: "modern.odds.hobby_skill", Delta: clampFloat((chosen.Skill-30)*0.006, 0, 0.30)},
 		{LabelKey: "modern.odds.charisma", Delta: clampFloat((rateMult-1.0)*0.25, -0.08, 0.12)},

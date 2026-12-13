@@ -780,6 +780,11 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	if iv.ReferralLogDelta > 0 {
 		extraCred += clampFloat(iv.ReferralLogDelta*0.12, 0.02, 0.08)
 	}
+	hobAct := e.actorHobbies(ws, actor)
+	extraCred += modern.HobbyCareerExtraCredBonus(hobAct, cdef)
+	if cdef.ID == "commissioned_officer" && actor.Tags[modern.TagVeteranService] && expMatch.ExperienceOnlyDelta < 0.04 {
+		extraCred += 0.04
+	}
 	ivTrack := cdef.TrackID
 	if ivTrack == "" {
 		ivTrack = cdef.SectorID

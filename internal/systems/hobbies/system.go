@@ -125,8 +125,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 			r.MonthsActive++
 			baseGain := modern.HobbyTierMonthlySkillGain(r.Tier)
-			rateMult := modern.HobbySkillRateMult(r.Domain, pc.Innate, pc.CongenitalTraits) * agg.HobbySpeedMultiplier(r.Domain, r.Discipline)
-			softCap := modern.HobbySkillSoftCap(r.Domain, pc.Innate, pc.CongenitalTraits)
+			rateMult := modern.HobbyDisciplineRateMult(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) * agg.HobbySpeedMultiplier(r.Domain, r.Discipline)
+			softCap := modern.HobbyDisciplineSoftCap(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits)
 			delta := modern.ApplySoftCapGain(r.Skill, baseGain, rateMult, softCap)
 			r.Skill = clamp(r.Skill+delta, 0, 100)
 			if sf := modern.HobbyRecordScholarshipFrac(*r); sf > r.ScholarshipFrac {

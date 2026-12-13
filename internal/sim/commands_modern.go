@@ -2212,8 +2212,15 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.AgeYears < 17 || (pc.AgeYears == 17 && cdef.ID != "pro_athlete_rookie") {
-		return ActionPlan{}, fmt.Errorf("%w: available from age 18", ErrInvalidCommand)
+	minCareerAge := 18
+	switch {
+	case cdef.ID == "esports_rookie":
+		minCareerAge = 16
+	case cdef.ID == "pro_athlete_rookie" || modern.IsEsportsProCareer(cdef.ID):
+		minCareerAge = 17
+	}
+	if pc.AgeYears < minCareerAge {
+		return ActionPlan{}, fmt.Errorf("%w: available from age %d", ErrInvalidCommand, minCareerAge)
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
@@ -2383,11 +2390,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if remoteTier != modern.RemoteOnsite {
 		extraCred += agg.RemoteInterviewAdd
 	}
-	if modern.HasTechHobbySynergy(hobAct) && (cdef.TrackID == "tech" || cdef.TrackID == "science") {
-		extraCred += 0.12
-	}
-	if modern.HasChessMasterSynergy(hobAct) && (cdef.TrackID == "finance" || cdef.TrackID == "tech") {
-		extraCred += 0.05
+	extraCred += modern.HobbyCareerExtraCredBonus(hobAct, cdef)
+	if cdef.ID == "commissioned_officer" && actor.Tags[modern.TagVeteranService] && expMatch.ExperienceOnlyDelta < 0.04 {
+		extraCred += 0.04
 	}
 	jobTrack := cdef.TrackID
 	if jobTrack == "" {
