@@ -482,7 +482,7 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `26.61s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `54.036s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
@@ -509,21 +509,21 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `57.68s` (`workers=8`)
+- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `1m1.246s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `personality_driven` | 42.4 / 75.2 / 88.0 | $10.2K / $1.88M / $17.11M | 40.0% | 0.0% | 7.0 | 95.0% | 17.5% |
-| `cautious` | 35.7 / 66.2 / 78.8 | $1,549 / $329.4K / $6.11M | 30.0% | 0.0% | 6.0 | 82.5% | 0.0% |
+| `cautious` | 35.7 / 66.2 / 78.8 | $1,549 / $329.4K / $6.11M | 32.5% | 0.0% | 6.0 | 82.5% | 0.0% |
 | `ambitious` | 37.3 / 71.9 / 85.0 | $4,497 / $1.82M / $17.39M | 75.0% | 0.0% | 6.0 | 97.5% | 40.0% |
-| `balanced` | 39.4 / 71.2 / 87.8 | $6,883 / $674.7K / $20.52M | 57.5% | 0.0% | 6.0 | 100.0% | 20.0% |
-| `underworld` | 30.2 / 47.8 / 81.5 | $2,545 / $12.7K / $2.11M | 77.5% | 5.0% | 3.0 | 90.0% | 20.0% |
+| `balanced` | 39.4 / 69.6 / 87.8 | $6,883 / $582.4K / $20.52M | 57.5% | 0.0% | 6.0 | 100.0% | 17.5% |
+| `underworld` | 30.2 / 54.3 / 81.5 | $2,545 / $12.7K / $3.30M | 75.0% | 5.0% | 3.0 | 90.0% | 22.5% |
 
 
 ## 11. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `3.708s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `3.472s` (`workers=8`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
@@ -543,7 +543,7 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 12. Stratified Non-Core-6 Regional Income-Tier Monte Carlo Summary
 
-- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `11.503s` (`workers=8`)
+- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `12.7s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Income Stratum (Non-Core-6) | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |

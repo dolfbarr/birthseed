@@ -111,7 +111,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - Implement real **Franchising**: `franchise_unit` (`-40%` failure hazard, brand pricing lock, `7%` gross royalty) plus **Franchisor Expansion (`CmdLaunchFranchiseNetwork`)** once an eligible firm reaches `Headcount >= 30, Productivity >= 1.5`.
 - Add 6 specialized side hustles (`academic_tutoring`, `rideshare_driver`, `skilled_handyman`, `creator_channel`, `licensed_advisory`, `indie_app_sideproject`) and **`CmdIncorporateSideHustle`** converting >=12m seasoned hustles into `KindBusiness` entities at `-50%` seed cost.
 
-#### `v0.20.2` — Deep Entrepreneurship: Co-Founders, `CapTable`, M&A & IPO (`M/L`)
+#### `v0.20.2` — Deep Entrepreneurship: Co-Founders, `CapTable`, M&A & IPO (`M/L`) *(Shipped)*
 - Convert `cofounder_pitch` into persistent **Co-Founder Partnerships** (`RelColleague`/`RelFriend`/`RelMentor`/`RelSpouse` sharing seed, BW relief, vesting cliffs, and co-founder dispute interrupts).
 - Replace scalar `InvestorID` (`components.go:350`) with `CapTable []EquityHolder` and **`CmdRaiseFundingRound`** (Seed -> Series A -> Series B with valuation step-ups, dilution, board pressure, and secondary liquidity).
 - Add **M&A & Strategic Exits**: `CmdAcquireFirm` (leveraged acquisition of existing `KindFirm`s inheriting market share & headcount), strategic 5x–9x EBITDA acquisition interrupt offers at `MarketShare >= 25%`, and **`CmdTakeCompanyPublic` (IPO)** above `$50M` EV & `24m` positive EBITDA listing shares on `KindMarket` under quarterly earnings reporting.
@@ -178,8 +178,8 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - [x] **`v0.19.4`:** TUI 19-bug pass + ЙЦУКЕН `'х'`/`'ъ'` + real `[C]` Cadence + unreachable commands/hobbies/trades/levers + inline explanations + `tuishot` `80x24`/`v0.19` + Autopilot burnout/biz/underworld MC fixes + `mc_archetypes.go` + `ci.yml` strict gates
 - [x] **`v0.19.5`:** 525 authentic EN/RU cities + coordinates + `SnapshotFormatVersion = 3` + `rumorph`/`statsdb`/`ru.yaml` fixes + `PronounPolicy` UI + Book Chronicle ~70+ templates & bugfixes + `README.md`/spec sync
 - [ ] **`v0.20.0`:** ~30 YAML career roles for orphaned specs + `medicine` ladder fix + `SpecializationID`/`IsEquityEligibleRole` fixes + 5 new tracks (`hospitality` + faculty, `trades`, `media`, `public_safety`/`military`, `agritech`) + pro-hobbies (`esports`, `streaming`, `coding`/`robotics`)
-- [ ] **`v0.20.1`:** Private Practice (`8` licenses) + 4 business archetypes + Franchisee/Franchisor + 6 side hustles & `CmdIncorporateSideHustle`
-- [ ] **`v0.20.2`:** Co-founder partnerships + Seed/A/B `CapTable` rounds + `CmdAcquireFirm` M&A + Strategic buyouts + `CmdTakeCompanyPublic` IPO
+- [x] **`v0.20.1`:** Private Practice (`8` licenses) + 4 business archetypes + Franchisee/Franchisor + 6 side hustles & `CmdIncorporateSideHustle`
+- [x] **`v0.20.2`:** Co-founder partnerships + Seed/A/B `CapTable` rounds + `CmdAcquireFirm` M&A + Strategic buyouts + `CmdTakeCompanyPublic` IPO
 - [ ] **`v0.20.3`:** Mobility/home/med store additions + Appreciating collectibles & 6th `ultra_luxury` yacht/jet aisle + UHNW subscriptions + `LifestyleUltra` + ETFs/Gold/Crypto/CDs
 - [ ] **`v0.20.4`:** Cross-city/foreign RE + `GoldenVisaAllowRealEstate` + Vacation homes + Villas/Multi-family/Agri land + Spousal co-ownership/joint mortgages + Flipping/renovations/landlord drama
 - [ ] **`v0.20.5`:** `CmdDonateCharity` + Endowed foundations + `CmdCreateChildTrust` + `charity_legacy` will + Angel/VC LP investing + SBLOC margin lending

@@ -80,8 +80,7 @@ func TestV0202CofoundersPitchVestingReliefPruningAndDispute(t *testing.T) {
 
 	// Re-try if RNG roll on 56% base rate missed on attempt 1.
 	for try := 0; try < 10 && len(eng.QueryBusinesses("en")) == 0; try++ {
-		eng.Advance(1)
-		v0202ClearInterrupts(eng)
+		v0202AdvanceClean(t, eng, 1)
 		opp.ID = fmt.Sprintf("opp_v0202_pitch_%d", try)
 		opp.ExpiresAt = ws.Clock.Tick + 6
 		ws.Opportunities = append(ws.Opportunities, opp)
