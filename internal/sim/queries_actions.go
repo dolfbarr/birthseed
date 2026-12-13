@@ -555,8 +555,8 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 
 	var specs []ActionSpec
 
-	// 1. University & 18 Faculties Modal.
-	uniSub := pick("6 degree tiers · 18 faculties · student loans", "6 ступеней · 18 факультетов · гранты и кредиты")
+	// 1. University & 19 Faculties Modal.
+	uniSub := pick("6 degree tiers · 19 faculties · student loans", "6 ступеней · 19 факультетов · гранты и кредиты")
 	if ch.EnrolledDegree != "" && ch.DegreeMonthsLeft > 0 {
 		uniSub = pick(fmt.Sprintf("Enrolled: %s (%dm left)", ch.EnrolledDegreeText, ch.DegreeMonthsLeft),
 			fmt.Sprintf("Обучение: %s (осталось %dм)", ch.EnrolledDegreeText, ch.DegreeMonthsLeft))
@@ -566,7 +566,7 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 		Category: ActionCatEducation,
 		Order:    10,
 		Kind:     ActionKindIntent,
-		Title:    pick("University & 18 Faculties Enrollment", "Поступление в вуз и 18 факультетов"),
+		Title:    pick("University & 19 Faculties Enrollment", "Поступление в вуз и 19 факультетов"),
 		Subtitle: uniSub,
 		Keywords: "university degree college faculty bachelors masters mba phd вуз диплом факультет учёба",
 		Shortcut: "[U]",

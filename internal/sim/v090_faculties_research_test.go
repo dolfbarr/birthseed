@@ -32,8 +32,8 @@ func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 
 	for _, lang := range []string{"en", "ru"} {
 		cat := eng.QueryEducationCatalog(lang)
-		if len(cat.Faculties) != 18 {
-			t.Fatalf("expected 18 faculties (%s), got %d", lang, len(cat.Faculties))
+		if len(cat.Faculties) != 19 {
+			t.Fatalf("expected 19 faculties (%s), got %d", lang, len(cat.Faculties))
 		}
 		totalSpecs := 0
 		for _, fac := range cat.Faculties {
@@ -42,8 +42,8 @@ func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 			}
 			totalSpecs += len(fac.Specializations)
 		}
-		if totalSpecs != 54 {
-			t.Fatalf("expected 54 specializations (%s), got %d", lang, totalSpecs)
+		if totalSpecs != 57 {
+			t.Fatalf("expected 57 specializations (%s), got %d", lang, totalSpecs)
 		}
 	}
 

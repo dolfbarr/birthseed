@@ -179,7 +179,7 @@ faculties:
     secondary_tracks:
       humanities: 0.08
       athletics: 0.03
-    favored_tracks: ["consumer", "law"]
+    favored_tracks: ["consumer", "media", "law"]
     specializations:
       - id: "journalism"
         name_key: "modern.spec.journalism"
@@ -207,7 +207,7 @@ faculties:
     secondary_tracks:
       trades: 0.10
       athletics: 0.04
-    favored_tracks: ["energy", "tech", "real_estate"]
+    favored_tracks: ["trades", "energy", "tech", "real_estate"]
     specializations:
       - id: "elec_hvac"
         name_key: "modern.spec.elec_hvac"
@@ -235,7 +235,7 @@ faculties:
     secondary_tracks:
       stem: 0.08
       trades: 0.06
-    favored_tracks: ["real_estate", "energy", "defense"]
+    favored_tracks: ["real_estate", "trades", "energy", "defense"]
     specializations:
       - id: "structural_civil"
         name_key: "modern.spec.structural_civil"
@@ -402,7 +402,7 @@ faculties:
     secondary_tracks:
       stem: 0.06
       trades: 0.05
-    favored_tracks: ["medicine", "science", "energy", "consumer"]
+    favored_tracks: ["agritech", "medicine", "science", "energy", "consumer"]
     specializations:
       - id: "agritech_genetics"
         name_key: "modern.spec.agritech_genetics"
@@ -430,7 +430,7 @@ faculties:
     secondary_tracks:
       humanities: 0.08
       economics: 0.05
-    favored_tracks: ["policy", "law", "defense"]
+    favored_tracks: ["policy", "law", "defense", "military", "public_safety"]
     specializations:
       - id: "diplomacy_ir"
         name_key: "modern.spec.diplomacy_ir"
@@ -499,4 +499,31 @@ faculties:
       - id: "history_culture"
         name_key: "modern.spec.history_culture"
         bonus_tag: "history_culture"
+        odds_bonus: 0.05
+
+  - id: "hospitality_culinary"
+    isced_f_code: "101"
+    pack_tier: "expanded"
+    name_key: "modern.faculty.hospitality_culinary"
+    short_key: "modern.faculty.hospitality_culinary.short"
+    allowed_tiers: ["vocational", "bachelors", "masters"]
+    duration_mult: 1.00
+    tuition_mult: 1.00
+    min_edu_delta: -2
+    selectivity_delta: -0.02
+    secondary_tracks:
+      humanities: 0.05
+    favored_tracks: ["hospitality", "consumer", "media"]
+    specializations:
+      - id: "culinary_arts"
+        name_key: "modern.spec.culinary_arts"
+        bonus_tag: "culinary_arts"
+        odds_bonus: 0.05
+      - id: "hotel_tourism"
+        name_key: "modern.spec.hotel_tourism"
+        bonus_tag: "hotel_tourism"
+        odds_bonus: 0.05
+      - id: "event_mgmt"
+        name_key: "modern.spec.event_mgmt"
+        bonus_tag: "event_mgmt"
         odds_bonus: 0.05

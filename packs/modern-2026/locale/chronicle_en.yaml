@@ -423,5 +423,7 @@ strings:
     text: "Years of late-night craft paid off when a {{.Discipline}} work became a bestseller."
   chron.book.hobby_comp_win.v0:
     text: "Standing on the {{.Discipline}} podium ({{.Tier}}), {{.Actor}} took home {{.Prize}}."
+  chron.book.esports_aging_cut.v0:
+    text: "As reaction times slowed, {{.Actor}} stepped down from active pro esports rosters."
   chron.book.passed_to_heir.v0:
     text: "Passing the torch across generations, {{.Actor}} entrusted the family estate to {{.Heir}}."

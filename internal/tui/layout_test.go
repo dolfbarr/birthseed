@@ -2067,12 +2067,12 @@ func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *t
 		t.Fatalf("expected PgDown to move EduFacultyCursor to 6, got %d", m.EduFacultyCursor)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnd})
-	if m.EduFacultyCursor != 17 {
-		t.Fatalf("expected End to reach faculty 18 (index 17), got %d", m.EduFacultyCursor)
+	if m.EduFacultyCursor != 18 {
+		t.Fatalf("expected End to reach faculty 19 (index 18), got %d", m.EduFacultyCursor)
 	}
 	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
-	if m.EduFacultyCursor != 16 {
-		t.Fatalf("expected WheelUp to move EduFacultyCursor to 16, got %d", m.EduFacultyCursor)
+	if m.EduFacultyCursor != 17 {
+		t.Fatalf("expected WheelUp to move EduFacultyCursor to 17, got %d", m.EduFacultyCursor)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyHome})
 	if m.EduFacultyCursor != 0 {
@@ -2086,8 +2086,8 @@ func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *t
 			frame := m.View()
 			assertFrameGeometry(t, "v090_edu_18fac_"+lang, frame, vp.w, vp.h)
 			plain := ansi.Strip(frame)
-			if !strings.Contains(plain, "13/18") {
-				t.Fatalf("expected 13/18 faculty counter (%s %dx%d):\n%s", lang, vp.w, vp.h, plain)
+			if !strings.Contains(plain, "13/19") {
+				t.Fatalf("expected 13/19 faculty counter (%s %dx%d):\n%s", lang, vp.w, vp.h, plain)
 			}
 		}
 	}

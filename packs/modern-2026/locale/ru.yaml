@@ -1991,6 +1991,10 @@ strings:
     text: "Гуманитарные науки, история и лингвистика"
   modern.faculty.humanities_languages.short:
     text: "Гуманитарии"
+  modern.faculty.hospitality_culinary:
+    text: "Гостеприимство, кулинария и туризм"
+  modern.faculty.hospitality_culinary.short:
+    text: "Гостеприимство"
   # 30 новых специализаций
   modern.spec.structural_civil:
     text: "Промышленное и гражданское строительство"
@@ -2052,6 +2056,12 @@ strings:
     text: "Философия и этика ИИ"
   modern.spec.history_culture:
     text: "История и культурология"
+  modern.spec.culinary_arts:
+    text: "Кулинарное искусство и гастрономия"
+  modern.spec.hotel_tourism:
+    text: "Гостиничный бизнес и туризм"
+  modern.spec.event_mgmt:
+    text: "Организация мероприятий и форумов"
   # 6 новых регулируемых лицензий
   modern.item.allied_health_license:
     text: "Лицензия фармацевта / медсестры"
@@ -2896,6 +2906,20 @@ strings:
     text: "Креатив и медиа"
   modern.career_track.strategy:
     text: "Шахматы и стратегия"
+  modern.career_track.hospitality:
+    text: "Гостеприимство"
+  modern.career_track.trades:
+    text: "Ремёсла"
+  modern.career_track.media:
+    text: "Медиа и кино"
+  modern.career_track.public_safety:
+    text: "Безопасность"
+  modern.career_track.military:
+    text: "Военная служба"
+  modern.career_track.agritech:
+    text: "Агротех"
+  modern.career_track.esports:
+    text: "Киберспорт"
   modern.career.pro_athlete_rookie:
     text: "Профессиональный спортсмен (новичок)"
   modern.career.pro_athlete_starter:
@@ -2924,6 +2948,165 @@ strings:
     text: "Гроссмейстер (GM)"
   modern.career.world_chess_contender:
     text: "Претендент на шахматную корону"
+  # --- v0.20.0 Расширение карьер (79 ролей) ---
+  modern.career.nurse_practitioner:
+    text: "Практикующая медсестра / Медбрат"
+  modern.career.director_of_nursing:
+    text: "Директор сестринской службы"
+  modern.career.pharmacy_director:
+    text: "Заведующий аптечной службой"
+  modern.career.dental_practice_director:
+    text: "Главный стоматолог клиники"
+  modern.career.senior_clinical_psychologist:
+    text: "Ведущий клинический психолог"
+  modern.career.behavioral_health_director:
+    text: "Директор службы ментального здоровья"
+  modern.career.deck_cadet:
+    text: "Палубный кадет"
+  modern.career.ship_navigation_officer:
+    text: "Вахтенный штурман"
+  modern.career.merchant_marine_captain:
+    text: "Капитан морского судна"
+  modern.career.rail_operations_dispatcher:
+    text: "Диспетчер железнодорожных сетей"
+  modern.career.air_traffic_controller:
+    text: "Авиадиспетчер"
+  modern.career.senior_atc_supervisor:
+    text: "Старший диспетчер полётов"
+  modern.career.national_transit_director:
+    text: "Директор транспортной инфраструктуры"
+  modern.career.security_analyst:
+    text: "Аналитик кибербезопасности"
+  modern.career.security_architect:
+    text: "Архитектор информационной безопасности"
+  modern.career.chief_info_security_officer:
+    text: "Директор по информационной безопасности"
+  modern.career.data_analyst:
+    text: "Аналитик данных"
+  modern.career.data_scientist:
+    text: "Специалист по анализу данных"
+  modern.career.ml_engineer:
+    text: "Инженер машинного обучения"
+  modern.career.ai_research_lead:
+    text: "Руководитель исследований искусственного интеллекта"
+  modern.career.ux_product_designer:
+    text: "Дизайнер пользовательских интерфейсов"
+  modern.career.product_manager:
+    text: "Менеджер продукта"
+  modern.career.principal_product_designer:
+    text: "Главный дизайнер продукта"
+  modern.career.site_reliability_engineer:
+    text: "Инженер надёжности систем"
+  modern.career.cloud_platform_architect:
+    text: "Архитектор облачных платформ"
+  modern.career.staff_accountant:
+    text: "Бухгалтер отчётности"
+  modern.career.senior_cpa_auditor:
+    text: "Старший сертифицированный аудитор"
+  modern.career.cpa_audit_partner:
+    text: "Партнёр аудиторской практики"
+  modern.career.business_analyst_consultant:
+    text: "Младший консультант по стратегии"
+  modern.career.management_consultant:
+    text: "Менеджер по управленческому консалтингу"
+  modern.career.consulting_partner:
+    text: "Партнёр стратегического консалтинга"
+  modern.career.leasing_coordinator:
+    text: "Координатор аренды недвижимости"
+  modern.career.civic_policy_coordinator:
+    text: "Координатор гражданской политики"
+  modern.career.defense_systems_tech:
+    text: "Техник оборонных систем"
+  modern.career.aerospace_systems_director:
+    text: "Директор аэрокосмических систем"
+  modern.career.grid_chief_engineer:
+    text: "Главный инженер энергосетей"
+  modern.career.vp_energy_transition:
+    text: "Вице-президент по энергопереходу"
+  modern.career.chief_commercial_officer:
+    text: "Коммерческий директор"
+  modern.career.line_cook_barista:
+    text: "Повар линии / Бариста"
+  modern.career.sous_chef:
+    text: "Су-шеф"
+  modern.career.executive_chef:
+    text: "Шеф-повар"
+  modern.career.hotel_front_desk_lead:
+    text: "Руководитель службы приёма гостей"
+  modern.career.event_operations_manager:
+    text: "Менеджер крупных мероприятий"
+  modern.career.hotel_general_manager:
+    text: "Генеральный управляющий отеля"
+  modern.career.hospitality_group_vp:
+    text: "Вице-президент гостиничной сети"
+  modern.career.apprentice_tradesperson:
+    text: "Ученик-подмастерье производства"
+  modern.career.licensed_electrician:
+    text: "Сертифицированный электромонтажник"
+  modern.career.cnc_machinist:
+    text: "Оператор прецизионных станков"
+  modern.career.master_tradesperson:
+    text: "Ведущий мастер технических систем"
+  modern.career.industrial_plant_superintendent:
+    text: "Начальник промышленного цеха"
+  modern.career.construction_site_director:
+    text: "Руководитель строительного производства"
+  modern.career.junior_reporter:
+    text: "Младший репортёр редакции"
+  modern.career.journalist_correspondent:
+    text: "Журналист-корреспондент"
+  modern.career.video_broadcast_producer:
+    text: "Продюсер видеопроизводства"
+  modern.career.senior_managing_editor:
+    text: "Выпускающий редактор"
+  modern.career.film_showrunner:
+    text: "Кинорежиссёр и шоураннер"
+  modern.career.chief_media_officer:
+    text: "Директор медиахолдинга"
+  modern.career.paramedic_responder:
+    text: "Фельдшер экстренной помощи"
+  modern.career.firefighter_rescue:
+    text: "Пожарный-спасатель"
+  modern.career.police_patrol_officer:
+    text: "Патрульный офицер полиции"
+  modern.career.criminal_detective:
+    text: "Следователь криминальной полиции"
+  modern.career.emergency_battalion_chief:
+    text: "Начальник пожарно-спасательной части"
+  modern.career.police_commissioner:
+    text: "Комиссар полиции"
+  modern.career.enlisted_specialist:
+    text: "Контрактный военный специалист"
+  modern.career.non_commissioned_officer:
+    text: "Сержант строевой службы"
+  modern.career.commissioned_officer:
+    text: "Офицер командного состава"
+  modern.career.senior_command_officer:
+    text: "Старший военачальник штаба"
+  modern.career.farm_operations_tech:
+    text: "Техник агропромышленных систем"
+  modern.career.precision_agronomist:
+    text: "Агроном точного земледелия"
+  modern.career.environmental_engineer:
+    text: "Инженер-эколог"
+  modern.career.biotech_crop_scientist:
+    text: "Биотехнолог селекции культур"
+  modern.career.agritech_director:
+    text: "Директор по агротехнологиям"
+  modern.career.esports_rookie:
+    text: "Киберспортсмен-новичок"
+  modern.career.esports_pro_starter:
+    text: "Киберспортсмен основного состава"
+  modern.career.esports_world_finalist:
+    text: "Финалист мирового турнира киберспорта"
+  modern.career.esports_hall_of_famer:
+    text: "Легенда киберспорта"
+  modern.career.open_source_maintainer:
+    text: "Куратор открытых проектов"
+  modern.career.bug_bounty_specialist:
+    text: "Охотник за уязвимостями"
+  modern.career.indie_tech_fellow:
+    text: "Независимый технолог-исследователь"
   modern.hobby.domain.sports:
     text: "Спорт"
   modern.hobby.domain.arts:
@@ -2956,6 +3139,12 @@ strings:
     text: "Шахматы"
   modern.hobby.discipline.robotics:
     text: "Робототехника"
+  modern.hobby.discipline.esports:
+    text: "Киберспорт"
+  modern.hobby.discipline.filmmaking_streaming:
+    text: "Киносъёмка и стриминг"
+  modern.hobby.discipline.culinary:
+    text: "Кулинария"
   modern.friend_ctx.hobby_sports:
     text: "Спорткоманда"
   modern.friend_ctx.hobby_arts:
@@ -3004,6 +3193,8 @@ strings:
     text: "Не хватило средств на детали для робототехники; прогресс поставлен на паузу."
   modern.chron.pro_athlete_aging_cut:
     text: "Возрастной спад формы завершил про-контракт; открыта карьера тренера."
+  modern.chron.esports_aging_cut:
+    text: "Возрастной спад реакции завершил про-контракт киберспортсмена; открыты пути в техе и медиа."
   modern.rel.app_match:
     text: "Матч в дейтинге"
   modern.rel.acquaintance:

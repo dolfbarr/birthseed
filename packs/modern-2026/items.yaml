@@ -23,7 +23,7 @@ items:
       remote_interview_add: 0.04
       remote_bw_save: 1
       hobby_speed_bonus: 0.05
-      hobby_domains: ["coding"]
+      hobby_domains: ["coding", "esports"]
 
   - id: "home_pc"
     name_key: "modern.item.home_pc"
@@ -46,7 +46,7 @@ items:
       remote_interview_add: 0.05
       remote_bw_save: 2
       hobby_speed_bonus: 0.08
-      hobby_domains: ["coding", "design"]
+      hobby_domains: ["coding", "design", "esports", "filmmaking_streaming"]
 
   - id: "workstation_pro"
     name_key: "modern.item.workstation_pro"
@@ -73,7 +73,7 @@ items:
       remote_bw_save: 2
       research_odds_bonus: 0.05
       hobby_speed_bonus: 0.12
-      hobby_domains: ["coding", "design", "music"]
+      hobby_domains: ["coding", "design", "music", "esports", "filmmaking_streaming"]
 
   - id: "ergonomic_desk"
     name_key: "modern.item.ergonomic_desk"
@@ -262,6 +262,8 @@ items:
     effects:
       food_living_discount: 0.08
       health_regen_monthly: 0.10
+      hobby_speed_bonus: 0.14
+      hobby_domains: ["culinary"]
 
   - id: "solar_backup"
     name_key: "modern.item.solar_backup"
@@ -401,7 +403,7 @@ items:
     granted_modifiers: []
     effects:
       hobby_speed_bonus: 0.12
-      hobby_domains: ["arts", "music", "design", "writing"]
+      hobby_domains: ["arts", "music", "design", "writing", "filmmaking_streaming"]
 
   - id: "robotics_maker_kit"
     name_key: "modern.item.robotics_maker_kit"

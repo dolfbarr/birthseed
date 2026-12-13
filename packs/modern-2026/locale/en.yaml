@@ -1989,6 +1989,10 @@ strings:
     text: "Humanities, History & Languages"
   modern.faculty.humanities_languages.short:
     text: "Humanities"
+  modern.faculty.hospitality_culinary:
+    text: "Hospitality, Culinary & Tourism"
+  modern.faculty.hospitality_culinary.short:
+    text: "Hospitality"
   # 30 Expanded Sub-Specializations
   modern.spec.structural_civil:
     text: "Civil & Structural Engineering"
@@ -2050,6 +2054,12 @@ strings:
     text: "Philosophy & AI Ethics"
   modern.spec.history_culture:
     text: "History & Cultural Studies"
+  modern.spec.culinary_arts:
+    text: "Culinary Arts & Gastronomy"
+  modern.spec.hotel_tourism:
+    text: "Hotel & Tourism Management"
+  modern.spec.event_mgmt:
+    text: "Event & Conference Operations"
   # 6 Expanded Safety-Critical Licenses
   modern.item.allied_health_license:
     text: "Pharmacy / Dental / RN Board License"
@@ -2894,6 +2904,20 @@ strings:
     text: "Creative Arts"
   modern.career_track.strategy:
     text: "Strategy & Chess"
+  modern.career_track.hospitality:
+    text: "Hospitality"
+  modern.career_track.trades:
+    text: "Skilled Trades"
+  modern.career_track.media:
+    text: "Media & Film"
+  modern.career_track.public_safety:
+    text: "Public Safety"
+  modern.career_track.military:
+    text: "Military"
+  modern.career_track.agritech:
+    text: "AgriTech"
+  modern.career_track.esports:
+    text: "Esports"
   modern.career.pro_athlete_rookie:
     text: "Pro Athlete (Rookie / League Trial)"
   modern.career.pro_athlete_starter:
@@ -2922,6 +2946,165 @@ strings:
     text: "Chess Grandmaster (GM)"
   modern.career.world_chess_contender:
     text: "World Chess Championship Contender"
+  # --- v0.20.0 Expanded Careers (79 roles) ---
+  modern.career.nurse_practitioner:
+    text: "Nurse Practitioner"
+  modern.career.director_of_nursing:
+    text: "Director of Nursing"
+  modern.career.pharmacy_director:
+    text: "Director of Pharmacy"
+  modern.career.dental_practice_director:
+    text: "Dental Practice Director"
+  modern.career.senior_clinical_psychologist:
+    text: "Senior Clinical Psychologist"
+  modern.career.behavioral_health_director:
+    text: "Behavioral Health Director"
+  modern.career.deck_cadet:
+    text: "Deck Cadet"
+  modern.career.ship_navigation_officer:
+    text: "Ship Navigation Officer"
+  modern.career.merchant_marine_captain:
+    text: "Merchant Marine Captain"
+  modern.career.rail_operations_dispatcher:
+    text: "Rail Operations Dispatcher"
+  modern.career.air_traffic_controller:
+    text: "Air Traffic Controller"
+  modern.career.senior_atc_supervisor:
+    text: "Senior Air Traffic Supervisor"
+  modern.career.national_transit_director:
+    text: "National Transit Director"
+  modern.career.security_analyst:
+    text: "Cybersecurity Analyst"
+  modern.career.security_architect:
+    text: "Security Architect"
+  modern.career.chief_info_security_officer:
+    text: "Chief Information Security Officer"
+  modern.career.data_analyst:
+    text: "Data Analyst"
+  modern.career.data_scientist:
+    text: "Data Scientist"
+  modern.career.ml_engineer:
+    text: "Machine Learning Engineer"
+  modern.career.ai_research_lead:
+    text: "AI Research Lead"
+  modern.career.ux_product_designer:
+    text: "Product UX Designer"
+  modern.career.product_manager:
+    text: "Product Manager"
+  modern.career.principal_product_designer:
+    text: "Principal Product Designer"
+  modern.career.site_reliability_engineer:
+    text: "Site Reliability Engineer"
+  modern.career.cloud_platform_architect:
+    text: "Cloud Platform Architect"
+  modern.career.staff_accountant:
+    text: "Staff Accountant"
+  modern.career.senior_cpa_auditor:
+    text: "Senior CPA Auditor"
+  modern.career.cpa_audit_partner:
+    text: "CPA Audit Partner"
+  modern.career.business_analyst_consultant:
+    text: "Business Analyst Consultant"
+  modern.career.management_consultant:
+    text: "Management Consultant"
+  modern.career.consulting_partner:
+    text: "Senior Consulting Partner"
+  modern.career.leasing_coordinator:
+    text: "Leasing Coordinator"
+  modern.career.civic_policy_coordinator:
+    text: "Civic Policy Coordinator"
+  modern.career.defense_systems_tech:
+    text: "Defense Systems Technician"
+  modern.career.aerospace_systems_director:
+    text: "Aerospace Systems Director"
+  modern.career.grid_chief_engineer:
+    text: "Chief Grid Engineer"
+  modern.career.vp_energy_transition:
+    text: "VP Energy Transition"
+  modern.career.chief_commercial_officer:
+    text: "Chief Commercial Officer"
+  modern.career.line_cook_barista:
+    text: "Line Cook / Barista"
+  modern.career.sous_chef:
+    text: "Sous Chef"
+  modern.career.executive_chef:
+    text: "Executive Chef"
+  modern.career.hotel_front_desk_lead:
+    text: "Hotel Front Desk Lead"
+  modern.career.event_operations_manager:
+    text: "Event Operations Manager"
+  modern.career.hotel_general_manager:
+    text: "Hotel General Manager"
+  modern.career.hospitality_group_vp:
+    text: "VP of Hospitality Group"
+  modern.career.apprentice_tradesperson:
+    text: "Apprentice Tradesperson"
+  modern.career.licensed_electrician:
+    text: "Licensed Master Electrician"
+  modern.career.cnc_machinist:
+    text: "CNC Precision Machinist"
+  modern.career.master_tradesperson:
+    text: "Master Trades Specialist"
+  modern.career.industrial_plant_superintendent:
+    text: "Industrial Plant Superintendent"
+  modern.career.construction_site_director:
+    text: "Construction Director"
+  modern.career.junior_reporter:
+    text: "Junior News Reporter"
+  modern.career.journalist_correspondent:
+    text: "Journalist & Correspondent"
+  modern.career.video_broadcast_producer:
+    text: "Broadcast & Video Producer"
+  modern.career.senior_managing_editor:
+    text: "Senior Managing Editor"
+  modern.career.film_showrunner:
+    text: "Film Director & Showrunner"
+  modern.career.chief_media_officer:
+    text: "Chief Media Officer"
+  modern.career.paramedic_responder:
+    text: "Paramedic & EMT Responder"
+  modern.career.firefighter_rescue:
+    text: "Firefighter & Rescue Specialist"
+  modern.career.police_patrol_officer:
+    text: "Police Patrol Officer"
+  modern.career.criminal_detective:
+    text: "Criminal Investigator"
+  modern.career.emergency_battalion_chief:
+    text: "Emergency Battalion Chief"
+  modern.career.police_commissioner:
+    text: "Police Commissioner"
+  modern.career.enlisted_specialist:
+    text: "Enlisted Military Specialist"
+  modern.career.non_commissioned_officer:
+    text: "Non-Commissioned Officer"
+  modern.career.commissioned_officer:
+    text: "Commissioned Officer"
+  modern.career.senior_command_officer:
+    text: "Senior Command Officer"
+  modern.career.farm_operations_tech:
+    text: "AgriTech Field Technician"
+  modern.career.precision_agronomist:
+    text: "Precision Agronomist"
+  modern.career.environmental_engineer:
+    text: "Environmental Systems Engineer"
+  modern.career.biotech_crop_scientist:
+    text: "Biotech Crop Scientist"
+  modern.career.agritech_director:
+    text: "AgriTech & Sustainability Director"
+  modern.career.esports_rookie:
+    text: "Pro Esports Rookie"
+  modern.career.esports_pro_starter:
+    text: "Pro Esports Starter"
+  modern.career.esports_world_finalist:
+    text: "Esports World Finalist"
+  modern.career.esports_hall_of_famer:
+    text: "Esports Hall of Famer"
+  modern.career.open_source_maintainer:
+    text: "Open Source Maintainer"
+  modern.career.bug_bounty_specialist:
+    text: "Bug Bounty Security Researcher"
+  modern.career.indie_tech_fellow:
+    text: "Indie Technology Fellow"
   modern.hobby.domain.sports:
     text: "Sports"
   modern.hobby.domain.arts:
@@ -2954,6 +3137,12 @@ strings:
     text: "Chess"
   modern.hobby.discipline.robotics:
     text: "Robotics"
+  modern.hobby.discipline.esports:
+    text: "Esports"
+  modern.hobby.discipline.filmmaking_streaming:
+    text: "Filmmaking & Streaming"
+  modern.hobby.discipline.culinary:
+    text: "Culinary Arts"
   modern.friend_ctx.hobby_sports:
     text: "Sports Team"
   modern.friend_ctx.hobby_arts:
@@ -3002,6 +3191,8 @@ strings:
     text: "Robotics hardware upkeep lapsed for lack of funds; club progression paused this month."
   modern.chron.pro_athlete_aging_cut:
     text: "Physical senescence ended your active pro athlete contract; Coaching pathways remain open."
+  modern.chron.esports_aging_cut:
+    text: "Reaction-time decline ended your active pro esports contract; Tech or Creative pathways remain open."
   modern.rel.app_match:
     text: "Dating Match"
   modern.rel.acquaintance:

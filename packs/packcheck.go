@@ -360,6 +360,23 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 					errs = append(errs, fmt.Sprintf("career %q references unknown required_major %q", c.ID, maj))
 				}
 			}
+			for _, sp := range c.PreferredSpecs {
+				foundSpec := false
+				for _, fac := range b.Faculties {
+					for _, fsp := range fac.Specializations {
+						if fsp.ID == sp {
+							foundSpec = true
+							break
+						}
+					}
+					if foundSpec {
+						break
+					}
+				}
+				if !foundSpec {
+					errs = append(errs, fmt.Sprintf("career %q references unknown preferred_spec %q", c.ID, sp))
+				}
+			}
 		}
 		if c.NextCareerID != "" {
 			if _, ok := b.Careers[c.NextCareerID]; !ok {

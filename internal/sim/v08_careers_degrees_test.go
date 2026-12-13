@@ -179,8 +179,8 @@ func TestV08NationalDegreesStudentLoanMinorAndConversionMasters(t *testing.T) {
 		t.Fatalf("engDE: %v", err)
 	}
 	catDE := engDE.QueryEducationCatalog("en")
-	if len(catDE.Faculties) != 18 || len(catDE.Degrees) != 6 {
-		t.Fatalf("expected 18 faculties and 6 degree tiers in catalog, got fac=%d deg=%d", len(catDE.Faculties), len(catDE.Degrees))
+	if len(catDE.Faculties) != 19 || len(catDE.Degrees) != 6 {
+		t.Fatalf("expected 19 faculties and 6 degree tiers in catalog, got fac=%d deg=%d", len(catDE.Faculties), len(catDE.Degrees))
 	}
 	rawDEProf, _ := sim.MarshalPayload(sim.EnrollEducationPayload{
 		Kind: "degree", DegreeTier: modern.DegreeProfessional, MajorID: "medicine_clinical", SpecializationID: "surgery",
@@ -576,8 +576,8 @@ func TestV08FullBranchesConversionMastersLicensesLayoffPromoAndQueries(t *testin
 	// 1. QueryEducationCatalog in EN & RU + FormatCareerGradeBadge for all branches & grades.
 	for _, lang := range []string{"en", "ru"} {
 		cat := eng.QueryEducationCatalog(lang)
-		if len(cat.Degrees) != 6 || len(cat.Faculties) != 18 {
-			t.Fatalf("expected 6 degrees & 18 faculties (%s), got %d / %d", lang, len(cat.Degrees), len(cat.Faculties))
+		if len(cat.Degrees) != 6 || len(cat.Faculties) != 19 {
+			t.Fatalf("expected 6 degrees & 19 faculties (%s), got %d / %d", lang, len(cat.Degrees), len(cat.Faculties))
 		}
 		for _, br := range []string{modern.BranchCore, modern.BranchIC, modern.BranchManagement} {
 			for _, gk := range []string{"entry", "middle", "senior", "staff", "principal", "manager", "director", "vp", "executive", ""} {
