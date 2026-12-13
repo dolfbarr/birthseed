@@ -450,7 +450,7 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	}
 	hhPool := resCC.HouseholdPoolID
 	var cityWage kernel.Amount = 300_000
-	var cpiIdx float64 = 1.0
+	cpiIdx := 1.0
 	if cityEnt := state.Entities.Get(fc.CityID); cityEnt != nil {
 		if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity); okCi {
 			if ci.MedianFormalWage > 0 {
