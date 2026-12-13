@@ -99,7 +99,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 
 ### Phase 2: Careers, Entrepreneurship, Property & Wealth (`v0.20.0` – `v0.20.5`)
 
-#### `v0.20.0` — Careers Expansion, 5 New Tracks & Pro-Hobbies (`M`)
+#### `v0.20.0` — Careers Expansion, 5 New Tracks & Pro-Hobbies (`M`) *(Shipped)*
 - Close 14+ orphaned faculty specializations with ~30 Pure-YAML roles (`transport` maritime/ATC/rail, `tech` cybersecurity/AI/product/UX, `finance` CPA accounting & management consulting, R1/R4–R5 fills across `real_estate`/`policy`/`defense`/`energy`/`consumer`).
 - Fix `medicine` allied-health chain (`nurse -> NP -> director` separated from pharmacist & dentist, extending clinical psych; `careers.yaml:315,431`), fix `IsEquityEligibleRole` sector-vs-track bug (`career_experience.go:1157`), and implement real `SpecializationID` + `preferred_specs` matching in `EvaluateCareerMajorMatch` (`education_v08.go:464`).
 - Add 5 new career tracks in `CanonicalCareerTracks` / `AdjacentTracks`: `hospitality` (+ new `hospitality_culinary` ISCED-F `101` faculty with 3 specs), `trades`, `media`, `public_safety`, `military` (linking `veteran_service`), and `agritech` (paired with `careers.yaml` + EN/RU locales).

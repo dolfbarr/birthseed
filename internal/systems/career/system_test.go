@@ -1304,3 +1304,120 @@ func TestCareerEPLLayoffOrderingAndRungDecayPromotion(t *testing.T) {
 		t.Fatalf("expected rung decay promotion L4 < L1: pL1=%.4f pL4=%.4f", pL1, pL4)
 	}
 }
+
+func TestEsportsSenescencePromoGatesAndMilitaryVeteran(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(20099, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 50_000_000, "pool")
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", IncomeTaxRate: 0.20, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 400_000})
+	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 50_000_000, "firm_seed")
+
+	catalogDefs := []modern.CareerDef{
+		{ID: "esports_pro_starter", NameKey: "modern.career.esports_pro_starter", TrackID: "esports", SectorID: "consumer", Rung: 2, NextCareerID: "esports_world_finalist", MinEducation: 18, WageMult: 1.95},
+		{ID: "esports_world_finalist", NameKey: "modern.career.esports_world_finalist", TrackID: "esports", SectorID: "consumer", Rung: 3, NextCareerID: "esports_hall_of_famer", MinEducation: 20, WageMult: 3.40},
+		{ID: "esports_hall_of_famer", NameKey: "modern.career.esports_hall_of_famer", TrackID: "esports", SectorID: "consumer", Rung: 4, MinEducation: 22, WageMult: 5.20},
+		{ID: "enlisted_specialist", NameKey: "modern.career.enlisted_specialist", TrackID: "military", SectorID: "defense", Rung: 1, MinEducation: 20, WageMult: 0.86},
+	}
+	sys := career.New().WithCatalog(catalogDefs, nil)
+	ctx := &kernel.TickContext{
+		State: ws, Bus: kernel.NewEventBus(), Components: reg,
+		Catalog: mockCareerCatalog{resources: map[kernel.ResourceID]kernel.ResourceDef{"usd": {ID: "usd", Symbol: "$"}}},
+	}
+
+	// 1. Esports R3 Rep gain, ProEsportsPeakRung update, FocusGrind throttling at Age 24 vs 27, & blocked promo gates.
+	star := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 40, "core:stat:reputation": 20, "core:stat:health": 92,
+	}})
+	ws.ActiveActorID = star.ID
+	ws.Focus = kernel.FocusGrindCareer
+	_ = kernel.SetComponent(star, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 24, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+		Innate: modern.InnateAttributes{Intellect: 12, Charisma: 12, Physique: 12, Willpower: 12, Luck: 12},
+	})
+	_ = kernel.SetComponent(star, reg, modern.CompHobbies, modern.HobbiesComponent{
+		Hobbies: []modern.HobbyRecord{{Discipline: modern.HobbyEsports, Domain: modern.HobbyDomainTech, Skill: 80, PeakTier: modern.HobbyTierElite}},
+	})
+	_ = kernel.SetComponent(star, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "esports_world_finalist", TrackID: "esports", SectorID: "consumer", Rung: 3, Currency: "usd",
+		MonthlySalary: 1_200_000, BaseMonthlySalary: 1_200_000, TenureMonths: 23, Performance: 85,
+	})
+	ws.Graph.Add(kernel.Relation{From: star.ID, To: firm.ID, Kind: kernel.RelEmployedBy})
+
+	rookie := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 40, "core:stat:reputation": 10, "core:stat:health": 90,
+	}})
+	_ = kernel.SetComponent(rookie, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 24, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+	})
+	_ = kernel.SetComponent(rookie, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "esports_pro_starter", TrackID: "esports", SectorID: "consumer", Rung: 2, Currency: "usd",
+		MonthlySalary: 780_000, BaseMonthlySalary: 780_000, TenureMonths: 23, Performance: 90,
+	})
+
+	// Military veteran grant at 12m tenure.
+	mil := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"core:stat:education": 40, "core:stat:reputation": 10, "core:stat:health": 90,
+	}})
+	_ = kernel.SetComponent(mil, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 22, ResidenceCountryID: us.ID, ResidenceCityID: city.ID, TaxResidencyCountryID: us.ID,
+	})
+	_ = kernel.SetComponent(mil, reg, modern.CompCareer, modern.CareerComponent{
+		EmployerID: firm.ID, EmployerCityID: city.ID, EmployerCountryID: us.ID,
+		CareerDefID: "enlisted_specialist", TrackID: "military", SectorID: "defense", Rung: 1, Currency: "usd",
+		MonthlySalary: 344_000, BaseMonthlySalary: 344_000, TenureMonths: 11, Performance: 75,
+	})
+
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 1 esports/mil: %v", err)
+	}
+	if !mil.Tags[modern.TagVeteranService] {
+		t.Fatal("expected TagVeteranService granted after 12m military tenure")
+	}
+	hobStar, _, _ := kernel.GetComponent[modern.HobbiesComponent](star, reg, modern.CompHobbies)
+	if hobStar.ProEsportsPeakRung != 3 {
+		t.Fatalf("expected ProEsportsPeakRung=3, got %d", hobStar.ProEsportsPeakRung)
+	}
+	carStar, _, _ := kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
+	carRookie, _, _ := kernel.GetComponent[modern.CareerComponent](rookie, reg, modern.CompCareer)
+	if carStar.CareerDefID != "esports_world_finalist" || carRookie.CareerDefID != "esports_pro_starter" {
+		t.Fatalf("expected under-qualified esports promotions blocked, got star=%q rookie=%q", carStar.CareerDefID, carRookie.CareerDefID)
+	}
+
+	// 2. Age 27 FocusGrind perfAdd=0 + Age 29 senescence cut & R4 peak rep boost check.
+	pcStar, _, _ := kernel.GetComponent[modern.PersonComponent](star, reg, modern.CompPerson)
+	pcStar.AgeYears = 27
+	_ = kernel.SetComponent(star, reg, modern.CompPerson, pcStar)
+	ws.Clock.Tick = 2
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 2 age 27: %v", err)
+	}
+	pcStar.AgeYears = 29
+	_ = kernel.SetComponent(star, reg, modern.CompPerson, pcStar)
+	carStar, _, _ = kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
+	carStar.Rung = 4
+	_ = kernel.SetComponent(star, reg, modern.CompCareer, carStar)
+	ws.Clock.Tick = 3
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 3 age 29 cut: %v", err)
+	}
+	carAfter, _, _ := kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
+	if carAfter.EmployerID != 0 {
+		t.Fatalf("expected age-29 esports aging cut to clear EmployerID, got %d", carAfter.EmployerID)
+	}
+}

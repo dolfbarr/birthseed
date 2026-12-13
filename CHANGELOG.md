@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-13
+
+### Added
+- **19th Faculty & 79 Expanded Career Roles Across 23 Tracks** (`internal/domain/modern`, `packs/modern-2026`, `packs/packcheck.go`): Added `hospitality_culinary` (ISCED-F `101`, `culinary_arts`/`hotel_tourism`/`event_mgmt` specs -> `19` faculties / `57` specs) and expanded `careers.yaml` from `96` to `175` bilingual roles across `23` symmetric `CanonicalCareerTracks` (`+hospitality`, `trades`, `media`, `public_safety`, `military`, `agritech`, `esports`), closing orphaned specializations across Maritime/ATC/Rail, Tech Cyber/AI-Data/Product-UX/SRE, Finance CPA/Consulting, and R1/R4–R5 executive ladders (`SimVersion = "0.20.0"`).
+- **Preferred Specialization Matching, Military Veteran Hooks & 13 Pro-Hobbies** (`internal/domain/modern`, `internal/systems/{career,hobbies}`, `internal/sim`, `internal/chronicle`): Added `CareerDef.PreferredSpecs` validated in `packcheck` and enforced in `EvaluateCareerMajorMatch`; wired 12-month military tenure to grant `TagVeteranService` automatically with universal `+0.10` military / `+0.06` public-safety `VeteranInterviewBonus` and `+0.04` officer equivalency; extended seasonal WHV work eligibility to `hospitality` & `agritech`; and added `esports` (Age-16 rookie entry, reaction senescence drag, Age-29 mandatory cut + `modern.chron.esports_aging_cut` / `chron.book.esports_aging_cut.v0`), `filmmaking_streaming`, `culinary` hiring synergies, and the OSS/security tech pro-hobby path (`open_source_maintainer` -> `bug_bounty_specialist` -> `indie_tech_fellow`).
+- **TUI Coverage & Visual Verification** (`internal/sim`, `internal/tui`, `tools/tuishot`): Updated `ActionsHub` (`19 faculties`) and `[T]` Job Search track cycler (`23` tracks), updated `tools/balance` & architecture docs, and captured `12` `90_v0200_*.png` screenshots (`223` total real-app PNGs) across `en`/`ru` and `120x36`/`80x24`.
+
+### Fixed
+- **Allied-Health Split & Equity Eligibility Bugs** (`packs/modern-2026/careers.yaml`, `internal/domain/modern/career_experience.go`): Split the crossed `senior_clinical_nurse -> licensed_pharmacist -> dental_surgeon` ladder into independent clinical progression chains (`senior_clinical_nurse -> nurse_practitioner -> director_of_nursing`, `licensed_pharmacist -> pharmacy_director`, `dental_surgeon -> dental_practice_director`, `clinical_psychologist -> senior_clinical_psychologist -> behavioral_health_director`) and fixed `IsEquityEligibleRole` to classify by `TrackID` rather than `SectorID`, excluding `public_safety`, `military`, `policy`, `education`, and hobby tracks from RSU grants.
+
 ## [0.19.5] - 2026-12-13
 
 ### Added
