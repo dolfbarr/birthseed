@@ -392,31 +392,48 @@ type OwnedItemRow struct {
 	CountryISO3          string
 }
 
-// PropertyRow projects an owned residential or rental property for the My Stuff & Shop tab.
+// PropertyRow projects an owned residential, vacation, multifamily, land, or commercial property.
 type PropertyRow struct {
-	EntityID             kernel.EntityID
-	Name                 string
-	CityName             string
-	ValueText            string
-	FloorAreaText        string
-	IsPrimary            bool
-	ManagedByAgency      bool
-	PropertyClass        string
-	PropertyClassText    string
-	PropertyTier         string
-	PropertyTierText     string
-	IsCommercial         bool
-	Condition            float64
-	RenovationLevel      int
-	RentAskMult          float64
-	VacantMonths         int
-	OccupiedByBusinessID kernel.EntityID
-	OccupiedByBizName    string
-	LoanEntityID         kernel.EntityID
-	LoanRemainingLocal   kernel.Amount
-	LoanRemainingText    string
-	CapacityHeadcount    int
-	Currency             kernel.ResourceID
+	EntityID               kernel.EntityID
+	Name                   string
+	CityName               string
+	CountryISO3            string
+	CountryName            string
+	IsForeign              bool
+	ValueText              string
+	FloorAreaText          string
+	IsPrimary              bool
+	UseMode                string
+	UseModeText            string
+	ManagedByAgency        bool
+	PropertyClass          string
+	PropertyClassText      string
+	PropertyTier           string
+	PropertyTierText       string
+	IsCommercial           bool
+	Condition              float64
+	RenovationLevel        int
+	PendingRenovationLevel int
+	RenovationMonthsLeft   int
+	RentAskMult            float64
+	VacantMonths           int
+	TenantEvictionActive   bool
+	DistressedPurchase     bool
+	RezonedBonusPct        int
+	CoOwnerID              kernel.EntityID
+	CoOwnerName            string
+	CoOwnerSharePct        float64
+	JointMortgage          bool
+	TotalUnits             int
+	OccupiedUnits          int
+	GoldenVisaAsset        bool
+	OccupiedByBusinessID   kernel.EntityID
+	OccupiedByBizName      string
+	LoanEntityID           kernel.EntityID
+	LoanRemainingLocal     kernel.Amount
+	LoanRemainingText      string
+	CapacityHeadcount      int
+	Currency               kernel.ResourceID
 }
 
 // LoanRow projects an active KindLoan obligation or reusable credit line.
@@ -491,25 +508,60 @@ type MortgagePresetRow struct {
 	Preview             wire.ActionPreviewDTO
 }
 
-// HomeMortgageQuoteView projects deterministic on-demand market home or CRE purchase terms.
+// HomeMortgageQuoteView projects deterministic on-demand market home, foreign, multifamily, land, or CRE purchase terms.
 type HomeMortgageQuoteView struct {
-	CityID             kernel.EntityID
-	CityName           string
-	Currency           kernel.ResourceID
-	PurchasePriceLocal kernel.Amount
-	PurchasePriceText  string
-	FloorAreaSqm       float64
-	FloorAreaText      string
-	AnnualRate         float64
-	TermMonths         int
-	DefaultIsPrimary   bool
-	CreditScore        float64
-	PropertyClass      string
-	PropertyTier       string
-	RateType           string
-	PMISpread          float64
-	CashPurchaseText   string
-	Presets            []MortgagePresetRow
+	CityID               kernel.EntityID
+	TargetCityDefID      string
+	CityName             string
+	TargetISO3           string
+	CountryName          string
+	Currency             kernel.ResourceID
+	PurchasePriceLocal   kernel.Amount
+	PurchasePriceText    string
+	EstMonthlyRentLocal  kernel.Amount
+	EstMonthlyRentText   string
+	FloorAreaSqm         float64
+	FloorAreaText        string
+	UnitsCount           int
+	AnnualRate           float64
+	TermMonths           int
+	DefaultIsPrimary     bool
+	UseMode              string
+	UseModeText          string
+	CreditScore          float64
+	PropertyClass        string
+	PropertyTier         string
+	RateType             string
+	PMISpread            float64
+	CashPurchaseText     string
+	IsForeignBuyer       bool
+	StampDutyBps         int64
+	StampDutyLocal       kernel.Amount
+	StampDutyText        string
+	NonResidentMaxLTVPct int
+	GoldenVisaREEligible bool
+	GoldenVisaMinText    string
+	JointWithSpouse      bool
+	SpouseEligible       bool
+	Distressed           bool
+	DistressedAllowed    bool
+	Presets              []MortgagePresetRow
+}
+
+// RealEstateCityOption represents one domestic or global target city available in MortgageModal.
+type RealEstateCityOption struct {
+	CityID        kernel.EntityID
+	CityDefID     string
+	CityName      string
+	CountryISO3   string
+	CountryName   string
+	Currency      kernel.ResourceID
+	IsLocal       bool
+	IsForeign     bool
+	StampDutyPct  float64
+	MaxLTVPct     int
+	GoldenVisaRE  bool
+	PropertyIndex float64
 }
 
 // CatalogItemRow projects one purchasable shop item, credential exam, or subscription policy.
@@ -827,8 +879,11 @@ type CityRow struct {
 	EligibleNow       bool
 	BlockReason       string
 	IsMNCHub          bool
-	CanRequestICT     bool
-	ICTBlockReason    string
+	CanRequestICT        bool
+	ICTBlockReason       string
+	ForeignStampDutyPct  float64
+	NonResidentMaxLTVPct int
+	GoldenVisaREEligible bool
 }
 
 // ActiveShockRow projects one live macro shock regime on Tab 6 (World).
@@ -2995,22 +3050,38 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				continue
 			}
 			cityName := ""
+			ctryISO := ""
+			ctryName := ""
+			var propCountryID kernel.EntityID
 			propIdx := 1.0
 			if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
 				cityName = e.RenderTextRef(lang, cEnt.NameRef)
-				if ciComp, hasCI, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasCI && ciComp.PropertyIndex > 0 {
-					propIdx = ciComp.PropertyIndex
+				if ciComp, hasCI, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasCI {
+					propCountryID = ciComp.CountryID
+					if ciComp.PropertyIndex > 0 {
+						propIdx = ciComp.PropertyIndex
+					}
+					if ctEnt := ws.Entities.Get(ciComp.CountryID); ctEnt != nil {
+						ctryName = e.RenderTextRef(lang, ctEnt.NameRef)
+						if pcc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); hasCC {
+							ctryISO = pcc.ISO3
+						}
+					}
 				}
 			}
-			var areaSqm float64
 			modern.NormalizePropertyDefaults(&prop, propIdx)
 			isCRE := modern.IsCommercialPropertyClass(prop.PropertyClass)
-			if !isCRE {
+			var areaSqm float64
+			switch {
+			case isCRE:
+				areaSqm = float64(modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).FloorAreaSqm)
+			case modern.IsMultifamilyPropertyClass(prop.PropertyClass):
+				areaSqm = float64(modern.LookupMultifamilySpec(prop.PropertyTier).FloorAreaSqm)
+			case modern.IsLandAgriPropertyClass(prop.PropertyClass):
+				areaSqm = float64(modern.LookupLandAgriSpec(prop.PropertyTier).FloorAreaSqm)
+			default:
 				rs := modern.LookupResidentialTier(prop.PropertyTier)
 				areaSqm = math.Round(rs.BaseAreaSqm * clampFloat(propIdx, 0.8, 1.3))
-			} else {
-				cs := modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier)
-				areaSqm = float64(cs.FloorAreaSqm)
 			}
 			var loanRem kernel.Amount
 			loanID := prop.LoanEntityID
@@ -3031,34 +3102,67 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 					bizName = e.RenderTextRef(lang, bEnt.NameRef)
 				}
 			}
-			tierLabel := housingTierLabel(lang, prop.PropertyTier)
-			if isCRE {
-				tierLabel = commGradeLabel(lang, prop.PropertyTier)
+			coOwnerName := ""
+			if prop.CoOwnerID != 0 {
+				if coEnt := ws.Entities.Get(prop.CoOwnerID); coEnt != nil && coEnt.Alive {
+					coOwnerName = e.RenderTextRef(lang, coEnt.NameRef)
+				}
 			}
+			renoMonthsLeft := 0
+			if prop.PendingRenovationLevel > 0 && prop.RenovationLockUntil > ws.Clock.Tick {
+				renoMonthsLeft = int(prop.RenovationLockUntil - ws.Clock.Tick)
+			}
+			gvAsset := false
+			for _, vr := range pc.ActiveVisas {
+				if vr.LockedAssetID == ent.ID && (vr.Kind == modern.VisaInvestor || vr.Kind == modern.VisaPermanentRes) {
+					gvAsset = true
+					break
+				}
+			}
+			tierLabel := propertyTierLabel(lang, prop.PropertyClass, prop.PropertyTier)
+			useMode := modern.NormalizePropertyUseMode(prop)
+			ownerSharePct := float64(modern.PropertyOwnerShareBps(prop)) / 100.0
 			v.OwnedProperties = append(v.OwnedProperties, PropertyRow{
-				EntityID:             ent.ID,
-				Name:                 e.RenderTextRef(lang, ent.NameRef),
-				CityName:             cityName,
-				ValueText:            e.FormatDisplayMoney(prop.CurrentValue, prop.Currency),
-				FloorAreaText:        i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
-				IsPrimary:            prop.IsPrimary,
-				ManagedByAgency:      prop.ManagedByAgency,
-				PropertyClass:        prop.PropertyClass,
-				PropertyClassText:    propertyClassLabel(lang, prop.PropertyClass),
-				PropertyTier:         prop.PropertyTier,
-				PropertyTierText:     tierLabel,
-				IsCommercial:         isCRE,
-				Condition:            prop.Condition,
-				RenovationLevel:      prop.RenovationLevel,
-				RentAskMult:          prop.RentAskMult,
-				VacantMonths:         prop.VacantMonths,
-				OccupiedByBusinessID: prop.OccupiedByBusinessID,
-				OccupiedByBizName:    bizName,
-				LoanEntityID:         loanID,
-				LoanRemainingLocal:   loanRem,
-				LoanRemainingText:    loanRemTxt,
-				CapacityHeadcount:    prop.CapacityHeadcount,
-				Currency:             prop.Currency,
+				EntityID:               ent.ID,
+				Name:                   e.RenderTextRef(lang, ent.NameRef),
+				CityName:               cityName,
+				CountryISO3:            ctryISO,
+				CountryName:            ctryName,
+				IsForeign:              propCountryID != 0 && propCountryID != pc.ResidenceCountryID,
+				ValueText:              e.FormatDisplayMoney(prop.CurrentValue, prop.Currency),
+				FloorAreaText:          i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
+				IsPrimary:              prop.IsPrimary,
+				UseMode:                useMode,
+				UseModeText:            propertyUseModeLabel(lang, useMode),
+				ManagedByAgency:        prop.ManagedByAgency,
+				PropertyClass:          prop.PropertyClass,
+				PropertyClassText:      propertyClassLabel(lang, prop.PropertyClass),
+				PropertyTier:           prop.PropertyTier,
+				PropertyTierText:       tierLabel,
+				IsCommercial:           isCRE,
+				Condition:              prop.Condition,
+				RenovationLevel:        prop.RenovationLevel,
+				PendingRenovationLevel: prop.PendingRenovationLevel,
+				RenovationMonthsLeft:   renoMonthsLeft,
+				RentAskMult:            prop.RentAskMult,
+				VacantMonths:           prop.VacantMonths,
+				TenantEvictionActive:   prop.TenantEvictionActive,
+				DistressedPurchase:     prop.DistressedPurchase,
+				RezonedBonusPct:        int(prop.RezonedBonusBps / 100),
+				CoOwnerID:              prop.CoOwnerID,
+				CoOwnerName:            coOwnerName,
+				CoOwnerSharePct:        ownerSharePct,
+				JointMortgage:          prop.JointMortgage,
+				TotalUnits:             prop.TotalUnits,
+				OccupiedUnits:          prop.OccupiedUnits,
+				GoldenVisaAsset:        gvAsset,
+				OccupiedByBusinessID:   prop.OccupiedByBusinessID,
+				OccupiedByBizName:      bizName,
+				LoanEntityID:           loanID,
+				LoanRemainingLocal:     loanRem,
+				LoanRemainingText:      loanRemTxt,
+				CapacityHeadcount:      prop.CapacityHeadcount,
+				Currency:               prop.Currency,
 			})
 		default:
 		}
@@ -5167,9 +5271,12 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			CanAffordUpfront:  q.CanAffordUpfront,
 			EligibleNow:       q.EligibleNow,
 			BlockReason:       e.FormatCommandErrorText(lang, q.BlockReason),
-			IsMNCHub:          isMNCHub,
-			CanRequestICT:     canReqICT,
-			ICTBlockReason:    ictBlockReason,
+			IsMNCHub:             isMNCHub,
+			CanRequestICT:        canReqICT,
+			ICTBlockReason:       ictBlockReason,
+			ForeignStampDutyPct:  e.cityForeignStampPct(ws, cityISO),
+			NonResidentMaxLTVPct: e.cityForeignMaxLTV(ws, cityISO),
+			GoldenVisaREEligible: modern.CountryMobilityProfileForISO(cityISO, 45_000).GoldenVisaAllowRealEstate,
 		})
 	}
 	worldChron := make([]ChronicleRow, 0, 24)
@@ -5377,7 +5484,14 @@ func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.
 		switch ent.Kind {
 		case kernel.KindProperty:
 			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
-			if !ok || prop.IsPrimary || prop.OccupiedByBusinessID != 0 || prop.VacantMonths > 0 {
+			if !ok {
+				continue
+			}
+			useMode := modern.NormalizePropertyUseMode(prop)
+			if useMode == modern.PropUsePrimary || useMode == modern.PropUseRenovating || prop.OccupiedByBusinessID != 0 || prop.VacantMonths > 0 || prop.TenantEvictionActive {
+				continue
+			}
+			if useMode == modern.PropUseVacation && !prop.ManagedByAgency {
 				continue
 			}
 			rentIdx := 1.0
@@ -5865,6 +5979,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		if costLocal, ccy, poolID := e.businessInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
 			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 		}
+		if costLocal, ccy, poolID := e.realEstateInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
+			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+		}
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -6195,7 +6312,7 @@ func (e *Engine) QueryHousingSummary(lang string) HousingSummaryView {
 	for _, eid := range e.sortedOwnedPropertyIDs(actor.ID) {
 		if pEnt := ws.Entities.Get(eid); pEnt != nil && pEnt.Alive {
 			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, e.Components, modern.CompProperty); okP &&
-				prop.CityID == pc.ResidenceCityID && !modern.IsCommercialPropertyClass(prop.PropertyClass) && prop.OccupiedByBusinessID == 0 {
+				prop.CityID == pc.ResidenceCityID && !modern.IsIncomeOnlyPropertyClass(prop.PropertyClass) && prop.OccupiedByBusinessID == 0 {
 				v.HasOwnedLocalHome = true
 				break
 			}
@@ -6365,6 +6482,173 @@ func (e *Engine) computeSurvivalStatus(
 	return out
 }
 
+// QueryRealEstateCities returns ordered domestic, promoted, and flagship global/Golden-Visa RE destination cities.
+func (e *Engine) QueryRealEstateCities(lang string) []RealEstateCityOption {
+	if e == nil || e.State == nil {
+		return nil
+	}
+	ws := e.State
+	actor, pc, _, _, err := e.activeActorContext(ws)
+	if err != nil {
+		_ = actor
+		return nil
+	}
+	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+	cits := modern.EffectiveCitizenships(pc, citISO)
+	polFor := func(iso string) modern.ForeignRealEstatePolicy {
+		hasBloc, _ := modern.SharesMobilityBloc(cits, iso)
+		av := modern.FindActiveVisa(pc.ActiveVisas, iso, ws.Clock.Tick)
+		isPR := av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaInvestor)
+		return modern.LookupForeignRealEstatePolicy(cits, hasBloc, isPR, iso)
+	}
+
+	seen := make(map[string]bool)
+	var out []RealEstateCityOption
+	appendPromotedCity := func(cityID kernel.EntityID) {
+		cEnt := ws.Entities.Get(cityID)
+		if cEnt == nil || !cEnt.Alive {
+			return
+		}
+		ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity)
+		if !hasCi {
+			return
+		}
+		if cEnt.DefID != "" && seen[cEnt.DefID] {
+			return
+		}
+		ctryEnt := ws.Entities.Get(ci.CountryID)
+		cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, e.Components, modern.CompCountry)
+		if !hasCC {
+			return
+		}
+		if cEnt.DefID != "" {
+			seen[cEnt.DefID] = true
+		}
+		pol := polFor(cc.ISO3)
+		out = append(out, RealEstateCityOption{
+			CityID:        cityID,
+			CityDefID:     cEnt.DefID,
+			CityName:      e.RenderTextRef(lang, cEnt.NameRef),
+			CountryISO3:   cc.ISO3,
+			CountryName:   e.RenderTextRef(lang, ctryEnt.NameRef),
+			Currency:      cc.Currency,
+			IsLocal:       cityID == pc.ResidenceCityID,
+			IsForeign:     pol.IsForeign,
+			StampDutyPct:  float64(pol.StampDutyBps) / 100.0,
+			MaxLTVPct:     pol.MaxLTVPct,
+			GoldenVisaRE:  modern.CountryMobilityProfileForISO(cc.ISO3, 45_000).GoldenVisaAllowRealEstate,
+			PropertyIndex: ci.PropertyIndex,
+		})
+	}
+	appendPromotedCity(pc.ResidenceCityID)
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		appendPromotedCity(cid)
+	}
+
+	if poolEnt := e.findSimLODPool(); poolEnt != nil {
+		if comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok {
+			ctryByISO := make(map[string]modern.SimLODCountry, len(comp.Countries))
+			for _, c := range comp.Countries {
+				ctryByISO[c.ISO3] = c
+			}
+			curatedTargets := []struct {
+				iso string
+				id  string
+			}{
+				{"GRC", "world:city:grc_athens"},
+				{"ARE", "world:city:are_dubai"},
+				{"PRT", "world:city:prt_lisbon"},
+				{"GBR", "world:city:gbr_london"},
+				{"CHE", "world:city:che_zurich"},
+				{"CYP", "world:city:cyp_nicosia"},
+				{"MLT", "world:city:mlt_valletta"},
+				{"HUN", "world:city:hun_budapest"},
+				{"PAN", "world:city:pan_panama_city"},
+				{"MYS", "world:city:mys_kuala_lumpur"},
+				{"AUS", "world:city:aus_sydney"},
+				{"CAN", "world:city:can_toronto"},
+			}
+			for _, tgt := range curatedTargets {
+				var pick *modern.SimLODCity
+				for i := range comp.Cities {
+					c := &comp.Cities[i]
+					if c.ID == tgt.id {
+						pick = c
+						break
+					}
+				}
+				if pick == nil {
+					for i := range comp.Cities {
+						c := &comp.Cities[i]
+						if c.CountryISO3 == tgt.iso && c.IsCapital {
+							pick = c
+							break
+						}
+					}
+				}
+				if pick == nil || seen[pick.ID] {
+					continue
+				}
+				seen[pick.ID] = true
+				ctry := ctryByISO[pick.CountryISO3]
+				cityName := pick.NameEN
+				ctryName := ctry.NameEN
+				if lang == "ru" {
+					if pick.NameRU != "" {
+						cityName = pick.NameRU
+					}
+					if ctry.NameRU != "" {
+						ctryName = ctry.NameRU
+					}
+				}
+				pol := polFor(pick.CountryISO3)
+				out = append(out, RealEstateCityOption{
+					CityID:        pick.EntityID,
+					CityDefID:     pick.ID,
+					CityName:      cityName,
+					CountryISO3:   pick.CountryISO3,
+					CountryName:   ctryName,
+					Currency:      kernel.ResourceID(strings.ToLower(ctry.CurrencyCode)),
+					IsForeign:     pol.IsForeign,
+					StampDutyPct:  float64(pol.StampDutyBps) / 100.0,
+					MaxLTVPct:     pol.MaxLTVPct,
+					GoldenVisaRE:  modern.CountryMobilityProfileForISO(pick.CountryISO3, 45_000).GoldenVisaAllowRealEstate,
+					PropertyIndex: pick.PropertyIndex,
+				})
+			}
+		}
+	}
+	return out
+}
+
+func (e *Engine) cityForeignStampPct(ws *kernel.WorldState, iso string) float64 {
+	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+			citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+			cits := modern.EffectiveCitizenships(pc, citISO)
+			hasBloc, _ := modern.SharesMobilityBloc(cits, iso)
+			av := modern.FindActiveVisa(pc.ActiveVisas, iso, ws.Clock.Tick)
+			isPR := av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaInvestor)
+			return float64(modern.LookupForeignRealEstatePolicy(cits, hasBloc, isPR, iso).StampDutyBps) / 100.0
+		}
+	}
+	return 0
+}
+
+func (e *Engine) cityForeignMaxLTV(ws *kernel.WorldState, iso string) int {
+	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+			citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+			cits := modern.EffectiveCitizenships(pc, citISO)
+			hasBloc, _ := modern.SharesMobilityBloc(cits, iso)
+			av := modern.FindActiveVisa(pc.ActiveVisas, iso, ws.Clock.Tick)
+			isPR := av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaInvestor)
+			return modern.LookupForeignRealEstatePolicy(cits, hasBloc, isPR, iso).MaxLTVPct
+		}
+	}
+	return 80
+}
+
 func housingTierLabel(lang, tier string) string {
 	switch tier {
 	case modern.TierStudio:
@@ -6374,16 +6658,68 @@ func housingTierLabel(lang, tier string) string {
 	case modern.TierFamily:
 		return pickLangLocal(lang, "Family Home", "Семейный дом")
 	case modern.TierSuburban:
-		return pickLangLocal(lang, "Suburban Villa", "Загородный дом")
+		return pickLangLocal(lang, "Suburban House", "Загородный дом")
 	case modern.TierPenthouse:
 		return pickLangLocal(lang, "Luxury Penthouse", "Пентхаус")
+	case modern.TierLuxuryVilla:
+		return pickLangLocal(lang, "Luxury Villa Estate", "Загородная вилла")
+	case modern.TierPrivateIsland:
+		return pickLangLocal(lang, "Private Compound / Island", "Частный остров / поместье")
 	default:
 		return pickLangLocal(lang, "1-BR Apartment", "1-комн. квартира")
 	}
 }
 
+func propertyTierLabel(lang, cls, tier string) string {
+	switch modern.NormalizePropertyClass(cls) {
+	case modern.PropClassRetail, modern.PropClassOffice, modern.PropClassWarehouse:
+		return commGradeLabel(lang, tier)
+	case modern.PropClassMultifamily:
+		switch tier {
+		case modern.MFGrade12Unit:
+			return pickLangLocal(lang, "12-Unit Building", "Доходный дом (12 кв.)")
+		case modern.MFGrade40Unit:
+			return pickLangLocal(lang, "40-Unit Complex", "Жилой комплекс (40 кв.)")
+		default:
+			return pickLangLocal(lang, "4-Plex Apartment", "Таунхаус на 4 квартиры")
+		}
+	case modern.PropClassLandAgri:
+		switch tier {
+		case modern.LandGradeCropland:
+			return pickLangLocal(lang, "Commercial Cropland", "Пахотные земли")
+		case modern.LandGradeTimberland:
+			return pickLangLocal(lang, "Managed Timberland", "Лесное угодье")
+		default:
+			return pickLangLocal(lang, "Small Acreage Plot", "Загородный участок")
+		}
+	default:
+		return housingTierLabel(lang, tier)
+	}
+}
+
+func propertyUseModeLabel(lang, useMode string) string {
+	switch useMode {
+	case modern.PropUsePrimary:
+		return pickLangLocal(lang, "Primary Home", "Основное жильё")
+	case modern.PropUseVacation:
+		return pickLangLocal(lang, "Vacation Retreat", "Для отдыха / дача")
+	case modern.PropUseCommercialSelf:
+		return pickLangLocal(lang, "Own Business Premises", "Помещение бизнеса")
+	case modern.PropUseCommercialRent:
+		return pickLangLocal(lang, "Commercial Lease", "Коммерческая аренда")
+	case modern.PropUseRenovating:
+		return pickLangLocal(lang, "Under Renovation", "Идёт капремонт")
+	default:
+		return pickLangLocal(lang, "Rented Out", "Сдаётся в аренду")
+	}
+}
+
 func propertyClassLabel(lang, cls string) string {
 	switch modern.NormalizePropertyClass(cls) {
+	case modern.PropClassMultifamily:
+		return pickLangLocal(lang, "Multifamily Building", "Доходный дом (многокв.)")
+	case modern.PropClassLandAgri:
+		return pickLangLocal(lang, "Agri / Timber Land", "Земля (агро и лес)")
 	case modern.PropClassRetail:
 		return pickLangLocal(lang, "Commercial Retail", "Торговая площадь")
 	case modern.PropClassOffice:

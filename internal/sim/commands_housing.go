@@ -199,6 +199,35 @@ func (e *Engine) reconcileHousingAndLoansOnLoad(simVersion string) {
 	}
 }
 
+// reconcileV0204RealEstateOnLoad normalizes PropertyComponent defaults across snapshots loaded into v0.20.4+.
+func (e *Engine) reconcileV0204RealEstateOnLoad() {
+	if e == nil || e.State == nil {
+		return
+	}
+	ws := e.State
+	for _, propID := range ws.Entities.ByKind(kernel.KindProperty) {
+		ent := ws.Entities.Get(propID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		prop, ok, err := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
+		if err != nil || !ok {
+			continue
+		}
+		cityPropIdx := 1.0
+		if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+			if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); hasC && ci.PropertyIndex > 0 {
+				cityPropIdx = ci.PropertyIndex
+			}
+		}
+		orig := prop
+		modern.NormalizePropertyDefaults(&prop, cityPropIdx)
+		if prop != orig {
+			_ = kernel.SetComponent(ent, e.Components, modern.CompProperty, prop)
+		}
+	}
+}
+
 func actorHasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
 	return modern.HasLivingLocalParent(ws, reg, pid, cityID, 45)
 }
@@ -464,6 +493,7 @@ func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		if propEnt := ws.Entities.Get(p.PrimaryPropertyID); propEnt != nil && propEnt.Alive {
 			if prop, okProp, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); okProp {
 				prop.IsPrimary = true
+				prop.UseMode = modern.PropUsePrimary
 				prop.ManagedByAgency = false
 				prop.VacantMonths = 0
 				prop.LeaseMonthsLeft = 0
@@ -513,6 +543,8 @@ type sellPropertyPlan struct {
 	GrossValue      kernel.Amount
 	ClosingFee      kernel.Amount
 	NetProceeds     kernel.Amount
+	CoOwnerID       kernel.EntityID
+	CoOwnerProceeds kernel.Amount
 	TreasuryID      kernel.EntityID
 	TaxArrears      kernel.Amount
 	HostCGT         kernel.Amount
@@ -613,6 +645,22 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 
 	taxArrearsPayoff := prop.TaxArrears
+	distributableNet := netProceeds - loanPayoff - taxArrearsPayoff
+	var coOwnerID kernel.EntityID
+	var coOwnerProceeds kernel.Amount
+	actorShareBps := int64(10_000)
+	if prop.CoOwnerID != 0 && prop.CoOwnerShareBps > 0 && prop.CoOwnerShareBps < 10_000 {
+		if coEnt := state.Entities.Get(prop.CoOwnerID); coEnt != nil && coEnt.Alive {
+			coOwnerID = prop.CoOwnerID
+			actorShareBps = 10_000 - prop.CoOwnerShareBps
+			if distributableNet > 0 {
+				if coAmt, mErr := kernel.MulDiv(distributableNet, prop.CoOwnerShareBps, 10_000); mErr == nil && coAmt > 0 {
+					coOwnerProceeds = coAmt
+				}
+			}
+		}
+	}
+
 	shortfall := loanPayoff + taxArrearsPayoff - netProceeds
 	if shortfall > 0 && !canAffordWithAutoFX(state, actor.ID, prop.Currency, resCC.Currency, shortfall) {
 		return ActionPlan{}, &ActionBlockedError{
@@ -624,11 +672,18 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 
 	bal := state.Ledger.Balance(actor.ID, prop.Currency)
-	availForCGT := max(min(netProceeds-loanPayoff-taxArrearsPayoff, bal+netProceeds-loanPayoff-taxArrearsPayoff), 0)
+	actorNetPreCGT := netProceeds - coOwnerProceeds
+	availForCGT := max(min(actorNetPreCGT-loanPayoff-taxArrearsPayoff, bal+actorNetPreCGT-loanPayoff-taxArrearsPayoff), 0)
+	costBasis := prop.PurchasePrice + prop.PurchaseStampDuty + prop.RenovationCostBasis
 	var hostCGT, usCGT kernel.Amount
 	var hostCGTTreasury, usCGTTreasury kernel.EntityID
-	if !prop.IsPrimary && netProceeds > prop.PurchasePrice && availForCGT > 0 {
-		gain := netProceeds - prop.PurchasePrice
+	if !prop.IsPrimary && netProceeds > costBasis && availForCGT > 0 {
+		gain := netProceeds - costBasis
+		if actorShareBps < 10_000 {
+			if shGain, mErr := kernel.MulDiv(gain, actorShareBps, 10_000); mErr == nil {
+				gain = shGain
+			}
+		}
 		acqTick := prop.AcquiredTick
 		if acqTick == 0 && len(rels) > 0 {
 			if r := state.Graph.Get(rels[0]); r != nil {
@@ -646,7 +701,7 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 	}
 
-	netCash := netProceeds - loanPayoff - taxArrearsPayoff - hostCGT - usCGT
+	netCash := actorNetPreCGT - loanPayoff - taxArrearsPayoff - hostCGT - usCGT
 	deltaStr := "+" + h.eng.FormatDisplayMoney(netCash, prop.Currency)
 	if netCash < 0 {
 		deltaStr = "-" + h.eng.FormatDisplayMoney(-netCash, prop.Currency)
@@ -672,6 +727,8 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			GrossValue:      gross,
 			ClosingFee:      closingFee,
 			NetProceeds:     netProceeds,
+			CoOwnerID:       coOwnerID,
+			CoOwnerProceeds: coOwnerProceeds,
 			TreasuryID:      treasuryID,
 			TaxArrears:      taxArrearsPayoff,
 			HostCGT:         hostCGT,
@@ -698,8 +755,14 @@ func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	if depth <= 0 {
 		depth = 1_000_000_000
 	}
-	if p.NetProceeds > 0 && p.HHPoolID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, p.NetProceeds, "property:sale", true); err != nil {
+	actorGrossTransfer := p.NetProceeds - p.CoOwnerProceeds
+	if actorGrossTransfer > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Currency, actorGrossTransfer, "property:sale", true); err != nil {
+			return err
+		}
+	}
+	if p.CoOwnerProceeds > 0 && p.CoOwnerID != 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.CoOwnerID, p.Currency, p.CoOwnerProceeds, "property:sale_co_owner", true); err != nil {
 			return err
 		}
 	}
@@ -725,6 +788,12 @@ func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	}
 	if p.LoanEntityID != 0 {
 		if lEnt := ws.Entities.Get(p.LoanEntityID); lEnt != nil {
+			if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL {
+				lc.RemainingPrincipal = 0
+				lc.CoBorrowerID = 0
+				lc.CoBorrowerShareBps = 0
+				_ = kernel.SetComponent(lEnt, ctx.Components, modern.CompLoan, lc)
+			}
 			lEnt.Alive = false
 		}
 	}
@@ -760,10 +829,45 @@ func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			}
 		}
 	}
+	h.revokeInvestorVisaOnPropertySale(ctx, p)
 	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_sold", map[string]kernel.ParamValue{
 		"City": kernel.EntityParam(p.CityID),
 	}), nil)
 	return nil
+}
+
+func (h *sellPropertyHandler) revokeInvestorVisaOnPropertySale(ctx *kernel.TickContext, p sellPropertyPlan) {
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if !hasPC {
+		return
+	}
+	changed := false
+	for i := range pc.ActiveVisas {
+		v := &pc.ActiveVisas[i]
+		if v.LockedAssetID == p.PropertyID && (v.Kind == modern.VisaInvestor || v.Kind == modern.VisaPermanentRes) {
+			if altID := h.eng.findQualifyingGoldenVisaProperty(ws, p.ActorID, v.CountryISO3, p.PropertyID, 0); altID != 0 {
+				v.LockedAssetID = altID
+				changed = true
+				continue
+			}
+			if v.Kind == modern.VisaInvestor && v.GraceUntilTick == 0 {
+				v.GraceUntilTick = ws.Clock.Tick + 3
+				changed = true
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.visa_revoked_asset", map[string]kernel.ParamValue{
+					"Country": kernel.EntityParam(v.CountryID),
+					"Months":  kernel.IntParam(3),
+				}), nil)
+			}
+		}
+	}
+	if changed {
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+	}
 }
 
 // --- 3. SetPropertyRent ---
@@ -962,16 +1066,17 @@ type RenovatePropertyPayload struct {
 }
 
 type renovatePropertyPlan struct {
-	ActorID     kernel.EntityID
-	PropertyID  kernel.EntityID
-	TargetLevel int
-	Currency    kernel.ResourceID
-	ResCcy      kernel.ResourceID
-	HHPoolID    kernel.EntityID
-	DepthUSD    kernel.Amount
-	Cost        kernel.Amount
-	PropIndex   float64
-	CPIIndex    float64
+	ActorID        kernel.EntityID
+	PropertyID     kernel.EntityID
+	TargetLevel    int
+	DurationMonths int
+	Currency       kernel.ResourceID
+	ResCcy         kernel.ResourceID
+	HHPoolID       kernel.EntityID
+	DepthUSD       kernel.Amount
+	Cost           kernel.Amount
+	PropIndex      float64
+	CPIIndex       float64
 }
 
 type renovatePropertyHandler struct{ eng *Engine }
@@ -993,6 +1098,13 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if !ok || !propEnt.Alive {
 		return ActionPlan{}, fmt.Errorf("%w: property not active", ErrInvalidCommand)
 	}
+	if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "raw land cannot be renovated"}
+	}
+	if prop.PendingRenovationLevel > 0 && state.Clock.Tick < prop.RenovationLockUntil {
+		rem := max(int(prop.RenovationLockUntil-state.Clock.Tick), 1)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "renovation already in progress"}
+	}
 	target := p.TargetLevel
 	if target == 0 {
 		target = prop.RenovationLevel + 1
@@ -1004,6 +1116,7 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	for lvl := prop.RenovationLevel; lvl < target; lvl++ {
 		cost += modern.ComputePropertyRenovationCost(prop.CurrentValue, lvl)
 	}
+	durMonths := modern.ComputeRenovationDurationMonths(prop.RenovationLevel, target, prop.DistressedPurchase)
 	hhPool := resCC.HouseholdPoolID
 	depth := kernel.Amount(1_000_000_000)
 	propIdx := 1.0
@@ -1039,14 +1152,16 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	return ActionPlan{
 		CommandType: CmdRenovateProperty,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.property_renovate", nil),
-			Before: fmt.Sprintf("L%d", prop.RenovationLevel),
-			After:  fmt.Sprintf("L%d", target),
-			Delta:  "-" + h.eng.FormatDisplayMoney(cost, prop.Currency),
+			Label:    kernel.NewTextRef("modern.delta.property_renovate", nil),
+			Before:   fmt.Sprintf("L%d", prop.RenovationLevel),
+			After:    fmt.Sprintf("L%d (%dm)", target, durMonths),
+			Delta:    "-" + h.eng.FormatDisplayMoney(cost, prop.Currency),
+			DeltaRef: bilingualRef(fmt.Sprintf("%dm (%s)", durMonths, h.eng.FormatDisplayMoney(cost, prop.Currency)), fmt.Sprintf("%d мес. (%s)", durMonths, h.eng.FormatDisplayMoney(cost, prop.Currency))),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: renovatePropertyPlan{
-			ActorID: actor.ID, PropertyID: p.PropertyID, TargetLevel: target, Currency: prop.Currency, ResCcy: resCC.Currency,
+			ActorID: actor.ID, PropertyID: p.PropertyID, TargetLevel: target, DurationMonths: durMonths,
+			Currency: prop.Currency, ResCcy: resCC.Currency,
 			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx, CPIIndex: cpiIdx,
 		},
 	}, nil
@@ -1065,18 +1180,18 @@ func (h *renovatePropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	}
 	ent := ws.Entities.Get(p.PropertyID)
 	prop, _, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
-	prop.RenovationLevel = p.TargetLevel
-	prop.RenovationAgeMonths = 0
-	if prop.Condition < 85 {
-		prop.Condition = 85
+	prop.RenovationCostBasis += p.Cost
+	savedMode := modern.NormalizePropertyUseMode(prop)
+	prop.SavedUseMode = savedMode
+	prop.PendingRenovationLevel = p.TargetLevel
+	prop.RenovationLockUntil = ws.Clock.Tick + kernel.Tick(p.DurationMonths)
+	prop.RenovationOverrunFired = false
+	if !prop.IsPrimary && prop.OccupiedByBusinessID == 0 {
+		prop.UseMode = modern.PropUseRenovating
 	}
-	prop.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(prop, p.PropIndex, p.CPIIndex)
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 		return err
 	}
-	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_renovated", map[string]kernel.ParamValue{
-		"Property": kernel.EntityParam(p.PropertyID),
-	}), nil)
 	return nil
 }
 

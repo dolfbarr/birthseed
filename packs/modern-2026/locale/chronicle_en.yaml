@@ -457,3 +457,11 @@ strings:
     text: "A fixed-term deposit reached maturity, returning {{.Principal}}."
   chron.book.cd_redeemed_early.v0:
     text: "{{.Actor}} broke a fixed-term deposit early, receiving {{.Principal}} net."
+  chron.book.golden_visa_property.v0:
+    text: "{{.Actor}} secured a Golden Visa in {{.Country}} backed directly by real estate ({{.Property}})."
+  chron.book.property_rezoned.v0:
+    text: "Municipal rezoning lifted the valuation of {{.Property}} in {{.City}} by {{.Pct}}%."
+  chron.book.property_eviction.v0:
+    text: "{{.Actor}} resolved a non-paying tenant dispute on {{.Property}} in {{.City}}, clearing the unit for new leasing."
+  chron.book.divorce_property_split.v0:
+    text: "Following divorce from {{.Target}}, {{.Actor}} settled co-owned equity in {{.Property}} for {{.Amount}}."

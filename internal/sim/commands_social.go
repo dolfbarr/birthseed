@@ -634,27 +634,49 @@ type DivorcePayload struct {
 	CustodyPref string          `json:"custody_pref,omitempty"` // "" | "shared" | "primary_actor" | "primary_other"
 }
 
+type divorcePropertySettlement struct {
+	PropertyID      kernel.EntityID
+	RelID           kernel.RelationID
+	CityID          kernel.EntityID
+	Currency        kernel.ResourceID
+	HHPoolID        kernel.EntityID
+	TreasuryID      kernel.EntityID
+	LenderID        kernel.EntityID
+	LoanEntityID    kernel.EntityID
+	LoanContractID  kernel.ContractID
+	Buyout          bool
+	GrossValue      kernel.Amount
+	NetProceeds     kernel.Amount
+	SpouseProceeds  kernel.Amount
+	ActorTransfer   kernel.Amount
+	TaxArrears      kernel.Amount
+	LoanPayoff      kernel.Amount
+	WasPrimary      bool
+	OccupiedByBizID kernel.EntityID
+}
+
 type divorcePlan struct {
-	ActorID           kernel.EntityID
-	SpouseID          kernel.EntityID
-	RelID             kernel.RelationID
-	Mode              string
-	CustodyPref       string
-	CustodyOdds       float64
-	MinorChildIDs     []kernel.EntityID
-	YoungestBirthTick kernel.Tick
-	ActorIncome       kernel.Amount
-	SpouseIncome      kernel.Amount
-	Currency          kernel.ResourceID
-	HHPoolID          kernel.EntityID
-	DepthUSD          kernel.Amount
-	LegalFee          kernel.Amount
-	SplitAmtLocal     kernel.Amount
-	AlimonyLocal      kernel.Amount
-	AlimonyMonths     int
-	ChildSupportLocal kernel.Amount
-	ChildSupportPayer kernel.EntityID
-	ChildSupportPayee kernel.EntityID
+	ActorID             kernel.EntityID
+	SpouseID            kernel.EntityID
+	RelID               kernel.RelationID
+	Mode                string
+	CustodyPref         string
+	CustodyOdds         float64
+	MinorChildIDs       []kernel.EntityID
+	YoungestBirthTick   kernel.Tick
+	ActorIncome         kernel.Amount
+	SpouseIncome        kernel.Amount
+	Currency            kernel.ResourceID
+	HHPoolID            kernel.EntityID
+	DepthUSD            kernel.Amount
+	LegalFee            kernel.Amount
+	SplitAmtLocal       kernel.Amount
+	AlimonyLocal        kernel.Amount
+	AlimonyMonths       int
+	ChildSupportLocal   kernel.Amount
+	ChildSupportPayer   kernel.EntityID
+	ChildSupportPayee   kernel.EntityID
+	PropertySettlements []divorcePropertySettlement
 }
 
 type divorceHandler struct{ eng *Engine }
@@ -824,6 +846,137 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	csAmt, csPayer, csPayee := resolveDivorceChildSupport(plannedCustody, len(minorIDs), actor.ID, spouseID, actorIncome, spouseIncome)
 
+	var propSettlements []divorcePropertySettlement
+	var propBuyoutTotalUSD kernel.Amount
+	totalActorUSD := legalFee + splitAmtLocal
+	if fx > 0 {
+		totalActorUSD = kernel.Amount(math.Round(float64(legalFee+splitAmtLocal) / fx))
+	}
+	availUSD := modern.ComputeLiquidUSD(state, actor.ID) - totalActorUSD
+	var propEdges []*kernel.Relation
+	for _, pe := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		if pEnt := state.Entities.Get(pe.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+			propEdges = append(propEdges, pe)
+		}
+	}
+	slices.SortFunc(propEdges, func(a, b *kernel.Relation) int {
+		return cmp.Compare(a.To, b.To)
+	})
+	for _, pe := range propEdges {
+		pEnt := state.Entities.Get(pe.To)
+		prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, h.eng.Components, modern.CompProperty)
+		if !okP || prop.CoOwnerID != spouseID || prop.CoOwnerShareBps <= 0 || prop.CoOwnerShareBps >= 10_000 {
+			continue
+		}
+		hhPool := cc.HouseholdPoolID
+		treasuryID := cc.TreasuryID
+		if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
+			if pci, okCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); okCi {
+				if pce := state.Entities.Get(pci.CountryID); pce != nil {
+					if pcc, okCC, _ := kernel.GetComponent[modern.CountryComponent](pce, h.eng.Components, modern.CompCountry); okCC {
+						if pcc.HouseholdPoolID != 0 {
+							hhPool = pcc.HouseholdPoolID
+						}
+						if pcc.TreasuryID != 0 {
+							treasuryID = pcc.TreasuryID
+						}
+					}
+				}
+			}
+		}
+		var loanEntID kernel.EntityID
+		var loanContractID kernel.ContractID
+		var lenderID kernel.EntityID
+		var loanPayoff kernel.Amount
+		if prop.LoanEntityID != 0 {
+			loanEntID = prop.LoanEntityID
+		} else {
+			for _, lid := range modern.SortedLoanIDsForActor(state, actor.ID) {
+				if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+					if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.CollateralEntityID == pe.To {
+						loanEntID = lid
+						break
+					}
+				}
+			}
+		}
+		if loanEntID != 0 {
+			if lEnt := state.Entities.Get(loanEntID); lEnt != nil && lEnt.Alive {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL {
+					loanContractID = lc.ContractID
+					lenderID = lc.LenderID
+					loanPayoff = lc.RemainingPrincipal
+					if lc.ContractID != 0 {
+						if mc := state.Contracts.Get(lc.ContractID); mc != nil && mc.ArrearsAmount > 0 {
+							loanPayoff += mc.ArrearsAmount
+						}
+					}
+				}
+			}
+		}
+		if lenderID == 0 {
+			lenderID = hhPool
+		}
+		grossVal := prop.CurrentValue
+		if grossVal <= 0 {
+			grossVal = prop.PurchasePrice
+		}
+		netEq := max(grossVal-loanPayoff-prop.TaxArrears, 0)
+		spouseEq, _ := kernel.MulDiv(netEq, prop.CoOwnerShareBps, 10_000)
+		propFX := state.Ledger.FXRates[prop.Currency]
+		if propFX <= 0 {
+			propFX = 1.0
+		}
+		spouseEqUSD := kernel.Amount(math.Round(float64(spouseEq) / propFX))
+		if availUSD >= spouseEqUSD+100 && grossVal >= loanPayoff+prop.TaxArrears {
+			availUSD -= spouseEqUSD
+			propBuyoutTotalUSD += spouseEqUSD
+			propSettlements = append(propSettlements, divorcePropertySettlement{
+				PropertyID:     pe.To,
+				RelID:          pe.ID,
+				CityID:         prop.CityID,
+				Currency:       prop.Currency,
+				LoanEntityID:   loanEntID,
+				Buyout:         true,
+				GrossValue:     grossVal,
+				SpouseProceeds: spouseEq,
+				WasPrimary:     prop.IsPrimary,
+			})
+			continue
+		}
+		closingFee, _ := kernel.MulDiv(grossVal, 6, 100)
+		netProceeds := grossVal - closingFee
+		distributable := netProceeds - loanPayoff - prop.TaxArrears
+		spouseProc := kernel.Amount(0)
+		settledLoan := loanPayoff
+		if distributable >= 0 {
+			spouseProc, _ = kernel.MulDiv(distributable, prop.CoOwnerShareBps, 10_000)
+		} else {
+			settledLoan = max(netProceeds-prop.TaxArrears, 0)
+		}
+		propSettlements = append(propSettlements, divorcePropertySettlement{
+			PropertyID:      pe.To,
+			RelID:           pe.ID,
+			CityID:          prop.CityID,
+			Currency:        prop.Currency,
+			HHPoolID:        hhPool,
+			TreasuryID:      treasuryID,
+			LenderID:        lenderID,
+			LoanEntityID:    loanEntID,
+			LoanContractID:  loanContractID,
+			Buyout:          false,
+			GrossValue:      grossVal,
+			NetProceeds:     netProceeds,
+			SpouseProceeds:  spouseProc,
+			ActorTransfer:   netProceeds - spouseProc,
+			TaxArrears:      min(prop.TaxArrears, netProceeds),
+			LoanPayoff:      settledLoan,
+			WasPrimary:      prop.IsPrimary,
+			OccupiedByBizID: prop.OccupiedByBusinessID,
+		})
+	}
+	_ = propBuyoutTotalUSD
+
 	totalCashOut := legalFee + splitAmtLocal
 	afterBal := balBefore - totalCashOut
 	if afterBal < 0 {
@@ -879,9 +1032,10 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			SplitAmtLocal:     splitAmtLocal,
 			AlimonyLocal:      alimonyAmt,
 			AlimonyMonths:     alimonyMos,
-			ChildSupportLocal: csAmt,
-			ChildSupportPayer: csPayer,
-			ChildSupportPayee: csPayee,
+			ChildSupportLocal:   csAmt,
+			ChildSupportPayer:   csPayer,
+			ChildSupportPayee:   csPayee,
+			PropertySettlements: propSettlements,
 		},
 	}, nil
 }
@@ -904,6 +1058,109 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	if p.SplitAmtLocal > 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.SpouseID, p.Currency, p.Currency, p.SplitAmtLocal, depth, "divorce:asset_split"); err != nil {
 			return err
+		}
+	}
+	var partitionedPrimary bool
+	for _, ps := range p.PropertySettlements {
+		pEnt := ws.Entities.Get(ps.PropertyID)
+		if ps.Buyout {
+			if ps.SpouseProceeds > 0 {
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.SpouseID, ps.Currency, p.Currency, ps.SpouseProceeds, depth, "divorce:property_buyout"); err != nil {
+					return err
+				}
+			}
+			if pEnt != nil && pEnt.Alive {
+				if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); okP {
+					prop.CoOwnerID = 0
+					prop.CoOwnerShareBps = 0
+					prop.JointMortgage = false
+					_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompProperty, prop)
+				}
+			}
+			if ps.LoanEntityID != 0 {
+				if lEnt := ws.Entities.Get(ps.LoanEntityID); lEnt != nil && lEnt.Alive {
+					if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL {
+						lc.CoBorrowerID = 0
+						lc.CoBorrowerShareBps = 0
+						_ = kernel.SetComponent(lEnt, ctx.Components, modern.CompLoan, lc)
+					}
+				}
+			}
+			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.divorce_property_split", map[string]kernel.ParamValue{
+				"Property": kernel.EntityParam(ps.PropertyID),
+				"Target":   kernel.EntityParam(p.SpouseID),
+				"Amount":   kernel.MoneyValParam(ps.SpouseProceeds, ps.Currency),
+			}), nil)
+			continue
+		}
+
+		// Forced partition sale.
+		if ps.ActorTransfer > 0 && ps.HHPoolID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, ps.HHPoolID, p.ActorID, ps.Currency, ps.ActorTransfer, "divorce:property_partition_sale", true); err != nil {
+				return err
+			}
+		}
+		if ps.SpouseProceeds > 0 && ps.HHPoolID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, ps.HHPoolID, p.SpouseID, ps.Currency, ps.SpouseProceeds, "divorce:property_partition_spouse", true); err != nil {
+				return err
+			}
+		}
+		if ps.TaxArrears > 0 && ps.TreasuryID != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, ps.TreasuryID, ps.Currency, p.Currency, ps.TaxArrears, depth, "property:tax_arrears_divorce")
+		}
+		if ps.LoanPayoff > 0 && ps.LenderID != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, ps.LenderID, ps.Currency, p.Currency, ps.LoanPayoff, depth, "loan:divorce_partition_payoff")
+		}
+		if ps.LoanEntityID != 0 {
+			if lEnt := ws.Entities.Get(ps.LoanEntityID); lEnt != nil {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL {
+					lc.RemainingPrincipal = 0
+					lc.CoBorrowerID = 0
+					lc.CoBorrowerShareBps = 0
+					_ = kernel.SetComponent(lEnt, ctx.Components, modern.CompLoan, lc)
+				}
+				lEnt.Alive = false
+			}
+		}
+		if ps.LoanContractID != 0 {
+			if mc := ws.Contracts.Get(ps.LoanContractID); mc != nil {
+				mc.Active = false
+				mc.ArrearsAmount = 0
+				ws.Contracts.RebuildIndexes()
+			}
+		}
+		if ps.OccupiedByBizID != 0 {
+			if bEnt := ws.Entities.Get(ps.OccupiedByBizID); bEnt != nil && bEnt.Alive {
+				if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, ctx.Components, modern.CompFirm); hasF && fc.PremisesPropertyID == ps.PropertyID {
+					fc.PremisesPropertyID = 0
+					_ = kernel.SetComponent(bEnt, ctx.Components, modern.CompFirm, fc)
+				}
+			}
+		}
+		ws.Graph.Remove(ps.RelID)
+		if pEnt != nil {
+			pEnt.Alive = false
+		}
+		if ps.WasPrimary {
+			partitionedPrimary = true
+		}
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.divorce_property_split", map[string]kernel.ParamValue{
+			"Property": kernel.EntityParam(ps.PropertyID),
+			"Target":   kernel.EntityParam(p.SpouseID),
+			"Amount":   kernel.MoneyValParam(ps.SpouseProceeds, ps.Currency),
+		}), nil)
+	}
+	if partitionedPrimary {
+		if act := ws.Entities.Get(p.ActorID); act != nil {
+			if apc, okP, _ := kernel.GetComponent[modern.PersonComponent](act, ctx.Components, modern.CompPerson); okP &&
+				apc.HousingMode == modern.HousingOwnedPrimary && !h.eng.actorOwnsPrimaryHome(p.ActorID, apc.ResidenceCityID) {
+				if actorHasLivingLocalParent(ws, ctx.Components, p.ActorID, apc.ResidenceCityID) {
+					apc.HousingMode = modern.HousingParents
+				} else {
+					apc.HousingMode = modern.HousingRoommates
+				}
+				_ = kernel.SetComponent(act, ctx.Components, modern.CompPerson, apc)
+			}
 		}
 	}
 
@@ -1679,7 +1936,18 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 						}
 					}
 					lc.RemainingPrincipal = 0
+					lc.CoBorrowerID = 0
+					lc.CoBorrowerShareBps = 0
 					_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc)
+					if lc.CollateralEntityID != 0 {
+						if pEnt := ws.Entities.Get(lc.CollateralEntityID); pEnt != nil {
+							if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); okP {
+								prop.LoanEntityID = 0
+								prop.JointMortgage = false
+								_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompProperty, prop)
+							}
+						}
+					}
 				}
 				loanEnt.Alive = false
 			}
@@ -1861,7 +2129,25 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	for _, edge := range owns {
 		targetID := edge.To
 		destOwnerID := p.HeirID
-		if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindBusiness {
+		if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindProperty {
+			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty); okP {
+				changedProp := false
+				if !p.FromAlive && prop.LoanEntityID != 0 {
+					prop.LoanEntityID = 0
+					prop.JointMortgage = false
+					changedProp = true
+				}
+				if prop.CoOwnerID == destOwnerID {
+					prop.CoOwnerID = 0
+					prop.CoOwnerShareBps = 0
+					prop.JointMortgage = false
+					changedProp = true
+				}
+				if changedProp {
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop)
+				}
+			}
+		} else if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindBusiness {
 			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](ent, ctx.Components, modern.CompFirm); okF && fc.PlayerOwned {
 				if fc.HeirGMID != 0 && h.eng.isEligibleBusinessHeir(ws, p.FromID, fc.HeirGMID) {
 					destOwnerID = fc.HeirGMID

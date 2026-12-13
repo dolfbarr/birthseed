@@ -306,6 +306,7 @@ type applyVisaPlan struct {
 	AsylumOriginISO3      string
 	AsylumOriginCityDefID string
 	AsylumTravelCost      kernel.Amount
+	QualifyingPropertyID  kernel.EntityID
 }
 
 type applyVisaHandler struct{ eng *Engine }
@@ -360,7 +361,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	var feeLocal, lockLocal, travelLocal, fundsProofLocal kernel.Amount
 	var oddsRes modern.LogOddsResult
 	var sectorID, origISO, origCityDef string
-	var sponsorSpouseID kernel.EntityID
+	var sponsorSpouseID, qualifyingPropID kernel.EntityID
 	var whvDurMo, dnvDurMo, dnvRenewLeft int
 	var whvSWT bool
 	famMult := modern.FamilyFinancialMultiplier(p.AccompanyFamily)
@@ -517,6 +518,12 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 		lockLocal = modern.ScaleUSDReal2026ToLocal(mobProf.GoldenVisaMinUSD, usCPI, tgt.FXRate)
 		feeLocal = modern.ScaleUSDReal2026ToLocal(mobProf.GoldenVisaFeeUSD, usCPI, tgt.FXRate)
+		if mobProf.GoldenVisaAllowRealEstate && tgt.CountryID != 0 {
+			if qPropID := h.eng.findQualifyingGoldenVisaProperty(state, actor.ID, iso, 0, lockLocal); qPropID != 0 {
+				qualifyingPropID = qPropID
+				lockLocal = 0
+			}
+		}
 		oddsRes = modern.ComputeInvestorVisaOdds(pc.LegalStatus, pc.ComplianceRisk, langProf.VisaCriminalStrictness)
 
 	case modern.VisaPermanentRes:
@@ -798,6 +805,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			AsylumOriginISO3:      origISO,
 			AsylumOriginCityDefID: origCityDef,
 			AsylumTravelCost:      travelLocal,
+			QualifyingPropertyID:  qualifyingPropID,
 		},
 	}, nil
 }
@@ -1015,6 +1023,28 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		})
 
 	case modern.VisaInvestor:
+		if p.QualifyingPropertyID != 0 {
+			vKind := modern.VisaInvestor
+			expTick := ws.Clock.Tick + 60
+			if modern.GoldenVisaGrantsInstantPR(p.TargetISO3) {
+				vKind = modern.VisaPermanentRes
+				expTick = 0
+			}
+			modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+				CountryISO3:   p.TargetISO3,
+				CountryID:     tgt.CountryID,
+				Kind:          vKind,
+				LockedAssetID: p.QualifyingPropertyID,
+				GrantedAtTick: ws.Clock.Tick,
+				ExpiresAtTick: expTick,
+				WorkRight:     modern.WorkRightFull,
+			})
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.golden_visa_property", map[string]kernel.ParamValue{
+				"Country":  kernel.EntityParam(tgt.CountryID),
+				"Property": kernel.EntityParam(p.QualifyingPropertyID),
+			}), nil)
+			break
+		}
 		if p.LockLocal > 0 && tgt.TreasuryID != 0 {
 			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, tgt.TreasuryID, tgt.Currency, p.FromCurrency, p.LockLocal, p.DepthUSD, "visa:investor_lock"); err != nil {
 				return err
@@ -1496,6 +1526,89 @@ func (h *sellBondHandler) revokeInvestorVisaOnBondSale(ctx *kernel.TickContext, 
 	if changed {
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	}
+}
+
+func (e *Engine) findQualifyingGoldenVisaProperty(ws *kernel.WorldState, actorID kernel.EntityID, targetISO3 string, excludePropID kernel.EntityID, minEquityLocal kernel.Amount) kernel.EntityID {
+	if e == nil || ws == nil || actorID == 0 || targetISO3 == "" {
+		return 0
+	}
+	iso := strings.ToUpper(strings.TrimSpace(targetISO3))
+	mobProf := modern.CountryMobilityProfileForISO(iso, 45_000)
+	if !mobProf.GoldenVisaAllowRealEstate || mobProf.GoldenVisaMinUSD <= 0 {
+		return 0
+	}
+	actor := ws.Entities.Get(actorID)
+	if actor == nil || !actor.Alive {
+		return 0
+	}
+	var lockedByOtherVisa map[kernel.EntityID]bool
+	if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
+		lockedByOtherVisa = make(map[kernel.EntityID]bool, len(pc.ActiveVisas))
+		for _, v := range pc.ActiveVisas {
+			if v.LockedAssetID != 0 && v.CountryISO3 != iso {
+				lockedByOtherVisa[v.LockedAssetID] = true
+			}
+		}
+	}
+	edges := ws.Graph.Outgoing(actorID, kernel.RelOwns)
+	propIDs := make([]kernel.EntityID, 0, len(edges))
+	for _, ed := range edges {
+		if ed.To != excludePropID {
+			propIDs = append(propIDs, ed.To)
+		}
+	}
+	slices.Sort(propIDs)
+	for _, pid := range propIDs {
+		if lockedByOtherVisa[pid] {
+			continue
+		}
+		pEnt := ws.Entities.Get(pid)
+		if pEnt == nil || !pEnt.Alive || pEnt.Kind != kernel.KindProperty {
+			continue
+		}
+		prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, e.Components, modern.CompProperty)
+		if !hasP || prop.TaxArrears > 0 {
+			continue
+		}
+		cEnt := ws.Entities.Get(prop.CityID)
+		if cEnt == nil {
+			continue
+		}
+		ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity)
+		if !hasCi {
+			continue
+		}
+		ctryEnt := ws.Entities.Get(ci.CountryID)
+		if ctryEnt == nil {
+			continue
+		}
+		cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, e.Components, modern.CompCountry)
+		if !hasCC || !strings.EqualFold(cc.ISO3, iso) {
+			continue
+		}
+		reqLocal := minEquityLocal
+		if reqLocal <= 0 {
+			fx := ws.Ledger.FXRates[cc.Currency]
+			if fx <= 0 {
+				fx = 1.0
+			}
+			reqLocal = modern.ScaleUSDReal2026ToLocal(mobProf.GoldenVisaMinUSD, 1.0, fx)
+		}
+		var debt kernel.Amount
+		if prop.LoanEntityID != 0 {
+			if lEnt := ws.Entities.Get(prop.LoanEntityID); lEnt != nil && lEnt.Alive {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, e.Components, modern.CompLoan); okL {
+					debt = lc.RemainingPrincipal
+				}
+			}
+		}
+		netEq := max(prop.CurrentValue-debt, 0)
+		ownerEq, _ := kernel.MulDiv(netEq, modern.PropertyOwnerShareBps(prop), 10_000)
+		if ownerEq >= reqLocal {
+			return pid
+		}
+	}
+	return 0
 }
 
 // --- Interrupt Resolvers for Immigration Expiry & Asylum Denial ---

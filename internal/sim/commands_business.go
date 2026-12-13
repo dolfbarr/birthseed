@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -877,12 +878,15 @@ func (h *exitBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 type TogglePropertyRentalPayload struct {
 	PropertyID      kernel.EntityID `json:"property_id"`
 	IsPrimary       bool            `json:"is_primary"`
+	UseMode         string          `json:"use_mode,omitempty"` // primary | rental | vacation | commercial_rental
 	ManagedByAgency bool            `json:"managed_by_agency"`
 }
 
 type togglePropertyRentalPlan struct {
 	ActorID          kernel.EntityID
 	Payload          TogglePropertyRentalPayload
+	NextUseMode      string
+	NextIsPrimary    bool
 	OldLeaseID       kernel.ContractID
 	OldLeaseDeposit  kernel.Amount
 	OldLeaseCcy      kernel.ResourceID
@@ -914,13 +918,9 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 	if !ok || !propEnt.Alive {
 		return ActionPlan{}, fmt.Errorf("%w: invalid property", ErrInvalidCommand)
 	}
-	if modern.IsCommercialPropertyClass(prop.PropertyClass) {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusBlocked,
-			PrereqTextEN: "Residential home",
-			PrereqTextRU: "Жилая недвижимость",
-			Detail:       "cannot set commercial real estate as primary residence",
-		}
+	if prop.PendingRenovationLevel > 0 && state.Clock.Tick < prop.RenovationLockUntil {
+		rem := max(int(prop.RenovationLockUntil-state.Clock.Tick), 1)
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "property under renovation"}
 	}
 	if prop.OccupiedByBusinessID != 0 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -930,17 +930,58 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 			Detail:       "property is occupied by an active business",
 		}
 	}
-	if p.IsPrimary && prop.CityID != pc.ResidenceCityID {
+	curMode := modern.NormalizePropertyUseMode(prop)
+	nextMode := strings.TrimSpace(p.UseMode)
+	if nextMode == "" {
+		if p.IsPrimary {
+			nextMode = modern.PropUsePrimary
+		} else if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+			nextMode = modern.PropUseCommercialRent
+		} else {
+			nextMode = modern.PropUseRental
+		}
+	}
+	if modern.IsIncomeOnlyPropertyClass(prop.PropertyClass) {
+		if nextMode == modern.PropUsePrimary || p.IsPrimary {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Residential home",
+				PrereqTextRU: "Жилая недвижимость",
+				Detail:       "cannot set commercial real estate as primary residence",
+			}
+		}
+		if nextMode == modern.PropUseVacation {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Residential home",
+				PrereqTextRU: "Жилая недвижимость",
+				Detail:       "vacation home requires residential property",
+			}
+		}
+		if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+			nextMode = modern.PropUseCommercialRent
+		} else {
+			nextMode = modern.PropUseRental
+		}
+	} else {
+		switch nextMode {
+		case modern.PropUsePrimary, modern.PropUseVacation, modern.PropUseRental:
+		default:
+			nextMode = modern.PropUseRental
+		}
+	}
+	nextPrimary := nextMode == modern.PropUsePrimary
+	if nextPrimary && prop.CityID != pc.ResidenceCityID {
 		return ActionPlan{}, fmt.Errorf("%w: primary residence must be in current residence city", ErrInvalidCommand)
 	}
-	if p.IsPrimary != prop.IsPrimary && state.Clock.Tick < prop.OccupancyLockUntil {
+	if nextPrimary != prop.IsPrimary && state.Clock.Tick < prop.OccupancyLockUntil {
 		return ActionPlan{}, fmt.Errorf("%w: property occupancy locked until tick %d", ErrInvalidCommand, prop.OccupancyLockUntil)
 	}
 	var oldLeaseID kernel.ContractID
 	var oldLeaseDep kernel.Amount
 	var oldLeaseCcy kernel.ResourceID
 	var oldLeaseHH kernel.EntityID
-	if p.IsPrimary && pc.PrimaryLeaseContractID != 0 {
+	if nextPrimary && pc.PrimaryLeaseContractID != 0 {
 		if lc := state.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
 			oldLeaseID = lc.ID
 			oldLeaseDep = pc.LeaseDepositHeld
@@ -954,28 +995,53 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 			}
 		}
 	}
-	propMode := func(primary bool) string {
-		if primary {
+	modeLabel := func(um string, ru bool) string {
+		if um == modern.PropUsePrimary {
+			if ru {
+				return "Основное жильё"
+			}
 			return "Primary Home"
+		}
+		if um == modern.PropUseVacation {
+			if ru {
+				return "Для отдыха / дача"
+			}
+			return "Vacation Retreat"
+		}
+		if ru {
+			return "Сдача в аренду"
 		}
 		return "Rental Property"
 	}
-	mgmt := "Self Managed"
+	mgmtEN := "Self Managed"
+	mgmtRU := "Сам. управление"
 	if p.ManagedByAgency {
-		mgmt = "Agency Managed"
+		if nextMode == modern.PropUseVacation {
+			mgmtEN = "Short-Term Rental"
+			mgmtRU = "Посуточная аренда"
+		} else {
+			mgmtEN = "Agency Managed"
+			mgmtRU = "Через агентство"
+		}
+	} else if nextMode == modern.PropUseVacation {
+		mgmtEN = "Private Retreat"
+		mgmtRU = "Личный отдых"
 	}
 	return ActionPlan{
 		CommandType: CmdTogglePropertyRental,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.property", nil),
-			Before: propMode(prop.IsPrimary),
-			After:  propMode(p.IsPrimary),
-			Delta:  mgmt,
+			Label:    kernel.NewTextRef("modern.delta.property", nil),
+			Before:   modeLabel(curMode, false),
+			After:    modeLabel(nextMode, false),
+			Delta:    mgmtEN,
+			DeltaRef: bilingualRef(mgmtEN, mgmtRU),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: togglePropertyRentalPlan{
 			ActorID:          actor.ID,
 			Payload:          p,
+			NextUseMode:      nextMode,
+			NextIsPrimary:    nextPrimary,
 			OldLeaseID:       oldLeaseID,
 			OldLeaseDeposit:  oldLeaseDep,
 			OldLeaseCcy:      oldLeaseCcy,
@@ -992,15 +1058,16 @@ func (h *togglePropertyRentalHandler) Execute(ctx *kernel.TickContext, plan Acti
 	p := tp.Payload
 	ent := ctx.State.Entities.Get(p.PropertyID)
 	prop, _, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
-	if p.IsPrimary != prop.IsPrimary {
-		prop.IsPrimary = p.IsPrimary
+	if tp.NextIsPrimary != prop.IsPrimary {
+		prop.IsPrimary = tp.NextIsPrimary
 		prop.OccupancyLockUntil = ctx.State.Clock.Tick + 12
 	}
+	prop.UseMode = tp.NextUseMode
 	prop.ManagedByAgency = p.ManagedByAgency
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 		return err
 	}
-	if p.IsPrimary {
+	if tp.NextIsPrimary {
 		clearOtherPrimaryResidences(ctx.State, ctx.Components, tp.ActorID, p.PropertyID, prop.CityID)
 		if tp.OldLeaseID != 0 {
 			if c := ctx.State.Contracts.Get(tp.OldLeaseID); c != nil {
@@ -1017,7 +1084,7 @@ func (h *togglePropertyRentalHandler) Execute(ctx *kernel.TickContext, plan Acti
 	}
 	if actor := ctx.State.Entities.Get(tp.ActorID); actor != nil {
 		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okP {
-			if p.IsPrimary {
+			if tp.NextIsPrimary {
 				pc.PrimaryLeaseContractID = 0
 				pc.LeaseDepositHeld = 0
 				pc.LeaseLockUntilTick = 0

@@ -715,6 +715,16 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Business credit limit reached for current revenue.", "Достигнут лимит кредитной линии для текущей выручки бизнеса.")
 	case strings.Contains(lower, "property occupancy locked"):
 		return pick("Property rental status is temporarily locked.", "Статус аренды недвижимости временно заблокирован.")
+	case strings.Contains(lower, "joint_mortgage_requires_spouse"):
+		return pick("Joint mortgage requires a living spouse or civil partner.", "Совместная ипотека требует наличия супруга или партнёра.")
+	case strings.Contains(lower, "renovation already in progress") || strings.Contains(lower, "property under renovation"):
+		return pick("Construction work is already in progress on this property.", "На этом объекте уже ведутся ремонтные работы.")
+	case strings.Contains(lower, "raw land cannot be renovated"):
+		return pick("Unimproved land plots cannot be remodeled.", "Земельный участок без строений нельзя отремонтировать.")
+	case strings.Contains(lower, "distressed fixer-upper not available"):
+		return pick("Distressed fixer-upper discount is unavailable for this asset class.", "Покупка под ремонт недоступна для этого класса объекта.")
+	case strings.Contains(lower, "vacation home requires residential property"):
+		return pick("Only residential tiers can be used as a vacation retreat.", "Режим отдыха доступен только для жилых объектов.")
 	case strings.Contains(lower, "sandbox mode only"):
 		return pick("Switching characters is available in Sandbox mode only.", "Переключение персонажа доступно только в режиме Песочницы.")
 	case strings.Contains(lower, "maximum longevity protocol reached"):

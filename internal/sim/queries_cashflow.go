@@ -218,7 +218,11 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			propTaxSum += modern.ConvertCurrencyFX(ws, pt, prop.Currency, cc.Currency)
 			propInsSum += modern.ConvertCurrencyFX(ws, ins, prop.Currency, cc.Currency)
 
-			if !prop.IsPrimary && prop.OccupiedByBusinessID == 0 && prop.VacantMonths == 0 {
+			useMode := modern.NormalizePropertyUseMode(prop)
+			canCollect := useMode != modern.PropUsePrimary && prop.OccupiedByBusinessID == 0 && prop.VacantMonths == 0 &&
+				!prop.TenantEvictionActive && useMode != modern.PropUseRenovating &&
+				!(useMode == modern.PropUseVacation && !prop.ManagedByAgency)
+			if canCollect {
 				eff := e.estimatePropertyNetRentLocal(ws, prop, rentIdx, cc.Currency)
 				if modern.IsCommercialPropertyClass(prop.PropertyClass) {
 					creRentIn += eff
@@ -479,6 +483,16 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 }
 
 func (e *Engine) estimatePropertyNetRentLocal(ws *kernel.WorldState, prop modern.PropertyComponent, rentIdx float64, targetCcy kernel.ResourceID) kernel.Amount {
+	useMode := modern.NormalizePropertyUseMode(prop)
+	if useMode == modern.PropUsePrimary || useMode == modern.PropUseRenovating || prop.OccupiedByBusinessID != 0 || prop.TenantEvictionActive {
+		return 0
+	}
+	if useMode == modern.PropUseVacation && !prop.ManagedByAgency {
+		return 0
+	}
+	if prop.DistressedPurchase && prop.RenovationLevel == 0 && prop.Condition < 45.0 {
+		return 0
+	}
 	baseRent := prop.MonthlyRent
 	if baseRent <= 0 {
 		bps := int64(math.Round(45.0 * clampFloat(rentIdx, 0.4, 5.0)))
@@ -492,6 +506,15 @@ func (e *Engine) estimatePropertyNetRentLocal(ws *kernel.WorldState, prop modern
 	effRent, _ := kernel.MulDiv(baseRent, int64(math.Round(adjMult*10_000)), 10_000)
 	if prop.ManagedByAgency && effRent > 0 {
 		effRent, _ = kernel.MulDiv(effRent, 90, 100)
+	}
+	if useMode == modern.PropUseVacation && prop.ManagedByAgency && effRent > 0 {
+		effRent, _ = kernel.MulDiv(effRent, 45*85, 10_000)
+	}
+	if modern.IsMultifamilyPropertyClass(prop.PropertyClass) && prop.TotalUnits > 0 && prop.OccupiedUnits > 0 && prop.OccupiedUnits < prop.TotalUnits {
+		effRent, _ = kernel.MulDiv(effRent, int64(prop.OccupiedUnits), int64(prop.TotalUnits))
+	}
+	if ownerShare := modern.PropertyOwnerShareBps(prop); ownerShare < 10_000 && effRent > 0 {
+		effRent, _ = kernel.MulDiv(effRent, ownerShare, 10_000)
 	}
 	if effRent <= 0 {
 		return 0

@@ -301,6 +301,10 @@ strings:
     text: "Renovation Tier"
   modern.delta.premises:
     text: "Business Premises"
+  modern.delta.stamp_duty:
+    text: "Foreign Stamp Duty"
+  modern.delta.co_owner:
+    text: "Spouse Co-Ownership"
   modern.delta.auto_loan:
     text: "Auto Loan/mo"
   modern.delta.education:
@@ -6207,3 +6211,107 @@ strings:
     text: "Executive Security Detail"
   modern.item.private_wealth_manager:
     text: "Private Wealth Management"
+  modern.property.class.residential:
+    text: "Residential Home"
+  modern.property.class.residential_multifamily:
+    text: "Multifamily Building"
+  modern.property.class.land_agri_timber:
+    text: "Agri / Timber Land"
+  modern.property.class.commercial_retail:
+    text: "Commercial Retail"
+  modern.property.class.commercial_office:
+    text: "Commercial Office"
+  modern.property.class.commercial_warehouse:
+    text: "Warehouse / Logistics"
+  modern.property.tier.studio:
+    text: "Studio"
+  modern.property.tier.apartment_1br:
+    text: "1BR Apartment"
+  modern.property.tier.family_home:
+    text: "Family Home (2-3BR)"
+  modern.property.tier.suburban_house:
+    text: "Suburban House"
+  modern.property.tier.luxury_penthouse:
+    text: "Luxury Penthouse"
+  modern.property.tier.luxury_villa_estate:
+    text: "Luxury Villa Estate"
+  modern.property.tier.private_compound_island:
+    text: "Private Compound / Island"
+  modern.property.tier.small:
+    text: "Small Starter"
+  modern.property.tier.mid:
+    text: "Mid-Tier Space"
+  modern.property.tier.prime:
+    text: "Class A Prime"
+  modern.property.tier.mf_4plex:
+    text: "4-Plex Apartment"
+  modern.property.tier.mf_12unit:
+    text: "12-Unit Building"
+  modern.property.tier.mf_40unit:
+    text: "40-Unit Complex"
+  modern.property.tier.land_small_plot:
+    text: "Small Acreage Plot"
+  modern.property.tier.land_cropland:
+    text: "Commercial Cropland"
+  modern.property.tier.land_timberland:
+    text: "Managed Timberland"
+  modern.property.use.primary:
+    text: "Primary Home"
+  modern.property.use.rental:
+    text: "Rented Out"
+  modern.property.use.vacation:
+    text: "Vacation Retreat"
+  modern.property.use.commercial_self:
+    text: "Own Business Premises"
+  modern.property.use.commercial_rental:
+    text: "Commercial Lease"
+  modern.property.use.renovating:
+    text: "Under Renovation"
+  modern.chron.golden_visa_property:
+    text: "Qualified for a {{.Country}} Golden Visa backed by {{.Property}}."
+  modern.chron.property_rezoned:
+    text: "Municipal rezoning approved for {{.Property}} in {{.City}} (+{{.Pct}}% valuation)."
+  modern.chron.property_eviction:
+    text: "Resolved non-paying tenant eviction on {{.Property}} in {{.City}}."
+  modern.chron.divorce_property_split:
+    text: "Settled co-owned {{.Property}} equity with {{.Target}} ({{.Amount}})."
+  modern.story.re_renovation_permit_overrun.title:
+    text: "Construction Permit & Cost Overrun"
+  modern.story.re_renovation_permit_overrun.body:
+    text: "Contractors remodeling {{.Property}} in {{.City}} uncovered structural code work requiring municipal sign-off and extra budget."
+  modern.story.re_renovation_permit_overrun.choice_delay:
+    text: "Wait for standard city inspection (+2m construction delay)"
+  modern.story.re_renovation_permit_overrun.choice_expedite:
+    text: "Fund structural upgrade & expedite (5% budget, +5% condition)"
+  modern.story.re_renovation_permit_overrun.choice_corners:
+    text: "Patch superficially & keep schedule (-8% condition, compliance risk)"
+  modern.story.re_vacation_str_regulation.title:
+    text: "Short-Term Rental Ordinance"
+  modern.story.re_vacation_str_regulation.body:
+    text: "Authorities in {{.City}} tightened short-term tourist hosting permits affecting {{.Property}}."
+  modern.story.re_vacation_str_regulation.choice_ltr:
+    text: "Switch to steady long-term leasing"
+  modern.story.re_vacation_str_regulation.choice_license:
+    text: "Pay tourism licensing fee & keep short-stay yields"
+  modern.story.re_vacation_str_regulation.choice_private:
+    text: "Keep solely as a private vacation retreat (-3 stress)"
+  modern.story.re_nonpaying_tenant_eviction.title:
+    text: "Non-Paying Tenant Arrears"
+  modern.story.re_nonpaying_tenant_eviction.body:
+    text: "The tenant at {{.Property}} in {{.City}} stopped paying rent and refuses to vacate voluntarily."
+  modern.story.re_nonpaying_tenant_eviction.choice_negotiate:
+    text: "Offer structured payment plan (55% recovery vs 2m loss)"
+  modern.story.re_nonpaying_tenant_eviction.choice_evict:
+    text: "File formal court eviction (legal fee, 2m turnover)"
+  modern.story.re_nonpaying_tenant_eviction.choice_cash:
+    text: "Offer cash-for-keys buyout (higher fee, 1m fast turnover)"
+  modern.story.re_municipal_rezoning_vote.title:
+    text: "Municipal Rezoning Hearing"
+  modern.story.re_municipal_rezoning_vote.body:
+    text: "Urban planners in {{.City}} are reviewing higher-density zoning that includes {{.Property}}."
+  modern.story.re_municipal_rezoning_vote.choice_hearing:
+    text: "Present petition yourself at public hearing (40% approval)"
+  modern.story.re_municipal_rezoning_vote.choice_counsel:
+    text: "Hire land-use counsel for zoning filing (70% +25% value lift)"
+  modern.story.re_municipal_rezoning_vote.choice_decline:
+    text: "Leave zoning unchanged & avoid the hearing (-2 stress)"

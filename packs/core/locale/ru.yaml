@@ -456,15 +456,29 @@ strings:
   ui.settings.footer_compact:
     text: "[↑/↓] Пункт · [←/→] Выбор · [S] Сохр. · [R] Сброс · [Esc] Закрыть"
   ui.mortgage.title:
-    text: "Покупка жилья — Ипотека"
+    text: "Недвижимость и ипотека (весь мир)"
   ui.mortgage.primary:
     text: "Основное жильё (для жизни)"
   ui.mortgage.rental:
-    text: "Сдача в аренду (агентство)"
+    text: "Долгосрочная аренда"
+  ui.mortgage.vacation:
+    text: "Загородный / курортный дом"
+  ui.mortgage.city_btn:
+    text: "[O: Город]"
+  ui.mortgage.joint_btn:
+    text: "[J: Совместно с супругом]"
+  ui.mortgage.distressed_btn:
+    text: "[D: Под ремонт (-25%)]"
+  ui.mortgage.stamp_duty:
+    text: "Сбор для нерезидентов: {{.Pct}}% ({{.Amount}})"
+  ui.mortgage.foreign_ltv:
+    text: "Нерезидент · Макс. займ {{.Pct}}%"
+  ui.mortgage.golden_visa_re_badge:
+    text: "Золотая виза за жильё (от {{.Amount}})"
   ui.mortgage.preview_btn:
     text: "[Enter: Проверить]"
   ui.mortgage.footer:
-    text: "[↑/↓/Клик] Взнос · [T] Жильё/Аренда · [Tab] Свернуть · [Enter] Превью · [Esc] Закрыть"
+    text: "[↑/↓] Взнос · [O] Город · [C] Класс · [G] Тип · [T] Режим · [J] Совм. · [D] Ремонт · [Enter] Купить"
   ui.dock.header_mixed:
     text: "Отложенные решения и возможности"
   ui.dock.header_mixed_compact:

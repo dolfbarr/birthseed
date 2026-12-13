@@ -471,3 +471,11 @@ strings:
     text: "Срочный вклад достиг погашения, вернув {{.Principal}}."
   chron.book.cd_redeemed_early.v0:
     text: "{{.Actor}} {{g:закрыл|закрыла|закрыли}} срочный вклад досрочно, получив {{.Principal}}."
+  chron.book.golden_visa_property.v0:
+    text: "{{.Actor}} {{g:оформил|оформила|оформили}} золотую визу {{prep:в:.Country:pre}} под залог купленной недвижимости ({{.Property}})."
+  chron.book.property_rezoned.v0:
+    text: "Городское зонирование повысило оценку объекта «{{.Property}}» {{prep:в:.City:pre}} на {{.Pct}}%."
+  chron.book.property_eviction.v0:
+    text: "{{.Actor}} {{g:завершил|завершила|завершили}} спор с неплательщиком по объекту «{{.Property}}» {{prep:в:.City:pre}}."
+  chron.book.divorce_property_split.v0:
+    text: "При разводе {{prep:с:.Target:ins}} {{.Actor}} {{g:урегулировал|урегулировала|урегулировали}} долю в объекте «{{.Property}}» на {{.Amount}}."

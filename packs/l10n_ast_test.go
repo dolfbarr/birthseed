@@ -179,6 +179,19 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 			"standard", "private_practice", "saas_digital", "agency_consultancy",
 			"hospitality_venue", "trades_contractor", "franchise_unit",
 		},
+		"modern.property.class.": {
+			"residential", "residential_multifamily", "land_agri_timber",
+			"commercial_retail", "commercial_office", "commercial_warehouse",
+		},
+		"modern.property.tier.": {
+			"studio", "apartment_1br", "family_home", "suburban_house",
+			"luxury_penthouse", "luxury_villa_estate", "private_compound_island",
+			"small", "mid", "prime", "mf_4plex", "mf_12unit", "mf_40unit",
+			"land_small_plot", "land_cropland", "land_timberland",
+		},
+		"modern.property.use.": {
+			"primary", "rental", "vacation", "commercial_self", "commercial_rental", "renovating",
+		},
 		"modern.cap_role.": {
 			"founder", "cofounder", "angel", "vc", "public_float",
 		},

@@ -2825,3 +2825,151 @@ storylets:
         education_delta: 1.5
         reputation_delta: 1
         credit_delta: 0
+  - id: "re_renovation_permit_overrun"
+    title_key: "modern.story.re_renovation_permit_overrun.title"
+    body_key: "modern.story.re_renovation_permit_overrun.body"
+    category: "finance"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 12
+    min_age: 18
+    weight: 0.05
+    choices:
+      - id: "delay_permits"
+        label_key: "modern.story.re_renovation_permit_overrun.choice_delay"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "pay_expedite"
+        label_key: "modern.story.re_renovation_permit_overrun.choice_expedite"
+        cost_usd: 500000
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "cut_corners"
+        label_key: "modern.story.re_renovation_permit_overrun.choice_corners"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: -1
+        credit_delta: 0
+  - id: "re_vacation_str_regulation"
+    title_key: "modern.story.re_vacation_str_regulation.title"
+    body_key: "modern.story.re_vacation_str_regulation.body"
+    category: "finance"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    weight: 0.05
+    choices:
+      - id: "convert_long_term"
+        label_key: "modern.story.re_vacation_str_regulation.choice_ltr"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "register_str_license"
+        label_key: "modern.story.re_vacation_str_regulation.choice_license"
+        cost_usd: 200000
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "private_retreat_only"
+        label_key: "modern.story.re_vacation_str_regulation.choice_private"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "re_nonpaying_tenant_eviction"
+    title_key: "modern.story.re_nonpaying_tenant_eviction.title"
+    body_key: "modern.story.re_nonpaying_tenant_eviction.body"
+    category: "finance"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 48
+    min_age: 18
+    weight: 0.05
+    choices:
+      - id: "negotiate_payment_plan"
+        label_key: "modern.story.re_nonpaying_tenant_eviction.choice_negotiate"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "file_formal_eviction"
+        label_key: "modern.story.re_nonpaying_tenant_eviction.choice_evict"
+        cost_usd: 150000
+        cash_delta_usd: 0
+        stress_delta: 4
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "cash_for_keys"
+        label_key: "modern.story.re_nonpaying_tenant_eviction.choice_cash"
+        cost_usd: 250000
+        cash_delta_usd: 0
+        stress_delta: 2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+  - id: "re_municipal_rezoning_vote"
+    title_key: "modern.story.re_municipal_rezoning_vote.title"
+    body_key: "modern.story.re_municipal_rezoning_vote.body"
+    category: "finance"
+    manual_trigger: true
+    critical: true
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.05
+    choices:
+      - id: "attend_public_hearing"
+        label_key: "modern.story.re_municipal_rezoning_vote.choice_hearing"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: 5
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0
+      - id: "hire_zoning_counsel"
+        label_key: "modern.story.re_municipal_rezoning_vote.choice_counsel"
+        cost_usd: 400000
+        cash_delta_usd: 0
+        stress_delta: 1
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 1
+        credit_delta: 0
+      - id: "decline_rezoning"
+        label_key: "modern.story.re_municipal_rezoning_vote.choice_decline"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -2
+        health_delta: 0
+        education_delta: 0
+        reputation_delta: 0
+        credit_delta: 0

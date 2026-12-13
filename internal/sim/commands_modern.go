@@ -176,6 +176,10 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case "biz_board_pressure", "biz_cofounder_dispute", "biz_strategic_buyout_offer":
 		e.resolveBusinessStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletRERenoPermitOverrun, modern.StoryletRENonpayingEviction,
+		modern.StoryletREMunicipalRezoning, modern.StoryletREVocationSTRReg:
+		e.resolveRealEstateStoryletChoice(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -3830,27 +3834,40 @@ func (*pinOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 // --- 9. TakeMortgage (Hardened policy_rate+spread underwriting, DTI/credit/lock checks, recourse collateral) ---
 
 type TakeMortgagePayload struct {
-	CityID        kernel.EntityID `json:"city_id"`
-	PurchasePrice kernel.Amount   `json:"purchase_price"`
-	DownPayment   kernel.Amount   `json:"down_payment"`
-	IsPrimary     bool            `json:"is_primary"`
-	PropertyClass string          `json:"property_class,omitempty"` // residential | commercial_retail | commercial_office | commercial_warehouse
-	PropertyTier  string          `json:"property_tier,omitempty"`  // studio..luxury_penthouse | small..prime
-	RateType      string          `json:"rate_type,omitempty"`      // fixed | variable
-	TermMonths    int             `json:"term_months,omitempty"`    // 180 | 240 | 360
-	CashPurchase  bool            `json:"cash_purchase,omitempty"`  // 100% cash (zero LoanEntity)
+	CityID          kernel.EntityID `json:"city_id"`
+	TargetCityDefID string          `json:"target_city_def_id,omitempty"`
+	PurchasePrice   kernel.Amount   `json:"purchase_price"`
+	DownPayment     kernel.Amount   `json:"down_payment"`
+	IsPrimary       bool            `json:"is_primary"`
+	UseMode         string          `json:"use_mode,omitempty"`          // primary | rental | vacation
+	PropertyClass   string          `json:"property_class,omitempty"`    // residential | residential_multifamily | land_agri_timber | commercial_retail | commercial_office | commercial_warehouse
+	PropertyTier    string          `json:"property_tier,omitempty"`     // studio..private_compound_island | mf_* | land_* | small..prime
+	RateType        string          `json:"rate_type,omitempty"`         // fixed | variable
+	TermMonths      int             `json:"term_months,omitempty"`       // 180 | 240 | 360
+	CashPurchase    bool            `json:"cash_purchase,omitempty"`     // 100% cash (zero LoanEntity)
+	JointWithSpouse bool            `json:"joint_with_spouse,omitempty"` // 50/50 spousal co-ownership & joint DTI
+	Distressed      bool            `json:"distressed,omitempty"`        // -25% distressed fixer-upper
 }
 
 type takeMortgagePlan struct {
 	ActorID          kernel.EntityID
+	SpouseID         kernel.EntityID
 	CityID           kernel.EntityID
+	TargetCityDefID  string
+	NeedsPromotion   bool
 	CountryID        kernel.EntityID
+	CountryISO3      string
 	Currency         kernel.ResourceID
 	ResCcy           kernel.ResourceID
 	HHPoolID         kernel.EntityID
+	TreasuryID       kernel.EntityID
 	LenderID         kernel.EntityID
 	PurchasePrice    kernel.Amount
+	MarketValueBasis kernel.Amount
 	DownPayment      kernel.Amount
+	SpouseDownPay    kernel.Amount
+	StampDuty        kernel.Amount
+	SpouseStampPay   kernel.Amount
 	MonthlyPayment   kernel.Amount
 	AnnualRate       float64
 	BaseSpread       float64
@@ -3858,9 +3875,14 @@ type takeMortgagePlan struct {
 	RateType         string
 	TermMonths       int
 	IsPrimary        bool
+	UseMode          string
 	CashPurchase     bool
+	JointWithSpouse  bool
+	Distressed       bool
 	PropertyClass    string
 	PropertyTier     string
+	EstMonthlyRent   kernel.Amount
+	TotalUnits       int
 	PropIndex        float64
 	BaseCPIIndex     float64
 	CapacityHC       int
@@ -3869,6 +3891,177 @@ type takeMortgagePlan struct {
 	OldLeaseDeposit  kernel.Amount
 	OldLeaseCcy      kernel.ResourceID
 	OldLeaseHHPoolID kernel.EntityID
+}
+
+type realEstateCityContext struct {
+	CityID           kernel.EntityID
+	CityDefID        string
+	CityName         string
+	CountryID        kernel.EntityID
+	CountryISO3      string
+	CountryName      string
+	Currency         kernel.ResourceID
+	HHPoolID         kernel.EntityID
+	TreasuryID       kernel.EntityID
+	LenderID         kernel.EntityID
+	HHPoolUSD        bool
+	MedianFormalWage kernel.Amount
+	RentIndex        float64
+	PropertyIndex    float64
+	CPIIndex         float64
+	PolicyRate       float64
+	FXRate           float64
+	MonthlyDepthUSD  kernel.Amount
+	NeedsPromotion   bool
+}
+
+func (e *Engine) resolveRealEstateCityContext(ws *kernel.WorldState, lang string, cityID kernel.EntityID, cityDefID string) (realEstateCityContext, error) {
+	if cityID == 0 && strings.TrimSpace(cityDefID) == "" {
+		return realEstateCityContext{}, fmt.Errorf("%w: missing city", ErrInvalidCommand)
+	}
+	if cityID == 0 && strings.TrimSpace(cityDefID) != "" {
+		trimmed := strings.TrimSpace(cityDefID)
+		for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+			if cEnt := ws.Entities.Get(cid); cEnt != nil && cEnt.Alive && (cEnt.DefID == trimmed || cEnt.DefID == "modern:city:"+trimmed) {
+				cityID = cid
+				break
+			}
+		}
+	}
+	if cityID != 0 {
+		cEnt := ws.Entities.Get(cityID)
+		ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity)
+		if !okCi {
+			return realEstateCityContext{}, fmt.Errorf("%w: invalid city %d", ErrInvalidCommand, cityID)
+		}
+		ctryEnt := ws.Entities.Get(ci.CountryID)
+		cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, e.Components, modern.CompCountry)
+		if !okCC {
+			return realEstateCityContext{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
+		}
+		fx := ws.Ledger.FXRates[cc.Currency]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		cpi := cc.CPIIndex
+		if cpi <= 0 {
+			cpi = 1.0
+		}
+		pIdx := ci.PropertyIndex
+		if pIdx <= 0 {
+			pIdx = 1.0
+		}
+		rIdx := ci.RentIndex
+		if rIdx <= 0 {
+			rIdx = 1.0
+		}
+		depth := ci.MonthlyDepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		return realEstateCityContext{
+			CityID:           cityID,
+			CityDefID:        cEnt.DefID,
+			CityName:         e.RenderTextRef(lang, cEnt.NameRef),
+			CountryID:        ci.CountryID,
+			CountryISO3:      cc.ISO3,
+			CountryName:      e.RenderTextRef(lang, ctryEnt.NameRef),
+			Currency:         cc.Currency,
+			HHPoolID:         cc.HouseholdPoolID,
+			TreasuryID:       cc.TreasuryID,
+			LenderID:         cc.CentralBankID,
+			MedianFormalWage: ci.MedianFormalWage,
+			RentIndex:        rIdx,
+			PropertyIndex:    pIdx,
+			CPIIndex:         cpi,
+			PolicyRate:       ctryEnt.BaseStats["modern:stat:policy_rate"],
+			FXRate:           fx,
+			MonthlyDepthUSD:  depth,
+		}, nil
+	}
+
+	// Fallback to unpromoted SimLOD statistical city cohort (read-only during Plan/Quote).
+	poolEnt := e.findSimLODPool()
+	if poolEnt == nil {
+		return realEstateCityContext{}, fmt.Errorf("%w: invalid city %q", ErrInvalidCommand, cityDefID)
+	}
+	comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD)
+	if !ok {
+		return realEstateCityContext{}, fmt.Errorf("%w: invalid city %q", ErrInvalidCommand, cityDefID)
+	}
+	trimmed := strings.TrimSpace(cityDefID)
+	var foundCity *modern.SimLODCity
+	for i := range comp.Cities {
+		if comp.Cities[i].ID == trimmed || comp.Cities[i].ID == "world:city:"+trimmed {
+			foundCity = &comp.Cities[i]
+			break
+		}
+	}
+	if foundCity == nil {
+		return realEstateCityContext{}, fmt.Errorf("%w: invalid city %q", ErrInvalidCommand, cityDefID)
+	}
+	if foundCity.Promoted && foundCity.EntityID != 0 {
+		return e.resolveRealEstateCityContext(ws, lang, foundCity.EntityID, "")
+	}
+	var foundCtry *modern.SimLODCountry
+	for i := range comp.Countries {
+		if comp.Countries[i].ISO3 == foundCity.CountryISO3 {
+			foundCtry = &comp.Countries[i]
+			break
+		}
+	}
+	if foundCtry == nil {
+		return realEstateCityContext{}, fmt.Errorf("%w: invalid country %q", ErrInvalidCommand, foundCity.CountryISO3)
+	}
+	ccy := kernel.ResourceID(strings.ToLower(foundCtry.CurrencyCode))
+	fx := ws.Ledger.FXRates[ccy]
+	if fx <= 0 {
+		fx = foundCtry.FXRate
+	}
+	if fx <= 0 {
+		fx = 1.0
+	}
+	cpi := foundCtry.CPIIndex
+	if cpi <= 0 {
+		cpi = 1.0
+	}
+	pIdx := foundCity.PropertyIndex
+	if pIdx <= 0 {
+		pIdx = 1.0
+	}
+	rIdx := foundCity.RentIndex
+	if rIdx <= 0 {
+		rIdx = 1.0
+	}
+	depth := foundCity.MonthlyDepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
+	}
+	cityName := foundCity.NameEN
+	ctryName := foundCtry.NameEN
+	if lang == "ru" {
+		if foundCity.NameRU != "" {
+			cityName = foundCity.NameRU
+		}
+		if foundCtry.NameRU != "" {
+			ctryName = foundCtry.NameRU
+		}
+	}
+	return realEstateCityContext{
+		CityDefID:        foundCity.ID,
+		CityName:         cityName,
+		CountryISO3:      foundCtry.ISO3,
+		CountryName:      ctryName,
+		Currency:         ccy,
+		MedianFormalWage: foundCity.MedianFormalWage,
+		RentIndex:        rIdx,
+		PropertyIndex:    pIdx,
+		CPIIndex:         cpi,
+		PolicyRate:       foundCtry.PolicyRate,
+		FXRate:           fx,
+		MonthlyDepthUSD:  depth,
+		NeedsPromotion:   true,
+	}, nil
 }
 
 type takeMortgageHandler struct{ eng *Engine }
@@ -3897,7 +4090,8 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	propClass := modern.NormalizePropertyClass(p.PropertyClass)
 	isCRE := modern.IsCommercialPropertyClass(propClass)
-	if isCRE && p.IsPrimary {
+	isIncomeOnly := modern.IsIncomeOnlyPropertyClass(propClass)
+	if isIncomeOnly && (p.IsPrimary || p.UseMode == modern.PropUsePrimary) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
 			PrereqTextEN: "Residential home",
@@ -3905,16 +4099,86 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Detail:       "commercial real estate cannot be primary residence",
 		}
 	}
+	if p.UseMode == modern.PropUseVacation && isIncomeOnly {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Residential home",
+			PrereqTextRU: "Жилая недвижимость",
+			Detail:       "vacation home requires residential property",
+		}
+	}
 	propTier := p.PropertyTier
 	if propTier == "" {
-		if isCRE {
+		switch {
+		case isCRE:
 			propTier = modern.CommGradeMid
-		} else {
+		case modern.IsMultifamilyPropertyClass(propClass):
+			propTier = modern.MFGrade4Plex
+		case modern.IsLandAgriPropertyClass(propClass):
+			propTier = modern.LandGradeSmallPlot
+		default:
 			propTier = modern.Tier1BR
 		}
 	}
 
+	useMode := p.UseMode
+	if useMode == "" {
+		if p.IsPrimary {
+			useMode = modern.PropUsePrimary
+		} else if isCRE {
+			useMode = modern.PropUseCommercialRent
+		} else {
+			useMode = modern.PropUseRental
+		}
+	}
+	if isCRE {
+		useMode = modern.PropUseCommercialRent
+		p.IsPrimary = false
+	} else if isIncomeOnly {
+		useMode = modern.PropUseRental
+		p.IsPrimary = false
+	} else if useMode == modern.PropUseVacation {
+		p.IsPrimary = false
+	} else if useMode == modern.PropUsePrimary {
+		p.IsPrimary = true
+	} else {
+		useMode = modern.PropUseRental
+		p.IsPrimary = false
+	}
+
+	if p.Distressed {
+		if modern.IsLandAgriPropertyClass(propClass) || propTier == modern.TierPrivateIsland ||
+			propTier == modern.MFGrade40Unit || isCRE {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Eligible Tier",
+				PrereqTextRU: "Подходящий тип",
+				Detail:       "distressed fixer-upper not available",
+			}
+		}
+	}
+
+	var spouseID kernel.EntityID
+	var spouseEnt *kernel.Entity
+	if p.JointWithSpouse {
+		spouseID, spouseEnt = findLivingSpouseOrCivilPartner(state, actor.ID)
+		if spouseID == 0 || spouseEnt == nil {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Spouse / Partner",
+				PrereqTextRU: "Супруг / Партнёр",
+				Detail:       "joint_mortgage_requires_spouse",
+			}
+		}
+	}
+
 	cs := actor.BaseStats["core:stat:credit_score"]
+	if spouseEnt != nil {
+		sc := spouseEnt.BaseStats["core:stat:credit_score"]
+		if blend := 0.6*cs + 0.4*sc; blend > cs {
+			cs = blend
+		}
+	}
 	if !p.CashPurchase {
 		if state.Clock.Tick < pc.MortgageLockUntilTick || state.Clock.Tick < pc.BankruptUntilTick {
 			lockUntil := pc.MortgageLockUntilTick
@@ -3942,10 +4206,15 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 
 	cityID := p.CityID
-	if cityID == 0 {
+	targetDefID := strings.TrimSpace(p.TargetCityDefID)
+	if cityID == 0 && targetDefID == "" {
 		cityID = pc.ResidenceCityID
 	}
-	if p.IsPrimary && cityID != pc.ResidenceCityID {
+	tgtCtx, err := h.eng.resolveRealEstateCityContext(state, "en", cityID, targetDefID)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if p.IsPrimary && tgtCtx.CityID != pc.ResidenceCityID {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
 			PrereqTextEN: "Local city",
@@ -3953,29 +4222,23 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Detail:       "primary residence must be in current residence city",
 		}
 	}
-	cityEnt := state.Entities.Get(cityID)
-	city, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: invalid city %d", ErrInvalidCommand, cityID)
-	}
-	countryEnt := state.Entities.Get(city.CountryID)
-	cc, ok, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, h.eng.Components, modern.CompCountry)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
-	}
+
 	citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
-	if !modern.HasCitizenship(pc, citISO, cc.ISO3) {
-		if hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), cc.ISO3); !hasBloc {
-			if av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, state.Clock.Tick); av != nil && (av.Kind == modern.VisaDigitalNomad || av.Kind == modern.VisaShortStay) {
-				return ActionPlan{}, &ActionBlockedError{
-					Status:       wire.ActionStatusBlocked,
-					PrereqTextEN: "Long-Term Residency",
-					PrereqTextRU: "Долгосрочный ВНЖ",
-					Detail:       "nomad_visa_forbids_mortgage",
-				}
+	cits := modern.EffectiveCitizenships(pc, citISO)
+	hasBloc, _ := modern.SharesMobilityBloc(cits, tgtCtx.CountryISO3)
+	av := modern.FindActiveVisa(pc.ActiveVisas, tgtCtx.CountryISO3, state.Clock.Tick)
+	if !modern.HasCitizenship(pc, citISO, tgtCtx.CountryISO3) && !hasBloc {
+		if !p.CashPurchase && av != nil && (av.Kind == modern.VisaDigitalNomad || av.Kind == modern.VisaShortStay) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Long-Term Residency",
+				PrereqTextRU: "Долгосрочный ВНЖ",
+				Detail:       "nomad_visa_forbids_mortgage",
 			}
 		}
 	}
+	isPR := av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaInvestor)
+	foreignPol := modern.LookupForeignRealEstatePolicy(cits, hasBloc, isPR, tgtCtx.CountryISO3)
 
 	if p.CashPurchase {
 		p.DownPayment = p.PurchasePrice
@@ -3987,6 +4250,19 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: invalid mortgage price/down payment", ErrInvalidCommand)
 	}
 
+	marketBasis := p.PurchasePrice
+	if p.Distressed {
+		if mb, mErr := kernel.MulDiv(p.PurchasePrice, 100, 75); mErr == nil && mb > marketBasis {
+			marketBasis = mb
+		}
+	}
+	stampDuty := kernel.Amount(0)
+	if foreignPol.StampDutyBps > 0 {
+		if sd, mErr := kernel.MulDiv(p.PurchasePrice, foreignPol.StampDutyBps, 10_000); mErr == nil && sd > 0 {
+			stampDuty = sd
+		}
+	}
+
 	rateType := p.RateType
 	if rateType != modern.RateTypeVariable {
 		rateType = modern.RateTypeFixed
@@ -3996,47 +4272,95 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		termMonths = 240
 	}
 
-	spreadAdd, creditCrisis, _ := macroCreditHooks(state, h.eng.Components, city.CountryID)
+	var spreadAdd float64
+	var creditCrisis bool
+	if tgtCtx.CountryID != 0 {
+		spreadAdd, creditCrisis, _ = macroCreditHooks(state, h.eng.Components, tgtCtx.CountryID)
+	}
+	spreadAdd += foreignPol.RateSpreadAdd
+
 	var monthlyPayment kernel.Amount
 	var annualRate, baseSpread, pmiSpread float64
 	if !p.CashPurchase {
 		minPct := int64(20)
-		if isCRE {
+		if isIncomeOnly {
 			minPct = 25
 			if creditCrisis {
 				minPct = 35
 			}
-		} else if p.PropertyTier != "" && p.IsPrimary && cs >= 700 {
+		} else if p.PropertyTier != "" && p.IsPrimary && cs >= 700 && !foreignPol.IsForeign {
 			minPct = 10
+		}
+		if foreignPol.IsForeign {
+			if fMin := int64(100 - foreignPol.MaxLTVPct); fMin > minPct {
+				minPct = fMin
+			}
+		}
+		if p.Distressed && minPct < 25 {
+			minPct = 25
 		}
 		minDown, _ := kernel.MulDiv(p.PurchasePrice, minPct, 100)
 		if p.DownPayment < minDown {
 			return ActionPlan{}, fmt.Errorf("%w: minimum %d%% down payment required (%d)", ErrInvalidCommand, minPct, minDown)
 		}
 	}
-	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.DownPayment) {
+
+	var spouseDownPay, spouseStampPay kernel.Amount
+	if spouseID != 0 {
+		halfDown := p.DownPayment / 2
+		halfStamp := stampDuty / 2
+		spouseAvailTarget := maxAffordableInTargetCcy(state, spouseID, tgtCtx.Currency, halfDown+halfStamp, tgtCtx.FXRate)
+		spouseDownPay = min(spouseAvailTarget, halfDown)
+		remSpouse := max(spouseAvailTarget-spouseDownPay, 0)
+		spouseStampPay = min(remSpouse, halfStamp)
+	}
+	actorCashReq := (p.DownPayment - spouseDownPay) + (stampDuty - spouseStampPay)
+	if !canAffordWithAutoFX(state, actor.ID, tgtCtx.Currency, resCC.Currency, actorCashReq, tgtCtx.FXRate) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: p.DownPayment,
-			RequiredCcy:   cc.Currency,
+			RequiredMinor: actorCashReq,
+			RequiredCcy:   tgtCtx.Currency,
 			Detail:        "insufficient funds for down payment",
 		}
 	}
 
-	existingDebtLocal := h.eng.activeMonthlyDebtLocal(state, actor.ID, cc.Currency)
+	// Compute income & existing debt safely in residence currency, then convert to target currency via tgtCtx.FXRate/resFX.
+	resFX := state.Ledger.FXRates[resCC.Currency]
+	if resFX <= 0 {
+		resFX = 1.0
+	}
+	convertResToTarget := func(amt kernel.Amount) kernel.Amount {
+		if amt == 0 || resCC.Currency == tgtCtx.Currency {
+			return amt
+		}
+		return kernel.Amount(math.Round(float64(amt) * (tgtCtx.FXRate / resFX)))
+	}
+	existingDebtLocal := convertResToTarget(h.eng.activeMonthlyDebtLocal(state, actor.ID, resCC.Currency))
+
 	if !p.CashPurchase {
 		loanPrincipal := p.PurchasePrice - p.DownPayment
 		ltv := float64(loanPrincipal) / float64(p.PurchasePrice)
-		policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
-		annualRate, baseSpread, pmiSpread = modern.ComputeMortgageAnnualRate(policyRate, cs, propClass, p.IsPrimary, rateType, termMonths, ltv, spreadAdd)
+		annualRate, baseSpread, pmiSpread = modern.ComputeMortgageAnnualRate(tgtCtx.PolicyRate, cs, propClass, p.IsPrimary, rateType, termMonths, ltv, spreadAdd)
 		monthlyPayment = modern.AmortizedMonthlyPayment(loanPrincipal, annualRate, termMonths)
 
-		// Hardened DTI <= 45% check (tightens to 36% during active Credit Crisis).
-		monthlyIncomeLocal := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
+		actorIncRes := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, resCC)
 		if careerComp, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && careerComp.MonthlySalary > 0 {
-			gross := modern.ConvertCurrencyFX(state, careerComp.MonthlySalary, careerComp.Currency, cc.Currency)
-			if gross+h.eng.monthlyPassiveIncomeLocal(state, actor, cc) > monthlyIncomeLocal {
-				monthlyIncomeLocal = gross + h.eng.monthlyPassiveIncomeLocal(state, actor, cc)
+			grossRes := modern.ConvertCurrencyFX(state, careerComp.MonthlySalary, careerComp.Currency, resCC.Currency)
+			if passiveRes := h.eng.monthlyPassiveIncomeLocal(state, actor, resCC); grossRes+passiveRes > actorIncRes {
+				actorIncRes = grossRes + passiveRes
+			}
+		}
+		monthlyIncomeLocal := convertResToTarget(actorIncRes)
+		if spouseEnt != nil {
+			if spPC, hasSPC, _ := kernel.GetComponent[modern.PersonComponent](spouseEnt, h.eng.Components, modern.CompPerson); hasSPC {
+				spIncRes := h.eng.qualifyingMonthlyIncomeLocal(state, spouseEnt, spPC, resCC)
+				if spCar, hasSC, _ := kernel.GetComponent[modern.CareerComponent](spouseEnt, h.eng.Components, modern.CompCareer); hasSC && spCar.MonthlySalary > 0 {
+					grossSp := modern.ConvertCurrencyFX(state, spCar.MonthlySalary, spCar.Currency, resCC.Currency)
+					if passiveSp := h.eng.monthlyPassiveIncomeLocal(state, spouseEnt, resCC); grossSp+passiveSp > spIncRes {
+						spIncRes = grossSp + passiveSp
+					}
+				}
+				monthlyIncomeLocal += convertResToTarget(spIncRes)
 			}
 		}
 		dtiCapPct := int64(45)
@@ -4051,22 +4375,17 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 				PrereqTextRU: "Доход/DTI",
 				Detail: fmt.Sprintf("mortgage fails %d%% DTI underwriting (payment %s > allowed %s)",
 					dtiCapPct,
-					h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, cc.Currency),
-					h.eng.FormatDisplayMoney(maxAllowedDebt, cc.Currency)),
+					h.eng.FormatDisplayMoney(monthlyPayment+existingDebtLocal, tgtCtx.Currency),
+					h.eng.FormatDisplayMoney(maxAllowedDebt, tgtCtx.Currency)),
 			}
 		}
 	}
 
-	var capHC int
-	if isCRE {
-		capHC = modern.LookupCommercialSpec(propClass, propTier).CapacityHeadcount
-	} else {
-		rs := modern.LookupResidentialTier(propTier)
-		capHC = rs.AdultCap + rs.ChildCap
-	}
-	propIdx := city.PropertyIndex
-	if propIdx <= 0 {
-		propIdx = 1.0
+	scaledTargetWage := modern.ScaledNominalAmount(tgtCtx.MedianFormalWage, tgtCtx.CPIIndex, state.RedenomFactor[tgtCtx.Currency])
+	_, estMonthlyRent, _, capHC := modern.EstimatePropertyMarketQuote(scaledTargetWage, tgtCtx.RentIndex, tgtCtx.PropertyIndex, propClass, propTier)
+	totalUnits := 0
+	if modern.IsMultifamilyPropertyClass(propClass) {
+		totalUnits = modern.LookupMultifamilySpec(propTier).Units
 	}
 
 	var oldLeaseID kernel.ContractID
@@ -4085,43 +4404,66 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	mortDeltaEN := "100% Cash"
 	mortDeltaRU := "100% Наличными"
 	if !p.CashPurchase {
-		mortDeltaEN = "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/mo"
-		mortDeltaRU = "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/мес."
+		mortDeltaEN = "+" + h.eng.FormatDisplayMoney(monthlyPayment, tgtCtx.Currency) + "/mo"
+		mortDeltaRU = "+" + h.eng.FormatDisplayMoney(monthlyPayment, tgtCtx.Currency) + "/мес."
 	}
 
-	baseCPI := cc.CPIIndex
-	if baseCPI <= 0 {
-		baseCPI = 1.0
+	deltas := []PlanDelta{
+		{
+			Label:  kernel.NewTextRef("modern.delta.property", nil),
+			Before: h.eng.FormatDisplayMoney(0, tgtCtx.Currency),
+			After:  h.eng.FormatDisplayMoney(marketBasis, tgtCtx.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(p.DownPayment-spouseDownPay, tgtCtx.Currency),
+		},
+		{
+			Label:    kernel.NewTextRef("modern.delta.mortgage", nil),
+			Before:   h.eng.FormatDisplayMoney(existingDebtLocal, tgtCtx.Currency),
+			After:    h.eng.FormatDisplayMoney(existingDebtLocal+monthlyPayment, tgtCtx.Currency),
+			Delta:    mortDeltaEN,
+			DeltaRef: bilingualRef(mortDeltaEN, mortDeltaRU),
+		},
+	}
+	if stampDuty > 0 {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.stamp_duty", nil),
+			Before: fmt.Sprintf("%.1f%%", float64(foreignPol.StampDutyBps)/100.0),
+			After:  h.eng.FormatDisplayMoney(stampDuty, tgtCtx.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(stampDuty-spouseStampPay, tgtCtx.Currency),
+		})
+	}
+	if p.JointWithSpouse {
+		deltas = append(deltas, PlanDelta{
+			Label:    kernel.NewTextRef("modern.delta.co_owner", nil),
+			Before:   "100%",
+			After:    "50% / 50%",
+			Delta:    fmt.Sprintf("-%s", h.eng.FormatDisplayMoney(spouseDownPay+spouseStampPay, tgtCtx.Currency)),
+			DeltaRef: bilingualRef("Spouse Share", "Доля супруга"),
+		})
 	}
 
 	return ActionPlan{
-		CommandType: CmdTakeMortgage,
-		GuaranteedDeltas: []PlanDelta{
-			{
-				Label:  kernel.NewTextRef("modern.delta.property", nil),
-				Before: h.eng.FormatDisplayMoney(0, cc.Currency),
-				After:  h.eng.FormatDisplayMoney(p.PurchasePrice, cc.Currency),
-				Delta:  "-" + h.eng.FormatDisplayMoney(p.DownPayment, cc.Currency),
-			},
-			{
-				Label:    kernel.NewTextRef("modern.delta.mortgage", nil),
-				Before:   h.eng.FormatDisplayMoney(existingDebtLocal, cc.Currency),
-				After:    h.eng.FormatDisplayMoney(existingDebtLocal+monthlyPayment, cc.Currency),
-				Delta:    mortDeltaEN,
-				DeltaRef: bilingualRef(mortDeltaEN, mortDeltaRU),
-			},
-		},
-		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		CommandType:      CmdTakeMortgage,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: takeMortgagePlan{
 			ActorID:          actor.ID,
-			CityID:           cityID,
-			CountryID:        city.CountryID,
-			Currency:         cc.Currency,
+			SpouseID:         spouseID,
+			CityID:           tgtCtx.CityID,
+			TargetCityDefID:  tgtCtx.CityDefID,
+			NeedsPromotion:   tgtCtx.NeedsPromotion,
+			CountryID:        tgtCtx.CountryID,
+			CountryISO3:      tgtCtx.CountryISO3,
+			Currency:         tgtCtx.Currency,
 			ResCcy:           resCC.Currency,
-			HHPoolID:         cc.HouseholdPoolID,
-			LenderID:         cc.CentralBankID,
+			HHPoolID:         tgtCtx.HHPoolID,
+			TreasuryID:       tgtCtx.TreasuryID,
+			LenderID:         tgtCtx.LenderID,
 			PurchasePrice:    p.PurchasePrice,
+			MarketValueBasis: marketBasis,
 			DownPayment:      p.DownPayment,
+			SpouseDownPay:    spouseDownPay,
+			StampDuty:        stampDuty,
+			SpouseStampPay:   spouseStampPay,
 			MonthlyPayment:   monthlyPayment,
 			AnnualRate:       annualRate,
 			BaseSpread:       baseSpread,
@@ -4129,13 +4471,18 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			RateType:         rateType,
 			TermMonths:       termMonths,
 			IsPrimary:        p.IsPrimary,
+			UseMode:          useMode,
 			CashPurchase:     p.CashPurchase,
+			JointWithSpouse:  p.JointWithSpouse,
+			Distressed:       p.Distressed,
 			PropertyClass:    propClass,
 			PropertyTier:     propTier,
-			PropIndex:        propIdx,
-			BaseCPIIndex:     baseCPI,
+			EstMonthlyRent:   estMonthlyRent,
+			TotalUnits:       totalUnits,
+			PropIndex:        tgtCtx.PropertyIndex,
+			BaseCPIIndex:     tgtCtx.CPIIndex,
 			CapacityHC:       capHC,
-			DepthUSD:         city.MonthlyDepthUSD,
+			DepthUSD:         tgtCtx.MonthlyDepthUSD,
 			OldLeaseID:       oldLeaseID,
 			OldLeaseDeposit:  oldLeaseDeposit,
 			OldLeaseCcy:      oldLeaseCcy,
@@ -4150,6 +4497,23 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		return fmt.Errorf("%w: invalid take_mortgage plan", ErrInvalidCommand)
 	}
 	ws := ctx.State
+	if p.NeedsPromotion && p.TargetCityDefID != "" {
+		promotedCtryID, promotedCityID, err := h.eng.PromoteCityToActive(p.TargetCityDefID)
+		if err != nil {
+			return err
+		}
+		p.CountryID = promotedCtryID
+		p.CityID = promotedCityID
+		if ctEnt := ws.Entities.Get(promotedCtryID); ctEnt != nil {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, ctx.Components, modern.CompCountry); hasCC {
+				p.Currency = cc.Currency
+				p.HHPoolID = cc.HouseholdPoolID
+				p.TreasuryID = cc.TreasuryID
+				p.LenderID = cc.CentralBankID
+			}
+		}
+	}
+
 	depth := p.DepthUSD
 	if depth <= 0 {
 		depth = 1_000_000_000
@@ -4158,14 +4522,40 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	if p.CashPurchase {
 		payReason = "property:cash_purchase"
 	}
-	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, p.DownPayment, depth, payReason); err != nil {
-		return err
+	actorDown := p.DownPayment - p.SpouseDownPay
+	if actorDown > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.ResCcy, actorDown, depth, payReason); err != nil {
+			return err
+		}
 	}
+	if p.SpouseDownPay > 0 && p.SpouseID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.SpouseID, p.HHPoolID, p.Currency, p.ResCcy, p.SpouseDownPay, depth, payReason+":co_owner"); err != nil {
+			return err
+		}
+	}
+	if p.StampDuty > 0 && p.TreasuryID != 0 {
+		actorStamp := p.StampDuty - p.SpouseStampPay
+		if actorStamp > 0 {
+			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.ResCcy, actorStamp, depth, "property:foreign_stamp_duty"); err != nil {
+				return err
+			}
+		}
+		if p.SpouseStampPay > 0 && p.SpouseID != 0 {
+			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.SpouseID, p.TreasuryID, p.Currency, p.ResCcy, p.SpouseStampPay, depth, "property:foreign_stamp_duty:co_owner"); err != nil {
+				return err
+			}
+		}
+	}
+
 	defID := "modern:property:residential"
 	nameKey := "modern.property.name"
 	if modern.IsCommercialPropertyClass(p.PropertyClass) {
 		defID = "modern:property:" + p.PropertyClass
 		nameKey = "modern.property.cre_name"
+	} else if modern.IsMultifamilyPropertyClass(p.PropertyClass) {
+		defID = "modern:property:" + p.PropertyClass
+	} else if modern.IsLandAgriPropertyClass(p.PropertyClass) {
+		defID = "modern:property:" + p.PropertyClass
 	}
 	propEnt := ws.Entities.Add(kernel.Entity{
 		Kind:      kernel.KindProperty,
@@ -4174,22 +4564,50 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
+	cond := 100.0
+	vacMo := 0
+	var monthlyRent kernel.Amount
+	if modern.IsMultifamilyPropertyClass(p.PropertyClass) || modern.IsLandAgriPropertyClass(p.PropertyClass) {
+		monthlyRent = p.EstMonthlyRent
+	}
+	if p.Distressed {
+		cond = 38.0
+		vacMo = 3
+	}
+	var coOwnerID kernel.EntityID
+	var coShareBps int64
+	if p.JointWithSpouse && p.SpouseID != 0 {
+		coOwnerID = p.SpouseID
+		coShareBps = 5000
+	}
 	propComp := modern.PropertyComponent{
 		CityID:                p.CityID,
 		Currency:              p.Currency,
 		PurchasePrice:         p.PurchasePrice,
+		MarketValueBasis:      p.MarketValueBasis,
+		PurchaseStampDuty:     p.StampDuty,
 		CurrentValue:          p.PurchasePrice,
+		MonthlyRent:           monthlyRent,
 		IsPrimary:             p.IsPrimary,
+		UseMode:               p.UseMode,
 		OccupancyLockUntil:    ws.Clock.Tick + 12,
+		VacantMonths:          vacMo,
 		PropertyClass:         p.PropertyClass,
 		PropertyTier:          p.PropertyTier,
 		BaselinePropertyIndex: p.PropIndex,
 		BaselineCPIIndex:      p.BaseCPIIndex,
-		Condition:             100.0,
+		Condition:             cond,
 		RentAskMult:           1.0,
 		CapacityHeadcount:     p.CapacityHC,
 		AcquiredTick:          ws.Clock.Tick,
+		CoOwnerID:             coOwnerID,
+		CoOwnerShareBps:       coShareBps,
+		JointMortgage:         p.JointWithSpouse && !p.CashPurchase,
+		DistressedPurchase:    p.Distressed,
+		TotalUnits:            p.TotalUnits,
+		OccupiedUnits:         p.TotalUnits,
 	}
+	propComp.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(propComp, p.PropIndex, p.BaseCPIIndex)
 
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 	if !p.CashPurchase && p.PurchasePrice > p.DownPayment {
@@ -4227,6 +4645,12 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			resetCadence = 12
 			nextReset = ws.Clock.Tick + 12
 		}
+		var coBorrowID kernel.EntityID
+		var coBorrowBps int64
+		if p.JointWithSpouse && p.SpouseID != 0 {
+			coBorrowID = p.SpouseID
+			coBorrowBps = 5000
+		}
 		_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, modern.LoanComponent{
 			LoanKind:           modern.LoanKindMortgage,
 			RateType:           p.RateType,
@@ -4245,6 +4669,8 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			ResetCadenceTicks:  resetCadence,
 			NextResetTick:      nextReset,
 			PMISpread:          p.PMISpread,
+			CoBorrowerID:       coBorrowID,
+			CoBorrowerShareBps: coBorrowBps,
 		})
 		ws.Graph.Add(kernel.Relation{From: p.ActorID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
 		propComp.LoanEntityID = loanEnt.ID
@@ -4282,6 +4708,47 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		"City": kernel.EntityParam(p.CityID),
 	}), nil)
 	return nil
+}
+
+func maxAffordableInTargetCcy(ws *kernel.WorldState, personID kernel.EntityID, reqCcy kernel.ResourceID, maxTarget kernel.Amount, fallbackFX float64) kernel.Amount {
+	if maxTarget <= 0 {
+		return 0
+	}
+	if canAffordWithAutoFX(ws, personID, reqCcy, reqCcy, maxTarget, fallbackFX) {
+		return maxTarget
+	}
+	lo, hi := kernel.Amount(0), maxTarget
+	best := kernel.Amount(0)
+	for lo <= hi {
+		mid := lo + (hi-lo)/2
+		if canAffordWithAutoFX(ws, personID, reqCcy, reqCcy, mid, fallbackFX) {
+			best = mid
+			lo = mid + 1
+		} else {
+			hi = mid - 1
+		}
+	}
+	return best
+}
+
+func findLivingSpouseOrCivilPartner(ws *kernel.WorldState, actorID kernel.EntityID) (kernel.EntityID, *kernel.Entity) {
+	if ws == nil || ws.Graph == nil {
+		return 0, nil
+	}
+	var ids []kernel.EntityID
+	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, e := range ws.Graph.Outgoing(actorID, kind) {
+			otherID := e.OtherEnd(actorID)
+			if oEnt := ws.Entities.Get(otherID); oEnt != nil && oEnt.Alive {
+				ids = append(ids, otherID)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	slices.Sort(ids)
+	return ids[0], ws.Entities.Get(ids[0])
 }
 
 // cleanupActorCityRelocationHousingAndJob closes prior rental leases, demotes foreign primary homes,
@@ -4385,6 +4852,7 @@ func clearOtherPrimaryResidences(ws *kernel.WorldState, comps *kernel.ComponentR
 			continue
 		}
 		prop.IsPrimary = false
+		prop.UseMode = modern.PropUseRental
 		if keepPropID != 0 || (currentCityID != 0 && prop.CityID != currentCityID) {
 			prop.ManagedByAgency = true
 		}
@@ -4470,57 +4938,162 @@ func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
 	}
 }
 
-// EstimatePropertyQuote computes deterministic purchase quotes for any residential tier or commercial class/grade.
+// EstimatePropertyQuote computes deterministic purchase quotes for any local residential tier or commercial class/grade.
 func (e *Engine) EstimatePropertyQuote(lang, propClass, propTier, rateType string, termMonths int, isPrimary bool) *HomeMortgageQuoteView {
+	useMode := modern.PropUseRental
+	if isPrimary {
+		useMode = modern.PropUsePrimary
+	}
+	return e.EstimatePropertyQuoteForCity(lang, 0, "", propClass, propTier, rateType, termMonths, useMode, false, false)
+}
+
+// EstimatePropertyQuoteForCity computes deterministic purchase quotes across local/global/unpromoted cities,
+// vacation/income classes, foreign stamp duty/LTV limits, spousal co-ownership, and distressed fixer-uppers.
+func (e *Engine) EstimatePropertyQuoteForCity(
+	lang string,
+	cityID kernel.EntityID,
+	cityDefID string,
+	propClass, propTier, rateType string,
+	termMonths int,
+	useMode string,
+	jointSpouse, distressed bool,
+) *HomeMortgageQuoteView {
 	if e == nil || e.State == nil {
 		return nil
 	}
 	ws := e.State
-	actor, pc, city, cc, err := e.activeActorContext(ws)
+	actor, pc, _, _, err := e.activeActorContext(ws)
 	if err != nil {
 		return nil
 	}
-	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
-	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
-	if cityEnt == nil || countryEnt == nil {
+	if cityID == 0 && strings.TrimSpace(cityDefID) == "" {
+		cityID = pc.ResidenceCityID
+	}
+	tgtCtx, err := e.resolveRealEstateCityContext(ws, lang, cityID, cityDefID)
+	if err != nil {
 		return nil
 	}
 	cls := modern.NormalizePropertyClass(propClass)
 	isCRE := modern.IsCommercialPropertyClass(cls)
-	if isCRE {
-		isPrimary = false
-	}
+	isIncomeOnly := modern.IsIncomeOnlyPropertyClass(cls)
 	if propTier == "" {
-		if isCRE {
+		switch {
+		case isCRE:
 			propTier = modern.CommGradeMid
-		} else {
+		case modern.IsMultifamilyPropertyClass(cls):
+			propTier = modern.MFGrade4Plex
+		case modern.IsLandAgriPropertyClass(cls):
+			propTier = modern.LandGradeSmallPlot
+		default:
 			propTier = modern.Tier1BR
 		}
 	}
+	isPrimary := false
+	effUseMode := useMode
+	switch {
+	case isCRE:
+		effUseMode = modern.PropUseCommercialRent
+	case isIncomeOnly:
+		effUseMode = modern.PropUseRental
+	case useMode == modern.PropUseVacation:
+		effUseMode = modern.PropUseVacation
+	case useMode == modern.PropUsePrimary && tgtCtx.CityID == pc.ResidenceCityID:
+		effUseMode = modern.PropUsePrimary
+		isPrimary = true
+	default:
+		effUseMode = modern.PropUseRental
+	}
+
+	distressedAllowed := !modern.IsLandAgriPropertyClass(cls) && !isCRE &&
+		propTier != modern.TierPrivateIsland && propTier != modern.MFGrade40Unit
+	if !distressedAllowed {
+		distressed = false
+	}
+
 	if rateType != modern.RateTypeVariable {
 		rateType = modern.RateTypeFixed
 	}
 	if termMonths != 180 && termMonths != 240 && termMonths != 360 {
 		termMonths = 240
 	}
-	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-	purchasePrice, _, floorSqm, _ := modern.EstimatePropertyMarketQuote(scaledWage, city.RentIndex, city.PropertyIndex, cls, propTier)
-	areaSqm := float64(floorSqm)
-	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]
-	cs := actor.BaseStats["core:stat:credit_score"]
-	spreadAdd, creditCrisis, _ := macroCreditHooks(ws, e.Components, city.CountryID)
-	annualRate, _, pmiSpread := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, 0.80, spreadAdd)
 
-	pcts := []int{20, 30, 50, 100}
-	if isCRE {
-		if creditCrisis {
-			pcts = []int{35, 50, 100}
-		} else {
-			pcts = []int{25, 35, 50, 100}
-		}
-	} else if isPrimary && cs >= 700 {
-		pcts = []int{10, 20, 35, 100}
+	scaledWage := modern.ScaledNominalAmount(tgtCtx.MedianFormalWage, tgtCtx.CPIIndex, ws.RedenomFactor[tgtCtx.Currency])
+	marketPrice, estMonthlyRent, floorSqm, _ := modern.EstimatePropertyMarketQuote(scaledWage, tgtCtx.RentIndex, tgtCtx.PropertyIndex, cls, propTier)
+	purchasePrice := marketPrice
+	if distressed {
+		purchasePrice = modern.DistressedDiscountedPrice(marketPrice)
 	}
+	areaSqm := float64(floorSqm)
+
+	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+	cits := modern.EffectiveCitizenships(pc, citISO)
+	hasBloc, _ := modern.SharesMobilityBloc(cits, tgtCtx.CountryISO3)
+	av := modern.FindActiveVisa(pc.ActiveVisas, tgtCtx.CountryISO3, ws.Clock.Tick)
+	isPR := av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaInvestor)
+	foreignPol := modern.LookupForeignRealEstatePolicy(cits, hasBloc, isPR, tgtCtx.CountryISO3)
+
+	stampDutyLocal := kernel.Amount(0)
+	if foreignPol.StampDutyBps > 0 {
+		stampDutyLocal, _ = kernel.MulDiv(purchasePrice, foreignPol.StampDutyBps, 10_000)
+	}
+
+	var gvMinText string
+	var gvEligible bool
+	mobProf := modern.CountryMobilityProfileForISO(tgtCtx.CountryISO3, 45_000)
+	if mobProf.GoldenVisaAllowRealEstate && mobProf.GoldenVisaMinUSD > 0 {
+		gvMinLocal := modern.ScaleUSDReal2026ToLocal(mobProf.GoldenVisaMinUSD, 1.0, tgtCtx.FXRate)
+		gvMinText = e.FormatDisplayMoney(gvMinLocal, tgtCtx.Currency)
+		gvEligible = purchasePrice >= gvMinLocal
+	}
+
+	spouseID, spouseEnt := findLivingSpouseOrCivilPartner(ws, actor.ID)
+	spouseEligible := spouseID != 0 && spouseEnt != nil
+	if !spouseEligible {
+		jointSpouse = false
+	}
+
+	cs := actor.BaseStats["core:stat:credit_score"]
+	if jointSpouse && spouseEnt != nil {
+		if blend := 0.6*cs + 0.4*spouseEnt.BaseStats["core:stat:credit_score"]; blend > cs {
+			cs = blend
+		}
+	}
+	var spreadAdd float64
+	var creditCrisis bool
+	if tgtCtx.CountryID != 0 {
+		spreadAdd, creditCrisis, _ = macroCreditHooks(ws, e.Components, tgtCtx.CountryID)
+	}
+	spreadAdd += foreignPol.RateSpreadAdd
+	annualRate, _, pmiSpread := modern.ComputeMortgageAnnualRate(tgtCtx.PolicyRate, cs, cls, isPrimary, rateType, termMonths, 0.80, spreadAdd)
+
+	minDownPct := 20
+	if isIncomeOnly {
+		if creditCrisis {
+			minDownPct = 35
+		} else {
+			minDownPct = 25
+		}
+	} else if isPrimary && cs >= 700 && !foreignPol.IsForeign {
+		minDownPct = 10
+	}
+	if foreignPol.IsForeign {
+		if fDown := 100 - foreignPol.MaxLTVPct; fDown > minDownPct {
+			minDownPct = fDown
+		}
+	}
+	if distressed && minDownPct < 25 {
+		minDownPct = 25
+	}
+	var pcts []int
+	for _, cPct := range []int{minDownPct, minDownPct + 10, 50, 100} {
+		if cPct > 100 {
+			cPct = 100
+		}
+		if !slices.Contains(pcts, cPct) {
+			pcts = append(pcts, cPct)
+		}
+	}
+
 	presets := make([]MortgagePresetRow, 0, len(pcts))
 	for _, pct := range pcts {
 		cashPurchase := pct == 100
@@ -4530,22 +5103,26 @@ func (e *Engine) EstimatePropertyQuote(lang, propClass, propTier, rateType strin
 			downAmt, _ = kernel.MulDiv(purchasePrice, int64(pct), 100)
 			loanAmt := purchasePrice - downAmt
 			ltv := float64(loanAmt) / float64(purchasePrice)
-			tierRate, _, _ := modern.ComputeMortgageAnnualRate(policyRate, cs, cls, isPrimary, rateType, termMonths, ltv, spreadAdd)
+			tierRate, _, _ := modern.ComputeMortgageAnnualRate(tgtCtx.PolicyRate, cs, cls, isPrimary, rateType, termMonths, ltv, spreadAdd)
 			monthlyPmt = modern.AmortizedMonthlyPayment(loanAmt, tierRate, termMonths)
 		}
 		raw, _ := MarshalPayload(TakeMortgagePayload{
-			CityID:        pc.ResidenceCityID,
-			PurchasePrice: purchasePrice,
-			DownPayment:   downAmt,
-			IsPrimary:     isPrimary,
-			PropertyClass: cls,
-			PropertyTier:  propTier,
-			RateType:      rateType,
-			TermMonths:    termMonths,
-			CashPurchase:  cashPurchase,
+			CityID:          tgtCtx.CityID,
+			TargetCityDefID: tgtCtx.CityDefID,
+			PurchasePrice:   purchasePrice,
+			DownPayment:     downAmt,
+			IsPrimary:       isPrimary,
+			UseMode:         effUseMode,
+			PropertyClass:   cls,
+			PropertyTier:    propTier,
+			RateType:        rateType,
+			TermMonths:      termMonths,
+			CashPurchase:    cashPurchase,
+			JointWithSpouse: jointSpouse,
+			Distressed:      distressed,
 		})
 		prev := e.Preview(lang, kernel.CommandEnvelope{Type: CmdTakeMortgage, Payload: raw})
-		pmtTxt := e.FormatDisplayMoney(monthlyPmt, cc.Currency)
+		pmtTxt := e.FormatDisplayMoney(monthlyPmt, tgtCtx.Currency)
 		if cashPurchase {
 			pmtTxt = pickLangLocal(lang, "100% Cash", "100% Нал.")
 		}
@@ -4553,30 +5130,256 @@ func (e *Engine) EstimatePropertyQuote(lang, propClass, propTier, rateType strin
 			DownPct:             pct,
 			DownPaymentLocal:    downAmt,
 			MonthlyPaymentLocal: monthlyPmt,
-			DownPaymentText:     e.FormatDisplayMoney(downAmt, cc.Currency),
+			DownPaymentText:     e.FormatDisplayMoney(downAmt, tgtCtx.Currency),
 			MonthlyPaymentText:  pmtTxt,
 			Preview:             prev,
 		})
 	}
-	return &HomeMortgageQuoteView{
-		CityID:             pc.ResidenceCityID,
-		CityName:           e.RenderTextRef(lang, cityEnt.NameRef),
-		Currency:           cc.Currency,
-		PurchasePriceLocal: purchasePrice,
-		PurchasePriceText:  e.FormatDisplayMoney(purchasePrice, cc.Currency),
-		FloorAreaSqm:       areaSqm,
-		FloorAreaText:      i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
-		AnnualRate:         annualRate,
-		TermMonths:         termMonths,
-		DefaultIsPrimary:   isPrimary,
-		CreditScore:        cs,
-		PropertyClass:      cls,
-		PropertyTier:       propTier,
-		RateType:           rateType,
-		PMISpread:          pmiSpread,
-		CashPurchaseText:   e.FormatDisplayMoney(purchasePrice, cc.Currency),
-		Presets:            presets,
+	unitsCnt := 0
+	if modern.IsMultifamilyPropertyClass(cls) {
+		unitsCnt = modern.LookupMultifamilySpec(propTier).Units
 	}
+	return &HomeMortgageQuoteView{
+		CityID:               tgtCtx.CityID,
+		TargetCityDefID:      tgtCtx.CityDefID,
+		CityName:             tgtCtx.CityName,
+		TargetISO3:           tgtCtx.CountryISO3,
+		CountryName:          tgtCtx.CountryName,
+		Currency:             tgtCtx.Currency,
+		PurchasePriceLocal:   purchasePrice,
+		PurchasePriceText:    e.FormatDisplayMoney(purchasePrice, tgtCtx.Currency),
+		EstMonthlyRentLocal:  estMonthlyRent,
+		EstMonthlyRentText:   e.FormatDisplayMoney(estMonthlyRent, tgtCtx.Currency),
+		FloorAreaSqm:         areaSqm,
+		FloorAreaText:        i18n.FormatArea(areaSqm, e.MeasurementUnits(), lang),
+		UnitsCount:           unitsCnt,
+		AnnualRate:           annualRate,
+		TermMonths:           termMonths,
+		DefaultIsPrimary:     isPrimary,
+		UseMode:              effUseMode,
+		UseModeText:          propertyUseModeLabel(lang, effUseMode),
+		CreditScore:          cs,
+		PropertyClass:        cls,
+		PropertyTier:         propTier,
+		RateType:             rateType,
+		PMISpread:            pmiSpread,
+		CashPurchaseText:     e.FormatDisplayMoney(purchasePrice, tgtCtx.Currency),
+		IsForeignBuyer:       foreignPol.IsForeign,
+		StampDutyBps:         foreignPol.StampDutyBps,
+		StampDutyLocal:       stampDutyLocal,
+		StampDutyText:        e.FormatDisplayMoney(stampDutyLocal, tgtCtx.Currency),
+		NonResidentMaxLTVPct: foreignPol.MaxLTVPct,
+		GoldenVisaREEligible: gvEligible,
+		GoldenVisaMinText:    gvMinText,
+		JointWithSpouse:      jointSpouse,
+		SpouseEligible:       spouseEligible,
+		Distressed:           distressed,
+		DistressedAllowed:    distressedAllowed,
+		Presets:              presets,
+	}
+}
+
+func (e *Engine) realEstateInterruptCostLocal(ws *kernel.WorldState, intr kernel.PendingInterrupt, choiceID string) (kernel.Amount, kernel.ResourceID, kernel.EntityID) {
+	if e == nil || ws == nil || intr.TargetID == 0 {
+		return 0, "", 0
+	}
+	propEnt := ws.Entities.Get(intr.TargetID)
+	if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {
+		return 0, "", 0
+	}
+	prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, e.Components, modern.CompProperty)
+	if !hasP {
+		return 0, "", 0
+	}
+	cEnt := ws.Entities.Get(prop.CityID)
+	if cEnt == nil {
+		return 0, "", 0
+	}
+	ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity)
+	if !hasCi {
+		return 0, "", 0
+	}
+	ctryEnt := ws.Entities.Get(ci.CountryID)
+	if ctryEnt == nil {
+		return 0, "", 0
+	}
+	cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, e.Components, modern.CompCountry)
+	if !hasCC {
+		return 0, "", 0
+	}
+	fx := ws.Ledger.FXRates[prop.Currency]
+	if fx <= 0 {
+		fx = 1.0
+	}
+	scaleUSD := func(usdMinor kernel.Amount) kernel.Amount {
+		return maxAmount(modern.ScaleUSDReal2026ToLocal(usdMinor, cc.CPIIndex, fx), 100)
+	}
+	destPool := cc.HouseholdPoolID
+	switch intr.StoryletID {
+	case modern.StoryletRERenoPermitOverrun:
+		if choiceID == "pay_expedite" {
+			cost, _ := kernel.MulDiv(maxAmount(prop.CurrentValue, prop.PurchasePrice), 5, 100)
+			return maxAmount(cost, 100), prop.Currency, destPool
+		}
+	case modern.StoryletREVocationSTRReg:
+		if choiceID == "register_str_license" {
+			if cc.TreasuryID != 0 {
+				destPool = cc.TreasuryID
+			}
+			return scaleUSD(200_000), prop.Currency, destPool
+		}
+	case modern.StoryletRENonpayingEviction:
+		switch choiceID {
+		case "file_formal_eviction":
+			return scaleUSD(150_000), prop.Currency, destPool
+		case "cash_for_keys":
+			return scaleUSD(250_000), prop.Currency, destPool
+		}
+	case modern.StoryletREMunicipalRezoning:
+		if choiceID == "hire_zoning_counsel" {
+			return scaleUSD(400_000), prop.Currency, destPool
+		}
+	}
+	return 0, "", 0
+}
+
+func (e *Engine) resolveRealEstateStoryletChoice(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
+	if e == nil || ctx == nil || ctx.State == nil {
+		return
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if !hasPC {
+		return
+	}
+	propEnt := ws.Entities.Get(intr.TargetID)
+	if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {
+		return
+	}
+	prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty)
+	if !hasP {
+		return
+	}
+
+	propIdx := prop.BaselinePropertyIndex
+	cpiIdx := prop.BaselineCPIIndex
+	depth := kernel.Amount(1_000_000_000)
+	if cEnt := ws.Entities.Get(prop.CityID); cEnt != nil {
+		if ci, hasCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); hasCi {
+			if ci.PropertyIndex > 0 {
+				propIdx = ci.PropertyIndex
+			}
+			if ci.MonthlyDepthUSD > 0 {
+				depth = ci.MonthlyDepthUSD
+			}
+			if ctEnt := ws.Entities.Get(ci.CountryID); ctEnt != nil {
+				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, ctx.Components, modern.CompCountry); hasCC && pCC.CPIIndex > 0 {
+					cpiIdx = pCC.CPIIndex
+				}
+			}
+		}
+	}
+	resCcy := prop.Currency
+	if resEnt := ws.Entities.Get(pc.ResidenceCountryID); resEnt != nil {
+		if rCC, hasRCC, _ := kernel.GetComponent[modern.CountryComponent](resEnt, ctx.Components, modern.CompCountry); hasRCC {
+			resCcy = rCC.Currency
+		}
+	}
+
+	cost, costCcy, poolID := e.realEstateInterruptCostLocal(ws, intr, choiceID)
+	if cost > 0 && poolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, poolID, costCcy, resCcy, cost, depth, "property:storylet_"+choiceID); err != nil {
+			return
+		}
+	}
+
+	switch intr.StoryletID {
+	case modern.StoryletRERenoPermitOverrun:
+		switch choiceID {
+		case "pay_expedite":
+			prop.RenovationCostBasis += cost
+			prop.Condition = clampFloat(prop.Condition+5.0, 20.0, 100.0)
+		case "delay_permits":
+			prop.RenovationLockUntil += 2
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+4.0, 0, 100)
+		case "cut_corners":
+			prop.Condition = clampFloat(prop.Condition-8.0, 20.0, 100.0)
+			pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+3.0, 0, 100)
+		}
+	case modern.StoryletREVocationSTRReg:
+		switch choiceID {
+		case "register_str_license":
+			if prop.RentAskMult < 1.0 {
+				prop.RentAskMult = 1.0
+			}
+			prop.RentAskMult = math.Min(1.15, prop.RentAskMult+0.05)
+		case "convert_long_term":
+			prop.UseMode = modern.PropUseRental
+		case "private_retreat_only":
+			prop.ManagedByAgency = false
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3.0, 0, 100)
+		}
+	case modern.StoryletRENonpayingEviction:
+		prop.TenantEvictionActive = false
+		prop.TenantArrearsMonths = 0
+		switch choiceID {
+		case "file_formal_eviction":
+			prop.VacantMonths = 2
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+4.0, 0, 100)
+			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_eviction", map[string]kernel.ParamValue{
+				"Property": kernel.EntityParam(propEnt.ID),
+				"City":     kernel.EntityParam(prop.CityID),
+			}), nil)
+		case "cash_for_keys":
+			prop.VacantMonths = 1
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+2.0, 0, 100)
+			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_eviction", map[string]kernel.ParamValue{
+				"Property": kernel.EntityParam(propEnt.ID),
+				"City":     kernel.EntityParam(prop.CityID),
+			}), nil)
+		case "negotiate_payment_plan":
+			if kernel.SplitRNG(ws.Seed, "re_evict_neg", propEnt.ID, ws.Clock.Tick).Float64() < 0.55 {
+				prop.VacantMonths = 0
+				prop.LeaseMonthsLeft = 6
+			} else {
+				prop.VacantMonths = 2
+				prop.Condition = clampFloat(prop.Condition-8.0, 20.0, 100.0)
+				ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_eviction", map[string]kernel.ParamValue{
+					"Property": kernel.EntityParam(propEnt.ID),
+					"City":     kernel.EntityParam(prop.CityID),
+				}), nil)
+			}
+		}
+	case modern.StoryletREMunicipalRezoning:
+		switch choiceID {
+		case "hire_zoning_counsel", "attend_public_hearing":
+			prob := 0.40
+			bonusBps := int64(2000)
+			if choiceID == "hire_zoning_counsel" {
+				prob = 0.70
+				bonusBps = 2500
+			} else {
+				actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5.0, 0, 100)
+			}
+			if kernel.SplitRNG(ws.Seed, "re_rezone", propEnt.ID, ws.Clock.Tick).Float64() < prob {
+				prop.RezonedBonusBps = bonusBps
+				ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_rezoned", map[string]kernel.ParamValue{
+					"Property": kernel.EntityParam(propEnt.ID),
+					"City":     kernel.EntityParam(prop.CityID),
+					"Pct":      kernel.IntParam(bonusBps / 100),
+				}), nil)
+			}
+		case "decline_rezoning":
+			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2.0, 0, 100)
+		}
+	}
+	prop.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(prop, propIdx, cpiIdx)
+	_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
+	_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 }
 
 func pickLangLocal(lang, en, ru string) string {

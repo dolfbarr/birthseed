@@ -301,6 +301,10 @@ strings:
     text: "Класс ремонта"
   modern.delta.premises:
     text: "Помещение бизнеса"
+  modern.delta.stamp_duty:
+    text: "Налог для нерезидентов"
+  modern.delta.co_owner:
+    text: "Совместная собственность"
   modern.delta.auto_loan:
     text: "Автокредит/мес"
   modern.delta.education:
@@ -6209,3 +6213,107 @@ strings:
     text: "Личная служба безопасности"
   modern.item.private_wealth_manager:
     text: "Частный управляющий капиталом"
+  modern.property.class.residential:
+    text: "Жилая недвижимость"
+  modern.property.class.residential_multifamily:
+    text: "Доходный дом (многокв.)"
+  modern.property.class.land_agri_timber:
+    text: "Земля (агро и лес)"
+  modern.property.class.commercial_retail:
+    text: "Торговая площадь"
+  modern.property.class.commercial_office:
+    text: "Офисная недвижимость"
+  modern.property.class.commercial_warehouse:
+    text: "Склад и логистика"
+  modern.property.tier.studio:
+    text: "Студия"
+  modern.property.tier.apartment_1br:
+    text: "1-комн. квартира"
+  modern.property.tier.family_home:
+    text: "Семейная (2-3 к.)"
+  modern.property.tier.suburban_house:
+    text: "Загородный дом"
+  modern.property.tier.luxury_penthouse:
+    text: "Пентхаус"
+  modern.property.tier.luxury_villa_estate:
+    text: "Загородная вилла"
+  modern.property.tier.private_compound_island:
+    text: "Частный остров / поместье"
+  modern.property.tier.small:
+    text: "Малый формат"
+  modern.property.tier.mid:
+    text: "Средний формат"
+  modern.property.tier.prime:
+    text: "Класс А (Премиум)"
+  modern.property.tier.mf_4plex:
+    text: "Таунхаус на 4 квартиры"
+  modern.property.tier.mf_12unit:
+    text: "Доходный дом (12 кв.)"
+  modern.property.tier.mf_40unit:
+    text: "Жилой комплекс (40 кв.)"
+  modern.property.tier.land_small_plot:
+    text: "Загородный участок"
+  modern.property.tier.land_cropland:
+    text: "Пахотные земли"
+  modern.property.tier.land_timberland:
+    text: "Лесное угодье"
+  modern.property.use.primary:
+    text: "Основное жильё"
+  modern.property.use.rental:
+    text: "Сдаётся в аренду"
+  modern.property.use.vacation:
+    text: "Для отдыха / дача"
+  modern.property.use.commercial_self:
+    text: "Помещение бизнеса"
+  modern.property.use.commercial_rental:
+    text: "Коммерческая аренда"
+  modern.property.use.renovating:
+    text: "Идёт капремонт"
+  modern.chron.golden_visa_property:
+    text: "Получена золотая виза ({{.Country}}) под объект «{{.Property}}»."
+  modern.chron.property_rezoned:
+    text: "Зонирование объекта «{{.Property}}» ({{.City}}) одобрено (+{{.Pct}}% к оценке)."
+  modern.chron.property_eviction:
+    text: "Урегулировано выселение неплательщика из «{{.Property}}» ({{.City}})."
+  modern.chron.divorce_property_split:
+    text: "Урегулирована доля в объекте «{{.Property}}» при разводе с {{.Target}} ({{.Amount}})."
+  modern.story.re_renovation_permit_overrun.title:
+    text: "Задержка разрешений и перерасход сметы"
+  modern.story.re_renovation_permit_overrun.body:
+    text: "Подрядчики на объекте «{{.Property}}» ({{.City}}) выявили скрытые работы по нормативам, требующие согласования и доплаты."
+  modern.story.re_renovation_permit_overrun.choice_delay:
+    text: "Дождаться плановой инспекции (+2 мес. к сроку ремонта)"
+  modern.story.re_renovation_permit_overrun.choice_expedite:
+    text: "Оплатить допработы и ускорение (5% цены, +5% состояния)"
+  modern.story.re_renovation_permit_overrun.choice_corners:
+    text: "Сэкономить и уложиться в срок (-8% состояния, риск штрафа)"
+  modern.story.re_vacation_str_regulation.title:
+    text: "Ограничение посуточной аренды"
+  modern.story.re_vacation_str_regulation.body:
+    text: "Власти города {{.City}} ужесточили лицензирование краткосрочной аренды, затронув объект «{{.Property}}»."
+  modern.story.re_vacation_str_regulation.choice_ltr:
+    text: "Перевести в долгосрочную аренду"
+  modern.story.re_vacation_str_regulation.choice_license:
+    text: "Оплатить туристическую лицензию и сохранить доход"
+  modern.story.re_vacation_str_regulation.choice_private:
+    text: "Оставить только для личного отдыха (-3 стресса)"
+  modern.story.re_nonpaying_tenant_eviction.title:
+    text: "Неплатежи арендатора"
+  modern.story.re_nonpaying_tenant_eviction.body:
+    text: "Арендатор объекта «{{.Property}}» ({{.City}}) прекратил платежи и отказывается освободить помещение."
+  modern.story.re_nonpaying_tenant_eviction.choice_negotiate:
+    text: "Согласовать рассрочку (55% возврата или 2 мес. потерь)"
+  modern.story.re_nonpaying_tenant_eviction.choice_evict:
+    text: "Подать иск о выселении (судебный сбор, 2 мес. простоя)"
+  modern.story.re_nonpaying_tenant_eviction.choice_cash:
+    text: "Отступные за быстрый съезд (дороже, но 1 мес. простоя)"
+  modern.story.re_municipal_rezoning_vote.title:
+    text: "Слушания по изменению зонирования"
+  modern.story.re_municipal_rezoning_vote.body:
+    text: "Градостроительный совет ({{.City}}) рассматривает перевод зоны вокруг объекта «{{.Property}}» под плотную застройку."
+  modern.story.re_municipal_rezoning_vote.choice_hearing:
+    text: "Выступить на слушаниях лично (шанс одобрения 40%)"
+  modern.story.re_municipal_rezoning_vote.choice_counsel:
+    text: "Нанять юриста по землепользованию (70% на рост +25%)"
+  modern.story.re_municipal_rezoning_vote.choice_decline:
+    text: "Отказаться от перевода и не тратить силы (-2 стресса)"

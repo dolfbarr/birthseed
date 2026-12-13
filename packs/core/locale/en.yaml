@@ -454,15 +454,29 @@ strings:
   ui.settings.footer_compact:
     text: "[↑/↓] Pick · [←/→] Value · [S] Save · [R] Reset · [Esc] Close"
   ui.mortgage.title:
-    text: "Buy Home — Residential Mortgage"
+    text: "Global Property & Mortgage Configurator"
   ui.mortgage.primary:
     text: "Primary Residence (Live in)"
   ui.mortgage.rental:
-    text: "Rental Investment (Agency)"
+    text: "Long-Term Rental (Managed)"
+  ui.mortgage.vacation:
+    text: "Vacation Home (Private / Short-Stay)"
+  ui.mortgage.city_btn:
+    text: "[O: City]"
+  ui.mortgage.joint_btn:
+    text: "[J: Joint w/ Spouse]"
+  ui.mortgage.distressed_btn:
+    text: "[D: Fixer-Upper (-25%)]"
+  ui.mortgage.stamp_duty:
+    text: "Foreign Stamp Duty: {{.Pct}}% ({{.Amount}})"
+  ui.mortgage.foreign_ltv:
+    text: "Foreign Buyer · Max LTV {{.Pct}}%"
+  ui.mortgage.golden_visa_re_badge:
+    text: "Golden Visa RE Eligible ({{.Amount}}+)"
   ui.mortgage.preview_btn:
     text: "[Enter: Action Preview]"
   ui.mortgage.footer:
-    text: "[↑/↓/Click] Down Payment · [T] Primary/Rental · [Tab] Minimize · [Enter] Preview · [Esc] Close"
+    text: "[↑/↓] Terms · [O] City · [C] Class · [G] Tier · [T] Use · [J] Joint · [D] Fixer · [Enter] Buy"
   ui.dock.header_mixed:
     text: "Pending Decisions & Opportunities"
   ui.dock.header_mixed_compact:

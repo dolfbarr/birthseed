@@ -408,11 +408,12 @@ func (h *attendTherapyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 // --- 3. Take Vacation ---
 
 type vacationPlan struct {
-	ActorID   kernel.EntityID
-	HHPoolID  kernel.EntityID
-	Currency  kernel.ResourceID
-	Mode      string
-	CostLocal kernel.Amount
+	ActorID        kernel.EntityID
+	HHPoolID       kernel.EntityID
+	Currency       kernel.ResourceID
+	Mode           string
+	CostLocal      kernel.Amount
+	HasVacationHome bool
 }
 
 type takeVacationHandler struct{ eng *Engine }
@@ -442,6 +443,20 @@ func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: int(rem), Detail: "vacation cooldown active"}
 	}
 	costLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseUSD, false)
+	hasVacHome := false
+	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		if pEnt := state.Entities.Get(edge.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, h.eng.Components, modern.CompProperty); okP && modern.NormalizePropertyUseMode(prop) == modern.PropUseVacation {
+				hasVacHome = true
+				break
+			}
+		}
+	}
+	if hasVacHome && costLocal > 0 {
+		if disc, mErr := kernel.MulDiv(costLocal, 25, 100); mErr == nil {
+			costLocal = disc
+		}
+	}
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
@@ -467,7 +482,7 @@ func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: vacationPlan{
-			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency, Mode: mode, CostLocal: costLocal,
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency, Mode: mode, CostLocal: costLocal, HasVacationHome: hasVacHome,
 		},
 	}, nil
 }
@@ -501,6 +516,9 @@ func (h *takeVacationHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	imm, glow := -10.0, -6.0
 	if p.Mode == "abroad" {
 		imm, glow = -16.0, -9.0
+	}
+	if p.HasVacationHome {
+		imm -= 3.0
 	}
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventReliefShock,
