@@ -3,7 +3,7 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `9a868fb229216add`
+- **Pack SimHash**: `96ef78798dbaa576`
 - **Scope**: 6 countries, 8 cities, 96 careers, 8 sectors, 18 faculties, 43 durable items, 68 storylets
 
 ## 1. Career Income Ceilings by City (USD)
@@ -148,7 +148,7 @@ xychart-beta
     x-axis ["NYC", "Austin", "FRA", "SG", "Berlin", "Tokyo", "IST", "Lagos"]
     y-axis "USD per Month" 0 --> 18000
     bar [6650, 3646, 3897, 4238, 2901, 1685, 397, 126]
-    line [16331, 8949, 9566, 10408, 7122, 4134, 974, 309]
+    line [16331, 8949, 9565, 10408, 7122, 4134, 974, 309]
     line [7246, 5967, 5045, 5889, 4221, 2625, 1028, 348]
 ```
 
@@ -158,10 +158,10 @@ xychart-beta
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$596 | +$17.9K |
 | Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,322 | +$19.3K |
-| Frankfurt | $2,859 | $3,897 | $2,294 | $5,757 | $9,566 | -$404 | +$1,148 | +$14.3K |
+| Frankfurt | $2,858 | $3,897 | $2,294 | $5,757 | $9,565 | -$404 | +$1,148 | +$14.3K |
 | Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,651 | +$17.4K |
-| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$74 | +$1,320 | +$12.8K |
-| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$41 | +$940 | +$8,280 |
+| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$75 | +$1,320 | +$12.8K |
+| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$40 | +$940 | +$8,280 |
 | Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$632 | +$3,890 |
 | Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$222 | +$1,337 |
 
@@ -403,47 +403,47 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `34.43s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `29.607s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.3 / 24.9 / 27.3 | $6,067 / $18.2K / $62.3K | $18.2K | 97.5% | 0.0% | 3.0 |
-| `balanced` | 50.2 / 71.8 / 87.0 | $20.9K / $158.5K / $1.92M | $157.6K | 10.0% | 0.0% | 3.0 |
-| `hedonist` | 56.4 / 75.5 / 87.4 | $9,723 / $91.2K / $412.8K | $73.2K | 12.5% | 0.0% | 2.0 |
-| `risk_founder` | 52.6 / 68.8 / 84.9 | $40.0K / $161.5K / $1.43M | $131.2K | 25.0% | 0.0% | 2.0 |
-| `frugal_investor` | 32.1 / 74.8 / 86.8 | $20.7K / $196.4K / $3.71M | $172.5K | 42.5% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 31.2 / 62.4 / 75.1 | $106.2K / $276.5K / $443.9K | $276.5K | 10.0% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 28.8 / 68.8 / 87.5 | $7,045 / $71.4K / $485.1K | $28.1K | 20.0% | 0.0% | 2.0 |
+| `grinder` | 23.3 / 24.9 / 27.3 | $5,181 / $14.8K / $60.9K | $14.8K | 97.5% | 0.0% | 3.0 |
+| `balanced` | 50.2 / 71.8 / 87.0 | $25.5K / $146.4K / $1.87M | $144.7K | 10.0% | 0.0% | 3.0 |
+| `hedonist` | 56.4 / 75.5 / 87.4 | $27.5K / $80.9K / $432.0K | $63.7K | 12.5% | 0.0% | 2.0 |
+| `risk_founder` | 48.2 / 68.8 / 84.9 | $22.9K / $133.6K / $601.8K | $128.6K | 32.5% | 0.0% | 2.0 |
+| `frugal_investor` | 32.5 / 75.1 / 86.8 | $23.6K / $167.6K / $3.48M | $145.8K | 42.5% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 31.2 / 59.6 / 75.1 | $58.8K / $180.8K / $400.9K | $180.5K | 10.0% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 42.5 / 68.8 / 87.5 | $8,366 / $46.8K / $485.7K | $32.2K | 20.0% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 4.5 / 29.9 / 37.9 | $512 / $969 / $2,271 |
-| Age 30 | 14.5 / 21.1 / 41.7 | $13.3K / $43.1K / $191.5K |
-| Age 45 | 23.7 / 40.7 / 45.0 | $25.6K / $89.3K / $648.4K |
-| Age 65 | 38.2 / 39.5 / 45.4 | $56.7K / $213.5K / $2.23M |
+| Age 18 | 4.5 / 29.9 / 37.9 | $508 / $785 / $2,292 |
+| Age 30 | 14.7 / 20.5 / 43.0 | $12.1K / $39.6K / $184.9K |
+| Age 45 | 23.7 / 41.1 / 45.9 | $19.4K / $83.8K / $635.7K |
+| Age 65 | 38.2 / 40.2 / 45.9 | $33.5K / $205.9K / $2.11M |
 
 
 ## 10. Whole-Character Autopilot 4-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `54.922s` (`workers=8`)
+- **Sample Size**: `40` seeds × `4` presets (`160` total full lives) in `45.548s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 32.9 / 62.1 / 86.8 | $4,643 / $165.9K / $7.44M | 92.5% | 0.0% | 7.0 | 95.0% | 2.5% |
-| `cautious` | 35.2 / 66.0 / 76.7 | $479 / $210.1K / $5.22M | 57.5% | 0.0% | 6.0 | 77.5% | 0.0% |
-| `ambitious` | 32.5 / 66.1 / 82.1 | $10.6K / $996.1K / $9.18M | 97.5% | 0.0% | 7.0 | 97.5% | 2.5% |
-| `balanced` | 46.1 / 69.3 / 85.8 | $21.8K / $561.1K / $8.59M | 92.5% | 0.0% | 6.0 | 100.0% | 0.0% |
+| `personality_driven` | 34.2 / 69.0 / 88.0 | $5,985 / $1.20M / $8.07M | 95.0% | 0.0% | 6.0 | 97.5% | 0.0% |
+| `cautious` | 35.7 / 65.3 / 76.7 | $996 / $111.1K / $3.15M | 42.5% | 0.0% | 5.0 | 75.0% | 0.0% |
+| `ambitious` | 30.8 / 65.1 / 77.0 | $6,926 / $1.68M / $12.56M | 97.5% | 0.0% | 7.0 | 97.5% | 2.5% |
+| `balanced` | 33.8 / 67.9 / 85.1 | $29.5K / $1.78M / $9.58M | 92.5% | 0.0% | 6.0 | 100.0% | 0.0% |
 
 
 ## 10. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `4.289s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `3.676s` (`workers=8`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
