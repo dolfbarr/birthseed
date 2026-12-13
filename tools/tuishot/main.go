@@ -3524,6 +3524,192 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m201.ShowActionsHub = false
 	}
 
+	// 92. v0.20.2 Deep Entrepreneurship: Co-Founders, CapTable, Strategic Buyout & IPO Markets.
+	if eng202, err := sim.NewPlayableModernEngine(2026202, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       34,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   8_000_000_000,
+		StartingEducation: 94,
+		BiologicalSex:     modern.BioSexFemale,
+		GenderIdentity:    modern.GenderWoman,
+	}); err == nil {
+		ws202 := eng202.State
+		act202 := ws202.Entities.Get(ws202.ActiveActorID)
+		pc202, _, _ := kernel.GetComponent[modern.PersonComponent](act202, eng202.Components, modern.CompPerson)
+
+		cof202 := ws202.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			DefID: "modern:person:npc",
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam("Alex Chen"),
+				"ru": kernel.StrParam("Алекс Чен"),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 92, "core:stat:stress": 12, "core:stat:education": 88},
+			CreatedAt: ws202.Clock.Tick,
+			Alive:     true,
+		})
+		_ = kernel.SetComponent(cof202, eng202.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Alex Chen", FullNameRU: "Алекс Чен",
+			AgeYears: 32, ResidenceCityID: pc202.ResidenceCityID, ResidenceCountryID: pc202.ResidenceCountryID,
+		})
+		ws202.Graph.Add(kernel.Relation{From: act202.ID, To: cof202.ID, Kind: kernel.RelColleague, Strength: 75})
+
+		rival202 := ws202.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindFirm,
+			DefID: "modern:firm:rival",
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam("Beta Systems"),
+				"ru": kernel.StrParam("Бета Системс"),
+			}),
+			CreatedAt: ws202.Clock.Tick,
+			Alive:     true,
+		})
+		_ = ws202.Ledger.Mint(0, rival202.ID, "usd", 50_000_000, "cash")
+		_ = kernel.SetComponent(rival202, eng202.Components, modern.CompFirm, modern.FirmComponent{
+			CityID: pc202.ResidenceCityID, SectorID: "tech", Currency: "usd",
+			Headcount: 14, PlayerOwned: false, Productivity: 1.2, MarketShare: 0.06,
+			TrailingEBITDA: []kernel.Amount{2_000_000, 2_100_000, 2_200_000},
+		})
+
+		biz202 := ws202.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindBusiness,
+			DefID: "modern:business:tech",
+			NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
+				"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector.tech", nil)),
+				"City":   kernel.EntityParam(pc202.ResidenceCityID),
+			}),
+			CreatedAt: 1,
+			Alive:     true,
+		})
+		_ = ws202.Ledger.Mint(0, biz202.ID, "usd", 2_500_000_000, "seed")
+		_ = kernel.SetComponent(biz202, eng202.Components, modern.CompFirm, modern.FirmComponent{
+			CityID: pc202.ResidenceCityID, SectorID: "tech", Currency: "usd",
+			Headcount: 160, PlayerOwned: true, HasGM: true, Productivity: 2.0, MarketShare: 0.30,
+			Archetype:            modern.BizArchetypeSaaSDigital,
+			MonthlyRevenue:       1_200_000_000,
+			MonthlyPayroll:       320_000_000,
+			TrailingEBITDA:       []kernel.Amount{650_000_000, 680_000_000, 700_000_000},
+			PositiveEBITDAStreak: 24,
+		})
+		ws202.Graph.Add(kernel.Relation{From: act202.ID, To: biz202.ID, Kind: kernel.RelOwns})
+
+		if rawCof, mErr := sim.MarshalPayload(sim.RecruitCofounderPayload{BusinessID: biz202.ID, PersonID: cof202.ID, EquityBps: 2000}); mErr == nil {
+			_, _ = eng202.Apply(kernel.CommandEnvelope{Type: sim.CmdRecruitCofounder, Payload: rawCof})
+		}
+		if rawSeed, mErr := sim.MarshalPayload(sim.RaiseFundingRoundPayload{BusinessID: biz202.ID}); mErr == nil {
+			_, _ = eng202.Apply(kernel.CommandEnvelope{Type: sim.CmdRaiseFundingRound, Payload: rawSeed})
+		}
+		if fcCap, okF, _ := kernel.GetComponent[modern.FirmComponent](biz202, eng202.Components, modern.CompFirm); okF {
+			fcCap.BoardPressure = 38
+			for i := range fcCap.CapTable {
+				if fcCap.CapTable[i].Role == modern.EquityRoleAngel || fcCap.CapTable[i].Role == modern.EquityRoleVC {
+					fcCap.CapTable[i].BoardSeat = true
+				}
+			}
+			_ = kernel.SetComponent(biz202, eng202.Components, modern.CompFirm, fcCap)
+		}
+
+		m202 := tui.NewModel(eng202, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m202.ShowLaunchFork = false
+		m202.ActiveTab = tui.TabBusiness
+		m202.MoneySubTab = 1
+		m202.BizFocusLaunch = false
+		m202.BizCursor = 0
+		m202.ShowDrawer = true
+
+		// 92a. 6 shots: TabBusiness + CapTable Inspect Drawer across EN/RU and 120x36 / 100x30 / 80x24.
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m202.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m202.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("92_v0202_biz_captable_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 92 v0.20.2 Business & CapTable Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m202.RenderFrame(),
+				})
+			}
+		}
+
+		// 92b. 2 shots: Strategic Buyout Offer interrupt modal in EN/RU at 120x36.
+		m202.ShowDrawer = false
+		const offerAmt kernel.Amount = 9_000_000_000
+		ws202.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("biz_buyout:%d:%d", biz202.ID, ws202.Clock.Tick),
+			StoryletID: "biz_strategic_buyout_offer",
+			Tick:       ws202.Clock.Tick,
+			PhaseOrder: 42,
+			EventSeq:   ws202.NextEventSeq(),
+			TargetID:   biz202.ID,
+			Resource:   "usd",
+			Amount:     offerAmt,
+			Title: kernel.NewTextRef("modern.story.biz_strategic_buyout.title", map[string]kernel.ParamValue{
+				"Firm":   kernel.EntityParam(biz202.ID),
+				"Amount": kernel.MoneyValParam(offerAmt, "usd"),
+			}),
+			Body: kernel.NewTextRef("modern.story.biz_strategic_buyout.body", map[string]kernel.ParamValue{
+				"Firm":   kernel.EntityParam(biz202.ID),
+				"Amount": kernel.MoneyValParam(offerAmt, "usd"),
+			}),
+			Choices: []kernel.InterruptChoice{
+				{ID: "decline", Label: kernel.NewTextRef("modern.story.biz_strategic_buyout.choice.decline", nil)},
+				{ID: "accept", Label: kernel.NewTextRef("modern.story.biz_strategic_buyout.choice.accept", map[string]kernel.ParamValue{
+					"Amount": kernel.MoneyValParam(offerAmt, "usd"),
+				})},
+			},
+		})
+		m202.ShowInterrupt = true
+		m202.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		for _, lang := range []string{"en", "ru"} {
+			m202.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:   fmt.Sprintf("92_v0202_buyout_offer_%s_120x36", lang),
+				Title:  fmt.Sprintf("worldline — 92 v0.20.2 Strategic Buyout Offer [%s 120x36]", lang),
+				Lang:   lang,
+				Width:  120,
+				Height: 36,
+				Frame:  m202.RenderFrame(),
+			})
+		}
+		m202.ShowInterrupt = false
+		ws202.PendingInterrupts = nil
+
+		// 92c. 4 shots: IPO onto KindMarket + TabMarkets Pro Manual & Inspect Drawer across EN/RU and 120x36 / 80x24.
+		if fcUnlock, okF, _ := kernel.GetComponent[modern.FirmComponent](biz202, eng202.Components, modern.CompFirm); okF {
+			fcUnlock.InvestorLockUntil = 0
+			for i := range fcUnlock.CapTable {
+				fcUnlock.CapTable[i].LockupUntil = 0
+			}
+			_ = kernel.SetComponent(biz202, eng202.Components, modern.CompFirm, fcUnlock)
+		}
+		if rawIPO, mErr := sim.MarshalPayload(sim.TakeCompanyPublicPayload{BusinessID: biz202.ID, SecondarySellPct: 15}); mErr == nil {
+			_, _ = eng202.Apply(kernel.CommandEnvelope{Type: sim.CmdTakeCompanyPublic, Payload: rawIPO})
+		}
+		m202.ActiveTab = tui.TabMarkets
+		m202.MoneySubTab = 0
+		m202.ProMarketsMode = true
+		m202.MarketCursor = 0
+		m202.ShowDrawer = true
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m202.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m202.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("92_v0202_ipo_markets_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 92 v0.20.2 IPO Markets & Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m202.RenderFrame(),
+				})
+			}
+		}
+	}
+
 	return shots, nil
 }
 

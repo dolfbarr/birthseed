@@ -6108,7 +6108,7 @@ strings:
   modern.story.biz_cofounder_dispute.choice.part_ways:
     text: "Разойтись по соглашению (уходит с вестинговой долей, -12% прод.)"
   modern.story.biz_strategic_buyout.title:
-    text: "Предложение о стратегическом выкупе {{.Firm}} ({{.Amount}})"
+    text: "Оферта выкупа: {{.Firm}} ({{.Amount}})"
   modern.story.biz_strategic_buyout.body:
     text: "Крупный отраслевой игрок предложил выкупить {{.Firm}} за {{.Amount}} (мультипликатор 5x–9x EBITDA)."
   modern.story.biz_strategic_buyout.choice.decline:
