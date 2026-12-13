@@ -109,6 +109,7 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 			ctx.SelectedSectorID = secs[clampInt(m.BizSectorCursor, 0, len(secs)-1)].ID
 		}
 	}
+	ctx.SelectedArchetype = m.selectedBusinessArchetype()
 	mkts := m.Engine.QueryMarkets(m.Lang, 0, 60)
 	if len(mkts.Equities) > 0 {
 		ctx.SelectedMarketID = mkts.Equities[clampInt(m.MarketCursor, 0, len(mkts.Equities)-1)].MarketID

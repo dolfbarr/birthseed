@@ -934,6 +934,10 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Business Credit Line", "Кредит для бизнеса")
 	case sim.CmdExitBusiness:
 		return pickLang(ru, "Sell Business", "Продажа бизнеса")
+	case sim.CmdLaunchFranchiseNetwork:
+		return pickLang(ru, "Launch Franchise Network", "Запуск франчайзинговой сети")
+	case sim.CmdIncorporateSideHustle:
+		return pickLang(ru, "Incorporate Side Hustle", "Регистрация бизнеса из подработки")
 	case sim.CmdSocialAction:
 		return pickLang(ru, "Relationship Action", "Отношения")
 	case sim.CmdMarry:

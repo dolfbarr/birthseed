@@ -204,7 +204,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				if ch.AgeYears < 18 {
 					b = append(b, WrapStyledLines(fmt.Sprintf("%s %s", pickLang(ru, "[Youth Work]", "[Подработка]"), ch.ActiveSideHustleText), w, m.Theme.Badge)...)
 				} else {
-					b = append(b, RenderWrappedKV(pickLang(ru, "Side Hustle", "Подработка"), ch.ActiveSideHustleText, w, m.Theme.Label, m.Theme.Value)...)
+					shVal := ch.ActiveSideHustleText
+					if ch.SideHustleMonths > 0 {
+						shVal += pickLang(ru, fmt.Sprintf(" (%dm)", ch.SideHustleMonths), fmt.Sprintf(" (%d мес.)", ch.SideHustleMonths))
+					}
+					b = append(b, RenderWrappedKV(pickLang(ru, "Side Hustle", "Подработка"), shVal, w, m.Theme.Label, m.Theme.Value)...)
 				}
 			}
 			if ch.TrustFundRevealed && ch.TrustFundLockedUSD > 0 {

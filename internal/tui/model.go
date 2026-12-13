@@ -260,28 +260,29 @@ type Model struct {
 	CompactShowNews  bool
 
 	// Simplified 3-view navigation state (with sub-tabs for Career & Money and People & World).
-	ActiveTab         Tab
-	MoneySubTab       int
-	WorldSubTab       int
-	DeskCursor        int
-	JournalScroll     int
-	MarketCursor      int
-	BondCursor        int
-	MarketsFocusBonds bool
-	BondTenorMonths   int
-	ProMarketsMode    bool
-	EasyMarketCursor  int
-	AutoInvestMode    int
-	CareerCursor      int
-	BizCursor         int
-	BizSectorCursor   int
-	BizFocusLaunch    bool
-	ItemOwnedCursor   int
-	ItemCatalogCursor int
-	ItemsFocusCatalog bool
-	ItemAisleFilter   string
-	SocialCursor      int
-	CityCursor        int
+	ActiveTab          Tab
+	MoneySubTab        int
+	WorldSubTab        int
+	DeskCursor         int
+	JournalScroll      int
+	MarketCursor       int
+	BondCursor         int
+	MarketsFocusBonds  bool
+	BondTenorMonths    int
+	ProMarketsMode     bool
+	EasyMarketCursor   int
+	AutoInvestMode     int
+	CareerCursor       int
+	BizCursor          int
+	BizSectorCursor    int
+	BizArchetypeCursor int
+	BizFocusLaunch     bool
+	ItemOwnedCursor    int
+	ItemCatalogCursor  int
+	ItemsFocusCatalog  bool
+	ItemAisleFilter    string
+	SocialCursor       int
+	CityCursor         int
 
 	// Planned Decision Queue (all real-world decisions take realistic time to implement) & seen opportunities.
 	DecisionQueue []QueuedDecision
@@ -2947,6 +2948,19 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, m.previewStartBusiness(sectors[m.BizSectorCursor].ID)
 		}
+	case "a":
+		archs := modern.CanonicalBusinessArchetypes()
+		if len(archs) > 0 {
+			m.BizArchetypeCursor = (m.BizArchetypeCursor + 1) % len(archs)
+			m.BizFocusLaunch = true
+			m.snapSectorForArchetype(m.selectedBusinessArchetype())
+		}
+	case "r":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			raw, _ := sim.MarshalPayload(sim.LaunchFranchiseNetworkPayload{BusinessID: bz.BusinessID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdLaunchFranchiseNetwork, Payload: raw})
+		}
 	case "m":
 		if m.BizSectorCursor < len(sectors) {
 			hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
@@ -2958,11 +2972,7 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 					"Недостаточно средств для старта бизнеса (нужно "+req+").")
 				return m, nil
 			}
-			raw, _ := sim.MarshalPayload(sim.StartBusinessPayload{
-				SectorID:    sectors[m.BizSectorCursor].ID,
-				SeedCapital: seedCap,
-				HireManager: true,
-			})
+			raw, _ := sim.MarshalPayload(m.startBusinessPayloadForCursor(sectors[m.BizSectorCursor].ID, true))
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: raw})
 		}
 	case "g":
@@ -2990,7 +3000,7 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			items := m.Engine.QueryItems(m.Lang)
 			var cands []kernel.EntityID
 			for _, pr := range items.OwnedProperties {
-				if pr.IsCommercial && pr.CityName == bz.CityName && modern.IsSectorCompatibleWithCRE(bz.SectorID, pr.PropertyClass) {
+				if pr.IsCommercial && pr.CityName == bz.CityName && modern.IsBusinessCompatibleWithCRE(bz.SectorID, bz.Archetype, pr.PropertyClass) {
 					if pr.OccupiedByBusinessID == 0 || pr.OccupiedByBusinessID == bz.BusinessID {
 						cands = append(cands, pr.EntityID)
 					}
@@ -3022,6 +3032,94 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m *Model) selectedBusinessArchetype() string {
+	archs := modern.CanonicalBusinessArchetypes()
+	if len(archs) == 0 {
+		return modern.BizArchetypeStandard
+	}
+	idx := clampInt(m.BizArchetypeCursor, 0, len(archs)-1)
+	return archs[idx].ID
+}
+
+func (m *Model) activeActorLicenseForSector(sectorID string) string {
+	if m.Engine == nil || m.Engine.State == nil || m.Engine.Bundle == nil {
+		return ""
+	}
+	ws := m.Engine.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return ""
+	}
+	iso3 := ""
+	if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); okP {
+		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+			if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, m.Engine.Components, modern.CompCountry); okC {
+				iso3 = cc.ISO3
+			}
+		}
+	}
+	tags := modern.ActiveCredTags(ws, m.Engine.Components, m.Engine.Bundle, actor, iso3)
+	if lic, ok := modern.MatchActivePrivatePracticeLicense(tags, "", sectorID); ok {
+		return lic.Tag
+	}
+	return ""
+}
+
+func (m *Model) snapSectorForArchetype(archID string) {
+	if m.Engine == nil || m.Engine.Bundle == nil {
+		return
+	}
+	sectors := m.Engine.Bundle.SectorList()
+	if len(sectors) == 0 {
+		return
+	}
+	curSector := ""
+	if m.BizSectorCursor >= 0 && m.BizSectorCursor < len(sectors) {
+		curSector = sectors[m.BizSectorCursor].ID
+	}
+	targetSector := ""
+	if archID == modern.BizArchetypePrivatePractice {
+		if m.Engine.State != nil {
+			if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil {
+				iso3 := ""
+				if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); okP {
+					if cEnt := m.Engine.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+						if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, m.Engine.Components, modern.CompCountry); okC {
+							iso3 = cc.ISO3
+						}
+					}
+				}
+				tags := modern.ActiveCredTags(m.Engine.State, m.Engine.Components, m.Engine.Bundle, actor, iso3)
+				if curSector != "" {
+					if _, ok := modern.MatchActivePrivatePracticeLicense(tags, "", curSector); ok {
+						return
+					}
+				}
+				if lic, ok := modern.FirstActivePrivatePracticeLicense(tags); ok {
+					targetSector = lic.SectorID
+				}
+			}
+		}
+		if targetSector == "" {
+			if modern.ArchetypeSupportsSector(archID, curSector) {
+				return
+			}
+			targetSector = modern.DefaultSectorForArchetype(archID)
+		}
+	} else {
+		if modern.ArchetypeSupportsSector(archID, curSector) {
+			return
+		}
+		targetSector = modern.DefaultSectorForArchetype(archID)
+	}
+	for i, s := range sectors {
+		if s.ID == targetSector {
+			m.BizSectorCursor = i
+			return
+		}
+	}
+}
+
 func (m *Model) defaultSeedCapital() kernel.Amount {
 	seedCap := kernel.Amount(1_000_000)
 	if m.Engine == nil || m.Engine.State == nil {
@@ -3038,7 +3136,14 @@ func (m *Model) defaultSeedCapital() kernel.Amount {
 							redenom = m.Engine.State.RedenomFactor[cc.Currency]
 						}
 					}
-					seedCap = modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, redenom) * 2
+					scaledWage := modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, redenom)
+					multBps := int64(20_000)
+					if spec, okArch := modern.LookupBusinessArchetype(m.selectedBusinessArchetype()); okArch && spec.MinSeedMult > 0 {
+						multBps = int64(spec.MinSeedMult*10_000 + 0.5)
+					}
+					if v, err := kernel.MulDiv(scaledWage, multBps, 10_000); err == nil && v > 0 {
+						seedCap = v
+					}
 				}
 			}
 		}
@@ -3046,11 +3151,24 @@ func (m *Model) defaultSeedCapital() kernel.Amount {
 	return seedCap
 }
 
-func (m *Model) previewStartBusiness(sectorID string) tea.Cmd {
-	raw, _ := sim.MarshalPayload(sim.StartBusinessPayload{
+func (m *Model) startBusinessPayloadForCursor(sectorID string, hireManager bool) sim.StartBusinessPayload {
+	arch := m.selectedBusinessArchetype()
+	p := sim.StartBusinessPayload{
 		SectorID:    sectorID,
 		SeedCapital: m.defaultSeedCapital(),
-	})
+		HireManager: hireManager,
+	}
+	if arch != modern.BizArchetypeStandard {
+		p.Archetype = arch
+		if arch == modern.BizArchetypePrivatePractice {
+			p.LicenseTag = m.activeActorLicenseForSector(sectorID)
+		}
+	}
+	return p
+}
+
+func (m *Model) previewStartBusiness(sectorID string) tea.Cmd {
+	raw, _ := sim.MarshalPayload(m.startBusinessPayloadForCursor(sectorID, false))
 	return m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: raw})
 }
 

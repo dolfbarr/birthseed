@@ -154,6 +154,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				}
 				cardTitle := fmt.Sprintf("%s%s · %s%s", prefix, bz.Name, m.formatMoney(bz.MonthlyRevenue, bz.Currency), perMo)
 				cardBody := []string{
+					fmt.Sprintf("%s · %s %s", bz.ArchetypeText, pickLang(ru, "Eq:", "Оценка:"), m.formatMoney(bz.EstimatedEquityValue, bz.Currency)),
 					fmt.Sprintf("%s %d · %s · %s %.1f%%",
 						pickLang(ru, "Staff", "Штат"), bz.Headcount, mgr,
 						pickLang(ru, "Share", "Доля"), bz.MarketShare*100),
@@ -162,9 +163,26 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 						pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
 						pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
 				}
+				if bz.LicenseText != "" {
+					cardBody = append(cardBody, fmt.Sprintf("%s: %s", pickLang(ru, "License", "Лицензия"), bz.LicenseText))
+				}
+				if bz.FranchiseRoyaltyBps > 0 {
+					cardBody = append(cardBody, pickLang(ru, "7% Royalty · Brand Pricing Lock", "Роялти 7% · Фикс. цена сети"))
+				}
+				if bz.FranchiseNetworkActive {
+					cardBody = append(cardBody, pickLang(ru,
+						fmt.Sprintf("Franchise Network: %d units", bz.FranchiseNetworkUnits),
+						fmt.Sprintf("Сеть франшиз: %d точ.", bz.FranchiseNetworkUnits)))
+				} else if bz.CanLaunchFranchise {
+					cardBody = append(cardBody, pickLang(ru, "[R] Launch Franchise Network", "[R] Запустить сеть франшиз"))
+				}
 				if bz.UsingOwnCRE {
-					cardBody = append(cardBody, fmt.Sprintf("%s: %s (35%% CRE) · %s%s",
-						pickLang(ru, "Premises", "Помещение"), bz.PremisesName,
+					carryPct := 35
+					if archSpec, okArch := modern.LookupBusinessArchetype(bz.Archetype); okArch && archSpec.OwnedCRECarryPct > 0 {
+						carryPct = int(archSpec.OwnedCRECarryPct)
+					}
+					cardBody = append(cardBody, fmt.Sprintf("%s: %s (%d%% CRE) · %s%s",
+						pickLang(ru, "Premises", "Помещение"), bz.PremisesName, carryPct,
 						m.formatMoney(bz.MonthlyPremisesCost, bz.Currency), perMo))
 				} else if bz.MonthlyPremisesCost > 0 {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %s · %s%s",
@@ -219,8 +237,22 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.business.launch"), innerW, m.Theme.ASCII))
 		bodyH := maxInt(innerH-1, 1)
 		buildBody := func(w int) ([]string, []PaneHit, []int) {
-			b := WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Minimum capital", "Мин. капитал"), seedText), w, m.Theme.Muted)
+			archID := m.selectedBusinessArchetype()
+			archLabel := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.business.archetype."+archID, nil))
+			fmtLine := fmt.Sprintf("[A] %s: %s", pickLang(ru, "Format", "Формат"), archLabel)
+			var b []string
 			var hits []PaneHit
+			for _, wl := range WrapPlain(fmtLine, w) {
+				hits = append(hits, PaneHit{
+					LineIdx: len(b), X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd {
+						_, cmd := mod.handleBusinessKey("a")
+						return cmd
+					},
+				})
+				b = append(b, m.Theme.Badge.Render(wl))
+			}
+			b = append(b, WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Minimum capital", "Мин. капитал"), seedText), w, m.Theme.Muted)...)
 			rowLines := make([]int, len(sectors))
 			for i, sec := range sectors {
 				prefix := "  "
@@ -235,12 +267,19 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				} else if sec.Volatility <= 0.035 {
 					risk = pickLang(ru, "Steady", "Стабильный")
 				}
+				compatible := modern.ArchetypeSupportsSector(archID, sec.ID)
+				licMissing := archID == modern.BizArchetypePrivatePractice && compatible && m.activeActorLicenseForSector(sec.ID) == ""
 				lockTag := ""
-				if !canAffordSeed {
+				switch {
+				case !compatible:
+					lockTag = pickLang(ru, " [N/A]", " [Н/Д]")
+				case licMissing:
+					lockTag = pickLang(ru, " [License]", " [Лицензия]")
+				case !canAffordSeed:
 					lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
 				}
 				st := m.Theme.Value
-				if !canAffordSeed {
+				if !compatible || licMissing || !canAffordSeed {
 					st = m.Theme.Locked
 				} else if selected {
 					st = m.Theme.Selected

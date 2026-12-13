@@ -351,6 +351,17 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				secName := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.sector."+bz.SectorID, nil))
 				kv("City", "Город", bz.CityName)
 				kv("Industry", "Отрасль", secName)
+				kv("Format", "Формат", bz.ArchetypeText)
+				kv("Equity Value", "Оценка доли", m.formatMoney(bz.EstimatedEquityValue, bz.Currency))
+				if bz.LicenseText != "" {
+					kv("License", "Лицензия", bz.LicenseText)
+				}
+				if bz.FranchiseRoyaltyBps > 0 {
+					kv("Royalty", "Роялти", fmt.Sprintf("%.0f%%", float64(bz.FranchiseRoyaltyBps)/100))
+				}
+				if bz.FranchiseNetworkActive {
+					kv("Franchise Units", "Точек франшизы", fmt.Sprintf("%d", bz.FranchiseNetworkUnits))
+				}
 				kv("Revenue", "Выручка", m.formatMoney(bz.MonthlyRevenue, bz.Currency)+perMo)
 				kv("Payroll", "Зарплаты", m.formatMoney(bz.MonthlyPayroll, bz.Currency)+perMo)
 				kv("Market Share", "Доля рынка", fmt.Sprintf("%.1f%%", bz.MarketShare*100))
