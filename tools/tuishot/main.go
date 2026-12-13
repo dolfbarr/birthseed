@@ -3285,6 +3285,106 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m195.ShowMemoirReader = false
 	}
 
+	// 90. v0.20.0 — 19th Faculty (Hospitality), 23 Career Tracks filter & Pro-Hobbies Drawer (12 PNGs across EN/RU & 120x36/80x24).
+	if eng200, err200 := sim.NewPlayableModernEngine(20090, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 22, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 10_000_000, StartingEducation: 72,
+	}); err200 == nil {
+		ws200 := eng200.State
+		act200 := ws200.Entities.Get(ws200.ActiveActorID)
+		_ = kernel.SetComponent(act200, eng200.Components, modern.CompHobbies, modern.HobbiesComponent{
+			Hobbies: []modern.HobbyRecord{
+				{
+					Discipline: modern.HobbyEsports, Domain: modern.HobbyDomainTech,
+					Tier: modern.HobbyTierCompetitive, PeakTier: modern.HobbyTierCompetitive,
+					Skill: 88, Active: true, BandwidthCost: 12,
+				},
+				{
+					Discipline: modern.HobbyFilmmaking, Domain: modern.HobbyDomainArts,
+					Tier: modern.HobbyTierCasual, PeakTier: modern.HobbyTierCasual,
+					Skill: 70, Active: true, BandwidthCost: 6,
+				},
+				{
+					Discipline: modern.HobbyCulinary, Domain: modern.HobbyDomainArts,
+					Tier: modern.HobbyTierCasual, PeakTier: modern.HobbyTierCasual,
+					Skill: 68, Active: false, BandwidthCost: 6,
+				},
+			},
+			PublishedWorks:    2,
+			CompetitionMedals: 1,
+		})
+		if pc200, okP200, _ := kernel.GetComponent[modern.PersonComponent](act200, eng200.Components, modern.CompPerson); okP200 {
+			pc200.JobSearchActive = true
+			pc200.JobSearchTargetTrack = "hospitality"
+			pc200.JobBoardDefIDs = []string{
+				"line_cook_barista", "sous_chef", "hotel_front_desk_lead", "event_operations_manager",
+				"hotel_general_manager", "esports_rookie",
+			}
+			_ = kernel.SetComponent(act200, eng200.Components, modern.CompPerson, pc200)
+		}
+
+		m200 := tui.NewModel(eng200, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m200.ShowLaunchFork = false
+		m200.ActiveTab = tui.TabDesk
+
+		// 90a. EducationModal scrolled to 19th faculty (Hospitality, Culinary & Tourism).
+		m200.OpenEducationModal()
+		m200.EduStep = 1
+		m200.EduFacultyCursor = 18
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m200.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m200.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("90_v0200_education_hospitality_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 90 v0.20.0 Education 19th Faculty [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m200.RenderFrame(),
+				})
+			}
+		}
+		m200.ShowEducationModal = false
+
+		// 90b. JobSearchModal with Hospitality track filter active & expanded v0.20.0 vacancies.
+		m200.OpenJobSearchModal()
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m200.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m200.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("90_v0200_job_search_tracks_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 90 v0.20.0 Job Search 23 Tracks [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m200.RenderFrame(),
+				})
+			}
+		}
+		m200.ShowJobSearchModal = false
+
+		// 90c. Inspector Drawer showing Esports, Filmmaking & Streaming, and Culinary Arts hobbies.
+		m200.ShowDrawer = true
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m200.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m200.Lang = lang
+				m200.PaneScroll = map[string]int{"inspect_drawer": 15}
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("90_v0200_hobbies_esports_drawer_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 90 v0.20.0 Hobbies Inspector Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m200.RenderFrame(),
+				})
+			}
+		}
+		m200.ShowDrawer = false
+	}
+
 	return shots, nil
 }
 
