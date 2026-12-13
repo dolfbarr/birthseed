@@ -424,7 +424,7 @@ func mcRunArchetypePolicy(
 			if investAmt >= 50_000 {
 				var mktID kernel.EntityID
 				for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
-					if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ws.Entities.Get(mid), eng.Components, modern.CompMarket); ok && mc.CountryID == pc.ResidenceCountryID && mc.Price > 0 {
+					if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ws.Entities.Get(mid), eng.Components, modern.CompMarket); ok && !mc.IsCompanyListing && mc.CountryID == pc.ResidenceCountryID && mc.Price > 0 {
 						mktID = mid
 						break
 					}

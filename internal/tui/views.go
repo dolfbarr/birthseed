@@ -58,7 +58,7 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 	case TabBusiness:
 		content = m.RenderBusinessTab(m.Engine.QueryBusinesses(m.Lang), width, subBodyH, compact)
 	case TabMarkets:
-		content = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, 36), width, subBodyH, compact)
+		content = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, 0), width, subBodyH, compact)
 	case TabItems:
 		content = m.RenderItemsTab(m.Engine.QueryItems(m.Lang), width, subBodyH, compact)
 	case TabCashflow:

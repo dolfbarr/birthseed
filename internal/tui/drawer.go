@@ -57,7 +57,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 		}
 		return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: m.tr("ui.drawer.modifiers")}
 	case TabMarkets:
-		mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+		mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
 		if m.MarketCursor >= 0 && m.MarketCursor < len(mkts.Equities) {
 			eq := mkts.Equities[m.MarketCursor]
 			return InspectTarget{Kind: InspectEquity, EntityID: eq.MarketID, Title: eq.Name}
@@ -179,7 +179,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		body = append(body, m.renderStatProvenanceLines(contentW)...)
 
 	case InspectEquity:
-		mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+		mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
 		for _, eq := range mkts.Equities {
 			if eq.MarketID == target.EntityID {
 				minP, maxP := eq.Price, eq.Price
@@ -193,6 +193,19 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				ownedVal := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
 				kv("Country", "Страна", eq.CountryISO3)
+				if eq.IsCompanyListing {
+					kv("Listing", "Листинг", eq.Ticker+" (IPO)", m.Theme.Positive)
+					if eq.LastEarningsSurpriseBps != 0 {
+						sign := "+"
+						if eq.LastEarningsSurpriseBps < 0 {
+							sign = ""
+						}
+						kv("Earnings Beat", "Отчётность", fmt.Sprintf("%s%.1f%%", sign, float64(eq.LastEarningsSurpriseBps)/100.0))
+					}
+					if eq.FounderLockupLeft > 0 {
+						kv("IPO Lockup", "Локап IPO", sim.FormatHumanDuration(eq.FounderLockupLeft, m.Lang), m.Theme.Warning)
+					}
+				}
 				kv("Price", "Цена", m.formatMoney(eq.Price, eq.Currency))
 				deltaSt := m.Theme.Muted
 				if eq.DeltaPct > 0.0001 {
@@ -352,7 +365,27 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				kv("City", "Город", bz.CityName)
 				kv("Industry", "Отрасль", secName)
 				kv("Format", "Формат", bz.ArchetypeText)
-				kv("Equity Value", "Оценка доли", m.formatMoney(bz.EstimatedEquityValue, bz.Currency))
+				kv("Stage", "Этап", bz.FundingStageText)
+				kv("Equity Value", "Оценка фирмы", m.formatMoney(bz.EstimatedEquityValue, bz.Currency))
+				kv("Your Stake", "Ваша доля", fmt.Sprintf("%.1f%% (%s)", float64(bz.FounderEquityBps)/100.0, m.formatMoney(bz.EstimatedOwnerEquity, bz.Currency)))
+				for _, ct := range bz.CapTable {
+					holder := ct.HolderName
+					if holder == "" {
+						holder = ct.RoleText
+					}
+					boardTag := ""
+					if ct.BoardSeat {
+						boardTag = pickLang(ru, " [Board]", " [Совет]")
+					}
+					kv("  Cap Table", "  Капитал", fmt.Sprintf("%s · %.1f%% (%s)%s", holder, float64(ct.EquityBps)/100.0, ct.RoleText, boardTag))
+				}
+				if len(bz.CofounderNames) > 0 {
+					kv("Co-Founders", "Сооснователи", strings.Join(bz.CofounderNames, ", "))
+				}
+				if bz.HasBoardSeat {
+					kv("Board Pressure", "Давление совета", fmt.Sprintf("%.0f/100", bz.BoardPressure))
+				}
+				kv("Profit Streak", "Прибыль подряд", pickLang(ru, fmt.Sprintf("%d/24m", bz.PositiveEBITDAStreak), fmt.Sprintf("%d/24 мес.", bz.PositiveEBITDAStreak)))
 				if bz.LicenseText != "" {
 					kv("License", "Лицензия", bz.LicenseText)
 				}

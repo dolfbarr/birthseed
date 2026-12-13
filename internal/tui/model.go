@@ -2594,7 +2594,7 @@ func formatBondTenorLabel(tenor int, ru bool) string {
 }
 
 func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
-	mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+	mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
 	switch key {
 	case "m":
 		m.ProMarketsMode = !m.ProMarketsMode
@@ -2960,6 +2960,44 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			bz := bizList[m.BizCursor]
 			raw, _ := sim.MarshalPayload(sim.LaunchFranchiseNetworkPayload{BusinessID: bz.BusinessID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdLaunchFranchiseNetwork, Payload: raw})
+		}
+	case "k":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			cands := m.Engine.QueryEligibleCofounders(m.Lang, bz.BusinessID)
+			var pid kernel.EntityID
+			if len(cands) > 0 {
+				pid = cands[0].PersonID
+			}
+			raw, _ := sim.MarshalPayload(sim.RecruitCofounderPayload{BusinessID: bz.BusinessID, PersonID: pid, EquityBps: 2500})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRecruitCofounder, Payload: raw})
+		}
+	case "u":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			secPct := 0
+			if bz.NextRoundStage == modern.FundingStageSeriesA || bz.NextRoundStage == modern.FundingStageSeriesB {
+				secPct = 10
+			}
+			raw, _ := sim.MarshalPayload(sim.RaiseFundingRoundPayload{BusinessID: bz.BusinessID, SecondaryPct: secPct})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRaiseFundingRound, Payload: raw})
+		}
+	case "b":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			targets := m.Engine.QueryAcquirableFirms(m.Lang, bz.BusinessID)
+			var tgtID kernel.EntityID
+			if len(targets) > 0 {
+				tgtID = targets[0].FirmID
+			}
+			raw, _ := sim.MarshalPayload(sim.AcquireFirmPayload{BuyerBusinessID: bz.BusinessID, TargetFirmID: tgtID, LeveragePct: 50})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdAcquireFirm, Payload: raw})
+		}
+	case "o":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			raw, _ := sim.MarshalPayload(sim.TakeCompanyPublicPayload{BusinessID: bz.BusinessID, SecondarySellPct: 10})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTakeCompanyPublic, Payload: raw})
 		}
 	case "m":
 		if m.BizSectorCursor < len(sectors) {

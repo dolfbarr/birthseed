@@ -311,7 +311,7 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		if !m.ProMarketsMode {
 			m.EasyMarketCursor = clampInt(m.EasyMarketCursor+delta, 0, 2)
 		} else {
-			mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+			mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
 			m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(mkts.Equities)-1, 0))
 		}
 	case TabItems:

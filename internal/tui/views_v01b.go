@@ -155,13 +155,21 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				cardTitle := fmt.Sprintf("%s%s · %s%s", prefix, bz.Name, m.formatMoney(bz.MonthlyRevenue, bz.Currency), perMo)
 				cardBody := []string{
 					fmt.Sprintf("%s · %s %s", bz.ArchetypeText, pickLang(ru, "Eq:", "Оценка:"), m.formatMoney(bz.EstimatedEquityValue, bz.Currency)),
+					fmt.Sprintf("%s · %s %.0f%% · %s: %d",
+						bz.FundingStageText,
+						pickLang(ru, "You", "Доля"), float64(bz.FounderEquityBps)/100.0,
+						pickLang(ru, "Co-Founders", "Соосн."), bz.CofounderCount),
 					fmt.Sprintf("%s %d · %s · %s %.1f%%",
 						pickLang(ru, "Staff", "Штат"), bz.Headcount, mgr,
-						pickLang(ru, "Share", "Доля"), bz.MarketShare*100),
+						pickLang(ru, "Share", "Рынок"), bz.MarketShare*100),
 					fmt.Sprintf("%s %+.0f%% · %s %.0f%% · %s %s",
 						pickLang(ru, "Pricing", "Цена"), bz.PricingLever*100,
 						pickLang(ru, "Marketing", "Маркетинг"), bz.MarketingLever*100,
 						pickLang(ru, "Debt", "Долг"), m.formatMoney(bz.DebtPrincipal, bz.Currency)),
+				}
+				if bz.HasBoardSeat {
+					cardBody = append(cardBody, fmt.Sprintf("%s: %.0f/100",
+						pickLang(ru, "VC Board Pressure", "Давление совета"), bz.BoardPressure))
 				}
 				if bz.LicenseText != "" {
 					cardBody = append(cardBody, fmt.Sprintf("%s: %s", pickLang(ru, "License", "Лицензия"), bz.LicenseText))
@@ -210,6 +218,47 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 						Target: func(mod *Model) tea.Cmd { mod.BizFocusLaunch = false; mod.BizCursor = idxCopy; return nil },
 					})
 				}
+				// Interactive corporate-finance & CapTable actions row beneath card.
+				type bizActBtn struct {
+					label  string
+					key    string
+					active bool
+				}
+				eligCofs := m.Engine.QueryEligibleCofounders(m.Lang, bz.BusinessID)
+				btns := []bizActBtn{
+					{label: pickLang(ru, "[K:Co-Founder]", "[K:Соосн.]"), key: "k", active: len(eligCofs) > 0 && bz.CofounderCount < modern.MaxActiveCofounders},
+					{label: pickLang(ru, "[U:Round]", "[U:Раунд]"), key: "u", active: bz.CanRaiseRound},
+					{label: pickLang(ru, "[B:Acquire]", "[B:Выкуп]"), key: "b", active: bz.CanAcquireRival},
+					{label: pickLang(ru, "[O:IPO]", "[O:IPO]"), key: "o", active: bz.CanIPO},
+				}
+				actY := len(b)
+				var actStyled []string
+				actX := 0
+				for _, bt := range btns {
+					stBtn := m.Theme.Muted
+					if bt.active {
+						stBtn = m.Theme.Positive
+						if bt.key == "o" || bt.key == "u" {
+							stBtn = m.Theme.Badge
+						}
+					}
+					bw := ansi.StringWidth(bt.label)
+					if actX+bw <= w {
+						keyCopy := bt.key
+						hits = append(hits, PaneHit{
+							LineIdx: actY, X1: actX, X2: actX + bw - 1,
+							Target: func(mod *Model) tea.Cmd {
+								mod.BizFocusLaunch = false
+								mod.BizCursor = idxCopy
+								_, cmd := mod.handleBusinessKey(keyCopy)
+								return cmd
+							},
+						})
+					}
+					actStyled = append(actStyled, stBtn.Render(bt.label))
+					actX += bw + 1
+				}
+				b = append(b, ClampLine(strings.Join(actStyled, " "), w))
 				if i+1 < len(bizList) {
 					b = append(b, "")
 				}

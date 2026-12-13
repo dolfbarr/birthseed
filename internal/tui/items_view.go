@@ -962,7 +962,7 @@ func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budge
 		var out []sim.EquityRow
 		addIf := func(pred func(sim.EquityRow) bool) {
 			for _, eq := range mkts.Equities {
-				if seen[eq.MarketID] || eq.Price <= 0 {
+				if seen[eq.MarketID] || eq.Price <= 0 || eq.IsCompanyListing {
 					continue
 				}
 				if pred(eq) {
@@ -1066,7 +1066,7 @@ func (m *Model) runMonthlyAutoInvest() {
 	if budgetLocal < minOrder {
 		return
 	}
-	mkts := m.Engine.QueryMarkets(m.Lang, 0, 36)
+	mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
 	env, ok := m.easyInvestCommandWithBudget(m.AutoInvestMode-1, mkts, budgetLocal)
 	if !ok {
 		return
