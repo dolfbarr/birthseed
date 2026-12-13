@@ -122,7 +122,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - Add 6 Affluent/UHNW subscriptions (`gym_recovery_club`, `personal_trainer_nutritionist`, `private_chef_housekeeper` [+6 BW], `concierge_medicine`, `private_security_detail` [-70% crime hazard], `private_wealth_manager`) plus `LifestyleUltra` / `LifestyleOpulent` tier (`housing_credit.go:159`).
 - Fix Easy Investing (`items_view.go:736, 958, 1067` — diversified index ETFs & remove 36-market truncation), add **Global/Regional Index ETFs, Gold Bullion, Commodities Basket & Crypto Majors** (`KindMarket` `AssetClass` in `markets/system.go`), and add **3m/12m/36m Fixed-Term Deposits (CDs)** + UHNW offshore private-banking yield in `accounting/system.go`.
 
-#### `v0.20.4` — Global Real Estate, Vacation Homes, Co-Ownership & Flipping (`M`)
+#### `v0.20.4` — Global Real Estate, Vacation Homes, Co-Ownership & Flipping (`M`) *(Shipped)*
 - Unlock **Cross-City & Foreign Property Ownership** across `EstimatePropertyQuote` (`commands_modern.go:4250`) and `tui/mortgage_modal.go` with foreign-buyer stamp duties, non-resident LTV caps, and active **`GoldenVisaAllowRealEstate`** enforcement (`commands_migration.go`).
 - Add `UseMode = "vacation"` on `PropertyComponent`, luxury estate/island tiers (`luxury_villa_estate`, `private_compound_island`), `residential_multifamily` (4-plex/12-unit/40-unit), and `land_agri_timber` classes (`housing_credit.go:33-156`).
 - Add **Spousal Co-Ownership & Joint Mortgages** (`CoOwnerID`/`CoOwnerShareBps`, combined DTI underwriting, clean divorce/estate equity split) and **Active RE Flipping & Landlord Loop** (distressed fixer-uppers, 3–6m timed construction locks with permit/cost-overrun storylets, non-paying tenant eviction & rezoning beats).

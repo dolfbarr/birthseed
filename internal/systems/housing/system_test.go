@@ -446,3 +446,201 @@ func TestHousingV0204VacationMultifamilyTimberlandCoOwnerAndTimedFlip(t *testing
 		t.Fatalf("conservation: %v", err)
 	}
 }
+
+func TestV0204HousingSystemInterruptsRedenomDistressedAndLandCoverage(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(2049, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		{ID: "eur", Symbol: "€", BaseFX: 0.92},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	mrPool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, DefID: modern.MacroRegimePoolDefID, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 5_000_000_000, "init")
+	_ = kernel.SetComponent(mrPool, reg, modern.CompMacroRegime, modern.MacroRegimeComponent{
+		ActiveShocks: []modern.ActiveMacroShock{
+			{ID: "bust_1", Kind: modern.ShockHousingBust, Severity: 0.5, StartTick: 1, EndTick: 1000},
+		},
+	})
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{
+		"modern:stat:unemployment": 0.08,
+		"modern:stat:inflation":    0.03,
+	}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.22, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 600_000, RentIndex: 1.2, PropertyIndex: 1.4,
+	})
+
+	owner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	ws.ActiveActorID = owner.ID
+	_ = ws.Ledger.Mint(0, owner.ID, "usd", 500_000_000, "seed")
+	leaseID := ws.Contracts.Add(kernel.Contract{
+		Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: owner.ID, Payee: hh.ID, Resource: "usd", Amount: 120_000, ExpiresAt: 500, Active: true,
+	}).ID
+	// Non-rent housing mode with active lease triggers deposit refund cleanup; a second tenant tests short-stay rent surcharge.
+	_ = kernel.SetComponent(owner, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 34, ResidenceCityID: city.ID, ResidenceCountryID: country.ID,
+		HousingMode: modern.HousingOwnedPrimary, HousingTier: modern.Tier1BR,
+		PrimaryLeaseContractID: leaseID, LeaseDepositHeld: 200_000,
+	})
+	nomad := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	nomadLease := ws.Contracts.Add(kernel.Contract{
+		Kind: "rent", Direction: kernel.DirectionOutflow, Priority: kernel.PriorityEssential,
+		Payer: nomad.ID, Payee: hh.ID, Resource: "usd", Amount: 120_000, ExpiresAt: 1, Active: true,
+	}).ID
+	_ = kernel.SetComponent(nomad, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 29, ResidenceCityID: city.ID, ResidenceCountryID: country.ID,
+		HousingMode: modern.HousingRent, HousingTier: modern.Tier1BR,
+		PrimaryLeaseContractID: nomadLease, NomadBurnoutActive: true,
+	})
+
+	// 1. Unrepaired distressed property (<45% condition -> VacantMonths set to 1, rent suppressed).
+	distressed := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(distressed, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.Tier1BR,
+		UseMode: modern.PropUseRental, DistressedPurchase: true, RenovationLevel: 0, Condition: 38,
+		PurchasePrice: 15_000_000, CurrentValue: 15_000_000, VacantMonths: 0,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: distressed.ID, Kind: kernel.RelOwns})
+
+	// 2. Multifamily property with worn condition during HousingBust (exercises bust & worn vacancy surcharges).
+	mfWorn := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(mfWorn, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassMultifamily, PropertyTier: modern.MFGrade12Unit,
+		TotalUnits: 12, OccupiedUnits: 12, PurchasePrice: 50_000_000, CurrentValue: 50_000_000, Condition: 42,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: mfWorn.ID, Kind: kernel.RelOwns})
+
+	// 3. Cropland properties (one vacant filling into agri lease, one seasoned eligible for rezoning storylet).
+	cropFill := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(cropFill, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassLandAgri, PropertyTier: modern.LandGradeCropland,
+		PurchasePrice: 40_000_000, CurrentValue: 40_000_000, Condition: 95, VacantMonths: 1, LeaseMonthsLeft: 0,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: cropFill.ID, Kind: kernel.RelOwns})
+
+	// 4. EUR property skipped by USD redenomination + USD property with all new basis/arrears fields rescaled.
+	eurProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(eurProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "eur", PurchasePrice: 20_000_000, CurrentValue: 20_000_000, Condition: 95,
+	})
+	usdBasis := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(usdBasis, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierFamily,
+		PurchasePrice: 20_000_000, CurrentValue: 20_000_000, MarketValueBasis: 22_000_000,
+		PurchaseStampDuty: 1_000_000, RenovationCostBasis: 3_000_000, TaxArrears: 400_000, Condition: 90,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: usdBasis.ID, Kind: kernel.RelOwns})
+
+	// 5. Properties targeting interrupt queues deterministically: permit overrun, STR reg, eviction, rezoning.
+	renoProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(renoProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.Tier1BR,
+		UseMode: modern.PropUseRenovating, SavedUseMode: modern.PropUseRental,
+		PurchasePrice: 18_000_000, CurrentValue: 18_000_000, Condition: 40,
+		PendingRenovationLevel: 1, RenovationLockUntil: 400,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: renoProp.ID, Kind: kernel.RelOwns})
+
+	strProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(strProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierSuburban,
+		UseMode: modern.PropUseVacation, ManagedByAgency: true, PurchasePrice: 35_000_000, CurrentValue: 35_000_000, Condition: 95,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: strProp.ID, Kind: kernel.RelOwns})
+
+	evictRiskProp := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(evictRiskProp, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierFamily,
+		UseMode: modern.PropUseRental, PurchasePrice: 28_000_000, CurrentValue: 28_000_000, Condition: 95, LeaseMonthsLeft: 400,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: evictRiskProp.ID, Kind: kernel.RelOwns})
+
+	bus := kernel.NewEventBus()
+	sys := housing.New()
+	sys.Subscribe(bus)
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	// Verify Redenomination scales all new basis & arrears fields BEFORE Tick 1 settles TaxArrears, while skipping EUR.
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Payload: modern.CurrencyRedenominatedPayload{Currency: "usd", Factor: 1000}})
+	if err := bus.Drain(ctx); err != nil {
+		t.Fatalf("Drain redenom: %v", err)
+	}
+	usdAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](usdBasis, reg, modern.CompProperty)
+	if usdAfter.MarketValueBasis != 22_000 || usdAfter.PurchaseStampDuty != 1_000 || usdAfter.RenovationCostBasis != 3_000 || usdAfter.TaxArrears != 400 {
+		t.Fatalf("expected redenomination scaling on basis/arrears fields, got %+v", usdAfter)
+	}
+	eurAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](eurProp, reg, modern.CompProperty)
+	if eurAfter.PurchasePrice != 20_000_000 {
+		t.Fatalf("expected EUR property untouched by USD redenomination, got %d", eurAfter.PurchasePrice)
+	}
+
+	seenStories := make(map[string]bool)
+	recordInterrupts := func() {
+		for _, intr := range ws.PendingInterrupts {
+			seenStories[intr.StoryletID] = true
+		}
+		ws.PendingInterrupts = nil
+	}
+
+	// Verify deposit refund, TaxArrears settlement, and distressed leasing block on Tick 1.
+	ws.Clock.Tick = 1
+	if err := sys.Tick(ctx); err != nil {
+		t.Fatalf("tick 1: %v", err)
+	}
+	recordInterrupts()
+	distAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](distressed, reg, modern.CompProperty)
+	if distAfter.VacantMonths < 1 {
+		t.Fatalf("expected distressed <45%% condition property blocked from leasing (VacantMonths>=1), got %d", distAfter.VacantMonths)
+	}
+
+	// Run ticks 30..1500 so cropland lease renewal + all 4 RE storylet interrupt enqueue paths execute cleanly.
+	for tick := kernel.Tick(30); tick <= 1500; tick++ {
+		ws.Clock.Tick = tick
+		ws.PendingInterrupts = nil
+		// Keep reno lock extended & overrun reset until captured.
+		if !seenStories[modern.StoryletRERenoPermitOverrun] {
+			if rc, okR, _ := kernel.GetComponent[modern.PropertyComponent](renoProp, reg, modern.CompProperty); okR {
+				rc.PendingRenovationLevel = 1
+				rc.RenovationLockUntil = tick + 10
+				rc.RenovationOverrunFired = false
+				_ = kernel.SetComponent(renoProp, reg, modern.CompProperty, rc)
+			}
+		}
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+		recordInterrupts()
+		// Keep eviction flag reset once triggered so rezoning & other storylets aren't masked.
+		if eComp, okE, _ := kernel.GetComponent[modern.PropertyComponent](evictRiskProp, reg, modern.CompProperty); okE && eComp.TenantEvictionActive {
+			eComp.TenantEvictionActive = false
+			eComp.TenantArrearsMonths = 0
+			_ = kernel.SetComponent(evictRiskProp, reg, modern.CompProperty, eComp)
+		}
+		if len(seenStories) == 4 {
+			break
+		}
+	}
+	for _, need := range []string{
+		modern.StoryletRERenoPermitOverrun,
+		modern.StoryletREVocationSTRReg,
+		modern.StoryletRENonpayingEviction,
+		modern.StoryletREMunicipalRezoning,
+	} {
+		if !seenStories[need] {
+			t.Fatalf("expected housing system to enqueue storylet %q across test ticks, saw=%v", need, seenStories)
+		}
+	}
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation: %v", err)
+	}
+}

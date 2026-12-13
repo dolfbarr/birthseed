@@ -4989,7 +4989,7 @@ func (e *Engine) EstimatePropertyQuoteForCity(
 		}
 	}
 	isPrimary := false
-	effUseMode := useMode
+	var effUseMode string
 	switch {
 	case isCRE:
 		effUseMode = modern.PropUseCommercialRent

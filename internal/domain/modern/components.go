@@ -1064,12 +1064,12 @@ const (
 	TierLuxuryVilla   = "luxury_villa_estate"
 	TierPrivateIsland = "private_compound_island"
 
-	PropClassResidential    = "residential"
-	PropClassMultifamily    = "residential_multifamily"
-	PropClassLandAgri       = "land_agri_timber"
-	PropClassRetail         = "commercial_retail"
-	PropClassOffice         = "commercial_office"
-	PropClassWarehouse      = "commercial_warehouse"
+	PropClassResidential = "residential"
+	PropClassMultifamily = "residential_multifamily"
+	PropClassLandAgri    = "land_agri_timber"
+	PropClassRetail      = "commercial_retail"
+	PropClassOffice      = "commercial_office"
+	PropClassWarehouse   = "commercial_warehouse"
 
 	CommGradeSmall = "small"
 	CommGradeMid   = "mid"

@@ -54,11 +54,11 @@ type LandAgriSpec struct {
 
 // ForeignRealEstatePolicy defines cross-border buyer stamp duty, non-resident LTV limit, and rate surcharge.
 type ForeignRealEstatePolicy struct {
-	IsForeign    bool
-	StampDutyBps int64
-	MaxLTVPct    int
+	IsForeign     bool
+	StampDutyBps  int64
+	MaxLTVPct     int
 	RateSpreadAdd float64
-	FTAExempt    bool
+	FTAExempt     bool
 }
 
 var residentialTierTable = []ResidentialTierSpec{

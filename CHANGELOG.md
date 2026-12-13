@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.20.4] - 2026-12-13
+
+### Added
+- **Cross-Border Real Estate, Foreign Buyer Policy & Golden Visa RE Backing** (`internal/domain/modern`, `internal/sim`, `internal/tui`): Enabled buying property in any active or unpromoted SimLOD global city (`EstimatePropertyQuoteForCity`, `QueryRealEstateCities`, `PromoteCityToActive` on execute) with country-specific non-resident stamp duties (e.g., SGP 60% ABSD vs USA/EFTA FTA 0% exemption) and non-resident LTV caps (`60%–80%`). Wired **`GoldenVisaAllowRealEstate`** directly into `CmdApplyVisa` (`VisaInvestor` bond lock waived when holding qualifying real estate equity) plus automatic re-anchoring to backup qualifying property or 3-month grace revocation upon liquidation (`modern.chron.golden_visa_property`).
+- **Vacation Retreats, Short-Term Rentals, UHNW Estates, Multifamily & Land/Timber** (`internal/domain/modern`, `internal/systems/{housing,household}`, `internal/sim`): Added `UseMode = "vacation"` (private retreat stress relief + 75% `CmdTakeVacation` discount vs seasonal STR cashflow) with `[R]` 3-way+STR occupancy cycling, UHNW residential purchase tiers (`luxury_villa_estate`, `private_compound_island`), `residential_multifamily` (`mf_4plex`, `mf_12unit`, `mf_40unit` with partial occupancy tracking), and `land_agri_timber` (`land_small_plot`, `land_cropland`, `land_timberland` with 20 bps/month biological timber appreciation and rezoning beats).
+- **Spousal 50/50 Co-Ownership, Joint Mortgages & Divorce/Succession Splits** (`internal/domain/modern`, `internal/systems/{accounting,housing}`, `internal/sim`): Added `CoOwnerID`/`CoOwnerShareBps` and `CoBorrowerID`/`CoBorrowerShareBps` supporting combined spousal DTI underwriting, proportional rental/net-worth splits, bankruptcy co-owner equity protection, divorce buyout vs forced partition liquidation (`modern.chron.divorce_property_split`), and co-owner consolidation plus death debt write-off cleanup in `CmdPassToHeir`.
+- **Distressed Fixer-Uppers, Timed Construction Locks & 4 Landlord/Flipper Storylets** (`internal/systems/housing`, `packs/modern-2026/storylets.yaml`): Added 75%-price distressed residential/multifamily purchases with leasing drag until rehabilitated, timed 3–6m `CmdRenovateProperty` construction locks (`PropUseRenovating`, capitalized CGT cost basis), 4 critical EN/RU storylets (`re_renovation_permit_overrun`, `re_vacation_str_regulation`, `re_nonpaying_tenant_eviction`, `re_municipal_rezoning_vote`), and 4-month eviction arrears suspension.
+- **TUI & Screenshot Verification** (`internal/tui`, `tools/tuishot`): Upgraded `MortgageModal` (`[O]` global city picker, 6 property classes, `[J]` Joint Spouse, `[D]` Fixer `-25%`, `[T]` Primary/Rental/Vacation mode, Foreign Buyer LTV/Stamp Duty & Golden Visa badges), added `[M: Buy RE]` to `TabWorld` and expanded `InspectItem`/`InspectCity` drawer cards, full EN/RU `error_l10n.go` + `l10n_audit_test` coverage, and `12` visually verified `94_v0204_*.png` screenshots (`271` total PNGs, `SimVersion = "0.20.4"`).
+
 ## [0.20.3] - 2026-12-13
 
 ### Added

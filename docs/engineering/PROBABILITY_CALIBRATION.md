@@ -317,3 +317,22 @@ Global migration and family dynamics exhibit extreme asymmetry across passport t
 - OECD Data Explorer & Family Database: [https://data-explorer.oecd.org/](https://data-explorer.oecd.org/) | [https://www.oecd.org/social/family/database.htm](https://www.oecd.org/social/family/database.htm)
 - USGS Earthquake Hazards Program: [https://earthquake.usgs.gov/](https://earthquake.usgs.gov/)
 - EM-DAT (The International Disaster Database, CRED): [https://www.emdat.be/](https://www.emdat.be/)
+
+---
+
+## 8. `v0.20.4` Global Real Estate, Foreign Taxation & Commercial/Income Yield Calibration
+
+Implemented in [`internal/domain/modern/housing_credit.go`](../../internal/domain/modern/housing_credit.go) and [`internal/systems/housing/system.go`](../../internal/systems/housing/system.go):
+
+| Mechanic | Parameter(s) | Empirical Anchor / Baseline | Gameplay Calibration & Rationale |
+| :--- | :--- | :--- | :--- |
+| **Foreign Buyer Stamp Duty (`SGP` vs FTA & Global)** | `SGP` non-FTA `60%` ABSD (`USA`/`CHE`/`NOR`/`ISL`/`LIE` FTA `0%`); `ARE` `4%`; `HKG`/`AUS`/`CAN`/`NZL`/`GBR` `12%–15%` | **IRAS ABSD (2023–2025)** `60%` residential rate for foreigners with FTA national exemptions; **Dubai DLD `4%`** transfer fee; OECD non-resident surcharges | Applied proportionally at closing via `LookupForeignRealEstatePolicy` and capitalized into CGT cost basis upon sale |
+| **Non-Resident LTV Caps** | Domestic `80%–90%`; EU/EEA/FTA bloc `80%`; non-resident foreign `60%–70%` | **MAS Property Cooling / Bank of England / ECB** cross-border mortgage underwriting spreads (`+75 bps` non-resident spread, `30%–40%` equity down) | Enforced in `EstimatePropertyQuoteForCity` & `takeMortgageHandler` without altering domestic first-home 10%-down path |
+| **Multifamily & Land Cap Rates** | `4-Plex` `6.4%`, `12-Unit` `5.9%`, `40-Unit` `5.4%`; `Cropland` `3.0%`, `Timberland` `2.2% + 20 bps/mo` bio growth | **CBRE U.S. Multifamily Cap Rate Survey** (`5.0%–6.5%` Class B/C spread) & **NCREIF Farmland/Timberland Index** (`~2%–3.5%` income return + biological stumpage accretion) | Models multi-unit vacancy smoothing (`OccupiedUnits`/`TotalUnits`) and unimproved-land biological appreciation vs illiquidity |
+| **STR Seasonality & Regulation** | Winter `0.75x`, Shoulder `1.00x`, Peak summer `1.45x` (`ManagedByAgency: true` vacation homes) | **AirDNA Global STR RevPAN seasonality** & municipal STR cap/licensing enforcement (`re_vacation_str_regulation`) | Contrasts higher peak yield + municipal licensing friction against private retreat stress relief (`-2.0`/`-3.5` capped at `-5.0`) |
+| **Distressed Fixers & Renovation Locks** | `-25%` acquisition discount, Condition `38%`, `3m` per level (`6m` `0->2`) | Observed distressed/foreclosure REO discount (`20%–30%`) and residential permitting/contractor cycle (`3–6m`) | Locks rental occupancy until construction finishes (`UseMode = "renovating"`), with permit-overrun storylets (`re_renovation_permit_overrun`) |
+
+### `v0.20.4` Sources:
+- Inland Revenue Authority of Singapore (IRAS) — Additional Buyer's Stamp Duty (ABSD) & FTA Remission: [https://www.iras.gov.sg/taxes/stamp-duty/for-property/buying-or-acquiring-property/additional-buyer's-stamp-duty-(absd)](https://www.iras.gov.sg/taxes/stamp-duty/for-property/buying-or-acquiring-property/additional-buyer's-stamp-duty-(absd))
+- CBRE North America Cap Rate Survey: [https://www.cbre.com/insights/reports/us-cap-rate-survey](https://www.cbre.com/insights/reports/us-cap-rate-survey)
+- NCREIF Farmland & Timberland Property Indices: [https://www.ncreif.org/](https://www.ncreif.org/)

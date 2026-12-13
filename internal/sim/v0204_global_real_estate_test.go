@@ -635,6 +635,20 @@ func TestV0204SpousalCoOwnershipDivorceHeirSnapshotAndAutopilot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine auto: %v", err)
 	}
+	// Validate extra command edge guards & validation errors for sim coverage headroom.
+	if bJoint, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
+		CityID: 0, PurchasePrice: 10_000_000, DownPayment: 10_000_000,
+		PropertyClass: modern.PropClassResidential, PropertyTier: modern.Tier1BR, CashPurchase: true, JointWithSpouse: true,
+	}); engAuto.Preview("en", kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: bJoint}).Valid {
+		t.Fatal("expected JointWithSpouse rejected for unmarried actor")
+	}
+	if bDist, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
+		CityID: 0, PurchasePrice: 50_000_000, DownPayment: 50_000_000,
+		PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierPrivateIsland, CashPurchase: true, Distressed: true,
+	}); engAuto.Preview("en", kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: bDist}).Valid {
+		t.Fatal("expected Distressed rejected for TierPrivateIsland")
+	}
+
 	enableAutopilotForTest(t, engAuto, modern.AutopilotPresetBalanced, modern.MilestoneGuardrails{})
 	advanceMonthsResolveInterrupts(t, engAuto, 60)
 	if err := engAuto.State.Ledger.VerifyConservation(); err != nil {

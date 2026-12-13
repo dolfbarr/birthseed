@@ -221,7 +221,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			useMode := modern.NormalizePropertyUseMode(prop)
 			canCollect := useMode != modern.PropUsePrimary && prop.OccupiedByBusinessID == 0 && prop.VacantMonths == 0 &&
 				!prop.TenantEvictionActive && useMode != modern.PropUseRenovating &&
-				!(useMode == modern.PropUseVacation && !prop.ManagedByAgency)
+				(useMode != modern.PropUseVacation || prop.ManagedByAgency)
 			if canCollect {
 				eff := e.estimatePropertyNetRentLocal(ws, prop, rentIdx, cc.Currency)
 				if modern.IsCommercialPropertyClass(prop.PropertyClass) {

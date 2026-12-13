@@ -842,43 +842,43 @@ type CountryRow struct {
 
 // CityRow projects one city row for relocation on Tab 6 (World).
 type CityRow struct {
-	CityID            kernel.EntityID
-	DefID             string
-	Name              string
-	CountryISO3       string
-	Currency          kernel.ResourceID
-	Symbol            string
-	Population        int64
-	MedianWage        kernel.Amount
-	COLMult           float64
-	COLDeltaPct       float64
-	PropertyIndex     float64
-	RentIndex         float64
-	IsCurrent         bool
-	DistanceKm        float64
-	DistanceText      string
-	MoveCostLocal     kernel.Amount
-	MoveCostText      string
-	VisaFeeLocal      kernel.Amount
-	VisaFeeText       string
-	EstExitTaxLocal   kernel.Amount
-	EstExitTaxCcy     kernel.ResourceID
-	EstExitTaxText    string
-	TotalUpfrontLocal kernel.Amount
-	TotalUpfrontText  string
-	VisaStatus        string
-	VisaStatusText    string
-	BlocName          string
-	BestVisaKind      string
-	BestVisaText      string
-	HostLangID        string
-	HostLangName      string
-	HostLangFluency   float64
-	HostLangCEFR      string
-	CanAffordUpfront  bool
-	EligibleNow       bool
-	BlockReason       string
-	IsMNCHub          bool
+	CityID               kernel.EntityID
+	DefID                string
+	Name                 string
+	CountryISO3          string
+	Currency             kernel.ResourceID
+	Symbol               string
+	Population           int64
+	MedianWage           kernel.Amount
+	COLMult              float64
+	COLDeltaPct          float64
+	PropertyIndex        float64
+	RentIndex            float64
+	IsCurrent            bool
+	DistanceKm           float64
+	DistanceText         string
+	MoveCostLocal        kernel.Amount
+	MoveCostText         string
+	VisaFeeLocal         kernel.Amount
+	VisaFeeText          string
+	EstExitTaxLocal      kernel.Amount
+	EstExitTaxCcy        kernel.ResourceID
+	EstExitTaxText       string
+	TotalUpfrontLocal    kernel.Amount
+	TotalUpfrontText     string
+	VisaStatus           string
+	VisaStatusText       string
+	BlocName             string
+	BestVisaKind         string
+	BestVisaText         string
+	HostLangID           string
+	HostLangName         string
+	HostLangFluency      float64
+	HostLangCEFR         string
+	CanAffordUpfront     bool
+	EligibleNow          bool
+	BlockReason          string
+	IsMNCHub             bool
 	CanRequestICT        bool
 	ICTBlockReason       string
 	ForeignStampDutyPct  float64
@@ -5235,42 +5235,42 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			}
 		}
 		cities = append(cities, CityRow{
-			CityID:            cityID,
-			DefID:             ent.DefID,
-			Name:              e.RenderTextRef(lang, ent.NameRef),
-			CountryISO3:       cityISO,
-			Currency:          ccy,
-			Symbol:            e.currencySymbol(ccy),
-			Population:        ci.Population,
-			MedianWage:        modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, ws.RedenomFactor[ccy]),
-			COLMult:           ci.CostOfLivingMult,
-			COLDeltaPct:       q.COLDeltaPct,
-			PropertyIndex:     ci.PropertyIndex,
-			RentIndex:         ci.RentIndex,
-			IsCurrent:         cityID == curCityID,
-			DistanceKm:        distKm,
-			DistanceText:      distText,
-			MoveCostLocal:     q.MoveCostLocal,
-			MoveCostText:      e.FormatDisplayMoney(q.MoveCostLocal, q.MoveCostCcy),
-			VisaFeeLocal:      q.VisaFeeLocal,
-			VisaFeeText:       visaFeeTxt,
-			EstExitTaxLocal:   q.EstExitTaxLocal,
-			EstExitTaxCcy:     q.EstExitTaxCcy,
-			EstExitTaxText:    exitTaxTxt,
-			TotalUpfrontLocal: q.TotalUpfrontLocal,
-			TotalUpfrontText:  e.FormatDisplayMoney(q.TotalUpfrontLocal, q.TotalUpfrontCcy),
-			VisaStatus:        q.VisaStatus,
-			VisaStatusText:    e.formatVisaStatusText(lang, q.VisaStatus, q.BlocName, activeVisa),
-			BlocName:          q.BlocName,
-			BestVisaKind:      q.BestVisaKind,
-			BestVisaText:      bestVisaTxt,
-			HostLangID:        q.HostLangID,
-			HostLangName:      e.formatLanguageName(lang, q.HostLangID),
-			HostLangFluency:   q.HostLangFluency,
-			HostLangCEFR:      modern.CEFRBand(q.HostLangFluency),
-			CanAffordUpfront:  q.CanAffordUpfront,
-			EligibleNow:       q.EligibleNow,
-			BlockReason:       e.FormatCommandErrorText(lang, q.BlockReason),
+			CityID:               cityID,
+			DefID:                ent.DefID,
+			Name:                 e.RenderTextRef(lang, ent.NameRef),
+			CountryISO3:          cityISO,
+			Currency:             ccy,
+			Symbol:               e.currencySymbol(ccy),
+			Population:           ci.Population,
+			MedianWage:           modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, ws.RedenomFactor[ccy]),
+			COLMult:              ci.CostOfLivingMult,
+			COLDeltaPct:          q.COLDeltaPct,
+			PropertyIndex:        ci.PropertyIndex,
+			RentIndex:            ci.RentIndex,
+			IsCurrent:            cityID == curCityID,
+			DistanceKm:           distKm,
+			DistanceText:         distText,
+			MoveCostLocal:        q.MoveCostLocal,
+			MoveCostText:         e.FormatDisplayMoney(q.MoveCostLocal, q.MoveCostCcy),
+			VisaFeeLocal:         q.VisaFeeLocal,
+			VisaFeeText:          visaFeeTxt,
+			EstExitTaxLocal:      q.EstExitTaxLocal,
+			EstExitTaxCcy:        q.EstExitTaxCcy,
+			EstExitTaxText:       exitTaxTxt,
+			TotalUpfrontLocal:    q.TotalUpfrontLocal,
+			TotalUpfrontText:     e.FormatDisplayMoney(q.TotalUpfrontLocal, q.TotalUpfrontCcy),
+			VisaStatus:           q.VisaStatus,
+			VisaStatusText:       e.formatVisaStatusText(lang, q.VisaStatus, q.BlocName, activeVisa),
+			BlocName:             q.BlocName,
+			BestVisaKind:         q.BestVisaKind,
+			BestVisaText:         bestVisaTxt,
+			HostLangID:           q.HostLangID,
+			HostLangName:         e.formatLanguageName(lang, q.HostLangID),
+			HostLangFluency:      q.HostLangFluency,
+			HostLangCEFR:         modern.CEFRBand(q.HostLangFluency),
+			CanAffordUpfront:     q.CanAffordUpfront,
+			EligibleNow:          q.EligibleNow,
+			BlockReason:          e.FormatCommandErrorText(lang, q.BlockReason),
 			IsMNCHub:             isMNCHub,
 			CanRequestICT:        canReqICT,
 			ICTBlockReason:       ictBlockReason,

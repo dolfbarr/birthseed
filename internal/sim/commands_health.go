@@ -408,11 +408,11 @@ func (h *attendTherapyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 // --- 3. Take Vacation ---
 
 type vacationPlan struct {
-	ActorID        kernel.EntityID
-	HHPoolID       kernel.EntityID
-	Currency       kernel.ResourceID
-	Mode           string
-	CostLocal      kernel.Amount
+	ActorID         kernel.EntityID
+	HHPoolID        kernel.EntityID
+	Currency        kernel.ResourceID
+	Mode            string
+	CostLocal       kernel.Amount
 	HasVacationHome bool
 }
 
