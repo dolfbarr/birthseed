@@ -3710,6 +3710,133 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 	}
 
+	// --- v0.20.3 Shots (Ultra-Luxury Collectibles, UHNW Subs, Global ETFs/Crypto, Fixed-Term CDs & Offshore Yield) ---
+	if eng203, err203 := sim.NewPlayableModernEngine(20393, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		StartingAge:       36,
+		BiologicalSex:     modern.BioSexFemale,
+		GenderIdentity:    modern.GenderWoman,
+		CountryISO3:       "USA",
+		CityDefID:         "modern:city:nyc",
+		StartingCashUSD:   8_000_000_000,
+		StartingEducation: 92,
+	}); err203 == nil {
+		ws203 := eng203.State
+		act203 := ws203.Entities.Get(ws203.ActiveActorID)
+		for _, itemID := range []string{"tourbillon_watch", "private_chef_housekeeper", "private_wealth_manager"} {
+			if raw, mErr := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: itemID}); mErr == nil {
+				_, _ = eng203.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw})
+			}
+		}
+		for _, own := range eng203.QueryItems("en").OwnedItems {
+			if own.DefID == "tourbillon_watch" {
+				if ent := ws203.Entities.Get(own.EntityID); ent != nil {
+					if ic, okIC, _ := kernel.GetComponent[modern.ItemComponent](ent, eng203.Components, modern.CompItem); okIC {
+						ic.AcquiredTick = ws203.Clock.Tick - 36
+						_ = kernel.SetComponent(ent, eng203.Components, modern.CompItem, ic)
+					}
+				}
+			}
+		}
+		if pc203, okPC, _ := kernel.GetComponent[modern.PersonComponent](act203, eng203.Components, modern.CompPerson); okPC {
+			pc203.OffshoreBalanceUSD = 100_000_000
+			pc203.OffshoreJurisdiction = "SGP"
+			_ = kernel.SetComponent(act203, eng203.Components, modern.CompPerson, pc203)
+		}
+		if rawCD, mErr := sim.MarshalPayload(sim.OpenCDPayload{Principal: 5_000_000, TenorMonths: 12}); mErr == nil {
+			_, _ = eng203.Apply(kernel.CommandEnvelope{Type: sim.CmdOpenCD, Payload: rawCD})
+		}
+		mktsInit203 := eng203.QueryMarkets("en", 0, 0)
+		for _, bd := range mktsInit203.Bonds {
+			if bd.ISO3 == "USA" {
+				if rawB, mErr := sim.MarshalPayload(sim.BuyBondPayload{CountryID: bd.CountryID, Principal: 2_500_000, TenorMonths: 60}); mErr == nil {
+					_, _ = eng203.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: rawB})
+				}
+				break
+			}
+		}
+		for _, eq := range mktsInit203.Equities {
+			if eq.SectorID == "etf_world" {
+				if rawEq, mErr := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eq.MarketID, Millis: 2500}); mErr == nil {
+					_, _ = eng203.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawEq})
+				}
+				break
+			}
+		}
+		for len(ws203.PendingInterrupts) > 0 {
+			intr := ws203.PendingInterrupts[0]
+			if len(intr.Choices) == 0 {
+				break
+			}
+			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng203.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+		}
+		_, _ = eng203.Advance(1)
+
+		m203 := tui.NewModel(eng203, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m203.ShowLaunchFork = false
+		m203.ActiveTab = tui.TabItems
+		m203.MoneySubTab = 3
+		m203.ItemAisleFilter = "ultra_luxury"
+		m203.ItemsFocusCatalog = false
+		m203.ItemOwnedCursor = 0
+
+		// 93a. 6 shots: Ultra-Luxury Store aisle, aged appreciating watch & UHNW subs across EN/RU and 120x36 / 100x30 / 80x24.
+		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
+			m203.ShowDrawer = vp[0] == 120
+			m203.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m203.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("93_v0203_ultra_luxury_store_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 93 v0.20.3 Ultra-Luxury Store & Collectibles [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m203.RenderFrame(),
+				})
+			}
+		}
+
+		// 93b. 4 shots: Pro Markets with 8 Global Benchmarks, Sovereign Bonds, Active 12m CD & $1M Offshore Yield across EN/RU and 120x36 / 80x24.
+		m203.ActiveTab = tui.TabMarkets
+		m203.MoneySubTab = 2
+		m203.ProMarketsMode = true
+		m203.ShowDrawer = false
+		m203.MarketCursor = 0
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m203.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m203.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("93_v0203_markets_etf_cd_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 93 v0.20.3 Global Benchmarks, CDs & Offshore Yield [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m203.RenderFrame(),
+				})
+			}
+		}
+
+		// 93c. 2 shots: Easy Investing showing dynamic market count, diversified ETF, bond & CD portfolio in EN/RU at 120x36.
+		m203.ProMarketsMode = false
+		m203.ShowDrawer = false
+		m203.EasyMarketCursor = 1
+		m203.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		for _, lang := range []string{"en", "ru"} {
+			m203.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:   fmt.Sprintf("93_v0203_easy_investing_cd_%s_120x36", lang),
+				Title:  fmt.Sprintf("worldline — 93 v0.20.3 Easy Investing, ETF & CD Portfolio [%s 120x36]", lang),
+				Lang:   lang,
+				Width:  120,
+				Height: 36,
+				Frame:  m203.RenderFrame(),
+			})
+		}
+	}
+
 	return shots, nil
 }
 
