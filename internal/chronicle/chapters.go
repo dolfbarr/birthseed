@@ -592,6 +592,8 @@ func renderEpilogueSentence(r *proseRenderer, input BuildInput, lastCity, lastCo
 			verb = "подошла"
 		case i18n.GenderPlural:
 			verb = "подошли"
+		case i18n.GenderUnknown, i18n.GenderMasc, i18n.GenderNeut:
+			verb = "подошёл"
 		}
 		return fmt.Sprintf("К %d годам %s %s к текущему рубежу истории.", input.Actor.CurrentAge, fullName, verb)
 	}

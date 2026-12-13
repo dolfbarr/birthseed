@@ -235,7 +235,7 @@ func inflectRoleClause(phrase string, caseCode uint8) string {
 		}
 		if !isAdjectiveNom(tok) {
 			out[i] = inflectAlgorithmic(tok, caseCode, clauseGender, ClassRole, "", true)
-			if !(i == 0 && strings.ContainsRune(tok, '-') && len(toks) > 1 && isAppositiveRoleNoun(toks[i+1])) {
+			if i != 0 || !strings.ContainsRune(tok, '-') || len(toks) <= 1 || !isAppositiveRoleNoun(toks[i+1]) {
 				frozen = true
 			}
 			continue

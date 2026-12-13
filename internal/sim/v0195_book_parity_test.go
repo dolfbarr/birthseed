@@ -83,10 +83,11 @@ func TestV0195RecordWorldChronicleRetentionAndDeskSeparation(t *testing.T) {
 			"Country":   kernel.EntityParam(otherCountryID),
 			"Coalition": kernel.RefParam(kernel.NewTextRef("modern.coalition.centrist", nil)),
 		}
-		if i%3 == 1 {
+		switch i % 3 {
+		case 1:
 			key = "modern.chron.capital_controls"
 			params = map[string]kernel.ParamValue{"Country": kernel.EntityParam(otherCountryID), "Rate": kernel.IntParam(10)}
-		} else if i%3 == 2 {
+		case 2:
 			key = "modern.chron.policy_rate"
 			cat = "macro"
 			params = map[string]kernel.ParamValue{"Country": kernel.EntityParam(otherCountryID), "NewRate": kernel.StrParam("4.50")}

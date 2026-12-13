@@ -308,6 +308,8 @@ func synthBookParams(cat *i18n.Catalog, lang string, ref kernel.TextRef) map[str
 			out[k] = i18n.Param{Text: pv.Str, Class: cls, Animate: anim, Gender: g}
 		case kernel.ParamInt64:
 			out[k] = i18n.Param{Text: formatIntStr(pv.Int), IntVal: pv.Int, HasInt: true}
+		case kernel.ParamFloat64, kernel.ParamMoney, kernel.ParamTextRef, kernel.ParamEntityRef:
+			out[k] = i18n.Param{Text: pv.Str}
 		}
 	}
 	return out
