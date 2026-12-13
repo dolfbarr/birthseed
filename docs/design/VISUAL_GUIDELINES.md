@@ -14,7 +14,7 @@ Authoritative styling, typography, frame hierarchy, icon-set, and visual verific
    - Never render dark-slate background bars (`#1E293B`) over light terminal themes without switching background polarity. Character identity headers use clean bold typography (`CharName`) or subtle tinted highlights (`Selected`), never heavy black full-width blocks on light themes.
    - Respect `NO_COLOR` and `TERM=dumb` automatically (`NewTheme`).
 3. **Top Bar (HUD) Compactness**:
-   - Strictly **3 lines total** (Line 1: Brand badge + Date + Age/Stage + City + Speed/Play indicator; Line 2: Health gauge + Stress gauge + Education + Cash; Line 3: Navigation tabs + horizontal rule).
+   - Strictly **3 lines total** (Line 1: Brand badge + Date + Age/Stage + City + Speed/Play indicator; Line 2: Health gauge + Stress gauge + Education + Reputation + Cash + `[C]` Cadence + `[Auto]` pill; Line 3: Navigation tabs + horizontal rule).
    - Never wrap HUD lines; truncate city/location cleanly with `ansi.Truncate` and ellipsis (`…`) when viewport width is tight (`80x24`).
 4. **Semantic Color Tokens**:
    - **Accent (`#0369A1` / `#38BDF8`)**: Brand badge, active tab underline, panel headings.
@@ -32,7 +32,7 @@ Icons reinforce scannability without breaking plain terminals or misaligned colu
 | Mode | Activation | Target Terminal | Rule |
 | :--- | :--- | :--- | :--- |
 | **Unicode (Default)** | Default launch | Any modern UTF-8 terminal (Konsole, Kitty, Alacritty, iTerm2, Windows Terminal) | Clean BMP Unicode (`▶`, `⏸`, `●`, `▲`, `▼`, `★`, `─`, `▁..█`) — zero private-use glyphs |
-| **Nerd Fonts (Opt-in)** | `--nerd-fonts` CLI flag or live in-game toggle `[I]` (or Settings) | Terminals configured with a patched Nerd Font (JetBrainsMono NF, MesloLGS NF, etc.) | Every 2-cell Nerd Font icon MUST include a **trailing ASCII space** (`"󰋑 "`, `" "`) so glyphs never collide with adjacent text |
+| **Nerd Fonts (Opt-in)** | `--nerd-fonts` CLI flag or live in-game toggle `[V]` (`[i]` is Details Inspector) or Settings | Terminals configured with a patched Nerd Font (JetBrainsMono NF, MesloLGS NF, etc.) | Every 2-cell Nerd Font icon MUST include a **trailing ASCII space** (`"󰋑 "`, `" "`) so glyphs never collide with adjacent text |
 | **ASCII (Fallback)** | `--ascii` flag or `TERM=dumb` | Minimal/CI/SSH terminals | Pure 7-bit ASCII (`>`, `||`, `*`, `+`, `-`, `=`, `.-:=+*#%`) |
 
 ### Canonical Icon Map

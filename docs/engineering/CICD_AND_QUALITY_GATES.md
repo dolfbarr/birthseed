@@ -19,7 +19,10 @@ Enforced on **every iteration** via `scripts/check_coverage.sh` (only packages p
 | Package Scope | Minimum Coverage |
 | :--- | :--- |
 | `worldline/internal/kernel` | **90.0%** |
+| `worldline/internal/config` | **85.0%** |
 | `worldline/internal/i18n` | **85.0%** |
+| `worldline/internal/chronicle` | **85.0%** |
+| `worldline/internal/domain/modern` | **85.0%** |
 | `worldline/internal/statsdb` | **85.0%** |
 | `worldline/internal/storage` | **85.0%** |
 | `worldline/packs` | **85.0%** |
@@ -27,17 +30,20 @@ Enforced on **every iteration** via `scripts/check_coverage.sh` (only packages p
 | `worldline/internal/sim` | **85.0%** |
 | `worldline/internal/tui` | **75.0%** |
 | `worldline/cmd/worldline` | **70.0%** |
+| `worldline/tools/...` | **60.0%** |
 
 ## 3. Build, Soak, Scale, Playthrough & Visual Gates
 
 - **Binary Build Gate (`make build` / `make build-all`)**:
-  - `make build`: compiles a static `CGO_ENABLED=0` native binary (`bin/worldline`) with embedded version metadata (`-ldflags "-s -w -X main.version=..."`).
+  - `make build`: compiles a static `CGO_ENABLED=0` native binary (`bin/worldline`) using `-trimpath -ldflags="-s -w"`, with version metadata sourced from `sim.SimVersion`.
   - `make build-all`: cross-compiles release binaries into `dist/` for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, and `windows/amd64`.
   - `make run`: compiles `bin/worldline` and launches the interactive TUI.
 - **Soak Gate (`make soak`)**: `TestSoak100Years` and `TestSoakActiveBot100Years` (10 seeds x 1,200 ticks, zero panics, zero NaNs/Infs, strict `VerifyConservation()`, forced hyperinflation redenomination).
 - **Scale Benchmark (`make bench`)**: `BenchmarkScale100RegionsWithSQLite` targeting `< 10ms/tick` with 100 regions, 1,000 actors, 10,000 active modifiers, batched SQLite writes, and async keyframes.
+- **Empirical Calibration & Balance Gates (`make calibrate-ci`, `make balance-strict`)**: 10,000-seed Monte Carlo demographic/economic calibration checks (`tools/balance -calibrate-ci`) and strict ceiling verification.
+- **Offline Data ETL Gate (`make ingest`)**: Builds and verifies `worlddata.sqlite` Schema v3 against pack data (`tools/ingest --verify --strict-sync`).
 - **Playthrough Gate (`make playthrough`)**: Scripted 6-scenario multi-year QA suite (including Full-Earth integration and Age 0-to-25 Lifecycle + Succession) outputting telemetry and diaries under `docs/playthroughs/`.
-- **Visual TUI Screenshot Gate (`make shots`)**: Headless `tools/tuishot` generates 32 real-app PNGs across `en`/`ru` and `120x36`/`100x30`/`80x24`; every PNG is visually inspected before closing any UI PR.
+- **Visual TUI Screenshot Gate (`make shots`)**: Headless `tools/tuishot` generates 211 real-app PNGs across `en`/`ru` and `120x36`/`100x30`/`80x24`; every new/modified PNG is visually inspected before closing any UI PR.
 
 ## 4. GitHub Actions CI (`.github/workflows/ci.yml`)
 
@@ -47,3 +53,4 @@ Stages with explicit `needs:` dependencies (nothing built twice):
 - `determinism-and-soak` (`-count=5` determinism, 100-year soak)
 - `tui-visual-shots` (generates headless TUI PNG artifacts on UI changes and uploads via `actions/upload-artifact`)
 - `build-binaries` (`needs: [test-and-coverage]`; builds native `bin/worldline`, runs `--version` and `--headless-sim=24` smoke tests, runs `make build-all` for 5 OS/arch targets, and uploads `worldline-binaries` via `actions/upload-artifact`)
+- `balance-and-playthrough` (`needs: [test-and-coverage]`; runs `make calibrate-ci`, `make balance-strict`, and `make playthrough`)

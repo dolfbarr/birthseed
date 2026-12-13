@@ -1,3 +1,5 @@
+> **[Archival Specification Notice — Updated `2026-12-13`]:** This specification preserves the `SimVersion = "0.6.0"` design baseline (`180` countries / `1,080` cities) that scoped `v0.18.0` (`rumorph`) and `v0.18.1` (Life Book). Both milestones shipped alongside subsequent `v0.19.0`–`v0.19.5` expansions (`186` countries / `1,116` cities, `SnapshotFormatVersion = 3`, `PronounPolicy`, and Book Chronicle parity across `+66` live templates).
+
 # Worldline Design Specification: Russian 6-Case Morphology, Gender Agreement & Book-Style Life Chronicle
 
 - **Target Document Path:** `docs/design/RU_GRAMMAR_AND_CHRONICLE_SPEC.md`

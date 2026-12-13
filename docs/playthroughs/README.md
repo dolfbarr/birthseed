@@ -13,10 +13,14 @@ This directory archives automated multi-year playthrough reports (`make playthro
 
 ## Archived Reports
 
-- [v0.1a Final Verification & Visual QA](v0.1a-final.md)
-- [v0.1b Final Verification & Visual QA](v0.1b-final.md)
-- [v0.2 Final Verification & Visual QA](v0.2-final.md)
-- [v0.3 UX Redesign, Age-0 Lifecycle & Build Pipeline QA](v0.3-ux-qa.md)
+- [Latest Playthrough Report (`latest.md`)](latest.md)
+- [Playtest Findings (`v0.10.5`–`v0.14.3`)](PLAYTEST_FINDINGS_V0105_V0143.md) · [Playtest Plan](PLAYTEST_PLAN_V0105_V0143.md)
+- `v0.14.x`: [v0.14.3](v0.14.3-final.md) · [v0.14.2](v0.14.2-final.md) · [v0.14.1](v0.14.1-final.md) · [v0.14.0](v0.14.0-final.md)
+- `v0.13.x`: [v0.13.3](v0.13.3-final.md) · [v0.13.2](v0.13.2-final.md) · [v0.13.1](v0.13.1-final.md) · [v0.13.0](v0.13.0-final.md)
+- `v0.12.x`: [v0.12.2](v0.12.2-final.md) · [v0.12.1](v0.12.1-final.md) · [v0.12.0](v0.12.0-final.md)
+- `v0.11.x`: [v0.11.2](v0.11.2-final.md) · [v0.11.1](v0.11.1-final.md) · [v0.11.0](v0.11.0-final.md)
+- `v0.10.x`: [v0.10.5](v0.10.5-final.md) · [v0.10.4](v0.10.4-final.md) · [v0.10.3](v0.10.3-final.md) · [v0.10.2](v0.10.2-final.md)
+- `v0.1a`–`v0.3`: [v0.3 UX QA](v0.3-ux-qa.md) · [v0.2 Final](v0.2-final.md) · [v0.1b Final](v0.1b-final.md) · [v0.1a Final](v0.1a-final.md)
 
 ## Visual Inspection Rule
 

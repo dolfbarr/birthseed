@@ -1,6 +1,8 @@
-# Character Decisions Graph
+# Character Decisions Graph (`v0.4` Core Reference — Expanded through `v0.19.5`)
 
-Complete reference graph of every decision available to a character in Worldline from Age 0 through Retirement, Death, and Dynastic Succession. All commands, age gates, implementation durations, and risk rules reflect the live simulation engine (`internal/sim` + `packs/modern-2026`).
+> **Sync Note (`v0.19.5`):** The core lifecycle flow below traces the foundational `v0.4` loop; as of `v0.19.5`, the live engine exposes **133 registered commands** across `internal/sim/commands*.go` covering duration bonds, unions/COLA, credit & auto/commercial loans, `43` store/license/cert/plan catalog items, multi-stage fertility/IVF/surrogacy/adoption & marital-gain/prenup divorce, full `T1–T3` crime/prison/syndicate/RICO/WITSEC, civic office & campaigns, identity/heritage/transition & pronoun policy, and bilingual book memoirs.
+
+Complete reference graph of every core decision available to a character in Worldline from Age 0 through Retirement, Death, and Dynastic Succession. All commands, age gates, implementation durations, and risk rules reflect the live simulation engine (`internal/sim` + `packs/modern-2026`).
 
 ---
 
@@ -78,7 +80,7 @@ flowchart TD
 
     %% Markets & Bonds
     SubMkts --> EasyMode["Easy Investing Mode (Default)"]
-    SubMkts --> ProMode["Pro Manual Mode ([M] Toggle: 36 Indices + 6 Bonds)"]
+    SubMkts --> ProMode["Pro Manual Mode ([M] Toggle: 36 Indices + Sovereign Duration Bonds)"]
     EasyMode --> EasyBond["1. Safe Savings: Home Government Bonds (1m)"]
     EasyMode --> EasyIndex["2. Balanced Local Index Fund (1m)"]
     EasyMode --> EasyTech["3. Global Technology Growth Fund (1m)"]
@@ -90,7 +92,7 @@ flowchart TD
     ProMode --> SellBond["Redeem Sovereign Bond (1m)"]
 
     %% Items & Homes
-    SubItems --> BuyItem["Buy Shop Item (1m · 8 Catalog Items: Education/Health/Rep/Stress Bonuses)"]
+    SubItems --> BuyItem["Buy Shop Item (1m · 43 Catalog Items across 5 Store Aisles, Licenses, Certs & Plans)"]
     SubItems --> SellItem["Sell Owned Item (1m · Liquidity-Adjusted Resale)"]
     SubItems --> Mortgage["Buy Home w/ Mortgage (2m · 45% DTI Underwriting · 12m Occupancy Lock)"]
     SubItems --> ToggleRent["Toggle Primary Home vs Rented Investment (1m · After 12m Lock)"]
@@ -111,8 +113,8 @@ flowchart TD
     SubPeople --> SendGift["Financial Support (1m · Age 18+ · +Trust)"]
     SubPeople --> MentorIntro["Mentor Introduction (1m · Age 18+ · +Reputation)"]
     SubPeople --> Marry["Marry (1m · Age 18+ Both Parties · Shared Household)"]
-    Marry --> Divorce["Divorce (1m · 50/50 Asset Split)"]
-    SubPeople --> HaveChild["Welcome Child (1m · Age 18-58 · Monthly Childcare Contract)"]
+    Marry --> Divorce["Divorce (1m · Marital-Gain / Prenup Split & Annulment)"]
+    SubPeople --> HaveChild["Welcome Child (1m · Multi-Month TTC, Gestation, IVF, Surrogacy & Adoption)"]
     SubPeople --> PassToHeir["Pass Dynasty to Heir (Age >= 55 or Death · Heir Age 18+)"]
     SubPeople --> SwitchSandbox["Switch Active Character (Instant · Sandbox Mode Only)"]
 
@@ -155,13 +157,15 @@ flowchart TD
     Opps --> OppTypes["6 Opportunity Types (~1.4/yr normal · ~3.0/yr when scouting)"]
     OppTypes --> OppFull["[1] Full Commitment (Full Cost & Maximum Reward/Growth)"]
     OppTypes --> OppLight["[2] Smaller / Low-Risk Approach (Half Cost or Light Effort)"]
-    OppTypes --> OppPass["[3] Pass & Recharge (Free · -3 Stress)"]
+    OppTypes --> OppPass["[3] Pass & Recharge (Free · 0 Stress)"]
     OppTypes --> OppPin["[P] Pin Opportunity (Keep Visible Until Decided)"]
 ```
 
 ---
 
-## 5. Complete Command Matrix
+## 5. Core Command Matrix (Representative 32 of 133 Registered Commands)
+
+> *(Extended modules add commands in `internal/sim/commands_{business,civic,conflicts_v121,credit,crime,education,estate_v133,expanded_v122,habits,health,hobbies,housing,identity_v131,legal,migration,networking_v130,politics,reproduction_v132,research,retirement,romance,social,survival,syndicate,techwaves}.go`.)*
 
 | Command | View / Access | Age Gate | Mode Gate | Duration | Risk Model | Primary Effect |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -187,8 +191,8 @@ flowchart TD
 | `toggle_property_rental` | `[2] My Stuff` | 18+ | All | 1 month | Deterministic | Switches home between Primary Residence and Rental Investment |
 | `social_action` | `[3] People` | Any (`gift` 18+) | All | 1 month | Deterministic | `deepen_bond`, `gift_support`, or `mentor_intro` |
 | `marry` | `[3] People` | 18+ (both) | All | 1 month | Deterministic | Forms spouse relation with shared household |
-| `divorce` | `[3] People` | 18+ | All | 1 month | Deterministic | Ends marriage with 50/50 liquid asset split |
-| `have_child` | `[3] People` | 18–58 | All | 1 month | Deterministic | Spawns named child heir with monthly childcare contract |
+| `divorce` | `[3] People` | 18+ | All | 1 month | Deterministic | Ends marriage with marital-gain or prenup split (`annulment` when illegal) |
+| `have_child` | `[3] People` | 18–58 | All | 1 month | Deterministic | Initiates multi-month TTC/gestation (or IVF/surrogacy/adoption via family modal) |
 | `pass_to_heir` | End Screen / `[3]` | 55+ or Dead | All | Instant | Deterministic | Transfers estate (minus inheritance tax & 5% probate) to adult heir |
 | `switch_actor` | `[3] People` | 18+ target | **Sandbox only** | Instant | Deterministic | Switches active perspective to another adult character |
 | `relocate` | `[3] World` | 18+ | All | 2 months | Deterministic | Moves to active city (triggers exit tax if over threshold) |

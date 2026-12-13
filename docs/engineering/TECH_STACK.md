@@ -10,12 +10,14 @@
 
 | Package | Role | Boundary |
 | :--- | :--- | :--- |
-| `gopkg.in/yaml.v3` | Strict YAML scenario pack decoding (`KnownFields(true)`) | `packs`, `internal/i18n` only |
+| `gopkg.in/yaml.v3` | Strict YAML scenario pack & user config decoding (`KnownFields(true)`) | `packs`, `internal/i18n`, `internal/config` only |
 | `modernc.org/sqlite` | Pure-Go SQLite (WAL, CTE lineage, migrations, zero CGO) | `internal/storage` only |
 | `github.com/charmbracelet/bubbletea` | Elm-architecture TUI runtime | `internal/tui`, `cmd/worldline`, `tools/tuishot` |
-| `github.com/charmbracelet/lipgloss` | Terminal layout, borders, `AdaptiveColor`, `Width` | `internal/tui` |
+| `github.com/charmbracelet/lipgloss` | Terminal layout, borders, `AdaptiveColor`, `Width` | `internal/tui`, `tools/tuishot` |
 | `github.com/charmbracelet/bubbles` | Text inputs, viewports, spinners | `internal/tui` |
-| `github.com/charmbracelet/x/ansi` | ANSI-aware `StringWidth` and `Truncate` (UTF-8/Cyrillic safe) | `internal/tui`, `packs/packcheck` |
+| `github.com/charmbracelet/x/ansi` | ANSI-aware `StringWidth` and `Truncate` (UTF-8/Cyrillic safe) | `internal/tui`, `packs/packcheck`, `tools/tuishot` |
+| `github.com/muesli/termenv` | TrueColor terminal profile setup in headless captures | `tools/tuishot` |
+| `golang.org/x/image` | Pure-Go TrueType monospace PNG rasterization (`png_render.go`) | `tools/tuishot` |
 
 ## Local Development & QA Toolchain
 
@@ -25,7 +27,7 @@
 | `gofumpt` | Strict canonical Go formatting |
 | `golangci-lint` | Static analysis + `depguard` compile-time package DAG enforcement |
 | `git` + `gh` | Worktree isolation, Conventional Commits, GitHub PR automation |
-| `/usr/bin/convert` (ImageMagick) | Headless SVG -> PNG rasterization in `tools/tuishot` |
+| Pure-Go `golang.org/x/image` (`tools/tuishot/png_render.go`) | Headless ANSI -> SVG & pure-Go PNG rasterization in `tools/tuishot` |
 | `/usr/bin/spectacle` | Optional live desktop terminal capture on KDE Plasma Wayland |
 
 ## Engineering Approaches

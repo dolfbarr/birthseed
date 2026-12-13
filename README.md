@@ -4,8 +4,14 @@ A deterministic, offline, pure-Go economic and life simulation kernel with a bil
 
 ## Architecture & Documentation
 
-- [Implementation Plan](docs/architecture/IMPLEMENTATION_PLAN.md)
-- [Multi-Version Roadmap (v0.4 – v0.8)](docs/architecture/ROADMAP.md)
+- [Implementation Plan (Historical v0.1a Bootstrap)](docs/architecture/IMPLEMENTATION_PLAN.md)
+- [Multi-Version Roadmap (v0.4.0 – v0.21.4)](docs/architecture/ROADMAP.md)
+- [Pre-v1.0.0 Stabilization & Expansion Spec (`v0.19.4` – `v0.21.4`)](docs/design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md)
+- [Empirical Probability Calibration](docs/engineering/PROBABILITY_CALIBRATION.md)
+- [Storylets & Life Events Catalog](docs/design/EVENTS_CATALOG.md)
+- [WorldData Schema v3 ETL Spec](docs/design/WORLDDATA_V3_ETL_SPEC.md)
+- [Whole-Character Autopilot Spec](docs/design/AUTOPILOT_SPEC.md)
+- [Russian Morphology & Book Chronicle Spec (Archival v0.6–v0.18.1)](docs/design/RU_GRAMMAR_AND_CHRONICLE_SPEC.md)
 - [v0.5–v0.6 Deep Spec: Hidden RPG Soft Caps, Birth Aptitudes, Education & Careers](docs/architecture/V04_CHARACTER_GENETICS_EDUCATION_EVENTS_PLAN.md)
 - [Visual & TUI Design Guidelines (incl. Nerd Fonts)](docs/design/VISUAL_GUIDELINES.md)
 - [Character Decisions Graph & Command Matrix](docs/design/CHARACTER_DECISIONS_GRAPH.md)
@@ -24,7 +30,8 @@ A deterministic, offline, pure-Go economic and life simulation kernel with a bil
 ```bash
 make build       # compile native standalone binary to bin/worldline
 make build-all   # cross-compile release binaries to dist/ (linux/darwin/windows)
-make run         # build and launch interactive bilingual TUI
+make run         # build and launch interactive bilingual TUI (supports --currency, --units, --export-bio)
+make playtest    # launch isolated local playtest profile
 make check       # format check, vet, golangci-lint (incl. DAG depguard), race tests, coverage gate
 make test        # go test -race ./...
 make cover       # per-package statement coverage enforcement
@@ -33,4 +40,7 @@ make bench       # 100-region / 1,000-actor / 10,000-modifier SQLite benchmark
 make playthrough # scripted 6-scenario multi-year playthrough QA suite
 make shots       # headless real-app TUI PNG screenshots (en/ru x viewports)
 make balance     # regenerate Mermaid balance charts & ceilings from live pack data
+make balance-strict # strict balance validation across career/economy ceilings
+make calibrate-ci   # 10,000-seed empirical calibration CI gate
+make ingest      # build and verify offline worlddata.sqlite Schema v3 database
 ```

@@ -35,7 +35,7 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 | 2 | Labor | Annual Rung Promotion (`PromotionChanceForRung`) | Annual | `ComputeLogOddsProb` rung decay `L1 48.8% -> L4 12.9%` | Managerial promo `5.5%–7.3%/yr` (ADP); declines by rung (NLSY) | `CALIBRATED` |
 | 3 | Labor | Monthly Layoff Hazard (`LayoffHazardWithRoleAndEPL`) | Monthly | `11.33%/yr` US healthy baseline (`epl=0.45`) | BLS JOLTS nonfarm layoffs `0.9%–1.2%/mo` (`~12%–14%/yr`) | `CALIBRATED` |
 | 4 | Labor | Role Layoff Risk (`CareerDef.LayoffRisk`) | — | Wired into `career/system.go` + `LayoffEPLMult` | Sector-stratified JOLTS layoffs (`0.3%–2.5%/mo`) | `CALIBRATED` |
-| 5 | Labor | AI Firm Bankruptcy Layoff | Monthly | Liquidation at `DistressStreak >= 4` | BLS BED establishment exit `~8%–10%/yr` | `PARTIAL` |
+| 5 | Labor | AI Firm Bankruptcy Layoff | Monthly | Liquidation at `DistressStreak >= 6` | BLS BED establishment exit `~8%–10%/yr` | `CALIBRATED` |
 | 6 | Labor | Career Opportunities | Quarterly | Pacing-tuned spawn & acceptance rolls | Gameplay pacing | `GAMEPLAY` |
 | 7 | Education | Primary Enrollment (`PrimaryEnrollChance`) | Age 6 | Gap-scaled `1-(1-p)*wMult`; OECD `98.62%` | UNESCO UIS; OECD bottom quintile `>97%` | `CALIBRATED` |
 | 8 | Education | Secondary Enrollment (`SecondaryEnrollChance`) | Age 12 | Gap-scaled `1-(1-p)*wMult`; `!primary *0.62` | UNESCO UIS; OECD compulsory `>97%` | `CALIBRATED` |
@@ -62,7 +62,7 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 | 29 | Birth | Starting Wage (`SampleStartingWage`) | Launch | Log-Normal Gini inversion | Exact theoretical Gini–Log-Normal relation | `CALIBRATED` |
 | 30 | Birth | Starting Wealth Mixture | Launch | 3-part mixture + Pareto tail `alpha 1.35–2.20` | Tail plausible; Age-18 quantiles need SCF/HFCS validation | `PARTIAL` |
 | 31 | Birth | Hidden RPG Attributes & Congenital | Birth | `N(10, 2.8)`, `h^2 = 0.75` inheritance | RPG design distribution (explicitly non-epidemiological) | `PARTIAL` |
-| 32 | Macro | GDP / CPI / Unemp / FX Shocks | Monthly | Dampened Gaussian AR(1) | Needs fat-tailed crisis regime (`v0.13.0`) | `PARTIAL` |
+| 32 | Macro | GDP / CPI / Unemp / FX Shocks | Monthly | Synchronized cyclical + fat-tailed crisis regimes (`v0.16.0`) | IMF WEO / BIS / empirical crisis tail calibration | `CALIBRATED` |
 | 33 | Markets | Equity Return Noise & Sector Vol (`sectors.yaml`) | Monthly | Honors YAML `SectorDef.Volatility` & `MarketComponent.Volatility` | Developed equity vol `~14%–18%/yr` (`0.022–0.045/mo`) | `CALIBRATED` |
 | 34 | Politics | Election Noise & Lobbying Odds | 48m/Act | V-Dem 5-track `ComputeCivicElectionOdds` & `ComputeLogOdds` | V-Dem regime & incumbency abstraction | `CALIBRATED` |
 | 35 | Tech | Tech Wave Maturity Jitter | Monthly | `0.0085 + U(0, 0.0035)` (~8–10y) | Gameplay pacing | `GAMEPLAY` |
@@ -132,7 +132,9 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 
 ## 7. Global & Emerging-Market Calibration Addendum: Africa, Asia & Latin America
 
-This addendum extends the `v0.16.0` Empirical Probability Calibration Audit beyond the `USA`/`DEU`/`JPN`/`SGP` high-income core to Worldline's **180-country / 1,080-city SimLOD database** (`internal/storage/fullearth.go`), benchmarking 12 major economies across **Africa** (`NGA`, `KEN`, `ZAF`, `EGY`, `ETH`), **East, Southeast & South Asia** (`CHN`, `KOR`, `IND`, `IDN`, `VNM`), and **Latin America** (`BRA`, `MEX`).
+> **Historical Calibration Note (Updated through `v0.19.5`):** This §7 addendum records the pre-`v0.19.0` baseline audit of the earlier 180-country / 1,080-city table in `internal/storage/fullearth.go`. The §7.7 Schema v3 and regional-prior overhaul, expanded **186-country / 1,116-city** SimLOD matrix, informal-employment/account-ownership columns, and 4-channel city hazard rates shipped in **`v0.19.0`** (`worlddata.sqlite` Schema v3) and **`v0.19.1`**, with 525 synthetic city names replaced by authentic GeoNames hubs in **`v0.19.5`**.
+
+This addendum extends the `v0.16.0` Empirical Probability Calibration Audit beyond the `USA`/`DEU`/`JPN`/`SGP` high-income core to Worldline's earlier **180-country / 1,080-city SimLOD database** (`internal/storage/fullearth.go`), benchmarking 12 major economies across **Africa** (`NGA`, `KEN`, `ZAF`, `EGY`, `ETH`), **East, Southeast & South Asia** (`CHN`, `KOR`, `IND`, `IDN`, `VNM`), and **Latin America** (`BRA`, `MEX`).
 
 ---
 
@@ -290,7 +292,7 @@ Global migration and family dynamics exhibit extreme asymmetry across passport t
 
 ---
 
-### 7.7 Recommended SimLOD Schema & Regression Overhaul (`v0.16.0`)
+### 7.7 Recommended SimLOD Schema & Regression Overhaul (`v0.16.0`, Shipped `v0.19.0`)
 
 1. **Fix `fullearth.go:369-378` Immediately:** Match the actual region tokens (`"south_southeast_asia"`, `"latin_america_oceania"`, `"sub_saharan_africa"`, `"east_asia"`, `"europe"`, `"mena"`, `"north_america"`) and migrate hazard storage from country-level scalar `SeismicHazard` to a **4-channel city-level annualized hazard vector** (`seismic_annual_prob`, `cyclone_typhoon_annual_prob`, `flood_annual_prob`, `drought_heatwave_annual_prob`) so Tokyo, Manila, Ho Chi Minh City, Mumbai, Jakarta, Lagos, Nairobi, and Mexico City reflect their true dominant risk rather than forcing seismic events onto flood/typhoon hubs.
 2. **Replace Single-Line Global Regressions With Regional Priors + Offline ETL:**

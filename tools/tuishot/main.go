@@ -3146,6 +3146,145 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m194.ShowLifeReview = false
 	}
 
+	// 89. v0.19.5 Identity Pronoun Policy Row 10, Settings Pronoun Policy Row 13 & Clean RU/EN Book Memoir Reader (120x36 & 80x24, en/ru).
+	if eng195, err195 := sim.NewPlayableModernEngine(19589, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 66, BiologicalSex: modern.BioSexMale,
+		GenderIdentity: modern.GenderNonBinary, CountryISO3: "DEU", CityDefID: "modern:city:berlin",
+		StartingCashUSD: 24_000_000, StartingEducation: 92,
+	}); err195 == nil {
+		ws195 := eng195.State
+		act195 := ws195.Entities.Get(ws195.ActiveActorID)
+		act195.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam("Alex Orlov"),
+			"ru": kernel.StrParam("Саша Орлов"),
+		})
+		pc195, _, _ := kernel.GetComponent[modern.PersonComponent](act195, eng195.Components, modern.CompPerson)
+		pc195.FullNameEN = "Alex Orlov"
+		pc195.FullNameRU = "Саша Орлов"
+		pc195.CulturePoolID = "east_slavic"
+		pc195.IdentityHistory = []modern.IdentityChangeRecord{
+			{Tick: 0, GenderIdentity: modern.GenderMan, FullNameEN: "Alexei Orlov", FullNameRU: "Алексей Орлов"},
+			{Tick: 480, GenderIdentity: modern.GenderNonBinary, FullNameEN: "Alex Orlov", FullNameRU: "Саша Орлов"},
+		}
+
+		bi195 := func(enVal, ruVal string) kernel.ParamValue {
+			return kernel.RefParam(kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(enVal),
+				"ru": kernel.StrParam(ruVal),
+			}))
+		}
+		var deuID, usaID, berlinID, nycID kernel.EntityID
+		for _, cid := range ws195.Entities.ByKind(kernel.KindCountry) {
+			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ws195.Entities.Get(cid), eng195.Components, modern.CompCountry); ok {
+				switch cc.ISO3 {
+				case "DEU":
+					deuID = cid
+				case "USA":
+					usaID = cid
+				}
+			}
+		}
+		for _, cityID := range ws195.Entities.ByKind(kernel.KindCity) {
+			if cEnt := ws195.Entities.Get(cityID); cEnt != nil {
+				switch cEnt.DefID {
+				case "modern:city:berlin":
+					berlinID = cityID
+				case "modern:city:nyc":
+					nycID = cityID
+				}
+			}
+		}
+		pc195.BirthCityID = berlinID
+		pc195.ResidenceCityID = nycID
+		pc195.ResidenceCountryID = usaID
+		_ = kernel.SetComponent(act195, eng195.Components, modern.CompPerson, pc195)
+
+		ws195.Chronicle = append(ws195.Chronicle,
+			kernel.ChronicleEntry{Tick: 0, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.born", map[string]kernel.ParamValue{"City": bi195("Berlin", "Берлин"), "Country": bi195("Germany", "Германия")})},
+			kernel.ChronicleEntry{Tick: 72, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.started_school", map[string]kernel.ParamValue{"City": bi195("Berlin", "Берлин")})},
+			kernel.ChronicleEntry{Tick: 216, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.came_of_age", map[string]kernel.ParamValue{"Age": kernel.IntParam(18)})},
+			kernel.ChronicleEntry{Tick: 264, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{"Degree": bi195("MSc Quantitative Economics", "магистра экономики")})},
+			kernel.ChronicleEntry{Tick: 288, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "career", Text: kernel.NewTextRef("modern.chron.hired", map[string]kernel.ParamValue{"Role": bi195("Principal Economist", "главный экономист"), "Remote": bi195("hybrid", "гибрид")})},
+			kernel.ChronicleEntry{Tick: 320, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "market", Text: kernel.NewTextRef("modern.chron.bond_bought", map[string]kernel.ParamValue{"Country": kernel.EntityParam(deuID)})},
+			// World news entry injected to confirm isolation from the personal Book narrative.
+			kernel.ChronicleEntry{Tick: 330, Seq: ws195.NextChronicleSeq(), ActorID: 0, Category: "politics", Text: kernel.NewTextRef("modern.chron.election", map[string]kernel.ParamValue{"Country": kernel.EntityParam(deuID)})},
+			kernel.ChronicleEntry{Tick: 360, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.relocated", map[string]kernel.ParamValue{"City": kernel.EntityParam(nycID), "Country": kernel.EntityParam(usaID)})},
+			kernel.ChronicleEntry{Tick: 384, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "social", Text: kernel.NewTextRef("modern.chron.child_born_v122", map[string]kernel.ParamValue{"Target": bi195("Clara Hayes", "Клара Хейз"), "Count": kernel.IntParam(1)})},
+			kernel.ChronicleEntry{Tick: 480, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.transition_updated", map[string]kernel.ParamValue{"Target": bi195("Non-binary", "Небинарная")})},
+			kernel.ChronicleEntry{Tick: 540, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "world", Text: kernel.NewTextRef("modern.chron.world_inflation_hit", map[string]kernel.ParamValue{"Country": kernel.EntityParam(usaID), "Pct": kernel.IntParam(6), "City": kernel.EntityParam(nycID)})},
+			kernel.ChronicleEntry{Tick: 660, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "tech", Text: kernel.NewTextRef("modern.chron.biotech_therapy", map[string]kernel.ParamValue{"Years": kernel.IntParam(4)})},
+			kernel.ChronicleEntry{Tick: 780, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.retired", map[string]kernel.ParamValue{"Age": kernel.IntParam(65)})},
+			kernel.ChronicleEntry{Tick: 792, Seq: ws195.NextChronicleSeq(), ActorID: act195.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.state_pension_started", map[string]kernel.ParamValue{"Monthly": kernel.MoneyValParam(215_000, kernel.ReserveCurrency)})},
+		)
+		ws195.Clock.Tick = 792
+
+		m195 := tui.NewModel(eng195, tui.Options{
+			Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36, PronounPolicy: "historical",
+		})
+		m195.ShowLaunchFork = false
+		m195.ActiveTab = tui.TabDesk
+
+		// IdentityModal Row 10 Chronicle Pronoun Policy across 120x36 & 80x24 in EN/RU.
+		m195.OpenIdentityModal()
+		m195.IdentityModalCursor = 10
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m195.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m195.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("89_v0195_identity_pronoun_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 89 v0.19.5 Identity Pronoun Policy [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m195.RenderFrame(),
+				})
+			}
+		}
+		m195.ShowIdentityModal = false
+
+		// SettingsModal Row 13 Chronicle Pronouns across 120x36 & 80x24 in EN/RU.
+		m195.OpenSettingsModal()
+		m195.SettingsCursor = 13
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m195.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m195.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("89_v0195_settings_pronoun_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 89 v0.19.5 Settings Chronicle Pronouns [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m195.RenderFrame(),
+				})
+			}
+		}
+		m195.ShowSettings = false
+
+		// MemoirReaderModal with relocated adult chapter + Book parity fixes across 120x36 & 80x24 in EN/RU.
+		m195.OpenMemoirReader()
+		book195 := eng195.QueryLifeBook("en")
+		if len(book195.Chapters) > 1 {
+			m195.BookChapterIdx = len(book195.Chapters) - 1
+		}
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m195.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m195.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("89_v0195_book_memoir_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 89 v0.19.5 Book Memoir Reader [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m195.RenderFrame(),
+				})
+			}
+		}
+		m195.ShowMemoirReader = false
+	}
+
 	return shots, nil
 }
 

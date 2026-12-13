@@ -1,4 +1,6 @@
-# Worldline Storylets & Life Events Catalog (`v0.10.1`)
+# Worldline Storylets & Life Events Catalog (`v0.10.1` Baseline — Live Pack `v0.19.5`: 68 Storylets)
+
+> **Sync Note (`v0.19.5`):** The tables below document the core `v0.10.1` starter storylet cohort; the live `packs/modern-2026/storylets.yaml` pack now defines **68 storylets** across childhood, hobbies, romance/fertility, custody, migration/conscription, emergency housing, prison/syndicate, civic scandals, and retirement.
 
 All narrative storylets live under `packs/modern-2026/storylets.yaml` with full bilingual EN/RU localization in `packs/modern-2026/locale/{en,ru}.yaml` and automated structural enforcement via `packs/packcheck.go`.
 
@@ -50,7 +52,7 @@ Evaluated deterministically in `internal/systems/events/system.go`:
 
 | Event ID | Category | Critical | Triggers | Cooldown | Weight | Choices & Exact Effects | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `tax_audit_notice` | `finance` | Yes | Age `18+`, `NetWorthUSD >= $2M` or high compliance risk, not bankrupt, `allow_retired: true` | `24m` | `0.60` | `self_file` (`$0`, `+14` Stress, `-2` Health, `+1` Edu, `-3` Rep, `-10` Credit); `hire_tax_counsel` (`-$5,000`, `+2` Stress, `+2` Rep, `+5` Credit, `-15` Risk); `delay_filing` (`$0`, `+6` Stress, `-5` Rep, `-20` Credit, `+12` Risk) | Deduplicated with `household.checkCapitalVisibility` via shared `ws.StoryletCooldowns` |
+| `tax_audit_notice` | `finance` | Yes | Age `18+`, `NetWorthUSD >= $2M` or high compliance risk, not bankrupt, `allow_retired: true` | `24m` | `0.005` *(CALIBRATED)* | `self_file` (`$0`, `+14` Stress, `-2` Health, `+1` Edu, `-3` Rep, `-10` Credit); `hire_tax_counsel` (`-$5,000`, `+2` Stress, `+2` Rep, `+5` Credit, `-15` Risk); `delay_filing` (`$0`, `+6` Stress, `-5` Rep, `-20` Credit, `+12` Risk) | Deduplicated with `household.checkCapitalVisibility` via shared `ws.StoryletCooldowns` |
 | `bankruptcy_restructure` | `finance` | Yes | Age `18+`, `require_bankrupt: true`, `allow_retired: true` | `36m` | `0.85` | `court_plan` (`$0`, `+4` Stress, `+2` Health, `+2` Edu, `-2` Rep, `+15` Credit); `restructure_counsel` (`-$500`, `-4` Stress, `+3` Health, `+2` Edu, `+2` Rep, `+25` Credit); `conceal_assets` (`+$250`, `+8` Stress, `-8` Rep, `-15` Credit, `+18` Risk) | Uses true multi-currency `EstimateLiquidUSD` |
 | `traffic_citation` | `finance` | Yes | Age `18+`, not bankrupt, `allow_retired: true`, `required_owned_items: ["commuter_car", "drivers_license"]` | `24m` | `0.25` | `traffic_school` (`$0`, `+6` Stress, `+1` Edu, `-1` Rep); `pay_ticket` (`-$250`, `+2` Stress); `ignore_summons` (`$0`, `+4` Stress, `-5` Rep, `-8` Credit, `+8` Risk) | Requires both owned car and valid driver's license |
 | `tax_enforcement_hearing` | `legal` | Yes | `legal.System` audit escalation (`Age 18+`) | — | Legal FIFO | `settle_fine` (`12%` liquid + `1.5%` Net Worth or `$15k` min -> Clean); `contest_trial` (legal defense roll -> acquittal or 12m sentence); `deferred_plan` (`+15` Risk, `+4` Stress, `-3` Rep) | Suppresses all actions/triggers under Age `18` |

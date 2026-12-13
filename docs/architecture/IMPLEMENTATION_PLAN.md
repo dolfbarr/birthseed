@@ -1,3 +1,5 @@
+> **[Historical Superseded Document — Marked `2026-12-13`]:** This was the initial pre-Commit-1 `v0.1a`/`v0.1b` bootstrap plan (`6` starter countries / `8` cities). All subsequent architecture, `186`-country SimLOD scaling, and active milestones live in [ROADMAP.md](./ROADMAP.md) and [PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md](../design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md).
+
 # Implementation Plan: Worldline (Hardened Pure-Go Simulation Kernel + Modern Economy Pack)
 
 ## Goal Description
