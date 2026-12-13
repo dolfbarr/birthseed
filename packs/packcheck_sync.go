@@ -131,6 +131,7 @@ func checkWorldDataZeroDrift(b *LoadedBundle, snap WorldDataSyncSnapshot) error 
 	errs = append(errs, checkSyncCardinality(b, snap, activeCountries, citiesByCountry, activeCities)...)
 	errs = append(errs, checkSyncCoreCountries(b, byISO)...)
 	errs = append(errs, checkSyncCoreCities(b, cityByID)...)
+	errs = append(errs, checkSyncAuthenticCities(snap.Cities, byISO)...)
 	errs = append(errs, checkSyncV3Invariants(snap)...)
 	errs = append(errs, checkSyncDigest(snap)...)
 
@@ -426,6 +427,55 @@ func checkSyncV3Invariants(snap WorldDataSyncSnapshot) []string {
 		errs = append(errs, fmt.Sprintf("missing mandatory open-data attributions pew_grl=%v wvs_wave7=%v who_gisah=%v", hasPew, hasWVS, hasWHO))
 	}
 	return errs
+}
+
+func checkSyncAuthenticCities(cities []WorldDataSyncCity, byISO map[string]WorldDataSyncCountry) []string {
+	var errs []string
+	for _, ci := range cities {
+		if strings.TrimSpace(ci.NameEN) == "" || strings.TrimSpace(ci.NameRU) == "" {
+			errs = append(errs, fmt.Sprintf("city %s missing bilingual names (en=%q ru=%q)", ci.ID, ci.NameEN, ci.NameRU))
+		}
+		prefix := "world:city:" + strings.ToLower(ci.CountryISO3) + "_"
+		if rest, ok := strings.CutPrefix(ci.ID, prefix); ok && rest != "" && isAllASCIIDigits(rest) {
+			errs = append(errs, fmt.Sprintf("city %s uses synthetic numeric slug ID", ci.ID))
+		}
+		c, ok := byISO[ci.CountryISO3]
+		if !ok {
+			continue
+		}
+		if c.NameEN != "" {
+			for _, suffix := range []string{" Port", " North", " South", " West", " East"} {
+				if ci.NameEN == c.NameEN+suffix {
+					errs = append(errs, fmt.Sprintf("city %s has synthetic EN name %q", ci.ID, ci.NameEN))
+					break
+				}
+			}
+			if strings.HasPrefix(ci.NameEN, c.NameEN+" Metro ") {
+				errs = append(errs, fmt.Sprintf("city %s has synthetic EN Metro name %q", ci.ID, ci.NameEN))
+			}
+		}
+		if c.NameRU != "" {
+			for _, suffix := range []string{" Порт", " Север", " Юг", " Запад", " Восток"} {
+				if ci.NameRU == c.NameRU+suffix {
+					errs = append(errs, fmt.Sprintf("city %s has synthetic RU name %q", ci.ID, ci.NameRU))
+					break
+				}
+			}
+			if strings.HasPrefix(ci.NameRU, c.NameRU+" Метро ") {
+				errs = append(errs, fmt.Sprintf("city %s has synthetic RU Metro name %q", ci.ID, ci.NameRU))
+			}
+		}
+	}
+	return errs
+}
+
+func isAllASCIIDigits(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return s != ""
 }
 
 func checkSyncPartitionCounts(countries []WorldDataSyncCountry) []string {

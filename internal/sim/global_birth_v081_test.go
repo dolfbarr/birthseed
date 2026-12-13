@@ -205,7 +205,7 @@ func TestV081Tick0SimLODPromotionFirmsJobsAndConservationAcrossAllTraps(t *testi
 		{"JPN Osaka unpromoted core", "JPN", "world:city:jpn_osaka", "Osaka", "Осака", "Japanese", "JPN"},
 		{"TUR Ankara unpromoted core", "TUR", "world:city:tur_ankara", "Ankara", "Анкара", "Turkish", "TUR"},
 		{"NGA Abuja unpromoted core", "NGA", "world:city:nga_abuja", "Abuja", "Абуджа", "Nigerian", "NGA"},
-		{"CMR capital-only synthetic guard", "CMR", "", "Douala", "Дуала", "Cameroonian", "CMR"},
+		{"CMR Douala named", "CMR", "world:city:cmr_douala", "Douala", "Дуала", "Cameroonian", "CMR"},
 	}
 
 	for idx, tc := range cases {
@@ -301,6 +301,26 @@ func TestV081Tick0SimLODPromotionFirmsJobsAndConservationAcrossAllTraps(t *testi
 			}
 		})
 	}
+
+	t.Run("CMR random empty CityDefID picks authentic city", func(t *testing.T) {
+		t.Parallel()
+		eng, err := sim.NewPlayableModernEngine(8299, kernel.CadenceMonthly, sim.LaunchOptions{
+			Mode:                modern.LaunchModeCustomBirth,
+			StartingAge:         22,
+			CountryISO3:         "CMR",
+			StartingCashUSD:     5_000_000,
+			StartingEducation:   75,
+			AutoPilotGuardrails: true,
+		})
+		if err != nil {
+			t.Fatalf("NewPlayableModernEngine(CMR random): %v", err)
+		}
+		hudEN := eng.QueryHUD("en", "main")
+		hudRU := eng.QueryHUD("ru", "main")
+		if hudEN.CityName == "" || hudRU.CityName == "" || storage.IsSyntheticCityName("Cameroon", hudEN.CityName) {
+			t.Fatalf("expected authentic non-synthetic CMR city, got EN=%q RU=%q", hudEN.CityName, hudRU.CityName)
+		}
+	})
 }
 
 func TestV081PromoteAndRelocateToUnpromotedCoreCityAndSandboxSearch(t *testing.T) {

@@ -228,9 +228,9 @@ func TestWholeGraphSnapshotFixedPoint(t *testing.T) {
 		t.Fatalf("expected ErrSnapshotChecksumMismatch on tampered snapshot, got %v", err)
 	}
 
-	// Verify unsupported format version rejection (pre-v0.19.3 v1 and future v99).
-	for _, legacyOrFuture := range []string{`"format_version":1`, `"format_version":99`} {
-		badVer := bytes.Replace(b1, []byte(`"format_version":2`), []byte(legacyOrFuture), 1)
+	// Verify unsupported format version rejection (pre-v0.19.3 v1, v0.19.3/v0.19.4 v2, and future v99).
+	for _, legacyOrFuture := range []string{`"format_version":1`, `"format_version":2`, `"format_version":99`} {
+		badVer := bytes.Replace(b1, []byte(`"format_version":3`), []byte(legacyOrFuture), 1)
 		if _, _, err := kernel.DecodeSnapshot(badVer, reg); !errors.Is(err, kernel.ErrUnsupportedSnapshotVersion) {
 			t.Fatalf("expected ErrUnsupportedSnapshotVersion for %s, got %v", legacyOrFuture, err)
 		}

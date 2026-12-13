@@ -67,6 +67,8 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 		countries = append(countries, packs.WorldDataSyncCountry{
 			ISO3:                iso,
 			Tier:                "cohort",
+			NameEN:              "Country " + iso,
+			NameRU:              "Страна " + iso,
 			Region:              "europe",
 			IncomeTaxRate:       pit,
 			InheritanceTaxRate:  inh,
@@ -162,10 +164,13 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 			isCap := !capByCountry[c.ISO3]
 			capByCountry[c.ISO3] = true
 			cityByCountry[c.ISO3]++
+			hubLetter := string(rune('a' + idx))
 			cities = append(cities, packs.WorldDataSyncCity{
-				ID:                     fmt.Sprintf("world:city:%s_%d", strings.ToLower(c.ISO3), idx),
+				ID:                     fmt.Sprintf("world:city:%s_hub_%s", strings.ToLower(c.ISO3), hubLetter),
 				CountryISO3:            c.ISO3,
 				Tier:                   "cohort",
+				NameEN:                 fmt.Sprintf("%s City %s", c.ISO3, strings.ToUpper(hubLetter)),
+				NameRU:                 fmt.Sprintf("%s Город %s", c.ISO3, strings.ToUpper(hubLetter)),
 				IsCapital:              isCap,
 				BuildingCodeResilience: 0.60,
 			})
@@ -283,6 +288,23 @@ func TestCheckWithWorldDataPassesAndCatchesAllDrift(t *testing.T) {
 			s.Countries[0].WelfareTier = "bogus"
 		}},
 		{"country cardinality drift", func(s *packs.WorldDataSyncSnapshot) { s.Countries = s.Countries[:180] }},
+		{"synthetic city name & numeric ID", func(s *packs.WorldDataSyncSnapshot) {
+			for i := range s.Cities {
+				if s.Cities[i].Tier == "cohort" {
+					cISO := s.Cities[i].CountryISO3
+					cNameEN := cISO
+					for _, c := range s.Countries {
+						if c.ISO3 == cISO {
+							cNameEN = c.NameEN
+							break
+						}
+					}
+					s.Cities[i].ID = fmt.Sprintf("world:city:%s_2", strings.ToLower(cISO))
+					s.Cities[i].NameEN = cNameEN + " North"
+					break
+				}
+			}
+		}},
 	}
 	for _, tc := range cases {
 		tc := tc

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"worldline/internal/sim"
 	"worldline/internal/storage"
@@ -291,6 +292,10 @@ func verifyWorldDataArtifact(ctx context.Context, dbPath, packsDir string, check
 	}
 	readBundle.SchemaDigest = metaDigest
 
+	if err := checkVerifiedCitiesAuthentic(readCountries, readCities); err != nil {
+		return err
+	}
+
 	if checkPackSync {
 		packBundle, err := loadPackBundleForVerify(packsDir)
 		if err != nil {
@@ -299,6 +304,45 @@ func verifyWorldDataArtifact(ctx context.Context, dbPath, packsDir string, check
 		snap := sim.BuildPackSyncSnapshot(readBundle, metaDigest)
 		if err := packs.CheckWithWorldData(packBundle, snap); err != nil {
 			return fmt.Errorf("zero-drift sync guard: %w", err)
+		}
+	}
+	return nil
+}
+
+func checkVerifiedCitiesAuthentic(countries []storage.WorldCountryRecord, cities []storage.WorldCityRecord) error {
+	byISO := make(map[string]storage.WorldCountryRecord, len(countries))
+	for _, c := range countries {
+		byISO[c.ISO3] = c
+	}
+	for _, ci := range cities {
+		if strings.TrimSpace(ci.NameEN) == "" || strings.TrimSpace(ci.NameRU) == "" {
+			return fmt.Errorf("city %s missing bilingual names (en=%q ru=%q)", ci.ID, ci.NameEN, ci.NameRU)
+		}
+		prefix := "world:city:" + strings.ToLower(ci.CountryISO3) + "_"
+		if rest, ok := strings.CutPrefix(ci.ID, prefix); ok && rest != "" {
+			allDigits := true
+			for i := 0; i < len(rest); i++ {
+				if rest[i] < '0' || rest[i] > '9' {
+					allDigits = false
+					break
+				}
+			}
+			if allDigits {
+				return fmt.Errorf("city %s uses synthetic numeric slug ID", ci.ID)
+			}
+		}
+		if c, ok := byISO[ci.CountryISO3]; ok {
+			if storage.IsSyntheticCityName(c.NameEN, ci.NameEN) {
+				return fmt.Errorf("city %s has synthetic EN name %q", ci.ID, ci.NameEN)
+			}
+			for _, ruSuf := range []string{" Порт", " Север", " Юг", " Запад", " Восток"} {
+				if ci.NameRU == c.NameRU+ruSuf {
+					return fmt.Errorf("city %s has synthetic RU name %q", ci.ID, ci.NameRU)
+				}
+			}
+			if strings.HasPrefix(ci.NameRU, c.NameRU+" Метро ") {
+				return fmt.Errorf("city %s has synthetic RU Metro name %q", ci.ID, ci.NameRU)
+			}
 		}
 	}
 	return nil

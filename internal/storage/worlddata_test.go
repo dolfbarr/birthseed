@@ -3,8 +3,10 @@ package storage_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"worldline/internal/storage"
@@ -341,5 +343,92 @@ func TestV081UNWPPBirthCalibrationRegionClassifierAndTop15Cities(t *testing.T) {
 	}
 	if storage.IsSyntheticCityName("Sudan", "Port Sudan") || storage.IsSyntheticCityName("", "Anything") {
 		t.Fatal("IsSyntheticCityName false positive on real city or empty country")
+	}
+}
+
+func TestNoSyntheticCityNames(t *testing.T) {
+	t.Parallel()
+
+	countries, cities, _, _ := storage.DefaultFullEarthDataset()
+	if len(countries) != 186 || len(cities) != 1116 {
+		t.Fatalf("unexpected dataset cardinality: countries=%d cities=%d (want 186/1116)", len(countries), len(cities))
+	}
+
+	byISO := make(map[string]storage.WorldCountryRecord, len(countries))
+	for _, c := range countries {
+		byISO[c.ISO3] = c
+	}
+
+	seenID := make(map[string]bool, len(cities))
+	byCountry := make(map[string][]storage.WorldCityRecord, len(countries))
+	for _, ci := range cities {
+		if seenID[ci.ID] {
+			t.Fatalf("duplicate city ID %q", ci.ID)
+		}
+		seenID[ci.ID] = true
+		byCountry[ci.CountryISO3] = append(byCountry[ci.CountryISO3], ci)
+	}
+
+	for _, c := range countries {
+		list := byCountry[c.ISO3]
+		if len(list) != 6 {
+			t.Fatalf("country %s expected 6 cities, got %d", c.ISO3, len(list))
+		}
+		capitals := 0
+		namesEN := make(map[string]bool, 6)
+		namesRU := make(map[string]bool, 6)
+		coords := make(map[string]bool, 6)
+		prefix := "world:city:" + strings.ToLower(c.ISO3) + "_"
+		for _, ci := range list {
+			if ci.IsCapital {
+				capitals++
+			}
+			if strings.TrimSpace(ci.NameEN) == "" || strings.TrimSpace(ci.NameRU) == "" {
+				t.Fatalf("country %s city %q has empty bilingual names", c.ISO3, ci.ID)
+			}
+			if namesEN[ci.NameEN] || namesRU[ci.NameRU] {
+				t.Fatalf("country %s duplicate city name en=%q ru=%q", c.ISO3, ci.NameEN, ci.NameRU)
+			}
+			namesEN[ci.NameEN] = true
+			namesRU[ci.NameRU] = true
+
+			if storage.IsSyntheticCityName(c.NameEN, ci.NameEN) {
+				t.Fatalf("country %s has synthetic EN city %q (%s)", c.ISO3, ci.NameEN, ci.ID)
+			}
+			for _, ruSuf := range []string{" Порт", " Север", " Юг", " Запад", " Восток"} {
+				if ci.NameRU == c.NameRU+ruSuf {
+					t.Fatalf("country %s has synthetic RU city %q (%s)", c.ISO3, ci.NameRU, ci.ID)
+				}
+			}
+			if strings.HasPrefix(ci.NameRU, c.NameRU+" Метро ") {
+				t.Fatalf("country %s has synthetic RU Metro city %q (%s)", c.ISO3, ci.NameRU, ci.ID)
+			}
+			if rest, ok := strings.CutPrefix(ci.ID, prefix); ok && rest != "" {
+				allDigits := true
+				for i := 0; i < len(rest); i++ {
+					if rest[i] < '0' || rest[i] > '9' {
+						allDigits = false
+						break
+					}
+				}
+				if allDigits {
+					t.Fatalf("country %s city %q uses synthetic numeric slug ID %q", c.ISO3, ci.NameEN, ci.ID)
+				}
+			}
+			if ci.Latitude < -60 || ci.Latitude > 75 || ci.Longitude < -180 || ci.Longitude > 180 {
+				t.Fatalf("city %s (%s) coords out of WGS84 habitable range: (%v, %v)", ci.ID, ci.NameEN, ci.Latitude, ci.Longitude)
+			}
+			if ci.Latitude == 0 && ci.Longitude == 0 {
+				t.Fatalf("city %s (%s) has zero (0,0) coords", ci.ID, ci.NameEN)
+			}
+			coordKey := fmt.Sprintf("%.3f,%.3f", ci.Latitude, ci.Longitude)
+			if coords[coordKey] {
+				t.Errorf("country %s duplicate city coordinates %s at city %q", c.ISO3, coordKey, ci.NameEN)
+			}
+			coords[coordKey] = true
+		}
+		if capitals != 1 {
+			t.Fatalf("country %s expected 1 capital, got %d", c.ISO3, capitals)
+		}
 	}
 }

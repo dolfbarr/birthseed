@@ -14,8 +14,8 @@ import (
 func TestV0193LegalIndictedEscapeParoleWITSECAndReciprocity(t *testing.T) {
 	t.Parallel()
 
-	if kernel.SnapshotFormatVersion != 2 {
-		t.Fatalf("expected SnapshotFormatVersion=2, got %d", kernel.SnapshotFormatVersion)
+	if kernel.SnapshotFormatVersion != 3 {
+		t.Fatalf("expected SnapshotFormatVersion=3, got %d", kernel.SnapshotFormatVersion)
 	}
 
 	// 1. Indicted pretrial progression -> court hearing triggers cleanly.

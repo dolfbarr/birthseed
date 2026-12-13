@@ -372,20 +372,18 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 
 		baseMonthlyUSD := clampF(e.gdpPC/12.0*0.60, 140, 5800)
 		baseCOL := clampF(0.32+e.gdpPC/60000.0, 0.28, 1.45)
-		namedCities := extNamedCities(e.iso3)
-		hubLabels := [6][2]string{
-			{e.capitalEN, e.capitalRU},
-			{e.en + " Port", e.ru + " Порт"},
-			{e.en + " North", e.ru + " Север"},
-			{e.en + " South", e.ru + " Юг"},
-			{e.en + " West", e.ru + " Запад"},
-			{e.en + " East", e.ru + " Восток"},
+		namedSpecs := extNamedCitySpecs(e.iso3)
+		hubs := [6]namedCitySpec{
+			{e.capitalEN, e.capitalRU, e.lat, e.lon},
+			{e.en + " Port", e.ru + " Порт", e.lat, e.lon},
+			{e.en + " North", e.ru + " Север", e.lat, e.lon},
+			{e.en + " South", e.ru + " Юг", e.lat, e.lon},
+			{e.en + " West", e.ru + " Запад", e.lat, e.lon},
+			{e.en + " East", e.ru + " Восток", e.lat, e.lon},
 		}
-		useNamed := len(namedCities) == 6
+		useNamed := len(namedSpecs) == 6
 		if useNamed {
-			for cIdx := 0; cIdx < 6; cIdx++ {
-				hubLabels[cIdx] = namedCities[cIdx]
-			}
+			copy(hubs[:], namedSpecs)
 		}
 		for cIdx := 0; cIdx < 6; cIdx++ {
 			scale := 1.0 / (1.0 + float64(cIdx)*0.5)
@@ -397,17 +395,21 @@ func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []Histo
 			col := clampF(baseCOL*(1.10-float64(cIdx)*0.06), 0.25, 1.55)
 			depth := int64(math.Max(15_000_000, float64(cityPop)*e.gdpPC*0.006))
 			cityID := fmt.Sprintf("world:city:%s_%d", strings.ToLower(e.iso3), cIdx+1)
+			lat := clampF(e.lat+float64(cIdx-2)*0.6+float64(idx%3)*0.1, -55, 70)
+			lon := clampF(e.lon+float64(cIdx-2)*0.7, -175, 175)
 			if useNamed {
-				cityID = "world:city:" + strings.ToLower(e.iso3) + "_" + slugify(hubLabels[cIdx][0])
+				cityID = "world:city:" + strings.ToLower(e.iso3) + "_" + slugify(hubs[cIdx].EN)
+				lat = clampF(hubs[cIdx].Lat, -90, 90)
+				lon = clampF(hubs[cIdx].Lon, -180, 180)
 			}
 			ci := WorldCityRecord{
 				ID:               cityID,
 				CountryISO3:      e.iso3,
-				NameEN:           hubLabels[cIdx][0],
-				NameRU:           hubLabels[cIdx][1],
+				NameEN:           hubs[cIdx].EN,
+				NameRU:           hubs[cIdx].RU,
 				Population:       cityPop,
-				Latitude:         clampF(e.lat+float64(cIdx-2)*0.6+float64(idx%3)*0.1, -55, 70),
-				Longitude:        clampF(e.lon+float64(cIdx-2)*0.7, -175, 175),
+				Latitude:         lat,
+				Longitude:        lon,
 				TZOffset:         e.tz,
 				MedianFormalWage: wageLocal,
 				CostOfLivingMult: col,
@@ -800,43 +802,4 @@ func IsSyntheticCityName(countryNameEN, cityNameEN string) bool {
 		}
 	}
 	return strings.HasPrefix(cityNameEN, countryNameEN+" Metro ")
-}
-
-// extNamedCities returns authentic bilingual EN/RU top-6 city lists for the top 15 high-birth
-// extended cohort nations (first entry matches the nation's primary/capital city).
-func extNamedCities(iso3 string) [][2]string {
-	switch strings.ToUpper(strings.TrimSpace(iso3)) {
-	case "PAK":
-		return [][2]string{{"Islamabad", "Исламабад"}, {"Karachi", "Карачи"}, {"Lahore", "Лахор"}, {"Faisalabad", "Фейсалабад"}, {"Rawalpindi", "Равалпинди"}, {"Multan", "Мултан"}}
-	case "BGD":
-		return [][2]string{{"Dhaka", "Дакка"}, {"Chattogram", "Чаттограм"}, {"Khulna", "Кхулна"}, {"Rajshahi", "Раджшахи"}, {"Sylhet", "Силхет"}, {"Rangpur", "Рангпур"}}
-	case "COD":
-		return [][2]string{{"Kinshasa", "Киншаса"}, {"Lubumbashi", "Лубумбаши"}, {"Mbuji-Mayi", "Мбужи-Майи"}, {"Kananga", "Кананга"}, {"Kisangani", "Кисангани"}, {"Goma", "Гома"}}
-	case "TZA":
-		return [][2]string{{"Dar es Salaam", "Дар-эс-Салам"}, {"Mwanza", "Мванза"}, {"Dodoma", "Додома"}, {"Arusha", "Аруша"}, {"Mbeya", "Мбея"}, {"Zanzibar City", "Занзибар"}}
-	case "UGA":
-		return [][2]string{{"Kampala", "Кампала"}, {"Gulu", "Гулу"}, {"Lira", "Лира"}, {"Mbarara", "Мбарара"}, {"Jinja", "Джинджа"}, {"Mbale", "Мбале"}}
-	case "SDN":
-		return [][2]string{{"Khartoum", "Хартум"}, {"Omdurman", "Омдурман"}, {"Port Sudan", "Порт-Судан"}, {"Nyala", "Ньяла"}, {"Kassala", "Кассала"}, {"El-Obeid", "Эль-Обейд"}}
-	case "AFG":
-		return [][2]string{{"Kabul", "Кабул"}, {"Kandahar", "Кандагар"}, {"Herat", "Герат"}, {"Mazar-i-Sharif", "Мазари-Шариф"}, {"Jalalabad", "Джелалабад"}, {"Kunduz", "Кундуз"}}
-	case "AGO":
-		return [][2]string{{"Luanda", "Луанда"}, {"Lubango", "Лубанго"}, {"Huambo", "Уамбо"}, {"Benguela", "Бенгела"}, {"Lobito", "Лобиту"}, {"Cabinda", "Кабинда"}}
-	case "YEM":
-		return [][2]string{{"Sanaa", "Сана"}, {"Aden", "Аден"}, {"Taiz", "Таиз"}, {"Al Hudaydah", "Ходейда"}, {"Ibb", "Ибб"}, {"Al Mukalla", "Эль-Мукалла"}}
-	case "MOZ":
-		return [][2]string{{"Maputo", "Мапуту"}, {"Matola", "Матола"}, {"Nampula", "Нампула"}, {"Beira", "Бейра"}, {"Chimoio", "Шимойо"}, {"Quelimane", "Келимане"}}
-	case "RUS":
-		return [][2]string{{"Moscow", "Москва"}, {"Saint Petersburg", "Санкт-Петербург"}, {"Novosibirsk", "Новосибирск"}, {"Yekaterinburg", "Екатеринбург"}, {"Kazan", "Казань"}, {"Nizhny Novgorod", "Нижний Новгород"}}
-	case "IRQ":
-		return [][2]string{{"Baghdad", "Багдад"}, {"Basra", "Басра"}, {"Mosul", "Мосул"}, {"Erbil", "Эрбиль"}, {"Najaf", "Наджаф"}, {"Kirkuk", "Киркук"}}
-	case "IRN":
-		return [][2]string{{"Tehran", "Тегеран"}, {"Mashhad", "Мешхед"}, {"Isfahan", "Исфахан"}, {"Shiraz", "Шираз"}, {"Tabriz", "Тебриз"}, {"Karaj", "Кередж"}}
-	case "NER":
-		return [][2]string{{"Niamey", "Ниамей"}, {"Zinder", "Зиндер"}, {"Maradi", "Маради"}, {"Agadez", "Агадес"}, {"Tahoua", "Тахуа"}, {"Dosso", "Досо"}}
-	case "MLI":
-		return [][2]string{{"Bamako", "Бамако"}, {"Sikasso", "Сикасо"}, {"Mopti", "Мопти"}, {"Koutiala", "Кутиала"}, {"Segou", "Сегу"}, {"Kayes", "Каес"}}
-	default:
-		return nil
-	}
 }
