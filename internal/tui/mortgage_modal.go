@@ -298,7 +298,11 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		if rt == modern.RateTypeVariable {
 			rateTxt = pickLang(ru, "5/1 ARM Variable", "Плавающая (5/1 ARM)")
 		}
-		pC := fmt.Sprintf("[C: %s]", mortClassLabel(cls, ru))
+		clsLbl := mortClassLabel(cls, ru)
+		if compact && ru && cls == modern.PropClassResidential {
+			clsLbl = "Жильё"
+		}
+		pC := fmt.Sprintf("[C: %s]", clsLbl)
 		pG := fmt.Sprintf("[G: %s]", mortTierLabel(cls, tier, ru))
 		pV := fmt.Sprintf("[V: %s]", rateTxt)
 		pL := fmt.Sprintf("[L: %d%s]", term/12, pickLang(ru, "y", " л."))

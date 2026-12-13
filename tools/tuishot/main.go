@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -2978,6 +2979,171 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "87_v0181_memoir_reader_ru_120x36", Title: "worldline — 87 Читалка мемуаров и хроники жизни [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m181.RenderFrame(),
 		})
+	}
+
+	// 88. v0.19.4 Cadence HUD pill, Crime 4 pickers, Civic Tab 1 scroll, Mortgage 4-hitbox bar, Identity Name Row 9 & LifeDossier Crime/Civic/Pension (120x36 & 80x24, en/ru).
+	if eng194, err194 := sim.NewPlayableModernEngine(19401, kernel.CadenceQuarterly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 42, BiologicalSex: modern.BioSexFemale,
+		GenderIdentity: modern.GenderWoman, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 38_000_000, StartingEducation: 88,
+	}); err194 == nil {
+		ws194 := eng194.State
+		act194 := ws194.Entities.Get(ws194.ActiveActorID)
+		act194.BaseStats["core:stat:reputation"] = 82
+		pc194, _, _ := kernel.GetComponent[modern.PersonComponent](act194, eng194.Components, modern.CompPerson)
+		pc194.DirtyProceedsUSD = 2_400_000
+		pc194.IllicitHeat = 32
+		pc194.UnderworldRep = 48
+		pc194.CriminalRecord = []modern.ConvictionRecord{
+			{ID: "c194_1", OffenseID: modern.OffensePettyTheft, Class: modern.OffenseClassMisdemeanor, CountryISO3: "USA", ConvictedTick: 1, SentenceMonths: 3, CompletedTick: 4},
+			{ID: "c194_2", OffenseID: modern.OffenseBurglary, Class: modern.OffenseClassFelProperty, CountryISO3: "USA", ConvictedTick: 5, SentenceMonths: 6, CompletedTick: 11},
+		}
+		pc194.CivicOffice = &modern.CivicOfficeState{
+			CountryID: pc194.ResidenceCountryID, CountryISO3: "USA", CityID: pc194.ResidenceCityID,
+			Currency: kernel.ReserveCurrency, Track: modern.CivicModeElectoral, Rung: 2,
+			TitleKey: "modern.civic.title.mayor", TermEndTick: ws194.Clock.Tick + 24,
+			ApprovalRating: 66, PeakRung: 2, ExecTermsServed: 1,
+		}
+		_ = kernel.SetComponent(act194, eng194.Components, modern.CompPerson, pc194)
+
+		front194 := ws194.Entities.Add(kernel.Entity{
+			Kind: kernel.KindBusiness, Alive: true, NameRef: kernel.NewTextRef("modern.sector.consumer", nil),
+		})
+		_ = kernel.SetComponent(front194, eng194.Components, modern.CompFirm, modern.FirmComponent{
+			CityID: pc194.ResidenceCityID, SectorID: "consumer", Currency: kernel.ReserveCurrency,
+			PlayerOwned: true, SeedCapital: 5_000_000, MonthlyRevenue: 11_000_000, Headcount: 14,
+		})
+		ws194.Graph.Add(kernel.Relation{From: act194.ID, To: front194.ID, Kind: kernel.RelOwns, CreatedAt: ws194.Clock.Tick})
+		_ = kernel.SetComponent(act194, eng194.Components, modern.CompSyndicate, modern.SyndicateProfileComponent{
+			Archetype: modern.SyndicateMafiaCamorra, Rank: modern.SyndRankCapo, IsIndependentCrew: true,
+			BossTrust: 74, CrewLoyalty: 72, HeatSuspicion: 22,
+			Crew: []modern.CrewMemberRecord{
+				{ID: "cr1", NameEN: "Elena K.", NameRU: "Елена К.", Role: modern.CrewRoleAccountant, Loyalty: 75, Competence: 1.08},
+				{ID: "cr2", NameEN: "Victor D.", NameRU: "Виктор Д.", Role: modern.CrewRoleEnforcer, Loyalty: 70, Competence: 1.04},
+			},
+			Bribes: []modern.BribeHook{
+				{Role: modern.BribePoliceChief, CountryISO3: "USA", Currency: kernel.ReserveCurrency, MonthlyRetainer: 250_000},
+			},
+		})
+
+		m194 := tui.NewModel(eng194, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m194.ShowLaunchFork = false
+		m194.ActiveTab = tui.TabDesk
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m194.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m194.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("88_v0194_hud_cadence_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 88 v0.19.4 Quarterly Cadence HUD [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m194.RenderFrame(),
+				})
+			}
+		}
+
+		// CrimeModal Tab 0 pickers & RICO tooltip at 120x36 & 80x24.
+		m194.CrimeTab = 0
+		m194.CrimeLaunderMode = sim.LaunderModeOffshore
+		m194.CrimeConvCursor = 1
+		m194.OpenCrimeModal()
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m194.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m194.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("88_v0194_crime_pickers_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 88 v0.19.4 Crime Pickers & RICO Tooltip [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m194.RenderFrame(),
+				})
+			}
+		}
+		// CrimeModal Tab 1 Syndicate crew/bribe pickers in scrollable pane at 80x24.
+		m194.CrimeTab = 1
+		m194.CrimeCrewRoleIdx = 1
+		m194.CrimeBribeRoleIdx = 1
+		m194.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		for _, lang := range []string{"en", "ru"} {
+			m194.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:  fmt.Sprintf("88_v0194_crime_syndicate_%s_80x24", lang),
+				Title: fmt.Sprintf("worldline — 88 v0.19.4 Syndicate Crew/Bribe Pickers [%s 80x24]", lang),
+				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
+			})
+		}
+		m194.CrimeTab = 0
+		m194.ShowCrimeModal = false
+
+		// CivicModal Tab 1 scrollable pane at 80x24.
+		m194.CivicTab = 1
+		m194.OpenCivicModal()
+		m194.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		for _, lang := range []string{"en", "ru"} {
+			m194.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:  fmt.Sprintf("88_v0194_civic_tab1_%s_80x24", lang),
+				Title: fmt.Sprintf("worldline — 88 v0.19.4 Civic Policy Scrollable Pane [%s 80x24]", lang),
+				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
+			})
+		}
+		m194.ShowCivicModal = false
+
+		// MortgageModal 4-hitbox config bar + DTI tooltip at 80x24.
+		m194.OpenMortgageModal()
+		m194.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		for _, lang := range []string{"en", "ru"} {
+			m194.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:  fmt.Sprintf("88_v0194_mortgage_bar_%s_80x24", lang),
+				Title: fmt.Sprintf("worldline — 88 v0.19.4 Mortgage 4-Hitbox Bar & DTI Tooltip [%s 80x24]", lang),
+				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
+			})
+		}
+		m194.ShowMortgageModal = false
+
+		// IdentityModal Row 7 Discreet badge & Row 9 Change Legal Name at 120x36.
+		m194.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		m194.OpenIdentityModal()
+		m194.IdentityModalCursor = 9
+		for _, lang := range []string{"en", "ru"} {
+			m194.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:  fmt.Sprintf("88_v0194_identity_name_%s_120x36", lang),
+				Title: fmt.Sprintf("worldline — 88 v0.19.4 Identity Legal Name & Discreet Row [%s 120x36]", lang),
+				Lang:  lang, Width: 120, Height: 36, Frame: m194.RenderFrame(),
+			})
+		}
+		m194.ShowIdentityModal = false
+
+		// LifeReview Dossier scrolled to Crime, Civic & Pension sections at 120x36.
+		m194.OpenLifeReview()
+		m194.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		for _, lang := range []string{"en", "ru"} {
+			m194.Lang = lang
+			m194.LifeReviewScroll = 0
+			needle := "Ret. Balance:"
+			if lang == "ru" {
+				needle = "Пенс. счета:"
+			}
+			for off := 0; off <= 30; off++ {
+				m194.LifeReviewScroll = off
+				f := m194.RenderFrame()
+				if strings.Contains(f, needle) {
+					break
+				}
+			}
+			shots = append(shots, shotSpec{
+				Name:  fmt.Sprintf("88_v0194_dossier_sections_%s_120x36", lang),
+				Title: fmt.Sprintf("worldline — 88 v0.19.4 Life Dossier Justice/Civic/Pension [%s 120x36]", lang),
+				Lang:  lang, Width: 120, Height: 36, Frame: m194.RenderFrame(),
+			})
+		}
+		m194.ShowLifeReview = false
 	}
 
 	return shots, nil
