@@ -3385,6 +3385,145 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m200.ShowDrawer = false
 	}
 
+	// 91. v0.20.1 Private Practice, Business Archetypes, Franchising & Seasoned Hustle Incorporation (12 PNGs).
+	if eng201, err201 := sim.NewPlayableModernEngine(2026201, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 34, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 150_000_000, StartingEducation: 92,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman,
+	}); err201 == nil {
+		ws201 := eng201.State
+		act201 := ws201.Entities.Get(ws201.ActiveActorID)
+		pc201, _, _ := kernel.GetComponent[modern.PersonComponent](act201, eng201.Components, modern.CompPerson)
+
+		// Add MD license + home_pc so private_practice and indie_app incorporation show active state.
+		medIt := ws201.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "medical_board_license", Alive: true})
+		_ = kernel.SetComponent(medIt, eng201.Components, modern.CompItem, modern.ItemComponent{
+			DefID: "medical_board_license", Surface: "store", Slot: "license", JurisdictionISO3: "USA",
+		})
+		ws201.Graph.Add(kernel.Relation{From: act201.ID, To: medIt.ID, Kind: kernel.RelOwns, Strength: 100})
+		pcIt := ws201.Entities.Add(kernel.Entity{Kind: kernel.KindItem, DefID: "home_pc", Alive: true})
+		_ = kernel.SetComponent(pcIt, eng201.Components, modern.CompItem, modern.ItemComponent{
+			DefID: "home_pc", Surface: "store", Slot: "computer",
+		})
+		ws201.Graph.Add(kernel.Relation{From: act201.ID, To: pcIt.ID, Kind: kernel.RelOwns, Strength: 100})
+
+		pc201.ActiveSideHustle = modern.SideHustleIndieAppSideproject
+		pc201.SideHustleMonths = 14
+		_ = kernel.SetComponent(act201, eng201.Components, modern.CompPerson, pc201)
+
+		// Owned boutique Private Practice (licensed MD) + Franchise Unit + SaaS Franchisor Network.
+		add201Biz := func(secID string, fc modern.FirmComponent) kernel.EntityID {
+			e := ws201.Entities.Add(kernel.Entity{
+				Kind:  kernel.KindBusiness,
+				DefID: fmt.Sprintf("modern:business:%s", secID),
+				NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
+					"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+secID, nil)),
+					"City":   kernel.EntityParam(pc201.ResidenceCityID),
+				}),
+				CreatedAt: 1,
+				Alive:     true,
+			})
+			_ = ws201.Ledger.Mint(0, e.ID, "usd", 25_000_000, "seed")
+			_ = kernel.SetComponent(e, eng201.Components, modern.CompFirm, fc)
+			ws201.Graph.Add(kernel.Relation{From: act201.ID, To: e.ID, Kind: kernel.RelOwns})
+			return e.ID
+		}
+		_ = add201Biz("healthcare", modern.FirmComponent{
+			CityID: pc201.ResidenceCityID, SectorID: "healthcare", Currency: "usd",
+			Headcount: 1, PlayerOwned: true, HasGM: false, Productivity: 1.25, MarketShare: 0.08,
+			MonthlyRevenue: 2_850_000, MonthlyPayroll: 680_000, MonthlyPremisesCost: 140_000,
+			Archetype: modern.BizArchetypePrivatePractice, LicenseTag: "licensed_md",
+			TrailingEBITDA: []kernel.Amount{2_030_000, 2_030_000, 2_030_000},
+		})
+		_ = add201Biz("consumer", modern.FirmComponent{
+			CityID: pc201.ResidenceCityID, SectorID: "consumer", Currency: "usd",
+			Headcount: 6, PlayerOwned: true, HasGM: true, Productivity: 1.15, MarketShare: 0.11,
+			MonthlyRevenue: 8_200_000, MonthlyPayroll: 5_100_000, MonthlyPremisesCost: 520_000,
+			Archetype: modern.BizArchetypeFranchiseUnit, FranchiseRoyaltyBps: modern.FranchiseRoyaltyDefaultBps,
+			TrailingEBITDA: []kernel.Amount{2_000_000, 2_050_000, 2_100_000},
+		})
+		_ = add201Biz("tech", modern.FirmComponent{
+			CityID: pc201.ResidenceCityID, SectorID: "tech", Currency: "usd",
+			Headcount: 35, PlayerOwned: true, HasGM: true, Productivity: 1.75, MarketShare: 0.24,
+			MonthlyRevenue: 44_000_000, MonthlyPayroll: 24_800_000,
+			Archetype: modern.BizArchetypeSaaSDigital, FranchiseNetworkActive: true, FranchiseNetworkUnits: 4,
+			TrailingEBITDA: []kernel.Amount{18_000_000, 18_500_000, 19_200_000},
+		})
+
+		m201 := tui.NewModel(eng201, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m201.ShowLaunchFork = false
+		m201.ActiveTab = tui.TabBusiness
+		m201.MoneySubTab = 1
+		m201.BizArchetypeCursor = 1 // Private Practice in Launch selector
+
+		// 91a. TabBusiness showing Private Practice & Franchise cards + [A] Format selector.
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m201.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m201.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("91_v0201_business_archetypes_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 91 v0.20.1 Business Archetypes & Practice [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m201.RenderFrame(),
+				})
+			}
+		}
+
+		// 91b. TabBusiness on 3rd firm (SaaS Franchisor) with Inspect Drawer open.
+		m201.BizCursor = 2
+		m201.BizFocusLaunch = false
+		m201.ShowDrawer = true
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m201.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m201.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("91_v0201_franchisor_drawer_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 91 v0.20.1 Franchisor & Inspect Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m201.RenderFrame(),
+				})
+			}
+		}
+		m201.ShowDrawer = false
+
+		// 91c. Actions Hub Career category highlighting Side Hustles & Incorporate (-50% Seed).
+		m201.OpenActionsHub()
+		hubView := eng201.QueryActionsHub("en", sim.ActionHubContext{})
+		for ci, cat := range hubView.Categories {
+			if cat.ID == sim.ActionCatCareer {
+				m201.HubCategoryIdx = ci
+				for ai, act := range cat.Actions {
+					if act.ID == "career:incorporate_hustle" {
+						m201.HubActionCursor = ai
+						break
+					}
+				}
+				break
+			}
+		}
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m201.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m201.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("91_v0201_hustles_incorporate_hub_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 91 v0.20.1 Hustles & Incorporate Hub [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m201.RenderFrame(),
+				})
+			}
+		}
+		m201.ShowActionsHub = false
+	}
+
 	return shots, nil
 }
 
