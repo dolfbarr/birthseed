@@ -130,7 +130,15 @@ func TestHandlePersonDiedReliefEventsAndAutoDowngrade(t *testing.T) {
 		t.Fatalf("expected 2 afterglows from mortgage payoff & promotion, got %+v", pc.ActiveAfterglows)
 	}
 
-	// Lifestyle auto-downgrade after 2 consecutive shortfalls: Luxury -> Comfortable -> Modest -> Frugal.
+	// Lifestyle auto-downgrade after 2 consecutive shortfalls: Ultra -> Luxury -> Comfortable -> Modest -> Frugal.
+	pc.LifestyleTier = modern.LifestyleUltra
+	pc.UpkeepShortfallStreak = 0
+	if household.ApplyLifestyleShortfallAutoDowngrade(&pc) {
+		t.Fatal("did not expect downgrade on 1st ultra shortfall")
+	}
+	if !household.ApplyLifestyleShortfallAutoDowngrade(&pc) || pc.LifestyleTier != modern.LifestyleLuxury {
+		t.Fatalf("expected downgrade Ultra -> Luxury on 2nd shortfall, got %q", pc.LifestyleTier)
+	}
 	if household.ApplyLifestyleShortfallAutoDowngrade(&pc) {
 		t.Fatal("did not expect downgrade on 1st shortfall")
 	}

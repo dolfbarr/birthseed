@@ -900,7 +900,9 @@ func tickWitnessProtectionAndRICO(ctx *kernel.TickContext, ent *kernel.Entity, p
 	if syn.ProtocolBroken &&
 		ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletWITSECRetaliation] &&
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletWITSECRetaliation) {
-		if kernel.SplitRNG(ws.Seed, "witsec_ambush", ent.ID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(0.18, 12) {
+		aggLegal := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, ent.ID, nil, nil, pc, nil)
+		ambushHazard := modern.AnnualToTickHazard(0.18, 12) * math.Max(0.15, 1.0-aggLegal.CrimeHazardDiscount)
+		if kernel.SplitRNG(ws.Seed, "witsec_ambush", ent.ID, ws.Clock.Tick).Float64() < ambushHazard {
 			ws.StoryletCooldowns[modern.StoryletWITSECRetaliation] = ws.Clock.Tick + 12
 			intr := modern.BuildWITSECRetaliationInterrupt(ws.Clock.Tick)
 			intr.EventSeq = ws.NextEventSeq()

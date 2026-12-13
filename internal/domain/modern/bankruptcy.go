@@ -265,6 +265,22 @@ func ExecuteDeepBankruptcy(
 			res.EquitiesLiquidated++
 
 		case kernel.KindItem:
+			if dep, okD, _ := kernel.GetComponent[DepositComponent](target, comps, CompDeposit); okD && dep.Principal > 0 {
+				payerPool := capPoolID
+				if dCty := ws.Entities.Get(dep.CountryID); dCty != nil {
+					if dCC, okDC, _ := kernel.GetComponent[CountryComponent](dCty, comps, CompCountry); okDC && dCC.TreasuryID != 0 {
+						payerPool = dCC.TreasuryID
+					}
+				}
+				payout := dep.Principal
+				if payout > 0 && payerPool != 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, payerPool, actorID, dep.Currency, payout, "bankruptcy:cd_redeem", true)
+				}
+				ws.Graph.Remove(edge.ID)
+				target.Alive = false
+				res.BondsLiquidated++
+				continue
+			}
 			if bond, okB, _ := kernel.GetComponent[BondHoldingComponent](target, comps, CompBond); okB && bond.Principal > 0 {
 				mktVal := EstimateBondMarketValue(ws, comps, bond)
 				payerPool := capPoolID

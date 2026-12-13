@@ -516,6 +516,10 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		if !in.UpkeepShortfall {
 			workAmb -= 3.5
 		}
+	case LifestyleUltra:
+		if !in.UpkeepShortfall {
+			workAmb -= 4.5
+		}
 	}
 
 	switch in.HousingMode {

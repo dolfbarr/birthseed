@@ -126,7 +126,7 @@ func TestEstimateNetWorthUSDSubtractsLoansAndOvercrowdingStress(t *testing.T) {
 func TestHousingAndCommercialPricingHelpersCoverage(t *testing.T) {
 	t.Parallel()
 
-	for _, ls := range []string{modern.LifestyleFrugal, modern.LifestyleModest, modern.LifestyleComfortable, modern.LifestyleLuxury} {
+	for _, ls := range []string{modern.LifestyleFrugal, modern.LifestyleModest, modern.LifestyleComfortable, modern.LifestyleLuxury, modern.LifestyleUltra} {
 		if cost := modern.ComputeBaseLivingCost(400_000, 1.0, ls); cost <= 0 {
 			t.Fatalf("expected positive living cost for %s", ls)
 		}

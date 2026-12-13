@@ -260,24 +260,25 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		chronicHazardMult = 0.92
 	}
 	outcome := stepMorbidityAndMortality(morbidityStepInput{
-		Seed:              ws.Seed,
-		Tick:              ws.Clock.Tick,
-		IsActiveActor:     isActive,
-		Entity:            ent,
-		Person:            &pc,
-		Health:            &hc,
-		Country:           country,
-		Profile:           prof,
-		Employed:          employed,
-		SectorID:          sectorID,
-		InjuryLogOdds:     agg.InjuryRiskLogOdds,
-		SportsInjuryOdds:  sportsInjDelta,
-		SportsNCDOdds:     sportsNCDDelta,
-		AcuteHazardMult:   acuteHazardMult,
-		ChronicHazardMult: chronicHazardMult,
-		MedDiscount:       agg.MedicalCostDiscount,
-		OwnedPrimary:      ownedPrimary,
-		RollMorbidity:     true,
+		Seed:                ws.Seed,
+		Tick:                ws.Clock.Tick,
+		IsActiveActor:       isActive,
+		Entity:              ent,
+		Person:              &pc,
+		Health:              &hc,
+		Country:             country,
+		Profile:             prof,
+		Employed:            employed,
+		SectorID:            sectorID,
+		InjuryLogOdds:       agg.InjuryRiskLogOdds,
+		SportsInjuryOdds:    sportsInjDelta,
+		SportsNCDOdds:       sportsNCDDelta,
+		AcuteHazardMult:     acuteHazardMult,
+		ChronicHazardMult:   chronicHazardMult,
+		MedDiscount:         agg.MedicalCostDiscount,
+		CrimeHazardDiscount: agg.CrimeHazardDiscount,
+		OwnedPrimary:        ownedPrimary,
+		RollMorbidity:       true,
 	})
 	if outcome.HealthChanged {
 		hcChanged = true
@@ -360,27 +361,28 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 }
 
 type morbidityStepInput struct {
-	Seed              uint64
-	Tick              kernel.Tick
-	IsActiveActor     bool
-	Entity            *kernel.Entity
-	Person            *modern.PersonComponent
-	Health            *modern.HealthComponent
-	Country           modern.CountryComponent
-	Profile           modern.CountryHealthProfile
-	Employed          bool
-	SectorID          string
-	InjuryLogOdds     float64
-	SportsInjuryOdds  float64
-	SportsNCDOdds     float64
-	AcuteHazardMult   float64
-	ChronicHazardMult float64
-	MedDiscount       float64
-	OwnedPrimary      bool
-	RollMorbidity     bool
-	RNG               *kernel.RNG
-	Lambda            float64
-	Alpha             float64
+	Seed                uint64
+	Tick                kernel.Tick
+	IsActiveActor       bool
+	Entity              *kernel.Entity
+	Person              *modern.PersonComponent
+	Health              *modern.HealthComponent
+	Country             modern.CountryComponent
+	Profile             modern.CountryHealthProfile
+	Employed            bool
+	SectorID            string
+	InjuryLogOdds       float64
+	SportsInjuryOdds    float64
+	SportsNCDOdds       float64
+	AcuteHazardMult     float64
+	ChronicHazardMult   float64
+	MedDiscount         float64
+	CrimeHazardDiscount float64
+	OwnedPrimary        bool
+	RollMorbidity       bool
+	RNG                 *kernel.RNG
+	Lambda              float64
+	Alpha               float64
 }
 
 type morbidityStepOutcome struct {
@@ -492,6 +494,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			pInj := statsdb.ComputeLogOddsProb(baseInj, factors, 0.003, 0.40)
 			qInj := statsdb.AnnualToTickHazard(pInj, 12)
+			if in.CrimeHazardDiscount > 0 {
+				qInj *= clamp(1.0-in.CrimeHazardDiscount, 0.25, 1.0)
+			}
 			if rng.Float64() < qInj {
 				kind, sev, months, bwPen, effPen := pickInjuryEpisode(rng)
 				hc.Injury = &modern.InjuryCondition{

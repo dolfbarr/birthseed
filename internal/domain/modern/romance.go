@@ -609,6 +609,8 @@ func lifestyleTierIndex(tier string) int {
 		return 2
 	case LifestyleLuxury:
 		return 3
+	case LifestyleUltra:
+		return 4
 	default:
 		return 1
 	}
@@ -730,18 +732,20 @@ func ComputeCompatibility(in CompatibilityInput) CompatibilityResult {
 		tierGap = -tierGap
 	}
 	var lifeDelta float64
-	switch tierGap {
-	case 0:
+	switch {
+	case tierGap == 0:
 		lifeDelta = 6
-	case 2:
+	case tierGap == 2:
 		lifeDelta = -8
-	case 3:
+	case tierGap >= 3:
 		lifeDelta = -16
 	}
 	aBankrupt := in.CurrentTick < aPC.BankruptUntilTick
 	bBankrupt := in.CurrentTick < bPC.BankruptUntilTick
-	if (HasTrait(aPC.Traits, "frugal") && (bPC.LifestyleTier == LifestyleLuxury || bBankrupt)) ||
-		(HasTrait(bPC.Traits, "frugal") && (aPC.LifestyleTier == LifestyleLuxury || aBankrupt)) {
+	aLuxuryOrUltra := aPC.LifestyleTier == LifestyleLuxury || aPC.LifestyleTier == LifestyleUltra
+	bLuxuryOrUltra := bPC.LifestyleTier == LifestyleLuxury || bPC.LifestyleTier == LifestyleUltra
+	if (HasTrait(aPC.Traits, "frugal") && (bLuxuryOrUltra || bBankrupt)) ||
+		(HasTrait(bPC.Traits, "frugal") && (aLuxuryOrUltra || aBankrupt)) {
 		lifeDelta -= 8
 	}
 	if lifeDelta != 0 {

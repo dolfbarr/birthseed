@@ -18,6 +18,7 @@ const (
 	CompProperty    = "modern:property"
 	CompLoan        = "modern:loan"
 	CompBond        = "modern:bond"
+	CompDeposit     = "modern:deposit"
 	CompItem        = "modern:item"
 	CompSimLOD      = "modern:simlod"
 	CompTechWaves   = "modern:techwaves"
@@ -337,6 +338,7 @@ type MarketComponent struct {
 	FounderLockupUntil      kernel.Tick       `json:"founder_lockup_until,omitempty"`
 	LastEarningsTick        kernel.Tick       `json:"last_earnings_tick,omitempty"`
 	LastEarningsSurpriseBps int64             `json:"last_earnings_surprise_bps,omitempty"`
+	AssetClass              string            `json:"asset_class,omitempty"` // sector_equity | index_etf | gold | commodity | crypto | company_ipo
 }
 
 // FirmComponent stores state for autonomous AI firms and player-owned companies.
@@ -1145,6 +1147,19 @@ type BondHoldingComponent struct {
 	HaircutCount        int               `json:"haircut_count,omitempty"`
 }
 
+// DepositComponent tracks a fixed-term bank Certificate of Deposit (3m/12m/36m) in v0.20.3.
+type DepositComponent struct {
+	CountryID       kernel.EntityID   `json:"country_id"`
+	Currency        kernel.ResourceID `json:"currency"`
+	Principal       kernel.Amount     `json:"principal"`
+	AnnualRate      float64           `json:"annual_rate"`
+	TenorMonths     int               `json:"tenor_months"`
+	IssuedTick      kernel.Tick       `json:"issued_tick,omitempty"`
+	MaturityTick    kernel.Tick       `json:"maturity_tick"`
+	AccruedInterest kernel.Amount     `json:"accrued_interest,omitempty"`
+	EarlyPenaltyBps int64             `json:"early_penalty_bps,omitempty"`
+}
+
 // ActiveMacroShock stores an active global, regional, or sovereign macroeconomic shock regime (v0.16.0).
 type ActiveMacroShock struct {
 	ID                string            `json:"id"`
@@ -1174,6 +1189,7 @@ type ItemComponent struct {
 	UpkeepMonthly        kernel.Amount     `json:"upkeep_monthly"`
 	Liquidity            float64           `json:"liquidity"`
 	DepreciationPerMonth float64           `json:"depreciation_per_month,omitempty"`
+	AppreciationPerMonth float64           `json:"appreciation_per_month,omitempty"`
 	AcquiredTick         kernel.Tick       `json:"acquired_tick,omitempty"`
 	JurisdictionISO3     string            `json:"jurisdiction_iso3,omitempty"`
 	SubscriptionActive   bool              `json:"subscription_active,omitempty"`
@@ -1414,6 +1430,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompProperty, func() error { return kernel.RegisterComponent[PropertyComponent](reg, CompProperty, 1, nil) }},
 		{CompLoan, func() error { return kernel.RegisterComponent[LoanComponent](reg, CompLoan, 1, nil) }},
 		{CompBond, func() error { return kernel.RegisterComponent[BondHoldingComponent](reg, CompBond, 1, nil) }},
+		{CompDeposit, func() error { return kernel.RegisterComponent[DepositComponent](reg, CompDeposit, 1, nil) }},
 		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 2, upcastItemV1ToV2) }},
 		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 1, nil) }},
 		{CompTechWaves, func() error { return kernel.RegisterComponent[TechWavesComponent](reg, CompTechWaves, 1, nil) }},

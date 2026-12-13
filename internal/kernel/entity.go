@@ -58,27 +58,31 @@ const (
 
 // ItemFunctionalEffects encodes mechanical capabilities without magic stat inflation.
 type ItemFunctionalEffects struct {
-	StudyRateBonus       float64  `yaml:"study_rate_bonus,omitempty" json:"study_rate_bonus,omitempty"`
-	WorkPerfMonthly      float64  `yaml:"work_perf_monthly,omitempty" json:"work_perf_monthly,omitempty"`
-	FreelanceYieldBonus  float64  `yaml:"freelance_yield_bonus,omitempty" json:"freelance_yield_bonus,omitempty"`
-	RemoteInterviewAdd   float64  `yaml:"remote_interview_add,omitempty" json:"remote_interview_add,omitempty"`
-	CommuteBWSave        int      `yaml:"commute_bw_save,omitempty" json:"commute_bw_save,omitempty"`
-	RemoteBWSave         int      `yaml:"remote_bw_save,omitempty" json:"remote_bw_save,omitempty"`
-	AmbientStressOffset  float64  `yaml:"ambient_stress_offset,omitempty" json:"ambient_stress_offset,omitempty"`
-	AmbientStressCond    string   `yaml:"ambient_stress_cond,omitempty" json:"ambient_stress_cond,omitempty"`
-	FoodLivingDiscount   float64  `yaml:"food_living_discount,omitempty" json:"food_living_discount,omitempty"`
-	UtilLivingDiscount   float64  `yaml:"util_living_discount,omitempty" json:"util_living_discount,omitempty"`
-	MedicalCostDiscount  float64  `yaml:"medical_cost_discount,omitempty" json:"medical_cost_discount,omitempty"`
-	HealthRegenMonthly   float64  `yaml:"health_regen_monthly,omitempty" json:"health_regen_monthly,omitempty"`
-	FriendDecayDiscount  float64  `yaml:"friend_decay_discount,omitempty" json:"friend_decay_discount,omitempty"`
-	ResearchOddsBonus    float64  `yaml:"research_odds_bonus,omitempty" json:"research_odds_bonus,omitempty"`
-	ExamPassOneShotEdu   float64  `yaml:"exam_pass_one_shot_edu,omitempty" json:"exam_pass_one_shot_edu,omitempty"`
-	NetworkingBonus      float64  `yaml:"networking_bonus,omitempty" json:"networking_bonus,omitempty"`
-	StartupCostDiscount  float64  `yaml:"startup_cost_discount,omitempty" json:"startup_cost_discount,omitempty"`
-	AuditPenaltyDiscount float64  `yaml:"audit_penalty_discount,omitempty" json:"audit_penalty_discount,omitempty"`
-	HobbySpeedBonus      float64  `yaml:"hobby_speed_bonus,omitempty" json:"hobby_speed_bonus,omitempty"`
-	HobbyDomains         []string `yaml:"hobby_domains,omitempty" json:"hobby_domains,omitempty"`
-	InjuryRiskLogOdds    float64  `yaml:"injury_risk_log_odds,omitempty" json:"injury_risk_log_odds,omitempty"`
+	StudyRateBonus        float64  `yaml:"study_rate_bonus,omitempty" json:"study_rate_bonus,omitempty"`
+	WorkPerfMonthly       float64  `yaml:"work_perf_monthly,omitempty" json:"work_perf_monthly,omitempty"`
+	FreelanceYieldBonus   float64  `yaml:"freelance_yield_bonus,omitempty" json:"freelance_yield_bonus,omitempty"`
+	RemoteInterviewAdd    float64  `yaml:"remote_interview_add,omitempty" json:"remote_interview_add,omitempty"`
+	CommuteBWSave         int      `yaml:"commute_bw_save,omitempty" json:"commute_bw_save,omitempty"`
+	RemoteBWSave          int      `yaml:"remote_bw_save,omitempty" json:"remote_bw_save,omitempty"`
+	AmbientStressOffset   float64  `yaml:"ambient_stress_offset,omitempty" json:"ambient_stress_offset,omitempty"`
+	AmbientStressCond     string   `yaml:"ambient_stress_cond,omitempty" json:"ambient_stress_cond,omitempty"`
+	FoodLivingDiscount    float64  `yaml:"food_living_discount,omitempty" json:"food_living_discount,omitempty"`
+	UtilLivingDiscount    float64  `yaml:"util_living_discount,omitempty" json:"util_living_discount,omitempty"`
+	MedicalCostDiscount   float64  `yaml:"medical_cost_discount,omitempty" json:"medical_cost_discount,omitempty"`
+	HealthRegenMonthly    float64  `yaml:"health_regen_monthly,omitempty" json:"health_regen_monthly,omitempty"`
+	FriendDecayDiscount   float64  `yaml:"friend_decay_discount,omitempty" json:"friend_decay_discount,omitempty"`
+	ResearchOddsBonus     float64  `yaml:"research_odds_bonus,omitempty" json:"research_odds_bonus,omitempty"`
+	ExamPassOneShotEdu    float64  `yaml:"exam_pass_one_shot_edu,omitempty" json:"exam_pass_one_shot_edu,omitempty"`
+	NetworkingBonus       float64  `yaml:"networking_bonus,omitempty" json:"networking_bonus,omitempty"`
+	StartupCostDiscount   float64  `yaml:"startup_cost_discount,omitempty" json:"startup_cost_discount,omitempty"`
+	AuditPenaltyDiscount  float64  `yaml:"audit_penalty_discount,omitempty" json:"audit_penalty_discount,omitempty"`
+	HobbySpeedBonus       float64  `yaml:"hobby_speed_bonus,omitempty" json:"hobby_speed_bonus,omitempty"`
+	HobbyDomains          []string `yaml:"hobby_domains,omitempty" json:"hobby_domains,omitempty"`
+	InjuryRiskLogOdds     float64  `yaml:"injury_risk_log_odds,omitempty" json:"injury_risk_log_odds,omitempty"`
+	DomesticBWSave        int      `yaml:"domestic_bw_save,omitempty" json:"domestic_bw_save,omitempty"`
+	CrimeHazardDiscount   float64  `yaml:"crime_hazard_discount,omitempty" json:"crime_hazard_discount,omitempty"`
+	TravelLDRStressExempt bool     `yaml:"travel_ldr_stress_exempt,omitempty" json:"travel_ldr_stress_exempt,omitempty"`
+	WealthYieldBonusBps   int64    `yaml:"wealth_yield_bonus_bps,omitempty" json:"wealth_yield_bonus_bps,omitempty"`
 }
 
 // ItemDef defines a data-driven item, credential, or recurring subscription policy.
@@ -89,6 +93,7 @@ type ItemDef struct {
 	BasePrice            Amount       `yaml:"base_price" json:"base_price"` // 2026 real minor units
 	UpkeepPerMonth       Amount       `yaml:"upkeep_per_month" json:"upkeep_per_month"`
 	DepreciationPerMonth float64      `yaml:"depreciation_per_month" json:"depreciation_per_month"`
+	AppreciationPerMonth float64      `yaml:"appreciation_per_month,omitempty" json:"appreciation_per_month,omitempty"`
 	Liquidity            float64      `yaml:"liquidity" json:"liquidity"`
 	GrantedTags          []string     `yaml:"granted_tags" json:"granted_tags"`
 	GrantedModifiers     []ItemModDef `yaml:"granted_modifiers" json:"granted_modifiers"`

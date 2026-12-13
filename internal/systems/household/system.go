@@ -245,7 +245,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 		}
-		if pc.NomadBurnoutActive {
+		if pc.NomadBurnoutActive && !agg.TravelLDRStressExempt {
 			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.0, 0, 100)
 		}
 		if agg.HealthRegenMonthly > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
@@ -754,6 +754,8 @@ func (s *System) buildStressContext(
 			used += 6
 		case modern.LifestyleLuxury:
 			used += 12
+		case modern.LifestyleUltra:
+			used += 15
 		default:
 			used += 5
 		}
@@ -776,6 +778,9 @@ func (s *System) buildStressContext(
 		}
 		if ((employed && !onServicePause && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || (isStudent && !onServicePause)) && agg.RemoteBWSave > 0 {
 			used -= agg.RemoteBWSave
+		}
+		if !onServicePause && pc.AgeYears >= 18 && agg.DomesticBWSave > 0 {
+			used -= agg.DomesticBWSave
 		}
 		if hcPtr != nil {
 			if hcPtr.TherapyActive {
@@ -1034,7 +1039,7 @@ func (s *System) buildStressContext(
 		LegalStatus:                pc.LegalStatus,
 		EmergencyHousing:           pc.HousingMode == modern.HousingEmergency,
 		Conscripted:                conscriptedActive,
-		LDRActive:                  ldrActive,
+		LDRActive:                  ldrActive && !agg.TravelLDRStressExempt,
 		SocialSupportContacts:      supportCount,
 		ItemStressOffset:           itemStressOffset,
 		ErgonomicOverloadRelief:    agg.HasErgonomicSetup && (employed || isStudent),
@@ -1088,7 +1093,7 @@ func (s *System) buildStressContext(
 	if socialAtten >= 0.06 {
 		mainSum += 0.30
 	}
-	if (pc.LifestyleTier == modern.LifestyleComfortable || pc.LifestyleTier == modern.LifestyleLuxury) && pc.UpkeepShortfallStreak == 0 {
+	if (pc.LifestyleTier == modern.LifestyleComfortable || pc.LifestyleTier == modern.LifestyleLuxury || pc.LifestyleTier == modern.LifestyleUltra) && pc.UpkeepShortfallStreak == 0 {
 		mainSum += 0.25
 	}
 	buf = modern.PassiveStressBuffer{
@@ -1171,6 +1176,8 @@ func EstimateMonthlyLivingCost(
 		houseTier, foodTier = 1.50, 1.45
 	case modern.LifestyleLuxury:
 		houseTier, foodTier = 2.50, 2.40
+	case modern.LifestyleUltra:
+		houseTier, foodTier = 5.00, 4.50
 	default: // Modest
 		houseTier, foodTier = 1.00, 1.00
 	}
@@ -1375,6 +1382,11 @@ func (s *System) payMonthlyUpkeep(
 					ic.Currency = ccy
 				}
 				if num, den := modern.EnergyShockVehicleUpkeepScale(ws, ctx.Components, pc.ResidenceCountryID, def.GrantedTags); num != den && up > 0 {
+					if adj, errAdj := kernel.MulDiv(up, num, den); errAdj == nil && adj > 0 {
+						up = adj
+					}
+				}
+				if num, den := modern.PrivateJetUpkeepScale(ws, ent.ID, def.ID); num != den && up > 0 {
 					if adj, errAdj := kernel.MulDiv(up, num, den); errAdj == nil && adj > 0 {
 						up = adj
 					}
@@ -2044,7 +2056,9 @@ func updateEarnedTraits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 				hasInvestments = true
 			}
 		case kernel.KindItem:
-			if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](owned, ctx.Components, modern.CompBond); ok && bc.Principal > 0 {
+			if dep, okD, _ := kernel.GetComponent[modern.DepositComponent](owned, ctx.Components, modern.CompDeposit); okD && dep.Principal > 0 {
+				hasInvestments = true
+			} else if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](owned, ctx.Components, modern.CompBond); ok && bc.Principal > 0 {
 				hasInvestments = true
 			}
 		case kernel.KindFirm, kernel.KindBusiness:

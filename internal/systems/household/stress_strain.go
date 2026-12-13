@@ -693,6 +693,10 @@ func ApplyLifestyleShortfallAutoDowngrade(pc *modern.PersonComponent) bool {
 		return false
 	}
 	switch pc.LifestyleTier {
+	case modern.LifestyleUltra:
+		pc.LifestyleTier = modern.LifestyleLuxury
+		pc.UpkeepShortfallStreak = 0
+		return true
 	case modern.LifestyleLuxury:
 		pc.LifestyleTier = modern.LifestyleComfortable
 		pc.UpkeepShortfallStreak = 0

@@ -88,6 +88,29 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			return err
 		}
 	}
+	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
+		ent := ws.Entities.Get(itemID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		dep, has, err := kernel.GetComponent[modern.DepositComponent](ent, ctx.Components, modern.CompDeposit)
+		if err != nil || !has || dep.Currency != p.Currency {
+			continue
+		}
+		if dep.Principal > 0 {
+			if v, mErr := kernel.MulDiv(dep.Principal, 1, p.Factor); mErr == nil {
+				dep.Principal = maxAmount(v, 1)
+			}
+		}
+		if dep.AccruedInterest > 0 {
+			if v, mErr := kernel.MulDiv(dep.AccruedInterest, 1, p.Factor); mErr == nil {
+				dep.AccruedInterest = v
+			}
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompDeposit, dep); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -98,8 +121,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err := s.settleSovereignBonds(ctx); err != nil {
 		return err
 	}
+	// 1a. Fixed-Term Bank Deposits (3m/12m/36m CDs) monthly interest & auto-maturity redemption.
+	if err := s.settleFixedDeposits(ctx); err != nil {
+		return err
+	}
 	// 1b. Conservative TrustFundAccount escrow yields (Capped 1.5%-5.5% real-anchored yield).
 	if err := s.settleTrustFundYield(ctx); err != nil {
+		return err
+	}
+	// 1c. UHNW Offshore Private-Banking monthly yield backed by CapitalMarketsPoolID.
+	if err := s.settleOffshorePrivateBankYield(ctx); err != nil {
 		return err
 	}
 
@@ -457,6 +488,130 @@ func (*System) settleTrustFundYield(ctx *kernel.TickContext) error {
 			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, tf.EscrowEntityID, tf.Currency, yield, "trust:yield", true); err != nil {
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+func (*System) settleFixedDeposits(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	poolFallback := modern.FindCapitalMarketsPoolID(ws)
+	for _, itemID := range ws.Entities.ByKind(kernel.KindItem) {
+		ent := ws.Entities.Get(itemID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		dep, ok, err := kernel.GetComponent[modern.DepositComponent](ent, ctx.Components, modern.CompDeposit)
+		if err != nil || !ok || dep.Principal <= 0 {
+			continue
+		}
+		var ownerID kernel.EntityID
+		var ownEdgeID kernel.RelationID
+		for _, ownEdge := range ws.Graph.Incoming(itemID, kernel.RelOwns) {
+			ownerID = ownEdge.From
+			ownEdgeID = ownEdge.ID
+			break
+		}
+		if ownerID == 0 {
+			continue
+		}
+		payerID := poolFallback
+		if countryEnt := ws.Entities.Get(dep.CountryID); countryEnt != nil {
+			if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC && cc.TreasuryID != 0 {
+				payerID = cc.TreasuryID
+			}
+		}
+		if payerID == 0 {
+			continue
+		}
+
+		// Monthly interest payout = Principal * AnnualRate / 12 via 128-bit MulDiv.
+		monthlyBps := int64(math.Round((dep.AnnualRate / 12.0) * 100_000.0))
+		interest, mErr := kernel.MulDiv(dep.Principal, monthlyBps, 100_000)
+		if mErr == nil && interest > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, ownerID, dep.Currency, interest, "cd:interest", true); err != nil {
+				return err
+			}
+			dep.AccruedInterest += interest
+		}
+
+		if dep.MaturityTick > 0 && ws.Clock.Tick >= dep.MaturityTick {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, ownerID, dep.Currency, dep.Principal, "cd:maturity", true); err != nil {
+				return err
+			}
+			maturedPrincipal := dep.Principal
+			dep.Principal = 0
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompDeposit, dep)
+			ent.Alive = false
+			if ownEdgeID != 0 {
+				ws.Graph.Remove(ownEdgeID)
+			}
+			if ownerID == ws.ActiveActorID {
+				ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.cd_matured", map[string]kernel.ParamValue{
+					"Principal": kernel.StrParam(formatBondAmount(ws, dep.Currency, maturedPrincipal)),
+				}), nil)
+			}
+		} else {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompDeposit, dep); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	capPoolID := modern.FindCapitalMarketsPoolID(ws)
+	if capPoolID == 0 {
+		return nil
+	}
+	var usdTreasuryID kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil {
+			continue
+		}
+		if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC && cc.TreasuryID != 0 {
+			if cc.Currency == kernel.ReserveCurrency {
+				usdTreasuryID = cc.TreasuryID
+				break
+			}
+			if usdTreasuryID == 0 {
+				usdTreasuryID = cc.TreasuryID
+			}
+		}
+	}
+	if usdTreasuryID == 0 {
+		return nil
+	}
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !ok || pc.OffshoreBalanceUSD < modern.OffshorePrivateBankMinUSD {
+			continue
+		}
+		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, nil, nil, &pc, nil)
+		annualRate := modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
+		monthlyBps := int64(math.Round((annualRate / 12.0) * 100_000.0))
+		yieldUSD, mErr := kernel.MulDiv(pc.OffshoreBalanceUSD, monthlyBps, 100_000)
+		if mErr != nil || yieldUSD <= 0 {
+			continue
+		}
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, usdTreasuryID, capPoolID, kernel.ReserveCurrency, yieldUSD, "offshore:private_bank_yield", true); err != nil {
+			return err
+		}
+		pc.OffshoreBalanceUSD += yieldUSD
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
+		}
+		if pid == ws.ActiveActorID && ws.Clock.Tick > 0 && ws.Clock.Tick%12 == 0 {
+			ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.offshore_yield", map[string]kernel.ParamValue{
+				"Amount": kernel.MoneyValParam(yieldUSD, kernel.ReserveCurrency),
+			}), nil)
 		}
 	}
 	return nil

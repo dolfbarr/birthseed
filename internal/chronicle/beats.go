@@ -45,6 +45,8 @@ var beatRules = map[string]beatRule{
 	"modern.chron.racket_toggled":           {tier: Tier0Noise},
 	"modern.chron.syndicate_racket_updated": {tier: Tier0Noise},
 	"modern.chron.campaign_launched":        {tier: Tier0Noise},
+	"modern.chron.cd_opened":                {tier: Tier0Noise},
+	"modern.chron.offshore_yield":           {tier: Tier0Noise},
 
 	// Tier 3: pivotal life turning points capable of anchoring chapters.
 	"modern.chron.born":                         {tier: Tier3TurningPoint, slug: "born", arch: ArchChildhood, tone: "good"},
@@ -127,9 +129,11 @@ var beatRules = map[string]beatRule{
 	"modern.chron.property_sold":               {tier: Tier2Milestone, slug: "property_sold", arch: ArchVentureWealth, tone: "good"},
 	"modern.chron.property_renovated":          {tier: Tier2Milestone, slug: "property_renovated", arch: ArchLoveFamily, tone: "good"},
 	"modern.chron.loan_paid_off":               {tier: Tier2Milestone, slug: "loan_paid_off", arch: ArchVentureWealth, tone: "good"},
-	"modern.chron.debt_paid_off":               {tier: Tier2Milestone, slug: "debt_paid_off", arch: ArchVentureWealth, tone: "good"},
 	"modern.chron.contract_default":            {tier: Tier2Milestone, slug: "contract_default", arch: ArchCrisisTrial, tone: "bad"},
+	"modern.chron.debt_paid_off":               {tier: Tier2Milestone, slug: "debt_paid_off", arch: ArchVentureWealth, tone: "good"},
 	"modern.chron.bond_matured":                {tier: Tier2Milestone, slug: "bond_matured", arch: ArchVentureWealth, tone: "good"},
+	"modern.chron.cd_matured":                  {tier: Tier2Milestone, slug: "cd_matured", arch: ArchVentureWealth, tone: "good"},
+	"modern.chron.cd_redeemed_early":           {tier: Tier2Milestone, slug: "cd_redeemed_early", arch: ArchVentureWealth},
 	"modern.chron.world_inflation_hit":         {tier: Tier2Milestone, slug: "world_inflation_hit", arch: ArchCrisisTrial, tone: "bad"},
 	"modern.chron.world_boom_hit":              {tier: Tier2Milestone, slug: "world_boom_hit", arch: ArchCareerAscent, tone: "good"},
 	"modern.chron.world_recession_hit":         {tier: Tier2Milestone, slug: "world_recession_hit", arch: ArchCrisisTrial, tone: "bad"},

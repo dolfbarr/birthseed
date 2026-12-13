@@ -182,9 +182,58 @@ func LifestyleLivingMult(tier string) float64 {
 		return 1.55
 	case LifestyleLuxury:
 		return 2.65
+	case LifestyleUltra:
+		return 5.50
 	default:
 		return 1.00
 	}
+}
+
+// OffshorePrivateBankMinUSD is the $500K USD threshold unlocking UHNW offshore private-banking yield.
+const OffshorePrivateBankMinUSD kernel.Amount = 50_000_000
+
+// ComputeCDAnnualRate returns annualized deposit yield for 3m/12m/36m fixed-term CDs.
+func ComputeCDAnnualRate(policyRate float64, tenorMonths int, wealthBonusBps int64) float64 {
+	spread := 0.0
+	switch tenorMonths {
+	case 3:
+		spread = -0.004
+	case 12:
+		spread = 0.002
+	case 36:
+		spread = 0.008
+	}
+	rate := policyRate + spread + float64(wealthBonusBps)/30000.0
+	return clampApt(rate, 0.005, 0.45)
+}
+
+// CDEarlyPenaltyBps returns principal early-break penalty in basis points for a CD tenor.
+func CDEarlyPenaltyBps(tenorMonths int) int64 {
+	switch tenorMonths {
+	case 3:
+		return 150
+	case 12:
+		return 250
+	case 36:
+		return 400
+	default:
+		return 200
+	}
+}
+
+// OffshorePrivateBankYieldRate computes annualized private-banking yield on qualified offshore balances.
+func OffshorePrivateBankYieldRate(jurisdiction string, wealthBonusBps int64) float64 {
+	base := 0.040
+	switch jurisdiction {
+	case "CHE":
+		base = 0.042
+	case "SGP":
+		base = 0.046
+	case "CYM":
+		base = 0.052
+	}
+	rate := base + float64(wealthBonusBps)/10000.0
+	return clampApt(rate, 0.01, 0.085)
 }
 
 // ComputeBaseLivingCost computes non-shelter consumption cost (BaseLiving * LifestyleMult).

@@ -214,7 +214,11 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 					}
 				}
 			case kernel.KindItem:
-				if bond, ok, _ := kernel.GetComponent[BondHoldingComponent](target, reg, CompBond); ok && bond.Principal > 0 {
+				if dep, okD, _ := kernel.GetComponent[DepositComponent](target, reg, CompDeposit); okD && dep.Principal > 0 {
+					if s, err := kernel.SafeAdd(total, toUSD(dep.Principal, dep.Currency)); err == nil {
+						total = s
+					}
+				} else if bond, ok, _ := kernel.GetComponent[BondHoldingComponent](target, reg, CompBond); ok && bond.Principal > 0 {
 					mktVal := EstimateBondMarketValue(ws, reg, bond)
 					if s, err := kernel.SafeAdd(total, toUSD(mktVal, bond.Currency)); err == nil {
 						total = s

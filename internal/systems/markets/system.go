@@ -109,22 +109,29 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil || !ok {
 			continue
 		}
+		ac := modern.NormalizeMarketAssetClass(mc)
 		countryEnt := ws.Entities.Get(mc.CountryID)
-		if countryEnt == nil {
+		gdp := 0.024
+		cpi := 0.028
+		deltaRate := 0.0
+		var iso3 string
+		countryZVal := zGlobal
+		if countryEnt != nil {
+			gdp = countryEnt.BaseStats[statGDPGrowth]
+			cpi = countryEnt.BaseStats[statInflation]
+			rate := countryEnt.BaseStats[statPolicyRate]
+			prevRate := rate
+			if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
+				iso3 = cc.ISO3
+				if cc.PrevPolicyRate > 0 {
+					prevRate = cc.PrevPolicyRate
+				}
+			}
+			deltaRate = rate - prevRate
+			countryZVal = countryZ[mc.CountryID]
+		} else if ac == modern.AssetClassSectorEquity || ac == modern.AssetClassCompanyIPO {
 			continue
 		}
-		gdp := countryEnt.BaseStats[statGDPGrowth]
-		cpi := countryEnt.BaseStats[statInflation]
-		rate := countryEnt.BaseStats[statPolicyRate]
-		prevRate := rate
-		var iso3 string
-		if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
-			iso3 = cc.ISO3
-			if cc.PrevPolicyRate > 0 {
-				prevRate = cc.PrevPolicyRate
-			}
-		}
-		deltaRate := rate - prevRate
 
 		defVol, defDiv := modern.DefaultSectorVolAndDiv(mc.SectorID)
 		vol := mc.Volatility
@@ -132,8 +139,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			vol = defVol
 		}
 		divYieldBase := mc.DividendYieldBase
-		if divYieldBase <= 0 {
+		if divYieldBase <= 0 && !modern.IsNonDividendAssetClass(ac) {
 			divYieldBase = defDiv
+		}
+		if modern.IsNonDividendAssetClass(ac) {
+			divYieldBase = 0
+			mc.QuarterlyDividend = 0
 		}
 
 		_, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, mc.CountryID)
@@ -150,31 +161,64 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		sigmaEff := vol * volMult
 
 		zIdio := kernel.SplitRNG(ws.Seed, "mkt_idio", mid, ws.Clock.Tick).NormFloat64()
-		noise := clampFloat(sigmaEff*(0.45*zGlobal+0.45*countryZ[mc.CountryID]+0.771*zIdio), -0.22, 0.22)
+		noiseFactor := 0.45*zGlobal + 0.45*countryZVal + 0.771*zIdio
+		noiseCap := 0.22
+		retMin, retMax := -0.28, 0.25
+		switch ac {
+		case modern.AssetClassIndexETF:
+			noiseFactor = 0.65*zGlobal + 0.30*countryZVal + 0.25*zIdio
+			noiseCap = 0.16
+		case modern.AssetClassGold:
+			noiseFactor = 0.40*zGlobal + 0.65*zIdio
+			noiseCap = 0.18
+		case modern.AssetClassCrypto:
+			noiseFactor = 0.55*zGlobal + 0.80*zIdio
+			noiseCap = 0.42
+			retMin, retMax = -0.45, 0.55
+		}
+		noise := clampFloat(sigmaEff*noiseFactor, -noiseCap, noiseCap)
 
 		var shockDrift float64
-		if hasEnergy && mc.SectorID == "energy" && modern.IsEnergyExporterISO(iso3) {
-			shockDrift += 0.015
+		if hasEnergy {
+			switch ac {
+			case modern.AssetClassGold:
+				shockDrift += 0.015
+			case modern.AssetClassCommodity:
+				shockDrift += 0.055
+			default:
+				if mc.SectorID == "energy" && modern.IsEnergyExporterISO(iso3) {
+					shockDrift += 0.015
+				}
+			}
 		}
 		if hasCredit {
-			if mc.SectorID == "finance" {
-				shockDrift -= 0.018
-			} else {
-				shockDrift -= 0.012
+			switch ac {
+			case modern.AssetClassGold:
+				shockDrift += 0.030
+			case modern.AssetClassCrypto:
+				shockDrift -= 0.075
+			default:
+				if mc.SectorID == "finance" {
+					shockDrift -= 0.018
+				} else {
+					shockDrift -= 0.012
+				}
 			}
 		}
 		if hasTradeWar {
-			switch mc.SectorID {
-			case "defense":
+			switch {
+			case ac == modern.AssetClassCommodity:
+				shockDrift += 0.015
+			case mc.SectorID == "defense":
 				shockDrift += 0.008
-			case "consumer":
+			case mc.SectorID == "consumer":
 				shockDrift -= 0.004
 			}
 		}
 
-		// Two-factor macro return + sector shock drift + idiosyncratic vol.
+		// Two-factor macro return + sector/asset-class shock drift + idiosyncratic vol.
 		ret := (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + shockDrift + noise
-		ret = clampFloat(ret, -0.28, 0.25)
+		ret = clampFloat(ret, retMin, retMax)
 
 		mc.PrevPrice = mc.Price
 		scaledBps := int64(math.Round((1.0 + ret) * 10_000.0))
@@ -185,7 +229,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		mc.Price = nextPrice
 
 		// Quarterly dividend payout + strict ex-dividend price drop (P_ex = P_cum - D).
-		if isQuarter && mc.QuarterlyDividend > 0 && mc.LastDividendTick < ws.Clock.Tick {
+		if !modern.IsNonDividendAssetClass(ac) && isQuarter && mc.QuarterlyDividend > 0 && mc.LastDividendTick < ws.Clock.Tick {
 			div := mc.QuarterlyDividend
 			if div > mc.Price/10 {
 				div = mc.Price / 10
@@ -195,11 +239,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				if edge.CreatedAt >= ws.Clock.Tick {
 					continue
 				}
-				qty := int64(edge.Meta["qty"])
-				if qty <= 0 {
+				millis := int64(edge.Meta["qty_millis"])
+				if millis <= 0 {
+					millis = int64(edge.Meta["qty"]) * 1000
+				}
+				if millis <= 0 {
 					continue
 				}
-				payout, mErr := kernel.MulDiv(div, qty, 1)
+				payout, mErr := kernel.MulDiv(div, millis, 1000)
 				if mErr == nil && payout > 0 && s.CapitalMarketsPoolID > 0 {
 					if tErr := ws.Ledger.Transfer(ws.Clock.Tick, s.CapitalMarketsPoolID, edge.From, mc.Currency, payout, "market:dividend", true); tErr != nil {
 						return tErr
@@ -211,7 +258,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		// Re-anchor annual dividend yield (cut 40% during contraction or Credit Crisis).
-		if isYear || mc.QuarterlyDividend <= 0 {
+		if modern.IsNonDividendAssetClass(ac) {
+			mc.QuarterlyDividend = 0
+		} else if isYear || mc.QuarterlyDividend <= 0 {
 			divScale := divYieldBase / 4.0
 			if gdp < 0.0 || hasCredit {
 				divScale *= 0.60

@@ -18,40 +18,44 @@ const (
 // ItemAggregateEffects summarizes active deduplicated functional capabilities across
 // an actor's live, paid items and recurring subscriptions.
 type ItemAggregateEffects struct {
-	StudyRateBonus       float64
-	WorkPerfMonthly      float64
-	FreelanceYieldBonus  float64
-	RemoteInterviewAdd   float64
-	CommuteBWSave        int
-	RemoteBWSave         int
-	AmbientStressOffset  float64 // strictly clamped within [MaxItemStressModifier, 0.0]
-	FoodLivingDiscount   float64
-	UtilLivingDiscount   float64
-	MedicalCostDiscount  float64
-	HealthRegenMonthly   float64
-	FriendDecayDiscount  float64
-	ResearchOddsBonus    float64
-	NetworkingBonus      float64
-	StartupCostDiscount  float64
-	AuditPenaltyDiscount float64
-	HobbySpeedBonus      float64
-	HobbySpeedByDomain   map[string]float64
-	InjuryRiskLogOdds    float64
-	HasRemoteReady       bool
-	HasVehicle           bool
-	HasProGear           bool
-	HasActiveCommute     bool
-	HasErgonomicSetup    bool
-	HasConnectedMobile   bool
-	HasEVDrivetrain      bool
-	HasHomeCooking       bool
-	HasGridResilient     bool
-	HasClimateControlled bool
-	HasStatus            bool
-	HasTransitPass       bool
-	HasFitnessGear       bool
-	HasArtsGear          bool
-	HasMakerGear         bool
+	StudyRateBonus        float64
+	WorkPerfMonthly       float64
+	FreelanceYieldBonus   float64
+	RemoteInterviewAdd    float64
+	CommuteBWSave         int
+	RemoteBWSave          int
+	DomesticBWSave        int
+	AmbientStressOffset   float64 // strictly clamped within [MaxItemStressModifier, 0.0]
+	FoodLivingDiscount    float64
+	UtilLivingDiscount    float64
+	MedicalCostDiscount   float64
+	HealthRegenMonthly    float64
+	FriendDecayDiscount   float64
+	ResearchOddsBonus     float64
+	NetworkingBonus       float64
+	StartupCostDiscount   float64
+	AuditPenaltyDiscount  float64
+	HobbySpeedBonus       float64
+	HobbySpeedByDomain    map[string]float64
+	InjuryRiskLogOdds     float64
+	CrimeHazardDiscount   float64
+	WealthYieldBonusBps   int64
+	TravelLDRStressExempt bool
+	HasRemoteReady        bool
+	HasVehicle            bool
+	HasProGear            bool
+	HasActiveCommute      bool
+	HasErgonomicSetup     bool
+	HasConnectedMobile    bool
+	HasEVDrivetrain       bool
+	HasHomeCooking        bool
+	HasGridResilient      bool
+	HasClimateControlled  bool
+	HasStatus             bool
+	HasTransitPass        bool
+	HasFitnessGear        bool
+	HasArtsGear           bool
+	HasMakerGear          bool
 }
 
 // HobbySpeedMultiplier returns the clamped skill-gain multiplier (1.0..1.35) for a hobby domain and discipline.
@@ -343,14 +347,23 @@ func EstimateItemResaleValue(ic ItemComponent, currentTick kernel.Tick) kernel.A
 	if currentTick > ic.AcquiredTick {
 		months = int(currentTick - ic.AcquiredTick)
 	}
-	wear := 1.0
-	if ic.DepreciationPerMonth > 0 && ic.DepreciationPerMonth < 1.0 && months > 0 {
-		wear = math.Pow(1.0-ic.DepreciationPerMonth, float64(months))
-		if wear < 0.15 {
-			wear = 0.15
+	factor := 1.0
+	if ic.AppreciationPerMonth > 0 && months > 0 {
+		factor = math.Pow(1.0+ic.AppreciationPerMonth, float64(months))
+		if factor > 4.0 {
+			factor = 4.0
+		}
+	} else if ic.DepreciationPerMonth > 0 && ic.DepreciationPerMonth < 1.0 && months > 0 {
+		factor = math.Pow(1.0-ic.DepreciationPerMonth, float64(months))
+		if factor < 0.15 {
+			factor = 0.15
 		}
 	}
-	return kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity * wear))
+	resale := kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity * factor))
+	if resale <= 0 && ic.PurchasePrice > 0 {
+		return 1
+	}
+	return resale
 }
 
 func ownsPrimaryHome(ws *kernel.WorldState, comps *kernel.ComponentRegistry, actorID kernel.EntityID) bool {
@@ -494,6 +507,7 @@ func AggregateActorItemEffects(
 		out.FreelanceYieldBonus += ef.FreelanceYieldBonus
 		out.RemoteInterviewAdd += ef.RemoteInterviewAdd
 		out.RemoteBWSave += ef.RemoteBWSave
+		out.DomesticBWSave += ef.DomesticBWSave
 		out.FoodLivingDiscount += ef.FoodLivingDiscount
 		out.HealthRegenMonthly += ef.HealthRegenMonthly
 		out.FriendDecayDiscount += ef.FriendDecayDiscount
@@ -501,6 +515,15 @@ func AggregateActorItemEffects(
 		out.NetworkingBonus += ef.NetworkingBonus
 		out.StartupCostDiscount += ef.StartupCostDiscount
 		out.AuditPenaltyDiscount += ef.AuditPenaltyDiscount
+		if ef.CrimeHazardDiscount > out.CrimeHazardDiscount {
+			out.CrimeHazardDiscount = ef.CrimeHazardDiscount
+		}
+		if ef.TravelLDRStressExempt {
+			out.TravelLDRStressExempt = true
+		}
+		if ef.WealthYieldBonusBps > out.WealthYieldBonusBps {
+			out.WealthYieldBonusBps = ef.WealthYieldBonusBps
+		}
 		out.HobbySpeedBonus += ef.HobbySpeedBonus
 		if ef.HobbySpeedBonus > 0 {
 			if out.HobbySpeedByDomain == nil {
@@ -610,12 +633,19 @@ func AggregateActorItemEffects(
 	if out.CommuteBWSave > 5 {
 		out.CommuteBWSave = 5
 	}
+	if out.DomesticBWSave > 8 {
+		out.DomesticBWSave = 8
+	}
+	if out.WealthYieldBonusBps > 250 {
+		out.WealthYieldBonusBps = 250
+	}
 
 	out.AmbientStressOffset = clampApt(out.AmbientStressOffset, MaxItemStressModifier, 0.0)
 	out.FoodLivingDiscount = clampApt(out.FoodLivingDiscount, 0.0, 0.25)
 	out.UtilLivingDiscount = clampApt(out.UtilLivingDiscount, 0.0, 0.25)
 	out.MedicalCostDiscount = clampApt(out.MedicalCostDiscount, 0.0, 0.85)
 	out.FriendDecayDiscount = clampApt(out.FriendDecayDiscount, 0.0, 0.50)
+	out.CrimeHazardDiscount = clampApt(out.CrimeHazardDiscount, 0.0, 0.85)
 	out.InjuryRiskLogOdds = clampApt(out.InjuryRiskLogOdds, -0.80, 0.80)
 	return out
 }
@@ -637,6 +667,19 @@ func EnergyShockVehicleUpkeepScale(ws *kernel.WorldState, comps *kernel.Componen
 		return 105, 100
 	}
 	return 135, 100
+}
+
+// PrivateJetUpkeepScale grants a -30% pilot-owner crew cost discount on private_jet
+// upkeep when the actor holds an active atpl_pilot credential tag.
+func PrivateJetUpkeepScale(ws *kernel.WorldState, actorID kernel.EntityID, itemDefID string) (num, den int64) {
+	if itemDefID != "private_jet" || ws == nil || ws.Entities == nil {
+		return 1, 1
+	}
+	actor := ws.Entities.Get(actorID)
+	if actor == nil || !actor.Tags["atpl_pilot"] {
+		return 1, 1
+	}
+	return 70, 100
 }
 
 // EstimateMonthlyItemUpkeep computes total localized monthly upkeep across live paid owned items
@@ -687,6 +730,11 @@ func EstimateMonthlyItemUpkeep(
 						up = adj
 					}
 				}
+				if num, den := PrivateJetUpkeepScale(ws, actorID, def.ID); num != den && up > 0 {
+					if adj, errAdj := kernel.MulDiv(up, num, den); errAdj == nil && adj > 0 {
+						up = adj
+					}
+				}
 				upkeep = up
 				ccy = targetCcy
 			}
@@ -728,6 +776,25 @@ var knownNonJurisdictionItemTags = []string{
 	"arts_gear",
 	"maker_gear",
 	"transit_pass",
+	"chauffeur_driven",
+	"health_wellness",
+	"home_security",
+	"biometric_sleep",
+	"home_medical",
+	"ev_charging",
+	"appreciating_collectible",
+	"fine_watches",
+	"wine_cellar",
+	"blue_chip_art",
+	"classic_car",
+	"marine_vessel",
+	"private_aviation",
+	"gym_club",
+	"personal_trainer",
+	"domestic_staff",
+	"concierge_medicine",
+	"private_security",
+	"wealth_manager",
 }
 
 // RebuildActorItemTags recomputes all non-jurisdictional item/subscription/cert tags on actor.Tags

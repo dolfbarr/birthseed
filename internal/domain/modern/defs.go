@@ -16,7 +16,39 @@ const (
 	LifestyleModest      = "modest"
 	LifestyleComfortable = "comfortable"
 	LifestyleLuxury      = "luxury"
+	LifestyleUltra       = "ultra"
 )
+
+// Canonical KindMarket asset classes (v0.20.3).
+const (
+	AssetClassSectorEquity = "sector_equity"
+	AssetClassIndexETF     = "index_etf"
+	AssetClassGold         = "gold"
+	AssetClassCommodity    = "commodity"
+	AssetClassCrypto       = "crypto"
+	AssetClassCompanyIPO   = "company_ipo"
+)
+
+// NormalizeMarketAssetClass returns the canonical AssetClass for mc.
+func NormalizeMarketAssetClass(mc MarketComponent) string {
+	if mc.IsCompanyListing {
+		return AssetClassCompanyIPO
+	}
+	if mc.AssetClass != "" {
+		return mc.AssetClass
+	}
+	return AssetClassSectorEquity
+}
+
+// IsNonDividendAssetClass reports whether an asset class pays zero cash dividends.
+func IsNonDividendAssetClass(assetClass string) bool {
+	switch assetClass {
+	case AssetClassGold, AssetClassCommodity, AssetClassCrypto:
+		return true
+	default:
+		return false
+	}
+}
 
 // Canonical launch modes.
 const (
