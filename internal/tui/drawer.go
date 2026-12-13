@@ -303,12 +303,41 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					if pr.PropertyTierText != "" {
 						kv("Tier", "Уровень", pr.PropertyTierText)
 					}
+					if pr.UseModeText != "" {
+						kv("Use Mode", "Режим", pr.UseModeText)
+					}
+					if pr.CountryName != "" {
+						kv("Country", "Страна", pr.CountryName)
+					} else if pr.CountryISO3 != "" {
+						kv("Country", "Страна", pr.CountryISO3)
+					}
 					kv("City", "Город", pr.CityName)
 					kv("Valuation", "Оценка", pr.ValueText)
 					if pr.FloorAreaText != "" {
 						kv("Area", "Площадь", pr.FloorAreaText)
 					}
 					kv("Condition", "Состояние", fmt.Sprintf("%.0f%% (L%d)", pr.Condition, pr.RenovationLevel))
+					if pr.TotalUnits > 1 {
+						kv("Occupancy", "Юниты", fmt.Sprintf("%d / %d", pr.OccupiedUnits, pr.TotalUnits))
+					}
+					if pr.RenovationMonthsLeft > 0 {
+						kv("Renovation", "Реконструкция", fmt.Sprintf(pickLang(ru, "%dm -> L%d", "%d мес. -> L%d"), pr.RenovationMonthsLeft, pr.PendingRenovationLevel))
+					}
+					if pr.CoOwnerName != "" {
+						kv("Co-Owner", "Совладелец", fmt.Sprintf("%s (%.0f%%)", pr.CoOwnerName, pr.CoOwnerSharePct))
+					}
+					if pr.JointMortgage {
+						kv("Mortgage", "Ипотека", pickLang(ru, "Joint Co-Borrower", "Совместный заём"))
+					}
+					if pr.TenantEvictionActive {
+						kv("Tenant", "Арендатор", pickLang(ru, "Eviction active", "Идёт выселение"), m.Theme.Warning)
+					}
+					if pr.RezonedBonusPct > 0 {
+						kv("Rezoning", "Резонинг", fmt.Sprintf("+%d%%", pr.RezonedBonusPct), m.Theme.Positive)
+					}
+					if pr.GoldenVisaAsset {
+						kv("Golden Visa", "Золотая виза", pickLang(ru, "Qualifying RE Asset", "Базовый актив ВНЖ"), m.Theme.Positive)
+					}
 					if pr.LoanRemainingText != "" {
 						kv("Debt", "Ипотека", pr.LoanRemainingText)
 					}
@@ -557,6 +586,12 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				kv("Avg. Wage", "Ср. ЗП", m.formatMoney(ci.MedianWage, ci.Currency)+perMo)
 				kv("Living Cost", "Уровень цен", costOfLivingWord(ci.COLMult, ru))
 				kv("Housing", "Жильё", costOfLivingWord(ci.RentIndex, ru))
+				if ci.NonResidentMaxLTVPct > 0 {
+					kv("Foreign RE", "Покупка нерез.", fmt.Sprintf(pickLang(ru, "%.0f%% duty · %d%% max LTV", "сбор %.0f%% · макс. займ %d%%"), ci.ForeignStampDutyPct, ci.NonResidentMaxLTVPct))
+				}
+				if ci.GoldenVisaREEligible {
+					kv("Golden Visa", "Золотая виза", pickLang(ru, "Real Estate Eligible", "Доступна за жильё"), m.Theme.Positive)
+				}
 				if ci.DistanceText != "" {
 					kv("Distance", "Расстояние", ci.DistanceText)
 				}

@@ -351,9 +351,20 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					prefix = "> "
 				}
 				mode := star + pickLang(ru, "Home", "Наш дом")
-				if prop.OccupiedByBizName != "" {
+				switch {
+				case prop.RenovationMonthsLeft > 0:
+					mode = fmt.Sprintf(pickLang(ru, "Renovating %dm->L%d", "Ремонт %dм->L%d"), prop.RenovationMonthsLeft, prop.PendingRenovationLevel)
+				case prop.TenantEvictionActive:
+					mode = pickLang(ru, "Eviction", "Выселение")
+				case prop.OccupiedByBizName != "":
 					mode = fmt.Sprintf("%s (%s)", pickLang(ru, "CRE Biz", "Под бизнес"), prop.OccupiedByBizName)
-				} else if !prop.IsPrimary {
+				case prop.UseMode == modern.PropUseVacation:
+					if prop.ManagedByAgency {
+						mode = pickLang(ru, "Short-Stay", "Посуточная")
+					} else {
+						mode = pickLang(ru, "Private Retreat", "Личная дача")
+					}
+				case !prop.IsPrimary:
 					if prop.VacantMonths > 0 {
 						mode = fmt.Sprintf("%s (%s %dm)", pickLang(ru, "Vacant", "Простой"), pickLang(ru, "vac.", "мес."), prop.VacantMonths)
 					} else {
@@ -362,7 +373,13 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 				nameWithCity := prop.Name
 				if prop.CityName != "" && !strings.Contains(prop.Name, prop.CityName) {
-					nameWithCity = fmt.Sprintf("%s (%s)", prop.Name, prop.CityName)
+					if prop.IsForeign && prop.CountryISO3 != "" {
+						nameWithCity = fmt.Sprintf("%s (%s, %s)", prop.Name, prop.CityName, prop.CountryISO3)
+					} else {
+						nameWithCity = fmt.Sprintf("%s (%s)", prop.Name, prop.CityName)
+					}
+				} else if prop.IsForeign && prop.CountryISO3 != "" {
+					nameWithCity = fmt.Sprintf("%s (%s)", prop.Name, prop.CountryISO3)
 				}
 				metaParts := []string{prop.ValueText}
 				if prop.FloorAreaText != "" {
@@ -372,6 +389,21 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					metaParts = append(metaParts, prop.PropertyTierText)
 				}
 				metaParts = append(metaParts, fmt.Sprintf("%.0f%% L%d", prop.Condition, prop.RenovationLevel))
+				if prop.TotalUnits > 1 {
+					metaParts = append(metaParts, fmt.Sprintf(pickLang(ru, "%d/%du", "%d/%d кв."), prop.OccupiedUnits, prop.TotalUnits))
+				}
+				if prop.CoOwnerName != "" {
+					metaParts = append(metaParts, fmt.Sprintf(pickLang(ru, "Joint %.0f%%", "Совм. %.0f%%"), prop.CoOwnerSharePct))
+				}
+				if prop.GoldenVisaAsset {
+					metaParts = append(metaParts, pickLang(ru, "Golden Visa", "Золотая виза"))
+				}
+				if prop.RezonedBonusPct > 0 {
+					metaParts = append(metaParts, fmt.Sprintf(pickLang(ru, "Rezoned +%d%%", "Резонинг +%d%%"), prop.RezonedBonusPct))
+				}
+				if prop.DistressedPurchase && prop.RenovationLevel == 0 && prop.PendingRenovationLevel == 0 {
+					metaParts = append(metaParts, pickLang(ru, "Fixer", "Под ремонт"))
+				}
 				if prop.LoanRemainingText != "" {
 					metaParts = append(metaParts, fmt.Sprintf("%s %s", pickLang(ru, "Debt", "Долг"), prop.LoanRemainingText))
 				}
@@ -400,7 +432,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 			}
 			if len(items.OwnedProperties) > 0 {
-				propOps := pickLang(ru, "[X: Repair] [U: Renovate] [K: Rent Ask]", "[X: Ремонт] [U: Реновация] [K: Аренда %]")
+				propOps := pickLang(ru, "[R: Use/Rent] [X: Repair] [U: Renovate] [K: Rent Ask]", "[R: Режим] [X: Ремонт] [U: Реновация] [K: Аренда %]")
 				b = append(b, m.Theme.Muted.Render(TruncateTail("  "+propOps, w, m.Theme.ASCII)))
 			}
 			if items.HomeQuote != nil && len(items.HomeQuote.Presets) > 0 {

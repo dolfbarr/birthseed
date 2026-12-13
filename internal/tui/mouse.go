@@ -151,7 +151,12 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.ShowMortgageModal {
-		m.MortPresetCursor = clampInt(m.MortPresetCursor+delta, 0, 3)
+		maxPreset := 3
+		cls, tier, rt, term, useMode := m.mortgageConfig()
+		if q := m.Engine.EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed); q != nil && len(q.Presets) > 0 {
+			maxPreset = len(q.Presets) - 1
+		}
+		m.MortPresetCursor = clampInt(m.MortPresetCursor+delta, 0, maxPreset)
 		return m, nil
 	}
 	if m.ShowHousingModal {

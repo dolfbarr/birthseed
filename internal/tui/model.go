@@ -149,6 +149,12 @@ type MinimizedModal struct {
 	MortPropTier            string
 	MortRateType            string
 	MortTermMonths          int
+	MortCityID              kernel.EntityID
+	MortCityDefID           string
+	MortCityCursor          int
+	MortUseMode             string
+	MortJointSpouse         bool
+	MortDistressed          bool
 	HousingCursor           int
 	CreditCursor            int
 	RetirementCursor        int
@@ -329,6 +335,12 @@ type Model struct {
 	MortPropTier             string
 	MortRateType             string
 	MortTermMonths           int
+	MortCityID               kernel.EntityID
+	MortCityDefID            string
+	MortCityCursor           int
+	MortUseMode              string
+	MortJointSpouse          bool
+	MortDistressed           bool
 	MortNotice               string
 	ShowHousingModal         bool
 	HousingCursor            int
@@ -651,20 +663,12 @@ func (m *Model) MinimizeActiveModal() {
 		m.PendingCmd = nil
 		m.ActivePreview = nil
 	case m.ShowMortgageModal:
-		cls := modern.NormalizePropertyClass(m.MortPropClass)
-		term := m.MortTermMonths
-		if term == 0 {
-			term = 240
-		}
-		rt := m.MortRateType
-		if rt == "" {
-			rt = modern.RateTypeFixed
-		}
+		cls, tier, rt, term, useMode := m.mortgageConfig()
 		cityNameEN, cityNameRU := "", ""
-		if q := m.Engine.EstimatePropertyQuote("en", cls, m.MortPropTier, rt, term, m.MortIsPrimary); q != nil {
+		if q := m.Engine.EstimatePropertyQuoteForCity("en", m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed); q != nil {
 			cityNameEN = q.CityName
 		}
-		if q := m.Engine.EstimatePropertyQuote("ru", cls, m.MortPropTier, rt, term, m.MortIsPrimary); q != nil {
+		if q := m.Engine.EstimatePropertyQuoteForCity("ru", m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed); q != nil {
 			cityNameRU = q.CityName
 		}
 		m.pushMinimized(MinimizedModal{
@@ -678,6 +682,12 @@ func (m *Model) MinimizeActiveModal() {
 			MortPropTier:     m.MortPropTier,
 			MortRateType:     m.MortRateType,
 			MortTermMonths:   m.MortTermMonths,
+			MortCityID:       m.MortCityID,
+			MortCityDefID:    m.MortCityDefID,
+			MortCityCursor:   m.MortCityCursor,
+			MortUseMode:      m.MortUseMode,
+			MortJointSpouse:  m.MortJointSpouse,
+			MortDistressed:   m.MortDistressed,
 		})
 		m.ShowMortgageModal = false
 	case m.ShowHousingModal:
@@ -960,6 +970,12 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.MortPropTier = mm.MortPropTier
 		m.MortRateType = mm.MortRateType
 		m.MortTermMonths = mm.MortTermMonths
+		m.MortCityID = mm.MortCityID
+		m.MortCityDefID = mm.MortCityDefID
+		m.MortCityCursor = mm.MortCityCursor
+		m.MortUseMode = mm.MortUseMode
+		m.MortJointSpouse = mm.MortJointSpouse
+		m.MortDistressed = mm.MortDistressed
 		m.MortNotice = ""
 	case MinimizedHousing:
 		m.ShowHousingModal = true
@@ -2961,11 +2977,50 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		}
 		if propIdx < len(items.OwnedProperties) {
 			prop := items.OwnedProperties[propIdx]
-			raw, _ := sim.MarshalPayload(sim.TogglePropertyRentalPayload{
-				PropertyID:      prop.EntityID,
-				IsPrimary:       !prop.IsPrimary,
-				ManagedByAgency: true,
-			})
+			var pay sim.TogglePropertyRentalPayload
+			if modern.IsIncomeOnlyPropertyClass(prop.PropertyClass) {
+				pay = sim.TogglePropertyRentalPayload{
+					PropertyID:      prop.EntityID,
+					IsPrimary:       false,
+					UseMode:         prop.UseMode,
+					ManagedByAgency: !prop.ManagedByAgency,
+				}
+			} else {
+				inResCity := items.HomeQuote != nil && prop.CityName == items.HomeQuote.CityName
+				nextUse := modern.PropUseVacation
+				nextAgency := false
+				switch prop.UseMode {
+				case modern.PropUsePrimary:
+					nextUse = modern.PropUseRental
+					nextAgency = true
+				case modern.PropUseRental:
+					nextUse = modern.PropUseVacation
+					nextAgency = false
+				case modern.PropUseVacation:
+					if !prop.ManagedByAgency {
+						nextUse = modern.PropUseVacation
+						nextAgency = true
+					} else if inResCity {
+						nextUse = modern.PropUsePrimary
+						nextAgency = false
+					} else {
+						nextUse = modern.PropUseRental
+						nextAgency = true
+					}
+				default:
+					if prop.IsPrimary {
+						nextUse = modern.PropUseRental
+						nextAgency = true
+					}
+				}
+				pay = sim.TogglePropertyRentalPayload{
+					PropertyID:      prop.EntityID,
+					IsPrimary:       nextUse == modern.PropUsePrimary,
+					UseMode:         nextUse,
+					ManagedByAgency: nextAgency,
+				}
+			}
+			raw, _ := sim.MarshalPayload(pay)
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTogglePropertyRental, Payload: raw})
 		}
 	}
@@ -3542,6 +3597,14 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 		m.SwitchNextTimeline()
 	case "d":
 		m.OpenTimelineDiff()
+	case "m":
+		var cityID kernel.EntityID
+		cityDefID := ""
+		if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
+			cityID = world.Cities[m.CityCursor].CityID
+			cityDefID = world.Cities[m.CityCursor].DefID
+		}
+		m.OpenMortgageModalForCity(cityID, cityDefID, "")
 	case "e":
 		m.Playing = false
 		m.ShowLifeReview = true

@@ -114,6 +114,12 @@ func (m *Model) RestartNewLife() {
 	m.SeenOppIDs = nil
 	m.LastDelta = TurnDelta{}
 	m.ShowMortgageModal = false
+	m.MortCityID = 0
+	m.MortCityDefID = ""
+	m.MortCityCursor = 0
+	m.MortUseMode = ""
+	m.MortJointSpouse = false
+	m.MortDistressed = false
 	m.ShowHousingModal = false
 	m.ShowCreditModal = false
 	m.ShowRetirementModal = false
