@@ -594,3 +594,69 @@ func TestSocialDatingPhoneAndStatusHooks(t *testing.T) {
 func actorOr(ws *kernel.WorldState) *kernel.Entity {
 	return ws.Entities.Get(ws.ActiveActorID)
 }
+
+func TestSocialRedenominationRescalesProfileAmounts(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(713, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		{ID: "try", Symbol: "₺", BaseFX: 35.0},
+	}, 1, 2, 3)
+
+	pool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	ctryTRY := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(ctryTRY, reg, modern.CompCountry, modern.CountryComponent{ISO3: "TUR", Currency: "try"})
+	ctryUSA := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(ctryUSA, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd"})
+
+	pTRY := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(pTRY, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: ctryTRY.ID})
+	_ = kernel.SetComponent(pTRY, reg, modern.CompSocial, modern.SocialProfileComponent{
+		TermLifeCurrency:    "try",
+		TermLifeFaceLocal:   500_000_000,
+		Apprenticeship:      &modern.ApprenticeshipState{Currency: "try", MonthlyStipend: 20_000_000},
+		ActiveInvestorOffer: &modern.InvestorTermVoucher{Currency: "try", MaxCheckLocal: 250_000_000},
+		// Empty Currency inherits ResidenceCountryID currency ("try"); 500 exercises <1 clamp floor to 1.
+		ActiveIVF:       &modern.IVFCycleState{CostPaid: 30_000_000},
+		ActiveSurrogacy: &modern.SurrogacyState{CostPaid: 500},
+		ActiveAdoption:  &modern.AdoptionState{Currency: "", CostPaid: 80_000_000},
+	})
+
+	pUSD := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(pUSD, reg, modern.CompPerson, modern.PersonComponent{ResidenceCountryID: ctryUSA.ID})
+	_ = kernel.SetComponent(pUSD, reg, modern.CompSocial, modern.SocialProfileComponent{
+		TermLifeCurrency:  "usd",
+		TermLifeFaceLocal: 1_000_000,
+	})
+
+	sys := social.New(pool.ID)
+	sys.Subscribe(nil)
+	bus := kernel.NewEventBus()
+	sys.Subscribe(bus)
+
+	// No-op payloads must not mutate amounts.
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Tick: 1, Payload: "invalid"})
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Tick: 1, Payload: modern.CurrencyRedenominatedPayload{Currency: "", Factor: 1000}})
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Tick: 1, Payload: modern.CurrencyRedenominatedPayload{Currency: "try", Factor: 1}})
+	bus.Emit(kernel.Event{Type: modern.EventCurrencyRedenominated, Tick: 1, Payload: modern.CurrencyRedenominatedPayload{Currency: "try", Factor: 1000}})
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+	if err := bus.Drain(ctx); err != nil {
+		t.Fatalf("bus.Drain: %v", err)
+	}
+
+	gotTRY, _, _ := kernel.GetComponent[modern.SocialProfileComponent](pTRY, reg, modern.CompSocial)
+	if gotTRY.TermLifeFaceLocal != 500_000 ||
+		gotTRY.Apprenticeship.MonthlyStipend != 20_000 ||
+		gotTRY.ActiveInvestorOffer.MaxCheckLocal != 250_000 ||
+		gotTRY.ActiveIVF.CostPaid != 30_000 ||
+		gotTRY.ActiveSurrogacy.CostPaid != 1 ||
+		gotTRY.ActiveAdoption.CostPaid != 80_000 {
+		t.Fatalf("unexpected rescaled TRY SocialProfileComponent: %+v", gotTRY)
+	}
+	gotUSD, _, _ := kernel.GetComponent[modern.SocialProfileComponent](pUSD, reg, modern.CompSocial)
+	if gotUSD.TermLifeFaceLocal != 1_000_000 {
+		t.Fatalf("expected USD profile unchanged, got %d", gotUSD.TermLifeFaceLocal)
+	}
+}
