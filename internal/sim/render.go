@@ -187,7 +187,7 @@ func (e *Engine) personGenderAtTick(lang string, pc modern.PersonComponent, atTi
 
 func isCountLikeParamName(k string) bool {
 	switch k {
-	case "Age", "Months", "Years", "Peers", "Streak", "Count", "count", "Days", "UnlockAge":
+	case "Age", "Months", "Years", "Peers", "Streak", "Count", "count", "Days", "UnlockAge", "Wait", "PleaMonths", "TrialMonths", "Served":
 		return true
 	default:
 		return false

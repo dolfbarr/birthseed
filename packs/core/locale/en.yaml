@@ -379,6 +379,8 @@ strings:
     text: "Autopilot Preset"
   ui.settings.autopilot_milestones:
     text: "Milestone Guardrails"
+  ui.settings.pronoun_policy:
+    text: "Chronicle Pronouns"
   ui.hud.auto_off:
     text: "[Auto:Off]"
   ui.hud.auto_pause:
@@ -546,7 +548,7 @@ strings:
   ui.plans_modal.regime_label:
     text: "Healthcare Regime"
   ui.plans_modal.cancel_btn:
-    text: "[Enter: Cancel Plan ($0 fee)]"
+    text: "[Enter: Cancel Plan (no fee)]"
   ui.plans_modal.enroll_btn:
     text: "[Enter: Enroll Plan]"
   ui.health.header:
@@ -692,7 +694,7 @@ strings:
   ui.career.welfare:
     text: "Welfare"
   ui.housing.emergency_banner:
-    text: "Distressed / Emergency Housing — $0 rent & soup kitchen; recover via Welfare, Day Labor, or Family"
+    text: "Emergency Housing — no rent & soup kitchen; recover via Welfare, Day Labor, or Family"
   ui.credit.bankruptcy_banner:
     text: "Bankruptcy Active — 20% garnishment applies only above 55% median subsistence floor"
   ui.cmd.contribute_retirement:

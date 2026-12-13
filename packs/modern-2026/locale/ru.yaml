@@ -51,8 +51,6 @@ strings:
     text: "{{.Sector}} Корп #{{.Num}} ({{.City}})"
   modern.market.name:
     text: "Индекс {{.Sector}} ({{.Country}})"
-  modern.person.player:
-    text: "Протагонист"
   modern.chron.policy_rate:
     text: "{{.Country}}: ставка ЦБ {{.NewRate}}%"
   modern.cause.taylor_rule:
@@ -387,14 +385,6 @@ strings:
     text: "Выручка от продажи"
   modern.delta.corp_debt:
     text: "Корпоративный долг"
-  modern.person.peer:
-    text: "Сверстник #{{.Num}} ({{.City}})"
-  modern.person.contact:
-    text: "Контакт #{{.Num}} ({{.City}})"
-  modern.person.spouse:
-    text: "Супружеская пара ({{.City}})"
-  modern.person.child:
-    text: "Наследник #{{.Num}}"
   modern.chron.milestone_peers:
     text: "Исполнилось {{.Age}} {{pl:Age:год|года|лет}} — встреча и сравнение пути с {{.Peers}} {{pl:Peers:сверстником|сверстниками|сверстниками}}"
   modern.chron.social_action:
@@ -1019,16 +1009,12 @@ strings:
     text: "Карьерное повышение на следующую ступень: {{.Role}}."
   modern.chron.laid_off:
     text: "Позиция «{{.Role}}» сокращена при реструктуризации."
-  modern.cause.restructuring:
-    text: "Финансовые трудности компании или спад на рынке труда"
   modern.chron.campaign_launched:
     text: "Запущена кампания «{{.Campaign}}» — на столе появились новые предложения."
   modern.odds.aptitude:
     text: "Природные способности и таланты"
   modern.odds.tertiary_access:
     text: "Доступность вузов в стране"
-  modern.odds.degree_match:
-    text: "Профильный диплом"
   modern.delta.degree:
     text: "Дипломная программа"
   modern.delta.school:
@@ -1954,8 +1940,6 @@ strings:
     text: "Совет: получите диплом ({{.Degree}}, {{.Track}}), чтобы открыть больше вакансий."
   modern.job_filter.hint_experience:
     text: "Совет: наберите 1+ г. опыта или повысьте Образование для старших ролей ({{.Track}})."
-  modern.job_filter.hint_fallback:
-    text: "В сфере «{{.Track}}» пока нет открытых ролей — показаны лучшие варианты."
   modern.career.business_owner:
     forms:
       one: "Предприниматель ({{.Count}} бизнес)"
@@ -2159,8 +2143,6 @@ strings:
     text: "Диплом бизнеса и менеджмента"
   modern.odds.policy_faculty:
     text: "Диплом госуправления и дипломатии"
-  modern.odds.humanities_faculty:
-    text: "Диплом гуманитарных наук и языков"
   modern.delta.publication:
     text: "Научная статья"
   modern.delta.patent:
@@ -2253,16 +2235,6 @@ strings:
     text: "Предельная перегрузка привела к вынужденной медицинской стабилизации."
   modern.story.stress_break_3.choice_stabilize:
     text: "Начать вынужденное восстановление"
-  modern.story.moonlighting.title:
-    text: "Предупреждение о конфликте интересов"
-  modern.story.moonlighting.body:
-    text: "Совмещение работы по найму и личного бизнеса снижает вашу эффективность у работодателя."
-  modern.story.moonlighting.choice_resign:
-    text: "Уволиться с работы и сосредоточиться на бизнесе"
-  modern.story.moonlighting.choice_hire_gm:
-    text: "Делегировать управление бизнесом"
-  modern.story.moonlighting.choice_risk:
-    text: "Продолжать совмещать вопреки риску увольнения"
   modern.background.extreme_poverty:
     text: "Крайне бедная семья"
   modern.background.working_class:
@@ -2275,20 +2247,6 @@ strings:
     text: "Сверхбогатая династия"
   modern.earned.resilient:
     text: "Стойкий"
-  modern.coping.journaling:
-    text: "Дневник рефлексии"
-  modern.coping.exercise_outlet:
-    text: "Спортивная разгрузка"
-  modern.coping.confidant:
-    text: "Поддержка близких"
-  modern.coping.comfort_spending:
-    text: "Импульсивные траты"
-  modern.coping.workaholic_numbing:
-    text: "Трудоголизм"
-  modern.coping.substance_use:
-    text: "Вредная привычка"
-  modern.coping.cynical_detachment:
-    text: "Циничное отстранение"
   modern.uni_tier.tier_1_global_elite:
     text: "Уровень 1: Мировая элита (Топ-50)"
   modern.uni_tier.tier_2_national_flagship:
@@ -2434,7 +2392,7 @@ strings:
   modern.autopilot.driver.bandwidth_strain:
     text: "перегрузка времени"
   modern.autopilot.driver.low_runway:
-    text: "малый запас денег ({{.Months}} мес.)"
+    text: "малый запас денег ({{.Months}} {{pl:Months:месяц|месяца|месяцев}})"
   modern.autopilot.driver.cash_surplus:
     text: "достаточный резерв средств"
   modern.autopilot.driver.career_fit:
@@ -2615,10 +2573,6 @@ strings:
     text: "Острое заболевание"
   modern.cause.injury_recovery:
     text: "Восстановление после травмы"
-  modern.cause.chronic_condition:
-    text: "Хроническое заболевание"
-  modern.factor.base_age:
-    text: "Базовый фактор возраста"
   modern.factor.country_risk:
     text: "Фоновый риск страны"
   modern.factor.overwork:
@@ -2638,7 +2592,7 @@ strings:
   modern.factor.chronic_comorbid:
     text: "Хроническая коморбидность"
   modern.chron.screening_clear:
-    text: "Пройден профилактический чек-ап; показатели в норме (снижение риска на {{.Months}} мес.)."
+    text: "Пройден профилактический чек-ап; показатели в норме (снижение риска на {{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.screening_diagnosed:
     text: "Чек-ап выявил: {{.Condition}}; начата поддерживающая терапия."
   modern.chron.therapy_started:
@@ -2660,11 +2614,11 @@ strings:
   modern.chron.medical_leave_ended:
     text: "Больничный завершён; вы вернулись к полному графику."
   modern.chron.acute_onset:
-    text: "Развилось острое заболевание: {{.Kind}} ({{.Severity}}, ~{{.Months}} мес. лечения)."
+    text: "Развилось острое заболевание: {{.Kind}} ({{.Severity}}, ~{{.Months}} {{pl:Months:месяц|месяца|месяцев}} лечения)."
   modern.chron.acute_recovered:
     text: "Вы выздоровели после болезни: {{.Kind}}."
   modern.chron.injury_onset:
-    text: "Получена травма: {{.Kind}} ({{.Severity}}, ~{{.Months}} мес. восстановления)."
+    text: "Получена травма: {{.Kind}} ({{.Severity}}, ~{{.Months}} {{pl:Months:месяц|месяца|месяцев}} восстановления)."
   modern.chron.injury_recovered:
     text: "Травма «{{.Kind}}» полностью зажила."
   modern.chron.chronic_onset:
@@ -2689,8 +2643,6 @@ strings:
     text: "Больничный"
   modern.delta.pet:
     text: "Питомец"
-  modern.delta.bio_age:
-    text: "Био-возраст"
   modern.pet.species.dog:
     text: "собака"
   modern.pet.species.cat:
@@ -2836,7 +2788,7 @@ strings:
   modern.chron.habit_quit_started:
     text: "Начата попытка отказа от «{{.Kind}}» ({{.Mode}}); наступила фаза абстиненции."
   modern.chron.habit_craving_resisted:
-    text: "Вы сдержали тягу ({{.Kind}}) и сохранили трезвость ({{.Months}} мес.)."
+    text: "Вы сдержали тягу ({{.Kind}}) и сохранили трезвость ({{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.habit_relapsed:
     text: "Под давлением тяги случился срыв ({{.Kind}})."
   modern.chron.habit_auto_lapse:
@@ -3210,16 +3162,12 @@ strings:
     text: "Несоответствие анкете"
   modern.odds.cohabiting:
     text: "Совместное проживание"
-  modern.delta.romance:
-    text: "Романтика"
   modern.delta.stage:
     text: "Стадия отношений"
   modern.delta.dating_profile:
     text: "Анкета знакомств"
   modern.delta.dating_boost:
     text: "Премиум-буст"
-  modern.delta.compatibility:
-    text: "Совместимость"
   modern.friend_ctx.workplace:
     text: "Работа"
   modern.friend_ctx.mutual_intro:
@@ -3228,10 +3176,6 @@ strings:
     text: "Клуб по интересам"
   modern.friend_ctx.nightlife:
     text: "Вечерний город"
-  modern.err.marry_requires_partner:
-    text: "Выберите помолвленного или близкого партнёра (брак с незнакомцем запрещён)."
-  modern.err.marry_requires_engagement:
-    text: "Для брака нужна помолвка (либо статус пары/сожительства при Доверии >= 75)."
   modern.chron.dating_profile_on:
     text: "Активирована анкета знакомств ({{.Platform}}, {{.Intent}})."
   modern.chron.dating_profile_off:
@@ -3299,7 +3243,7 @@ strings:
   modern.story.romance_dating_catfish.scam_body:
     text: "{{.Target}} избегает видеозвонка и внезапно просит срочно перевести {{.Amount}} на билет для встречи."
   modern.story.romance_dating_catfish.choice_report_block:
-    text: "Пожаловаться и заблокировать ($0 потерь)"
+    text: "Пожаловаться и заблокировать (без потерь)"
   modern.story.romance_dating_catfish.choice_confront:
     text: "Высказать всё и прекратить общение"
   modern.story.romance_dating_catfish.choice_give_chance:
@@ -3404,12 +3348,6 @@ strings:
     text: "Разъехаться на паузу"
   modern.romance_kind.divorce:
     text: "Подать на развод"
-  modern.reloc_plan.move_together:
-    text: "Переехать вместе"
-  modern.reloc_plan.long_distance:
-    text: "Отношения на расстоянии"
-  modern.reloc_plan.split_up:
-    text: "Расстаться при переезде"
   modern.delta.finance_mode:
     text: "Семейный бюджет"
   modern.delta.strain:
@@ -3418,8 +3356,6 @@ strings:
     text: "Алименты"
   modern.err.finance_requires_partner:
     text: "Для выбора режима бюджета нужен живой супруг или сожительствующий партнёр."
-  modern.err.finance_cooldown:
-    text: "Менять схему семейного бюджета можно раз в 6 месяцев (осталось {{.Months}} мес.)."
   modern.err.supporter_insufficient:
     text: "У содержащего партнёра недостаточно дохода или запаса ликвидности."
   modern.err.partner_supported_trust:
@@ -3511,7 +3447,7 @@ strings:
   modern.story.romance_temptation.body:
     text: "Длительная дистанция и ссоры {{prep:с:.Target:ins}} создают риск серьёзного искушения на стороне."
   modern.story.romance_temptation.choice_faithful:
-    text: "Сохранить верность и отступить ($0, +Доверие, -Напряжение)"
+    text: "Сохранить верность и отступить (+Доверие, -Напряжение)"
   modern.story.romance_temptation.choice_counseling:
     text: "Признаться в усталости и обратиться к терапии"
   modern.story.romance_temptation.choice_betray:
@@ -3576,8 +3512,6 @@ strings:
     text: "Добавить поли-партнёра"
   modern.cmd.close_relationship:
     text: "Вернуться к моногамии"
-  modern.cmd.set_contraception:
-    text: "Метод контрацепции"
   modern.err.already_pregnant:
     text: "Беременность уже идёт или действует 3-месячный послеродовой период."
   modern.err.already_married:
@@ -3621,7 +3555,7 @@ strings:
   modern.chron.pregnancy_conceived:
     text: "Произошло зачатие в связи {{prep:с:.Target:ins}} (подтверждение ожидается через месяц)."
   modern.chron.pregnancy_confirmed:
-    text: "Подтверждена беременность (осталось {{.Months}} мес., малышей: {{.Count}})."
+    text: "Подтверждена беременность (осталось {{.Months}} {{pl:Months:месяц|месяца|месяцев}}, малышей: {{.Count}})."
   modern.chron.child_born_v122:
     text: "Родился ребёнок ({{.Count}}) от связи {{prep:с:.Target:ins}}."
   modern.chron.child_support_started:
@@ -3633,7 +3567,7 @@ strings:
   modern.story.affair_discovery.body:
     text: "Случайные улики вокруг {{.Lover:gen}} привели к тяжёлому разговору {{prep:с:.Target:ins}}."
   modern.story.affair_discovery.choice_confess:
-    text: "Признаться и просить шанса ($0, удар по доверию)"
+    text: "Признаться и просить шанса (удар по доверию)"
   modern.story.affair_discovery.choice_deny:
     text: "Отрицать и скрывать (рискованный бросок харизмы)"
   modern.story.affair_discovery.choice_leave:
@@ -3688,8 +3622,6 @@ strings:
     text: "Зафиксировать раздельные границы активов"
   ui.contraception.title:
     text: "Контрацепция и планирование семьи"
-  ui.pregnancy.expecting:
-    text: "Беременность ({{.Months}}м)"
   modern.rel.teacher:
     text: "Учитель"
   modern.rel.coach:
@@ -3768,12 +3700,6 @@ strings:
     text: "Наставлять протеже"
   modern.give.gift_support:
     text: "Подарок / поддержка"
-  modern.cmd.set_social_priority:
-    text: "Приоритет социального круга"
-  modern.cmd.set_contact_pin:
-    text: "Переключить VIP-закрепление"
-  modern.cmd.network_give:
-    text: "Вложить взаимную услугу"
   modern.cmd.ask_recommendation:
     text: "Попросить рекомендацию"
   modern.cmd.request_intro:
@@ -3807,7 +3733,7 @@ strings:
   modern.odds.tech_wave:
     text: "Технологическая волна"
   modern.delta.social_circles:
-    text: "ВР кругов"
+    text: "Нагр. кругов"
   modern.delta.contact_pin:
     text: "VIP-метка"
   modern.delta.favor:
@@ -3853,7 +3779,7 @@ strings:
   modern.story.rival_promo.body:
     text: "Вы и {{.Target}} претендуете на одну и ту же руководящую должность."
   modern.story.rival_promo.choice_sprint:
-    text: "Выложиться на 3-месячный спринт (+6 ВР, +Шанс)"
+    text: "Выложиться на 3-месячный спринт (+6 нагр., +Шанс)"
   modern.story.rival_promo.choice_truce:
     text: "Предложить перемирие и совместную защиту"
   modern.story.rival_promo.choice_sponsor:
@@ -3870,10 +3796,6 @@ strings:
     text: "Оставить острую конкуренцию (+Напряжение)"
   ui.social_circles.title:
     text: "Круги общения и нетворкинг"
-  ui.wealth_tier.dependent:
-    text: "Иждивенец / Учащийся"
-  ui.wealth_tier.retiree:
-    text: "На пенсии"
   ui.wealth_tier.modest:
     text: "Скромный"
   ui.wealth_tier.comfortable:
@@ -3972,8 +3894,6 @@ strings:
     text: "Только ВНЖ по браку"
   modern.law.frec.unrecognized:
     text: "Иностр. брак не признан"
-  modern.law.expr_restricted:
-    text: "Ограничение публ. выраж."
   modern.law.discreet_recommended:
     text: "Рекомендуется приватный режим"
   modern.cmd.enter_civil_union:
@@ -3988,8 +3908,8 @@ strings:
     text: "Пересмотреть взгляды / веру"
   modern.cmd.church_tax_opt_out:
     text: "Выход из реестра церкви"
-  modern.cmd.stepchild_adopt:
-    text: "Усыновить ребёнка партнёра"
+  modern.cmd.set_pronoun_policy:
+    text: "Местоимения в хронике"
   modern.err.samesex_union_not_recognized:
     text: "Однополый брак или союз не признаётся законом этой страны."
   modern.err.samesex_union_criminalized:
@@ -4014,10 +3934,6 @@ strings:
     text: "Закон требует наличия официального брака для суррогатного материнства."
   modern.err.surrogacy_citizen_required:
     text: "Доступ к суррогатному материнству ограничен гражданами или резидентами страны."
-  modern.compat.shared_faith:
-    text: "Общая вера"
-  modern.compat.interfaith_gap:
-    text: "Различия в вере"
   modern.chron.civil_union_registered:
     text: "Зарегистрирован гражданский союз {{prep:с:.Partner:ins}}."
   modern.chron.discreet_toggled:
@@ -4030,8 +3946,6 @@ strings:
     text: "Обновлены мировоззрение и взгляды: {{.Belief}}."
   modern.chron.church_tax_opt_out:
     text: "Подан официальный выход из церковного реестра; сбор прекратится со следующего месяца."
-  modern.chron.belief_switched_youth:
-    text: "Взрослое осмысление взглядов: {{.Name}} {{g:Name:сменил|сменила|сменили}} мировоззренческий выбор."
   modern.story.belief_crossroads.title:
     text: "Осмысление мировоззрения"
   modern.story.belief_crossroads.body:
@@ -4084,18 +3998,8 @@ strings:
     text: "Остаться и официально оспаривать проверку (+Стресс)"
   ui.identity.title:
     text: "Идентичность, наследие и право страны"
-  ui.identity.host_law:
-    text: "Законы страны пребывания"
-  ui.identity.citizenship:
-    text: "Гражданство"
-  ui.identity.heritage:
-    text: "Происхождение"
-  ui.identity.belief:
-    text: "Вера и взгляды"
   ui.identity.congregation_load:
     text: "Община (+3 нагр.)"
-  ui.identity.church_tax:
-    text: "Церковный налог"
   ui.bio_sex.male:
     text: "Мужской"
   ui.bio_sex.female:
@@ -4152,8 +4056,6 @@ strings:
     text: "Запросить ещё 3 месяца на подготовку жилья и бюджета"
   modern.story.adoption_match.choice_withdraw:
     text: "Отозвать заявку (возврат 35% взноса)"
-  modern.cmd.family_plan:
-    text: "Планирование семьи"
   modern.cmd.end_parental_leave_early:
     text: "Досрочно выйти из декрета"
   modern.delta.family_plan:
@@ -4167,13 +4069,13 @@ strings:
   modern.chron.fertility_preserved:
     text: "Выполнена криоконсервация перед медицинским переходом."
   modern.chron.ivf_started:
-    text: "Начат цикл ЭКО/ВРТ длительностью {{.Months}} мес."
+    text: "Начат цикл ЭКО/ВРТ длительностью {{.Months}} {{pl:Months:месяц|месяца|месяцев}}."
   modern.chron.ivf_success:
     text: "Цикл ЭКО успешен — ожидается детей: {{.Count}}."
   modern.chron.ivf_failed:
     text: "Цикл ЭКО в этот раз не привёл к имплантации."
   modern.chron.surrogacy_started:
-    text: "Оформлена программа суррогатного материнства на {{.Months}} мес."
+    text: "Оформлена программа суррогатного материнства на {{.Months}} {{pl:Months:месяц|месяца|месяцев}}."
   modern.chron.surrogacy_retry:
     text: "Первая подсадка не прижилась; клиника назначила повторную (+4 мес.)."
   modern.chron.surrogacy_completed:
@@ -4181,7 +4083,7 @@ strings:
   modern.chron.surrogacy_extraterritorial_fine:
     text: "Трансграничное суррогатное материнство повлекло гражданский штраф дома."
   modern.chron.adoption_started:
-    text: "Подана заявка на усыновление ({{.Bracket}}) со сроком ожидания {{.Months}} мес."
+    text: "Подана заявка на усыновление ({{.Bracket}}) со сроком ожидания {{.Months}} {{pl:Months:месяц|месяца|месяцев}}."
   modern.chron.adoption_homestudy_passed:
     text: "Успешно пройдена проверка жилищных и финансовых условий опекой."
   modern.chron.adoption_homestudy_failed:
@@ -4191,7 +4093,7 @@ strings:
   modern.chron.adoption_withdrawn:
     text: "Заявка на усыновление отозвана (частичный возврат взноса)."
   modern.chron.parental_leave_started:
-    text: "Начат защищённый декретный отпуск на {{.Months}} мес. (выплата {{.PayPct}}%)."
+    text: "Начат защищённый декретный отпуск на {{.Months}} {{pl:Months:месяц|месяца|месяцев}} (выплата {{.PayPct}}%)."
   modern.chron.parental_leave_ended:
     text: "Декретный отпуск завершён, возврат к работе без потери позиции."
   modern.chron.delivery_complication:
@@ -4243,7 +4145,7 @@ strings:
   ui.family_plan.not_pregnant:
     text: "Беременность: нет"
   ui.family_plan.pregnant_t:
-    text: "Беременность · {{.Months}}м ост. · {{.Prep}}"
+    text: "Беременность · ост. {{.Months}} {{pl:Months:месяц|месяца|месяцев}} · {{.Prep}}"
   ui.family_plan.prep_none:
     text: "Без пакета"
   ui.family_plan.prep_standard:
@@ -4251,13 +4153,13 @@ strings:
   ui.family_plan.prep_comprehensive:
     text: "Расширенный уход"
   ui.family_plan.queue_ivf:
-    text: "ЭКО ({{.Months}}м ост.)"
+    text: "ЭКО (ост. {{.Months}} {{pl:Months:месяц|месяца|месяцев}})"
   ui.family_plan.queue_surrogacy:
-    text: "Суррогат. мать ({{.Months}}м ост.)"
+    text: "Суррогат. мать (ост. {{.Months}} {{pl:Months:месяц|месяца|месяцев}})"
   ui.family_plan.queue_adoption:
-    text: "Очередь усыновления ({{.Months}}м ост.)"
+    text: "Очередь усыновления (ост. {{.Months}} {{pl:Months:месяц|месяца|месяцев}})"
   ui.family_plan.parental_leave:
-    text: "Декрет ({{.Months}}м · {{.PayPct}}%)"
+    text: "Декрет ({{.Months}} {{pl:Months:месяц|месяца|месяцев}} · {{.PayPct}}%)"
   ui.family_plan.adopt_infant:
     text: "Младенец дома (14-22м)"
   ui.family_plan.adopt_young:
@@ -4284,14 +4186,6 @@ strings:
     text: "Завершить полную передачу владения (Бонус преемственности)"
   modern.story.family_business_handover.choice_advisor:
     text: "Остаться почётным советником (сохранить долю, -Стресс)"
-  modern.cmd.set_will:
-    text: "Завещание и опекунство"
-  modern.cmd.assign_business_heir:
-    text: "Назначить преемника бизнеса"
-  modern.cmd.handover_business:
-    text: "Передать семейный бизнес"
-  modern.cmd.manage_term_life:
-    text: "Срочное страхование жизни"
   modern.delta.term_life:
     text: "Страхование жизни"
   modern.delta.will_probate:
@@ -4358,10 +4252,6 @@ strings:
     text: "Завещание, наследство и страховка"
   ui.actions.item.biz_handover:
     text: "Преемник бизнеса / Передача"
-  modern.cmd.apply_visa:
-    text: "Оформление визы / ВНЖ"
-  modern.cmd.take_language_course:
-    text: "Языковые курсы"
   modern.cmd.apply_naturalization:
     text: "Получение гражданства"
   modern.visa.citizen:
@@ -4494,8 +4384,6 @@ strings:
     text: "Гражданство"
   modern.delta.language:
     text: "Языковой курс"
-  modern.delta.upfront_total:
-    text: "Итого при переезде"
   modern.delta.renounce_citizenship:
     text: "Отказ от прежнего гражданства"
   modern.odds.passport_tier:
@@ -4545,7 +4433,7 @@ strings:
   modern.chron.citizenship_renounced:
     text: "Оформлен выход из гражданства {{.Country:gen}} по требованиям принимающей страны."
   modern.chron.lang_course_started:
-    text: "Запись на интенсивный языковой курс «{{.Language}}» (6 ЕВ/мес.)."
+    text: "Запись на интенсивный языковой курс «{{.Language}}» (6 нагр./мес.)."
   modern.chron.lang_course_stopped:
     text: "Изучение курса «{{.Language}}» приостановлено."
   modern.chron.lang_milestone:
@@ -5023,7 +4911,7 @@ strings:
   modern.macro_shock.housing_bust:
     text: "Спад на рынке жилья"
   modern.chron.macro_shock_started:
-    text: "Начался макроэкономический шок: {{.Shock}} (примерно {{.Months}} мес.)."
+    text: "Начался макроэкономический шок: {{.Shock}} (примерно {{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.macro_shock_ended:
     text: "Макроэкономический шок завершился: {{.Shock}}."
   modern.chron.sovereign_haircut:
@@ -5056,8 +4944,6 @@ strings:
     text: "Профсоюз"
   modern.delta.cola_salary:
     text: "Зарплата (индексация)"
-  modern.housing.mode.emergency:
-    text: "Временное жильё"
   modern.welfare.tier.strong_nordic_eu:
     text: "Северная / ЕС (сильная)"
   modern.welfare.tier.moderate_oecd:
@@ -5077,11 +4963,11 @@ strings:
   modern.chron.bankruptcy_filed:
     text: "Оформлено банкротство: списано {{.Discharged}} необеспеченного долга; рейтинг снижен до 350 на 36 мес."
   modern.chron.entered_emergency_housing:
-    text: "Утрата постоянного жилья: переход во временный экстренный приют."
+    text: "Утрата постоянного жилья: переход в экстренное жильё."
   modern.chron.exited_emergency_housing:
-    text: "Удалось вернуться в постоянное жильё и выйти из кризисного режима."
+    text: "Удалось вернуться в постоянное жильё и выйти из экстренного жилья."
   modern.chron.welfare_enrolled:
-    text: "Назначена госвыплата «{{.Program}}» ({{.Monthly}}/мес. до {{.Months}} мес.)."
+    text: "Назначена госвыплата «{{.Program}}» ({{.Monthly}}/мес. до {{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.welfare_ended:
     text: "Выплаты по программе «{{.Program}}» завершились."
   modern.chron.day_labor_paid:
@@ -5094,8 +4980,6 @@ strings:
     text: "Госпособие"
   modern.delta.day_labor:
     text: "Подённая подработка"
-  modern.delta.bankruptcy_garnish:
-    text: "Удержание при банкротстве"
   modern.story.emergency_outreach.title:
     text: "Социальная помощь и клиника"
   modern.story.emergency_outreach.body:
@@ -5226,10 +5110,6 @@ strings:
     text: "Просмотр стажа госпенсии, прогноза выплат и пополнение пенсионных счетов."
   modern.autopilot.action.retirement:
     text: "Пенсионные накопления"
-  modern.autopilot.action.crime:
-    text: "Теневая операция"
-  modern.autopilot.action.prison_routine:
-    text: "Режим заключения"
   modern.rel.fixer:
     text: "Решала / Связной"
   modern.rel.syndicate_contact:
@@ -5295,43 +5175,43 @@ strings:
   modern.crime.offense.petty_theft:
     text: "Ур. 1: Мелкая кража"
   modern.crime.offense.petty_theft.desc:
-    text: "Небольшая кража (проступок, откат 3 мес., 10 сил)."
+    text: "Небольшая кража (проступок, откат 3 мес., 10 нагр.)."
   modern.crime.offense.burglary:
     text: "Ур. 1: Взлом и кража"
   modern.crime.offense.burglary.desc:
-    text: "Проникновение со взломом (тяжкое имущ., 3 мес., 14 сил)."
+    text: "Проникновение со взломом (тяжкое имущ., 3 мес., 14 нагр.)."
   modern.crime.offense.auto_theft:
     text: "Ур. 1: Угон транспорта"
   modern.crime.offense.auto_theft.desc:
-    text: "Угон и сбыт автомобиля (имущ. статья, 4 мес., 16 сил)."
+    text: "Угон и сбыт автомобиля (имущ. статья, 4 мес., 16 нагр.)."
   modern.crime.offense.street_robbery:
     text: "Ур. 1: Уличный грабёж"
   modern.crime.offense.street_robbery.desc:
-    text: "Высокий риск ареста и травм (насильственная статья, 4 мес., 14 сил)."
+    text: "Высокий риск ареста и травм (насильственная статья, 4 мес., 14 нагр.)."
   modern.crime.offense.fence_goods:
     text: "Ур. 2: Скупка и сбыт краденого"
   modern.crime.offense.fence_goods.desc:
-    text: "Оборот с маржой 35-60% (+хвост проверки на 6 мес., 20 сил)."
+    text: "Оборот с маржой 35-60% (+хвост проверки на 6 мес., 20 нагр.)."
   modern.crime.offense.smuggling_run:
     text: "Ур. 2: Контрабандный рейс"
   modern.crime.offense.smuggling_run.desc:
-    text: "Провоз через границу (ставка под риском конфискации, 24 силы)."
+    text: "Провоз через границу (ставка под риском конфискации, 24 нагр.)."
   modern.crime.offense.underground_racket:
     text: "Ур. 2: Подпольная точка"
   modern.crime.offense.underground_racket.desc:
-    text: "Ежемесячный теневой доход (+5 розыск/мес., риск облавы 22%/год, 22 силы)."
+    text: "Ежемесячный теневой доход (+5 розыск/мес., риск облавы 22%/год, 22 нагр.)."
   modern.crime.offense.corporate_embezzlement:
     text: "Ур. 3: Корпоративная растрата"
   modern.crime.offense.corporate_embezzlement.desc:
-    text: "Вывод средств с фирмы (+риск внутреннего аудита 50%/год, 12 сил)."
+    text: "Вывод средств с фирмы (+риск внутреннего аудита 50%/год, 12 нагр.)."
   modern.crime.offense.insider_trading:
     text: "Ур. 3: Инсайдерская торговля"
   modern.crime.offense.insider_trading.desc:
-    text: "Опережение рыночных новостей (+риск ретроспективной проверки 24%/год, 10 сил)."
+    text: "Опережение рыночных новостей (+риск ретроспективной проверки 24%/год, 10 нагр.)."
   modern.crime.offense.shell_tax_fraud:
     text: "Ур. 3: Налоговая схема через пустышку"
   modern.crime.offense.shell_tax_fraud.desc:
-    text: "Сокрытие налогов бизнеса или офшора (+риск аудита 28%/год, 14 сил)."
+    text: "Сокрытие налогов бизнеса или офшора (+риск аудита 28%/год, 14 нагр.)."
   modern.crime.class.misdemeanor:
     text: "Проступок"
   modern.crime.class.felony_property:
@@ -5436,20 +5316,12 @@ strings:
     text: "Теневые доходы"
   modern.delta.illicit_heat:
     text: "Розыск"
-  modern.delta.underworld_rep:
-    text: "Авторитет"
-  modern.delta.bail_escrow:
-    text: "Залог суда"
   modern.delta.criminal_record:
     text: "Судимость"
-  modern.delta.custody_term:
-    text: "Срок заключения"
   modern.delta.prison_routine:
     text: "Тюремный режим"
   modern.delta.syndicate_rank:
     text: "Ранг в синдикате"
-  modern.delta.wiretap_evidence:
-    text: "Уровень прослушки"
   modern.delta.bribe_retainer:
     text: "Ежемесячный откат"
   modern.delta.crew_count:
@@ -5458,14 +5330,6 @@ strings:
     text: "Теневые операции и правосудие"
   modern.action.crime_hub.desc:
     text: "Криминальные дела, отмывание, режим в колонии или снятие судимости."
-  modern.action.prison_routine:
-    text: "Режим отбывания срока"
-  modern.action.prison_routine.desc:
-    text: "Выбор учёбы, промзоны, спорта или подполья в заключении."
-  modern.action.expungement:
-    text: "Ходатайство о снятии судимости"
-  modern.action.expungement.desc:
-    text: "Погашение или снятие старой судимости после срока ожидания."
   modern.chron.crime_success:
     text: "Операция «{{.Op}}» завершена — получено {{.Amount}} теневыми средствами."
   modern.chron.crime_botched:
@@ -5479,13 +5343,13 @@ strings:
   modern.chron.pretrial_detained:
     text: "Содержание под стражей до суда (срок зачитывается 1 к 1)."
   modern.chron.plea_accepted:
-    text: "Признание вины по сделке со следствием — срок {{.Months}} мес. и штраф {{.Fine}}."
+    text: "Признание вины по сделке со следствием — срок {{.Months}} {{pl:Months:месяц|месяца|месяцев}} и штраф {{.Fine}}."
   modern.chron.trial_convicted_case:
-    text: "Обвинительный приговор суда — {{.Months}} мес. заключения и конфискация {{.Forfeit}}."
+    text: "Обвинительный приговор суда — {{.Months}} {{pl:Months:месяц|месяца|месяцев}} заключения и конфискация {{.Forfeit}}."
   modern.chron.trial_acquitted_case:
     text: "Оправдательный приговор суда — обвинения сняты, залог возвращён."
   modern.chron.parole_granted:
-    text: "Комиссия одобрила УДО (надзор {{.Months}} мес.)."
+    text: "Комиссия одобрила УДО (надзор {{.Months}} {{pl:Months:месяц|месяца|месяцев}})."
   modern.chron.parole_denied:
     text: "В УДО отказано — следующее рассмотрение через 12 мес."
   modern.chron.parole_completed:
@@ -5499,7 +5363,7 @@ strings:
   modern.chron.expunged:
     text: "Суд удовлетворил ходатайство — судимость снята."
   modern.chron.expungement_denied:
-    text: "В снятии судимости отказано (повторно через {{.Wait}} мес.)."
+    text: "В снятии судимости отказано (повторно через {{.Wait}} {{pl:Wait:месяц|месяца|месяцев}})."
   modern.chron.prison_study_done:
     text: "В заключении успешно получено: {{.Cert}}."
   modern.chron.prison_infraction:
@@ -5517,27 +5381,27 @@ strings:
   modern.story.criminal_arrest_booking.title:
     text: "Задержание и мера пресечения"
   modern.story.criminal_arrest_booking.body:
-    text: "Вас задержали по делу «{{.Op}}» (залог {{.Bail}}). Выберите полный залог, поручителя за 10% или ожидание в СИЗО за $0."
+    text: "Вас задержали по делу «{{.Op}}» (залог {{.Bail}}). Выберите полный залог, поручителя за 10% или ожидание в СИЗО без залога."
   modern.story.criminal_arrest_booking.bail:
     text: "Внести полный залог ({{.Bail}}, вернётся в суде)"
   modern.story.criminal_arrest_booking.bondsman:
     text: "Поручитель 10% ({{.BondFee}}, Кредит -15)"
   modern.story.criminal_arrest_booking.detained:
-    text: "Остаться в СИЗО до суда ($0, зачёт срока 1 к 1)"
+    text: "Остаться в СИЗО до суда (без залога, зачёт срока 1 к 1)"
   modern.story.criminal_court_hearing.title:
     text: "Судебное заседание и приговор"
   modern.story.criminal_court_hearing.body:
-    text: "Обвинение предлагает сделку ({{.PleaMonths}} мес., штраф {{.PleaFine}}) вместо суда (шанс оправдания {{.TrialOdds}}%, срок {{.TrialMonths}} мес.)."
+    text: "Обвинение предлагает сделку ({{.PleaMonths}} {{pl:PleaMonths:месяц|месяца|месяцев}}, штраф {{.PleaFine}}) вместо суда (шанс оправдания {{.TrialOdds}}%, срок {{.TrialMonths}} {{pl:TrialMonths:месяц|месяца|месяцев}})."
   modern.story.criminal_court_hearing.plea:
-    text: "Согласиться на сделку ({{.PleaMonths}} мес., мягче штраф)"
+    text: "Согласиться на сделку ({{.PleaMonths}} {{pl:PleaMonths:месяц|месяца|месяцев}}, мягче штраф)"
   modern.story.criminal_court_hearing.trial:
-    text: "Оспорить в суде (шанс {{.TrialOdds}}%, риск {{.TrialMonths}} мес.)"
+    text: "Оспорить в суде (шанс {{.TrialOdds}}%, риск {{.TrialMonths}} {{pl:TrialMonths:месяц|месяца|месяцев}})"
   modern.story.prison_parole_hearing.title:
     text: "Комиссия по УДО"
   modern.story.prison_parole_hearing.body:
-    text: "Вы отбыли {{.Served}} мес. Комиссия оценивает поведение, учёбу и характеристики (шанс УДО {{.Odds}}%)."
+    text: "Вы отбыли {{.Served}} {{pl:Served:месяц|месяца|месяцев}}. Комиссия оценивает поведение, учёбу и характеристики (шанс УДО {{.Odds}}%)."
   modern.story.prison_parole_hearing.argue:
-    text: "Представить положительные характеристики ($0)"
+    text: "Представить положительные характеристики (бесплатно)"
   modern.story.prison_parole_hearing.counsel:
     text: "Нанять адвоката на заседание по УДО"
   modern.story.prison_yard_conflict.title:
@@ -5545,37 +5409,37 @@ strings:
   modern.story.prison_yard_conflict.body:
     text: "Местная группировка требует долю из тюремного ларька после прогулки."
   modern.story.prison_yard_conflict.stand:
-    text: "Дать отпор ($0, проверка силы и воли)"
+    text: "Дать отпор (без затрат, проверка силы и воли)"
   modern.story.prison_yard_conflict.pay:
     text: "Откупиться передачей из ларька"
   modern.story.prison_yard_conflict.guards:
-    text: "Сообщить дежурным по корпусу ($0, +поведение)"
+    text: "Сообщить дежурным по корпусу (+поведение)"
   modern.story.prison_legal_clinic.title:
     text: "Юридическая консультация в колонии"
   modern.story.prison_legal_clinic.body:
     text: "Адвокаты проводят приём в тюремной библиотеке по жалобам и апелляциям."
   modern.story.prison_legal_clinic.appeal:
-    text: "Подать процессуальную апелляцию ($0)"
+    text: "Подать процессуальную апелляцию (без пошлины)"
   modern.story.prison_legal_clinic.tutor:
-    text: "Помогать заключённым с документами ($0, +поведение)"
+    text: "Помогать заключённым с документами (+поведение)"
   modern.story.prison_infirmary_check.title:
     text: "Осмотр в тюремной санчасти"
   modern.story.prison_infirmary_check.body:
     text: "Долгое заключение подорвало здоровье — доступны варианты медицинской помощи."
   modern.story.prison_infirmary_check.free:
-    text: "Лечение в стандартной санчасти ($0)"
+    text: "Лечение в стандартной санчасти (бесплатно)"
   modern.story.prison_infirmary_check.private:
     text: "Ходатайство о платном профильном лечении"
   modern.story.prison_infirmary_check.tough:
-    text: "Отказаться и вернуться в отряд ($0)"
+    text: "Отказаться и вернуться в отряд"
   modern.story.prison_guard_contraband.title:
     text: "Тихое предложение от надзирателя ({{.Target}})"
   modern.story.prison_guard_contraband.body:
     text: "Сотрудник охраны {{.Target}} намекает на нелегальный канал связи и передач с волей."
   modern.story.prison_guard_contraband.choice_clean:
-    text: "Вежливо отказаться и не нарушать режим ($0)"
+    text: "Вежливо отказаться и не нарушать режим"
   modern.story.prison_guard_contraband.choice_info:
-    text: "Обменяться безопасными слухами ради лояльности ($0)"
+    text: "Обменяться безопасными слухами ради лояльности"
   modern.story.prison_guard_contraband.choice_smuggle:
     text: "Оплатить нелегальный телефон и канал связи"
   modern.story.prison_guard_parole.title:
@@ -5583,7 +5447,7 @@ strings:
   modern.story.prison_guard_parole.body:
     text: "Приближается комиссия по УДО; {{.Target}} предлагает разные способы повлиять на ваше личное дело."
   modern.story.prison_guard_parole.choice_certify:
-    text: "Запросить официальную характеристику по учёбе ($0)"
+    text: "Запросить официальную характеристику по учёбе (без пошлины)"
   modern.story.prison_guard_parole.choice_scrub:
     text: "Убрать мелкие взыскания из досье"
   modern.story.prison_guard_parole.choice_escape:
@@ -5593,31 +5457,31 @@ strings:
   modern.story.prison_inmate_wc.body:
     text: "Бывший финансист {{.Target}} проводит дни между тюремной библиотекой и разбором офшорных схем."
   modern.story.prison_inmate_wc.choice_study:
-    text: "Создать учебный кружок по праву и учёту ($0)"
+    text: "Создать учебный кружок по праву и учёту"
   modern.story.prison_inmate_wc.choice_budget:
-    text: "Помогать с расчётами и апелляциями ($0)"
+    text: "Помогать с расчётами и апелляциями"
   modern.story.prison_inmate_wc.choice_shell:
-    text: "Изучить схемы отмывания через фиктивные фирмы ($0)"
+    text: "Изучить схемы отмывания через фиктивные фирмы"
   modern.story.prison_inmate_lt.title:
     text: "Авторитетный сиделец: {{.Target}}"
   modern.story.prison_inmate_lt.body:
     text: "Ветеран синдиката {{.Target}} присматривается к новичкам и оценивает, на кого можно опереться после выхода."
   modern.story.prison_inmate_lt.choice_distance:
-    text: "Держать уважительную дистанцию и учиться ($0)"
+    text: "Держать уважительную дистанцию и учиться"
   modern.story.prison_inmate_lt.choice_solidarity:
-    text: "Тренироваться вместе и соблюдать кодекс ($0)"
+    text: "Тренироваться вместе и соблюдать кодекс"
   modern.story.prison_inmate_lt.choice_sponsor:
-    text: "Взять поручения ради рекомендации в синдикат ($0)"
+    text: "Взять поручения ради рекомендации в синдикат"
   modern.story.public_expression_citation.title:
     text: "Уведомление о публичном порядке"
   modern.story.public_expression_citation.body:
     text: "Местные власти вынесли предупреждение о публичном поведении. Перейдите в приватный режим или рискуйте арестом."
   modern.story.public_expression_citation.discreet:
-    text: "Включить приватный режим пары ($0)"
+    text: "Включить приватный режим пары (без штрафа)"
   modern.story.public_expression_citation.fine:
     text: "Оплатить административный штраф"
   modern.story.public_expression_citation.contest:
-    text: "Отказаться (риск задержания, $0)"
+    text: "Отказаться без уплаты штрафа (риск задержания)"
   modern.chron.laundered_front:
     text: "Отмыто {{.Amount}} через {{.Business}} (комиссия {{.FeePct}}%)"
   modern.chron.syndicate_joined:
@@ -5673,9 +5537,9 @@ strings:
   modern.story.turf_conflict.title:
     text: "Конфликт за территорию с конкурентами"
   modern.story.turf_conflict.body:
-    text: "Конкурирующие группы оспаривают ваши районы. Переговоры за $0, откуп {{.Fee}} или силовой ответ ({{.Odds}}% успеха, рост прослушки)."
+    text: "Конкурирующие группы оспаривают ваши районы. Переговоры без затрат, откуп {{.Fee}} или силовой ответ ({{.Odds}}% успеха, рост прослушки)."
   modern.story.turf_conflict.negotiate:
-    text: "Договориться о разделе долей ($0, -15% дохода на 12 мес.)"
+    text: "Договориться о разделе долей (без затрат, -15% дохода на 12 мес.)"
   modern.story.turf_conflict.payoff:
     text: "Выплатить отступные конкурентам ({{.Fee}})"
   modern.story.turf_conflict.enforce:
@@ -5685,9 +5549,9 @@ strings:
   modern.story.informant_suspicion.body:
     text: "Оперативная активность указывает на возможную утечку со стороны бойца: {{.Target}}."
   modern.story.informant_suspicion.cut_ties:
-    text: "Свернуть точку и оборвать канал ($0, безопасно)"
+    text: "Свернуть точку и оборвать канал (безопасно)"
   modern.story.informant_suspicion.confront:
-    text: "Провести контрпроверку ($0, проверка интеллекта и харизмы)"
+    text: "Провести контрпроверку (проверка интеллекта и харизмы)"
   modern.story.informant_suspicion.silence:
     text: "Жёстко нейтрализовать утечку (+22 прослушки и риск улик)"
   modern.story.syndicate_audit.title:
@@ -5695,23 +5559,23 @@ strings:
   modern.story.syndicate_audit.body:
     text: "Рост подозрений среди руководства вызвал экстренную проверку вашей лояльности."
   modern.story.syndicate_audit.omerta:
-    text: "Подтвердить верность кодексу молчания ($0)"
+    text: "Подтвердить верность кодексу молчания"
   modern.story.syndicate_audit.tribute:
     text: "Внести внеочередную компенсацию ({{.Fee}})"
   modern.story.syndicate_audit.step_down:
-    text: "Отойти от дел синдиката ($0)"
+    text: "Отойти от дел синдиката"
   modern.story.rico_indictment.title:
     text: "Обвинение в создании преступного сообщества"
   modern.story.rico_indictment.body:
-    text: "Прокуратура предъявила обвинение по совокупности эпизодов. Залог: {{.Bail}} · Шанс оправдания: {{.Odds}}% ({{.TrialMonths}} мес.) · Сделка: {{.PleaMonths}} мес."
+    text: "Прокуратура предъявила обвинение по совокупности эпизодов. Залог: {{.Bail}} · Шанс оправдания: {{.Odds}}% ({{.TrialMonths}} {{pl:TrialMonths:месяц|месяца|месяцев}}) · Сделка: {{.PleaMonths}} {{pl:PleaMonths:месяц|месяца|месяцев}}."
   modern.story.rico_indictment.choice_trial:
     text: "Внести залог ({{.Bail}}) и пойти на суд ({{.Odds}}% оправдания)"
   modern.story.rico_indictment.choice_plea:
-    text: "Принять сделку со следствием ({{.PleaMonths}} мес., -40% срока)"
+    text: "Принять сделку со следствием ({{.PleaMonths}} {{pl:PleaMonths:месяц|месяца|месяцев}}, -40% срока)"
   modern.story.rico_indictment.choice_coop:
     text: "Дать показания государству (-50% срока и защита свидетелей)"
   modern.story.rico_indictment.choice_detained:
-    text: "Без залога — содержание под стражей до суда ($0)"
+    text: "Без залога — содержание под стражей до суда"
   modern.story.witness_protection.title:
     text: "Программа защиты свидетелей"
   modern.story.witness_protection.body:
@@ -5721,13 +5585,13 @@ strings:
   modern.story.witness_protection.enter_solo:
     text: "Переехать {{prep:в:.City:acc}} в одиночку и оборвать старые связи"
   modern.story.witness_protection.decline:
-    text: "Отказаться от защиты ($0)"
+    text: "Отказаться от защиты"
   modern.story.inherit_syndicate.title:
     text: "Наследие теневой империи"
   modern.story.inherit_syndicate.body:
     text: "Наследованные компании привязаны к сообществу «{{.Syndicate}}». Закрыть схемы или принять руководство."
   modern.story.inherit_syndicate.dismantle:
-    text: "Свернуть теневые схемы и сохранить чистый капитал ($0)"
+    text: "Свернуть теневые схемы и сохранить чистый капитал"
   modern.story.inherit_syndicate.claim:
     text: "Принять мантию лидера и унаследовать группу"
   modern.story.witsec_retaliation.title:
@@ -5735,9 +5599,9 @@ strings:
   modern.story.witsec_retaliation.body:
     text: "Нарушение режима защиты раскрыло ваше местоположение бывшим сообщникам."
   modern.story.witsec_retaliation.evade:
-    text: "Уйти от преследования по переулкам ($0)"
+    text: "Уйти от преследования по переулкам"
   modern.story.witsec_retaliation.fight:
-    text: "Дать отпор нападающим ($0)"
+    text: "Дать отпор нападающим"
   modern.civic.track.competitive_parliamentary:
     text: "Конкурентный парламентаризм"
   modern.civic.track.competitive_presidential:
@@ -5814,12 +5678,8 @@ strings:
     text: "Фонд кампании"
   modern.delta.civic_office:
     text: "Госдолжность"
-  modern.delta.civic_salary:
-    text: "Госоклад"
   modern.delta.civic_policy:
     text: "Принятие закона"
-  modern.delta.civic_taskforce:
-    text: "Антикоррупционный мандат"
   modern.delta.civic_illicit:
     text: "Теневое финансирование"
   modern.odds.civic_war_chest:
@@ -5907,9 +5767,9 @@ strings:
   modern.story.political_scandal.body_purge:
     text: "Контрольное управление начало проверку доходов и теневых контактов. Шанс сохранить пост: {{.Odds}}%; компенсация: {{.Fee}}."
   modern.story.political_scandal.choice_resign:
-    text: "Подать в отставку немедленно без суда ($0, реп. -35)"
+    text: "Подать в отставку немедленно без суда (реп. -35)"
   modern.story.political_scandal.choice_fight:
-    text: "Защищаться перед комиссией (шанс {{.Odds}}%, $0)"
+    text: "Защищаться перед комиссией (шанс {{.Odds}}%)"
   modern.story.political_scandal.choice_settle:
     text: "Внести штраф и закрыть спор ({{.Fee}}, пост сохранён)"
   modern.story.civic_kickback.title:
@@ -5917,9 +5777,9 @@ strings:
   modern.story.civic_kickback.body:
     text: "Подрядчики предложили {{.Amount}} наличными в обход отчётности за приоритет на муниципальном тендере."
   modern.story.civic_kickback.choice_refuse:
-    text: "Отказать и сообщить в аудит ($0, +4 реп.)"
+    text: "Отказать и сообщить в аудит (+4 реп.)"
   modern.story.civic_kickback.choice_legal:
-    text: "Назначить открытый тендер по закону ($0)"
+    text: "Назначить открытый тендер по закону"
   modern.story.civic_kickback.choice_take:
     text: "Взять скрытый откат ({{.Amount}}, +25 розыска и риск скандала)"
   modern.story.civic_debate.title:
@@ -5927,21 +5787,21 @@ strings:
   modern.story.civic_debate.body:
     text: "Оппоненты атакуют ваши экономические показатели в прямом эфире. Сильная аргументация даст {{.Odds}}% шанса переломить гонку."
   modern.story.civic_debate.choice_policy:
-    text: "Опереться на цифры и бюджетные факты (шанс {{.Odds}}%, $0)"
+    text: "Опереться на цифры и бюджетные факты (шанс {{.Odds}}%)"
   modern.story.civic_debate.choice_populist:
-    text: "Сыграть на громких популистских обещаниях (+рейтинг, -3 реп., $0)"
+    text: "Сыграть на громких популистских обещаниях (+рейтинг, -3 реп.)"
   modern.story.civic_debate.choice_safe:
-    text: "Придерживаться осторожной нейтральной линии ($0)"
+    text: "Придерживаться осторожной нейтральной линии"
   modern.story.civic_reshuffle.title:
     text: "Экстренная перестановка в кабинете"
   modern.story.civic_reshuffle.body:
     text: "Падение стабильности запустило перетряску ведомств и постов. Шанс сохранить должность: {{.Odds}}%."
   modern.story.civic_reshuffle.choice_retire:
-    text: "Уйти в частный сектор по собственному желанию ($0, безопасно)"
+    text: "Уйти в частный сектор по собственному желанию (безопасно)"
   modern.story.civic_reshuffle.choice_loyal:
-    text: "Подтвердить лояльность и удержать пост (шанс {{.Odds}}%, $0)"
+    text: "Подтвердить лояльность и удержать пост (шанс {{.Odds}}%)"
   modern.story.civic_reshuffle.choice_hedge:
-    text: "Предложить технократический компромисс ($0)"
+    text: "Предложить технократический компромисс"
   ui.hud.cadence_1m:
     text: "1м"
   ui.hud.cadence_3m:

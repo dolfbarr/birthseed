@@ -201,6 +201,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		AutopilotPreset:        cfg.AutopilotPreset,
 		AutopilotMilestoneMode: cfg.AutopilotMilestoneMode,
 		AutopilotMilestones:    cfg.AutopilotMilestones,
+		PronounPolicy:          cfg.PronounPolicy,
 	})
 	if launcher == nil {
 		launcher = defaultTUILauncher

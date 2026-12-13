@@ -381,6 +381,8 @@ strings:
     text: "Пресет автопилота"
   ui.settings.autopilot_milestones:
     text: "Паузы на важных вехах"
+  ui.settings.pronoun_policy:
+    text: "Местоимения в хронике"
   ui.hud.auto_off:
     text: "[Авто:Выкл]"
   ui.hud.auto_pause:
@@ -548,7 +550,7 @@ strings:
   ui.plans_modal.regime_label:
     text: "Система медицины"
   ui.plans_modal.cancel_btn:
-    text: "[Enter: Отменить ($0 штраф)]"
+    text: "[Enter: Отменить (без штрафа)]"
   ui.plans_modal.enroll_btn:
     text: "[Enter: Оформить план]"
   ui.health.header:

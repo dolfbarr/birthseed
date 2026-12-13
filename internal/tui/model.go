@@ -216,6 +216,7 @@ type Options struct {
 	AutopilotPreset        string
 	AutopilotMilestoneMode string
 	AutopilotMilestones    config.AutopilotMilestones
+	PronounPolicy          string
 }
 
 type previewDebounceMsg struct {
@@ -299,6 +300,7 @@ type Model struct {
 	AutopilotPreset        string
 	AutopilotMilestoneMode string
 	AutopilotMilestones    config.AutopilotMilestones
+	PronounPolicy          string
 
 	// Modals & Overlays.
 	ShowHelp                 bool
@@ -513,6 +515,7 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		AutopilotPreset:        opts.AutopilotPreset,
 		AutopilotMilestoneMode: opts.AutopilotMilestoneMode,
 		AutopilotMilestones:    opts.AutopilotMilestones,
+		PronounPolicy:          opts.PronounPolicy,
 	}.Normalized()
 
 	m := &Model{
@@ -538,6 +541,7 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		AutopilotPreset:        apCfg.AutopilotPreset,
 		AutopilotMilestoneMode: apCfg.AutopilotMilestoneMode,
 		AutopilotMilestones:    apCfg.AutopilotMilestones,
+		PronounPolicy:          apCfg.PronounPolicy,
 		ProMarketsMode:         opts.ProMarketsMode,
 		AutoInvestMode:         clampInt(opts.AutoInvestMode, 0, 3),
 		ShowLaunchFork:         opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
@@ -556,8 +560,11 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		if eng.State != nil && eng.State.StorytellerPreset == "" {
 			eng.State.StorytellerPreset = m.StorytellerPreset
 		}
-		if eng.State != nil && eng.State.ActiveActorID != 0 && m.AutopilotDefault {
-			m.applyAutopilotDefaultsToActor()
+		if eng.State != nil && eng.State.ActiveActorID != 0 {
+			if m.AutopilotDefault {
+				m.applyAutopilotDefaultsToActor()
+			}
+			m.applyPronounPolicyToActor(m.PronounPolicy)
 		}
 		for _, o := range eng.State.Opportunities {
 			m.SeenOppIDs[o.ID] = true
@@ -1160,6 +1167,21 @@ func (m *Model) isAutopilotRunningUnpaused() bool {
 	}
 	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
 	return hud.AutopilotEnabled && hud.AutopilotPausedReasonKey == ""
+}
+
+func (m *Model) applyPronounPolicyToActor(policy string) {
+	norm := config.Config{PronounPolicy: policy}.Normalized().PronounPolicy
+	m.PronounPolicy = norm
+	if !m.activeActorExists() {
+		return
+	}
+	ov := m.Engine.QueryIdentityOverview(m.Lang)
+	if ov.PronounPolicy == norm {
+		return
+	}
+	if raw, err := sim.MarshalPayload(sim.SetPronounPolicyPayload{Policy: norm}); err == nil {
+		_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetPronounPolicy, Payload: raw})
+	}
 }
 
 func (m *Model) applyAutopilotDefaultsToActor() {
@@ -1964,6 +1986,9 @@ func (m *Model) confirmPendingPreview() tea.Cmd {
 				m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 			} else {
 				m.StatusMsg = humanCommandTitle(cmdType, m.Lang == "ru")
+				if cmdType == sim.CmdSetPronounPolicy {
+					m.PronounPolicy = m.Engine.QueryIdentityOverview(m.Lang).PronounPolicy
+				}
 				m.syncActiveTimelineHead()
 			}
 		}
@@ -2278,6 +2303,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	m.SeenOppIDs = make(map[string]bool)
 	m.StatusMsg = ""
 	m.applyAutopilotDefaultsToActor()
+	m.applyPronounPolicyToActor(m.PronounPolicy)
 	m.syncActiveTimelineHead()
 	// Start live time progression automatically on new life!
 	m.Playing = true

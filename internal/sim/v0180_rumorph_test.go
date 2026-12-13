@@ -6,6 +6,7 @@ import (
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
+	"worldline/internal/i18n/rumorph"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/statsdb"
@@ -316,5 +317,20 @@ func TestV0180PatronymicRUOnEastSlavicBirthAndReproduction(t *testing.T) {
 	wantPat := statsdb.PatronymicFromFather("Иван", chPC.BiologicalSex == modern.BioSexFemale)
 	if chPC.PatronymicRU != wantPat || wantPat == "" {
 		t.Fatalf("newborn PatronymicRU = %q, want %q (sex=%s)", chPC.PatronymicRU, wantPat, chPC.BiologicalSex)
+	}
+
+	// Cross-package parity: statsdb.PatronymicFromFather MUST match rumorph.PatronymicFromFather across 22 names.
+	for _, father := range []string{
+		"Иван", "Сергей", "Алексей", "Дмитрий", "Василий", "Юрий", "Евгений", "Виталий",
+		"Игорь", "Илья", "Никита", "Пётр", "Лев", "Павел", "Михаил", "Георгий", "Аркадий",
+		"Геннадий", "Николай", "Фома", "Кузьма", "Данила",
+	} {
+		for _, fem := range []bool{false, true} {
+			gotStats := statsdb.PatronymicFromFather(father, fem)
+			gotMorph := rumorph.PatronymicFromFather(father, fem)
+			if gotStats != gotMorph || gotStats == "" {
+				t.Fatalf("PatronymicFromFather parity mismatch (%s, fem=%v): statsdb=%q vs rumorph=%q", father, fem, gotStats, gotMorph)
+			}
+		}
 	}
 }

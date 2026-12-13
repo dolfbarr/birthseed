@@ -55,6 +55,7 @@ type Config struct {
 	AutopilotPreset        string              `yaml:"autopilot_preset"`         // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
 	AutopilotMilestoneMode string              `yaml:"autopilot_milestone_mode"` // "all" | "standard" | "minimal" | "off" | "custom"
 	AutopilotMilestones    AutopilotMilestones `yaml:"autopilot_milestones"`
+	PronounPolicy          string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
 }
 
 // DefaultAutopilotMilestones returns the "standard" pause-on-milestone defaults.
@@ -117,6 +118,7 @@ func Default() Config {
 		AutopilotPreset:        "personality_driven",
 		AutopilotMilestoneMode: "standard",
 		AutopilotMilestones:    DefaultAutopilotMilestones(),
+		PronounPolicy:          "current",
 	}
 }
 
@@ -171,6 +173,11 @@ func AutopilotPresetOptions() []string {
 // AutopilotMilestoneModeOptions returns canonical AutopilotMilestoneMode values in UI cycle order.
 func AutopilotMilestoneModeOptions() []string {
 	return []string{"all", "standard", "minimal", "off", "custom"}
+}
+
+// PronounPolicyOptions returns canonical PronounPolicy values in UI cycle order.
+func PronounPolicyOptions() []string {
+	return []string{"current", "historical"}
 }
 
 // Normalized returns a copy of c with all unknown or empty enum values safely defaulted.
@@ -256,6 +263,13 @@ func (c Config) Normalized() Config {
 	}
 	if out.AutopilotMilestoneMode != "custom" {
 		out.AutopilotMilestones = AutopilotMilestonesForMode(out.AutopilotMilestoneMode)
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.PronounPolicy)) {
+	case "historical":
+		out.PronounPolicy = "historical"
+	default:
+		out.PronounPolicy = "current"
 	}
 
 	return out

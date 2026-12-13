@@ -149,11 +149,11 @@ func (h *setSocialPriorityHandler) Plan(state *kernel.WorldState, payload json.R
 		GuaranteedDeltas: []PlanDelta{{
 			Label:     kernel.NewTextRef("modern.delta.social_circles", nil),
 			Before:    fmt.Sprintf("%d BW", beforeTotal),
-			BeforeRef: bilingualRef(fmt.Sprintf("%d BW", beforeTotal), fmt.Sprintf("%d слот.", beforeTotal)),
+			BeforeRef: bilingualRef(fmt.Sprintf("%d BW", beforeTotal), fmt.Sprintf("%d нагр.", beforeTotal)),
 			After:     fmt.Sprintf("%d BW", afterTotal),
-			AfterRef:  bilingualRef(fmt.Sprintf("%d BW", afterTotal), fmt.Sprintf("%d слот.", afterTotal)),
+			AfterRef:  bilingualRef(fmt.Sprintf("%d BW", afterTotal), fmt.Sprintf("%d нагр.", afterTotal)),
 			Delta:     fmt.Sprintf("%+d BW", diff),
-			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", diff), fmt.Sprintf("%+d слот.", diff)),
+			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", diff), fmt.Sprintf("%+d нагр.", diff)),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setSocialPriorityPlan{
@@ -264,7 +264,7 @@ func (h *setContactPinHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pin."+p.Pin, nil)),
 			AfterRef:  textRefPtr("modern.pin."+p.Pin, nil),
 			Delta:     fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW),
-			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW), fmt.Sprintf("%+d слот.", nextVIPBW-curVIPBW)),
+			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW), fmt.Sprintf("%+d нагр.", nextVIPBW-curVIPBW)),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setContactPinPlan{
@@ -1100,7 +1100,7 @@ func (h *enrollApprenticeshipHandler) Plan(state *kernel.WorldState, payload jso
 			After:    fmt.Sprintf("%dm (%s/mo)", durMo, h.eng.FormatDisplayMoney(stipend, cc.Currency)),
 			AfterRef: bilingualRef(fmt.Sprintf("%s (%s/mo)", FormatHumanDuration(durMo, "en"), h.eng.FormatDisplayMoney(stipend, cc.Currency)), fmt.Sprintf("%s (%s/мес.)", FormatHumanDuration(durMo, "ru"), h.eng.FormatDisplayMoney(stipend, cc.Currency))),
 			Delta:    "38 BW · paid trade",
-			DeltaRef: bilingualRef("38 BW · paid trade", "38 слот. · оплата"),
+			DeltaRef: bilingualRef("38 BW · paid trade", "38 нагр. · оплата"),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: enrollApprenticeshipPlan{

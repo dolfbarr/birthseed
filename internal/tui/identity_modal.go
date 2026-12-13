@@ -13,7 +13,7 @@ import (
 	"worldline/internal/sim"
 )
 
-const identityModalRowCount = 10
+const identityModalRowCount = 11
 
 var identityNamePresets = []struct {
 	en, ru string
@@ -117,6 +117,13 @@ func (m *Model) identityActionCommand(ov sim.IdentityOverviewDTO, row int) (kern
 		preset := identityNamePresets[nIdx]
 		raw, _ := sim.MarshalPayload(sim.ChangeNamePayload{FullNameEN: preset.en, FullNameRU: preset.ru})
 		return kernel.CommandEnvelope{Type: sim.CmdChangeName, Payload: raw}, true
+	case 10:
+		nextPolicy := "historical"
+		if ov.PronounPolicy == "historical" {
+			nextPolicy = "current"
+		}
+		raw, _ := sim.MarshalPayload(sim.SetPronounPolicyPayload{Policy: nextPolicy})
+		return kernel.CommandEnvelope{Type: sim.CmdSetPronounPolicy, Payload: raw}, true
 	default:
 		return kernel.CommandEnvelope{}, false
 	}
@@ -156,6 +163,17 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 		case 9:
 			m.IdentityModalNameIdx = (m.IdentityModalNameIdx - 1 + len(identityNamePresets)) % len(identityNamePresets)
 			m.IdentityModalNotice = ""
+		case 10:
+			curPolicy := m.PronounPolicy
+			if m.Engine != nil && m.activeActorExists() {
+				curPolicy = m.Engine.QueryIdentityOverview(m.Lang).PronounPolicy
+			}
+			nextPolicy := "historical"
+			if curPolicy == "historical" {
+				nextPolicy = "current"
+			}
+			m.applyPronounPolicyToActor(nextPolicy)
+			m.IdentityModalNotice = ""
 		}
 		return m, nil
 	case "right", "l":
@@ -171,6 +189,17 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.IdentityModalNotice = ""
 		case 9:
 			m.IdentityModalNameIdx = (m.IdentityModalNameIdx + 1) % len(identityNamePresets)
+			m.IdentityModalNotice = ""
+		case 10:
+			curPolicy := m.PronounPolicy
+			if m.Engine != nil && m.activeActorExists() {
+				curPolicy = m.Engine.QueryIdentityOverview(m.Lang).PronounPolicy
+			}
+			nextPolicy := "historical"
+			if curPolicy == "historical" {
+				nextPolicy = "current"
+			}
+			m.applyPronounPolicyToActor(nextPolicy)
 			m.IdentityModalNotice = ""
 		}
 		return m, nil
@@ -255,6 +284,14 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 	trOpt := identityTransitionCycle[trIdx]
 	genOpt := identityGenderCycle[genIdx]
 	nameOpt := identityNamePresets[nameIdx]
+	policyID := m.PronounPolicy
+	if ov.PronounPolicy != "" {
+		policyID = ov.PronounPolicy
+	}
+	policyEN, policyRU := "Current Identity", "Текущая идентичность"
+	if policyID == "historical" {
+		policyEN, policyRU = "Historical Per-Tick", "По эпохам (истор.)"
+	}
 
 	rows := []struct {
 		en, ru  string
@@ -272,6 +309,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 		{"Toggle Discreet Mode (Partner)", "Приватный режим пары", ov.HostLaw.CanDiscreetToggle, pickLang(false, "Toggle", ""), pickLang(true, "", "Перекл.")},
 		{"Register Civil Union", "Оформить гражданский союз", ov.HostLaw.CanCivilUnion, ov.HostLaw.CivilUnionTargetName, ov.HostLaw.CivilUnionTargetName},
 		{fmt.Sprintf("Change Legal Name -> < %s >", nameOpt.en), fmt.Sprintf("Сменить имя -> < %s >", nameOpt.ru), ov.AgeYears >= 18, "Left/Right", "Влево/Вправо"},
+		{fmt.Sprintf("Chronicle Pronouns -> < %s >", policyEN), fmt.Sprintf("Местоимения хроники -> < %s >", policyRU), true, "Left/Right", "Влево/Вправо"},
 	}
 
 	buildBody := func(w int) ([]string, []PaneHit, []int) {

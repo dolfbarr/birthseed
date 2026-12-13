@@ -141,10 +141,11 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	return ActionPlan{
 		CommandType: CmdStartHobby,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.hobby", nil),
-			Before: fmt.Sprintf("%d/%d", countActiveHobbies(hob), modern.MaxActiveHobbies),
-			After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.discipline."+spec.Discipline, nil)),
-			Delta:  "+6 BW/mo",
+			Label:    kernel.NewTextRef("modern.delta.hobby", nil),
+			Before:   fmt.Sprintf("%d/%d", countActiveHobbies(hob), modern.MaxActiveHobbies),
+			After:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.discipline."+spec.Discipline, nil)),
+			Delta:    "+6 BW/mo",
+			DeltaRef: bilingualRef("+6 BW/mo", "+6 нагр./мес."),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: startHobbyPlan{ActorID: actor.ID, Discipline: spec.Discipline, Domain: spec.Domain},
@@ -265,10 +266,11 @@ func (h *upgradeHobbyTierHandler) Plan(state *kernel.WorldState, payload json.Ra
 	return ActionPlan{
 		CommandType: CmdUpgradeHobbyTier,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.hobby", nil),
-			Before: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.tier."+cur.Tier, nil)),
-			After:  h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.tier."+nextTier, nil)),
-			Delta:  fmt.Sprintf("%d BW/mo", nextBW),
+			Label:    kernel.NewTextRef("modern.delta.hobby", nil),
+			Before:   h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.tier."+cur.Tier, nil)),
+			After:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.tier."+nextTier, nil)),
+			Delta:    fmt.Sprintf("%d BW/mo", nextBW),
+			DeltaRef: bilingualRef(fmt.Sprintf("%d BW/mo", nextBW), fmt.Sprintf("%d нагр./мес.", nextBW)),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: upgradeHobbyPlan{ActorID: actor.ID, Discipline: cur.Discipline, NextTier: nextTier, NextBW: nextBW},
@@ -349,10 +351,11 @@ func (h *dropHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	return ActionPlan{
 		CommandType: CmdDropHobby,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.hobby", nil),
-			Before: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.discipline."+cur.Discipline, nil)),
-			After:  h.eng.RenderTextRef("en", kernel.NewTextRef("ui.hobbies.archived", nil)),
-			Delta:  fmt.Sprintf("-%d BW/mo", cur.BandwidthCost),
+			Label:    kernel.NewTextRef("modern.delta.hobby", nil),
+			Before:   h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.discipline."+cur.Discipline, nil)),
+			After:    h.eng.RenderTextRef("en", kernel.NewTextRef("ui.hobbies.archived", nil)),
+			Delta:    fmt.Sprintf("-%d BW/mo", cur.BandwidthCost),
+			DeltaRef: bilingualRef(fmt.Sprintf("-%d BW/mo", cur.BandwidthCost), fmt.Sprintf("-%d нагр./мес.", cur.BandwidthCost)),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: dropHobbyPlan{ActorID: actor.ID, Discipline: cur.Discipline},

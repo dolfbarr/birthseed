@@ -15,7 +15,7 @@ import (
 	"worldline/internal/sim"
 )
 
-const settingsRowCount = 13
+const settingsRowCount = 14
 
 // OpenSettingsModal opens the persistent Settings modal ([F2]) from either the Launch Screen or active gameplay.
 func (m *Model) OpenSettingsModal() {
@@ -50,6 +50,7 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		AutopilotPreset:        m.AutopilotPreset,
 		AutopilotMilestoneMode: m.AutopilotMilestoneMode,
 		AutopilotMilestones:    m.AutopilotMilestones,
+		PronounPolicy:          m.PronounPolicy,
 	}.Normalized()
 }
 
@@ -78,6 +79,7 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	m.AutopilotPreset = cfg.AutopilotPreset
 	m.AutopilotMilestoneMode = cfg.AutopilotMilestoneMode
 	m.AutopilotMilestones = cfg.AutopilotMilestones
+	m.PronounPolicy = cfg.PronounPolicy
 
 	if m.Engine != nil {
 		m.Engine.SetDisplayCurrency(m.DisplayCurrency)
@@ -89,6 +91,7 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
 		}
 		m.applyAutopilotToActor(nil, m.AutopilotPreset, m.AutopilotMilestones, false)
+		m.applyPronounPolicyToActor(m.PronounPolicy)
 		if m.PendingCmd != nil {
 			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
 			m.ActivePreview = &prev
@@ -154,6 +157,8 @@ func (m *Model) cycleSettingRow(row, delta int) {
 		nextMode := cycleOptionIndex(config.AutopilotMilestoneModeOptions(), cfg.AutopilotMilestoneMode, delta)
 		cfg.AutopilotMilestoneMode = nextMode
 		cfg.AutopilotMilestones = config.AutopilotMilestonesForMode(nextMode)
+	case 13: // Chronicle Pronouns policy
+		cfg.PronounPolicy = cycleOptionIndex(config.PronounPolicyOptions(), cfg.PronounPolicy, delta)
 	}
 	m.applyConfigToSession(cfg)
 	m.SettingsDirty = true
@@ -290,6 +295,10 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 	}
 	presetVal := m.tr("modern.autopilot.preset." + string(modern.NormalizeAutopilotPreset(cfg.AutopilotPreset)))
 	msModeVal := m.autopilotModeLabel(cfg.AutopilotMilestoneMode) + pickLang(ru, " [Enter: Edit]", " [Enter: Настр.]")
+	pronounVal := pickLang(ru, "Current Identity", "Текущая идент.")
+	if cfg.PronounPolicy == "historical" {
+		pronounVal = pickLang(ru, "Historical Per-Tick", "По эпохам")
+	}
 
 	return [settingsRowCount]struct{ label, value string }{
 		{m.tr("ui.settings.language"), langVal},
@@ -305,6 +314,7 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		{m.tr("ui.settings.autopilot_default"), autoStartVal},
 		{m.tr("ui.settings.autopilot_preset"), presetVal},
 		{m.tr("ui.settings.autopilot_milestones"), msModeVal},
+		{m.tr("ui.settings.pronoun_policy"), pronounVal},
 	}
 }
 

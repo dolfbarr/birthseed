@@ -799,12 +799,12 @@ func (m *Model) renderSyndicateModalTab(
 	roles := modern.AllCrewRoles()
 	crewRole := roles[clampInt(m.CrimeCrewRoleIdx, 0, maxInt(len(roles)-1, 0))]
 	crewLbl := m.tr("modern.crew_role." + crewRole)
-	bribeLbl := m.tr("modern.bribe_role." + modern.BribePoliceChief)
+	bribeLbl := m.tr("modern.bribe." + modern.BribePoliceChief)
 	if len(sv.Bribes) > 0 {
 		bIdx := clampInt(m.CrimeBribeRoleIdx, 0, len(sv.Bribes)-1)
 		bribeLbl = sv.Bribes[bIdx].RoleText
 		if bribeLbl == "" {
-			bribeLbl = m.tr("modern.bribe_role." + sv.Bribes[bIdx].Role)
+			bribeLbl = m.tr("modern.bribe." + sv.Bribes[bIdx].Role)
 		}
 	}
 	tPill := fmt.Sprintf("[T: %s]", TruncateTail(crewLbl, 18, m.Theme.ASCII))

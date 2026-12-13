@@ -428,7 +428,7 @@ func (e *Engine) AdvanceTurn(lang string) (wire.TickDeltaDTO, error) {
 		FromSeq:             fromSeq,
 		ToSeq:               e.deltaSeq,
 		Tick:                e.State.Clock.Tick,
-		Date:                e.State.Clock.Format(e.State.Clock.Tick),
+		Date:                e.State.Clock.FormatLang(e.State.Clock.Tick, lang),
 		TicksExecuted:       adv.TicksExecuted,
 		PausedByInterrupt:   adv.PausedByInterrupt,
 		PausedByMilestone:   adv.PausedByMilestone,

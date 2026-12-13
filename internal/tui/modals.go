@@ -1106,6 +1106,8 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Update Belief & Worldview", "Изменение убеждений")
 	case sim.CmdChurchTaxOptOut:
 		return pickLang(ru, "Opt Out of Church Tax", "Отказ от церковного налога")
+	case sim.CmdSetPronounPolicy:
+		return pickLang(ru, "Chronicle Pronoun Policy", "Местоимения в хронике")
 	case sim.CmdChangeHousing:
 		return pickLang(ru, "Change Housing & Lease", "Смена жилья и аренды")
 	case sim.CmdSellProperty:

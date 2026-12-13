@@ -77,7 +77,7 @@ func Build(input BuildInput) LifeBook {
 			if u.slug == "prologue_fallback" {
 				paras = append(paras, Paragraph{
 					Tick:     u.tick,
-					Date:     input.Clock.Format(u.tick),
+					Date:     input.Clock.FormatLang(u.tick, lang),
 					AgeYears: u.age,
 					Text:     renderPrologueSentence(r, input, u.tick, u.age),
 				})
@@ -118,7 +118,7 @@ func Build(input BuildInput) LifeBook {
 			lastU := rawUnits[i-1]
 			paras = append(paras, Paragraph{
 				Tick:     u.tick,
-				Date:     input.Clock.Format(u.tick),
+				Date:     input.Clock.FormatLang(u.tick, lang),
 				AgeYears: u.age,
 				Text:     strings.Join(sentences, " "),
 				Tone:     tone,

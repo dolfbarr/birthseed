@@ -121,6 +121,18 @@ func TestResolveNationalityForGender(t *testing.T) {
 		t.Fatal("expected non-empty LUX non_binary origin")
 	}
 
+	_, tonNB := statsdb.ResolveNationalityForGender("TON", "non_binary")
+	if tonNB != "С Тонга" {
+		t.Fatalf("non_binary TON mismatch: got %q, want %q", tonNB, "С Тонга")
+	}
+
+	// Non-Slavic (Turkish) female relative keeps invariant surname (no -а/-ова appended to Шахин/Айдын).
+	isFem := true
+	trRel := statsdb.GenerateRelativeIdentity(kernel.NewRNG(55, 1), "TUR", "Sahin", "Шахин", &isFem)
+	if trRel.LastNameEN != "Sahin" || trRel.LastNameRU != "Шахин" {
+		t.Fatalf("Turkish female surname mutated: EN=%q RU=%q", trRel.LastNameEN, trRel.LastNameRU)
+	}
+
 	// Generic ZZZ fallback for non_binary avoids gendered Гражданин/Гражданка.
 	enZZZ, ruZZZ := statsdb.ResolveNationalityForGender("ZZZ", "non_binary")
 	if strings.Contains(enZZZ, "ZZZ") || ruZZZ != "Житель" {
@@ -144,6 +156,12 @@ func TestPatronymicFromFather(t *testing.T) {
 		{"Дмитрий", true, "Дмитриевна"},
 		{"Василий", false, "Васильевич"},
 		{"Василий", true, "Васильевна"},
+		{"Евгений", false, "Евгеньевич"},
+		{"Евгений", true, "Евгеньевна"},
+		{"Юрий", false, "Юрьевич"},
+		{"Юрий", true, "Юрьевна"},
+		{"Виталий", false, "Витальевич"},
+		{"Виталий", true, "Витальевна"},
 		{"Игорь", false, "Игоревич"},
 		{"Игорь", true, "Игоревна"},
 		{"Илья", false, "Ильич"},

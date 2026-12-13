@@ -176,8 +176,8 @@ func TestClockCalendars(t *testing.T) {
 	if c.Year(0) != 2026 || c.SubUnit(0) != 1 || c.Quarter(0) != 1 || !c.IsQuarterBoundary(0) {
 		t.Fatalf("unexpected tick 0 clock: %+v", c)
 	}
-	if c.Format(3) != "2026-04 (Q2)" || !c.IsQuarterBoundary(3) {
-		t.Fatalf("unexpected tick 3 format: %s", c.Format(3))
+	if c.Format(3) != "2026-04 (Q2)" || c.FormatLang(3, "ru") != "2026-04 (2 кв.)" || !c.IsQuarterBoundary(3) {
+		t.Fatalf("unexpected tick 3 format: %s / %s", c.Format(3), c.FormatLang(3, "ru"))
 	}
 	if c.IsQuarterBoundary(4) {
 		t.Fatal("tick 4 should not be quarter boundary")

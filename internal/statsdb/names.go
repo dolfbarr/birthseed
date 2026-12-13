@@ -79,7 +79,7 @@ var culturePools = map[string]culturePool{
 			{"Caleb", "Калеб"},
 			{"Chloe", "Хлоя"},
 			{"Lucas", "Лукас"},
-			{"Grace", "Грейс"},
+			{"Abigail", "Эбигейл"},
 			{"Samuel", "Сэмюэл"},
 			{"Emily", "Эмили"},
 		},
@@ -417,7 +417,7 @@ var culturePools = map[string]culturePool{
 			{"Gabriele", "Габриэле"},
 			{"Beatrice", "Беатриче"},
 			{"Federico", "Федерико"},
-			{"Chiara", "Кьяра"},
+			{"Camilla", "Камилла"},
 		},
 		last: []biName{
 			{"Conti", "Конти"},
@@ -1299,7 +1299,7 @@ var neutralOriginRU = map[string]string{
 	"LAO": "Из Лаоса", "MNG": "Из Монголии", "KGZ": "Из Кыргызстана", "TJK": "Из Таджикистана",
 	"TKM": "Из Туркменистана", "AFG": "Из Афганистана", "BRN": "Из Брунея", "BTN": "Из Бутана",
 	"MDV": "С Мальдив", "TLS": "Из Восточного Тимора", "PNG": "Из Папуа — Новой Гвинеи", "FJI": "С Фиджи",
-	"SLB": "С Соломоновых Островов", "VUT": "Из Вануату", "WSM": "С Самоа", "TON": "С Тонги",
+	"SLB": "С Соломоновых Островов", "VUT": "Из Вануату", "WSM": "С Самоа", "TON": "С Тонга",
 	"MAC": "Из Макао", "PRK": "Из КНДР",
 	// MENA
 	"ARE": "Из ОАЭ", "SAU": "Из Саудовской Аравии", "ISR": "Из Израиля", "EGY": "Из Египта",
@@ -1406,7 +1406,7 @@ func PatronymicFromFather(fatherFirstRU string, female bool) string {
 	switch {
 	case strings.HasSuffix(low, "ий"):
 		stem := string(rs[:len(rs)-2])
-		if low == "георгий" || low == "юрий" || low == "дмитрий" || low == "аркадий" || low == "геннадий" || low == "евгений" || low == "виталий" {
+		if low == "георгий" || low == "дмитрий" || low == "аркадий" || low == "геннадий" {
 			mForm, fForm = stem+"иевич", stem+"иевна"
 		} else {
 			mForm, fForm = stem+"ьевич", stem+"ьевна"
@@ -1445,12 +1445,12 @@ func inferSlavicDeclensionClass(lastEN, lastRU, culture string) string {
 			return "slavic_adjectival"
 		}
 	}
-	for _, suf := range []string{"ов", "ев", "ёв", "ин", "ын", "ова", "ева", "ёва", "ина", "ына"} {
-		if strings.HasSuffix(lastRU, suf) {
-			return "slavic_possessive"
+	if isSlavicDeclensionCulture(culture) {
+		for _, suf := range []string{"ов", "ев", "ёв", "ин", "ын", "ова", "ева", "ёва", "ина", "ына"} {
+			if strings.HasSuffix(lastRU, suf) {
+				return "slavic_possessive"
+			}
 		}
-	}
-	if culture == "east_slavic" || culture == "balkan_slavic" {
 		for _, suf := range []string{"ov", "ev", "in", "yn", "ova", "eva", "ina", "yna"} {
 			if strings.HasSuffix(lowerEN, suf) {
 				return "slavic_possessive"
@@ -1458,6 +1458,15 @@ func inferSlavicDeclensionClass(lastEN, lastRU, culture string) string {
 		}
 	}
 	return ""
+}
+
+func isSlavicDeclensionCulture(culture string) bool {
+	switch culture {
+	case "east_slavic", "west_slavic", "balkan_slavic", "volga_tatar", "north_caucasus", "central_asian_turkic":
+		return true
+	default:
+		return false
+	}
 }
 
 // InflectSurnameEN applies bi-directional EN Slavic surname inflection:

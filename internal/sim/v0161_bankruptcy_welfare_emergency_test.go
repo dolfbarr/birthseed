@@ -72,7 +72,7 @@ func TestV0161SurvivalCommandsWelfareBankruptcyAndEmergencyHousing(t *testing.T)
 	if !eng.QueryHUD("en", "").WelfareActive || !eng.QueryHUD("en", "").EmergencyHousing {
 		t.Fatalf("expected HUD WelfareActive and EmergencyHousing badges, got %+v", eng.QueryHUD("en", ""))
 	}
-	if eng.QueryHUD("ru", "").HousingModeText != "Кризисное жильё" {
+	if eng.QueryHUD("ru", "").HousingModeText != "Экстренное жильё" {
 		t.Fatalf("expected RU HousingEmergency mode label, got %q", eng.QueryHUD("ru", "").HousingModeText)
 	}
 	cf := eng.QueryCashflow("en")

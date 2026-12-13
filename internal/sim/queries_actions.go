@@ -770,7 +770,7 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Category: ActionCatWellness,
 			Order:    60,
 			Kind:     ActionKindCommand,
-			Title:    pick("Toggle Psychotherapy Sessions (4 BW)", "Психотерапия (вкл/выкл · 4 слота)"),
+			Title:    pick("Toggle Psychotherapy Sessions (4 BW)", "Психотерапия (вкл/выкл · 4 нагр.)"),
 			Subtitle: pick("Stress attenuation & mental health remission", "Буфер стресса и ремиссия тревоги/депрессии"),
 			Keywords: "therapy psychotherapy counseling mental stress психотерапия психолог",
 			Command:  hubCmd(CmdAttendTherapy, nil),
@@ -836,7 +836,7 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Category: ActionCatWellness,
 			Order:    100,
 			Kind:     ActionKindCommand,
-			Title:    pick("Adopt a Dog (+3 BW · Stress Buffer)", "Завести собаку (+3 слота · буфер стресса)"),
+			Title:    pick("Adopt a Dog (+3 BW · Stress Buffer)", "Завести собаку (+3 нагр. · буфер стресса)"),
 			Subtitle: pick("Warmth & resilience against severe stress spikes", "Тепло и защита от тяжёлых скачков стресса"),
 			Keywords: "adopt pet dog companion собака питомец",
 			Command:  hubCmd(CmdAdoptPet, AdoptPetPayload{Species: "dog"}),
@@ -847,7 +847,7 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Category: ActionCatWellness,
 			Order:    110,
 			Kind:     ActionKindCommand,
-			Title:    pick("Adopt a Cat (+3 BW · Stress Buffer)", "Завести кошку (+3 слота · буфер стресса)"),
+			Title:    pick("Adopt a Cat (+3 BW · Stress Buffer)", "Завести кошку (+3 нагр. · буфер стресса)"),
 			Subtitle: pick("Lower monthly upkeep · Calm companion support", "Ниже расходы в месяц · Спокойная поддержка"),
 			Keywords: "adopt pet cat companion кошка питомец",
 			Command:  hubCmd(CmdAdoptPet, AdoptPetPayload{Species: "cat"}),
@@ -930,7 +930,7 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Order:    210,
 			Kind:     ActionKindCommand,
 			Title:    pick("Advance Hobby Commitment Tier", "Повысить уровень хобби"),
-			Subtitle: pick("Casual 6 BW -> Youth/Comp 12 BW -> National/Elite 18 BW", "Любительский 6 BW -> Соревноват. 12 BW -> Элитный 18 BW"),
+			Subtitle: pick("Casual 6 BW -> Youth/Comp 12 BW -> National/Elite 18 BW", "Любительский 6 нагр. -> Соревноват. 12 нагр. -> Элитный 18 нагр."),
 			Keywords: "upgrade advance hobby team academy squad уровень хобби секция сборная",
 			Command:  hubCmd(CmdUpgradeHobbyTier, nil),
 			MinAge:   10,
@@ -974,20 +974,20 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 		discName := e.RenderTextRef(lang, kernel.NewTextRef("modern.hobby.discipline."+disc, nil))
 		domName := e.RenderTextRef(lang, kernel.NewTextRef("modern.hobby.domain."+spec.Domain, nil))
 		subEN := "6 BW/mo · builds skill toward mastery & career/scholarship hooks"
-		subRU := "6 BW/мес. · развивает навык, стипендии и карьерные бонусы"
+		subRU := "6 нагр./мес. · развивает навык, стипендии и карьерные бонусы"
 		switch disc {
 		case modern.HobbyBasketball, modern.HobbyFootball, modern.HobbyTennis, modern.HobbySwimming:
 			subEN = "6 BW/mo · builds sports skill toward Athletic Scholarship & Pro"
-			subRU = "6 BW/мес. · качает спорт к стипендии и про-карьере"
+			subRU = "6 нагр./мес. · качает спорт к стипендии и про-карьере"
 		case modern.HobbyWriting, modern.HobbyMusic, modern.HobbyDesign:
 			subEN = "6 BW/mo · unlocks published works, royalties & Creative careers"
-			subRU = "6 BW/мес. · открывает публикации, роялти и творческую карьеру"
+			subRU = "6 нагр./мес. · открывает публикации, роялти и творческую карьеру"
 		case modern.HobbyCoding, modern.HobbyRobotics:
 			subEN = "6 BW/mo · STEM olympiad scholarships, tech waiver & +15% startup prod"
-			subRU = "6 BW/мес. · STEM-олимпиады, доступ к IT и +15% прод. стартапа"
+			subRU = "6 нагр./мес. · STEM-олимпиады, доступ к IT и +15% прод. стартапа"
 		case modern.HobbyChess:
 			subEN = "6 BW/mo · unlocks Grandmaster career ladder & +5% Quant/Finance odds"
-			subRU = "6 BW/мес. · путь гроссмейстера и +5% к финансам/теху"
+			subRU = "6 нагр./мес. · путь гроссмейстера и +5% к финансам/теху"
 		}
 		specs = append(specs, ActionSpec{
 			ID:       "wellness:hobby_" + disc,
@@ -1147,7 +1147,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		IntentID: "dating_profile",
 		MinAge:   18,
 	})
-	togTitle := pick("Activate Online Dating Profile (4 BW)", "Включить анкету знакомств (4 ВР)")
+	togTitle := pick("Activate Online Dating Profile (4 BW)", "Включить анкету знакомств (4 нагр.)")
 	if soc.DatingProfile.Active {
 		togTitle = pick("Pause Online Dating Profile", "Поставить анкету на паузу")
 	}
@@ -2445,7 +2445,7 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 			Order:    24,
 			Kind:     ActionKindCommand,
 			Title:    pick("Pause Fluency Course: "+mob.ActiveCourseLangName, "Остановить курс: "+mob.ActiveCourseLangName),
-			Subtitle: pick("Stop active 6 BW/mo course", "Остановить активное обучение (6 ЕВ/мес.)"),
+			Subtitle: pick("Stop active 6 BW/mo course", "Остановить активное обучение (6 нагр./мес.)"),
 			Keywords: "fluency course study pause foreign курс обучение беглость язык",
 			Command:  hubCmd(CmdTakeLanguageCourse, TakeLanguageCoursePayload{LanguageID: ""}),
 		})
@@ -2456,7 +2456,7 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 			Order:    24,
 			Kind:     ActionKindCommand,
 			Title:    pick("Study "+nextLangName+" (Course)", "Изучать "+nextLangName+" (Курс)"),
-			Subtitle: pick("6 BW/mo · reaches C1 (85%)", "6 ЕВ/мес. · до уровня C1 (85%)"),
+			Subtitle: pick("6 BW/mo · reaches C1 (85%)", "6 нагр./мес. · до уровня C1 (85%)"),
 			Keywords: "fluency course study english spanish german mandarin foreign speak курс обучение беглость язык",
 			Command:  hubCmd(CmdTakeLanguageCourse, TakeLanguageCoursePayload{LanguageID: nextLangID}),
 		})

@@ -214,7 +214,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 		if compact {
 			titleW = 19
 		}
-		bwLbl := pickLang(ru, "BW", "ЕВ")
+		bwLbl := pickLang(ru, "BW", "нагр.")
 		yrLbl := pickLang(ru, "y+", "л+")
 		perMo := pickLang(ru, "/mo", "/м")
 		for i, r := range cv.Ladder {

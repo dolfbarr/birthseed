@@ -19,6 +19,7 @@ const (
 	CmdChangeName         = "change_name"
 	CmdChangeBelief       = "change_belief"
 	CmdChurchTaxOptOut    = "church_tax_opt_out"
+	CmdSetPronounPolicy   = "set_pronoun_policy"
 )
 
 func registerV0131IdentityCommands(e *Engine) {
@@ -28,6 +29,7 @@ func registerV0131IdentityCommands(e *Engine) {
 	e.RegisterCommand(CmdChangeName, &changeNameHandler{eng: e})
 	e.RegisterCommand(CmdChangeBelief, &changeBeliefHandler{eng: e})
 	e.RegisterCommand(CmdChurchTaxOptOut, &churchTaxOptOutHandler{eng: e})
+	e.RegisterCommand(CmdSetPronounPolicy, &setPronounPolicyHandler{eng: e})
 }
 
 // --- 1. CmdEnterCivilUnion ---
@@ -1095,6 +1097,92 @@ func (h *churchTaxOptOutHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	}
 	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.church_tax_opt_out", nil), nil)
 	return nil
+}
+
+// --- 6b. CmdSetPronounPolicy ---
+
+// SetPronounPolicyPayload configures whether retroactive Chronicle/Book lines
+// render using the actor's current identity pronouns or historical per-tick identity.
+type SetPronounPolicyPayload struct {
+	Policy string `json:"policy"` // "current" | "historical"
+}
+
+type setPronounPolicyPlan struct {
+	ActorID kernel.EntityID
+	Policy  string
+}
+
+type setPronounPolicyHandler struct{ eng *Engine }
+
+func normalizePronounPolicyValue(raw string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "current":
+		return "current", true
+	case "historical":
+		return "historical", true
+	default:
+		return "", false
+	}
+}
+
+func pronounPolicyLabelRef(policy string) *kernel.TextRef {
+	if policy == "historical" {
+		return bilingualRef("Historical Per-Tick", "По эпохам (истор.)")
+	}
+	return bilingualRef("Current Identity", "Текущая идентичность")
+}
+
+func (h *setPronounPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p SetPronounPolicyPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	next, ok := normalizePronounPolicyValue(p.Policy)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: invalid pronoun policy %q", ErrInvalidCommand, p.Policy)
+	}
+	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	cur := "current"
+	if pc.PronounPolicy == "historical" {
+		cur = "historical"
+	}
+	return ActionPlan{
+		CommandType: CmdSetPronounPolicy,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:     kernel.NewTextRef("modern.cmd.set_pronoun_policy", nil),
+			Before:    cur,
+			BeforeRef: pronounPolicyLabelRef(cur),
+			After:     next,
+			AfterRef:  pronounPolicyLabelRef(next),
+			Delta:     next,
+			DeltaRef:  pronounPolicyLabelRef(next),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: setPronounPolicyPlan{
+			ActorID: actor.ID,
+			Policy:  next,
+		},
+	}, nil
+}
+
+func (h *setPronounPolicyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(setPronounPolicyPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid set_pronoun_policy plan", ErrInvalidCommand)
+	}
+	actor := ctx.State.Entities.Get(p.ActorID)
+	if actor == nil {
+		return fmt.Errorf("%w: missing actor", ErrInvalidCommand)
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if !hasPC {
+		return fmt.Errorf("%w: missing PersonComponent", ErrInvalidCommand)
+	}
+	pc.PronounPolicy = p.Policy
+	return kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 }
 
 // --- 7. v0.13.1 Identity, Belief & Law Exposure Storylet Resolvers ---

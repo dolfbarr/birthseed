@@ -51,8 +51,6 @@ strings:
     text: "{{.Sector}} Corp #{{.Num}} ({{.City}})"
   modern.market.name:
     text: "{{.Country}} {{.Sector}} Index"
-  modern.person.player:
-    text: "Protagonist"
   modern.chron.policy_rate:
     text: "{{.Country}} bank rate: {{.NewRate}}%"
   modern.cause.taylor_rule:
@@ -387,14 +385,6 @@ strings:
     text: "Equity Exit Proceeds"
   modern.delta.corp_debt:
     text: "Corporate Debt"
-  modern.person.peer:
-    text: "Peer #{{.Num}} ({{.City}})"
-  modern.person.contact:
-    text: "Contact #{{.Num}} ({{.City}})"
-  modern.person.spouse:
-    text: "Partner ({{.City}})"
-  modern.person.child:
-    text: "Heir #{{.Num}}"
   modern.chron.milestone_peers:
     text: "Turned {{.Age}} — caught up with {{.Peers}} peers from your generation"
   modern.chron.social_action:
@@ -1019,16 +1009,12 @@ strings:
     text: "Promoted up the career ladder to {{.Role}}."
   modern.chron.laid_off:
     text: "Your position as {{.Role}} was eliminated during restructuring."
-  modern.cause.restructuring:
-    text: "Employer financial distress or regional labor contraction"
   modern.chron.campaign_launched:
     text: "Launched a targeted {{.Campaign}} campaign — new tiered leads arrived on your Desk."
   modern.odds.aptitude:
     text: "Academic aptitude & talents"
   modern.odds.tertiary_access:
     text: "Regional university access"
-  modern.odds.degree_match:
-    text: "Matching degree credential"
   modern.delta.degree:
     text: "Degree Program"
   modern.delta.school:
@@ -1954,8 +1940,6 @@ strings:
     text: "Tip: Earn a {{.Degree}} ({{.Track}}) to unlock more roles in this field."
   modern.job_filter.hint_experience:
     text: "Tip: Build 1+ yr experience or higher Education to unlock senior {{.Track}} roles."
-  modern.job_filter.hint_fallback:
-    text: "No unlocked {{.Track}} roles yet — showing best open alternatives."
   modern.career.business_owner:
     forms:
       one: "Business Owner ({{.Count}} firm)"
@@ -2157,8 +2141,6 @@ strings:
     text: "Business & Management degree"
   modern.odds.policy_faculty:
     text: "Public Policy & Diplomacy degree"
-  modern.odds.humanities_faculty:
-    text: "Humanities & Languages affinity"
   modern.delta.publication:
     text: "Academic Paper"
   modern.delta.patent:
@@ -2251,16 +2233,6 @@ strings:
     text: "Extreme allostatic overload forced emergency medical stabilization."
   modern.story.stress_break_3.choice_stabilize:
     text: "Begin forced medical recovery"
-  modern.story.moonlighting.title:
-    text: "Employer Conflict Notice"
-  modern.story.moonlighting.body:
-    text: "Splitting focus with a self-managed company is hurting your day-job performance."
-  modern.story.moonlighting.choice_resign:
-    text: "Resign from your day job to focus on your firm"
-  modern.story.moonlighting.choice_hire_gm:
-    text: "Delegate company operations or step back"
-  modern.story.moonlighting.choice_risk:
-    text: "Keep juggling both and risk termination"
   modern.background.extreme_poverty:
     text: "Severe-poverty household"
   modern.background.working_class:
@@ -2273,20 +2245,6 @@ strings:
     text: "Ultra-wealthy dynasty"
   modern.earned.resilient:
     text: "Resilient"
-  modern.coping.journaling:
-    text: "Reflective Journaling"
-  modern.coping.exercise_outlet:
-    text: "Active Fitness Outlet"
-  modern.coping.confidant:
-    text: "Trusted Confidant"
-  modern.coping.comfort_spending:
-    text: "Comfort Spending"
-  modern.coping.workaholic_numbing:
-    text: "Workaholic Numbing"
-  modern.coping.substance_use:
-    text: "Unhealthy Coping Habit"
-  modern.coping.cynical_detachment:
-    text: "Cynical Detachment"
   modern.uni_tier.tier_1_global_elite:
     text: "Tier 1: Global Top-50 Elite"
   modern.uni_tier.tier_2_national_flagship:
@@ -2613,10 +2571,6 @@ strings:
     text: "Acute Illness"
   modern.cause.injury_recovery:
     text: "Injury Recovery"
-  modern.cause.chronic_condition:
-    text: "Chronic Condition"
-  modern.factor.base_age:
-    text: "Age Baseline"
   modern.factor.country_risk:
     text: "Country Disease Risk"
   modern.factor.overwork:
@@ -2687,8 +2641,6 @@ strings:
     text: "Medical Leave"
   modern.delta.pet:
     text: "Companion Pet"
-  modern.delta.bio_age:
-    text: "Biological Age"
   modern.pet.species.dog:
     text: "dog"
   modern.pet.species.cat:
@@ -3208,16 +3160,12 @@ strings:
     text: "Exaggerated bio mismatch"
   modern.odds.cohabiting:
     text: "Living together"
-  modern.delta.romance:
-    text: "Romance"
   modern.delta.stage:
     text: "Relationship Stage"
   modern.delta.dating_profile:
     text: "Dating Profile"
   modern.delta.dating_boost:
     text: "Dating Boost"
-  modern.delta.compatibility:
-    text: "Compatibility"
   modern.friend_ctx.workplace:
     text: "Workplace"
   modern.friend_ctx.mutual_intro:
@@ -3226,10 +3174,6 @@ strings:
     text: "Hobby Club"
   modern.friend_ctx.nightlife:
     text: "City Nightlife"
-  modern.err.marry_requires_partner:
-    text: "Select an engaged partner or long-term close partner (cannot marry a stranger)."
-  modern.err.marry_requires_engagement:
-    text: "Marriage requires being engaged (or exclusive/cohabiting with Trust >= 75)."
   modern.chron.dating_profile_on:
     text: "Activated online dating profile ({{.Platform}}, {{.Intent}})."
   modern.chron.dating_profile_off:
@@ -3297,7 +3241,7 @@ strings:
   modern.story.romance_dating_catfish.scam_body:
     text: "{{.Target}} avoids video verification and suddenly asks for an urgent {{.Amount}} travel transfer to meet you."
   modern.story.romance_dating_catfish.choice_report_block:
-    text: "Report & Block safely ($0 loss)"
+    text: "Report & Block safely (no loss)"
   modern.story.romance_dating_catfish.choice_confront:
     text: "Confront them and walk away"
   modern.story.romance_dating_catfish.choice_give_chance:
@@ -3402,12 +3346,6 @@ strings:
     text: "Trial Separation"
   modern.romance_kind.divorce:
     text: "File Divorce"
-  modern.reloc_plan.move_together:
-    text: "Move Together"
-  modern.reloc_plan.long_distance:
-    text: "Long-Distance (LDR)"
-  modern.reloc_plan.split_up:
-    text: "Part Ways"
   modern.delta.finance_mode:
     text: "Household Finances"
   modern.delta.strain:
@@ -3416,8 +3354,6 @@ strings:
     text: "Spousal Support"
   modern.err.finance_requires_partner:
     text: "Partner finances require a living cohabiting or married partner."
-  modern.err.finance_cooldown:
-    text: "Household finance scheme can be changed once every 6 months ({{.Months}}m remaining)."
   modern.err.supporter_insufficient:
     text: "Designated supporter lacks sufficient income or liquidity cushion to sustain partner support."
   modern.err.partner_supported_trust:
@@ -3509,7 +3445,7 @@ strings:
   modern.story.romance_temptation.body:
     text: "Prolonged distance and strain with {{.Target}} bring an unexpected moment of outside temptation."
   modern.story.romance_temptation.choice_faithful:
-    text: "Stay faithful & step back ($0, +Trust, -Strain)"
+    text: "Stay faithful & step back (+Trust, -Strain)"
   modern.story.romance_temptation.choice_counseling:
     text: "Confess struggles & seek counseling"
   modern.story.romance_temptation.choice_betray:
@@ -3574,8 +3510,6 @@ strings:
     text: "Add Poly Partner"
   modern.cmd.close_relationship:
     text: "Return to Monogamy"
-  modern.cmd.set_contraception:
-    text: "Contraception Stance"
   modern.err.already_pregnant:
     text: "Already pregnant or in 3-month postpartum recovery."
   modern.err.already_married:
@@ -3631,7 +3565,7 @@ strings:
   modern.story.affair_discovery.body:
     text: "Suspicious clues around {{.Lover}} have triggered an urgent confrontation with {{.Target}}."
   modern.story.affair_discovery.choice_confess:
-    text: "Confess & seek repair ($0, heavy Trust loss)"
+    text: "Confess & seek repair (heavy Trust loss)"
   modern.story.affair_discovery.choice_deny:
     text: "Deny & cover up (risky CHA roll)"
   modern.story.affair_discovery.choice_leave:
@@ -3686,8 +3620,6 @@ strings:
     text: "Keep clear separate-property boundaries"
   ui.contraception.title:
     text: "Contraception & Family Planning"
-  ui.pregnancy.expecting:
-    text: "Expecting ({{.Months}}m)"
   modern.rel.teacher:
     text: "Teacher"
   modern.rel.coach:
@@ -3766,12 +3698,6 @@ strings:
     text: "Mentor Guidance"
   modern.give.gift_support:
     text: "Gift Support"
-  modern.cmd.set_social_priority:
-    text: "Set Social Circle Priority"
-  modern.cmd.set_contact_pin:
-    text: "Toggle Contact VIP Pin"
-  modern.cmd.network_give:
-    text: "Invest Reciprocity Favor"
   modern.cmd.ask_recommendation:
     text: "Ask Letter / Career Referral"
   modern.cmd.request_intro:
@@ -3868,10 +3794,6 @@ strings:
     text: "Keep competitive edge (+Strain)"
   ui.social_circles.title:
     text: "Priority Social Circles & Networking"
-  ui.wealth_tier.dependent:
-    text: "Dependent / Student"
-  ui.wealth_tier.retiree:
-    text: "Retired"
   ui.wealth_tier.modest:
     text: "Modest"
   ui.wealth_tier.comfortable:
@@ -3970,8 +3892,6 @@ strings:
     text: "Residency-Only Recog."
   modern.law.frec.unrecognized:
     text: "Foreign Union Unrecognized"
-  modern.law.expr_restricted:
-    text: "Public Expression Curbs"
   modern.law.discreet_recommended:
     text: "Discreet Mode Recommended"
   modern.cmd.enter_civil_union:
@@ -3986,8 +3906,8 @@ strings:
     text: "Reflect / Change Belief"
   modern.cmd.church_tax_opt_out:
     text: "Formal Church Exit (Opt Out)"
-  modern.cmd.stepchild_adopt:
-    text: "Adopt Partner's Child"
+  modern.cmd.set_pronoun_policy:
+    text: "Chronicle Pronoun Policy"
   modern.err.samesex_union_not_recognized:
     text: "Same-sex marriage or civil union is not legally recognized under host law."
   modern.err.samesex_union_criminalized:
@@ -4012,10 +3932,6 @@ strings:
     text: "Host surrogacy law requires legal marriage."
   modern.err.surrogacy_citizen_required:
     text: "Host surrogacy law restricts domestic access to citizens or residents."
-  modern.compat.shared_faith:
-    text: "Shared Faith"
-  modern.compat.interfaith_gap:
-    text: "Interfaith Values Gap"
   modern.chron.civil_union_registered:
     text: "Registered legal civil union with {{.Partner}}."
   modern.chron.discreet_toggled:
@@ -4028,8 +3944,6 @@ strings:
     text: "Updated personal belief outlook: {{.Belief}}."
   modern.chron.church_tax_opt_out:
     text: "Filed formal church registry opt-out (Kirchenaustritt); surcharge ends next month."
-  modern.chron.belief_switched_youth:
-    text: "{{.Name}} shifted adult worldview outlook."
   modern.story.belief_crossroads.title:
     text: "Adult Worldview Reflection"
   modern.story.belief_crossroads.body:
@@ -4082,18 +3996,8 @@ strings:
     text: "Remain & formally contest the inquiry (+Stress)"
   ui.identity.title:
     text: "Identity, Heritage & Host Family Law"
-  ui.identity.host_law:
-    text: "Host Identity & Family Law"
-  ui.identity.citizenship:
-    text: "Citizenship"
-  ui.identity.heritage:
-    text: "Heritage"
-  ui.identity.belief:
-    text: "Belief"
   ui.identity.congregation_load:
     text: "Congregation (+3 Load)"
-  ui.identity.church_tax:
-    text: "Church Tax"
   ui.bio_sex.male:
     text: "Male"
   ui.bio_sex.female:
@@ -4150,8 +4054,6 @@ strings:
     text: "Request 3 Additional Months to Prepare Nursery & Finances"
   modern.story.adoption_match.choice_withdraw:
     text: "Withdraw Application (35% Fee Refund)"
-  modern.cmd.family_plan:
-    text: "Family Planning"
   modern.cmd.end_parental_leave_early:
     text: "End Parental Leave Early"
   modern.delta.family_plan:
@@ -4282,14 +4184,6 @@ strings:
     text: "Complete Full Ownership Handover (Continuity Bonus)"
   modern.story.family_business_handover.choice_advisor:
     text: "Remain Non-Executive Advisor (Retain Ownership, -Stress)"
-  modern.cmd.set_will:
-    text: "Formal Will & Guardianship"
-  modern.cmd.assign_business_heir:
-    text: "Designate Business Heir"
-  modern.cmd.handover_business:
-    text: "Hand Over Family Business"
-  modern.cmd.manage_term_life:
-    text: "Term Life Insurance"
   modern.delta.term_life:
     text: "Term Life Coverage"
   modern.delta.will_probate:
@@ -4321,7 +4215,7 @@ strings:
   modern.chron.term_life_enrolled:
     text: "Enrolled in {{.Tier}} Term Life Insurance ({{.Face}} coverage until age 65)."
   modern.chron.term_life_cancelled:
-    text: "Cancelled Term Life policy with $0 surrender fee."
+    text: "Cancelled Term Life policy with no surrender fee."
   modern.chron.term_life_expired:
     text: "Term Life policy expired cleanly upon reaching age 65."
   modern.chron.term_life_payout:
@@ -4356,10 +4250,6 @@ strings:
     text: "Wills, Estate & Term Life"
   ui.actions.item.biz_handover:
     text: "Assign Business Heir / Handover"
-  modern.cmd.apply_visa:
-    text: "Apply for Visa / Permit"
-  modern.cmd.take_language_course:
-    text: "Language Course"
   modern.cmd.apply_naturalization:
     text: "Citizenship Naturalization"
   modern.visa.citizen:
@@ -4492,8 +4382,6 @@ strings:
     text: "Citizenship"
   modern.delta.language:
     text: "Language Course"
-  modern.delta.upfront_total:
-    text: "Total Upfront Cost"
   modern.delta.renounce_citizenship:
     text: "Renounce Prior Citizenship"
   modern.odds.passport_tier:
@@ -5054,8 +4942,6 @@ strings:
     text: "Union Membership"
   modern.delta.cola_salary:
     text: "Inflation COLA Salary"
-  modern.housing.mode.emergency:
-    text: "Emergency Housing"
   modern.welfare.tier.strong_nordic_eu:
     text: "Nordic / EU Strong"
   modern.welfare.tier.moderate_oecd:
@@ -5075,9 +4961,9 @@ strings:
   modern.chron.bankruptcy_filed:
     text: "Bankruptcy finalized: {{.Discharged}} unsecured debt discharged; credit reset to 350 for 36 months."
   modern.chron.entered_emergency_housing:
-    text: "Lost stable shelter and entered Distressed / Emergency Housing."
+    text: "Lost stable shelter and entered Emergency Housing."
   modern.chron.exited_emergency_housing:
-    text: "Secured stable housing and recovered from emergency shelter."
+    text: "Secured stable housing and recovered from emergency housing."
   modern.chron.welfare_enrolled:
     text: "Enrolled in {{.Program}} ({{.Monthly}}/mo for up to {{.Months}} months)."
   modern.chron.welfare_ended:
@@ -5092,8 +4978,6 @@ strings:
     text: "Welfare Benefit"
   modern.delta.day_labor:
     text: "Day Labor Earnings"
-  modern.delta.bankruptcy_garnish:
-    text: "Bankruptcy Garnishment"
   modern.story.emergency_outreach.title:
     text: "Outreach Clinic & Crisis Relief"
   modern.story.emergency_outreach.body:
@@ -5224,10 +5108,6 @@ strings:
     text: "View pension vesting, projected payouts, and contribute to tax-advantaged retirement."
   modern.autopilot.action.retirement:
     text: "Retirement Saving"
-  modern.autopilot.action.crime:
-    text: "Underworld Operation"
-  modern.autopilot.action.prison_routine:
-    text: "Prison Routine"
   modern.rel.fixer:
     text: "Fixer / Inside Contact"
   modern.rel.syndicate_contact:
@@ -5434,20 +5314,12 @@ strings:
     text: "Dirty Proceeds"
   modern.delta.illicit_heat:
     text: "Police Heat"
-  modern.delta.underworld_rep:
-    text: "Underworld Rep"
-  modern.delta.bail_escrow:
-    text: "Bail Escrow"
   modern.delta.criminal_record:
     text: "Criminal Record"
-  modern.delta.custody_term:
-    text: "Sentence Term"
   modern.delta.prison_routine:
     text: "Prison Routine"
   modern.delta.syndicate_rank:
     text: "Syndicate Rank"
-  modern.delta.wiretap_evidence:
-    text: "Wiretap Exposure"
   modern.delta.bribe_retainer:
     text: "Monthly Retainer"
   modern.delta.crew_count:
@@ -5456,14 +5328,6 @@ strings:
     text: "Underworld Operations & Justice"
   modern.action.crime_hub.desc:
     text: "Run T1-T3 operations, launder proceeds, manage prison routine, or expunge records."
-  modern.action.prison_routine:
-    text: "Custodial Prison Routine"
-  modern.action.prison_routine.desc:
-    text: "Select GED study, workshop labor, yard fitness, or cellblock hustle while incarcerated."
-  modern.action.expungement:
-    text: "Petition Record Expungement"
-  modern.action.expungement.desc:
-    text: "Seal an eligible past conviction after waiting out the statutory clean period."
   modern.chron.crime_success:
     text: "Executed {{.Op}} — cleared {{.Amount}} in dirty proceeds."
   modern.chron.crime_botched:
@@ -5515,13 +5379,13 @@ strings:
   modern.story.criminal_arrest_booking.title:
     text: "Arrest & Pretrial Booking"
   modern.story.criminal_arrest_booking.body:
-    text: "Detectives booked you for {{.Op}} (Bail set at {{.Bail}}). Choose bail release, a 10% bail bondsman, or $0 pretrial detention."
+    text: "Detectives booked you for {{.Op}} (Bail set at {{.Bail}}). Choose bail release, a 10% bail bondsman, or free pretrial detention."
   modern.story.criminal_arrest_booking.bail:
     text: "Post full bail escrow ({{.Bail}}, refunded at court)"
   modern.story.criminal_arrest_booking.bondsman:
     text: "Pay 10% bail bondsman fee ({{.BondFee}}, Credit -15)"
   modern.story.criminal_arrest_booking.detained:
-    text: "Wait in pretrial custody ($0, credited 1:1 to sentence)"
+    text: "Wait in pretrial custody (no bail, credited 1:1 to sentence)"
   modern.story.criminal_court_hearing.title:
     text: "Criminal Court Arraignment & Trial"
   modern.story.criminal_court_hearing.body:
@@ -5535,7 +5399,7 @@ strings:
   modern.story.prison_parole_hearing.body:
     text: "With {{.Served}} months served, the parole panel reviews your conduct, education progress, and post-release plan ({{.Odds}}% approval odds)."
   modern.story.prison_parole_hearing.argue:
-    text: "Present rehabilitation record & re-entry plan ($0)"
+    text: "Present rehabilitation record & re-entry plan (free)"
   modern.story.prison_parole_hearing.counsel:
     text: "Retain parole counsel to argue release"
   modern.story.prison_yard_conflict.title:
@@ -5543,37 +5407,37 @@ strings:
   modern.story.prison_yard_conflict.body:
     text: "A block crew corners you after recreation demanding commissary tribute."
   modern.story.prison_yard_conflict.stand:
-    text: "Stand your ground ($0, Physique/Willpower check)"
+    text: "Stand your ground (no cost, Physique/Willpower check)"
   modern.story.prison_yard_conflict.pay:
     text: "Pay commissary tribute to keep peace"
   modern.story.prison_yard_conflict.guards:
-    text: "Report threat to custodial guards ($0, +Good Behavior)"
+    text: "Report threat to custodial guards (+Good Behavior)"
   modern.story.prison_legal_clinic.title:
     text: "Prison Law Library Clinic"
   modern.story.prison_legal_clinic.body:
     text: "Volunteer attorneys are holding an afternoon legal clinic in the facility library."
   modern.story.prison_legal_clinic.appeal:
-    text: "File procedural sentence appeal ($0)"
+    text: "File procedural sentence appeal (no fee)"
   modern.story.prison_legal_clinic.tutor:
-    text: "Tutor fellow inmates in the library ($0, +Behavior)"
+    text: "Tutor fellow inmates in the library (+Behavior)"
   modern.story.prison_infirmary_check.title:
     text: "Custodial Infirmary Check"
   modern.story.prison_infirmary_check.body:
     text: "Sustained confinement has worn down your health — medical staff offer triage options."
   modern.story.prison_infirmary_check.free:
-    text: "Use standard facility clinic care ($0)"
+    text: "Use standard facility clinic care (free)"
   modern.story.prison_infirmary_check.private:
     text: "Petition paid specialist care transfer"
   modern.story.prison_infirmary_check.tough:
-    text: "Decline treatment and return to block ($0)"
+    text: "Decline treatment and return to block"
   modern.story.prison_guard_contraband.title:
     text: "Quiet Offer From Guard {{.Target}}"
   modern.story.prison_guard_contraband.body:
     text: "Correctional officer {{.Target}} hints at off-the-books access to phones and outside channels."
   modern.story.prison_guard_contraband.choice_clean:
-    text: "Decline politely and stay clean ($0)"
+    text: "Decline politely and stay clean"
   modern.story.prison_guard_contraband.choice_info:
-    text: "Trade harmless yard rumors for goodwill ($0)"
+    text: "Trade harmless yard rumors for goodwill"
   modern.story.prison_guard_contraband.choice_smuggle:
     text: "Pay for contraband phone & pipeline"
   modern.story.prison_guard_parole.title:
@@ -5581,7 +5445,7 @@ strings:
   modern.story.prison_guard_parole.body:
     text: "With parole review approaching, {{.Target}} offers varying degrees of influence over your custodial dossier."
   modern.story.prison_guard_parole.choice_certify:
-    text: "Request formal conduct & study certification ($0)"
+    text: "Request formal conduct & study certification (no fee)"
   modern.story.prison_guard_parole.choice_scrub:
     text: "Have minor write-ups scrubbed from your file"
   modern.story.prison_guard_parole.choice_escape:
@@ -5591,31 +5455,31 @@ strings:
   modern.story.prison_inmate_wc.body:
     text: "Former financier {{.Target}} splits time between the prison law library and mapping offshore compliance loopholes."
   modern.story.prison_inmate_wc.choice_study:
-    text: "Form a legitimate law & accounting study circle ($0)"
+    text: "Form a legitimate law & accounting study circle"
   modern.story.prison_inmate_wc.choice_budget:
-    text: "Collaborate on commissary budgets & appeal notes ($0)"
+    text: "Collaborate on commissary budgets & appeal notes"
   modern.story.prison_inmate_wc.choice_shell:
-    text: "Learn shell-front laundering blueprints ($0)"
+    text: "Learn shell-front laundering blueprints"
   modern.story.prison_inmate_lt.title:
     text: "Veteran Shot-Caller: {{.Target}}"
   modern.story.prison_inmate_lt.body:
     text: "Syndicate lieutenant {{.Target}} watches the yard closely and tests who can be trusted after release."
   modern.story.prison_inmate_lt.choice_distance:
-    text: "Keep respectful distance and focus on trade certs ($0)"
+    text: "Keep respectful distance and focus on trade certs"
   modern.story.prison_inmate_lt.choice_solidarity:
-    text: "Train together and honor block silence ($0)"
+    text: "Train together and honor block silence"
   modern.story.prison_inmate_lt.choice_sponsor:
-    text: "Run cellblock errands for formal syndicate sponsorship ($0)"
+    text: "Run cellblock errands for formal syndicate sponsorship"
   modern.story.public_expression_citation.title:
     text: "Public Morality Enforcement Notice"
   modern.story.public_expression_citation.body:
     text: "Local authorities issued a citation under public-expression statutes. Switch to discreet mode or face escalated sanctions."
   modern.story.public_expression_citation.discreet:
-    text: "Adopt discreet household profile ($0)"
+    text: "Adopt discreet household profile (no fee)"
   modern.story.public_expression_citation.fine:
     text: "Pay administrative citation fine"
   modern.story.public_expression_citation.contest:
-    text: "Refuse and risk criminal detention ($0)"
+    text: "Refuse and risk criminal detention (no fine paid)"
   modern.chron.laundered_front:
     text: "Laundered {{.Amount}} through {{.Business}} (after {{.FeePct}}% fee)"
   modern.chron.syndicate_joined:
@@ -5671,9 +5535,9 @@ strings:
   modern.story.turf_conflict.title:
     text: "Rival Syndicate Turf Escalation"
   modern.story.turf_conflict.body:
-    text: "Rival crews challenge your bound districts. Negotiate at $0, settle for {{.Fee}}, or enforce directly ({{.Odds}}% success, adds wiretap)."
+    text: "Rival crews challenge your bound districts. Negotiate at no cost, settle for {{.Fee}}, or enforce directly ({{.Odds}}% success, adds wiretap)."
   modern.story.turf_conflict.negotiate:
-    text: "Negotiate territory split ($0, -15% yield 12m)"
+    text: "Negotiate territory split (no fee, -15% yield 12m)"
   modern.story.turf_conflict.payoff:
     text: "Pay off rival enforcers ({{.Fee}})"
   modern.story.turf_conflict.enforce:
@@ -5683,9 +5547,9 @@ strings:
   modern.story.informant_suspicion.body:
     text: "Unusual surveillance hits point toward {{.Target}} cooperating with investigators."
   modern.story.informant_suspicion.cut_ties:
-    text: "Cut ties and pause exposed rackets ($0 safe)"
+    text: "Cut ties and pause exposed rackets (safe)"
   modern.story.informant_suspicion.confront:
-    text: "Run counter-surveillance and confront ($0, INT/CHA roll)"
+    text: "Run counter-surveillance and confront (INT/CHA roll)"
   modern.story.informant_suspicion.silence:
     text: "Eliminate or force flight (+22 wiretap & severe exposure)"
   modern.story.syndicate_audit.title:
@@ -5693,11 +5557,11 @@ strings:
   modern.story.syndicate_audit.body:
     text: "Rising heat suspicion triggered a leadership sit-down questioning your loyalty."
   modern.story.syndicate_audit.omerta:
-    text: "Reaffirm code of silence ($0)"
+    text: "Reaffirm code of silence"
   modern.story.syndicate_audit.tribute:
     text: "Post compensatory tribute ({{.Fee}})"
   modern.story.syndicate_audit.step_down:
-    text: "Step back from syndicate operations ($0)"
+    text: "Step back from syndicate operations"
   modern.story.rico_indictment.title:
     text: "Federal / National Conspiracy Indictment (RICO)"
   modern.story.rico_indictment.body:
@@ -5709,7 +5573,7 @@ strings:
   modern.story.rico_indictment.choice_coop:
     text: "Cooperate & turn State's Witness (§5K1.1, -50% + WITSEC)"
   modern.story.rico_indictment.choice_detained:
-    text: "Decline bail / remanded detention ($0 fallback)"
+    text: "Decline bail / remanded detention (no bail fallback)"
   modern.story.witness_protection.title:
     text: "Witness Security Relocation Offer"
   modern.story.witness_protection.body:
@@ -5719,13 +5583,13 @@ strings:
   modern.story.witness_protection.enter_solo:
     text: "Relocate to {{.City}} solo and sever prior ties"
   modern.story.witness_protection.decline:
-    text: "Decline protection and stay unprotected ($0)"
+    text: "Decline protection and stay unprotected"
   modern.story.inherit_syndicate.title:
     text: "Underworld Legacy Crossroads"
   modern.story.inherit_syndicate.body:
     text: "Your predecessor left behind front firms tied to {{.Syndicate}}. Dismantle cleanly or claim the mantle."
   modern.story.inherit_syndicate.dismantle:
-    text: "Dismantle rackets and preserve clean equity ($0)"
+    text: "Dismantle rackets and preserve clean equity"
   modern.story.inherit_syndicate.claim:
     text: "Claim syndicate mantle and inherit crew"
   modern.story.witsec_retaliation.title:
@@ -5733,9 +5597,9 @@ strings:
   modern.story.witsec_retaliation.body:
     text: "Breaching protection protocols exposed your location to former associates."
   modern.story.witsec_retaliation.evade:
-    text: "Scatter and evade through back alleys ($0)"
+    text: "Scatter and evade through back alleys"
   modern.story.witsec_retaliation.fight:
-    text: "Stand ground against hit squad ($0)"
+    text: "Stand ground against hit squad"
   modern.civic.track.competitive_parliamentary:
     text: "Competitive Parliamentary"
   modern.civic.track.competitive_presidential:
@@ -5812,12 +5676,8 @@ strings:
     text: "Campaign Escrow"
   modern.delta.civic_office:
     text: "Public Office"
-  modern.delta.civic_salary:
-    text: "Public Salary"
   modern.delta.civic_policy:
     text: "Policy Enactment"
-  modern.delta.civic_taskforce:
-    text: "Taskforce Mandate"
   modern.delta.civic_illicit:
     text: "Illicit Campaign Funds"
   modern.odds.civic_war_chest:
@@ -5905,9 +5765,9 @@ strings:
   modern.story.political_scandal.body_purge:
     text: "Central inspectors opened a disciplinary audit into irregular funds and ties. Contested defense odds: {{.Odds}}%; restitution fee: {{.Fee}}."
   modern.story.political_scandal.choice_resign:
-    text: "Resign office immediately to halt indictment ($0, Rep -35)"
+    text: "Resign office immediately to halt indictment (Rep -35)"
   modern.story.political_scandal.choice_fight:
-    text: "Contest inquiry before committee ({{.Odds}}% acquittal odds, $0)"
+    text: "Contest inquiry before committee ({{.Odds}}% acquittal odds)"
   modern.story.political_scandal.choice_settle:
     text: "Pay legal settlement ({{.Fee}}, keep seat under strain)"
   modern.story.civic_kickback.title:
@@ -5915,9 +5775,9 @@ strings:
   modern.story.civic_kickback.body:
     text: "Contractors seeking municipal permits quietly offered {{.Amount}} off the books in exchange for favorable zoning and tender awards."
   modern.story.civic_kickback.choice_refuse:
-    text: "Refuse and report to ethics board ($0, +4 Rep)"
+    text: "Refuse and report to ethics board (+4 Rep)"
   modern.story.civic_kickback.choice_legal:
-    text: "Require transparent public bidding instead ($0)"
+    text: "Require transparent public bidding instead"
   modern.story.civic_kickback.choice_take:
     text: "Accept covert kickback ({{.Amount}}, +25 Heat & scandal risk)"
   modern.story.civic_debate.title:
@@ -5925,21 +5785,21 @@ strings:
   modern.story.civic_debate.body:
     text: "Rivals press your economic record live on prime-time broadcast. Sharp policy mastery yields {{.Odds}}% breakthrough odds."
   modern.story.civic_debate.choice_policy:
-    text: "Lead with fiscal specifics & policy record ({{.Odds}}% breakaway, $0)"
+    text: "Lead with fiscal specifics & policy record ({{.Odds}}% breakaway)"
   modern.story.civic_debate.choice_populist:
-    text: "Deliver bold populist promises (+campaign bump, -3 Rep, $0)"
+    text: "Deliver bold populist promises (+campaign bump, -3 Rep)"
   modern.story.civic_debate.choice_safe:
-    text: "Play cautious consensus talking points ($0)"
+    text: "Play cautious consensus talking points"
   modern.story.civic_reshuffle.title:
     text: "Cabinet Realignment & Reshuffle"
   modern.story.civic_reshuffle.body:
     text: "Low national stability triggered an abrupt leadership reshuffle. Holding your seat odds: {{.Odds}}%."
   modern.story.civic_reshuffle.choice_retire:
-    text: "Step aside gracefully into private sector ($0, safe)"
+    text: "Step aside gracefully into private sector (safe)"
   modern.story.civic_reshuffle.choice_loyal:
-    text: "Pledge loyalty and lobby leadership ({{.Odds}}% retain, $0)"
+    text: "Pledge loyalty and lobby leadership ({{.Odds}}% retain)"
   modern.story.civic_reshuffle.choice_hedge:
-    text: "Broker technocratic compromise ($0)"
+    text: "Broker technocratic compromise"
   ui.hud.cadence_1m:
     text: "1m"
   ui.hud.cadence_3m:

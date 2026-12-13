@@ -432,6 +432,7 @@ type MobilityVisaPathwayDTO struct {
 	CommandType    string
 	Kind           string
 	Name           string
+	FeeUSD         kernel.Amount
 	FeeText        string
 	MinCapitalText string
 	OddsText       string
@@ -630,6 +631,7 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 			CommandType: cmdType,
 			Kind:        kind,
 			Name:        name,
+			FeeUSD:      feeUSD,
 			FeeText:     e.FormatDisplayMoney(0, tCurrency),
 			AlreadyHeld: alreadyHeld,
 			IsClosed:    closed,

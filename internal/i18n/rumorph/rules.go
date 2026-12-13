@@ -139,11 +139,23 @@ func isRussianVowel(r rune) bool {
 }
 
 var invariantHyphenLeft = map[string]bool{
-	"нью": true, "сан": true, "сент": true, "сен": true, "ла": true, "лос": true,
-	"лас": true, "ле": true, "эль": true, "аль": true, "абу": true, "дар": true,
-	"порт": true, "кейп": true, "улан": true, "куала": true, "белу": true,
-	"нови": true, "кота": true, "рас": true, "шарм": true, "вице": true, "экс": true,
-	"санкт": true,
+	"нью": true, "сан": true, "санта": true, "санто": true, "сант": true,
+	"сент": true, "сен": true, "ла": true, "лос": true, "лас": true, "ле": true,
+	"эль": true, "аль": true, "абу": true, "дар": true, "порт": true, "пуэрто": true,
+	"кейп": true, "улан": true, "куала": true, "белу": true, "нови": true,
+	"стара": true, "кота": true, "рас": true, "шарм": true, "бандар": true,
+	"сьюдад": true, "сикс": true, "гранд": true, "бассе": true,
+	"вице": true, "экс": true, "санкт": true, "медиа": true, "бренд": true, "премьер": true,
+}
+
+var hyphenLinkingPreps = map[string]bool{
+	"на": true, "над": true, "под": true, "у": true,
+}
+
+var hyphenCityParticles = map[string]bool{
+	"де": true, "дель": true, "ла": true, "ле": true, "дю": true, "сюр": true,
+	"эш": true, "эс": true, "эль": true, "аль": true, "оф": true, "о": true,
+	"сери": true, "кросс": true, "анс": true, "педро": true,
 }
 
 var syntheticHubSuffixes = map[string]bool{
@@ -222,9 +234,13 @@ func inflectAlgorithmic(text string, caseCode, gender, class uint8, culture stri
 			}
 			return strings.Join(out, " ")
 		}
-		// Multi-token fallback: inflect last head token only if standalone (avoid distorting foreign phrases).
+		// Multi-token fallback: inflect last head token for cities (e.g. "Санта Крус") and first head token otherwise.
 		out := append([]string(nil), toks...)
-		out[0] = inflectSingleToken(toks[0], caseCode, gender, class, culture, animate)
+		if class == ClassCity {
+			out[len(out)-1] = inflectSingleToken(toks[len(toks)-1], caseCode, gender, class, culture, animate)
+		} else {
+			out[0] = inflectSingleToken(toks[0], caseCode, gender, class, culture, animate)
+		}
 		return strings.Join(out, " ")
 	}
 
@@ -244,18 +260,44 @@ func inflectSingleToken(tok string, caseCode, gender, class uint8, culture strin
 		}
 	}
 
-	// Hyphenated tokens (e.g., "Нью-Йорк", "Салтыков-Щедрин", "Инженер-программист").
+	// Hyphenated tokens (e.g., "Нью-Йорк", "Ростов-на-Дону", "Бандар-Сери-Бегаван", "Салтыков-Щедрин", "Инженер-программист").
 	if strings.ContainsRune(trimmed, '-') {
 		parts := strings.Split(trimmed, "-")
-		if len(parts) == 2 && parts[0] != "" && parts[1] != "" {
-			leftLow := strings.ToLower(parts[0])
-			if invariantHyphenLeft[leftLow] || isAllUpperToken(parts[0]) || containsLatin(parts[0]) {
-				return parts[0] + "-" + inflectSingleToken(parts[1], caseCode, gender, class, culture, animate)
+		allNonEmpty := len(parts) >= 2
+		for _, p := range parts {
+			if p == "" {
+				allNonEmpty = false
+				break
 			}
-			// Native compound: inflect both halves.
-			lInf := inflectSingleToken(parts[0], caseCode, gender, class, culture, animate)
-			rInf := inflectSingleToken(parts[1], caseCode, gender, class, culture, animate)
-			return lInf + "-" + rInf
+		}
+		if allNonEmpty {
+			if len(parts) == 2 {
+				leftLow := strings.ToLower(parts[0])
+				if invariantHyphenLeft[leftLow] || isAllUpperToken(parts[0]) || containsLatin(parts[0]) {
+					return parts[0] + "-" + inflectSingleToken(parts[1], caseCode, gender, class, culture, animate)
+				}
+				lInf := inflectSingleToken(parts[0], caseCode, gender, class, culture, animate)
+				rInf := inflectSingleToken(parts[1], caseCode, gender, class, culture, animate)
+				return lInf + "-" + rInf
+			}
+			// 3+ parts: Russian linking preposition (Ростов-на-Дону, Франкфурт-на-Майне) inflects head parts[0].
+			if hyphenLinkingPreps[strings.ToLower(parts[1])] {
+				return inflectSingleToken(parts[0], caseCode, gender, class, culture, animate) + "-" + strings.Join(parts[1:], "-")
+			}
+			// Foreign/compound prefix or linking particle (Бандар-Сери-Бегаван, Эш-сюр-Альзетт): inflect last token.
+			hasParticle := invariantHyphenLeft[strings.ToLower(parts[0])]
+			if !hasParticle {
+				for _, mid := range parts[1 : len(parts)-1] {
+					if hyphenCityParticles[strings.ToLower(mid)] {
+						hasParticle = true
+						break
+					}
+				}
+			}
+			if hasParticle || class == ClassCity {
+				lastIdx := len(parts) - 1
+				return strings.Join(parts[:lastIdx], "-") + "-" + inflectSingleToken(parts[lastIdx], caseCode, gender, class, culture, animate)
+			}
 		}
 	}
 
@@ -276,15 +318,18 @@ func inflectSingleToken(tok string, caseCode, gender, class uint8, culture strin
 		return tok
 	}
 
-	// Rule 1: Possessive / Pronominal Slavic surnames (ClassPersonLast ONLY — excludes cities like Берлин/Остин/Киев).
+	// Rule 1: Possessive / Pronominal Slavic surnames (-ов/-ев/-ёв always; -ин/-ын scoped to Slavic-system cultures).
 	if class == ClassPersonLast {
-		if res, ok := inflectSlavicSurname(low, rs, caseCode, gender); ok {
+		if res, ok := inflectSlavicSurname(low, rs, caseCode, gender, culture); ok {
 			return env.apply(res)
 		}
 	}
 
 	// Rule 2: Adjectival words & surnames (-ский/-цкий/-ой/-ый/-ий, -ская/-цкая/-ая).
-	if class != ClassCity || (!strings.HasSuffix(low, "бая") && !strings.HasSuffix(low, "рая")) {
+	isNonAdjFemCity := class == ClassCity && strings.HasSuffix(low, "ая") &&
+		!strings.HasSuffix(low, "ская") && !strings.HasSuffix(low, "цкая") &&
+		!strings.HasSuffix(low, "овая") && !strings.HasSuffix(low, "ная")
+	if !isNonAdjFemCity {
 		if res, ok := inflectAdjectivalWord(low, rs, caseCode, gender, animate); ok {
 			return env.apply(res)
 		}
@@ -330,6 +375,9 @@ func isIndeclinable(low string, rs []rune, gender, class uint8, culture string) 
 	case 'о', 'е', 'э', 'и', 'у', 'ю', 'ё':
 		return true
 	}
+	if class == ClassCity && endsInAnySuffix(low, []string{"уа", "иа", "оа"}) {
+		return true
+	}
 	if class == ClassPersonLast {
 		// Invariant Slavic/Ukrainian/Russian surnames (-ко, -их, -ых, -аго, -яго, -ово).
 		if endsInAnySuffix(low, []string{"ко", "их", "ых", "аго", "яго", "ово", "дзе", "швили", "ия", "уа"}) {
@@ -351,9 +399,34 @@ func isIndeclinable(low string, rs []rune, gender, class uint8, culture string) 
 	return false
 }
 
-func inflectSlavicSurname(low string, rs []rune, caseCode, gender uint8) (string, bool) {
+func isSlavicSurnameCulture(culture string) bool {
+	switch culture {
+	case "east_slavic", "west_slavic", "balkan_slavic", "volga_tatar", "north_caucasus", "central_asian_turkic":
+		return true
+	default:
+		return false
+	}
+}
+
+func isSlavicSurnameEligible(low, culture string) bool {
+	if culture != "" {
+		return isSlavicSurnameCulture(culture)
+	}
+	switch low {
+	case "шахин", "айдын", "озджан", "демир":
+		return false
+	default:
+		return true
+	}
+}
+
+func inflectSlavicSurname(low string, rs []rune, caseCode, gender uint8, culture string) (string, bool) {
+	allowInYn := isSlavicSurnameEligible(low, culture)
 	if gender == GenderFem {
 		for _, suf := range []string{"ова", "ева", "ёва", "ина", "ына"} {
+			if (suf == "ина" || suf == "ына") && !allowInYn {
+				continue
+			}
 			if strings.HasSuffix(low, suf) && len([]rune(low)) > len([]rune(suf))+1 {
 				stem := trimLastRunes(low, 1)
 				switch caseCode {
@@ -367,6 +440,9 @@ func inflectSlavicSurname(low string, rs []rune, caseCode, gender uint8) (string
 		return "", false
 	}
 	for _, suf := range []string{"ов", "ев", "ёв", "ин", "ын"} {
+		if (suf == "ин" || suf == "ын") && !allowInYn {
+			continue
+		}
 		if strings.HasSuffix(low, suf) && len(rs) > len([]rune(suf))+1 {
 			switch caseCode {
 			case CaseGen, CaseAcc:
@@ -667,6 +743,9 @@ func inflectSecondThirdDeclension(low string, rs []rune, caseCode, gender uint8,
 			return low, true
 		case CaseIns:
 			if isFiveLetterSibilant(stemLast) {
+				if stressedSibilantInsOm[low] {
+					return stem + "ом", true
+				}
 				return stem + "ем", true
 			}
 			return stem + "ом", true
@@ -677,14 +756,35 @@ func inflectSecondThirdDeclension(low string, rs []rune, caseCode, gender uint8,
 	return "", false
 }
 
+var stressedSibilantInsOm = map[string]bool{
+	"врач": true, "отец": true, "боец": true, "продавец": true, "певец": true,
+	"творец": true, "кузнец": true, "пловец": true, "купец": true, "молодец": true,
+	"мудрец": true, "храбрец": true, "удалец": true, "жнец": true, "стрелец": true,
+	"конец": true, "дворец": true,
+}
+
 func fleetingStem(low string, rs []rune) string {
-	// Fleeting vowel -ец -> -ц (Немец -> Немц, Американец -> Американц, Либерец -> Либерц),
-	// excluding single-syllable roots like "Спец" (len <= 4).
-	if strings.HasSuffix(low, "ец") && len(rs) >= 5 {
+	switch low {
+	case "посол":
+		return "посл"
+	case "новичок":
+		return "новичк"
+	case "отец":
+		return "отц"
+	}
+	// Fleeting -лец with preceding vowel (владелец -> владельц, умелец -> умельц).
+	if strings.HasSuffix(low, "лец") && len(rs) >= 5 && isRussianVowel(rs[len(rs)-4]) {
+		return trimLastRunes(low, 3) + "льц"
+	}
+	// Fleeting -ец with vowel before -ец (боец -> бойц, европеец -> европейц, индиец -> индийц)
+	// or open-syllable consonant before -ец (немец -> немц, продавец -> продавц, либерец -> либерц).
+	if strings.HasSuffix(low, "ец") && len(rs) >= 4 {
 		base := trimLastRunes(low, 2)
 		bLast := lastRune(base)
-		// Guard against losing a vowel before another vowel ("боец" -> "бойц", avoid weird double vowel).
-		if !isRussianVowel(bLast) {
+		if isRussianVowel(bLast) {
+			return base + "йц"
+		}
+		if len(rs) >= 5 && isRussianVowel(rs[len(rs)-4]) {
 			return base + "ц"
 		}
 	}
@@ -743,19 +843,46 @@ func resolvePrep(prep, inflected, lexemeKey, nomText string) string {
 }
 
 var knownFemNames = map[string]bool{
-	"любовь": true, "нинель": true, "клэр": true, "грейс": true, "элиф": true,
+	"любовь": true, "нинель": true, "клэр": true, "грейс": true, "элиф": true, "эбигейл": true,
 	"зейнеп": true, "селин": true, "астрид": true, "ингрид": true, "манон": true,
 	"беатрис": true, "нур": true, "ясмин": true, "линь": true, "мэй": true,
 	"юйсинь": true, "чжиын": true, "соён": true, "меган": true, "кармен": true,
 	"айгуль": true, "айгерим": true, "айшат": true, "алсу": true, "анук": true,
-	"гульназ": true, "дениз": true, "зайнаб": true, "индира": true, "лакшми": true,
+	"гульназ": true, "зайнаб": true, "индира": true, "лакшми": true,
 	"мишель": true, "надин": true, "патимат": true, "рахель": true, "софи": true,
 	"тамар": true, "флёр": true, "хыонг": true, "чулпан": true, "яэль": true,
 	"мирей": true, "кларисс": true, "шанталь": true, "алин": true, "адель": true,
-	"наят": true, "шочитль": true, "ишчель": true, "ади": true, "михаль": true,
+	"наят": true, "шочитль": true, "ишчель": true, "михаль": true,
 	"авигайль": true, "хафсат": true, "нгози": true, "эстель": true, "ширин": true,
 	"инес": true, "алис": true, "луиз": true, "беатриче": true, "мелис": true,
-	"аслы": true, "хуэй": true, "синьи": true, "мин": true, "ниамх": true,
+	"аслы": true, "хуэй": true, "синьи": true, "нив": true,
+	"эмили": true, "юи": true, "аои": true, "адаэзе": true, "йеванде": true,
+	"дефне": true, "эдже": true, "сити": true, "сю": true, "сю лин": true,
+	"камиль": true, "инеш": true, "аличе": true, "сигне": true, "минджи": true,
+	"саруул": true, "марьям": true, "зури": true, "танди": true, "амани": true,
+	"ванджику": true, "рудо": true, "мекдес": true, "сандрин": true, "соланж": true,
+	"наргес": true, "сетаре": true, "азаде": true, "нилуфар": true, "элени": true,
+	"василики": true, "ники": true, "нино": true, "ани": true, "мариам": true,
+	"саломе": true, "анаит": true, "кетеван": true, "лилит": true, "лейлани": true,
+	"меле": true, "мере": true, "ланги": true, "фету": true, "фолаке": true,
+	"боланле": true, "титилайо": true, "функе": true, "кеми": true, "имани": true,
+	"зои": true, "рожин": true, "дилан": true, "зозан": true, "берфин": true,
+	"хелин": true, "нарин": true, "аржин": true, "джиян": true, "ляйсан": true,
+	"нандини": true, "ревати": true, "свати": true, "сумак": true, "урпи": true,
+	"ситлали": true, "мецтли": true, "сасиль": true, "ятсиль": true, "асель": true,
+	"рэйчел": true, "шерил": true, "нурул": true, "деви": true, "путри": true,
+	"интан": true, "марисоль": true, "тхао": true, "нгок": true, "фыонг": true,
+	"чанг": true, "май": true, "ти": true, "пимчанок": true, "мали": true,
+	"сирипорн": true, "нок": true, "лотте": true, "нор": true, "шанис": true,
+	"моник": true, "аиссату": true, "кадиату": true, "бинту": true, "раматулай": true,
+	"селам": true, "тигист": true, "аян": true, "фавен": true, "линдиве": true,
+	"занеле": true, "тандиве": true, "мпхо": true, "наледи": true, "алтанцэцэг": true,
+	"оюунгэрэл": true, "анужин": true, "хулан": true, "цэцэг": true, "фан": true,
+	"цзин": true, "тин": true, "синь": true, "янь": true, "джиу": true,
+	"хаын": true, "суджин": true, "йеджин": true, "хеджин": true, "кадри": true,
+	"эстер": true, "рошин": true, "мейв": true, "эшлинг": true, "цзя хуэй": true,
+	"синь и": true, "шу тин": true, "и сюань": true, "вэнь ци": true, "мэй лин": true,
+	"хуэй минь": true,
 }
 
 var knownMascVowelNames = map[string]bool{
@@ -764,7 +891,10 @@ var knownMascVowelNames = map[string]bool{
 	"костя": true, "ваня": true, "саня": true, "миша": true, "лёша": true,
 	"муса": true, "адитья": true, "сурья": true, "кхамла": true, "ибрагима": true,
 	"мусса": true, "мандла": true, "кава": true, "чуквуэмека": true, "обинна": true,
-	"куаме": true, "реза": true, "дара": true, "бунми": true,
+	"куаме": true, "реза": true, "дарра": true, "бунми": true,
+	"ноа": true, "сора": true, "дамилола": true, "барака": true, "джума": true,
+	"хамза": true, "сефа": true, "пита": true, "тама": true, "исайя": true,
+	"вайра": true, "джошуа": true,
 }
 
 func guessFirstNameGender(firstRU string) uint8 {
@@ -827,7 +957,7 @@ func PatronymicFromFather(fatherFirstRU string, female bool) string {
 	switch {
 	case strings.HasSuffix(low, "ий"):
 		stem := trimLastRunes(low, 2)
-		if low == "георгий" || low == "юрий" || low == "дмитрий" || low == "аркадий" || low == "геннадий" || low == "евгений" || low == "виталий" {
+		if low == "георгий" || low == "дмитрий" || low == "аркадий" || low == "геннадий" {
 			mForm = stem + "иевич"
 			fForm = stem + "иевна"
 		} else if strings.HasSuffix(low, "илий") || strings.HasSuffix(low, "ерий") || strings.HasSuffix(low, "рий") {

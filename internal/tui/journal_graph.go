@@ -128,7 +128,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	}
 	markerLine := m.Theme.Label.Render(FitWidth(pickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(FitWidth(markerStr, chartW))
 
-	dateStr := m.Engine.State.Clock.Format(selPt.Tick)
+	dateStr := m.Engine.State.Clock.FormatLang(selPt.Tick, m.Lang)
 	cashText := m.formatMoney(selPt.CashUSD, kernel.ReserveCurrency)
 	snapSummary := fmt.Sprintf("%s  ·  Age %d  ·  Health %.0f  ·  Stress %.0f  ·  Education %.0f  ·  Cash %s",
 		dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, selPt.Education, cashText)
@@ -153,9 +153,9 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		if entry.Tick >= winStart && entry.Tick <= winEnd {
 			periodEvents = append(periodEvents, sim.ChronicleRow{
 				Tick:     entry.Tick,
-				Date:     ws.Clock.Format(entry.Tick),
+				Date:     ws.Clock.FormatLang(entry.Tick, m.Lang),
 				Category: entry.Category,
-				Text:     m.Engine.RenderTextRef(m.Lang, entry.Text),
+				Text:     m.Engine.RenderTextRefAtTick(m.Lang, entry.Text, entry.Tick),
 			})
 		}
 	}

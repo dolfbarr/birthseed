@@ -378,7 +378,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 				costInfo := ""
 				if pw.MinCapitalText != "" {
 					costInfo = fmt.Sprintf(" (%s · %s %s)", pw.FeeText, pickLang(ru, "Cap", "Кап."), pw.MinCapitalText)
-				} else if pw.FeeText != "" && pw.FeeText != "$0" {
+				} else if pw.FeeText != "" && pw.FeeUSD > 0 {
 					costInfo = " (" + pw.FeeText + ")"
 				}
 				badge := pw.OddsText
@@ -438,7 +438,7 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 				st = m.Theme.Selected
 			}
 			lbl := TruncateTail(prefix+pickLang(ru, "Stop Course: ", "Остановить курс: ")+ov.ActiveCourseLangName, maxInt(w-10, 14), m.Theme.ASCII)
-			line := ClampLine(joinLeftRightOpt(st.Render(lbl), m.Theme.Muted.Render(pickLang(ru, "-6 BW", "-6 ЕВ")), w, m.Theme.ASCII), w)
+			line := ClampLine(joinLeftRightOpt(st.Render(lbl), m.Theme.Muted.Render(pickLang(ru, "-6 BW", "-6 нагр.")), w, m.Theme.ASCII), w)
 			idxCopy := rowIdx
 			ph = append(ph, PaneHit{
 				LineIdx: len(bl), X1: 0, X2: maxInt(w-1, 0),

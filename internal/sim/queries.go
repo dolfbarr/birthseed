@@ -1150,7 +1150,7 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 		}
 		v.Milestones = append(v.Milestones, ChronicleRow{
 			Tick:     entry.Tick,
-			Date:     ws.Clock.Format(entry.Tick),
+			Date:     ws.Clock.FormatLang(entry.Tick, lang),
 			Category: entry.Category,
 			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
 		})
@@ -1906,7 +1906,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		timelineName = "main"
 	}
 	v := HUDView{
-		Date:               ws.Clock.Format(ws.Clock.Tick),
+		Date:               ws.Clock.FormatLang(ws.Clock.Tick, lang),
 		Tick:               ws.Clock.Tick,
 		Cadence:            ws.Clock.Cadence.String(),
 		FocusKey:           string(ws.Focus),
@@ -2114,7 +2114,7 @@ func (e *Engine) QueryDesk(lang string, chronicleLimit int) DeskView {
 		}
 		row := ChronicleRow{
 			Tick:     entry.Tick,
-			Date:     ws.Clock.Format(entry.Tick),
+			Date:     ws.Clock.FormatLang(entry.Tick, lang),
 			Category: entry.Category,
 			Tone:     chronicleTone(entry.Text.Key),
 			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
@@ -4751,7 +4751,7 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 		}
 		worldChron = append(worldChron, ChronicleRow{
 			Tick:     entry.Tick,
-			Date:     ws.Clock.Format(entry.Tick),
+			Date:     ws.Clock.FormatLang(entry.Tick, lang),
 			Category: entry.Category,
 			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
 			Cause:    cause,
@@ -5802,7 +5802,7 @@ func housingModeLabel(lang, mode string) string {
 	case modern.HousingOwnedPrimary:
 		return pickLangLocal(lang, "Owned Home", "Своё жильё")
 	case modern.HousingEmergency:
-		return pickLangLocal(lang, "Emergency Housing", "Кризисное жильё")
+		return pickLangLocal(lang, "Emergency Housing", "Экстренное жильё")
 	default:
 		return pickLangLocal(lang, "Standard", "Стандарт")
 	}

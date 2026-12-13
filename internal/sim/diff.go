@@ -116,7 +116,7 @@ func (e *Engine) DiffTimelineInputs(lang string, all []TimelineBranchInput, idA,
 		BranchBName: brB.Name,
 		LCABranchID: lcaID,
 		LCAForkTick: lcaTick,
-		LCAForkDate: engA.State.Clock.Format(lcaTick),
+		LCAForkDate: engA.State.Clock.FormatLang(lcaTick, lang),
 		LatestHeads: latestHeads,
 		CommonTick:  commonTick,
 	}), nil
@@ -175,7 +175,7 @@ func (e *Engine) DiffStoredTimelines(
 		BranchBName: metaB.Name,
 		LCABranchID: lcaID,
 		LCAForkTick: lcaTick,
-		LCAForkDate: engA.State.Clock.Format(lcaTick),
+		LCAForkDate: engA.State.Clock.FormatLang(lcaTick, lang),
 		LatestHeads: latestHeads,
 		CommonTick:  commonTick,
 	}), nil
@@ -330,8 +330,8 @@ func (e *Engine) computeStateDiff(lang string, engA, engB *Engine, out TimelineD
 
 	out.ComparedTickA = engA.State.Clock.Tick
 	out.ComparedTickB = engB.State.Clock.Tick
-	out.ComparedDateA = engA.State.Clock.Format(out.ComparedTickA)
-	out.ComparedDateB = engB.State.Clock.Format(out.ComparedTickB)
+	out.ComparedDateA = engA.State.Clock.FormatLang(out.ComparedTickA, lang)
+	out.ComparedDateB = engB.State.Clock.FormatLang(out.ComparedTickB, lang)
 	out.ExactCommon = out.ComparedTickA == out.ComparedTickB
 
 	hudA := engA.QueryHUD(lang, out.BranchAName)
@@ -379,7 +379,7 @@ func (e *Engine) computeStateDiff(lang string, engA, engB *Engine, out TimelineD
 		floatDiffRow("education", lbl("Education", "Образование"), chA.Education, chB.Education, "%.0f", true),
 		floatDiffRow("reputation", lbl("Reputation", "Репутация"), chA.Reputation, chB.Reputation, "%.0f", true),
 		floatDiffRow("credit", lbl("Credit Score", "Кредит. рейтинг"), chA.CreditScore, chB.CreditScore, "%.0f", true),
-		floatDiffRow("bandwidth", lbl("Bandwidth", "Нагрузка (слоты)"), float64(hudA.BandwidthUsed), float64(hudB.BandwidthUsed), "%.0f", false),
+		floatDiffRow("bandwidth", lbl("Bandwidth", "Нагрузка (нагр.)"), float64(hudA.BandwidthUsed), float64(hudB.BandwidthUsed), "%.0f", false),
 	}
 
 	// Macro Deltas for Branch A's primary country (matching by ISO3 across A and B).

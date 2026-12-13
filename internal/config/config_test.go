@@ -48,6 +48,7 @@ func TestConfigRoundTripAndAtomicSavePermissions(t *testing.T) {
 		AutopilotDefault:       true,
 		AutopilotPreset:        "ambitious",
 		AutopilotMilestoneMode: "minimal",
+		PronounPolicy:          "historical",
 	}
 	if err := config.Save(cfgPath, in); err != nil {
 		t.Fatalf("Save: %v", err)
@@ -170,7 +171,7 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	if len(config.MeasurementUnitOptions()) != 2 || len(config.CadenceOptions()) != 3 ||
 		len(config.StorytellerOptions()) != 3 || len(config.BirthRegionOptions()) != 7 ||
 		len(config.AutoInvestOptions()) != 4 || len(config.AutopilotPresetOptions()) != 5 ||
-		len(config.AutopilotMilestoneModeOptions()) != 5 {
+		len(config.AutopilotMilestoneModeOptions()) != 5 || len(config.PronounPolicyOptions()) != 2 {
 		t.Fatal("unexpected option list lengths")
 	}
 	// Verify Schema v1 migration to v2 populates standard autopilot defaults cleanly.
@@ -214,8 +215,14 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	if config.AutoInvestModeFromIndex(99) != "off" {
 		t.Fatal("out-of-range auto-invest index must default to off")
 	}
-	cEmpty := config.Config{LogFileMode: "   "}.Normalized()
+	cEmpty := config.Config{LogFileMode: "   ", PronounPolicy: "  bogus "}.Normalized()
 	if cEmpty.LogFileMode != "default" {
 		t.Fatalf("empty LogFileMode must normalize to default, got %q", cEmpty.LogFileMode)
+	}
+	if cEmpty.PronounPolicy != "current" {
+		t.Fatalf("unknown PronounPolicy must normalize to current, got %q", cEmpty.PronounPolicy)
+	}
+	if hist := (config.Config{PronounPolicy: " HISTORICAL "}).Normalized(); hist.PronounPolicy != "historical" {
+		t.Fatalf("HISTORICAL PronounPolicy must normalize to historical, got %q", hist.PronounPolicy)
 	}
 }

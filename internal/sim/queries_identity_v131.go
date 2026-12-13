@@ -62,6 +62,8 @@ type IdentityOverviewDTO struct {
 	CanChangeBelief         bool
 	ChangeBeliefReason      string
 	CanChurchTaxOptOut      bool
+	PronounPolicy           string
+	PronounPolicyLabel      string
 	AgeYears                int
 	HostLaw                 HostLawDTO
 }
@@ -259,6 +261,19 @@ func (e *Engine) QueryIdentityOverview(lang string) IdentityOverviewDTO {
 		beliefReason = e.FormatCommandErrorText(lang, "modern.err.belief_cooldown")
 	}
 
+	pronounPolicy := "current"
+	pronounLabel := "Current Identity"
+	if lang == "ru" {
+		pronounLabel = "Текущая идентичность"
+	}
+	if pcCopy.PronounPolicy == "historical" {
+		pronounPolicy = "historical"
+		pronounLabel = "Historical Per-Tick"
+		if lang == "ru" {
+			pronounLabel = "По эпохам (истор.)"
+		}
+	}
+
 	return IdentityOverviewDTO{
 		FullNameEN:              pcCopy.FullNameEN,
 		FullNameRU:              pcCopy.FullNameRU,
@@ -285,6 +300,8 @@ func (e *Engine) QueryIdentityOverview(lang string) IdentityOverviewDTO {
 		CanChangeBelief:         canBelief,
 		ChangeBeliefReason:      beliefReason,
 		CanChurchTaxOptOut:      churchTaxActive && !pcCopy.ChurchTaxOptOut,
+		PronounPolicy:           pronounPolicy,
+		PronounPolicyLabel:      pronounLabel,
 		AgeYears:                pcCopy.AgeYears,
 		HostLaw:                 e.buildHostLawDTO(lang, ws, actor, pcCopy, resISO, cityDefID),
 	}

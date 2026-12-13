@@ -130,7 +130,66 @@ var invariantRoleModifiers = map[string]bool{
 	"поддержки": true, "отдела": true, "компании": true, "безопасности": true, "качества": true,
 }
 
+var feminineRoleHeads = map[string]bool{
+	"сестра": true, "медсестра": true, "фигура": true, "звезда": true, "легенда": true, "глава": true,
+}
+
+func inferRoleClauseGender(toks []string) uint8 {
+	if len(toks) == 0 {
+		return GenderMasc
+	}
+	firstLow := strings.ToLower(toks[0])
+	if strings.HasSuffix(firstLow, "ая") || strings.HasSuffix(firstLow, "яя") || feminineRoleHeads[firstLow] {
+		return GenderFem
+	}
+	return GenderMasc
+}
+
+func isParticipleRole(tok string) bool {
+	low := strings.ToLower(tok)
+	return strings.HasSuffix(low, "ющий") || strings.HasSuffix(low, "ящий")
+}
+
+func looksInstrumentalNoun(low string) bool {
+	rs := []rune(low)
+	if len(rs) < 5 {
+		return false
+	}
+	for _, suf := range []string{"остью", "ью", "ями", "ами", "ием", "ьем", "ом", "ем", "ём", "ой", "ей"} {
+		if strings.HasSuffix(low, suf) {
+			return true
+		}
+	}
+	return false
+}
+
+func isAppositiveRoleNoun(tok string) bool {
+	switch strings.ToLower(tok) {
+	case "хирург", "терапевт", "консультант", "аналитик", "архитектор", "инженер":
+		return true
+	default:
+		return false
+	}
+}
+
 func inflectRolePhrase(phrase string, caseCode uint8) string {
+	if caseCode == CaseNom || caseCode > CasePre {
+		return phrase
+	}
+	if strings.Contains(phrase, " / ") {
+		branches := strings.Split(phrase, " / ")
+		for i, b := range branches {
+			branches[i] = inflectRoleClause(strings.TrimSpace(b), caseCode)
+		}
+		return strings.Join(branches, " / ")
+	}
+	return inflectRoleClause(phrase, caseCode)
+}
+
+func inflectRoleClause(phrase string, caseCode uint8) string {
+	if res, ok := lookupRole(phrase, caseCode, GenderMasc); ok {
+		return res
+	}
 	// Keep parenthetical qualifier (e.g. "Старший инженер (R4)") untouched.
 	base := phrase
 	suffix := ""
@@ -138,11 +197,15 @@ func inflectRolePhrase(phrase string, caseCode uint8) string {
 		base = strings.TrimSpace(phrase[:idx])
 		suffix = " " + strings.TrimSpace(phrase[idx:])
 	}
+	if res, ok := lookupRole(base, caseCode, GenderMasc); ok {
+		return res + suffix
+	}
 
 	toks := strings.Fields(base)
 	if len(toks) == 0 {
 		return phrase
 	}
+	clauseGender := inferRoleClauseGender(toks)
 	out := make([]string, len(toks))
 	frozen := false
 	for i, tok := range toks {
@@ -151,24 +214,33 @@ func inflectRolePhrase(phrase string, caseCode uint8) string {
 			out[i] = tok
 			continue
 		}
+		// Keep abbreviations ("фин.", "юр.") and suspended hyphen prefixes ("Бренд-") invariant without freezing.
+		if strings.HasSuffix(tok, ".") || strings.HasSuffix(tok, "-") {
+			out[i] = tok
+			continue
+		}
+		if i > 0 && low == "и" && strings.HasSuffix(toks[i-1], "-") {
+			out[i] = tok
+			continue
+		}
 		if i > 0 && (rolePrepositions[low] || invariantRoleModifiers[low] || containsLatin(tok)) {
 			frozen = true
 			out[i] = tok
 			continue
 		}
-		if i > 0 && isAdjectiveNom(toks[i-1]) {
-			// Head noun right after adjective(s); inflect head noun and freeze trailing genitive qualifiers.
-			out[i] = inflectAlgorithmic(tok, caseCode, GenderMasc, ClassRole, "", true)
+		if i > 0 && isParticipleRole(toks[i-1]) && looksInstrumentalNoun(low) {
 			frozen = true
+			out[i] = tok
 			continue
 		}
-		if !isAdjectiveNom(tok) && i == 0 && len(toks) > 1 {
-			// Noun at start followed by genitive/prepositional modifiers (e.g. "Директор по маркетингу").
-			out[i] = inflectAlgorithmic(tok, caseCode, GenderMasc, ClassRole, "", true)
-			frozen = true
+		if !isAdjectiveNom(tok) {
+			out[i] = inflectAlgorithmic(tok, caseCode, clauseGender, ClassRole, "", true)
+			if !(i == 0 && strings.ContainsRune(tok, '-') && len(toks) > 1 && isAppositiveRoleNoun(toks[i+1])) {
+				frozen = true
+			}
 			continue
 		}
-		out[i] = inflectAlgorithmic(tok, caseCode, GenderMasc, ClassRole, "", true)
+		out[i] = inflectAlgorithmic(tok, caseCode, clauseGender, ClassRole, "", true)
 	}
 	return strings.Join(out, " ") + suffix
 }

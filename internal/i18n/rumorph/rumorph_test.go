@@ -228,7 +228,12 @@ func TestInflectPersonsSurnamesToponymsAndRoles(t *testing.T) {
 		{"Дмитрий", true, "Дмитриевна"},
 		{"Василий", false, "Васильевич"},
 		{"Василий", true, "Васильевна"},
-		{"Евгений", false, "Евгениевич"},
+		{"Евгений", false, "Евгеньевич"},
+		{"Евгений", true, "Евгеньевна"},
+		{"Юрий", false, "Юрьевич"},
+		{"Юрий", true, "Юрьевна"},
+		{"Виталий", false, "Витальевич"},
+		{"Виталий", true, "Витальевна"},
 		{"Аркадий", true, "Аркадиевна"},
 		{"Игорь", false, "Игоревич"},
 		{"Никола", true, "Николовна"},
@@ -311,5 +316,93 @@ func TestInflectPersonsSurnamesToponymsAndRoles(t *testing.T) {
 	}
 	if m.GuessFirstNameGender("Айгуль") != rumorph.GenderFem || m.GuessFirstNameGender("Муса") != rumorph.GenderMasc {
 		t.Fatalf("unexpected v0.19.2 gender guess: Айгуль=%d Муса=%d", m.GuessFirstNameGender("Айгуль"), m.GuessFirstNameGender("Муса"))
+	}
+
+	// 7. v0.19.5: Roles (2-adj, female, participle+Ins, slash, abbrev, hyphen, fleeting, врачом),
+	// cities (Лиепая, Познань, Лодзь, Джинджа, Тахуа, 3-part hyphenated, multi-word space),
+	// culture-scoped Turkish surnames, and female/male name gender disambiguation.
+	v0195Roles := []struct {
+		text string
+		c    uint8
+		want string
+	}{
+		{"Ведущий штатный инженер", rumorph.CaseGen, "Ведущего штатного инженера"},
+		{"Младший научный сотрудник", rumorph.CaseIns, "Младшим научным сотрудником"},
+		{"Главный ветеринарный врач", rumorph.CaseIns, "Главным ветеринарным врачом"},
+		{"Медицинская сестра / Медбрат", rumorph.CaseGen, "Медицинской сестры / Медбрата"},
+		{"Старшая медсестра / Медбрат", rumorph.CaseIns, "Старшей медсестрой / Медбратом"},
+		{"Культовая фигура эпохи", rumorph.CaseIns, "Культовой фигурой эпохи"},
+		{"Управляющий магазином", rumorph.CaseIns, "Управляющим магазином"},
+		{"Заведующий отделением", rumorph.CaseGen, "Заведующего отделением"},
+		{"Управляющий партнёр юрфирмы", rumorph.CaseGen, "Управляющего партнёра юрфирмы"},
+		{"Младший фин. аналитик", rumorph.CaseGen, "Младшего фин. аналитика"},
+		{"Бренд- и медиа-стратег", rumorph.CaseIns, "Бренд- и медиа-стратегом"},
+		{"Главный бренд-директор (Спец.)", rumorph.CaseGen, "Главного бренд-директора (Спец.)"},
+		{"Премьер-министр", rumorph.CaseGen, "Премьер-министра"},
+		{"Врач-стоматолог хирург", rumorph.CaseIns, "Врачом-стоматологом хирургом"},
+		{"Посол / Директор по госполитике", rumorph.CaseGen, "Посла / Директора по госполитике"},
+		{"Ведущий врач-хирург / Консультант", rumorph.CaseIns, "Ведущим врачом-хирургом / Консультантом"},
+		{"Звезда лиги (Матч звёзд)", rumorph.CaseGen, "Звезды лиги (Матч звёзд)"},
+	}
+	for _, tc := range v0195Roles {
+		if got := m.Inflect(tc.text, tc.c, rumorph.GenderMasc, rumorph.ClassRole, "", "", true); got != tc.want {
+			t.Errorf("v0195 role(%q, case=%d) = %q, want %q", tc.text, tc.c, got, tc.want)
+		}
+	}
+
+	v0195Cities := []struct {
+		text string
+		c    uint8
+		prep string
+		want string
+	}{
+		{"Лиепая", rumorph.CasePre, "в", "в Лиепае"},
+		{"Лиепая", rumorph.CaseGen, "из", "из Лиепаи"},
+		{"Познань", rumorph.CasePre, "в", "в Познани"},
+		{"Познань", rumorph.CaseIns, "", "Познанью"},
+		{"Лодзь", rumorph.CasePre, "в", "в Лодзи"},
+		{"Джинджа", rumorph.CasePre, "в", "в Джиндже"},
+		{"Джинджа", rumorph.CaseGen, "из", "из Джинджи"},
+		{"Тахуа", rumorph.CasePre, "в", "в Тахуа"},
+		{"Ростов-на-Дону", rumorph.CasePre, "в", "в Ростове-на-Дону"},
+		{"Франкфурт-на-Майне", rumorph.CasePre, "в", "во Франкфурте-на-Майне"},
+		{"Бандар-Сери-Бегаван", rumorph.CasePre, "в", "в Бандар-Сери-Бегаване"},
+		{"Санта Крус", rumorph.CasePre, "в", "в Санта Крусе"},
+		{"Стара-Загора", rumorph.CasePre, "в", "в Стара-Загоре"},
+		{"Париж", rumorph.CaseIns, "", "Парижем"},
+	}
+	for _, tc := range v0195Cities {
+		inf := m.Inflect(tc.text, tc.c, rumorph.GenderUnknown, rumorph.ClassCity, "", "", false)
+		got := inf
+		if tc.prep != "" {
+			got = m.AgreePrep(tc.prep, inf, "", tc.text)
+		}
+		if got != tc.want {
+			t.Errorf("v0195 city(%q, case=%d, prep=%q) = %q, want %q", tc.text, tc.c, tc.prep, got, tc.want)
+		}
+	}
+
+	// Fleeting stems & stressed sibilant Ins -ом vs non-Slavic Turkish surnames.
+	if got := m.Inflect("Владелец", rumorph.CaseGen, rumorph.GenderMasc, rumorph.ClassGeneric, "", "", true); got != "Владельца" {
+		t.Errorf("Владелец Gen = %q, want Владельца", got)
+	}
+	if got := m.Inflect("Боец", rumorph.CaseIns, rumorph.GenderMasc, rumorph.ClassGeneric, "", "", true); got != "Бойцом" {
+		t.Errorf("Боец Ins = %q, want Бойцом", got)
+	}
+	if got := m.Inflect("Мехмет Шахин", rumorph.CaseIns, rumorph.GenderMasc, rumorph.ClassPersonFull, "", "turkish", true); got != "Мехметом Шахином" {
+		t.Errorf("Turkish Ins = %q, want Мехметом Шахином", got)
+	}
+	if got := m.Inflect("TON", rumorph.CaseNom, rumorph.GenderNeut, rumorph.ClassCountry, "iso3:TON", "", false); got != "TON" {
+		t.Errorf("unexpected TON output: %q", got)
+	}
+	for _, fn := range []string{"Эмили", "Эбигейл", "Камиль", "Зури", "Нив", "Дефне"} {
+		if g := m.GuessFirstNameGender(fn); g != rumorph.GenderFem {
+			t.Errorf("GuessFirstNameGender(%q) = %d, want Fem", fn, g)
+		}
+	}
+	for _, mn := range []string{"Ноа", "Сора", "Хамза", "Мин", "Дарра"} {
+		if g := m.GuessFirstNameGender(mn); g != rumorph.GenderMasc {
+			t.Errorf("GuessFirstNameGender(%q) = %d, want Masc", mn, g)
+		}
 	}
 }

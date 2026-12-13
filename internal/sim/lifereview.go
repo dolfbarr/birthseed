@@ -510,10 +510,10 @@ func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
 	}
 	for _, entry := range ws.Chronicle[start:] {
 		v.Highlights = append(v.Highlights, LifeReviewChronicleRow{
-			Date:     ws.Clock.Format(entry.Tick),
+			Date:     ws.Clock.FormatLang(entry.Tick, lang),
 			Category: entry.Category,
 			Tone:     chronicleTone(entry.Text.Key),
-			Text:     e.RenderTextRef(lang, entry.Text),
+			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
 		})
 	}
 	return v, nil
@@ -867,7 +867,7 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		}
 	} else {
 		for _, entry := range ws.Chronicle[start:] {
-			fmt.Fprintf(&b, "- **%s** [%s]: %s\n", ws.Clock.Format(entry.Tick), entry.Category, e.RenderTextRef(lang, entry.Text))
+			fmt.Fprintf(&b, "- **%s** [%s]: %s\n", ws.Clock.FormatLang(entry.Tick, lang), entry.Category, e.RenderTextRefAtTick(lang, entry.Text, entry.Tick))
 		}
 	}
 	return b.String(), nil

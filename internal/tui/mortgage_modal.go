@@ -402,7 +402,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			lines = append(lines, FitWidth(m.Theme.Badge.Render("[C / G / V / L]  ")+m.Theme.Muted.Render(creNote), innerW))
 		} else {
 			occLabel := m.tr("ui.mortgage.primary")
-			occNote := pickLang(ru, "Owner-occupied ($0 rent; property tax & insurance)", "Собственное жильё без аренды")
+			occNote := pickLang(ru, "Owner-occupied (no rent; property tax & insurance)", "Собственное жильё без аренды")
 			if !quote.DefaultIsPrimary && m.MortIsPrimary {
 				occNote = pickLang(ru, "Replaces current ★ Primary (prior home -> Rental)", "Заменит текущее ★ Основное (прошлое -> Аренда)")
 			}

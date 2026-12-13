@@ -100,11 +100,19 @@ func (c Clock) IsQuarterBoundary(t Tick) bool {
 	return rem == 0
 }
 
-// Format returns a concise human-readable date string (e.g. "2026-04 (Q2)").
+// Format returns a concise English human-readable date string (e.g. "2026-04 (Q2)").
 func (c Clock) Format(t Tick) string {
+	return c.FormatLang(t, "en")
+}
+
+// FormatLang returns a localized concise date string (e.g. "2026-04 (Q2)" in EN or "2026-04 (2 кв.)" in RU).
+func (c Clock) FormatLang(t Tick, lang string) string {
 	y := c.Year(t)
 	u := c.SubUnit(t)
 	if c.Calendar.TicksPerYear == 12 {
+		if lang == "ru" {
+			return fmt.Sprintf("%04d-%02d (%d кв.)", y, u, c.Quarter(t))
+		}
 		return fmt.Sprintf("%04d-%02d (Q%d)", y, u, c.Quarter(t))
 	}
 	return fmt.Sprintf("%04d %s %d", y, c.Calendar.UnitName, u)

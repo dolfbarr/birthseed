@@ -371,7 +371,7 @@ func (r *proseRenderer) renderBridge(fromTick, toTick kernel.Tick, toAge int, ci
 	}
 	return Paragraph{
 		Tick:     toTick,
-		Date:     r.input.Clock.Format(toTick),
+		Date:     r.input.Clock.FormatLang(toTick, r.lang),
 		AgeYears: toAge,
 		Text:     text,
 		IsBridge: true,
