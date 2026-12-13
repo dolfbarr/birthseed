@@ -192,7 +192,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			fx = 1.0
 		}
 		pppDrift := (blocCPI - usCPI) / 12.0
-		uipCarry := -0.35 * (blocRate - usRate) / 12.0
+		uipCarry := -0.35 * ((blocRate - blocCPI) - (usRate - usCPI)) / 12.0
 		riskPremium := 0.0
 		if blocStab < 65 {
 			riskPremium += (65.0 - blocStab) * 0.00015

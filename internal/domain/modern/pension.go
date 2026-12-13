@@ -380,32 +380,44 @@ func FindCapitalMarketsPoolID(ws *kernel.WorldState) kernel.EntityID {
 
 // AnnualWrapperCapLocal computes the annual tax-advantaged contribution ceiling in cc.Currency scaled by CPI/redenomination.
 func AnnualWrapperCapLocal(ws *kernel.WorldState, cc CountryComponent, pol PensionPolicy) kernel.Amount {
+	return AnnualWrapperCapLocalWithCPI(ws, cc, pol, 1.0)
+}
+
+// AnnualWrapperCapLocalWithCPI computes the annual tax-advantaged contribution ceiling in cc.Currency.
+// USD accounts scale directly by US CPI/redenomination; non-USD accounts use ScaleUSDReal2026ToLocal(capUSD, usCPI, spotFX)
+// to avoid double-scaling by both FX depreciation and local CPI/redenomination.
+func AnnualWrapperCapLocalWithCPI(ws *kernel.WorldState, cc CountryComponent, pol PensionPolicy, usCPI float64) kernel.Amount {
 	if pol.WrapperAnnualCapUSD <= 0 {
 		return 0
 	}
-	local := pol.WrapperAnnualCapUSD
-	if ws != nil && cc.Currency != "" {
-		local = ConvertCurrencyFX(ws, pol.WrapperAnnualCapUSD, "usd", cc.Currency)
+	if cc.Currency == "" || cc.Currency == kernel.ReserveCurrency {
+		var redenom float64
+		if ws != nil && ws.RedenomFactor != nil {
+			redenom = ws.RedenomFactor[cc.Currency]
+		}
+		return ScaleLocalReal2026(pol.WrapperAnnualCapUSD, cc.CPIIndex, redenom)
 	}
-	var redenom float64
-	if ws != nil && ws.RedenomFactor != nil {
-		redenom = ws.RedenomFactor[cc.Currency]
+	fx := 1.0
+	if ws != nil && ws.Ledger != nil && ws.Ledger.FXRates[cc.Currency] > 0 {
+		fx = ws.Ledger.FXRates[cc.Currency]
 	}
-	return ScaledNominalAmount(local, cc.CPIIndex, redenom)
+	return ScaleUSDReal2026ToLocal(pol.WrapperAnnualCapUSD, usCPI, fx)
 }
 
 // ComputeRetirementMonthlyReturnRate computes the deterministic monthly nominal yield rate for a retirement wrapper account.
 func ComputeRetirementMonthlyReturnRate(ws *kernel.WorldState, comps *kernel.ComponentRegistry, acct RetirementAccount) float64 {
 	annualYield := 0.068 // baseline balanced equity/bond portfolio nominal yield
+	var inf, rate float64
 	if ws != nil && comps != nil {
 		if ctyID, ctyCC, ok := ResolveCountryByISO(ws, comps, acct.CountryISO3); ok {
 			if ctyEnt := ws.Entities.Get(ctyID); ctyEnt != nil {
-				rate := ctyEnt.BaseStats["modern:stat:policy_rate"]
-				inf := ctyEnt.BaseStats["modern:stat:inflation"]
+				rate = ctyEnt.BaseStats["modern:stat:policy_rate"]
+				inf = ctyEnt.BaseStats["modern:stat:inflation"]
 				if rate > 0 || inf > 0 {
 					// Blended long-term retirement allocation: risk-free policy rate + equity risk premium.
 					annualYield = 0.042 + 0.55*math.Max(0, rate) + 0.45*math.Max(0, inf)
 				} else if ctyCC.TargetInflation > 0 {
+					inf = ctyCC.TargetInflation
 					annualYield = 0.045 + ctyCC.TargetInflation
 				}
 			}
@@ -418,7 +430,8 @@ func ComputeRetirementMonthlyReturnRate(ws *kernel.WorldState, comps *kernel.Com
 			monthly = 0.0025
 		}
 	}
-	return clampApt(monthly, 0.0020, 0.0075)
+	maxMonthly := math.Min(0.055, math.Max(0.0075, (math.Max(inf, rate)+0.045)/12.0))
+	return clampApt(monthly, 0.0020, maxMonthly)
 }
 
 // EstimateTotalRetirementBalanceUSD returns the FX-converted USD sum across all retirement wrapper accounts.
@@ -457,8 +470,11 @@ func CountryCityScaledMedianWage(ws *kernel.WorldState, comps *kernel.ComponentR
 	// Fallback from GDPPerCapitaUSD when no promoted city exists.
 	if cc.GDPPerCapitaUSD > 0 {
 		realUSD := kernel.Amount(math.Round((cc.GDPPerCapitaUSD / 12.0) * 100))
-		realLocal := ConvertCurrencyFX(ws, realUSD, "usd", cc.Currency)
-		return ScaledNominalAmount(realLocal, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		fx := 1.0
+		if ws.Ledger != nil && ws.Ledger.FXRates[cc.Currency] > 0 {
+			fx = ws.Ledger.FXRates[cc.Currency]
+		}
+		return ScaleUSDReal2026ToLocal(realUSD, USCPIIndex(ws, comps), fx)
 	}
 	return 0
 }

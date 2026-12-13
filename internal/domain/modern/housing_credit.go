@@ -277,6 +277,11 @@ func EstimatePropertyMarketQuote(scaledMedianWage kernel.Amount, rentIndex, prop
 
 // ComputePropertyCurrentValue computes live Condition- and Renovation-adjusted value from BaselinePropertyIndex -> cityPropIndex.
 func ComputePropertyCurrentValue(prop PropertyComponent, cityPropIndex float64) kernel.Amount {
+	return ComputePropertyCurrentValueWithCPI(prop, cityPropIndex, 1.0)
+}
+
+// ComputePropertyCurrentValueWithCPI computes live Condition-, Renovation-, PropertyIndex-, and CPI-adjusted property value.
+func ComputePropertyCurrentValueWithCPI(prop PropertyComponent, cityPropIndex, countryCPIIndex float64) kernel.Amount {
 	if prop.PurchasePrice <= 0 {
 		return prop.CurrentValue
 	}
@@ -292,6 +297,20 @@ func ComputePropertyCurrentValue(prop PropertyComponent, cityPropIndex float64) 
 		curIdx = baseIdx
 	}
 	ratio := clampApt(curIdx/baseIdx, 0.35, 4.0)
+
+	baseCPI := prop.BaselineCPIIndex
+	if baseCPI <= 0 {
+		baseCPI = 1.0
+	}
+	curCPI := countryCPIIndex
+	if curCPI <= 0 || math.IsNaN(curCPI) || math.IsInf(curCPI, 0) {
+		curCPI = baseCPI
+	}
+	cpiRatio := curCPI / baseCPI
+	if cpiRatio <= 0 || math.IsNaN(cpiRatio) || math.IsInf(cpiRatio, 0) {
+		cpiRatio = 1.0
+	}
+	cpiRatio = clampApt(cpiRatio, 0.25, 1000.0)
 
 	cond := prop.Condition
 	if cond <= 0 {
@@ -311,7 +330,7 @@ func ComputePropertyCurrentValue(prop PropertyComponent, cityPropIndex float64) 
 		renoBonus *= fade
 	}
 
-	val := kernel.Amount(math.Round(float64(prop.PurchasePrice) * ratio * condMult * (1.0 + renoBonus)))
+	val := kernel.Amount(math.Round(float64(prop.PurchasePrice) * ratio * cpiRatio * condMult * (1.0 + renoBonus)))
 	if val < 100 {
 		val = 100
 	}

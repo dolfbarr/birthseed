@@ -25,9 +25,11 @@ type ContributeRetirementPayload struct {
 }
 
 // WithdrawRetirementPayload configures a withdrawal from a held retirement account (empty CountryISO3 = auto-select).
+// Reason may be "housing" or "medical" to claim statutory mandatory-provident (e.g. CPF OA/Medisave) 0% penalty carve-out.
 type WithdrawRetirementPayload struct {
 	CountryISO3 string        `json:"country_iso3,omitempty"`
 	Amount      kernel.Amount `json:"amount"`
+	Reason      string        `json:"reason,omitempty"`
 }
 
 func (e *Engine) registerRetirementCommands() {
@@ -190,7 +192,7 @@ func (h *contributeRetirementHandler) Plan(state *kernel.WorldState, raw json.Ra
 			break
 		}
 	}
-	capLocal := modern.AnnualWrapperCapLocal(state, cc, pol)
+	capLocal := modern.AnnualWrapperCapLocalWithCPI(state, cc, pol, modern.USCPIIndex(state, h.eng.Components))
 	if capLocal > 0 && ytd+p.Amount > capLocal {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusBlocked,
@@ -466,7 +468,10 @@ func (h *withdrawRetirementHandler) Plan(state *kernel.WorldState, raw json.RawM
 	}
 
 	var penaltyAmt, taxAmt kernel.Amount
-	if pc.AgeYears < acct.UnlockAge && acct.EarlyPenaltyRate > 0 {
+	acctPol := modern.PensionPolicyForISO(acct.CountryISO3, acctCC.GDPPerCapitaUSD)
+	providentCarveOut := acctPol.WrapperArch == modern.WrapperMandatoryProvident &&
+		(strings.EqualFold(strings.TrimSpace(p.Reason), "housing") || strings.EqualFold(strings.TrimSpace(p.Reason), "medical"))
+	if pc.AgeYears < acct.UnlockAge && acct.EarlyPenaltyRate > 0 && !providentCarveOut {
 		penBps := int64(math.Round(acct.EarlyPenaltyRate * 10_000))
 		if v, pErr := kernel.MulDiv(p.Amount, penBps, 10_000); pErr == nil && v > 0 {
 			penaltyAmt = v

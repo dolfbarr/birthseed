@@ -254,7 +254,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		cpi := countryEnt.BaseStats[statInflation]
 		rate := countryEnt.BaseStats[statPolicyRate]
 
-		propAnnual := gdp + 0.70*cpi - 2.5*(rate-cc.NeutralRate)
+		propAnnual := gdp - 2.5*((rate-cpi)-(cc.NeutralRate-cc.TargetInflation))
 		var housingRegimeDrift float64
 		if _, hasBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, city.CountryID); hasBoom {
 			housingRegimeDrift = 0.008
@@ -265,7 +265,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		propMonthly := clampFloat(propAnnual/12.0+housingRegimeDrift, -0.035, 0.040)
 		city.PropertyIndex = clampFloat(city.PropertyIndex*(1.0+propMonthly), 0.25, 100.0)
 
-		rentMonthly := clampFloat((0.5*gdp+0.85*cpi)/12.0, -0.015, 0.035)
+		rentMonthly := clampFloat((0.5*gdp)/12.0, -0.015, 0.035)
 		city.RentIndex = clampFloat(city.RentIndex*(1.0+rentMonthly), 0.25, 100.0)
 
 		if err := kernel.SetComponent(cityEnt, ctx.Components, modern.CompCity, city); err != nil {

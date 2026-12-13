@@ -85,6 +85,7 @@ func TestRedenominationInvariance(t *testing.T) {
 		mobMoveCostUSD float64,
 		visaFeeUSD float64,
 		rentMonthlyUSD float64,
+		wrapperCapUSD float64,
 	) {
 		curCC, _, _ := kernel.GetComponent[modern.CountryComponent](turEnt, eng.Components, modern.CompCountry)
 		fx := ws.Ledger.FXRates[curCC.Currency]
@@ -140,10 +141,13 @@ func TestRedenominationInvariance(t *testing.T) {
 		mobProf := modern.CountryMobilityProfileForISO("TUR", curCC.GDPPerCapitaUSD)
 		visaFeeLocal := modern.ScaleUSDReal2026ToLocal(mobProf.SkilledVisaFeeUSD, usCPI, fx)
 		visaFeeUSD = float64(visaFeeLocal) / fx
+		polTUR := modern.PensionPolicyForISO("TUR", curCC.GDPPerCapitaUSD)
+		capLocal := modern.AnnualWrapperCapLocalWithCPI(ws, curCC, polTUR, usCPI)
+		wrapperCapUSD = float64(capLocal) / fx
 		return
 	}
 
-	baseWageUSD, baseQuoteUSD, baseExpUSD, baseMoveUSD, baseVisaUSD, baseRentUSD := measureSnapshot()
+	baseWageUSD, baseQuoteUSD, baseExpUSD, baseMoveUSD, baseVisaUSD, baseRentUSD, baseWrapUSD := measureSnapshot()
 
 	triggerRedenom := func(targetCPI float64) (nwBeforeRedenom, nwAfterRedenom int64) {
 		curCC, _, _ := kernel.GetComponent[modern.CountryComponent](turEnt, eng.Components, modern.CompCountry)
@@ -189,7 +193,7 @@ func TestRedenominationInvariance(t *testing.T) {
 
 	// 1. First 1,000:1 redenomination (CPI=20, Redenom=1000 => NominalScale=0.02).
 	nwPre1, nwPost1 := triggerRedenom(20.0)
-	wage1, quote1, exp1, move1, visa1, rent1 := measureSnapshot()
+	wage1, quote1, exp1, move1, visa1, rent1, wrap1 := measureSnapshot()
 	assertRelNear("1x NetWorthUSD across redenom", float64(nwPost1), float64(nwPre1), 0.001)
 	assertRelNear("1x ScaledWageUSD", wage1, baseWageUSD, 0.02)
 	assertRelNear("1x QuotePriceUSD", quote1, baseQuoteUSD, 0.02)
@@ -197,6 +201,7 @@ func TestRedenominationInvariance(t *testing.T) {
 	assertRelNear("1x ExpungementFeeUSD", exp1, baseExpUSD, 0.02)
 	assertRelNear("1x MobilityMoveCostUSD", move1, baseMoveUSD, 0.02)
 	assertRelNear("1x VisaFeeUSD", visa1, baseVisaUSD, 0.02)
+	assertRelNear("1x AnnualWrapperCapUSD", wrap1, baseWrapUSD, 0.02)
 
 	car1, _, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
 	if car1.ExpatStipendMonthly != 20_000 {
@@ -230,13 +235,14 @@ func TestRedenominationInvariance(t *testing.T) {
 	if gotScale := modern.NominalScale(500.0, ws.RedenomFactor[cc.Currency]); gotScale >= 0.001 {
 		t.Fatalf("expected sub-0.001 NominalScale to test cliff removal, got %f", gotScale)
 	}
-	wage2, quote2, exp2, move2, visa2, rent2 := measureSnapshot()
+	wage2, quote2, exp2, move2, visa2, rent2, wrap2 := measureSnapshot()
 	assertRelNear("2x ScaledWageUSD", wage2, baseWageUSD, 0.03)
 	assertRelNear("2x QuotePriceUSD", quote2, baseQuoteUSD, 0.03)
 	assertRelNear("2x RentMonthlyUSD", rent2, baseRentUSD, 0.03)
 	assertRelNear("2x ExpungementFeeUSD", exp2, baseExpUSD, 0.03)
 	assertRelNear("2x MobilityMoveCostUSD", move2, baseMoveUSD, 0.03)
 	assertRelNear("2x VisaFeeUSD", visa2, baseVisaUSD, 0.03)
+	assertRelNear("2x AnnualWrapperCapUSD", wrap2, baseWrapUSD, 0.03)
 
 	car2, _, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
 	if car2.ExpatStipendMonthly != 20 {

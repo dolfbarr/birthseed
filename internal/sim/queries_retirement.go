@@ -151,7 +151,7 @@ func (e *Engine) QueryRetirement(lang string) RetirementView {
 			break
 		}
 	}
-	capLocal := modern.AnnualWrapperCapLocal(ws, cc, pol)
+	capLocal := modern.AnnualWrapperCapLocalWithCPI(ws, cc, pol, modern.USCPIIndex(ws, e.Components))
 	v.AnnualCapLocal = capLocal
 	v.AnnualCapText = e.FormatDisplayMoney(capLocal, cc.Currency)
 	v.YTDContribLocal = curYTD

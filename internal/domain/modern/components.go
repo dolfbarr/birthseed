@@ -220,6 +220,8 @@ type CountryComponent struct {
 	CapGainsTaxRate           float64                   `json:"cap_gains_tax_rate"`
 	InheritanceTaxRate        float64                   `json:"inheritance_tax_rate"`
 	ExitTaxThreshold          kernel.Amount             `json:"exit_tax_threshold"` // 2026 real USD minor units
+	PropCGTExemptMonths       int                       `json:"prop_cgt_exempt_months,omitempty"`
+	EqCGTExemptMonths         int                       `json:"eq_cgt_exempt_months,omitempty"`
 	LifeExpectancy            float64                   `json:"life_expectancy"`
 	IncomeGini                float64                   `json:"income_gini"`
 	WealthGini                float64                   `json:"wealth_gini"`
@@ -1057,6 +1059,7 @@ type PropertyComponent struct {
 	PropertyTier          string          `json:"property_tier,omitempty"`
 	LoanEntityID          kernel.EntityID `json:"loan_entity_id,omitempty"`
 	BaselinePropertyIndex float64         `json:"baseline_property_index,omitempty"`
+	BaselineCPIIndex      float64         `json:"baseline_cpi_index,omitempty"`
 	Condition             float64         `json:"condition,omitempty"`
 	RenovationLevel       int             `json:"renovation_level,omitempty"`
 	RenovationAgeMonths   int             `json:"renovation_age_months,omitempty"`
@@ -1193,6 +1196,8 @@ type SimLODCountry struct {
 	CapGainsTaxRate          float64         `json:"cap_gains_tax_rate"`
 	InheritanceTaxRate       float64         `json:"inheritance_tax_rate"`
 	ExitTaxThreshold         kernel.Amount   `json:"exit_tax_threshold,omitempty"`
+	PropCGTExemptMonths      int             `json:"prop_cgt_exempt_months,omitempty"`
+	EqCGTExemptMonths        int             `json:"eq_cgt_exempt_months,omitempty"`
 	TZOffset                 int             `json:"tz_offset"`
 	RegimeType               string          `json:"regime_type"`
 	CivicTrack               string          `json:"civic_track,omitempty"`

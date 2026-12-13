@@ -127,7 +127,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if c == nil {
 				continue
 			}
-			qGrowth := (c.Inflation + c.GDPGrowth) / 4.0
+			qGrowth := c.GDPGrowth / 4.0
 			ci.PropertyIndex = clamp(ci.PropertyIndex*(1.0+qGrowth*0.6), 0.20, 6.0)
 			ci.RentIndex = clamp(ci.RentIndex*(1.0+qGrowth*0.5), 0.20, 5.5)
 		}

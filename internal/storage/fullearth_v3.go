@@ -23,7 +23,7 @@ func zeroEstateTaxSet() map[string]bool {
 		"KGZ": true, "KHM": true, "KNA": true, "KWT": true, "LAO": true, "LCA": true,
 		"LKA": true, "LTU": true, "LUX": true, "LVA": true, "MAC": true, "MAR": true,
 		"MCO": true, "MDG": true, "MDV": true, "MEX": true, "MLT": true, "MMR": true,
-		"MNG": true, "MOZ": true, "MUS": true, "MYS": true, "NAM": true, "NIC": true,
+		"MNG": true, "MOZ": true, "MUS": true, "MYS": true, "NAM": true, "NGA": true, "NIC": true,
 		"NOR": true, "NPL": true, "NZL": true, "OMN": true, "PAK": true, "PAN": true,
 		"PER": true, "PNG": true, "POL": true, "PRI": true, "PRT": true, "PRY": true,
 		"QAT": true, "ROU": true, "RUS": true, "RWA": true, "SAU": true, "SGP": true,
@@ -55,7 +55,7 @@ var curatedInheritanceRates = map[string]float64{
 	"ECU": 0.10, "ESP": 0.16, "FIN": 0.14, "FRA": 0.25, "GBR": 0.20,
 	"GRC": 0.08, "IRL": 0.20, "IRN": 0.12, "ISL": 0.10, "ITA": 0.04,
 	"JPN": 0.25, "KOR": 0.28, "LBN": 0.12, "MDA": 0.05, "MKD": 0.04,
-	"MNE": 0.03, "NGA": 0.05, "NLD": 0.12, "PHL": 0.06, "SEN": 0.08,
+	"MNE": 0.03, "NGA": 0.00, "NLD": 0.12, "PHL": 0.06, "SEN": 0.08,
 	"SGP": 0.00, "THA": 0.05, "TUN": 0.05, "TUR": 0.10, "TWN": 0.10,
 	"USA": 0.18, "VEN": 0.12, "ZAF": 0.12, "ZWE": 0.05,
 }
@@ -153,6 +153,35 @@ func applyEmpiricalCountryBaselinesV3(c *WorldCountryRecord) {
 			}
 			c.InheritanceTaxRate = resolveInheritanceTaxRate(c.ISO3, c.CapGainsTaxRate)
 		}
+	}
+
+	// Statutory capital-gains holding-period exemption windows (months).
+	switch c.ISO3 {
+	case "DEU":
+		c.PropCGTExemptMonths = 120
+	case "RUS":
+		c.PropCGTExemptMonths = 60
+		c.EqCGTExemptMonths = 60
+	case "TUR":
+		c.PropCGTExemptMonths = 60
+		c.EqCGTExemptMonths = 24
+	case "FRA":
+		c.PropCGTExemptMonths = 264
+	case "AUT":
+		c.PropCGTExemptMonths = 24
+	case "POL", "HUN":
+		c.PropCGTExemptMonths = 60
+	case "CZE":
+		c.PropCGTExemptMonths = 60
+		c.EqCGTExemptMonths = 36
+	case "SVK":
+		c.EqCGTExemptMonths = 12
+	case "LUX":
+		c.EqCGTExemptMonths = 6
+	case "HRV":
+		c.EqCGTExemptMonths = 24
+	case "SVN":
+		c.EqCGTExemptMonths = 180
 	}
 
 	// UNESCO UIS regional+income schooling baselines + UpperSecCompletionRate separation.
@@ -394,7 +423,7 @@ func pinCore6CountryOverrides(c *WorldCountryRecord) {
 		c.CurrencyCode, c.CurrencySymbol, c.BaseFX = "NGN", "₦", 1550.0
 		c.PotentialGDP, c.TargetInflation, c.NaturalUnemp, c.NeutralRate = 0.042, 0.08, 0.12, 0.11
 		c.InitGDPGrowth, c.InitInflation, c.InitPolicyRate, c.InitUnemployment, c.InitStability = 0.035, 0.24, 0.24, 0.13, 48
-		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.19, 0.10, 0.05, 0
+		c.IncomeTaxRate, c.CapGainsTaxRate, c.InheritanceTaxRate, c.ExitTaxThresholdUSD = 0.19, 0.10, 0.00, 0
 		c.LifeExpectancy, c.IncomeGini, c.WealthGini, c.AnnualBirths, c.TZOffset = 55.4, 0.38, 0.86, 7_712_000, 1
 		c.PrimaryEnrollRate, c.SecondaryEnrollRate, c.TertiaryEnrollRate, c.ChildLabourRate = 0.68, 0.54, 0.14, 0.31
 		c.GDPPerCapitaUSD, c.WealthParetoAlpha, c.Region, c.IllnessRiskMult = 2100, 1.42, "sub_saharan_africa", 1.85

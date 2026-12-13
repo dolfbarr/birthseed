@@ -515,6 +515,10 @@ type sellPropertyPlan struct {
 	NetProceeds     kernel.Amount
 	TreasuryID      kernel.EntityID
 	TaxArrears      kernel.Amount
+	HostCGT         kernel.Amount
+	CGTTreasuryID   kernel.EntityID
+	USCGTResidual   kernel.Amount
+	USCGTTreasuryID kernel.EntityID
 	LoanEntityID    kernel.EntityID
 	LoanContractID  kernel.ContractID
 	LenderID        kernel.EntityID
@@ -530,7 +534,7 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, _, resCC, err := h.eng.activeActorContext(state)
+	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -547,10 +551,12 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: missing property component", ErrInvalidCommand)
 	}
 	hhPool := kernel.EntityID(0)
+	var propCountryID kernel.EntityID
 	treasuryID := resCC.TreasuryID
 	depth := kernel.Amount(1_000_000_000)
 	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
 		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
+			propCountryID = ci.CountryID
 			if ci.MonthlyDepthUSD > 0 {
 				depth = ci.MonthlyDepthUSD
 			}
@@ -617,8 +623,30 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}
 	}
 
-	netCash := netProceeds - loanPayoff - taxArrearsPayoff
 	bal := state.Ledger.Balance(actor.ID, prop.Currency)
+	availForCGT := max(min(netProceeds-loanPayoff-taxArrearsPayoff, bal+netProceeds-loanPayoff-taxArrearsPayoff), 0)
+	var hostCGT, usCGT kernel.Amount
+	var hostCGTTreasury, usCGTTreasury kernel.EntityID
+	if !prop.IsPrimary && netProceeds > prop.PurchasePrice && availForCGT > 0 {
+		gain := netProceeds - prop.PurchasePrice
+		acqTick := prop.AcquiredTick
+		if acqTick == 0 && len(rels) > 0 {
+			if r := state.Graph.Get(rels[0]); r != nil {
+				acqTick = r.CreatedAt
+			}
+		}
+		heldMo := max(int(state.Clock.Tick-acqTick), 0)
+		hostCGT, hostCGTTreasury, usCGT, usCGTTreasury = modern.ComputeCapitalGainsTaxSplitWithHolding(
+			state, h.eng.Components, pc, propCountryID, gain, heldMo, true,
+		)
+		totalCGT := hostCGT + usCGT
+		if totalCGT > availForCGT {
+			hostCGT = min(hostCGT, availForCGT)
+			usCGT = min(usCGT, max(availForCGT-hostCGT, 0))
+		}
+	}
+
+	netCash := netProceeds - loanPayoff - taxArrearsPayoff - hostCGT - usCGT
 	deltaStr := "+" + h.eng.FormatDisplayMoney(netCash, prop.Currency)
 	if netCash < 0 {
 		deltaStr = "-" + h.eng.FormatDisplayMoney(-netCash, prop.Currency)
@@ -646,6 +674,10 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			NetProceeds:     netProceeds,
 			TreasuryID:      treasuryID,
 			TaxArrears:      taxArrearsPayoff,
+			HostCGT:         hostCGT,
+			CGTTreasuryID:   hostCGTTreasury,
+			USCGTResidual:   usCGT,
+			USCGTTreasuryID: usCGTTreasury,
 			LoanEntityID:    loanEntID,
 			LoanContractID:  loanContractID,
 			LenderID:        lenderID,
@@ -673,6 +705,16 @@ func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	}
 	if p.TaxArrears > 0 && p.TreasuryID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.ResCcy, p.TaxArrears, depth, "property:tax_arrears_sale"); err != nil {
+			return err
+		}
+	}
+	if p.HostCGT > 0 && p.CGTTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.CGTTreasuryID, p.Currency, p.HostCGT, "tax:property_cap_gains", false); err != nil {
+			return err
+		}
+	}
+	if p.USCGTResidual > 0 && p.USCGTTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USCGTTreasuryID, p.Currency, p.USCGTResidual, "tax:us_cbt_property_cap_gains", false); err != nil {
 			return err
 		}
 	}
@@ -809,6 +851,7 @@ type repairPropertyPlan struct {
 	DepthUSD   kernel.Amount
 	Cost       kernel.Amount
 	PropIndex  float64
+	CPIIndex   float64
 }
 
 type repairPropertyHandler struct{ eng *Engine }
@@ -841,6 +884,7 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 	hhPool := resCC.HouseholdPoolID
 	depth := kernel.Amount(1_000_000_000)
 	propIdx := 1.0
+	cpiIdx := 1.0
 	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
 		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
 			if ci.PropertyIndex > 0 {
@@ -850,8 +894,13 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 				depth = ci.MonthlyDepthUSD
 			}
 			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
-				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC && pCC.HouseholdPoolID != 0 {
-					hhPool = pCC.HouseholdPoolID
+				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC {
+					if pCC.HouseholdPoolID != 0 {
+						hhPool = pCC.HouseholdPoolID
+					}
+					if pCC.CPIIndex > 0 {
+						cpiIdx = pCC.CPIIndex
+					}
 				}
 			}
 		}
@@ -875,7 +924,7 @@ func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawM
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: repairPropertyPlan{
 			ActorID: actor.ID, PropertyID: p.PropertyID, Currency: prop.Currency, ResCcy: resCC.Currency,
-			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx,
+			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx, CPIIndex: cpiIdx,
 		},
 	}, nil
 }
@@ -894,7 +943,7 @@ func (h *repairPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	ent := ws.Entities.Get(p.PropertyID)
 	prop, _, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty)
 	prop.Condition = 100.0
-	prop.CurrentValue = modern.ComputePropertyCurrentValue(prop, p.PropIndex)
+	prop.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(prop, p.PropIndex, p.CPIIndex)
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 		return err
 	}
@@ -922,6 +971,7 @@ type renovatePropertyPlan struct {
 	DepthUSD    kernel.Amount
 	Cost        kernel.Amount
 	PropIndex   float64
+	CPIIndex    float64
 }
 
 type renovatePropertyHandler struct{ eng *Engine }
@@ -957,6 +1007,7 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	hhPool := resCC.HouseholdPoolID
 	depth := kernel.Amount(1_000_000_000)
 	propIdx := 1.0
+	cpiIdx := 1.0
 	if cEnt := state.Entities.Get(prop.CityID); cEnt != nil {
 		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
 			if ci.PropertyIndex > 0 {
@@ -966,8 +1017,13 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 				depth = ci.MonthlyDepthUSD
 			}
 			if ctEnt := state.Entities.Get(ci.CountryID); ctEnt != nil {
-				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC && pCC.HouseholdPoolID != 0 {
-					hhPool = pCC.HouseholdPoolID
+				if pCC, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, h.eng.Components, modern.CompCountry); hasCC {
+					if pCC.HouseholdPoolID != 0 {
+						hhPool = pCC.HouseholdPoolID
+					}
+					if pCC.CPIIndex > 0 {
+						cpiIdx = pCC.CPIIndex
+					}
 				}
 			}
 		}
@@ -991,7 +1047,7 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: renovatePropertyPlan{
 			ActorID: actor.ID, PropertyID: p.PropertyID, TargetLevel: target, Currency: prop.Currency, ResCcy: resCC.Currency,
-			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx,
+			HHPoolID: hhPool, DepthUSD: depth, Cost: cost, PropIndex: propIdx, CPIIndex: cpiIdx,
 		},
 	}, nil
 }
@@ -1014,7 +1070,7 @@ func (h *renovatePropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	if prop.Condition < 85 {
 		prop.Condition = 85
 	}
-	prop.CurrentValue = modern.ComputePropertyCurrentValue(prop, p.PropIndex)
+	prop.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(prop, p.PropIndex, p.CPIIndex)
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 		return err
 	}

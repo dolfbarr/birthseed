@@ -164,7 +164,7 @@ countries:
     init_stability: 48
     income_tax_rate: 0.19
     cap_gains_tax_rate: 0.10
-    inheritance_tax_rate: 0.05
+    inheritance_tax_rate: 0.00
     exit_tax_threshold: 0
     life_expectancy: 55.4
     income_gini: 0.38

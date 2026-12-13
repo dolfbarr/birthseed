@@ -386,6 +386,13 @@ type SetBusinessLeversPayload struct {
 	HasGM          bool            `json:"has_gm"`
 }
 
+type setBusinessLeversPlan struct {
+	Payload        SetBusinessLeversPayload
+	Currency       kernel.ResourceID
+	HHPoolID       kernel.EntityID
+	OnboardingCost kernel.Amount
+}
+
 type setBusinessLeversHandler struct{ eng *Engine }
 
 func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
@@ -393,7 +400,7 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, pcLev, _, _, err := h.eng.activeActorContext(state)
+	actor, pcLev, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -435,6 +442,59 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — cannot remove GM", ErrInvalidCommand, otherSelfManaged)
 		}
 	}
+
+	var onboardingCost kernel.Amount
+	bizCcy := fc.Currency
+	if bizCcy == "" {
+		bizCcy = resCC.Currency
+	}
+	hhPool := resCC.HouseholdPoolID
+	var cityWage kernel.Amount = 300_000
+	var cpiIdx float64 = 1.0
+	if cityEnt := state.Entities.Get(fc.CityID); cityEnt != nil {
+		if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity); okCi {
+			if ci.MedianFormalWage > 0 {
+				cityWage = ci.MedianFormalWage
+			}
+			if cEnt := state.Entities.Get(ci.CountryID); cEnt != nil {
+				if bizCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okCC {
+					if bizCC.Currency != "" {
+						bizCcy = bizCC.Currency
+					}
+					if bizCC.HouseholdPoolID != 0 {
+						hhPool = bizCC.HouseholdPoolID
+					}
+					if bizCC.CPIIndex > 0 {
+						cpiIdx = bizCC.CPIIndex
+					}
+				}
+			}
+		}
+	}
+	if p.Headcount > fc.Headcount {
+		deltaHC := p.Headcount - fc.Headcount
+		maxStep := max(12, fc.Headcount)
+		if deltaHC > maxStep {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: fmt.Sprintf("Max +%d hires/step", maxStep),
+				PrereqTextRU: fmt.Sprintf("Лимит найма +%d", maxStep),
+				Detail:       fmt.Sprintf("single-step hiring capped at +%d staff (requested +%d)", maxStep, deltaHC),
+			}
+		}
+		scaledWage := modern.ScaleLocalReal2026(cityWage, cpiIdx, state.RedenomFactor[bizCcy])
+		onboardingCost, _ = kernel.MulDiv(scaledWage, int64(deltaHC)*50, 100)
+		bizCash := state.Ledger.Balance(p.BusinessID, bizCcy)
+		if onboardingCost > 0 && bizCash < onboardingCost {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: onboardingCost,
+				RequiredCcy:   bizCcy,
+				Detail:        "insufficient business cash for hiring onboarding",
+			}
+		}
+	}
+
 	p.PricingLever = clampFloat(p.PricingLever, -0.20, 0.25)
 	p.MarketingLever = clampFloat(p.MarketingLever, 0.0, 0.30)
 	p.ReinvestLever = clampFloat(p.ReinvestLever, 0.0, 0.50)
@@ -445,23 +505,44 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 		}
 		return "No"
 	}
+	deltas := []PlanDelta{{
+		Label:  kernel.NewTextRef("modern.delta.business", nil),
+		Before: fmt.Sprintf("Staff %d, Manager: %s", fc.Headcount, yesNo(fc.HasGM)),
+		After:  fmt.Sprintf("Staff %d, Manager: %s", p.Headcount, yesNo(p.HasGM)),
+		Delta:  fmt.Sprintf("Price %+.0f%%, Marketing %.0f%%", p.PricingLever*100, p.MarketingLever*100),
+	}}
+	if onboardingCost > 0 {
+		bizCash := state.Ledger.Balance(p.BusinessID, bizCcy)
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(bizCcy))}),
+			Before: h.eng.FormatDisplayMoney(bizCash, bizCcy),
+			After:  h.eng.FormatDisplayMoney(bizCash-onboardingCost, bizCcy),
+			Delta:  "-" + h.eng.FormatDisplayMoney(onboardingCost, bizCcy),
+		})
+	}
 	return ActionPlan{
-		CommandType: CmdSetBusinessLevers,
-		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.business", nil),
-			Before: fmt.Sprintf("Staff %d, Manager: %s", fc.Headcount, yesNo(fc.HasGM)),
-			After:  fmt.Sprintf("Staff %d, Manager: %s", p.Headcount, yesNo(p.HasGM)),
-			Delta:  fmt.Sprintf("Price %+.0f%%, Marketing %.0f%%", p.PricingLever*100, p.MarketingLever*100),
-		}},
-		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
-		InternalData: p,
+		CommandType:      CmdSetBusinessLevers,
+		GuaranteedDeltas: deltas,
+		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: setBusinessLeversPlan{
+			Payload:        p,
+			Currency:       bizCcy,
+			HHPoolID:       hhPool,
+			OnboardingCost: onboardingCost,
+		},
 	}, nil
 }
 
 func (h *setBusinessLeversHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
-	p, ok := plan.InternalData.(SetBusinessLeversPayload)
+	lp, ok := plan.InternalData.(setBusinessLeversPlan)
 	if !ok {
 		return fmt.Errorf("%w: invalid set_business_levers plan", ErrInvalidCommand)
+	}
+	p := lp.Payload
+	if lp.OnboardingCost > 0 && lp.HHPoolID != 0 {
+		if err := ctx.State.Ledger.Transfer(ctx.State.Clock.Tick, p.BusinessID, lp.HHPoolID, lp.Currency, lp.OnboardingCost, "business:hiring_onboarding", false); err != nil {
+			return err
+		}
 	}
 	ent := ctx.State.Entities.Get(p.BusinessID)
 	fc, _, _ := kernel.GetComponent[modern.FirmComponent](ent, ctx.Components, modern.CompFirm)

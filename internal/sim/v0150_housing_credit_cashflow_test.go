@@ -113,7 +113,7 @@ func TestV0150HousingRentLeaseRelocateSellCREPremisesAutoLoanCreditLineAndCashfl
 	}
 
 	// 5. Residential 5/1 ARM Mortgage w/ 10% PMI down (`property_tier: family_home`), then 100% Cash CRE Office purchase!
-	resQuote := eng.EstimatePropertyQuote("en", modern.PropClassResidential, modern.TierFamily, modern.RateTypeVariable, 240, true)
+	resQuote := eng.EstimatePropertyQuote("en", modern.PropClassResidential, modern.TierFamily, modern.RateTypeVariable, 360, true)
 	if resQuote == nil || len(resQuote.Presets) == 0 {
 		t.Fatal("expected non-nil residential quote")
 	}
@@ -126,7 +126,7 @@ func TestV0150HousingRentLeaseRelocateSellCREPremisesAutoLoanCreditLineAndCashfl
 		PropertyClass: modern.PropClassResidential,
 		PropertyTier:  modern.TierFamily,
 		RateType:      modern.RateTypeVariable,
-		TermMonths:    240,
+		TermMonths:    360,
 	})
 	pc3, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
 	if pc3.HousingMode != modern.HousingOwnedPrimary || pc3.HousingTier != modern.TierFamily {

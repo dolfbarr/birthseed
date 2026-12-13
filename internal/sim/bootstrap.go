@@ -196,6 +196,8 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			CapGainsTaxRate:        cdef.CapGainsTaxRate,
 			InheritanceTaxRate:     cdef.InheritanceTaxRate,
 			ExitTaxThreshold:       cdef.ExitTaxThreshold,
+			PropCGTExemptMonths:    wdC.PropCGTExemptMonths,
+			EqCGTExemptMonths:      wdC.EqCGTExemptMonths,
 			LifeExpectancy:         cdef.LifeExpectancy,
 			IncomeGini:             cdef.IncomeGini,
 			WealthGini:             cdef.WealthGini,
@@ -1443,11 +1445,13 @@ func (e *Engine) fundBirthParents(
 				Alive:     true,
 			})
 			_ = kernel.SetComponent(prop, e.Components, modern.CompProperty, modern.PropertyComponent{
-				CityID:        homeCityID,
-				Currency:      cc.Currency,
-				PurchasePrice: homeCost,
-				CurrentValue:  homeCost,
-				IsPrimary:     true,
+				CityID:                homeCityID,
+				Currency:              cc.Currency,
+				PurchasePrice:         homeCost,
+				CurrentValue:          homeCost,
+				IsPrimary:             true,
+				BaselinePropertyIndex: 1.0,
+				BaselineCPIIndex:      1.0,
 			})
 			ws.Graph.Add(kernel.Relation{From: homeOwner, To: prop.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		}

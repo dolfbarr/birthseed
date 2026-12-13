@@ -320,6 +320,20 @@ func ComputeCapitalGainsTaxSplit(
 	assetCountryID kernel.EntityID,
 	gain kernel.Amount,
 ) (hostTax kernel.Amount, hostTreasuryID kernel.EntityID, usResidual kernel.Amount, usTreasuryID kernel.EntityID) {
+	return ComputeCapitalGainsTaxSplitWithHolding(ws, comps, pc, assetCountryID, gain, 0, false)
+}
+
+// ComputeCapitalGainsTaxSplitWithHolding calculates realized capital-gains tax honoring statutory long-term
+// holding-period exemptions (EqCGTExemptMonths / PropCGTExemptMonths) on host CGT while preserving US CBT residual exposure.
+func ComputeCapitalGainsTaxSplitWithHolding(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	pc PersonComponent,
+	assetCountryID kernel.EntityID,
+	gain kernel.Amount,
+	heldMonths int,
+	isProperty bool,
+) (hostTax kernel.Amount, hostTreasuryID kernel.EntityID, usResidual kernel.Amount, usTreasuryID kernel.EntityID) {
 	if ws == nil || comps == nil || gain <= 0 {
 		return 0, 0, 0, 0
 	}
@@ -345,7 +359,12 @@ func ComputeCapitalGainsTaxSplit(
 				}
 			}
 		}
-		if !exemptForeign && taxCC.CapGainsTaxRate > 0 {
+		exemptMonths := taxCC.EqCGTExemptMonths
+		if isProperty {
+			exemptMonths = taxCC.PropCGTExemptMonths
+		}
+		exemptHolding := exemptMonths > 0 && heldMonths >= exemptMonths
+		if !exemptForeign && !exemptHolding && taxCC.CapGainsTaxRate > 0 {
 			rate := clampApt(taxCC.CapGainsTaxRate, 0, 0.55)
 			taxBps := int64(math.Round(rate * 10_000))
 			if tAmt, err := kernel.MulDiv(gain, taxBps, 10_000); err == nil && tAmt > 0 {

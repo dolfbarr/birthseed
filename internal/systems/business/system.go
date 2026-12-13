@@ -368,15 +368,25 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Reinvestment improves productivity; remaining positive EBITDA pays tax + owner dividend; persistent distress liquidates firm.
+		// Reinvestment improves productivity proportionally to actual capex spent; remaining positive EBITDA pays corp tax + owner dividend (+ withholding).
 		if ebitda > 0 {
 			fc.DistressStreak = 0
 			reinvBps := int64(math.Round(clampVal(fc.ReinvestLever, 0, 0.50) * 10_000))
 			reinvAmt, _ := kernel.MulDiv(ebitda, reinvBps, 10_000)
-			if reinvAmt > 0 {
-				fc.Productivity = clampVal(fc.Productivity+0.015*fc.ReinvestLever*reinvProdMult, 0.5, 2.5)
+			var actualReinv kernel.Amount
+			if reinvAmt > 0 && cc.HouseholdPoolID != 0 {
+				bizCash := ws.Ledger.Balance(bid, fc.Currency)
+				if bizCash > 0 {
+					actualReinv = minAmount(reinvAmt, bizCash)
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, actualReinv, "business:reinvest_capex", false); err == nil {
+						frac := float64(actualReinv) / float64(reinvAmt)
+						fc.Productivity = clampVal(fc.Productivity+0.015*fc.ReinvestLever*reinvProdMult*frac, 0.5, 2.5)
+					} else {
+						actualReinv = 0
+					}
+				}
 			}
-			taxable := ebitda - reinvAmt
+			taxable := ebitda - actualReinv
 			taxBps := int64(math.Round(cc.IncomeTaxRate * 6000))
 			taxAmt, _ := kernel.MulDiv(taxable, taxBps, 10_000)
 			if taxAmt > 0 && cc.TreasuryID != 0 && ws.Ledger.Balance(bid, fc.Currency) >= taxAmt {
@@ -384,7 +394,12 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 			divAmt := taxable - taxAmt
 			if divAmt > 0 && ws.Ledger.Balance(bid, fc.Currency) >= divAmt && ownerID != 0 {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, divAmt, "business:dividend", false)
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, divAmt, "business:dividend", false); err == nil && cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
+					divTaxBps := int64(math.Round(clampVal(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
+					if divTax, tErr := kernel.MulDiv(divAmt, divTaxBps, 10_000); tErr == nil && divTax > 0 {
+						_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.TreasuryID, fc.Currency, divTax, "tax:dividend", false)
+					}
+				}
 			}
 			if !fc.ProfitMilestoneAwarded && len(fc.TrailingEBITDA) >= 3 {
 				n := len(fc.TrailingEBITDA)

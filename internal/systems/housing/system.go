@@ -229,7 +229,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		if prop.RenovationLevel > 0 {
 			prop.RenovationAgeMonths++
 		}
-		prop.CurrentValue = modern.ComputePropertyCurrentValue(prop, city.PropertyIndex)
+		prop.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(prop, city.PropertyIndex, cc.CPIIndex)
 
 		var ownerID kernel.EntityID
 		for _, own := range ws.Graph.Incoming(propID, kernel.RelOwns) {

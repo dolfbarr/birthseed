@@ -834,7 +834,14 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		if prevMillis <= 0 {
 			prevMillis = rel.Meta["qty"] * 1000
 		}
+		prevAcq := rel.Meta["acquired_tick"]
+		if prevAcq <= 0 && prevMillis > 0 {
+			prevAcq = float64(rel.CreatedAt)
+		}
 		nextMillis := prevMillis + float64(p.Millis)
+		if nextMillis > 0 {
+			rel.Meta["acquired_tick"] = (prevAcq*prevMillis + float64(ws.Clock.Tick)*float64(p.Millis)) / nextMillis
+		}
 		rel.Meta["qty_millis"] = nextMillis
 		rel.Meta["qty"] = math.Floor(nextMillis / 1000.0)
 		rel.Meta["cost_basis"] += float64(p.Cost)
@@ -844,9 +851,10 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 			To:   p.MarketID,
 			Kind: kernel.RelOwns,
 			Meta: map[string]float64{
-				"qty_millis": float64(p.Millis),
-				"qty":        math.Floor(float64(p.Millis) / 1000.0),
-				"cost_basis": float64(p.Cost),
+				"qty_millis":    float64(p.Millis),
+				"qty":           math.Floor(float64(p.Millis) / 1000.0),
+				"cost_basis":    float64(p.Cost),
+				"acquired_tick": float64(ws.Clock.Tick),
 			},
 			CreatedAt: ws.Clock.Tick,
 		})
@@ -922,13 +930,18 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		return ActionPlan{}, fmt.Errorf("%w: proceeds too small", ErrInvalidCommand)
 	}
 
-	// Capital gains tax on realized profit split across tax-residency Treasury and US CBT FTC residual.
+	// Capital gains tax on realized profit honoring tax-residency EqCGTExemptMonths holding exemptions + US CBT FTC residual.
 	var capTax, hostCapTax, usResidual kernel.Amount
 	var treasuryID, usTreasuryID kernel.EntityID
 	costBasisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(millis) / float64(ownedMillis))))
 	if gross > costBasisPortion {
 		gain := gross - costBasisPortion
-		hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplit(state, h.eng.Components, pc, mc.CountryID, gain)
+		acqTick := rel.Meta["acquired_tick"]
+		if acqTick <= 0 {
+			acqTick = float64(rel.CreatedAt)
+		}
+		heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
+		hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
 		capTax = hostCapTax + usResidual
 		if capTax > gross {
 			capTax = gross
@@ -3540,6 +3553,18 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			}
 		}
 	case "discount_property":
+		oppPropIdx := 1.0
+		oppCPI := 1.0
+		if cEnt := ws.Entities.Get(p.Opp.TargetID); cEnt != nil {
+			if ci, okC, _ := kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); okC && ci.PropertyIndex > 0 {
+				oppPropIdx = ci.PropertyIndex
+			}
+		}
+		if ctEnt := ws.Entities.Get(p.TargetCountryID); ctEnt != nil {
+			if tCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, ctx.Components, modern.CompCountry); okCC && tCC.CPIIndex > 0 {
+				oppCPI = tCC.CPIIndex
+			}
+		}
 		if p.ChoiceID == "light" {
 			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 4)
 			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:education", 2)
@@ -3555,12 +3580,15 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				val = 10_000
 			}
 			_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
-				CityID:          p.Opp.TargetID,
-				Currency:        p.Opp.Resource,
-				PurchasePrice:   val,
-				CurrentValue:    val,
-				IsPrimary:       false,
-				ManagedByAgency: true,
+				CityID:                p.Opp.TargetID,
+				Currency:              p.Opp.Resource,
+				PurchasePrice:         val,
+				CurrentValue:          val,
+				IsPrimary:             false,
+				ManagedByAgency:       true,
+				BaselinePropertyIndex: oppPropIdx,
+				BaselineCPIIndex:      oppCPI,
+				AcquiredTick:          ws.Clock.Tick,
 			})
 			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		} else {
@@ -3578,12 +3606,15 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			alreadyPrimary := hasPCStat && h.eng.actorOwnsPrimaryHome(p.ActorID, pcStat.ResidenceCityID)
 			isPrim := hasPCStat && p.Opp.TargetID == pcStat.ResidenceCityID && !alreadyPrimary
 			_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, modern.PropertyComponent{
-				CityID:          p.Opp.TargetID,
-				Currency:        p.Opp.Resource,
-				PurchasePrice:   val,
-				CurrentValue:    val,
-				IsPrimary:       isPrim,
-				ManagedByAgency: !isPrim,
+				CityID:                p.Opp.TargetID,
+				Currency:              p.Opp.Resource,
+				PurchasePrice:         val,
+				CurrentValue:          val,
+				IsPrimary:             isPrim,
+				ManagedByAgency:       !isPrim,
+				BaselinePropertyIndex: oppPropIdx,
+				BaselineCPIIndex:      oppCPI,
+				AcquiredTick:          ws.Clock.Tick,
 			})
 			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: propEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		}
@@ -3672,6 +3703,7 @@ type takeMortgagePlan struct {
 	PropertyClass    string
 	PropertyTier     string
 	PropIndex        float64
+	BaseCPIIndex     float64
 	CapacityHC       int
 	DepthUSD         kernel.Amount
 	OldLeaseID       kernel.ContractID
@@ -3898,6 +3930,11 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		mortDeltaRU = "+" + h.eng.FormatDisplayMoney(monthlyPayment, cc.Currency) + "/мес."
 	}
 
+	baseCPI := cc.CPIIndex
+	if baseCPI <= 0 {
+		baseCPI = 1.0
+	}
+
 	return ActionPlan{
 		CommandType: CmdTakeMortgage,
 		GuaranteedDeltas: []PlanDelta{
@@ -3937,6 +3974,7 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			PropertyClass:    propClass,
 			PropertyTier:     propTier,
 			PropIndex:        propIdx,
+			BaseCPIIndex:     baseCPI,
 			CapacityHC:       capHC,
 			DepthUSD:         city.MonthlyDepthUSD,
 			OldLeaseID:       oldLeaseID,
@@ -3987,6 +4025,7 @@ func (h *takeMortgageHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		PropertyClass:         p.PropertyClass,
 		PropertyTier:          p.PropertyTier,
 		BaselinePropertyIndex: p.PropIndex,
+		BaselineCPIIndex:      p.BaseCPIIndex,
 		Condition:             100.0,
 		RentAskMult:           1.0,
 		CapacityHeadcount:     p.CapacityHC,
