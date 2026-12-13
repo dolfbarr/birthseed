@@ -405,6 +405,91 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				}
 			}
 
+			var nowTick kernel.Tick
+			if m.Engine != nil && m.Engine.State != nil {
+				nowTick = m.Engine.State.Clock.Tick
+			}
+			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Fixed-Term Deposits", "Срочные вклады"), w, m.Theme.ASCII)))
+			cdTenorLbl := formatCDTenorLabel(m.selectedCDTenor(), ru)
+			cdOpenBtn := pickLang(ru, "[D: Open CD]", "[D: Вклад]")
+			cdTenorBtn := fmt.Sprintf("[K: %s]", cdTenorLbl)
+			cdRedeemBtn := pickLang(ru, "[R: Redeem]", "[R: Закрыть]")
+			if w < 38 {
+				cdOpenBtn = pickLang(ru, "[D: CD]", "[D: Вкл.]")
+				cdRedeemBtn = pickLang(ru, "[R: Red.]", "[R: Закр.]")
+			}
+			hasDep := len(mkts.Deposits) > 0
+			cdRedeemSt := m.Theme.Locked
+			if hasDep {
+				cdRedeemSt = m.Theme.Warning
+			}
+			cdSep := " "
+			cdHintIdx := len(b)
+			cdHintStr := ClampLine(
+				m.Theme.Badge.Render(cdOpenBtn)+cdSep+
+					m.Theme.Positive.Render(cdTenorBtn)+cdSep+
+					cdRedeemSt.Render(cdRedeemBtn),
+				w,
+			)
+			b = append(b, cdHintStr)
+			cdSepW := ansi.StringWidth(cdSep)
+			cx := 0
+			ow := ansi.StringWidth(cdOpenBtn)
+			if cx < w {
+				hits = append(hits, PaneHit{
+					LineIdx: cdHintIdx, X1: cx, X2: minInt(cx+ow-1, w-1),
+					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("d"); return cmd },
+				})
+			}
+			cx += ow + cdSepW
+			kw := ansi.StringWidth(cdTenorBtn)
+			if cx < w {
+				hits = append(hits, PaneHit{
+					LineIdx: cdHintIdx, X1: cx, X2: minInt(cx+kw-1, w-1),
+					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("k"); return cmd },
+				})
+			}
+			cx += kw + cdSepW
+			rw := ansi.StringWidth(cdRedeemBtn)
+			if hasDep && cx < w {
+				hits = append(hits, PaneHit{
+					LineIdx: cdHintIdx, X1: cx, X2: minInt(cx+rw-1, w-1),
+					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleMarketsKey("r"); return cmd },
+				})
+			}
+			if len(mkts.CDQuotes) > 0 {
+				qParts := make([]string, 0, len(mkts.CDQuotes))
+				for _, q := range mkts.CDQuotes {
+					qParts = append(qParts, fmt.Sprintf("%s %.1f%%", formatCDTenorLabel(q.TenorMonths, ru), q.AnnualRate*100.0))
+				}
+				b = append(b, WrapStyledLines(strings.Join(qParts, " · "), w, m.Theme.Muted)...)
+			}
+			if len(mkts.Deposits) == 0 {
+				b = append(b, WrapStyledLines(pickLang(ru, "No active fixed deposits.", "Нет активных срочных вкладов."), w, m.Theme.Muted)...)
+			} else {
+				cdLabel := pickLang(ru, "Term CD", "Вклад")
+				for _, dep := range mkts.Deposits {
+					rem := pickLang(ru, "Matured", "Завершён")
+					if dep.MaturityTick > nowTick {
+						rem = sim.FormatHumanDuration(int(dep.MaturityTick-nowTick), m.Lang)
+					}
+					depVal := fmt.Sprintf("%s · %.1f%% · %s (%s)", m.formatMoney(dep.Principal, dep.Currency), dep.AnnualRate*100.0, formatCDTenorLabel(dep.TenorMonths, ru), rem)
+					b = append(b, RenderWrappedKV(cdLabel, depVal, w, m.Theme.Label, m.Theme.Positive)...)
+				}
+			}
+			if mkts.OffshoreBalanceUSD > 0 {
+				b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Offshore Banking", "Офшорный банкинг"), w, m.Theme.ASCII)))
+				offVal := m.formatMoney(mkts.OffshoreBalanceUSD, kernel.ReserveCurrency)
+				offSt := m.Theme.Muted
+				if mkts.OffshorePrivateBankEligible {
+					offVal += fmt.Sprintf(" · %.1f%%", mkts.OffshoreAnnualRate*100.0)
+					offSt = m.Theme.Positive
+				} else {
+					offVal += pickLang(ru, " (min $500K)", " (от $500 тыс.)")
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Private Bank", "Частный банк"), offVal, w, m.Theme.Label, offSt)...)
+			}
+
 			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("hud.debt"), w, m.Theme.ASCII)))
 			if len(mkts.Debts) == 0 {
 				b = append(b, WrapStyledLines(pickLang(ru, "No active debts.", "Нет активных долгов."), w, m.Theme.Muted)...)

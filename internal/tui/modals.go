@@ -908,6 +908,10 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Buy Government Bond", "Покупка гособлигаций")
 	case sim.CmdSellBond:
 		return pickLang(ru, "Redeem Government Bond", "Погашение гособлигаций")
+	case sim.CmdOpenCD:
+		return pickLang(ru, "Open Term Deposit", "Открыть вклад")
+	case sim.CmdRedeemCD:
+		return pickLang(ru, "Redeem Term Deposit", "Закрыть вклад")
 	case sim.CmdBuyItem:
 		return pickLang(ru, "Purchase Item", "Покупка имущества")
 	case sim.CmdSellItem:

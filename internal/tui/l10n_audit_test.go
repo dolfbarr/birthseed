@@ -71,6 +71,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"peer_role", "screen_queued", "panel_queued", "tech_office",
 			"luxury_watch", "health_plan", "property_ins", "life_ins",
 			"micro_mobility", "art_collection", "fitness_gear", "arts_gear", "maker_gear", "hobby_fitness", "transit_pass",
+			"ultra_luxury", "home_gym", "wine_cellar", "marine_vessel", "private_security", "wealth_manager",
 			"owned_primary", "apartment_1br", "family_home", "suburban_house",
 			"credit_line", "commercial_office", "commercial_retail", "commercial_warehouse", "auto_loan",
 			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",

@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
@@ -192,7 +193,14 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					}
 				}
 				ownedVal := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
-				kv("Country", "Страна", eq.CountryISO3)
+				countryDisp := eq.CountryISO3
+				if eq.CountryISO3 == "GLB" {
+					countryDisp = pickLang(ru, "Global", "Глобальный")
+				}
+				kv("Country", "Страна", countryDisp)
+				if eq.AssetClassText != "" {
+					kv("Asset Class", "Класс актива", eq.AssetClassText)
+				}
 				if eq.IsCompanyListing {
 					kv("Listing", "Листинг", eq.Ticker+" (IPO)", m.Theme.Positive)
 					if eq.LastEarningsSurpriseBps != 0 {
@@ -215,7 +223,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct)), deltaSt)
 				kv("2-Yr Range", "За 2 года", m.formatMoney(minP, eq.Currency)+".."+m.formatMoney(maxP, eq.Currency))
-				kv("Dividend", "Дивиденд", fmt.Sprintf("%s (%.1f%%)", m.formatMoney(eq.QuarterlyDividend, eq.Currency), eq.DividendYieldPct))
+				if modern.IsNonDividendAssetClass(eq.AssetClass) {
+					kv("Dividend", "Дивиденд", pickLang(ru, "No dividend", "Без дивидендов"), m.Theme.Muted)
+				} else {
+					kv("Dividend", "Дивиденд", fmt.Sprintf("%s (%.1f%%)", m.formatMoney(eq.QuarterlyDividend, eq.Currency), eq.DividendYieldPct))
+				}
 				volFmt := "σ %.1f%% · β %.2f"
 				kv("Vol · β", "Риск · β", fmt.Sprintf(volFmt, eq.Volatility*100.0, eq.Beta))
 				kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, m.formatMoney(ownedVal, eq.Currency)))
@@ -314,7 +326,13 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					}
 					kv("Paid", "Куплено", it.PriceText)
 					if it.ResaleText != "" && it.ResaleLocal > 0 {
-						kv("Resale", "Выкуп", fmt.Sprintf("%s (-%.0f%%)", it.ResaleText, it.DepreciationPct*100))
+						if it.AppreciationPct > 0 {
+							kv("Resale", "Выкуп", fmt.Sprintf("%s (+%.0f%%)", it.ResaleText, it.AppreciationPct*100), m.Theme.Positive)
+						} else if it.DepreciationPct > 0 {
+							kv("Resale", "Выкуп", fmt.Sprintf("%s (-%.0f%%)", it.ResaleText, it.DepreciationPct*100))
+						} else {
+							kv("Resale", "Выкуп", it.ResaleText)
+						}
 					}
 					if it.UpkeepText != "" {
 						kv("Upkeep", "Содерж.", it.UpkeepText)
@@ -335,7 +353,9 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 						kv("Slot", "Слот", formatItemSlotLabel(cat.Slot, ru))
 					}
 					kv("Price", "Цена", cat.PriceText)
-					if cat.DepreciationPerMonth > 0 {
+					if cat.AppreciationPerMonth > 0 {
+						kv("Appreciation", "Рост стоимости", fmt.Sprintf("+%.2f%%/%s", cat.AppreciationPerMonth*100, pickLang(ru, "mo", "мес.")), m.Theme.Positive)
+					} else if cat.DepreciationPerMonth > 0 {
 						kv("Depreciation", "Амортизация", fmt.Sprintf("-%.1f%%/%s", cat.DepreciationPerMonth*100, pickLang(ru, "mo", "мес.")))
 					}
 					if cat.UpkeepText != "" {
@@ -859,38 +879,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 }
 
 func formatItemSlotLabel(slot string, ru bool) string {
-	switch slot {
-	case "computer":
-		return pickLang(ru, "Computer", "Компьютер")
-	case "furniture":
-		return pickLang(ru, "Home Office / Furniture", "Мебель")
-	case "phone":
-		return pickLang(ru, "Phone", "Смартфон")
-	case "transport":
-		return pickLang(ru, "Transport", "Транспорт")
-	case "appliance":
-		return pickLang(ru, "Appliance", "Бытовая техника")
-	case "utility":
-		return pickLang(ru, "Home Utility", "Быт")
-	case "climate":
-		return pickLang(ru, "Climate Control", "Климат")
-	case "wardrobe":
-		return pickLang(ru, "Wardrobe", "Гардероб")
-	case "luxury_watch":
-		return pickLang(ru, "Luxury Watch", "Часы")
-	case "health_plan":
-		return pickLang(ru, "Health Plan", "Медстраховка")
-	case "coaching":
-		return pickLang(ru, "Coaching", "Коучинг")
-	case "legal_retainer":
-		return pickLang(ru, "Legal Retainer", "Юрист")
-	case "property_ins":
-		return pickLang(ru, "Property Insurance", "Страх. жилья")
-	case "life_ins":
-		return pickLang(ru, "Term Life Policy", "Страх. жизни")
-	default:
-		return slot
-	}
+	return localizedItemSlot(slot, ru)
 }
 
 func livingStatusRU(gender string, alive bool) string {

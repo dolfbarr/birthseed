@@ -269,6 +269,7 @@ type Model struct {
 	BondCursor         int
 	MarketsFocusBonds  bool
 	BondTenorMonths    int
+	CDTenorMonths      int
 	ProMarketsMode     bool
 	EasyMarketCursor   int
 	AutoInvestMode     int
@@ -2593,6 +2594,46 @@ func formatBondTenorLabel(tenor int, ru bool) string {
 	}
 }
 
+func (m *Model) selectedCDTenor() int {
+	switch m.CDTenorMonths {
+	case 3, 12, 36:
+		return m.CDTenorMonths
+	default:
+		return 12
+	}
+}
+
+func formatCDTenorLabel(tenor int, ru bool) string {
+	switch tenor {
+	case 3:
+		if ru {
+			return "3м"
+		}
+		return "3m"
+	case 36:
+		if ru {
+			return "36м"
+		}
+		return "36m"
+	default:
+		if ru {
+			return "12м"
+		}
+		return "12m"
+	}
+}
+
+func sellAssetEnvelope(eq sim.EquityRow) kernel.CommandEnvelope {
+	var pl sim.SellAssetPayload
+	if eq.OwnedMillis > 0 && eq.OwnedMillis < 1000 {
+		pl = sim.SellAssetPayload{MarketID: eq.MarketID, Millis: eq.OwnedMillis}
+	} else {
+		pl = sim.SellAssetPayload{MarketID: eq.MarketID, Qty: 1}
+	}
+	raw, _ := sim.MarshalPayload(pl)
+	return kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw}
+}
+
 func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 	mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
 	switch key {
@@ -2667,8 +2708,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		if !m.ProMarketsMode {
 			for _, eq := range mkts.Equities {
 				if eq.OwnedMillis > 0 {
-					raw, _ := sim.MarshalPayload(sim.SellAssetPayload{MarketID: eq.MarketID, Qty: 1})
-					return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw})
+					return m, m.queuePreview(sellAssetEnvelope(eq))
 				}
 			}
 			m.StatusMsg = pickLang(m.Lang == "ru", "You do not hold any shares to sell.", "У вас пока нет акций для продажи.")
@@ -2679,9 +2719,47 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 				m.StatusMsg = pickLang(m.Lang == "ru", "You do not hold shares in this market.", "У вас нет акций этого рынка.")
 				return m, nil
 			}
-			raw, _ := sim.MarshalPayload(sim.SellAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
-			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw})
+			return m, m.queuePreview(sellAssetEnvelope(mkts.Equities[m.MarketCursor]))
 		}
+	case "k":
+		next := 36
+		switch m.selectedCDTenor() {
+		case 36:
+			next = 3
+		case 3:
+			next = 12
+		}
+		m.CDTenorMonths = next
+		m.StatusMsg = fmt.Sprintf(pickLang(m.Lang == "ru", "Term deposit tenor: %s", "Срок вклада: %s"), formatCDTenorLabel(next, m.Lang == "ru"))
+		return m, nil
+	case "d":
+		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		var countryID kernel.EntityID
+		ccy := hud.CashCurrency
+		if m.ProMarketsMode && m.BondCursor < len(mkts.Bonds) {
+			countryID = mkts.Bonds[m.BondCursor].CountryID
+			ccy = mkts.Bonds[m.BondCursor].Currency
+		}
+		if ccy == "" {
+			ccy = kernel.ReserveCurrency
+		}
+		principal := modern.ConvertCurrencyFX(m.Engine.State, 100_000, kernel.ReserveCurrency, ccy)
+		if principal < 10_000 {
+			principal = 10_000
+		}
+		raw, _ := sim.MarshalPayload(sim.OpenCDPayload{
+			CountryID:   countryID,
+			Principal:   principal,
+			TenorMonths: m.selectedCDTenor(),
+		})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdOpenCD, Payload: raw})
+	case "r":
+		if len(mkts.Deposits) == 0 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "You hold no active term deposits.", "У вас нет активных срочных вкладов.")
+			return m, nil
+		}
+		raw, _ := sim.MarshalPayload(sim.RedeemCDPayload{DepositID: mkts.Deposits[0].DepositID})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRedeemCD, Payload: raw})
 	case "t":
 		next := 120
 		switch m.selectedBondTenor() {
@@ -3805,6 +3883,8 @@ func nextLifestyle(cur string) string {
 		return modern.LifestyleComfortable
 	case modern.LifestyleComfortable:
 		return modern.LifestyleLuxury
+	case modern.LifestyleLuxury:
+		return modern.LifestyleUltra
 	default:
 		return modern.LifestyleFrugal
 	}

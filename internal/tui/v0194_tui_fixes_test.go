@@ -178,7 +178,7 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 	// 3. BondCursor navigation ('[', ']') & FX-scaled bond principal for JPY bond.
 	m.ActiveTab = TabMarkets
 	m.ProMarketsMode = true
-	mkts := eng.QueryMarkets("en", 0, 36)
+	mkts := eng.QueryMarkets("en", 0, 0)
 	jpyIdx := -1
 	for i, bd := range mkts.Bonds {
 		if bd.Currency == "jpy" {

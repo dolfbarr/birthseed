@@ -3284,7 +3284,7 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 	}
 	m.ActiveTab = tui.TabItems
 	m.ItemsFocusCatalog = true
-	expectedAisles := []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", ""}
+	expectedAisles := []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", "ultra_luxury", ""}
 	for _, wantAisle := range expectedAisles {
 		m.Update(keyRune('a'))
 		if m.ItemAisleFilter != wantAisle {

@@ -179,7 +179,7 @@ func TestV0144CravingNoticeAutoInvestJobSearchAndRetire(t *testing.T) {
 	mJPY.AutoInvestMode = 2 // Index Fund (15%)
 	mJPY.runMonthlyAutoInvest()
 
-	mktsAfterEq := engJPY.QueryMarkets("en", 0, 36)
+	mktsAfterEq := engJPY.QueryMarkets("en", 0, 0)
 	totalOwnedMillis := int64(0)
 	for _, eq := range mktsAfterEq.Equities {
 		totalOwnedMillis += eq.OwnedMillis
@@ -190,7 +190,7 @@ func TestV0144CravingNoticeAutoInvestJobSearchAndRetire(t *testing.T) {
 
 	mJPY.AutoInvestMode = 1 // Safe Bonds (15%)
 	mJPY.runMonthlyAutoInvest()
-	mktsAfterBond := engJPY.QueryMarkets("en", 0, 36)
+	mktsAfterBond := engJPY.QueryMarkets("en", 0, 0)
 	totalBonds := kernel.Amount(0)
 	for _, b := range mktsAfterBond.Bonds {
 		totalBonds += b.OwnedPrincipal

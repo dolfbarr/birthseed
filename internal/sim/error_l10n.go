@@ -593,6 +593,8 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("This regulated role requires a specialized academic degree.", "Для этой регулируемой профессии требуется профильное образование.")
 	case strings.Contains(lower, "drivers_license"):
 		return pick("Requires an active Driver's License from Licenses & Exams first.", "Сначала получите водительские права в разделе лицензий и экзаменов.")
+	case strings.Contains(lower, "requires license tag \"atpl_pilot\""):
+		return pick("Requires an active Airline Transport Pilot License (ATPL).", "Требуется действующая лицензия пилота транспортной авиации (ATPL).")
 	case strings.Contains(lower, "requires license "):
 		return pick("This regulated profession requires an active local license.", "Для этой профессии требуется действующая местная лицензия.")
 	case strings.Contains(lower, "prerequisite degree "):
@@ -949,8 +951,6 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Not enough cash to open a fixed-term deposit.", "Недостаточно средств для открытия срочного вклада.")
 	case strings.Contains(lower, "no active fixed deposit"):
 		return pick("You hold no active fixed-term deposit to redeem.", "У вас нет активного срочного вклада для закрытия.")
-	case strings.Contains(lower, "requires license tag \"atpl_pilot\""):
-		return pick("Requires an active Airline Transport Pilot License (ATPL).", "Требуется действующая лицензия пилота транспортной авиации (ATPL).")
 	case strings.Contains(lower, "no bond holding to sell"):
 		return pick("You hold no sovereign bonds available to sell.", "У вас нет государственных облигаций для продажи.")
 	case strings.Contains(lower, "subscription is not active"):

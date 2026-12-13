@@ -650,8 +650,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	panelH := maxInt(bodyHeight-1, 8)
 	totalContacts := len(soc.Contacts)
 	totalLiving := totalContacts + len(soc.Peers)
+	langTag := 0
+	if ru {
+		langTag = 1
+	}
+	socialLayoutSig := (width << 2) | langTag
 	prevCursor, hasPrevCursor := m.paneMaxOffsets["__cur_social"]
-	cursorChanged := !hasPrevCursor || prevCursor != m.SocialCursor
+	prevLayoutSig, hasPrevLayout := m.paneMaxOffsets["__sig_social"]
+	cursorChanged := !hasPrevCursor || prevCursor != m.SocialCursor || !hasPrevLayout || prevLayoutSig != socialLayoutSig
 
 	type treeEntry struct {
 		unifiedIdx int
@@ -1365,6 +1371,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			m.paneMaxOffsets = make(map[string]int)
 		}
 		m.paneMaxOffsets["__cur_social"] = m.SocialCursor
+		m.paneMaxOffsets["__sig_social"] = socialLayoutSig
 		m.registerPaneHits(2, topY+2, cRelHits)
 		m.registerPaneRect("social_contacts", 2, topY+2, width-3, topY+1+cInnerH, cMaxOff)
 		tbW := ansi.StringWidth(togBtn)
@@ -1395,6 +1402,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		m.paneMaxOffsets = make(map[string]int)
 	}
 	m.paneMaxOffsets["__cur_social"] = m.SocialCursor
+	m.paneMaxOffsets["__sig_social"] = socialLayoutSig
 	m.registerPaneHits(2, topY+2, cRelHits)
 	m.registerPaneRect("social_contacts", 2, topY+2, leftW-3, topY+1+innerH, cMaxOff)
 	tbW := ansi.StringWidth(togBtn)

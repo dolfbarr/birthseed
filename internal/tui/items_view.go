@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
@@ -20,6 +21,7 @@ var storeAisleCycle = []string{
 	"home_appliances",
 	"personal_luxury",
 	"hobby_fitness",
+	"ultra_luxury",
 }
 
 func (m *Model) filteredStoreCatalog(items sim.ItemsView) []sim.CatalogItemRow {
@@ -37,7 +39,7 @@ func (m *Model) filteredStoreCatalog(items sim.ItemsView) []sim.CatalogItemRow {
 
 func (m *Model) storeAisleLabel(aisle string) string {
 	switch aisle {
-	case "tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness":
+	case "tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", "ultra_luxury":
 		return m.tr("ui.items.aisle." + aisle)
 	default:
 		return m.tr("ui.items.aisle.all")
@@ -59,6 +61,8 @@ func (m *Model) storeAislePillLabel(aisle string, compact, ru bool) string {
 		return pickLang(ru, "Lux", "Люкс")
 	case "hobby_fitness":
 		return pickLang(ru, "Hobby", "Хобби")
+	case "ultra_luxury":
+		return pickLang(ru, "Ultra", "Ультра")
 	default:
 		return pickLang(ru, "All", "Все")
 	}
@@ -106,6 +110,38 @@ func localizedItemSlot(slot string, ru bool) string {
 		return pickLang(ru, "Home Insurance", "Страховка жилья")
 	case "life_ins":
 		return pickLang(ru, "Life Insurance", "Страхование жизни")
+	case "home_gym":
+		return pickLang(ru, "Home Gym", "Домашний зал")
+	case "air_water_filter":
+		return pickLang(ru, "Air & Water", "Фильтрация")
+	case "home_security":
+		return pickLang(ru, "Home Security", "Охрана дома")
+	case "sleep_system":
+		return pickLang(ru, "Sleep Recovery", "Система сна")
+	case "home_medical":
+		return pickLang(ru, "Home Medical", "Медмониторинг")
+	case "ev_charger":
+		return pickLang(ru, "EV Charging", "Зарядка и АКБ")
+	case "wine_cellar":
+		return pickLang(ru, "Wine Cellar", "Винный погреб")
+	case "collector_car":
+		return pickLang(ru, "Collector Car", "Ретро-авто")
+	case "marine_vessel":
+		return pickLang(ru, "Marine Vessel", "Судно / Яхта")
+	case "aircraft":
+		return pickLang(ru, "Aviation", "Авиация")
+	case "gym_club":
+		return pickLang(ru, "Athletic Club", "Фитнес-клуб")
+	case "personal_trainer":
+		return pickLang(ru, "Trainer & Diet", "Тренер и питание")
+	case "domestic_staff":
+		return pickLang(ru, "Domestic Staff", "Домашний персонал")
+	case "concierge_medicine":
+		return pickLang(ru, "Concierge Care", "Консьерж-медицина")
+	case "private_security":
+		return pickLang(ru, "Security Detail", "Личная охрана")
+	case "wealth_manager":
+		return pickLang(ru, "Wealth Manager", "Управляющий капиталом")
 	default:
 		return slot
 	}
@@ -248,7 +284,11 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					detailParts = append(detailParts, localizedItemSlot(it.Slot, ru))
 				}
 				if it.ResaleText != "" && it.ResaleLocal > 0 {
-					detailParts = append(detailParts, fmt.Sprintf("%s %s", m.tr("ui.items.resale_label"), it.ResaleText))
+					resale := fmt.Sprintf("%s %s", m.tr("ui.items.resale_label"), it.ResaleText)
+					if it.AppreciationPct > 0 {
+						resale += fmt.Sprintf(" (+%.0f%%)", it.AppreciationPct*100)
+					}
+					detailParts = append(detailParts, resale)
 				} else {
 					detailParts = append(detailParts, it.PriceText)
 				}
@@ -495,7 +535,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			if sel.Slot != "" {
 				info += " · " + localizedItemSlot(sel.Slot, ru)
 			}
-			if sel.DepreciationPerMonth > 0 {
+			if sel.AppreciationPerMonth > 0 {
+				info += fmt.Sprintf(pickLang(ru, " · +%.2f%%/mo", " · +%.2f%%/мес."), sel.AppreciationPerMonth*100)
+			} else if sel.DepreciationPerMonth > 0 {
 				info += fmt.Sprintf(pickLang(ru, " · -%.1f%%/mo", " · -%.1f%%/мес."), sel.DepreciationPerMonth*100)
 			}
 			if sel.UpkeepText != "" {
@@ -711,7 +753,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 	funds := []fundOption{
 		{
 			name: pickLang(ru, "1. Safe Savings (Government Bonds)", "1. Надёжные сбережения (Гособлигации)"),
-			desc: pickLang(ru, "Steady annual interest in your home country's bonds (~$1,000 unit).", "Стабильный годовой процент в гособлигациях вашей страны."),
+			desc: pickLang(ru, "Steady annual interest in your home country's sovereign bonds.", "Стабильный годовой процент в гособлигациях вашей страны."),
 			risk: pickLang(ru, "Low risk · Predictable income", "Низкий риск · Стабильный доход"),
 		},
 		{
@@ -735,7 +777,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 		buildBody := func(w int) ([]string, []PaneHit, []int) {
 			var b []string
 			if innerH > 10 {
-				b = append(b, WrapStyledLines(pickLang(ru, "Simple guided options. Switch to Pro Manual [M] for all 36 indices.", "Простые фонды. Нажмите [M] для ручной торговли по 36 индексам."), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(fmt.Sprintf(pickLang(ru, "Simple guided options. Switch to Pro Manual [M] for all %d markets.", "Простые фонды. Нажмите [M] для ручной торговли по всем %d рынкам."), len(mkts.Equities)), w, m.Theme.Muted)...)
 				b = append(b, "")
 			}
 			var hits []PaneHit
@@ -827,7 +869,34 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 					continue
 				}
 				hasHoldings = true
-				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s %.1f%% · %s", bd.CountryName, bd.PolicyRate*100, m.formatMoney(bd.OwnedPrincipal, bd.Currency)), w, m.Theme.Badge, m.Theme.Value)...)
+				coupon := bd.CouponRate
+				if coupon <= 0 {
+					coupon = bd.PolicyRate
+				}
+				val := bd.OwnedMarketValue
+				if val <= 0 {
+					val = bd.OwnedPrincipal
+				}
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s %.1f%% · %s", bd.CountryName, coupon*100, m.formatMoney(val, bd.Currency)), w, m.Theme.Badge, m.Theme.Value)...)
+			}
+			var nowTick kernel.Tick
+			if m.Engine != nil && m.Engine.State != nil {
+				nowTick = m.Engine.State.Clock.Tick
+			}
+			for _, dep := range mkts.Deposits {
+				if dep.Principal <= 0 {
+					continue
+				}
+				hasHoldings = true
+				rem := pickLang(ru, "matured", "завершён")
+				if dep.MaturityTick > nowTick {
+					rem = sim.FormatHumanDuration(int(dep.MaturityTick-nowTick), m.Lang)
+				}
+				cdName := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.cd.name", map[string]kernel.ParamValue{
+					"Tenor":   kernel.IntParam(int64(dep.TenorMonths)),
+					"Country": kernel.EntityParam(dep.CountryID),
+				}))
+				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s · %.1f%% · %s (%s)", cdName, dep.AnnualRate*100.0, m.formatMoney(dep.Principal, dep.Currency), rem), w, m.Theme.Badge, m.Theme.Value)...)
 			}
 			if !hasHoldings {
 				b = append(b, WrapStyledLines(pickLang(ru, "No investments yet. Pick a fund on the left or turn on Auto-Invest [A].", "Инвестиций пока нет. Выберите фонд слева или включите Автоинвест [A]."), w, m.Theme.Muted)...)
@@ -976,6 +1045,11 @@ func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budge
 				return eq.SectorID == "tech" && (eq.CountryISO3 == hud.CountryISO3 || (hud.CashCurrency != "" && eq.Currency == hud.CashCurrency))
 			})
 			addIf(func(eq sim.EquityRow) bool { return eq.SectorID == "tech" })
+		} else {
+			addIf(func(eq sim.EquityRow) bool {
+				return eq.AssetClass == modern.AssetClassIndexETF && eq.SectorID == "etf_world"
+			})
+			addIf(func(eq sim.EquityRow) bool { return eq.AssetClass == modern.AssetClassIndexETF })
 		}
 		addIf(func(eq sim.EquityRow) bool { return eq.CountryISO3 == hud.CountryISO3 })
 		addIf(func(eq sim.EquityRow) bool { return hud.CashCurrency != "" && eq.Currency == hud.CashCurrency })

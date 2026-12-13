@@ -2412,7 +2412,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m160.BondTenorMonths = 120
 		m160.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
-		mkts160 := eng160.QueryMarkets("en", 0, 36)
+		mkts160 := eng160.QueryMarkets("en", 0, 0)
 		usEqIdx, usBondIdx := 0, 0
 		for i, eq := range mkts160.Equities {
 			if eq.CountryISO3 == "USA" {
