@@ -206,7 +206,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			cause := kernel.NewTextRef("modern.cause.distress", nil)
-			ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.firm_bankrupt", map[string]kernel.ParamValue{
+			ctx.RecordWorldChronicle("market", kernel.NewTextRef("modern.chron.firm_bankrupt", map[string]kernel.ParamValue{
 				"Firm": kernel.EntityParam(fid),
 			}), &cause)
 			ctx.Bus.Emit(kernel.Event{

@@ -605,6 +605,7 @@ type PersonComponent struct {
 	StartingWealthTier         string                 `json:"starting_wealth_tier,omitempty"`
 	AuditCount                 int                    `json:"audit_count,omitempty"`
 	Retired                    bool                   `json:"retired,omitempty"`
+	StatePensionStarted        bool                   `json:"state_pension_started,omitempty"`
 	AutoPilotGuardrails        bool                   `json:"auto_pilot_guardrails,omitempty"`
 	IsPeer                     bool                   `json:"is_peer,omitempty"`
 	LastMilestoneAge           int                    `json:"last_milestone_age,omitempty"`

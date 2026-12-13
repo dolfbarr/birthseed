@@ -81,7 +81,7 @@ strings:
 
   # Prologue & Epilogue Beats
   chron.book.prologue.born.v0:
-    text: "{{.Actor}} was born in {{.City}}, {{.Country}}, stepping into a world already in motion."
+    text: "{{.Actor}} stepped into the world in {{.City}}, {{.Country}}, joining a world already in motion."
   chron.book.prologue.born.v1:
     text: "Life began in {{.City}} ({{.Country}}), where {{.Actor}} took a first breath amid ordinary streets and distant horizons."
   chron.book.prologue.start.v0:
@@ -91,7 +91,7 @@ strings:
   chron.book.epilogue.retire.v0:
     text: "At age {{.Age}} in {{.City}}, {{.Actor}} stepped back from daily striving to gather the harvest of a full career."
   chron.book.epilogue.ongoing.v0:
-    text: "At age {{.Age}}, {{.Actor}} remains active in {{.City}} ({{.Role}}), with the next chapters still unwritten."
+    text: "By age {{.Age}}, life in {{.City}} ({{.Role}}) kept unfolding, with the next chapters still unwritten."
 
   # Quiet-Years Bridges
   chron.book.bridge.quiet.v0:
@@ -170,14 +170,14 @@ strings:
   chron.book.layoff_severance.v0:
     text: "{{.Actor}} parted ways with the {{.Role}} seat on {{.Months}}m severance, facing an abrupt pause in routine."
   chron.book.layoff_severance.v1:
-    text: "A restructuring closed the {{.Role}} chapter with {{.Months}}m severance, returning {{.Actor}} to the open market."
+    text: "A restructuring closed the {{.Role}} chapter with {{.Months}}m severance, returning {{.ActorObj}} to the open market."
 
   chron.book.relocated.v0:
     text: "{{.Actor}} packed up a life and moved to {{.City}}, {{.Country}}, testing ambition against unfamiliar streets."
   chron.book.relocated.v1:
     text: "Crossing into {{.Country}}, {{.Actor}} settled in {{.City}} and began rewriting daily habits from scratch."
   chron.book.relocated.v2:
-    text: "A one-way ticket carried {{.Actor}} to {{.City}} ({{.Country}}), opening a foreign horizon."
+    text: "A one-way ticket carried {{.ActorObj}} to {{.City}} ({{.Country}}), opening a foreign horizon."
 
   chron.book.married.v0:
     text: "{{.Actor}} and {{.Target}} exchanged vows and wove two separate households into one shared life."
@@ -222,12 +222,12 @@ strings:
     text: "Crushing liabilities forced bankruptcy ({{.Discharged}} discharged), wiping the slate clean at steep cost to credit."
 
   chron.book.civic_elected.v0:
-    text: "Voters in {{.Country}} delivered a mandate, sweeping {{.Actor}} into office as {{.Title}}."
+    text: "Voters in {{.Country}} delivered a mandate, sweeping {{.ActorObj}} into office as {{.Title}}."
   chron.book.civic_elected.v1:
     text: "After a hard campaign, {{.Actor}} won election in {{.Country}} and stepped into the role of {{.Title}}."
 
   chron.book.incarcerated.v0:
-    text: "The gavel fell hard: {{.Actor}} was sentenced to {{.Months}} months in custody, watching the outside world lock shut."
+    text: "The gavel fell hard: {{.Actor}} entered custody for {{.Months}} months, watching the outside world lock shut."
   chron.book.released_prison.v0:
     text: "Stepping back past the gate after custody, {{.Actor}} faced the slow work of rebuilding legal standing."
 
@@ -244,4 +244,184 @@ strings:
   chron.book.death.v0:
     text: "At age {{.Age}}, the long chronicle closed as {{.Actor}} passed peacefully into memory."
   chron.book.death.v1:
-    text: "After {{.Age}} years of striving, wandering, and endurance, the journey of {{.Actor}} came to its final rest."
+    text: "After {{.Age}} years of striving, wandering, and endurance, {{.Actor}} reached final rest."
+
+  # v0.19.5 Live Event Prose Expansion (+66 live slugs covering full life simulation)
+  chron.book.started_secondary.v0:
+    text: "{{.Actor}} moved on to secondary school in {{.City}}, as widening subjects replaced the primary classroom."
+  chron.book.enrolled_university.v0:
+    text: "Acceptance letters arrived in {{.City}}: {{.Actor}} entered {{.Degree}} studies in {{.Faculty}}."
+  chron.book.enrolled_university_basic.v0:
+    text: "{{.Actor}} began higher studies for a {{.Degree}} ({{.Faculty}}) in {{.City}}."
+  chron.book.conscription_started.v0:
+    text: "Called up in {{.Country}}, {{.Actor}} reported for {{.Months}} {{pl:Months:month|months}} of mandatory national service."
+  chron.book.conscription_completed.v0:
+    text: "Finishing mandatory service in {{.Country}}, {{.Actor}} returned to civilian life."
+  chron.book.rung_promoted.v0:
+    text: "{{.Actor}} climbed another rung up the ladder, stepping into the role of {{.Role}}."
+  chron.book.job_lost.v0:
+    text: "When the employer shut its doors, {{.Actor}} abruptly lost work and began searching anew."
+  chron.book.resigned_job.v0:
+    text: "Choosing a different road, {{.Actor}} resigned cleanly from {{.Role}}."
+  chron.book.layoff_lump_sum.v0:
+    text: "Taking a lump-sum buyout from {{.Role}}, {{.Actor}} exited the payroll to chart the next move."
+  chron.book.layoff_recovery.v0:
+    text: "Stepping down from {{.Role}} with {{.Months}}m paid cushion, {{.Actor}} took time to regroup."
+  chron.book.union_joined.v0:
+    text: "Seeking collective backing, {{.Actor}} joined a union in the {{.Sector}} sector."
+  chron.book.cola_raise_won.v0:
+    text: "Hard-nosed bargaining paid off as {{.Actor}} won an inflation raise of +{{.RaisePct}}%."
+  chron.book.spinout_launched.v0:
+    text: "Turning research into enterprise, {{.Actor}} launched a deep-tech spinout around {{.Patent}} in {{.City}}."
+  chron.book.foreign_subsidiary_opened.v0:
+    text: "Expanding beyond domestic borders, {{.Actor}} opened a foreign subsidiary in {{.City}}, {{.Country}}."
+  chron.book.firm_bankrupt.v0:
+    text: "Insolvency caught up with {{.Firm}}, bringing a painful close to its balance sheet."
+  chron.book.business_handover_completed.v0:
+    text: "{{.Actor}} handed over leadership of {{.Business}} to {{.Heir}}, passing the enterprise to a new steward."
+  chron.book.parent_estate_settled.v0:
+    text: "With probate complete on {{.Parent}}'s estate, {{.Actor}} received a share of {{.Amount}}."
+  chron.book.will_updated.v0:
+    text: "{{.Actor}} updated a formal will ({{.Preset}}, {{.ProbatePct}}% probate) to set affairs in order."
+  chron.book.property_sold.v0:
+    text: "{{.Actor}} closed on a real-estate sale in {{.City}}, turning bricks and mortar back into capital."
+  chron.book.property_renovated.v0:
+    text: "{{.Actor}} overhauled and renovated {{.Property}}, giving the address fresh life."
+  chron.book.debt_paid_off.v0:
+    text: "Clearing the final balance, {{.Actor}} paid off an outstanding debt obligation in full."
+  chron.book.contract_default.v0:
+    text: "Missed payments left an account {{.Streak}} {{pl:Streak:month|months}} overdue in default."
+  chron.book.equity_trade.v0:
+    text: "{{.Actor}} traded shares in {{.Market}} ({{.Qty}}), adjusting portfolio exposure."
+  chron.book.bond_bought.v0:
+    text: "{{.Actor}} placed savings into sovereign bonds issued by {{.Country}}."
+  chron.book.bond_sold.v0:
+    text: "{{.Actor}} liquidated sovereign bond holdings in {{.Country}} ahead of maturity."
+  chron.book.bond_matured.v0:
+    text: "Sovereign bonds from {{.Country}} reached maturity, returning {{.Principal}} in principal."
+  chron.book.world_inflation_hit.v0:
+    text: "Rising inflation across {{.Country}} ({{.Pct}}%) squeezed everyday household budgets in {{.City}}."
+  chron.book.world_boom_hit.v0:
+    text: "A broad boom in {{.Country}} lifted local prospects around {{.City}}."
+  chron.book.world_recession_hit.v0:
+    text: "Economic contraction in {{.Country}} chilled hiring and commerce in {{.City}}."
+  chron.book.world_tech_tailwind.v0:
+    text: "A {{.Wave}} surge raised demand for {{.Sector}} work across {{.City}}."
+  chron.book.world_tech_disrupt.v0:
+    text: "The {{.Wave}} shift disrupted {{.Sector}} routines in {{.City}}, forcing new skills."
+  chron.book.entered_emergency_housing.v0:
+    text: "After losing stable shelter, {{.Actor}} fell back on emergency housing just to stay afloat."
+  chron.book.exited_emergency_housing.v0:
+    text: "Securing steady walls again, {{.Actor}} left emergency housing behind."
+  chron.book.welfare_enrolled.v0:
+    text: "{{.Actor}} turned to {{.Program}} ({{.Monthly}}/mo for up to {{.Months}}m) to weather a lean stretch."
+  chron.book.nw_crash_shock.v0:
+    text: "A steep net-worth drawdown rattled household security and forced {{.ActorObj}} to tighten the belt."
+  chron.book.state_pension_started.v0:
+    text: "Public pension checks began arriving ({{.Monthly}}/mo), anchoring life after work."
+  chron.book.retirement_withdraw.v0:
+    text: "{{.Actor}} drew {{.Net}} from {{.Wrapper}}, paying {{.Tax}} in tax."
+  chron.book.divorced_settlement.v0:
+    text: "A {{.Mode}} with {{.Target}} ended the marriage, settling net assets of {{.Settlement}}."
+  chron.book.child_born_v122.v0:
+    text: "{{.Actor}} and {{.Target}} welcomed {{.Count}} newborn into a louder, busier home."
+  chron.book.adoption_completed.v0:
+    text: "Finalizing adoption papers, {{.Actor}} welcomed {{.Child}} (age {{.Age}}) into the family."
+  chron.book.surrogacy_completed.v0:
+    text: "Through gestational surrogacy, {{.Actor}} welcomed {{.Count}} healthy newborn into the household."
+  chron.book.romance_engaged.v0:
+    text: "{{.Actor}} proposed to {{.Target}} and won an eager yes."
+  chron.book.civil_union_registered.v0:
+    text: "{{.Actor}} registered a legal civil union with {{.Partner}}, anchoring their partnership in law."
+  chron.book.transition_updated.v0:
+    text: "{{.Actor}} completed a milestone step in gender transition, aligning daily life with identity."
+  chron.book.name_changed.v0:
+    text: "{{.Actor}} legally adopted the name {{.Name}}, opening a new chapter on the record."
+  chron.book.naturalized.v0:
+    text: "Taking the oath of citizenship, {{.Actor}} naturalized as a citizen of {{.Country}}."
+  chron.book.pr_granted.v0:
+    text: "{{.Actor}} obtained permanent residency in {{.Country}}, putting down deeper roots."
+  chron.book.asylum_granted.v0:
+    text: "Authorities in {{.Country}} granted asylum, giving {{.ActorObj}} refuge and full work rights."
+  chron.book.visa_deported.v0:
+    text: "Overstay enforcement ended with detention and deportation from {{.Country}} under a re-entry ban."
+  chron.book.ict_transferred.v0:
+    text: "An intra-company transfer sent {{.ActorObj}} to {{.City}}, {{.Country}} ({{.Visa}})."
+  chron.book.expat_posting_relocated.v0:
+    text: "An overseas assignment carried {{.ActorObj}} to {{.City}}, {{.Country}}, on an expat housing stipend."
+  chron.book.crime_arrested.v0:
+    text: "Handcuffs snapped during {{.Op}}, putting {{.ActorObj}} into custody ahead of court."
+  chron.book.plea_accepted.v0:
+    text: "Entering a guilty plea brought a {{.Months}}m sentence alongside a {{.Fine}} fine."
+  chron.book.trial_convicted_case.v0:
+    text: "A guilty verdict handed down {{.Months}}m custody and {{.Forfeit}} in asset forfeiture."
+  chron.book.trial_acquitted_case.v0:
+    text: "Acquitted at trial, {{.Actor}} walked out of court with charges dismissed."
+  chron.book.parole_granted.v0:
+    text: "Granted early release, {{.Actor}} stepped onto {{.Months}}m of supervised parole."
+  chron.book.parole_completed.v0:
+    text: "Completing statutory parole without incident, {{.Actor}} restored a clean legal standing."
+  chron.book.expunged.v0:
+    text: "With past convictions sealed by the court, {{.Actor}} cleared the public record for a fresh start."
+  chron.book.prison_escape_success.v0:
+    text: "Slipping past compromised guards, {{.Actor}} vanished into life as a wanted fugitive."
+  chron.book.syndicate_joined.v0:
+    text: "{{.Actor}} crossed into the underworld, swearing into {{.Syndicate}}."
+  chron.book.syndicate_crew_founded.v0:
+    text: "{{.Actor}} carved out an independent crew beneath the banner of {{.Syndicate}}."
+  chron.book.syndicate_promoted.v0:
+    text: "Rising through clandestine ranks, {{.Actor}} gained promotion to {{.Rank}}."
+  chron.book.rico_convicted.v0:
+    text: "Federal conspiracy convictions brought {{.Months}}m custody and {{.Forfeit}} seized."
+  chron.book.rico_cooperated.v0:
+    text: "Turning state's witness cut the sentence to {{.Months}}m in exchange for testimony against the syndicate."
+  chron.book.rico_acquitted.v0:
+    text: "Federal conspiracy charges collapsed in acquittal, releasing bail and freeing {{.ActorObj}}."
+  chron.book.witness_protection_active.v0:
+    text: "Vanishing behind Witness Protection, {{.Actor}} resurfaced in {{.City}} under the alias {{.Alias}}."
+  chron.book.witsec_protocol_breach.v0:
+    text: "Breaking safety protocols shattered witness protection and exposed {{.ActorObj}} once more."
+  chron.book.syndicate_buyout_done.v0:
+    text: "Paying off underworld ties, {{.Actor}} wound down syndicate front businesses and walked clean."
+  chron.book.syndicate_retired.v0:
+    text: "{{.Actor}} stepped down from syndicate command, leaving a long cold-case shadow behind."
+  chron.book.civic_campaign_declared.v0:
+    text: "Entering the public arena in {{.Country}}, {{.Actor}} launched a run for {{.Title}}."
+  chron.book.civic_appointed.v0:
+    text: "{{.Actor}} accepted an official appointment as {{.Title}} in {{.Country}}."
+  chron.book.civic_election_lost.v0:
+    text: "When ballots were tallied in {{.Country}}, {{.Actor}} came up short in the race for {{.Title}}."
+  chron.book.civic_policy_enacted.v0:
+    text: "Using civic mandate in {{.Country}}, {{.Actor}} enacted {{.Policy}}."
+  chron.book.civic_term_limited.v0:
+    text: "Reaching constitutional term limits, {{.Actor}} left the post of {{.Title}} with public honors."
+  chron.book.civic_term_ended.v0:
+    text: "{{.Actor}} concluded a statutory term as {{.Title}} in {{.Country}}."
+  chron.book.civic_resigned.v0:
+    text: "Choosing an orderly exit, {{.Actor}} resigned from {{.Title}} in {{.Country}}."
+  chron.book.civic_scandal_resigned.v0:
+    text: "Pressured by ethics hearings, {{.Actor}} resigned as {{.Title}} to stave off indictment."
+  chron.book.civic_scandal_survived.v0:
+    text: "Cleared by parliamentary inquiry, {{.Actor}} kept the post of {{.Title}}."
+  chron.book.civic_scandal_impeached.v0:
+    text: "Removed from {{.Title}} after investigation, {{.Actor}} faced formal indictment."
+  chron.book.biotech_therapy.v0:
+    text: "Completing longevity therapy shaved {{.Years}} {{pl:Years:year|years}} off biological wear."
+  chron.book.burnout.v0:
+    text: "Relentless strain finally caught up with {{.ActorObj}}, settling into chronic burnout."
+  chron.book.chronic_onset.v0:
+    text: "Early clinical signs pointed toward {{.Kind}}, casting quiet concern over future health."
+  chron.book.pet_adopted.v0:
+    text: "{{.Actor}} brought home a companion {{.Species}} named {{.Name}}."
+  chron.book.pet_died.v0:
+    text: "After {{.Years}} {{pl:Years:year|years}} at home, beloved companion {{.Name}} passed away."
+  chron.book.habit_rehab_done.v0:
+    text: "{{.Actor}} completed structured rehab and walked out with steadier habits."
+  chron.book.habit_overdose_survived.v0:
+    text: "After a terrifying overdose scare and emergency triage, {{.Actor}} pulled back from the brink."
+  chron.book.hobby_publish_bestseller.v0:
+    text: "Years of late-night craft paid off when a {{.Discipline}} work became a bestseller."
+  chron.book.hobby_comp_win.v0:
+    text: "Standing on the {{.Discipline}} podium ({{.Tier}}), {{.Actor}} took home {{.Prize}}."
+  chron.book.passed_to_heir.v0:
+    text: "Passing the torch across generations, {{.Actor}} entrusted the family estate to {{.Heir}}."

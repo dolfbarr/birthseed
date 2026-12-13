@@ -1321,7 +1321,7 @@ func (h *promoteAndRelocateHandler) Execute(ctx *kernel.TickContext, plan Action
 		}
 		targetCityEntID = cityID
 		if !countryWasPromoted {
-			ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.country_promoted", map[string]kernel.ParamValue{
+			ctx.RecordWorldChronicle("macro", kernel.NewTextRef("modern.chron.country_promoted", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(cID),
 			}), nil)
 		}

@@ -81,7 +81,49 @@ func (e *Engine) BuildLifeBook(lang string, voice chronicle.VoiceMode) (chronicl
 			Alive:          actor.Alive,
 			Retired:        pc.Retired,
 			GenderAtTick: func(tick kernel.Tick) i18n.Gender {
+				if tick == 0 && pc.PronounPolicy == "historical" && len(pc.IdentityHistory) > 0 {
+					for _, rec := range pc.IdentityHistory {
+						if rec.Tick <= 0 && rec.GenderIdentity != "" {
+							if g := i18n.ParseGender(rec.GenderIdentity); g != i18n.GenderUnknown {
+								return g
+							}
+						}
+					}
+					if g := i18n.ParseGender(pc.BiologicalSex); g != i18n.GenderUnknown {
+						return g
+					}
+				}
 				return e.personGenderAtTick(lang, pc, tick)
+			},
+			NameAtTick: func(tick kernel.Tick) (string, string) {
+				if pc.PronounPolicy == "historical" && len(pc.IdentityHistory) > 0 {
+					var matchedEN, matchedRU string
+					for _, rec := range pc.IdentityHistory {
+						if rec.Tick <= tick {
+							if rec.FullNameEN != "" {
+								matchedEN = rec.FullNameEN
+							}
+							if rec.FullNameRU != "" {
+								matchedRU = rec.FullNameRU
+							}
+						}
+					}
+					picked := matchedEN
+					if lang == "ru" && matchedRU != "" {
+						picked = matchedRU
+					}
+					if picked == "" {
+						picked = matchedRU
+					}
+					if picked != "" {
+						f := picked
+						if fields := strings.Fields(picked); len(fields) > 0 {
+							f = fields[0]
+						}
+						return picked, f
+					}
+				}
+				return fullName, firstName
 			},
 		},
 		Entries: entries,

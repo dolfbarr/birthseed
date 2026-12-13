@@ -2,6 +2,7 @@ package chronicle
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -37,6 +38,30 @@ func (r *proseRenderer) genderAt(tick kernel.Tick) i18n.Gender {
 	return i18n.GenderMasc
 }
 
+func (r *proseRenderer) actorVerbGender(tick kernel.Tick) i18n.Gender {
+	if r.lang == "ru" && r.voice == VoiceSecondPerson {
+		return i18n.GenderPlural
+	}
+	return r.genderAt(tick)
+}
+
+func (r *proseRenderer) actorNamesAt(tick kernel.Tick) (string, string) {
+	if r.input.Actor.NameAtTick != nil {
+		full, first := r.input.Actor.NameAtTick(tick)
+		full = strings.TrimSpace(full)
+		first = strings.TrimSpace(first)
+		if first == "" && full != "" {
+			if fields := strings.Fields(full); len(fields) > 0 {
+				first = fields[0]
+			}
+		}
+		if full != "" || first != "" {
+			return full, first
+		}
+	}
+	return strings.TrimSpace(r.input.Actor.FullName), actorDisplayFirstName(r.input.Actor)
+}
+
 func (r *proseRenderer) pronoun(tick kernel.Tick) string {
 	g := r.genderAt(tick)
 	switch r.lang {
@@ -62,30 +87,84 @@ func (r *proseRenderer) pronoun(tick kernel.Tick) string {
 	return "he"
 }
 
-func (r *proseRenderer) actorSubject(tick kernel.Tick, sentenceIdx int, chapterIdx int) string {
+func (r *proseRenderer) actorSubject(tick kernel.Tick, sentenceIdx int, chapterIdx int) (string, bool) {
 	switch r.voice {
 	case VoiceFirstPerson:
 		if r.lang == "ru" {
-			return "Я"
+			return "я", true
 		}
-		return "I"
+		return "I", true
 	case VoiceSecondPerson:
 		if r.lang == "ru" {
-			return "Вы"
+			return "вы", true
 		}
-		return "You"
+		return "you", true
 	case VoiceThirdPerson:
 		if sentenceIdx == 0 {
-			if chapterIdx == 0 && strings.TrimSpace(r.input.Actor.FullName) != "" {
-				return strings.TrimSpace(r.input.Actor.FullName)
+			full, first := r.actorNamesAt(tick)
+			if chapterIdx == 0 && full != "" {
+				return full, false
 			}
-			if first := actorDisplayFirstName(r.input.Actor); first != "" {
-				return first
+			if first != "" {
+				return first, false
 			}
 		}
-		return r.pronoun(tick)
+		return r.pronoun(tick), true
 	}
-	return strings.TrimSpace(r.input.Actor.FullName)
+	full, _ := r.actorNamesAt(tick)
+	if full != "" {
+		return full, false
+	}
+	return r.pronoun(tick), true
+}
+
+func (r *proseRenderer) actorObject(tick kernel.Tick, sentenceIdx int, chapterIdx int) (string, bool) {
+	switch r.voice {
+	case VoiceFirstPerson:
+		if r.lang == "ru" {
+			return "меня", true
+		}
+		return "me", true
+	case VoiceSecondPerson:
+		if r.lang == "ru" {
+			return "вас", true
+		}
+		return "you", true
+	case VoiceThirdPerson:
+		if sentenceIdx == 0 {
+			full, first := r.actorNamesAt(tick)
+			if chapterIdx == 0 && full != "" {
+				return full, false
+			}
+			if first != "" {
+				return first, false
+			}
+		}
+		g := r.genderAt(tick)
+		if r.lang == "ru" {
+			switch g {
+			case i18n.GenderFem:
+				return "её", true
+			case i18n.GenderPlural:
+				return "их", true
+			default:
+				return "его", true
+			}
+		}
+		switch g {
+		case i18n.GenderFem:
+			return "her", true
+		case i18n.GenderPlural:
+			return "them", true
+		default:
+			return "him", true
+		}
+	}
+	full, _ := r.actorNamesAt(tick)
+	if full != "" {
+		return full, false
+	}
+	return "him", true
 }
 
 func (r *proseRenderer) pickVariantKey(domainKey string, tick kernel.Tick) string {
@@ -116,17 +195,40 @@ func (r *proseRenderer) pickVariantKey(domainKey string, tick kernel.Tick) strin
 	return keys[idx]
 }
 
-func (r *proseRenderer) baseParams(tick kernel.Tick, sentenceIdx int, chapterIdx int, age int) map[string]i18n.Param {
+func (r *proseRenderer) baseParams(
+	tick kernel.Tick,
+	sentenceIdx int,
+	chapterIdx int,
+	age int,
+	histCity string,
+	histCountry string,
+	histRole string,
+) map[string]i18n.Param {
 	g := r.genderAt(tick)
+	subj, subjIsPronoun := r.actorSubject(tick, sentenceIdx, chapterIdx)
+	obj, objIsPronoun := r.actorObject(tick, sentenceIdx, chapterIdx)
+	_, firstName := r.actorNamesAt(tick)
+	actorParam := i18n.Param{
+		Text:    subj,
+		Gender:  g,
+		Animate: true,
+	}
+	if !subjIsPronoun {
+		actorParam.Class = i18n.ClassPersonFull
+	}
+	actorObjParam := i18n.Param{
+		Text:    obj,
+		Gender:  g,
+		Animate: true,
+	}
+	if !objIsPronoun {
+		actorObjParam.Class = i18n.ClassPersonFull
+	}
 	params := map[string]i18n.Param{
-		"Actor": {
-			Text:    r.actorSubject(tick, sentenceIdx, chapterIdx),
-			Class:   i18n.ClassPersonFull,
-			Gender:  g,
-			Animate: true,
-		},
+		"Actor":    actorParam,
+		"ActorObj": actorObjParam,
 		"ActorFirst": {
-			Text:    actorDisplayFirstName(r.input.Actor),
+			Text:    firstName,
 			Class:   i18n.ClassPersonFirst,
 			Gender:  g,
 			Animate: true,
@@ -142,20 +244,29 @@ func (r *proseRenderer) baseParams(tick kernel.Tick, sentenceIdx int, chapterIdx
 			HasInt: true,
 		},
 	}
-	if city := strings.TrimSpace(r.input.Actor.CurrentCity); city != "" {
+	if city := strings.TrimSpace(histCity); city != "" {
 		params["City"] = i18n.Param{Text: city, Class: i18n.ClassCity}
 	}
-	if country := strings.TrimSpace(r.input.Actor.CurrentCountry); country != "" {
+	if country := strings.TrimSpace(histCountry); country != "" {
 		params["Country"] = i18n.Param{Text: country, Class: i18n.ClassCountry}
 	}
-	if role := strings.TrimSpace(r.input.Actor.CurrentRole); role != "" {
+	if role := strings.TrimSpace(histRole); role != "" {
 		params["Role"] = i18n.Param{Text: role, Class: i18n.ClassRole}
 	}
 	return params
 }
 
-func (r *proseRenderer) resolveMergedParams(ref kernel.TextRef, tick kernel.Tick, sentenceIdx int, chapterIdx int, age int) (map[string]i18n.Param, *int64) {
-	merged := r.baseParams(tick, sentenceIdx, chapterIdx, age)
+func (r *proseRenderer) resolveMergedParams(
+	ref kernel.TextRef,
+	tick kernel.Tick,
+	sentenceIdx int,
+	chapterIdx int,
+	age int,
+	histCity string,
+	histCountry string,
+	histRole string,
+) (map[string]i18n.Param, *int64) {
+	merged := r.baseParams(tick, sentenceIdx, chapterIdx, age, histCity, histCountry, histRole)
 	if r.input.ResolveParams != nil {
 		for k, pv := range r.input.ResolveParams(ref, tick) {
 			if pv.Text != "" || pv.HasInt {
@@ -177,13 +288,26 @@ func (r *proseRenderer) resolveMergedParams(ref kernel.TextRef, tick kernel.Tick
 	return merged, pluralN
 }
 
-func (r *proseRenderer) renderCatalogOrFallback(poolPrefix string, ref kernel.TextRef, tick kernel.Tick, sentenceIdx int, chapterIdx int, age int) string {
+func (r *proseRenderer) renderCatalogOrFallback(
+	poolPrefix string,
+	ref kernel.TextRef,
+	tick kernel.Tick,
+	sentenceIdx int,
+	chapterIdx int,
+	age int,
+	histCity string,
+	histCountry string,
+	histRole string,
+) (string, []string) {
 	var text string
+	var proper []string
+	full, first := r.actorNamesAt(tick)
 	if r.input.Catalog != nil && poolPrefix != "" {
 		if variantKey := r.pickVariantKey(poolPrefix, tick); variantKey != "" {
-			params, pluralN := r.resolveMergedParams(ref, tick, sentenceIdx, chapterIdx, age)
+			params, pluralN := r.resolveMergedParams(ref, tick, sentenceIdx, chapterIdx, age, histCity, histCountry, histRole)
+			proper = collectProperNouns(params, full, first)
 			rendered := r.input.Catalog.RenderCtx(r.lang, variantKey, i18n.RenderContext{
-				ActorGender: r.genderAt(tick),
+				ActorGender: r.actorVerbGender(tick),
 				Params:      params,
 				PluralN:     pluralN,
 			})
@@ -194,14 +318,18 @@ func (r *proseRenderer) renderCatalogOrFallback(poolPrefix string, ref kernel.Te
 	}
 	if text == "" && r.input.RenderFallback != nil {
 		text = r.input.RenderFallback(ref, tick)
+		if len(proper) == 0 {
+			params := r.baseParams(tick, sentenceIdx, chapterIdx, age, histCity, histCountry, histRole)
+			proper = collectProperNouns(params, full, first)
+		}
 	}
 	if text == "" {
 		text = ref.Key
 	}
-	return capitalizeFirstRune(strings.TrimSpace(text))
+	return capitalizeFirstRune(strings.TrimSpace(text)), proper
 }
 
-func (r *proseRenderer) maybeWithSeasonLead(text string, tick kernel.Tick, chapterOpening bool) string {
+func (r *proseRenderer) maybeWithSeasonLead(text string, tick kernel.Tick, chapterOpening bool, properNouns []string) string {
 	if r.input.Catalog == nil || text == "" {
 		return text
 	}
@@ -225,7 +353,11 @@ func (r *proseRenderer) maybeWithSeasonLead(text string, tick kernel.Tick, chapt
 	}
 	r.lastSeasonTick = tick
 	r.hasSeasonTick = true
-	return strings.TrimSpace(lead) + ", " + lowercaseSentenceContinuation(text)
+	cont := lowercaseSentenceContinuation(text, properNouns)
+	if r.lang == "ru" {
+		return strings.TrimSpace(lead) + " " + cont
+	}
+	return strings.TrimSpace(lead) + ", " + cont
 }
 
 func seasonName(c kernel.Clock, tick kernel.Tick) string {
@@ -257,14 +389,20 @@ func seasonName(c kernel.Clock, tick kernel.Tick) string {
 func startsWithTemporalClause(s, lang string) bool {
 	low := strings.ToLower(strings.TrimSpace(s))
 	if lang == "ru" {
-		for _, p := range []string{"весной", "летом", "осенью", "зимой", "в ", "к ", "с наступлением", "достигнув", "прош", "следующ", "целый", "размерен"} {
+		for _, p := range []string{
+			"весной", "летом", "осенью", "зимой", "в ", "к ", "после ", "спустя ", "через ",
+			"сегодня", "когда ", "с наступлением", "достигнув", "прош", "следующ", "целый", "размерен",
+		} {
 			if strings.HasPrefix(low, p) {
 				return true
 			}
 		}
 		return false
 	}
-	for _, p := range []string{"in ", "by age", "at age", "at ", "after ", "turning ", "reaching ", "for "} {
+	for _, p := range []string{
+		"in ", "by age", "at age", "at ", "after ", "turning ", "reaching ", "for ",
+		"years ", "months ", "during ", "since ", "later ", "over ", "on ",
+	} {
 		if strings.HasPrefix(low, p) {
 			return true
 		}
@@ -272,27 +410,61 @@ func startsWithTemporalClause(s, lang string) bool {
 	return false
 }
 
-func lowercaseSentenceContinuation(s string) string {
-	runes := []rune(strings.TrimSpace(s))
+func collectProperNouns(params map[string]i18n.Param, actorFull, actorFirst string) []string {
+	var out []string
+	add := func(s string) {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			return
+		}
+		out = append(out, s)
+		for _, tok := range strings.Fields(s) {
+			clean := strings.Trim(tok, ".,;:!?\"'«»()[]—-")
+			if clean != "" {
+				out = append(out, clean)
+			}
+		}
+	}
+	for _, k := range []string{
+		"Target", "Child", "Name", "Partner", "Heir", "Parent", "Alias",
+		"City", "Country", "Business", "Firm", "Syndicate", "Wave", "Market", "Patent",
+	} {
+		if p, ok := params[k]; ok && p.Text != "" {
+			add(p.Text)
+		}
+	}
+	add(actorFull)
+	add(actorFirst)
+	return out
+}
+
+func isAllUpperAcronym(tok string) bool {
+	letters := 0
+	for _, r := range tok {
+		if !unicode.IsLetter(r) {
+			continue
+		}
+		if !unicode.IsUpper(r) {
+			return false
+		}
+		letters++
+	}
+	return letters >= 2
+}
+
+func lowercaseSentenceContinuation(s string, properNouns []string) string {
+	trimmed := strings.TrimSpace(s)
+	runes := []rune(trimmed)
 	if len(runes) < 2 {
 		return s
 	}
-	// Preserve standalone "I " pronoun in English and proper names starting with two-word capitalized tokens only when single word is a pronoun/article.
-	firstWord, _, _ := strings.Cut(string(runes), " ")
-	switch firstWord {
-	case "I", "Alexey", "Anna":
-		return string(runes)
+	firstWord, _, _ := strings.Cut(trimmed, " ")
+	cleanFirst := strings.Trim(firstWord, ".,;:!?\"'«»()[]—-")
+	if cleanFirst == "I" || isAllUpperAcronym(cleanFirst) || (cleanFirst != "" && slices.Contains(properNouns, cleanFirst)) {
+		return trimmed
 	}
-	// If the sentence begins with a generic Russian or English non-acronym determiner/pronoun/noun, lowercasing the first rune reads naturally after a comma.
-	if unicode.IsUpper(runes[0]) && unicode.IsLower(runes[1]) {
-		switch strings.ToLower(firstWord) {
-		case "he", "she", "they", "you", "the", "a", "years", "months", "after",
-			"он", "она", "они", "вы", "я", "эта", "история", "годы", "месяцы",
-			"утренние", "школьный", "подписанный", "упорство", "сокращение", "пересекая",
-			"дальняя", "заключив", "брак", "позади", "многолетний", "последний", "груз",
-			"приговор", "выйдя", "достигнув", "рождение", "жизнь":
-			runes[0] = unicode.ToLower(runes[0])
-		}
+	if unicode.IsUpper(runes[0]) && (unicode.IsLower(runes[1]) || unicode.IsSpace(runes[1]) || runes[1] == '-') {
+		runes[0] = unicode.ToLower(runes[0])
 	}
 	return string(runes)
 }
@@ -306,26 +478,38 @@ func capitalizeFirstRune(s string) string {
 	return string(runes)
 }
 
-func (r *proseRenderer) renderAggregated(group string, count int, tick kernel.Tick, age int, sentenceIdx int, chapterIdx int) string {
+func (r *proseRenderer) renderAggregated(
+	group string,
+	count int,
+	tick kernel.Tick,
+	age int,
+	sentenceIdx int,
+	chapterIdx int,
+	histCity string,
+	histCountry string,
+	histRole string,
+) (string, []string) {
+	full, first := r.actorNamesAt(tick)
+	params := r.baseParams(tick, sentenceIdx, chapterIdx, age, histCity, histCountry, histRole)
+	proper := collectProperNouns(params, full, first)
 	if r.input.Catalog == nil {
-		return fmt.Sprintf("%s (%d)", group, count)
+		return fmt.Sprintf("%s (%d)", group, count), proper
 	}
 	key := r.pickVariantKey("chron.book.agg."+group, tick)
 	if key == "" {
-		return fmt.Sprintf("%s (%d)", group, count)
+		return fmt.Sprintf("%s (%d)", group, count), proper
 	}
 	n := int64(count)
-	params := r.baseParams(tick, sentenceIdx, chapterIdx, age)
 	params["Count"] = i18n.Param{Text: strconv.Itoa(count), IntVal: n, HasInt: true}
 	out := r.input.Catalog.RenderCtx(r.lang, key, i18n.RenderContext{
-		ActorGender: r.genderAt(tick),
+		ActorGender: r.actorVerbGender(tick),
 		Params:      params,
 		PluralN:     &n,
 	})
 	if i18n.HasUnresolvedMarkers(out) {
-		return fmt.Sprintf("%s (%d)", group, count)
+		return fmt.Sprintf("%s (%d)", group, count), proper
 	}
-	return capitalizeFirstRune(strings.TrimSpace(out))
+	return capitalizeFirstRune(strings.TrimSpace(out)), proper
 }
 
 func (r *proseRenderer) renderBridge(fromTick, toTick kernel.Tick, toAge int, city string) Paragraph {

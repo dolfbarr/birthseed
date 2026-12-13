@@ -3,6 +3,7 @@ package kernel
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 var (
@@ -129,4 +130,40 @@ func IsWorldNewsChronicle(category string) bool {
 	default:
 		return false
 	}
+}
+
+// IsWorldNewsEntry reports whether a chronicle entry is global world ticker news
+// (subject to bounded WorldNews retention and excluded from the personal Life Book).
+func IsWorldNewsEntry(entry ChronicleEntry) bool {
+	switch entry.Text.Key {
+	case "modern.chron.biotech_therapy",
+		"modern.chron.equity_trade",
+		"modern.chron.bond_bought",
+		"modern.chron.bond_sold",
+		"modern.chron.bond_matured",
+		"modern.chron.world_inflation_hit",
+		"modern.chron.world_boom_hit",
+		"modern.chron.world_recession_hit",
+		"modern.chron.world_tech_tailwind",
+		"modern.chron.world_tech_disrupt",
+		"modern.chron.lobby_success",
+		"modern.chron.lobby_failed":
+		return false
+	case "modern.chron.firm_bankrupt":
+		return entry.Category != "business"
+	case "modern.chron.election",
+		"modern.chron.capital_controls",
+		"modern.chron.policy_rate",
+		"modern.chron.redenom",
+		"modern.chron.tech_wave_phase",
+		"modern.chron.country_promoted",
+		"modern.chron.macro_shock_started",
+		"modern.chron.macro_shock_ended",
+		"modern.chron.sovereign_haircut":
+		return true
+	}
+	if strings.HasPrefix(entry.Text.Key, "modern.chron.civic_") {
+		return false
+	}
+	return IsWorldNewsChronicle(entry.Category)
 }

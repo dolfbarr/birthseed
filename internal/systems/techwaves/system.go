@@ -98,7 +98,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		if w.Phase != prevPhase && w.Phase != modern.WavePhaseDormant {
-			ctx.RecordChronicle("tech", kernel.NewTextRef("modern.chron.tech_wave_phase", map[string]kernel.ParamValue{
+			ctx.RecordWorldChronicle("tech", kernel.NewTextRef("modern.chron.tech_wave_phase", map[string]kernel.ParamValue{
 				"Wave":  kernel.RefParam(kernel.NewTextRef("modern.techwave."+w.ID, nil)),
 				"Phase": kernel.RefParam(kernel.NewTextRef("modern.wavephase."+w.Phase, nil)),
 			}), nil)

@@ -1653,15 +1653,46 @@ func (s *System) tickPensionsAndRetirement(ctx *kernel.TickContext, ent *kernel.
 	if claimAge <= 0 {
 		claimAge = pc.AgeYears
 	}
-	entries, socialFloorLocal, _, _ := modern.EstimateMonthlyStatePensionBreakdown(ws, ctx.Components, ent.ID, *pc, claimAge)
+	entries, socialFloorLocal, providentAnnuityLocal, totalResidenceLocal := modern.EstimateMonthlyStatePensionBreakdown(ws, ctx.Components, ent.ID, *pc, claimAge)
+	paidStateLocal := kernel.Amount(0)
+	var paidCcy kernel.ResourceID
 	for _, entry := range entries {
 		if entry.IsProvident || entry.NominalLocal <= 0 || entry.PayerTreasuryID == 0 {
 			continue
 		}
-		_ = ws.Ledger.Transfer(ws.Clock.Tick, entry.PayerTreasuryID, ent.ID, entry.Currency, entry.NominalLocal, "pension:state_payout", true)
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, entry.PayerTreasuryID, ent.ID, entry.Currency, entry.NominalLocal, "pension:state_payout", true); err == nil {
+			if paidCcy == "" {
+				paidCcy = entry.Currency
+			}
+			if entry.Currency == cc.Currency {
+				paidStateLocal += entry.NominalLocal
+			} else if paidStateLocal == 0 {
+				paidStateLocal = entry.NominalLocal
+			}
+		}
 	}
 	if modern.HasHydratedPension(cc) && socialFloorLocal > 0 && cc.TreasuryID != 0 && cc.Currency != "" {
-		_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ent.ID, cc.Currency, socialFloorLocal, "pension:social_floor", true)
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ent.ID, cc.Currency, socialFloorLocal, "pension:social_floor", true); err == nil {
+			paidStateLocal += socialFloorLocal
+			paidCcy = cc.Currency
+		}
+	}
+	if paidStateLocal > 0 && !pc.StatePensionStarted {
+		pc.StatePensionStarted = true
+		if ent.ID == ws.ActiveActorID {
+			dispAmt := paidStateLocal
+			dispCcy := paidCcy
+			if stateLocal := totalResidenceLocal - providentAnnuityLocal; stateLocal > 0 && cc.Currency != "" {
+				dispAmt = stateLocal
+				dispCcy = cc.Currency
+			}
+			if dispCcy == "" {
+				dispCcy = cc.Currency
+			}
+			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.state_pension_started", map[string]kernel.ParamValue{
+				"Monthly": kernel.MoneyValParam(dispAmt, dispCcy),
+			}), nil)
+		}
 	}
 
 	capPoolID := modern.FindCapitalMarketsPoolID(ws)

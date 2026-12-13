@@ -111,7 +111,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// Emergency capital controls trigger on acute inflationary/currency pressure.
 		if inflation > 0.18 && cc.CapitalControlRate < 0.10 && ws.Clock.Tick%6 == 0 {
 			cc.CapitalControlRate = clamp(cc.CapitalControlRate+0.05, 0.0, 0.25)
-			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.capital_controls", map[string]kernel.ParamValue{
+			ctx.RecordWorldChronicle("politics", kernel.NewTextRef("modern.chron.capital_controls", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(cid),
 				"Rate":    kernel.IntParam(int64(cc.CapitalControlRate * 100.0)),
 			}), &kernel.TextRef{Key: "modern.cause.currency_stress"})
@@ -146,7 +146,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if cc.CivicTrack == "" || cc.CivicTrack == modern.CivicTrackCPARM || cc.CivicTrack == modern.CivicTrackCPRES {
 				applyCoalitionPolicy(&cc, inflation)
 			}
-			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.election", map[string]kernel.ParamValue{
+			ctx.RecordWorldChronicle("politics", kernel.NewTextRef("modern.chron.election", map[string]kernel.ParamValue{
 				"Country":   kernel.EntityParam(cid),
 				"Coalition": kernel.RefParam(kernel.NewTextRef("modern.coalition."+nextCoalition, nil)),
 			}), &kernel.TextRef{Key: "modern.cause.election_cycle"})

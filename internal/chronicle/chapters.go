@@ -11,18 +11,20 @@ import (
 )
 
 type narrativeUnit struct {
-	tick      kernel.Tick
-	seq       uint64
-	age       int
-	tier      BeatTier
-	slug      string
-	arch      ChapterArchetype
-	tone      string
-	entry     kernel.ChronicleEntry
-	isAgg     bool
-	aggGroup  string
-	aggCount  int
-	cityParam string
+	tick         kernel.Tick
+	seq          uint64
+	age          int
+	tier         BeatTier
+	slug         string
+	arch         ChapterArchetype
+	tone         string
+	entry        kernel.ChronicleEntry
+	isAgg        bool
+	aggGroup     string
+	aggCount     int
+	cityParam    string
+	countryParam string
+	roleParam    string
 }
 
 // Build deterministically synthesizes a multi-chapter literary LifeBook from chronological entries.
@@ -55,17 +57,18 @@ func Build(input BuildInput) LifeBook {
 	if activeCity == "" {
 		activeCity = strings.TrimSpace(input.Actor.CurrentCity)
 	}
+	activeCountry := strings.TrimSpace(input.Actor.BirthCountry)
+	if activeCountry == "" {
+		activeCountry = strings.TrimSpace(input.Actor.CurrentCountry)
+	}
+	activeRole := ""
 
 	var prevRenderTick kernel.Tick
 	hasPrevRenderTick := false
 
 	for idx, rawUnits := range chaptersRaw {
 		arch := pickChapterArchetype(rawUnits, idx)
-		for _, u := range rawUnits {
-			if u.cityParam != "" {
-				activeCity = u.cityParam
-			}
-		}
+		chapterCity := activeCity
 
 		var paras []Paragraph
 		for i := 0; i < len(rawUnits); {
@@ -96,17 +99,34 @@ func Build(input BuildInput) LifeBook {
 				if j > groupStart && cur.tick-rawUnits[j-1].tick > 6 {
 					break
 				}
+				if updatesLocationSlug(cur.slug) {
+					if cur.cityParam != "" {
+						activeCity = cur.cityParam
+						chapterCity = activeCity
+					}
+					if cur.countryParam != "" {
+						activeCountry = cur.countryParam
+					}
+				}
+				if updatesRoleSlug(cur.slug) && cur.roleParam != "" {
+					activeRole = cur.roleParam
+				}
+
 				sentenceIdx := j - groupStart
 				var sent string
+				var properNouns []string
 				if cur.isAgg {
-					sent = r.renderAggregated(cur.aggGroup, cur.aggCount, cur.tick, cur.age, sentenceIdx, idx)
+					sent, properNouns = r.renderAggregated(cur.aggGroup, cur.aggCount, cur.tick, cur.age, sentenceIdx, idx, activeCity, activeCountry, activeRole)
 				} else {
-					sent = r.renderCatalogOrFallback("chron.book."+cur.slug, cur.entry.Text, cur.tick, sentenceIdx, idx, cur.age)
+					sent, properNouns = r.renderCatalogOrFallback("chron.book."+cur.slug, cur.entry.Text, cur.tick, sentenceIdx, idx, cur.age, activeCity, activeCountry, activeRole)
+				}
+				if clearsRoleSlug(cur.slug) {
+					activeRole = ""
 				}
 				if j == groupStart && len(paras) == 0 {
-					sent = r.maybeWithSeasonLead(sent, cur.tick, true)
+					sent = r.maybeWithSeasonLead(sent, cur.tick, true, properNouns)
 				} else if j == groupStart && hasPrevRenderTick && cur.tick-prevRenderTick >= 18 {
-					sent = r.maybeWithSeasonLead(sent, cur.tick, false)
+					sent = r.maybeWithSeasonLead(sent, cur.tick, false, properNouns)
 				}
 				sentences = append(sentences, ensurePeriod(sent))
 				if tone == "" {
@@ -140,9 +160,9 @@ func Build(input BuildInput) LifeBook {
 
 		variantShift := usedArchCount[arch]
 		usedArchCount[arch] = variantShift + 1
-		title := renderChapterTitle(r, input, arch, activeCity, startTick, variantShift)
+		title := renderChapterTitle(r, input, arch, chapterCity, startTick, variantShift)
 
-		highlights := buildChapterHighlights(lang, startAge, endAge, activeCity, len(paras))
+		highlights := buildChapterHighlights(lang, startAge, endAge, chapterCity, len(paras))
 		chapters = append(chapters, Chapter{
 			Number:     idx + 1,
 			Title:      title,
@@ -153,13 +173,13 @@ func Build(input BuildInput) LifeBook {
 			EndYear:    input.Clock.Year(endTick),
 			StartAge:   startAge,
 			EndAge:     endAge,
-			City:       activeCity,
+			City:       chapterCity,
 			Paragraphs: paras,
 			Highlights: highlights,
 		})
 	}
 
-	epilogue := renderEpilogueSentence(r, input)
+	epilogue := renderEpilogueSentence(r, input, activeCity, activeCountry, activeRole)
 	title, subtitle := buildBookTitleAndSubtitle(input, lang, chapters[0].StartYear, chapters[len(chapters)-1].EndYear)
 	return LifeBook{
 		Title:       title,
@@ -228,34 +248,90 @@ func prepareNarrativeUnits(input BuildInput) ([]narrativeUnit, int) {
 			}
 		}
 
-		cityParam := extractCityParam(input, cur.entry)
+		cityParam, countryParam, roleParam := extractUnitLocationRole(input, cur.entry)
 		units = append(units, narrativeUnit{
-			tick:      cur.entry.Tick,
-			seq:       cur.entry.Seq,
-			age:       cur.age,
-			tier:      cur.tier,
-			slug:      cur.slug,
-			arch:      cur.arch,
-			tone:      cur.tone,
-			entry:     cur.entry,
-			cityParam: cityParam,
+			tick:         cur.entry.Tick,
+			seq:          cur.entry.Seq,
+			age:          cur.age,
+			tier:         cur.tier,
+			slug:         cur.slug,
+			arch:         cur.arch,
+			tone:         cur.tone,
+			entry:        cur.entry,
+			cityParam:    cityParam,
+			countryParam: countryParam,
+			roleParam:    roleParam,
 		})
 		i++
 	}
 	return units, len(filtered)
 }
 
-func extractCityParam(input BuildInput, entry kernel.ChronicleEntry) string {
+func updatesLocationSlug(slug string) bool {
+	switch slug {
+	case "born", "relocated", "expat_posting_relocated", "ict_transferred",
+		"witness_protection_active", "study_abroad_enrolled", "visa_deported",
+		"started_school", "graduated_secondary":
+		return true
+	default:
+		return false
+	}
+}
+
+func updatesRoleSlug(slug string) bool {
+	switch slug {
+	case "hired", "rung_promoted", "civic_elected", "civic_appointed":
+		return true
+	default:
+		return false
+	}
+}
+
+func clearsRoleSlug(slug string) bool {
+	switch slug {
+	case "retired", "resigned_job", "job_lost",
+		"layoff_severance", "layoff_lump_sum", "layoff_recovery",
+		"incarcerated", "plea_accepted", "trial_convicted_case", "rico_convicted":
+		return true
+	default:
+		return false
+	}
+}
+
+func extractUnitLocationRole(input BuildInput, entry kernel.ChronicleEntry) (city, country, role string) {
+	pickRaw := func(k string) string {
+		if pv, ok := entry.Text.Params[k]; ok && strings.TrimSpace(pv.Str) != "" {
+			return strings.TrimSpace(pv.Str)
+		}
+		return ""
+	}
 	if input.ResolveParams != nil {
 		params := input.ResolveParams(entry.Text, entry.Tick)
 		if p, ok := params["City"]; ok && strings.TrimSpace(p.Text) != "" {
-			return strings.TrimSpace(p.Text)
+			city = strings.TrimSpace(p.Text)
+		}
+		if p, ok := params["Country"]; ok && strings.TrimSpace(p.Text) != "" {
+			country = strings.TrimSpace(p.Text)
+		}
+		if p, ok := params["Role"]; ok && strings.TrimSpace(p.Text) != "" {
+			role = strings.TrimSpace(p.Text)
+		} else if p, ok := params["Title"]; ok && strings.TrimSpace(p.Text) != "" {
+			role = strings.TrimSpace(p.Text)
 		}
 	}
-	if pv, ok := entry.Text.Params["City"]; ok && strings.TrimSpace(pv.Str) != "" {
-		return strings.TrimSpace(pv.Str)
+	if city == "" {
+		city = pickRaw("City")
 	}
-	return ""
+	if country == "" {
+		country = pickRaw("Country")
+	}
+	if role == "" {
+		role = pickRaw("Role")
+	}
+	if role == "" {
+		role = pickRaw("Title")
+	}
+	return city, country, role
 }
 
 func segmentNarrativeUnits(units []narrativeUnit) [][]narrativeUnit {
@@ -296,10 +372,18 @@ func shouldStartNewChapter(cur []narrativeUnit, next narrativeUnit) bool {
 	}
 	if next.tier == Tier3TurningPoint {
 		switch next.slug {
-		case "relocated", "business_started", "business_exit", "bankruptcy_filed",
-			"incarcerated", "civic_elected", "retired", "death":
+		case "relocated", "ict_transferred", "expat_posting_relocated",
+			"naturalized", "asylum_granted", "visa_deported",
+			"witness_protection_active", "witsec_protocol_breach",
+			"business_started", "business_exit", "firm_bankrupt", "bankruptcy_filed",
+			"entered_emergency_housing", "incarcerated", "plea_accepted",
+			"trial_convicted_case", "rico_convicted", "prison_escape_success",
+			"civic_elected", "civic_appointed", "civic_scandal_impeached",
+			"retired", "passed_to_heir", "death":
 			return true
-		case "married", "child_born", "child_born_solo", "child_born_marital":
+		case "married", "civil_union_registered", "divorced", "divorced_settlement",
+			"child_born", "child_born_solo", "child_born_marital", "child_born_v122",
+			"surrogacy_completed", "adoption_completed":
 			return dominantArchetype(cur) != ArchLoveFamily
 		}
 	}
@@ -432,18 +516,20 @@ func renderPrologueSentence(r *proseRenderer, input BuildInput, tick kernel.Tick
 	if age == 0 {
 		pool = "chron.book.prologue.born"
 	}
+	birthCity := strings.TrimSpace(input.Actor.BirthCity)
+	if birthCity == "" {
+		birthCity = strings.TrimSpace(input.Actor.CurrentCity)
+	}
+	birthCountry := strings.TrimSpace(input.Actor.BirthCountry)
+	if birthCountry == "" {
+		birthCountry = strings.TrimSpace(input.Actor.CurrentCountry)
+	}
 	ref := kernel.NewTextRef(pool, nil)
 	if input.Catalog != nil {
 		if key := r.pickVariantKey(pool, tick); key != "" {
-			params := r.baseParams(tick, 0, 0, age)
-			if input.Actor.BirthCity != "" {
-				params["City"] = i18n.Param{Text: input.Actor.BirthCity, Class: i18n.ClassCity}
-			}
-			if input.Actor.BirthCountry != "" {
-				params["Country"] = i18n.Param{Text: input.Actor.BirthCountry, Class: i18n.ClassCountry}
-			}
+			params := r.baseParams(tick, 0, 0, age, birthCity, birthCountry, "")
 			out := input.Catalog.RenderCtx(r.lang, key, i18n.RenderContext{
-				ActorGender: r.genderAt(tick),
+				ActorGender: r.actorVerbGender(tick),
 				Params:      params,
 			})
 			if out != "" && !i18n.HasUnresolvedMarkers(out) {
@@ -452,13 +538,14 @@ func renderPrologueSentence(r *proseRenderer, input BuildInput, tick kernel.Tick
 		}
 	}
 	_ = ref
+	subj, _ := r.actorSubject(tick, 0, 0)
 	if r.lang == "ru" {
-		return fmt.Sprintf("%s: начало жизненного пути (%s).", r.actorSubject(tick, 0, 0), input.Actor.CurrentCity)
+		return capitalizeFirstRune(fmt.Sprintf("%s: начало жизненного пути (%s).", subj, birthCity))
 	}
-	return fmt.Sprintf("%s stood in %s, ready to trace the road ahead.", r.actorSubject(tick, 0, 0), input.Actor.CurrentCity)
+	return capitalizeFirstRune(fmt.Sprintf("%s stood in %s, ready to trace the road ahead.", subj, birthCity))
 }
 
-func renderEpilogueSentence(r *proseRenderer, input BuildInput) string {
+func renderEpilogueSentence(r *proseRenderer, input BuildInput, lastCity, lastCountry, lastRole string) string {
 	pool := "chron.book.epilogue.ongoing"
 	switch {
 	case !input.Actor.Alive:
@@ -467,17 +554,26 @@ func renderEpilogueSentence(r *proseRenderer, input BuildInput) string {
 		pool = "chron.book.epilogue.retire"
 	}
 	tick := input.Actor.CurrentTick
+	epCity := strings.TrimSpace(input.Actor.CurrentCity)
+	if epCity == "" {
+		epCity = strings.TrimSpace(lastCity)
+	}
+	epCountry := strings.TrimSpace(input.Actor.CurrentCountry)
+	if epCountry == "" {
+		epCountry = strings.TrimSpace(lastCountry)
+	}
+	epRole := strings.TrimSpace(input.Actor.CurrentRole)
+	if epRole == "" {
+		epRole = strings.TrimSpace(lastRole)
+	}
+	if epRole == "" {
+		epRole = pickText(r.lang == "ru", "private citizen", "частное лицо")
+	}
 	if input.Catalog != nil {
 		if key := r.pickVariantKey(pool, tick); key != "" {
-			params := r.baseParams(tick, 0, 99, input.Actor.CurrentAge)
-			if params["Role"].Text == "" {
-				params["Role"] = i18n.Param{
-					Text:  pickText(r.lang == "ru", "private citizen", "частное лицо"),
-					Class: i18n.ClassRole,
-				}
-			}
+			params := r.baseParams(tick, 0, 99, input.Actor.CurrentAge, epCity, epCountry, epRole)
 			out := input.Catalog.RenderCtx(r.lang, key, i18n.RenderContext{
-				ActorGender: r.genderAt(tick),
+				ActorGender: r.actorVerbGender(tick),
 				Params:      params,
 			})
 			if out != "" && !i18n.HasUnresolvedMarkers(out) {
@@ -485,10 +581,21 @@ func renderEpilogueSentence(r *proseRenderer, input BuildInput) string {
 			}
 		}
 	}
-	if r.lang == "ru" {
-		return fmt.Sprintf("К %d годам %s подошёл к текущему рубежу истории.", input.Actor.CurrentAge, input.Actor.FullName)
+	fullName, _ := r.actorNamesAt(tick)
+	if fullName == "" {
+		fullName, _ = r.actorSubject(tick, 0, 1)
 	}
-	return fmt.Sprintf("By age %d, %s stood at the latest horizon of an unfinished story.", input.Actor.CurrentAge, input.Actor.FullName)
+	if r.lang == "ru" {
+		verb := "подошёл"
+		switch r.actorVerbGender(tick) {
+		case i18n.GenderFem:
+			verb = "подошла"
+		case i18n.GenderPlural:
+			verb = "подошли"
+		}
+		return fmt.Sprintf("К %d годам %s %s к текущему рубежу истории.", input.Actor.CurrentAge, fullName, verb)
+	}
+	return fmt.Sprintf("By age %d, %s stood at the latest horizon of an unfinished story.", input.Actor.CurrentAge, fullName)
 }
 
 func buildChapterHighlights(lang string, startAge, endAge int, city string, paraCount int) []StatDelta {

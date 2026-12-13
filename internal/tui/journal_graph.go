@@ -147,7 +147,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	ws := m.Engine.State
 	for i := len(ws.Chronicle) - 1; i >= 0; i-- {
 		entry := ws.Chronicle[i]
-		if entry.Category == "macro" || entry.Category == "market" || entry.Category == "politics" {
+		if kernel.IsWorldNewsEntry(entry) {
 			continue
 		}
 		if entry.Tick >= winStart && entry.Tick <= winEnd {

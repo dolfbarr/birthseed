@@ -219,7 +219,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 				return fmt.Errorf("redenominate %s: %w", ccy, err)
 			}
 			cause := kernel.NewTextRef("modern.cause.hyperinflation", nil)
-			ctx.RecordChronicle("fx", kernel.NewTextRef("modern.chron.redenom", map[string]kernel.ParamValue{
+			ctx.RecordWorldChronicle("fx", kernel.NewTextRef("modern.chron.redenom", map[string]kernel.ParamValue{
 				"Currency": kernel.StrParam(string(ccy)),
 			}), &cause)
 			ctx.Bus.Emit(kernel.Event{

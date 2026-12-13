@@ -2180,7 +2180,10 @@ func chronicleTone(key string) string {
 		"modern.chron.hobby_publish_bestseller", "modern.chron.hobby_comp_win",
 		"modern.chron.civil_union_registered", "modern.chron.church_tax_opt_out",
 		"modern.chron.exited_emergency_housing", "modern.chron.welfare_enrolled",
-		"modern.chron.day_labor_paid", "modern.chron.emergency_outreach_rescue":
+		"modern.chron.day_labor_paid", "modern.chron.emergency_outreach_rescue",
+		"modern.chron.state_pension_started", "modern.chron.child_born_v122",
+		"modern.chron.adoption_completed", "modern.chron.naturalized",
+		"modern.chron.pr_granted", "modern.chron.asylum_granted":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.bankruptcy_filed",
 		"modern.chron.entered_emergency_housing", "modern.chron.nw_crash_shock",
@@ -2189,8 +2192,10 @@ func chronicleTone(key string) string {
 		"modern.chron.exam_struggled",
 		"modern.chron.school_missed_primary", "modern.chron.school_missed_secondary",
 		"modern.chron.child_school_missed", "modern.chron.degree_rejected",
-		"modern.chron.rival_reaction", "modern.chron.divorced", "modern.chron.death",
-		"modern.chron.incarcerated", "modern.chron.contract_default",
+		"modern.chron.rival_reaction", "modern.chron.divorced", "modern.chron.divorced_settlement",
+		"modern.chron.death", "modern.chron.incarcerated", "modern.chron.contract_default",
+		"modern.chron.plea_accepted", "modern.chron.trial_convicted_case", "modern.chron.rico_convicted",
+		"modern.chron.civic_scandal_impeached", "modern.chron.visa_deported",
 		"modern.chron.lobby_failed", "modern.chron.world_inflation_hit",
 		"modern.chron.world_recession_hit", "modern.chron.exit_tax",
 		"modern.chron.interview_failed", "modern.chron.offer_rescinded",
@@ -3419,20 +3424,7 @@ func (e *Engine) isWorldNewsRelevantToActor(entry kernel.ChronicleEntry, rel act
 // isWorldNewsEntry classifies global macro, politics, FX redenomination, global tech wave transitions,
 // and background AI firm closures as World News so they never mix into the character's personal Life Story.
 func isWorldNewsEntry(entry kernel.ChronicleEntry) bool {
-	switch entry.Text.Key {
-	case "modern.chron.tech_wave_phase", "modern.chron.firm_bankrupt", "modern.chron.election",
-		"modern.chron.capital_controls", "modern.chron.policy_rate", "modern.chron.redenom",
-		"modern.chron.country_promoted":
-		return true
-	case "modern.chron.lobby_success", "modern.chron.lobby_failed", "modern.chron.biotech_therapy":
-		return false
-	}
-	switch entry.Category {
-	case "macro", "fx", "politics":
-		return true
-	default:
-		return false
-	}
+	return kernel.IsWorldNewsEntry(entry)
 }
 
 // FormatInterruptChoiceEffects returns a clean, human-readable summary of the real simulation effects

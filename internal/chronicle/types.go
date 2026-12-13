@@ -72,6 +72,7 @@ type ActorProfile struct {
 	Alive          bool
 	Retired        bool
 	GenderAtTick   func(kernel.Tick) i18n.Gender
+	NameAtTick     func(kernel.Tick) (fullName, firstName string)
 }
 
 // BuildInput holds all immutable inputs required to deterministically synthesize a LifeBook.

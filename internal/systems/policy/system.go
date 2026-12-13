@@ -60,7 +60,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			cause := kernel.NewTextRef("modern.cause.taylor_rule", map[string]kernel.ParamValue{
 				"CPI": kernel.StrParam(fmt.Sprintf("%.1f", cpi*100)),
 			})
-			ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.policy_rate", map[string]kernel.ParamValue{
+			ctx.RecordWorldChronicle("macro", kernel.NewTextRef("modern.chron.policy_rate", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(cid),
 				"NewRate": kernel.StrParam(fmt.Sprintf("%.2f", nextRate*100)),
 			}), &cause)

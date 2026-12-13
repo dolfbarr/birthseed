@@ -40,7 +40,7 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 				}
 			}
 			if ctx.State.ActiveActorID != 0 {
-				ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock_ended", map[string]kernel.ParamValue{
+				ctx.RecordWorldChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock_ended", map[string]kernel.ParamValue{
 					"Shock": kernel.RefParam(kernel.NewTextRef("modern.macro_shock."+sh.Kind, nil)),
 				}), nil)
 			}
@@ -306,7 +306,7 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 	}
 
 	pct := int64(math.Round(frac * 100.0))
-	ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.sovereign_haircut", map[string]kernel.ParamValue{
+	ctx.RecordWorldChronicle("macro", kernel.NewTextRef("modern.chron.sovereign_haircut", map[string]kernel.ParamValue{
 		"Country": kernel.EntityParam(countryEnt.ID),
 		"Pct":     kernel.IntParam(pct),
 	}), nil)
@@ -358,7 +358,7 @@ func removeCountryShock(shocks []modern.ActiveMacroShock, kind string, cid kerne
 }
 
 func emitMacroShockStart(ctx *kernel.TickContext, sh modern.ActiveMacroShock, dur kernel.Tick) {
-	ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock_started", map[string]kernel.ParamValue{
+	ctx.RecordWorldChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock_started", map[string]kernel.ParamValue{
 		"Shock":  kernel.RefParam(kernel.NewTextRef("modern.macro_shock."+sh.Kind, nil)),
 		"Months": kernel.IntParam(int64(dur)),
 	}), nil)

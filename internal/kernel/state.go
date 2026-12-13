@@ -101,6 +101,22 @@ func (ctx *TickContext) RecordChronicle(category string, text TextRef, cause *Te
 	return entry
 }
 
+// RecordWorldChronicle appends a global/macro world-news entry (ActorID = 0)
+// to both TickContext.NewChronicle and WorldState's bounded WorldNews buffer.
+func (ctx *TickContext) RecordWorldChronicle(category string, text TextRef, cause *TextRef) ChronicleEntry {
+	entry := ChronicleEntry{
+		Tick:     ctx.State.Clock.Tick,
+		Seq:      ctx.State.NextChronicleSeq(),
+		ActorID:  0,
+		Category: category,
+		Text:     text,
+		Cause:    cause,
+	}
+	ctx.NewChronicle = append(ctx.NewChronicle, entry)
+	ctx.State.AppendChronicle(entry)
+	return entry
+}
+
 // WorldState is the complete serializable simulation state.
 type WorldState struct {
 	Seed              uint64                 `json:"seed"`
@@ -178,7 +194,7 @@ func (ws *WorldState) AppendChronicle(e ChronicleEntry) {
 	}
 	worldCount := 0
 	for _, entry := range ws.Chronicle {
-		if IsWorldNewsChronicle(entry.Category) {
+		if IsWorldNewsEntry(entry) {
 			worldCount++
 		}
 	}
@@ -188,7 +204,7 @@ func (ws *WorldState) AppendChronicle(e ChronicleEntry) {
 	toDrop := worldCount - limit
 	dst := 0
 	for _, entry := range ws.Chronicle {
-		if toDrop > 0 && IsWorldNewsChronicle(entry.Category) {
+		if toDrop > 0 && IsWorldNewsEntry(entry) {
 			toDrop--
 			continue
 		}
