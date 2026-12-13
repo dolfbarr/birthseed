@@ -184,3 +184,136 @@ func TestHousingAndCommercialPricingHelpersCoverage(t *testing.T) {
 		t.Fatal("expected invalid housing mode to normalize to rent")
 	}
 }
+
+func TestV0204GlobalPropertyClassesForeignPolicyCoOwnerAndValuation(t *testing.T) {
+	t.Parallel()
+
+	pTiers := modern.AllResidentialPurchaseTiers()
+	if len(pTiers) != 7 {
+		t.Fatalf("expected 7 residential purchase tiers, got %d (%v)", len(pTiers), pTiers)
+	}
+	if len(modern.AllPropertyClasses()) != 6 {
+		t.Fatalf("expected 6 property classes, got %v", modern.AllPropertyClasses())
+	}
+	var prevVilla kernel.Amount
+	for _, tier := range pTiers {
+		p, r, area, hc := modern.EstimatePropertyMarketQuote(560_000, 1.3, 1.8, modern.PropClassResidential, tier)
+		if p <= prevVilla || r <= 0 || area <= 0 || hc <= 0 {
+			t.Fatalf("purchase tier %s monotonic quote failed: p=%d prev=%d r=%d", tier, p, prevVilla, r)
+		}
+		prevVilla = p
+	}
+
+	for _, mf := range modern.AllMultifamilyGrades() {
+		ms := modern.LookupMultifamilySpec(mf)
+		p, r, area, hc := modern.EstimatePropertyMarketQuote(560_000, 1.3, 1.8, modern.PropClassMultifamily, mf)
+		if p <= 0 || r <= 0 || area <= 0 || hc <= 0 || ms.Units < 4 {
+			t.Fatalf("multifamily %s invalid: ms=%+v p=%d r=%d", mf, ms, p, r)
+		}
+	}
+	for _, lg := range modern.AllLandAgriGrades() {
+		ls := modern.LookupLandAgriSpec(lg)
+		p, r, area, hc := modern.EstimatePropertyMarketQuote(560_000, 1.3, 1.8, modern.PropClassLandAgri, lg)
+		if p <= 0 || r <= 0 || area <= 0 || hc <= 0 || ls.LeaseMonths < 24 {
+			t.Fatalf("land/agri %s invalid: ls=%+v p=%d r=%d", lg, ls, p, r)
+		}
+	}
+
+	// Foreign Real Estate Policies (domestic vs SGP ABSD vs US FTA exemption vs CAN/GBR/ARE).
+	domPol := modern.LookupForeignRealEstatePolicy([]string{"GBR"}, false, false, "GBR")
+	if domPol.IsForeign || domPol.StampDutyBps != 0 || domPol.MaxLTVPct != 80 {
+		t.Fatalf("unexpected domestic policy: %+v", domPol)
+	}
+	sgpNonFTA := modern.LookupForeignRealEstatePolicy([]string{"BRA"}, false, false, "SGP")
+	if !sgpNonFTA.IsForeign || sgpNonFTA.StampDutyBps != 6000 || sgpNonFTA.MaxLTVPct != 65 || sgpNonFTA.FTAExempt {
+		t.Fatalf("expected 60%% SGP ABSD for non-FTA citizen, got %+v", sgpNonFTA)
+	}
+	sgpUSA := modern.LookupForeignRealEstatePolicy([]string{"USA"}, false, false, "SGP")
+	if sgpUSA.StampDutyBps != 0 || !sgpUSA.FTAExempt {
+		t.Fatalf("expected 0%% SGP ABSD via USA FTA exemption, got %+v", sgpUSA)
+	}
+	canPol := modern.LookupForeignRealEstatePolicy([]string{"USA"}, false, false, "CAN")
+	gbrPol := modern.LookupForeignRealEstatePolicy([]string{"USA"}, false, false, "GBR")
+	arePol := modern.LookupForeignRealEstatePolicy([]string{"USA"}, false, false, "ARE")
+	defPol := modern.LookupForeignRealEstatePolicy([]string{"USA"}, false, false, "MEX")
+	if canPol.StampDutyBps != 2000 || gbrPol.StampDutyBps != 500 || arePol.StampDutyBps != 400 || defPol.StampDutyBps != 300 {
+		t.Fatalf("unexpected foreign stamp duty schedule: CAN=%+v GBR=%+v ARE=%+v MEX=%+v", canPol, gbrPol, arePol, defPol)
+	}
+
+	// Valuation: distressed fixer drag, rezoning bonus, biological timber accretion.
+	distressedPrice := modern.DistressedDiscountedPrice(40_000_000)
+	if distressedPrice != 30_000_000 {
+		t.Fatalf("expected 75%% distressed price 30M, got %d", distressedPrice)
+	}
+	fixer := modern.PropertyComponent{
+		PropertyClass:         modern.PropClassResidential,
+		PropertyTier:          modern.Tier1BR,
+		PurchasePrice:         30_000_000,
+		MarketValueBasis:      40_000_000,
+		BaselinePropertyIndex: 1.0,
+		Condition:             40,
+		DistressedPurchase:    true,
+	}
+	vUnrepaired := modern.ComputePropertyCurrentValueWithCPI(fixer, 1.0, 1.0)
+	fixer.RenovationLevel = 1
+	fixer.Condition = 95
+	vRenovated := modern.ComputePropertyCurrentValueWithCPI(fixer, 1.0, 1.0)
+	fixer.RezonedBonusBps = 2500
+	fixer.BiologicalGrowthBps = 1200
+	vRezonedBio := modern.ComputePropertyCurrentValueWithCPI(fixer, 1.0, 1.0)
+	if vRenovated <= vUnrepaired || vRezonedBio <= vRenovated {
+		t.Fatalf("expected valuation progression unrepaired(%d) < renovated(%d) < rezoned+bio(%d)", vUnrepaired, vRenovated, vRezonedBio)
+	}
+
+	if d := modern.ComputeRenovationDurationMonths(0, 1, false); d != 3 {
+		t.Fatalf("expected 3m std renovation, got %d", d)
+	}
+	if d := modern.ComputeRenovationDurationMonths(0, 1, true); d != 4 {
+		t.Fatalf("expected 4m distressed renovation, got %d", d)
+	}
+	if d := modern.ComputeRenovationDurationMonths(0, 2, true); d != 6 {
+		t.Fatalf("expected 6m full L2 renovation, got %d", d)
+	}
+
+	// Carry differentiation + Co-ownership net worth split across owner & spouse.
+	agriTax, _ := modern.ComputeMonthlyPropertyCarry(50_000_000, 0.25, modern.PropClassLandAgri)
+	mfTax, _ := modern.ComputeMonthlyPropertyCarry(50_000_000, 0.28, modern.PropClassMultifamily)
+	if agriTax >= mfTax {
+		t.Fatalf("expected lower agri property tax (%d) than multifamily (%d)", agriTax, mfTax)
+	}
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(204, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{{ID: "usd", Symbol: "$", BaseFX: 1.0}}, 1, 2, 3)
+	a1 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	a2 := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	pEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(pEnt, reg, modern.CompProperty, modern.PropertyComponent{
+		Currency: "usd", PurchasePrice: 40_000_000, CurrentValue: 40_000_000, CoOwnerID: a2.ID, CoOwnerShareBps: 5000,
+	})
+	ws.Graph.Add(kernel.Relation{From: a1.ID, To: pEnt.ID, Kind: kernel.RelOwns})
+	lEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindLoan, Alive: true})
+	_ = kernel.SetComponent(lEnt, reg, modern.CompLoan, modern.LoanComponent{
+		LoanKind: modern.LoanKindMortgage, Currency: "usd", RemainingPrincipal: 20_000_000,
+		CoBorrowerID: a2.ID, CoBorrowerShareBps: 5000,
+	})
+	ws.Graph.Add(kernel.Relation{From: a1.ID, To: lEnt.ID, Kind: kernel.RelOwes})
+
+	nw1 := modern.EstimateNetWorthUSD(ws, reg, a1.ID)
+	nw2 := modern.EstimateNetWorthUSD(ws, reg, a2.ID)
+	if nw1 != 10_000_000 || nw2 != 10_000_000 {
+		t.Fatalf("expected 50/50 joint net worth split 10M/10M, got a1=%d a2=%d", nw1, nw2)
+	}
+
+	// Normalization & UseMode sync.
+	mfProp := modern.PropertyComponent{PropertyClass: modern.PropClassMultifamily}
+	modern.NormalizePropertyDefaults(&mfProp, 1.2)
+	if mfProp.PropertyTier != modern.MFGrade4Plex || mfProp.TotalUnits != 4 || mfProp.OccupiedUnits != 4 || mfProp.UseMode != modern.PropUseRental {
+		t.Fatalf("unexpected multifamily normalization: %+v", mfProp)
+	}
+	landProp := modern.PropertyComponent{PropertyClass: modern.PropClassLandAgri}
+	modern.NormalizePropertyDefaults(&landProp, 1.0)
+	if landProp.PropertyTier != modern.LandGradeSmallPlot || landProp.CapacityHeadcount != 4 {
+		t.Fatalf("unexpected land normalization: %+v", landProp)
+	}
+}

@@ -203,6 +203,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					if maxDue > 0 && dueAmount > maxDue {
 						dueAmount = maxDue
 					}
+					if lc.LoanKind == modern.LoanKindMortgage && lc.CoBorrowerID != 0 && lc.CoBorrowerShareBps > 0 && lc.CoBorrowerShareBps < 10_000 {
+						if coEnt := ws.Entities.Get(lc.CoBorrowerID); coEnt != nil && coEnt.Alive {
+							if coShare, mErr := kernel.MulDiv(dueAmount, lc.CoBorrowerShareBps, 10_000); mErr == nil && coShare > 0 {
+								coCcy, coDepth := s.payerFXContext(ctx, lc.CoBorrowerID, c.Resource)
+								_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, lc.CoBorrowerID, c.Payer, c.Resource, coCcy, coShare, coDepth, "mortgage:co_borrower_share")
+							}
+						}
+					}
 				}
 			}
 		}
@@ -731,7 +739,11 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 								prop.OccupiedByBusinessID = 0
 							}
 							prop.IsPrimary = false
+							prop.UseMode = modern.NormalizePropertyUseMode(prop)
 							prop.LoanEntityID = 0
+							prop.CoOwnerID = 0
+							prop.CoOwnerShareBps = 0
+							prop.JointMortgage = false
 							_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
 						}
 					}

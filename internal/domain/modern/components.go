@@ -1048,7 +1048,7 @@ type CareerComponent struct {
 	LastCOLANegotiateTick  kernel.Tick       `json:"last_cola_negotiate_tick,omitempty"`
 }
 
-// Housing arrangements, 5 residential tiers, commercial RE classes/grades, and loan constants (v0.15.0 / v0.16.1).
+// Housing arrangements, 7 residential tiers, multifamily/agri/CRE classes/grades, property use modes, and loan constants (v0.15.0 / v0.20.4).
 const (
 	HousingParents      = "parents"
 	HousingRoommates    = "roommates"
@@ -1056,20 +1056,44 @@ const (
 	HousingOwnedPrimary = "owned_primary"
 	HousingEmergency    = "emergency"
 
-	TierStudio    = "studio"
-	Tier1BR       = "apartment_1br"
-	TierFamily    = "family_home"
-	TierSuburban  = "suburban_house"
-	TierPenthouse = "luxury_penthouse"
+	TierStudio        = "studio"
+	Tier1BR           = "apartment_1br"
+	TierFamily        = "family_home"
+	TierSuburban      = "suburban_house"
+	TierPenthouse     = "luxury_penthouse"
+	TierLuxuryVilla   = "luxury_villa_estate"
+	TierPrivateIsland = "private_compound_island"
 
-	PropClassResidential = "residential"
-	PropClassRetail      = "commercial_retail"
-	PropClassOffice      = "commercial_office"
-	PropClassWarehouse   = "commercial_warehouse"
+	PropClassResidential    = "residential"
+	PropClassMultifamily    = "residential_multifamily"
+	PropClassLandAgri       = "land_agri_timber"
+	PropClassRetail         = "commercial_retail"
+	PropClassOffice         = "commercial_office"
+	PropClassWarehouse      = "commercial_warehouse"
 
 	CommGradeSmall = "small"
 	CommGradeMid   = "mid"
 	CommGradePrime = "prime"
+
+	MFGrade4Plex  = "mf_4plex"
+	MFGrade12Unit = "mf_12unit"
+	MFGrade40Unit = "mf_40unit"
+
+	LandGradeSmallPlot  = "land_small_plot"
+	LandGradeCropland   = "land_cropland"
+	LandGradeTimberland = "land_timberland"
+
+	PropUsePrimary        = "primary"
+	PropUseRental         = "rental"
+	PropUseVacation       = "vacation"
+	PropUseCommercialSelf = "commercial_self"
+	PropUseCommercialRent = "commercial_rental"
+	PropUseRenovating     = "renovating"
+
+	StoryletRERenoPermitOverrun = "re_renovation_permit_overrun"
+	StoryletRENonpayingEviction = "re_nonpaying_tenant_eviction"
+	StoryletREMunicipalRezoning = "re_municipal_rezoning_vote"
+	StoryletREVocationSTRReg    = "re_vacation_str_regulation"
 
 	LoanKindMortgage   = "mortgage"
 	LoanKindAuto       = "auto"
@@ -1079,7 +1103,7 @@ const (
 	RateTypeVariable = "variable"
 )
 
-// PropertyComponent stores owned real estate state with occupancy lock, valuation sync, wear, and CRE premises link.
+// PropertyComponent stores owned real estate state with occupancy lock, valuation sync, wear, co-ownership, flipping, and CRE premises link.
 type PropertyComponent struct {
 	CityID             kernel.EntityID   `json:"city_id"`
 	Currency           kernel.ResourceID `json:"currency"`
@@ -1107,9 +1131,30 @@ type PropertyComponent struct {
 	AcquiredTick          kernel.Tick     `json:"acquired_tick,omitempty"`
 	TaxArrears            kernel.Amount   `json:"tax_arrears,omitempty"`
 	InsuranceLapsed       bool            `json:"insurance_lapsed,omitempty"`
+
+	// v0.20.4 global real estate, vacation homes, co-ownership, multi-unit/agri land, and timed flipping fields.
+	UseMode                string          `json:"use_mode,omitempty"`
+	SavedUseMode           string          `json:"saved_use_mode,omitempty"`
+	CoOwnerID              kernel.EntityID `json:"co_owner_id,omitempty"`
+	CoOwnerShareBps        int64           `json:"co_owner_share_bps,omitempty"`
+	JointMortgage          bool            `json:"joint_mortgage,omitempty"`
+	MarketValueBasis       kernel.Amount   `json:"market_value_basis,omitempty"`
+	PurchaseStampDuty      kernel.Amount   `json:"purchase_stamp_duty,omitempty"`
+	DistressedPurchase     bool            `json:"distressed_purchase,omitempty"`
+	RenovationCostBasis    kernel.Amount   `json:"renovation_cost_basis,omitempty"`
+	RenovationLockUntil    kernel.Tick     `json:"renovation_lock_until,omitempty"`
+	PendingRenovationLevel int             `json:"pending_renovation_level,omitempty"`
+	RenovationOverrunFired bool            `json:"renovation_overrun_fired,omitempty"`
+	TenantEvictionActive   bool            `json:"tenant_eviction_active,omitempty"`
+	TenantArrearsMonths    int             `json:"tenant_arrears_months,omitempty"`
+	RezonedBonusBps        int64           `json:"rezoned_bonus_bps,omitempty"`
+	TotalUnits             int             `json:"total_units,omitempty"`
+	OccupiedUnits          int             `json:"occupied_units,omitempty"`
+	BiologicalGrowthBps    int64           `json:"biological_growth_bps,omitempty"`
+	EventCooldownUntil     kernel.Tick     `json:"event_cooldown_until,omitempty"`
 }
 
-// LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0).
+// LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0 / v0.20.4).
 type LoanComponent struct {
 	LoanKind           string            `json:"loan_kind"` // mortgage, auto, credit_line
 	RateType           string            `json:"rate_type"` // fixed, variable
@@ -1130,6 +1175,8 @@ type LoanComponent struct {
 	NextResetTick      kernel.Tick       `json:"next_reset_tick,omitempty"`
 	LastRefiTick       kernel.Tick       `json:"last_refi_tick,omitempty"`
 	PMISpread          float64           `json:"pmi_spread,omitempty"`
+	CoBorrowerID       kernel.EntityID   `json:"co_borrower_id,omitempty"`
+	CoBorrowerShareBps int64             `json:"co_borrower_share_bps,omitempty"`
 }
 
 // BondHoldingComponent represents sovereign bond holdings with tenor, fixed coupon, duration PV, and haircut support (v0.16.0).

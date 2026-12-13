@@ -321,3 +321,128 @@ func TestHousingRentalTurnoverCRELeaseAndEdgeCases(t *testing.T) {
 		t.Fatalf("conservation: %v", err)
 	}
 }
+
+func TestHousingV0204VacationMultifamilyTimberlandCoOwnerAndTimedFlip(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(2040, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 900_000_000, "init")
+
+	country := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true, BaseStats: map[kernel.StatID]float64{"modern:stat:unemployment": 0.05}})
+	_ = kernel.SetComponent(country, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, IncomeTaxRate: 0.22, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{
+		CountryID: country.ID, MedianFormalWage: 500_000, RentIndex: 1.0, PropertyIndex: 1.0, MonthlyDepthUSD: 50_000_000,
+	})
+
+	owner := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	spouse := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	ws.ActiveActorID = owner.ID
+	_ = ws.Ledger.Mint(0, owner.ID, "usd", 100_000_000, "owner_cash")
+	_ = kernel.SetComponent(owner, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 34, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, HousingMode: modern.HousingRent,
+	})
+	_ = kernel.SetComponent(spouse, reg, modern.CompPerson, modern.PersonComponent{
+		AgeYears: 33, ResidenceCountryID: country.ID, ResidenceCityID: city.ID, HousingMode: modern.HousingRent,
+	})
+
+	// 1. Private Vacation Villa (generates zero rent when !ManagedByAgency) & STR Vacation Home (generates rent).
+	vacPriv := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(vacPriv, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierLuxuryVilla,
+		UseMode: modern.PropUseVacation, PurchasePrice: 80_000_000, CurrentValue: 80_000_000, Condition: 100,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: vacPriv.ID, Kind: kernel.RelOwns})
+
+	vacSTR := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(vacSTR, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.TierPenthouse,
+		UseMode: modern.PropUseVacation, ManagedByAgency: true, PurchasePrice: 50_000_000, CurrentValue: 50_000_000,
+		MonthlyRent: 250_000, Condition: 95, CoOwnerID: spouse.ID, CoOwnerShareBps: 5000,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: vacSTR.ID, Kind: kernel.RelOwns})
+
+	// 2. Multifamily 12-unit (partial occupancy) + Timberland (biological growth).
+	mf := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(mf, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassMultifamily, PropertyTier: modern.MFGrade12Unit,
+		PurchasePrice: 120_000_000, CurrentValue: 120_000_000, Condition: 90,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: mf.ID, Kind: kernel.RelOwns})
+
+	timber := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(timber, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassLandAgri, PropertyTier: modern.LandGradeTimberland,
+		PurchasePrice: 90_000_000, CurrentValue: 90_000_000, Condition: 98, VacantMonths: 0, LeaseMonthsLeft: 12,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: timber.ID, Kind: kernel.RelOwns})
+
+	// 3. Active Timed Renovation Flip + Eviction timeout check.
+	flip := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(flip, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.Tier1BR,
+		UseMode: modern.PropUseRenovating, SavedUseMode: modern.PropUseRental, DistressedPurchase: true,
+		PurchasePrice: 15_000_000, MarketValueBasis: 20_000_000, CurrentValue: 15_000_000, Condition: 38,
+		PendingRenovationLevel: 1, RenovationLockUntil: 4,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: flip.ID, Kind: kernel.RelOwns})
+
+	evicting := ws.Entities.Add(kernel.Entity{Kind: kernel.KindProperty, Alive: true})
+	_ = kernel.SetComponent(evicting, reg, modern.CompProperty, modern.PropertyComponent{
+		CityID: city.ID, Currency: "usd", PropertyClass: modern.PropClassResidential, PropertyTier: modern.Tier1BR,
+		PurchasePrice: 20_000_000, CurrentValue: 20_000_000, Condition: 90, TenantEvictionActive: true, TenantArrearsMonths: 1,
+	})
+	ws.Graph.Add(kernel.Relation{From: owner.ID, To: evicting.ID, Kind: kernel.RelOwns})
+
+	bus := kernel.NewEventBus()
+	sys := housing.New()
+	ctx := &kernel.TickContext{State: ws, Bus: bus, Components: reg}
+
+	for tick := kernel.Tick(1); tick <= 6; tick++ {
+		ws.Clock.Tick = tick
+		if err := sys.Tick(ctx); err != nil {
+			t.Fatalf("tick %d: %v", tick, err)
+		}
+		if tick == 3 {
+			evMid, _, _ := kernel.GetComponent[modern.PropertyComponent](evicting, reg, modern.CompProperty)
+			if evMid.TenantEvictionActive || evMid.VacantMonths != 2 {
+				t.Fatalf("expected 4m eviction safety timeout at tick 3 to set VacantMonths=2, got %+v", evMid)
+			}
+		}
+		// Keep interrupts cleared so later ticks progress cleanly.
+		ws.PendingInterrupts = nil
+	}
+
+	if spouseBal := ws.Ledger.Balance(spouse.ID, "usd"); spouseBal <= 0 {
+		t.Fatalf("expected co-owner spouse to receive 50%% STR rent share, got %d", spouseBal)
+	}
+	mfAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](mf, reg, modern.CompProperty)
+	if mfAfter.TotalUnits != 12 || mfAfter.OccupiedUnits < 6 || mfAfter.OccupiedUnits > 12 {
+		t.Fatalf("expected 12-unit multifamily partial occupancy, got %+v", mfAfter)
+	}
+	timberAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](timber, reg, modern.CompProperty)
+	if timberAfter.BiologicalGrowthBps != 120 || timberAfter.CurrentValue <= 90_000_000 {
+		t.Fatalf("expected 6m timberland bio growth 120bps and value accretion, got bps=%d val=%d", timberAfter.BiologicalGrowthBps, timberAfter.CurrentValue)
+	}
+	flipAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](flip, reg, modern.CompProperty)
+	if flipAfter.RenovationLevel != 1 || flipAfter.PendingRenovationLevel != 0 || flipAfter.UseMode != modern.PropUseRental || flipAfter.Condition < 93 {
+		t.Fatalf("expected timed flip completion at tick 4 restoring UseMode=rental & Condition>=95, got %+v", flipAfter)
+	}
+	evAfter, _, _ := kernel.GetComponent[modern.PropertyComponent](evicting, reg, modern.CompProperty)
+	if evAfter.TenantEvictionActive {
+		t.Fatalf("expected eviction cleared after timeout, got %+v", evAfter)
+	}
+
+	if err := ws.Ledger.VerifyConservation(); err != nil {
+		t.Fatalf("conservation: %v", err)
+	}
+}

@@ -392,17 +392,33 @@ func ExecuteDeepBankruptcy(
 			}
 			if loanID != 0 {
 				if lEnt := ws.Entities.Get(loanID); lEnt != nil && lEnt.Alive {
-					if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL && lc.ContractID != 0 && ws.Contracts != nil {
-						if mc := ws.Contracts.Get(lc.ContractID); mc != nil {
-							mc.Active = false
-							mc.ArrearsAmount = 0
+					if lc, okL, _ := kernel.GetComponent[LoanComponent](lEnt, comps, CompLoan); okL {
+						if lc.ContractID != 0 && ws.Contracts != nil {
+							if mc := ws.Contracts.Get(lc.ContractID); mc != nil {
+								mc.Active = false
+								mc.ArrearsAmount = 0
+							}
 						}
+						lc.CoBorrowerID = 0
+						lc.CoBorrowerShareBps = 0
+						_ = kernel.SetComponent(lEnt, comps, CompLoan, lc)
 					}
 					lEnt.Alive = false
 				}
 			}
 			if netEquity > 0 && hhPoolID != 0 {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, hhPoolID, actorID, prop.Currency, netEquity, "bankruptcy:property_equity", true)
+				debtorEquity := netEquity
+				if prop.CoOwnerID != 0 && prop.CoOwnerShareBps > 0 && prop.CoOwnerShareBps < 10_000 {
+					if coEnt := ws.Entities.Get(prop.CoOwnerID); coEnt != nil && coEnt.Alive {
+						if coShare, mErr := kernel.MulDiv(netEquity, prop.CoOwnerShareBps, 10_000); mErr == nil && coShare > 0 {
+							_ = ws.Ledger.Transfer(ws.Clock.Tick, hhPoolID, prop.CoOwnerID, prop.Currency, coShare, "bankruptcy:co_owner_equity", true)
+							debtorEquity -= coShare
+						}
+					}
+				}
+				if debtorEquity > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, hhPoolID, actorID, prop.Currency, debtorEquity, "bankruptcy:property_equity", true)
+				}
 			}
 			if prop.IsPrimary {
 				hasSurrenderedPrimaryHome = true

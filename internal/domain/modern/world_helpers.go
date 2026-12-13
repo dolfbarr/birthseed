@@ -231,7 +231,13 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 				}
 			case kernel.KindProperty:
 				if prop, ok, _ := kernel.GetComponent[PropertyComponent](target, reg, CompProperty); ok && prop.CurrentValue > 0 {
-					if s, err := kernel.SafeAdd(total, toUSD(prop.CurrentValue, prop.Currency)); err == nil {
+					ownerVal := prop.CurrentValue
+					if shareBps := PropertyOwnerShareBps(prop); shareBps < 10_000 {
+						if shVal, mErr := kernel.MulDiv(prop.CurrentValue, shareBps, 10_000); mErr == nil {
+							ownerVal = shVal
+						}
+					}
+					if s, err := kernel.SafeAdd(total, toUSD(ownerVal, prop.Currency)); err == nil {
 						total = s
 					}
 				}
@@ -247,14 +253,46 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 			default:
 			}
 		}
+		for _, propID := range ws.Entities.ByKind(kernel.KindProperty) {
+			propEnt := ws.Entities.Get(propID)
+			if propEnt == nil || !propEnt.Alive || len(ws.Graph.FindBetween(actorID, propID, kernel.RelOwns)) > 0 {
+				continue
+			}
+			if prop, ok, _ := kernel.GetComponent[PropertyComponent](propEnt, reg, CompProperty); ok && prop.CurrentValue > 0 && prop.CoOwnerID == actorID && prop.CoOwnerShareBps > 0 && prop.CoOwnerShareBps < 10_000 {
+				if coVal, mErr := kernel.MulDiv(prop.CurrentValue, prop.CoOwnerShareBps, 10_000); mErr == nil && coVal > 0 {
+					if s, err := kernel.SafeAdd(total, toUSD(coVal, prop.Currency)); err == nil {
+						total = s
+					}
+				}
+			}
+		}
 		for _, debtEdge := range ws.Graph.Outgoing(actorID, kernel.RelOwes) {
 			loanEnt := ws.Entities.Get(debtEdge.To)
 			if loanEnt == nil || !loanEnt.Alive || loanEnt.Kind != kernel.KindLoan {
 				continue
 			}
 			if lc, ok, _ := kernel.GetComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 {
-				if s, err := kernel.SafeSub(total, toUSD(lc.RemainingPrincipal, lc.Currency)); err == nil {
+				debtShare := lc.RemainingPrincipal
+				if shareBps := LoanPrimaryBorrowerShareBps(lc); shareBps < 10_000 {
+					if shDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, shareBps, 10_000); mErr == nil {
+						debtShare = shDebt
+					}
+				}
+				if s, err := kernel.SafeSub(total, toUSD(debtShare, lc.Currency)); err == nil {
 					total = s
+				}
+			}
+		}
+		for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+			loanEnt := ws.Entities.Get(loanID)
+			if loanEnt == nil || !loanEnt.Alive || len(ws.Graph.FindBetween(actorID, loanID, kernel.RelOwes)) > 0 {
+				continue
+			}
+			if lc, ok, _ := kernel.GetComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 && lc.CoBorrowerID == actorID && lc.CoBorrowerShareBps > 0 && lc.CoBorrowerShareBps < 10_000 {
+				if coDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, lc.CoBorrowerShareBps, 10_000); mErr == nil && coDebt > 0 {
+					if s, err := kernel.SafeSub(total, toUSD(coDebt, lc.Currency)); err == nil {
+						total = s
+					}
 				}
 			}
 		}

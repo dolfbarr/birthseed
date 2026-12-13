@@ -30,17 +30,55 @@ type CommercialSpec struct {
 	CapacityHeadcount int
 }
 
+// MultifamilySpec defines pricing, cap-rate yield, unit count, lease term, and area for multifamily properties.
+type MultifamilySpec struct {
+	Grade             string
+	Units             int
+	PriceMultVs1BR    float64
+	AnnualCapRate     float64
+	LeaseMonths       int
+	FloorAreaSqm      int
+	CapacityHeadcount int
+}
+
+// LandAgriSpec defines pricing, lease yield, lease length, area, and biological accretion for agricultural/timber land.
+type LandAgriSpec struct {
+	Grade               string
+	PriceMultVs1BR      float64
+	AnnualCapRate       float64
+	LeaseMonths         int
+	FloorAreaSqm        int
+	CapacityHeadcount   int
+	MonthlyBioGrowthBps int64
+}
+
+// ForeignRealEstatePolicy defines cross-border buyer stamp duty, non-resident LTV limit, and rate surcharge.
+type ForeignRealEstatePolicy struct {
+	IsForeign    bool
+	StampDutyBps int64
+	MaxLTVPct    int
+	RateSpreadAdd float64
+	FTAExempt    bool
+}
+
 var residentialTierTable = []ResidentialTierSpec{
 	{Tier: TierStudio, RentMult: 0.78, BaseAreaSqm: 32, AdultCap: 2, ChildCap: 0, MinCredit: 520, DepositMonths: 1.0},
 	{Tier: Tier1BR, RentMult: 1.00, BaseAreaSqm: 58, AdultCap: 2, ChildCap: 0, MinCredit: 560, DepositMonths: 1.0},
 	{Tier: TierFamily, RentMult: 1.55, BaseAreaSqm: 105, AdultCap: 2, ChildCap: 4, MinCredit: 600, DepositMonths: 1.5},
 	{Tier: TierSuburban, RentMult: 2.15, BaseAreaSqm: 155, AdultCap: 2, ChildCap: 5, MinCredit: 640, DepositMonths: 1.5},
 	{Tier: TierPenthouse, RentMult: 2.80, BaseAreaSqm: 210, AdultCap: 2, ChildCap: 4, MinCredit: 680, DepositMonths: 2.0},
+	{Tier: TierLuxuryVilla, RentMult: 6.50, BaseAreaSqm: 480, AdultCap: 4, ChildCap: 6, MinCredit: 720, DepositMonths: 3.0},
+	{Tier: TierPrivateIsland, RentMult: 18.00, BaseAreaSqm: 1200, AdultCap: 6, ChildCap: 8, MinCredit: 760, DepositMonths: 3.0},
 }
 
-// AllResidentialTiers returns the canonical ordered 5 residential property tiers (PT-008).
+// AllResidentialTiers returns the canonical ordered 5 residential leasing tiers (PT-008).
 func AllResidentialTiers() []string {
 	return []string{TierStudio, Tier1BR, TierFamily, TierSuburban, TierPenthouse}
+}
+
+// AllResidentialPurchaseTiers returns all 7 residential purchase tiers including UHNW villa/estate & island compounds (v0.20.4).
+func AllResidentialPurchaseTiers() []string {
+	return []string{TierStudio, Tier1BR, TierFamily, TierSuburban, TierPenthouse, TierLuxuryVilla, TierPrivateIsland}
 }
 
 // LookupResidentialTier resolves tier metadata, defaulting unknown tiers cleanly to apartment_1br.
@@ -53,6 +91,18 @@ func LookupResidentialTier(tier string) ResidentialTierSpec {
 	return residentialTierTable[1] // apartment_1br
 }
 
+// AllPropertyClasses returns all 6 purchase property classes in canonical UI cycle order.
+func AllPropertyClasses() []string {
+	return []string{
+		PropClassResidential,
+		PropClassMultifamily,
+		PropClassLandAgri,
+		PropClassRetail,
+		PropClassOffice,
+		PropClassWarehouse,
+	}
+}
+
 // AllCommercialClasses returns canonical ordered Commercial RE classes.
 func AllCommercialClasses() []string {
 	return []string{PropClassRetail, PropClassOffice, PropClassWarehouse}
@@ -63,17 +113,207 @@ func AllCommercialGrades() []string {
 	return []string{CommGradeSmall, CommGradeMid, CommGradePrime}
 }
 
+// AllMultifamilyGrades returns canonical ordered multifamily building grades.
+func AllMultifamilyGrades() []string {
+	return []string{MFGrade4Plex, MFGrade12Unit, MFGrade40Unit}
+}
+
+// AllLandAgriGrades returns canonical ordered agricultural and timber land grades.
+func AllLandAgriGrades() []string {
+	return []string{LandGradeSmallPlot, LandGradeCropland, LandGradeTimberland}
+}
+
 // IsCommercialPropertyClass reports whether propClass represents commercial real estate.
 func IsCommercialPropertyClass(propClass string) bool {
 	return propClass == PropClassRetail || propClass == PropClassOffice || propClass == PropClassWarehouse
 }
 
+// IsMultifamilyPropertyClass reports whether propClass represents multi-unit residential income property.
+func IsMultifamilyPropertyClass(propClass string) bool {
+	return propClass == PropClassMultifamily
+}
+
+// IsLandAgriPropertyClass reports whether propClass represents agricultural or timber land.
+func IsLandAgriPropertyClass(propClass string) bool {
+	return propClass == PropClassLandAgri
+}
+
+// IsIncomeOnlyPropertyClass reports whether propClass is non-owner-occupied investment real estate.
+func IsIncomeOnlyPropertyClass(propClass string) bool {
+	return IsCommercialPropertyClass(propClass) || IsMultifamilyPropertyClass(propClass) || IsLandAgriPropertyClass(propClass)
+}
+
+// LookupMultifamilySpec resolves pricing, CBRE-calibrated cap rate, unit count, and capacity for a multifamily grade.
+func LookupMultifamilySpec(grade string) MultifamilySpec {
+	switch grade {
+	case MFGrade12Unit:
+		return MultifamilySpec{
+			Grade: MFGrade12Unit, Units: 12, PriceMultVs1BR: 9.2, AnnualCapRate: 0.059,
+			LeaseMonths: 12, FloorAreaSqm: 960, CapacityHeadcount: 36,
+		}
+	case MFGrade40Unit:
+		return MultifamilySpec{
+			Grade: MFGrade40Unit, Units: 40, PriceMultVs1BR: 28.0, AnnualCapRate: 0.054,
+			LeaseMonths: 12, FloorAreaSqm: 3200, CapacityHeadcount: 120,
+		}
+	default:
+		return MultifamilySpec{
+			Grade: MFGrade4Plex, Units: 4, PriceMultVs1BR: 3.4, AnnualCapRate: 0.064,
+			LeaseMonths: 12, FloorAreaSqm: 320, CapacityHeadcount: 12,
+		}
+	}
+}
+
+// LookupLandAgriSpec resolves pricing, NCREIF-calibrated yield, acreage/sqm, and biological timber growth.
+func LookupLandAgriSpec(grade string) LandAgriSpec {
+	switch grade {
+	case LandGradeCropland:
+		return LandAgriSpec{
+			Grade: LandGradeCropland, PriceMultVs1BR: 5.5, AnnualCapRate: 0.030,
+			LeaseMonths: 36, FloorAreaSqm: 400_000, CapacityHeadcount: 12, MonthlyBioGrowthBps: 0,
+		}
+	case LandGradeTimberland:
+		return LandAgriSpec{
+			Grade: LandGradeTimberland, PriceMultVs1BR: 14.0, AnnualCapRate: 0.022,
+			LeaseMonths: 60, FloorAreaSqm: 1_500_000, CapacityHeadcount: 20, MonthlyBioGrowthBps: 20,
+		}
+	default:
+		return LandAgriSpec{
+			Grade: LandGradeSmallPlot, PriceMultVs1BR: 1.4, AnnualCapRate: 0.028,
+			LeaseMonths: 24, FloorAreaSqm: 50_000, CapacityHeadcount: 4, MonthlyBioGrowthBps: 0,
+		}
+	}
+}
+
+// LookupForeignRealEstatePolicy resolves foreign-buyer stamp duties, non-resident LTV ceilings, and rate spreads.
+func LookupForeignRealEstatePolicy(citizenships []string, sharesBloc, isPR bool, targetISO3 string) ForeignRealEstatePolicy {
+	if isPR || sharesBloc {
+		return ForeignRealEstatePolicy{MaxLTVPct: 80}
+	}
+	for _, c := range citizenships {
+		if c != "" && c == targetISO3 {
+			return ForeignRealEstatePolicy{MaxLTVPct: 80}
+		}
+	}
+	switch targetISO3 {
+	case "SGP":
+		// IRAS ABSD: 60% foreign stamp duty except US, CHE, NOR, ISL, LIE FTA nationals treated as local citizens.
+		for _, c := range citizenships {
+			if c == "USA" || c == "CHE" || c == "NOR" || c == "ISL" || c == "LIE" {
+				return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 0, MaxLTVPct: 75, RateSpreadAdd: 0.0050, FTAExempt: true}
+			}
+		}
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 6000, MaxLTVPct: 65, RateSpreadAdd: 0.0075}
+	case "CAN":
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 2000, MaxLTVPct: 65, RateSpreadAdd: 0.0075}
+	case "HKG":
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 1500, MaxLTVPct: 60, RateSpreadAdd: 0.0075}
+	case "NZL", "CHE":
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 1000, MaxLTVPct: 60, RateSpreadAdd: 0.0085}
+	case "AUS":
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 800, MaxLTVPct: 70, RateSpreadAdd: 0.0075}
+	case "THA", "IDN", "CHN":
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 600, MaxLTVPct: 55, RateSpreadAdd: 0.0100}
+	case "GBR":
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 500, MaxLTVPct: 70, RateSpreadAdd: 0.0075}
+	case "ARE", "GRC", "TUR", "CYP", "MLT", "HUN":
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 400, MaxLTVPct: 65, RateSpreadAdd: 0.0075}
+	default:
+		return ForeignRealEstatePolicy{IsForeign: true, StampDutyBps: 300, MaxLTVPct: 65, RateSpreadAdd: 0.0075}
+	}
+}
+
 // NormalizePropertyClass returns a valid PropertyClass, defaulting empty legacy strings to residential.
 func NormalizePropertyClass(propClass string) string {
-	if IsCommercialPropertyClass(propClass) {
+	if IsCommercialPropertyClass(propClass) || IsMultifamilyPropertyClass(propClass) || IsLandAgriPropertyClass(propClass) {
 		return propClass
 	}
 	return PropClassResidential
+}
+
+// NormalizePropertyUseMode resolves the canonical UseMode, keeping legacy IsPrimary/OccupiedByBusinessID compatible.
+func NormalizePropertyUseMode(prop PropertyComponent) string {
+	cls := NormalizePropertyClass(prop.PropertyClass)
+	if prop.PendingRenovationLevel > 0 && prop.UseMode == PropUseRenovating {
+		return PropUseRenovating
+	}
+	switch prop.UseMode {
+	case PropUsePrimary:
+		if !IsIncomeOnlyPropertyClass(cls) && prop.OccupiedByBusinessID == 0 {
+			return PropUsePrimary
+		}
+	case PropUseVacation:
+		if !IsIncomeOnlyPropertyClass(cls) && prop.OccupiedByBusinessID == 0 {
+			return PropUseVacation
+		}
+	case PropUseCommercialSelf:
+		if IsCommercialPropertyClass(cls) && prop.OccupiedByBusinessID != 0 {
+			return PropUseCommercialSelf
+		}
+	case PropUseCommercialRent:
+		if IsCommercialPropertyClass(cls) && prop.OccupiedByBusinessID == 0 {
+			return PropUseCommercialRent
+		}
+	case PropUseRental:
+		if prop.OccupiedByBusinessID == 0 {
+			if IsCommercialPropertyClass(cls) {
+				return PropUseCommercialRent
+			}
+			return PropUseRental
+		}
+	}
+	if prop.OccupiedByBusinessID != 0 || IsCommercialPropertyClass(cls) {
+		if prop.OccupiedByBusinessID != 0 {
+			return PropUseCommercialSelf
+		}
+		return PropUseCommercialRent
+	}
+	if IsIncomeOnlyPropertyClass(cls) {
+		return PropUseRental
+	}
+	if prop.IsPrimary {
+		return PropUsePrimary
+	}
+	return PropUseRental
+}
+
+// PropertyOwnerShareBps returns the primary RelOwns owner's share in basis points (10,000 for sole ownership).
+func PropertyOwnerShareBps(prop PropertyComponent) int64 {
+	if prop.CoOwnerID == 0 || prop.CoOwnerShareBps <= 0 || prop.CoOwnerShareBps >= 10_000 {
+		return 10_000
+	}
+	return 10_000 - prop.CoOwnerShareBps
+}
+
+// LoanPrimaryBorrowerShareBps returns the primary borrower's debt share in basis points (10,000 for sole loan).
+func LoanPrimaryBorrowerShareBps(lc LoanComponent) int64 {
+	if lc.CoBorrowerID == 0 || lc.CoBorrowerShareBps <= 0 || lc.CoBorrowerShareBps >= 10_000 {
+		return 10_000
+	}
+	return 10_000 - lc.CoBorrowerShareBps
+}
+
+// ComputeRenovationDurationMonths returns timed construction duration (3-6 months) for property renovations.
+func ComputeRenovationDurationMonths(fromLevel, targetLevel int, distressed bool) int {
+	if targetLevel >= 2 || targetLevel-fromLevel >= 2 {
+		return 6
+	}
+	if distressed {
+		return 4
+	}
+	return 3
+}
+
+// DistressedDiscountedPrice returns the 75% fixer-upper acquisition price against full market price.
+func DistressedDiscountedPrice(marketPrice kernel.Amount) kernel.Amount {
+	if marketPrice <= 0 {
+		return 0
+	}
+	amt, err := kernel.MulDiv(marketPrice, 75, 100)
+	if err != nil || amt < 100 {
+		return max(marketPrice*75/100, 100)
+	}
+	return amt
 }
 
 // NormalizeHousingMode returns a valid HousingMode, defaulting unknown strings to rent.
@@ -327,6 +567,32 @@ func EstimatePropertyMarketQuote(scaledMedianWage kernel.Amount, rentIndex, prop
 		}
 		return price, estMonthlyRent, cs.FloorAreaSqm, cs.CapacityHeadcount
 	}
+	if IsMultifamilyPropertyClass(propClass) {
+		ms := LookupMultifamilySpec(tierOrGrade)
+		price = kernel.Amount(math.Round(base1BRPrice * ms.PriceMultVs1BR))
+		if price < 100 {
+			price = 100
+		}
+		grossAnnual := float64(price) * ms.AnnualCapRate
+		estMonthlyRent = kernel.Amount(math.Round(grossAnnual / 12.0))
+		if estMonthlyRent < 100 {
+			estMonthlyRent = 100
+		}
+		return price, estMonthlyRent, ms.FloorAreaSqm, ms.CapacityHeadcount
+	}
+	if IsLandAgriPropertyClass(propClass) {
+		ls := LookupLandAgriSpec(tierOrGrade)
+		price = kernel.Amount(math.Round(base1BRPrice * ls.PriceMultVs1BR))
+		if price < 100 {
+			price = 100
+		}
+		grossAnnual := float64(price) * ls.AnnualCapRate
+		estMonthlyRent = kernel.Amount(math.Round(grossAnnual / 12.0))
+		if estMonthlyRent < 100 {
+			estMonthlyRent = 100
+		}
+		return price, estMonthlyRent, ls.FloorAreaSqm, ls.CapacityHeadcount
+	}
 
 	rs := LookupResidentialTier(tierOrGrade)
 	estMonthlyRent = kernel.Amount(math.Round(float64(base1BRRent) * rs.RentMult))
@@ -349,7 +615,11 @@ func ComputePropertyCurrentValue(prop PropertyComponent, cityPropIndex float64) 
 
 // ComputePropertyCurrentValueWithCPI computes live Condition-, Renovation-, PropertyIndex-, and CPI-adjusted property value.
 func ComputePropertyCurrentValueWithCPI(prop PropertyComponent, cityPropIndex, countryCPIIndex float64) kernel.Amount {
-	if prop.PurchasePrice <= 0 {
+	baseVal := prop.MarketValueBasis
+	if baseVal <= 0 {
+		baseVal = prop.PurchasePrice
+	}
+	if baseVal <= 0 {
 		return prop.CurrentValue
 	}
 	baseIdx := prop.BaselinePropertyIndex
@@ -396,8 +666,15 @@ func ComputePropertyCurrentValueWithCPI(prop PropertyComponent, cityPropIndex, c
 		fade := clampApt(1.0-float64(prop.RenovationAgeMonths)/180.0, 0.0, 1.0)
 		renoBonus *= fade
 	}
+	distressMult := 1.0
+	if prop.DistressedPurchase && prop.RenovationLevel == 0 {
+		// Unrehabilitated fixer-upper carries structural discount until renovation completes.
+		distressMult = 0.90
+	}
+	rezoneMult := 1.0 + clampApt(float64(prop.RezonedBonusBps)/10_000.0, 0.0, 0.60)
+	bioMult := 1.0 + clampApt(float64(prop.BiologicalGrowthBps)/10_000.0, 0.0, 1.20)
 
-	val := kernel.Amount(math.Round(float64(prop.PurchasePrice) * ratio * cpiRatio * condMult * (1.0 + renoBonus)))
+	val := kernel.Amount(math.Round(float64(baseVal) * ratio * cpiRatio * condMult * (1.0 + renoBonus) * distressMult * rezoneMult * bioMult))
 	if val < 100 {
 		val = 100
 	}
@@ -463,15 +740,29 @@ func ComputeMonthlyPropertyCarry(currentValue kernel.Amount, taxRate float64, pr
 	if currentValue <= 0 {
 		return 0, 0
 	}
-	taxBps := int64(11) // ~0.11%/mo (~1.32%/yr)
-	if taxRate > 0.25 {
-		taxBps = 14
-	}
-	if IsCommercialPropertyClass(propClass) {
-		taxBps += 4
+	var taxBps, insBps int64
+	switch {
+	case IsLandAgriPropertyClass(propClass):
+		taxBps = 5 // ~0.60%/yr agricultural assessment
+		insBps = 1
+	case IsMultifamilyPropertyClass(propClass):
+		taxBps = 13
+		if taxRate > 0.25 {
+			taxBps = 16
+		}
+		insBps = 5
+	default:
+		taxBps = 11 // ~0.11%/mo (~1.32%/yr)
+		if taxRate > 0.25 {
+			taxBps = 14
+		}
+		if IsCommercialPropertyClass(propClass) {
+			taxBps += 4
+		}
+		insBps = 4
 	}
 	propTax, _ = kernel.MulDiv(currentValue, taxBps, 10_000)
-	insCost, _ = kernel.MulDiv(currentValue, 4, 10_000)
+	insCost, _ = kernel.MulDiv(currentValue, insBps, 10_000)
 	return propTax, insCost
 }
 
@@ -533,10 +824,12 @@ func ComputeMortgageAnnualRate(policyRate, creditScore float64, propClass string
 	purposePremium := 0.0
 	if IsCommercialPropertyClass(propClass) {
 		purposePremium = 0.0125
+	} else if IsIncomeOnlyPropertyClass(propClass) {
+		purposePremium = 0.0095
 	} else if !isPrimary {
 		purposePremium = 0.0075
 	}
-	if isPrimary && !IsCommercialPropertyClass(propClass) && ltv > 0.8001 {
+	if isPrimary && !IsIncomeOnlyPropertyClass(propClass) && ltv > 0.8001 {
 		pmiSpread = 0.005
 	}
 	baseSpread = productSpread + CreditScoreRateSpread(creditScore) + purposePremium + macroCreditSpread
@@ -640,19 +933,45 @@ func MonthlyLoanInterest(remainingPrincipal kernel.Amount, annualRate float64) k
 	return interest
 }
 
-// NormalizePropertyDefaults fills v0.15.0 zero-values safely for legacy or newly initialized PropertyComponents.
+// NormalizePropertyDefaults fills v0.15.0 / v0.20.4 zero-values safely for legacy or newly initialized PropertyComponents.
 func NormalizePropertyDefaults(prop *PropertyComponent, cityPropIndex float64) {
 	if prop == nil {
 		return
 	}
 	prop.PropertyClass = NormalizePropertyClass(prop.PropertyClass)
 	if prop.PropertyTier == "" {
-		if IsCommercialPropertyClass(prop.PropertyClass) {
+		switch {
+		case IsCommercialPropertyClass(prop.PropertyClass):
 			prop.PropertyTier = CommGradeMid
-		} else {
+		case IsMultifamilyPropertyClass(prop.PropertyClass):
+			prop.PropertyTier = MFGrade4Plex
+		case IsLandAgriPropertyClass(prop.PropertyClass):
+			prop.PropertyTier = LandGradeSmallPlot
+		default:
 			prop.PropertyTier = Tier1BR
 		}
 	}
+	if prop.MarketValueBasis <= 0 && prop.PurchasePrice > 0 {
+		if prop.DistressedPurchase {
+			prop.MarketValueBasis, _ = kernel.MulDiv(prop.PurchasePrice, 100, 75)
+		} else {
+			prop.MarketValueBasis = prop.PurchasePrice
+		}
+	}
+	if IsMultifamilyPropertyClass(prop.PropertyClass) {
+		ms := LookupMultifamilySpec(prop.PropertyTier)
+		if prop.TotalUnits <= 0 {
+			prop.TotalUnits = ms.Units
+		}
+		if prop.OccupiedUnits <= 0 {
+			prop.OccupiedUnits = prop.TotalUnits
+		}
+		if prop.OccupiedUnits > prop.TotalUnits {
+			prop.OccupiedUnits = prop.TotalUnits
+		}
+	}
+	prop.UseMode = NormalizePropertyUseMode(*prop)
+	prop.IsPrimary = prop.UseMode == PropUsePrimary
 	if prop.BaselinePropertyIndex <= 0 {
 		if cityPropIndex > 0 {
 			prop.BaselinePropertyIndex = cityPropIndex
@@ -667,9 +986,14 @@ func NormalizePropertyDefaults(prop *PropertyComponent, cityPropIndex float64) {
 		prop.RentAskMult = 1.0
 	}
 	if prop.CapacityHeadcount <= 0 {
-		if IsCommercialPropertyClass(prop.PropertyClass) {
+		switch {
+		case IsCommercialPropertyClass(prop.PropertyClass):
 			prop.CapacityHeadcount = LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).CapacityHeadcount
-		} else {
+		case IsMultifamilyPropertyClass(prop.PropertyClass):
+			prop.CapacityHeadcount = LookupMultifamilySpec(prop.PropertyTier).CapacityHeadcount
+		case IsLandAgriPropertyClass(prop.PropertyClass):
+			prop.CapacityHeadcount = LookupLandAgriSpec(prop.PropertyTier).CapacityHeadcount
+		default:
 			rs := LookupResidentialTier(prop.PropertyTier)
 			prop.CapacityHeadcount = rs.AdultCap + rs.ChildCap
 		}

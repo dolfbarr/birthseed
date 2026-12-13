@@ -590,6 +590,7 @@ func (s *System) buildStressContext(
 	var selfCofRelief []float64
 	var gmManagedCount, bizDistressCount, bizRivalCount, bizDebtCount int
 	var selfRentalCount, vacantRentalCount, agencyRentalCount int
+	var vacationRelief, reStressOffset float64
 
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
 		target := ws.Entities.Get(edge.To)
@@ -599,24 +600,55 @@ func (s *System) buildStressContext(
 		switch target.Kind {
 		case kernel.KindProperty:
 			if prop, ok, err := kernel.GetComponent[modern.PropertyComponent](target, ctx.Components, modern.CompProperty); err == nil && ok {
-				if prop.IsPrimary && prop.CityID == pc.ResidenceCityID {
+				useMode := modern.NormalizePropertyUseMode(prop)
+				if (prop.IsPrimary || useMode == modern.PropUsePrimary) && prop.CityID == pc.ResidenceCityID {
 					hasPrimary = true
 				}
-				if !prop.IsPrimary {
+				switch useMode {
+				case modern.PropUseVacation:
 					if prop.ManagedByAgency {
 						agencyRentalCount++
+						if pc.AgeYears >= 18 && prop.OccupiedByBusinessID == 0 {
+							used += 3
+						}
 					} else {
-						selfRentalCount++
+						relief := 2.0
+						if prop.PropertyTier == modern.TierLuxuryVilla || prop.PropertyTier == modern.TierPrivateIsland {
+							relief = 3.5
+						}
+						vacationRelief += relief
 					}
-					if prop.VacantMonths > 0 {
-						vacantRentalCount++
+				case modern.PropUseRenovating:
+					reStressOffset += 1.5
+					if pc.AgeYears >= 18 {
+						used += 4
 					}
-				}
-				if pc.AgeYears >= 18 && !prop.ManagedByAgency && prop.OccupiedByBusinessID == 0 {
-					if modern.IsCommercialPropertyClass(prop.PropertyClass) {
-						used += 15
-					} else {
+				case modern.PropUsePrimary:
+					if pc.AgeYears >= 18 && !prop.ManagedByAgency && prop.OccupiedByBusinessID == 0 {
 						used += 10
+					}
+				default:
+					if prop.OccupiedByBusinessID == 0 {
+						if prop.ManagedByAgency {
+							agencyRentalCount++
+						} else {
+							selfRentalCount++
+						}
+						if prop.VacantMonths > 0 {
+							vacantRentalCount++
+						}
+					}
+					if pc.AgeYears >= 18 && !prop.ManagedByAgency && prop.OccupiedByBusinessID == 0 {
+						switch {
+						case modern.IsCommercialPropertyClass(prop.PropertyClass):
+							used += 15
+						case modern.IsMultifamilyPropertyClass(prop.PropertyClass):
+							used += 12
+						case modern.IsLandAgriPropertyClass(prop.PropertyClass):
+							used += 3
+						default:
+							used += 10
+						}
 					}
 				}
 			}
@@ -1001,6 +1033,11 @@ func (s *System) buildStressContext(
 	if onParentalLeave {
 		healthAmbOffset -= 3.0
 	}
+	if vacationRelief > 5.0 {
+		vacationRelief = 5.0
+	}
+	reStressOffset -= vacationRelief
+	healthAmbOffset += reStressOffset
 	healthAmbOffset += s.v122ExpandedRelationshipStress(ws, *pc, pid, cc, hasGeo)
 	healthAmbOffset += s.v130RivalStress(ws, pid)
 	healthAmbOffset += s.v131IdentitySocialStress(ws, ctx, pid, *pc, cc, hasGeo)

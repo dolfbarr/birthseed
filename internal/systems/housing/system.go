@@ -57,6 +57,21 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 				pc.TaxArrears = v
 			}
 		}
+		if pc.MarketValueBasis > 0 {
+			if v, mErr := kernel.MulDiv(pc.MarketValueBasis, 1, p.Factor); mErr == nil {
+				pc.MarketValueBasis = maxAmount(v, 100)
+			}
+		}
+		if pc.PurchaseStampDuty > 0 {
+			if v, mErr := kernel.MulDiv(pc.PurchaseStampDuty, 1, p.Factor); mErr == nil {
+				pc.PurchaseStampDuty = v
+			}
+		}
+		if pc.RenovationCostBasis > 0 {
+			if v, mErr := kernel.MulDiv(pc.RenovationCostBasis, 1, p.Factor); mErr == nil {
+				pc.RenovationCostBasis = v
+			}
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, pc); err != nil {
 			return err
 		}
@@ -216,21 +231,6 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 2. Physical Condition wear, renovation fade, and live PropertyIndex valuation sync.
-		wear := 0.22
-		if !prop.IsPrimary {
-			if modern.IsCommercialPropertyClass(prop.PropertyClass) {
-				wear = 0.40
-			} else {
-				wear = 0.35
-			}
-		}
-		prop.Condition = clamp(prop.Condition-wear, 20.0, 100.0)
-		if prop.RenovationLevel > 0 {
-			prop.RenovationAgeMonths++
-		}
-		prop.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(prop, city.PropertyIndex, cc.CPIIndex)
-
 		var ownerID kernel.EntityID
 		for _, own := range ws.Graph.Incoming(propID, kernel.RelOwns) {
 			if oEnt := ws.Entities.Get(own.From); oEnt != nil && oEnt.Alive && oEnt.Kind == kernel.KindPerson {
@@ -239,6 +239,80 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 		}
 		ownerEnt := ws.Entities.Get(ownerID)
+
+		// 1b. Timed renovation lock completion & value realization (v0.20.4).
+		if prop.PendingRenovationLevel > 0 && ws.Clock.Tick >= prop.RenovationLockUntil {
+			prop.RenovationLevel = prop.PendingRenovationLevel
+			prop.PendingRenovationLevel = 0
+			prop.RenovationLockUntil = 0
+			prop.RenovationAgeMonths = 0
+			prop.RenovationOverrunFired = false
+			minCond := 95.0
+			if prop.RenovationLevel >= 2 {
+				minCond = 100.0
+			}
+			if prop.Condition < minCond {
+				prop.Condition = minCond
+			}
+			restored := prop.SavedUseMode
+			if restored == "" {
+				if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+					restored = modern.PropUseCommercialRent
+				} else if prop.IsPrimary {
+					restored = modern.PropUsePrimary
+				} else {
+					restored = modern.PropUseRental
+				}
+			}
+			prop.UseMode = restored
+			prop.SavedUseMode = ""
+			prop.UseMode = modern.NormalizePropertyUseMode(prop)
+			prop.IsPrimary = prop.UseMode == modern.PropUsePrimary
+			if prop.VacantMonths > 1 {
+				prop.VacantMonths = 1
+			}
+			if ownerID == ws.ActiveActorID {
+				ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_renovated", map[string]kernel.ParamValue{
+					"Property": kernel.EntityParam(propID),
+				}), nil)
+			}
+		}
+
+		// 2. Biological timber growth, class-aware wear, renovation fade, and live valuation sync.
+		if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
+			bio := modern.LookupLandAgriSpec(prop.PropertyTier).MonthlyBioGrowthBps
+			if bio > 0 && prop.BiologicalGrowthBps < 12_000 {
+				prop.BiologicalGrowthBps += bio
+			}
+		}
+		wearFloor := 20.0
+		wear := 0.22
+		switch {
+		case prop.UseMode == modern.PropUseRenovating || (prop.PendingRenovationLevel > 0 && ws.Clock.Tick < prop.RenovationLockUntil):
+			wear = 0.0
+		case modern.IsLandAgriPropertyClass(prop.PropertyClass):
+			wear = 0.05
+			wearFloor = 70.0
+		case prop.UseMode == modern.PropUseVacation:
+			if prop.ManagedByAgency {
+				wear = 0.30
+			} else {
+				wear = 0.15
+			}
+		case !prop.IsPrimary:
+			if modern.IsCommercialPropertyClass(prop.PropertyClass) || modern.IsMultifamilyPropertyClass(prop.PropertyClass) {
+				wear = 0.40
+			} else {
+				wear = 0.35
+			}
+		}
+		if wear > 0 {
+			prop.Condition = clamp(prop.Condition-wear, wearFloor, 100.0)
+		}
+		if prop.RenovationLevel > 0 && prop.UseMode != modern.PropUseRenovating {
+			prop.RenovationAgeMonths++
+		}
+		prop.CurrentValue = modern.ComputePropertyCurrentValueWithCPI(prop, city.PropertyIndex, cc.CPIIndex)
 
 		// 3. Monthly Property Tax (with TaxArrears tracking) & Building Insurance carry (settled once per property).
 		if ownerID != 0 && ownerEnt != nil && ownerEnt.Alive {
@@ -263,7 +337,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 
 			// 4. Rare emergency repair shock when Condition < 50; renter_home_insurance covers 80% unless insurance lapsed.
-			if prop.Condition < 50.0 {
+			if prop.Condition < 50.0 && !modern.IsLandAgriPropertyClass(prop.PropertyClass) && prop.UseMode != modern.PropUseRenovating {
 				prob := 0.25 / 12.0
 				if ownerEnt != nil {
 					if opc, hasOPC, _ := kernel.GetComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); hasOPC {
@@ -293,29 +367,114 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Primary residences and own-business commercial premises do not generate external tenant rent.
-		if prop.IsPrimary || prop.OccupiedByBusinessID != 0 {
+		// 4b. Active construction permit/overrun storylet check during timed renovation locks.
+		if ownerID == ws.ActiveActorID && prop.PendingRenovationLevel > 0 && ws.Clock.Tick < prop.RenovationLockUntil && !prop.RenovationOverrunFired && len(ws.PendingInterrupts) == 0 {
+			if kernel.SplitRNG(ws.Seed, "prop_reno_overrun", propID, ws.Clock.Tick).Float64() < 0.18 {
+				prop.RenovationOverrunFired = true
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletRERenoPermitOverrun, propID, ws.Clock.Tick),
+					StoryletID: modern.StoryletRERenoPermitOverrun,
+					Tick:       ws.Clock.Tick,
+					PhaseOrder: 43,
+					EventSeq:   ws.NextEventSeq(),
+					TargetID:   propID,
+					Title: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.title", map[string]kernel.ParamValue{
+						"Property": kernel.EntityParam(propID),
+					}),
+					Body: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.body", map[string]kernel.ParamValue{
+						"Property": kernel.EntityParam(propID),
+						"City":     kernel.EntityParam(prop.CityID),
+					}),
+					Choices: []kernel.InterruptChoice{
+						{ID: "delay_permits", Label: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.choice_delay", nil)},
+						{ID: "pay_expedite", Label: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.choice_expedite", nil)},
+						{ID: "cut_corners", Label: kernel.NewTextRef("modern.story.re_renovation_permit_overrun.choice_corners", nil)},
+					},
+				})
+			}
+		}
+
+		// Primary residences, own-business commercial premises, and properties mid-renovation do not generate external tenant rent.
+		if prop.IsPrimary || prop.UseMode == modern.PropUsePrimary || prop.OccupiedByBusinessID != 0 ||
+			prop.UseMode == modern.PropUseRenovating || (prop.PendingRenovationLevel > 0 && ws.Clock.Tick < prop.RenovationLockUntil) {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 				return err
 			}
 			continue
 		}
 
-		// 5. External Residential & Commercial Landlord Leasing & Vacancy Loop.
-		unemp := countryEnt.BaseStats[statUnemployment]
-		rng := kernel.SplitRNG(ws.Seed, "prop_rent", propID, ws.Clock.Tick)
-		if prop.VacantMonths > 0 {
-			prop.VacantMonths--
-			if prop.VacantMonths == 0 {
-				fillHazard := clamp(0.85-(prop.RentAskMult-1.0)*1.2-unemp*0.8, 0.20, 0.96)
-				if rng.Float64() < fillHazard {
-					if modern.IsCommercialPropertyClass(prop.PropertyClass) {
-						prop.LeaseMonthsLeft = modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).LeaseMonths
-					} else {
-						prop.LeaseMonthsLeft = 12
+		transferRentSplit := func(totalRent kernel.Amount) {
+			if totalRent <= 0 || ownerID == 0 {
+				return
+			}
+			ownerPart := totalRent
+			if prop.CoOwnerID != 0 && prop.CoOwnerShareBps > 0 && prop.CoOwnerShareBps < 10_000 {
+				if coEnt := ws.Entities.Get(prop.CoOwnerID); coEnt != nil && coEnt.Alive {
+					if coShare, mErr := kernel.MulDiv(totalRent, prop.CoOwnerShareBps, 10_000); mErr == nil && coShare > 0 {
+						_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, prop.CoOwnerID, prop.Currency, coShare, "property:rent_co_owner", true)
+						ownerPart -= coShare
 					}
+				}
+			}
+			if ownerPart > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ownerID, prop.Currency, ownerPart, "property:rent", true)
+			}
+		}
+
+		computeBaseRent := func() kernel.Amount {
+			br := prop.MonthlyRent
+			if br <= 0 {
+				if modern.IsMultifamilyPropertyClass(prop.PropertyClass) {
+					scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+					_, br, _, _ = modern.EstimatePropertyMarketQuote(scaledW, city.RentIndex, city.PropertyIndex, prop.PropertyClass, prop.PropertyTier)
+				} else if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
+					scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+					_, br, _, _ = modern.EstimatePropertyMarketQuote(scaledW, city.RentIndex, city.PropertyIndex, prop.PropertyClass, prop.PropertyTier)
 				} else {
-					prop.VacantMonths = 1
+					bps := int64(math.Round(45.0 * clamp(city.RentIndex, 0.4, 5.0)))
+					br, _ = kernel.MulDiv(prop.PurchasePrice, bps, 10_000)
+				}
+			}
+			adjMult := clamp(prop.RentAskMult, 0.85, 1.15) * modern.PropertyRenovationRentMult(prop.Condition, prop.RenovationLevel, prop.RenovationAgeMonths)
+			eff, _ := kernel.MulDiv(br, int64(math.Round(adjMult*10_000)), 10_000)
+			if prop.ManagedByAgency && eff > 0 {
+				eff, _ = kernel.MulDiv(eff, 90, 100)
+			}
+			return eff
+		}
+
+		// 4c. Vacation Home Mode (Private sanctuary vs seasonal Short-Term Rental).
+		if prop.UseMode == modern.PropUseVacation {
+			if prop.ManagedByAgency {
+				effRent := computeBaseRent()
+				// Seasonal 45% avg STR yield after 15% STR platform fee.
+				strNet, _ := kernel.MulDiv(effRent, 45*85, 10_000)
+				transferRentSplit(strNet)
+				if ownerID == ws.ActiveActorID && ws.Clock.Tick >= prop.EventCooldownUntil && len(ws.PendingInterrupts) == 0 {
+					strProb := modern.AnnualToTickHazard(0.04, 12)
+					if kernel.SplitRNG(ws.Seed, "prop_str_reg", propID, ws.Clock.Tick).Float64() < strProb {
+						prop.EventCooldownUntil = ws.Clock.Tick + 36
+						ws.EnqueueInterrupt(kernel.PendingInterrupt{
+							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletREVocationSTRReg, propID, ws.Clock.Tick),
+							StoryletID: modern.StoryletREVocationSTRReg,
+							Tick:       ws.Clock.Tick,
+							PhaseOrder: 44,
+							EventSeq:   ws.NextEventSeq(),
+							TargetID:   propID,
+							Title: kernel.NewTextRef("modern.story.re_vacation_str_regulation.title", map[string]kernel.ParamValue{
+								"Property": kernel.EntityParam(propID),
+							}),
+							Body: kernel.NewTextRef("modern.story.re_vacation_str_regulation.body", map[string]kernel.ParamValue{
+								"Property": kernel.EntityParam(propID),
+								"City":     kernel.EntityParam(prop.CityID),
+							}),
+							Choices: []kernel.InterruptChoice{
+								{ID: "convert_long_term", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_ltr", nil)},
+								{ID: "register_str_license", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_license", nil)},
+								{ID: "private_retreat_only", Label: kernel.NewTextRef("modern.story.re_vacation_str_regulation.choice_private", nil)},
+							},
+						})
+					}
 				}
 			}
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
@@ -324,41 +483,174 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		if prop.LeaseMonthsLeft > 0 {
-			prop.LeaseMonthsLeft--
-		} else {
-			var hasBust, hasTW bool
-			if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
-				_, hasBust = modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID)
-				_, hasTW = modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID)
-			}
-			vacProb := modern.ComputeLeaseTurnoverProb(unemp, prop.RentAskMult, prop.Condition, prop.PropertyClass, hasBust, hasTW)
-			if rng.Float64() < clamp(vacProb, 0.08, 0.85) {
+		// 4d. Active non-paying tenant eviction dispute suspends rent up to a 4m safety timeout.
+		if prop.TenantEvictionActive {
+			prop.TenantArrearsMonths++
+			if prop.TenantArrearsMonths >= 4 {
+				prop.TenantEvictionActive = false
+				prop.TenantArrearsMonths = 0
 				prop.VacantMonths = 2
+				prop.Condition = clamp(prop.Condition-6.0, 20.0, 100.0)
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
+				return err
+			}
+			continue
+		}
+
+		// Distressed unrepaired property (<45% condition) cannot place tenants until repaired/renovated.
+		if prop.DistressedPurchase && prop.RenovationLevel == 0 && prop.Condition < 45.0 {
+			if prop.VacantMonths < 1 {
+				prop.VacantMonths = 1
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
+				return err
+			}
+			continue
+		}
+
+		// 5. External Multifamily Partial-Occupancy vs Residential / Commercial / Agri Leasing Loop.
+		unemp := countryEnt.BaseStats[statUnemployment]
+		rng := kernel.SplitRNG(ws.Seed, "prop_rent", propID, ws.Clock.Tick)
+		var hasBust, hasTW bool
+		if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
+			_, hasBust = modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID)
+			_, hasTW = modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID)
+		}
+
+		if modern.IsMultifamilyPropertyClass(prop.PropertyClass) && prop.TotalUnits > 0 {
+			vacRate := 0.065 + clamp(unemp, 0, 0.35)*0.35 + math.Max(prop.RentAskMult-1.0, 0)*0.25
+			if hasBust {
+				vacRate += 0.05
+			}
+			if prop.Condition < 50.0 {
+				vacRate += 0.06
+			}
+			vacRate = clamp(vacRate, 0.02, 0.35)
+			baseOcc := prop.TotalUnits - int(math.Round(float64(prop.TotalUnits)*vacRate))
+			jitter := rng.IntN(3) - 1
+			occ := min(max(baseOcc+jitter, max(1, prop.TotalUnits/2)), prop.TotalUnits)
+			prop.OccupiedUnits = occ
+			effRent := computeBaseRent()
+			if occ < prop.TotalUnits {
+				effRent, _ = kernel.MulDiv(effRent, int64(occ), int64(prop.TotalUnits))
+			}
+			transferRentSplit(effRent)
+		} else {
+			if prop.VacantMonths > 0 {
+				prop.VacantMonths--
+				if prop.VacantMonths == 0 {
+					fillHazard := clamp(0.85-(prop.RentAskMult-1.0)*1.2-unemp*0.8, 0.20, 0.96)
+					if rng.Float64() < fillHazard {
+						if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+							prop.LeaseMonthsLeft = modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).LeaseMonths
+						} else if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
+							prop.LeaseMonthsLeft = modern.LookupLandAgriSpec(prop.PropertyTier).LeaseMonths
+						} else {
+							prop.LeaseMonthsLeft = 12
+						}
+					} else {
+						prop.VacantMonths = 1
+					}
+				}
 				if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 					return err
 				}
 				continue
 			}
-			if modern.IsCommercialPropertyClass(prop.PropertyClass) {
-				prop.LeaseMonthsLeft = modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).LeaseMonths
+
+			if prop.LeaseMonthsLeft > 0 {
+				prop.LeaseMonthsLeft--
 			} else {
-				prop.LeaseMonthsLeft = 12
+				vacProb := modern.ComputeLeaseTurnoverProb(unemp, prop.RentAskMult, prop.Condition, prop.PropertyClass, hasBust, hasTW)
+				if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
+					vacProb *= 0.45
+				}
+				if rng.Float64() < clamp(vacProb, 0.04, 0.85) {
+					prop.VacantMonths = 2
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
+						return err
+					}
+					continue
+				}
+				if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+					prop.LeaseMonthsLeft = modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).LeaseMonths
+				} else if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
+					prop.LeaseMonthsLeft = modern.LookupLandAgriSpec(prop.PropertyTier).LeaseMonths
+				} else {
+					prop.LeaseMonthsLeft = 12
+				}
 			}
+
+			// Non-paying tenant eviction risk on active residential/CRE leases.
+			if !modern.IsLandAgriPropertyClass(prop.PropertyClass) && ownerID == ws.ActiveActorID && ws.Clock.Tick >= prop.EventCooldownUntil && len(ws.PendingInterrupts) == 0 {
+				evictProb := modern.AnnualToTickHazard(0.015, 12)
+				if kernel.SplitRNG(ws.Seed, "prop_evict", propID, ws.Clock.Tick).Float64() < evictProb {
+					prop.TenantEvictionActive = true
+					prop.TenantArrearsMonths = 1
+					prop.EventCooldownUntil = ws.Clock.Tick + 48
+					ws.EnqueueInterrupt(kernel.PendingInterrupt{
+						ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletRENonpayingEviction, propID, ws.Clock.Tick),
+						StoryletID: modern.StoryletRENonpayingEviction,
+						Tick:       ws.Clock.Tick,
+						PhaseOrder: 44,
+						EventSeq:   ws.NextEventSeq(),
+						TargetID:   propID,
+						Title: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.title", map[string]kernel.ParamValue{
+							"Property": kernel.EntityParam(propID),
+						}),
+						Body: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.body", map[string]kernel.ParamValue{
+							"Property": kernel.EntityParam(propID),
+							"City":     kernel.EntityParam(prop.CityID),
+						}),
+						Choices: []kernel.InterruptChoice{
+							{ID: "negotiate_payment_plan", Label: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.choice_negotiate", nil)},
+							{ID: "file_formal_eviction", Label: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.choice_evict", nil)},
+							{ID: "cash_for_keys", Label: kernel.NewTextRef("modern.story.re_nonpaying_tenant_eviction.choice_cash", nil)},
+						},
+					})
+					if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
+						return err
+					}
+					continue
+				}
+			}
+
+			effRent := computeBaseRent()
+			transferRentSplit(effRent)
 		}
 
-		baseRent := prop.MonthlyRent
-		if baseRent <= 0 {
-			bps := int64(math.Round(45.0 * clamp(city.RentIndex, 0.4, 5.0)))
-			baseRent, _ = kernel.MulDiv(prop.PurchasePrice, bps, 10_000)
-		}
-		adjMult := clamp(prop.RentAskMult, 0.85, 1.15) * modern.PropertyRenovationRentMult(prop.Condition, prop.RenovationLevel, prop.RenovationAgeMonths)
-		effRent, _ := kernel.MulDiv(baseRent, int64(math.Round(adjMult*10_000)), 10_000)
-		if prop.ManagedByAgency && effRent > 0 {
-			effRent, _ = kernel.MulDiv(effRent, 90, 100)
-		}
-		if effRent > 0 && ownerID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ownerID, prop.Currency, effRent, "property:rent", true)
+		// 6. Municipal rezoning opportunity on seasoned properties / agri-timber parcels.
+		if ownerID == ws.ActiveActorID && prop.RezonedBonusBps == 0 && !prop.IsPrimary &&
+			(ws.Clock.Tick-prop.AcquiredTick) >= 24 && ws.Clock.Tick >= prop.EventCooldownUntil && len(ws.PendingInterrupts) == 0 &&
+			(modern.IsLandAgriPropertyClass(prop.PropertyClass) || modern.IsMultifamilyPropertyClass(prop.PropertyClass) || prop.PropertyClass == modern.PropClassResidential) {
+			rezoneAnnual := 0.035
+			if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
+				rezoneAnnual = 0.060
+			}
+			if kernel.SplitRNG(ws.Seed, "prop_rezone", propID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(rezoneAnnual, 12) {
+				prop.EventCooldownUntil = ws.Clock.Tick + 60
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletREMunicipalRezoning, propID, ws.Clock.Tick),
+					StoryletID: modern.StoryletREMunicipalRezoning,
+					Tick:       ws.Clock.Tick,
+					PhaseOrder: 45,
+					EventSeq:   ws.NextEventSeq(),
+					TargetID:   propID,
+					Title: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.title", map[string]kernel.ParamValue{
+						"Property": kernel.EntityParam(propID),
+					}),
+					Body: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.body", map[string]kernel.ParamValue{
+						"Property": kernel.EntityParam(propID),
+						"City":     kernel.EntityParam(prop.CityID),
+					}),
+					Choices: []kernel.InterruptChoice{
+						{ID: "attend_public_hearing", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_hearing", nil)},
+						{ID: "hire_zoning_counsel", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_counsel", nil)},
+						{ID: "decline_rezoning", Label: kernel.NewTextRef("modern.story.re_municipal_rezoning_vote.choice_decline", nil)},
+					},
+				})
+			}
 		}
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
