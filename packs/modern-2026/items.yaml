@@ -1,6 +1,6 @@
 items:
   # ============================================================================
-  # Surface 1: Consumer Store (physical durable goods, 5 active aisles, 20 items)
+  # Surface 1: Consumer Store (physical durable goods, 6 active aisles, 40 items)
   # ============================================================================
 
   # --- Aisle 1: tech_office ---
@@ -244,6 +244,117 @@ items:
       injury_risk_log_odds: -0.45
       networking_bonus: 0.03
 
+  - id: "e_bike"
+    name_key: "modern.item.e_bike"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "micro_mobility"
+    pricing_model: "global_hardware"
+    base_price: 250000
+    upkeep_per_month: 2000
+    depreciation_per_month: 0.012
+    liquidity: 0.65
+    required_min_age: 12
+    blocks_mobility_impaired: true
+    granted_tags: ["active_commute", "ev_drivetrain"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 2
+      health_regen_monthly: 0.12
+      injury_risk_log_odds: 0.15
+
+  - id: "commuter_scooter_moto"
+    name_key: "modern.item.commuter_scooter_moto"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "micro_mobility"
+    pricing_model: "global_hardware"
+    base_price: 600000
+    upkeep_per_month: 11000
+    depreciation_per_month: 0.011
+    liquidity: 0.68
+    required_min_age: 16
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["vehicle"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 3
+      injury_risk_log_odds: 0.20
+
+  - id: "sports_coupe"
+    name_key: "modern.item.sports_coupe"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "asset_tier"
+    base_price: 12000000
+    upkeep_per_month: 110000
+    depreciation_per_month: 0.008
+    liquidity: 0.72
+    required_min_age: 18
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["vehicle", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+    effects:
+      commute_bw_save: 4
+      ambient_stress_offset: -1.5
+      ambient_stress_cond: "onsite_job"
+      networking_bonus: 0.04
+
+  - id: "chauffeur_limo"
+    name_key: "modern.item.chauffeur_limo"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "asset_tier"
+    base_price: 24000000
+    upkeep_per_month: 420000
+    depreciation_per_month: 0.009
+    liquidity: 0.68
+    required_min_age: 18
+    granted_tags: ["vehicle", "status", "chauffeur_driven"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 6
+    effects:
+      commute_bw_save: 5
+      domestic_bw_save: 2
+      ambient_stress_offset: -2.0
+      ambient_stress_cond: "onsite_job"
+      injury_risk_log_odds: -0.50
+      networking_bonus: 0.05
+
+  - id: "hypercar"
+    name_key: "modern.item.hypercar"
+    category: "transport"
+    surface: "store"
+    store_aisle: "mobility"
+    slot: "transport"
+    pricing_model: "asset_tier"
+    base_price: 250000000
+    upkeep_per_month: 1400000
+    depreciation_per_month: 0.0
+    appreciation_per_month: 0.003
+    liquidity: 0.82
+    required_min_age: 18
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["vehicle", "status", "appreciating_collectible"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 10
+    effects:
+      commute_bw_save: 4
+      networking_bonus: 0.07
+
   # --- Aisle 3: home_appliances ---
   - id: "kitchen_appliance_set"
     name_key: "modern.item.kitchen_appliance_set"
@@ -302,6 +413,113 @@ items:
       ambient_stress_offset: -1.0
       ambient_stress_cond: "extreme_climate"
       health_regen_monthly: 0.10
+
+  - id: "home_gym_studio"
+    name_key: "modern.item.home_gym_studio"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "home_gym"
+    pricing_model: "global_hardware"
+    base_price: 850000
+    upkeep_per_month: 6500
+    depreciation_per_month: 0.006
+    liquidity: 0.55
+    required_min_age: 16
+    blocks_mobility_impaired: true
+    granted_tags: ["fitness_gear", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.25
+      hobby_speed_bonus: 0.14
+      hobby_domains: ["sports", "martial_arts"]
+      ambient_stress_offset: -0.8
+
+  - id: "water_air_filtration"
+    name_key: "modern.item.water_air_filtration"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "air_water_filter"
+    pricing_model: "global_hardware"
+    base_price: 320000
+    upkeep_per_month: 5500
+    depreciation_per_month: 0.008
+    liquidity: 0.45
+    required_min_age: 18
+    granted_tags: ["health_wellness"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.16
+
+  - id: "smart_home_security_suite"
+    name_key: "modern.item.smart_home_security_suite"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "home_security"
+    pricing_model: "global_hardware"
+    base_price: 550000
+    upkeep_per_month: 9000
+    depreciation_per_month: 0.009
+    liquidity: 0.50
+    required_min_age: 18
+    granted_tags: ["home_security"]
+    granted_modifiers: []
+    effects:
+      crime_hazard_discount: 0.35
+
+  - id: "biometric_sleep_recovery"
+    name_key: "modern.item.biometric_sleep_recovery"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "sleep_system"
+    pricing_model: "global_hardware"
+    base_price: 480000
+    upkeep_per_month: 4500
+    depreciation_per_month: 0.010
+    liquidity: 0.48
+    required_min_age: 18
+    granted_tags: ["biometric_sleep", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.20
+      ambient_stress_offset: -0.7
+
+  - id: "home_medical_monitor"
+    name_key: "modern.item.home_medical_monitor"
+    category: "health"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "home_medical"
+    pricing_model: "global_hardware"
+    base_price: 220000
+    upkeep_per_month: 4000
+    depreciation_per_month: 0.010
+    liquidity: 0.45
+    required_min_age: 18
+    granted_tags: ["home_medical", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.18
+
+  - id: "ev_home_charger_battery"
+    name_key: "modern.item.ev_home_charger_battery"
+    category: "utility"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "ev_charger"
+    pricing_model: "global_hardware"
+    base_price: 1400000
+    upkeep_per_month: 3500
+    depreciation_per_month: 0.005
+    liquidity: 0.55
+    required_min_age: 18
+    granted_tags: ["ev_charging"]
+    granted_modifiers: []
+    effects:
+      util_living_discount: 0.04
 
   # --- Aisle 4: personal_luxury ---
   - id: "tailored_wardrobe"
@@ -423,6 +641,199 @@ items:
       study_rate_bonus: 0.04
       hobby_speed_bonus: 0.14
       hobby_domains: ["tech", "robotics", "coding"]
+
+  # --- Aisle 6: ultra_luxury ---
+  - id: "tourbillon_watch"
+    name_key: "modern.item.tourbillon_watch"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "luxury_watch"
+    pricing_model: "asset_tier"
+    base_price: 18000000
+    upkeep_per_month: 30000
+    depreciation_per_month: 0.0
+    appreciation_per_month: 0.005
+    liquidity: 0.85
+    required_min_age: 18
+    granted_tags: ["fine_watches", "status", "appreciating_collectible"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 7
+    effects:
+      networking_bonus: 0.06
+
+  - id: "fine_wine_cellar"
+    name_key: "modern.item.fine_wine_cellar"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "wine_cellar"
+    pricing_model: "asset_tier"
+    base_price: 25000000
+    upkeep_per_month: 65000
+    depreciation_per_month: 0.0
+    appreciation_per_month: 0.006
+    liquidity: 0.80
+    required_min_age: 18
+    granted_tags: ["wine_cellar", "status", "appreciating_collectible"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 7
+    effects:
+      networking_bonus: 0.06
+
+  - id: "blue_chip_art_collection"
+    name_key: "modern.item.blue_chip_art_collection"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "art_collection"
+    pricing_model: "asset_tier"
+    base_price: 150000000
+    upkeep_per_month: 220000
+    depreciation_per_month: 0.0
+    appreciation_per_month: 0.007
+    liquidity: 0.84
+    required_min_age: 18
+    granted_tags: ["blue_chip_art", "status", "appreciating_collectible"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 10
+    effects:
+      networking_bonus: 0.08
+
+  - id: "classic_collector_car"
+    name_key: "modern.item.classic_collector_car"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "collector_car"
+    pricing_model: "asset_tier"
+    base_price: 95000000
+    upkeep_per_month: 280000
+    depreciation_per_month: 0.0
+    appreciation_per_month: 0.005
+    liquidity: 0.82
+    required_min_age: 18
+    required_cred_tags: ["drivers_license"]
+    granted_tags: ["classic_car", "status", "appreciating_collectible"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 8
+    effects:
+      networking_bonus: 0.07
+
+  - id: "cabin_cruiser"
+    name_key: "modern.item.cabin_cruiser"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "marine_vessel"
+    pricing_model: "asset_tier"
+    base_price: 65000000
+    upkeep_per_month: 550000
+    depreciation_per_month: 0.007
+    liquidity: 0.70
+    required_min_age: 18
+    granted_tags: ["marine_vessel", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 7
+    effects:
+      ambient_stress_offset: -0.9
+      networking_bonus: 0.05
+
+  - id: "motor_yacht"
+    name_key: "modern.item.motor_yacht"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "marine_vessel"
+    pricing_model: "asset_tier"
+    base_price: 650000000
+    upkeep_per_month: 4800000
+    depreciation_per_month: 0.006
+    liquidity: 0.68
+    required_min_age: 18
+    granted_tags: ["marine_vessel", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 11
+    effects:
+      ambient_stress_offset: -1.4
+      networking_bonus: 0.08
+
+  - id: "superyacht"
+    name_key: "modern.item.superyacht"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "marine_vessel"
+    pricing_model: "asset_tier"
+    base_price: 4500000000
+    upkeep_per_month: 32000000
+    depreciation_per_month: 0.005
+    liquidity: 0.65
+    required_min_age: 18
+    granted_tags: ["marine_vessel", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 16
+    effects:
+      ambient_stress_offset: -2.0
+      networking_bonus: 0.12
+
+  - id: "light_aircraft"
+    name_key: "modern.item.light_aircraft"
+    category: "transport"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "aircraft"
+    pricing_model: "global_hardware"
+    base_price: 120000000
+    upkeep_per_month: 1200000
+    depreciation_per_month: 0.004
+    liquidity: 0.74
+    required_min_age: 18
+    required_cred_tags: ["atpl_pilot"]
+    granted_tags: ["private_aviation", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 9
+    effects:
+      travel_ldr_stress_exempt: true
+      networking_bonus: 0.07
+
+  - id: "private_jet"
+    name_key: "modern.item.private_jet"
+    category: "luxury"
+    surface: "store"
+    store_aisle: "ultra_luxury"
+    slot: "aircraft"
+    pricing_model: "global_hardware"
+    base_price: 2200000000
+    upkeep_per_month: 14000000
+    depreciation_per_month: 0.004
+    liquidity: 0.74
+    required_min_age: 18
+    granted_tags: ["private_aviation", "status"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 15
+    effects:
+      commute_bw_save: 5
+      travel_ldr_stress_exempt: true
+      networking_bonus: 0.12
 
   # ============================================================================
   # Surface 2: Professional Licenses & Industry Certifications
@@ -891,3 +1302,107 @@ items:
       commute_bw_save: 3
       ambient_stress_offset: -1.0
       ambient_stress_cond: "onsite_job"
+
+  - id: "gym_recovery_club"
+    name_key: "modern.item.gym_recovery_club"
+    category: "health"
+    surface: "subscription"
+    slot: "gym_club"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 35000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 16
+    granted_tags: ["gym_club", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.20
+      ambient_stress_offset: -0.6
+
+  - id: "personal_trainer_nutritionist"
+    name_key: "modern.item.personal_trainer_nutritionist"
+    category: "health"
+    surface: "subscription"
+    slot: "personal_trainer"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 140000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 16
+    granted_tags: ["personal_trainer", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.32
+      hobby_speed_bonus: 0.15
+      hobby_domains: ["sports"]
+
+  - id: "private_chef_housekeeper"
+    name_key: "modern.item.private_chef_housekeeper"
+    category: "utility"
+    surface: "subscription"
+    slot: "domestic_staff"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 650000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    granted_tags: ["domestic_staff"]
+    granted_modifiers: []
+    effects:
+      domestic_bw_save: 6
+      health_regen_monthly: 0.18
+      ambient_stress_offset: -0.9
+
+  - id: "concierge_medicine"
+    name_key: "modern.item.concierge_medicine"
+    category: "health"
+    surface: "subscription"
+    slot: "concierge_medicine"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 280000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    granted_tags: ["concierge_medicine", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.40
+      medical_cost_discount: 0.78
+
+  - id: "private_security_detail"
+    name_key: "modern.item.private_security_detail"
+    category: "legal"
+    surface: "subscription"
+    slot: "private_security"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 1200000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    granted_tags: ["private_security"]
+    granted_modifiers: []
+    effects:
+      crime_hazard_discount: 0.70
+      ambient_stress_offset: -0.7
+
+  - id: "private_wealth_manager"
+    name_key: "modern.item.private_wealth_manager"
+    category: "legal"
+    surface: "subscription"
+    slot: "wealth_manager"
+    pricing_model: "local_ppp"
+    base_price: 0
+    upkeep_per_month: 550000
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_min_age: 18
+    granted_tags: ["wealth_manager"]
+    granted_modifiers: []
+    effects:
+      wealth_yield_bonus_bps: 150
+      audit_penalty_discount: 0.25

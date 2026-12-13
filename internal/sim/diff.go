@@ -553,7 +553,7 @@ func collectActorDiffEntities(eng *Engine, lang string) map[string]EntityDiffIte
 	}
 
 	// Equities & Sovereign Bonds
-	mkts := eng.QueryMarkets(lang, 0, 100)
+	mkts := eng.QueryMarkets(lang, 0, 0)
 	for _, eq := range mkts.Equities {
 		if eq.OwnedMillis <= 0 {
 			continue

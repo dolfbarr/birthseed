@@ -329,7 +329,7 @@ func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
 	items := e.QueryItems(lang)
 	bizList := e.QueryBusinesses(lang)
 	soc := e.QuerySocial(lang)
-	mkts := e.QueryMarkets(lang, 0, 100)
+	mkts := e.QueryMarkets(lang, 0, 0)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
 
 	statusKey := "active"
@@ -541,7 +541,7 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 	ch := e.QueryCharacter(lang)
 	bizList := e.QueryBusinesses(lang)
 	soc := e.QuerySocial(lang)
-	mkts := e.QueryMarkets(lang, 0, 100)
+	mkts := e.QueryMarkets(lang, 0, 0)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
 
 	status := "Active"

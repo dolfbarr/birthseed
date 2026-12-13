@@ -298,6 +298,10 @@ func TestV0121DivorceJurisdictionsPrenupCapAlimonyAndPartnerRelocate(t *testing.
 	if err != nil {
 		t.Fatalf("PHL engine: %v", err)
 	}
+	actPHL := engPHL.State.Entities.Get(engPHL.State.ActiveActorID)
+	pcPHL, _, _ := kernel.GetComponent[modern.PersonComponent](actPHL, engPHL.Components, modern.CompPerson)
+	pcPHL.ReligionID = string(modern.ReligionCatholic)
+	_ = kernel.SetComponent(actPHL, engPHL.Components, modern.CompPerson, pcPHL)
 	spPHL := v0121CreateEngagedPartner(t, engPHL, 0, 0, []string{modern.TraitLoyal}, "")
 	mustApply(t, engPHL, sim.CmdMarry, sim.MarryPayload{TargetID: spPHL})
 	rawDivAmi, _ := sim.MarshalPayload(sim.DivorcePayload{SpouseID: spPHL, Mode: "amicable"})

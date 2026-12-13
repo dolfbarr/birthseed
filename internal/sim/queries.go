@@ -251,8 +251,33 @@ type EquityRow struct {
 	MarketDepthUSD          kernel.Amount
 	IsCompanyListing        bool
 	Ticker                  string
+	AssetClass              string
+	AssetClassText          string
 	FounderLockupLeft       int
 	LastEarningsSurpriseBps int64
+}
+
+// DepositRow projects one owned fixed-term certificate of deposit (CD).
+type DepositRow struct {
+	DepositID       kernel.EntityID
+	CountryID       kernel.EntityID
+	CountryName     string
+	ISO3            string
+	Currency        kernel.ResourceID
+	Symbol          string
+	Principal       kernel.Amount
+	AccruedInterest kernel.Amount
+	AnnualRate      float64
+	TenorMonths     int
+	MaturityTick    kernel.Tick
+	EarlyPenaltyBps int64
+}
+
+// CDQuoteRow projects live annualized APY and early-break penalty for a CD tenor.
+type CDQuoteRow struct {
+	TenorMonths     int
+	AnnualRate      float64
+	EarlyPenaltyPct float64
 }
 
 // BondRow projects one sovereign bond issuer and current actor holding.
@@ -290,9 +315,14 @@ type DebtRow struct {
 
 // MarketsView projects Tab 2 (Markets & Assets/Debt).
 type MarketsView struct {
-	Equities []EquityRow
-	Bonds    []BondRow
-	Debts    []DebtRow
+	Equities                    []EquityRow
+	Bonds                       []BondRow
+	Debts                       []DebtRow
+	Deposits                    []DepositRow
+	CDQuotes                    []CDQuoteRow
+	OffshoreBalanceUSD          kernel.Amount
+	OffshoreAnnualRate          float64
+	OffshorePrivateBankEligible bool
 }
 
 // CareerOptionRow projects a pack career role for the Career tab with human-readable grade, branch, salary, and gating.
@@ -342,22 +372,24 @@ type ResumeTrackRow struct {
 
 // OwnedItemRow projects an owned durable item instance or active subscription.
 type OwnedItemRow struct {
-	EntityID         kernel.EntityID
-	DefID            string
-	Name             string
-	CategoryText     string
-	Surface          string
-	StoreAisle       string
-	Slot             string
-	PriceText        string
-	ResaleLocal      kernel.Amount
-	ResaleText       string
-	DepreciationPct  float64
-	UpkeepText       string
-	BonusesText      string
-	UpkeepLapsed     bool
-	SubscribedMonths int
-	CountryISO3      string
+	EntityID             kernel.EntityID
+	DefID                string
+	Name                 string
+	CategoryText         string
+	Surface              string
+	StoreAisle           string
+	Slot                 string
+	PriceText            string
+	ResaleLocal          kernel.Amount
+	ResaleText           string
+	DepreciationPct      float64
+	AppreciationPerMonth float64
+	AppreciationPct      float64
+	UpkeepText           string
+	BonusesText          string
+	UpkeepLapsed         bool
+	SubscribedMonths     int
+	CountryISO3          string
 }
 
 // PropertyRow projects an owned residential or rental property for the My Stuff & Shop tab.
@@ -495,6 +527,7 @@ type CatalogItemRow struct {
 	UpkeepText           string
 	BonusesText          string
 	DepreciationPerMonth float64
+	AppreciationPerMonth float64
 	AlreadyOwned         bool
 	EligibilityBlocked   bool
 	EligibilityReason    string
@@ -2505,6 +2538,39 @@ func formatItemBonusesText(def kernel.ItemDef, ru bool) string {
 	if ef.AuditPenaltyDiscount > 0 {
 		addPct(ef.AuditPenaltyDiscount, "-%.0f%% Audit Fee", "-%.0f%% Штраф ФНС")
 	}
+	if ef.DomesticBWSave > 0 {
+		if ru {
+			parts = append(parts, fmt.Sprintf("-%d нагр. быт", ef.DomesticBWSave))
+		} else {
+			parts = append(parts, fmt.Sprintf("-%d BW Home", ef.DomesticBWSave))
+		}
+	}
+	if ef.CrimeHazardDiscount > 0 {
+		addPct(ef.CrimeHazardDiscount, "-%.0f%% Crime Risk", "-%.0f%% Риск угроз")
+	}
+	if ef.TravelLDRStressExempt {
+		if ru {
+			parts = append(parts, "Без стресса от перелётов")
+		} else {
+			parts = append(parts, "No Travel/LDR Stress")
+		}
+	}
+	if ef.WealthYieldBonusBps > 0 {
+		pct := float64(ef.WealthYieldBonusBps) / 100.0
+		if ru {
+			parts = append(parts, fmt.Sprintf("+%.2f%% Дох. капитала", pct))
+		} else {
+			parts = append(parts, fmt.Sprintf("+%.2f%% Wealth Yield", pct))
+		}
+	}
+	if def.AppreciationPerMonth > 0 {
+		pct := def.AppreciationPerMonth * 100.0
+		if ru {
+			parts = append(parts, fmt.Sprintf("+%.1f%%/мес. Рост цены", pct))
+		} else {
+			parts = append(parts, fmt.Sprintf("+%.1f%%/mo Value", pct))
+		}
+	}
 	for _, m := range def.GrantedModifiers {
 		lbl := string(m.Stat)
 		switch m.Stat {
@@ -2661,6 +2727,101 @@ func formatItemTagLabel(tag string, ru bool) string {
 			return "Месячный проездной"
 		}
 		return "Monthly transit pass"
+	case "chauffeur_driven":
+		if ru {
+			return "Личный водитель"
+		}
+		return "Chauffeur service"
+	case "health_wellness":
+		if ru {
+			return "Укрепление здоровья"
+		}
+		return "Health & longevity"
+	case "home_security":
+		if ru {
+			return "Охрана дома"
+		}
+		return "Home security"
+	case "biometric_sleep":
+		if ru {
+			return "Глубокое восстановление сна"
+		}
+		return "Sleep recovery"
+	case "home_medical":
+		if ru {
+			return "Домашняя диагностика"
+		}
+		return "Home diagnostics"
+	case "ev_charging":
+		if ru {
+			return "Зарядка и накопитель"
+		}
+		return "Home charging & battery"
+	case "appreciating_collectible":
+		if ru {
+			return "Инвестиционный актив"
+		}
+		return "Appreciating collectible"
+	case "fine_watches":
+		if ru {
+			return "Высокое часовое искусство"
+		}
+		return "Haute horlogerie"
+	case "wine_cellar":
+		if ru {
+			return "Винный погреб"
+		}
+		return "Investment cellar"
+	case "blue_chip_art":
+		if ru {
+			return "Мировое искусство"
+		}
+		return "Blue-chip art"
+	case "classic_car":
+		if ru {
+			return "Классическое авто"
+		}
+		return "Collector car"
+	case "marine_vessel":
+		if ru {
+			return "Морское судно"
+		}
+		return "Marine vessel"
+	case "private_aviation":
+		if ru {
+			return "Частная авиация"
+		}
+		return "Private aviation"
+	case "gym_club":
+		if ru {
+			return "Клуб здоровья"
+		}
+		return "Athletic & recovery club"
+	case "personal_trainer":
+		if ru {
+			return "Персональный тренинг"
+		}
+		return "Personal coaching"
+	case "domestic_staff":
+		if ru {
+			return "Персонал по дому"
+		}
+		return "Household staff"
+	case "concierge_medicine":
+		if ru {
+			return "Личный врач"
+		}
+		return "Concierge medicine"
+	case "private_security":
+		if ru {
+			return "Личная охрана"
+		}
+		return "Executive protection"
+	case "wealth_manager":
+		if ru {
+			return "Управляющий капиталом"
+		}
+		return "Wealth advisory"
 	default:
 		return strings.ReplaceAll(tag, "_", " ")
 	}
@@ -2678,8 +2839,10 @@ func storeAisleOrder(aisle string) int {
 		return 3
 	case "hobby_fitness":
 		return 4
-	default:
+	case "ultra_luxury":
 		return 5
+	default:
+		return 6
 	}
 }
 
@@ -2796,29 +2959,35 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			icCopy := ic
 			icCopy.Surface = surface
 			resale := modern.EstimateItemResaleValue(icCopy, ws.Clock.Tick)
-			var depPct float64
+			var depPct, appPct float64
 			if ic.PurchasePrice > 0 && ic.Liquidity > 0 {
 				fullBase := float64(ic.PurchasePrice) * ic.Liquidity
 				if fullBase > 0 {
-					depPct = math.Max(0, 1.0-(float64(resale)/fullBase))
+					if ic.AppreciationPerMonth > 0 && float64(resale) > fullBase {
+						appPct = (float64(resale) / fullBase) - 1.0
+					} else {
+						depPct = math.Max(0, 1.0-(float64(resale)/fullBase))
+					}
 				}
 			}
 			v.OwnedItems = append(v.OwnedItems, OwnedItemRow{
-				EntityID:         ent.ID,
-				DefID:            ic.DefID,
-				Name:             e.RenderTextRef(lang, ent.NameRef),
-				CategoryText:     formatItemCategoryLabel(def.Category, ru),
-				Surface:          surface,
-				StoreAisle:       def.StoreAisle,
-				Slot:             def.Slot,
-				PriceText:        e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
-				ResaleLocal:      resale,
-				ResaleText:       e.FormatDisplayMoney(resale, ic.Currency),
-				DepreciationPct:  depPct,
-				UpkeepText:       upkeep,
-				BonusesText:      formatItemBonusesText(def, ru),
-				UpkeepLapsed:     ic.UpkeepLapsed,
-				SubscribedMonths: ic.SubscribedMonths,
+				EntityID:             ent.ID,
+				DefID:                ic.DefID,
+				Name:                 e.RenderTextRef(lang, ent.NameRef),
+				CategoryText:         formatItemCategoryLabel(def.Category, ru),
+				Surface:              surface,
+				StoreAisle:           def.StoreAisle,
+				Slot:                 def.Slot,
+				PriceText:            e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
+				ResaleLocal:          resale,
+				ResaleText:           e.FormatDisplayMoney(resale, ic.Currency),
+				DepreciationPct:      depPct,
+				AppreciationPerMonth: ic.AppreciationPerMonth,
+				AppreciationPct:      appPct,
+				UpkeepText:           upkeep,
+				BonusesText:          formatItemBonusesText(def, ru),
+				UpkeepLapsed:         ic.UpkeepLapsed,
+				SubscribedMonths:     ic.SubscribedMonths,
 			})
 		case kernel.KindProperty:
 			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
@@ -2961,6 +3130,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				UpkeepText:           upkeepTxt,
 				BonusesText:          formatItemBonusesText(def, ru),
 				DepreciationPerMonth: def.DepreciationPerMonth,
+				AppreciationPerMonth: def.AppreciationPerMonth,
 				AlreadyOwned:         alreadyOwned,
 				EligibilityBlocked:   eligibilityBlocked,
 				EligibilityReason:    reason,
@@ -3447,7 +3617,10 @@ func (e *Engine) buildActorNewsContext() actorNewsContext {
 				}
 			}
 		case kernel.KindItem:
-			if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond); ok && bc.Principal > 0 {
+			if dep, okD, _ := kernel.GetComponent[modern.DepositComponent](ent, e.Components, modern.CompDeposit); okD && dep.Principal > 0 {
+				ctx.hasActiveInv = true
+				addCountry(dep.CountryID)
+			} else if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond); ok && bc.Principal > 0 {
 				ctx.hasActiveInv = true
 				addCountry(bc.CountryID)
 			}
@@ -3717,19 +3890,26 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 	actorID := ws.ActiveActorID
 
 	rawMkts := ws.Entities.ByKind(kernel.KindMarket)
-	// Prioritize company IPO listings first (maintaining ascending EntityID inside each group) so they are never hidden behind 48+ sector indices.
+	// Prioritize 1. company IPO listings, 2. global/regional benchmarks (ETFs/Gold/Commodities/Crypto), 3. country sector indices.
 	allMkts := make([]kernel.EntityID, 0, len(rawMkts))
-	var ipoMkts, secMkts []kernel.EntityID
+	var ipoMkts, benchMkts, secMkts []kernel.EntityID
 	for _, mid := range rawMkts {
 		if mEnt := ws.Entities.Get(mid); mEnt != nil {
-			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); okM && mc.IsCompanyListing {
-				ipoMkts = append(ipoMkts, mid)
-				continue
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); okM {
+				if mc.IsCompanyListing {
+					ipoMkts = append(ipoMkts, mid)
+					continue
+				}
+				if modern.NormalizeMarketAssetClass(mc) != modern.AssetClassSectorEquity {
+					benchMkts = append(benchMkts, mid)
+					continue
+				}
 			}
 		}
 		secMkts = append(secMkts, mid)
 	}
 	allMkts = append(allMkts, ipoMkts...)
+	allMkts = append(allMkts, benchMkts...)
 	allMkts = append(allMkts, secMkts...)
 
 	if offset < 0 {
@@ -3751,7 +3931,9 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			continue
 		}
 		iso3 := ""
-		if cEnt := ws.Entities.Get(mc.CountryID); cEnt != nil {
+		if mc.CountryID == 0 {
+			iso3 = "GLB"
+		} else if cEnt := ws.Entities.Get(mc.CountryID); cEnt != nil {
 			if cc, hasC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasC {
 				iso3 = cc.ISO3
 			}
@@ -3771,14 +3953,19 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 				ownedMillis += m
 			}
 		}
+		cls := modern.NormalizeMarketAssetClass(mc)
+		clsText := e.RenderTextRef(lang, kernel.NewTextRef("modern.asset_class."+cls, nil))
 		defVol, defDiv := modern.DefaultSectorVolAndDiv(mc.SectorID)
 		vol := mc.Volatility
 		if vol <= 0 {
 			vol = defVol
 		}
-		divYieldPct := defDiv * 100.0
-		if mc.Price > 0 && mc.QuarterlyDividend > 0 {
-			divYieldPct = (float64(mc.QuarterlyDividend*4) / float64(mc.Price)) * 100.0
+		var divYieldPct float64
+		if !modern.IsNonDividendAssetClass(cls) {
+			divYieldPct = defDiv * 100.0
+			if mc.Price > 0 && mc.QuarterlyDividend > 0 {
+				divYieldPct = (float64(mc.QuarterlyDividend*4) / float64(mc.Price)) * 100.0
+			}
 		}
 		var lockLeft int
 		if mc.IsCompanyListing && mc.FounderID == actorID && ws.Clock.Tick < mc.FounderLockupUntil {
@@ -3804,6 +3991,8 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			MarketDepthUSD:          mc.MarketDepthUSD,
 			IsCompanyListing:        mc.IsCompanyListing,
 			Ticker:                  mc.Ticker,
+			AssetClass:              cls,
+			AssetClassText:          clsText,
 			FounderLockupLeft:       lockLeft,
 			LastEarningsSurpriseBps: mc.LastEarningsSurpriseBps,
 		})
@@ -3821,10 +4010,35 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		haircuts   int
 	}
 	bondByCountry := make(map[kernel.EntityID]aggBondHold)
+	var deposits []DepositRow
 	if actorID != 0 {
 		for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
 			itEnt := ws.Entities.Get(edge.To)
 			if itEnt == nil || !itEnt.Alive || itEnt.Kind != kernel.KindItem {
+				continue
+			}
+			if dep, okD, _ := kernel.GetComponent[modern.DepositComponent](itEnt, e.Components, modern.CompDeposit); okD && dep.Principal > 0 {
+				var dISO3, dName string
+				if dcEnt := ws.Entities.Get(dep.CountryID); dcEnt != nil {
+					dName = e.RenderTextRef(lang, dcEnt.NameRef)
+					if dcc, hasDC, _ := kernel.GetComponent[modern.CountryComponent](dcEnt, e.Components, modern.CompCountry); hasDC {
+						dISO3 = dcc.ISO3
+					}
+				}
+				deposits = append(deposits, DepositRow{
+					DepositID:       itEnt.ID,
+					CountryID:       dep.CountryID,
+					CountryName:     dName,
+					ISO3:            dISO3,
+					Currency:        dep.Currency,
+					Symbol:          e.currencySymbol(dep.Currency),
+					Principal:       dep.Principal,
+					AccruedInterest: dep.AccruedInterest,
+					AnnualRate:      dep.AnnualRate,
+					TenorMonths:     dep.TenorMonths,
+					MaturityTick:    dep.MaturityTick,
+					EarlyPenaltyBps: dep.EarlyPenaltyBps,
+				})
 				continue
 			}
 			if bc, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](itEnt, e.Components, modern.CompBond); ok && bc.Principal > 0 {
@@ -3898,7 +4112,54 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		}
 	}
 
-	return MarketsView{Equities: equities, Bonds: bonds, Debts: debts}
+	var cdQuotes []CDQuoteRow
+	var offshoreUSD kernel.Amount
+	var offshoreRate float64
+	var offshoreEligible bool
+	if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson); okPC {
+			var resCity *modern.CityComponent
+			if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
+				if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](ciEnt, e.Components, modern.CompCity); okCi {
+					resCity = &ci
+				}
+			}
+			var resCC *modern.CountryComponent
+			policyRate := 0.04
+			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+				policyRate = cEnt.BaseStats["modern:stat:policy_rate"]
+				if rcc, okRC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); okRC {
+					resCC = &rcc
+				}
+			}
+			var carPtr *modern.CareerComponent
+			if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actorEnt, e.Components, modern.CompCareer); okCar {
+				carPtr = &car
+			}
+			agg := modern.AggregateActorItemEffects(ws, e.Components, e.Bundle, actorID, resCity, resCC, &pc, carPtr)
+			for _, tenor := range []int{3, 12, 36} {
+				cdQuotes = append(cdQuotes, CDQuoteRow{
+					TenorMonths:     tenor,
+					AnnualRate:      modern.ComputeCDAnnualRate(policyRate, tenor, agg.WealthYieldBonusBps),
+					EarlyPenaltyPct: float64(modern.CDEarlyPenaltyBps(tenor)) / 100.0,
+				})
+			}
+			offshoreUSD = pc.OffshoreBalanceUSD
+			offshoreEligible = pc.OffshoreBalanceUSD >= modern.OffshorePrivateBankMinUSD
+			offshoreRate = modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
+		}
+	}
+
+	return MarketsView{
+		Equities:                    equities,
+		Bonds:                       bonds,
+		Debts:                       debts,
+		Deposits:                    deposits,
+		CDQuotes:                    cdQuotes,
+		OffshoreBalanceUSD:          offshoreUSD,
+		OffshoreAnnualRate:          offshoreRate,
+		OffshorePrivateBankEligible: offshoreEligible,
+	}
 }
 
 // QueryCharacter projects Tab 3 (Character, Career, and Items).
@@ -5127,22 +5388,32 @@ func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.
 			}
 			total += e.estimatePropertyNetRentLocal(ws, prop, rentIdx, targetCcy)
 		case kernel.KindMarket:
-			qty := int64(edge.Meta["qty"])
-			if qty <= 0 {
+			millis := int64(math.Round(edge.Meta["qty_millis"]))
+			if millis <= 0 {
+				millis = int64(math.Round(edge.Meta["qty"])) * 1000
+			}
+			if millis <= 0 {
 				continue
 			}
 			mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket)
-			if !ok || mc.QuarterlyDividend <= 0 {
+			if !ok || mc.QuarterlyDividend <= 0 || modern.IsNonDividendAssetClass(modern.NormalizeMarketAssetClass(mc)) {
 				continue
 			}
 			div := mc.QuarterlyDividend
 			if mc.Price > 0 && div > mc.Price/10 {
 				div = mc.Price / 10
 			}
-			if qPay, err := kernel.MulDiv(div, qty, 3); err == nil && qPay > 0 {
+			if qPay, err := kernel.MulDiv(div, millis, 3000); err == nil && qPay > 0 {
 				total += modern.ConvertCurrencyFX(ws, qPay, mc.Currency, targetCcy)
 			}
 		default:
+			if dep, okD, _ := kernel.GetComponent[modern.DepositComponent](ent, e.Components, modern.CompDeposit); okD && dep.Principal > 0 && dep.AnnualRate > 0 {
+				monthlyBps := int64(math.Round((dep.AnnualRate / 12.0) * 100_000.0))
+				if cpn, err := kernel.MulDiv(dep.Principal, monthlyBps, 100_000); err == nil && cpn > 0 {
+					total += modern.ConvertCurrencyFX(ws, cpn, dep.Currency, targetCcy)
+				}
+				continue
+			}
 			bond, ok, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond)
 			if !ok || bond.Principal <= 0 || bond.MoratoriumUntilTick > ws.Clock.Tick {
 				continue
@@ -5167,10 +5438,20 @@ func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.
 			}
 		}
 	}
-	if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC && pc.Retired {
-		_, _, _, penMonthly := modern.EstimateMonthlyStatePensionBreakdown(ws, e.Components, actor.ID, pc, pc.PensionClaimAge)
-		if penMonthly > 0 {
-			total += penMonthly
+	if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+		if pc.Retired {
+			_, _, _, penMonthly := modern.EstimateMonthlyStatePensionBreakdown(ws, e.Components, actor.ID, pc, pc.PensionClaimAge)
+			if penMonthly > 0 {
+				total += penMonthly
+			}
+		}
+		if pc.OffshoreBalanceUSD >= modern.OffshorePrivateBankMinUSD {
+			agg := modern.AggregateActorItemEffects(ws, e.Components, e.Bundle, actor.ID, nil, &residenceCC, &pc, nil)
+			offRate := modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
+			monthlyBps := int64(math.Round((offRate / 12.0) * 100_000.0))
+			if offUSD, err := kernel.MulDiv(pc.OffshoreBalanceUSD, monthlyBps, 100_000); err == nil && offUSD > 0 {
+				total += modern.ConvertCurrencyFX(ws, offUSD, kernel.ReserveCurrency, targetCcy)
+			}
 		}
 	}
 	return total

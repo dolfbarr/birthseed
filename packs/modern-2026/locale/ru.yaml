@@ -6115,3 +6115,97 @@ strings:
     text: "Отклонить оферту и продолжить независимый рост"
   modern.story.biz_strategic_buyout.choice.accept:
     text: "Принять сделку за {{.Amount}} и распределить выплаты по капиталу"
+  modern.lifestyle.ultra:
+    text: "Ультра-люкс"
+  modern.cd.name:
+    text: "Срочный вклад {{.Tenor}} мес. ({{.Country}})"
+  modern.delta.cd:
+    text: "Срочный вклад"
+  modern.chron.cd_opened:
+    text: "Открыт срочный вклад на {{.Tenor}} мес. на сумму {{.Principal}}."
+  modern.chron.cd_matured:
+    text: "Срочный вклад погашен по сроку, возвращено {{.Principal}}."
+  modern.chron.cd_redeemed_early:
+    text: "Досрочно закрыт срочный вклад с выплатой {{.Principal}}."
+  modern.chron.offshore_yield:
+    text: "Офшорный частный банкинг начислил {{.Amount}} процентов за месяц."
+  modern.sector.etf_world:
+    text: "Глобальный индексный ETF мира"
+  modern.sector.etf_us500:
+    text: "Индексный ETF США 500"
+  modern.sector.etf_eu:
+    text: "Индексный ETF Европы"
+  modern.sector.etf_apac:
+    text: "Индексный ETF Азии и Тихоокеанья"
+  modern.sector.etf_em:
+    text: "ETF развивающихся рынков"
+  modern.sector.gold:
+    text: "Физическое золото"
+  modern.sector.commodities:
+    text: "Сырьевая корзина мира"
+  modern.sector.crypto_majors:
+    text: "Крупные криптовалюты"
+  modern.asset_class.sector_equity:
+    text: "Отраслевой индекс"
+  modern.asset_class.index_etf:
+    text: "Индексный ETF"
+  modern.asset_class.gold:
+    text: "Золото"
+  modern.asset_class.commodity:
+    text: "Сырьё"
+  modern.asset_class.crypto:
+    text: "Криптоактив"
+  modern.asset_class.company_ipo:
+    text: "Публичное IPO"
+  modern.item.e_bike:
+    text: "Городской электровелосипед"
+  modern.item.commuter_scooter_moto:
+    text: "Городской макси-скутер"
+  modern.item.sports_coupe:
+    text: "Спортивное купе"
+  modern.item.chauffeur_limo:
+    text: "Представительский авто с водителем"
+  modern.item.hypercar:
+    text: "Коллекционный гиперкар"
+  modern.item.home_gym_studio:
+    text: "Домашний спортзал"
+  modern.item.water_air_filtration:
+    text: "Система очистки воздуха и воды"
+  modern.item.smart_home_security_suite:
+    text: "Комплекс охраны умного дома"
+  modern.item.biometric_sleep_recovery:
+    text: "Биометрический матрас и трекер сна"
+  modern.item.home_medical_monitor:
+    text: "Домашний медмонитор здоровья"
+  modern.item.ev_home_charger_battery:
+    text: "Домашняя станция и накопитель тока"
+  modern.item.tourbillon_watch:
+    text: "Коллекционный турбийон"
+  modern.item.fine_wine_cellar:
+    text: "Коллекционный винный погреб"
+  modern.item.blue_chip_art_collection:
+    text: "Собрание мирового искусства"
+  modern.item.classic_collector_car:
+    text: "Раритетный классический автомобиль"
+  modern.item.cabin_cruiser:
+    text: "Каютный катер"
+  modern.item.motor_yacht:
+    text: "Морская моторная яхта"
+  modern.item.superyacht:
+    text: "Экспедиционная суперъяхта"
+  modern.item.light_aircraft:
+    text: "Лёгкий частный самолёт"
+  modern.item.private_jet:
+    text: "Дальнемагистральный бизнес-джет"
+  modern.item.gym_recovery_club:
+    text: "Премиальный фитнес- и спа-клуб"
+  modern.item.personal_trainer_nutritionist:
+    text: "Личный тренер и нутрициолог"
+  modern.item.private_chef_housekeeper:
+    text: "Личный повар и управляющий домом"
+  modern.item.concierge_medicine:
+    text: "Консьерж-медицина"
+  modern.item.private_security_detail:
+    text: "Личная служба безопасности"
+  modern.item.private_wealth_manager:
+    text: "Частный управляющий капиталом"

@@ -522,7 +522,7 @@ func TestActionsHubRichContextAndFullLifeReviewProjection(t *testing.T) {
 	}
 	rawLap, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "used_laptop"})
 	_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLap})
-	mkts := eng.QueryMarkets("en", 0, 36)
+	mkts := eng.QueryMarkets("en", 0, 0)
 	var eqID, bondCountryID kernel.EntityID
 	if len(mkts.Equities) > 0 {
 		eqID = mkts.Equities[0].MarketID

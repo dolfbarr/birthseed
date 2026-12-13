@@ -364,7 +364,7 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 				continue
 			}
 			mc, hasM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket)
-			if !hasM || mc.CountryID != pc.ResidenceCountryID || mc.Price <= 0 {
+			if !hasM || mc.IsCompanyListing || modern.NormalizeMarketAssetClass(mc) == modern.AssetClassCrypto || mc.CountryID != pc.ResidenceCountryID || mc.Price <= 0 {
 				continue
 			}
 			shares := int64(investAmt / mc.Price)

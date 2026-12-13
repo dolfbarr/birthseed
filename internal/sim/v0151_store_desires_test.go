@@ -29,19 +29,19 @@ func TestV0151RemoteReadyProGearStatusHooksAndQueryCatalog(t *testing.T) {
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 
-	// 1. Verify QueryItems / QueryCredentials / QuerySubscriptions expose 20 store items across 5 aisles, 16 credentials, and 7 subscriptions.
+	// 1. Verify QueryItems / QueryCredentials / QuerySubscriptions expose 40 store items across 6 aisles, 16 credentials, and 13 subscriptions.
 	for _, lang := range []string{"en", "ru"} {
 		iv := eng.QueryItems(lang)
-		if len(iv.Catalog) != 20 {
-			t.Fatalf("[%s] expected 20 store catalog items, got %d", lang, len(iv.Catalog))
+		if len(iv.Catalog) != 40 {
+			t.Fatalf("[%s] expected 40 store catalog items, got %d", lang, len(iv.Catalog))
 		}
 		cv := eng.QueryCredentials(lang, true)
 		if len(cv.Licenses)+len(cv.Certifications) != 16 {
 			t.Fatalf("[%s] expected 16 credential catalog items, got %d", lang, len(cv.Licenses)+len(cv.Certifications))
 		}
 		sv := eng.QuerySubscriptions(lang)
-		if len(sv.Catalog) != 7 {
-			t.Fatalf("[%s] expected 7 subscription catalog items, got %d", lang, len(sv.Catalog))
+		if len(sv.Catalog) != 13 {
+			t.Fatalf("[%s] expected 13 subscription catalog items, got %d", lang, len(sv.Catalog))
 		}
 		aisles := make(map[string]int)
 		for _, it := range iv.Catalog {
@@ -55,7 +55,7 @@ func TestV0151RemoteReadyProGearStatusHooksAndQueryCatalog(t *testing.T) {
 				}
 			}
 		}
-		for _, wantAisle := range []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness"} {
+		for _, wantAisle := range []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", "ultra_luxury"} {
 			if aisles[wantAisle] == 0 {
 				t.Fatalf("[%s] missing items for store aisle %q", lang, wantAisle)
 			}

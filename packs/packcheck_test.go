@@ -105,8 +105,8 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 			subCnt++
 		}
 	}
-	if storeCnt != 20 || credCnt != 16 || subCnt != 7 {
-		t.Fatalf("expected 20 store / 16 credential / 7 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
+	if storeCnt != 40 || credCnt != 16 || subCnt != 13 {
+		t.Fatalf("expected 40 store / 16 credential / 13 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
 	}
 	if bike := modern.Items["city_bicycle"]; bike.Slot != "micro_mobility" {
 		t.Fatalf("expected city_bicycle slot=micro_mobility, got %q", bike.Slot)

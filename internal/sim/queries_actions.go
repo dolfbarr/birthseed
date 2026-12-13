@@ -729,6 +729,8 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 	case modern.LifestyleComfortable:
 		nextTier = modern.LifestyleLuxury
 	case modern.LifestyleLuxury:
+		nextTier = modern.LifestyleUltra
+	case modern.LifestyleUltra:
 		nextTier = modern.LifestyleFrugal
 	}
 	nextTierName := e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+nextTier, nil))
@@ -2418,6 +2420,47 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		sellBondSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Bond", PrereqTextRU: "Облигация", Detail: "no bond holding to sell"}
 	}
 	specs = append(specs, sellBondSpec)
+
+	// 11b. Open & Redeem Fixed-Term Deposit (CD)
+	if selBond != nil {
+		cdAmt := kernel.Amount(500_000)
+		if fx, _ := e.LiveFXRatePerUSD(selBond.Currency); fx > 0 {
+			cdAmt = kernel.Amount(math.Round(500_000.0 * fx))
+		}
+		if cdAmt < 10_000 {
+			cdAmt = 10_000
+		}
+		cdRate12 := modern.ComputeCDAnnualRate(selBond.PolicyRate, 12, 0)
+		if len(mkts.CDQuotes) > 1 && mkts.CDQuotes[1].TenorMonths == 12 {
+			cdRate12 = mkts.CDQuotes[1].AnnualRate
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "biz:open_cd",
+			Category: ActionCatBusinessMoney,
+			Order:    112,
+			Kind:     ActionKindCommand,
+			Title:    pick(fmt.Sprintf("Open 12m Fixed Deposit (%s)", selBond.CountryName), fmt.Sprintf("Открыть срочный вклад 12 мес. (%s)", selBond.CountryName)),
+			Subtitle: fmt.Sprintf("%s @ %.2f%%", e.FormatDisplayMoney(cdAmt, selBond.Currency), cdRate12*100),
+			Keywords: "open fixed deposit cd savings yield interest открыть вклад депозит проценты",
+			Command:  hubCmd(CmdOpenCD, OpenCDPayload{CountryID: selBond.CountryID, Principal: cdAmt, TenorMonths: 12}),
+		})
+	}
+	redeemCDSpec := ActionSpec{
+		ID:       "biz:redeem_cd",
+		Category: ActionCatBusinessMoney,
+		Order:    114,
+		Kind:     ActionKindCommand,
+		Title:    pick("Redeem Fixed Deposit", "Закрыть срочный вклад"),
+		Keywords: "redeem break fixed deposit cd закрыть вклад депозит",
+	}
+	if len(mkts.Deposits) > 0 {
+		dep := mkts.Deposits[0]
+		redeemCDSpec.Subtitle = fmt.Sprintf("%s · %dm @ %.2f%%", e.FormatDisplayMoney(dep.Principal, dep.Currency), dep.TenorMonths, dep.AnnualRate*100)
+		redeemCDSpec.Command = hubCmd(CmdRedeemCD, RedeemCDPayload{DepositID: dep.DepositID})
+	} else {
+		redeemCDSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Deposit", PrereqTextRU: "Вклад", Detail: "no active fixed deposit to redeem"}
+	}
+	specs = append(specs, redeemCDSpec)
 
 	// 12. Offshore Deposit
 	specs = append(specs, ActionSpec{

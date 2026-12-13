@@ -236,6 +236,9 @@ func (e *Engine) evaluateItemEligibility(
 			if reqTag == "drivers_license" {
 				res.ReasonEN = "Needs Driver's License"
 				res.ReasonRU = "Нужны водительские права"
+			} else if reqTag == "atpl_pilot" {
+				res.ReasonEN = "Needs Pilot License (ATPL)"
+				res.ReasonRU = "Нужна лицензия пилота (ATPL)"
 			} else {
 				res.ReasonEN = "Needs required license"
 				res.ReasonRU = "Требуется лицензия"
@@ -1599,7 +1602,7 @@ func (e *Engine) grantEmployerRSU(ws *kernel.WorldState, actorID, firmID, countr
 			continue
 		}
 		mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket)
-		if !ok || mc.IsCompanyListing || mc.CountryID != countryID || mc.Price <= 0 {
+		if !ok || modern.NormalizeMarketAssetClass(mc) != modern.AssetClassSectorEquity || mc.CountryID != countryID || mc.Price <= 0 {
 			continue
 		}
 		if mc.SectorID == cdef.SectorID {

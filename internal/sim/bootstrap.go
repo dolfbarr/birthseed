@@ -378,6 +378,9 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			}
 		}
 	}
+	if err := ensureGlobalBenchmarkMarkets(ws, eng.Components); err != nil {
+		return nil, err
+	}
 
 	// 5. Spawn autonomous AI firms (1 per City x Sector) and deterministically link global MNCs.
 	firmNum := int64(1)
@@ -1463,7 +1466,9 @@ func (e *Engine) fundBirthParents(
 		if mEnt == nil || !mEnt.Alive {
 			continue
 		}
-		if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); ok && mc.CountryID == homeCountryID && mc.Price > 0 {
+		if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); ok &&
+			!mc.IsCompanyListing && modern.NormalizeMarketAssetClass(mc) != modern.AssetClassCrypto &&
+			mc.CountryID == homeCountryID && mc.Price > 0 {
 			domesticMarkets = append(domesticMarkets, mid)
 		}
 	}
@@ -1861,4 +1866,93 @@ func assignMNCFirmMetadata(bundle *packs.LoadedBundle, cityDefID, iso3, sectorID
 		}
 	}
 	return packs.MNCDef{}, false
+}
+
+type globalBenchmarkSpec struct {
+	SectorID   string
+	Ticker     string
+	AssetClass string
+	Currency   kernel.ResourceID
+	BasePrice  kernel.Amount
+	Volatility float64
+	DivYield   float64
+	Beta       float64
+	DepthUSD   kernel.Amount
+}
+
+var globalBenchmarkSpecs = []globalBenchmarkSpec{
+	{SectorID: "etf_world", Ticker: "WRLD", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 12_000, Volatility: 0.032, DivYield: 0.018, Beta: 1.00, DepthUSD: 500_000_000_000},
+	{SectorID: "etf_us500", Ticker: "US500", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 55_000, Volatility: 0.036, DivYield: 0.014, Beta: 1.05, DepthUSD: 500_000_000_000},
+	{SectorID: "etf_eu", Ticker: "EURX", AssetClass: modern.AssetClassIndexETF, Currency: "eur", BasePrice: 10_000, Volatility: 0.035, DivYield: 0.030, Beta: 0.95, DepthUSD: 250_000_000_000},
+	{SectorID: "etf_apac", Ticker: "APAC", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 8_000, Volatility: 0.040, DivYield: 0.024, Beta: 1.05, DepthUSD: 200_000_000_000},
+	{SectorID: "etf_em", Ticker: "EMKT", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 4_500, Volatility: 0.052, DivYield: 0.028, Beta: 1.20, DepthUSD: 150_000_000_000},
+	{SectorID: "gold", Ticker: "XAU", AssetClass: modern.AssetClassGold, Currency: kernel.ReserveCurrency, BasePrice: 265_000, Volatility: 0.034, DivYield: 0, Beta: -0.10, DepthUSD: 300_000_000_000},
+	{SectorID: "commodities", Ticker: "CMDT", AssetClass: modern.AssetClassCommodity, Currency: kernel.ReserveCurrency, BasePrice: 9_500, Volatility: 0.048, DivYield: 0, Beta: 0.35, DepthUSD: 200_000_000_000},
+	{SectorID: "crypto_majors", Ticker: "CRYP", AssetClass: modern.AssetClassCrypto, Currency: kernel.ReserveCurrency, BasePrice: 65_000, Volatility: 0.135, DivYield: 0, Beta: 1.65, DepthUSD: 150_000_000_000},
+}
+
+func ensureGlobalBenchmarkMarkets(ws *kernel.WorldState, comps *kernel.ComponentRegistry) error {
+	if ws == nil || ws.Entities == nil || comps == nil {
+		return nil
+	}
+	// Only populate global benchmarks inside initialized modern worlds with sovereign countries and sector markets,
+	// keeping synthetic kernel-only unit engines byte-identical.
+	if len(ws.Entities.ByKind(kernel.KindCountry)) == 0 || len(ws.Entities.ByKind(kernel.KindMarket)) == 0 {
+		return nil
+	}
+	existing := make(map[string]bool)
+	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+		if mEnt := ws.Entities.Get(mid); mEnt != nil && mEnt.DefID != "" {
+			existing[mEnt.DefID] = true
+		}
+	}
+	for _, sp := range globalBenchmarkSpecs {
+		defID := "modern:market:global:" + sp.SectorID
+		if existing[defID] {
+			continue
+		}
+		ccy := sp.Currency
+		if ccy != kernel.ReserveCurrency && ws.Ledger != nil {
+			if _, ok := ws.Ledger.Defs[ccy]; !ok {
+				ccy = kernel.ReserveCurrency
+			}
+		}
+		fx := 1.0
+		if ws.Ledger != nil && ws.Ledger.FXRates[ccy] > 0 && ccy != kernel.ReserveCurrency {
+			fx = ws.Ledger.FXRates[ccy]
+		}
+		localPrice := kernel.Amount(math.Round(float64(sp.BasePrice) * fx))
+		if localPrice < 100 {
+			localPrice = 100
+		}
+		var qDiv kernel.Amount
+		if sp.DivYield > 0 && !modern.IsNonDividendAssetClass(sp.AssetClass) {
+			qDiv = kernel.Amount(math.Round(float64(localPrice) * sp.DivYield / 4.0))
+		}
+		mEnt := ws.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindMarket,
+			DefID:     defID,
+			NameRef:   kernel.NewTextRef("modern.sector."+sp.SectorID, nil),
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		if err := kernel.SetComponent(mEnt, comps, modern.CompMarket, modern.MarketComponent{
+			SectorID:          sp.SectorID,
+			CountryID:         0,
+			Currency:          ccy,
+			Ticker:            sp.Ticker,
+			AssetClass:        sp.AssetClass,
+			Price:             localPrice,
+			PrevPrice:         localPrice,
+			QuarterlyDividend: qDiv,
+			MarketDepthUSD:    sp.DepthUSD,
+			History:           []kernel.Amount{localPrice},
+			Beta:              sp.Beta,
+			Volatility:        sp.Volatility,
+			DividendYieldBase: sp.DivYield,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

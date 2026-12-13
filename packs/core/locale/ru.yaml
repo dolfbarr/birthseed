@@ -517,6 +517,8 @@ strings:
     text: "Люкс"
   ui.items.aisle.hobby_fitness:
     text: "Хобби и спорт"
+  ui.items.aisle.ultra_luxury:
+    text: "Ультра-люкс"
   ui.items.plans_btn:
     text: "[P: Полисы и планы]"
   ui.items.plans_strip:

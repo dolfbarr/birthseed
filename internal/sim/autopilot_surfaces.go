@@ -1322,6 +1322,7 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 		modern.LifestyleModest,
 		modern.LifestyleComfortable,
 		modern.LifestyleLuxury,
+		modern.LifestyleUltra,
 	}
 	curIdx := slices.Index(tiers, pc.LifestyleTier)
 	if curIdx < 0 {
@@ -1374,6 +1375,12 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 2.5, RiskExposure: 3.5}
 			} else {
 				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 0.8, StressDelta: -9.0, HealthDelta: 1.5, SocialDelta: 9.0}
+			}
+		case modern.LifestyleUltra:
+			if prof.NetWorthUSD < 1_500_000_000 || prof.RunwayMonths < 30.0 || prof.Preset == modern.AutopilotPresetCautious {
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 6.0, RiskExposure: 6.0}
+			} else {
+				c.Outcome = modern.OutcomeVector{MonthlyIncomeDelta: -float64(prof.MedianWageUSD) * 2.0, StressDelta: -12.0, HealthDelta: 2.0, SocialDelta: 14.0}
 			}
 		}
 		c.Outcome.BandwidthDelta = lifestyleTierBW(tier)
@@ -2132,8 +2139,21 @@ func (e *Engine) runProactiveEducationAndGear(
 			if it.Surface == string(kernel.SurfaceCredential) && it.ExamOdds < 0.55 {
 				continue
 			}
-			if it.Category == "luxury" && prof.NetWorthUSD < 50_000_000 {
+			if (it.Category == "luxury" || it.StoreAisle == "ultra_luxury") && prof.NetWorthUSD < 50_000_000 {
 				continue
+			}
+			if it.StoreAisle == "ultra_luxury" && prof.NetWorthUSD < 500_000_000 {
+				continue
+			}
+			switch it.DefID {
+			case "private_security_detail", "private_chef_housekeeper", "private_wealth_manager":
+				if prof.NetWorthUSD < 200_000_000 {
+					continue
+				}
+			case "concierge_medicine", "personal_trainer_nutritionist":
+				if prof.NetWorthUSD < 50_000_000 {
+					continue
+				}
 			}
 			raw, _ := MarshalPayload(BuyItemPayload{ItemDefID: it.DefID})
 			env := kernel.CommandEnvelope{Type: CmdBuyItem, Payload: raw}
@@ -2448,7 +2468,11 @@ func (e *Engine) runProactiveFinanceAndLegal(
 	// 2. Distress Subscription Shedding + Liquidity Rescue (Sell bond or 1 share lot) ONLY when Runway < 0.75m && Arrears > 0.
 	if (prof.RunwayMonths < 0.90 || prof.ArrearsUSD > 0) && *executed < maxCmds {
 		subs := e.QuerySubscriptions("en")
-		cancelOrder := []string{"exec_coaching", "tax_legal_retainer", "health_plan_plus", "basic_health_plan"}
+		cancelOrder := []string{
+			"private_security_detail", "private_chef_housekeeper", "private_wealth_manager",
+			"concierge_medicine", "personal_trainer_nutritionist", "gym_recovery_club",
+			"exec_coaching", "tax_legal_retainer", "health_plan_plus", "basic_health_plan",
+		}
 		for _, targetDef := range cancelOrder {
 			for _, ap := range subs.ActivePlans {
 				if ap.DefID != targetDef {
@@ -2469,6 +2493,27 @@ func (e *Engine) runProactiveFinanceAndLegal(
 	}
 	if prof.RunwayMonths < 0.75 && prof.ArrearsUSD > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 6) && *executed < maxCmds {
 		mkts := e.QueryMarkets("en", 0, 0)
+		for _, dep := range mkts.Deposits {
+			if dep.Principal > 0 {
+				raw, _ := MarshalPayload(RedeemCDPayload{DepositID: dep.DepositID})
+				env := kernel.CommandEnvelope{Type: CmdRedeemCD, Payload: raw}
+				if e.Preview("en", env).Valid {
+					ref := kernel.NewTextRef("modern.autopilot.action.liquidate", nil)
+					sc := modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "redeem_cd", IsEssential: true, Label: ref, Outcome: modern.OutcomeVector{NetWorthDeltaUSD: 80_000}})
+					if applyScoredEnvelope(e, actor.ID, env, ref, sc, chronCount) {
+						if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+							if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+								pNow.Autopilot.LastAssetSellTick = ws.Clock.Tick
+								_ = kernel.SetComponent(aNow, e.Components, modern.CompPerson, pNow)
+								*pc = pNow
+							}
+						}
+						*executed++
+						return
+					}
+				}
+			}
+		}
 		for _, b := range mkts.Bonds {
 			if b.OwnedPrincipal > 0 {
 				raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
@@ -2807,9 +2852,12 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				}
 			}
 
-			// Top domestic equity candidate (if price within budget).
+			// Top diversified/domestic equity candidate (if price within budget).
 			for _, eq := range mkts.Equities {
-				if eq.Price <= 0 {
+				if eq.Price <= 0 || eq.IsCompanyListing {
+					continue
+				}
+				if eq.AssetClass == modern.AssetClassCrypto && prof.AxRisk <= 0.65 {
 					continue
 				}
 				priceUSD := modern.ConvertCurrencyFX(ws, eq.Price, eq.Currency, kernel.ReserveCurrency)
@@ -3446,6 +3494,8 @@ func lifestyleTierBW(tier string) int {
 		return 6
 	case modern.LifestyleLuxury:
 		return 12
+	case modern.LifestyleUltra:
+		return 15
 	default:
 		return 5
 	}

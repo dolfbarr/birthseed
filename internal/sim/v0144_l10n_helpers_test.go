@@ -70,7 +70,7 @@ func TestV0144SimL10nHelpersAndCoverageBranches(t *testing.T) {
 	}
 
 	// Cover store aisle order and life stage keys.
-	for i, aisle := range []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", "other"} {
+	for i, aisle := range []string{"tech_office", "mobility", "home_appliances", "personal_luxury", "hobby_fitness", "ultra_luxury", "other"} {
 		if got := storeAisleOrder(aisle); got != i {
 			t.Fatalf("storeAisleOrder(%q) = %d, want %d", aisle, got, i)
 		}

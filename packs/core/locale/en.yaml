@@ -515,6 +515,8 @@ strings:
     text: "Luxury"
   ui.items.aisle.hobby_fitness:
     text: "Hobby & Fitness"
+  ui.items.aisle.ultra_luxury:
+    text: "Ultra-Luxury"
   ui.items.plans_btn:
     text: "[P: Plans & Insurance]"
   ui.items.plans_strip:

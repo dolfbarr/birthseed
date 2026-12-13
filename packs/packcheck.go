@@ -90,6 +90,12 @@ func checkItemDef(id string, it kernel.ItemDef, b *LoadedBundle) []string {
 	if it.DepreciationPerMonth < 0 || it.DepreciationPerMonth > 0.5 {
 		errs = append(errs, fmt.Sprintf("item %q depreciation_per_month (%v) out of [0,0.5]", id, it.DepreciationPerMonth))
 	}
+	if it.AppreciationPerMonth < 0 || it.AppreciationPerMonth > 0.05 {
+		errs = append(errs, fmt.Sprintf("item %q appreciation_per_month (%v) out of [0,0.05]", id, it.AppreciationPerMonth))
+	}
+	if it.AppreciationPerMonth > 0 && it.DepreciationPerMonth > 0 {
+		errs = append(errs, fmt.Sprintf("item %q cannot set both appreciation_per_month and depreciation_per_month", id))
+	}
 	if it.NameKey != "" {
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "item", id, it.NameKey)...)
 	}

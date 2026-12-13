@@ -467,3 +467,7 @@ strings:
     text: "{{.Actor}} {{g:вывел|вывела|вывели}} {{.Business}} на IPO под тикером {{.Ticker}} с оценкой {{.Valuation}}."
   chron.book.ipo_quarterly_earnings.v0:
     text: "Квартальный отчёт {{.Ticker}} изменил котировку на {{.Surprise}}, зафиксировав цену {{.Price}}."
+  chron.book.cd_matured.v0:
+    text: "Срочный вклад достиг погашения, вернув {{.Principal}}."
+  chron.book.cd_redeemed_early.v0:
+    text: "{{.Actor}} {{g:закрыл|закрыла|закрыли}} срочный вклад досрочно, получив {{.Principal}}."

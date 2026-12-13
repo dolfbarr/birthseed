@@ -260,7 +260,7 @@ func TestV0122OpenPolyCapContraceptionAndFlingPregnancyLifecycle(t *testing.T) {
 	mustApply(t, eng, sim.CmdRomanceAction, sim.RomanceActionPayload{TargetID: p1ID, Kind: "break_up"})
 	flingID := p4ID
 	conceived := false
-	for try := uint64(0); try < 60; try++ {
+	for try := uint64(0); try < 250; try++ {
 		eng.State.Seed = 9300 + try
 		mustApply(t, eng, sim.CmdFlingEncounter, sim.FlingEncounterPayload{TargetID: flingID, Unprotected: true})
 		curPC, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)

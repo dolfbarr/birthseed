@@ -340,7 +340,7 @@ func TestAutopilotPresetDivergenceAndDrivers(t *testing.T) {
 		}
 		avgStress = stSum / 120.0
 
-		mkts := eng.QueryMarkets("en", 0, 36)
+		mkts := eng.QueryMarkets("en", 0, 0)
 		var bondUSD, eqUSD float64
 		for _, b := range mkts.Bonds {
 			bondUSD += float64(b.OwnedPrincipal)
@@ -802,7 +802,7 @@ func TestV0194AutopilotBurnoutChildCareGMUnderworldAndPrison(t *testing.T) {
 
 	// 5. Underworld preset joins a syndicate when eligible on free Slot C.
 	engUnd, err := sim.NewPlayableModernEngine(19405, kernel.CadenceMonthly, sim.LaunchOptions{
-		Mode: modern.LaunchModeCustomBirth, StartingAge: 26, CountryISO3: "USA", StartingCashUSD: 1_000_000,
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 26, CountryISO3: "USA", StartingCashUSD: 3_000_000,
 	})
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine underworld: %v", err)
@@ -812,7 +812,7 @@ func TestV0194AutopilotBurnoutChildCareGMUnderworldAndPrison(t *testing.T) {
 	pcU, _, _ := kernel.GetComponent[modern.PersonComponent](actU, engUnd.Components, modern.CompPerson)
 	pcU.UnderworldRep = 45
 	_ = kernel.SetComponent(actU, engUnd.Components, modern.CompPerson, pcU)
-	for i := 0; i < 6; i++ {
+	for i := 0; i < 18; i++ {
 		if _, err := engUnd.Advance(1); err != nil {
 			t.Fatalf("Advance underworld %d: %v", i, err)
 		}

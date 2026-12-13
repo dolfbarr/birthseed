@@ -387,7 +387,7 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Orientation", PrereqTextRU: "Ориентация"})
 	case strings.Contains(lower, "not currently employed"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Job", PrereqTextRU: "Работа"})
-	case strings.Contains(lower, "no holdings in market") || strings.Contains(lower, "cannot sell ") || strings.Contains(lower, "no bond"):
+	case strings.Contains(lower, "no holdings in market") || strings.Contains(lower, "cannot sell ") || strings.Contains(lower, "no bond") || strings.Contains(lower, "no active fixed deposit"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Holding", PrereqTextRU: "Актив"})
 	case strings.Contains(lower, "no eligible granted patent"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Patent", PrereqTextRU: "Патент"})
@@ -945,6 +945,12 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Requires an Angel or VC investor contact in your network.", "Требуется контакт бизнес-ангела или венчурного инвестора.")
 	case strings.Contains(lower, "no owned business"):
 		return pick("Requires owning an active business.", "Требуется действующий собственный бизнес.")
+	case strings.Contains(lower, "insufficient funds for fixed deposit"):
+		return pick("Not enough cash to open a fixed-term deposit.", "Недостаточно средств для открытия срочного вклада.")
+	case strings.Contains(lower, "no active fixed deposit"):
+		return pick("You hold no active fixed-term deposit to redeem.", "У вас нет активного срочного вклада для закрытия.")
+	case strings.Contains(lower, "requires license tag \"atpl_pilot\""):
+		return pick("Requires an active Airline Transport Pilot License (ATPL).", "Требуется действующая лицензия пилота транспортной авиации (ATPL).")
 	case strings.Contains(lower, "no bond holding to sell"):
 		return pick("You hold no sovereign bonds available to sell.", "У вас нет государственных облигаций для продажи.")
 	case strings.Contains(lower, "subscription is not active"):

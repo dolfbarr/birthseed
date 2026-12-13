@@ -40,6 +40,8 @@ func (e *Engine) registerModernCommands() {
 	e.RegisterCommand(CmdSellAsset, &sellAssetHandler{eng: e})
 	e.RegisterCommand(CmdBuyBond, &buyBondHandler{eng: e})
 	e.RegisterCommand(CmdSellBond, &sellBondHandler{eng: e})
+	e.RegisterCommand(CmdOpenCD, &openCDHandler{eng: e})
+	e.RegisterCommand(CmdRedeemCD, &redeemCDHandler{eng: e})
 	e.RegisterCommand(CmdBuyItem, &buyItemHandler{eng: e})
 	e.RegisterCommand(CmdSellItem, &sellItemHandler{eng: e})
 	e.RegisterCommand(CmdCancelSubscription, &cancelSubscriptionHandler{eng: e})
@@ -481,6 +483,10 @@ func (e *Engine) reconcileOwnedItemsOnLoad(simVersion string) {
 				}
 				if ic.DepreciationPerMonth == 0 && def.DepreciationPerMonth > 0 {
 					ic.DepreciationPerMonth = def.DepreciationPerMonth
+					changed = true
+				}
+				if ic.AppreciationPerMonth == 0 && def.AppreciationPerMonth > 0 {
+					ic.AppreciationPerMonth = def.AppreciationPerMonth
 					changed = true
 				}
 				if ic.Surface == string(kernel.SurfaceSubscription) && ccPtr != nil {
@@ -1687,6 +1693,7 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 			UpkeepMonthly:        p.UpkeepLocal,
 			Liquidity:            p.ItemDef.Liquidity,
 			DepreciationPerMonth: p.ItemDef.DepreciationPerMonth,
+			AppreciationPerMonth: p.ItemDef.AppreciationPerMonth,
 			AcquiredTick:         ws.Clock.Tick,
 			JurisdictionISO3:     p.CountryISO3,
 			SubscriptionActive:   surface == kernel.SurfaceSubscription,
@@ -1786,21 +1793,25 @@ type SellItemPayload struct {
 }
 
 type sellItemPlan struct {
-	ActorID        kernel.EntityID
-	ItemID         kernel.EntityID
-	DefID          string
-	RelID          kernel.RelationID
-	ResalePrice    kernel.Amount
-	Currency       kernel.ResourceID
-	ResCcy         kernel.ResourceID
-	HouseholdPool  kernel.EntityID
-	DepthUSD       kernel.Amount
-	NameRef        kernel.TextRef
-	IsCancelSub    bool
-	LoanEntityID   kernel.EntityID
-	LoanContractID kernel.ContractID
-	LenderID       kernel.EntityID
-	LoanPayoff     kernel.Amount
+	ActorID            kernel.EntityID
+	ItemID             kernel.EntityID
+	DefID              string
+	RelID              kernel.RelationID
+	ResalePrice        kernel.Amount
+	Currency           kernel.ResourceID
+	ResCcy             kernel.ResourceID
+	HouseholdPool      kernel.EntityID
+	DepthUSD           kernel.Amount
+	NameRef            kernel.TextRef
+	IsCancelSub        bool
+	LoanEntityID       kernel.EntityID
+	LoanContractID     kernel.ContractID
+	LenderID           kernel.EntityID
+	LoanPayoff         kernel.Amount
+	HostCapGainsTax    kernel.Amount
+	USCapGainsResidual kernel.Amount
+	TaxTreasuryID      kernel.EntityID
+	USTreasuryID       kernel.EntityID
 }
 
 type sellItemHandler struct{ eng *Engine }
@@ -1810,7 +1821,7 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, _, _, cc, err := h.eng.activeActorContext(state)
+	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -1894,7 +1905,19 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if lenderID == 0 {
 		lenderID = cc.HouseholdPoolID
 	}
-	shortfall := loanPayoff - resale
+	var capTax, hostCapTax, usResidual kernel.Amount
+	var taxTreasuryID, usTreasuryID kernel.EntityID
+	if ic.AppreciationPerMonth > 0 && resale > ic.PurchasePrice && ic.PurchasePrice > 0 {
+		gain := resale - ic.PurchasePrice
+		hostCapTax, taxTreasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplit(state, h.eng.Components, pc, pc.ResidenceCountryID, gain)
+		capTax = hostCapTax + usResidual
+		if capTax > resale {
+			capTax = resale
+			hostCapTax = min(hostCapTax, capTax)
+			usResidual = capTax - hostCapTax
+		}
+	}
+	shortfall := loanPayoff + capTax - resale
 	if shortfall > 0 && !canAffordWithAutoFX(state, actor.ID, ic.Currency, cc.Currency, shortfall) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusNeedCash, RequiredMinor: shortfall, RequiredCcy: ic.Currency,
@@ -1902,7 +1925,7 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 	}
 
-	netCash := resale - loanPayoff
+	netCash := resale - loanPayoff - capTax
 	balBefore := state.Ledger.Balance(actor.ID, ic.Currency)
 	deltaStr := "+" + h.eng.FormatDisplayMoney(netCash, ic.Currency)
 	if netCash < 0 {
@@ -1918,20 +1941,24 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sellItemPlan{
-			ActorID:        actor.ID,
-			ItemID:         itemEnt.ID,
-			DefID:          ic.DefID,
-			RelID:          rels[0],
-			ResalePrice:    resale,
-			Currency:       ic.Currency,
-			ResCcy:         cc.Currency,
-			HouseholdPool:  cc.HouseholdPoolID,
-			DepthUSD:       depth,
-			NameRef:        itemEnt.NameRef,
-			LoanEntityID:   loanEntID,
-			LoanContractID: loanCID,
-			LenderID:       lenderID,
-			LoanPayoff:     loanPayoff,
+			ActorID:            actor.ID,
+			ItemID:             itemEnt.ID,
+			DefID:              ic.DefID,
+			RelID:              rels[0],
+			ResalePrice:        resale,
+			Currency:           ic.Currency,
+			ResCcy:             cc.Currency,
+			HouseholdPool:      cc.HouseholdPoolID,
+			DepthUSD:           depth,
+			NameRef:            itemEnt.NameRef,
+			LoanEntityID:       loanEntID,
+			LoanContractID:     loanCID,
+			LenderID:           lenderID,
+			LoanPayoff:         loanPayoff,
+			HostCapGainsTax:    hostCapTax,
+			USCapGainsResidual: usResidual,
+			TaxTreasuryID:      taxTreasuryID,
+			USTreasuryID:       usTreasuryID,
 		},
 	}, nil
 }
@@ -1957,6 +1984,16 @@ func (h *sellItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 			depth = 1_000_000_000
 		}
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.LenderID, p.Currency, p.ResCcy, p.LoanPayoff, depth, "loan:auto_sale_payoff"); err != nil {
+			return err
+		}
+	}
+	if p.HostCapGainsTax > 0 && p.TaxTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TaxTreasuryID, p.Currency, p.HostCapGainsTax, "tax:cap_gains", false); err != nil {
+			return err
+		}
+	}
+	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
 			return err
 		}
 	}
@@ -2147,7 +2184,7 @@ func (h *setLifestyleHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
 	switch p.Tier {
-	case modern.LifestyleFrugal, modern.LifestyleModest, modern.LifestyleComfortable, modern.LifestyleLuxury:
+	case modern.LifestyleFrugal, modern.LifestyleModest, modern.LifestyleComfortable, modern.LifestyleLuxury, modern.LifestyleUltra:
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unknown lifestyle tier %q", ErrInvalidCommand, p.Tier)
 	}

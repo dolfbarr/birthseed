@@ -185,8 +185,8 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 		v.TotalGrossInflow += otherInflow
 	}
 
-	// 2. Passive Income (Residential Rent, Commercial Rent, Business Dividends, Equities, Bonds, IP Royalties)
-	var resRentIn, creRentIn, bizDivIn, eqDivIn, bondIn kernel.Amount
+	// 2. Passive Income (Residential Rent, Commercial Rent, Business Dividends, Equities, Bonds, CDs, Offshore, IP Royalties)
+	var resRentIn, creRentIn, bizDivIn, eqDivIn, bondIn, cdIn, offshoreIn kernel.Amount
 	var propTaxSum, propInsSum, bizPremisesSavings kernel.Amount
 
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
@@ -252,21 +252,30 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 				}
 			}
 		case kernel.KindMarket:
-			qty := int64(edge.Meta["qty"])
-			if qty <= 0 {
+			millis := int64(math.Round(edge.Meta["qty_millis"]))
+			if millis <= 0 {
+				millis = int64(math.Round(edge.Meta["qty"])) * 1000
+			}
+			if millis <= 0 {
 				continue
 			}
-			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket); okM && mc.QuarterlyDividend > 0 {
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket); okM &&
+				mc.QuarterlyDividend > 0 && !modern.IsNonDividendAssetClass(modern.NormalizeMarketAssetClass(mc)) {
 				div := mc.QuarterlyDividend
 				if mc.Price > 0 && div > mc.Price/10 {
 					div = mc.Price / 10
 				}
-				if qPay, mErr := kernel.MulDiv(div, qty, 3); mErr == nil && qPay > 0 {
+				if qPay, mErr := kernel.MulDiv(div, millis, 3000); mErr == nil && qPay > 0 {
 					eqDivIn += modern.ConvertCurrencyFX(ws, qPay, mc.Currency, cc.Currency)
 				}
 			}
 		case kernel.KindItem:
-			if bond, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond); okB && bond.Principal > 0 {
+			if dep, okD, _ := kernel.GetComponent[modern.DepositComponent](ent, e.Components, modern.CompDeposit); okD && dep.Principal > 0 && dep.AnnualRate > 0 {
+				bps := int64(math.Round((dep.AnnualRate / 12.0) * 100_000.0))
+				if interest, mErr := kernel.MulDiv(dep.Principal, bps, 100_000); mErr == nil && interest > 0 {
+					cdIn += modern.ConvertCurrencyFX(ws, interest, dep.Currency, cc.Currency)
+				}
+			} else if bond, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](ent, e.Components, modern.CompBond); okB && bond.Principal > 0 {
 				if bond.MoratoriumUntilTick > ws.Clock.Tick {
 					continue
 				}
@@ -300,11 +309,21 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 		v.TotalPassiveInflow += amt
 		v.TotalGrossInflow += amt
 	}
+	if pc.OffshoreBalanceUSD >= modern.OffshorePrivateBankMinUSD {
+		agg := modern.AggregateActorItemEffects(ws, e.Components, e.Bundle, actor.ID, &city, &cc, &pc, nil)
+		offRate := modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
+		monthlyBps := int64(math.Round((offRate / 12.0) * 100_000.0))
+		if offUSD, mErr := kernel.MulDiv(pc.OffshoreBalanceUSD, monthlyBps, 100_000); mErr == nil && offUSD > 0 {
+			offshoreIn = modern.ConvertCurrencyFX(ws, offUSD, kernel.ReserveCurrency, cc.Currency)
+		}
+	}
 	addPassive("res_rent", "Net Residential Rent", "Аренда жилой недвижимости", resRentIn)
 	addPassive("cre_rent", "Net Commercial Rent (CRE)", "Аренда коммерческой недвижимости", creRentIn)
 	addPassive("biz_dividends", "Business Dividends", "Дивиденды бизнеса", bizDivIn)
 	addPassive("equity_dividends", "Equity Dividends (Monthly)", "Дивиденды акций (в мес.)", eqDivIn)
 	addPassive("bond_coupons", "Sovereign Bond Coupons", "Купоны гособлигаций", bondIn)
+	addPassive("cd_interest", "Fixed Deposit Interest", "Проценты по вкладам", cdIn)
+	addPassive("offshore_yield", "Offshore Private Banking", "Доход офшорного счёта", offshoreIn)
 	addPassive("ip_royalty", "IP Royalties", "Роялти по патентам", royaltyInflow)
 	var statePensionIn kernel.Amount
 	if pc.Retired {

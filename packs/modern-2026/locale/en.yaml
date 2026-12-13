@@ -6113,3 +6113,97 @@ strings:
     text: "Decline offer and keep building independently"
   modern.story.biz_strategic_buyout.choice.accept:
     text: "Accept {{.Amount}} acquisition and execute CapTable exit waterfall"
+  modern.lifestyle.ultra:
+    text: "Ultra"
+  modern.cd.name:
+    text: "{{.Tenor}}m Fixed Deposit ({{.Country}})"
+  modern.delta.cd:
+    text: "Fixed Deposit"
+  modern.chron.cd_opened:
+    text: "Opened a {{.Tenor}}-month fixed deposit for {{.Principal}}."
+  modern.chron.cd_matured:
+    text: "Fixed-term deposit reached maturity, returning {{.Principal}}."
+  modern.chron.cd_redeemed_early:
+    text: "Redeemed a fixed-term deposit early, receiving {{.Principal}} net."
+  modern.chron.offshore_yield:
+    text: "Offshore private banking credited {{.Amount}} in monthly interest."
+  modern.sector.etf_world:
+    text: "Global All-World ETF (WRLD)"
+  modern.sector.etf_us500:
+    text: "US 500 Large-Cap ETF (US500)"
+  modern.sector.etf_eu:
+    text: "Europe Blue-Chip ETF (EURX)"
+  modern.sector.etf_apac:
+    text: "Asia-Pacific Index ETF (APAC)"
+  modern.sector.etf_em:
+    text: "Emerging Markets ETF (EMKT)"
+  modern.sector.gold:
+    text: "Physical Gold Bullion (XAU)"
+  modern.sector.commodities:
+    text: "Global Commodities Basket (CMDT)"
+  modern.sector.crypto_majors:
+    text: "Major Digital Assets (CRYP)"
+  modern.asset_class.sector_equity:
+    text: "Sector Equity"
+  modern.asset_class.index_etf:
+    text: "Index ETF"
+  modern.asset_class.gold:
+    text: "Gold"
+  modern.asset_class.commodity:
+    text: "Commodities"
+  modern.asset_class.crypto:
+    text: "Crypto"
+  modern.asset_class.company_ipo:
+    text: "Public IPO"
+  modern.item.e_bike:
+    text: "Electric Commuter Bike"
+  modern.item.commuter_scooter_moto:
+    text: "City Motor Scooter"
+  modern.item.sports_coupe:
+    text: "Sports Coupe"
+  modern.item.chauffeur_limo:
+    text: "Chauffeured Executive Sedan"
+  modern.item.hypercar:
+    text: "Limited-Edition Hypercar"
+  modern.item.home_gym_studio:
+    text: "Home Strength & Cardio Studio"
+  modern.item.water_air_filtration:
+    text: "Whole-Home Air & Water Filter"
+  modern.item.smart_home_security_suite:
+    text: "Smart Home Security Suite"
+  modern.item.biometric_sleep_recovery:
+    text: "Biometric Sleep Recovery Bed"
+  modern.item.home_medical_monitor:
+    text: "Home Diagnostics Monitor"
+  modern.item.ev_home_charger_battery:
+    text: "Home Charger & Wall Battery"
+  modern.item.tourbillon_watch:
+    text: "Grand Complication Tourbillon"
+  modern.item.fine_wine_cellar:
+    text: "Investment Fine Wine Cellar"
+  modern.item.blue_chip_art_collection:
+    text: "Blue-Chip Contemporary Art"
+  modern.item.classic_collector_car:
+    text: "Concours Classic Collector Car"
+  modern.item.cabin_cruiser:
+    text: "Coastal Cabin Cruiser"
+  modern.item.motor_yacht:
+    text: "Ocean Motor Yacht"
+  modern.item.superyacht:
+    text: "Custom Explorer Superyacht"
+  modern.item.light_aircraft:
+    text: "Private Light Aircraft"
+  modern.item.private_jet:
+    text: "Long-Range Private Jet"
+  modern.item.gym_recovery_club:
+    text: "Athletic & Recovery Club"
+  modern.item.personal_trainer_nutritionist:
+    text: "Personal Trainer & Nutritionist"
+  modern.item.private_chef_housekeeper:
+    text: "Private Chef & Housekeeper"
+  modern.item.concierge_medicine:
+    text: "Concierge Physician Retainer"
+  modern.item.private_security_detail:
+    text: "Executive Security Detail"
+  modern.item.private_wealth_manager:
+    text: "Private Wealth Management"

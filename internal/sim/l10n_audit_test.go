@@ -47,7 +47,7 @@ var (
 		"OffenseID": true, "ActiveRoutine": true,
 		"Archetype": true, "LicenseTag": true, "ActiveSideHustle": true, "RacketID": true, "Role": true, "CaseStage": true,
 		"CivicTrack": true, "PolicyID": true, "ActionKind": true, "TitleKey": true, "TrackMode": true,
-		"FundingStage": true, "NextRoundStage": true, "Ticker": true, "IPOBlockReason": true,
+		"FundingStage": true, "NextRoundStage": true, "Ticker": true, "AssetClass": true, "IPOBlockReason": true,
 	}
 )
 

@@ -549,7 +549,7 @@ func TestV0150EdgeCasesBlockedErrorsRunwayAndCREClasses(t *testing.T) {
 	}
 	mustApplyOK(t, eng, sim.CmdChangeHousing, sim.ChangeHousingPayload{Mode: modern.HousingOwnedPrimary})
 
-	mkts := eng.QueryMarkets("en", 0, 36)
+	mkts := eng.QueryMarkets("en", 0, 0)
 	if len(mkts.Equities) > 0 {
 		mustApplyOK(t, eng, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mkts.Equities[0].MarketID, Millis: 5000})
 	}
