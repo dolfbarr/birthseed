@@ -1211,6 +1211,40 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Cannot incorporate a side hustle while retired.", "Нельзя регистрировать подработку как бизнес на пенсии.")
 	case strings.Contains(lower, "civic_not_in_office"):
 		return pick("You do not currently hold a civic office or active campaign.", "Вы сейчас не занимаете госдолжность и не ведёте кампанию.")
+	case strings.Contains(lower, "ipo_lockup"):
+		return pick("Founder shares are under the 6-month post-IPO lockup.", "Акции основателя находятся под 6-месячным локапом после IPO.")
+	case strings.Contains(lower, "ipo_already_public"):
+		return pick("This company is already listed on a public equity market.", "Эта компания уже торгуется на публичной бирже.")
+	case strings.Contains(lower, "ipo_prereqs_unmet"):
+		return pick("IPO unlocks at $50M+ equity value and 24+ consecutive months of positive EBITDA.", "IPO открывается при оценке компании от $50M и 24+ месяцах положительной EBITDA подряд.")
+	case strings.Contains(lower, "funding_max_stage"):
+		return pick("Venture financing rounds (Seed through Series B) are already completed for this company.", "Венчурные раунды (от посевного до раунда Б) для этой компании уже завершены.")
+	case strings.Contains(lower, "funding_cooldown"):
+		return pick("Venture funding rounds require a 12-month cooldown between closings.", "Между венчурными раундами финансирования требуется перерыв 12 месяцев.")
+	case strings.Contains(lower, "funding_prereqs_unmet"):
+		return pick("Next funding round requires healthy operations, revenue traction, and EBITDA momentum.", "Следующий раунд финансирования требует стабильной выручки и роста показателей EBITDA.")
+	case strings.Contains(lower, "funding_founder_floor"):
+		return pick("Further dilution would breach the minimum founder equity ownership floor.", "Дальнейшее размытие опустит долю основателя ниже допустимого порога.")
+	case strings.Contains(lower, "max_cofounders"):
+		return pick("Maximum limit of 2 active co-founders on the CapTable is reached.", "Достигнут предел в 2 активных сооснователя в структуре капитала.")
+	case strings.Contains(lower, "no_eligible_cofounder"):
+		return pick("Requires an adult contact (Colleague, Friend, Mentor, or Spouse) with relationship >= 45.", "Требуется взрослый контакт (коллега, друг, наставник или супруг) с доверием >= 45.")
+	case strings.Contains(lower, "already_cofounder"):
+		return pick("Selected contact already holds equity on this company's CapTable.", "Выбранный контакт уже владеет долей в структуре капитала этой компании.")
+	case strings.Contains(lower, "cannot_acquire_own_employer"):
+		return pick("Cannot execute a buyout on your own current employer or visa sponsor.", "Нельзя поглотить компанию, в которой вы сами трудоустроены или имеете визовое спонсорство.")
+	case strings.Contains(lower, "no_eligible_target_firm"):
+		return pick("No eligible operating firm in your city or sector is currently available to acquire.", "В этом городе или секторе сейчас нет подходящей компании для поглощения.")
+	case strings.Contains(lower, "ma_incompatible_target"):
+		return pick("Acquisition target must operate in the same city or industry sector.", "Целевая фирма должна работать в том же городе или секторе.")
+	case strings.Contains(lower, "ma_target_too_young"):
+		return pick("Target firm needs at least 3 months of operating history before acquisition.", "Целевая фирма должна проработать минимум 3 месяца перед сделкой поглощения.")
+	case strings.Contains(lower, "ma_practice_blocked"):
+		return pick("Boutique private practices cannot acquire operating corporate firms.", "Частная практика не может поглощать сторонние корпоративные компании.")
+	case strings.Contains(lower, "lbo_covenant_exceeded"):
+		return pick("Proposed leveraged buyout debt exceeds corporate leverage covenants.", "Кредитная нагрузка при выкупе с плечом превышает допустимый банковский ковенант.")
+	case strings.Contains(lower, "need cash for m&a acquisition"):
+		return pick("Not enough liquid cash on hand for the M&A acquisition equity check.", "Недостаточно наличных средств для внесения собственной доли по сделке поглощения.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

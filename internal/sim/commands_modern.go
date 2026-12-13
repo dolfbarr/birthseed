@@ -171,6 +171,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case "emergency_outreach_rescue":
 		e.resolveEmergencyOutreachRescue(ctx, choiceID)
 		return
+	case "biz_board_pressure", "biz_cofounder_dispute", "biz_strategic_buyout_offer":
+		e.resolveBusinessStoryletChoice(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -924,6 +927,16 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, h.eng.Components, modern.CompMarket)
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: invalid market", ErrInvalidCommand)
+	}
+	if mc.IsCompanyListing && mc.FounderID == actor.ID && state.Clock.Tick < mc.FounderLockupUntil {
+		left := int(mc.FounderLockupUntil - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: left,
+			PrereqTextEN:   fmt.Sprintf("IPO lockup (%dm left)", left),
+			PrereqTextRU:   fmt.Sprintf("IPO локап (%d мес.)", left),
+			Detail:         "ipo_lockup",
+		}
 	}
 	gross, err := kernel.MulDiv(mc.Price, millis, 1000)
 	if err != nil || gross <= 0 {
@@ -3076,8 +3089,8 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		return nil
 	}
 
-	isFullFranchiseBuyout := p.Opp.Kind == "franchise_buyout" && p.ChoiceID == "full"
-	if p.EffectivePrice > 0 && !isFullFranchiseBuyout {
+	isFullDirectBiz := (p.Opp.Kind == "franchise_buyout" || p.Opp.Kind == "cofounder_pitch") && p.ChoiceID == "full"
+	if p.EffectivePrice > 0 && !isFullDirectBiz {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Opp.Resource, p.ResCcy, p.EffectivePrice, depth, "opp:cost"); err != nil {
 			return err
 		}
@@ -3217,13 +3230,115 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		} else {
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
 			if ws.RNG.Float64() < p.FinalOdds {
-				reward, _ := kernel.MulDiv(p.EffectivePrice, 260, 100)
-				reward += p.MedianWage
-				if reward < 100 {
-					reward = 100
+				// Spawn a persistent Co-Founder Partnership business on CapTable!
+				cityID := pcStat.ResidenceCityID
+				var cofID kernel.EntityID
+				if p.Opp.TargetID != 0 {
+					if te := ws.Entities.Get(p.Opp.TargetID); te != nil && te.Alive {
+						if te.Kind == kernel.KindPerson && te.ID != p.ActorID {
+							cofID = te.ID
+						} else if te.Kind == kernel.KindCity {
+							cityID = te.ID
+						}
+					}
 				}
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, reward, "opp:cofounder_payout", true)
+				if cofID == 0 {
+					rows := h.eng.QueryEligibleCofounders("en", 0)
+					if len(rows) > 0 {
+						cofID = rows[0].PersonID
+					}
+				}
+				if cofID == 0 {
+					cofEnt := ws.Entities.Add(kernel.Entity{
+						Kind:  kernel.KindPerson,
+						DefID: "modern:person:cofounder",
+						NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+							"en": kernel.StrParam("Alex Mercer"),
+							"ru": kernel.StrParam("Алексей Мерсер"),
+						}),
+						CreatedAt: ws.Clock.Tick,
+						Alive:     true,
+					})
+					_ = kernel.SetComponent(cofEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
+						FullNameEN: "Alex Mercer", FullNameRU: "Алексей Мерсер", AgeYears: max(pcStat.AgeYears, 24),
+						ResidenceCountryID: p.TargetCountryID, ResidenceCityID: cityID,
+					})
+					ws.Graph.Add(kernel.Relation{
+						From: p.ActorID, To: cofEnt.ID, Kind: kernel.RelColleague, Symmetric: true, Strength: 72,
+						Tags: []string{"cofounder"}, CreatedAt: ws.Clock.Tick,
+					})
+					cofID = cofEnt.ID
+				} else {
+					for _, kind := range []string{kernel.RelColleague, kernel.RelFriend, kernel.RelMentor, kernel.RelSpouse} {
+						for _, rid := range ws.Graph.FindBetween(p.ActorID, cofID, kind) {
+							if r := ws.Graph.Get(rid); r != nil {
+								modern.SetRelationTag(r, "cofounder")
+							}
+						}
+					}
+				}
+				selfManagedCnt := 0
+				for _, oe := range ws.Graph.Outgoing(p.ActorID, kernel.RelOwns) {
+					if be := ws.Entities.Get(oe.To); be != nil && be.Alive && be.Kind == kernel.KindBusiness {
+						if bfc, okB, _ := kernel.GetComponent[modern.FirmComponent](be, ctx.Components, modern.CompFirm); okB && !bfc.HasGM {
+							selfManagedCnt++
+						}
+					}
+				}
+				biz := ws.Entities.Add(kernel.Entity{
+					Kind:  kernel.KindBusiness,
+					DefID: "modern:business:tech",
+					NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
+						"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector.tech", nil)),
+						"City":   kernel.EntityParam(cityID),
+					}),
+					CreatedAt: ws.Clock.Tick,
+					Alive:     true,
+				})
+				if p.EffectivePrice > 0 {
+					if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, biz.ID, p.Opp.Resource, p.ResCcy, p.EffectivePrice, depth, "opp:cofounder_seed"); err != nil {
+						return err
+					}
+				}
+				coSeed := max(p.EffectivePrice, p.MedianWage)
+				poolID := h.eng.CapPoolID
+				if poolID == 0 {
+					poolID = p.HHPoolID
+				}
+				if coSeed > 0 && poolID != 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, poolID, biz.ID, p.Opp.Resource, coSeed, "business:cofounder_buyin", true)
+				}
+				fcCof := modern.FirmComponent{
+					CityID:       cityID,
+					SectorID:     "tech",
+					Currency:     p.Opp.Resource,
+					Headcount:    5,
+					PlayerOwned:  true,
+					HasGM:        selfManagedCnt >= 2,
+					SeedCapital:  p.EffectivePrice,
+					Productivity: 1.15,
+					MarketShare:  0.06,
+				}
+				modern.NormalizeCapTable(&fcCof, p.ActorID)
+				modern.ApplyDilution(&fcCof, p.ActorID, modern.EquityHolder{
+					HolderID:          cofID,
+					Role:              modern.EquityRoleCofounder,
+					EquityBps:         4000,
+					InvestedPrincipal: coSeed,
+					VestStartTick:     ws.Clock.Tick,
+					VestCliffMonths:   modern.CofounderVestCliffMonths,
+					VestTotalMonths:   modern.CofounderVestTotalMonths,
+					JoinedAt:          ws.Clock.Tick,
+					Active:            true,
+				})
+				_ = kernel.SetComponent(biz, ctx.Components, modern.CompFirm, fcCof)
+				ws.Graph.Add(kernel.Relation{From: p.ActorID, To: biz.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+				ws.Graph.Add(kernel.Relation{From: biz.ID, To: cityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
 				addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 6)
+			} else if p.EffectivePrice > 0 && p.HHPoolID != 0 {
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Opp.Resource, p.ResCcy, p.EffectivePrice, depth, "opp:cost"); err != nil {
+					return err
+				}
 			}
 		}
 	case "franchise_buyout":
@@ -3249,7 +3364,7 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				CreatedAt: ws.Clock.Tick,
 				Alive:     true,
 			})
-			_ = kernel.SetComponent(biz, ctx.Components, modern.CompFirm, modern.FirmComponent{
+			fcFr := modern.FirmComponent{
 				CityID:       p.Opp.TargetID,
 				SectorID:     "consumer",
 				Currency:     p.Opp.Resource,
@@ -3258,7 +3373,9 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				HasGM:        true,
 				SeedCapital:  p.EffectivePrice,
 				Productivity: 1.2,
-			})
+			}
+			modern.NormalizeCapTable(&fcFr, p.ActorID)
+			_ = kernel.SetComponent(biz, ctx.Components, modern.CompFirm, fcFr)
 			ws.Graph.Add(kernel.Relation{From: p.ActorID, To: biz.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 			ws.Graph.Add(kernel.Relation{From: biz.ID, To: p.Opp.TargetID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
 			if p.EffectivePrice > 0 {

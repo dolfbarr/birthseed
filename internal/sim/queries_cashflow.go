@@ -233,6 +233,10 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 					if last > 0 {
 						taxable := last - kernel.Amount(math.Round(float64(last)*clampFloat(fc.ReinvestLever, 0, 0.50)))
 						div := taxable - kernel.Amount(math.Round(float64(taxable)*clampFloat(cc.IncomeTaxRate*0.60, 0, 0.45)))
+						founderBps := modern.FounderEquityBps(fc, ws.ActiveActorID)
+						if divShare, mErr := kernel.MulDiv(div, founderBps, 10_000); mErr == nil {
+							div = divShare
+						}
 						if div > 0 {
 							bizDivIn += modern.ConvertCurrencyFX(ws, div, fc.Currency, cc.Currency)
 						}

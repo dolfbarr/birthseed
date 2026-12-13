@@ -447,3 +447,23 @@ strings:
     text: "После спада реакции {{.Actor}} {{g:завершил|завершила|завершили}} выступления в про-лигах киберспорта."
   chron.book.passed_to_heir.v0:
     text: "Передав семейную эстафету новому поколению, {{.Actor}} {{g:передал|передала|передали}} наследие {{.Heir:dat}}."
+  chron.book.cofounder_recruited.v0:
+    text: "{{.Actor}} {{g:принял|приняла|приняли}} {{.Cofounder:acc}} сооснователем в {{.Business}} с графиком вестинга доли."
+  chron.book.cofounder_dispute_compromise.v0:
+    text: "Сгладив разногласия в {{.Business}}, {{.Actor}} и {{.Cofounder}} {{g:выработал|выработала|выработали}} общий план."
+  chron.book.cofounder_dispute_buyout.v0:
+    text: "{{.Actor}} {{g:выкупил|выкупила|выкупили}} долю сооснователя {{.Cofounder:gen}} в {{.Business}}."
+  chron.book.cofounder_dispute_departed.v0:
+    text: "Партнёр {{.Cofounder}} {{g:вышел|вышла|вышли}} из операционной работы в {{.Business}}, сохранив вестинговую долю."
+  chron.book.funding_round_closed.v0:
+    text: "Закрыв этап финансирования ({{.Round}}), {{.Actor}} {{g:привлёк|привлекла|привлекли}} капитал в {{.Business}} по оценке {{.Valuation}}."
+  chron.book.board_pressure_resolved.v0:
+    text: "{{.Actor}} {{g:согласовал|согласовала|согласовали}} новый план действий с советом директоров {{.Business}}."
+  chron.book.firm_acquired.v0:
+    text: "Компания {{.Business}} поглотила {{.Target}} в сделке на {{.Amount}}, расширив команду и долю рынка."
+  chron.book.strategic_buyout_accepted.v0:
+    text: "{{.Actor}} {{g:принял|приняла|приняли}} стратегическую оферту на выкуп {{.Business}} за {{.Amount}}."
+  chron.book.company_ipo.v0:
+    text: "{{.Actor}} {{g:вывел|вывела|вывели}} {{.Business}} на IPO под тикером {{.Ticker}} с оценкой {{.Valuation}}."
+  chron.book.ipo_quarterly_earnings.v0:
+    text: "Квартальный отчёт {{.Ticker}} изменил котировку на {{.Surprise}}, зафиксировав цену {{.Price}}."

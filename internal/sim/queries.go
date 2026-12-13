@@ -232,23 +232,27 @@ type DeskView struct {
 
 // EquityRow projects one sector equity with 24-tick price history for sparklines.
 type EquityRow struct {
-	MarketID          kernel.EntityID
-	Name              string
-	SectorID          string
-	CountryISO3       string
-	Currency          kernel.ResourceID
-	Symbol            string
-	Price             kernel.Amount
-	PrevPrice         kernel.Amount
-	DeltaPct          float64
-	History           []kernel.Amount
-	OwnedMillis       int64
-	QuarterlyDividend kernel.Amount
-	Beta              float64
-	Volatility        float64
-	DividendYieldPct  float64
-	RateSensitivity   float64
-	MarketDepthUSD    kernel.Amount
+	MarketID                kernel.EntityID
+	Name                    string
+	SectorID                string
+	CountryISO3             string
+	Currency                kernel.ResourceID
+	Symbol                  string
+	Price                   kernel.Amount
+	PrevPrice               kernel.Amount
+	DeltaPct                float64
+	History                 []kernel.Amount
+	OwnedMillis             int64
+	QuarterlyDividend       kernel.Amount
+	Beta                    float64
+	Volatility              float64
+	DividendYieldPct        float64
+	RateSensitivity         float64
+	MarketDepthUSD          kernel.Amount
+	IsCompanyListing        bool
+	Ticker                  string
+	FounderLockupLeft       int
+	LastEarningsSurpriseBps int64
 }
 
 // BondRow projects one sovereign bond issuer and current actor holding.
@@ -980,6 +984,18 @@ type SocialView struct {
 	Apprenticeship            *modern.ApprenticeshipState
 }
 
+// CapTableRowDTO projects one CapTable equity stake for Inspect Drawer & TUI views.
+type CapTableRowDTO struct {
+	HolderID   kernel.EntityID
+	HolderName string
+	Role       string
+	RoleText   string
+	EquityBps  int64
+	VestedBps  int64
+	BoardSeat  bool
+	Active     bool
+}
+
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
 type BusinessRow struct {
 	BusinessID             kernel.EntityID
@@ -996,6 +1012,7 @@ type BusinessRow struct {
 	Franchisable           bool
 	CanLaunchFranchise     bool
 	EstimatedEquityValue   kernel.Amount
+	EstimatedOwnerEquity   kernel.Amount
 	CityName               string
 	Currency               kernel.ResourceID
 	Symbol                 string
@@ -1018,6 +1035,22 @@ type BusinessRow struct {
 	PremisesPropertyID     kernel.EntityID
 	PremisesName           string
 	UsingOwnCRE            bool
+	FounderEquityBps       int64
+	FundingStage           string
+	FundingStageText       string
+	CofounderCount         int
+	CofounderNames         []string
+	BoardPressure          float64
+	HasBoardSeat           bool
+	CanRaiseRound          bool
+	NextRoundStage         string
+	NextRoundText          string
+	CanAcquireRival        bool
+	CanIPO                 bool
+	IPOBlockReason         string
+	PositiveEBITDAStreak   int
+	Ticker                 string
+	CapTable               []CapTableRowDTO
 }
 
 // SuccessionHeirRow projects a potential heir or successor for the End-of-Life & Succession screen.
@@ -1892,9 +1925,68 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 				}
 			}
 		}
-		eqVal := modern.ComputeFirmEquityValue(fc, ws.Ledger.Balance(ent.ID, fc.Currency))
+		bizCash := ws.Ledger.Balance(ent.ID, fc.Currency)
+		eqVal := modern.ComputeFirmEquityValue(fc, bizCash)
+		ownerEqVal := modern.ComputeOwnerFirmEquityValue(fc, bizCash, ws.ActiveActorID, ws.Clock.Tick)
 		canFranchise := !fc.FranchiseNetworkActive && archSpec.Franchisable &&
 			fc.Headcount >= modern.FranchisorMinHeadcount && fc.Productivity >= modern.FranchisorMinProductivity
+
+		fcNorm := fc
+		modern.NormalizeCapTable(&fcNorm, ws.ActiveActorID)
+		stage := fcNorm.FundingStage
+		if stage == "" {
+			stage = modern.FundingStageBootstrapped
+		}
+		stageText := e.RenderTextRef(lang, kernel.NewTextRef("modern.funding_stage."+stage, nil))
+		founderBps := modern.FounderEquityBps(fcNorm, ws.ActiveActorID)
+		hasBoard := modern.HasBoardSeat(fcNorm)
+
+		_, _, scaledWage := e.resolveBusinessGeo(ws, fc.CityID)
+		nextSpec, nextBlock := modern.NextFundingRoundSpec(fcNorm, eqVal, scaledWage, ws.Clock.Tick)
+		canRaise := nextBlock == "" && nextSpec.Stage != ""
+		nextStageText := ""
+		if nextSpec.Stage != "" {
+			nextStageText = e.RenderTextRef(lang, kernel.NewTextRef("modern.funding_stage."+nextSpec.Stage, nil))
+		}
+		evUSD := modern.ConvertCurrencyFX(ws, eqVal, fc.Currency, kernel.ReserveCurrency)
+		canIPO, ipoBlock := modern.CheckIPOEligibility(fcNorm, evUSD)
+		if canIPO {
+			if locked, _ := modern.HasActiveLockup(fcNorm, ws.Clock.Tick); locked {
+				canIPO = false
+				ipoBlock = "investor_lockup"
+			}
+		}
+		canAcq := fcNorm.PublicMarketID == 0 && archID != modern.BizArchetypePrivatePractice && len(e.QueryAcquirableFirms(lang, ent.ID)) > 0
+
+		var cofNames []string
+		capRows := make([]CapTableRowDTO, 0, len(fcNorm.CapTable))
+		for _, h := range fcNorm.CapTable {
+			if !h.Active {
+				continue
+			}
+			holderName := e.RenderTextRef(lang, kernel.NewTextRef("modern.cap_role."+h.Role, nil))
+			if h.HolderID != 0 {
+				if hEnt := ws.Entities.Get(h.HolderID); hEnt != nil && hEnt.Kind == kernel.KindPerson {
+					holderName = e.RenderTextRef(lang, hEnt.NameRef)
+				}
+			}
+			if h.Role == modern.EquityRoleCofounder && h.HolderID != 0 {
+				if hEnt := ws.Entities.Get(h.HolderID); hEnt != nil && hEnt.Alive {
+					cofNames = append(cofNames, holderName)
+				}
+			}
+			capRows = append(capRows, CapTableRowDTO{
+				HolderID:   h.HolderID,
+				HolderName: holderName,
+				Role:       h.Role,
+				RoleText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.cap_role."+h.Role, nil)),
+				EquityBps:  h.EquityBps,
+				VestedBps:  modern.VestedEquityBps(h, ws.Clock.Tick),
+				BoardSeat:  h.BoardSeat,
+				Active:     h.Active,
+			})
+		}
+
 		out = append(out, BusinessRow{
 			BusinessID:             ent.ID,
 			Name:                   e.RenderTextRef(lang, ent.NameRef),
@@ -1910,6 +2002,7 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			Franchisable:           archSpec.Franchisable,
 			CanLaunchFranchise:     canFranchise,
 			EstimatedEquityValue:   eqVal,
+			EstimatedOwnerEquity:   ownerEqVal,
 			CityName:               cityName,
 			Currency:               fc.Currency,
 			Symbol:                 e.currencySymbol(fc.Currency),
@@ -1932,6 +2025,22 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			PremisesPropertyID:     fc.PremisesPropertyID,
 			PremisesName:           premisesName,
 			UsingOwnCRE:            fc.PremisesPropertyID != 0,
+			FounderEquityBps:       founderBps,
+			FundingStage:           stage,
+			FundingStageText:       stageText,
+			CofounderCount:         len(cofNames),
+			CofounderNames:         cofNames,
+			BoardPressure:          fcNorm.BoardPressure,
+			HasBoardSeat:           hasBoard,
+			CanRaiseRound:          canRaise,
+			NextRoundStage:         nextSpec.Stage,
+			NextRoundText:          nextStageText,
+			CanAcquireRival:        canAcq,
+			CanIPO:                 canIPO,
+			IPOBlockReason:         ipoBlock,
+			PositiveEBITDAStreak:   fc.PositiveEBITDAStreak,
+			Ticker:                 fc.Ticker,
+			CapTable:               capRows,
 		})
 	}
 	return out
@@ -2222,7 +2331,10 @@ func chronicleTone(key string) string {
 		"modern.chron.state_pension_started", "modern.chron.child_born_v122",
 		"modern.chron.adoption_completed", "modern.chron.naturalized",
 		"modern.chron.pr_granted", "modern.chron.asylum_granted",
-		"modern.chron.franchise_network_launched", "modern.chron.side_hustle_incorporated":
+		"modern.chron.franchise_network_launched", "modern.chron.side_hustle_incorporated",
+		"modern.chron.cofounder_recruited", "modern.chron.funding_round_closed",
+		"modern.chron.firm_acquired", "modern.chron.strategic_buyout_accepted",
+		"modern.chron.company_ipo":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.bankruptcy_filed",
 		"modern.chron.entered_emergency_housing", "modern.chron.nw_crash_shock",
@@ -2249,7 +2361,8 @@ func chronicleTone(key string) string {
 		"modern.chron.habit_relapsed", "modern.chron.habit_auto_lapse",
 		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled",
 		"modern.chron.hobby_robotics_paused", "modern.chron.pro_athlete_aging_cut",
-		"modern.chron.esports_aging_cut", "modern.chron.practice_malpractice_claim":
+		"modern.chron.esports_aging_cut", "modern.chron.practice_malpractice_claim",
+		"modern.chron.cofounder_dispute_departed":
 		return "bad"
 	default:
 		return ""
@@ -3603,7 +3716,22 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 	ws := e.State
 	actorID := ws.ActiveActorID
 
-	allMkts := ws.Entities.ByKind(kernel.KindMarket)
+	rawMkts := ws.Entities.ByKind(kernel.KindMarket)
+	// Prioritize company IPO listings first (maintaining ascending EntityID inside each group) so they are never hidden behind 48+ sector indices.
+	allMkts := make([]kernel.EntityID, 0, len(rawMkts))
+	var ipoMkts, secMkts []kernel.EntityID
+	for _, mid := range rawMkts {
+		if mEnt := ws.Entities.Get(mid); mEnt != nil {
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); okM && mc.IsCompanyListing {
+				ipoMkts = append(ipoMkts, mid)
+				continue
+			}
+		}
+		secMkts = append(secMkts, mid)
+	}
+	allMkts = append(allMkts, ipoMkts...)
+	allMkts = append(allMkts, secMkts...)
+
 	if offset < 0 {
 		offset = 0
 	}
@@ -3652,24 +3780,32 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		if mc.Price > 0 && mc.QuarterlyDividend > 0 {
 			divYieldPct = (float64(mc.QuarterlyDividend*4) / float64(mc.Price)) * 100.0
 		}
+		var lockLeft int
+		if mc.IsCompanyListing && mc.FounderID == actorID && ws.Clock.Tick < mc.FounderLockupUntil {
+			lockLeft = int(mc.FounderLockupUntil - ws.Clock.Tick)
+		}
 		equities = append(equities, EquityRow{
-			MarketID:          mid,
-			Name:              e.RenderTextRef(lang, ent.NameRef),
-			SectorID:          mc.SectorID,
-			CountryISO3:       iso3,
-			Currency:          mc.Currency,
-			Symbol:            e.currencySymbol(mc.Currency),
-			Price:             mc.Price,
-			PrevPrice:         mc.PrevPrice,
-			DeltaPct:          deltaPct,
-			History:           slices.Clone(mc.History),
-			OwnedMillis:       ownedMillis,
-			QuarterlyDividend: mc.QuarterlyDividend,
-			Beta:              mc.Beta,
-			Volatility:        vol,
-			DividendYieldPct:  divYieldPct,
-			RateSensitivity:   mc.RateSensitivity,
-			MarketDepthUSD:    mc.MarketDepthUSD,
+			MarketID:                mid,
+			Name:                    e.RenderTextRef(lang, ent.NameRef),
+			SectorID:                mc.SectorID,
+			CountryISO3:             iso3,
+			Currency:                mc.Currency,
+			Symbol:                  e.currencySymbol(mc.Currency),
+			Price:                   mc.Price,
+			PrevPrice:               mc.PrevPrice,
+			DeltaPct:                deltaPct,
+			History:                 slices.Clone(mc.History),
+			OwnedMillis:             ownedMillis,
+			QuarterlyDividend:       mc.QuarterlyDividend,
+			Beta:                    mc.Beta,
+			Volatility:              vol,
+			DividendYieldPct:        divYieldPct,
+			RateSensitivity:         mc.RateSensitivity,
+			MarketDepthUSD:          mc.MarketDepthUSD,
+			IsCompanyListing:        mc.IsCompanyListing,
+			Ticker:                  mc.Ticker,
+			FounderLockupLeft:       lockLeft,
+			LastEarningsSurpriseBps: mc.LastEarningsSurpriseBps,
 		})
 	}
 
@@ -5306,7 +5442,7 @@ func (e *Engine) buildOpportunityChoices(lang string, o kernel.Opportunity) []Op
 		}
 	case "cofounder_pitch":
 		choices = []OpportunityChoiceRow{
-			{ID: "full", Label: pick("Co-Found Venture ("+costFull+")", "Войти сооснователем ("+costFull+")"), Summary: pick("High-upside 2.6x payout +6 Reputation (execution odds)", "Высокий доход 2.6x и +6 к репутации (зависит от шансов)")},
+			{ID: "full", Label: pick("Co-Found Venture ("+costFull+")", "Войти сооснователем ("+costFull+")"), Summary: pick("Persistent 60/40 CapTable venture + matched seed, 48m vest", "Постоянный бизнес (60/40 в капитале + доля партнёра, вестинг 48м)")},
 			{ID: "light", Label: pick("Join as Advisor ("+costHalf+")", "Войти советником ("+costHalf+")"), Summary: pick("Half cost, guaranteed +4 Education & +4 Reputation", "Полцены, гарантированно +4 к образованию и +4 к репутации")},
 			{ID: "pass", Label: pick("Walk Away", "Отказаться"), Summary: pick("Preserve cash", "Сохранить капитал")},
 		}
@@ -5443,6 +5579,11 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	}
 	if costLocal, ccy, poolID := e.crimeInterruptCostLocal(e.State, e.State.Entities.Get(e.State.ActiveActorID), storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
+	if len(e.State.PendingInterrupts) > 0 && e.State.PendingInterrupts[0].StoryletID == storyletID {
+		if costLocal, ccy, poolID := e.businessInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
+			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+		}
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {

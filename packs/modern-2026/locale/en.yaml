@@ -6043,3 +6043,73 @@ strings:
     text: "Social Load: Off=0, Low=2, Norm=5, High=10 Load per circle + 3 per pinned VIP; High builds trust & grants quarterly Favors when within cap."
   ui.tip.crime_rico:
     text: "Crime & RICO: Heat ≥50% risks audits/arrests; Wiretap Evidence ≥60% + advanced Case Stage trigger federal RICO indictments."
+  modern.market.ipo_name:
+    text: "{{.Ticker}} · {{.Sector}} ({{.City}})"
+  modern.cap_role.founder:
+    text: "Founder"
+  modern.cap_role.cofounder:
+    text: "Co-Founder"
+  modern.cap_role.angel:
+    text: "Angel Investor"
+  modern.cap_role.vc:
+    text: "Venture Capital"
+  modern.cap_role.public_float:
+    text: "Public Float"
+  modern.funding_stage.bootstrapped:
+    text: "Bootstrapped"
+  modern.funding_stage.seed:
+    text: "Seed"
+  modern.funding_stage.series_a:
+    text: "Series A"
+  modern.funding_stage.series_b:
+    text: "Series B"
+  modern.funding_stage.public:
+    text: "Public (IPO)"
+  modern.chron.cofounder_recruited:
+    text: "Brought {{.Cofounder}} aboard {{.Business}} as a vested co-founder on the CapTable."
+  modern.chron.cofounder_dispute_compromise:
+    text: "Resolved governance friction with co-founder {{.Cofounder}} inside {{.Business}} through a shared operational charter."
+  modern.chron.cofounder_dispute_buyout:
+    text: "Bought out co-founder {{.Cofounder}}'s equity stake in {{.Business}}, restoring unified control."
+  modern.chron.cofounder_dispute_departed:
+    text: "Parted ways with co-founder {{.Cofounder}} at {{.Business}}, who walked away with vested shares."
+  modern.chron.funding_round_closed:
+    text: "Closed {{.Round}} financing for {{.Business}} at a {{.Valuation}} post-money valuation."
+  modern.chron.board_pressure_resolved:
+    text: "Addressed investor board oversight at {{.Business}} and aligned next-quarter growth targets."
+  modern.chron.firm_acquired:
+    text: "{{.Business}} acquired rival {{.Target}} for {{.Amount}}, absorbing its team and market share."
+  modern.chron.strategic_buyout_accepted:
+    text: "Accepted a strategic acquisition offer for {{.Business}} at {{.Amount}}, distributing exit proceeds across the CapTable."
+  modern.chron.company_ipo:
+    text: "Took {{.Business}} public as {{.Ticker}} at a {{.Valuation}} IPO valuation!"
+  modern.chron.ipo_quarterly_earnings:
+    text: "{{.Ticker}} reported quarterly earnings ({{.Surprise}}) · share price now {{.Price}}."
+  modern.story.biz_board_pressure.title:
+    text: "Investor Board Pressure at {{.Firm}}"
+  modern.story.biz_board_pressure.body:
+    text: "Venture board representatives at {{.Firm}} are demanding decisive margin and growth corrective action this quarter."
+  modern.story.biz_board_pressure.choice.growth_plan:
+    text: "Commit to aggressive growth push (+Marketing & +Reinvest, +6 Stress)"
+  modern.story.biz_board_pressure.choice.install_gm:
+    text: "Appoint professional GM immediately to satisfy board"
+  modern.story.biz_board_pressure.choice.bridge_dilution:
+    text: "Raise insider bridge check (+6% VC dilution, relieves board tension)"
+  modern.story.biz_cofounder_dispute.title:
+    text: "Co-Founder Governance Dispute ({{.Firm}})"
+  modern.story.biz_cofounder_dispute.body:
+    text: "Strategic disagreements have erupted between you and co-founder {{.Cofounder}} at {{.Firm}}. Full buyout price: {{.Amount}}."
+  modern.story.biz_cofounder_dispute.choice.compromise:
+    text: "Hammer out operational compromise (+8 Trust, +5 Stress)"
+  modern.story.biz_cofounder_dispute.choice.buyout:
+    text: "Buy out {{.Amount}} co-founder stake for 100% founder alignment"
+  modern.story.biz_cofounder_dispute.choice.part_ways:
+    text: "Split up amicably (co-founder departs with vested shares, -12% Prod)"
+  modern.story.biz_strategic_buyout.title:
+    text: "Strategic Buyout Offer for {{.Firm}} ({{.Amount}})"
+  modern.story.biz_strategic_buyout.body:
+    text: "An industry heavyweight tendered a strategic acquisition bid of {{.Amount}} (5x–9x EBITDA multiple) for {{.Firm}}."
+  modern.story.biz_strategic_buyout.choice.decline:
+    text: "Decline offer and keep building independently"
+  modern.story.biz_strategic_buyout.choice.accept:
+    text: "Accept {{.Amount}} acquisition and execute CapTable exit waterfall"

@@ -1869,7 +1869,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	ws := e.State
 	bizList := e.QueryBusinesses(lang)
-	mkts := e.QueryMarkets(lang, 0, 60)
+	mkts := e.QueryMarkets(lang, 0, 0)
 
 	sectorID := ctx.SelectedSectorID
 	if sectorID == "" {
@@ -2161,6 +2161,63 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	specs = append(specs, hcSpec, mktSpec, prcSpec, subSpec)
 
+	// 5b-1. Recruit Co-Founder (v0.20.2 CapTable partnership)
+	cofSpec := ActionSpec{
+		ID:       "biz:recruit_cofounder",
+		Category: ActionCatBusinessMoney,
+		Order:    55,
+		Kind:     ActionKindCommand,
+		Title:    pick("Recruit Co-Founder (25%)", "Пригласить сооснователя (25%)"),
+		Keywords: "cofounder partner cap table equity vesting сооснователь партнёр доля капитал",
+		MinAge:   18,
+	}
+	if selBiz != nil {
+		eligCofs := e.QueryEligibleCofounders(lang, selBiz.BusinessID)
+		if len(eligCofs) > 0 {
+			cofSpec.Subtitle = fmt.Sprintf("%s · %s", selBiz.Name, eligCofs[0].Name)
+			cofSpec.Command = hubCmd(CmdRecruitCofounder, RecruitCofounderPayload{
+				BusinessID: selBiz.BusinessID,
+				PersonID:   eligCofs[0].PersonID,
+				EquityBps:  2500,
+			})
+		} else {
+			cofSpec.Subtitle = selBiz.Name
+			cofSpec.Command = hubCmd(CmdRecruitCofounder, RecruitCofounderPayload{BusinessID: selBiz.BusinessID})
+		}
+	} else {
+		cofSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, cofSpec)
+
+	// 5b-2. Raise Venture Round (Seed -> Series A -> Series B)
+	roundSpec := ActionSpec{
+		ID:       "biz:raise_funding_round",
+		Category: ActionCatBusinessMoney,
+		Order:    57,
+		Kind:     ActionKindCommand,
+		Title:    pick("Raise Venture Funding Round", "Привлечь венчурный раунд"),
+		Keywords: "raise funding seed series a b venture cap table раунд инвестиции посевной венчур",
+		MinAge:   18,
+	}
+	if selBiz != nil {
+		roundSub := selBiz.Name
+		if selBiz.NextRoundText != "" {
+			roundSub = fmt.Sprintf("%s · %s", selBiz.Name, selBiz.NextRoundText)
+		}
+		roundSpec.Subtitle = roundSub
+		secPct := 0
+		if selBiz.NextRoundStage == modern.FundingStageSeriesA || selBiz.NextRoundStage == modern.FundingStageSeriesB {
+			secPct = 10
+		}
+		roundSpec.Command = hubCmd(CmdRaiseFundingRound, RaiseFundingRoundPayload{
+			BusinessID:   selBiz.BusinessID,
+			SecondaryPct: secPct,
+		})
+	} else {
+		roundSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, roundSpec)
+
 	// 5c. Launch Franchise Network (v0.20.1, HC >= 30 & Prod >= 1.50)
 	franSpec := ActionSpec{
 		ID:       "biz:launch_franchise_network",
@@ -2200,6 +2257,35 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	specs = append(specs, debtSpec)
 
+	// 6b. Acquire Rival Firm (M&A / 50% LBO)
+	acqSpec := ActionSpec{
+		ID:       "biz:acquire_firm",
+		Category: ActionCatBusinessMoney,
+		Order:    62,
+		Kind:     ActionKindCommand,
+		Title:    pick("Acquire Rival Firm (M&A)", "Поглотить конкурента"),
+		Keywords: "acquire merger lbo buyout market share firm поглощение слияние выкуп доля рынка",
+		MinAge:   18,
+	}
+	if selBiz != nil {
+		targets := e.QueryAcquirableFirms(lang, selBiz.BusinessID)
+		if len(targets) > 0 {
+			t0 := targets[0]
+			acqSpec.Subtitle = fmt.Sprintf("%s -> %s (%s)", selBiz.Name, t0.Name, e.FormatDisplayMoney(t0.CashRequired, t0.Currency))
+			acqSpec.Command = hubCmd(CmdAcquireFirm, AcquireFirmPayload{
+				BuyerBusinessID: selBiz.BusinessID,
+				TargetFirmID:    t0.FirmID,
+				LeveragePct:     50,
+			})
+		} else {
+			acqSpec.Subtitle = selBiz.Name
+			acqSpec.Command = hubCmd(CmdAcquireFirm, AcquireFirmPayload{BuyerBusinessID: selBiz.BusinessID, LeveragePct: 50})
+		}
+	} else {
+		acqSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, acqSpec)
+
 	// 7. Exit / Sell Business
 	exitSpec := ActionSpec{
 		ID:       "biz:exit",
@@ -2216,6 +2302,27 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		exitSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
 	}
 	specs = append(specs, exitSpec)
+
+	// 7b. Take Company Public (IPO >= $50M EV & 24m Profit)
+	ipoSpec := ActionSpec{
+		ID:       "biz:take_public_ipo",
+		Category: ActionCatBusinessMoney,
+		Order:    75,
+		Kind:     ActionKindCommand,
+		Title:    pick("Take Company Public (IPO)", "Вывести компанию на биржу (IPO)"),
+		Keywords: "ipo public stock listing exchange shares размещение биржа акции публичная",
+		MinAge:   18,
+	}
+	if selBiz != nil {
+		ipoSpec.Subtitle = fmt.Sprintf("%s · %s (%d/24m)", selBiz.Name, e.FormatDisplayMoney(selBiz.EstimatedEquityValue, selBiz.Currency), selBiz.PositiveEBITDAStreak)
+		ipoSpec.Command = hubCmd(CmdTakeCompanyPublic, TakeCompanyPublicPayload{
+			BusinessID:       selBiz.BusinessID,
+			SecondarySellPct: 10,
+		})
+	} else {
+		ipoSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, ipoSpec)
 
 	// 8. Buy Equity Shares
 	if selEq != nil {

@@ -47,6 +47,7 @@ var (
 		"OffenseID": true, "ActiveRoutine": true,
 		"Archetype": true, "LicenseTag": true, "ActiveSideHustle": true, "RacketID": true, "Role": true, "CaseStage": true,
 		"CivicTrack": true, "PolicyID": true, "ActionKind": true, "TitleKey": true, "TrackMode": true,
+		"FundingStage": true, "NextRoundStage": true, "Ticker": true, "IPOBlockReason": true,
 	}
 )
 
@@ -184,7 +185,7 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 		walkValue(lang, "QueryCharacter", reflect.ValueOf(eng.QueryCharacter(lang)), seen)
 		walkValue(lang, "QuerySocial", reflect.ValueOf(eng.QuerySocial(lang)), seen)
 		walkValue(lang, "QueryBusinesses", reflect.ValueOf(eng.QueryBusinesses(lang)), seen)
-		walkValue(lang, "QueryMarkets", reflect.ValueOf(eng.QueryMarkets(lang, 0, 36)), seen)
+		walkValue(lang, "QueryMarkets", reflect.ValueOf(eng.QueryMarkets(lang, 0, 0)), seen)
 		walkValue(lang, "QueryItems", reflect.ValueOf(eng.QueryItems(lang)), seen)
 		walkValue(lang, "QueryCredentials", reflect.ValueOf(eng.QueryCredentials(lang, true)), seen)
 		walkValue(lang, "QuerySubscriptions", reflect.ValueOf(eng.QuerySubscriptions(lang)), seen)
@@ -241,6 +242,9 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 			"civic_illicit_requires_underworld_tie", "private practice requires an active local professional license",
 			"franchise unit pricing is locked by franchisor", "franchise network requires headcount >= 30",
 			"incorporation requires 12+ months in side hustle (0/12)", "rideshare driving requires an owned vehicle",
+			"ipo_lockup", "ipo_prereqs_unmet", "funding_cooldown", "funding_prereqs_unmet",
+			"funding_founder_floor", "max_cofounders", "no_eligible_cofounder",
+			"cannot_acquire_own_employer", "no_eligible_target_firm", "lbo_covenant_exceeded",
 		} {
 			rendered := eng.FormatCommandErrorText(lang, errCode)
 			checkString(lang, "FormatCommandErrorText("+errCode+")", rendered)

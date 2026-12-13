@@ -179,6 +179,12 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 			"standard", "private_practice", "saas_digital", "agency_consultancy",
 			"hospitality_venue", "trades_contractor", "franchise_unit",
 		},
+		"modern.cap_role.": {
+			"founder", "cofounder", "angel", "vc", "public_float",
+		},
+		"modern.funding_stage.": {
+			"bootstrapped", "seed", "series_a", "series_b", "public",
+		},
 		"modern.childcare.": {"family", "daycare", "nanny"},
 		"modern.compat_factor.": {
 			"traits", "hobbies", "sector_major", "age_gap", "lifestyle", "charisma_spark", "intent", "shared_faith", "interfaith_gap",

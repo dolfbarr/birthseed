@@ -554,6 +554,33 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "hold_grudge":
 			cand.Outcome = modern.OutcomeVector{StressDelta: 2, RiskExposure: 2.0}
 		}
+	case "biz_board_pressure":
+		switch ch.ID {
+		case "install_gm":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -3, NetWorthDeltaUSD: 25_000}
+		case "growth_plan":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 5, NetWorthDeltaUSD: 15_000}
+		default:
+			cand.Outcome = modern.OutcomeVector{RiskExposure: 0.5}
+		}
+	case "biz_cofounder_dispute":
+		switch ch.ID {
+		case "compromise":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: 3}
+		case "buyout":
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: head.Amount, RiskExposure: 1.0}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: -8, StressDelta: 5, RiskExposure: 2.0}
+		}
+	case "biz_strategic_buyout_offer":
+		switch ch.ID {
+		case "decline":
+			cand.Hysteresis = 0.2
+		case "accept":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(head.Amount) * 0.15, StressDelta: -6}
+		}
 	case modern.StoryletBeliefWorldviewCrossroads:
 		switch ch.ID {
 		case "affirm_upbringing":
@@ -2441,7 +2468,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 		}
 	}
 	if prof.RunwayMonths < 0.75 && prof.ArrearsUSD > 0 && (ws.Clock.Tick-pc.Autopilot.LastAssetSellTick >= 6) && *executed < maxCmds {
-		mkts := e.QueryMarkets("en", 0, 36)
+		mkts := e.QueryMarkets("en", 0, 0)
 		for _, b := range mkts.Bonds {
 			if b.OwnedPrincipal > 0 {
 				raw, _ := MarshalPayload(SellBondPayload{BondID: b.BondEntityID})
@@ -2710,7 +2737,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				targetBondShare = clampFloat(0.45-0.25*prof.AxRisk-0.15*highInf, 0.10, 0.85)
 			}
 
-			mkts := e.QueryMarkets("en", 0, 36)
+			mkts := e.QueryMarkets("en", 0, 0)
 			finEnvs := make(map[string]kernel.CommandEnvelope)
 			finRefs := make(map[string]kernel.TextRef)
 			holdFin := modern.ScoreCandidate(prof, modern.DecisionCandidate{

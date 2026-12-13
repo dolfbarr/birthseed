@@ -433,3 +433,23 @@ strings:
     text: "As reaction times slowed, {{.Actor}} stepped down from active pro esports rosters."
   chron.book.passed_to_heir.v0:
     text: "Passing the torch across generations, {{.Actor}} entrusted the family estate to {{.Heir}}."
+  chron.book.cofounder_recruited.v0:
+    text: "{{.Actor}} brought {{.Cofounder}} onto the cap table of {{.Business}} on a four-year vesting schedule."
+  chron.book.cofounder_dispute_compromise.v0:
+    text: "Navigating strategic friction inside {{.Business}}, {{.Actor}} and {{.Cofounder}} hammered out a compromise."
+  chron.book.cofounder_dispute_buyout.v0:
+    text: "{{.Actor}} bought out {{.Cofounder}}'s stake in {{.Business}} to consolidate control."
+  chron.book.cofounder_dispute_departed.v0:
+    text: "Co-founder {{.Cofounder}} stepped away from {{.Business}}, retaining vested shares."
+  chron.book.funding_round_closed.v0:
+    text: "Closing {{.Round}} financing, {{.Actor}} raised capital for {{.Business}} at a {{.Valuation}} valuation."
+  chron.book.board_pressure_resolved.v0:
+    text: "{{.Actor}} satisfied board investors at {{.Business}} with a reset operating plan."
+  chron.book.firm_acquired.v0:
+    text: "{{.Business}} absorbed rival {{.Target}} in a {{.Amount}} buyout, expanding headcount and market share."
+  chron.book.strategic_buyout_accepted.v0:
+    text: "{{.Actor}} accepted a {{.Amount}} strategic acquisition offer for {{.Business}}."
+  chron.book.company_ipo.v0:
+    text: "Ringing the opening bell, {{.Actor}} took {{.Business}} public as {{.Ticker}} at a {{.Valuation}} valuation."
+  chron.book.ipo_quarterly_earnings.v0:
+    text: "Quarterly results for {{.Ticker}} moved the stock {{.Surprise}}, closing at {{.Price}}."

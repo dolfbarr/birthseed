@@ -2579,7 +2579,7 @@ func (h *openForeignSubsidiaryHandler) Execute(ctx *kernel.TickContext, plan Act
 	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
 		return err
 	}
-	if err := kernel.SetComponent(subEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
+	fcSub := modern.FirmComponent{
 		CityID:              targetCityID,
 		SectorID:            fc.SectorID,
 		Currency:            tgt.Currency,
@@ -2592,7 +2592,9 @@ func (h *openForeignSubsidiaryHandler) Execute(ctx *kernel.TickContext, plan Act
 		MNCGroupID:          groupID,
 		MNCFootprintISO3s:   slices.Clone(footprint),
 		ParentFirmID:        p.BusinessID,
-	}); err != nil {
+	}
+	modern.NormalizeCapTable(&fcSub, p.ActorID)
+	if err := kernel.SetComponent(subEnt, ctx.Components, modern.CompFirm, fcSub); err != nil {
 		return err
 	}
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: subEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})

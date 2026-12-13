@@ -1599,7 +1599,7 @@ func (e *Engine) grantEmployerRSU(ws *kernel.WorldState, actorID, firmID, countr
 			continue
 		}
 		mc, ok, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket)
-		if !ok || mc.CountryID != countryID || mc.Price <= 0 {
+		if !ok || mc.IsCompanyListing || mc.CountryID != countryID || mc.Price <= 0 {
 			continue
 		}
 		if mc.SectorID == cdef.SectorID {

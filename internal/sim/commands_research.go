@@ -925,7 +925,7 @@ func (h *spinoutDeepTechHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, bizEnt.ID, p.Currency, p.InvestorCheck, "business:investor_seed", true)
 		}
 	}
-	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
+	fcSpin := modern.FirmComponent{
 		CityID:            p.CityID,
 		SectorID:          p.SectorID,
 		Currency:          p.Currency,
@@ -939,7 +939,13 @@ func (h *spinoutDeepTechHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		InvestorEquityBps: p.InvestorEquityBps,
 		InvestorPrincipal: p.InvestorCheck,
 		InvestorLockUntil: lockUntil,
-	}); err != nil {
+	}
+	modern.NormalizeCapTable(&fcSpin, p.ActorID)
+	if p.InvestorID != 0 {
+		fcSpin.FundingStage = modern.FundingStageSeed
+		fcSpin.LastRoundTick = ws.Clock.Tick
+	}
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fcSpin); err != nil {
 		return err
 	}
 	if p.InvestorID != 0 {

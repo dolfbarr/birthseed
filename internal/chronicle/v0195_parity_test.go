@@ -377,6 +377,12 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Months":     {Text: "6", IntVal: 6, HasInt: true},
 			"Count":      {Text: "2", IntVal: 2, HasInt: true},
 			"Streak":     {Text: "3", IntVal: 3, HasInt: true},
+			"Cofounder":  {Text: "Кирилл Соколов", Class: i18n.ClassPersonFull, Gender: i18n.GenderMasc, Animate: true},
+			"Round":      {Text: "Раунд А"},
+			"Valuation":  {Text: "$5,000,000"},
+			"Ticker":     {Text: "TCH07"},
+			"Surprise":   {Text: "+4.2%"},
+			"Price":      {Text: "$104.20"},
 		}
 		res[lang] = m
 	}

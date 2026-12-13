@@ -748,6 +748,7 @@ func (e *Engine) resolveV0133EstateStoryletChoice(ctx *kernel.TickContext, intr 
 					})
 					fc.HasGM = true
 					fc.HandoverBonusUntil = max(fc.HandoverBonusUntil, ws.Clock.Tick+36)
+					modern.ReassignCapTableFounder(&fc, fc.HeirGMID)
 					_ = kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc)
 					ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_handover_completed", map[string]kernel.ParamValue{
 						"Business": kernel.EntityParam(bizID),

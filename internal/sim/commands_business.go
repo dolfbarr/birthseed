@@ -31,6 +31,7 @@ func (e *Engine) registerBusinessCommands() {
 	e.RegisterCommand(CmdTogglePropertyRental, &togglePropertyRentalHandler{eng: e})
 	e.RegisterCommand(CmdLaunchFranchiseNetwork, &launchFranchiseNetworkHandler{eng: e})
 	e.RegisterCommand(CmdIncorporateSideHustle, &incorporateSideHustleHandler{eng: e})
+	e.registerBusinessV0202Commands()
 }
 
 // --- 1. StartBusiness ---
@@ -389,7 +390,7 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	if archStore == modern.BizArchetypeStandard {
 		archStore = ""
 	}
-	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
+	fcStart := modern.FirmComponent{
 		CityID:              p.CityID,
 		SectorID:            p.SectorID,
 		Currency:            p.Currency,
@@ -406,7 +407,16 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		Archetype:           archStore,
 		LicenseTag:          p.LicenseTag,
 		FranchiseRoyaltyBps: p.RoyaltyBps,
-	}); err != nil {
+	}
+	modern.NormalizeCapTable(&fcStart, p.ActorID)
+	if p.InvestorID != 0 {
+		fcStart.FundingStage = modern.FundingStageSeed
+		fcStart.LastRoundTick = ws.Clock.Tick
+		invDenom := max(p.InvestorEquityBps, int64(1))
+		estVal, _ := kernel.MulDiv(p.InvestorCheck, 10_000, invDenom)
+		fcStart.LastValuation = max(p.SeedCapital+p.InvestorCheck, estVal)
+	}
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fcStart); err != nil {
 		return err
 	}
 	if p.InvestorID != 0 {
@@ -769,21 +779,11 @@ type ExitBusinessPayload struct {
 }
 
 type exitBusinessPlan struct {
-	ActorID            kernel.EntityID
-	BusinessID         kernel.EntityID
-	RelID              kernel.RelationID
-	Currency           kernel.ResourceID
-	BusinessCash       kernel.Amount
-	SeedCapital        kernel.Amount
-	DebtPrincipal      kernel.Amount
-	EquityProceed      kernel.Amount
-	CapGainsTax        kernel.Amount
-	HostCapGainsTax    kernel.Amount
-	USCapGainsResidual kernel.Amount
-	TreasuryID         kernel.EntityID
-	USTreasuryID       kernel.EntityID
-	PremisesPropertyID kernel.EntityID
-	HasTaintedProceeds bool
+	ActorID       kernel.EntityID
+	BusinessID    kernel.EntityID
+	RelID         kernel.RelationID
+	FirmComp      modern.FirmComponent
+	GrossProceeds kernel.Amount
 }
 
 type exitBusinessHandler struct{ eng *Engine }
@@ -815,8 +815,7 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
 	}
-	if fc.InvestorID != 0 && state.Clock.Tick < fc.InvestorLockUntil {
-		left := int(fc.InvestorLockUntil - state.Clock.Tick)
+	if locked, left := modern.HasActiveLockup(fc, state.Clock.Tick); locked {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:         wire.ActionStatusCooldown,
 			CooldownMonths: left,
@@ -827,18 +826,9 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	bizCash := state.Ledger.Balance(p.BusinessID, fc.Currency)
 	eqProceed := business.ComputeEquityValue(fc, bizCash)
-	var invShare kernel.Amount
-	if fc.InvestorID != 0 && eqProceed > 0 {
-		proRata, _ := kernel.MulDiv(eqProceed, fc.InvestorEquityBps, 10_000)
-		invShare = max(fc.InvestorPrincipal, proRata)
-		if invShare > eqProceed {
-			invShare = eqProceed
-		}
-	}
-	founderProceed := eqProceed - invShare
+	founderProceed, _ := modern.ComputeExitWaterfall(fc, actor.ID, eqProceed, state.Clock.Tick)
 
 	var capTax, hostCapTax, usResidual kernel.Amount
-	var treasuryID, usTreasuryID kernel.EntityID
 	var bizCountryID kernel.EntityID
 	if cEnt := state.Entities.Get(fc.CityID); cEnt != nil {
 		if ci, hasC, _ := kernel.GetComponent[modern.CityComponent](cEnt, h.eng.Components, modern.CompCity); hasC {
@@ -847,12 +837,10 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	if founderProceed > fc.SeedCapital {
 		gain := founderProceed - fc.SeedCapital
-		hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplit(state, h.eng.Components, pc, bizCountryID, gain)
+		hostCapTax, _, usResidual, _ = modern.ComputeCapitalGainsTaxSplit(state, h.eng.Components, pc, bizCountryID, gain)
 		capTax = hostCapTax + usResidual
 		if capTax > founderProceed {
 			capTax = founderProceed
-			hostCapTax = min(hostCapTax, capTax)
-			usResidual = capTax - hostCapTax
 		}
 	}
 	net := founderProceed - capTax
@@ -867,21 +855,11 @@ func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: exitBusinessPlan{
-			ActorID:            actor.ID,
-			BusinessID:         p.BusinessID,
-			RelID:              rels[0],
-			Currency:           fc.Currency,
-			BusinessCash:       bizCash,
-			SeedCapital:        fc.SeedCapital,
-			DebtPrincipal:      fc.DebtPrincipal,
-			EquityProceed:      founderProceed,
-			CapGainsTax:        capTax,
-			HostCapGainsTax:    hostCapTax,
-			USCapGainsResidual: usResidual,
-			TreasuryID:         treasuryID,
-			USTreasuryID:       usTreasuryID,
-			PremisesPropertyID: fc.PremisesPropertyID,
-			HasTaintedProceeds: fc.TaintedProceedsUSD > 0 || fc.IsSyndicateFront,
+			ActorID:       actor.ID,
+			BusinessID:    p.BusinessID,
+			RelID:         rels[0],
+			FirmComp:      fc,
+			GrossProceeds: eqProceed,
 		},
 	}, nil
 }
@@ -891,87 +869,7 @@ func (h *exitBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	if !ok {
 		return fmt.Errorf("%w: invalid exit_business plan", ErrInvalidCommand)
 	}
-	ws := ctx.State
-	// Sweep business cash into CapitalMarketsPool, pay EquityValue from CapitalMarketsPool -> owner, withhold cap gains.
-	if p.BusinessCash > 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.BusinessID, h.eng.CapPoolID, p.Currency, p.BusinessCash, "business:exit_sweep", false); err != nil {
-			return err
-		}
-	}
-	if p.EquityProceed > 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, p.ActorID, p.Currency, p.EquityProceed, "business:exit_equity", true); err != nil {
-			return err
-		}
-	}
-	if p.HostCapGainsTax > 0 && p.TreasuryID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.HostCapGainsTax, "tax:business_exit_cgt", false); err != nil {
-			return err
-		}
-	}
-	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
-			return err
-		}
-	}
-	// Cancel any active business interest contracts cleanly.
-	for _, c := range ws.Contracts.ActiveOutflows() {
-		if c.Payer == p.BusinessID {
-			c.Active = false
-		}
-	}
-	ws.Contracts.RebuildIndexes()
-	if p.PremisesPropertyID != 0 {
-		if propEnt := ws.Entities.Get(p.PremisesPropertyID); propEnt != nil && propEnt.Alive {
-			if prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasP && prop.OccupiedByBusinessID == p.BusinessID {
-				prop.OccupiedByBusinessID = 0
-				if prop.VacantMonths < 2 {
-					prop.VacantMonths = 2
-				}
-				_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
-			}
-		}
-	}
-	ws.Graph.Remove(p.RelID)
-	if ent := ws.Entities.Get(p.BusinessID); ent != nil {
-		ent.Alive = false
-	}
-	if actor := ws.Entities.Get(p.ActorID); actor != nil && actor.Alive {
-		if syn, hasSyn, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actor, ctx.Components, modern.CompSyndicate); hasSyn && len(syn.Rackets) > 0 {
-			synChanged := false
-			for i := range syn.Rackets {
-				if syn.Rackets[i].FrontFirmID == p.BusinessID && syn.Rackets[i].Active {
-					syn.Rackets[i].Active = false
-					synChanged = true
-				}
-			}
-			if synChanged {
-				_ = kernel.SetComponent(actor, ctx.Components, modern.CompSyndicate, syn)
-			}
-		}
-		if p.HasTaintedProceeds {
-			if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {
-				pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+15, 0, 100)
-				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
-			}
-		}
-	}
-	if p.SeedCapital > 0 && p.EquityProceed >= (p.SeedCapital*3)/2 {
-		ctx.Bus.Emit(kernel.Event{
-			Type:     modern.EventReliefShock,
-			Tick:     ws.Clock.Tick,
-			Seq:      ws.NextEventSeq(),
-			SourceID: p.BusinessID,
-			Payload: modern.ReliefShockPayload{
-				PersonID: p.ActorID,
-				Key:      "biz_successful_exit",
-				Shock:    modern.ReliefShockBizSuccessfulExit(p.EquityProceed >= p.SeedCapital*5),
-			},
-		})
-	}
-	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_exit", map[string]kernel.ParamValue{
-		"Business": kernel.EntityParam(p.BusinessID),
-	}), nil)
-	return nil
+	return executeBusinessExitCore(ctx, ctx.State, h.eng, p.ActorID, p.BusinessID, p.RelID, p.FirmComp, p.GrossProceeds, "modern.chron.business_exit")
 }
 
 // --- 5. TogglePropertyRental (enforces 12-tick Occupancy Lock) ---
@@ -1515,7 +1413,7 @@ func (h *incorporateSideHustleHandler) Execute(ctx *kernel.TickContext, plan Act
 	if archStore == modern.BizArchetypeStandard {
 		archStore = ""
 	}
-	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
+	fcInc := modern.FirmComponent{
 		CityID:       p.CityID,
 		SectorID:     p.SectorID,
 		Currency:     p.Currency,
@@ -1527,7 +1425,9 @@ func (h *incorporateSideHustleHandler) Execute(ctx *kernel.TickContext, plan Act
 		MarketShare:  0.05,
 		Archetype:    archStore,
 		LicenseTag:   p.LicenseTag,
-	}); err != nil {
+	}
+	modern.NormalizeCapTable(&fcInc, p.ActorID)
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fcInc); err != nil {
 		return err
 	}
 	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})

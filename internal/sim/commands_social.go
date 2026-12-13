@@ -1862,10 +1862,13 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		targetID := edge.To
 		destOwnerID := p.HeirID
 		if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindBusiness {
-			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](ent, ctx.Components, modern.CompFirm); okF && fc.PlayerOwned && fc.HeirGMID != 0 && h.eng.isEligibleBusinessHeir(ws, p.FromID, fc.HeirGMID) {
-				destOwnerID = fc.HeirGMID
-				fc.HasGM = true
-				fc.HandoverBonusUntil = max(fc.HandoverBonusUntil, ws.Clock.Tick+24)
+			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](ent, ctx.Components, modern.CompFirm); okF && fc.PlayerOwned {
+				if fc.HeirGMID != 0 && h.eng.isEligibleBusinessHeir(ws, p.FromID, fc.HeirGMID) {
+					destOwnerID = fc.HeirGMID
+					fc.HasGM = true
+					fc.HandoverBonusUntil = max(fc.HandoverBonusUntil, ws.Clock.Tick+24)
+				}
+				modern.ReassignCapTableFounder(&fc, destOwnerID)
 				_ = kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc)
 			}
 		}
