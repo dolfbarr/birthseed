@@ -279,6 +279,12 @@ strings:
     text: "Insolvency caught up with {{.Firm}}, bringing a painful close to its balance sheet."
   chron.book.business_handover_completed.v0:
     text: "{{.Actor}} handed over leadership of {{.Business}} to {{.Heir}}, passing the enterprise to a new steward."
+  chron.book.franchise_network_launched.v0:
+    text: "Scaling proven operations nationwide, {{.Actor}} turned {{.Firm}} into a commercial franchise network."
+  chron.book.side_hustle_incorporated.v0:
+    text: "After proving steady demand on nights and weekends, {{.Actor}} incorporated a {{.Hustle}} sideline into {{.Business}}."
+  chron.book.practice_malpractice_claim.v0:
+    text: "A regulatory and malpractice settlement tested {{.Firm}}, reminding {{.Actor}} of the stakes of independent practice."
   chron.book.parent_estate_settled.v0:
     text: "With probate complete on {{.Parent}}'s estate, {{.Actor}} received a share of {{.Amount}}."
   chron.book.will_updated.v0:

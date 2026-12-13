@@ -4704,6 +4704,7 @@ func (e *Engine) resolveStressBreak(ctx *kernel.TickContext, tier int, choiceID 
 	default:
 		ws.Focus = kernel.FocusRecover
 		pc.ActiveSideHustle = ""
+		pc.SideHustleMonths = 0
 		pc.TeenWorkRemitShare = 0
 		if until := ws.Clock.Tick + 6; until > pc.TherapyBufferUntilTick {
 			pc.TherapyBufferUntilTick = until

@@ -359,6 +359,28 @@ strings:
     text: "Owned Residence"
   modern.business.name:
     text: "{{.Sector}} Venture ({{.City}})"
+  modern.business.archetype.standard:
+    text: "Standard Venture"
+  modern.business.archetype.private_practice:
+    text: "Private Practice"
+  modern.business.archetype.saas_digital:
+    text: "SaaS & Digital Product"
+  modern.business.archetype.agency_consultancy:
+    text: "Agency & Consultancy"
+  modern.business.archetype.hospitality_venue:
+    text: "Hospitality Venue"
+  modern.business.archetype.trades_contractor:
+    text: "Trades & Contracting"
+  modern.business.archetype.franchise_unit:
+    text: "Franchise Unit (7% Royalty)"
+  modern.delta.franchise_network:
+    text: "Franchise Network"
+  modern.chron.franchise_network_launched:
+    text: "Launched a commercial franchise network for {{.Firm}}!"
+  modern.chron.side_hustle_incorporated:
+    text: "Incorporated side hustle ({{.Hustle}}) into {{.Business}}."
+  modern.chron.practice_malpractice_claim:
+    text: "Settled a professional liability claim against {{.Firm}}."
   modern.rival.price_war:
     text: "Price War (-12% margin)"
   modern.rival.talent_poach:
@@ -2283,6 +2305,18 @@ strings:
     text: "Freelance Consulting"
   modern.hustle.digital_microshop:
     text: "Digital Micro-Shop"
+  modern.hustle.academic_tutoring:
+    text: "Academic Tutoring"
+  modern.hustle.rideshare_driver:
+    text: "Rideshare Driver"
+  modern.hustle.skilled_handyman:
+    text: "Skilled Handyman & Repairs"
+  modern.hustle.creator_channel:
+    text: "Creator & Media Channel"
+  modern.hustle.licensed_advisory:
+    text: "Licensed Specialist Advisory"
+  modern.hustle.indie_app_sideproject:
+    text: "Indie App & SaaS Side-Project"
   modern.childcare.family:
     text: "Family Care"
   modern.childcare.daycare:

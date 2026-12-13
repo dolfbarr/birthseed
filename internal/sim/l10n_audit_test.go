@@ -45,7 +45,7 @@ var (
 		"LoanKind": true, "RateType": true, "Class": true, "Tier": true, "UnionSectorID": true,
 		"WrapperArch": true, "WrapperKey": true, "TaxTreatment": true,
 		"OffenseID": true, "ActiveRoutine": true,
-		"Archetype": true, "RacketID": true, "Role": true, "CaseStage": true,
+		"Archetype": true, "LicenseTag": true, "ActiveSideHustle": true, "RacketID": true, "Role": true, "CaseStage": true,
 		"CivicTrack": true, "PolicyID": true, "ActionKind": true, "TitleKey": true, "TrackMode": true,
 	}
 )
@@ -238,6 +238,9 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 			"modern.err.icl_unavailable", "insufficient mental bandwidth",
 			"no living local parent for co-residence", "commercial real estate cannot be primary residence",
 			"ltv above 85% blocks refinancing", "exceeds available revolving credit limit",
+			"civic_illicit_requires_underworld_tie", "private practice requires an active local professional license",
+			"franchise unit pricing is locked by franchisor", "franchise network requires headcount >= 30",
+			"incorporation requires 12+ months in side hustle (0/12)", "rideshare driving requires an owned vehicle",
 		} {
 			rendered := eng.FormatCommandErrorText(lang, errCode)
 			checkString(lang, "FormatCommandErrorText("+errCode+")", rendered)

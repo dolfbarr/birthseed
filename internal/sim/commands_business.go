@@ -14,11 +14,13 @@ import (
 
 // v0.1b Business & Real Estate two-phase commands.
 const (
-	CmdStartBusiness        = "start_business"
-	CmdSetBusinessLevers    = "set_business_levers"
-	CmdTakeBusinessDebt     = "take_business_debt"
-	CmdExitBusiness         = "exit_business"
-	CmdTogglePropertyRental = "toggle_property_rental"
+	CmdStartBusiness          = "start_business"
+	CmdSetBusinessLevers      = "set_business_levers"
+	CmdTakeBusinessDebt       = "take_business_debt"
+	CmdExitBusiness           = "exit_business"
+	CmdTogglePropertyRental   = "toggle_property_rental"
+	CmdLaunchFranchiseNetwork = "launch_franchise_network"
+	CmdIncorporateSideHustle  = "incorporate_side_hustle"
 )
 
 func (e *Engine) registerBusinessCommands() {
@@ -27,6 +29,8 @@ func (e *Engine) registerBusinessCommands() {
 	e.RegisterCommand(CmdTakeBusinessDebt, &takeBusinessDebtHandler{eng: e})
 	e.RegisterCommand(CmdExitBusiness, &exitBusinessHandler{eng: e})
 	e.RegisterCommand(CmdTogglePropertyRental, &togglePropertyRentalHandler{eng: e})
+	e.RegisterCommand(CmdLaunchFranchiseNetwork, &launchFranchiseNetworkHandler{eng: e})
+	e.RegisterCommand(CmdIncorporateSideHustle, &incorporateSideHustleHandler{eng: e})
 }
 
 // --- 1. StartBusiness ---
@@ -36,6 +40,8 @@ type StartBusinessPayload struct {
 	SectorID    string          `json:"sector_id"`
 	SeedCapital kernel.Amount   `json:"seed_capital"`
 	HireManager bool            `json:"hire_manager,omitempty"`
+	Archetype   string          `json:"archetype,omitempty"`
+	LicenseTag  string          `json:"license_tag,omitempty"`
 }
 
 type startBusinessPlan struct {
@@ -44,6 +50,10 @@ type startBusinessPlan struct {
 	HHPoolID          kernel.EntityID
 	SectorID          string
 	SectorKey         string
+	Archetype         string
+	LicenseTag        string
+	InitHeadcount     int
+	RoyaltyBps        int64
 	Currency          kernel.ResourceID
 	ResCcy            kernel.ResourceID
 	SeedCapital       kernel.Amount
@@ -81,9 +91,55 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Detail: "available from age 18",
 		}
 	}
-	sec, ok := h.eng.Bundle.Sectors[p.SectorID]
+	arch := modern.NormalizeBusinessArchetype(p.Archetype)
+	archSpec, okArch := modern.LookupBusinessArchetype(arch)
+	if !okArch {
+		return ActionPlan{}, fmt.Errorf("%w: unknown business archetype %q", ErrInvalidCommand, p.Archetype)
+	}
+	cityID := p.CityID
+	if cityID == 0 {
+		cityID = pc.ResidenceCityID
+	}
+	cityEnt := state.Entities.Get(cityID)
+	city, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity)
 	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: unknown sector %q", ErrInvalidCommand, p.SectorID)
+		return ActionPlan{}, fmt.Errorf("%w: invalid city %d", ErrInvalidCommand, cityID)
+	}
+	cEnt := state.Entities.Get(city.CountryID)
+	cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
+	}
+
+	sectorID := p.SectorID
+	licenseTag := ""
+	if arch == modern.BizArchetypePrivatePractice {
+		activeTags := h.eng.actorActiveCredTags(state, actor, cc.ISO3)
+		licSpec, okLic := modern.MatchActivePrivatePracticeLicense(activeTags, p.LicenseTag, sectorID)
+		if !okLic && p.LicenseTag == "" && sectorID == "" {
+			licSpec, okLic = modern.FirstActivePrivatePracticeLicense(activeTags)
+		}
+		if !okLic {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Active License",
+				PrereqTextRU: "Лицензия",
+				Detail:       "private practice requires an active local professional license",
+			}
+		}
+		sectorID = licSpec.SectorID
+		licenseTag = licSpec.Tag
+	} else if !modern.ArchetypeSupportsSector(arch, sectorID) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Compatible Sector",
+			PrereqTextRU: "Профиль сектора",
+			Detail:       fmt.Sprintf("business archetype %q is incompatible with sector %q", arch, sectorID),
+		}
+	}
+	sec, ok := h.eng.Bundle.Sectors[sectorID]
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: unknown sector %q", ErrInvalidCommand, sectorID)
 	}
 	// Owning many delegated businesses is fine, but actively self-managing more than 2 at once is blocked to prevent unrealistic burnout spam.
 	if !p.HireManager {
@@ -101,20 +157,6 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
 		}
 	}
-	cityID := p.CityID
-	if cityID == 0 {
-		cityID = pc.ResidenceCityID
-	}
-	cityEnt := state.Entities.Get(cityID)
-	city, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: invalid city %d", ErrInvalidCommand, cityID)
-	}
-	cEnt := state.Entities.Get(city.CountryID)
-	cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry)
-	if !ok {
-		return ActionPlan{}, fmt.Errorf("%w: invalid country", ErrInvalidCommand)
-	}
 	if av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, state.Clock.Tick); av != nil && av.Kind == modern.VisaStudent {
 		if !modern.StudentWorkPolicyForISO(cc.ISO3, pc.EnrolledDegree).AllowBusiness {
 			return ActionPlan{}, &ActionBlockedError{
@@ -124,7 +166,8 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
-	minSeed, _ := kernel.MulDiv(scaledWage, 2, 1)
+	seedBps := int64(math.Round(archSpec.MinSeedMult * 10_000))
+	minSeed, _ := kernel.MulDiv(scaledWage, seedBps, 10_000)
 	agg := h.eng.itemAggregateEffects(state, actor.ID)
 	if agg.StartupCostDiscount > 0 && minSeed > 0 {
 		discBps := int64(math.Round((1.0 - clampFloat(agg.StartupCostDiscount, 0, 0.35)) * 10_000))
@@ -184,7 +227,7 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	}
 	hobAct := h.eng.actorHobbies(state, actor)
 	prod := 1.0
-	if modern.HasTechHobbySynergy(hobAct) && p.SectorID == "tech" {
+	if modern.HasTechHobbySynergy(hobAct) && sectorID == "tech" {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.tech_hobby", Delta: 0.12})
 		prod = 1.15
 	}
@@ -205,7 +248,7 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			invCheck = chk
 		}
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(off.LaunchLogDelta*0.25, 0.04, 0.15)})
-	} else if bizNet := modern.ComputeDomainNetworkScore(state, actor.ID, "business", p.SectorID, cityID); bizNet > 0 {
+	} else if bizNet := modern.ComputeDomainNetworkScore(state, actor.ID, "business", sectorID, cityID); bizNet > 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.network", Delta: clampFloat(bizNet*0.08, 0, 0.08)})
 	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
@@ -251,8 +294,12 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			ActorID:           actor.ID,
 			CityID:            cityID,
 			HHPoolID:          cc.HouseholdPoolID,
-			SectorID:          p.SectorID,
+			SectorID:          sectorID,
 			SectorKey:         sec.NameKey,
+			Archetype:         arch,
+			LicenseTag:        licenseTag,
+			InitHeadcount:     archSpec.InitHeadcount,
+			RoyaltyBps:        archSpec.RoyaltyBps,
 			Currency:          cc.Currency,
 			ResCcy:            resCC.Currency,
 			SeedCapital:       p.SeedCapital,
@@ -334,20 +381,31 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, h.eng.CapPoolID, bizEnt.ID, p.Currency, p.InvestorCheck, "business:investor_seed", true)
 		}
 	}
+	initHC := p.InitHeadcount
+	if initHC <= 0 {
+		initHC = 4
+	}
+	archStore := p.Archetype
+	if archStore == modern.BizArchetypeStandard {
+		archStore = ""
+	}
 	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
-		CityID:            p.CityID,
-		SectorID:          p.SectorID,
-		Currency:          p.Currency,
-		Headcount:         4,
-		PlayerOwned:       true,
-		HasGM:             p.HireManager,
-		SeedCapital:       p.SeedCapital,
-		Productivity:      prod,
-		MarketShare:       0.05,
-		InvestorID:        p.InvestorID,
-		InvestorEquityBps: p.InvestorEquityBps,
-		InvestorPrincipal: p.InvestorCheck,
-		InvestorLockUntil: lockUntil,
+		CityID:              p.CityID,
+		SectorID:            p.SectorID,
+		Currency:            p.Currency,
+		Headcount:           initHC,
+		PlayerOwned:         true,
+		HasGM:               p.HireManager,
+		SeedCapital:         p.SeedCapital,
+		Productivity:        prod,
+		MarketShare:         0.05,
+		InvestorID:          p.InvestorID,
+		InvestorEquityBps:   p.InvestorEquityBps,
+		InvestorPrincipal:   p.InvestorCheck,
+		InvestorLockUntil:   lockUntil,
+		Archetype:           archStore,
+		LicenseTag:          p.LicenseTag,
+		FranchiseRoyaltyBps: p.RoyaltyBps,
 	}); err != nil {
 		return err
 	}
@@ -421,8 +479,32 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
 	}
-	if p.Headcount < 1 || p.Headcount > 250 {
+	archSpec, okArch := modern.LookupBusinessArchetype(fc.Archetype)
+	if !okArch {
+		archSpec, _ = modern.LookupBusinessArchetype(modern.BizArchetypeStandard)
+	}
+	maxHC := archSpec.MaxHeadcount
+	if maxHC <= 0 {
+		maxHC = 250
+	}
+	if p.Headcount < 1 || p.Headcount > maxHC {
+		if maxHC < 250 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: fmt.Sprintf("Boutique max %d staff", maxHC),
+				PrereqTextRU: fmt.Sprintf("Лимит практики %d сотр.", maxHC),
+				Detail:       fmt.Sprintf("private practice staffing is capped at %d", maxHC),
+			}
+		}
 		return ActionPlan{}, fmt.Errorf("%w: headcount must be in [1, 250]", ErrInvalidCommand)
+	}
+	if archSpec.PricingLocked && math.Abs(p.PricingLever) > 1e-6 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Brand Pricing Lock",
+			PrereqTextRU: "Фикс. цены франшизы",
+			Detail:       "franchise unit pricing is locked by franchisor",
+		}
 	}
 	if fc.HasGM && !p.HasGM {
 		otherSelfManaged := 0
@@ -1058,6 +1140,417 @@ func (h *togglePropertyRentalHandler) Execute(ctx *kernel.TickContext, plan Acti
 	}
 	ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.property_rental", map[string]kernel.ParamValue{
 		"Property": kernel.EntityParam(p.PropertyID),
+	}), nil)
+	return nil
+}
+
+// --- 6. LaunchFranchiseNetwork (v0.20.1 Franchisor Expansion) ---
+
+type LaunchFranchiseNetworkPayload struct {
+	BusinessID kernel.EntityID `json:"business_id"`
+}
+
+type launchFranchiseNetworkPlan struct {
+	ActorID    kernel.EntityID
+	BusinessID kernel.EntityID
+	HHPoolID   kernel.EntityID
+	Currency   kernel.ResourceID
+	LaunchFee  kernel.Amount
+}
+
+type launchFranchiseNetworkHandler struct{ eng *Engine }
+
+func (h *launchFranchiseNetworkHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p LaunchFranchiseNetworkPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot expand franchise while incarcerated",
+		}
+	}
+	if len(state.Graph.FindBetween(actor.ID, p.BusinessID, kernel.RelOwns)) == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: business %d not owned", ErrInvalidCommand, p.BusinessID)
+	}
+	bizEnt := state.Entities.Get(p.BusinessID)
+	if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
+		return ActionPlan{}, fmt.Errorf("%w: business %d inactive", ErrInvalidCommand, p.BusinessID)
+	}
+	fc, ok, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: missing firm component", ErrInvalidCommand)
+	}
+	if fc.FranchiseNetworkActive {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Already Active",
+			PrereqTextRU: "Уже активна",
+			Detail:       "franchise network is already active",
+		}
+	}
+	archSpec, okArch := modern.LookupBusinessArchetype(fc.Archetype)
+	if !okArch || !archSpec.Franchisable {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Non-Franchisable",
+			PrereqTextRU: "Не франшизный тип",
+			Detail:       "business archetype cannot launch a franchise network",
+		}
+	}
+	if fc.Headcount < modern.FranchisorMinHeadcount {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: fmt.Sprintf("Staff %d+", modern.FranchisorMinHeadcount),
+			PrereqTextRU: fmt.Sprintf("Штат %d+", modern.FranchisorMinHeadcount),
+			Detail:       fmt.Sprintf("franchise network requires headcount >= %d", modern.FranchisorMinHeadcount),
+		}
+	}
+	if fc.Productivity < modern.FranchisorMinProductivity {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: fmt.Sprintf("Prod %.2f+", modern.FranchisorMinProductivity),
+			PrereqTextRU: fmt.Sprintf("Продукт. %.2f+", modern.FranchisorMinProductivity),
+			Detail:       fmt.Sprintf("franchise network requires productivity >= %.2f", modern.FranchisorMinProductivity),
+		}
+	}
+	bizCcy := fc.Currency
+	if bizCcy == "" {
+		bizCcy = resCC.Currency
+	}
+	hhPool := resCC.HouseholdPoolID
+	var scaledWage kernel.Amount = 300_000
+	if cityEnt := state.Entities.Get(fc.CityID); cityEnt != nil {
+		if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity); okCi {
+			cpi := 1.0
+			if cEnt := state.Entities.Get(ci.CountryID); cEnt != nil {
+				if bizCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okCC {
+					if bizCC.HouseholdPoolID != 0 {
+						hhPool = bizCC.HouseholdPoolID
+					}
+					if bizCC.CPIIndex > 0 {
+						cpi = bizCC.CPIIndex
+					}
+				}
+			}
+			scaledWage = modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, state.RedenomFactor[bizCcy])
+		}
+	}
+	launchFee, _ := kernel.MulDiv(scaledWage, 3, 1)
+	bizCash := state.Ledger.Balance(p.BusinessID, bizCcy)
+	if launchFee > 0 && bizCash < launchFee {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: launchFee,
+			RequiredCcy:   bizCcy,
+			Detail:        "insufficient business cash for franchise network launch",
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdLaunchFranchiseNetwork,
+		GuaranteedDeltas: []PlanDelta{
+			{
+				Label:     kernel.NewTextRef("modern.delta.franchise_network", nil),
+				Before:    "None",
+				BeforeRef: bilingualRef("None", "Нет"),
+				After:     "2+ Units",
+				AfterRef:  bilingualRef("2+ Units", "2+ точек"),
+				Delta:     "Launch",
+				DeltaRef:  bilingualRef("Launch", "Запуск"),
+			},
+			{
+				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(bizCcy))}),
+				Before: h.eng.FormatDisplayMoney(bizCash, bizCcy),
+				After:  h.eng.FormatDisplayMoney(bizCash-launchFee, bizCcy),
+				Delta:  "-" + h.eng.FormatDisplayMoney(launchFee, bizCcy),
+			},
+		},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: launchFranchiseNetworkPlan{
+			ActorID:    actor.ID,
+			BusinessID: p.BusinessID,
+			HHPoolID:   hhPool,
+			Currency:   bizCcy,
+			LaunchFee:  launchFee,
+		},
+	}, nil
+}
+
+func (h *launchFranchiseNetworkHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(launchFranchiseNetworkPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid launch_franchise_network plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	if p.LaunchFee > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.BusinessID, p.HHPoolID, p.Currency, p.LaunchFee, "business:franchise_launch", false); err != nil {
+			return err
+		}
+	}
+	bizEnt := ws.Entities.Get(p.BusinessID)
+	fc, _, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, ctx.Components, modern.CompFirm)
+	fc.FranchiseNetworkActive = true
+	if fc.FranchiseNetworkUnits < 2 {
+		fc.FranchiseNetworkUnits = 2
+	}
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.franchise_network_launched", map[string]kernel.ParamValue{
+		"Firm": kernel.EntityParam(p.BusinessID),
+	}), nil)
+	return nil
+}
+
+// --- 7. IncorporateSideHustle (v0.20.1 12m+ Seasoned Hustle -> KindBusiness at -50% Seed) ---
+
+type IncorporateSideHustlePayload struct {
+	HireManager bool `json:"hire_manager,omitempty"`
+}
+
+type incorporateSideHustlePlan struct {
+	ActorID       kernel.EntityID
+	CityID        kernel.EntityID
+	HustleID      string
+	SectorID      string
+	SectorKey     string
+	Archetype     string
+	LicenseTag    string
+	InitHeadcount int
+	Currency      kernel.ResourceID
+	ResCcy        kernel.ResourceID
+	SeedCapital   kernel.Amount
+	DepthUSD      kernel.Amount
+	HireManager   bool
+	BWDelta       int
+}
+
+type incorporateSideHustleHandler struct{ eng *Engine }
+
+func (h *incorporateSideHustleHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	if len(state.PendingInterrupts) > 0 {
+		return ActionPlan{}, ErrPendingInterrupt
+	}
+	var p IncorporateSideHustlePayload
+	if len(payload) > 0 {
+		if err := json.Unmarshal(payload, &p); err != nil {
+			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		}
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot incorporate side hustle while incarcerated"}
+	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "available from age 18"}
+	}
+	if pc.Retired {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot incorporate side hustle while retired"}
+	}
+	if pc.ActiveSideHustle == "" || pc.ActiveSideHustle == modern.SideHustleTeenPartTime {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Adult Hustle",
+			PrereqTextRU: "Подработка",
+			Detail:       "no eligible active adult side hustle to incorporate",
+		}
+	}
+	if pc.SideHustleMonths < 12 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: fmt.Sprintf("12m Hustle (%d/12)", pc.SideHustleMonths),
+			PrereqTextRU: fmt.Sprintf("12 мес. (%d/12)", pc.SideHustleMonths),
+			Detail:       fmt.Sprintf("incorporation requires 12+ months in side hustle (%d/12)", pc.SideHustleMonths),
+		}
+	}
+	if av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, state.Clock.Tick); av != nil && av.Kind == modern.VisaStudent {
+		if !modern.StudentWorkPolicyForISO(cc.ISO3, pc.EnrolledDegree).AllowBusiness {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "student_visa_forbids_business"}
+		}
+	}
+	if !p.HireManager {
+		selfManaged := 0
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			ent := state.Entities.Get(edge.To)
+			if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
+				continue
+			}
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, h.eng.Components, modern.CompFirm); hasF && fc.PlayerOwned && !fc.HasGM {
+				selfManaged++
+			}
+		}
+		if selfManaged >= 2 {
+			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
+		}
+	}
+
+	activeTags := h.eng.actorActiveCredTags(state, actor, cc.ISO3)
+	arch, sectorID, licTag, okTarget := modern.IncorporationTargetForHustle(pc.ActiveSideHustle, activeTags)
+	if !okTarget {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Active License",
+			PrereqTextRU: "Лицензия",
+			Detail:       "private practice requires an active local professional license",
+		}
+	}
+	archSpec, _ := modern.LookupBusinessArchetype(arch)
+	sec, okSec := h.eng.Bundle.Sectors[sectorID]
+	if !okSec {
+		return ActionPlan{}, fmt.Errorf("%w: unknown sector %q", ErrInvalidCommand, sectorID)
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	baseSeedBps := int64(math.Round(archSpec.MinSeedMult * 10_000))
+	baseMinSeed, _ := kernel.MulDiv(scaledWage, baseSeedBps, 10_000)
+	seedCap, _ := kernel.MulDiv(baseMinSeed, 50, 100) // -50% incorporation discount
+	agg := h.eng.itemAggregateEffects(state, actor.ID)
+	if agg.StartupCostDiscount > 0 && seedCap > 0 {
+		discBps := int64(math.Round((1.0 - clampFloat(agg.StartupCostDiscount, 0, 0.35)) * 10_000))
+		if d, dErr := kernel.MulDiv(seedCap, discBps, 10_000); dErr == nil && d >= 100 {
+			seedCap = d
+		}
+	}
+	if seedCap < 100 {
+		seedCap = 100
+	}
+	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, seedCap) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: seedCap,
+			RequiredCcy:   cc.Currency,
+			Detail:        fmt.Sprintf("insufficient funds for business seed capital (%s required)", h.eng.FormatDisplayMoney(seedCap, cc.Currency)),
+		}
+	}
+
+	var bwCost int
+	if specH, okH := modern.LookupSideHustle(pc.ActiveSideHustle); okH {
+		bwCost = specH.BWCost
+		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+			bwCost += 4
+		}
+	}
+	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
+	secName := h.eng.RenderTextRef("en", kernel.NewTextRef(sec.NameKey, nil))
+	oldRef := kernel.NewTextRef("modern.hustle."+pc.ActiveSideHustle, nil)
+	return ActionPlan{
+		CommandType: CmdIncorporateSideHustle,
+		GuaranteedDeltas: []PlanDelta{
+			{
+				Label:  kernel.NewTextRef("modern.delta.business", nil),
+				Before: h.eng.FormatDisplayMoney(balBefore, cc.Currency),
+				After:  fmt.Sprintf("%s (%s left)", secName, h.eng.FormatDisplayMoney(balBefore-seedCap, cc.Currency)),
+				Delta:  "-" + h.eng.FormatDisplayMoney(seedCap, cc.Currency),
+			},
+			{
+				Label:     kernel.NewTextRef("modern.delta.side_hustle", nil),
+				Before:    h.eng.RenderTextRef("en", oldRef),
+				BeforeRef: &oldRef,
+				After:     "Incorporated",
+				AfterRef:  bilingualRef("Incorporated", "Оформлен бизнес"),
+				Delta:     "-50% Seed",
+				DeltaRef:  bilingualRef("-50% Seed", "-50% капитал"),
+			},
+		},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: incorporateSideHustlePlan{
+			ActorID:       actor.ID,
+			CityID:        pc.ResidenceCityID,
+			HustleID:      pc.ActiveSideHustle,
+			SectorID:      sectorID,
+			SectorKey:     sec.NameKey,
+			Archetype:     arch,
+			LicenseTag:    licTag,
+			InitHeadcount: archSpec.InitHeadcount,
+			Currency:      cc.Currency,
+			ResCcy:        cc.Currency,
+			SeedCapital:   seedCap,
+			DepthUSD:      city.MonthlyDepthUSD,
+			HireManager:   p.HireManager,
+			BWDelta:       -bwCost,
+		},
+	}, nil
+}
+
+func (h *incorporateSideHustleHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(incorporateSideHustlePlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid incorporate_side_hustle plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor not alive", ErrInvalidCommand)
+	}
+	depth := p.DepthUSD
+	if depth <= 0 {
+		depth = 1_000_000_000
+	}
+	bizEnt := ws.Entities.Add(kernel.Entity{
+		Kind:  kernel.KindBusiness,
+		DefID: fmt.Sprintf("modern:business:%s", p.SectorID),
+		NameRef: kernel.NewTextRef("modern.business.name", map[string]kernel.ParamValue{
+			"Sector": kernel.RefParam(kernel.NewTextRef(p.SectorKey, nil)),
+			"City":   kernel.EntityParam(p.CityID),
+		}),
+		CreatedAt: ws.Clock.Tick,
+		Alive:     true,
+	})
+	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, bizEnt.ID, p.Currency, p.ResCcy, p.SeedCapital, depth, "business:seed"); err != nil {
+		bizEnt.Alive = false
+		return err
+	}
+	initHC := p.InitHeadcount
+	if initHC <= 0 {
+		initHC = 4
+	}
+	archStore := p.Archetype
+	if archStore == modern.BizArchetypeStandard {
+		archStore = ""
+	}
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, modern.FirmComponent{
+		CityID:       p.CityID,
+		SectorID:     p.SectorID,
+		Currency:     p.Currency,
+		Headcount:    initHC,
+		PlayerOwned:  true,
+		HasGM:        p.HireManager,
+		SeedCapital:  p.SeedCapital,
+		Productivity: 1.10,
+		MarketShare:  0.05,
+		Archetype:    archStore,
+		LicenseTag:   p.LicenseTag,
+	}); err != nil {
+		return err
+	}
+	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+
+	if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPC {
+		pc.ActiveSideHustle = ""
+		pc.SideHustleMonths = 0
+		pc.TeenWorkRemitShare = 0
+		pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed+p.BWDelta, 0)
+		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer)
+		if !hasCar || car.EmployerID == 0 {
+			pc.JobSearchActive = false
+			pc.JobSearchMonthsActive = 0
+			pc.NotSeekingJob = true
+		}
+		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
+		}
+	}
+	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.side_hustle_incorporated", map[string]kernel.ParamValue{
+		"Business": kernel.EntityParam(bizEnt.ID),
+		"Hustle":   kernel.RefParam(kernel.NewTextRef("modern.hustle."+p.HustleID, nil)),
 	}), nil)
 	return nil
 }

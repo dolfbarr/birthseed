@@ -39,6 +39,7 @@ type ActionHubContext struct {
 	SelectedCareerDefID   string
 	SelectedBusinessID    kernel.EntityID
 	SelectedSectorID      string
+	SelectedArchetype     string
 	SelectedMarketID      kernel.EntityID
 	SelectedBondCountryID kernel.EntityID
 	SelectedContactID     kernel.EntityID
@@ -448,7 +449,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Command:  hubCmd(CmdResignJob, nil),
 	})
 
-	// 5b. Side Hustle toggle/cycle (v0.10.2).
+	// 5b. Side Hustle toggle/cycle (v0.10.2, expanded v0.20.1).
 	nextHustle := modern.SideHustleGigDelivery
 	if ch.AgeYears < 18 {
 		nextHustle = modern.SideHustleTeenPartTime
@@ -456,12 +457,27 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 			nextHustle = ""
 		}
 	} else {
-		switch ch.ActiveSideHustle {
-		case modern.SideHustleGigDelivery:
-			nextHustle = modern.SideHustleFreelanceConsulting
-		case modern.SideHustleFreelanceConsulting:
-			nextHustle = modern.SideHustleDigitalMicroshop
-		case modern.SideHustleDigitalMicroshop:
+		adults := modern.AllAdultSideHustleIDs()
+		eligible := make([]string, 0, len(adults))
+		for _, id := range adults {
+			rawSH, _ := MarshalPayload(ToggleSideHustlePayload{HustleID: id})
+			if id == ch.ActiveSideHustle || e.Preview(lang, kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: rawSH}).Valid {
+				eligible = append(eligible, id)
+			}
+		}
+		if len(eligible) > 0 {
+			nextHustle = eligible[0]
+			for idx, id := range eligible {
+				if id == ch.ActiveSideHustle {
+					if idx+1 < len(eligible) {
+						nextHustle = eligible[idx+1]
+					} else {
+						nextHustle = ""
+					}
+					break
+				}
+			}
+		} else if ch.ActiveSideHustle != "" {
 			nextHustle = ""
 		}
 	}
@@ -472,7 +488,7 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	hustleSub := pick("Extra income & bandwidth trade-off", "Доп. доход за счёт личного времени")
 	if ch.ActiveSideHustleText != "" {
-		hustleSub = pick("Current: "+ch.ActiveSideHustleText, "Текущая: "+ch.ActiveSideHustleText)
+		hustleSub = pick(fmt.Sprintf("Current: %s (%dm)", ch.ActiveSideHustleText, ch.SideHustleMonths), fmt.Sprintf("Текущая: %s (%d мес.)", ch.ActiveSideHustleText, ch.SideHustleMonths))
 	}
 	specs = append(specs, ActionSpec{
 		ID:       "career:side_hustle",
@@ -481,8 +497,25 @@ func provideCareerActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Kind:     ActionKindCommand,
 		Title:    hustleTitle,
 		Subtitle: hustleSub,
-		Keywords: "side hustle gig freelance teen part time подработка курьер фриланс",
+		Keywords: "side hustle gig freelance tutoring rideshare handyman creator indie app подработка курьер фриланс репетитор",
 		Command:  hubCmd(CmdToggleSideHustle, ToggleSideHustlePayload{HustleID: nextHustle}),
+	})
+
+	// 5b-2. Incorporate 12m+ Side Hustle at -50% seed capital (v0.20.1).
+	incSub := pick(fmt.Sprintf("Requires 12+ months in adult hustle (%d/12)", ch.SideHustleMonths), fmt.Sprintf("Требуется 12+ мес. подработки (%d/12)", ch.SideHustleMonths))
+	if ch.CanIncorporateSideHustle {
+		incSub = pick("Convert seasoned hustle into company (-50% seed)", "Преобразовать подработку в бизнес (-50% капитал)")
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "career:incorporate_hustle",
+		Category: ActionCatCareer,
+		Order:    56,
+		Kind:     ActionKindCommand,
+		Title:    pick("Incorporate Side Hustle (-50% Seed)", "Оформить подработку как бизнес (-50%)"),
+		Subtitle: incSub,
+		Keywords: "incorporate side hustle company llc venture оформить подработку бизнес регистрация",
+		MinAge:   18,
+		Command:  hubCmd(CmdIncorporateSideHustle, IncorporateSideHustlePayload{}),
 	})
 
 	// 5b. Negotiate Inflation COLA Raise.
@@ -1850,13 +1883,21 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 			}
 		}
 	}
+	archID := modern.NormalizeBusinessArchetype(ctx.SelectedArchetype)
+	if !modern.ArchetypeSupportsSector(archID, sectorID) {
+		sectorID = modern.DefaultSectorForArchetype(archID)
+	}
 	secName := e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+sectorID, nil))
 	var minSeed kernel.Amount = 100_000
 	resCcy := kernel.ReserveCurrency
 	if _, _, city, cc, err := e.activeActorContext(ws); err == nil {
 		resCcy = cc.Currency
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-		if s, errM := kernel.MulDiv(scaledWage, 2, 1); errM == nil && s > 0 {
+		multBps := int64(20_000)
+		if specArch, okA := modern.LookupBusinessArchetype(archID); okA && specArch.MinSeedMult > 0 {
+			multBps = int64(math.Round(specArch.MinSeedMult * 10_000))
+		}
+		if s, errM := kernel.MulDiv(scaledWage, multBps, 10_000); errM == nil && s > 0 {
 			minSeed = s
 		}
 	}
@@ -1910,8 +1951,8 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Kind:     ActionKindCommand,
 		Title:    pick("Start Business ("+secName+" · Self-Run)", "Открыть бизнес ("+secName+" · Самому)"),
 		Subtitle: pick("Min seed ", "Мин. капитал ") + e.FormatDisplayMoney(minSeed, resCcy),
-		Keywords: "start business company startup venture открыть бизнес стартап компания",
-		Command:  hubCmd(CmdStartBusiness, StartBusinessPayload{SectorID: sectorID, SeedCapital: minSeed, HireManager: false}),
+		Keywords: "start business company startup venture private practice saas franchise открыть бизнес стартап практика",
+		Command:  hubCmd(CmdStartBusiness, StartBusinessPayload{SectorID: sectorID, SeedCapital: minSeed, HireManager: false, Archetype: archID}),
 	})
 
 	// 2. Start Business with Manager
@@ -1923,7 +1964,7 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Title:    pick("Start Business ("+secName+" · With Manager)", "Открыть бизнес ("+secName+" · С директором)"),
 		Subtitle: pick("Zero personal bandwidth cost", "Не тратит личную нагрузку"),
 		Keywords: "start business manager delegated venture бизнес директор",
-		Command:  hubCmd(CmdStartBusiness, StartBusinessPayload{SectorID: sectorID, SeedCapital: minSeed, HireManager: true}),
+		Command:  hubCmd(CmdStartBusiness, StartBusinessPayload{SectorID: sectorID, SeedCapital: minSeed, HireManager: true, Archetype: archID}),
 	})
 
 	// 3. Deep-Tech Patent Spinout (v0.9.0)
@@ -2119,6 +2160,24 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		subSpec.OverrideBlocked = noBiz
 	}
 	specs = append(specs, hcSpec, mktSpec, prcSpec, subSpec)
+
+	// 5c. Launch Franchise Network (v0.20.1, HC >= 30 & Prod >= 1.50)
+	franSpec := ActionSpec{
+		ID:       "biz:launch_franchise_network",
+		Category: ActionCatBusinessMoney,
+		Order:    58,
+		Kind:     ActionKindCommand,
+		Title:    pick("Launch Franchise Network", "Запустить сеть франшиз"),
+		Keywords: "franchise network royalties franchisor expand бизнес франшиза сеть роялти",
+		MinAge:   18,
+	}
+	if selBiz != nil {
+		franSpec.Subtitle = fmt.Sprintf("%s · %d/%d", selBiz.Name, selBiz.Headcount, modern.FranchisorMinHeadcount)
+		franSpec.Command = hubCmd(CmdLaunchFranchiseNetwork, LaunchFranchiseNetworkPayload{BusinessID: selBiz.BusinessID})
+	} else {
+		franSpec.OverrideBlocked = &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Business", PrereqTextRU: "Бизнес", Detail: "no owned business"}
+	}
+	specs = append(specs, franSpec)
 
 	// 6. Business Credit Line
 	debtSpec := ActionSpec{

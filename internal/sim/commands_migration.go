@@ -650,7 +650,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 				continue
 			}
 			if bFC, hasF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, h.eng.Components, modern.CompFirm); hasF {
-				if bFC.SectorID == "tech" || bFC.SectorID == "finance" || bFC.HasGM {
+				if bFC.SectorID == "tech" || bFC.SectorID == "finance" || bFC.HasGM || bFC.Archetype == modern.BizArchetypeSaaSDigital {
 					hasNomadBiz = true
 					if sectorID == "" {
 						sectorID = bFC.SectorID

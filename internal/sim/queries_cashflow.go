@@ -145,6 +145,22 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			v.TotalGrossInflow += welLocal
 		}
 	}
+	if pc.ActiveSideHustle != "" && !pc.Retired {
+		if shSpec, okSH := modern.LookupSideHustle(pc.ActiveSideHustle); okSH {
+			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			shGross := modern.ComputeSideHustleMonthlyGross(shSpec, scaledWage, actor.BaseStats["core:stat:education"])
+			if shGross > 0 {
+				hustleName := e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+pc.ActiveSideHustle, nil))
+				v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+					Key:         "side_hustle",
+					Label:       hustleName,
+					AmountLocal: shGross,
+					Category:    "active_inflow",
+				})
+				v.TotalGrossInflow += shGross
+			}
+		}
+	}
 
 	// Scheduled monthly inflows (IP royalties, allowances, severance, transfers).
 	var royaltyInflow, otherInflow kernel.Amount
@@ -223,8 +239,11 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 					}
 				}
 				if fc.PremisesPropertyID != 0 && fc.MonthlyPremisesCost > 0 {
-					// Savings vs market lease = 65% of market = MonthlyPremisesCost * (65/35).
-					sav, _ := kernel.MulDiv(fc.MonthlyPremisesCost, 65, 35)
+					carryPct := int64(35)
+					if archSpec, okArch := modern.LookupBusinessArchetype(fc.Archetype); okArch && archSpec.OwnedCRECarryPct > 0 {
+						carryPct = archSpec.OwnedCRECarryPct
+					}
+					sav, _ := kernel.MulDiv(fc.MonthlyPremisesCost, 100-carryPct, carryPct)
 					bizPremisesSavings += modern.ConvertCurrencyFX(ws, sav, fc.Currency, cc.Currency)
 				}
 			}

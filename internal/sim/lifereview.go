@@ -140,6 +140,8 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 			pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed-bw, 0)
 		}
 		pc.ActiveSideHustle = ""
+		pc.SideHustleMonths = 0
+		pc.TeenWorkRemitShare = 0
 	}
 	pc.JobSearchActive = false
 	pc.NotSeekingJob = true

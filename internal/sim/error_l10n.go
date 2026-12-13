@@ -44,6 +44,11 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 				return fmt.Sprintf("Недостаточно средств на оплату обучения (нужно %s).", amt)
 			}
 			return fmt.Sprintf("Not enough cash for tuition (need %s).", amt)
+		case strings.Contains(lower, "franchise network launch"):
+			if ru {
+				return fmt.Sprintf("Недостаточно средств на счёте бизнеса для запуска франшизы (нужно %s).", amt)
+			}
+			return fmt.Sprintf("Not enough business cash to launch a franchise network (need %s).", amt)
 		case strings.Contains(lower, "seed capital"):
 			if ru {
 				return fmt.Sprintf("Недостаточно средств для старта бизнеса (нужно %s).", amt)
@@ -1174,6 +1179,36 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Illicit campaign financing requires an underworld syndicate, bribe, or 35+ Rep.", "Теневое финансирование доступно при связях с синдикатом, взятках или 35+ крим. авторитета.")
 	case strings.Contains(lower, "civic_illicit_funds_cooldown"):
 		return pick("Covert campaign fund transfers have a 12-month cooldown.", "Теневые переводы в фонд кампании возможны раз в 12 месяцев.")
+	case strings.Contains(lower, "private practice requires an active local professional license"):
+		return pick("Private practice requires an active local professional license for this sector.", "Частная практика требует действующую местную профессиональную лицензию по этому профилю.")
+	case strings.Contains(lower, "incompatible with sector"):
+		return pick("Selected business archetype cannot operate in that industry sector.", "Выбранный формат бизнеса не подходит для этого сектора.")
+	case strings.Contains(lower, "private practice staffing is capped"):
+		return pick("Private practice boutiques are capped at 2 total staff.", "Штат частной практики ограничен 2 сотрудниками.")
+	case strings.Contains(lower, "franchise unit pricing is locked"):
+		return pick("Franchise unit pricing is locked by franchisor brand standards.", "Цены франчайзинговой точки зафиксированы стандартами сети.")
+	case strings.Contains(lower, "already active"):
+		return pick("Franchise network is already active for this company.", "Для этой компании уже открыта франчайзинговая сеть.")
+	case strings.Contains(lower, "cannot launch a franchise network"):
+		return pick("Only commercial companies and agencies (not private practices or franchise units) can franchise.", "Франшизную сеть нельзя запустить на базе частной практики или дочерней точки франшизы.")
+	case strings.Contains(lower, "franchise network requires headcount"):
+		return pick("Franchisor expansion requires at least 30 staff.", "Для запуска франшизной сети требуется штат от 30 сотрудников.")
+	case strings.Contains(lower, "franchise network requires productivity"):
+		return pick("Franchisor expansion requires Productivity >= 1.50.", "Для запуска франшизной сети требуется продуктивность от 1.50.")
+	case strings.Contains(lower, "no eligible active adult side hustle to incorporate"):
+		return pick("Start an active adult side hustle before incorporating it into a business.", "Сначала начните взрослую подработку, чтобы оформить её как компанию.")
+	case strings.Contains(lower, "incorporation requires 12+ months"):
+		return pick("Incorporation unlocks after 12+ consecutive months in the same side hustle.", "Регистрация бизнеса на базе подработки открывается через 12+ месяцев работы.")
+	case strings.Contains(lower, "rideshare driving requires an owned vehicle"):
+		return pick("Rideshare driving requires owning an eligible vehicle (Store -> Mobility).", "Для работы в такси и извозе нужен личный автомобиль (Магазин -> Транспорт).")
+	case strings.Contains(lower, "licensed advisory requires an active local professional license"):
+		return pick("Licensed specialist advisory requires an active local license.", "Для платных консультаций специалиста требуется действующая местная лицензия.")
+	case strings.Contains(lower, "cannot expand franchise while incarcerated"):
+		return pick("Cannot launch a franchise network while incarcerated.", "Нельзя запускать франшизную сеть в заключении.")
+	case strings.Contains(lower, "cannot incorporate side hustle while incarcerated"):
+		return pick("Cannot incorporate a side hustle while incarcerated.", "Нельзя регистрировать бизнес в заключении.")
+	case strings.Contains(lower, "cannot incorporate side hustle while retired"):
+		return pick("Cannot incorporate a side hustle while retired.", "Нельзя регистрировать подработку как бизнес на пенсии.")
 	case strings.Contains(lower, "civic_not_in_office"):
 		return pick("You do not currently hold a civic office or active campaign.", "Вы сейчас не занимаете госдолжность и не ведёте кампанию.")
 	default:

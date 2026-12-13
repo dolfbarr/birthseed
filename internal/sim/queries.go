@@ -575,6 +575,8 @@ type CharacterView struct {
 	TrustFundRevealed          bool
 	ActiveSideHustle           string
 	ActiveSideHustleText       string
+	SideHustleMonths           int
+	CanIncorporateSideHustle   bool
 	ChildCareTier              string
 	ChildCareTierText          string
 	TaxRetainerActive          bool
@@ -980,31 +982,42 @@ type SocialView struct {
 
 // BusinessRow projects an owned player business for the Businesses tab and Inspect Drawer.
 type BusinessRow struct {
-	BusinessID          kernel.EntityID
-	Name                string
-	SectorID            string
-	CityName            string
-	Currency            kernel.ResourceID
-	Symbol              string
-	Headcount           int
-	HasGM               bool
-	PricingLever        float64
-	MarketingLever      float64
-	ReinvestLever       float64
-	Productivity        float64
-	MarketShare         float64
-	MonthlyRevenue      kernel.Amount
-	MonthlyPayroll      kernel.Amount
-	DebtPrincipal       kernel.Amount
-	RivalReaction       string
-	RivalReactionText   string
-	RivalReactionUntil  kernel.Tick
-	HeirGMID            kernel.EntityID
-	HeirGMName          string
-	MonthlyPremisesCost kernel.Amount
-	PremisesPropertyID  kernel.EntityID
-	PremisesName        string
-	UsingOwnCRE         bool
+	BusinessID             kernel.EntityID
+	Name                   string
+	SectorID               string
+	Archetype              string
+	ArchetypeText          string
+	LicenseTag             string
+	LicenseText            string
+	FranchiseRoyaltyBps    int64
+	FranchiseNetworkActive bool
+	FranchiseNetworkUnits  int
+	PricingLocked          bool
+	Franchisable           bool
+	CanLaunchFranchise     bool
+	EstimatedEquityValue   kernel.Amount
+	CityName               string
+	Currency               kernel.ResourceID
+	Symbol                 string
+	Headcount              int
+	HasGM                  bool
+	PricingLever           float64
+	MarketingLever         float64
+	ReinvestLever          float64
+	Productivity           float64
+	MarketShare            float64
+	MonthlyRevenue         kernel.Amount
+	MonthlyPayroll         kernel.Amount
+	DebtPrincipal          kernel.Amount
+	RivalReaction          string
+	RivalReactionText      string
+	RivalReactionUntil     kernel.Tick
+	HeirGMID               kernel.EntityID
+	HeirGMName             string
+	MonthlyPremisesCost    kernel.Amount
+	PremisesPropertyID     kernel.EntityID
+	PremisesName           string
+	UsingOwnCRE            bool
 }
 
 // SuccessionHeirRow projects a potential heir or successor for the End-of-Life & Succession screen.
@@ -1868,32 +1881,57 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 				premisesName = e.RenderTextRef(lang, pEnt.NameRef)
 			}
 		}
+		archID := modern.NormalizeBusinessArchetype(fc.Archetype)
+		archSpec, _ := modern.LookupBusinessArchetype(archID)
+		archText := e.RenderTextRef(lang, kernel.NewTextRef("modern.business.archetype."+archID, nil))
+		licText := ""
+		if fc.LicenseTag != "" {
+			if licSpec, okL := modern.LookupPrivatePracticeLicense(fc.LicenseTag); okL && e.Bundle != nil {
+				if def, hasD := e.Bundle.ItemDef(licSpec.ItemID); hasD {
+					licText = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+				}
+			}
+		}
+		eqVal := modern.ComputeFirmEquityValue(fc, ws.Ledger.Balance(ent.ID, fc.Currency))
+		canFranchise := !fc.FranchiseNetworkActive && archSpec.Franchisable &&
+			fc.Headcount >= modern.FranchisorMinHeadcount && fc.Productivity >= modern.FranchisorMinProductivity
 		out = append(out, BusinessRow{
-			BusinessID:          ent.ID,
-			Name:                e.RenderTextRef(lang, ent.NameRef),
-			SectorID:            fc.SectorID,
-			CityName:            cityName,
-			Currency:            fc.Currency,
-			Symbol:              e.currencySymbol(fc.Currency),
-			Headcount:           fc.Headcount,
-			HasGM:               fc.HasGM,
-			PricingLever:        fc.PricingLever,
-			MarketingLever:      fc.MarketingLever,
-			ReinvestLever:       fc.ReinvestLever,
-			Productivity:        fc.Productivity,
-			MarketShare:         fc.MarketShare,
-			MonthlyRevenue:      fc.MonthlyRevenue,
-			MonthlyPayroll:      fc.MonthlyPayroll,
-			DebtPrincipal:       fc.DebtPrincipal,
-			RivalReaction:       fc.RivalReaction,
-			RivalReactionText:   rivalText,
-			RivalReactionUntil:  fc.RivalReactionUntil,
-			HeirGMID:            fc.HeirGMID,
-			HeirGMName:          heirGMName,
-			MonthlyPremisesCost: fc.MonthlyPremisesCost,
-			PremisesPropertyID:  fc.PremisesPropertyID,
-			PremisesName:        premisesName,
-			UsingOwnCRE:         fc.PremisesPropertyID != 0,
+			BusinessID:             ent.ID,
+			Name:                   e.RenderTextRef(lang, ent.NameRef),
+			SectorID:               fc.SectorID,
+			Archetype:              archID,
+			ArchetypeText:          archText,
+			LicenseTag:             fc.LicenseTag,
+			LicenseText:            licText,
+			FranchiseRoyaltyBps:    fc.FranchiseRoyaltyBps,
+			FranchiseNetworkActive: fc.FranchiseNetworkActive,
+			FranchiseNetworkUnits:  fc.FranchiseNetworkUnits,
+			PricingLocked:          archSpec.PricingLocked,
+			Franchisable:           archSpec.Franchisable,
+			CanLaunchFranchise:     canFranchise,
+			EstimatedEquityValue:   eqVal,
+			CityName:               cityName,
+			Currency:               fc.Currency,
+			Symbol:                 e.currencySymbol(fc.Currency),
+			Headcount:              fc.Headcount,
+			HasGM:                  fc.HasGM,
+			PricingLever:           fc.PricingLever,
+			MarketingLever:         fc.MarketingLever,
+			ReinvestLever:          fc.ReinvestLever,
+			Productivity:           fc.Productivity,
+			MarketShare:            fc.MarketShare,
+			MonthlyRevenue:         fc.MonthlyRevenue,
+			MonthlyPayroll:         fc.MonthlyPayroll,
+			DebtPrincipal:          fc.DebtPrincipal,
+			RivalReaction:          fc.RivalReaction,
+			RivalReactionText:      rivalText,
+			RivalReactionUntil:     fc.RivalReactionUntil,
+			HeirGMID:               fc.HeirGMID,
+			HeirGMName:             heirGMName,
+			MonthlyPremisesCost:    fc.MonthlyPremisesCost,
+			PremisesPropertyID:     fc.PremisesPropertyID,
+			PremisesName:           premisesName,
+			UsingOwnCRE:            fc.PremisesPropertyID != 0,
 		})
 	}
 	return out
@@ -2183,7 +2221,8 @@ func chronicleTone(key string) string {
 		"modern.chron.day_labor_paid", "modern.chron.emergency_outreach_rescue",
 		"modern.chron.state_pension_started", "modern.chron.child_born_v122",
 		"modern.chron.adoption_completed", "modern.chron.naturalized",
-		"modern.chron.pr_granted", "modern.chron.asylum_granted":
+		"modern.chron.pr_granted", "modern.chron.asylum_granted",
+		"modern.chron.franchise_network_launched", "modern.chron.side_hustle_incorporated":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.bankruptcy_filed",
 		"modern.chron.entered_emergency_housing", "modern.chron.nw_crash_shock",
@@ -2210,7 +2249,7 @@ func chronicleTone(key string) string {
 		"modern.chron.habit_relapsed", "modern.chron.habit_auto_lapse",
 		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled",
 		"modern.chron.hobby_robotics_paused", "modern.chron.pro_athlete_aging_cut",
-		"modern.chron.esports_aging_cut":
+		"modern.chron.esports_aging_cut", "modern.chron.practice_malpractice_claim":
 		return "bad"
 	default:
 		return ""
@@ -3887,6 +3926,10 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			v.TrustFundRevealed = pc.AgeYears >= 16 && v.TrustFundLockedUSD > 0
 			v.ActiveSideHustle = pc.ActiveSideHustle
+			v.SideHustleMonths = pc.SideHustleMonths
+			v.CanIncorporateSideHustle = pc.ActiveSideHustle != "" &&
+				pc.ActiveSideHustle != modern.SideHustleTeenPartTime &&
+				pc.SideHustleMonths >= 12 && pc.AgeYears >= 18 && !pc.Retired
 			if pc.ActiveSideHustle != "" {
 				v.ActiveSideHustleText = e.RenderTextRef(lang, kernel.NewTextRef("modern.hustle."+pc.ActiveSideHustle, nil))
 			}

@@ -170,8 +170,16 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 		},
 		"modern.contraception.": {"none", "barrier_pill", "larc"},
 		"modern.remote.":        {"onsite", "domestic", "regional", "global"},
-		"modern.hustle.":        {"teen_part_time", "gig_delivery", "freelance_consulting", "digital_microshop"},
-		"modern.childcare.":     {"family", "daycare", "nanny"},
+		"modern.hustle.": {
+			"teen_part_time", "gig_delivery", "freelance_consulting", "digital_microshop",
+			"academic_tutoring", "rideshare_driver", "skilled_handyman", "creator_channel",
+			"licensed_advisory", "indie_app_sideproject",
+		},
+		"modern.business.archetype.": {
+			"standard", "private_practice", "saas_digital", "agency_consultancy",
+			"hospitality_venue", "trades_contractor", "franchise_unit",
+		},
+		"modern.childcare.": {"family", "daycare", "nanny"},
 		"modern.compat_factor.": {
 			"traits", "hobbies", "sector_major", "age_gap", "lifestyle", "charisma_spark", "intent", "shared_faith", "interfaith_gap",
 		},

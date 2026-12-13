@@ -284,6 +284,17 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 				}
 			}
 		}
+		hasSaaSBiz := false
+		for _, ownEdge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			bEnt := state.Entities.Get(ownEdge.To)
+			if bEnt == nil || !bEnt.Alive || bEnt.Kind != kernel.KindBusiness {
+				continue
+			}
+			if bFC, okF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, e.Components, modern.CompFirm); okF && bFC.Archetype == modern.BizArchetypeSaaSDigital {
+				hasSaaSBiz = true
+				break
+			}
+		}
 		usCPI := modern.USCPIIndex(state, e.Components)
 		switch {
 		case eligAsylum && tgt.Stability >= 45 && tgt.SanctionRisk < 0.70:
@@ -292,7 +303,7 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 		case isMNCTransferHub:
 			q.BestVisaKind = modern.VisaICT
 			q.VisaFeeLocal = 0
-		case dnvPol.Eligible && hasCarMob && (carMob.RemoteTier == modern.RemoteGlobal || carMob.RemoteTier == modern.RemoteRegional):
+		case dnvPol.Eligible && (hasSaaSBiz || (hasCarMob && (carMob.RemoteTier == modern.RemoteGlobal || carMob.RemoteTier == modern.RemoteRegional))):
 			q.BestVisaKind = modern.VisaDigitalNomad
 			q.VisaFeeLocal = modern.ScaleUSDReal2026ToLocal(dnvPol.VisaFeeUSD, usCPI, tgt.FXRate)
 		case mobProf.GoldenVisaMinUSD > 0 && liquidUSD >= mobProf.GoldenVisaMinUSD+mobProf.GoldenVisaFeeUSD:

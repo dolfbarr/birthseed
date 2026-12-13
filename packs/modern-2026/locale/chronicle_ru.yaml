@@ -293,6 +293,12 @@ strings:
     text: "Неплатёжеспособность настигла компанию «{{.Firm}}», закрыв её историю банкротством."
   chron.book.business_handover_completed.v0:
     text: "{{.Actor}} {{g:передал|передала|передали}} руководство компанией «{{.Business}}» в руки {{.Heir:gen}}, закрепив преемственность."
+  chron.book.franchise_network_launched.v0:
+    text: "Масштабировав отлаженную модель, {{.Actor}} {{g:открыл|открыла|открыли}} коммерческую франшизную сеть на базе «{{.Firm}}»."
+  chron.book.side_hustle_incorporated.v0:
+    text: "Убедившись в устойчивом спросе, {{.Actor}} {{g:оформил|оформила|оформили}} подработку ({{.Hustle}}) в полноценную компанию «{{.Business}}»."
+  chron.book.practice_malpractice_claim.v0:
+    text: "Профессиональный иск проверил «{{.Firm}}» на прочность — {{.Actor}} {{g:оплатил|оплатила|оплатили}} досудебное урегулирование."
   chron.book.parent_estate_settled.v0:
     text: "После завершения дел по наследству {{.Parent:gen}} {{.Actor}} {{g:получил|получила|получили}} свою долю — {{.Amount}}."
   chron.book.will_updated.v0:

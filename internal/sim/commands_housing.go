@@ -1139,7 +1139,7 @@ func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload j
 				Detail:       "commercial premises must be in business city",
 			}
 		}
-		if !modern.IsSectorCompatibleWithCRE(fc.SectorID, prop.PropertyClass) {
+		if !modern.IsBusinessCompatibleWithCRE(fc.SectorID, fc.Archetype, prop.PropertyClass) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
 				PrereqTextEN: "Sector fit",
@@ -1167,7 +1167,12 @@ func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload j
 	}
 	afterStrEN, afterStrRU := "Market Lease", "Рыночная аренда"
 	if p.PropertyID != 0 {
-		afterStrEN, afterStrRU = "Own CRE (35% Carry)", "Своё помещение (35%)"
+		carryPct := int64(35)
+		if spec, okArch := modern.LookupBusinessArchetype(fc.Archetype); okArch && spec.OwnedCRECarryPct > 0 {
+			carryPct = spec.OwnedCRECarryPct
+		}
+		afterStrEN = fmt.Sprintf("Own CRE (%d%% Carry)", carryPct)
+		afterStrRU = fmt.Sprintf("Своё помещение (%d%%)", carryPct)
 	}
 
 	return ActionPlan{

@@ -1383,7 +1383,7 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, hustleCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -1449,14 +1449,47 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 					Detail:       fmt.Sprintf("requires education >= %.0f", spec.MinEdu),
 				}
 			}
-			if spec.ID == modern.SideHustleFreelanceConsulting || spec.ID == modern.SideHustleDigitalMicroshop {
+			if modern.SideHustleRequiresRemoteReady(spec.ID) {
 				agg := h.eng.itemAggregateEffects(state, actor.ID)
-				if !agg.HasRemoteReady {
+				hasCreatorHobby := false
+				if spec.ID == modern.SideHustleCreatorChannel {
+					if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](actor, h.eng.Components, modern.CompHobbies); okH {
+						for _, hr := range hc.Hobbies {
+							if hr.Discipline == modern.HobbyFilmmaking {
+								hasCreatorHobby = true
+								break
+							}
+						}
+					}
+				}
+				if !agg.HasRemoteReady && !hasCreatorHobby {
 					return ActionPlan{}, &ActionBlockedError{
 						Status:       wire.ActionStatusPrereq,
 						PrereqTextEN: "Need Computer",
 						PrereqTextRU: "Нужен компьютер",
 						Detail:       "digital side hustle requires a remote-ready computer",
+					}
+				}
+			}
+			if modern.SideHustleRequiresVehicle(spec.ID) {
+				agg := h.eng.itemAggregateEffects(state, actor.ID)
+				if !agg.HasVehicle {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:       wire.ActionStatusPrereq,
+						PrereqTextEN: "Need Vehicle",
+						PrereqTextRU: "Нужен автомобиль",
+						Detail:       "rideshare driving requires an owned vehicle",
+					}
+				}
+			}
+			if modern.SideHustleRequiresLicense(spec.ID) {
+				credTags := h.eng.actorActiveCredTags(state, actor, hustleCC.ISO3)
+				if _, okLic := modern.FirstActivePrivatePracticeLicense(credTags); !okLic {
+					return ActionPlan{}, &ActionBlockedError{
+						Status:       wire.ActionStatusPrereq,
+						PrereqTextEN: "Active License",
+						PrereqTextRU: "Лицензия",
+						Detail:       "licensed advisory requires an active local professional license",
 					}
 				}
 			}
@@ -1534,6 +1567,7 @@ func (h *toggleSideHustleHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
 	}
 	pc.ActiveSideHustle = p.HustleID
+	pc.SideHustleMonths = 0
 	if p.HustleID == modern.SideHustleTeenPartTime && pc.FamilyWealthClass == modern.FamilyClassExtremePoverty {
 		pc.TeenWorkRemitShare = 0.50
 	} else {

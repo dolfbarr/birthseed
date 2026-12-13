@@ -359,6 +359,28 @@ strings:
     text: "Собственное жильё"
   modern.business.name:
     text: "Предприятие: {{.Sector}} ({{.City}})"
+  modern.business.archetype.standard:
+    text: "Стандартное предприятие"
+  modern.business.archetype.private_practice:
+    text: "Частная практика"
+  modern.business.archetype.saas_digital:
+    text: "SaaS-платформа и сервисы"
+  modern.business.archetype.agency_consultancy:
+    text: "Агентство и консалтинг"
+  modern.business.archetype.hospitality_venue:
+    text: "Гостинично-ресторанный объект"
+  modern.business.archetype.trades_contractor:
+    text: "Подрядный и ремонтный бизнес"
+  modern.business.archetype.franchise_unit:
+    text: "Франчайзинговая точка (роялти 7%)"
+  modern.delta.franchise_network:
+    text: "Франчайзинговая сеть"
+  modern.chron.franchise_network_launched:
+    text: "Запущена франчайзинговая сеть компании {{.Firm}}!"
+  modern.chron.side_hustle_incorporated:
+    text: "Подработка ({{.Hustle}}) оформлена в компанию: {{.Business}}."
+  modern.chron.practice_malpractice_claim:
+    text: "Урегулирована профессиональная претензия по практике {{.Firm}}."
   modern.rival.price_war:
     text: "Ценовая война (-12% маржи)"
   modern.rival.talent_poach:
@@ -2285,6 +2307,18 @@ strings:
     text: "Фриланс-консалтинг"
   modern.hustle.digital_microshop:
     text: "Микробизнес онлайн"
+  modern.hustle.academic_tutoring:
+    text: "Репетиторство и подготовка"
+  modern.hustle.rideshare_driver:
+    text: "Частный извоз и такси"
+  modern.hustle.skilled_handyman:
+    text: "Мастер на все руки и ремонт"
+  modern.hustle.creator_channel:
+    text: "Блогинг и медиаканал"
+  modern.hustle.licensed_advisory:
+    text: "Частные платные консультации"
+  modern.hustle.indie_app_sideproject:
+    text: "Инди-приложение и SaaS-проект"
   modern.childcare.family:
     text: "Уход в семье"
   modern.childcare.daycare:
