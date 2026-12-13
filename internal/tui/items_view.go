@@ -615,6 +615,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			aisle := ph.aisle
 			y := topY + 1 + topH + 1 + ph.relY
 			m.addHit(2+ph.x1, y, minInt(2+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
+				mod.ItemsFocusCatalog = true
 				mod.ItemAisleFilter = aisle
 				mod.ItemCatalogCursor = 0
 				return nil
@@ -646,6 +647,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		aisle := ph.aisle
 		y := topY + 2 + ph.relY
 		m.addHit(leftW+3+ph.x1, y, minInt(leftW+3+ph.x2, width-3), y, func(mod *Model) tea.Cmd {
+			mod.ItemsFocusCatalog = true
 			mod.ItemAisleFilter = aisle
 			mod.ItemCatalogCursor = 0
 			return nil

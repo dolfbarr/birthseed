@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
+	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
@@ -23,7 +24,11 @@ type housingChoiceRow struct {
 	available bool
 }
 
-func buildHousingChoices(hs sim.HousingSummaryView, ru bool) []housingChoiceRow {
+func buildHousingChoices(hs sim.HousingSummaryView, units string, ru bool) []housingChoiceRow {
+	lang := "en"
+	if ru {
+		lang = "ru"
+	}
 	var rows []housingChoiceRow
 	if hs.HasLivingLocalParent {
 		rows = append(rows, housingChoiceRow{
@@ -41,16 +46,16 @@ func buildHousingChoices(hs sim.HousingSummaryView, ru bool) []housingChoiceRow 
 		isCurrent: hs.Mode == modern.HousingRoommates,
 		available: true,
 	})
-	sqmUnit := pickLang(ru, "m²", "м²")
 	for _, opt := range hs.Options {
 		capLbl := fmt.Sprintf("%d%s", opt.AdultCap, pickLang(ru, "A", "взр."))
 		if opt.ChildCap > 0 {
 			capLbl += fmt.Sprintf("+%d%s", opt.ChildCap, pickLang(ru, "C", "дет."))
 		}
-		det := fmt.Sprintf("%s%s · %s %s · %d%s · %s",
+		areaTxt := i18n.FormatArea(float64(opt.AreaSqm), units, lang)
+		det := fmt.Sprintf("%s%s · %s %s · %s · %s",
 			opt.MonthlyRentText, pickLang(ru, "/mo", "/мес."),
 			pickLang(ru, "dep", "деп."), opt.DepositText,
-			opt.AreaSqm, sqmUnit, capLbl,
+			areaTxt, capLbl,
 		)
 		rows = append(rows, housingChoiceRow{
 			mode:      modern.HousingRent,
@@ -75,11 +80,11 @@ func buildHousingChoices(hs sim.HousingSummaryView, ru bool) []housingChoiceRow 
 
 // OpenHousingModal opens the residential housing arrangement and lease picker modal ([H]).
 func (m *Model) OpenHousingModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowHousingModal = true
 	m.HousingNotice = ""
 	if m.Engine != nil {
-		rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.Lang == "ru")
+		rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
 		m.HousingCursor = 0
 		for i, r := range rows {
 			if r.isCurrent {
@@ -104,7 +109,7 @@ func (m *Model) handleHousingModalKey(key string) (tea.Model, tea.Cmd) {
 		m.ShowHousingModal = false
 		return m, nil
 	}
-	rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.Lang == "ru")
+	rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
 	if len(rows) == 0 {
 		m.ShowHousingModal = false
 		return m, m.maybeResumeAutoPlay()
@@ -173,7 +178,7 @@ func (m *Model) RenderHousingModal(width, height int) string {
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
 	hs := m.Engine.QueryHousingSummary(m.Lang)
-	rows := buildHousingChoices(hs, ru)
+	rows := buildHousingChoices(hs, m.MeasurementUnits, ru)
 	m.HousingCursor = clampInt(m.HousingCursor, 0, maxInt(len(rows)-1, 0))
 
 	boxW := minInt(width-4, 92)

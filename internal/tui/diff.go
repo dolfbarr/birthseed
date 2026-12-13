@@ -43,9 +43,11 @@ func (m *Model) OpenTimelineDiff() {
 			}
 		}
 	}
+	m.pauseForModal()
 	m.DiffBranchA = branchA
 	m.DiffBranchB = active.ID
 	m.DiffLatestHeads = false // Default: Common-Tick USD alignment
+	m.setPaneOffset("timeline_diff", 0)
 	m.ShowDiff = true
 }
 
@@ -93,12 +95,26 @@ func (m *Model) handleDiffModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "esc", "d", "q":
 		m.ShowDiff = false
+		return m, m.maybeResumeAutoPlay()
 	case "m":
 		m.DiffLatestHeads = !m.DiffLatestHeads
 	case "tab":
 		m.CycleDiffBranchB()
+		m.setPaneOffset("timeline_diff", 0)
 	case "l":
 		m.ToggleLang()
+	case "up", "k":
+		m.scrollPane("timeline_diff", -1, m.maxOffsetForPane("timeline_diff"))
+	case "down", "j":
+		m.scrollPane("timeline_diff", 1, m.maxOffsetForPane("timeline_diff"))
+	case "pgup":
+		m.scrollPane("timeline_diff", -6, m.maxOffsetForPane("timeline_diff"))
+	case "pgdown", "pgdn":
+		m.scrollPane("timeline_diff", 6, m.maxOffsetForPane("timeline_diff"))
+	case "home":
+		m.setPaneOffset("timeline_diff", 0)
+	case "end":
+		m.setPaneOffset("timeline_diff", m.maxOffsetForPane("timeline_diff"))
 	}
 	return m, nil
 }
@@ -108,6 +124,7 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 	case "esc", "e", "q":
 		m.ShowLifeReview = false
 		m.LifeReviewScroll = 0
+		return m, m.maybeResumeAutoPlay()
 	case "up", "k":
 		if m.LifeReviewScroll > 0 {
 			m.LifeReviewScroll--
@@ -116,7 +133,7 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 		m.LifeReviewScroll++
 	case "pgup":
 		m.LifeReviewScroll = maxInt(m.LifeReviewScroll-6, 0)
-	case "pgdown":
+	case "pgdown", "pgdn":
 		m.LifeReviewScroll += 6
 	case "home":
 		m.LifeReviewScroll = 0
@@ -496,7 +513,75 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 			}
 		}
 
-		// 7. Chronicle Highlights
+		// 7. Crime, Justice & Syndicate / Civic Office / Retirement Pension
+		hasCrime := view.Crime.LegalStatusText != "" && (view.Crime.ConvictionsCount > 0 || view.Crime.TotalPrisonMonths > 0 || view.Crime.SyndicateRankText != "" || view.Crime.InWITSEC)
+		if hasCrime {
+			content = append(content, contentRule, sectionHdr("Justice, Crime & Syndicate", "Право, судимости и синдикат"))
+			crimeKV := []KVItem{
+				{Label: pickLang(ru, "Legal Status:", "Статус:"), Value: view.Crime.LegalStatusText},
+				{Label: pickLang(ru, "Convictions:", "Судимости:"), Value: fmt.Sprintf("%d", view.Crime.ConvictionsCount)},
+			}
+			if view.Crime.TotalPrisonMonths > 0 {
+				crimeKV = append(crimeKV, KVItem{
+					Label: pickLang(ru, "Prison Served:", "Отбыто срока:"),
+					Value: sim.FormatHumanDuration(view.Crime.TotalPrisonMonths, m.Lang),
+				})
+			}
+			if view.Crime.SyndicateRankText != "" {
+				synVal := view.Crime.SyndicateRankText
+				if view.Crime.SyndicateArchText != "" {
+					synVal += " · " + view.Crime.SyndicateArchText
+				}
+				crimeKV = append(crimeKV, KVItem{
+					Label: pickLang(ru, "Syndicate:", "Синдикат:"),
+					Value: synVal,
+				})
+			}
+			if view.Crime.InWITSEC {
+				crimeKV = append(crimeKV, KVItem{
+					Label: pickLang(ru, "WITSEC:", "Защита свидетелей:"),
+					Value: pickLang(ru, "Active", "Активна"),
+				})
+			}
+			content = append(content, RenderKVGrid2Col(crimeKV, contentW, m.Theme.Label, m.Theme.Warning)...)
+		}
+
+		if view.Civic.PeakRung > 0 || view.Civic.ExecTermsServed > 0 || view.Civic.CurrentTitleText != "" {
+			content = append(content, contentRule, sectionHdr("Civic Office & Governance", "Госслужба и политика"))
+			civTitle := view.Civic.CurrentTitleText
+			if civTitle == "" {
+				civTitle = pickLang(ru, "Former Officeholder", "Экс-чиновник")
+			}
+			civKV := []KVItem{
+				{Label: pickLang(ru, "Office:", "Должность:"), Value: civTitle},
+				{Label: pickLang(ru, "Peak Rung:", "Макс. ранг:"), Value: fmt.Sprintf("R%d", view.Civic.PeakRung)},
+			}
+			if view.Civic.TrackText != "" {
+				civKV = append(civKV, KVItem{Label: pickLang(ru, "Track:", "Система:"), Value: view.Civic.TrackText})
+			}
+			if view.Civic.ExecTermsServed > 0 {
+				civKV = append(civKV, KVItem{Label: pickLang(ru, "Terms Served:", "Сроков у власти:"), Value: fmt.Sprintf("%d", view.Civic.ExecTermsServed)})
+			}
+			content = append(content, RenderKVGrid2Col(civKV, contentW, m.Theme.Label, m.Theme.Positive)...)
+		}
+
+		if view.AgeYears >= 18 {
+			ret := m.Engine.QueryRetirement(m.Lang)
+			content = append(content, contentRule, sectionHdr("State Pension & Retirement", "Пенсия и накопления"))
+			retStatus := pickLang(ru, fmt.Sprintf("Accruing (Age %d+)", ret.StatRetireAge), fmt.Sprintf("Накопление (с %d л.)", ret.StatRetireAge))
+			if ret.Retired {
+				retStatus = pickLang(ru, "Retired", "На пенсии")
+			}
+			penKV := []KVItem{
+				{Label: pickLang(ru, "Status:", "Статус:"), Value: retStatus},
+				{Label: pickLang(ru, "Projected Pension:", "Пенсия/мес.:"), Value: ret.CurrentProjText + perMo},
+				{Label: pickLang(ru, "Totalized Service:", "Общий стаж:"), Value: sim.FormatHumanDuration(ret.TotalizedMonths, m.Lang)},
+				{Label: pickLang(ru, "Ret. Balance:", "Пенс. счета:"), Value: ret.TotalRetBalanceText},
+			}
+			content = append(content, RenderKVGrid2Col(penKV, contentW, m.Theme.Label, m.Theme.Value)...)
+		}
+
+		// 8. Chronicle Highlights
 		content = append(content, contentRule, sectionHdr("Chronicle Highlights", "Хроника ключевых событий"))
 		if len(view.Highlights) == 0 {
 			content = append(content, WrapStyledLines(pickLang(ru, "No chronicle entries yet.", "Записей хроники пока нет."), contentW, m.Theme.Muted)...)
@@ -548,7 +633,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	m.addHit(startX+maxInt(innerW-cw, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		mod.ShowLifeReview = false
 		mod.LifeReviewScroll = 0
-		return nil
+		return mod.maybeResumeAutoPlay()
 	})
 	return ClampFrame(placed, width, height)
 }

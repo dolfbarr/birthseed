@@ -133,6 +133,16 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		tenorBtn = fmt.Sprintf("[T: %s]", tenorLbl)
 		sellBondBtn = pickLang(ru, "[X: Sell Bond]", "[X: Прод. обл.]")
 	}
+	if totalWideW := ansi.StringWidth(easyBtn) + ansi.StringWidth(buyBtn) + ansi.StringWidth(sellBtn) + ansi.StringWidth(bondBtn) + ansi.StringWidth(tenorBtn) + ansi.StringWidth(sellBondBtn) + 10; !compact && totalWideW > width {
+		sep = " "
+		if ansi.StringWidth(easyBtn)+ansi.StringWidth(buyBtn)+ansi.StringWidth(sellBtn)+ansi.StringWidth(bondBtn)+ansi.StringWidth(tenorBtn)+ansi.StringWidth(sellBondBtn)+5 > width {
+			easyBtn = pickLang(ru, "[M: Easy]", "[M: Прост.]")
+			buyBtn = pickLang(ru, "[B: Buy]", "[B: Куп.]")
+			sellBtn = pickLang(ru, "[S: Sell]", "[S: Прод.]")
+			bondBtn = pickLang(ru, "[O: Bond]", "[O: Обл.]")
+			sellBondBtn = pickLang(ru, "[X: SellB]", "[X: Пр.обл]")
+		}
+	}
 	canSellSelected := m.MarketCursor < len(mkts.Equities) && mkts.Equities[m.MarketCursor].OwnedMillis > 0
 	sellStyle := m.Theme.Locked
 	if canSellSelected {
@@ -894,6 +904,17 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	civicBtn := m.tr("ui.world.btn_civic")
 	forkBtn := pickLang(ru, "[K: Fork]", "[K: Ветка]")
 	diffBtn := pickLang(ru, "[D: Compare]", "[D: Сравнить]")
+	sep := "  "
+	if compact {
+		sep = " "
+		searchBtn = pickLang(ru, "[G:World]", "[G:Мир]")
+		moveBtn = pickLang(ru, "[R:Move]", "[R:Ехать]")
+		visasBtn = pickLang(ru, "[V:Visa]", "[V:Визы]")
+		ictBtn = "[T:ICT]"
+		civicBtn = pickLang(ru, "[O:Civ]", "[O:Гос]")
+		forkBtn = pickLang(ru, "[K:Fk]", "[K:Вт]")
+		diffBtn = pickLang(ru, "[D:Df]", "[D:Ср]")
+	}
 	m.CityCursor = clampInt(m.CityCursor, 0, maxInt(len(world.Cities)-1, 0))
 	canRelocateSelected := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent && world.Cities[m.CityCursor].EligibleNow
 	canRequestSelectedICT := m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent && world.Cities[m.CityCursor].CanRequestICT
@@ -909,37 +930,47 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	if !canRequestSelectedICT {
 		ictStyle = m.Theme.Locked
 	}
+	if !compact {
+		totalW := ansi.StringWidth(searchBtn) + ansi.StringWidth(moveBtn) + ansi.StringWidth(visasBtn) + ansi.StringWidth(ictBtn) + ansi.StringWidth(civicBtn) + 8
+		if m.IsSandboxMode() {
+			totalW += ansi.StringWidth(forkBtn) + ansi.StringWidth(diffBtn) + 4
+		}
+		if totalW > width {
+			sep = " "
+		}
+	}
 	var bar string
 	if m.IsSandboxMode() {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn) + "  " + m.Theme.Badge.Render(civicBtn) + "  " + m.Theme.Badge.Render(forkBtn) + "  " + m.Theme.Muted.Render(diffBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(forkBtn) + sep + m.Theme.Muted.Render(diffBtn)
 	} else {
-		bar = m.Theme.Badge.Render(searchBtn) + "  " + moveStyle.Render(moveBtn) + "  " + m.Theme.Badge.Render(visasBtn) + "  " + ictStyle.Render(ictBtn) + "  " + m.Theme.Badge.Render(civicBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn)
 	}
 	hint := ClampLine(bar, width)
 
+	sepW := ansi.StringWidth(sep)
 	ax := 0
 	sw := ansi.StringWidth(searchBtn)
-	m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { mod.Playing = false; mod.OpenGlobalSearch(); return nil })
-	ax += sw + 2
+	m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { mod.OpenGlobalSearch(); return nil })
+	ax += sw + sepW
 	mw := ansi.StringWidth(moveBtn)
 	if canRelocateSelected {
 		m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("r"); return cmd })
 	}
-	ax += mw + 2
+	ax += mw + sepW
 	vw := ansi.StringWidth(visasBtn)
 	selISOCopy := selectedISO
 	m.addHit(ax, topY, ax+vw-1, topY, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(selISOCopy); return nil })
-	ax += vw + 2
+	ax += vw + sepW
 	tw := ansi.StringWidth(ictBtn)
 	m.addHit(ax, topY, ax+tw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("t"); return cmd })
-	ax += tw + 2
+	ax += tw + sepW
 	cw := ansi.StringWidth(civicBtn)
 	m.addHit(ax, topY, ax+cw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("o"); return cmd })
 	if m.IsSandboxMode() {
-		ax += cw + 2
+		ax += cw + sepW
 		fw := ansi.StringWidth(forkBtn)
 		m.addHit(ax, topY, ax+fw-1, topY, func(mod *Model) tea.Cmd { mod.ForkTimeline(); return nil })
-		ax += fw + 2
+		ax += fw + sepW
 		dw := ansi.StringWidth(diffBtn)
 		m.addHit(ax, topY, ax+dw-1, topY, func(mod *Model) tea.Cmd { mod.OpenTimelineDiff(); return nil })
 	}

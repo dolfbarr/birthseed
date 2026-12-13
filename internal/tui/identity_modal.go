@@ -13,7 +13,18 @@ import (
 	"worldline/internal/sim"
 )
 
-const identityModalRowCount = 9
+const identityModalRowCount = 10
+
+var identityNamePresets = []struct {
+	en, ru string
+}{
+	{"Alex Mercer", "Алекс Мерсер"},
+	{"Elena Vance", "Елена Ванс"},
+	{"Samir Patel", "Самир Патель"},
+	{"Nora Lindqvist", "Нора Линдквист"},
+	{"Daniel Novak", "Даниэль Новак"},
+	{"Sofia Rossi", "София Росси"},
+}
 
 var identityReligionCycle = []struct {
 	id, en, ru string
@@ -49,10 +60,13 @@ var identityGenderCycle = []struct {
 
 // OpenIdentityModal opens the Identity, Heritage, Beliefs & Host Law modal.
 func (m *Model) OpenIdentityModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowIdentityModal = true
 	m.IdentityModalNotice = ""
 	m.IdentityModalCursor = clampInt(m.IdentityModalCursor, 0, identityModalRowCount-1)
+	if len(identityNamePresets) > 0 {
+		m.IdentityModalNameIdx = clampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
+	}
 	if len(identityReligionCycle) > 0 {
 		m.IdentityModalRelIdx = clampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
 	}
@@ -98,6 +112,11 @@ func (m *Model) identityActionCommand(ov sim.IdentityOverviewDTO, row int) (kern
 	case 8:
 		raw, _ := sim.MarshalPayload(sim.EnterCivilUnionPayload{TargetID: ov.HostLaw.CivilUnionTargetID})
 		return kernel.CommandEnvelope{Type: sim.CmdEnterCivilUnion, Payload: raw}, true
+	case 9:
+		nIdx := clampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
+		preset := identityNamePresets[nIdx]
+		raw, _ := sim.MarshalPayload(sim.ChangeNamePayload{FullNameEN: preset.en, FullNameRU: preset.ru})
+		return kernel.CommandEnvelope{Type: sim.CmdChangeName, Payload: raw}, true
 	default:
 		return kernel.CommandEnvelope{}, false
 	}
@@ -111,7 +130,7 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 	case "esc", "q":
 		m.ShowIdentityModal = false
 		m.IdentityModalNotice = ""
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -134,6 +153,9 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 		case 6:
 			m.IdentityModalTransIdx = (m.IdentityModalTransIdx - 1 + len(identityTransitionCycle)) % len(identityTransitionCycle)
 			m.IdentityModalNotice = ""
+		case 9:
+			m.IdentityModalNameIdx = (m.IdentityModalNameIdx - 1 + len(identityNamePresets)) % len(identityNamePresets)
+			m.IdentityModalNotice = ""
 		}
 		return m, nil
 	case "right", "l":
@@ -146,6 +168,9 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.IdentityModalNotice = ""
 		case 6:
 			m.IdentityModalTransIdx = (m.IdentityModalTransIdx + 1) % len(identityTransitionCycle)
+			m.IdentityModalNotice = ""
+		case 9:
+			m.IdentityModalNameIdx = (m.IdentityModalNameIdx + 1) % len(identityNamePresets)
 			m.IdentityModalNotice = ""
 		}
 		return m, nil
@@ -225,9 +250,11 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 	relIdx := clampInt(m.IdentityModalRelIdx, 0, len(identityReligionCycle)-1)
 	trIdx := clampInt(m.IdentityModalTransIdx, 0, len(identityTransitionCycle)-1)
 	genIdx := clampInt(m.IdentityModalGenderIdx, 0, len(identityGenderCycle)-1)
+	nameIdx := clampInt(m.IdentityModalNameIdx, 0, len(identityNamePresets)-1)
 	relOpt := identityReligionCycle[relIdx]
 	trOpt := identityTransitionCycle[trIdx]
 	genOpt := identityGenderCycle[genIdx]
+	nameOpt := identityNamePresets[nameIdx]
 
 	rows := []struct {
 		en, ru  string
@@ -244,6 +271,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 		{fmt.Sprintf("Transition -> < %s >", trOpt.en), fmt.Sprintf("Транзиция -> < %s >", trOpt.ru), ov.AgeYears >= 16, ov.TransitionLabel, ov.TransitionLabel},
 		{"Toggle Discreet Mode (Partner)", "Приватный режим пары", ov.HostLaw.CanDiscreetToggle, pickLang(false, "Toggle", ""), pickLang(true, "", "Перекл.")},
 		{"Register Civil Union", "Оформить гражданский союз", ov.HostLaw.CanCivilUnion, ov.HostLaw.CivilUnionTargetName, ov.HostLaw.CivilUnionTargetName},
+		{fmt.Sprintf("Change Legal Name -> < %s >", nameOpt.en), fmt.Sprintf("Сменить имя -> < %s >", nameOpt.ru), ov.AgeYears >= 18, "Left/Right", "Влево/Вправо"},
 	}
 
 	buildBody := func(w int) ([]string, []PaneHit, []int) {
@@ -294,7 +322,7 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 			}
 			lbl := pickLang(ru, r.en, r.ru)
 			badge := pickLang(ru, r.badgeEN, r.badgeRU)
-			if i == 6 && r.avail {
+			if i == 7 && r.avail {
 				if ov.HostLaw.DiscreetActive {
 					badge = pickLang(ru, "Discreet ON", "Приватно ВКЛ")
 				} else {

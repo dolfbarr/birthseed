@@ -117,7 +117,7 @@ func (m *Model) cycleMortTier(delta int) {
 
 // OpenMortgageModal opens the on-demand Residential & Commercial Property Purchase & Mortgage configurator modal.
 func (m *Model) OpenMortgageModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowMortgageModal = true
 	m.MortPresetCursor = 0
 	m.MortIsPrimary = true
@@ -298,14 +298,33 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		if rt == modern.RateTypeVariable {
 			rateTxt = pickLang(ru, "5/1 ARM Variable", "Плавающая (5/1 ARM)")
 		}
-		cfgLine := fmt.Sprintf("[C: %s] · [G: %s] · [V: %s] · [L: %d%s]",
-			mortClassLabel(cls, ru), mortTierLabel(cls, tier, ru), rateTxt, term/12, pickLang(ru, "y", " л."))
+		pC := fmt.Sprintf("[C: %s]", mortClassLabel(cls, ru))
+		pG := fmt.Sprintf("[G: %s]", mortTierLabel(cls, tier, ru))
+		pV := fmt.Sprintf("[V: %s]", rateTxt)
+		pL := fmt.Sprintf("[L: %d%s]", term/12, pickLang(ru, "y", " л."))
+		cfgSep := " · "
+		cfgLine := pC + cfgSep + pG + cfgSep + pV + cfgSep + pL
 		cfgRelY := len(lines)
 		lines = append(lines, m.Theme.Badge.Render(FitWidth(cfgLine, innerW)))
-		hits = append(hits, hitSpec{
-			relX: 0, relY: cfgRelY, w: innerW,
-			cb: func(mod *Model) tea.Cmd { mod.cycleMortTier(1); return nil },
-		})
+		sepW := ansi.StringWidth(cfgSep)
+		cx := 0
+		wC := ansi.StringWidth(pC)
+		wG := ansi.StringWidth(pG)
+		wV := ansi.StringWidth(pV)
+		wL := ansi.StringWidth(pL)
+		addCfgHit := func(w int, cb func(*Model) tea.Cmd) {
+			if cx < innerW && w > 0 {
+				hits = append(hits, hitSpec{
+					relX: cx, relY: cfgRelY, w: minInt(w, innerW-cx),
+					cb: cb,
+				})
+			}
+			cx += w + sepW
+		}
+		addCfgHit(wC, func(mod *Model) tea.Cmd { mod.cycleMortClass(); return nil })
+		addCfgHit(wG, func(mod *Model) tea.Cmd { mod.cycleMortTier(1); return nil })
+		addCfgHit(wV, func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("v"); return cmd })
+		addCfgHit(wL, func(mod *Model) tea.Cmd { _, cmd := mod.handleMortgageModalKey("l"); return cmd })
 
 		pmiBadge := ""
 		if quote.PMISpread > 0 {
@@ -400,6 +419,11 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			})
 		}
 
+		dtiTip := WrapStyledLines(m.tr("ui.tip.dti"), innerW, m.Theme.Muted)
+		if compact && len(dtiTip) > 2 {
+			dtiTip = []string{m.Theme.Muted.Render(FitWidth(TruncateTail(m.tr("ui.tip.dti"), innerW, m.Theme.ASCII), innerW))}
+		}
+		lines = append(lines, dtiTip...)
 		lines = append(lines, m.Theme.RuleLine(innerW))
 
 		notice := m.MortNotice

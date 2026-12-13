@@ -27,7 +27,7 @@ var contraceptionOrder = []string{
 
 // OpenContraceptionModal opens the Contraception & Family Planning modal ([K]).
 func (m *Model) OpenContraceptionModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowContraceptionModal = true
 	m.ContraceptionModalNotice = ""
 	m.ContraceptionModalCursor = 0

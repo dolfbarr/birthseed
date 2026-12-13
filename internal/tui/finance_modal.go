@@ -51,7 +51,7 @@ func (m *Model) activeFinancePartner(soc sim.SocialView) *sim.SocialContactRow {
 
 // OpenFinanceModal opens the 4-scheme Household Finances & Partner Support modal.
 func (m *Model) OpenFinanceModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowFinanceModal = true
 	m.FinanceModalNotice = ""
 	m.FinanceModalCursor = 0

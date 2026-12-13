@@ -19,6 +19,7 @@ const settingsRowCount = 13
 
 // OpenSettingsModal opens the persistent Settings modal ([F2]) from either the Launch Screen or active gameplay.
 func (m *Model) OpenSettingsModal() {
+	m.pauseForModal()
 	m.ShowSettings = true
 	m.SettingsCursor = clampInt(m.SettingsCursor, 0, settingsRowCount-1)
 	m.SettingsNotice = ""
@@ -180,9 +181,12 @@ func (m *Model) saveSettingsToDisk() {
 func (m *Model) handleSettingsModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
 	switch key {
+	case "ctrl+c":
+		m.Quitting = true
+		return m, tea.Quit
 	case "esc", "f2":
 		m.ShowSettings = false
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case "up":
 		m.SettingsCursor = (m.SettingsCursor - 1 + settingsRowCount) % settingsRowCount
 		return m, nil

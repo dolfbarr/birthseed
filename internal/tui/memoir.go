@@ -30,6 +30,7 @@ func (m *Model) ToggleBookMode() {
 
 // OpenMemoirReader opens the full-screen Book-Style Memoir Reader modal overlay.
 func (m *Model) OpenMemoirReader() {
+	m.pauseForModal()
 	m.ShowMemoirReader = true
 	m.MemoirScroll = 0
 	m.setPaneOffset("memoir_body", 0)
@@ -117,6 +118,7 @@ func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "esc", "q":
 		m.ShowMemoirReader = false
+		return m, m.maybeResumeAutoPlay()
 	case "l":
 		m.ToggleLang()
 	case "s":
@@ -130,7 +132,7 @@ func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 	case "pgup":
 		m.scrollPane("memoir_body", -8, m.maxOffsetForPane("memoir_body"))
 		m.MemoirScroll = m.PaneScroll["memoir_body"]
-	case "pgdn":
+	case "pgdown", "pgdn":
 		m.scrollPane("memoir_body", 8, m.maxOffsetForPane("memoir_body"))
 		m.MemoirScroll = m.PaneScroll["memoir_body"]
 	case "left", "shift+tab":

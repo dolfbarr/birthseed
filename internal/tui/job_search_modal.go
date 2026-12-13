@@ -15,7 +15,7 @@ import (
 
 // OpenJobSearchModal opens the on-demand Job Search & Open Vacancies modal (RTM #44).
 func (m *Model) OpenJobSearchModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowJobSearchModal = true
 	m.JobModalNotice = ""
 	if m.Engine != nil {

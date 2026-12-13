@@ -47,7 +47,7 @@ func (m *Model) activeDisputeContext() (sim.SocialView, kernel.EntityID, *sim.So
 
 // OpenDisputeModal opens the 6-action Active Dispute & Reconciliation modal.
 func (m *Model) OpenDisputeModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowDisputeModal = true
 	m.DisputeModalNotice = ""
 	m.DisputeModalCursor = 0

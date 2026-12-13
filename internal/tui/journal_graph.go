@@ -15,7 +15,7 @@ import (
 
 // OpenJournalGraph opens the Visual Life Journal Progress Graph overlay anchored at the latest recorded point.
 func (m *Model) OpenJournalGraph() {
-	m.Playing = false
+	m.pauseForModal()
 	ch := m.Engine.QueryCharacter(m.Lang)
 	m.ShowJournalGraph = true
 	m.GraphEventScroll = 0
@@ -33,6 +33,7 @@ func (m *Model) handleJournalGraphKey(key string) (tea.Model, tea.Cmd) {
 	case "esc", "j", "q":
 		m.ShowJournalGraph = false
 		m.GraphEventScroll = 0
+		return m, m.maybeResumeAutoPlay()
 	case "left":
 		if m.GraphCursor > 0 {
 			m.GraphCursor--

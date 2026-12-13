@@ -63,6 +63,7 @@ func (m *Model) activeActorExists() bool {
 
 // OpenAutopilotModal opens the Whole-Character Autopilot temperament & milestone modal.
 func (m *Model) OpenAutopilotModal() {
+	m.pauseForModal()
 	if m.activeActorExists() {
 		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
 		if hud.AutopilotPreset != "" {
@@ -167,9 +168,12 @@ func (m *Model) adjustAutopilotModalRow(row, delta int) {
 
 func (m *Model) handleAutopilotModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
+	case "ctrl+c":
+		m.Quitting = true
+		return m, tea.Quit
 	case "esc":
 		m.ShowAutopilotModal = false
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case "up":
 		m.AutopilotCursor = (m.AutopilotCursor - 1 + autopilotModalRowCount) % autopilotModalRowCount
 		return m, nil
@@ -345,10 +349,14 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if compact {
-		lines = append(lines, m.Theme.Footer.Render(FitWidth(m.tr("ui.autopilot.footer_compact"), innerW)))
+		if m.AutopilotNotice != "" {
+			lines = append(lines, m.Theme.Warning.Render(FitWidth(TruncateTail(m.AutopilotNotice, innerW, m.Theme.ASCII), innerW)))
+		} else {
+			lines = append(lines, m.Theme.Footer.Render(FitWidth(m.tr("ui.autopilot.footer_compact"), innerW)))
+		}
 	} else {
 		if m.AutopilotNotice != "" {
-			lines = append(lines, m.Theme.Warning.Render(FitWidth(m.AutopilotNotice, innerW)))
+			lines = append(lines, m.Theme.Warning.Render(FitWidth(TruncateTail(m.AutopilotNotice, innerW, m.Theme.ASCII), innerW)))
 		} else {
 			saveBtn := m.tr("ui.settings.save_btn")
 			btnRelY := len(lines)

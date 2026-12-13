@@ -15,9 +15,12 @@ import (
 
 // OpenCreditModal opens the Credit Score, Active Loans & Credit Line overlay ([C]).
 func (m *Model) OpenCreditModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowCreditModal = true
 	m.CreditNotice = ""
+	if m.CreditRefiTermMonths != 180 && m.CreditRefiTermMonths != 240 && m.CreditRefiTermMonths != 360 {
+		m.CreditRefiTermMonths = 240
+	}
 	if m.Engine != nil {
 		loans := m.Engine.QueryLoans(m.Lang)
 		m.CreditCursor = clampInt(m.CreditCursor, 0, maxInt(len(loans)-1, 0))
@@ -58,18 +61,44 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 			m.CreditNotice = ""
 		}
 		return m, nil
+	case "v":
+		if m.CreditRefiRateType == modern.RateTypeVariable {
+			m.CreditRefiRateType = modern.RateTypeFixed
+		} else {
+			m.CreditRefiRateType = modern.RateTypeVariable
+		}
+		m.CreditNotice = ""
+		return m, nil
+	case "l":
+		switch m.CreditRefiTermMonths {
+		case 180:
+			m.CreditRefiTermMonths = 240
+		case 240:
+			m.CreditRefiTermMonths = 360
+		default:
+			m.CreditRefiTermMonths = 180
+		}
+		m.CreditNotice = ""
+		return m, nil
 	case "r":
 		if len(loans) == 0 {
 			m.CreditNotice = pickLang(ru, "No active loan selected.", "Активный займ не выбран.")
 			return m, nil
 		}
 		sel := loans[m.CreditCursor]
-		nextType := modern.RateTypeFixed
-		if sel.RateType == modern.RateTypeFixed {
-			nextType = modern.RateTypeVariable
+		nextType := m.CreditRefiRateType
+		if nextType == "" {
+			nextType = modern.RateTypeFixed
+			if sel.RateType == modern.RateTypeFixed {
+				nextType = modern.RateTypeVariable
+			}
+		}
+		termMo := m.CreditRefiTermMonths
+		if termMo != 180 && termMo != 240 && termMo != 360 {
+			termMo = 240
 		}
 		raw, _ := sim.MarshalPayload(sim.RefinanceLoanPayload{
-			LoanID: sel.LoanID, RateType: nextType, TermMonths: 240,
+			LoanID: sel.LoanID, RateType: nextType, TermMonths: termMo,
 		})
 		env := kernel.CommandEnvelope{Type: sim.CmdRefinanceLoan, Payload: raw}
 		prev := m.Engine.Preview(m.Lang, env)
@@ -226,8 +255,8 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	} else {
 		perMo := pickLang(ru, "/mo", "/мес.")
 		maxVisible := len(loans)
-		if compact && maxVisible > 5 {
-			maxVisible = 5
+		if compact && maxVisible > 3 {
+			maxVisible = 3
 		}
 		startIdx := 0
 		if len(loans) > maxVisible {
@@ -275,6 +304,49 @@ func (m *Model) RenderCreditModal(width, height int) string {
 			}
 		}
 	}
+
+	refiRate := m.CreditRefiRateType
+	if refiRate == "" {
+		refiRate = modern.RateTypeFixed
+		if len(loans) > 0 && loans[m.CreditCursor].RateType == modern.RateTypeFixed {
+			refiRate = modern.RateTypeVariable
+		}
+	}
+	refiTerm := m.CreditRefiTermMonths
+	if refiTerm != 180 && refiTerm != 240 && refiTerm != 360 {
+		refiTerm = 240
+	}
+	rateLbl := pickLang(ru, "Fixed", "Фикс.")
+	if refiRate == modern.RateTypeVariable {
+		rateLbl = pickLang(ru, "ARM Variable", "Плав. ARM")
+	}
+	vPill := fmt.Sprintf("[V: %s]", rateLbl)
+	lPill := fmt.Sprintf("[L: %dm]", refiTerm)
+	if ru {
+		lPill = fmt.Sprintf("[L: %dм]", refiTerm)
+	}
+	refiCfgY := len(lines)
+	lines = append(lines, FitWidth(
+		m.Theme.Label.Render(pickLang(ru, "Refinance terms: ", "Условия реф.: "))+
+			m.Theme.Badge.Render(vPill)+" · "+m.Theme.Badge.Render(lPill),
+		innerW,
+	))
+	prefixW := ansi.StringWidth(pickLang(ru, "Refinance terms: ", "Условия реф.: "))
+	hits = append(hits,
+		hitSpec{
+			relX: prefixW, relY: refiCfgY, w: minInt(ansi.StringWidth(vPill), maxInt(innerW-prefixW, 0)),
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey("v"); return cmd },
+		},
+		hitSpec{
+			relX: prefixW + ansi.StringWidth(vPill) + 3, relY: refiCfgY, w: minInt(ansi.StringWidth(lPill), maxInt(innerW-prefixW-ansi.StringWidth(vPill)-3, 0)),
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCreditModalKey("l"); return cmd },
+		},
+	)
+	dtiLines := WrapStyledLines(m.tr("ui.tip.dti"), innerW, m.Theme.Muted)
+	if compact && len(dtiLines) > 1 {
+		dtiLines = []string{m.Theme.Muted.Render(FitWidth(TruncateTail(m.tr("ui.tip.dti"), innerW, m.Theme.ASCII), innerW))}
+	}
+	lines = append(lines, dtiLines...)
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	if m.CreditNotice != "" {

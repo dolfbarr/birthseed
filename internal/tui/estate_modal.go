@@ -34,7 +34,7 @@ var estateTermLifeCycle = []struct {
 
 // OpenEstateModal opens the v0.13.3 Formal Wills, Forced Heirship, Term Life & Business Handover modal.
 func (m *Model) OpenEstateModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowEstateModal = true
 	m.EstateNotice = ""
 	m.EstateModalCursor = clampInt(m.EstateModalCursor, 0, estateModalRowCount-1)

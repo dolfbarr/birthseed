@@ -266,6 +266,7 @@ type Model struct {
 	JournalScroll     int
 	MarketCursor      int
 	BondCursor        int
+	MarketsFocusBonds bool
 	BondTenorMonths   int
 	ProMarketsMode    bool
 	EasyMarketCursor  int
@@ -331,6 +332,8 @@ type Model struct {
 	ShowCreditModal          bool
 	CreditCursor             int
 	CreditNotice             string
+	CreditRefiRateType       string
+	CreditRefiTermMonths     int
 	ShowRetirementModal      bool
 	RetirementCursor         int
 	RetirementNotice         string
@@ -338,6 +341,10 @@ type Model struct {
 	CrimeCursor              int
 	CrimeTab                 int
 	CrimeNotice              string
+	CrimeLaunderMode         string
+	CrimeConvCursor          int
+	CrimeCrewRoleIdx         int
+	CrimeBribeRoleIdx        int
 	ShowCivicModal           bool
 	CivicCursor              int
 	CivicTab                 int
@@ -386,6 +393,7 @@ type Model struct {
 	IdentityModalRelIdx      int
 	IdentityModalTransIdx    int
 	IdentityModalGenderIdx   int
+	IdentityModalNameIdx     int
 	IdentityModalNotice      string
 	ShowFamilyPlanModal      bool
 	FamilyPlanModalCursor    int
@@ -576,9 +584,16 @@ func (m *Model) formatMoney(minor kernel.Amount, sourceCcy kernel.ResourceID) st
 
 // OpenLifeReview opens the styled native TUI Life Dossier modal.
 func (m *Model) OpenLifeReview() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowLifeReview = true
 	m.LifeReviewScroll = 0
+}
+
+func (m *Model) pauseForModal() {
+	if m.Playing {
+		m.Playing = false
+		m.ResumeAfterModal = true
+	}
 }
 
 func (m *Model) removeMinimized(kind MinimizedModalKind, refID string) {
@@ -1056,7 +1071,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.Playing = false
 			return m, nil
 		}
-		m.StepOneMonth()
+		m.AdvanceTurn()
 		if !m.Playing || m.isModalBlockingClock() {
 			m.Playing = false
 			return m, nil
@@ -1071,6 +1086,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return m.handleMouse(msg)
 	case tea.KeyMsg:
+		if msg.Type == tea.KeyCtrlC {
+			m.Quitting = true
+			return m, tea.Quit
+		}
 		if m.ShowAutopilotModal {
 			return m.handleAutopilotModalKey(NormalizeKey(msg))
 		}
@@ -1434,6 +1453,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	if m.ShowHelp {
 		if key == "?" || key == "f1" || key == "esc" || key == "enter" {
 			m.ShowHelp = false
+			return m, m.maybeResumeAutoPlay()
 		}
 		return m, nil
 	}
@@ -1468,17 +1488,18 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.Quitting = true
 		return m, tea.Quit
 	case "?", "f1":
-		m.Playing = false
+		m.pauseForModal()
 		m.ShowHelp = true
 		return m, nil
+	case "ctrl+l":
+		m.ToggleLang()
+		return m, nil
 	case "f2":
-		m.Playing = false
 		m.OpenSettingsModal()
 		return m, nil
 	case "ctrl+a":
 		return m, m.ToggleAutopilot()
 	case "/", "ctrl+p", "ctrl+k":
-		m.Playing = false
 		m.OpenActionsHub()
 		return m, nil
 	case "j":
@@ -1546,7 +1567,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.Playing = false
 		m.ResumeAfterModal = false
-		m.StepOneMonth()
+		m.AdvanceTurn()
 		return m, nil
 	}
 
@@ -2555,10 +2576,34 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		m.AutoInvestMode = (m.AutoInvestMode + 1) % 4
 		m.StatusMsg = pickLang(m.Lang == "ru", "Auto-Invest: ", "Автоинвест: ") + autoInvestLabel(m.AutoInvestMode, m.Lang == "ru")
 		return m, nil
+	case "left":
+		if m.ProMarketsMode {
+			m.MarketsFocusBonds = false
+		}
+		return m, nil
+	case "right":
+		if m.ProMarketsMode && len(mkts.Bonds) > 0 {
+			m.MarketsFocusBonds = true
+		}
+		return m, nil
+	case "[":
+		if m.BondCursor > 0 {
+			m.BondCursor--
+		}
+		return m, nil
+	case "]":
+		if m.BondCursor+1 < len(mkts.Bonds) {
+			m.BondCursor++
+		}
+		return m, nil
 	case "up":
 		if !m.ProMarketsMode {
 			if m.EasyMarketCursor > 0 {
 				m.EasyMarketCursor--
+			}
+		} else if m.MarketsFocusBonds {
+			if m.BondCursor > 0 {
+				m.BondCursor--
 			}
 		} else if m.MarketCursor > 0 {
 			m.MarketCursor--
@@ -2568,12 +2613,19 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 			if m.EasyMarketCursor < 2 {
 				m.EasyMarketCursor++
 			}
+		} else if m.MarketsFocusBonds {
+			if m.BondCursor+1 < len(mkts.Bonds) {
+				m.BondCursor++
+			}
 		} else if m.MarketCursor+1 < len(mkts.Equities) {
 			m.MarketCursor++
 		}
 	case "enter":
 		if !m.ProMarketsMode {
 			return m, m.triggerEasyInvest(m.EasyMarketCursor, mkts)
+		}
+		if m.MarketsFocusBonds && m.BondCursor < len(mkts.Bonds) {
+			return m.handleMarketsKey("o")
 		}
 		if m.MarketCursor < len(mkts.Equities) {
 			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
@@ -2616,9 +2668,14 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "o":
 		if m.BondCursor < len(mkts.Bonds) {
+			bondCcy := mkts.Bonds[m.BondCursor].Currency
+			principal := modern.ConvertCurrencyFX(m.Engine.State, 100_000, kernel.ReserveCurrency, bondCcy)
+			if principal < 10_000 {
+				principal = 10_000
+			}
 			raw, _ := sim.MarshalPayload(sim.BuyBondPayload{
 				CountryID:   mkts.Bonds[m.BondCursor].CountryID,
-				Principal:   100_000,
+				Principal:   principal,
 				TenorMonths: m.selectedBondTenor(),
 			})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
@@ -2693,7 +2750,15 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 	case "f":
 		m.ItemFinanceAuto = !m.ItemFinanceAuto
 		return m, nil
-	case "enter", "b":
+	case "enter":
+		if !m.ItemsFocusCatalog && totalOwned > 0 {
+			if m.ItemOwnedCursor >= len(items.OwnedItems) {
+				return m.handleItemsKey("r")
+			}
+			return m.handleItemsKey("s")
+		}
+		fallthrough
+	case "b":
 		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
 		if m.ItemCatalogCursor < len(catalog) {
 			sel := catalog[m.ItemCatalogCursor]
@@ -3227,7 +3292,7 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 
 // OpenPreviewImmediate opens the 3-part Action Preview modal immediately (used in headless tests & screenshots).
 func (m *Model) OpenPreviewImmediate(env kernel.CommandEnvelope) {
-	m.Playing = false
+	m.pauseForModal()
 	m.setPaneOffset("preview_body", 0)
 	cp := env
 	m.PendingCmd = &cp
@@ -3358,7 +3423,7 @@ func (m *Model) advanceTicks(n int64) {
 	}
 	m.syncActiveTimelineHead()
 
-	if !alive {
+	if !alive || res.PausedReason == "death" {
 		m.Playing = false
 		m.ResumeAfterModal = false
 		m.MinimizedModals = nil
@@ -3387,11 +3452,11 @@ func (m *Model) advanceTicks(n int64) {
 		}
 		return
 	}
-	if prevAge >= 0 && prevAge < 18 && nextAge >= 18 && !hud.AutopilotEnabled {
+	if res.PausedReason == "coming_of_age" || (prevAge >= 0 && prevAge < 18 && nextAge >= 18 && !hud.AutopilotEnabled) {
 		m.Playing = false
 		m.StatusMsg = pickLang(m.Lang == "ru", "Turned 18 — Career & Money unlocked!", "Исполнилось 18 лет — открыты Карьера и финансы!")
 	}
-	if res.PausedByInterrupt && len(ws.PendingInterrupts) > 0 {
+	if (res.PausedByInterrupt || res.PausedReason == "interrupt") && len(ws.PendingInterrupts) > 0 {
 		if wasPlaying {
 			m.ResumeAfterModal = true
 		}
@@ -3401,7 +3466,7 @@ func (m *Model) advanceTicks(n int64) {
 		return
 	}
 	// Present brand-new Opportunities automatically as decision modals (just like Life Events).
-	if nextAge >= 18 && len(ws.Opportunities) > 0 && m.ActiveOppID == "" && !m.ShowEndScreen && !hud.AutopilotEnabled {
+	if (res.PausedReason == "opportunity" || nextAge >= 18) && len(ws.Opportunities) > 0 && m.ActiveOppID == "" && !m.ShowEndScreen && !hud.AutopilotEnabled {
 		if m.SeenOppIDs == nil {
 			m.SeenOppIDs = make(map[string]bool)
 		}
@@ -3515,7 +3580,16 @@ func (m *Model) cycleCadence() {
 		next = "1m"
 	}
 	raw, _ := sim.MarshalPayload(sim.SetCadencePayload{Cadence: next})
-	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
+	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw}); err == nil {
+		switch next {
+		case "1m":
+			m.StatusMsg = pickLang(m.Lang == "ru", "Turn cadence: 1m (Monthly)", "Темп хода: 1м (Ежемесячно)")
+		case "3m":
+			m.StatusMsg = pickLang(m.Lang == "ru", "Turn cadence: 3m (Quarterly)", "Темп хода: 3м (Поквартально)")
+		case "12m":
+			m.StatusMsg = pickLang(m.Lang == "ru", "Turn cadence: 12m (Annual)", "Темп хода: 12м (Ежегодно)")
+		}
+	}
 }
 
 func (m *Model) setFocusDirect(f kernel.FocusMode) {

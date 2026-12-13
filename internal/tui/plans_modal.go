@@ -20,7 +20,7 @@ type planModalEntry struct {
 
 // OpenPlansModal opens the Surface 3 modal for recurring cancellable plans and insurance policies (RTM #64).
 func (m *Model) OpenPlansModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowPlansModal = true
 	m.PlansModalNotice = ""
 	if m.Engine != nil {

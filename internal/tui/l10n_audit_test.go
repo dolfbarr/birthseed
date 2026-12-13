@@ -45,8 +45,18 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 	}
 
 	var violations []string
-	checkFrame := func(lang, screen string, frame string) {
+	checkFrame := func(lang, screen string, frame string, vp [2]int) {
 		plain := ansi.Strip(frame)
+		lines := strings.Split(plain, "\n")
+		if len(lines) > vp[1] {
+			violations = append(violations, fmt.Sprintf("[%s] %s exceeds viewport height %d > %d", lang, screen, len(lines), vp[1]))
+		}
+		for li, ln := range lines {
+			if w := ansi.StringWidth(ln); w > vp[0] {
+				violations = append(violations, fmt.Sprintf("[%s] %s line %d exceeds width %d > %d", lang, screen, li+1, w, vp[0]))
+				break
+			}
+		}
 		if strings.Contains(plain, "[missing:") {
 			violations = append(violations, fmt.Sprintf("[%s] %s contains [missing:]", lang, screen))
 		}
@@ -77,7 +87,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 				"ACOG", "Крио=true", "Крио=false",
 			} {
 				if strings.Contains(plain, enLeak) {
-					violations = append(violations, fmt.Sprintf("[ru] %s leaks English/mixed UI string %q", screen, enLeak))
+					violations = append(violations, fmt.Sprintf("[%s] %s leaks English/mixed UI string %q", lang, screen, enLeak))
 				}
 			}
 		}
@@ -86,57 +96,10 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 	viewports := [][2]int{{120, 36}, {80, 24}}
 	for _, lang := range []string{"en", "ru"} {
 		m := NewModel(eng, Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36})
+		// Create a sandbox timeline fork so TimelineDiff renders live branch deltas.
+		m.ForkTimeline()
 
-		// Desktop tabs & Inspector Drawer
-		for _, vp := range viewports {
-			_, _ = m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
-			tag := fmt.Sprintf("%dx%d", vp[0], vp[1])
-
-			m.ShowDrawer = false
-			m.ActiveTab = TabDesk
-			checkFrame(lang, "TabDesk/"+tag, m.View())
-
-			m.ShowDrawer = true
-			checkFrame(lang, "TabDesk+Drawer/"+tag, m.View())
-			m.ShowDrawer = false
-
-			for subIdx, subTab := range []Tab{TabCareer, TabBusiness, TabMarkets, TabItems, TabCashflow} {
-				m.ActiveTab = subTab
-				m.MoneySubTab = subIdx
-				checkFrame(lang, fmt.Sprintf("TabCareer.sub%d/%s", subIdx, tag), m.View())
-			}
-
-			m.ActiveTab = TabSocial
-			for sub := 0; sub < 2; sub++ {
-				m.WorldSubTab = sub
-				checkFrame(lang, fmt.Sprintf("TabSocial.sub%d/%s", sub, tag), m.View())
-			}
-		}
-		_, _ = m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
-
-		// Launch Fork screen (Random & Custom)
-		m.ShowLaunchFork = true
-		m.LaunchMode = modern.LaunchModeRandomBirth
-		checkFrame(lang, "LaunchFork.Random", m.View())
-		m.LaunchMode = modern.LaunchModeCustomBirth
-		checkFrame(lang, "LaunchFork.Custom", m.View())
-		m.ShowLaunchFork = false
-
-		// Help Modal
-		m.ShowHelp = true
-		checkFrame(lang, "HelpModal", m.View())
-		m.ShowHelp = false
-
-		// Actions Hub across every category
-		m.OpenActionsHub()
-		hub := eng.QueryActionsHub(lang, sim.ActionHubContext{})
-		for ci := range hub.Categories {
-			m.HubCategoryIdx = ci
-			checkFrame(lang, fmt.Sprintf("ActionsHub.cat%d", ci), m.View())
-		}
-		m.ShowActionsHub = false
-
-		// Modals
+		// Modals list (audited at BOTH 120x36 and 80x24)
 		openers := []struct {
 			name string
 			open func()
@@ -170,20 +133,70 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"CrimeModal/Syndicate", func() { m.CrimeTab = 1; m.OpenCrimeModal() }, func() { m.ShowCrimeModal = false; m.CrimeTab = 0 }},
 			{"CivicModal/Ladder", func() { m.CivicTab = 0; m.OpenCivicModal() }, func() { m.ShowCivicModal = false }},
 			{"CivicModal/Policy", func() { m.CivicTab = 1; m.OpenCivicModal() }, func() { m.ShowCivicModal = false; m.CivicTab = 0 }},
-		}
-		for _, op := range openers {
-			op.open()
-			checkFrame(lang, op.name, m.View())
-			op.quit()
+			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.ShowDiff = false }},
 		}
 
-		// Transition Step Preview Modal
-		trRaw, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: "clinical_care", TargetGender: modern.GenderNonBinary})
-		trEnv := kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: trRaw}
-		m.OpenPreviewImmediate(trEnv)
-		checkFrame(lang, "Preview.TransitionStep", m.View())
-		m.ActivePreview = nil
-		m.PendingCmd = nil
+		// Desktop tabs, Inspector Drawer, LaunchFork, HelpModal, ActionsHub & ALL 28+ Modals at BOTH 120x36 & 80x24
+		for _, vp := range viewports {
+			_, _ = m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			tag := fmt.Sprintf("%dx%d", vp[0], vp[1])
+
+			m.ShowDrawer = false
+			m.ActiveTab = TabDesk
+			checkFrame(lang, "TabDesk/"+tag, m.View(), vp)
+
+			m.ShowDrawer = true
+			checkFrame(lang, "TabDesk+Drawer/"+tag, m.View(), vp)
+			m.ShowDrawer = false
+
+			for subIdx, subTab := range []Tab{TabCareer, TabBusiness, TabMarkets, TabItems, TabCashflow} {
+				m.ActiveTab = subTab
+				m.MoneySubTab = subIdx
+				checkFrame(lang, fmt.Sprintf("TabCareer.sub%d/%s", subIdx, tag), m.View(), vp)
+			}
+
+			m.ActiveTab = TabSocial
+			for sub := 0; sub < 2; sub++ {
+				m.WorldSubTab = sub
+				checkFrame(lang, fmt.Sprintf("TabSocial.sub%d/%s", sub, tag), m.View(), vp)
+			}
+
+			// Launch Fork screen (Random & Custom)
+			m.ShowLaunchFork = true
+			m.LaunchMode = modern.LaunchModeRandomBirth
+			checkFrame(lang, "LaunchFork.Random/"+tag, m.View(), vp)
+			m.LaunchMode = modern.LaunchModeCustomBirth
+			checkFrame(lang, "LaunchFork.Custom/"+tag, m.View(), vp)
+			m.ShowLaunchFork = false
+
+			// Help Modal
+			m.ShowHelp = true
+			checkFrame(lang, "HelpModal/"+tag, m.View(), vp)
+			m.ShowHelp = false
+
+			// Actions Hub across every category
+			m.OpenActionsHub()
+			hub := eng.QueryActionsHub(lang, sim.ActionHubContext{})
+			for ci := range hub.Categories {
+				m.HubCategoryIdx = ci
+				checkFrame(lang, fmt.Sprintf("ActionsHub.cat%d/%s", ci, tag), m.View(), vp)
+			}
+			m.ShowActionsHub = false
+
+			for _, op := range openers {
+				op.open()
+				checkFrame(lang, op.name+"/"+tag, m.View(), vp)
+				op.quit()
+			}
+
+			// Transition Step Preview Modal
+			trRaw, _ := sim.MarshalPayload(sim.TransitionStepPayload{Step: "clinical_care", TargetGender: modern.GenderNonBinary})
+			trEnv := kernel.CommandEnvelope{Type: sim.CmdTransitionStep, Payload: trRaw}
+			m.OpenPreviewImmediate(trEnv)
+			checkFrame(lang, "Preview.TransitionStep/"+tag, m.View(), vp)
+			m.ActivePreview = nil
+			m.PendingCmd = nil
+		}
 	}
 
 	if len(violations) > 0 {

@@ -54,6 +54,16 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	premBtn := pickLang(ru, "[P: Premises]", "[P: Помещение]")
 	loanBtn := pickLang(ru, "[T: Credit]", "[T: Кредит]")
 	sellBtn := pickLang(ru, "[X: Sell]", "[X: Продать]")
+	sep := "  "
+	if compact {
+		sep = " "
+		startBtn = pickLang(ru, "[Enter:Start]", "[Enter:Старт]")
+		mgrStartBtn = pickLang(ru, "[M:+Mgr]", "[M:+Дир]")
+		gmBtn = pickLang(ru, "[G:Mgr]", "[G:Дир]")
+		premBtn = pickLang(ru, "[P:Prem]", "[P:Пом]")
+		loanBtn = pickLang(ru, "[T:Debt]", "[T:Кред]")
+		sellBtn = pickLang(ru, "[X:Sell]", "[X:Прод]")
+	}
 	startStyle := m.Theme.Positive
 	if !canSelfStart {
 		startStyle = m.Theme.Locked
@@ -62,35 +72,45 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	if !canAffordSeed {
 		mgrStyle = m.Theme.Locked
 	}
-	bar := startStyle.Render(startBtn) + "  " + mgrStyle.Render(mgrStartBtn)
+	if !compact {
+		totalW := ansi.StringWidth(startBtn) + ansi.StringWidth(mgrStartBtn) + 2
+		if len(bizList) > 0 {
+			totalW += ansi.StringWidth(gmBtn) + ansi.StringWidth(premBtn) + ansi.StringWidth(loanBtn) + ansi.StringWidth(sellBtn) + 8
+		}
+		if totalW > width {
+			sep = " "
+		}
+	}
+	bar := startStyle.Render(startBtn) + sep + mgrStyle.Render(mgrStartBtn)
 	if len(bizList) > 0 {
-		bar += "  " + m.Theme.Badge.Render(gmBtn) + "  " + m.Theme.Badge.Render(premBtn) + "  " + m.Theme.Badge.Render(loanBtn) + "  " + m.Theme.Warning.Render(sellBtn)
+		bar += sep + m.Theme.Badge.Render(gmBtn) + sep + m.Theme.Badge.Render(premBtn) + sep + m.Theme.Badge.Render(loanBtn) + sep + m.Theme.Warning.Render(sellBtn)
 	}
 	hint := ClampLine(bar, width)
 
+	sepW := ansi.StringWidth(sep)
 	ax := 0
 	sw := ansi.StringWidth(startBtn)
 	if canSelfStart {
 		m.addHit(ax, topY, ax+sw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("n"); return cmd })
 	}
-	ax += sw + 2
+	ax += sw + sepW
 	mw := ansi.StringWidth(mgrStartBtn)
 	if canAffordSeed {
 		m.addHit(ax, topY, ax+mw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("m"); return cmd })
 	}
 	if len(bizList) > 0 {
-		ax += mw + 2
+		ax += mw + sepW
 		gw := ansi.StringWidth(gmBtn)
 		m.addHit(ax, topY, ax+gw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("g"); return cmd })
-		ax += gw + 2
+		ax += gw + sepW
 		pw := ansi.StringWidth(premBtn)
 		m.addHit(ax, topY, ax+pw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("p"); return cmd })
-		ax += pw + 2
+		ax += pw + sepW
 		lw := ansi.StringWidth(loanBtn)
 		m.addHit(ax, topY, ax+lw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("t"); return cmd })
-		ax += lw + 2
+		ax += lw + sepW
 		xw := ansi.StringWidth(sellBtn)
-		m.addHit(ax, topY, ax+xw-1, topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("x"); return cmd })
+		m.addHit(ax, topY, minInt(ax+xw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleBusinessKey("x"); return cmd })
 	}
 
 	panelH := maxInt(bodyHeight-1, 8)
@@ -434,7 +454,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			marryLbl = pickLang(ru, "[M:Marry]", "[M:Брак]")
 		}
 
-		canHaveChild := parentingAge && hasSpouse
+		canHaveChild := parentingAge
 		childStyle := m.Theme.Badge
 		if !canHaveChild {
 			childStyle = m.Theme.Locked

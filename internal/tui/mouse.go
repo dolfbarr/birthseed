@@ -69,6 +69,19 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 				m.GraphEventScroll = next
 			case "life_dossier":
 				m.LifeReviewScroll = next
+			case "memoir_body":
+				m.MemoirScroll = next
+			case "actions_hub_list":
+				m.HubScroll = next
+				_, rows := m.currentHubActions()
+				if len(rows) > 0 {
+					visH := maxInt(pr.Y2-pr.Y1+1, 1)
+					if m.HubActionCursor < m.HubScroll {
+						m.HubActionCursor = m.HubScroll
+					} else if m.HubActionCursor >= m.HubScroll+visH {
+						m.HubActionCursor = minInt(m.HubScroll+visH-1, len(rows)-1)
+					}
+				}
 			}
 			return m, nil
 		}
@@ -76,11 +89,50 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 	if m.ActivePreview != nil {
 		if maxOff := m.maxOffsetForPane("preview_body"); maxOff > 0 {
 			m.scrollPane("preview_body", delta*3, maxOff)
-			return m, nil
 		}
+		return m, nil
+	}
+	if m.ShowMemoirReader {
+		maxOff := m.maxOffsetForPane("memoir_body")
+		next := m.scrollPane("memoir_body", delta*3, maxOff)
+		m.MemoirScroll = next
+		return m, nil
+	}
+	if m.ShowDiff {
+		if maxOff := m.maxOffsetForPane("timeline_diff"); maxOff > 0 {
+			m.scrollPane("timeline_diff", delta*3, maxOff)
+		}
+		return m, nil
 	}
 	if m.ShowSettings {
 		m.SettingsCursor = clampInt(m.SettingsCursor+delta, 0, settingsRowCount-1)
+		return m, nil
+	}
+	if m.ShowAutopilotModal {
+		m.AutopilotCursor = clampInt(m.AutopilotCursor+delta, 0, autopilotModalRowCount-1)
+		return m, nil
+	}
+	if m.ShowCrimeModal {
+		cv := m.Engine.QueryCrimeLegal(m.Lang)
+		if cv.Incarcerated {
+			m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cv.Routines)-1, 0))
+		} else if m.CrimeTab == 1 {
+			m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cv.Syndicate.Rackets)-1, 0))
+			if maxOff := m.maxOffsetForPane("crime_syndicate"); maxOff > 0 {
+				m.scrollPane("crime_syndicate", delta, maxOff)
+			}
+		} else {
+			m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cv.Offenses)-1, 0))
+		}
+		return m, nil
+	}
+	if m.ShowCivicModal {
+		cv := m.Engine.QueryCivicOffice(m.Lang)
+		limit := len(cv.Ladder) - 1
+		if m.CivicTab == 1 {
+			limit = len(cv.CampaignActions) + len(cv.Policies) - 1
+		}
+		m.CivicCursor = clampInt(m.CivicCursor+delta, 0, maxInt(limit, 0))
 		return m, nil
 	}
 	if m.ShowActionsHub {
@@ -90,9 +142,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 			if m.HubActionCursor < m.HubScroll {
 				m.HubScroll = m.HubActionCursor
 			}
+			m.setPaneOffset("actions_hub_list", m.HubScroll)
 		} else {
 			m.HubActionCursor = 0
 			m.HubScroll = 0
+			m.setPaneOffset("actions_hub_list", 0)
 		}
 		return m, nil
 	}
@@ -101,7 +155,7 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.ShowHousingModal {
-		rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.Lang == "ru")
+		rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
 		m.HousingCursor = clampInt(m.HousingCursor+delta, 0, maxInt(len(rows)-1, 0))
 		return m, nil
 	}
@@ -232,6 +286,10 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 			matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
 			m.LaunchCityCursor = clampInt(m.LaunchCityCursor+delta, 0, maxInt(len(matches)-1, 0))
 		}
+		return m, nil
+	}
+
+	if m.isModalBlockingClock() || m.ShowHelp || m.ShowBookMode {
 		return m, nil
 	}
 

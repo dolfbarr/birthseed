@@ -158,7 +158,7 @@ func TestV0144IdentityTargetGenderLaunchGenderAndProfileUX(t *testing.T) {
 	}
 	m.ShowDrawer = true
 	drawerPlain := ansi.Strip(m.View())
-	if !strings.Contains(drawerPlain, "Identity:") || !strings.Contains(drawerPlain, "[H: Adopt Pet]") {
+	if !strings.Contains(drawerPlain, "Identity:") || !strings.Contains(drawerPlain, "[/: Actions Hub ->") {
 		t.Fatalf("expected Inspector drawer to show Identity and empty-state Pets hint:\n%s", drawerPlain)
 	}
 }

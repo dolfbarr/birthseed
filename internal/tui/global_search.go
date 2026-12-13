@@ -13,6 +13,7 @@ import (
 
 // OpenGlobalSearch opens the Layer-1 bilingual 1,080-city SimLOD search & promotion overlay.
 func (m *Model) OpenGlobalSearch() {
+	m.pauseForModal()
 	m.ShowGlobalSearch = true
 	m.GlobalSearchQuery = ""
 	m.GlobalSearchCursor = 0
@@ -29,7 +30,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.ShowGlobalSearch = false
 		m.GlobalSearchQuery = ""
 		m.GlobalSearchCursor = 0
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case tea.KeyUp, tea.KeyCtrlP:
 		if m.GlobalSearchCursor > 0 {
 			m.GlobalSearchCursor--
@@ -136,6 +137,10 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
 	}
 
+	var rowHits []struct {
+		relY int
+		idx  int
+	}
 	if len(matches) == 0 {
 		lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.globalsearch.empty"), innerW)))
 	} else {
@@ -180,6 +185,10 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 				right = fmt.Sprintf("%s%s · %s %s", wageText, perMo, ci.MoveCostText, visaTag)
 			}
 			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
+			rowHits = append(rowHits, struct {
+				relY int
+				idx  int
+			}{relY: len(lines), idx: i})
 			if i == m.GlobalSearchCursor {
 				lines = append(lines, m.Theme.Selected.Render(row))
 			} else if ci.Promoted {
@@ -190,6 +199,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 		}
 	}
 
+	footRelY := len(lines) + 1
 	footText := m.tr("ui.globalsearch.footer") + pickLang(m.Lang == "ru", " · [Ctrl+V] Visas", " · [Ctrl+V] Визы")
 	lines = append(lines,
 		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
@@ -197,5 +207,24 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	)
 
 	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+	modalH := lipgloss.Height(modal)
+	modalW := lipgloss.Width(modal)
+	startX := maxInt((width-modalW)/2, 0) + 3
+	startY := maxInt((height-modalH)/2, 0) + 2
+	for _, rh := range rowHits {
+		idxCopy := rh.idx
+		y := startY + rh.relY
+		m.addHit(startX, y, minInt(startX+innerW-1, width-1), y, func(mod *Model) tea.Cmd {
+			mod.GlobalSearchCursor = idxCopy
+			_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyEnter})
+			return cmd
+		})
+	}
+	fy := startY + footRelY
+	m.addHit(startX, fy, minInt(startX+innerW-1, width-1), fy, func(mod *Model) tea.Cmd {
+		_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyCtrlV})
+		return cmd
+	})
+	return ClampFrame(placed, width, height)
 }

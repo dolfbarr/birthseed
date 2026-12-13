@@ -89,6 +89,7 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 // RestartNewLife creates a fresh deterministic engine with a new seed and returns to the Launch Screen.
 func (m *Model) RestartNewLife() {
 	m.Playing = false
+	m.ResumeAfterModal = false
 	m.ShowEndScreen = false
 	m.ShowLifeReview = false
 	m.ShowBookMode = false
@@ -96,15 +97,35 @@ func (m *Model) RestartNewLife() {
 	m.ShowMemoirReader = false
 	m.MemoirScroll = 0
 	m.ShowJournalGraph = false
+	m.ShowDiff = false
+	m.ShowHelp = false
+	m.ShowDrawer = false
+	m.ShowSettings = false
+	m.ShowAutopilotModal = false
+	m.ShowGlobalSearch = false
+	m.GlobalSearchQuery = ""
+	m.GlobalSearchCursor = 0
+	m.ShowInterrupt = false
 	m.ActiveOppID = ""
 	m.PendingCmd = nil
 	m.ActivePreview = nil
 	m.MinimizedModals = nil
+	m.DecisionQueue = nil
+	m.SeenOppIDs = nil
+	m.LastDelta = TurnDelta{}
 	m.ShowMortgageModal = false
 	m.ShowHousingModal = false
 	m.ShowCreditModal = false
 	m.ShowRetirementModal = false
 	m.ShowJobSearchModal = false
+	m.ShowCredentialsModal = false
+	m.ShowPlansModal = false
+	m.ShowDatingModal = false
+	m.ShowFinanceModal = false
+	m.ShowDisputeModal = false
+	m.ShowContraceptionModal = false
+	m.ShowSocialCirclesModal = false
+	m.ShowIdentityModal = false
 	m.ShowEducationModal = false
 	m.ShowFamilyPlanModal = false
 	m.ShowEstateModal = false
@@ -114,8 +135,12 @@ func (m *Model) RestartNewLife() {
 	m.ShowCivicModal = false
 	m.CivicTab = 0
 	m.ShowActionsHub = false
+	cad := kernel.CadenceQuarterly
+	if m.Engine != nil && m.Engine.State != nil && m.Engine.State.Clock.Cadence > 0 {
+		cad = m.Engine.State.Clock.Cadence
+	}
 	m.Seed = nextEntropySeed(m.Seed)
-	if nextEng, err := sim.NewModernEngine(m.Seed, kernel.CadenceMonthly); err == nil {
+	if nextEng, err := sim.NewModernEngine(m.Seed, cad); err == nil {
 		nextEng.SetDisplayCurrency(m.DisplayCurrency)
 		nextEng.SetMeasurementUnits(m.MeasurementUnits)
 		if m.RunLog != nil {

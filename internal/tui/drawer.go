@@ -658,7 +658,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		petsVal = strings.Join(petParts, ", ")
 		petsStyle = m.Theme.Badge
 	} else if ch.AgeYears >= 16 {
-		petsVal = pickLang(ru, "None ([H: Adopt Pet])", "Нет ([H: Завести питомца])")
+		petsVal = pickLang(ru, "None ([/: Actions Hub -> Pets])", "Нет ([/: Центр действий -> Питомцы])")
 	}
 	lines = append(lines, RenderWrappedKV(m.tr("ui.health.pets")+":", petsVal, innerW, m.Theme.Label, petsStyle)...)
 

@@ -41,7 +41,7 @@ func (m *Model) firstEligibleDegreeIndex(cat sim.EducationCatalogView) int {
 }
 
 func (m *Model) OpenEducationModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowEducationModal = true
 	m.EduTargetISO = ""
 	m.EduStep = 0 // 0=Degree Tier, 1=Faculty, 2=University Tier & Seat, 3=Spec + Minor + Financing
@@ -224,7 +224,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
 		m.ShowEducationModal = false
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	}
 	m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
 	selDeg := cat.Degrees[m.EduTierCursor]
@@ -262,7 +262,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.ShowEducationModal = false
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case "left":
 		if m.EduStep > 0 {
 			m.EduStep--
@@ -808,20 +808,35 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				if m.EduMinorCursor > 0 && m.EduMinorCursor <= len(cat.Faculties) {
 					minorTxt = cat.Faculties[m.EduMinorCursor-1].ShortName + pickLang(ru, " (+4 load, +15% tuition)", " (+4 нагр., +15% оплаты)")
 				}
-				body = append(body, WrapStyledLines(
-					fmt.Sprintf("[M] %s: %s", pickLang(ru, "Optional Minor", "Доп. специализация (Minor)"), minorTxt), w, m.Theme.Label)...)
+				mStart := len(body)
+				for _, wl := range WrapStyledLines(
+					fmt.Sprintf("[M] %s: %s", pickLang(ru, "Optional Minor", "Доп. специализация (Minor)"), minorTxt), w, m.Theme.Label) {
+					hits = append(hits, PaneHit{
+						LineIdx: len(body), X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleEducationModalKey("m"); return cmd },
+					})
+					body = append(body, wl)
+				}
+				_ = mStart
 			}
 			ps := m.Engine.QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
 			modes := m.eligibleEduPayModes(cat, selUni, ps)
 			_, activeMode := resolveActiveEduPayMode(modes, m.EduPayMode, m.EduUseLoan)
-			body = append(body, WrapStyledLines(
-				fmt.Sprintf("[F] %s: %s", pickLang(ru, "Financing", "Оплата"), activeMode.Label), w, m.Theme.Badge)...)
+			for _, wl := range WrapStyledLines(
+				fmt.Sprintf("[F] %s: %s", pickLang(ru, "Financing", "Оплата"), activeMode.Label), w, m.Theme.Badge) {
+				hits = append(hits, PaneHit{
+					LineIdx: len(body), X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleEducationModalKey("f"); return cmd },
+				})
+				body = append(body, wl)
+			}
 			if ps.StatusLine != "" {
 				body = append(body, WrapStyledLines(ps.StatusLine, w, m.Theme.Muted)...)
 			}
 			if selUni.BreakdownLine != "" {
 				body = append(body, WrapStyledLines(selUni.BreakdownLine, w, m.Theme.Muted)...)
 			}
+			body = append(body, WrapStyledLines(m.tr("ui.tip.icl"), w, m.Theme.Muted)...)
 		}
 
 		if m.StatusMsg != "" {

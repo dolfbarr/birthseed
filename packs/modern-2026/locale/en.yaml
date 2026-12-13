@@ -5940,3 +5940,21 @@ strings:
     text: "Pledge loyalty and lobby leadership ({{.Odds}}% retain, $0)"
   modern.story.civic_reshuffle.choice_hedge:
     text: "Broker technocratic compromise ($0)"
+  ui.hud.cadence_1m:
+    text: "1m"
+  ui.hud.cadence_3m:
+    text: "3m"
+  ui.hud.cadence_12m:
+    text: "12m"
+  ui.tip.icl:
+    text: "ICL Rule: 0% payments below income floor; income-capped monthly payments after graduation; remaining balance forgiven at term end."
+  ui.tip.reciprocity:
+    text: "Reciprocity Blocs: Mutual recognition transfers licenses cleanly across EU/EEA, GCC, Mercosur, ANZAC & ASEAN; other moves require local re-licensing."
+  ui.tip.expat_tax:
+    text: "Expat & DTT Tax: Double Tax Treaties credit foreign tax paid up to home liability; expat regimes lock a flat preferential rate for N years."
+  ui.tip.dti:
+    text: "DTI & PMI Rule: Total debt payments (mortgages, loans, 3% credit line balance) must stay ≤45% of gross monthly income; <20% down adds PMI."
+  ui.tip.social_bw:
+    text: "Social Load: Off=0, Low=2, Norm=5, High=10 Load per circle + 3 per pinned VIP; High builds trust & grants quarterly Favors when within cap."
+  ui.tip.crime_rico:
+    text: "Crime & RICO: Heat ≥50% risks audits/arrests; Wiretap Evidence ≥60% + advanced Case Stage trigger federal RICO indictments."

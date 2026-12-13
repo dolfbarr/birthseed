@@ -15,7 +15,7 @@ import (
 // OpenCredentialsModal opens the dedicated Surface 2 modal for Statutory Licenses,
 // Civic Permits, and Industry Certifications (RTM #64).
 func (m *Model) OpenCredentialsModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowCredentialsModal = true
 	m.CredModalNotice = ""
 	if m.Engine != nil {
@@ -278,6 +278,8 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 				"No licenses or certifications match your current background. Press [A] to inspect all paths.",
 				"Нет подходящих лицензий для вашего профиля. Нажмите [A], чтобы показать все отрасли."), w, m.Theme.Muted)...)
 		}
+		b = append(b, "")
+		b = append(b, WrapStyledLines(m.tr("ui.tip.reciprocity"), w, m.Theme.Muted)...)
 		return b, pHits, rowLines
 	}
 

@@ -17,7 +17,7 @@ const datingModalRowCount = 12
 
 // OpenDatingModal opens the Online Dating Profile & Filters modal synced with the actor's persisted config.
 func (m *Model) OpenDatingModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowDatingModal = true
 	m.DatingModalNotice = ""
 	m.DatingModalCursor = 0

@@ -68,6 +68,18 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 	speedGroup := strings.Join(speedParts, "")
 
+	cadLbl := m.tr("ui.hud.cadence_1m")
+	if hud.Cadence == kernel.CadenceQuarterly.String() {
+		cadLbl = m.tr("ui.hud.cadence_3m")
+	} else if hud.Cadence == kernel.CadenceYearly.String() {
+		cadLbl = m.tr("ui.hud.cadence_12m")
+	}
+	cadRaw := "[C:" + cadLbl + "]"
+	if compact {
+		cadRaw = "[" + cadLbl + "]"
+	}
+	cadBtn := m.Theme.Badge.Render(cadRaw)
+
 	graphRaw := "[" + m.tr("ui.hud.graph_btn") + "]"
 	if compact {
 		graphRaw = "[J]"
@@ -78,7 +90,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	langRaw := "[" + strings.ToUpper(m.Lang) + "]"
 	langBtn := m.Theme.Badge.Render(langRaw)
 
-	right1 := playBtn + " " + speedGroup + " " + graphBtn + " " + langBtn
+	right1 := playBtn + " " + speedGroup + " " + cadBtn + " " + graphBtn + " " + langBtn
 	line1 := joinLeftRightOpt(left1, right1, width, m.Theme.ASCII)
 
 	// Register exact hit-boxes along Y=0 from right edge leftward!
@@ -95,6 +107,12 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			cx += sw
 		}
 		cx++ // space
+		cw := ansi.StringWidth(cadRaw)
+		m.addHit(cx, 0, cx+cw-1, 0, func(mod *Model) tea.Cmd {
+			mod.cycleCadence()
+			return nil
+		})
+		cx += cw + 1
 		gw := ansi.StringWidth(graphRaw)
 		m.addHit(cx, 0, cx+gw-1, 0, func(mod *Model) tea.Cmd {
 			mod.OpenJournalGraph()

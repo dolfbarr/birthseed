@@ -17,11 +17,13 @@ import (
 
 // OpenActionsHub opens the 8-category clickable Actions Hub, remembering the last visited category within the session.
 func (m *Model) OpenActionsHub() {
+	m.pauseForModal()
 	m.ShowActionsHub = true
 	m.HubQuery = ""
 	m.HubSearchMode = false
 	m.HubActionCursor = 0
 	m.HubScroll = 0
+	m.setPaneOffset("actions_hub_list", 0)
 	m.HubNotice = ""
 	m.HubCategoryIdx = clampInt(m.HubCategoryIdx, 0, 7)
 }
@@ -208,13 +210,14 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.ShowActionsHub = false
 		m.HubSearchMode = false
 		m.HubNotice = ""
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case tea.KeyCtrlC:
+		m.Quitting = true
 		return m, tea.Quit
 	case tea.KeyCtrlP, tea.KeyCtrlK:
 		m.ShowActionsHub = false
 		m.HubSearchMode = false
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case tea.KeyF2:
 		m.ShowActionsHub = false
 		m.HubSearchMode = false
@@ -444,6 +447,9 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenSocialCirclesModal()
 	case "identity_beliefs":
 		m.OpenIdentityModal()
+	case "change_name":
+		m.OpenIdentityModal()
+		m.IdentityModalCursor = 9
 	case "family_planning":
 		m.ActiveTab = TabSocial
 		m.OpenFamilyPlanModal()
@@ -482,7 +488,7 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "toggle_play":
 		return m.TogglePlay()
 	case "step_month":
-		m.StepOneMonth()
+		m.AdvanceTurn()
 	case "fork_timeline":
 		if m.IsSandboxMode() {
 			m.ForkTimeline()
@@ -577,9 +583,11 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 			mod.ShowActionsHub = false
 			mod.HubSearchMode = false
 			mod.HubNotice = ""
-			return nil
+			return mod.maybeResumeAutoPlay()
 		},
 	})
+	prevHubCur, hadPrevHubCur := m.paneMaxOffsets["__cur_hub"]
+	hubCurChanged := !hadPrevHubCur || prevHubCur != m.HubActionCursor
 
 	renderActionRow := func(act sim.ActionRowView, rowW int, selected bool) string {
 		prefix := "  "
@@ -658,14 +666,18 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		lines = append(lines, ruleLine)
 
 		maxVisible := clampInt(height-11, 5, 11)
-		if m.HubActionCursor < m.HubScroll {
-			m.HubScroll = m.HubActionCursor
-		}
-		if m.HubActionCursor >= m.HubScroll+maxVisible {
-			m.HubScroll = m.HubActionCursor - maxVisible + 1
+		if hubCurChanged {
+			if m.HubActionCursor < m.HubScroll {
+				m.HubScroll = m.HubActionCursor
+			}
+			if m.HubActionCursor >= m.HubScroll+maxVisible {
+				m.HubScroll = m.HubActionCursor - maxVisible + 1
+			}
 		}
 		maxScroll := maxInt(len(rows)-maxVisible, 0)
 		m.HubScroll = clampInt(m.HubScroll, 0, maxScroll)
+		m.setPaneOffset("actions_hub_list", m.HubScroll)
+		m.paneMaxOffsets["__cur_hub"] = m.HubActionCursor
 		listRelX, listRelY, listW, listH = 0, len(lines), innerW, maxVisible
 
 		if len(rows) == 0 {
@@ -699,15 +711,18 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		leftW := 31
 		rightW := maxInt(innerW-leftW-3, 36)
 		bodyRows := clampInt(height-13, 10, 16)
-
-		if m.HubActionCursor < m.HubScroll {
-			m.HubScroll = m.HubActionCursor
-		}
-		if m.HubActionCursor >= m.HubScroll+bodyRows {
-			m.HubScroll = m.HubActionCursor - bodyRows + 1
+		if hubCurChanged {
+			if m.HubActionCursor < m.HubScroll {
+				m.HubScroll = m.HubActionCursor
+			}
+			if m.HubActionCursor >= m.HubScroll+bodyRows {
+				m.HubScroll = m.HubActionCursor - bodyRows + 1
+			}
 		}
 		maxScroll := maxInt(len(rows)-bodyRows, 0)
 		m.HubScroll = clampInt(m.HubScroll, 0, maxScroll)
+		m.setPaneOffset("actions_hub_list", m.HubScroll)
+		m.paneMaxOffsets["__cur_hub"] = m.HubActionCursor
 		listRelX, listRelY, listW, listH = leftW+3, len(lines), rightW, bodyRows
 
 		sep := m.Theme.Rule.Render(" │ ")

@@ -43,7 +43,7 @@ func (m *Model) mobilityAvailableISOs() []string {
 
 // OpenMobilityModal opens the v0.14.0 Visas, Languages, Residency & Citizenship modal.
 func (m *Model) OpenMobilityModal(targetISO string) {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowMobilityModal = true
 	m.MobilityNotice = ""
 	m.MobilityCursor = 0
@@ -144,6 +144,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	if m.Engine == nil {
 		if key == "esc" || key == "q" {
 			m.ShowMobilityModal = false
+			return m, m.maybeResumeAutoPlay()
 		}
 		return m, nil
 	}
@@ -160,7 +161,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	case "esc", "q":
 		m.ShowMobilityModal = false
 		m.MobilityNotice = ""
-		return m, nil
+		return m, m.maybeResumeAutoPlay()
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -420,6 +421,8 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 					bl = append(bl, WrapStyledLines("    "+pw.BlockedReason, w, m.Theme.Muted)...)
 				}
 			}
+			bl = append(bl, "")
+			bl = append(bl, WrapStyledLines(m.tr("ui.tip.expat_tax"), w, m.Theme.Muted)...)
 			return bl, ph, rowLines
 		}
 
@@ -492,6 +495,8 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 			bl = append(bl, line)
 			rowIdx++
 		}
+		bl = append(bl, "")
+		bl = append(bl, WrapStyledLines(m.tr("ui.tip.expat_tax"), w, m.Theme.Muted)...)
 		return bl, ph, rowLines
 	}
 

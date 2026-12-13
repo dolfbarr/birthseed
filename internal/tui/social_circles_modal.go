@@ -58,7 +58,7 @@ func stepSocialPrio(cur string, delta int) string {
 
 // OpenSocialCirclesModal opens the Social Circles & Priorities configurator modal ([O]).
 func (m *Model) OpenSocialCirclesModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowSocialCirclesModal = true
 	m.SocialCirclesNotice = ""
 	m.SocialCirclesCursor = clampInt(m.SocialCirclesCursor, 0, socialCirclesRowCount-1)
@@ -279,9 +279,7 @@ func (m *Model) RenderSocialCirclesModal(width, height int) string {
 	}
 	rawSel, _ := sim.MarshalPayload(sim.SetSocialPriorityPayload{Circle: selCircle, Priority: selPrio})
 	selPrev := m.Engine.Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetSocialPriority, Payload: rawSel})
-	detailStr := pickLang(ru,
-		"Up/Dn Circle · Left/Right or 1-4 Tier (0/2/5/10 Load). High strengthens trust & yields quarterly Favor; Press [N] in People to pin up to 3 VIPs (+3 Load).",
-		"Вверх/Вниз Круг · Влево/Вправо или 1-4 Уровень (0/2/5/10 нагр.). Высокий растит доверие и раз в кв. даёт услугу; [N] в Людях крепит до 3 VIP (+3 нагр.).")
+	detailStr := m.tr("ui.tip.social_bw")
 	if !selPrev.Valid && selPrev.ErrorText != "" {
 		detailStr = selPrev.ErrorText
 	}

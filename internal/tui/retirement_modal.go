@@ -14,6 +14,7 @@ import (
 
 // OpenRetirementModal opens the National State Pension & Tax-Advantaged Retirement modal.
 func (m *Model) OpenRetirementModal() {
+	m.pauseForModal()
 	m.RetirementNotice = ""
 	if m.Engine != nil {
 		rv := m.Engine.QueryRetirement(m.Lang)

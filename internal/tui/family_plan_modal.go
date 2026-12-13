@@ -52,7 +52,7 @@ var familyPlanAdoptCycle = []struct {
 
 // OpenFamilyPlanModal opens the v0.13.2 Family Planning & Reproduction modal.
 func (m *Model) OpenFamilyPlanModal() {
-	m.Playing = false
+	m.pauseForModal()
 	m.ShowFamilyPlanModal = true
 	m.FamilyPlanNotice = ""
 	m.FamilyPlanModalCursor = clampInt(m.FamilyPlanModalCursor, 0, familyPlanModalRowCount-1)
