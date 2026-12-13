@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-13
+
+### Added
+- **Private Practice & 4 Differentiated Business Archetypes** (`internal/domain/modern`, `internal/systems/business`, `internal/sim`, `internal/tui`): Added `business_archetypes.go` and `FirmComponent.Archetype`/`LicenseTag` (keeping empty `""` normalized to `"standard"` backward-compatible for BLS BED empirical survival and legacy tests):
+  - **`private_practice`**: Unlocks boutique `1–2` person practices for all `8` active local credentials (`licensed_md`, `bar_admitted`, `licensed_architect`, `vet_licensed`, `allied_health_licensed`, `clinical_psych_licensed`, `cpa_certified`, `trade_master_cert` -> `"trade_certified"` alias) with `0.5x` seed floor, owner education/reputation margin scaling, `0.25x` owned CRE premises carry discount (allowing both Office and Retail), boutique headcount cap `2`, and deterministic malpractice/regulatory claim risk mitigated (`-60%`) by `TaxRetainerActive` or `LegalDefenseTier`.
+  - **`saas_digital`**: Non-linear `Productivity^1.45` and `TechWaves` boom/emerging alignment scaling, `6.0x–8.0x` EBITDA valuation multiple in `ComputeFirmEquityValue`, `0.35x` market premises footprint, and automatic `VisaDigitalNomad` qualification in `CmdApplyVisa` and `EstimateCityMobilityQuote`.
+  - **`agency_consultancy`, `hospitality_venue`, `trades_contractor`**: Archetype-specific client-network/reputation, premises-bound cyclical, and recession-resilient P&L + CRE compatibility matrices (`IsBusinessCompatibleWithCRE`).
+- **Franchise Units & Franchisor Expansion** (`internal/systems/business`, `internal/sim`, `internal/chronicle`, `internal/tui`): Implemented `franchise_unit` (`-40%` failure hazard via `MonthlyBusinessFailureHazardForArchetype`, brand pricing lock enforced in `CmdSetBusinessLevers`, and SFC-conserved `7%` gross revenue royalty to `HouseholdPoolID`) plus **`CmdLaunchFranchiseNetwork`** (`[R]` / `'к'` on `TabBusiness`) for eligible companies reaching `Headcount >= 30` and `Productivity >= 1.50` to collect recurring unit royalties (`modern.chron.franchise_network_launched` + Book templates).
+- **6 Specialized Side Hustles & Side-Hustle Incorporation** (`internal/domain/modern`, `internal/systems/career`, `internal/sim`, `internal/tui`, `packs/modern-2026`): Added `academic_tutoring`, `rideshare_driver` (vehicle-gated), `skilled_handyman` (`trade_certified`/trades synergy), `creator_channel` (`HobbyFilmmaking`/reputation synergy), `licensed_advisory` (active local license-gated), and `indie_app_sideproject` (`TechWaves` + coding hobby + `>=12m` compounding), tracked `PersonComponent.SideHustleMonths`, surfaced side hustles in `QueryCashflow` & `Desk`, and implemented **`CmdIncorporateSideHustle`** converting `12+` month adult hustles into `KindBusiness` entities at `-50%` seed capital (`SimVersion = "0.20.1"`).
+- **TUI & Screenshot Verification** (`internal/tui`, `tools/tuishot`): Added `[A]` / `'ф'` Launch format selector with license/sector auto-snapping, owned Equity Value/License/Franchise badges, `InspectBusiness` drawer archetype/franchise metrics, bilingual error/command title parity, and `12` `91_v0201_*.png` screenshots (`235` total real-app PNGs) visually verified across `en`/`ru` and `120x36`/`80x24`.
+
+### Fixed
+- **`PositiveEBITDAStreak` Accounting** (`internal/systems/business/system.go`): Wired monthly `PositiveEBITDAStreak` increment on positive EBITDA and reset to `0` on non-positive EBITDA for player-owned businesses (previously updated only for AI firms).
+
 ## [0.20.0] - 2026-12-13
 
 ### Added

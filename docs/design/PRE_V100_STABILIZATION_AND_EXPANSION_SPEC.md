@@ -105,7 +105,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - Add 5 new career tracks in `CanonicalCareerTracks` / `AdjacentTracks`: `hospitality` (+ new `hospitality_culinary` ISCED-F `101` faculty with 3 specs), `trades`, `media`, `public_safety`, `military` (linking `veteran_service`), and `agritech` (paired with `careers.yaml` + EN/RU locales).
 - Expand Pro-Hobbies (`esports` [Tech/Sports peak-age track], `filmmaking_streaming` / creator track, `open_source_maintainer -> indie_tech_fellow` pro path for `coding`/`robotics`, plus `culinary` hobby synergy).
 
-#### `v0.20.1` — Private Practice, Business Archetypes & Side Hustles (`M`)
+#### `v0.20.1` — Private Practice, Business Archetypes & Side Hustles (`M`) *(Shipped)*
 - Wire **Private Practice (`Archetype: "private_practice"`)** unlocking boutique 1–2 person clinics/firms for 8 existing active licenses (`licensed_md`, `bar_admitted`, `licensed_architect`, `vet_licensed`, `allied_health_licensed`, `clinical_psych_licensed`, `cpa_certified`, `trade_master_cert`) with 0.5x seed, owner-skill margin scaling, CRE premises discount, and malpractice/audit ties.
 - Replace uniform `revMult * payroll` scaling (`business/system.go:263, 293`) with 4 differentiated business archetypes (`saas_digital` [non-linear `TechWaves`/`Productivity` + 6x–8x EBITDA exit + auto-DNV], `agency_consultancy` [`Reputation`/`RelClient` margin], `hospitality_venue` [premises-bound cashflow], `trades_contractor` [infra-resilient]).
 - Implement real **Franchising**: `franchise_unit` (`-40%` failure hazard, brand pricing lock, `7%` gross royalty) plus **Franchisor Expansion (`CmdLaunchFranchiseNetwork`)** once an eligible firm reaches `Headcount >= 30, Productivity >= 1.5`.

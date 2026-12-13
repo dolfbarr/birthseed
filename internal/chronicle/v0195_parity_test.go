@@ -337,6 +337,7 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Faculty":    {Text: "Инженерия"},
 			"Business":   {Text: "Северный Мост"},
 			"Firm":       {Text: "Северный Мост"},
+			"Hustle":     {Text: "подработка"},
 			"Sector":     {Text: "Технологии"},
 			"Market":     {Text: "Биржа"},
 			"Kind":       {Text: "хроническая мигрень"},
