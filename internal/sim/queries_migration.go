@@ -198,16 +198,13 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 	if cpi <= 0 {
 		cpi = 1.0
 	}
-	scale := cpi / redenom
-	if scale < 0.001 {
-		scale = 1.0
-	}
+	scale := modern.NominalScale(cpi, redenom)
 	baseWage := tgt.MedianFormalWage
 	if baseWage <= 0 {
 		baseWage = 50_000
 	}
-	mvCost, err := kernel.MulDiv(baseWage, int64(math.Round(0.50*scale*1000)), 1000)
-	if err != nil || mvCost < 100 {
+	mvCost := kernel.Amount(math.Round(0.50 * float64(baseWage) * scale))
+	if mvCost < 100 {
 		mvCost = 100
 	}
 	q.MoveCostLocal = mvCost
@@ -287,6 +284,7 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 				}
 			}
 		}
+		usCPI := modern.USCPIIndex(state, e.Components)
 		switch {
 		case eligAsylum && tgt.Stability >= 45 && tgt.SanctionRisk < 0.70:
 			q.BestVisaKind = modern.VisaAsylum
@@ -296,13 +294,13 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 			q.VisaFeeLocal = 0
 		case dnvPol.Eligible && hasCarMob && (carMob.RemoteTier == modern.RemoteGlobal || carMob.RemoteTier == modern.RemoteRegional):
 			q.BestVisaKind = modern.VisaDigitalNomad
-			q.VisaFeeLocal = modern.USDToLocalRounded(dnvPol.VisaFeeUSD, tgt.FXRate/redenom)
+			q.VisaFeeLocal = modern.ScaleUSDReal2026ToLocal(dnvPol.VisaFeeUSD, usCPI, tgt.FXRate)
 		case mobProf.GoldenVisaMinUSD > 0 && liquidUSD >= mobProf.GoldenVisaMinUSD+mobProf.GoldenVisaFeeUSD:
 			q.BestVisaKind = modern.VisaInvestor
-			q.VisaFeeLocal = modern.USDToLocalRounded(mobProf.GoldenVisaFeeUSD, tgt.FXRate/redenom)
+			q.VisaFeeLocal = modern.ScaleUSDReal2026ToLocal(mobProf.GoldenVisaFeeUSD, usCPI, tgt.FXRate)
 		default:
 			q.BestVisaKind = modern.VisaSkilledWork
-			q.VisaFeeLocal = modern.USDToLocalRounded(mobProf.SkilledVisaFeeUSD, tgt.FXRate/redenom)
+			q.VisaFeeLocal = modern.ScaleUSDReal2026ToLocal(mobProf.SkilledVisaFeeUSD, usCPI, tgt.FXRate)
 		}
 	}
 
@@ -544,7 +542,6 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 
 	tCurrency := kernel.ReserveCurrency
 	tFX := 1.0
-	tRedenom := 1.0
 	tGDP := 30_000.0
 	var tSanc float64
 	tName := iso
@@ -560,9 +557,6 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 			tName = e.RenderTextRef(lang, cEnt.NameRef)
 			if fx := ws.Ledger.FXRates[cc.Currency]; fx > 0 {
 				tFX = fx
-			}
-			if r := ws.RedenomFactor[cc.Currency]; r > 0 {
-				tRedenom = r
 			}
 			if cc.GDPPerCapitaUSD > 0 {
 				tGDP = cc.GDPPerCapitaUSD
@@ -635,6 +629,7 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 		})
 	}
 
+	usCPI := modern.USCPIIndex(ws, e.Components)
 	// Build selectable pathway rows evaluated via real Plan() or lightweight check.
 	buildPath := func(cmdType, kind, name string, feeUSD, minCapUSD kernel.Amount, alreadyHeld, closed bool) MobilityVisaPathwayDTO {
 		row := MobilityVisaPathwayDTO{
@@ -646,11 +641,11 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 			IsClosed:    closed,
 		}
 		if feeUSD > 0 {
-			localFee := modern.USDToLocalRounded(feeUSD, tFX/tRedenom)
+			localFee := modern.ScaleUSDReal2026ToLocal(feeUSD, usCPI, tFX)
 			row.FeeText = e.FormatDisplayMoney(localFee, tCurrency)
 		}
 		if minCapUSD > 0 {
-			localCap := modern.USDToLocalRounded(minCapUSD, tFX/tRedenom)
+			localCap := modern.ScaleUSDReal2026ToLocal(minCapUSD, usCPI, tFX)
 			row.MinCapitalText = e.FormatDisplayMoney(localCap, tCurrency)
 		}
 		var raw []byte

@@ -454,6 +454,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	housingSys := housing.New()
 	housingSys.Subscribe(eng.Bus)
 	socialSys := social.New(capPool.ID)
+	socialSys.Subscribe(eng.Bus)
 	householdSys := household.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	householdSys.Subscribe(eng.Bus)
 	healthSys := health.New()

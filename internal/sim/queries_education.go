@@ -341,11 +341,8 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 			fx = 1.0
 		}
 		r := ws.RedenomFactor[cc.Currency]
-		if r <= 0 {
-			r = 1.0
-		}
-		scale = max(cc.CPIIndex/r, 0.001)
-		scaledWage = modern.ScaledNominalAmount(tgtSnap.MedianFormalWage, cc.CPIIndex, r)
+		scale = modern.NominalScale(cc.CPIIndex, r)
+		scaledWage = modern.ScaleLocalReal2026(tgtSnap.MedianFormalWage, cc.CPIIndex, r)
 	}
 	annualWage := scaledWage * 12
 	effClass := e.eduEffectiveClass(ws, actor, pc)
@@ -580,11 +577,8 @@ func (e *Engine) QueryUniOptionsForCountry(lang, targetISO3, degreeTier, majorID
 			fx = 1.0
 		}
 		r := ws.RedenomFactor[cc.Currency]
-		if r <= 0 {
-			r = 1.0
-		}
-		scale = max(cc.CPIIndex/r, 0.001)
-		scaledWage = modern.ScaledNominalAmount(tgtSnap.MedianFormalWage, cc.CPIIndex, r)
+		scale = modern.NominalScale(cc.CPIIndex, r)
+		scaledWage = modern.ScaleLocalReal2026(tgtSnap.MedianFormalWage, cc.CPIIndex, r)
 	}
 	annualWage := scaledWage * 12
 	effClass := e.eduEffectiveClass(ws, actor, pc)
@@ -823,14 +817,7 @@ func (e *Engine) eduCurrencyScaling(ws *kernel.WorldState, cc modern.CountryComp
 	if fx <= 0 {
 		fx = 1.0
 	}
-	redenom := ws.RedenomFactor[cc.Currency]
-	if redenom <= 0 {
-		redenom = 1.0
-	}
-	scale = cc.CPIIndex / redenom
-	if scale < 0.001 {
-		scale = 1.0
-	}
+	scale = modern.NominalScale(cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	city := modern.CityComponent{MedianFormalWage: 500_000}
 	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {

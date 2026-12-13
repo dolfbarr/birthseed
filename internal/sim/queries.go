@@ -3497,21 +3497,10 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if ch == nil {
 		return ""
 	}
-	cpi := 1.0
-	var actorRedenom float64
-	var actorCcy kernel.ResourceID
-	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
-		if pcAct, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); hasPC {
-			if cEnt := e.State.Entities.Get(pcAct.ResidenceCountryID); cEnt != nil {
-				if ccAct, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
-					if ccAct.CPIIndex > 0 {
-						cpi = ccAct.CPIIndex
-					}
-					actorCcy = ccAct.Currency
-					actorRedenom = e.State.RedenomFactor[actorCcy]
-				}
-			}
-		}
+	usCPI := modern.USCPIIndex(e.State, e.Components)
+	var usRedenom float64
+	if e.State != nil {
+		usRedenom = e.State.RedenomFactor[kernel.ReserveCurrency]
 	}
 	var parts []string
 	if ch.CostUSD > 0 {
@@ -3521,7 +3510,7 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 				costBase = applyPercentDiscountAmount(costBase, disc)
 			}
 		}
-		dispUSD := modern.ScaledNominalAmount(costBase, cpi, actorRedenom)
+		dispUSD := modern.ScaleLocalReal2026(costBase, usCPI, usRedenom)
 		costTxt := e.FormatDisplayMoney(dispUSD, kernel.ReserveCurrency)
 		if ru {
 			parts = append(parts, "Стоимость "+costTxt)
@@ -3530,7 +3519,7 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 		}
 	}
 	if ch.CashDeltaUSD > 0 {
-		dispUSD := modern.ScaledNominalAmount(ch.CashDeltaUSD, cpi, actorRedenom)
+		dispUSD := modern.ScaleLocalReal2026(ch.CashDeltaUSD, usCPI, usRedenom)
 		cashTxt := e.FormatDisplayMoney(dispUSD, kernel.ReserveCurrency)
 		if ru {
 			parts = append(parts, "Доход +"+cashTxt)
@@ -5450,15 +5439,10 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if fx <= 0 {
 		fx = 1.0
 	}
-	cpi := cc.CPIIndex
-	if cpi <= 0 {
-		cpi = 1.0
-	}
 	if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
 		upfrontUSD = applyPercentDiscountAmount(upfrontUSD, disc)
 	}
-	scaledUSD := modern.ScaledNominalAmount(upfrontUSD, cpi, ws.RedenomFactor[cc.Currency])
-	localAmt := kernel.Amount(math.Round(float64(scaledUSD) * fx))
+	localAmt := modern.ScaleUSDReal2026ToLocal(upfrontUSD, modern.USCPIIndex(ws, e.Components), fx)
 	if localAmt <= 0 {
 		return true
 	}

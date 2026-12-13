@@ -274,10 +274,7 @@ func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if fx <= 0 {
 		fx = 1.0
 	}
-	costLocal := kernel.Amount(math.Round(float64(baseUSD) * fx * math.Max(cc.CPIIndex, 1.0)))
-	if costLocal < 100_000 {
-		costLocal = 100_000
-	}
+	costLocal := modern.ScaleUSDReal2026ToLocal(baseUSD, modern.USCPIIndex(state, h.eng.Components), fx)
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -415,11 +412,10 @@ func (h *setTaxRetainerHandler) Plan(state *kernel.WorldState, payload json.RawM
 			if fx <= 0 {
 				fx = 1.0
 			}
-			scale := fx * math.Max(cc.CPIIndex, 1.0)
-			monthlyLocal = kernel.Amount(math.Round(float64(taxRetainerMonthlyUSD) * scale))
+			monthlyLocal = modern.ScaleUSDReal2026ToLocal(taxRetainerMonthlyUSD, modern.USCPIIndex(state, h.eng.Components), fx)
 		}
-		if monthlyLocal < 1_000 {
-			monthlyLocal = 1_000
+		if monthlyLocal < 1 {
+			monthlyLocal = 1
 		}
 		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, monthlyLocal) {
 			return ActionPlan{}, &ActionBlockedError{

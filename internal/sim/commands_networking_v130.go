@@ -1011,6 +1011,7 @@ func (h *pitchInvestorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		InvestorID:     p.InvestorID,
 		Tier:           p.Tier,
 		SectorID:       p.SectorID,
+		Currency:       p.Currency,
 		MatchMult:      p.MatchMult,
 		MaxCheckLocal:  p.MaxCheckLocal,
 		EquityBps:      p.EquityBps,

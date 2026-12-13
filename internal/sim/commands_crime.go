@@ -265,9 +265,10 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if fx <= 0 {
 		fx = 1.0
 	}
-	cityWageUSD := modern.ConvertCurrencyFX(state, city.MedianFormalWage, cc.Currency, kernel.ReserveCurrency)
-	if cityWageUSD < 100_000 {
-		cityWageUSD = 250_000
+	scaledCityWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	cityWageUSD := modern.ConvertCurrencyFX(state, scaledCityWage, cc.Currency, kernel.ReserveCurrency)
+	if cityWageUSD < 15_000 {
+		cityWageUSD = 15_000
 	}
 
 	var stakeUSD, stakeLocal kernel.Amount
@@ -948,8 +949,7 @@ func (h *expungeRecordHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if fx <= 0 {
 		fx = 1.0
 	}
-	scaledUSD := modern.ScaledNominalAmount(feeUSD, cc.CPIIndex, state.RedenomFactor[cc.Currency])
-	feeLocal := modern.USDToLocalRounded(scaledUSD, fx)
+	feeLocal := modern.ScaleUSDReal2026ToLocal(feeUSD, modern.USCPIIndex(state, h.eng.Components), fx)
 	if feeLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, feeLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -1078,30 +1078,30 @@ func (e *Engine) crimeInterruptCostLocal(ws *kernel.WorldState, actor *kernel.En
 		}
 	case modern.StoryletPrisonParoleHearing:
 		if choiceID == "retain_counsel" {
-			return modern.USDToLocalRounded(modern.ScaledNominalAmount(150_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.HouseholdPoolID
+			return modern.ScaleUSDReal2026ToLocal(150_000, modern.USCPIIndex(ws, e.Components), fx), cc.Currency, cc.HouseholdPoolID
 		}
 	case modern.StoryletPrisonYardConflict:
 		if choiceID == "pay_tribute" {
-			return modern.USDToLocalRounded(modern.ScaledNominalAmount(25_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.HouseholdPoolID
+			return modern.ScaleUSDReal2026ToLocal(25_000, modern.USCPIIndex(ws, e.Components), fx), cc.Currency, cc.HouseholdPoolID
 		}
 	case modern.StoryletPrisonInfirmaryCheck:
 		if choiceID == "specialist_care" {
-			return modern.USDToLocalRounded(modern.ScaledNominalAmount(150_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.TreasuryID
+			return modern.ScaleUSDReal2026ToLocal(150_000, modern.USCPIIndex(ws, e.Components), fx), cc.Currency, cc.TreasuryID
 		}
 	case modern.StoryletGuardContrabandProp:
 		if choiceID == "smuggle_channel" {
-			return modern.USDToLocalRounded(modern.ScaledNominalAmount(120_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.HouseholdPoolID
+			return modern.ScaleUSDReal2026ToLocal(120_000, modern.USCPIIndex(ws, e.Components), fx), cc.Currency, cc.HouseholdPoolID
 		}
 	case modern.StoryletGuardParolePull:
 		switch choiceID {
 		case "scrub_writeups":
-			return modern.USDToLocalRounded(modern.ScaledNominalAmount(250_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.HouseholdPoolID
+			return modern.ScaleUSDReal2026ToLocal(250_000, modern.USCPIIndex(ws, e.Components), fx), cc.Currency, cc.HouseholdPoolID
 		case "bribe_escape":
-			return modern.USDToLocalRounded(modern.ScaledNominalAmount(2_500_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.HouseholdPoolID
+			return modern.ScaleUSDReal2026ToLocal(2_500_000, modern.USCPIIndex(ws, e.Components), fx), cc.Currency, cc.HouseholdPoolID
 		}
 	case modern.StoryletPublicExpressionCitation:
 		if choiceID == "pay_fine" {
-			return modern.USDToLocalRounded(modern.ScaledNominalAmount(50_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency, cc.TreasuryID
+			return modern.ScaleUSDReal2026ToLocal(50_000, modern.USCPIIndex(ws, e.Components), fx), cc.Currency, cc.TreasuryID
 		}
 	case modern.StoryletSyndicateTurfConflict:
 		if choiceID == "payoff_rival" {

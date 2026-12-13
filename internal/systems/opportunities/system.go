@@ -82,14 +82,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return nil
 	}
 
-	redenom := ws.RedenomFactor[cc.Currency]
-	if redenom <= 0 {
-		redenom = 1.0
-	}
-	scale := cc.CPIIndex / redenom
-	if scale < 0.001 || math.IsNaN(scale) || math.IsInf(scale, 0) {
-		scale = 1.0
-	}
+	scale := modern.NominalScale(cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	sc := modern.StorytellerConfigFor(ws.StorytellerPreset)
 
 	if pc.AgeYears < 18 {
@@ -219,10 +212,7 @@ func (s *System) buildOpportunity(
 
 	// Tick 0 low-wealth bootstrap safeguard ONLY (eliminates micro_venture spam on all subsequent quarters).
 	if ws.Clock.Tick == 0 && slot == 0 && !pc.Retired && !isBankrupt && (!hasCareer || cash < scaledWage*2) {
-		cost, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(0.15*scale*1000)), 1000)
-		if err != nil || cost < 0 {
-			cost = 0
-		}
+		cost := scaledFraction(city.MedianFormalWage, 0.15*scale, 0)
 		if cost > cash {
 			cost = 0
 		}
@@ -266,8 +256,8 @@ func (s *System) buildOpportunity(
 		microCost = 0
 	}
 	cofounderCost := scaledFraction(city.MedianFormalWage, 0.80*scale, 100)
-	franchiseCost := scaledFraction(city.MedianFormalWage, 4.0*scale, 5_000)
-	propDownPay := scaledFraction(city.MedianFormalWage, 12.0*scale, 10_000)
+	franchiseCost := scaledFraction(city.MedianFormalWage, 4.0*scale, 100)
+	propDownPay := scaledFraction(city.MedianFormalWage, 12.0*scale, 100)
 
 	canMicro := !pc.Retired && !isBankrupt
 	canCofounder := !pc.Retired && !isBankrupt && !enrolledUni && cash >= cofounderCost && (edu >= 45 || rep >= 15)

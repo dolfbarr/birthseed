@@ -49,20 +49,37 @@ func TestV0101AffordabilityCongenitalBlockingAndOneShot(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
 	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
-	deuID := eng.State.Entities.ByKind(kernel.KindCountry)[0]
+	var deuID, usaID kernel.EntityID
 	for _, cid := range eng.State.Entities.ByKind(kernel.KindCountry) {
-		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](eng.State.Entities.Get(cid), eng.Components, modern.CompCountry); ok && cc.ISO3 == "DEU" {
-			deuID = cid
-			break
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](eng.State.Entities.Get(cid), eng.Components, modern.CompCountry); ok {
+			switch cc.ISO3 {
+			case "DEU":
+				deuID = cid
+			case "USA":
+				usaID = cid
+			}
 		}
 	}
+	if deuID == 0 || usaID == 0 {
+		t.Fatalf("expected DEU and USA entities, got deu=%d usa=%d", deuID, usaID)
+	}
+	// Raising ONLY host DEU CPI without US CPI or FX move must NOT double-scale USD-denominated clinic cost.
 	deuEnt := eng.State.Entities.Get(deuID)
 	cc, _, _ := kernel.GetComponent[modern.CountryComponent](deuEnt, eng.Components, modern.CompCountry)
 	cc.CPIIndex = 2.0
 	_ = kernel.SetComponent(deuEnt, eng.Components, modern.CompCountry, cc)
+	if !eng.CanAffordInterruptChoice("burnout_warning", "clinic_retreat") {
+		t.Fatal("expected $1,500 clinic_retreat to remain affordable when only DEU CPIIndex=2.0 and US CPI=1.0")
+	}
+
+	// Raising USA CPIIndex=2.0 scales the 2026-real USD $1,500 clinic cost to $3,000, exceeding $2,000 liquidity.
+	usaEnt := eng.State.Entities.Get(usaID)
+	usCC, _, _ := kernel.GetComponent[modern.CountryComponent](usaEnt, eng.Components, modern.CompCountry)
+	usCC.CPIIndex = 2.0
+	_ = kernel.SetComponent(usaEnt, eng.Components, modern.CompCountry, usCC)
 
 	if eng.CanAffordInterruptChoice("burnout_warning", "clinic_retreat") {
-		t.Fatal("expected CPI 2.0 clinic_retreat ($3,000) to exceed $2,000 liquidity")
+		t.Fatal("expected US CPI 2.0 clinic_retreat ($3,000) to exceed $2,000 liquidity")
 	}
 	eng.State.PendingInterrupts = []kernel.PendingInterrupt{{
 		ID:         "intr_burnout_cpi",

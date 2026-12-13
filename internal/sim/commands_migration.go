@@ -354,6 +354,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	if redenom <= 0 {
 		redenom = 1.0
 	}
+	usCPI := modern.USCPIIndex(state, h.eng.Components)
 	av := modern.FindActiveVisa(pc.ActiveVisas, iso, state.Clock.Tick)
 
 	var feeLocal, lockLocal, travelLocal, fundsProofLocal kernel.Amount
@@ -382,9 +383,9 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			}
 		}
 		sectorID = secID
-		feeLocal = modern.USDToLocalRounded(mobProf.SkilledVisaFeeUSD, tgt.FXRate/redenom)
+		feeLocal = modern.ScaleUSDReal2026ToLocal(mobProf.SkilledVisaFeeUSD, usCPI, tgt.FXRate)
 		if famMult > 1.0 {
-			fundsProofLocal = kernel.Amount(math.Round(float64(modern.USDToLocalRounded(300_000, tgt.FXRate/redenom)) * famMult))
+			fundsProofLocal = kernel.Amount(math.Round(float64(modern.ScaleUSDReal2026ToLocal(300_000, usCPI, tgt.FXRate)) * famMult))
 		}
 		_, hostLangScore := modern.HostLanguageFluency(pc.LanguageFluencies, iso)
 		passBoost := slices.Contains(pc.EarnedTraits, "cosmopolitan")
@@ -431,11 +432,12 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 		whvDurMo = whvElig.DurationMonths
 		whvSWT = whvElig.IsStudentSWT
-		feeLocal = modern.USDToLocalRounded(35_000, tgt.FXRate/redenom)
-		tgtScale := max(tgt.CPIIndex/redenom, 0.001)
-		baseProof, _ := kernel.MulDiv(tgt.MedianFormalWage, int64(math.Round(1.5*tgtScale*famMult*1000)), 1000)
-		if baseProof < modern.USDToLocalRounded(150_000, tgt.FXRate/redenom) {
-			baseProof = modern.USDToLocalRounded(kernel.Amount(math.Round(150_000*famMult)), tgt.FXRate/redenom)
+		feeLocal = modern.ScaleUSDReal2026ToLocal(35_000, usCPI, tgt.FXRate)
+		tgtScale := modern.NominalScale(tgt.CPIIndex, redenom)
+		baseProof := kernel.Amount(math.Round(float64(tgt.MedianFormalWage) * 1.5 * tgtScale * famMult))
+		minProof := modern.ScaleUSDReal2026ToLocal(kernel.Amount(math.Round(150_000*famMult)), usCPI, tgt.FXRate)
+		if baseProof < minProof {
+			baseProof = minProof
 		}
 		fundsProofLocal = baseProof
 		oddsRes = modern.ComputeWHVVisaOdds(modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk)
@@ -482,7 +484,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 				marriedMonths = int(state.Clock.Tick - stageTick)
 			}
 		}
-		tgtScale := max(tgt.CPIIndex/redenom, 0.001)
+		tgtScale := modern.NominalScale(tgt.CPIIndex, redenom)
 		carAct, hasCarAct, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 		actIncUSD := 0.0
 		if hasCarAct && carAct.EmployerID != 0 && carAct.MonthlySalary > 0 {
@@ -493,16 +495,17 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			actIncUSD = float64(carAct.MonthlySalary) / actFX
 		}
 		combinedUSD := actIncUSD + partnerIncome
-		tgtFloorLocal, _ := kernel.MulDiv(tgt.MedianFormalWage, int64(math.Round(0.85*tgtScale*famMult*1000)), 1000)
+		tgtFloorLocal := kernel.Amount(math.Round(float64(tgt.MedianFormalWage) * 0.85 * tgtScale * famMult))
 		tgtFloorUSD := float64(tgtFloorLocal) / max(tgt.FXRate, 0.0001)
 		if combinedUSD < tgtFloorUSD {
-			savingsReq, _ := kernel.MulDiv(tgt.MedianFormalWage, int64(math.Round(24*0.55*tgtScale*famMult*1000)), 1000)
-			if savingsReq < modern.USDToLocalRounded(kernel.Amount(math.Round(1_200_000*famMult)), tgt.FXRate/redenom) {
-				savingsReq = modern.USDToLocalRounded(kernel.Amount(math.Round(1_200_000*famMult)), tgt.FXRate/redenom)
+			savingsReq := kernel.Amount(math.Round(float64(tgt.MedianFormalWage) * 24 * 0.55 * tgtScale * famMult))
+			minSavingsReq := modern.ScaleUSDReal2026ToLocal(kernel.Amount(math.Round(1_200_000*famMult)), usCPI, tgt.FXRate)
+			if savingsReq < minSavingsReq {
+				savingsReq = minSavingsReq
 			}
 			fundsProofLocal = savingsReq
 		}
-		feeLocal = modern.USDToLocalRounded(90_000, tgt.FXRate/redenom)
+		feeLocal = modern.ScaleUSDReal2026ToLocal(90_000, usCPI, tgt.FXRate)
 		oddsRes = modern.ComputeSpouseVisaOdds(partnerRel.Strength, relMonths, marriedMonths, isEngaged, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk)
 
 	case modern.VisaInvestor:
@@ -512,8 +515,8 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		if av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaInvestor) {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Held", PrereqTextRU: "Оформлено", Detail: "investor visa or PR already held"}
 		}
-		lockLocal = modern.USDToLocalRounded(mobProf.GoldenVisaMinUSD, tgt.FXRate/redenom)
-		feeLocal = modern.USDToLocalRounded(mobProf.GoldenVisaFeeUSD, tgt.FXRate/redenom)
+		lockLocal = modern.ScaleUSDReal2026ToLocal(mobProf.GoldenVisaMinUSD, usCPI, tgt.FXRate)
+		feeLocal = modern.ScaleUSDReal2026ToLocal(mobProf.GoldenVisaFeeUSD, usCPI, tgt.FXRate)
 		oddsRes = modern.ComputeInvestorVisaOdds(pc.LegalStatus, pc.ComplianceRisk, langProf.VisaCriminalStrictness)
 
 	case modern.VisaPermanentRes:
@@ -536,7 +539,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 				Detail:       fmt.Sprintf("permanent_residency_requires_stay (%d/%dm)", stay, reqMo),
 			}
 		}
-		feeLocal = modern.USDToLocalRounded(mobProf.PRFeeUSD, tgt.FXRate/redenom)
+		feeLocal = modern.ScaleUSDReal2026ToLocal(mobProf.PRFeeUSD, usCPI, tgt.FXRate)
 		_, hostScore := modern.HostLanguageFluency(pc.LanguageFluencies, iso)
 		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 		oddsRes = modern.ComputePermanentResidencyOdds(stay, reqMo, hostScore, hasCar && car.EmployerID != 0, pc.LegalStatus)
@@ -707,7 +710,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		}
 		dnvDurMo = dnvPol.DurationMonths
 		dnvRenewLeft = dnvPol.RenewableLeft
-		feeLocal = modern.USDToLocalRounded(dnvPol.VisaFeeUSD, tgt.FXRate/redenom)
+		feeLocal = modern.ScaleUSDReal2026ToLocal(dnvPol.VisaFeeUSD, usCPI, tgt.FXRate)
 		oddsRes = modern.ComputeDNVVisaOdds(modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk, incomeRatio)
 
 	default:
@@ -1309,8 +1312,7 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 		}
 	}
 
-	redenom := max(state.RedenomFactor[tgt.Currency], 1.0)
-	feeLocal := modern.USDToLocalRounded(mobProf.NaturalizationFeeUSD, tgt.FXRate/redenom)
+	feeLocal := modern.ScaleUSDReal2026ToLocal(mobProf.NaturalizationFeeUSD, modern.USCPIIndex(state, h.eng.Components), tgt.FXRate)
 
 	renouncePrior := !mobProf.DualCitizenshipAllowed && citISO != ""
 	var exitTaxLocal kernel.Amount
@@ -2453,9 +2455,9 @@ func (h *openForeignSubsidiaryHandler) Plan(state *kernel.WorldState, payload js
 	if redenom <= 0 {
 		redenom = 1.0
 	}
-	scaledMedian := modern.ScaledNominalAmount(tgt.MedianFormalWage, tgt.CPIIndex, redenom)
+	scaledMedian := modern.ScaleLocalReal2026(tgt.MedianFormalWage, tgt.CPIIndex, redenom)
 	costLocal, _ := kernel.MulDiv(scaledMedian, 24, 1)
-	minCost := modern.USDToLocalRounded(2_400_000, tgt.FXRate/redenom)
+	minCost := modern.ScaleUSDReal2026ToLocal(2_400_000, modern.USCPIIndex(state, h.eng.Components), tgt.FXRate)
 	if costLocal < minCost {
 		costLocal = minCost
 	}

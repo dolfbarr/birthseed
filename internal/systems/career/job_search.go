@@ -744,22 +744,14 @@ func (s *System) estimateOfferSalary(
 	rung int,
 	trackMonths int,
 ) kernel.Amount {
-	redenom := ws.RedenomFactor[tCC.Currency]
-	if redenom <= 0 {
-		redenom = 1.0
-	}
-	scale := tCC.CPIIndex / redenom
-	if scale < 0.001 {
-		scale = 1.0
-	}
+	scale := modern.NominalScale(tCC.CPIIndex, ws.RedenomFactor[tCC.Currency])
 	colaMult := 1.0
 	if remTier == modern.RemoteGlobal && targetCountryID != pc.ResidenceCountryID {
 		colaMult = 0.85
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, rung, trackMonths)
-	salBps := int64(math.Round(wageMult * colaMult * scale * tierMult * 10_000))
-	sal, err := kernel.MulDiv(tCity.MedianFormalWage, salBps, 10_000)
-	if err != nil || sal < 100 {
+	sal := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * wageMult * colaMult * scale * tierMult))
+	if sal < 100 {
 		sal = 100
 	}
 	return sal

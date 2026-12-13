@@ -40,3 +40,37 @@ func TestScaledNominalAmountAcrossRedenomination(t *testing.T) {
 		t.Fatalf("expected tiny underflow scale fallback 1.0, got %f", got)
 	}
 }
+
+func TestScaleUSDReal2026ToLocalAndUSCPIIndex(t *testing.T) {
+	t.Parallel()
+
+	if got := modern.ScaleLocalReal2026(45_000_000, 22.0, 1000.0); got != 990_000 {
+		t.Fatalf("ScaleLocalReal2026 mismatch: got %d", got)
+	}
+	if got := modern.ScaleUSDReal2026ToLocal(0, 1.2, 35.0); got != 0 {
+		t.Fatalf("expected 0 for 0 USD base, got %d", got)
+	}
+	// $1000 USD base (100_000 minor) at US CPI 1.25 and FX 40.0 => 5,000,000 local minor units.
+	if got := modern.ScaleUSDReal2026ToLocal(100_000, 1.25, 40.0); got != 5_000_000 {
+		t.Fatalf("expected 5_000_000, got %d", got)
+	}
+	// Post-redenom FX 0.0005 on tiny fee rounds accurately down to floor 1 (never inflated to 100).
+	if got := modern.ScaleUSDReal2026ToLocal(10_000, 1.2, 0.0005); got != 6 {
+		t.Fatalf("expected post-redenom sub-100 amount 6, got %d", got)
+	}
+	if got := modern.ScaleUSDReal2026ToLocal(100, 1.0, 1e-6); got != 1 {
+		t.Fatalf("expected floor 1, got %d", got)
+	}
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(1, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{{ID: "usd", Symbol: "$", BaseFX: 1.0}}, 1, 2, 3)
+	if got := modern.USCPIIndex(ws, reg); got != 1.0 {
+		t.Fatalf("expected default US CPI 1.0 without USA entity, got %f", got)
+	}
+	us := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(us, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.37})
+	if got := modern.USCPIIndex(ws, reg); got != 1.37 {
+		t.Fatalf("expected USA CPI 1.37, got %f", got)
+	}
+}

@@ -135,14 +135,27 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 		if ent == nil {
 			continue
 		}
-		if cc, has, err := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); err == nil && has && cc.Currency == p.Currency && cc.MonthlySalary > 0 {
-			if scaled, mErr := kernel.MulDiv(cc.MonthlySalary, 1, p.Factor); mErr == nil {
-				cc.MonthlySalary = maxAmount(scaled, 1)
-				if cc.BaseMonthlySalary > 0 {
-					if scaledBase, bErr := kernel.MulDiv(cc.BaseMonthlySalary, 1, p.Factor); bErr == nil {
-						cc.BaseMonthlySalary = maxAmount(scaledBase, 1)
-					}
+		if cc, has, err := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); err == nil && has && cc.Currency == p.Currency {
+			carDirty := false
+			if cc.MonthlySalary > 0 {
+				if scaled, mErr := kernel.MulDiv(cc.MonthlySalary, 1, p.Factor); mErr == nil {
+					cc.MonthlySalary = maxAmount(scaled, 1)
+					carDirty = true
 				}
+			}
+			if cc.BaseMonthlySalary > 0 {
+				if scaledBase, bErr := kernel.MulDiv(cc.BaseMonthlySalary, 1, p.Factor); bErr == nil {
+					cc.BaseMonthlySalary = maxAmount(scaledBase, 1)
+					carDirty = true
+				}
+			}
+			if cc.ExpatStipendMonthly > 0 {
+				if scaledStipend, sErr := kernel.MulDiv(cc.ExpatStipendMonthly, 1, p.Factor); sErr == nil {
+					cc.ExpatStipendMonthly = maxAmount(scaledStipend, 1)
+					carDirty = true
+				}
+			}
+			if carDirty {
 				if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, cc); err != nil {
 					return err
 				}

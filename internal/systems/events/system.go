@@ -676,12 +676,7 @@ func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *moder
 				if fx <= 0 {
 					fx = 1.0
 				}
-				cpi := cc.CPIIndex
-				if cpi <= 0 {
-					cpi = 1.0
-				}
-				amtUSD := modern.ScaledNominalAmount(ch.CashDeltaUSD, cpi, ws.RedenomFactor[cc.Currency])
-				amt := kernel.Amount(math.Round(float64(amtUSD) * fx))
+				amt := modern.ScaleUSDReal2026ToLocal(ch.CashDeltaUSD, modern.USCPIIndex(ws, ctx.Components), fx)
 				if amt > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, amt, "storylet:windfall", true)
 				}

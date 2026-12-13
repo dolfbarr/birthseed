@@ -102,25 +102,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
-		// Scale 2026 real wage by CPI_Index / RedenomFactor.
-		redenom := ws.RedenomFactor[fc.Currency]
-		if redenom <= 0 {
-			redenom = 1.0
-		}
-		scale := cc.CPIIndex / redenom
-		if scale < 0.001 || math.IsNaN(scale) || math.IsInf(scale, 0) {
-			scale = 1.0
-		}
-
+		// Scale 2026 real wage by CPI_Index / RedenomFactor without losing sub-0.001 precision.
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		bonus := city.SectorBonuses[fc.SectorID]
 		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.045, -0.15, 0.15)
-
-		// Per-head nominal wage & convex scaling overhead.
-		scaledWage, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(scale*1000)), 1000)
-		if err != nil || scaledWage < 100 {
-			scaledWage = 100
-		}
+		scaledWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[fc.Currency])
 		if fc.Headcount < 1 {
 			fc.Headcount = 1
 		}
@@ -289,18 +275,7 @@ func (s *System) spawnReplacementFirm(ctx *kernel.TickContext, cityID kernel.Ent
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
-	redenom := ws.RedenomFactor[cc.Currency]
-	if redenom <= 0 {
-		redenom = 1.0
-	}
-	scale := cc.CPIIndex / redenom
-	if scale < 0.001 {
-		scale = 1.0
-	}
-	seedCap, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(scale*30_000)), 1000) // ~30 monthly wages
-	if err != nil || seedCap < 10_000 {
-		seedCap = 10_000
-	}
+	seedCap := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]) * 30 // ~30 monthly wages
 	if err := ws.Ledger.Transfer(ws.Clock.Tick, s.CapitalMarketsPoolID, ent.ID, cc.Currency, seedCap, "firm:birth_seed", true); err != nil {
 		return err
 	}

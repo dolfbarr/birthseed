@@ -239,7 +239,7 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		ps.GoodBehavior = clamp(ps.GoodBehavior+2.0, 0, 100)
 		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.5, 0, 100)
 		if hasCC && cc.TreasuryID != 0 {
-			stipend := modern.USDToLocalRounded(modern.ScaledNominalAmount(12_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx)
+			stipend := modern.ScaleUSDReal2026ToLocal(12_000, modern.USCPIIndex(ws, ctx.Components), fx)
 			if stipend > 0 {
 				if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ent.ID, cc.Currency, stipend, "prison:workshop_stipend", true); err != nil {
 					return err
@@ -255,7 +255,7 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		pc.IllicitHeat = clamp(pc.IllicitHeat+1.5, 0, 100)
 		ps.GoodBehavior = clamp(ps.GoodBehavior-1.5, 0, 100)
 		if hasCC && cc.HouseholdPoolID != 0 {
-			comm := modern.USDToLocalRounded(modern.ScaledNominalAmount(8_000, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx)
+			comm := modern.ScaleUSDReal2026ToLocal(8_000, modern.USCPIIndex(ws, ctx.Components), fx)
 			if comm > 0 {
 				if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, comm, "prison:commissary_hustle", true); err != nil {
 					return err
@@ -876,18 +876,20 @@ func tickWitnessProtectionAndRICO(ctx *kernel.TickContext, ent *kernel.Entity, p
 			synChanged = true
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.witsec_protocol_breach", nil), nil)
 		} else if ws.Clock.Tick < syn.WitnessStipendUntil && hasCC && cc.TreasuryID != 0 {
-			var cityWage kernel.Amount
+			var scaledCityWage kernel.Amount
 			if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
-				if city, okC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); okC {
-					cityWage = city.MedianFormalWage
+				if city, okC, _ := kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); okC && city.MedianFormalWage > 0 {
+					scaledCityWage = modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 				}
 			}
-			if cityWage <= 0 {
-				cityWage = kernel.Amount(math.Round(300_000 * fx))
+			usCPI := modern.USCPIIndex(ws, ctx.Components)
+			if scaledCityWage <= 0 {
+				scaledCityWage = modern.ScaleUSDReal2026ToLocal(300_000, usCPI, fx)
 			}
-			stipend := cityWage / 2
-			if stipend < 50_000 {
-				stipend = 50_000
+			stipend := scaledCityWage / 2
+			minStipend := modern.ScaleUSDReal2026ToLocal(50_000, usCPI, fx)
+			if stipend < minStipend {
+				stipend = minStipend
 			}
 			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ent.ID, cc.Currency, stipend, "crime:witsec_stipend", true); err != nil {
 				return pcChanged, err

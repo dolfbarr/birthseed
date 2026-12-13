@@ -212,8 +212,9 @@ func (e *Engine) QueryCrimeLegal(lang string) CrimeLegalView {
 	v.HasBizFront = hasFront
 	v.OffshoreOK = pc.OffshoreBalanceUSD >= 5_000_000
 	v.LegalDefenseTier = pc.LegalDefenseTier
-	v.DefenseTier1Fee = e.FormatDisplayMoney(modern.USDToLocalRounded(modern.ScaledNominalAmount(modern.ScaledLegalDefenseCostUSD(1, pc.PendingCase), cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency)
-	v.DefenseTier2Fee = e.FormatDisplayMoney(modern.USDToLocalRounded(modern.ScaledNominalAmount(modern.ScaledLegalDefenseCostUSD(2, pc.PendingCase), cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx), cc.Currency)
+	usCPI := modern.USCPIIndex(ws, e.Components)
+	v.DefenseTier1Fee = e.FormatDisplayMoney(modern.ScaleUSDReal2026ToLocal(modern.ScaledLegalDefenseCostUSD(1, pc.PendingCase), usCPI, fx), cc.Currency)
+	v.DefenseTier2Fee = e.FormatDisplayMoney(modern.ScaleUSDReal2026ToLocal(modern.ScaledLegalDefenseCostUSD(2, pc.PendingCase), usCPI, fx), cc.Currency)
 	v.ParoleMonthsLeft = pc.ParoleMonthsRemaining
 
 	if pc.PendingCase != nil {
@@ -320,7 +321,7 @@ func (e *Engine) QueryCrimeLegal(lang string) CrimeLegalView {
 				rem = int(r.CompletedTick + kernel.Tick(waitMo) - ws.Clock.Tick)
 			}
 		}
-		feeLocal := modern.USDToLocalRounded(modern.ScaledNominalAmount(feeUSD, cc.CPIIndex, ws.RedenomFactor[cc.Currency]), fx)
+		feeLocal := modern.ScaleUSDReal2026ToLocal(feeUSD, usCPI, fx)
 		expOdds := modern.ComputeExpungementOdds(r, pc.LegalDefenseTier, rep, employed, hasEdu, activeConv)
 		v.Convictions = append(v.Convictions, ConvictionRowView{
 			ID:              r.ID,

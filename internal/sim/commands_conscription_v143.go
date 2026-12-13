@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"math"
 	"strings"
 
 	"worldline/internal/domain/modern"
@@ -543,14 +542,11 @@ func (e *Engine) conscriptionBuyoutCost(
 			cc = resCC
 		}
 	}
-	fx := max(ws.Ledger.FXRates[cc.Currency], 1.0)
-	redenom := max(ws.RedenomFactor[cc.Currency], 1.0)
-	cpi := max(cc.CPIIndex, 0.5)
-	scaledUSD := modern.ScaledNominalAmount(pol.BuyoutUSD, cpi, redenom)
-	costLocal := kernel.Amount(math.Round(float64(scaledUSD) * fx))
-	if costLocal < 100 {
-		costLocal = 100
+	fx := ws.Ledger.FXRates[cc.Currency]
+	if fx <= 0 {
+		fx = 1.0
 	}
+	costLocal := modern.ScaleUSDReal2026ToLocal(pol.BuyoutUSD, modern.USCPIIndex(ws, e.Components), fx)
 	dest := cc.TreasuryID
 	if dest == 0 {
 		dest = cc.HouseholdPoolID

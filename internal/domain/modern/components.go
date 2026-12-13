@@ -550,14 +550,15 @@ type ApprenticeshipState struct {
 
 // InvestorTermVoucher records a 6m pre-seed investor commitment for CmdStartBusiness / CmdSpinoutDeepTech.
 type InvestorTermVoucher struct {
-	InvestorID     kernel.EntityID `json:"investor_id"`
-	Tier           string          `json:"tier"` // "angel" | "vc"
-	SectorID       string          `json:"sector_id"`
-	MatchMult      float64         `json:"match_mult"`
-	MaxCheckLocal  kernel.Amount   `json:"max_check_local,omitempty"`
-	EquityBps      int64           `json:"equity_bps"`
-	LaunchLogDelta float64         `json:"launch_log_delta"`
-	ExpiresAt      kernel.Tick     `json:"expires_at"`
+	InvestorID     kernel.EntityID   `json:"investor_id"`
+	Tier           string            `json:"tier"` // "angel" | "vc"
+	SectorID       string            `json:"sector_id"`
+	Currency       kernel.ResourceID `json:"currency,omitempty"`
+	MatchMult      float64           `json:"match_mult"`
+	MaxCheckLocal  kernel.Amount     `json:"max_check_local,omitempty"`
+	EquityBps      int64             `json:"equity_bps"`
+	LaunchLogDelta float64           `json:"launch_log_delta"`
+	ExpiresAt      kernel.Tick       `json:"expires_at"`
 }
 
 // IdentityChangeRecord captures an affirmed name/pronoun/gender transition snapshot at a specific tick (v0.18.0).

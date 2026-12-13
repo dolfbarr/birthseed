@@ -1149,14 +1149,7 @@ func EstimateMonthlyLivingCost(
 		return rentLocal, livingLocal, rentLocal + livingLocal
 	}
 
-	redenom := ws.RedenomFactor[cc.Currency]
-	if redenom <= 0 {
-		redenom = 1.0
-	}
-	scale := cc.CPIIndex / redenom
-	if scale < 0.001 || math.IsNaN(scale) || math.IsInf(scale, 0) {
-		scale = 1.0
-	}
+	scale := modern.NominalScale(cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 
 	rentMult := clamp(city.RentIndex, 0.70, 1.85)
 	colMult := clamp(city.CostOfLivingMult, 0.70, 1.85)
@@ -1177,10 +1170,8 @@ func EstimateMonthlyLivingCost(
 		houseTier *= 1.18
 	}
 
-	rentBps := int64(math.Round(0.34 * rentMult * houseTier * scale * 10_000))
-	foodBps := int64(math.Round(0.28 * colMult * foodTier * scale * 10_000))
-	rentLocal, _ = kernel.MulDiv(city.MedianFormalWage, rentBps, 10_000)
-	livingLocal, _ = kernel.MulDiv(city.MedianFormalWage, foodBps, 10_000)
+	rentLocal = kernel.Amount(math.Round(float64(city.MedianFormalWage) * 0.34 * rentMult * houseTier * scale))
+	livingLocal = kernel.Amount(math.Round(float64(city.MedianFormalWage) * 0.28 * colMult * foodTier * scale))
 	if rentLocal < 50 {
 		rentLocal = 50
 	}

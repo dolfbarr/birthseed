@@ -268,10 +268,6 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 				if fx <= 0 {
 					fx = 1.0
 				}
-				cpi := cc.CPIIndex
-				if cpi <= 0 {
-					cpi = 1.0
-				}
 				absUSD := chosen.CashDeltaUSD
 				if absUSD < 0 {
 					absUSD = -absUSD
@@ -279,8 +275,7 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 						absUSD = applyPercentDiscountAmount(absUSD, disc)
 					}
 				}
-				scaledUSD := modern.ScaledNominalAmount(absUSD, cpi, ws.RedenomFactor[cc.Currency])
-				localAmt := kernel.Amount(math.Round(float64(scaledUSD) * fx))
+				localAmt := modern.ScaleUSDReal2026ToLocal(absUSD, modern.USCPIIndex(ws, e.Components), fx)
 				if chosen.CashDeltaUSD > 0 && localAmt > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, localAmt, "storylet:choice", true)
 				} else if localAmt > 0 {
@@ -2352,22 +2347,14 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	}
 
 	// Compute effective salary (scaled by CPI/Redenom and optional global COLA adjustment).
-	redenom := state.RedenomFactor[tCC.Currency]
-	if redenom <= 0 {
-		redenom = 1.0
-	}
-	scale := tCC.CPIIndex / redenom
-	if scale < 0.001 {
-		scale = 1.0
-	}
+	scale := modern.NominalScale(tCC.CPIIndex, state.RedenomFactor[tCC.Currency])
 	colaMult := 1.0
 	if remoteTier == modern.RemoteGlobal && tCity.CountryID != pc.ResidenceCountryID {
 		colaMult = 0.85 // global COLA geo-adjustment
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, cdef.Rung, modern.TotalCareerMonths(effHist))
-	salBps := int64(math.Round(cdef.WageMult * colaMult * scale * tierMult * salaryMult * 10_000))
-	salary, err := kernel.MulDiv(tCity.MedianFormalWage, salBps, 10_000)
-	if err != nil || salary < 100 {
+	salary := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * cdef.WageMult * colaMult * scale * tierMult * salaryMult))
+	if salary < 100 {
 		salary = 100
 	}
 
@@ -4226,8 +4213,8 @@ func (e *Engine) EstimateCityHomeQuote(lang string) *HomeMortgageQuoteView {
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	propIdx := clampFloat(city.PropertyIndex, 0.45, 3.50)
 	purchasePrice := kernel.Amount(math.Round(60.0 * float64(scaledWage) * propIdx))
-	if purchasePrice < 500_000 {
-		purchasePrice = 500_000
+	if purchasePrice < 100 {
+		purchasePrice = 100
 	}
 	areaSqm := estimateCityUnitFloorAreaSqm(city.PropertyIndex)
 	policyRate := countryEnt.BaseStats["modern:stat:policy_rate"]

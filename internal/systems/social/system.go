@@ -303,20 +303,12 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 			if !hasF || fc.CityID != pc.ResidenceCityID {
 				continue
 			}
-			redenom := ws.RedenomFactor[cc.Currency]
-			if redenom <= 0 {
-				redenom = 1.0
-			}
-			scale := cc.CPIIndex / redenom
-			if scale < 0.001 {
-				scale = 1.0
-			}
-			mult := 0.95
+			salMult := 0.95
 			if ambitious {
-				mult = 1.25
+				salMult = 1.25
 			}
-			salBps := int64(math.Round(mult * scale * 10_000))
-			sal, _ := kernel.MulDiv(city.MedianFormalWage, salBps, 10_000)
+			scaledMedWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			sal := kernel.Amount(math.Round(float64(scaledMedWage) * salMult))
 			if sal < 100 {
 				sal = 100
 			}
@@ -452,4 +444,98 @@ func minFloat(a, b float64) float64 {
 		return a
 	}
 	return b
+}
+
+// Subscribe wires EventCurrencyRedenominated to rescale local currency commitments inside SocialProfileComponent.
+func (s *System) Subscribe(bus *kernel.EventBus) {
+	if bus == nil {
+		return
+	}
+	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
+}
+
+func (s *System) onRedenominate(ctx *kernel.TickContext, evt kernel.Event) error {
+	p, ok := evt.Payload.(modern.CurrencyRedenominatedPayload)
+	if !ok || p.Factor <= 1 || p.Currency == "" {
+		return nil
+	}
+	ws := ctx.State
+	if ws == nil || ws.Entities == nil {
+		return nil
+	}
+	rescaleSocialAmt := func(amt kernel.Amount) kernel.Amount {
+		if amt <= 0 {
+			return amt
+		}
+		scaled, err := kernel.MulDiv(amt, 1, p.Factor)
+		if err != nil {
+			return amt
+		}
+		if scaled < 1 {
+			return 1
+		}
+		return scaled
+	}
+
+	countryCcy := make(map[kernel.EntityID]kernel.ResourceID, 8)
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		if cEnt := ws.Entities.Get(cid); cEnt != nil {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC {
+				countryCcy[cid] = cc.Currency
+			}
+		}
+	}
+
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil {
+			continue
+		}
+		soc, hasSoc, err := kernel.GetComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
+		if err != nil || !hasSoc {
+			continue
+		}
+		var resCcy kernel.ResourceID
+		if pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); hasPC {
+			resCcy = countryCcy[pc.ResidenceCountryID]
+		}
+		matchesCcy := func(ccy kernel.ResourceID) bool {
+			if ccy != "" {
+				return ccy == p.Currency
+			}
+			return resCcy == p.Currency
+		}
+
+		dirty := false
+		if soc.TermLifeFaceLocal > 0 && matchesCcy(soc.TermLifeCurrency) {
+			soc.TermLifeFaceLocal = rescaleSocialAmt(soc.TermLifeFaceLocal)
+			dirty = true
+		}
+		if soc.Apprenticeship != nil && soc.Apprenticeship.MonthlyStipend > 0 && matchesCcy(soc.Apprenticeship.Currency) {
+			soc.Apprenticeship.MonthlyStipend = rescaleSocialAmt(soc.Apprenticeship.MonthlyStipend)
+			dirty = true
+		}
+		if soc.ActiveInvestorOffer != nil && soc.ActiveInvestorOffer.MaxCheckLocal > 0 && matchesCcy(soc.ActiveInvestorOffer.Currency) {
+			soc.ActiveInvestorOffer.MaxCheckLocal = rescaleSocialAmt(soc.ActiveInvestorOffer.MaxCheckLocal)
+			dirty = true
+		}
+		if soc.ActiveIVF != nil && soc.ActiveIVF.CostPaid > 0 && matchesCcy(soc.ActiveIVF.Currency) {
+			soc.ActiveIVF.CostPaid = rescaleSocialAmt(soc.ActiveIVF.CostPaid)
+			dirty = true
+		}
+		if soc.ActiveSurrogacy != nil && soc.ActiveSurrogacy.CostPaid > 0 && matchesCcy(soc.ActiveSurrogacy.Currency) {
+			soc.ActiveSurrogacy.CostPaid = rescaleSocialAmt(soc.ActiveSurrogacy.CostPaid)
+			dirty = true
+		}
+		if soc.ActiveAdoption != nil && soc.ActiveAdoption.CostPaid > 0 && matchesCcy(soc.ActiveAdoption.Currency) {
+			soc.ActiveAdoption.CostPaid = rescaleSocialAmt(soc.ActiveAdoption.CostPaid)
+			dirty = true
+		}
+		if dirty {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompSocial, soc); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

@@ -1207,9 +1207,7 @@ func (e *Engine) romanceInterruptCostLocalForIntr(state *kernel.WorldState, intr
 		if fx <= 0 {
 			fx = 1.0
 		}
-		scaled := modern.ScaledNominalAmount(15_000, cc.CPIIndex, state.RedenomFactor[cc.Currency])
-		amt := kernel.Amount(math.Round(float64(scaled) * fx))
-		if amt > 0 {
+		if amt := modern.ScaleUSDReal2026ToLocal(15_000, modern.USCPIIndex(state, e.Components), fx); amt > 0 {
 			return amt, cc.Currency, cc.HouseholdPoolID
 		}
 	}
@@ -1218,9 +1216,7 @@ func (e *Engine) romanceInterruptCostLocalForIntr(state *kernel.WorldState, intr
 		if fx <= 0 {
 			fx = 1.0
 		}
-		scaled := modern.ScaledNominalAmount(60_000, cc.CPIIndex, state.RedenomFactor[cc.Currency])
-		amt := kernel.Amount(math.Round(float64(scaled) * fx))
-		if amt > 0 {
+		if amt := modern.ScaleUSDReal2026ToLocal(60_000, modern.USCPIIndex(state, e.Components), fx); amt > 0 {
 			return amt, cc.Currency, cc.HouseholdPoolID
 		}
 	}
@@ -1229,9 +1225,7 @@ func (e *Engine) romanceInterruptCostLocalForIntr(state *kernel.WorldState, intr
 		if fx <= 0 {
 			fx = 1.0
 		}
-		scaled := modern.ScaledNominalAmount(30_000, cc.CPIIndex, state.RedenomFactor[cc.Currency])
-		amt := kernel.Amount(math.Round(float64(scaled) * fx))
-		if amt > 0 {
+		if amt := modern.ScaleUSDReal2026ToLocal(30_000, modern.USCPIIndex(state, e.Components), fx); amt > 0 {
 			return amt, cc.Currency, cc.HouseholdPoolID
 		}
 	}

@@ -250,8 +250,8 @@ func EstimatePropertyMarketQuote(scaledMedianWage kernel.Amount, rentIndex, prop
 	if IsCommercialPropertyClass(propClass) {
 		cs := LookupCommercialSpec(propClass, tierOrGrade)
 		price = kernel.Amount(math.Round(base1BRPrice * cs.PriceMultVs1BR))
-		if price < 1_000_000 {
-			price = 1_000_000
+		if price < 100 {
+			price = 100
 		}
 		grossAnnual := float64(price) * cs.AnnualCapRate
 		estMonthlyRent = kernel.Amount(math.Round(grossAnnual / 12.0))
@@ -264,8 +264,8 @@ func EstimatePropertyMarketQuote(scaledMedianWage kernel.Amount, rentIndex, prop
 	rs := LookupResidentialTier(tierOrGrade)
 	estMonthlyRent = kernel.Amount(math.Round(float64(base1BRRent) * rs.RentMult))
 	price = kernel.Amount(math.Round(float64(estMonthlyRent) * 12.0 * 18.5 * (pi / ri)))
-	if price < 300_000 {
-		price = 300_000
+	if price < 100 {
+		price = 100
 	}
 	areaMult := clampApt(1.30-0.12*pi, 0.85, 1.30)
 	floorSqm = int(math.Round(rs.BaseAreaSqm * areaMult))
@@ -312,8 +312,8 @@ func ComputePropertyCurrentValue(prop PropertyComponent, cityPropIndex float64) 
 	}
 
 	val := kernel.Amount(math.Round(float64(prop.PurchasePrice) * ratio * condMult * (1.0 + renoBonus)))
-	if val < 100_000 {
-		val = 100_000
+	if val < 100 {
+		val = 100
 	}
 	return val
 }

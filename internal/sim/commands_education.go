@@ -645,15 +645,8 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if fx <= 0 {
 			fx = 1.0
 		}
-		redenom := state.RedenomFactor[studyCC.Currency]
-		if redenom <= 0 {
-			redenom = 1.0
-		}
-		scale := studyCC.CPIIndex / redenom
-		if scale < 0.001 {
-			scale = 1.0
-		}
-		scaledWage := modern.ScaledNominalAmount(studyCity.MedianFormalWage, studyCC.CPIIndex, state.RedenomFactor[studyCC.Currency])
+		scale := modern.NominalScale(studyCC.CPIIndex, state.RedenomFactor[studyCC.Currency])
+		scaledWage := modern.ScaleLocalReal2026(studyCity.MedianFormalWage, studyCC.CPIIndex, state.RedenomFactor[studyCC.Currency])
 		annualWage := scaledWage * 12
 
 		livingParents := 0
@@ -707,16 +700,18 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		var visaFeeLocal, subsistenceLocal kernel.Amount
 		if isAbroad && needsStudentVisa {
 			pol := modern.StudentWorkPolicyForISO(studyCC.ISO3, spec.Tier)
-			visaFeeLocal = modern.USDToLocalRounded(pol.VisaFeeUSD, fx/redenom)
+			usCPI := modern.USCPIIndex(state, h.eng.Components)
+			visaFeeLocal = modern.ScaleUSDReal2026ToLocal(pol.VisaFeeUSD, usCPI, fx)
 			if !usedVoucher && quote.MonthlyStipendLocal == 0 {
 				famMult := modern.FamilyFinancialMultiplier(p.AccompanyFamily)
 				col := studyCity.CostOfLivingMult
 				if col <= 0 {
 					col = 1.0
 				}
-				moLiving, _ := kernel.MulDiv(studyCity.MedianFormalWage, int64(math.Round(0.55*scale*col*1000)), 1000)
-				if moLiving < modern.USDToLocalRounded(60_000, fx/redenom) {
-					moLiving = modern.USDToLocalRounded(60_000, fx/redenom)
+				moLiving := kernel.Amount(math.Round(0.55 * float64(scaledWage) * col))
+				minMoLiving := modern.ScaleUSDReal2026ToLocal(60_000, usCPI, fx)
+				if moLiving < minMoLiving {
+					moLiving = minMoLiving
 				}
 				subsistenceLocal = kernel.Amount(math.Round(float64(moLiving*12) * famMult))
 			}

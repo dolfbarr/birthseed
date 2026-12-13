@@ -121,14 +121,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if fc.Productivity < 0.5 {
 			fc.Productivity = 1.0
 		}
-		redenom := ws.RedenomFactor[fc.Currency]
-		if redenom <= 0 {
-			redenom = 1.0
-		}
-		scale := cc.CPIIndex / redenom
-		if scale < 0.001 || math.IsNaN(scale) || math.IsInf(scale, 0) {
-			scale = 1.0
-		}
+		_ = ws.RedenomFactor[fc.Currency]
 
 		var ownerID kernel.EntityID
 		var ownerEnt *kernel.Entity
@@ -188,10 +181,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 
 		// Compute worker payroll separately from fixed GM SG&A overhead so hiring a GM reduces EBITDA instead of inflating revenue.
-		scaledWage, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(scale*1000)), 1000)
-		if err != nil || scaledWage < 100 {
-			scaledWage = 100
-		}
+		scaledWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[fc.Currency])
 		poachMult := 1.0
 		if fc.RivalReaction == RivalTalentPoach {
 			poachMult = 1.10

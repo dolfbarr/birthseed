@@ -3,7 +3,6 @@ package sim
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -132,10 +131,7 @@ func (h *biotechTherapyHandler) Plan(state *kernel.WorldState, _ json.RawMessage
 	if fx <= 0 {
 		fx = 1.0
 	}
-	costLocal := kernel.Amount(math.Round(float64(biotechBaseCostUSD) * fx * math.Max(cc.CPIIndex, 1.0)))
-	if costLocal < 100_000 {
-		costLocal = 100_000
-	}
+	costLocal := modern.ScaleUSDReal2026ToLocal(biotechBaseCostUSD, modern.USCPIIndex(state, h.eng.Components), fx)
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
