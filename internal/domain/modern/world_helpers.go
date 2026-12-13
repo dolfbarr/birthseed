@@ -104,7 +104,8 @@ func ComputeFirmEquityValue(fc FirmComponent, cashBalance kernel.Amount) kernel.
 	}
 	var ev kernel.Amount
 	if ttmEBITDA > 0 {
-		if v, err := kernel.MulDiv(ttmEBITDA, 4, 1); err == nil {
+		multBps := ArchetypeExitMultipleBps(fc)
+		if v, err := kernel.MulDiv(ttmEBITDA, multBps, 10_000); err == nil {
 			ev = v
 		}
 	}

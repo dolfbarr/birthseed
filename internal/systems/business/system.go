@@ -3,6 +3,7 @@ package business
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -181,6 +182,12 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 
 		// Compute worker payroll separately from fixed GM SG&A overhead so hiring a GM reduces EBITDA instead of inflating revenue.
+		arch := modern.NormalizeBusinessArchetype(fc.Archetype)
+		archSpec, okArch := modern.LookupBusinessArchetype(arch)
+		if !okArch {
+			archSpec, _ = modern.LookupBusinessArchetype(modern.BizArchetypeStandard)
+			arch = archSpec.ID
+		}
 		scaledWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[fc.Currency])
 		poachMult := 1.0
 		if fc.RivalReaction == RivalTalentPoach {
@@ -224,22 +231,37 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Revenue driven solely by operatingPayroll, owner efficiency/hybrid drag when self-managed, and macro/marketing levers.
+		// Revenue driven solely by operatingPayroll, archetype economics, owner efficiency/hybrid drag, and macro/marketing levers.
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		secBonus := city.SectorBonuses[fc.SectorID]
-		priceMult := (1.0 + fc.PricingLever) * (1.0 - 0.85*fc.PricingLever) // concave elasticity around 0
+		effPricing := fc.PricingLever
+		if archSpec.PricingLocked {
+			effPricing = 0
+			fc.PricingLever = 0
+		}
+		priceMult := (1.0 + effPricing) * (1.0 - 0.85*effPricing) // concave elasticity around 0
 		mktBoost := 1.0 + fc.MarketingLever*1.35
 		warPenalty := 1.0
 		if fc.RivalReaction == RivalPriceWar {
 			warPenalty = 0.88
 		}
-		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.05, -0.15, 0.15)
+		noiseScale := 0.05
+		noiseClamp := 0.15
+		if arch == modern.BizArchetypeFranchiseUnit {
+			noiseScale = 0.02
+			noiseClamp = 0.06
+		}
+		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*noiseScale, -noiseClamp, noiseClamp)
 		_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 		shockRevMult := 1.0
-		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE && fc.SectorID == "energy" && modern.IsEnergyExporterISO(cc.ISO3) {
-			shockRevMult *= 1.15
+		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE {
+			if fc.SectorID == "energy" && modern.IsEnergyExporterISO(cc.ISO3) {
+				shockRevMult *= 1.15
+			} else if arch == modern.BizArchetypeHospitalityVenue {
+				shockRevMult *= 0.88
+			}
 		}
-		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID); hasC {
+		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID); hasC && arch != modern.BizArchetypeTradesContractor {
 			shockRevMult *= 0.88
 		}
 		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW {
@@ -250,18 +272,35 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				shockRevMult *= 1.08
 			}
 		}
-		revMult := clampVal((1.15+gdp*2.0+secBonus)*fc.Productivity*priceMult*mktBoost*warPenalty*noise*shockRevMult-float64(fc.Headcount)*0.0005, 0.40, 3.20)
+		ownerEdu := 50.0
+		ownerRep := 0.0
+		if ownerEnt != nil {
+			if ed, okEdu := ownerEnt.BaseStats["core:stat:education"]; okEdu {
+				ownerEdu = ed
+			}
+			if rep, okRep := ownerEnt.BaseStats["core:stat:reputation"]; okRep {
+				ownerRep = rep
+			}
+		}
+		var ownerTags []string
+		if ownerEnt != nil {
+			ownerTags = modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, ownerEnt, cc.ISO3)
+		}
+		revMult, maxRevClamp := computeArchetypeRevMult(
+			ctx, ws, fc, arch, gdp, secBonus, priceMult, mktBoost, warPenalty, noise, shockRevMult,
+			usingOwnPremises, ownerID, ownerEdu, ownerRep, ownerTags,
+		)
 		if premisesRenovBonus {
-			revMult = clampVal(revMult*1.05, 0.40, 3.20)
+			revMult = clampVal(revMult*1.05, 0.40, maxRevClamp)
 		}
 		if heirHandoverContinuity {
-			revMult = clampVal(revMult*1.10, 0.40, 3.20)
+			revMult = clampVal(revMult*1.10, 0.40, maxRevClamp)
 		}
 		if ownerEnt != nil && gdp < 0.01 {
 			for _, ce := range ws.Graph.Outgoing(ownerEnt.ID, kernel.RelClient) {
 				if ce.Strength >= 60 && modern.HasRelationTag(ce, "role:key_client") {
 					if cEnt := ws.Entities.Get(ce.OtherEnd(ownerEnt.ID)); cEnt != nil && cEnt.Alive {
-						revMult = clampVal(revMult*1.08, 0.40, 3.20)
+						revMult = clampVal(revMult*1.08, 0.40, maxRevClamp)
 						break
 					}
 				}
@@ -282,10 +321,28 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		revBps := int64(math.Round(revMult * 10_000))
 		revenue, _ := kernel.MulDiv(operatingPayroll, revBps, 10_000)
 
-		// SFC Transfers: HouseholdPool -> Business (revenue), Business -> HouseholdPool (payroll & marketing).
+		// SFC Transfers: HouseholdPool -> Business (revenue + franchisor network royalties),
+		// Business -> HouseholdPool (franchisee royalties, payroll, marketing, premises).
 		if cc.HouseholdPoolID != 0 && revenue > 0 {
 			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, bid, fc.Currency, revenue, "business:revenue", true); err != nil {
 				return err
+			}
+		}
+		franchisorInflow := applyFranchisorRoyaltyTick(ws, bid, &fc, cc.HouseholdPoolID, scaledWage)
+		totalRevenue := revenue + franchisorInflow
+		var royaltyPaid kernel.Amount
+		if arch == modern.BizArchetypeFranchiseUnit && cc.HouseholdPoolID != 0 && revenue > 0 {
+			rBps := fc.FranchiseRoyaltyBps
+			if rBps <= 0 {
+				rBps = archSpec.RoyaltyBps
+				fc.FranchiseRoyaltyBps = rBps
+			}
+			royaltyAmt, _ := kernel.MulDiv(revenue, rBps, 10_000)
+			if royaltyAmt > 0 {
+				royaltyPaid = minAmount(royaltyAmt, ws.Ledger.Balance(bid, fc.Currency))
+				if royaltyPaid > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, royaltyPaid, "business:franchise_royalty", false)
+				}
 			}
 		}
 
@@ -308,20 +365,30 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 
 		marketPremises := modern.ComputeBusinessPremisesRent(scaledWage, city.RentIndex, fc.Headcount, fc.SectorID)
+		if archSpec.PremisesMarketMult != 1.0 && marketPremises > 0 {
+			premBps := int64(math.Round(archSpec.PremisesMarketMult * 10_000))
+			if scaledPrem, pErr := kernel.MulDiv(marketPremises, premBps, 10_000); pErr == nil && scaledPrem >= 100 {
+				marketPremises = scaledPrem
+			}
+		}
 		premisesCost := marketPremises
 		premisesReason := "business:premises_rent"
 		if usingOwnPremises {
-			premisesCost, _ = kernel.MulDiv(marketPremises, 35, 100)
+			carryPct := archSpec.OwnedCRECarryPct
+			if carryPct <= 0 {
+				carryPct = 35
+			}
+			premisesCost, _ = kernel.MulDiv(marketPremises, carryPct, 100)
 			premisesReason = "business:premises_carry"
 		}
 		if premisesCost > 0 && cc.HouseholdPoolID != 0 && ws.Ledger.Balance(bid, fc.Currency) >= premisesCost {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, premisesCost, premisesReason, false)
 		}
 
-		fc.MonthlyRevenue = revenue
+		fc.MonthlyRevenue = totalRevenue
 		fc.MonthlyPayroll = totalPayroll
 		fc.MonthlyPremisesCost = premisesCost
-		ebitda := revenue - totalPayroll - mktCost - lobbyFee - premisesCost
+		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktCost - lobbyFee - premisesCost
 		fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
 		if len(fc.TrailingEBITDA) > 24 {
 			fc.TrailingEBITDA = fc.TrailingEBITDA[len(fc.TrailingEBITDA)-24:]
@@ -339,21 +406,15 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			ageMonths = 0
 		}
 		if ageMonths >= 3 {
-			ownerEdu := 50.0
 			ownerInnate := modern.DefaultInnateAttributes()
 			var ownerCong []string
-			if ownerEnt != nil {
-				if ed, okEdu := ownerEnt.BaseStats["core:stat:education"]; okEdu {
-					ownerEdu = ed
-				}
-			}
 			if hasOwnerPC {
 				ownerInnate = ownerPC.Innate
 				ownerCong = ownerPC.CongenitalTraits
 			}
 			cashRunway := float64(ws.Ledger.Balance(bid, fc.Currency)) / float64(maxAmount(operatingPayroll, 1))
 			_, hasCreditShock := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
-			failHaz := modern.MonthlyBusinessFailureHazard(ageMonths, fc.SectorID, gdp, fc.HasGM, fc.Productivity, ownerEdu, ownerInnate, ownerCong, fc.DistressStreak, hasCreditShock, cashRunway)
+			failHaz := modern.MonthlyBusinessFailureHazardForArchetype(fc.Archetype, ageMonths, fc.SectorID, gdp, fc.HasGM, fc.Productivity, ownerEdu, ownerInnate, ownerCong, fc.DistressStreak, hasCreditShock, cashRunway)
 			if kernel.SplitRNG(ws.Seed, "biz_viability", bid, ws.Clock.Tick).Float64() < failHaz {
 				if cashRunway >= 3.0 && fc.DistressStreak < 2 {
 					fc.DistressStreak += 2
@@ -368,9 +429,14 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
+		if arch == modern.BizArchetypePrivatePractice && ageMonths >= 6 && ownerEnt != nil {
+			maybeTriggerPracticeMalpractice(ctx, ws, bid, &fc, cc, scaledWage, revenue, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
+		}
+
 		// Reinvestment improves productivity proportionally to actual capex spent; remaining positive EBITDA pays corp tax + owner dividend (+ withholding).
 		if ebitda > 0 {
 			fc.DistressStreak = 0
+			fc.PositiveEBITDAStreak++
 			reinvBps := int64(math.Round(clampVal(fc.ReinvestLever, 0, 0.50) * 10_000))
 			reinvAmt, _ := kernel.MulDiv(ebitda, reinvBps, 10_000)
 			var actualReinv kernel.Amount
@@ -427,6 +493,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		} else {
 			fc.DistressStreak++
+			fc.PositiveEBITDAStreak = 0
 			if fc.DistressStreak >= 4 && ws.Ledger.Balance(bid, fc.Currency) < operatingPayroll/2 {
 				s.liquidatePlayerBusiness(ctx, ws, bid, ent, &fc, cc, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
 			}
@@ -521,6 +588,180 @@ func (s *System) liquidatePlayerBusiness(
 				"Firm": kernel.EntityParam(bid),
 			}), &cause)
 		}
+	}
+}
+
+func computeArchetypeRevMult(
+	ctx *kernel.TickContext,
+	ws *kernel.WorldState,
+	fc modern.FirmComponent,
+	arch string,
+	gdp, secBonus, priceMult, mktBoost, warPenalty, noise, shockRevMult float64,
+	usingOwnPremises bool,
+	ownerID kernel.EntityID,
+	ownerEdu, ownerRep float64,
+	ownerTags []string,
+) (float64, float64) {
+	if arch == modern.BizArchetypeStandard {
+		base := (1.15 + gdp*2.0 + secBonus) * fc.Productivity * priceMult * mktBoost * warPenalty * noise * shockRevMult
+		return clampVal(base-float64(fc.Headcount)*0.0005, 0.40, 3.20), 3.20
+	}
+
+	effProd := fc.Productivity
+	maxClamp := 3.20
+	macroSlope := gdp * 2.0
+	extraMult := 1.0
+	extraAdd := 0.0
+
+	switch arch {
+	case modern.BizArchetypePrivatePractice:
+		maxClamp = 3.60
+		licSpec, okLic := modern.MatchActivePrivatePracticeLicense(ownerTags, fc.LicenseTag, fc.SectorID)
+		if okLic {
+			extraAdd += licSpec.RevMultBonus
+		} else if fbSpec, okFB := modern.LookupPrivatePracticeLicense(fc.LicenseTag); okFB {
+			extraAdd += fbSpec.RevMultBonus
+			if ctx.Catalog != nil && ownerID != 0 {
+				extraMult *= 0.55
+			}
+		}
+		extraAdd += clampVal((ownerEdu-60.0)/120.0, -0.08, 0.30)
+		extraAdd += clampVal((ownerRep-20.0)/200.0, 0.0, 0.25)
+	case modern.BizArchetypeSaaSDigital:
+		maxClamp = 4.50
+		effProd = math.Pow(clampVal(fc.Productivity, 0.5, 2.5), 1.45)
+		waveBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, fc.SectorID)
+		if fc.SectorID != "tech" {
+			techBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech")
+			if techBoost > waveBoost {
+				waveBoost = waveBoost*0.5 + techBoost*0.5
+			}
+		}
+		extraAdd += waveBoost * 0.85
+	case modern.BizArchetypeAgencyConsultancy:
+		maxClamp = 3.80
+		extraAdd += clampVal((ownerRep-15.0)/200.0, -0.05, 0.35)
+		if ownerID != 0 {
+			clientLift := 0.0
+			for _, ce := range ws.Graph.Outgoing(ownerID, kernel.RelClient) {
+				if ce.Strength < 30 {
+					continue
+				}
+				if cEnt := ws.Entities.Get(ce.OtherEnd(ownerID)); cEnt != nil && cEnt.Alive {
+					clientLift += 0.06
+					if clientLift >= 0.30 {
+						break
+					}
+				}
+			}
+			extraAdd += clientLift
+		}
+	case modern.BizArchetypeHospitalityVenue:
+		maxClamp = 3.40
+		macroSlope = gdp * 3.2
+		if usingOwnPremises {
+			extraAdd += 0.18
+		}
+	case modern.BizArchetypeTradesContractor:
+		maxClamp = 3.30
+		if gdp < 0 {
+			macroSlope = gdp * 0.8
+		}
+		extraAdd += 0.18
+		if slices.Contains(ownerTags, "trade_certified") {
+			extraAdd += 0.18
+		}
+	case modern.BizArchetypeFranchiseUnit:
+		maxClamp = 3.10
+		extraMult *= 1.12
+	}
+
+	base := (1.15 + macroSlope + secBonus + extraAdd) * effProd * priceMult * mktBoost * warPenalty * noise * shockRevMult * extraMult
+	return clampVal(base-float64(fc.Headcount)*0.0005, 0.40, maxClamp), maxClamp
+}
+
+func applyFranchisorRoyaltyTick(
+	ws *kernel.WorldState,
+	bid kernel.EntityID,
+	fc *modern.FirmComponent,
+	hhPoolID kernel.EntityID,
+	scaledWage kernel.Amount,
+) kernel.Amount {
+	if !fc.FranchiseNetworkActive || hhPoolID == 0 || scaledWage <= 0 {
+		return 0
+	}
+	if fc.FranchiseNetworkUnits <= 0 {
+		fc.FranchiseNetworkUnits = 2
+	}
+	if fc.DistressStreak == 0 && fc.FranchiseNetworkUnits < modern.FranchisorMaxUnits {
+		growProb := clampVal(0.18+(fc.Productivity-1.5)*0.20+fc.MarketShare*0.45, 0.08, 0.55)
+		if kernel.SplitRNG(ws.Seed, "biz:franchise_grow", bid, ws.Clock.Tick).Float64() < growProb {
+			fc.FranchiseNetworkUnits++
+		}
+	}
+	unitFee, err := kernel.MulDiv(scaledWage, 2800, 10_000)
+	if err != nil || unitFee <= 0 {
+		return 0
+	}
+	totalFee := unitFee * kernel.Amount(fc.FranchiseNetworkUnits)
+	if totalFee <= 0 {
+		return 0
+	}
+	if err := ws.Ledger.Transfer(ws.Clock.Tick, hhPoolID, bid, fc.Currency, totalFee, "business:franchisor_royalty", true); err != nil {
+		return 0
+	}
+	return totalFee
+}
+
+func maybeTriggerPracticeMalpractice(
+	ctx *kernel.TickContext,
+	ws *kernel.WorldState,
+	bid kernel.EntityID,
+	fc *modern.FirmComponent,
+	cc modern.CountryComponent,
+	scaledWage, revenue kernel.Amount,
+	ownerID kernel.EntityID,
+	ownerEnt *kernel.Entity,
+	ownerPC *modern.PersonComponent,
+	hasOwnerPC bool,
+) {
+	if cc.HouseholdPoolID == 0 || ownerEnt == nil {
+		return
+	}
+	licSpec, okLic := modern.LookupPrivatePracticeLicense(fc.LicenseTag)
+	haz := 0.008
+	if okLic && licSpec.MalpracticeMonth > 0 {
+		haz = licSpec.MalpracticeMonth
+	}
+	if hasOwnerPC && (ownerPC.TaxRetainerActive || ownerPC.LegalDefenseTier >= 1) {
+		haz *= 0.40
+	}
+	if stress, okS := ownerEnt.BaseStats["core:stat:stress"]; okS && stress > 75.0 {
+		haz *= 1.50
+	}
+	if kernel.SplitRNG(ws.Seed, "biz:malpractice", bid, ws.Clock.Tick).Float64() >= haz {
+		return
+	}
+	claim := maxAmount(scaledWage/2, (revenue*20)/100)
+	bizCash := ws.Ledger.Balance(bid, fc.Currency)
+	if bizPay := minAmount(claim, bizCash); bizPay > 0 {
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, bizPay, "business:malpractice_claim", false)
+		claim -= bizPay
+	}
+	if claim > 0 && ownerID != 0 {
+		ownerCash := ws.Ledger.Balance(ownerID, fc.Currency)
+		if ownerPay := minAmount(claim, ownerCash); ownerPay > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, fc.Currency, ownerPay, "business:malpractice_claim", false)
+		}
+	}
+	if hasOwnerPC {
+		ownerPC.ComplianceRisk = clampVal(ownerPC.ComplianceRisk+6.0, 0, 100)
+		_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, *ownerPC)
+	}
+	if ownerID == ws.ActiveActorID {
+		ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.practice_malpractice_claim", map[string]kernel.ParamValue{
+			"Firm": kernel.EntityParam(bid),
+		}), nil)
 	}
 }
 

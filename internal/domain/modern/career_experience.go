@@ -1142,6 +1142,103 @@ var sideHustleCatalog = map[string]SideHustleSpec{
 		MinEdu:        40,
 		SchoolEduMult: 1.0,
 	},
+	SideHustleAcademicTutoring: {
+		ID:            SideHustleAcademicTutoring,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.42,
+		BWCost:        12,
+		AmbientStress: 5.5,
+		AdultTaxed:    true,
+		MinEdu:        65,
+		SchoolEduMult: 1.0,
+	},
+	SideHustleRideshareDriver: {
+		ID:            SideHustleRideshareDriver,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.38,
+		BWCost:        15,
+		AmbientStress: 7.5,
+		AdultTaxed:    true,
+		MinEdu:        0,
+		SchoolEduMult: 1.0,
+	},
+	SideHustleSkilledHandyman: {
+		ID:            SideHustleSkilledHandyman,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.46,
+		BWCost:        15,
+		AmbientStress: 6.5,
+		AdultTaxed:    true,
+		MinEdu:        25,
+		SchoolEduMult: 1.0,
+	},
+	SideHustleCreatorChannel: {
+		ID:            SideHustleCreatorChannel,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.36,
+		BWCost:        13,
+		AmbientStress: 6.5,
+		AdultTaxed:    true,
+		MinEdu:        35,
+		SchoolEduMult: 1.0,
+	},
+	SideHustleLicensedAdvisory: {
+		ID:            SideHustleLicensedAdvisory,
+		MinAge:        22,
+		MaxAge:        75,
+		BaseWageMult:  0.72,
+		BWCost:        13,
+		AmbientStress: 8.0,
+		AdultTaxed:    true,
+		MinEdu:        70,
+		SchoolEduMult: 1.0,
+	},
+	SideHustleIndieAppSideproject: {
+		ID:            SideHustleIndieAppSideproject,
+		MinAge:        18,
+		MaxAge:        75,
+		BaseWageMult:  0.48,
+		BWCost:        14,
+		AmbientStress: 7.5,
+		AdultTaxed:    true,
+		MinEdu:        50,
+		SchoolEduMult: 1.0,
+	},
+}
+
+// AllSideHustleIDs returns all canonical side-hustle IDs in deterministic UI order.
+func AllSideHustleIDs() []string {
+	return []string{
+		SideHustleTeenPartTime,
+		SideHustleGigDelivery,
+		SideHustleFreelanceConsulting,
+		SideHustleDigitalMicroshop,
+		SideHustleAcademicTutoring,
+		SideHustleRideshareDriver,
+		SideHustleSkilledHandyman,
+		SideHustleCreatorChannel,
+		SideHustleLicensedAdvisory,
+		SideHustleIndieAppSideproject,
+	}
+}
+
+// AllAdultSideHustleIDs returns canonical adult side-hustle IDs in deterministic cycle order.
+func AllAdultSideHustleIDs() []string {
+	return []string{
+		SideHustleGigDelivery,
+		SideHustleFreelanceConsulting,
+		SideHustleDigitalMicroshop,
+		SideHustleAcademicTutoring,
+		SideHustleRideshareDriver,
+		SideHustleSkilledHandyman,
+		SideHustleCreatorChannel,
+		SideHustleLicensedAdvisory,
+		SideHustleIndieAppSideproject,
+	}
 }
 
 // LookupSideHustle returns the canonical SideHustleSpec for id.
@@ -1156,8 +1253,15 @@ func ComputeSideHustleMonthlyGross(spec SideHustleSpec, scaledMedianWage kernel.
 		return 0
 	}
 	mult := spec.BaseWageMult
-	if spec.ID == SideHustleFreelanceConsulting {
+	switch spec.ID {
+	case SideHustleFreelanceConsulting:
 		mult *= 1.0 + clampApt((edu-55.0)/100.0, 0, 0.45)
+	case SideHustleAcademicTutoring:
+		mult *= 1.0 + clampApt((edu-60.0)/100.0, 0, 0.35)
+	case SideHustleLicensedAdvisory:
+		mult *= 1.0 + clampApt((edu-70.0)/100.0, 0, 0.30)
+	case SideHustleIndieAppSideproject:
+		mult *= 1.0 + clampApt((edu-50.0)/100.0, 0, 0.30)
 	}
 	bps := int64(math.Round(mult * 10_000.0))
 	if bps <= 0 {

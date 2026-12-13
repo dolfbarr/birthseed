@@ -677,9 +677,11 @@ func (s *System) buildStressContext(
 	}
 
 	var sideHustleBW int
+	var sideHustleAmbientStress float64
 	if pc.ActiveSideHustle != "" {
 		if sh, ok := modern.LookupSideHustle(pc.ActiveSideHustle); ok {
 			sideHustleBW = sh.BWCost
+			sideHustleAmbientStress = sh.AmbientStress
 		}
 	}
 
@@ -1011,6 +1013,7 @@ func (s *System) buildStressContext(
 		BizRivalReactionCount:     bizRivalCount,
 		BizDebtCount:              bizDebtCount,
 		ActiveSideHustle:          pc.ActiveSideHustle != "",
+		SideHustleAmbientStress:   sideHustleAmbientStress,
 		SelfRentalCount:           selfRentalCount,
 		VacantRentalCount:         vacantRentalCount,
 		AgencyRentalCount:         agencyRentalCount,

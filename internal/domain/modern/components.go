@@ -95,6 +95,12 @@ const (
 	SideHustleGigDelivery         = "gig_delivery"
 	SideHustleFreelanceConsulting = "freelance_consulting"
 	SideHustleDigitalMicroshop    = "digital_microshop"
+	SideHustleAcademicTutoring    = "academic_tutoring"
+	SideHustleRideshareDriver     = "rideshare_driver"
+	SideHustleSkilledHandyman     = "skilled_handyman"
+	SideHustleCreatorChannel      = "creator_channel"
+	SideHustleLicensedAdvisory    = "licensed_advisory"
+	SideHustleIndieAppSideproject = "indie_app_sideproject"
 )
 
 // Earned resilience and stress-break coping trait identifiers (v0.10.2).
@@ -368,6 +374,13 @@ type FirmComponent struct {
 	// v0.17.1 Organized crime business-front taint tracking (omitempty for snapshot compat).
 	IsSyndicateFront   bool          `json:"is_syndicate_front,omitempty"`
 	TaintedProceedsUSD kernel.Amount `json:"tainted_proceeds_usd,omitempty"`
+
+	// v0.20.1 Business archetypes, private practice licensing, and franchising (omitempty for snapshot compat).
+	Archetype              string `json:"archetype,omitempty"`
+	LicenseTag             string `json:"license_tag,omitempty"`
+	FranchiseRoyaltyBps    int64  `json:"franchise_royalty_bps,omitempty"`
+	FranchiseNetworkActive bool   `json:"franchise_network_active,omitempty"`
+	FranchiseNetworkUnits  int    `json:"franchise_network_units,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -686,6 +699,7 @@ type PersonComponent struct {
 	TherapyBufferUntilTick      kernel.Tick            `json:"therapy_buffer_until_tick,omitempty"`
 	UpkeepShortfallStreak       int                    `json:"upkeep_shortfall_streak,omitempty"`
 	ActiveSideHustle            string                 `json:"active_side_hustle,omitempty"`
+	SideHustleMonths            int                    `json:"side_hustle_months,omitempty"`
 	TeenWorkRemitShare          float64                `json:"teen_work_remit_share,omitempty"`
 	ChildCareTier               string                 `json:"child_care_tier,omitempty"`
 	TaxRetainerActive           bool                   `json:"tax_retainer_active,omitempty"`

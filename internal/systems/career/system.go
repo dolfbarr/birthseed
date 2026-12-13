@@ -1102,12 +1102,14 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 	}
 	if pc.ActiveSideHustle == modern.SideHustleTeenPartTime && pc.AgeYears >= 18 {
 		pc.ActiveSideHustle = ""
+		pc.SideHustleMonths = 0
 		pc.TeenWorkRemitShare = 0
 		return
 	}
 	spec, ok := modern.LookupSideHustle(pc.ActiveSideHustle)
 	if !ok {
 		pc.ActiveSideHustle = ""
+		pc.SideHustleMonths = 0
 		pc.TeenWorkRemitShare = 0
 		return
 	}
@@ -1124,26 +1126,122 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	gross := modern.ComputeSideHustleMonthlyGross(spec, scaledWage, ent.BaseStats[statEducation])
+	pc.SideHustleMonths++
 	if spec.AdultTaxed && gross > 0 {
+		hustleBps := int64(10_000)
 		switch pc.ActiveSideHustle {
 		case modern.SideHustleFreelanceConsulting, modern.SideHustleDigitalMicroshop:
 			if agg.FreelanceYieldBonus > 0 {
-				bonusBps := int64(math.Round((1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
-				if boosted, bErr := kernel.MulDiv(gross, bonusBps, 10_000); bErr == nil && boosted > gross {
-					gross = boosted
-				}
+				hustleBps = int64(math.Round((1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
 			}
 		case modern.SideHustleGigDelivery:
-			gigBps := int64(10_000)
 			if agg.HasVehicle {
-				gigBps = 12_500
+				hustleBps = 12_500
 			} else if agg.HasActiveCommute {
-				gigBps = 11_200
+				hustleBps = 11_200
 			}
-			if gigBps > 10_000 {
-				if boosted, bErr := kernel.MulDiv(gross, gigBps, 10_000); bErr == nil && boosted > gross {
-					gross = boosted
+		case modern.SideHustleAcademicTutoring:
+			mult := 1.0 + clamp(agg.FreelanceYieldBonus*0.35, 0, 0.20)
+			if len(pc.EarnedDegrees) > 0 || len(pc.Degrees) > 0 {
+				mult += 0.15
+				for _, deg := range pc.EarnedDegrees {
+					switch deg.MajorID {
+					case "cs_ict", "natural_sciences", "medicine", "education_pedagogy", "math_stats", "engineering_manufacturing":
+						mult += 0.15
+					}
+					if mult >= 1.45 {
+						break
+					}
 				}
+			}
+			hustleBps = int64(math.Round(clamp(mult, 1.0, 1.65) * 10_000))
+		case modern.SideHustleRideshareDriver:
+			mult := 0.50
+			if agg.HasVehicle {
+				mult = 1.25
+				if agg.HasStatus {
+					mult = 1.35
+				}
+			}
+			hustleBps = int64(math.Round(mult * 10_000))
+		case modern.SideHustleSkilledHandyman:
+			mult := 1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)
+			credTags := s.activeCredTags(ctx, ent, cc.ISO3)
+			hasTradeCred := slices.Contains(credTags, "trade_certified")
+			if !hasTradeCred {
+				if car, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okC && (car.TrackID == "trades" || car.TrackID == "engineering") {
+					hasTradeCred = true
+				}
+			}
+			if hasTradeCred {
+				mult += 0.15
+			}
+			if ent.BaseStats[statHealth] >= 70.0 {
+				mult += 0.10
+			}
+			hustleBps = int64(math.Round(clamp(mult, 1.0, 1.85) * 10_000))
+		case modern.SideHustleCreatorChannel:
+			mult := 1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)
+			if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
+				maxSkill := 0.0
+				for _, hr := range hc.Hobbies {
+					if hr.Discipline == modern.HobbyFilmmaking || hr.Discipline == modern.HobbyWriting || hr.Discipline == modern.HobbyDesign {
+						if hr.Skill > maxSkill {
+							maxSkill = hr.Skill
+						}
+					}
+				}
+				if maxSkill > 20.0 {
+					mult += clamp((maxSkill-20.0)*0.005, 0, 0.40)
+				}
+				if hc.PublishedWorks >= 2 {
+					mult += 0.20
+				}
+			}
+			if rep := ent.BaseStats["core:stat:reputation"]; rep > 20.0 {
+				mult += clamp((rep-20.0)/200.0, 0, 0.30)
+			}
+			if curRep := ent.BaseStats["core:stat:reputation"]; curRep < 85.0 {
+				ent.BaseStats["core:stat:reputation"] = clamp(curRep+0.25, -100, 85.0)
+			}
+			hustleBps = int64(math.Round(clamp(mult, 1.0, 2.20) * 10_000))
+		case modern.SideHustleLicensedAdvisory:
+			credTags := s.activeCredTags(ctx, ent, cc.ISO3)
+			if _, okLic := modern.FirstActivePrivatePracticeLicense(credTags); okLic {
+				mult := 1.25 + clamp(agg.FreelanceYieldBonus*0.50, 0, 0.30)
+				if rep := ent.BaseStats["core:stat:reputation"]; rep > 30.0 {
+					mult += clamp((rep-30.0)/160.0, 0, 0.35)
+				}
+				hustleBps = int64(math.Round(clamp(mult, 1.25, 1.90) * 10_000))
+			} else {
+				hustleBps = 4_000 // lost local license reciprocity drag
+			}
+		case modern.SideHustleIndieAppSideproject:
+			mult := 1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)
+			if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
+				maxSkill := 0.0
+				for _, hr := range hc.Hobbies {
+					if hr.Discipline == modern.HobbyCoding || hr.Discipline == modern.HobbyRobotics {
+						if hr.Skill > maxSkill {
+							maxSkill = hr.Skill
+						}
+					}
+				}
+				if maxSkill > 20.0 {
+					mult += clamp((maxSkill-20.0)*0.005, 0, 0.40)
+				}
+			}
+			if modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech") > 0 {
+				mult += 0.25
+			}
+			if pc.SideHustleMonths >= 12 {
+				mult += 0.15
+			}
+			hustleBps = int64(math.Round(clamp(mult, 1.0, 2.20) * 10_000))
+		}
+		if hustleBps != 10_000 {
+			if scaledGross, sErr := kernel.MulDiv(gross, hustleBps, 10_000); sErr == nil && scaledGross > 0 {
+				gross = scaledGross
 			}
 		}
 	}

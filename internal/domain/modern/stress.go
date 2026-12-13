@@ -292,6 +292,7 @@ type OngoingStressInput struct {
 	BizRivalReactionCount     int
 	BizDebtCount              int
 	ActiveSideHustle          bool
+	SideHustleAmbientStress   float64
 	SelfRentalCount           int
 	VacantRentalCount         int
 	AgencyRentalCount         int
@@ -446,7 +447,11 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 	}
 
 	if in.ActiveSideHustle {
-		workAmb += 7.0
+		add := in.SideHustleAmbientStress
+		if add <= 0 {
+			add = 7.0
+		}
+		workAmb += add
 		if in.Employed {
 			out.ConcurrentSwitchBW += 4
 		}

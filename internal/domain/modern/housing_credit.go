@@ -155,6 +155,24 @@ func IsSectorCompatibleWithCRE(sectorID, propClass string) bool {
 	}
 }
 
+// IsBusinessCompatibleWithCRE checks owned-premises compatibility taking archetype into account.
+func IsBusinessCompatibleWithCRE(sectorID, archetype, propClass string) bool {
+	switch NormalizeBusinessArchetype(archetype) {
+	case BizArchetypePrivatePractice:
+		return propClass == PropClassOffice || propClass == PropClassRetail
+	case BizArchetypeHospitalityVenue:
+		return propClass == PropClassRetail
+	case BizArchetypeTradesContractor:
+		return propClass == PropClassWarehouse || propClass == PropClassRetail
+	case BizArchetypeSaaSDigital, BizArchetypeAgencyConsultancy:
+		return propClass == PropClassOffice
+	case BizArchetypeFranchiseUnit:
+		return propClass == PropClassRetail || IsSectorCompatibleWithCRE(sectorID, propClass)
+	default:
+		return IsSectorCompatibleWithCRE(sectorID, propClass)
+	}
+}
+
 // LifestyleLivingMult returns food/clothing/leisure spending factor for consumption LifestyleTier.
 func LifestyleLivingMult(tier string) float64 {
 	switch tier {
