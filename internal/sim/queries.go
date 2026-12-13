@@ -5832,6 +5832,11 @@ func debtKindLabel(lang, kind string) string {
 			return "Кредитная линия"
 		}
 		return "Credit Line"
+	case kind == modern.LoanKindSBLOC:
+		if ru {
+			return "Залог портфеля"
+		}
+		return "SBLOC"
 	case strings.HasPrefix(kind, "student_loan"):
 		if ru {
 			return "Студ. кредит"

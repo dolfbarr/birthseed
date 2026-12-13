@@ -4030,6 +4030,153 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 	}
 
+	// --- v0.20.5 Shots (Philanthropy, Family Trusts, Angel/VC LP & SBLOC) ---
+	if eng205, err := sim.NewPlayableModernEngine(2026205, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 42, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 320_000_000, StartingEducation: 92,
+	}); err == nil {
+		ws205 := eng205.State
+		actor205 := ws205.Entities.Get(ws205.ActiveActorID)
+		pc205, _, _ := kernel.GetComponent[modern.PersonComponent](actor205, eng205.Components, modern.CompPerson)
+		clearIntr205 := func() {
+			for i := 0; i < 8 && len(ws205.PendingInterrupts) > 0; i++ {
+				intr := ws205.PendingInterrupts[0]
+				if len(intr.Choices) == 0 {
+					break
+				}
+				rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+			}
+		}
+
+		// Attach living minor child so EstateModal Row 7 (Child Trust) renders live candidate + escrow count.
+		child205 := ws205.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, DefID: "modern:person:child", Alive: true, CreatedAt: ws205.Clock.Tick,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam("Maya Mercer"),
+				"ru": kernel.StrParam("Майя Мерсер"),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 96, "core:stat:happiness": 82, "core:stat:energy": 90, "core:stat:intellect": 78},
+		})
+		_ = kernel.SetComponent(child205, eng205.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Maya Mercer", FullNameRU: "Майя Мерсер", AgeYears: 11,
+			BirthTick: ws205.Clock.Tick - 132, ResidenceCountryID: pc205.ResidenceCountryID, ResidenceCityID: pc205.ResidenceCityID,
+		})
+		ws205.Graph.Add(kernel.Relation{From: actor205.ID, To: child205.ID, Kind: kernel.RelChild, Strength: 94})
+		ws205.Graph.Add(kernel.Relation{From: child205.ID, To: actor205.ID, Kind: kernel.RelParent, Strength: 94})
+
+		// Acquire liquid equity + sovereign bond, draw SBLOC (~33% LTV), donate + endow Foundation, fund Child Trust, set charity_legacy will, invest Angel & VC LP.
+		mktIDs := ws205.Entities.ByKind(kernel.KindMarket)
+		if len(mktIDs) > 0 {
+			mc, _, _ := kernel.GetComponent[modern.MarketComponent](ws205.Entities.Get(mktIDs[0]), eng205.Components, modern.CompMarket)
+			qty := max(kernel.Amount(30_000_000)/max(mc.Price, 100), 10)
+			if raw, mErr := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mktIDs[0], Qty: int64(qty)}); mErr == nil {
+				_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
+			}
+		}
+		if raw, mErr := sim.MarshalPayload(sim.BuyBondPayload{CountryID: pc205.ResidenceCountryID, Principal: 10_000_000, TenorMonths: 60}); mErr == nil {
+			_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyBond, Payload: raw})
+		}
+		if raw, mErr := sim.MarshalPayload(sim.DrawSBLOCPayload{Amount: 12_000_000}); mErr == nil {
+			_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdDrawSBLOC, Payload: raw})
+		}
+		for _, cause := range []string{"education", "health", "climate"} {
+			if raw, mErr := sim.MarshalPayload(sim.DonateCharityPayload{Amount: 1_000_000, Cause: cause}); mErr == nil {
+				_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdDonateCharity, Payload: raw})
+			}
+		}
+		if raw, mErr := sim.MarshalPayload(sim.CreateFoundationPayload{Amount: 25_000_000, Focus: "climate"}); mErr == nil {
+			_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdCreateFoundation, Payload: raw})
+		}
+		if raw, mErr := sim.MarshalPayload(sim.CreateChildTrustPayload{ChildID: child205.ID, Amount: 15_000_000, UnlockAge: 25, Stipulation: modern.TrustStipBachelorsDegree}); mErr == nil {
+			_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdCreateChildTrust, Payload: raw})
+		}
+		if raw, mErr := sim.MarshalPayload(sim.SetWillPayload{Preset: modern.WillPresetCharityLegacy, CharityShareBps: 5000}); mErr == nil {
+			_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw})
+		}
+		if raw, mErr := sim.MarshalPayload(sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 5_000_000}); mErr == nil {
+			_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdInvestAngel, Payload: raw})
+		}
+		if raw, mErr := sim.MarshalPayload(sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 50_000_000}); mErr == nil {
+			_, _ = eng205.Apply(kernel.CommandEnvelope{Type: sim.CmdCommitLPFund, Payload: raw})
+		}
+		clearIntr205()
+
+		m205 := tui.NewModel(eng205, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
+		m205.ShowLaunchFork = false
+
+		// 95a. 4 shots: Credit Modal with live SBLOC collateral, LTV meter & [S]/[W] controls across EN/RU and 120x36 / 80x24.
+		m205.OpenCreditModal()
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m205.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m205.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("95_v0205_sbloc_credit_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 95 v0.20.5 SBLOC Portfolio Credit & LTV Meter [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m205.RenderFrame(),
+				})
+			}
+		}
+		m205.ShowCreditModal = false
+
+		// 95b. 4 shots: Estate & Legacy Modal with charity_legacy will, Child Trust, Direct Charity, and Family Foundation rows 7-9.
+		m205.OpenEstateModal()
+		m205.EstateModalCursor = 9
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m205.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m205.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("95_v0205_estate_charity_trusts_foundation_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 95 v0.20.5 Estate, Child Trusts & Family Foundation [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m205.RenderFrame(),
+				})
+			}
+		}
+		m205.ShowEstateModal = false
+
+		// 95c. 4 shots: Pro Markets scrolled to Private Markets (Angel & VC LP deals + active holdings) across EN/RU and 120x36 / 80x24.
+		m205.ActiveTab = tui.TabMarkets
+		m205.MoneySubTab = 2
+		m205.ProMarketsMode = true
+		m205.ShowDrawer = false
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			for _, lang := range []string{"en", "ru"} {
+				m205.Lang = lang
+				m205.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+				for i := 0; i < 30; i++ {
+					m205.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelUp, X: vp[0] - 8, Y: vp[1] - 6})
+				}
+				_ = m205.RenderFrame()
+				downs := 12
+				if vp[1] <= 24 {
+					downs = 3
+					if lang == "ru" {
+						downs = 4
+					}
+				}
+				for i := 0; i < downs; i++ {
+					m205.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown, X: vp[0] - 8, Y: vp[1] - 6})
+				}
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("95_v0205_markets_angel_lp_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 95 v0.20.5 Private Markets: Angel & VC/PE LP [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m205.RenderFrame(),
+				})
+			}
+		}
+	}
+
 	return shots, nil
 }
 

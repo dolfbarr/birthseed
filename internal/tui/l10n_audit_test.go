@@ -75,7 +75,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"owned_primary", "apartment_1br", "family_home", "suburban_house",
 			"luxury_villa_estate", "private_compound_island", "residential_multifamily", "land_agri_timber",
 			"mf_4plex", "mf_12unit", "mf_40unit", "land_small_plot", "land_cropland", "land_timberland",
-			"credit_line", "commercial_office", "commercial_retail", "commercial_warehouse", "auto_loan",
+			"credit_line", "sbloc", "commercial_office", "commercial_retail", "commercial_warehouse", "auto_loan",
 			"child_trust", "charity_legacy", "philanthropist", "vc_growth", "pe_buyout", "sbloc_collateral_locked",
 			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",
 		} {
