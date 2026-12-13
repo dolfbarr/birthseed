@@ -175,7 +175,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 ## 5. Master Implementation Checklist
 
 - [x] **`v0.19.3`:** Core Sim P0/P1 fixes (impeachment, escape plea, `CmdPassToHeir`, `TransitionMedical`, `RelCivilPartner`, `SocialAcceptanceBand`, `Mercosur` + license test, WITSEC, incarceration/retirement guards, FX/CPI/redenom primitives, housing/pension/crime/business sanitation, CGT/provident/NGA estate, `SnapshotFormatVersion = 2`)
-- [ ] **`v0.19.4`:** TUI 19-bug pass + ЙЦУКЕН `'х'`/`'ъ'` + real `[C]` Cadence + unreachable commands/hobbies/trades/levers + inline explanations + `tuishot` `80x24`/`v0.19` + Autopilot burnout/biz/underworld MC fixes + `mc_archetypes.go` + `ci.yml` strict gates
+- [x] **`v0.19.4`:** TUI 19-bug pass + ЙЦУКЕН `'х'`/`'ъ'` + real `[C]` Cadence + unreachable commands/hobbies/trades/levers + inline explanations + `tuishot` `80x24`/`v0.19` + Autopilot burnout/biz/underworld MC fixes + `mc_archetypes.go` + `ci.yml` strict gates
 - [ ] **`v0.19.5`:** 525 authentic EN/RU cities + coordinates + `SnapshotFormatVersion = 3` + `rumorph`/`statsdb`/`ru.yaml` fixes + `PronounPolicy` UI + Book Chronicle ~70+ templates & bugfixes + `README.md`/spec sync
 - [ ] **`v0.20.0`:** ~30 YAML career roles for orphaned specs + `medicine` ladder fix + `SpecializationID`/`IsEquityEligibleRole` fixes + 5 new tracks (`hospitality` + faculty, `trades`, `media`, `public_safety`/`military`, `agritech`) + pro-hobbies (`esports`, `streaming`, `coding`/`robotics`)
 - [ ] **`v0.20.1`:** Private Practice (`8` licenses) + 4 business archetypes + Franchisee/Franchisor + 6 side hustles & `CmdIncorporateSideHustle`
