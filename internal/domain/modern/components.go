@@ -877,6 +877,29 @@ type PersonComponent struct {
 	TripsTaken               int         `json:"trips_taken,omitempty"`
 	GapYearPrompted          bool        `json:"gap_year_prompted,omitempty"`
 	GapYearActiveUntil       kernel.Tick `json:"gap_year_active_until,omitempty"`
+
+	// v0.21.2 3-Generation Dynasties & Family Lineage (omitempty for snapshot compat).
+	DynastyGeneration  int              `json:"dynasty_generation,omitempty"`
+	DynastySurnameEN   string           `json:"dynasty_surname_en,omitempty"`
+	DynastySurnameRU   string           `json:"dynasty_surname_ru,omitempty"`
+	DynastyFounderID   kernel.EntityID  `json:"dynasty_founder_id,omitempty"`
+	DynastyFoundedTick kernel.Tick      `json:"dynasty_founded_tick,omitempty"`
+	DynastyLineage     []AncestorRecord `json:"dynasty_lineage,omitempty"`
+}
+
+// AncestorRecord captures one predecessor generation summary preserved along the dynasty lineage (v0.21.2).
+type AncestorRecord struct {
+	EntityID         kernel.EntityID `json:"entity_id"`
+	Generation       int             `json:"generation"`
+	FullNameEN       string          `json:"full_name_en,omitempty"`
+	FullNameRU       string          `json:"full_name_ru,omitempty"`
+	BirthTick        kernel.Tick     `json:"birth_tick,omitempty"`
+	EndTick          kernel.Tick     `json:"end_tick,omitempty"`
+	DeathCauseKey    string          `json:"death_cause_key,omitempty"`
+	FinalNetWorthUSD kernel.Amount   `json:"final_net_worth_usd,omitempty"`
+	PeakCareerDefID  string          `json:"peak_career_def_id,omitempty"`
+	CountryISO3      string          `json:"country_iso3,omitempty"`
+	HeirID           kernel.EntityID `json:"heir_id,omitempty"`
 }
 
 // CivicOfficeState persists personal elected/appointed civic office, active electoral campaign & scandal state.
@@ -1274,6 +1297,14 @@ type ItemComponent struct {
 	SubscribedMonths     int               `json:"subscribed_months,omitempty"`
 	MissedUpkeepMonths   int               `json:"missed_upkeep_months,omitempty"`
 	UpkeepLapsed         bool              `json:"upkeep_lapsed,omitempty"`
+
+	// v0.21.2 Dynasty Heirloom provenance (omitempty for snapshot compat).
+	IsHeirloom           bool            `json:"is_heirloom,omitempty"`
+	HeirloomOriginID     kernel.EntityID `json:"heirloom_origin_id,omitempty"`
+	HeirloomOriginNameEN string          `json:"heirloom_origin_name_en,omitempty"`
+	HeirloomOriginNameRU string          `json:"heirloom_origin_name_ru,omitempty"`
+	HeirloomGenCount     int             `json:"heirloom_gen_count,omitempty"`
+	HeirloomFoundedTick  kernel.Tick     `json:"heirloom_founded_tick,omitempty"`
 }
 
 // IsActivePaid reports whether the item or subscription is currently active and not suspended for unpaid upkeep.

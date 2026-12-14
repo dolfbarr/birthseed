@@ -241,6 +241,12 @@ var beatRules = map[string]beatRule{
 	"modern.chron.pet_show_win":              {tier: Tier2Milestone, slug: "pet_show_win", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
 	"modern.chron.vacation_dest":             {tier: Tier1Routine, slug: "vacation_dest", aggGroup: "lifestyle", arch: ArchLoveFamily, tone: "good"},
 	"modern.chron.gap_year_started":          {tier: Tier2Milestone, slug: "gap_year_started", aggGroup: "study", arch: ArchYouthEducation, tone: "good"},
+	"modern.chron.npc_married":               {tier: Tier2Milestone, slug: "npc_married", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.npc_child_born":            {tier: Tier2Milestone, slug: "npc_child_born", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.npc_relocated":             {tier: Tier1Routine, slug: "npc_relocated", aggGroup: "migration", arch: ArchVentureWealth},
+	"modern.chron.heirloom_designated":       {tier: Tier2Milestone, slug: "heirloom_designated", aggGroup: "legacy", arch: ArchVentureWealth, tone: "good"},
+	"modern.chron.heirloom_unmarked":         {tier: Tier1Routine, slug: "heirloom_unmarked", aggGroup: "legacy", arch: ArchVentureWealth},
+	"modern.chron.dynasty_succeeded":         {tier: Tier3TurningPoint, slug: "dynasty_succeeded", aggGroup: "legacy", arch: ArchLoveFamily, tone: "good"},
 }
 
 type classifiedBeat struct {

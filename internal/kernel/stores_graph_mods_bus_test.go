@@ -121,6 +121,18 @@ func TestRelationGraphCanonicalSymmetryMultigraphAndExpiry(t *testing.T) {
 	if len(g.Outgoing(20, kernel.RelSpouse)) != 0 {
 		t.Fatal("symmetric removal left stale outgoing index")
 	}
+
+	// v0.21.2 3-generation directed (RelGrandchild, RelNieceNephew) and symmetric (RelCousin, RelInLaw) kin edges.
+	gc := g.Add(kernel.Relation{From: 1, To: 30, Kind: kernel.RelGrandchild, Symmetric: false, Strength: 70})
+	nn := g.Add(kernel.Relation{From: 2, To: 31, Kind: kernel.RelNieceNephew, Symmetric: false, Strength: 60})
+	cu := g.Add(kernel.Relation{From: 30, To: 10, Kind: kernel.RelCousin, Symmetric: true, Strength: 55})
+	il := g.Add(kernel.Relation{From: 40, To: 12, Kind: kernel.RelInLaw, Symmetric: true, Strength: 50})
+	if gc.Symmetric || nn.Symmetric || len(g.FindBetween(1, 30, kernel.RelGrandchild)) != 1 || len(g.FindBetween(30, 1, kernel.RelGrandchild)) != 0 {
+		t.Fatal("directed RelGrandchild/RelNieceNephew asymmetry mismatch")
+	}
+	if cu.From != 10 || cu.To != 30 || il.From != 12 || il.To != 40 || len(g.FindBetween(30, 10, kernel.RelCousin)) != 1 || len(g.FindBetween(40, 12, kernel.RelInLaw)) != 1 {
+		t.Fatal("symmetric RelCousin/RelInLaw indexing mismatch")
+	}
 }
 
 func TestModifierStackHierarchicalZeroAllocAndSafeOverwrite(t *testing.T) {

@@ -441,7 +441,7 @@ func RelationIntent(rel *kernel.Relation) string {
 // IsBloodRelativeKind reports whether relKind represents a close family/birth relation forbidden from marriage.
 func IsBloodRelativeKind(relKind string) bool {
 	switch relKind {
-	case kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild:
+	case kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelGrandchild, kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelChild:
 		return true
 	default:
 		return false
@@ -466,7 +466,7 @@ func ClassifyContactCategory(rel *kernel.Relation, alive bool) string {
 	if rel == nil {
 		return ContactCatFriends
 	}
-	if IsBloodRelativeKind(rel.Kind) {
+	if IsBloodRelativeKind(rel.Kind) || rel.Kind == kernel.RelInLaw {
 		return ContactCatFamily
 	}
 	stage := RelationStage(rel)

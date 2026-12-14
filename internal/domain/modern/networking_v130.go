@@ -179,7 +179,7 @@ func CircleForRelation(rel *kernel.Relation) string {
 	if rel == nil {
 		return CircleFriends
 	}
-	if IsBloodRelativeKind(rel.Kind) {
+	if IsBloodRelativeKind(rel.Kind) || rel.Kind == kernel.RelInLaw {
 		return CircleFamily
 	}
 	switch rel.Kind {

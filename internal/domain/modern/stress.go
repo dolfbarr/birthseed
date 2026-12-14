@@ -631,14 +631,14 @@ func BereavementShockParams(relKind string, targetAgeYears, actorAgeYears int, s
 		}
 	case kernel.RelSibling:
 		acute, l0, hl, dMax, bw, bwMo = 18, 12, 4, 12, 4, 2
-	case kernel.RelGrandparent:
+	case kernel.RelGrandparent, kernel.RelGrandchild:
 		acute, l0, hl, dMax, bw, bwMo = 12, 7, 3, 8, 2, 1
 	case kernel.RelFriend, kernel.RelMentor:
 		if strength < 50 {
 			return 0, StressTrauma{}
 		}
 		acute, l0, hl, dMax, bw, bwMo = 12, 7, 3, 6, 2, 1
-	case kernel.RelAuntUncle:
+	case kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw:
 		acute, l0, hl, dMax, bw, bwMo = 8, 4, 2, 5, 0, 0
 	default:
 		return 0, StressTrauma{}

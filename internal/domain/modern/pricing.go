@@ -360,6 +360,11 @@ func EstimateItemResaleValue(ic ItemComponent, currentTick kernel.Tick) kernel.A
 		}
 	}
 	resale := kernel.Amount(math.Round(float64(ic.PurchasePrice) * ic.Liquidity * factor))
+	if ic.IsHeirloom && ic.HeirloomGenCount > 1 {
+		if boosted, err := kernel.MulDiv(resale, 10_000+HeirloomResaleBonusBps(ic.HeirloomGenCount), 10_000); err == nil && boosted > 0 {
+			resale = boosted
+		}
+	}
 	if resale <= 0 && ic.PurchasePrice > 0 {
 		return 1
 	}
