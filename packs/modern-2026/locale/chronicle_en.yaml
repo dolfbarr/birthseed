@@ -522,3 +522,23 @@ strings:
     text: "{{.Actor}} released {{.Item}} from formal family heirloom protection."
   chron.book.dynasty_succeeded.v0:
     text: "Generation {{.Generation}} began as {{.Heir}} succeeded {{.Ancestor}}, carrying {{.Heirlooms}} protected {{pl:Heirlooms:heirloom|heirlooms}}."
+  chron.book.bucket_goal_completed.v0:
+    text: "{{.Actor}} crossed off a treasured lifetime Bucket-List aspiration: {{.Goal}}."
+  chron.book.bucket_list_all_completed.v0:
+    text: "{{.Actor}} fulfilled every single one of {{.Count}} chosen Bucket-List aspirations."
+  chron.book.civil_lawsuit_filed.v0:
+    text: "{{.Actor}} entered the civil court docket in a dispute over {{.Kind}}."
+  chron.book.civil_lawsuit_settled.v0:
+    text: "{{.Actor}} reached an out-of-court civil settlement in {{.Kind}} for {{.Amount}}."
+  chron.book.civil_lawsuit_won.v0:
+    text: "{{.Actor}} won a decisive civil court verdict regarding {{.Kind}}."
+  chron.book.civil_lawsuit_lost.v0:
+    text: "An adverse civil court verdict went against {{.Actor}} in {{.Kind}}."
+  chron.book.mh_condition_onset.v0:
+    text: "{{.Actor}} began struggling with a serious mental health condition ({{.Kind}})."
+  chron.book.mh_condition_remitted.v0:
+    text: "{{.Actor}} achieved lasting clinical remission from {{.Kind}}."
+  chron.book.psych_med_started.v0:
+    text: "{{.Actor}} started a structured psychiatric medication course."
+  chron.book.psych_med_paused.v0:
+    text: "{{.Actor}} discontinued ongoing psychiatric medication."

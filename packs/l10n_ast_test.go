@@ -251,6 +251,40 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 			"prt_ppr", "grc_teka", "nzl_kiwisaver", "hkg_mpf", "chl_afp",
 			"arch_provident", "arch_voluntary", "arch_payg", "arch_informal",
 		},
+		"modern.health.chronic.": {
+			"mental_health", "chronic_burnout", "depression", "anxiety", "ptsd_grief",
+		},
+		"modern.health.mh_hint.": {
+			"chronic_burnout", "depression", "anxiety", "ptsd_grief", "mental_health",
+		},
+		"modern.civil.kind.": {
+			"wrongful_termination", "medical_malpractice", "landlord_tenant_breach",
+			"ip_patent_infringement", "defamation_nda",
+		},
+		"modern.civil.role.": {
+			"plaintiff", "defendant",
+		},
+		"modern.civil.outcome.": {
+			"won", "lost", "settled",
+		},
+		"modern.bucket.cat.": {
+			"travel", "mastery", "family_legacy", "career_civic",
+		},
+		"modern.bucket.rating.": {
+			"unfulfilled", "partial", "fulfilled", "legendary",
+		},
+		"modern.bucket.goal.": {
+			"visit_5_countries", "visit_12_countries", "master_second_language", "dual_citizenship",
+			"earn_graduate_degree", "publish_or_patent", "hobby_mastery", "train_therapy_pet",
+			"own_primary_home", "build_family_home", "multi_gen_heirloom", "philanthropy_legacy",
+			"reach_executive", "found_profitable_firm", "millionaire_net_worth", "serve_civic_office",
+		},
+		"modern.bucket.goal_desc.": {
+			"visit_5_countries", "visit_12_countries", "master_second_language", "dual_citizenship",
+			"earn_graduate_degree", "publish_or_patent", "hobby_mastery", "train_therapy_pet",
+			"own_primary_home", "build_family_home", "multi_gen_heirloom", "philanthropy_legacy",
+			"reach_executive", "found_profitable_firm", "millionaire_net_worth", "serve_civic_office",
+		},
 	}
 	var dynIssues []string
 	for prefix, suffixes := range dynamicSets {

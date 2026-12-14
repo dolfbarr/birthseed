@@ -300,6 +300,11 @@ type LifeReviewView struct {
 	RetirementBalanceText string
 	Crime                 LifeReviewCrimeSummary
 	Civic                 LifeReviewCivicSummary
+	BucketCompleted       int
+	BucketTotal           int
+	BucketRatingText      string
+	BucketGoals           []BucketGoalViewRow
+	CivilHistory          []CivilHistoryRow
 	Businesses            []LifeReviewBusinessRow
 	Properties            []LifeReviewPropertyRow
 	Holdings              []LifeReviewHoldingRow
@@ -420,6 +425,17 @@ func (e *Engine) BuildLifeReviewView(lang string) (LifeReviewView, error) {
 		Civic:                 e.buildLifeReviewCivicSummary(lang, pc),
 		Businesses:            make([]LifeReviewBusinessRow, 0, len(bizList)),
 	}
+	bl := e.QueryBucketList(lang)
+	v.BucketCompleted = bl.CompletedCount
+	v.BucketTotal = bl.SelectedCount
+	v.BucketRatingText = bl.FulfillmentText
+	for _, g := range bl.Goals {
+		if g.Selected {
+			v.BucketGoals = append(v.BucketGoals, g)
+		}
+	}
+	cl := e.QueryCivilLegal(lang)
+	v.CivilHistory = cl.History
 	v.Businesses = v.Businesses[:0]
 
 	for _, bz := range bizList {
@@ -598,6 +614,8 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		fmt.Fprintf(&b, "- **Город и страна:** %s (%s)\n", hud.CityName, hud.CountryISO3)
 		fmt.Fprintf(&b, "- **Налоговое резидентство:** %s (%d мес.)\n", ch.TaxResidencyCountry, ch.ResidencyMonths)
 		fmt.Fprintf(&b, "- **Режим старта:** %s\n", pc.Mode)
+		bl := e.QueryBucketList(lang)
+		fmt.Fprintf(&b, "- **Список желаний:** %d/%d (%s)\n", bl.CompletedCount, bl.SelectedCount, bl.FulfillmentText)
 		fmt.Fprintf(&b, "- **Чистый капитал (USD):** %s\n", e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency))
 		fmt.Fprintf(&b, "- **Наличные (локальные):** %s\n", e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency))
 		fmt.Fprintf(&b, "- **Ежемесячный долг (USD):** %s\n", e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency))
@@ -614,6 +632,8 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		fmt.Fprintf(&b, "- **Location:** %s (%s)\n", hud.CityName, hud.CountryISO3)
 		fmt.Fprintf(&b, "- **Tax Residency:** %s (%d months)\n", ch.TaxResidencyCountry, ch.ResidencyMonths)
 		fmt.Fprintf(&b, "- **Launch Mode:** %s\n", pc.Mode)
+		bl := e.QueryBucketList(lang)
+		fmt.Fprintf(&b, "- **Bucket List:** %d/%d (%s)\n", bl.CompletedCount, bl.SelectedCount, bl.FulfillmentText)
 		fmt.Fprintf(&b, "- **Net Worth (USD):** %s\n", e.FormatDisplayMoney(hud.NetWorthUSD, kernel.ReserveCurrency))
 		fmt.Fprintf(&b, "- **Liquid Cash:** %s\n", e.FormatDisplayMoney(hud.CashLocal, hud.CashCurrency))
 		fmt.Fprintf(&b, "- **Monthly Debt Service (USD):** %s\n", e.FormatDisplayMoney(hud.MonthlyDebtUSD, kernel.ReserveCurrency))

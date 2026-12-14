@@ -292,7 +292,11 @@ func (h *preventiveScreeningHandler) Execute(ctx *kernel.TickContext, plan Actio
 	diagnosedAny := ""
 	for i := range hc.Chronics {
 		if hc.Chronics[i].Stage == "undiagnosed" {
-			hc.Chronics[i].Stage = "managed"
+			if modern.IsMentalHealthKind(hc.Chronics[i].Kind) && hc.Chronics[i].Kind != modern.MHKindLegacy {
+				hc.Chronics[i].Stage = "uncontrolled"
+			} else {
+				hc.Chronics[i].Stage = "managed"
+			}
 			hc.Chronics[i].DiagnosedAtTick = ws.Clock.Tick
 			if diagnosedAny == "" {
 				diagnosedAny = hc.Chronics[i].Kind

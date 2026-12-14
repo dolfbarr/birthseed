@@ -188,6 +188,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		modern.StoryletGapYearCrossroads:
 		e.resolveV0211StoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletCivilLawsuit:
+		e.resolveCivilLawsuitChoice(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {

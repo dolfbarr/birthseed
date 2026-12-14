@@ -1923,9 +1923,11 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	// Snapshot predecessor dynasty identity, peak career & net worth BEFORE estate transfers/taxes drain assets.
 	var fromPCSnap modern.PersonComponent
 	var fromPeakCareerDefID string
+	var fromBucketDone, fromBucketTotal int
 	fromFinalNWUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, p.FromID)
 	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
 		fromPCSnap, _, _ = kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson)
+		fromBucketDone, fromBucketTotal = modern.CountBucketProgress(fromPCSnap.BucketList)
 		if fCar, okCar, _ := kernel.GetComponent[modern.CareerComponent](fromEnt, ctx.Components, modern.CompCareer); okCar && fCar.CareerDefID != "" {
 			fromPeakCareerDefID = fCar.CareerDefID
 		} else if len(fromPCSnap.CareerHistory) > 0 {
@@ -2507,6 +2509,8 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		PeakCareerDefID:  fromPeakCareerDefID,
 		CountryISO3:      p.ISO3,
 		HeirID:           p.HeirID,
+		BucketCompleted:  fromBucketDone,
+		BucketTotal:      fromBucketTotal,
 	})
 	heirPC.DynastyGeneration = nextGen
 	heirPC.DynastyFounderID = founderID
@@ -2519,6 +2523,9 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		heirPC.Mode = fromPCSnap.Mode
 	}
 	heirPC.AutoPilotGuardrails = fromPCSnap.AutoPilotGuardrails
+	if len(heirPC.BucketList) == 0 {
+		heirPC.BucketList = modern.DefaultBucketListForPerson(heirPC, ws.Clock.Tick)
+	}
 	heirPCDirty = true
 	if bonus := modern.HeirloomPrestigeBonus(heirloomCount); bonus > 0 {
 		if heirEnt.BaseStats == nil {

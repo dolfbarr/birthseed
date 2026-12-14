@@ -42,6 +42,7 @@ var (
 		"LangID": true, "ActiveCourseLangID": true, "HostLangID": true,
 		"CountryMaxTier": true, "TuitionRegime": true, "LaunchMode": true, "RelationTag": true,
 		"PropertyClass": true, "PropertyTier": true, "UseMode": true, "HousingMode": true, "HousingTier": true,
+		"GoalID": true, "CaseID": true, "Outcome": true, "FulfillmentRating": true,
 		"ParentCareMode": true, "Species": true, "VisitedISO3s": true,
 		"TargetCityDefID": true, "CityDefID": true,
 		"LoanKind": true, "RateType": true, "Class": true, "Tier": true, "UnionSectorID": true,
@@ -206,6 +207,8 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 		walkValue(lang, "QueryCrimeLegal", reflect.ValueOf(eng.QueryCrimeLegal(lang)), seen)
 		walkValue(lang, "QueryCivicOffice", reflect.ValueOf(eng.QueryCivicOffice(lang)), seen)
 		walkValue(lang, "QueryFamilyTree", reflect.ValueOf(eng.QueryFamilyTree(lang)), seen)
+		walkValue(lang, "QueryBucketList", reflect.ValueOf(eng.QueryBucketList(lang)), seen)
+		walkValue(lang, "QueryCivilLegal", reflect.ValueOf(eng.QueryCivilLegal(lang)), seen)
 
 		if lrv, lErr := eng.BuildLifeReviewView(lang); lErr == nil {
 			walkValue(lang, "BuildLifeReviewView", reflect.ValueOf(lrv), seen)

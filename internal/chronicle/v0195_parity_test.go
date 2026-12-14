@@ -343,6 +343,7 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Kind":       {Text: "хроническая мигрень"},
 			"Property":   {Text: "Квартира"},
 			"Patent":     {Text: "ИИ-алгоритм"},
+			"Goal":       {Text: "Посетить 5 стран"},
 			"Wave":       {Text: "ИИ"},
 			"Program":    {Text: "Пособие"},
 			"Wrapper":    {Text: "Пенсионный счёт"},

@@ -301,6 +301,25 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "deferred_plan":
 			cand.Outcome = modern.OutcomeVector{StressDelta: 6, SocialDelta: -4, LegalHazard: true, RiskExposure: 2.2}
 		}
+	case modern.StoryletCivilLawsuit:
+		claimUSD := head.Amount
+		if claimUSD <= 0 {
+			claimUSD = 1_500_000
+		}
+		settleUSD := modern.CivilLawsuitSettlementUSD(claimUSD)
+		counselUSD := modern.CivilLawsuitCounselFeeUSD(claimUSD, pc.TaxRetainerActive)
+		switch ch.ID {
+		case modern.CivilChoiceSettle:
+			cand.IsLegalCompliance = true
+			if prof.RunwayMonths >= 3.0 {
+				cand.IsEssential = true
+			}
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: settleUSD, NetWorthDeltaUSD: -float64(settleUSD), RiskExposure: -1.8, StressDelta: -2}
+		case modern.CivilChoiceLitigate:
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: counselUSD, NetWorthDeltaUSD: -float64(counselUSD), RiskExposure: 0.4, StressDelta: 2}
+		default: // CivilChoiceProSe
+			cand.Outcome = modern.OutcomeVector{RiskExposure: 1.4, StressDelta: 4}
+		}
 	case modern.StoryletFamilyPovertyWorkPressure:
 		switch ch.ID {
 		case "seek_aid_stipend":
@@ -3344,6 +3363,60 @@ func (e *Engine) runProactiveSocialAndFamily(
 	if *executed < maxCmds && e.runAutopilotHobbyHook(prof, pc, actor, chronCount) {
 		*executed++
 		return false, ""
+	}
+
+	// 4b. Proactive Mental Health Therapy & Psychiatric Medication when granular MH tracks emerge (v0.21.3).
+	if *executed < maxCmds && prof.AgeYears >= 16 && pc.LegalStatus != modern.LegalStatusIncarcerated {
+		if hcMH, hasMHComp, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); hasMHComp {
+			activeMH := modern.ActiveMentalHealthConditions(&hcMH)
+			if len(activeMH) > 0 {
+				if !hcMH.PsychMedActive && prof.RunwayMonths >= 2.0 {
+					en := true
+					rawM, _ := MarshalPayload(TogglePsychMedPayload{Enable: &en})
+					env := kernel.CommandEnvelope{Type: CmdTogglePsychMed, Payload: rawM}
+					if e.Preview("en", env).Valid {
+						ref := kernel.NewTextRef("modern.delta.psych_med", nil)
+						cands := []modern.ScoredCandidate{
+							modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.25, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+							modern.ScoreCandidate(prof, modern.DecisionCandidate{
+								ID: "psych_med", Label: ref, IsEssential: true,
+								Outcome: modern.OutcomeVector{StressDelta: -6, HealthDelta: 3, CashCostUSD: modern.PsychMedMonthlyUSD},
+							}),
+						}
+						if tryExec("autopilot:pro:psych_med", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+							return env, ref, id == "psych_med"
+						}) {
+							*executed++
+						}
+					}
+				}
+				if *executed < maxCmds && !hcMH.TherapyActive && prof.RunwayMonths >= 3.0 {
+					env := kernel.CommandEnvelope{Type: CmdAttendTherapy}
+					if e.Preview("en", env).Valid {
+						ref := kernel.NewTextRef("modern.delta.therapy", nil)
+						cands := []modern.ScoredCandidate{
+							modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.35, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
+							modern.ScoreCandidate(prof, modern.DecisionCandidate{
+								ID: "therapy", Label: ref,
+								Outcome: modern.OutcomeVector{StressDelta: -8, HealthDelta: 3, CashCostUSD: therapySessionUSD},
+							}),
+						}
+						if tryExec("autopilot:pro:therapy", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
+							return env, ref, id == "therapy"
+						}) {
+							*executed++
+						}
+					}
+				}
+			} else if hcMH.PsychMedActive {
+				dis := false
+				rawM, _ := MarshalPayload(TogglePsychMedPayload{Enable: &dis})
+				env := kernel.CommandEnvelope{Type: CmdTogglePsychMed, Payload: rawM}
+				if e.Preview("en", env).Valid {
+					_, _ = e.Apply(env)
+				}
+			}
+		}
 	}
 
 	// 5. Rare UHNW Ambitious Biotech Longevity Protocol ($10M+ NW & $2M+ excess liquidity, max +4y, evaluated via softmax).

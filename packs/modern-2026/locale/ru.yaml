@@ -7302,3 +7302,163 @@ strings:
     text: "С предмета «{{.Item}}» снят статус семейной реликвии."
   modern.chron.dynasty_succeeded:
     text: "Династия перешла в поколение {{.Generation}}: преемник {{.Heir}} после {{.Ancestor:gen}} (реликвий: {{.Heirlooms}})."
+  modern.delta.bucket_list:
+    text: "Список целей"
+  modern.delta.civil_docket:
+    text: "Судебный реестр"
+  modern.delta.civil_award:
+    text: "Сумма иска"
+  modern.delta.civil_costs:
+    text: "Судебные издержки"
+  modern.delta.psych_med:
+    text: "Приём препаратов"
+  modern.health.chronic.chronic_burnout:
+    text: "Хроническое выгорание"
+  modern.health.chronic.depression:
+    text: "Депрессивное расстройство"
+  modern.health.chronic.anxiety:
+    text: "Тревожное расстройство"
+  modern.health.chronic.ptsd_grief:
+    text: "ПТСР и тяжёлая утрата"
+  modern.health.mh_hint.chronic_burnout:
+    text: "Фокус «Отдых и баланс», снижение нагрузки и психотерапия помогают при выгорании."
+  modern.health.mh_hint.depression:
+    text: "Психотерапия и медикаментозный курс ускоряют ремиссию при депрессии."
+  modern.health.mh_hint.anxiety:
+    text: "Консультации психотерапевта и препараты стабилизируют тревожность и внимание."
+  modern.health.mh_hint.ptsd_grief:
+    text: "Регулярная психотерапия и поддержка близких помогают пережить утрату и ПТСР."
+  modern.health.mh_hint.mental_health:
+    text: "Психотерапия, контроль стресса и близкие связи ускоряют восстановление."
+  modern.civil.contract_judgment:
+    text: "Рассрочка по судебному решению"
+  modern.civil.kind.wrongful_termination:
+    text: "Незаконное увольнение"
+  modern.civil.kind.medical_malpractice:
+    text: "Иск о врачебной ошибке"
+  modern.civil.kind.landlord_tenant_breach:
+    text: "Спор по договору аренды"
+  modern.civil.kind.ip_patent_infringement:
+    text: "Нарушение патентных прав"
+  modern.civil.kind.defamation_nda:
+    text: "Защита чести и неразглашение"
+  modern.civil.role.plaintiff:
+    text: "Истец"
+  modern.civil.role.defendant:
+    text: "Ответчик"
+  modern.civil.outcome.won:
+    text: "Победа"
+  modern.civil.outcome.lost:
+    text: "Поражение"
+  modern.civil.outcome.settled:
+    text: "Мировое"
+  modern.story.civil_lawsuit.title:
+    text: "Гражданская повестка: {{.Kind}}"
+  modern.story.civil_lawsuit.body:
+    text: "Подан гражданский иск ({{.Kind}}, {{.Country}}) на сумму {{.Claim}}. Досудебное мировое предложено за {{.Settle}}."
+  modern.story.civil_lawsuit.choice_settle:
+    text: "Заключить мировое ({{.Settle}})"
+  modern.story.civil_lawsuit.choice_litigate:
+    text: "Нанять адвоката и оспаривать в суде"
+  modern.story.civil_lawsuit.choice_prose:
+    text: "Защищаться самостоятельно"
+  modern.bucket.cat.travel:
+    text: "Путешествия и мир"
+  modern.bucket.cat.mastery:
+    text: "Мастерство и знания"
+  modern.bucket.cat.family_legacy:
+    text: "Семья, дом и наследие"
+  modern.bucket.cat.career_civic:
+    text: "Карьера, капитал и власть"
+  modern.bucket.rating.unfulfilled:
+    text: "Не раскрыт"
+  modern.bucket.rating.partial:
+    text: "Заметный прогресс"
+  modern.bucket.rating.fulfilled:
+    text: "Насыщенная жизнь"
+  modern.bucket.rating.legendary:
+    text: "Легендарная полнота жизни"
+  modern.bucket.goal.visit_5_countries:
+    text: "Путешественник (5 стран)"
+  modern.bucket.goal_desc.visit_5_countries:
+    text: "Побывать не менее чем в 5 разных странах мира."
+  modern.bucket.goal.visit_12_countries:
+    text: "Гражданин мира (12 стран)"
+  modern.bucket.goal_desc.visit_12_countries:
+    text: "Собрать штампы о поездках минимум в 12 стран."
+  modern.bucket.goal.master_second_language:
+    text: "Свободный второй язык (B2+)"
+  modern.bucket.goal_desc.master_second_language:
+    text: "Освоить любой иностранный язык на уровне B2 и выше."
+  modern.bucket.goal.dual_citizenship:
+    text: "Двойное гражданство"
+  modern.bucket.goal_desc.dual_citizenship:
+    text: "Пройти натурализацию за рубежом и иметь два паспорта."
+  modern.bucket.goal.earn_graduate_degree:
+    text: "Магистратура или учёная степень"
+  modern.bucket.goal_desc.earn_graduate_degree:
+    text: "Получить диплом магистра, MBA, врача/юриста или PhD."
+  modern.bucket.goal.publish_or_patent:
+    text: "Научная публикация или патент"
+  modern.bucket.goal_desc.publish_or_patent:
+    text: "Опубликовать научный труд, оформить патент или выпустить книгу."
+  modern.bucket.goal.hobby_mastery:
+    text: "Вершина мастерства в хобби"
+  modern.bucket.goal_desc.hobby_mastery:
+    text: "Достичь элитного уровня, выиграть медаль или про-контракт."
+  modern.bucket.goal.train_therapy_pet:
+    text: "Питомец-чемпион или терапевт"
+  modern.bucket.goal_desc.train_therapy_pet:
+    text: "Сертифицировать питомца для терапии или победить на выставке."
+  modern.bucket.goal.own_primary_home:
+    text: "Собственное основное жильё"
+  modern.bucket.goal_desc.own_primary_home:
+    text: "Приобрести собственную квартиру или дом для жизни."
+  modern.bucket.goal.build_family_home:
+    text: "Создать крепкую семью"
+  modern.bucket.goal_desc.build_family_home:
+    text: "Построить устойчивый союз и воспитать детей или внуков."
+  modern.bucket.goal.multi_gen_heirloom:
+    text: "Семейная реликвия поколений"
+  modern.bucket.goal_desc.multi_gen_heirloom:
+    text: "Сохранить или передать семейную реликвию через поколения."
+  modern.bucket.goal.philanthropy_legacy:
+    text: "Наследие мецената ($25K+)"
+  modern.bucket.goal_desc.philanthropy_legacy:
+    text: "Пожертвовать от $25 000 на благотворительность или создать фонд."
+  modern.bucket.goal.reach_executive:
+    text: "Топ-менеджер (Уровень 6+)"
+  modern.bucket.goal_desc.reach_executive:
+    text: "Дорасти до руководящей должности 6+ уровня в карьере."
+  modern.bucket.goal.found_profitable_firm:
+    text: "Основать прибыльную компанию"
+  modern.bucket.goal_desc.found_profitable_firm:
+    text: "Вывести собственный бизнес на устойчивую прибыль."
+  modern.bucket.goal.millionaire_net_worth:
+    text: "Миллионер ($1M+ капитала)"
+  modern.bucket.goal_desc.millionaire_net_worth:
+    text: "Накопить чистый капитал свыше $1 000 000."
+  modern.bucket.goal.serve_civic_office:
+    text: "Государственная служба"
+  modern.bucket.goal_desc.serve_civic_office:
+    text: "Победить на выборах или занять ответственную госдолжность."
+  modern.chron.bucket_goal_completed:
+    text: "Жизненная цель выполнена: «{{.Goal}}» (-8 стресса, +2.5 реп.)."
+  modern.chron.bucket_list_all_completed:
+    text: "Выполнены все {{.Count}} выбранных главных целей жизни!"
+  modern.chron.civil_lawsuit_filed:
+    text: "Открыто гражданское дело: {{.Kind}} (решение суда через 3 мес.)."
+  modern.chron.civil_lawsuit_settled:
+    text: "Гражданский спор ({{.Kind}}) урегулирован досудебно за {{.Amount}}."
+  modern.chron.civil_lawsuit_won:
+    text: "Выиграно гражданское дело в суде: {{.Kind}}."
+  modern.chron.civil_lawsuit_lost:
+    text: "Проиграно гражданское дело в суде: {{.Kind}}."
+  modern.chron.mh_condition_onset:
+    text: "Развилось хроническое состояние: {{.Kind}}."
+  modern.chron.mh_condition_remitted:
+    text: "Достигнута полная ремиссия: {{.Kind}}."
+  modern.chron.psych_med_started:
+    text: "Начат ежемесячный курс поддерживающих препаратов."
+  modern.chron.psych_med_paused:
+    text: "Ежемесячный курс поддерживающих препаратов приостановлен."

@@ -196,6 +196,10 @@ type HealthSummaryView struct {
 	ChronicsText            []string
 	TherapyActive           bool
 	TherapyStreakMonths     int
+	PsychMedActive          bool
+	PsychMedStreakMonths    int
+	SocialIsolationMonths   int
+	MentalHealthHints       []string
 	ScreeningDamperMonths   int
 	OnSabbatical            bool
 	SabbaticalMonthsLeft    int
@@ -782,6 +786,9 @@ type CharacterView struct {
 	HeirloomCount              int
 	AncestorsCount             int
 	TaxRetainerActive          bool
+	ActiveCivilCasesCount      int
+	BucketCompletedCount       int
+	BucketTotalCount           int
 	LifeStage                  string
 	LifeStageText              string
 	AgeYears                   int
@@ -1320,6 +1327,10 @@ type LifeSummaryView struct {
 	DynastySurname    string
 	HeirloomCount     int
 	AncestorsCount    int
+	BucketCompleted   int
+	BucketTotal       int
+	BucketRating      string
+	BucketRatingText  string
 }
 
 // QueryLifeSummary builds the End-of-Life / Succession biography and ordered list of eligible heirs.
@@ -1354,6 +1365,9 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			v.DeathCauseKey = causeKey
 			v.DeathCauseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+causeKey, nil))
 		}
+		v.BucketCompleted, v.BucketTotal = modern.CountBucketProgress(pc.BucketList)
+		v.BucketRating = modern.BucketFulfillmentRating(v.BucketCompleted, v.BucketTotal)
+		v.BucketRatingText = e.RenderTextRef(lang, kernel.NewTextRef("modern.bucket.rating."+v.BucketRating, nil))
 		v.Nationality = e.resolveDisplayNationality(lang, ws, pc)
 		if bEnt := ws.Entities.Get(pc.BirthCityID); bEnt != nil {
 			v.BirthCityName = e.RenderTextRef(lang, bEnt.NameRef)
@@ -2582,6 +2596,8 @@ func chronicleTone(key string) string {
 		"modern.chron.hobby_started", "modern.chron.hobby_upgraded",
 		"modern.chron.hobby_publish_acclaimed", "modern.chron.hobby_publish_hit",
 		"modern.chron.hobby_publish_bestseller", "modern.chron.hobby_comp_win",
+		"modern.chron.bucket_goal_completed", "modern.chron.bucket_list_all_completed",
+		"modern.chron.civil_lawsuit_won", "modern.chron.mh_condition_remitted",
 		"modern.chron.civil_union_registered", "modern.chron.church_tax_opt_out",
 		"modern.chron.exited_emergency_housing", "modern.chron.welfare_enrolled",
 		"modern.chron.day_labor_paid", "modern.chron.emergency_outreach_rescue",
@@ -2624,7 +2640,8 @@ func chronicleTone(key string) string {
 		"modern.chron.esports_aging_cut", "modern.chron.practice_malpractice_claim",
 		"modern.chron.cofounder_dispute_departed",
 		"modern.chron.disaster_moderate", "modern.chron.disaster_major",
-		"modern.chron.disaster_tsunami", "modern.chron.world_disaster":
+		"modern.chron.disaster_tsunami", "modern.chron.world_disaster",
+		"modern.chron.civil_lawsuit_lost", "modern.chron.mh_condition_onset":
 		return "bad"
 	default:
 		return ""
@@ -4091,6 +4108,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if summary := e.formatV0211InterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
+	if summary := e.formatCivilInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
 	if e.Bundle == nil {
 		return ""
 	}
@@ -4771,6 +4791,8 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			v.AncestorsCount = len(pc.DynastyLineage)
 			v.TaxRetainerActive = pc.TaxRetainerActive || actorHasTaxRetainerItem(ws, e.Components, actor.ID)
+			v.ActiveCivilCasesCount = len(pc.ActiveCivilCases)
+			v.BucketCompletedCount, v.BucketTotalCount = modern.CountBucketProgress(pc.BucketList)
 			if bEnt := ws.Entities.Get(pc.BirthCityID); bEnt != nil {
 				v.BirthCityName = e.RenderTextRef(lang, bEnt.NameRef)
 				if v.BirthCityName != "" {
@@ -6406,6 +6428,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	if len(e.State.PendingInterrupts) > 0 && e.State.PendingInterrupts[0].StoryletID == storyletID {
+		if costLocal, ccy, poolID := e.civilInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
+			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+		}
 		if costLocal, ccy, poolID := e.businessInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
 			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 		}
@@ -6487,6 +6512,9 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 		EffectiveBioAge:       modern.EffectiveBioAge(pc.AgeYears, pc, &hc),
 		TherapyActive:         hc.TherapyActive,
 		TherapyStreakMonths:   hc.TherapyStreakMonths,
+		PsychMedActive:        hc.PsychMedActive,
+		PsychMedStreakMonths:  hc.PsychMedStreakMonths,
+		SocialIsolationMonths: hc.SocialIsolationMonths,
 		AcquiredMobilityLimit: hc.AcquiredMobilityImpaired,
 		ParentCareMode:        careMode,
 		ParentCareText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+careMode, nil)),
@@ -6531,6 +6559,9 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.chronic."+c.Kind, nil)),
 			e.RenderTextRef(lang, kernel.NewTextRef("modern.health.stage."+c.Stage, nil)),
 		))
+	}
+	for _, mh := range modern.ActiveMentalHealthConditions(&hc) {
+		v.MentalHealthHints = append(v.MentalHealthHints, e.RenderTextRef(lang, kernel.NewTextRef(modern.MentalHealthTreatmentHintKey(mh.Kind), nil)))
 	}
 	for _, p := range hc.Pets {
 		origin := modern.PetOriginShelter

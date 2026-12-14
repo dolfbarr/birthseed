@@ -536,3 +536,23 @@ strings:
     text: "{{.Actor}} {{g:снял|сняла|сняли}} статус семейной реликвии с предмета «{{.Item}}»."
   chron.book.dynasty_succeeded.v0:
     text: "Началось {{.Generation}}-е поколение династии: {{.Heir}} {{g:Heir:принял|приняла|приняли}} эстафету от {{.Ancestor:gen}} с {{.Heirlooms}} {{pl:Heirlooms:реликвией|реликвиями|реликвиями}}."
+  chron.book.bucket_goal_completed.v0:
+    text: "{{.Actor}} {{g:исполнил|исполнила|исполнили}} заветную жизненную цель из списка желаний: {{.Goal}}."
+  chron.book.bucket_list_all_completed.v0:
+    text: "{{.Actor}} {{g:выполнил|выполнила|выполнили}} все {{.Count}} выбранных жизненных целей из своего списка."
+  chron.book.civil_lawsuit_filed.v0:
+    text: "Началось гражданское судебное разбирательство по вопросу «{{.Kind}}» с участием {{.Actor:gen}}."
+  chron.book.civil_lawsuit_settled.v0:
+    text: "{{.Actor}} {{g:урегулировал|урегулировала|урегулировали}} гражданский спор ({{.Kind}}) миром за {{.Amount}}."
+  chron.book.civil_lawsuit_won.v0:
+    text: "{{.Actor}} {{g:выиграл|выиграла|выиграли}} гражданское дело в суде по иску «{{.Kind}}»."
+  chron.book.civil_lawsuit_lost.v0:
+    text: "Суд вынес неблагоприятное гражданское решение для {{.Actor:gen}} по спору «{{.Kind}}»."
+  chron.book.mh_condition_onset.v0:
+    text: "У {{.Actor:gen}} развилось тяжёлое состояние психического здоровья — {{.Kind}}."
+  chron.book.mh_condition_remitted.v0:
+    text: "{{.Actor}} {{g:достиг|достигла|достигли}} полной ремиссии состояния «{{.Kind}}»."
+  chron.book.psych_med_started.v0:
+    text: "{{.Actor}} {{g:начал|начала|начали}} курс поддерживающей психиатрической терапии."
+  chron.book.psych_med_paused.v0:
+    text: "{{.Actor}} {{g:прекратил|прекратила|прекратили}} приём поддерживающих психиатрических препаратов."

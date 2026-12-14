@@ -937,3 +937,17 @@ strings:
     text: "I: Dark Money"
   ui.civic.hint:
     text: "Up/Down select · Enter preview · Tab minimize · I dark money · X resign · Esc close"
+  ui.bucket.title:
+    text: "Lifetime Bucket List & Aspirations"
+  ui.bucket.subtitle:
+    text: "Select 3 to 5 lifetime goals for major stress relief & reputation milestones"
+  ui.bucket.progress:
+    text: "Fulfillment: {{.Done}} / {{.Total}} ({{.Rating}})"
+  ui.bucket.hint:
+    text: "Up/Down navigate · Enter toggle goal · Completed goals are locked · Esc close"
+  ui.civil.tab_criminal:
+    text: "Crime & Syndicate"
+  ui.civil.tab_civil:
+    text: "Civil Litigation Docket"
+  ui.civil.hint:
+    text: "Left/Right switch tab · Up/Down select · Enter file/settle · C toggle counsel · Esc close"

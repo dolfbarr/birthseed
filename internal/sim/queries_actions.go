@@ -3074,6 +3074,19 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		Shortcut: "[K]",
 		IntentID: "open_crime_modal",
 	})
+	civCount := e.QueryCharacter(lang).ActiveCivilCasesCount
+	specs = append(specs, ActionSpec{
+		ID:       "world:open_civil_court",
+		Category: ActionCatWorldCivic,
+		Order:    77,
+		Kind:     ActionKindIntent,
+		Title:    pick("Civil Litigation & Plaintiff Docket", "Гражданские иски и судебный реестр"),
+		Subtitle: pick(fmt.Sprintf("Active civil suits: %d/%d · Wrongful termination, lease, IP, NDA", civCount, modern.MaxActiveCivilCases), fmt.Sprintf("Активных гражданских исков: %d/%d · Трудовые, аренда, патенты, репутация", civCount, modern.MaxActiveCivilCases)),
+		Keywords: "civil court lawsuit plaintiff defendant settle wrongful termination lease ip nda суд гражданский иск",
+		Shortcut: "[K]",
+		IntentID: "open_civil_modal",
+		MinAge:   18,
+	})
 
 	// 9. Civic Office & Electoral Politics Modal
 	specs = append(specs, ActionSpec{

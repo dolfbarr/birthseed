@@ -7300,3 +7300,163 @@ strings:
     text: "Removed heirloom protection from {{.Item}}."
   modern.chron.dynasty_succeeded:
     text: "Dynasty entered Generation {{.Generation}}: {{.Heir}} succeeded {{.Ancestor}} with {{.Heirlooms}} {{pl:Heirlooms:heirloom|heirlooms}}."
+  modern.delta.bucket_list:
+    text: "Bucket List"
+  modern.delta.civil_docket:
+    text: "Civil Docket"
+  modern.delta.civil_award:
+    text: "Judgment Award"
+  modern.delta.civil_costs:
+    text: "Court Costs"
+  modern.delta.psych_med:
+    text: "Psychiatric Rx"
+  modern.health.chronic.chronic_burnout:
+    text: "Chronic Burnout"
+  modern.health.chronic.depression:
+    text: "Major Depression"
+  modern.health.chronic.anxiety:
+    text: "Generalized Anxiety"
+  modern.health.chronic.ptsd_grief:
+    text: "PTSD & Prolonged Grief"
+  modern.health.mh_hint.chronic_burnout:
+    text: "Recovery focus, lower workload, and counseling accelerate burnout remission."
+  modern.health.mh_hint.depression:
+    text: "Psychotherapy and psychiatric medication both accelerate depression remission."
+  modern.health.mh_hint.anxiety:
+    text: "Counseling and medication calm generalized anxiety and restore bandwidth."
+  modern.health.mh_hint.ptsd_grief:
+    text: "Consistent therapy and close social ties stabilize trauma and grief recovery."
+  modern.health.mh_hint.mental_health:
+    text: "Therapy, stress management, and supportive relationships aid recovery."
+  modern.civil.contract_judgment:
+    text: "Civil Judgment Installment"
+  modern.civil.kind.wrongful_termination:
+    text: "Wrongful Termination"
+  modern.civil.kind.medical_malpractice:
+    text: "Medical Malpractice Claim"
+  modern.civil.kind.landlord_tenant_breach:
+    text: "Lease & Habitability Breach"
+  modern.civil.kind.ip_patent_infringement:
+    text: "IP & Patent Infringement"
+  modern.civil.kind.defamation_nda:
+    text: "Defamation & NDA Breach"
+  modern.civil.role.plaintiff:
+    text: "Plaintiff"
+  modern.civil.role.defendant:
+    text: "Defendant"
+  modern.civil.outcome.won:
+    text: "Won"
+  modern.civil.outcome.lost:
+    text: "Lost"
+  modern.civil.outcome.settled:
+    text: "Settled"
+  modern.story.civil_lawsuit.title:
+    text: "Civil Summons: {{.Kind}}"
+  modern.story.civil_lawsuit.body:
+    text: "A civil complaint ({{.Kind}}) has been served in {{.Country}} claiming {{.Claim}} in damages. Pretrial settlement is offered at {{.Settle}}."
+  modern.story.civil_lawsuit.choice_settle:
+    text: "Accept Pretrial Settlement ({{.Settle}})"
+  modern.story.civil_lawsuit.choice_litigate:
+    text: "Retain Counsel & Contest in Court"
+  modern.story.civil_lawsuit.choice_prose:
+    text: "Defend Pro Se (Represent Yourself)"
+  modern.bucket.cat.travel:
+    text: "Travel & Global Mobility"
+  modern.bucket.cat.mastery:
+    text: "Mastery, Craft & Mind"
+  modern.bucket.cat.family_legacy:
+    text: "Family, Home & Legacy"
+  modern.bucket.cat.career_civic:
+    text: "Career, Fortune & Civic"
+  modern.bucket.rating.unfulfilled:
+    text: "Unfulfilled"
+  modern.bucket.rating.partial:
+    text: "Meaningful Strides"
+  modern.bucket.rating.fulfilled:
+    text: "Fulfilled Life"
+  modern.bucket.rating.legendary:
+    text: "Legendary Fulfilled Legacy"
+  modern.bucket.goal.visit_5_countries:
+    text: "Explorer (5 Countries)"
+  modern.bucket.goal_desc.visit_5_countries:
+    text: "Travel to at least 5 distinct countries around the world."
+  modern.bucket.goal.visit_12_countries:
+    text: "Globetrotter (12 Countries)"
+  modern.bucket.goal_desc.visit_12_countries:
+    text: "Collect passport stamps across 12 distinct nations."
+  modern.bucket.goal.master_second_language:
+    text: "Bilingual Fluency (B2+)"
+  modern.bucket.goal_desc.master_second_language:
+    text: "Master any non-native language to B2+ professional fluency."
+  modern.bucket.goal.dual_citizenship:
+    text: "Dual Citizenship"
+  modern.bucket.goal_desc.dual_citizenship:
+    text: "Naturalize abroad and hold at least two national citizenships."
+  modern.bucket.goal.earn_graduate_degree:
+    text: "Advanced Graduate Degree"
+  modern.bucket.goal_desc.earn_graduate_degree:
+    text: "Complete a Master's, MBA, MD/JD, or PhD program."
+  modern.bucket.goal.publish_or_patent:
+    text: "Scholarly Paper, Book, or Patent"
+  modern.bucket.goal_desc.publish_or_patent:
+    text: "Publish peer-reviewed research, grant an IP patent, or release a work."
+  modern.bucket.goal.hobby_mastery:
+    text: "Peak Hobby Mastery"
+  modern.bucket.goal_desc.hobby_mastery:
+    text: "Reach Elite hobby tier, win a competition medal, or enter Pro roster."
+  modern.bucket.goal.train_therapy_pet:
+    text: "Certified Pet Companion"
+  modern.bucket.goal_desc.train_therapy_pet:
+    text: "Certify a companion pet for therapy work or win a pet show."
+  modern.bucket.goal.own_primary_home:
+    text: "Own Primary Residence"
+  modern.bucket.goal_desc.own_primary_home:
+    text: "Purchase and hold ownership of your primary home."
+  modern.bucket.goal.build_family_home:
+    text: "Build a Lasting Family"
+  modern.bucket.goal_desc.build_family_home:
+    text: "Build a committed marriage or partnership and raise children."
+  modern.bucket.goal.multi_gen_heirloom:
+    text: "Multi-Generation Heirloom"
+  modern.bucket.goal_desc.multi_gen_heirloom:
+    text: "Safeguard or pass down a designated family heirloom across generations."
+  modern.bucket.goal.philanthropy_legacy:
+    text: "Philanthropic Impact ($25K+)"
+  modern.bucket.goal_desc.philanthropy_legacy:
+    text: "Donate $25,000+ to charity or endow a private family foundation."
+  modern.bucket.goal.reach_executive:
+    text: "Executive Leadership (Rung 6+)"
+  modern.bucket.goal_desc.reach_executive:
+    text: "Ascend to Rung 6 executive leadership in your career."
+  modern.bucket.goal.found_profitable_firm:
+    text: "Found a Profitable Enterprise"
+  modern.bucket.goal_desc.found_profitable_firm:
+    text: "Operate a founder-owned company through sustained EBITDA profitability."
+  modern.bucket.goal.millionaire_net_worth:
+    text: "Self-Made Millionaire ($1M+)"
+  modern.bucket.goal_desc.millionaire_net_worth:
+    text: "Build net worth to $1,000,000+ USD."
+  modern.bucket.goal.serve_civic_office:
+    text: "Serve in Public Office"
+  modern.bucket.goal_desc.serve_civic_office:
+    text: "Win election or serve in an appointed civic office."
+  modern.chron.bucket_goal_completed:
+    text: "Bucket-list aspiration achieved: {{.Goal}} (-8 Stress, +2.5 Rep)."
+  modern.chron.bucket_list_all_completed:
+    text: "Completed all {{.Count}} chosen Bucket-List aspirations!"
+  modern.chron.civil_lawsuit_filed:
+    text: "Entered civil court docket: {{.Kind}} (verdict in 3 months)."
+  modern.chron.civil_lawsuit_settled:
+    text: "Settled civil dispute ({{.Kind}}) out of court for {{.Amount}}."
+  modern.chron.civil_lawsuit_won:
+    text: "Prevailed in civil court judgment: {{.Kind}}."
+  modern.chron.civil_lawsuit_lost:
+    text: "Lost civil court judgment: {{.Kind}}."
+  modern.chron.mh_condition_onset:
+    text: "Developed ongoing condition: {{.Kind}}."
+  modern.chron.mh_condition_remitted:
+    text: "Achieved full remission from {{.Kind}}."
+  modern.chron.psych_med_started:
+    text: "Started monthly psychiatric medication protocol."
+  modern.chron.psych_med_paused:
+    text: "Paused monthly psychiatric medication."

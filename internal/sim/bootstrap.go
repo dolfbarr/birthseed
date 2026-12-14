@@ -512,6 +512,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.registerHabitCommands()
 	eng.registerHobbyCommands()
 	registerV0205WealthCommands(eng)
+	eng.registerV0213Commands()
 	eng.registerModernActionProviders()
 	if err := eng.InitSimLODDefault(); err != nil {
 		return nil, fmt.Errorf("init simlod cohort pool: %w", err)
@@ -820,24 +821,34 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if err := e.spawnBirthFamily(person.ID, ident, cc, city, cityID, countryID, startAge, famWealth, lineage); err != nil {
 		return 0, err
 	}
-	if pComp, okP, _ := kernel.GetComponent[modern.PersonComponent](person, e.Components, modern.CompPerson); okP && pComp.HousingMode == "" {
-		hasLocalParent := false
-		for _, edge := range ws.Graph.Outgoing(person.ID, kernel.RelParent) {
-			if par := ws.Entities.Get(edge.To); par != nil && par.Alive && edge.Strength >= 45 {
-				if ppc, okPar, _ := kernel.GetComponent[modern.PersonComponent](par, e.Components, modern.CompPerson); okPar && ppc.ResidenceCityID == cityID {
-					hasLocalParent = true
-					break
+	if pComp, okP, _ := kernel.GetComponent[modern.PersonComponent](person, e.Components, modern.CompPerson); okP {
+		dirty := false
+		if len(pComp.BucketList) == 0 {
+			pComp.BucketList = modern.DefaultBucketListForPerson(pComp, ws.Clock.Tick)
+			dirty = true
+		}
+		if pComp.HousingMode == "" {
+			hasLocalParent := false
+			for _, edge := range ws.Graph.Outgoing(person.ID, kernel.RelParent) {
+				if par := ws.Entities.Get(edge.To); par != nil && par.Alive && edge.Strength >= 45 {
+					if ppc, okPar, _ := kernel.GetComponent[modern.PersonComponent](par, e.Components, modern.CompPerson); okPar && ppc.ResidenceCityID == cityID {
+						hasLocalParent = true
+						break
+					}
 				}
 			}
+			if startAge < 18 || (hasLocalParent && startAge < 22) {
+				pComp.HousingMode = modern.HousingParents
+			} else {
+				pComp.HousingMode = modern.HousingRoommates
+			}
+			pComp.HousingTier = modern.Tier1BR
+			dirty = true
 		}
-		if startAge < 18 || (hasLocalParent && startAge < 22) {
-			pComp.HousingMode = modern.HousingParents
-		} else {
-			pComp.HousingMode = modern.HousingRoommates
-		}
-		pComp.HousingTier = modern.Tier1BR
-		if err := kernel.SetComponent(person, e.Components, modern.CompPerson, pComp); err != nil {
-			return 0, err
+		if dirty {
+			if err := kernel.SetComponent(person, e.Components, modern.CompPerson, pComp); err != nil {
+				return 0, err
+			}
 		}
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {

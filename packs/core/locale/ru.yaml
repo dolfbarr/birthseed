@@ -939,3 +939,17 @@ strings:
     text: "I: Теневой фонд"
   ui.civic.hint:
     text: "Вверх/Вниз выбор · Enter расчёт · Tab свернуть · I теневые · X уйти · Esc закрыть"
+  ui.bucket.title:
+    text: "Список главных целей жизни"
+  ui.bucket.subtitle:
+    text: "Выберите от 3 до 5 ключевых жизненных целей (снятие стресса и рост репутации)"
+  ui.bucket.progress:
+    text: "Выполнение: {{.Done}} / {{.Total}} ({{.Rating}})"
+  ui.bucket.hint:
+    text: "Вверх/Вниз выбор · Enter вкл/выкл цель · Выполненные закреплены · Esc закрыть"
+  ui.civil.tab_criminal:
+    text: "Криминал и синдикат"
+  ui.civil.tab_civil:
+    text: "Гражданские иски"
+  ui.civil.hint:
+    text: "Влево/Вправо вкладка · Вверх/Вниз выбор · Enter иск/мировое · C адвокат · Esc закрыть"

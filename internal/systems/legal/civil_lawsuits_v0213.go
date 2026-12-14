@@ -276,9 +276,9 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 			Title:      kernel.NewTextRef("modern.story.civil_lawsuit.title", bodyParams),
 			Body:       kernel.NewTextRef("modern.story.civil_lawsuit.body", bodyParams),
 			Choices: []kernel.InterruptChoice{
+				{ID: modern.CivilChoiceProSe, Label: kernel.NewTextRef("modern.story.civil_lawsuit.choice_prose", nil)},
 				{ID: modern.CivilChoiceSettle, Label: kernel.NewTextRef("modern.story.civil_lawsuit.choice_settle", bodyParams)},
 				{ID: modern.CivilChoiceLitigate, Label: kernel.NewTextRef("modern.story.civil_lawsuit.choice_litigate", bodyParams)},
-				{ID: modern.CivilChoiceProSe, Label: kernel.NewTextRef("modern.story.civil_lawsuit.choice_prose", nil)},
 			},
 		})
 		return true

@@ -405,6 +405,20 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Grad/Sci", PrereqTextRU: "Маг./Наука"})
 	case strings.Contains(lower, "patent filing requires"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Pub/STEM", PrereqTextRU: "Публ./STEM"})
+	case strings.Contains(lower, "bucket_list_full"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Max 5 Goals", PrereqTextRU: "Максимум 5 целей"})
+	case strings.Contains(lower, "bucket_list_min_three"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Min 3 Goals", PrereqTextRU: "Минимум 3 цели"})
+	case strings.Contains(lower, "bucket goal already completed"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Completed", PrereqTextRU: "Выполнено"})
+	case strings.Contains(lower, "psych_med_requires_condition"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Mental Health Condition", PrereqTextRU: "Диагноз"})
+	case strings.Contains(lower, "civil_docket_full"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Docket Full (2)", PrereqTextRU: "Максимум 2 дела"})
+	case strings.Contains(lower, "civil_cooldown"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCooldown})
+	case strings.Contains(lower, "civil_prereq_"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Legal Standing", PrereqTextRU: "Основание для иска"})
 	default:
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusBlocked})
 	}
@@ -1337,6 +1351,44 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Unmark this item as a Family Heirloom before selling or scrapping it.", "Снимите статус семейной реликвии перед продажей этой вещи.")
 	case strings.Contains(lower, "item_not_heirloom_eligible"):
 		return pick("Only owned durable store items can be designated as family heirlooms.", "Семейной реликвией можно назначить только купленные долговечные вещи из магазина.")
+	case strings.Contains(lower, "bucket_list_age_locked"):
+		return pick("Lifetime Bucket-List customization unlocks at age 12.", "Настройка списка главных целей жизни открывается с 12 лет.")
+	case strings.Contains(lower, "bucket goal already completed"):
+		return pick("This Bucket-List aspiration has already been completed.", "Эта цель из списка желаний уже достигнута.")
+	case strings.Contains(lower, "bucket_list_full"):
+		return pick("Your active Bucket List already holds the maximum of 5 aspirations.", "В активном списке желаний уже выбрано максимум 5 целей.")
+	case strings.Contains(lower, "bucket_list_min_three"):
+		return pick("Keep at least 3 active Bucket-List goals (add a 4th goal before removing one).", "Сохраняйте минимум 3 активные цели (добавьте 4-ю, чтобы заменить текущую).")
+	case strings.Contains(lower, "civil_age_locked"):
+		return pick("Civil litigation filings open from age 18.", "Подача гражданских исков в суд открывается с 18 лет.")
+	case strings.Contains(lower, "civil_incarcerated"):
+		return pick("Cannot initiate new civil filings while incarcerated.", "Нельзя подавать новые гражданские иски во время заключения.")
+	case strings.Contains(lower, "civil_docket_full"):
+		return pick("Maximum limit of 2 active civil lawsuits reached.", "Достигнут лимит в 2 активных гражданских иска в производстве.")
+	case strings.Contains(lower, "civil_cooldown"):
+		return pick("Civil court filing cooldown is still active for this claim type.", "Повторная подача гражданского иска этого типа временно на перезарядке.")
+	case strings.Contains(lower, "civil_prereq_wrongful_term"):
+		return pick("Requires an involuntary layoff within the past 6 months.", "Для иска о незаконном увольнении требуется вынужденное увольнение за последние 6 месяцев.")
+	case strings.Contains(lower, "civil_prereq_landlord_tenant"):
+		return pick("Requires an active residential lease contract.", "Для спора с арендодателем требуется действующий договор аренды жилья.")
+	case strings.Contains(lower, "civil_prereq_ip_patent"):
+		return pick("Requires a granted patent, publication, or owned business.", "Для патентного и авторского иска требуется патент, публикация или собственный бизнес.")
+	case strings.Contains(lower, "civil_prereq_defamation_nda"):
+		return pick("Requires Reputation 45+, Rung 4+ executive role, public firm, or civic office.", "Для иска о защите чести и соглашения о неразглашении требуется репутация 45+, позиция 4+ уровня, публичная компания или госдолжность.")
+	case strings.Contains(lower, "insufficient cash to file civil lawsuit"):
+		return pick("Insufficient funds for civil filing or counsel fees.", "Недостаточно средств для оплаты пошлины или услуг гражданского адвоката.")
+	case strings.Contains(lower, "insufficient cash to settle civil lawsuit"):
+		return pick("Insufficient funds to pay the pretrial civil settlement.", "Недостаточно средств для оплаты досудебного мирового соглашения.")
+	case strings.Contains(lower, "no active civil case matching selection"):
+		return pick("No active civil lawsuit matches that selection.", "Не найден подходящий активный гражданский иск.")
+	case strings.Contains(lower, "psych_med_age_locked"):
+		return pick("Psychiatric medication protocols open from age 16.", "Медикаментозная терапия психического здоровья доступна с 16 лет.")
+	case strings.Contains(lower, "psych_med_incarcerated"):
+		return pick("Psychiatric outpatient prescription management is unavailable while incarcerated.", "Управление амбулаторными назначениями недоступно в заключении.")
+	case strings.Contains(lower, "psych_med_requires_condition"):
+		return pick("Requires an active mental health condition (Burnout, Depression, Anxiety, or PTSD).", "Требуется активное состояние (выгорание, депрессия, тревожность или ПТСР).")
+	case strings.Contains(lower, "insufficient cash to start psychiatric medication"):
+		return pick("Insufficient funds for the monthly psychiatric prescription cost.", "Недостаточно средств для оплаты ежемесячного курса препаратов.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg
