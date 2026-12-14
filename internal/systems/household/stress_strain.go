@@ -318,7 +318,8 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 
 	relKinds := []string{
 		kernel.RelChild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelParent, kernel.RelSibling,
-		kernel.RelGrandparent, kernel.RelFriend, kernel.RelMentor, kernel.RelAuntUncle,
+		kernel.RelGrandparent, kernel.RelGrandchild, kernel.RelFriend, kernel.RelMentor,
+		kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
 	}
 	var matchedKind string
 	var matchedStrength float64
@@ -583,7 +584,7 @@ func handleLastSurvivingParentEstate(ctx *kernel.TickContext, actor *kernel.Enti
 			}
 		}
 		if guardianID == 0 {
-			for _, rk := range []string{kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle} {
+			for _, rk := range []string{kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelGrandchild, kernel.RelInLaw} {
 				for _, edge := range ws.Graph.Outgoing(actor.ID, rk) {
 					kID := edge.OtherEnd(actor.ID)
 					if kEnt := ws.Entities.Get(kID); kEnt != nil && kEnt.Alive && kEnt.Kind == kernel.KindPerson {

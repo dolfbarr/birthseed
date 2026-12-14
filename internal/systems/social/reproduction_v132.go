@@ -460,6 +460,7 @@ func (s *System) spawnDeliveredChildren(
 				ws.Graph.Add(kernel.Relation{From: child.ID, To: otherDisplayID, Kind: kernel.RelParent, Strength: 85, Tags: tags, Meta: otherMeta, CreatedAt: ws.Clock.Tick})
 			}
 		}
+		modern.WireExtendedKinEdges(ws, actor.ID, otherDisplayID, child.ID)
 		childIDs = append(childIDs, child.ID)
 	}
 	if pendingSupport && edgeWithOther != nil {

@@ -72,6 +72,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err := s.growOrganicContacts(ctx); err != nil {
 			return err
 		}
+		livingPersons := countLivingPersons(ws)
 		for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
 			if pid == ws.ActiveActorID {
 				continue
@@ -87,7 +88,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if !pc.IsPeer && !s.isFamilyOfActive(ws, pid) {
 				continue
 			}
-			if err := s.runSimpleActorPolicy(ctx, ent, pc); err != nil {
+			if err := s.runSimpleActorPolicy(ctx, ent, pc, &livingPersons); err != nil {
 				return err
 			}
 		}
@@ -96,13 +97,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 }
 
 func (*System) isFamilyOfActive(ws *kernel.WorldState, pid kernel.EntityID) bool {
-	if ws.ActiveActorID == 0 {
+	if ws.ActiveActorID == 0 || pid == 0 || pid == ws.ActiveActorID {
 		return false
 	}
-	if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelChild)) > 0 ||
-		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0 ||
-		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelCivilPartner)) > 0 ||
-		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelParent)) > 0 {
+	for _, k := range modern.AllKinRelKinds() {
+		if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, k)) > 0 || len(ws.Graph.FindBetween(pid, ws.ActiveActorID, k)) > 0 {
+			return true
+		}
+	}
+	if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0 ||
+		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelCivilPartner)) > 0 {
 		return true
 	}
 	for _, eid := range ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelPartner) {
@@ -141,7 +145,8 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 	support := 0.0
 	var pruneIDs []kernel.RelationID
 	allRelKinds := []string{
-		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
+		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelGrandchild,
+		kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
 		kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
 		kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance, kernel.RelPartner,
 		kernel.RelExPartner, kernel.RelExSpouse, kernel.RelAppMatch,
@@ -267,7 +272,7 @@ func (*System) checkMilestones(ctx *kernel.TickContext) error {
 
 // runSimpleActorPolicy executes a compact deterministic autonomous policy for cohort peers
 // and grown children: employment, lifestyle discipline, education growth, and SFC savings/investing.
-func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent) error {
+func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, livingPersons *int) error {
 	ws := ctx.State
 	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
@@ -333,6 +338,10 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 
+	if err := s.tickAutonomousNPCLife(ctx, ent, &pc, city, cc, livingPersons); err != nil {
+		return err
+	}
+
 	// 3. Solvency-aware lifestyle adjustment.
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	cash := ws.Ledger.Balance(ent.ID, cc.Currency)
@@ -345,6 +354,24 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
+	}
+
+	// Reload cc/city if relocated by autonomous policy before surplus investing.
+	if pc.ResidenceCityID != cityEnt.ID {
+		if ncEnt := ws.Entities.Get(pc.ResidenceCityID); ncEnt != nil {
+			if nci, okNCi, _ := kernel.GetComponent[modern.CityComponent](ncEnt, ctx.Components, modern.CompCity); okNCi {
+				cityEnt = ncEnt
+				city = nci
+			}
+		}
+		if ncoEnt := ws.Entities.Get(pc.ResidenceCountryID); ncoEnt != nil {
+			if ncc, okNCC, _ := kernel.GetComponent[modern.CountryComponent](ncoEnt, ctx.Components, modern.CompCountry); okNCC {
+				countryEnt = ncoEnt
+				cc = ncc
+			}
+		}
+		scaledWage = modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		cash = ws.Ledger.Balance(ent.ID, cc.Currency)
 	}
 
 	// 4. Surplus investing (25% of excess cash > 6x median wage into equities or sovereign bonds, 100% SFC).
@@ -393,8 +420,8 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 
-	// Conservative peers buy domestic Sovereign Bond.
-	if cc.TreasuryID != 0 {
+	// Conservative peers buy domestic Sovereign Bond (capped per NPC to prevent 100y entity bloat).
+	if cc.TreasuryID != 0 && countOwnedBonds(ws, ctx.Components, ent.ID) < modern.MaxAutonomousNPCBonds {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.TreasuryID, cc.Currency, investAmt, "peer:bond_buy", false); err == nil {
 			bondEnt := ws.Entities.Add(kernel.Entity{
 				Kind:      kernel.KindItem,

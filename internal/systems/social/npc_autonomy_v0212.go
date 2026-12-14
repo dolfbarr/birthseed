@@ -1,0 +1,451 @@
+package social
+
+import (
+	"slices"
+
+	"worldline/internal/domain/modern"
+	"worldline/internal/kernel"
+	"worldline/internal/statsdb"
+)
+
+func countLivingPersons(ws *kernel.WorldState) int {
+	if ws == nil || ws.Entities == nil {
+		return 0
+	}
+	count := 0
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		if p := ws.Entities.Get(pid); p != nil && p.Alive {
+			count++
+		}
+	}
+	return count
+}
+
+func countOwnedBonds(ws *kernel.WorldState, comps *kernel.ComponentRegistry, ownerID kernel.EntityID) int {
+	if ws == nil || ws.Graph == nil || comps == nil || ownerID == 0 {
+		return 0
+	}
+	n := 0
+	for _, e := range ws.Graph.Outgoing(ownerID, kernel.RelOwns) {
+		if item := ws.Entities.Get(e.To); item != nil && item.Alive && item.Kind == kernel.KindItem {
+			if _, okB, _ := kernel.GetComponent[modern.BondHoldingComponent](item, comps, modern.CompBond); okB {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func npcHasRomanticEdgeWith(ws *kernel.WorldState, a, b kernel.EntityID) bool {
+	if ws == nil || ws.Graph == nil || a == 0 || b == 0 {
+		return false
+	}
+	for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch} {
+		if len(ws.Graph.FindBetween(a, b, rk)) > 0 || len(ws.Graph.FindBetween(b, a, rk)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func npcLivingSpouseID(ws *kernel.WorldState, pid kernel.EntityID) (kernel.EntityID, bool) {
+	if ws == nil || ws.Graph == nil || pid == 0 {
+		return 0, false
+	}
+	for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, e := range ws.Graph.Outgoing(pid, rk) {
+			rel := ws.Graph.Get(e.ID)
+			if rel == nil {
+				continue
+			}
+			st := modern.RelationStage(rel)
+			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageSeparated {
+				continue
+			}
+			other := ws.Entities.Get(e.To)
+			if other != nil && other.Alive {
+				return other.ID, true
+			}
+		}
+	}
+	return 0, false
+}
+
+func npcCountLivingChildren(ws *kernel.WorldState, pid kernel.EntityID) int {
+	if ws == nil || ws.Graph == nil || pid == 0 {
+		return 0
+	}
+	n := 0
+	for _, e := range ws.Graph.Outgoing(pid, kernel.RelChild) {
+		if c := ws.Entities.Get(e.To); c != nil && c.Alive {
+			n++
+		}
+	}
+	return n
+}
+
+func isKinOfActiveActor(ws *kernel.WorldState, pid kernel.EntityID) string {
+	if ws == nil || ws.Graph == nil || ws.ActiveActorID == 0 || pid == 0 || pid == ws.ActiveActorID {
+		return ""
+	}
+	for _, rk := range append(modern.AllKinRelKinds(), kernel.RelSpouse, kernel.RelCivilPartner) {
+		if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, rk)) > 0 || len(ws.Graph.FindBetween(pid, ws.ActiveActorID, rk)) > 0 {
+			return rk
+		}
+	}
+	return ""
+}
+
+func setEntityLocatedCity(ws *kernel.WorldState, entID, cityID kernel.EntityID) {
+	if ws == nil || ws.Graph == nil || entID == 0 || cityID == 0 {
+		return
+	}
+	for _, le := range slices.Clone(ws.Graph.Outgoing(entID, kernel.RelLocatedIn)) {
+		ws.Graph.Remove(le.ID)
+	}
+	ws.Graph.Add(kernel.Relation{
+		From:      entID,
+		To:        cityID,
+		Kind:      kernel.RelLocatedIn,
+		CreatedAt: ws.Clock.Tick,
+	})
+}
+
+func pickAutonomousRelocCity(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	curCityID, curCountryID kernel.EntityID,
+	rng *kernel.RNG,
+) (kernel.EntityID, kernel.EntityID) {
+	var domestic, abroad [][2]kernel.EntityID
+	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
+		if cid == curCityID {
+			continue
+		}
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, comps, modern.CompCity)
+		if !okCi || ci.CountryID == 0 {
+			continue
+		}
+		coEnt := ws.Entities.Get(ci.CountryID)
+		if coEnt == nil || !coEnt.Alive {
+			continue
+		}
+		if _, okCC, _ := kernel.GetComponent[modern.CountryComponent](coEnt, comps, modern.CompCountry); !okCC {
+			continue
+		}
+		pair := [2]kernel.EntityID{cid, ci.CountryID}
+		if ci.CountryID == curCountryID {
+			domestic = append(domestic, pair)
+		} else {
+			abroad = append(abroad, pair)
+		}
+	}
+	if len(domestic) > 0 && (len(abroad) == 0 || rng.Float64() < 0.72) {
+		pick := domestic[rng.IntN(len(domestic))]
+		return pick[0], pick[1]
+	}
+	if len(abroad) > 0 {
+		pick := abroad[rng.IntN(len(abroad))]
+		return pick[0], pick[1]
+	}
+	return 0, 0
+}
+
+// tickAutonomousNPCLife executes deterministic quarterly lifecycle transitions (widowhood sync,
+// career promotion/retirement, marriage, reproduction, and relocation) for non-active NPCs
+// under strict population caps and 100% Stock-Flow Consistency.
+func (s *System) tickAutonomousNPCLife(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	livingPersons *int,
+) error {
+	ws := ctx.State
+	if ws == nil || ws.ActiveActorID == 0 || ent == nil || ent.ID == ws.ActiveActorID || !ent.Alive {
+		return nil
+	}
+	rng := kernel.SplitRNG(ws.Seed, "npc_autonomy", ent.ID, ws.Clock.Tick)
+
+	// A. Sync widowhood on NPC spouse/civil-partner edges when a partner has passed away.
+	for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		for _, e := range ws.Graph.Outgoing(ent.ID, rk) {
+			rel := ws.Graph.Get(e.ID)
+			if rel == nil {
+				continue
+			}
+			st := modern.RelationStage(rel)
+			if st == modern.StageDivorced || st == modern.StageWidowed {
+				continue
+			}
+			if other := ws.Entities.Get(e.To); other != nil && !other.Alive {
+				modern.SetRelationStage(rel, modern.StageWidowed, ws.Clock.Tick)
+			}
+		}
+	}
+
+	// B. Autonomous career progression (rungs 0..5) and Age 65+ retirement.
+	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	scaledMedWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	if pc.AgeYears >= 65 && !pc.Retired {
+		pc.Retired = true
+		if hasCar && car.EmployerID != 0 {
+			for _, ee := range slices.Clone(ws.Graph.Outgoing(ent.ID, kernel.RelEmployedBy)) {
+				ws.Graph.Remove(ee.ID)
+			}
+			car.EmployerID = 0
+			car.MonthlySalary = 0
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car)
+		}
+	} else if hasCar && car.EmployerID != 0 && pc.AgeYears < 65 && car.Rung < 5 {
+		promoProb := 0.12
+		if slices.Contains(pc.Traits, "ambitious") || ent.BaseStats[statEducation] >= 70 {
+			promoProb = 0.18
+		}
+		if rng.Float64() < promoProb {
+			car.Rung++
+			if nextSal, mErr := kernel.MulDiv(car.MonthlySalary, 108, 100); mErr == nil && nextSal > car.MonthlySalary {
+				salCap := scaledMedWage * 35 / 10
+				if salCap > 0 && nextSal > salCap {
+					nextSal = salCap
+				}
+				car.MonthlySalary = nextSal
+			}
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car)
+		}
+	}
+
+	// C. Autonomous NPC Marriage (ages 22..52, unmarried, strictly under global person cap).
+	hasExcl, _ := modern.HasActiveExclusiveOrMarried(ws, ent.ID)
+	hasPart := false
+	for _, pe := range ws.Graph.Outgoing(ent.ID, kernel.RelPartner) {
+		if rel := ws.Graph.Get(pe.ID); rel != nil && modern.IsExclusiveOrMarriedStage(modern.RelationStage(rel)) {
+			if o := ws.Entities.Get(pe.To); o != nil && o.Alive {
+				hasPart = true
+				break
+			}
+		}
+	}
+	if !pc.Retired && pc.AgeYears >= 22 && pc.AgeYears <= 52 && !hasExcl && !hasPart &&
+		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) &&
+		*livingPersons < modern.MaxAutonomousLivingPersons && rng.Float64() < 0.06 {
+		spSex := modern.BioSexFemale
+		if pc.BiologicalSex == modern.BioSexFemale {
+			spSex = modern.BioSexMale
+		}
+		spGender := modern.GenderWoman
+		if spSex == modern.BioSexMale {
+			spGender = modern.GenderMan
+		}
+		spIdent := statsdb.GenerateIdentityForSex(rng, cc.ISO3, spSex)
+		spAge := pc.AgeYears + rng.IntN(7) - 3
+		if spAge < 21 {
+			spAge = 21
+		}
+		if spAge > 55 {
+			spAge = 55
+		}
+		spApt := statsdb.SampleBirthAptitude(rng)
+		spEnt := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(spIdent.FullNameEN),
+				"ru": kernel.StrParam(spIdent.FullNameRU),
+			}),
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+			BaseStats: map[kernel.StatID]float64{
+				"core:stat:health":       float64(76 + rng.IntN(18)),
+				"core:stat:stress":       float64(18 + rng.IntN(20)),
+				statEducation:            float64(45 + rng.IntN(42)),
+				"core:stat:credit_score": 650,
+			},
+		})
+		_ = kernel.SetComponent(spEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN:            spIdent.FullNameEN,
+			FullNameRU:            spIdent.FullNameRU,
+			NationalityEN:         spIdent.NationalityEN,
+			NationalityRU:         spIdent.NationalityRU,
+			BirthCityID:           pc.ResidenceCityID,
+			BirthTick:             ws.Clock.Tick - kernel.Tick(spAge*12),
+			AgeYears:              spAge,
+			BiologicalSex:         spSex,
+			GenderIdentity:        spGender,
+			RomanticOrientation:   modern.OrientHetero,
+			ResidenceCityID:       pc.ResidenceCityID,
+			ResidenceCountryID:    pc.ResidenceCountryID,
+			TaxResidencyCountryID: pc.ResidenceCountryID,
+			CitizenshipCountryID:  pc.ResidenceCountryID,
+			HousingMode:           modern.HousingRent,
+			HousingTier:           modern.TierStudio,
+			LifestyleTier:         modern.LifestyleModest,
+			BandwidthCap:          modern.PersonalBandwidthCap(spApt.Innate, spApt.CongenitalTraits),
+			Innate:                spApt.Innate,
+			CongenitalTraits:      spApt.CongenitalTraits,
+			RevealedCongenital:    spApt.RevealedCongenital,
+			Traits:                []string{"diligent"},
+		})
+		setEntityLocatedCity(ws, spEnt.ID, pc.ResidenceCityID)
+		if cc.HouseholdPoolID != 0 {
+			seedCash := scaledMedWage * 3
+			if seedCash > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, spEnt.ID, cc.Currency, seedCash, "npc:autonomy_seed", true)
+			}
+		}
+		spRel := kernel.Relation{
+			From: ent.ID, To: spEnt.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 80, CreatedAt: ws.Clock.Tick,
+		}
+		modern.SetRelationStage(&spRel, modern.StageMarried, ws.Clock.Tick)
+		ws.Graph.Add(spRel)
+		modern.WireInLawEdges(ws, ent.ID, spEnt.ID)
+		*livingPersons++
+
+		if isKinOfActiveActor(ws, ent.ID) != "" {
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.npc_married", map[string]kernel.ParamValue{
+				"Relative": kernel.EntityParam(ent.ID),
+				"Spouse":   kernel.EntityParam(spEnt.ID),
+			}), nil)
+		}
+	}
+
+	// D. Autonomous NPC Reproduction (married ages 23..42, max 2 children, only rolled by lower EntityID spouse).
+	if spID, hasSp := npcLivingSpouseID(ws, ent.ID); hasSp && ent.ID < spID &&
+		pc.AgeYears >= 23 && pc.AgeYears <= 42 && *livingPersons < modern.MaxAutonomousLivingPersons {
+		spEnt := ws.Entities.Get(spID)
+		if spEnt != nil && spEnt.Alive {
+			if spPC, okSP, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); okSP && spPC.AgeYears <= 48 {
+				existingKids := npcCountLivingChildren(ws, ent.ID)
+				if existingKids < modern.MaxAutonomousNPCChildren {
+					birthProb := 0.055
+					if existingKids > 0 {
+						birthProb = 0.035
+					}
+					if rng.Float64() < birthProb {
+						femaleChild := rng.IntN(2) == 0
+						surEN := statsdb.ExtractSurname(pc.FullNameEN)
+						surRU := statsdb.ExtractSurname(pc.FullNameRU)
+						if spPC.BiologicalSex == modern.BioSexMale && statsdb.ExtractSurname(spPC.FullNameEN) != "" {
+							surEN = statsdb.ExtractSurname(spPC.FullNameEN)
+							surRU = statsdb.ExtractSurname(spPC.FullNameRU)
+						}
+						chIdent := statsdb.GenerateRelativeIdentity(rng, cc.ISO3, surEN, surRU, &femaleChild)
+						chSex := modern.BioSexMale
+						chGender := modern.GenderMan
+						if femaleChild {
+							chSex = modern.BioSexFemale
+							chGender = modern.GenderWoman
+						}
+						chApt := statsdb.InheritBirthAptitude(rng, pc.Innate, spPC.Innate, pc.CongenitalTraits, spPC.CongenitalTraits)
+						babyEnt := ws.Entities.Add(kernel.Entity{
+							Kind: kernel.KindPerson,
+							NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+								"en": kernel.StrParam(chIdent.FullNameEN),
+								"ru": kernel.StrParam(chIdent.FullNameRU),
+							}),
+							CreatedAt: ws.Clock.Tick,
+							Alive:     true,
+							BaseStats: map[kernel.StatID]float64{
+								"core:stat:health": 94,
+								"core:stat:stress": 4,
+								statEducation:      8,
+							},
+						})
+						_ = kernel.SetComponent(babyEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
+							FullNameEN:            chIdent.FullNameEN,
+							FullNameRU:            chIdent.FullNameRU,
+							NationalityEN:         chIdent.NationalityEN,
+							NationalityRU:         chIdent.NationalityRU,
+							BirthCityID:           pc.ResidenceCityID,
+							BirthTick:             ws.Clock.Tick,
+							AgeYears:              0,
+							BiologicalSex:         chSex,
+							GenderIdentity:        chGender,
+							RomanticOrientation:   modern.OrientHetero,
+							ResidenceCityID:       pc.ResidenceCityID,
+							ResidenceCountryID:    pc.ResidenceCountryID,
+							TaxResidencyCountryID: pc.ResidenceCountryID,
+							CitizenshipCountryID:  pc.CitizenshipCountryID,
+							HousingMode:           modern.HousingParents,
+							LifestyleTier:         modern.LifestyleModest,
+							BandwidthCap:          modern.PersonalBandwidthCap(chApt.Innate, chApt.CongenitalTraits),
+							Innate:                chApt.Innate,
+							CongenitalTraits:      chApt.CongenitalTraits,
+							RevealedCongenital:    chApt.RevealedCongenital,
+							Traits:                []string{"curious"},
+						})
+						setEntityLocatedCity(ws, babyEnt.ID, pc.ResidenceCityID)
+						modern.WireExtendedKinEdges(ws, ent.ID, spID, babyEnt.ID)
+						*livingPersons++
+
+						if relToPlayer := isKinOfActiveActor(ws, babyEnt.ID); relToPlayer != "" {
+							ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.npc_child_born", map[string]kernel.ParamValue{
+								"Parent":   kernel.EntityParam(ent.ID),
+								"Child":    kernel.EntityParam(babyEnt.ID),
+								"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+relToPlayer, nil)),
+							}), nil)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// E. Autonomous NPC Relocation (adult 24..50, skipping active actor's romantic partners & minor dependents).
+	isActiveChildMinor := pc.AgeYears < 18 && len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild)) > 0
+	if !pc.Retired && pc.AgeYears >= 24 && pc.AgeYears <= 50 && !isActiveChildMinor &&
+		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) && rng.Float64() < 0.015 {
+		destCityID, destCountryID := pickAutonomousRelocCity(ws, ctx.Components, pc.ResidenceCityID, pc.ResidenceCountryID, rng)
+		if destCityID != 0 && destCountryID != 0 {
+			moveOne := func(targetID kernel.EntityID, tPC *modern.PersonComponent) {
+				tPC.ResidenceCityID = destCityID
+				tPC.ResidenceCountryID = destCountryID
+				tPC.TaxResidencyCountryID = destCountryID
+				setEntityLocatedCity(ws, targetID, destCityID)
+				for _, ee := range slices.Clone(ws.Graph.Outgoing(targetID, kernel.RelEmployedBy)) {
+					ws.Graph.Remove(ee.ID)
+				}
+				if tCar, okC, _ := kernel.GetComponent[modern.CareerComponent](ws.Entities.Get(targetID), ctx.Components, modern.CompCareer); okC && tCar.EmployerID != 0 {
+					tCar.EmployerID = 0
+					tCar.MonthlySalary = 0
+					_ = kernel.SetComponent(ws.Entities.Get(targetID), ctx.Components, modern.CompCareer, tCar)
+				}
+			}
+			moveOne(ent.ID, pc)
+			if spID, hasSp := npcLivingSpouseID(ws, ent.ID); hasSp && spID != ws.ActiveActorID {
+				if spEnt := ws.Entities.Get(spID); spEnt != nil && spEnt.Alive {
+					if spPC, okS, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); okS {
+						moveOne(spID, &spPC)
+						_ = kernel.SetComponent(spEnt, ctx.Components, modern.CompPerson, spPC)
+					}
+				}
+			}
+			for _, ce := range ws.Graph.Outgoing(ent.ID, kernel.RelChild) {
+				if ce.To == ws.ActiveActorID {
+					continue
+				}
+				if cEnt := ws.Entities.Get(ce.To); cEnt != nil && cEnt.Alive {
+					if cPC, okK, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); okK && cPC.AgeYears < 18 {
+						cPC.ResidenceCityID = destCityID
+						cPC.ResidenceCountryID = destCountryID
+						cPC.TaxResidencyCountryID = destCountryID
+						setEntityLocatedCity(ws, cEnt.ID, destCityID)
+						_ = kernel.SetComponent(cEnt, ctx.Components, modern.CompPerson, cPC)
+					}
+				}
+			}
+			if rk := isKinOfActiveActor(ws, ent.ID); rk == kernel.RelChild || rk == kernel.RelSibling || rk == kernel.RelGrandchild {
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.npc_relocated", map[string]kernel.ParamValue{
+					"Relative": kernel.EntityParam(ent.ID),
+					"City":     kernel.EntityParam(destCityID),
+				}), nil)
+			}
+		}
+	}
+
+	return nil
+}

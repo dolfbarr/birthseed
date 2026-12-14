@@ -73,7 +73,8 @@ func (s *System) tickSocialCirclesAndVIPs(
 
 	if pc.AgeYears >= 16 {
 		allKinds := []string{
-			kernel.RelParent, kernel.RelSibling, kernel.RelChild, kernel.RelGrandparent, kernel.RelAuntUncle,
+			kernel.RelParent, kernel.RelSibling, kernel.RelChild, kernel.RelGrandparent, kernel.RelGrandchild,
+			kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
 			kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFriend, kernel.RelPeer,
 			kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague,
 			kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro,
